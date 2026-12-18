@@ -1134,11 +1134,28 @@ internal static class ContextualSearchAutoWire
                 designated.Add(new DesignatedField(
                     field, ctx, ContextualFieldClassifier.StemFor(signal)));
         }
+        ShouTech.App.Services.MatRepo.WarehouseRec? mainWarehouse = null;
+        if (designated.Any(item => item.Ctx.Kind == CtxKind.Warehouse))
+        {
+            try
+            {
+                var warehouses = ShouTech.App.Services.MatRepo.LoadWarehouses();
+                mainWarehouse = warehouses.FirstOrDefault(item => item.IsDefault && item.IsActive)
+                    ?? warehouses.FirstOrDefault(item => item.IsActive);
+            }
+            catch (Exception ex)
+            {
+                ShouTech.App.Services.AppHost.Errors.Report(
+                    ShouTech.Domain.ErrorCodes.NonFatalInternalFailure, ex,
+                    $"{window.GetType().Name}.DefaultWarehouse");
+            }
+        }
+
         foreach (var field in fields)
         {
             try
             {
-                AttachField(window, field, designated);
+                AttachField(window, field, designated, mainWarehouse);
             }
             catch (Exception ex)
             {
@@ -1215,7 +1232,8 @@ internal static class ContextualSearchAutoWire
 
     private static void AttachField(
         BaseWin window, FrameworkElement field,
-        IReadOnlyList<DesignatedField> designated)
+        IReadOnlyList<DesignatedField> designated,
+        ShouTech.App.Services.MatRepo.WarehouseRec? mainWarehouse)
     {
         if (ContextualSearchRegistry.IsRegistered(field))
             return;
@@ -1228,6 +1246,33 @@ internal static class ContextualSearchAutoWire
         if (ctx is not { } fieldCtx)
             return;
         var title = LabelTextFor(field) ?? signal ?? fieldCtx.Kind.ToString();
+        if (fieldCtx.Kind == CtxKind.Warehouse
+            && mainWarehouse is not null
+            && !string.Equals(window.GetType().Name, "MatGroupWin", StringComparison.Ordinal)
+            && !signal.Contains("Parent", StringComparison.OrdinalIgnoreCase))
+        {
+            var isArabic = string.Equals(
+                ShouTech.App.App.CurrentLanguageCode, "ar", StringComparison.OrdinalIgnoreCase);
+            var warehouseName = isArabic
+                ? (string.IsNullOrWhiteSpace(mainWarehouse.Name) ? mainWarehouse.NameEn : mainWarehouse.Name)
+                : (string.IsNullOrWhiteSpace(mainWarehouse.NameEn) ? mainWarehouse.Name : mainWarehouse.NameEn);
+            var warehouseValue = fieldCtx.Value == CtxValue.Code
+                ? mainWarehouse.Code.ToString(System.Globalization.CultureInfo.InvariantCulture)
+                : warehouseName ?? string.Empty;
+            if (!string.IsNullOrWhiteSpace(warehouseValue))
+            {
+                if (field is TextBox textBox && string.IsNullOrWhiteSpace(textBox.Text))
+                    textBox.Text = warehouseValue;
+                else if (field is ComboBox combo
+                    && combo.SelectedItem is null
+                    && string.IsNullOrWhiteSpace(combo.Text))
+                {
+                    SelectComboValue(combo, mainWarehouse.Code.ToString(System.Globalization.CultureInfo.InvariantCulture));
+                    if (combo.SelectedItem is null)
+                        SelectComboValue(combo, warehouseValue);
+                }
+            }
+        }
         void OnSelected(RowFillData data) => FillSiblings(designated, field, data);
         switch (field)
         {
@@ -1528,9 +1573,9 @@ internal static class ContextualSearchAutoWire
                 || text.StartsWith(value + " -", StringComparison.OrdinalIgnoreCase);
         foreach (var property in new[]
         {
-            "Code", "EmployeeCode", "WarehouseCode", "AccountCode",
+            "Code", "Key", "Value", "EmployeeCode", "WarehouseCode", "AccountCode",
             "MaterialCode", "PartyCode", "CustomerCode", "SupplierCode",
-            "Name", "DisplayName", "NameEn", "FullName"
+            "Name", "Display", "DisplayName", "NameEn", "FullName"
         })
         {
             var candidate = item.GetType().GetProperty(property)?.GetValue(item)?.ToString();
