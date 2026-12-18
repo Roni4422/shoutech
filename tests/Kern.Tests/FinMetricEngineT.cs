@@ -1,0 +1,78 @@
+using System;
+using System.Collections.Generic;
+using ShouTech.App.Reporting;
+using Xunit;
+
+namespace Kern.Tests;
+
+public sealed class FinMetricEngineT
+{
+    private static readonly IReadOnlyDictionary<string, decimal> Values =
+        new Dictionary<string, decimal>(StringComparer.OrdinalIgnoreCase)
+        {
+            ["Revenue"] = 1000m,
+            ["GrossProfit"] = 320m,
+            ["OperatingProfit"] = 180m,
+            ["NetIncome"] = 120m,
+            ["AverageCapitalEmployed"] = 600m
+        };
+
+    [Fact]
+    public void EvaluatesOperatorPrecedenceAndParentheses()
+    {
+        Assert.Equal(332m, FinMetricEngine.Evaluate("GrossProfit + 3 * 4", Values));
+        Assert.Equal(108m, FinMetricEngine.Evaluate("(GrossProfit + 3) / 3", Values));
+    }
+
+    [Fact]
+    public void EvaluatesFinancialRatiosFromNamedInputs()
+    {
+        Assert.Equal(0.32m, FinMetricEngine.Evaluate("GrossProfit / Revenue", Values));
+        Assert.Equal(0.30m, FinMetricEngine.Evaluate(
+            "OperatingProfit / AverageCapitalEmployed", Values));
+    }
+
+    [Fact]
+    public void SupportsUnarySignsAndDecimalLiterals()
+    {
+        Assert.Equal(-7.5m, FinMetricEngine.Evaluate("-10 + 2.5", Values));
+        Assert.Equal(8m, FinMetricEngine.Evaluate("-(2 - 10)", Values));
+    }
+
+    [Fact]
+    public void RejectsUnknownInputsAndInvalidTokens()
+    {
+        Assert.Throws<KeyNotFoundException>(() =>
+            FinMetricEngine.Evaluate("Revenue / MissingInput", Values));
+        Assert.Throws<FormatException>(() =>
+            FinMetricEngine.Evaluate("Revenue; DROP", Values));
+        Assert.Throws<FormatException>(() =>
+            FinMetricEngine.Evaluate("(Revenue + 1", Values));
+    }
+
+    [Fact]
+    public void RejectsDivisionByZero()
+    {
+        Assert.Throws<DivideByZeroException>(() =>
+            FinMetricEngine.Evaluate("Revenue / (GrossProfit - 320)", Values));
+    }
+
+    [Fact]
+    public void ValidationChecksSyntaxAndAllowedInputsWithoutRequiringNonZeroData()
+    {
+        FinMetricEngine.Validate(
+            "NetIncome / Revenue",
+            new[] { "Revenue", "NetIncome" });
+        Assert.Throws<KeyNotFoundException>(() =>
+            FinMetricEngine.Validate("NetIncome / Margin", new[] { "Revenue", "NetIncome" }));
+    }
+
+    [Fact]
+    public void TryEvaluateReturnsFailureInsteadOfThrowing()
+    {
+        var success = FinMetricEngine.TryEvaluate("Revenue / 0", Values, out var value, out var error);
+        Assert.False(success);
+        Assert.Equal(0m, value);
+        Assert.NotEmpty(error);
+    }
+}
