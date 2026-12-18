@@ -238,10 +238,11 @@ public partial class DatWin : BaseWin, IWindowMode
     {
         try
         {
-            var selectedKey = (ExportItemsList.SelectedItem as DataExportOption)?.Key;
             var importSelectedKey = (ImportDatasetBox.SelectedItem as DataExportOption)?.Key;
             var options = await DataExportSvc.GetAvailableOptionsAsync();
             _allExportOptions = options.ToList();
+            if (_selectedExportKeys.Count == 0 && _allExportOptions.Count > 0)
+                _selectedExportKeys.Add(_allExportOptions[0].Key);
             ApplyExportFilter();
             var importOptions = new List<DataExportOption>
             {
@@ -253,7 +254,6 @@ public partial class DatWin : BaseWin, IWindowMode
                 ?? importOptions[0];
             if (options.Count > 0)
             {
-                ExportItemsList.SelectedItem = options.FirstOrDefault(x => x.Key == selectedKey) ?? options[0];
                 ResultStatusText.Text = L("Ready", "Ready");
             }
             else
@@ -301,11 +301,6 @@ public partial class DatWin : BaseWin, IWindowMode
             foreach (var option in list)
                 if (_selectedExportKeys.Contains(option.Key))
                     ExportItemsList.SelectedItems.Add(option);
-            if (ExportItemsList.SelectedItems.Count == 0 && list.Count > 0)
-            {
-                ExportItemsList.SelectedItem = list[0];
-                _selectedExportKeys.Add(list[0].Key);
-            }
         }
         finally
         {
