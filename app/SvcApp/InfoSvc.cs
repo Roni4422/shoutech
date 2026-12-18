@@ -128,7 +128,7 @@ public static class InfoContextHub
 /// The Information Window's resolver (INFO_WINDOW_STUDY): turns an
 /// entity reference into an ordered fact sheet. Every value comes
 /// from the system's own stores — the engine-maintained
-/// material_stock_balances snapshot, party_ledger BASE amounts (the
+/// cls_stock_balances snapshot, party_ledger BASE amounts (the
 /// Rpt convention), posted journal lines (the Accounting convention),
 /// the document tables, and the entities' own card records. No
 /// parallel computation paths and no cached copies.
@@ -351,7 +351,7 @@ public static class InfoSvc
             $"""
             SELECT b.warehouse_id, b.available_qty, b.reserved_qty, b.average_cost,
                    COALESCE(w.warehouse_name_ar, ''), COALESCE(w.warehouse_name_en, '')
-            FROM material_stock_balances b
+            FROM cls_stock_balances b
             LEFT JOIN warehouses w
               ON w.company_id = b.company_id AND w.warehouse_id = b.warehouse_id
             WHERE b.company_id = @company AND b.material_id = @material AND b.is_deleted = {NotDeleted}
@@ -404,7 +404,7 @@ public static class InfoSvc
             FROM purchase_document_lines l
             JOIN purchase_documents d ON d.doc_id = l.doc_id
             WHERE d.company_id = @company AND d.is_deleted = {NotDeleted}
-              AND d.status = 'Posted' AND l.material_id = @material
+              AND d.status = 'Posted' AND l.cls_id = @material
             ORDER BY d.doc_date DESC, d.doc_id DESC LIMIT 1;
             """,
             ("@company", company), ("@material", materialId));
@@ -424,7 +424,7 @@ public static class InfoSvc
                 FROM purchase_document_lines l
                 JOIN purchase_documents d ON d.doc_id = l.doc_id
                 WHERE d.company_id = @company AND d.is_deleted = {NotDeleted}
-                  AND d.status = 'Posted' AND l.material_id = @material AND d.party_id = @party
+                  AND d.status = 'Posted' AND l.cls_id = @material AND d.party_id = @party
                 ORDER BY d.doc_date DESC, d.doc_id DESC LIMIT 1;
                 """,
                 ("@company", company), ("@material", materialId), ("@party", supplierLedgerId));
@@ -446,7 +446,7 @@ public static class InfoSvc
             FROM sales_document_lines l
             JOIN sales_documents d ON d.doc_id = l.doc_id
             WHERE d.company_id = @company AND d.is_deleted = {NotDeleted}
-              AND d.status = 'Posted' AND d.doc_kind IN ('SAL', 'POS') AND l.material_id = @material
+              AND d.status = 'Posted' AND d.doc_kind IN ('SAL', 'POS') AND l.cls_id = @material
             ORDER BY d.doc_date DESC, d.doc_id DESC LIMIT 1;
             """,
             ("@company", company), ("@material", materialId));
@@ -481,7 +481,7 @@ public static class InfoSvc
                 JOIN sales_documents d ON d.doc_id = l.doc_id
                 WHERE d.company_id = @company AND d.is_deleted = {NotDeleted}
                   AND d.status = 'Posted' AND d.doc_kind IN ('SAL', 'POS')
-                  AND l.material_id = @material AND d.party_id = @party
+                  AND l.cls_id = @material AND d.party_id = @party
                 ORDER BY d.doc_date DESC, d.doc_id DESC LIMIT 1;
                 """,
                 ("@company", company), ("@material", materialId), ("@party", partyLedgerId));
@@ -501,7 +501,7 @@ public static class InfoSvc
             FROM sales_document_lines l
             JOIN sales_documents d ON d.doc_id = l.doc_id
             WHERE d.company_id = @company AND d.is_deleted = {NotDeleted}
-              AND d.status = 'Posted' AND d.doc_kind IN ('SAL', 'POS') AND l.material_id = @material;
+              AND d.status = 'Posted' AND d.doc_kind IN ('SAL', 'POS') AND l.cls_id = @material;
             """,
             ("@company", company), ("@material", materialId));
         if (saleStats.Count > 0 && saleStats[0][0] is not null)
@@ -517,7 +517,7 @@ public static class InfoSvc
             FROM purchase_document_lines l
             JOIN purchase_documents d ON d.doc_id = l.doc_id
             WHERE d.company_id = @company AND d.is_deleted = {NotDeleted}
-              AND d.status = 'Posted' AND l.material_id = @material;
+              AND d.status = 'Posted' AND l.cls_id = @material;
             """,
             ("@company", company), ("@material", materialId));
         if (purchaseStats.Count > 0 && purchaseStats[0][0] is not null)
@@ -548,7 +548,7 @@ public static class InfoSvc
             JOIN sales_documents d ON d.doc_id = l.doc_id
             WHERE d.company_id = @company AND d.is_deleted = {NotDeleted}
               AND d.status = 'Posted' AND d.doc_kind IN ('SAL', 'POS')
-              AND l.material_id = @material AND d.doc_date >= @from;
+              AND l.cls_id = @material AND d.doc_date >= @from;
             """,
             ("@company", company), ("@material", materialId),
             ("@from", monthStart.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)));
@@ -737,7 +737,7 @@ public static class InfoSvc
                 FROM {lineTable} l
                 JOIN {docTable} d ON d.doc_id = l.doc_id
                 WHERE d.company_id = @company AND d.is_deleted = {NotDeleted}
-                  AND d.status = 'Posted' AND d.party_id = @party AND l.material_id = @material
+                  AND d.status = 'Posted' AND d.party_id = @party AND l.cls_id = @material
                 ORDER BY d.doc_date DESC, d.doc_id DESC LIMIT 1;
                 """,
                 ("@company", company), ("@party", ledgerId), ("@material", contextMaterialId));
@@ -891,7 +891,7 @@ public static class InfoSvc
             $"""
             SELECT COUNT(*), COALESCE(SUM(available_qty), 0),
                    COALESCE(SUM(available_qty * average_cost), 0)
-            FROM material_stock_balances
+            FROM cls_stock_balances
             WHERE company_id = @company AND warehouse_id = @id AND is_deleted = {NotDeleted};
             """,
             ("@company", company), ("@id", warehouseId));
