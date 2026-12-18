@@ -951,17 +951,29 @@ public static class DataExportSvc
               protectedFields.Contains(field, StringComparer.OrdinalIgnoreCase)))
             .Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
 
-        var markerIndex = sheet.Headers.Select((header, index) => (header, index))
+        IReadOnlyList<string> sourceHeaders = sheet.Headers;
+        if (marker is null &&
+            !sheet.Headers.Any(header => MatchImportColumn(header, safeFields, option.TableName) is not null) &&
+            sheet.Rows.Count > 0)
+        {
+            var promoted = sheet.Rows[0].Select(cell => cell?.Trim() ?? string.Empty).ToList();
+            while (promoted.Count > 0 && string.IsNullOrWhiteSpace(promoted[^1]))
+                promoted.RemoveAt(promoted.Count - 1);
+            if (promoted.Count > 0 && promoted.All(header => !string.IsNullOrWhiteSpace(header)))
+                sourceHeaders = promoted;
+        }
+
+        var markerIndex = sourceHeaders.Select((header, index) => (header, index))
             .Where(item => item.header.StartsWith(DatasetIdentityPrefix, StringComparison.Ordinal))
             .Select(item => item.index)
             .DefaultIfEmpty(-1)
             .First();
         var result = new List<ExcelColumnMappingOption>();
-        for (var index = 0; index < sheet.Headers.Count; index++)
+        for (var index = 0; index < sourceHeaders.Count; index++)
         {
-            if (index == markerIndex || string.IsNullOrWhiteSpace(sheet.Headers[index]))
+            if (index == markerIndex || string.IsNullOrWhiteSpace(sourceHeaders[index]))
                 continue;
-            var header = sheet.Headers[index];
+            var header = sourceHeaders[index];
             var current = MatchImportColumn(header, safeFields, option.TableName);
             if (current is null && marker is not null)
             {
