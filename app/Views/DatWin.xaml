@@ -276,6 +276,7 @@
             <StackPanel Orientation="Horizontal" local:FlowAlign.AlignEnd="True">
                 <Button x:Name="StartButton" Style="{DynamicResource VisuAccentButtonStyle}" Content="Start" Padding="18,6" MinWidth="140" Click="StartButton_Click"/>
                 <Button x:Name="DetailsButton" Style="{DynamicResource VisuSecondaryButtonStyle}" Content="View details" Margin="8,0,0,0" Padding="10,5" IsEnabled="False" Click="DetailsButton_Click"/>
+                <Button x:Name="HistoryButton" Style="{DynamicResource VisuSecondaryButtonStyle}" Content="History" Margin="8,0,0,0" Padding="10,5" Click="HistoryButton_Click"/>
                 <Button x:Name="CloseButton" Style="{DynamicResource VisuSecondaryButtonStyle}" Content="Close" Margin="8,0,0,0" Padding="14,5" Click="CloseButton_Click"/>
             </StackPanel>
         </Border>
