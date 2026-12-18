@@ -481,7 +481,7 @@ public partial class DatWin : BaseWin, IWindowMode
         var dialog = new OpenFileDialog
         {
             Title = L("Import", "Import Data"),
-            Filter = L("OpenPackage", "ShouTech packages and editable Excel (*.stei;*.xlsx)|*.stei;*.xlsx"),
+            Filter = L("OpenPackage", "ShouTech packages, Excel and dataset collections (*.stei;*.xlsx;*.zip)|*.stei;*.xlsx;*.zip"),
             CheckFileExists = true,
             Multiselect = false,
             AddExtension = true
@@ -497,7 +497,8 @@ public partial class DatWin : BaseWin, IWindowMode
     {
         var extension = Path.GetExtension(path);
         return string.Equals(extension, ".stei", StringComparison.OrdinalIgnoreCase)
-            || string.Equals(extension, ".xlsx", StringComparison.OrdinalIgnoreCase);
+            || string.Equals(extension, ".xlsx", StringComparison.OrdinalIgnoreCase)
+            || string.Equals(extension, ".zip", StringComparison.OrdinalIgnoreCase);
     }
 
     /// <summary>
@@ -510,16 +511,20 @@ public partial class DatWin : BaseWin, IWindowMode
         var extension = Path.GetExtension(fileName);
         if (!IsSupportedImportFile(fileName))
         {
-            MessageBox.Show(L("InvalidExtension", "Choose a .stei package or an Excel workbook (.xlsx)."), Title, MessageBoxButton.OK, MessageBoxImage.Warning);
+            MessageBox.Show(L("InvalidExtension", "Choose a .stei package, an Excel workbook (.xlsx), or a dataset collection (.zip)."), Title, MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
         }
 
         ImportPathBox.Text = fileName;
         var extensionNeedsPassword = string.Equals(extension, ".stei", StringComparison.OrdinalIgnoreCase);
+        var isDatasetCollection = string.Equals(extension, ".zip", StringComparison.OrdinalIgnoreCase);
         ImportPasswordGrid.Visibility = extensionNeedsPassword ? Visibility.Visible : Visibility.Collapsed;
+        ImportDatasetBox.IsEnabled = !isDatasetCollection;
         ImportDatasetBox.IsEnabled = true;
         if (!extensionNeedsPassword)
             ImportPasswordBox.Clear();
+        if (isDatasetCollection)
+            ResultTextBox.Text = L("DatasetZipImportHint", "Dataset collection detected. Each Excel file will be matched to its dataset and imported using safe upsert rules.");
         ResultStatusText.Text = L("Ready", "Ready");
         ResultTextBox.Text = string.Empty;
         DetailsButton.IsEnabled = false;
@@ -540,6 +545,124 @@ public partial class DatWin : BaseWin, IWindowMode
     {
         if (e.Data.GetData(DataFormats.FileDrop) is string[] { Length: > 0 } files)
             SetImportFile(files[0]);
+    }
+
+    private async Task ImportDatasetZipAsync(string path)
+    {
+        var actor = GetCurrentUserName();
+        var company = AppState.CurrentCompanyCode ?? string.Empty;
+        var available = _allExportOptions.ToDictionary(option => option.Key, StringComparer.OrdinalIgnoreCase);
+        var imported = new List<string>();
+        var skipped = new List<string>();
+        var writtenRows = 0;
+        var tempFiles = new List<string>();
+
+        try
+        {
+            await using var file = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read);
+            using var archive = new ZipArchive(file, ZipArchiveMode.Read, leaveOpen: false, Encoding.UTF8);
+            var manifestEntry = archive.GetEntry("manifest.tsv");
+            if (manifestEntry == null)
+                throw new InvalidDataException("The dataset collection has no manifest.tsv file.");
+
+            var manifestRows = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            await using (var manifestStream = manifestEntry.Open())
+            using (var reader = new StreamReader(manifestStream, Encoding.UTF8, detectEncodingFromByteOrderMarks: true))
+            {
+                var header = await reader.ReadLineAsync();
+                if (!string.Equals(header, "DatasetKey\tRows\tFile", StringComparison.Ordinal))
+                    throw new InvalidDataException("The dataset collection manifest is invalid.");
+                string? line;
+                while (!string.IsNullOrEmpty(line = await reader.ReadLineAsync()))
+                {
+                    var fields = line.Split('\t');
+                    if (fields.Length >= 3 && !string.IsNullOrWhiteSpace(fields[0]) &&
+                        !string.IsNullOrWhiteSpace(fields[2]))
+                        manifestRows[fields[2]] = fields[0];
+                }
+            }
+
+            var dataEntries = archive.Entries
+                .Where(entry => string.Equals(Path.GetExtension(entry.FullName), ".xlsx", StringComparison.OrdinalIgnoreCase))
+                .ToList();
+            if (dataEntries.Count == 0)
+                throw new InvalidDataException("The dataset collection contains no Excel dataset files.");
+
+            long expandedBytes = 0;
+            for (var index = 0; index < dataEntries.Count; index++)
+            {
+                var entry = dataEntries[index];
+                if (entry.Length <= 0 || entry.Length > 100L * 1024 * 1024)
+                {
+                    skipped.Add($"{entry.FullName}: invalid or oversized workbook.");
+                    continue;
+                }
+                expandedBytes += entry.Length;
+                if (expandedBytes > 500L * 1024 * 1024)
+                    throw new InvalidDataException("The expanded dataset collection exceeds the 500 MB safety limit.");
+
+                if (!manifestRows.TryGetValue(entry.FullName, out var datasetKey) ||
+                    !available.TryGetValue(datasetKey, out var option))
+                {
+                    skipped.Add($"{entry.FullName}: dataset is not recognized by this version.");
+                    continue;
+                }
+
+                var tempPath = Path.Combine(Path.GetTempPath(), $"ShouTechImport_{Guid.NewGuid():N}.xlsx");
+                tempFiles.Add(tempPath);
+                await using (var source = entry.Open())
+                await using (var target = new FileStream(tempPath, FileMode.CreateNew, FileAccess.Write, FileShare.None))
+                    await source.CopyToAsync(target);
+
+                OperationProgress.Value = (index * 100d) / Math.Max(1, dataEntries.Count);
+                ResultStatusText.Text = string.Format(
+                    CultureInfo.CurrentCulture,
+                    L("ImportingDatasetProgress", "Importing {0} of {1}: {2}"),
+                    index + 1, dataEntries.Count, option.DisplayName);
+                try
+                {
+                    var result = await DataExportSvc.ImportExcelAsync(
+                        tempPath, option, company, replaceMode: false, ct: CancellationToken.None);
+                    writtenRows += result.UpsertedRows;
+                    imported.Add($"{option.Key}\t{result.UpsertedRows}");
+                }
+                catch (Exception ex)
+                {
+                    skipped.Add($"{option.Key}: {ex.Message}");
+                    LogWarn($"Dataset collection import skipped | dataset={option.Key} | reason={ex.Message}");
+                }
+            }
+        }
+        finally
+        {
+            foreach (var tempPath in tempFiles)
+            {
+                try { if (File.Exists(tempPath)) File.Delete(tempPath); }
+                catch (Exception ex) { LogWarn($"Temporary import cleanup failed | file={Path.GetFileName(tempPath)} | reason={ex.Message}"); }
+            }
+        }
+
+        ResultStatusText.Text = skipped.Count == 0
+            ? L("Success", "Completed successfully")
+            : imported.Count > 0
+                ? L("PartialSuccess", "Completed with some datasets skipped")
+                : L("Failed", "Operation failed");
+        ResultTextBox.Text = string.Join(Environment.NewLine,
+            $"{L("ImportedDatasets", "Imported datasets")}: {imported.Count}",
+            $"{L("SkippedDatasets", "Skipped datasets")}: {skipped.Count}",
+            $"{L("UpsertedRows", "Written rows")}: {writtenRows.ToString("N0", CultureInfo.CurrentCulture)}",
+            $"{L("File", "File")}: {path}",
+            string.Empty,
+            string.Join(Environment.NewLine, imported.Select(line => "OK  " + line)),
+            skipped.Count == 0 ? string.Empty : string.Join(Environment.NewLine, skipped.Select(line => "SKIP  " + line)));
+        _lastDetails = ResultTextBox.Text;
+        DetailsButton.IsEnabled = true;
+        OperationProgress.Value = 100;
+        await SecurityAuditLog.WriteAsync(
+            GetCurrentCompanyCode(), null, actor, SecurityAuditLog.DataImport,
+            $"format=XLSX-ZIP | imported={imported.Count} | skipped={skipped.Count} | rows={writtenRows} | file={Path.GetFileName(path)}");
+        LogOp("Import.Batch.Completed",
+            $"XLSX-ZIP | imported={imported.Count} | skipped={skipped.Count} | rows={writtenRows} | user={actor} | company={GetCurrentCompanyCode()}");
     }
 
     private async Task PreviewImportAsync(string path)
@@ -789,6 +912,11 @@ public partial class DatWin : BaseWin, IWindowMode
                     return;
                 }
                 var importExtension = Path.GetExtension(path);
+                if (string.Equals(importExtension, ".zip", StringComparison.OrdinalIgnoreCase))
+                {
+                    await ImportDatasetZipAsync(path);
+                    return;
+                }
                 if (string.Equals(importExtension, ".xlsx", StringComparison.OrdinalIgnoreCase))
                 {
                     if (ImportDatasetBox.SelectedItem is not DataExportOption importOption)
