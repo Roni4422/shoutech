@@ -104,6 +104,10 @@ public class DataExchangeStep10Tests
         Assert.Contains("unit_15_name", headers);
         Assert.Contains("unit_15_barcode", headers);
         Assert.Contains("unit_15_sale_price", headers);
+        Assert.Contains("name_en", headers);
+        Assert.Contains("avg_cost", headers);
+        Assert.Contains("weight_net", headers);
+        Assert.Contains("prices_json", headers);
         Assert.DoesNotContain("unit_15_purchase_price", headers);
         Assert.DoesNotContain("unit1", headers);
         Assert.DoesNotContain("unit2", headers);
