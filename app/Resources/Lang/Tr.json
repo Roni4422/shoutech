@@ -1891,6 +1891,8 @@
     "SelectDatasetBeforePreview": "Bu çalışma kitabının ait olduğu veri kümesini seçin; sütunlar denetlenecektir.",
     "SelectFormat": "Dışa aktarma biçimi olarak Excel, PDF veya şifreli STEI seçin.",
     "SkippedColumns": "Yoksayılan sütunlar",
+    "ExtraColumns": "Veritabanında yeri olan ek sütunlar",
+    "MissingRequired": "Eksik zorunlu sütunlar",
     "SteiDatasetFormat": "Şifreli veri kümesi paketi (.stei)",
     "Upsert": "Yalnızca güncelle / ekle (eksik satırlar korunur)",
     "UpsertExplain": "Yalnızca Excel'de bulunan kartlar güncellendi veya eklendi. Excel'den sildiğiniz kartlar veritabanında kalır.",

@@ -428,6 +428,8 @@
     "SelectDatasetBeforePreview": "Select the dataset that this workbook belongs to, then the columns will be checked.",
     "SelectFormat": "Select Excel, PDF or encrypted STEI as the export format.",
     "SkippedColumns": "Ignored columns",
+    "ExtraColumns": "Extra columns with a database place",
+    "MissingRequired": "Missing required columns",
     "SteiDatasetFormat": "Encrypted dataset package (.stei)",
     "Upsert": "Update / insert only (missing rows kept)",
     "UpsertExplain": "Only cards present in Excel were updated or inserted. Cards you deleted from Excel remain in the database.",

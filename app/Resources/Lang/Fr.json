@@ -1872,6 +1872,8 @@
     "SelectDatasetBeforePreview": "Sélectionnez le jeu de données auquel appartient ce classeur, puis les colonnes seront vérifiées.",
     "SelectFormat": "Sélectionnez Excel, PDF ou STEI chiffré comme format d’exportation.",
     "SkippedColumns": "Colonnes ignorées",
+    "ExtraColumns": "Colonnes supplémentaires avec emplacement en base",
+    "MissingRequired": "Colonnes requises manquantes",
     "SteiDatasetFormat": "Paquet de jeu de données chiffré (.stei)",
     "Upsert": "Mise à jour / insertion uniquement (lignes manquantes conservées)",
     "UpsertExplain": "Seules les fiches présentes dans Excel ont été mises à jour ou insérées. Les fiches supprimées d’Excel restent dans la base de données.",
