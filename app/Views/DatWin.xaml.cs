@@ -959,6 +959,13 @@ public partial class DatWin : BaseWin, IWindowMode
                 lines.Add($"{L("ProtectedFields", "Protected stock fields ignored")}: {string.Join(", ", preview.RejectedBalanceColumns)}");
         }
 
+        if (preview.SimulationPassed)
+        {
+            lines.Add($"{L("DryRunPassed", "Transactional dry-run passed")}: {preview.SimulationRows.ToString("N0", CultureInfo.CurrentCulture)} {L("RowsReady", "rows ready")}");
+            if (preview.SimulationDeletes > 0)
+                lines.Add($"{L("RowsToArchive", "Rows to move to recycle bin")}: {preview.SimulationDeletes.ToString("N0", CultureInfo.CurrentCulture)}");
+        }
+
         if (preview.SkippedColumns.Count > 0)
             lines.Add($"{L("SkippedColumns", "Ignored columns")}: {string.Join(", ", preview.SkippedColumns.Take(12))}");
 
