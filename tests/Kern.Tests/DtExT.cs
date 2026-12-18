@@ -96,7 +96,7 @@ public class DataExchangeStep10Tests
             Barcode = $"8800000000{index:00000}"
         }).ToArray();
         var unitsJson = JsonSerializer.Serialize(units).Replace("'", "''", StringComparison.Ordinal);
-        db.Exec($"UPDATE cls SET units_json = '{unitsJson}' WHERE cls_id = 1");
+        db.Exec($"UPDATE cls SET units_json = '{unitsJson}' WHERE material_id = 1");
 
         var option = new DataExportOption("Products", "Product cards and directory", "cls");
         var model = await DataExportSvc.BuildExportModelAsync(option, CompanyCode, "Step10 Co", "admin");
@@ -125,7 +125,7 @@ public class DataExchangeStep10Tests
             var result = await DataExportSvc.ImportExcelAsync(path, option, CompanyCode);
             Assert.Equal(1, result.UpsertedRows);
 
-            using var restored = JsonDocument.Parse(db.Scalar("SELECT units_json FROM cls WHERE cls_id = 1"));
+            using var restored = JsonDocument.Parse(db.Scalar("SELECT units_json FROM cls WHERE material_id = 1"));
             var restoredUnits = restored.RootElement.EnumerateArray().ToArray();
             Assert.Equal(15, restoredUnits.Length);
             Assert.Equal("Flavor 15", restoredUnits[14].GetProperty("UnitName").GetString());
@@ -171,7 +171,7 @@ public class DataExchangeStep10Tests
         try
         {
             var preview = await DataExportSvc.PreviewExcelAsync(workbook, option);
-            Assert.Contains("cls_id", preview.MatchedColumns);
+            Assert.Contains("material_id", preview.MatchedColumns);
             Assert.Contains("code", preview.MatchedColumns);
             Assert.Contains("price_wholesale", preview.MatchedColumns);
             Assert.Contains("unit_1_name", preview.MatchedColumns);
@@ -211,7 +211,7 @@ public class DataExchangeStep10Tests
         var headers = model.Columns.Select(column => column.HeaderTextKey).ToArray();
 
         Assert.Empty(model.Rows);
-        Assert.Contains("cls_id", headers);
+        Assert.Contains("material_id", headers);
         Assert.Contains("code", headers);
         Assert.Contains("name", headers);
         Assert.Contains("price_wholesale", headers);
@@ -228,7 +228,7 @@ public class DataExchangeStep10Tests
         var preview = await DataExportSvc.PreviewExcelAsync(
             path, new DataExportOption("Products", "Product cards and directory", "cls"));
         Assert.Equal(0, preview.DataRows);
-        Assert.Contains("cls_id", preview.MatchedColumns);
+        Assert.Contains("material_id", preview.MatchedColumns);
         Assert.Contains("unit_15_name", preview.MatchedColumns);
     }
 
@@ -327,7 +327,7 @@ public class DataExchangeStep10Tests
         PointAppAt(db.Path);
         SeedCompanyAndMaterial(db);
         var xlsx = WriteWorkbook(db.Root,
-            ["cls_id", "company_id", "code", "name"],
+            ["material_id", "company_id", "code", "name"],
             [[1L, CompanyCode, "MAT-1", "Renamed"]]);
         var option = new DataExportOption("Products", "Product cards and directory", "cls");
         try
@@ -339,7 +339,7 @@ public class DataExchangeStep10Tests
             var ex = await Assert.ThrowsAsync<AppError>(() =>
                 DataExportSvc.ImportExcelAsync(xlsx, option, CompanyCode));
             Assert.Equal(ErrorCodes.ImportPermissionDenied, ex.Code);
-            Assert.Equal("Widget", db.Scalar("SELECT name FROM cls WHERE cls_id = 1"));
+            Assert.Equal("Widget", db.Scalar("SELECT name FROM cls WHERE material_id = 1"));
             Assert.True(db.ScalarLong("SELECT COUNT(*) FROM security_audit_log WHERE event_type = 'DATA_IMPORT_DENIED'") >= 1);
         }
         finally { AppHost.Permissions.Clear(); }
@@ -352,7 +352,7 @@ public class DataExchangeStep10Tests
         PointAppAt(db.Path);
         SeedCompanyAndMaterial(db);
         var xlsx = WriteWorkbook(db.Root,
-            ["cls_id", "company_id", "code", "name"],
+            ["material_id", "company_id", "code", "name"],
             [[1L, CompanyCode, "MAT-1", "Renamed"]]);
         var option = new DataExportOption("Products", "Product cards and directory", "cls");
         try
@@ -363,7 +363,7 @@ public class DataExchangeStep10Tests
 
             var result = await DataExportSvc.ImportExcelAsync(xlsx, option, CompanyCode);
             Assert.Equal(1, result.UpsertedRows);
-            Assert.Equal("Renamed", db.Scalar("SELECT name FROM cls WHERE cls_id = 1"));
+            Assert.Equal("Renamed", db.Scalar("SELECT name FROM cls WHERE material_id = 1"));
             var details = db.Scalar("SELECT details FROM security_audit_log WHERE event_type = 'DATA_IMPORT' ORDER BY security_audit_id DESC LIMIT 1");
             Assert.Contains("dataset=Products", details);
             Assert.Contains("upserted=1", details);
@@ -378,7 +378,7 @@ public class DataExchangeStep10Tests
         PointAppAt(db.Path);
         SeedCompanyAndMaterial(db);
         var xlsx = WriteWorkbook(db.Root,
-            ["cls_id", "company_id", "code", "name"],
+            ["material_id", "company_id", "code", "name"],
             [[1L, CompanyCode, "MAT-1", "Material in user language"]]);
         var option = new DataExportOption("Products", "Product cards and directory", "cls");
         try
@@ -389,7 +389,7 @@ public class DataExchangeStep10Tests
 
             var result = await DataExportSvc.ImportExcelAsync(xlsx, option, CompanyCode);
             Assert.Equal(1, result.UpsertedRows);
-            Assert.Equal("Material in user language", db.Scalar("SELECT name FROM cls WHERE cls_id = 1"));
+            Assert.Equal("Material in user language", db.Scalar("SELECT name FROM cls WHERE material_id = 1"));
 
         }
         finally { AppHost.Permissions.Clear(); }
@@ -453,29 +453,29 @@ public class DataExchangeStep10Tests
             AppState.SetCompany(CompanyCode, "Step10 Co", "Step10 Co");
 
             var preview = await DataExportSvc.PreviewExcelAsync(xlsx, option);
-            Assert.Contains("cls_id", preview.MatchedColumns);
+            Assert.Contains("material_id", preview.MatchedColumns);
             Assert.Contains("code", preview.MatchedColumns);
 
             var result = await DataExportSvc.ImportExcelAsync(xlsx, option, CompanyCode);
             Assert.Equal(1, result.UpsertedRows);
-            Assert.Equal("Updated Widget", db.Scalar("SELECT name FROM cls WHERE cls_id = 1"));
-            Assert.Equal("GRP-01", db.Scalar("SELECT itm_grp_code FROM cls WHERE cls_id = 1"));
-            Assert.Equal("Stock", db.Scalar("SELECT item_type FROM cls WHERE cls_id = 1"));
-            Assert.Equal("CAT-01", db.Scalar("SELECT category FROM cls WHERE cls_id = 1"));
-            Assert.Equal("Brand A", db.Scalar("SELECT brand FROM cls WHERE cls_id = 1"));
-            Assert.Equal("Model X", db.Scalar("SELECT model FROM cls WHERE cls_id = 1"));
-            Assert.Equal("Blue", db.Scalar("SELECT color FROM cls WHERE cls_id = 1"));
-            Assert.Equal("10x20", db.Scalar("SELECT size_spec FROM cls WHERE cls_id = 1"));
-            Assert.Equal("Maker", db.Scalar("SELECT manufacturer FROM cls WHERE cls_id = 1"));
-            Assert.Equal("KW", db.Scalar("SELECT origin_country FROM cls WHERE cls_id = 1"));
-            Assert.Equal("Local", db.Scalar("SELECT source FROM cls WHERE cls_id = 1"));
-            Assert.Equal("ALT-1", db.Scalar("SELECT alt_code FROM cls WHERE cls_id = 1"));
-            Assert.Equal("1234567890123", db.Scalar("SELECT gtin FROM cls WHERE cls_id = 1"));
-            Assert.Equal("SUP-01", db.Scalar("SELECT supplier_code FROM cls WHERE cls_id = 1"));
-            Assert.Equal("A", db.Scalar("SELECT abc_class FROM cls WHERE cls_id = 1"));
-            Assert.Equal("Active", db.Scalar("SELECT status FROM cls WHERE cls_id = 1"));
-            Assert.Equal("1", db.Scalar("SELECT CAST(is_stocked AS TEXT) FROM cls WHERE cls_id = 1"));
-            Assert.Equal("1", db.Scalar("SELECT CAST(is_purchased AS TEXT) FROM cls WHERE cls_id = 1"));
+            Assert.Equal("Updated Widget", db.Scalar("SELECT name FROM cls WHERE material_id = 1"));
+            Assert.Equal("GRP-01", db.Scalar("SELECT itm_grp_code FROM cls WHERE material_id = 1"));
+            Assert.Equal("Stock", db.Scalar("SELECT item_type FROM cls WHERE material_id = 1"));
+            Assert.Equal("CAT-01", db.Scalar("SELECT category FROM cls WHERE material_id = 1"));
+            Assert.Equal("Brand A", db.Scalar("SELECT brand FROM cls WHERE material_id = 1"));
+            Assert.Equal("Model X", db.Scalar("SELECT model FROM cls WHERE material_id = 1"));
+            Assert.Equal("Blue", db.Scalar("SELECT color FROM cls WHERE material_id = 1"));
+            Assert.Equal("10x20", db.Scalar("SELECT size_spec FROM cls WHERE material_id = 1"));
+            Assert.Equal("Maker", db.Scalar("SELECT manufacturer FROM cls WHERE material_id = 1"));
+            Assert.Equal("KW", db.Scalar("SELECT origin_country FROM cls WHERE material_id = 1"));
+            Assert.Equal("Local", db.Scalar("SELECT source FROM cls WHERE material_id = 1"));
+            Assert.Equal("ALT-1", db.Scalar("SELECT alt_code FROM cls WHERE material_id = 1"));
+            Assert.Equal("1234567890123", db.Scalar("SELECT gtin FROM cls WHERE material_id = 1"));
+            Assert.Equal("SUP-01", db.Scalar("SELECT supplier_code FROM cls WHERE material_id = 1"));
+            Assert.Equal("A", db.Scalar("SELECT abc_class FROM cls WHERE material_id = 1"));
+            Assert.Equal("Active", db.Scalar("SELECT status FROM cls WHERE material_id = 1"));
+            Assert.Equal("1", db.Scalar("SELECT CAST(is_stocked AS TEXT) FROM cls WHERE material_id = 1"));
+            Assert.Equal("1", db.Scalar("SELECT CAST(is_purchased AS TEXT) FROM cls WHERE material_id = 1"));
         }
         finally { AppHost.Permissions.Clear(); }
     }
@@ -547,9 +547,9 @@ public class DataExchangeStep10Tests
         using var db = await MigratedDbAsync();
         PointAppAt(db.Path);
         SeedCompanyAndMaterial(db);
-        db.Exec("UPDATE cls SET cost = 7, standard_cost = 8, last_purchase_cost = 9, landed_cost = 10, last_purchase_date = '2026-01-01' WHERE cls_id = 1");
+        db.Exec("UPDATE cls SET cost = 7, standard_cost = 8, last_purchase_cost = 9, landed_cost = 10, last_purchase_date = '2026-01-01' WHERE material_id = 1");
         var xlsx = WriteWorkbook(db.Root,
-            ["cls_id", "company_id", "code", "name", "qty_on_hand", "avg_cost", "cost", "standard_cost", "last_purchase_cost", "landed_cost", "last_purchase_date"],
+            ["material_id", "company_id", "code", "name", "qty_on_hand", "avg_cost", "cost", "standard_cost", "last_purchase_cost", "landed_cost", "last_purchase_date"],
             [[1L, CompanyCode, "MAT-1", "Renamed", 9999L, 999L, 70L, 80L, 90L, 100L, "2026-12-01"]]);
         var option = new DataExportOption("Products", "Product cards and directory", "cls");
         try
@@ -566,14 +566,14 @@ public class DataExchangeStep10Tests
             Assert.Contains("last_purchase_cost", result.RejectedBalanceColumns);
             Assert.Contains("landed_cost", result.RejectedBalanceColumns);
             Assert.Contains("last_purchase_date", result.RejectedBalanceColumns);
-            Assert.Equal("Renamed", db.Scalar("SELECT name FROM cls WHERE cls_id = 1"));
-            Assert.Equal("50", db.Scalar("SELECT CAST(qty_on_hand AS TEXT) FROM cls WHERE cls_id = 1"));
-            Assert.Equal("10", db.Scalar("SELECT CAST(avg_cost AS TEXT) FROM cls WHERE cls_id = 1"));
-            Assert.Equal("7", db.Scalar("SELECT CAST(cost AS TEXT) FROM cls WHERE cls_id = 1"));
-            Assert.Equal("8", db.Scalar("SELECT CAST(standard_cost AS TEXT) FROM cls WHERE cls_id = 1"));
-            Assert.Equal("9", db.Scalar("SELECT CAST(last_purchase_cost AS TEXT) FROM cls WHERE cls_id = 1"));
-            Assert.Equal("10", db.Scalar("SELECT CAST(landed_cost AS TEXT) FROM cls WHERE cls_id = 1"));
-            Assert.Equal("2026-01-01", db.Scalar("SELECT last_purchase_date FROM cls WHERE cls_id = 1"));
+            Assert.Equal("Renamed", db.Scalar("SELECT name FROM cls WHERE material_id = 1"));
+            Assert.Equal("50", db.Scalar("SELECT CAST(qty_on_hand AS TEXT) FROM cls WHERE material_id = 1"));
+            Assert.Equal("10", db.Scalar("SELECT CAST(avg_cost AS TEXT) FROM cls WHERE material_id = 1"));
+            Assert.Equal("7", db.Scalar("SELECT CAST(cost AS TEXT) FROM cls WHERE material_id = 1"));
+            Assert.Equal("8", db.Scalar("SELECT CAST(standard_cost AS TEXT) FROM cls WHERE material_id = 1"));
+            Assert.Equal("9", db.Scalar("SELECT CAST(last_purchase_cost AS TEXT) FROM cls WHERE material_id = 1"));
+            Assert.Equal("10", db.Scalar("SELECT CAST(landed_cost AS TEXT) FROM cls WHERE material_id = 1"));
+            Assert.Equal("2026-01-01", db.Scalar("SELECT last_purchase_date FROM cls WHERE material_id = 1"));
         }
         finally { AppHost.Permissions.Clear(); }
     }
@@ -585,9 +585,9 @@ public class DataExchangeStep10Tests
         PointAppAt(db.Path);
         SeedCompanyAndMaterial(db);
         db.Exec("INSERT INTO companies (company_id, company_code, company_name, company_name_en, currency_code, language_code, decimal_places, is_active, is_deleted, created_at) VALUES ('22222222-2222-2222-2222-222222222222', 'C2', 'Other Co', 'Other Co', 'SAR', 'en', 3, 1, 0, '2026-01-01T00:00:00')");
-        db.Exec("INSERT INTO cls (cls_id, company_id, code, name, qty_on_hand, avg_cost, is_deleted) VALUES (2, 'C2', 'MAT-C2', 'Other company material', 12, 4, 0)");
+        db.Exec("INSERT INTO cls (material_id, company_id, code, name, qty_on_hand, avg_cost, is_deleted) VALUES (2, 'C2', 'MAT-C2', 'Other company material', 12, 4, 0)");
         var xlsx = WriteWorkbook(db.Root,
-            ["cls_id", "company_id", "code", "name"],
+            ["material_id", "company_id", "code", "name"],
             [[2L, "C2", "MAT-C2", "Attempted overwrite"]]);
         var option = new DataExportOption("Products", "Product cards and directory", "cls");
         try
@@ -600,8 +600,8 @@ public class DataExchangeStep10Tests
                 DataExportSvc.ImportExcelAsync(xlsx, option, CompanyCode));
 
             Assert.Contains("another company", error.Message, StringComparison.OrdinalIgnoreCase);
-            Assert.Equal("Other company material", db.Scalar("SELECT name FROM cls WHERE cls_id = 2"));
-            Assert.Equal("C2", db.Scalar("SELECT company_id FROM cls WHERE cls_id = 2"));
+            Assert.Equal("Other company material", db.Scalar("SELECT name FROM cls WHERE material_id = 2"));
+            Assert.Equal("C2", db.Scalar("SELECT company_id FROM cls WHERE material_id = 2"));
         }
         finally { AppHost.Permissions.Clear(); }
     }
@@ -614,7 +614,7 @@ public class DataExchangeStep10Tests
         SeedCompanyAndMaterial(db);
         db.Exec("INSERT INTO itm_grp (itm_grp_id, company_id, itm_grp_code, group_name, group_name_en, status, is_deleted) VALUES (10, 'C1', 'GRP-01', 'Group One', 'Group One', 'Active', 0)");
         var xlsx = WriteWorkbook(db.Root,
-            ["cls_id", "company_id", "code", "name", "Items Group"],
+            ["material_id", "company_id", "code", "name", "Items Group"],
             [[1L, CompanyCode, "MAT-1", "Widget", "Group One"]]);
         var option = new DataExportOption("Products", "Product cards and directory", "cls");
         try
@@ -626,8 +626,8 @@ public class DataExchangeStep10Tests
             var result = await DataExportSvc.ImportExcelAsync(xlsx, option, CompanyCode);
 
             Assert.Equal(1, result.UpsertedRows);
-            Assert.Equal("GRP-01", db.Scalar("SELECT itm_grp_code FROM cls WHERE cls_id = 1"));
-            Assert.Equal(1, db.ScalarLong("SELECT COUNT(*) FROM itm_grp_cls WHERE company_id = 'C1' AND itm_grp_id = 10 AND cls_id = 1"));
+            Assert.Equal("GRP-01", db.Scalar("SELECT itm_grp_code FROM cls WHERE material_id = 1"));
+            Assert.Equal(1, db.ScalarLong("SELECT COUNT(*) FROM itm_grp_cls WHERE company_id = 'C1' AND itm_grp_id = 10 AND material_id = 1"));
         }
         finally { AppHost.Permissions.Clear(); }
     }
@@ -639,7 +639,7 @@ public class DataExchangeStep10Tests
         PointAppAt(db.Path);
         SeedCompanyAndMaterial(db);
         var xlsx = WriteWorkbook(db.Root,
-            ["cls_id", "company_id", "code", "name"],
+            ["material_id", "company_id", "code", "name"],
             [[1L, CompanyCode, "MAT-1", "Widget"]]);
         var option = new DataExportOption("Products", "Product card and directory", "cls");
         try
@@ -664,7 +664,7 @@ public class DataExchangeStep10Tests
         PointAppAt(db.Path);
         SeedCompanyAndMaterial(db);
         var xlsx = WriteWorkbook(db.Root,
-            ["stock_balance_id", "company_id", "cls_id", "warehouse_id", "available_qty"],
+            ["stock_balance_id", "company_id", "material_id", "warehouse_id", "available_qty"],
             [[1L, CompanyCode, 1L, 1L, 5L]]);
         var option = new DataExportOption("OpeningStock", "Opening stock and balances", "cls_stock_balances",
             Policy: DatasetImportPolicy.EngineOwned);
@@ -802,7 +802,7 @@ public class DataExchangeStep10Tests
     private static void SeedCompanyAndMaterial(TestDb db)
     {
         db.Exec($"INSERT INTO companies (company_id, company_code, company_name, company_name_en, currency_code, language_code, decimal_places, is_active, is_deleted, created_at) VALUES ('{CompanyGuid}', '{CompanyCode}', 'Step10 Co', 'Step10 Co', 'SAR', 'en', 3, 1, 0, '2026-01-01T00:00:00')");
-        db.Exec($"INSERT INTO cls (cls_id, company_id, code, name, qty_on_hand, avg_cost, is_deleted) VALUES (1, '{CompanyCode}', 'MAT-1', 'Widget', 50, 10, 0)");
+        db.Exec($"INSERT INTO cls (material_id, company_id, code, name, qty_on_hand, avg_cost, is_deleted) VALUES (1, '{CompanyCode}', 'MAT-1', 'Widget', 50, 10, 0)");
     }
 
     private static string WriteWorkbook(string root, string[] headers, object?[][] rows)
