@@ -1946,6 +1946,10 @@ public partial class DatWin : BaseWin, IWindowMode
         var workbookPath = ImportPathBox.Text.Trim();
         if (string.Equals(Path.GetExtension(workbookPath), ".xlsx", StringComparison.OrdinalIgnoreCase) && File.Exists(workbookPath))
             await PreviewImportAsync(workbookPath);
+
+        // Apply the saved mapping after the workbook has rebuilt its source-header
+        // rows, then rerun preflight so the displayed preview reflects the saved
+        // project rather than the automatic header matcher.
         foreach (var row in _importMappingRows)
         {
             if (profile.ColumnMappings.TryGetValue(row.SourceHeader, out var target) &&
@@ -1953,6 +1957,9 @@ public partial class DatWin : BaseWin, IWindowMode
                 row.TargetField = target;
         }
         ImportMappingGrid.Items.Refresh();
+
+        if (string.Equals(Path.GetExtension(workbookPath), ".xlsx", StringComparison.OrdinalIgnoreCase) && File.Exists(workbookPath))
+            await PreviewImportAsync(workbookPath);
         ImportProjectNameBox.Text = profile.Name;
         ResultStatusText.Text = L("ProjectLoaded", "Import project loaded");
         ResultTextBox.Text = $"{profile.Name} | {option.DisplayName} | {profile.ColumnMappings.Count} mappings";
