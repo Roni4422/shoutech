@@ -1351,7 +1351,7 @@ public sealed class MfgOrderRepository : IMfgOrderRepository
         using var command = CreateCommand(connection, transaction, $"""
             SELECT COALESCE(SUM(ABS(COALESCE(cost_amount, 0))), 0), COALESCE(SUM(qty_out), 0)
             FROM cls_stock_movements
-            WHERE company_id = @c AND document_no LIKE @prefix AND cls_id = @m
+            WHERE company_id = @c AND document_no LIKE @prefix AND material_id = @m
               AND warehouse_id = @w AND qty_out > 0 AND is_deleted = {(_provider == "PostgreSQL" ? "FALSE" : "0")}
             """);
         Add(command, "@c", companyId.Trim());
@@ -1382,7 +1382,7 @@ public sealed class MfgOrderRepository : IMfgOrderRepository
             JOIN cls_stock_movements m ON m.stock_movement_id = a.stock_movement_id
             LEFT JOIN stock_batches b ON b.batch_id = a.batch_id
             LEFT JOIN stock_serials s ON s.serial_id = a.serial_id
-            WHERE m.company_id = @c AND m.cls_id = @mat
+            WHERE m.company_id = @c AND m.material_id = @mat
               AND ((m.document_no LIKE @issuePrefix AND m.qty_out > 0)
                 OR (m.document_no LIKE @returnPrefix AND m.qty_in > 0))
               AND m.is_deleted = {(_provider == "PostgreSQL" ? "FALSE" : "0")}
@@ -1471,7 +1471,7 @@ public sealed class MfgOrderRepository : IMfgOrderRepository
     private async Task<bool> IsStockableAsync(DbConnection connection, DbTransaction transaction, string companyId, long materialId, CancellationToken cancellationToken)
     {
         await using var command = CreateCommand(connection, transaction,
-            $"SELECT is_stocked, is_service, item_type FROM cls WHERE company_id = @company AND cls_id = @material AND {NotDeleted} LIMIT 1");
+            $"SELECT is_stocked, is_service, item_type FROM cls WHERE company_id = @company AND material_id = @material AND {NotDeleted} LIMIT 1");
         Add(command, "@company", companyId.Trim());
         Add(command, "@material", materialId);
         await using var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
@@ -1490,7 +1490,7 @@ public sealed class MfgOrderRepository : IMfgOrderRepository
         if (string.IsNullOrWhiteSpace(itemCode))
             throw new InvalidOperationException("A material code is required for stock posting.");
         await using var command = CreateCommand(connection, transaction,
-            $"SELECT cls_id FROM cls WHERE company_id = @company AND code = @code AND {NotDeleted} LIMIT 1");
+            $"SELECT material_id FROM cls WHERE company_id = @company AND code = @code AND {NotDeleted} LIMIT 1");
         Add(command, "@company", companyId.Trim());
         Add(command, "@code", itemCode.Trim());
         var value = await command.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false);
@@ -1538,7 +1538,7 @@ public sealed class MfgOrderRepository : IMfgOrderRepository
     private async Task<decimal> GetOnHandAsync(DbConnection connection, DbTransaction transaction, string companyId, long warehouseId, long materialId, CancellationToken cancellationToken)
     {
         await using var command = CreateCommand(connection, transaction,
-            $"SELECT COALESCE(SUM(qty_in - qty_out), 0) FROM cls_stock_movements WHERE company_id = @company AND warehouse_id = @warehouse AND cls_id = @material AND {NotDeleted}");
+            $"SELECT COALESCE(SUM(qty_in - qty_out), 0) FROM cls_stock_movements WHERE company_id = @company AND warehouse_id = @warehouse AND material_id = @material AND {NotDeleted}");
         Add(command, "@company", companyId.Trim());
         Add(command, "@warehouse", warehouseId);
         Add(command, "@material", materialId);

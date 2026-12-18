@@ -142,7 +142,7 @@ public sealed class CommercialDocumentRepository : ICommercialDocumentRepository
         await using (var lineCommand = connection.CreateCommand())
         {
             lineCommand.CommandText = """
-                SELECT line_id, line_no, cls_id, cls_code, description, unit, qty, unit_price,
+                SELECT line_id, line_no, material_id, cls_code, description, unit, qty, unit_price,
                        discount_pct, tax_rate, line_subtotal, line_tax, line_total, warehouse_id,
                        source_doc_id, source_line_no, COALESCE(tax_code, '')
                 FROM sales_document_lines
@@ -571,7 +571,7 @@ public sealed class CommercialDocumentRepository : ICommercialDocumentRepository
             if (persistedLineNumber <= 0 || !usedLineNumbers.Add(persistedLineNumber))
                 throw new InvalidOperationException("Document line numbers must be positive and unique within a document.");
             await using var insertLine = CreateCommand(connection, transaction,
-                "INSERT INTO sales_document_lines (doc_id, line_no, cls_id, cls_code, description, unit, qty, unit_price, discount_pct, tax_rate, line_subtotal, line_tax, line_total, warehouse_id, source_doc_id, source_line_no, tax_code) " +
+                "INSERT INTO sales_document_lines (doc_id, line_no, material_id, cls_code, description, unit, qty, unit_price, discount_pct, tax_rate, line_subtotal, line_tax, line_total, warehouse_id, source_doc_id, source_line_no, tax_code) " +
                 "VALUES (@doc, @line, @material, @materialCode, @description, @unit, @qty, @price, @discount, @taxRate, @subtotal, @tax, @total, @warehouse, @sourceDoc, @sourceLine, @taxCode)");
             Add(insertLine, "@doc", docId);
             Add(insertLine, "@line", persistedLineNumber);
@@ -716,7 +716,7 @@ public sealed class CommercialDocumentRepository : ICommercialDocumentRepository
             {
                 var guardLines = new List<PriceGuardLine>();
                 await using (var lineCmd = CreateCommand(connection, transaction,
-                    "SELECT line_no, cls_id, cls_code, qty, unit_price, discount_pct FROM sales_document_lines WHERE doc_id = @doc ORDER BY line_no"))
+                    "SELECT line_no, material_id, cls_code, qty, unit_price, discount_pct FROM sales_document_lines WHERE doc_id = @doc ORDER BY line_no"))
                 {
                     Add(lineCmd, "@doc", docId);
                     await using var lineReader = await lineCmd.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
@@ -793,7 +793,7 @@ public sealed class CommercialDocumentRepository : ICommercialDocumentRepository
 
                 var pending = new List<(long MaterialId, decimal Qty, long WarehouseId, string? Unit, int LineNo)>();
                 await using (var lines = CreateCommand(connection, transaction,
-                    "SELECT cls_id, qty, warehouse_id, unit, line_no FROM sales_document_lines WHERE doc_id = @doc ORDER BY line_no"))
+                    "SELECT material_id, qty, warehouse_id, unit, line_no FROM sales_document_lines WHERE doc_id = @doc ORDER BY line_no"))
                 {
                     Add(lines, "@doc", docId);
                     await using var reader = await lines.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
@@ -1273,10 +1273,10 @@ public sealed class CommercialDocumentRepository : ICommercialDocumentRepository
                     connection, transaction, _provider, companyText);
                 var originalMovements = new List<(long MaterialId, long WarehouseId, decimal Qty, decimal Cost)>();
                 await using (var movements = CreateCommand(connection, transaction, """
-                    SELECT cls_id, warehouse_id, SUM(qty_out), SUM(-cost_amount)
+                    SELECT material_id, warehouse_id, SUM(qty_out), SUM(-cost_amount)
                     FROM cls_stock_movements
                     WHERE company_id = @companyCode AND document_no = @deliveryNo AND qty_out > 0
-                    GROUP BY cls_id, warehouse_id
+                    GROUP BY material_id, warehouse_id
                     """))
                 {
                     Add(movements, "@companyCode", stockCompany);
@@ -1364,10 +1364,10 @@ public sealed class CommercialDocumentRepository : ICommercialDocumentRepository
                         connection, transaction, _provider, companyText);
                     var originalMovements = new List<(long MaterialId, long WarehouseId, decimal Qty, decimal Cost)>();
                     await using (var movements = CreateCommand(connection, transaction, """
-                        SELECT cls_id, warehouse_id, SUM(qty_out), SUM(-cost_amount)
+                        SELECT material_id, warehouse_id, SUM(qty_out), SUM(-cost_amount)
                         FROM cls_stock_movements
                         WHERE company_id = @companyCode AND document_no = @invoiceNo AND qty_out > 0
-                        GROUP BY cls_id, warehouse_id
+                        GROUP BY material_id, warehouse_id
                         """))
                     {
                         Add(movements, "@companyCode", stockCompany);
@@ -1710,7 +1710,7 @@ public sealed class CommercialDocumentRepository : ICommercialDocumentRepository
         await connection.OpenAsync(cancellationToken).ConfigureAwait(false);
         await using var command = connection.CreateCommand();
         command.CommandText = """
-            SELECT l.cls_id, SUM(l.qty)
+            SELECT l.material_id, SUM(l.qty)
             FROM document_links dl
             JOIN sales_documents d
               ON d.company_id = dl.company_id
@@ -1723,7 +1723,7 @@ public sealed class CommercialDocumentRepository : ICommercialDocumentRepository
               AND dl.target_doc_kind = @targetKind
               AND d.status = @posted
               AND d.is_deleted = 0
-            GROUP BY l.cls_id
+            GROUP BY l.material_id
             """;
         Add(command, "@company", companyId.ToString("D"));
         Add(command, "@sourceId", sourceDocId);
@@ -1756,7 +1756,7 @@ public sealed class CommercialDocumentRepository : ICommercialDocumentRepository
         await connection.OpenAsync(cancellationToken).ConfigureAwait(false);
         await using var command = connection.CreateCommand();
         command.CommandText = """
-            SELECT l.line_no, l.cls_id, SUM(l.qty), l.source_doc_id, l.source_line_no
+            SELECT l.line_no, l.material_id, SUM(l.qty), l.source_doc_id, l.source_line_no
             FROM document_links dl
             JOIN sales_documents d
               ON d.company_id = dl.company_id
@@ -1769,7 +1769,7 @@ public sealed class CommercialDocumentRepository : ICommercialDocumentRepository
               AND dl.target_doc_kind = @targetKind
               AND d.status = @posted
               AND d.is_deleted = 0
-            GROUP BY l.line_no, l.cls_id, l.source_doc_id, l.source_line_no
+            GROUP BY l.line_no, l.material_id, l.source_doc_id, l.source_line_no
             """;
         Add(command, "@company", companyId.ToString("D"));
         Add(command, "@sourceId", sourceDocId);
@@ -1844,14 +1844,14 @@ public sealed class CommercialDocumentRepository : ICommercialDocumentRepository
     /// applies to invoice documents: no unit chosen, the base unit itself, an
     /// unknown or free-typed unit, or a stored equivalent of 0 or less all
     /// resolve to 1. The connection is already scoped to one company's
-    /// database, so the lookup keys on cls_id alone.
+    /// database, so the lookup keys on material_id alone.
     /// </summary>
     private static Task<decimal> ResolveUnitEquivalentAsync(
         DbConnection connection, DbTransaction transaction, long materialId, string? unitName,
         CancellationToken cancellationToken)
         // Step 11: the rule lives ONCE in UnitEquivalents (shared with
         // MfgOrderRepository and OrderDocumentRepository); this wrapper
-        // keeps the chain repository's cls_id-only scoping.
+        // keeps the chain repository's material_id-only scoping.
         => UnitEquivalents.ResolveAsync(connection, transaction, null, materialId, unitName, cancellationToken);
 
     /// <summary>
@@ -1868,7 +1868,7 @@ public sealed class CommercialDocumentRepository : ICommercialDocumentRepository
         await using var cmd = CreateCommand(connection, transaction, """
             SELECT is_stocked, is_service, item_type
             FROM cls
-            WHERE cls_id = @material
+            WHERE material_id = @material
             """);
         Add(cmd, "@material", materialId);
         await using var reader = await cmd.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
@@ -1983,16 +1983,16 @@ public sealed class CommercialDocumentRepository : ICommercialDocumentRepository
         }
 
         const string groupByMaterialAndUnit = """
-            SELECT COALESCE(cls_id, -1), COALESCE(unit, ''), SUM(qty)
+            SELECT COALESCE(material_id, -1), COALESCE(unit, ''), SUM(qty)
             FROM sales_document_lines
             WHERE doc_id = @docId
-            GROUP BY cls_id, unit
+            GROUP BY material_id, unit
             """;
 
         var ordered = await ReadQuantitiesAsync(groupByMaterialAndUnit, ("@docId", sourceOrderId.Value)).ConfigureAwait(false);
         var current = await ReadQuantitiesAsync(groupByMaterialAndUnit, ("@docId", deliveryDocId)).ConfigureAwait(false);
         var previouslyDelivered = await ReadQuantitiesAsync("""
-            SELECT COALESCE(line.cls_id, -1), COALESCE(line.unit, ''), SUM(line.qty)
+            SELECT COALESCE(line.material_id, -1), COALESCE(line.unit, ''), SUM(line.qty)
             FROM document_links link
             INNER JOIN sales_documents delivery
                 ON delivery.company_id = link.company_id
@@ -2006,7 +2006,7 @@ public sealed class CommercialDocumentRepository : ICommercialDocumentRepository
               AND delivery.status = @posted
               AND CAST(delivery.is_deleted AS TEXT) IN ('0', 'false')
               AND delivery.doc_id <> @currentId
-            GROUP BY line.cls_id, line.unit
+            GROUP BY line.material_id, line.unit
             """,
             ("@company", companyId),
             ("@orderKind", CommercialDocKinds.SalesOrder),
@@ -2131,7 +2131,7 @@ public sealed class CommercialDocumentRepository : ICommercialDocumentRepository
             var linkIds = await GetDeliveryLinkIdsAsync(docId).ConfigureAwait(false);
             var rows = new List<(long MaterialId, string? Unit, decimal Qty, long? SourceDocId)>();
             await using (var lines = CreateCommand(connection, transaction,
-                "SELECT cls_id, unit, qty, source_doc_id FROM sales_document_lines WHERE doc_id = @doc AND cls_id IS NOT NULL"))
+                "SELECT material_id, unit, qty, source_doc_id FROM sales_document_lines WHERE doc_id = @doc AND material_id IS NOT NULL"))
             {
                 Add(lines, "@doc", docId);
                 await using var reader = await lines.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
@@ -2232,10 +2232,10 @@ public sealed class CommercialDocumentRepository : ICommercialDocumentRepository
         // release no COGS.
         var deliveredByMaterial = new Dictionary<long, (decimal BaseQty, decimal Cost)>();
         await using (var movements = CreateCommand(connection, transaction, """
-            SELECT cls_id, SUM(qty_out), SUM(-cost_amount)
+            SELECT material_id, SUM(qty_out), SUM(-cost_amount)
             FROM cls_stock_movements
             WHERE company_id = @companyCode AND document_no = @deliveryNo AND qty_out > 0
-            GROUP BY cls_id
+            GROUP BY material_id
             """))
         {
             Add(movements, "@companyCode", companyCode);
@@ -2844,7 +2844,7 @@ public sealed class CommercialDocumentRepository : ICommercialDocumentRepository
                 if (persistedLineNumber <= 0 || !usedLineNumbers.Add(persistedLineNumber))
                     throw new InvalidOperationException("Document line numbers must be positive and unique within a document.");
                 await using var insertLine = CreateCommand(connection, transaction,
-                    "INSERT INTO sales_document_lines (doc_id, line_no, cls_id, cls_code, description, unit, qty, unit_price, discount_pct, tax_rate, line_subtotal, line_tax, line_total, warehouse_id, tax_code) " +
+                    "INSERT INTO sales_document_lines (doc_id, line_no, material_id, cls_code, description, unit, qty, unit_price, discount_pct, tax_rate, line_subtotal, line_tax, line_total, warehouse_id, tax_code) " +
                     "VALUES (@doc, @line, @material, @materialCode, @description, @unit, @qty, @price, @discount, @taxRate, @subtotal, @tax, @total, @warehouse, @taxCode)");
                 Add(insertLine, "@doc", docId);
                 Add(insertLine, "@line", persistedLineNumber);
