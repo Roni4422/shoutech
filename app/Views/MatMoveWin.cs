@@ -282,6 +282,8 @@ public sealed class MatCompareWin : RptBase
 /// </summary>
 public sealed class MatListWin : RptBase
 {
+    protected override bool LoadOnOpen => false;
+
     // Summing unit prices across materials is meaningless.
     protected override bool AllowComputedTotals => false;
     protected override RptDef BuildDefinition() => new()
@@ -324,6 +326,15 @@ public sealed class MatListWin : RptBase
     {
         var search = (filters.GetString("Material") ?? string.Empty).Trim();
         var group = filters.GetString("Group") ?? string.Empty;
+
+        if (search.Length == 0 && group.Length == 0)
+        {
+            return new RptData
+            {
+                Columns = BuildDefinition().Columns,
+                Rows = Array.Empty<IReadOnlyDictionary<string, object?>>()
+            };
+        }
 
         var isArabic = string.Equals(
             App.CurrentLanguageCode, "ar", StringComparison.OrdinalIgnoreCase);
