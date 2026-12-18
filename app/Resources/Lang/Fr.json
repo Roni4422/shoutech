@@ -1792,7 +1792,8 @@
     "UpdatedRows": "Articles existants à mettre à jour",
     "PreviewIssues": "Lignes avec erreurs",
     "PreviewIssuesFound": "L’aperçu a détecté des lignes à corriger",
-    "ProtectedFields": "Champs de stock et de valorisation protégés (ignorés)"
+    "ProtectedFields": "Champs de stock et de valorisation protégés (ignorés)",
+    "ItemsGroup": "Groupe d’articles"
   },
   "Backup": {
     "Title": "Sauvegarde",

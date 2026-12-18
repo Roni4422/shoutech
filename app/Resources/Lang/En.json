@@ -519,7 +519,8 @@
     "UpdatedRows": "Existing materials to update",
     "PreviewIssues": "Rows with errors",
     "PreviewIssuesFound": "Preview found rows that need correction",
-    "ProtectedFields": "Protected stock and valuation fields (ignored)"
+    "ProtectedFields": "Protected stock and valuation fields (ignored)",
+    "ItemsGroup": "Items Group"
   },
   "Exit": {
     "Exit": "Exit",

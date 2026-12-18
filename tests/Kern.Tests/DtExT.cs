@@ -600,8 +600,8 @@ public class DataExchangeStep10Tests
         SeedCompanyAndMaterial(db);
         db.Exec("INSERT INTO itm_grp (itm_grp_id, company_id, itm_grp_code, group_name, group_name_en, status, is_deleted) VALUES (10, 'C1', 'GRP-01', 'Group One', 'Group One', 'Active', 0)");
         var xlsx = WriteWorkbook(db.Root,
-            ["cls_id", "company_id", "code", "name", "itm_grp_code"],
-            [[1L, CompanyCode, "MAT-1", "Widget", "GRP-01"]]);
+            ["cls_id", "company_id", "code", "name", "Items Group"],
+            [[1L, CompanyCode, "MAT-1", "Widget", "Group One"]]);
         var option = new DataExportOption("Products", "Product cards and directory", "cls");
         try
         {

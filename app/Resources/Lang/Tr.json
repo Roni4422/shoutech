@@ -1810,7 +1810,8 @@
     "UpdatedRows": "Güncellenecek mevcut malzemeler",
     "PreviewIssues": "Hatalı satırlar",
     "PreviewIssuesFound": "Önizleme düzeltilmesi gereken satırlar buldu",
-    "ProtectedFields": "Korunan stok ve değerleme alanları (yoksayıldı)"
+    "ProtectedFields": "Korunan stok ve değerleme alanları (yoksayıldı)",
+    "ItemsGroup": "Malzeme Grubu"
   },
   "Backup": {
     "Title": "Yedekleme",
