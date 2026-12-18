@@ -1917,6 +1917,11 @@
     "ExportResult": "نتيجة التصدير",
     "ImportResult": "نتيجة الاستيراد",
     "SkippedDuplicates": "صفوف مكررة تم تخطيها",
+    "DatasetZipImportHint": "تم اكتشاف مجموعة بيانات. ستتم مطابقة كل ملف Excel مع نوع بياناته واستيراده بوضع التحديث والإدراج الآمن.",
+    "ImportingDatasetProgress": "استيراد {0} من {1}: {2}",
+    "ImportedDatasets": "مجموعات البيانات المستوردة",
+    "DropFileHint": "حزمة .stei أو ملف Excel .xlsx أو مجموعة بيانات .zip — أو استخدم زر الاختيار"
+,
     "SelectAllShown": "تحديد كل الظاهر",
     "ClearSelection": "إلغاء التحديد",
     "SelectedCount": "{0} محدد",
