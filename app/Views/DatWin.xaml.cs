@@ -1546,6 +1546,157 @@ public partial class DatWin : BaseWin, IWindowMode
             $"{L("Provider", "Provider")}: {GetCurrentProvider()}",
             $"{L("Error", "Error")}: {ex.Message}");
 
+    private async Task<ImportApproval?> RequestImportApprovalAsync(string previewSummary)
+    {
+        var dialog = new Window
+        {
+            Owner = this,
+            Title = L("ApprovalTitle", "Approve data import"),
+            Width = 520,
+            Height = 500,
+            MinWidth = 460,
+            MinHeight = 440,
+            ResizeMode = ResizeMode.NoResize,
+            WindowStartupLocation = WindowStartupLocation.CenterOwner,
+            WindowStyle = WindowStyle.ToolWindow,
+            ShowInTaskbar = false,
+            Background = Background,
+            Foreground = Foreground,
+            FontFamily = FontFamily,
+            FontSize = FontSize,
+            FlowDirection = FlowDirection
+        };
+
+        var panel = new StackPanel { Margin = new Thickness(16) };
+        panel.Children.Add(new TextBlock
+        {
+            Text = L("ApprovalIntro", "A second authorized user must review this import and authenticate with their own account."),
+            TextWrapping = TextWrapping.Wrap,
+            Margin = new Thickness(0, 0, 0, 8)
+        });
+        panel.Children.Add(new TextBlock
+        {
+            Text = L("ApprovalPreview", "Import summary"),
+            FontWeight = FontWeights.SemiBold,
+            Margin = new Thickness(0, 0, 0, 4)
+        });
+
+        var previewBox = new TextBox
+        {
+            Text = previewSummary,
+            IsReadOnly = true,
+            AcceptsReturn = true,
+            TextWrapping = TextWrapping.Wrap,
+            Height = 92,
+            VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
+            Margin = new Thickness(0, 0, 0, 8)
+        };
+        if (TryFindResource("VisuTextBoxStyle") is Style previewStyle)
+            previewBox.Style = previewStyle;
+        panel.Children.Add(previewBox);
+
+        panel.Children.Add(new TextBlock
+        {
+            Text = L("ApproverUsername", "Approver username"),
+            Margin = new Thickness(0, 2, 0, 3)
+        });
+        var usernameBox = new TextBox { Height = 28, Padding = new Thickness(7, 4, 7, 4) };
+        if (TryFindResource("VisuTextBoxStyle") is Style usernameStyle)
+            usernameBox.Style = usernameStyle;
+        panel.Children.Add(usernameBox);
+
+        panel.Children.Add(new TextBlock
+        {
+            Text = L("ApproverPassword", "Approver password"),
+            Margin = new Thickness(0, 8, 0, 3)
+        });
+        var passwordBox = new PasswordBox { Height = 28, Padding = new Thickness(7, 4, 7, 4) };
+        if (TryFindResource("VisuPasswordBoxStyle") is Style passwordStyle)
+            passwordBox.Style = passwordStyle;
+        panel.Children.Add(passwordBox);
+
+        panel.Children.Add(new TextBlock
+        {
+            Text = L("ApprovalReason", "Approval reason"),
+            Margin = new Thickness(0, 8, 0, 3)
+        });
+        var reasonBox = new TextBox
+        {
+            Height = 54,
+            Padding = new Thickness(7, 4, 7, 4),
+            AcceptsReturn = true,
+            TextWrapping = TextWrapping.Wrap,
+            VerticalScrollBarVisibility = ScrollBarVisibility.Auto
+        };
+        if (TryFindResource("VisuTextBoxStyle") is Style reasonStyle)
+            reasonBox.Style = reasonStyle;
+        panel.Children.Add(reasonBox);
+
+        var actions = new StackPanel
+        {
+            Orientation = Orientation.Horizontal,
+            HorizontalAlignment = HorizontalAlignment.Right,
+            Margin = new Thickness(0, 14, 0, 0)
+        };
+        var approveButton = new Button
+        {
+            Content = L("Approve", "Approve"),
+            MinWidth = 110,
+            Padding = new Thickness(14, 5, 14, 5),
+            IsDefault = true
+        };
+        if (TryFindResource("VisuAccentButtonStyle") is Style approveStyle)
+            approveButton.Style = approveStyle;
+        approveButton.Click += (_, _) =>
+        {
+            if (string.IsNullOrWhiteSpace(usernameBox.Text) ||
+                string.IsNullOrWhiteSpace(passwordBox.Password) ||
+                string.IsNullOrWhiteSpace(reasonBox.Text))
+            {
+                MessageBox.Show(dialog,
+                    L("ApprovalReasonRequired", "Enter the approver credentials and an approval reason."),
+                    dialog.Title, MessageBoxButton.OK, MessageBoxImage.Warning);
+                return;
+            }
+            dialog.DialogResult = true;
+        };
+        var cancelButton = new Button
+        {
+            Content = L("Cancel", "Cancel"),
+            MinWidth = 90,
+            Padding = new Thickness(12, 5, 12, 5),
+            IsCancel = true,
+            Margin = new Thickness(8, 0, 0, 0)
+        };
+        if (TryFindResource("VisuSecondaryButtonStyle") is Style cancelStyle)
+            cancelButton.Style = cancelStyle;
+        actions.Children.Add(approveButton);
+        actions.Children.Add(cancelButton);
+        panel.Children.Add(actions);
+        dialog.Content = panel;
+
+        if (dialog.ShowDialog() != true)
+        {
+            passwordBox.Clear();
+            return null;
+        }
+
+        var auth = new AuthServ();
+        var approver = await auth.VerifyDataImportApproverAsync(
+            usernameBox.Text, passwordBox.Password,
+            AppState.CurrentUser?.Id ?? string.Empty, GetCurrentUserName());
+        passwordBox.Clear();
+        if (approver is null)
+        {
+            MessageBox.Show(this,
+                L("ApprovalDenied", "Approval was refused. Check the credentials, ensure the approver is a different user, and verify DATA.VALIDATE permission."),
+                Title, MessageBoxButton.OK, MessageBoxImage.Warning);
+            return null;
+        }
+
+        return new ImportApproval(approver, reasonBox.Text.Trim());
+    }
+
     private string GetExchangeHistoryPath()
         => Path.ChangeExtension(GetImportProjectsPath(), ".history.json");
 
