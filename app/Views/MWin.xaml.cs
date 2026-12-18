@@ -2470,7 +2470,7 @@ namespace ShouTech.App.Views
         private void OpenMaterialGroups()
         {
             var existing = WpfApp.Current.Windows
-                .OfType<MatGroupWin>()
+                .OfType<ItemsGroupWin>()
                 .FirstOrDefault(window => window.IsVisible);
 
             if (existing is not null)
@@ -2483,7 +2483,7 @@ namespace ShouTech.App.Views
                 return;
             }
 
-            var window = new MatGroupWin
+            var window = new ItemsGroupWin
             {
                 Owner = this,
                 WindowStartupLocation = WindowStartupLocation.CenterOwner
