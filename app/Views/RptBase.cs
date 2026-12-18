@@ -76,6 +76,8 @@ public abstract class RptBase : BaseWin
     /// <summary>Controls whether a report loads immediately when opened.</summary>
     protected virtual bool LoadOnOpen => true;
 
+    protected virtual bool MaterialFilterPicker => true;
+
     /// <summary>Optional row drill-through. Reports remain read-only; derived
     /// reports may navigate to the exact source document on a row double-click.</summary>
     protected virtual Task OpenRowAsync(IReadOnlyDictionary<string, object?> row)
@@ -114,7 +116,22 @@ public abstract class RptBase : BaseWin
         Loaded += async (_, _) =>
         {
             if (LoadOnOpen)
+            {
                 await RefreshAsync();
+                return;
+            }
+
+            try
+            {
+                _def ??= BuildDefinition();
+                if (_filterControls.Count == 0 && _def.Filters.Count > 0)
+                    BuildFilters();
+            }
+            catch (Exception ex)
+            {
+                AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "RptBase.InitializeDeferredFilters");
+                ShowError("Report.LoadFailed");
+            }
         };
     }
 
@@ -309,33 +326,44 @@ public abstract class RptBase : BaseWin
             UIElement filterCell = input;
             if (flt.Kind == RptFltKind.Material && input is TextBox materialFilter)
             {
-                // The cell content is the picker panel, so style the inner
-                // text box explicitly (AddFormField styles the cell itself).
                 ApplyFieldStyle(materialFilter);
                 materialFilter.TextChanged += (_, _) => materialFilter.Tag = null;
-                var lookup = new Button
+                if (MaterialFilterPicker)
                 {
-                    Content = "...",
-                    Width = ShouTech.App.Services.VisuId.ControlHeight,
-                    Margin = new Thickness(4, 0, 0, 0),
-                    ToolTip = T("Inventory.SearchMaterial")
-                };
-                lookup.SetResourceReference(StyleProperty, "VisuButtonStyle");
-                lookup.Click += (_, _) =>
-                {
-                    var material = SerWin.PickMaterial(this, materialFilter.Text);
-                    if (material == null)
-                        return;
+                    var lookup = new Button
+                    {
+                        Content = "...",
+                        Width = ShouTech.App.Services.VisuId.ControlHeight,
+                        Margin = new Thickness(4, 0, 0, 0),
+                        ToolTip = T("Inventory.SearchMaterial")
+                    };
+                    lookup.SetResourceReference(StyleProperty, "VisuButtonStyle");
+                    lookup.Click += (_, _) =>
+                    {
+                        var material = SerWin.PickMaterial(this, materialFilter.Text);
+                        if (material == null)
+                            return;
 
-                    var name = material.Name;
-                    materialFilter.Text = $"{material.Code} - {name}";
-                    materialFilter.Tag = material.Code;
-                };
-                var picker = new DockPanel();
-                DockPanel.SetDock(lookup, Dock.Right);
-                picker.Children.Add(lookup);
-                picker.Children.Add(materialFilter);
-                filterCell = picker;
+                        var name = material.Name;
+                        materialFilter.Text = $"{material.Code} - {name}";
+                        materialFilter.Tag = material.Code;
+                    };
+                    var picker = new DockPanel();
+                    DockPanel.SetDock(lookup, Dock.Right);
+                    picker.Children.Add(lookup);
+                    picker.Children.Add(materialFilter);
+                    filterCell = picker;
+                }
+                else
+                {
+                    materialFilter.KeyDown += async (_, e) =>
+                    {
+                        if (e.Key != System.Windows.Input.Key.Enter)
+                            return;
+                        e.Handled = true;
+                        await RefreshAsync();
+                    };
+                }
             }
 
             AddFormField(_filterBar, index / 3, index % 3, flt.LabelTextKey, filterCell);
