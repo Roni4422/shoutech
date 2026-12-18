@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "25a93b2d920c2956d02d82bc91254186ff0b79e9",
+  "generated_from_commit": "f1c418ba532d99d5dac880dd21a0d013ec15a422",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -565,40 +565,40 @@
     },
     {
       "path": "app/Resources/Lang/Ar.json",
-      "bytes": 407943,
-      "lines": 7385,
-      "sha256": "eaa1783b46cf9079041f86357ed862c0da6d5118f9a42da6f451096c8e66b0dc",
-      "git_blob": "887243985a6b092af057df91e7cb1a1932b3eec4",
+      "bytes": 409373,
+      "lines": 7408,
+      "sha256": "5357c63ffbb4a72faa5c819bd7721094f1ddadd85a4ad68ca6d02ab4e1b8d3d6",
+      "git_blob": "d27564e7a8180b0f348886b5f1f764bbf28e5e97",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
     },
     {
       "path": "app/Resources/Lang/En.json",
-      "bytes": 307357,
-      "lines": 7243,
-      "sha256": "bab61d32588f8d3c6e15a417eb8fd6e411cbc9b905bac6646db6afec84a6a4cf",
-      "git_blob": "643d2d2cfa99151015c2d73b560133e5db385c19",
+      "bytes": 308433,
+      "lines": 7266,
+      "sha256": "8175f4e1ca63f3262c7e096ee550ee1f947eaab68b3884ad0db22ce9f32323b2",
+      "git_blob": "c6b4c80b203fa9e9ec47c6c52d668e7b4f697444",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
     },
     {
       "path": "app/Resources/Lang/Fr.json",
-      "bytes": 341457,
-      "lines": 7255,
-      "sha256": "6ade38236d248325e73e4e5c282e182ac07f3bbad621dff77518487a763486b6",
-      "git_blob": "614cc56831adeb6cd5db20270aab0a4342387e64",
+      "bytes": 342652,
+      "lines": 7278,
+      "sha256": "dc58e0dad69cee9165a6c2d616a06cb6e059ab39c7cf4d7361bbe0542fc8e7e2",
+      "git_blob": "8c1810ab2fd9fccb418bb37dba923d228799c586",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
     },
     {
       "path": "app/Resources/Lang/Tr.json",
-      "bytes": 322024,
-      "lines": 7255,
-      "sha256": "4cdde774879e9012d97c9226f3a6347cecd3a54e2e8e7cae2d67de468b0939ac",
-      "git_blob": "5f56d4f98fc9de6f61d761ef2e4bd2452422abc9",
+      "bytes": 323223,
+      "lines": 7278,
+      "sha256": "3976d535c738391edb229f93b67374d3ee37aad3cd8665a95f60d02ff483bfb9",
+      "git_blob": "0575d6902929576ec8fde13de8b36c8219ee9b87",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
@@ -665,10 +665,10 @@
     },
     {
       "path": "app/Rptng/ReportModels.cs",
-      "bytes": 16055,
-      "lines": 414,
-      "sha256": "e043a294ea9dee5ce2c433e5988f8347ae832020901d8871bddff1d0daaeb4c2",
-      "git_blob": "d879fc1c9fb3eef208bc6f00928bf95b50fe774a",
+      "bytes": 16608,
+      "lines": 425,
+      "sha256": "6cba5c63f1b2e4229d9537bd418a51ca57e1c6bc6de2caeadfb5f033c21896b4",
+      "git_blob": "a9261941831985a61b7876566287c07f680d2598",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Logical data type of a report column; drives formatting and alignment."
@@ -1085,10 +1085,10 @@
     },
     {
       "path": "app/SvcApp/Inventory.cs",
-      "bytes": 201000,
-      "lines": 4080,
-      "sha256": "93c836871c54b09b8f8320c8e58d5974177439f19b62652d141f94e71e61f9ba",
-      "git_blob": "e674fd4280fdbcf5205502cd84cf6a41d752d04e",
+      "bytes": 202043,
+      "lines": 4103,
+      "sha256": "c6770d94dfdfb82d65293b98f663cca3fda591997b7e5b04e8ae8024c95530a6",
+      "git_blob": "34e7bca773009dca0d86d3182e8423daaccb6cc0",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Enterprise Inventory service. Protected by License (CanWrite + Module INV) and Permissions."
@@ -1335,10 +1335,10 @@
     },
     {
       "path": "app/SvcApp/Rpt.cs",
-      "bytes": 311723,
-      "lines": 5257,
-      "sha256": "4709159135a1bcc003f8cfecc3a570ced94b9de17849f2acca345809d52b43d2",
-      "git_blob": "741f8e363fa621e625fdb295e79fbbae6e94b9ca",
+      "bytes": 332278,
+      "lines": 5647,
+      "sha256": "352a4bf62d1fd1680738dabbc7359ae71de8f7fe2c32adbdae3088c086cc3266",
+      "git_blob": "300631d1ce3ec00702bdacb0760ed8f038f98275",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Sales report filter set (S2-R1): master codes collected by the Customer/Rep/CostCenter/Currency filter kinds; null/empty means \"all\". Customer matches sales_documents.party_code, Currency matches currency_code; Rep and CostCenter match the "
@@ -1785,10 +1785,10 @@
     },
     {
       "path": "app/Views/BaseWin.cs",
-      "bytes": 153699,
-      "lines": 3551,
-      "sha256": "7b454f994840767c18d0176f781d6bcd6e3792d5e3bc478615ee828c4111b782",
-      "git_blob": "54ed43ed7f293206b4bfd5d6f251eb3cfb05e9a6",
+      "bytes": 155386,
+      "lines": 3591,
+      "sha256": "817225cfdebd1056eb707587700ed17468f68494364c7c6deace9daba9e23882",
+      "git_blob": "6b8cf884b003b939bdbdd492901d6f0884f7d956",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Mandatory abstract base class for every secondary window in ShouTech ERP. Enforces the shell contract automatically for all derived windows: 1. Language - re-localizes live when the shell language changes. 2. Flow direction - RTL/LTR derive"
@@ -2615,10 +2615,10 @@
     },
     {
       "path": "app/Views/MatMoveWin.cs",
-      "bytes": 80937,
-      "lines": 1470,
-      "sha256": "038af06d79de03a1df6570825ea1ae72256926bbdd58438c007a5a353aa3b9c9",
-      "git_blob": "93edb97112c2f951f93398d82d8edd43591e3a74",
+      "bytes": 94261,
+      "lines": 1705,
+      "sha256": "578e5f66ca1ce974663f014291eb2c3ac66c5a8e1aa6ad7200a61c7ef6ea9ece",
+      "git_blob": "19ac312666d0866cd8e0f645301fe5bd013bd239",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Per currency and month: min/max/average and debit-weighted average exchange rate from journal entries."
@@ -3135,10 +3135,10 @@
     },
     {
       "path": "app/Views/RptBase.cs",
-      "bytes": 55997,
-      "lines": 1305,
-      "sha256": "2ede670c056ddf9de836a507d52bbc84c6d0eb0a5e6ba7fb2e095f7f83ece179",
-      "git_blob": "db7beca0ded2600296be0fbef0c4e0d7dd9837cc",
+      "bytes": 73359,
+      "lines": 1699,
+      "sha256": "6257c7a62f4c18ed4975e5a2e2a0e215caa2b875f00cae564465eb1a2f85ebec",
+      "git_blob": "3f3fca862a227349c0a03fcc8a7295e74bea6c72",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Base window for every report in ShouTech ERP. Each report is an independent window class (per product decision) that inherits this base and only supplies: - columns + filters - rows for the current filter values The base provides, uniformly"
@@ -4995,10 +4995,10 @@
     },
     {
       "path": "docs/FILE_DEPENDENCIES.json",
-      "bytes": 846822,
-      "lines": 19543,
-      "sha256": "dd477643f424b950587dbab4ad682de2d9d6eba6fe2e52648de57c355f9db24b",
-      "git_blob": "4a5aeb3cf4c9c9add898ca73a9dd3b06af3da0f8",
+      "bytes": 848719,
+      "lines": 19589,
+      "sha256": "dca0fb69ef5a48e6db7b532bc13f0ddba03ad705c77050c3c392ecd74057561a",
+      "git_blob": "0f720763e9e469138e5ae355f6fd93740df8d4b6",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -5007,28 +5007,28 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2664,
       "lines": 59,
-      "sha256": "a73edf488de7a354c5a9628ac79d038fc005f30b024313a5a6ea0fe37cd03a7e",
-      "git_blob": "e69665743b86d2e52523cc4f7f3224c125a2b601",
+      "sha256": "e8dd09e1f5f093f23590fe9ad46ca87c81a53129762c4e82acb947953114001c",
+      "git_blob": "a7c9126fd1e1b289e46f144b975660b7ac7adee2",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
     },
     {
       "path": "docs/FILE_INDEX.md",
-      "bytes": 293649,
-      "lines": 1125,
-      "sha256": "009f34d473e279d168f413f325ad11416b90af1a712319363f3910e3363ba4e8",
-      "git_blob": "edab0f04b7a1693409b14cbe13718fe47aaf4726",
+      "bytes": 293883,
+      "lines": 1126,
+      "sha256": "4e8882d9ae9c8cc244453324f6da453077646d535613d6db850eabb9f2817649",
+      "git_blob": "3a19b245082ab346749b0b8c489d3b559fbb8bb2",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
     },
     {
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
-      "bytes": 448880,
-      "lines": 14527,
-      "sha256": "14e76d633e2a83cc5484f85071e852374e3281f44491b4c73e4df69d2d1978c0",
-      "git_blob": "35b8125e376be2e78b900a39e1039dc0cbb56338",
+      "bytes": 448922,
+      "lines": 14529,
+      "sha256": "8b58cb39c6c14c41a8640d93959151672332bbe2fc91efb89a451fdce4578c73",
+      "git_blob": "138a1b34bf17b99344c625f70c687bf7ccacfb08",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -6122,6 +6122,16 @@
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: Warehouse bins, putaway, goods in transit — comparison and choice"
+    },
+    {
+      "path": "docs/WAREHOUSE_INVENTORY_2026-12-18.md",
+      "bytes": 7375,
+      "lines": 93,
+      "sha256": "9af451e2da32619d2abfeeceb33222b4eb20ac8ee7db5a02b347b25617d8a32b",
+      "git_blob": "9209e83a3df96581816b1b171e13f1de70d692f9",
+      "role": "Engineering or product documentation",
+      "area": "Architecture, engineering, product and user documentation",
+      "description": "Documentation: Warehouse Inventory (جرد المستودعات) — research & comparison, 2026-12-18"
     },
     {
       "path": "docs/WAREHOUSE_WINDOWS_AUDIT.md",
@@ -8415,10 +8425,10 @@
     },
     {
       "path": "tests/Kern.Tests/Kern.Tests.csproj",
-      "bytes": 3429,
-      "lines": 54,
-      "sha256": "6c152d68abee018b2944f64399e0e90cac6673293025f7601fb326e0b27dc973",
-      "git_blob": "1c51acb50afc0e8bd306c9900182877b00a9cbd7",
+      "bytes": 3506,
+      "lines": 55,
+      "sha256": "93d6087def2abf12f825da6a945c529c2442995b521bba4de5592b8d167f135d",
+      "git_blob": "df3ca2fa778dc25d0e8af5cbb864ae18a3f1b81c",
       "role": ".NET project/build configuration",
       "area": "Automated regression, contract and integration tests",
       "description": ".NET project/build configuration"
@@ -8697,8 +8707,8 @@
       "path": "tests/Kern.Tests/PerfBudgetT.cs",
       "bytes": 13127,
       "lines": 259,
-      "sha256": "c21a970c03323f7271932ea8b1c038742719df77f97cd42d07375d2df5ef9366",
-      "git_blob": "a16d03436231e287f6900dc20e2e037c92ac90e1",
+      "sha256": "3e510fdf94ce4eccb10b53d4c0e0a98af1c343b1dbe4e1d8320e90525163a110",
+      "git_blob": "4ba9e90440ec03e9cbe29946a509901f2872ebfe",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Performance budgets (owner regression 2026-12-16: build 524 s, startup 109 s after the Dec-16 central-grid/ms-form merges). These guards make the regression class impossible to reintroduce silently: file/XAML counts are capped, the startup "
@@ -9152,6 +9162,16 @@
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Warehouse bins / putaway / goods in transit (migration 166, Microsoft-friend review item 5) plus FEFO lots and bin-level reservation (migration 171): specificity order, capacity and balance guards, service-material refusal, in-transit lifec"
+    },
+    {
+      "path": "tests/Kern.Tests/WhInvT.cs",
+      "bytes": 6552,
+      "lines": 151,
+      "sha256": "4db7967dd5862b7a04c78d210f0f4fc555614501020750ac12aada27dcbc8a4f",
+      "git_blob": "3fec6deaef8d53732cfa20e6d20bd163ad39faca",
+      "role": "C# source; inspect declarations and callers for semantic impact",
+      "area": "Automated regression, contract and integration tests",
+      "description": "Warehouse Inventory (جرد المستودعات) guards, owner 2026-12-18: rich top filters, header filter/sort, full main window bounds, no freeze (off-thread + cancellable + paged), click material opens movement, class filter without an items-group t"
     },
     {
       "path": "tests/Kern.Tests/WhWinT.cs",
@@ -11232,6 +11252,7 @@
       "docs/MATCARD_FIXES.md",
       "docs/MATDIR_CONTEXT_MENU_RESEARCH_2026-12-18.md",
       "docs/MATDIR_ONE_WINDOW_STUDY.md",
+      "docs/MATERIAL_MOVEMENT_2026-12-18.md",
       "docs/MENU_FINANCE_AUDIT.md",
       "docs/MENU_PURCHASES_AUDIT.md",
       "docs/MENU_SALES_MFG_CRM_AUDIT_2026-12-16.md",
@@ -12252,6 +12273,7 @@
       "docs/MATCARD_FIXES.md",
       "docs/MATDIR_CONTEXT_MENU_RESEARCH_2026-12-18.md",
       "docs/MATDIR_ONE_WINDOW_STUDY.md",
+      "docs/MATERIAL_MOVEMENT_2026-12-18.md",
       "docs/MENU_FINANCE_AUDIT.md",
       "docs/MENU_PURCHASES_AUDIT.md",
       "docs/MENU_SALES_MFG_CRM_AUDIT_2026-12-16.md",
@@ -16913,6 +16935,10 @@
       "docs/FILE_INDEX.md"
     ],
     "docs/MATDIR_ONE_WINDOW_STUDY.md": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md"
+    ],
+    "docs/MATERIAL_MOVEMENT_2026-12-18.md": [
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md"
     ],
