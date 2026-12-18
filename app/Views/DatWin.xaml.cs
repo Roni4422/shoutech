@@ -1699,8 +1699,7 @@ public partial class DatWin : BaseWin, IWindowMode
             return null;
         }
 
-        var auth = new AuthServ();
-        var approver = await auth.VerifyDataImportApproverAsync(
+        var approver = await AuthServ.VerifyDataImportApproverAsync(
             usernameBox.Text, passwordBox.Password,
             AppState.CurrentUser?.Id ?? string.Empty,
             AppState.CurrentUser?.Username ?? GetCurrentUserName());
