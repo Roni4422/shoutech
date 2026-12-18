@@ -1104,14 +1104,18 @@ public static class DataExportSvc
                 await using var byId = connection.CreateCommand();
                 byId.CommandText = "SELECT company_id, code FROM cls WHERE cls_id = @id LIMIT 1;";
                 AddImportParameter(byId, "@id", materialId.Value);
-                await using var reader = await byId.ExecuteReaderAsync(ct);
-                if (!await reader.ReadAsync(ct))
+                string ownerCompany;
+                string existingCode;
+                await using (var reader = await byId.ExecuteReaderAsync(ct))
                 {
-                    issues.Add(new ExcelImportPreviewIssue(rowIndex + 2, keyColumns[0], "This material ID does not exist. Leave the ID blank to add a new material."));
-                    continue;
+                    if (!await reader.ReadAsync(ct))
+                    {
+                        issues.Add(new ExcelImportPreviewIssue(rowIndex + 2, keyColumns[0], "This material ID does not exist. Leave the ID blank to add a new material."));
+                        continue;
+                    }
+                    ownerCompany = reader.IsDBNull(0) ? string.Empty : Convert.ToString(reader.GetValue(0), CultureInfo.InvariantCulture) ?? string.Empty;
+                    existingCode = reader.IsDBNull(1) ? string.Empty : Convert.ToString(reader.GetValue(1), CultureInfo.InvariantCulture) ?? string.Empty;
                 }
-                var ownerCompany = reader.IsDBNull(0) ? string.Empty : Convert.ToString(reader.GetValue(0), CultureInfo.InvariantCulture);
-                var existingCode = reader.IsDBNull(1) ? string.Empty : Convert.ToString(reader.GetValue(1), CultureInfo.InvariantCulture);
                 if (!string.Equals(ownerCompany, Convert.ToString(companyScopeValue, CultureInfo.InvariantCulture), StringComparison.OrdinalIgnoreCase))
                 {
                     issues.Add(new ExcelImportPreviewIssue(rowIndex + 2, keyColumns[0], "This material ID belongs to another company."));
