@@ -71,7 +71,7 @@ public sealed class FinMetricEngineT
     public void ValidationIsSyntaxOnlyAndDoesNotEvaluateIntermediateArithmetic()
     {
         FinMetricEngine.Validate("Revenue / 0", new[] { "Revenue" });
-        FinMetricEngine.Validate("999999999999999999999999999999999999 + Revenue", new[] { "Revenue" });
+        FinMetricEngine.Validate("79228162514264337593543950335 * 79228162514264337593543950335 + Revenue", new[] { "Revenue" });
         Assert.Throws<DivideByZeroException>(() => FinMetricEngine.Evaluate("Revenue / 0", Values));
     }
 
