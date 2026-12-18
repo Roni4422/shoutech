@@ -172,11 +172,11 @@ public partial class MatCard : BaseWin, IInfoContextProvider
     private readonly ObservableCollection<MatAttrRow> _attrs = new();
     private List<MatRepo.MatRec> _cache = new();
     private List<MatCategoryOption> _categoryOptions = new();
-    private List<MatComboOption> _groupOptions = new();
+    private List<MatComboOption> _itemsGroupOptions = new();
     private HashSet<string> _activeItemsGroupCodes = new(StringComparer.OrdinalIgnoreCase);
     private System.ComponentModel.ICollectionView? _itemsGroupView;
     private TextBox? _itemsGroupSearchTextBox;
-    private string _groupSearchText = string.Empty;
+    private string _itemsGroupSearchText = string.Empty;
     private string? _selectedItemsGroupCode;
     private List<string> _unitSuggestions = new();
     private int _index = -1;
@@ -821,7 +821,7 @@ public partial class MatCard : BaseWin, IInfoContextProvider
     private void InitItemsGroups(string? preferredValue = null)
     {
         preferredValue ??= _selectedItemsGroupCode;
-        _groupOptions = new List<MatComboOption>();
+        _itemsGroupOptions = new List<MatComboOption>();
         _activeItemsGroupCodes = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         try
         {
@@ -849,7 +849,7 @@ public partial class MatCard : BaseWin, IInfoContextProvider
                 var display = active
                     ? name.Trim()
                     : $"{name.Trim()} — {L("MatCard.GroupInactive", "Inactive")}";
-                _groupOptions.Add(new MatComboOption(code, display));
+                _itemsGroupOptions.Add(new MatComboOption(code, display));
             }
         }
         catch (Exception ex)
@@ -857,8 +857,8 @@ public partial class MatCard : BaseWin, IInfoContextProvider
             AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "MatCard.xaml.InitItemsGroups");
         }
 
-        _groupSearchText = string.Empty;
-        _itemsGroupView = System.Windows.Data.CollectionViewSource.GetDefaultView(_groupOptions);
+        _itemsGroupSearchText = string.Empty;
+        _itemsGroupView = System.Windows.Data.CollectionViewSource.GetDefaultView(_itemsGroupOptions);
         _itemsGroupView.Filter = FilterItemsGroup;
 
         if (CmbItemsGroup is not null)
@@ -873,7 +873,7 @@ public partial class MatCard : BaseWin, IInfoContextProvider
 
     private void SetSelectedItemsGroup(string? groupCode)
     {
-        var option = _groupOptions.FirstOrDefault(item =>
+        var option = _itemsGroupOptions.FirstOrDefault(item =>
             string.Equals(item.Key, groupCode?.Trim(), StringComparison.OrdinalIgnoreCase));
         _selectedItemsGroupCode = option?.Key;
 
@@ -894,7 +894,7 @@ public partial class MatCard : BaseWin, IInfoContextProvider
         if (!_activeItemsGroupCodes.Contains(option.Key) && !isCurrentInactive)
             return false;
 
-        var query = _groupSearchText.Trim();
+        var query = _itemsGroupSearchText.Trim();
         return query.Length == 0
             || option.Display.Contains(query, StringComparison.CurrentCultureIgnoreCase)
             || option.Key.Contains(query, StringComparison.OrdinalIgnoreCase);
@@ -921,7 +921,7 @@ public partial class MatCard : BaseWin, IInfoContextProvider
         if (_itemsGroupView is null || _itemsGroupSearchTextBox is null)
             return;
 
-        _groupSearchText = _itemsGroupSearchTextBox.Text;
+        _itemsGroupSearchText = _itemsGroupSearchTextBox.Text;
         _itemsGroupView.Refresh();
     }
 
@@ -932,7 +932,7 @@ public partial class MatCard : BaseWin, IInfoContextProvider
 
         // Show all available groups when opening; typing in the field then
         // narrows the list by any part of the localized group name or code.
-        _groupSearchText = string.Empty;
+        _itemsGroupSearchText = string.Empty;
         _itemsGroupView.Refresh();
         _itemsGroupSearchTextBox?.Focus();
         _itemsGroupSearchTextBox?.SelectAll();
