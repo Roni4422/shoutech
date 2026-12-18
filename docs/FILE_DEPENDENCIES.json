@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "5cbb49d79f253e3fe3facc6b419dddac8e68e633",
+  "generated_from_commit": "34c1697a48d7effa870c1cf3811dcc907567b6e7",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -885,10 +885,10 @@
     },
     {
       "path": "app/SvcApp/DocBinSvc.cs",
-      "bytes": 54182,
+      "bytes": 54187,
       "lines": 1055,
-      "sha256": "834a03d1b28aeb82d5a028f8cd789c85f4cf5412d5d4f12a27ac20ba35b71478",
-      "git_blob": "6914fff69dd1641c949c1aedc74c8d14100fa42a",
+      "sha256": "36f1e43c47376f956b842f77cae20b867bc03767598796202014685e6ff72229",
+      "git_blob": "0d91f9b90d376c80a426c98795a7ab31250db0fc",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Recycle-bin lifecycle for DOCUMENTS and JOURNAL ENTRIES (SOFT_DELETE_STUDY, migration 122). Cards keep their existing flag-only path through ; this service owns the subjects that carry posting effects. Posting semantics (status-preserving c"
@@ -4487,8 +4487,8 @@
       "path": "docs/FILE_DEPENDENCIES.json",
       "bytes": 755149,
       "lines": 17613,
-      "sha256": "1f410cd4e303da1d4ebb085a3dc7247a940ca2207667215426749142a1ff395e",
-      "git_blob": "0614a555587c4b359553bbb7612df4994b472f3e",
+      "sha256": "ffd59ed1bbc85f3bf353f239d5848b23ab5cb2a304c64e041ff454144a74d1c0",
+      "git_blob": "4ecc1b9a9dc734f12393dba2e11ad913444135c6",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4497,8 +4497,8 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2659,
       "lines": 59,
-      "sha256": "892cd3dead82c41266ebff258c9f47b7ffaa0be1db0fd83a17e937b452d33bac",
-      "git_blob": "04b41b438ed4863b53ebc4ce0d960cb4a40f317a",
+      "sha256": "378f657577e98d6bc20f090d729824e2d94097ac128568e03cdc2aa851d107b8",
+      "git_blob": "3363a7a48fb8d0946c73d8112471144f20027cf3",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
@@ -4507,8 +4507,8 @@
       "path": "docs/FILE_INDEX.md",
       "bytes": 258485,
       "lines": 1012,
-      "sha256": "3d6ab563082cf7686259a7f2bf6cf75e9d2f3cd06e140cc15824c9c97b9390a9",
-      "git_blob": "2e0a54cae96daed75fb005e984f812b31421a267",
+      "sha256": "539f0bda4fada7e24a3bbadeeed7697b9d28e44c7cfd48779bdcc36e932b8a36",
+      "git_blob": "8c0b1b2dce71e3237f99bd25b833ecf312bea530",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
@@ -4517,8 +4517,8 @@
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "bytes": 410677,
       "lines": 13328,
-      "sha256": "48742c300412b408fb2d599b48cf9723bf5faa6fca8ca686c1b54eee48de3031",
-      "git_blob": "bc27060a6b583079120e9e06eb37712df07da976",
+      "sha256": "240c28614aedfe6b80365efeecfc56515ad3c1465f74cd2837d330f465f24624",
+      "git_blob": "f59df8c540d44b832273bc827941cf0457da7a75",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -6805,10 +6805,10 @@
     },
     {
       "path": "src/Infra/BatchSerial.cs",
-      "bytes": 78789,
+      "bytes": 78899,
       "lines": 1536,
-      "sha256": "2068836fc06aa96916894a0af76f49274e668c346c0a5938b8864eba8d176dd0",
-      "git_blob": "fc695441ea181c06a1654d38c46b7b75748c6065",
+      "sha256": "04714ceaa0362cb1eada4c13e9f3a5f108fa8170b885d2f2d3eb27790b33d2b7",
+      "git_blob": "93a2bb1254d67ba8452ccbf4937d28df92073642",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Database providers and infrastructure adapters",
       "description": "One batch slice of a movement, as captured on a document line or proposed by the FEFO/FIFO auto-allocator. Quantities are always in the material's BASE unit (the unit stock is kept in)."
@@ -6855,10 +6855,10 @@
     },
     {
       "path": "src/Infra/ComDocRepo.cs",
-      "bytes": 203956,
+      "bytes": 204076,
       "lines": 3277,
-      "sha256": "d69869fe08686febf6430437ba56531c37f00c0f4a64c85b228cb199dd1c07ec",
-      "git_blob": "cd1f31bb666bc9418d59fe6fd43a398ac397157f",
+      "sha256": "81f395271bc34ec151487c7c8f5292e4480d6a903cad1400cf1b4980aed36e23",
+      "git_blob": "9e91317305ae4e423abcdeea8f36b6e5783c925e",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Database providers and infrastructure adapters",
       "description": "Provider-neutral persistence for sales documents and document chain links (SQLite and PostgreSQL)."
@@ -7015,10 +7015,10 @@
     },
     {
       "path": "src/Infra/MfgOdR.cs",
-      "bytes": 117301,
+      "bytes": 117326,
       "lines": 1769,
-      "sha256": "f34ba47189ae690056983d062d52bb590b67e9b6f52ff45be22add3f3db504c8",
-      "git_blob": "75662ec33b1f896c49591d055a79429c6d85ed9d",
+      "sha256": "555116c61d8ceee98238fc31f24803a4c587aef4532d6e2930494f205b608ba8",
+      "git_blob": "982dd509557b8f56dde174d6158717b6c897accb",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Database providers and infrastructure adapters",
       "description": "Provider-neutral Manufacturing persistence (SQLite + PostgreSQL): parameterized SQL only, company scoping on every statement, single-transaction writes. Posting follows the StkPost / CommercialDocumentRepository stock convention: on-hand is"
@@ -7095,10 +7095,10 @@
     },
     {
       "path": "src/Infra/PosRp.cs",
-      "bytes": 102819,
+      "bytes": 102859,
       "lines": 1625,
-      "sha256": "3c698e66f1d357c370c3dce045237e27eb9b033c6ad33333c416363cbcb3ca97",
-      "git_blob": "3e861f3a6d54b3860ae485ea29b6d462e402a635",
+      "sha256": "f170bb5038e5d6eded18c216b32bd896cc249ccd3d0a1f9e63facc8ffb321619",
+      "git_blob": "4760c0481aa24902385ee7cab81b6b5a7bd6dd70",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Database providers and infrastructure adapters",
       "description": "Provider-neutral POS persistence (migration 066, docs/BUILD_POS.md): parameterized SQL only, company scoping (by CODE) on every statement, single-transaction writes. Sessions, tenders, held bills and the Z report live here; the sale documen"
@@ -7125,20 +7125,20 @@
     },
     {
       "path": "src/Infra/PurLcR.cs",
-      "bytes": 74269,
+      "bytes": 74319,
       "lines": 1214,
-      "sha256": "ea9d2e8d25323fd593d9e2949a8531edd01d48b135c8f66f1847318977748bfc",
-      "git_blob": "b8a511a3529692e2bef23e0646bcc3787aab0678",
+      "sha256": "00ac0bd165d590a9e07884874c0276285c64a39be0555785d84da04bc49b54fb",
+      "git_blob": "0e7ae4188916fe12c0aeeda68d3fd8e642cbd774",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Database providers and infrastructure adapters",
       "description": "Transactional landed-cost vouchers. Draft allocations are based on the exact receipt stock movements; posting revalues the matching cost layers, recognizes the consumed portion in COGS, and posts AP/GL atomically. Completion (migration 108)"
     },
     {
       "path": "src/Infra/PurMatchRepo.cs",
-      "bytes": 32775,
+      "bytes": 32780,
       "lines": 589,
-      "sha256": "259887850a0a6cdabe64e6177587ccf3c5df94b92d015357d6e8e1c2c63d5243",
-      "git_blob": "dac547981adc00f26edba03ec171b3210c911be7",
+      "sha256": "22bef67e3ffcba3b56112d14f6bab04bfa9ebccd194a3c7bbb3cb4bc1a512135",
+      "git_blob": "28422f2b5d7cb471c0f542247e215e1ad643f432",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Database providers and infrastructure adapters",
       "description": "Provider-neutral persistence for opt-in purchase three-way-match controls. Policy writes use optimistic version checks; evaluation releases are append-only and can target only the invoice's latest blocked evaluation."
@@ -7165,10 +7165,10 @@
     },
     {
       "path": "src/Infra/QualityGate.cs",
-      "bytes": 38939,
+      "bytes": 38979,
       "lines": 682,
-      "sha256": "08629f8aeee3df5cd84c9a7d52f1b2901805d0b4cd03bcec330fea8a7b1ed1f0",
-      "git_blob": "e3a74d139432af0fe45eef2047b0ce2979884b69",
+      "sha256": "ec7965b5680e151165263a8bcce56e124edaf9c4456ddedfe6b5dffa3309ad0a",
+      "git_blob": "a0fe80d5efc3c7637b77533a482795b6e45d70f1",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Database providers and infrastructure adapters",
       "description": "One inspection line's evaluation inputs (criteria snapshot plus the recorded readings), for ."
@@ -7195,10 +7195,10 @@
     },
     {
       "path": "src/Infra/SalesPricing.cs",
-      "bytes": 57394,
+      "bytes": 57474,
       "lines": 1163,
-      "sha256": "ba9fd2b02fc09afbc199c959177f80e9e36ee8da4df04ddd22571c356338406b",
-      "git_blob": "000fd1370e8818543e10f01e144017738490d2ce",
+      "sha256": "4e1d8f8fb0ac6059f531c9dbf8e03c605cafeeedab3feec728353befcf5a94e4",
+      "git_blob": "9040f2fbd9f7adf06d5f6fd631be37a948ab12a3",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Database providers and infrastructure adapters",
       "description": "Contract-price hook (W7a step a). Since W7c the contracts module supplies (ContractRepository.cs), which reads the agreed contract lines; remains for callers that explicitly opt out. The resolver's order does not change."
@@ -7215,30 +7215,30 @@
     },
     {
       "path": "src/Infra/StkRecalcSvc.cs",
-      "bytes": 53792,
+      "bytes": 53882,
       "lines": 1032,
-      "sha256": "032745b50ad574e871ec80ff59390051ac3571e01fd933f67454198e65e65a79",
-      "git_blob": "288c8fd99f0bcfdcdbd7371b871c20e0e7ef9162",
+      "sha256": "6e7d89276cce8db55af7e4e96dbfee5a0d6a10418ba9e8e3e7d7410f0ef0c268",
+      "git_blob": "bffec4440e90183af7735ecba31474ad74aa632b",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Database providers and infrastructure adapters",
       "description": "Recalculate Costs (Fix Phase Step 6, Phase B design section 1, owner decision V2: posting-order valuation + on-demand recalculation, the Al-Ameen regenerate-costs / ERPNext repost pattern made manual and visible). Replays cls_stock_movement"
     },
     {
       "path": "src/Infra/StkResv.cs",
-      "bytes": 48957,
+      "bytes": 49007,
       "lines": 796,
-      "sha256": "82eabb8c37c31353a9cc2ebec0856473bf4c60418c93a1b773b73e4a11b7a69f",
-      "git_blob": "118a3630f92908f82d86202c0daf4773c017bd67",
+      "sha256": "ff545d4389394f186118b2ed8b9fec3e3b0b66897552875e040de2533bad5925",
+      "git_blob": "c72f890e4b27d180fefb27aa11fa7595f6ab783d",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Database providers and infrastructure adapters",
       "description": "Stock reservations for posted sales orders (migration 139, sales-cycle §18 gap). A reservation is a hold on physical stock, never a stock movement: posting a sales order reserves min(remaining, free) per line in base units, delivery/direct-"
     },
     {
       "path": "src/Infra/StkVlE.cs",
-      "bytes": 55212,
+      "bytes": 55322,
       "lines": 981,
-      "sha256": "807598c9c19d89868e6b46ee53cdf9a1d1406b58ae49d42ffa54e8344f2cff69",
-      "git_blob": "eb6a7cd4f5acd4426a84f07aba5bfdcbf903d473",
+      "sha256": "d6a66cde090ec9e718b87d0d361928b00e49f1e3ce4de8655c496c2391ab6600",
+      "git_blob": "ead0dca3c096e9eec751b66180cfd85e73f957f3",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Database providers and infrastructure adapters",
       "description": "One movement to value and record. Exactly one of QtyIn / QtyOut is positive. Receipt pricing is resolved by the caller into at most one of: ReceiptCostAmount (exact value — transfers in), LinkedRate (the original movement's rate — linked re"
