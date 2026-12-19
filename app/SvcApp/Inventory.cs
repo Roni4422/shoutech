@@ -870,17 +870,17 @@ internal static class MatRepo
         using var connection = Open(cs);
         using var command = connection.CreateCommand();
         command.CommandText = """
-            SELECT m.material_id, m.code, m.name, '',
-                   COALESCE(m.default_unit, ''),
+            SELECT m.material_id, m.code, m.name, COALESCE(m.name_en, ''),
+                   COALESCE(NULLIF(m.default_unit, ''), NULLIF(m.unit1, ''), ''),
                    COALESCE(s.available_qty, 0),
                    COALESCE(s.average_cost, m.avg_cost, m.cost, 0)
             FROM cls m
             LEFT JOIN cls_stock_balances s
               ON s.company_id = m.company_id
              AND s.material_id = m.material_id
-             AND s.warehouse_id = $warehouse
+             AND s.warehouse_id = @warehouse
              AND CAST(s.is_deleted AS TEXT) IN ('0', 'false')
-            WHERE m.company_id = $company
+            WHERE m.company_id = @company
               AND CAST(m.is_deleted AS TEXT) IN ('0', 'false')
               AND m.is_stocked = 1
               AND m.is_service = 0
@@ -895,8 +895,8 @@ internal static class MatRepo
                 .Replace("m.is_stocked = 1", "m.is_stocked = TRUE", StringComparison.Ordinal)
                 .Replace("m.is_service = 0", "m.is_service = FALSE", StringComparison.Ordinal);
         }
-        Add(command, "$company", AppState.CurrentCompanyCode ?? string.Empty);
-        Add(command, "$warehouse", warehouseId);
+        Add(command, "@company", AppState.CurrentCompanyCode ?? string.Empty);
+        Add(command, "@warehouse", warehouseId);
 
         using var reader = command.ExecuteReader();
         var rows = new List<StockRec>();
