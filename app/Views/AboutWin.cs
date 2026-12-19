@@ -322,24 +322,30 @@ public sealed class AboutWin : BaseWin
         try
         {
             var result = await System.Threading.Tasks.Task.Run(ExecutableSignatureVerifier.VerifyCurrentExecutable);
-            _signatureStatus.Text = result.IsTrusted
-                ? T("About.Signature.Trusted")
-                : T("About.Signature.NotTrusted");
-            _signaturePublisher.Text = result.IsTrusted && !string.IsNullOrWhiteSpace(result.PublisherName)
-                ? result.PublisherName
-                : T("About.Signature.Unavailable");
-            _signatureStatus.ToolTip = result.IsTrusted
-                ? T("About.Signature.TrustedHint")
-                : string.Format(System.Globalization.CultureInfo.CurrentCulture,
-                    T("About.Signature.NotTrustedHint"), result.StatusCode);
-            RefreshDiagnosticText();
+            await Dispatcher.InvokeAsync(() =>
+            {
+                _signatureStatus.Text = result.IsTrusted
+                    ? T("About.Signature.Trusted")
+                    : T("About.Signature.NotTrusted");
+                _signaturePublisher.Text = result.IsTrusted && !string.IsNullOrWhiteSpace(result.PublisherName)
+                    ? result.PublisherName
+                    : T("About.Signature.Unavailable");
+                _signatureStatus.ToolTip = result.IsTrusted
+                    ? T("About.Signature.TrustedHint")
+                    : string.Format(System.Globalization.CultureInfo.CurrentCulture,
+                        T("About.Signature.NotTrustedHint"), result.StatusCode);
+                RefreshDiagnosticText();
+            });
         }
         catch (Exception ex)
         {
             AppHost.Errors.Report(ErrorCodes.NonFatalInternalFailure, ex, "AboutWin.SignatureCheck");
-            _signatureStatus.Text = T("About.Signature.NotTrusted");
-            _signaturePublisher.Text = T("About.Signature.Unavailable");
-            RefreshDiagnosticText();
+            await Dispatcher.InvokeAsync(() =>
+            {
+                _signatureStatus.Text = T("About.Signature.NotTrusted");
+                _signaturePublisher.Text = T("About.Signature.Unavailable");
+                RefreshDiagnosticText();
+            });
         }
     }
 
