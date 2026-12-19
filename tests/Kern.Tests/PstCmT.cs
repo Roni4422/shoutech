@@ -405,11 +405,11 @@ namespace Kern.Tests
                     VALUES (1, $companyCode, 1, 'Main', 'Main', 1, 0);
 
                     INSERT INTO cls
-                        (cls_id, company_id, code, name, is_stocked, is_deleted, allow_negative)
+                        (material_id, company_id, code, name, is_stocked, is_deleted, allow_negative)
                     VALUES (42, $companyCode, 'MAT-42', 'Posting test item', 1, 0, 0);
 
                     INSERT INTO cls_stock_balances
-                        (company_id, warehouse_id, cls_id, available_qty, average_cost, last_cost)
+                        (company_id, warehouse_id, material_id, available_qty, average_cost, last_cost)
                     VALUES ($companyCode, 1, 42, 1000, 40, 40);
 
                     INSERT INTO chart_of_accounts
