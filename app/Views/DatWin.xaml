@@ -131,7 +131,7 @@
                         </Grid>
                         <Grid x:Name="ImportMappingPanel" Margin="0,7,0,0">
                             <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="190"/></Grid.RowDefinitions>
-                            <Grid Grid.Row="0"><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><TextBlock x:Name="ImportMappingTitle" Grid.Column="0" FontWeight="SemiBold" Text="Column mapping" VerticalAlignment="Center"/><Button x:Name="RefreshImportMappingButton" Grid.Column="1" Style="{DynamicResource VisuSecondaryButtonStyle}" Content="Recheck" Height="26" MinWidth="92" Padding="10,2" HorizontalAlignment="Right" Click="RefreshImportMappingButton_Click"/></Grid>
+                            <Grid Grid.Row="0"><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><TextBlock x:Name="ImportMappingTitle" Grid.Column="0" FontWeight="SemiBold" Text="Column mapping" VerticalAlignment="Center"/><Button x:Name="RefreshImportMappingButton" Grid.Column="1" Style="{DynamicResource VisuSecondaryButtonStyle}" Content="Recheck" Height="26" MinWidth="92" Padding="10,2" Click="RefreshImportMappingButton_Click"/></Grid>
                             <DataGrid x:Name="ImportMappingGrid" Grid.Row="1" Margin="0,4,0,0" Height="190" MinHeight="150" HorizontalAlignment="Stretch"
                                       AutoGenerateColumns="False" CanUserAddRows="False" CanUserDeleteRows="False"
                                       CanUserReorderColumns="False" HeadersVisibility="Column" IsReadOnly="False"
