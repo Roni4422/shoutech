@@ -6747,5 +6747,14 @@
   "About.Unavailable": "Kullanılamıyor",
   "About.NoExpiry": "Son kullanma tarihi yok",
   "About.Copied": "Sistem bilgileri kopyalandı.",
-  "About.CopyFailed": "Sistem bilgileri kopyalanamadı."
+  "About.CopyFailed": "Sistem bilgileri kopyalanamadı.",
+  "About.LicenseStatus.Valid": "Geçerli",
+  "About.LicenseStatus.GracePeriod": "Ek süre",
+  "About.LicenseStatus.Expired": "Süresi dolmuş",
+  "About.LicenseStatus.NotFound": "Bulunamadı",
+  "About.LicenseStatus.SignatureInvalid": "Geçersiz imza",
+  "About.LicenseStatus.BindingMismatch": "Cihaz eşleşmiyor",
+  "About.LicenseStatus.DongleMissing": "Dongle bulunamadı",
+  "About.LicenseStatus.Revoked": "İptal edildi",
+  "About.LicenseStatus.LimitExceeded": "Limit aşıldı"
 }
