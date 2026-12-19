@@ -6758,14 +6758,14 @@
   "About.LicenseStatus.Revoked": "Révoquée",
   "About.LicenseStatus.LimitExceeded": "Limite dépassée",
   "About.Publisher": "Métadonnées de l’éditeur (non vérifiées)",
-  "About.SignatureStatus": "Signature numérique",
+  "About.SignatureStatus": "Signatures des fichiers principaux",
   "About.SignaturePublisher": "Éditeur du certificat",
   "About.Signature.Checking": "Vérification de la signature...",
-  "About.Signature.Trusted": "Signature fiable vérifiée",
+  "About.Signature.Trusted": "Signatures des fichiers principaux vérifiées",
   "About.Signature.NotTrusted": "Aucune signature fiable vérifiée",
   "About.Signature.Unavailable": "Indisponible",
-  "About.Signature.TrustedHint": "Windows a vérifié la signature Authenticode et la chaîne de confiance de l’exécutable.",
-  "About.Signature.NotTrustedHint": "Windows n’a pas pu établir la confiance de la signature. Code : {0}",
+  "About.Signature.TrustedHint": "Windows a vérifié les signatures Authenticode et les chaînes de confiance de tous les fichiers principaux avec le même certificat.",
+  "About.Signature.NotTrustedHint": "Windows n’a pas pu vérifier la signature d’un fichier principal ou la cohérence du certificat. Code : {0}",
   "About.ProductDescription": "Une plateforme de gestion intégrée réunissant la finance, les stocks, les ventes, les achats, les points de vente, la fabrication, les ressources humaines et la gestion client.",
   "About.Ticker": "Comptabilité   •   Stocks   •   Ventes   •   Achats   •   Point de vente   •   Fabrication   •   Ressources humaines   •   CRM   •   Rapports"
 }
