@@ -86,6 +86,7 @@ internal sealed class SteiManifest
     public string ExportedByUserId { get; set; } = "";
     public string ExportedByUserName { get; set; } = "";
     public string SourceCompanyId { get; set; } = "";
+    public string SourceCompanyGuid { get; set; } = "";
     public string SourceCompanyCode { get; set; } = "";
     public string SourceCompanyName { get; set; } = "";
     public string SourceDatabaseName { get; set; } = "";
@@ -275,6 +276,7 @@ internal static class SteiSvc
         await db.OpenAsync(ct);
 
         var manifest = BuildManifest(provider);
+        manifest.SourceCompanyGuid = await GetCompanyGuidAsync(db, provider, AppState.CurrentCompanyCode ?? string.Empty, ct) ?? string.Empty;
         var package = new SteiPackage { Manifest = manifest };
         var tables = await GetTablesAsync(db, provider, ct);
         var total = 0L;
@@ -354,6 +356,7 @@ internal static class SteiSvc
 
         var provider = DatabaseRuntime.GetProvider();
         var manifest = BuildManifest(provider);
+        manifest.SourceCompanyGuid = await GetCompanyGuidForCurrentDatabaseAsync(provider, ct) ?? string.Empty;
         manifest.DataScope = $"Dataset:{datasetKey}";
         var tableRows = rows.Select(row => fields.ToDictionary(
             field => field,
@@ -637,6 +640,9 @@ internal static class SteiSvc
         var cs = DatabaseRuntime.GetConnectionString() ?? throw new InvalidOperationException("The target database connection is not configured.");
         await using var db = CreateConnection(provider, cs);
         await db.OpenAsync(ct);
+        var targetCompanyCode = AppState.CurrentCompanyCode ?? string.Empty;
+        var targetCompanyGuid = await GetCompanyGuidAsync(db, provider, targetCompanyCode, ct) ??
+            (Guid.TryParse(AppState.CurrentUser?.CompanyId, out _) ? AppState.CurrentUser!.CompanyId : string.Empty);
 
         var targetTables = new HashSet<string>(await GetTablesAsync(db, provider, ct), StringComparer.OrdinalIgnoreCase);
         var errors = new List<string>();
@@ -725,8 +731,7 @@ internal static class SteiSvc
                     // Tables with a company scope column are cleared
                     // for this company only; global tables are cleared
                     // whole. A failure anywhere rolls the deletes back.
-                    var targetCompanyId = AppState.CurrentUser?.CompanyId;
-                    var targetCompanyCode = AppState.CurrentCompanyCode;
+                    var targetCompanyId = targetCompanyGuid;
                     foreach (var tableName in orderedTables.AsEnumerable().Reverse())
                     {
                         ct.ThrowIfCancellationRequested();
@@ -739,8 +744,18 @@ internal static class SteiSvc
                         {
                             if (!string.IsNullOrWhiteSpace(targetCompanyId))
                             {
-                                delete.CommandText = $"DELETE FROM {Quote(tableName)} WHERE CAST(company_id AS TEXT) = @companyGuid";
-                                AddParameter(delete, "@companyGuid", targetCompanyId);
+                                if (!string.IsNullOrWhiteSpace(targetCompanyCode) &&
+                                    !string.Equals(targetCompanyId, targetCompanyCode, StringComparison.OrdinalIgnoreCase))
+                                {
+                                    delete.CommandText = $"DELETE FROM {Quote(tableName)} WHERE CAST(company_id AS TEXT) = @companyGuid OR CAST(company_id AS TEXT) = @companyCode";
+                                    AddParameter(delete, "@companyGuid", targetCompanyId);
+                                    AddParameter(delete, "@companyCode", targetCompanyCode);
+                                }
+                                else
+                                {
+                                    delete.CommandText = $"DELETE FROM {Quote(tableName)} WHERE CAST(company_id AS TEXT) = @companyGuid";
+                                    AddParameter(delete, "@companyGuid", targetCompanyId);
+                                }
                             }
                             else if (!string.IsNullOrWhiteSpace(targetCompanyCode))
                             {
@@ -806,7 +821,7 @@ internal static class SteiSvc
                             if (!valid) throw new InvalidDataException($"Column mismatch in {tableName}.");
                             if (!replaceExisting)
                                 ValidateImportedInvoiceTotal(tableName, row);
-                            RemapCompanyId(row, manifest.SourceCompanyId, AppState.CurrentUser?.CompanyId);
+                            RemapCompanyId(row, manifest.SourceCompanyId, targetCompanyCode, manifest.SourceCompanyGuid, targetCompanyGuid);
                             var affected = await InsertIgnoreAsync(db, tx, provider, tableName, row, columns, ct);
                             if (affected > 0) insertedRows++; else skippedDuplicates++;
                         }
@@ -1107,6 +1122,26 @@ internal static class SteiSvc
             cmd.CommandText = "ALTER TABLE \"journal_entries\" ENABLE TRIGGER USER;";
             await cmd.ExecuteNonQueryAsync(ct);
         }
+    }
+
+    private static async Task<string?> GetCompanyGuidForCurrentDatabaseAsync(string provider, CancellationToken ct)
+    {
+        var cs = DatabaseRuntime.GetConnectionString()
+            ?? throw new InvalidOperationException("The current database connection is not configured.");
+        await using var db = CreateConnection(provider, cs);
+        await db.OpenAsync(ct);
+        return await GetCompanyGuidAsync(db, provider, AppState.CurrentCompanyCode ?? string.Empty, ct);
+    }
+
+    private static async Task<string?> GetCompanyGuidAsync(DbConnection db, string provider, string companyCode, CancellationToken ct)
+    {
+        if (string.IsNullOrWhiteSpace(companyCode))
+            return null;
+        await using var command = db.CreateCommand();
+        command.CommandText = "SELECT CAST(company_id AS TEXT) FROM \"companies\" WHERE company_code = @companyCode LIMIT 1;";
+        AddParameter(command, "@companyCode", companyCode);
+        var value = await command.ExecuteScalarAsync(ct);
+        return value == null || value == DBNull.Value ? null : Convert.ToString(value, CultureInfo.InvariantCulture);
     }
 
     internal static SteiManifest BuildManifest(string provider)
@@ -1452,15 +1487,30 @@ internal static class SteiSvc
     }
 
 
-    private static void RemapCompanyId(Dictionary<string, JsonElement> row, string sourceCompanyId, string? targetCompanyId)
+    private static void RemapCompanyId(
+        Dictionary<string, JsonElement> row,
+        string sourceCompanyId,
+        string targetCompanyCode,
+        string sourceCompanyGuid,
+        string targetCompanyGuid)
     {
-        if (string.IsNullOrWhiteSpace(targetCompanyId) || string.IsNullOrWhiteSpace(sourceCompanyId))
-            return;
         var key = row.Keys.FirstOrDefault(k => string.Equals(k, "company_id", StringComparison.OrdinalIgnoreCase));
         if (key is null || row[key].ValueKind != JsonValueKind.String)
             return;
-        if (string.Equals(row[key].GetString(), sourceCompanyId, StringComparison.OrdinalIgnoreCase))
-            row[key] = JsonSerializer.SerializeToElement(targetCompanyId);
+
+        var sourceValue = row[key].GetString();
+        if (!string.IsNullOrWhiteSpace(sourceCompanyGuid) &&
+            !string.IsNullOrWhiteSpace(targetCompanyGuid) &&
+            string.Equals(sourceValue, sourceCompanyGuid, StringComparison.OrdinalIgnoreCase))
+        {
+            row[key] = JsonSerializer.SerializeToElement(targetCompanyGuid);
+        }
+        else if (!string.IsNullOrWhiteSpace(sourceCompanyId) &&
+                 !string.IsNullOrWhiteSpace(targetCompanyCode) &&
+                 string.Equals(sourceValue, sourceCompanyId, StringComparison.OrdinalIgnoreCase))
+        {
+            row[key] = JsonSerializer.SerializeToElement(targetCompanyCode);
+        }
     }
 
     /// <summary>
