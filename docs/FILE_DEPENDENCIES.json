@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "a1524699a8c72df50e2cc39386a1fbe2f7eb1821",
+  "generated_from_commit": "16c54f6b20c09dcf097ea296846dfb9b2d8ec3e9",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -545,40 +545,40 @@
     },
     {
       "path": "app/Resources/Lang/Ar.json",
-      "bytes": 383540,
-      "lines": 6848,
-      "sha256": "09d5049c6ebfb0c899805f13ddc2d3ebc55f42fdb4e2ee87b0d00ea9c151d585",
-      "git_blob": "77440164d5c84ad92e76be6e36b06b1b28eed737",
+      "bytes": 384489,
+      "lines": 6856,
+      "sha256": "74a10042576cdd72b28b36ab0aface440b99978f4e7f86553d89b4a96f124914",
+      "git_blob": "684c975e09b6611f1f1f76dfc759446b43f1477f",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
     },
     {
       "path": "app/Resources/Lang/En.json",
-      "bytes": 289161,
-      "lines": 6746,
-      "sha256": "442376a51ae03570e86b1e2996333020043775022ca8bf5d5c41b8537afc1cbe",
-      "git_blob": "59505fa9497104417eb2eefd1d52499ac0b014cc",
+      "bytes": 289880,
+      "lines": 6754,
+      "sha256": "060919ee7b606ce159781817fb3590cf38288f553e9d3cd107c11c8d43b78293",
+      "git_blob": "79e6fd3dead391722a78dff684440390d3fbe4cb",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
     },
     {
       "path": "app/Resources/Lang/Fr.json",
-      "bytes": 322084,
-      "lines": 6763,
-      "sha256": "873c3758e44a75178579664f6e558bcc1df9c051cf20546a7c7d3adb26ffda2b",
-      "git_blob": "5e3d819750c1833a3e2a82d00db76994376d20d3",
+      "bytes": 322844,
+      "lines": 6771,
+      "sha256": "0885e6add86b922c0c43bb26b2318ea5d0da0c4a9315db9c4f2c6645683c2542",
+      "git_blob": "dd2fbe5b707748d6e8054f3de3fd6e77a0dc4d63",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
     },
     {
       "path": "app/Resources/Lang/Tr.json",
-      "bytes": 303851,
-      "lines": 6763,
-      "sha256": "fe729ba625755eed2d416b1d2ff7eb4655d0ac08ce33b441d4b5df88ef85ef94",
-      "git_blob": "2266e4770fa61863f29b092f3ec9b0853e184edd",
+      "bytes": 304554,
+      "lines": 6771,
+      "sha256": "488fef970723da949139b44e80098b967cf21a4f00af1b6d670ad83a15597412",
+      "git_blob": "0fe525c6bc411b88dd86f7e342bfc0c089858ff4",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
@@ -692,6 +692,16 @@
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Renders report pages as WPF visuals and rasterizes them to JPEG. Shared by the PDF export and by the print paginator so that the printed page, the PDF page, and the on-screen report are pixel-consistent."
+    },
+    {
+      "path": "app/Services/ExecutableSignatureVerifier.cs",
+      "bytes": 6654,
+      "lines": 185,
+      "sha256": "5b16fb9d8957da39f674f1c7cf3f5d92cc5c4bdf058aabfaa821a813c24ccbf6",
+      "git_blob": "ec1d532f01814de31d7ed2c36acce3f6e6a37276",
+      "role": "C# source; inspect declarations and callers for semantic impact",
+      "area": "Desktop-facing application service adapters",
+      "description": "Verifies every first-party application binary with the Windows Authenticode trust provider. Assembly metadata is never treated as proof of publisher identity."
     },
     {
       "path": "app/SvcApp/Accounting.cs",
@@ -1705,10 +1715,10 @@
     },
     {
       "path": "app/Views/AboutWin.cs",
-      "bytes": 18999,
-      "lines": 413,
-      "sha256": "f4dca99cf30a3653ad874d43a7153af7084449c29a834d6b5693edc1bf527b2e",
-      "git_blob": "e1f2cbcb5ec179a9d97068ed3839ae10557c68c9",
+      "bytes": 21900,
+      "lines": 478,
+      "sha256": "743071f2ffb69e6280bb69c6f8e6ad6f33fdf312193593f7897c4f0c46d4ad4d",
+      "git_blob": "6d68d44ae55ca93c7927359f75d6b40dba3c17b1",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Product identity and installation information. Values are read from assembly metadata, the active shell context, and the live entitlement snapshot."
@@ -4497,8 +4507,8 @@
       "path": "docs/FILE_DEPENDENCIES.json",
       "bytes": 755956,
       "lines": 17631,
-      "sha256": "f0d60635fce3edc29c7e032ac6647b90cacc9c5fa7b8d568613a62b2335e2f02",
-      "git_blob": "0e9856ee132817dba1da158866ba0fefff6436fd",
+      "sha256": "45fc5d5cc35bba63b94982aef11f82e51453c1fbe80c5d43ddc282ff59d3783f",
+      "git_blob": "3661283081a9b2f52f0e5ffd509d02c7659ffc43",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4507,8 +4517,8 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2659,
       "lines": 59,
-      "sha256": "33c985c3cf57633ab2d0903748c9dfeac21b6e818195dcb6ebdc34564ee45153",
-      "git_blob": "26dadf926b1cd9a4c5801b979f24544ad217d5ba",
+      "sha256": "a4cd854e945a5926824203db827b147443d3f381d2d18af968b2faba89a4dc0d",
+      "git_blob": "c7222e21686a5da82dafa74641662863583e45e4",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
@@ -4517,18 +4527,18 @@
       "path": "docs/FILE_INDEX.md",
       "bytes": 258787,
       "lines": 1013,
-      "sha256": "77aa8905b8333f1e5d2678d41487f87fb35d7033a2c1cabbbb982e9e1d0a158e",
-      "git_blob": "dcde5780a618030adef656f122f53005f672ee46",
+      "sha256": "2ca3f5263af5d2195a7b8604784565129e6466f32cd2ebe915056ee164627145",
+      "git_blob": "65ab0bd4aca14471478d3e076f11882d3c9dba63",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
     },
     {
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
-      "bytes": 411209,
-      "lines": 13346,
-      "sha256": "2fe8029377674a04add111ab049810e1487bec700d8896910355c08c3d5a29ba",
-      "git_blob": "e67ef34e9a93ec5076861314ce136bab78c76fb0",
+      "bytes": 411342,
+      "lines": 13350,
+      "sha256": "be6842c107a98fc73e7750644fc66f7c095bd250405ddf50ac08da586d16b6aa",
+      "git_blob": "9c4df0a17539a832493b9d210f9f3c27b23a6b90",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4985,10 +4995,10 @@
     },
     {
       "path": "docs/PROTECTION.md",
-      "bytes": 8736,
-      "lines": 126,
-      "sha256": "d43f19d863cabaebc3dd80b7165324a60bd47d0dcce2480f7826a420cfad046a",
-      "git_blob": "c418b55da7b0fe2003cf3f8cf578b1a72d9c48cc",
+      "bytes": 9292,
+      "lines": 128,
+      "sha256": "68da10723d186fbf85ea21c1d23a3a0d0f6abaaff8ae3eb4549ffa6ee405a6ee",
+      "git_blob": "52ffe1f20ecf321793c955e11b0a212dffd1639e",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: Installed-file protection"

@@ -1,12 +1,12 @@
 {
   "schema_version": 3,
-  "generated_from_commit": "a1524699a8c72df50e2cc39386a1fbe2f7eb1821",
+  "generated_from_commit": "16c54f6b20c09dcf097ea296846dfb9b2d8ec3e9",
   "analyzer": "Roslyn C# semantic symbol binding, WPF XAML class/resource/source references, and local C/C\u002B\u002B include resolution",
   "scope": {
-    "csharp_files": 529,
+    "csharp_files": 530,
     "xaml_files": 31,
     "native_files": 25,
-    "resolved_symbol_nodes": 630885,
+    "resolved_symbol_nodes": 631339,
     "csharp_files_included": "All tracked C# source files across the repository, including app/, src/, tests/, tools/, svc/, dev/ and root entry points. Historical archive snapshots and generated build output are excluded.",
     "limitation": "Best-effort cross-project Roslyn binding plus local C/C\u002B\u002B include resolution. Unresolved external/package/WPF symbols, project-specific build constants, conditional includes and compiler include paths may prevent some bindings. Reflection, runtime DI registration, generated code, dynamic resource keys and runtime-composed paths may be absent."
   },
@@ -1235,6 +1235,7 @@
       "src/Dom/WarnRules.cs"
     ],
     "app/Views/AboutWin.cs": [
+      "app/Services/ExecutableSignatureVerifier.cs",
       "app/SvcApp/AppHost.cs",
       "app/SvcApp/Auth.cs",
       "app/SvcApp/Entitlements.cs",
@@ -5831,6 +5832,9 @@
       "app/SvcApp/InvPrn.cs",
       "app/SvcApp/XptServ.cs",
       "app/Views/RptBase.cs"
+    ],
+    "app/Services/ExecutableSignatureVerifier.cs": [
+      "app/Views/AboutWin.cs"
     ],
     "app/SvcApp/Accounting.cs": [
       "app/InvDoc.cs",
