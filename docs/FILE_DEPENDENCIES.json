@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "a01c2ac03fa20c799d3f5004f297d2bfae61a437",
+  "generated_from_commit": "fa31017d361794d3a7be2a136a5e66ebd89ddf4e",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -975,10 +975,10 @@
     },
     {
       "path": "app/SvcApp/Entitlements.cs",
-      "bytes": 71664,
-      "lines": 1560,
-      "sha256": "e47908ce564406607495cd6e79a1c0494293d7ac6fd7a3b319cfd67a0a78dac0",
-      "git_blob": "ca745ec96bd77bfd568341c8a0449e25b863ef9e",
+      "bytes": 71820,
+      "lines": 1563,
+      "sha256": "e921b572032c83b687116cfc7080203c28b07df02e8cdad1e801c0a66ebcadf3",
+      "git_blob": "ea5517dff534ca1448151631dddc3fe7a7eaaefc",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Immutable entitlement snapshot — the only license truth the shell and services consult."
@@ -4525,10 +4525,10 @@
     },
     {
       "path": "docs/FILE_DEPENDENCIES.json",
-      "bytes": 758806,
-      "lines": 17693,
-      "sha256": "bdf859ba22b4b1d7c7522f7af847034277bed55e7d0a73317a967bc20a86df42",
-      "git_blob": "f34a4dc715d08d4d0b1999f96a5859e852dda9d0",
+      "bytes": 759592,
+      "lines": 17713,
+      "sha256": "a9b0e51d9bd174965047bc586f13e0a0843d764b190ffda78a5f28a8efa0a264",
+      "git_blob": "62664162aa35ec3bec371be63bae4f8a31e115e7",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4537,8 +4537,8 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2671,
       "lines": 59,
-      "sha256": "fdc5861ad8ea953b66dc751333c6dec74a9b208e8f4a5b48cbdb33b70fea8740",
-      "git_blob": "b75b82efaf30c8cff0b97e7af0243b1992bd2e90",
+      "sha256": "08a028067d86abdf286aa809129edd9a69cdb586f351e5c0d9aa411f5b2255ec",
+      "git_blob": "15e25509202fe3f850712c0cc5f9f4508aba0997",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
@@ -4547,8 +4547,8 @@
       "path": "docs/FILE_INDEX.md",
       "bytes": 260015,
       "lines": 1019,
-      "sha256": "4050485e58e6376f16d6f24276d1e320f94f5cff393b8930064945a2995a6819",
-      "git_blob": "96dc78a44e46949d7dae4b36cb580d846779a966",
+      "sha256": "50bfc5f434a569ec59d09355baddda9e490ae54c9196c893d1ee3f8dc5e7a79a",
+      "git_blob": "273625af650ec66ceca9a9535929847cb7fd6ec3",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
@@ -4557,8 +4557,8 @@
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "bytes": 435820,
       "lines": 13958,
-      "sha256": "7ca75dff2fc65ba4912f0cb8c9b34233286f4f4501e422ec7664ad3424c40c87",
-      "git_blob": "8c95593c32bba31d7e513bae3ef61157d05da9f4",
+      "sha256": "84f059e41d04ec83f3c93327cd30f5faeef4c1f0fed2c8dbde6c68f42e5a317a",
+      "git_blob": "4102d2aabfec6b9b55673223629f501847a77a1d",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -7645,10 +7645,10 @@
     },
     {
       "path": "tests/Kern.Tests/GroupPromotionMathTests.cs",
-      "bytes": 6349,
+      "bytes": 6315,
       "lines": 145,
-      "sha256": "ca659698ebbf5b29be9339bb0973b6f8297efdcf011e7f3fe10ff5ab1a2c4538",
-      "git_blob": "7846167d83716a872285e1002a95a45820d76198",
+      "sha256": "bb63e4544a19ad1ae989f2a8a91a8982d1e046059d9d822558971aa99077582e",
+      "git_blob": "1efdced4ea4ae14db21fcfdd06262f4e84ef521d",
       "role": "Automated test coverage; C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Declares GroupPromotionMathTests"
@@ -7715,10 +7715,10 @@
     },
     {
       "path": "tests/Kern.Tests/LicT.cs",
-      "bytes": 32312,
-      "lines": 763,
-      "sha256": "c324058c78badf062705d7db1a3d33e4eec305be477ff549d31e15c3a6b8a090",
-      "git_blob": "4346b2a1edb96bd8a7f6f4f80f777448c0dd480d",
+      "bytes": 33096,
+      "lines": 776,
+      "sha256": "89d2de2d6e5bc1f3ddacff3ffe2ca1006ca75998fa536fd687a6dac4c84adb07",
+      "git_blob": "94b4a47464c1a2f586b9ffe9aed3c7c69f3c0480",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Licensing &amp; protection build (docs/LICENSING_BUILD.md). Pins, against the REAL injectable seams (no host composition): * the fingerprint matcher: identical → Match, one substantive component changed → Drift, two or more (or MachineGuid "
@@ -7815,13 +7815,13 @@
     },
     {
       "path": "tests/Kern.Tests/MtDirTreeT.cs",
-      "bytes": 27104,
-      "lines": 542,
-      "sha256": "0d2d04c71a8fcd0af754e9dd863b9d08c58192f420fa99f655d1f165607df9d4",
-      "git_blob": "f411fdad7a7db372e5d6a5ad01901453684b8cad",
+      "bytes": 27535,
+      "lines": 547,
+      "sha256": "a3bbce0294f20cbb029ac09599159defbf09edc863da133b25621d371f330fca",
+      "git_blob": "a2fcd29b2b459f8e192ae02317dce263e3ae75a7",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
-      "description": "Declares MaterialDirectoryTreeTests"
+      "description": "Declares MaterialDirectoryTreeTests, MatListWin"
     },
     {
       "path": "tests/Kern.Tests/MtPstT.cs",
