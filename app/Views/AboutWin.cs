@@ -22,6 +22,8 @@ public sealed class AboutWin : BaseWin
     private readonly TextBlock _description = new();
     private readonly TextBlock _version = new();
     private readonly TextBlock _publisher = new();
+    private readonly TextBlock _signatureStatus = new();
+    private readonly TextBlock _signaturePublisher = new();
     private readonly TextBlock _copyright = new();
     private readonly TextBlock _company = new();
     private readonly TextBlock _user = new();
@@ -124,6 +126,8 @@ public sealed class AboutWin : BaseWin
         var productCard = CreateCard("About.Section.Product");
         var productPanel = (StackPanel)productCard.Child;
         AddFact(productPanel, "About.Publisher", _publisher);
+        AddFact(productPanel, "About.SignatureStatus", _signatureStatus);
+        AddFact(productPanel, "About.SignaturePublisher", _signaturePublisher);
         AddFact(productPanel, "About.Company", _company);
         AddFact(productPanel, "About.User", _user);
         AddFact(productPanel, "About.Database", _database);
@@ -276,6 +280,8 @@ public sealed class AboutWin : BaseWin
         _versionValue = version;
         _publisherValue = publisher;
         _publisher.Text = _publisherValue;
+        _signatureStatus.Text = T("About.Signature.Checking");
+        _signaturePublisher.Text = "-";
         _productName.Text = _productValue;
         _tagline.Text = T("Shell.Tagline");
         _description.Text = T("About.ProductDescription");
@@ -308,6 +314,36 @@ public sealed class AboutWin : BaseWin
         _copyButton.ToolTip = T("About.ReadOnlySnapshot");
 
         RefreshDiagnosticText();
+        _ = LoadSignatureTrustAsync();
+    }
+
+    private async System.Threading.Tasks.Task LoadSignatureTrustAsync()
+    {
+        try
+        {
+            var result = await System.Threading.Tasks.Task.Run(ExecutableSignatureVerifier.VerifyCurrentExecutable);
+            if (!IsLoaded && !IsVisible)
+                return;
+
+            _signatureStatus.Text = result.IsTrusted
+                ? T("About.Signature.Trusted")
+                : T("About.Signature.NotTrusted");
+            _signaturePublisher.Text = result.IsTrusted && !string.IsNullOrWhiteSpace(result.PublisherName)
+                ? result.PublisherName
+                : T("About.Signature.Unavailable");
+            _signatureStatus.ToolTip = result.IsTrusted
+                ? T("About.Signature.TrustedHint")
+                : string.Format(System.Globalization.CultureInfo.CurrentCulture,
+                    T("About.Signature.NotTrustedHint"), result.StatusCode);
+            RefreshDiagnosticText();
+        }
+        catch (Exception ex)
+        {
+            AppHost.Errors.Report(ErrorCodes.NonFatalInternalFailure, ex, "AboutWin.SignatureCheck");
+            _signatureStatus.Text = T("About.Signature.NotTrusted");
+            _signaturePublisher.Text = T("About.Signature.Unavailable");
+            RefreshDiagnosticText();
+        }
     }
 
     private void RefreshDiagnosticText()
@@ -316,6 +352,8 @@ public sealed class AboutWin : BaseWin
             $"{T("About.Product")}: {_productValue}",
             $"{T("About.Version")}: {_versionValue}",
             $"{T("About.Publisher")}: {_publisher.Text}",
+            $"{T("About.SignatureStatus")}: {_signatureStatus.Text}",
+            $"{T("About.SignaturePublisher")}: {_signaturePublisher.Text}",
             $"{T("About.Company")}: {_company.Text}",
             $"{T("About.User")}: {_user.Text}",
             $"{T("About.Database")}: {_database.Text}",
