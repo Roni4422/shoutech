@@ -77,6 +77,9 @@ public abstract class RptBase : BaseWin
     /// <summary>Controls whether a report loads immediately when opened.</summary>
     protected virtual bool LoadOnOpen => true;
 
+    /// <summary>Allows chart-first reports to open on their analysis surface.</summary>
+    protected virtual bool ShowAnalysisOnOpen => false;
+
     protected virtual bool MaterialFilterPicker => true;
 
     /// <summary>Optional row drill-through. Reports remain read-only; derived
@@ -496,6 +499,8 @@ public abstract class RptBase : BaseWin
             BindGrid();
             RenderTotals();
             BindAnalysis();
+            if (ShowAnalysisOnOpen && _analysisTab.Visibility == Visibility.Visible)
+                _tabs.SelectedItem = _analysisTab;
         }
         catch (Exception exL366)
         {
