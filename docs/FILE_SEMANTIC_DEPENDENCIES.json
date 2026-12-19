@@ -1,12 +1,12 @@
 {
   "schema_version": 3,
-  "generated_from_commit": "16e6c1405bb414a7bf7f9e5dc5ade0193adb98ac",
+  "generated_from_commit": "a1524699a8c72df50e2cc39386a1fbe2f7eb1821",
   "analyzer": "Roslyn C# semantic symbol binding, WPF XAML class/resource/source references, and local C/C\u002B\u002B include resolution",
   "scope": {
     "csharp_files": 529,
     "xaml_files": 31,
     "native_files": 25,
-    "resolved_symbol_nodes": 630874,
+    "resolved_symbol_nodes": 630885,
     "csharp_files_included": "All tracked C# source files across the repository, including app/, src/, tests/, tools/, svc/, dev/ and root entry points. Historical archive snapshots and generated build output are excluded.",
     "limitation": "Best-effort cross-project Roslyn binding plus local C/C\u002B\u002B include resolution. Unresolved external/package/WPF symbols, project-specific build constants, conditional includes and compiler include paths may prevent some bindings. Reflection, runtime DI registration, generated code, dynamic resource keys and runtime-composed paths may be absent."
   },
@@ -1238,9 +1238,11 @@
       "app/SvcApp/AppHost.cs",
       "app/SvcApp/Auth.cs",
       "app/SvcApp/Entitlements.cs",
+      "app/SvcApp/ErrorCatalog.cs",
       "app/SvcApp/ShellContext.cs",
       "app/Views/AppState.cs",
-      "app/Views/BaseWin.cs"
+      "app/Views/BaseWin.cs",
+      "src/Dom/ErrorCodes.cs"
     ],
     "app/Views/AbtWin.cs": [
       "app/AppConfig.cs",
@@ -6544,6 +6546,7 @@
       "app/SvcApp/XptCry.cs",
       "app/SvcApp/XptServ.cs",
       "app/UsrPref.cs",
+      "app/Views/AboutWin.cs",
       "app/Views/AbtWin.cs",
       "app/Views/AccCard.xaml.cs",
       "app/Views/AccCdP.xaml.cs",
@@ -9846,6 +9849,7 @@
       "app/SvcApp/XptCry.cs",
       "app/SvcApp/XptServ.cs",
       "app/UsrPref.cs",
+      "app/Views/AboutWin.cs",
       "app/Views/AbtWin.cs",
       "app/Views/AccCard.xaml.cs",
       "app/Views/AccCdP.xaml.cs",
