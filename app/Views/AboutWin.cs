@@ -40,10 +40,10 @@ public sealed class AboutWin : BaseWin
 
     public AboutWin()
     {
-        Width = 860;
-        Height = 650;
-        MinWidth = 720;
-        MinHeight = 520;
+        Width = 684;
+        Height = 384;
+        MinWidth = 600;
+        MinHeight = 360;
         ResizeMode = ResizeMode.CanResize;
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
         ShowInTaskbar = false;
@@ -53,27 +53,27 @@ public sealed class AboutWin : BaseWin
 
     private void BuildUi()
     {
-        var root = new Grid { Margin = new Thickness(18) };
-        root.RowDefinitions.Add(new RowDefinition { Height = new GridLength(164) });
+        var root = new Grid { Margin = new Thickness(12) };
+        root.RowDefinitions.Add(new RowDefinition { Height = new GridLength(120) });
         root.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
         root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
 
         var hero = new Border
         {
             CornerRadius = new CornerRadius(10),
-            Padding = new Thickness(22),
+            Padding = new Thickness(14),
             Background = new LinearGradientBrush(
                 Color.FromRgb(24, 43, 64),
                 Color.FromRgb(37, 83, 105),
                 0)
         };
         var heroGrid = new Grid();
-        heroGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(116) });
+        heroGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(92) });
         heroGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         var logo = new Image
         {
-            Width = 92,
-            Height = 92,
+            Width = 72,
+            Height = 72,
             Stretch = Stretch.Uniform,
             VerticalAlignment = VerticalAlignment.Center,
             Source = new BitmapImage(new Uri("pack://application:,,,/Resources/Ico/logo.png", UriKind.Absolute))
@@ -81,7 +81,7 @@ public sealed class AboutWin : BaseWin
         Grid.SetColumn(logo, 0);
         heroGrid.Children.Add(logo);
         var identity = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
-        _productName.FontSize = 29;
+        _productName.FontSize = 24;
         _productName.FontWeight = FontWeights.Bold;
         _productName.Foreground = Brushes.White;
         _tagline.FontSize = 13;
@@ -99,7 +99,7 @@ public sealed class AboutWin : BaseWin
         Grid.SetRow(hero, 0);
         root.Children.Add(hero);
 
-        var content = new Grid { Margin = new Thickness(0, 16, 0, 14) };
+        var content = new Grid { Margin = new Thickness(0, 8, 0, 8) };
         content.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         content.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         content.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
@@ -137,8 +137,14 @@ public sealed class AboutWin : BaseWin
         Grid.SetColumnSpan(systemCard, 2);
         content.Children.Add(systemCard);
 
-        Grid.SetRow(content, 1);
-        root.Children.Add(content);
+        var scroll = new ScrollViewer
+        {
+            Content = content,
+            VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
+            HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled
+        };
+        Grid.SetRow(scroll, 1);
+        root.Children.Add(scroll);
 
         var footer = new DockPanel { LastChildFill = true, Margin = new Thickness(0, 4, 0, 0) };
         _status.SetResourceReference(TextBlock.ForegroundProperty, "SecondaryBrush");
