@@ -35,6 +35,8 @@ public sealed class AboutWin : BaseWin
     private readonly Button _copyButton = new();
     private readonly Button _closeButton = new();
     private string _diagnosticText = string.Empty;
+    private string _productValue = "ShouTech ERP";
+    private string _versionValue = "-";
 
     public AboutWin()
     {
@@ -229,9 +231,11 @@ public sealed class AboutWin : BaseWin
         var provider = ShellContext.ActiveDatabaseProvider.ToString();
         var entitlement = AppHost.Entitlements?.Current;
 
-        _productName.Text = product;
+        _productValue = product;
+        _versionValue = version;
+        _productName.Text = _productValue;
         _tagline.Text = T("Shell.Tagline");
-        _version.Text = $"{T("About.Version")}: {version}";
+        _version.Text = $"{T("About.Version")}: {_versionValue}";
         _version.FlowDirection = FlowDirection.LeftToRight;
         _version.TextAlignment = TextAlignment.Left;
         _productName.FlowDirection = FlowDirection.LeftToRight;
@@ -257,9 +261,14 @@ public sealed class AboutWin : BaseWin
         }
         _status.Text = T("About.ReadOnlySnapshot");
 
+        RefreshDiagnosticText();
+    }
+
+    private void RefreshDiagnosticText()
+    {
         _diagnosticText = string.Join(Environment.NewLine,
-            $"{T("About.Product")}: {product}",
-            $"{T("About.Version")}: {version}",
+            $"{T("About.Product")}: {_productValue}",
+            $"{T("About.Version")}: {_versionValue}",
             $"{T("About.Company")}: {_company.Text}",
             $"{T("About.User")}: {_user.Text}",
             $"{T("About.Database")}: {_database.Text}",
@@ -291,6 +300,8 @@ public sealed class AboutWin : BaseWin
     protected override void ApplyLocalizedText()
     {
         Title = T("Help.About");
+        _productName.Text = _productValue;
+        _version.Text = $"{T("About.Version")}: {_versionValue}";
         foreach (var heading in FindVisualChildren<TextBlock>(this))
             if (heading.Tag is string key && key.StartsWith("About.Section.", StringComparison.Ordinal))
                 heading.Text = T(key);
@@ -299,8 +310,8 @@ public sealed class AboutWin : BaseWin
                 label.Text = T(key);
         _copyButton.Content = T("About.CopySystemInfo");
         _closeButton.Content = T("Common.Close");
-        if (!string.IsNullOrWhiteSpace(_productName.Text))
-            _tagline.Text = T("Shell.Tagline");
+        _tagline.Text = T("Shell.Tagline");
+        RefreshDiagnosticText();
     }
 
     private static System.Collections.Generic.IEnumerable<TControl> FindVisualChildren<TControl>(DependencyObject parent)
