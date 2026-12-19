@@ -5,6 +5,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
+using System.Windows.Media.Animation;
 using ShouTech.App.Services;
 
 namespace ShouTech.App.Views;
@@ -17,7 +18,9 @@ public sealed class AboutWin : BaseWin
 {
     private readonly TextBlock _productName = new();
     private readonly TextBlock _tagline = new();
+    private readonly TextBlock _description = new();
     private readonly TextBlock _version = new();
+    private readonly TextBlock _publisher = new();
     private readonly TextBlock _copyright = new();
     private readonly TextBlock _company = new();
     private readonly TextBlock _user = new();
@@ -31,30 +34,37 @@ public sealed class AboutWin : BaseWin
     private readonly TextBlock _runtime = new();
     private readonly TextBlock _operatingSystem = new();
     private readonly TextBlock _architecture = new();
-    private readonly TextBlock _status = new();
+    private readonly TextBlock _ticker = new();
+    private readonly Border _tickerViewport = new();
+    private readonly TranslateTransform _tickerTransform = new();
     private readonly Button _copyButton = new();
     private readonly Button _closeButton = new();
     private string _diagnosticText = string.Empty;
     private string _productValue = "ShouTech ERP";
     private string _versionValue = "-";
+    private string _publisherValue = "ShouTech Software";
+    private bool _tickerStarted;
 
     public AboutWin()
     {
-        Width = 684;
-        Height = 384;
-        MinWidth = 600;
-        MinHeight = 360;
+        Width = 820;
+        Height = 560;
+        MinWidth = 680;
+        MinHeight = 480;
         ResizeMode = ResizeMode.CanResize;
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
         ShowInTaskbar = false;
         BuildUi();
         LoadInformation();
+        Loaded += (_, _) => StartTicker();
+        SizeChanged += (_, _) => StartTicker();
+        Closed += (_, _) => _ticker.BeginAnimation(TranslateTransform.XProperty, null);
     }
 
     private void BuildUi()
     {
         var root = new Grid { Margin = new Thickness(12) };
-        root.RowDefinitions.Add(new RowDefinition { Height = new GridLength(120) });
+        root.RowDefinitions.Add(new RowDefinition { Height = new GridLength(150) });
         root.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
         root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
 
@@ -86,12 +96,17 @@ public sealed class AboutWin : BaseWin
         _productName.Foreground = Brushes.White;
         _tagline.FontSize = 13;
         _tagline.Foreground = new SolidColorBrush(Color.FromRgb(218, 231, 239));
-        _tagline.Margin = new Thickness(0, 6, 0, 0);
-        _version.FontSize = 12;
+        _tagline.Margin = new Thickness(0, 4, 0, 0);
+        _description.FontSize = 12;
+        _description.Foreground = new SolidColorBrush(Color.FromRgb(218, 231, 239));
+        _description.TextWrapping = TextWrapping.Wrap;
+        _description.Margin = new Thickness(0, 6, 0, 0);
+        _version.FontSize = 11;
         _version.Foreground = new SolidColorBrush(Color.FromRgb(218, 231, 239));
-        _version.Margin = new Thickness(0, 12, 0, 0);
+        _version.Margin = new Thickness(0, 6, 0, 0);
         identity.Children.Add(_productName);
         identity.Children.Add(_tagline);
+        identity.Children.Add(_description);
         identity.Children.Add(_version);
         Grid.SetColumn(identity, 1);
         heroGrid.Children.Add(identity);
@@ -107,6 +122,7 @@ public sealed class AboutWin : BaseWin
 
         var productCard = CreateCard("About.Section.Product");
         var productPanel = (StackPanel)productCard.Child;
+        AddFact(productPanel, "About.Publisher", _publisher);
         AddFact(productPanel, "About.Company", _company);
         AddFact(productPanel, "About.User", _user);
         AddFact(productPanel, "About.Database", _database);
@@ -146,11 +162,21 @@ public sealed class AboutWin : BaseWin
         Grid.SetRow(scroll, 1);
         root.Children.Add(scroll);
 
-        var footer = new DockPanel { LastChildFill = true, Margin = new Thickness(0, 4, 0, 0) };
-        _status.SetResourceReference(TextBlock.ForegroundProperty, "SecondaryBrush");
-        _status.VerticalAlignment = VerticalAlignment.Center;
-        DockPanel.SetDock(_status, Dock.Left);
-        footer.Children.Add(_status);
+        var footer = new StackPanel { Margin = new Thickness(0, 4, 0, 0) };
+        _tickerViewport.Height = 32;
+        _tickerViewport.CornerRadius = new CornerRadius(6);
+        _tickerViewport.Padding = new Thickness(10, 0, 10, 0);
+        _tickerViewport.ClipToBounds = true;
+        _tickerViewport.Background = (Brush?)TryFindResource("SurfaceSecondaryBrush")
+            ?? new SolidColorBrush(Color.FromRgb(232, 236, 241));
+        _ticker.FontSize = 12;
+        _ticker.FontWeight = FontWeights.Medium;
+        _ticker.VerticalAlignment = VerticalAlignment.Center;
+        _ticker.RenderTransform = _tickerTransform;
+        _tickerViewport.Child = _ticker;
+        footer.Children.Add(_tickerViewport);
+
+        var actionRow = new DockPanel { LastChildFill = true, Margin = new Thickness(0, 8, 0, 0) };
         var actions = new StackPanel
         {
             Orientation = Orientation.Horizontal,
@@ -164,7 +190,8 @@ public sealed class AboutWin : BaseWin
         _closeButton.Click += (_, _) => Close();
         actions.Children.Add(_copyButton);
         actions.Children.Add(_closeButton);
-        footer.Children.Add(actions);
+        actionRow.Children.Add(actions);
+        footer.Children.Add(actionRow);
         Grid.SetRow(footer, 2);
         root.Children.Add(footer);
 
@@ -234,6 +261,7 @@ public sealed class AboutWin : BaseWin
         var assembly = Assembly.GetEntryAssembly() ?? typeof(AboutWin).Assembly;
         var product = assembly.GetCustomAttribute<AssemblyProductAttribute>()?.Product ?? "ShouTech ERP";
         var copyright = assembly.GetCustomAttribute<AssemblyCopyrightAttribute>()?.Copyright ?? string.Empty;
+        var publisher = assembly.GetCustomAttribute<AssemblyCompanyAttribute>()?.Company ?? "ShouTech Software";
         var version = assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion
                       ?? assembly.GetName().Version?.ToString()
                       ?? "-";
@@ -245,8 +273,11 @@ public sealed class AboutWin : BaseWin
 
         _productValue = product;
         _versionValue = version;
+        _publisherValue = publisher;
+        _publisher.Text = _publisherValue;
         _productName.Text = _productValue;
         _tagline.Text = T("Shell.Tagline");
+        _description.Text = T("About.ProductDescription");
         _version.Text = $"{T("About.Version")}: {_versionValue}";
         _version.FlowDirection = FlowDirection.LeftToRight;
         _version.TextAlignment = TextAlignment.Left;
@@ -283,6 +314,7 @@ public sealed class AboutWin : BaseWin
         _diagnosticText = string.Join(Environment.NewLine,
             $"{T("About.Product")}: {_productValue}",
             $"{T("About.Version")}: {_versionValue}",
+            $"{T("About.Publisher")}: {_publisher.Text}",
             $"{T("About.Company")}: {_company.Text}",
             $"{T("About.User")}: {_user.Text}",
             $"{T("About.Database")}: {_database.Text}",
@@ -302,12 +334,12 @@ public sealed class AboutWin : BaseWin
         try
         {
             Clipboard.SetText(_diagnosticText);
-            _status.Text = T("About.Copied");
+            _copyButton.ToolTip = T("About.Copied");
         }
         catch (Exception ex)
         {
             AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "AboutWin.CopySystemInfo");
-            _status.Text = T("About.CopyFailed");
+            _copyButton.ToolTip = T("About.CopyFailed");
         }
     }
 
@@ -315,6 +347,12 @@ public sealed class AboutWin : BaseWin
     {
         Title = T("Help.About");
         _productName.Text = _productValue;
+        _description.Text = T("About.ProductDescription");
+        _ticker.Text = T("About.Ticker") + "     •     " + T("About.Ticker") + "     •     ";
+        _ticker.FlowDirection = FlowDirection;
+        _ticker.TextAlignment = FlowDirection == System.Windows.FlowDirection.RightToLeft
+            ? TextAlignment.Right
+            : TextAlignment.Left;
         _version.Text = $"{T("About.Version")}: {_versionValue}";
         foreach (var heading in FindVisualChildren<TextBlock>(this))
             if (heading.Tag is string key && key.StartsWith("About.Section.", StringComparison.Ordinal))
@@ -326,6 +364,37 @@ public sealed class AboutWin : BaseWin
         _closeButton.Content = T("Common.Close");
         _tagline.Text = T("Shell.Tagline");
         RefreshDiagnosticText();
+        if (_tickerStarted)
+            StartTicker();
+    }
+
+    private void StartTicker()
+    {
+        if (!IsLoaded || _tickerViewport.ActualWidth <= 0 || string.IsNullOrWhiteSpace(_ticker.Text))
+            return;
+
+        _ticker.FlowDirection = FlowDirection;
+        _ticker.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
+        var contentWidth = Math.Max(1, _ticker.DesiredSize.Width);
+        _ticker.Width = contentWidth;
+        var halfWidth = contentWidth / 2d;
+        var viewportWidth = _tickerViewport.ActualWidth - _tickerViewport.Padding.Left - _tickerViewport.Padding.Right;
+        if (halfWidth <= 0 || viewportWidth <= 0)
+            return;
+
+        var rtl = FlowDirection == System.Windows.FlowDirection.RightToLeft;
+        var from = 0d;
+        var to = rtl ? halfWidth : -halfWidth;
+        var seconds = Math.Max(14, halfWidth / 38d);
+        _tickerTransform.BeginAnimation(TranslateTransform.XProperty, null);
+        _tickerTransform.X = from;
+        var animation = new DoubleAnimation(from, to, TimeSpan.FromSeconds(seconds))
+        {
+            RepeatBehavior = RepeatBehavior.Forever,
+            FillBehavior = FillBehavior.Stop
+        };
+        _tickerTransform.BeginAnimation(TranslateTransform.XProperty, animation);
+        _tickerStarted = true;
     }
 
     private static System.Collections.Generic.IEnumerable<TControl> FindVisualChildren<TControl>(DependencyObject parent)
