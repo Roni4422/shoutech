@@ -9,6 +9,7 @@ using System.Reflection;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
+using System.Xml.Linq;
 using System.Threading.Tasks;
 using Microsoft.Data.Sqlite;
 using ShouTech.App;
@@ -431,6 +432,7 @@ public class DataExchangeStep10Tests
         var workbook = WriteWorkbook(db.Root,
             ["Material Name", "SKU", "Internal ID"],
             [["Staged material", "MAT-STAGED-01", null], [null, "MAT-INVALID-01", null]]);
+        MoveWorksheetRow(workbook, 3, 5);
         var option = new DataExportOption("Products", "Product cards and directory", "cls");
         var mappings = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
         {
@@ -443,7 +445,7 @@ public class DataExchangeStep10Tests
             var preview = await DataExportSvc.PreviewExcelAsync(
                 workbook, option, columnMappings: mappings, replaceMode: false);
             var issue = Assert.Single(preview.Issues);
-            Assert.Equal(3, issue.RowNumber);
+            Assert.Equal(5, issue.RowNumber);
 
             await Assert.ThrowsAsync<InvalidDataException>(() => DataExportSvc.ImportExcelAsync(
                 workbook, option, CompanyCode, replaceMode: false,
@@ -452,7 +454,7 @@ public class DataExchangeStep10Tests
 
             var result = await DataExportSvc.ImportExcelAsync(
                 workbook, option, CompanyCode, replaceMode: false,
-                columnMappings: mappings, skippedRows: new HashSet<int> { 3 });
+                columnMappings: mappings, skippedRows: new HashSet<int> { 5 });
 
             Assert.Equal(1, result.UpsertedRows);
             Assert.Equal(1, result.SkippedRows);
@@ -962,6 +964,34 @@ public class DataExchangeStep10Tests
         var data = rows.Select(r => (IReadOnlyList<object?>)r.ToList()).ToList();
         XlsxWrt.Write(path, "Sheet1", cols, data, rtl: false);
         return path;
+    }
+
+    private static void MoveWorksheetRow(string workbookPath, int sourceRow, int targetRow)
+    {
+        using var archive = ZipFile.Open(workbookPath, ZipArchiveMode.Update);
+        var entry = archive.GetEntry("xl/worksheets/sheet1.xml")
+            ?? throw new InvalidDataException("The test workbook worksheet is missing.");
+        XDocument document;
+        using (var source = entry.Open())
+            document = XDocument.Load(source);
+
+        XNamespace ns = "http://schemas.openxmlformats.org/spreadsheetml/2006/main";
+        var row = document.Root?.Element(ns + "sheetData")?.Elements(ns + "row")
+            .Single(element => (string?)element.Attribute("r") == sourceRow.ToString(CultureInfo.InvariantCulture))
+            ?? throw new InvalidDataException("The test workbook row is missing.");
+        row.SetAttributeValue("r", targetRow.ToString(CultureInfo.InvariantCulture));
+        foreach (var cell in row.Elements(ns + "c"))
+        {
+            var reference = (string?)cell.Attribute("r")
+                ?? throw new InvalidDataException("The test workbook cell reference is missing.");
+            var column = new string(reference.TakeWhile(char.IsLetter).ToArray());
+            cell.SetAttributeValue("r", column + targetRow.ToString(CultureInfo.InvariantCulture));
+        }
+
+        entry.Delete();
+        var replacement = archive.CreateEntry("xl/worksheets/sheet1.xml", CompressionLevel.Optimal);
+        using var destination = replacement.Open();
+        document.Save(destination);
     }
 
     private static void PointAppAt(string sqlitePath)
