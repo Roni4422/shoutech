@@ -469,6 +469,53 @@ public class DataExchangeStep10Tests
         }
     }
 
+    [Fact]
+    public async Task ExcelImport_FailedWorkbookRollsBackOnlyItsOwnTransaction_AndNextWorkbookCanCommit()
+    {
+        using var db = await MigratedDbAsync();
+        PointAppAt(db.Path);
+        SeedCompanyAndMaterial(db);
+        AppHost.Permissions.GrantAllCatalogPermissions("u1");
+        AppState.CurrentUser = new UserInfo { Id = "u1", Username = "admin", CompanyId = CompanyCode };
+        AppState.SetCompany(CompanyCode, "Step10 Co", "Step10 Co", 3);
+
+        var option = new DataExportOption("Products", "Product cards and directory", "cls");
+        var mappings = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+        {
+            ["Material Name"] = "name",
+            ["SKU"] = "code",
+            ["Internal ID"] = "material_id"
+        };
+        var failedWorkbook = WriteWorkbook(db.Root,
+            ["Material Name", "SKU", "Internal ID"],
+            [["Must roll back", "MAT-BATCH-ROLLBACK", null], [null, "MAT-BATCH-INVALID", null]]);
+        var validWorkbook = WriteWorkbook(db.Root,
+            ["Material Name", "SKU", "Internal ID"],
+            [["Must commit", "MAT-BATCH-COMMIT", null]]);
+
+        try
+        {
+            await Assert.ThrowsAsync<InvalidDataException>(() => DataExportSvc.ImportExcelAsync(
+                failedWorkbook, option, CompanyCode, replaceMode: false, columnMappings: mappings));
+
+            Assert.Equal(0, db.ScalarLong(
+                "SELECT COUNT(*) FROM cls WHERE code IN ('MAT-BATCH-ROLLBACK', 'MAT-BATCH-INVALID')"));
+
+            var result = await DataExportSvc.ImportExcelAsync(
+                validWorkbook, option, CompanyCode, replaceMode: false, columnMappings: mappings);
+
+            Assert.Equal(1, result.UpsertedRows);
+            Assert.Equal("Must commit", db.Scalar(
+                "SELECT name FROM cls WHERE code = 'MAT-BATCH-COMMIT'"));
+            Assert.Equal(0, db.ScalarLong(
+                "SELECT COUNT(*) FROM cls WHERE code IN ('MAT-BATCH-ROLLBACK', 'MAT-BATCH-INVALID')"));
+        }
+        finally
+        {
+            AppHost.Permissions.Clear();
+        }
+    }
+
     // ------------------------------------------------------------ gating
 
     [Fact]
