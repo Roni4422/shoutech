@@ -1564,6 +1564,10 @@ public static class DataExportSvc
             LogError(
                 $"ImportExcel failed | key={option.Key} | mode={(replaceMode ? "Replace" : "Upsert")} | company={companyCode} | file={path} | {ex.Message}",
                 ex);
+            await DataExchangeGuard.WriteImportFailureAuditAsync(
+                $"Excel dataset import | dataset={option.Key} | mode={(replaceMode ? "Replace" : "Upsert")} | company={companyCode}",
+                path,
+                ex);
             throw;
         }
     }
