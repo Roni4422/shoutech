@@ -1579,9 +1579,27 @@ public static class DataExportSvc
         CancellationToken ct = default)
     {
         ArgumentNullException.ThrowIfNull(option);
-        // Step 10 (DX-03): the .shx path is an import like any other —
-        // same DATA.IMPORT gate, same dataset policy, same audit.
-        DataExchangeGuard.RequireImportPermission("Encrypted dataset import");
+        var operation = $"Encrypted dataset import | company={companyCode} | dataset={option.Key}";
+        DataExchangeGuard.RequireImportPermission(operation);
+        try
+        {
+            return await ImportEncryptedCoreAsync(path, option, companyCode, ct);
+        }
+        catch (Exception ex)
+        {
+            await DataExchangeGuard.WriteImportFailureAuditAsync(operation, path, ex);
+            throw;
+        }
+    }
+
+    private static async Task<int> ImportEncryptedCoreAsync(
+        string path,
+        DataExportOption option,
+        string companyCode,
+        CancellationToken ct)
+    {
+        ArgumentNullException.ThrowIfNull(option);
+        // Permission is checked by the public wrapper before any file is read.
         if (option.IsSystemInfo || !Catalog.Any(x => x.Key == option.Key && x.Filter == option.Filter &&
                 x.TableCandidates.Contains(option.TableName, StringComparer.OrdinalIgnoreCase)))
             throw new InvalidOperationException("The selected dataset cannot be imported.");
