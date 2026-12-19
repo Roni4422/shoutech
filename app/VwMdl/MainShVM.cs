@@ -441,15 +441,11 @@ namespace ShouTech.App.ViewModels
                     return true;
 
                 case "Help.About":
-                    MessageBox.Show(
-                        $"{Loc.Get("Application.Title")}\n" +
-                        $"{Loc.Get("Shell.VersionLabel")}\n" +
-                        "© 2026 ShouTech Software\n\n" +
-                        $"{Loc.Get("Shell.Tagline")}",
-                        Loc.Get("Help.About"),
-                        MessageBoxButton.OK,
-                        MessageBoxImage.Information);
-
+                    var aboutWindow = new AboutWin
+                    {
+                        Owner = _ownerWindow ?? Application.Current?.MainWindow
+                    };
+                    aboutWindow.ShowDialog();
                     StatusMessage = StatBarEn.About;
                     return true;
 
