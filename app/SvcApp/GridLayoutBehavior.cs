@@ -22,6 +22,8 @@ public static class GridLayoutBehavior
         public required string Scope { get; init; }
         public bool Restoring { get; set; }
         public bool Restored { get; set; }
+        public bool HasSavedLayout { get; set; }
+        public bool BoundaryApplied { get; set; }
         public bool SaveQueued { get; set; }
         public HashSet<DataGridColumn> Hooked { get; } = new();
     }
@@ -45,17 +47,16 @@ public static class GridLayoutBehavior
         };
         States.Add(grid, state);
 
-        ApplyBoundaryLayout(grid);
         grid.Loaded += (_, _) =>
         {
-            ApplyBoundaryLayout(grid);
             RestoreWhenReady(grid, state);
+            ApplyBoundaryLayout(grid, state);
             HookColumns(grid, state);
         };
         grid.LayoutUpdated += (_, _) =>
         {
-            ApplyBoundaryLayout(grid);
             RestoreWhenReady(grid, state);
+            ApplyBoundaryLayout(grid, state);
             HookColumns(grid, state);
         };
         DependencyPropertyDescriptor.FromProperty(FrameworkElement.FlowDirectionProperty, typeof(DataGrid))
@@ -67,33 +68,28 @@ public static class GridLayoutBehavior
 
         if (grid.IsLoaded)
         {
-            ApplyBoundaryLayout(grid);
             RestoreWhenReady(grid, state);
+            ApplyBoundaryLayout(grid, state);
             HookColumns(grid, state);
         }
     }
 
-    private static void ApplyBoundaryLayout(DataGrid grid)
+    private static void ApplyBoundaryLayout(DataGrid grid, GridState state)
     {
-        // Tables occupy the available window width in both reading
-        // directions. Preserve explicit and restored user widths; only
-        // normalize an unconfigured grid's default star sizing.
+        // Stretch the table itself, then let its last column absorb spare
+        // space once. Saved user widths are restored afterwards and must
+        // never be overwritten by repeated LayoutUpdated events.
         grid.HorizontalAlignment = HorizontalAlignment.Stretch;
-        if (grid.Columns.Count == 0)
+        if (state.BoundaryApplied || state.HasSavedLayout || grid.Columns.Count == 0)
             return;
 
-        var visibleColumns = grid.Columns
-            .Where(column => column.Visibility == Visibility.Visible)
-            .ToList();
-
-        if (visibleColumns.Count == 0)
+        var finalColumn = grid.Columns.LastOrDefault(
+            column => column.Visibility == Visibility.Visible);
+        if (finalColumn is null)
             return;
 
-        var hasUserSizedColumns = visibleColumns.Any(column =>
-            column.Width.IsAbsolute || column.Width.IsSizeToCells || column.Width.IsAuto);
-
-        if (!hasUserSizedColumns)
-            visibleColumns[^1].Width = new DataGridLength(1, DataGridLengthUnitType.Star);
+        finalColumn.Width = new DataGridLength(1, DataGridLengthUnitType.Star);
+        state.BoundaryApplied = true;
     }
 
     private static void RestoreWhenReady(DataGrid grid, GridState state)
@@ -103,6 +99,7 @@ public static class GridLayoutBehavior
         if (state.Restored || grid.Columns.Count == 0)
             return;
 
+        state.HasSavedLayout = WinPref.LoadReportColumns(state.Scope) is { Count: > 0 };
         Restore(grid, state);
         state.Restored = true;
     }
