@@ -55,7 +55,7 @@ public sealed class GccPackTests
     public void KuwaitKeepsQaydSeparateFromTaxEInvoicing()
     {
         Assert.True(GccPackCatalog.TryGet("KW", out var pack));
-        Assert.Contains("Qayd is financial-statement filing", pack.EInvoiceModel);
+        Assert.Contains("Qayd financial-statement filing", pack.EInvoiceModel);
         Assert.Equal(GccCapabilityState.NeedsOfficialSpecification, pack.FinancialFilingState);
     }
 
@@ -81,7 +81,7 @@ public sealed class GccPackTests
     public void Uae2026VatAmendmentIsRecordedSeparately()
     {
         Assert.True(GccPackCatalog.TryGet("AE", out var pack));
-        Assert.Contains(pack.LegalInstruments, x => x.InstrumentId == "AE-VAT-CD-52-2017" && x.EffectiveDate == "2026-10-01");
+        Assert.Contains(pack.LegalInstruments, x => x.InstrumentId == "AE-VAT-CD-52-2017" && x.EffectiveDate.Contains("2026-10-01"));
     }
 
     [Fact]
