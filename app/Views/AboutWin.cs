@@ -145,7 +145,13 @@ public sealed class AboutWin : BaseWin
         _status.VerticalAlignment = VerticalAlignment.Center;
         DockPanel.SetDock(_status, Dock.Left);
         footer.Children.Add(_status);
-        var actions = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right };
+        var actions = new StackPanel
+        {
+            Orientation = Orientation.Horizontal,
+            HorizontalAlignment = FlowDirection == System.Windows.FlowDirection.RightToLeft
+                ? HorizontalAlignment.Left
+                : HorizontalAlignment.Right
+        };
         StyleAction(_copyButton, "About.CopySystemInfo");
         StyleAction(_closeButton, "Common.Close");
         _copyButton.Click += CopySystemInfo;
