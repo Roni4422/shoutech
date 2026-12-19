@@ -58,7 +58,7 @@ public sealed class AboutWin : BaseWin
         LoadInformation();
         Loaded += (_, _) => StartTicker();
         SizeChanged += (_, _) => StartTicker();
-        Closed += (_, _) => _ticker.BeginAnimation(TranslateTransform.XProperty, null);
+        Closed += (_, _) => _tickerTransform.BeginAnimation(TranslateTransform.XProperty, null);
     }
 
     private void BuildUi()
