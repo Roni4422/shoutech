@@ -104,6 +104,21 @@ public static class DataExchangeGuard
             details);
     }
 
+    /// <summary>Durable audit entry for a rejected or failed import attempt.</summary>
+    public static Task WriteImportFailureAuditAsync(string operation, string fileName, Exception exception)
+    {
+        var safeFileName = System.IO.Path.GetFileName(fileName ?? string.Empty);
+        var message = exception.Message ?? string.Empty;
+        if (message.Length > 500)
+            message = message[..500];
+        return SecurityAuditLog.WriteAsync(
+            AppState.CurrentCompanyCode ?? string.Empty,
+            AppState.CurrentUser?.Id,
+            CurrentUserName(),
+            SecurityAuditLog.DataImportFailed,
+            $"operation={operation} | file={safeFileName} | exception={exception.GetType().Name} | reason={message}");
+    }
+
     internal static string CurrentUserName()
     {
         var user = AppState.CurrentUser;
