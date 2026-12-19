@@ -6841,5 +6841,8 @@
   "About.LicenseStatus.BindingMismatch": "عدم تطابق الجهاز",
   "About.LicenseStatus.DongleMissing": "مفتاح الترخيص غير موجود",
   "About.LicenseStatus.Revoked": "ملغى",
-  "About.LicenseStatus.LimitExceeded": "تم تجاوز الحد"
+  "About.LicenseStatus.LimitExceeded": "تم تجاوز الحد",
+  "About.Publisher": "الشركة المطوّرة والناشرة",
+  "About.ProductDescription": "منصة أعمال متكاملة تربط الحسابات والمخزون والمبيعات والمشتريات ونقاط البيع والتصنيع والموارد البشرية وإدارة العملاء.",
+  "About.Ticker": "الحسابات   •   المستودعات   •   المبيعات   •   المشتريات   •   نقاط البيع   •   التصنيع   •   الموارد البشرية   •   إدارة العملاء   •   التقارير"
 }
