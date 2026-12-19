@@ -908,6 +908,45 @@ public class DataExchangeStep10Tests
     }
 
     [Fact]
+    public async Task SteiRestore_ReplacesCompanyRowsAndRemapsCompanyGuidAcrossDatabases()
+    {
+        using var source = await MigratedDbAsync();
+        using var target = await MigratedDbAsync();
+        PointAppAt(source.Path);
+        SeedCompanyAndMaterial(source);
+        source.Exec("INSERT INTO brands (brand_id, company_id, brand_code, brand_name, brand_name_en) VALUES ('BR-SOURCE', '" + CompanyGuid + "', 'SRC', 'Source Brand', 'Source Brand')");
+        var packagePath = Path.Combine(source.Root, "restore.stei");
+
+        try
+        {
+            AppState.CurrentUser = new UserInfo { Id = "u1", Username = "admin", CompanyId = CompanyCode };
+            AppState.SetCompany(CompanyCode, "Step10 Co", "Step10 Co", 3);
+            var exported = await SteiSvc.ExportAsync(packagePath, "password123");
+            Assert.True(exported.Success, exported.Message + " | " + string.Join(" ; ", exported.Errors));
+
+            const string targetGuid = "22222222-2222-2222-2222-222222222222";
+            PointAppAt(target.Path);
+            target.Exec($"INSERT INTO companies (company_id, company_code, company_name, company_name_en, currency_code, language_code, decimal_places, is_active, is_deleted, created_at) VALUES ('{targetGuid}', '{CompanyCode}', 'Step10 Co', 'Step10 Co', 'SAR', 'en', 3, 1, 0, '2026-01-01T00:00:00')");
+            target.Exec($"INSERT INTO cls (material_id, company_id, code, name, qty_on_hand, avg_cost, is_deleted) VALUES (1, '{CompanyCode}', 'MAT-OLD', 'Stale target material', 0, 0, 0)");
+            target.Exec($"INSERT INTO brands (brand_id, company_id, brand_code, brand_name, brand_name_en) VALUES ('BR-TARGET', '{targetGuid}', 'OLD', 'Target Brand', 'Target Brand')");
+            AppState.CurrentUser = new UserInfo { Id = "u1", Username = "admin", CompanyId = CompanyCode };
+            AppState.SetCompany(CompanyCode, "Step10 Co", "Step10 Co", 3);
+
+            var restored = await SteiSvc.ImportForRestoreAsync(packagePath, "password123");
+
+            Assert.True(restored.Success, restored.Message + " | " + string.Join(" ; ", restored.Errors));
+            Assert.Equal("Widget", target.Scalar("SELECT name FROM cls WHERE material_id = 1"));
+            Assert.Equal(0, target.ScalarLong("SELECT COUNT(*) FROM brands WHERE brand_id = 'BR-TARGET'"));
+            Assert.Equal(1, target.ScalarLong($"SELECT COUNT(*) FROM brands WHERE brand_id = 'BR-SOURCE' AND company_id = '{targetGuid}'"));
+            Assert.Equal(0, target.ScalarLong($"SELECT COUNT(*) FROM brands WHERE company_id = '{CompanyGuid}'"));
+        }
+        finally
+        {
+            AppHost.Permissions.Clear();
+        }
+    }
+
+    [Fact]
     public async Task SteiImport_LegacyTableInPackage_IsSkipped_NotRecreated()
     {
         using var db = await MigratedDbAsync();
