@@ -115,7 +115,14 @@ public static class ExecutableSignatureVerifier
                 if (status != 0)
                     return ExecutableSignatureResult.Untrusted(fullPath, status);
 
-                using var certificate = X509Certificate.CreateFromSignedFile(fullPath);
+                var certificateContext = GetSignerCertificateContext(trustData.StateData);
+                var certContext = Marshal.PtrToStructure<CertificateContext>(certificateContext);
+                if (certContext.EncodedSize == 0 || certContext.EncodedSize > int.MaxValue)
+                    return ExecutableSignatureResult.Untrusted(fullPath, unchecked((int)0x800B0100));
+
+                var rawCertificate = new byte[(int)certContext.EncodedSize];
+                Marshal.Copy(certContext.EncodedCertificate, rawCertificate, 0, rawCertificate.Length);
+                using var certificate = X509CertificateLoader.LoadCertificate(rawCertificate);
                 var publisher = certificate.GetNameInfo(X509NameType.SimpleName, false);
                 var thumbprint = certificate.GetCertHashString();
                 return new ExecutableSignatureResult(true, publisher, fullPath, 0, thumbprint);
@@ -139,11 +146,66 @@ public static class ExecutableSignatureVerifier
         }
     }
 
+    private static IntPtr GetSignerCertificateContext(IntPtr stateData)
+    {
+        if (stateData == IntPtr.Zero)
+            throw new InvalidOperationException("The trust provider returned no verification state.");
+
+        var providerData = WTHelperProvDataFromStateData(stateData);
+        if (providerData == IntPtr.Zero)
+            throw new InvalidOperationException("The trust provider data is unavailable.");
+
+        var signer = WTHelperGetProvSignerFromChain(providerData, 0, false, 0);
+        if (signer == IntPtr.Zero)
+            throw new InvalidOperationException("The Authenticode signer is unavailable.");
+
+        var providerCertificate = WTHelperGetProvCertFromChain(signer, 0);
+        if (providerCertificate == IntPtr.Zero)
+            throw new InvalidOperationException("The Authenticode certificate is unavailable.");
+
+        var providerCert = Marshal.PtrToStructure<WinTrustProviderCertificate>(providerCertificate);
+        if (providerCert.CertificateContext == IntPtr.Zero)
+            throw new InvalidOperationException("The Authenticode certificate context is unavailable.");
+
+        return providerCert.CertificateContext;
+    }
+
     [DllImport("wintrust.dll", ExactSpelling = true, PreserveSig = true)]
     private static extern int WinVerifyTrust(
         IntPtr windowHandle,
         ref Guid actionIdentifier,
         ref WinTrustData trustData);
+
+
+    [DllImport("wintrust.dll", ExactSpelling = true)]
+    private static extern IntPtr WTHelperProvDataFromStateData(IntPtr stateData);
+
+    [DllImport("wintrust.dll", ExactSpelling = true)]
+    private static extern IntPtr WTHelperGetProvSignerFromChain(
+        IntPtr providerData,
+        uint signerIndex,
+        [MarshalAs(UnmanagedType.Bool)] bool counterSigner,
+        uint counterSignerIndex);
+
+    [DllImport("wintrust.dll", ExactSpelling = true)]
+    private static extern IntPtr WTHelperGetProvCertFromChain(IntPtr signer, uint certificateIndex);
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct WinTrustProviderCertificate
+    {
+        public uint StructSize;
+        public IntPtr CertificateContext;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct CertificateContext
+    {
+        public uint EncodingType;
+        public IntPtr EncodedCertificate;
+        public uint EncodedSize;
+        public IntPtr CertificateInfo;
+        public IntPtr CertificateStore;
+    }
 
     [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
     private struct WinTrustFileInfo
