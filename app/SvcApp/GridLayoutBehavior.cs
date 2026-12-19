@@ -73,28 +73,25 @@ public static class GridLayoutBehavior
 
     private static void ApplyBoundaryLayout(DataGrid grid)
     {
-        // Tables must occupy the available window width in both reading
-        // directions. Keep explicitly sized columns stable and let the
-        // final visible column absorb the remaining space.
+        // Tables occupy the available window width in both reading
+        // directions. Preserve explicit and restored user widths; only
+        // normalize an unconfigured grid's default star sizing.
         grid.HorizontalAlignment = HorizontalAlignment.Stretch;
+        if (grid.Columns.Count == 0)
+            return;
 
         var visibleColumns = grid.Columns
             .Where(column => column.Visibility == Visibility.Visible)
             .ToList();
 
-        for (var index = 0; index < visibleColumns.Count; index++)
-        {
-            var column = visibleColumns[index];
-            if (index < visibleColumns.Count - 1 && column.Width.IsStar)
-                column.Width = DataGridLength.Auto;
-        }
+        if (visibleColumns.Count == 0)
+            return;
 
-        if (visibleColumns.Count > 0)
-        {
-            var finalColumn = visibleColumns[^1];
-            if (!finalColumn.Width.IsStar)
-                finalColumn.Width = new DataGridLength(1, DataGridLengthUnitType.Star);
-        }
+        var hasUserSizedColumns = visibleColumns.Any(column =>
+            column.Width.IsAbsolute || column.Width.IsSizeToCells || column.Width.IsAuto);
+
+        if (!hasUserSizedColumns)
+            visibleColumns[^1].Width = new DataGridLength(1, DataGridLengthUnitType.Star);
     }
 
     private static void Restore(DataGrid grid, GridState state)
