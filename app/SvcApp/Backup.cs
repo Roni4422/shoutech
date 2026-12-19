@@ -545,6 +545,37 @@ internal static class SteiSvc
         bool allowTemporaryExtension = false,
         CancellationToken ct = default)
     {
+        var operation = expectedDatasetKey == null
+            ? "STEI full package"
+            : $"STEI dataset package '{expectedDatasetKey}'";
+        if (!simulation && enforceImportGate)
+            DataExchangeGuard.RequireImportPermission(operation);
+
+        try
+        {
+            return await ImportCoreImplementationAsync(
+                inputPath, password, simulation, expectedDatasetKey, expectedTableName,
+                enforceImportGate: false, progress, replaceExisting, allowTemporaryExtension, ct);
+        }
+        catch (Exception ex) when (!simulation && enforceImportGate)
+        {
+            await DataExchangeGuard.WriteImportFailureAuditAsync(operation, inputPath, ex);
+            throw;
+        }
+    }
+
+    private static async Task<SteiResult> ImportCoreImplementationAsync(
+        string inputPath,
+        string password,
+        bool simulation,
+        string? expectedDatasetKey,
+        string? expectedTableName,
+        bool enforceImportGate,
+        IProgress<(long done, long total)>? progress = null,
+        bool replaceExisting = false,
+        bool allowTemporaryExtension = false,
+        CancellationToken ct = default)
+    {
         if (string.IsNullOrWhiteSpace(password))
             throw new ArgumentException("A package password is required.", nameof(password));
         // Step 10 (DX-03): service-layer DATA.IMPORT gate — runs before
