@@ -894,10 +894,10 @@ public partial class DatWin : BaseWin, IWindowMode
             var totalRows = candidates.Sum(item => item.Preview.DataRows);
             var confirmationLines = new List<string>
             {
-                L("BatchPreviewPassed", "The collection inventory is complete. Valid workbooks will be processed independently."),
-                $"Datasets ready: {candidates.Count}",
-                $"Rows ready: {totalRows.ToString("N0", CultureInfo.CurrentCulture)}",
-                $"Files rejected during inventory: {preflightErrors.Count}",
+                L("DatWin.BatchPreviewPassed", "The collection inventory is complete. Valid workbooks will be processed independently."),
+                $"{L("DatWin.BatchDatasetsReady", "Datasets ready")}: {candidates.Count}",
+                $"{L("DatWin.BatchRowsReady", "Rows ready")}: {totalRows.ToString("N0", CultureInfo.CurrentCulture)}",
+                $"{L("DatWin.BatchRejectedFiles", "Files rejected during inventory")}: {preflightErrors.Count}",
                 string.Empty
             };
             foreach (var item in candidates)
@@ -919,7 +919,7 @@ public partial class DatWin : BaseWin, IWindowMode
             if (candidates.Count > 0)
             {
                 if (MessageBox.Show(this,
-                        ResultTextBox.Text + Environment.NewLine + Environment.NewLine + L("ConfirmImport", "Apply the valid workbooks independently?"),
+                        ResultTextBox.Text + Environment.NewLine + Environment.NewLine + L("DatWin.BatchConfirm", "Apply the valid workbooks independently?"),
                         L("Import", "Import data"),
                         MessageBoxButton.YesNo,
                         MessageBoxImage.Question) != MessageBoxResult.Yes)
@@ -974,19 +974,19 @@ public partial class DatWin : BaseWin, IWindowMode
                 ? L("PartialSuccess", "Completed with some files skipped")
                 : L("Failed", "No files were imported successfully");
         ResultTextBox.Text = string.Join(Environment.NewLine,
-            $"Imported files: {imported.Count}",
-            $"Failed files: {failedFiles.Count}",
-            $"Written rows: {writtenRows.ToString("N0", CultureInfo.CurrentCulture)}",
-            $"Collection: {path}",
+            $"{L("DatWin.BatchImportedFiles", "Imported files")}: {imported.Count}",
+            $"{L("DatWin.BatchFailedFiles", "Failed files")}: {failedFiles.Count}",
+            $"{L("DatWin.BatchWrittenRows", "Written rows")}: {writtenRows.ToString("N0", CultureInfo.CurrentCulture)}",
+            $"{L("DatWin.BatchCollection", "Collection")}: {path}",
             string.Empty,
             string.Join(Environment.NewLine, imported.Select(line => "OK  " + line)),
             failedFiles.Count == 0 ? string.Empty : string.Join(Environment.NewLine, failedFiles.Select(line => "FAILED  " + line)));
         if (failedFiles.Count > 0)
         {
             MessageBox.Show(this,
-                L("DatasetFilesFailed", "Some files could not be imported. Their individual transactions were rolled back; other files were processed independently.") +
+                L("DatWin.BatchFileFailure", "Some files could not be imported. Their individual transactions were rolled back; other files were processed independently.") +
                 Environment.NewLine + Environment.NewLine + string.Join(Environment.NewLine, failedFiles),
-                L("ImportCompletedWithErrors", "Import completed with file errors"),
+                L("DatWin.BatchFailureTitle", "Import completed with file errors"),
                 MessageBoxButton.OK,
                 MessageBoxImage.Warning);
         }
