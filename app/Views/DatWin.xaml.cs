@@ -566,7 +566,8 @@ public partial class DatWin : BaseWin, IWindowMode
         {
             _ = PreviewImportAsync(path);
         }
-        else if (!isMaterialDataset || !File.Exists(path))
+        else if (ImportDatasetBox.SelectedItem is not DataExportOption selected ||
+                 selected.Policy != DatasetImportPolicy.Master || !File.Exists(path))
         {
             _importStageIssues.Clear();
             ImportStagingPanel.Visibility = Visibility.Collapsed;
@@ -1351,7 +1352,8 @@ public partial class DatWin : BaseWin, IWindowMode
                         .Where(issue => issue.SkipRow)
                         .Select(issue => issue.RowNumber)
                         .ToHashSet();
-                    var canSkipInvalidRows = importOption.TableName.Equals("cls", StringComparison.OrdinalIgnoreCase) &&
+                    var canSkipInvalidRows = importOption.Policy == DatasetImportPolicy.Master &&
+                        ImportReplaceRadio?.IsChecked != true &&
                         blockingPreviewIssues.Length > 0 &&
                         blockingPreviewIssues.All(issue => issue.RowNumber > 1 && skippedRows.Contains(issue.RowNumber));
                     if (blockingPreviewIssues.Length > 0 && !canSkipInvalidRows)
@@ -1929,7 +1931,8 @@ public partial class DatWin : BaseWin, IWindowMode
 
         ImportStagingPanel.Visibility = _importStageIssues.Count > 0 &&
             ImportDatasetBox.SelectedItem is DataExportOption selected &&
-            selected.TableName.Equals("cls", StringComparison.OrdinalIgnoreCase)
+            selected.Policy == DatasetImportPolicy.Master &&
+            ImportReplaceRadio?.IsChecked != true
                 ? Visibility.Visible
                 : Visibility.Collapsed;
         ImportStageGrid.Items.Refresh();
