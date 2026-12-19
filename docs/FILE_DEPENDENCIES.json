@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "d2619a3981084394e9aca7fc0f67bd95a8be7546",
+  "generated_from_commit": "c1a1e608d6b35a3ec8ce63dc6f3f6321120962a2",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -2297,8 +2297,8 @@
       "path": "app/Views/DatWin.xaml",
       "bytes": 26413,
       "lines": 312,
-      "sha256": "a8dfb6006c64c16defdd23a3b8a3d48b4ce2ed7eb9c3a8fc87a6fcc95c9ff8bb",
-      "git_blob": "654cfafd934acbbcad144dbae45268be7c5b23c5",
+      "sha256": "31bfd454d8c488a9d24b645dbb6cb803d53d45903bc5e3ea41aa8c5a18100d23",
+      "git_blob": "4e551a193525b2e0edffd8946b5e63b628c83c94",
       "role": "WPF UI or resource markup",
       "area": "WPF windows, pages and module views",
       "description": "WPF markup for ShouTech.App.Views.DatWin"
@@ -3205,10 +3205,10 @@
     },
     {
       "path": "app/Views/RptBase.cs",
-      "bytes": 39865,
-      "lines": 980,
-      "sha256": "72c924c3cec40e789b2e48f8c492081f23aef8ee6b3b9aa9c77fac9aa27b74d4",
-      "git_blob": "b641b0d10219cde92392788484dd39d30842d8a6",
+      "bytes": 40810,
+      "lines": 1005,
+      "sha256": "7afc5ff4d8fe8ea979189963516b20b2a770ae8da51b7b7425a63f7fed95fe41",
+      "git_blob": "34f327d6a12a523176b4aa5f67fd41f0a2c1a015",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Base window for every report in ShouTech ERP. Each report is an independent window class (per product decision) that inherits this base and only supplies: - columns + filters - rows for the current filter values The base provides, uniformly"
@@ -4527,8 +4527,8 @@
       "path": "docs/FILE_DEPENDENCIES.json",
       "bytes": 759604,
       "lines": 17713,
-      "sha256": "2255c1a86e706a8828425bc052ba4df4b5ab27e6ed09b695e54ebb714753f4a6",
-      "git_blob": "f074ff7bfa78d7d6521d92c5498d0debbb774484",
+      "sha256": "f61dbd7ca19cb344346389d26a4c81d8492eff4b55db97e6a6dc9235dd148e77",
+      "git_blob": "74e9cb2c6a837aafdfc583fff281c5a2c688831e",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4537,8 +4537,8 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2671,
       "lines": 59,
-      "sha256": "4901d2dbb32e14f24d8ca4fedfe57c0670867706ef5d5b36dd2fd099e4def50f",
-      "git_blob": "9e2c626ee2e6a05e544ec2e8d46c475ff2ecf125",
+      "sha256": "817270595879de40fa9fa9249bf605355023ec75a81dc9985a36043a71cb9a65",
+      "git_blob": "6b1bb90bf56756e98f7858423bbb5419fd1f5357",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
@@ -4547,8 +4547,8 @@
       "path": "docs/FILE_INDEX.md",
       "bytes": 260027,
       "lines": 1019,
-      "sha256": "e4fa2f09198cdf5ebfbfed86ec0dd4b6911b23d9e6fcba7e5f15b7c21d78a93d",
-      "git_blob": "d105abd0b0a0aba50b25d371355ef8dd428332ef",
+      "sha256": "535577b0677549d5be10aa9e23075d9881c2ab48f93edfd8aa826bc69bb9527a",
+      "git_blob": "59e37765fb73690d30e28f03e08f7d47c396b9f1",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
@@ -4557,8 +4557,8 @@
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "bytes": 436042,
       "lines": 13964,
-      "sha256": "deec77bb180288f54fdd57c99267eb6f1d80ba370a610e1d0fe9069728f92a29",
-      "git_blob": "f0caf5e173355c0574909c12416635ae5ad7d338",
+      "sha256": "10f6b4bc174dacfb57cb08adeeebb9abf1ebe68badf706c37f54e9e2c9e04316",
+      "git_blob": "82ad3aee04d97692718f62d0be9167481b87a582",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
