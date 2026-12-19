@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "92830617dd46ff62bea0a7aa334f6710f6da8919",
+  "generated_from_commit": "4919cf9be85bcc7e583e92f95d14586f6dca9529",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -55,10 +55,10 @@
     },
     {
       "path": ".github/workflows/windows-ci.yml",
-      "bytes": 7790,
-      "lines": 165,
-      "sha256": "0c1812ca5c77566026be334dec9a770c03120d0e6f936cf1a0d2a029cfb2567d",
-      "git_blob": "3405178d763951cf1d79ef8b4356db45293889d3",
+      "bytes": 8120,
+      "lines": 176,
+      "sha256": "1de0037484f91b5e8547a280222f035e8284d0edb9563105dda84ea7693ceacb",
+      "git_blob": "0c07e488f168c1a2536821f6fb8cd5bc63a13a50",
       "role": "Automation workflow or YAML configuration",
       "area": "CI workflows and repository automation",
       "description": "Automation workflow or YAML configuration"
@@ -745,13 +745,23 @@
     },
     {
       "path": "app/SvcApp/AppHost.cs",
-      "bytes": 52553,
-      "lines": 937,
-      "sha256": "4c1fdbe45c75f5ea2a9abfd071ff3ca705c33a192b84b05caa1569a0521797d8",
-      "git_blob": "05f6fb5dd97e9adcb6b4e55b1cc1ebaa7c310256",
+      "bytes": 38751,
+      "lines": 693,
+      "sha256": "93b4f2a2cb6df8cee78dbc5b3f9e1145bb6664eb52f2d51da7b1a77ffae7fadd",
+      "git_blob": "b77f562196fc833a91780751b82fd38b64df5d31",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Immutable database identity captured by one company scope."
+    },
+    {
+      "path": "app/SvcApp/AppHost.Registration.cs",
+      "bytes": 14412,
+      "lines": 263,
+      "sha256": "fd15b520d8aefc5c2da013b8f0926898d023fd9deda50e4aa45c4d15f492a84d",
+      "git_blob": "0ed1b036ebfc8039a333448464aaae3f57635b12",
+      "role": "C# source; inspect declarations and callers for semantic impact",
+      "area": "Desktop presentation layer and user interaction",
+      "description": "Microsoft DI registrations for process-wide and company-scoped services. The AppHost compatibility facade remains the public bootstrap entry point while UI consumers migrate to constructor injection."
     },
     {
       "path": "app/SvcApp/Auth.cs",
@@ -3554,6 +3564,16 @@
       "description": "Declares RibbonTabViewModel, RibbonGroupViewModel, RibbonItemViewModel"
     },
     {
+      "path": "build/ShouTech.sln",
+      "bytes": 3868,
+      "lines": 57,
+      "sha256": "cd8a2eb3336b5d775cc0999c2cfe1913e5959ae9ae552a8af9a3ea0f21866826",
+      "git_blob": "3336ce7b82c84a17186fd370bfee722e315684dc",
+      "role": ".NET solution definition",
+      "area": "Developer solution and build orchestration",
+      "description": ".NET solution definition"
+    },
+    {
       "path": "cfg/appset.json",
       "bytes": 36549,
       "lines": 1396,
@@ -4185,10 +4205,10 @@
     },
     {
       "path": "docs/ARCHITECTURE.md",
-      "bytes": 11509,
+      "bytes": 11774,
       "lines": 184,
-      "sha256": "136eb7291d89e98d553e1fad0568c2fc718244ba21f904ec8cb2bdf5388a6208",
-      "git_blob": "5c4e78581b931cdb0027a8b42157bb034b15f42e",
+      "sha256": "91b24f0a8f90dd328d05cbea2727f9f37e70aa0e948d39fdfb13f9ca01c43695",
+      "git_blob": "51499eae88d5ee30fce5d6792e869c048f64c4a4",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: Repository Architecture"
@@ -4505,10 +4525,10 @@
     },
     {
       "path": "docs/FILE_DEPENDENCIES.json",
-      "bytes": 756551,
-      "lines": 17641,
-      "sha256": "85aac12f1ecb3de0540b1adb0bbdff39110b0d6d1142176885eaba8010043eaf",
-      "git_blob": "80318619bbda9b6c6e96820a393df7be012ecabb",
+      "bytes": 756888,
+      "lines": 17649,
+      "sha256": "53a2617b9e6319ff0405333f276299b91a8afe845d0d1e472d3c05e34a954017",
+      "git_blob": "95326a43b0b9baef0f55d258edf4a85eb21dcd8c",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4517,8 +4537,8 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2659,
       "lines": 59,
-      "sha256": "876fea19472e2c8520d3f90d75a5bf1209c3b9eaaa10e372d96a75d83b3defdb",
-      "git_blob": "1400ab36e4a8a7e07f5aa03f294e4091f7ba1a4f",
+      "sha256": "78cff35eb0ec44d0164fffa999d8166aaf839ce9ac77a76427be6f989c669957",
+      "git_blob": "bce2cad27c07d7fc1e315c305386e189026a6a3e",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
@@ -4527,8 +4547,8 @@
       "path": "docs/FILE_INDEX.md",
       "bytes": 259191,
       "lines": 1015,
-      "sha256": "2a7967ff2736854b3b39a1ebd2c21783445af56849f9a20e0409b6509b72ec96",
-      "git_blob": "018d2ac911443ab9846b2d53b56c3da44976a66b",
+      "sha256": "a6beb67a4de8b607f57c14df7b8cbdaed9e774b817a4d51896a2ea8f1d526fb7",
+      "git_blob": "ac22d12381082a73c1db287b859deea33342d9fb",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
@@ -4537,8 +4557,8 @@
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "bytes": 411489,
       "lines": 13354,
-      "sha256": "944d82becb9316d9be3a015774244940cb464104da42c509cd13c010f6d7ec62",
-      "git_blob": "dc34d4dc0810ae227950a8d4ed5dfcd109be1b33",
+      "sha256": "bf8df0ec09cd071b1bfea68ba38bb1b19eeef6ac4403b1442ebc58b3a620a23d",
+      "git_blob": "9e92c81b4dd4e188f07b42ffb38af963e2ea10ef",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -5105,10 +5125,10 @@
     },
     {
       "path": "docs/REFACTOR.md",
-      "bytes": 33424,
+      "bytes": 33420,
       "lines": 381,
-      "sha256": "1e0f0f1b6b21d22ee13b79cf59d0eb4a94fc08cc7e561290e49ae35825ee5ed1",
-      "git_blob": "78d7faf3cda042afbdbe47b7b25e9d6e7c5f6cea",
+      "sha256": "6fa1c9fb8954e690a713c79bef8e61a6780b5966a475a95e0658433e2464d223",
+      "git_blob": "26ef32c4bf7c171f3d5f318ac6c1a483d8f51f87",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Architecture Refactoring Program"
@@ -5705,10 +5725,10 @@
     },
     {
       "path": "README.md",
-      "bytes": 1833,
+      "bytes": 2061,
       "lines": 35,
-      "sha256": "dc2d3e3b6870fde3833c5aa8eb39e55121e8b7e04a327cb27f904e01f2c191f9",
-      "git_blob": "10c661a72ceba8f9cb8bd35645583fce8373d9e0",
+      "sha256": "6d1505d76185194c925f27c616c327c4102ad6210489ca24dfb8b1be3346091b",
+      "git_blob": "4dcec45e3d547bd22b2e953e6d12d80324991ee5",
       "role": "Engineering or product documentation",
       "area": "Repository root and build metadata",
       "description": "Documentation: ShouTech ERP"
@@ -5985,10 +6005,10 @@
     },
     {
       "path": "ShouTech.ERP.csproj",
-      "bytes": 6662,
-      "lines": 113,
-      "sha256": "88fd1b81131a389166fe5a7e931c649ae89db60d044f8acd9046125d8119bbb5",
-      "git_blob": "e3c9252cb959f860e2e12da7f152bfdc9207d4b7",
+      "bytes": 6975,
+      "lines": 120,
+      "sha256": "f58e8e41c9085657afcb0e87f301873723b684fcdca60ba4486f0d892f7f993f",
+      "git_blob": "faa2c8fa6816d9ea8fa5ac532e41fc4243579071",
       "role": ".NET project/build configuration",
       "area": "Repository root and build metadata",
       "description": ".NET build configuration for assembly ShouTech.ERP, target net10.0-windows"
@@ -7372,6 +7392,16 @@
       "role": "Automated test coverage; C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Declares AiSvcTests"
+    },
+    {
+      "path": "tests/Kern.Tests/AppHostDiRegistrationTests.cs",
+      "bytes": 1762,
+      "lines": 49,
+      "sha256": "bc2eed914792c0f5fff7cba84c13621c7065dac4daaa3cb205c6d5d5743b02f7",
+      "git_blob": "e63f426ba6c736af27001e888eb204dab6ac32f8",
+      "role": "Automated test coverage; C# source; inspect declarations and callers for semantic impact",
+      "area": "Automated regression, contract and integration tests",
+      "description": "Declares AppHostDiRegistrationTests"
     },
     {
       "path": "tests/Kern.Tests/BcdT.cs",
@@ -9026,6 +9056,7 @@
       "tools/rtl_audit.py"
     ],
     ".github/workflows/windows-ci.yml": [
+      "build/ShouTech.sln",
       "dev/LicCr/LicCr.csproj",
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md",
@@ -9048,6 +9079,7 @@
       "docs/STARTUP_PERF_STUDY.md"
     ],
     "DEV.md": [
+      "build/ShouTech.sln",
       "cfg/appset.json",
       "docs/ACCOUNTING_CHART_PERIODS_YEAR_CLOSE.md",
       "docs/DATABASE_MIGRATIONS.md",
@@ -9058,6 +9090,7 @@
       "tests/Kern.Tests/Kern.Tests.csproj"
     ],
     "README.md": [
+      "build/ShouTech.sln",
       "docs/ARCHITECTURE.md",
       "docs/FILE_ABBR.md",
       "docs/FILE_INDEX.md",
@@ -9315,6 +9348,7 @@
       "tools/migcheck.py"
     ],
     "docs/ARCHITECTURE.md": [
+      "build/ShouTech.sln",
       "cfg/appset.json",
       "docs/FILE_ABBR.md",
       "docs/FILE_DEPENDENCIES.json",
@@ -9484,6 +9518,7 @@
       "app/Views/SupQtW.cs",
       "app/Views/UnlW.cs",
       "app/VwMdl/RbnVM.cs",
+      "build/ShouTech.sln",
       "dev/LicCr/CrApp.xaml",
       "dev/LicCr/LicCr.csproj",
       "dev/LicCr/MainW.xaml",
@@ -12246,6 +12281,7 @@
       "packaging/README.md"
     ],
     "docs/STRUCTURE_AUDIT.md": [
+      "build/ShouTech.sln",
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_IMPACT_REPORT.md",
       "docs/FILE_INDEX.md",
@@ -14621,6 +14657,14 @@
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
+    ],
+    "build/ShouTech.sln": [
+      ".github/workflows/windows-ci.yml",
+      "DEV.md",
+      "docs/ARCHITECTURE.md",
+      "docs/FILE_ABBR.md",
+      "docs/STRUCTURE_AUDIT.md",
+      "README.md"
     ],
     "cfg/appset.json": [
       "app/AppConfig.cs",
