@@ -1877,6 +1877,7 @@ public static class DataExportSvc
                         rejectedBalanceColumns.Add(balanceColumn);
                 }
 
+                string? incomingReplaceKey = null;
                 try
                 {
                     if (IsMaterialsTable(option.TableName) && values.ContainsKey("itm_grp_code"))
@@ -1887,9 +1888,7 @@ public static class DataExportSvc
                     // Auto-generated or blank keys cannot safely identify imported rows:
                     // accepting them would make the cleanup archive existing company records.
                     if (replaceMode)
-                    {
-                        var incomingKey = ValidateReplaceImportKey(values, keyColumns, importedKeys);
-                    }
+                        incomingReplaceKey = ValidateReplaceImportKey(values, keyColumns, importedKeys);
 
                     ValidateDatasetRow(option, values);
                     var previousMaterialGroupCode = IsMaterialsTable(option.TableName) &&
@@ -1905,7 +1904,8 @@ public static class DataExportSvc
                             connection, transaction, option.TableName, values, companyScopeValue,
                             previousMaterialGroupCode, ct);
                     if (replaceMode)
-                        importedKeys.Add(BuildCompositeKey(values, keyColumns));
+                        importedKeys.Add(incomingReplaceKey
+                            ?? throw new InvalidOperationException("Replace import key validation did not produce a key."));
                 }
                 catch (Exception ex)
                 {
