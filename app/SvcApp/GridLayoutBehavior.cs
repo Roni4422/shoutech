@@ -73,17 +73,27 @@ public static class GridLayoutBehavior
 
     private static void ApplyBoundaryLayout(DataGrid grid)
     {
-        // FlowAlign: keep the table edge beside its last column in the
-        // logical reading direction instead of stretching blank rows
-        // across the unused part of the window.
-        grid.HorizontalAlignment = grid.FlowDirection == FlowDirection.RightToLeft
-            ? HorizontalAlignment.Right // FlowAlign
-            : HorizontalAlignment.Left; // FlowAlign
-        grid.ColumnWidth = DataGridLength.Auto;
-        foreach (var column in grid.Columns)
+        // Tables must occupy the available window width in both reading
+        // directions. Keep explicitly sized columns stable and let the
+        // final visible column absorb the remaining space.
+        grid.HorizontalAlignment = HorizontalAlignment.Stretch;
+
+        var visibleColumns = grid.Columns
+            .Where(column => column.Visibility == Visibility.Visible)
+            .ToList();
+
+        for (var index = 0; index < visibleColumns.Count; index++)
         {
-            if (column.Width.IsStar)
+            var column = visibleColumns[index];
+            if (index < visibleColumns.Count - 1 && column.Width.IsStar)
                 column.Width = DataGridLength.Auto;
+        }
+
+        if (visibleColumns.Count > 0)
+        {
+            var finalColumn = visibleColumns[^1];
+            if (!finalColumn.Width.IsStar)
+                finalColumn.Width = new DataGridLength(1, DataGridLengthUnitType.Star);
         }
     }
 
