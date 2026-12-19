@@ -273,7 +273,7 @@ public sealed class AboutWin : BaseWin
             value.FlowDirection = FlowDirection.LeftToRight;
             value.TextAlignment = TextAlignment.Left;
         }
-        _status.Text = T("About.ReadOnlySnapshot");
+        _copyButton.ToolTip = T("About.ReadOnlySnapshot");
 
         RefreshDiagnosticText();
     }
