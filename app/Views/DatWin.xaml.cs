@@ -221,7 +221,7 @@ public partial class DatWin : BaseWin, IWindowMode
             ImportProjectNameBox.ToolTip = L("ProjectName", "Import project name");
         ImportHintText.Text = L("ImportDatasetHint", "Choose a .stei package or Excel file. For materials, download the blank template; leave Internal ID blank for new materials and keep it unchanged to update existing cards. Fill only fields you intend to change.");
         if (ImportStagingTitle != null)
-            ImportStagingTitle.Text = L("ImportStagingTitle", "Validation staging — choose invalid rows to skip");
+            ImportStagingTitle.Text = L("ImportStagingTitle", "Validation staging — review invalid master-data rows and choose which to skip");
         if (ImportStageGrid?.Columns.Count >= 4)
         {
             ImportStageGrid.Columns[0].Header = L("StageRow", "Row");
@@ -230,13 +230,13 @@ public partial class DatWin : BaseWin, IWindowMode
             ImportStageGrid.Columns[3].Header = L("StageSkip", "Skip row");
         }
         if (ImportModeLabel != null)
-            ImportModeLabel.Text = L("ImportModeLabel", "Import mode for master data (e.g. material cards)");
+            ImportModeLabel.Text = L("ImportModeLabel", "Import mode for master data");
         if (ImportUpsertRadio != null)
             ImportUpsertRadio.Content = L("ImportUpsertMode", "Update / insert only — rows deleted from Excel stay in the database");
         if (ImportReplaceRadio != null)
             ImportReplaceRadio.Content = L("ImportReplaceMode", "Wipe missing rows to recycle bin (soft-delete) — can restore from Bin on main window");
         if (ImportReplaceHintText != null)
-            ImportReplaceHintText.Text = L("ImportReplaceHint", "Example: export materials, delete some cards in Excel, then import. Upsert keeps them in DB; wipe-to-bin moves missing cards to the recycle bin so you can restore them later.");
+            ImportReplaceHintText.Text = L("ImportReplaceHint", "Example: export a master-data dataset, remove selected records in Excel, then import. Upsert keeps missing records unchanged; Replace moves missing records to the recycle bin so they can be restored later.");
         StructuredExportHintText.Text = L("ChooseDataset", "Select a data type to export as Excel, PDF or an encrypted STEI package. Excel files include a hidden encrypted type marker; edit data cells, not column headers.");
     }
 
