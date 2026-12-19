@@ -232,6 +232,9 @@ public sealed class AboutWin : BaseWin
         _productName.Text = product;
         _tagline.Text = T("Shell.Tagline");
         _version.Text = $"{T("About.Version")}: {version}";
+        _version.FlowDirection = FlowDirection.LeftToRight;
+        _version.TextAlignment = TextAlignment.Left;
+        _productName.FlowDirection = FlowDirection.LeftToRight;
         _copyright.Text = string.IsNullOrWhiteSpace(copyright) ? "-" : copyright;
         _company.Text = string.IsNullOrWhiteSpace(company) ? "-" : company;
         _user.Text = string.IsNullOrWhiteSpace(user) ? "-" : user;
@@ -247,6 +250,11 @@ public sealed class AboutWin : BaseWin
         _runtime.Text = RuntimeInformation.FrameworkDescription;
         _operatingSystem.Text = RuntimeInformation.OSDescription;
         _architecture.Text = RuntimeInformation.ProcessArchitecture.ToString();
+        foreach (var value in new[] { _database, _provider, _modules, _runtime, _operatingSystem, _architecture })
+        {
+            value.FlowDirection = FlowDirection.LeftToRight;
+            value.TextAlignment = TextAlignment.Left;
+        }
         _status.Text = T("About.ReadOnlySnapshot");
 
         _diagnosticText = string.Join(Environment.NewLine,
