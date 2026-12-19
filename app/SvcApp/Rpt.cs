@@ -579,7 +579,7 @@ public static class RptQuery
         // Net purchases are reported independently. They are not cost of
         // sales; periodic-inventory cost of sales needs opening and closing
         // inventory valuation before the two can be reconciled.
-        var netPurchases = Net("PURCHASES");
+        var netPurchases = Sum("PURCHASES", "EXPENSE") - Sum("PURCHASES", "REVENUE");
         var grossProfit = revenue - costOfSales;
         var operatingIncome = Sum("OPERATING", "REVENUE");
         var operatingExpenses = Sum("OPERATING", "EXPENSE");
