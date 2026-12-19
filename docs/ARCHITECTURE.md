@@ -55,7 +55,7 @@ flowchart BT
     Tests -. "build/reference only<br/>(ReferenceOutputAssembly=false)" .-> Migrator
 ```
 
-`ShouTech.sln` includes the active projects shown above. `sec/` has a separate CMake/C++ build and is not listed as a solution project. The root WPF project is `ShouTech.ERP.csproj` (assembly `ShouTech.ERP`). It references `src/Dom/Dom.csproj` (assembly `Domain`), `src/App/App.csproj` (assembly `App`), and `src/Infra/Infra.csproj` (assembly `Infra`). The former SQL Server-only inventory adapter is archived under `archive/legacy_inventory/` and excluded from the active solution. The WPF client also retains legacy presentation-facing services; this is a transitional, mixed architecture rather than a strict single-direction clean-architecture stack.
+`build/ShouTech.sln` is the checked-in curated .NET solution and includes the active projects shown above. Standalone harnesses under `tools/` and the native `sec/` CMake/C++ build are intentionally validated by their own CI steps and are not solution projects. The root WPF project is `ShouTech.ERP.csproj` (assembly `ShouTech.ERP`). It references `src/Dom/Dom.csproj` (assembly `Domain`), `src/App/App.csproj` (assembly `App`), and `src/Infra/Infra.csproj` (assembly `Infra`). The former SQL Server-only inventory adapter is archived under `archive/legacy_inventory/` and excluded from the active solution. The WPF client also retains legacy presentation-facing services; this is a transitional, mixed architecture rather than a strict single-direction clean-architecture stack.
 
 ## Desktop application
 
@@ -84,7 +84,7 @@ flowchart LR
 ```
 
 - `AppHost.Initialize()` loads application configuration and initializes shared services. It exposes legacy app services and selected newer application/infrastructure services, including journal and accounting-structure services.
-- The root WPF project includes the SQLite and PostgreSQL provider packages directly, as does `src/Infra/Infra.csproj`. Database access is therefore not exclusively routed through the infrastructure project.
+- The root WPF project still includes SQLite and PostgreSQL provider packages because legacy presentation-facing services and repositories use provider APIs directly. `src/Infra/` owns the newer repository implementations, but provider isolation is not yet complete. This is a tracked migration boundary, not a claim of strict UI/data separation.
 - Configuration defaults are in `cfg/appset.json`; connection strings should be supplied through `SHOUTECH_CONNECTION_STRING` or `SHOUTECH_DB_CONNECTION`. Provider selection uses `SHOUTECH_DB_PROVIDER`.
 
 ## Database schema and background delivery
