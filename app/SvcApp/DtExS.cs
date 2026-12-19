@@ -2504,29 +2504,56 @@ public static class DataExportSvc
         };
     }
 
+    private const long MaxExcelImportArchiveBytes = 100L * 1024 * 1024;
+    private const int MaxExcelImportRows = 100_001;
+    private const int MaxExcelImportColumns = 512;
+    private const long MaxExcelImportCells = 5_000_000;
+
     private static ExcelSheet ReadExcelSheet(string path)
     {
         if (!string.Equals(Path.GetExtension(path), ".xlsx", StringComparison.OrdinalIgnoreCase))
             throw new InvalidDataException("Only .xlsx workbooks can be imported as editable datasets.");
 
+        var file = new FileInfo(path);
+        if (!file.Exists || file.Length <= 0 || file.Length > MaxExcelImportArchiveBytes)
+            throw new InvalidDataException("The Excel workbook is empty, unavailable, or exceeds the 100 MB import limit.");
+
         using var archive = ZipFile.OpenRead(path);
+        long expandedBytes = 0;
+        foreach (var entry in archive.Entries)
+        {
+            if (entry.Length < 0 || entry.Length > MaxExcelImportArchiveBytes - expandedBytes)
+                throw new InvalidDataException("The expanded Excel workbook exceeds the 100 MB safety limit.");
+            expandedBytes += entry.Length;
+        }
         var sheetEntry = archive.GetEntry("xl/worksheets/sheet1.xml")
             ?? throw new InvalidDataException("The workbook does not contain a first worksheet.");
         var sharedStrings = ReadSharedStrings(archive);
         using var stream = sheetEntry.Open();
         var document = XDocument.Load(stream);
         XNamespace ns = "http://schemas.openxmlformats.org/spreadsheetml/2006/main";
-        var rows = document.Root?.Element(ns + "sheetData")?.Elements(ns + "row").ToArray()
+        var rowElements = document.Root?.Element(ns + "sheetData")?.Elements(ns + "row").ToArray()
             ?? throw new InvalidDataException("The workbook worksheet is empty.");
-        var matrix = new List<IReadOnlyList<string?>>();
-        foreach (var row in rows)
+        if (rowElements.Length > MaxExcelImportRows)
+            throw new InvalidDataException("The Excel worksheet exceeds the 100,000 data-row limit.");
+
+        var matrix = new List<IReadOnlyList<string?>>(rowElements.Length);
+        long totalCells = 0;
+        foreach (var row in rowElements)
         {
-            var cells = new Dictionary<int, string?>();
-            foreach (var cell in row.Elements(ns + "c"))
+            var cellElements = row.Elements(ns + "c").ToArray();
+            totalCells += cellElements.Length;
+            if (totalCells > MaxExcelImportCells)
+                throw new InvalidDataException("The Excel worksheet exceeds the 5,000,000 populated-cell safety limit.");
+
+            var cells = new Dictionary<int, string?>(cellElements.Length);
+            foreach (var cell in cellElements)
             {
                 var reference = (string?)cell.Attribute("r")
                     ?? throw new InvalidDataException("A workbook cell has no column reference.");
                 var index = ExcelColumnIndex(reference);
+                if (index < 0 || index >= MaxExcelImportColumns)
+                    throw new InvalidDataException("The Excel worksheet exceeds the 512-column safety limit.");
                 var type = (string?)cell.Attribute("t");
                 var value = type switch
                 {
@@ -2539,6 +2566,8 @@ public static class DataExportSvc
             }
 
             var width = cells.Count == 0 ? 0 : cells.Keys.Max() + 1;
+            if (width > MaxExcelImportColumns)
+                throw new InvalidDataException("The Excel worksheet exceeds the 512-column safety limit.");
             var values = new string?[width];
             foreach (var pair in cells)
                 values[pair.Key] = pair.Value;
