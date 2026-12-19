@@ -2076,7 +2076,7 @@ public static class RptQuery
         var safeYear = Math.Clamp(year, 1900, 9998);
         return await QueryAsync(sql, ct, ("$company", Company),
             ("$from", DateStart(new DateTime(safeYear, 1, 1))),
-            ("$toExclusive", DateEndExclusive(new DateTime(safeYear, 12, 31)));
+            ("$toExclusive", DateEndExclusive(new DateTime(safeYear, 12, 31))));
     }
 
     public static async Task<IReadOnlyList<IReadOnlyDictionary<string, object?>>> ExpiredMaterialsAsync(
