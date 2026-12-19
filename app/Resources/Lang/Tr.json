@@ -6756,5 +6756,8 @@
   "About.LicenseStatus.BindingMismatch": "Cihaz eşleşmiyor",
   "About.LicenseStatus.DongleMissing": "Dongle bulunamadı",
   "About.LicenseStatus.Revoked": "İptal edildi",
-  "About.LicenseStatus.LimitExceeded": "Limit aşıldı"
+  "About.LicenseStatus.LimitExceeded": "Limit aşıldı",
+  "About.Publisher": "Geliştirici / Yayıncı",
+  "About.ProductDescription": "Finans, stok, satış, satın alma, satış noktası, üretim, insan kaynakları ve müşteri yönetimini bir araya getiren entegre iş platformu.",
+  "About.Ticker": "Muhasebe   •   Envanter   •   Satış   •   Satın Alma   •   Satış Noktası   •   Üretim   •   İnsan Kaynakları   •   CRM   •   Raporlama"
 }
