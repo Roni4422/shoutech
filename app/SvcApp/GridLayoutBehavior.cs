@@ -60,7 +60,7 @@ public static class GridLayoutBehavior
             HookColumns(grid, state);
         };
         DependencyPropertyDescriptor.FromProperty(FrameworkElement.FlowDirectionProperty, typeof(DataGrid))
-            ?.AddValueChanged(grid, (_, _) => ApplyBoundaryLayout(grid));
+            ?.AddValueChanged(grid, (_, _) => grid.HorizontalAlignment = HorizontalAlignment.Stretch);
         grid.ColumnReordered += (_, _) => QueueSave(grid, state);
         grid.ColumnDisplayIndexChanged += (_, _) => QueueSave(grid, state);
         grid.Unloaded += (_, _) => Save(grid, state);
