@@ -2568,6 +2568,12 @@ public static class DataExportSvc
             {
                 var reference = (string?)cell.Attribute("r")
                     ?? throw new InvalidDataException("A workbook cell has no column reference.");
+                var columnLetters = Regex.Match(reference, @"^[A-Za-z]{1,3}", RegexOptions.CultureInvariant);
+                if (!columnLetters.Success ||
+                    !int.TryParse(reference.AsSpan(columnLetters.Length), NumberStyles.None,
+                        CultureInfo.InvariantCulture, out var referencedRow) ||
+                    referencedRow != rowNumber)
+                    throw new InvalidDataException($"Cell reference '{reference}' does not match worksheet row {rowNumber}.");
                 var index = ExcelColumnIndex(reference);
                 if (index < 0 || index >= MaxExcelImportColumns)
                     throw new InvalidDataException("The Excel worksheet exceeds the 512-column safety limit.");
