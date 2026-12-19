@@ -205,7 +205,7 @@
                         <Button x:Name="BtnSave" Content="Save" MinWidth="82" Margin="3"
                                 Style="{DynamicResource VisuAccentButtonStyle}" Click="BtnSave_Click"/>
                         <Button x:Name="BtnDelete" Content="Delete" MinWidth="82" Margin="3"
-                                Style="{DynamicResource VisuButtonStyle}" Click="BtnDelete_Click"/>
+                                Style="{DynamicResource VisuDangerButtonStyle}" Click="BtnDelete_Click"/>
                         <Button x:Name="BtnClose" Content="Close" MinWidth="82" Margin="3"
                                 Style="{DynamicResource VisuButtonStyle}" Click="BtnClose_Click"/>
                     </UniformGrid>
