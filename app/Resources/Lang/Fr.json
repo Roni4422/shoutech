@@ -6726,7 +6726,7 @@
   "DatWin.BatchRowsReady": "Lignes prêtes",
   "DatWin.BatchRejectedFiles": "Fichiers rejetés pendant l’inventaire",
   "DatWin.BatchConfirm": "Appliquer les classeurs valides indépendamment ?",
-  "DatWin.BatchFileFailure": "Certains fichiers n’ont pas pu être importés. Seule la transaction de chaque fichier en échec a été annulée ; les autres fichiers ont été traités indépendamment.",
+  "DatWin.BatchFileFailure": "Certains fichiers n’ont pas pu être importés. Les fichiers rejetés pendant l’inventaire ont été ignorés ; si la transaction d’enregistrement d’un fichier a échoué, seules les modifications de ce fichier ont été annulées. Les autres fichiers valides ont été traités indépendamment.",
   "DatWin.BatchFailureTitle": "Importation terminée avec des erreurs de fichiers",
   "DatWin.BatchImportedFiles": "Fichiers importés",
   "DatWin.BatchFailedFiles": "Fichiers en échec",
