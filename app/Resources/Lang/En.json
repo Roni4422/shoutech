@@ -6709,7 +6709,7 @@
   "DatWin.BatchCollection": "Collection",
   "About.Product": "Product",
   "About.Version": "Version",
-  "About.Company": "Company",
+  "About.Company": "Current company (open company data)",
   "About.User": "Signed-in user",
   "About.Database": "Database",
   "About.Provider": "Database provider",
