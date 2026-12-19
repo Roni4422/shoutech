@@ -6747,5 +6747,14 @@
   "About.Unavailable": "Indisponible",
   "About.NoExpiry": "Aucune date d’expiration",
   "About.Copied": "Informations système copiées.",
-  "About.CopyFailed": "Impossible de copier les informations système."
+  "About.CopyFailed": "Impossible de copier les informations système.",
+  "About.LicenseStatus.Valid": "Valide",
+  "About.LicenseStatus.GracePeriod": "Période de grâce",
+  "About.LicenseStatus.Expired": "Expirée",
+  "About.LicenseStatus.NotFound": "Introuvable",
+  "About.LicenseStatus.SignatureInvalid": "Signature invalide",
+  "About.LicenseStatus.BindingMismatch": "Appareil non correspondant",
+  "About.LicenseStatus.DongleMissing": "Dongle manquant",
+  "About.LicenseStatus.Revoked": "Révoquée",
+  "About.LicenseStatus.LimitExceeded": "Limite dépassée"
 }
