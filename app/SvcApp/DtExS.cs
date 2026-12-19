@@ -1129,6 +1129,49 @@ public static class DataExportSvc
         try
         {
             DataExchangeGuard.RequireImportPermission("Excel dataset preflight simulation");
+
+            // For non-destructive master-data Upsert, isolate each spreadsheet row
+            // in its own rollback-only transaction. This lets the preview identify
+            // the exact invalid rows instead of collapsing the first row failure
+            // into a workbook-level error. Replace remains a single whole-file
+            // simulation because its archive set depends on the complete workbook.
+            if (!replaceMode && option.Policy == DatasetImportPolicy.Master)
+            {
+                var rowIssues = new List<ExcelImportPreviewIssue>();
+                var readyRows = 0;
+                for (var rowIndex = 0; rowIndex < sheet.Rows.Count; rowIndex++)
+                {
+                    ct.ThrowIfCancellationRequested();
+                    var sourceRow = sheet.Rows[rowIndex];
+                    if (sourceRow.All(string.IsNullOrWhiteSpace))
+                        continue;
+
+                    try
+                    {
+                        var singleRowSheet = new ExcelSheet(sheet.Headers, [sourceRow]);
+                        var simulatedRow = await ImportRowsAsync(
+                            singleRowSheet, identity, option, companyCode, identityColumnIndex,
+                            replaceMode: false, ct, columnMappings, simulation: true);
+                        readyRows += simulatedRow.UpsertedRows;
+                    }
+                    catch (Exception ex)
+                    {
+                        rowIssues.Add(new ExcelImportPreviewIssue(
+                            rowIndex + 2, option.TableName,
+                            ex.Message.StartsWith("Import stopped at spreadsheet row 2: ", StringComparison.Ordinal)
+                                ? ex.Message["Import stopped at spreadsheet row 2: ".Length..]
+                                : ex.Message));
+                    }
+                }
+
+                return preview with
+                {
+                    SimulationRows = readyRows,
+                    SimulationPassed = rowIssues.Count == 0,
+                    Issues = preview.Issues.Concat(rowIssues).ToArray()
+                };
+            }
+
             var simulated = await ImportRowsAsync(
                 sheet, identity, option, companyCode, identityColumnIndex,
                 replaceMode, ct, columnMappings, simulation: true);
@@ -1483,8 +1526,8 @@ public static class DataExportSvc
 
             if (skippedRows is { Count: > 0 })
             {
-                if (!IsMaterialsTable(option.TableName))
-                    throw new InvalidOperationException("Row-level skipping is currently restricted to material-card imports.");
+                if (option.Policy != DatasetImportPolicy.Master || replaceMode)
+                    throw new InvalidOperationException("Row-level skipping is available only for non-destructive master-data Upsert imports.");
 
                 var stagePreview = await PreviewExcelAsync(path, option, columnMappings, replaceMode: false, ct);
                 var eligibleRows = stagePreview.Issues
@@ -1493,11 +1536,11 @@ public static class DataExportSvc
                     .ToHashSet();
                 if (stagePreview.Issues.Any(issue => !issue.IsWarning && issue.RowNumber <= 0) ||
                     skippedRows.Any(row => row < 2 || !eligibleRows.Contains(row)))
-                    throw new InvalidDataException("Only rows identified by the current material preflight as invalid may be skipped. Refresh the preview and review the row decisions.");
+                    throw new InvalidDataException("Only rows identified by the current master-data preflight as invalid may be skipped. Refresh the preview and review the row decisions.");
 
                 var unresolvedRows = eligibleRows.Except(skippedRows).ToArray();
                 if (unresolvedRows.Length > 0)
-                    throw new InvalidDataException($"Material rows {string.Join(", ", unresolvedRows)} still contain errors. Correct them in Excel or explicitly skip each affected row.");
+                    throw new InvalidDataException($"Master-data rows {string.Join(", ", unresolvedRows)} still contain errors. Correct them in Excel or explicitly skip each affected row.");
             }
 
             var rowsResult = await ImportRowsAsync(
