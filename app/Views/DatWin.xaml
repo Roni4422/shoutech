@@ -3,10 +3,10 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:local="clr-namespace:ShouTech.App.Views"
         Title="Data Import &amp; Export"
-        Width="684"
-        Height="384"
-        MinWidth="660"
-        MinHeight="360"
+        Width="920"
+        Height="650"
+        MinWidth="684"
+        MinHeight="384"
         ResizeMode="CanResize"
         WindowStartupLocation="CenterOwner"
         FontFamily="{DynamicResource ShellChromeFontFamily}"
@@ -130,9 +130,9 @@
                             <ComboBox x:Name="ImportProjectBox" Grid.Column="2" Style="{DynamicResource VisuComboBoxStyle}" Height="28" Width="150" Margin="6,0,0,0" DisplayMemberPath="Name" SelectionChanged="ImportProjectBox_SelectionChanged"/>
                         </Grid>
                         <Grid x:Name="ImportMappingPanel" Margin="0,7,0,0">
-                            <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="190"/></Grid.RowDefinitions>
+                            <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="240"/></Grid.RowDefinitions>
                             <Grid Grid.Row="0"><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><TextBlock x:Name="ImportMappingTitle" Grid.Column="0" FontWeight="SemiBold" Text="Column mapping" VerticalAlignment="Center"/><Button x:Name="RefreshImportMappingButton" Grid.Column="1" Style="{DynamicResource VisuSecondaryButtonStyle}" Content="Recheck" Height="26" MinWidth="92" Padding="10,2" Click="RefreshImportMappingButton_Click"/></Grid>
-                            <DataGrid x:Name="ImportMappingGrid" Grid.Row="1" Margin="0,4,0,0" Height="190" MinHeight="150" HorizontalAlignment="Stretch"
+                            <DataGrid x:Name="ImportMappingGrid" Grid.Row="1" Margin="0,4,0,0" Height="240" MinHeight="180" HorizontalAlignment="Stretch"
                                       AutoGenerateColumns="False" CanUserAddRows="False" CanUserDeleteRows="False"
                                       CanUserReorderColumns="False" HeadersVisibility="Column" IsReadOnly="False"
                                       RowHeight="22" ColumnHeaderHeight="24" FontSize="11"
