@@ -6720,5 +6720,16 @@
     "Apply": "Uygula",
     "Portrait": "Dikey",
     "Landscape": "Yatay"
-  }
+  },
+  "DatWin.BatchPreviewPassed": "Koleksiyon envanteri tamamlandı. Geçerli çalışma kitapları birbirinden bağımsız işlenecek.",
+  "DatWin.BatchDatasetsReady": "Hazır veri kümeleri",
+  "DatWin.BatchRowsReady": "Hazır satırlar",
+  "DatWin.BatchRejectedFiles": "Envanter sırasında reddedilen dosyalar",
+  "DatWin.BatchConfirm": "Geçerli çalışma kitapları bağımsız olarak uygulansın mı?",
+  "DatWin.BatchFileFailure": "Bazı dosyalar içe aktarılamadı. Yalnızca başarısız dosyanın işlemi geri alındı; diğer dosyalar bağımsız olarak işlendi.",
+  "DatWin.BatchFailureTitle": "İçe aktarma dosya hatalarıyla tamamlandı",
+  "DatWin.BatchImportedFiles": "İçe aktarılan dosyalar",
+  "DatWin.BatchFailedFiles": "Başarısız dosyalar",
+  "DatWin.BatchWrittenRows": "Yazılan satırlar",
+  "DatWin.BatchCollection": "Dosya koleksiyonu"
 }
