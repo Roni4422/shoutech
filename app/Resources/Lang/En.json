@@ -6741,14 +6741,14 @@
   "About.LicenseStatus.Revoked": "Revoked",
   "About.LicenseStatus.LimitExceeded": "Limit exceeded",
   "About.Publisher": "Publisher metadata (unverified)",
-  "About.SignatureStatus": "Digital signature",
+  "About.SignatureStatus": "First-party binary signatures",
   "About.SignaturePublisher": "Certificate publisher",
   "About.Signature.Checking": "Checking application signature...",
-  "About.Signature.Trusted": "Trusted signature verified",
+  "About.Signature.Trusted": "First-party signatures verified",
   "About.Signature.NotTrusted": "No trusted signature verified",
   "About.Signature.Unavailable": "Unavailable",
-  "About.Signature.TrustedHint": "Windows verified the Authenticode signature and trust chain for the current executable.",
-  "About.Signature.NotTrustedHint": "Windows could not establish signature trust. Status code: {0}",
+  "About.Signature.TrustedHint": "Windows verified Authenticode signatures and trust chains for all required first-party binaries using the same certificate.",
+  "About.Signature.NotTrustedHint": "Windows could not verify a first-party binary signature or the publisher certificate consistency. Status code: {0}",
   "About.ProductDescription": "An integrated business platform connecting finance, inventory, sales, purchasing, point of sale, manufacturing, human resources and customer management.",
   "About.Ticker": "Accounting   •   Inventory   •   Sales   •   Purchasing   •   Point of Sale   •   Manufacturing   •   Human Resources   •   CRM   •   Reporting"
 }
