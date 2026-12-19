@@ -1,6 +1,6 @@
 # ShouTech ERP
 
-The Windows desktop ERP application has one startup project at the repository root. The full developer solution is kept under `build/`.
+The Windows desktop ERP application has one startup project at the repository root. The curated developer solution is `build/ShouTech.sln`; it contains the desktop app, Domain, Application, Infrastructure, background service, migration CLI, and core test project. Standalone developer harnesses and the native SecEng build remain independently validated by CI.
 
 ## Main entry point
 
@@ -19,7 +19,7 @@ The Windows desktop ERP application has one startup project at the repository ro
 
 ## Build and run
 
-Install the .NET 10 SDK on Windows. The desktop application, supporting .NET projects, and test project currently target .NET 10. The native security component is built separately with CMake in Windows CI. CI validates the default root entry point and the full developer solution; Windows 10/11 compatibility still requires testing on the supported operating-system matrix. The root project is the sole default entry point, so both commands work without a project or solution name:
+Install the .NET 10 SDK on Windows. The desktop application, supporting .NET projects, and test project currently target .NET 10. The native security component is built separately with CMake in Windows CI. CI validates the default root entry point and the curated developer solution; Windows 10/11 compatibility still requires testing on the supported operating-system matrix. The root project is the sole default entry point, so both commands work without a project or solution name:
 
 ```powershell
 dotnet build
