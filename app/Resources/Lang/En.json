@@ -6739,5 +6739,8 @@
   "About.LicenseStatus.BindingMismatch": "Device mismatch",
   "About.LicenseStatus.DongleMissing": "Dongle missing",
   "About.LicenseStatus.Revoked": "Revoked",
-  "About.LicenseStatus.LimitExceeded": "Limit exceeded"
+  "About.LicenseStatus.LimitExceeded": "Limit exceeded",
+  "About.Publisher": "Developer / Publisher",
+  "About.ProductDescription": "An integrated business platform connecting finance, inventory, sales, purchasing, point of sale, manufacturing, human resources and customer management.",
+  "About.Ticker": "Accounting   •   Inventory   •   Sales   •   Purchasing   •   Point of Sale   •   Manufacturing   •   Human Resources   •   CRM   •   Reporting"
 }
