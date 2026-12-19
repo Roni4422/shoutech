@@ -83,6 +83,13 @@
     <Resource Include="app\Resources\Ico\**\*.ico"><Link>Resources\Ico\%(RecursiveDir)%(Filename)%(Extension)</Link></Resource>
   </ItemGroup>
 
+  <ItemGroup Condition="Exists('build\\sec\\bin\\$(Configuration)\\SecEng.dll')">
+    <Content Include="build\\sec\\bin\\$(Configuration)\\SecEng.dll"
+             Link="SecEng.dll"
+             CopyToOutputDirectory="PreserveNewest"
+             CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
+
   <PropertyGroup Condition="'$(Configuration)' == 'Debug'">
     <DebugType>portable</DebugType>
     <DebugSymbols>true</DebugSymbols>
