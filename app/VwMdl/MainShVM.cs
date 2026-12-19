@@ -443,7 +443,7 @@ namespace ShouTech.App.ViewModels
                 case "Help.About":
                     var aboutWindow = new AboutWin
                     {
-                        Owner = _ownerWindow ?? Application.Current?.MainWindow
+                        Owner = _ownerWindow ?? System.Windows.Application.Current?.MainWindow
                     };
                     aboutWindow.ShowDialog();
                     StatusMessage = StatBarEn.About;
