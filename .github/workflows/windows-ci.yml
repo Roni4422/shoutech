@@ -97,6 +97,13 @@ jobs:
       - name: Build full solution and tests
         run: dotnet build build/ShouTech.sln --configuration Release --no-restore -warnaserror
 
+      - name: Verify SecEng is staged with the desktop output
+        shell: pwsh
+        run: |
+          if (-not (Test-Path "bin/Release/net10.0-windows/SecEng.dll")) {
+            throw "SecEng.dll was not copied to the desktop application output."
+          }
+
       - name: Build finance integration harness
         run: dotnet build tools/FinT/FinHarness.csproj --configuration Release -warnaserror
 
