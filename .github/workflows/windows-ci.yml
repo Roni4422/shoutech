@@ -87,7 +87,7 @@ jobs:
           if (-not $run.HasExited) { Stop-Process -Id $run.Id -Force -ErrorAction SilentlyContinue }
 
       - name: Build full solution and tests
-        run: dotnet build tests/Kern.Tests/Kern.Tests.csproj --configuration Release --no-restore -warnaserror
+        run: dotnet build build/ShouTech.sln --configuration Release --no-restore -warnaserror
 
       - name: Build finance integration harness
         run: dotnet build tools/FinT/FinHarness.csproj --configuration Release -warnaserror
