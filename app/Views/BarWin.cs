@@ -217,8 +217,10 @@ public sealed class BarWin : BaseWin
 
             // Load the material's persisted barcode and retail price so the
             // window edits the real card values, not blanks.
-            if (!string.IsNullOrWhiteSpace(material.Unit1Barcode))
-                _txtBarcode.Text = material.Unit1Barcode;
+            // Always replace the previous selection's barcode, including
+            // with an empty value. Otherwise a material without a barcode
+            // could accidentally inherit and save the prior material's code.
+            _txtBarcode.Text = material.Unit1Barcode ?? string.Empty;
             _txtPrice.Text = material.PriceRetail.ToString("0.00", CultureInfo.InvariantCulture);
 
             UpdatePreview();
