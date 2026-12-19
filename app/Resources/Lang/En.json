@@ -6709,7 +6709,7 @@
   "DatWin.BatchRowsReady": "Rows ready",
   "DatWin.BatchRejectedFiles": "Files rejected during inventory",
   "DatWin.BatchConfirm": "Apply the valid workbooks independently?",
-  "DatWin.BatchFileFailure": "Some files could not be imported. Their individual transactions were rolled back; other files were processed independently.",
+  "DatWin.BatchFileFailure": "Some files could not be imported. Files that failed inventory were skipped; if a file's save transaction failed, only that file's changes were rolled back. Other valid files were processed independently.",
   "DatWin.BatchFailureTitle": "Import completed with file errors",
   "DatWin.BatchImportedFiles": "Imported files",
   "DatWin.BatchFailedFiles": "Failed files",
