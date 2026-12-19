@@ -67,6 +67,7 @@ public abstract class RptBase : BaseWin
     private RptDef? _def;
     private RptData? _data;
     private List<RptCol> _activeColumns = new();
+    private bool _hasSavedColumnLayout;
 
     /// <summary>Builds the static definition (columns + filters) of the report.</summary>
     protected abstract RptDef BuildDefinition();
@@ -545,6 +546,7 @@ public abstract class RptBase : BaseWin
         var saved = WinPref.LoadReportColumns(ColumnScope());
         var byKey = _def!.Columns.ToDictionary(c => c.Key, StringComparer.Ordinal);
 
+        _hasSavedColumnLayout = saved is { Count: > 0 };
         if (saved != null)
         {
             _activeColumns = saved
@@ -601,7 +603,7 @@ public abstract class RptBase : BaseWin
             {
                 Header = T(col.HeaderTextKey),
                 Binding = new Binding($"[{col.Key}]"),
-                Width = isLastVisible
+                Width = isLastVisible && !_hasSavedColumnLayout
                     ? new DataGridLength(1, DataGridLengthUnitType.Star)
                     : new DataGridLength(Math.Max(48, col.Width))
             };
