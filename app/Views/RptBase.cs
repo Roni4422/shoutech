@@ -510,6 +510,31 @@ public abstract class RptBase : BaseWin
             // failures that arrive unreported, so one failure = one log.
             if (exL366 is not ShouTech.Domain.AppError)
                 AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, exL366, "RptBase.RefreshAsync");
+
+            // Keep the report surface structurally usable when its data query
+            // fails. A database/query error must not leave users with an empty
+            // shell or a stray placeholder column instead of the report headers.
+            try
+            {
+                _def ??= BuildDefinition();
+                ApplyColumnLayout();
+                _data = new RptData
+                {
+                    Columns = _def.Columns,
+                    Rows = Array.Empty<IReadOnlyDictionary<string, object?>>()
+                };
+                BindGrid();
+                RenderTotals();
+                BindAnalysis();
+            }
+            catch (Exception layoutException)
+            {
+                AppHost.Errors.Report(
+                    ErrorCodes.WindowOperationFailed,
+                    layoutException,
+                    "RptBase.RefreshAsync.RenderFallback");
+            }
+
             ShowError("Report.LoadFailed");
         }
         finally
