@@ -256,12 +256,14 @@ public sealed class AboutWin : BaseWin
         _user.Text = string.IsNullOrWhiteSpace(user) ? "-" : user;
         _database.Text = string.IsNullOrWhiteSpace(db) ? "-" : db;
         _provider.Text = string.IsNullOrWhiteSpace(provider) ? "-" : provider;
-        _licenseStatus.Text = entitlement?.Status.ToString() ?? T("About.Unavailable");
+        _licenseStatus.Text = entitlement is null
+            ? T("About.Unavailable")
+            : T($"About.LicenseStatus.{entitlement.Status}");
         _edition.Text = string.IsNullOrWhiteSpace(entitlement?.Edition) ? "-" : entitlement.Edition;
         _licenseCustomer.Text = string.IsNullOrWhiteSpace(entitlement?.CustomerName) ? "-" : entitlement.CustomerName;
         _expiry.Text = entitlement?.ExpiresAt?.ToString("d", System.Globalization.CultureInfo.CurrentCulture) ?? T("About.NoExpiry");
         _modules.Text = entitlement?.Modules is { Count: > 0 } modules
-            ? string.Join(", ", modules.OrderBy(x => x, StringComparer.Ordinal))
+            ? string.Join(", ", modules.OrderBy(x => x, StringComparer.Ordinal).Select(x => T($"License.Module.{x}")))
             : "-";
         _runtime.Text = RuntimeInformation.FrameworkDescription;
         _operatingSystem.Text = RuntimeInformation.OSDescription;
