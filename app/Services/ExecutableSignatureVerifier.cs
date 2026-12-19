@@ -1,24 +1,77 @@
 using System;
+using System.Collections.Generic;
+using System.IO;
 using System.Runtime.InteropServices;
 using System.Security.Cryptography.X509Certificates;
 
 namespace ShouTech.App.Services;
 
 /// <summary>
-/// Verifies the running application executable with the Windows Authenticode trust provider.
+/// Verifies every first-party application binary with the Windows Authenticode trust provider.
 /// Assembly metadata is never treated as proof of publisher identity.
 /// </summary>
 public static class ExecutableSignatureVerifier
 {
     private static readonly Guid AuthenticodePolicy = new("00AAC56B-CD44-11D0-8CC2-00C04FC295EE");
 
-    public static ExecutableSignatureResult VerifyCurrentExecutable()
+    private static readonly string[] RequiredBinaries =
     {
-        var path = Environment.ProcessPath;
-        if (string.IsNullOrWhiteSpace(path))
-            return ExecutableSignatureResult.Untrusted(string.Empty, unchecked((int)0x80070002));
+        "ShouTech.ERP.exe",
+        "ShouTech.ERP.dll",
+        "Domain.dll",
+        "App.dll",
+        "Infra.dll"
+    };
 
-        return Verify(path);
+    private static readonly string[] OptionalBinaries =
+    {
+        "StDevId.exe",
+        "StDevId.dll"
+    };
+
+    public static ExecutableSignatureResult VerifyCurrentInstallation()
+    {
+        if (!OperatingSystem.IsWindows())
+            return ExecutableSignatureResult.Untrusted(AppContext.BaseDirectory, unchecked((int)0x80004001));
+
+        var baseDirectory = AppContext.BaseDirectory;
+        var paths = new List<string>(RequiredBinaries.Length + OptionalBinaries.Length);
+        foreach (var binary in RequiredBinaries)
+            paths.Add(Path.Combine(baseDirectory, binary));
+
+        foreach (var binary in OptionalBinaries)
+        {
+            var optionalPath = Path.Combine(baseDirectory, binary);
+            if (File.Exists(optionalPath))
+                paths.Add(optionalPath);
+        }
+
+        string? publisherName = null;
+        string? certificateThumbprint = null;
+
+        foreach (var path in paths)
+        {
+            var result = Verify(path);
+            if (!result.IsTrusted)
+                return ExecutableSignatureResult.Untrusted(path, result.StatusCode);
+
+            if (publisherName is null)
+            {
+                publisherName = result.PublisherName;
+                certificateThumbprint = result.CertificateThumbprint;
+                continue;
+            }
+
+            if (!string.Equals(certificateThumbprint, result.CertificateThumbprint, StringComparison.OrdinalIgnoreCase))
+                return ExecutableSignatureResult.Untrusted(path, unchecked((int)0x800B0109));
+        }
+
+        return new ExecutableSignatureResult(
+            true,
+            publisherName ?? string.Empty,
+            string.Join("; ", paths),
+            0,
+            certificateThumbprint ?? string.Empty);
     }
 
     public static ExecutableSignatureResult Verify(string filePath)
@@ -64,7 +117,8 @@ public static class ExecutableSignatureVerifier
 
                 using var certificate = X509Certificate.CreateFromSignedFile(fullPath);
                 var publisher = certificate.GetNameInfo(X509NameType.SimpleName, false);
-                return new ExecutableSignatureResult(true, publisher, fullPath, 0);
+                var thumbprint = certificate.GetCertHashString();
+                return new ExecutableSignatureResult(true, publisher, fullPath, 0, thumbprint);
             }
             finally
             {
@@ -123,8 +177,9 @@ public sealed record ExecutableSignatureResult(
     bool IsTrusted,
     string PublisherName,
     string FilePath,
-    int StatusCode)
+    int StatusCode,
+    string CertificateThumbprint)
 {
     public static ExecutableSignatureResult Untrusted(string filePath, int statusCode) =>
-        new(false, string.Empty, filePath, statusCode);
+        new(false, string.Empty, filePath, statusCode, string.Empty);
 }
