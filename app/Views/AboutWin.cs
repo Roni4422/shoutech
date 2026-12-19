@@ -47,6 +47,10 @@ public sealed class AboutWin : BaseWin
     private string _versionValue = "-";
     private string _publisherValue = "ShouTech Software";
     private bool _tickerStarted;
+    private bool _signatureCheckComplete;
+    private bool _signatureTrusted;
+    private int _signatureStatusCode;
+    private string _signaturePublisherName = string.Empty;
 
     public AboutWin()
     {
@@ -280,8 +284,11 @@ public sealed class AboutWin : BaseWin
         _versionValue = version;
         _publisherValue = publisher;
         _publisher.Text = _publisherValue;
-        _signatureStatus.Text = T("About.Signature.Checking");
-        _signaturePublisher.Text = "-";
+        _signatureCheckComplete = false;
+        _signatureTrusted = false;
+        _signatureStatusCode = 0;
+        _signaturePublisherName = string.Empty;
+        ApplySignatureStatusText();
         _productName.Text = _productValue;
         _tagline.Text = T("Shell.Tagline");
         _description.Text = T("About.ProductDescription");
@@ -324,16 +331,11 @@ public sealed class AboutWin : BaseWin
             var result = await System.Threading.Tasks.Task.Run(ExecutableSignatureVerifier.VerifyCurrentInstallation);
             await Dispatcher.InvokeAsync(() =>
             {
-                _signatureStatus.Text = result.IsTrusted
-                    ? T("About.Signature.Trusted")
-                    : T("About.Signature.NotTrusted");
-                _signaturePublisher.Text = result.IsTrusted && !string.IsNullOrWhiteSpace(result.PublisherName)
-                    ? result.PublisherName
-                    : T("About.Signature.Unavailable");
-                _signatureStatus.ToolTip = result.IsTrusted
-                    ? T("About.Signature.TrustedHint")
-                    : string.Format(System.Globalization.CultureInfo.CurrentCulture,
-                        T("About.Signature.NotTrustedHint"), result.StatusCode);
+                _signatureCheckComplete = true;
+                _signatureTrusted = result.IsTrusted;
+                _signatureStatusCode = result.StatusCode;
+                _signaturePublisherName = result.PublisherName;
+                ApplySignatureStatusText();
                 RefreshDiagnosticText();
             });
         }
@@ -342,11 +344,32 @@ public sealed class AboutWin : BaseWin
             AppHost.Errors.Report(ErrorCodes.NonFatalInternalFailure, ex, "AboutWin.SignatureCheck");
             await Dispatcher.InvokeAsync(() =>
             {
-                _signatureStatus.Text = T("About.Signature.NotTrusted");
-                _signaturePublisher.Text = T("About.Signature.Unavailable");
+                _signatureCheckComplete = true;
+                _signatureTrusted = false;
+                _signatureStatusCode = unchecked((int)0x80004005);
+                _signaturePublisherName = string.Empty;
+                ApplySignatureStatusText();
                 RefreshDiagnosticText();
             });
         }
+    }
+
+    private void ApplySignatureStatusText()
+    {
+        _signatureStatus.Text = !_signatureCheckComplete
+            ? T("About.Signature.Checking")
+            : _signatureTrusted
+                ? T("About.Signature.Trusted")
+                : T("About.Signature.NotTrusted");
+        _signaturePublisher.Text = _signatureTrusted && !string.IsNullOrWhiteSpace(_signaturePublisherName)
+            ? _signaturePublisherName
+            : T("About.Signature.Unavailable");
+        _signatureStatus.ToolTip = !_signatureCheckComplete
+            ? null
+            : _signatureTrusted
+                ? T("About.Signature.TrustedHint")
+                : string.Format(System.Globalization.CultureInfo.CurrentCulture,
+                    T("About.Signature.NotTrustedHint"), _signatureStatusCode);
     }
 
     private void RefreshDiagnosticText()
@@ -405,6 +428,7 @@ public sealed class AboutWin : BaseWin
         _copyButton.Content = T("About.CopySystemInfo");
         _closeButton.Content = T("Common.Close");
         _tagline.Text = T("Shell.Tagline");
+        ApplySignatureStatusText();
         RefreshDiagnosticText();
         if (_tickerStarted)
             StartTicker();
