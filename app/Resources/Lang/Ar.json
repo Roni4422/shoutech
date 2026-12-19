@@ -6832,5 +6832,14 @@
   "About.Unavailable": "غير متاح",
   "About.NoExpiry": "دون تاريخ انتهاء",
   "About.Copied": "تم نسخ معلومات النظام.",
-  "About.CopyFailed": "تعذر نسخ معلومات النظام."
+  "About.CopyFailed": "تعذر نسخ معلومات النظام.",
+  "About.LicenseStatus.Valid": "ساري",
+  "About.LicenseStatus.GracePeriod": "فترة سماح",
+  "About.LicenseStatus.Expired": "منتهي",
+  "About.LicenseStatus.NotFound": "غير موجود",
+  "About.LicenseStatus.SignatureInvalid": "توقيع غير صالح",
+  "About.LicenseStatus.BindingMismatch": "عدم تطابق الجهاز",
+  "About.LicenseStatus.DongleMissing": "مفتاح الترخيص غير موجود",
+  "About.LicenseStatus.Revoked": "ملغى",
+  "About.LicenseStatus.LimitExceeded": "تم تجاوز الحد"
 }
