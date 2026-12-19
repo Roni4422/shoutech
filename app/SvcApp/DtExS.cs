@@ -1117,15 +1117,6 @@ public static class DataExportSvc
         IReadOnlyDictionary<string, string>? columnMappings,
         CancellationToken ct)
     {
-        if (DatabaseRuntime.IsPostgreSql())
-        {
-            return preview with
-            {
-                Issues = [new ExcelImportPreviewIssue(0, option.TableName,
-                    "A write-and-rollback dry-run is skipped on PostgreSQL because sequence increments are not transactional. The final import still runs in one atomic database transaction.", true)]
-            };
-        }
-
         try
         {
             DataExchangeGuard.RequireImportPermission("Excel dataset preflight simulation");
@@ -1135,6 +1126,10 @@ public static class DataExportSvc
             // the exact invalid rows instead of collapsing the first row failure
             // into a workbook-level error. Replace remains a single whole-file
             // simulation because its archive set depends on the complete workbook.
+            // PostgreSQL sequences are non-transactional, so a rolled-back preview
+            // may leave harmless gaps in generated surrogate IDs. No business rows
+            // or imported values are committed; gaps are preferable to disabling
+            // row-level validation on PostgreSQL.
             if (!replaceMode && option.Policy == DatasetImportPolicy.Master)
             {
                 var rowIssues = new List<ExcelImportPreviewIssue>();
