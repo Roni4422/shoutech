@@ -2069,12 +2069,13 @@ public static class RptQuery
             FROM cls_stock_movements sm
             LEFT JOIN cls m ON m.company_id = sm.company_id AND m.material_id = sm.material_id
             WHERE sm.company_id = $company AND CAST(sm.is_deleted AS TEXT) IN ('0', 'false')
-              AND sm.movement_date >= $from AND sm.movement_date <= $to
+              AND sm.movement_date >= $from AND sm.movement_date < $toExclusive
             GROUP BY m.code, m.name, substr(CAST(sm.movement_date AS TEXT), 1, 7)
             ORDER BY MaterialCode, Month;
             """);
+        var safeYear = Math.Clamp(year, 1900, 9998);
         return await QueryAsync(sql, ct, ("$company", Company),
-            ("$from", $"{year:D4}-01-01"), ("$to", $"{year:D4}-12-31"));
+            ("$from", $"{safeYear:D4}-01-01"), ("$toExclusive", $"{safeYear + 1:D4}-01-01"));
     }
 
     public static async Task<IReadOnlyList<IReadOnlyDictionary<string, object?>>> ExpiredMaterialsAsync(
