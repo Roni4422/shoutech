@@ -886,35 +886,18 @@ public partial class DatWin : BaseWin, IWindowMode
                 }
                 catch (Exception ex)
                 {
-                    preflightErrors.Add($"{option.Key}: {ex.Message}");
+                    preflightErrors.Add($"{entry.FullName}: {ex.Message}");
                     LogWarn($"Dataset collection preflight failed | dataset={option.Key} | reason={ex.Message}");
                 }
-            }
-
-            if (preflightErrors.Count > 0)
-            {
-                ResultStatusText.Text = L("PreviewIssuesFound", "No data was imported. The collection has validation errors.");
-                ResultTextBox.Text = string.Join(Environment.NewLine,
-                    $"{L("DatasetsReady", "Datasets ready")}: {candidates.Count}",
-                    $"{L("PreflightErrors", "Preflight errors")}: {preflightErrors.Count}",
-                    string.Empty,
-                    string.Join(Environment.NewLine, preflightErrors));
-                return;
-            }
-
-            if (candidates.Count == 0)
-            {
-                ResultStatusText.Text = L("Failed", "Operation failed");
-                ResultTextBox.Text = L("NoValidDatasets", "No valid dataset workbooks were found. No data was imported.");
-                return;
             }
 
             var totalRows = candidates.Sum(item => item.Preview.DataRows);
             var confirmationLines = new List<string>
             {
-                L("BatchPreviewPassed", "All workbooks passed validation. Review this summary before applying the import."),
-                $"{L("Datasets", "Datasets")}: {candidates.Count}",
-                $"{L("Rows", "Rows")}: {totalRows.ToString("N0", CultureInfo.CurrentCulture)}",
+                L("BatchPreviewPassed", "The collection inventory is complete. Valid workbooks will be processed independently."),
+                $"Datasets ready: {candidates.Count}",
+                $"Rows ready: {totalRows.ToString("N0", CultureInfo.CurrentCulture)}",
+                $"Files rejected during inventory: {preflightErrors.Count}",
                 string.Empty
             };
             foreach (var item in candidates)
@@ -922,45 +905,56 @@ public partial class DatWin : BaseWin, IWindowMode
                 confirmationLines.Add(BuildExcelImportPreviewSummary(item.Option, item.Preview));
                 confirmationLines.Add(string.Empty);
             }
-
-            ResultTextBox.Text = string.Join(Environment.NewLine, confirmationLines);
-            ResultStatusText.Text = L("PreviewReady", "Collection checked — ready to import");
-            if (MessageBox.Show(this,
-                    ResultTextBox.Text + Environment.NewLine + Environment.NewLine + L("ConfirmImport", "Apply these changes?"),
-                    L("Import", "Import data"),
-                    MessageBoxButton.YesNo,
-                    MessageBoxImage.Question) != MessageBoxResult.Yes)
+            if (preflightErrors.Count > 0)
             {
-                ResultStatusText.Text = L("ImportCancelled", "Import cancelled. No data was changed.");
-                return;
+                confirmationLines.AddRange(preflightErrors.Select(error => "SKIPPED  " + error));
+                confirmationLines.Add(string.Empty);
             }
 
-            if (RequireApprovalCheckBox?.IsChecked == true)
+            ResultTextBox.Text = string.Join(Environment.NewLine, confirmationLines);
+            ResultStatusText.Text = candidates.Count > 0
+                ? L("PreviewReady", "Collection checked — ready to import")
+                : L("Failed", "No valid workbooks are available to import.");
+
+            if (candidates.Count > 0)
             {
-                batchApproval = await RequestImportApprovalAsync(ResultTextBox.Text);
-                if (batchApproval is null)
+                if (MessageBox.Show(this,
+                        ResultTextBox.Text + Environment.NewLine + Environment.NewLine + L("ConfirmImport", "Apply the valid workbooks independently?"),
+                        L("Import", "Import data"),
+                        MessageBoxButton.YesNo,
+                        MessageBoxImage.Question) != MessageBoxResult.Yes)
                 {
                     ResultStatusText.Text = L("ImportCancelled", "Import cancelled. No data was changed.");
                     return;
                 }
-            }
 
-            for (var index = 0; index < candidates.Count; index++)
-            {
-                var item = candidates[index];
-                OperationProgress.Value = 45d + ((index * 55d) / Math.Max(1, candidates.Count));
-                ResultStatusText.Text = FormatLocalized("ImportingDatasetProgress", "Importing {0} of {1}: {2}", index + 1, candidates.Count, item.Option.DisplayName);
-                try
+                if (RequireApprovalCheckBox?.IsChecked == true)
                 {
-                    var result = await DataExportSvc.ImportExcelAsync(
-                        item.TempPath, item.Option, company, replaceMode: false, ct: CancellationToken.None);
-                    writtenRows += result.UpsertedRows;
-                    imported.Add($"{item.Option.Key}\t{result.UpsertedRows}");
+                    batchApproval = await RequestImportApprovalAsync(ResultTextBox.Text);
+                    if (batchApproval is null)
+                    {
+                        ResultStatusText.Text = L("ImportCancelled", "Import cancelled. No data was changed.");
+                        return;
+                    }
                 }
-                catch (Exception ex)
+
+                for (var index = 0; index < candidates.Count; index++)
                 {
-                    commitErrors.Add($"{item.Option.Key}: {ex.Message}");
-                    LogWarn($"Dataset collection commit failed | dataset={item.Option.Key} | reason={ex.Message}");
+                    var item = candidates[index];
+                    OperationProgress.Value = 45d + ((index * 55d) / Math.Max(1, candidates.Count));
+                    ResultStatusText.Text = FormatLocalized("ImportingDatasetProgress", "Importing {0} of {1}: {2}", index + 1, candidates.Count, item.Option.DisplayName);
+                    try
+                    {
+                        var result = await DataExportSvc.ImportExcelAsync(
+                            item.TempPath, item.Option, company, replaceMode: false, ct: CancellationToken.None);
+                        writtenRows += result.UpsertedRows;
+                        imported.Add($"{item.EntryName}: {result.UpsertedRows}");
+                    }
+                    catch (Exception ex)
+                    {
+                        commitErrors.Add($"{item.EntryName}: {ex.Message}");
+                        LogWarn($"Dataset collection commit failed | dataset={item.Option.Key} | file={item.EntryName} | reason={ex.Message}");
+                    }
                 }
             }
         }
@@ -973,34 +967,44 @@ public partial class DatWin : BaseWin, IWindowMode
             }
         }
 
-        ResultStatusText.Text = commitErrors.Count == 0
+        var failedFiles = preflightErrors.Concat(commitErrors).ToList();
+        ResultStatusText.Text = failedFiles.Count == 0
             ? L("Success", "Completed successfully")
             : imported.Count > 0
-                ? L("PartialSuccess", "Completed with some datasets skipped")
-                : L("Failed", "Operation failed");
+                ? L("PartialSuccess", "Completed with some files skipped")
+                : L("Failed", "No files were imported successfully");
         ResultTextBox.Text = string.Join(Environment.NewLine,
-            $"{L("ImportedDatasets", "Imported datasets")}: {imported.Count}",
-            $"{L("SkippedDatasets", "Failed datasets")}: {commitErrors.Count}",
-            $"{L("UpsertedRows", "Written rows")}: {writtenRows.ToString("N0", CultureInfo.CurrentCulture)}",
-            $"{L("File", "File")}: {path}",
+            $"Imported files: {imported.Count}",
+            $"Failed files: {failedFiles.Count}",
+            $"Written rows: {writtenRows.ToString("N0", CultureInfo.CurrentCulture)}",
+            $"Collection: {path}",
             string.Empty,
             string.Join(Environment.NewLine, imported.Select(line => "OK  " + line)),
-            commitErrors.Count == 0 ? string.Empty : string.Join(Environment.NewLine, commitErrors.Select(line => "FAILED  " + line)));
+            failedFiles.Count == 0 ? string.Empty : string.Join(Environment.NewLine, failedFiles.Select(line => "FAILED  " + line)));
+        if (failedFiles.Count > 0)
+        {
+            MessageBox.Show(this,
+                L("DatasetFilesFailed", "Some files could not be imported. Their individual transactions were rolled back; other files were processed independently.") +
+                Environment.NewLine + Environment.NewLine + string.Join(Environment.NewLine, failedFiles),
+                L("ImportCompletedWithErrors", "Import completed with file errors"),
+                MessageBoxButton.OK,
+                MessageBoxImage.Warning);
+        }
         _lastDetails = ResultTextBox.Text;
         DetailsButton.IsEnabled = true;
         OperationProgress.Value = 100;
         await SecurityAuditLog.WriteAsync(
             GetCurrentCompanyCode(), null, actor, SecurityAuditLog.DataImport,
-            $"format=XLSX-ZIP | imported={imported.Count} | failed={commitErrors.Count} | rows={writtenRows} | file={Path.GetFileName(path)}");
+            $"format=XLSX-ZIP | imported={imported.Count} | failed={failedFiles.Count} | rows={writtenRows} | file={Path.GetFileName(path)}");
         RecordExchangeJob("Import", $"{imported.Count} datasets", "XLSX-ZIP",
-            commitErrors.Count == 0 ? "Success" : imported.Count > 0 ? "Partial" : "Failed", writtenRows, path,
+            failedFiles.Count == 0 ? "Success" : imported.Count > 0 ? "Partial" : "Failed", writtenRows, path,
             batchApproval?.Approver.Username);
         if (batchApproval is not null)
             await SecurityAuditLog.WriteAsync(GetCurrentCompanyCode(), batchApproval.Approver.Id, batchApproval.Approver.Username,
                 SecurityAuditLog.DataImport,
                 $"approval=DATA.VALIDATE | approvedBy={batchApproval.Approver.Username} | importer={actor} | reason={batchApproval.Reason} | format=XLSX-ZIP");
         LogOp("Import.Batch.Completed",
-            $"XLSX-ZIP | imported={imported.Count} | failed={commitErrors.Count} | rows={writtenRows} | user={actor} | company={GetCurrentCompanyCode()}");
+            $"XLSX-ZIP | imported={imported.Count} | failed={failedFiles.Count} | rows={writtenRows} | user={actor} | company={GetCurrentCompanyCode()}");
     }
 
     private static string BuildExcelImportPreviewSummary(DataExportOption option, ExcelImportPreview preview)
