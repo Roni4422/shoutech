@@ -6757,7 +6757,15 @@
   "About.LicenseStatus.DongleMissing": "Dongle bulunamadı",
   "About.LicenseStatus.Revoked": "İptal edildi",
   "About.LicenseStatus.LimitExceeded": "Limit aşıldı",
-  "About.Publisher": "Geliştirici / Yayıncı",
+  "About.Publisher": "Yayıncı üst verisi (doğrulanmadı)",
+  "About.SignatureStatus": "Dijital imza",
+  "About.SignaturePublisher": "Sertifika yayıncısı",
+  "About.Signature.Checking": "Uygulama imzası denetleniyor...",
+  "About.Signature.Trusted": "Güvenilir imza doğrulandı",
+  "About.Signature.NotTrusted": "Güvenilir imza doğrulanamadı",
+  "About.Signature.Unavailable": "Kullanılamıyor",
+  "About.Signature.TrustedHint": "Windows, geçerli çalıştırılabilir dosyanın Authenticode imzasını ve güven zincirini doğruladı.",
+  "About.Signature.NotTrustedHint": "Windows imza güvenini doğrulayamadı. Durum kodu: {0}"
   "About.ProductDescription": "Finans, stok, satış, satın alma, satış noktası, üretim, insan kaynakları ve müşteri yönetimini bir araya getiren entegre iş platformu.",
   "About.Ticker": "Muhasebe   •   Envanter   •   Satış   •   Satın Alma   •   Satış Noktası   •   Üretim   •   İnsan Kaynakları   •   CRM   •   Raporlama"
 }
