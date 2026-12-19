@@ -21,7 +21,7 @@ public sealed class FinMetricEngineT
     public void EvaluatesOperatorPrecedenceAndParentheses()
     {
         Assert.Equal(332m, FinMetricEngine.Evaluate("GrossProfit + 3 * 4", Values));
-        Assert.Equal(108m, FinMetricEngine.Evaluate("(GrossProfit + 3) / 3", Values));
+        Assert.Equal(323m / 3m, FinMetricEngine.Evaluate("(GrossProfit + 3) / 3", Values));
     }
 
     [Fact]
