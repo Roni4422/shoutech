@@ -1,4 +1,5 @@
 using Microsoft.Extensions.DependencyInjection;
+using System.Linq;
 using ShouTech.App.Services;
 using ShouTech.App.Views;
 using ShouTech.Application.Services;
@@ -42,8 +43,8 @@ public sealed class AppHostDiRegistrationTests
 
         Assert.Equal(
             2,
-            services.Count(descriptor =>
+            services.Where(descriptor =>
                 descriptor.ServiceType == typeof(CshWin) &&
-                descriptor.Lifetime == ServiceLifetime.Transient));
+                descriptor.Lifetime == ServiceLifetime.Transient).Count());
     }
 }
