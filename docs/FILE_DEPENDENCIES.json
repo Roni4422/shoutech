@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "e56064796acf1f38c93db8356af6b15899cc45b4",
+  "generated_from_commit": "7bd1382f3a9b067f921c1e1000c9e9f9b90dd238",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -1155,10 +1155,10 @@
     },
     {
       "path": "app/SvcApp/Inventory.cs",
-      "bytes": 191327,
+      "bytes": 191381,
       "lines": 3998,
-      "sha256": "c2dc513a4d9efed1fc6356e6927ae45227a7f7ae5e12f618c44974812d344b1c",
-      "git_blob": "5a60c1285903c0c99ec458ec6870d670a198f3d6",
+      "sha256": "52690d493a96a00c2c363622ccffef49e5b105c08c66604229f61d3eefd6f3cd",
+      "git_blob": "62e942899671e0d18ea370f3d0f8ed1faefc0bb5",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Enterprise Inventory service. Protected by License (CanWrite + Module INV) and Permissions."
@@ -1845,10 +1845,10 @@
     },
     {
       "path": "app/Views/BarWin.cs",
-      "bytes": 16915,
-      "lines": 407,
-      "sha256": "73b4a07e2969f4a195fe60e9dfac2d0045f2b49080b3c22e4ba7f03f33f5f058",
-      "git_blob": "907df30bdb1d015e5754ba16b97b2acecd957435",
+      "bytes": 17089,
+      "lines": 409,
+      "sha256": "ba54eb13fc7ee04ac0f3cef2c45701441683a0065e1bca8ee3557b97ab07d384",
+      "git_blob": "432e12110448e1d9bdefceef49a9537b57e94581",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "\"Create barcode\" (Inventory > Barcode) — Phase 7B role 3. Creates a barcode label for ONE material (picked from the materials card or entered manually) and prints the requested number of copies. The preview and print output use the real Cod"
@@ -2295,10 +2295,10 @@
     },
     {
       "path": "app/Views/DatWin.xaml",
-      "bytes": 26335,
+      "bytes": 26413,
       "lines": 312,
-      "sha256": "5168f6a1b28e76483fb426460eb3717594637b5d2aa6276f8830d8ee8d648fa1",
-      "git_blob": "a938eb359ba5daeae828d8e37f6438c494a7a521",
+      "sha256": "a8dfb6006c64c16defdd23a3b8a3d48b4ce2ed7eb9c3a8fc87a6fcc95c9ff8bb",
+      "git_blob": "654cfafd934acbbcad144dbae45268be7c5b23c5",
       "role": "WPF UI or resource markup",
       "area": "WPF windows, pages and module views",
       "description": "WPF markup for ShouTech.App.Views.DatWin"
@@ -2705,10 +2705,10 @@
     },
     {
       "path": "app/Views/MatMoveWin.cs",
-      "bytes": 67564,
-      "lines": 1219,
-      "sha256": "2c8d0b2e9087c490330fd4a5607918b42ba2567c8fcabb4d5b0bb9b7249630a5",
-      "git_blob": "46dcaeba7ebeb4bac834535707b5000ccec363cc",
+      "bytes": 67623,
+      "lines": 1221,
+      "sha256": "e9466a1b7b5c3558916635b2772aeb4a2f5d4fca76f2af4ec0b2fd4430c83763",
+      "git_blob": "811eaa24fb76d932e652834fec90b9003b258e23",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Per currency and month: min/max/average and debit-weighted average exchange rate from journal entries."
@@ -3205,10 +3205,10 @@
     },
     {
       "path": "app/Views/RptBase.cs",
-      "bytes": 38596,
-      "lines": 958,
-      "sha256": "7f8356f0d7b24bc4e29d5559fbba9be6466b3973ab53ec3dca68439f0dcc32d5",
-      "git_blob": "2a7d412d25e503b996dc1f47fd5483ad24cf6964",
+      "bytes": 39740,
+      "lines": 978,
+      "sha256": "cab0e47fecb0c5c0e4d7182c9f82e63dc16b33bbf5182bad107f37b85b5d2e35",
+      "git_blob": "8660c2779e5084eef66f230fd4891b02d4fba806",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Base window for every report in ShouTech ERP. Each report is an independent window class (per product decision) that inherits this base and only supplies: - columns + filters - rows for the current filter values The base provides, uniformly"
@@ -4527,8 +4527,8 @@
       "path": "docs/FILE_DEPENDENCIES.json",
       "bytes": 759604,
       "lines": 17713,
-      "sha256": "cce603f842b7a2da222156570296c3c544002a97943646872e4d367b79328c68",
-      "git_blob": "ad0fbd657e01d55c3869b2eba04b56dea38fd8e6",
+      "sha256": "21ad218a88a5fabd9aaa83ceaa7eea60717005d4aa8fe5dab7f38b173345cec6",
+      "git_blob": "60c8e15cfa546811670fbcde3cde0bda4174c170",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4537,8 +4537,8 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2671,
       "lines": 59,
-      "sha256": "d7d1350540b80b876e62edfa30a15be9dc9f9b21dc40616a722dbf1add5fff67",
-      "git_blob": "976615bbf70e1193357717ec6850e667a5754b9d",
+      "sha256": "f59bae7a9ff4d2a68f643fa7f5d76d19bae3da322de91bbb3f53ccccb2c355ec",
+      "git_blob": "a3da3601ee30adae1a89d3c16ddd8e6c54595d41",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
@@ -4547,8 +4547,8 @@
       "path": "docs/FILE_INDEX.md",
       "bytes": 260027,
       "lines": 1019,
-      "sha256": "09c076410b04abc85878fbf7514fa310640e20beeebbe80d6de44b8dfd3d19f9",
-      "git_blob": "3be1a339ee841a84cd9dd3e4487ce785446fa0da",
+      "sha256": "af201f78e0583f0fcf0d90d248395aea84cc221cc95a3ccb34f24a41f2833025",
+      "git_blob": "870a80fc2eca75b7375997e9c59ca5f412fbaaa5",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
@@ -4557,8 +4557,8 @@
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "bytes": 436042,
       "lines": 13964,
-      "sha256": "799f774634c631a5943f56aa7034b70992e69416d0298687afce4646c96412fa",
-      "git_blob": "dd961db77ffa4c68f66b85525cbaede4a959056f",
+      "sha256": "843fafc0d107f7661c6730be91cb3402b6c773abd19b2648b814c2afb7677104",
+      "git_blob": "26b896b09fd7e25bd456cfecb1dba38d4e5126fa",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
