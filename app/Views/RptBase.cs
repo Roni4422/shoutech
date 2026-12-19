@@ -561,6 +561,16 @@ public abstract class RptBase : BaseWin
             _activeColumns = _def.Columns.Where(c => c.VisibleByDefault || !c.AllowHide).ToList();
         }
 
+        // A saved layout can become stale after a report definition changes.
+        // Never allow an all-hidden persisted state to produce a blank report
+        // surface; recover the definition's default visible columns.
+        if (_activeColumns.Count == 0)
+            _activeColumns = _def.Columns
+                .Where(c => c.VisibleByDefault || !c.AllowHide)
+                .ToList();
+        if (_activeColumns.Count == 0 && _def.Columns.Count > 0)
+            _activeColumns.Add(_def.Columns[0]);
+
         // Visibility flags for the chooser dialog.
         _visibility = _def.Columns.ToDictionary(
             c => c.Key,
@@ -579,11 +589,16 @@ public abstract class RptBase : BaseWin
         _grid.Columns.Clear();
         foreach (var col in _orderedAll.Where(c => _visibility.GetValueOrDefault(c.Key)))
         {
+            var isLastVisible = _orderedAll
+                .Where(c => _visibility.GetValueOrDefault(c.Key))
+                .LastOrDefault()?.Key == col.Key;
             var textCol = new DataGridTextColumn
             {
                 Header = T(col.HeaderTextKey),
                 Binding = new Binding($"[{col.Key}]"),
-                Width = col.Width
+                Width = isLastVisible
+                    ? new DataGridLength(1, DataGridLengthUnitType.Star)
+                    : new DataGridLength(Math.Max(48, col.Width))
             };
 
             var style = new Style(typeof(TextBlock));
