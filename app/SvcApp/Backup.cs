@@ -555,7 +555,8 @@ internal static class SteiSvc
         {
             return await ImportCoreImplementationAsync(
                 inputPath, password, simulation, expectedDatasetKey, expectedTableName,
-                enforceImportGate: false, progress, replaceExisting, allowTemporaryExtension, ct);
+                enforceImportGate: false, progress: progress, replaceExisting: replaceExisting,
+                allowTemporaryExtension: allowTemporaryExtension, ct: ct);
         }
         catch (Exception ex) when (!simulation && enforceImportGate)
         {
