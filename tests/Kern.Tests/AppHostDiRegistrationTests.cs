@@ -37,7 +37,7 @@ public sealed class AppHostDiRegistrationTests
             descriptor.Lifetime == ServiceLifetime.Scoped);
 
         Assert.Contains(services, descriptor =>
-            descriptor.ServiceType == typeof<MWin) &&
+            descriptor.ServiceType == typeof(MWin) &&
             descriptor.Lifetime == ServiceLifetime.Transient);
 
         Assert.Equal(

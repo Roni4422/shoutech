@@ -68,10 +68,8 @@ jobs:
         with:
           dotnet-version: 10.0.x
 
-      - name: Restore tests and application
-        run: |
-          dotnet restore ShouTech.ERP.csproj
-          dotnet restore tests/Kern.Tests/Kern.Tests.csproj
+      - name: Restore developer solution
+        run: dotnet restore build/ShouTech.sln
 
       - name: Verify default root project build
         run: dotnet build ShouTech.ERP.csproj --no-restore -warnaserror
