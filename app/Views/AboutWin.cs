@@ -1,0 +1,305 @@
+using System;
+using System.Reflection;
+using System.Runtime.InteropServices;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Media;
+using System.Windows.Media.Imaging;
+using ShouTech.App.Services;
+
+namespace ShouTech.App.Views;
+
+/// <summary>
+/// Product identity and installation information. Values are read from
+/// assembly metadata, the active shell context, and the live entitlement snapshot.
+/// </summary>
+public sealed class AboutWin : BaseWin
+{
+    private readonly TextBlock _productName = new();
+    private readonly TextBlock _tagline = new();
+    private readonly TextBlock _version = new();
+    private readonly TextBlock _copyright = new();
+    private readonly TextBlock _company = new();
+    private readonly TextBlock _user = new();
+    private readonly TextBlock _database = new();
+    private readonly TextBlock _provider = new();
+    private readonly TextBlock _licenseStatus = new();
+    private readonly TextBlock _edition = new();
+    private readonly TextBlock _licenseCustomer = new();
+    private readonly TextBlock _expiry = new();
+    private readonly TextBlock _modules = new();
+    private readonly TextBlock _runtime = new();
+    private readonly TextBlock _operatingSystem = new();
+    private readonly TextBlock _architecture = new();
+    private readonly TextBlock _status = new();
+    private readonly Button _copyButton = new();
+    private readonly Button _closeButton = new();
+    private string _diagnosticText = string.Empty;
+
+    public AboutWin()
+    {
+        Width = 860;
+        Height = 650;
+        MinWidth = 720;
+        MinHeight = 520;
+        ResizeMode = ResizeMode.CanResize;
+        WindowStartupLocation = WindowStartupLocation.CenterOwner;
+        ShowInTaskbar = false;
+        BuildUi();
+        LoadInformation();
+    }
+
+    private void BuildUi()
+    {
+        var root = new Grid { Margin = new Thickness(18) };
+        root.RowDefinitions.Add(new RowDefinition { Height = new GridLength(164) });
+        root.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
+        root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+
+        var hero = new Border
+        {
+            CornerRadius = new CornerRadius(10),
+            Padding = new Thickness(22),
+            Background = new LinearGradientBrush(
+                Color.FromRgb(24, 43, 64),
+                Color.FromRgb(37, 83, 105),
+                0)
+        };
+        var heroGrid = new Grid();
+        heroGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(116) });
+        heroGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        var logo = new Image
+        {
+            Width = 92,
+            Height = 92,
+            Stretch = Stretch.Uniform,
+            VerticalAlignment = VerticalAlignment.Center,
+            Source = new BitmapImage(new Uri("pack://application:,,,/Resources/Ico/logo.png", UriKind.Absolute))
+        };
+        Grid.SetColumn(logo, 0);
+        heroGrid.Children.Add(logo);
+        var identity = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
+        _productName.FontSize = 29;
+        _productName.FontWeight = FontWeights.Bold;
+        _productName.Foreground = Brushes.White;
+        _tagline.FontSize = 13;
+        _tagline.Foreground = new SolidColorBrush(Color.FromRgb(218, 231, 239));
+        _tagline.Margin = new Thickness(0, 6, 0, 0);
+        _version.FontSize = 12;
+        _version.Foreground = new SolidColorBrush(Color.FromRgb(218, 231, 239));
+        _version.Margin = new Thickness(0, 12, 0, 0);
+        identity.Children.Add(_productName);
+        identity.Children.Add(_tagline);
+        identity.Children.Add(_version);
+        Grid.SetColumn(identity, 1);
+        heroGrid.Children.Add(identity);
+        hero.Child = heroGrid;
+        Grid.SetRow(hero, 0);
+        root.Children.Add(hero);
+
+        var content = new Grid { Margin = new Thickness(0, 16, 0, 14) };
+        content.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        content.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        content.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
+        content.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+
+        var productCard = CreateCard("About.Section.Product");
+        AddFact(productCard, "About.Company", _company);
+        AddFact(productCard, "About.User", _user);
+        AddFact(productCard, "About.Database", _database);
+        AddFact(productCard, "About.Provider", _provider);
+        AddFact(productCard, "About.Copyright", _copyright);
+        Grid.SetColumn(productCard, 0);
+        Grid.SetRow(productCard, 0);
+        content.Children.Add(productCard);
+
+        var licenseCard = CreateCard("About.Section.License");
+        AddFact(licenseCard, "About.LicenseStatus", _licenseStatus);
+        AddFact(licenseCard, "About.Edition", _edition);
+        AddFact(licenseCard, "About.LicenseCustomer", _licenseCustomer);
+        AddFact(licenseCard, "About.Expiry", _expiry);
+        AddFact(licenseCard, "About.Modules", _modules);
+        Grid.SetColumn(licenseCard, 1);
+        Grid.SetRow(licenseCard, 0);
+        content.Children.Add(licenseCard);
+
+        var systemCard = CreateCard("About.Section.System");
+        var systemGrid = new Grid();
+        systemGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        systemGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        AddFact(systemGrid, "About.Runtime", _runtime);
+        AddFact(systemGrid, "About.OS", _operatingSystem);
+        AddFact(systemGrid, "About.Architecture", _architecture);
+        systemCard.Children.Add(systemGrid);
+        Grid.SetColumn(systemCard, 0);
+        Grid.SetRow(systemCard, 1);
+        Grid.SetColumnSpan(systemCard, 2);
+        content.Children.Add(systemCard);
+
+        Grid.SetRow(content, 1);
+        root.Children.Add(content);
+
+        var footer = new DockPanel { LastChildFill = true, Margin = new Thickness(0, 4, 0, 0) };
+        _status.SetResourceReference(TextBlock.ForegroundProperty, "SecondaryBrush");
+        _status.VerticalAlignment = VerticalAlignment.Center;
+        DockPanel.SetDock(_status, Dock.Left);
+        footer.Children.Add(_status);
+        var actions = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right };
+        StyleAction(_copyButton, "About.CopySystemInfo");
+        StyleAction(_closeButton, "Common.Close");
+        _copyButton.Click += CopySystemInfo;
+        _closeButton.Click += (_, _) => Close();
+        actions.Children.Add(_copyButton);
+        actions.Children.Add(_closeButton);
+        footer.Children.Add(actions);
+        Grid.SetRow(footer, 2);
+        root.Children.Add(footer);
+
+        Content = root;
+        ApplyLocalizedText();
+    }
+
+    private StackPanel CreateCard(string titleKey)
+    {
+        var card = new StackPanel
+        {
+            Margin = new Thickness(0, 0, 8, 10),
+            Padding = new Thickness(14),
+            Background = (Brush?)TryFindResource("SurfaceSecondaryBrush") ?? new SolidColorBrush(Color.FromRgb(242, 244, 247))
+        };
+        var heading = new TextBlock
+        {
+            Tag = titleKey,
+            FontSize = 14,
+            FontWeight = FontWeights.SemiBold,
+            Margin = new Thickness(0, 0, 0, 10)
+        };
+        heading.SetResourceReference(TextBlock.ForegroundProperty, "AccentBrush");
+        card.Children.Add(heading);
+        return card;
+    }
+
+    private void AddFact(Panel panel, string key, TextBlock value)
+    {
+        var row = new Grid { Margin = new Thickness(0, 3, 0, 3) };
+        row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(132) });
+        row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        var label = new TextBlock
+        {
+            Tag = key,
+            VerticalAlignment = VerticalAlignment.Top,
+            TextWrapping = TextWrapping.Wrap,
+            Margin = new Thickness(0, 0, 8, 0)
+        };
+        label.SetResourceReference(TextBlock.ForegroundProperty, "SecondaryBrush");
+        value.TextWrapping = TextWrapping.Wrap;
+        value.VerticalAlignment = VerticalAlignment.Top;
+        value.FontWeight = FontWeights.Medium;
+        Grid.SetColumn(value, 1);
+        row.Children.Add(label);
+        row.Children.Add(value);
+        panel.Children.Add(row);
+    }
+
+    private void StyleAction(Button button, string key)
+    {
+        button.Tag = key;
+        button.Content = T(key);
+        button.MinWidth = 104;
+        button.Margin = new Thickness(6, 0, 0, 0);
+        button.Padding = new Thickness(12, 6, 12, 6);
+    }
+
+    private void LoadInformation()
+    {
+        var assembly = Assembly.GetEntryAssembly() ?? typeof(AboutWin).Assembly;
+        var product = assembly.GetCustomAttribute<AssemblyProductAttribute>()?.Product ?? "ShouTech ERP";
+        var copyright = assembly.GetCustomAttribute<AssemblyCopyrightAttribute>()?.Copyright ?? string.Empty;
+        var version = assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion
+                      ?? assembly.GetName().Version?.ToString()
+                      ?? "-";
+        var company = AppState.CurrentCompanyDisplayName;
+        var user = AppState.CurrentUser?.FullName;
+        var db = AppState.CurrentDatabaseName;
+        var provider = ShellContext.ActiveDatabaseProvider.ToString();
+        var entitlement = AppHost.Entitlements?.Current;
+
+        _productName.Text = product;
+        _tagline.Text = T("Shell.Tagline");
+        _version.Text = $"{T("About.Version")}: {version}";
+        _copyright.Text = string.IsNullOrWhiteSpace(copyright) ? "-" : copyright;
+        _company.Text = string.IsNullOrWhiteSpace(company) ? "-" : company;
+        _user.Text = string.IsNullOrWhiteSpace(user) ? "-" : user;
+        _database.Text = string.IsNullOrWhiteSpace(db) ? "-" : db;
+        _provider.Text = string.IsNullOrWhiteSpace(provider) ? "-" : provider;
+        _licenseStatus.Text = entitlement?.Status.ToString() ?? T("About.Unavailable");
+        _edition.Text = string.IsNullOrWhiteSpace(entitlement?.Edition) ? "-" : entitlement.Edition;
+        _licenseCustomer.Text = string.IsNullOrWhiteSpace(entitlement?.CustomerName) ? "-" : entitlement.CustomerName;
+        _expiry.Text = entitlement?.ExpiresAt?.ToString("d", System.Globalization.CultureInfo.CurrentCulture) ?? T("About.NoExpiry");
+        _modules.Text = entitlement?.Modules is { Count: > 0 } modules
+            ? string.Join(", ", modules.OrderBy(x => x, StringComparer.Ordinal))
+            : "-";
+        _runtime.Text = RuntimeInformation.FrameworkDescription;
+        _operatingSystem.Text = RuntimeInformation.OSDescription;
+        _architecture.Text = RuntimeInformation.ProcessArchitecture.ToString();
+        _status.Text = T("About.ReadOnlySnapshot");
+
+        _diagnosticText = string.Join(Environment.NewLine,
+            $"{T("About.Product")}: {product}",
+            $"{T("About.Version")}: {version}",
+            $"{T("About.Company")}: {_company.Text}",
+            $"{T("About.User")}: {_user.Text}",
+            $"{T("About.Database")}: {_database.Text}",
+            $"{T("About.Provider")}: {_provider.Text}",
+            $"{T("About.LicenseStatus")}: {_licenseStatus.Text}",
+            $"{T("About.Edition")}: {_edition.Text}",
+            $"{T("About.LicenseCustomer")}: {_licenseCustomer.Text}",
+            $"{T("About.Expiry")}: {_expiry.Text}",
+            $"{T("About.Modules")}: {_modules.Text}",
+            $"{T("About.Runtime")}: {_runtime.Text}",
+            $"{T("About.OS")}: {_operatingSystem.Text}",
+            $"{T("About.Architecture")}: {_architecture.Text}");
+    }
+
+    private void CopySystemInfo(object? sender, RoutedEventArgs e)
+    {
+        try
+        {
+            Clipboard.SetText(_diagnosticText);
+            _status.Text = T("About.Copied");
+        }
+        catch (Exception ex)
+        {
+            AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "AboutWin.CopySystemInfo");
+            _status.Text = T("About.CopyFailed");
+        }
+    }
+
+    protected override void ApplyLocalizedText()
+    {
+        Title = T("Help.About");
+        foreach (var heading in FindVisualChildren<TextBlock>(this))
+            if (heading.Tag is string key && key.StartsWith("About.Section.", StringComparison.Ordinal))
+                heading.Text = T(key);
+        foreach (var label in FindVisualChildren<TextBlock>(this))
+            if (label.Tag is string key && !key.StartsWith("About.Section.", StringComparison.Ordinal))
+                label.Text = T(key);
+        _copyButton.Content = T("About.CopySystemInfo");
+        _closeButton.Content = T("Common.Close");
+        if (!string.IsNullOrWhiteSpace(_productName.Text))
+            _tagline.Text = T("Shell.Tagline");
+    }
+
+    private static System.Collections.Generic.IEnumerable<TControl> FindVisualChildren<TControl>(DependencyObject parent)
+        where TControl : DependencyObject
+    {
+        for (var i = 0; i < VisualTreeHelper.GetChildrenCount(parent); i++)
+        {
+            var child = VisualTreeHelper.GetChild(parent, i);
+            if (child is TControl typed)
+                yield return typed;
+            foreach (var descendant in FindVisualChildren<TControl>(child))
+                yield return descendant;
+        }
+    }
+}
