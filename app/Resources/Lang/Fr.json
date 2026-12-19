@@ -6756,5 +6756,8 @@
   "About.LicenseStatus.BindingMismatch": "Appareil non correspondant",
   "About.LicenseStatus.DongleMissing": "Dongle manquant",
   "About.LicenseStatus.Revoked": "Révoquée",
-  "About.LicenseStatus.LimitExceeded": "Limite dépassée"
+  "About.LicenseStatus.LimitExceeded": "Limite dépassée",
+  "About.Publisher": "Développeur / Éditeur",
+  "About.ProductDescription": "Une plateforme de gestion intégrée réunissant la finance, les stocks, les ventes, les achats, les points de vente, la fabrication, les ressources humaines et la gestion client.",
+  "About.Ticker": "Comptabilité   •   Stocks   •   Ventes   •   Achats   •   Point de vente   •   Fabrication   •   Ressources humaines   •   CRM   •   Rapports"
 }
