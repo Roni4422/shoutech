@@ -104,29 +104,32 @@ public sealed class AboutWin : BaseWin
         content.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
 
         var productCard = CreateCard("About.Section.Product");
-        AddFact(productCard, "About.Company", _company);
-        AddFact(productCard, "About.User", _user);
-        AddFact(productCard, "About.Database", _database);
-        AddFact(productCard, "About.Provider", _provider);
-        AddFact(productCard, "About.Copyright", _copyright);
+        var productPanel = (StackPanel)productCard.Child;
+        AddFact(productPanel, "About.Company", _company);
+        AddFact(productPanel, "About.User", _user);
+        AddFact(productPanel, "About.Database", _database);
+        AddFact(productPanel, "About.Provider", _provider);
+        AddFact(productPanel, "About.Copyright", _copyright);
         Grid.SetColumn(productCard, 0);
         Grid.SetRow(productCard, 0);
         content.Children.Add(productCard);
 
         var licenseCard = CreateCard("About.Section.License");
-        AddFact(licenseCard, "About.LicenseStatus", _licenseStatus);
-        AddFact(licenseCard, "About.Edition", _edition);
-        AddFact(licenseCard, "About.LicenseCustomer", _licenseCustomer);
-        AddFact(licenseCard, "About.Expiry", _expiry);
-        AddFact(licenseCard, "About.Modules", _modules);
+        var licensePanel = (StackPanel)licenseCard.Child;
+        AddFact(licensePanel, "About.LicenseStatus", _licenseStatus);
+        AddFact(licensePanel, "About.Edition", _edition);
+        AddFact(licensePanel, "About.LicenseCustomer", _licenseCustomer);
+        AddFact(licensePanel, "About.Expiry", _expiry);
+        AddFact(licensePanel, "About.Modules", _modules);
         Grid.SetColumn(licenseCard, 1);
         Grid.SetRow(licenseCard, 0);
         content.Children.Add(licenseCard);
 
         var systemCard = CreateCard("About.Section.System");
-        AddFact(systemCard, "About.Runtime", _runtime);
-        AddFact(systemCard, "About.OS", _operatingSystem);
-        AddFact(systemCard, "About.Architecture", _architecture);
+        var systemPanel = (StackPanel)systemCard.Child;
+        AddFact(systemPanel, "About.Runtime", _runtime);
+        AddFact(systemPanel, "About.OS", _operatingSystem);
+        AddFact(systemPanel, "About.Architecture", _architecture);
         Grid.SetColumn(systemCard, 0);
         Grid.SetRow(systemCard, 1);
         Grid.SetColumnSpan(systemCard, 2);
@@ -155,12 +158,9 @@ public sealed class AboutWin : BaseWin
         ApplyLocalizedText();
     }
 
-    private StackPanel CreateCard(string titleKey)
+    private Border CreateCard(string titleKey)
     {
-        var card = new StackPanel
-        {
-            Margin = new Thickness(0, 0, 8, 10)
-        };
+        var content = new StackPanel();
         var heading = new TextBlock
         {
             Tag = titleKey,
@@ -169,8 +169,19 @@ public sealed class AboutWin : BaseWin
             Margin = new Thickness(0, 0, 0, 10)
         };
         heading.SetResourceReference(TextBlock.ForegroundProperty, "AccentBrush");
-        card.Children.Add(heading);
-        return card;
+        content.Children.Add(heading);
+        return new Border
+        {
+            Margin = new Thickness(0, 0, 8, 10),
+            Padding = new Thickness(14),
+            CornerRadius = new CornerRadius(8),
+            Background = (Brush?)TryFindResource("SurfaceSecondaryBrush")
+                ?? new SolidColorBrush(Color.FromRgb(242, 244, 247)),
+            BorderBrush = (Brush?)TryFindResource("BorderBrush")
+                ?? new SolidColorBrush(Color.FromRgb(220, 224, 229)),
+            BorderThickness = new Thickness(1),
+            Child = content
+        };
     }
 
     private void AddFact(Panel panel, string key, TextBlock value)
