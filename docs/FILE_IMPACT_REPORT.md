@@ -1,6 +1,6 @@
 # File Impact Report
 
-Generated from commit: `2865bcaaebf63609eb521d70369f52112a9ab6af`
+Generated from commit: `a90358a8e1823f5935c172587cf2f1f7ca16833d`
 
 This report ranks files by the number of distinct tracked source files that reference them in the current best-effort semantic graph. A high count means a change may have a wider impact; it is not a measure of file quality or proof of runtime usage.
 
@@ -9,17 +9,17 @@ This report ranks files by the number of distinct tracked source files that refe
 | File | Direct dependents |
 |---|---:|
 | `src/Dom/ErrorCodes.cs` | 270 |
-| `app/SvcApp/AppHost.cs` | 223 |
+| `app/SvcApp/AppHost.cs` | 224 |
 | `app/SvcApp/ErrorCatalog.cs` | 169 |
 | `src/Dom/AppError.cs` | 162 |
-| `app/Views/BaseWin.cs` | 137 |
+| `app/Views/BaseWin.cs` | 138 |
 | `app/SvcApp/Permissions.cs` | 135 |
-| `app/Views/AppState.cs` | 121 |
+| `app/Views/AppState.cs` | 122 |
 | `app/Views/F2WinUi.cs` | 107 |
 | `app/SvcApp/VisuId.cs` | 86 |
 | `app/AppConfig.cs` | 77 |
 | `app/SvcApp/Data.cs` | 70 |
-| `app/SvcApp/Auth.cs` | 66 |
+| `app/SvcApp/Auth.cs` | 67 |
 | `app/SvcApp/Localization.cs` | 62 |
 | `app/SvcApp/DlgSvc.cs` | 61 |
 | `app/SvcApp/SchMig.cs` | 52 |
@@ -54,6 +54,6 @@ See `project_graph`, `dependency_injection` and `window_catalog` in `FILE_SEMANT
 3. Search for reflection, dependency-injection registrations, resource keys, generated code and runtime-composed paths; these may not be represented.
 4. Build the affected projects and run their tests. Do not delete a file solely because this report shows no dependents.
 
-Scope: 528 C# files, 31 XAML files and 25 native C/C++ files; 4255 C# edges, 76 XAML edges and 52 native include edges.
+Scope: 529 C# files, 31 XAML files and 25 native C/C++ files; 4262 C# edges, 76 XAML edges and 52 native include edges.
 
 The graph is best-effort. Unresolved framework or cross-project symbols, conditional native includes, compiler include paths, reflection, runtime DI, generated code, dynamic resource keys and runtime-composed paths can be absent.

@@ -1,12 +1,12 @@
 {
   "schema_version": 3,
-  "generated_from_commit": "2865bcaaebf63609eb521d70369f52112a9ab6af",
+  "generated_from_commit": "a90358a8e1823f5935c172587cf2f1f7ca16833d",
   "analyzer": "Roslyn C# semantic symbol binding, WPF XAML class/resource/source references, and local C/C\u002B\u002B include resolution",
   "scope": {
-    "csharp_files": 528,
+    "csharp_files": 529,
     "xaml_files": 31,
     "native_files": 25,
-    "resolved_symbol_nodes": 629593,
+    "resolved_symbol_nodes": 630652,
     "csharp_files_included": "All tracked C# source files across the repository, including app/, src/, tests/, tools/, svc/, dev/ and root entry points. Historical archive snapshots and generated build output are excluded.",
     "limitation": "Best-effort cross-project Roslyn binding plus local C/C\u002B\u002B include resolution. Unresolved external/package/WPF symbols, project-specific build constants, conditional includes and compiler include paths may prevent some bindings. Reflection, runtime DI registration, generated code, dynamic resource keys and runtime-composed paths may be absent."
   },
@@ -1233,6 +1233,14 @@
       "src/Dom/ErrorCodes.cs",
       "src/Dom/NumFmt.cs",
       "src/Dom/WarnRules.cs"
+    ],
+    "app/Views/AboutWin.cs": [
+      "app/SvcApp/AppHost.cs",
+      "app/SvcApp/Auth.cs",
+      "app/SvcApp/Entitlements.cs",
+      "app/SvcApp/ShellContext.cs",
+      "app/Views/AppState.cs",
+      "app/Views/BaseWin.cs"
     ],
     "app/Views/AbtWin.cs": [
       "app/AppConfig.cs",
@@ -3405,6 +3413,7 @@
       "app/SvcApp/RibbonNav.cs",
       "app/SvcApp/ShellContext.cs",
       "app/SvcApp/VisuId.cs",
+      "app/Views/AboutWin.cs",
       "app/Views/AppState.cs",
       "app/Views/ComWin.xaml.cs",
       "app/Views/MWin.xaml.cs",
@@ -5941,6 +5950,7 @@
       "app/SvcApp/XptCry.cs",
       "app/SvcApp/XptServ.cs",
       "app/UsrPref.cs",
+      "app/Views/AboutWin.cs",
       "app/Views/AbtWin.cs",
       "app/Views/AccCard.xaml.cs",
       "app/Views/AccCdP.xaml.cs",
@@ -6119,6 +6129,7 @@
       "app/SvcApp/StkPost.cs",
       "app/SvcApp/TaxSvc.cs",
       "app/SvcApp/XptServ.cs",
+      "app/Views/AboutWin.cs",
       "app/Views/AbtWin.cs",
       "app/Views/AppState.cs",
       "app/Views/BaseWin.cs",
@@ -6456,6 +6467,7 @@
       "app/SvcApp/LicenseGate.cs",
       "app/SvcApp/Online.cs",
       "app/SvcApp/Trial.cs",
+      "app/Views/AboutWin.cs",
       "app/Views/AbtWin.cs",
       "app/Views/LicenseWin.cs",
       "app/Views/MWin.xaml.cs",
@@ -7354,6 +7366,7 @@
     "app/SvcApp/ShellContext.cs": [
       "App.xaml.cs",
       "app/SvcApp/VisuId.cs",
+      "app/Views/AboutWin.cs",
       "app/Views/BaseWin.cs",
       "app/Views/ComWin.xaml.cs",
       "app/Views/InvoiceWin.cs",
@@ -7674,6 +7687,9 @@
       "tests/Kern.Tests/Unt1.cs",
       "tests/Kern.Tests/UsrPfT.cs"
     ],
+    "app/Views/AboutWin.cs": [
+      "app/VwMdl/MainShVM.cs"
+    ],
     "app/Views/AbtWin.cs": [
       "app/SvcApp/RibbonNav.cs"
     ],
@@ -7743,6 +7759,7 @@
       "app/SvcApp/TxRpS.cs",
       "app/SvcApp/WarnGate.cs",
       "app/SvcApp/XptServ.cs",
+      "app/Views/AboutWin.cs",
       "app/Views/AbtWin.cs",
       "app/Views/BaseWin.cs",
       "app/Views/BcdDesWin.cs",
@@ -7828,6 +7845,7 @@
     ],
     "app/Views/BaseWin.cs": [
       "app/SvcApp/VisuId.cs",
+      "app/Views/AboutWin.cs",
       "app/Views/AbtWin.cs",
       "app/Views/AccCard.xaml.cs",
       "app/Views/ActLgW.cs",
