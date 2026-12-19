@@ -6843,14 +6843,14 @@
   "About.LicenseStatus.Revoked": "ملغى",
   "About.LicenseStatus.LimitExceeded": "تم تجاوز الحد",
   "About.Publisher": "بيانات الناشر (غير موثّقة)",
-  "About.SignatureStatus": "حالة التوقيع الرقمي",
+  "About.SignatureStatus": "توقيعات ملفات البرنامج الأساسية",
   "About.SignaturePublisher": "الناشر وفق الشهادة",
   "About.Signature.Checking": "جارٍ التحقق من توقيع ملف البرنامج...",
-  "About.Signature.Trusted": "توقيع موثوق وصالح",
+  "About.Signature.Trusted": "تم التحقق من توقيعات ملفات البرنامج",
   "About.Signature.NotTrusted": "لم يتم التحقق من توقيع موثوق",
   "About.Signature.Unavailable": "غير متاح",
-  "About.Signature.TrustedHint": "تحقق Windows من توقيع Authenticode وسلسلة الثقة للملف التنفيذي الحالي.",
-  "About.Signature.NotTrustedHint": "لم يتمكن Windows من إثبات موثوقية التوقيع. رمز الحالة: {0}",
+  "About.Signature.TrustedHint": "تحقق Windows من توقيعات Authenticode وسلاسل الثقة لملفات البرنامج الأساسية، وبالشهادة نفسها.",
+  "About.Signature.NotTrustedHint": "تعذر على Windows إثبات سلامة توقيع أحد ملفات البرنامج أو تطابق شهادة الناشر. رمز الحالة: {0}",
   "About.ProductDescription": "منصة أعمال متكاملة تربط الحسابات والمخزون والمبيعات والمشتريات ونقاط البيع والتصنيع والموارد البشرية وإدارة العملاء.",
   "About.Ticker": "الحسابات   •   المستودعات   •   المبيعات   •   المشتريات   •   نقاط البيع   •   التصنيع   •   الموارد البشرية   •   إدارة العملاء   •   التقارير"
 }
