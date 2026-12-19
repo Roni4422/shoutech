@@ -2541,8 +2541,23 @@ public static class DataExportSvc
 
         var matrix = new List<IReadOnlyList<string?>>(rowElements.Length);
         long totalCells = 0;
+        var previousRowNumber = 0;
         foreach (var row in rowElements)
         {
+            var rowNumberText = (string?)row.Attribute("r");
+            var rowNumber = string.IsNullOrWhiteSpace(rowNumberText)
+                ? previousRowNumber + 1
+                : int.TryParse(rowNumberText, NumberStyles.None, CultureInfo.InvariantCulture, out var parsedRowNumber)
+                    ? parsedRowNumber
+                    : throw new InvalidDataException("The workbook contains an invalid worksheet row number.");
+            if (rowNumber <= previousRowNumber || rowNumber > MaxExcelImportRows)
+                throw new InvalidDataException("The workbook contains duplicate, unordered, or out-of-range worksheet rows.");
+            if (previousRowNumber == 0 && rowNumber != 1)
+                throw new InvalidDataException("The workbook header must be on the first worksheet row.");
+            while (matrix.Count < rowNumber - 1)
+                matrix.Add(Array.Empty<string?>());
+            previousRowNumber = rowNumber;
+
             var cellElements = row.Elements(ns + "c").ToArray();
             totalCells += cellElements.Length;
             if (totalCells > MaxExcelImportCells)
@@ -2564,7 +2579,8 @@ public static class DataExportSvc
                     "b" => cell.Element(ns + "v")?.Value == "1" ? "true" : "false",
                     _ => cell.Element(ns + "v")?.Value
                 };
-                cells[index] = value;
+                if (!cells.TryAdd(index, value))
+                    throw new InvalidDataException($"The workbook contains duplicate cell reference '{reference}'.");
             }
 
             var width = cells.Count == 0 ? 0 : cells.Keys.Max() + 1;
