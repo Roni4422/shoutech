@@ -124,13 +124,9 @@ public sealed class AboutWin : BaseWin
         content.Children.Add(licenseCard);
 
         var systemCard = CreateCard("About.Section.System");
-        var systemGrid = new Grid();
-        systemGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-        systemGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-        AddFact(systemGrid, "About.Runtime", _runtime);
-        AddFact(systemGrid, "About.OS", _operatingSystem);
-        AddFact(systemGrid, "About.Architecture", _architecture);
-        systemCard.Children.Add(systemGrid);
+        AddFact(systemCard, "About.Runtime", _runtime);
+        AddFact(systemCard, "About.OS", _operatingSystem);
+        AddFact(systemCard, "About.Architecture", _architecture);
         Grid.SetColumn(systemCard, 0);
         Grid.SetRow(systemCard, 1);
         Grid.SetColumnSpan(systemCard, 2);
@@ -163,9 +159,7 @@ public sealed class AboutWin : BaseWin
     {
         var card = new StackPanel
         {
-            Margin = new Thickness(0, 0, 8, 10),
-            Padding = new Thickness(14),
-            Background = (Brush?)TryFindResource("SurfaceSecondaryBrush") ?? new SolidColorBrush(Color.FromRgb(242, 244, 247))
+            Margin = new Thickness(0, 0, 8, 10)
         };
         var heading = new TextBlock
         {
