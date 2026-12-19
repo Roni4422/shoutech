@@ -368,8 +368,8 @@ public sealed class AboutWin : BaseWin
             ? null
             : _signatureTrusted
                 ? T("About.Signature.TrustedHint")
-                : string.Format(System.Globalization.CultureInfo.CurrentCulture,
-                    T("About.Signature.NotTrustedHint"), _signatureStatusCode);
+                : T("About.Signature.NotTrustedHint").Replace("{0}",
+                    _signatureStatusCode.ToString(System.Globalization.CultureInfo.CurrentCulture), StringComparison.Ordinal);
     }
 
     private void RefreshDiagnosticText()
