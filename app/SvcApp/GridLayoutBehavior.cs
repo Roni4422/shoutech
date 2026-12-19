@@ -60,7 +60,11 @@ public static class GridLayoutBehavior
             HookColumns(grid, state);
         };
         DependencyPropertyDescriptor.FromProperty(FrameworkElement.FlowDirectionProperty, typeof(DataGrid))
-            ?.AddValueChanged(grid, (_, _) => grid.HorizontalAlignment = HorizontalAlignment.Stretch);
+            ?.AddValueChanged(grid, (_, _) =>
+            {
+                grid.HorizontalAlignment = HorizontalAlignment.Stretch;
+                grid.VerticalAlignment = VerticalAlignment.Stretch;
+            });
         grid.ColumnReordered += (_, _) => QueueSave(grid, state);
         grid.ColumnDisplayIndexChanged += (_, _) => QueueSave(grid, state);
         grid.Unloaded += (_, _) => Save(grid, state);
@@ -80,6 +84,7 @@ public static class GridLayoutBehavior
         // space once. Saved user widths are restored afterwards and must
         // never be overwritten by repeated LayoutUpdated events.
         grid.HorizontalAlignment = HorizontalAlignment.Stretch;
+        grid.VerticalAlignment = VerticalAlignment.Stretch;
         if (state.BoundaryApplied || state.HasSavedLayout || grid.Columns.Count == 0)
             return;
 
