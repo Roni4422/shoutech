@@ -345,6 +345,8 @@ public sealed class MatListWin : RptBase
 /// <summary>Per-material monthly movement schedule (qty in/out) for a chosen year.</summary>
 public sealed class MatMoveChartWin : RptBase
 {
+    protected override bool ShowAnalysisOnOpen => true;
+
     protected override RptDef BuildDefinition() => new()
     {
         ReportKey = "Inv.MaterialMovementChart",
