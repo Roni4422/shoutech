@@ -1,8 +1,8 @@
 # ShouTech ERP — Architecture Refactoring Program
 
 **Status:** Phase 0 structural baseline completed; behavioral inventory ongoing  
-**Working branch:** `reduce`  
-**Protected baseline:** `main`  
+**Working branch:** `v3`  
+**Reference baseline:** `main`  
 **Scope:** Windows desktop ERP, SQLite/PostgreSQL, background service, migration CLI, native security component.
 
 This program is an incremental re-engineering effort. It is not a rewrite and it is not permission to delete code based on filenames, age, or apparent lack of use.
