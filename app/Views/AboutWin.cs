@@ -7,6 +7,7 @@ using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using System.Windows.Media.Animation;
 using ShouTech.App.Services;
+using ShouTech.Domain;
 
 namespace ShouTech.App.Views;
 
@@ -225,7 +226,7 @@ public sealed class AboutWin : BaseWin
         };
     }
 
-    private void AddFact(Panel panel, string key, TextBlock value)
+    private static void AddFact(Panel panel, string key, TextBlock value)
     {
         var row = new Grid { Margin = new Thickness(0, 3, 0, 3) };
         row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(132) });
@@ -247,7 +248,7 @@ public sealed class AboutWin : BaseWin
         panel.Children.Add(row);
     }
 
-    private void StyleAction(Button button, string key)
+    private static void StyleAction(Button button, string key)
     {
         button.Tag = key;
         button.Content = T(key);
