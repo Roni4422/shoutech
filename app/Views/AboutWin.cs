@@ -321,7 +321,7 @@ public sealed class AboutWin : BaseWin
     {
         try
         {
-            var result = await System.Threading.Tasks.Task.Run(ExecutableSignatureVerifier.VerifyCurrentExecutable);
+            var result = await System.Threading.Tasks.Task.Run(ExecutableSignatureVerifier.VerifyCurrentInstallation);
             await Dispatcher.InvokeAsync(() =>
             {
                 _signatureStatus.Text = result.IsTrusted
