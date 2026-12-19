@@ -713,19 +713,22 @@ namespace ShouTech.App.Services
         private readonly LastSeenStore _lastSeen;
         private readonly ILogServ _log;
         private readonly IReadOnlyList<string> _candidatePaths;
+        private readonly TrustedTimeService _trustedTime;
 
         public LicenseFileProvider(
             FingerprintSvc fingerprint,
             DongleProbe probe,
             LastSeenStore lastSeen,
             ILogServ log,
-            IReadOnlyList<string>? candidatePaths = null)
+            IReadOnlyList<string>? candidatePaths = null,
+            TrustedTimeService? trustedTime = null)
         {
             _fingerprint = fingerprint;
             _probe = probe;
             _lastSeen = lastSeen;
             _log = log;
             _candidatePaths = candidatePaths ?? DefaultCandidatePaths();
+            _trustedTime = trustedTime ?? TrustedTimeService.Shared;
         }
 
         public string Name => "LicenseFile";
@@ -799,10 +802,10 @@ namespace ShouTech.App.Services
         /// file that does not verify.</summary>
         public EntitlementSnapshot? Evaluate(string envelopeJson)
         {
-            var hasTrustedTime = TrustedTimeService.Shared.TryGetUtcNow(out var trustedNow);
+            var hasTrustedTime = _trustedTime.TryGetUtcNow(out var trustedNow);
             var now = hasTrustedTime ? trustedNow.UtcDateTime : DateTime.UtcNow;
             var lastSeen = _lastSeen.Read();
-            var clockSuspicious = TrustedTimeService.Shared.State == TrustedTimeState.ClockConflict
+            var clockSuspicious = _trustedTime.State == TrustedTimeState.ClockConflict
                 || (!hasTrustedTime && lastSeen is null)
                 || (lastSeen is { } seen && now < seen.AddMinutes(-10));
             var snapshot = LicenseEnvelopeEvaluator.Evaluate(

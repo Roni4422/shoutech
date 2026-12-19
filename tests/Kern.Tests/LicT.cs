@@ -10,6 +10,7 @@ using ShouTech.App.Configuration;
 using ShouTech.App.Navigation;
 using ShouTech.App.Services;
 using ShouTech.Domain;
+using ShouTech.Infrastructure;
 using Xunit;
 
 namespace Kern.Tests;
@@ -283,9 +284,21 @@ public sealed class LicensingTests : IDisposable
         Directory.CreateDirectory(dir);
         var licensePath = Path.Combine(dir, "license.dat");
         File.WriteAllText(licensePath, licenseText);
+        IReadOnlyList<TrustedTimeSample> samples =
+        [
+            new("TestSourceA", DateTimeOffset.UtcNow, TimeSpan.FromMilliseconds(40)),
+            new("TestSourceB", DateTimeOffset.UtcNow.AddMilliseconds(100), TimeSpan.FromMilliseconds(45)),
+            new("TestSourceC", DateTimeOffset.UtcNow.AddMilliseconds(200), TimeSpan.FromMilliseconds(50))
+        ];
+        var trustedTime = new TrustedTimeService(
+            sampleProvider: _ => Task.FromResult(samples));
+        var sync = trustedTime.SynchronizeAsync().GetAwaiter().GetResult();
+        if (sync.State != TrustedTimeState.Synchronized)
+            throw new InvalidOperationException("The deterministic licensing test clock did not synchronize.");
+
         var fileProvider = new LicenseFileProvider(
             Fp(raw), new DongleProbe(), new LastSeenStore(Path.Combine(dir, "lastseen.dat")), _log,
-            new[] { licensePath });
+            new[] { licensePath }, trustedTime);
         return new EntitlementService(
             new IEntitlementProvider[] { fileProvider }, fileProvider, _log);
     }

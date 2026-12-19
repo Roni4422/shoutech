@@ -101,11 +101,12 @@ public sealed class GroupPromotionMathTests
         Assert.NotNull(dir);
         var pricing = File.ReadAllText(Path.Combine(dir!.FullName, "src", "Infra", "SalesPricing.cs"));
         var repository = File.ReadAllText(Path.Combine(dir.FullName, "app", "SvcApp", "GroupPromotionRepo.cs"));
-        var membership = File.ReadAllText(Path.Combine(dir.FullName, "app", "SvcApp", "MatGroupRepo.cs"));
+        var membership = File.ReadAllText(Path.Combine(dir.FullName, "app", "SvcApp", "ItemsGroupRepo.cs"));
 
         Assert.Contains("isPg ? \"mg.is_deleted = FALSE\" : \"COALESCE(mg.is_deleted, 0) = 0\"", pricing);
         Assert.Contains("DatabaseRuntime.IsPostgreSql() ? \"is_deleted = FALSE\" : \"COALESCE(is_deleted, 0) = 0\"", repository);
-        Assert.Contains("DatabaseRuntime.IsPostgreSql() ? \"is_deleted = FALSE\" : \"COALESCE(is_deleted, 0) = 0\"", membership);
+        Assert.Contains("activeGroupPredicate = DatabaseRuntime.IsPostgreSql()", membership);
+        Assert.Contains("COALESCE(is_deleted, 0) = 0", membership);
     }
 
     [Fact]
@@ -115,15 +116,14 @@ public sealed class GroupPromotionMathTests
         while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "ShouTech.ERP.csproj")))
             dir = dir.Parent;
         Assert.NotNull(dir);
-        var xaml = File.ReadAllText(Path.Combine(dir!.FullName, "app", "Views", "MtGrW.xaml"));
-        var code = File.ReadAllText(Path.Combine(dir.FullName, "app", "Views", "MtGrW.xaml.cs"));
+        var xaml = File.ReadAllText(Path.Combine(dir!.FullName, "app", "Views", "ItemsGroupWin.xaml"));
+        var code = File.ReadAllText(Path.Combine(dir.FullName, "app", "Views", "ItemsGroupWin.xaml.cs"));
 
-        Assert.Contains("x:Name=\"GrpPromotion\"", xaml);
-        Assert.Contains("x:Name=\"DpOfferFrom\"", xaml);
-        Assert.Contains("x:Name=\"DpOfferTo\"", xaml);
-        Assert.DoesNotContain("x:Name=\"BtnPromotions\"", xaml);
-        Assert.Contains("SavePromotion(groupId)", code);
-        Assert.Contains("LoadPromotionEditor(groupId)", code);
+        Assert.DoesNotContain("GrpPromotion", xaml);
+        Assert.DoesNotContain("DpOfferFrom", xaml);
+        Assert.DoesNotContain("DpOfferTo", xaml);
+        Assert.Contains("ItemsGroupRepo.SaveMembers", code);
+        Assert.DoesNotContain("SavePromotion(", code);
     }
 
     [Fact]

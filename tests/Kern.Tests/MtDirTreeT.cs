@@ -71,13 +71,14 @@ public sealed class MaterialDirectoryTreeTests
         string Read(params string[] parts) => File.ReadAllText(Path.Combine(new[] { dir!.FullName }.Concat(parts).ToArray()));
 
         var inventory = Read("app", "SvcApp", "Inventory.cs");
-        Assert.Contains("CAST(s.is_deleted AS TEXT) IN ('0', 'false')", inventory);
-        Assert.Contains("CAST(m.is_deleted AS TEXT) IN ('0', 'false')", inventory);
-        Assert.DoesNotContain("s.CAST(is_deleted AS TEXT)", inventory);
-        Assert.DoesNotContain("m.CAST(is_deleted AS TEXT)", inventory);
+        Assert.Contains("private static string NotDeletedSql(string column)", inventory);
+        Assert.Contains("=> $\"COALESCE({column}, 0) = 0\";", inventory);
+        Assert.Contains("private static string ActiveSql(string column)", inventory);
+        Assert.Contains("=> $\"{column} = 1\";", inventory);
 
-        var groups = Read("app", "SvcApp", "MatGroupRepo.cs");
-        Assert.Contains("const string activeGroupPredicate = \"COALESCE(is_deleted, 0) = 0\";", groups);
+        var groups = Read("app", "SvcApp", "ItemsGroupRepo.cs");
+        Assert.Contains("var activeGroupPredicate = DatabaseRuntime.IsPostgreSql()", groups);
+        Assert.Contains("COALESCE(is_deleted, 0) = 0", groups);
         var promotions = Read("app", "SvcApp", "GroupPromotionRepo.cs");
         Assert.Contains("const string groupNotDeleted = \"COALESCE(is_deleted, 0) = 0\";", promotions);
 
@@ -147,12 +148,12 @@ public sealed class MaterialDirectoryTreeTests
             dir = dir.Parent;
         Assert.NotNull(dir);
         var code = File.ReadAllText(Path.Combine(dir!.FullName, "app", "Views", "MatCard.xaml.cs"));
-        Assert.Contains("private bool FilterMaterialGroup(object item)", code);
+        Assert.Contains("private bool FilterItemsGroup(object item)", code);
         Assert.Contains("option.Display.Contains(query", code);
         Assert.Contains("option.Key.Contains(query", code);
-        Assert.Contains("private void MaterialGroupSearchText_Changed", code);
-        Assert.Contains("_groupView.Refresh()", code);
-        var setGroupStart = code.IndexOf("public void SetNewGroup(", StringComparison.Ordinal);
+        Assert.Contains("private void ItemsGroupSearchText_Changed", code);
+        Assert.Contains("_itemsGroupView.Refresh()", code);
+        var setGroupStart = code.IndexOf("public void SetNewItemsGroup(", StringComparison.Ordinal);
         var setGroupEnd = code.IndexOf("\n    public void SetNewCategory(", setGroupStart, StringComparison.Ordinal);
         Assert.True(setGroupStart >= 0 && setGroupEnd > setGroupStart);
         Assert.DoesNotContain("RefreshNewMaterialCodePreview", code[setGroupStart..setGroupEnd]);
@@ -335,22 +336,22 @@ public sealed class MaterialDirectoryTreeTests
         Assert.Contains("App.CurrentLanguageCode", categoryBlock);
         Assert.Contains("category.NameEn", categoryBlock);
 
-        var groupStart = code.IndexOf("private void InitGroups(", StringComparison.Ordinal);
-        var groupEnd = code.IndexOf("private void SetSelectedGroup(", groupStart, StringComparison.Ordinal);
+        var groupStart = code.IndexOf("private void InitItemsGroups(", StringComparison.Ordinal);
+        var groupEnd = code.IndexOf("private void SetSelectedItemsGroup(", groupStart, StringComparison.Ordinal);
         Assert.True(groupStart >= 0 && groupEnd > groupStart);
-        Assert.Contains("MatGroupRepo.LoadAll()", code[groupStart..groupEnd]);
+        Assert.Contains("MatRepo.LoadGroups()", code[groupStart..groupEnd]);
         Assert.DoesNotContain("MatRepo.LoadGroups()", code[groupStart..groupEnd]);
-        Assert.Contains("x:Name=\"CmbMaterialGroup\"", xaml);
+        Assert.Contains("x:Name=\"CmbItemsGroup\"", xaml);
         Assert.Contains("IsEditable=\"True\"", xaml);
-        Assert.Contains("DropDownOpened=\"MaterialGroup_DropDownOpened\"", xaml);
+        Assert.Contains("DropDownOpened=\"ItemsGroup_DropDownOpened\"", xaml);
         Assert.DoesNotContain("BtnGroupSearch", xaml);
         Assert.DoesNotContain("GroupSearch_Click", code);
-        Assert.Contains("private bool FilterMaterialGroup(object item)", code);
+        Assert.Contains("private bool FilterItemsGroup(object item)", code);
         Assert.Contains("option.Display.Contains(query", code);
-        Assert.Contains("private void MaterialGroup_SelectionChanged", code);
+        Assert.Contains("private void ItemsGroup_SelectionChanged", code);
         var directory = File.ReadAllText(Path.Combine(dir!.FullName, "app", "Views", "MtDrW.xaml.cs"));
         Assert.Contains("window.SetNewCategory(parentCategoryCode);", directory);
-        Assert.DoesNotContain("window.SetNewGroup(parentGroupCode);", directory);
+        Assert.DoesNotContain("window.SetNewItemsGroup(parentGroupCode);", directory);
     }
 
     [Fact]
@@ -382,7 +383,7 @@ public sealed class MaterialDirectoryTreeTests
         Assert.NotNull(dir);
 
         var code = File.ReadAllText(Path.Combine(dir!.FullName, "app", "Views", "MatCard.xaml.cs"));
-        var setGroupStart = code.IndexOf("public void SetNewGroup(", StringComparison.Ordinal);
+        var setGroupStart = code.IndexOf("public void SetNewItemsGroup(", StringComparison.Ordinal);
         var setGroupEnd = code.IndexOf("\n    public void SetNewCategory(", setGroupStart, StringComparison.Ordinal);
         Assert.True(setGroupStart >= 0 && setGroupEnd > setGroupStart);
         Assert.DoesNotContain("RefreshNewMaterialCodePreview", code[setGroupStart..setGroupEnd]);
@@ -410,10 +411,10 @@ public sealed class MaterialDirectoryTreeTests
         Assert.DoesNotContain("MatRepo.LoadGroups()", directory);
         Assert.Contains("MatRepo.SoftDeleteProductCategory(record.Id)", directory);
 
-        var groups = Read("app", "Views", "MtGrW.xaml.cs");
+        var groups = Read("app", "Views", "ItemsGroupWin.xaml.cs");
         Assert.DoesNotContain("new CatWin", groups);
         Assert.DoesNotContain("ParentName", groups);
-        Assert.Contains("MatGroupRepo.SaveMembers", groups);
+        Assert.Contains("ItemsGroupRepo.SaveMembers", groups);
 
         var categoryCard = Read("app", "Views", "CatWin.xaml.cs");
         Assert.Contains("MatRepo.SaveProductCategory(record, _isNew)", categoryCard);
@@ -492,13 +493,13 @@ public sealed class MaterialDirectoryTreeTests
 
         var materialCard = Read("app", "Views", "MatCard.xaml");
         Assert.Contains("SelectionUnit=\"CellOrRowHeader\"", materialCard);
-        Assert.Contains("RowHeight=\"{DynamicResource FieldHeight}\"", materialCard);
+        Assert.Contains("RowHeight=\"{DynamicResource TableRowHeight}\"", materialCard);
 
         var materialPicker = Read("app", "Views", "SerWin.xaml");
         Assert.Contains("BasedOn=\"{StaticResource VisuDataGridRowStyle}\"", materialPicker);
         Assert.Contains("TableSelectedBrush", materialPicker);
 
-        var groups = Read("app", "Views", "MtGrW.xaml");
+        var groups = Read("app", "Views", "ItemsGroupWin.xaml");
         Assert.Contains("Grid.Row=\"0\" Margin=\"0,0,0,4\"", groups);
         Assert.Contains("Grid.Row=\"2\" Margin=\"0,4,0,0\"", groups);
         Assert.DoesNotContain("<ColumnDefinition Width=\"2.1*\"/>", groups);
@@ -536,7 +537,11 @@ public sealed class MaterialDirectoryTreeTests
         Assert.Contains("if (LoadOnOpen)", reportBase);
         Assert.Contains("protected override bool LoadOnOpen => false;", materialList);
         Assert.Contains("if (search.Length == 0)", materialList);
-        Assert.DoesNotContain("MaterialGroupFilter", materialList);
+        var listStart = materialList.IndexOf("public sealed class MatListWin", StringComparison.Ordinal);
+        var listEnd = materialList.IndexOf("// ---- merged from", listStart, StringComparison.Ordinal);
+        Assert.True(listStart >= 0 && listEnd > listStart);
+        var materialListBlock = materialList[listStart..listEnd];
+        Assert.DoesNotContain("MaterialGroupFilter", materialListBlock);
     }
 
 }
