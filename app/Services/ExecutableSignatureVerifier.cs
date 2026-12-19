@@ -52,7 +52,7 @@ public static class ExecutableSignatureVerifier
                 UnionChoice = 1,
                 FileInfo = fileInfoPointer,
                 StateAction = 1,
-                ProviderFlags = 0x00000080 | 0x00001000
+                ProviderFlags = 0x00000080
             };
 
             var actionIdentifier = AuthenticodePolicy;
