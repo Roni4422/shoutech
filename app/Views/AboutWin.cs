@@ -306,7 +306,7 @@ public sealed class AboutWin : BaseWin
         _runtime.Text = RuntimeInformation.FrameworkDescription;
         _operatingSystem.Text = RuntimeInformation.OSDescription;
         _architecture.Text = RuntimeInformation.ProcessArchitecture.ToString();
-        foreach (var value in new[] { _database, _provider, _modules, _runtime, _operatingSystem, _architecture })
+        foreach (var value in new[] { _database, _provider, _modules, _runtime, _operatingSystem, _architecture, _signaturePublisher })
         {
             value.FlowDirection = FlowDirection.LeftToRight;
             value.TextAlignment = TextAlignment.Left;
@@ -322,9 +322,6 @@ public sealed class AboutWin : BaseWin
         try
         {
             var result = await System.Threading.Tasks.Task.Run(ExecutableSignatureVerifier.VerifyCurrentExecutable);
-            if (!IsLoaded && !IsVisible)
-                return;
-
             _signatureStatus.Text = result.IsTrusted
                 ? T("About.Signature.Trusted")
                 : T("About.Signature.NotTrusted");
