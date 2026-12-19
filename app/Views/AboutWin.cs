@@ -47,10 +47,10 @@ public sealed class AboutWin : BaseWin
 
     public AboutWin()
     {
-        Width = 820;
-        Height = 560;
-        MinWidth = 680;
-        MinHeight = 480;
+        Width = 684;
+        Height = 384;
+        MinWidth = 600;
+        MinHeight = 360;
         ResizeMode = ResizeMode.CanResize;
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
         ShowInTaskbar = false;
