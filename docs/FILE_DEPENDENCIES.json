@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "16c54f6b20c09dcf097ea296846dfb9b2d8ec3e9",
+  "generated_from_commit": "92830617dd46ff62bea0a7aa334f6710f6da8919",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -695,10 +695,10 @@
     },
     {
       "path": "app/Services/ExecutableSignatureVerifier.cs",
-      "bytes": 6654,
-      "lines": 185,
-      "sha256": "5b16fb9d8957da39f674f1c7cf3f5d92cc5c4bdf058aabfaa821a813c24ccbf6",
-      "git_blob": "ec1d532f01814de31d7ed2c36acce3f6e6a37276",
+      "bytes": 9482,
+      "lines": 247,
+      "sha256": "da02a156b6a409a6837f95bbead12c2c4aee58d5d54a106fcd50f00e53eef637",
+      "git_blob": "49e706c16bbf627f87d15c634e354d485691ef10",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop-facing application service adapters",
       "description": "Verifies every first-party application binary with the Windows Authenticode trust provider. Assembly metadata is never treated as proof of publisher identity."
@@ -1715,10 +1715,10 @@
     },
     {
       "path": "app/Views/AboutWin.cs",
-      "bytes": 21900,
+      "bytes": 21935,
       "lines": 478,
-      "sha256": "743071f2ffb69e6280bb69c6f8e6ad6f33fdf312193593f7897c4f0c46d4ad4d",
-      "git_blob": "6d68d44ae55ca93c7927359f75d6b40dba3c17b1",
+      "sha256": "0238696cf939ba701f904337d70250b93adb2602d821104e97b1131033eb9022",
+      "git_blob": "ae56e126885bffc0e0f99b139a62bd64c612170a",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Product identity and installation information. Values are read from assembly metadata, the active shell context, and the live entitlement snapshot."
@@ -4505,10 +4505,10 @@
     },
     {
       "path": "docs/FILE_DEPENDENCIES.json",
-      "bytes": 755956,
-      "lines": 17631,
-      "sha256": "45fc5d5cc35bba63b94982aef11f82e51453c1fbe80c5d43ddc282ff59d3783f",
-      "git_blob": "3661283081a9b2f52f0e5ffd509d02c7659ffc43",
+      "bytes": 756551,
+      "lines": 17641,
+      "sha256": "85aac12f1ecb3de0540b1adb0bbdff39110b0d6d1142176885eaba8010043eaf",
+      "git_blob": "80318619bbda9b6c6e96820a393df7be012ecabb",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4517,28 +4517,28 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2659,
       "lines": 59,
-      "sha256": "a4cd854e945a5926824203db827b147443d3f381d2d18af968b2faba89a4dc0d",
-      "git_blob": "c7222e21686a5da82dafa74641662863583e45e4",
+      "sha256": "876fea19472e2c8520d3f90d75a5bf1209c3b9eaaa10e372d96a75d83b3defdb",
+      "git_blob": "1400ab36e4a8a7e07f5aa03f294e4091f7ba1a4f",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
     },
     {
       "path": "docs/FILE_INDEX.md",
-      "bytes": 258787,
-      "lines": 1013,
-      "sha256": "2ca3f5263af5d2195a7b8604784565129e6466f32cd2ebe915056ee164627145",
-      "git_blob": "65ab0bd4aca14471478d3e076f11882d3c9dba63",
+      "bytes": 259191,
+      "lines": 1015,
+      "sha256": "2a7967ff2736854b3b39a1ebd2c21783445af56849f9a20e0409b6509b72ec96",
+      "git_blob": "018d2ac911443ab9846b2d53b56c3da44976a66b",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
     },
     {
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
-      "bytes": 411342,
-      "lines": 13350,
-      "sha256": "be6842c107a98fc73e7750644fc66f7c095bd250405ddf50ac08da586d16b6aa",
-      "git_blob": "9c4df0a17539a832493b9d210f9f3c27b23a6b90",
+      "bytes": 411489,
+      "lines": 13354,
+      "sha256": "944d82becb9316d9be3a015774244940cb464104da42c509cd13c010f6d7ec62",
+      "git_blob": "dc34d4dc0810ae227950a8d4ed5dfcd109be1b33",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -9676,6 +9676,7 @@
       "app/Rptng/ReportRepo.cs",
       "app/Rptng/RptDVM.cs",
       "app/Rptng/RptRend.cs",
+      "app/Services/ExecutableSignatureVerifier.cs",
       "app/SvcApp/Accounting.cs",
       "app/SvcApp/ActCor.cs",
       "app/SvcApp/Activation.cs",
@@ -10588,6 +10589,7 @@
       "app/Rptng/ReportRepo.cs",
       "app/Rptng/RptDVM.cs",
       "app/Rptng/RptRend.cs",
+      "app/Services/ExecutableSignatureVerifier.cs",
       "app/SvcApp/Accounting.cs",
       "app/SvcApp/ActCor.cs",
       "app/SvcApp/Activation.cs",
@@ -11432,6 +11434,7 @@
       "app/Rptng/ReportRepo.cs",
       "app/Rptng/RptDVM.cs",
       "app/Rptng/RptRend.cs",
+      "app/Services/ExecutableSignatureVerifier.cs",
       "app/SvcApp/Accounting.cs",
       "app/SvcApp/ActCor.cs",
       "app/SvcApp/Activation.cs",
@@ -12932,6 +12935,11 @@
       "tools/report_designer_audit.py"
     ],
     "app/Rptng/RptRend.cs": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md",
+      "docs/FILE_SEMANTIC_DEPENDENCIES.json"
+    ],
+    "app/Services/ExecutableSignatureVerifier.cs": [
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
