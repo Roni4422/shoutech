@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "7bd1382f3a9b067f921c1e1000c9e9f9b90dd238",
+  "generated_from_commit": "85713e1caa520bdaff25137f4ffd4d125be4f56b",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -1105,10 +1105,10 @@
     },
     {
       "path": "app/SvcApp/GridLayoutBehavior.cs",
-      "bytes": 8123,
-      "lines": 208,
-      "sha256": "5bd10d604cbab03af948556ea3159552d7a1bd0876bb420a3c52f6060be687b0",
-      "git_blob": "d01cb902ead2a78d190814e86e18747cb2c9bc6d",
+      "bytes": 8301,
+      "lines": 213,
+      "sha256": "d2d44197263ae697ff48dc385ad8f88af0606cad20eb4fde69cf9a2d56d999e5",
+      "git_blob": "d0326596306ca28d70be1867c1364d4cf2413959",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Persists every table's column order, visibility, and user-resized width in the current company/user preference bag. The owner window supplies a stable per-window grid ordinal when no explicit grid name exists."
@@ -1415,10 +1415,10 @@
     },
     {
       "path": "app/SvcApp/Rpt.cs",
-      "bytes": 249156,
-      "lines": 4393,
-      "sha256": "19f4da93dd6a2a5aa9ffb766ffd394d1dbf639ff3b12be168cf3b6119388e004",
-      "git_blob": "06b13b91ad054567a80df1a6f7268413f0d96422",
+      "bytes": 249291,
+      "lines": 4395,
+      "sha256": "71a01bcbb05d1a93ae813e542c0a254dd2f96f40cccd8f758c71d1e971a2c0c4",
+      "git_blob": "6341492cdd36fc9bfff6e8d0b56406416ad70779",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Sales report filter set (S2-R1): master codes collected by the Customer/Rep/CostCenter/Currency filter kinds; null/empty means \"all\". Customer matches sales_documents.party_code, Currency matches currency_code; Rep and CostCenter match the "
@@ -4527,8 +4527,8 @@
       "path": "docs/FILE_DEPENDENCIES.json",
       "bytes": 759604,
       "lines": 17713,
-      "sha256": "21ad218a88a5fabd9aaa83ceaa7eea60717005d4aa8fe5dab7f38b173345cec6",
-      "git_blob": "60c8e15cfa546811670fbcde3cde0bda4174c170",
+      "sha256": "6ad9498fecae1019d6b9bfd68c08c50b768fd2a301a1abb2fcb7d79289883f07",
+      "git_blob": "0be7557299a17e12aa6d81306bc6eb0d98bd0209",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4537,8 +4537,8 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2671,
       "lines": 59,
-      "sha256": "f59bae7a9ff4d2a68f643fa7f5d76d19bae3da322de91bbb3f53ccccb2c355ec",
-      "git_blob": "a3da3601ee30adae1a89d3c16ddd8e6c54595d41",
+      "sha256": "eed041b086de766f1fd7f7825d59631e1011401e1d0592693b23972e0d5ff8e2",
+      "git_blob": "147b7204ede07dc566ffd7eae3b229399ad39f25",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
@@ -4547,8 +4547,8 @@
       "path": "docs/FILE_INDEX.md",
       "bytes": 260027,
       "lines": 1019,
-      "sha256": "af201f78e0583f0fcf0d90d248395aea84cc221cc95a3ccb34f24a41f2833025",
-      "git_blob": "870a80fc2eca75b7375997e9c59ca5f412fbaaa5",
+      "sha256": "f93a0c71811a5a8ca7eb436011f41629fd0d3e703b4433bc6a0a4d933bce9c90",
+      "git_blob": "d78da92529ffbc0d990b175bdd4052ec48adb962",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
@@ -4557,8 +4557,8 @@
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "bytes": 436042,
       "lines": 13964,
-      "sha256": "843fafc0d107f7661c6730be91cb3402b6c773abd19b2648b814c2afb7677104",
-      "git_blob": "26b896b09fd7e25bd456cfecb1dba38d4e5126fa",
+      "sha256": "a8f4b23ebf02f3936186d5259365ee87f45f1d6a2dca5a986ad0ddb1fb3b21c0",
+      "git_blob": "beb516e3c9ff94b5747ba75093dab0138d85dd14",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
