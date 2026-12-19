@@ -521,9 +521,9 @@ public abstract class RptBase : BaseWin
     /// grid shows, with the visible columns as its fields.</summary>
     private void BindAnalysis()
     {
-        _analysisTab.Visibility = AppHost.Permissions.Has(
-            PermCat.Reporting.AnalysisView)
-            ? Visibility.Visible : Visibility.Collapsed;
+        _analysisTab.Visibility = ShowAnalysisOnOpen ||
+            AppHost.Permissions.Has(PermCat.Reporting.AnalysisView)
+                ? Visibility.Visible : Visibility.Collapsed;
         if (_data is null || _def is null)
             return;
         var fields = _orderedAll
