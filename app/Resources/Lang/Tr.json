@@ -6726,7 +6726,7 @@
   "DatWin.BatchRowsReady": "Hazır satırlar",
   "DatWin.BatchRejectedFiles": "Envanter sırasında reddedilen dosyalar",
   "DatWin.BatchConfirm": "Geçerli çalışma kitapları bağımsız olarak uygulansın mı?",
-  "DatWin.BatchFileFailure": "Bazı dosyalar içe aktarılamadı. Yalnızca başarısız dosyanın işlemi geri alındı; diğer dosyalar bağımsız olarak işlendi.",
+  "DatWin.BatchFileFailure": "Bazı dosyalar içe aktarılamadı. Envanterde başarısız olan dosyalar atlandı; bir dosyanın kaydetme işlemi başarısız olduysa yalnızca o dosyanın değişiklikleri geri alındı. Diğer geçerli dosyalar bağımsız olarak işlendi.",
   "DatWin.BatchFailureTitle": "İçe aktarma dosya hatalarıyla tamamlandı",
   "DatWin.BatchImportedFiles": "İçe aktarılan dosyalar",
   "DatWin.BatchFailedFiles": "Başarısız dosyalar",
