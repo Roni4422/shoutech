@@ -6757,7 +6757,15 @@
   "About.LicenseStatus.DongleMissing": "Dongle manquant",
   "About.LicenseStatus.Revoked": "Révoquée",
   "About.LicenseStatus.LimitExceeded": "Limite dépassée",
-  "About.Publisher": "Développeur / Éditeur",
+  "About.Publisher": "Métadonnées de l’éditeur (non vérifiées)",
+  "About.SignatureStatus": "Signature numérique",
+  "About.SignaturePublisher": "Éditeur du certificat",
+  "About.Signature.Checking": "Vérification de la signature...",
+  "About.Signature.Trusted": "Signature fiable vérifiée",
+  "About.Signature.NotTrusted": "Aucune signature fiable vérifiée",
+  "About.Signature.Unavailable": "Indisponible",
+  "About.Signature.TrustedHint": "Windows a vérifié la signature Authenticode et la chaîne de confiance de l’exécutable.",
+  "About.Signature.NotTrustedHint": "Windows n’a pas pu établir la confiance de la signature. Code : {0}"
   "About.ProductDescription": "Une plateforme de gestion intégrée réunissant la finance, les stocks, les ventes, les achats, les points de vente, la fabrication, les ressources humaines et la gestion client.",
   "About.Ticker": "Comptabilité   •   Stocks   •   Ventes   •   Achats   •   Point de vente   •   Fabrication   •   Ressources humaines   •   CRM   •   Rapports"
 }
