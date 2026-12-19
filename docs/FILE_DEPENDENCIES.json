@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "54d1f29723c95d3fcf33e35b174b518f69511cf1",
+  "generated_from_commit": "d8c6cbf7f0bf975c709c56bcdc70a22a1b2f9465",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -925,10 +925,10 @@
     },
     {
       "path": "app/SvcApp/DtExS.cs",
-      "bytes": 182480,
-      "lines": 3501,
-      "sha256": "3d7502fa2886adaf315b48c3fba9527ad07693e7b969d44ab75e56975584006e",
-      "git_blob": "2d3995f8e9ff6d2aa7cd68e8c8f3791e2fce5fdd",
+      "bytes": 183026,
+      "lines": 3519,
+      "sha256": "3be7a2249b2ff921e34044542402622b3ee7a2abb3aaa424479a4b6809f6b7ea",
+      "git_blob": "1d3a7495c251c205fbe101ddc2058c7566960453",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "A user-facing export item backed by a known business table."
@@ -4487,8 +4487,8 @@
       "path": "docs/FILE_DEPENDENCIES.json",
       "bytes": 755152,
       "lines": 17613,
-      "sha256": "0d017aa502e245e0147d3292d5abd5a2c71356eb187441b151707d6bc1a59f6a",
-      "git_blob": "1fe604a11e67501b73a02c7b11dc92c8a526cf20",
+      "sha256": "f37d597cb0d2d6e7ffad58a5cd8f32f4a067aa2f850d4bceaee717a3f1894dab",
+      "git_blob": "46d1a3ed533d26aa594b07132adf16ab52612c19",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4497,8 +4497,8 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2659,
       "lines": 59,
-      "sha256": "ffccf141dbe4b5a9b2f95bbd8bc5166cbf397e2453f5556f6b05491c323b7883",
-      "git_blob": "ea1acd6352bfbf14f911fd4d6a8cf5e7a936ad30",
+      "sha256": "9c73438ffa0d54cbb427fc94ef15068d00045712eebe1c0db11f1689fdd86527",
+      "git_blob": "5b5ba4f95bac18acf2ed44b32e736f69e10413aa",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
@@ -4507,8 +4507,8 @@
       "path": "docs/FILE_INDEX.md",
       "bytes": 258488,
       "lines": 1012,
-      "sha256": "670ea7d277713123b9020831a7b7274e2c5fcc01bf781507d22dd7ff4af0b2fb",
-      "git_blob": "102d9e55f37e1d439868eccd03a50e6b381511ec",
+      "sha256": "375d9ad25e69716e2f4bad24ae8cad74931026f598da57102882223c621d7852",
+      "git_blob": "9b8a7015e488441db0b0da63b658e4d269eed522",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
@@ -4517,8 +4517,8 @@
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "bytes": 410677,
       "lines": 13328,
-      "sha256": "b2718467e909d87faa6b156e3b1de78349f5ca1da92c17fb94ac781cd1f591bc",
-      "git_blob": "e7e4e5e03589ef8c7e49caaf014f9fd464797238",
+      "sha256": "06fb76a21601d9dcf66b9b6624bcbb7dc795cc457e79557af9c3bf900f220d0d",
+      "git_blob": "7a43ce5b2c31c0e6d2db70acac87f9bb76002c90",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -7465,10 +7465,10 @@
     },
     {
       "path": "tests/Kern.Tests/DtExT.cs",
-      "bytes": 55390,
-      "lines": 1098,
-      "sha256": "3db2245d0fff42eb9f410654bea97125808179f101cfdb945461a5fd4ee03a89",
-      "git_blob": "382b07fa004d024b324e5e71212beef61d497c7f",
+      "bytes": 56599,
+      "lines": 1121,
+      "sha256": "8732f0989dc968c81bdce9688dc71d05bd53273c5d988882781a0fd7abd981fa",
+      "git_blob": "fda854570a90599a50aeeb9a6c8d60f77597472b",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Fix Phase Step 10 — data-exchange safety facts (sweep DX-01..DX-06): * the dataset catalog resolves ONLY to real, company-scoped tables; * imports are gated on DATA.IMPORT in the service layer (DATA-4004) and leave a durable security-audit "
