@@ -875,7 +875,7 @@ public class DataExchangeStep10Tests
         await File.WriteAllTextAsync(path, "not a valid encrypted package");
         try
         {
-            await Assert.ThrowsAnyAsync<Exception>(() =>
+            await Assert.ThrowsAsync<InvalidDataException>(() =>
                 SteiSvc.ImportAsync(path, "password123", simulation: false));
             var failureAudit = db.Scalar("SELECT details FROM security_audit_log WHERE event_type = 'DATA_IMPORT_FAILED' ORDER BY security_audit_id DESC LIMIT 1");
             Assert.Contains("STEI full package", failureAudit);
