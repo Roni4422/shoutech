@@ -559,6 +559,7 @@ public class DataExchangeStep10Tests
         using var db = await MigratedDbAsync();
         PointAppAt(db.Path);
         SeedCompanyAndMaterial(db);
+        db.Exec("INSERT INTO itm_grp (itm_grp_id, company_id, itm_grp_code, group_name, group_name_en, status, is_deleted) VALUES (10, 'C1', 'GRP-01', 'Group One', 'Group One', 'Active', 0)");
         var xlsx = WriteWorkbook(db.Root,
             [
                 "Name", "Item No", "Internal ID", "Group Code", "Item Type",
