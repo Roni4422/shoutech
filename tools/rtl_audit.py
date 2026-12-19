@@ -80,6 +80,10 @@ ALLOW = {
     # LTR by design; the Arabic name field beside it follows the
     # central alignment.
     ("WhsWin.xaml", 'TextAlignment="Left"'): "English-name field is LtrContent",
+    # About-window technical identifiers remain LTR; footer actions mirror the shell direction.
+    ("AboutWin.cs", "FlowDirection.LeftToRight"): "Latin technical metadata is intentionally LTR",
+    ("AboutWin.cs", "TextAlignment.Left"): "Latin technical metadata is intentionally LTR",
+    ("AboutWin.cs", "HorizontalAlignment.Right"): "footer action group is mirrored for RTL",
 }
 
 CLASS_RE = re.compile(r"class\s+(\w+)\s*:\s*([A-Za-z0-9_, ]+)")
@@ -554,6 +558,10 @@ def classify_pin(path, lines, i, line):
     """Return the sanction reason for a pin, or None if unclassified."""
     name = path.name
     window = "\n".join(lines[max(0, i - 8): i + 1])
+    if name == "AboutWin.cs" and ("FlowDirection.LeftToRight" in line or "TextAlignment.Left" in line):
+        return "Latin technical metadata is intentionally LTR; labels and shell direction remain inherited"
+    if name == "AboutWin.cs" and "FlowDirection ==" in line:
+        return "footer actions mirror the active shell direction"
     # A base setter is direction-aware only when its own style block
     # immediately carries FlowDirection data triggers that remap the
     # same alignment for RightToLeft (CatWin field/search styles,
