@@ -1341,6 +1341,8 @@ public partial class DatWin : BaseWin, IWindowMode
                         return;
                     }
 
+                    ImportStageGrid.CommitEdit(DataGridEditingUnit.Cell, true);
+                    ImportStageGrid.CommitEdit(DataGridEditingUnit.Row, true);
                     var importPreview = await DataExportSvc.PreviewExcelAsync(path, importOption,
                         columnMappings: GetSelectedColumnMappings(),
                         replaceMode: ImportReplaceRadio?.IsChecked == true);
