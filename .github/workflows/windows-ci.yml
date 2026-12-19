@@ -55,6 +55,14 @@ jobs:
       - name: Audit main dashboard layout and personalization
         run: python tools/main_dashboard_audit.py
 
+      - name: Build SecEng runtime library
+        shell: pwsh
+        run: |
+          cmake -S sec -B build/sec -A x64 -DBUILD_TESTING=ON
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          cmake --build build/sec --config Release --parallel
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
       - name: Setup .NET
         uses: actions/setup-dotnet@v5
         with:
@@ -116,13 +124,9 @@ jobs:
       - name: Test device identity agent primitives
         run: dotnet run --project tools/StDevId/StDevId.csproj --configuration Release --no-build -- --self-test
 
-      - name: Build SecEng and run native license rejection test
+      - name: Run native SecEng license rejection test
         shell: pwsh
         run: |
-          cmake -S sec -B build/sec -A x64 -DBUILD_TESTING=ON
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          cmake --build build/sec --config Release --parallel
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           ctest --test-dir build/sec -C Release --output-on-failure
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
