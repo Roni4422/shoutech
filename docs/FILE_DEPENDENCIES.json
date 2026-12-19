@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "4919cf9be85bcc7e583e92f95d14586f6dca9529",
+  "generated_from_commit": "a01c2ac03fa20c799d3f5004f297d2bfae61a437",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -1415,10 +1415,10 @@
     },
     {
       "path": "app/SvcApp/Rpt.cs",
-      "bytes": 249115,
+      "bytes": 249156,
       "lines": 4393,
-      "sha256": "b7afd6ee3de0dcc9f39b60b066a48c6e0d13c19e1e04082d9e3e0a7c34ad8ac1",
-      "git_blob": "ed941b9597d34438b52c9932d8a3691bae823f74",
+      "sha256": "19f4da93dd6a2a5aa9ffb766ffd394d1dbf639ff3b12be168cf3b6119388e004",
+      "git_blob": "06b13b91ad054567a80df1a6f7268413f0d96422",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Sales report filter set (S2-R1): master codes collected by the Customer/Rep/CostCenter/Currency filter kinds; null/empty means \"all\". Customer matches sales_documents.party_code, Currency matches currency_code; Rep and CostCenter match the "
@@ -4525,40 +4525,40 @@
     },
     {
       "path": "docs/FILE_DEPENDENCIES.json",
-      "bytes": 756888,
-      "lines": 17649,
-      "sha256": "53a2617b9e6319ff0405333f276299b91a8afe845d0d1e472d3c05e34a954017",
-      "git_blob": "95326a43b0b9baef0f55d258edf4a85eb21dcd8c",
+      "bytes": 758806,
+      "lines": 17693,
+      "sha256": "bdf859ba22b4b1d7c7522f7af847034277bed55e7d0a73317a967bc20a86df42",
+      "git_blob": "f34a4dc715d08d4d0b1999f96a5859e852dda9d0",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
     },
     {
       "path": "docs/FILE_IMPACT_REPORT.md",
-      "bytes": 2659,
+      "bytes": 2671,
       "lines": 59,
-      "sha256": "78cff35eb0ec44d0164fffa999d8166aaf839ce9ac77a76427be6f989c669957",
-      "git_blob": "bce2cad27c07d7fc1e315c305386e189026a6a3e",
+      "sha256": "fdc5861ad8ea953b66dc751333c6dec74a9b208e8f4a5b48cbdb33b70fea8740",
+      "git_blob": "b75b82efaf30c8cff0b97e7af0243b1992bd2e90",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
     },
     {
       "path": "docs/FILE_INDEX.md",
-      "bytes": 259191,
-      "lines": 1015,
-      "sha256": "a6beb67a4de8b607f57c14df7b8cbdaed9e774b817a4d51896a2ea8f1d526fb7",
-      "git_blob": "ac22d12381082a73c1db287b859deea33342d9fb",
+      "bytes": 260015,
+      "lines": 1019,
+      "sha256": "4050485e58e6376f16d6f24276d1e320f94f5cff393b8930064945a2995a6819",
+      "git_blob": "96dc78a44e46949d7dae4b36cb580d846779a966",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
     },
     {
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
-      "bytes": 411489,
-      "lines": 13354,
-      "sha256": "bf8df0ec09cd071b1bfea68ba38bb1b19eeef6ac4403b1442ebc58b3a620a23d",
-      "git_blob": "9e92c81b4dd4e188f07b42ffb38af963e2ea10ef",
+      "bytes": 435820,
+      "lines": 13958,
+      "sha256": "7ca75dff2fc65ba4912f0cb8c9b34233286f4f4501e422ec7664ad3424c40c87",
+      "git_blob": "8c95593c32bba31d7e513bae3ef61157d05da9f4",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -7575,10 +7575,10 @@
     },
     {
       "path": "tests/Kern.Tests/FinMetricEngineT.cs",
-      "bytes": 3390,
+      "bytes": 3395,
       "lines": 94,
-      "sha256": "928e1e38504f7dbf45aa2b38d7003fee7cd636ad7b4d385e0388ea8ba20522b6",
-      "git_blob": "2a7a7ca5d424e6805f330883013f4450af37af82",
+      "sha256": "de1987e9538398e765566ef7355fa36170eb25d5d99b2485bf4ce341b8c18c6e",
+      "git_blob": "d4ecf8821eee5aa08848f067ec47d54fac82e155",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Declares FinMetricEngineT"
@@ -7595,20 +7595,20 @@
     },
     {
       "path": "tests/Kern.Tests/GccPackT.cs",
-      "bytes": 4576,
+      "bytes": 4580,
       "lines": 119,
-      "sha256": "4bd19ebe94112225e2e7efeb0bf0f70a119f255abf526b96d91d70e2e92221a1",
-      "git_blob": "76199764702409f6c16f4d3df319bccd3b434fd1",
+      "sha256": "dd1198c7bd87737d9b922c60345fd36df12fe92fd0bea6a890b0fc85c1b92a7a",
+      "git_blob": "baaa4664e90d056aa88df71a10c3e258dd30f156",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Declares GccPackTests"
     },
     {
       "path": "tests/Kern.Tests/GlPstT.cs",
-      "bytes": 44844,
+      "bytes": 44874,
       "lines": 882,
-      "sha256": "c5674e4ae4de60df5f8f12b293ce44ca0d4578d983f423efb7df80fceb4417bc",
-      "git_blob": "d60c2e5f9b011e6deeec93fa636de27c2ee5ba27",
+      "sha256": "a3a400c2950c7382626f964b3441311cc61fa17b4b18df1bc883fd0e80cf8b99",
+      "git_blob": "12057c0c71d21e639fe6d18636268f61abaabdf2",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Fix Phase Step 3 — real GL posting for operational documents (sweep J-2 + J-3). Pins, against real migrated SQLite databases: * posting a sales / purchase invoice, sales / purchase return or POS sale through InvRepo creates a REAL, balanced"
@@ -7805,10 +7805,10 @@
     },
     {
       "path": "tests/Kern.Tests/MtCdTt.cs",
-      "bytes": 26693,
-      "lines": 600,
-      "sha256": "df2e917f6901ea3884053d821c2413b3b8eb91f08962d820dc81c42489a098f6",
-      "git_blob": "9a93189f19eaf2d8e13df12448ee02e43c29daf8",
+      "bytes": 26638,
+      "lines": 599,
+      "sha256": "bae668005fc19a692a9c211d4def407926e41c36788f2ddc60c0513565c9b70b",
+      "git_blob": "86fc30c5d1c78ec6e0ad157d65c2ed31a504f33b",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Material-card persistence round-trip facts (owner audit, 2026-11-17): every field the card collects must come back from MatRepo.LoadById unchanged, and one material's child rows (specifications, extra barcodes, price lines, suppliers) must "
@@ -7955,10 +7955,10 @@
     },
     {
       "path": "tests/Kern.Tests/PstCmT.cs",
-      "bytes": 32502,
+      "bytes": 32512,
       "lines": 636,
-      "sha256": "7e404d80f06f9425f930dd47d9476203d28b1233639f3a4ec826783dcd651c8b",
-      "git_blob": "c7ecdc0277c1783a237420b2d0f2fc9f07112a56",
+      "sha256": "aa29ba6f89b48d018bbe0226312752b0ad408a6bce1de9189bc64b51fc845c79",
+      "git_blob": "7c12a6a6af8885e5d130e8d3e0dfd0a0b50b6a11",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Phase A2 — posting completeness: 1) JournalService.UpdateDraftAsync edits drafts (header + lines, audited) and refuses posted entries with ACC-5005. 2) Party credit limits block invoice posting with ACC-5006, both on the sales-chain post pa"
@@ -8145,20 +8145,20 @@
     },
     {
       "path": "tests/Kern.Tests/Unt1.cs",
-      "bytes": 52816,
+      "bytes": 52916,
       "lines": 1049,
-      "sha256": "0f0c4738f9c1e1f7e62b7cff229d650e8d1b933c0deb3ddcebbf0fe1a9313cd3",
-      "git_blob": "b2b25ae46c3178e72343d1426c90a50ed46f7bf8",
+      "sha256": "7cc58e4e27d9f5973ca9d7938dd751cd8dac6bbe373e3ce4d6b3da7073e4dc87",
+      "git_blob": "1991669102085c3dd95ad772c613155723a6a6fb",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Declares UnitTest1"
     },
     {
       "path": "tests/Kern.Tests/UntPsT.cs",
-      "bytes": 20480,
+      "bytes": 20510,
       "lines": 448,
-      "sha256": "02b96ac8f4b5bd7a78d825cd6a6b0522c82751e5bc718175e37ec937b1952f52",
-      "git_blob": "0adb3ea157affc0a8ec4c8d8ec4eda9510704f95",
+      "sha256": "ba903b367c6abc910ac226d95e050d71e6f7ec97bf79db42b8f75b7cb2f7cfef",
+      "git_blob": "ad8d488ed8e4d4513759794a2c69e8f6ed2a308d",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Unit-equivalent posting facts (owner definition, 2026-11-17): stock is kept in the material's first (base) unit; a document line entered in another unit moves qty x equivalent(that unit). The material below is stocked in kg (base, equivalen"
@@ -8175,20 +8175,20 @@
     },
     {
       "path": "tests/Kern.Tests/ValEnT.cs",
-      "bytes": 17889,
+      "bytes": 17924,
       "lines": 392,
-      "sha256": "77103692d170e3c08b4f90bbbd6069017751c8ed3e1a7f55e3c29c9e070ed6c8",
-      "git_blob": "a22c961b33fff970d3800e385f73056c771a9da9",
+      "sha256": "f9ee569369808fcf84896b22e8562d324b6828944c070e89a6ccea5d4f13f4ad",
+      "git_blob": "14d256e59073523c9c8fcbb8570dc7dd04d5dbe1",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Fix Phase Step 6 — valuation unification (Phase B migration 053). Pins, against real migrated SQLite databases: * the pure ValuationMath invariants (weighted average, FIFO/LIFO layer order, residue absorption, negative-layer settlement); * "
     },
     {
       "path": "tests/Kern.Tests/WthTxT.cs",
-      "bytes": 24062,
+      "bytes": 24082,
       "lines": 359,
-      "sha256": "7b299ab52bfcb4aed3ef1b08f1752a24b7b6035ef32a9a1cbd53dde0195bfa20",
-      "git_blob": "f533f43a01775ccbe7658d8848799187dffef1d0",
+      "sha256": "225d4d32d5e416ead6ae4bc780659b1d2a3303584d3ef320ac3b5646222a1f62",
+      "git_blob": "cc52705c7b9eebfe799d7c62fa987ab7cbd13709",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "W1 — Withholding tax / TDS (migration 114). The same scenarios are EXECUTED headlessly on Linux by tools/W1Harness (36/36 PASS, see docs/PURCHASE_CYCLE_COMPLETION.md §4 W1); these facts are the Windows-suite mirror (execution owed on Window"
@@ -9717,6 +9717,7 @@
       "app/SvcApp/Activation.cs",
       "app/SvcApp/AiSvc.cs",
       "app/SvcApp/AppHost.cs",
+      "app/SvcApp/AppHost.Registration.cs",
       "app/SvcApp/Auth.cs",
       "app/SvcApp/Backup.cs",
       "app/SvcApp/BatSrC.cs",
@@ -9997,6 +9998,7 @@
       "app/VwMdl/ModWsVM.cs",
       "app/VwMdl/PrmWinVM.cs",
       "app/VwMdl/RbnVM.cs",
+      "build/ShouTech.sln",
       "cfg/appset.json",
       "dba/crm.sys",
       "dba/DBChart.md",
@@ -10371,6 +10373,7 @@
       "svc/svc.csproj",
       "svc/WebSig.cs",
       "tests/Kern.Tests/AiSvcTests.cs",
+      "tests/Kern.Tests/AppHostDiRegistrationTests.cs",
       "tests/Kern.Tests/BcdT.cs",
       "tests/Kern.Tests/BdGdT.cs",
       "tests/Kern.Tests/BsCcyT.cs",
@@ -10538,6 +10541,7 @@
       "app/InvDoc.cs",
       "app/LocRes/Loc.cs",
       "app/SvcApp/AppHost.cs",
+      "app/SvcApp/AppHost.Registration.cs",
       "app/SvcApp/Auth.cs",
       "app/SvcApp/Data.cs",
       "app/SvcApp/DlgSvc.cs",
@@ -10561,8 +10565,7 @@
       "src/Infra/AccStR.cs",
       "src/Infra/GlPosting.cs",
       "src/Infra/JrnRp.cs",
-      "src/Infra/PartyLedger.cs",
-      "tools/SqlMig/Program.cs"
+      "src/Infra/PartyLedger.cs"
     ],
     "docs/FILE_INDEX.md": [
       "app/AppConfig.cs",
@@ -10630,6 +10633,7 @@
       "app/SvcApp/Activation.cs",
       "app/SvcApp/AiSvc.cs",
       "app/SvcApp/AppHost.cs",
+      "app/SvcApp/AppHost.Registration.cs",
       "app/SvcApp/Auth.cs",
       "app/SvcApp/Backup.cs",
       "app/SvcApp/BatSrC.cs",
@@ -10910,6 +10914,7 @@
       "app/VwMdl/ModWsVM.cs",
       "app/VwMdl/PrmWinVM.cs",
       "app/VwMdl/RbnVM.cs",
+      "build/ShouTech.sln",
       "cfg/appset.json",
       "dba/crm.sys",
       "dba/DBChart.md",
@@ -11284,6 +11289,7 @@
       "svc/svc.csproj",
       "svc/WebSig.cs",
       "tests/Kern.Tests/AiSvcTests.cs",
+      "tests/Kern.Tests/AppHostDiRegistrationTests.cs",
       "tests/Kern.Tests/BcdT.cs",
       "tests/Kern.Tests/BdGdT.cs",
       "tests/Kern.Tests/BsCcyT.cs",
@@ -11475,6 +11481,7 @@
       "app/SvcApp/Activation.cs",
       "app/SvcApp/AiSvc.cs",
       "app/SvcApp/AppHost.cs",
+      "app/SvcApp/AppHost.Registration.cs",
       "app/SvcApp/Auth.cs",
       "app/SvcApp/Backup.cs",
       "app/SvcApp/BatSrC.cs",
@@ -11929,6 +11936,7 @@
       "svc/svc.csproj",
       "svc/WebSig.cs",
       "tests/Kern.Tests/AiSvcTests.cs",
+      "tests/Kern.Tests/AppHostDiRegistrationTests.cs",
       "tests/Kern.Tests/BcdT.cs",
       "tests/Kern.Tests/BdGdT.cs",
       "tests/Kern.Tests/BsCcyT.cs",
@@ -12998,6 +13006,12 @@
     ],
     "app/SvcApp/AiSvc.cs": [
       "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md",
+      "docs/FILE_SEMANTIC_DEPENDENCIES.json"
+    ],
+    "app/SvcApp/AppHost.Registration.cs": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_IMPACT_REPORT.md",
       "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
@@ -14663,6 +14677,8 @@
       "DEV.md",
       "docs/ARCHITECTURE.md",
       "docs/FILE_ABBR.md",
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md",
       "docs/STRUCTURE_AUDIT.md",
       "README.md"
     ],
@@ -16753,6 +16769,11 @@
       "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
+    "tests/Kern.Tests/AppHostDiRegistrationTests.cs": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md",
+      "docs/FILE_SEMANTIC_DEPENDENCIES.json"
+    ],
     "tests/Kern.Tests/BcdT.cs": [
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md",
@@ -17478,7 +17499,6 @@
     "tools/SqlMig/Program.cs": [
       "docs/DBA_SCHEMA_OWNERSHIP_AUDIT.md",
       "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_IMPACT_REPORT.md",
       "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "docs/SCHEMA_AUDIT_PHASE1.md"
