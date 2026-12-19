@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "ddb550be74cb9c74cbf3476abf99640dab23d095",
+  "generated_from_commit": "87b60c935fb19f6788315e318ca91b7c3824fded",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -925,10 +925,10 @@
     },
     {
       "path": "app/SvcApp/DtExS.cs",
-      "bytes": 178863,
-      "lines": 3449,
-      "sha256": "26bd3d671ad6b1e64dabf7a84d213af73abac846b7b286826f10651a5cf9f88b",
-      "git_blob": "5c9bb5cce32a9cc2321eb221f28ee94155465950",
+      "bytes": 178759,
+      "lines": 3444,
+      "sha256": "198ec6dddf403e248cd98155326476a19d35ee19281cf09ae6264d6e7a8ef13e",
+      "git_blob": "7cbc33d2de3238939c30fda50f8d9bdedffee8aa",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "A user-facing export item backed by a known business table."
@@ -4487,8 +4487,8 @@
       "path": "docs/FILE_DEPENDENCIES.json",
       "bytes": 755152,
       "lines": 17613,
-      "sha256": "49c367a15c01590fdeef6da80539b142f921b2b864cc9f4c550bef10675aff6f",
-      "git_blob": "d54342c0d4b7d34c755b915ddb8ecca437dd82b7",
+      "sha256": "880aa6418dba2047b94adac3047a9fc3afa6d0cc182822bb08b05fb91628000d",
+      "git_blob": "988444144489384af42d35a51932d9f826791407",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4497,8 +4497,8 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2659,
       "lines": 59,
-      "sha256": "a888fd24bef23b224c56393e5b7a582bb421933a338972fb913de8ba3fcf8da5",
-      "git_blob": "29588d3ee3f0ddf9b8f7773be44f5ac07104d8cb",
+      "sha256": "435b47a1f634b54ff59255b3a85481f1019dd6be1725686f9e315eb18b495d97",
+      "git_blob": "5dfd381b41e0bc0a965c90df29dc8ca512a0e5ae",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
@@ -4507,8 +4507,8 @@
       "path": "docs/FILE_INDEX.md",
       "bytes": 258488,
       "lines": 1012,
-      "sha256": "c72470073a668ade0c94793d504e1ba486e806c171f0ea9a01863e1113a8d830",
-      "git_blob": "68aff12308b572ad4374cabaab9cdbc253495b47",
+      "sha256": "d28a22574539c12de0e76045cd584c063a8857536c513e4383827daf0f6a8072",
+      "git_blob": "f0eca6f68971c9836c0d4190e784e32d6e308df1",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
@@ -4517,8 +4517,8 @@
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "bytes": 410677,
       "lines": 13328,
-      "sha256": "6d9c996f5acf0da11e2b05d51509f8e1607f4a5281ad9d21c9935a15e11d80d6",
-      "git_blob": "f389869b7936e404e11de4bd4693235d210b52be",
+      "sha256": "a100fd4c15f90073f63bf355bd95e55de53708266d2b7b88eeee4cafac8be0e1",
+      "git_blob": "c4c959620fe5b4c9f2aadf91ad5bed33cfc2e46c",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
