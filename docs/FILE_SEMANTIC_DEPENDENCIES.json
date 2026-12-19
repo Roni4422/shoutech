@@ -1,12 +1,12 @@
 {
   "schema_version": 3,
-  "generated_from_commit": "9060933da754200b97e3b3c75f408c8009210ef6",
+  "generated_from_commit": "b054c22de1326dbb2bb255219a99c152cf9e2ccc",
   "analyzer": "Roslyn C# semantic symbol binding, WPF XAML class/resource/source references, and local C/C\u002B\u002B include resolution",
   "scope": {
     "csharp_files": 532,
     "xaml_files": 31,
     "native_files": 25,
-    "resolved_symbol_nodes": 631661,
+    "resolved_symbol_nodes": 631667,
     "csharp_files_included": "All tracked C# source files across the repository, including app/, src/, tests/, tools/, svc/, dev/ and root entry points. Historical archive snapshots and generated build output are excluded.",
     "limitation": "Best-effort cross-project Roslyn binding plus local C/C\u002B\u002B include resolution. Unresolved external/package/WPF symbols, project-specific build constants, conditional includes and compiler include paths may prevent some bindings. Reflection, runtime DI registration, generated code, dynamic resource keys and runtime-composed paths may be absent."
   },
@@ -1541,6 +1541,7 @@
       "app/Views/LookupSuggest.cs",
       "app/Views/MatCard.xaml.cs",
       "app/Views/OptWin.cs",
+      "app/Views/RptBase.cs",
       "app/Views/WhsWin.xaml.cs",
       "src/Dom/AppError.cs",
       "src/Dom/ErrorCodes.cs",
@@ -9152,6 +9153,7 @@
       "app/Views/RptBase.cs"
     ],
     "app/Views/RptBase.cs": [
+      "app/Views/BaseWin.cs",
       "app/Views/CloAcW.cs",
       "app/Views/CrmFunnelWin.cs",
       "app/Views/GrniWin.cs",
