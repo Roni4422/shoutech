@@ -215,9 +215,9 @@ namespace Kern.Tests
                 "INV:StockTransfer:replay-test");
 
             Assert.Equal(8m, ctx.ScalarDecimal(
-                "SELECT available_qty FROM cls_stock_balances WHERE warehouse_id=1 AND cls_id=1;"));
+                "SELECT available_qty FROM cls_stock_balances WHERE warehouse_id=1 AND material_id=1;"));
             Assert.Equal(2m, ctx.ScalarDecimal(
-                "SELECT available_qty FROM cls_stock_balances WHERE warehouse_id=2 AND cls_id=1;"));
+                "SELECT available_qty FROM cls_stock_balances WHERE warehouse_id=2 AND material_id=1;"));
 
             ctx.Execute("UPDATE warehouses SET is_active=0 WHERE company_id='TEST-EQUIV' AND warehouse_id=2;");
 
@@ -227,9 +227,9 @@ namespace Kern.Tests
 
             Assert.Equal(firstDocumentNo, replayDocumentNo);
             Assert.Equal(8m, ctx.ScalarDecimal(
-                "SELECT available_qty FROM cls_stock_balances WHERE warehouse_id=1 AND cls_id=1;"));
+                "SELECT available_qty FROM cls_stock_balances WHERE warehouse_id=1 AND material_id=1;"));
             Assert.Equal(2m, ctx.ScalarDecimal(
-                "SELECT available_qty FROM cls_stock_balances WHERE warehouse_id=2 AND cls_id=1;"));
+                "SELECT available_qty FROM cls_stock_balances WHERE warehouse_id=2 AND material_id=1;"));
             Assert.Equal(2m, ctx.ScalarDecimal(
                 "SELECT COUNT(*) FROM cls_stock_movements WHERE document_no='" + firstDocumentNo + "';"));
         }
@@ -303,7 +303,7 @@ namespace Kern.Tests
             }
 
             public decimal BalanceQty() =>
-                ScalarDecimal("SELECT available_qty FROM cls_stock_balances WHERE cls_id=1");
+                ScalarDecimal("SELECT available_qty FROM cls_stock_balances WHERE material_id=1");
 
             public void Execute(string sql)
             {
@@ -368,7 +368,7 @@ namespace Kern.Tests
                           ('TEST-EQUIV', 'MAT-EQ', 'Equivalent test', 1, 0, 0,
                            'kg', 1, 'g250', 0.25, $json);
                         INSERT INTO cls_stock_balances
-                          (company_id, warehouse_id, cls_id, available_qty, reserved_qty,
+                          (company_id, warehouse_id, material_id, available_qty, reserved_qty,
                            average_cost, last_cost, is_deleted)
                         VALUES
                           ('TEST-EQUIV', 1, 1, $qty, 0, $avg, $avg, 0);
