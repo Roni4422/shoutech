@@ -21,6 +21,7 @@ public static class GridLayoutBehavior
     {
         public required string Scope { get; init; }
         public bool Restoring { get; set; }
+        public bool Restored { get; set; }
         public bool SaveQueued { get; set; }
         public HashSet<DataGridColumn> Hooked { get; } = new();
     }
@@ -48,12 +49,13 @@ public static class GridLayoutBehavior
         grid.Loaded += (_, _) =>
         {
             ApplyBoundaryLayout(grid);
-            Restore(grid, state);
+            RestoreWhenReady(grid, state);
             HookColumns(grid, state);
         };
         grid.LayoutUpdated += (_, _) =>
         {
             ApplyBoundaryLayout(grid);
+            RestoreWhenReady(grid, state);
             HookColumns(grid, state);
         };
         DependencyPropertyDescriptor.FromProperty(FrameworkElement.FlowDirectionProperty, typeof(DataGrid))
@@ -66,7 +68,7 @@ public static class GridLayoutBehavior
         if (grid.IsLoaded)
         {
             ApplyBoundaryLayout(grid);
-            Restore(grid, state);
+            RestoreWhenReady(grid, state);
             HookColumns(grid, state);
         }
     }
@@ -92,6 +94,17 @@ public static class GridLayoutBehavior
 
         if (!hasUserSizedColumns)
             visibleColumns[^1].Width = new DataGridLength(1, DataGridLengthUnitType.Star);
+    }
+
+    private static void RestoreWhenReady(DataGrid grid, GridState state)
+    {
+        // Some report and lookup grids create their columns after Loaded.
+        // Defer preference restoration until those dynamic columns exist.
+        if (state.Restored || grid.Columns.Count == 0)
+            return;
+
+        Restore(grid, state);
+        state.Restored = true;
     }
 
     private static void Restore(DataGrid grid, GridState state)
