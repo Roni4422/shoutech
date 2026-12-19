@@ -55,7 +55,8 @@ public static class ExecutableSignatureVerifier
                 ProviderFlags = 0x00000080 | 0x00001000
             };
 
-            var status = WinVerifyTrust(IntPtr.Zero, ref AuthenticodePolicy, ref trustData);
+            var actionIdentifier = AuthenticodePolicy;
+            var status = WinVerifyTrust(IntPtr.Zero, ref actionIdentifier, ref trustData);
             try
             {
                 if (status != 0)
@@ -68,7 +69,8 @@ public static class ExecutableSignatureVerifier
             finally
             {
                 trustData.StateAction = 2;
-                _ = WinVerifyTrust(IntPtr.Zero, ref AuthenticodePolicy, ref trustData);
+                actionIdentifier = AuthenticodePolicy;
+                _ = WinVerifyTrust(IntPtr.Zero, ref actionIdentifier, ref trustData);
             }
         }
         catch (Exception)
