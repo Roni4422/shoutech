@@ -2073,7 +2073,9 @@ public static class DataExportSvc
                 for (var i = 0; i < keyColumns.Count; i++)
                 {
                     raw[i] = reader.IsDBNull(i) ? null : reader.GetValue(i);
-                    parts[i] = raw[i]?.ToString() ?? string.Empty;
+                    parts[i] = raw[i] is null
+                        ? string.Empty
+                        : Convert.ToString(raw[i], CultureInfo.InvariantCulture) ?? string.Empty;
                 }
                 if (!keep.Contains(string.Join("\u001f", parts)))
                     toRemove.Add(raw);
