@@ -1130,7 +1130,8 @@ public static class DataExportSvc
             // may leave harmless gaps in generated surrogate IDs. No business rows
             // or imported values are committed; gaps are preferable to disabling
             // row-level validation on PostgreSQL.
-            if (!replaceMode && option.Policy == DatasetImportPolicy.Master)
+            if (!replaceMode && option.Policy == DatasetImportPolicy.Master &&
+                sheet.Rows.Count <= MaxIsolatedPreviewRows)
             {
                 var rowIssues = new List<ExcelImportPreviewIssue>();
                 var readyRows = 0;
@@ -2506,6 +2507,7 @@ public static class DataExportSvc
 
     private const long MaxExcelImportArchiveBytes = 100L * 1024 * 1024;
     private const int MaxExcelImportRows = 100_001;
+    private const int MaxIsolatedPreviewRows = 250;
     private const int MaxExcelImportColumns = 512;
     private const long MaxExcelImportCells = 5_000_000;
 
