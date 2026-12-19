@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "a90358a8e1823f5935c172587cf2f1f7ca16833d",
+  "generated_from_commit": "7e5a4dc222bae9ad21e6dadf2766d794204e8190",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -1705,10 +1705,10 @@
     },
     {
       "path": "app/Views/AboutWin.cs",
-      "bytes": 15470,
+      "bytes": 15477,
       "lines": 343,
-      "sha256": "08e5e35360cb09f345a74a02a43544fe5be23a2af9010a574daed742c0aa5775",
-      "git_blob": "a558774fe3dcd0625944a49e3e8c8f1cb6c27225",
+      "sha256": "b4aa0b15a061367a8ad80a6e8802d06af0c00b8409af1f6e6d859328dfc3b85d",
+      "git_blob": "d59ecdaf31181bc92c21e56b7d37a1bb0d6247f4",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Product identity and installation information. Values are read from assembly metadata, the active shell context, and the live entitlement snapshot."
@@ -4495,10 +4495,10 @@
     },
     {
       "path": "docs/FILE_DEPENDENCIES.json",
-      "bytes": 755152,
-      "lines": 17613,
-      "sha256": "524b547a2dfb09704750934c3306a6d69c463b62b671afe485150269e635c3af",
-      "git_blob": "80528e28e3f9758ee5b5b05f9f393c5fe6762934",
+      "bytes": 755707,
+      "lines": 17623,
+      "sha256": "c300f0ad7074f8e79a39e7f8f0cb974fea4b65c6f5941b4a3b02b358b0d5b559",
+      "git_blob": "61fc56a38490e378a218bd2d1fedd7e9be07b14c",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4507,28 +4507,28 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2659,
       "lines": 59,
-      "sha256": "ab95bb6f4d433d7ecbb485ad818801194a57c1a31c1cdcd9409940fff431d4cd",
-      "git_blob": "f1899cd5797a8d965500122f2fa0b86027c7c920",
+      "sha256": "e02b85263b59fa581cac9570fb5b279e8bf5fd1030a21690956297a435e725fd",
+      "git_blob": "4206b845918753f1cb63b761a961106bb5b63b3a",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
     },
     {
       "path": "docs/FILE_INDEX.md",
-      "bytes": 258488,
-      "lines": 1012,
-      "sha256": "a797e1e46b70ef0077b789f39af72f16e7bd5f5860252caf736ea415100652e2",
-      "git_blob": "d547c99666f85dde53ff7cb6633fb3113cf996b0",
+      "bytes": 258787,
+      "lines": 1013,
+      "sha256": "8fe23eb4e9d70729bbb1bd64bd5feecb64e3b12679c63905a2de911f02f1e7fc",
+      "git_blob": "fe5e3d595aa92b2c83790a31103b98d811a158e4",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
     },
     {
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
-      "bytes": 410677,
-      "lines": 13328,
-      "sha256": "ca15c1aa8abdd1c3f30d97b802f22aea66f1eb7578ce5b9a54bac11684adb442",
-      "git_blob": "5a49a9d2da7c4af555fa88cec5f3fec3931368a5",
+      "bytes": 411209,
+      "lines": 13346,
+      "sha256": "02d7fb89c60356b65d6c127f9bb546e94d806e1294e321d276d541c525294c73",
+      "git_blob": "2c3e11b69397bb6617bd385dc2a46d6f4be3111f",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -9767,6 +9767,7 @@
       "app/Themes/ShRibn.xaml",
       "app/Themes/VisuId.xaml",
       "app/UsrPref.cs",
+      "app/Views/AboutWin.cs",
       "app/Views/AbtWin.cs",
       "app/Views/AccCard.xaml",
       "app/Views/AccCard.xaml.cs",
@@ -10678,6 +10679,7 @@
       "app/Themes/ShRibn.xaml",
       "app/Themes/VisuId.xaml",
       "app/UsrPref.cs",
+      "app/Views/AboutWin.cs",
       "app/Views/AbtWin.cs",
       "app/Views/AccCard.xaml",
       "app/Views/AccCard.xaml.cs",
@@ -11521,6 +11523,7 @@
       "app/Themes/ShRibn.xaml",
       "app/Themes/VisuId.xaml",
       "app/UsrPref.cs",
+      "app/Views/AboutWin.cs",
       "app/Views/AbtWin.cs",
       "app/Views/AccCard.xaml",
       "app/Views/AccCard.xaml.cs",
@@ -13465,6 +13468,11 @@
       ".github/workflows/ui-scaling-ci.yml",
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_IMPACT_REPORT.md",
+      "docs/FILE_INDEX.md",
+      "docs/FILE_SEMANTIC_DEPENDENCIES.json"
+    ],
+    "app/Views/AboutWin.cs": [
+      "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
