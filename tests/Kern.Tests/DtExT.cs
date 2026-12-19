@@ -805,6 +805,8 @@ public class DataExchangeStep10Tests
 
             Assert.Contains("safe upsert only", error.Message, StringComparison.OrdinalIgnoreCase);
             Assert.Equal(1, db.ScalarLong("SELECT COUNT(*) FROM cls WHERE company_id = 'C1' AND is_deleted = 0"));
+            var failureAudit = db.Scalar("SELECT details FROM security_audit_log WHERE event_type = 'DATA_IMPORT_FAILED' ORDER BY security_audit_id DESC LIMIT 1");
+            Assert.Contains("dataset=Products", failureAudit);
         }
         finally { AppHost.Permissions.Clear(); }
     }
@@ -859,6 +861,28 @@ public class DataExchangeStep10Tests
     }
 
     // ------------------------------------------------------------ legacy package
+
+    [Fact]
+    public async Task SteiImport_InvalidPackage_WritesFailureAudit()
+    {
+        using var db = await MigratedDbAsync();
+        PointAppAt(db.Path);
+        SeedCompanyAndMaterial(db);
+        AppHost.Permissions.GrantAllCatalogPermissions("u1");
+        AppState.CurrentUser = new UserInfo { Id = "u1", Username = "admin", CompanyId = CompanyCode };
+        AppState.SetCompany(CompanyCode, "Step10 Co", "Step10 Co", 3);
+        var path = Path.Combine(db.Root, "invalid.stei");
+        await File.WriteAllTextAsync(path, "not a valid encrypted package");
+        try
+        {
+            await Assert.ThrowsAnyAsync<Exception>(() =>
+                SteiSvc.ImportAsync(path, "password123", simulation: false));
+            var failureAudit = db.Scalar("SELECT details FROM security_audit_log WHERE event_type = 'DATA_IMPORT_FAILED' ORDER BY security_audit_id DESC LIMIT 1");
+            Assert.Contains("STEI full package", failureAudit);
+            Assert.Contains("invalid.stei", failureAudit);
+        }
+        finally { AppHost.Permissions.Clear(); }
+    }
 
     [Fact]
     public async Task SteiImport_LegacyTableInPackage_IsSkipped_NotRecreated()
