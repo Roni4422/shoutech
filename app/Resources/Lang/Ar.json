@@ -6805,5 +6805,16 @@
     "Apply": "تطبيق",
     "Portrait": "عمودي",
     "Landscape": "أفقي"
-  }
+  },
+  "DatWin.BatchPreviewPassed": "اكتمل جرد ملفات المجموعة. ستتم معالجة كل ملف صالح بصورة مستقلة.",
+  "DatWin.BatchDatasetsReady": "مجموعات البيانات الجاهزة",
+  "DatWin.BatchRowsReady": "الصفوف الجاهزة",
+  "DatWin.BatchRejectedFiles": "الملفات المستبعدة أثناء الجرد",
+  "DatWin.BatchConfirm": "هل تريد تطبيق الملفات الصالحة بصورة مستقلة؟",
+  "DatWin.BatchFileFailure": "تعذر استيراد بعض الملفات. تم التراجع عن معاملة كل ملف فاشل فقط، واستمرت معالجة بقية الملفات بصورة مستقلة.",
+  "DatWin.BatchFailureTitle": "اكتمل الاستيراد مع وجود ملفات فاشلة",
+  "DatWin.BatchImportedFiles": "الملفات المستوردة",
+  "DatWin.BatchFailedFiles": "الملفات الفاشلة",
+  "DatWin.BatchWrittenRows": "الصفوف المكتوبة",
+  "DatWin.BatchCollection": "مجموعة الملفات"
 }
