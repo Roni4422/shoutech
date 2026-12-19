@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "20c532e001d725d551342f95c039043fbc101c3d",
+  "generated_from_commit": "9060933da754200b97e3b3c75f408c8009210ef6",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -1105,10 +1105,10 @@
     },
     {
       "path": "app/SvcApp/GridLayoutBehavior.cs",
-      "bytes": 7649,
-      "lines": 201,
-      "sha256": "78565505a590586c2ef869ab290844951044823564c787ae21735cd3f0460718",
-      "git_blob": "fe17061a37e021db398152bab700cab64cb9d33c",
+      "bytes": 8033,
+      "lines": 211,
+      "sha256": "131cf16e0d780ecf1ea2614e05f3a3c3a37b946e1c73147fd2daf5e4541a6644",
+      "git_blob": "0a92f7c9174d90ae2f94c66a0dfda42cc9b88e22",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Persists every table's column order, visibility, and user-resized width in the current company/user preference bag. The owner window supplies a stable per-window grid ordinal when no explicit grid name exists."
@@ -2297,8 +2297,8 @@
       "path": "app/Views/DatWin.xaml",
       "bytes": 26335,
       "lines": 312,
-      "sha256": "ff42f0c6e8c9430a621cbee354ee6d656a54eedf83de77de4ede27f81469508e",
-      "git_blob": "d88ba10077c8de82eb5f01aa38cdf1c6925f0734",
+      "sha256": "5168f6a1b28e76483fb426460eb3717594637b5d2aa6276f8830d8ee8d648fa1",
+      "git_blob": "a938eb359ba5daeae828d8e37f6438c494a7a521",
       "role": "WPF UI or resource markup",
       "area": "WPF windows, pages and module views",
       "description": "WPF markup for ShouTech.App.Views.DatWin"
@@ -4527,8 +4527,8 @@
       "path": "docs/FILE_DEPENDENCIES.json",
       "bytes": 759604,
       "lines": 17713,
-      "sha256": "1843ced94457022e92d4da4bb162f55c51ff819beb0c3cbd67cf1320aaa3ddaa",
-      "git_blob": "f4c01001bb46c8016112031b4aab3168a7c2c7cb",
+      "sha256": "29b9e43a483f54c4d18ca2b821be3b1e9e1a7dd7cc5030f73def1bef4e92190d",
+      "git_blob": "426f93c9b0fe94d9f9fa47ebd0c904ca3acf16c6",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4537,8 +4537,8 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2671,
       "lines": 59,
-      "sha256": "64bd152f84e52e01660a03b2f1c9559defb2be9d7a41ab0d2691a72441bb6002",
-      "git_blob": "c1adf00e28ad9301fbebba7721cce30705c02a0b",
+      "sha256": "eba75cc5abd6f3d4af8442bf7222361631f88e12a34bba77d938071511741ccd",
+      "git_blob": "73479dfd8d9fe6839952d75ef980c6b818a976fe",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
@@ -4547,8 +4547,8 @@
       "path": "docs/FILE_INDEX.md",
       "bytes": 260027,
       "lines": 1019,
-      "sha256": "bfe18cb3948b836cac2cf3b90c2c7f2497461a0101e8caededb0496609027e84",
-      "git_blob": "9af1347e273839db503c89e998cd5fcaa8bf2738",
+      "sha256": "58119def1dd2e47bfa35374619e68676fd0c7f464a7a218a2d59a9657aee247e",
+      "git_blob": "b3678d77593309b29c3c910da3f4b0c12da2d173",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
@@ -4557,8 +4557,8 @@
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "bytes": 435980,
       "lines": 13962,
-      "sha256": "7bdcca92df971ad5e270528d164366316a386a416f8c3565fc92e0c44ddb22bf",
-      "git_blob": "3c344a3169f3c55ad399b0c66377a1f3ff8b85ba",
+      "sha256": "f5cc7a388b35f8e60808c25c6715157aeed1c8b3030f248f8ff96b3c8d9879a8",
+      "git_blob": "44596e31ec51899fecb1e76c93486639e14c238d",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
