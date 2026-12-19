@@ -74,6 +74,28 @@ public class DataExchangeStep10Tests
         Assert.Equal("C1\u001f42", key);
     }
 
+    [Fact]
+    public void ReplaceImportKeyValidation_UsesCultureInvariantCompositeValues()
+    {
+        var previousCulture = CultureInfo.CurrentCulture;
+        try
+        {
+            CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo("fr-FR");
+            var values = new Dictionary<string, object?>
+            {
+                ["company_id"] = "C1",
+                ["record_id"] = 12.5m
+            };
+            var key = DataExportSvc.ValidateReplaceImportKey(
+                values, ["company_id", "record_id"], Array.Empty<string>());
+            Assert.Equal("C1\u001f12.5", key);
+        }
+        finally
+        {
+            CultureInfo.CurrentCulture = previousCulture;
+        }
+    }
+
     // ------------------------------------------------------------ catalog
 
     [Fact]
