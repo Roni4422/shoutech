@@ -885,6 +885,29 @@ public class DataExchangeStep10Tests
     }
 
     [Fact]
+    public async Task EncryptedDatasetImport_InvalidContainer_WritesFailureAudit()
+    {
+        using var db = await MigratedDbAsync();
+        PointAppAt(db.Path);
+        SeedCompanyAndMaterial(db);
+        AppHost.Permissions.GrantAllCatalogPermissions("u1");
+        AppState.CurrentUser = new UserInfo { Id = "u1", Username = "admin", CompanyId = CompanyCode };
+        AppState.SetCompany(CompanyCode, "Step10 Co", "Step10 Co", 3);
+        var path = Path.Combine(db.Root, "invalid.shx");
+        await File.WriteAllTextAsync(path, "not a valid encrypted dataset");
+        var option = new DataExportOption("Products", "Product card and directory", "cls");
+        try
+        {
+            await Assert.ThrowsAnyAsync<Exception>(() =>
+                DataExportSvc.ImportEncryptedAsync(path, option, CompanyCode));
+            var failureAudit = db.Scalar("SELECT details FROM security_audit_log WHERE event_type = 'DATA_IMPORT_FAILED' ORDER BY security_audit_id DESC LIMIT 1");
+            Assert.Contains("dataset=Products", failureAudit);
+            Assert.Contains("invalid.shx", failureAudit);
+        }
+        finally { AppHost.Permissions.Clear(); }
+    }
+
+    [Fact]
     public async Task SteiImport_LegacyTableInPackage_IsSkipped_NotRecreated()
     {
         using var db = await MigratedDbAsync();
