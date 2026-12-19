@@ -1506,7 +1506,15 @@ public abstract class BaseWin : Window
 
         GridSearchBehavior.Attach(grid,
             $"{CurrentCompanyCode}/{AppState.CurrentUser?.Username ?? "anonymous"}/{GetType().Name}-Grid{ordinal}");
-        GridLayoutBehavior.Attach(grid, this, ordinal);
+
+        // Report grids already persist visibility, order, and width by
+        // report column key in RptBase. Applying the generic ordinal-based
+        // layout as well can restore stale visibility from an unrelated
+        // grid and leave a report showing only one column.
+        grid.HorizontalAlignment = HorizontalAlignment.Stretch;
+        if (this is not RptBase)
+            GridLayoutBehavior.Attach(grid, this, ordinal);
+
         ShouTech.App.Interaction.DataGridTableBehavior.SetEnableCellInteraction(grid, true);
         ShouTech.App.Interaction.DataGridTableBehavior.SetEnableStandardContextMenu(grid, true);
         GridSortBehavior.Attach(grid);
