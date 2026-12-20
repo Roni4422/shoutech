@@ -51,13 +51,13 @@ internal static class ScaleBench
         var summarySql = "SELECT j.journal_entry_id, j.entry_date, COALESCE(SUM(l.debit), 0) " +
                          "FROM journal_entries j LEFT JOIN journal_entry_lines l " +
                          "ON l.journal_entry_id = j.journal_entry_id " +
-                         "WHERE j.company_id = $company AND j.entry_date >= $from AND j.entry_date < $to " +
+                         "WHERE j.company_id = $company AND j.status = 0 AND j.entry_date >= $from AND j.entry_date < $to " +
                          "GROUP BY j.journal_entry_id, j.entry_date ORDER BY j.entry_date DESC, j.journal_entry_id DESC LIMIT 100;";
 
         await AssertProductionIndexAsync(connection, listSql);
         await MeasureAsync(connection, "ledger-page-indexed", listSql, rows, from, to);
         await MeasureAsync(connection, "ledger-summary-indexed", summarySql, rows, from, to);
-        Console.WriteLine($"PERF-SCALE rows={rows} seed=journal_entries+2_lines_per_header provider=SQLite index=ix_journal_entries_company_date");
+        Console.WriteLine($"PERF-SCALE rows={rows} seed=journal_entries_drafts+2_lines_per_header provider=SQLite index=ix_journal_entries_company_date");
     }
 
     private static async Task AssertProductionIndexAsync(SqliteConnection connection, string sql)
@@ -170,12 +170,6 @@ internal static class ScaleBench
         var credit = line.Parameters.Add("$credit", SqliteType.Real);
         await line.PrepareAsync();
 
-        await using var post = connection.CreateCommand();
-        post.Transaction = (SqliteTransaction)transaction;
-        post.CommandText = "UPDATE journal_entries SET status = 1 WHERE journal_entry_id = $id;";
-        var postId = post.Parameters.Add("$id", SqliteType.Text);
-        await post.PrepareAsync();
-
         var start = new DateOnly(2022, 1, 1);
         for (var i = 1; i <= rows; i++)
         {
@@ -197,10 +191,8 @@ internal static class ScaleBench
             credit.Value = 125m;
             line.ExecuteNonQuery();
 
-            // Respect the production posting lifecycle: insert the journal
-            // as a draft, add balanced lines, then transition it to posted.
-            postId.Value = id;
-            post.ExecuteNonQuery();
+            // Keep synthetic rows as drafts: this benchmark isolates indexed
+            // reads and does not fabricate fiscal periods or bypass posting validation.
         }
 
         await transaction.CommitAsync();
