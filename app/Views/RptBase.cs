@@ -863,7 +863,6 @@ public abstract class RptBase : BaseWin
     private async Task RefreshAsync()
     {
         _searchCts?.Cancel();
-        _searchCts?.Dispose();
         _searchCts = null;
 
         var refreshCts = new CancellationTokenSource();
@@ -955,7 +954,6 @@ public abstract class RptBase : BaseWin
     {
         _refreshCts?.Cancel();
         _searchCts?.Cancel();
-        _searchCts?.Dispose();
         _searchCts = null;
         base.OnClosed(e);
     }
