@@ -1209,3 +1209,8 @@ CREATE TABLE IF NOT EXISTS asset_depreciation_run_lines (
 );
 CREATE INDEX IF NOT EXISTS ix_asset_dep_run_lines_asset
     ON asset_depreciation_run_lines(asset_id, run_id);
+-- @shoutech-migration 168_journal_performance_index.sql EAEB329EEBF84D230C54F6B3F3AE59493BB7CDE6C17E4B30F1816AE972C7CFB0 2CFAF7CF28D5DAA0DC9193DF66D33245C569ACC051C6C02F7F1629DA13F93D36 2CFAF7CF28D5DAA0DC9193DF66D33245C569ACC051C6C02F7F1629DA13F93D36 2CFAF7CF28D5DAA0DC9193DF66D33245C569ACC051C6C02F7F1629DA13F93D36
+-- Accelerate company-scoped journal browsing and date-range ledger reads.
+-- The key order follows equality filtering by company, then date ordering/range.
+CREATE INDEX IF NOT EXISTS ix_journal_entries_company_date
+    ON journal_entries(company_id, entry_date DESC, journal_entry_id);
