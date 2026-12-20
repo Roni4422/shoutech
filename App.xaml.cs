@@ -1357,12 +1357,14 @@ namespace ShouTech.App
 
         // ====================================================================
         // ====================================================================
-        public static void RefreshSchema()
+        public static void RefreshSchema() => _ = RefreshSchemaAsync();
+
+        public static async Task RefreshSchemaAsync()
         {
             try
             {
                 SchemaBootstrapper.Reset();
-                SchemaBootstrapper.EnsureSchema();
+                await SchemaBootstrapper.EnsureSchemaAsync();
             }
             catch (Exception ex)
             {
