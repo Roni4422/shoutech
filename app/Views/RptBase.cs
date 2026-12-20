@@ -78,6 +78,7 @@ public abstract class RptBase : BaseWin
     private List<RptCol> _activeColumns = new();
     private bool _hasSavedColumnLayout;
     private bool _analysisDirty = true;
+    private CancellationTokenSource? _refreshCts;
 
     /// <summary>Builds the static definition (columns + filters) of the report.</summary>
     protected abstract RptDef BuildDefinition();
@@ -606,19 +607,27 @@ public abstract class RptBase : BaseWin
 
     private async Task RefreshAsync()
     {
+        var refreshCts = new CancellationTokenSource();
+        var previousCts = _refreshCts;
+        _refreshCts = refreshCts;
+        previousCts?.Cancel();
         _refresh.IsEnabled = false;
+
         try
         {
             // Definition/filter construction lives inside the try since
-            // Step 6: filter choice loaders query the database
-            // (RptQuery.WarehouseChoices), and a query failure there must
-            // surface through this same path now that RptQuery throws
-            // cataloged errors instead of returning empty sets (RC-5).
+            // choice loaders can query the database and must share the
+            // same error path as the report query.
             _def ??= BuildDefinition();
             if (_filterControls.Count == 0 && _def.Filters.Count > 0)
                 BuildFilters();
 
-            _data = await LoadDataAsync(CollectFilters(), CancellationToken.None);
+            var data = await LoadDataAsync(CollectFilters(), refreshCts.Token);
+            refreshCts.Token.ThrowIfCancellationRequested();
+            if (!ReferenceEquals(_refreshCts, refreshCts))
+                return;
+
+            _data = data;
             _analysisDirty = true;
             ApplyColumnLayout();
             BindGrid();
@@ -627,17 +636,18 @@ public abstract class RptBase : BaseWin
             if (ShowAnalysisOnOpen && _analysisTab.Visibility == Visibility.Visible)
                 _tabs.SelectedItem = _analysisTab;
         }
+        catch (OperationCanceledException) when (refreshCts.IsCancellationRequested)
+        {
+            // A newer filter request or window close superseded this result.
+        }
         catch (Exception exL366)
         {
-            // A cataloged AppError was already reported centrally by its
-            // source (e.g. RptQuery reports DB-1005); report only the
-            // failures that arrive unreported, so one failure = one log.
+            if (!ReferenceEquals(_refreshCts, refreshCts))
+                return;
+
             if (exL366 is not ShouTech.Domain.AppError)
                 AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, exL366, "RptBase.RefreshAsync");
 
-            // Keep the report surface structurally usable when its data query
-            // fails. A database/query error must not leave users with an empty
-            // shell or a stray placeholder column instead of the report headers.
             try
             {
                 _def ??= BuildDefinition();
@@ -664,8 +674,19 @@ public abstract class RptBase : BaseWin
         }
         finally
         {
-            _refresh.IsEnabled = true;
+            if (ReferenceEquals(_refreshCts, refreshCts))
+            {
+                _refreshCts = null;
+                _refresh.IsEnabled = true;
+            }
+            refreshCts.Dispose();
         }
+    }
+
+    protected override void OnClosed(EventArgs e)
+    {
+        _refreshCts?.Cancel();
+        base.OnClosed(e);
     }
 
     /// <summary>Feeds the Analysis tab the same filtered rows the
