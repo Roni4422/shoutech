@@ -316,20 +316,15 @@ public sealed class MatListWin : RptBase
             };
         }
 
-        var materials = await Task.Run(() => MatRepo.LoadAll(), ct);
+        var materials = await Task.Run(() => MatRepo.SearchList(search), ct);
         var rows = materials
-            .Where(material =>
-                material.Code.Contains(search, StringComparison.OrdinalIgnoreCase) ||
-                material.Name.Contains(search, StringComparison.OrdinalIgnoreCase) ||
-                (material.SearchName ?? string.Empty).Contains(search, StringComparison.OrdinalIgnoreCase))
-            .OrderBy(material => material.Code)
             .Select(material => (IReadOnlyDictionary<string, object?>)new Dictionary<string, object?>
             {
                 ["Code"] = material.Code,
                 ["Name"] = material.Name,
-                ["Unit"] = material.DefaultUnit ?? material.Unit1 ?? string.Empty,
-                ["Barcode"] = material.Unit1Barcode ?? string.Empty,
-                ["Price"] = material.PriceRetail,
+                ["Unit"] = material.Unit,
+                ["Barcode"] = material.Barcode,
+                ["Price"] = material.Price,
             })
             .ToList();
 
