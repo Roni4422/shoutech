@@ -228,7 +228,7 @@ public abstract class RptBase : BaseWin
         {
             if (e.Key != System.Windows.Input.Key.Enter) return;
             e.Handled = true;
-            FindNextInGrid();
+            await FindNextInGridAsync();
         };
 
         foreach (var button in new[] { _columns, _preview, _exportExcel, _exportPdf, _refresh, _close })
@@ -809,39 +809,57 @@ public abstract class RptBase : BaseWin
         UpdateStatus();
     }
 
-    private void FindNextInGrid()
+    private async Task FindNextInGridAsync()
     {
         var term = _search.Text.Trim();
-        if (term.Length == 0 || _data?.Rows.Count is not > 0)
+        var data = _data;
+        if (term.Length == 0 || data?.Rows.Count is not > 0)
             return;
 
-        var columns = _orderedAll.Where(column => _visibility.GetValueOrDefault(column.Key)).ToList();
-        if (columns.Count == 0)
+        var columns = _orderedAll.Where(column => _visibility.GetValueOrDefault(column.Key)).ToArray();
+        if (columns.Length == 0)
             return;
 
-        var cellCount = _data.Rows.Count * columns.Count;
-        for (var offset = 1; offset <= cellCount; offset++)
+        var rows = data.Rows;
+        var startCursor = _searchCursor;
+        var currentCulture = CultureInfo.CurrentCulture;
+        var match = await Task.Run(() =>
         {
-            var candidate = (_searchCursor + offset) % cellCount;
-            var rowIndex = candidate / columns.Count;
-            var columnIndex = candidate % columns.Count;
-            var column = columns[columnIndex];
-            var row = _data.Rows[rowIndex];
-            if (!row.TryGetValue(column.Key, out var value) || value is null)
-                continue;
+            var cellCount = rows.Count * columns.Length;
+            for (var offset = 1; offset <= cellCount; offset++)
+            {
+                var candidate = (startCursor + offset) % cellCount;
+                var rowIndex = candidate / columns.Length;
+                var columnIndex = candidate % columns.Length;
+                var column = columns[columnIndex];
+                var row = rows[rowIndex];
+                if (!row.TryGetValue(column.Key, out var value) || value is null)
+                    continue;
 
-            var displayed = Convert.ToString(value, CultureInfo.CurrentCulture) ?? string.Empty;
-            var invariant = Convert.ToString(value, CultureInfo.InvariantCulture) ?? string.Empty;
-            if (displayed.IndexOf(term, StringComparison.CurrentCultureIgnoreCase) < 0 &&
-                invariant.IndexOf(term, StringComparison.OrdinalIgnoreCase) < 0)
-                continue;
+                var displayed = Convert.ToString(value, currentCulture) ?? string.Empty;
+                var invariant = Convert.ToString(value, CultureInfo.InvariantCulture) ?? string.Empty;
+                if (displayed.IndexOf(term, StringComparison.CurrentCultureIgnoreCase) >= 0 ||
+                    invariant.IndexOf(term, StringComparison.OrdinalIgnoreCase) >= 0)
+                    return (Candidate: candidate, RowIndex: rowIndex, ColumnIndex: columnIndex, Row: row);
+            }
 
-            _searchCursor = candidate;
+            return (Candidate: -1, RowIndex: -1, ColumnIndex: -1,
+                Row: (IReadOnlyDictionary<string, object?>?)null);
+        }).ConfigureAwait(true);
+
+        // A refresh or a new search may have replaced the data while the
+        // background scan was running. Never apply a stale selection.
+        if (!ReferenceEquals(_data, data) || !string.Equals(_search.Text.Trim(), term, StringComparison.Ordinal))
+            return;
+
+        if (match.Row is not null)
+        {
+            _searchCursor = match.Candidate;
             ClearSearchHighlight();
-            _grid.SelectedItem = row;
-            _grid.CurrentCell = new DataGridCellInfo(row, _grid.Columns[columnIndex]);
-            _grid.ScrollIntoView(row, _grid.Columns[columnIndex]);
-            _grid.Dispatcher.BeginInvoke(new Action(() => HighlightSearchRow(rowIndex)),
+            _grid.SelectedItem = match.Row;
+            _grid.CurrentCell = new DataGridCellInfo(match.Row, _grid.Columns[match.ColumnIndex]);
+            _grid.ScrollIntoView(match.Row, _grid.Columns[match.ColumnIndex]);
+            _grid.Dispatcher.BeginInvoke(new Action(() => HighlightSearchRow(match.RowIndex)),
                 System.Windows.Threading.DispatcherPriority.Loaded);
             return;
         }
