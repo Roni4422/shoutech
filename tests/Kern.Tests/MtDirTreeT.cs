@@ -340,7 +340,7 @@ public sealed class MaterialDirectoryTreeTests
         var groupEnd = code.IndexOf("private void SetSelectedItemsGroup(", groupStart, StringComparison.Ordinal);
         Assert.True(groupStart >= 0 && groupEnd > groupStart);
         Assert.Contains("MatRepo.LoadGroups()", code[groupStart..groupEnd]);
-        Assert.DoesNotContain("MatRepo.LoadGroups()", code[groupStart..groupEnd]);
+        Assert.DoesNotContain("MatRepo.LoadProductCategories()", code[groupStart..groupEnd]);
         Assert.Contains("x:Name=\"CmbItemsGroup\"", xaml);
         Assert.Contains("IsEditable=\"True\"", xaml);
         Assert.Contains("DropDownOpened=\"ItemsGroup_DropDownOpened\"", xaml);
