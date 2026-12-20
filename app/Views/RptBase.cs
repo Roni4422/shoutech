@@ -380,7 +380,10 @@ public abstract class RptBase : BaseWin
             }
 
             _grid.SelectedItem = rowData;
-            var menu = new ContextMenu();
+            var menu = new ContextMenu
+            {
+                FlowDirection = FlowDirection
+            };
 
             var copyItem = new MenuItem { Header = T("Context.Copy") };
             copyItem.Click += (_, _) =>
