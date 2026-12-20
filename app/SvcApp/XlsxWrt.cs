@@ -72,9 +72,11 @@ public static class XlsxWrt
                 if (File.Exists(tmp))
                     File.Delete(tmp);
             }
-            catch (IOException)
+            catch (IOException cleanupEx)
             {
-                // Best-effort temp-file cleanup must not mask the original export failure.
+                // Cleanup is best-effort; report its failure without masking the original export error.
+                AppHost.Errors.Report(ErrorCodes.NonFatalInternalFailure, cleanupEx,
+                    "XlsxWrt.WriteStreaming.TempCleanup");
             }
             throw;
         }
