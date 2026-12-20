@@ -687,10 +687,6 @@ public sealed class AssetRepository : IAssetRepository
                 $"UPDATE asset_depreciation_runs SET run_status = 'Posted', journal_entry_id = @journal, journal_document_no = @document, updated_by = @user, updated_at = {NowExpr} WHERE company_id = @company AND run_id = @run AND run_status = 'Approved' AND is_archived = {(_provider == "PostgreSQL" ? "FALSE" : "0")}");
             Add(update, "@journal", result.JournalEntryId.ToString("D"));
             Add(update, "@document", result.DocumentNumber);
-            Add(update, "@reversal", reversalId.ToString("D"));
-            Add(update, "@reason", reason.Trim());
-            Add(update, "@reversal", reversalId.ToString("D"));
-            Add(update, "@reason", reason.Trim());
             Add(update, "@user", userId);
             Add(update, "@company", companyId.Trim());
             Add(update, "@run", runId.ToString("D"));
