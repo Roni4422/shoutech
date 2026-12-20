@@ -75,6 +75,8 @@ public abstract class RptBase : BaseWin
 
     private readonly Dictionary<string, Control> _filterControls = new(StringComparer.Ordinal);
     private readonly Dictionary<RptFltKind, IReadOnlyList<KeyValuePair<string, string>>> _filterChoiceCache = new();
+    private Dictionary<string, string?>? _restoredFilterValues;
+    private bool _filterValuesLoaded;
     private string? _defaultWarehouseId;
     private RptDef? _def;
     private RptData? _data;
@@ -460,6 +462,10 @@ public abstract class RptBase : BaseWin
         _grid.SetResourceReference(DataGrid.BorderBrushProperty, "BorderBrush");
         _grid.EnableRowVirtualization = true;
         _grid.EnableColumnVirtualization = true;
+        // Reuse row containers while scrolling large result sets instead of
+        // repeatedly allocating and discarding visual containers.
+        VirtualizingPanel.SetVirtualizationMode(_grid, VirtualizationMode.Recycling);
+        ScrollViewer.SetCanContentScroll(_grid, true);
     }
 
     // ------------------------------------------------------------------
@@ -725,16 +731,28 @@ public abstract class RptBase : BaseWin
 
     private void RestoreFilterValue(string key, Control control)
     {
-        var json = WinPref.LoadValue(ColumnScope(), "FilterValues");
-        if (string.IsNullOrWhiteSpace(json))
+        if (!_filterValuesLoaded)
+        {
+            _filterValuesLoaded = true;
+            try
+            {
+                var json = WinPref.LoadValue(ColumnScope(), "FilterValues");
+                if (!string.IsNullOrWhiteSpace(json))
+                    _restoredFilterValues = JsonSerializer.Deserialize<Dictionary<string, string?>>(json);
+            }
+            catch (JsonException ex)
+            {
+                AppHost.Errors.Report(ErrorCodes.SettingsLoadFailed, ex,
+                    "RptBase.RestoreFilterValue");
+            }
+        }
+
+        var saved = _restoredFilterValues;
+        if (saved is null || !saved.TryGetValue(key, out var value) || value is null)
             return;
 
         try
         {
-            var saved = JsonSerializer.Deserialize<Dictionary<string, string?>>(json);
-            if (saved is null || !saved.TryGetValue(key, out var value) || value is null)
-                return;
-
             switch (control)
             {
                 case DatePicker datePicker:
@@ -786,6 +804,8 @@ public abstract class RptBase : BaseWin
 
         try
         {
+            _restoredFilterValues = saved;
+            _filterValuesLoaded = true;
             WinPref.SaveValue(ColumnScope(), "FilterValues", JsonSerializer.Serialize(saved));
         }
         catch (Exception ex)
