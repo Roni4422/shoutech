@@ -1051,9 +1051,9 @@ internal static class MatRepo
         EnsureSchema();
         using var connection = Open(cs);
         using var command = connection.CreateCommand();
-        var escaped = term.Replace("\\", "\\\\", StringComparison.Ordinal)
-            .Replace("%", "\\%", StringComparison.Ordinal)
-            .Replace("_", "\\_", StringComparison.Ordinal);
+        var escaped = term.Replace("!", "!!", StringComparison.Ordinal)
+            .Replace("%", "!%", StringComparison.Ordinal)
+            .Replace("_", "!_", StringComparison.Ordinal);
         command.CommandText = $"""
             SELECT code, name, COALESCE(default_unit, unit1, ''),
                    COALESCE(unit1_barcode, ''), COALESCE(price_retail, 0)
@@ -1061,9 +1061,9 @@ internal static class MatRepo
             WHERE company_id = $company
               AND {ActiveMaterialPredicate()}
               AND (
-                  LOWER(COALESCE(code, '')) LIKE $query ESCAPE '\\'
-                  OR LOWER(COALESCE(name, '')) LIKE $query ESCAPE '\\'
-                  OR LOWER(COALESCE(search_name, '')) LIKE $query ESCAPE '\\'
+                  LOWER(COALESCE(code, '')) LIKE $query ESCAPE '!'
+                  OR LOWER(COALESCE(name, '')) LIKE $query ESCAPE '!'
+                  OR LOWER(COALESCE(search_name, '')) LIKE $query ESCAPE '!'
               )
             ORDER BY code;
             """;
