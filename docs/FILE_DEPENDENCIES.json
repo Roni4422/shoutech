@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "0f1d0a52668bab3cd15736be125a4c3172c3e883",
+  "generated_from_commit": "72269e9619ba7c4aa1d6d8987fe0f3b067448e96",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -15,10 +15,10 @@
     },
     {
       "path": ".github/workflows/db-migrations-smoke.yml",
-      "bytes": 22082,
-      "lines": 286,
-      "sha256": "03769d8cfad807dda679de02e56b78203a6557e76939d2842e78e2487747b2a0",
-      "git_blob": "c306456ea4c0a92ae5a264a683b7f279c0909d4b",
+      "bytes": 22584,
+      "lines": 290,
+      "sha256": "0e21b53ddb33e1407681b11efdd7e4006e479e5925ae6590db738442046e8a86",
+      "git_blob": "4418602e0d580757c5cacafd21df9e371a24bc4a",
       "role": "Automation workflow or YAML configuration",
       "area": "CI workflows and repository automation",
       "description": "Automation workflow or YAML configuration"
@@ -55,10 +55,10 @@
     },
     {
       "path": ".github/workflows/windows-ci.yml",
-      "bytes": 8042,
-      "lines": 174,
-      "sha256": "32894694bcac1182958ec6adfe3959866376e0954231e86a3fd9473813f9f1fe",
-      "git_blob": "818a8cbba9677b08477766e9e131e92446a9cd17",
+      "bytes": 8371,
+      "lines": 180,
+      "sha256": "a2f86fa1bd83bfe5e539f90fd291a98d0b36be6d0447f58f812529bd037d599c",
+      "git_blob": "5b901177d9acad2a5659342cfe9c5983e05f8300",
       "role": "Automation workflow or YAML configuration",
       "area": "CI workflows and repository automation",
       "description": "Automation workflow or YAML configuration"
@@ -875,10 +875,10 @@
     },
     {
       "path": "app/SvcApp/Data.cs",
-      "bytes": 76476,
-      "lines": 1777,
-      "sha256": "87fc49ab9b0c5340da1ba280c4bbef11f185f827801033409cb91dcc66a97a41",
-      "git_blob": "671e31ea95ec07166fa826d7859d66d42b44e6e1",
+      "bytes": 76642,
+      "lines": 1758,
+      "sha256": "5b1d86289209757b9241e5532063f03242ed1216c1da7124ff0163b57f4e8bf0",
+      "git_blob": "4b5fb6748a97b020fd946116e1a598da4d9db9fc",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Dashboard data service. Every figure is queried live from the active company database (the connection string resolved by already targets the selected company). Semantics: customers = customer rows in the canonical `parties` master (migratio"
@@ -3675,20 +3675,20 @@
     },
     {
       "path": "dba/mig/checksums.json",
-      "bytes": 123163,
-      "lines": 2680,
-      "sha256": "bba1a97ab1ef27f0bf37637b19bb4d1a54540d6540075e74cc98e591f3614689",
-      "git_blob": "026a32532e9a319134cd4ef9b4ae536eb69608d8",
+      "bytes": 123905,
+      "lines": 2696,
+      "sha256": "543cfb423b331c0a9ab38241549526278a1b00ac557569a31152df36a7bae48c",
+      "git_blob": "aadabac4d98d65160cb05d269ccc6ee44e605c2c",
       "role": "Structured configuration, localization, or data",
       "area": "Canonical database definitions and forward-only migrations",
       "description": "Structured configuration, localization, or data"
     },
     {
       "path": "dba/mig/postgresql/acc.sql",
-      "bytes": 94933,
-      "lines": 1211,
-      "sha256": "40cba893d711e48857f292b27c2af89119cc2112a0bd5c4939a289e4d2ccddff",
-      "git_blob": "b2d4b350f9252714f9d3f29104d17cdcae27d4f2",
+      "bytes": 95537,
+      "lines": 1216,
+      "sha256": "9fde84d36a54d447095a41b7dd779edf52e323246e8219426fba000b4055af0d",
+      "git_blob": "a734a506fdbda7d612e7cc760922a21d318bede3",
       "role": "Database schema or migration SQL",
       "area": "Canonical database definitions and forward-only migrations",
       "description": "Database schema or migration SQL"
@@ -3964,11 +3964,31 @@
       "description": "Database schema or migration SQL"
     },
     {
+      "path": "dba/mig/source/168_journal_performance_index.postgresql.sql",
+      "bytes": 287,
+      "lines": 4,
+      "sha256": "2cfaf7cf28d5daa0dc9193df66d33245c569acc051c6c02f7f1629da13f93d36",
+      "git_blob": "6c93c7803c87c99f2265b6d11a6f2b954e6f66a9",
+      "role": "Database schema or migration SQL",
+      "area": "Canonical database definitions and forward-only migrations",
+      "description": "Database schema or migration SQL"
+    },
+    {
+      "path": "dba/mig/source/168_journal_performance_index.sqlite.sql",
+      "bytes": 287,
+      "lines": 4,
+      "sha256": "2cfaf7cf28d5daa0dc9193df66d33245c569acc051c6c02f7f1629da13f93d36",
+      "git_blob": "6c93c7803c87c99f2265b6d11a6f2b954e6f66a9",
+      "role": "Database schema or migration SQL",
+      "area": "Canonical database definitions and forward-only migrations",
+      "description": "Database schema or migration SQL"
+    },
+    {
       "path": "dba/mig/sqlite/acc.sql",
-      "bytes": 119872,
-      "lines": 1635,
-      "sha256": "195f26693e1653a50b4072fd7aa45aa3eb3504689f90410afacce64438f43cd2",
-      "git_blob": "d31d3be9cf6f5a234cd18d33038aedf81af705b9",
+      "bytes": 120476,
+      "lines": 1640,
+      "sha256": "72b60c3ff96c5bf9c840587a1ffbe4ac74a314421c317ae5f52e0517c7fbae5d",
+      "git_blob": "edcf7ae1ad9db4dcc2fc7926b3773c881a998fca",
       "role": "Database schema or migration SQL",
       "area": "Canonical database definitions and forward-only migrations",
       "description": "Database schema or migration SQL"
@@ -4424,6 +4444,16 @@
       "description": "Documentation: Stage 8 — CRM/services cycle review + develop (2026-12-08)"
     },
     {
+      "path": "docs/DATA_SCALE_PERFORMANCE.md",
+      "bytes": 7759,
+      "lines": 92,
+      "sha256": "96d481e897587a9874b3dec6fe5c5416cda706fd2b44e49b2e57bb0bdb2d831d",
+      "git_blob": "970ddc777df2b66da2c89375e1f6c60e76ec8448",
+      "role": "Engineering or product documentation",
+      "area": "Architecture, engineering, product and user documentation",
+      "description": "Documentation: Large-Database Performance Standard"
+    },
+    {
       "path": "docs/DATABASE_MIGRATIONS.md",
       "bytes": 14843,
       "lines": 111,
@@ -4585,10 +4615,10 @@
     },
     {
       "path": "docs/FILE_DEPENDENCIES.json",
-      "bytes": 762901,
-      "lines": 17781,
-      "sha256": "15e79213a8771fd4bd7793247977244daa7a5057a2837a61aa163c78bc59d3c1",
-      "git_blob": "ac754391dce606f8d4ec25b98532e34c03194b49",
+      "bytes": 765270,
+      "lines": 17829,
+      "sha256": "bc24ee96abd41498ad55bbbb570b9080f20772f911eb230f9becd3c30063a20f",
+      "git_blob": "ddd659f9b190411e658a9cf1e44057dc9835a925",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4597,18 +4627,18 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2671,
       "lines": 59,
-      "sha256": "0abb039f67a03c26159249beec2ec3faced64a3257f06f37dfbaef2af0b0027f",
-      "git_blob": "e6509239bac0203886fa5c0dc56f85b9d0cf51f7",
+      "sha256": "6b302d9a8b14e485bb9efbf01b6414e26e20e21af61c412d74ad4f852c9f11ca",
+      "git_blob": "5934688f25a136cfd308b557ab4010ac4ba3a8c7",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
     },
     {
       "path": "docs/FILE_INDEX.md",
-      "bytes": 261046,
-      "lines": 1023,
-      "sha256": "e54e663608853b012247c970c0739cb7f255d3d724055e93e41564bd03210d7f",
-      "git_blob": "25329ed5a0321c91fa842a1aa95ca487deacae83",
+      "bytes": 262280,
+      "lines": 1030,
+      "sha256": "8ca67f93de9549a542282bc858111cfaf04073810834f1263170bcc4b63a9889",
+      "git_blob": "a8392903aa1105d447a179f4685ae0810171bc6f",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
@@ -4617,8 +4647,8 @@
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "bytes": 436776,
       "lines": 13984,
-      "sha256": "046cd70ea9d23a38179e27cf58caa878309e5b567959014b94e2cdf51dc401f2",
-      "git_blob": "7f23ad524cbd97b81d0386eb77fc4fd6ebc65a9a",
+      "sha256": "6ef6dd76d9e534dab153b4724319c26cff54ae86a053968b68455943549cfb53",
+      "git_blob": "003cb388ac7b56136e322957dfe4886f0127054c",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -8715,13 +8745,23 @@
     },
     {
       "path": "tools/PerfT/Program.cs",
-      "bytes": 5104,
-      "lines": 121,
-      "sha256": "a5106cd1a017cc07976c675c01aa812f93d4a703da5d90003b9f3416e074c91b",
-      "git_blob": "0fa200a680ca918fb9745b1ef59c0448ecde51f5",
+      "bytes": 5173,
+      "lines": 123,
+      "sha256": "fec39a6b32282f65775e1e3fb1e7ea93cd9cdf42d4ace2c6ab83aac97aeb8136",
+      "git_blob": "35cfc4870ed7e0b4d0e2c480e1bab6fc8b9ab097",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Developer tooling, migration runner and verification harnesses",
       "description": "C# implementation; no XML summary or top-level type declaration detected"
+    },
+    {
+      "path": "tools/PerfT/ScaleBench.cs",
+      "bytes": 7340,
+      "lines": 158,
+      "sha256": "e27a31474f7ef29323bbeed4805b401a9ff58af9b528a7a7cf918ea41cb2d4ff",
+      "git_blob": "c21ad726e05c4cd476498d1e6c7128b007d87e97",
+      "role": "C# source; inspect declarations and callers for semantic impact",
+      "area": "Developer tooling, migration runner and verification harnesses",
+      "description": "Declares ScaleBench"
     },
     {
       "path": "tools/Period/PeriodHarness.csproj",
@@ -9148,6 +9188,7 @@
       "tools/gen_index.py",
       "tools/Info/InfoHarness.csproj",
       "tools/main_dashboard_audit.py",
+      "tools/PerfT/PerfHarness.csproj",
       "tools/Period/PeriodHarness.csproj",
       "tools/ribbon_census.py",
       "tools/rtl_audit.py",
@@ -9487,6 +9528,9 @@
       "dba/mig/checksums.json",
       "tools/bundle_migrations.py",
       "tools/StDbConv/StDbConv.csproj"
+    ],
+    "docs/DATA_SCALE_PERFORMANCE.md": [
+      "tools/PerfT/PerfHarness.csproj"
     ],
     "docs/DATE_ARROWS_STUDY.md": [
       "app/Themes/VisuId.xaml",
@@ -10083,6 +10127,10 @@
       "app/VwMdl/ModWsVM.cs",
       "app/VwMdl/PrmWinVM.cs",
       "app/VwMdl/RbnVM.cs",
+      "archive/reports/legacy-v3/HrReports.cs",
+      "archive/reports/legacy-v3/README.md",
+      "archive/reports/legacy-v3/SalRpt.cs",
+      "archive/reports/legacy-v3/TaxReportWin.cs",
       "build/ShouTech.sln",
       "cfg/appset.json",
       "dba/crm.sys",
@@ -11003,6 +11051,10 @@
       "app/VwMdl/ModWsVM.cs",
       "app/VwMdl/PrmWinVM.cs",
       "app/VwMdl/RbnVM.cs",
+      "archive/reports/legacy-v3/HrReports.cs",
+      "archive/reports/legacy-v3/README.md",
+      "archive/reports/legacy-v3/SalRpt.cs",
+      "archive/reports/legacy-v3/TaxReportWin.cs",
       "build/ShouTech.sln",
       "cfg/appset.json",
       "dba/crm.sys",
@@ -14770,6 +14822,22 @@
       "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
+    "archive/reports/legacy-v3/HrReports.cs": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md"
+    ],
+    "archive/reports/legacy-v3/README.md": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md"
+    ],
+    "archive/reports/legacy-v3/SalRpt.cs": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md"
+    ],
+    "archive/reports/legacy-v3/TaxReportWin.cs": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md"
+    ],
     "build/ShouTech.sln": [
       ".github/workflows/windows-ci.yml",
       "DEV.md",
@@ -17508,6 +17576,8 @@
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "tools/PerfT/PerfHarness.csproj": [
+      ".github/workflows/windows-ci.yml",
+      "docs/DATA_SCALE_PERFORMANCE.md",
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
