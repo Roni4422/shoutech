@@ -2,6 +2,7 @@ using System;
 using System.Collections.ObjectModel;
 using System.Globalization;
 using System.Linq;
+using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
@@ -58,6 +59,7 @@ public sealed class DocSearchWin : BaseWin, IWindowMode, IInfoContextProvider
     private readonly ObservableCollection<ShouTech.Infrastructure.DocEventRow> _events = new();
     private readonly TextBlock _lblStatus = new();
     private readonly ObservableCollection<DocRow> _rows = new();
+    private CancellationTokenSource? _searchCts;
     private Guid _companyId;
 
     public DocSearchWin(DocSearchMode mode = DocSearchMode.Orders)
@@ -280,14 +282,24 @@ public sealed class DocSearchWin : BaseWin, IWindowMode, IInfoContextProvider
 
     private async Task SearchAsync()
     {
-        _rows.Clear();
         if (AppHost.Orders is null || _companyId == Guid.Empty)
         {
             _lblStatus.Text = T("OrderDoc.ServiceUnavailable");
             return;
         }
+
+        var searchCts = new CancellationTokenSource();
+        var previousCts = _searchCts;
+        _searchCts = searchCts;
+        previousCts?.Cancel();
+
+        _btnSearch.IsEnabled = false;
+        _lblStatus.Text = T("Common.Searching");
+        var foundRows = new List<DocRow>();
+
         try
         {
+            var token = searchCts.Token;
             if (_mode == DocSearchMode.Quotations)
             {
                 // Listing quotations first sweeps Posted quotations whose
@@ -297,25 +309,33 @@ public sealed class DocSearchWin : BaseWin, IWindowMode, IInfoContextProvider
                 try
                 {
                     await AppHost.Orders.ExpirePostedQuotationsAsync(
-                        _companyId, DateOnly.FromDateTime(DateTime.Today));
+                        _companyId, DateOnly.FromDateTime(DateTime.Today), token);
+                }
+                catch (OperationCanceledException) when (token.IsCancellationRequested)
+                {
+                    throw;
                 }
                 catch (Exception sweepEx)
                 {
                     AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, sweepEx, "DocSearchWin.ExpireQuotations");
                 }
             }
+
             var status = _cmbStatus.SelectedItem as string;
             var from = _dtFrom.SelectedDate is { } f ? DateOnly.FromDateTime(f) : (DateOnly?)null;
             var to = _dtTo.SelectedDate is { } t ? DateOnly.FromDateTime(t) : (DateOnly?)null;
             var search = string.IsNullOrWhiteSpace(_txtSearch.Text) ? null : _txtSearch.Text.Trim();
             foreach (var (side, kind) in Queries())
             {
-                // The search schedule shows every matching document — no row cap.
+                token.ThrowIfCancellationRequested();
+                // Repository paging caps each query at 5,000 rows. Keep the
+                // bound explicit so a search cannot materialize an unbounded result.
                 var docs = await AppHost.Orders.SearchAsync(side, _companyId, kind,
-                    string.IsNullOrEmpty(status) ? null : status, search, from, to, int.MaxValue);
+                    string.IsNullOrEmpty(status) ? null : status, search, from, to, 5000, token);
                 foreach (var doc in docs)
                 {
-                    _rows.Add(new DocRow
+                    token.ThrowIfCancellationRequested();
+                    foundRows.Add(new DocRow
                     {
                         DocId = doc.DocId,
                         Side = side,
@@ -330,13 +350,43 @@ public sealed class DocSearchWin : BaseWin, IWindowMode, IInfoContextProvider
                     });
                 }
             }
+
+            token.ThrowIfCancellationRequested();
+            if (!ReferenceEquals(_searchCts, searchCts))
+                return;
+
+            _rows.Clear();
+            foreach (var row in foundRows)
+                _rows.Add(row);
             _lblStatus.Text = $"{T("DocSearch.Results")}: {_rows.Count}";
+        }
+        catch (OperationCanceledException) when (searchCts.IsCancellationRequested)
+        {
         }
         catch (Exception ex)
         {
+            if (!ReferenceEquals(_searchCts, searchCts))
+                return;
             AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "DocSearchWin.Search");
             _lblStatus.Text = ex.Message;
         }
+        finally
+        {
+            if (ReferenceEquals(_searchCts, searchCts))
+            {
+                _searchCts = null;
+                _btnSearch.IsEnabled = true;
+            }
+            searchCts.Dispose();
+        }
+    }
+
+    protected override void OnClosed(EventArgs e)
+    {
+        _searchCts?.Cancel();
+        _searchCts?.Dispose();
+        _searchCts = null;
+        base.OnClosed(e);
     }
 
     // Global Information Window provider (INFO_WINDOW_STUDY): the
