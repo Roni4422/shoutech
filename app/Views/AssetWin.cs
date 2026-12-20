@@ -460,8 +460,18 @@ public sealed class AssetWin : BaseWin
         combo.ItemsSource = choices;
         combo.DisplayMemberPath = "Key";
         combo.SelectedValuePath = "Value";
-        combo.SelectedValue = selected is T value && choices.Any(x => EqualityComparer<T>.Default.Equals(x.Value, value))
-            ? selected : defaultValue;
+        var selectedMatches = false;
+        if (selected is T value)
+        {
+            for (var index = 0; index < choices.Count; index++)
+            {
+                if (!EqualityComparer<T>.Default.Equals(choices[index].Value, value))
+                    continue;
+                selectedMatches = true;
+                break;
+            }
+        }
+        combo.SelectedValue = selectedMatches ? selected : defaultValue;
     }
 
     private void ApplyFrequencyToEndDate()

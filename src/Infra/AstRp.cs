@@ -282,7 +282,7 @@ public sealed class AssetRepository : IAssetRepository
             throw new ArgumentException("A valid depreciation run with at least one line is required.", nameof(run));
         if (run.Basis is not ("Accounting" or "Tax" or "Management"))
             throw new ArgumentException("Unsupported depreciation basis.", nameof(run));
-        if (run.Lines.Any(x => x.AssetId == Guid.Empty || string.IsNullOrWhiteSpace(x.AssetCode) ||
+        if (run.Lines.Exists(x => x.AssetId == Guid.Empty || string.IsNullOrWhiteSpace(x.AssetCode) ||
             x.Cost < 0m || x.ResidualValue < 0m || x.RevisedAmount < 0m ||
             x.RevisedAmount > Math.Max(0m, x.Cost - x.OpeningAccumulated - x.ResidualValue)))
             throw new InvalidOperationException("The depreciation run contains an invalid line.");
