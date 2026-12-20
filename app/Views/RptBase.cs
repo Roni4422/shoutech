@@ -245,7 +245,6 @@ public abstract class RptBase : BaseWin
             if (e.Key != System.Windows.Input.Key.Enter) return;
             e.Handled = true;
             _searchCts?.Cancel();
-            _searchCts?.Dispose();
             _searchCts = null;
             await FindNextInGridAsync();
         };
@@ -1103,7 +1102,6 @@ public abstract class RptBase : BaseWin
     {
         _searchCursor = -1;
         _searchCts?.Cancel();
-        _searchCts?.Dispose();
         _searchCts = null;
 
         var term = _search.Text.Trim();
