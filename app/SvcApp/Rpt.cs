@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Data.Common;
 using System.Globalization;
+using System.Diagnostics;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
@@ -4359,6 +4360,7 @@ public static class RptQuery
 
         try
         {
+            var queryClock = Stopwatch.StartNew();
             await using var connection = await OpenAsync(cs, ct).ConfigureAwait(false);
             await using var command = connection.CreateCommand();
             command.CommandText = sql;
@@ -4384,6 +4386,25 @@ public static class RptQuery
                 }
                 result.Add(row);
             }
+
+            queryClock.Stop();
+            if (queryClock.ElapsedMilliseconds >= 750)
+            {
+                try
+                {
+                    AppHost.Logging?.LogLifecycle(
+                        "REPORT-SLOW-QUERY",
+                        $"Provider={(DatabaseRuntime.IsPostgreSql() ? "PostgreSQL" : "SQLite")}; " +
+                        $"ElapsedMs={queryClock.ElapsedMilliseconds}; Rows={result.Count}; " +
+                        $"SqlLength={sql.Length}; Parameters={args.Length}");
+                }
+                catch (Exception logEx)
+                {
+                    AppHost.Errors.Report(ErrorCodes.NonFatalInternalFailure, logEx,
+                        "RptQuery.QueryAsync.PerformanceLog");
+                }
+            }
+
             return result;
         }
         catch (OperationCanceledException)
