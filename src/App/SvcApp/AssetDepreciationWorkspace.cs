@@ -256,6 +256,7 @@ public static class AssetDepreciationEngine
         };
         if (book.ProrationConvention != DepreciationProrationConvention.ActualDays)
             monthFraction = Math.Min(periodMonths, monthFraction);
+        var depreciationYearFraction = monthFraction / 12m;
         var openingBook = cost - openingAccumulated;
         var depreciableBase = Math.Max(0m, openingBook - residual);
         var lifeYears = policy.UsefulLifeMonths / 12m;
@@ -270,11 +271,11 @@ public static class AssetDepreciationEngine
         {
             AssetDepreciationMethod.StraightLine => straightLineForPeriod,
             AssetDepreciationMethod.DecliningBalance =>
-                openingBook * RequireRate(policy.AnnualRate, asset.Code) * yearFraction,
+                openingBook * RequireRate(policy.AnnualRate, asset.Code) * depreciationYearFraction,
             AssetDepreciationMethod.DoubleDecliningBalance =>
-                openingBook * (2m / lifeYears) * yearFraction,
+                openingBook * (2m / lifeYears) * depreciationYearFraction,
             AssetDepreciationMethod.DecliningThenStraightLine =>
-                Math.Max(openingBook * RequireRate(policy.AnnualRate, asset.Code) * yearFraction, remainingStraightLineForPeriod),
+                Math.Max(openingBook * RequireRate(policy.AnnualRate, asset.Code) * depreciationYearFraction, remainingStraightLineForPeriod),
             AssetDepreciationMethod.UnitsOfProduction =>
                 (cost - residual) * asset.PeriodProductionUnits / policy.ExpectedProductionUnits,
             AssetDepreciationMethod.Manual => policy.ManualPeriodAmount,

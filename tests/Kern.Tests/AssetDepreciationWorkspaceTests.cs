@@ -239,6 +239,36 @@ public sealed class AssetDepreciationWorkspaceTests
         Assert.Equal(100m, draft.Lines[0].CalculatedAmount);
     }
 
+
+    [Fact]
+    public void FullPeriodProration_AppliesToDecliningBalanceMethods()
+    {
+        var asset = Asset("M-DECLINE", 12000m, new DateOnly(2026, 1, 1));
+        asset = new DepreciationAssetNode
+        {
+            Code = asset.Code,
+            Name = asset.Name,
+            Cost = asset.Cost,
+            PurchaseDate = asset.PurchaseDate,
+            AvailableForUseDate = asset.AvailableForUseDate,
+            Policy = new AssetDepreciationPolicy
+            {
+                Method = AssetDepreciationMethod.DecliningBalance,
+                AnnualRate = 0.12m,
+                UsefulLifeMonths = 120
+            }
+        };
+        var book = Book(new DateOnly(2026, 1, 1), new DateOnly(2026, 1, 15)) with
+        {
+            Frequency = DepreciationPeriodFrequency.Monthly,
+            ProrationConvention = DepreciationProrationConvention.FullPeriod
+        };
+
+        var draft = AssetDepreciationEngine.Calculate(book, new[] { asset });
+
+        Assert.Equal(120m, draft.Lines[0].CalculatedAmount);
+    }
+
     [Fact]
     public void DraftRevision_UsesSelectedDecimalPrecisionAndRoundingMode()
     {
