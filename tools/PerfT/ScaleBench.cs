@@ -88,7 +88,7 @@ internal static class ScaleBench
         header.CommandText =
             "INSERT INTO journal_entries " +
             "(journal_entry_id, company_id, entry_date, description, status, created_by) " +
-            "VALUES ($id, 'PERF-SCALE', $date, 'Synthetic performance fixture', 1, 'PERF');";
+            "VALUES ($id, 'PERF-SCALE', $date, 'Synthetic performance fixture', 0, 'PERF');";
         var headerId = header.Parameters.Add("$id", SqliteType.Text);
         var headerDate = header.Parameters.Add("$date", SqliteType.Text);
         await header.PrepareAsync();
@@ -104,6 +104,12 @@ internal static class ScaleBench
         var debit = line.Parameters.Add("$debit", SqliteType.Real);
         var credit = line.Parameters.Add("$credit", SqliteType.Real);
         await line.PrepareAsync();
+
+        await using var post = connection.CreateCommand();
+        post.Transaction = (SqliteTransaction)transaction;
+        post.CommandText = "UPDATE journal_entries SET status = 1 WHERE journal_entry_id = $id;";
+        var postId = post.Parameters.Add("$id", SqliteType.Text);
+        await post.PrepareAsync();
 
         var start = new DateOnly(2022, 1, 1);
         for (var i = 1; i <= rows; i++)
@@ -124,6 +130,11 @@ internal static class ScaleBench
             debit.Value = 0m;
             credit.Value = 125m;
             line.ExecuteNonQuery();
+
+            // Respect the production posting lifecycle: insert the journal
+            // as a draft, add balanced lines, then transition it to posted.
+            postId.Value = id;
+            post.ExecuteNonQuery();
         }
 
         await transaction.CommitAsync();
