@@ -84,27 +84,36 @@ public static class XptServ
 
             path = await Task.Run(() =>
             {
-                var rows = model.Rows
-                    .Select(r => (IReadOnlyList<object?>)model.Columns
-                        .Select(c => r.TryGetValue(c.Key, out var v) ? v : null)
-                        .ToList())
-                    .ToList();
-
-                if (model.Totals != null)
+                IEnumerable<IReadOnlyList<object?>> EnumerateRows()
                 {
-                    rows.Add(model.Columns
-                        .Select(c => model.Totals.TryGetValue(c.Key, out var v) ? v : null)
-                        .ToList());
+                    foreach (var row in model.Rows)
+                    {
+                        yield return model.Columns
+                            .Select(column => row.TryGetValue(column.Key, out var value) ? value : null)
+                            .ToArray();
+                    }
+
+                    if (model.Totals != null)
+                    {
+                        yield return model.Columns
+                            .Select(column => model.Totals.TryGetValue(column.Key, out var value) ? value : null)
+                            .ToArray();
+                    }
                 }
 
+                var rowCount = model.Rows.Count + (model.Totals is null ? 0 : 1);
                 try
                 {
-                    XlsxWrt.Write(path, model.Title, cols, rows, model.Rtl, model.DatasetIdentityHeader);
+                    XlsxWrt.WriteStreaming(
+                        path, model.Title, cols, EnumerateRows(), rowCount,
+                        model.Rtl, model.DatasetIdentityHeader);
                 }
                 catch (IOException) when (File.Exists(path))
                 {
                     var alternativePath = CreateAlternativeExportPath(path);
-                    XlsxWrt.Write(alternativePath, model.Title, cols, rows, model.Rtl, model.DatasetIdentityHeader);
+                    XlsxWrt.WriteStreaming(
+                        alternativePath, model.Title, cols, EnumerateRows(), rowCount,
+                        model.Rtl, model.DatasetIdentityHeader);
                     return alternativePath;
                 }
 
