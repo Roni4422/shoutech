@@ -119,7 +119,7 @@ public sealed class AssetWin : BaseWin
         _calculateButton.Click += async (_, _) => await CalculateDepreciationAsync();
         _refreshButton.Click += async (_, _) => await RefreshAsync();
         _closeButton.Click += (_, _) => Close();
-        foreach (var b in new[] { _newButton, _saveButton, _deleteButton, _calculateButton, _refreshButton, _closeButton, _applyRevisionButton })
+        foreach (var b in new[] { _newButton, _saveButton, _deleteButton, _calculateButton, _refreshButton, _closeButton })
             bar.Children.Add(b);
         var barBorder = new Border
         {

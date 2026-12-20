@@ -50,7 +50,7 @@ public sealed class DepreciationAssetNode
     public AssetDepreciationPolicy? Policy { get; init; }
     public decimal PeriodProductionUnits { get; init; }
     public bool DepreciateRemainderWhenComponentsExist { get; init; }
-    public List<DepreciationAssetNode> Components { get; } = new();
+    public ICollection<DepreciationAssetNode> Components { get; } = new List<DepreciationAssetNode>();
 }
 
 public sealed class DepreciationDraftLine
@@ -134,11 +134,11 @@ public static class AssetDepreciationEngine
         var lines = new List<DepreciationDraftLine>();
         var ids = new HashSet<Guid>();
         foreach (var asset in assets)
-            AddAssetLines(book, asset, lines, ids);
+            AddAssetLines(book, asset, null, lines, ids);
         return new DepreciationDraft { Book = book, Lines = lines };
     }
 
-    private static void AddAssetLines(AssetDepreciationBook book, DepreciationAssetNode asset,
+    private static void AddAssetLines(AssetDepreciationBook book, DepreciationAssetNode asset, Guid? inheritedParentId,
         List<DepreciationDraftLine> lines, HashSet<Guid> ids)
     {
         ArgumentNullException.ThrowIfNull(asset);
@@ -155,6 +155,10 @@ public static class AssetDepreciationEngine
             throw new InvalidOperationException($"Opening balance for {asset.Code} must be dated before the depreciation period.");
         if (asset.AvailableForUseDate == default)
             throw new InvalidOperationException($"Asset {asset.Code} requires an available-for-use date.");
+        if (asset.AvailableForUseDate < asset.PurchaseDate)
+            throw new InvalidOperationException($"Asset {asset.Code} cannot be available for use before its purchase date.");
+        if (asset.OpeningAccumulatedDepreciation > 0m && !asset.OpeningBalanceDate.HasValue)
+            throw new InvalidOperationException($"Asset {asset.Code} requires the date of its opening accumulated depreciation.");
 
         var policy = asset.Policy ?? book.DefaultPolicy;
         var hasComponents = asset.Components.Count > 0;
@@ -171,7 +175,7 @@ public static class AssetDepreciationEngine
             {
                 var amount = CalculatePeriodAmount(book, asset, policy, ownCost, ownResidual, ownOpening);
                 var closingAccumulated = Round(ownOpening + amount);
-                lines.Add(new DepreciationDraftLine(asset.Id, asset.ParentId, asset.Code, asset.Name,
+                lines.Add(new DepreciationDraftLine(asset.Id, asset.ParentId ?? inheritedParentId, asset.Code, asset.Name,
                     book.Basis, ownCost, ownResidual, ownOpening, amount, closingAccumulated, Round(ownCost - closingAccumulated), policy.Method.ToString()));
             }
         }
@@ -180,7 +184,7 @@ public static class AssetDepreciationEngine
         {
             if (component.ParentId.HasValue && component.ParentId.Value != asset.Id)
                 throw new InvalidOperationException($"Component {component.Code} references a different parent.");
-            AddAssetLines(book, component, lines, ids);
+            AddAssetLines(book, component, asset.Id, lines, ids);
         }
     }
 
@@ -203,7 +207,10 @@ public static class AssetDepreciationEngine
         var openingBook = cost - openingAccumulated;
         var depreciableBase = Math.Max(0m, openingBook - residual);
         var lifeYears = policy.UsefulLifeMonths / 12m;
+        var elapsedFraction = cost > residual ? Math.Min(1m, openingAccumulated / (cost - residual)) : 1m;
+        var remainingMonths = Math.Max(1m, policy.UsefulLifeMonths * (1m - elapsedFraction));
         var straightLineForPeriod = (cost - residual) / policy.UsefulLifeMonths * (days / DaysPerMonth);
+        var remainingStraightLineForPeriod = depreciableBase / remainingMonths * (days / DaysPerMonth);
 
         decimal amount = policy.Method switch
         {
@@ -213,7 +220,7 @@ public static class AssetDepreciationEngine
             AssetDepreciationMethod.DoubleDecliningBalance =>
                 openingBook * (2m / lifeYears) * days / DaysPerYear,
             AssetDepreciationMethod.DecliningThenStraightLine =>
-                Math.Max(openingBook * RequireRate(policy.AnnualRate, asset.Code) * days / DaysPerYear, straightLineForPeriod),
+                Math.Max(openingBook * RequireRate(policy.AnnualRate, asset.Code) * days / DaysPerYear, remainingStraightLineForPeriod),
             AssetDepreciationMethod.UnitsOfProduction =>
                 (cost - residual) * asset.PeriodProductionUnits / policy.ExpectedProductionUnits,
             AssetDepreciationMethod.Manual => policy.ManualPeriodAmount,

@@ -45,6 +45,7 @@ public sealed class AssetDepreciationWorkspaceTests
 
         Assert.Equal(2, draft.Lines.Count);
         Assert.Equal(new[] { "MOTOR", "CONTROL" }, draft.Lines.Select(x => x.AssetCode));
+        Assert.All(draft.Lines, line => Assert.Equal<Guid?>(parent.Id, line.ParentId));
     }
 
     [Fact]
@@ -106,6 +107,39 @@ public sealed class AssetDepreciationWorkspaceTests
         var draft = AssetDepreciationEngine.Calculate(Book(new DateOnly(2026, 1, 1), new DateOnly(2026, 1, 31)), new[] { asset });
 
         Assert.Equal(1125m, draft.Lines[0].CalculatedAmount);
+    }
+
+    [Fact]
+    public void OpeningAccumulatedDepreciation_RequiresAnAsOfDate()
+    {
+        var asset = new DepreciationAssetNode
+        {
+            Code = "LEGACY-01",
+            Name = "Legacy asset",
+            Cost = 10000m,
+            PurchaseDate = new DateOnly(2020, 1, 1),
+            AvailableForUseDate = new DateOnly(2020, 1, 1),
+            OpeningAccumulatedDepreciation = 2000m
+        };
+
+        Assert.Throws<InvalidOperationException>(() =>
+            AssetDepreciationEngine.Calculate(Book(new DateOnly(2026, 1, 1), new DateOnly(2026, 1, 31)), new[] { asset }));
+    }
+
+    [Fact]
+    public void AvailableForUseDate_CannotPrecedePurchaseDate()
+    {
+        var asset = new DepreciationAssetNode
+        {
+            Code = "CAR-03",
+            Name = "Car",
+            Cost = 10000m,
+            PurchaseDate = new DateOnly(2026, 2, 1),
+            AvailableForUseDate = new DateOnly(2026, 1, 1)
+        };
+
+        Assert.Throws<InvalidOperationException>(() =>
+            AssetDepreciationEngine.Calculate(Book(new DateOnly(2026, 1, 1), new DateOnly(2026, 1, 31)), new[] { asset }));
     }
 
     [Fact]
