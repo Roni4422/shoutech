@@ -51,7 +51,7 @@ internal static class ScaleBench
                          "FROM journal_entries j LEFT JOIN journal_entry_lines l " +
                          "ON l.journal_entry_id = j.journal_entry_id " +
                          "WHERE j.company_id = $company AND j.entry_date >= $from AND j.entry_date < $to " +
-                         "GROUP BY j.journal_entry_id, j.entry_date ORDER BY j.entry_date DESC LIMIT 100;";
+                         "GROUP BY j.journal_entry_id, j.entry_date ORDER BY j.entry_date DESC, j.journal_entry_id DESC LIMIT 100;";
 
         await MeasureAsync(connection, "ledger-page-before-index", listSql, rows, from, to);
         await MeasureAsync(connection, "ledger-summary-before-index", summarySql, rows, from, to);
