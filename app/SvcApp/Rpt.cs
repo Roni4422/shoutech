@@ -614,24 +614,28 @@ public static class RptQuery
     {
         DocSchema.Ensure();
         const string sql = """
+            WITH opening AS (
+                SELECT COALESCE(SUM(COALESCE(x.base_debit, x.debit) - COALESCE(x.base_credit, x.credit)), 0) AS Amount
+                FROM journal_entry_lines x
+                INNER JOIN journal_entries jx ON jx.journal_entry_id = x.journal_entry_id
+                INNER JOIN chart_of_accounts ax ON ax.account_id = x.account_id AND ax.company_id = jx.company_id
+                INNER JOIN companies cx ON cx.company_id = jx.company_id
+                WHERE cx.company_code = $company AND ax.account_code = $account
+                  AND ($currency = '' OR COALESCE(jx.currency_code, 'SAR') = $currency)
+                  AND jx.status IN (1, 2) AND jx.entry_date < $from
+            )
             SELECT j.entry_date AS EntryDate,
                    COALESCE(j.document_number, CAST(j.journal_entry_id AS TEXT)) AS DocNo,
                    COALESCE(j.description, '') AS Description,
                    COALESCE(COALESCE(l.base_debit, l.debit), 0) AS Debit,
                    COALESCE(COALESCE(l.base_credit, l.credit), 0) AS Credit,
                    COALESCE(l.note, '') AS Note,
-                   COALESCE((SELECT SUM(COALESCE(COALESCE(x.base_debit, x.debit), 0) - COALESCE(COALESCE(x.base_credit, x.credit), 0))
-                             FROM journal_entry_lines x
-                             INNER JOIN journal_entries jx ON jx.journal_entry_id = x.journal_entry_id
-                             INNER JOIN chart_of_accounts ax ON ax.account_id = x.account_id AND ax.company_id = jx.company_id
-                             INNER JOIN companies cx ON cx.company_id = jx.company_id
-                             WHERE cx.company_code = $company AND ax.account_code = $account
-                               AND ($currency = '' OR COALESCE(jx.currency_code, 'SAR') = $currency)
-                               AND jx.status IN (1, 2) AND jx.entry_date < $from), 0) AS Opening
+                   opening.Amount AS Opening
             FROM journal_entry_lines l
             INNER JOIN journal_entries j ON j.journal_entry_id = l.journal_entry_id
             INNER JOIN chart_of_accounts a ON a.account_id = l.account_id AND a.company_id = j.company_id
             INNER JOIN companies co ON co.company_id = j.company_id
+            CROSS JOIN opening
             WHERE co.company_code = $company
               AND a.account_code = $account
               AND ($currency = '' OR COALESCE(j.currency_code, 'SAR') = $currency)
@@ -657,11 +661,18 @@ public static class RptQuery
                    COALESCE(j.document_number, CAST(j.journal_entry_id AS TEXT)) AS DocNo,
                    COALESCE(j.description, '') AS Description,
                    CASE j.status WHEN 0 THEN 'Draft' WHEN 1 THEN 'Posted' ELSE 'Reversed' END AS Status,
-                   COALESCE((SELECT SUM(COALESCE(base_debit, debit)) FROM journal_entry_lines x WHERE x.journal_entry_id = j.journal_entry_id), 0) AS Debit,
-                   COALESCE((SELECT SUM(COALESCE(base_credit, credit)) FROM journal_entry_lines x WHERE x.journal_entry_id = j.journal_entry_id), 0) AS Credit,
+                   COALESCE(lines.Debit, 0) AS Debit,
+                   COALESCE(lines.Credit, 0) AS Credit,
                    COALESCE(j.created_by, '') AS CreatedBy
             FROM journal_entries j
             INNER JOIN companies co ON co.company_id = j.company_id
+            LEFT JOIN (
+                SELECT x.journal_entry_id,
+                       SUM(COALESCE(x.base_debit, x.debit)) AS Debit,
+                       SUM(COALESCE(x.base_credit, x.credit)) AS Credit
+                FROM journal_entry_lines x
+                GROUP BY x.journal_entry_id
+            ) lines ON lines.journal_entry_id = j.journal_entry_id
             WHERE co.company_code = $company
               AND j.entry_date >= $from
               AND j.entry_date <= $to
@@ -4342,7 +4353,7 @@ public static class RptQuery
 
         try
         {
-            await using var connection = Open(cs);
+            await using var connection = await OpenAsync(cs, ct).ConfigureAwait(false);
             await using var command = connection.CreateCommand();
             command.CommandText = sql;
             foreach (var (name, value) in args)
@@ -4354,8 +4365,8 @@ public static class RptQuery
             }
 
             var result = new List<IReadOnlyDictionary<string, object?>>();
-            await using var reader = await command.ExecuteReaderAsync(ct);
-            while (await reader.ReadAsync(ct))
+            await using var reader = await command.ExecuteReaderAsync(ct).ConfigureAwait(false);
+            while (await reader.ReadAsync(ct).ConfigureAwait(false))
             {
                 // PostgreSQL folds unquoted SQL aliases to lowercase; report column keys use PascalCase.
                 // A case-insensitive row map keeps the same query contract on SQLite and PostgreSQL.
@@ -4394,5 +4405,22 @@ public static class RptQuery
             : new SqliteConnection(DatabaseRuntime.NormalizeSqliteConnectionString(connectionString));
         connection.Open();
         return connection;
+    }
+
+    private static async Task<DbConnection> OpenAsync(string connectionString, CancellationToken ct)
+    {
+        DbConnection connection = DatabaseRuntime.IsPostgreSql()
+            ? new NpgsqlConnection(connectionString)
+            : new SqliteConnection(DatabaseRuntime.NormalizeSqliteConnectionString(connectionString));
+        try
+        {
+            await connection.OpenAsync(ct).ConfigureAwait(false);
+            return connection;
+        }
+        catch
+        {
+            await connection.DisposeAsync().ConfigureAwait(false);
+            throw;
+        }
     }
 }
