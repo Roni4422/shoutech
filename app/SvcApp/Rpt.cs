@@ -730,7 +730,7 @@ public static class RptQuery
             SELECT COALESCE(w.warehouse_code, CAST(s.warehouse_id AS TEXT)) AS Warehouse,
                    COALESCE(m.code, CAST(s.material_id AS TEXT)) AS MaterialCode,
                    COALESCE(m.name, '') AS MaterialName,
-                   COALESCE(m.name, '') AS MaterialNameEn,
+                   COALESCE(NULLIF(m.name_en, ''), m.name, '') AS MaterialNameEn,
                    COALESCE(m.default_unit, '') AS Unit,
                    COALESCE(s.available_qty, 0) - COALESCE(s.reserved_qty, 0) AS Qty,
                    COALESCE(s.reserved_qty, 0) AS Reserved,
