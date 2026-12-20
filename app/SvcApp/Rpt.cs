@@ -816,6 +816,16 @@ public static class RptQuery
                 WHERE sm.company_id = $company
                   AND CAST(sm.is_deleted AS TEXT) IN ('0', 'false')
                   AND sm.movement_date < $from
+                  AND ($wh = '' OR CAST(sm.warehouse_id AS TEXT) = $wh)
+                  AND ($mat = '' OR EXISTS (
+                      SELECT 1
+                      FROM cls mx
+                      WHERE mx.company_id = sm.company_id
+                        AND mx.material_id = sm.material_id
+                        AND (LOWER(COALESCE(mx.code, '')) LIKE '%' || LOWER($mat) || '%'
+                             OR LOWER(COALESCE(mx.name, '')) LIKE '%' || LOWER($mat) || '%'
+                             OR LOWER(COALESCE(NULLIF(mx.name_en, ''), mx.name, '')) LIKE '%' || LOWER($mat) || '%')
+                  ))
                 GROUP BY sm.warehouse_id, sm.material_id
             ),
             ledger AS (
@@ -853,6 +863,10 @@ public static class RptQuery
                   AND CAST(sm.is_deleted AS TEXT) IN ('0', 'false')
                   AND sm.movement_date >= $from
                   AND sm.movement_date < $to
+                  AND ($wh = '' OR CAST(sm.warehouse_id AS TEXT) = $wh)
+                  AND ($mat = '' OR LOWER(COALESCE(m.code, '')) LIKE '%' || LOWER($mat) || '%'
+                       OR LOWER(COALESCE(m.name, '')) LIKE '%' || LOWER($mat) || '%'
+                       OR LOWER(COALESCE(NULLIF(m.name_en, ''), m.name, '')) LIKE '%' || LOWER($mat) || '%')
             )
             SELECT l.MovementId AS "MovementId",
                    l.MoveDate AS "MoveDate",
@@ -875,11 +889,7 @@ public static class RptQuery
             FROM ledger l
             LEFT JOIN opening o
               ON o.WarehouseId = l.WarehouseId AND o.MaterialId = l.MaterialId
-            WHERE ($mat = '' OR LOWER(l.MaterialCode) LIKE '%' || LOWER($mat) || '%'
-                   OR LOWER(l.MaterialName) LIKE '%' || LOWER($mat) || '%'
-                   OR LOWER(l.MaterialNameEn) LIKE '%' || LOWER($mat) || '%')
-              AND ($wh = '' OR CAST(l.WarehouseId AS TEXT) = $wh)
-              AND ($type = '' OR l.MoveType = $type)
+            WHERE ($type = '' OR l.MoveType = $type)
               AND ($doc = '' OR l.DocNo LIKE '%' || $doc || '%')
             """;
         if (DatabaseRuntime.IsPostgreSql())
