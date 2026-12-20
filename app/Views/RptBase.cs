@@ -149,10 +149,8 @@ public abstract class RptBase : BaseWin
     private void BuildLayout()
     {
         _root.Margin = new Thickness(8);
-        _root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto }); // title and actions
-        _root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto }); // report-specific filters
-        _root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto }); // table search
-        _root.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) }); // dynamic report grid
+        _root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto }); // report title
+        _root.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) }); // filters and report surface
         _root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto }); // totals
         _root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto }); // status
         _root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto }); // actions
@@ -162,7 +160,12 @@ public abstract class RptBase : BaseWin
         _title.FontWeight = FontWeights.SemiBold;
         _title.Margin = new Thickness(0);
 
-        _filterHost.Padding = new Thickness(12, 8, 12, 8);
+        _filterHost.Width = 286;
+        _filterHost.MinWidth = 238;
+        _filterHost.MaxWidth = 330;
+        _filterHost.HorizontalAlignment = HorizontalAlignment.Stretch;
+        _filterHost.VerticalAlignment = VerticalAlignment.Stretch;
+        _filterHost.Padding = new Thickness(10, 8, 10, 8);
         _filterHost.CornerRadius = new CornerRadius(6);
         _filterHost.BorderThickness = new Thickness(1);
         _filterHost.SetResourceReference(Border.BackgroundProperty, "SurfaceBrush");
@@ -196,10 +199,19 @@ public abstract class RptBase : BaseWin
         Grid.SetRow(heading, 0);
         _root.Children.Add(heading);
 
-        Grid.SetRow(_filterHost, 1);
-        _root.Children.Add(_filterHost);
+        var reportBody = new Grid { Margin = new Thickness(0, 4, 0, 4) };
+        reportBody.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        reportBody.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        Grid.SetColumn(_filterHost, 0);
+        reportBody.Children.Add(_filterHost);
 
-        var searchRow = new Grid { Margin = new Thickness(0, 4, 0, 4) };
+        var reportSurface = new Grid { Margin = new Thickness(10, 0, 0, 0) };
+        reportSurface.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+        reportSurface.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
+        Grid.SetColumn(reportSurface, 1);
+        reportBody.Children.Add(reportSurface);
+
+        var searchRow = new Grid { Margin = new Thickness(0, 0, 0, 5) };
         searchRow.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         searchRow.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         _search.MinWidth = 240;
@@ -217,8 +229,8 @@ public abstract class RptBase : BaseWin
         };
         Grid.SetColumn(_search, 0);
         searchRow.Children.Add(_search);
-        Grid.SetRow(searchRow, 2);
-        _root.Children.Add(searchRow);
+        Grid.SetRow(searchRow, 0);
+        reportSurface.Children.Add(searchRow);
 
         ConfigureGrid();
         // Analysis tab over the same filtered dataset (pivot/chart/
@@ -229,8 +241,11 @@ public abstract class RptBase : BaseWin
         _tabs.Items.Add(_reportTab);
         _tabs.Items.Add(_analysisTab);
         _tabs.SetResourceReference(StyleProperty, "VisuTabControlStyle");
-        Grid.SetRow(_tabs, 3);
-        _root.Children.Add(_tabs);
+        Grid.SetRow(_tabs, 1);
+        reportSurface.Children.Add(_tabs);
+
+        Grid.SetRow(reportBody, 1);
+        _root.Children.Add(reportBody);
 
         _totalsBar.Padding = new Thickness(6, 3, 6, 3);
         _totalsBar.Margin = new Thickness(0, 4, 0, 0);
@@ -241,13 +256,13 @@ public abstract class RptBase : BaseWin
         _totalsBar.Visibility = Visibility.Collapsed;
         _totals.FontWeight = FontWeights.Bold;
         _totalsBar.Child = _totals;
-        Grid.SetRow(_totalsBar, 4);
+        Grid.SetRow(_totalsBar, 2);
         _root.Children.Add(_totalsBar);
 
         _status.Margin = new Thickness(0, 3, 0, 0);
         _status.FontSize = ShouTech.App.Services.VisuId.ResolveFontSize(10);
         _status.Opacity = 0.75;
-        Grid.SetRow(_status, 5);
+        Grid.SetRow(_status, 3);
         _root.Children.Add(_status);
 
         // Action bar at the BOTTOM of the window (layout rule): the report
@@ -262,7 +277,7 @@ public abstract class RptBase : BaseWin
             Margin = new Thickness(0, 6, 0, 0)
         };
         actionBar.SetResourceReference(Border.BorderBrushProperty, "BorderBrush");
-        Grid.SetRow(actionBar, 6);
+        Grid.SetRow(actionBar, 4);
         _root.Children.Add(actionBar);
 
         Content = _root;
@@ -324,11 +339,16 @@ public abstract class RptBase : BaseWin
 
         if (_def.Filters.Any(filter => filter.TabTextKey is not null))
         {
-            var tabs = new TabControl();
+            var tabs = new TabControl
+            {
+                TabStripPlacement = Dock.Left,
+                HorizontalContentAlignment = HorizontalAlignment.Stretch,
+                VerticalContentAlignment = VerticalAlignment.Stretch
+            };
             tabs.SetResourceReference(StyleProperty, "VisuTabControlStyle");
             foreach (var group in _def.Filters.GroupBy(filter => filter.TabTextKey ?? string.Empty))
             {
-                var bar = CreateFormGrid(3);
+                var bar = CreateFormGrid(1);
                 var index = 0;
                 foreach (var filter in group)
                     AddFilterField(bar, index++, filter);
