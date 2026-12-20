@@ -805,7 +805,7 @@ public static class RptQuery
                        sm.material_id AS MaterialId,
                        COALESCE(m.code, '') AS MaterialCode,
                        COALESCE(m.name, '') AS MaterialName,
-                       COALESCE(m.name, '') AS MaterialNameEn,
+                       COALESCE(NULLIF(m.name_en, ''), m.name, '') AS MaterialNameEn,
                        COALESCE(sm.qty_in, 0) AS QtyIn,
                        COALESCE(sm.qty_out, 0) AS QtyOut,
                        COALESCE(sm.unit_cost, 0) AS UnitCost,
