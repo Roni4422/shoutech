@@ -753,10 +753,10 @@ public abstract class RptBase : BaseWin
     private void ClearSearchHighlight()
     {
         if (_highlightedCell is null) return;
-        _highlightedCell.ClearValue(BackgroundProperty);
-        _highlightedCell.ClearValue(ForegroundProperty);
-        _highlightedCell.ClearValue(BorderBrushProperty);
-        _highlightedCell.ClearValue(BorderThicknessProperty);
+        _highlightedCell.ClearValue(DataGridCell.BackgroundProperty);
+        _highlightedCell.ClearValue(Control.ForegroundProperty);
+        _highlightedCell.ClearValue(Control.BorderBrushProperty);
+        _highlightedCell.ClearValue(Control.BorderThicknessProperty);
         _highlightedCell = null;
     }
 
@@ -934,24 +934,6 @@ public abstract class RptBase : BaseWin
     // ------------------------------------------------------------------
     // Export / print
     // ------------------------------------------------------------------
-
-    private void OnExportClick(object sender, RoutedEventArgs e)
-    {
-        if (_data == null || _data.Rows.Count == 0)
-        {
-            ShowInfo("Report.NoData");
-            return;
-        }
-
-        var menu = new ContextMenu { FlowDirection = FlowDirection };
-        menu.Items.Add(MenuItem("Export.Excel", (_, _) => XptServ.ExportExcel(this, BuildExportModel())));
-        menu.Items.Add(MenuItem("Export.Pdf", (_, _) => XptServ.ExportPdf(this, BuildExportModel())));
-        menu.Items.Add(new Separator());
-        menu.Items.Add(MenuItem("Export.DataEncrypted", (_, _) => XptServ.ExportEncrypted(this, BuildExportModel())));
-        menu.PlacementTarget = _export;
-        menu.Placement = PlacementMode.Bottom;
-        menu.IsOpen = true;
-    }
 
     private static MenuItem MenuItem(string key, RoutedEventHandler handler)
     {
