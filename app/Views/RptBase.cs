@@ -859,8 +859,8 @@ public abstract class RptBase : BaseWin
 
                 var displayed = Convert.ToString(value, currentCulture) ?? string.Empty;
                 var invariant = Convert.ToString(value, CultureInfo.InvariantCulture) ?? string.Empty;
-                if (displayed.IndexOf(term, StringComparison.CurrentCultureIgnoreCase) >= 0 ||
-                    invariant.IndexOf(term, StringComparison.OrdinalIgnoreCase) >= 0)
+                if (displayed.Contains(term, StringComparison.CurrentCultureIgnoreCase) ||
+                    invariant.Contains(term, StringComparison.OrdinalIgnoreCase))
                     return (Candidate: candidate, RowIndex: rowIndex, ColumnIndex: columnIndex, Row: row);
             }
 
@@ -880,7 +880,8 @@ public abstract class RptBase : BaseWin
             _grid.SelectedItem = match.Row;
             _grid.CurrentCell = new DataGridCellInfo(match.Row, _grid.Columns[match.ColumnIndex]);
             _grid.ScrollIntoView(match.Row, _grid.Columns[match.ColumnIndex]);
-            _grid.Dispatcher.BeginInvoke(new Action(() => HighlightSearchRow(match.RowIndex)),
+            await _grid.Dispatcher.InvokeAsync(
+                () => HighlightSearchRow(match.RowIndex),
                 System.Windows.Threading.DispatcherPriority.Loaded);
             return;
         }
