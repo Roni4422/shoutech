@@ -369,7 +369,7 @@ public class CashJournalWin : RptBase
         IReadOnlyDictionary<string, object?> row)
     {
         AddCopyAction(menu, row, "SourceDocumentNo", T("Reports.Col.DocNo"));
-        AddCopyAction(menu, row, "JournalNo", T("Reports.Col.JournalNo"));
+        AddCopyAction(menu, row, "JournalNo", T("Reports.Col.DocNo"));
         AddCopyAction(menu, row, "Reference", T("Reports.Col.Reference"));
     }
 
