@@ -79,6 +79,8 @@ jobs:
               raise SystemExit(f"SQLite journal_entries is missing columns: {missing}")
           if "ux_journal_entries_company_period_document_number" not in indexes:
               raise SystemExit("SQLite journal document-number uniqueness index is missing")
+          if "ix_journal_entries_company_date" not in indexes:
+              raise SystemExit("SQLite journal company/date performance index is missing")
           group_table = con.execute("SELECT count(*) FROM sqlite_master WHERE type='table' AND name='itm_grp_cls'").fetchone()[0]
           if group_table != 1:
               raise SystemExit("SQLite itm_grp_cls table is missing")
