@@ -544,4 +544,20 @@ public sealed class MaterialDirectoryTreeTests
         Assert.DoesNotContain("MaterialGroupFilter", materialListBlock);
     }
 
+    [Fact]
+    public void InventoryMovementReportsUseLocalizedMaterialNames()
+    {
+        var dir = new DirectoryInfo(AppContext.BaseDirectory);
+        while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "ShouTech.ERP.csproj")))
+            dir = dir.Parent;
+        Assert.NotNull(dir);
+        string Read(params string[] parts) => File.ReadAllText(Path.Combine(new[] { dir!.FullName }.Concat(parts).ToArray()));
+
+        var queries = Read("app", "SvcApp", "Rpt.cs");
+        var movementWindow = Read("app", "Views", "MatMoveWin.cs");
+        Assert.Contains("COALESCE(NULLIF(m.name_en, ''), m.name, '') AS MaterialNameEn", queries);
+        Assert.Contains("? \"COALESCE(m.name, '')\" : \"COALESCE(NULLIF(m.name_en, ''), m.name, '')\"", queries);
+        Assert.Contains("r.GetValueOrDefault(\"MaterialNameEn\") ?? r.GetValueOrDefault(\"MaterialName\")", movementWindow);
+    }
+
 }
