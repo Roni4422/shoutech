@@ -466,7 +466,7 @@ namespace ShouTech.App.Views
             // up until the login window is visible (show-then-close
             // z-order hand-off). When auto-open cannot proceed, the
             // company window shows and stays for the user's pick.
-            if (UsrPref.Load().AutoOpenLastCompany
+            if (_userPreferences.AutoOpenLastCompany
                 && await companyWindow.TryAutoOpenLastCompanyAsync())
             {
                 Close();
