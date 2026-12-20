@@ -5,6 +5,7 @@ using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Text.Json;
+using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Documents;
@@ -58,6 +59,72 @@ public static class XptServ
     // ------------------------------------------------------------------
     // Excel
     // ------------------------------------------------------------------
+
+    /// <summary>
+    /// Asynchronous Excel export for interactive report windows.
+    /// The save dialog stays on the UI thread; workbook construction and
+    /// compression run in the background so large exports do not freeze WPF.
+    /// </summary>
+    public static async Task<bool> ExportExcelAsync(Window owner, ExportModel model)
+    {
+        var path = AskSavePath(owner, model, "xlsx", "Excel Files (*.xlsx)|*.xlsx");
+        if (path == null)
+            return false;
+
+        var previousCursor = owner.Cursor;
+        owner.Cursor = System.Windows.Input.Cursors.Wait;
+        try
+        {
+            var cols = model.Columns.Select(c => new XlsxWrt.Col
+            {
+                Header = model.Translate(c.HeaderTextKey),
+                Width = Math.Max(10, c.Width / 7.0),
+                Numeric = RptRend.IsNumeric(c.Type)
+            }).ToList();
+
+            path = await Task.Run(() =>
+            {
+                var rows = model.Rows
+                    .Select(r => (IReadOnlyList<object?>)model.Columns
+                        .Select(c => r.TryGetValue(c.Key, out var v) ? v : null)
+                        .ToList())
+                    .ToList();
+
+                if (model.Totals != null)
+                {
+                    rows.Add(model.Columns
+                        .Select(c => model.Totals.TryGetValue(c.Key, out var v) ? v : null)
+                        .ToList());
+                }
+
+                try
+                {
+                    XlsxWrt.Write(path, model.Title, cols, rows, model.Rtl, model.DatasetIdentityHeader);
+                }
+                catch (IOException) when (File.Exists(path))
+                {
+                    var alternativePath = CreateAlternativeExportPath(path);
+                    XlsxWrt.Write(alternativePath, model.Title, cols, rows, model.Rtl, model.DatasetIdentityHeader);
+                    return alternativePath;
+                }
+
+                return path;
+            });
+
+            NotifySuccess(owner, path);
+            return true;
+        }
+        catch (Exception ex)
+        {
+            AppHost.Errors.Report(ErrorCodes.NonFatalInternalFailure, ex, "XptServ.ExportExcelAsync");
+            NotifyFailure(owner, ex);
+            return false;
+        }
+        finally
+        {
+            owner.Cursor = previousCursor;
+        }
+    }
 
     public static bool ExportExcel(Window owner, ExportModel model)
     {
