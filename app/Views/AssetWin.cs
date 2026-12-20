@@ -3,10 +3,12 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using System.Threading.Tasks;
+using System.Text.Json;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Data;
 using ShouTech.App.Interaction;
+using ShouTech.App.Reporting;
 using ShouTech.App.Services;
 using ShouTech.Application.Services;
 using ShouTech.Domain.Entities;
@@ -54,12 +56,47 @@ public sealed class AssetWin : BaseWin
     private readonly DatePicker _periodStart = new();
     private readonly DatePicker _periodEnd = new();
     private readonly ComboBox _basis = new();
+    private readonly ComboBox _frequency = new();
+    private readonly ComboBox _dayCount = new();
+    private readonly ComboBox _proration = new();
+    private readonly ComboBox _rounding = new();
+    private readonly ComboBox _precision = new();
+    private readonly ComboBox _reportMethod = new();
+    private readonly ComboBox _rateSource = new();
+    private readonly ComboBox _assetCostAccount = new();
+    private readonly ComboBox _accumulatedAccount = new();
+    private readonly ComboBox _expenseAccount = new();
+    private readonly TextBox _annualRate = new();
+    private readonly TextBox _productionUnits = new();
+    private readonly TextBox _expectedProductionUnits = new();
+    private readonly TextBox _manualAmount = new();
+    private readonly TextBox _profileName = new();
     private readonly DataGrid _resultGrid = new();
     private readonly TextBox _revisionAmount = new();
     private readonly TextBox _revisionReason = new();
     private readonly Button _calculateButton = new();
+    private readonly Button _saveDraftButton = new();
+    private readonly Button _approveDraftButton = new();
+    private readonly Button _archiveDraftButton = new();
+    private readonly Button _saveProfileButton = new();
+    private readonly Button _postRunButton = new();
+    private readonly Button _priorReferenceButton = new();
+    private readonly Button _reverseRunButton = new();
+    private readonly Button _newCorrectionButton = new();
+    private readonly Button _previewButton = new();
+    private readonly Button _printButton = new();
     private readonly Button _applyRevisionButton = new();
     private DepreciationDraft? _draft;
+    private Guid? _draftRunId;
+    private Guid? _priorRunId;
+    private bool _draftSaved;
+    private bool _draftApproved;
+    private bool _draftArchived;
+    private bool _draftPosted;
+    private bool _draftReversed;
+    private Guid? _profileId;
+    private readonly Guid? _openRunId;
+    private bool _loadingWorkspaceOptions;
     private readonly Button _newButton = new();
     private readonly Button _saveButton = new();
     private readonly Button _deleteButton = new();
@@ -69,8 +106,13 @@ public sealed class AssetWin : BaseWin
 
     private Guid? _selectedId;
 
-    public AssetWin()
+    public AssetWin() : this(null) { }
+
+    public AssetWin(Guid runId) : this((Guid?)runId) { }
+
+    private AssetWin(Guid? runId)
     {
+        _openRunId = runId;
         _service = AppHost.Assets;
         Width = 1180;
         Height = 740;
@@ -88,7 +130,10 @@ public sealed class AssetWin : BaseWin
             Close();
             return;
         }
+        await LoadPostingAccountsAsync();
         await RefreshAsync();
+        if (_openRunId.HasValue)
+            await LoadDepreciationRunAsync(_openRunId.Value);
     }
 
     private void BuildUi()
@@ -111,15 +156,36 @@ public sealed class AssetWin : BaseWin
         StyleButton(_saveButton, "Common.Save");
         StyleButton(_deleteButton, "Common.Delete");
         StyleButton(_calculateButton, "Assets.Calculate");
+        StyleButton(_saveDraftButton, "Assets.SaveDraft");
+        StyleButton(_approveDraftButton, "Assets.ApproveDraft");
+        StyleButton(_archiveDraftButton, "Assets.ArchiveReference");
+        StyleButton(_saveProfileButton, "Assets.SaveProfile");
+        StyleButton(_postRunButton, "Assets.PostRun");
+        StyleButton(_priorReferenceButton, "Assets.ViewPriorReference");
+        StyleButton(_reverseRunButton, "Assets.ReverseRun");
+        StyleButton(_newCorrectionButton, "Assets.NewCorrection");
+        StyleButton(_previewButton, "Common.Preview");
+        StyleButton(_printButton, "Common.Print");
         StyleButton(_refreshButton, "Common.Refresh");
         StyleButton(_closeButton, "Common.Close");
         _newButton.Click += (_, _) => ClearEditor();
         _saveButton.Click += async (_, _) => await SaveAsync();
         _deleteButton.Click += async (_, _) => await DeleteAsync();
         _calculateButton.Click += async (_, _) => await CalculateDepreciationAsync();
+        _saveDraftButton.Click += async (_, _) => await SaveDepreciationDraftAsync();
+        _approveDraftButton.Click += async (_, _) => await ApproveDepreciationDraftAsync();
+        _archiveDraftButton.Click += async (_, _) => await ArchiveDepreciationDraftAsync();
+        _saveProfileButton.Click += async (_, _) => await SaveDepreciationProfileAsync();
+        _postRunButton.Click += async (_, _) => await PostDepreciationRunAsync();
+        _priorReferenceButton.Click += (_, _) => OpenPriorYearReference();
+        _reverseRunButton.Click += async (_, _) => await ReverseDepreciationRunAsync();
+        _newCorrectionButton.Click += (_, _) => BeginDepreciationCorrection();
+        _previewButton.Click += (_, _) => PreviewDepreciationDraft();
+        _printButton.Click += (_, _) => PrintDepreciationDraft();
         _refreshButton.Click += async (_, _) => await RefreshAsync();
         _closeButton.Click += (_, _) => Close();
-        foreach (var b in new[] { _newButton, _saveButton, _deleteButton, _calculateButton, _refreshButton, _closeButton })
+        foreach (var b in new[] { _newButton, _saveButton, _deleteButton, _calculateButton, _saveDraftButton,
+            _approveDraftButton, _archiveDraftButton, _saveProfileButton, _postRunButton, _priorReferenceButton, _reverseRunButton, _newCorrectionButton, _previewButton, _printButton, _refreshButton, _closeButton })
             bar.Children.Add(b);
         var barBorder = new Border
         {
@@ -213,16 +279,41 @@ public sealed class AssetWin : BaseWin
         workspaceFilters.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         workspaceFilters.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         workspaceFilters.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-        workspaceFilters.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-        workspaceFilters.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+        for (var row = 0; row < 6; row++)
+            workspaceFilters.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
         AddWorkspaceFilter(workspaceFilters, 0, 0, "Assets.PeriodFrom", _periodStart);
         AddWorkspaceFilter(workspaceFilters, 0, 2, "Assets.PeriodTo", _periodEnd);
         AddWorkspaceFilter(workspaceFilters, 0, 4, "Assets.Basis", _basis);
+        AddWorkspaceFilter(workspaceFilters, 1, 0, "Assets.Frequency", _frequency);
+        AddWorkspaceFilter(workspaceFilters, 1, 2, "Assets.DayCount", _dayCount);
+        AddWorkspaceFilter(workspaceFilters, 1, 4, "Assets.Proration", _proration);
+        AddWorkspaceFilter(workspaceFilters, 2, 0, "Assets.Rounding", _rounding);
+        AddWorkspaceFilter(workspaceFilters, 2, 2, "Assets.Precision", _precision);
+        AddWorkspaceFilter(workspaceFilters, 2, 4, "Assets.ReportMethod", _reportMethod);
+        AddWorkspaceFilter(workspaceFilters, 3, 0, "Assets.RateSource", _rateSource);
+        AddWorkspaceFilter(workspaceFilters, 3, 2, "Assets.AnnualRate", _annualRate);
+        AddWorkspaceFilter(workspaceFilters, 3, 4, "Assets.ProductionUnits", _productionUnits);
+        AddWorkspaceFilter(workspaceFilters, 4, 0, "Assets.ExpectedProductionUnits", _expectedProductionUnits);
+        AddWorkspaceFilter(workspaceFilters, 4, 2, "Assets.ManualAmount", _manualAmount);
+        AddWorkspaceFilter(workspaceFilters, 4, 4, "Assets.ProfileName", _profileName);
+        AddWorkspaceFilter(workspaceFilters, 5, 0, "Assets.AssetCostAccount", _assetCostAccount);
+        AddWorkspaceFilter(workspaceFilters, 5, 2, "Assets.AccumulatedAccount", _accumulatedAccount);
+        AddWorkspaceFilter(workspaceFilters, 5, 4, "Assets.ExpenseAccount", _expenseAccount);
         SetBasisOptions();
+        SetWorkspaceOptions();
+        _frequency.SelectionChanged += (_, _) => ApplyFrequencyToEndDate();
+        _assetCostAccount.SelectionChanged += (_, _) => UpdateDraftActionState();
+        _accumulatedAccount.SelectionChanged += (_, _) => UpdateDraftActionState();
+        _expenseAccount.SelectionChanged += (_, _) => UpdateDraftActionState();
         _basis.SelectedValue = DepreciationBasis.Accounting;
         var today = DateTime.Today;
         _periodStart.SelectedDate = new DateTime(today.Year, today.Month, 1);
         _periodEnd.SelectedDate = new DateTime(today.Year, today.Month, DateTime.DaysInMonth(today.Year, today.Month));
+        _annualRate.Text = "0.2";
+        _productionUnits.Text = "0";
+        _expectedProductionUnits.Text = "100000";
+        _manualAmount.Text = "0";
+        _profileName.Text = "Default";
         var filterBorder = new Border { Child = workspaceFilters, Padding = new Thickness(8, 5, 8, 5), BorderThickness = new Thickness(0, 0, 0, 1) };
         filterBorder.SetResourceReference(Border.BorderBrushProperty, "BorderBrush");
         DockPanel.SetDock(filterBorder, Dock.Top);
@@ -270,11 +361,12 @@ public sealed class AssetWin : BaseWin
         root.Children.Add(content);
         Content = root;
         ApplyLocalizedText();
+        UpdateDraftActionState();
     }
 
     protected override void ApplyLocalizedText()
     {
-        Title = T("Assets.Title");
+        Title = T("Assets.WorkspaceTitle");
         _assetsHeader.Text = T("Assets.Title");
         _scheduleHeader.Text = T("Assets.DepreciationResults");
         foreach (var (label, key) in _labels)
@@ -282,9 +374,12 @@ public sealed class AssetWin : BaseWin
         foreach (var (label, key) in _workspaceLabels)
             label.Text = T(key);
         SetBasisOptions();
+        SetWorkspaceOptions();
         foreach (var (column, key) in _headers)
             column.Header = T(key);
-        foreach (var b in new[] { _newButton, _saveButton, _deleteButton, _calculateButton, _refreshButton, _closeButton, _applyRevisionButton })
+        foreach (var b in new[] { _newButton, _saveButton, _deleteButton, _calculateButton, _saveDraftButton,
+            _approveDraftButton, _archiveDraftButton, _saveProfileButton, _postRunButton, _priorReferenceButton, _reverseRunButton, _newCorrectionButton, _previewButton, _printButton,
+            _refreshButton, _closeButton, _applyRevisionButton })
             if (b.Tag is string key)
                 b.Content = T(key);
         UpdateStatusBar();
@@ -303,6 +398,105 @@ public sealed class AssetWin : BaseWin
         grid.Children.Add(label);
         grid.Children.Add(control);
     }
+
+    private void SetWorkspaceOptions()
+    {
+        _loadingWorkspaceOptions = true;
+        SetChoice(_frequency, new[]
+        {
+            Choice(T("Assets.FrequencyMonthly"), DepreciationPeriodFrequency.Monthly),
+            Choice(T("Assets.FrequencyQuarterly"), DepreciationPeriodFrequency.Quarterly),
+            Choice(T("Assets.FrequencySemiAnnual"), DepreciationPeriodFrequency.SemiAnnual),
+            Choice(T("Assets.FrequencyAnnual"), DepreciationPeriodFrequency.Annual),
+            Choice(T("Assets.FrequencyCustom"), DepreciationPeriodFrequency.Custom)
+        }, DepreciationPeriodFrequency.Monthly);
+        SetChoice(_dayCount, new[]
+        {
+            Choice(T("Assets.DayCountActual365"), DepreciationDayCountConvention.Actual365),
+            Choice(T("Assets.DayCountActualActual"), DepreciationDayCountConvention.ActualActual),
+            Choice(T("Assets.DayCountThirty360"), DepreciationDayCountConvention.Thirty360)
+        }, DepreciationDayCountConvention.Actual365);
+        SetChoice(_proration, new[]
+        {
+            Choice(T("Assets.ProrationActual"), DepreciationProrationConvention.ActualDays),
+            Choice(T("Assets.ProrationFull"), DepreciationProrationConvention.FullPeriod),
+            Choice(T("Assets.ProrationHalf"), DepreciationProrationConvention.HalfPeriod)
+        }, DepreciationProrationConvention.ActualDays);
+        SetChoice(_rounding, new[]
+        {
+            Choice(T("Assets.RoundAway"), MidpointRounding.AwayFromZero),
+            Choice(T("Assets.RoundEven"), MidpointRounding.ToEven),
+            Choice(T("Assets.RoundZero"), MidpointRounding.ToZero),
+            Choice(T("Assets.RoundDown"), MidpointRounding.ToNegativeInfinity),
+            Choice(T("Assets.RoundUp"), MidpointRounding.ToPositiveInfinity)
+        }, MidpointRounding.AwayFromZero);
+        _precision.ItemsSource = new[] { 0, 2, 3, 4 };
+        if (_precision.SelectedItem is null) _precision.SelectedItem = 2;
+        SetChoice(_reportMethod, new[]
+        {
+            new KeyValuePair<string, AssetDepreciationMethod?>(T("Assets.UseAssetMethod"), null),
+            Choice(T("Assets.MethodStraightLine"), (AssetDepreciationMethod?)AssetDepreciationMethod.StraightLine),
+            Choice(T("Assets.MethodDeclining"), (AssetDepreciationMethod?)AssetDepreciationMethod.DecliningBalance),
+            Choice(T("Assets.MethodDoubleDeclining"), (AssetDepreciationMethod?)AssetDepreciationMethod.DoubleDecliningBalance),
+            Choice(T("Assets.MethodDecliningThenStraight"), (AssetDepreciationMethod?)AssetDepreciationMethod.DecliningThenStraightLine),
+            Choice(T("Assets.MethodUnitsProduction"), (AssetDepreciationMethod?)AssetDepreciationMethod.UnitsOfProduction),
+            Choice(T("Assets.MethodManual"), (AssetDepreciationMethod?)AssetDepreciationMethod.Manual)
+        }, (AssetDepreciationMethod?)null);
+        SetChoice(_rateSource, new[]
+        {
+            Choice(T("Assets.RateSourceAsset"), DepreciationRateSource.Asset),
+            Choice(T("Assets.RateSourceGroup"), DepreciationRateSource.Group),
+            Choice(T("Assets.RateSourceCompany"), DepreciationRateSource.Company),
+            Choice(T("Assets.RateSourceManual"), DepreciationRateSource.Manual)
+        }, DepreciationRateSource.Asset);
+        _loadingWorkspaceOptions = false;
+    }
+
+    private static KeyValuePair<string, T> Choice<T>(string label, T value) => new(label, value);
+
+    private static void SetChoice<T>(ComboBox combo, IReadOnlyList<KeyValuePair<string, T>> choices, T defaultValue)
+    {
+        var selected = combo.SelectedValue;
+        combo.ItemsSource = choices;
+        combo.DisplayMemberPath = "Key";
+        combo.SelectedValuePath = "Value";
+        combo.SelectedValue = selected is T value && choices.Any(x => EqualityComparer<T>.Default.Equals(x.Value, value))
+            ? selected : defaultValue;
+    }
+
+    private void ApplyFrequencyToEndDate()
+    {
+        if (_loadingWorkspaceOptions || !_periodStart.SelectedDate.HasValue ||
+            _frequency.SelectedValue is not DepreciationPeriodFrequency frequency ||
+            frequency == DepreciationPeriodFrequency.Custom)
+            return;
+        var months = frequency switch
+        {
+            DepreciationPeriodFrequency.Monthly => 1,
+            DepreciationPeriodFrequency.Quarterly => 3,
+            DepreciationPeriodFrequency.SemiAnnual => 6,
+            DepreciationPeriodFrequency.Annual => 12,
+            _ => 1
+        };
+        _periodEnd.SelectedDate = _periodStart.SelectedDate.Value.Date.AddMonths(months).AddDays(-1);
+    }
+
+    private AssetDepreciationBook BuildDepreciationBook(DateOnly start, DateOnly end, DepreciationBasis basis)
+        => new()
+        {
+            BookCode = basis.ToString().ToUpperInvariant(),
+            Basis = basis,
+            PeriodStart = start,
+            PeriodEnd = end,
+            Frequency = _frequency.SelectedValue is DepreciationPeriodFrequency frequency ? frequency : DepreciationPeriodFrequency.Monthly,
+            DayCountConvention = _dayCount.SelectedValue is DepreciationDayCountConvention dayCount ? dayCount : DepreciationDayCountConvention.Actual365,
+            ProrationConvention = _proration.SelectedValue is DepreciationProrationConvention proration ? proration : DepreciationProrationConvention.ActualDays,
+            RoundingMode = _rounding.SelectedValue is MidpointRounding rounding ? rounding : MidpointRounding.AwayFromZero,
+            DecimalPlaces = _precision.SelectedItem is int precision ? precision : 2,
+            AssetCostAccountCode = _assetCostAccount.SelectedValue as string,
+            AccumulatedDepreciationAccountCode = _accumulatedAccount.SelectedValue as string,
+            DepreciationExpenseAccountCode = _expenseAccount.SelectedValue as string
+        };
 
     private void SetBasisOptions()
     {
@@ -335,16 +529,28 @@ public sealed class AssetWin : BaseWin
             if (basis != DepreciationBasis.Accounting)
                 throw new InvalidOperationException(T("Assets.BasisNotConfigured"));
 
+            var priorRuns = await _service.GetArchivedDepreciationRunsAsync(CurrentCompanyCode, basis.ToString(), start);
+            _priorRunId = priorRuns.FirstOrDefault()?.RunId;
             var assets = await _service.GetAllAsync(CurrentCompanyCode);
             var nodes = new List<DepreciationAssetNode>();
+            var selectedMethod = _reportMethod.SelectedValue is AssetDepreciationMethod methodOverride ? methodOverride : (AssetDepreciationMethod?)null;
+            var rateSource = _rateSource.SelectedValue is DepreciationRateSource selectedRateSource ? selectedRateSource : DepreciationRateSource.Asset;
+            var annualRate = ParseDecimal(_annualRate.Text);
+            var periodUnits = ParseDecimal(_productionUnits.Text);
+            var expectedUnits = ParseDecimal(_expectedProductionUnits.Text);
+            var manualAmount = ParseDecimal(_manualAmount.Text);
             foreach (var asset in assets)
             {
                 var policy = new AssetDepreciationPolicy
                 {
-                    Method = asset.DepreciationMethod == DepreciationMethods.DecliningBalance
+                    Method = selectedMethod ?? (asset.DepreciationMethod == DepreciationMethods.DecliningBalance
                         ? AssetDepreciationMethod.DoubleDecliningBalance
-                        : AssetDepreciationMethod.StraightLine,
-                    UsefulLifeMonths = checked(asset.UsefulLifeYears * 12)
+                        : AssetDepreciationMethod.StraightLine),
+                    UsefulLifeMonths = checked(asset.UsefulLifeYears * 12),
+                    AnnualRate = annualRate,
+                    ExpectedProductionUnits = expectedUnits,
+                    ManualPeriodAmount = manualAmount,
+                    RateSource = rateSource
                 };
                 var historicalNode = new DepreciationAssetNode
                 {
@@ -364,7 +570,12 @@ public sealed class AssetWin : BaseWin
                         BookCode = "ACCOUNTING-HISTORY",
                         Basis = basis,
                         PeriodStart = asset.PurchaseDate,
-                        PeriodEnd = openingDate
+                        PeriodEnd = openingDate,
+                        Frequency = DepreciationPeriodFrequency.Custom,
+                        DayCountConvention = _dayCount.SelectedValue is DepreciationDayCountConvention historyDayCount ? historyDayCount : DepreciationDayCountConvention.Actual365,
+                        ProrationConvention = DepreciationProrationConvention.ActualDays,
+                        DecimalPlaces = _precision.SelectedItem is int historyPrecision ? historyPrecision : 2,
+                        RoundingMode = _rounding.SelectedValue is MidpointRounding historyRounding ? historyRounding : MidpointRounding.AwayFromZero
                     }, new[] { historicalNode }).TotalCalculated
                     : 0m;
 
@@ -379,17 +590,22 @@ public sealed class AssetWin : BaseWin
                     AvailableForUseDate = asset.PurchaseDate,
                     OpeningAccumulatedDepreciation = openingAccumulated,
                     OpeningBalanceDate = openingAccumulated > 0m ? openingDate : null,
-                    Policy = policy
+                    Policy = policy,
+                    PeriodProductionUnits = periodUnits
                 });
             }
 
-            _draft = AssetDepreciationEngine.Calculate(new AssetDepreciationBook
-            {
-                BookCode = "ACCOUNTING",
-                Basis = basis,
-                PeriodStart = start,
-                PeriodEnd = end
-            }, nodes);
+            if (_draftApproved && !_draftArchived)
+                throw new InvalidOperationException(T("Assets.RunLocked"));
+            _draft = AssetDepreciationEngine.Calculate(BuildDepreciationBook(start, end, basis), nodes);
+            if (!_draftRunId.HasValue || _draftApproved || _draftArchived || _draftPosted || _draftReversed)
+                _draftRunId = Guid.NewGuid();
+            _draftSaved = false;
+            _draftApproved = false;
+            _draftArchived = false;
+            _draftPosted = false;
+            _draftReversed = false;
+            UpdateDraftActionState();
             _resultGrid.ItemsSource = null;
             _resultGrid.ItemsSource = _draft.Lines;
             _statusBar.Text = $"{_draft.Lines.Count} · {T("Assets.CalculatedAmount")}: {_draft.TotalCalculated:N2} · {T("Assets.RevisedAmount")}: {_draft.TotalRevised:N2}";
@@ -408,7 +624,11 @@ public sealed class AssetWin : BaseWin
             if (_resultGrid.SelectedItem is not DepreciationDraftLine line)
                 throw new InvalidOperationException(T("Assets.SelectResult"));
             var amount = ParseDecimal(_revisionAmount.Text);
+            if (_draftApproved || _draftArchived)
+                throw new InvalidOperationException(T("Assets.RunLocked"));
             line.Revise(amount, _revisionReason.Text);
+            _draftSaved = false;
+            UpdateDraftActionState();
             _resultGrid.Items.Refresh();
             if (_draft is not null)
                 _statusBar.Text = $"{_draft.Lines.Count} · {T("Assets.CalculatedAmount")}: {_draft.TotalCalculated:N2} · {T("Assets.RevisedAmount")}: {_draft.TotalRevised:N2}";
@@ -417,6 +637,395 @@ public sealed class AssetWin : BaseWin
         {
             AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "AssetWin.ApplyRevision");
             MessageBox.Show(this, ex.Message, Title, MessageBoxButton.OK, MessageBoxImage.Warning);
+        }
+    }
+
+    private void UpdateDraftActionState()
+    {
+        _saveDraftButton.IsEnabled = _draft is not null && !_draftApproved && !_draftArchived;
+        _approveDraftButton.IsEnabled = _draft is not null && _draftSaved && !_draftApproved && !_draftArchived;
+        _archiveDraftButton.IsEnabled = _draft is not null && _draftSaved && _draftPosted && !_draftArchived;
+        _previewButton.IsEnabled = _draft is not null;
+        _printButton.IsEnabled = _draft is not null;
+        _postRunButton.IsEnabled = _draft is not null && _draftApproved && !_draftPosted && !_draftArchived &&
+            !string.IsNullOrWhiteSpace(_assetCostAccount.SelectedValue as string) &&
+            !string.IsNullOrWhiteSpace(_accumulatedAccount.SelectedValue as string) &&
+            !string.IsNullOrWhiteSpace(_expenseAccount.SelectedValue as string);
+        _priorReferenceButton.IsEnabled = _priorRunId.HasValue;
+        _reverseRunButton.IsEnabled = _draft is not null && _draftPosted && !_draftReversed;
+        _newCorrectionButton.IsEnabled = _draft is not null && (_draftArchived || _draftReversed);
+    }
+
+    private async Task SaveDepreciationDraftAsync()
+    {
+        try
+        {
+            if (_service is null || _draft is null || !_draftRunId.HasValue)
+                throw new InvalidOperationException(T("Assets.CalculateFirst"));
+            if (_draftApproved || _draftArchived)
+                throw new InvalidOperationException(T("Assets.RunLocked"));
+
+            var run = new AssetDepreciationRunRecord
+            {
+                RunId = _draftRunId.Value,
+                FiscalYearId = _draft.Book.PeriodStart.Year.ToString(CultureInfo.InvariantCulture),
+                Basis = _draft.Book.Basis.ToString(),
+                PeriodStart = _draft.Book.PeriodStart,
+                PeriodEnd = _draft.Book.PeriodEnd,
+                Status = "Draft",
+                ProfileId = _profileId,
+                SourceRunId = _priorRunId,
+                SettingsJson = JsonSerializer.Serialize(_draft.Book),
+                SnapshotJson = JsonSerializer.Serialize(new
+                {
+                    Book = _draft.Book,
+                    TotalCalculated = _draft.TotalCalculated,
+                    TotalRevised = _draft.TotalRevised,
+                    TotalClosingBookValue = _draft.TotalClosingBookValue,
+                    CalculatedAt = DateTimeOffset.UtcNow
+                })
+            };
+            foreach (var line in _draft.Lines)
+            {
+                run.Lines.Add(new AssetDepreciationRunLineRecord
+                {
+                    AssetId = line.AssetId,
+                    ParentAssetId = line.ParentId,
+                    AssetCode = line.AssetCode,
+                    AssetName = line.AssetName,
+                    Method = line.Method,
+                    Cost = line.Cost,
+                    ResidualValue = line.ResidualValue,
+                    OpeningAccumulated = line.OpeningAccumulatedDepreciation,
+                    CalculatedAmount = line.CalculatedAmount,
+                    RevisedAmount = line.RevisedAmount,
+                    ClosingAccumulated = line.ClosingAccumulatedDepreciation,
+                    ClosingBookValue = line.ClosingBookValue,
+                    AdjustmentReason = line.AdjustmentReason
+                });
+            }
+
+            await _service.SaveDepreciationRunAsync(CurrentCompanyCode, run, CurrentUserId);
+            _draftSaved = true;
+            UpdateDraftActionState();
+            _statusBar.Text = $"{T("Assets.DraftSaved")} · {_draftRunId.Value:D}";
+        }
+        catch (Exception ex)
+        {
+            AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "AssetWin.SaveDepreciationDraftAsync");
+            MessageBox.Show(this, ex.Message, Title, MessageBoxButton.OK, MessageBoxImage.Error);
+        }
+    }
+
+    private async Task ApproveDepreciationDraftAsync()
+    {
+        try
+        {
+            if (_service is null || !_draftRunId.HasValue || !_draftSaved)
+                throw new InvalidOperationException(T("Assets.SaveDraftFirst"));
+            if (_draftArchived)
+                throw new InvalidOperationException(T("Assets.RunLocked"));
+            if (!AppHost.Permissions.Has(PermCat.Assets.Update))
+                throw new InvalidOperationException(T("Assets.PermissionDenied"));
+            await _service.ApproveDepreciationRunAsync(CurrentCompanyCode, _draftRunId.Value, CurrentUserId);
+            _draftApproved = true;
+            UpdateDraftActionState();
+            _statusBar.Text = T("Assets.RunApproved");
+        }
+        catch (Exception ex)
+        {
+            AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "AssetWin.ApproveDepreciationDraftAsync");
+            MessageBox.Show(this, ex.Message, Title, MessageBoxButton.OK, MessageBoxImage.Warning);
+        }
+    }
+
+    private async Task ArchiveDepreciationDraftAsync()
+    {
+        try
+        {
+            if (_service is null || !_draftRunId.HasValue || !_draftSaved || !_draftPosted)
+                throw new InvalidOperationException(T("Assets.ArchiveAfterPost"));
+            if (_draftArchived)
+                return;
+            await _service.ArchiveDepreciationRunAsync(CurrentCompanyCode, _draftRunId.Value, null, CurrentUserId);
+            _draftArchived = true;
+            UpdateDraftActionState();
+            _statusBar.Text = T("Assets.RunArchived");
+        }
+        catch (Exception ex)
+        {
+            AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "AssetWin.ArchiveDepreciationDraftAsync");
+            MessageBox.Show(this, ex.Message, Title, MessageBoxButton.OK, MessageBoxImage.Warning);
+        }
+    }
+
+    private async Task SaveDepreciationProfileAsync()
+    {
+        try
+        {
+            if (_service is null)
+                throw new InvalidOperationException(T("Assets.ServiceUnavailable"));
+            if (string.IsNullOrWhiteSpace(_profileName.Text))
+                throw new InvalidOperationException(T("Assets.ProfileNameRequired"));
+            var start = DateOnly.FromDateTime(_periodStart.SelectedDate ?? DateTime.Today);
+            var end = DateOnly.FromDateTime(_periodEnd.SelectedDate ?? DateTime.Today);
+            var basis = _basis.SelectedValue is DepreciationBasis selectedBasis ? selectedBasis : DepreciationBasis.Accounting;
+            var book = BuildDepreciationBook(start, end, basis);
+            var profile = new AssetDepreciationProfile
+            {
+                ProfileId = _profileId ?? Guid.NewGuid(),
+                ProfileName = _profileName.Text.Trim(),
+                Basis = basis.ToString(),
+                OwnerUserId = CurrentUserId,
+                SettingsJson = JsonSerializer.Serialize(new
+                {
+                    Book = book,
+                    Method = _reportMethod.SelectedValue,
+                    RateSource = _rateSource.SelectedValue,
+                    AnnualRate = ParseDecimal(_annualRate.Text),
+                    ProductionUnits = ParseDecimal(_productionUnits.Text),
+                    ExpectedProductionUnits = ParseDecimal(_expectedProductionUnits.Text),
+                    ManualAmount = ParseDecimal(_manualAmount.Text)
+                }),
+                IsDefault = true
+            };
+            await _service.SaveDepreciationProfileAsync(CurrentCompanyCode, profile, CurrentUserId);
+            _profileId = profile.ProfileId;
+            _statusBar.Text = T("Assets.ProfileSaved");
+        }
+        catch (Exception ex)
+        {
+            AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "AssetWin.SaveDepreciationProfileAsync");
+            MessageBox.Show(this, ex.Message, Title, MessageBoxButton.OK, MessageBoxImage.Warning);
+        }
+    }
+
+    private XptServ.ExportModel BuildDepreciationExportModel()
+    {
+        if (_draft is null)
+            throw new InvalidOperationException(T("Assets.CalculateFirst"));
+        var columns = new RptCol[]
+        {
+            new() { Key = "Code", HeaderTextKey = "Assets.Code", Type = RptColType.Text, Width = 100 },
+            new() { Key = "Name", HeaderTextKey = "Assets.Name", Type = RptColType.Text, Width = 180 },
+            new() { Key = "Method", HeaderTextKey = "Assets.Method", Type = RptColType.Text, Width = 130 },
+            new() { Key = "Cost", HeaderTextKey = "Assets.Cost", Type = RptColType.Money, Width = 110 },
+            new() { Key = "Opening", HeaderTextKey = "Assets.Accumulated", Type = RptColType.Money, Width = 130 },
+            new() { Key = "Calculated", HeaderTextKey = "Assets.CalculatedAmount", Type = RptColType.Money, Width = 130 },
+            new() { Key = "Revised", HeaderTextKey = "Assets.RevisedAmount", Type = RptColType.Money, Width = 130 },
+            new() { Key = "ClosingAccumulated", HeaderTextKey = "Assets.ClosingAccumulated", Type = RptColType.Money, Width = 130 },
+            new() { Key = "BookValue", HeaderTextKey = "Assets.BookValue", Type = RptColType.Money, Width = 120 },
+            new() { Key = "Reason", HeaderTextKey = "Assets.AdjustmentReason", Type = RptColType.Text, Width = 180 }
+        };
+        var rows = _draft.Lines.Select(line => (IReadOnlyDictionary<string, object?>)new Dictionary<string, object?>
+        {
+            ["Code"] = line.AssetCode,
+            ["Name"] = line.AssetName,
+            ["Method"] = line.Method,
+            ["Cost"] = line.Cost,
+            ["Opening"] = line.OpeningAccumulatedDepreciation,
+            ["Calculated"] = line.CalculatedAmount,
+            ["Revised"] = line.RevisedAmount,
+            ["ClosingAccumulated"] = line.ClosingAccumulatedDepreciation,
+            ["BookValue"] = line.ClosingBookValue,
+            ["Reason"] = line.AdjustmentReason
+        }).ToList();
+        var totals = new Dictionary<string, object?>
+        {
+            ["Name"] = T("Reports.Totals"),
+            ["Cost"] = _draft.TotalOpeningCost,
+            ["Calculated"] = _draft.TotalCalculated,
+            ["Revised"] = _draft.TotalRevised,
+            ["BookValue"] = _draft.TotalClosingBookValue
+        };
+        return new XptServ.ExportModel
+        {
+            ReportKey = "Accounts.Depreciation",
+            Title = T("Assets.DepreciationResults"),
+            CompanyName = CurrentCompanyCode,
+            GeneratedBy = CurrentUserId,
+            FilterSummary = $"{_draft.Book.PeriodStart:yyyy-MM-dd} - {_draft.Book.PeriodEnd:yyyy-MM-dd} · {_draft.Book.Basis}",
+            Columns = columns,
+            Rows = rows,
+            Totals = totals,
+            Rtl = FlowDirection == System.Windows.FlowDirection.RightToLeft,
+            Translate = T
+        };
+    }
+
+    private void PreviewDepreciationDraft()
+    {
+        if (_draft is null)
+        {
+            MessageBox.Show(this, T("Assets.CalculateFirst"), Title, MessageBoxButton.OK, MessageBoxImage.Information);
+            return;
+        }
+        XptServ.Preview(this, BuildDepreciationExportModel());
+    }
+
+    private void PrintDepreciationDraft()
+    {
+        if (_draft is null)
+        {
+            MessageBox.Show(this, T("Assets.CalculateFirst"), Title, MessageBoxButton.OK, MessageBoxImage.Information);
+            return;
+        }
+        XptServ.Print(this, BuildDepreciationExportModel());
+    }
+
+    private void BeginDepreciationCorrection()
+    {
+        if ((!_draftArchived && !_draftReversed) || !_draftRunId.HasValue || _draft is null)
+            return;
+        _priorRunId = _draftRunId;
+        _draftRunId = Guid.NewGuid();
+        _draftSaved = false;
+        _draftApproved = false;
+        _draftPosted = false;
+        _draftReversed = false;
+        _draftArchived = false;
+        _revisionReason.Clear();
+        UpdateDraftActionState();
+        _statusBar.Text = T("Assets.CorrectionDraftCreated");
+    }
+
+    private async Task ReverseDepreciationRunAsync()
+    {
+        try
+        {
+            if (_service is null || !_draftRunId.HasValue || !_draftPosted || _draftReversed)
+                throw new InvalidOperationException(T("Assets.ReversePostedOnly"));
+            if (string.IsNullOrWhiteSpace(_revisionReason.Text))
+                throw new InvalidOperationException(T("Assets.ReversalReasonRequired"));
+            if (!AppHost.Permissions.Has(PermCat.Assets.Update))
+                throw new InvalidOperationException(T("Assets.PermissionDenied"));
+            if (!DlgSvc.ConfirmDestructive(this, T("Assets.ConfirmReverseRun"), Title))
+                return;
+            await _service.ReverseDepreciationRunAsync(CurrentCompanyCode, _draftRunId.Value, _revisionReason.Text, CurrentUserId);
+            _draftApproved = false;
+            _draftPosted = false;
+            _draftReversed = true;
+            _draftArchived = true;
+            UpdateDraftActionState();
+            _statusBar.Text = T("Assets.RunReversed");
+        }
+        catch (Exception ex)
+        {
+            AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "AssetWin.ReverseDepreciationRunAsync");
+            MessageBox.Show(this, ex.Message, Title, MessageBoxButton.OK, MessageBoxImage.Error);
+        }
+    }
+
+    private void OpenPriorYearReference()
+    {
+        if (!_priorRunId.HasValue)
+            return;
+        var reference = new AssetWin(_priorRunId.Value) { Owner = this };
+        reference.Show();
+    }
+
+    private async Task LoadPostingAccountsAsync()
+    {
+        if (_service is null)
+            return;
+        try
+        {
+            var accounts = await _service.GetDepreciationPostingAccountsAsync(CurrentCompanyCode);
+            foreach (var combo in new[] { _assetCostAccount, _accumulatedAccount, _expenseAccount })
+            {
+                var selected = combo.SelectedValue as string;
+                combo.ItemsSource = accounts;
+                combo.DisplayMemberPath = "Value";
+                combo.SelectedValuePath = "Key";
+                combo.SelectedValue = selected;
+            }
+        }
+        catch (Exception ex)
+        {
+            AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "AssetWin.LoadPostingAccountsAsync");
+            _statusBar.Text = ex.Message;
+        }
+    }
+
+    private async Task LoadDepreciationRunAsync(Guid runId)
+    {
+        if (_service is null)
+            return;
+        try
+        {
+            var run = await _service.GetDepreciationRunAsync(CurrentCompanyCode, runId)
+                ?? throw new InvalidOperationException(T("Assets.RunNotFound"));
+            var book = JsonSerializer.Deserialize<AssetDepreciationBook>(run.SettingsJson)
+                ?? throw new InvalidOperationException(T("Assets.InvalidSavedSettings"));
+            _draft = new DepreciationDraft
+            {
+                Book = book,
+                Lines = run.Lines.Select(line =>
+                {
+                    var draftLine = new DepreciationDraftLine(
+                        line.AssetId, line.ParentAssetId, line.AssetCode, line.AssetName,
+                        book.Basis, line.Cost, line.ResidualValue, line.OpeningAccumulated,
+                        line.CalculatedAmount, line.ClosingAccumulated, line.ClosingBookValue,
+                        line.Method, book.DecimalPlaces, book.RoundingMode);
+                    if (line.RevisedAmount != line.CalculatedAmount)
+                        draftLine.Revise(line.RevisedAmount, line.AdjustmentReason
+                            ?? throw new InvalidOperationException($"Adjustment reason is missing for {line.AssetCode}."));
+                    return draftLine;
+                }).ToList()
+            };
+            _draftRunId = run.RunId;
+            _priorRunId = run.SourceRunId;
+            _profileId = run.ProfileId;
+            _draftSaved = true;
+            _draftApproved = run.Status is "Approved" or "Posted";
+            _draftPosted = run.Status == "Posted";
+            _draftReversed = run.Status == "Reversed";
+            _draftArchived = run.IsArchived;
+            _periodStart.SelectedDate = book.PeriodStart.ToDateTime(TimeOnly.MinValue);
+            _periodEnd.SelectedDate = book.PeriodEnd.ToDateTime(TimeOnly.MinValue);
+            _basis.SelectedValue = book.Basis;
+            _frequency.SelectedValue = book.Frequency;
+            _dayCount.SelectedValue = book.DayCountConvention;
+            _proration.SelectedValue = book.ProrationConvention;
+            _rounding.SelectedValue = book.RoundingMode;
+            _precision.SelectedItem = book.DecimalPlaces;
+            _assetCostAccount.SelectedValue = book.AssetCostAccountCode;
+            _accumulatedAccount.SelectedValue = book.AccumulatedDepreciationAccountCode;
+            _expenseAccount.SelectedValue = book.DepreciationExpenseAccountCode;
+            _resultGrid.ItemsSource = null;
+            _resultGrid.ItemsSource = _draft.Lines;
+            UpdateDraftActionState();
+            _statusBar.Text = $"{T("Assets.RunReference")}: {run.RunId:D} · {run.Status}" +
+                (string.IsNullOrWhiteSpace(run.JournalDocumentNo) ? string.Empty : $" · {run.JournalDocumentNo}");
+        }
+        catch (Exception ex)
+        {
+            AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "AssetWin.LoadDepreciationRunAsync");
+            MessageBox.Show(this, ex.Message, Title, MessageBoxButton.OK, MessageBoxImage.Warning);
+        }
+    }
+
+    private async Task PostDepreciationRunAsync()
+    {
+        try
+        {
+            if (_service is null || !_draftRunId.HasValue || !_draftSaved || !_draftApproved || _draftPosted)
+                throw new InvalidOperationException(T("Assets.ApproveBeforePost"));
+            if (_draftArchived)
+                throw new InvalidOperationException(T("Assets.RunLocked"));
+            var book = _draft?.Book ?? throw new InvalidOperationException(T("Assets.CalculateFirst"));
+            book.ValidatePostingAccounts();
+            if (!AppHost.Permissions.Has(PermCat.Assets.Update))
+                throw new InvalidOperationException(T("Assets.PermissionDenied"));
+            var journalNo = await _service.PostDepreciationRunAsync(CurrentCompanyCode, _draftRunId.Value, CurrentUserId);
+            _draftPosted = true;
+            UpdateDraftActionState();
+            _statusBar.Text = T("Assets.DepreciationPosted").Replace("{0}", journalNo, StringComparison.Ordinal);
+        }
+        catch (Exception ex)
+        {
+            AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "AssetWin.PostDepreciationRunAsync");
+            MessageBox.Show(this, ex.Message, Title, MessageBoxButton.OK, MessageBoxImage.Error);
         }
     }
 
@@ -573,6 +1182,14 @@ public sealed class AssetWin : BaseWin
         _scheduleGrid.ItemsSource = null;
         _resultGrid.ItemsSource = null;
         _draft = null;
+        _draftRunId = null;
+        _priorRunId = null;
+        _draftSaved = false;
+        _draftApproved = false;
+        _draftArchived = false;
+        _draftPosted = false;
+        _draftReversed = false;
+        UpdateDraftActionState();
         UpdateStatusBar();
     }
 

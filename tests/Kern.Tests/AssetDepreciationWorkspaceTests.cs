@@ -31,7 +31,7 @@ public sealed class AssetDepreciationWorkspaceTests
     {
         var asset = Asset("M-01", 12000m, new DateOnly(2026, 1, 1));
         var draft = AssetDepreciationEngine.Calculate(Book(new DateOnly(2026, 1, 1), new DateOnly(2026, 1, 31)), new[] { asset });
-        var expected = decimal.Round(12000m / 60m * (31m / (365.2425m / 12m)), 2, MidpointRounding.AwayFromZero);
+        var expected = decimal.Round(12000m / 60m * (31m / 365m * 12m), 2, MidpointRounding.AwayFromZero);
 
         Assert.Single(draft.Lines);
         Assert.Equal(expected, draft.Lines[0].CalculatedAmount);
@@ -64,7 +64,7 @@ public sealed class AssetDepreciationWorkspaceTests
             OpeningBalanceDate = new DateOnly(2025, 12, 31)
         };
         var draft = AssetDepreciationEngine.Calculate(Book(new DateOnly(2026, 1, 1), new DateOnly(2026, 1, 31)), new[] { asset });
-        var expected = decimal.Round(10800m / 60m * (31m / (365.2425m / 12m)), 2, MidpointRounding.AwayFromZero);
+        var expected = decimal.Round(10800m / 60m * (31m / 365m * 12m), 2, MidpointRounding.AwayFromZero);
 
         Assert.Equal(3600m, draft.Lines[0].OpeningAccumulatedDepreciation);
         Assert.Equal(expected, draft.Lines[0].CalculatedAmount);
@@ -193,6 +193,67 @@ public sealed class AssetDepreciationWorkspaceTests
         };
         var overridden = AssetDepreciationEngine.Calculate(Book(new DateOnly(2026, 1, 1), new DateOnly(2026, 1, 31)), new[] { asset });
         Assert.Equal(AssetDepreciationMethod.StraightLine.ToString(), overridden.Lines[0].Method);
+    }
+
+    [Fact]
+    public void Thirty360_UsesThirtyDayMonths()
+    {
+        var asset = Asset("M-30", 12000m, new DateOnly(2026, 1, 1));
+        var book = Book(new DateOnly(2026, 1, 1), new DateOnly(2026, 1, 31)) with
+        {
+            DayCountConvention = DepreciationDayCountConvention.Thirty360
+        };
+
+        var draft = AssetDepreciationEngine.Calculate(book, new[] { asset });
+
+        Assert.Equal(200m, draft.Lines[0].CalculatedAmount);
+    }
+
+    [Fact]
+    public void FullPeriodProration_UsesConfiguredFrequencyRatherThanActualDays()
+    {
+        var asset = Asset("M-FULL", 12000m, new DateOnly(2026, 1, 1));
+        var book = Book(new DateOnly(2026, 1, 1), new DateOnly(2026, 1, 15)) with
+        {
+            Frequency = DepreciationPeriodFrequency.Monthly,
+            ProrationConvention = DepreciationProrationConvention.FullPeriod
+        };
+
+        var draft = AssetDepreciationEngine.Calculate(book, new[] { asset });
+
+        Assert.Equal(200m, draft.Lines[0].CalculatedAmount);
+    }
+
+    [Fact]
+    public void HalfPeriodProration_UsesHalfOfConfiguredFrequency()
+    {
+        var asset = Asset("M-HALF", 12000m, new DateOnly(2026, 1, 1));
+        var book = Book(new DateOnly(2026, 1, 1), new DateOnly(2026, 1, 15)) with
+        {
+            Frequency = DepreciationPeriodFrequency.Monthly,
+            ProrationConvention = DepreciationProrationConvention.HalfPeriod
+        };
+
+        var draft = AssetDepreciationEngine.Calculate(book, new[] { asset });
+
+        Assert.Equal(100m, draft.Lines[0].CalculatedAmount);
+    }
+
+    [Fact]
+    public void DraftRevision_UsesSelectedDecimalPrecisionAndRoundingMode()
+    {
+        var asset = Asset("M-ROUND", 1000m, new DateOnly(2026, 1, 1));
+        var book = Book(new DateOnly(2026, 1, 1), new DateOnly(2026, 1, 31)) with
+        {
+            DecimalPlaces = 0,
+            RoundingMode = MidpointRounding.ToZero
+        };
+        var line = AssetDepreciationEngine.Calculate(book, new[] { asset }).Lines[0];
+
+        line.Revise(12.9m, "Approved rounding adjustment");
+
+        Assert.Equal(12m, line.RevisedAmount);
+        Assert.Equal(988m, line.ClosingBookValue);
     }
 
     [Fact]

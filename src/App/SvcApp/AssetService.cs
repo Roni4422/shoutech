@@ -53,6 +53,69 @@ public sealed class AssetService
         return await _repository.PostDepreciationAsync(companyId, assetId, accumulated, asOf, RequireUser(userId), cancellationToken).ConfigureAwait(false);
     }
 
+    public Task SaveDepreciationProfileAsync(string companyId, AssetDepreciationProfile profile, string userId, CancellationToken cancellationToken = default)
+    {
+        RequireCompany(companyId);
+        return _repository.SaveDepreciationProfileAsync(companyId, profile, RequireUser(userId), cancellationToken);
+    }
+
+    public Task SaveDepreciationRunAsync(string companyId, AssetDepreciationRunRecord run, string userId, CancellationToken cancellationToken = default)
+    {
+        RequireCompany(companyId);
+        return _repository.SaveDepreciationRunAsync(companyId, run, RequireUser(userId), cancellationToken);
+    }
+
+    public Task ApproveDepreciationRunAsync(string companyId, Guid runId, string userId, CancellationToken cancellationToken = default)
+    {
+        RequireCompany(companyId);
+        if (runId == Guid.Empty)
+            throw new ArgumentException("A depreciation run is required.", nameof(runId));
+        return _repository.ApproveDepreciationRunAsync(companyId, runId, RequireUser(userId), cancellationToken);
+    }
+
+    public Task ArchiveDepreciationRunAsync(string companyId, Guid runId, Guid? sourceRunId, string userId, CancellationToken cancellationToken = default)
+    {
+        RequireCompany(companyId);
+        if (runId == Guid.Empty || sourceRunId == runId)
+            throw new ArgumentException("A valid depreciation run reference is required.", nameof(runId));
+        return _repository.ArchiveDepreciationRunAsync(companyId, runId, sourceRunId, RequireUser(userId), cancellationToken);
+    }
+
+    public Task<IReadOnlyList<AssetDepreciationRunRecord>> GetArchivedDepreciationRunsAsync(
+        string companyId, string basis, DateOnly beforeDate, CancellationToken cancellationToken = default)
+    {
+        RequireCompany(companyId);
+        return _repository.GetArchivedDepreciationRunsAsync(companyId, basis, beforeDate, cancellationToken);
+    }
+
+    public Task<AssetDepreciationRunRecord?> GetDepreciationRunAsync(string companyId, Guid runId, CancellationToken cancellationToken = default)
+    {
+        RequireCompany(companyId);
+        return _repository.GetDepreciationRunAsync(companyId, runId, cancellationToken);
+    }
+
+    public Task<IReadOnlyList<KeyValuePair<string, string>>> GetDepreciationPostingAccountsAsync(string companyId, CancellationToken cancellationToken = default)
+    {
+        RequireCompany(companyId);
+        return _repository.GetDepreciationPostingAccountsAsync(companyId, cancellationToken);
+    }
+
+    public Task<string> PostDepreciationRunAsync(string companyId, Guid runId, string userId, CancellationToken cancellationToken = default)
+    {
+        RequireCompany(companyId);
+        if (runId == Guid.Empty)
+            throw new ArgumentException("A depreciation run is required.", nameof(runId));
+        return _repository.PostDepreciationRunAsync(companyId, runId, RequireUser(userId), cancellationToken);
+    }
+
+    public Task ReverseDepreciationRunAsync(string companyId, Guid runId, string reason, string userId, CancellationToken cancellationToken = default)
+    {
+        RequireCompany(companyId);
+        if (runId == Guid.Empty || string.IsNullOrWhiteSpace(reason))
+            throw new ArgumentException("A depreciation run and reversal reason are required.");
+        return _repository.ReverseDepreciationRunAsync(companyId, runId, reason.Trim(), RequireUser(userId), cancellationToken);
+    }
+
     public Task DeleteAsync(string companyId, Guid assetId, string userId, CancellationToken cancellationToken = default)
     {
         if (assetId == Guid.Empty)

@@ -3339,7 +3339,8 @@
     "ServiceUnavailable": "Le service des immobilisations est indisponible (aucune connexion à la base de données).",
     "PostDepreciation": "Comptabiliser l'amortissement",
     "DepreciationPosted": "Amortissement comptabilisé au grand livre : {0}",
-    "DepreciationNone": "Aucun nouvel amortissement à comptabiliser pour cet actif."
+    "DepreciationNone": "Aucun nouvel amortissement à comptabiliser pour cet actif.",
+    "WorkspaceTitle": "Espace des immobilisations et des amortissements"
   },
   "MasterCards": {
     "Active": "Actif",

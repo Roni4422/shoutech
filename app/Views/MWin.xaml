@@ -240,6 +240,7 @@
                         <ribbon:RibbonButton loc:LocProps.Key="Accounts.Operations" Label="Operations" Click="OnRibbonButtonClick"/>
                         <ribbon:RibbonButton loc:LocProps.Key="Accounts.Trading" Label="Trading" Click="OnRibbonButtonClick"/>
                         <ribbon:RibbonButton loc:LocProps.Key="Accounts.ProfitLoss" Label="Profit and loss" Click="OnRibbonButtonClick"/>
+                        <ribbon:RibbonButton loc:LocProps.Key="Accounts.DepreciationReport" Label="Depreciation report" Click="OnRibbonButtonClick"/>
                     </ribbon:RibbonGroup>
                     <ribbon:RibbonGroup loc:LocProps.Key="RibbonGroups.AccountsFinancialStatements" Header="Financial statements">
                         <ribbon:RibbonButton loc:LocProps.Key="Accounts.BalanceSheet" Label="Balance sheet" Click="OnRibbonButtonClick"/>

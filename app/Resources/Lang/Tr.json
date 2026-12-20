@@ -3339,7 +3339,8 @@
     "ServiceUnavailable": "Sabit kıymet hizmeti kullanılamıyor (veritabanı bağlantısı yok).",
     "PostDepreciation": "Amortismanı Deftere İşle",
     "DepreciationPosted": "Amortisman genel muhasebe defterine işlendi: {0}",
-    "DepreciationNone": "Bu varlık için işlenecek yeni amortisman yok."
+    "DepreciationNone": "Bu varlık için işlenecek yeni amortisman yok.",
+    "WorkspaceTitle": "Sabit kıymet ve amortisman çalışma alanı"
   },
   "MasterCards": {
     "Active": "Aktif",

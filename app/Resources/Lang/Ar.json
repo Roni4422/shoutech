@@ -3507,7 +3507,8 @@
     "ServiceUnavailable": "خدمة الأصول الثابتة غير متاحة (لا يوجد اتصال بقاعدة البيانات).",
     "PostDepreciation": "ترحيل الإهلاك",
     "DepreciationPosted": "تم ترحيل الإهلاك إلى دفتر الأستاذ العام: {0}",
-    "DepreciationNone": "لا يوجد إهلاك جديد لترحيله لهذا الأصل."
+    "DepreciationNone": "لا يوجد إهلاك جديد لترحيله لهذا الأصل.",
+    "WorkspaceTitle": "نافذة الأصول الثابتة وكشف الإهلاك"
   },
   "MasterCards": {
     "Active": "نشط",

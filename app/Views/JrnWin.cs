@@ -134,10 +134,27 @@ public sealed class JrnWin : BaseWin
         return await LoadVoucherAsync(number, showSuccess: false, suppressNotFound: true);
     }
 
+    private void OpenDepreciationOrigin()
+    {
+        if (!Guid.TryParse(_sourceDocId, out var runId))
+            return;
+        var depreciation = new AssetWin(runId) { Owner = this };
+        depreciation.Show();
+    }
+
     private async Task OpenOriginAsync()
     {
         var sourceType = _sourceDocType?.Trim().ToUpperInvariant() ?? string.Empty;
         var sourceId = _sourceDocId?.Trim() ?? string.Empty;
+        if (sourceType == "AST-DEP-RUN")
+        {
+            if (!Guid.TryParse(sourceId, out var runId))
+                throw new InvalidOperationException("The linked depreciation run identity is invalid.");
+            var depreciation = new AssetWin(runId) { Owner = this };
+            depreciation.Show();
+            return;
+        }
+
         if (sourceType is "RCV" or "PAY")
         {
             if (!Guid.TryParse(sourceId, out var voucherId))
@@ -934,6 +951,12 @@ public sealed class JrnWin : BaseWin
     /// entry no longer exists in working lists.</summary>
     private void DeleteVoucher()
     {
+        if (string.Equals(_sourceDocType, "AST-DEP-RUN", StringComparison.OrdinalIgnoreCase))
+        {
+            OpenDepreciationOrigin();
+            ShowInfo("Assets.RunLocked");
+            return;
+        }
         if (!_currentJournalId.HasValue || _journalReversed)
             return;
         if (!ShouTech.App.Services.AppHost.Permissions.Has(
@@ -962,6 +985,12 @@ public sealed class JrnWin : BaseWin
 
     private async Task ReverseVoucherAsync()
     {
+        if (string.Equals(_sourceDocType, "AST-DEP-RUN", StringComparison.OrdinalIgnoreCase))
+        {
+            OpenDepreciationOrigin();
+            ShowInfo("Assets.RunLocked");
+            return;
+        }
         if (_journalReversed || !_currentJournalId.HasValue)
             return;
         if (!AskConfirm("Vouchers.ConfirmReverse"))

@@ -4,6 +4,10 @@ namespace ShouTech.Application.Services;
 
 public enum DepreciationBasis { Accounting, Tax, Management }
 public enum AssetDepreciationMethod { StraightLine, DecliningBalance, DoubleDecliningBalance, DecliningThenStraightLine, UnitsOfProduction, Manual }
+public enum DepreciationPeriodFrequency { Monthly, Quarterly, SemiAnnual, Annual, Custom }
+public enum DepreciationDayCountConvention { Actual365, ActualActual, Thirty360 }
+public enum DepreciationProrationConvention { ActualDays, FullPeriod, HalfPeriod }
+public enum DepreciationRateSource { Asset, Group, Company, Manual }
 
 public sealed record AssetDepreciationPolicy
 {
@@ -12,6 +16,7 @@ public sealed record AssetDepreciationPolicy
     public decimal AnnualRate { get; init; }
     public decimal ExpectedProductionUnits { get; init; }
     public decimal ManualPeriodAmount { get; init; }
+    public DepreciationRateSource RateSource { get; init; } = DepreciationRateSource.Asset;
 }
 
 public sealed record AssetDepreciationBook
@@ -25,6 +30,11 @@ public sealed record AssetDepreciationBook
     public string? AccumulatedDepreciationAccountCode { get; init; }
     public string? DepreciationExpenseAccountCode { get; init; }
     public string? DisposalGainLossAccountCode { get; init; }
+    public DepreciationPeriodFrequency Frequency { get; init; } = DepreciationPeriodFrequency.Monthly;
+    public DepreciationDayCountConvention DayCountConvention { get; init; } = DepreciationDayCountConvention.Actual365;
+    public DepreciationProrationConvention ProrationConvention { get; init; } = DepreciationProrationConvention.ActualDays;
+    public MidpointRounding RoundingMode { get; init; } = MidpointRounding.AwayFromZero;
+    public int DecimalPlaces { get; init; } = 2;
 
     public void ValidatePostingAccounts()
     {
@@ -56,9 +66,12 @@ public sealed class DepreciationAssetNode
 
 public sealed class DepreciationDraftLine
 {
-    internal DepreciationDraftLine(Guid assetId, Guid? parentId, string code, string name,
+    private readonly int _decimalPlaces;
+    private readonly MidpointRounding _roundingMode;
+
+    public DepreciationDraftLine(Guid assetId, Guid? parentId, string code, string name,
         DepreciationBasis basis, decimal cost, decimal residualValue, decimal openingAccumulated, decimal calculatedAmount,
-        decimal closingAccumulated, decimal closingBookValue, string method)
+        decimal closingAccumulated, decimal closingBookValue, string method, int decimalPlaces, MidpointRounding roundingMode)
     {
         AssetId = assetId;
         ParentId = parentId;
@@ -73,6 +86,8 @@ public sealed class DepreciationDraftLine
         ClosingAccumulatedDepreciation = closingAccumulated;
         ClosingBookValue = closingBookValue;
         Method = method;
+        _decimalPlaces = decimalPlaces;
+        _roundingMode = roundingMode;
     }
 
     public Guid AssetId { get; }
@@ -100,13 +115,13 @@ public sealed class DepreciationDraftLine
         var maximum = Math.Max(0m, Cost - OpeningAccumulatedDepreciation - ResidualValue);
         if (amount > maximum)
             throw new ArgumentOutOfRangeException(nameof(amount), "Depreciation cannot exceed the opening carrying amount.");
-        RevisedAmount = Round(amount);
-        ClosingAccumulatedDepreciation = Round(OpeningAccumulatedDepreciation + RevisedAmount);
-        ClosingBookValue = Round(Cost - ClosingAccumulatedDepreciation);
+        RevisedAmount = decimal.Round(amount, _decimalPlaces, _roundingMode);
+        ClosingAccumulatedDepreciation = decimal.Round(OpeningAccumulatedDepreciation + RevisedAmount, _decimalPlaces, _roundingMode);
+        ClosingBookValue = decimal.Round(Cost - ClosingAccumulatedDepreciation, _decimalPlaces, _roundingMode);
         AdjustmentReason = reason.Trim();
     }
 
-    private static decimal Round(decimal value) => decimal.Round(value, 2, MidpointRounding.AwayFromZero);
+
 }
 
 public sealed record DepreciationDraft
@@ -122,15 +137,14 @@ public sealed record DepreciationDraft
 
 public static class AssetDepreciationEngine
 {
-    private const decimal DaysPerYear = 365.2425m;
-    private static readonly decimal DaysPerMonth = DaysPerYear / 12m;
-
     public static DepreciationDraft Calculate(AssetDepreciationBook book, IReadOnlyCollection<DepreciationAssetNode> assets)
     {
         ArgumentNullException.ThrowIfNull(book);
         ArgumentNullException.ThrowIfNull(assets);
         if (book.PeriodEnd < book.PeriodStart)
             throw new ArgumentException("The depreciation period end must not precede its start.", nameof(book));
+        if (book.DecimalPlaces is < 0 or > 4)
+            throw new ArgumentOutOfRangeException(nameof(book.DecimalPlaces), "Depreciation precision must be between zero and four decimal places.");
 
         var lines = new List<DepreciationDraftLine>();
         var ids = new HashSet<Guid>();
@@ -182,9 +196,9 @@ public static class AssetDepreciationEngine
             if (ownCost > 0)
             {
                 var amount = CalculatePeriodAmount(book, asset, policy, ownCost, ownResidual, ownOpening);
-                var closingAccumulated = Round(ownOpening + amount);
+                var closingAccumulated = Round(book, ownOpening + amount);
                 lines.Add(new DepreciationDraftLine(asset.Id, asset.ParentId ?? inheritedParentId, asset.Code, asset.Name,
-                    book.Basis, ownCost, ownResidual, ownOpening, amount, closingAccumulated, Round(ownCost - closingAccumulated), policy.Method.ToString()));
+                    book.Basis, ownCost, ownResidual, ownOpening, amount, closingAccumulated, Round(book, ownCost - closingAccumulated), policy.Method.ToString(), book.DecimalPlaces, book.RoundingMode));
             }
         }
 
@@ -219,14 +233,35 @@ public static class AssetDepreciationEngine
         if (effectiveEnd < start)
             return 0m;
 
-        var days = effectiveEnd.DayNumber - start.DayNumber + 1;
+        var yearFraction = YearFraction(start, effectiveEnd, book.DayCountConvention);
+        var configuredMonths = book.Frequency switch
+        {
+            DepreciationPeriodFrequency.Monthly => 1,
+            DepreciationPeriodFrequency.Quarterly => 3,
+            DepreciationPeriodFrequency.SemiAnnual => 6,
+            DepreciationPeriodFrequency.Annual => 12,
+            _ => 0
+        };
+        var calendarMonths = (book.PeriodEnd.Year - book.PeriodStart.Year) * 12 +
+            book.PeriodEnd.Month - book.PeriodStart.Month + 1;
+        var periodMonths = configuredMonths > 0 && calendarMonths == configuredMonths
+            ? configuredMonths
+            : Math.Max(1m / 12m, yearFraction * 12m);
+        var monthFraction = book.ProrationConvention switch
+        {
+            DepreciationProrationConvention.FullPeriod => periodMonths,
+            DepreciationProrationConvention.HalfPeriod => periodMonths / 2m,
+            _ => yearFraction * 12m
+        };
+        if (book.ProrationConvention != DepreciationProrationConvention.ActualDays)
+            monthFraction = Math.Min(periodMonths, monthFraction);
         var openingBook = cost - openingAccumulated;
         var depreciableBase = Math.Max(0m, openingBook - residual);
         var lifeYears = policy.UsefulLifeMonths / 12m;
         var elapsedFraction = cost > residual ? Math.Min(1m, openingAccumulated / (cost - residual)) : 1m;
         var remainingMonths = Math.Max(1m, policy.UsefulLifeMonths * (1m - elapsedFraction));
-        var straightLineForPeriod = policy.UsefulLifeMonths > 0 ? (cost - residual) / policy.UsefulLifeMonths * (days / DaysPerMonth) : 0m;
-        var remainingStraightLineForPeriod = policy.UsefulLifeMonths > 0 ? depreciableBase / remainingMonths * (days / DaysPerMonth) : 0m;
+        var straightLineForPeriod = policy.UsefulLifeMonths > 0 ? (cost - residual) / policy.UsefulLifeMonths * monthFraction : 0m;
+        var remainingStraightLineForPeriod = policy.UsefulLifeMonths > 0 ? depreciableBase / remainingMonths * monthFraction : 0m;
 
         decimal amount = timeBasedMethod && book.PeriodEnd >= lifeEnd
             ? depreciableBase
@@ -234,18 +269,18 @@ public static class AssetDepreciationEngine
         {
             AssetDepreciationMethod.StraightLine => straightLineForPeriod,
             AssetDepreciationMethod.DecliningBalance =>
-                openingBook * RequireRate(policy.AnnualRate, asset.Code) * days / DaysPerYear,
+                openingBook * RequireRate(policy.AnnualRate, asset.Code) * yearFraction,
             AssetDepreciationMethod.DoubleDecliningBalance =>
-                openingBook * (2m / lifeYears) * days / DaysPerYear,
+                openingBook * (2m / lifeYears) * yearFraction,
             AssetDepreciationMethod.DecliningThenStraightLine =>
-                Math.Max(openingBook * RequireRate(policy.AnnualRate, asset.Code) * days / DaysPerYear, remainingStraightLineForPeriod),
+                Math.Max(openingBook * RequireRate(policy.AnnualRate, asset.Code) * yearFraction, remainingStraightLineForPeriod),
             AssetDepreciationMethod.UnitsOfProduction =>
                 (cost - residual) * asset.PeriodProductionUnits / policy.ExpectedProductionUnits,
             AssetDepreciationMethod.Manual => policy.ManualPeriodAmount,
             _ => throw new ArgumentOutOfRangeException(nameof(policy.Method))
         };
 
-        return Round(Math.Min(depreciableBase, Math.Max(0m, amount)));
+        return Round(book, Math.Min(depreciableBase, Math.Max(0m, amount)));
     }
 
     private static decimal RequireRate(decimal rate, string assetCode)
@@ -255,5 +290,42 @@ public static class AssetDepreciationEngine
         return rate;
     }
 
-    private static decimal Round(decimal value) => decimal.Round(value, 2, MidpointRounding.AwayFromZero);
+
+    private static decimal Round(AssetDepreciationBook book, decimal value)
+        => decimal.Round(value, book.DecimalPlaces, book.RoundingMode);
+
+    private static decimal YearFraction(DateOnly start, DateOnly end, DepreciationDayCountConvention convention)
+    {
+        var days = end.DayNumber - start.DayNumber + 1;
+        return convention switch
+        {
+            DepreciationDayCountConvention.Actual365 => days / 365m,
+            DepreciationDayCountConvention.Thirty360 => Thirty360Days(start, end) / 360m,
+            DepreciationDayCountConvention.ActualActual => ActualActualFraction(start, end),
+            _ => throw new ArgumentOutOfRangeException(nameof(convention))
+        };
+    }
+
+    private static decimal ActualActualFraction(DateOnly start, DateOnly end)
+    {
+        decimal fraction = 0m;
+        var cursor = start;
+        while (cursor <= end)
+        {
+            var yearEnd = new DateOnly(cursor.Year, 12, 31);
+            var segmentEnd = yearEnd < end ? yearEnd : end;
+            var segmentDays = segmentEnd.DayNumber - cursor.DayNumber + 1;
+            fraction += segmentDays / (DateTime.IsLeapYear(cursor.Year) ? 366m : 365m);
+            cursor = segmentEnd.AddDays(1);
+        }
+        return fraction;
+    }
+
+    private static decimal Thirty360Days(DateOnly start, DateOnly end)
+    {
+        var d1 = Math.Min(start.Day, 30);
+        var d2 = Math.Min(end.Day, 30);
+        return 360m * (end.Year - start.Year) + 30m * (end.Month - start.Month) + d2 - d1 + 1m;
+    }
+
 }

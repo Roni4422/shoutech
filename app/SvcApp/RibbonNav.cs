@@ -91,6 +91,7 @@ public static class RibbonNav
             case "Accounts.BranchAccountMovement": Show(new BranchAccMoveWin(), owner); return true;
             case "Accounts.Operations": Show(new ClosingAccountsWin("Operations"), owner); return true;
             case "Accounts.Trading": Show(new ClosingAccountsWin("Trading"), owner); return true;
+            case "Accounts.DepreciationReport": Show(new AssetWin(), owner); return true;
             case "Accounts.ProfitLoss": RptNav.OpenIncomeStatement(owner); return true;
             case "Accounts.CashFlowStatement": Show(new CashFlowWin(), owner); return true;
             case "Accounts.DormantAccounts": Show(new DormantWin(), owner); return true;
