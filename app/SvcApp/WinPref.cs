@@ -312,6 +312,12 @@ public static class WinPref
             {
                 bag.ReportColumns.Clear();
                 bag.GridStates.Clear();
+
+                foreach (var key in bag.Values.Keys
+                    .Where(key => key.StartsWith("Rpt:", StringComparison.Ordinal) &&
+                                  key.EndsWith("/FilterValues", StringComparison.Ordinal))
+                    .ToArray())
+                    bag.Values.Remove(key);
             }
             if (kind is ResetKind.All)
                 bag.Values.Clear();
