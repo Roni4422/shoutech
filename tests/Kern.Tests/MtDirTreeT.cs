@@ -76,6 +76,14 @@ public sealed class MaterialDirectoryTreeTests
         Assert.Contains("private static string ActiveSql(string column)", inventory);
         Assert.Contains("=> $\"{column} = 1\";", inventory);
 
+        var stockCountStart = inventory.IndexOf("public static List<StockRec> LoadStockRows", StringComparison.Ordinal);
+        var stockCountEnd = inventory.IndexOf("public static", stockCountStart + 1, StringComparison.Ordinal);
+        Assert.True(stockCountStart >= 0 && stockCountEnd > stockCountStart);
+        var stockCountQuery = inventory[stockCountStart..stockCountEnd];
+        Assert.Contains("COALESCE(m.is_stocked, 1) = 1", stockCountQuery);
+        Assert.Contains("COALESCE(m.is_service, 0) = 0", stockCountQuery);
+        Assert.Contains("COALESCE(m.is_stocked, TRUE) = TRUE", stockCountQuery);
+
         var groups = Read("app", "SvcApp", "ItemsGroupRepo.cs");
         Assert.Contains("var activeGroupPredicate = DatabaseRuntime.IsPostgreSql()", groups);
         Assert.Contains("COALESCE(is_deleted, 0) = 0", groups);
