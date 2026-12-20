@@ -81,6 +81,13 @@ jobs:
               raise SystemExit("SQLite journal document-number uniqueness index is missing")
           if "ix_journal_entries_company_date" not in indexes:
               raise SystemExit("SQLite journal company/date performance index is missing")
+          index_columns = [
+              (row[2], row[3])
+              for row in con.execute("PRAGMA index_xinfo('ix_journal_entries_company_date')")
+              if row[5] == 1
+          ]
+          if index_columns != [("company_id", 0), ("entry_date", 1), ("journal_entry_id", 1)]:
+              raise SystemExit(f"SQLite journal performance index has unexpected key order: {index_columns}")
           group_table = con.execute("SELECT count(*) FROM sqlite_master WHERE type='table' AND name='itm_grp_cls'").fetchone()[0]
           if group_table != 1:
               raise SystemExit("SQLite itm_grp_cls table is missing")
@@ -213,6 +220,8 @@ jobs:
           test "$index_count" = "1" || { echo "PostgreSQL journal document-number uniqueness index is missing"; exit 1; }
           perf_index_count=$(psql -h localhost -U shoutest -d shoutest -Atc "SELECT count(*) FROM pg_indexes WHERE schemaname='public' AND tablename='journal_entries' AND indexname='ix_journal_entries_company_date'")
           test "$perf_index_count" = "1" || { echo "PostgreSQL journal company/date performance index is missing"; exit 1; }
+          perf_index_order=$(psql -h localhost -U shoutest -d shoutest -Atc "SELECT indexdef FROM pg_indexes WHERE schemaname='public' AND tablename='journal_entries' AND indexname='ix_journal_entries_company_date'")
+          echo "$perf_index_order" | grep -Eiq 'company_id, entry_date DESC, journal_entry_id DESC' || { echo "PostgreSQL journal performance index key order is incorrect: $perf_index_order"; exit 1; }
           group_table_count=$(psql -h localhost -U shoutest -d shoutest -Atc "SELECT count(*) FROM information_schema.tables WHERE table_schema='public' AND table_name='itm_grp_cls'")
           test "$group_table_count" = "1" || { echo "PostgreSQL itm_grp_cls table is missing"; exit 1; }
           group_index_count=$(psql -h localhost -U shoutest -d shoutest -Atc "SELECT count(*) FROM pg_indexes WHERE schemaname='public' AND tablename='itm_grp_cls' AND indexname='ix_itm_grp_cls_cls'")
