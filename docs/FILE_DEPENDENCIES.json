@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "381603fabc53815a0d78d37f2580ad9612394e89",
+  "generated_from_commit": "195f1320542508ef816a5b119f1a4798e5ac67a3",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -705,10 +705,10 @@
     },
     {
       "path": "app/SvcApp/Accounting.cs",
-      "bytes": 76655,
-      "lines": 1531,
-      "sha256": "99e04beb80c6e6723b2a6b2ea9d1e557ade616544f9740270dc563f18ef88cec",
-      "git_blob": "dd39e9575ff40978ca802474597ee9b4e70e4357",
+      "bytes": 77580,
+      "lines": 1549,
+      "sha256": "db78dcb191afab64fc68a75d1e69634ab2d4d7d485710cbf85f8c3dbd797c832",
+      "git_blob": "ea450f3b5431eb9b88743418ea1df1e4df6f3637",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Enterprise Accounting service interface (Journal entries)."
@@ -1115,10 +1115,10 @@
     },
     {
       "path": "app/SvcApp/GridSearchBehavior.cs",
-      "bytes": 21544,
-      "lines": 589,
-      "sha256": "9aa70120926e800f4b7f01e641017dd398095c621c4f5ff8da1d4d716cffac85",
-      "git_blob": "7eef3866a05abe2d102b4033eab2fcf07773c97e",
+      "bytes": 21783,
+      "lines": 597,
+      "sha256": "19ee3f1b6c26accddae111df9df2b7bd44ab860a8e2f52ba377045cf07422630",
+      "git_blob": "b8791c8494427f23ea45facf8f0573b94bcb5020",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Adds one consistent Ctrl+F table search to every grid using GridEngine. Microsoft-pattern phase (2026-12-09, Excel Find/Filter + Business Central list search, owner priority field/table search): partial/ contains matching over code/barcode/"
@@ -1155,10 +1155,10 @@
     },
     {
       "path": "app/SvcApp/Inventory.cs",
-      "bytes": 195736,
-      "lines": 4092,
-      "sha256": "7c8f480a6f19ee71ee9f80341de6519cb43bea3c1b5b81bf3818e36c43fc1bfb",
-      "git_blob": "773e2e38113c502784bc01c324fb2669d6a65453",
+      "bytes": 197347,
+      "lines": 4126,
+      "sha256": "b7ae89cd42db90f49cf3c4f4bb8dbf813114b82fcead033fb3330cd0d09deb5e",
+      "git_blob": "b3a5c60f301d210e7479dab907d795b08fa29da0",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Enterprise Inventory service. Protected by License (CanWrite + Module INV) and Permissions."
@@ -2905,10 +2905,10 @@
     },
     {
       "path": "app/Views/PosInvoiceLookupWin.cs",
-      "bytes": 20504,
-      "lines": 480,
-      "sha256": "df52805dab7d5e4b851d4d567c28823c98a36a9b95ba974cb14b122f48769504",
-      "git_blob": "510b8896f3aba913a8dac20b597b6040f08a898f",
+      "bytes": 21568,
+      "lines": 502,
+      "sha256": "df6326b9576f6f2558b686fd31ef7c1f724ee46c712df2c123990cb7e81ab6ac",
+      "git_blob": "0a7bb0c8bd4ad5c8ec9883f3dccc6b6bbd5fef25",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Compact POS receipt lookup. It is intentionally limited to POS sales created today or yesterday and exposes view, print, and close only."
@@ -4465,10 +4465,10 @@
     },
     {
       "path": "docs/DATA_SCALE_PERFORMANCE.md",
-      "bytes": 8336,
-      "lines": 94,
-      "sha256": "9e134e6770112cbcd4b8ce2a4824fa268788e464ee742085290a669bc8867365",
-      "git_blob": "c19c9337d1d88942053006bb1cb9052fe210f08a",
+      "bytes": 9166,
+      "lines": 98,
+      "sha256": "53c06f511495132ab302e60de4fbfd040bfef0b484ad56428b65a1ea5c409050",
+      "git_blob": "cb68561ad8a5040f7d1b2930384b3d3e93666d02",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: Large-Database Performance Standard"
@@ -4635,10 +4635,10 @@
     },
     {
       "path": "docs/FILE_DEPENDENCIES.json",
-      "bytes": 769222,
-      "lines": 17925,
-      "sha256": "999ef2748c567860b246457857b0acb7faca134c400e84f6d7e34dc04861b204",
-      "git_blob": "350d77d961dd8fb7ac0ae6d27035e1175554ef8b",
+      "bytes": 770148,
+      "lines": 17945,
+      "sha256": "28f258eb136713601048fe30f442e9266d76f61314756eedd78f876d589e3f51",
+      "git_blob": "c1e55324bf8b63cf4d5ad88d716bd858a6ecd105",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4647,18 +4647,18 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2671,
       "lines": 59,
-      "sha256": "8b3142936e09e51718083fd639e1bef2fc0364658c80a536f2bc3e6a81df592b",
-      "git_blob": "7ea7c83c807e02f961d5442d4f9b5121417f1618",
+      "sha256": "dce6ede7e852952f4efc5b3530875bff57b87a897700b79f932062f5aac3bb16",
+      "git_blob": "591e728a30ecbc8574fa2d275968168474531546",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
     },
     {
       "path": "docs/FILE_INDEX.md",
-      "bytes": 263101,
-      "lines": 1034,
-      "sha256": "b7b35ecee4a230cd6779b50ec1e5ab1a1a49bf83c318b95665ab2759a83730e9",
-      "git_blob": "69d9daf930c204bbec0a20372775e36ed3404f38",
+      "bytes": 263515,
+      "lines": 1036,
+      "sha256": "d5228424287281b8214b4f0474e53648b784ae57f83e195fd04ec221f1a29572",
+      "git_blob": "796e0ea2e4e3ce8a9900f9472fdd352a8abfa0f6",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
@@ -4667,8 +4667,8 @@
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "bytes": 436888,
       "lines": 13988,
-      "sha256": "64bc20c9acf1089fcefec7a919879f16091455730f8ab794214480830a31920f",
-      "git_blob": "0d40dcb5fa3466bbd3f238321b3d6a7651a40b34",
+      "sha256": "4e0942de947e0a1f126c9649d936a9a45513d4259fd37b7cd713eac3df2b27f0",
+      "git_blob": "244dd9197cc274abb7a5e0d3e1ee1b0017d19da4",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -10189,6 +10189,8 @@
       "dba/mig/source/167_asset_depreciation_runs.sqlite.sql",
       "dba/mig/source/168_journal_performance_index.postgresql.sql",
       "dba/mig/source/168_journal_performance_index.sqlite.sql",
+      "dba/mig/source/169_pos_invoice_lookup_index.postgresql.sql",
+      "dba/mig/source/169_pos_invoice_lookup_index.sqlite.sql",
       "dba/mig/sqlite/acc.sql",
       "dba/mig/sqlite/card.sql",
       "dba/mig/sqlite/hr.sql",
@@ -11117,6 +11119,8 @@
       "dba/mig/source/167_asset_depreciation_runs.sqlite.sql",
       "dba/mig/source/168_journal_performance_index.postgresql.sql",
       "dba/mig/source/168_journal_performance_index.sqlite.sql",
+      "dba/mig/source/169_pos_invoice_lookup_index.postgresql.sql",
+      "dba/mig/source/169_pos_invoice_lookup_index.sqlite.sql",
       "dba/mig/sqlite/acc.sql",
       "dba/mig/sqlite/card.sql",
       "dba/mig/sqlite/hr.sql",
@@ -15069,6 +15073,14 @@
       "docs/FILE_INDEX.md"
     ],
     "dba/mig/source/168_journal_performance_index.sqlite.sql": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md"
+    ],
+    "dba/mig/source/169_pos_invoice_lookup_index.postgresql.sql": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md"
+    ],
+    "dba/mig/source/169_pos_invoice_lookup_index.sqlite.sql": [
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md"
     ],
