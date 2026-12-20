@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "9a4cab70e9861051d840ecc4cc0ada313cd1c318",
+  "generated_from_commit": "fd89ec6a0a09d01494a2750a62b29545714dab98",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -905,10 +905,10 @@
     },
     {
       "path": "app/SvcApp/DocBinSvc.cs",
-      "bytes": 54187,
-      "lines": 1055,
-      "sha256": "36f1e43c47376f956b842f77cae20b867bc03767598796202014685e6ff72229",
-      "git_blob": "0d91f9b90d376c80a426c98795a7ab31250db0fc",
+      "bytes": 54742,
+      "lines": 1061,
+      "sha256": "a3a1085c6216aa8a23c391bb013261cadcbdfd3d3e397a284d40e7751b9dde05",
+      "git_blob": "257ea477b5499a768065b1ba34fdcefa1cd90417",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Recycle-bin lifecycle for DOCUMENTS and JOURNAL ENTRIES (SOFT_DELETE_STUDY, migration 122). Cards keep their existing flag-only path through ; this service owns the subjects that carry posting effects. Posting semantics (status-preserving c"
@@ -1825,10 +1825,10 @@
     },
     {
       "path": "app/Views/AssetWin.cs",
-      "bytes": 71763,
-      "lines": 1385,
-      "sha256": "4894e7df73565574000e300aaf9d30c7d7ec5aa45a8adb035eccabbd95a78ee0",
-      "git_blob": "de9f79c15d7598a036951c233f1e596c57698fce",
+      "bytes": 71802,
+      "lines": 1386,
+      "sha256": "f2db79427a004a17edc8da8ee85ef925e0237ee4503262f80778fa32ded3769f",
+      "git_blob": "3131ac8c9a5381a930c1bcb3b6cefde2b66f3b66",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Fixed Assets register (Phase 3): Explorer-style list + editor with the computed depreciation schedule of the selected asset below (Al-Ameen schedule pattern: sortable grid + totals in the status bar). Depreciation is computed by and never s"
@@ -3185,10 +3185,10 @@
     },
     {
       "path": "app/Views/RolloverWin.cs",
-      "bytes": 11239,
-      "lines": 246,
-      "sha256": "efbefb2dc9117b16a1ff7cfcaf748b24e2ea8991b9b9e0fdbf287f511e521e99",
-      "git_blob": "383a7b88092177a2cd4a5ca30fa730ab9ee6e1da",
+      "bytes": 11263,
+      "lines": 247,
+      "sha256": "dfb78f6f89443efaa6c191a2abf85a4c3777734c59bd3bfab43022999ffeca29",
+      "git_blob": "e0ab75c093933285524b3a2ad8ea96d73948754f",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Fiscal roll-over window over the fiscal_years table. The src/ FYearSvc exists but has no repository implementation and is not wired in AppHost, so the real operations run through OperationsService over the same fiscal_years table the app it"
@@ -4547,8 +4547,8 @@
       "path": "docs/FILE_DEPENDENCIES.json",
       "bytes": 762901,
       "lines": 17781,
-      "sha256": "981edd4583db9dabaea8aebe54d6857ad10f61954d01704b5e70664bc320f834",
-      "git_blob": "8f38783d1fb79f81ffa8ff68702393c09ab2945f",
+      "sha256": "96aaa73bfaaac9f05dbcdb31d75882f49cb79dfe5ffb4490ce2c346b37da01f2",
+      "git_blob": "958ad970892585ae0913af9cc1c8ca18f3bb2d66",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4557,8 +4557,8 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2671,
       "lines": 59,
-      "sha256": "948299fada6128c2195132d80cfafed09475137f36179600cb9cb82d89ea10a8",
-      "git_blob": "c2c6df760cad002268516fcb987117eee93d3c74",
+      "sha256": "c29219f2a2c6df7c2100a56e7eee830d4fa29d535d923fcc10945e25775c2a40",
+      "git_blob": "e62c760f41c6f8c6ed91af327f9b7e179faf0f7f",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
@@ -4567,8 +4567,8 @@
       "path": "docs/FILE_INDEX.md",
       "bytes": 261046,
       "lines": 1023,
-      "sha256": "73fe429ddd954957366aa0f58bfab1be754f1b94391f146b96fd57ff87ebaf48",
-      "git_blob": "f9b50de33cb00dd6cf22957b4230c7b87a806dc7",
+      "sha256": "9a753337cc7397d3c58b0e7d89ef83152bfea60b642d0100a556d03c6de24933",
+      "git_blob": "a4d7d01b0055ab8496a4c5662140d992738ee71a",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
@@ -4577,8 +4577,8 @@
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "bytes": 436637,
       "lines": 13980,
-      "sha256": "8b3044148c3b38603f729993a487ea44d66d3719a4cfb98c6272ffe9fba1143b",
-      "git_blob": "aba5470121621c59b54e74f4dbbcf4ec9992a3d7",
+      "sha256": "051a04477c183d7830e70a4ae685ee6c139ff89535a25017180b906a73640b8e",
+      "git_blob": "c02aee09405462c84972c65b717eeb45c671d442",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
