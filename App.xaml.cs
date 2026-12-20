@@ -214,6 +214,7 @@ namespace ShouTech.App
         // splash remains responsive. SplWin awaits this task before opening
         // the company-selection flow.
         internal Task StartupPreparation { get; private set; } = Task.CompletedTask;
+        internal UsrPref? StartupPreferences { get; private set; }
 
         // ====================================================================
         // CURRENT LANGUAGE & CENTRAL ALIGNMENT COMMAND
@@ -555,6 +556,7 @@ namespace ShouTech.App
                 };
             }
 
+            StartupPreferences = pref;
             StartupTiming.Mark("PrefsLoaded");
 
             // Adopt the language immediately (before any window).
