@@ -2058,9 +2058,12 @@ public static class RptQuery
         int year, CancellationToken ct)
     {
         DocSchema.Ensure(); MatRepo.EnsureSchema();
-        var sql = PgBoolFix("""
+        var materialName = string.Equals(App.CurrentLanguageCode, "ar", StringComparison.OrdinalIgnoreCase)
+            ? "COALESCE(m.name, '')"
+            : "COALESCE(NULLIF(m.name_en, ''), m.name, '')";
+        var sql = PgBoolFix($"""
             SELECT COALESCE(m.code, '') AS MaterialCode,
-                   COALESCE(m.name, '') AS MaterialName,
+                   {materialName} AS MaterialName,
                    substr(CAST(sm.movement_date AS TEXT), 1, 7) AS Month,
                    COALESCE(SUM(sm.qty_in), 0) AS QtyIn,
                    COALESCE(SUM(sm.qty_out), 0) AS QtyOut,
@@ -2070,7 +2073,7 @@ public static class RptQuery
             LEFT JOIN cls m ON m.company_id = sm.company_id AND m.material_id = sm.material_id
             WHERE sm.company_id = $company AND CAST(sm.is_deleted AS TEXT) IN ('0', 'false')
               AND sm.movement_date >= $from AND sm.movement_date < $toExclusive
-            GROUP BY m.code, m.name, substr(CAST(sm.movement_date AS TEXT), 1, 7)
+            GROUP BY m.code, {materialName}, substr(CAST(sm.movement_date AS TEXT), 1, 7)
             ORDER BY MaterialCode, Month;
             """);
         var safeYear = Math.Clamp(year, 1900, 9998);
