@@ -724,7 +724,7 @@ public abstract class RptBase : BaseWin
             _grid.SelectedItem = row;
             _grid.CurrentCell = new DataGridCellInfo(row, _grid.Columns[columnIndex]);
             _grid.ScrollIntoView(row, _grid.Columns[columnIndex]);
-            _grid.Dispatcher.BeginInvoke(new Action(() => HighlightSearchCell(rowIndex, columnIndex)),
+            _grid.Dispatcher.BeginInvoke(new Action(() => HighlightSearchRow(rowIndex)),
                 System.Windows.Threading.DispatcherPriority.Loaded);
             return;
         }
@@ -734,7 +734,7 @@ public abstract class RptBase : BaseWin
         System.Media.SystemSounds.Beep.Play();
     }
 
-    private void HighlightSearchCell(int rowIndex, int columnIndex)
+    private void HighlightSearchRow(int rowIndex)
     {
         if (rowIndex < 0 || rowIndex >= _grid.Items.Count)
             return;
