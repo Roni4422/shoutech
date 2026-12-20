@@ -13,16 +13,18 @@ namespace ShouTech.App.Views
 {
     public partial class SplWin : Window
     {
+        private readonly UsrPref _userPreferences;
         private bool _started;
         private bool? _hasCompaniesAtStartup;
 
         public SplWin()
         {
             InitializeComponent();
+            _userPreferences = UsrPref.Load();
             VisuId.ApplyWindow(this);
             // SkipSplash: the startup pipeline still runs, the splash
             // window itself is not shown.
-            if (UsrPref.Load().SkipSplash)
+            if (_userPreferences.SkipSplash)
                 Visibility = Visibility.Hidden;
             Loaded += OnLoaded;
         }
@@ -117,10 +119,9 @@ namespace ShouTech.App.Views
             await RunStepAsync(8,  "Checking startup files and settings...", VerifyApplicationBinariesAsync);
             await RunStepAsync(18, "Checking startup files and settings...", VerifyIntegrityAsync);
             await RunStepAsync(30, "Checking startup files and settings...", ScanUnauthorizedModificationsAsync);
-            await RunStepAsync(42, "Checking startup files and settings...", ValidateConfigAndUserFilesAsync);
-            await RunStepAsync(55, "Checking device identity and dongle...", CheckDeviceAndDongleAsync);
-            await RunStepAsync(70, "Checking license...", CheckLicenseAsync);
-            await RunStepAsync(85, "Preparing local user data...", PrepareUserDataAsync);
+            await RunStepAsync(42, "Checking device identity and dongle...", CheckDeviceAndDongleAsync);
+            await RunStepAsync(60, "Checking license...", CheckLicenseAsync);
+            await RunStepAsync(78, "Preparing local user data...", PrepareUserDataAsync);
             await RunStepAsync(95, "Starting background services...", StartBackgroundServicesAsync);
         }
 
@@ -216,31 +217,6 @@ namespace ShouTech.App.Views
             }
         });
 
-        private static Task ValidateConfigAndUserFilesAsync() => Task.Run(() =>
-        {
-            try
-            {
-                var settingsPath = AppCfgSvc.LoadedPath;
-                if (!string.IsNullOrWhiteSpace(settingsPath) && !File.Exists(settingsPath))
-                {
-                }
-            }
-            catch (Exception exL189)
-            {
-                AppHost.Errors.Report(ErrorCodes.StartupFailed, exL189, "SplWin.xaml.ValidateConfigAndUserFilesAsync");
-            }
-
-            try
-            {
-                var pref = UsrPref.Load();
-                _ = pref.Lang;
-            }
-            catch (Exception exL196)
-            {
-                AppHost.Errors.Report(ErrorCodes.StartupFailed, exL196, "SplWin.xaml.ValidateConfigAndUserFilesAsync");
-            }
-        });
-
         private static async Task CheckDeviceAndDongleAsync()
         {
             try
@@ -304,10 +280,9 @@ namespace ShouTech.App.Views
                     "Splash.CheckingLanguageAlignment",
                     "Checking language and display direction..."));
 
-                var pref = UsrPref.Load();
-                var langCode = string.IsNullOrWhiteSpace(pref.Lang)
+                var langCode = string.IsNullOrWhiteSpace(_userPreferences.Lang)
                     ? App.CurrentLanguageCode
-                    : pref.Lang;
+                    : _userPreferences.Lang;
 
                 App.CommandLanguageAndAlignmentFromSplash(langCode, "SplWin.UserFileCheck");
             }
