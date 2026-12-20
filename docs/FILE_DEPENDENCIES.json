@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "c1a1e608d6b35a3ec8ce63dc6f3f6321120962a2",
+  "generated_from_commit": "78e29a005edb208dc8a3114f58987bcd36207820",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -4525,10 +4525,10 @@
     },
     {
       "path": "docs/FILE_DEPENDENCIES.json",
-      "bytes": 759604,
+      "bytes": 759605,
       "lines": 17713,
-      "sha256": "f61dbd7ca19cb344346389d26a4c81d8492eff4b55db97e6a6dc9235dd148e77",
-      "git_blob": "74e9cb2c6a837aafdfc583fff281c5a2c688831e",
+      "sha256": "0ffa1a86ad8a3520246a84301ab9f66825d0cda72b8923f339a7962e7eaf45aa",
+      "git_blob": "80938bbaef7c7b58a77042230709675e35cbbc8a",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4537,18 +4537,18 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2671,
       "lines": 59,
-      "sha256": "817270595879de40fa9fa9249bf605355023ec75a81dc9985a36043a71cb9a65",
-      "git_blob": "6b1bb90bf56756e98f7858423bbb5419fd1f5357",
+      "sha256": "f8b6bc00b2b7caaa16d9e78333a573eb82701e0eea0968f8105fcb308aa2123f",
+      "git_blob": "35b1baae09f6b8c082db6e39762bddda8c4f9860",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
     },
     {
       "path": "docs/FILE_INDEX.md",
-      "bytes": 260027,
+      "bytes": 260028,
       "lines": 1019,
-      "sha256": "535577b0677549d5be10aa9e23075d9881c2ab48f93edfd8aa826bc69bb9527a",
-      "git_blob": "59e37765fb73690d30e28f03e08f7d47c396b9f1",
+      "sha256": "3d97194d8361e11abea04b30e20b899987d53b4bdc9d6fcac155563deb9309f9",
+      "git_blob": "5e6e7590aa4d16804d34dcac29e3b1fb514e3bd0",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
@@ -4557,8 +4557,8 @@
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "bytes": 436042,
       "lines": 13964,
-      "sha256": "10f6b4bc174dacfb57cb08adeeebb9abf1ebe68badf706c37f54e9e2c9e04316",
-      "git_blob": "82ad3aee04d97692718f62d0be9167481b87a582",
+      "sha256": "490bf4556e00c9f4815a530928e8e07ca046eeda2903a224f15cbcb77afbdb67",
+      "git_blob": "b59114e20a6dc0fad3fc0bc1d52791a33b68a666",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -7425,10 +7425,10 @@
     },
     {
       "path": "tests/Kern.Tests/BsCcyT.cs",
-      "bytes": 17126,
+      "bytes": 17136,
       "lines": 339,
-      "sha256": "6bb9735dd07c95c730602b347a0e6815928b6691ab4670cefda1658638a077a8",
-      "git_blob": "895e48478ab523bbad5dda8148785b08913f632f",
+      "sha256": "2058ba473f2e4aaa0baaa7bfa87e0fa664b336a768e02e6e4c2293faf6d38dfb",
+      "git_blob": "d57e8bba33a0a9fdabb77491828b7048af2b7526",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Fix Phase Step 7 — base-currency amounts on every money line (sweep J-5, migration 062). Pins, against real migrated SQLite databases whose company base currency is SAR: * a USD journal entry at 3.75 stores base amounts at 3.75x and its bas"
@@ -7815,10 +7815,10 @@
     },
     {
       "path": "tests/Kern.Tests/MtDirTreeT.cs",
-      "bytes": 27535,
+      "bytes": 27546,
       "lines": 547,
-      "sha256": "a3bbce0294f20cbb029ac09599159defbf09edc863da133b25621d371f330fca",
-      "git_blob": "a2fcd29b2b459f8e192ae02317dce263e3ae75a7",
+      "sha256": "4e5d0bf60cae1e817fc1d6063a623c5f9a84c376610e6224ab17595cd46f0f07",
+      "git_blob": "88bfb8124e9d8f716698ed4eadcc839cf9484356",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Declares MaterialDirectoryTreeTests, MatListWin"
@@ -7855,20 +7855,20 @@
     },
     {
       "path": "tests/Kern.Tests/OrdChT.cs",
-      "bytes": 164673,
+      "bytes": 164783,
       "lines": 2816,
-      "sha256": "668376788d201246118144f517dc0632a6b39f95971fc715e78f07fe1edcd77e",
-      "git_blob": "bfc9672c3a65a2301c157f5b4b7d3a7796d40f29",
+      "sha256": "df91a134f4a931b0ec60a19845c07d8dbac5f2f227a122d542254ce36e6ac7d4",
+      "git_blob": "45622c4250b1c8521b93faddededc60aa8e62355",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Fix Phase Step 9 — order-chain wiring + DocSearch open: (a) DocSearch's load path returns THE stored document (id + totals) for order and invoice kinds, and search matches both company keys the document tables carry (Guid for the order/chai"
     },
     {
       "path": "tests/Kern.Tests/OrdSvT.cs",
-      "bytes": 53463,
+      "bytes": 53473,
       "lines": 1043,
-      "sha256": "a0552bbac8832788addb20dba8a8abfe51324feddcba5589a37508045b562e47",
-      "git_blob": "14fe3d1a97c19905b14850113f604b0ac789e2c0",
+      "sha256": "081c6ee5eb2e55f8186e1b4d4e9a90dd5417b6ce4ff9dbf419f0d8f6efade032",
+      "git_blob": "6b9c64ba71042bd45363c7087507a176020413a5",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Order engine tests (ribbon completion, RS-5/RS-6): order drafts persist with scheduling fields, posting is a status flip with no side effects, convert-to-invoice copies only the remaining unbilled quantities and writes the party ledger + do"
@@ -7965,10 +7965,10 @@
     },
     {
       "path": "tests/Kern.Tests/PtyUnT.cs",
-      "bytes": 51934,
+      "bytes": 51944,
       "lines": 870,
-      "sha256": "acfe87782d8cb05d181abcd613d18abdbd0e1f1f9739938b925faacc52555dc0",
-      "git_blob": "b7fd2aa48763e65d11119b61b0a9d6e6f166177b",
+      "sha256": "dafe44cfff2f542f63c258b304c53b07fcbf02d843893a06248aa9662117032e",
+      "git_blob": "e71ab29d0d202fc9e65c14a8f3352d88f468bc13",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Fix Phase Step 4 (party unification + settlement chain, migration 061): - a customer created in the card's store (parties) resolves in the operational invoice lookup (TaxSvc) — the scenario that failed while two party masters existed (sweep"
@@ -8075,10 +8075,10 @@
     },
     {
       "path": "tests/Kern.Tests/SchMgT.cs",
-      "bytes": 20038,
+      "bytes": 20048,
       "lines": 443,
-      "sha256": "098fe9ba32f7b98deeee9838a5906657fca1c7453fa97e19b2133e972de4a775",
-      "git_blob": "c7894fef5e76f1014528686ec8f52cca1d642746",
+      "sha256": "5a09906161310eb5e6c83eabb58d7cf67c3b89a6af15619e484e85cf8932c2e4",
+      "git_blob": "0f65b7ec4799689e331ca6027f348ac402ebf118",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Declares SchemaMigratorTests, ErpPlanTests, BudgetServicePermissionTests"
@@ -8145,10 +8145,10 @@
     },
     {
       "path": "tests/Kern.Tests/Unt1.cs",
-      "bytes": 52916,
-      "lines": 1049,
-      "sha256": "7cc58e4e27d9f5973ca9d7938dd751cd8dac6bbe373e3ce4d6b3da7073e4dc87",
-      "git_blob": "1991669102085c3dd95ad772c613155723a6a6fb",
+      "bytes": 53302,
+      "lines": 1057,
+      "sha256": "e79da7b17ccdbdf7cf0e1753dab970263822c0874c0e2ebd29a1e6e02bc4d080",
+      "git_blob": "f06f62de0f9d230fb56de360ba5c7dd2cc75a6e2",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Declares UnitTest1"
