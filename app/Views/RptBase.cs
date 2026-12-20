@@ -73,6 +73,8 @@ public abstract class RptBase : BaseWin
     private readonly Border _totalsBar = new();
 
     private readonly Dictionary<string, Control> _filterControls = new(StringComparer.Ordinal);
+    private readonly Dictionary<RptFltKind, IReadOnlyList<KeyValuePair<string, string>>> _filterChoiceCache = new();
+    private string? _defaultWarehouseCode;
     private RptDef? _def;
     private RptData? _data;
     private List<RptCol> _activeColumns = new();
@@ -150,7 +152,10 @@ public abstract class RptBase : BaseWin
             {
                 _def ??= BuildDefinition();
                 if (_filterControls.Count == 0 && _def.Filters.Count > 0)
+                {
+                    await EnsureFilterChoicesAsync(CancellationToken.None);
                     BuildFilters();
+                }
             }
             catch (Exception ex)
             {
@@ -543,11 +548,11 @@ public abstract class RptBase : BaseWin
             },
             RptFltKind.Choice => BuildCombo(flt.Choices, localizeItems: true),
             RptFltKind.Warehouse => BuildWarehouseCombo(),
-            RptFltKind.MaterialGroup => BuildCombo(LoadMaterialGroupChoices()),
-            RptFltKind.Customer => BuildCombo(LoadCustomerChoices()),
-            RptFltKind.Rep => BuildCombo(LoadRepChoices()),
-            RptFltKind.CostCenter => BuildCombo(LoadCostCenterChoices()),
-            RptFltKind.Currency => BuildCombo(LoadCurrencyChoices()),
+            RptFltKind.MaterialGroup => BuildCombo(GetFilterChoices(RptFltKind.MaterialGroup)),
+            RptFltKind.Customer => BuildCombo(GetFilterChoices(RptFltKind.Customer)),
+            RptFltKind.Rep => BuildCombo(GetFilterChoices(RptFltKind.Rep)),
+            RptFltKind.CostCenter => BuildCombo(GetFilterChoices(RptFltKind.CostCenter)),
+            RptFltKind.Currency => BuildCombo(GetFilterChoices(RptFltKind.Currency)),
             RptFltKind.Material => new TextBox
             {
                 MinWidth = ShouTech.App.Services.VisuId.FieldWidthMedium,
@@ -603,27 +608,78 @@ public abstract class RptBase : BaseWin
 
     private ComboBox BuildWarehouseCombo()
     {
-        var combo = BuildCombo(LoadWarehouseChoices());
-        try
+        var combo = BuildCombo(GetFilterChoices(RptFltKind.Warehouse));
+        if (!string.IsNullOrWhiteSpace(_defaultWarehouseCode))
         {
-            var main = ShouTech.App.Services.MatRepo.LoadWarehouses()
-                .FirstOrDefault(item => item.IsDefault && item.IsActive);
-            if (main is not null)
-            {
-                var code = main.Code.ToString(CultureInfo.InvariantCulture);
-                var option = combo.Items.OfType<ComboBoxItem>()
-                    .FirstOrDefault(item => string.Equals(
-                        item.Tag as string, code, StringComparison.OrdinalIgnoreCase));
-                if (option is not null)
-                    combo.SelectedItem = option;
-            }
-        }
-        catch (Exception ex)
-        {
-            AppHost.Errors.Report(ErrorCodes.NonFatalInternalFailure, ex,
-                "RptBase.BuildWarehouseCombo");
+            var option = combo.Items.OfType<ComboBoxItem>()
+                .FirstOrDefault(item => string.Equals(
+                    item.Tag as string, _defaultWarehouseCode, StringComparison.OrdinalIgnoreCase));
+            if (option is not null)
+                combo.SelectedItem = option;
         }
         return combo;
+    }
+
+    private IReadOnlyList<KeyValuePair<string, string>> GetFilterChoices(RptFltKind kind)
+        => _filterChoiceCache.TryGetValue(kind, out var choices)
+            ? choices
+            : Array.Empty<KeyValuePair<string, string>>();
+
+    private async Task EnsureFilterChoicesAsync(CancellationToken ct)
+    {
+        if (_def is null)
+            return;
+
+        var kinds = _def.Filters
+            .Select(filter => filter.Kind)
+            .Where(kind => kind is RptFltKind.Warehouse or RptFltKind.MaterialGroup or
+                RptFltKind.Customer or RptFltKind.Rep or RptFltKind.CostCenter or RptFltKind.Currency)
+            .Distinct()
+            .Where(kind => !_filterChoiceCache.ContainsKey(kind))
+            .ToArray();
+
+        if (kinds.Length == 0)
+            return;
+
+        var pending = kinds.Select(async kind =>
+        {
+            var result = await Task.Run(() => LoadFilterChoices(kind), ct).ConfigureAwait(false);
+            return (Kind: kind, result.Choices, result.DefaultWarehouseCode);
+        }).ToArray();
+
+        var loaded = await Task.WhenAll(pending).ConfigureAwait(true);
+        ct.ThrowIfCancellationRequested();
+
+        foreach (var item in loaded)
+        {
+            _filterChoiceCache[item.Kind] = item.Choices;
+            if (item.Kind == RptFltKind.Warehouse)
+                _defaultWarehouseCode = item.DefaultWarehouseCode;
+        }
+    }
+
+    private (IReadOnlyList<KeyValuePair<string, string>> Choices, string? DefaultWarehouseCode)
+        LoadFilterChoices(RptFltKind kind)
+    {
+        return kind switch
+        {
+            RptFltKind.Warehouse => LoadWarehouseChoiceSet(),
+            RptFltKind.MaterialGroup => (LoadMaterialGroupChoices(), null),
+            RptFltKind.Customer => (LoadCustomerChoices(), null),
+            RptFltKind.Rep => (LoadRepChoices(), null),
+            RptFltKind.CostCenter => (LoadCostCenterChoices(), null),
+            RptFltKind.Currency => (LoadCurrencyChoices(), null),
+            _ => (Array.Empty<KeyValuePair<string, string>>(), null)
+        };
+    }
+
+    private (IReadOnlyList<KeyValuePair<string, string>> Choices, string? DefaultWarehouseCode)
+        LoadWarehouseChoiceSet()
+    {
+        var choices = LoadWarehouseChoices();
+        var main = ShouTech.App.Services.MatRepo.LoadWarehouses()
+            .FirstOrDefault(item => item.IsDefault && item.IsActive);
+        return (choices, main?.Code.ToString(CultureInfo.InvariantCulture));
     }
 
     private static ComboBox BuildCombo(
@@ -696,7 +752,11 @@ public abstract class RptBase : BaseWin
             // same error path as the report query.
             _def ??= BuildDefinition();
             if (_filterControls.Count == 0 && _def.Filters.Count > 0)
+            {
+                await EnsureFilterChoicesAsync(refreshCts.Token);
+                refreshCts.Token.ThrowIfCancellationRequested();
                 BuildFilters();
+            }
 
             var data = await LoadDataAsync(CollectFilters(), refreshCts.Token);
             refreshCts.Token.ThrowIfCancellationRequested();
