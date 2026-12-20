@@ -343,7 +343,7 @@ public sealed class SchemaMigratorTests
             var materialColumns = new System.Collections.Generic.HashSet<string>(StringComparer.OrdinalIgnoreCase);
             while (await materialReader.ReadAsync())
                 materialColumns.Add(materialReader.GetString(1));
-            Assert.Contains("cls_id", materialColumns);
+            Assert.Contains("material_id", materialColumns);
             Assert.Contains("itm_grp_code", materialColumns);
             await materialReader.DisposeAsync();
 
@@ -363,7 +363,7 @@ public sealed class SchemaMigratorTests
             while (await membershipReader.ReadAsync())
                 membershipColumns.Add(membershipReader.GetString(1));
             Assert.Contains("itm_grp_id", membershipColumns);
-            Assert.Contains("cls_id", membershipColumns);
+            Assert.Contains("material_id", membershipColumns);
             await membershipReader.DisposeAsync();
 
             command.CommandText = "PRAGMA table_info(itm_grp_promo_rule);";
