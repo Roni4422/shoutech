@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "fcf2bc4082bf0c7f70db22fe0b949025c6cc599f",
+  "generated_from_commit": "ef3b04af975aff7b7b223cc2b875b9cb42a6b208",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -4527,8 +4527,8 @@
       "path": "docs/FILE_DEPENDENCIES.json",
       "bytes": 759605,
       "lines": 17713,
-      "sha256": "4f0c079f69e5379d2f99950b6e54d1057f9425a5d65cf53b6a657dc10e1e8259",
-      "git_blob": "d78e060c1ae28125d74e8776c0a831a0713f3340",
+      "sha256": "a92677c6704da032e3354fddaded4f7cb12d4b0b838340e81f7e566d96cc92d9",
+      "git_blob": "6a9654acec862ed7322f52887454a1e53a45aeff",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4537,8 +4537,8 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2671,
       "lines": 59,
-      "sha256": "2654eff90bc5dd7751316863cec646f50dc8f49f921858c2545fc851bba5ed23",
-      "git_blob": "634b8c5d657829336093d77408e876ae05b9d47a",
+      "sha256": "65bec8c867552d6a7c87af0bf5ed88e4e712ad20ebaa867a58497fbe2fb8a756",
+      "git_blob": "6af8fbf683d1f5ea3675ce8d01c1d1c3b08bbfd6",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
@@ -4547,8 +4547,8 @@
       "path": "docs/FILE_INDEX.md",
       "bytes": 260028,
       "lines": 1019,
-      "sha256": "b5cfac5c9247930a4b727dbc144594379d480714191dcd969da7ff3d8a115b05",
-      "git_blob": "7ad02f641dbdd3041cd137f399f51592baca1a40",
+      "sha256": "af4f5189aca626cd1c3bdabcb0e8adcbdfec15b1a8412dd1c1f03764fc8f7df4",
+      "git_blob": "c9cdce5f94369ea2e408566d6f4e57e76676c5f1",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
@@ -4557,8 +4557,8 @@
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "bytes": 436042,
       "lines": 13964,
-      "sha256": "e0ae0f636623873b9d2f47191bda36d3cea0e075a6802cffdae84598605f27be",
-      "git_blob": "d56d4d10c65abe98e44614ef8b6a895158ee8485",
+      "sha256": "0751f9bd52886dedb12bd0fedb94054224ff913e86b64b809b6dbf7cfa9f8401",
+      "git_blob": "0beda6baa37d14a0a70613387738d3050becd5a8",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -6034,6 +6034,16 @@
       "description": "Declares Loc"
     },
     {
+      "path": "src/App/SvcApp/AssetDepreciationWorkspace.cs",
+      "bytes": 12165,
+      "lines": 232,
+      "sha256": "52f12f7a4089120cd67a4f0c3e406d446912030443add6bc2b3b1b90198b371d",
+      "git_blob": "d9fb0a3d70e74d2797ad15b04687476ef6abf459",
+      "role": "C# source; inspect declarations and callers for semantic impact",
+      "area": "Application use cases and orchestration contracts",
+      "description": "Declares DepreciationBasis, AssetDepreciationMethod, AssetDepreciationPolicy, AssetDepreciationBook and related implementation members"
+    },
+    {
       "path": "src/App/SvcApp/AssetService.cs",
       "bytes": 8086,
       "lines": 174,
@@ -7402,6 +7412,16 @@
       "role": "Automated test coverage; C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Declares AppHostDiRegistrationTests"
+    },
+    {
+      "path": "tests/Kern.Tests/AssetDepreciationWorkspaceTests.cs",
+      "bytes": 4959,
+      "lines": 124,
+      "sha256": "04f7895e6ebb643db367daa93b4fc3035156a1ce801c009a2f4b04920ac00caf",
+      "git_blob": "525600c86555f1383042fdd8be32aaa3862a085c",
+      "role": "Automated test coverage; C# source; inspect declarations and callers for semantic impact",
+      "area": "Automated regression, contract and integration tests",
+      "description": "Declares AssetDepreciationWorkspaceTests"
     },
     {
       "path": "tests/Kern.Tests/BcdT.cs",

@@ -1,12 +1,12 @@
 {
   "schema_version": 3,
-  "generated_from_commit": "fcf2bc4082bf0c7f70db22fe0b949025c6cc599f",
+  "generated_from_commit": "ef3b04af975aff7b7b223cc2b875b9cb42a6b208",
   "analyzer": "Roslyn C# semantic symbol binding, WPF XAML class/resource/source references, and local C/C\u002B\u002B include resolution",
   "scope": {
-    "csharp_files": 532,
+    "csharp_files": 534,
     "xaml_files": 31,
     "native_files": 25,
-    "resolved_symbol_nodes": 632174,
+    "resolved_symbol_nodes": 632785,
     "csharp_files_included": "All tracked C# source files across the repository, including app/, src/, tests/, tools/, svc/, dev/ and root entry points. Historical archive snapshots and generated build output are excluded.",
     "limitation": "Best-effort cross-project Roslyn binding plus local C/C\u002B\u002B include resolution. Unresolved external/package/WPF symbols, project-specific build constants, conditional includes and compiler include paths may prevent some bindings. Reflection, runtime DI registration, generated code, dynamic resource keys and runtime-composed paths may be absent."
   },
@@ -4362,6 +4362,9 @@
       "src/App/SvcApp/JrnSv.cs",
       "src/Infra/JrnCsD.cs",
       "src/Infra/JrnRp.cs"
+    ],
+    "tests/Kern.Tests/AssetDepreciationWorkspaceTests.cs": [
+      "src/App/SvcApp/AssetDepreciationWorkspace.cs"
     ],
     "tests/Kern.Tests/BcdT.cs": [
       "app/Code128.cs",
@@ -9462,6 +9465,9 @@
     ],
     "sec/tests/license_tests.cpp": [
       "sec/CMakeLists.txt"
+    ],
+    "src/App/SvcApp/AssetDepreciationWorkspace.cs": [
+      "tests/Kern.Tests/AssetDepreciationWorkspaceTests.cs"
     ],
     "src/App/SvcApp/AssetService.cs": [
       "app/SvcApp/AppHost.cs",
