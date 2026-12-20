@@ -370,6 +370,7 @@ public sealed class DocSearchWin : BaseWin, IWindowMode, IInfoContextProvider
         }
         catch (OperationCanceledException) when (searchCts.IsCancellationRequested)
         {
+            return;
         }
         catch (Exception ex)
         {
