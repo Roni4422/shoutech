@@ -1030,6 +1030,60 @@ internal static class MatRepo
         while (reader.Read()) result.Add(Map(reader));
         return result;
     }
+    public sealed record MaterialListRec(
+        string Code, string Name, string Unit, string Barcode, decimal Price);
+
+    /// <summary>
+    /// Searches the material catalogue in the database and returns only the
+    /// columns required by the material-list report. Avoids loading and mapping
+    /// every full material card before applying a text filter in memory.
+    /// </summary>
+    public static List<MaterialListRec> SearchList(string query)
+    {
+        var term = query.Trim();
+        if (term.Length == 0)
+            return new();
+
+        var cs = DatabaseRuntime.GetConnectionString();
+        if (string.IsNullOrWhiteSpace(cs))
+            return new();
+
+        EnsureSchema();
+        using var connection = Open(cs);
+        using var command = connection.CreateCommand();
+        var escaped = term.Replace("\\", "\\\\", StringComparison.Ordinal)
+            .Replace("%", "\\%", StringComparison.Ordinal)
+            .Replace("_", "\\_", StringComparison.Ordinal);
+        command.CommandText = $"""
+            SELECT code, name, COALESCE(default_unit, unit1, ''),
+                   COALESCE(unit1_barcode, ''), COALESCE(price_retail, 0)
+            FROM cls
+            WHERE company_id = $company
+              AND {ActiveMaterialPredicate()}
+              AND (
+                  LOWER(COALESCE(code, '')) LIKE $query ESCAPE '\\'
+                  OR LOWER(COALESCE(name, '')) LIKE $query ESCAPE '\\'
+                  OR LOWER(COALESCE(search_name, '')) LIKE $query ESCAPE '\\'
+              )
+            ORDER BY code;
+            """;
+        Add(command, "$company", AppState.CurrentCompanyCode ?? string.Empty);
+        Add(command, "$query", $"%{escaped.ToLowerInvariant()}%");
+
+        var rows = new List<MaterialListRec>();
+        using var reader = command.ExecuteReader();
+        while (reader.Read())
+        {
+            rows.Add(new MaterialListRec(
+                Convert.ToString(reader.GetValue(0), CultureInfo.InvariantCulture) ?? string.Empty,
+                Convert.ToString(reader.GetValue(1), CultureInfo.InvariantCulture) ?? string.Empty,
+                Convert.ToString(reader.GetValue(2), CultureInfo.InvariantCulture) ?? string.Empty,
+                Convert.ToString(reader.GetValue(3), CultureInfo.InvariantCulture) ?? string.Empty,
+                Convert.ToDecimal(reader.GetValue(4), CultureInfo.InvariantCulture)));
+        }
+        return rows;
+    }
+
 
     /// <summary>
     /// Materials for the category card tree, current company only.
