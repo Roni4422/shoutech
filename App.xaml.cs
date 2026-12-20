@@ -10,6 +10,7 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.Globalization;
 using System.Runtime.InteropServices;
+using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
@@ -33,7 +34,7 @@ namespace ShouTech.App
     // ========================================================================
     internal static class SchemaBootstrapper
     {
-        private static readonly object Gate = new();
+        private static readonly SemaphoreSlim Gate = new(1, 1);
         private static readonly HashSet<string> AppliedDatabases = new(StringComparer.Ordinal);
 
         /// <summary>
@@ -41,12 +42,17 @@ namespace ShouTech.App
         /// The same in-process migration engine is used by company creation. The administrative CLI runner remains separate and uses the same migration files and history/checksum contract.
         /// </summary>
         public static void EnsureSchema()
+            => EnsureSchemaAsync().GetAwaiter().GetResult();
+
+        public static async Task EnsureSchemaAsync(CancellationToken cancellationToken = default)
         {
             var connectionString = DatabaseRuntime.GetConnectionString();
             if (string.IsNullOrWhiteSpace(connectionString))
                 return;
 
-            EnsureSchema(DatabaseRuntime.GetProvider(), connectionString);
+            await EnsureSchemaAsync(
+                DatabaseRuntime.GetProvider(), connectionString, cancellationToken)
+                .ConfigureAwait(false);
         }
 
         /// <summary>
@@ -58,6 +64,12 @@ namespace ShouTech.App
         /// shell with a behind-schema database.
         /// </summary>
         public static void EnsureSchema(string provider, string connectionString)
+            => EnsureSchemaAsync(provider, connectionString).GetAwaiter().GetResult();
+
+        public static async Task EnsureSchemaAsync(
+            string provider,
+            string connectionString,
+            CancellationToken cancellationToken = default)
         {
             if (string.IsNullOrWhiteSpace(connectionString))
                 throw new AppError(
@@ -70,26 +82,31 @@ namespace ShouTech.App
                 : connectionString.Trim();
             var databaseKey = normalizedProvider + "|" + normalizedConnection;
 
-            lock (Gate)
+            await Gate.WaitAsync(cancellationToken).ConfigureAwait(false);
+            try
             {
                 if (AppliedDatabases.Contains(databaseKey))
                     return;
 
-                var result = SchemaMigrator.ApplyAllAsync(normalizedProvider, normalizedConnection)
-                    .GetAwaiter()
-                    .GetResult();
+                var result = await SchemaMigrator.ApplyAllAsync(
+                    normalizedProvider, normalizedConnection).ConfigureAwait(false);
 
                 if (!result.Success)
                     throw new AppError(ErrorCodes.MigrationFailed, result.Message);
 
                 AppliedDatabases.Add(databaseKey);
             }
+            finally
+            {
+                Gate.Release();
+            }
         }
 
         public static void Reset()
         {
-            lock (Gate)
-                AppliedDatabases.Clear();
+            Gate.Wait();
+            try { AppliedDatabases.Clear(); }
+            finally { Gate.Release(); }
         }
 
         public static void Reset(string connectionString)
@@ -97,8 +114,9 @@ namespace ShouTech.App
             if (string.IsNullOrWhiteSpace(connectionString))
                 return;
 
-            lock (Gate)
-                AppliedDatabases.Remove(connectionString.Trim());
+            Gate.Wait();
+            try { AppliedDatabases.Remove(connectionString.Trim()); }
+            finally { Gate.Release(); }
         }
     }
 
@@ -613,7 +631,7 @@ namespace ShouTech.App
             // task before checking companies or allowing the user to proceed.
             StartupPreparation = Task.Run(async () =>
             {
-                SchemaBootstrapper.EnsureSchema();
+                await SchemaBootstrapper.EnsureSchemaAsync().ConfigureAwait(false);
                 StartupTiming.Mark("SchemaEnsured");
 
                 // Install database-level audit triggers before any business
