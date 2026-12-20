@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "7f8c7457037336237ae54251082bdf5fd7f937fd",
+  "generated_from_commit": "dc419d9369e10042b7ea3ad562677aec8cacc972",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -545,40 +545,40 @@
     },
     {
       "path": "app/Resources/Lang/Ar.json",
-      "bytes": 385290,
-      "lines": 6871,
-      "sha256": "7304e3c7d7249649dabd0f8a5541910ffeffdf7c0c66a62e9d3ad43d056ece86",
-      "git_blob": "f858ee9f6fc4b5c19a0f5401406132838a7a9d81",
+      "bytes": 385429,
+      "lines": 6872,
+      "sha256": "c4dce66ac234a17479794f773d5ee2273d94ff9a3f2218f296daf2544da01478",
+      "git_blob": "c3f4b8ce3f776651b45410869d1dfc4467115eb4",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
     },
     {
       "path": "app/Resources/Lang/En.json",
-      "bytes": 290534,
-      "lines": 6769,
-      "sha256": "18e0c72365ce256dfad60be0c491897a8b4b4ca5fae032929a4049c96b4c3085",
-      "git_blob": "4a7d32544ba701bd7e050a98380f8373bc16f297",
+      "bytes": 290649,
+      "lines": 6770,
+      "sha256": "42af02922efd9b076b55168b3df7c01aea522a0160e4cebff22f2c12de558b76",
+      "git_blob": "140a117ff21ab38429cdf626bf531d5c266fc84d",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
     },
     {
       "path": "app/Resources/Lang/Fr.json",
-      "bytes": 323557,
-      "lines": 6786,
-      "sha256": "0d13813aba7a06ab1dc697a90b61f0d49abc5f15985fa5975730a80fc01a6151",
-      "git_blob": "ac468cd76e75a159f87a62d76bc15f17cdd7eff7",
+      "bytes": 323675,
+      "lines": 6787,
+      "sha256": "47da2a360171f6eb0c16450892edfe850714889a957cc5eadf64ef823ec112cf",
+      "git_blob": "87bbb5b47b91e35223e03555415d579276eb775d",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
     },
     {
       "path": "app/Resources/Lang/Tr.json",
-      "bytes": 305223,
-      "lines": 6786,
-      "sha256": "73f8cc07b7a7785ab5a6826543dd8896e11f970773e4c18f9d907235b05b02b4",
-      "git_blob": "77e932c9efa7cd64c110a8d78cc159847e71fc71",
+      "bytes": 305352,
+      "lines": 6787,
+      "sha256": "88bf937a62c1605fa78b7e60a83279da88a56c0e66b54766f823c68b34536de2",
+      "git_blob": "bc6f633d9070683bb8652fc086a6750fec06748b",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
@@ -1825,10 +1825,10 @@
     },
     {
       "path": "app/Views/AssetWin.cs",
-      "bytes": 29521,
-      "lines": 604,
-      "sha256": "09167950c1f104011f8552644794d294fdf85a194b2cd50ced496919493e1e94",
-      "git_blob": "3079eb7c5d7cbc2116aa4b80a11a5fcfdd9ed15c",
+      "bytes": 31065,
+      "lines": 637,
+      "sha256": "0844a3c5d938d36aa3b5acaa974e633964812bcfee3ee8c2e424930af6bb8042",
+      "git_blob": "00c1356af06a17f9b89a7275448a8015646f7da2",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Fixed Assets register (Phase 3): Explorer-style list + editor with the computed depreciation schedule of the selected asset below (Al-Ameen schedule pattern: sortable grid + totals in the status bar). Depreciation is computed by and never s"
@@ -4527,8 +4527,8 @@
       "path": "docs/FILE_DEPENDENCIES.json",
       "bytes": 761413,
       "lines": 17749,
-      "sha256": "48ef2b3a0115168a2a291fd2ebf41e976dffbfe5de595d3a15499a218e54294c",
-      "git_blob": "0956546c81c4198235c954e309782ce9d146dac7",
+      "sha256": "b330ec17b8dd0cd73876480e94ad2a255c7b9d4d0a697251c4ce737f672e17fa",
+      "git_blob": "dfc4ad134b9a46bab5ebdb6e15ffaf427d41661e",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4537,8 +4537,8 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2671,
       "lines": 59,
-      "sha256": "52cefc665fecf91e9c1a82d89bb6c4cd1da996a44706626ffce91aa4ce00255a",
-      "git_blob": "093f01899cf138f5f8d1e37e683c755e59a4724a",
+      "sha256": "90afde68f2fefd8f963b8f34c4e5b3e7e794cfb7a2b67744a090538125e16ed1",
+      "git_blob": "ae29cd10973d47a939a78216b244423f0a68107a",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
@@ -4547,8 +4547,8 @@
       "path": "docs/FILE_INDEX.md",
       "bytes": 260614,
       "lines": 1021,
-      "sha256": "4a6dc4521721e1b6b15803b788433420efd2e83f001d8879bb0f0ea3a68fced1",
-      "git_blob": "717d41d62d6ffb6d21bfa65d55508319999ef598",
+      "sha256": "e9a0b3414ebba3a8423ebbe5e3ba7ad73a75f2458572ce34a498655141245eb1",
+      "git_blob": "ffe9da6fed8b9c184045a8f78bbc3ee345353892",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
@@ -4557,8 +4557,8 @@
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "bytes": 436377,
       "lines": 13972,
-      "sha256": "2dc0cd1d86c00340b962c09ea617269c9084bd3b79ed55166bfcdac0e3b2508d",
-      "git_blob": "1fc2977e2488d58b84c20601200daba5fac2ab2e",
+      "sha256": "b676795eb9f5e8bbb14979b96c40664756bfb3ec4d74146793a07c5802960a15",
+      "git_blob": "f12405628dbb1d7ea69a3d33659eca7e158a1bcf",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -6035,10 +6035,10 @@
     },
     {
       "path": "src/App/SvcApp/AssetDepreciationWorkspace.cs",
-      "bytes": 13128,
-      "lines": 241,
-      "sha256": "437e13f77dce067d447a37c674f51ac20e5130cd2a6432de8beea8ee810f0bb7",
-      "git_blob": "035ea300fd8a5eb2bf87c6ab8907dcafcd36ec2d",
+      "bytes": 14634,
+      "lines": 259,
+      "sha256": "c81edf5b2fd294f50b7d1c05f3371c74cee96bfef2df70c2760ab669ca9c6ff2",
+      "git_blob": "0b3b27ed2e7b8c671ea1f8e58843cc8b7615a854",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Application use cases and orchestration contracts",
       "description": "Declares DepreciationBasis, AssetDepreciationMethod, AssetDepreciationPolicy, AssetDepreciationBook and related implementation members"
@@ -7415,10 +7415,10 @@
     },
     {
       "path": "tests/Kern.Tests/AssetDepreciationWorkspaceTests.cs",
-      "bytes": 4994,
-      "lines": 126,
-      "sha256": "aadd90061702cf5bd2bdc7024197d623fc30a263b51c446ecce03c7dc938b061",
-      "git_blob": "c5d81f97b2f03f702362b85bf6860cb2dd915cbc",
+      "bytes": 8471,
+      "lines": 211,
+      "sha256": "7a8b855ec683f2a3f99fc60a83c880802e0045ec99203b9785f585e74bd86355",
+      "git_blob": "4a09a38736e8d078db0c543a65139cc6ef3717d7",
       "role": "Automated test coverage; C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Declares AssetDepreciationWorkspaceTests"
