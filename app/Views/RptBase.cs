@@ -52,8 +52,9 @@ public abstract class RptBase : BaseWin
     private readonly TextBlock _status = new();
     private readonly TextBlock _totals = new();
     private readonly Button _refresh = new();
-    private readonly Button _columns = new();
-    private readonly Button _export = new();
+    private readonly TextBox _search = new();
+    private int _searchCursor = -1;
+    private DataGridCell? _highlightedCell;
     private readonly Button _print = new();
     private readonly Button _preview = new();
     private readonly Border _filterHost = new();
@@ -148,11 +149,12 @@ public abstract class RptBase : BaseWin
     {
         _root.Margin = new Thickness(8);
         _root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto }); // title and actions
-        _root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto }); // filters
-        _root.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) }); // grid
+        _root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto }); // report-specific filters
+        _root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto }); // table search
+        _root.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) }); // dynamic report grid
         _root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto }); // totals
         _root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto }); // status
-        _root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto }); // actions (bottom, layout rule)
+        _root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto }); // actions
 
         Grid.SetRow(_title, 0);
         _title.FontSize = ShouTech.App.Services.VisuId.ResolveFontSize(18);
@@ -173,19 +175,13 @@ public abstract class RptBase : BaseWin
         FlowAlign.End(toolbar);
         _refresh.MinWidth = ShouTech.App.Services.VisuId.ButtonMinWidth;
         _refresh.Click += async (_, _) => await RefreshAsync();
-        _columns.MinWidth = ShouTech.App.Services.VisuId.ButtonMinWidth;
-        _columns.Margin = new Thickness(8, 0, 0, 0);
-        _columns.Click += OnColumnsClick;
-        _export.MinWidth = ShouTech.App.Services.VisuId.ButtonMinWidth;
-        _export.Margin = new Thickness(8, 0, 0, 0);
-        _export.Click += OnExportClick;
         _preview.MinWidth = ShouTech.App.Services.VisuId.ButtonMinWidth;
         _preview.Margin = new Thickness(8, 0, 0, 0);
         _preview.Click += OnPreviewClick;
         _print.MinWidth = ShouTech.App.Services.VisuId.ButtonMinWidth;
         _print.Margin = new Thickness(8, 0, 0, 0);
         _print.Click += OnPrintClick;
-        foreach (var button in new[] { _refresh, _columns, _export, _preview, _print })
+        foreach (var button in new[] { _refresh, _preview, _print })
             button.SetResourceReference(StyleProperty, "VisuButtonStyle");
 
         var heading = new Grid { Margin = new Thickness(0, 0, 0, 4) };
@@ -194,8 +190,6 @@ public abstract class RptBase : BaseWin
         Grid.SetColumn(_title, 0);
         heading.Children.Add(_title);
         toolbar.Children.Add(_refresh);
-        toolbar.Children.Add(_columns);
-        toolbar.Children.Add(_export);
         toolbar.Children.Add(_preview);
         toolbar.Children.Add(_print);
         Grid.SetRow(heading, 0);
@@ -203,6 +197,27 @@ public abstract class RptBase : BaseWin
 
         Grid.SetRow(_filterHost, 1);
         _root.Children.Add(_filterHost);
+
+        var searchRow = new Grid { Margin = new Thickness(0, 4, 0, 4) };
+        searchRow.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        searchRow.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        _search.MinWidth = 240;
+        _search.MaxWidth = 520;
+        _search.Height = ShouTech.App.Services.VisuId.FieldHeight;
+        _search.VerticalContentAlignment = VerticalAlignment.Center;
+        _search.SetResourceReference(StyleProperty, "VisuTextBoxStyle");
+        _search.ToolTip = T("Common.Search");
+        _search.TextChanged += (_, _) => _searchCursor = -1;
+        _search.KeyDown += (_, e) =>
+        {
+            if (e.Key != System.Windows.Input.Key.Enter) return;
+            e.Handled = true;
+            FindNextInGrid();
+        };
+        Grid.SetColumn(_search, 0);
+        searchRow.Children.Add(_search);
+        Grid.SetRow(searchRow, 2);
+        _root.Children.Add(searchRow);
 
         ConfigureGrid();
         // Analysis tab over the same filtered dataset (pivot/chart/
@@ -213,7 +228,7 @@ public abstract class RptBase : BaseWin
         _tabs.Items.Add(_reportTab);
         _tabs.Items.Add(_analysisTab);
         _tabs.SetResourceReference(StyleProperty, "VisuTabControlStyle");
-        Grid.SetRow(_tabs, 2);
+        Grid.SetRow(_tabs, 3);
         _root.Children.Add(_tabs);
 
         _totalsBar.Padding = new Thickness(6, 3, 6, 3);
@@ -225,13 +240,13 @@ public abstract class RptBase : BaseWin
         _totalsBar.Visibility = Visibility.Collapsed;
         _totals.FontWeight = FontWeights.Bold;
         _totalsBar.Child = _totals;
-        Grid.SetRow(_totalsBar, 3);
+        Grid.SetRow(_totalsBar, 4);
         _root.Children.Add(_totalsBar);
 
         _status.Margin = new Thickness(0, 3, 0, 0);
         _status.FontSize = ShouTech.App.Services.VisuId.ResolveFontSize(10);
         _status.Opacity = 0.75;
-        Grid.SetRow(_status, 4);
+        Grid.SetRow(_status, 5);
         _root.Children.Add(_status);
 
         // Action bar at the BOTTOM of the window (layout rule): the report
@@ -246,7 +261,7 @@ public abstract class RptBase : BaseWin
             Margin = new Thickness(0, 6, 0, 0)
         };
         actionBar.SetResourceReference(Border.BorderBrushProperty, "BorderBrush");
-        Grid.SetRow(actionBar, 5);
+        Grid.SetRow(actionBar, 6);
         _root.Children.Add(actionBar);
 
         Content = _root;
@@ -670,8 +685,91 @@ public abstract class RptBase : BaseWin
         }
 
         _grid.ItemsSource = _data?.Rows;
+        _searchCursor = -1;
+        ClearSearchHighlight();
         ApplySavedSort();
         UpdateStatus();
+    }
+
+    private void FindNextInGrid()
+    {
+        var term = _search.Text.Trim();
+        if (term.Length == 0 || _data?.Rows.Count is not > 0)
+            return;
+
+        var columns = _orderedAll.Where(column => _visibility.GetValueOrDefault(column.Key)).ToList();
+        if (columns.Count == 0)
+            return;
+
+        var cellCount = _data.Rows.Count * columns.Count;
+        for (var offset = 1; offset <= cellCount; offset++)
+        {
+            var candidate = (_searchCursor + offset) % cellCount;
+            var rowIndex = candidate / columns.Count;
+            var columnIndex = candidate % columns.Count;
+            var column = columns[columnIndex];
+            var row = _data.Rows[rowIndex];
+            if (!row.TryGetValue(column.Key, out var value) || value is null)
+                continue;
+
+            var displayed = Convert.ToString(value, CultureInfo.CurrentCulture) ?? string.Empty;
+            var invariant = Convert.ToString(value, CultureInfo.InvariantCulture) ?? string.Empty;
+            if (displayed.IndexOf(term, StringComparison.CurrentCultureIgnoreCase) < 0 &&
+                invariant.IndexOf(term, StringComparison.OrdinalIgnoreCase) < 0)
+                continue;
+
+            _searchCursor = candidate;
+            ClearSearchHighlight();
+            _grid.SelectedItem = row;
+            _grid.CurrentCell = new DataGridCellInfo(row, _grid.Columns[columnIndex]);
+            _grid.ScrollIntoView(row, _grid.Columns[columnIndex]);
+            _grid.Dispatcher.BeginInvoke(new Action(() => HighlightSearchCell(rowIndex, columnIndex)),
+                System.Windows.Threading.DispatcherPriority.Loaded);
+            return;
+        }
+
+        _searchCursor = -1;
+        ClearSearchHighlight();
+        System.Media.SystemSounds.Beep.Play();
+    }
+
+    private void HighlightSearchCell(int rowIndex, int columnIndex)
+    {
+        if (rowIndex < 0 || rowIndex >= _grid.Items.Count ||
+            columnIndex < 0 || columnIndex >= _grid.Columns.Count)
+            return;
+        var row = _grid.ItemContainerGenerator.ContainerFromIndex(rowIndex) as DataGridRow;
+        if (row is null) return;
+        var presenter = FindVisualChild<DataGridCellsPresenter>(row);
+        var cell = presenter?.ItemContainerGenerator.ContainerFromIndex(columnIndex) as DataGridCell;
+        if (cell is null) return;
+        _highlightedCell = cell;
+        cell.Background = new SolidColorBrush(Color.FromRgb(255, 235, 120));
+        cell.Foreground = Brushes.Black;
+        cell.BorderBrush = new SolidColorBrush(Color.FromRgb(190, 145, 20));
+        cell.BorderThickness = new Thickness(1);
+    }
+
+    private void ClearSearchHighlight()
+    {
+        if (_highlightedCell is null) return;
+        _highlightedCell.ClearValue(BackgroundProperty);
+        _highlightedCell.ClearValue(ForegroundProperty);
+        _highlightedCell.ClearValue(BorderBrushProperty);
+        _highlightedCell.ClearValue(BorderThicknessProperty);
+        _highlightedCell = null;
+    }
+
+    private static T? FindVisualChild<T>(DependencyObject parent) where T : DependencyObject
+    {
+        for (var index = 0; index < System.Windows.Media.VisualTreeHelper.GetChildrenCount(parent); index++)
+        {
+            var child = System.Windows.Media.VisualTreeHelper.GetChild(parent, index);
+            if (child is T match) return match;
+            var nested = FindVisualChild<T>(child);
+            if (nested is not null) return nested;
+        }
+        return null;
     }
 
     private bool _sortRestoreReported;
@@ -937,13 +1035,12 @@ public abstract class RptBase : BaseWin
         Title = $"{T(_def.TitleTextKey)} - {CurrentCompanyDisplay}";
         _title.Text = T(_def.TitleTextKey);
         _refresh.Content = T("Common.Refresh");
-        _columns.Content = T("Common.Columns");
-        _export.Content = T("Common.Export");
         _preview.Content = T("Common.Preview");
         _print.Content = T("Common.Print");
         _reportTab.Header = T("Analysis.ReportTab");
         _analysisTab.Header = T("Analysis.Title");
         _analysis.RefreshLocalization();
+        _search.ToolTip = T("Common.Search");
 
         if (_filterControls.Count > 0)
         {
