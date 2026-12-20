@@ -102,6 +102,12 @@ public abstract class RptBase : BaseWin
     protected virtual Task OpenRowAsync(IReadOnlyDictionary<string, object?> row)
         => Task.CompletedTask;
 
+    /// <summary>Allows each report to add actions for its own row type.</summary>
+    protected virtual void AddRowContextActions(
+        ContextMenu menu, IReadOnlyDictionary<string, object?> row)
+    {
+    }
+
     /// <summary>Optional: choices for warehouse filters (id + display text).</summary>
     protected virtual IReadOnlyList<KeyValuePair<string, string>> LoadWarehouseChoices()
         => Array.Empty<KeyValuePair<string, string>>();
@@ -343,6 +349,72 @@ public abstract class RptBase : BaseWin
         _grid.CanUserSortColumns = true;
         _grid.SelectionMode = DataGridSelectionMode.Single;
         _grid.SelectionUnit = DataGridSelectionUnit.FullRow;
+        _grid.PreviewMouseRightButtonDown += (_, e) =>
+        {
+            if (e.OriginalSource is not DependencyObject source ||
+                ItemsControl.ContainerFromElement(_grid, source) is not DataGridRow rowContainer ||
+                rowContainer.Item is not IReadOnlyDictionary<string, object?> rowData)
+            {
+                _grid.ContextMenu = null;
+                return;
+            }
+
+            _grid.SelectedItem = rowData;
+            var menu = new ContextMenu();
+
+            var copyItem = new MenuItem { Header = T("Common.Copy") };
+            copyItem.Click += (_, _) =>
+            {
+                try
+                {
+                    var visible = _orderedAll
+                        .Where(column => _visibility.GetValueOrDefault(column.Key))
+                        .ToArray();
+                    var lines = visible.Select(column =>
+                    {
+                        rowData.TryGetValue(column.Key, out var value);
+                        return $"{T(column.HeaderTextKey)}: {RptRend.FormatCell(value, column)}";
+                    });
+                    Clipboard.SetText(string.Join(Environment.NewLine, lines));
+                }
+                catch (Exception copyException)
+                {
+                    AppHost.Errors.Report(
+                        ErrorCodes.NonFatalInternalFailure,
+                        copyException,
+                        "RptBase.CopyRowContextAction");
+                }
+            };
+            menu.Items.Add(copyItem);
+
+            if (rowData.TryGetValue("SourceType", out var sourceType) &&
+                rowData.TryGetValue("SourceId", out var sourceId) &&
+                !string.IsNullOrWhiteSpace(Convert.ToString(sourceType, CultureInfo.InvariantCulture)) &&
+                !string.IsNullOrWhiteSpace(Convert.ToString(sourceId, CultureInfo.InvariantCulture)))
+            {
+                var openSourceItem = new MenuItem { Header = T("Report.OpenSource") };
+                openSourceItem.Click += async (_, _) =>
+                {
+                    try
+                    {
+                        await OpenRowAsync(rowData);
+                    }
+                    catch (Exception openException)
+                    {
+                        AppHost.Errors.Report(
+                            ErrorCodes.WindowOperationFailed,
+                            openException,
+                            "RptBase.OpenRowContextAction");
+                        MessageBox.Show(this, T("Report.OpenSourceFailed"), Title,
+                            MessageBoxButton.OK, MessageBoxImage.Warning);
+                    }
+                };
+                menu.Items.Add(openSourceItem);
+            }
+
+            AddRowContextActions(menu, rowData);
+            _grid.ContextMenu = menu;
+        };
         _grid.MouseDoubleClick += async (_, e) =>
         {
             if (_grid.SelectedItem is not IReadOnlyDictionary<string, object?> row)
