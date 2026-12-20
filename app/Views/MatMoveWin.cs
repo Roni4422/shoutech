@@ -209,7 +209,9 @@ public sealed class ExpiredWin : RptBase
             rows.Add(new Dictionary<string, object?>
             {
                 ["MaterialCode"] = r.GetValueOrDefault("MaterialCode"),
-                ["MaterialName"] = r.GetValueOrDefault("MaterialName"),
+                ["MaterialName"] = isArabic
+                ? r.GetValueOrDefault("MaterialName")
+                : r.GetValueOrDefault("MaterialNameEn") ?? r.GetValueOrDefault("MaterialName"),
                 ["Unit"] = r.GetValueOrDefault("Unit"),
                 ["BatchNo"] = r.GetValueOrDefault("BatchNo"),
                 ["Warehouse"] = r.GetValueOrDefault("Warehouse"),
