@@ -90,8 +90,8 @@ internal static class ScaleBench
             "VALUES ($id, $line, 'PERF-ACCOUNT', $debit, $credit, 'Synthetic performance fixture');";
         var lineId = line.Parameters.Add("$id", SqliteType.Text);
         var lineNumber = line.Parameters.Add("$line", SqliteType.Integer);
-        var debit = line.Parameters.Add("$debit", SqliteType.Decimal);
-        var credit = line.Parameters.Add("$credit", SqliteType.Decimal);
+        var debit = line.Parameters.Add("$debit", SqliteType.Real);
+        var credit = line.Parameters.Add("$credit", SqliteType.Real);
         await line.PrepareAsync();
 
         var start = new DateOnly(2022, 1, 1);
