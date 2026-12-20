@@ -35,7 +35,7 @@ namespace ShouTech.App.Views
             try
             {
                 SetStatus("Preparing database...");
-                if (WpfApp.Current is App app)
+                if (WpfApp.Current is ShouTech.App.App app)
                     await app.StartupPreparation;
                 StartupTiming.Mark("StartupPreparationComplete");
             }
