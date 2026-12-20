@@ -117,5 +117,7 @@ Report("audit-triggers-current",
     await TimeAsync(() => RecycleBinSvc.InitializeAuditInfrastructureAsync()),
     "second pass: triggers current, must write nothing");
 
+await ScaleBench.RunAsync(dbPath, ScaleBench.ReadRowCount(args));
+
 Console.WriteLine("PERF-HARNESS DONE");
 return 0;
