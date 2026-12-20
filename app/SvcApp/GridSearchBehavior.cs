@@ -330,7 +330,8 @@ internal sealed class GridSearchBehavior
         if (string.IsNullOrWhiteSpace(_query))
             return true;
 
-        var matched = LookupSearch.MatchScore(GetCachedSearchText(item), _query) > 0;
+        var searchable = _collectMatches ? GetCachedSearchText(item) : GetSearchText(item);
+        var matched = LookupSearch.MatchScore(searchable, _query) > 0;
         if (matched && _collectMatches)
             _matches.Add(item);
 
@@ -474,6 +475,9 @@ internal sealed class GridSearchBehavior
         finally
         {
             _collectMatches = false;
+            // Keep the cache scoped to this refresh pass so edited row
+            // properties are never hidden by stale search text.
+            _searchTextCache.Clear();
         }
 
         if (_matchIndex >= _matches.Count)
