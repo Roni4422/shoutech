@@ -20,7 +20,7 @@ namespace ShouTech.App.Views;
 /// Compact POS receipt lookup. It is intentionally limited to POS sales
 /// created today or yesterday and exposes view, print, and close only.
 /// </summary>
-public sealed class PosInvoiceLookupWin : BaseWin
+public sealed class PosInvoiceLookupWin : BaseWin, IDisposable
 {
     private sealed record SaleRow(
         long DocId,
@@ -47,6 +47,7 @@ public sealed class PosInvoiceLookupWin : BaseWin
     private const int PageSize = 100;
     private bool _canEdit;
     private bool _canPrint;
+    private bool _disposed;
 
     public PosInvoiceLookupWin()
     {
@@ -58,12 +59,7 @@ public sealed class PosInvoiceLookupWin : BaseWin
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
         BuildUi();
         Loaded += OnLoaded;
-        Closed += (_, _) =>
-        {
-            _refreshCts?.Cancel();
-            _refreshCts?.Dispose();
-            _refreshCts = null;
-        };
+        Closed += (_, _) => Dispose();
     }
 
     private void BuildUi()
@@ -324,10 +320,11 @@ public sealed class PosInvoiceLookupWin : BaseWin
         {
             if (ReferenceEquals(_refreshCts, cts))
             {
-                _more.IsEnabled = _hasMore;
+                if (!_disposed)
+                    _more.IsEnabled = _hasMore;
                 _refreshCts = null;
-                cts.Dispose();
             }
+            cts.Dispose();
         }
     }
 
@@ -473,6 +470,15 @@ public sealed class PosInvoiceLookupWin : BaseWin
             : new SqliteConnection(DatabaseRuntime.NormalizeSqliteConnectionString(connectionString));
         connection.Open();
         return connection;
+    }
+
+    public void Dispose()
+    {
+        if (_disposed)
+            return;
+
+        _disposed = true;
+        _refreshCts?.Cancel();
     }
 
     private static void Add(DbCommand command, string name, object? value)
