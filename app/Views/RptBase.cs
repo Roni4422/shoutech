@@ -55,6 +55,7 @@ public abstract class RptBase : BaseWin
     private readonly Button _refresh = new();
     private readonly TextBox _search = new();
     private int _searchCursor = -1;
+    private CancellationTokenSource? _searchCts;
     private DataGridRow? _highlightedRow;
     private readonly List<DataGridCell> _highlightedCells = new();
     private readonly Button _print = new();
@@ -238,11 +239,14 @@ public abstract class RptBase : BaseWin
         _search.VerticalContentAlignment = VerticalAlignment.Center;
         _search.SetResourceReference(StyleProperty, "VisuTextBoxStyle");
         _search.ToolTip = T("Common.Search");
-        _search.TextChanged += (_, _) => _searchCursor = -1;
+        _search.TextChanged += (_, _) => ScheduleSearch();
         _search.KeyDown += async (_, e) =>
         {
             if (e.Key != System.Windows.Input.Key.Enter) return;
             e.Handled = true;
+            _searchCts?.Cancel();
+            _searchCts?.Dispose();
+            _searchCts = null;
             await FindNextInGridAsync();
         };
 
@@ -931,6 +935,9 @@ public abstract class RptBase : BaseWin
     protected override void OnClosed(EventArgs e)
     {
         _refreshCts?.Cancel();
+        _searchCts?.Cancel();
+        _searchCts?.Dispose();
+        _searchCts = null;
         base.OnClosed(e);
     }
 
@@ -1075,7 +1082,45 @@ public abstract class RptBase : BaseWin
         UpdateStatus();
     }
 
-    private async Task FindNextInGridAsync()
+    private void ScheduleSearch()
+    {
+        _searchCursor = -1;
+        _searchCts?.Cancel();
+        _searchCts?.Dispose();
+        _searchCts = null;
+
+        var term = _search.Text.Trim();
+        if (term.Length < 2 || _data?.Rows.Count is not > 0)
+            return;
+
+        var searchCts = _searchCts = new CancellationTokenSource();
+        _ = RunDebouncedSearchAsync(searchCts);
+    }
+
+    private async Task RunDebouncedSearchAsync(CancellationTokenSource searchCts)
+    {
+        try
+        {
+            await Task.Delay(180, searchCts.Token);
+            await FindNextInGridAsync(searchCts.Token);
+        }
+        catch (OperationCanceledException) when (searchCts.IsCancellationRequested)
+        {
+        }
+        catch (Exception ex)
+        {
+            AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex,
+                "RptBase.RunDebouncedSearchAsync");
+        }
+        finally
+        {
+            if (ReferenceEquals(_searchCts, searchCts))
+                _searchCts = null;
+            searchCts.Dispose();
+        }
+    }
+
+    private async Task FindNextInGridAsync(CancellationToken cancellationToken = default)
     {
         var term = _search.Text.Trim();
         var data = _data;
@@ -1094,6 +1139,9 @@ public abstract class RptBase : BaseWin
             var cellCount = rows.Count * columns.Length;
             for (var offset = 1; offset <= cellCount; offset++)
             {
+                if ((offset & 255) == 0)
+                    cancellationToken.ThrowIfCancellationRequested();
+
                 var candidate = (startCursor + offset) % cellCount;
                 var rowIndex = candidate / columns.Length;
                 var columnIndex = candidate % columns.Length;
@@ -1111,7 +1159,9 @@ public abstract class RptBase : BaseWin
 
             return (Candidate: -1, RowIndex: -1, ColumnIndex: -1,
                 Row: (IReadOnlyDictionary<string, object?>?)null);
-        }).ConfigureAwait(true);
+        }, cancellationToken).ConfigureAwait(true);
+
+        cancellationToken.ThrowIfCancellationRequested();
 
         // A refresh or a new search may have replaced the data while the
         // background scan was running. Never apply a stale selection.
