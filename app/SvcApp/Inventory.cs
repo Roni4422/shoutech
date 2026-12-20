@@ -867,6 +867,7 @@ internal static class MatRepo
             throw new InvalidOperationException("No connection to the current company database.");
 
         EnsureSchema();
+        DocSchema.Ensure();
         using var connection = Open(cs);
         using var command = connection.CreateCommand();
         command.CommandText = """
