@@ -368,7 +368,7 @@ public class CashJournalWin : RptBase
         System.Windows.Controls.ContextMenu menu,
         IReadOnlyDictionary<string, object?> row)
     {
-        AddCopyAction(menu, row, "SourceDocumentNo", T("Reports.Col.DocNo"));
+        AddCopyAction(menu, row, "DocNo", T("Reports.Col.DocNo"));
         AddCopyAction(menu, row, "JournalNo", T("Reports.Col.DocNo"));
         AddCopyAction(menu, row, "Reference", T("Reports.Col.Reference"));
     }
