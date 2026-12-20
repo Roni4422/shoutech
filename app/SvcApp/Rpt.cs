@@ -671,6 +671,10 @@ public static class RptQuery
                        SUM(COALESCE(x.base_debit, x.debit)) AS Debit,
                        SUM(COALESCE(x.base_credit, x.credit)) AS Credit
                 FROM journal_entry_lines x
+                INNER JOIN journal_entries jx ON jx.journal_entry_id = x.journal_entry_id
+                INNER JOIN companies cox ON cox.company_id = jx.company_id
+                WHERE cox.company_code = $company
+                  AND jx.entry_date >= $from AND jx.entry_date <= $to
                 GROUP BY x.journal_entry_id
             ) lines ON lines.journal_entry_id = j.journal_entry_id
             WHERE co.company_code = $company
