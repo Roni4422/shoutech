@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "c46f9d748fb28f8807c82c0abadf740da91d2b56",
+  "generated_from_commit": "0f1d0a52668bab3cd15736be125a4c3172c3e883",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -3564,6 +3564,46 @@
       "description": "Declares RibbonTabViewModel, RibbonGroupViewModel, RibbonItemViewModel"
     },
     {
+      "path": "archive/reports/legacy-v3/HrReports.cs",
+      "bytes": 14402,
+      "lines": 296,
+      "sha256": "5db8735c18ada11c70c7865d4d91e79acdc5186b92b19064c6c1a15a98f5a55a",
+      "git_blob": "36e7c4de2276f87c0114d23ec0055ee370b6a931",
+      "role": "C# source; inspect declarations and callers for semantic impact",
+      "area": "Repository root and build metadata",
+      "description": "Shared filter parsing for the HR report family: the period filter is the run number (PR-YYYY-MM) or a bare YYYY-MM."
+    },
+    {
+      "path": "archive/reports/legacy-v3/README.md",
+      "bytes": 1975,
+      "lines": 30,
+      "sha256": "a68a846519596c021344fe48eec3f7be01ce25938947004d9a25131a29066cf4",
+      "git_blob": "11324b10799a453775378b6db786c1e4da44bb98",
+      "role": "Engineering or product documentation",
+      "area": "Repository root and build metadata",
+      "description": "Documentation: Legacy report source archive — v3 baseline"
+    },
+    {
+      "path": "archive/reports/legacy-v3/SalRpt.cs",
+      "bytes": 24154,
+      "lines": 439,
+      "sha256": "d59c1077bb5c1dbd42cd37e073b992f7e6eeb60e7d179d741e49fae247bb055b",
+      "git_blob": "ecb2c8880187cc5421b0a504a74112141423dc4f",
+      "role": "C# source; inspect declarations and callers for semantic impact",
+      "area": "Repository root and build metadata",
+      "description": "Contract rows carry no rep/cost-center columns, so that window offers only the two filters it can honour."
+    },
+    {
+      "path": "archive/reports/legacy-v3/TaxReportWin.cs",
+      "bytes": 9895,
+      "lines": 211,
+      "sha256": "77a174478bcbf06553fa20c211cc1c103c9ca21cb803582fd6ff33d5cc3a2c64",
+      "git_blob": "bc3d62bc3dec52a01a3d4dc335a9b1c071eb2a5c",
+      "role": "C# source; inspect declarations and callers for semantic impact",
+      "area": "Repository root and build metadata",
+      "description": "Tax transaction register and period summary. The report uses source document dates and keeps currencies separate to avoid invalid totals."
+    },
+    {
       "path": "build/ShouTech.sln",
       "bytes": 3868,
       "lines": 57,
@@ -4547,8 +4587,8 @@
       "path": "docs/FILE_DEPENDENCIES.json",
       "bytes": 762901,
       "lines": 17781,
-      "sha256": "95fc76b4cb24ffd3d4017634fd3ea75057a7f2823ee77e4996ee407d7a306ec8",
-      "git_blob": "b5fae00e55fcf81ff1e481bf069d46be64c9908d",
+      "sha256": "15e79213a8771fd4bd7793247977244daa7a5057a2837a61aa163c78bc59d3c1",
+      "git_blob": "ac754391dce606f8d4ec25b98532e34c03194b49",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4557,8 +4597,8 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2671,
       "lines": 59,
-      "sha256": "94a0a34bf0aa711e1b89dc3d919ea6a4648fdc657cc5c67e7cf1b62134e9d18d",
-      "git_blob": "1c15b0ac9947244f22104bbe55d48a42c9d6a21e",
+      "sha256": "0abb039f67a03c26159249beec2ec3faced64a3257f06f37dfbaef2af0b0027f",
+      "git_blob": "e6509239bac0203886fa5c0dc56f85b9d0cf51f7",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
@@ -4567,8 +4607,8 @@
       "path": "docs/FILE_INDEX.md",
       "bytes": 261046,
       "lines": 1023,
-      "sha256": "9ed9a69509975bf8772c7f57ab5b25e72ee13ddba4ed2ec9058bd8fba71fde7c",
-      "git_blob": "a1071a69073bf70feaedfbd780dbb09b0c47d5e7",
+      "sha256": "e54e663608853b012247c970c0739cb7f255d3d724055e93e41564bd03210d7f",
+      "git_blob": "25329ed5a0321c91fa842a1aa95ca487deacae83",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
@@ -4577,8 +4617,8 @@
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "bytes": 436776,
       "lines": 13984,
-      "sha256": "f7d3d503ac21eb958d95c97fb011f954b3c8b7ca151f462d652b65c1ecd8c5e2",
-      "git_blob": "f90347742031b38ef07e86f1009c943f9cb9b5ba",
+      "sha256": "046cd70ea9d23a38179e27cf58caa878309e5b567959014b94e2cdf51dc401f2",
+      "git_blob": "7f23ad524cbd97b81d0386eb77fc4fd6ebc65a9a",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -9302,6 +9342,11 @@
     ],
     "app/Views/SplWin.xaml.cs": [
       "docs/STARTUP_PERF_STUDY.md"
+    ],
+    "archive/reports/legacy-v3/README.md": [
+      "app/Views/HrReports.cs",
+      "app/Views/SalRpt.cs",
+      "app/Views/TaxReportWin.cs"
     ],
     "dba/mig/postgresql/acc.sql": [
       "docs/PERIOD_CLOSE_STUDY.md"
@@ -14067,6 +14112,7 @@
       "docs/new_look_coverage.tsv"
     ],
     "app/Views/HrReports.cs": [
+      "archive/reports/legacy-v3/README.md",
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json",
@@ -14564,6 +14610,7 @@
       "docs/new_look_coverage.tsv"
     ],
     "app/Views/SalRpt.cs": [
+      "archive/reports/legacy-v3/README.md",
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json",
@@ -14642,6 +14689,7 @@
       "docs/new_look_coverage.tsv"
     ],
     "app/Views/TaxReportWin.cs": [
+      "archive/reports/legacy-v3/README.md",
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json",
