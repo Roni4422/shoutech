@@ -178,99 +178,43 @@ public class Phase3ServiceTests
     private sealed class FakeAssetRepository : IAssetRepository
     {
         public List<FixedAsset> Items { get; } = new();
-        public List<AssetDepreciationProfile> Profiles { get; } = new();
-        public List<AssetDepreciationRunRecord> Runs { get; } = new();
-
         public Task<IReadOnlyList<FixedAsset>> GetAllAsync(string companyId, CancellationToken cancellationToken = default)
             => Task.FromResult<IReadOnlyList<FixedAsset>>(Items);
-
         public Task SaveAsync(string companyId, FixedAsset asset, string userId, CancellationToken cancellationToken = default)
         {
             Items.RemoveAll(a => a.Id == asset.Id);
             Items.Add(asset);
             return Task.CompletedTask;
         }
-
         public Task SoftDeleteAsync(string companyId, Guid assetId, string userId, CancellationToken cancellationToken = default)
         {
             Items.RemoveAll(a => a.Id == assetId);
             return Task.CompletedTask;
         }
-
         public Task<string?> PostDepreciationAsync(string companyId, Guid assetId, decimal accumulatedDepreciation, DateOnly asOf, string userId, CancellationToken cancellationToken = default)
             => Task.FromResult<string?>(null);
-
         public Task SaveDepreciationProfileAsync(string companyId, AssetDepreciationProfile profile, string userId, CancellationToken cancellationToken = default)
-        {
-            Profiles.RemoveAll(x => x.ProfileId == profile.ProfileId);
-            Profiles.Add(profile);
-            return Task.CompletedTask;
-        }
-
+            => Task.CompletedTask;
         public Task<AssetDepreciationProfile?> GetDefaultDepreciationProfileAsync(string companyId, string basis, string userId, CancellationToken cancellationToken = default)
-            => Task.FromResult(Profiles
-                .Where(x => x.Basis == basis && (x.OwnerUserId == userId || x.OwnerUserId is null))
-                .OrderBy(x => x.OwnerUserId == userId ? 0 : 1)
-                .ThenByDescending(x => x.IsDefault)
-                .FirstOrDefault());
-
+            => Task.FromResult<AssetDepreciationProfile?>(null);
         public Task SaveDepreciationRunAsync(string companyId, AssetDepreciationRunRecord run, string userId, CancellationToken cancellationToken = default)
-        {
-            Runs.RemoveAll(x => x.RunId == run.RunId);
-            Runs.Add(run);
-            return Task.CompletedTask;
-        }
-
+            => Task.CompletedTask;
         public Task ApproveDepreciationRunAsync(string companyId, Guid runId, string userId, CancellationToken cancellationToken = default)
-        {
-            var run = Runs.Single(x => x.RunId == runId);
-            run.Status = "Approved";
-            return Task.CompletedTask;
-        }
-
+            => Task.CompletedTask;
         public Task ArchiveDepreciationRunAsync(string companyId, Guid runId, Guid? sourceRunId, string userId, CancellationToken cancellationToken = default)
-        {
-            var run = Runs.Single(x => x.RunId == runId);
-            run.IsArchived = true;
-            run.SourceRunId = sourceRunId;
-            return Task.CompletedTask;
-        }
-
+            => Task.CompletedTask;
         public Task<int> ArchivePostedDepreciationRunsAsync(string companyId, DateOnly periodStart, DateOnly periodEnd, string userId, CancellationToken cancellationToken = default)
-        {
-            var matches = Runs.Where(x => x.Status == "Posted" && !x.IsArchived &&
-                x.PeriodEnd >= periodStart && x.PeriodEnd <= periodEnd).ToList();
-            foreach (var run in matches)
-                run.IsArchived = true;
-            return Task.FromResult(matches.Count);
-        }
-
+            => Task.FromResult(0);
         public Task<IReadOnlyList<AssetDepreciationRunRecord>> GetArchivedDepreciationRunsAsync(string companyId, string basis, DateOnly beforeDate, CancellationToken cancellationToken = default)
-            => Task.FromResult<IReadOnlyList<AssetDepreciationRunRecord>>(Runs
-                .Where(x => x.IsArchived && x.Basis == basis && x.PeriodEnd < beforeDate)
-                .OrderByDescending(x => x.PeriodEnd).ToList());
-
+            => Task.FromResult<IReadOnlyList<AssetDepreciationRunRecord>>(Array.Empty<AssetDepreciationRunRecord>());
         public Task<AssetDepreciationRunRecord?> GetDepreciationRunAsync(string companyId, Guid runId, CancellationToken cancellationToken = default)
-            => Task.FromResult(Runs.FirstOrDefault(x => x.RunId == runId));
-
+            => Task.FromResult<AssetDepreciationRunRecord?>(null);
         public Task<IReadOnlyList<KeyValuePair<string, string>>> GetDepreciationPostingAccountsAsync(string companyId, CancellationToken cancellationToken = default)
             => Task.FromResult<IReadOnlyList<KeyValuePair<string, string>>>(Array.Empty<KeyValuePair<string, string>>());
-
         public Task<string> PostDepreciationRunAsync(string companyId, Guid runId, string userId, CancellationToken cancellationToken = default)
-        {
-            var run = Runs.Single(x => x.RunId == runId);
-            run.Status = "Posted";
-            return Task.FromResult($"AST-DEP-{runId:N}");
-        }
-
+            => Task.FromResult("TEST");
         public Task ReverseDepreciationRunAsync(string companyId, Guid runId, string reason, string userId, CancellationToken cancellationToken = default)
-        {
-            var run = Runs.Single(x => x.RunId == runId);
-            run.Status = "Reversed";
-            run.IsArchived = true;
-            run.ReversalReason = reason;
-            return Task.CompletedTask;
-        }
+            => Task.CompletedTask;
     }
 
     private sealed class FakeProjectRepository : IProjectRepository
