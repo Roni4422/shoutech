@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "88b7fae3c5d16f0bc98a4c33d34c81aba8142734",
+  "generated_from_commit": "ac8a7758e49293ccdb80c761ebcea260442b98a7",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -4545,10 +4545,10 @@
     },
     {
       "path": "docs/FILE_DEPENDENCIES.json",
-      "bytes": 762357,
-      "lines": 17769,
-      "sha256": "0348ad78d3dc9da4ffc3c61530725cfbd8cf27846a580aca6898ed55f8d12c50",
-      "git_blob": "f12b86ab56b45fd5e0775a3c0306d3d149299b6f",
+      "bytes": 762901,
+      "lines": 17781,
+      "sha256": "27edaf7da06bea65b53653111c9aeb2b76b45c814e85dc2c42aef07825ce97b2",
+      "git_blob": "2f11bb284e1e481872318f86aca08504e2134858",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4557,8 +4557,8 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2671,
       "lines": 59,
-      "sha256": "0dfce7a76b333f406f497dc1865e0b607c13f73c7794c4a1b5a208d14672adc9",
-      "git_blob": "029914cbdb91486a65b2387496358b9a25a76bea",
+      "sha256": "3044d6fead234a52b81e343053aff99531306b84c360d7fad6bed71d479a9080",
+      "git_blob": "68f1be31541b223b5825b14a75c80396805d5d75",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
@@ -4567,8 +4567,8 @@
       "path": "docs/FILE_INDEX.md",
       "bytes": 261046,
       "lines": 1023,
-      "sha256": "bfa06d82ee3b618bd40d4627c1e1e1f4bfb7b859a150ce86451bcca867a4c704",
-      "git_blob": "393060e2906ac4e2b504cae11ac459645384e9c4",
+      "sha256": "bb8ac64f99ed8c9085354dfbe899c825cb41bb6f51ac44eb4985714994fc4c01",
+      "git_blob": "4d4eb58501002a433e36e0922bc124fb8ccf2447",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
@@ -4577,8 +4577,8 @@
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "bytes": 436637,
       "lines": 13980,
-      "sha256": "4ce222e4305f52f27ce412510acb079ef222853bb15c0f1e73aa4f729309d127",
-      "git_blob": "26b0c5b5af5e30085b6a8eb86ca94856396fe20e",
+      "sha256": "c93ce2eba14c0f1cf037b227af0f38f024426c1a401d25adf2b0756cef384e87",
+      "git_blob": "ecf6ae53aec24beefccc88e107c83288083ea47a",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -6055,10 +6055,10 @@
     },
     {
       "path": "src/App/SvcApp/AssetDepreciationWorkspace.cs",
-      "bytes": 18539,
-      "lines": 332,
-      "sha256": "888ec9b51ecfe42b092c89778a528dce50dc67159cf115215a66a4aa7a9ab55f",
-      "git_blob": "a3cbba3b725945cdd6608e5acddda4c4a56b4986",
+      "bytes": 18636,
+      "lines": 333,
+      "sha256": "0c9901c676e4f257e2c65a47dceaf0b5181e191eb2c1179551f37b108c3d679d",
+      "git_blob": "a33b712893b4313d11f6595e427cc2799165be16",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Application use cases and orchestration contracts",
       "description": "Declares DepreciationBasis, AssetDepreciationMethod, DepreciationPeriodFrequency, DepreciationDayCountConvention and related implementation members"
@@ -7435,10 +7435,10 @@
     },
     {
       "path": "tests/Kern.Tests/AssetDepreciationWorkspaceTests.cs",
-      "bytes": 10683,
-      "lines": 272,
-      "sha256": "f349420a643a9ea1c47a0bafb8e2bb07bd7030350d2b4289b013a27fff5701a6",
-      "git_blob": "f5cef4c877e11638c8bbcedea7512083ce13a762",
+      "bytes": 11748,
+      "lines": 302,
+      "sha256": "1b346e0f89acf70e690d8b8df6b5db655a5dbb31f37a96f4a66501fe7149b17a",
+      "git_blob": "bb35655dee4d7483ac8dc776982c890424cc49b2",
       "role": "Automated test coverage; C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Declares AssetDepreciationWorkspaceTests"
