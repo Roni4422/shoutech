@@ -5,6 +5,7 @@ using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Text;
+using System.Text.Json;
 using System.Collections.Concurrent;
 using System.ComponentModel;
 using System.Windows;
@@ -578,6 +579,8 @@ public abstract class RptBase : BaseWin
                 combo.SelectedItem = match;
         }
 
+        RestoreFilterValue(flt.Key, input);
+
         UIElement filterCell = input;
         if (flt.Kind == RptFltKind.Material && input is TextBox materialFilter)
         {
@@ -720,6 +723,78 @@ public abstract class RptBase : BaseWin
         return combo;
     }
 
+    private void RestoreFilterValue(string key, Control control)
+    {
+        var json = WinPref.LoadValue(ColumnScope(), "FilterValues");
+        if (string.IsNullOrWhiteSpace(json))
+            return;
+
+        try
+        {
+            var saved = JsonSerializer.Deserialize<Dictionary<string, string?>>(json);
+            if (saved is null || !saved.TryGetValue(key, out var value) || value is null)
+                return;
+
+            switch (control)
+            {
+                case DatePicker datePicker:
+                    if (DateTime.TryParseExact(value, "yyyy-MM-dd",
+                        CultureInfo.InvariantCulture, DateTimeStyles.None, out var date))
+                        datePicker.SelectedDate = date;
+                    break;
+
+                case ComboBox combo:
+                    var item = combo.Items.OfType<ComboBoxItem>()
+                        .FirstOrDefault(candidate => string.Equals(
+                            candidate.Tag as string, value, StringComparison.Ordinal));
+                    if (item is not null)
+                        combo.SelectedItem = item;
+                    else
+                        combo.Text = value;
+                    break;
+
+                case TextBox textBox:
+                    textBox.Text = value;
+                    break;
+            }
+        }
+        catch (JsonException ex)
+        {
+            AppHost.Errors.Report(ErrorCodes.SettingsLoadFailed, ex,
+                "RptBase.RestoreFilterValue");
+        }
+    }
+
+    private void SaveFilterValues()
+    {
+        var saved = new Dictionary<string, string?>(StringComparer.Ordinal);
+        foreach (var (key, control) in _filterControls)
+        {
+            var value = control switch
+            {
+                DatePicker datePicker => datePicker.SelectedDate?.ToString(
+                    "yyyy-MM-dd", CultureInfo.InvariantCulture),
+                ComboBox combo => (combo.SelectedItem as ComboBoxItem)?.Tag as string
+                    ?? (string.IsNullOrWhiteSpace(combo.Text) ? null : combo.Text.Trim()),
+                TextBox textBox => textBox.Tag as string
+                    ?? (string.IsNullOrWhiteSpace(textBox.Text) ? null : textBox.Text.Trim()),
+                _ => null
+            };
+            if (!string.IsNullOrWhiteSpace(value))
+                saved[key] = value;
+        }
+
+        try
+        {
+            WinPref.SaveValue(ColumnScope(), "FilterValues", JsonSerializer.Serialize(saved));
+        }
+        catch (Exception ex)
+        {
+            AppHost.Errors.Report(ErrorCodes.SettingsSaveFailed, ex,
+                "RptBase.SaveFilterValues");
+        }
+    }
+
     private RptFltValues CollectFilters()
     {
         var values = new RptFltValues();
@@ -771,6 +846,7 @@ public abstract class RptBase : BaseWin
                 BuildFilters();
             }
 
+            SaveFilterValues();
             var data = await LoadDataAsync(CollectFilters(), refreshCts.Token);
             refreshCts.Token.ThrowIfCancellationRequested();
             if (!ReferenceEquals(_refreshCts, refreshCts))
