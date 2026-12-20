@@ -388,7 +388,7 @@ public class CashJournalWin : RptBase
 
         var item = new System.Windows.Controls.MenuItem
         {
-            Header = $"{T("Common.Copy")} {fieldLabel}"
+            Header = $"{T("Context.Copy")} {fieldLabel}"
         };
         item.Click += (_, _) =>
         {
