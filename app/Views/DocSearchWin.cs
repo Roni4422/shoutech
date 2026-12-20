@@ -58,8 +58,9 @@ public sealed class DocSearchWin : BaseWin, IWindowMode, IInfoContextProvider
     private readonly DataGrid _eventsGrid = new();
     private readonly ObservableCollection<ShouTech.Infrastructure.DocEventRow> _events = new();
     private readonly TextBlock _lblStatus = new();
-    private readonly ObservableCollection<DocRow> _rows = new();
+    private ObservableCollection<DocRow> _rows = new();
     private CancellationTokenSource? _searchCts;
+    private bool _groupInvoicesByType;
     private Guid _companyId;
 
     public DocSearchWin(DocSearchMode mode = DocSearchMode.Orders)
@@ -155,17 +156,8 @@ public sealed class DocSearchWin : BaseWin, IWindowMode, IInfoContextProvider
         _grid.SetResourceReference(DataGrid.RowBackgroundProperty, "TableSurfaceBrush");
         _grid.SetResourceReference(DataGrid.AlternatingRowBackgroundProperty, "TableAlternateRowBrush");
         // Company file option: group invoices in the list by type.
-        if (CoOptSvc.Load().GroupInvoicesByType)
-        {
-            var view = new System.Windows.Data.ListCollectionView(_rows);
-            view.GroupDescriptions.Add(
-                new System.Windows.Data.PropertyGroupDescription(nameof(DocRow.KindText)));
-            _grid.ItemsSource = view;
-        }
-        else
-        {
-            _grid.ItemsSource = _rows;
-        }
+        _groupInvoicesByType = CoOptSvc.Load().GroupInvoicesByType;
+        BindRows();
         _grid.Columns.Add(TextCol(nameof(DocRow.DocNo), 110));
         _grid.Columns.Add(TextCol(nameof(DocRow.KindText), 90));
         _grid.Columns.Add(TextCol(nameof(DocRow.DateText), 95));
@@ -280,6 +272,21 @@ public sealed class DocSearchWin : BaseWin, IWindowMode, IInfoContextProvider
         };
     }
 
+    private void BindRows()
+    {
+        if (_groupInvoicesByType)
+        {
+            var view = new System.Windows.Data.ListCollectionView(_rows);
+            view.GroupDescriptions.Add(
+                new System.Windows.Data.PropertyGroupDescription(nameof(DocRow.KindText)));
+            _grid.ItemsSource = view;
+        }
+        else
+        {
+            _grid.ItemsSource = _rows;
+        }
+    }
+
     private async Task SearchAsync()
     {
         if (AppHost.Orders is null || _companyId == Guid.Empty)
@@ -355,9 +362,10 @@ public sealed class DocSearchWin : BaseWin, IWindowMode, IInfoContextProvider
             if (!ReferenceEquals(_searchCts, searchCts))
                 return;
 
-            _rows.Clear();
-            foreach (var row in foundRows)
-                _rows.Add(row);
+            // Publish one prebuilt collection so WPF does not process
+            // thousands of per-row CollectionChanged notifications.
+            _rows = new ObservableCollection<DocRow>(foundRows);
+            BindRows();
             _lblStatus.Text = $"{T("DocSearch.Results")}: {_rows.Count}";
         }
         catch (OperationCanceledException) when (searchCts.IsCancellationRequested)
