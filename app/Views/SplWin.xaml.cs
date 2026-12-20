@@ -34,6 +34,9 @@ namespace ShouTech.App.Views
 
             try
             {
+                ApplyConfigTexts();
+                InspectUserFileAndCommandAppAlignment();
+                ApplyLocalization();
                 SetStatus("Preparing database...");
                 if (WpfApp.Current is ShouTech.App.App app)
                     await app.StartupPreparation;
@@ -57,9 +60,6 @@ namespace ShouTech.App.Views
 
             try
             {
-                ApplyConfigTexts();
-                InspectUserFileAndCommandAppAlignment();
-                ApplyLocalization();
                 await RunStartupSecurityPipelineAsync();
             }
             catch (Exception ex)
