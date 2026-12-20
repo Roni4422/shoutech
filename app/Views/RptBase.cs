@@ -642,6 +642,7 @@ public abstract class RptBase : BaseWin
             {
                 _def ??= BuildDefinition();
                 ApplyColumnLayout();
+                _analysisDirty = true;
                 _data = new RptData
                 {
                     Columns = _def.Columns,
@@ -1058,6 +1059,8 @@ public abstract class RptBase : BaseWin
 
         BindGrid();
         RenderTotals();
+        _analysisDirty = true;
+        BindAnalysis();
     }
 
     private string ColumnScope()
@@ -1179,6 +1182,7 @@ public abstract class RptBase : BaseWin
         }
         if (_data != null)
         {
+            _analysisDirty = true;
             BindGrid();
             RenderTotals();
             BindAnalysis();
