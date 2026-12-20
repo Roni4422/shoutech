@@ -55,7 +55,7 @@ jobs:
         run: python3 tools/gen_index.py
       - uses: actions/setup-dotnet@v5
         with:
-          dotnet-version: '8.0.x'
+          dotnet-version: '10.0.x'
       - name: Create clean SQLite database and apply migrations
         run: dotnet run --project tools/SqlMig/SqlMigrator.csproj -- --provider sqlite --connection "Data Source=$RUNNER_TEMP/shoutech-fresh.db"
       - name: Re-run migrations against the same SQLite database
@@ -191,7 +191,7 @@ jobs:
         run: python3 tools/gen_index.py
       - uses: actions/setup-dotnet@v5
         with:
-          dotnet-version: '8.0.x'
+          dotnet-version: '10.0.x'
       - name: Apply migrations to clean PostgreSQL database
         env:
           PG_CONN: Host=localhost;Port=5432;Database=shoutest;Username=shoutest;Password=shoutest
