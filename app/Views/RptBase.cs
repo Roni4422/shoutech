@@ -395,11 +395,15 @@ public abstract class RptBase : BaseWin
             var supportsSourceOpen = GetType().GetMethod(
                 nameof(OpenRowAsync),
                 System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)?.DeclaringType != typeof(RptBase);
-            if (supportsSourceOpen &&
+            var hasSourceIdentity =
                 rowData.TryGetValue("SourceType", out var sourceType) &&
                 rowData.TryGetValue("SourceId", out var sourceId) &&
                 !string.IsNullOrWhiteSpace(Convert.ToString(sourceType, CultureInfo.InvariantCulture)) &&
-                !string.IsNullOrWhiteSpace(Convert.ToString(sourceId, CultureInfo.InvariantCulture)))
+                !string.IsNullOrWhiteSpace(Convert.ToString(sourceId, CultureInfo.InvariantCulture));
+            var hasJournalIdentity =
+                rowData.TryGetValue("JournalEntryId", out var journalEntryId) &&
+                !string.IsNullOrWhiteSpace(Convert.ToString(journalEntryId, CultureInfo.InvariantCulture));
+            if (supportsSourceOpen && (hasSourceIdentity || hasJournalIdentity))
             {
                 var openSourceItem = new MenuItem { Header = T("OrderDoc.Open") };
                 openSourceItem.Click += async (_, _) =>
@@ -677,9 +681,18 @@ public abstract class RptBase : BaseWin
         LoadWarehouseChoiceSet()
     {
         var choices = LoadWarehouseChoices();
-        var main = ShouTech.App.Services.MatRepo.LoadWarehouses()
-            .FirstOrDefault(item => item.IsDefault && item.IsActive);
-        return (choices, main?.Code.ToString(CultureInfo.InvariantCulture));
+        try
+        {
+            var main = ShouTech.App.Services.MatRepo.LoadWarehouses()
+                .FirstOrDefault(item => item.IsDefault && item.IsActive);
+            return (choices, main?.Code.ToString(CultureInfo.InvariantCulture));
+        }
+        catch (Exception ex)
+        {
+            AppHost.Errors.Report(ErrorCodes.NonFatalInternalFailure, ex,
+                "RptBase.LoadWarehouseChoiceSet");
+            return (choices, null);
+        }
     }
 
     private static ComboBox BuildCombo(
