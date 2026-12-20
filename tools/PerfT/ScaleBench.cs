@@ -46,7 +46,7 @@ internal static class ScaleBench
         var from = "2025-01-01";
         var to = "2026-01-01";
         var listSql = "SELECT journal_entry_id, entry_date, status FROM journal_entries " +
-                      "WHERE company_id = $company ORDER BY entry_date DESC LIMIT 100 OFFSET 5000;";
+                      "WHERE company_id = $company ORDER BY entry_date DESC, journal_entry_id DESC LIMIT 100 OFFSET 5000;";
         var summarySql = "SELECT j.journal_entry_id, j.entry_date, COALESCE(SUM(l.debit), 0) " +
                          "FROM journal_entries j LEFT JOIN journal_entry_lines l " +
                          "ON l.journal_entry_id = j.journal_entry_id " +
