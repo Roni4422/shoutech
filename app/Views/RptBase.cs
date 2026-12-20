@@ -224,7 +224,7 @@ public abstract class RptBase : BaseWin
         _search.SetResourceReference(StyleProperty, "VisuTextBoxStyle");
         _search.ToolTip = T("Common.Search");
         _search.TextChanged += (_, _) => _searchCursor = -1;
-        _search.KeyDown += (_, e) =>
+        _search.KeyDown += async (_, e) =>
         {
             if (e.Key != System.Windows.Input.Key.Enter) return;
             e.Handled = true;
