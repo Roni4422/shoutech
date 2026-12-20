@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "49125343722c15f208da3898c6e4d0ac8733a00a",
+  "generated_from_commit": "555182751fbd482e6c318b747f4a1e4b52876530",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -1415,10 +1415,10 @@
     },
     {
       "path": "app/SvcApp/Rpt.cs",
-      "bytes": 249526,
+      "bytes": 249549,
       "lines": 4398,
-      "sha256": "2b5f61eac350a708f00d1de55ea7bf1ab79a7e370aab431ece8dacc5ad90aa49",
-      "git_blob": "2e4ee3c8e8ef6da3c7137468ba722e3ab6908e8d",
+      "sha256": "0fb4fe1c4abfe0c0be5215ffc48438370e3f3c85c8996b805bbff8b3a8be12e3",
+      "git_blob": "6ae1c3dbf689d37b608f981a37b327cfc23d7020",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Sales report filter set (S2-R1): master codes collected by the Customer/Rep/CostCenter/Currency filter kinds; null/empty means \"all\". Customer matches sales_documents.party_code, Currency matches currency_code; Rep and CostCenter match the "
@@ -2707,8 +2707,8 @@
       "path": "app/Views/MatMoveWin.cs",
       "bytes": 67747,
       "lines": 1223,
-      "sha256": "952111a302694c5207afaff59b760ee00a44e2acacab75e94df6fa723ceff3a4",
-      "git_blob": "17bf9d7b1fa1d37e00f9dfb6ff0a78fc1073a9c0",
+      "sha256": "b2cdfdaf8413da7f9c3ba0a37733f5d6ff2747170d81b08c1b513c2794069f1a",
+      "git_blob": "1d2e7e7e09096cc0908534bcb3ae46903af7cbf9",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Per currency and month: min/max/average and debit-weighted average exchange rate from journal entries."
@@ -4527,8 +4527,8 @@
       "path": "docs/FILE_DEPENDENCIES.json",
       "bytes": 759605,
       "lines": 17713,
-      "sha256": "92c3e9c5c09965a2cf3d1635eb33fa4331b1031cd421ee11804ac04f4c82cad8",
-      "git_blob": "35b831af7f6255a973107918527a21c685d5c86b",
+      "sha256": "46425763c4759ff7c1efd6f468761d8a06de3d980399aa4d68fb40608b5e7ed6",
+      "git_blob": "f1e9b14f7ef30f33561100442633baab11931b8c",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4537,8 +4537,8 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2671,
       "lines": 59,
-      "sha256": "9ba7887593a2e0786e123e693edaa74f7088e3f738dd0be395b0d2a6463a3cb2",
-      "git_blob": "ba726f82613cb10ac39aaef2b3a9f0525cde9675",
+      "sha256": "ede658ea6cfce4544b84ef44e7df5b66f94be1d664c7ae339cf52f4c3c90dfac",
+      "git_blob": "2a156f5a70b2693631910f83d9528717d09a3aba",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
@@ -4547,8 +4547,8 @@
       "path": "docs/FILE_INDEX.md",
       "bytes": 260028,
       "lines": 1019,
-      "sha256": "ef28b45cb3db538c211a654ff22d9e095d62e2d19dbf414daef03c9cd8f8a9df",
-      "git_blob": "b0d185ac1f85dabcad36010f40858b57e96862ab",
+      "sha256": "2664ef4dbbeece339035e84de3bf302f67f58bd13207692f1b55c7a28a2b6f1a",
+      "git_blob": "8e43570f6322c40b799272f7c64c06eebf3dec8b",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
@@ -4557,8 +4557,8 @@
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "bytes": 436042,
       "lines": 13964,
-      "sha256": "7962edb73b5c73251949023653237e405ba984fbbc47b8c733aeaf95d988d8d6",
-      "git_blob": "9b4c3d688d02741ca7186c2b352c74607fe4cf53",
+      "sha256": "c14e32358fe3f477e289306aefda4847e7b58fc926bb9c46e22c6973f5b9282b",
+      "git_blob": "fe7a22cbcff7e1c6f7af512f4cab48b67419c4ab",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
