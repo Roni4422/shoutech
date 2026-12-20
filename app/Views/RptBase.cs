@@ -257,10 +257,10 @@ public abstract class RptBase : BaseWin
         _preview.Content = "▣";
         _preview.Click += OnPreviewClick;
         _exportExcel.Content = "X";
-        _exportExcel.Click += (_, _) =>
+        _exportExcel.Click += async (_, _) =>
         {
             if (_data == null || _data.Rows.Count == 0) { ShowInfo("Report.NoData"); return; }
-            XptServ.ExportExcel(this, BuildExportModel());
+            await XptServ.ExportExcelAsync(this, BuildExportModel());
         };
         _exportPdf.Content = "PDF";
         _exportPdf.Width = 42;
