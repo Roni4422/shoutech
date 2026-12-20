@@ -29,7 +29,8 @@ public sealed class PosInvoiceLookupWin : BaseWin
         string CreatedAt,
         string Customer,
         decimal Total,
-        string Status);
+        string Status,
+        object CreatedAtSortKey);
 
     private readonly TextBox _search = new() { MinWidth = 240, Height = 28 };
     private readonly DataGrid _grid = new();
@@ -40,7 +41,8 @@ public sealed class PosInvoiceLookupWin : BaseWin
     private readonly Button _more = new();
     private List<SaleRow> _rows = new();
     private CancellationTokenSource? _refreshCts;
-    private int _offset;
+    private object? _cursorCreatedAt;
+    private long _cursorDocId;
     private bool _hasMore;
     private const int PageSize = 100;
     private bool _canEdit;
@@ -179,7 +181,8 @@ public sealed class PosInvoiceLookupWin : BaseWin
 
         if (reset)
         {
-            _offset = 0;
+            _cursorCreatedAt = null;
+            _cursorDocId = 0;
             _hasMore = false;
             _rows = new List<SaleRow>();
             _grid.ItemsSource = _rows;
@@ -214,6 +217,9 @@ public sealed class PosInvoiceLookupWin : BaseWin
                 : "d.doc_date >= @from AND d.doc_date < @to";
             var notDeleted = isPostgreSql ? "d.is_deleted = FALSE" : "d.is_deleted = 0";
             var searchOperator = isPostgreSql ? "ILIKE" : "LIKE";
+            var cursorFilter = _cursorCreatedAt is null
+                ? string.Empty
+                : "AND (d.created_at < @cursorCreatedAt OR (d.created_at = @cursorCreatedAt AND d.doc_id < @cursorDocId))";
             command.CommandText = $"""
                 SELECT d.doc_id, d.doc_no, d.doc_kind, d.created_at,
                        COALESCE(d.party_name, ''), d.grand_total, d.status
@@ -224,8 +230,9 @@ public sealed class PosInvoiceLookupWin : BaseWin
                   AND d.doc_kind = 'POS'
                   AND {dateFilter}
                   AND (@search = '' OR d.doc_no {searchOperator} @pattern)
+                  {cursorFilter}
                 ORDER BY d.created_at DESC, d.doc_id DESC
-                LIMIT @take OFFSET @offset;
+                LIMIT @take;
                 """;
             Add(command, "@company", company);
             Add(command, "@guid", companyGuid);
@@ -235,20 +242,26 @@ public sealed class PosInvoiceLookupWin : BaseWin
             Add(command, "@search", search);
             Add(command, "@pattern", $"{search}%");
             Add(command, "@take", PageSize + 1);
-            Add(command, "@offset", _offset);
+            if (_cursorCreatedAt is not null)
+            {
+                Add(command, "@cursorCreatedAt", _cursorCreatedAt);
+                Add(command, "@cursorDocId", _cursorDocId);
+            }
 
             var page = new List<SaleRow>(PageSize + 1);
             await using var reader = await command.ExecuteReaderAsync(token);
             while (await reader.ReadAsync(token))
             {
+                var createdAtValue = reader.GetValue(3);
                 page.Add(new SaleRow(
                     Convert.ToInt64(reader.GetValue(0), CultureInfo.InvariantCulture),
                     Convert.ToString(reader.GetValue(1), CultureInfo.CurrentCulture) ?? string.Empty,
                     Convert.ToString(reader.GetValue(2), CultureInfo.CurrentCulture) ?? string.Empty,
-                    Convert.ToDateTime(reader.GetValue(3), CultureInfo.CurrentCulture).ToString("yyyy-MM-dd HH:mm", CultureInfo.CurrentCulture),
+                    Convert.ToDateTime(createdAtValue, CultureInfo.CurrentCulture).ToString("yyyy-MM-dd HH:mm", CultureInfo.CurrentCulture),
                     Convert.ToString(reader.GetValue(4), CultureInfo.CurrentCulture) ?? string.Empty,
                     Convert.ToDecimal(reader.GetValue(5), CultureInfo.InvariantCulture),
-                    Convert.ToString(reader.GetValue(6), CultureInfo.CurrentCulture) ?? string.Empty));
+                    Convert.ToString(reader.GetValue(6), CultureInfo.CurrentCulture) ?? string.Empty,
+                    createdAtValue));
             }
 
             token.ThrowIfCancellationRequested();
@@ -256,8 +269,14 @@ public sealed class PosInvoiceLookupWin : BaseWin
             if (_hasMore)
                 page.RemoveAt(page.Count - 1);
 
+            if (page.Count > 0)
+            {
+                var last = page[^1];
+                _cursorCreatedAt = last.CreatedAtSortKey;
+                _cursorDocId = last.DocId;
+            }
+
             _rows.AddRange(page);
-            _offset += page.Count;
             _grid.ItemsSource = null;
             _grid.ItemsSource = _rows;
             if (_rows.Count > 0 && _grid.SelectedIndex < 0)
