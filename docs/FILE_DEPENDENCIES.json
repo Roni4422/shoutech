@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "dc419d9369e10042b7ea3ad562677aec8cacc972",
+  "generated_from_commit": "8f3f3a75cc3abad1317337707d465d159c94561c",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -545,40 +545,40 @@
     },
     {
       "path": "app/Resources/Lang/Ar.json",
-      "bytes": 385429,
-      "lines": 6872,
-      "sha256": "c4dce66ac234a17479794f773d5ee2273d94ff9a3f2218f296daf2544da01478",
-      "git_blob": "c3f4b8ce3f776651b45410869d1dfc4467115eb4",
+      "bytes": 385518,
+      "lines": 6873,
+      "sha256": "16b187aa744807dec989a634824327a441f9dcefd7ab9d72fe05a24a6a0bd45f",
+      "git_blob": "558b6f35124c824570b8936b86b8dd7eae4e0b99",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
     },
     {
       "path": "app/Resources/Lang/En.json",
-      "bytes": 290649,
-      "lines": 6770,
-      "sha256": "42af02922efd9b076b55168b3df7c01aea522a0160e4cebff22f2c12de558b76",
-      "git_blob": "140a117ff21ab38429cdf626bf531d5c266fc84d",
+      "bytes": 290715,
+      "lines": 6771,
+      "sha256": "0230d353bcd3c943bc3b1309a2fa3ca1ce954e74c66bf97e263a751c74ecfeb1",
+      "git_blob": "6bbbb91136b94ec10ba663636f23836a383b1c59",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
     },
     {
       "path": "app/Resources/Lang/Fr.json",
-      "bytes": 323675,
-      "lines": 6787,
-      "sha256": "47da2a360171f6eb0c16450892edfe850714889a957cc5eadf64ef823ec112cf",
-      "git_blob": "87bbb5b47b91e35223e03555415d579276eb775d",
+      "bytes": 323750,
+      "lines": 6788,
+      "sha256": "b9d551361882404da3ce33cb9f4b53b5df3db719318c86fba0289455fda4f9a8",
+      "git_blob": "392d981c0f81b7eac0a59f5c388ed07ef7b85a4c",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
     },
     {
       "path": "app/Resources/Lang/Tr.json",
-      "bytes": 305352,
-      "lines": 6787,
-      "sha256": "88bf937a62c1605fa78b7e60a83279da88a56c0e66b54766f823c68b34536de2",
-      "git_blob": "bc6f633d9070683bb8652fc086a6750fec06748b",
+      "bytes": 305424,
+      "lines": 6788,
+      "sha256": "6bda2faef0a2a3b6fe22ca947a79d22686c3027162a443b1ec86986dad084113",
+      "git_blob": "183968ff9568b90a121117ab9c77060adda2ba78",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
@@ -1405,10 +1405,10 @@
     },
     {
       "path": "app/SvcApp/RibbonNav.cs",
-      "bytes": 23775,
-      "lines": 370,
-      "sha256": "b44dd989483c46f809120bef7862df326afc938f9c9d06f4a136d363ea1fdcb1",
-      "git_blob": "b884580c74ebb52c3e2cf374c585e41532514f27",
+      "bytes": 23866,
+      "lines": 371,
+      "sha256": "49da8b1582060e7fccd5454ebc711672c9f4eb9cafdc63e7c5f42ff5ddf089d9",
+      "git_blob": "7e56b7b82f17085dab2bdc48b41c03513349b3b9",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Second-chance ribbon router (ribbon completion pass). MWin consults this after its named-button cases and before RptNav / the module fallback: every key listed here opens a real, data-backed window, so no ribbon button can fall through to t"
@@ -1825,10 +1825,10 @@
     },
     {
       "path": "app/Views/AssetWin.cs",
-      "bytes": 31065,
-      "lines": 637,
-      "sha256": "0844a3c5d938d36aa3b5acaa974e633964812bcfee3ee8c2e424930af6bb8042",
-      "git_blob": "00c1356af06a17f9b89a7275448a8015646f7da2",
+      "bytes": 64317,
+      "lines": 1254,
+      "sha256": "054af4a1d3c17d5503bb1a6ff8add332a0e06259aa5ef97be224f5332eb6ddbb",
+      "git_blob": "69442077d629bf5f0582e2f996aa2c12fd43a7c4",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Fixed Assets register (Phase 3): Explorer-style list + editor with the computed depreciation schedule of the selected asset below (Al-Ameen schedule pattern: sortable grid + totals in the status bar). Depreciation is computed by and never s"
@@ -2575,10 +2575,10 @@
     },
     {
       "path": "app/Views/JrnWin.cs",
-      "bytes": 65240,
-      "lines": 1426,
-      "sha256": "f5cc850ab0cbccc89a8ac1f7be21bb23ea0f069ffa38166231531ca098983718",
-      "git_blob": "c5669cf1d94fd6d007b697c1cea758a3b1f32d61",
+      "bytes": 66269,
+      "lines": 1455,
+      "sha256": "b3e4ae6b55fb00c0ac77773ca8ccb8cb1395a4726e84ebf6a13b87fee05b8a90",
+      "git_blob": "78eb664b64bb489d8dfc995ac96c06568567dda9",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Centralized styling, live balancing badge, and two-tone alternating row DataGrid (#FFFFFF / #E4F4F8)."
@@ -2795,10 +2795,10 @@
     },
     {
       "path": "app/Views/MWin.xaml",
-      "bytes": 80926,
-      "lines": 963,
-      "sha256": "381aa447769d297aa8caae56e7f3a066cc9e52367f29f723769d796a26b9e2ac",
-      "git_blob": "4b5d7920a2cb1e8876bf7e7582769f2125b7282b",
+      "bytes": 81077,
+      "lines": 964,
+      "sha256": "4093d4e35a43a376a4fe6f38df2d7252b8cc54d1e0c8a81e5d7215b9b3b44710",
+      "git_blob": "058940ebaadf3cd7d28c17ad73c06744a75cbe2e",
       "role": "WPF UI or resource markup",
       "area": "WPF windows, pages and module views",
       "description": "WPF markup for ShouTech.App.Views.MWin"
@@ -3635,20 +3635,20 @@
     },
     {
       "path": "dba/mig/checksums.json",
-      "bytes": 122429,
-      "lines": 2664,
-      "sha256": "5fa21ac9401a592889c1d751d6e8fff8fea4aa313c7487ddb5ba188ea25356e5",
-      "git_blob": "a02eb11295e5b1d8a92e7d4a76ad2bfa485b5991",
+      "bytes": 123163,
+      "lines": 2680,
+      "sha256": "bba1a97ab1ef27f0bf37637b19bb4d1a54540d6540075e74cc98e591f3614689",
+      "git_blob": "026a32532e9a319134cd4ef9b4ae536eb69608d8",
       "role": "Structured configuration, localization, or data",
       "area": "Canonical database definitions and forward-only migrations",
       "description": "Structured configuration, localization, or data"
     },
     {
       "path": "dba/mig/postgresql/acc.sql",
-      "bytes": 91413,
-      "lines": 1132,
-      "sha256": "3c18476ce6b043701602a2d842443e700ad70d9c19cefc6c50988ff14961b56d",
-      "git_blob": "96cda0e10f58da47e89a5559ebfe5ba3e7dcff45",
+      "bytes": 94933,
+      "lines": 1211,
+      "sha256": "40cba893d711e48857f292b27c2af89119cc2112a0bd5c4939a289e4d2ccddff",
+      "git_blob": "b2d4b350f9252714f9d3f29104d17cdcae27d4f2",
       "role": "Database schema or migration SQL",
       "area": "Canonical database definitions and forward-only migrations",
       "description": "Database schema or migration SQL"
@@ -3904,11 +3904,31 @@
       "description": "Database schema or migration SQL"
     },
     {
+      "path": "dba/mig/source/167_asset_depreciation_runs.postgresql.sql",
+      "bytes": 3205,
+      "lines": 78,
+      "sha256": "9399a5c3e6f9d401bd9632cfe9887b7a8cfa9507e0ace2d8fb228abaf216d79b",
+      "git_blob": "2ef4b5c0ddbc202906b1c0ef6a242462e4b7f227",
+      "role": "Database schema or migration SQL",
+      "area": "Canonical database definitions and forward-only migrations",
+      "description": "Database schema or migration SQL"
+    },
+    {
+      "path": "dba/mig/source/167_asset_depreciation_runs.sqlite.sql",
+      "bytes": 3163,
+      "lines": 78,
+      "sha256": "277911181c20498712e1f72b2560c3dd88468a26ba951737841b7e110207ba28",
+      "git_blob": "e3e9f031bfdd270772a6512848f36f7684547bbd",
+      "role": "Database schema or migration SQL",
+      "area": "Canonical database definitions and forward-only migrations",
+      "description": "Database schema or migration SQL"
+    },
+    {
       "path": "dba/mig/sqlite/acc.sql",
-      "bytes": 116394,
-      "lines": 1556,
-      "sha256": "5cf8c0805f8bf2ad5934053bc67cafe969660eceec950199bc3b2be211aad403",
-      "git_blob": "5e3d7bde043e6bd1f9f8926b1d1ffc6b3c145b1b",
+      "bytes": 119872,
+      "lines": 1635,
+      "sha256": "195f26693e1653a50b4072fd7aa45aa3eb3504689f90410afacce64438f43cd2",
+      "git_blob": "d31d3be9cf6f5a234cd18d33038aedf81af705b9",
       "role": "Database schema or migration SQL",
       "area": "Canonical database definitions and forward-only migrations",
       "description": "Database schema or migration SQL"
@@ -4527,8 +4547,8 @@
       "path": "docs/FILE_DEPENDENCIES.json",
       "bytes": 761413,
       "lines": 17749,
-      "sha256": "b330ec17b8dd0cd73876480e94ad2a255c7b9d4d0a697251c4ce737f672e17fa",
-      "git_blob": "dfc4ad134b9a46bab5ebdb6e15ffaf427d41661e",
+      "sha256": "f35c99faff1110cc135e85c150a31bb77dffbef95abaaf5a6e20d9ca57c2bd8f",
+      "git_blob": "4d386e3a9d4bf2a80999f73744cdcb622b682243",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4537,8 +4557,8 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2671,
       "lines": 59,
-      "sha256": "90afde68f2fefd8f963b8f34c4e5b3e7e794cfb7a2b67744a090538125e16ed1",
-      "git_blob": "ae29cd10973d47a939a78216b244423f0a68107a",
+      "sha256": "50a8c35e97cdba4fc24139818056129e9c47dd0784f4badd7c2313141a2ba194",
+      "git_blob": "231cc460c379fe11a7d5f7612c751cc8c2b09f56",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
@@ -4547,8 +4567,8 @@
       "path": "docs/FILE_INDEX.md",
       "bytes": 260614,
       "lines": 1021,
-      "sha256": "e9a0b3414ebba3a8423ebbe5e3ba7ad73a75f2458572ce34a498655141245eb1",
-      "git_blob": "ffe9da6fed8b9c184045a8f78bbc3ee345353892",
+      "sha256": "d48becc7f1292b9b6b83dcbf197ffb5829a141a571ad98505c5ee08d8b8da496",
+      "git_blob": "a66fcd2c8f3105eca7688fa5b2858f028d0e8415",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
@@ -4557,8 +4577,8 @@
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "bytes": 436377,
       "lines": 13972,
-      "sha256": "b676795eb9f5e8bbb14979b96c40664756bfb3ec4d74146793a07c5802960a15",
-      "git_blob": "f12405628dbb1d7ea69a3d33659eca7e158a1bcf",
+      "sha256": "4eba4a0f10b3df2152ef9ee9fca30d3d1460cf70d27b15bb3ab9b3d384b39e50",
+      "git_blob": "32054d3c9b9d3b3094066a11175100b0a3c96b6c",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -6035,20 +6055,20 @@
     },
     {
       "path": "src/App/SvcApp/AssetDepreciationWorkspace.cs",
-      "bytes": 14634,
-      "lines": 259,
-      "sha256": "c81edf5b2fd294f50b7d1c05f3371c74cee96bfef2df70c2760ab669ca9c6ff2",
-      "git_blob": "0b3b27ed2e7b8c671ea1f8e58843cc8b7615a854",
+      "bytes": 18428,
+      "lines": 331,
+      "sha256": "f42ee1a413db061972d4e1a6675b6a42be932405deb50ac9109970f9aab08269",
+      "git_blob": "d962bfeea08ec848825f745eab1a92a4ab6cb054",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Application use cases and orchestration contracts",
-      "description": "Declares DepreciationBasis, AssetDepreciationMethod, AssetDepreciationPolicy, AssetDepreciationBook and related implementation members"
+      "description": "Declares DepreciationBasis, AssetDepreciationMethod, DepreciationPeriodFrequency, DepreciationDayCountConvention and related implementation members"
     },
     {
       "path": "src/App/SvcApp/AssetService.cs",
-      "bytes": 8086,
-      "lines": 174,
-      "sha256": "fdbf6d7b31419002f6750002dafa1a2b046df23511a09cc98a63c09cd89d5e56",
-      "git_blob": "ee32900519b690648944da4fb1a4ba9d760c711a",
+      "bytes": 11564,
+      "lines": 237,
+      "sha256": "90ce8f52052760ca5428fe7286f6c89f105068f13435e6b18f5960433145d7dd",
+      "git_blob": "f112284eb9eebe209171eb38577cccd2f0254db9",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Application use cases and orchestration contracts",
       "description": "One year of a depreciation schedule."
@@ -6465,10 +6485,10 @@
     },
     {
       "path": "src/Dom/Entty/FixedAsset.cs",
-      "bytes": 1537,
-      "lines": 37,
-      "sha256": "32030b368c8c90d292da3b7b2e945b2cc62b81c16d332f78a83f603975251ca7",
-      "git_blob": "645858c90e5f375635c2b2e0984a3d8fd8f8df94",
+      "bytes": 4044,
+      "lines": 93,
+      "sha256": "bea300bfe6afa9231d7740bc77df3f3fccdee25ec8dda43ce3094a9fe186cda0",
+      "git_blob": "2094e41d05d31034dee27c34fc4a3510d6bf890c",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Business entities, value objects, enums and domain contracts",
       "description": "Depreciation methods supported by the asset register."
@@ -6755,10 +6775,10 @@
     },
     {
       "path": "src/Dom/Intfc/IMstR.cs",
-      "bytes": 20916,
-      "lines": 308,
-      "sha256": "ceb87135d715205c3b64caf232569fd565acba9ead950532140bdd403275d512",
-      "git_blob": "f83fc474f2d784934f4c29d8811e082e8c7b9992",
+      "bytes": 22266,
+      "lines": 317,
+      "sha256": "81e7a63598ab19fbfc5d382701a0a2fcda1fda7f4e7542c548953bce18d59576",
+      "git_blob": "2a35cf49779053d7df9d2aadedc6fe2449cc14bc",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Business entities, value objects, enums and domain contracts",
       "description": "Persistence contract for the MasterCard module (ribbon completion pass): cost centers (+ allocations), banks, currencies (+ dated rates), parties (+ groups) and sales reps (+ groups). Implemented provider-neutrally (SQLite + PostgreSQL) in "
@@ -6845,10 +6865,10 @@
     },
     {
       "path": "src/Infra/AstRp.cs",
-      "bytes": 16018,
-      "lines": 302,
-      "sha256": "6ed1019e4eb5415c70cd697fc2569246b5ebffdd157eb5ac1af099a1e57d0969",
-      "git_blob": "efe6b5d066db9fb7d03544052fe31f6aedb57995",
+      "bytes": 55097,
+      "lines": 863,
+      "sha256": "7e0dbc117e355035d9878f83502e4ae1710631bebd00518a679f4a8b66dc5942",
+      "git_blob": "0db095af11a29378d46850fd28c1d19fa8627326",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Database providers and infrastructure adapters",
       "description": "Provider-neutral Fixed Assets persistence (SQLite + PostgreSQL), following the JournalRepository patterns: parameterized SQL only, company scoping, soft deletes, single-transaction writes with rollback. Depreciation is computed by the appli"
@@ -7415,10 +7435,10 @@
     },
     {
       "path": "tests/Kern.Tests/AssetDepreciationWorkspaceTests.cs",
-      "bytes": 8471,
-      "lines": 211,
-      "sha256": "7a8b855ec683f2a3f99fc60a83c880802e0045ec99203b9785f585e74bd86355",
-      "git_blob": "4a09a38736e8d078db0c543a65139cc6ef3717d7",
+      "bytes": 10683,
+      "lines": 272,
+      "sha256": "f349420a643a9ea1c47a0bafb8e2bb07bd7030350d2b4289b013a27fff5701a6",
+      "git_blob": "f5cef4c877e11638c8bbcedea7512083ce13a762",
       "role": "Automated test coverage; C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Declares AssetDepreciationWorkspaceTests"
@@ -8295,10 +8315,10 @@
     },
     {
       "path": "tools/bundle_migrations.py",
-      "bytes": 15078,
-      "lines": 351,
-      "sha256": "65387fead378403d6200451155217ccc9d18ffe781e72844a4b55cd95cabd346",
-      "git_blob": "e80bb4992bada26c7012e860d28aea56d9e417c8",
+      "bytes": 15125,
+      "lines": 352,
+      "sha256": "dd54f13dee5a38b0eeb831a9c634818098a09dc71d7c96883adb1651a3f69b53",
+      "git_blob": "cb0a3620ab448e118f2e3809ff935bbe1d03f97c",
       "role": "Developer automation or verification script",
       "area": "Developer tooling, migration runner and verification harnesses",
       "description": "Developer automation or verification script"
