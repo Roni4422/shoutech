@@ -72,12 +72,12 @@ jobs:
         run: dotnet restore build/ShouTech.sln
 
       - name: Verify default root project build
-        run: dotnet build ShouTech.ERP.csproj --no-restore -warnaserror
+        run: dotnet build ShouTech.ERP.csproj --configuration Release --no-restore -warnaserror
 
       - name: Smoke-test default root dotnet run
         shell: pwsh
         run: |
-          $run = Start-Process -FilePath dotnet -ArgumentList 'run' -WorkingDirectory $PWD -PassThru -WindowStyle Hidden
+          $run = Start-Process -FilePath dotnet -ArgumentList 'run --configuration Release --no-build' -WorkingDirectory $PWD -PassThru -WindowStyle Hidden
           $deadline = (Get-Date).AddSeconds(90)
           $app = $null
           while ((Get-Date) -lt $deadline) {
