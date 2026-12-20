@@ -3323,6 +3323,7 @@
     "BasisAccounting": "Muhasebe",
     "BasisTax": "Vergi",
     "BasisManagement": "Yönetim",
+    "BasisNotConfigured": "Bu esaslarda hesaplama yapmadan önce vergi ve yönetim defterleri ayrı yapılandırılmalıdır.",
     "Calculate": "Hesapla",
     "RevisedAmount": "Düzeltilmiş tutar",
     "AdjustmentReason": "Düzeltme nedeni",

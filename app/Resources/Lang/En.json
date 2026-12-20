@@ -3390,6 +3390,7 @@
     "BasisAccounting": "Accounting",
     "BasisTax": "Tax",
     "BasisManagement": "Management",
+    "BasisNotConfigured": "Separate tax and management books must be configured before calculating these bases.",
     "Calculate": "Calculate",
     "RevisedAmount": "Revised amount",
     "AdjustmentReason": "Adjustment reason",

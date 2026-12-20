@@ -3323,6 +3323,7 @@
     "BasisAccounting": "Comptable",
     "BasisTax": "Fiscal",
     "BasisManagement": "Gestion",
+    "BasisNotConfigured": "Les livres fiscal et de gestion doivent être configurés séparément avant ce calcul.",
     "Calculate": "Calculer",
     "RevisedAmount": "Montant révisé",
     "AdjustmentReason": "Motif de l’ajustement",

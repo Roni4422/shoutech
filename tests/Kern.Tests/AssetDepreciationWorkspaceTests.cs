@@ -111,6 +111,91 @@ public sealed class AssetDepreciationWorkspaceTests
     }
 
     [Fact]
+    public void DoubleDecliningBalance_FinalLifePeriodStopsAtResidualValue()
+    {
+        var policy = new AssetDepreciationPolicy
+        {
+            Method = AssetDepreciationMethod.DoubleDecliningBalance,
+            UsefulLifeMonths = 12
+        };
+        var asset = new DepreciationAssetNode
+        {
+            Code = "MACHINE-03",
+            Name = "Machine",
+            Cost = 10000m,
+            ResidualValue = 1000m,
+            PurchaseDate = new DateOnly(2026, 1, 1),
+            AvailableForUseDate = new DateOnly(2026, 1, 1),
+            OpeningAccumulatedDepreciation = 5000m,
+            OpeningBalanceDate = new DateOnly(2026, 11, 30),
+            Policy = policy
+        };
+        var draft = AssetDepreciationEngine.Calculate(Book(new DateOnly(2026, 12, 1), new DateOnly(2026, 12, 31)), new[] { asset });
+
+        Assert.Equal(4000m, draft.Lines[0].CalculatedAmount);
+        Assert.Equal(1000m, draft.Lines[0].ClosingBookValue);
+    }
+
+    [Fact]
+    public void FullyDepreciatedAsset_DoesNotDepreciateAfterUsefulLife()
+    {
+        var policy = new AssetDepreciationPolicy
+        {
+            Method = AssetDepreciationMethod.DoubleDecliningBalance,
+            UsefulLifeMonths = 12
+        };
+        var asset = new DepreciationAssetNode
+        {
+            Code = "MACHINE-04",
+            Name = "Machine",
+            Cost = 10000m,
+            ResidualValue = 1000m,
+            PurchaseDate = new DateOnly(2026, 1, 1),
+            AvailableForUseDate = new DateOnly(2026, 1, 1),
+            OpeningAccumulatedDepreciation = 9000m,
+            OpeningBalanceDate = new DateOnly(2026, 12, 31),
+            Policy = policy
+        };
+        var draft = AssetDepreciationEngine.Calculate(Book(new DateOnly(2027, 1, 1), new DateOnly(2027, 1, 31)), new[] { asset });
+
+        Assert.Equal(0m, draft.Lines[0].CalculatedAmount);
+    }
+
+    [Fact]
+    public void AssetPolicy_OverridesGroupPolicy_AndGroupOverridesBookDefault()
+    {
+        var groupPolicy = new AssetDepreciationPolicy
+        {
+            Method = AssetDepreciationMethod.DoubleDecliningBalance,
+            UsefulLifeMonths = 24
+        };
+        var asset = new DepreciationAssetNode
+        {
+            Code = "GROUP-ASSET",
+            Name = "Group asset",
+            Cost = 24000m,
+            PurchaseDate = new DateOnly(2026, 1, 1),
+            AvailableForUseDate = new DateOnly(2026, 1, 1),
+            GroupPolicy = groupPolicy
+        };
+        var inherited = AssetDepreciationEngine.Calculate(Book(new DateOnly(2026, 1, 1), new DateOnly(2026, 1, 31)), new[] { asset });
+        Assert.Equal(AssetDepreciationMethod.DoubleDecliningBalance.ToString(), inherited.Lines[0].Method);
+
+        asset = new DepreciationAssetNode
+        {
+            Code = "GROUP-ASSET",
+            Name = "Group asset",
+            Cost = 24000m,
+            PurchaseDate = new DateOnly(2026, 1, 1),
+            AvailableForUseDate = new DateOnly(2026, 1, 1),
+            GroupPolicy = groupPolicy,
+            Policy = new AssetDepreciationPolicy { Method = AssetDepreciationMethod.StraightLine, UsefulLifeMonths = 120 }
+        };
+        var overridden = AssetDepreciationEngine.Calculate(Book(new DateOnly(2026, 1, 1), new DateOnly(2026, 1, 31)), new[] { asset });
+        Assert.Equal(AssetDepreciationMethod.StraightLine.ToString(), overridden.Lines[0].Method);
+    }
+
+    [Fact]
     public void PostingAccounts_AreExplicitAndRequired()
     {
         var book = Book(new DateOnly(2026, 1, 1), new DateOnly(2026, 1, 31));

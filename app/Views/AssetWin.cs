@@ -331,29 +331,62 @@ public sealed class AssetWin : BaseWin
             if (end < start)
                 throw new InvalidOperationException(T("Assets.InvalidPeriod"));
 
+            var basis = _basis.SelectedValue is DepreciationBasis selectedBasis ? selectedBasis : DepreciationBasis.Accounting;
+            if (basis != DepreciationBasis.Accounting)
+                throw new InvalidOperationException(T("Assets.BasisNotConfigured"));
+
             var assets = await _service.GetAllAsync(CurrentCompanyCode);
-            var nodes = assets.Select(asset => new DepreciationAssetNode
+            var nodes = new List<DepreciationAssetNode>();
+            foreach (var asset in assets)
             {
-                Id = asset.Id,
-                Code = asset.Code,
-                Name = asset.Name,
-                Cost = asset.Cost,
-                ResidualValue = asset.SalvageValue,
-                PurchaseDate = asset.PurchaseDate,
-                AvailableForUseDate = asset.PurchaseDate,
-                Policy = new AssetDepreciationPolicy
+                var policy = new AssetDepreciationPolicy
                 {
                     Method = asset.DepreciationMethod == DepreciationMethods.DecliningBalance
                         ? AssetDepreciationMethod.DoubleDecliningBalance
                         : AssetDepreciationMethod.StraightLine,
                     UsefulLifeMonths = checked(asset.UsefulLifeYears * 12)
-                }
-            }).ToArray();
+                };
+                var historicalNode = new DepreciationAssetNode
+                {
+                    Id = asset.Id,
+                    Code = asset.Code,
+                    Name = asset.Name,
+                    Cost = asset.Cost,
+                    ResidualValue = asset.SalvageValue,
+                    PurchaseDate = asset.PurchaseDate,
+                    AvailableForUseDate = asset.PurchaseDate,
+                    Policy = policy
+                };
+                var openingDate = start.AddDays(-1);
+                var openingAccumulated = openingDate >= asset.PurchaseDate
+                    ? AssetDepreciationEngine.Calculate(new AssetDepreciationBook
+                    {
+                        BookCode = "ACCOUNTING-HISTORY",
+                        Basis = basis,
+                        PeriodStart = asset.PurchaseDate,
+                        PeriodEnd = openingDate
+                    }, new[] { historicalNode }).TotalCalculated
+                    : 0m;
+
+                nodes.Add(new DepreciationAssetNode
+                {
+                    Id = asset.Id,
+                    Code = asset.Code,
+                    Name = asset.Name,
+                    Cost = asset.Cost,
+                    ResidualValue = asset.SalvageValue,
+                    PurchaseDate = asset.PurchaseDate,
+                    AvailableForUseDate = asset.PurchaseDate,
+                    OpeningAccumulatedDepreciation = openingAccumulated,
+                    OpeningBalanceDate = openingAccumulated > 0m ? openingDate : null,
+                    Policy = policy
+                });
+            }
 
             _draft = AssetDepreciationEngine.Calculate(new AssetDepreciationBook
             {
-                BookCode = "WORKSPACE",
-                Basis = _basis.SelectedValue is DepreciationBasis basis ? basis : DepreciationBasis.Accounting,
+                BookCode = "ACCOUNTING",
+                Basis = basis,
                 PeriodStart = start,
                 PeriodEnd = end
             }, nodes);

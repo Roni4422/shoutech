@@ -3491,6 +3491,7 @@
     "BasisAccounting": "محاسبي",
     "BasisTax": "ضريبي",
     "BasisManagement": "إداري",
+    "BasisNotConfigured": "يجب إعداد دفاتر ضريبية وإدارية مستقلة قبل احتساب هذه الأسس.",
     "Calculate": "احتساب",
     "RevisedAmount": "قيمة الإهلاك المعدلة",
     "AdjustmentReason": "سبب التعديل",
