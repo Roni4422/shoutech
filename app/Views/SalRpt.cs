@@ -163,6 +163,18 @@ public sealed class SalByWhWin : RptBase
 /// <summary>Posted sales returns with their recorded reasons.</summary>
 public sealed class SalReturnsWin : RptBase
 {
+    protected override Task OpenRowAsync(IReadOnlyDictionary<string, object?> row)
+    {
+        var sourceId = Convert.ToString(row.GetValueOrDefault("SourceId"), CultureInfo.InvariantCulture);
+        if (!long.TryParse(sourceId, NumberStyles.Integer, CultureInfo.InvariantCulture, out var documentId) ||
+            documentId <= 0)
+            throw new InvalidOperationException("The selected sales return does not contain a valid source identity.");
+
+        var document = new InvoiceWin(documentId, InvDocKind.SalesReturn) { Owner = this };
+        document.Show();
+        return Task.CompletedTask;
+    }
+
     protected override RptDef BuildDefinition() => new()
     {
         ReportKey = "Sales.Returns",
