@@ -123,7 +123,7 @@ internal static class ScaleBench
             lineNumber.Value = 2;
             debit.Value = 0m;
             credit.Value = 125m;
-            await line.ExecuteNonQuery();
+            line.ExecuteNonQuery();
         }
 
         await transaction.CommitAsync();
