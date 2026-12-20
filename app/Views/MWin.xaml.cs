@@ -487,6 +487,17 @@ namespace ShouTech.App.Views
                 layout.Children.Add(bottom);
                 dialog.Content = layout;
 
+                var searchTimer = new DispatcherTimer
+                {
+                    Interval = TimeSpan.FromMilliseconds(120)
+                };
+                searchTimer.Tick += (_, _) =>
+                {
+                    searchTimer.Stop();
+                    RefreshResults();
+                };
+                dialog.Closed += (_, _) => searchTimer.Stop();
+
                 string CategoryLabel(PaletteCommand command) =>
                     Loc.Get("CommandSearch." + command.Category, command.Category);
 
@@ -597,6 +608,8 @@ namespace ShouTech.App.Views
                     }
                     if (keyEvent.Key == Key.Enter)
                     {
+                        searchTimer.Stop();
+                        RefreshResults();
                         OpenSelected();
                         return true;
                     }
@@ -608,7 +621,11 @@ namespace ShouTech.App.Views
                     return false;
                 }
 
-                search.TextChanged += (_, _) => RefreshResults();
+                search.TextChanged += (_, _) =>
+                {
+                    searchTimer.Stop();
+                    searchTimer.Start();
+                };
                 search.PreviewKeyDown += (_, keyEvent) => keyEvent.Handled = HandleKeys(keyEvent);
                 results.MouseDoubleClick += (_, _) => OpenSelected();
                 results.PreviewKeyDown += (_, keyEvent) => keyEvent.Handled = HandleKeys(keyEvent);
