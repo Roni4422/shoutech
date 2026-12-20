@@ -53,20 +53,30 @@ internal static class ScaleBench
                          "WHERE j.company_id = $company AND j.entry_date >= $from AND j.entry_date < $to " +
                          "GROUP BY j.journal_entry_id, j.entry_date ORDER BY j.entry_date DESC, j.journal_entry_id DESC LIMIT 100;";
 
-        await MeasureAsync(connection, "ledger-page-before-index", listSql, rows, from, to);
-        await MeasureAsync(connection, "ledger-summary-before-index", summarySql, rows, from, to);
+        await AssertProductionIndexAsync(connection, listSql);
+        await MeasureAsync(connection, "ledger-page-indexed", listSql, rows, from, to);
+        await MeasureAsync(connection, "ledger-summary-indexed", summarySql, rows, from, to);
+        Console.WriteLine($"PERF-SCALE rows={rows} seed=journal_entries+2_lines_per_header provider=SQLite index=ix_journal_entries_company_date");
+    }
 
-        await using (var indexes = connection.CreateCommand())
-        {
-            indexes.CommandText =
-                "CREATE INDEX IF NOT EXISTS ix_perf_journal_company_date " +
-                "ON journal_entries(company_id, entry_date DESC, journal_entry_id);";
-            await indexes.ExecuteNonQueryAsync();
-        }
+    private static async Task AssertProductionIndexAsync(SqliteConnection connection, string sql)
+    {
+        await using var command = connection.CreateCommand();
+        command.CommandText = "EXPLAIN QUERY PLAN " + sql;
+        command.Parameters.AddWithValue("$company", "PERF-SCALE");
+        command.Parameters.AddWithValue("$from", "2025-01-01");
+        command.Parameters.AddWithValue("$to", "2026-01-01");
 
-        await MeasureAsync(connection, "ledger-page-after-index", listSql, rows, from, to);
-        await MeasureAsync(connection, "ledger-summary-after-index", summarySql, rows, from, to);
-        Console.WriteLine($"PERF-SCALE rows={rows} seed=journal_entries+2_lines_per_header provider=SQLite");
+        await using var reader = await command.ExecuteReaderAsync();
+        var plan = new List<string>();
+        while (await reader.ReadAsync())
+            plan.Add(Convert.ToString(reader.GetValue(3), CultureInfo.InvariantCulture) ?? string.Empty);
+
+        var description = string.Join(" | ", plan);
+        Console.WriteLine("PERF-SCALE ledger-page-query-plan " + description);
+        if (!description.Contains("ix_journal_entries_company_date", StringComparison.OrdinalIgnoreCase))
+            throw new InvalidOperationException(
+                "SQLite did not select the production company/date journal index for the ledger page query.");
     }
 
     private static async Task SeedLedgerAsync(SqliteConnection connection, int rows)
