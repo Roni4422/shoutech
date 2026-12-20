@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "841137f790a4c5faa8035a537f03d1e6b3ec3464",
+  "generated_from_commit": "9a4cab70e9861051d840ecc4cc0ada313cd1c318",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -545,40 +545,40 @@
     },
     {
       "path": "app/Resources/Lang/Ar.json",
-      "bytes": 385518,
-      "lines": 6873,
-      "sha256": "16b187aa744807dec989a634824327a441f9dcefd7ab9d72fe05a24a6a0bd45f",
-      "git_blob": "558b6f35124c824570b8936b86b8dd7eae4e0b99",
+      "bytes": 385811,
+      "lines": 6876,
+      "sha256": "c0612494117ab8664f0efe50c93c996cbf40ba596f44382e60d38dd7ebdf8456",
+      "git_blob": "0004d3a21222746e6efa9112874c490314bca5c0",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
     },
     {
       "path": "app/Resources/Lang/En.json",
-      "bytes": 290715,
-      "lines": 6771,
-      "sha256": "0230d353bcd3c943bc3b1309a2fa3ca1ce954e74c66bf97e263a751c74ecfeb1",
-      "git_blob": "6bbbb91136b94ec10ba663636f23836a383b1c59",
+      "bytes": 290924,
+      "lines": 6774,
+      "sha256": "2eb57814a12520bf52ec5fc721851ccc2a1b44ae3f9fa56fe61e34233b6b9086",
+      "git_blob": "b4a17ff6329bdb3479d149a166550320998a89eb",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
     },
     {
       "path": "app/Resources/Lang/Fr.json",
-      "bytes": 323750,
-      "lines": 6788,
-      "sha256": "b9d551361882404da3ce33cb9f4b53b5df3db719318c86fba0289455fda4f9a8",
-      "git_blob": "392d981c0f81b7eac0a59f5c388ed07ef7b85a4c",
+      "bytes": 323997,
+      "lines": 6791,
+      "sha256": "225f7ed1776605dee6be7333044018263c0647fd44106cd46f3aec42521fd110",
+      "git_blob": "e10b1fae36398d179fc1fd787d918bb4520b03c8",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
     },
     {
       "path": "app/Resources/Lang/Tr.json",
-      "bytes": 305424,
-      "lines": 6788,
-      "sha256": "6bda2faef0a2a3b6fe22ca947a79d22686c3027162a443b1ec86986dad084113",
-      "git_blob": "183968ff9568b90a121117ab9c77060adda2ba78",
+      "bytes": 305653,
+      "lines": 6791,
+      "sha256": "af01c8ae8e2a635fa1b5078ba02f882946d98d3f595c4928dd85e2f78472301f",
+      "git_blob": "ebd5d2c13bf5d9ba8409166a5899c6138b36ec5b",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
@@ -1425,10 +1425,10 @@
     },
     {
       "path": "app/SvcApp/RptNav.cs",
-      "bytes": 21134,
-      "lines": 373,
-      "sha256": "499ac9b1df26612f91f62f650b8410bfc4556eca41edbb6d78b35f62c00ebe5c",
-      "git_blob": "a07d8a18c62a4504840fbea24bcf35babdadf341",
+      "bytes": 21351,
+      "lines": 376,
+      "sha256": "99fb716228a357f1baed45774ae4153183ec888b97c0f433194dd6872ab27608",
+      "git_blob": "dd272ce3e953dfe3fbe0127062ec1bbd38ae05a9",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Central launcher for standard reports and commercial documents. Maps ribbon/menu localization keys to concrete windows."
@@ -1825,10 +1825,10 @@
     },
     {
       "path": "app/Views/AssetWin.cs",
-      "bytes": 66789,
-      "lines": 1291,
-      "sha256": "76b135c2ccbd55c8e5d7a0e64127248eff475850f75f54043887c51369c76106",
-      "git_blob": "f90346e49b7ec287106cb125e8a5c16d5fe7a2c2",
+      "bytes": 71763,
+      "lines": 1385,
+      "sha256": "4894e7df73565574000e300aaf9d30c7d7ec5aa45a8adb035eccabbd95a78ee0",
+      "git_blob": "de9f79c15d7598a036951c233f1e596c57698fce",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Fixed Assets register (Phase 3): Explorer-style list + editor with the computed depreciation schedule of the selected asset below (Al-Ameen schedule pattern: sortable grid + totals in the status bar). Depreciation is computed by and never s"
@@ -3185,10 +3185,10 @@
     },
     {
       "path": "app/Views/RolloverWin.cs",
-      "bytes": 10170,
-      "lines": 228,
-      "sha256": "35871707176063ce25b2277bc3fecc03cd2ba523e2620396a4fb19b70d4f4b53",
-      "git_blob": "fae200e8e7cd0727b10fa941c56a9eefa058e570",
+      "bytes": 11239,
+      "lines": 246,
+      "sha256": "efbefb2dc9117b16a1ff7cfcaf748b24e2ea8991b9b9e0fdbf287f511e521e99",
+      "git_blob": "383a7b88092177a2cd4a5ca30fa730ab9ee6e1da",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Fiscal roll-over window over the fiscal_years table. The src/ FYearSvc exists but has no repository implementation and is not wired in AppHost, so the real operations run through OperationsService over the same fiscal_years table the app it"
@@ -4547,8 +4547,8 @@
       "path": "docs/FILE_DEPENDENCIES.json",
       "bytes": 762901,
       "lines": 17781,
-      "sha256": "034873b748facd857af9a092625897d86a9f82fb2b1cacd6beb095f3e713b61b",
-      "git_blob": "7615f0e644da593baa398687e493af3c02aa8524",
+      "sha256": "981edd4583db9dabaea8aebe54d6857ad10f61954d01704b5e70664bc320f834",
+      "git_blob": "8f38783d1fb79f81ffa8ff68702393c09ab2945f",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4557,8 +4557,8 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2671,
       "lines": 59,
-      "sha256": "219843ef7e30f849e047255984d334ea88e3e18160d1e0fe6dea89cc7b95bd3f",
-      "git_blob": "82c3bdbef26997986fe8cce65009efd71a8499d4",
+      "sha256": "948299fada6128c2195132d80cfafed09475137f36179600cb9cb82d89ea10a8",
+      "git_blob": "c2c6df760cad002268516fcb987117eee93d3c74",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
@@ -4567,8 +4567,8 @@
       "path": "docs/FILE_INDEX.md",
       "bytes": 261046,
       "lines": 1023,
-      "sha256": "bb4096c3a6e0555ab0e4c32dfe9f64b327b87a311bf1d3c2d5da55193c8d7824",
-      "git_blob": "bd8bb80589bfa16442c39ff519a925846bae3859",
+      "sha256": "73fe429ddd954957366aa0f58bfab1be754f1b94391f146b96fd57ff87ebaf48",
+      "git_blob": "f9b50de33cb00dd6cf22957b4230c7b87a806dc7",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
@@ -4577,8 +4577,8 @@
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "bytes": 436637,
       "lines": 13980,
-      "sha256": "bf7ffaef8384fc4b06374466c54136873be82b20e8021e330f765da1e5a7fcad",
-      "git_blob": "4ed7f53d787228a3eddfb5855b19f0eb26f0c6d4",
+      "sha256": "8b3044148c3b38603f729993a487ea44d66d3719a4cfb98c6272ffe9fba1143b",
+      "git_blob": "aba5470121621c59b54e74f4dbbcf4ec9992a3d7",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -6065,10 +6065,10 @@
     },
     {
       "path": "src/App/SvcApp/AssetService.cs",
-      "bytes": 11564,
-      "lines": 237,
-      "sha256": "90ce8f52052760ca5428fe7286f6c89f105068f13435e6b18f5960433145d7dd",
-      "git_blob": "f112284eb9eebe209171eb38577cccd2f0254db9",
+      "bytes": 12593,
+      "lines": 253,
+      "sha256": "92ec2f69bf1da63db5220fa6c9537053b5d3341aebf798136b37be18ecf9f96a",
+      "git_blob": "9c19e517af7d5ae09d1782852fb80f6b108b508b",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Application use cases and orchestration contracts",
       "description": "One year of a depreciation schedule."
@@ -6775,10 +6775,10 @@
     },
     {
       "path": "src/Dom/Intfc/IMstR.cs",
-      "bytes": 22266,
-      "lines": 317,
-      "sha256": "81e7a63598ab19fbfc5d382701a0a2fcda1fda7f4e7542c548953bce18d59576",
-      "git_blob": "2a35cf49779053d7df9d2aadedc6fe2449cc14bc",
+      "bytes": 22606,
+      "lines": 319,
+      "sha256": "cf3df164541a83a3eb3270607d6c79ae70fdcf48d5c404b344c0de39149435fe",
+      "git_blob": "57048c803f34a393919b3af14e3a1927ff032883",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Business entities, value objects, enums and domain contracts",
       "description": "Persistence contract for the MasterCard module (ribbon completion pass): cost centers (+ allocations), banks, currencies (+ dated rates), parties (+ groups) and sales reps (+ groups). Implemented provider-neutrally (SQLite + PostgreSQL) in "
@@ -6865,10 +6865,10 @@
     },
     {
       "path": "src/Infra/AstRp.cs",
-      "bytes": 55215,
-      "lines": 864,
-      "sha256": "5641b13664ea709c70abd3ffbf5cb484f8eb79a7613695e04e8de66705043dba",
-      "git_blob": "cb245c0d512d779b8182db624982f29ecaca6f68",
+      "bytes": 59921,
+      "lines": 940,
+      "sha256": "960dbdcfdca317cb02b8853acabf726d2856d8a1347122202b68b0664c687a35",
+      "git_blob": "1e7e2d841ba1ad0835ff3b716c0b715be4214007",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Database providers and infrastructure adapters",
       "description": "Provider-neutral Fixed Assets persistence (SQLite + PostgreSQL), following the JournalRepository patterns: parameterized SQL only, company scoping, soft deletes, single-transaction writes with rollback. Depreciation is computed by the appli"
