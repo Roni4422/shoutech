@@ -58,7 +58,14 @@ public abstract class RptBase : BaseWin
     private readonly List<DataGridCell> _highlightedCells = new();
     private readonly Button _print = new();
     private readonly Button _preview = new();
+    private readonly Button _columns = new();
+    private readonly Button _exportExcel = new();
+    private readonly Button _exportPdf = new();
+    private readonly Button _close = new();
+    private readonly CheckBox _gridLines = new();
     private readonly Border _filterHost = new();
+    private readonly Grid _reportBody = new();
+    private readonly Grid _reportSurface = new();
     private readonly TabControl _tabs = new();
     private readonly TabItem _reportTab = new();
     private readonly TabItem _analysisTab = new();
@@ -84,6 +91,9 @@ public abstract class RptBase : BaseWin
     protected virtual bool ShowAnalysisOnOpen => false;
 
     protected virtual bool MaterialFilterPicker => true;
+
+    /// <summary>Material movement is the only report that needs the expanded filter workspace.</summary>
+    protected virtual bool UseAdvancedFilterPanel => false;
 
     /// <summary>Optional row drill-through. Reports remain read-only; derived
     /// reports may navigate to the exact source document on a row double-click.</summary>
@@ -149,73 +159,60 @@ public abstract class RptBase : BaseWin
     private void BuildLayout()
     {
         _root.Margin = new Thickness(8);
-        _root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto }); // report title
-        _root.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) }); // filters and report surface
-        _root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto }); // totals
-        _root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto }); // status
-        _root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto }); // actions
+        _root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+        _root.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
+        _root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+        _root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
 
-        Grid.SetRow(_title, 0);
         _title.FontSize = ShouTech.App.Services.VisuId.ResolveFontSize(18);
         _title.FontWeight = FontWeights.SemiBold;
         _title.Margin = new Thickness(0);
+        var heading = new Grid { Margin = new Thickness(0, 0, 0, 4) };
+        heading.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        heading.Children.Add(_title);
+        Grid.SetRow(heading, 0);
+        _root.Children.Add(heading);
 
-        _filterHost.Width = 286;
-        _filterHost.MinWidth = 238;
-        _filterHost.MaxWidth = 330;
         _filterHost.HorizontalAlignment = HorizontalAlignment.Stretch;
         _filterHost.VerticalAlignment = VerticalAlignment.Stretch;
-        _filterHost.Padding = new Thickness(10, 8, 10, 8);
+        _filterHost.Padding = new Thickness(8, 5, 8, 5);
         _filterHost.CornerRadius = new CornerRadius(6);
         _filterHost.BorderThickness = new Thickness(1);
         _filterHost.SetResourceReference(Border.BackgroundProperty, "SurfaceBrush");
         _filterHost.SetResourceReference(Border.BorderBrushProperty, "BorderBrush");
         _filterHost.Child = _filterBar;
-        var toolbar = new StackPanel
-        {
-            Orientation = Orientation.Horizontal,
-            
-        };
-        FlowAlign.End(toolbar);
-        _refresh.MinWidth = ShouTech.App.Services.VisuId.ButtonMinWidth;
-        _refresh.Click += async (_, _) => await RefreshAsync();
-        _preview.MinWidth = ShouTech.App.Services.VisuId.ButtonMinWidth;
-        _preview.Margin = new Thickness(8, 0, 0, 0);
-        _preview.Click += OnPreviewClick;
-        _print.MinWidth = ShouTech.App.Services.VisuId.ButtonMinWidth;
-        _print.Margin = new Thickness(8, 0, 0, 0);
-        _print.Click += OnPrintClick;
-        foreach (var button in new[] { _refresh, _preview, _print })
-            button.SetResourceReference(StyleProperty, "VisuButtonStyle");
 
-        var heading = new Grid { Margin = new Thickness(0, 0, 0, 4) };
-        heading.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-        heading.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-        Grid.SetColumn(_title, 0);
-        heading.Children.Add(_title);
-        toolbar.Children.Add(_refresh);
-        toolbar.Children.Add(_preview);
-        toolbar.Children.Add(_print);
-        Grid.SetRow(heading, 0);
-        _root.Children.Add(heading);
+        _reportSurface.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
+        _reportSurface.Margin = new Thickness(0, 4, 0, 0);
+        ConfigureGrid();
+        _reportTab.Content = _grid;
+        _analysisTab.Content = _analysis;
+        _tabs.Items.Add(_reportTab);
+        _tabs.Items.Add(_analysisTab);
+        _tabs.SetResourceReference(StyleProperty, "VisuTabControlStyle");
+        _reportSurface.Children.Add(_tabs);
 
-        var reportBody = new Grid { Margin = new Thickness(0, 4, 0, 4) };
-        reportBody.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-        reportBody.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-        Grid.SetColumn(_filterHost, 0);
-        reportBody.Children.Add(_filterHost);
+        _reportBody.Margin = new Thickness(0, 4, 0, 4);
+        Grid.SetRow(_reportBody, 1);
+        _root.Children.Add(_reportBody);
 
-        var reportSurface = new Grid { Margin = new Thickness(10, 0, 0, 0) };
-        reportSurface.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-        reportSurface.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
-        Grid.SetColumn(reportSurface, 1);
-        reportBody.Children.Add(reportSurface);
+        _totalsBar.Padding = new Thickness(6, 3, 6, 3);
+        _totalsBar.Margin = new Thickness(0, 3, 0, 0);
+        _totalsBar.CornerRadius = new CornerRadius(6);
+        _totalsBar.SetResourceReference(Border.BackgroundProperty, "SurfaceSecondaryBrush");
+        _totalsBar.SetResourceReference(Border.BorderBrushProperty, "BorderBrush");
+        _totalsBar.BorderThickness = new Thickness(1);
+        _totalsBar.Visibility = Visibility.Collapsed;
+        _totals.FontWeight = FontWeights.Bold;
+        _totalsBar.Child = _totals;
+        Grid.SetRow(_totalsBar, 2);
+        _root.Children.Add(_totalsBar);
 
-        var searchRow = new Grid { Margin = new Thickness(0, 0, 0, 5) };
-        searchRow.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-        searchRow.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-        _search.MinWidth = 240;
-        _search.MaxWidth = 520;
+        _status.Margin = new Thickness(0, 2, 8, 0);
+        _status.FontSize = ShouTech.App.Services.VisuId.ResolveFontSize(10);
+        _status.Opacity = 0.75;
+
+        _search.MinWidth = 150;
         _search.Height = ShouTech.App.Services.VisuId.FieldHeight;
         _search.VerticalContentAlignment = VerticalAlignment.Center;
         _search.SetResourceReference(StyleProperty, "VisuTextBoxStyle");
@@ -227,60 +224,106 @@ public abstract class RptBase : BaseWin
             e.Handled = true;
             FindNextInGrid();
         };
-        Grid.SetColumn(_search, 0);
-        searchRow.Children.Add(_search);
-        Grid.SetRow(searchRow, 0);
-        reportSurface.Children.Add(searchRow);
 
-        ConfigureGrid();
-        // Analysis tab over the same filtered dataset (pivot/chart/
-        // slicers/drillthrough/saved views); permission-gated, the
-        // report tab remains the default surface.
-        _reportTab.Content = _grid;
-        _analysisTab.Content = _analysis;
-        _tabs.Items.Add(_reportTab);
-        _tabs.Items.Add(_analysisTab);
-        _tabs.SetResourceReference(StyleProperty, "VisuTabControlStyle");
-        Grid.SetRow(_tabs, 1);
-        reportSurface.Children.Add(_tabs);
-
-        Grid.SetRow(reportBody, 1);
-        _root.Children.Add(reportBody);
-
-        _totalsBar.Padding = new Thickness(6, 3, 6, 3);
-        _totalsBar.Margin = new Thickness(0, 4, 0, 0);
-        _totalsBar.CornerRadius = new CornerRadius(6);
-        _totalsBar.SetResourceReference(Border.BackgroundProperty, "SurfaceSecondaryBrush");
-        _totalsBar.SetResourceReference(Border.BorderBrushProperty, "BorderBrush");
-        _totalsBar.BorderThickness = new Thickness(1);
-        _totalsBar.Visibility = Visibility.Collapsed;
-        _totals.FontWeight = FontWeights.Bold;
-        _totalsBar.Child = _totals;
-        Grid.SetRow(_totalsBar, 2);
-        _root.Children.Add(_totalsBar);
-
-        _status.Margin = new Thickness(0, 3, 0, 0);
-        _status.FontSize = ShouTech.App.Services.VisuId.ResolveFontSize(10);
-        _status.Opacity = 0.75;
-        Grid.SetRow(_status, 3);
-        _root.Children.Add(_status);
-
-        // Action bar at the BOTTOM of the window (layout rule): the report
-        // commands (Refresh / Columns / Export / Print) live under the status
-        // line instead of in the title row.
-        // Explorer-style bottom command bar: flat, transparent, subtle 1px top divider.
-        var actionBar = new Border
+        foreach (var button in new[] { _columns, _preview, _exportExcel, _exportPdf, _refresh, _close })
         {
-            Child = toolbar,
-            BorderThickness = new Thickness(0, 1, 0, 0),
-            Padding = new Thickness(0, 6, 0, 0),
-            Margin = new Thickness(0, 6, 0, 0)
+            button.Width = 34;
+            button.Height = ShouTech.App.Services.VisuId.FieldHeight;
+            button.Padding = new Thickness(2);
+            button.Margin = new Thickness(3, 0, 0, 0);
+            button.SetResourceReference(StyleProperty, "VisuButtonStyle");
+        }
+        _columns.Content = "☷";
+        _columns.Click += OnColumnsClick;
+        _preview.Content = "▣";
+        _preview.Click += OnPreviewClick;
+        _exportExcel.Content = "X";
+        _exportExcel.Click += (_, _) =>
+        {
+            if (_data == null || _data.Rows.Count == 0) { ShowInfo("Report.NoData"); return; }
+            XptServ.ExportExcel(this, BuildExportModel());
         };
-        actionBar.SetResourceReference(Border.BorderBrushProperty, "BorderBrush");
-        Grid.SetRow(actionBar, 4);
-        _root.Children.Add(actionBar);
+        _exportPdf.Content = "PDF";
+        _exportPdf.Width = 42;
+        _exportPdf.Click += (_, _) =>
+        {
+            if (_data == null || _data.Rows.Count == 0) { ShowInfo("Report.NoData"); return; }
+            XptServ.ExportPdf(this, BuildExportModel());
+        };
+        _refresh.Content = "↻";
+        _refresh.Click += async (_, _) => await RefreshAsync();
+        _close.Content = "×";
+        _close.Click += (_, _) => Close();
+        _gridLines.Content = "▦";
+        _gridLines.VerticalAlignment = VerticalAlignment.Center;
+        _gridLines.Margin = new Thickness(5, 0, 3, 0);
+        _gridLines.IsThreeState = false;
+        _gridLines.Checked += (_, _) => _grid.GridLinesVisibility = DataGridGridLinesVisibility.All;
+        _gridLines.Unchecked += (_, _) => _grid.GridLinesVisibility = DataGridGridLinesVisibility.None;
+
+        var commandRow = new Grid { Margin = new Thickness(0, 5, 0, 0) };
+        commandRow.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(7, GridUnitType.Star) });
+        commandRow.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(3, GridUnitType.Star) });
+        var searchAndStatus = new Grid();
+        searchAndStatus.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        searchAndStatus.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        Grid.SetColumn(_search, 0);
+        searchAndStatus.Children.Add(_search);
+        Grid.SetColumn(_status, 1);
+        searchAndStatus.Children.Add(_status);
+        Grid.SetColumn(searchAndStatus, 0);
+        commandRow.Children.Add(searchAndStatus);
+
+        var commands = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right };
+        commands.Children.Add(_columns);
+        commands.Children.Add(_gridLines);
+        commands.Children.Add(_preview);
+        commands.Children.Add(_exportExcel);
+        commands.Children.Add(_exportPdf);
+        commands.Children.Add(_refresh);
+        commands.Children.Add(_close);
+        Grid.SetColumn(commands, 1);
+        commandRow.Children.Add(commands);
+        Grid.SetRow(commandRow, 3);
+        _root.Children.Add(commandRow);
 
         Content = _root;
+        ConfigureFilterLayout();
+    }
+
+    private void ConfigureFilterLayout()
+    {
+        _reportBody.Children.Clear();
+        _reportBody.RowDefinitions.Clear();
+        _reportBody.ColumnDefinitions.Clear();
+        if (UseAdvancedFilterPanel && _def?.Filters.Count > 0)
+        {
+            _reportBody.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            _reportBody.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            _filterHost.Width = 286;
+            _filterHost.MinWidth = 238;
+            _filterHost.MaxWidth = 330;
+            _filterHost.Padding = new Thickness(10, 8, 10, 8);
+            _filterHost.BorderThickness = new Thickness(1);
+            Grid.SetColumn(_filterHost, 0);
+            Grid.SetColumn(_reportSurface, 1);
+            _reportSurface.Margin = new Thickness(10, 0, 0, 0);
+        }
+        else
+        {
+            _reportBody.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+            _reportBody.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
+            _filterHost.Width = double.NaN;
+            _filterHost.MinWidth = 0;
+            _filterHost.MaxWidth = double.PositiveInfinity;
+            _filterHost.Padding = new Thickness(4, 2, 4, 2);
+            _filterHost.BorderThickness = new Thickness(0);
+            Grid.SetRow(_filterHost, 0);
+            Grid.SetRow(_reportSurface, 1);
+            _reportSurface.Margin = new Thickness(0, 4, 0, 0);
+        }
+        _reportBody.Children.Add(_filterHost);
+        _reportBody.Children.Add(_reportSurface);
     }
 
     private void ConfigureGrid()
@@ -336,10 +379,19 @@ public abstract class RptBase : BaseWin
         _filterHost.Visibility = _def!.Filters.Count == 0
             ? Visibility.Collapsed
             : Visibility.Visible;
+        ConfigureFilterLayout();
 
         if (_def.Filters.Count == 0)
         {
             _filterHost.Child = _filterBar;
+            return;
+        }
+
+        if (!UseAdvancedFilterPanel)
+        {
+            var compactIndex = 0;
+            foreach (var filter in _def.Filters)
+                AddFilterField(_filterBar, compactIndex++, filter);
             return;
         }
 
@@ -1083,9 +1135,13 @@ public abstract class RptBase : BaseWin
         _def ??= BuildDefinition();
         Title = $"{T(_def.TitleTextKey)} - {CurrentCompanyDisplay}";
         _title.Text = T(_def.TitleTextKey);
-        _refresh.Content = T("Common.Refresh");
-        _preview.Content = T("Common.Preview");
-        _print.Content = T("Common.Print");
+        _columns.ToolTip = T("Report.Columns");
+        _gridLines.ToolTip = T("Report.GridLines");
+        _preview.ToolTip = T("Common.Preview");
+        _exportExcel.ToolTip = T("Report.ExportExcel");
+        _exportPdf.ToolTip = T("Report.ExportPdf");
+        _refresh.ToolTip = T("Common.Refresh");
+        _close.ToolTip = T("Common.Close");
         _reportTab.Header = T("Analysis.ReportTab");
         _analysisTab.Header = T("Analysis.Title");
         _analysis.RefreshLocalization();
