@@ -762,7 +762,6 @@ public static class RptQuery
               ON m.company_id = s.company_id AND m.material_id = s.material_id
             WHERE s.company_id = $company AND CAST(s.is_deleted AS TEXT) IN ('0', 'false')
               AND ($mat = '' OR LOWER(COALESCE(m.code, '')) LIKE '%' || LOWER($mat) || '%'
-                   OR LOWER(COALESCE(m.name, '')) LIKE '%' || LOWER($mat) || '%'
                    OR LOWER(COALESCE(m.name, '')) LIKE '%' || LOWER($mat) || '%')
               AND ($group = '' OR COALESCE(m.itm_grp_code, '') = $group)
               AND (
