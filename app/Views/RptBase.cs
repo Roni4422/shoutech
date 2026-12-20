@@ -54,7 +54,8 @@ public abstract class RptBase : BaseWin
     private readonly Button _refresh = new();
     private readonly TextBox _search = new();
     private int _searchCursor = -1;
-    private DataGridCell? _highlightedCell;
+    private DataGridRow? _highlightedRow;
+    private readonly List<DataGridCell> _highlightedCells = new();
     private readonly Button _print = new();
     private readonly Button _preview = new();
     private readonly Border _filterHost = new();
@@ -735,29 +736,48 @@ public abstract class RptBase : BaseWin
 
     private void HighlightSearchCell(int rowIndex, int columnIndex)
     {
-        if (rowIndex < 0 || rowIndex >= _grid.Items.Count ||
-            columnIndex < 0 || columnIndex >= _grid.Columns.Count)
+        if (rowIndex < 0 || rowIndex >= _grid.Items.Count)
             return;
         var row = _grid.ItemContainerGenerator.ContainerFromIndex(rowIndex) as DataGridRow;
         if (row is null) return;
+
+        _highlightedRow = row;
+        var highlight = new SolidColorBrush(Color.FromRgb(255, 235, 120));
+        var border = new SolidColorBrush(Color.FromRgb(190, 145, 20));
+        row.Background = highlight;
+        row.Foreground = Brushes.Black;
+
         var presenter = FindVisualChild<DataGridCellsPresenter>(row);
-        var cell = presenter?.ItemContainerGenerator.ContainerFromIndex(columnIndex) as DataGridCell;
-        if (cell is null) return;
-        _highlightedCell = cell;
-        cell.Background = new SolidColorBrush(Color.FromRgb(255, 235, 120));
-        cell.Foreground = Brushes.Black;
-        cell.BorderBrush = new SolidColorBrush(Color.FromRgb(190, 145, 20));
-        cell.BorderThickness = new Thickness(1);
+        if (presenter is null) return;
+        for (var index = 0; index < _grid.Columns.Count; index++)
+        {
+            if (presenter.ItemContainerGenerator.ContainerFromIndex(index) is not DataGridCell cell)
+                continue;
+            _highlightedCells.Add(cell);
+            cell.Background = highlight;
+            cell.Foreground = Brushes.Black;
+            cell.BorderBrush = border;
+            cell.BorderThickness = new Thickness(0, 1, 0, 1);
+        }
     }
 
     private void ClearSearchHighlight()
     {
-        if (_highlightedCell is null) return;
-        _highlightedCell.ClearValue(DataGridCell.BackgroundProperty);
-        _highlightedCell.ClearValue(Control.ForegroundProperty);
-        _highlightedCell.ClearValue(Control.BorderBrushProperty);
-        _highlightedCell.ClearValue(Control.BorderThicknessProperty);
-        _highlightedCell = null;
+        if (_highlightedRow is not null)
+        {
+            _highlightedRow.ClearValue(Control.BackgroundProperty);
+            _highlightedRow.ClearValue(Control.ForegroundProperty);
+            _highlightedRow = null;
+        }
+
+        foreach (var cell in _highlightedCells)
+        {
+            cell.ClearValue(DataGridCell.BackgroundProperty);
+            cell.ClearValue(Control.ForegroundProperty);
+            cell.ClearValue(Control.BorderBrushProperty);
+            cell.ClearValue(Control.BorderThicknessProperty);
+        }
+        _highlightedCells.Clear();
     }
 
     private static T? FindVisualChild<T>(DependencyObject parent) where T : DependencyObject
