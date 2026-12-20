@@ -128,6 +128,7 @@ public sealed record DepreciationDraft
 {
     public required AssetDepreciationBook Book { get; init; }
     public required IReadOnlyList<DepreciationDraftLine> Lines { get; init; }
+    public IReadOnlyList<DepreciationAssetNode> Assets { get; init; } = Array.Empty<DepreciationAssetNode>();
     public decimal TotalCalculated => Lines.Sum(x => x.CalculatedAmount);
     public decimal TotalRevised => Lines.Sum(x => x.RevisedAmount);
     public decimal TotalOpeningCost => Lines.Sum(x => x.Cost);

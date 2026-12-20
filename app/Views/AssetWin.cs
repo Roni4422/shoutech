@@ -530,7 +530,7 @@ public sealed class AssetWin : BaseWin
                 throw new InvalidOperationException(T("Assets.BasisNotConfigured"));
 
             var priorRuns = await _service.GetArchivedDepreciationRunsAsync(CurrentCompanyCode, basis.ToString(), start);
-            _priorRunId = priorRuns.FirstOrDefault()?.RunId;
+            _priorRunId = priorRuns.Count > 0 ? priorRuns[0].RunId : null;
             var assets = await _service.GetAllAsync(CurrentCompanyCode);
             var nodes = new List<DepreciationAssetNode>();
             var selectedMethod = _reportMethod.SelectedValue is AssetDepreciationMethod methodOverride ? methodOverride : (AssetDepreciationMethod?)null;
@@ -597,7 +597,8 @@ public sealed class AssetWin : BaseWin
 
             if (_draftApproved && !_draftArchived)
                 throw new InvalidOperationException(T("Assets.RunLocked"));
-            _draft = AssetDepreciationEngine.Calculate(BuildDepreciationBook(start, end, basis), nodes);
+            _draft = AssetDepreciationEngine.Calculate(BuildDepreciationBook(start, end, basis), nodes)
+                with { Assets = nodes };
             if (!_draftRunId.HasValue || _draftApproved || _draftArchived || _draftPosted || _draftReversed)
                 _draftRunId = Guid.NewGuid();
             _draftSaved = false;
@@ -675,10 +676,20 @@ public sealed class AssetWin : BaseWin
                 Status = "Draft",
                 ProfileId = _profileId,
                 SourceRunId = _priorRunId,
-                SettingsJson = JsonSerializer.Serialize(_draft.Book),
+                SettingsJson = JsonSerializer.Serialize(new
+                {
+                    Book = _draft.Book,
+                    Method = _reportMethod.SelectedValue,
+                    RateSource = _rateSource.SelectedValue,
+                    AnnualRate = ParseDecimal(_annualRate.Text),
+                    ProductionUnits = ParseDecimal(_productionUnits.Text),
+                    ExpectedProductionUnits = ParseDecimal(_expectedProductionUnits.Text),
+                    ManualAmount = ParseDecimal(_manualAmount.Text)
+                }),
                 SnapshotJson = JsonSerializer.Serialize(new
                 {
                     Book = _draft.Book,
+                    Assets = _draft.Assets,
                     TotalCalculated = _draft.TotalCalculated,
                     TotalRevised = _draft.TotalRevised,
                     TotalClosingBookValue = _draft.TotalClosingBookValue,
@@ -899,7 +910,7 @@ public sealed class AssetWin : BaseWin
                 throw new InvalidOperationException(T("Assets.ReversalReasonRequired"));
             if (!AppHost.Permissions.Has(PermCat.Assets.Update))
                 throw new InvalidOperationException(T("Assets.PermissionDenied"));
-            if (!DlgSvc.ConfirmDestructive(this, T("Assets.ConfirmReverseRun"), Title))
+            if (!DlgSvc.ConfirmDestructive(this, T("Assets.ConfirmReverseRun"), Title, "Assets.ReverseRun", "Reverse journal"))
                 return;
             await _service.ReverseDepreciationRunAsync(CurrentCompanyCode, _draftRunId.Value, _revisionReason.Text, CurrentUserId);
             _draftApproved = false;
@@ -955,8 +966,24 @@ public sealed class AssetWin : BaseWin
         {
             var run = await _service.GetDepreciationRunAsync(CurrentCompanyCode, runId)
                 ?? throw new InvalidOperationException(T("Assets.RunNotFound"));
-            var book = JsonSerializer.Deserialize<AssetDepreciationBook>(run.SettingsJson)
+            using var savedSettings = JsonDocument.Parse(run.SettingsJson);
+            var settingsRoot = savedSettings.RootElement;
+            var bookElement = settingsRoot.TryGetProperty("Book", out var savedBook) ? savedBook : settingsRoot;
+            var book = JsonSerializer.Deserialize<AssetDepreciationBook>(bookElement.GetRawText())
                 ?? throw new InvalidOperationException(T("Assets.InvalidSavedSettings"));
+            if (settingsRoot.TryGetProperty("Method", out var savedMethod))
+                _reportMethod.SelectedValue = savedMethod.ValueKind == JsonValueKind.Number
+                    ? (AssetDepreciationMethod?)savedMethod.GetInt32() : null;
+            if (settingsRoot.TryGetProperty("RateSource", out var savedRateSource) && savedRateSource.ValueKind == JsonValueKind.Number)
+                _rateSource.SelectedValue = (DepreciationRateSource)savedRateSource.GetInt32();
+            if (settingsRoot.TryGetProperty("AnnualRate", out var savedAnnualRate))
+                _annualRate.Text = savedAnnualRate.GetDecimal().ToString(CultureInfo.CurrentCulture);
+            if (settingsRoot.TryGetProperty("ProductionUnits", out var savedProductionUnits))
+                _productionUnits.Text = savedProductionUnits.GetDecimal().ToString(CultureInfo.CurrentCulture);
+            if (settingsRoot.TryGetProperty("ExpectedProductionUnits", out var savedExpectedUnits))
+                _expectedProductionUnits.Text = savedExpectedUnits.GetDecimal().ToString(CultureInfo.CurrentCulture);
+            if (settingsRoot.TryGetProperty("ManualAmount", out var savedManualAmount))
+                _manualAmount.Text = savedManualAmount.GetDecimal().ToString(CultureInfo.CurrentCulture);
             _draft = new DepreciationDraft
             {
                 Book = book,

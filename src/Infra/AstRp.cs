@@ -617,7 +617,8 @@ public sealed class AssetRepository : IAssetRepository
                 throw new InvalidOperationException("Only an approved depreciation run can be posted.");
 
             using var settings = JsonDocument.Parse(settingsJson);
-            var root = settings.RootElement;
+            var settingsRoot = settings.RootElement;
+            var root = settingsRoot.TryGetProperty("Book", out var savedBook) ? savedBook : settingsRoot;
             var assetCostAccount = root.TryGetProperty("AssetCostAccountCode", out var assetAccount) ? assetAccount.GetString() : null;
             var accumulatedAccount = root.TryGetProperty("AccumulatedDepreciationAccountCode", out var accumulated) ? accumulated.GetString() : null;
             var expenseAccount = root.TryGetProperty("DepreciationExpenseAccountCode", out var expense) ? expense.GetString() : null;
