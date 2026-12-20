@@ -3,6 +3,8 @@ using System.Collections.Generic;
 using System.Data.Common;
 using System.Globalization;
 using System.Linq;
+using System.Threading;
+using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
 using Microsoft.Data.Sqlite;
@@ -35,7 +37,12 @@ public sealed class PosInvoiceLookupWin : BaseWin
     private readonly Button _open = new();
     private readonly Button _print = new();
     private readonly Button _close = new();
+    private readonly Button _more = new();
     private List<SaleRow> _rows = new();
+    private CancellationTokenSource? _refreshCts;
+    private int _offset;
+    private bool _hasMore;
+    private const int PageSize = 100;
     private bool _canEdit;
     private bool _canPrint;
 
@@ -49,6 +56,12 @@ public sealed class PosInvoiceLookupWin : BaseWin
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
         BuildUi();
         Loaded += OnLoaded;
+        Closed += (_, _) =>
+        {
+            _refreshCts?.Cancel();
+            _refreshCts?.Dispose();
+            _refreshCts = null;
+        };
     }
 
     private void BuildUi()
@@ -83,7 +96,11 @@ public sealed class PosInvoiceLookupWin : BaseWin
         searchRow.Children.Add(label);
         searchRow.Children.Add(_search);
         _search.ToolTip = L("PosLookup.SearchTip", "Search POS invoices by invoice number");
-        _search.TextChanged += (_, _) => RefreshRows();
+        _search.TextChanged += (_, _) => ScheduleRefreshRows();
+        StyleAction(_more, "Common.LoadMore", "Load more");
+        _more.Click += async (_, _) => await RefreshRowsAsync(reset: false);
+        _more.IsEnabled = false;
+        searchRow.Children.Add(_more);
         DockPanel.SetDock(searchRow, Dock.Top);
         content.Children.Add(searchRow);
 
@@ -126,7 +143,7 @@ public sealed class PosInvoiceLookupWin : BaseWin
         ApplyLocalizedText();
     }
 
-    private void OnLoaded(object? sender, RoutedEventArgs e)
+    private async void OnLoaded(object? sender, RoutedEventArgs e)
     {
         if (!AppHost.Permissions.HasDoc(PermCat.Documents.PosView, PermCat.Pos.ReportsView))
         {
@@ -138,7 +155,7 @@ public sealed class PosInvoiceLookupWin : BaseWin
         _canEdit = AppHost.Permissions.Has(PermCat.Documents.PosUpdate);
         _canPrint = AppHost.Permissions.HasDoc(PermCat.Documents.PosPrint, PermCat.Pos.ReportsView);
         _print.IsEnabled = _canPrint;
-        RefreshRows();
+        await RefreshRowsAsync();
         _search.Focus();
     }
 
@@ -150,10 +167,30 @@ public sealed class PosInvoiceLookupWin : BaseWin
         _close.Content = L("Common.Close", "Close");
     }
 
-    private void RefreshRows()
+    private void ScheduleRefreshRows()
+        => _ = RefreshRowsAsync(reset: true, debounce: true);
+
+    private async Task RefreshRowsAsync(bool reset = true, bool debounce = false)
     {
+        _refreshCts?.Cancel();
+        _refreshCts?.Dispose();
+        var cts = _refreshCts = new CancellationTokenSource();
+        var token = cts.Token;
+
+        if (reset)
+        {
+            _offset = 0;
+            _hasMore = false;
+            _rows = new List<SaleRow>();
+            _grid.ItemsSource = _rows;
+        }
+
+        _more.IsEnabled = false;
         try
         {
+            if (debounce)
+                await Task.Delay(220, token);
+
             var company = AppState.CurrentCompanyCode ?? string.Empty;
             if (string.IsNullOrWhiteSpace(company))
             {
@@ -163,14 +200,20 @@ public sealed class PosInvoiceLookupWin : BaseWin
                 return;
             }
 
-            using var connection = OpenConnection();
-            var companyGuid = ResolveCompanyGuid(connection);
-            using var command = connection.CreateCommand();
+            var connectionString = DatabaseRuntime.GetConnectionString();
+            if (string.IsNullOrWhiteSpace(connectionString))
+                throw new InvalidOperationException("The active company database connection is not configured.");
+
+            await using var connection = CreateConnection(connectionString);
+            await connection.OpenAsync(token);
+            var companyGuid = await ResolveCompanyGuidAsync(connection, token);
+            await using var command = connection.CreateCommand();
             var isPostgreSql = DatabaseRuntime.IsPostgreSql();
             var dateFilter = isPostgreSql
-                ? "CAST(d.doc_date AS DATE) BETWEEN CAST(@from AS DATE) AND CAST(@to AS DATE)"
-                : "date(d.doc_date) BETWEEN date(@from) AND date(@to)";
+                ? "d.doc_date >= CAST(@from AS DATE) AND d.doc_date < CAST(@to AS DATE)"
+                : "d.doc_date >= @from AND d.doc_date < @to";
             var notDeleted = isPostgreSql ? "d.is_deleted = FALSE" : "d.is_deleted = 0";
+            var searchOperator = isPostgreSql ? "ILIKE" : "LIKE";
             command.CommandText = $"""
                 SELECT d.doc_id, d.doc_no, d.doc_kind, d.created_at,
                        COALESCE(d.party_name, ''), d.grand_total, d.status
@@ -180,22 +223,25 @@ public sealed class PosInvoiceLookupWin : BaseWin
                   AND {notDeleted}
                   AND d.doc_kind = 'POS'
                   AND {dateFilter}
-                  AND (@search = '' OR LOWER(d.doc_no) LIKE LOWER(@pattern))
-                ORDER BY d.created_at DESC, d.doc_id DESC;
+                  AND (@search = '' OR d.doc_no {searchOperator} @pattern)
+                ORDER BY d.created_at DESC, d.doc_id DESC
+                LIMIT @take OFFSET @offset;
                 """;
             Add(command, "@company", company);
             Add(command, "@guid", companyGuid);
             Add(command, "@from", DateTime.Today.AddDays(-1).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
-            Add(command, "@to", DateTime.Today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
+            Add(command, "@to", DateTime.Today.AddDays(1).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
             var search = _search.Text.Trim();
             Add(command, "@search", search);
-            Add(command, "@pattern", $"%{search}%");
+            Add(command, "@pattern", $"{search}%");
+            Add(command, "@take", PageSize + 1);
+            Add(command, "@offset", _offset);
 
-            var rows = new List<SaleRow>();
-            using var reader = command.ExecuteReader();
-            while (reader.Read())
+            var page = new List<SaleRow>(PageSize + 1);
+            await using var reader = await command.ExecuteReaderAsync(token);
+            while (await reader.ReadAsync(token))
             {
-                rows.Add(new SaleRow(
+                page.Add(new SaleRow(
                     Convert.ToInt64(reader.GetValue(0), CultureInfo.InvariantCulture),
                     Convert.ToString(reader.GetValue(1), CultureInfo.CurrentCulture) ?? string.Empty,
                     Convert.ToString(reader.GetValue(2), CultureInfo.CurrentCulture) ?? string.Empty,
@@ -205,21 +251,47 @@ public sealed class PosInvoiceLookupWin : BaseWin
                     Convert.ToString(reader.GetValue(6), CultureInfo.CurrentCulture) ?? string.Empty));
             }
 
-            _rows = rows;
+            token.ThrowIfCancellationRequested();
+            _hasMore = page.Count > PageSize;
+            if (_hasMore)
+                page.RemoveAt(page.Count - 1);
+
+            _rows.AddRange(page);
+            _offset += page.Count;
             _grid.ItemsSource = null;
             _grid.ItemsSource = _rows;
-            if (_rows.Count > 0)
+            if (_rows.Count > 0 && _grid.SelectedIndex < 0)
                 _grid.SelectedIndex = 0;
-            _status.Text = _rows.Count.ToString(CultureInfo.CurrentCulture);
+
+            _more.IsEnabled = _hasMore;
+            _status.Text = _hasMore
+                ? $"{_rows.Count.ToString(CultureInfo.CurrentCulture)} · {L("PosLookup.MoreAvailable", "More results available")}"
+                : _rows.Count.ToString(CultureInfo.CurrentCulture);
+        }
+        catch (OperationCanceledException) when (token.IsCancellationRequested)
+        {
         }
         catch (Exception ex)
         {
-            AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "PosInvoiceLookupWin.RefreshRows");
-            _status.Text = ex.Message;
+            if (!token.IsCancellationRequested)
+            {
+                AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "PosInvoiceLookupWin.RefreshRowsAsync");
+                _status.Text = ex.Message;
+            }
+        }
+        finally
+        {
+            if (ReferenceEquals(_refreshCts, cts))
+            {
+                _more.IsEnabled = _hasMore;
+                _refreshCts = null;
+                cts.Dispose();
+            }
         }
     }
 
-    private void OpenSelected()
+
+    private async void OpenSelected()
     {
         if (_grid.SelectedItem is not SaleRow row)
         {
@@ -242,7 +314,7 @@ public sealed class PosInvoiceLookupWin : BaseWin
             if (_canEdit && !isDraft)
                 _status.Text = L("PosLookup.PostedReadOnly", "Posted POS invoices are protected. Use the authorized correction or reversal workflow.");
             viewer.ShowDialog();
-            RefreshRows();
+            await RefreshRowsAsync();
         }
         catch (Exception ex)
         {
@@ -323,6 +395,17 @@ public sealed class PosInvoiceLookupWin : BaseWin
         return result;
     }
 
+    private static async Task<string> ResolveCompanyGuidAsync(DbConnection connection, CancellationToken ct)
+    {
+        await using var command = connection.CreateCommand();
+        command.CommandText = "SELECT company_id FROM companies WHERE company_code = @company;";
+        Add(command, "@company", AppState.CurrentCompanyCode ?? string.Empty);
+        var value = await command.ExecuteScalarAsync(ct);
+        return value is null or DBNull
+            ? AppState.CurrentCompanyCode ?? string.Empty
+            : Convert.ToString(value, CultureInfo.InvariantCulture) ?? AppState.CurrentCompanyCode ?? string.Empty;
+    }
+
     private static string ResolveCompanyGuid(DbConnection connection)
     {
         using var command = connection.CreateCommand();
@@ -333,6 +416,11 @@ public sealed class PosInvoiceLookupWin : BaseWin
             ? AppState.CurrentCompanyCode ?? string.Empty
             : Convert.ToString(value, CultureInfo.InvariantCulture) ?? AppState.CurrentCompanyCode ?? string.Empty;
     }
+
+    private static DbConnection CreateConnection(string connectionString)
+        => DatabaseRuntime.IsPostgreSql()
+            ? new NpgsqlConnection(connectionString)
+            : new SqliteConnection(DatabaseRuntime.NormalizeSqliteConnectionString(connectionString));
 
     private static DbConnection OpenConnection()
     {
