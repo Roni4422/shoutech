@@ -316,7 +316,7 @@ public sealed class MatListWin : RptBase
             };
         }
 
-        var materials = await Task.Run(() => MatRepo.SearchList(search), ct);
+        var materials = await MatRepo.SearchListAsync(search, ct).ConfigureAwait(true);
         var rows = materials
             .Select(material => (IReadOnlyDictionary<string, object?>)new Dictionary<string, object?>
             {
