@@ -221,17 +221,39 @@ public sealed class PosInvoiceLookupWin : BaseWin
                 ? string.Empty
                 : "AND (d.created_at < @cursorCreatedAt OR (d.created_at = @cursorCreatedAt AND d.doc_id < @cursorDocId))";
             command.CommandText = $"""
-                SELECT d.doc_id, d.doc_no, d.doc_kind, d.created_at,
-                       COALESCE(d.party_name, ''), d.grand_total, d.status
-                FROM sales_documents d
-                WHERE (d.company_id = @company OR d.company_id = @guid)
-                  AND d.pos_session_id IS NOT NULL
-                  AND {notDeleted}
-                  AND d.doc_kind = 'POS'
-                  AND {dateFilter}
-                  AND (@search = '' OR d.doc_no {searchOperator} @pattern)
-                  {cursorFilter}
-                ORDER BY d.created_at DESC, d.doc_id DESC
+                WITH company_documents AS (
+                    SELECT d.doc_id, d.doc_no, d.doc_kind, d.created_at,
+                           COALESCE(d.party_name, '') AS party_name, d.grand_total, d.status
+                    FROM sales_documents d
+                    WHERE d.company_id = @company
+                      AND d.pos_session_id IS NOT NULL
+                      AND {notDeleted}
+                      AND d.doc_kind = 'POS'
+                      AND {dateFilter}
+                      AND (@search = '' OR d.doc_no {searchOperator} @pattern)
+                      {cursorFilter}
+                    ORDER BY d.created_at DESC, d.doc_id DESC
+                    LIMIT @take
+                ),
+                guid_documents AS (
+                    SELECT d.doc_id, d.doc_no, d.doc_kind, d.created_at,
+                           COALESCE(d.party_name, '') AS party_name, d.grand_total, d.status
+                    FROM sales_documents d
+                    WHERE d.company_id = @guid
+                      AND @guid <> @company
+                      AND d.pos_session_id IS NOT NULL
+                      AND {notDeleted}
+                      AND d.doc_kind = 'POS'
+                      AND {dateFilter}
+                      AND (@search = '' OR d.doc_no {searchOperator} @pattern)
+                      {cursorFilter}
+                    ORDER BY d.created_at DESC, d.doc_id DESC
+                    LIMIT @take
+                )
+                SELECT * FROM company_documents
+                UNION ALL
+                SELECT * FROM guid_documents
+                ORDER BY created_at DESC, doc_id DESC
                 LIMIT @take;
                 """;
             Add(command, "@company", company);
