@@ -364,6 +364,49 @@ public class CashJournalWin : RptBase
             $"The source type '{sourceType}' does not have a registered document opener.");
     }
 
+    protected override void AddRowContextActions(
+        System.Windows.Controls.ContextMenu menu,
+        IReadOnlyDictionary<string, object?> row)
+    {
+        AddCopyAction(menu, row, "SourceDocumentNo", T("Reports.Col.DocNo"));
+        AddCopyAction(menu, row, "JournalNo", T("Reports.Col.JournalNo"));
+        AddCopyAction(menu, row, "Reference", T("Reports.Col.Reference"));
+    }
+
+    private static void AddCopyAction(
+        System.Windows.Controls.ContextMenu menu,
+        IReadOnlyDictionary<string, object?> row,
+        string fieldKey,
+        string fieldLabel)
+    {
+        if (!row.TryGetValue(fieldKey, out var value) || value is null)
+            return;
+
+        var text = Convert.ToString(value, CultureInfo.InvariantCulture);
+        if (string.IsNullOrWhiteSpace(text))
+            return;
+
+        var item = new System.Windows.Controls.MenuItem
+        {
+            Header = $"{T("Common.Copy")} {fieldLabel}"
+        };
+        item.Click += (_, _) =>
+        {
+            try
+            {
+                System.Windows.Clipboard.SetText(text);
+            }
+            catch (Exception ex)
+            {
+                AppHost.Errors.Report(
+                    ErrorCodes.NonFatalInternalFailure,
+                    ex,
+                    "CashJournalWin.CopyRowValue");
+            }
+        };
+        menu.Items.Add(item);
+    }
+
     protected override RptDef BuildDefinition() => MoneyJournalDefinition(
         "Reports.CashJournal", "CashJournal", "Cashbox",
         "Reports.Filter.Cashbox", RptQuery.CashboxChoices());
