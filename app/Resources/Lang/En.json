@@ -3407,6 +3407,9 @@
     "PostDepreciation": "Post Depreciation",
     "DepreciationPosted": "Depreciation posted to the general ledger: {0}",
     "DepreciationNone": "No new depreciation to post for this asset.",
+    "ProfileLoaded": "Loaded saved depreciation profile: {0}",
+    "ArchivedReferenceCount": "Archived {0} depreciation run(s) as prior-year references.",
+    "ReturnToCurrentRun": "Return to current run",
     "WorkspaceTitle": "Fixed assets and depreciation workspace"
   },
   "MasterCards": {

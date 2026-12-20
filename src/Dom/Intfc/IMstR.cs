@@ -160,9 +160,11 @@ public interface IAssetRepository
     /// number, or null when nothing remains to post (Step 3, AST-01).</summary>
     Task<string?> PostDepreciationAsync(string companyId, Guid assetId, decimal accumulatedDepreciation, DateOnly asOf, string userId, CancellationToken cancellationToken = default);
     Task SaveDepreciationProfileAsync(string companyId, AssetDepreciationProfile profile, string userId, CancellationToken cancellationToken = default);
+    Task<AssetDepreciationProfile?> GetDefaultDepreciationProfileAsync(string companyId, string basis, string userId, CancellationToken cancellationToken = default);
     Task SaveDepreciationRunAsync(string companyId, AssetDepreciationRunRecord run, string userId, CancellationToken cancellationToken = default);
     Task ApproveDepreciationRunAsync(string companyId, Guid runId, string userId, CancellationToken cancellationToken = default);
     Task ArchiveDepreciationRunAsync(string companyId, Guid runId, Guid? sourceRunId, string userId, CancellationToken cancellationToken = default);
+    Task<int> ArchivePostedDepreciationRunsAsync(string companyId, DateOnly periodStart, DateOnly periodEnd, string userId, CancellationToken cancellationToken = default);
     Task<IReadOnlyList<AssetDepreciationRunRecord>> GetArchivedDepreciationRunsAsync(string companyId, string basis, DateOnly beforeDate, CancellationToken cancellationToken = default);
     Task<AssetDepreciationRunRecord?> GetDepreciationRunAsync(string companyId, Guid runId, CancellationToken cancellationToken = default);
     Task<IReadOnlyList<KeyValuePair<string, string>>> GetDepreciationPostingAccountsAsync(string companyId, CancellationToken cancellationToken = default);

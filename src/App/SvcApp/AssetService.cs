@@ -59,6 +59,14 @@ public sealed class AssetService
         return _repository.SaveDepreciationProfileAsync(companyId, profile, RequireUser(userId), cancellationToken);
     }
 
+    public Task<AssetDepreciationProfile?> GetDefaultDepreciationProfileAsync(string companyId, string basis, string userId, CancellationToken cancellationToken = default)
+    {
+        RequireCompany(companyId);
+        if (string.IsNullOrWhiteSpace(basis) || string.IsNullOrWhiteSpace(userId))
+            throw new ArgumentException("A depreciation basis and current user are required.");
+        return _repository.GetDefaultDepreciationProfileAsync(companyId, basis, RequireUser(userId), cancellationToken);
+    }
+
     public Task SaveDepreciationRunAsync(string companyId, AssetDepreciationRunRecord run, string userId, CancellationToken cancellationToken = default)
     {
         RequireCompany(companyId);
@@ -79,6 +87,14 @@ public sealed class AssetService
         if (runId == Guid.Empty || sourceRunId == runId)
             throw new ArgumentException("A valid depreciation run reference is required.", nameof(runId));
         return _repository.ArchiveDepreciationRunAsync(companyId, runId, sourceRunId, RequireUser(userId), cancellationToken);
+    }
+
+    public Task<int> ArchivePostedDepreciationRunsAsync(string companyId, DateOnly periodStart, DateOnly periodEnd, string userId, CancellationToken cancellationToken = default)
+    {
+        RequireCompany(companyId);
+        if (periodEnd < periodStart)
+            throw new ArgumentException("The fiscal year end must not precede its start.");
+        return _repository.ArchivePostedDepreciationRunsAsync(companyId, periodStart, periodEnd, RequireUser(userId), cancellationToken);
     }
 
     public Task<IReadOnlyList<AssetDepreciationRunRecord>> GetArchivedDepreciationRunsAsync(

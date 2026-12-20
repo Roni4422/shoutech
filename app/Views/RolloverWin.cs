@@ -217,7 +217,25 @@ public sealed class RolloverWin : BaseWin
             if (!DlgSvc.ConfirmDestructive(this, T("Rollover.ConfirmClose"), Title))
                 return;
             await _service.CloseFiscalYearAsync(CurrentCompanyCode, row.Id, CurrentUserId);
-            MessageBox.Show(this, T("Rollover.ClosedOk"), Title, MessageBoxButton.OK, MessageBoxImage.Information);
+            var archivedRuns = 0;
+            try
+            {
+                if (AppHost.Assets is not null)
+                    archivedRuns = await AppHost.Assets.ArchivePostedDepreciationRunsAsync(
+                        CurrentCompanyCode,
+                        DateOnly.Parse(row.StartDate, CultureInfo.InvariantCulture),
+                        DateOnly.Parse(row.EndDate, CultureInfo.InvariantCulture),
+                        CurrentUserId);
+            }
+            catch (Exception archiveError)
+            {
+                AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, archiveError, "RolloverWin.ArchiveDepreciationReferences");
+                MessageBox.Show(this, archiveError.Message, Title, MessageBoxButton.OK, MessageBoxImage.Warning);
+            }
+            var closedMessage = T("Rollover.ClosedOk");
+            if (archivedRuns > 0)
+                closedMessage += Environment.NewLine + T("Assets.ArchivedReferenceCount").Replace("{0}", archivedRuns.ToString(CultureInfo.CurrentCulture), StringComparison.Ordinal);
+            MessageBox.Show(this, closedMessage, Title, MessageBoxButton.OK, MessageBoxImage.Information);
             await RefreshAsync();
         }
         catch (Exception ex)

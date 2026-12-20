@@ -3508,6 +3508,9 @@
     "PostDepreciation": "ترحيل الإهلاك",
     "DepreciationPosted": "تم ترحيل الإهلاك إلى دفتر الأستاذ العام: {0}",
     "DepreciationNone": "لا يوجد إهلاك جديد لترحيله لهذا الأصل.",
+    "ProfileLoaded": "تم تحميل إعدادات الإهلاك المحفوظة: {0}",
+    "ArchivedReferenceCount": "تم حفظ {0} من كشوف الإهلاك كمراجع للعام السابق.",
+    "ReturnToCurrentRun": "العودة إلى كشف السنة الحالية",
     "WorkspaceTitle": "نافذة الأصول الثابتة وكشف الإهلاك"
   },
   "MasterCards": {

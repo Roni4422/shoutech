@@ -3340,6 +3340,9 @@
     "PostDepreciation": "Amortismanı Deftere İşle",
     "DepreciationPosted": "Amortisman genel muhasebe defterine işlendi: {0}",
     "DepreciationNone": "Bu varlık için işlenecek yeni amortisman yok.",
+    "ProfileLoaded": "Kaydedilmiş amortisman profili yüklendi: {0}",
+    "ArchivedReferenceCount": "{0} amortisman kaydı önceki yıl referansı olarak arşivlendi.",
+    "ReturnToCurrentRun": "Geçerli çalışmaya dön",
     "WorkspaceTitle": "Sabit kıymet ve amortisman çalışma alanı"
   },
   "MasterCards": {

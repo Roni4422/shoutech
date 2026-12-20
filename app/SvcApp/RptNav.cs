@@ -175,6 +175,8 @@ public static class RptNav
                 OpenPaymentReconciliation(owner); return true;
             case "Projects.Projects":
                 OpenProjects(owner); return true;
+            case "Accounts.DepreciationReport":
+                OpenDepreciationWorkspace(owner); return true;
             case "Assets.Assets":
                 OpenAssets(owner); return true;
             case "Manufacturing.ManufacturingModels":
@@ -247,6 +249,7 @@ public static class RptNav
         => Show(new CustStmtWin { InitialSearch = partyCode }, owner);
     public static void OpenProjects(Window? owner = null) => Show(new ProjWin(), owner);
     public static void OpenAssets(Window? owner = null) => Show(new AssetWin(), owner);
+    public static void OpenDepreciationWorkspace(Window? owner = null) => Show(new AssetWin(), owner);
     public static void OpenAccountBalance(Window? owner = null) => Show(new AccBalWin(), owner);
     public static void OpenBalanceSheet(Window? owner = null) => Show(new BalSheetWin(), owner);
     public static void OpenIncomeStatement(Window? owner = null) => Show(new IncStmtWin(), owner);

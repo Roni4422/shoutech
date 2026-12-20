@@ -3340,6 +3340,9 @@
     "PostDepreciation": "Comptabiliser l'amortissement",
     "DepreciationPosted": "Amortissement comptabilisé au grand livre : {0}",
     "DepreciationNone": "Aucun nouvel amortissement à comptabiliser pour cet actif.",
+    "ProfileLoaded": "Profil d’amortissement chargé : {0}",
+    "ArchivedReferenceCount": "{0} rapport(s) d’amortissement archivé(s) comme références de l’exercice précédent.",
+    "ReturnToCurrentRun": "Revenir au calcul courant",
     "WorkspaceTitle": "Espace des immobilisations et des amortissements"
   },
   "MasterCards": {

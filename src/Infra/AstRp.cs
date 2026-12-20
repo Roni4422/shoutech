@@ -274,6 +274,43 @@ public sealed class AssetRepository : IAssetRepository
         }
     }
 
+    public async Task<AssetDepreciationProfile?> GetDefaultDepreciationProfileAsync(
+        string companyId, string basis, string userId, CancellationToken cancellationToken = default)
+    {
+        RequireCompany(companyId);
+        if (basis is not ("Accounting" or "Tax" or "Management"))
+            throw new ArgumentException("Unsupported depreciation basis.", nameof(basis));
+        if (string.IsNullOrWhiteSpace(userId))
+            throw new ArgumentException("A user is required to load a depreciation profile.", nameof(userId));
+
+        await using var connection = CreateConnection();
+        await connection.OpenAsync(cancellationToken).ConfigureAwait(false);
+        await using var command = CreateCommand(connection, null,
+            $@"SELECT profile_id, profile_name, basis, owner_user_id, settings_json, is_default
+               FROM asset_depreciation_profiles
+               WHERE company_id = @company AND basis = @basis AND {NotDeleted}
+                 AND (owner_user_id = @owner OR owner_user_id IS NULL)
+               ORDER BY CASE WHEN owner_user_id = @owner THEN 0 ELSE 1 END,
+                        is_default DESC, updated_at DESC, created_at DESC
+               LIMIT 1");
+        Add(command, "@company", companyId.Trim());
+        Add(command, "@basis", basis);
+        Add(command, "@owner", userId.Trim());
+        await using var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
+        if (!await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
+            return null;
+
+        return new AssetDepreciationProfile
+        {
+            ProfileId = Guid.Parse(ReadString(reader, 0)!),
+            ProfileName = ReadString(reader, 1) ?? string.Empty,
+            Basis = ReadString(reader, 2) ?? basis,
+            OwnerUserId = ReadString(reader, 3),
+            SettingsJson = ReadString(reader, 4) ?? "{}",
+            IsDefault = Convert.ToBoolean(reader.GetValue(5), CultureInfo.InvariantCulture)
+        };
+    }
+
     public async Task SaveDepreciationRunAsync(string companyId, AssetDepreciationRunRecord run, string userId, CancellationToken cancellationToken = default)
     {
         RequireCompany(companyId);
@@ -416,6 +453,31 @@ public sealed class AssetRepository : IAssetRepository
             await transaction.RollbackAsync(CancellationToken.None).ConfigureAwait(false);
             throw;
         }
+    }
+
+    public async Task<int> ArchivePostedDepreciationRunsAsync(
+        string companyId, DateOnly periodStart, DateOnly periodEnd, string userId, CancellationToken cancellationToken = default)
+    {
+        RequireCompany(companyId);
+        if (periodEnd < periodStart)
+            throw new ArgumentException("The fiscal year end must not precede its start.", nameof(periodEnd));
+        if (string.IsNullOrWhiteSpace(userId))
+            throw new ArgumentException("A user is required to archive depreciation references.", nameof(userId));
+
+        await using var connection = CreateConnection();
+        await connection.OpenAsync(cancellationToken).ConfigureAwait(false);
+        await using var command = CreateCommand(connection, null,
+            $@"UPDATE asset_depreciation_runs
+               SET is_archived = {(_provider == "PostgreSQL" ? "TRUE" : "1")},
+                   archived_at = {NowExpr}, updated_by = @user, updated_at = {NowExpr}
+               WHERE company_id = @company AND run_status = 'Posted'
+                 AND is_archived = {(_provider == "PostgreSQL" ? "FALSE" : "0")}
+                 AND period_end >= @start AND period_end <= @end");
+        Add(command, "@company", companyId.Trim());
+        Add(command, "@user", userId.Trim());
+        Add(command, "@start", _provider == "PostgreSQL" ? periodStart : periodStart.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
+        Add(command, "@end", _provider == "PostgreSQL" ? periodEnd : periodEnd.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
+        return await command.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
     }
 
     public async Task<IReadOnlyList<AssetDepreciationRunRecord>> GetArchivedDepreciationRunsAsync(string companyId, string basis, DateOnly beforeDate, CancellationToken cancellationToken = default)
@@ -630,15 +692,33 @@ public sealed class AssetRepository : IAssetRepository
                 throw new InvalidOperationException("The saved rounding policy is invalid.");
             var roundingMode = (MidpointRounding)roundingValue;
 
-            decimal amount;
-            await using (var sum = CreateCommand(connection, transaction,
-                "SELECT COALESCE(SUM(revised_amount), 0) FROM asset_depreciation_run_lines WHERE run_id = @run"))
+            decimal amount = 0m;
+            var postingLines = new List<GlLineRequest>();
+            await using (var detail = CreateCommand(connection, transaction,
+                "SELECT asset_code, asset_name, revised_amount, adjustment_reason FROM asset_depreciation_run_lines WHERE run_id = @run ORDER BY asset_code"))
             {
-                Add(sum, "@run", runId.ToString("D"));
-                amount = Convert.ToDecimal(await sum.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false), CultureInfo.InvariantCulture);
+                Add(detail, "@run", runId.ToString("D"));
+                await using var reader = await detail.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
+                while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
+                {
+                    var assetCode = ReadString(reader, 0) ?? string.Empty;
+                    var assetName = ReadString(reader, 1) ?? string.Empty;
+                    var lineAmount = decimal.Round(ReadDecimal(reader, 2), decimalPlaces, roundingMode);
+                    if (lineAmount <= 0m)
+                        continue;
+                    var reason = ReadString(reader, 3);
+                    var note = string.IsNullOrWhiteSpace(reason)
+                        ? $"{assetCode} - {assetName}"
+                        : $"{assetCode} - {assetName} | {reason}";
+                    if (note.Length > 240)
+                        note = note[..240];
+                    postingLines.Add(new GlLineRequest(expenseAccount!, lineAmount, 0m, Note: note));
+                    postingLines.Add(new GlLineRequest(accumulatedAccount!, 0m, lineAmount, Note: note));
+                    amount += lineAmount;
+                }
             }
             amount = decimal.Round(amount, decimalPlaces, roundingMode);
-            if (amount <= 0m)
+            if (amount <= 0m || postingLines.Count == 0)
                 throw new InvalidOperationException("The approved depreciation run has no positive amount to post.");
 
             Guid companyGuid;
@@ -678,11 +758,7 @@ public sealed class AssetRepository : IAssetRepository
                     $"Fixed asset depreciation {periodStart:yyyy-MM-dd} to {periodEnd:yyyy-MM-dd}",
                     "AST-DEP-RUN", runId.ToString("D"), runId.ToString("D"),
                     currencyCode, 1m,
-                    new List<GlLineRequest>
-                    {
-                        new(expenseAccount!, amount, 0m),
-                        new(accumulatedAccount!, 0m, amount)
-                    }), userId);
+                    postingLines), userId);
 
             await using var update = CreateCommand(connection, transaction,
                 $"UPDATE asset_depreciation_runs SET run_status = 'Posted', journal_entry_id = @journal, journal_document_no = @document, updated_by = @user, updated_at = {NowExpr} WHERE company_id = @company AND run_id = @run AND run_status = 'Approved' AND is_archived = {(_provider == "PostgreSQL" ? "FALSE" : "0")}");
