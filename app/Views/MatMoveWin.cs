@@ -209,9 +209,7 @@ public sealed class ExpiredWin : RptBase
             rows.Add(new Dictionary<string, object?>
             {
                 ["MaterialCode"] = r.GetValueOrDefault("MaterialCode"),
-                ["MaterialName"] = isArabic
-                ? r.GetValueOrDefault("MaterialName")
-                : r.GetValueOrDefault("MaterialNameEn") ?? r.GetValueOrDefault("MaterialName"),
+                ["MaterialName"] = r.GetValueOrDefault("MaterialName"),
                 ["Unit"] = r.GetValueOrDefault("Unit"),
                 ["BatchNo"] = r.GetValueOrDefault("BatchNo"),
                 ["Warehouse"] = r.GetValueOrDefault("Warehouse"),
@@ -463,7 +461,9 @@ public sealed class MatMoveWin : RptBase
                     ? r.GetValueOrDefault("WarehouseName")?.ToString()
                     : r.GetValueOrDefault("WarehouseNameEn")?.ToString()),
             ["MaterialCode"] = r.GetValueOrDefault("MaterialCode"),
-            ["MaterialName"] = r.GetValueOrDefault("MaterialName"),
+            ["MaterialName"] = isArabic
+                ? r.GetValueOrDefault("MaterialName")
+                : r.GetValueOrDefault("MaterialNameEn") ?? r.GetValueOrDefault("MaterialName"),
             ["QtyIn"] = ToDec(r.GetValueOrDefault("QtyIn")),
             ["QtyOut"] = ToDec(r.GetValueOrDefault("QtyOut")),
             ["UnitCost"] = ToDec(r.GetValueOrDefault("UnitCost")),
