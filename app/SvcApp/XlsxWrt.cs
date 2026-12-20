@@ -74,6 +74,7 @@ public static class XlsxWrt
             }
             catch (IOException)
             {
+                // Best-effort temp-file cleanup must not mask the original export failure.
             }
             throw;
         }
