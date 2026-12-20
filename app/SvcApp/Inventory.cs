@@ -847,6 +847,28 @@ internal static class MatRepo
             throw new InvalidOperationException("materials schema is missing. Apply the provider migrations under dba/mig.");
     }
 
+    private static void EnsureStockLedgerSchema(DbConnection connection)
+    {
+        using var command = connection.CreateCommand();
+        command.CommandText = DatabaseRuntime.IsPostgreSql()
+            ? """
+              SELECT COUNT(*)
+              FROM information_schema.tables
+              WHERE table_schema = current_schema()
+                AND table_name IN ('cls_stock_balances', 'cls_stock_movements');
+              """
+            : """
+              SELECT COUNT(*)
+              FROM sqlite_master
+              WHERE type = 'table'
+                AND name IN ('cls_stock_balances', 'cls_stock_movements');
+              """;
+        var count = Convert.ToInt32(command.ExecuteScalar() ?? 0, CultureInfo.InvariantCulture);
+        if (count != 2)
+            throw new InvalidOperationException(
+                "Inventory stock ledger schema is incomplete. Apply the provider migrations under dba/mig before loading stock counts.");
+    }
+
     public sealed class StockRec
     {
         public long MaterialId { get; init; }
@@ -867,8 +889,8 @@ internal static class MatRepo
             throw new InvalidOperationException("No connection to the current company database.");
 
         EnsureSchema();
-        DocSchema.Ensure();
         using var connection = Open(cs);
+        EnsureStockLedgerSchema(connection);
         using var command = connection.CreateCommand();
         command.CommandText = """
             SELECT m.material_id, m.code, m.name, COALESCE(m.name_en, ''),
