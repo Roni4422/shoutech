@@ -28,6 +28,13 @@ internal static class RptWinUtil
                 var v = r.GetValueOrDefault(c.Key);
                 d[c.Key] = IsNum(c.Type) ? Dec(v) : v;
             }
+
+            foreach (var metadataKey in new[] { "SourceType", "SourceId", "JournalEntryId" })
+            {
+                if (r.TryGetValue(metadataKey, out var metadataValue))
+                    d[metadataKey] = metadataValue;
+            }
+
             list.Add(d);
         }
         return list;
