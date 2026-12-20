@@ -809,16 +809,26 @@ public static class RptQuery
         DocSchema.Ensure();
         MatRepo.EnsureSchema();
         var sql = """
-            WITH ledger AS (
+            WITH opening AS (
+                SELECT sm.warehouse_id AS WarehouseId,
+                       sm.material_id AS MaterialId,
+                       SUM(COALESCE(sm.qty_in, 0) - COALESCE(sm.qty_out, 0)) AS OpeningBalance
+                FROM cls_stock_movements sm
+                WHERE sm.company_id = $company
+                  AND CAST(sm.is_deleted AS TEXT) IN ('0', 'false')
+                  AND sm.movement_date < $from
+                GROUP BY sm.warehouse_id, sm.material_id
+            ),
+            ledger AS (
                 SELECT sm.stock_movement_id AS MovementId,
                        sm.movement_date AS MoveDate,
                        sm.movement_type AS MoveType,
                        COALESCE(sm.document_no, '') AS DocNo,
                        sm.warehouse_id AS WarehouseId,
+                       sm.material_id AS MaterialId,
                        COALESCE(w.warehouse_code, CAST(sm.warehouse_id AS TEXT)) AS Warehouse,
                        COALESCE(w.warehouse_name, '') AS WarehouseName,
                        COALESCE(w.warehouse_name_en, '') AS WarehouseNameEn,
-                       sm.material_id AS MaterialId,
                        COALESCE(m.code, '') AS MaterialCode,
                        COALESCE(m.name, '') AS MaterialName,
                        COALESCE(NULLIF(m.name_en, ''), m.name, '') AS MaterialNameEn,
@@ -834,40 +844,44 @@ public static class RptQuery
                                PARTITION BY sm.warehouse_id, sm.material_id
                                ORDER BY sm.movement_date, sm.stock_movement_id
                                ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW
-                           ) AS Balance
+                           ) AS PeriodBalance
                 FROM cls_stock_movements sm
                 LEFT JOIN warehouses w
                   ON w.company_id = sm.company_id AND w.warehouse_id = sm.warehouse_id
                 LEFT JOIN cls m
                   ON m.company_id = sm.company_id AND m.material_id = sm.material_id
-                WHERE sm.company_id = $company AND CAST(sm.is_deleted AS TEXT) IN ('0', 'false')
+                WHERE sm.company_id = $company
+                  AND CAST(sm.is_deleted AS TEXT) IN ('0', 'false')
+                  AND sm.movement_date >= $from
+                  AND sm.movement_date < $to
             )
-            SELECT MovementId AS "MovementId",
-                   MoveDate AS "MoveDate",
-                   MoveType AS "MoveType",
-                   DocNo AS "DocNo",
-                   Warehouse AS "Warehouse",
-                   WarehouseName AS "WarehouseName",
-                   WarehouseNameEn AS "WarehouseNameEn",
-                   MaterialCode AS "MaterialCode",
-                   MaterialName AS "MaterialName",
-                   MaterialNameEn AS "MaterialNameEn",
-                   QtyIn AS "QtyIn",
-                   QtyOut AS "QtyOut",
-                   UnitCost AS "UnitCost",
-                   CostAmount AS "MoveValue",
-                   ValuationRate AS "ValuationRate",
-                   StockValueAfter AS "BalanceValue",
-                   Balance AS "Balance",
-                   Note AS "Note"
-            FROM ledger
-            WHERE MoveDate >= $from AND MoveDate < $to
-              AND ($mat = '' OR LOWER(MaterialCode) LIKE '%' || LOWER($mat) || '%'
-                   OR LOWER(MaterialName) LIKE '%' || LOWER($mat) || '%'
-                   OR LOWER(MaterialNameEn) LIKE '%' || LOWER($mat) || '%')
-              AND ($wh = '' OR CAST(WarehouseId AS TEXT) = $wh)
-              AND ($type = '' OR MoveType = $type)
-              AND ($doc = '' OR DocNo LIKE '%' || $doc || '%')
+            SELECT l.MovementId AS "MovementId",
+                   l.MoveDate AS "MoveDate",
+                   l.MoveType AS "MoveType",
+                   l.DocNo AS "DocNo",
+                   l.Warehouse AS "Warehouse",
+                   l.WarehouseName AS "WarehouseName",
+                   l.WarehouseNameEn AS "WarehouseNameEn",
+                   l.MaterialCode AS "MaterialCode",
+                   l.MaterialName AS "MaterialName",
+                   l.MaterialNameEn AS "MaterialNameEn",
+                   l.QtyIn AS "QtyIn",
+                   l.QtyOut AS "QtyOut",
+                   l.UnitCost AS "UnitCost",
+                   l.CostAmount AS "MoveValue",
+                   l.ValuationRate AS "ValuationRate",
+                   l.StockValueAfter AS "BalanceValue",
+                   COALESCE(o.OpeningBalance, 0) + l.PeriodBalance AS "Balance",
+                   l.Note AS "Note"
+            FROM ledger l
+            LEFT JOIN opening o
+              ON o.WarehouseId = l.WarehouseId AND o.MaterialId = l.MaterialId
+            WHERE ($mat = '' OR LOWER(l.MaterialCode) LIKE '%' || LOWER($mat) || '%'
+                   OR LOWER(l.MaterialName) LIKE '%' || LOWER($mat) || '%'
+                   OR LOWER(l.MaterialNameEn) LIKE '%' || LOWER($mat) || '%')
+              AND ($wh = '' OR CAST(l.WarehouseId AS TEXT) = $wh)
+              AND ($type = '' OR l.MoveType = $type)
+              AND ($doc = '' OR l.DocNo LIKE '%' || $doc || '%')
             """;
         if (DatabaseRuntime.IsPostgreSql())
             sql = sql.Replace("CAST(sm.is_deleted AS TEXT) IN ('0', 'false')", "sm.is_deleted = FALSE", StringComparison.Ordinal);
@@ -1864,7 +1878,6 @@ public static class RptQuery
               AND sm.movement_type IN ('ADJ', 'COUNT_CLOSE')
               AND sm.movement_date >= $from AND sm.movement_date < $to
               AND ($mat = '' OR LOWER(COALESCE(m.code, '')) LIKE '%' || LOWER($mat) || '%'
-                   OR LOWER(COALESCE(m.name, '')) LIKE '%' || LOWER($mat) || '%'
                    OR LOWER(COALESCE(m.name, '')) LIKE '%' || LOWER($mat) || '%')
               AND ($doc = '' OR COALESCE(sm.document_no, '') LIKE '%' || $doc || '%')
             """;
