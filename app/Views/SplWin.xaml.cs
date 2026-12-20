@@ -216,7 +216,7 @@ namespace ShouTech.App.Views
             }
         });
 
-        private static Task ValidateConfigAndUserFilesAsync()
+        private static Task ValidateConfigAndUserFilesAsync() => Task.Run(() =>
         {
             try
             {
@@ -239,9 +239,7 @@ namespace ShouTech.App.Views
             {
                 AppHost.Errors.Report(ErrorCodes.StartupFailed, exL196, "SplWin.xaml.ValidateConfigAndUserFilesAsync");
             }
-
-            return Task.CompletedTask;
-        }
+        });
 
         private static async Task CheckDeviceAndDongleAsync()
         {
