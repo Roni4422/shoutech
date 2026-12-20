@@ -269,6 +269,9 @@ public static class DocBinSvc
             using var connection = Open();
             using var tx = Begin(connection);
             var entry = LoadJournal(connection, tx, entryId) ?? throw NotFound();
+            if (string.Equals(entry.SourceDocType, "AST-DEP-RUN", StringComparison.OrdinalIgnoreCase))
+                throw new AppError(ErrorCodes.BinStateConflict,
+                    "A depreciation journal can only be changed from its source depreciation operation.");
             if (entry.IsDeleted) throw StateConflict();
             // A reversal pair is one business correction: neither side
             // bins alone (status 2 = already reversed; a non-null
@@ -307,6 +310,9 @@ public static class DocBinSvc
             using var connection = Open();
             using var tx = Begin(connection);
             var entry = LoadJournal(connection, tx, entryId) ?? throw NotFound();
+            if (string.Equals(entry.SourceDocType, "AST-DEP-RUN", StringComparison.OrdinalIgnoreCase))
+                throw new AppError(ErrorCodes.BinStateConflict,
+                    "A depreciation journal can only be restored from its source depreciation operation.");
             if (!entry.IsDeleted) throw StateConflict();
 
             if (entry.Status == 1)

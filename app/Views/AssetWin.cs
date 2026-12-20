@@ -1033,8 +1033,9 @@ public sealed class AssetWin : BaseWin
         if (!_returnRunId.HasValue)
             return;
         var runId = _returnRunId.Value;
-        _returnRunId = null;
         await LoadDepreciationRunAsync(runId);
+        if (_draftRunId == runId)
+            _returnRunId = null;
         UpdateDraftActionState();
     }
 
