@@ -276,7 +276,15 @@ public abstract class RptBase : BaseWin
             XptServ.ExportPdf(this, BuildExportModel());
         };
         _refresh.Content = "↻";
-        _refresh.Click += async (_, _) => await RefreshAsync();
+        _refresh.Click += async (_, _) =>
+        {
+            if (_refreshCts is { } activeRefresh)
+            {
+                activeRefresh.Cancel();
+                return;
+            }
+            await RefreshAsync();
+        };
         _close.Content = "×";
         _close.Click += (_, _) => Close();
         _gridLines.Content = "▦";
@@ -859,7 +867,9 @@ public abstract class RptBase : BaseWin
         var previousCts = _refreshCts;
         _refreshCts = refreshCts;
         previousCts?.Cancel();
-        _refresh.IsEnabled = false;
+        _refresh.IsEnabled = true;
+        _refresh.Content = "×";
+        _refresh.ToolTip = T("Common.Cancel");
 
         try
         {
@@ -930,6 +940,8 @@ public abstract class RptBase : BaseWin
             if (ReferenceEquals(_refreshCts, refreshCts))
             {
                 _refreshCts = null;
+                _refresh.Content = "↻";
+                _refresh.ToolTip = T("Buttons.Refresh");
                 _refresh.IsEnabled = true;
             }
             refreshCts.Dispose();
