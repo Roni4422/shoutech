@@ -274,7 +274,8 @@ public abstract class RptBase : BaseWin
         Grid.SetColumn(searchAndStatus, 0);
         commandRow.Children.Add(searchAndStatus);
 
-        var commands = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right };
+        var commands = new StackPanel { Orientation = Orientation.Horizontal };
+        FlowAlign.End(commands);
         commands.Children.Add(_columns);
         commands.Children.Add(_gridLines);
         commands.Children.Add(_preview);
