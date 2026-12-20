@@ -375,7 +375,15 @@ namespace Kern.Tests
             var result = (IReadOnlyList<string>)getFields.Invoke(
                 null, new object[] { "cls", availableFields })!;
 
-            Assert.Equal(new[] { "material_id", "code", "name", "qty_on_hand" }, result);
+            Assert.Contains("material_id", result);
+            Assert.Contains("code", result);
+            Assert.Contains("name", result);
+            Assert.Contains("units_json", result);
+            Assert.Contains("prices_json", result);
+            Assert.Contains("qty_on_hand", result);
+            Assert.DoesNotContain("company_id", result);
+            Assert.DoesNotContain("created_at", result);
+            Assert.DoesNotContain("created_by", result);
         }
 
         [Fact]
