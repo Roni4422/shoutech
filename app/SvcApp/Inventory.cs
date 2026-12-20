@@ -882,8 +882,8 @@ internal static class MatRepo
              AND CAST(s.is_deleted AS TEXT) IN ('0', 'false')
             WHERE m.company_id = @company
               AND CAST(m.is_deleted AS TEXT) IN ('0', 'false')
-              AND m.is_stocked = 1
-              AND m.is_service = 0
+              AND COALESCE(m.is_stocked, 1) = 1
+              AND COALESCE(m.is_service, 0) = 0
               AND LOWER(COALESCE(m.item_type, '')) <> 'service'
             ORDER BY m.code;
             """;
@@ -892,8 +892,8 @@ internal static class MatRepo
             command.CommandText = command.CommandText
                 .Replace("CAST(s.is_deleted AS TEXT) IN ('0', 'false')", "s.is_deleted = FALSE", StringComparison.Ordinal)
                 .Replace("CAST(m.is_deleted AS TEXT) IN ('0', 'false')", "m.is_deleted = FALSE", StringComparison.Ordinal)
-                .Replace("m.is_stocked = 1", "m.is_stocked = TRUE", StringComparison.Ordinal)
-                .Replace("m.is_service = 0", "m.is_service = FALSE", StringComparison.Ordinal);
+                .Replace("COALESCE(m.is_stocked, 1) = 1", "COALESCE(m.is_stocked, TRUE) = TRUE", StringComparison.Ordinal)
+                .Replace("COALESCE(m.is_service, 0) = 0", "COALESCE(m.is_service, FALSE) = FALSE", StringComparison.Ordinal);
         }
         Add(command, "@company", AppState.CurrentCompanyCode ?? string.Empty);
         Add(command, "@warehouse", warehouseId);
