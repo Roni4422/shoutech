@@ -362,7 +362,7 @@ public abstract class RptBase : BaseWin
             _grid.SelectedItem = rowData;
             var menu = new ContextMenu();
 
-            var copyItem = new MenuItem { Header = T("Common.Copy") };
+            var copyItem = new MenuItem { Header = T("Context.Copy") };
             copyItem.Click += (_, _) =>
             {
                 try
@@ -387,12 +387,16 @@ public abstract class RptBase : BaseWin
             };
             menu.Items.Add(copyItem);
 
-            if (rowData.TryGetValue("SourceType", out var sourceType) &&
+            var supportsSourceOpen = GetType().GetMethod(
+                nameof(OpenRowAsync),
+                System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)?.DeclaringType != typeof(RptBase);
+            if (supportsSourceOpen &&
+                rowData.TryGetValue("SourceType", out var sourceType) &&
                 rowData.TryGetValue("SourceId", out var sourceId) &&
                 !string.IsNullOrWhiteSpace(Convert.ToString(sourceType, CultureInfo.InvariantCulture)) &&
                 !string.IsNullOrWhiteSpace(Convert.ToString(sourceId, CultureInfo.InvariantCulture)))
             {
-                var openSourceItem = new MenuItem { Header = T("Report.OpenSource") };
+                var openSourceItem = new MenuItem { Header = T("OrderDoc.Open") };
                 openSourceItem.Click += async (_, _) =>
                 {
                     try
