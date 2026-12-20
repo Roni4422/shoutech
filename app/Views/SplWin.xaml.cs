@@ -1,4 +1,5 @@
 using System;
+using System.Diagnostics;
 using System.IO;
 using System.Reflection;
 using System.Threading.Tasks;
@@ -128,6 +129,7 @@ namespace ShouTech.App.Views
             SetStatus(message);
             SetProgress(progressTarget - 5 < 0 ? 0 : progressTarget - 5);
 
+            var stepClock = Stopwatch.StartNew();
             try
             {
                 await action();
@@ -136,7 +138,21 @@ namespace ShouTech.App.Views
             {
                 AppHost.Errors.Report(ErrorCodes.StartupFailed, ex, "SplWin.xaml.RunStepAsync");
                 SetStatus($"{message} (warning: {Truncate(ex.Message, 60)})");
-                await SafeDelay(80);
+            }
+            finally
+            {
+                stepClock.Stop();
+                try
+                {
+                    AppHost.Logging?.LogLifecycle(
+                        "STARTUP-STEP",
+                        $"Step={message}; ElapsedMs={stepClock.ElapsedMilliseconds}");
+                }
+                catch (Exception logEx)
+                {
+                    AppHost.Errors.Report(ErrorCodes.NonFatalInternalFailure, logEx,
+                        "SplWin.xaml.RunStepAsync.PerformanceLog");
+                }
             }
 
             SetProgress(progressTarget);
