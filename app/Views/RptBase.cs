@@ -337,37 +337,64 @@ public abstract class RptBase : BaseWin
             ? Visibility.Collapsed
             : Visibility.Visible;
 
-        if (_def.Filters.Any(filter => filter.TabTextKey is not null))
+        if (_def.Filters.Count == 0)
         {
-            var tabs = new TabControl
-            {
-                TabStripPlacement = Dock.Left,
-                HorizontalContentAlignment = HorizontalAlignment.Stretch,
-                VerticalContentAlignment = VerticalAlignment.Stretch
-            };
-            tabs.SetResourceReference(StyleProperty, "VisuTabControlStyle");
-            foreach (var group in _def.Filters.GroupBy(filter => filter.TabTextKey ?? string.Empty))
-            {
-                var bar = CreateFormGrid(1);
-                var index = 0;
-                foreach (var filter in group)
-                    AddFilterField(bar, index++, filter);
-                tabs.Items.Add(new TabItem
-                {
-                    Header = group.Key.Length == 0
-                        ? T("Reports.Filter.All")
-                        : T(group.Key),
-                    Content = bar
-                });
-            }
-            _filterHost.Child = tabs;
+            _filterHost.Child = _filterBar;
             return;
         }
 
-        _filterHost.Child = _filterBar;
-        var flatIndex = 0;
-        foreach (var filter in _def.Filters)
-            AddFilterField(_filterBar, flatIndex++, filter);
+        var groupedFilters = _def.Filters
+            .GroupBy(filter => filter.TabTextKey ?? ResolveFilterTabKey(filter))
+            .ToList();
+
+        if (groupedFilters.Count == 1)
+        {
+            _filterHost.Child = _filterBar;
+            var flatIndex = 0;
+            foreach (var filter in groupedFilters[0])
+                AddFilterField(_filterBar, flatIndex++, filter);
+            return;
+        }
+
+        var tabs = new TabControl
+        {
+            TabStripPlacement = Dock.Left,
+            HorizontalContentAlignment = HorizontalAlignment.Stretch,
+            VerticalContentAlignment = VerticalAlignment.Stretch
+        };
+        tabs.SetResourceReference(StyleProperty, "VisuTabControlStyle");
+        foreach (var group in groupedFilters)
+        {
+            var bar = CreateFormGrid(1);
+            var index = 0;
+            foreach (var filter in group)
+                AddFilterField(bar, index++, filter);
+            tabs.Items.Add(new TabItem
+            {
+                Header = T(group.Key),
+                Content = bar
+            });
+        }
+        _filterHost.Child = tabs;
+    }
+
+    private static string ResolveFilterTabKey(RptFlt filter)
+    {
+        return filter.Kind switch
+        {
+            RptFltKind.DateFrom or RptFltKind.DateTo =>
+                "Reports.MaterialMovesTabs.Operation",
+            RptFltKind.Warehouse or RptFltKind.MaterialGroup or
+            RptFltKind.MaterialClass or RptFltKind.Material or
+            RptFltKind.Customer or RptFltKind.Rep or
+            RptFltKind.CostCenter or RptFltKind.Currency =>
+                "Reports.MaterialMovesTabs.Material",
+            _ when filter.Key.Contains("doc", StringComparison.OrdinalIgnoreCase) ||
+                   filter.Key.Contains("number", StringComparison.OrdinalIgnoreCase) ||
+                   filter.Key.Contains("status", StringComparison.OrdinalIgnoreCase) =>
+                "Reports.MaterialMovesTabs.Document",
+            _ => "Reports.MaterialMovesTabs.Operation"
+        };
     }
 
     private void AddFilterField(Grid bar, int index, RptFlt flt)
