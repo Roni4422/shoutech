@@ -1004,3 +1004,9 @@ CREATE TABLE IF NOT EXISTS pos_cart_draft_lines (
 );
 CREATE INDEX IF NOT EXISTS ix_pos_cart_draft_lines_draft
     ON pos_cart_draft_lines(draft_id, line_no);
+-- @shoutech-migration 169_pos_invoice_lookup_index.sql 6BE0C5F765EE6A88F16952B6E7FFC8A803B10404878F5984E49EB803E9350F40 6BE0C5F765EE6A88F16952B6E7FFC8A803B10404878F5984E49EB803E9350F40 6BE0C5F765EE6A88F16952B6E7FFC8A803B10404878F5984E49EB803E9350F40 6BE0C5F765EE6A88F16952B6E7FFC8A803B10404878F5984E49EB803E9350F40
+-- Accelerate company-scoped POS invoice lookup and keyset paging.
+-- Keep the ordered cursor in the index and restrict it to active POS session documents.
+CREATE INDEX IF NOT EXISTS ix_sales_documents_pos_lookup
+    ON sales_documents(company_id, created_at DESC, doc_id DESC)
+    WHERE pos_session_id IS NOT NULL AND is_deleted = 0 AND doc_kind = 'POS';
