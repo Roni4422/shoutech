@@ -89,7 +89,15 @@ public sealed class DocSearchWin : BaseWin, IWindowMode, IInfoContextProvider
         StyleButton(_btnReverse, "DocSearch.Reverse");
         StyleButton(_btnEvents, "DocSearch.Events");
         StyleButton(_btnClose, "Common.Close");
-        _btnSearch.Click += async (_, _) => await SearchAsync();
+        _btnSearch.Click += async (_, _) =>
+        {
+            if (_searchCts is { } activeSearch)
+            {
+                activeSearch.Cancel();
+                return;
+            }
+            await SearchAsync();
+        };
         _btnOpen.Click += (_, _) => OpenSelected();
         _btnSetLost.Click += async (_, _) => await SetLostAsync();
         _btnConvertOrder.Click += async (_, _) => await ConvertToOrderAsync();
@@ -300,7 +308,8 @@ public sealed class DocSearchWin : BaseWin, IWindowMode, IInfoContextProvider
         _searchCts = searchCts;
         previousCts?.Cancel();
 
-        _btnSearch.IsEnabled = false;
+        _btnSearch.IsEnabled = true;
+        _btnSearch.Content = T("Common.Cancel");
         _lblStatus.Text = T("Common.Search") + "...";
         var foundRows = new List<DocRow>();
 
@@ -384,6 +393,7 @@ public sealed class DocSearchWin : BaseWin, IWindowMode, IInfoContextProvider
             if (ReferenceEquals(_searchCts, searchCts))
             {
                 _searchCts = null;
+                _btnSearch.Content = T("Common.Search");
                 _btnSearch.IsEnabled = true;
             }
             searchCts.Dispose();
