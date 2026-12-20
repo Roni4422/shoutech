@@ -88,6 +88,7 @@ The Windows CI performance gate seeds 100,000 journal headers and 200,000 balanc
 - Shared GridEngine already enables row and column virtualization with recycling. This is a required invariant for every standard grid.
 - Dashboard DataServ previously returned completed Tasks after synchronous database work. It now opens connections, executes commands, and reads result sets asynchronously for customer/product/pending counts and recent-document queries.
 - POS invoice lookup now debounces text entry, performs asynchronous database I/O, uses an index-friendly date range and invoice-number prefix search, and retrieves 100 rows per page with an explicit Load more action instead of loading every POS invoice into the UI thread.
-- Forward-only migration 168 adds `ix_journal_entries_company_date` on `(company_id, entry_date DESC, journal_entry_id)` for company-scoped journal browsing and date-range ledger reads on both providers.
+- Forward-only migration 168 adds `ix_journal_entries_company_date` on `(company_id, entry_date DESC, journal_entry_id DESC)` for company-scoped journal browsing and date-range ledger reads on both providers.
+- Forward-only migration 169 adds a partial POS invoice lookup index on `(company_id, created_at DESC, doc_id DESC)` for active POS session documents. The POS invoice lookup uses keyset pagination on `(created_at, doc_id)` instead of deep `OFFSET` scans, retaining a bounded page size and cancellable refresh.
 - The scale benchmark is isolated to a disposable migrated database and verifies that the production journal index is selected by SQLite's query planner.
 - No customer database is seeded, rebuilt, vacuumed, or modified by the performance harness.
