@@ -1208,7 +1208,9 @@ namespace ShouTech.App
 
         // ====================================================================
         // ====================================================================
-        public void ShowLogin()
+        public void ShowLogin() => _ = ShowLoginAsync();
+
+        private async Task ShowLoginAsync()
         {
             if (_serviceProvider is null)
                 throw new InvalidOperationException(
@@ -1216,7 +1218,7 @@ namespace ShouTech.App
 
             try
             {
-                SchemaBootstrapper.EnsureSchema();
+                await SchemaBootstrapper.EnsureSchemaAsync();
             }
             catch (Exception ex)
             {
@@ -1256,7 +1258,9 @@ namespace ShouTech.App
 
         // ====================================================================
         // ====================================================================
-        public void ShowMainApp()
+        public void ShowMainApp() => _ = ShowMainAppAsync();
+
+        private async Task ShowMainAppAsync()
         {
             StartupTiming.Mark("LoginCompleted");
 
@@ -1266,7 +1270,7 @@ namespace ShouTech.App
 
             try
             {
-                SchemaBootstrapper.EnsureSchema();
+                await SchemaBootstrapper.EnsureSchemaAsync();
             }
             catch (Exception ex)
             {
