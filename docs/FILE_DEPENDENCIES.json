@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "b55dbd85aeaf7fdad350bfc6925e006bcdd14eeb",
+  "generated_from_commit": "100a35068f9878e24e955978f80f544cc7544ee3",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -95,10 +95,10 @@
     },
     {
       "path": "App.xaml.cs",
-      "bytes": 60195,
-      "lines": 1453,
-      "sha256": "93057ee69d36b26919334255474cddef6cc67183471cd817aa1ef99f24cfd46c",
-      "git_blob": "6cf2d89e529bb1a65a3d5a9432ebd5ce6c70c59a",
+      "bytes": 60570,
+      "lines": 1461,
+      "sha256": "35bfe9c5b42645be28c291ceb0fc38e0a378f96a81f27e7fb941bd0e13f2279f",
+      "git_blob": "a15bdbcac30ca672cdb7232ce3b55b870ee15171",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Repository root and build metadata",
       "description": "Applies the canonical provider-specific migration chain to the active database. The same in-process migration engine is used by company creation. The administrative CLI runner remains separate and uses the same migration files and history/c"
@@ -1415,10 +1415,10 @@
     },
     {
       "path": "app/SvcApp/Rpt.cs",
-      "bytes": 250793,
-      "lines": 4432,
-      "sha256": "52c0f838615ce15c01477392c1155f8668d8e4597a4e382a9b8c9a2febe2089e",
-      "git_blob": "ab23f9101c65fc798da1c890ac94bc7953aa5040",
+      "bytes": 253082,
+      "lines": 4476,
+      "sha256": "6dc281413b425c8916b79d72c8e118f19eaacff44cb35cdf4158b7d863400f35",
+      "git_blob": "3ee3849b46bdfb4e51511f4dcb6bd4335638d353",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Sales report filter set (S2-R1): master codes collected by the Customer/Rep/CostCenter/Currency filter kinds; null/empty means \"all\". Customer matches sales_documents.party_code, Currency matches currency_code; Rep and CostCenter match the "
@@ -1655,10 +1655,10 @@
     },
     {
       "path": "app/SvcApp/XlsxWrt.cs",
-      "bytes": 16258,
-      "lines": 361,
-      "sha256": "c31ac4730b3b2673326eaecba0ab7b859da572b2a1b9ca06fca460ef51c9170f",
-      "git_blob": "bcad3787b87b3febbe04e26d46e66a558a363365",
+      "bytes": 16544,
+      "lines": 365,
+      "sha256": "9d0b88d94d975b087dfefdbe419f99aafad1826f06b22541fd7307340201d007",
+      "git_blob": "14f042c089d7f60348aa55475c6f0827f7dcb9b4",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Dependency-free XLSX writer (Open Packaging Conventions, inline strings). Produces a professional worksheet: frozen styled header row, zebra striping, column widths, auto filter, RTL sheet view when requested. No third-party packages requir"
@@ -2145,10 +2145,10 @@
     },
     {
       "path": "app/Views/ComWin.xaml.cs",
-      "bytes": 63179,
+      "bytes": 63223,
       "lines": 1402,
-      "sha256": "2162758e58ee3d8a9f1218697b0be6edc1b683816874d66a1302d79e599aa7a4",
-      "git_blob": "de7531083a9850f9d964211cfc1dead074f10f23",
+      "sha256": "a599acf020e62586175903048ded75a37d2848d7c45bd10a3e1ed5e03d62de96",
+      "git_blob": "5e3cd785efbe84b89b70651213a55af89e93ec7e",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "The mode this window was opened in (Step 11 router identity: Startup company picker vs Management — the two are different surfaces and must never reactivate each other)."
@@ -2905,10 +2905,10 @@
     },
     {
       "path": "app/Views/PosInvoiceLookupWin.cs",
-      "bytes": 21674,
-      "lines": 508,
-      "sha256": "9a524d5cfe2931dfe6adcb567b1d5b5efbda034bbf9d48134a1415c39ccd47c6",
-      "git_blob": "7d55389fc606c7a4ad137819f610e16bbe5184f1",
+      "bytes": 21641,
+      "lines": 507,
+      "sha256": "93918149ba6982da3e9a0d4af84d3640e31e0ccf3044de65476db115c801137c",
+      "git_blob": "32323763cef9c2156c5d02808daa04d188bceb0c",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Compact POS receipt lookup. It is intentionally limited to POS sales created today or yesterday and exposes view, print, and close only."
@@ -3205,10 +3205,10 @@
     },
     {
       "path": "app/Views/RptBase.cs",
-      "bytes": 65175,
-      "lines": 1621,
-      "sha256": "957fc0b54ff934f815c9ef3b59aa603214a812eaf64193257df3ba781cf82100",
-      "git_blob": "2a5f7d8fbb080b34e3de5595ef2b39cbd4a5821d",
+      "bytes": 65827,
+      "lines": 1637,
+      "sha256": "b1b78c9f46f87909472e2aa9895f2c9376001e5707efc43b6340b97581b0affc",
+      "git_blob": "07dbd0c8c27c94134012c82c6bd44a40b0a01ee9",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Base window for every report in ShouTech ERP. Each report is an independent window class (per product decision) that inherits this base and only supplies: - columns + filters - rows for the current filter values The base provides, uniformly"
@@ -3345,10 +3345,10 @@
     },
     {
       "path": "app/Views/SplWin.xaml.cs",
-      "bytes": 18918,
-      "lines": 499,
-      "sha256": "20fc7520e42beb3e17afa6fb8a44b22d89c5ccf2df5274507e24060e706d41d0",
-      "git_blob": "54a078d0ee85a0cfc63aef732b7a90a180167de4",
+      "bytes": 18597,
+      "lines": 482,
+      "sha256": "4ddb9c803a7f63ef22daa90f10ef09c9300d060ffded161e7de7d6019aae6570",
+      "git_blob": "e7eeb6d83d7fb402a955d9bca06a52b42c54eaeb",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Declares SplWin"
@@ -4637,8 +4637,8 @@
       "path": "docs/FILE_DEPENDENCIES.json",
       "bytes": 770699,
       "lines": 17957,
-      "sha256": "049e1db1b5905f09220905a6fdd9ae24fb7b8f638e3348236a252fca50090440",
-      "git_blob": "5dc7149eff56882fc50bbd1601e3fd1170238241",
+      "sha256": "382b0ee77064278a246583310ec81527517214dee7cd45638c8efe04c1a7b8c8",
+      "git_blob": "7b84a7695d0950ba522eee7639b5dedf69c2e910",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4647,8 +4647,8 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2671,
       "lines": 59,
-      "sha256": "f34465cbb0de7e1438e581908db3db8507b98a7ac30c483a4e1607dbba842929",
-      "git_blob": "e98cacf10753aa6def7ce9928ffdb540dc7e485d",
+      "sha256": "d6e7333487c3e75ca1ee7fa429408ab15fa4229a42b45622082a9f262fc407c2",
+      "git_blob": "7ac29d9bfa92489e1fae06080a4975cfebc3c2ad",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
@@ -4657,8 +4657,8 @@
       "path": "docs/FILE_INDEX.md",
       "bytes": 263516,
       "lines": 1036,
-      "sha256": "0e246f01d566ebba355a003c5a496c857845d2763e26075e1bca5e5242b8c6ab",
-      "git_blob": "ac4d2e404ca2bf7a60dd8319bba04a418b3cba75",
+      "sha256": "37a7a24ff27ec530c641a78db1998ba4ad843a7ef338eb7ed6b6b8bf9d0305d6",
+      "git_blob": "5e183f6eb932c279dec098358fab9911f6d7dfe1",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
@@ -4667,8 +4667,8 @@
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "bytes": 437017,
       "lines": 13992,
-      "sha256": "1115e695a81ee7bb8b374fb577709a61b1215fada8e69302319eb3a3922b0c4e",
-      "git_blob": "fcdad22e8b1ef88a03a5fcc213178d3e5e6ef3b2",
+      "sha256": "d3fe51e524e9e27e51c3e7b565dfbfdf46958f8150a06b1eb6ca4d87878bcb6b",
+      "git_blob": "6d355cd3977bba12b929d57fcf23579b97eb67fe",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
