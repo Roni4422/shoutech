@@ -968,53 +968,94 @@ public abstract class RptBase : BaseWin
 
     private void RenderTotals()
     {
-        if (_data == null)
+        var data = _data;
+        if (data == null)
         {
+            _totals.Text = string.Empty;
             _totalsBar.Visibility = Visibility.Collapsed;
             return;
         }
 
         var parts = new List<string>();
-        if (_data.Totals != null && _data.Totals.Count > 0)
+        if (data.Totals != null && data.Totals.Count > 0)
         {
             foreach (var col in _orderedAll)
             {
                 if (!_visibility.GetValueOrDefault(col.Key))
                     continue;
-                if (_data.Totals.TryGetValue(col.Key, out var v) && v != null)
-                    parts.Add($"{T(col.HeaderTextKey)}: {RptRend.FormatCell(v, col)}");
+                if (data.Totals.TryGetValue(col.Key, out var value) && value != null)
+                    parts.Add($"{T(col.HeaderTextKey)}: {RptRend.FormatCell(value, col)}");
             }
-        }
-        else if (AllowComputedTotals && _data.Rows.Count > 0)
-        {
-            // No totals supplied by the report: compute them from the bound
-            // rows for numeric columns only. Non-numeric or heterogeneous
-            // values are skipped cell-by-cell, never guessed.
-            foreach (var col in _orderedAll)
-            {
-                if (!_visibility.GetValueOrDefault(col.Key) || !RptRend.IsNumeric(col.Type))
-                    continue;
-                decimal sum = 0;
-                var any = false;
-                foreach (var row in _data.Rows)
-                {
-                    if (row.TryGetValue(col.Key, out var v) && v != null &&
-                        decimal.TryParse(Convert.ToString(v, CultureInfo.InvariantCulture),
-                            NumberStyles.Any, CultureInfo.InvariantCulture, out var d))
-                    {
-                        sum += d;
-                        any = true;
-                    }
-                }
-                if (any)
-                    parts.Add($"{T(col.HeaderTextKey)}: {RptRend.FormatCell(sum, col)}");
-            }
-            if (parts.Count > 0)
-                parts.Insert(0, T("Reports.Totals"));
+
+            _totals.Text = string.Join("    |    ", parts);
+            _totalsBar.Visibility = parts.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+            return;
         }
 
-        _totals.Text = string.Join("    |    ", parts);
-        _totalsBar.Visibility = parts.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+        if (!AllowComputedTotals || data.Rows.Count == 0)
+        {
+            _totals.Text = string.Empty;
+            _totalsBar.Visibility = Visibility.Collapsed;
+            return;
+        }
+
+        var numericColumns = _orderedAll
+            .Where(column => _visibility.GetValueOrDefault(column.Key) && RptRend.IsNumeric(column.Type))
+            .ToArray();
+        _totals.Text = string.Empty;
+        _totalsBar.Visibility = Visibility.Collapsed;
+        _ = RenderComputedTotalsAsync(data, numericColumns);
+    }
+
+    private async Task RenderComputedTotalsAsync(
+        RptData data, IReadOnlyList<RptCol> numericColumns)
+    {
+        try
+        {
+            var sums = await Task.Run(() =>
+            {
+                var results = new List<(RptCol Column, decimal Sum)>();
+                foreach (var column in numericColumns)
+                {
+                    decimal sum = 0;
+                    var any = false;
+                    foreach (var row in data.Rows)
+                    {
+                        if (row.TryGetValue(column.Key, out var value) && value != null &&
+                            decimal.TryParse(Convert.ToString(value, CultureInfo.InvariantCulture),
+                                NumberStyles.Any, CultureInfo.InvariantCulture, out var amount))
+                        {
+                            sum += amount;
+                            any = true;
+                        }
+                    }
+
+                    if (any)
+                        results.Add((column, sum));
+                }
+
+                return results;
+            }).ConfigureAwait(false);
+
+            await Dispatcher.InvokeAsync(() =>
+            {
+                if (!ReferenceEquals(_data, data))
+                    return;
+
+                var parts = sums
+                    .Select(item => $"{T(item.Column.HeaderTextKey)}: {RptRend.FormatCell(item.Sum, item.Column)}")
+                    .ToList();
+                if (parts.Count > 0)
+                    parts.Insert(0, T("Reports.Totals"));
+
+                _totals.Text = string.Join("    |    ", parts);
+                _totalsBar.Visibility = parts.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+            });
+        }
+        catch (Exception ex)
+        {
+            AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "RptBase.RenderComputedTotalsAsync");
+        }
     }
 
     private void UpdateStatus()
