@@ -512,7 +512,8 @@ public abstract class RptBase : BaseWin
             };
         }
 
-        AddFormField(bar, index / 3, index % 3, flt.LabelTextKey, filterCell);
+        var pairsPerRow = Math.Max(1, bar.ColumnDefinitions.Count / 2);
+        AddFormField(bar, index / pairsPerRow, index % pairsPerRow, flt.LabelTextKey, filterCell);
         _filterControls[flt.Key] = input;
     }
 
