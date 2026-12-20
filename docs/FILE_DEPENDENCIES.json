@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "72269e9619ba7c4aa1d6d8987fe0f3b067448e96",
+  "generated_from_commit": "3bf9c4118b76d3e218308451c08895babb6f5608",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -1115,10 +1115,10 @@
     },
     {
       "path": "app/SvcApp/GridSearchBehavior.cs",
-      "bytes": 20229,
-      "lines": 554,
-      "sha256": "66bf1dcdb4e34ad2e3dd1d424553369230419fe8c1121566ec3b2d608a56cee6",
-      "git_blob": "d0fa7f86d25feb8fd308b7b54160ddae3f74529a",
+      "bytes": 21544,
+      "lines": 589,
+      "sha256": "9aa70120926e800f4b7f01e641017dd398095c621c4f5ff8da1d4d716cffac85",
+      "git_blob": "7eef3866a05abe2d102b4033eab2fcf07773c97e",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Adds one consistent Ctrl+F table search to every grid using GridEngine. Microsoft-pattern phase (2026-12-09, Excel Find/Filter + Business Central list search, owner priority field/table search): partial/ contains matching over code/barcode/"
@@ -4615,10 +4615,10 @@
     },
     {
       "path": "docs/FILE_DEPENDENCIES.json",
-      "bytes": 765270,
-      "lines": 17829,
-      "sha256": "bc24ee96abd41498ad55bbbb570b9080f20772f911eb230f9becd3c30063a20f",
-      "git_blob": "ddd659f9b190411e658a9cf1e44057dc9835a925",
+      "bytes": 768204,
+      "lines": 17899,
+      "sha256": "fbb91212dfc9c71873c430251bd69736c676a29a91f0400794ac07272e922b0d",
+      "git_blob": "059ab6e77518d529a1b8aa39fb41ed988ccf965c",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4627,28 +4627,28 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2671,
       "lines": 59,
-      "sha256": "6b302d9a8b14e485bb9efbf01b6414e26e20e21af61c412d74ad4f852c9f11ca",
-      "git_blob": "5934688f25a136cfd308b557ab4010ac4ba3a8c7",
+      "sha256": "7e41eef84047e4b7605a99b1f2752e56600fd4735713eaf63a929dc986c9ad14",
+      "git_blob": "cf58a45c269e069cc4799d4edfc79c16717a5c14",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
     },
     {
       "path": "docs/FILE_INDEX.md",
-      "bytes": 262280,
-      "lines": 1030,
-      "sha256": "8ca67f93de9549a542282bc858111cfaf04073810834f1263170bcc4b63a9889",
-      "git_blob": "a8392903aa1105d447a179f4685ae0810171bc6f",
+      "bytes": 263101,
+      "lines": 1034,
+      "sha256": "02c91930827ff2ca3a492e0061f47ce287aa3048cc9c7cb80d94c65f0161be34",
+      "git_blob": "d92bdaf360cbc523f2a20b244cae84b6f1a1721c",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
     },
     {
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
-      "bytes": 436776,
-      "lines": 13984,
-      "sha256": "6ef6dd76d9e534dab153b4724319c26cff54ae86a053968b68455943549cfb53",
-      "git_blob": "003cb388ac7b56136e322957dfe4886f0127054c",
+      "bytes": 436888,
+      "lines": 13988,
+      "sha256": "16b9d4a9b0f2f76f737c42eea25b88d27c006c610918e00397c9139ff73bee9f",
+      "git_blob": "81f924aea72b627cb39d3e282efd1c4f6078e50c",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -8755,10 +8755,10 @@
     },
     {
       "path": "tools/PerfT/ScaleBench.cs",
-      "bytes": 7340,
+      "bytes": 7382,
       "lines": 158,
-      "sha256": "e27a31474f7ef29323bbeed4805b401a9ff58af9b528a7a7cf918ea41cb2d4ff",
-      "git_blob": "c21ad726e05c4cd476498d1e6c7128b007d87e97",
+      "sha256": "a89749babfe73e3f7fa85304f09b62de6aa88ef90fe2df2d35cd4d450a55aa40",
+      "git_blob": "a2bf7c995f8db33eac7ee7cb35b998b108a10f52",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Developer tooling, migration runner and verification harnesses",
       "description": "Declares ScaleBench"
@@ -10167,6 +10167,8 @@
       "dba/mig/source/166_material_id_semantics.sqlite.sql",
       "dba/mig/source/167_asset_depreciation_runs.postgresql.sql",
       "dba/mig/source/167_asset_depreciation_runs.sqlite.sql",
+      "dba/mig/source/168_journal_performance_index.postgresql.sql",
+      "dba/mig/source/168_journal_performance_index.sqlite.sql",
       "dba/mig/sqlite/acc.sql",
       "dba/mig/sqlite/card.sql",
       "dba/mig/sqlite/hr.sql",
@@ -10210,6 +10212,7 @@
       "docs/COMWIN_STARTUP_STUDY.md",
       "docs/CONTEXT_SEARCH_2026-12-09.md",
       "docs/CRM_STAGE8_2026-12-08.md",
+      "docs/DATA_SCALE_PERFORMANCE.md",
       "docs/DATABASE_MIGRATIONS.md",
       "docs/DATE_ARROWS_STUDY.md",
       "docs/DATWIN_ROUNDTRIP.md",
@@ -10635,6 +10638,7 @@
       "tools/P2pT/Program.cs",
       "tools/PerfT/PerfHarness.csproj",
       "tools/PerfT/Program.cs",
+      "tools/PerfT/ScaleBench.cs",
       "tools/Period/PeriodHarness.csproj",
       "tools/Period/Program.cs",
       "tools/Perm/PermHarness.csproj",
@@ -11091,6 +11095,8 @@
       "dba/mig/source/166_material_id_semantics.sqlite.sql",
       "dba/mig/source/167_asset_depreciation_runs.postgresql.sql",
       "dba/mig/source/167_asset_depreciation_runs.sqlite.sql",
+      "dba/mig/source/168_journal_performance_index.postgresql.sql",
+      "dba/mig/source/168_journal_performance_index.sqlite.sql",
       "dba/mig/sqlite/acc.sql",
       "dba/mig/sqlite/card.sql",
       "dba/mig/sqlite/hr.sql",
@@ -11134,6 +11140,7 @@
       "docs/COMWIN_STARTUP_STUDY.md",
       "docs/CONTEXT_SEARCH_2026-12-09.md",
       "docs/CRM_STAGE8_2026-12-08.md",
+      "docs/DATA_SCALE_PERFORMANCE.md",
       "docs/DATABASE_MIGRATIONS.md",
       "docs/DATE_ARROWS_STUDY.md",
       "docs/DATWIN_ROUNDTRIP.md",
@@ -11559,6 +11566,7 @@
       "tools/P2pT/Program.cs",
       "tools/PerfT/PerfHarness.csproj",
       "tools/PerfT/Program.cs",
+      "tools/PerfT/ScaleBench.cs",
       "tools/Period/PeriodHarness.csproj",
       "tools/Period/Program.cs",
       "tools/Perm/PermHarness.csproj",
@@ -12194,6 +12202,7 @@
       "tools/P2pT/Program.cs",
       "tools/PerfT/PerfHarness.csproj",
       "tools/PerfT/Program.cs",
+      "tools/PerfT/ScaleBench.cs",
       "tools/Period/PeriodHarness.csproj",
       "tools/Period/Program.cs",
       "tools/Perm/PermHarness.csproj",
@@ -15035,6 +15044,14 @@
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md"
     ],
+    "dba/mig/source/168_journal_performance_index.postgresql.sql": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md"
+    ],
+    "dba/mig/source/168_journal_performance_index.sqlite.sql": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md"
+    ],
     "dba/mig/sqlite/acc.sql": [
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md"
@@ -15267,6 +15284,10 @@
     ],
     "docs/DATABASE_MIGRATIONS.md": [
       "DEV.md",
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md"
+    ],
+    "docs/DATA_SCALE_PERFORMANCE.md": [
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md"
     ],
@@ -17587,6 +17608,11 @@
       "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "docs/MSBench.md"
+    ],
+    "tools/PerfT/ScaleBench.cs": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md",
+      "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "tools/Period/PeriodHarness.csproj": [
       ".github/workflows/windows-ci.yml",
