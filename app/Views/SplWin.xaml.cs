@@ -158,7 +158,7 @@ namespace ShouTech.App.Views
             SetProgress(progressTarget);
         }
 
-        private static Task VerifyApplicationBinariesAsync()
+        private static Task VerifyApplicationBinariesAsync() => Task.Run(() =>
         {
             var baseDir = AppDomain.CurrentDomain.BaseDirectory;
             var required = new[]
@@ -179,16 +179,14 @@ namespace ShouTech.App.Views
                 if (info.Length <= 0)
                     throw new InvalidOperationException($"Binary empty: {name}");
             }
+        });
 
-            return Task.CompletedTask;
-        }
-
-        private static Task VerifyIntegrityAsync()
+        private static Task VerifyIntegrityAsync() => Task.Run(() =>
         {
             var entry = Assembly.GetEntryAssembly()?.Location
                         ?? Assembly.GetExecutingAssembly().Location;
             if (string.IsNullOrWhiteSpace(entry) || !File.Exists(entry))
-                return Task.CompletedTask;
+                return;
 
             // Only the size floor below is enforced — the SHA-256 this
             // step used to compute was discarded unread. FileInfo.Length
@@ -196,11 +194,9 @@ namespace ShouTech.App.Views
             // the whole entry assembly on every launch.
             if (new FileInfo(entry).Length < 1024)
                 throw new InvalidOperationException("Entry assembly integrity check failed.");
+        });
 
-            return Task.CompletedTask;
-        }
-
-        private static Task ScanUnauthorizedModificationsAsync()
+        private static Task ScanUnauthorizedModificationsAsync() => Task.Run(() =>
         {
             var baseDir = AppDomain.CurrentDomain.BaseDirectory;
             var suspicious = new[]
@@ -218,9 +214,7 @@ namespace ShouTech.App.Views
                 if (hits.Length > 0)
                     throw new InvalidOperationException("Suspicious files detected near the application.");
             }
-
-            return Task.CompletedTask;
-        }
+        });
 
         private static Task ValidateConfigAndUserFilesAsync()
         {
