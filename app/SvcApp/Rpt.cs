@@ -3535,7 +3535,9 @@ public static class RptQuery
     {
         DocSchema.Ensure();
         var sql = $"""
-            SELECT d.doc_date AS DocDate,
+            SELECT d.doc_id AS SourceId,
+                   'SRT' AS SourceType,
+                   d.doc_date AS DocDate,
                    d.doc_no AS DocNo,
                    COALESCE(d.party_code, '') AS PartyCode,
                    COALESCE(d.party_name, '') AS PartyName,
