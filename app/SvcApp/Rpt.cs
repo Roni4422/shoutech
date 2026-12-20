@@ -888,7 +888,8 @@ public static class RptQuery
                    l.Note AS "Note"
             FROM ledger l
             LEFT JOIN opening o
-              ON o.WarehouseId = l.WarehouseId AND o.MaterialId = l.MaterialId
+              ON (o.WarehouseId = l.WarehouseId OR (o.WarehouseId IS NULL AND l.WarehouseId IS NULL))
+             AND (o.MaterialId = l.MaterialId OR (o.MaterialId IS NULL AND l.MaterialId IS NULL))
             WHERE ($type = '' OR l.MoveType = $type)
               AND ($doc = '' OR l.DocNo LIKE '%' || $doc || '%')
             """;
