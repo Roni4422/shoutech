@@ -171,7 +171,6 @@ public sealed class PosInvoiceLookupWin : BaseWin, IDisposable
     private async Task RefreshRowsAsync(bool reset = true, bool debounce = false)
     {
         _refreshCts?.Cancel();
-        _refreshCts?.Dispose();
         var cts = _refreshCts = new CancellationTokenSource();
         var token = cts.Token;
 
