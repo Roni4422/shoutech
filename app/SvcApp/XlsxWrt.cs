@@ -34,14 +34,49 @@ public static class XlsxWrt
         IReadOnlyList<IReadOnlyList<object?>> rows,
         bool rtl,
         string? hiddenHeader = null)
+        => WriteStreaming(path, sheetName, cols, rows, rows.Count, rtl, hiddenHeader);
+
+    /// <summary>
+    /// Writes an XLSX package from a streaming row source. The worksheet XML
+    /// is emitted one row at a time instead of building a second full-size
+    /// worksheet string in memory.
+    /// </summary>
+    public static void WriteStreaming(
+        string path,
+        string sheetName,
+        IReadOnlyList<Col> cols,
+        IEnumerable<IReadOnlyList<object?>> rows,
+        int rowCount,
+        bool rtl,
+        string? hiddenHeader = null)
     {
+        ArgumentNullException.ThrowIfNull(rows);
+        if (rowCount < 0)
+            throw new ArgumentOutOfRangeException(nameof(rowCount));
+
         var dir = Path.GetDirectoryName(Path.GetFullPath(path));
         if (!string.IsNullOrEmpty(dir))
             Directory.CreateDirectory(dir);
 
         var tmp = path + ".tmp";
-        File.WriteAllBytes(tmp, WriteBytes(sheetName, cols, rows, rtl, hiddenHeader));
-        File.Move(tmp, path, overwrite: true);
+        try
+        {
+            using (var stream = new FileStream(tmp, FileMode.Create, FileAccess.Write, FileShare.None))
+                WritePackage(stream, sheetName, cols, rows, rowCount, rtl, hiddenHeader);
+            File.Move(tmp, path, overwrite: true);
+        }
+        catch
+        {
+            try
+            {
+                if (File.Exists(tmp))
+                    File.Delete(tmp);
+            }
+            catch (IOException)
+            {
+            }
+            throw;
+        }
     }
 
     public static byte[] WriteBytes(
@@ -52,17 +87,27 @@ public static class XlsxWrt
         string? hiddenHeader = null)
     {
         using var stream = new MemoryStream();
-        using (var zip = new ZipArchive(stream, ZipArchiveMode.Create, leaveOpen: true))
-        {
-            AddEntry(zip, "[Content_Types].xml", ContentTypes());
-            AddEntry(zip, "_rels/.rels", RootRels());
-            AddEntry(zip, "xl/workbook.xml", Workbook(sheetName, rtl));
-            AddEntry(zip, "xl/_rels/workbook.xml.rels", WorkbookRels());
-            AddEntry(zip, "xl/styles.xml", Styles());
-            AddEntry(zip, "docProps/core.xml", CoreProps());
-            AddEntry(zip, "xl/worksheets/sheet1.xml", Sheet(cols, rows, rtl, hiddenHeader));
-        }
+        WritePackage(stream, sheetName, cols, rows, rows.Count, rtl, hiddenHeader);
         return stream.ToArray();
+    }
+
+    private static void WritePackage(
+        Stream stream,
+        string sheetName,
+        IReadOnlyList<Col> cols,
+        IEnumerable<IReadOnlyList<object?>> rows,
+        int rowCount,
+        bool rtl,
+        string? hiddenHeader)
+    {
+        using var zip = new ZipArchive(stream, ZipArchiveMode.Create, leaveOpen: true);
+        AddEntry(zip, "[Content_Types].xml", ContentTypes());
+        AddEntry(zip, "_rels/.rels", RootRels());
+        AddEntry(zip, "xl/workbook.xml", Workbook(sheetName, rtl));
+        AddEntry(zip, "xl/_rels/workbook.xml.rels", WorkbookRels());
+        AddEntry(zip, "xl/styles.xml", Styles());
+        AddEntry(zip, "docProps/core.xml", CoreProps());
+        AddSheetEntry(zip, cols, rows, rowCount, rtl, hiddenHeader);
     }
 
     // ------------------------------------------------------------------
@@ -74,6 +119,19 @@ public static class XlsxWrt
         var entry = zip.CreateEntry(name, CompressionLevel.Optimal);
         using var w = new StreamWriter(entry.Open(), new UTF8Encoding(false));
         w.Write(content);
+    }
+
+    private static void AddSheetEntry(
+        ZipArchive zip,
+        IReadOnlyList<Col> cols,
+        IEnumerable<IReadOnlyList<object?>> rows,
+        int rowCount,
+        bool rtl,
+        string? hiddenHeader)
+    {
+        var entry = zip.CreateEntry("xl/worksheets/sheet1.xml", CompressionLevel.Optimal);
+        using var writer = new StreamWriter(entry.Open(), new UTF8Encoding(false));
+        WriteSheet(writer, cols, rows, rowCount, rtl, hiddenHeader);
     }
 
     private static string ContentTypes() =>
@@ -171,63 +229,73 @@ public static class XlsxWrt
         </styleSheet>
         """;
 
-    private static string Sheet(IReadOnlyList<Col> cols, IReadOnlyList<IReadOnlyList<object?>> rows, bool rtl, string? hiddenHeader)
+    private static void WriteSheet(
+        StreamWriter writer,
+        IReadOnlyList<Col> cols,
+        IEnumerable<IReadOnlyList<object?>> rows,
+        int rowCount,
+        bool rtl,
+        string? hiddenHeader)
     {
         var hasHiddenHeader = !string.IsNullOrEmpty(hiddenHeader);
         var columnCount = cols.Count + (hasHiddenHeader ? 1 : 0);
-        var sb = new StringBuilder(64_000);
-        sb.Append("<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>");
-        sb.Append("<worksheet xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\">");
-        sb.Append(rtl ? "<sheetViews><sheetView rightToLeft=\"1\" workbookViewId=\"0\">" : "<sheetViews><sheetView workbookViewId=\"0\">");
-        sb.Append("<pane ySplit=\"1\" topLeftCell=\"A2\" activePane=\"bottomLeft\" state=\"frozen\"/></sheetView></sheetViews>");
+        writer.Write("<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>");
+        writer.Write("<worksheet xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\">");
+        writer.Write(rtl
+            ? "<sheetViews><sheetView rightToLeft=\"1\" workbookViewId=\"0\">"
+            : "<sheetViews><sheetView workbookViewId=\"0\">");
+        writer.Write("<pane ySplit=\"1\" topLeftCell=\"A2\" activePane=\"bottomLeft\" state=\"frozen\"/></sheetView></sheetViews>");
 
-        sb.Append("<cols>");
+        writer.Write("<cols>");
         for (var i = 0; i < cols.Count; i++)
         {
             var width = Math.Max(8, Math.Min(cols[i].Width, 60));
-            sb.Append(CultureInfo.InvariantCulture,
+            writer.Write(CultureInfo.InvariantCulture,
                 $"<col min=\"{i + 1}\" max=\"{i + 1}\" width=\"{width:0.#}\" customWidth=\"1\"/>");
         }
         if (hasHiddenHeader)
-            sb.Append(CultureInfo.InvariantCulture,
+            writer.Write(CultureInfo.InvariantCulture,
                 $"<col min=\"{columnCount}\" max=\"{columnCount}\" width=\"0\" hidden=\"1\" customWidth=\"1\"/>");
-        sb.Append("</cols>");
+        writer.Write("</cols><sheetData>");
 
-        sb.Append("<sheetData>");
-
-        // Header row
-        sb.Append("<row r=\"1\" ht=\"24\" customHeight=\"1\">");
+        var rowBuffer = new StringBuilder(Math.Max(1024, cols.Count * 128));
+        rowBuffer.Append("<row r=\"1\" ht=\"24\" customHeight=\"1\">");
         for (var c = 0; c < cols.Count; c++)
-            AppendCell(sb, 1, c, cols[c].Header, style: 1);
+            AppendCell(rowBuffer, 1, c, cols[c].Header, style: 1);
         if (hasHiddenHeader)
-            AppendCell(sb, 1, cols.Count, hiddenHeader, style: 1);
-        sb.Append("</row>");
+            AppendCell(rowBuffer, 1, cols.Count, hiddenHeader, style: 1);
+        rowBuffer.Append("</row>");
+        writer.Write(rowBuffer.ToString());
 
-        // Data rows with zebra striping
-        for (var r = 0; r < rows.Count; r++)
+        var rowIndex = 0;
+        foreach (var row in rows)
         {
-            var zebra = (r % 2) == 1;
-            sb.Append(CultureInfo.InvariantCulture, $"<row r=\"{r + 2}\">");
-            var row = rows[r];
+            if (rowIndex >= rowCount)
+                throw new InvalidOperationException("The XLSX row source contains more rows than declared.");
+
+            rowBuffer.Clear();
+            var zebra = (rowIndex % 2) == 1;
+            rowBuffer.Append(CultureInfo.InvariantCulture, $"<row r=\"{rowIndex + 2}\">");
             for (var c = 0; c < cols.Count; c++)
             {
                 var value = c < row.Count ? row[c] : null;
                 var numeric = cols[c].Numeric && IsNumeric(value);
                 var style = numeric ? (zebra ? 4 : 3) : (zebra ? 2 : 0);
-                AppendCell(sb, r + 2, c, value, style);
+                AppendCell(rowBuffer, rowIndex + 2, c, value, style);
             }
-            sb.Append("</row>");
-        }
-        sb.Append("</sheetData>");
-
-        if (columnCount > 0 && rows.Count > 0)
-        {
-            sb.Append(CultureInfo.InvariantCulture,
-                $"<autoFilter ref=\"A1:{ColName(columnCount - 1)}{rows.Count + 1}\"/>");
+            rowBuffer.Append("</row>");
+            writer.Write(rowBuffer.ToString());
+            rowIndex++;
         }
 
-        sb.Append("</worksheet>");
-        return sb.ToString();
+        if (rowIndex != rowCount)
+            throw new InvalidOperationException("The XLSX row source contains fewer rows than declared.");
+
+        writer.Write("</sheetData>");
+        if (columnCount > 0 && rowCount > 0)
+            writer.Write(CultureInfo.InvariantCulture,
+                $"<autoFilter ref=\"A1:{ColName(columnCount - 1)}{rowCount + 1}\"/>");
+        writer.Write("</worksheet>");
     }
 
     private static void AppendCell(StringBuilder sb, int row, int col, object? value, int style)
