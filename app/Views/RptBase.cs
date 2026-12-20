@@ -74,7 +74,7 @@ public abstract class RptBase : BaseWin
 
     private readonly Dictionary<string, Control> _filterControls = new(StringComparer.Ordinal);
     private readonly Dictionary<RptFltKind, IReadOnlyList<KeyValuePair<string, string>>> _filterChoiceCache = new();
-    private string? _defaultWarehouseCode;
+    private string? _defaultWarehouseId;
     private RptDef? _def;
     private RptData? _data;
     private List<RptCol> _activeColumns = new();
@@ -613,11 +613,11 @@ public abstract class RptBase : BaseWin
     private ComboBox BuildWarehouseCombo()
     {
         var combo = BuildCombo(GetFilterChoices(RptFltKind.Warehouse));
-        if (!string.IsNullOrWhiteSpace(_defaultWarehouseCode))
+        if (!string.IsNullOrWhiteSpace(_defaultWarehouseId))
         {
             var option = combo.Items.OfType<ComboBoxItem>()
                 .FirstOrDefault(item => string.Equals(
-                    item.Tag as string, _defaultWarehouseCode, StringComparison.OrdinalIgnoreCase));
+                    item.Tag as string, _defaultWarehouseId, StringComparison.OrdinalIgnoreCase));
             if (option is not null)
                 combo.SelectedItem = option;
         }
@@ -658,7 +658,7 @@ public abstract class RptBase : BaseWin
         {
             _filterChoiceCache[item.Kind] = item.Choices;
             if (item.Kind == RptFltKind.Warehouse)
-                _defaultWarehouseCode = item.DefaultWarehouseCode;
+                _defaultWarehouseId = item.DefaultWarehouseCode;
         }
     }
 
@@ -685,7 +685,7 @@ public abstract class RptBase : BaseWin
         {
             var main = ShouTech.App.Services.MatRepo.LoadWarehouses()
                 .FirstOrDefault(item => item.IsDefault && item.IsActive);
-            return (choices, main?.Code.ToString(CultureInfo.InvariantCulture));
+            return (choices, main?.Id.ToString(CultureInfo.InvariantCulture));
         }
         catch (Exception ex)
         {
