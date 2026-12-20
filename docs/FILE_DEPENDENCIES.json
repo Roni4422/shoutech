@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "2bcdcbc407d726cf87102e728cedb1229a28422d",
+  "generated_from_commit": "bab5ecd7dafafbf8f5c4d9851db3c6d18974088c",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -55,10 +55,10 @@
     },
     {
       "path": ".github/workflows/windows-ci.yml",
-      "bytes": 8371,
+      "bytes": 8430,
       "lines": 180,
-      "sha256": "a2f86fa1bd83bfe5e539f90fd291a98d0b36be6d0447f58f812529bd037d599c",
-      "git_blob": "5b901177d9acad2a5659342cfe9c5983e05f8300",
+      "sha256": "136aad25c6e15f9ae8861700af6bec7faca3b0e4b72176f131f766e700b207ed",
+      "git_blob": "f599a1b47beb94b2aa8a1f47362f71294d84a410",
       "role": "Automation workflow or YAML configuration",
       "area": "CI workflows and repository automation",
       "description": "Automation workflow or YAML configuration"
@@ -1415,10 +1415,10 @@
     },
     {
       "path": "app/SvcApp/Rpt.cs",
-      "bytes": 250710,
-      "lines": 4430,
-      "sha256": "adae88d91212fb27ad2ecf702a4505dce255f5a96b067e616f6f5f1a9624540c",
-      "git_blob": "d27907081e72401d98cfed2fe7ba3c746389067f",
+      "bytes": 250793,
+      "lines": 4432,
+      "sha256": "52c0f838615ce15c01477392c1155f8668d8e4597a4e382a9b8c9a2febe2089e",
+      "git_blob": "ab23f9101c65fc798da1c890ac94bc7953aa5040",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Sales report filter set (S2-R1): master codes collected by the Customer/Rep/CostCenter/Currency filter kinds; null/empty means \"all\". Customer matches sales_documents.party_code, Currency matches currency_code; Rep and CostCenter match the "
@@ -1645,20 +1645,20 @@
     },
     {
       "path": "app/SvcApp/WinPref.cs",
-      "bytes": 17338,
-      "lines": 425,
-      "sha256": "ce7ea3eb0efd483405a8d10681fbe05f4122d3250c8dee8566aff8ad0ab4b765",
-      "git_blob": "d1fac8a49254b9fce0e33583fc2a6c74650b5185",
+      "bytes": 17650,
+      "lines": 431,
+      "sha256": "954521fcc75aa17aa85a0aeccd5e1cd185a077914d63456e116b516aef8e807b",
+      "git_blob": "309644dc9c96d9adcc8a357da73a1fed33630234",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Per-user preference store for window geometry and report column layouts. Storage layout (never holds secrets, plain JSON by design): %LocalAppData%/ShouTech/ERP/Settings/{company}_{user}.prefs.json Every key is scoped by company + user + el"
     },
     {
       "path": "app/SvcApp/XlsxWrt.cs",
-      "bytes": 13842,
-      "lines": 293,
-      "sha256": "a7cb42d89517cdee41f7dfbcb73793ff1930d33e5f0b07d60a5ddc738ca2e56f",
-      "git_blob": "a9ed9cb36865b64f2dff162316bd8d5d4fb608eb",
+      "bytes": 16258,
+      "lines": 361,
+      "sha256": "c31ac4730b3b2673326eaecba0ab7b859da572b2a1b9ca06fca460ef51c9170f",
+      "git_blob": "bcad3787b87b3febbe04e26d46e66a558a363365",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Dependency-free XLSX writer (Open Packaging Conventions, inline strings). Produces a professional worksheet: frozen styled header row, zebra striping, column widths, auto filter, RTL sheet view when requested. No third-party packages requir"
@@ -1675,10 +1675,10 @@
     },
     {
       "path": "app/SvcApp/XptServ.cs",
-      "bytes": 26841,
-      "lines": 665,
-      "sha256": "4088a185e87b64edf925f876a8552fdfae99cb4a9915a9150b6d85799474d721",
-      "git_blob": "a8c1da88a1d18c4f5224a91a37f7be738c8f3f96",
+      "bytes": 29731,
+      "lines": 741,
+      "sha256": "f0ae1346672e65537cc3df17cfd08e101e0c8bc95a1cee684f4ec34766cdcaeb",
+      "git_blob": "b8fb3f2d6d1f320e91f303ba8c040015e3f5088e",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Unified export service for every report window. Channels: - Excel : professional styled XLSX via (no dependencies). - PDF : page-perfect PDF via + . - Data : encrypted internal container (.shx) for branch-to-branch exchange, openable only b"
@@ -3205,10 +3205,10 @@
     },
     {
       "path": "app/Views/RptBase.cs",
-      "bytes": 52780,
-      "lines": 1309,
-      "sha256": "fe141d2e263e7296cde798687c26490da9fd2a7f435077d2cee3772c0c3e33f3",
-      "git_blob": "3ff26f6f64f6d29559957a1761aa2d8700244116",
+      "bytes": 63102,
+      "lines": 1554,
+      "sha256": "63f7efbfc41557afc53dd2d28005933df1b38914ab92aaa1752ae0058e2d9272",
+      "git_blob": "58fa63d0581e0f1ee1bc10c4fbc104f7568c5285",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Base window for every report in ShouTech ERP. Each report is an independent window class (per product decision) that inherits this base and only supplies: - columns + filters - rows for the current filter values The base provides, uniformly"
@@ -3245,10 +3245,10 @@
     },
     {
       "path": "app/Views/RptWinUtil.cs",
-      "bytes": 2519,
-      "lines": 60,
-      "sha256": "6e97df13f3d94fba0b44f4235a6904fce775c3f9ef6da3e95b46568c61804c8a",
-      "git_blob": "7c0ef4ed7cd41992408742b8c5bf2671d582f78d",
+      "bytes": 2773,
+      "lines": 67,
+      "sha256": "1397d4d24044dc213b67580b6ac225f6a8edc9788557de1b8214ffa292b305ac",
+      "git_blob": "e5e8a36214c1670a7c3b06c18b80ee480e198a1c",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Shared row-mapping helpers for Chunk E report windows."
@@ -3295,10 +3295,10 @@
     },
     {
       "path": "app/Views/SalRpt.cs",
-      "bytes": 24154,
-      "lines": 439,
-      "sha256": "d59c1077bb5c1dbd42cd37e073b992f7e6eeb60e7d179d741e49fae247bb055b",
-      "git_blob": "ecb2c8880187cc5421b0a504a74112141423dc4f",
+      "bytes": 26187,
+      "lines": 494,
+      "sha256": "71c774276be64e1351134d5f810d3b775e5a572990c7b55ceebeb577d5fac4a1",
+      "git_blob": "496d4710199cd282fb6c99399a60acda763df506",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Contract rows carry no rep/cost-center columns, so that window offers only the two filters it can honour."
@@ -4635,10 +4635,10 @@
     },
     {
       "path": "docs/FILE_DEPENDENCIES.json",
-      "bytes": 770698,
+      "bytes": 770699,
       "lines": 17957,
-      "sha256": "9943cd5de27dcc2a33dabc3e61c27909e5b71f426811ebbcce5bb93a5a386f12",
-      "git_blob": "a029cd9e6dbbaec72db3047258926148295c4b30",
+      "sha256": "1a07e9ac268bf529a5bcc82d5875933b1211314f4f5bae497d46ca285300739b",
+      "git_blob": "d2c4e3f6a0309f2aba0966e9b4f0bf6277ffb35b",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4647,18 +4647,18 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2671,
       "lines": 59,
-      "sha256": "ca876c06992a9b77b6be654d7e3747b233fef008659318ecd0d6539029ebd517",
-      "git_blob": "a1d620e1457243f29255588036587e3b87c6fd5f",
+      "sha256": "744d9a452c7e61c108e740796fc91db4f15111541bb51bf0a7402ad8d340f539",
+      "git_blob": "77ba4e03b9f4eee33e27a358d378909d6cecffa4",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
     },
     {
       "path": "docs/FILE_INDEX.md",
-      "bytes": 263515,
+      "bytes": 263516,
       "lines": 1036,
-      "sha256": "2a595d6236f143a7296564f470e713494491dcde3a4e69db12f4f4e7d1121363",
-      "git_blob": "9acfec703ba7cc72e5457deddfdc6d0286d22998",
+      "sha256": "72e4ae645a2fe8ed898756251f975ac5a36de5ea6cfeb3c9970aa6e81f4eae14",
+      "git_blob": "2efead0eab8acae4b50b3a4d3ffb393cd5f14614",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
@@ -4667,8 +4667,8 @@
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "bytes": 436888,
       "lines": 13988,
-      "sha256": "ce6278efc452f0a79b31d386ed5a4efdf707c660cb3201bf87e1288b97cb5700",
-      "git_blob": "b62b2a8a2b6245e0693d6d19620d8e43290b48b7",
+      "sha256": "a3086ebd12a9f37a9b0c291e61d020189cda8b85d8131ef1155da90043d70344",
+      "git_blob": "e02b32a1e44d2ccc5ee02356c9fba154a38371bf",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
