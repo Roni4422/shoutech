@@ -625,7 +625,7 @@ namespace ShouTech.App.Views
                     // Company databases are selected after process startup. Apply the
                     // provider migration chain now, against this company's connection,
                     // before any company-bound service or window can query its schema.
-                    SchemaBootstrapper.EnsureSchema(target.Provider, target.ConnectionString);
+                    await SchemaBootstrapper.EnsureSchemaAsync(target.Provider, target.ConnectionString);
                     AppHost.RebindDatabaseContext();
                     AppHost.RequireCompanyScope();
                     AppState.SetCompany(record.Code, record.Name, record.NameEn, record.DecimalPlaces);
@@ -663,7 +663,7 @@ namespace ShouTech.App.Views
                 var target = ConfigureRuntimeDatabase(record);
                 // Startup may have run before a company connection existed. Migrate
                 // the selected company database before binding services or opening login.
-                SchemaBootstrapper.EnsureSchema(target.Provider, target.ConnectionString);
+                await SchemaBootstrapper.EnsureSchemaAsync(target.Provider, target.ConnectionString);
                 AppHost.RebindDatabaseContext();
                     AppHost.RequireCompanyScope();
                 AppState.SetCompany(record.Code, record.Name, record.NameEn, record.DecimalPlaces);
@@ -689,7 +689,7 @@ namespace ShouTech.App.Views
                 if (previousRecord != null)
                 {
                     var target = ConfigureRuntimeDatabase(previousRecord);
-                    SchemaBootstrapper.EnsureSchema(target.Provider, target.ConnectionString);
+                    await SchemaBootstrapper.EnsureSchemaAsync(target.Provider, target.ConnectionString);
                     AppHost.RebindDatabaseContext();
                     AppHost.RequireCompanyScope();
                     AppState.SetCompany(
@@ -1218,7 +1218,7 @@ namespace ShouTech.App.Views
                 // connection before login loads permissions or any window
                 // queries schema. A migration failure stops here with a
                 // cataloged error instead of entering a behind-schema shell.
-                SchemaBootstrapper.EnsureSchema(target.Provider, target.ConnectionString);
+                await SchemaBootstrapper.EnsureSchemaAsync(target.Provider, target.ConnectionString);
                 AppHost.RebindDatabaseContext();
                     AppHost.RequireCompanyScope();
 
