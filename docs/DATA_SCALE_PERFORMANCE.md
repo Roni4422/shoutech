@@ -87,6 +87,10 @@ The Windows CI performance gate seeds 100,000 journal headers and 200,000 balanc
 
 - Shared GridEngine already enables row and column virtualization with recycling. This is a required invariant for every standard grid.
 - Dashboard DataServ previously returned completed Tasks after synchronous database work. It now opens connections, executes commands, and reads result sets asynchronously for customer/product/pending counts and recent-document queries.
+- The shared grid search precomputes visible bound-column paths once per filter pass and collects match rows during the same CollectionView refresh, avoiding repeated column discovery and a second full scan.
+- Unified report refreshes cancel superseded database requests and cancel outstanding work when the report window closes; the report query runner now opens connections and reads rows asynchronously.
+- The material catalogue report now filters in SQL and selects only its five displayed fields. It no longer loads every full material card and filters the full object graph in memory.
+- General-ledger report execution uses asynchronous connection/reader operations. Account-statement opening balance is calculated once in a CTE, and journal-list line totals are aggregated only for the selected company and date range.
 - POS invoice lookup now debounces text entry, performs asynchronous database I/O, uses an index-friendly date range and invoice-number prefix search, and retrieves 100 rows per page with an explicit Load more action instead of loading every POS invoice into the UI thread.
 - Forward-only migration 168 adds `ix_journal_entries_company_date` on `(company_id, entry_date DESC, journal_entry_id DESC)` for company-scoped journal browsing and date-range ledger reads on both providers.
 - Forward-only migration 169 adds a partial POS invoice lookup index on `(company_id, created_at DESC, doc_id DESC)` for active POS session documents. The POS invoice lookup uses keyset pagination on `(created_at, doc_id)` instead of deep `OFFSET` scans, retaining a bounded page size and cancellable refresh.
