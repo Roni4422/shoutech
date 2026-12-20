@@ -1038,7 +1038,7 @@ internal static class MatRepo
     /// columns required by the material-list report. Avoids loading and mapping
     /// every full material card before applying a text filter in memory.
     /// </summary>
-    public static List<MaterialListRec> SearchList(string query)
+    public static async Task<List<MaterialListRec>> SearchListAsync(string query, CancellationToken ct)
     {
         var term = query.Trim();
         if (term.Length == 0)
@@ -1049,8 +1049,8 @@ internal static class MatRepo
             return new();
 
         EnsureSchema();
-        using var connection = Open(cs);
-        using var command = connection.CreateCommand();
+        await using var connection = await OpenAsync(cs, ct).ConfigureAwait(false);
+        await using var command = connection.CreateCommand();
         var escaped = term.Replace("!", "!!", StringComparison.Ordinal)
             .Replace("%", "!%", StringComparison.Ordinal)
             .Replace("_", "!_", StringComparison.Ordinal);
@@ -1071,8 +1071,8 @@ internal static class MatRepo
         Add(command, "$query", $"%{escaped.ToLowerInvariant()}%");
 
         var rows = new List<MaterialListRec>();
-        using var reader = command.ExecuteReader();
-        while (reader.Read())
+        await using var reader = await command.ExecuteReaderAsync(ct).ConfigureAwait(false);
+        while (await reader.ReadAsync(ct).ConfigureAwait(false))
         {
             rows.Add(new MaterialListRec(
                 Convert.ToString(reader.GetValue(0), CultureInfo.InvariantCulture) ?? string.Empty,
@@ -2150,6 +2150,23 @@ internal static class MatRepo
             : new SqliteConnection(DatabaseRuntime.NormalizeSqliteConnectionString(connectionString));
         connection.Open();
         return connection;
+    }
+
+    private static async Task<DbConnection> OpenAsync(string connectionString, CancellationToken ct)
+    {
+        DbConnection connection = DatabaseRuntime.IsPostgreSql()
+            ? new NpgsqlConnection(connectionString)
+            : new SqliteConnection(DatabaseRuntime.NormalizeSqliteConnectionString(connectionString));
+        try
+        {
+            await connection.OpenAsync(ct).ConfigureAwait(false);
+            return connection;
+        }
+        catch
+        {
+            await connection.DisposeAsync().ConfigureAwait(false);
+            throw;
+        }
     }
 
     private static void Add(DbCommand command, string name, object? value)
