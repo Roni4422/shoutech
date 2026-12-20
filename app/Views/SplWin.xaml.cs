@@ -233,18 +233,19 @@ namespace ShouTech.App.Views
             return Task.CompletedTask;
         }
 
-        private static Task CheckDeviceAndDongleAsync()
+        private static async Task CheckDeviceAndDongleAsync()
         {
             try
             {
-                AppHost.DeviceInfo?.Collect();
+                // Device identity collection can invoke slow hardware and
+                // system APIs. Keep that work off the WPF dispatcher.
+                await Task.Run(() => AppHost.DeviceInfo?.Collect())
+                    .ConfigureAwait(true);
             }
             catch (Exception exL207)
             {
                 AppHost.Errors.Report(ErrorCodes.StartupFailed, exL207, "SplWin.xaml.CheckDeviceAndDongleAsync");
             }
-
-            return Task.CompletedTask;
         }
 
         private static async Task CheckLicenseAsync()
