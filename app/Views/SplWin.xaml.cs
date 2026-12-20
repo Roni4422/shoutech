@@ -34,6 +34,29 @@ namespace ShouTech.App.Views
 
             try
             {
+                SetStatus("Preparing database...");
+                if (WpfApp.Current is App app)
+                    await app.StartupPreparation;
+                StartupTiming.Mark("StartupPreparationComplete");
+            }
+            catch (Exception ex)
+            {
+                AppHost.Errors.Report(ErrorCodes.StartupFailed, ex, "SplWin.xaml.OnLoaded.DatabasePreparation");
+                MessageBox.Show(
+                    "Failed to initialize the database schema:\n\n" + ex.Message,
+                    "ShouTech ERP",
+                    MessageBoxButton.OK,
+                    MessageBoxImage.Error);
+                try { WpfApp.Current?.Shutdown(1); } catch (Exception shutdownException)
+                {
+                    AppHost.Errors.Report(ErrorCodes.StartupFailed, shutdownException,
+                        "SplWin.xaml.OnLoaded.DatabasePreparation.Shutdown");
+                }
+                return;
+            }
+
+            try
+            {
                 ApplyConfigTexts();
                 InspectUserFileAndCommandAppAlignment();
                 ApplyLocalization();
