@@ -301,7 +301,7 @@ public sealed class DocSearchWin : BaseWin, IWindowMode, IInfoContextProvider
         previousCts?.Cancel();
 
         _btnSearch.IsEnabled = false;
-        _lblStatus.Text = T("Common.Searching");
+        _lblStatus.Text = T("Common.Search") + "...";
         var foundRows = new List<DocRow>();
 
         try
