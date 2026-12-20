@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "861b9cce942a01baecc029a888d6b0e0cb32a1e5",
+  "generated_from_commit": "7f8c7457037336237ae54251082bdf5fd7f937fd",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -1825,10 +1825,10 @@
     },
     {
       "path": "app/Views/AssetWin.cs",
-      "bytes": 29543,
+      "bytes": 29521,
       "lines": 604,
-      "sha256": "caaffa171ceee00642798d22bcb097741cbb9c40db4548f8509359b89b217826",
-      "git_blob": "c6de97c61313ad0a980d1b4b287808c78bff9379",
+      "sha256": "09167950c1f104011f8552644794d294fdf85a194b2cd50ced496919493e1e94",
+      "git_blob": "3079eb7c5d7cbc2116aa4b80a11a5fcfdd9ed15c",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Fixed Assets register (Phase 3): Explorer-style list + editor with the computed depreciation schedule of the selected asset below (Al-Ameen schedule pattern: sortable grid + totals in the status bar). Depreciation is computed by and never s"
@@ -4525,10 +4525,10 @@
     },
     {
       "path": "docs/FILE_DEPENDENCIES.json",
-      "bytes": 760703,
-      "lines": 17733,
-      "sha256": "c1964fa474147751a41dab5fdce0f04cefc8360642b3f0bbc1089fc556bc41e2",
-      "git_blob": "b1d1a7063de103ad51e44e4b14ce084c42b75271",
+      "bytes": 761413,
+      "lines": 17749,
+      "sha256": "48ef2b3a0115168a2a291fd2ebf41e976dffbfe5de595d3a15499a218e54294c",
+      "git_blob": "0956546c81c4198235c954e309782ce9d146dac7",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4537,8 +4537,8 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2671,
       "lines": 59,
-      "sha256": "a4d2e18cb686ac7ab8cad85c8ef4326e74ae98ac88cfa0b2c5211fbfd59ef2a1",
-      "git_blob": "e99cbfcd7b47718a49d5e2ec69daaff1e85e1e8f",
+      "sha256": "52cefc665fecf91e9c1a82d89bb6c4cd1da996a44706626ffce91aa4ce00255a",
+      "git_blob": "093f01899cf138f5f8d1e37e683c755e59a4724a",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
@@ -4547,18 +4547,18 @@
       "path": "docs/FILE_INDEX.md",
       "bytes": 260614,
       "lines": 1021,
-      "sha256": "48d2eb800af289056aee118c88d4024048b0b94e3eef46e7f9348b4bd4cf05ce",
-      "git_blob": "1f617d6a41d237036a9f3d17e9f323d4e5f8d3b6",
+      "sha256": "4a6dc4521721e1b6b15803b788433420efd2e83f001d8879bb0f0ea3a68fced1",
+      "git_blob": "717d41d62d6ffb6d21bfa65d55508319999ef598",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
     },
     {
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
-      "bytes": 436290,
-      "lines": 13970,
-      "sha256": "35ca7abf6179c3f985c6f0081433d3b0acb4eb5ef1de88e4761528118d563072",
-      "git_blob": "469c4d5159280d2c25824167bca135ef599c376e",
+      "bytes": 436377,
+      "lines": 13972,
+      "sha256": "2dc0cd1d86c00340b962c09ea617269c9084bd3b79ed55166bfcdac0e3b2508d",
+      "git_blob": "1fc2977e2488d58b84c20601200daba5fac2ab2e",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -6035,10 +6035,10 @@
     },
     {
       "path": "src/App/SvcApp/AssetDepreciationWorkspace.cs",
-      "bytes": 12300,
-      "lines": 234,
-      "sha256": "d97936008c92497362adf8bc8ea80bad5a1cdcfafd5bd2e9871a2d229afcbde0",
-      "git_blob": "fd2066dc9f21364b25793d9dc4c376071e07c461",
+      "bytes": 13128,
+      "lines": 241,
+      "sha256": "437e13f77dce067d447a37c674f51ac20e5130cd2a6432de8beea8ee810f0bb7",
+      "git_blob": "035ea300fd8a5eb2bf87c6ab8907dcafcd36ec2d",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Application use cases and orchestration contracts",
       "description": "Declares DepreciationBasis, AssetDepreciationMethod, AssetDepreciationPolicy, AssetDepreciationBook and related implementation members"
@@ -7415,10 +7415,10 @@
     },
     {
       "path": "tests/Kern.Tests/AssetDepreciationWorkspaceTests.cs",
-      "bytes": 4959,
-      "lines": 124,
-      "sha256": "04f7895e6ebb643db367daa93b4fc3035156a1ce801c009a2f4b04920ac00caf",
-      "git_blob": "525600c86555f1383042fdd8be32aaa3862a085c",
+      "bytes": 4994,
+      "lines": 126,
+      "sha256": "aadd90061702cf5bd2bdc7024197d623fc30a263b51c446ecce03c7dc938b061",
+      "git_blob": "c5d81f97b2f03f702362b85bf6860cb2dd915cbc",
       "role": "Automated test coverage; C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Declares AssetDepreciationWorkspaceTests"
