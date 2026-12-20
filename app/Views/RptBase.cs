@@ -77,6 +77,7 @@ public abstract class RptBase : BaseWin
     private RptData? _data;
     private List<RptCol> _activeColumns = new();
     private bool _hasSavedColumnLayout;
+    private bool _analysisDirty = true;
 
     /// <summary>Builds the static definition (columns + filters) of the report.</summary>
     protected abstract RptDef BuildDefinition();
@@ -189,6 +190,11 @@ public abstract class RptBase : BaseWin
         _analysisTab.Content = _analysis;
         _tabs.Items.Add(_reportTab);
         _tabs.Items.Add(_analysisTab);
+        _tabs.SelectionChanged += (_, _) =>
+        {
+            if (_tabs.SelectedItem == _analysisTab)
+                BindAnalysis();
+        };
         _tabs.SetResourceReference(StyleProperty, "VisuTabControlStyle");
         _reportSurface.Children.Add(_tabs);
 
@@ -613,6 +619,7 @@ public abstract class RptBase : BaseWin
                 BuildFilters();
 
             _data = await LoadDataAsync(CollectFilters(), CancellationToken.None);
+            _analysisDirty = true;
             ApplyColumnLayout();
             BindGrid();
             RenderTotals();
@@ -667,8 +674,15 @@ public abstract class RptBase : BaseWin
         _analysisTab.Visibility = ShowAnalysisOnOpen ||
             AppHost.Permissions.Has(PermCat.Reporting.AnalysisView)
                 ? Visibility.Visible : Visibility.Collapsed;
-        if (_data is null || _def is null)
+        if (_data is null || _def is null || !_analysisDirty)
             return;
+
+        // Pivoting and chart rendering can be more expensive than the
+        // report grid itself on large result sets. Defer that work until
+        // the user actually opens Analysis, except for chart-first reports.
+        if (_tabs.SelectedItem != _analysisTab && !ShowAnalysisOnOpen)
+            return;
+
         var fields = _orderedAll
             .Where(c => _visibility.GetValueOrDefault(c.Key))
             .Select(c => new RptAnV.Field(c.Key, T(c.HeaderTextKey),
@@ -680,6 +694,7 @@ public abstract class RptBase : BaseWin
                 CurrentCompanyDisplay, CurrentUserDisplay,
                 UsrPref.Load().CurrencyCode, this),
             fields, _data.Rows);
+        _analysisDirty = false;
     }
 
     /// <summary>Applies the saved per-user column layout (visibility, order, width).</summary>
