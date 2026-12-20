@@ -14,7 +14,7 @@ ShouTech is designed for companies whose operational history grows continuously.
 | Heavy | 5,000,000 | Scheduled stress benchmark |
 | Extended | 10,000,000+ | Capacity and endurance qualification |
 
-The current PerfHarness creates a disposable, migrated SQLite database and seeds synthetic journal headers and two balanced lines per header. It measures a recent-ledger page and a date-range ledger summary before and after a benchmark-only composite index. The fixture is isolated from customer databases. Production migration 168 separately adds the company/date journal index to both SQLite and PostgreSQL; the benchmark index is not applied to any customer database.
+The current PerfHarness creates a disposable, migrated SQLite database and seeds synthetic journal headers and two balanced lines per header. It measures a recent-ledger page and a date-range ledger summary using the production composite index, and asserts that SQLite selects that index for the company-scoped ledger page. The fixture is isolated from customer databases. Production migration 168 adds the company/date journal index to both SQLite and PostgreSQL.
 
 Run it on Windows:
 
@@ -89,5 +89,5 @@ The Windows CI performance gate seeds 100,000 journal headers and 200,000 balanc
 - Dashboard DataServ previously returned completed Tasks after synchronous database work. It now opens connections, executes commands, and reads result sets asynchronously for customer/product/pending counts and recent-document queries.
 - POS invoice lookup now debounces text entry, performs asynchronous database I/O, uses an index-friendly date range and invoice-number prefix search, and retrieves 100 rows per page with an explicit Load more action instead of loading every POS invoice into the UI thread.
 - Forward-only migration 168 adds `ix_journal_entries_company_date` on `(company_id, entry_date DESC, journal_entry_id)` for company-scoped journal browsing and date-range ledger reads on both providers.
-- The scale benchmark is isolated to a disposable migrated database. Its test index is not a production migration and must not be interpreted as a schema change.
+- The scale benchmark is isolated to a disposable migrated database and verifies that the production journal index is selected by SQLite's query planner.
 - No customer database is seeded, rebuilt, vacuumed, or modified by the performance harness.
