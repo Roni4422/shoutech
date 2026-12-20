@@ -615,7 +615,7 @@ public static class RptQuery
         DocSchema.Ensure();
         const string sql = """
             WITH opening AS (
-                SELECT COALESCE(SUM(COALESCE(x.base_debit, x.debit) - COALESCE(x.base_credit, x.credit)), 0) AS Amount
+                SELECT COALESCE(SUM(COALESCE(COALESCE(x.base_debit, x.debit), 0) - COALESCE(COALESCE(x.base_credit, x.credit), 0)), 0) AS Amount
                 FROM journal_entry_lines x
                 INNER JOIN journal_entries jx ON jx.journal_entry_id = x.journal_entry_id
                 INNER JOIN chart_of_accounts ax ON ax.account_id = x.account_id AND ax.company_id = jx.company_id
