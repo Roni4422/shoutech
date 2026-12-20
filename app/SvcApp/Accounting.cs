@@ -13,6 +13,8 @@ using System.Linq;
 using System.Threading.Tasks;
 using System.Threading;
 using System;
+using System.Security.Cryptography;
+using System.Text;
 using Microsoft.Data.Sqlite;
 using Npgsql;
 using ShouTech.App.Views;
@@ -240,6 +242,9 @@ namespace ShouTech.App.Services
 /// </summary>
 internal static class AccRepo
 {
+    private static readonly object SchemaGate = new();
+    private static readonly HashSet<string> SchemaReadyDatabases = new(StringComparer.Ordinal);
+
     internal sealed record AccRec(
         string Id,
         string Code,
@@ -312,67 +317,80 @@ internal static class AccRepo
         var cs = DatabaseRuntime.GetConnectionString();
         if (string.IsNullOrWhiteSpace(cs))
             throw new InvalidOperationException("No connection to the current company database.");
+
+        var normalizedConnectionString = IsPg
+            ? cs
+            : DatabaseRuntime.NormalizeSqliteConnectionString(cs);
+        var cacheKey = (IsPg ? "postgresql:" : "sqlite:") + Convert.ToHexString(
+            SHA256.HashData(Encoding.UTF8.GetBytes(normalizedConnectionString)));
+
         using var connection = Open(cs);
-        using var command = connection.CreateCommand();
-        command.CommandText = IsPg
-            ? "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = current_schema() AND table_name = 'chart_of_accounts';"
-            : "SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name = 'chart_of_accounts';";
-        if (Convert.ToInt32(command.ExecuteScalar() ?? 0, CultureInfo.InvariantCulture) != 1)
-            throw new InvalidOperationException("Chart of accounts schema is missing. Apply the provider migrations under dba/mig.");
+        lock (SchemaGate)
+        {
+            if (!SchemaReadyDatabases.Contains(cacheKey))
+            {
+                using var command = connection.CreateCommand();
+                command.CommandText = IsPg
+                    ? "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = current_schema() AND table_name = 'chart_of_accounts';"
+                    : "SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name = 'chart_of_accounts';";
+                if (Convert.ToInt32(command.ExecuteScalar() ?? 0, CultureInfo.InvariantCulture) != 1)
+                    throw new InvalidOperationException("Chart of accounts schema is missing. Apply the provider migrations under dba/mig.");
 
-        if (IsPg)
-        {
-            using var addRole = connection.CreateCommand();
-            addRole.CommandText = """
-                ALTER TABLE chart_of_accounts ADD COLUMN IF NOT EXISTS account_role VARCHAR(40) NOT NULL DEFAULT '';
-                ALTER TABLE chart_of_accounts ADD COLUMN IF NOT EXISTS system_role VARCHAR(80);
-                """;
-            addRole.ExecuteNonQuery();
-        }
-        else
-        {
-            var columnsFound = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-            using (var columns = connection.CreateCommand())
-            {
-                columns.CommandText = "PRAGMA table_info(chart_of_accounts);";
-                using var reader = columns.ExecuteReader();
-                while (reader.Read())
-                    columnsFound.Add(reader.GetString(1));
-            }
-            if (!columnsFound.Contains("account_role"))
-            {
-                using var addRole = connection.CreateCommand();
-                addRole.CommandText = "ALTER TABLE chart_of_accounts ADD COLUMN account_role TEXT NOT NULL DEFAULT '';";
-                addRole.ExecuteNonQuery();
-            }
-            if (!columnsFound.Contains("system_role"))
-            {
-                using var addSystemRole = connection.CreateCommand();
-                addSystemRole.CommandText = "ALTER TABLE chart_of_accounts ADD COLUMN system_role TEXT NULL;";
-                addSystemRole.ExecuteNonQuery();
+                if (IsPg)
+                {
+                    using var addRole = connection.CreateCommand();
+                    addRole.CommandText = """
+                        ALTER TABLE chart_of_accounts ADD COLUMN IF NOT EXISTS account_role VARCHAR(40) NOT NULL DEFAULT '';
+                        ALTER TABLE chart_of_accounts ADD COLUMN IF NOT EXISTS system_role VARCHAR(80);
+                        """;
+                    addRole.ExecuteNonQuery();
+                }
+                else
+                {
+                    var columnsFound = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                    using (var columns = connection.CreateCommand())
+                    {
+                        columns.CommandText = "PRAGMA table_info(chart_of_accounts);";
+                        using var reader = columns.ExecuteReader();
+                        while (reader.Read())
+                            columnsFound.Add(reader.GetString(1));
+                    }
+                    if (!columnsFound.Contains("account_role"))
+                    {
+                        using var addRole = connection.CreateCommand();
+                        addRole.CommandText = "ALTER TABLE chart_of_accounts ADD COLUMN account_role TEXT NOT NULL DEFAULT '';";
+                        addRole.ExecuteNonQuery();
+                    }
+                    if (!columnsFound.Contains("system_role"))
+                    {
+                        using var addSystemRole = connection.CreateCommand();
+                        addSystemRole.CommandText = "ALTER TABLE chart_of_accounts ADD COLUMN system_role TEXT NULL;";
+                        addSystemRole.ExecuteNonQuery();
+                    }
+                }
+
+                SchemaReadyDatabases.Add(cacheKey);
             }
         }
 
-        // One-time role assignment for existing company charts. The role is
-        // persisted and all subsequent protection checks use only system_role.
-        using (var seedRoles = connection.CreateCommand())
-        {
-            seedRoles.CommandText = """
-                UPDATE chart_of_accounts
-                SET system_role = CASE account_code
-                    WHEN '1' THEN 'SYSTEM_ROOT_ASSETS'
-                    WHEN '2' THEN 'SYSTEM_ROOT_LIABILITIES'
-                    WHEN '3' THEN 'SYSTEM_ROOT_NET_REVENUE'
-                    WHEN '4' THEN 'SYSTEM_ROOT_NET_PURCHASES'
-                    WHEN '5' THEN 'SYSTEM_ROOT_GENERAL_EXPENSES'
-                    WHEN '6' THEN 'SYSTEM_ROOT_CLOSING'
-                END
-                WHERE parent_account_id IS NULL
-                  AND account_code IN ('1', '2', '3', '4', '5', '6')
-                  AND system_role IS NULL;
-                """;
-            seedRoles.ExecuteNonQuery();
-        }
+        // Keep this idempotent assignment active after schema caching so
+        // chart roots created later in the current session receive their role.
+        using var seedRoles = connection.CreateCommand();
+        seedRoles.CommandText = """
+            UPDATE chart_of_accounts
+            SET system_role = CASE account_code
+                WHEN '1' THEN 'SYSTEM_ROOT_ASSETS'
+                WHEN '2' THEN 'SYSTEM_ROOT_LIABILITIES'
+                WHEN '3' THEN 'SYSTEM_ROOT_NET_REVENUE'
+                WHEN '4' THEN 'SYSTEM_ROOT_NET_PURCHASES'
+                WHEN '5' THEN 'SYSTEM_ROOT_GENERAL_EXPENSES'
+                WHEN '6' THEN 'SYSTEM_ROOT_CLOSING'
+            END
+            WHERE parent_account_id IS NULL
+              AND account_code IN ('1', '2', '3', '4', '5', '6')
+              AND system_role IS NULL;
+            """;
+        seedRoles.ExecuteNonQuery();
     }
 
     /// <summary>
