@@ -8,6 +8,7 @@ using System.Text;
 using System.Text.Json;
 using System.Collections.Concurrent;
 using System.ComponentModel;
+using System.Diagnostics;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
@@ -886,7 +887,23 @@ public abstract class RptBase : BaseWin
             }
 
             SaveFilterValues();
+            var reportClock = Stopwatch.StartNew();
             var data = await LoadDataAsync(CollectFilters(), refreshCts.Token);
+            reportClock.Stop();
+            if (reportClock.ElapsedMilliseconds >= 750)
+            {
+                try
+                {
+                    AppHost.Logging?.LogLifecycle(
+                        "REPORT-SLOW-LOAD",
+                        $"Report={_def.ReportKey}; ElapsedMs={reportClock.ElapsedMilliseconds}; Rows={data.Rows.Count}");
+                }
+                catch (Exception logEx)
+                {
+                    AppHost.Errors.Report(ErrorCodes.NonFatalInternalFailure, logEx,
+                        "RptBase.RefreshAsync.PerformanceLog");
+                }
+            }
             refreshCts.Token.ThrowIfCancellationRequested();
             if (!ReferenceEquals(_refreshCts, refreshCts))
                 return;
