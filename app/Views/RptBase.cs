@@ -405,7 +405,7 @@ public abstract class RptBase : BaseWin
                 !string.IsNullOrWhiteSpace(Convert.ToString(journalEntryId, CultureInfo.InvariantCulture));
             if (supportsSourceOpen && (hasSourceIdentity || hasJournalIdentity))
             {
-                var openSourceItem = new MenuItem { Header = T("OrderDoc.Open") };
+                var openSourceItem = new MenuItem { Header = T("DocSearch.Open") };
                 openSourceItem.Click += async (_, _) =>
                 {
                     try
