@@ -1,12 +1,12 @@
 {
   "schema_version": 3,
-  "generated_from_commit": "ef3b04af975aff7b7b223cc2b875b9cb42a6b208",
+  "generated_from_commit": "861b9cce942a01baecc029a888d6b0e0cb32a1e5",
   "analyzer": "Roslyn C# semantic symbol binding, WPF XAML class/resource/source references, and local C/C\u002B\u002B include resolution",
   "scope": {
     "csharp_files": 534,
     "xaml_files": 31,
     "native_files": 25,
-    "resolved_symbol_nodes": 632785,
+    "resolved_symbol_nodes": 633443,
     "csharp_files_included": "All tracked C# source files across the repository, including app/, src/, tests/, tools/, svc/, dev/ and root entry points. Historical archive snapshots and generated build output are excluded.",
     "limitation": "Best-effort cross-project Roslyn binding plus local C/C\u002B\u002B include resolution. Unresolved external/package/WPF symbols, project-specific build constants, conditional includes and compiler include paths may prevent some bindings. Reflection, runtime DI registration, generated code, dynamic resource keys and runtime-composed paths may be absent."
   },
@@ -1478,6 +1478,7 @@
       "app/SvcApp/VisuId.cs",
       "app/Views/BaseWin.cs",
       "app/Views/F2WinUi.cs",
+      "src/App/SvcApp/AssetDepreciationWorkspace.cs",
       "src/App/SvcApp/AssetService.cs",
       "src/Dom/Entty/FixedAsset.cs",
       "src/Dom/ErrorCodes.cs"
@@ -9467,6 +9468,7 @@
       "sec/CMakeLists.txt"
     ],
     "src/App/SvcApp/AssetDepreciationWorkspace.cs": [
+      "app/Views/AssetWin.cs",
       "tests/Kern.Tests/AssetDepreciationWorkspaceTests.cs"
     ],
     "src/App/SvcApp/AssetService.cs": [
