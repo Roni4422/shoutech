@@ -49,94 +49,85 @@ namespace ShouTech.App.Services
 /// </summary>
 public sealed class DataServ : IDataServ
     {
-        public Task<int> GetTotalCustomersAsync()
-            => Task.FromResult(CountRows("parties", excludeSoftDeleted: true, extraPredicate: "kind = 'C'"));
+        public async Task<int> GetTotalCustomersAsync()
+            => await CountRowsAsync("parties", excludeSoftDeleted: true, extraPredicate: "kind = 'C'").ConfigureAwait(false);
 
-        public Task<int> GetTotalProductsAsync()
-            => Task.FromResult(CountRows("products", excludeSoftDeleted: true));
+        public async Task<int> GetTotalProductsAsync()
+            => await CountRowsAsync("products", excludeSoftDeleted: true).ConfigureAwait(false);
 
-        public Task<int> GetTotalPendingApprovalsAsync()
-            => Task.FromResult(CountRows("journal_entries", extraPredicate: "status = 0"));
+        public async Task<int> GetTotalPendingApprovalsAsync()
+            => await CountRowsAsync("journal_entries", extraPredicate: "status = 0").ConfigureAwait(false);
 
-        public Task<List<RecentDocument>> GetRecentDocumentsAsync(int count)
+        public async Task<List<RecentDocument>> GetRecentDocumentsAsync(int count)
         {
             var docs = new List<RecentDocument>();
-            if (count <= 0)
-                return Task.FromResult(docs);
+            if (count <= 0) return docs;
 
             try
             {
                 var connectionString = DatabaseRuntime.GetConnectionString();
-                if (string.IsNullOrWhiteSpace(connectionString))
-                    return Task.FromResult(docs);
+                if (string.IsNullOrWhiteSpace(connectionString)) return docs;
 
-                using var connection = Open(connectionString);
-                CollectCommercialDocuments(connection, "sales_documents", "Sales", docs);
-                CollectCommercialDocuments(connection, "purchase_documents", "Purchase", docs);
-                CollectJournalDocuments(connection, docs);
+                await using var connection = CreateConnection(connectionString);
+                await connection.OpenAsync().ConfigureAwait(false);
+                await CollectCommercialDocumentsAsync(connection, "sales_documents", "Sales", docs).ConfigureAwait(false);
+                await CollectCommercialDocumentsAsync(connection, "purchase_documents", "Purchase", docs).ConfigureAwait(false);
+                await CollectJournalDocumentsAsync(connection, docs).ConfigureAwait(false);
             }
             catch (Exception ex)
             {
-                // The dashboard must never crash on an unavailable database,
-                // but the failure is reported with its catalog code.
                 AppHost.Errors.Report(ErrorCodes.DatabaseQueryFailed, ex, "Data.GetRecentDocumentsAsync");
                 docs.Clear();
             }
 
             docs.Sort((left, right) => right.Date.CompareTo(left.Date));
-            if (docs.Count > count)
-                docs.RemoveRange(count, docs.Count - count);
-            return Task.FromResult(docs);
+            if (docs.Count > count) docs.RemoveRange(count, docs.Count - count);
+            return docs;
         }
 
-        private static int CountRows(string table, bool excludeSoftDeleted = false, string? extraPredicate = null)
+        private static async Task<int> CountRowsAsync(string table, bool excludeSoftDeleted = false, string? extraPredicate = null)
         {
             try
             {
                 var connectionString = DatabaseRuntime.GetConnectionString();
-                if (string.IsNullOrWhiteSpace(connectionString))
-                    return 0;
+                if (string.IsNullOrWhiteSpace(connectionString)) return 0;
 
-                using var connection = Open(connectionString);
-                if (!TableExists(connection, table))
-                    return 0;
+                await using var connection = CreateConnection(connectionString);
+                await connection.OpenAsync().ConfigureAwait(false);
+                if (!await TableExistsAsync(connection, table).ConfigureAwait(false)) return 0;
 
                 var predicates = new List<string>();
-                if (!string.IsNullOrWhiteSpace(extraPredicate))
-                    predicates.Add(extraPredicate);
-                if (excludeSoftDeleted && ColumnExists(connection, table, "is_deleted"))
+                if (!string.IsNullOrWhiteSpace(extraPredicate)) predicates.Add(extraPredicate);
+                if (excludeSoftDeleted && await ColumnExistsAsync(connection, table, "is_deleted").ConfigureAwait(false))
                     predicates.Add(NotDeletedPredicate(table));
 
-                using var command = connection.CreateCommand();
+                await using var command = connection.CreateCommand();
                 command.CommandText = $"SELECT COUNT(*) FROM {table}" +
                     (predicates.Count > 0 ? " WHERE " + string.Join(" AND ", predicates) : string.Empty) + ";";
-                return Convert.ToInt32(command.ExecuteScalar() ?? 0, CultureInfo.InvariantCulture);
+                var value = await command.ExecuteScalarAsync().ConfigureAwait(false);
+                return Convert.ToInt32(value ?? 0, CultureInfo.InvariantCulture);
             }
             catch (Exception ex)
             {
-                AppHost.Errors.Report(ErrorCodes.DatabaseQueryFailed, ex, "Data.CountRows");
+                AppHost.Errors.Report(ErrorCodes.DatabaseQueryFailed, ex, "Data.CountRowsAsync");
                 return 0;
             }
         }
 
-        private static void CollectCommercialDocuments(
+        private static async Task CollectCommercialDocumentsAsync(
             DbConnection connection, string table, string kindLabel, List<RecentDocument> docs)
         {
             try
             {
-                if (!TableExists(connection, table))
-                    return;
+                if (!await TableExistsAsync(connection, table).ConfigureAwait(false)) return;
+                var deletedGuard = await ColumnExistsAsync(connection, table, "is_deleted").ConfigureAwait(false)
+                    ? " WHERE is_deleted = 0" : string.Empty;
 
-                // sales_documents / purchase_documents store is_deleted as an
-                // integer flag on both providers (see dba/mig 010/012).
-                var deletedGuard = ColumnExists(connection, table, "is_deleted")
-                    ? " WHERE is_deleted = 0"
-                    : string.Empty;
-                using var command = connection.CreateCommand();
+                await using var command = connection.CreateCommand();
                 command.CommandText =
                     $"SELECT doc_no, doc_kind, doc_date, party_name, grand_total, status FROM {table}{deletedGuard} ORDER BY doc_date DESC LIMIT 50;";
-                using var reader = command.ExecuteReader();
-                while (reader.Read())
+                await using var reader = await command.ExecuteReaderAsync().ConfigureAwait(false);
+                while (await reader.ReadAsync().ConfigureAwait(false))
                 {
                     var docKind = TextValue(reader, 1);
                     docs.Add(new RecentDocument
@@ -152,33 +143,30 @@ public sealed class DataServ : IDataServ
             }
             catch (Exception ex)
             {
-                // Optional document source; skip it when unavailable.
-                AppHost.Errors.Report(ErrorCodes.DatabaseQueryFailed, ex, "Data.CollectCommercialDocuments");
+                AppHost.Errors.Report(ErrorCodes.DatabaseQueryFailed, ex, "Data.CollectCommercialDocumentsAsync");
             }
         }
 
-        private static void CollectJournalDocuments(DbConnection connection, List<RecentDocument> docs)
+        private static async Task CollectJournalDocumentsAsync(DbConnection connection, List<RecentDocument> docs)
         {
             try
             {
-                if (!TableExists(connection, "journal_entries"))
-                    return;
-
-                var numberColumn = ColumnExists(connection, "journal_entries", "document_number")
+                if (!await TableExistsAsync(connection, "journal_entries").ConfigureAwait(false)) return;
+                var numberColumn = await ColumnExistsAsync(connection, "journal_entries", "document_number").ConfigureAwait(false)
                     ? "COALESCE(document_number, CAST(journal_entry_id AS TEXT))"
                     : "CAST(journal_entry_id AS TEXT)";
-                var totalExpression = TableExists(connection, "journal_entry_lines")
+                var hasLines = await TableExistsAsync(connection, "journal_entry_lines").ConfigureAwait(false);
+                var totalExpression = hasLines
                     ? "COALESCE((SELECT SUM(l.debit) FROM journal_entry_lines l WHERE l.journal_entry_id = journal_entries.journal_entry_id), 0)"
                     : "0";
-                using var command = connection.CreateCommand();
+
+                await using var command = connection.CreateCommand();
                 command.CommandText =
                     $"SELECT {numberColumn}, entry_date, status, {totalExpression} FROM journal_entries ORDER BY entry_date DESC LIMIT 50;";
-                using var reader = command.ExecuteReader();
-                while (reader.Read())
+                await using var reader = await command.ExecuteReaderAsync().ConfigureAwait(false);
+                while (await reader.ReadAsync().ConfigureAwait(false))
                 {
-                    var status = reader.IsDBNull(2)
-                        ? 0
-                        : Convert.ToInt32(reader.GetValue(2), CultureInfo.InvariantCulture);
+                    var status = reader.IsDBNull(2) ? 0 : Convert.ToInt32(reader.GetValue(2), CultureInfo.InvariantCulture);
                     docs.Add(new RecentDocument
                     {
                         DocumentNumber = TextValue(reader, 0),
@@ -192,8 +180,7 @@ public sealed class DataServ : IDataServ
             }
             catch (Exception ex)
             {
-                // Optional document source; skip it when unavailable.
-                AppHost.Errors.Report(ErrorCodes.DatabaseQueryFailed, ex, "Data.CollectJournalDocuments");
+                AppHost.Errors.Report(ErrorCodes.DatabaseQueryFailed, ex, "Data.CollectJournalDocumentsAsync");
             }
         }
 
@@ -205,38 +192,36 @@ public sealed class DataServ : IDataServ
                 ? "is_deleted = FALSE"
                 : "is_deleted = 0";
 
-        private static bool TableExists(DbConnection connection, string table)
+        private static async Task<bool> TableExistsAsync(DbConnection connection, string table)
         {
-            using var command = connection.CreateCommand();
+            await using var command = connection.CreateCommand();
             command.CommandText = DatabaseRuntime.IsPostgreSql()
                 ? "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = current_schema() AND table_name = $table;"
                 : "SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name = $table;";
             AddParameter(command, "$table", table);
-            return Convert.ToInt32(command.ExecuteScalar() ?? 0, CultureInfo.InvariantCulture) == 1;
+            var value = await command.ExecuteScalarAsync().ConfigureAwait(false);
+            return Convert.ToInt32(value ?? 0, CultureInfo.InvariantCulture) == 1;
         }
 
-        private static bool ColumnExists(DbConnection connection, string table, string column)
+        private static async Task<bool> ColumnExistsAsync(DbConnection connection, string table, string column)
         {
             if (DatabaseRuntime.IsPostgreSql())
             {
-                using var command = connection.CreateCommand();
+                await using var command = connection.CreateCommand();
                 command.CommandText =
                     "SELECT COUNT(*) FROM information_schema.columns WHERE table_schema = current_schema() AND table_name = $table AND column_name = $column;";
                 AddParameter(command, "$table", table);
                 AddParameter(command, "$column", column);
-                return Convert.ToInt32(command.ExecuteScalar() ?? 0, CultureInfo.InvariantCulture) == 1;
+                var value = await command.ExecuteScalarAsync().ConfigureAwait(false);
+                return Convert.ToInt32(value ?? 0, CultureInfo.InvariantCulture) == 1;
             }
 
-            // SQLite column guard via PRAGMA; `table` is always an internal
-            // constant from this class, never user input.
-            using var pragma = connection.CreateCommand();
+            await using var pragma = connection.CreateCommand();
             pragma.CommandText = $"PRAGMA table_info({table});";
-            using var reader = pragma.ExecuteReader();
-            while (reader.Read())
-            {
+            await using var reader = await pragma.ExecuteReaderAsync().ConfigureAwait(false);
+            while (await reader.ReadAsync().ConfigureAwait(false))
                 if (string.Equals(TextValue(reader, 1), column, StringComparison.OrdinalIgnoreCase))
                     return true;
-            }
             return false;
         }
 
@@ -274,14 +259,10 @@ public sealed class DataServ : IDataServ
                 : DateTime.MinValue;
         }
 
-        private static DbConnection Open(string connectionString)
-        {
-            DbConnection connection = DatabaseRuntime.IsPostgreSql()
+        private static DbConnection CreateConnection(string connectionString)
+            => DatabaseRuntime.IsPostgreSql()
                 ? new NpgsqlConnection(connectionString)
                 : new SqliteConnection(DatabaseRuntime.NormalizeSqliteConnectionString(connectionString));
-            connection.Open();
-            return connection;
-        }
     }
 
     // ========== DatabaseRuntime.cs ==========
