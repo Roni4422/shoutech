@@ -30,6 +30,7 @@ public sealed class AssetWin : BaseWin
     private readonly List<FixedAsset> _assets = new();
     private readonly List<DepreciationYearRow> _schedule = new();
     private readonly List<(TextBlock Label, string Key)> _labels = new();
+    private readonly List<(TextBlock Label, string Key)> _workspaceLabels = new();
     private readonly List<(DataGridColumn Column, string Key)> _headers = new();
 
     private readonly DataGrid _grid = new();
@@ -50,6 +51,15 @@ public sealed class AssetWin : BaseWin
     private readonly TextBlock _assetsHeader = new();
     private readonly TextBlock _scheduleHeader = new();
     private readonly TextBlock _statusBar = new();
+    private readonly DatePicker _periodStart = new();
+    private readonly DatePicker _periodEnd = new();
+    private readonly ComboBox _basis = new();
+    private readonly DataGrid _resultGrid = new();
+    private readonly TextBox _revisionAmount = new();
+    private readonly TextBox _revisionReason = new();
+    private readonly Button _calculateButton = new();
+    private readonly Button _applyRevisionButton = new();
+    private DepreciationDraft? _draft;
     private readonly Button _newButton = new();
     private readonly Button _saveButton = new();
     private readonly Button _deleteButton = new();
@@ -100,16 +110,16 @@ public sealed class AssetWin : BaseWin
         StyleButton(_newButton, "Common.New");
         StyleButton(_saveButton, "Common.Save");
         StyleButton(_deleteButton, "Common.Delete");
-        StyleButton(_postDepButton, "Assets.PostDepreciation");
+        StyleButton(_calculateButton, "Assets.Calculate");
         StyleButton(_refreshButton, "Common.Refresh");
         StyleButton(_closeButton, "Common.Close");
         _newButton.Click += (_, _) => ClearEditor();
         _saveButton.Click += async (_, _) => await SaveAsync();
         _deleteButton.Click += async (_, _) => await DeleteAsync();
-        _postDepButton.Click += async (_, _) => await PostDepreciationAsync();
+        _calculateButton.Click += async (_, _) => await CalculateDepreciationAsync();
         _refreshButton.Click += async (_, _) => await RefreshAsync();
         _closeButton.Click += (_, _) => Close();
-        foreach (var b in new[] { _newButton, _saveButton, _deleteButton, _postDepButton, _refreshButton, _closeButton })
+        foreach (var b in new[] { _newButton, _saveButton, _deleteButton, _calculateButton, _refreshButton, _closeButton, _applyRevisionButton })
             bar.Children.Add(b);
         var barBorder = new Border
         {
@@ -196,6 +206,67 @@ public sealed class AssetWin : BaseWin
         Grid.SetColumnSpan(_scheduleGrid, 2);
         content.Children.Add(_scheduleGrid);
 
+        var workspaceFilters = new Grid { Margin = new Thickness(0, 6, 0, 8) };
+        workspaceFilters.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        workspaceFilters.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        workspaceFilters.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        workspaceFilters.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        workspaceFilters.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        workspaceFilters.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        workspaceFilters.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+        workspaceFilters.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+        AddWorkspaceFilter(workspaceFilters, 0, 0, "Assets.PeriodFrom", _periodStart);
+        AddWorkspaceFilter(workspaceFilters, 0, 2, "Assets.PeriodTo", _periodEnd);
+        AddWorkspaceFilter(workspaceFilters, 0, 4, "Assets.Basis", _basis);
+        SetBasisOptions();
+        _basis.SelectedValue = DepreciationBasis.Accounting;
+        var today = DateTime.Today;
+        _periodStart.SelectedDate = new DateTime(today.Year, today.Month, 1);
+        _periodEnd.SelectedDate = new DateTime(today.Year, today.Month, DateTime.DaysInMonth(today.Year, today.Month));
+        var filterBorder = new Border { Child = workspaceFilters, Padding = new Thickness(8, 5, 8, 5), BorderThickness = new Thickness(0, 0, 0, 1) };
+        filterBorder.SetResourceReference(Border.BorderBrushProperty, "BorderBrush");
+        DockPanel.SetDock(filterBorder, Dock.Top);
+        root.Children.Add(filterBorder);
+
+        var resultPanel = new DockPanel();
+        var revisionBar = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 6, 0, 0) };
+        revisionBar.Children.Add(new TextBlock { Text = T("Assets.RevisedAmount"), VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 5, 0) });
+        _revisionAmount.Width = 100;
+        _revisionAmount.Margin = new Thickness(0, 0, 8, 0);
+        revisionBar.Children.Add(_revisionAmount);
+        revisionBar.Children.Add(new TextBlock { Text = T("Assets.AdjustmentReason"), VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 5, 0) });
+        _revisionReason.Width = 240;
+        _revisionReason.Margin = new Thickness(0, 0, 8, 0);
+        revisionBar.Children.Add(_revisionReason);
+        StyleButton(_applyRevisionButton, "Assets.ApplyRevision");
+        _applyRevisionButton.Click += (_, _) => ApplyRevision();
+        revisionBar.Children.Add(_applyRevisionButton);
+        DockPanel.SetDock(revisionBar, Dock.Bottom);
+        resultPanel.Children.Add(revisionBar);
+
+        ConfigureGrid(_resultGrid);
+        _resultGrid.Columns.Add(TextCol("Assets.Code", nameof(DepreciationDraftLine.AssetCode), 100));
+        _resultGrid.Columns.Add(TextCol("Assets.Name", nameof(DepreciationDraftLine.AssetName), 170));
+        _resultGrid.Columns.Add(TextCol("Assets.Cost", nameof(DepreciationDraftLine.Cost), 100, numeric: true));
+        _resultGrid.Columns.Add(TextCol("Assets.Accumulated", nameof(DepreciationDraftLine.OpeningAccumulatedDepreciation), 130, numeric: true));
+        _resultGrid.Columns.Add(TextCol("Assets.CalculatedAmount", nameof(DepreciationDraftLine.CalculatedAmount), 130, numeric: true));
+        _resultGrid.Columns.Add(TextCol("Assets.RevisedAmount", nameof(DepreciationDraftLine.RevisedAmount), 120, numeric: true));
+        _resultGrid.Columns.Add(TextCol("Assets.BookValue", nameof(DepreciationDraftLine.ClosingBookValue), 120, numeric: true));
+        _resultGrid.SelectionChanged += (_, _) =>
+        {
+            if (_resultGrid.SelectedItem is DepreciationDraftLine line)
+            {
+                _revisionAmount.Text = line.RevisedAmount.ToString(CultureInfo.InvariantCulture);
+                _revisionReason.Text = line.AdjustmentReason ?? string.Empty;
+            }
+        };
+        resultPanel.Children.Add(_resultGrid);
+        _scheduleHeader.Text = T("Assets.DepreciationResults");
+        _scheduleGrid.Visibility = Visibility.Collapsed;
+        Grid.SetRow(resultPanel, 2);
+        Grid.SetColumnSpan(resultPanel, 2);
+        content.Children.Add(resultPanel);
+
         root.Children.Add(content);
         Content = root;
         ApplyLocalizedText();
@@ -205,15 +276,114 @@ public sealed class AssetWin : BaseWin
     {
         Title = T("Assets.Title");
         _assetsHeader.Text = T("Assets.Title");
-        _scheduleHeader.Text = T("Assets.Schedule");
+        _scheduleHeader.Text = T("Assets.DepreciationResults");
         foreach (var (label, key) in _labels)
             label.Text = T(key);
+        foreach (var (label, key) in _workspaceLabels)
+            label.Text = T(key);
+        SetBasisOptions();
         foreach (var (column, key) in _headers)
             column.Header = T(key);
-        foreach (var b in new[] { _newButton, _saveButton, _deleteButton, _postDepButton, _refreshButton, _closeButton })
+        foreach (var b in new[] { _newButton, _saveButton, _deleteButton, _calculateButton, _refreshButton, _closeButton })
             if (b.Tag is string key)
                 b.Content = T(key);
         UpdateStatusBar();
+    }
+
+    private void AddWorkspaceFilter(Grid grid, int row, int column, string key, Control control)
+    {
+        var label = new TextBlock { Text = T(key), VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 5, 0) };
+        _workspaceLabels.Add((label, key));
+        control.Margin = new Thickness(0, 0, 12, 0);
+        control.MinWidth = 110;
+        Grid.SetRow(label, row);
+        Grid.SetColumn(label, column);
+        Grid.SetRow(control, row);
+        Grid.SetColumn(control, column + 1);
+        grid.Children.Add(label);
+        grid.Children.Add(control);
+    }
+
+    private void SetBasisOptions()
+    {
+        var selected = _basis.SelectedValue;
+        _basis.ItemsSource = new[]
+        {
+            new KeyValuePair<string, DepreciationBasis>(T("Assets.BasisAccounting"), DepreciationBasis.Accounting),
+            new KeyValuePair<string, DepreciationBasis>(T("Assets.BasisTax"), DepreciationBasis.Tax),
+            new KeyValuePair<string, DepreciationBasis>(T("Assets.BasisManagement"), DepreciationBasis.Management)
+        };
+        _basis.DisplayMemberPath = "Key";
+        _basis.SelectedValuePath = "Value";
+        _basis.SelectedValue = selected is DepreciationBasis value ? value : DepreciationBasis.Accounting;
+    }
+
+    private async Task CalculateDepreciationAsync()
+    {
+        try
+        {
+            if (_service is null)
+                throw new InvalidOperationException(T("Assets.ServiceUnavailable"));
+            if (!_periodStart.SelectedDate.HasValue || !_periodEnd.SelectedDate.HasValue)
+                throw new InvalidOperationException(T("Assets.PeriodRequired"));
+            var start = DateOnly.FromDateTime(_periodStart.SelectedDate.Value);
+            var end = DateOnly.FromDateTime(_periodEnd.SelectedDate.Value);
+            if (end < start)
+                throw new InvalidOperationException(T("Assets.InvalidPeriod"));
+
+            var assets = await _service.GetAllAsync(CurrentCompanyCode);
+            var nodes = assets.Select(asset => new DepreciationAssetNode
+            {
+                Id = asset.Id,
+                Code = asset.Code,
+                Name = asset.Name,
+                Cost = asset.Cost,
+                ResidualValue = asset.SalvageValue,
+                PurchaseDate = asset.PurchaseDate,
+                AvailableForUseDate = asset.PurchaseDate,
+                Policy = new AssetDepreciationPolicy
+                {
+                    Method = asset.DepreciationMethod == DepreciationMethods.DecliningBalance
+                        ? AssetDepreciationMethod.DoubleDecliningBalance
+                        : AssetDepreciationMethod.StraightLine,
+                    UsefulLifeMonths = checked(asset.UsefulLifeYears * 12)
+                }
+            }).ToArray();
+
+            _draft = AssetDepreciationEngine.Calculate(new AssetDepreciationBook
+            {
+                BookCode = "WORKSPACE",
+                Basis = _basis.SelectedValue is DepreciationBasis basis ? basis : DepreciationBasis.Accounting,
+                PeriodStart = start,
+                PeriodEnd = end
+            }, nodes);
+            _resultGrid.ItemsSource = null;
+            _resultGrid.ItemsSource = _draft.Lines;
+            _statusBar.Text = $"{_draft.Lines.Count} · {T("Assets.CalculatedAmount")}: {_draft.TotalCalculated:N2} · {T("Assets.RevisedAmount")}: {_draft.TotalRevised:N2}";
+        }
+        catch (Exception ex)
+        {
+            AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "AssetWin.CalculateDepreciationAsync");
+            MessageBox.Show(this, ex.Message, Title, MessageBoxButton.OK, MessageBoxImage.Error);
+        }
+    }
+
+    private void ApplyRevision()
+    {
+        try
+        {
+            if (_resultGrid.SelectedItem is not DepreciationDraftLine line)
+                throw new InvalidOperationException(T("Assets.SelectResult"));
+            var amount = ParseDecimal(_revisionAmount.Text);
+            line.Revise(amount, _revisionReason.Text);
+            _resultGrid.Items.Refresh();
+            if (_draft is not null)
+                _statusBar.Text = $"{_draft.Lines.Count} · {T("Assets.CalculatedAmount")}: {_draft.TotalCalculated:N2} · {T("Assets.RevisedAmount")}: {_draft.TotalRevised:N2}";
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show(this, ex.Message, Title, MessageBoxButton.OK, MessageBoxImage.Warning);
+        }
     }
 
     private async Task RefreshAsync()
@@ -260,8 +430,6 @@ public sealed class AssetWin : BaseWin
         _bookValue.Text = AssetService.BookValue(asset, today).ToString("N2", CultureInfo.CurrentCulture);
         _schedule.Clear();
         _schedule.AddRange(AssetService.BuildSchedule(asset));
-        _scheduleGrid.ItemsSource = null;
-        _scheduleGrid.ItemsSource = _schedule;
         UpdateStatusBar();
     }
 
@@ -369,6 +537,8 @@ public sealed class AssetWin : BaseWin
         _bookValue.Clear();
         _schedule.Clear();
         _scheduleGrid.ItemsSource = null;
+        _resultGrid.ItemsSource = null;
+        _draft = null;
         UpdateStatusBar();
     }
 

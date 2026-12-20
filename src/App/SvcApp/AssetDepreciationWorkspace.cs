@@ -56,7 +56,7 @@ public sealed class DepreciationAssetNode
 public sealed class DepreciationDraftLine
 {
     internal DepreciationDraftLine(Guid assetId, Guid? parentId, string code, string name,
-        DepreciationBasis basis, decimal cost, decimal openingAccumulated, decimal calculatedAmount,
+        DepreciationBasis basis, decimal cost, decimal residualValue, decimal openingAccumulated, decimal calculatedAmount,
         decimal closingAccumulated, decimal closingBookValue, string method)
     {
         AssetId = assetId;
@@ -65,6 +65,7 @@ public sealed class DepreciationDraftLine
         AssetName = name;
         Basis = basis;
         Cost = cost;
+        ResidualValue = residualValue;
         OpeningAccumulatedDepreciation = openingAccumulated;
         CalculatedAmount = calculatedAmount;
         RevisedAmount = calculatedAmount;
@@ -79,6 +80,7 @@ public sealed class DepreciationDraftLine
     public string AssetName { get; }
     public DepreciationBasis Basis { get; }
     public decimal Cost { get; }
+    public decimal ResidualValue { get; }
     public decimal OpeningAccumulatedDepreciation { get; }
     public decimal CalculatedAmount { get; }
     public decimal RevisedAmount { get; private set; }
@@ -94,7 +96,7 @@ public sealed class DepreciationDraftLine
             throw new ArgumentOutOfRangeException(nameof(amount), "Depreciation cannot be negative.");
         if (string.IsNullOrWhiteSpace(reason))
             throw new ArgumentException("An adjustment reason is required.", nameof(reason));
-        var maximum = Math.Max(0m, Cost - OpeningAccumulatedDepreciation);
+        var maximum = Math.Max(0m, Cost - OpeningAccumulatedDepreciation - ResidualValue);
         if (amount > maximum)
             throw new ArgumentOutOfRangeException(nameof(amount), "Depreciation cannot exceed the opening carrying amount.");
         RevisedAmount = Round(amount);
@@ -170,7 +172,7 @@ public static class AssetDepreciationEngine
                 var amount = CalculatePeriodAmount(book, asset, policy, ownCost, ownResidual, ownOpening);
                 var closingAccumulated = Round(ownOpening + amount);
                 lines.Add(new DepreciationDraftLine(asset.Id, asset.ParentId, asset.Code, asset.Name,
-                    book.Basis, ownCost, ownOpening, amount, closingAccumulated, Round(ownCost - closingAccumulated), policy.Method.ToString()));
+                    book.Basis, ownCost, ownResidual, ownOpening, amount, closingAccumulated, Round(ownCost - closingAccumulated), policy.Method.ToString()));
             }
         }
 
