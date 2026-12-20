@@ -39,7 +39,9 @@ internal sealed class GridSearchBehavior
     private readonly TextBlock _countText;
     private readonly string? _scope;
     private readonly List<object> _matches = new();
+    private readonly Dictionary<object, string> _searchTextCache = new(ReferenceEqualityComparer.Instance);
     private readonly List<DataGridCell> _highlighted = new();
+    private bool _collectMatches;
     private int _matchIndex = -1;
     private bool _highlightQueued;
     private readonly Popup _popup;
@@ -325,11 +327,24 @@ internal sealed class GridSearchBehavior
     {
         if (_previousFilter is not null && !_previousFilter(item))
             return false;
-        if (string.IsNullOrWhiteSpace(_query) || _filterCheck.IsChecked != true)
+        if (string.IsNullOrWhiteSpace(_query))
             return true;
 
+        var matched = LookupSearch.MatchScore(GetCachedSearchText(item), _query) > 0;
+        if (matched && _collectMatches)
+            _matches.Add(item);
+
+        return _filterCheck.IsChecked != true || matched;
+    }
+
+    private string GetCachedSearchText(object item)
+    {
+        if (_searchTextCache.TryGetValue(item, out var cached))
+            return cached;
+
         var searchable = GetSearchText(item);
-        return LookupSearch.MatchScore(searchable, _query) > 0;
+        _searchTextCache[item] = searchable;
+        return searchable;
     }
 
     private string GetSearchText(object item)
@@ -436,17 +451,31 @@ internal sealed class GridSearchBehavior
     {
         if (_view is null)
             BindView();
-        if (_view?.CanFilter == true)
-            _view.Refresh();
+
+        _searchTextCache.Clear();
         _matches.Clear();
-        if (!string.IsNullOrWhiteSpace(_query) && _view != null)
+        _collectMatches = !string.IsNullOrWhiteSpace(_query);
+        try
         {
-            foreach (var item in _view)
+            if (_view?.CanFilter == true)
             {
-                if (LookupSearch.MatchScore(GetSearchText(item), _query) > 0)
-                    _matches.Add(item);
+                // FilterItem collects matches during this same refresh pass.
+                // Avoid a second full enumeration and repeated reflection over
+                // every row, which becomes noticeable on large in-memory lists.
+                _view.Refresh();
+            }
+            else if (_collectMatches && _view is not null)
+            {
+                foreach (var item in _view)
+                    if (LookupSearch.MatchScore(GetCachedSearchText(item), _query) > 0)
+                        _matches.Add(item);
             }
         }
+        finally
+        {
+            _collectMatches = false;
+        }
+
         if (_matchIndex >= _matches.Count)
             _matchIndex = _matches.Count - 1;
         UpdateCount();
@@ -528,7 +557,9 @@ internal sealed class GridSearchBehavior
 
     private void UpdateCount()
     {
-        var visible = _view?.Cast<object>().Count() ?? 0;
+        var visible = _view is ICollection viewCollection
+            ? viewCollection.Count
+            : _grid.Items.Count;
         var total = _grid.ItemsSource is ICollection collection ? collection.Count : _grid.Items.Count;
         _countText.Text = _matches.Count > 0 && _matchIndex >= 0
             ? $"{_matchIndex + 1} / {_matches.Count} · {visible} / {total}"
