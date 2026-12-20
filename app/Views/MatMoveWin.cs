@@ -388,6 +388,8 @@ public sealed class MatMoveWin : RptBase
     private const string TabOperation = "Reports.MaterialMovesTabs.Operation";
     private const string TabDocument = "Reports.MaterialMovesTabs.Document";
     private const string TabMaterial = "Reports.MaterialMovesTabs.Material";
+
+    protected override bool UseAdvancedFilterPanel => true;
     protected override RptDef BuildDefinition() => new()
     {
         ReportKey = "Inv.MaterialMoves",
