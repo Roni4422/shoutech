@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "ac8a7758e49293ccdb80c761ebcea260442b98a7",
+  "generated_from_commit": "841137f790a4c5faa8035a537f03d1e6b3ec3464",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -1825,10 +1825,10 @@
     },
     {
       "path": "app/Views/AssetWin.cs",
-      "bytes": 66506,
-      "lines": 1281,
-      "sha256": "e3c5408c84852f5d2ff252f2e7cb0ff5af5582eebdc5cb3eee8a3468a1e05b44",
-      "git_blob": "9576ccabbe4e0999d9bde5cbb230477faeb13df9",
+      "bytes": 66789,
+      "lines": 1291,
+      "sha256": "76b135c2ccbd55c8e5d7a0e64127248eff475850f75f54043887c51369c76106",
+      "git_blob": "f90346e49b7ec287106cb125e8a5c16d5fe7a2c2",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Fixed Assets register (Phase 3): Explorer-style list + editor with the computed depreciation schedule of the selected asset below (Al-Ameen schedule pattern: sortable grid + totals in the status bar). Depreciation is computed by and never s"
@@ -4547,8 +4547,8 @@
       "path": "docs/FILE_DEPENDENCIES.json",
       "bytes": 762901,
       "lines": 17781,
-      "sha256": "27edaf7da06bea65b53653111c9aeb2b76b45c814e85dc2c42aef07825ce97b2",
-      "git_blob": "2f11bb284e1e481872318f86aca08504e2134858",
+      "sha256": "034873b748facd857af9a092625897d86a9f82fb2b1cacd6beb095f3e713b61b",
+      "git_blob": "7615f0e644da593baa398687e493af3c02aa8524",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4557,8 +4557,8 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2671,
       "lines": 59,
-      "sha256": "3044d6fead234a52b81e343053aff99531306b84c360d7fad6bed71d479a9080",
-      "git_blob": "68f1be31541b223b5825b14a75c80396805d5d75",
+      "sha256": "219843ef7e30f849e047255984d334ea88e3e18160d1e0fe6dea89cc7b95bd3f",
+      "git_blob": "82c3bdbef26997986fe8cce65009efd71a8499d4",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
@@ -4567,8 +4567,8 @@
       "path": "docs/FILE_INDEX.md",
       "bytes": 261046,
       "lines": 1023,
-      "sha256": "bb8ac64f99ed8c9085354dfbe899c825cb41bb6f51ac44eb4985714994fc4c01",
-      "git_blob": "4d4eb58501002a433e36e0922bc124fb8ccf2447",
+      "sha256": "bb4096c3a6e0555ab0e4c32dfe9f64b327b87a311bf1d3c2d5da55193c8d7824",
+      "git_blob": "bd8bb80589bfa16442c39ff519a925846bae3859",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
@@ -4577,8 +4577,8 @@
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "bytes": 436637,
       "lines": 13980,
-      "sha256": "c93ce2eba14c0f1cf037b227af0f38f024426c1a401d25adf2b0756cef384e87",
-      "git_blob": "ecf6ae53aec24beefccc88e107c83288083ea47a",
+      "sha256": "bf7ffaef8384fc4b06374466c54136873be82b20e8021e330f765da1e5a7fcad",
+      "git_blob": "4ed7f53d787228a3eddfb5855b19f0eb26f0c6d4",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -6865,10 +6865,10 @@
     },
     {
       "path": "src/Infra/AstRp.cs",
-      "bytes": 55212,
+      "bytes": 55215,
       "lines": 864,
-      "sha256": "4b4042967a8ebddf1b90d63ab7bcf82b82e12cf5d9b2402d9fd110c3603f8e17",
-      "git_blob": "d9f4fe8f205345deebf1c72fffbf085cacb34c35",
+      "sha256": "5641b13664ea709c70abd3ffbf5cb484f8eb79a7613695e04e8de66705043dba",
+      "git_blob": "cb245c0d512d779b8182db624982f29ecaca6f68",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Database providers and infrastructure adapters",
       "description": "Provider-neutral Fixed Assets persistence (SQLite + PostgreSQL), following the JournalRepository patterns: parameterized SQL only, company scoping, soft deletes, single-transaction writes with rollback. Depreciation is computed by the appli"
