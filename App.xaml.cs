@@ -192,6 +192,11 @@ namespace ShouTech.App
         // ====================================================================
         public ILocSvc Localization { get; } = new LocSvc();
 
+        // Database preparation runs away from the WPF dispatcher while the
+        // splash remains responsive. SplWin awaits this task before opening
+        // the company-selection flow.
+        internal Task StartupPreparation { get; private set; } = Task.CompletedTask;
+
         // ====================================================================
         // CURRENT LANGUAGE & CENTRAL ALIGNMENT COMMAND
         // ====================================================================
@@ -558,57 +563,10 @@ namespace ShouTech.App
 
             StartupTiming.Mark("ContainerBuilt");
 
-            try
-            {
-                SchemaBootstrapper.EnsureSchema();
-                StartupTiming.Mark("SchemaEnsured");
-                // Install database-level audit triggers before any business screen can mutate data.
-                // A missing/unselected company database must not prevent the application from starting.
-                try
-                {
-                    RecycleBinSvc.InitializeAuditInfrastructureAsync().GetAwaiter().GetResult();
-                }
-                catch (Exception auditEx)
-                {
-                    try { AppHost.Logging?.LogWarning("Audit", "Delete-audit bootstrap deferred until a company database is available: " + auditEx.Message); } catch (Exception exL393) {
-                        AppHost.Errors.Report(ErrorCodes.NonFatalInternalFailure, exL393, "App.xaml.OnStartup"); }
-                }
-
-                StartupTiming.Mark("AuditInfraEnsured");
-            }
-            catch (Exception ex)
-            {
-                try
-                {
-                    AppHost.Logging?.LogError(
-                        "App",
-                        "Schema bootstrap failed at startup.",
-                        ex);
-                }
-                catch (Exception exL405)
-                {
-                    AppHost.Errors.Report(ErrorCodes.NonFatalInternalFailure, exL405, "App.xaml.OnStartup");
-                }
-
-                try
-                {
-                    MessageBox.Show(
-                        "Failed to initialize database schema:\n\n" + ex.Message,
-                        "ShouTech ERP",
-                        MessageBoxButton.OK,
-                        MessageBoxImage.Error);
-                }
-                catch (Exception exL415)
-                {
-                    AppHost.Errors.Report(ErrorCodes.NonFatalInternalFailure, exL415, "App.xaml.OnStartup");
-                }
-
-                try { Shutdown(1); } catch (Exception exL417) {
-                    AppHost.Errors.Report(ErrorCodes.NonFatalInternalFailure, exL417, "App.xaml.OnStartup"); }
-                return;
-            }
-
             // ---------- Initialize Application Host ----------
+            // The host has no dependency on company migrations. Initialize it
+            // first so the splash can use the real logging, licensing and
+            // security services while database preparation runs in the background.
             AppHost.Initialize(_serviceProvider);
 
             // The LogServ exists now: flush the buffered phase marks
@@ -651,6 +609,41 @@ namespace ShouTech.App
             }
 
             // ---------- Run startup sequence ----------
+            // Prepare schemas off the UI thread. The splash waits for this
+            // task before checking companies or allowing the user to proceed.
+            StartupPreparation = Task.Run(async () =>
+            {
+                SchemaBootstrapper.EnsureSchema();
+                StartupTiming.Mark("SchemaEnsured");
+
+                // Install database-level audit triggers before any business
+                // screen can mutate data. A missing company database is valid.
+                try
+                {
+                    await RecycleBinSvc.InitializeAuditInfrastructureAsync()
+                        .ConfigureAwait(false);
+                }
+                catch (Exception auditEx)
+                {
+                    try
+                    {
+                        AppHost.Logging?.LogWarning(
+                            "Audit",
+                            "Delete-audit bootstrap deferred until a company database is available: " +
+                            auditEx.Message);
+                    }
+                    catch (Exception loggingEx)
+                    {
+                        AppHost.Errors.Report(
+                            ErrorCodes.NonFatalInternalFailure,
+                            loggingEx,
+                            "App.StartupPreparation.Audit");
+                    }
+                }
+
+                StartupTiming.Mark("AuditInfraEnsured");
+            });
+
             // Pass pref so the file is not read again and the language stays consistent.
             RunStartupSequence(pref);
         }
