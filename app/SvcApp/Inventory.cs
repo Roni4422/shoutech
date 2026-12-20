@@ -19,6 +19,8 @@ using Npgsql;
 using ShouTech.App.Common;
 using ShouTech.App.Views;
 using System.IO;
+using System.Security.Cryptography;
+using System.Text;
 
 using ShouTech.Domain;
 using ShouTech.Infra;
@@ -599,6 +601,9 @@ public sealed class MatAttrRow
 
 internal static class MatRepo
 {
+    private static readonly object SchemaGate = new();
+    private static readonly HashSet<string> ValidatedSchemaDatabases = new(StringComparer.Ordinal);
+
 	public sealed class ProductCategoryRec
 	{
 		public string Id { get; set; } = "";
@@ -838,13 +843,29 @@ internal static class MatRepo
         var cs = DatabaseRuntime.GetConnectionString();
         if (string.IsNullOrWhiteSpace(cs))
             throw new InvalidOperationException("No connection to the current company database.");
-        using var connection = Open(cs);
-        using var command = connection.CreateCommand();
-        command.CommandText = DatabaseRuntime.IsPostgreSql()
-            ? "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = current_schema() AND table_name = 'cls';"
-            : "SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name = 'cls';";
-        if (Convert.ToInt32(command.ExecuteScalar() ?? 0, CultureInfo.InvariantCulture) != 1)
-            throw new InvalidOperationException("materials schema is missing. Apply the provider migrations under dba/mig.");
+
+        var isPostgreSql = DatabaseRuntime.IsPostgreSql();
+        var normalizedConnectionString = isPostgreSql
+            ? cs
+            : DatabaseRuntime.NormalizeSqliteConnectionString(cs);
+        var cacheKey = (isPostgreSql ? "postgresql:" : "sqlite:") + Convert.ToHexString(
+            SHA256.HashData(Encoding.UTF8.GetBytes(normalizedConnectionString)));
+
+        lock (SchemaGate)
+        {
+            if (ValidatedSchemaDatabases.Contains(cacheKey))
+                return;
+
+            using var connection = Open(cs);
+            using var command = connection.CreateCommand();
+            command.CommandText = isPostgreSql
+                ? "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = current_schema() AND table_name = 'cls';"
+                : "SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name = 'cls';";
+            if (Convert.ToInt32(command.ExecuteScalar() ?? 0, CultureInfo.InvariantCulture) != 1)
+                throw new InvalidOperationException("materials schema is missing. Apply the provider migrations under dba/mig.");
+
+            ValidatedSchemaDatabases.Add(cacheKey);
+        }
     }
 
     private static void EnsureStockLedgerSchema(DbConnection connection)
