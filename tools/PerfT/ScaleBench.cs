@@ -37,6 +37,7 @@ internal static class ScaleBench
             await setup.ExecuteNonQueryAsync();
         }
 
+        await EnsurePerformanceFixtureAsync(connection);
         await SeedLedgerAsync(connection, rows);
         var count = await ScalarAsync(connection,
             "SELECT COUNT(*) FROM journal_entries WHERE company_id = 'PERF-SCALE';");
@@ -80,6 +81,69 @@ internal static class ScaleBench
                 "SQLite did not use the production company/date journal index for the ledger page without an extra sort.");
     }
 
+    private static async Task EnsurePerformanceFixtureAsync(SqliteConnection connection)
+    {
+        await using (var company = connection.CreateCommand())
+        {
+            company.CommandText = """
+                INSERT INTO companies
+                    (company_id, company_code, company_name, company_name_en, currency_code, language_code)
+                VALUES ('PERF-SCALE', 'PERF-SCALE', 'Performance Fixture', 'Performance Fixture', 'USD', 'en');
+                """;
+            await company.ExecuteNonQueryAsync();
+        }
+
+        await using (var account = connection.CreateCommand())
+        {
+            account.CommandText = """
+                INSERT INTO chart_of_accounts
+                    (account_id, company_id, account_code, account_name, account_type,
+                     is_postable, is_active, is_deleted)
+                VALUES ('PERF-ACCOUNT', 'PERF-SCALE', '1000', 'Performance Account', 'ASSET', 1, 1, 0);
+                """;
+            await account.ExecuteNonQueryAsync();
+        }
+
+        for (var year = 2022; year <= 2026; year++)
+        {
+            await using var fiscalYear = connection.CreateCommand();
+            fiscalYear.CommandText = """
+                INSERT INTO fiscal_years
+                    (company_id, fiscal_year, database_name, start_date, end_date, is_current, is_closed)
+                VALUES ('PERF-SCALE', $year, '', $start, $end, 0, 0);
+                """;
+            fiscalYear.Parameters.AddWithValue("$year", year);
+            fiscalYear.Parameters.AddWithValue("$start", $"{year:D4}-01-01");
+            fiscalYear.Parameters.AddWithValue("$end", $"{year:D4}-12-31");
+            await fiscalYear.ExecuteNonQueryAsync();
+
+            await using var getYearId = connection.CreateCommand();
+            getYearId.CommandText = "SELECT fiscal_year_id FROM fiscal_years WHERE company_id='PERF-SCALE' AND fiscal_year=$year;";
+            getYearId.Parameters.AddWithValue("$year", year);
+            var yearId = Convert.ToInt64(await getYearId.ExecuteScalarAsync(), CultureInfo.InvariantCulture);
+
+            for (var month = 1; month <= 12; month++)
+            {
+                var start = new DateOnly(year, month, 1);
+                var end = start.AddMonths(1).AddDays(-1);
+                await using var period = connection.CreateCommand();
+                period.CommandText = """
+                    INSERT INTO fiscal_periods
+                        (fiscal_period_id, company_id, fiscal_year_id, period_number,
+                         period_name, start_date, end_date, status)
+                    VALUES ($id, 'PERF-SCALE', $yearId, $month, $name, $start, $end, 'OPEN');
+                    """;
+                period.Parameters.AddWithValue("$id", $"PERF-PERIOD-{year:D4}-{month:D2}");
+                period.Parameters.AddWithValue("$yearId", yearId);
+                period.Parameters.AddWithValue("$month", month);
+                period.Parameters.AddWithValue("$name", $"{year:D4}-{month:D2}");
+                period.Parameters.AddWithValue("$start", start.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
+                period.Parameters.AddWithValue("$end", end.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
+                await period.ExecuteNonQueryAsync();
+            }
+        }
+    }
+
     private static async Task SeedLedgerAsync(SqliteConnection connection, int rows)
     {
         await using var transaction = await connection.BeginTransactionAsync();
@@ -87,10 +151,11 @@ internal static class ScaleBench
         header.Transaction = (SqliteTransaction)transaction;
         header.CommandText =
             "INSERT INTO journal_entries " +
-            "(journal_entry_id, company_id, entry_date, description, status, created_by) " +
-            "VALUES ($id, 'PERF-SCALE', $date, 'Synthetic performance fixture', 0, 'PERF');";
+            "(journal_entry_id, company_id, entry_date, fiscal_period_id, description, status, created_by) " +
+            "VALUES ($id, 'PERF-SCALE', $date, $period, 'Synthetic performance fixture', 0, 'PERF');";
         var headerId = header.Parameters.Add("$id", SqliteType.Text);
         var headerDate = header.Parameters.Add("$date", SqliteType.Text);
+        var headerPeriod = header.Parameters.Add("$period", SqliteType.Text);
         await header.PrepareAsync();
 
         await using var line = connection.CreateCommand();
@@ -118,6 +183,7 @@ internal static class ScaleBench
             var date = start.AddDays(i % 1826).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
             headerId.Value = id;
             headerDate.Value = date;
+            headerPeriod.Value = "PERF-PERIOD-" + date[..7];
             await header.ExecuteNonQueryAsync();
 
             lineId.Value = id;
