@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "8f3f3a75cc3abad1317337707d465d159c94561c",
+  "generated_from_commit": "88b7fae3c5d16f0bc98a4c33d34c81aba8142734",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -1825,10 +1825,10 @@
     },
     {
       "path": "app/Views/AssetWin.cs",
-      "bytes": 64317,
-      "lines": 1254,
-      "sha256": "054af4a1d3c17d5503bb1a6ff8add332a0e06259aa5ef97be224f5332eb6ddbb",
-      "git_blob": "69442077d629bf5f0582e2f996aa2c12fd43a7c4",
+      "bytes": 66506,
+      "lines": 1281,
+      "sha256": "e3c5408c84852f5d2ff252f2e7cb0ff5af5582eebdc5cb3eee8a3468a1e05b44",
+      "git_blob": "9576ccabbe4e0999d9bde5cbb230477faeb13df9",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Fixed Assets register (Phase 3): Explorer-style list + editor with the computed depreciation schedule of the selected asset below (Al-Ameen schedule pattern: sortable grid + totals in the status bar). Depreciation is computed by and never s"
@@ -4545,10 +4545,10 @@
     },
     {
       "path": "docs/FILE_DEPENDENCIES.json",
-      "bytes": 761413,
-      "lines": 17749,
-      "sha256": "f35c99faff1110cc135e85c150a31bb77dffbef95abaaf5a6e20d9ca57c2bd8f",
-      "git_blob": "4d386e3a9d4bf2a80999f73744cdcb622b682243",
+      "bytes": 762357,
+      "lines": 17769,
+      "sha256": "0348ad78d3dc9da4ffc3c61530725cfbd8cf27846a580aca6898ed55f8d12c50",
+      "git_blob": "f12b86ab56b45fd5e0775a3c0306d3d149299b6f",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4557,28 +4557,28 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2671,
       "lines": 59,
-      "sha256": "50a8c35e97cdba4fc24139818056129e9c47dd0784f4badd7c2313141a2ba194",
-      "git_blob": "231cc460c379fe11a7d5f7612c751cc8c2b09f56",
+      "sha256": "0dfce7a76b333f406f497dc1865e0b607c13f73c7794c4a1b5a208d14672adc9",
+      "git_blob": "029914cbdb91486a65b2387496358b9a25a76bea",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
     },
     {
       "path": "docs/FILE_INDEX.md",
-      "bytes": 260614,
-      "lines": 1021,
-      "sha256": "d48becc7f1292b9b6b83dcbf197ffb5829a141a571ad98505c5ee08d8b8da496",
-      "git_blob": "a66fcd2c8f3105eca7688fa5b2858f028d0e8415",
+      "bytes": 261046,
+      "lines": 1023,
+      "sha256": "bfa06d82ee3b618bd40d4627c1e1e1f4bfb7b859a150ce86451bcca867a4c704",
+      "git_blob": "393060e2906ac4e2b504cae11ac459645384e9c4",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
     },
     {
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
-      "bytes": 436377,
-      "lines": 13972,
-      "sha256": "4eba4a0f10b3df2152ef9ee9fca30d3d1460cf70d27b15bb3ab9b3d384b39e50",
-      "git_blob": "32054d3c9b9d3b3094066a11175100b0a3c96b6c",
+      "bytes": 436637,
+      "lines": 13980,
+      "sha256": "4ce222e4305f52f27ce412510acb079ef222853bb15c0f1e73aa4f729309d127",
+      "git_blob": "26b0c5b5af5e30085b6a8eb86ca94856396fe20e",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -6055,10 +6055,10 @@
     },
     {
       "path": "src/App/SvcApp/AssetDepreciationWorkspace.cs",
-      "bytes": 18428,
-      "lines": 331,
-      "sha256": "f42ee1a413db061972d4e1a6675b6a42be932405deb50ac9109970f9aab08269",
-      "git_blob": "d962bfeea08ec848825f745eab1a92a4ab6cb054",
+      "bytes": 18539,
+      "lines": 332,
+      "sha256": "888ec9b51ecfe42b092c89778a528dce50dc67159cf115215a66a4aa7a9ab55f",
+      "git_blob": "a3cbba3b725945cdd6608e5acddda4c4a56b4986",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Application use cases and orchestration contracts",
       "description": "Declares DepreciationBasis, AssetDepreciationMethod, DepreciationPeriodFrequency, DepreciationDayCountConvention and related implementation members"
@@ -6865,10 +6865,10 @@
     },
     {
       "path": "src/Infra/AstRp.cs",
-      "bytes": 55097,
-      "lines": 863,
-      "sha256": "7e0dbc117e355035d9878f83502e4ae1710631bebd00518a679f4a8b66dc5942",
-      "git_blob": "0db095af11a29378d46850fd28c1d19fa8627326",
+      "bytes": 55212,
+      "lines": 864,
+      "sha256": "4b4042967a8ebddf1b90d63ab7bcf82b82e12cf5d9b2402d9fd110c3603f8e17",
+      "git_blob": "d9f4fe8f205345deebf1c72fffbf085cacb34c35",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Database providers and infrastructure adapters",
       "description": "Provider-neutral Fixed Assets persistence (SQLite + PostgreSQL), following the JournalRepository patterns: parameterized SQL only, company scoping, soft deletes, single-transaction writes with rollback. Depreciation is computed by the appli"
@@ -10072,6 +10072,8 @@
       "dba/mig/source/165_group_promotion_exact_time.sqlite.sql",
       "dba/mig/source/166_material_id_semantics.postgresql.sql",
       "dba/mig/source/166_material_id_semantics.sqlite.sql",
+      "dba/mig/source/167_asset_depreciation_runs.postgresql.sql",
+      "dba/mig/source/167_asset_depreciation_runs.sqlite.sql",
       "dba/mig/sqlite/acc.sql",
       "dba/mig/sqlite/card.sql",
       "dba/mig/sqlite/hr.sql",
@@ -10990,6 +10992,8 @@
       "dba/mig/source/165_group_promotion_exact_time.sqlite.sql",
       "dba/mig/source/166_material_id_semantics.postgresql.sql",
       "dba/mig/source/166_material_id_semantics.sqlite.sql",
+      "dba/mig/source/167_asset_depreciation_runs.postgresql.sql",
+      "dba/mig/source/167_asset_depreciation_runs.sqlite.sql",
       "dba/mig/sqlite/acc.sql",
       "dba/mig/sqlite/card.sql",
       "dba/mig/sqlite/hr.sql",
@@ -14904,6 +14908,14 @@
       "docs/FILE_INDEX.md"
     ],
     "dba/mig/source/166_material_id_semantics.sqlite.sql": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md"
+    ],
+    "dba/mig/source/167_asset_depreciation_runs.postgresql.sql": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md"
+    ],
+    "dba/mig/source/167_asset_depreciation_runs.sqlite.sql": [
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md"
     ],
