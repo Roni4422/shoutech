@@ -1110,6 +1110,7 @@ public abstract class RptBase : BaseWin
         }
         catch (OperationCanceledException) when (searchCts.IsCancellationRequested)
         {
+            return;
         }
         catch (Exception ex)
         {
