@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "9b72d90a25ab5bb13169d1cbc96b14ea68628206",
+  "generated_from_commit": "1add944ae29a125a12be6bff1bf673aa08917fb6",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -15,10 +15,10 @@
     },
     {
       "path": ".github/workflows/db-migrations-smoke.yml",
-      "bytes": 22584,
-      "lines": 290,
-      "sha256": "0e21b53ddb33e1407681b11efdd7e4006e479e5925ae6590db738442046e8a86",
-      "git_blob": "4418602e0d580757c5cacafd21df9e371a24bc4a",
+      "bytes": 23411,
+      "lines": 299,
+      "sha256": "b73308a50eba550985297ea6aee59efbe53139958561683e58d78c1dbe7ab2f0",
+      "git_blob": "528568b37e95c2ba6fd4c88c7d45a42a5f6b6dbf",
       "role": "Automation workflow or YAML configuration",
       "area": "CI workflows and repository automation",
       "description": "Automation workflow or YAML configuration"
@@ -1415,10 +1415,10 @@
     },
     {
       "path": "app/SvcApp/Rpt.cs",
-      "bytes": 249549,
-      "lines": 4398,
-      "sha256": "0fb4fe1c4abfe0c0be5215ffc48438370e3f3c85c8996b805bbff8b3a8be12e3",
-      "git_blob": "6ae1c3dbf689d37b608f981a37b327cfc23d7020",
+      "bytes": 250710,
+      "lines": 4430,
+      "sha256": "adae88d91212fb27ad2ecf702a4505dce255f5a96b067e616f6f5f1a9624540c",
+      "git_blob": "d27907081e72401d98cfed2fe7ba3c746389067f",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Sales report filter set (S2-R1): master codes collected by the Customer/Rep/CostCenter/Currency filter kinds; null/empty means \"all\". Customer matches sales_documents.party_code, Currency matches currency_code; Rep and CostCenter match the "
@@ -3205,10 +3205,10 @@
     },
     {
       "path": "app/Views/RptBase.cs",
-      "bytes": 50201,
-      "lines": 1228,
-      "sha256": "30ad0a7ef7bae73f282eed3bea447b92869550fea07d85dac7a7f3c696dad00b",
-      "git_blob": "02311607f5d52465aad5a5b5d4ec88a552d88b61",
+      "bytes": 52776,
+      "lines": 1308,
+      "sha256": "3ed63542b3ef0efeab6f9157fcbedf68b531aceb51ae71564e2097a474443a9c",
+      "git_blob": "1d66b464ddd9c287a4f3b896785f346cc5732bf2",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Base window for every report in ShouTech ERP. Each report is an independent window class (per product decision) that inherits this base and only supplies: - columns + filters - rows for the current filter values The base provides, uniformly"
@@ -3675,20 +3675,20 @@
     },
     {
       "path": "dba/mig/checksums.json",
-      "bytes": 123905,
-      "lines": 2696,
-      "sha256": "543cfb423b331c0a9ab38241549526278a1b00ac557569a31152df36a7bae48c",
-      "git_blob": "aadabac4d98d65160cb05d269ccc6ee44e605c2c",
+      "bytes": 124213,
+      "lines": 2700,
+      "sha256": "01873b6cdf8e38f618acee657aa7aad11cd5cd295aeb8d6f735658c7a2236e3f",
+      "git_blob": "318fbbdcd4221d4f1ffedf9ddbd6c98c69dedd60",
       "role": "Structured configuration, localization, or data",
       "area": "Canonical database definitions and forward-only migrations",
       "description": "Structured configuration, localization, or data"
     },
     {
       "path": "dba/mig/postgresql/acc.sql",
-      "bytes": 95537,
+      "bytes": 95672,
       "lines": 1216,
-      "sha256": "9fde84d36a54d447095a41b7dd779edf52e323246e8219426fba000b4055af0d",
-      "git_blob": "a734a506fdbda7d612e7cc760922a21d318bede3",
+      "sha256": "12507e5b4310b46aac093aaa59a1e308755ff49e97698127617ca25287b7e895",
+      "git_blob": "faf2fddd2103409a7e75ed648ef4055942bcaf38",
       "role": "Database schema or migration SQL",
       "area": "Canonical database definitions and forward-only migrations",
       "description": "Database schema or migration SQL"
@@ -3965,30 +3965,30 @@
     },
     {
       "path": "dba/mig/source/168_journal_performance_index.postgresql.sql",
-      "bytes": 287,
+      "bytes": 292,
       "lines": 4,
-      "sha256": "2cfaf7cf28d5daa0dc9193df66d33245c569acc051c6c02f7f1629da13f93d36",
-      "git_blob": "6c93c7803c87c99f2265b6d11a6f2b954e6f66a9",
+      "sha256": "e7efedc2dbb9eda3fd2e9b90faa8cee2a748d132aeb2d435d77e71883a93f683",
+      "git_blob": "48a0c491757a05c9514b216a01c2e838258a7081",
       "role": "Database schema or migration SQL",
       "area": "Canonical database definitions and forward-only migrations",
       "description": "Database schema or migration SQL"
     },
     {
       "path": "dba/mig/source/168_journal_performance_index.sqlite.sql",
-      "bytes": 287,
+      "bytes": 292,
       "lines": 4,
-      "sha256": "2cfaf7cf28d5daa0dc9193df66d33245c569acc051c6c02f7f1629da13f93d36",
-      "git_blob": "6c93c7803c87c99f2265b6d11a6f2b954e6f66a9",
+      "sha256": "e7efedc2dbb9eda3fd2e9b90faa8cee2a748d132aeb2d435d77e71883a93f683",
+      "git_blob": "48a0c491757a05c9514b216a01c2e838258a7081",
       "role": "Database schema or migration SQL",
       "area": "Canonical database definitions and forward-only migrations",
       "description": "Database schema or migration SQL"
     },
     {
       "path": "dba/mig/sqlite/acc.sql",
-      "bytes": 120476,
+      "bytes": 120611,
       "lines": 1640,
-      "sha256": "72b60c3ff96c5bf9c840587a1ffbe4ac74a314421c317ae5f52e0517c7fbae5d",
-      "git_blob": "edcf7ae1ad9db4dcc2fc7926b3773c881a998fca",
+      "sha256": "d274e30547428b742bdbafdff36c20b276d04afd1ce7cafbeeffbfac19399255",
+      "git_blob": "b9695bf796e3eb10d9bd92a0fe242aa628753b13",
       "role": "Database schema or migration SQL",
       "area": "Canonical database definitions and forward-only migrations",
       "description": "Database schema or migration SQL"
@@ -4445,10 +4445,10 @@
     },
     {
       "path": "docs/DATA_SCALE_PERFORMANCE.md",
-      "bytes": 8034,
+      "bytes": 8020,
       "lines": 93,
-      "sha256": "91b125f8ee53c7e5dcd4f8b29edf4a4bc9da22bc096133b847f580e3824c356c",
-      "git_blob": "b1339f6800a3b94087c24c4cf778a6e31600b891",
+      "sha256": "1bfd3c6a1f53e4b1b5383c121a1fd0e8780f2f95a056f0082c23eb32189e65ba",
+      "git_blob": "da4a39eb6ee61d3c2167ae265b3dd35680c40876",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: Large-Database Performance Standard"
@@ -4617,8 +4617,8 @@
       "path": "docs/FILE_DEPENDENCIES.json",
       "bytes": 769222,
       "lines": 17925,
-      "sha256": "ce83853249cd1ccc138bd5a0c48303a762d38585b579c0d7d77692eb09bd39d8",
-      "git_blob": "98ad72fd1a19708be10cfa9def9a2296c8762422",
+      "sha256": "477b4c6eae7c606481299df5e850dafe9c47616f760e58cd286b91dc5c85f592",
+      "git_blob": "16b49f7201de71e4cf06e329502ad16cdad25079",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4627,8 +4627,8 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2671,
       "lines": 59,
-      "sha256": "1ee68d770c019e0e8e1bebd73ad876df458985bf2865dd4fee161a715e981b97",
-      "git_blob": "c2be4de3725862b68385662cf3ece441d5afd047",
+      "sha256": "dcf6a8c7758d7cf36fad0f976ce23545fbbef2eb2067273778e091aaa5e43ac9",
+      "git_blob": "548a6300a638ae3cf110b6b6017fb32b0260e317",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
@@ -4637,8 +4637,8 @@
       "path": "docs/FILE_INDEX.md",
       "bytes": 263101,
       "lines": 1034,
-      "sha256": "206d6fd6dfcc28d768f2cd46d31ff2265e275660dc803ecadef8a458129267fa",
-      "git_blob": "945bdb82350fb42528024cc0dd6d1536553c25d3",
+      "sha256": "af3af4ac18c6dda7a193217446e396238112b42b70c7cfdd975e75bd6b3c579d",
+      "git_blob": "c6e34d1efcb09faded8049d5955ea054ee20c880",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
@@ -4647,8 +4647,8 @@
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "bytes": 436888,
       "lines": 13988,
-      "sha256": "0a6b3f6c61e203fa630c3c1da9038c49c0d10ef0824a8fd09c9a1aa9f44c1003",
-      "git_blob": "396d283451870dc5fd9a3afd65ef535f85bad0f8",
+      "sha256": "a903a424dc0c95296133e72e88cb4297749ba6b3fdd583b626a03443bb770252",
+      "git_blob": "0fb72be1f65cd2d5dc311a7543dbd4fbd79658bd",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -8755,10 +8755,10 @@
     },
     {
       "path": "tools/PerfT/ScaleBench.cs",
-      "bytes": 7382,
-      "lines": 158,
-      "sha256": "a89749babfe73e3f7fa85304f09b62de6aa88ef90fe2df2d35cd4d450a55aa40",
-      "git_blob": "a2bf7c995f8db33eac7ee7cb35b998b108a10f52",
+      "bytes": 8145,
+      "lines": 169,
+      "sha256": "844115459ccc5f334c26637da61183e0b9a97d5f4eed32cf82319f12f0df63c8",
+      "git_blob": "f5ba2c33792e0d80457bce04e9a8294dcca52389",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Developer tooling, migration runner and verification harnesses",
       "description": "Declares ScaleBench"
