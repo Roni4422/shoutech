@@ -211,6 +211,8 @@ jobs:
           test "$coa_role_count" = "2" || { echo "PostgreSQL chart_of_accounts role columns are incomplete"; exit 1; }
           index_count=$(psql -h localhost -U shoutest -d shoutest -Atc "SELECT count(*) FROM pg_indexes WHERE schemaname='public' AND tablename='journal_entries' AND indexname='ux_journal_entries_company_period_document_number'")
           test "$index_count" = "1" || { echo "PostgreSQL journal document-number uniqueness index is missing"; exit 1; }
+          perf_index_count=$(psql -h localhost -U shoutest -d shoutest -Atc "SELECT count(*) FROM pg_indexes WHERE schemaname='public' AND tablename='journal_entries' AND indexname='ix_journal_entries_company_date'")
+          test "$perf_index_count" = "1" || { echo "PostgreSQL journal company/date performance index is missing"; exit 1; }
           group_table_count=$(psql -h localhost -U shoutest -d shoutest -Atc "SELECT count(*) FROM information_schema.tables WHERE table_schema='public' AND table_name='itm_grp_cls'")
           test "$group_table_count" = "1" || { echo "PostgreSQL itm_grp_cls table is missing"; exit 1; }
           group_index_count=$(psql -h localhost -U shoutest -d shoutest -Atc "SELECT count(*) FROM pg_indexes WHERE schemaname='public' AND tablename='itm_grp_cls' AND indexname='ix_itm_grp_cls_cls'")
