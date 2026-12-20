@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "bab5ecd7dafafbf8f5c4d9851db3c6d18974088c",
+  "generated_from_commit": "b55dbd85aeaf7fdad350bfc6925e006bcdd14eeb",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -95,10 +95,10 @@
     },
     {
       "path": "App.xaml.cs",
-      "bytes": 59553,
-      "lines": 1442,
-      "sha256": "6df700b6737c5a278d0df298103c2ac53ac83a56f8efbc953e96a705b48b46ad",
-      "git_blob": "50319297de2fd4a5e34b2df34a58cd5c5cf56724",
+      "bytes": 60195,
+      "lines": 1453,
+      "sha256": "93057ee69d36b26919334255474cddef6cc67183471cd817aa1ef99f24cfd46c",
+      "git_blob": "6cf2d89e529bb1a65a3d5a9432ebd5ce6c70c59a",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Repository root and build metadata",
       "description": "Applies the canonical provider-specific migration chain to the active database. The same in-process migration engine is used by company creation. The administrative CLI runner remains separate and uses the same migration files and history/c"
@@ -2335,10 +2335,10 @@
     },
     {
       "path": "app/Views/DocSearchWin.cs",
-      "bytes": 29794,
-      "lines": 641,
-      "sha256": "9d0bcaf2f6bb58c39dbe35c5bcc89e4fa784773d1858d1e51e2b575dfe4abcd0",
-      "git_blob": "5eab2a2826710c51abb6d11373050862e9b14391",
+      "bytes": 31999,
+      "lines": 710,
+      "sha256": "3a89e8624c11b55183833eb017bff9be75ed130af957ed1285ee1624d02057b4",
+      "git_blob": "c82d776708c8756be74a5e09aeefedc267c17ea1",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Commercial document search (RS-5/RS-6): one window serves invoice, quotation and order searches from the ribbon. Filters by kind, status, free text and date range over sales_documents / purchase_documents; Open loads THE selected document i"
@@ -2805,10 +2805,10 @@
     },
     {
       "path": "app/Views/MWin.xaml.cs",
-      "bytes": 103880,
-      "lines": 2705,
-      "sha256": "e32173e888acb8360ffc1cc0fb28a2d7519f4d1e2c3388878191f46c15be42e5",
-      "git_blob": "9f35003a73b6cb52928e5ffbaf8b579a2a2ff84a",
+      "bytes": 104461,
+      "lines": 2722,
+      "sha256": "04cfdedca292e1d68f19e012ed512a8cc2528bcfba1705af9d3f3c3ff5ef42c3",
+      "git_blob": "faae681c876b8dc7ce146734c2aebf6804d5f362",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Shell Options consumers: toolbar/status-bar visibility and the idle auto-lock follow the saved user preferences. Auto-lock re-opens the login dialog after the configured idle minutes (0 = never)."
@@ -3205,10 +3205,10 @@
     },
     {
       "path": "app/Views/RptBase.cs",
-      "bytes": 63102,
-      "lines": 1554,
-      "sha256": "63f7efbfc41557afc53dd2d28005933df1b38914ab92aaa1752ae0058e2d9272",
-      "git_blob": "58fa63d0581e0f1ee1bc10c4fbc104f7568c5285",
+      "bytes": 65175,
+      "lines": 1621,
+      "sha256": "957fc0b54ff934f815c9ef3b59aa603214a812eaf64193257df3ba781cf82100",
+      "git_blob": "2a5f7d8fbb080b34e3de5595ef2b39cbd4a5821d",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Base window for every report in ShouTech ERP. Each report is an independent window class (per product decision) that inherits this base and only supplies: - columns + filters - rows for the current filter values The base provides, uniformly"
@@ -3345,10 +3345,10 @@
     },
     {
       "path": "app/Views/SplWin.xaml.cs",
-      "bytes": 17721,
-      "lines": 475,
-      "sha256": "6b3bf8cb108d65f41420f97db9475b9ee3dbfb2ceacc443d0d1a470dbb19d2f4",
-      "git_blob": "203a440940d04b2f214eac6ad389fb6475f15ed1",
+      "bytes": 18918,
+      "lines": 499,
+      "sha256": "20fc7520e42beb3e17afa6fb8a44b22d89c5ccf2df5274507e24060e706d41d0",
+      "git_blob": "54a078d0ee85a0cfc63aef732b7a90a180167de4",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Declares SplWin"
@@ -4637,8 +4637,8 @@
       "path": "docs/FILE_DEPENDENCIES.json",
       "bytes": 770699,
       "lines": 17957,
-      "sha256": "1a07e9ac268bf529a5bcc82d5875933b1211314f4f5bae497d46ca285300739b",
-      "git_blob": "d2c4e3f6a0309f2aba0966e9b4f0bf6277ffb35b",
+      "sha256": "049e1db1b5905f09220905a6fdd9ae24fb7b8f638e3348236a252fca50090440",
+      "git_blob": "5dc7149eff56882fc50bbd1601e3fd1170238241",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4647,8 +4647,8 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2671,
       "lines": 59,
-      "sha256": "744d9a452c7e61c108e740796fc91db4f15111541bb51bf0a7402ad8d340f539",
-      "git_blob": "77ba4e03b9f4eee33e27a358d378909d6cecffa4",
+      "sha256": "f34465cbb0de7e1438e581908db3db8507b98a7ac30c483a4e1607dbba842929",
+      "git_blob": "e98cacf10753aa6def7ce9928ffdb540dc7e485d",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
@@ -4657,18 +4657,18 @@
       "path": "docs/FILE_INDEX.md",
       "bytes": 263516,
       "lines": 1036,
-      "sha256": "72e4ae645a2fe8ed898756251f975ac5a36de5ea6cfeb3c9970aa6e81f4eae14",
-      "git_blob": "2efead0eab8acae4b50b3a4d3ffb393cd5f14614",
+      "sha256": "0e246f01d566ebba355a003c5a496c857845d2763e26075e1bca5e5242b8c6ab",
+      "git_blob": "ac4d2e404ca2bf7a60dd8319bba04a418b3cba75",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
     },
     {
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
-      "bytes": 436888,
-      "lines": 13988,
-      "sha256": "a3086ebd12a9f37a9b0c291e61d020189cda8b85d8131ef1155da90043d70344",
-      "git_blob": "e02b32a1e44d2ccc5ee02356c9fba154a38371bf",
+      "bytes": 437017,
+      "lines": 13992,
+      "sha256": "1115e695a81ee7bb8b374fb577709a61b1215fada8e69302319eb3a3922b0c4e",
+      "git_blob": "fcdad22e8b1ef88a03a5fcc213178d3e5e6ef3b2",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
