@@ -7,8 +7,8 @@ using System.Windows;
 using System.Windows.Controls;
 using ShouTech.App.Services;
 using ShouTech.Application.Services;
-using ShouTech.Domain;
 using ShouTech.Domain.Entities;
+using ShouTech.Domain;
 
 namespace ShouTech.App.Views;
 
