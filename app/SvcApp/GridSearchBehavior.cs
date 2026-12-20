@@ -40,6 +40,7 @@ internal sealed class GridSearchBehavior
     private readonly string? _scope;
     private readonly List<object> _matches = new();
     private readonly Dictionary<object, string> _searchTextCache = new(ReferenceEqualityComparer.Instance);
+    private string[] _searchPaths = Array.Empty<string>();
     private readonly List<DataGridCell> _highlighted = new();
     private bool _collectMatches;
     private int _matchIndex = -1;
@@ -348,20 +349,26 @@ internal sealed class GridSearchBehavior
         return searchable;
     }
 
-    private string GetSearchText(object item)
+    private string[] BuildSearchPaths()
     {
-        var values = new List<string>();
         var selectedPath = SelectedColumnPath;
-        var paths = _grid.Columns
+        return _grid.Columns
             .Where(column => column.Visibility == Visibility.Visible &&
                 (string.IsNullOrEmpty(selectedPath) ||
-                 string.Equals((column as DataGridBoundColumn)?.Binding is Binding b ? b.Path?.Path : null,
+                 string.Equals((column as DataGridBoundColumn)?.Binding is Binding binding ? binding.Path?.Path : null,
                      selectedPath, StringComparison.Ordinal)))
             .OfType<DataGridBoundColumn>()
             .Select(column => (column.Binding as Binding)?.Path?.Path)
             .Where(path => !string.IsNullOrWhiteSpace(path))
             .Distinct(StringComparer.Ordinal)
+            .Select(path => path!)
             .ToArray();
+    }
+
+    private string GetSearchText(object item)
+    {
+        var values = new List<string>();
+        var paths = _searchPaths;
 
         if (paths.Length > 0)
         {
@@ -453,6 +460,7 @@ internal sealed class GridSearchBehavior
         if (_view is null)
             BindView();
 
+        _searchPaths = BuildSearchPaths();
         _searchTextCache.Clear();
         _matches.Clear();
         _collectMatches = !string.IsNullOrWhiteSpace(_query);
