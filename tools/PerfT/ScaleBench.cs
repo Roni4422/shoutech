@@ -74,9 +74,10 @@ internal static class ScaleBench
 
         var description = string.Join(" | ", plan);
         Console.WriteLine("PERF-SCALE ledger-page-query-plan " + description);
-        if (!description.Contains("ix_journal_entries_company_date", StringComparison.OrdinalIgnoreCase))
+        if (!description.Contains("ix_journal_entries_company_date", StringComparison.OrdinalIgnoreCase)
+            || description.Contains("USE TEMP B-TREE", StringComparison.OrdinalIgnoreCase))
             throw new InvalidOperationException(
-                "SQLite did not select the production company/date journal index for the ledger page query.");
+                "SQLite did not use the production company/date journal index for the ledger page without an extra sort.");
     }
 
     private static async Task SeedLedgerAsync(SqliteConnection connection, int rows)
