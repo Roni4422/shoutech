@@ -20,7 +20,7 @@ namespace ShouTech.App.Views
         public SplWin()
         {
             InitializeComponent();
-            _userPreferences = UsrPref.Load();
+            _userPreferences = (WpfApp.Current as ShouTech.App.App)?.StartupPreferences ?? UsrPref.Load();
             VisuId.ApplyWindow(this);
             // SkipSplash: the startup pipeline still runs, the splash
             // window itself is not shown.
