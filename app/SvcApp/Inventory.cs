@@ -1048,8 +1048,8 @@ internal static class MatRepo
         if (string.IsNullOrWhiteSpace(cs))
             return new();
 
-        EnsureSchema();
         await using var connection = await OpenAsync(cs, ct).ConfigureAwait(false);
+        await EnsureSchemaAsync(connection, ct).ConfigureAwait(false);
         await using var command = connection.CreateCommand();
         var escaped = term.Replace("!", "!!", StringComparison.Ordinal)
             .Replace("%", "!%", StringComparison.Ordinal)
@@ -2167,6 +2167,19 @@ internal static class MatRepo
             await connection.DisposeAsync().ConfigureAwait(false);
             throw;
         }
+    }
+
+    private static async Task EnsureSchemaAsync(DbConnection connection, CancellationToken ct)
+    {
+        await using var command = connection.CreateCommand();
+        command.CommandText = DatabaseRuntime.IsPostgreSql()
+            ? "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = current_schema() AND table_name = 'cls';"
+            : "SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name = 'cls';";
+        var count = Convert.ToInt32(
+            await command.ExecuteScalarAsync(ct).ConfigureAwait(false) ?? 0,
+            CultureInfo.InvariantCulture);
+        if (count != 1)
+            throw new InvalidOperationException("materials schema is missing. Apply the provider migrations under dba/mig.");
     }
 
     private static void Add(DbCommand command, string name, object? value)
