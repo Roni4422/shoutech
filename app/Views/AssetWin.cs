@@ -284,7 +284,7 @@ public sealed class AssetWin : BaseWin
         SetBasisOptions();
         foreach (var (column, key) in _headers)
             column.Header = T(key);
-        foreach (var b in new[] { _newButton, _saveButton, _deleteButton, _calculateButton, _refreshButton, _closeButton })
+        foreach (var b in new[] { _newButton, _saveButton, _deleteButton, _calculateButton, _refreshButton, _closeButton, _applyRevisionButton })
             if (b.Tag is string key)
                 b.Content = T(key);
         UpdateStatusBar();
@@ -382,6 +382,7 @@ public sealed class AssetWin : BaseWin
         }
         catch (Exception ex)
         {
+            AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "AssetWin.ApplyRevision");
             MessageBox.Show(this, ex.Message, Title, MessageBoxButton.OK, MessageBoxImage.Warning);
         }
     }
