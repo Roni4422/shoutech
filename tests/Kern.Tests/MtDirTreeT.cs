@@ -83,7 +83,8 @@ public sealed class MaterialDirectoryTreeTests
         Assert.Contains("COALESCE(m.is_stocked, 1) = 1", stockCountQuery);
         Assert.Contains("COALESCE(m.is_service, 0) = 0", stockCountQuery);
         Assert.Contains("COALESCE(m.is_stocked, TRUE) = TRUE", stockCountQuery);
-        Assert.Contains("DocSchema.Ensure();", stockCountQuery);
+        Assert.Contains("EnsureStockLedgerSchema(connection);", stockCountQuery);
+        Assert.Contains("Inventory stock ledger schema is incomplete", inventory);
 
         var groups = Read("app", "SvcApp", "ItemsGroupRepo.cs");
         Assert.Contains("var activeGroupPredicate = DatabaseRuntime.IsPostgreSql()", groups);
