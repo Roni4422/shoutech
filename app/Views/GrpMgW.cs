@@ -67,8 +67,6 @@ public sealed class GroupManagerWin : BaseWin, IWindowMode
     {
         var root = new DockPanel { Margin = new Thickness(10) };
 
-        var toolbar = new WrapPanel();
-        FlowAlign.End(toolbar);
         StyleButton(_btnNew, "Common.New");
         StyleButton(_btnSave, "Common.Save");
         StyleButton(_btnDelete, "Common.Delete");
@@ -77,17 +75,8 @@ public sealed class GroupManagerWin : BaseWin, IWindowMode
         _btnSave.Click += async (_, _) => await SaveAsync();
         _btnDelete.Click += async (_, _) => await DeleteAsync();
         _btnClose.Click += (_, _) => Close();
-        foreach (var b in new[] { _btnNew, _btnSave, _btnDelete, _btnClose })
-            toolbar.Children.Add(b);
 
-        var actionBar = new Border
-        {
-            Child = toolbar,
-            BorderThickness = new Thickness(0, 1, 0, 0),
-            Padding = new Thickness(0, 8, 0, 0),
-            Margin = new Thickness(0, 8, 0, 0)
-        };
-        actionBar.SetResourceReference(Border.BorderBrushProperty, "BorderBrush");
+        var actionBar = CreateStandardActionBar(_btnNew, _btnSave, _btnDelete, _btnClose);
         DockPanel.SetDock(actionBar, Dock.Bottom);
 
         var footer = new Border
