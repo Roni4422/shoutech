@@ -87,6 +87,18 @@ public sealed class AccountingTransactionClassifierTests
     }
 
     [Fact]
+    public void Customer_receipt_without_party_allocation_can_be_a_direct_sale()
+    {
+        var result = AccountingTransactionClassifier.Classify(new(
+            AccountingSourceKind.CustomerReceipt,
+            AccountingTransactionNature.Sale));
+
+        Assert.Equal(AccountingReportClass.Sales, result.ReportClass);
+        Assert.True(result.IncludedInSalesReport);
+        Assert.False(result.IsSettlement);
+    }
+
+    [Fact]
     public void Incidental_cash_receipt_is_other_income_not_sales()
     {
         var result = AccountingTransactionClassifier.Classify(new(

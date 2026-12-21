@@ -53,7 +53,7 @@ The domain classifier is the single policy entry point. The next integration bou
 - Migration 170 adds the company-scoped `journal_entry_classifications` table.
 - Migrations 171 and 172 backfill only source types whose economic nature is provable from the source document: sales/purchase invoices and returns, and asset depreciation. Historical receipt/payment vouchers and manual journals are deliberately not guessed from account names.
 - `JournalService` persists classification with the draft in the same database transaction and restores it when a journal is reopened.
-- Receipt and payment voucher windows require an explicit nature. A customer/supplier-linked voucher must be a settlement; supplier advances must also be settlements.
+- Receipt and payment voucher windows require an explicit nature. A customer/supplier-linked voucher must be a settlement; supplier advances must also be settlements. The repository refuses to post an RCV/PAY/JV draft unless its stored classification matches the voucher series.
 - Manual journal vouchers require an explicit nature and support sale, purchase, other income/expense, interest, FX gain/loss, adjustment and internal transfer.
 - The automatic GL posting path classifies sales/POS invoices, sales returns, purchase invoices, purchase returns and depreciation by their source document type.
 - Reversal journals inherit the original classification, with the reversal sign applied by the report query.
