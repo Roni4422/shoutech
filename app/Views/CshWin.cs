@@ -385,6 +385,9 @@ public sealed class CshWin : BaseWin, IWindowMode
         // and persisted as before). Account first (item 5), then the
         // amount, then the optional chooser columns (item 4).
         GridEngine.ApplyStandard(_grid, "TableSurfaceBrush", "TableAlternateRowBrush");
+        GridEngine.ApplyDocumentAccent(
+            _grid,
+            _kind == CshKind.Receipt ? "GridAccentReceiptBrush" : "GridAccentPaymentBrush");
         _accountNameColumn = TextCol(nameof(CshLineVm.AccountName), 220);
         _accountCodeColumn = TextCol(nameof(CshLineVm.AccountCode), 120, readOnly: true);
         _amountColumn = TextCol(nameof(CshLineVm.AmountText), 110);
