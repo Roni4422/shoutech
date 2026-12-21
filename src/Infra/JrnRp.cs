@@ -552,7 +552,10 @@ public sealed partial class JournalRepository : IJournalRepository
                 await command.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
             }
 
-            await AddAuditAsync(connection, transaction, entry.Id, 1, userId, "Draft created", cancellationToken).ConfigureAwait(false);
+            var createAuditDetails = entry.Classification is null
+                ? "Draft created"
+                : $"Draft created; source={entry.Classification.SourceKind}; nature={entry.Classification.Nature}; reportClass={entry.Classification.ReportClass}";
+            await AddAuditAsync(connection, transaction, entry.Id, 1, userId, createAuditDetails, cancellationToken).ConfigureAwait(false);
             await SaveAccountingClassificationAsync(connection, transaction, companyId, entry.Id, entry.Classification, cancellationToken).ConfigureAwait(false);
 
             // G23: the voucher party link is written INSIDE this draft
@@ -722,7 +725,10 @@ public sealed partial class JournalRepository : IJournalRepository
                 await command.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
             }
 
-            await AddAuditAsync(connection, transaction, journalEntryId, 4, userId, "Draft updated", cancellationToken).ConfigureAwait(false);
+            var updateAuditDetails = entry.Classification is null
+                ? "Draft updated"
+                : $"Draft updated; source={entry.Classification.SourceKind}; nature={entry.Classification.Nature}; reportClass={entry.Classification.ReportClass}";
+            await AddAuditAsync(connection, transaction, journalEntryId, 4, userId, updateAuditDetails, cancellationToken).ConfigureAwait(false);
             await SaveAccountingClassificationAsync(connection, transaction, companyId, journalEntryId, entry.Classification, cancellationToken).ConfigureAwait(false);
             await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
         }
