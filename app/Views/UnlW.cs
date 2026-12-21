@@ -15,7 +15,7 @@ namespace ShouTech.App.Views;
 /// create/edit/post. Plain single-surface window, central
 /// styling, full RTL mirroring.
 /// </summary>
-public sealed class UnlicensedWin : Window
+public sealed class UnlicensedWin : ShellWin
 {
     public enum GateChoice
     {
