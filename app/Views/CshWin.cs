@@ -184,6 +184,7 @@ public sealed class CshWin : BaseWin, IWindowMode
             };
             item.Content = T(key);
         }
+        RefreshLocalizedContent(Content as DependencyObject);
     }
 
     private void OnLoaded(object sender, RoutedEventArgs e)

@@ -434,6 +434,7 @@ public sealed class JrnWin : BaseWin
     private string CaptureEditState()
         => string.Join("\u001f",
             _txtRefNo.Text, _txtCc.Text, _txtMemo.Text,
+            (_cbNature.SelectedItem as ComboBoxItem)?.Tag?.ToString() ?? string.Empty,
             string.Join("\u001e", _lines.Select(line =>
                 $"{line.AccountCode}|{line.Debit}|{line.Credit}|{line.CostCenter}|{line.Memo}")));
 
