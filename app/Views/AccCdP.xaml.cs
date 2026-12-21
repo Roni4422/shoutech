@@ -116,14 +116,14 @@ internal partial class AccCardPanel : UserControl
                 && (string.Equals(x.Status, "Active", StringComparison.OrdinalIgnoreCase)
                     || string.Equals(x.Code, parent, StringComparison.OrdinalIgnoreCase)))
             .OrderBy(x => x.Code, StringComparer.Ordinal)
-            .Select(x => x.Code + " - " + x.Name)
+            .Select(AccRepo.FormatAccountDisplay)
             .ToList();
         var closingItems = rows
             .Where(x => IsFinalAccount(x)
                 && (string.Equals(x.Status, "Active", StringComparison.OrdinalIgnoreCase)
                     || string.Equals(x.Code, closing, StringComparison.OrdinalIgnoreCase)))
             .OrderBy(x => x.Code, StringComparer.Ordinal)
-            .Select(x => x.Code + " - " + x.Name)
+            .Select(AccRepo.FormatAccountDisplay)
             .ToList();
         CmbParent.ItemsSource = parentItems;
         CmbClosing.ItemsSource = closingItems;
