@@ -1,12 +1,12 @@
 {
   "schema_version": 3,
-  "generated_from_commit": "a61195e5cb5c52a4dbc844f702bb6a91ddca538d",
+  "generated_from_commit": "20192e0431a685f249510e36b181d9172225298f",
   "analyzer": "Roslyn C# semantic symbol binding, WPF XAML class/resource/source references, and local C/C\u002B\u002B include resolution",
   "scope": {
-    "csharp_files": 535,
+    "csharp_files": 537,
     "xaml_files": 31,
     "native_files": 25,
-    "resolved_symbol_nodes": 641730,
+    "resolved_symbol_nodes": 642101,
     "csharp_files_included": "All tracked C# source files across the repository, including app/, src/, tests/, tools/, svc/, dev/ and root entry points. Historical archive snapshots and generated build output are excluded.",
     "limitation": "Best-effort cross-project Roslyn binding plus local C/C\u002B\u002B include resolution. Unresolved external/package/WPF symbols, project-specific build constants, conditional includes and compiler include paths may prevent some bindings. Reflection, runtime DI registration, generated code, dynamic resource keys and runtime-composed paths may be absent."
   },
@@ -4378,6 +4378,9 @@
     ],
     "tests/Kern.Tests/AssetDepreciationWorkspaceTests.cs": [
       "src/App/SvcApp/AssetDepreciationWorkspace.cs"
+    ],
+    "tests/Kern.Tests/AssetDisposalTests.cs": [
+      "src/App/SvcApp/AssetDisposalAccounting.cs"
     ],
     "tests/Kern.Tests/BcdT.cs": [
       "app/Code128.cs",
@@ -9490,6 +9493,9 @@
     "src/App/SvcApp/AssetDepreciationWorkspace.cs": [
       "app/Views/AssetWin.cs",
       "tests/Kern.Tests/AssetDepreciationWorkspaceTests.cs"
+    ],
+    "src/App/SvcApp/AssetDisposalAccounting.cs": [
+      "tests/Kern.Tests/AssetDisposalTests.cs"
     ],
     "src/App/SvcApp/AssetService.cs": [
       "app/SvcApp/AppHost.cs",
