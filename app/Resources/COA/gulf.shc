@@ -1334,7 +1334,7 @@
       "id": 56,
       "number": 4107,
       "code": "3107",
-      "parentId": 110,
+      "parentId": 113,
       "finalAccountId": 0,
       "cashFlowType": 0,
       "incomeType": 0,
@@ -2026,8 +2026,8 @@
       "posting": false,
       "cardType": null,
       "names": {
-        "ar": "الإيرادات الأخرى والأرباح الرأسمالية",
-        "en": "Other Income and Capital Gains"
+        "ar": "الإيرادات الأخرى",
+        "en": "Other Income"
       }
     },
     {
@@ -2067,6 +2067,24 @@
         "en": "Foreign Exchange Gains"
       },
       "accountRole": "FOREIGN_EXCHANGE_GAINS"
+    },
+    {
+      "id": 113,
+      "number": 320,
+      "code": "320",
+      "parentId": 49,
+      "finalAccountId": 0,
+      "cashFlowType": 0,
+      "incomeType": 0,
+      "balSheetId": 0,
+      "type": "Revenue",
+      "balance": "Credit",
+      "posting": false,
+      "cardType": null,
+      "names": {
+        "ar": "أرباح استبعاد الأصول",
+        "en": "Gains on Asset Disposal"
+      }
     }
   ],
   "closingAccounts": [],
