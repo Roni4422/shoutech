@@ -28,32 +28,75 @@ VIEWS = SRC / "Views"
 
 APPHOST_SVC = re.compile(r"AppHost\.(Journal|JournalStore|Projects|Assets|Reconciliation|AccountingStructure|DatabaseHealth|Budgets|Quality|Crm)\b")
 CLASS_RE = re.compile(
-    r"public\s+(?:partial\s+)?(?:sealed\s+)?class\s+(\w+)\s*:\s*([\w\.]+)")
+    r"^\\s*(?:(?:public|internal|private|protected|abstract|sealed|static|partial|new|file)\\s+)*"
+    r"class\\s+(\\w+)(?:<[^>\\n]+>)?\\s*:\\s*([^\\{\\n]+)",
+    re.MULTILINE,
+)
+CENTRAL_WINDOW_BASES = {"BaseWin", "ShellWin", "ShellRibbonWin"}
+CENTRAL_ROOTS = {"ShellWin", "ShellRibbonWin"}
+WINDOW_ROOTS = {"Window", "RibbonWindow"}
 
 
 def read(path: Path) -> str:
     return path.read_text(encoding="utf-8-sig", errors="ignore")
 
 
+def class_records():
+    """Read app C# declarations and retain each class's first base type."""
+    records = {}
+    for f in sorted(SRC.rglob("*.cs")):
+        if any(part in {"bin", "obj"} for part in f.parts):
+            continue
+        src = read(f)
+        for m in CLASS_RE.finditer(src):
+            name = m.group(1)
+            bases = m.group(2).strip()
+            base = bases.split(",", 1)[0].strip().split("<", 1)[0].strip()
+            records.setdefault(name, (name, base, f, src))
+    return records
+
+
 def window_classes():
-    """Yield (name, base, file, source) for each unique Window-derived class."""
-    seen = {}
-    for pattern in ("*.xaml.cs", "*.cs"):
-        for f in sorted(VIEWS.rglob(pattern)):
-            src = read(f)
-            for m in CLASS_RE.finditer(src):
-                name, base = m.group(1), m.group(2)
-                if not any(k in base for k in ("Window", "BaseWin")):
-                    continue
-                if name in seen:
-                    continue
-                seen[name] = (name, base, f, src)
-    return [seen[k] for k in sorted(seen)]
+    """Yield every class whose inheritance chain terminates in a WPF window."""
+    records = class_records()
+    result = []
+    for name, record in records.items():
+        current = name
+        seen = set()
+        while current in records and current not in seen:
+            seen.add(current)
+            base = records[current][1].split(".")[-1]
+            if base in WINDOW_ROOTS:
+                result.append(record)
+                break
+            if base not in records:
+                break
+            current = base
+    return sorted(result, key=lambda row: row[0])
+
+
+def inheritance_problems():
+    """Reject any app window root that bypasses the central window bases."""
+    records = class_records()
+    problems = []
+    for name, base, f, _src in records.values():
+        short_base = base.split(".")[-1]
+        if short_base in WINDOW_ROOTS and name not in CENTRAL_ROOTS:
+            problems.append(
+                f"{f.relative_to(ROOT)}: {name} directly inherits {base}; "
+                "derive from BaseWin, ShellWin, or ShellRibbonWin instead"
+            )
+    for required in ("BaseWin", "ShellWin", "ShellRibbonWin"):
+        if required not in records:
+            problems.append(f"Missing central window base class: {required}")
+    if records.get("BaseWin", (None, None))[1] != "ShellWin":
+        problems.append("BaseWin must inherit ShellWin")
+    return problems
 
 
 def direction_source(name, base):
-    if "BaseWin" in base:
-        return "central — BaseWin + App class handler -> ShellContext.ApplyToWindow"
+    if base.split(".")[-1] in CENTRAL_WINDOW_BASES:
+        return "central — inherited shell base + App class handler -> ShellContext.ApplyToWindow"
     extra = {
         "MWin": " + own ApplyUiDirection (same LangDirSv source)",
         "LogWin": " + own language-change hook (LangDirSv.ApplyToWindow)",
@@ -151,6 +194,7 @@ def main():
                      company_source(src), theme_source(name, src)))
     window_pins, control_pins = pin_scan()
     switch_problems = language_switch_scan()
+    inheritance_issues = inheritance_problems()
 
     out = []
     out.append("# Window shell-context audit")
@@ -169,6 +213,9 @@ def main():
         out.append(f"| {name} | {base} | {d} | {c} | {t} |")
     out.append("")
     out.append(f"Window classes audited: {len(rows)}")
+    out.append(f"Central inheritance violations: {len(inheritance_issues)}")
+    for issue in inheritance_issues:
+        out.append(f"  INHERITANCE: {issue}")
     out.append(f"Window-level FlowDirection pins remaining: {len(window_pins)}")
     for p in window_pins:
         out.append(f"  WINDOW PIN: {p}")
@@ -196,7 +243,7 @@ def main():
     if "--write-doc" in sys.argv:
         (ROOT / "docs" / "window-field-persistence-audit.md").write_text(text, encoding="utf-8")
         print(f"[wrote docs/WinFieldAudit.md]", file=sys.stderr)
-    return 1 if window_pins or switch_problems else 0
+    return 1 if window_pins or switch_problems or inheritance_issues else 0
 
 
 if __name__ == "__main__":
