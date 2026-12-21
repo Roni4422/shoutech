@@ -191,8 +191,8 @@ public static class RptSch
     {
         Require(PermCat.Reporting.ScheduleView);
         var recipientsSql = DatabaseRuntime.IsPostgreSql()
-            ? "COALESCE((SELECT string_agg(r.address, '; ') FROM report_schedule_recipients r WHERE r.schedule_id = s.id), '')"
-            : "''";
+            ? "COALESCE((SELECT string_agg(r.address, '; ' ORDER BY r.address) FROM report_schedule_recipients r WHERE r.schedule_id = s.id), '')"
+            : "COALESCE((SELECT group_concat(r.address, '; ') FROM (SELECT address FROM report_schedule_recipients WHERE schedule_id = s.id ORDER BY address) r), '')";
         var rows = await QueryAsync($"""
             SELECT s.*, {recipientsSql} AS recipients
             FROM report_schedules s
@@ -204,13 +204,6 @@ public static class RptSch
         foreach (var row in rows)
         {
             var recipients = S(row, "recipients");
-            if (recipients.Length == 0 && !DatabaseRuntime.IsPostgreSql())
-            {
-                var found = await QueryAsync(
-                    "SELECT address FROM report_schedule_recipients WHERE schedule_id = $id ORDER BY address;",
-                    ct, ("$id", S(row, "id")));
-                recipients = string.Join("; ", found.Select(r => S(r, "address")));
-            }
             schedules.Add(new Schedule(
                 S(row, "id"), S(row, "name"), S(row, "source_key"), S(row, "period_mode"),
                 S(row, "format"), S(row, "recurrence"), I(row, "interval_count"),
