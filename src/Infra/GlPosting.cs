@@ -63,6 +63,8 @@ public static class GlAccounts
     // templates for new ones.
     public const string WithholdingPayable = "2215";
     public const string DepreciationExpense = "@ROLE|DEPRECIATION_EXPENSE|505|EXPENSE|depreciation";
+    public const string AssetDisposalGain = "@ROLE|ASSET_DISPOSAL_GAIN|3107|REVENUE|gain on disposal";
+    public const string AssetDisposalLoss = "@ROLE|ASSET_DISPOSAL_LOSS|5219|EXPENSE|loss on disposal";
     // Manufacturing (Build 058): carried by the industrial / job-orders /
     // continuous-inventory templates. The staged manufacturing posting
     // resolves each with TryResolveAccount and falls back to Inventory

@@ -17,6 +17,7 @@ public static class AssetStatuses
     public const string FullyDepreciated = "FullyDepreciated";
 
     public static readonly IReadOnlyList<string> All = new[] { Active, Disposed, FullyDepreciated };
+    public static readonly IReadOnlyList<string> Editable = new[] { Active, FullyDepreciated };
 }
 
 /// <summary>A registered fixed asset. Depreciation is computed, never stored.</summary>

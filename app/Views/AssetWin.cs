@@ -255,7 +255,9 @@ public sealed class AssetWin : BaseWin
         _bookValue.IsReadOnly = true;
         _method.ItemsSource = DepreciationMethods.All;
         _method.SelectedItem = DepreciationMethods.StraightLine;
-        _status.ItemsSource = AssetStatuses.All;
+        _status.ItemsSource = AssetStatuses.Editable;
+        _status.ItemsSource = AssetStatuses.Editable;
+        _status.IsEnabled = true;
         _status.SelectedItem = AssetStatuses.Active;
         _purchase.SelectedDate = DateTime.Today;
         var editorScroll = new ScrollViewer { Content = editor, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
@@ -1197,6 +1199,9 @@ public sealed class AssetWin : BaseWin
         _life.Text = asset.UsefulLifeYears.ToString(CultureInfo.InvariantCulture);
         _method.SelectedItem = asset.DepreciationMethod;
         _location.Text = asset.Location ?? string.Empty;
+        var isDisposed = string.Equals(asset.Status, AssetStatuses.Disposed, StringComparison.OrdinalIgnoreCase);
+        _status.ItemsSource = isDisposed ? AssetStatuses.All : AssetStatuses.Editable;
+        _status.IsEnabled = !isDisposed;
         _status.SelectedItem = asset.Status;
         _notes.Text = asset.Notes ?? string.Empty;
         var today = DateOnly.FromDateTime(DateTime.Today);

@@ -59,7 +59,7 @@ Company-creation defaults use account hierarchy, account type and account name:
 - Finance costs and interest expense map to financing.
 - Investment income and dividend income map to investing.
 - Current/deferred income tax maps to INCOME_TAX. Zakat is a local tax expense, not automatically an IAS 12 income-tax line, so it defaults to OPERATING unless the company changes its classification.
-- Other income and gains on disposal of non-investment assets default to OPERATING rather than being presented as sales revenue. Investment income and investment disposal gains remain INVESTING.
+- Gains and losses on disposal of property, plant and equipment use dedicated disposal accounts and are never mapped to the sales-revenue line. Under IFRS 18, disposal gains/losses on assets used in operations may be presented in the operating category; that category is not synonymous with revenue. Disposal of investment assets is classified according to the investing category. IAS 16.68 explicitly prohibits classifying a PPE derecognition gain as revenue.
 - Short-term investments and loan receivables default to investing cash flow; short-term borrowings and current lease liabilities default to financing. Deferred-tax and employee-benefit balances default to operating rather than being misclassified solely because they are non-current.
 
 The balance-sheet, profit-or-loss, cash-flow and closing report data sources now expose their mapped line/activity/closing role. The classified trial balance is available as `GL.CLASSIFIED_TRIAL_BALANCE` and flags missing mappings. The current cash-flow report path is direct-method; the editor does not offer an indirect-method choice until the indirect calculation is implemented.
@@ -227,3 +227,11 @@ This matrix separates current source behavior from the behavior a true company-l
 7. Enforce close sequence in ClsSrv: freeze/validate stock movements -> take closing valuation snapshot -> post periodic adjustment -> reconcile stock/GL -> close income statement -> carry forward balance-sheet accounts.
 
 Status: source audit and policy requirements are documented; the periodic/perpetual setting, posting branches, period-end adjustment, close guard, provider migrations and automated tests are not implemented. Do not mark this phase complete.
+
+
+## Fixed-asset disposal account correction (2026-12-21)
+
+- The Gulf template now gives the fixed-asset disposal gain account the explicit `ASSET_DISPOSAL_GAIN` operational role and adds a separate `ASSET_DISPOSAL_LOSS` posting account.
+- These roles are distinct from `SALES_REVENUE` and `OTHER_INCOME`; the GL posting constants resolve them independently.
+- The asset card must not permit a user to change an active asset directly to `Disposed`. That lifecycle transition must be performed by a controlled disposal transaction that calculates net disposal proceeds, removes gross cost and accumulated depreciation, and posts exactly one gain or loss.
+- Current implementation audit found that the register previously exposed `Disposed` in its editable status list while no disposal posting operation existed. The UI and application service now block that bypass. The disposal calculator and posting workflow are being implemented separately; do not treat the disposal workflow as complete until its persistence, GL posting, reversal, audit, and provider tests are present.

@@ -1344,7 +1344,8 @@
       "names": {
         "ar": "أرباح بيع الأصول",
         "en": "Gain on Disposal of Assets"
-      }
+      },
+      "accountRole": "ASSET_DISPOSAL_GAIN"
     },
     {
       "id": 94,
@@ -1989,6 +1990,25 @@
         "en": "Statement of Financial Position"
       },
       "systemRole": "SYSTEM_CLOSING_BALANCE_SHEET"
+    },
+    {
+      "id": 109,
+      "number": 5219,
+      "code": "5219",
+      "parentId": 64,
+      "finalAccountId": 0,
+      "cashFlowType": 0,
+      "incomeType": 0,
+      "balSheetId": 0,
+      "type": "Expense",
+      "balance": "Debit",
+      "posting": true,
+      "cardType": "Expense",
+      "names": {
+        "ar": "خسائر استبعاد الأصول الثابتة",
+        "en": "Loss on Disposal of Fixed Assets"
+      },
+      "accountRole": "ASSET_DISPOSAL_LOSS"
     }
   ],
   "closingAccounts": [],

@@ -29,6 +29,14 @@ public sealed class AssetService
     public async Task<Guid> SaveAsync(string companyId, FixedAsset asset, string userId, CancellationToken cancellationToken = default)
     {
         RequireCompany(companyId);
+        ArgumentNullException.ThrowIfNull(asset);
+        if (string.Equals(asset.Status, AssetStatuses.Disposed, StringComparison.OrdinalIgnoreCase))
+        {
+            var existing = (await _repository.GetAllAsync(companyId, cancellationToken).ConfigureAwait(false))
+                .FirstOrDefault(current => current.Id == asset.Id);
+            if (existing is null || !string.Equals(existing.Status, AssetStatuses.Disposed, StringComparison.OrdinalIgnoreCase))
+                throw new InvalidOperationException("An asset cannot be marked as disposed by editing its card. Use the controlled asset-disposal operation so the carrying amount is removed from the general ledger.");
+        }
         Validate(asset);
         asset.Code = asset.Code.Trim();
         asset.Name = asset.Name.Trim();
