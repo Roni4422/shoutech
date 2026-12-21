@@ -110,7 +110,7 @@ public sealed class CurCard : BaseWin
         _btnDelete.Click += async (_, _) => await DeleteAsync();
         _btnAddRate.Click += async (_, _) => await AddRateAsync();
 
-        var actionBar = CreateMasterCardActionBar(_btnLoad, _btnNew, _btnSave, _btnDelete, _btnAddRate);
+        var actionBar = CreateStandardActionBar(_btnLoad, _btnNew, _btnSave, _btnDelete, _btnAddRate);
         DockPanel.SetDock(actionBar, Dock.Bottom);
         root.Children.Add(actionBar);
 
