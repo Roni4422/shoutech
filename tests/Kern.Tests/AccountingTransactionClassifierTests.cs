@@ -1,0 +1,97 @@
+using ShouTech.Domain.Entities;
+using Xunit;
+
+namespace Kern.Tests;
+
+public sealed class AccountingTransactionClassifierTests
+{
+    [Theory]
+    [InlineData(AccountingSourceKind.SalesInvoice, AccountingReportClass.Sales)]
+    [InlineData(AccountingSourceKind.SalesReturn, AccountingReportClass.Sales)]
+    [InlineData(AccountingSourceKind.PurchaseInvoice, AccountingReportClass.Purchases)]
+    [InlineData(AccountingSourceKind.PurchaseReturn, AccountingReportClass.Purchases)]
+    public void Invoice_sources_have_forced_commercial_classification(
+        AccountingSourceKind source, AccountingReportClass expected)
+    {
+        var result = AccountingTransactionClassifier.Classify(new(source));
+        Assert.Equal(expected, result.ReportClass);
+    }
+
+    [Fact]
+    public void Customer_receipt_allocated_to_invoice_is_settlement_not_sales()
+    {
+        var result = AccountingTransactionClassifier.Classify(new(
+            AccountingSourceKind.CustomerReceipt,
+            AccountingTransactionNature.Sale,
+            "SAL",
+            "invoice-123",
+            "SAL-123"));
+
+        Assert.True(result.IsSettlement);
+        Assert.False(result.AffectsProfitOrLoss);
+        Assert.False(result.IncludedInSalesReport);
+        Assert.Equal(AccountingReportClass.Settlement, result.ReportClass);
+        Assert.Equal("SAL-123", result.SettlementSourceNumber);
+    }
+
+    [Fact]
+    public void Direct_cash_sale_requires_explicit_nature_and_enters_sales_only()
+    {
+        var result = AccountingTransactionClassifier.Classify(new(
+            AccountingSourceKind.CashReceipt,
+            AccountingTransactionNature.Sale));
+
+        Assert.True(result.IncludedInSalesReport);
+        Assert.False(result.IncludedInPurchasesReport);
+        Assert.Equal(AccountingReportClass.Sales, result.ReportClass);
+    }
+
+    [Fact]
+    public void Incidental_cash_receipt_is_other_income_not_sales()
+    {
+        var result = AccountingTransactionClassifier.Classify(new(
+            AccountingSourceKind.CashReceipt,
+            AccountingTransactionNature.OtherIncome));
+
+        Assert.Equal(AccountingReportClass.OtherIncome, result.ReportClass);
+        Assert.False(result.IncludedInSalesReport);
+    }
+
+    [Fact]
+    public void Direct_cash_purchase_is_not_an_expense_classification()
+    {
+        var result = AccountingTransactionClassifier.Classify(new(
+            AccountingSourceKind.CashPayment,
+            AccountingTransactionNature.Purchase));
+
+        Assert.True(result.IncludedInPurchasesReport);
+        Assert.Equal(AccountingReportClass.Purchases, result.ReportClass);
+    }
+
+    [Fact]
+    public void Fixed_asset_disposal_never_enters_sales_report()
+    {
+        var result = AccountingTransactionClassifier.Classify(new(
+            AccountingSourceKind.FixedAssetDisposal,
+            AccountingTransactionNature.Sale));
+
+        Assert.Equal(AccountingReportClass.FixedAssetDisposal, result.ReportClass);
+        Assert.False(result.IncludedInSalesReport);
+    }
+
+    [Fact]
+    public void Unclassified_cash_receipt_is_rejected()
+    {
+        Assert.Throws<InvalidOperationException>(() =>
+            AccountingTransactionClassifier.Classify(new(AccountingSourceKind.CashReceipt)));
+    }
+
+    [Fact]
+    public void Partial_settlement_reference_is_rejected()
+    {
+        Assert.Throws<ArgumentException>(() =>
+            AccountingTransactionClassifier.Classify(new(
+                AccountingSourceKind.CustomerReceipt,
+                SettlementSourceType: "SAL")));
+    }
+}
