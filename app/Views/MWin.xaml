@@ -907,7 +907,7 @@
                 <StatusBarItem x:Name="BackupAlertStatusItem" Visibility="Collapsed">
                     <TextBlock x:Name="BackupAlertText" FontWeight="SemiBold"/>
                 </StatusBarItem>
-                <StatusBarItem x:Name="BinStatusItem"
+                <StatusBarItem x:Name="BinStatusItem" Visibility="Collapsed"
                                local:FlowAlign.AlignStart="True"
                                HorizontalContentAlignment="{DynamicResource FieldContentAlignment}">
                     <Button x:Name="RecycleBinButton" Tag="FixedSizeButton"
