@@ -1,4 +1,4 @@
-<local:ShellWin x:Class="ShouTech.App.Views.StpWiz"
+<local:BaseWin x:Class="ShouTech.App.Views.StpWiz"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:local="clr-namespace:ShouTech.App.Views"
@@ -383,4 +383,4 @@
             <Button x:Name="btnFinish" Content="Finish" MinWidth="{StaticResource PrimaryButtonMinWidth}" Margin="4,0" HorizontalContentAlignment="Center" VerticalContentAlignment="Center" Style="{DynamicResource PrimaryButtonStyle}" Visibility="Collapsed"/>
         </StackPanel>
     </Grid>
-</local:ShellWin>
+</local:BaseWin>
