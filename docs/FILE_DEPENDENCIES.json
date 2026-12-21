@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "cb28eea415d7ca601408e310ec1727c25f16e6d5",
+  "generated_from_commit": "95f46f6aa089050044cec236d6bd6264c74e966b",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -55,10 +55,10 @@
     },
     {
       "path": ".github/workflows/windows-ci.yml",
-      "bytes": 8430,
-      "lines": 180,
-      "sha256": "136aad25c6e15f9ae8861700af6bec7faca3b0e4b72176f131f766e700b207ed",
-      "git_blob": "f599a1b47beb94b2aa8a1f47362f71294d84a410",
+      "bytes": 8553,
+      "lines": 183,
+      "sha256": "b43038ee80121c20bc38501d020bbb46da2cdc940c2cb8edc3cb8ac95214c60d",
+      "git_blob": "570c58e85f3eddd1edd1a0c999111ed74a5adb91",
       "role": "Automation workflow or YAML configuration",
       "area": "CI workflows and repository automation",
       "description": "Automation workflow or YAML configuration"
@@ -1855,10 +1855,10 @@
     },
     {
       "path": "app/Views/BaseWin.cs",
-      "bytes": 95116,
-      "lines": 2260,
-      "sha256": "d13687a66edf647cfbf1b90692ee1bfd1c6bdf32597259cbcb8e45dfe3583408",
-      "git_blob": "69c4f70499b8cdee64efb0be9754af534976500d",
+      "bytes": 94661,
+      "lines": 2253,
+      "sha256": "1ecf420e58f2fc1883a3c9c1ec9a51b8ad0de611392fe605ed494f049a02a3e8",
+      "git_blob": "c4a714702b1aef882946c2c06d4d0a3ef47dfc24",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Mandatory abstract base class for every secondary window in ShouTech ERP. Enforces the shell contract automatically for all derived windows: 1. Language - re-localizes live when the shell language changes. 2. Flow direction - RTL/LTR derive"
@@ -2135,20 +2135,20 @@
     },
     {
       "path": "app/Views/ComWin.xaml",
-      "bytes": 43245,
+      "bytes": 43261,
       "lines": 755,
-      "sha256": "846fa38e1f50e9786c2312e6dcb57bb396f02b5d5cb6d5139daddfcc9ca389a5",
-      "git_blob": "7ba7e9b78468bd91676e7a7128a5f80e88a65e81",
+      "sha256": "77ed193b94c6845c0ce61b7fc77c4dc7670c5bdfb7568d4079e0b1abc023bf56",
+      "git_blob": "2e6511a0f2ed58905b0d05cd260a99ebc4e5d0c3",
       "role": "WPF UI or resource markup",
       "area": "WPF windows, pages and module views",
       "description": "WPF markup for ShouTech.App.Views.ComWin"
     },
     {
       "path": "app/Views/ComWin.xaml.cs",
-      "bytes": 63223,
+      "bytes": 63225,
       "lines": 1402,
-      "sha256": "a599acf020e62586175903048ded75a37d2848d7c45bd10a3e1ed5e03d62de96",
-      "git_blob": "5e3cd785efbe84b89b70651213a55af89e93ec7e",
+      "sha256": "1830ce1b97b9754fdfddc6c9c6978d1809f18047e4d90db4b4adcf35ebd36530",
+      "git_blob": "3942bc29c9f37b0c3003a992cead579abe4f14c4",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "The mode this window was opened in (Step 11 router identity: Startup company picker vs Management — the two are different surfaces and must never reactivate each other)."
@@ -2595,20 +2595,20 @@
     },
     {
       "path": "app/Views/Lang.xaml",
-      "bytes": 11940,
+      "bytes": 11956,
       "lines": 226,
-      "sha256": "887975717834de50c13400f6eeb266ab6471c9f9a1279512cdffb5f966a01332",
-      "git_blob": "b7ab3929d81c9ef7f2dc8205525d602886874271",
+      "sha256": "f762d97294277d1a8aca2e30a27cd7f8b91c560b42b86e26694690d8893e40b2",
+      "git_blob": "292b276059b51f0c0229370b9cc887aaf409dae6",
       "role": "WPF UI or resource markup",
       "area": "WPF windows, pages and module views",
       "description": "WPF markup for ShouTech.App.Views.Lang"
     },
     {
       "path": "app/Views/Lang.xaml.cs",
-      "bytes": 5986,
+      "bytes": 5988,
       "lines": 163,
-      "sha256": "eb7800cf847b7d940d6b62dbbd712506c2c5d5bbb56c09c869ec63bde03c5875",
-      "git_blob": "2db6d9bacd5ad3b29adf6c9e92a7fe68efcb4ab5",
+      "sha256": "68a994d27892f7d913fd548a8570f62b54610b1b207c0573265424dff1e690c9",
+      "git_blob": "994c62a043eb783f53bfbeb521183fa654bd86ab",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "First-run language picker. The configured application default is preselected. Selecting Arabic previews full-window RTL; other languages use LTR."
@@ -2635,20 +2635,20 @@
     },
     {
       "path": "app/Views/LogWin.xaml",
-      "bytes": 17955,
+      "bytes": 17971,
       "lines": 287,
-      "sha256": "f0200648265a008bb65c27beed23ea903832c1ce8b4b387d27c40656cba301f8",
-      "git_blob": "b952c7483627556c68069dafa852d884f124f91d",
+      "sha256": "e0e024bbed5e113a14c04ae33a5cb74b0c902c8a52c7de23431080215cfdcd05",
+      "git_blob": "4b08d4152971aa44a41937617f179ad7434d1fc0",
       "role": "WPF UI or resource markup",
       "area": "WPF windows, pages and module views",
       "description": "WPF markup for ShouTech.App.Views.LogWin"
     },
     {
       "path": "app/Views/LogWin.xaml.cs",
-      "bytes": 9460,
+      "bytes": 9462,
       "lines": 273,
-      "sha256": "2de01ddf968c9aad779d3cab6b5bb2ea352f0081dd0b51e8446ec7ab1a16799e",
-      "git_blob": "d71fe1d10e503b44dc093f75133e0ec8ef980eb4",
+      "sha256": "1c669f04c2843bd4b64d8991eb0525653511e5c6cc37dcb9e7387ff3dbf6c924",
+      "git_blob": "dea44e14cd6822025d924126cec84366a81b73d1",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Declares LogWin"
@@ -2795,20 +2795,20 @@
     },
     {
       "path": "app/Views/MWin.xaml",
-      "bytes": 81258,
+      "bytes": 81260,
       "lines": 965,
-      "sha256": "7084e3505ae7995a94a20f5c1a41a8db4842876ad05d72b9e174c6596d1930fb",
-      "git_blob": "74a904c71098543581b2b523ae489432cf511e9b",
+      "sha256": "99068f77613782032ae7026c2ca38486ca0adf801c82e3e7f727e160aaffd926",
+      "git_blob": "cdc09fbea8af131586de219ef0f84e7d1db8e444",
       "role": "WPF UI or resource markup",
       "area": "WPF windows, pages and module views",
       "description": "WPF markup for ShouTech.App.Views.MWin"
     },
     {
       "path": "app/Views/MWin.xaml.cs",
-      "bytes": 104461,
+      "bytes": 104463,
       "lines": 2722,
-      "sha256": "04cfdedca292e1d68f19e012ed512a8cc2528bcfba1705af9d3f3c3ff5ef42c3",
-      "git_blob": "faae681c876b8dc7ce146734c2aebf6804d5f362",
+      "sha256": "4c1050cee51cecfafbbebeab7d5c4a0d14a0f87a78ee06154e83a4ad41d2f7dd",
+      "git_blob": "7e093f33f882502bcfdd2b025d842ce7542ba904",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Shell Options consumers: toolbar/status-bar visibility and the idle auto-lock follow the saved user preferences. Auto-lock re-opens the login dialog after the configured idle minutes (0 = never)."
@@ -3334,41 +3334,51 @@
       "description": "Column definition for the search dialog."
     },
     {
+      "path": "app/Views/ShellWin.cs",
+      "bytes": 818,
+      "lines": 30,
+      "sha256": "b47787b507c65b26f6a3a9834d0be607c1da7d3b47c4f48661146adaea5eb9aa",
+      "git_blob": "a1a05b5a8bba1827b490cd86694c961e9b99a46f",
+      "role": "C# source; inspect declarations and callers for semantic impact",
+      "area": "WPF windows, pages and module views",
+      "description": "Shared root for secondary WPF windows that need the live ERP shell context without the work-window behavior supplied by BaseWin. Startup and transient windows derive from this type."
+    },
+    {
       "path": "app/Views/SplWin.xaml",
-      "bytes": 3574,
+      "bytes": 3590,
       "lines": 66,
-      "sha256": "eed0523e61a9d10d302016a984ebfbfdc4d6d75fc8454ee80575660baa53d521",
-      "git_blob": "3846f6682031fcd68bb20db1637ed442daae538a",
+      "sha256": "a7f29e36daff006c3e47288bedaaedecd4bb10c069feb61b4791d183b1b8e8e9",
+      "git_blob": "9b30e17304b9720d59009384f77838bf3b76795d",
       "role": "WPF UI or resource markup",
       "area": "WPF windows, pages and module views",
       "description": "WPF markup for ShouTech.App.Views.SplWin"
     },
     {
       "path": "app/Views/SplWin.xaml.cs",
-      "bytes": 18629,
+      "bytes": 18631,
       "lines": 481,
-      "sha256": "91df7502d774682433a9d78cbae6e5857721e52727f5a934a986438f6d9c8179",
-      "git_blob": "83503d9a350b1326878040f7af5b5f06b1964c64",
+      "sha256": "7b87943e92345a600ab5942d776f9b564a87015da1576df2bf1f325e0149f500",
+      "git_blob": "feadb19e95f8e40c7476f81db61f80eed06b85c5",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Declares SplWin"
     },
     {
       "path": "app/Views/StpWiz.xaml",
-      "bytes": 32282,
+      "bytes": 32298,
       "lines": 386,
-      "sha256": "b5a4577b0cb80d88942d7a5b42e58f35809bfb5b87feea1f33fdfb7dda76d05e",
-      "git_blob": "d785d9a4b6a62c49072ddf0b2c584b83c16efaae",
+      "sha256": "a887fdb70c8acef6998f7aa470e8f97282917f03a8113f47bb64b4f523cfbd2f",
+      "git_blob": "18cce7fc31e81dd05de53426cfb08e1a7c7c9706",
       "role": "WPF UI or resource markup",
       "area": "WPF windows, pages and module views",
       "description": "WPF markup for ShouTech.App.Views.StpWiz"
     },
     {
       "path": "app/Views/StpWiz.xaml.cs",
-      "bytes": 77572,
+      "bytes": 77574,
       "lines": 2215,
-      "sha256": "0c6b3527916f9e1314e22f9fb970534265d4573f7db319203eb143fc56ab414d",
-      "git_blob": "88792802a7b0764e9c2687510718345d17fbf0f6",
+      "sha256": "610990501cc5f1e73d8b01969fdf4062a4082bf9f504484b068d92b5f33f2b44",
+      "git_blob": "9eb368b062ebcdffbff7987bc0921168b0e693e2",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Defines the available chart of accounts templates."
@@ -3455,10 +3465,10 @@
     },
     {
       "path": "app/Views/UnlW.cs",
-      "bytes": 4712,
+      "bytes": 4714,
       "lines": 133,
-      "sha256": "a20ca226b742aa17eaf84c53ed247aa5068d60a58e612f725d04e0f649452607",
-      "git_blob": "f2af2f416cd25b3859d178bab41ea664488cb41a",
+      "sha256": "c467c691c1ed5661270e4907abcd87497ee5ca17cd32a13a6c363db79159af96",
+      "git_blob": "e810f6cbd02f4dce6e426ff07f110631fc3650c3",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "The unlicensed startup message: the gate supplies the ACTUAL failure reason (expired/tampered/mismatched/no license — no generic dongle claim). Buttons: Contact us first (license window: activation request / license import), Trial second wh"
@@ -3475,10 +3485,10 @@
     },
     {
       "path": "app/Views/VendorPgWin.cs",
-      "bytes": 5421,
+      "bytes": 5423,
       "lines": 138,
-      "sha256": "a8c5c66afa90c175c965c064b8d5b5c3d182f0293a06624294865f60531b6b01",
-      "git_blob": "7219fead911ae5e4fee2396adbd30274661046fc",
+      "sha256": "3cef4beddb5c763a9cd2e0d3dfdf746a0c70b402135046582b8a74bb1e3a2e56",
+      "git_blob": "068d3765d5735a4f8072cc935069db97a0165c4f",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Vendor activation for the bundled PostgreSQL (owner rule 2026-12-02): the bundled database password is set only by ShouTech employees during installation/activation — a customer-set database password is dangerous. This window is reachable o"
@@ -4697,8 +4707,8 @@
       "path": "docs/FILE_DEPENDENCIES.json",
       "bytes": 782115,
       "lines": 18193,
-      "sha256": "768593fdf70bea040ba3d2a70465609d4353d2537c3ccb2f7a23634264f8aeb6",
-      "git_blob": "eba97a7b2efd585430cf24615246977525ef7fb4",
+      "sha256": "3d314f21fb7aadb8f909d19ad68399296f0207bc9d7f5c5fe77195cb5339a73a",
+      "git_blob": "1069c1b3d93fee83a2b73f817fe38d3d20120d9d",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4707,8 +4717,8 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2671,
       "lines": 59,
-      "sha256": "40c902faff4f3a00db3f8a35c2502f4e6e10b00e825239ba64dcc06c1de5022d",
-      "git_blob": "4c02e1c7754b3aec73c902058d7a41d0c868295c",
+      "sha256": "746e7a9de48c0e1707648c0744a021514b6380cabc607f4723772363266c542b",
+      "git_blob": "c197d9e1b75ab946e221faa6542d14de8e6e1ed4",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
@@ -4717,8 +4727,8 @@
       "path": "docs/FILE_INDEX.md",
       "bytes": 266702,
       "lines": 1049,
-      "sha256": "be8adc84ae1b6525b2463231559fa870784e91717254961ae89ff46ba2aa9f53",
-      "git_blob": "a6aa2b75a80f42c649853c1cdf94b2c9d41fa8f5",
+      "sha256": "3101770ce65bfa8108cb0572d871aae41d2096d46de79871f9bd05ac29524655",
+      "git_blob": "44d343a19f3abcf6e70f910d680d3b1801085261",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
@@ -4727,8 +4737,8 @@
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "bytes": 438311,
       "lines": 14026,
-      "sha256": "8b4d64350bf07db3103b93487b3d7619d8024d6ca3b46f8a81bf90d0f4b29f89",
-      "git_blob": "067baab57f1dae69d51f557c116811f3cfca36bd",
+      "sha256": "51b9a9d0ff6889f8ab2bf40bcc906066fd03f0d8de410e822a83124bcb97eceb",
+      "git_blob": "d4b8af572b811fb65b668a2465bf229c211a43dd",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -5795,10 +5805,10 @@
     },
     {
       "path": "docs/WINDOW_CONSOLIDATION.md",
-      "bytes": 7036,
-      "lines": 71,
-      "sha256": "2f5a53e92a35daf4ad3bed6b945f37a2d99350a8442afdb395ffdeecedd024ed",
-      "git_blob": "5a71a1ff3b2387e4dbce51d8e691cc55099f1d38",
+      "bytes": 8351,
+      "lines": 83,
+      "sha256": "7efe5301f9ea1ba7d520f67fb229c4b0ccfcb911f2b6e6baaf7202cd89ba25ff",
+      "git_blob": "dd9a7764b0d36249244445fb1bce66f2b80a9fdd",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: Window Consolidation Architecture"
@@ -8475,10 +8485,10 @@
     },
     {
       "path": "tools/audit_window_context.py",
-      "bytes": 9631,
-      "lines": 203,
-      "sha256": "d30ee96153d432b7628ffe78cb0f5be2d9885760fbbc3abae2c8001ced7dfc64",
-      "git_blob": "6e43845918dcbd1e1d3582ae61724d367594d234",
+      "bytes": 11627,
+      "lines": 250,
+      "sha256": "3648ac77e44379db9cf0bc53a0cb77a5d5a6d52af86a91dd13be59074f9fdefa",
+      "git_blob": "550c67b729b65e2627b861e97d58443b5b16d6ae",
       "role": "Developer automation or verification script",
       "area": "Developer tooling, migration runner and verification harnesses",
       "description": "Developer automation or verification script"
@@ -9332,6 +9342,7 @@
       "docs/FILE_INDEX.md",
       "tests/Kern.Tests/Kern.Tests.csproj",
       "tools/audit_new_look.py",
+      "tools/audit_window_context.py",
       "tools/errcheck.py",
       "tools/erridx.py",
       "tools/FinT/FinHarness.csproj",
@@ -12674,6 +12685,9 @@
     "docs/VOUCHER_STANDARDS.md": [
       "docs/DOCUMENT_NUMBERING.md",
       "src/Infra/GlPosting.cs"
+    ],
+    "docs/WINDOW_CONSOLIDATION.md": [
+      "tools/audit_window_context.py"
     ],
     "docs/WINDOW_PROPORTIONS.md": [
       "tools/audit_window_context.py"
@@ -18066,6 +18080,7 @@
       "docs/SCHEDULES_STUDY.md"
     ],
     "tools/audit_window_context.py": [
+      ".github/workflows/windows-ci.yml",
       "docs/BUILD_HR_DESIGN.md",
       "docs/BUILD_MANUFACTURING.md",
       "docs/BUILD_PHASEB_054.md",
@@ -18082,6 +18097,7 @@
       "docs/RTL_MIRROR_AUDIT.md",
       "docs/SALES_CYCLE_UPGRADE.md",
       "docs/STARTUP_PERF_STUDY.md",
+      "docs/WINDOW_CONSOLIDATION.md",
       "docs/WINDOW_PROPORTIONS.md",
       "docs/WinFieldAudit.md",
       "docs/ZERO_WARNING_CLEANUP.md"
