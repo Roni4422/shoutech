@@ -36,6 +36,7 @@ namespace ShouTech.App.Views;
 public abstract class BaseWin : Window
 {
     private bool _geometryWired;
+    private bool _firstPlacementApplied;
     private EventHandler? _langHandler;
 
     /// <summary>Stable key used to store per-user geometry. Defaults to the class name.</summary>
@@ -1499,8 +1500,12 @@ public abstract class BaseWin : Window
         // Owner rule (2026-11-24): a saved user geometry WINS — the
         // 50% work-area cap is the FIRST-OPEN default only, so the
         // clamp runs solely when no saved geometry was restored.
-        if (!_geometryRestored)
-            ClampToWorkArea();
+        if (!_firstPlacementApplied)
+        {
+            _firstPlacementApplied = true;
+            if (!_geometryRestored)
+                ClampToWorkArea();
+        }
     }
 
     private void AttachGridSearch(DependencyObject root)
