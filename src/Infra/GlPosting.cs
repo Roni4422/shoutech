@@ -235,6 +235,10 @@ public static class GlPosting
         ApplyCostCenters(connection, transaction, prov, request.CompanyId, entryId, request.EntryDate,
             snapshots, enforceValidation: true);
 
+        var classification = ResolveDocumentClassification(request.SourceDocType);
+        if (classification is not null)
+            SaveDocumentClassification(connection, transaction, prov, request.CompanyId, entryId, classification);
+
         // Phase B 055: the budget guard runs in the shared posting core
         // (after the cost splits exist, before the entry flips to
         // Posted), so document postings are guarded exactly like manual
@@ -255,6 +259,55 @@ public static class GlPosting
         AddAudit(connection, transaction, prov, entryId, 1, userId, "Document posting created");
         AddAudit(connection, transaction, prov, entryId, 2, userId, $"Posted from {request.SourceDocType} {request.SourceDocNo}");
         return new GlPostingResult(entryId, documentNumber) { BudgetWarnings = budgetWarnings };
+    }
+
+    private static AccountingClassificationResult? ResolveDocumentClassification(string sourceDocType)
+    {
+        var source = (sourceDocType ?? string.Empty).Trim().ToUpperInvariant();
+        var sourceKind = source switch
+        {
+            "SAL" or "POS" => AccountingSourceKind.SalesInvoice,
+            "SRT" => AccountingSourceKind.SalesReturn,
+            "PUR" => AccountingSourceKind.PurchaseInvoice,
+            "PRT" => AccountingSourceKind.PurchaseReturn,
+            "AST-DEP-RUN" => AccountingSourceKind.Depreciation,
+            _ => (AccountingSourceKind?)null
+        };
+        return sourceKind is { } kind
+            ? AccountingTransactionClassifier.Classify(new AccountingClassificationRequest(kind))
+            : null;
+    }
+
+    private static void SaveDocumentClassification(
+        DbConnection connection,
+        DbTransaction transaction,
+        string provider,
+        Guid companyId,
+        Guid journalEntryId,
+        AccountingClassificationResult classification)
+    {
+        if (!PartyLedger.TableExists(connection, transaction, provider, "journal_entry_classifications"))
+            throw new InvalidOperationException("Accounting classification schema is missing. Apply migration 170_source_aware_accounting_classification.sql.");
+
+        using var insert = CreateCommand(connection, transaction, """
+            INSERT INTO journal_entry_classifications
+                (journal_entry_id, company_id, source_kind, transaction_nature, report_class,
+                 affects_profit_loss, included_in_sales_report, included_in_purchases_report, is_settlement,
+                 settlement_source_type, settlement_source_id, settlement_source_number)
+            VALUES
+                (@journalId, @company, @sourceKind, @nature, @reportClass,
+                 @profitLoss, @sales, @purchases, @settlement, NULL, NULL, NULL)
+            """);
+        Add(insert, "@journalId", FormatGuid(provider, journalEntryId));
+        Add(insert, "@company", FormatGuid(provider, companyId));
+        Add(insert, "@sourceKind", classification.SourceKind.ToString());
+        Add(insert, "@nature", classification.Nature.ToString());
+        Add(insert, "@reportClass", classification.ReportClass.ToString());
+        Add(insert, "@profitLoss", classification.AffectsProfitOrLoss);
+        Add(insert, "@sales", classification.IncludedInSalesReport);
+        Add(insert, "@purchases", classification.IncludedInPurchasesReport);
+        Add(insert, "@settlement", classification.IsSettlement);
+        insert.ExecuteNonQuery();
     }
 
     /// <summary>Finds the live (posted, non-reversal) GL entry created for
