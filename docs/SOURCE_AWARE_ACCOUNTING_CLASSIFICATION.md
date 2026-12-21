@@ -65,3 +65,7 @@ The domain classifier is the single policy entry point. The next integration bou
 ## Reporting boundary
 
 The classification register is the authoritative voucher-level view. It intentionally does not fabricate material, quantity, warehouse or tax-line allocation for direct cash sales recorded without item lines. Those sales are classified as Sales, but material-level reports must continue to show only itemized sales documents unless a separate itemized cash-sale workflow supplies real material lines. Likewise, historical cash vouchers remain unclassified until a user makes an explicit, auditable correction; the system does not guess their nature.
+
+## Fixed-asset workflow boundary
+
+The classifier has dedicated `FixedAssetAcquisition` and `FixedAssetDisposal` source/nature/report classes, and tests ensure they never enter commercial purchases or sales. The current asset module still needs its dedicated acquisition/disposal posting workflow wired to these source kinds. Until that workflow is connected, do not use a sales invoice or a general journal voucher as a substitute for asset disposal.
