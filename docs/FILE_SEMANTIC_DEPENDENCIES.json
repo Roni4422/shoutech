@@ -1,12 +1,12 @@
 {
   "schema_version": 3,
-  "generated_from_commit": "3aaf9115ce336422a7f4f30002fb7664a4d0a77f",
+  "generated_from_commit": "1e6e37ad0249a35486617327df67dd38bd3ce0f9",
   "analyzer": "Roslyn C# semantic symbol binding, WPF XAML class/resource/source references, and local C/C\u002B\u002B include resolution",
   "scope": {
     "csharp_files": 539,
     "xaml_files": 31,
     "native_files": 25,
-    "resolved_symbol_nodes": 645815,
+    "resolved_symbol_nodes": 645811,
     "csharp_files_included": "All tracked C# source files across the repository, including app/, src/, tests/, tools/, svc/, dev/ and root entry points. Historical archive snapshots and generated build output are excluded.",
     "limitation": "Best-effort cross-project Roslyn binding plus local C/C\u002B\u002B include resolution. Unresolved external/package/WPF symbols, project-specific build constants, conditional includes and compiler include paths may prevent some bindings. Reflection, runtime DI registration, generated code, dynamic resource keys and runtime-composed paths may be absent."
   },
@@ -5589,134 +5589,101 @@
   "xaml_dependencies": {
     "App.xaml": [
       "App.xaml.cs",
-      "app/Themes/ShMenu.xaml",
-      "app/Themes/VisuId.xaml"
-    ],
-    "app/Themes/ShMenu.xaml": [
-      "app/Themes/VisuId.xaml"
+      "app/Themes/ShMenu.xaml"
     ],
     "app/Themes/ShRibn.xaml": [
-      "app/Themes/ShMenu.xaml",
-      "app/Themes/VisuId.xaml"
-    ],
-    "app/Themes/VisuId.xaml": [
-      "App.xaml"
+      "app/Themes/ShMenu.xaml"
     ],
     "app/Views/AccCard.xaml": [
-      "app/Themes/VisuId.xaml",
       "app/Views/AccCard.xaml.cs"
     ],
     "app/Views/AccCdP.xaml": [
-      "app/Themes/VisuId.xaml",
       "app/Views/AccCdP.xaml.cs"
     ],
     "app/Views/BinWin.xaml": [
       "app/Themes/ShMenu.xaml",
-      "app/Themes/VisuId.xaml",
       "app/Views/BinWin.xaml.cs"
     ],
     "app/Views/BkpWin.xaml": [
       "App.xaml",
-      "app/Themes/VisuId.xaml",
       "app/Views/BkpWin.xaml.cs"
     ],
     "app/Views/CatWin.xaml": [
-      "app/Themes/VisuId.xaml",
       "app/Views/CatWin.xaml.cs"
     ],
     "app/Views/CoaWin.xaml": [
-      "app/Themes/VisuId.xaml",
       "app/Views/CoaWin.xaml.cs"
     ],
     "app/Views/ColChW.xaml": [
       "App.xaml",
-      "app/Themes/VisuId.xaml",
       "app/Views/ColChW.xaml.cs"
     ],
     "app/Views/ComWin.xaml": [
       "App.xaml",
-      "app/Themes/VisuId.xaml",
       "app/Views/ComWin.xaml.cs"
     ],
     "app/Views/DashVw.xaml": [
       "App.xaml",
-      "app/Themes/VisuId.xaml",
       "app/Views/DashVw.xaml.cs"
     ],
     "app/Views/DatWin.xaml": [
       "app/Themes/ShMenu.xaml",
-      "app/Themes/VisuId.xaml",
       "app/Views/DatWin.xaml.cs"
     ],
     "app/Views/FinStmtWin.xaml": [
-      "app/Themes/VisuId.xaml",
       "app/Views/FinStmtWin.xaml.cs"
     ],
     "app/Views/ItemsGroupWin.xaml": [
-      "app/Themes/VisuId.xaml",
       "app/Views/ItemsGroupWin.xaml.cs"
     ],
     "app/Views/Lang.xaml": [
       "App.xaml",
-      "app/Themes/VisuId.xaml",
       "app/Views/Lang.xaml.cs"
     ],
     "app/Views/LogWin.xaml": [
       "App.xaml",
-      "app/Themes/VisuId.xaml",
       "app/Views/LogWin.xaml.cs",
       "app/Views/RptGrV.xaml"
     ],
     "app/Views/MatCard.xaml": [
       "App.xaml",
-      "app/Themes/VisuId.xaml",
       "app/Views/MatCard.xaml.cs"
     ],
     "app/Views/ModWsp.xaml": [
-      "app/Themes/VisuId.xaml",
       "app/Views/ModWsp.xaml.cs"
     ],
     "app/Views/MtDrW.xaml": [
-      "app/Themes/VisuId.xaml",
       "app/Views/MtDrW.xaml.cs"
     ],
     "app/Views/MWin.xaml": [
       "App.xaml",
       "app/Themes/ShMenu.xaml",
       "app/Themes/ShRibn.xaml",
-      "app/Themes/VisuId.xaml",
       "app/Views/MWin.xaml.cs"
     ],
     "app/Views/PrmWin.xaml": [
-      "app/Themes/VisuId.xaml",
       "app/Views/PrmWin.xaml.cs"
     ],
     "app/Views/RptGrV.xaml": [
-      "app/Themes/VisuId.xaml",
       "app/Views/LogWin.xaml",
       "app/Views/RptGrV.xaml.cs"
     ],
     "app/Views/RstCoW.xaml": [
       "App.xaml",
-      "app/Themes/VisuId.xaml",
       "app/Views/RstCoW.xaml.cs"
     ],
     "app/Views/SerWin.xaml": [
-      "app/Themes/VisuId.xaml",
       "app/Views/SerWin.xaml.cs"
     ],
     "app/Views/SplWin.xaml": [
       "App.xaml",
-      "app/Themes/VisuId.xaml",
       "app/Views/SplWin.xaml.cs"
     ],
     "app/Views/StpWiz.xaml": [
       "App.xaml",
-      "app/Themes/VisuId.xaml",
       "app/Views/StpWiz.xaml.cs"
     ],
     "app/Views/WhsWin.xaml": [
-      "app/Themes/VisuId.xaml",
       "app/Views/WhsWin.xaml.cs"
     ],
     "dev/LicCr/CrApp.xaml": [
@@ -5828,7 +5795,6 @@
   },
   "reverse_dependents": {
     "App.xaml": [
-      "app/Themes/VisuId.xaml",
       "app/Views/BkpWin.xaml",
       "app/Views/ColChW.xaml",
       "app/Views/ComWin.xaml",
@@ -8238,36 +8204,6 @@
     ],
     "app/Themes/ShRibn.xaml": [
       "app/Views/MWin.xaml"
-    ],
-    "app/Themes/VisuId.xaml": [
-      "App.xaml",
-      "app/Themes/ShMenu.xaml",
-      "app/Themes/ShRibn.xaml",
-      "app/Views/AccCard.xaml",
-      "app/Views/AccCdP.xaml",
-      "app/Views/BinWin.xaml",
-      "app/Views/BkpWin.xaml",
-      "app/Views/CatWin.xaml",
-      "app/Views/CoaWin.xaml",
-      "app/Views/ColChW.xaml",
-      "app/Views/ComWin.xaml",
-      "app/Views/DashVw.xaml",
-      "app/Views/DatWin.xaml",
-      "app/Views/FinStmtWin.xaml",
-      "app/Views/ItemsGroupWin.xaml",
-      "app/Views/Lang.xaml",
-      "app/Views/LogWin.xaml",
-      "app/Views/MatCard.xaml",
-      "app/Views/ModWsp.xaml",
-      "app/Views/MtDrW.xaml",
-      "app/Views/MWin.xaml",
-      "app/Views/PrmWin.xaml",
-      "app/Views/RptGrV.xaml",
-      "app/Views/RstCoW.xaml",
-      "app/Views/SerWin.xaml",
-      "app/Views/SplWin.xaml",
-      "app/Views/StpWiz.xaml",
-      "app/Views/WhsWin.xaml"
     ],
     "app/UsrPref.cs": [
       "App.xaml.cs",
@@ -11524,7 +11460,7 @@
   },
   "xaml_metrics": {
     "xaml_class_links": 28,
-    "resource_key_links": 1176,
+    "resource_key_links": 98,
     "source_path_links": 0
   },
   "native_metrics": {

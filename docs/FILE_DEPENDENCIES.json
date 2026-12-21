@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "3aaf9115ce336422a7f4f30002fb7664a4d0a77f",
+  "generated_from_commit": "1e6e37ad0249a35486617327df67dd38bd3ce0f9",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -1707,8 +1707,8 @@
       "path": "app/Themes/VisuId.xaml",
       "bytes": 243414,
       "lines": 4746,
-      "sha256": "123bb32485cae9b27c88c90a77500cd3ba60be76f4b95f4ef334defbc3f7e1b9",
-      "git_blob": "33035897056feca1f69f59ab55ed5a9df12f3992",
+      "sha256": "a16e0a2a4dc7cbc0d8e7915c8fe809ac97fe4234c2075592d54edb753fb11afc",
+      "git_blob": "8f3147e3711ec3634c55b72ba37d10ab0883414e",
       "role": "WPF UI or resource markup",
       "area": "Shared WPF styles, templates and visual themes",
       "description": "WPF UI or resource markup"
@@ -1777,8 +1777,8 @@
       "path": "app/Views/AccCdP.xaml.cs",
       "bytes": 28556,
       "lines": 644,
-      "sha256": "5d84f21fb9e8441dda65d703b7a60c116bd9ccec3a2bee553be5b027503fbb5f",
-      "git_blob": "f86fcf4b4ab183dafa7a5400fab9124ae870b370",
+      "sha256": "bf2cedf391f1b4dd6bc1a78326378df0234381e559f2df95ca18f818d11af1e3",
+      "git_blob": "f1a0fb050f03fa74ac046283616cf08d11452322",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "The account card body shared by the standalone AccCard window and the chart-of-accounts window (one-window chart + card, docs/COA_ONE_WINDOW_STUDY.md). Hosts own their action buttons and navigation; this panel owns the fields, validation, l"
@@ -4697,8 +4697,8 @@
       "path": "docs/FILE_DEPENDENCIES.json",
       "bytes": 779047,
       "lines": 18113,
-      "sha256": "fd507c2d4c48559f294bc138b6c715595fa4eb4143de0da0eb7caad67feb4307",
-      "git_blob": "7ae850b9ae26cf9d90ee852546ea7a00fbda223e",
+      "sha256": "79d0b3e18f9c786ca3547329898dec241b7d9c27fbd437822920e4c77e37ac16",
+      "git_blob": "3954e2aea5c2a345f82b2e9c6acce14515ea3b88",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4707,8 +4707,8 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2671,
       "lines": 59,
-      "sha256": "08448ed3167085bcbcea5320438838311e7f30283dcd730e02acd604a27c3c65",
-      "git_blob": "04f75cbd6d3e96513194ed46fae7ae2c4f4a0426",
+      "sha256": "050f7f02fcf888529892a6642783b1e96b798352d4db95f5c3bf0036483e7dae",
+      "git_blob": "80e678a0e7b2dd313b4e116f204efb31ef09b70c",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
@@ -4717,8 +4717,8 @@
       "path": "docs/FILE_INDEX.md",
       "bytes": 266203,
       "lines": 1047,
-      "sha256": "88daba24ad6fe9ca075758b1a891a6acb4ffb2ed23612104e4d1e4a29b0aafbb",
-      "git_blob": "d858952a135158d769de03c8e32c53c7023e2c23",
+      "sha256": "59db197a50f1160a2d8966e5923f13c755a98f1b5b6ee0babd06db8e6afc8d20",
+      "git_blob": "232fbde547094383852634c5138c0afc14986c03",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
@@ -4727,8 +4727,8 @@
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "bytes": 439598,
       "lines": 14066,
-      "sha256": "f4b42e182dc7914fe7b10c7f290ef1184247fd1dc7427f49a845ec02502be167",
-      "git_blob": "770454853eac7880695879945ca3997aaecc9329",
+      "sha256": "231d7b5d808715d6b2b300ebbe975eca9baae1742ed6a992fe1cb9c2caa603fa",
+      "git_blob": "2b67d2a5e298322f428762b0cce2d8e5537a2b63",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
