@@ -927,7 +927,7 @@ public abstract class BaseWin : Window
     }
 
     /// <summary>Creates the standard action bar used by master-data cards.</summary>
-    protected Border CreateMasterCardActionBar(params Button[] buttons)
+    protected Border CreateStandardActionBar(params Button[] buttons)
     {
         ArgumentNullException.ThrowIfNull(buttons);
 
