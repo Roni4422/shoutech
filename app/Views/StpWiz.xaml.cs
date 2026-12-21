@@ -26,7 +26,7 @@ namespace ShouTech.App.Views
         NewCompany
     }
 
-    public partial class StpWiz : ShellWin
+    public partial class StpWiz : BaseWin
     {
         #region Constants and Fields
 
@@ -66,7 +66,7 @@ namespace ShouTech.App.Views
 
         #region Constructors
 
-        public StpWiz(StpWizMode mode, Window? owner = null)
+        public StpWiz(StpWizMode mode, Window? owner = null) : base(false)
         {
             _mode = mode;
 
