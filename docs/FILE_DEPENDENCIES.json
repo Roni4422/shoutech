@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "100a35068f9878e24e955978f80f544cc7544ee3",
+  "generated_from_commit": "fd9ce526e1f18307f1d0c71f4c6ef1bcfd17c3a1",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -1445,10 +1445,10 @@
     },
     {
       "path": "app/SvcApp/RptSch.cs",
-      "bytes": 33994,
-      "lines": 691,
-      "sha256": "1c6877c74fb843b2c4dd2e28817685c3e34abd18265848aaf0a6acf8be620cf0",
-      "git_blob": "6b31049c81a1d2aee1ccf3d99190d5b51dc49250",
+      "bytes": 33882,
+      "lines": 684,
+      "sha256": "e609b679d6301bd7fe1cab98fe3741fe52808abf6d798a6316c672f517760cfb",
+      "git_blob": "1bed3a23582d18a5a6cdbc56b9c94f0e7db70adb",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Scheduled reports with a held outbox (migration 158). Boundary for this phase, by design: schedule -> generate -> HELD outbox with preview/approve/reject -> audit. Nothing is sent externally, no SMTP/SMS credentials exist, and no row is eve"
@@ -4637,8 +4637,8 @@
       "path": "docs/FILE_DEPENDENCIES.json",
       "bytes": 770699,
       "lines": 17957,
-      "sha256": "382b0ee77064278a246583310ec81527517214dee7cd45638c8efe04c1a7b8c8",
-      "git_blob": "7b84a7695d0950ba522eee7639b5dedf69c2e910",
+      "sha256": "ad7cf13b847b8e91feab1cec5860d5a08cc4370d29966392511b554e9ebc160d",
+      "git_blob": "e589b086178a5567d060d3d4c12506d4a19bc8fd",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4647,8 +4647,8 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2671,
       "lines": 59,
-      "sha256": "d6e7333487c3e75ca1ee7fa429408ab15fa4229a42b45622082a9f262fc407c2",
-      "git_blob": "7ac29d9bfa92489e1fae06080a4975cfebc3c2ad",
+      "sha256": "abb57d2cc7a062142f970f0a76c69c268d81da0c43a5639f8a2e62d28e5903fa",
+      "git_blob": "adccfb2d67079ef7ed3594f38d2a201eeda5572d",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
@@ -4657,18 +4657,18 @@
       "path": "docs/FILE_INDEX.md",
       "bytes": 263516,
       "lines": 1036,
-      "sha256": "37a7a24ff27ec530c641a78db1998ba4ad843a7ef338eb7ed6b6b8bf9d0305d6",
-      "git_blob": "5e183f6eb932c279dec098358fab9911f6d7dfe1",
+      "sha256": "9f9c845633dc825e5884e227349cef866e1e4207073c8514093151366977bd6e",
+      "git_blob": "97ec03cb4c6bc4189f6fbd932b3bc2a7d587dcfd",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
     },
     {
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
-      "bytes": 437017,
-      "lines": 13992,
-      "sha256": "d3fe51e524e9e27e51c3e7b565dfbfdf46958f8150a06b1eb6ca4d87878bcb6b",
-      "git_blob": "6d355cd3977bba12b929d57fcf23579b97eb67fe",
+      "bytes": 437526,
+      "lines": 14008,
+      "sha256": "b8a1b618828240771e391889b9e6cf8b725e73317ccaa5cf6c4bac4d4e226112",
+      "git_blob": "06ad3fa621d00d8d67922fc2ea91a303f0e7f271",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
