@@ -926,8 +926,8 @@ public abstract class BaseWin : Window
         return bar;
     }
 
-    /// <summary>Creates the standard action bar used by master-data cards.</summary>
-    protected Border CreateStandardActionBar(params Button[] buttons)
+    /// <summary>Creates the shared action bar used by cards, definitions, and group windows.</summary>
+    protected static Border CreateStandardActionBar(params Button[] buttons)
     {
         ArgumentNullException.ThrowIfNull(buttons);
 

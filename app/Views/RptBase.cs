@@ -36,7 +36,7 @@ namespace ShouTech.App.Views;
 ///   paginated printing, live re-localization, and full shell context
 ///   (language, flow direction, theme, company, user).
 /// </summary>
-public abstract class RptBase : BaseWin
+public abstract class RptBase : BaseWin, IDisposable
 {
     // The whole report family shares one tint: reports are read/print
     // surfaces, and a single recognizable report color keeps them distinct
@@ -144,6 +144,7 @@ public abstract class RptBase : BaseWin
         MinWidth = 660;
         MinHeight = 360;
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
+        Closed += (_, _) => Dispose();
         BuildLayout();
         Loaded += async (_, _) =>
         {
@@ -168,6 +169,16 @@ public abstract class RptBase : BaseWin
                 ShowError("Report.LoadFailed");
             }
         };
+    }
+
+    public void Dispose()
+    {
+        _searchCts?.Cancel();
+        _searchCts?.Dispose();
+        _searchCts = null;
+        _refreshCts?.Cancel();
+        _refreshCts?.Dispose();
+        _refreshCts = null;
     }
 
     // ------------------------------------------------------------------
@@ -1210,7 +1221,8 @@ public abstract class RptBase : BaseWin
             _grid.ScrollIntoView(match.Row, _grid.Columns[match.ColumnIndex]);
             await _grid.Dispatcher.InvokeAsync(
                 () => HighlightSearchRow(match.RowIndex),
-                System.Windows.Threading.DispatcherPriority.Loaded);
+                System.Windows.Threading.DispatcherPriority.Loaded,
+                cancellationToken);
             return;
         }
 

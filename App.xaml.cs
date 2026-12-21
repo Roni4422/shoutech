@@ -89,7 +89,7 @@ namespace ShouTech.App
                     return;
 
                 var result = await SchemaMigrator.ApplyAllAsync(
-                    normalizedProvider, normalizedConnection).ConfigureAwait(false);
+                    normalizedProvider, normalizedConnection, cancellationToken).ConfigureAwait(false);
 
                 if (!result.Success)
                     throw new AppError(ErrorCodes.MigrationFailed, result.Message);
@@ -1319,7 +1319,7 @@ namespace ShouTech.App
 
             // First dispatcher idle after the shell is up = the user
             // can interact; this is the cold-start finish line.
-            mainWindow.Dispatcher.BeginInvoke(
+            _ = mainWindow.Dispatcher.BeginInvoke(
                 DispatcherPriority.ApplicationIdle,
                 new Action(() => StartupTiming.Mark("MWinInteractive")));
         }

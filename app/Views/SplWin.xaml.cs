@@ -13,6 +13,18 @@ namespace ShouTech.App.Views
 {
     public partial class SplWin : Window
     {
+        private static readonly string[] RequiredBinaries =
+        {
+            "ShouTech.ERP.dll",
+            "ShouTech.Domain.dll",
+            "ShouTech.Application.dll",
+            "ShouTech.Infrastructure.dll"
+        };
+        private static readonly string[] SuspiciousPatterns =
+        {
+            "*.asi", "*.overlay", "cheat*", "inject*", "patch*.dll", "crack*"
+        };
+
         private readonly UsrPref _userPreferences;
         private bool _started;
         private bool? _hasCompaniesAtStartup;
@@ -162,15 +174,7 @@ namespace ShouTech.App.Views
         private static Task VerifyApplicationBinariesAsync() => Task.Run(() =>
         {
             var baseDir = AppDomain.CurrentDomain.BaseDirectory;
-            var required = new[]
-            {
-                "ShouTech.ERP.dll",
-                "ShouTech.Domain.dll",
-                "ShouTech.Application.dll",
-                "ShouTech.Infrastructure.dll"
-            };
-
-            foreach (var name in required)
+            foreach (var name in RequiredBinaries)
             {
                 var path = Path.Combine(baseDir, name);
                 if (!File.Exists(path))
@@ -200,12 +204,7 @@ namespace ShouTech.App.Views
         private static Task ScanUnauthorizedModificationsAsync() => Task.Run(() =>
         {
             var baseDir = AppDomain.CurrentDomain.BaseDirectory;
-            var suspicious = new[]
-            {
-                "*.asi", "*.overlay", "cheat*", "inject*", "patch*.dll", "crack*"
-            };
-
-            foreach (var pattern in suspicious)
+            foreach (var pattern in SuspiciousPatterns)
             {
                 string[] hits;
                 try { hits = Directory.GetFiles(baseDir, pattern, SearchOption.TopDirectoryOnly); }

@@ -52,8 +52,7 @@ public static class XlsxWrt
         string? hiddenHeader = null)
     {
         ArgumentNullException.ThrowIfNull(rows);
-        if (rowCount < 0)
-            throw new ArgumentOutOfRangeException(nameof(rowCount));
+        ArgumentOutOfRangeException.ThrowIfNegative(rowCount);
 
         var dir = Path.GetDirectoryName(Path.GetFullPath(path));
         if (!string.IsNullOrEmpty(dir))
@@ -254,12 +253,12 @@ public static class XlsxWrt
         for (var i = 0; i < cols.Count; i++)
         {
             var width = Math.Max(8, Math.Min(cols[i].Width, 60));
-            writer.Write(CultureInfo.InvariantCulture,
-                $"<col min=\"{i + 1}\" max=\"{i + 1}\" width=\"{width:0.#}\" customWidth=\"1\"/>");
+            writer.Write(FormattableString.Invariant(
+                $"<col min=\"{i + 1}\" max=\"{i + 1}\" width=\"{width:0.#}\" customWidth=\"1\"/>"));
         }
         if (hasHiddenHeader)
-            writer.Write(CultureInfo.InvariantCulture,
-                $"<col min=\"{columnCount}\" max=\"{columnCount}\" width=\"0\" hidden=\"1\" customWidth=\"1\"/>");
+            writer.Write(FormattableString.Invariant(
+                $"<col min=\"{columnCount}\" max=\"{columnCount}\" width=\"0\" hidden=\"1\" customWidth=\"1\"/>"));
         writer.Write("</cols><sheetData>");
 
         var rowBuffer = new StringBuilder(Math.Max(1024, cols.Count * 128));
@@ -279,7 +278,7 @@ public static class XlsxWrt
 
             rowBuffer.Clear();
             var zebra = (rowIndex % 2) == 1;
-            rowBuffer.Append(CultureInfo.InvariantCulture, $"<row r=\"{rowIndex + 2}\">");
+            rowBuffer.Append(FormattableString.Invariant($"<row r=\"{rowIndex + 2}\">"));
             for (var c = 0; c < cols.Count; c++)
             {
                 var value = c < row.Count ? row[c] : null;
@@ -297,8 +296,8 @@ public static class XlsxWrt
 
         writer.Write("</sheetData>");
         if (columnCount > 0 && rowCount > 0)
-            writer.Write(CultureInfo.InvariantCulture,
-                $"<autoFilter ref=\"A1:{ColName(columnCount - 1)}{rowCount + 1}\"/>");
+            writer.Write(FormattableString.Invariant(
+                $"<autoFilter ref=\"A1:{ColName(columnCount - 1)}{rowCount + 1}\"/>"));
         writer.Write("</worksheet>");
     }
 
