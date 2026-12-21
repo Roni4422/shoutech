@@ -6784,6 +6784,8 @@
     "ForeignExchangeGain": "Foreign-exchange gain",
     "ForeignExchangeLoss": "Foreign-exchange loss",
     "CustomerSettlement": "Customer settlement",
-    "SupplierSettlement": "Supplier settlement"
+    "SupplierSettlement": "Supplier settlement",
+    "Adjustment": "Accounting adjustment",
+    "InternalTransfer": "Internal transfer"
   }
 }

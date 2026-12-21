@@ -47,6 +47,7 @@ public sealed class JrnWin : BaseWin
     private readonly TextBox _txtRate = new() { Text = "1.00" };
     private readonly TextBox _txtCc = new();
     private readonly TextBox _txtMemo = new();
+    private readonly ComboBox _cbNature = new();
 
     private readonly Button _btnNew = new();
     private readonly Button _btnLoad = new();
@@ -339,6 +340,8 @@ public sealed class JrnWin : BaseWin
         AddFormField(headerForm, 1, 0, "Vouchers.ExchangeRate", _txtRate);
         AddFormField(headerForm, 1, 1, "Vouchers.CostCenter", _txtCc);
         AddFormField(headerForm, 1, 2, "Vouchers.Memo", _txtMemo, spanPairs: 2);
+        AddFormField(headerForm, 2, 0, "AccountingClassification.Nature", _cbNature, spanPairs: 2);
+        PopulateNatureOptions();
 
         var recordBar = CreateRecordNumberBar(
             _txtDocNo,
@@ -503,6 +506,7 @@ public sealed class JrnWin : BaseWin
         _txtRefNo.Text = string.Empty;
         _txtCc.Text = string.Empty;
         _txtMemo.Text = string.Empty;
+        _cbNature.SelectedIndex = -1;
         _lines.Clear();
         _lines.Add(new JrnLineVm { LineNo = 1 });
         _lines.Add(new JrnLineVm { LineNo = 2 });
@@ -649,6 +653,10 @@ public sealed class JrnWin : BaseWin
             _txtCur.Text = snapshot.CurrencyCode;
             _txtRate.Text = snapshot.ExchangeRate.ToString("0.########", CultureInfo.CurrentCulture);
             _txtMemo.Text = snapshot.Description;
+            var storedNature = snapshot.Classification?.Nature;
+            _cbNature.SelectedItem = _cbNature.Items
+                .OfType<ComboBoxItem>()
+                .FirstOrDefault(item => item.Tag is AccountingTransactionNature value && value == storedNature);
 
             _lines.Clear();
             foreach (var line in snapshot.Lines)
@@ -721,6 +729,7 @@ public sealed class JrnWin : BaseWin
         _txtRate.IsReadOnly = readOnly;
         _txtCc.IsReadOnly = readOnly;
         _txtMemo.IsReadOnly = readOnly;
+        _cbNature.IsEnabled = !readOnly;
         _btnAddLine.IsEnabled = !readOnly;
         _btnRemoveLine.IsEnabled = !readOnly;
         _btnAutoBal.IsEnabled = !readOnly;
@@ -792,6 +801,10 @@ public sealed class JrnWin : BaseWin
                 throw new InvalidOperationException("The exchange rate is invalid.");
             if (rate <= 0)
                 throw new InvalidOperationException("The exchange rate must be greater than zero.");
+            if (_cbNature.SelectedItem is not ComboBoxItem natureItem ||
+                natureItem.Tag is not AccountingTransactionNature declaredNature)
+                throw new InvalidOperationException(T("AccountingClassification.NatureRequired"));
+
             // Blank schedule rows (the trailing next-line row) never persist.
             var entryLines = _lines.Where(l => !IsBlankJrnLine(l)).ToList();
             if (entryLines.Count < 2)
@@ -840,7 +853,8 @@ public sealed class JrnWin : BaseWin
                     requests,
                     referenceNumber: _txtRefNo.Text,
                     currencyCode: currency,
-                    exchangeRate: rate);
+                    exchangeRate: rate,
+                    classificationRequest: new AccountingClassificationRequest(AccountingSourceKind.JournalVoucher, declaredNature));
                 WarnDirty = false;
                 _editSnapshot = CaptureEditState();
                 _loadedDraft = false;
@@ -861,7 +875,8 @@ public sealed class JrnWin : BaseWin
                 referenceNumber: _txtRefNo.Text,
                 currencyCode: currency,
                 exchangeRate: rate,
-                documentNumber: null);
+                documentNumber: null,
+                classificationRequest: new AccountingClassificationRequest(AccountingSourceKind.JournalVoucher, declaredNature));
             WarnDirty = false;
             _currentJournalId = id;
             // Show the number the allocator actually assigned.
@@ -1064,6 +1079,25 @@ public sealed class JrnWin : BaseWin
             MessageBoxImage.Error);
     }
 
+    private void PopulateNatureOptions()
+    {
+        _cbNature.Items.Clear();
+        var options = new[]
+        {
+            (AccountingTransactionNature.Sale, "AccountingClassification.Sale"),
+            (AccountingTransactionNature.Purchase, "AccountingClassification.Purchase"),
+            (AccountingTransactionNature.OtherIncome, "AccountingClassification.OtherIncome"),
+            (AccountingTransactionNature.OtherExpense, "AccountingClassification.OtherExpense"),
+            (AccountingTransactionNature.InterestIncome, "AccountingClassification.InterestIncome"),
+            (AccountingTransactionNature.ForeignExchangeGain, "AccountingClassification.ForeignExchangeGain"),
+            (AccountingTransactionNature.ForeignExchangeLoss, "AccountingClassification.ForeignExchangeLoss"),
+            (AccountingTransactionNature.Adjustment, "AccountingClassification.Adjustment"),
+            (AccountingTransactionNature.InternalTransfer, "AccountingClassification.InternalTransfer")
+        };
+        foreach (var (nature, key) in options)
+            _cbNature.Items.Add(new ComboBoxItem { Content = T(key), Tag = nature });
+    }
+
     protected override void ApplyLocalizedText()
     {
         Title = T("Vouchers.JournalTitle");
@@ -1075,6 +1109,23 @@ public sealed class JrnWin : BaseWin
         _creditColumn.Header = T("Vouchers.Credit");
         _costCenterColumn.Header = T("Vouchers.CostCenter");
         _memoColumn.Header = T("Vouchers.Memo");
+        foreach (var item in _cbNature.Items.OfType<ComboBoxItem>())
+        {
+            var key = item.Tag switch
+            {
+                AccountingTransactionNature.Sale => "AccountingClassification.Sale",
+                AccountingTransactionNature.Purchase => "AccountingClassification.Purchase",
+                AccountingTransactionNature.OtherIncome => "AccountingClassification.OtherIncome",
+                AccountingTransactionNature.OtherExpense => "AccountingClassification.OtherExpense",
+                AccountingTransactionNature.InterestIncome => "AccountingClassification.InterestIncome",
+                AccountingTransactionNature.ForeignExchangeGain => "AccountingClassification.ForeignExchangeGain",
+                AccountingTransactionNature.ForeignExchangeLoss => "AccountingClassification.ForeignExchangeLoss",
+                AccountingTransactionNature.Adjustment => "AccountingClassification.Adjustment",
+                AccountingTransactionNature.InternalTransfer => "AccountingClassification.InternalTransfer",
+                _ => "AccountingClassification.Nature"
+            };
+            item.Content = T(key);
+        }
         RefreshLocalizedContent(Content as DependencyObject);
         RefreshBalances();
     }

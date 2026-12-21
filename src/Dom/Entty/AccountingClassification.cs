@@ -118,7 +118,9 @@ public static class AccountingTransactionClassifier
         if (request.SourceKind == AccountingSourceKind.BankInterestReceipt)
             return Result(AccountingTransactionNature.InterestIncome, AccountingReportClass.InterestIncome, true, false, false, false);
 
-        if (request.SourceKind == AccountingSourceKind.InternalTransfer)
+        if (request.SourceKind == AccountingSourceKind.InternalTransfer ||
+            request.SourceKind == AccountingSourceKind.JournalVoucher &&
+            request.DeclaredNature == AccountingTransactionNature.InternalTransfer)
             return Result(AccountingTransactionNature.InternalTransfer, AccountingReportClass.BalanceSheetOnly, false, false, false, false);
 
         if ((request.SourceKind is AccountingSourceKind.CustomerReceipt or AccountingSourceKind.CashReceipt) &&
@@ -142,13 +144,13 @@ public static class AccountingTransactionClassifier
                 => Result(nature, AccountingReportClass.OtherIncome, true, false, false, false),
             AccountingTransactionNature.OtherExpense when request.SourceKind is AccountingSourceKind.CashPayment or AccountingSourceKind.SupplierPayment or AccountingSourceKind.JournalVoucher
                 => Result(nature, AccountingReportClass.OtherExpenses, true, false, false, false),
-            AccountingTransactionNature.InterestIncome
+            AccountingTransactionNature.InterestIncome when request.SourceKind is AccountingSourceKind.CashReceipt or AccountingSourceKind.CustomerReceipt or AccountingSourceKind.JournalVoucher
                 => Result(nature, AccountingReportClass.InterestIncome, true, false, false, false),
-            AccountingTransactionNature.ForeignExchangeGain
+            AccountingTransactionNature.ForeignExchangeGain when request.SourceKind is AccountingSourceKind.CashReceipt or AccountingSourceKind.CustomerReceipt or AccountingSourceKind.JournalVoucher
                 => Result(nature, AccountingReportClass.ForeignExchangeGain, true, false, false, false),
-            AccountingTransactionNature.ForeignExchangeLoss
+            AccountingTransactionNature.ForeignExchangeLoss when request.SourceKind is AccountingSourceKind.CashPayment or AccountingSourceKind.SupplierPayment or AccountingSourceKind.JournalVoucher
                 => Result(nature, AccountingReportClass.ForeignExchangeLoss, true, false, false, false),
-            AccountingTransactionNature.Adjustment
+            AccountingTransactionNature.Adjustment when request.SourceKind == AccountingSourceKind.JournalVoucher
                 => Result(nature, AccountingReportClass.Adjustment, true, false, false, false),
             _ => throw new InvalidOperationException($"Transaction nature '{nature}' is not valid for source kind '{request.SourceKind}'.")
         };

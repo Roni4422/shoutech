@@ -6801,6 +6801,8 @@
     "ForeignExchangeGain": "Gain de change",
     "ForeignExchangeLoss": "Perte de change",
     "CustomerSettlement": "Règlement client",
-    "SupplierSettlement": "Règlement fournisseur"
+    "SupplierSettlement": "Règlement fournisseur",
+    "Adjustment": "Ajustement comptable",
+    "InternalTransfer": "Virement interne"
   }
 }

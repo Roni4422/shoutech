@@ -6886,6 +6886,8 @@
     "ForeignExchangeGain": "أرباح فروق عملة",
     "ForeignExchangeLoss": "خسائر فروق عملة",
     "CustomerSettlement": "تسوية عميل",
-    "SupplierSettlement": "تسوية مورد"
+    "SupplierSettlement": "تسوية مورد",
+    "Adjustment": "تسوية محاسبية",
+    "InternalTransfer": "تحويل داخلي"
   }
 }

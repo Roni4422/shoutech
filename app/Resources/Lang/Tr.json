@@ -6801,6 +6801,8 @@
     "ForeignExchangeGain": "Kur farkı geliri",
     "ForeignExchangeLoss": "Kur farkı gideri",
     "CustomerSettlement": "Müşteri mutabakatı",
-    "SupplierSettlement": "Tedarikçi mutabakatı"
+    "SupplierSettlement": "Tedarikçi mutabakatı",
+    "Adjustment": "Muhasebe düzeltmesi",
+    "InternalTransfer": "Dahili transfer"
   }
 }
