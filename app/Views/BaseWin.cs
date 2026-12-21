@@ -2137,7 +2137,7 @@ public abstract class BaseWin : Window
 
     private void WireGeometryPersistence()
     {
-        if (_geometryWired || !PersistGeometry)
+        if (!_applyWorkWindowBehavior || _geometryWired || !PersistGeometry)
             return;
 
         _geometryWired = true;
