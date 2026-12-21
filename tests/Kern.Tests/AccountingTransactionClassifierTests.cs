@@ -35,6 +35,22 @@ public sealed class AccountingTransactionClassifierTests
     }
 
     [Fact]
+    public void Supplier_payment_allocated_to_purchase_invoice_is_supplier_settlement()
+    {
+        var result = AccountingTransactionClassifier.Classify(new(
+            AccountingSourceKind.SupplierPayment,
+            AccountingTransactionNature.Purchase,
+            "PUR",
+            "purchase-456",
+            "PUR-456"));
+
+        Assert.True(result.IsSettlement);
+        Assert.False(result.AffectsProfitOrLoss);
+        Assert.False(result.IncludedInPurchasesReport);
+        Assert.Equal(AccountingTransactionNature.SupplierSettlement, result.Nature);
+    }
+
+    [Fact]
     public void Direct_cash_sale_requires_explicit_nature_and_enters_sales_only()
     {
         var result = AccountingTransactionClassifier.Classify(new(
