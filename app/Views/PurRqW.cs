@@ -66,6 +66,14 @@ public sealed class PurchaseRequisitionWin : BaseWin
         var header=new Grid{Margin=new Thickness(0,0,0,1)};for(int i=0;i<4;i++)header.ColumnDefinitions.Add(new ColumnDefinition{Width=new GridLength(1,GridUnitType.Star)});for(int i=0;i<3;i++)header.RowDefinitions.Add(new RowDefinition{Height=GridLength.Auto});
         var recordNumberBar=CreateRecordNumberBar(_number,delta=>_ = NavigateRecordsAsync(delta),FetchTypedNumberAsync,CurrentSerialNumber);AddField(header,0,0,"PurchaseRequisition.Number",recordNumberBar);AddField(header,1,0,"PurchaseRequisition.Date",_date);AddField(header,2,0,"PurchaseRequisition.Department",_department);AddField(header,3,0,"PurchaseRequisition.Currency",_currency);AddField(header,0,1,"PurchaseRequisition.ExchangeRate",_rate);AddField(header,1,1,"PurchaseRequisition.Warehouse",_warehouse);AddField(header,2,1,"PurchaseRequisition.Notes",_notes);AddField(header,3,1,"PurchaseRequisition.Approvers",_approvers);AddField(header,0,2,"PurchaseRequisition.RequiredDate",_requiredBy);AddField(header,1,2,"PurchaseRequisition.RequestType",_requestType);Grid.SetRow(header,0);body.Children.Add(header);
         ConfigureGrid(_lines);
+        DataGridTableBehavior.EnableTrailingBlankRow(
+            _lines,
+            () => new LineVm(),
+            item => item is LineVm vm
+                && string.IsNullOrWhiteSpace(vm.Description)
+                && string.IsNullOrWhiteSpace(vm.MaterialCode),
+            () => !_lines.IsReadOnly);
+        _lines.CanUserAddRows = false;
         // Material name is the first search field. The internal material ID
         // and line number stay in the row model, not as editable grid cells.
         AddCol(_lines,"PurchaseRequisition.Description",nameof(LineVm.Description),2);
