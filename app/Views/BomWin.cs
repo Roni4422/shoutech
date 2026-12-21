@@ -44,6 +44,9 @@ public sealed class BomWin : BaseWin
 
     private readonly DataGrid _grid = new();
     private readonly DataGrid _linesGrid = new();
+    private DataGridTextColumn _componentNameColumn = null!;
+    private DataGridTextColumn _componentCodeColumn = null!;
+    private LookupSuggest<MfgMaterialOption>? _componentSuggest;
     private readonly DataGrid _opsGrid = new();
     private readonly DataGrid _explosionGrid = new();
     private readonly TextBlock _statusBar = new();
@@ -182,14 +185,26 @@ public sealed class BomWin : BaseWin
         right.Children.Add(form);
 
         ConfigureGrid(_linesGrid, readOnly: false);
-        _linesGrid.Columns.Add(TextCol(_lineHeaders, "Invoice.Col.Code", nameof(BomLineVm.ComponentCode), 110));
-        _linesGrid.Columns.Add(TextCol(_lineHeaders, "Invoice.Col.Description", nameof(BomLineVm.ComponentName), 150));
+        DataGridTableBehavior.EnableTrailingBlankRow(
+            _linesGrid,
+            () => new BomLineVm { LineNo = _lines.Count + 1, Qty = 0m },
+            item => item is BomLineVm row
+                && string.IsNullOrWhiteSpace(row.ComponentCode)
+                && string.IsNullOrWhiteSpace(row.ComponentName)
+                && row.Qty == 0m,
+            () => !_linesGrid.IsReadOnly);
+        _componentNameColumn = TextCol(_lineHeaders, "Invoice.Col.Description", nameof(BomLineVm.ComponentName), 180);
+        _componentCodeColumn = TextCol(_lineHeaders, "Invoice.Col.Code", nameof(BomLineVm.ComponentCode), 110, readOnly: true);
+        _linesGrid.Columns.Add(_componentNameColumn);
+        _linesGrid.Columns.Add(_componentCodeColumn);
         _linesGrid.Columns.Add(TextCol(_lineHeaders, "MfgOrder.Quantity", nameof(BomLineVm.QtyText), 80));
         _linesGrid.Columns.Add(TextCol(_lineHeaders, "MfgOrder.Unit", nameof(BomLineVm.Unit), 60));
         _linesGrid.Columns.Add(TextCol(_lineHeaders, "Bom.Col.ScrapPct", nameof(BomLineVm.ScrapText), 70));
         _linesGrid.Columns.Add(TextCol(_lineHeaders, "Invoice.Warehouse", nameof(BomLineVm.Warehouse), 90));
         _linesGrid.Columns.Add(TextCol(_lineHeaders, "Bom.Col.StandardUnitCost", nameof(BomLineVm.StandardCostText), 100, readOnly: true));
         _linesGrid.ItemsSource = _lines;
+        _linesGrid.PreparingCellForEdit += AttachComponentSuggestions;
+        _linesGrid.CellEditEnding += OnComponentCellEditEnding;
         Grid.SetRow(_linesGrid, 1);
         right.Children.Add(_linesGrid);
 
@@ -508,6 +523,85 @@ public sealed class BomWin : BaseWin
         headers.Add((column, key));
         return column;
     }
+
+    private void AttachComponentSuggestions(object? sender, DataGridPreparingCellForEditEventArgs e)
+    {
+        if (!ReferenceEquals(e.Column, _componentNameColumn)
+            || e.EditingElement is not TextBox editor
+            || e.Row.Item is not BomLineVm line)
+            return;
+
+        _componentSuggest?.Detach();
+        _componentSuggest = new LookupSuggest<MfgMaterialOption>(
+            editor,
+            query => Task.FromResult<IReadOnlyList<MfgMaterialOption>>(
+                _materialOptions
+                    .Where(option =>
+                        (option.Name?.Contains(query, StringComparison.CurrentCultureIgnoreCase) ?? false)
+                        || option.Code.Contains(query, StringComparison.OrdinalIgnoreCase))
+                    .OrderBy(option => option.Name, StringComparer.CurrentCultureIgnoreCase)
+                    .Take(8)
+                    .ToList()),
+            option => $"{option.Name ?? option.Code}  |  {option.Code}",
+            option => ApplyComponent(line, option, editor));
+    }
+
+    private void OnComponentCellEditEnding(object? sender, DataGridCellEditEndingEventArgs e)
+    {
+        if (e.EditAction != DataGridEditAction.Commit
+            || !ReferenceEquals(e.Column, _componentNameColumn)
+            || e.Row.Item is not BomLineVm line)
+            return;
+
+        ResolveComponentName(line);
+    }
+
+    private void ResolveComponentName(BomLineVm line)
+    {
+        var query = line.ComponentName.Trim();
+        if (query.Length == 0)
+            return;
+
+        var matches = _materialOptions.Where(option =>
+            string.Equals(option.Code, query, StringComparison.OrdinalIgnoreCase)
+            || string.Equals(option.Name, query, StringComparison.CurrentCultureIgnoreCase)).ToList();
+        if (matches.Count == 0)
+        {
+            matches = _materialOptions.Where(option =>
+                (option.Name?.Contains(query, StringComparison.CurrentCultureIgnoreCase) ?? false)
+                || option.Code.Contains(query, StringComparison.OrdinalIgnoreCase)).ToList();
+        }
+
+        if (matches.Count == 1)
+        {
+            ApplyComponent(line, matches[0], null);
+            return;
+        }
+
+        var picked = SerWin.PickMaterials(this, query);
+        if (picked.Count > 0)
+        {
+            var material = picked[0];
+            ApplyComponent(line, new MfgMaterialOption(
+                material.Code, material.Name, material.DefaultUnit, material.AvgCost, material.Id), null);
+        }
+    }
+
+    private static void ApplyComponent(BomLineVm line, MfgMaterialOption material, TextBox? editor)
+    {
+        line.ComponentCode = material.Code;
+        line.ComponentName = material.Name ?? material.Code;
+        line.Unit = string.IsNullOrWhiteSpace(material.BaseUnit) ? "PCS" : material.BaseUnit;
+        if (line.Qty <= 0m)
+            line.Qty = 1m;
+        line.StandardUnitCost = material.CurrentCost;
+        if (editor is not null)
+        {
+            editor.Text = line.ComponentName;
+            editor.CaretIndex = editor.Text.Length;
+        }
+    }
+
 
     private static void StyleButton(Button button, string key)
     {
