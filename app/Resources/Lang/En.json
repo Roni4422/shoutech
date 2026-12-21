@@ -6795,6 +6795,8 @@
     "Sales": "Sales",
     "Purchases": "Purchases",
     "Settlement": "Settlement",
-    "DirectCashSales": "Direct cash sales (non-itemized)"
+    "DirectCashSales": "Direct cash sales (non-itemized)",
+    "VoucherAmount": "Voucher amount",
+    "BaseAmount": "Base amount"
   }
 }

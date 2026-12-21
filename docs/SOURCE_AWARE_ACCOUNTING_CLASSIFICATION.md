@@ -57,7 +57,9 @@ The domain classifier is the single policy entry point. The next integration bou
 - Manual journal vouchers require an explicit nature and support sale, purchase, other income/expense, interest, FX gain/loss, adjustment and internal transfer.
 - The automatic GL posting path classifies sales/POS invoices, sales returns, purchase invoices, purchase returns and depreciation by their source document type.
 - Reversal journals inherit the original classification, with the reversal sign applied by the report query.
-- The Reports ribbon now exposes an Accounting Transactions register for classified RCV/PAY/JV entries. Double-click opens the exact cash voucher or journal voucher.
+- The Reports ribbon now exposes an Accounting Transactions register for classified RCV/PAY/JV entries. Double-click opens the original cash voucher or journal voucher; reversal rows net the source and link back to that source.
+- Direct cash receipt sales are separately shown in the sales-by-period, customer, warehouse and material-group summaries. Because these vouchers do not carry material lines, they appear in an explicit non-itemized cashbook bucket; no quantity, warehouse, material or tax allocation is fabricated.
+- Manual journal entries explicitly marked as Sales or Purchases remain visible in the classification register. Their voucher total is shown separately from base-currency amount; they are not silently treated as itemized invoice sales/purchases.
 
 ## Reporting boundary
 

@@ -6812,6 +6812,8 @@
     "Sales": "Ventes",
     "Purchases": "Achats",
     "Settlement": "Règlement",
-    "DirectCashSales": "Ventes au comptant directes (non détaillées)"
+    "DirectCashSales": "Ventes au comptant directes (non détaillées)",
+    "VoucherAmount": "Montant du bon",
+    "BaseAmount": "Montant en devise de base"
   }
 }

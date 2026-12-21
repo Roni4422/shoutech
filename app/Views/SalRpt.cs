@@ -522,7 +522,8 @@ public sealed class AccountingClassifiedVouchersWin : RptBase
             new() { Key = "Description", HeaderTextKey = "Reports.Col.Description", Type = RptColType.Text, Width = 220 },
             new() { Key = "Nature", HeaderTextKey = "AccountingClassification.Nature", Type = RptColType.Text, Width = 150 },
             new() { Key = "ReportClass", HeaderTextKey = "AccountingClassification.ReportClass", Type = RptColType.Text, Width = 130 },
-            new() { Key = "Amount", HeaderTextKey = "Reports.Col.Total", Type = RptColType.Money, Width = 130, Format = "N2" },
+            new() { Key = "Amount", HeaderTextKey = "AccountingClassification.VoucherAmount", Type = RptColType.Money, Width = 130, Format = "N2" },
+            new() { Key = "BaseAmount", HeaderTextKey = "AccountingClassification.BaseAmount", Type = RptColType.Money, Width = 130, Format = "N2" },
             new() { Key = "Currency", HeaderTextKey = "Reports.Col.Currency", Type = RptColType.Text, Width = 75 },
             new() { Key = "SettlementSourceNumber", HeaderTextKey = "AccountingClassification.SettlementSource", Type = RptColType.Text, Width = 130 }
         },

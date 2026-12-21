@@ -3504,7 +3504,8 @@ public static class RptQuery
                    c.transaction_nature AS Nature,
                    c.report_class AS ReportClass,
                    CASE WHEN e.reversal_of_entry_id IS NULL THEN 1 ELSE -1 END
-                       * COALESCE(SUM(COALESCE(l.base_debit, l.debit)), 0) AS Amount,
+                       * COALESCE(SUM(COALESCE(l.debit, l.base_debit)), 0) AS Amount,
+                   COALESCE(SUM(COALESCE(l.base_debit, l.debit)), 0) AS BaseAmount,
                    COALESCE(e.currency_code, '') AS Currency,
                    COALESCE(c.settlement_source_type, '') AS SettlementSourceType,
                    COALESCE(c.settlement_source_number, '') AS SettlementSourceNumber

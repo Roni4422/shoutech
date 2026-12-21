@@ -6812,6 +6812,8 @@
     "Sales": "Satışlar",
     "Purchases": "Satın almalar",
     "Settlement": "Mutabakat",
-    "DirectCashSales": "Doğrudan nakit satışlar (kalemlendirilmemiş)"
+    "DirectCashSales": "Doğrudan nakit satışlar (kalemlendirilmemiş)",
+    "VoucherAmount": "Fiş tutarı",
+    "BaseAmount": "Ana para biriminde tutar"
   }
 }

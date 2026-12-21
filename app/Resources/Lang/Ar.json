@@ -6897,6 +6897,8 @@
     "Sales": "المبيعات",
     "Purchases": "المشتريات",
     "Settlement": "تسوية",
-    "DirectCashSales": "مبيعات نقدية مباشرة (غير مفصلة)"
+    "DirectCashSales": "مبيعات نقدية مباشرة (غير مفصلة)",
+    "VoucherAmount": "قيمة السند",
+    "BaseAmount": "القيمة بالعملة الأساسية"
   }
 }
