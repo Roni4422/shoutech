@@ -297,6 +297,40 @@
             <Setter Property="TextAlignment" Value="{DynamicResource FieldTextAlignment}"/>
         </Style>
 
+        <!-- Excel-like unit entry grid: alternating rows, visible cell
+             boundaries, and a strong border around the active cell. -->
+        <Style x:Key="UnitRowStyle" TargetType="DataGridRow">
+            <Setter Property="Background" Value="{DynamicResource TableSurfaceBrush}"/>
+            <Setter Property="SnapsToDevicePixels" Value="True"/>
+            <Style.Triggers>
+                <Trigger Property="ItemsControl.AlternationIndex" Value="1">
+                    <Setter Property="Background" Value="{DynamicResource TableAlternateRowBrush}"/>
+                </Trigger>
+                <Trigger Property="IsSelected" Value="True">
+                    <Setter Property="Background" Value="{DynamicResource AccentLight}"/>
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+
+        <Style x:Key="UnitCellStyle" TargetType="DataGridCell">
+            <Setter Property="Padding" Value="3,0"/>
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource TableAlternateRowBrush}"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+            <Setter Property="SnapsToDevicePixels" Value="True"/>
+            <Style.Triggers>
+                <Trigger Property="IsSelected" Value="True">
+                    <Setter Property="Background" Value="{DynamicResource AccentLight}"/>
+                    <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}"/>
+                </Trigger>
+                <Trigger Property="IsKeyboardFocusWithin" Value="True">
+                    <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}"/>
+                    <Setter Property="BorderThickness" Value="1"/>
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+
         <!-- =========================================================
              CHECKBOX
              ========================================================= -->
@@ -1310,12 +1344,17 @@
                             <DataGrid x:Name="DgUnits"
                                       interaction:DataGridTableBehavior.EnableStandardContextMenu="True"
                                       Grid.Row="3"
+                                      CellStyle="{StaticResource UnitCellStyle}"
+                                      RowStyle="{StaticResource UnitRowStyle}"
+                                      GridLinesVisibility="All"
+                                      PreviewMouseLeftButtonDown="DgUnits_PreviewMouseLeftButtonDown"
+                                      KeyDown="DgUnits_KeyDown"
                                       CanUserAddRows="False"
                                       CanUserDeleteRows="False"
                                       EnableRowVirtualization="True"
                                       HeadersVisibility="Column"
-                                      SelectionUnit="CellOrRowHeader"
-                                      SelectionMode="Extended"
+                                      SelectionUnit="Cell"
+                                      SelectionMode="Single"
                                       IsReadOnly="False"
                                       RowHeight="{DynamicResource TableRowHeight}"
                                       ColumnHeaderHeight="{DynamicResource TableHeaderHeight}"
