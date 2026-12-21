@@ -6902,6 +6902,7 @@
     "BaseAmount": "القيمة بالعملة الأساسية",
     "AssetAcquisition": "اقتناء أصل ثابت",
     "AssetDisposal": "استبعاد أصل ثابت",
-    "Depreciation": "الإهلاك"
+    "Depreciation": "الإهلاك",
+    "Unclassified": "غير مصنف"
   }
 }

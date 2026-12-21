@@ -547,7 +547,8 @@ public sealed class AccountingClassifiedVouchersWin : RptBase
                     new KeyValuePair<string, string>("ForeignExchangeLoss", "AccountingClassification.ForeignExchangeLoss"),
                     new KeyValuePair<string, string>("Settlement", "AccountingClassification.Settlement"),
                     new KeyValuePair<string, string>("Adjustment", "AccountingClassification.Adjustment"),
-                    new KeyValuePair<string, string>("BalanceSheetOnly", "AccountingClassification.InternalTransfer")
+                    new KeyValuePair<string, string>("BalanceSheetOnly", "AccountingClassification.InternalTransfer"),
+                    new KeyValuePair<string, string>("Unclassified", "AccountingClassification.Unclassified")
                 }
             }
         }
@@ -590,6 +591,7 @@ public sealed class AccountingClassifiedVouchersWin : RptBase
             "Depreciation" => "AccountingClassification.Depreciation",
             "InternalTransfer" => "AccountingClassification.InternalTransfer",
             "Adjustment" => "AccountingClassification.Adjustment",
+            "Unclassified" => "AccountingClassification.Unclassified",
             _ => "AccountingClassification.Nature"
         };
 
@@ -608,6 +610,7 @@ public sealed class AccountingClassifiedVouchersWin : RptBase
             "Settlement" => "AccountingClassification.Settlement",
             "BalanceSheetOnly" => "AccountingClassification.InternalTransfer",
             "Adjustment" => "AccountingClassification.Adjustment",
+            "Unclassified" => "AccountingClassification.Unclassified",
             _ => "AccountingClassification.ReportClass"
         };
     }

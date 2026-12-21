@@ -6817,6 +6817,7 @@
     "BaseAmount": "Montant en devise de base",
     "AssetAcquisition": "Acquisition d’immobilisation",
     "AssetDisposal": "Cession d’immobilisation",
-    "Depreciation": "Amortissement"
+    "Depreciation": "Amortissement",
+    "Unclassified": "Non classé"
   }
 }

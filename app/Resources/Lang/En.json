@@ -6800,6 +6800,7 @@
     "BaseAmount": "Base amount",
     "AssetAcquisition": "Fixed-asset acquisition",
     "AssetDisposal": "Fixed-asset disposal",
-    "Depreciation": "Depreciation"
+    "Depreciation": "Depreciation",
+    "Unclassified": "Unclassified"
   }
 }

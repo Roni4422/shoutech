@@ -6817,6 +6817,7 @@
     "BaseAmount": "Ana para biriminde tutar",
     "AssetAcquisition": "Sabit kıymet edinimi",
     "AssetDisposal": "Sabit kıymet elden çıkarma",
-    "Depreciation": "Amortisman"
+    "Depreciation": "Amortisman",
+    "Unclassified": "Sınıflandırılmamış"
   }
 }

@@ -3501,8 +3501,8 @@ public static class RptQuery
                    COALESCE(e.source_doc_no, e.document_number, '') AS DocNo,
                    e.entry_date AS DocDate,
                    COALESCE(e.description, '') AS Description,
-                   c.transaction_nature AS Nature,
-                   c.report_class AS ReportClass,
+                   COALESCE(c.transaction_nature, 'Unclassified') AS Nature,
+                   COALESCE(c.report_class, 'Unclassified') AS ReportClass,
                    CASE WHEN e.reversal_of_entry_id IS NULL THEN 1 ELSE -1 END
                        * COALESCE(SUM(COALESCE(l.debit, l.base_debit)), 0) AS Amount,
                    COALESCE(SUM(COALESCE(l.base_debit, l.debit)), 0) AS BaseAmount,
@@ -3511,7 +3511,7 @@ public static class RptQuery
                    COALESCE(c.settlement_source_number, '') AS SettlementSourceNumber
             FROM journal_entries e
             INNER JOIN companies co ON co.company_id = e.company_id
-            INNER JOIN journal_entry_classifications c
+            LEFT JOIN journal_entry_classifications c
                 ON c.journal_entry_id = e.journal_entry_id AND c.company_id = e.company_id
             INNER JOIN journal_entry_lines l ON l.journal_entry_id = e.journal_entry_id
             WHERE co.company_code = $company
@@ -3519,7 +3519,7 @@ public static class RptQuery
               AND CAST(e.is_deleted AS TEXT) IN ('0', 'false')
               AND e.source_doc_type IN ('RCV', 'PAY', 'JV')
               AND e.entry_date >= $from AND e.entry_date <= $to
-              AND ($class = '' OR c.report_class = $class)
+              AND ($class = '' OR c.report_class = $class OR ($class = 'Unclassified' AND c.report_class IS NULL))
             GROUP BY e.journal_entry_id, e.source_doc_type, e.source_doc_no, e.document_number,
                      e.entry_date, e.description, c.transaction_nature, c.report_class,
                      e.reversal_of_entry_id, e.currency_code,
