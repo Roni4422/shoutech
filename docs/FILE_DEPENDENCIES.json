@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "62f7064cacf51ee396f4e9cfd47bfe375a888a43",
+  "generated_from_commit": "5a918b206dd66462691d32ecaad8e946f0446de1",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -4697,8 +4697,8 @@
       "path": "docs/FILE_DEPENDENCIES.json",
       "bytes": 782115,
       "lines": 18193,
-      "sha256": "8b47b5e48870b720757d90dbe76251d3854b82e64627ba1d5a44ac48b149f224",
-      "git_blob": "170a132e7addcbe328c725f57b5c804683b9fca2",
+      "sha256": "48e36e96f4923226d31ee9c19e87d9db08f5d4ec6424357ee4e01a888359377c",
+      "git_blob": "4306595f14b39080a5e5f3ec158de33babd02761",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4707,8 +4707,8 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2671,
       "lines": 59,
-      "sha256": "a21e32a22963841daf24e1e5a247e0888cd33ebf7b253f2ee4e51eba71d6b546",
-      "git_blob": "22cdf79262fd58f1392026c77b5e169cdc073c12",
+      "sha256": "c8a76a239c2faea61ef971f68634ab3ee8cedcdb04e5cc28fb59dd934b6e0d4d",
+      "git_blob": "825c84dabaa390a01d162b10d8d329325fa61b9c",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
@@ -4717,8 +4717,8 @@
       "path": "docs/FILE_INDEX.md",
       "bytes": 266702,
       "lines": 1049,
-      "sha256": "135e7cb66a96cf55346f58ca3fe5c86a00a15a20675074061ac3c032796a1081",
-      "git_blob": "20b8508333e5ad7d624ded8328f998a49b79dfe8",
+      "sha256": "3573718d1ab6e403e6cf41af7bae79550990b3dc5282f0cbcc5ad84129dd5007",
+      "git_blob": "4d567647e7a08e8d64871976c04582ebaa32097b",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
@@ -4727,8 +4727,8 @@
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "bytes": 438258,
       "lines": 14024,
-      "sha256": "da2c6e457152d4abfe08a1c5e6c45623513b6fe131869831e03de29575cb0e0c",
-      "git_blob": "e6b42cc9c9df448ce4ebf74209fcd732dc2554be",
+      "sha256": "1f851e5cd75062c7a2f5323ecdc184e0cf53704bf06fcdbd85a4d53567199607",
+      "git_blob": "b7e875804490317b891a34929be464da0356a9e5",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -5575,10 +5575,10 @@
     },
     {
       "path": "docs/SOURCE_AWARE_ACCOUNTING_CLASSIFICATION.md",
-      "bytes": 6167,
-      "lines": 67,
-      "sha256": "9235caac3c76bd2cbfb399e2e80c208405e2279939cea599fae5620ac464426f",
-      "git_blob": "fc470c0b8b8891e4f790207ae208bd98b2ace802",
+      "bytes": 6735,
+      "lines": 71,
+      "sha256": "4df44e486a9f24e4d6fa9549a236e200f2dddaa8582f6d76a9bd2b9b081d591a",
+      "git_blob": "b853be58ea2e2d975ab033cdf0017cd7c91fa40c",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: Source-aware accounting classification"
@@ -7265,10 +7265,10 @@
     },
     {
       "path": "src/Infra/JrnRp.cs",
-      "bytes": 92586,
-      "lines": 1402,
-      "sha256": "020101d4ebb407f618b66e360465246ed03b362e3b8203c3cc1e51bd4b1011a2",
-      "git_blob": "ce15089c41b341860910c35dde1097d98e762f81",
+      "bytes": 94043,
+      "lines": 1427,
+      "sha256": "f47191f275af4f3767aaaaa930638e0a837258f393e543f68b412df27332acc1",
+      "git_blob": "9a5c8833e516a136eda5192c2a87cebd1d8be240",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Database providers and infrastructure adapters",
       "description": "Provider-neutral journal persistence for the supported SQLite and PostgreSQL engines."
@@ -7615,10 +7615,10 @@
     },
     {
       "path": "tests/Kern.Tests/AccountingTransactionClassifierTests.cs",
-      "bytes": 8718,
-      "lines": 229,
-      "sha256": "0be0342bafddad2992045cae60b860dc7554f1e7a1669d0d85093668eb6b8fcd",
-      "git_blob": "ebf3592988374b82a8f9753f1f8dd4e8699c0815",
+      "bytes": 9166,
+      "lines": 241,
+      "sha256": "ec1bdfc7e2b5f97b256b1e1245eef2f590b723e3f53088705c0e59a04a9ab729",
+      "git_blob": "3a0476d70ea91e0c5609c3faa447cb2e232560a1",
       "role": "Automated test coverage; C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Declares AccountingTransactionClassifierTests"
