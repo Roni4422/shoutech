@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "20192e0431a685f249510e36b181d9172225298f",
+  "generated_from_commit": "ad448df79e47099e7a02fe23318b1b0cddc699b0",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -295,10 +295,10 @@
     },
     {
       "path": "app/Resources/COA/gulf.shc",
-      "bytes": 49624,
-      "lines": 2027,
-      "sha256": "235dd04ba2db4ef5e2ef738089c9c6d1c75c8183e89f94b0242f418ce6d9dcf0",
-      "git_blob": "51ea37ff8087dbc3d5a5846dc3de4e3dd7fabe63",
+      "bytes": 50155,
+      "lines": 2047,
+      "sha256": "7f16034dd53e0b11a7bbb2f927466732153f218c85c0592e67c34883ed50596f",
+      "git_blob": "d021257a46646583fd028b9f0322ea16108681d1",
       "role": "ShouTech packaged chart/template data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "ShouTech packaged chart/template data"
@@ -3205,10 +3205,10 @@
     },
     {
       "path": "app/Views/RptBase.cs",
-      "bytes": 66144,
-      "lines": 1649,
-      "sha256": "057fc381526a3f76b42a88c58146e2e3d9eb7f532de8a592385166c2afdb3429",
-      "git_blob": "25f513e3d27ba96d14ef1ac4e739bfab8b997b9d",
+      "bytes": 66180,
+      "lines": 1650,
+      "sha256": "2d535aa4a149982f8f4bac948d696322a6d2d86ed49044cf1fd390b48f85aa5f",
+      "git_blob": "6ee1790933de7f68244764cf38150970f0236de6",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Base window for every report in ShouTech ERP. Each report is an independent window class (per product decision) that inherits this base and only supplies: - columns + filters - rows for the current filter values The base provides, uniformly"
@@ -4405,10 +4405,10 @@
     },
     {
       "path": "docs/COA_IFRS_STANDARDS_REVIEW.md",
-      "bytes": 31169,
+      "bytes": 31240,
       "lines": 237,
-      "sha256": "a24d5e9f57ad49f3c48d6bc7f5acdd613f6f3944decc1c19d43262d7aa7bc8d2",
-      "git_blob": "9650e1a144b939a154c885ea90421318c146422c",
+      "sha256": "729885c98d20d192ed1c5ace5615343208535af55e68dd4c7dc48b4370969fe4",
+      "git_blob": "e201ee6641173519e7e44fcf16bc58f43d8bcf86",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech Chart of Accounts — IFRS and ERP Benchmark Review"
@@ -4635,10 +4635,10 @@
     },
     {
       "path": "docs/FILE_DEPENDENCIES.json",
-      "bytes": 773039,
-      "lines": 18009,
-      "sha256": "b211aa3a54c791f021d92169aa2e0d3a711caa6485df6c594bd255a4e329dc7d",
-      "git_blob": "e6d03f4fc87de6c1e9f09e972363ba1135c29e83",
+      "bytes": 774119,
+      "lines": 18029,
+      "sha256": "9def4858aaf3e0213386c97b4fc3fd12c4c632de3b0bb456bbf12fd6eca06505",
+      "git_blob": "30af5e0324573f8a205d59b41d1279b45aacd015",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4647,28 +4647,28 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2671,
       "lines": 59,
-      "sha256": "b9c6c30bacace4eecef8b7e91d2389bf4b0582696c50716a4b5d879dde3f1d34",
-      "git_blob": "9e5cc50a9960ebd79e58ce44000cc1898337e7a4",
+      "sha256": "c87941010e7099e03f1af5150e0cfa33834cd05f8b451f9df85b8c57d321a5d8",
+      "git_blob": "0c811ac2ddca22589dac86a90876973cb29f9fa3",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
     },
     {
       "path": "docs/FILE_INDEX.md",
-      "bytes": 263965,
-      "lines": 1038,
-      "sha256": "f1f437defe1af9c5343c29576d2c9c5d1b29bbccb6f6527c0599e9060288f67d",
-      "git_blob": "7323123924839a1029c2439e489f6fd017e8d5d8",
+      "bytes": 264533,
+      "lines": 1040,
+      "sha256": "c1a387ff0006c75cc738a079f25f8c00dbedf3584d54f99dd7b9a17e15480b5d",
+      "git_blob": "b62c558cd7ac99ddea351120b05eeac33a0c1431",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
     },
     {
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
-      "bytes": 437218,
-      "lines": 13998,
-      "sha256": "4ad962114f1c15e7643291fc039c037b6852944278e2e44c523948004b774b77",
-      "git_blob": "8403599a295376b04fab87aac862894619850e8f",
+      "bytes": 437434,
+      "lines": 14004,
+      "sha256": "b251d03d45d59f8be75f6de5050ca1e8b089b4565afed0d2a17d49b485782619",
+      "git_blob": "dd31c5b8d38bb5968264c90280ed0698c0e8f5ad",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -10440,6 +10440,7 @@
       "src/App/App.csproj",
       "src/App/Loc.cs",
       "src/App/SvcApp/AssetDepreciationWorkspace.cs",
+      "src/App/SvcApp/AssetDisposalAccounting.cs",
       "src/App/SvcApp/AssetService.cs",
       "src/App/SvcApp/BankImp.cs",
       "src/App/SvcApp/BomService.cs",
@@ -10578,6 +10579,7 @@
       "tests/Kern.Tests/AiSvcTests.cs",
       "tests/Kern.Tests/AppHostDiRegistrationTests.cs",
       "tests/Kern.Tests/AssetDepreciationWorkspaceTests.cs",
+      "tests/Kern.Tests/AssetDisposalTests.cs",
       "tests/Kern.Tests/BcdT.cs",
       "tests/Kern.Tests/BdGdT.cs",
       "tests/Kern.Tests/BsCcyT.cs",
@@ -11372,6 +11374,7 @@
       "src/App/App.csproj",
       "src/App/Loc.cs",
       "src/App/SvcApp/AssetDepreciationWorkspace.cs",
+      "src/App/SvcApp/AssetDisposalAccounting.cs",
       "src/App/SvcApp/AssetService.cs",
       "src/App/SvcApp/BankImp.cs",
       "src/App/SvcApp/BomService.cs",
@@ -11510,6 +11513,7 @@
       "tests/Kern.Tests/AiSvcTests.cs",
       "tests/Kern.Tests/AppHostDiRegistrationTests.cs",
       "tests/Kern.Tests/AssetDepreciationWorkspaceTests.cs",
+      "tests/Kern.Tests/AssetDisposalTests.cs",
       "tests/Kern.Tests/BcdT.cs",
       "tests/Kern.Tests/BdGdT.cs",
       "tests/Kern.Tests/BsCcyT.cs",
@@ -12025,6 +12029,7 @@
       "src/App/App.csproj",
       "src/App/Loc.cs",
       "src/App/SvcApp/AssetDepreciationWorkspace.cs",
+      "src/App/SvcApp/AssetDisposalAccounting.cs",
       "src/App/SvcApp/AssetService.cs",
       "src/App/SvcApp/BankImp.cs",
       "src/App/SvcApp/BomService.cs",
@@ -12160,6 +12165,7 @@
       "tests/Kern.Tests/AiSvcTests.cs",
       "tests/Kern.Tests/AppHostDiRegistrationTests.cs",
       "tests/Kern.Tests/AssetDepreciationWorkspaceTests.cs",
+      "tests/Kern.Tests/AssetDisposalTests.cs",
       "tests/Kern.Tests/BcdT.cs",
       "tests/Kern.Tests/BdGdT.cs",
       "tests/Kern.Tests/BsCcyT.cs",
@@ -16310,6 +16316,11 @@
       "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "docs/FINAL_ACCOUNTS_AND_YEAR_END_CLOSE_AUDIT.md"
     ],
+    "src/App/SvcApp/AssetDisposalAccounting.cs": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md",
+      "docs/FILE_SEMANTIC_DEPENDENCIES.json"
+    ],
     "src/App/SvcApp/AssetService.cs": [
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md",
@@ -17078,6 +17089,11 @@
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "tests/Kern.Tests/AssetDepreciationWorkspaceTests.cs": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md",
+      "docs/FILE_SEMANTIC_DEPENDENCIES.json"
+    ],
+    "tests/Kern.Tests/AssetDisposalTests.cs": [
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
