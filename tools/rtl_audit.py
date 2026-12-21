@@ -7,9 +7,9 @@ is static: it classifies each window by the mechanisms that decide
 mirroring and flags the physical pins that defeat them.
 
 Verdicts:
-  central   BaseWin/RptBase/ShellRibbonWin window, no physical pin found: mirrors via
-            LangDirSv + BaseWin + FlowAlign + central styles.
-  manual    non-BaseWin window applying LangDirSv itself.
+  central   BaseWin/RptBase window, or the MWin ShellRibbonWin root, with no
+            physical pin: mirrors via LangDirSv + BaseWin + FlowAlign + central styles.
+  manual    reserved for an unclassified window (inheritance audit fails it).
   pin       a physical left/right pin remains (must be empty to pass).
 
 Physical pins scanned (layout that does NOT mirror with FlowDirection):
