@@ -353,22 +353,22 @@ public static class RptSch
     public static async Task<IReadOnlyList<OutboxItem>> ListOutboxAsync(CancellationToken ct = default)
     {
         Require(PermCat.Reporting.OutboxView);
-        var rows = await QueryAsync("""
-            SELECT o.* FROM report_outbox o WHERE o.company_id = $company
+        var filesSql = DatabaseRuntime.IsPostgreSql()
+            ? "COALESCE((SELECT string_agg(f.file_name || ' (' || CAST(f.size_bytes AS TEXT) || ' bytes)', '; ' ORDER BY f.format) FROM report_outbox_files f WHERE f.outbox_id = o.id), '')"
+            : "COALESCE((SELECT group_concat(file_name || ' (' || CAST(size_bytes AS TEXT) || ' bytes)', '; ') FROM (SELECT file_name, size_bytes FROM report_outbox_files WHERE outbox_id = o.id ORDER BY format) f), '')";
+        var rows = await QueryAsync($"""
+            SELECT o.*, {filesSql} AS files
+            FROM report_outbox o
+            WHERE o.company_id = $company
             ORDER BY o.created_at DESC LIMIT 200;
             """, ct, ("$company", Company));
         var items = new List<OutboxItem>();
         foreach (var row in rows)
         {
-            var files = await QueryAsync(
-                "SELECT file_name, format, size_bytes FROM report_outbox_files WHERE outbox_id = $id ORDER BY format;",
-                ct, ("$id", S(row, "id")));
             items.Add(new OutboxItem(
                 S(row, "id"), S(row, "run_id"), S(row, "schedule_id"), S(row, "subject"),
                 S(row, "status"), S(row, "created_at"), S(row, "approved_by"),
-                S(row, "rejected_by"), S(row, "reject_reason"),
-                string.Join("; ", files.Select(f =>
-                    $"{S(f, "file_name")} ({I(f, "size_bytes")} bytes)"))));
+                S(row, "rejected_by"), S(row, "reject_reason"), S(row, "files")));
         }
         return items;
     }
