@@ -229,9 +229,18 @@ This matrix separates current source behavior from the behavior a true company-l
 Status: source audit and policy requirements are documented; the periodic/perpetual setting, posting branches, period-end adjustment, close guard, provider migrations and automated tests are not implemented. Do not mark this phase complete.
 
 
-## Fixed-asset disposal account correction (2026-12-21)
+## Fixed-asset disposal accounting correction (2026-12-21)
 
+- IAS 16.67-71 requires derecognition of the carrying amount on disposal and recognition in profit or loss of the difference between net disposal proceeds and carrying amount. IAS 16.68 expressly prohibits classifying the gain as revenue. The narrow IAS 16.68A exception applies to entities that routinely sell former rental PPE in their ordinary activities: those assets are transferred to inventory and the subsequent sale is revenue under IFRS 15.
+- Do not conflate the profit-or-loss category with the revenue line. Under IFRS 18.B60, a gain or loss on disposal of property, plant and equipment is classified in the operating category for an ordinary non-financial entity; it is still a disposal gain/loss, not sales revenue or operating revenue. Entities whose main business is investing or financing require the IFRS 18 category analysis rather than a universal default.
+- IAS 7.14-16 classifies cash receipts from sales of PPE as investing cash flows. The indirect cash-flow reconciliation removes the disposal gain/loss from operating profit, while the gross proceeds remain an investing receipt. The receivable recognition date and the cash collection date must not be conflated.
 - The Gulf template now places other income and capital gains in a separate non-sales branch, gives the fixed-asset disposal gain account the explicit `ASSET_DISPOSAL_GAIN` operational role, and adds a separate `ASSET_DISPOSAL_LOSS` posting account.
 - These roles are distinct from `SALES_REVENUE` and `OTHER_INCOME`; the GL posting constants resolve them independently.
-- The asset card must not permit a user to change an active asset directly to `Disposed`. That lifecycle transition must be performed by a controlled disposal transaction that calculates net disposal proceeds, removes gross cost and accumulated depreciation, and posts exactly one gain or loss.
-- Current implementation audit found that the register previously exposed `Disposed` in its editable status list while no disposal posting operation existed. The UI and application service now block that bypass. The disposal calculator and posting workflow are being implemented separately; do not treat the disposal workflow as complete until its persistence, GL posting, reversal, audit, and provider tests are present.
+- The asset card and application service reject direct transitions to `Disposed`; repository-level lifecycle checks now also reject edits to a disposed asset and depreciation postings after disposal. The depreciation journal now uses the company's configured base currency rather than a hard-coded currency.
+- The disposal calculator exists, but a complete posted disposal transaction is not yet implemented. Do not treat the disposal workflow as complete until its persistence, balanced GL posting, reversal, cash/receivable integration, audit, and SQLite/PostgreSQL tests are present.
+
+## Primary references for fixed-asset disposal
+
+- IFRS Foundation, IAS 16 paragraphs 67-72: https://www.ifrs.org/content/dam/ifrs/publications/pdf-standards/english/2021/issued/part-a/ias-16-property-plant-and-equipment.pdf
+- IFRS 18.B60 disposal gains/losses category guidance: https://www.faronline.se/dokument/ifrs-english/ifrs/ifrs0018_eng/
+- IFRS Foundation, IAS 7 cash-flow classification: https://www.ifrs.org/issued-standards/list-of-standards/ias-7-statement-of-cash-flows.html

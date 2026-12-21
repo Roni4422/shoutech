@@ -96,6 +96,18 @@ public sealed class AssetRepository : IAssetRepository
                 Add(check, "@id", FormatGuid(asset.Id));
                 exists = Convert.ToInt64(await check.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false), CultureInfo.InvariantCulture);
             }
+            if (string.Equals(asset.Status, AssetStatuses.Disposed, StringComparison.OrdinalIgnoreCase))
+                throw new InvalidOperationException("A disposed status can only be set by the controlled disposal transaction.");
+            if (exists != 0)
+            {
+                await using var lifecycle = CreateCommand(connection, transaction,
+                    $"SELECT status FROM fixed_assets WHERE company_id = @company AND asset_id = @id AND {NotDeleted}");
+                Add(lifecycle, "@company", companyId.Trim());
+                Add(lifecycle, "@id", FormatGuid(asset.Id));
+                var currentStatus = Convert.ToString(await lifecycle.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false), CultureInfo.InvariantCulture);
+                if (string.Equals(currentStatus, AssetStatuses.Disposed, StringComparison.OrdinalIgnoreCase))
+                    throw new InvalidOperationException("A disposed asset is locked. Reverse its disposal before editing the asset.");
+            }
 
             if (exists == 0)
             {
@@ -147,26 +159,35 @@ public sealed class AssetRepository : IAssetRepository
         try
         {
             string assetCode;
+            string assetStatus;
             await using (var load = CreateCommand(connection, transaction,
-                $"SELECT asset_code FROM fixed_assets WHERE company_id = @company AND asset_id = @id AND {NotDeleted}"))
+                $"SELECT asset_code, status FROM fixed_assets WHERE company_id = @company AND asset_id = @id AND {NotDeleted}"))
             {
                 Add(load, "@company", companyId.Trim());
                 Add(load, "@id", FormatGuid(assetId));
-                var value = await load.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false);
-                if (value is null or DBNull)
+                await using var reader = await load.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
+                if (!await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
                     throw new InvalidOperationException("Asset was not found for this company.");
-                assetCode = Convert.ToString(value, CultureInfo.InvariantCulture)!;
+                assetCode = ReadString(reader, 0) ?? string.Empty;
+                assetStatus = ReadString(reader, 1) ?? AssetStatuses.Active;
             }
+            if (string.Equals(assetStatus, AssetStatuses.Disposed, StringComparison.OrdinalIgnoreCase))
+                throw new InvalidOperationException("Depreciation cannot be posted for a disposed asset.");
 
             Guid companyGuid;
+            string currencyCode;
             await using (var company = CreateCommand(connection, transaction,
-                "SELECT company_id FROM companies WHERE company_code = @code"))
+                "SELECT company_id, currency_code FROM companies WHERE company_code = @code"))
             {
                 Add(company, "@code", companyId.Trim());
-                var value = await company.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false);
-                if (value is null or DBNull || !Guid.TryParse(Convert.ToString(value, CultureInfo.InvariantCulture), out companyGuid))
+                await using var reader = await company.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
+                if (!await reader.ReadAsync(cancellationToken).ConfigureAwait(false) ||
+                    !Guid.TryParse(Convert.ToString(reader.GetValue(0), CultureInfo.InvariantCulture), out companyGuid))
                     throw new InvalidOperationException($"Company '{companyId.Trim()}' could not be resolved for GL posting.");
+                currencyCode = ReadString(reader, 1) ?? string.Empty;
             }
+            if (string.IsNullOrWhiteSpace(currencyCode))
+                throw new InvalidOperationException("The company base currency is not configured.");
 
             // Depreciation already posted for this asset: credits on the
             // accumulated-depreciation account across its LIVE AST-DEP
@@ -202,7 +223,7 @@ public sealed class AssetRepository : IAssetRepository
                 new GlDocumentRequest(companyGuid, asOf,
                     $"Depreciation {assetCode} to {asOf:yyyy-MM-dd}",
                     "AST-DEP", assetId.ToString("D") + "@" + asOf.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture), assetCode,
-                    "SAR", 1m,
+                    currencyCode, 1m,
                     new List<GlLineRequest>
                     {
                         new(GlAccounts.DepreciationExpense, amount, 0m),

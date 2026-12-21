@@ -56,6 +56,10 @@ public sealed class AssetService
         var assets = await _repository.GetAllAsync(companyId, cancellationToken).ConfigureAwait(false);
         var asset = assets.FirstOrDefault(a => a.Id == assetId)
             ?? throw new InvalidOperationException("Asset was not found for this company.");
+        if (string.Equals(asset.Status, AssetStatuses.Disposed, StringComparison.OrdinalIgnoreCase))
+            throw new InvalidOperationException("Depreciation cannot be posted for a disposed asset.");
+        if (asOf < asset.PurchaseDate)
+            throw new ArgumentOutOfRangeException(nameof(asOf), "Depreciation date cannot precede the asset purchase date.");
         var accumulated = AccumulatedDepreciation(asset, asOf);
         return await _repository.PostDepreciationAsync(companyId, assetId, accumulated, asOf, RequireUser(userId), cancellationToken).ConfigureAwait(false);
     }
