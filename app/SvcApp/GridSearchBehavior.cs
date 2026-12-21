@@ -526,10 +526,9 @@ internal sealed class GridSearchBehavior
         _grid.Dispatcher.BeginInvoke(DispatcherPriority.Loaded, new Action(() =>
         {
             _highlightQueued = false;
-            foreach (var item in _grid.Items)
+            foreach (var row in FindRealizedRows(_grid))
             {
-                if (_grid.ItemContainerGenerator.ContainerFromItem(item) is not DataGridRow row)
-                    continue;
+                var item = row.Item;
                 foreach (var cell in FindCells(row))
                 {
                     var path = (cell.Column as DataGridBoundColumn)?.Binding is Binding binding
@@ -551,6 +550,24 @@ internal sealed class GridSearchBehavior
                 }
             }
         }));
+    }
+
+    private static IEnumerable<DataGridRow> FindRealizedRows(DependencyObject root)
+    {
+        var pending = new Stack<DependencyObject>();
+        pending.Push(root);
+        while (pending.Count > 0)
+        {
+            var current = pending.Pop();
+            if (current is DataGridRow row)
+            {
+                yield return row;
+                continue;
+            }
+
+            for (var i = 0; i < VisualTreeHelper.GetChildrenCount(current); i++)
+                pending.Push(VisualTreeHelper.GetChild(current, i));
+        }
     }
 
     private static IEnumerable<DataGridCell> FindCells(DependencyObject root)
