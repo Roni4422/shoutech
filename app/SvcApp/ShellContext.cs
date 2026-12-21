@@ -19,8 +19,11 @@ namespace ShouTech.App.Services;
 ///      every window class, including the ones that derive from
 ///      System.Windows.Window directly (shell, splash, login, company
 ///      picker, setup wizard, preferences, data tools...).
-///   2. <see cref="Views.BaseWin"/> — the base class of all secondary
-///      windows, which additionally re-applies on live language changes.
+///   2. <see cref="Views.BaseWin"/> — the shared base of all secondary
+///      windows; startup windows select its shell-only mode, while work
+///      windows also receive the full keyboard, grid, and geometry contract.
+///   3. <see cref="Views.ShellRibbonWin"/> — the main ribbon shell's
+///      specialized root, declared beside BaseWin in the same source file.
 ///
 /// Rules enforced here:
 ///   * Every value is resolved AT CALL TIME from the central holders
@@ -309,11 +312,9 @@ public static class ShellContext
         window.Resources["FieldHeight"] = arabic ? 24d : 22d;
         window.Resources["TableRowHeight"] = arabic ? 22d : 20d;
 
-        // Startup windows (ComWin/LogWin) do not derive from BaseWin,
-        // so BaseWin's alignment re-run never reaches them. The shell
-        // context point is the one routine every window passes through
-        // at Loaded; run the central sense-and-flip + start-alignment pass
-        // so RTL geometry, popups, and text align right consistently.
+        // Apply the direction-aware alignment pass on every shell-context
+        // application. The App class handler remains a safety net for any
+        // transient WPF surface created by a framework or third-party control.
         LangDirSv.SenseAndFlipWindow(window, "ShellContext.ApplyToWindow");
         VisuId.ApplyTextAlignment(window);
 
