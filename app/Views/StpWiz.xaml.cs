@@ -26,7 +26,7 @@ namespace ShouTech.App.Views
         NewCompany
     }
 
-    public partial class StpWiz : Window
+    public partial class StpWiz : ShellWin
     {
         #region Constants and Fields
 
