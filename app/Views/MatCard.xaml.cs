@@ -321,10 +321,9 @@ public partial class MatCard : BaseWin, IInfoContextProvider
         {
             DgUnits.CanUserAddRows = false;
             DgAttributes.CanUserAddRows = true;
-            // Unit grid already has a persisted LineNo data column; avoid
-            // duplicating it with the shared row header. Attribute rows use
-            // the standard row header and shared Excel-like interaction.
-            GridEngine.ApplyStandard(DgUnits, showRowNumbers: false);
+            // Both schedules use the shared row header for line numbers;
+            // the first editable data column remains the searchable name.
+            GridEngine.ApplyStandard(DgUnits);
             GridEngine.ApplyStandard(DgAttributes);
             DgUnits.ItemsSource = _units;
             DgUnits.PreparingCellForEdit += DgUnits_PreparingCellForEdit;
@@ -483,19 +482,18 @@ public partial class MatCard : BaseWin, IInfoContextProvider
     {
         Title = L("Inventory.MaterialCard", "Material Card");
 
-        if (DgUnits != null && DgUnits.Columns.Count >= 11)
+        if (DgUnits != null && DgUnits.Columns.Count >= 10)
         {
-            DgUnits.Columns[0].Header  = "#";
-            DgUnits.Columns[1].Header  = L("MatCard.Unit",        "Unit");
-            DgUnits.Columns[2].Header  = L("MatCard.Factor",      "Factor");
-            DgUnits.Columns[3].Header  = L("MatCard.Sale",        "Sale");
-            DgUnits.Columns[4].Header  = L("MatCard.Purchase",    "Purchase");
-            DgUnits.Columns[5].Header  = L("MatCard.Wholesale",   "Wholesale");
-            DgUnits.Columns[6].Header  = L("MatCard.Retail",      "Retail");
-            DgUnits.Columns[7].Header  = L("MatCard.Special",     "Special");
-            DgUnits.Columns[8].Header  = L("MatCard.Export",      "Export");
-            DgUnits.Columns[9].Header  = L("MatCard.Distributor", "Distributor");
-            DgUnits.Columns[10].Header = L("MatCard.Barcode",     "Barcode");
+            DgUnits.Columns[0].Header = L("MatCard.Unit",        "Unit");
+            DgUnits.Columns[1].Header = L("MatCard.Factor",      "Factor");
+            DgUnits.Columns[2].Header = L("MatCard.Sale",        "Sale");
+            DgUnits.Columns[3].Header = L("MatCard.Purchase",    "Purchase");
+            DgUnits.Columns[4].Header = L("MatCard.Wholesale",   "Wholesale");
+            DgUnits.Columns[5].Header = L("MatCard.Retail",      "Retail");
+            DgUnits.Columns[6].Header = L("MatCard.Special",     "Special");
+            DgUnits.Columns[7].Header = L("MatCard.Export",      "Export");
+            DgUnits.Columns[8].Header = L("MatCard.Distributor", "Distributor");
+            DgUnits.Columns[9].Header = L("MatCard.Barcode",     "Barcode");
         }
 
         if (DgAttributes != null && DgAttributes.Columns.Count >= 3)
