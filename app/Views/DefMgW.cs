@@ -120,8 +120,6 @@ public sealed class DefManagerWin : BaseWin, IWindowMode
         DockPanel.SetDock(statusBorder, Dock.Bottom);
         root.Children.Add(statusBorder);
 
-        var bar = new StackPanel { Orientation = Orientation.Horizontal };
-        FlowAlign.End(bar);
         StyleButton(_newButton, "Common.New");
         StyleButton(_saveButton, "Common.Save");
         StyleButton(_deleteButton, "Common.Delete");
@@ -134,16 +132,9 @@ public sealed class DefManagerWin : BaseWin, IWindowMode
         _toggleActiveButton.Click += async (_, _) => await ToggleActiveAsync();
         _refreshButton.Click += async (_, _) => await RefreshAsync();
         _closeButton.Click += (_, _) => Close();
-        foreach (var b in new[] { _newButton, _saveButton, _deleteButton, _toggleActiveButton, _refreshButton, _closeButton })
-            bar.Children.Add(b);
-        var barBorder = new Border
-        {
-            Child = bar,
-            Padding = new Thickness(4),
-            Margin = new Thickness(0, 8, 0, 0),
-            BorderThickness = new Thickness(0, 1, 0, 0)
-        };
-        barBorder.SetResourceReference(Border.BorderBrushProperty, "BorderBrush");
+        var barBorder = CreateStandardActionBar(
+            _newButton, _saveButton, _deleteButton,
+            _toggleActiveButton, _refreshButton, _closeButton);
         DockPanel.SetDock(barBorder, Dock.Bottom);
         root.Children.Add(barBorder);
 
