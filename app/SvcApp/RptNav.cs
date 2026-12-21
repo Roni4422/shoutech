@@ -216,6 +216,8 @@ public static class RptNav
                 OpenPriceList(owner); return true;
             case "Inventory.ShortageList":
                 OpenShortageList(owner); return true;
+            case "Reports.AccountingTransactions":
+                Show(new AccountingClassifiedVouchersWin(), owner); return true;
             case "Reports.SalesByPeriod":
                 Show(new SalPeriodWin(), owner); return true;
             case "Reports.SalesByCustomer":

@@ -6803,6 +6803,13 @@
     "CustomerSettlement": "Règlement client",
     "SupplierSettlement": "Règlement fournisseur",
     "Adjustment": "Ajustement comptable",
-    "InternalTransfer": "Virement interne"
+    "InternalTransfer": "Virement interne",
+    "ReportTitle": "Classification des opérations comptables",
+    "SourceType": "Source",
+    "ReportClass": "Classe de rapport",
+    "SettlementSource": "Référence du règlement",
+    "Sales": "Ventes",
+    "Purchases": "Achats",
+    "Settlement": "Règlement"
   }
 }

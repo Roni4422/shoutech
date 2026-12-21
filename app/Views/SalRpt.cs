@@ -7,6 +7,7 @@ using System.Threading.Tasks;
 using ShouTech.App.Reporting;
 using ShouTech.App.Services;
 using ShouTech.App.Reporting.Invoices;
+using ShouTech.App.Views;
 using ShouTech.Domain;
 using ShouTech.Domain.Entities;
 
@@ -492,3 +493,96 @@ public sealed class BankJournalWin : CashJournalWin
         };
     }
 }
+
+/// <summary>Source-aware classification register for receipt, payment and manual journal vouchers.</summary>
+public sealed class AccountingClassifiedVouchersWin : RptBase
+{
+    protected override RptDef BuildDefinition() => new()
+    {
+        ReportKey = "Accounting.ClassifiedVouchers",
+        TitleTextKey = "AccountingClassification.ReportTitle",
+        Columns = new RptCol[]
+        {
+            new() { Key = "DocDate", HeaderTextKey = "Reports.Col.Date", Type = RptColType.Date, Width = 100 },
+            new() { Key = "DocNo", HeaderTextKey = "Reports.Col.DocNo", Type = RptColType.Text, Width = 115 },
+            new() { Key = "SourceType", HeaderTextKey = "AccountingClassification.SourceType", Type = RptColType.Text, Width = 80 },
+            new() { Key = "Description", HeaderTextKey = "Reports.Col.Description", Type = RptColType.Text, Width = 220 },
+            new() { Key = "Nature", HeaderTextKey = "AccountingClassification.Nature", Type = RptColType.Text, Width = 150 },
+            new() { Key = "ReportClass", HeaderTextKey = "AccountingClassification.ReportClass", Type = RptColType.Text, Width = 130 },
+            new() { Key = "Amount", HeaderTextKey = "Reports.Col.Total", Type = RptColType.Money, Width = 130, Format = "N2" },
+            new() { Key = "Currency", HeaderTextKey = "Reports.Col.Currency", Type = RptColType.Text, Width = 75 },
+            new() { Key = "SettlementSourceNumber", HeaderTextKey = "AccountingClassification.SettlementSource", Type = RptColType.Text, Width = 130 }
+        },
+        Filters = new RptFlt[]
+        {
+            new() { Key = "From", LabelTextKey = "Reports.Filter.DateFrom", Kind = RptFltKind.DateFrom, DefaultValue = new DateTime(DateTime.Today.Year, 1, 1) },
+            new() { Key = "To", LabelTextKey = "Reports.Filter.DateTo", Kind = RptFltKind.DateTo, DefaultValue = DateTime.Today },
+            new()
+            {
+                Key = "Class", LabelTextKey = "AccountingClassification.ReportClass", Kind = RptFltKind.Choice,
+                DefaultValue = "",
+                Choices = new[]
+                {
+                    new KeyValuePair<string, string>("", "Common.All"),
+                    new KeyValuePair<string, string>("Sales", "AccountingClassification.Sales"),
+                    new KeyValuePair<string, string>("Purchases", "AccountingClassification.Purchases"),
+                    new KeyValuePair<string, string>("OtherIncome", "AccountingClassification.OtherIncome"),
+                    new KeyValuePair<string, string>("OtherExpenses", "AccountingClassification.OtherExpense"),
+                    new KeyValuePair<string, string>("InterestIncome", "AccountingClassification.InterestIncome"),
+                    new KeyValuePair<string, string>("ForeignExchangeGain", "AccountingClassification.ForeignExchangeGain"),
+                    new KeyValuePair<string, string>("ForeignExchangeLoss", "AccountingClassification.ForeignExchangeLoss"),
+                    new KeyValuePair<string, string>("Settlement", "AccountingClassification.Settlement"),
+                    new KeyValuePair<string, string>("Adjustment", "AccountingClassification.Adjustment"),
+                    new KeyValuePair<string, string>("BalanceSheetOnly", "AccountingClassification.InternalTransfer")
+                }
+            }
+        }
+    };
+
+    protected override async Task<RptData> LoadDataAsync(RptFltValues filters, CancellationToken ct)
+    {
+        var from = filters.GetDateOr("From", new DateTime(DateTime.Today.Year, 1, 1));
+        var to = filters.GetDateOr("To", DateTime.Today);
+        var raw = await RptQuery.AccountingClassifiedVouchersAsync(from, to, filters.GetString("Class"), ct);
+        var definition = BuildDefinition();
+        var rows = RptWinUtil.Map(raw, definition.Columns);
+        return new RptData
+        {
+            Columns = definition.Columns,
+            Rows = rows,
+            Totals = RptWinUtil.SumTotals(rows, definition.Columns, T("Reports.Totals"), "DocNo")
+        };
+    }
+
+    protected override async Task OpenRowAsync(IReadOnlyDictionary<string, object?> row)
+    {
+        var sourceType = Convert.ToString(row.GetValueOrDefault("SourceType"), CultureInfo.InvariantCulture)?.Trim().ToUpperInvariant();
+        var sourceId = Convert.ToString(row.GetValueOrDefault("SourceId"), CultureInfo.InvariantCulture);
+        if (!Guid.TryParse(sourceId, out var entryId) || entryId == Guid.Empty)
+            throw new InvalidOperationException("The selected voucher does not contain a valid journal identity.");
+
+        if (sourceType is "RCV" or "PAY")
+        {
+            var kind = sourceType == "RCV" ? CshKind.Receipt : CshKind.Payment;
+            var voucher = AppHost.ResolveCompanyService<CshWin>(kind);
+            voucher.Owner = this;
+            if (!await voucher.OpenVoucherAsync(entryId))
+                throw new InvalidOperationException("The selected cash voucher could not be opened.");
+            voucher.Show();
+            return;
+        }
+
+        if (sourceType == "JV")
+        {
+            var journal = AppHost.ResolveCompanyService<JrnWin>();
+            journal.Owner = this;
+            if (!await journal.OpenEntryAsync(entryId))
+                throw new InvalidOperationException("The selected journal voucher could not be opened.");
+            journal.Show();
+            return;
+        }
+
+        throw new InvalidOperationException($"No voucher window is registered for source type '{sourceType}'.");
+    }
+}
+

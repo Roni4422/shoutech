@@ -21,7 +21,7 @@ public static class RptRun
         "GL.CASH_FLOW", "GL.CHANGES_IN_EQUITY", "GL.FISCAL_CLOSING", "GL.PROFIT_OR_LOSS_SUMMARY",
         "CashJournal", "BankJournal", "CashPosition", "CustomerBalances", "SupplierBalances",
         "CustomerAging", "SupplierAging", "SalesInvoices", "PurchaseInvoices",
-        "SalesByParty", "SalesByWarehouse", "SalesByGroup", "SalesReturns",
+        "SalesByParty", "SalesByWarehouse", "SalesByGroup", "SalesReturns", "AccountingClassifiedVouchers",
         "InvoiceProfits", "ItemProfitability", "StockBalances", "Shortages",
         "NegativeStock", "ExpiredMaterials", "BatchBalances", "PosCash",
         "CostCenter", "CollectionRates", "CustomerDue", "BudgetVariance"
@@ -57,6 +57,7 @@ public static class RptRun
             "SalesByWarehouse" => await RptQuery.SalesByWarehouseAsync(from, to, ct),
             "SalesByGroup" => await RptQuery.SalesByGroupAsync(from, to, ct),
             "SalesReturns" => await RptQuery.SalesReturnsAsync(from, to, ct),
+            "AccountingClassifiedVouchers" => await RptQuery.AccountingClassifiedVouchersAsync(from, to, null, ct),
             "InvoiceProfits" => await RptQuery.InvoiceProfitsAsync(from, to, ct),
             "ItemProfitability" => await RptQuery.ItemProfitabilityAsync(from, to, ct),
             "StockBalances" => await RptQuery.StockBalancesAsync(null, null, null, null, ct),

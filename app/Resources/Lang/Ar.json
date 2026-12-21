@@ -6888,6 +6888,13 @@
     "CustomerSettlement": "تسوية عميل",
     "SupplierSettlement": "تسوية مورد",
     "Adjustment": "تسوية محاسبية",
-    "InternalTransfer": "تحويل داخلي"
+    "InternalTransfer": "تحويل داخلي",
+    "ReportTitle": "تصنيف العمليات المحاسبية",
+    "SourceType": "المصدر",
+    "ReportClass": "تصنيف التقرير",
+    "SettlementSource": "مرجع التسوية",
+    "Sales": "المبيعات",
+    "Purchases": "المشتريات",
+    "Settlement": "تسوية"
   }
 }

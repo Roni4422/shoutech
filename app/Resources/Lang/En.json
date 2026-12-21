@@ -6786,6 +6786,13 @@
     "CustomerSettlement": "Customer settlement",
     "SupplierSettlement": "Supplier settlement",
     "Adjustment": "Accounting adjustment",
-    "InternalTransfer": "Internal transfer"
+    "InternalTransfer": "Internal transfer",
+    "ReportTitle": "Accounting Transaction Classification",
+    "SourceType": "Source",
+    "ReportClass": "Report class",
+    "SettlementSource": "Settlement source",
+    "Sales": "Sales",
+    "Purchases": "Purchases",
+    "Settlement": "Settlement"
   }
 }

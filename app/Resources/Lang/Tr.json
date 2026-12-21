@@ -6803,6 +6803,13 @@
     "CustomerSettlement": "Müşteri mutabakatı",
     "SupplierSettlement": "Tedarikçi mutabakatı",
     "Adjustment": "Muhasebe düzeltmesi",
-    "InternalTransfer": "Dahili transfer"
+    "InternalTransfer": "Dahili transfer",
+    "ReportTitle": "Muhasebe İşlem Sınıflandırması",
+    "SourceType": "Kaynak",
+    "ReportClass": "Rapor sınıfı",
+    "SettlementSource": "Mutabakat kaynağı",
+    "Sales": "Satışlar",
+    "Purchases": "Satın almalar",
+    "Settlement": "Mutabakat"
   }
 }

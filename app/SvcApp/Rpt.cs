@@ -3436,6 +3436,51 @@ public static class RptQuery
             ("$company", Company), ("$from", FmtDate(from)), ("$to", FmtDate(to))));
     }
 
+    /// <summary>
+    /// Classified receipt, payment and manual-journal vouchers. This is a
+    /// source drill-through report; settlement rows remain separate from
+    /// commercial sales/purchases and reversal rows net the original voucher.
+    /// </summary>
+    public static async Task<IReadOnlyList<IReadOnlyDictionary<string, object?>>> AccountingClassifiedVouchersAsync(
+        DateTime from, DateTime to, string? reportClass, CancellationToken ct)
+    {
+        var sql = """
+            SELECT CAST(e.journal_entry_id AS TEXT) AS SourceId,
+                   COALESCE(e.source_doc_type, '') AS SourceType,
+                   COALESCE(e.source_doc_no, e.document_number, '') AS DocNo,
+                   e.entry_date AS DocDate,
+                   COALESCE(e.description, '') AS Description,
+                   c.transaction_nature AS Nature,
+                   c.report_class AS ReportClass,
+                   CASE WHEN e.reversal_of_entry_id IS NULL THEN 1 ELSE -1 END
+                       * COALESCE(SUM(COALESCE(l.base_debit, l.debit)), 0) AS Amount,
+                   COALESCE(e.currency_code, '') AS Currency,
+                   COALESCE(c.settlement_source_type, '') AS SettlementSourceType,
+                   COALESCE(c.settlement_source_number, '') AS SettlementSourceNumber
+            FROM journal_entries e
+            INNER JOIN companies co ON co.company_id = e.company_id
+            INNER JOIN journal_entry_classifications c
+                ON c.journal_entry_id = e.journal_entry_id AND c.company_id = e.company_id
+            INNER JOIN journal_entry_lines l ON l.journal_entry_id = e.journal_entry_id
+            WHERE co.company_code = $company
+              AND e.status IN (1, 2)
+              AND CAST(e.is_deleted AS TEXT) IN ('0', 'false')
+              AND e.source_doc_type IN ('RCV', 'PAY', 'JV')
+              AND e.entry_date >= $from AND e.entry_date <= $to
+              AND ($class = '' OR c.report_class = $class)
+            GROUP BY e.journal_entry_id, e.source_doc_type, e.source_doc_no, e.document_number,
+                     e.entry_date, e.description, c.transaction_nature, c.report_class,
+                     e.reversal_of_entry_id, e.currency_code,
+                     c.settlement_source_type, c.settlement_source_number
+            ORDER BY e.entry_date DESC, DocNo DESC;
+            """;
+        return await QueryAsync(sql, ct,
+            ("$company", Company),
+            ("$from", FmtDate(from)),
+            ("$to", FmtDate(to)),
+            ("$class", reportClass?.Trim() ?? string.Empty));
+    }
+
     // ---------------- Sales catalog (spec section 13 categories) ----------------
 
     /// <summary>Net sales per day/month/year from posted documents:
