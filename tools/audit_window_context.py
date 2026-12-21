@@ -2,7 +2,7 @@
 """
 ShouTech ERP - window shell-context audit.
 
-Enumerates every window class in app/Views and reports, per window:
+Enumerates every WPF window class in app source and reports, per window:
   * base class,
   * direction (RTL/LTR) source,
   * company-context source,
@@ -15,7 +15,7 @@ Usage:
     python3 tools/audit_window_context.py [--write-doc]
 
 With --write-doc, (re)generates docs/WinFieldAudit.md.
-Exit code is non-zero when a window-level LTR pin is found.
+Exit code is non-zero when a window-level direction pin, language-switch issue, or non-central inheritance is found.
 """
 
 import re
@@ -28,8 +28,8 @@ VIEWS = SRC / "Views"
 
 APPHOST_SVC = re.compile(r"AppHost\.(Journal|JournalStore|Projects|Assets|Reconciliation|AccountingStructure|DatabaseHealth|Budgets|Quality|Crm)\b")
 CLASS_RE = re.compile(
-    r"^\\s*(?:(?:public|internal|private|protected|abstract|sealed|static|partial|new|file)\\s+)*"
-    r"class\\s+(\\w+)(?:<[^>\\n]+>)?\\s*:\\s*([^\\{\\n]+)",
+    r"^\s*(?:(?:public|internal|private|protected|abstract|sealed|static|partial|new|file)\s+)*"
+    r"class\s+(\w+)(?:<[^>\n]+>)?\s*:\s*([^\{\n]+)",
     re.MULTILINE,
 )
 CENTRAL_WINDOW_BASES = {"BaseWin", "ShellWin", "ShellRibbonWin"}
