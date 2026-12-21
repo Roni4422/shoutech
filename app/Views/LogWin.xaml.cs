@@ -13,12 +13,12 @@ using WpfApp = System.Windows.Application;
 using ShouTech.Domain;
 namespace ShouTech.App.Views
 {
-    public partial class LogWin : ShellWin
+    public partial class LogWin : BaseWin
     {
         private readonly LogWinVM _viewModel;
         private bool _syncingPassword;
 
-        public LogWin()
+        public LogWin() : base(false)
         {
             _viewModel = new LogWinVM();
             _viewModel.LoginSucceeded += OnLoginSucceeded;
