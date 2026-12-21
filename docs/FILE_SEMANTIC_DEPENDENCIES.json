@@ -1,12 +1,12 @@
 {
   "schema_version": 3,
-  "generated_from_commit": "65d9c75dcf8e6f0d00edaab9eb0f98f2ca1b56ad",
+  "generated_from_commit": "20b10d0c1ffa053f0279f13171b90cb452a5c718",
   "analyzer": "Roslyn C# semantic symbol binding, WPF XAML class/resource/source references, and local C/C\u002B\u002B include resolution",
   "scope": {
-    "csharp_files": 540,
+    "csharp_files": 539,
     "xaml_files": 31,
     "native_files": 25,
-    "resolved_symbol_nodes": 644685,
+    "resolved_symbol_nodes": 644717,
     "csharp_files_included": "All tracked C# source files across the repository, including app/, src/, tests/, tools/, svc/, dev/ and root entry points. Historical archive snapshots and generated build output are excluded.",
     "limitation": "Best-effort cross-project Roslyn binding plus local C/C\u002B\u002B include resolution. Unresolved external/package/WPF symbols, project-specific build constants, conditional includes and compiler include paths may prevent some bindings. Reflection, runtime DI registration, generated code, dynamic resource keys and runtime-composed paths may be absent."
   },
@@ -1555,7 +1555,6 @@
       "app/Views/MatCard.xaml.cs",
       "app/Views/OptWin.cs",
       "app/Views/RptBase.cs",
-      "app/Views/ShellWin.cs",
       "app/Views/WhsWin.xaml.cs",
       "src/Dom/AppError.cs",
       "src/Dom/ErrorCodes.cs",
@@ -1858,10 +1857,10 @@
       "app/SvcApp/WinAct.cs",
       "app/UsrPref.cs",
       "app/Views/AppState.cs",
+      "app/Views/BaseWin.cs",
       "app/Views/InfoWin.cs",
       "app/Views/LogWin.xaml.cs",
       "app/Views/MWin.xaml.cs",
-      "app/Views/ShellWin.cs",
       "app/Views/StpWiz.xaml.cs",
       "app/VwMdl/MainShVM.cs",
       "src/Dom/AppError.cs",
@@ -2493,7 +2492,7 @@
       "app/SvcApp/ErrorCatalog.cs",
       "app/SvcApp/Localization.cs",
       "app/SvcApp/VisuId.cs",
-      "app/Views/ShellWin.cs",
+      "app/Views/BaseWin.cs",
       "src/Dom/ErrorCodes.cs"
     ],
     "app/Views/LicenseWin.cs": [
@@ -2527,9 +2526,9 @@
       "app/SvcApp/ShellContext.cs",
       "app/SvcApp/VisuId.cs",
       "app/Views/AppState.cs",
+      "app/Views/BaseWin.cs",
       "app/Views/MWin.xaml.cs",
       "app/Views/PosWin.cs",
-      "app/Views/ShellWin.cs",
       "app/VwMdl/LogWinVM.cs",
       "app/VwMdl/MainShVM.cs",
       "src/Dom/ErrorCodes.cs"
@@ -2740,7 +2739,6 @@
       "app/Views/MatCard.xaml.cs",
       "app/Views/MtDrW.xaml.cs",
       "app/Views/OptWin.cs",
-      "app/Views/ShellWin.cs",
       "app/Views/WhsWin.xaml.cs",
       "app/VwMdl/MainShVM.cs",
       "src/Dom/ErrorCodes.cs"
@@ -3490,9 +3488,6 @@
       "app/Views/BaseWin.cs",
       "src/Dom/ErrorCodes.cs"
     ],
-    "app/Views/ShellWin.cs": [
-      "app/SvcApp/ShellContext.cs"
-    ],
     "app/Views/SplWin.xaml.cs": [
       "App.xaml.cs",
       "app/AppConfig.cs",
@@ -3506,9 +3501,9 @@
       "app/SvcApp/Online.cs",
       "app/SvcApp/VisuId.cs",
       "app/UsrPref.cs",
+      "app/Views/BaseWin.cs",
       "app/Views/ComWin.xaml.cs",
       "app/Views/F2WinUi.cs",
-      "app/Views/ShellWin.cs",
       "app/Views/StpWiz.xaml.cs",
       "src/Dom/ErrorCodes.cs"
     ],
@@ -3527,8 +3522,8 @@
       "app/SvcApp/TaxEngine.cs",
       "app/SvcApp/VisuId.cs",
       "app/UsrPref.cs",
+      "app/Views/BaseWin.cs",
       "app/Views/ComWin.xaml.cs",
-      "app/Views/ShellWin.cs",
       "src/Dom/AppError.cs",
       "src/Dom/ErrorCodes.cs"
     ],
@@ -3646,7 +3641,7 @@
       "app/LocRes/Loc.cs",
       "app/SvcApp/Localization.cs",
       "app/SvcApp/VisuId.cs",
-      "app/Views/ShellWin.cs"
+      "app/Views/BaseWin.cs"
     ],
     "app/Views/UpdatesWin.cs": [
       "app/AppConfig.cs",
@@ -3667,7 +3662,7 @@
       "app/SvcApp/ErrorCatalog.cs",
       "app/SvcApp/Localization.cs",
       "app/SvcApp/VisuId.cs",
-      "app/Views/ShellWin.cs",
+      "app/Views/BaseWin.cs",
       "src/Dom/AppError.cs"
     ],
     "app/Views/WarrantyWin.cs": [
@@ -7979,7 +7974,6 @@
       "app/Views/InvoiceWin.cs",
       "app/Views/LogWin.xaml.cs",
       "app/Views/MWin.xaml.cs",
-      "app/Views/ShellWin.cs",
       "app/VwMdl/MainShVM.cs"
     ],
     "app/SvcApp/SrtRepo.cs": [
@@ -8488,6 +8482,7 @@
       "app/Views/ColChW.xaml.cs",
       "app/Views/ComIvW.cs",
       "app/Views/CommWin.cs",
+      "app/Views/ComWin.xaml.cs",
       "app/Views/ContractWin.cs",
       "app/Views/CrmAcW.cs",
       "app/Views/CrmCpW.cs",
@@ -8525,7 +8520,9 @@
       "app/Views/InvoiceWin.cs",
       "app/Views/ItemsGroupWin.xaml.cs",
       "app/Views/JrnWin.cs",
+      "app/Views/Lang.xaml.cs",
       "app/Views/LicenseWin.cs",
+      "app/Views/LogWin.xaml.cs",
       "app/Views/LookupSuggest.cs",
       "app/Views/LoyaltyWin.cs",
       "app/Views/MaintWin.cs",
@@ -8582,6 +8579,8 @@
       "app/Views/SalRpt.cs",
       "app/Views/SalRtW.cs",
       "app/Views/SerWin.xaml.cs",
+      "app/Views/SplWin.xaml.cs",
+      "app/Views/StpWiz.xaml.cs",
       "app/Views/SupAgingWin.cs",
       "app/Views/SupCmW.cs",
       "app/Views/SupportWin.cs",
@@ -8590,7 +8589,9 @@
       "app/Views/TaxReportWin.cs",
       "app/Views/TaxSetupWin.cs",
       "app/Views/ToolsWin.cs",
+      "app/Views/UnlW.cs",
       "app/Views/UpdatesWin.cs",
+      "app/Views/VendorPgWin.cs",
       "app/Views/WarrantyWin.cs",
       "app/Views/WhsWin.xaml.cs",
       "tests/Kern.Tests/MtDirTreeT.cs"
@@ -9268,17 +9269,6 @@
       "app/Views/MatCard.xaml.cs",
       "app/Views/SerWin.xaml",
       "app/Views/WhsWin.xaml.cs"
-    ],
-    "app/Views/ShellWin.cs": [
-      "app/Views/BaseWin.cs",
-      "app/Views/ComWin.xaml.cs",
-      "app/Views/Lang.xaml.cs",
-      "app/Views/LogWin.xaml.cs",
-      "app/Views/MWin.xaml.cs",
-      "app/Views/SplWin.xaml.cs",
-      "app/Views/StpWiz.xaml.cs",
-      "app/Views/UnlW.cs",
-      "app/Views/VendorPgWin.cs"
     ],
     "app/Views/SplWin.xaml.cs": [
       "App.xaml.cs",
@@ -13856,7 +13846,7 @@
     {
       "xaml_file": "app/Views/ComWin.xaml",
       "xaml_class": "ShouTech.App.Views.ComWin",
-      "root_element": "ShellWin",
+      "root_element": "BaseWin",
       "code_file": "app/Views/ComWin.xaml.cs",
       "code_files": [
         "app/Views/ComWin.xaml.cs"
@@ -13906,7 +13896,7 @@
     {
       "xaml_file": "app/Views/Lang.xaml",
       "xaml_class": "ShouTech.App.Views.Lang",
-      "root_element": "ShellWin",
+      "root_element": "BaseWin",
       "code_file": "app/Views/Lang.xaml.cs",
       "code_files": [
         "app/Views/Lang.xaml.cs"
@@ -13916,7 +13906,7 @@
     {
       "xaml_file": "app/Views/LogWin.xaml",
       "xaml_class": "ShouTech.App.Views.LogWin",
-      "root_element": "ShellWin",
+      "root_element": "BaseWin",
       "code_file": "app/Views/LogWin.xaml.cs",
       "code_files": [
         "app/Views/LogWin.xaml.cs"
@@ -14006,7 +13996,7 @@
     {
       "xaml_file": "app/Views/SplWin.xaml",
       "xaml_class": "ShouTech.App.Views.SplWin",
-      "root_element": "ShellWin",
+      "root_element": "BaseWin",
       "code_file": "app/Views/SplWin.xaml.cs",
       "code_files": [
         "app/Views/SplWin.xaml.cs"
@@ -14016,7 +14006,7 @@
     {
       "xaml_file": "app/Views/StpWiz.xaml",
       "xaml_class": "ShouTech.App.Views.StpWiz",
-      "root_element": "ShellWin",
+      "root_element": "BaseWin",
       "code_file": "app/Views/StpWiz.xaml.cs",
       "code_files": [
         "app/Views/StpWiz.xaml.cs"

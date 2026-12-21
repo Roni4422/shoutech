@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "65d9c75dcf8e6f0d00edaab9eb0f98f2ca1b56ad",
+  "generated_from_commit": "20b10d0c1ffa053f0279f13171b90cb452a5c718",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -55,10 +55,10 @@
     },
     {
       "path": ".github/workflows/windows-ci.yml",
-      "bytes": 8553,
-      "lines": 183,
-      "sha256": "b43038ee80121c20bc38501d020bbb46da2cdc940c2cb8edc3cb8ac95214c60d",
-      "git_blob": "570c58e85f3eddd1edd1a0c999111ed74a5adb91",
+      "bytes": 8432,
+      "lines": 181,
+      "sha256": "2b4cc5a9b6e6dfd535b0f6c16017eb2e8daa8df179f87741316d06cf03233220",
+      "git_blob": "4d8865bb5c57cd7c360ad85d0c9851ff9207996f",
       "role": "Automation workflow or YAML configuration",
       "area": "CI workflows and repository automation",
       "description": "Automation workflow or YAML configuration"
@@ -1515,10 +1515,10 @@
     },
     {
       "path": "app/SvcApp/ShellContext.cs",
-      "bytes": 19829,
-      "lines": 433,
-      "sha256": "ec998f66e8f4f046cc0fc036f717396c20297319c994f7043be1bd5bfebc395c",
-      "git_blob": "732a348fbd111e33fa00e3103c9778581fe4c9d9",
+      "bytes": 19925,
+      "lines": 434,
+      "sha256": "41fb9bb10490e824fc67154646ae2e80c752148e49291b968a69082a06b0c3cb",
+      "git_blob": "1f9bc90ab362f8b60713c3852e0f8f92638dc704",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "THE shell-context application point for every window in the application. Professional ERPs propagate the shell's live context to every window: language + direction, company, theme + accent, currency and number/date formats, and the current "
@@ -1855,13 +1855,13 @@
     },
     {
       "path": "app/Views/BaseWin.cs",
-      "bytes": 94661,
-      "lines": 2253,
-      "sha256": "1ecf420e58f2fc1883a3c9c1ec9a51b8ad0de611392fe605ed494f049a02a3e8",
-      "git_blob": "c4a714702b1aef882946c2c06d4d0a3ef47dfc24",
+      "bytes": 96210,
+      "lines": 2300,
+      "sha256": "95ba4b0abc200bec9d691c3c7f0f5be5e1d10d327fa791577a53a3513a01234f",
+      "git_blob": "51f406fcbaa41667fa3f1302d1b213e6fb89c946",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
-      "description": "Mandatory abstract base class for every secondary window in ShouTech ERP. Enforces the shell contract automatically for all derived windows: 1. Language - re-localizes live when the shell language changes. 2. Flow direction - RTL/LTR derive"
+      "description": "The main ERP shell uses RibbonWindow, so it shares the same shell-context contract through this specialized root while remaining in the BaseWin source."
     },
     {
       "path": "app/Views/BatSrW.cs",
@@ -2135,20 +2135,20 @@
     },
     {
       "path": "app/Views/ComWin.xaml",
-      "bytes": 43261,
+      "bytes": 43259,
       "lines": 755,
-      "sha256": "77ed193b94c6845c0ce61b7fc77c4dc7670c5bdfb7568d4079e0b1abc023bf56",
-      "git_blob": "2e6511a0f2ed58905b0d05cd260a99ebc4e5d0c3",
+      "sha256": "3dc59581c82cd9d100963aefb4abfe6e8beb13b4e3a015f57c35335167ea4bc5",
+      "git_blob": "c957523ddab6e0e5d9bf02aaf996005b0bb58049",
       "role": "WPF UI or resource markup",
       "area": "WPF windows, pages and module views",
       "description": "WPF markup for ShouTech.App.Views.ComWin"
     },
     {
       "path": "app/Views/ComWin.xaml.cs",
-      "bytes": 63225,
+      "bytes": 63238,
       "lines": 1402,
-      "sha256": "1830ce1b97b9754fdfddc6c9c6978d1809f18047e4d90db4b4adcf35ebd36530",
-      "git_blob": "3942bc29c9f37b0c3003a992cead579abe4f14c4",
+      "sha256": "dc0532beb5aa4e2b089620ed12df8578ada442d742e731f2a1213846efbf9f66",
+      "git_blob": "1b99e2829d89a4e3d65df01bd2eac44c80c5146d",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "The mode this window was opened in (Step 11 router identity: Startup company picker vs Management — the two are different surfaces and must never reactivate each other)."
@@ -2595,20 +2595,20 @@
     },
     {
       "path": "app/Views/Lang.xaml",
-      "bytes": 11956,
+      "bytes": 11954,
       "lines": 226,
-      "sha256": "f762d97294277d1a8aca2e30a27cd7f8b91c560b42b86e26694690d8893e40b2",
-      "git_blob": "292b276059b51f0c0229370b9cc887aaf409dae6",
+      "sha256": "2d3516ac4a8cc0968c1389e749a70ff753c75dafca84982b66993b4f3423722b",
+      "git_blob": "bb57e884f60b4cf8b54318c26d6c0bc8f0be4fc9",
       "role": "WPF UI or resource markup",
       "area": "WPF windows, pages and module views",
       "description": "WPF markup for ShouTech.App.Views.Lang"
     },
     {
       "path": "app/Views/Lang.xaml.cs",
-      "bytes": 5988,
+      "bytes": 6001,
       "lines": 163,
-      "sha256": "68a994d27892f7d913fd548a8570f62b54610b1b207c0573265424dff1e690c9",
-      "git_blob": "994c62a043eb783f53bfbeb521183fa654bd86ab",
+      "sha256": "5cfb3173ca08d949c2c461affdb6f3ee6eb1ddd28f89090d02dc893dc9e10f49",
+      "git_blob": "a5f626132e1bc7746e3e264040496ecf74476ad3",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "First-run language picker. The configured application default is preselected. Selecting Arabic previews full-window RTL; other languages use LTR."
@@ -2635,20 +2635,20 @@
     },
     {
       "path": "app/Views/LogWin.xaml",
-      "bytes": 17971,
+      "bytes": 17969,
       "lines": 287,
-      "sha256": "e0e024bbed5e113a14c04ae33a5cb74b0c902c8a52c7de23431080215cfdcd05",
-      "git_blob": "4b08d4152971aa44a41937617f179ad7434d1fc0",
+      "sha256": "dac895bfd818bcdad066d3b1895cb1f268c81fb4f6f02663bf2caf4d8a3f0a7a",
+      "git_blob": "674f66d98b295477a660845911abb520989ca8fb",
       "role": "WPF UI or resource markup",
       "area": "WPF windows, pages and module views",
       "description": "WPF markup for ShouTech.App.Views.LogWin"
     },
     {
       "path": "app/Views/LogWin.xaml.cs",
-      "bytes": 9462,
+      "bytes": 9475,
       "lines": 273,
-      "sha256": "1c669f04c2843bd4b64d8991eb0525653511e5c6cc37dcb9e7387ff3dbf6c924",
-      "git_blob": "dea44e14cd6822025d924126cec84366a81b73d1",
+      "sha256": "9366a584d031968adb5502a4ba83078c64cc5d251da51d1d30323598ef0b8da2",
+      "git_blob": "599d7d4fd171ee4d84bc8b19ce63100454340741",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Declares LogWin"
@@ -3334,51 +3334,41 @@
       "description": "Column definition for the search dialog."
     },
     {
-      "path": "app/Views/ShellWin.cs",
-      "bytes": 818,
-      "lines": 30,
-      "sha256": "b47787b507c65b26f6a3a9834d0be607c1da7d3b47c4f48661146adaea5eb9aa",
-      "git_blob": "a1a05b5a8bba1827b490cd86694c961e9b99a46f",
-      "role": "C# source; inspect declarations and callers for semantic impact",
-      "area": "WPF windows, pages and module views",
-      "description": "Shared root for secondary WPF windows that need the live ERP shell context without the work-window behavior supplied by BaseWin. Startup and transient windows derive from this type."
-    },
-    {
       "path": "app/Views/SplWin.xaml",
-      "bytes": 3590,
+      "bytes": 3588,
       "lines": 66,
-      "sha256": "a7f29e36daff006c3e47288bedaaedecd4bb10c069feb61b4791d183b1b8e8e9",
-      "git_blob": "9b30e17304b9720d59009384f77838bf3b76795d",
+      "sha256": "721c38fa462a45c96dffb8bbe5e705b419d47dace8857aa5b8efa2f55bb7452e",
+      "git_blob": "b2b159e162e9b675a7be393f0abc3669be60e10a",
       "role": "WPF UI or resource markup",
       "area": "WPF windows, pages and module views",
       "description": "WPF markup for ShouTech.App.Views.SplWin"
     },
     {
       "path": "app/Views/SplWin.xaml.cs",
-      "bytes": 18631,
+      "bytes": 18644,
       "lines": 481,
-      "sha256": "7b87943e92345a600ab5942d776f9b564a87015da1576df2bf1f325e0149f500",
-      "git_blob": "feadb19e95f8e40c7476f81db61f80eed06b85c5",
+      "sha256": "f342b4f588847b1cdb73091c2056dbcba01c9b645b4334e83464c0f585866af2",
+      "git_blob": "cf630dd80f6383ef944c5b6593ebf4f08646bc9b",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Declares SplWin"
     },
     {
       "path": "app/Views/StpWiz.xaml",
-      "bytes": 32298,
+      "bytes": 32296,
       "lines": 386,
-      "sha256": "a887fdb70c8acef6998f7aa470e8f97282917f03a8113f47bb64b4f523cfbd2f",
-      "git_blob": "18cce7fc31e81dd05de53426cfb08e1a7c7c9706",
+      "sha256": "1f21706f610408a0365ecebce2cf8b17c49eb9c0af13481c5c94e94f03592b2a",
+      "git_blob": "9a71ec006b994778cbf3282a73d7e50bddfc6dd4",
       "role": "WPF UI or resource markup",
       "area": "WPF windows, pages and module views",
       "description": "WPF markup for ShouTech.App.Views.StpWiz"
     },
     {
       "path": "app/Views/StpWiz.xaml.cs",
-      "bytes": 77574,
+      "bytes": 77587,
       "lines": 2215,
-      "sha256": "610990501cc5f1e73d8b01969fdf4062a4082bf9f504484b068d92b5f33f2b44",
-      "git_blob": "9eb368b062ebcdffbff7987bc0921168b0e693e2",
+      "sha256": "ca584d376fff98c87a5cfcfea65c7729da86f3746ad75ab2c6ff57b5fe27e534",
+      "git_blob": "faa8388e3ddfe7b3b9d6e7d91d7f7e74dfb89442",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Defines the available chart of accounts templates."
@@ -3465,10 +3455,10 @@
     },
     {
       "path": "app/Views/UnlW.cs",
-      "bytes": 4714,
+      "bytes": 4727,
       "lines": 133,
-      "sha256": "c467c691c1ed5661270e4907abcd87497ee5ca17cd32a13a6c363db79159af96",
-      "git_blob": "e810f6cbd02f4dce6e426ff07f110631fc3650c3",
+      "sha256": "9b8346c63ed37b5f57673bc27bd334def2a5b8cbb1966bbeadd2a8cb438aa87e",
+      "git_blob": "d4f3a6c097523da21d7d7b9b9f8dcc122f0c8396",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "The unlicensed startup message: the gate supplies the ACTUAL failure reason (expired/tampered/mismatched/no license — no generic dongle claim). Buttons: Contact us first (license window: activation request / license import), Trial second wh"
@@ -3485,10 +3475,10 @@
     },
     {
       "path": "app/Views/VendorPgWin.cs",
-      "bytes": 5423,
+      "bytes": 5436,
       "lines": 138,
-      "sha256": "3cef4beddb5c763a9cd2e0d3dfdf746a0c70b402135046582b8a74bb1e3a2e56",
-      "git_blob": "068d3765d5735a4f8072cc935069db97a0165c4f",
+      "sha256": "f1966855b57e44d489cd3e121b38f97f9c695ed93dc7e68261a3f68c0951dd4f",
+      "git_blob": "2ef7a611d4ac02ae6d783117363e65d5c073b010",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Vendor activation for the bundled PostgreSQL (owner rule 2026-12-02): the bundled database password is set only by ShouTech employees during installation/activation — a customer-set database password is dangerous. This window is reachable o"
@@ -4705,10 +4695,10 @@
     },
     {
       "path": "docs/FILE_DEPENDENCIES.json",
-      "bytes": 782910,
-      "lines": 18209,
-      "sha256": "48af543b74a49b2442df5f202056d98ed0a54585be630402214cafb49bf32827",
-      "git_blob": "15408dc32ea97f39cefb50ddadb2bdfb26737adc",
+      "bytes": 783159,
+      "lines": 18217,
+      "sha256": "585a01b3f46c61185b04864cb435c4f955d19501bba7181c3580df127ba95a77",
+      "git_blob": "d0c91947206776d5845000088febc8238f2531c5",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4717,8 +4707,8 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2671,
       "lines": 59,
-      "sha256": "2515e0f8728b7c9b4482824a9f32cf608ad129f0421b8cd28e49daf0bd65cdc0",
-      "git_blob": "378a5afae4b5be295c1ebc36d7aae71da5127c02",
+      "sha256": "ba8ba2e73208276a8b7bd43d3133fcb5f7544509b3709851dd5893ebfbadd029",
+      "git_blob": "618e1ec2c955083ccaee2a353bd1384afac027a9",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
@@ -4727,8 +4717,8 @@
       "path": "docs/FILE_INDEX.md",
       "bytes": 267033,
       "lines": 1050,
-      "sha256": "fe9e62f244c79c26a251fd6ee1235cba97f5661ec2b70f5ce546292c7b95794e",
-      "git_blob": "d793d09b85365e0eb632fb5f07780afb5a72817a",
+      "sha256": "ee8631f9c215b7403d374e62f1543a2ab0466988cec368b8f69918404db0eea6",
+      "git_blob": "adc5800ed52791e7d0dda04e8836b344446b409c",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
@@ -4737,8 +4727,8 @@
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "bytes": 439058,
       "lines": 14050,
-      "sha256": "5fa070553aa1d904eed78bec39ba8d27f17ba7436aff6f67e1bc8f37381e2a62",
-      "git_blob": "5df77dd767b8dd41a5521db50ea4fcf951be3d3b",
+      "sha256": "3c07528d97fc9d138cee07273b20fe9463313c8d235db5e9f271368910a25238",
+      "git_blob": "cbf09cd534c8f623b9d11f3704daa7f36f18ab43",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -5802,16 +5792,6 @@
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: Voucher and journal standards (ShouTech)"
-    },
-    {
-      "path": "docs/WINDOW_CONSOLIDATION.md",
-      "bytes": 8351,
-      "lines": 83,
-      "sha256": "7efe5301f9ea1ba7d520f67fb229c4b0ccfcb911f2b6e6baaf7202cd89ba25ff",
-      "git_blob": "dd9a7764b0d36249244445fb1bce66f2b80a9fdd",
-      "role": "Engineering or product documentation",
-      "area": "Architecture, engineering, product and user documentation",
-      "description": "Documentation: Window Consolidation Architecture"
     },
     {
       "path": "docs/WINDOW_PROPORTIONS.md",
@@ -8484,16 +8464,6 @@
       "description": "Developer automation or verification script"
     },
     {
-      "path": "tools/audit_window_context.py",
-      "bytes": 11627,
-      "lines": 250,
-      "sha256": "3648ac77e44379db9cf0bc53a0cb77a5d5a6d52af86a91dd13be59074f9fdefa",
-      "git_blob": "550c67b729b65e2627b861e97d58443b5b16d6ae",
-      "role": "Developer automation or verification script",
-      "area": "Developer tooling, migration runner and verification harnesses",
-      "description": "Developer automation or verification script"
-    },
-    {
       "path": "tools/BankT/BankHarness.csproj",
       "bytes": 966,
       "lines": 24,
@@ -9085,10 +9055,10 @@
     },
     {
       "path": "tools/rtl_audit.py",
-      "bytes": 38824,
-      "lines": 742,
-      "sha256": "b429195a5d33162ba7558800c8d0af94ce6055bb5ce13a51cea7b82437acfc8d",
-      "git_blob": "d4509896fdd69581d2b07468fc36c3ab63c1896f",
+      "bytes": 41888,
+      "lines": 819,
+      "sha256": "37649ef461f084f9653ec21cc33f04c112ccb74b3b921165cd62eb0529117d91",
+      "git_blob": "5ceb32deac86eda3366c5bda1d42ae0d12d3d278",
       "role": "Developer automation or verification script",
       "area": "Developer tooling, migration runner and verification harnesses",
       "description": "Developer automation or verification script"
@@ -9342,7 +9312,6 @@
       "docs/FILE_INDEX.md",
       "tests/Kern.Tests/Kern.Tests.csproj",
       "tools/audit_new_look.py",
-      "tools/audit_window_context.py",
       "tools/errcheck.py",
       "tools/erridx.py",
       "tools/FinT/FinHarness.csproj",
@@ -9656,21 +9625,17 @@
       "src/Infra/JrnRp.cs"
     ],
     "docs/BUILD_HR_DESIGN.md": [
-      "docs/ERROR_CATALOG.md",
-      "tools/audit_window_context.py"
+      "docs/ERROR_CATALOG.md"
     ],
     "docs/BUILD_MANUFACTURING.md": [
-      "docs/ERROR_CATALOG.md",
-      "tools/audit_window_context.py"
+      "docs/ERROR_CATALOG.md"
     ],
     "docs/BUILD_PHASEB_054.md": [
-      "docs/ERROR_CATALOG.md",
-      "tools/audit_window_context.py"
+      "docs/ERROR_CATALOG.md"
     ],
     "docs/BUILD_POS.md": [
       "docs/ERROR_CATALOG.md",
-      "docs/OPTWIN_SECTIONS.md",
-      "tools/audit_window_context.py"
+      "docs/OPTWIN_SECTIONS.md"
     ],
     "docs/CLEANUP_LOG.md": [
       "docs/ACCOUNTING_CHART_PERIODS_YEAR_CLOSE.md"
@@ -9930,7 +9895,6 @@
       "tests/Kern.Tests/UsrPfT.cs",
       "tests/Kern.Tests/ValEnT.cs",
       "tests/Kern.Tests/WthTxT.cs",
-      "tools/audit_window_context.py",
       "tools/btncheck.py",
       "tools/devfence.py",
       "tools/engcheck.py",
@@ -10265,7 +10229,6 @@
       "app/Views/SalRtW.cs",
       "app/Views/SerWin.xaml",
       "app/Views/SerWin.xaml.cs",
-      "app/Views/ShellWin.cs",
       "app/Views/SplWin.xaml",
       "app/Views/SplWin.xaml.cs",
       "app/Views/StpWiz.xaml",
@@ -10508,7 +10471,6 @@
       "docs/usr.md",
       "docs/VISUAL_PASS.md",
       "docs/VOUCHER_STANDARDS.md",
-      "docs/WINDOW_CONSOLIDATION.md",
       "docs/WINDOW_PROPORTIONS.md",
       "docs/WINDOW_STATE.md",
       "docs/WinFieldAudit.md",
@@ -10772,7 +10734,6 @@
       "tests/Kern.Tests/WthTxT.cs",
       "tools/audit_new_look.py",
       "tools/audit_schedules.py",
-      "tools/audit_window_context.py",
       "tools/BankT/BankHarness.csproj",
       "tools/BankT/Program.cs",
       "tools/BinT/BinHarness.csproj",
@@ -11209,7 +11170,6 @@
       "app/Views/SalRtW.cs",
       "app/Views/SerWin.xaml",
       "app/Views/SerWin.xaml.cs",
-      "app/Views/ShellWin.cs",
       "app/Views/SplWin.xaml",
       "app/Views/SplWin.xaml.cs",
       "app/Views/StpWiz.xaml",
@@ -11452,7 +11412,6 @@
       "docs/usr.md",
       "docs/VISUAL_PASS.md",
       "docs/VOUCHER_STANDARDS.md",
-      "docs/WINDOW_CONSOLIDATION.md",
       "docs/WINDOW_PROPORTIONS.md",
       "docs/WINDOW_STATE.md",
       "docs/WinFieldAudit.md",
@@ -11716,7 +11675,6 @@
       "tests/Kern.Tests/WthTxT.cs",
       "tools/audit_new_look.py",
       "tools/audit_schedules.py",
-      "tools/audit_window_context.py",
       "tools/BankT/BankHarness.csproj",
       "tools/BankT/Program.cs",
       "tools/BinT/BinHarness.csproj",
@@ -12084,7 +12042,6 @@
       "app/Views/SalRtW.cs",
       "app/Views/SerWin.xaml",
       "app/Views/SerWin.xaml.cs",
-      "app/Views/ShellWin.cs",
       "app/Views/SplWin.xaml",
       "app/Views/SplWin.xaml.cs",
       "app/Views/StpWiz.xaml",
@@ -12447,11 +12404,9 @@
     "docs/FIX_PHASE_STEP1.md": [
       "docs/ERROR_CATALOG.md",
       "docs/WINDOW_PROPORTIONS.md",
-      "tools/audit_window_context.py",
       "tools/verify_screenfit.py"
     ],
     "docs/FIX_POSCHECKOUT_MINIMUM.md": [
-      "tools/audit_window_context.py",
       "tools/verify_screenfit.py"
     ],
     "docs/GCC_REGULATORY_COMPLIANCE_ARCHITECTURE.md": [
@@ -12471,9 +12426,6 @@
       "cfg/appset.json",
       "docs/ERROR_CATALOG.md",
       "docs/TELEMETRY_BACKUP_STUDY.md"
-    ],
-    "docs/MATCARD_FIXES.md": [
-      "tools/audit_window_context.py"
     ],
     "docs/MERGE_BATCH1_FOUNDATION.md": [
       "docs/FILE_ABBR.md"
@@ -12536,8 +12488,7 @@
       "src/Dom/ProtPack.cs"
     ],
     "docs/PURCHASE_CYCLE_COMPLETION.md": [
-      "src/Infra/Withholding.cs",
-      "tools/audit_window_context.py"
+      "src/Infra/Withholding.cs"
     ],
     "docs/PURCHASE_TO_PAY_CYCLE.md": [
       "src/Infra/GlPosting.cs",
@@ -12553,8 +12504,7 @@
       "docs/POS_FAMILY.md",
       "docs/RIBBON_AUDIT.md",
       "docs/RTL_MIRROR_AUDIT.md",
-      "docs/USER_GUIDE_EN.md",
-      "tools/audit_window_context.py"
+      "docs/USER_GUIDE_EN.md"
     ],
     "docs/REFACTOR.md": [
       "app/Themes/VisuId.xaml",
@@ -12586,8 +12536,7 @@
       "docs/GRID_PROGRAM.md",
       "docs/R4_STUDY.md",
       "docs/R5_STUDY.md",
-      "docs/ribbon_census.tsv",
-      "tools/audit_window_context.py"
+      "docs/ribbon_census.tsv"
     ],
     "docs/RIBBON_COMPLETION_INVENTORY.md": [
       "docs/COMPETITIVE_GAP_ASSESSMENT_2026-11-21.md",
@@ -12603,13 +12552,11 @@
     ],
     "docs/RTL_MIRROR_AUDIT.md": [
       "tools/audit_new_look.py",
-      "tools/audit_window_context.py",
       "tools/rtl_audit.py",
       "tools/verify_screenfit.py"
     ],
     "docs/SALES_CYCLE_UPGRADE.md": [
       "docs/STOCK_RESERVATION_STUDY.md",
-      "tools/audit_window_context.py",
       "tools/verify_screenfit.py"
     ],
     "docs/SALE_PHASE_2026-12-09.md": [
@@ -12642,8 +12589,7 @@
       "docs/FILE_ABBR.md"
     ],
     "docs/STARTUP_PERF_STUDY.md": [
-      "cfg/appset.json",
-      "tools/audit_window_context.py"
+      "cfg/appset.json"
     ],
     "docs/STOCK_RESERVATION_STUDY.md": [
       "tests/Kern.Tests/Kern.Tests.csproj",
@@ -12689,19 +12635,9 @@
       "docs/DOCUMENT_NUMBERING.md",
       "src/Infra/GlPosting.cs"
     ],
-    "docs/WINDOW_CONSOLIDATION.md": [
-      "tools/audit_window_context.py"
-    ],
-    "docs/WINDOW_PROPORTIONS.md": [
-      "tools/audit_window_context.py"
-    ],
     "docs/WinFieldAudit.md": [
       "docs/SCHEMA_AUDIT_PHASE1.md",
-      "tools/audit_window_context.py",
       "tools/schema_audit.py"
-    ],
-    "docs/ZERO_WARNING_CLEANUP.md": [
-      "tools/audit_window_context.py"
     ],
     "docs/new_look_coverage.tsv": [
       "app/SvcApp/DlgSvc.cs",
@@ -13036,11 +12972,6 @@
     ],
     "tools/audit_new_look.py": [
       "docs/NEW_LOOK_STUDY.md"
-    ],
-    "tools/audit_window_context.py": [
-      "app/SvcApp/ShellContext.cs",
-      "app/Views/InvoiceWin.cs",
-      "docs/WinFieldAudit.md"
     ],
     "tools/devfence.py": [
       "cfg/appset.json"
@@ -13797,8 +13728,7 @@
     "app/SvcApp/ShellContext.cs": [
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md",
-      "docs/FILE_SEMANTIC_DEPENDENCIES.json",
-      "tools/audit_window_context.py"
+      "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "app/SvcApp/SrtRepo.cs": [
       "docs/FILE_DEPENDENCIES.json",
@@ -14428,8 +14358,7 @@
       "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "docs/new_look_coverage.tsv",
       "docs/REFACTOR.md",
-      "docs/UI_UPGRADE_STUDY.md",
-      "tools/audit_window_context.py"
+      "docs/UI_UPGRADE_STUDY.md"
     ],
     "app/Views/ItemsGroupWin.xaml": [
       "docs/FILE_DEPENDENCIES.json",
@@ -14912,11 +14841,6 @@
       "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "docs/new_look_coverage.tsv"
-    ],
-    "app/Views/ShellWin.cs": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
-      "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "app/Views/SplWin.xaml": [
       "docs/FILE_DEPENDENCIES.json",
@@ -16204,10 +16128,6 @@
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md"
     ],
-    "docs/WINDOW_CONSOLIDATION.md": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md"
-    ],
     "docs/WINDOW_PROPORTIONS.md": [
       "app/SvcApp/VisuId.cs",
       "app/Themes/VisuId.xaml",
@@ -16230,8 +16150,7 @@
       "app/SvcApp/ShellContext.cs",
       "docs/FILE_ABBR.md",
       "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
-      "tools/audit_window_context.py"
+      "docs/FILE_INDEX.md"
     ],
     "docs/ZERO_WARNING_CLEANUP.md": [
       "docs/FILE_DEPENDENCIES.json",
@@ -18086,29 +18005,6 @@
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md",
       "docs/SCHEDULES_STUDY.md"
-    ],
-    "tools/audit_window_context.py": [
-      ".github/workflows/windows-ci.yml",
-      "docs/BUILD_HR_DESIGN.md",
-      "docs/BUILD_MANUFACTURING.md",
-      "docs/BUILD_PHASEB_054.md",
-      "docs/BUILD_POS.md",
-      "docs/FILE_ABBR.md",
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
-      "docs/FIX_PHASE_STEP1.md",
-      "docs/FIX_POSCHECKOUT_MINIMUM.md",
-      "docs/MATCARD_FIXES.md",
-      "docs/PURCHASE_CYCLE_COMPLETION.md",
-      "docs/REDUCE_PLAN.md",
-      "docs/RIBBON_AUDIT.md",
-      "docs/RTL_MIRROR_AUDIT.md",
-      "docs/SALES_CYCLE_UPGRADE.md",
-      "docs/STARTUP_PERF_STUDY.md",
-      "docs/WINDOW_CONSOLIDATION.md",
-      "docs/WINDOW_PROPORTIONS.md",
-      "docs/WinFieldAudit.md",
-      "docs/ZERO_WARNING_CLEANUP.md"
     ],
     "tools/btncheck.py": [
       "docs/FILE_ABBR.md",
