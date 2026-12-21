@@ -245,13 +245,22 @@
                         <ListBox x:Name="ExportItemsList"
                                  Grid.Row="3"
                                  Style="{DynamicResource VisuListBoxStyle}"
-                                 DisplayMemberPath="DisplayName"
                                  SelectionMode="Extended"
                                  SelectionChanged="ExportItemsList_SelectionChanged"
                                  MinHeight="250"
                                  FontSize="13"
                                  HorizontalContentAlignment="Stretch"
-                                 ScrollViewer.VerticalScrollBarVisibility="Auto"/>
+                                 ScrollViewer.VerticalScrollBarVisibility="Auto">
+                            <ListBox.ItemTemplate>
+                                <DataTemplate>
+                                    <TextBlock Text="{Binding DisplayName}"
+                                               FontSize="13"
+                                               TextWrapping="Wrap"
+                                               VerticalAlignment="Center"
+                                               Margin="6,4"/>
+                                </DataTemplate>
+                            </ListBox.ItemTemplate>
+                        </ListBox>
                         <Grid x:Name="DatasetPasswordGrid" Grid.Row="4" Margin="0,8,0,0" Visibility="Collapsed">
                             <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
                             <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
