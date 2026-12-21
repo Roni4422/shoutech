@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "c21b872a10d221f929e40fae4932c9373285a974",
+  "generated_from_commit": "76ab3789c7be5f7412548ab6d1093f7844f68a01",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -1415,10 +1415,10 @@
     },
     {
       "path": "app/SvcApp/Rpt.cs",
-      "bytes": 255818,
-      "lines": 4523,
-      "sha256": "13b51f936041e2c623d951b4b17640baa0f08ca6c471f13b7a833dade49c37e8",
-      "git_blob": "06cd6b5d65be53648419c9cf6161a5f605b9c6e9",
+      "bytes": 262404,
+      "lines": 4629,
+      "sha256": "437ddb87240a4a1625600dc3ac2f833706e7c4fcde47c2be1a25536df346c2a4",
+      "git_blob": "5b50273151eb54ed362e3f7744d397665a003466",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Sales report filter set (S2-R1): master codes collected by the Customer/Rep/CostCenter/Currency filter kinds; null/empty means \"all\". Customer matches sales_documents.party_code, Currency matches currency_code; Rep and CostCenter match the "
@@ -3675,10 +3675,10 @@
     },
     {
       "path": "dba/mig/checksums.json",
-      "bytes": 127187,
-      "lines": 2762,
-      "sha256": "a3f3943bbecfd2fd3f96df7a80bc804805e3e411f51795cca489c76f87908f11",
-      "git_blob": "219e166960d55bfc52ded3b1924a5b204f0bd617",
+      "bytes": 127649,
+      "lines": 2768,
+      "sha256": "b2c2aba323207ec6677b30d02714a1c1382569befb1067a59ef0f408bf7b6715",
+      "git_blob": "d8fab6666b268319e80009e11337bc9fccbd96f2",
       "role": "Structured configuration, localization, or data",
       "area": "Canonical database definitions and forward-only migrations",
       "description": "Structured configuration, localization, or data"
@@ -4695,10 +4695,10 @@
     },
     {
       "path": "docs/FILE_DEPENDENCIES.json",
-      "bytes": 776361,
-      "lines": 18075,
-      "sha256": "4feed8bdbdc4d9f5e9e1551727264427ac434357544325df7c923a6d7859e2e9",
-      "git_blob": "f71ce3650d68140a9cdd5b0008a3a9d4bc115e96",
+      "bytes": 780201,
+      "lines": 18157,
+      "sha256": "801b05af929ca622fdd63702a2c69a6933ed195d782f063e605bc5b728f315bd",
+      "git_blob": "b1e86a5c5b105b9e640b0c7d581d826dbe3f13bb",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4707,28 +4707,28 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2671,
       "lines": 59,
-      "sha256": "9589e908aa75603a1c51b87acb1aa6d961871062313722740e9eba27b6365513",
-      "git_blob": "1487ebbba5b61a39f92199c66ae063fb411e830e",
+      "sha256": "9d5be744bca52c986755178c434eecbc984bba0e2b4f39d88f5d12f73713ad4c",
+      "git_blob": "eec674e925905a50b19eadffdadf42579ef935f8",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
     },
     {
       "path": "docs/FILE_INDEX.md",
-      "bytes": 265361,
-      "lines": 1043,
-      "sha256": "5300f59b1ddc994de831e6fe15e0dbe53f5e165ac241f244e29289f34e77f43a",
-      "git_blob": "a5823b6f61693074c4004a532cc16acb2a42fe5c",
+      "bytes": 266702,
+      "lines": 1049,
+      "sha256": "ed949ea5af11daa9f0de34f82b4d9bf756c2d639dfc0e46081f424844d345019",
+      "git_blob": "a002b6207954ca87fa4582d43103b53af33218e6",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
     },
     {
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
-      "bytes": 437750,
-      "lines": 14012,
-      "sha256": "2f6e702c1d457822796a12ea4599deb13361981be917723c100ba7ddbbe1efb0",
-      "git_blob": "9211a60823933e61729c2830e9c303af752f96ed",
+      "bytes": 438258,
+      "lines": 14024,
+      "sha256": "63e993d66cc63a257cc881ab2428bdd7a5b1f4f06d7e64d0c53ad25ee86e0f20",
+      "git_blob": "0347d286963055ee742f8568463ca08af69b7314",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -5575,10 +5575,10 @@
     },
     {
       "path": "docs/SOURCE_AWARE_ACCOUNTING_CLASSIFICATION.md",
-      "bytes": 3126,
-      "lines": 49,
-      "sha256": "28a1d4c226694b20fe1736d27da153ee86c48b557e98c75a669da0858bb496cb",
-      "git_blob": "b1864aef03ce48644fb7f19bda7e3749b525a24c",
+      "bytes": 4998,
+      "lines": 64,
+      "sha256": "089fc35e18bb8333f3609b3a7c5a1a029d5dcd7c06a9ed01150d7902c15c36f1",
+      "git_blob": "2a14f9ed337d14750f804455441422801279429e",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: Source-aware accounting classification"
@@ -7265,10 +7265,10 @@
     },
     {
       "path": "src/Infra/JrnRp.cs",
-      "bytes": 92138,
-      "lines": 1400,
-      "sha256": "b0e9b5f72bfa5a5ba28df95e9ad1bccc158b2462be882d122306dac4a4a01252",
-      "git_blob": "325e6de8ac0534e8c3b5f68550955f7ddc1e021e",
+      "bytes": 92046,
+      "lines": 1396,
+      "sha256": "9e2a25c64c875e89b02b6ff6014f453fba6d1fd520e696e9accc57e173172bd4",
+      "git_blob": "f521b77e78a8a1e587de5ba04097855904c0781b",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Database providers and infrastructure adapters",
       "description": "Provider-neutral journal persistence for the supported SQLite and PostgreSQL engines."
@@ -7615,10 +7615,10 @@
     },
     {
       "path": "tests/Kern.Tests/AccountingTransactionClassifierTests.cs",
-      "bytes": 5153,
-      "lines": 137,
-      "sha256": "7f050c2bde5b421ff47a9d8429159a2dc6eefba9e7788cd70fbc1240c1042ac9",
-      "git_blob": "3f82c1265a897fa4243d27a084dec3b3999f499e",
+      "bytes": 6894,
+      "lines": 184,
+      "sha256": "5d4b9554c5a6de52d6943a31b6c7eaebb28f5a946a27fe748ec4a7f814a6c5ee",
+      "git_blob": "56762ba097c18e711297fb507844a54d5fe9e822",
       "role": "Automated test coverage; C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Declares AccountingTransactionClassifierTests"
@@ -8535,10 +8535,10 @@
     },
     {
       "path": "tools/bundle_migrations.py",
-      "bytes": 15125,
+      "bytes": 15136,
       "lines": 352,
-      "sha256": "dd54f13dee5a38b0eeb831a9c634818098a09dc71d7c96883adb1651a3f69b53",
-      "git_blob": "cb0a3620ab448e118f2e3809ff935bbe1d03f97c",
+      "sha256": "cd96685322c02958d8130e5afba3726de49d4373b680509cda97e698c82175b7",
+      "git_blob": "c909b78b58d87be3299bdf8a9d26c0c088eda8aa",
       "role": "Developer automation or verification script",
       "area": "Developer tooling, migration runner and verification harnesses",
       "description": "Developer automation or verification script"
@@ -10321,6 +10321,12 @@
       "dba/mig/source/168_journal_performance_index.sqlite.sql",
       "dba/mig/source/169_pos_invoice_lookup_index.postgresql.sql",
       "dba/mig/source/169_pos_invoice_lookup_index.sqlite.sql",
+      "dba/mig/source/170_source_aware_accounting_classification.postgresql.sql",
+      "dba/mig/source/170_source_aware_accounting_classification.sqlite.sql",
+      "dba/mig/source/171_backfill_source_aware_accounting_classification.postgresql.sql",
+      "dba/mig/source/171_backfill_source_aware_accounting_classification.sqlite.sql",
+      "dba/mig/source/172_backfill_ast_dep_classification.postgresql.sql",
+      "dba/mig/source/172_backfill_ast_dep_classification.sqlite.sql",
       "dba/mig/sqlite/acc.sql",
       "dba/mig/sqlite/card.sql",
       "dba/mig/sqlite/hr.sql",
@@ -11258,6 +11264,12 @@
       "dba/mig/source/168_journal_performance_index.sqlite.sql",
       "dba/mig/source/169_pos_invoice_lookup_index.postgresql.sql",
       "dba/mig/source/169_pos_invoice_lookup_index.sqlite.sql",
+      "dba/mig/source/170_source_aware_accounting_classification.postgresql.sql",
+      "dba/mig/source/170_source_aware_accounting_classification.sqlite.sql",
+      "dba/mig/source/171_backfill_source_aware_accounting_classification.postgresql.sql",
+      "dba/mig/source/171_backfill_source_aware_accounting_classification.sqlite.sql",
+      "dba/mig/source/172_backfill_ast_dep_classification.postgresql.sql",
+      "dba/mig/source/172_backfill_ast_dep_classification.sqlite.sql",
       "dba/mig/sqlite/acc.sql",
       "dba/mig/sqlite/card.sql",
       "dba/mig/sqlite/hr.sql",
@@ -15246,6 +15258,30 @@
       "docs/FILE_INDEX.md"
     ],
     "dba/mig/source/169_pos_invoice_lookup_index.sqlite.sql": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md"
+    ],
+    "dba/mig/source/170_source_aware_accounting_classification.postgresql.sql": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md"
+    ],
+    "dba/mig/source/170_source_aware_accounting_classification.sqlite.sql": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md"
+    ],
+    "dba/mig/source/171_backfill_source_aware_accounting_classification.postgresql.sql": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md"
+    ],
+    "dba/mig/source/171_backfill_source_aware_accounting_classification.sqlite.sql": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md"
+    ],
+    "dba/mig/source/172_backfill_ast_dep_classification.postgresql.sql": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md"
+    ],
+    "dba/mig/source/172_backfill_ast_dep_classification.sqlite.sql": [
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md"
     ],
