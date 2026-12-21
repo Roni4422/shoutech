@@ -11,7 +11,7 @@ using WpfApp = System.Windows.Application;
 using ShouTech.Domain;
 namespace ShouTech.App.Views
 {
-    public partial class SplWin : ShellWin
+    public partial class SplWin : BaseWin
     {
         private static readonly string[] RequiredBinaries =
         {
@@ -29,7 +29,7 @@ namespace ShouTech.App.Views
         private bool _started;
         private bool? _hasCompaniesAtStartup;
 
-        public SplWin()
+        public SplWin() : base(false)
         {
             InitializeComponent();
             _userPreferences = (WpfApp.Current as ShouTech.App.App)?.StartupPreferences ?? UsrPref.Load();
