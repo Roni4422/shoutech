@@ -6811,6 +6811,7 @@
     "SettlementSource": "Mutabakat kaynağı",
     "Sales": "Satışlar",
     "Purchases": "Satın almalar",
-    "Settlement": "Mutabakat"
+    "Settlement": "Mutabakat",
+    "DirectCashSales": "Doğrudan nakit satışlar (kalemlendirilmemiş)"
   }
 }

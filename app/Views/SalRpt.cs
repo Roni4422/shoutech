@@ -73,6 +73,7 @@ public sealed class SalPeriodWin : RptBase
             new() { Key = "DocCount", HeaderTextKey = "Reports.Col.DocCount", Type = RptColType.WholeNumber, Width = 100 },
             new() { Key = "Invoiced", HeaderTextKey = "Reports.Col.Invoiced", Type = RptColType.Money, Width = 130, Format = "N2" },
             new() { Key = "Returns", HeaderTextKey = "Reports.Col.Returns", Type = RptColType.Money, Width = 130, Format = "N2" },
+            new() { Key = "DirectCashSales", HeaderTextKey = "AccountingClassification.DirectCashSales", Type = RptColType.Money, Width = 150, Format = "N2" },
             new() { Key = "Net", HeaderTextKey = "Reports.Col.Net", Type = RptColType.Money, Width = 140, Format = "N2" },
         },
         Filters = new RptFlt[]
@@ -128,6 +129,10 @@ public sealed class SalByCustWin : RptBase
         var raw = await RptQuery.SalesByPartyAsync(from, to, SalRptUtil.SalFltFrom(filters), ct);
         var def = BuildDefinition();
         var rows = RptWinUtil.Map(raw, def.Columns);
+        foreach (var row in rows)
+            if (string.Equals(Convert.ToString(row.GetValueOrDefault("PartyCode"), CultureInfo.InvariantCulture), "CASHBOOK", StringComparison.OrdinalIgnoreCase)
+                && row is Dictionary<string, object?> mapped)
+                mapped["PartyName"] = T("AccountingClassification.DirectCashSales");
         return new RptData { Columns = def.Columns, Rows = rows, Totals = RptWinUtil.SumTotals(rows, def.Columns, T("Reports.Totals"), "PartyName") };
     }
 }
@@ -157,6 +162,10 @@ public sealed class SalByWhWin : RptBase
         var raw = await RptQuery.SalesByWarehouseAsync(from, to, SalRptUtil.SalFltFrom(filters), ct);
         var def = BuildDefinition();
         var rows = RptWinUtil.Map(raw, def.Columns);
+        foreach (var row in rows)
+            if (string.Equals(Convert.ToString(row.GetValueOrDefault("WarehouseCode"), CultureInfo.InvariantCulture), "CASHBOOK", StringComparison.OrdinalIgnoreCase)
+                && row is Dictionary<string, object?> mapped)
+                mapped["WarehouseName"] = T("AccountingClassification.DirectCashSales");
         return new RptData { Columns = def.Columns, Rows = rows, Totals = RptWinUtil.SumTotals(rows, def.Columns, T("Reports.Totals"), "WarehouseName") };
     }
 }
@@ -291,6 +300,10 @@ public sealed class SalByGroupWin : RptBase
         var raw = await RptQuery.SalesByGroupAsync(from, to, SalRptUtil.SalFltFrom(filters), ct);
         var def = BuildDefinition();
         var rows = RptWinUtil.Map(raw, def.Columns);
+        foreach (var row in rows)
+            if (string.Equals(Convert.ToString(row.GetValueOrDefault("GroupCode"), CultureInfo.InvariantCulture), "CASHBOOK", StringComparison.OrdinalIgnoreCase)
+                && row is Dictionary<string, object?> mapped)
+                mapped["GroupName"] = T("AccountingClassification.DirectCashSales");
         return new RptData { Columns = def.Columns, Rows = rows, Totals = RptWinUtil.SumTotals(rows, def.Columns, T("Reports.Totals"), "GroupName") };
     }
 }

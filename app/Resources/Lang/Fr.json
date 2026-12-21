@@ -6811,6 +6811,7 @@
     "SettlementSource": "Référence du règlement",
     "Sales": "Ventes",
     "Purchases": "Achats",
-    "Settlement": "Règlement"
+    "Settlement": "Règlement",
+    "DirectCashSales": "Ventes au comptant directes (non détaillées)"
   }
 }

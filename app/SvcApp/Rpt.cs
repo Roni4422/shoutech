@@ -3479,7 +3479,7 @@ public static class RptQuery
             rows.Add(new Dictionary<string, object?>(StringComparer.Ordinal)
             {
                 ["PartyCode"] = "",
-                ["PartyName"] = "Direct cashbook sales (unassigned)",
+                ["PartyName"] = "AccountingClassification.DirectCashSales",
                 ["Actual"] = cashTotal
             });
         }
@@ -3577,12 +3577,12 @@ public static class RptQuery
             {
                 row = new Dictionary<string, object?>(StringComparer.Ordinal)
                 {
-                    ["Period"] = key, ["DocCount"] = 0, ["Invoiced"] = 0m, ["Returns"] = 0m, ["Net"] = 0m
+                    ["Period"] = key, ["DocCount"] = 0, ["Invoiced"] = 0m, ["Returns"] = 0m, ["DirectCashSales"] = 0m, ["Net"] = 0m
                 };
                 combined[key] = row;
             }
             row["DocCount"] = Convert.ToInt32(row["DocCount"], CultureInfo.InvariantCulture) + count;
-            row["Invoiced"] = Convert.ToDecimal(row["Invoiced"], CultureInfo.InvariantCulture) + amount;
+            row["DirectCashSales"] = Convert.ToDecimal(row.GetValueOrDefault("DirectCashSales"), CultureInfo.InvariantCulture) + amount;
             row["Net"] = Convert.ToDecimal(row["Net"], CultureInfo.InvariantCulture) + amount;
         }
         return combined.Values.OrderBy(row => Convert.ToString(row["Period"], CultureInfo.InvariantCulture), StringComparer.Ordinal).ToList();
@@ -3626,9 +3626,9 @@ public static class RptQuery
             rows.Add(new Dictionary<string, object?>(StringComparer.Ordinal)
             {
                 ["WarehouseCode"] = "CASHBOOK",
-                ["WarehouseName"] = "Direct cashbook sales (unassigned warehouse)",
+                ["WarehouseName"] = "AccountingClassification.DirectCashSales",
                 ["DocCount"] = cashCount,
-                ["Subtotal"] = cashTotal,
+                ["Subtotal"] = 0m,
                 ["Tax"] = 0m,
                 ["Total"] = cashTotal
             });
@@ -3690,7 +3690,7 @@ public static class RptQuery
             rows.Add(new Dictionary<string, object?>(StringComparer.Ordinal)
             {
                 ["GroupCode"] = "CASHBOOK",
-                ["GroupName"] = "Direct cashbook sales (non-itemized)",
+                ["GroupName"] = "AccountingClassification.DirectCashSales",
                 ["DocCount"] = cashCount,
                 ["Qty"] = 0m,
                 ["Subtotal"] = cashTotal,

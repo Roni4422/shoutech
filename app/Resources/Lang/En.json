@@ -6794,6 +6794,7 @@
     "SettlementSource": "Settlement source",
     "Sales": "Sales",
     "Purchases": "Purchases",
-    "Settlement": "Settlement"
+    "Settlement": "Settlement",
+    "DirectCashSales": "Direct cash sales (non-itemized)"
   }
 }

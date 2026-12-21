@@ -6896,6 +6896,7 @@
     "SettlementSource": "مرجع التسوية",
     "Sales": "المبيعات",
     "Purchases": "المشتريات",
-    "Settlement": "تسوية"
+    "Settlement": "تسوية",
+    "DirectCashSales": "مبيعات نقدية مباشرة (غير مفصلة)"
   }
 }
