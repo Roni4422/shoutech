@@ -3495,7 +3495,8 @@ public static class RptQuery
         DateTime from, DateTime to, string? reportClass, CancellationToken ct)
     {
         var sql = """
-            SELECT CAST(e.journal_entry_id AS TEXT) AS SourceId,
+            SELECT CASE WHEN e.reversal_of_entry_id IS NULL THEN CAST(e.journal_entry_id AS TEXT)
+                        ELSE CAST(e.reversal_of_entry_id AS TEXT) END AS SourceId,
                    COALESCE(e.source_doc_type, '') AS SourceType,
                    COALESCE(e.source_doc_no, e.document_number, '') AS DocNo,
                    e.entry_date AS DocDate,
