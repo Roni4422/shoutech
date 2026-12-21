@@ -178,6 +178,10 @@ public sealed class PayRecWin : BaseWin
         docPanel.Children.Add(_docsHeader);
         ConfigureGrid(_docGrid);
         _docGrid.IsReadOnly = false;
+        // The allocation plan has editable amount cells: use cell selection
+        // there, while the adjacent payment source list remains full-row.
+        _docGrid.SelectionMode = DataGridSelectionMode.Single;
+        _docGrid.SelectionUnit = DataGridSelectionUnit.CellOrRowHeader;
         _docGrid.Columns.Add(TextCol("PaymentReconciliation.DocNo", nameof(DocAllocRow.DocNo), 90));
         _docGrid.Columns.Add(TextCol("PaymentReconciliation.Date", nameof(DocAllocRow.DocDate), 90, center: true));
         _docGrid.Columns.Add(TextCol("PaymentReconciliation.DueDate", nameof(DocAllocRow.DueDate), 90, center: true));
