@@ -152,6 +152,19 @@ public sealed class PurchaseRequisitionWin : BaseWin
                 line.MaterialCode = string.Empty;
                 line.Unit = string.Empty;
             }
+            else if (ParseLong(line.MaterialId) is long materialId)
+            {
+                var linkedMaterial = MatRepo.LoadById(materialId);
+                if (linkedMaterial is null
+                    || !string.Equals(linkedMaterial.Name, line.Description.Trim(), StringComparison.OrdinalIgnoreCase))
+                {
+                    // A manually changed name must not retain the old material
+                    // identity or its dependent unit.
+                    line.MaterialId = string.Empty;
+                    line.MaterialCode = string.Empty;
+                    line.Unit = string.Empty;
+                }
+            }
         }));
     }
 
