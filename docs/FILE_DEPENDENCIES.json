@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "95f46f6aa089050044cec236d6bd6264c74e966b",
+  "generated_from_commit": "65d9c75dcf8e6f0d00edaab9eb0f98f2ca1b56ad",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -4705,10 +4705,10 @@
     },
     {
       "path": "docs/FILE_DEPENDENCIES.json",
-      "bytes": 782115,
-      "lines": 18193,
-      "sha256": "3d314f21fb7aadb8f909d19ad68399296f0207bc9d7f5c5fe77195cb5339a73a",
-      "git_blob": "1069c1b3d93fee83a2b73f817fe38d3d20120d9d",
+      "bytes": 782910,
+      "lines": 18209,
+      "sha256": "48af543b74a49b2442df5f202056d98ed0a54585be630402214cafb49bf32827",
+      "git_blob": "15408dc32ea97f39cefb50ddadb2bdfb26737adc",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4717,28 +4717,28 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2671,
       "lines": 59,
-      "sha256": "746e7a9de48c0e1707648c0744a021514b6380cabc607f4723772363266c542b",
-      "git_blob": "c197d9e1b75ab946e221faa6542d14de8e6e1ed4",
+      "sha256": "2515e0f8728b7c9b4482824a9f32cf608ad129f0421b8cd28e49daf0bd65cdc0",
+      "git_blob": "378a5afae4b5be295c1ebc36d7aae71da5127c02",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
     },
     {
       "path": "docs/FILE_INDEX.md",
-      "bytes": 266702,
-      "lines": 1049,
-      "sha256": "3101770ce65bfa8108cb0572d871aae41d2096d46de79871f9bd05ac29524655",
-      "git_blob": "44d343a19f3abcf6e70f910d680d3b1801085261",
+      "bytes": 267033,
+      "lines": 1050,
+      "sha256": "fe9e62f244c79c26a251fd6ee1235cba97f5661ec2b70f5ce546292c7b95794e",
+      "git_blob": "d793d09b85365e0eb632fb5f07780afb5a72817a",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
     },
     {
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
-      "bytes": 438311,
-      "lines": 14026,
-      "sha256": "51b9a9d0ff6889f8ab2bf40bcc906066fd03f0d8de410e822a83124bcb97eceb",
-      "git_blob": "d4b8af572b811fb65b668a2465bf229c211a43dd",
+      "bytes": 439058,
+      "lines": 14050,
+      "sha256": "5fa070553aa1d904eed78bec39ba8d27f17ba7436aff6f67e1bc8f37381e2a62",
+      "git_blob": "5df77dd767b8dd41a5521db50ea4fcf951be3d3b",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -7625,10 +7625,10 @@
     },
     {
       "path": "tests/Kern.Tests/AccountingTransactionClassifierTests.cs",
-      "bytes": 9166,
-      "lines": 241,
-      "sha256": "ec1bdfc7e2b5f97b256b1e1245eef2f590b723e3f53088705c0e59a04a9ab729",
-      "git_blob": "3a0476d70ea91e0c5609c3faa447cb2e232560a1",
+      "bytes": 9181,
+      "lines": 242,
+      "sha256": "e0b8f6d9c63f660dbd5a9ee5e0aeb55e41138a4690dcc7ee2f60cfc041b52403",
+      "git_blob": "d43f6d68d7b1099884100ed500726b6eb65dce71",
       "role": "Automated test coverage; C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Declares AccountingTransactionClassifierTests"
@@ -10265,6 +10265,7 @@
       "app/Views/SalRtW.cs",
       "app/Views/SerWin.xaml",
       "app/Views/SerWin.xaml.cs",
+      "app/Views/ShellWin.cs",
       "app/Views/SplWin.xaml",
       "app/Views/SplWin.xaml.cs",
       "app/Views/StpWiz.xaml",
@@ -11208,6 +11209,7 @@
       "app/Views/SalRtW.cs",
       "app/Views/SerWin.xaml",
       "app/Views/SerWin.xaml.cs",
+      "app/Views/ShellWin.cs",
       "app/Views/SplWin.xaml",
       "app/Views/SplWin.xaml.cs",
       "app/Views/StpWiz.xaml",
@@ -12082,6 +12084,7 @@
       "app/Views/SalRtW.cs",
       "app/Views/SerWin.xaml",
       "app/Views/SerWin.xaml.cs",
+      "app/Views/ShellWin.cs",
       "app/Views/SplWin.xaml",
       "app/Views/SplWin.xaml.cs",
       "app/Views/StpWiz.xaml",
@@ -14909,6 +14912,11 @@
       "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "docs/new_look_coverage.tsv"
+    ],
+    "app/Views/ShellWin.cs": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md",
+      "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "app/Views/SplWin.xaml": [
       "docs/FILE_DEPENDENCIES.json",
