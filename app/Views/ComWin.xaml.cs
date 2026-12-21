@@ -28,7 +28,7 @@ namespace ShouTech.App.Views
         Management
     }
 
-    public partial class ComWin : Window, INotifyPropertyChanged, IWindowMode
+    public partial class ComWin : ShellWin, INotifyPropertyChanged, IWindowMode
     {
         private readonly ComWinMode _mode;
 
