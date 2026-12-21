@@ -92,8 +92,8 @@ public static class AccountingTransactionClassifier
             (string.IsNullOrWhiteSpace(request.SettlementSourceType) ||
              string.IsNullOrWhiteSpace(request.SettlementSourceId)))
             throw new ArgumentException("A settlement reference requires both source type and source ID.", nameof(request));
-        if (request.SettlementSourceType?.Trim().Length > 48 ||
-            request.SettlementSourceNumber?.Trim().Length > 100)
+        if (request.SettlementSourceType?.Trim().Length is > 48 ||
+            request.SettlementSourceNumber?.Trim().Length is > 100)
             throw new ArgumentException("Settlement source type or number exceeds the supported storage length.", nameof(request));
 
         if (request.SourceKind is AccountingSourceKind.SalesInvoice or AccountingSourceKind.SalesReturn)
