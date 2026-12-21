@@ -33,7 +33,7 @@ public static class GridEngine
         if (grid.ReadLocalValue(DataGrid.SelectionUnitProperty) == DependencyProperty.UnsetValue)
             grid.SelectionUnit = grid.IsReadOnly
                 ? DataGridSelectionUnit.FullRow
-                : DataGridSelectionUnit.CellOrRowHeader;
+                : DataGridSelectionUnit.Cell;
         if (grid.ReadLocalValue(DataGrid.SelectionModeProperty) == DependencyProperty.UnsetValue)
             grid.SelectionMode = grid.IsReadOnly
                 ? DataGridSelectionMode.Single
