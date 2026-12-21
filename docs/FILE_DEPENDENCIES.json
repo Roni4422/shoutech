@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "9e6dbfb5c7a2592370bba71b17b7289622d4a351",
+  "generated_from_commit": "c21b872a10d221f929e40fae4932c9373285a974",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -545,40 +545,40 @@
     },
     {
       "path": "app/Resources/Lang/Ar.json",
-      "bytes": 385811,
-      "lines": 6876,
-      "sha256": "c0612494117ab8664f0efe50c93c996cbf40ba596f44382e60d38dd7ebdf8456",
-      "git_blob": "0004d3a21222746e6efa9112874c490314bca5c0",
+      "bytes": 387168,
+      "lines": 6901,
+      "sha256": "9a5cf29bc766ecb8c29a8f1f6fd8bf1e3f50545228bdb74244077df1958c3413",
+      "git_blob": "fe7a84fc98a1e5494ee2c8c8511926b57531bdbb",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
     },
     {
       "path": "app/Resources/Lang/En.json",
-      "bytes": 290924,
-      "lines": 6774,
-      "sha256": "2eb57814a12520bf52ec5fc721851ccc2a1b44ae3f9fa56fe61e34233b6b9086",
-      "git_blob": "b4a17ff6329bdb3479d149a166550320998a89eb",
+      "bytes": 292110,
+      "lines": 6799,
+      "sha256": "b0bcd0f1afd7569becc5d3d11bff543da3bb247bdf897a244fe9e99bb498e4e6",
+      "git_blob": "4c5b9c4ac01c615eb5be9977612f38b6d39679cb",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
     },
     {
       "path": "app/Resources/Lang/Fr.json",
-      "bytes": 323997,
-      "lines": 6791,
-      "sha256": "225f7ed1776605dee6be7333044018263c0647fd44106cd46f3aec42521fd110",
-      "git_blob": "e10b1fae36398d179fc1fd787d918bb4520b03c8",
+      "bytes": 325209,
+      "lines": 6816,
+      "sha256": "3038b3a8cc84b62f6a8dd5f253e08dc6732424e1f4a7c98c7d2adf194ca1ad9a",
+      "git_blob": "33442e68524e2032ab92cb141d7f256403e2e574",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
     },
     {
       "path": "app/Resources/Lang/Tr.json",
-      "bytes": 305653,
-      "lines": 6791,
-      "sha256": "af01c8ae8e2a635fa1b5078ba02f882946d98d3f595c4928dd85e2f78472301f",
-      "git_blob": "ebd5d2c13bf5d9ba8409166a5899c6138b36ec5b",
+      "bytes": 306863,
+      "lines": 6816,
+      "sha256": "e569fb18eafc0fab1571aa45eed971d0a07eccb50fc00ed6eeb4bfd8584282fd",
+      "git_blob": "8ed7a93a418124e581c5e606e2dee3b11237c50c",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
@@ -1415,30 +1415,30 @@
     },
     {
       "path": "app/SvcApp/Rpt.cs",
-      "bytes": 253200,
-      "lines": 4478,
-      "sha256": "e3bfa12c7d8fdd0fa9b0b3bd20dc99ac4e071b2f9298b84cbbc8d643ed16c141",
-      "git_blob": "cef483a22e3d036105018b04f25299064e483991",
+      "bytes": 255818,
+      "lines": 4523,
+      "sha256": "13b51f936041e2c623d951b4b17640baa0f08ca6c471f13b7a833dade49c37e8",
+      "git_blob": "06cd6b5d65be53648419c9cf6161a5f605b9c6e9",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Sales report filter set (S2-R1): master codes collected by the Customer/Rep/CostCenter/Currency filter kinds; null/empty means \"all\". Customer matches sales_documents.party_code, Currency matches currency_code; Rep and CostCenter match the "
     },
     {
       "path": "app/SvcApp/RptNav.cs",
-      "bytes": 21351,
-      "lines": 376,
-      "sha256": "99fb716228a357f1baed45774ae4153183ec888b97c0f433194dd6872ab27608",
-      "git_blob": "dd272ce3e953dfe3fbe0127062ec1bbd38ae05a9",
+      "bytes": 21485,
+      "lines": 378,
+      "sha256": "b538ced325697cb22fb38140dcd2e656901ed0a6ed6c7d46de812ca654571d26",
+      "git_blob": "28ac84976bde224535067493e14bcaa9e3fbdc3f",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Central launcher for standard reports and commercial documents. Maps ribbon/menu localization keys to concrete windows."
     },
     {
       "path": "app/SvcApp/RptRun.cs",
-      "bytes": 6350,
-      "lines": 125,
-      "sha256": "141d1a6ef8c337da724c16bdab756334d4c72d0ec3da274d29c93bdf724a1339",
-      "git_blob": "2800b5de50aa97ec94128bb99ae2603773e8914d",
+      "bytes": 6499,
+      "lines": 126,
+      "sha256": "43f10fc03dd765647d23bba6e4c608a6845b873de0933090aa29e0318f065dcc",
+      "git_blob": "8aad627d4cc5a51fdc76b57188fc968d4c3c883c",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Headless report-source runner shared by the custom-report designer and scheduled reports. One registry, one execution path: a source that runs in the designer runs identically on a schedule."
@@ -2235,10 +2235,10 @@
     },
     {
       "path": "app/Views/CshWin.cs",
-      "bytes": 64556,
-      "lines": 1333,
-      "sha256": "ac63589e8f10cd492d1bf2987d2c6214b84665dd1b42841023a33d9fd7874d3a",
-      "git_blob": "0e0535ecb9d71563f48f5fff78399615d2417c97",
+      "bytes": 68976,
+      "lines": 1402,
+      "sha256": "958a63121128d8e1519c7c34c2edf1bc226878b232e07ad426c1d47435a964d9",
+      "git_blob": "9a52c65ade649cc841d40964a28e02f9c51fd80e",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Cash voucher (RS-3): Receipt / Payment over the journal engine. Save creates a balanced draft through JournalService (Receipt: Dr Box, Cr lines; Payment mirrored). Posting is blocked while the header Amount differs from the sum of lines (ER"
@@ -2575,10 +2575,10 @@
     },
     {
       "path": "app/Views/JrnWin.cs",
-      "bytes": 66269,
-      "lines": 1455,
-      "sha256": "b3e4ae6b55fb00c0ac77773ca8ccb8cb1395a4726e84ebf6a13b87fee05b8a90",
-      "git_blob": "78eb664b64bb489d8dfc995ac96c06568567dda9",
+      "bytes": 69772,
+      "lines": 1507,
+      "sha256": "4e122ada0d2fe2f1bcccd4bcafe2f135dfab2b0859142b5205adbfed62bbfa30",
+      "git_blob": "82e7b5daed8dee09ce30bd98a69fec0701005c93",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Centralized styling, live balancing badge, and two-tone alternating row DataGrid (#FFFFFF / #E4F4F8)."
@@ -2795,10 +2795,10 @@
     },
     {
       "path": "app/Views/MWin.xaml",
-      "bytes": 81077,
-      "lines": 964,
-      "sha256": "4093d4e35a43a376a4fe6f38df2d7252b8cc54d1e0c8a81e5d7215b9b3b44710",
-      "git_blob": "058940ebaadf3cd7d28c17ad73c06744a75cbe2e",
+      "bytes": 81235,
+      "lines": 965,
+      "sha256": "62cee44dadaa07fb7c00d386fda6a58772e8ae9df98ae50086b16ff5978eb2e2",
+      "git_blob": "3d97dd286ec8a095a80b82f1c4c3f215c83f6d70",
       "role": "WPF UI or resource markup",
       "area": "WPF windows, pages and module views",
       "description": "WPF markup for ShouTech.App.Views.MWin"
@@ -3295,10 +3295,10 @@
     },
     {
       "path": "app/Views/SalRpt.cs",
-      "bytes": 26187,
-      "lines": 494,
-      "sha256": "71c774276be64e1351134d5f810d3b775e5a572990c7b55ceebeb577d5fac4a1",
-      "git_blob": "496d4710199cd282fb6c99399a60acda763df506",
+      "bytes": 31818,
+      "lines": 588,
+      "sha256": "56b24b11d73c431dc443f8d70af7b0acef3c7cec76f66a0361996e3e545f491a",
+      "git_blob": "8947b63779859c164f3f82dd8dca10bcadc5d58e",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Contract rows carry no rep/cost-center columns, so that window offers only the two filters it can honour."
@@ -3675,20 +3675,20 @@
     },
     {
       "path": "dba/mig/checksums.json",
-      "bytes": 124797,
-      "lines": 2714,
-      "sha256": "ec4db0539d052185134d3f2c0498609791c4c432132394e7b6ce0c1c20829ac2",
-      "git_blob": "771c43dc299f52a02fd6a7f026e491fc6ecaddb8",
+      "bytes": 127187,
+      "lines": 2762,
+      "sha256": "a3f3943bbecfd2fd3f96df7a80bc804805e3e411f51795cca489c76f87908f11",
+      "git_blob": "219e166960d55bfc52ded3b1924a5b204f0bd617",
       "role": "Structured configuration, localization, or data",
       "area": "Canonical database definitions and forward-only migrations",
       "description": "Structured configuration, localization, or data"
     },
     {
       "path": "dba/mig/postgresql/acc.sql",
-      "bytes": 95672,
-      "lines": 1216,
-      "sha256": "12507e5b4310b46aac093aaa59a1e308755ff49e97698127617ca25287b7e895",
-      "git_blob": "faf2fddd2103409a7e75ed648ef4055942bcaf38",
+      "bytes": 100091,
+      "lines": 1287,
+      "sha256": "c43b2556c746d64bf616e40ed3e2ca3e31a8f0617c6da930e76735a978b4c154",
+      "git_blob": "35d8c5c4c914fb88191027497ea1c701a272e286",
       "role": "Database schema or migration SQL",
       "area": "Canonical database definitions and forward-only migrations",
       "description": "Database schema or migration SQL"
@@ -4004,11 +4004,71 @@
       "description": "Database schema or migration SQL"
     },
     {
+      "path": "dba/mig/source/170_source_aware_accounting_classification.postgresql.sql",
+      "bytes": 1421,
+      "lines": 27,
+      "sha256": "5cbe9deea2eef342aa49b99631b2fbe4faf67434c3e93e3932e8ca16711b6ed0",
+      "git_blob": "7de96732d7444ca99bdaeab282b48c556b1a2a13",
+      "role": "Database schema or migration SQL",
+      "area": "Canonical database definitions and forward-only migrations",
+      "description": "Database schema or migration SQL"
+    },
+    {
+      "path": "dba/mig/source/170_source_aware_accounting_classification.sqlite.sql",
+      "bytes": 1515,
+      "lines": 27,
+      "sha256": "1e0da4d71e1a410f9841c27913eb5324a7fb331265f7db5d29f8b01def54cf17",
+      "git_blob": "00f3ecb919f6bc65fa297b5f8580ed45518b24e1",
+      "role": "Database schema or migration SQL",
+      "area": "Canonical database definitions and forward-only migrations",
+      "description": "Database schema or migration SQL"
+    },
+    {
+      "path": "dba/mig/source/171_backfill_source_aware_accounting_classification.postgresql.sql",
+      "bytes": 1434,
+      "lines": 30,
+      "sha256": "528b39de7bdc4c2d8f7290fccd85f16ef9c6264eb3fa31e7b8ca594d7c9747e1",
+      "git_blob": "b9b9757adfbec2004e56994f8d9b8e31836e0df2",
+      "role": "Database schema or migration SQL",
+      "area": "Canonical database definitions and forward-only migrations",
+      "description": "Database schema or migration SQL"
+    },
+    {
+      "path": "dba/mig/source/171_backfill_source_aware_accounting_classification.sqlite.sql",
+      "bytes": 1433,
+      "lines": 29,
+      "sha256": "bab40a0589b4a7466fae360f7bd8969ce25473d19a65a4c633c592809ece40b0",
+      "git_blob": "dc69af464e955f4dc008f34569e59cd344192b6a",
+      "role": "Database schema or migration SQL",
+      "area": "Canonical database definitions and forward-only migrations",
+      "description": "Database schema or migration SQL"
+    },
+    {
+      "path": "dba/mig/source/172_backfill_ast_dep_classification.postgresql.sql",
+      "bytes": 572,
+      "lines": 11,
+      "sha256": "16bebe84235ef20733629271335d4c9da80bff681a74c7936fa6f54eab9a5e49",
+      "git_blob": "79a2b4558a016bcd9bc52c9c926766d52e7537fe",
+      "role": "Database schema or migration SQL",
+      "area": "Canonical database definitions and forward-only migrations",
+      "description": "Database schema or migration SQL"
+    },
+    {
+      "path": "dba/mig/source/172_backfill_ast_dep_classification.sqlite.sql",
+      "bytes": 507,
+      "lines": 10,
+      "sha256": "87a8807898b25bf4e35ca4f235c2b7f0f6375f09bb2cecf66c4d4e289c4324f0",
+      "git_blob": "20079872d29fcf11f24f34454a82471e1813c2a5",
+      "role": "Database schema or migration SQL",
+      "area": "Canonical database definitions and forward-only migrations",
+      "description": "Database schema or migration SQL"
+    },
+    {
       "path": "dba/mig/sqlite/acc.sql",
-      "bytes": 120611,
-      "lines": 1640,
-      "sha256": "d274e30547428b742bdbafdff36c20b276d04afd1ce7cafbeeffbfac19399255",
-      "git_blob": "b9695bf796e3eb10d9bd92a0fe242aa628753b13",
+      "bytes": 125058,
+      "lines": 1709,
+      "sha256": "6405aad2366d6d78f79d395c200032d94f8444db09b6ff8e7d4c0ca457e439cc",
+      "git_blob": "8973bf80d669fa69c453ebbfd49aea7de89a3e9f",
       "role": "Database schema or migration SQL",
       "area": "Canonical database definitions and forward-only migrations",
       "description": "Database schema or migration SQL"
@@ -4635,10 +4695,10 @@
     },
     {
       "path": "docs/FILE_DEPENDENCIES.json",
-      "bytes": 774765,
-      "lines": 18045,
-      "sha256": "37372e67fe1adb961059b8a541f54cbc39ae1901730715f6616ac44ab3d56fc8",
-      "git_blob": "3e725bc4bd8c0ed97051097d12d16dd1eb2f8357",
+      "bytes": 776361,
+      "lines": 18075,
+      "sha256": "4feed8bdbdc4d9f5e9e1551727264427ac434357544325df7c923a6d7859e2e9",
+      "git_blob": "f71ce3650d68140a9cdd5b0008a3a9d4bc115e96",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4647,28 +4707,28 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2671,
       "lines": 59,
-      "sha256": "b46934231f948707b024ad593e7abf822e74122f3bc6f8d821fbb681acb86289",
-      "git_blob": "a5f2b135bafe4a202246203f37831ad29a1b635b",
+      "sha256": "9589e908aa75603a1c51b87acb1aa6d961871062313722740e9eba27b6365513",
+      "git_blob": "1487ebbba5b61a39f92199c66ae063fb411e830e",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
     },
     {
       "path": "docs/FILE_INDEX.md",
-      "bytes": 264533,
-      "lines": 1040,
-      "sha256": "5854acc600554cafec5138d09dc2581e3b8d7995b60dfb8d671babb2974adbbf",
-      "git_blob": "ea20535f66a0499fe451ab696125268011681ba3",
+      "bytes": 265361,
+      "lines": 1043,
+      "sha256": "5300f59b1ddc994de831e6fe15e0dbe53f5e165ac241f244e29289f34e77f43a",
+      "git_blob": "a5823b6f61693074c4004a532cc16acb2a42fe5c",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
     },
     {
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
-      "bytes": 437498,
-      "lines": 14006,
-      "sha256": "d53d4220468b905c0f9ead1f9249392e670d6aaef017d5db6545dc31fcf23fb5",
-      "git_blob": "20823dac14d7168cf0d7c760f8e9639d617d6192",
+      "bytes": 437750,
+      "lines": 14012,
+      "sha256": "2f6e702c1d457822796a12ea4599deb13361981be917723c100ba7ddbbe1efb0",
+      "git_blob": "9211a60823933e61729c2830e9c303af752f96ed",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -6315,10 +6375,10 @@
     },
     {
       "path": "src/App/SvcApp/JrnSv.cs",
-      "bytes": 6119,
-      "lines": 134,
-      "sha256": "771e3b1cb5cc72dcd7c6fde2c434a08800da2dbcbe638c5539fb1f9b2617e55c",
-      "git_blob": "2b0cee4a9fe9771ffe18f6e668fc040a9663dacf",
+      "bytes": 6631,
+      "lines": 142,
+      "sha256": "c0a0c39682adc3652cf3d0c110157cdd948f1c37e1b26ecb12b9500a931b3b30",
+      "git_blob": "45a790f9b8fca8d78018c8f140093af741c73b03",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Application use cases and orchestration contracts",
       "description": "Declares JournalLineRequest, JournalService"
@@ -6495,10 +6555,10 @@
     },
     {
       "path": "src/Dom/Entty/AccountingClassification.cs",
-      "bytes": 8287,
-      "lines": 173,
-      "sha256": "ddce8becf277006eb2c11d21a1eff58d225601901c1b60c6b16315576e4cc986",
-      "git_blob": "e62c5dbd02714c411c212c444319634f48aaa9b2",
+      "bytes": 9359,
+      "lines": 177,
+      "sha256": "d9f8b576c194ebcc4c7f9d1f701f68513207c7da3e3595ea398e6c96863d604b",
+      "git_blob": "036eb52015844aac56add5e8e0b0230715f7d7ad",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Business entities, value objects, enums and domain contracts",
       "description": "Central source-aware classification policy. It deliberately does not infer business nature from debit/credit direction or account names."
@@ -6665,10 +6725,10 @@
     },
     {
       "path": "src/Dom/Entty/JournalEntry.cs",
-      "bytes": 5558,
-      "lines": 144,
-      "sha256": "4b6ed0412ce9b00de7fa67b9b47f2385aa5a86b1762370b4ac374e56605ec61d",
-      "git_blob": "a87867333e566d4d01aa097285ab76bfcd6902e5",
+      "bytes": 5783,
+      "lines": 147,
+      "sha256": "32bc0f44f6fe25f86d756f268ec08765ee2a3b291f6920f25c85770dcb730f10",
+      "git_blob": "1dd89a4082ac72515e34c94c2ef2ed917a8c00e6",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Business entities, value objects, enums and domain contracts",
       "description": "One source voucher on the cash day-book or a filtered list. SourceDocNo is the RCV/PAY/JV number; CentralDocNo is the posted JRN when present."
@@ -7165,10 +7225,10 @@
     },
     {
       "path": "src/Infra/GlPosting.cs",
-      "bytes": 72045,
-      "lines": 1218,
-      "sha256": "aea9cdb43db31e637620e158f55f2866be0327fa85a3e2c46ef1ba05c1ae1ed2",
-      "git_blob": "972ef9cec047123da7676ec972a2642bd19f2d62",
+      "bytes": 76260,
+      "lines": 1290,
+      "sha256": "3f065243f0fafab60040dc427e8c35c4bdbfbd3aa43735a75b2f6f93d0f95175",
+      "git_blob": "14f45b408be5bbe609e6431d8ea8e7215f5888de",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Database providers and infrastructure adapters",
       "description": "Canonical GL account codes of the seeded chart templates (cod/app/src/Resources/COA/*.shc — every template carries these codes). Per-material acc_* columns override the inventory / sales / COGS legs when they hold an account CODE; these con"
@@ -7205,10 +7265,10 @@
     },
     {
       "path": "src/Infra/JrnRp.cs",
-      "bytes": 86706,
-      "lines": 1317,
-      "sha256": "7c797947a6d6a9220dca7bf580080f1fdb5242c2dc9ef619c9200c09a48d8a5c",
-      "git_blob": "373ef5fa945c1779d60444a923085e43ac10f83f",
+      "bytes": 92138,
+      "lines": 1400,
+      "sha256": "b0e9b5f72bfa5a5ba28df95e9ad1bccc158b2462be882d122306dac4a4a01252",
+      "git_blob": "325e6de8ac0534e8c3b5f68550955f7ddc1e021e",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Database providers and infrastructure adapters",
       "description": "Provider-neutral journal persistence for the supported SQLite and PostgreSQL engines."
@@ -7555,10 +7615,10 @@
     },
     {
       "path": "tests/Kern.Tests/AccountingTransactionClassifierTests.cs",
-      "bytes": 4634,
-      "lines": 123,
-      "sha256": "2a0d1d6bc274c834e1afef8419dbde6796fd9208d85ccf550ca5cee81932b5eb",
-      "git_blob": "165ea1658932c00d9dba39302a9a4bd63ca7855a",
+      "bytes": 5153,
+      "lines": 137,
+      "sha256": "7f050c2bde5b421ff47a9d8429159a2dc6eefba9e7788cd70fbc1240c1042ac9",
+      "git_blob": "3f82c1265a897fa4243d27a084dec3b3999f499e",
       "role": "Automated test coverage; C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Declares AccountingTransactionClassifierTests"
@@ -10408,6 +10468,7 @@
       "docs/SERVICES_GAP_INVENTORY.md",
       "docs/SHOUTECH_ERP_EN.md",
       "docs/SOFT_DELETE_STUDY.md",
+      "docs/SOURCE_AWARE_ACCOUNTING_CLASSIFICATION.md",
       "docs/STARTUP_PERF_STUDY.md",
       "docs/STDEVID.md",
       "docs/STOCK_RESERVATION_STUDY.md",
@@ -10501,6 +10562,7 @@
       "src/Dom/BarcodeTpl.cs",
       "src/Dom/DateSeg.cs",
       "src/Dom/Dom.csproj",
+      "src/Dom/Entty/AccountingClassification.cs",
       "src/Dom/Entty/Bom.cs",
       "src/Dom/Entty/Budget.cs",
       "src/Dom/Entty/Cheque.cs",
@@ -10606,6 +10668,7 @@
       "svc/Program.cs",
       "svc/svc.csproj",
       "svc/WebSig.cs",
+      "tests/Kern.Tests/AccountingTransactionClassifierTests.cs",
       "tests/Kern.Tests/AiSvcTests.cs",
       "tests/Kern.Tests/AppHostDiRegistrationTests.cs",
       "tests/Kern.Tests/AssetDepreciationWorkspaceTests.cs",
@@ -11342,6 +11405,7 @@
       "docs/SERVICES_GAP_INVENTORY.md",
       "docs/SHOUTECH_ERP_EN.md",
       "docs/SOFT_DELETE_STUDY.md",
+      "docs/SOURCE_AWARE_ACCOUNTING_CLASSIFICATION.md",
       "docs/STARTUP_PERF_STUDY.md",
       "docs/STDEVID.md",
       "docs/STOCK_RESERVATION_STUDY.md",
@@ -11435,6 +11499,7 @@
       "src/Dom/BarcodeTpl.cs",
       "src/Dom/DateSeg.cs",
       "src/Dom/Dom.csproj",
+      "src/Dom/Entty/AccountingClassification.cs",
       "src/Dom/Entty/Bom.cs",
       "src/Dom/Entty/Budget.cs",
       "src/Dom/Entty/Cheque.cs",
@@ -11540,6 +11605,7 @@
       "svc/Program.cs",
       "svc/svc.csproj",
       "svc/WebSig.cs",
+      "tests/Kern.Tests/AccountingTransactionClassifierTests.cs",
       "tests/Kern.Tests/AiSvcTests.cs",
       "tests/Kern.Tests/AppHostDiRegistrationTests.cs",
       "tests/Kern.Tests/AssetDepreciationWorkspaceTests.cs",
@@ -12089,6 +12155,7 @@
       "src/Dom/BarcodeTpl.cs",
       "src/Dom/DateSeg.cs",
       "src/Dom/Dom.csproj",
+      "src/Dom/Entty/AccountingClassification.cs",
       "src/Dom/Entty/Bom.cs",
       "src/Dom/Entty/Budget.cs",
       "src/Dom/Entty/Cheque.cs",
@@ -12192,6 +12259,7 @@
       "svc/Program.cs",
       "svc/svc.csproj",
       "svc/WebSig.cs",
+      "tests/Kern.Tests/AccountingTransactionClassifierTests.cs",
       "tests/Kern.Tests/AiSvcTests.cs",
       "tests/Kern.Tests/AppHostDiRegistrationTests.cs",
       "tests/Kern.Tests/AssetDepreciationWorkspaceTests.cs",
@@ -15965,6 +16033,10 @@
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md"
     ],
+    "docs/SOURCE_AWARE_ACCOUNTING_CLASSIFICATION.md": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md"
+    ],
     "docs/STARTUP_PERF_STUDY.md": [
       "App.xaml.cs",
       "app/SvcApp/AppHost.cs",
@@ -16514,6 +16586,11 @@
     "src/Dom/Dom.csproj": [
       "docs/ARCHITECTURE.md",
       "docs/FILE_ABBR.md",
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md",
+      "docs/FILE_SEMANTIC_DEPENDENCIES.json"
+    ],
+    "src/Dom/Entty/AccountingClassification.cs": [
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
@@ -17104,6 +17181,11 @@
       "docs/FILE_INDEX.md"
     ],
     "svc/svc.csproj": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md",
+      "docs/FILE_SEMANTIC_DEPENDENCIES.json"
+    ],
+    "tests/Kern.Tests/AccountingTransactionClassifierTests.cs": [
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
