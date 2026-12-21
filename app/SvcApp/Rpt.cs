@@ -114,8 +114,8 @@ public static class RptQuery
                 WHERE co.company_code = $company
                   AND e.status IN (1, 2)
                   AND CAST(e.is_deleted AS TEXT) IN ('0', 'false')
-                  AND e.source_doc_type IN ('RCV', 'JV')
-                  AND c.source_kind IN ('CustomerReceipt', 'CashReceipt', 'JournalVoucher')
+                  AND e.source_doc_type = 'RCV'
+                  AND c.source_kind IN ('CustomerReceipt', 'CashReceipt')
                   AND c.report_class = 'Sales'
                   AND CAST(c.included_in_sales_report AS TEXT) IN ('1', 'true')
                   AND e.entry_date >= $from AND e.entry_date <= $to
