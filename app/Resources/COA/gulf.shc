@@ -2029,6 +2029,44 @@
         "ar": "الإيرادات الأخرى والأرباح الرأسمالية",
         "en": "Other Income and Capital Gains"
       }
+    },
+    {
+      "id": 111,
+      "number": 4108,
+      "code": "3108",
+      "parentId": 110,
+      "finalAccountId": 0,
+      "cashFlowType": 0,
+      "incomeType": 0,
+      "balSheetId": 0,
+      "type": "Revenue",
+      "balance": "Credit",
+      "posting": true,
+      "cardType": "Revenue",
+      "names": {
+        "ar": "إيرادات فوائد",
+        "en": "Interest Income"
+      },
+      "accountRole": "INTEREST_INCOME"
+    },
+    {
+      "id": 112,
+      "number": 4109,
+      "code": "3109",
+      "parentId": 110,
+      "finalAccountId": 0,
+      "cashFlowType": 0,
+      "incomeType": 0,
+      "balSheetId": 0,
+      "type": "Revenue",
+      "balance": "Credit",
+      "posting": true,
+      "cardType": "Revenue",
+      "names": {
+        "ar": "أرباح فروق أسعار الصرف",
+        "en": "Foreign Exchange Gains"
+      },
+      "accountRole": "FOREIGN_EXCHANGE_GAINS"
     }
   ],
   "closingAccounts": [],

@@ -263,6 +263,40 @@ public static class FinStmtRepo
         await db.ExecuteAsync(new CommandDefinition(disposalMappingSql,
             new { CompanyId = companyKey }, transaction: transaction, cancellationToken: ct));
 
+        // Other operating income is not sales revenue. Interest income is kept in the investing
+        // category for the ordinary non-financial entity default; entity-specific IFRS 18
+        // presentation can override this mapping without changing the ledger account role.
+        var incomeRoleMappingSql = isPostgres
+            ? """
+              INSERT INTO financial_statement_account_map
+                  (company_id, account_id, statement_code, line_code, sign_multiplier, include_descendants, is_active)
+              SELECT company_id, account_id, 'PL',
+                     CASE account_role
+                         WHEN 'INTEREST_INCOME' THEN 'INVESTING'
+                         ELSE 'OPERATING'
+                     END, 1, FALSE, TRUE
+              FROM chart_of_accounts
+              WHERE company_id = @CompanyId
+                AND account_role IN ('OTHER_INCOME', 'INTEREST_INCOME')
+                AND is_postable = TRUE AND is_active = TRUE AND is_deleted = FALSE
+              ON CONFLICT(company_id, account_id, statement_code) DO NOTHING
+              """
+            : """
+              INSERT OR IGNORE INTO financial_statement_account_map
+                  (company_id, account_id, statement_code, line_code, sign_multiplier, include_descendants, is_active)
+              SELECT company_id, account_id, 'PL',
+                     CASE account_role
+                         WHEN 'INTEREST_INCOME' THEN 'INVESTING'
+                         ELSE 'OPERATING'
+                     END, 1, 0, 1
+              FROM chart_of_accounts
+              WHERE company_id = @CompanyId
+                AND account_role IN ('OTHER_INCOME', 'INTEREST_INCOME')
+                AND is_postable = 1 AND is_active = 1 AND is_deleted = 0
+              """;
+        await db.ExecuteAsync(new CommandDefinition(incomeRoleMappingSql,
+            new { CompanyId = companyKey }, transaction: transaction, cancellationToken: ct));
+
         // IAS 7.16: cash proceeds from disposing of PPE are investing flows.
         // The cash-flow engine classifies the non-cash counterpart legs of a
         // cash journal, so all postable descendants of the fixed-assets system

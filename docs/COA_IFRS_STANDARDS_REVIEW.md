@@ -245,3 +245,26 @@ Status: source audit and policy requirements are documented; the periodic/perpet
 - IFRS Foundation, IAS 16 paragraphs 67-72: https://www.ifrs.org/content/dam/ifrs/publications/pdf-standards/english/2021/issued/part-a/ias-16-property-plant-and-equipment.pdf
 - IFRS 18.B60 disposal gains/losses category guidance: https://www.faronline.se/dokument/ifrs-english/ifrs/ifrs0018_eng/
 - IFRS Foundation, IAS 7 cash-flow classification: https://www.ifrs.org/issued-standards/list-of-standards/ias-7-statement-of-cash-flows.html
+
+
+## Other income, interest and foreign-exchange gains (2026-12-21)
+
+The revenue ledger must distinguish revenue from the entity's ordinary sales activity from other income. The Gulf chart retains account role `OTHER_INCOME` for incidental or ancillary income (for example, selling flowers grown on the entity's premises when the entity's main business is vehicle trading). This balance is not added to the sales-revenue account or sales-volume KPIs.
+
+The Gulf template now provides separate posting accounts for:
+
+- `OTHER_INCOME` — incidental/ancillary income, defaulted to the IFRS 18 operating category, never the sales-revenue line.
+- `INTEREST_INCOME` — interest income, defaulted to the investing category for an ordinary non-financial entity. An entity whose main business is investing or providing finance may require a different IFRS 18 presentation.
+- `FOREIGN_EXCHANGE_GAINS` — a dedicated ledger account for exchange gains. Its final statement category must follow the underlying monetary item/transaction (for example, trade receivables/payables versus financing balances); the account role alone must not be treated as proof that every FX gain belongs to one universal category.
+- `ASSET_DISPOSAL_GAIN` / `ASSET_DISPOSAL_LOSS` — disposal gains/losses remain separate from both sales and ordinary other income.
+
+The account-level default mappings are inserted only when no mapping already exists, preserving company-specific classifications. The foreign-exchange gain account is intentionally not assigned a universal PL category by this default seeding path: companies must map it according to the source of the exchange difference, or use separate source-specific accounts where a single account would conceal materially different presentation categories.
+
+Operational boundary: buying or selling fixed assets stays in the fixed-asset/investing workflow, never in inventory purchases or material sales. Interest receipts and proceeds from disposal of PPE also require their own cash-flow treatment; profit-or-loss mapping must not be reused as a cash-flow classification.
+
+Acceptance checks:
+1. Other income does not increase sales revenue, sales quantity, sales margin, or customer sales analysis.
+2. Interest income is not sales revenue and is separately visible in the profit-or-loss detail.
+3. Foreign-exchange gains are separately identifiable and can be classified by source without forcing all FX differences into one category.
+4. Asset-disposal gains remain outside sales and ordinary other income.
+5. Existing company mappings are not overwritten when defaults are ensured.
