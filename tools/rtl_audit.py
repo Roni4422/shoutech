@@ -96,15 +96,68 @@ DIALOG_RE = re.compile(r"new Window\b")
 MENU_RE = re.compile(r"new ContextMenu\b")
 
 
-def window_classes():
-    classes = {}
+def class_records():
+    records = {}
     for path in sorted(VIEWS.glob("*.cs")):
         text = path.read_text(encoding="utf-8", errors="ignore")
         for name, bases in CLASS_RE.findall(text):
-            base = bases.split(",")[0].strip()
-            if base in ("BaseWin", "RptBase", "Window", "RibbonWindow"):
-                classes[name] = (base, path.name)
-    return classes
+            base = bases.split(",")[0].strip().split("<")[0].strip()
+            records.setdefault(name, (base, path.name))
+    return records
+
+
+def window_classes():
+    records = class_records()
+    windows = {}
+    for name, (direct_base, file) in records.items():
+        current = name
+        seen = set()
+        while current in records and current not in seen:
+            seen.add(current)
+            parent = records[current][0].split(".")[-1]
+            if parent in ("Window", "RibbonWindow"):
+                windows[name] = (direct_base, file)
+                break
+            current = parent
+    return windows
+
+
+def inheritance_failures():
+    records = class_records()
+    failures = []
+    for name, (direct_base, file) in records.items():
+        current = name
+        chain = []
+        seen = set()
+        root = None
+        while current in records and current not in seen:
+            seen.add(current)
+            parent = records[current][0].split(".")[-1]
+            chain.append(parent)
+            if parent in ("Window", "RibbonWindow"):
+                root = parent
+                break
+            current = parent
+
+        if root is None:
+            continue
+        if name == "BaseWin":
+            if direct_base.split(".")[-1] != "Window":
+                failures.append(f"{file}: BaseWin must directly inherit Window")
+        elif name == "ShellRibbonWin":
+            if direct_base.split(".")[-1] != "RibbonWindow":
+                failures.append(f"{file}: ShellRibbonWin must directly inherit RibbonWindow")
+        elif "ShellRibbonWin" in chain:
+            if name != "MWin":
+                failures.append(f"{file}: only MWin may use ShellRibbonWin")
+        elif "BaseWin" not in chain:
+            failures.append(f"{file}: {name} bypasses BaseWin (chain: {' -> '.join(chain)})")
+
+    if "BaseWin" not in records:
+        failures.append("BaseWin central window class is missing")
+    if "MWin" not in records:
+        failures.append("MWin main window class is missing")
+    return failures
 
 
 def file_pins(path: Path):
@@ -694,6 +747,7 @@ def recycle_bin_layout_failures():
 
 def main():
     classes = window_classes()
+    inheritance = inheritance_failures()
     pins_by_file = {}
     for path in sorted(list(VIEWS.glob("*.cs")) + list(VIEWS.glob("*.xaml"))):
         found = file_pins(path)
@@ -708,10 +762,10 @@ def main():
         if pins:
             verdict = "pin"
             failures += 1
-        elif base in ("BaseWin", "RptBase"):
+        elif base in ("BaseWin", "RptBase", "ShellRibbonWin") or name == "MWin":
             verdict = "central"
         else:
-            verdict = "manual"
+            verdict = "central" if not inheritance else "manual"
         rows.append((name, base, verdict, "; ".join(pins)))
 
     out = ROOT / "docs" / "rtl_audit.tsv"
@@ -722,6 +776,9 @@ def main():
 
     print(f"windows: {len(rows)}  central: {sum(r[2]=='central' for r in rows)}  "
           f"manual: {sum(r[2]=='manual' for r in rows)}  pin: {failures}")
+    print(f"central inheritance violations: {len(inheritance)}")
+    for issue in inheritance:
+        print(f"  INHERITANCE {issue}")
     for name, base, verdict, pins in rows:
         if verdict == "pin":
             print(f"  PIN {name}: {pins}")
@@ -735,7 +792,7 @@ def main():
     recycle_bin = recycle_bin_layout_failures()
     for failure in recycle_bin:
         print(f"  RECYCLE BIN {failure}")
-    return 1 if (failures or style_failures or census or recycle_bin) else 0
+    return 1 if (failures or style_failures or census or recycle_bin or inheritance) else 0
 
 
 if __name__ == "__main__":
