@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Globalization;
 using System.Linq;
+using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Data;
@@ -52,6 +53,7 @@ public sealed class SalesReturnWin : BaseWin
     private readonly TextBlock _statusBar = new();
     private readonly ObservableCollection<ReturnRow> _rows = new();
     private readonly DataGrid _grid = new();
+    private LookupSuggest<MatRepo.MatLookupRec>? _materialSuggest;
     private readonly Button _loadButton = new();
     private readonly Button _addLineButton = new();
     private readonly Button _inspectButton = new();
@@ -185,8 +187,10 @@ public sealed class SalesReturnWin : BaseWin
 
         F2Ui.ConfigureGrid(_grid);
         _grid.ItemsSource = _rows;
-        _grid.Columns.Add(F2Ui.TextCol(_headers, "SalesReturn.Code", nameof(ReturnRow.Code), 105));
+        // Walk-in returns search by material name first; the selected
+        // material supplies its code and base sales unit.
         _grid.Columns.Add(F2Ui.TextCol(_headers, "SalesReturn.Description", nameof(ReturnRow.Description), 2));
+        _grid.Columns.Add(F2Ui.TextCol(_headers, "SalesReturn.Code", nameof(ReturnRow.Code), 105));
         _grid.Columns.Add(F2Ui.TextCol(_headers, "SalesReturn.Unit", nameof(ReturnRow.Unit), 65, center: true));
         _grid.Columns.Add(F2Ui.TextCol(_headers, "SalesReturn.Sold", nameof(ReturnRow.Sold), 85, numeric: true));
         _grid.Columns.Add(F2Ui.TextCol(_headers, "SalesReturn.AlreadyReturned", nameof(ReturnRow.AlreadyReturned), 110, numeric: true));
@@ -196,7 +200,26 @@ public sealed class SalesReturnWin : BaseWin
         _grid.Columns.Add(F2Ui.TextCol(_headers, "SalesReturn.Condition", nameof(ReturnRow.Condition), 95, center: true));
         _grid.IsReadOnly = false;
         RefreshGridEditability();
-        _grid.CellEditEnding += (_, _) => Dispatcher.BeginInvoke(new Action(UpdateTotals));
+        _grid.PreparingCellForEdit += AttachMaterialSuggestions;
+        _grid.CellEditEnding += (_, e) =>
+        {
+            if (e.EditAction == DataGridEditAction.Commit
+                && e.Row.Item is ReturnRow row
+                && e.Column is DataGridBoundColumn bound
+                && bound.Binding is Binding binding
+                && binding.Path?.Path == nameof(ReturnRow.Description)
+                && !string.IsNullOrWhiteSpace(row.Code))
+            {
+                var linked = MatRepo.SearchLookup(row.Description, 4)
+                    .FirstOrDefault(item => string.Equals(item.Code, row.Code, StringComparison.OrdinalIgnoreCase));
+                if (linked is null)
+                {
+                    row.Code = string.Empty;
+                    row.Unit = string.Empty;
+                }
+            }
+            Dispatcher.BeginInvoke(new Action(UpdateTotals));
+        };
         content.Children.Add(_grid);
 
         root.Children.Add(content);
@@ -218,11 +241,52 @@ public sealed class SalesReturnWin : BaseWin
             column.IsReadOnly = binding.Path?.Path switch
             {
                 nameof(ReturnRow.ReturnQty) or nameof(ReturnRow.Condition) => false,
-                nameof(ReturnRow.Code) or nameof(ReturnRow.Price) => !walkIn,
+                nameof(ReturnRow.Description) => !walkIn,
+                nameof(ReturnRow.Code) => true,
+                nameof(ReturnRow.Price) => !walkIn,
                 _ => true
             };
         }
     }
+
+    private void AttachMaterialSuggestions(object? sender, DataGridPreparingCellForEditEventArgs e)
+    {
+        if (Mode != "NONE"
+            || e.Column is not DataGridBoundColumn bound
+            || bound.Binding is not Binding binding
+            || binding.Path?.Path != nameof(ReturnRow.Description)
+            || e.EditingElement is not TextBox editor
+            || e.Row.Item is not ReturnRow row)
+            return;
+
+        _materialSuggest?.Detach();
+        _materialSuggest = new LookupSuggest<MatRepo.MatLookupRec>(
+            editor,
+            query => Task.Run<IReadOnlyList<MatRepo.MatLookupRec>>(
+                () => MatRepo.SearchLookup(query, 8)),
+            material => $"{material.Name}  |  {material.Code}",
+            selected => ApplyWalkInMaterial(row, selected, editor),
+            query => ContextSearch.Material(this, query, picked =>
+            {
+                if (picked.Count > 0)
+                    ApplyWalkInMaterial(row, picked[0], editor);
+            }));
+    }
+
+    private static void ApplyWalkInMaterial(ReturnRow row, MatRepo.MatLookupRec selected, TextBox editor)
+    {
+        var material = MatRepo.LoadById(selected.Id);
+        row.Code = material?.Code ?? selected.Code;
+        row.Description = material?.Name ?? selected.Name;
+        if (material is not null)
+            row.Unit = !string.IsNullOrWhiteSpace(material.SalesUnit)
+                ? material.SalesUnit
+                : !string.IsNullOrWhiteSpace(material.DefaultUnit)
+                    ? material.DefaultUnit
+                    : material.Unit1 ?? string.Empty;
+        editor.Text = row.Description;
+    }
+
 
     private void LoadReasons()
     {
