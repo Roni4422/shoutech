@@ -33,8 +33,9 @@ namespace ShouTech.App.Views;
 /// user-visible string through <see cref="T(string)"/>. No literal UI text is
 /// allowed in any derived window.
 /// </summary>
-public abstract class BaseWin : ShellWin
+public abstract class BaseWin : Window
 {
+    private readonly bool _applyWorkWindowBehavior;
     private bool _geometryWired;
     private bool _firstPlacementApplied;
     private EventHandler? _langHandler;
@@ -77,9 +78,19 @@ public abstract class BaseWin : ShellWin
     /// <summary>When false, geometry persistence is skipped (e.g. modal dialogs).</summary>
     protected virtual bool PersistGeometry => true;
 
-    protected BaseWin()
+    protected BaseWin(bool applyWorkWindowBehavior = true)
     {
-        // ShellWin applies the live shell context before this constructor runs.
+        _applyWorkWindowBehavior = applyWorkWindowBehavior;
+        ShellContext.ApplyToWindow(this);
+
+        // Startup and transient windows use the same central base but do not
+        // inherit work-window ownership, shortcuts, grid automation or geometry.
+        if (!applyWorkWindowBehavior)
+        {
+            Loaded += OnShellLoaded;
+            Closed += OnShellClosed;
+            return;
+        }
 
         // Windows 11 DWM chrome (rounded corners + Mica) for every
         // secondary window; best effort, no-op where unsupported.
@@ -582,7 +593,9 @@ public abstract class BaseWin : ShellWin
     /// Applies every user-visible string of the window. Called once on load and
     /// again automatically whenever the shell language changes at runtime.
     /// </summary>
-    protected abstract void ApplyLocalizedText();
+    protected virtual void ApplyLocalizedText()
+    {
+    }
 
     // ================================================================
     // FORM PROPORTIONS — the Phenix layout rule (docs/WINDOW_PROPORTIONS.md)
@@ -1471,6 +1484,25 @@ public abstract class BaseWin : ShellWin
             _ => DateTime.SpecifyKind(value, DateTimeKind.Utc)
         };
         OperationStatusContext.Publish(this, new DateTimeOffset(utc), eventName);
+    }
+
+    private void OnShellLoaded(object sender, RoutedEventArgs e)
+    {
+        ApplyFlowDirection();
+        UiScaleSvc.ApplyWindow(this);
+        UiLoczr.ApplyToWindow(this);
+        ApplyLocalizedText();
+        HookLanguageChanged();
+    }
+
+    private void OnShellClosed(object? sender, EventArgs e)
+    {
+        OperationStatusContext.ReleaseWindow(this);
+        if (Owner != null)
+            WindowActivator.RestoreOwnerAfterClose(this);
+        if (LocSvc != null && _langHandler != null)
+            LocSvc.LanguageChanged -= _langHandler;
+        _langHandler = null;
     }
 
     private void OnBaseLoaded(object sender, RoutedEventArgs e)
