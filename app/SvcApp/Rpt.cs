@@ -97,6 +97,43 @@ public static class RptQuery
     private static object DateEndExclusive(DateTime value)
         => DateStart(value.Date.AddDays(1));
 
+    private static async Task<IReadOnlyList<IReadOnlyDictionary<string, object?>>> DirectCashSalesByPeriodAsync(
+        DateTime from, DateTime to, string granularity, SalFlt? flt, CancellationToken ct)
+    {
+        var length = granularity switch { "Day" => 10, "Year" => 4, "Month" => 7, _ => 0 };
+        var period = length == 0 ? "'ALL'" : $"substr(CAST(e.entry_date AS TEXT), 1, {length})";
+        var sql = $"""
+            WITH voucher_amounts AS (
+                SELECT e.journal_entry_id, e.entry_date, e.reversal_of_entry_id,
+                       COALESCE(SUM(COALESCE(l.base_debit, l.debit)), 0) AS gross_amount
+                FROM journal_entries e
+                INNER JOIN companies co ON co.company_id = e.company_id
+                INNER JOIN journal_entry_classifications c
+                    ON c.journal_entry_id = e.journal_entry_id AND c.company_id = e.company_id
+                INNER JOIN journal_entry_lines l ON l.journal_entry_id = e.journal_entry_id
+                WHERE co.company_code = $company
+                  AND e.status IN (1, 2)
+                  AND CAST(e.is_deleted AS TEXT) IN ('0', 'false')
+                  AND e.source_doc_type IN ('RCV', 'JV')
+                  AND c.source_kind IN ('CustomerReceipt', 'CashReceipt', 'JournalVoucher')
+                  AND c.report_class = 'Sales'
+                  AND CAST(c.included_in_sales_report AS TEXT) IN ('1', 'true')
+                  AND e.entry_date >= $from AND e.entry_date <= $to
+                  AND ($salCustomer = '' AND $salRep = '' AND $salCostCenter = '')
+                  AND ($salCurrency = '' OR e.currency_code = $salCurrency)
+                GROUP BY e.journal_entry_id, e.entry_date, e.reversal_of_entry_id
+            )
+            SELECT {period} AS Period,
+                   SUM(CASE WHEN reversal_of_entry_id IS NULL THEN 1 ELSE 0 END) AS DocCount,
+                   COALESCE(SUM(CASE WHEN reversal_of_entry_id IS NULL THEN gross_amount ELSE -gross_amount END), 0) AS Total
+            FROM voucher_amounts
+            GROUP BY {period}
+            ORDER BY Period;
+            """;
+        return await QueryAsync(sql, ct, WithSal(flt,
+            ("$company", Company), ("$from", FmtDate(from)), ("$to", FmtDate(to))));
+    }
+
     // ---- Sales filters (S2-R1) -------------------------------------
     // One parameterized fragment over a sales_documents alias; every
     // sales aggregate below appends it so the filter set means the
@@ -3432,8 +3469,21 @@ public static class RptQuery
             GROUP BY d.party_code
             ORDER BY Actual DESC;
             """;
-        return await QueryAsync(sql, ct, WithSal(flt,
-            ("$company", Company), ("$from", FmtDate(from)), ("$to", FmtDate(to))));
+        var rows = (await QueryAsync(sql, ct, WithSal(flt,
+            ("$company", Company), ("$from", FmtDate(from)), ("$to", FmtDate(to))))).ToList();
+        var cashRows = await DirectCashSalesByPeriodAsync(from, to, "All", flt, ct);
+        var cashCount = cashRows.Sum(row => Convert.ToInt32(row.GetValueOrDefault("DocCount"), CultureInfo.InvariantCulture));
+        var cashTotal = cashRows.Sum(row => Convert.ToDecimal(row.GetValueOrDefault("Total"), CultureInfo.InvariantCulture));
+        if (cashCount > 0)
+        {
+            rows.Add(new Dictionary<string, object?>(StringComparer.Ordinal)
+            {
+                ["PartyCode"] = "",
+                ["PartyName"] = "Direct cashbook sales (unassigned)",
+                ["Actual"] = cashTotal
+            });
+        }
+        return rows.OrderByDescending(row => Convert.ToDecimal(row.GetValueOrDefault("Actual"), CultureInfo.InvariantCulture)).ToList();
     }
 
     /// <summary>
@@ -3511,8 +3561,31 @@ public static class RptQuery
             GROUP BY substr(CAST(d.doc_date AS TEXT), 1, {len})
             ORDER BY Period;
             """;
-        return await QueryAsync(sql, ct, WithSal(flt,
+        var invoiceRows = await QueryAsync(sql, ct, WithSal(flt,
             ("$company", Company), ("$from", FmtDate(from)), ("$to", FmtDate(to))));
+        var combined = invoiceRows.ToDictionary(
+            row => Convert.ToString(row.GetValueOrDefault("Period"), CultureInfo.InvariantCulture) ?? string.Empty,
+            row => new Dictionary<string, object?>(row, StringComparer.Ordinal),
+            StringComparer.Ordinal);
+        var cashRows = await DirectCashSalesByPeriodAsync(from, to, granularity, flt, ct);
+        foreach (var cash in cashRows)
+        {
+            var key = Convert.ToString(cash.GetValueOrDefault("Period"), CultureInfo.InvariantCulture) ?? string.Empty;
+            var count = Convert.ToInt32(cash.GetValueOrDefault("DocCount"), CultureInfo.InvariantCulture);
+            var amount = Convert.ToDecimal(cash.GetValueOrDefault("Total"), CultureInfo.InvariantCulture);
+            if (!combined.TryGetValue(key, out var row))
+            {
+                row = new Dictionary<string, object?>(StringComparer.Ordinal)
+                {
+                    ["Period"] = key, ["DocCount"] = 0, ["Invoiced"] = 0m, ["Returns"] = 0m, ["Net"] = 0m
+                };
+                combined[key] = row;
+            }
+            row["DocCount"] = Convert.ToInt32(row["DocCount"], CultureInfo.InvariantCulture) + count;
+            row["Invoiced"] = Convert.ToDecimal(row["Invoiced"], CultureInfo.InvariantCulture) + amount;
+            row["Net"] = Convert.ToDecimal(row["Net"], CultureInfo.InvariantCulture) + amount;
+        }
+        return combined.Values.OrderBy(row => Convert.ToString(row["Period"], CultureInfo.InvariantCulture), StringComparer.Ordinal).ToList();
     }
 
     /// <summary>Net posted sales grouped by warehouse (spec: sales by warehouse).</summary>
@@ -3543,8 +3616,24 @@ public static class RptQuery
                      COALESCE(NULLIF(d.warehouse_name, ''), NULLIF(w.warehouse_name_en, ''), w.warehouse_name, '')
             ORDER BY Total DESC;
             """;
-        return await QueryAsync(sql, ct, WithSal(flt,
-            ("$company", Company), ("$from", FmtDate(from)), ("$to", FmtDate(to))));
+        var rows = (await QueryAsync(sql, ct, WithSal(flt,
+            ("$company", Company), ("$from", FmtDate(from)), ("$to", FmtDate(to))))).ToList();
+        var cashRows = await DirectCashSalesByPeriodAsync(from, to, "All", flt, ct);
+        var cashCount = cashRows.Sum(row => Convert.ToInt32(row.GetValueOrDefault("DocCount"), CultureInfo.InvariantCulture));
+        var cashTotal = cashRows.Sum(row => Convert.ToDecimal(row.GetValueOrDefault("Total"), CultureInfo.InvariantCulture));
+        if (cashCount > 0)
+        {
+            rows.Add(new Dictionary<string, object?>(StringComparer.Ordinal)
+            {
+                ["WarehouseCode"] = "CASHBOOK",
+                ["WarehouseName"] = "Direct cashbook sales (unassigned warehouse)",
+                ["DocCount"] = cashCount,
+                ["Subtotal"] = cashTotal,
+                ["Tax"] = 0m,
+                ["Total"] = cashTotal
+            });
+        }
+        return rows.OrderByDescending(row => Convert.ToDecimal(row.GetValueOrDefault("Total"), CultureInfo.InvariantCulture)).ToList();
     }
 
     /// <summary>Net posted sales grouped by material group
@@ -3591,8 +3680,25 @@ public static class RptQuery
             ) agg
             ORDER BY Total DESC;
             """;
-        return await QueryAsync(sql, ct, WithSal(flt,
-            ("$company", Company), ("$from", FmtDate(from)), ("$to", FmtDate(to))));
+        var rows = (await QueryAsync(sql, ct, WithSal(flt,
+            ("$company", Company), ("$from", FmtDate(from)), ("$to", FmtDate(to))))).ToList();
+        var cashRows = await DirectCashSalesByPeriodAsync(from, to, "All", flt, ct);
+        var cashCount = cashRows.Sum(row => Convert.ToInt32(row.GetValueOrDefault("DocCount"), CultureInfo.InvariantCulture));
+        var cashTotal = cashRows.Sum(row => Convert.ToDecimal(row.GetValueOrDefault("Total"), CultureInfo.InvariantCulture));
+        if (cashCount > 0)
+        {
+            rows.Add(new Dictionary<string, object?>(StringComparer.Ordinal)
+            {
+                ["GroupCode"] = "CASHBOOK",
+                ["GroupName"] = "Direct cashbook sales (non-itemized)",
+                ["DocCount"] = cashCount,
+                ["Qty"] = 0m,
+                ["Subtotal"] = cashTotal,
+                ["Tax"] = 0m,
+                ["Total"] = cashTotal
+            });
+        }
+        return rows.OrderByDescending(row => Convert.ToDecimal(row.GetValueOrDefault("Total"), CultureInfo.InvariantCulture)).ToList();
     }
 
     /// <summary>Posted sales returns with their recorded reasons
