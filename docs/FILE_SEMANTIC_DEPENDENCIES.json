@@ -1,12 +1,12 @@
 {
   "schema_version": 3,
-  "generated_from_commit": "17e358c13ccf9333a488c8a43969527535310d87",
+  "generated_from_commit": "9e6dbfb5c7a2592370bba71b17b7289622d4a351",
   "analyzer": "Roslyn C# semantic symbol binding, WPF XAML class/resource/source references, and local C/C\u002B\u002B include resolution",
   "scope": {
-    "csharp_files": 537,
+    "csharp_files": 539,
     "xaml_files": 31,
     "native_files": 25,
-    "resolved_symbol_nodes": 642283,
+    "resolved_symbol_nodes": 642735,
     "csharp_files_included": "All tracked C# source files across the repository, including app/, src/, tests/, tools/, svc/, dev/ and root entry points. Historical archive snapshots and generated build output are excluded.",
     "limitation": "Best-effort cross-project Roslyn binding plus local C/C\u002B\u002B include resolution. Unresolved external/package/WPF symbols, project-specific build constants, conditional includes and compiler include paths may prevent some bindings. Reflection, runtime DI registration, generated code, dynamic resource keys and runtime-composed paths may be absent."
   },
@@ -4362,6 +4362,9 @@
       "svc/OutMWr.cs",
       "tools/SqlMig/Program.cs",
       "tools/StDbConv/Program.cs"
+    ],
+    "tests/Kern.Tests/AccountingTransactionClassifierTests.cs": [
+      "src/Dom/Entty/AccountingClassification.cs"
     ],
     "tests/Kern.Tests/AiSvcTests.cs": [
       "app/SvcApp/AiSvc.cs"
@@ -9962,6 +9965,9 @@
       "app/SvcApp/DateArw.cs",
       "tests/Kern.Tests/DtSegT.cs",
       "tools/DateT/Program.cs"
+    ],
+    "src/Dom/Entty/AccountingClassification.cs": [
+      "tests/Kern.Tests/AccountingTransactionClassifierTests.cs"
     ],
     "src/Dom/Entty/Bom.cs": [
       "app/Views/BomWin.cs",

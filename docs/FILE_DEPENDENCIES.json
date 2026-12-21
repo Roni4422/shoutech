@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "17e358c13ccf9333a488c8a43969527535310d87",
+  "generated_from_commit": "9e6dbfb5c7a2592370bba71b17b7289622d4a351",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -4637,8 +4637,8 @@
       "path": "docs/FILE_DEPENDENCIES.json",
       "bytes": 774765,
       "lines": 18045,
-      "sha256": "827d6ffb9e778ca693104e2159b1bca578a53a126f6c4f7cf014f10dfc122e9f",
-      "git_blob": "aad46b32366ec5b9eb4b267119d39cc0086b3a5d",
+      "sha256": "37372e67fe1adb961059b8a541f54cbc39ae1901730715f6616ac44ab3d56fc8",
+      "git_blob": "3e725bc4bd8c0ed97051097d12d16dd1eb2f8357",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4647,8 +4647,8 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2671,
       "lines": 59,
-      "sha256": "07a4898c3d3eaef46c2025bae40414bc6bec8ddcebcd72775346c519b28175a3",
-      "git_blob": "f2169ccc290b7e2063529cbc256648530787215f",
+      "sha256": "b46934231f948707b024ad593e7abf822e74122f3bc6f8d821fbb681acb86289",
+      "git_blob": "a5f2b135bafe4a202246203f37831ad29a1b635b",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
@@ -4657,8 +4657,8 @@
       "path": "docs/FILE_INDEX.md",
       "bytes": 264533,
       "lines": 1040,
-      "sha256": "91938105c37ea386bca9c841b6791658ee4259e5c6da84ead199dbb032f8b9b0",
-      "git_blob": "2494474fa3572ca7223e5e8f3c1645fcfea8cd80",
+      "sha256": "5854acc600554cafec5138d09dc2581e3b8d7995b60dfb8d671babb2974adbbf",
+      "git_blob": "ea20535f66a0499fe451ab696125268011681ba3",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
@@ -4667,8 +4667,8 @@
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "bytes": 437498,
       "lines": 14006,
-      "sha256": "41a49682dfe8b534f470cc8c6b9e21819a3724d74c84d253c5e087e673bb499c",
-      "git_blob": "f0a4872a7a9b0cc65e8e32c48a019638eb3245fe",
+      "sha256": "d53d4220468b905c0f9ead1f9249392e670d6aaef017d5db6545dc31fcf23fb5",
+      "git_blob": "20823dac14d7168cf0d7c760f8e9639d617d6192",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -5512,6 +5512,16 @@
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: SOFT_DELETE_STUDY — Recycle Bin completion (phase-gate study)"
+    },
+    {
+      "path": "docs/SOURCE_AWARE_ACCOUNTING_CLASSIFICATION.md",
+      "bytes": 3126,
+      "lines": 49,
+      "sha256": "28a1d4c226694b20fe1736d27da153ee86c48b557e98c75a669da0858bb496cb",
+      "git_blob": "b1864aef03ce48644fb7f19bda7e3749b525a24c",
+      "role": "Engineering or product documentation",
+      "area": "Architecture, engineering, product and user documentation",
+      "description": "Documentation: Source-aware accounting classification"
     },
     {
       "path": "docs/STARTUP_PERF_STUDY.md",
@@ -6482,6 +6492,16 @@
       "role": ".NET project/build configuration",
       "area": "Business entities, value objects, enums and domain contracts",
       "description": ".NET build configuration for assembly Domain, target net10.0"
+    },
+    {
+      "path": "src/Dom/Entty/AccountingClassification.cs",
+      "bytes": 8287,
+      "lines": 173,
+      "sha256": "ddce8becf277006eb2c11d21a1eff58d225601901c1b60c6b16315576e4cc986",
+      "git_blob": "e62c5dbd02714c411c212c444319634f48aaa9b2",
+      "role": "C# source; inspect declarations and callers for semantic impact",
+      "area": "Business entities, value objects, enums and domain contracts",
+      "description": "Central source-aware classification policy. It deliberately does not infer business nature from debit/credit direction or account names."
     },
     {
       "path": "src/Dom/Entty/Bom.cs",
@@ -7532,6 +7552,16 @@
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Independent Windows background worker",
       "description": "Webhook payload signing (Phase 4 enterprise hardening). When the operator configures SHOUTECH_WEBHOOK_SECRET, every outbound webhook carries the header: X-ShouTech-Signature: sha256=&lt;hex HMAC-SHA256 of the raw body&gt; Receivers can veri"
+    },
+    {
+      "path": "tests/Kern.Tests/AccountingTransactionClassifierTests.cs",
+      "bytes": 4634,
+      "lines": 123,
+      "sha256": "2a0d1d6bc274c834e1afef8419dbde6796fd9208d85ccf550ca5cee81932b5eb",
+      "git_blob": "165ea1658932c00d9dba39302a9a4bd63ca7855a",
+      "role": "Automated test coverage; C# source; inspect declarations and callers for semantic impact",
+      "area": "Automated regression, contract and integration tests",
+      "description": "Declares AccountingTransactionClassifierTests"
     },
     {
       "path": "tests/Kern.Tests/AiSvcTests.cs",
