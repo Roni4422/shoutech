@@ -25,9 +25,9 @@ Reduce duplicated window implementation without changing business meaning, persi
 
 ## First implementation slice
 
-The master-card family now uses one BaseWin.CreateMasterCardActionBar implementation for CstCard, BnkCard, CurCard, RepCard and CcCard.
+The master-card family uses one BaseWin.CreateStandardActionBar implementation for CstCard, BnkCard, CurCard, RepCard and CcCard. DefManagerWin and GroupManagerWin now use the same helper as well.
 
-The helper owns the common RTL-aware action-bar layout and border/padding behavior. Each card still owns its buttons, labels, event handlers, permission checks, validation, service calls and business actions. This is deliberate: only the genuinely common presentation was extracted.
+The helper owns the common RTL-aware action-bar layout and border/padding behavior. Each window still owns its buttons, labels, event handlers, permission checks, validation, service calls and business actions. This is deliberate: only the genuinely common presentation was extracted. The definition manager continues to use DefSet metadata and DefinitionService; the group manager continues to distinguish party groups from sales-representative groups.
 
 ## Next migration slices
 
