@@ -130,7 +130,7 @@ public sealed class SalByCustWin : RptBase
         var def = BuildDefinition();
         var rows = RptWinUtil.Map(raw, def.Columns);
         foreach (var row in rows)
-            if (string.Equals(Convert.ToString(row.GetValueOrDefault("PartyCode"), CultureInfo.InvariantCulture), "CASHBOOK", StringComparison.OrdinalIgnoreCase)
+            if (string.Equals(Convert.ToString(row.GetValueOrDefault("PartyName"), CultureInfo.InvariantCulture), "Direct cash sales (non-itemized)", StringComparison.OrdinalIgnoreCase)
                 && row is Dictionary<string, object?> mapped)
                 mapped["PartyName"] = T("AccountingClassification.DirectCashSales");
         return new RptData { Columns = def.Columns, Rows = rows, Totals = RptWinUtil.SumTotals(rows, def.Columns, T("Reports.Totals"), "PartyName") };
