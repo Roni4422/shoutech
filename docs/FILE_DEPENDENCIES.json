@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "6a4f2affabc0f357364a9f30bcc9ee244f21c376",
+  "generated_from_commit": "de4daf572e5923d2d6e3348de9a135d2ae1ee10a",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -4635,10 +4635,10 @@
     },
     {
       "path": "docs/FILE_DEPENDENCIES.json",
-      "bytes": 770699,
-      "lines": 17957,
-      "sha256": "43c5d06fe46b10f5f6669c9607ff5866597a4d3ad8761ef85eb53f392fd5934c",
-      "git_blob": "e5816e06f35a1267b131456d464fc36dc5d1d975",
+      "bytes": 771155,
+      "lines": 17967,
+      "sha256": "53305f46a85c43196e4aa15ad687bc5e89b0c74f4e0740e1edac49b53b7f3728",
+      "git_blob": "ee65ead9ab28bc947a5eff02994c882052b6c936",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4647,31 +4647,41 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2671,
       "lines": 59,
-      "sha256": "e333815da46213190482ae007e45566b3d7f230a673c041d637685ca8c0d3a12",
-      "git_blob": "0f46f355a910a51568f207f9fa3d010ca40ade38",
+      "sha256": "ffbb94e49122d7f2834e66daf014d1e2747a6c15c4e4e2f6704a305975bbf6b1",
+      "git_blob": "079fc4964acfac244db02792272033287abbe082",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
     },
     {
       "path": "docs/FILE_INDEX.md",
-      "bytes": 263516,
-      "lines": 1036,
-      "sha256": "712e1d0c8300a76738326feef922593a865456deba48dee165cb8ffba6b7d881",
-      "git_blob": "5e555b554dedd16071d2bbc793721857bfc381c9",
+      "bytes": 263716,
+      "lines": 1037,
+      "sha256": "c6269005347ef6a0dcefdafe268a0564cb92daecd8d57e4871696f2c6cc43daf",
+      "git_blob": "9ffe6ffe9790101969a7f1f5afb9d6a6e34c8905",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
     },
     {
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
-      "bytes": 437526,
-      "lines": 14008,
-      "sha256": "d3dee0aca066d40a3be1c3f84b68a2b0921ff08ed249cadedd9a7e2b7507fe29",
-      "git_blob": "f4fb2cefe8354049d85cdb91b212c7a39ac116b6",
+      "bytes": 437218,
+      "lines": 13998,
+      "sha256": "304a511eb24f98bdcc4d7e07c5950856e11290d3bb5a818af596e9768d4aa1ee",
+      "git_blob": "292ad0d621cd1efb52cdc8c75925c1d5de98c9a7",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
+    },
+    {
+      "path": "docs/FINAL_ACCOUNTS_AND_YEAR_END_CLOSE_AUDIT.md",
+      "bytes": 17281,
+      "lines": 145,
+      "sha256": "5c9af13a4562362a5d443d145e3151c7f63878b55f8e59d593a64f616c12ae30",
+      "git_blob": "0dc597d93688665325c288590a80a13744fff234",
+      "role": "Engineering or product documentation",
+      "area": "Architecture, engineering, product and user documentation",
+      "description": "Documentation: Final Accounts and Year-End Closing — Research and V3 Audit"
     },
     {
       "path": "docs/FINANCE_STAGE3_2026-12-08.md",
@@ -10368,6 +10378,7 @@
       "docs/usr.md",
       "docs/VISUAL_PASS.md",
       "docs/VOUCHER_STANDARDS.md",
+      "docs/WINDOW_CONSOLIDATION.md",
       "docs/WINDOW_PROPORTIONS.md",
       "docs/WINDOW_STATE.md",
       "docs/WinFieldAudit.md",
@@ -11298,6 +11309,7 @@
       "docs/usr.md",
       "docs/VISUAL_PASS.md",
       "docs/VOUCHER_STANDARDS.md",
+      "docs/WINDOW_CONSOLIDATION.md",
       "docs/WINDOW_PROPORTIONS.md",
       "docs/WINDOW_STATE.md",
       "docs/WinFieldAudit.md",
@@ -12268,6 +12280,17 @@
       "tools/Tools/ToolsHarness.csproj",
       "tools/W1Tst/Program.cs",
       "tools/W1Tst/W1Harness.csproj"
+    ],
+    "docs/FINAL_ACCOUNTS_AND_YEAR_END_CLOSE_AUDIT.md": [
+      "app/SvcApp/ClsSrv.cs",
+      "app/SvcApp/FinStmtRepo.cs",
+      "app/SvcApp/RibbonNav.cs",
+      "app/Views/AssetWin.cs",
+      "app/Views/FinStmtWin.xaml.cs",
+      "app/Views/PeriodCloseWin.cs",
+      "docs/ACCOUNTING_CHART_PERIODS_YEAR_CLOSE.md",
+      "src/App/SvcApp/AssetDepreciationWorkspace.cs",
+      "tools/Period/Program.cs"
     ],
     "docs/FIX_PHASE_STEP1.md": [
       "docs/ERROR_CATALOG.md",
@@ -13246,7 +13269,8 @@
     "app/SvcApp/ClsSrv.cs": [
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md",
-      "docs/FILE_SEMANTIC_DEPENDENCIES.json"
+      "docs/FILE_SEMANTIC_DEPENDENCIES.json",
+      "docs/FINAL_ACCOUNTS_AND_YEAR_END_CLOSE_AUDIT.md"
     ],
     "app/SvcApp/CoOptSvc.cs": [
       "docs/FILE_DEPENDENCIES.json",
@@ -13347,7 +13371,8 @@
     "app/SvcApp/FinStmtRepo.cs": [
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md",
-      "docs/FILE_SEMANTIC_DEPENDENCIES.json"
+      "docs/FILE_SEMANTIC_DEPENDENCIES.json",
+      "docs/FINAL_ACCOUNTS_AND_YEAR_END_CLOSE_AUDIT.md"
     ],
     "app/SvcApp/Fingerprint.cs": [
       "docs/FILE_DEPENDENCIES.json",
@@ -13558,7 +13583,8 @@
     "app/SvcApp/RibbonNav.cs": [
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md",
-      "docs/FILE_SEMANTIC_DEPENDENCIES.json"
+      "docs/FILE_SEMANTIC_DEPENDENCIES.json",
+      "docs/FINAL_ACCOUNTS_AND_YEAR_END_CLOSE_AUDIT.md"
     ],
     "app/SvcApp/Rpt.cs": [
       "docs/FILE_DEPENDENCIES.json",
@@ -13792,6 +13818,7 @@
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json",
+      "docs/FINAL_ACCOUNTS_AND_YEAR_END_CLOSE_AUDIT.md",
       "docs/new_look_coverage.tsv"
     ],
     "app/Views/BankRecWin.cs": [
@@ -14140,7 +14167,8 @@
     "app/Views/FinStmtWin.xaml.cs": [
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md",
-      "docs/FILE_SEMANTIC_DEPENDENCIES.json"
+      "docs/FILE_SEMANTIC_DEPENDENCIES.json",
+      "docs/FINAL_ACCOUNTS_AND_YEAR_END_CLOSE_AUDIT.md"
     ],
     "app/Views/GrniWin.cs": [
       "docs/FILE_DEPENDENCIES.json",
@@ -14439,7 +14467,8 @@
     "app/Views/PeriodCloseWin.cs": [
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md",
-      "docs/FILE_SEMANTIC_DEPENDENCIES.json"
+      "docs/FILE_SEMANTIC_DEPENDENCIES.json",
+      "docs/FINAL_ACCOUNTS_AND_YEAR_END_CLOSE_AUDIT.md"
     ],
     "app/Views/PermTplWin.cs": [
       "docs/FILE_DEPENDENCIES.json",
@@ -15192,6 +15221,7 @@
       "docs/CLEANUP_LOG.md",
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md",
+      "docs/FINAL_ACCOUNTS_AND_YEAR_END_CLOSE_AUDIT.md",
       "docs/SECURITY_ENTERPRISE.md"
     ],
     "docs/AI_ASSISTANT_2026-12-09.md": [
@@ -15982,6 +16012,10 @@
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md"
     ],
+    "docs/WINDOW_CONSOLIDATION.md": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md"
+    ],
     "docs/WINDOW_PROPORTIONS.md": [
       "app/SvcApp/VisuId.cs",
       "app/Themes/VisuId.xaml",
@@ -16247,7 +16281,8 @@
     "src/App/SvcApp/AssetDepreciationWorkspace.cs": [
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md",
-      "docs/FILE_SEMANTIC_DEPENDENCIES.json"
+      "docs/FILE_SEMANTIC_DEPENDENCIES.json",
+      "docs/FINAL_ACCOUNTS_AND_YEAR_END_CLOSE_AUDIT.md"
     ],
     "src/App/SvcApp/AssetService.cs": [
       "docs/FILE_DEPENDENCIES.json",
@@ -17665,7 +17700,8 @@
     "tools/Period/Program.cs": [
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md",
-      "docs/FILE_SEMANTIC_DEPENDENCIES.json"
+      "docs/FILE_SEMANTIC_DEPENDENCIES.json",
+      "docs/FINAL_ACCOUNTS_AND_YEAR_END_CLOSE_AUDIT.md"
     ],
     "tools/Perm/PermHarness.csproj": [
       "docs/FILE_DEPENDENCIES.json",
