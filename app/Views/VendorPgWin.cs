@@ -17,7 +17,7 @@ namespace ShouTech.App.Views;
 /// stored only as the DPAPI-protected vendor blob and is never
 /// shown again or logged.
 /// </summary>
-public sealed class VendorPgWin : Window
+public sealed class VendorPgWin : ShellWin
 {
     private readonly string _languageCode;
     private readonly PasswordBox _password = new();
