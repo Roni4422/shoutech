@@ -94,7 +94,7 @@ def classify(filename: str) -> str:
     )):
         return "inv"
     if any(token in name for token in (
-        "journal", "accounting", "account", "coa", "budget", "fiscal_period",
+        "journal", "accounting", "account", "coa", "budget", "fiscal_period", "ast_dep",
         "base_currency", "posting_completeness", "document_gl_posting",
         "projects", "fixed_assets",
     )):
