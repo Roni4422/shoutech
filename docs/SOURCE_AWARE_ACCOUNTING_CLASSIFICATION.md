@@ -47,3 +47,18 @@ A cash receipt/payment that settles an existing invoice remains a settlement eve
 This design keeps the source-document/journal separation used by Microsoft Dynamics 365 Business Central, ERPNext and Odoo; the voucher-first traceability expected in Al Ameen ERP; and the posting/group separation common to Phenix. It preserves ShouTech's own voucher series and central JRN numbering.
 
 The domain classifier is the single policy entry point. The next integration boundary is persistence on journal headers, capture in receipt/payment/journal screens, and report-source filtering. Do not silently infer or backfill historical voucher intent from account names.
+
+## Implementation in v3
+
+- Migration 170 adds the company-scoped `journal_entry_classifications` table.
+- Migrations 171 and 172 backfill only source types whose economic nature is provable from the source document: sales/purchase invoices and returns, and asset depreciation. Historical receipt/payment vouchers and manual journals are deliberately not guessed from account names.
+- `JournalService` persists classification with the draft in the same database transaction and restores it when a journal is reopened.
+- Receipt and payment voucher windows require an explicit nature. A customer/supplier-linked voucher must be a settlement; supplier advances must also be settlements.
+- Manual journal vouchers require an explicit nature and support sale, purchase, other income/expense, interest, FX gain/loss, adjustment and internal transfer.
+- The automatic GL posting path classifies sales/POS invoices, sales returns, purchase invoices, purchase returns and depreciation by their source document type.
+- Reversal journals inherit the original classification, with the reversal sign applied by the report query.
+- The Reports ribbon now exposes an Accounting Transactions register for classified RCV/PAY/JV entries. Double-click opens the exact cash voucher or journal voucher.
+
+## Reporting boundary
+
+The classification register is the authoritative voucher-level view. It intentionally does not fabricate material, quantity, warehouse or tax-line allocation for direct cash sales recorded without item lines. Those sales are classified as Sales, but material-level reports must continue to show only itemized sales documents unless a separate itemized cash-sale workflow supplies real material lines. Likewise, historical cash vouchers remain unclassified until a user makes an explicit, auditable correction; the system does not guess their nature.

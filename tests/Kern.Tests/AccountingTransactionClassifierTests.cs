@@ -127,6 +127,53 @@ public sealed class AccountingTransactionClassifierTests
     }
 
     [Fact]
+    public void Manual_journal_direct_sale_is_classified_as_sales()
+    {
+        var result = AccountingTransactionClassifier.Classify(new(
+            AccountingSourceKind.JournalVoucher,
+            AccountingTransactionNature.Sale));
+
+        Assert.True(result.IncludedInSalesReport);
+        Assert.False(result.IsSettlement);
+        Assert.Equal(AccountingSourceKind.JournalVoucher, result.SourceKind);
+    }
+
+    [Fact]
+    public void Manual_journal_internal_transfer_does_not_affect_profit_or_loss()
+    {
+        var result = AccountingTransactionClassifier.Classify(new(
+            AccountingSourceKind.JournalVoucher,
+            AccountingTransactionNature.InternalTransfer));
+
+        Assert.Equal(AccountingReportClass.BalanceSheetOnly, result.ReportClass);
+        Assert.False(result.AffectsProfitOrLoss);
+    }
+
+    [Fact]
+    public void Bank_interest_source_has_its_own_report_class()
+    {
+        var result = AccountingTransactionClassifier.Classify(new(AccountingSourceKind.BankInterestReceipt));
+
+        Assert.Equal(AccountingReportClass.InterestIncome, result.ReportClass);
+        Assert.False(result.IncludedInSalesReport);
+    }
+
+    [Fact]
+    public void Settlement_reference_overrides_conflicting_sale_nature()
+    {
+        var result = AccountingTransactionClassifier.Classify(new(
+            AccountingSourceKind.CustomerReceipt,
+            AccountingTransactionNature.Sale,
+            "SAL",
+            "invoice-789",
+            "SAL-789"));
+
+        Assert.Equal(AccountingTransactionNature.CustomerSettlement, result.Nature);
+        Assert.False(result.IncludedInSalesReport);
+        Assert.False(result.AffectsProfitOrLoss);
+    }
+
+    [Fact]
     public void Partial_settlement_reference_is_rejected()
     {
         Assert.Throws<ArgumentException>(() =>
