@@ -60,6 +60,7 @@ The domain classifier is the single policy entry point. The next integration bou
 - The Reports ribbon now exposes an Accounting Transactions register for classified RCV/PAY/JV entries. Double-click opens the original cash voucher or journal voucher; reversal rows net the source and link back to that source.
 - Direct cash receipt sales are separately shown in the sales-by-period, customer, warehouse and material-group summaries. Because these vouchers do not carry material lines, they appear in an explicit non-itemized cashbook bucket; no quantity, warehouse, material or tax allocation is fabricated.
 - Manual journal entries explicitly marked as Sales or Purchases remain visible in the classification register. Their voucher total is shown separately from base-currency amount; they are not silently treated as itemized invoice sales/purchases.
+- Direct cash receipt sales are included in the sales period, customer, warehouse and material-group summaries as a separate non-itemized bucket. Manual-journal sales are not included in those summaries until their revenue/tax amount can be isolated safely from other journal lines. Direct cash purchases and manual-journal purchases are available in the classification register; the purchase-invoice list remains invoice-only.
 
 ## Reporting boundary
 

@@ -3535,9 +3535,9 @@ public static class RptQuery
 
     // ---------------- Sales catalog (spec section 13 categories) ----------------
 
-    /// <summary>Net sales per day/month/year from posted documents:
-    /// invoices (SAL/POS) minus returns (SRT), so the period total
-    /// reconciles with the by-customer and by-warehouse reports.</summary>
+    /// <summary>Net sales per day/month/year from posted invoices and returns,
+    /// plus explicitly classified direct cash receipt sales as a separate
+    /// non-itemized component, so summary totals reconcile across the reports.</summary>
     public static Task<IReadOnlyList<IReadOnlyDictionary<string, object?>>> SalesByPeriodAsync(
         DateTime from, DateTime to, string granularity, CancellationToken ct)
         => SalesByPeriodAsync(from, to, granularity, null, ct);

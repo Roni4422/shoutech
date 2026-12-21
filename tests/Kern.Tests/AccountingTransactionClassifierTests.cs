@@ -174,6 +174,17 @@ public sealed class AccountingTransactionClassifierTests
     }
 
     [Fact]
+    public void Settlement_reference_fields_obey_storage_limits()
+    {
+        Assert.Throws<ArgumentException>(() =>
+            AccountingTransactionClassifier.Classify(new(
+                AccountingSourceKind.CustomerReceipt,
+                AccountingTransactionNature.CustomerSettlement,
+                new string('T', 49),
+                "invoice-1")));
+    }
+
+    [Fact]
     public void Partial_settlement_reference_is_rejected()
     {
         Assert.Throws<ArgumentException>(() =>
