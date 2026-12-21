@@ -192,7 +192,7 @@ public static class RptSch
         Require(PermCat.Reporting.ScheduleView);
         var recipientsSql = DatabaseRuntime.IsPostgreSql()
             ? "COALESCE((SELECT string_agg(r.address, '; ' ORDER BY r.address) FROM report_schedule_recipients r WHERE r.schedule_id = s.id), '')"
-            : "COALESCE((SELECT group_concat(r.address, '; ') FROM (SELECT address FROM report_schedule_recipients WHERE schedule_id = s.id ORDER BY address) r), '')";
+            : "COALESCE((SELECT group_concat(r.address, '; ') FROM report_schedule_recipients r WHERE r.schedule_id = s.id), '')";
         var rows = await QueryAsync($"""
             SELECT s.*, {recipientsSql} AS recipients
             FROM report_schedules s
@@ -355,7 +355,7 @@ public static class RptSch
         Require(PermCat.Reporting.OutboxView);
         var filesSql = DatabaseRuntime.IsPostgreSql()
             ? "COALESCE((SELECT string_agg(f.file_name || ' (' || CAST(f.size_bytes AS TEXT) || ' bytes)', '; ' ORDER BY f.format) FROM report_outbox_files f WHERE f.outbox_id = o.id), '')"
-            : "COALESCE((SELECT group_concat(file_name || ' (' || CAST(size_bytes AS TEXT) || ' bytes)', '; ') FROM (SELECT file_name, size_bytes FROM report_outbox_files WHERE outbox_id = o.id ORDER BY format) f), '')";
+            : "COALESCE((SELECT group_concat(f.file_name || ' (' || CAST(f.size_bytes AS TEXT) || ' bytes)', '; ') FROM report_outbox_files f WHERE f.outbox_id = o.id), '')";
         var rows = await QueryAsync($"""
             SELECT o.*, {filesSql} AS files
             FROM report_outbox o
