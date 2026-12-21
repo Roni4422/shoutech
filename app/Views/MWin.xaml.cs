@@ -25,7 +25,7 @@ using WpfApp = System.Windows.Application;
 using ShouTech.Domain;
 namespace ShouTech.App.Views
 {
-    public partial class MWin : RibbonWindow
+    public partial class MWin : ShellRibbonWin
     {
         private string _currentTab = string.Empty;
         private static readonly string[] SearchLanguages = { "en", "ar", "fr", "tr" };
