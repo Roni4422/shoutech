@@ -1326,20 +1326,6 @@
 
                                 <DataGrid.Columns>
 
-                                    <DataGridTextColumn
-                                        Width="36"
-                                        IsReadOnly="True"
-                                        Binding="{Binding LineNo}"
-                                        ElementStyle="{StaticResource UnitIndexTextStyle}">
-
-                                        <DataGridTextColumn.Header>
-                                            <TextBlock Text="#"
-                                                       loc:LocProps.Key="MatCard.GridNumber"/>
-                                        </DataGridTextColumn.Header>
-
-                                    </DataGridTextColumn>
-
-
                                     <!-- Unit name with autocomplete (owner directive
                                          2026-11-17): the editing cell is a plain text cell with
                                          contextual search (owner 2026-12-10: not a
