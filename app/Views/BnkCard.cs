@@ -92,6 +92,15 @@ public sealed class BnkCard : BaseWin
     {
         var root = new DockPanel { Margin = new Thickness(12) };
 
+        StyleButton(_btnLoad, "MasterCards.Load");
+        StyleButton(_btnNew, "Common.New");
+        StyleButton(_btnSave, "Common.Save");
+        StyleButton(_btnDelete, "Common.Delete");
+        _btnLoad.Click += async (_, _) => await LoadByCodeAsync(_txtCode.Text.Trim());
+        _btnNew.Click += (_, _) => ResetCard();
+        _btnSave.Click += async (_, _) => await SaveAsync();
+        _btnDelete.Click += async (_, _) => await DeleteAsync();
+
         var actionBar = CreateMasterCardActionBar(_btnLoad, _btnNew, _btnSave, _btnDelete);
         DockPanel.SetDock(actionBar, Dock.Bottom);
 
