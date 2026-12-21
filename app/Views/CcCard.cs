@@ -117,7 +117,7 @@ public sealed class CcCard : BaseWin
         _btnSave.Click += async (_, _) => await SaveAsync();
         _btnDelete.Click += async (_, _) => await DeleteAsync();
 
-        var actionBar = CreateMasterCardActionBar(_btnLoad, _btnNew, _btnSave, _btnDelete);
+        var actionBar = CreateStandardActionBar(_btnLoad, _btnNew, _btnSave, _btnDelete);
         DockPanel.SetDock(actionBar, Dock.Bottom);
 
         var metricsBorder = new Border
