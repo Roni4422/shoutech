@@ -185,6 +185,7 @@ public sealed class BomWin : BaseWin
         right.Children.Add(form);
 
         ConfigureGrid(_linesGrid, readOnly: false);
+        _linesGrid.ItemsSource = _lines;
         DataGridTableBehavior.EnableTrailingBlankRow(
             _linesGrid,
             () => new BomLineVm { LineNo = _lines.Count + 1, Qty = 0m },
@@ -202,7 +203,6 @@ public sealed class BomWin : BaseWin
         _linesGrid.Columns.Add(TextCol(_lineHeaders, "Bom.Col.ScrapPct", nameof(BomLineVm.ScrapText), 70));
         _linesGrid.Columns.Add(TextCol(_lineHeaders, "Invoice.Warehouse", nameof(BomLineVm.Warehouse), 90));
         _linesGrid.Columns.Add(TextCol(_lineHeaders, "Bom.Col.StandardUnitCost", nameof(BomLineVm.StandardCostText), 100, readOnly: true));
-        _linesGrid.ItemsSource = _lines;
         _linesGrid.PreparingCellForEdit += AttachComponentSuggestions;
         _linesGrid.CellEditEnding += OnComponentCellEditEnding;
         Grid.SetRow(_linesGrid, 1);
