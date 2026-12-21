@@ -926,6 +926,30 @@ public abstract class BaseWin : Window
         return bar;
     }
 
+    /// <summary>Creates the standard action bar used by master-data cards.</summary>
+    protected Border CreateMasterCardActionBar(params Button[] buttons)
+    {
+        ArgumentNullException.ThrowIfNull(buttons);
+
+        var toolbar = new WrapPanel();
+        FlowAlign.End(toolbar);
+        foreach (var button in buttons)
+        {
+            if (button is not null)
+                toolbar.Children.Add(button);
+        }
+
+        var actionBar = new Border
+        {
+            Child = toolbar,
+            BorderThickness = new Thickness(0, 1, 0, 0),
+            Padding = new Thickness(0, 8, 0, 0),
+            Margin = new Thickness(0, 8, 0, 0)
+        };
+        actionBar.SetResourceReference(Border.BorderBrushProperty, "BorderBrush");
+        return actionBar;
+    }
+
     /// <summary>Applies RTL/LTR according to the active language code.</summary>
     protected void ApplyFlowDirection()
     {
