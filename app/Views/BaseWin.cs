@@ -2132,6 +2132,8 @@ public abstract class BaseWin : Window
         _langHandler = (_, _) => Dispatcher.BeginInvoke(new Action(() =>
         {
             ApplyFlowDirection();
+            if (!_applyWorkWindowBehavior)
+                UiLoczr.ApplyToWindow(this);
             ApplyFormLabelStyles();
             ApplyCompactFields();
             UiScaleSvc.ApplyWindow(this);
