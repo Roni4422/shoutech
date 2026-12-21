@@ -231,7 +231,7 @@ Status: source audit and policy requirements are documented; the periodic/perpet
 
 ## Fixed-asset disposal account correction (2026-12-21)
 
-- The Gulf template now gives the fixed-asset disposal gain account the explicit `ASSET_DISPOSAL_GAIN` operational role and adds a separate `ASSET_DISPOSAL_LOSS` posting account.
+- The Gulf template now places other income and capital gains in a separate non-sales branch, gives the fixed-asset disposal gain account the explicit `ASSET_DISPOSAL_GAIN` operational role, and adds a separate `ASSET_DISPOSAL_LOSS` posting account.
 - These roles are distinct from `SALES_REVENUE` and `OTHER_INCOME`; the GL posting constants resolve them independently.
 - The asset card must not permit a user to change an active asset directly to `Disposed`. That lifecycle transition must be performed by a controlled disposal transaction that calculates net disposal proceeds, removes gross cost and accumulated depreciation, and posts exactly one gain or loss.
 - Current implementation audit found that the register previously exposed `Disposed` in its editable status list while no disposal posting operation existed. The UI and application service now block that bypass. The disposal calculator and posting workflow are being implemented separately; do not treat the disposal workflow as complete until its persistence, GL posting, reversal, audit, and provider tests are present.

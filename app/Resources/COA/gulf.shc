@@ -615,7 +615,8 @@
       "names": {
         "ar": "النقدية بالصندوق",
         "en": "Cash on Hand"
-      }
+      },
+      "accountRole": "CASH"
     },
     {
       "id": 24,
@@ -633,7 +634,8 @@
       "names": {
         "ar": "الحسابات البنكية",
         "en": "Bank Accounts"
-      }
+      },
+      "accountRole": "BANK"
     },
     {
       "id": 25,
@@ -1313,7 +1315,7 @@
       "id": 55,
       "number": 4106,
       "code": "3106",
-      "parentId": 49,
+      "parentId": 110,
       "finalAccountId": 0,
       "cashFlowType": 0,
       "incomeType": 0,
@@ -1332,7 +1334,7 @@
       "id": 56,
       "number": 4107,
       "code": "3107",
-      "parentId": 49,
+      "parentId": 110,
       "finalAccountId": 0,
       "cashFlowType": 0,
       "incomeType": 0,
@@ -2009,6 +2011,24 @@
         "en": "Loss on Disposal of Fixed Assets"
       },
       "accountRole": "ASSET_DISPOSAL_LOSS"
+    },
+    {
+      "id": 110,
+      "number": 319,
+      "code": "319",
+      "parentId": 49,
+      "finalAccountId": 0,
+      "cashFlowType": 0,
+      "incomeType": 0,
+      "balSheetId": 0,
+      "type": "Revenue",
+      "balance": "Credit",
+      "posting": false,
+      "cardType": null,
+      "names": {
+        "ar": "الإيرادات الأخرى والأرباح الرأسمالية",
+        "en": "Other Income and Capital Gains"
+      }
     }
   ],
   "closingAccounts": [],
