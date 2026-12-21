@@ -6797,6 +6797,9 @@
     "Settlement": "Settlement",
     "DirectCashSales": "Direct cash sales (non-itemized)",
     "VoucherAmount": "Voucher amount",
-    "BaseAmount": "Base amount"
+    "BaseAmount": "Base amount",
+    "AssetAcquisition": "Fixed-asset acquisition",
+    "AssetDisposal": "Fixed-asset disposal",
+    "Depreciation": "Depreciation"
   }
 }

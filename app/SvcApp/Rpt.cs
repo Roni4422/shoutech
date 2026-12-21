@@ -3479,7 +3479,7 @@ public static class RptQuery
             rows.Add(new Dictionary<string, object?>(StringComparer.Ordinal)
             {
                 ["PartyCode"] = "",
-                ["PartyName"] = "AccountingClassification.DirectCashSales",
+                ["PartyName"] = "Direct cash sales (non-itemized)",
                 ["Actual"] = cashTotal
             });
         }
@@ -3628,7 +3628,7 @@ public static class RptQuery
             rows.Add(new Dictionary<string, object?>(StringComparer.Ordinal)
             {
                 ["WarehouseCode"] = "CASHBOOK",
-                ["WarehouseName"] = "AccountingClassification.DirectCashSales",
+                ["WarehouseName"] = "Direct cash sales (non-itemized)",
                 ["DocCount"] = cashCount,
                 ["Subtotal"] = 0m,
                 ["Tax"] = 0m,
@@ -3692,7 +3692,7 @@ public static class RptQuery
             rows.Add(new Dictionary<string, object?>(StringComparer.Ordinal)
             {
                 ["GroupCode"] = "CASHBOOK",
-                ["GroupName"] = "AccountingClassification.DirectCashSales",
+                ["GroupName"] = "Direct cash sales (non-itemized)",
                 ["DocCount"] = cashCount,
                 ["Qty"] = 0m,
                 ["Subtotal"] = 0m,

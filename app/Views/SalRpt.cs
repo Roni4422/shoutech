@@ -560,11 +560,55 @@ public sealed class AccountingClassifiedVouchersWin : RptBase
         var raw = await RptQuery.AccountingClassifiedVouchersAsync(from, to, filters.GetString("Class"), ct);
         var definition = BuildDefinition();
         var rows = RptWinUtil.Map(raw, definition.Columns);
+        foreach (var row in rows)
+        {
+            if (row is not Dictionary<string, object?> mapped)
+                continue;
+            mapped["Nature"] = T(NatureKey(Convert.ToString(mapped.GetValueOrDefault("Nature"), CultureInfo.InvariantCulture)));
+            mapped["ReportClass"] = T(ReportClassKey(Convert.ToString(mapped.GetValueOrDefault("ReportClass"), CultureInfo.InvariantCulture)));
+        }
         return new RptData
         {
             Columns = definition.Columns,
             Rows = rows,
             Totals = RptWinUtil.SumTotals(rows, definition.Columns, T("Reports.Totals"), "DocNo")
+        };
+
+        static string NatureKey(string? value) => value switch
+        {
+            "Sale" => "AccountingClassification.Sale",
+            "Purchase" => "AccountingClassification.Purchase",
+            "CustomerSettlement" => "AccountingClassification.CustomerSettlement",
+            "SupplierSettlement" => "AccountingClassification.SupplierSettlement",
+            "OtherIncome" => "AccountingClassification.OtherIncome",
+            "OtherExpense" => "AccountingClassification.OtherExpense",
+            "InterestIncome" => "AccountingClassification.InterestIncome",
+            "ForeignExchangeGain" => "AccountingClassification.ForeignExchangeGain",
+            "ForeignExchangeLoss" => "AccountingClassification.ForeignExchangeLoss",
+            "AssetAcquisition" => "AccountingClassification.AssetAcquisition",
+            "AssetDisposal" => "AccountingClassification.AssetDisposal",
+            "Depreciation" => "AccountingClassification.Depreciation",
+            "InternalTransfer" => "AccountingClassification.InternalTransfer",
+            "Adjustment" => "AccountingClassification.Adjustment",
+            _ => "AccountingClassification.Nature"
+        };
+
+        static string ReportClassKey(string? value) => value switch
+        {
+            "Sales" => "AccountingClassification.Sales",
+            "Purchases" => "AccountingClassification.Purchases",
+            "OtherIncome" => "AccountingClassification.OtherIncome",
+            "OtherExpenses" => "AccountingClassification.OtherExpense",
+            "InterestIncome" => "AccountingClassification.InterestIncome",
+            "ForeignExchangeGain" => "AccountingClassification.ForeignExchangeGain",
+            "ForeignExchangeLoss" => "AccountingClassification.ForeignExchangeLoss",
+            "FixedAssetAcquisition" => "AccountingClassification.AssetAcquisition",
+            "FixedAssetDisposal" => "AccountingClassification.AssetDisposal",
+            "Depreciation" => "AccountingClassification.Depreciation",
+            "Settlement" => "AccountingClassification.Settlement",
+            "BalanceSheetOnly" => "AccountingClassification.InternalTransfer",
+            "Adjustment" => "AccountingClassification.Adjustment",
+            _ => "AccountingClassification.ReportClass"
         };
     }
 

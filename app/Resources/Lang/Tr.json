@@ -6814,6 +6814,9 @@
     "Settlement": "Mutabakat",
     "DirectCashSales": "Doğrudan nakit satışlar (kalemlendirilmemiş)",
     "VoucherAmount": "Fiş tutarı",
-    "BaseAmount": "Ana para biriminde tutar"
+    "BaseAmount": "Ana para biriminde tutar",
+    "AssetAcquisition": "Sabit kıymet edinimi",
+    "AssetDisposal": "Sabit kıymet elden çıkarma",
+    "Depreciation": "Amortisman"
   }
 }
