@@ -1,4 +1,4 @@
-<local:ShellWin x:Class="ShouTech.App.Views.ComWin"
+<local:BaseWin x:Class="ShouTech.App.Views.ComWin"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:local="clr-namespace:ShouTech.App.Views"
@@ -752,4 +752,4 @@
             </Grid>
         </DockPanel>
     </Grid>
-</local:ShellWin>
+</local:BaseWin>
