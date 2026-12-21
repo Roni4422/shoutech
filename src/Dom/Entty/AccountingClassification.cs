@@ -121,11 +121,11 @@ public static class AccountingTransactionClassifier
         if (request.SourceKind == AccountingSourceKind.InternalTransfer)
             return Result(AccountingTransactionNature.InternalTransfer, AccountingReportClass.BalanceSheetOnly, false, false, false, false);
 
-        if (request.SourceKind is AccountingSourceKind.CustomerReceipt or AccountingSourceKind.CashReceipt &&
+        if ((request.SourceKind is AccountingSourceKind.CustomerReceipt or AccountingSourceKind.CashReceipt) &&
             (hasSettlementReference || request.DeclaredNature == AccountingTransactionNature.CustomerSettlement))
             return Result(AccountingTransactionNature.CustomerSettlement, AccountingReportClass.Settlement, false, false, false, true);
 
-        if (request.SourceKind is AccountingSourceKind.SupplierPayment or AccountingSourceKind.CashPayment &&
+        if ((request.SourceKind is AccountingSourceKind.SupplierPayment or AccountingSourceKind.CashPayment) &&
             (hasSettlementReference || request.DeclaredNature == AccountingTransactionNature.SupplierSettlement))
             return Result(AccountingTransactionNature.SupplierSettlement, AccountingReportClass.Settlement, false, false, false, true);
 

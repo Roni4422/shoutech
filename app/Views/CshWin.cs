@@ -57,6 +57,7 @@ public sealed class CshWin : BaseWin, IWindowMode
     private readonly TextBox _txtParty = new();
     private readonly TextBox _txtPartyCode = new();
     private readonly ComboBox _cbPartyKind = new();
+    private readonly ComboBox _cbNature = new();
     private LookupSuggest<Party>? _partyNameSuggest;
     private LookupSuggest<Party>? _partyCodeSuggest;
     private readonly TextBox _txtAmount = new() { Text = "0.00" };
@@ -137,6 +138,52 @@ public sealed class CshWin : BaseWin, IWindowMode
 
         _dtDate.SelectedDate = snapshot.EntryDate.ToDateTime(TimeOnly.MinValue);
         return await LoadVoucherAsync(sourceNumber, suppressNotFound: true, confirmDiscard: false);
+    }
+
+    private void PopulateNatureOptions()
+    {
+        _cbNature.Items.Clear();
+        var options = _kind == CshKind.Receipt
+            ? new[]
+            {
+                (AccountingTransactionNature.Sale, "AccountingClassification.Sale"),
+                (AccountingTransactionNature.OtherIncome, "AccountingClassification.OtherIncome"),
+                (AccountingTransactionNature.InterestIncome, "AccountingClassification.InterestIncome"),
+                (AccountingTransactionNature.ForeignExchangeGain, "AccountingClassification.ForeignExchangeGain"),
+                (AccountingTransactionNature.CustomerSettlement, "AccountingClassification.CustomerSettlement")
+            }
+            : new[]
+            {
+                (AccountingTransactionNature.Purchase, "AccountingClassification.Purchase"),
+                (AccountingTransactionNature.OtherExpense, "AccountingClassification.OtherExpense"),
+                (AccountingTransactionNature.ForeignExchangeLoss, "AccountingClassification.ForeignExchangeLoss"),
+                (AccountingTransactionNature.SupplierSettlement, "AccountingClassification.SupplierSettlement")
+            };
+
+        foreach (var (nature, key) in options)
+            _cbNature.Items.Add(new ComboBoxItem { Content = T(key), Tag = nature });
+    }
+
+    protected override void ApplyLocalizedText()
+    {
+        Title = _kind == CshKind.Receipt ? T("Vouchers.ReceiptTitle") : T("Vouchers.PaymentTitle");
+        foreach (var item in _cbNature.Items.OfType<ComboBoxItem>())
+        {
+            var key = item.Tag switch
+            {
+                AccountingTransactionNature.Sale => "AccountingClassification.Sale",
+                AccountingTransactionNature.Purchase => "AccountingClassification.Purchase",
+                AccountingTransactionNature.OtherIncome => "AccountingClassification.OtherIncome",
+                AccountingTransactionNature.OtherExpense => "AccountingClassification.OtherExpense",
+                AccountingTransactionNature.InterestIncome => "AccountingClassification.InterestIncome",
+                AccountingTransactionNature.ForeignExchangeGain => "AccountingClassification.ForeignExchangeGain",
+                AccountingTransactionNature.ForeignExchangeLoss => "AccountingClassification.ForeignExchangeLoss",
+                AccountingTransactionNature.CustomerSettlement => "AccountingClassification.CustomerSettlement",
+                AccountingTransactionNature.SupplierSettlement => "AccountingClassification.SupplierSettlement",
+                _ => "AccountingClassification.Nature"
+            };
+            item.Content = T(key);
+        }
     }
 
     private void OnLoaded(object sender, RoutedEventArgs e)
@@ -273,8 +320,11 @@ public sealed class CshWin : BaseWin, IWindowMode
         _cbPartyKind.Items.Add(new ComboBoxItem { Tag = "C" });
         _cbPartyKind.Items.Add(new ComboBoxItem { Tag = "S" });
         _cbPartyKind.SelectedIndex = _kind == CshKind.Receipt ? 0 : 1;
+        _cbNature.SelectedIndex = -1;
         AddFormField(headerForm, 3, 0, "Vouchers.PartyCode", _txtPartyCode);
         AddFormField(headerForm, 3, 1, "Vouchers.PartyKind", _cbPartyKind);
+        AddFormField(headerForm, 4, 0, "AccountingClassification.Nature", _cbNature, spanPairs: 2);
+        PopulateNatureOptions();
 
         async Task<IReadOnlyList<Party>> SearchVoucherPartiesAsync(string query)
         {
@@ -411,6 +461,7 @@ public sealed class CshWin : BaseWin, IWindowMode
             _txtBox.Text, _txtParty.Text, _txtPartyCode.Text, _txtAmount.Text,
             _txtRefNo.Text, _txtCc.Text, _txtMemo.Text, _txtPoNo.Text,
             _chkAdvance.IsChecked?.ToString() ?? string.Empty,
+            (_cbNature.SelectedItem as ComboBoxItem)?.Tag?.ToString() ?? string.Empty,
             string.Join("\u001e", _lines.Select(line =>
                 $"{line.AccountCode}|{line.Amount}|{line.CostCenter}|{line.InvoiceRef}|{line.Memo}")));
 
@@ -483,6 +534,7 @@ public sealed class CshWin : BaseWin, IWindowMode
         _chkAdvance.IsChecked = false;
         _txtPoNo.Text = string.Empty;
         _cbPartyKind.SelectedIndex = _kind == CshKind.Receipt ? 0 : 1;
+        _cbNature.SelectedIndex = -1;
         _btnReverse.IsEnabled = false;
         _btnDelete.IsEnabled = false;
         _txtAmount.Text = "0.00";
@@ -509,6 +561,7 @@ public sealed class CshWin : BaseWin, IWindowMode
         _txtPoNo.IsReadOnly = readOnly;
         _chkAdvance.IsEnabled = !readOnly;
         _cbPartyKind.IsEnabled = !readOnly;
+        _cbNature.IsEnabled = !readOnly;
         _txtAmount.IsReadOnly = readOnly;
         _txtCur.IsReadOnly = readOnly;
         _txtRate.IsReadOnly = readOnly;
@@ -668,6 +721,14 @@ public sealed class CshWin : BaseWin, IWindowMode
                     _txtParty.Text = resolved.Name;
             }
 
+            if (_cbNature.SelectedItem is not ComboBoxItem natureItem ||
+                natureItem.Tag is not AccountingTransactionNature declaredNature)
+                throw new InvalidOperationException(T("AccountingClassification.NatureRequired"));
+            if (partyLink is not null && declaredNature is not (AccountingTransactionNature.CustomerSettlement or AccountingTransactionNature.SupplierSettlement))
+                throw new InvalidOperationException(T("AccountingClassification.PartyMustBeSettlement"));
+            if (_chkAdvance.IsChecked == true && declaredNature != AccountingTransactionNature.SupplierSettlement)
+                throw new InvalidOperationException(T("AccountingClassification.AdvanceMustBeSettlement"));
+
             var description = string.IsNullOrWhiteSpace(_txtMemo.Text)
                 ? $"{(_kind == CshKind.Receipt ? T("Vouchers.ReceiptTitle") : T("Vouchers.PaymentTitle"))} — {_txtParty.Text.Trim()}"
                 : _txtMemo.Text.Trim();
@@ -681,7 +742,10 @@ public sealed class CshWin : BaseWin, IWindowMode
                 currencyCode: currency, exchangeRate: rate,
                 documentNumber: null,
                 partyLink: partyLink?.ToRequest(CurrentCompanyCode),
-                sourceDocType: _kind == CshKind.Receipt ? "RCV" : "PAY");
+                sourceDocType: _kind == CshKind.Receipt ? "RCV" : "PAY",
+                classificationRequest: new AccountingClassificationRequest(
+                    _kind == CshKind.Receipt ? AccountingSourceKind.CustomerReceipt : AccountingSourceKind.SupplierPayment,
+                    declaredNature));
             WarnDirty = false;
             _currentJournalId = id;
             var saved = await journal.FindByIdAsync(companyId, id);
@@ -884,6 +948,10 @@ public sealed class CshWin : BaseWin, IWindowMode
             _txtCur.Text = snapshot.CurrencyCode;
             _txtRate.Text = snapshot.ExchangeRate.ToString("0.########", CultureInfo.InvariantCulture);
             _txtMemo.Text = snapshot.Description;
+            var storedNature = snapshot.Classification?.Nature;
+            _cbNature.SelectedItem = _cbNature.Items
+                .OfType<ComboBoxItem>()
+                .FirstOrDefault(item => item.Tag is AccountingTransactionNature value && value == storedNature);
 
             // The box line is the single Debit line on a receipt (Credit on a
             // payment) whose amount equals the total of the remaining lines.

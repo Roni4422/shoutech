@@ -37,7 +37,9 @@ public sealed class AccountingTransactionClassifierTests
     [Fact]
     public void Customer_receipt_without_invoice_allocation_is_still_not_new_sales()
     {
-        var result = AccountingTransactionClassifier.Classify(new(AccountingSourceKind.CustomerReceipt));
+        var result = AccountingTransactionClassifier.Classify(new(
+            AccountingSourceKind.CustomerReceipt,
+            AccountingTransactionNature.CustomerSettlement));
 
         Assert.Equal(AccountingTransactionNature.CustomerSettlement, result.Nature);
         Assert.False(result.AffectsProfitOrLoss);
@@ -58,6 +60,18 @@ public sealed class AccountingTransactionClassifierTests
         Assert.False(result.AffectsProfitOrLoss);
         Assert.False(result.IncludedInPurchasesReport);
         Assert.Equal(AccountingTransactionNature.SupplierSettlement, result.Nature);
+    }
+
+    [Fact]
+    public void Direct_cash_sale_on_receipt_voucher_is_classified_as_sales()
+    {
+        var result = AccountingTransactionClassifier.Classify(new(
+            AccountingSourceKind.CustomerReceipt,
+            AccountingTransactionNature.Sale));
+
+        Assert.True(result.IncludedInSalesReport);
+        Assert.False(result.IsSettlement);
+        Assert.Equal(AccountingReportClass.Sales, result.ReportClass);
     }
 
     [Fact]

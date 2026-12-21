@@ -6787,5 +6787,20 @@
   "About.Signature.TrustedHint": "Windows, tüm gerekli birinci taraf dosyalarının Authenticode imzalarını aynı sertifikayla doğruladı.",
   "About.Signature.NotTrustedHint": "Windows birinci taraf dosya imzasını veya yayıncı sertifikası tutarlılığını doğrulayamadı. Durum kodu: {0}",
   "About.ProductDescription": "Finans, stok, satış, satın alma, satış noktası, üretim, insan kaynakları ve müşteri yönetimini bir araya getiren entegre iş platformu.",
-  "About.Ticker": "Muhasebe   •   Envanter   •   Satış   •   Satın Alma   •   Satış Noktası   •   Üretim   •   İnsan Kaynakları   •   CRM   •   Raporlama"
+  "About.Ticker": "Muhasebe   •   Envanter   •   Satış   •   Satın Alma   •   Satış Noktası   •   Üretim   •   İnsan Kaynakları   •   CRM   •   Raporlama",
+  "AccountingClassification": {
+    "Nature": "İşlem niteliği",
+    "NatureRequired": "Kaydetmeden önce işlemin ekonomik niteliğini seçin.",
+    "PartyMustBeSettlement": "Müşteri veya tedarikçi hesabına bağlı fiş mutabakat olarak sınıflandırılmalıdır.",
+    "AdvanceMustBeSettlement": "Tedarikçi avansı tedarikçi mutabakatı olarak sınıflandırılmalıdır.",
+    "Sale": "Doğrudan nakit satış",
+    "Purchase": "Doğrudan nakit satın alma",
+    "OtherIncome": "Diğer gelir",
+    "OtherExpense": "Diğer gider",
+    "InterestIncome": "Banka faizi",
+    "ForeignExchangeGain": "Kur farkı geliri",
+    "ForeignExchangeLoss": "Kur farkı gideri",
+    "CustomerSettlement": "Müşteri mutabakatı",
+    "SupplierSettlement": "Tedarikçi mutabakatı"
+  }
 }

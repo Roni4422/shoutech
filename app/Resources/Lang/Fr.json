@@ -6787,5 +6787,20 @@
   "About.Signature.TrustedHint": "Windows a vérifié les signatures Authenticode et les chaînes de confiance de tous les fichiers principaux avec le même certificat.",
   "About.Signature.NotTrustedHint": "Windows n’a pas pu vérifier la signature d’un fichier principal ou la cohérence du certificat. Code : {0}",
   "About.ProductDescription": "Une plateforme de gestion intégrée réunissant la finance, les stocks, les ventes, les achats, les points de vente, la fabrication, les ressources humaines et la gestion client.",
-  "About.Ticker": "Comptabilité   •   Stocks   •   Ventes   •   Achats   •   Point de vente   •   Fabrication   •   Ressources humaines   •   CRM   •   Rapports"
+  "About.Ticker": "Comptabilité   •   Stocks   •   Ventes   •   Achats   •   Point de vente   •   Fabrication   •   Ressources humaines   •   CRM   •   Rapports",
+  "AccountingClassification": {
+    "Nature": "Nature de l’opération",
+    "NatureRequired": "Sélectionnez la nature économique avant l’enregistrement.",
+    "PartyMustBeSettlement": "Un bon lié à un client ou fournisseur doit être classé comme règlement.",
+    "AdvanceMustBeSettlement": "Une avance fournisseur doit être classée comme règlement fournisseur.",
+    "Sale": "Vente au comptant directe",
+    "Purchase": "Achat au comptant direct",
+    "OtherIncome": "Autres produits",
+    "OtherExpense": "Autres charges",
+    "InterestIncome": "Intérêts bancaires",
+    "ForeignExchangeGain": "Gain de change",
+    "ForeignExchangeLoss": "Perte de change",
+    "CustomerSettlement": "Règlement client",
+    "SupplierSettlement": "Règlement fournisseur"
+  }
 }

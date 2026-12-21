@@ -6770,5 +6770,20 @@
   "About.Signature.TrustedHint": "Windows verified Authenticode signatures and trust chains for all required first-party binaries using the same certificate.",
   "About.Signature.NotTrustedHint": "Windows could not verify a first-party binary signature or the publisher certificate consistency. Status code: {0}",
   "About.ProductDescription": "An integrated business platform connecting finance, inventory, sales, purchasing, point of sale, manufacturing, human resources and customer management.",
-  "About.Ticker": "Accounting   •   Inventory   •   Sales   •   Purchasing   •   Point of Sale   •   Manufacturing   •   Human Resources   •   CRM   •   Reporting"
+  "About.Ticker": "Accounting   •   Inventory   •   Sales   •   Purchasing   •   Point of Sale   •   Manufacturing   •   Human Resources   •   CRM   •   Reporting",
+  "AccountingClassification": {
+    "Nature": "Transaction nature",
+    "NatureRequired": "Select the economic nature of this voucher before saving.",
+    "PartyMustBeSettlement": "A voucher linked to a customer or supplier account must be classified as a settlement.",
+    "AdvanceMustBeSettlement": "A supplier advance must be classified as a supplier settlement.",
+    "Sale": "Direct cash sale",
+    "Purchase": "Direct cash purchase",
+    "OtherIncome": "Other income",
+    "OtherExpense": "Other expense",
+    "InterestIncome": "Bank interest income",
+    "ForeignExchangeGain": "Foreign-exchange gain",
+    "ForeignExchangeLoss": "Foreign-exchange loss",
+    "CustomerSettlement": "Customer settlement",
+    "SupplierSettlement": "Supplier settlement"
+  }
 }
