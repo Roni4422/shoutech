@@ -28,16 +28,8 @@ public static class GridEngine
 
         grid.AutoGenerateColumns = false;
         grid.AlternationCount = 2;
-        // Preserve a window's explicit selection contract. Otherwise,
-        // editable tables select cells while read-only tables select rows.
-        if (grid.ReadLocalValue(DataGrid.SelectionUnitProperty) == DependencyProperty.UnsetValue)
-            grid.SelectionUnit = grid.IsReadOnly
-                ? DataGridSelectionUnit.FullRow
-                : DataGridSelectionUnit.Cell;
-        if (grid.ReadLocalValue(DataGrid.SelectionModeProperty) == DependencyProperty.UnsetValue)
-            grid.SelectionMode = grid.IsReadOnly
-                ? DataGridSelectionMode.Single
-                : DataGridSelectionMode.Extended;
+        // Selection is resolved by VisuDataGridStyle from IsReadOnly.
+        // Leave explicit per-window contracts (FullRow, Single, etc.) intact.
         grid.EnableRowVirtualization = true;
         grid.EnableColumnVirtualization = true;
         VirtualizingPanel.SetIsVirtualizing(grid, true);
