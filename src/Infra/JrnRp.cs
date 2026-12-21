@@ -1354,12 +1354,11 @@ public sealed partial class JournalRepository : IJournalRepository
         AccountingClassificationResult? classification,
         CancellationToken cancellationToken)
     {
-        if (!PartyLedger.TableExists(connection, transaction, _provider, "journal_entry_classifications"))
-        {
-            if (classification is not null)
-                throw new InvalidOperationException("Accounting classification schema is missing. Apply migration 170_source_aware_accounting_classification.sql.");
+        if (classification is null)
             return;
-        }
+
+        if (!PartyLedger.TableExists(connection, transaction, _provider, "journal_entry_classifications"))
+            throw new InvalidOperationException("Accounting classification schema is missing. Apply migration 170_source_aware_accounting_classification.sql.");
 
         await using (var delete = CreateCommand(connection, transaction,
             "DELETE FROM journal_entry_classifications WHERE company_id = @company AND journal_entry_id = @journalId"))
@@ -1368,9 +1367,6 @@ public sealed partial class JournalRepository : IJournalRepository
             Add(delete, "@journalId", FormatGuid(journalEntryId));
             await delete.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
         }
-
-        if (classification is null)
-            return;
 
         await using var insert = CreateCommand(connection, transaction, """
             INSERT INTO journal_entry_classifications
