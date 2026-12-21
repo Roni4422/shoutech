@@ -711,9 +711,12 @@ def census_failures():
                     counts[reason] = counts.get(reason, 0) + 1
     print(f"census: {total} pins, sanctioned: "
           + ", ".join(f"{k}={v}" for k, v in sorted(counts.items())))
-    # Every manual window must apply direction itself.
-    for name, (base, file) in sorted(window_classes().items()):
-        if base in ("BaseWin", "RptBase") or name in CENTRAL_MANUAL:
+    # Every window inheriting the central BaseWin (including through
+    # report/intermediate bases) receives direction centrally.
+    records = class_records()
+    for name, (base, file) in sorted(window_classes(records).items()):
+        chain = inheritance_chain(name, records)
+        if name in ("BaseWin", "ShellRibbonWin") or "BaseWin" in chain or "ShellRibbonWin" in chain or name in CENTRAL_MANUAL:
             continue
         text = (VIEWS / file).read_text(encoding="utf-8", errors="ignore")
         if not any(tok in text for tok in (
@@ -779,7 +782,7 @@ def main():
         if pins:
             verdict = "pin"
             failures += 1
-        elif "BaseWin" in inheritance_chain(name, records) or "ShellRibbonWin" in inheritance_chain(name, records):
+        elif name in ("BaseWin", "ShellRibbonWin") or "BaseWin" in inheritance_chain(name, records) or "ShellRibbonWin" in inheritance_chain(name, records):
             verdict = "central"
         else:
             verdict = "manual"
