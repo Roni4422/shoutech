@@ -164,29 +164,6 @@ public sealed class CshWin : BaseWin, IWindowMode
             _cbNature.Items.Add(new ComboBoxItem { Content = T(key), Tag = nature });
     }
 
-    protected override void ApplyLocalizedText()
-    {
-        Title = _kind == CshKind.Receipt ? T("Vouchers.ReceiptTitle") : T("Vouchers.PaymentTitle");
-        foreach (var item in _cbNature.Items.OfType<ComboBoxItem>())
-        {
-            var key = item.Tag switch
-            {
-                AccountingTransactionNature.Sale => "AccountingClassification.Sale",
-                AccountingTransactionNature.Purchase => "AccountingClassification.Purchase",
-                AccountingTransactionNature.OtherIncome => "AccountingClassification.OtherIncome",
-                AccountingTransactionNature.OtherExpense => "AccountingClassification.OtherExpense",
-                AccountingTransactionNature.InterestIncome => "AccountingClassification.InterestIncome",
-                AccountingTransactionNature.ForeignExchangeGain => "AccountingClassification.ForeignExchangeGain",
-                AccountingTransactionNature.ForeignExchangeLoss => "AccountingClassification.ForeignExchangeLoss",
-                AccountingTransactionNature.CustomerSettlement => "AccountingClassification.CustomerSettlement",
-                AccountingTransactionNature.SupplierSettlement => "AccountingClassification.SupplierSettlement",
-                _ => "AccountingClassification.Nature"
-            };
-            item.Content = T(key);
-        }
-        RefreshLocalizedContent(Content as DependencyObject);
-    }
-
     private void OnLoaded(object sender, RoutedEventArgs e)
     {
         if (!AppHost.Permissions.Has(PermCat.Vouchers.View))
@@ -1153,6 +1130,23 @@ public sealed class CshWin : BaseWin, IWindowMode
     protected override void ApplyLocalizedText()
     {
         Title = T(_kind == CshKind.Receipt ? "Vouchers.ReceiptTitle" : "Vouchers.PaymentTitle");
+        foreach (var item in _cbNature.Items.OfType<ComboBoxItem>())
+        {
+            var key = item.Tag switch
+            {
+                AccountingTransactionNature.Sale => "AccountingClassification.Sale",
+                AccountingTransactionNature.Purchase => "AccountingClassification.Purchase",
+                AccountingTransactionNature.OtherIncome => "AccountingClassification.OtherIncome",
+                AccountingTransactionNature.OtherExpense => "AccountingClassification.OtherExpense",
+                AccountingTransactionNature.InterestIncome => "AccountingClassification.InterestIncome",
+                AccountingTransactionNature.ForeignExchangeGain => "AccountingClassification.ForeignExchangeGain",
+                AccountingTransactionNature.ForeignExchangeLoss => "AccountingClassification.ForeignExchangeLoss",
+                AccountingTransactionNature.CustomerSettlement => "AccountingClassification.CustomerSettlement",
+                AccountingTransactionNature.SupplierSettlement => "AccountingClassification.SupplierSettlement",
+                _ => "AccountingClassification.Nature"
+            };
+            item.Content = T(key);
+        }
         // Headers bind by column identity (chooser-safe).
         _accountCodeColumn.Header = T("Vouchers.AccountCode");
         _accountNameColumn.Header = T("Vouchers.AccountName");
