@@ -419,6 +419,7 @@ public static class RptQuery
     {
         AccRepo.EnsureSchema();
         DocSchema.Ensure();
+        await FinStmtRepo.EnsureCompanyDefaultsAsync(ct);
         var sql = """
             WITH RECURSIVE account_roles(account_id, system_role) AS (
                 SELECT account_id, system_role FROM chart_of_accounts WHERE parent_account_id IS NULL
