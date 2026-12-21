@@ -7,6 +7,7 @@ using System.Text;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Controls.Ribbon;
 using System.Windows.Media;
 using System.Windows.Input;
 using System.Windows.Automation;
@@ -18,6 +19,18 @@ using WpfApp = System.Windows.Application;
 
 using ShouTech.Domain;
 namespace ShouTech.App.Views;
+
+/// <summary>
+/// The main ERP shell uses RibbonWindow, so it shares the same shell-context
+/// contract through this specialized root while remaining in the BaseWin source.
+/// </summary>
+public abstract class ShellRibbonWin : RibbonWindow
+{
+    protected ShellRibbonWin()
+    {
+        ShellContext.ApplyToWindow(this);
+    }
+}
 
 /// <summary>
 /// Mandatory abstract base class for every secondary window in ShouTech ERP.
