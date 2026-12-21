@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "ad448df79e47099e7a02fe23318b1b0cddc699b0",
+  "generated_from_commit": "c898535d52b7f4bd0e58c7e4c2405f3e8422b8e0",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -1015,10 +1015,10 @@
     },
     {
       "path": "app/SvcApp/FinStmtRepo.cs",
-      "bytes": 33766,
-      "lines": 659,
-      "sha256": "15241b58e72b2c9901d06b2b32c36fbad662d37aaecf092aa136891f847dae34",
-      "git_blob": "672b5c2c1e8a8344c37b20eec859bf31a3da56a3",
+      "bytes": 38889,
+      "lines": 742,
+      "sha256": "dd72908007d6da7fa1c2020855267baac276f1e4fd6e0f2b52a957a794af46f0",
+      "git_blob": "2a343f1035d3b841f239b9b477e789b6eab72048",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Declares FinancialStatementAccountChoice, FinancialStatementLine, FinancialStatementAccountMapping, CashFlowAccountMapping and related implementation members"
@@ -1415,10 +1415,10 @@
     },
     {
       "path": "app/SvcApp/Rpt.cs",
-      "bytes": 253082,
-      "lines": 4476,
-      "sha256": "6dc281413b425c8916b79d72c8e118f19eaacff44cb35cdf4158b7d863400f35",
-      "git_blob": "3ee3849b46bdfb4e51511f4dcb6bd4335638d353",
+      "bytes": 253200,
+      "lines": 4478,
+      "sha256": "e3bfa12c7d8fdd0fa9b0b3bd20dc99ac4e071b2f9298b84cbbc8d643ed16c141",
+      "git_blob": "cef483a22e3d036105018b04f25299064e483991",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Sales report filter set (S2-R1): master codes collected by the Customer/Rep/CostCenter/Currency filter kinds; null/empty means \"all\". Customer matches sales_documents.party_code, Currency matches currency_code; Rep and CostCenter match the "
@@ -2385,10 +2385,10 @@
     },
     {
       "path": "app/Views/FinStmtWin.xaml.cs",
-      "bytes": 12023,
-      "lines": 249,
-      "sha256": "2a45cb7b3226152ff2e848dcf2450198cda625d9a7bfb5928143e6112661e26a",
-      "git_blob": "7f8a9927151c8098a2b71d2a1ef225d7cc8c80a7",
+      "bytes": 12106,
+      "lines": 250,
+      "sha256": "eb97b046bbc3e1105787923370c51ab5f239a0a18c10bf8383955f107f642225",
+      "git_blob": "f5fbf31c72e8d54cbed41d2f1b27052a2850218d",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Declares FinStmtWin"
@@ -4405,10 +4405,10 @@
     },
     {
       "path": "docs/COA_IFRS_STANDARDS_REVIEW.md",
-      "bytes": 31240,
-      "lines": 237,
-      "sha256": "729885c98d20d192ed1c5ace5615343208535af55e68dd4c7dc48b4370969fe4",
-      "git_blob": "e201ee6641173519e7e44fcf16bc58f43d8bcf86",
+      "bytes": 33537,
+      "lines": 247,
+      "sha256": "fe4f075a0c2483f516b32673fedc6de255092368dc313717405055d20b66965c",
+      "git_blob": "c497c6ba0863c3c07376288bad7f98c42f876166",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech Chart of Accounts — IFRS and ERP Benchmark Review"
@@ -4635,10 +4635,10 @@
     },
     {
       "path": "docs/FILE_DEPENDENCIES.json",
-      "bytes": 774119,
-      "lines": 18029,
-      "sha256": "9def4858aaf3e0213386c97b4fc3fd12c4c632de3b0bb456bbf12fd6eca06505",
-      "git_blob": "30af5e0324573f8a205d59b41d1279b45aacd015",
+      "bytes": 774765,
+      "lines": 18045,
+      "sha256": "0dd7d6bd0f2173e001f87c20ea60d58ca008f0c389312547a4103fda48b8e738",
+      "git_blob": "a11a45d1a98e825d38fc740de75a05a9f5d40eea",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4647,8 +4647,8 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2671,
       "lines": 59,
-      "sha256": "c87941010e7099e03f1af5150e0cfa33834cd05f8b451f9df85b8c57d321a5d8",
-      "git_blob": "0c811ac2ddca22589dac86a90876973cb29f9fa3",
+      "sha256": "102026313195ef6cbc832eee6b9b48328b16a6121c9d65f4074c30e29e3483b1",
+      "git_blob": "1df0909ea1ee312a8801c6761925821996391600",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
@@ -4657,8 +4657,8 @@
       "path": "docs/FILE_INDEX.md",
       "bytes": 264533,
       "lines": 1040,
-      "sha256": "c1a387ff0006c75cc738a079f25f8c00dbedf3584d54f99dd7b9a17e15480b5d",
-      "git_blob": "b62c558cd7ac99ddea351120b05eeac33a0c1431",
+      "sha256": "a324544f748699df4e0ed838ef8a71037186a4fbbe68991aaf0efaf35c375ddb",
+      "git_blob": "85829a72a8dd054c54733ce16dd090593c819763",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
@@ -4667,8 +4667,8 @@
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "bytes": 437434,
       "lines": 14004,
-      "sha256": "b251d03d45d59f8be75f6de5050ca1e8b089b4565afed0d2a17d49b485782619",
-      "git_blob": "dd31c5b8d38bb5968264c90280ed0698c0e8f5ad",
+      "sha256": "366724402b5b29776a3971e33b17f80eca5a91560f516aa650eb0cdd8a377a3a",
+      "git_blob": "a58e4e6b71e26aae135af84ae34fb7b1ad9c2de6",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -6175,20 +6175,20 @@
     },
     {
       "path": "src/App/SvcApp/AssetDisposalAccounting.cs",
-      "bytes": 4273,
+      "bytes": 4374,
       "lines": 102,
-      "sha256": "049efa4aac93a2fb6d569fcf420485a311d1f30f5bfce9e102c154317e997c32",
-      "git_blob": "bc50acb5cf41f44bfdcf5509584e9014f53e3607",
+      "sha256": "01e05dd15fc96404c8f55e39eac84e30df706e9e79fba1d5836930701dfc0098",
+      "git_blob": "cf693e8780572e51d137f815f32b4a7d35187c17",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Application use cases and orchestration contracts",
       "description": "Calculates the derecognition result for a fixed asset. Disposal gains are not revenue: callers must post them to a dedicated disposal-gain account."
     },
     {
       "path": "src/App/SvcApp/AssetService.cs",
-      "bytes": 13366,
-      "lines": 260,
-      "sha256": "410c52a7f95cceec87fc4ee80ff3c0fd7da3201df0287662398c08ad0247bcf6",
-      "git_blob": "3fa4cc383599fb3f75f3e0bc37e732893cf04bd8",
+      "bytes": 13740,
+      "lines": 264,
+      "sha256": "909c2525e599c747d73deb4fb52869ef2c4d8bf095b482a9b75ff2154b6d1f79",
+      "git_blob": "477e4f8dddc1353076000c36bfac7968e66ffbf3",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Application use cases and orchestration contracts",
       "description": "One year of a depreciation schedule."
@@ -6985,10 +6985,10 @@
     },
     {
       "path": "src/Infra/AstRp.cs",
-      "bytes": 59921,
-      "lines": 940,
-      "sha256": "960dbdcfdca317cb02b8853acabf726d2856d8a1347122202b68b0664c687a35",
-      "git_blob": "1e7e2d841ba1ad0835ff3b716c0b715be4214007",
+      "bytes": 61843,
+      "lines": 965,
+      "sha256": "da6d48d668d4c0b21c454c050c80e40e895299df7b546ce1a0057538716f6547",
+      "git_blob": "8ca6199f4751ecfc402ea0cbbc8d19ef0e2b40d8",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Database providers and infrastructure adapters",
       "description": "Provider-neutral Fixed Assets persistence (SQLite + PostgreSQL), following the JournalRepository patterns: parameterized SQL only, company scoping, soft deletes, single-transaction writes with rollback. Depreciation is computed by the appli"
@@ -7565,10 +7565,10 @@
     },
     {
       "path": "tests/Kern.Tests/AssetDisposalTests.cs",
-      "bytes": 3089,
-      "lines": 79,
-      "sha256": "5b6221de2aaa9e3e79425214154702c646a95d69e2e17b98416bc16d18145e46",
-      "git_blob": "b91263c5f71d457cd46f6cb71cbd3806b684d06d",
+      "bytes": 3364,
+      "lines": 82,
+      "sha256": "1046277ad38d0fa1dc751a87327381de5f5870ad9b8bade92eb38aae6eed9eff",
+      "git_blob": "8434dad491360a56813e70f60bf09bb83a334c87",
       "role": "Automated test coverage; C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Declares AssetDisposalTests"
@@ -7755,10 +7755,10 @@
     },
     {
       "path": "tests/Kern.Tests/FinStmtT.cs",
-      "bytes": 2293,
-      "lines": 64,
-      "sha256": "8fec5bc188c29e450fcb779a178a69fc13e9d329cb43f7220b2ce655512ba007",
-      "git_blob": "dd5cc9da811da558d24a0bfb2c35c7a4cf3c9c69",
+      "bytes": 3006,
+      "lines": 83,
+      "sha256": "ad3e96658d046219c0bcfee8e05a0c4a916eab4015f51077ddd16cb4e2facef4",
+      "git_blob": "c55f8d83c8c5ba0f6de6077cd508d1765cc2370a",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Declares FinStmtT"
