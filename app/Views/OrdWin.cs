@@ -438,9 +438,11 @@ public sealed class OrdWin : BaseWin, IWindowMode
                 && string.IsNullOrWhiteSpace(vm.Description),
             () => !_grid.IsReadOnly);
         var numericStyle = TryFindResource("VisuDataGridNumericCellStyle") as Style ?? F2Ui.CenterAlignStyle;
-        _grid.Columns.Add(TextCol(nameof(OrderLineVm.LineNo), 40, readOnly: true, numeric: true));
-        _grid.Columns.Add(TextCol(nameof(OrderLineVm.ItemCode), 105));
+        // Material name is the first searchable field; the row header
+        // supplies the line number and the selected material fills code,
+        // unit, price, and the remaining dependent columns.
         _grid.Columns.Add(TextCol(nameof(OrderLineVm.Description), 210));
+        _grid.Columns.Add(TextCol(nameof(OrderLineVm.ItemCode), 105));
         _grid.Columns.Add(TextCol(nameof(OrderLineVm.Unit), 60));
         _grid.Columns.Add(TextCol(nameof(OrderLineVm.QtyText), 75, numeric: true));
         _grid.Columns.Add(TextCol(nameof(OrderLineVm.PriceText), 90, numeric: true));
@@ -463,7 +465,7 @@ public sealed class OrdWin : BaseWin, IWindowMode
             if (e.Row.Item is OrderLineVm line
                 && e.Column is DataGridTextColumn textColumn
                 && textColumn.Binding is Binding binding
-                && binding.Path?.Path == nameof(OrderLineVm.ItemCode))
+                && binding.Path?.Path == nameof(OrderLineVm.Description))
                 ResolveMaterial(line);
             Dispatcher.BeginInvoke(RefreshTotals);
         };
@@ -479,7 +481,7 @@ public sealed class OrdWin : BaseWin, IWindowMode
     {
         if (e.Column is not DataGridBoundColumn bound
             || bound.Binding is not Binding binding
-            || binding.Path?.Path != nameof(OrderLineVm.ItemCode)
+            || binding.Path?.Path != nameof(OrderLineVm.Description)
             || e.EditingElement is not TextBox editor
             || e.Row.Item is not OrderLineVm line)
             return;
@@ -492,8 +494,7 @@ public sealed class OrdWin : BaseWin, IWindowMode
             selected =>
             {
                 line.ItemCode = selected.Code;
-                if (string.IsNullOrWhiteSpace(line.Description))
-                    line.Description = selected.Name;
+                line.Description = selected.Name;
                 ResolveMaterial(line);
                 RefreshTotals();
             },
@@ -501,7 +502,7 @@ public sealed class OrdWin : BaseWin, IWindowMode
             {
                 line.ItemCode = picked[0].Code;
                 line.Description = picked[0].Name;
-                editor.Text = picked[0].Code;
+                editor.Text = picked[0].Name;
                 ResolveMaterial(line);
                 RefreshTotals();
             }));
@@ -2128,20 +2129,19 @@ public sealed class OrdWin : BaseWin, IWindowMode
     protected override void ApplyLocalizedText()
     {
         Title = T(IsRfq ? "OrderDoc.TitleRfq" : _kind == OrdKind.Sales ? "OrderDoc.TitleSales" : "OrderDoc.TitlePurchase");
-        if (_grid.Columns.Count >= 12)
+        if (_grid.Columns.Count >= 11)
         {
-            _grid.Columns[0].Header = "#";
+            _grid.Columns[0].Header = T("Invoice.Col.Description");
             _grid.Columns[1].Header = T("Invoice.Col.Code");
-            _grid.Columns[2].Header = T("Invoice.Col.Description");
-            _grid.Columns[3].Header = T("Invoice.Col.Unit");
-            _grid.Columns[4].Header = T("Invoice.Col.Qty");
-            _grid.Columns[5].Header = T(_kind == OrdKind.Sales ? "Invoice.Col.SalePrice" : "Invoice.Col.PurchasePrice");
-            _grid.Columns[6].Header = T("Invoice.Col.Discount");
-            _grid.Columns[7].Header = T("Invoice.Col.TaxRate");
-            _grid.Columns[8].Header = T("Invoice.Col.LineTotal");
-            _grid.Columns[9].Header = T("OrderDoc.Fulfilled");
-            _grid.Columns[10].Header = T("OrderDoc.Billed");
-            _grid.Columns[11].Header = T("OrderDoc.Reserved");
+            _grid.Columns[2].Header = T("Invoice.Col.Unit");
+            _grid.Columns[3].Header = T("Invoice.Col.Qty");
+            _grid.Columns[4].Header = T(_kind == OrdKind.Sales ? "Invoice.Col.SalePrice" : "Invoice.Col.PurchasePrice");
+            _grid.Columns[5].Header = T("Invoice.Col.Discount");
+            _grid.Columns[6].Header = T("Invoice.Col.TaxRate");
+            _grid.Columns[7].Header = T("Invoice.Col.LineTotal");
+            _grid.Columns[8].Header = T("OrderDoc.Fulfilled");
+            _grid.Columns[9].Header = T("OrderDoc.Billed");
+            _grid.Columns[10].Header = T("OrderDoc.Reserved");
         }
         RefreshLocalizedContent(Content as DependencyObject);
     }
