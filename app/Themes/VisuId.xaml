@@ -464,6 +464,19 @@
          ACCENT COLORS
          ========================================================= -->
 
+    <!-- Stable document-family accents, scoped to individual schedules. -->
+    <SolidColorBrush x:Key="GridAccentSalesBrush" Color="#286B8E"/>
+    <SolidColorBrush x:Key="GridAccentPurchaseBrush" Color="#527A45"/>
+    <SolidColorBrush x:Key="GridAccentSalesReturnBrush" Color="#9A5B43"/>
+    <SolidColorBrush x:Key="GridAccentPurchaseReturnBrush" Color="#8A6536"/>
+    <SolidColorBrush x:Key="GridAccentQuotationBrush" Color="#665B9B"/>
+    <SolidColorBrush x:Key="GridAccentPosBrush" Color="#187C72"/>
+    <SolidColorBrush x:Key="GridAccentInventoryBrush" Color="#5D6D7E"/>
+    <SolidColorBrush x:Key="GridAccentOrderBrush" Color="#356F91"/>
+    <SolidColorBrush x:Key="GridAccentReceiptBrush" Color="#27765D"/>
+    <SolidColorBrush x:Key="GridAccentPaymentBrush" Color="#A05B38"/>
+    <SolidColorBrush x:Key="GridAccentJournalBrush" Color="#665B9B"/>
+
     <SolidColorBrush
         x:Key="AccentPrimary"
         Color="{StaticResource AccentPrimaryColor}"/>
