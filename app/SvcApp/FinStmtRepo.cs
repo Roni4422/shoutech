@@ -236,6 +236,33 @@ public static class FinStmtRepo
                 line.IsTotal
             }, transaction: transaction, cancellationToken: ct));
 
+        // IAS 16.68 prohibits classifying disposal gains as revenue. IFRS 18.B60
+        // places ordinary PPE disposal gains/losses in the operating category,
+        // after gross profit. Seed exact account-role mappings for existing and
+        // newly created companies without overwriting a deliberate user mapping.
+        var disposalMappingSql = isPostgres
+            ? """
+              INSERT INTO financial_statement_account_map
+                  (company_id, account_id, statement_code, line_code, sign_multiplier, include_descendants, is_active)
+              SELECT company_id, account_id, 'PL', 'OPERATING', 1, FALSE, TRUE
+              FROM chart_of_accounts
+              WHERE company_id = @CompanyId
+                AND account_role IN ('ASSET_DISPOSAL_GAIN', 'ASSET_DISPOSAL_LOSS')
+                AND is_postable = TRUE AND is_active = TRUE AND is_deleted = FALSE
+              ON CONFLICT(company_id, account_id, statement_code) DO NOTHING
+              """
+            : """
+              INSERT OR IGNORE INTO financial_statement_account_map
+                  (company_id, account_id, statement_code, line_code, sign_multiplier, include_descendants, is_active)
+              SELECT company_id, account_id, 'PL', 'OPERATING', 1, 0, 1
+              FROM chart_of_accounts
+              WHERE company_id = @CompanyId
+                AND account_role IN ('ASSET_DISPOSAL_GAIN', 'ASSET_DISPOSAL_LOSS')
+                AND is_postable = 1 AND is_active = 1 AND is_deleted = 0
+              """;
+        await db.ExecuteAsync(new CommandDefinition(disposalMappingSql,
+            new { CompanyId = companyKey }, transaction: transaction, cancellationToken: ct));
+
         var reportSql = isPostgres
             ? """
               INSERT INTO system_report_catalog

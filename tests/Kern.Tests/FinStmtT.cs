@@ -43,6 +43,25 @@ public sealed class FinStmtT
     }
 
     [Fact]
+    public void FixedAssetDisposalGain_IsOperatingCategoryButNeverRevenue()
+    {
+        var rows = new List<IReadOnlyDictionary<string, object?>>
+        {
+            Row("REVENUE", "REVENUE", 1000m),
+            Row("REVENUE", "OPERATING", 250m, "ASSET_DISPOSAL_GAIN"),
+            Row("EXPENSE", "OPERATING", 40m, "ASSET_DISPOSAL_LOSS")
+        };
+
+        var totals = RptQuery.CalculateIncomeStatementTotals(rows);
+
+        Assert.Equal(1000m, totals.Revenue);
+        Assert.Equal(250m, totals.OperatingIncome);
+        Assert.Equal(40m, totals.OperatingExpenses);
+        Assert.Equal(1210m, totals.OperatingProfit);
+        Assert.Equal(0m, totals.UnmappedRevenue);
+    }
+
+    [Fact]
     public void Ifrs18CostOfSales_UsesExplicitPerpetualCostRole_NotNetPurchases()
     {
         var rows = new List<IReadOnlyDictionary<string, object?>>
