@@ -35,6 +35,7 @@ public partial class FinStmtWin : BaseWin
     {
         try
         {
+            await FinStmtRepo.EnsureCompanyDefaultsAsync(CancellationToken.None);
             var accounts = await FinStmtRepo.ListAccountsAsync(CancellationToken.None);
             var selected = accounts.FirstOrDefault(x =>
                 string.Equals(x.AccountId, _account.Id, StringComparison.OrdinalIgnoreCase));
