@@ -426,6 +426,8 @@ public sealed class OrdWin : BaseWin, IWindowMode
         _grid.SetResourceReference(DataGrid.CellStyleProperty, "VisuDataGridCellStyle");
         _grid.SetResourceReference(DataGrid.RowBackgroundProperty, "TableSurfaceBrush");
         _grid.SetResourceReference(DataGrid.AlternatingRowBackgroundProperty, "TableAlternateRowBrush");
+        GridEngine.ApplyStandard(_grid, "TableSurfaceBrush", "TableAlternateRowBrush");
+        GridEngine.ApplyDocumentAccent(_grid, "GridAccentOrderBrush");
 
         _grid.ItemsSource = _lines;
         // The schedule always offers the next line: filling the last
