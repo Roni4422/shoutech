@@ -10,6 +10,33 @@ namespace ShouTech.App.Services;
 /// Excel-like interaction, virtualization and visual defaults.</summary>
 public static class GridEngine
 {
+    /// <summary>Applies a stable document-family accent to one schedule only.
+    /// It scopes semantic accent resources to the grid so sibling windows
+    /// and the application-wide theme are never recolored.</summary>
+    public static void ApplyDocumentAccent(DataGrid grid, string accentBrushKey)
+    {
+        ArgumentNullException.ThrowIfNull(grid);
+        if (string.IsNullOrWhiteSpace(accentBrushKey))
+            return;
+
+        if (grid.TryFindResource(accentBrushKey) is not System.Windows.Media.SolidColorBrush source)
+            return;
+
+        var accent = source.Clone();
+        var selected = new System.Windows.Media.SolidColorBrush(
+            System.Windows.Media.Color.FromArgb(0x32, accent.Color.R, accent.Color.G, accent.Color.B));
+        if (selected.CanFreeze)
+            selected.Freeze();
+        if (accent.CanFreeze)
+            accent.Freeze();
+
+        grid.Resources["AccentBrush"] = accent;
+        grid.Resources["FocusRingBrush"] = accent;
+        grid.Resources["TableHeaderBrush"] = accent;
+        grid.Resources["TableHeaderBorderBrush"] = accent;
+        grid.Resources["TableSelectedBrush"] = selected;
+    }
+
     public static void ApplyStandard(DataGrid grid, string rowBrushKey = "TableSurfaceBrush",
         string alternateRowBrushKey = "TableAlternateRowBrush", bool showRowNumbers = true,
         bool enableContextMenu = true)
