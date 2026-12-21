@@ -404,10 +404,9 @@ public static class DataGridTableBehavior
 
         if (e.NewValue is true)
         {
-            // CellOrRowHeader preserves row-header selection while allowing
-            // a real current cell. FullRow disables the Excel-like cell editor.
-            grid.SelectionUnit = DataGridSelectionUnit.CellOrRowHeader;
-            grid.SelectionMode = DataGridSelectionMode.Extended;
+            // GridEngine and the owning window define selection semantics.
+            // Do not overwrite an explicit FullRow contract on allocation,
+            // picker, or other specialized grids.
             grid.ContextMenuOpening -= Grid_ContextMenuOpening;
             grid.ContextMenuOpening += Grid_ContextMenuOpening;
             grid.PreviewMouseRightButtonDown -= Grid_PreviewMouseRightButtonDown;
@@ -530,7 +529,7 @@ public static class DataGridTableBehavior
             return;
 
         var cell = FindParent<DataGridCell>(source);
-        if (cell == null || cell.IsReadOnly || cell.Column.IsReadOnly)
+        if (cell == null || cell.IsReadOnly || cell.Column.IsReadOnly || cell.IsEditing)
             return;
 
         if (FindParent<ComboBox>(source) != null ||
@@ -562,9 +561,10 @@ public static class DataGridTableBehavior
             if (StateOf(grid).EditToken != editToken)
                 return;
 
-            grid.CurrentCell = new DataGridCellInfo(row.Item, cell.Column);
-            if (!cell.IsEditing)
-                grid.BeginEdit();
+            // Focus the realized cell and editor as one operation. Calling
+            // BeginEdit on the grid alone can leave keyboard focus on the
+            // row/cell chrome, which feels like a second-click requirement.
+            FocusAndBeginEdit(grid, row.Item, cell.Column);
         }), System.Windows.Threading.DispatcherPriority.Input);
     }
 
