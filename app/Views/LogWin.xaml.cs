@@ -13,7 +13,7 @@ using WpfApp = System.Windows.Application;
 using ShouTech.Domain;
 namespace ShouTech.App.Views
 {
-    public partial class LogWin : Window
+    public partial class LogWin : ShellWin
     {
         private readonly LogWinVM _viewModel;
         private bool _syncingPassword;
