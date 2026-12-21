@@ -3693,7 +3693,7 @@ public static class RptQuery
                 ["GroupName"] = "AccountingClassification.DirectCashSales",
                 ["DocCount"] = cashCount,
                 ["Qty"] = 0m,
-                ["Subtotal"] = cashTotal,
+                ["Subtotal"] = 0m,
                 ["Tax"] = 0m,
                 ["Total"] = cashTotal
             });
