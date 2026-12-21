@@ -12,7 +12,7 @@ namespace ShouTech.App.Views
     /// First-run language picker. The configured application default is preselected.
     /// Selecting Arabic previews full-window RTL; other languages use LTR.
     /// </summary>
-    public partial class Lang : Window
+    public partial class Lang : ShellWin
     {
         private readonly string _initialLanguageCode;
         public string Selected { get; private set; }
