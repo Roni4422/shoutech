@@ -152,7 +152,6 @@ public sealed class AssetRepository : IAssetRepository
     {
         RequireCompany(companyId);
         if (assetId == Guid.Empty) throw new ArgumentException("Asset is required.", nameof(assetId));
-        if (accumulatedDepreciation <= 0) return null;
         await using var connection = CreateConnection();
         await connection.OpenAsync(cancellationToken).ConfigureAwait(false);
         await using var transaction = await connection.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
@@ -173,6 +172,11 @@ public sealed class AssetRepository : IAssetRepository
             }
             if (string.Equals(assetStatus, AssetStatuses.Disposed, StringComparison.OrdinalIgnoreCase))
                 throw new InvalidOperationException("Depreciation cannot be posted for a disposed asset.");
+            if (accumulatedDepreciation <= 0)
+            {
+                await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
+                return null;
+            }
 
             Guid companyGuid;
             string currencyCode;
