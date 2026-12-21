@@ -29,6 +29,16 @@ The master-card family uses one BaseWin.CreateStandardActionBar implementation f
 
 The helper owns the common RTL-aware action-bar layout and border/padding behavior. Each window still owns its buttons, labels, event handlers, permission checks, validation, service calls and business actions. This is deliberate: only the genuinely common presentation was extracted. The definition manager continues to use DefSet metadata and DefinitionService; the group manager continues to distinguish party groups from sales-representative groups.
 
+## Lookup and search inventory
+
+- `LookupSuggest<T>` is already the reusable field-level suggestion/commit engine. Keep it as the canonical inline lookup behavior rather than introducing a second autocomplete implementation.
+- `ContextualSearchAutoWire` already connects eligible fields and editable grid cells to typed contextual search providers. Preserve its typed resolution and keyboard ownership rules.
+- `PickWin` is a generic in-memory result picker; it is not a replacement for database-backed, entity-specific search windows.
+- `DocSearchWin` is a mode-aware document search workspace for invoices, quotations and orders, with lifecycle actions that must remain mode-gated.
+- `PosInvoiceLookupWin` has POS-specific paging and cursor behavior. It must remain a specialized search surface while reusing shared grid/search primitives where safe.
+
+Do not merge these into one giant lookup window. Consolidate the shared host behavior and retain typed result contracts, paging strategies, and domain-specific actions.
+
 ## Next migration slices
 
 1. Master-card frame: move common record navigation, load/new/save/delete command state, busy/error presentation and audit hooks into a reusable composition component. Do not force all card fields into a dynamic schema before their validation and persistence contracts are mapped.
