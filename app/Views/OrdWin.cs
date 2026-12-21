@@ -442,7 +442,7 @@ public sealed class OrdWin : BaseWin, IWindowMode
         // supplies the line number and the selected material fills code,
         // unit, price, and the remaining dependent columns.
         _grid.Columns.Add(TextCol(nameof(OrderLineVm.Description), 210));
-        _grid.Columns.Add(TextCol(nameof(OrderLineVm.ItemCode), 105));
+        _grid.Columns.Add(TextCol(nameof(OrderLineVm.ItemCode), 105, readOnly: true));
         _grid.Columns.Add(TextCol(nameof(OrderLineVm.Unit), 60));
         _grid.Columns.Add(TextCol(nameof(OrderLineVm.QtyText), 75, numeric: true));
         _grid.Columns.Add(TextCol(nameof(OrderLineVm.PriceText), 90, numeric: true));
