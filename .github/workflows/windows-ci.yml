@@ -46,6 +46,9 @@ jobs:
       - name: Audit Arabic RTL and language direction
         run: python tools/rtl_audit.py
 
+      - name: Audit centralized window inheritance and shell context
+        run: python tools/audit_window_context.py
+
       - name: Audit shared visual identity and startup metrics
         run: python tools/audit_new_look.py
 
