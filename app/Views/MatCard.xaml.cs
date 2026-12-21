@@ -604,8 +604,7 @@ public partial class MatCard : BaseWin, IInfoContextProvider
     //  not a choice. If the user has NOT deliberately highlighted a
     //  suggestion (no arrow-key navigation, pointer not resting on a
     //  list item), Enter commits the TYPED text — a brand-new unit name
-    //  is accepted exactly as typed — and then moves horizontally per
-    //  the central grid rule. Only a deliberate highlight (arrows, or
+    //  is accepted exactly as typed — and then advances to the next row in the same column. Only a deliberate highlight (arrows, or
     //  the pointer over an item) makes Enter accept the suggestion.
     //  Escape dismisses the list and leaves the typed text intact.
     //  _unitComboNavigated carries the "deliberate highlight" state for
