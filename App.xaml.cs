@@ -933,7 +933,11 @@ namespace ShouTech.App
                         try
                         {
                             var app = Current;
-                            if (app is null || app.HasShutdownStarted || app.HasShutdownFinished)
+                            if (app is null)
+                                return;
+
+                            var appDispatcher = app.Dispatcher;
+                            if (appDispatcher.HasShutdownStarted || appDispatcher.HasShutdownFinished)
                                 return;
 
                             Window? target = null;
