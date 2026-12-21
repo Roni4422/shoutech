@@ -637,85 +637,6 @@ public partial class MatCard : BaseWin, IInfoContextProvider
         }
     }
 
-    private void DgUnits_PreviewMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
-    {
-        if (DgUnits.IsReadOnly || e.ChangedButton != MouseButton.Left)
-            return;
-
-        var cell = FindAncestor<DataGridCell>(e.OriginalSource as DependencyObject);
-        if (cell == null || cell.IsReadOnly || cell.IsEditing)
-            return;
-
-        var row = cell.DataContext as MatUnitRow;
-        var column = cell.Column;
-        if (row == null || column == null)
-            return;
-
-        // Let the DataGrid complete its normal single-click selection first,
-        // then enter edit mode in that same cell without requiring a second click.
-        Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Input, new Action(() =>
-        {
-            if (!IsLoaded || DgUnits.IsReadOnly || !cell.IsVisible
-                || !ReferenceEquals(cell.DataContext, row) || column.IsReadOnly)
-                return;
-
-            DgUnits.SelectedItem = row;
-            DgUnits.CurrentCell = new DataGridCellInfo(row, column);
-            DgUnits.Focus();
-            DgUnits.BeginEdit();
-        }));
-    }
-
-    private void DgUnits_KeyDown(object sender, KeyEventArgs e)
-    {
-        if (e.Handled || e.Key != Key.Enter || e.KeyboardDevice.Modifiers != ModifierKeys.None
-            || DgUnits.IsReadOnly || !_isEditing)
-            return;
-
-        // LookupSuggest owns Enter when its suggestion popup is active or a
-        // suggestion was deliberately highlighted. Only handle the normal
-        // grid Enter after the editor has had its chance.
-        if (Keyboard.FocusedElement is not TextBox editor
-            || !ReferenceEquals(FindAncestor<DataGrid>(editor), DgUnits))
-            return;
-
-        var currentColumn = DgUnits.CurrentCell.Column;
-        var currentRow = DgUnits.CurrentItem as MatUnitRow;
-        if (currentRow == null)
-            return;
-
-        if (!DgUnits.CommitEdit(DataGridEditingUnit.Cell, true)
-            || !DgUnits.CommitEdit(DataGridEditingUnit.Row, true))
-            return;
-
-        var nextIndex = _units.IndexOf(currentRow) + 1;
-        MatUnitRow? nextRow = nextIndex < _units.Count ? _units[nextIndex] : null;
-
-        if (nextRow == null)
-        {
-            // Match a spreadsheet table: Enter on the last populated row
-            // creates the next row; empty trailing rows are never multiplied.
-            if (!currentRow.HasContent)
-                return;
-
-            nextRow = new MatUnitRow { LineNo = _units.Count + 1 };
-            _units.Add(nextRow);
-        }
-
-        var targetColumn = currentColumn != null && !currentColumn.IsReadOnly
-            ? currentColumn
-            : DgUnits.Columns
-                .Where(column => !column.IsReadOnly && column.Visibility == Visibility.Visible)
-                .OrderBy(column => column.DisplayIndex)
-                .FirstOrDefault();
-
-        if (targetColumn == null)
-            return;
-
-        e.Handled = true;
-        BeginUnitCellEdit(nextRow, targetColumn, selectAll: true);
-    }
-
     private void BeginUnitCellEdit(MatUnitRow row, DataGridColumn column, bool selectAll)
     {
         if (DgUnits.IsReadOnly || column.IsReadOnly || !_units.Contains(row))
@@ -759,15 +680,6 @@ public partial class MatCard : BaseWin, IInfoContextProvider
     {
         try
         {
-            // Handle Enter at the editor before the DataGrid's own keyboard
-            // class handler. LookupSuggest gets first refusal in PreviewKeyDown;
-            // if it accepts a highlighted suggestion, this KeyDown never runs.
-            if (e.EditingElement is TextBox gridEditor)
-            {
-                gridEditor.KeyDown -= DgUnits_KeyDown;
-                gridEditor.KeyDown += DgUnits_KeyDown;
-            }
-
             // Owner 2026-12-10: the unit column is NOT a combo. It is a
             // contextual-search text cell: type a new unit as-is, or type
             // part of an existing unit and matching units appear to
