@@ -509,6 +509,25 @@ public static class GlPosting
         ApplyCostCenters(connection, transaction, prov, companyId, reversalId, entryDate,
             reversalSnapshots, enforceValidation: false);
 
+        if (PartyLedger.TableExists(connection, transaction, prov, "journal_entry_classifications"))
+        {
+            using var classificationCopy = CreateCommand(connection, transaction, """
+                INSERT INTO journal_entry_classifications
+                    (journal_entry_id, company_id, source_kind, transaction_nature, report_class,
+                     affects_profit_loss, included_in_sales_report, included_in_purchases_report, is_settlement,
+                     settlement_source_type, settlement_source_id, settlement_source_number)
+                SELECT @reversalId, company_id, source_kind, transaction_nature, report_class,
+                       affects_profit_loss, included_in_sales_report, included_in_purchases_report, is_settlement,
+                       settlement_source_type, settlement_source_id, settlement_source_number
+                FROM journal_entry_classifications
+                WHERE company_id = @company AND journal_entry_id = @sourceId
+                """);
+            Add(classificationCopy, "@reversalId", FormatGuid(prov, reversalId));
+            Add(classificationCopy, "@company", FormatGuid(prov, companyId));
+            Add(classificationCopy, "@sourceId", FormatGuid(prov, journalEntryId));
+            classificationCopy.ExecuteNonQuery();
+        }
+
         AddAudit(connection, transaction, prov, journalEntryId, 3, userId, details ?? $"Reversed by journal {reversalId:D}");
         AddAudit(connection, transaction, prov, reversalId, 2, userId, $"Reversal of journal {journalEntryId:D}");
 
