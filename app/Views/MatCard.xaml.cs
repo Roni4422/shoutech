@@ -759,6 +759,15 @@ public partial class MatCard : BaseWin, IInfoContextProvider
     {
         try
         {
+            // Handle Enter at the editor before the DataGrid's own keyboard
+            // class handler. LookupSuggest gets first refusal in PreviewKeyDown;
+            // if it accepts a highlighted suggestion, this KeyDown never runs.
+            if (e.EditingElement is TextBox gridEditor)
+            {
+                gridEditor.KeyDown -= DgUnits_KeyDown;
+                gridEditor.KeyDown += DgUnits_KeyDown;
+            }
+
             // Owner 2026-12-10: the unit column is NOT a combo. It is a
             // contextual-search text cell: type a new unit as-is, or type
             // part of an existing unit and matching units appear to
