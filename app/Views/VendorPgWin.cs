@@ -17,14 +17,14 @@ namespace ShouTech.App.Views;
 /// stored only as the DPAPI-protected vendor blob and is never
 /// shown again or logged.
 /// </summary>
-public sealed class VendorPgWin : ShellWin
+public sealed class VendorPgWin : BaseWin
 {
     private readonly string _languageCode;
     private readonly PasswordBox _password = new();
     private readonly PasswordBox _confirm = new();
     private readonly TextBlock _status = new();
 
-    public VendorPgWin(string languageCode)
+    public VendorPgWin(string languageCode) : base(false)
     {
         _languageCode = string.IsNullOrWhiteSpace(languageCode) ? "en" : languageCode;
 
