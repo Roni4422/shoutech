@@ -263,6 +263,62 @@ public static class FinStmtRepo
         await db.ExecuteAsync(new CommandDefinition(disposalMappingSql,
             new { CompanyId = companyKey }, transaction: transaction, cancellationToken: ct));
 
+        // IAS 7.16: cash proceeds from disposing of PPE are investing flows.
+        // The cash-flow engine classifies the non-cash counterpart legs of a
+        // cash journal, so all postable descendants of the fixed-assets system
+        // class plus explicit disposal gain/loss roles receive the investing map.
+        // INSERT-IGNORE semantics deliberately preserve a user's explicit map.
+        var disposalCashFlowSql = isPostgres
+            ? """
+              WITH RECURSIVE fixed_asset_accounts(company_id, account_id) AS (
+                  SELECT company_id, account_id
+                  FROM chart_of_accounts
+                  WHERE company_id = @CompanyId AND system_role = 'SYSTEM_CLASS_FIXED_ASSETS'
+                    AND is_deleted = FALSE
+                  UNION ALL
+                  SELECT child.company_id, child.account_id
+                  FROM chart_of_accounts child
+                  INNER JOIN fixed_asset_accounts parent
+                    ON parent.company_id = child.company_id
+                   AND parent.account_id = child.parent_account_id
+                  WHERE child.is_deleted = FALSE
+              )
+              INSERT INTO cash_flow_account_map
+                  (company_id, account_id, statement_code, activity_code, line_code, method_code, sign_multiplier, is_active)
+              SELECT a.company_id, a.account_id, 'CF', 'INVESTING', 'INVESTING', 'DIRECT', 1, TRUE
+              FROM chart_of_accounts a
+              WHERE a.company_id = @CompanyId AND a.is_postable = TRUE
+                AND a.is_active = TRUE AND a.is_deleted = FALSE
+                AND (a.account_id IN (SELECT account_id FROM fixed_asset_accounts)
+                     OR a.account_role IN ('ASSET_DISPOSAL_GAIN', 'ASSET_DISPOSAL_LOSS'))
+              ON CONFLICT(company_id, account_id) DO NOTHING
+              """
+            : """
+              WITH RECURSIVE fixed_asset_accounts(company_id, account_id) AS (
+                  SELECT company_id, account_id
+                  FROM chart_of_accounts
+                  WHERE company_id = @CompanyId AND system_role = 'SYSTEM_CLASS_FIXED_ASSETS'
+                    AND is_deleted = 0
+                  UNION ALL
+                  SELECT child.company_id, child.account_id
+                  FROM chart_of_accounts child
+                  INNER JOIN fixed_asset_accounts parent
+                    ON parent.company_id = child.company_id
+                   AND parent.account_id = child.parent_account_id
+                  WHERE child.is_deleted = 0
+              )
+              INSERT OR IGNORE INTO cash_flow_account_map
+                  (company_id, account_id, statement_code, activity_code, line_code, method_code, sign_multiplier, is_active)
+              SELECT a.company_id, a.account_id, 'CF', 'INVESTING', 'INVESTING', 'DIRECT', 1, 1
+              FROM chart_of_accounts a
+              WHERE a.company_id = @CompanyId AND a.is_postable = 1
+                AND a.is_active = 1 AND a.is_deleted = 0
+                AND (a.account_id IN (SELECT account_id FROM fixed_asset_accounts)
+                     OR a.account_role IN ('ASSET_DISPOSAL_GAIN', 'ASSET_DISPOSAL_LOSS'))
+              """;
+        await db.ExecuteAsync(new CommandDefinition(disposalCashFlowSql,
+            new { CompanyId = companyKey }, transaction: transaction, cancellationToken: ct));
+
         var reportSql = isPostgres
             ? """
               INSERT INTO system_report_catalog

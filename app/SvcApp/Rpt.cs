@@ -2755,6 +2755,7 @@ public static class RptQuery
     {
         AccRepo.EnsureSchema();
         DocSchema.Ensure();
+        await FinStmtRepo.EnsureCompanyDefaultsAsync(ct);
         var cashAccountFilter = LiquidityAccountSqlFor("cash_account");
         var counterpartLiquidityFilter = LiquidityAccountSqlFor("a");
         var sql = $"""
