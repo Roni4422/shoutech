@@ -944,12 +944,13 @@ namespace ShouTech.App
                             {
                                 // During startup the main shell may not exist yet.
                                 // Return to the most recently visible startup surface.
-                                target = app.Windows
-                                    .Cast<Window>()
-                                    .LastOrDefault(candidate =>
-                                        !ReferenceEquals(candidate, closedWindow) &&
+                                foreach (Window candidate in app.Windows)
+                                {
+                                    if (!ReferenceEquals(candidate, closedWindow) &&
                                         candidate.IsVisible &&
-                                        candidate.WindowState != WindowState.Minimized);
+                                        candidate.WindowState != WindowState.Minimized)
+                                        target = candidate;
+                                }
                             }
 
                             if (target is null)
