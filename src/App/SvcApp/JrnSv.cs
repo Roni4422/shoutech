@@ -75,11 +75,15 @@ public sealed class JournalService
         decimal exchangeRate = 1m,
         string? documentNumber = null,
         VoucherPartyLinkRequest? partyLink = null,
-        string? sourceDocType = null)
+        string? sourceDocType = null,
+        AccountingClassificationRequest? classificationRequest = null)
     {
         ArgumentNullException.ThrowIfNull(lines);
 
-        var entry = new JournalEntry(entryDate, description, referenceNumber, currencyCode, exchangeRate, documentNumber);
+        var classification = classificationRequest is null
+            ? null
+            : AccountingTransactionClassifier.Classify(classificationRequest);
+        var entry = new JournalEntry(entryDate, description, referenceNumber, currencyCode, exchangeRate, documentNumber, classification);
         foreach (var line in lines)
             entry.AddLine(line.AccountId, line.Debit, line.Credit, line.Note, line.CostCenter, line.InvoiceRef);
 
@@ -98,12 +102,16 @@ public sealed class JournalService
         CancellationToken cancellationToken = default,
         string? referenceNumber = null,
         string currencyCode = "SAR",
-        decimal exchangeRate = 1m)
+        decimal exchangeRate = 1m,
+        AccountingClassificationRequest? classificationRequest = null)
     {
         if (journalEntryId == Guid.Empty) throw new ArgumentException("Journal entry is required.", nameof(journalEntryId));
         ArgumentNullException.ThrowIfNull(lines);
 
-        var entry = new JournalEntry(entryDate, description, referenceNumber, currencyCode, exchangeRate);
+        var classification = classificationRequest is null
+            ? null
+            : AccountingTransactionClassifier.Classify(classificationRequest);
+        var entry = new JournalEntry(entryDate, description, referenceNumber, currencyCode, exchangeRate, classification: classification);
         foreach (var line in lines)
             entry.AddLine(line.AccountId, line.Debit, line.Credit, line.Note, line.CostCenter, line.InvoiceRef);
 

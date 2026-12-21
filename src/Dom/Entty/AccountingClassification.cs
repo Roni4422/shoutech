@@ -62,6 +62,7 @@ public sealed record AccountingClassificationRequest(
     string? SettlementSourceNumber = null);
 
 public sealed record AccountingClassificationResult(
+    AccountingSourceKind SourceKind,
     AccountingTransactionNature Nature,
     AccountingReportClass ReportClass,
     bool AffectsProfitOrLoss,
@@ -120,11 +121,12 @@ public static class AccountingTransactionClassifier
         if (request.SourceKind == AccountingSourceKind.InternalTransfer)
             return Result(AccountingTransactionNature.InternalTransfer, AccountingReportClass.BalanceSheetOnly, false, false, false, false);
 
-        if (request.SourceKind == AccountingSourceKind.CustomerReceipt ||
-            request.SourceKind == AccountingSourceKind.CashReceipt && hasSettlementReference)
+        if (request.SourceKind is AccountingSourceKind.CustomerReceipt or AccountingSourceKind.CashReceipt &&
+            (hasSettlementReference || request.DeclaredNature == AccountingTransactionNature.CustomerSettlement))
             return Result(AccountingTransactionNature.CustomerSettlement, AccountingReportClass.Settlement, false, false, false, true);
 
-        if (request.SourceKind == AccountingSourceKind.SupplierPayment)
+        if (request.SourceKind is AccountingSourceKind.SupplierPayment or AccountingSourceKind.CashPayment &&
+            (hasSettlementReference || request.DeclaredNature == AccountingTransactionNature.SupplierSettlement))
             return Result(AccountingTransactionNature.SupplierSettlement, AccountingReportClass.Settlement, false, false, false, true);
 
         var nature = request.DeclaredNature
@@ -132,13 +134,13 @@ public static class AccountingTransactionClassifier
 
         return nature switch
         {
-            AccountingTransactionNature.Sale when request.SourceKind is AccountingSourceKind.CashReceipt or AccountingSourceKind.JournalVoucher
+            AccountingTransactionNature.Sale when request.SourceKind is AccountingSourceKind.CashReceipt or AccountingSourceKind.CustomerReceipt or AccountingSourceKind.JournalVoucher
                 => Result(nature, AccountingReportClass.Sales, true, true, false, false),
-            AccountingTransactionNature.Purchase when request.SourceKind is AccountingSourceKind.CashPayment or AccountingSourceKind.JournalVoucher
+            AccountingTransactionNature.Purchase when request.SourceKind is AccountingSourceKind.CashPayment or AccountingSourceKind.SupplierPayment or AccountingSourceKind.JournalVoucher
                 => Result(nature, AccountingReportClass.Purchases, true, false, true, false),
-            AccountingTransactionNature.OtherIncome when request.SourceKind is AccountingSourceKind.CashReceipt or AccountingSourceKind.JournalVoucher
+            AccountingTransactionNature.OtherIncome when request.SourceKind is AccountingSourceKind.CashReceipt or AccountingSourceKind.CustomerReceipt or AccountingSourceKind.JournalVoucher
                 => Result(nature, AccountingReportClass.OtherIncome, true, false, false, false),
-            AccountingTransactionNature.OtherExpense when request.SourceKind is AccountingSourceKind.CashPayment or AccountingSourceKind.JournalVoucher
+            AccountingTransactionNature.OtherExpense when request.SourceKind is AccountingSourceKind.CashPayment or AccountingSourceKind.SupplierPayment or AccountingSourceKind.JournalVoucher
                 => Result(nature, AccountingReportClass.OtherExpenses, true, false, false, false),
             AccountingTransactionNature.InterestIncome
                 => Result(nature, AccountingReportClass.InterestIncome, true, false, false, false),
@@ -165,7 +167,7 @@ public static class AccountingTransactionClassifier
             bool sales,
             bool purchases,
             bool settlement)
-            => new(transactionNature, reportClass, affectsProfitOrLoss, sales, purchases, settlement,
+            => new(request.SourceKind, transactionNature, reportClass, affectsProfitOrLoss, sales, purchases, settlement,
                 settlement ? request.SettlementSourceType?.Trim() : null,
                 settlement ? request.SettlementSourceId?.Trim() : null,
                 settlement ? request.SettlementSourceNumber?.Trim() : null);

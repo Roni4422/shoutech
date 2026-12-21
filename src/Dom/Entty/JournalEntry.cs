@@ -12,9 +12,10 @@ public sealed class JournalEntry
     public string CurrencyCode { get; }
     public decimal ExchangeRate { get; }
     public JournalEntryStatus Status { get; private set; } = JournalEntryStatus.Draft;
+    public AccountingClassificationResult? Classification { get; }
     public IReadOnlyCollection<JournalLine> Lines => _lines.AsReadOnly();
 
-    public JournalEntry(DateOnly entryDate, string description, string? referenceNumber = null, string currencyCode = "SAR", decimal exchangeRate = 1m, string? documentNumber = null)
+    public JournalEntry(DateOnly entryDate, string description, string? referenceNumber = null, string currencyCode = "SAR", decimal exchangeRate = 1m, string? documentNumber = null, AccountingClassificationResult? classification = null)
     {
         if (string.IsNullOrWhiteSpace(description))
             throw new ArgumentException("Description is required.", nameof(description));
@@ -29,6 +30,7 @@ public sealed class JournalEntry
         ReferenceNumber = string.IsNullOrWhiteSpace(referenceNumber) ? null : referenceNumber.Trim();
         CurrencyCode = currencyCode.Trim().ToUpperInvariant();
         ExchangeRate = exchangeRate;
+        Classification = classification;
     }
 
     public void AddLine(Guid accountId, decimal debit, decimal credit, string? note = null, string? costCenter = null, string? invoiceRef = null)
@@ -125,7 +127,8 @@ public sealed record JournalEntrySnapshot(
     IReadOnlyList<JournalEntryLineSnapshot> Lines,
     string? SourceDocType = null,
     string? SourceDocId = null,
-    string? SourceDocNo = null);
+    string? SourceDocNo = null,
+    AccountingClassificationResult? Classification = null);
 
 public sealed record JournalEntryLineSnapshot(
     int LineNumber,

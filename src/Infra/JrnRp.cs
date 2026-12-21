@@ -281,6 +281,35 @@ public sealed partial class JournalRepository : IJournalRepository
         if (linesResult.Count < 2)
             throw new InvalidOperationException("The saved journal contains fewer than two lines; its integrity must be reviewed.");
 
+        AccountingClassificationResult? classification = null;
+        if (PartyLedger.TableExists(connection, null, _provider, "journal_entry_classifications"))
+        {
+            await using var classificationCommand = CreateCommand(connection, null, """
+                SELECT source_kind, transaction_nature, report_class, affects_profit_loss,
+                       included_in_sales_report, included_in_purchases_report, is_settlement,
+                       settlement_source_type, settlement_source_id, settlement_source_number
+                FROM journal_entry_classifications
+                WHERE company_id = @company AND journal_entry_id = @journalId
+                """);
+            Add(classificationCommand, "@company", FormatGuid(companyId));
+            Add(classificationCommand, "@journalId", FormatGuid(journalId));
+            await using var classificationReader = await classificationCommand.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
+            if (await classificationReader.ReadAsync(cancellationToken).ConfigureAwait(false))
+            {
+                classification = new AccountingClassificationResult(
+                    Enum.Parse<AccountingSourceKind>(classificationReader.GetString(0), true),
+                    Enum.Parse<AccountingTransactionNature>(classificationReader.GetString(1), true),
+                    Enum.Parse<AccountingReportClass>(classificationReader.GetString(2), true),
+                    Convert.ToBoolean(classificationReader.GetValue(3), CultureInfo.InvariantCulture),
+                    Convert.ToBoolean(classificationReader.GetValue(4), CultureInfo.InvariantCulture),
+                    Convert.ToBoolean(classificationReader.GetValue(5), CultureInfo.InvariantCulture),
+                    Convert.ToBoolean(classificationReader.GetValue(6), CultureInfo.InvariantCulture),
+                    classificationReader.IsDBNull(7) ? null : classificationReader.GetString(7),
+                    classificationReader.IsDBNull(8) ? null : classificationReader.GetString(8),
+                    classificationReader.IsDBNull(9) ? null : classificationReader.GetString(9));
+            }
+        }
+
         return new JournalEntrySnapshot(
             journalId,
             storedCompanyId,
@@ -294,7 +323,8 @@ public sealed partial class JournalRepository : IJournalRepository
             linesResult.AsReadOnly(),
             sourceDocType,
             sourceDocId,
-            sourceDocNo);
+            sourceDocNo,
+            classification);
     }
 
     public async Task<string?> FindAdjacentDocumentNumberAsync(
@@ -523,6 +553,7 @@ public sealed partial class JournalRepository : IJournalRepository
             }
 
             await AddAuditAsync(connection, transaction, entry.Id, 1, userId, "Draft created", cancellationToken).ConfigureAwait(false);
+            await SaveAccountingClassificationAsync(connection, transaction, companyId, entry.Id, entry.Classification, cancellationToken).ConfigureAwait(false);
 
             // G23: the voucher party link is written INSIDE this draft
             // transaction (previously PartyLedgerSvc wrote it on a
@@ -692,6 +723,7 @@ public sealed partial class JournalRepository : IJournalRepository
             }
 
             await AddAuditAsync(connection, transaction, journalEntryId, 4, userId, "Draft updated", cancellationToken).ConfigureAwait(false);
+            await SaveAccountingClassificationAsync(connection, transaction, companyId, journalEntryId, entry.Classification, cancellationToken).ConfigureAwait(false);
             await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
         }
         catch
@@ -1314,4 +1346,55 @@ public sealed partial class JournalRepository : IJournalRepository
         "postgres" or "postgresql" or "npgsql" => "PostgreSQL",
         _ => throw new NotSupportedException($"Unsupported database provider '{provider}'. Use SQLite or PostgreSQL.")
     };
+    private async Task SaveAccountingClassificationAsync(
+        DbConnection connection,
+        DbTransaction transaction,
+        Guid companyId,
+        Guid journalEntryId,
+        AccountingClassificationResult? classification,
+        CancellationToken cancellationToken)
+    {
+        if (!PartyLedger.TableExists(connection, transaction, _provider, "journal_entry_classifications"))
+        {
+            if (classification is not null)
+                throw new InvalidOperationException("Accounting classification schema is missing. Apply migration 170_source_aware_accounting_classification.sql.");
+            return;
+        }
+
+        await using (var delete = CreateCommand(connection, transaction,
+            "DELETE FROM journal_entry_classifications WHERE company_id = @company AND journal_entry_id = @journalId"))
+        {
+            Add(delete, "@company", FormatGuid(companyId));
+            Add(delete, "@journalId", FormatGuid(journalEntryId));
+            await delete.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
+        }
+
+        if (classification is null)
+            return;
+
+        await using var insert = CreateCommand(connection, transaction, """
+            INSERT INTO journal_entry_classifications
+                (journal_entry_id, company_id, source_kind, transaction_nature, report_class,
+                 affects_profit_loss, included_in_sales_report, included_in_purchases_report, is_settlement,
+                 settlement_source_type, settlement_source_id, settlement_source_number)
+            VALUES
+                (@journalId, @company, @sourceKind, @nature, @reportClass,
+                 @profitLoss, @sales, @purchases, @settlement,
+                 @settlementType, @settlementId, @settlementNumber)
+            """);
+        Add(insert, "@journalId", FormatGuid(journalEntryId));
+        Add(insert, "@company", FormatGuid(companyId));
+        Add(insert, "@sourceKind", classification.SourceKind.ToString());
+        Add(insert, "@nature", classification.Nature.ToString());
+        Add(insert, "@reportClass", classification.ReportClass.ToString());
+        Add(insert, "@profitLoss", classification.AffectsProfitOrLoss);
+        Add(insert, "@sales", classification.IncludedInSalesReport);
+        Add(insert, "@purchases", classification.IncludedInPurchasesReport);
+        Add(insert, "@settlement", classification.IsSettlement);
+        Add(insert, "@settlementType", (object?)classification.SettlementSourceType ?? DBNull.Value);
+        Add(insert, "@settlementId", (object?)classification.SettlementSourceId ?? DBNull.Value);
+        Add(insert, "@settlementNumber", (object?)classification.SettlementSourceNumber ?? DBNull.Value);
+        await insert.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
+    }
+
 }
