@@ -193,7 +193,7 @@ public sealed class CstCard : BaseWin, IInfoContextProvider
         _btnOpening.Click += async (_, _) => await PostOpeningBalanceAsync();
         _btnAttachments.Click += async (_, _) => await OpenAttachmentsAsync();
 
-        var actionBar = CreateMasterCardActionBar(_btnLoad, _btnNew, _btnSave, _btnDelete, _btnStmt, _btnOpening, _btnAttachments);
+        var actionBar = CreateStandardActionBar(_btnLoad, _btnNew, _btnSave, _btnDelete, _btnStmt, _btnOpening, _btnAttachments);
         DockPanel.SetDock(actionBar, Dock.Bottom);
 
         var metricsBorder = new Border
