@@ -2040,6 +2040,15 @@ public abstract class BaseWin : Window
                 Left = Math.Max(area.Left, area.Right - Width);
             if (Top + Height > area.Bottom)
                 Top = Math.Max(area.Top, area.Bottom - Height);
+
+            // First-open placement is independent of Owner. In particular,
+            // a minimized main window must not pull a new work window off-screen.
+            // Saved geometry bypasses this method and always takes precedence.
+            var width = Math.Min(Math.Max(ActualWidth > 0 ? ActualWidth : Width, MinWidth), area.Width);
+            var height = Math.Min(Math.Max(ActualHeight > 0 ? ActualHeight : Height, MinHeight), area.Height);
+            WindowStartupLocation = WindowStartupLocation.Manual;
+            Left = area.Left + Math.Max(0, (area.Width - width) / 2);
+            Top = area.Top + Math.Max(0, (area.Height - height) / 2);
         }
         catch (Exception exClamp)
         {
