@@ -23,6 +23,18 @@ Reduce duplicated window implementation without changing business meaning, persi
 - ItemsGroupWin is not the same concept as party/sales-representative groups. It represents temporary material collections for offers, gifts and discounts and must retain its own domain service.
 - RptBase is the report foundation. Do not flatten report-specific behavior into a generic set of filters or context-menu actions.
 
+## Central window inheritance contract
+
+All WPF windows in the desktop application use one of the central roots:
+
+- `BaseWin : ShellWin` — normal secondary work windows; owns the shared work-window chrome, commands, localization hooks, and per-company/user geometry behavior.
+- `ShellWin : Window` — startup and transient secondary windows that need the live shell context but must not inherit work-window commands or geometry persistence.
+- `ShellRibbonWin : RibbonWindow` — the main `MWin` shell; preserves the WPF Ribbon base type while applying the same shell context before the main window builds its content.
+
+The splash, company picker, login, language picker, setup wizard, unlicensed gate, and vendor PostgreSQL activation windows derive from `ShellWin`. `MWin` derives from `ShellRibbonWin`. The About window remains a `BaseWin` window with geometry persistence explicitly disabled.
+
+Windows CI runs `tools/audit_window_context.py` and fails if an application window directly inherits `Window` or `RibbonWindow` outside the two central root classes, if `BaseWin` stops inheriting `ShellWin`, or if the existing language/direction guards regress. This is a structural guard; it does not replace runtime tests for centering, company switching, RTL/LTR, theme changes, or window geometry.
+
 ## First implementation slice
 
 The master-card family uses one BaseWin.CreateStandardActionBar implementation for CstCard, BnkCard, CurCard, RepCard and CcCard. DefManagerWin and GroupManagerWin now use the same helper as well.
