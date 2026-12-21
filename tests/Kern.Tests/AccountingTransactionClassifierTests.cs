@@ -110,6 +110,39 @@ public sealed class AccountingTransactionClassifierTests
     }
 
     [Fact]
+    public void Purchase_invoice_is_reported_as_purchases_without_immediate_profit_loss()
+    {
+        var result = AccountingTransactionClassifier.Classify(new(AccountingSourceKind.PurchaseInvoice));
+
+        Assert.Equal(AccountingReportClass.Purchases, result.ReportClass);
+        Assert.True(result.IncludedInPurchasesReport);
+        Assert.False(result.AffectsProfitOrLoss);
+    }
+
+    [Fact]
+    public void Fixed_asset_acquisition_never_enters_purchases_report()
+    {
+        var result = AccountingTransactionClassifier.Classify(new(AccountingSourceKind.FixedAssetAcquisition));
+
+        Assert.Equal(AccountingReportClass.FixedAssetAcquisition, result.ReportClass);
+        Assert.False(result.IncludedInPurchasesReport);
+        Assert.False(result.AffectsProfitOrLoss);
+    }
+
+    [Fact]
+    public void Foreign_exchange_revaluation_requires_explicit_gain_or_loss()
+    {
+        Assert.Throws<InvalidOperationException>(() =>
+            AccountingTransactionClassifier.Classify(new(AccountingSourceKind.ForeignExchangeRevaluation)));
+
+        var result = AccountingTransactionClassifier.Classify(new(
+            AccountingSourceKind.ForeignExchangeRevaluation,
+            AccountingTransactionNature.ForeignExchangeGain));
+
+        Assert.Equal(AccountingReportClass.ForeignExchangeGain, result.ReportClass);
+    }
+
+    [Fact]
     public void Fixed_asset_disposal_never_enters_sales_report()
     {
         var result = AccountingTransactionClassifier.Classify(new(
