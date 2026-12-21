@@ -379,6 +379,7 @@ public sealed class JrnWin : BaseWin
         // Account first (item 5), then amounts, then the optional
         // columns managed by the chooser (item 4).
         GridEngine.ApplyStandard(_grid, "TableSurfaceBrush", "TableAlternateRowBrush");
+        GridEngine.ApplyDocumentAccent(_grid, "GridAccentJournalBrush");
         _accountNameColumn = TextCol(nameof(JrnLineVm.AccountName), 220);
         _accountCodeColumn = TextCol(nameof(JrnLineVm.AccountCode), 110, readOnly: true);
         _debitColumn = TextCol(nameof(JrnLineVm.DebitText), 100);
