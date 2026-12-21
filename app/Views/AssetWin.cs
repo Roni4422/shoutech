@@ -256,7 +256,6 @@ public sealed class AssetWin : BaseWin
         _method.ItemsSource = DepreciationMethods.All;
         _method.SelectedItem = DepreciationMethods.StraightLine;
         _status.ItemsSource = AssetStatuses.Editable;
-        _status.ItemsSource = AssetStatuses.Editable;
         _status.IsEnabled = true;
         _status.SelectedItem = AssetStatuses.Active;
         _purchase.SelectedDate = DateTime.Today;
@@ -1310,6 +1309,8 @@ public sealed class AssetWin : BaseWin
         _life.Clear();
         _method.SelectedItem = DepreciationMethods.StraightLine;
         _location.Clear();
+        _status.ItemsSource = AssetStatuses.Editable;
+        _status.IsEnabled = true;
         _status.SelectedItem = AssetStatuses.Active;
         _notes.Clear();
         _accumulated.Clear();
