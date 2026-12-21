@@ -832,6 +832,29 @@ namespace ShouTech.App
                     // and runtime RTL subtree sense-and-flip pass.
                     EnforceCommandedWindowAlignment(window, "GlobalWindowLoaded");
 
+                    // Center every non-shell Window-derived surface on first
+                    // display. Do not use CenterOwner: the owner may be minimized.
+                    // BaseWin restores saved geometry and centers first-open windows
+                    // in its own centralized geometry lifecycle.
+                    if (window is not BaseWin && !ReferenceEquals(window, Current?.MainWindow))
+                    {
+                        var workArea = SystemParameters.WorkArea;
+                        var width = Math.Min(
+                            Math.Max(window.ActualWidth > 0 ? window.ActualWidth : window.Width,
+                                window.MinWidth > 0 ? window.MinWidth : 0),
+                            workArea.Width);
+                        var height = Math.Min(
+                            Math.Max(window.ActualHeight > 0 ? window.ActualHeight : window.Height,
+                                window.MinHeight > 0 ? window.MinHeight : 0),
+                            workArea.Height);
+                        if (width > 0 && height > 0)
+                        {
+                            window.WindowStartupLocation = WindowStartupLocation.Manual;
+                            window.Left = workArea.Left + Math.Max(0, (workArea.Width - width) / 2);
+                            window.Top = workArea.Top + Math.Max(0, (workArea.Height - height) / 2);
+                        }
+                    }
+
                     // One activation owner for the shared shell status time.
                     // This covers both BaseWin-derived and direct Window forms.
                     window.Activated -= GlobalWindowActivated;
