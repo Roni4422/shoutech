@@ -1758,6 +1758,7 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
         // Shared grid policy: virtualization, row numbering, keyboard/context
         // behavior and the window's table palette.
         GridEngine.ApplyStandard(_grid, "TableSurfaceBrush", "TableAlternateRowBrush");
+        GridEngine.ApplyDocumentAccent(_grid, GetHeaderBrushKey(_doc.Kind));
 
         _grid.ItemsSource = _lines;
         _grid.Columns.Clear();
@@ -4271,9 +4272,15 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
 
     private static string GetHeaderBrushKey(InvDocKind kind) => kind switch
     {
-        InvDocKind.PurchaseInvoice or InvDocKind.PurchaseReturn => "AccentPrimary",
-        InvDocKind.SalesInvoice or InvDocKind.SalesReturn => "AccentPrimary",
-        _ => "AccentPrimary"
+        InvDocKind.PurchaseInvoice => "GridAccentPurchaseBrush",
+        InvDocKind.PurchaseReturn => "GridAccentPurchaseReturnBrush",
+        InvDocKind.SalesInvoice => "GridAccentSalesBrush",
+        InvDocKind.SalesReturn => "GridAccentSalesReturnBrush",
+        InvDocKind.PosSale => "GridAccentPosBrush",
+        InvDocKind.Quotation => "GridAccentQuotationBrush",
+        InvDocKind.StockIn or InvDocKind.StockOut or InvDocKind.StockTransfer
+            or InvDocKind.OpeningStock or InvDocKind.InventoryCount => "GridAccentInventoryBrush",
+        _ => "GridAccentInventoryBrush"
     };
 
     private static DataGridTextColumn TextCol(string path, double width, string? headerKey = null)
