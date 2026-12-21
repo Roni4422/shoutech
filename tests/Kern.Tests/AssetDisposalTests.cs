@@ -18,8 +18,10 @@ public sealed class AssetDisposalTests
         Assert.Equal(0m, result.Loss);
 
         var lines = AssetDisposalCalculator.BuildJournalLines(
-            result, "1102", "1190", "132", "3107", "5219");
+            result, "1102", "1190", "132", "132", "3107", "5219");
         Assert.Equal(lines.Sum(x => x.Debit), lines.Sum(x => x.Credit));
+        Assert.Contains(lines, x => x.AccountCode == "132" && x.Debit == 10100m);
+        Assert.Contains(lines, x => x.AccountCode == "132" && x.Credit == 100m);
         Assert.Contains(lines, x => x.AccountCode == "3107" && x.Credit == 1000m);
         Assert.DoesNotContain(lines, x => x.AccountCode == "301");
     }
@@ -34,7 +36,7 @@ public sealed class AssetDisposalTests
         Assert.Equal(1000m, result.Loss);
 
         var lines = AssetDisposalCalculator.BuildJournalLines(
-            result, "1102", "1190", "132", "3107", "5219");
+            result, "1102", "1190", "132", "132", "3107", "5219");
         Assert.Contains(lines, x => x.AccountCode == "5219" && x.Debit == 1000m);
         Assert.Equal(lines.Sum(x => x.Debit), lines.Sum(x => x.Credit));
     }
@@ -48,7 +50,7 @@ public sealed class AssetDisposalTests
         Assert.Equal(0m, result.Gain);
         Assert.Equal(0m, result.Loss);
         var lines = AssetDisposalCalculator.BuildJournalLines(
-            result, "1102", "1190", "132", "3107", "5219");
+            result, "1102", "1190", "132", "132", "3107", "5219");
         Assert.Equal(12000m, lines.Single(x => x.AccountCode == "1190").Debit);
         Assert.Equal(12000m, lines.Single(x => x.AccountCode == "1102").Credit);
     }
@@ -61,8 +63,9 @@ public sealed class AssetDisposalTests
         Assert.Equal(-50m, result.NetDisposalProceeds);
         Assert.Equal(450m, result.Loss);
         var lines = AssetDisposalCalculator.BuildJournalLines(
-            result, "1102", "1190", "132", "3107", "5219");
-        Assert.Contains(lines, x => x.AccountCode == "132" && x.Credit == 50m);
+            result, "1102", "1190", "132", "132", "3107", "5219");
+        Assert.Contains(lines, x => x.AccountCode == "132" && x.Debit == 100m);
+        Assert.Contains(lines, x => x.AccountCode == "132" && x.Credit == 150m);
         Assert.Equal(lines.Sum(x => x.Debit), lines.Sum(x => x.Credit));
     }
 

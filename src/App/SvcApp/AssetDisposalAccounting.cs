@@ -53,33 +53,33 @@ public static class AssetDisposalCalculator
     }
 
     /// <summary>
-    /// Builds a balanced derecognition journal. Net proceeds are posted to the
-    /// selected settlement account; gross proceeds and disposal costs remain
-    /// separately available on the calculation for source-document audit.
+    /// Builds a balanced derecognition journal using gross proceeds and a
+    /// separate credit for disposal costs paid or payable. The two settlement
+    /// accounts may be the same account when costs are paid from the proceeds
+    /// account; their net movement then equals net disposal proceeds.
     /// </summary>
     public static IReadOnlyList<AssetDisposalJournalLine> BuildJournalLines(
         AssetDisposalCalculation calculation,
         string assetCostAccount,
         string accumulatedDepreciationAccount,
-        string settlementAccount,
+        string proceedsSettlementAccount,
+        string disposalCostsSettlementAccount,
         string disposalGainAccount,
         string disposalLossAccount)
     {
         ArgumentNullException.ThrowIfNull(calculation);
         var accounts = new[]
         {
-            assetCostAccount, accumulatedDepreciationAccount, settlementAccount,
-            disposalGainAccount, disposalLossAccount
+            assetCostAccount, accumulatedDepreciationAccount, proceedsSettlementAccount,
+            disposalCostsSettlementAccount, disposalGainAccount, disposalLossAccount
         };
         if (accounts.Any(string.IsNullOrWhiteSpace))
-            throw new ArgumentException("All five fixed-asset disposal accounts must be selected.");
+            throw new ArgumentException("All six fixed-asset disposal accounts must be selected.");
 
         var lines = new List<AssetDisposalJournalLine>();
         Add(calculation.AccumulatedDepreciation, accumulatedDepreciationAccount, debit: true);
-        if (calculation.NetDisposalProceeds >= 0m)
-            Add(calculation.NetDisposalProceeds, settlementAccount, debit: true);
-        else
-            Add(-calculation.NetDisposalProceeds, settlementAccount, debit: false);
+        Add(calculation.GrossProceeds, proceedsSettlementAccount, debit: true);
+        Add(calculation.DisposalCosts, disposalCostsSettlementAccount, debit: false);
         Add(calculation.AssetCost, assetCostAccount, debit: false);
         Add(calculation.Gain, disposalGainAccount, debit: false);
         Add(calculation.Loss, disposalLossAccount, debit: true);
