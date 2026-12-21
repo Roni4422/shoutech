@@ -108,8 +108,8 @@ def class_records():
     return records
 
 
-def window_classes():
-    records = class_records()
+def window_classes(records=None):
+    records = records or class_records()
     windows = {}
     for name, (direct_base, file) in records.items():
         current = name
@@ -124,8 +124,7 @@ def window_classes():
     return windows
 
 
-def inheritance_chain(name):
-    records = class_records()
+def inheritance_chain(name, records):
     chain = []
     current = name
     seen = set()
@@ -139,8 +138,8 @@ def inheritance_chain(name):
     return chain
 
 
-def inheritance_failures():
-    records = class_records()
+def inheritance_failures(records=None):
+    records = records or class_records()
     failures = []
     for name, (direct_base, file) in records.items():
         current = name
@@ -763,8 +762,9 @@ def recycle_bin_layout_failures():
 
 
 def main():
-    classes = window_classes()
-    inheritance = inheritance_failures()
+    records = class_records()
+    classes = window_classes(records)
+    inheritance = inheritance_failures(records)
     pins_by_file = {}
     for path in sorted(list(VIEWS.glob("*.cs")) + list(VIEWS.glob("*.xaml"))):
         found = file_pins(path)
@@ -779,7 +779,7 @@ def main():
         if pins:
             verdict = "pin"
             failures += 1
-        elif "BaseWin" in inheritance_chain(name) or "ShellRibbonWin" in inheritance_chain(name):
+        elif "BaseWin" in inheritance_chain(name, records) or "ShellRibbonWin" in inheritance_chain(name, records):
             verdict = "central"
         else:
             verdict = "manual"
