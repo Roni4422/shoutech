@@ -10,6 +10,7 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.Globalization;
 using System.Runtime.InteropServices;
+using System.Runtime.CompilerServices;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
@@ -196,6 +197,7 @@ namespace ShouTech.App
     public partial class App : System.Windows.Application
     {
         private IServiceProvider? _serviceProvider;
+        private static readonly ConditionalWeakTable<Window, object> FirstWindowPlacement = new();
         private bool _postResetCheckStarted;
 
         static App()
@@ -836,8 +838,11 @@ namespace ShouTech.App
                     // display. Do not use CenterOwner: the owner may be minimized.
                     // BaseWin restores saved geometry and centers first-open windows
                     // in its own centralized geometry lifecycle.
-                    if (window is not BaseWin && !ReferenceEquals(window, Current?.MainWindow))
+                    if (window is not BaseWin &&
+                        !ReferenceEquals(window, Current?.MainWindow) &&
+                        !FirstWindowPlacement.TryGetValue(window, out _))
                     {
+                        FirstWindowPlacement.Add(window, new object());
                         var workArea = SystemParameters.WorkArea;
                         var width = Math.Min(
                             Math.Max(window.ActualWidth > 0 ? window.ActualWidth : window.Width,
