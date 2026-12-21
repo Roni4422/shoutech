@@ -15,6 +15,17 @@ public static class GridEngine
         bool enableContextMenu = true)
     {
         ArgumentNullException.ThrowIfNull(grid);
+        // One visual contract for code-built and XAML grids. Existing
+        // window/column-specific styles remain authoritative when supplied.
+        if (grid.ReadLocalValue(FrameworkElement.StyleProperty) == DependencyProperty.UnsetValue)
+            grid.SetResourceReference(FrameworkElement.StyleProperty, "VisuDataGridStyle");
+        if (grid.ReadLocalValue(DataGrid.RowStyleProperty) == DependencyProperty.UnsetValue)
+            grid.SetResourceReference(DataGrid.RowStyleProperty, "VisuDataGridRowStyle");
+        if (grid.ReadLocalValue(DataGrid.CellStyleProperty) == DependencyProperty.UnsetValue)
+            grid.SetResourceReference(DataGrid.CellStyleProperty, "VisuDataGridCellStyle");
+        if (grid.ReadLocalValue(DataGrid.ColumnHeaderStyleProperty) == DependencyProperty.UnsetValue)
+            grid.SetResourceReference(DataGrid.ColumnHeaderStyleProperty, "VisuDataGridHeaderStyle");
+
         grid.AutoGenerateColumns = false;
         grid.AlternationCount = 2;
         // Preserve a window's explicit selection contract. Otherwise,
