@@ -28,7 +28,7 @@ namespace ShouTech.App.Views
         Management
     }
 
-    public partial class ComWin : ShellWin, INotifyPropertyChanged, IWindowMode
+    public partial class ComWin : BaseWin, INotifyPropertyChanged, IWindowMode
     {
         private readonly ComWinMode _mode;
 
@@ -58,7 +58,7 @@ namespace ShouTech.App.Views
 
         public ComWin() : this(ComWinMode.Startup) { }
 
-        public ComWin(ComWinMode mode)
+        public ComWin(ComWinMode mode) : base(false)
         {
             _mode = mode;
             InfoWin.SuspendForExclusiveWindow(this);
