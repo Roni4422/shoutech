@@ -557,15 +557,14 @@ public sealed class MfgWin : BaseWin
             return;
         }
 
-        if (matches.Count > 1)
+        // No unique result: open the material directory pre-filtered by
+        // the text already entered, rather than leaving a dead free-text row.
+        var picked = SerWin.PickMaterials(this, query);
+        if (picked.Count > 0)
         {
-            var picked = SerWin.PickMaterials(this, query);
-            if (picked.Count > 0)
-            {
-                var material = picked[0];
-                ApplyLineMaterial(line, new MfgMaterialOption(
-                    material.Code, material.Name, material.DefaultUnit, material.AvgCost, material.Id), null);
-            }
+            var material = picked[0];
+            ApplyLineMaterial(line, new MfgMaterialOption(
+                material.Code, material.Name, material.DefaultUnit, material.AvgCost, material.Id), null);
         }
     }
 
