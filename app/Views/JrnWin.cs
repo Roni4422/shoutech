@@ -379,8 +379,8 @@ public sealed class JrnWin : BaseWin
         // Account first (item 5), then amounts, then the optional
         // columns managed by the chooser (item 4).
         GridEngine.ApplyStandard(_grid, "TableSurfaceBrush", "TableAlternateRowBrush");
-        _accountCodeColumn = TextCol(nameof(JrnLineVm.AccountCode), 110);
-        _accountNameColumn = TextCol(nameof(JrnLineVm.AccountName), 220, readOnly: true);
+        _accountNameColumn = TextCol(nameof(JrnLineVm.AccountName), 220);
+        _accountCodeColumn = TextCol(nameof(JrnLineVm.AccountCode), 110, readOnly: true);
         _debitColumn = TextCol(nameof(JrnLineVm.DebitText), 100);
         _creditColumn = TextCol(nameof(JrnLineVm.CreditText), 100);
         if (TryFindResource("VisuDataGridNumericCellStyle") is Style jrnNumStyle)
@@ -390,8 +390,10 @@ public sealed class JrnWin : BaseWin
         }
         _costCenterColumn = TextCol(nameof(JrnLineVm.CostCenter), 110);
         _memoColumn = TextCol(nameof(JrnLineVm.Memo), 200);
-        _grid.Columns.Add(_accountCodeColumn);
+        // Account name is the first searchable column; choosing a
+        // result fills the account code column without manual re-entry.
         _grid.Columns.Add(_accountNameColumn);
+        _grid.Columns.Add(_accountCodeColumn);
         _grid.Columns.Add(_debitColumn);
         _grid.Columns.Add(_creditColumn);
         _grid.Columns.Add(_costCenterColumn);
@@ -1141,7 +1143,7 @@ public sealed class JrnWin : BaseWin
 
     private void AttachAccountSuggestions(object? sender, DataGridPreparingCellForEditEventArgs e)
     {
-        if (!ReferenceEquals(e.Column, _accountCodeColumn)
+        if (!ReferenceEquals(e.Column, _accountNameColumn)
             || e.EditingElement is not TextBox editor
             || e.Row.Item is not JrnLineVm line)
             return;
@@ -1167,11 +1169,17 @@ public sealed class JrnWin : BaseWin
                     take: 8);
             }),
             account => $"{AccountDisplayName(account)}  |  {account.Code}",
-            account => ApplyAccount(line, account.Code, account),
+            account =>
+            {
+                var displayName = AccountDisplayName(account);
+                ApplyAccount(line, account.Code, account, displayName);
+                editor.Text = displayName;
+            },
             query => ContextSearch.Account(this, query, account =>
             {
-                ApplyAccount(line, account.Code, account);
-                editor.Text = account.Code;
+                var displayName = AccountDisplayName(account);
+                ApplyAccount(line, account.Code, account, displayName);
+                editor.Text = displayName;
             }));
     }
 
@@ -1181,7 +1189,7 @@ public sealed class JrnWin : BaseWin
         WarnDirty = true;
         Dispatcher.BeginInvoke(new Action(() =>
         {
-            if (e.Row.Item is JrnLineVm line && ReferenceEquals(e.Column, _accountCodeColumn))
+            if (e.Row.Item is JrnLineVm line && ReferenceEquals(e.Column, _accountNameColumn))
                 ResolveAccountEntry(line);
             RefreshBalances();
         }));
@@ -1195,7 +1203,7 @@ public sealed class JrnWin : BaseWin
 
     private void ResolveAccountEntry(JrnLineVm line)
     {
-        var text = line.AccountCode?.Trim() ?? string.Empty;
+        var text = line.AccountName?.Trim() ?? string.Empty;
         if (text.Length == 0)
             return;
         if (string.Equals(text, line.LastAccountText, StringComparison.Ordinal))
@@ -1224,7 +1232,7 @@ public sealed class JrnWin : BaseWin
     {
         line.AccountCode = code;
         line.AccountName = displayName ?? (account is null ? line.AccountName : AccountDisplayName(account));
-        line.LastAccountText = code;
+        line.LastAccountText = line.AccountName;
     }
 
     private static string AccountDisplayName(AccRepo.AccRec account)
