@@ -1026,7 +1026,8 @@
       "Operation": "العمليات",
       "Document": "المستند",
       "Material": "المادة"
-    }
+    },
+    "AccountingTransactions": "العمليات المحاسبية"
   },
   "Tools": {
     "Title": "أدوات",

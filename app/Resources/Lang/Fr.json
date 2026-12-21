@@ -1031,7 +1031,8 @@
       "Operation": "Opérations",
       "Document": "Document",
       "Material": "Article"
-    }
+    },
+    "AccountingTransactions": "Opérations comptables"
   },
   "Tools": {
     "Title": "Outils",

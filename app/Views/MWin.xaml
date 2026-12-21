@@ -512,6 +512,7 @@
                         <ribbon:RibbonButton loc:LocProps.Key="Reports.SerialMovement" Label="Serial movement" Click="OnRibbonButtonClick"/>
                     </ribbon:RibbonGroup>
                     <ribbon:RibbonGroup loc:LocProps.Key="RibbonGroups.ReportsReports" Header="Other">
+                        <ribbon:RibbonButton loc:LocProps.Key="Reports.AccountingTransactions" Label="Accounting transactions" Click="OnRibbonButtonClick"/>
                         <ribbon:RibbonButton loc:LocProps.Key="Reports.Statistics" Label="Statistics" Click="OnRibbonButtonClick"/>
                         <ribbon:RibbonButton loc:LocProps.Key="Reports.CustomReports" Label="Custom reports" Click="OnRibbonButtonClick"/>
                         <ribbon:RibbonButton loc:LocProps.Key="Reports.CustomizeReports" Label="Customize reports" Click="OnRibbonButtonClick"/>

@@ -1031,7 +1031,8 @@
       "Operation": "İşlemler",
       "Document": "Belge",
       "Material": "Malzeme"
-    }
+    },
+    "AccountingTransactions": "Muhasebe işlemleri"
   },
   "Tools": {
     "Title": "Araçlar",

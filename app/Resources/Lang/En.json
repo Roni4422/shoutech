@@ -1705,7 +1705,8 @@
       "Operation": "Operations",
       "Document": "Document",
       "Material": "Material"
-    }
+    },
+    "AccountingTransactions": "Accounting transactions"
   },
   "RestoreCompany": {
     "Close": "Close",
