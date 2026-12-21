@@ -174,7 +174,7 @@ public sealed class PurchaseRequisitionWin : BaseWin
         StyleButton(_close, "PurchaseRequisition.Close");
         FillRequestTypes();
         RelocalizeLabels(this);
-        if (_lines.Columns.Count == 8)
+        if (_lines.Columns.Count == 6)
         {
             var keys = new[] { "PurchaseRequisition.Description", "PurchaseRequisition.MaterialCode", "PurchaseRequisition.Unit", "PurchaseRequisition.Quantity", "PurchaseRequisition.EstimatedPrice", "PurchaseRequisition.ConvertQuantity" };
             for (var i = 0; i < keys.Length; i++) _lines.Columns[i].Header = T(keys[i]);
