@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Globalization;
 using System.Linq;
@@ -29,6 +30,7 @@ public sealed class PurchaseRequisitionWin : BaseWin
     private readonly DataGrid _lines=new(),_approvals=new();
     private readonly ObservableCollection<LineVm> _lineRows=new();
     private readonly ObservableCollection<ApprovalVm> _approvalRows=new();
+    private LookupSuggest<MatRepo.MatLookupRec>? _materialSuggest;
     private readonly TextBlock _status=new();
     private readonly Button _new=new(),_load=new(),_save=new(),_submit=new(),_approve=new(),_reject=new(),_convert=new(),_convertRfq=new(),_cancelReq=new(),_closeReq=new(),_attachments=new(),_close=new();
 
@@ -63,7 +65,18 @@ public sealed class PurchaseRequisitionWin : BaseWin
         var body=new Grid();body.RowDefinitions.Add(new RowDefinition{Height=GridLength.Auto});body.RowDefinitions.Add(new RowDefinition{Height=new GridLength(2,GridUnitType.Star)});body.RowDefinitions.Add(new RowDefinition{Height=GridLength.Auto});body.RowDefinitions.Add(new RowDefinition{Height=new GridLength(1,GridUnitType.Star)});
         var header=new Grid{Margin=new Thickness(0,0,0,1)};for(int i=0;i<4;i++)header.ColumnDefinitions.Add(new ColumnDefinition{Width=new GridLength(1,GridUnitType.Star)});for(int i=0;i<3;i++)header.RowDefinitions.Add(new RowDefinition{Height=GridLength.Auto});
         var recordNumberBar=CreateRecordNumberBar(_number,delta=>_ = NavigateRecordsAsync(delta),FetchTypedNumberAsync,CurrentSerialNumber);AddField(header,0,0,"PurchaseRequisition.Number",recordNumberBar);AddField(header,1,0,"PurchaseRequisition.Date",_date);AddField(header,2,0,"PurchaseRequisition.Department",_department);AddField(header,3,0,"PurchaseRequisition.Currency",_currency);AddField(header,0,1,"PurchaseRequisition.ExchangeRate",_rate);AddField(header,1,1,"PurchaseRequisition.Warehouse",_warehouse);AddField(header,2,1,"PurchaseRequisition.Notes",_notes);AddField(header,3,1,"PurchaseRequisition.Approvers",_approvers);AddField(header,0,2,"PurchaseRequisition.RequiredDate",_requiredBy);AddField(header,1,2,"PurchaseRequisition.RequestType",_requestType);Grid.SetRow(header,0);body.Children.Add(header);
-        ConfigureGrid(_lines);AddCol(_lines,"PurchaseRequisition.LineNo",nameof(LineVm.LineNo),55,numeric:true);AddCol(_lines,"PurchaseRequisition.MaterialId",nameof(LineVm.MaterialId),85,numeric:true);AddCol(_lines,"PurchaseRequisition.MaterialCode",nameof(LineVm.MaterialCode),100);AddCol(_lines,"PurchaseRequisition.Description",nameof(LineVm.Description),2);AddCol(_lines,"PurchaseRequisition.Unit",nameof(LineVm.Unit),65);AddCol(_lines,"PurchaseRequisition.Quantity",nameof(LineVm.Quantity),85,numeric:true);AddCol(_lines,"PurchaseRequisition.EstimatedPrice",nameof(LineVm.EstimatedPrice),110,numeric:true);AddCol(_lines,"PurchaseRequisition.ConvertQuantity",nameof(LineVm.ConvertQuantity),110,numeric:true);Grid.SetRow(_lines,1);body.Children.Add(_lines);
+        ConfigureGrid(_lines);
+        // Material name is the first search field. The internal material ID
+        // and line number stay in the row model, not as editable grid cells.
+        AddCol(_lines,"PurchaseRequisition.Description",nameof(LineVm.Description),2);
+        AddCol(_lines,"PurchaseRequisition.MaterialCode",nameof(LineVm.MaterialCode),100,readOnly:true);
+        AddCol(_lines,"PurchaseRequisition.Unit",nameof(LineVm.Unit),65);
+        AddCol(_lines,"PurchaseRequisition.Quantity",nameof(LineVm.Quantity),85,numeric:true);
+        AddCol(_lines,"PurchaseRequisition.EstimatedPrice",nameof(LineVm.EstimatedPrice),110,numeric:true);
+        AddCol(_lines,"PurchaseRequisition.ConvertQuantity",nameof(LineVm.ConvertQuantity),110,numeric:true);
+        _lines.PreparingCellForEdit += AttachMaterialSuggestions;
+        _lines.CellEditEnding += OnLineCellEditEnding;
+        Grid.SetRow(_lines,1);body.Children.Add(_lines);
         var decision=new Grid{Margin=new Thickness(0,2,0,2)};decision.ColumnDefinitions.Add(new ColumnDefinition{Width=new GridLength(2,GridUnitType.Star)});decision.ColumnDefinitions.Add(new ColumnDefinition{Width=new GridLength(1,GridUnitType.Star)});decision.ColumnDefinitions.Add(new ColumnDefinition{Width=new GridLength(1,GridUnitType.Star)});AddField(decision,0,0,"PurchaseRequisition.Reason",_reason);AddField(decision,1,0,"PurchaseRequisition.SupplierId",_supplierId);AddField(decision,2,0,"PurchaseRequisition.SupplierName",_supplierName);Grid.SetRow(decision,2);body.Children.Add(decision);
         ConfigureGrid(_approvals);AddCol(_approvals,"PurchaseRequisition.Round",nameof(ApprovalVm.RoundNo),55,numeric:true);AddCol(_approvals,"PurchaseRequisition.ApprovalStep",nameof(ApprovalVm.StepNo),65,numeric:true);AddCol(_approvals,"PurchaseRequisition.Approver",nameof(ApprovalVm.Approver),150);AddCol(_approvals,"PurchaseRequisition.ApprovalStatus",nameof(ApprovalVm.Status),100);AddCol(_approvals,"PurchaseRequisition.ApprovalReason",nameof(ApprovalVm.Reason),2);Grid.SetRow(_approvals,3);body.Children.Add(_approvals);
         // Scroll guard: at the 660x372 minimum the stacked bands scroll
@@ -82,7 +95,66 @@ public sealed class PurchaseRequisitionWin : BaseWin
     }
     private static void StyleButton(Button b,string key){b.Tag=key;b.Content=T(key);b.MinWidth=82;b.Margin=new Thickness(3);b.Padding=new Thickness(8,4,8,4);}
     private static void ConfigureGrid(DataGrid g){GridEngine.ApplyStandard(g);g.CanUserAddRows=true;g.CanUserDeleteRows=true;g.Margin=new Thickness(0,0,0,8);}
-    private static void AddCol(DataGrid g,string key,string path,double width,bool numeric=false){var col=new DataGridTextColumn{Header=T(key),Binding=new Binding(path){UpdateSourceTrigger=UpdateSourceTrigger.PropertyChanged},Width=width==2?new DataGridLength(1,DataGridLengthUnitType.Star):new DataGridLength(width)};if(numeric)col.ElementStyle=g.TryFindResource("VisuDataGridNumericCellStyle") as Style ?? F2Ui.CenterAlignStyle;g.Columns.Add(col);}
+    private static void AddCol(DataGrid g,string key,string path,double width,bool numeric=false,bool readOnly=false){var col=new DataGridTextColumn{Header=T(key),Binding=new Binding(path){UpdateSourceTrigger=UpdateSourceTrigger.PropertyChanged},Width=width==2?new DataGridLength(1,DataGridLengthUnitType.Star):new DataGridLength(width),IsReadOnly=readOnly};if(numeric)col.ElementStyle=g.TryFindResource("VisuDataGridNumericCellStyle") as Style ?? F2Ui.CenterAlignStyle;g.Columns.Add(col);}
+    private void AttachMaterialSuggestions(object? sender, DataGridPreparingCellForEditEventArgs e)
+    {
+        if (e.Column is not DataGridBoundColumn column
+            || column.Binding is not Binding binding
+            || binding.Path?.Path != nameof(LineVm.Description)
+            || e.EditingElement is not TextBox editor
+            || e.Row.Item is not LineVm line)
+            return;
+
+        _materialSuggest?.Detach();
+        _materialSuggest = new LookupSuggest<MatRepo.MatLookupRec>(
+            editor,
+            query => Task.Run<IReadOnlyList<MatRepo.MatLookupRec>>(
+                () => MatRepo.SearchLookup(query, 8)),
+            material => $"{material.Name}  |  {material.Code}",
+            selected => ApplyMaterialToLine(line, selected, editor),
+            query => ContextSearch.Material(this, query, picked =>
+            {
+                if (picked.Count > 0)
+                    ApplyMaterialToLine(line, picked[0], editor);
+            }));
+    }
+
+    private static void ApplyMaterialToLine(LineVm line, MatRepo.MatLookupRec selected, TextBox editor)
+    {
+        var material = MatRepo.LoadById(selected.Id);
+        line.MaterialId = selected.Id.ToString(CultureInfo.InvariantCulture);
+        line.MaterialCode = material?.Code ?? selected.Code;
+        line.Description = material?.Name ?? selected.Name;
+        if (material is not null)
+        {
+            line.Unit = !string.IsNullOrWhiteSpace(material.PurchaseUnit)
+                ? material.PurchaseUnit
+                : !string.IsNullOrWhiteSpace(material.DefaultUnit)
+                    ? material.DefaultUnit
+                    : material.Unit1 ?? string.Empty;
+        }
+        editor.Text = line.Description;
+    }
+
+    private void OnLineCellEditEnding(object? sender, DataGridCellEditEndingEventArgs e)
+    {
+        if (e.EditAction != DataGridEditAction.Commit
+            || e.Row.Item is not LineVm line
+            || !ReferenceEquals(e.Column, _lines.Columns.FirstOrDefault()))
+            return;
+
+        WarnDirty = true;
+        Dispatcher.BeginInvoke(new Action(() =>
+        {
+            if (string.IsNullOrWhiteSpace(line.Description))
+            {
+                line.MaterialId = string.Empty;
+                line.MaterialCode = string.Empty;
+                line.Unit = string.Empty;
+            }
+        }));
+    }
+
     private static void AddField(Grid g,int col,int row,string key,FrameworkElement input){var panel=new StackPanel{Margin=new Thickness(1)};panel.Children.Add(new TextBlock{Text=T(key),Tag=key,Margin=new Thickness(0,0,0,1)});input.Margin=new Thickness(0,0,2,0);input.MinWidth=100;panel.Children.Add(input);Grid.SetColumn(panel,col);Grid.SetRow(panel,row);g.Children.Add(panel);}
 
     protected override void ApplyLocalizedText()
@@ -104,7 +176,7 @@ public sealed class PurchaseRequisitionWin : BaseWin
         RelocalizeLabels(this);
         if (_lines.Columns.Count == 8)
         {
-            var keys = new[] { "PurchaseRequisition.LineNo", "PurchaseRequisition.MaterialId", "PurchaseRequisition.MaterialCode", "PurchaseRequisition.Description", "PurchaseRequisition.Unit", "PurchaseRequisition.Quantity", "PurchaseRequisition.EstimatedPrice", "PurchaseRequisition.ConvertQuantity" };
+            var keys = new[] { "PurchaseRequisition.Description", "PurchaseRequisition.MaterialCode", "PurchaseRequisition.Unit", "PurchaseRequisition.Quantity", "PurchaseRequisition.EstimatedPrice", "PurchaseRequisition.ConvertQuantity" };
             for (var i = 0; i < keys.Length; i++) _lines.Columns[i].Header = T(keys[i]);
         }
         if (_approvals.Columns.Count == 5)
