@@ -313,12 +313,26 @@ public static class RptSch
 
         await Exec("DELETE FROM report_schedule_recipients WHERE schedule_id = $id;",
             ("$id", scheduleId));
-        foreach (var address in addresses)
-            await Exec("""
-                INSERT INTO report_schedule_recipients (id, schedule_id, address, display_name)
-                VALUES ($id, $schedule, $address, '');
-                """, ("$id", Guid.NewGuid().ToString("N")),
-                ("$schedule", scheduleId), ("$address", address));
+        const int recipientBatchSize = 200;
+        for (var offset = 0; offset < addresses.Count; offset += recipientBatchSize)
+        {
+            var batchCount = Math.Min(recipientBatchSize, addresses.Count - offset);
+            var values = new List<string>(batchCount);
+            var parameters = new List<(string, object?)>(batchCount * 3);
+            for (var index = 0; index < batchCount; index++)
+            {
+                var parameterIndex = index * 3;
+                values.Add($"($id{parameterIndex}, $schedule{parameterIndex}, $address{parameterIndex}, '')");
+                parameters.Add(($"$id{parameterIndex}", Guid.NewGuid().ToString("N")));
+                parameters.Add(($"$schedule{parameterIndex}", scheduleId));
+                parameters.Add(($"$address{parameterIndex}", addresses[offset + index]));
+            }
+
+            await Exec(
+                "INSERT INTO report_schedule_recipients (id, schedule_id, address, display_name) VALUES "
+                + string.Join(", ", values) + ";",
+                parameters.ToArray());
+        }
         await transaction.CommitAsync(ct);
         return scheduleId;
     }
