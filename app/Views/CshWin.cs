@@ -385,16 +385,18 @@ public sealed class CshWin : BaseWin, IWindowMode
         // and persisted as before). Account first (item 5), then the
         // amount, then the optional chooser columns (item 4).
         GridEngine.ApplyStandard(_grid, "TableSurfaceBrush", "TableAlternateRowBrush");
-        _accountCodeColumn = TextCol(nameof(CshLineVm.AccountCode), 120);
         _accountNameColumn = TextCol(nameof(CshLineVm.AccountName), 220);
+        _accountCodeColumn = TextCol(nameof(CshLineVm.AccountCode), 120, readOnly: true);
         _amountColumn = TextCol(nameof(CshLineVm.AmountText), 110);
         if (TryFindResource("VisuDataGridNumericCellStyle") is Style cshNumStyle)
             _amountColumn.CellStyle = cshNumStyle;
         _costCenterColumn = TextCol(nameof(CshLineVm.CostCenter), 110);
         _invoiceRefColumn = TextCol(nameof(CshLineVm.InvoiceRef), 100);
         _memoColumn = TextCol(nameof(CshLineVm.Memo), 200);
-        _grid.Columns.Add(_accountCodeColumn);
+        // Account name is the primary search/entry column. The matched
+        // account code is populated automatically and remains visible.
         _grid.Columns.Add(_accountNameColumn);
+        _grid.Columns.Add(_accountCodeColumn);
         _grid.Columns.Add(_amountColumn);
         _grid.Columns.Add(_costCenterColumn);
         _grid.Columns.Add(_invoiceRefColumn);
@@ -1172,7 +1174,7 @@ public sealed class CshWin : BaseWin, IWindowMode
 
     private void AttachAccountSuggestions(object? sender, DataGridPreparingCellForEditEventArgs e)
     {
-        if (!ReferenceEquals(e.Column, _accountCodeColumn)
+        if (!ReferenceEquals(e.Column, _accountNameColumn)
             || e.EditingElement is not TextBox editor
             || e.Row.Item is not CshLineVm line)
             return;
@@ -1194,11 +1196,17 @@ public sealed class CshWin : BaseWin, IWindowMode
                     take: 8);
             }),
             AccRepo.FormatAccountDisplay,
-            account => ApplyAccount(line, account.Code, AccountDisplayName(account)),
+            account =>
+            {
+                var displayName = AccountDisplayName(account);
+                ApplyAccount(line, account.Code, displayName);
+                editor.Text = displayName;
+            },
             query => ContextSearch.Account(this, query, account =>
             {
-                ApplyAccount(line, account.Code, AccountDisplayName(account));
-                editor.Text = account.Code;
+                var displayName = AccountDisplayName(account);
+                ApplyAccount(line, account.Code, displayName);
+                editor.Text = displayName;
             }));
     }
 
@@ -1208,7 +1216,7 @@ public sealed class CshWin : BaseWin, IWindowMode
         WarnDirty = true;
         Dispatcher.BeginInvoke(new Action(() =>
         {
-            if (e.Row.Item is CshLineVm line && ReferenceEquals(e.Column, _accountCodeColumn))
+            if (e.Row.Item is CshLineVm line && ReferenceEquals(e.Column, _accountNameColumn))
                 ResolveAccountEntry(line);
             RefreshCalculations();
         }));
@@ -1216,7 +1224,7 @@ public sealed class CshWin : BaseWin, IWindowMode
 
     private void ResolveAccountEntry(CshLineVm line)
     {
-        var text = line.AccountCode?.Trim() ?? string.Empty;
+        var text = line.AccountName?.Trim() ?? string.Empty;
         if (text.Length == 0)
             return;
         if (string.Equals(text, line.LastAccountText, StringComparison.Ordinal))
@@ -1245,7 +1253,7 @@ public sealed class CshWin : BaseWin, IWindowMode
     {
         line.AccountCode = code;
         line.AccountName = displayName;
-        line.LastAccountText = code;
+        line.LastAccountText = displayName;
     }
 
     private static string AccountDisplayName(AccRepo.AccRec account)
