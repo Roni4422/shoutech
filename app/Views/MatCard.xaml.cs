@@ -485,7 +485,7 @@ public partial class MatCard : BaseWin, IInfoContextProvider
         if (DgUnits != null && DgUnits.Columns.Count >= 10)
         {
             DgUnits.Columns[0].Header = L("MatCard.Unit",        "Unit");
-            DgUnits.Columns[1].Header = L("MatCard.Factor",      "Factor");
+            DgUnits.Columns[0].Header = L("MatCard.Factor",      "Factor");
             DgUnits.Columns[2].Header = L("MatCard.Sale",        "Sale");
             DgUnits.Columns[3].Header = L("MatCard.Purchase",    "Purchase");
             DgUnits.Columns[4].Header = L("MatCard.Wholesale",   "Wholesale");
@@ -683,7 +683,7 @@ public partial class MatCard : BaseWin, IInfoContextProvider
             // part of an existing unit and matching units appear to
             // select. Enter commits the typed text unless a suggestion
             // was deliberately highlighted with the arrows.
-            if (e.Column.DisplayIndex != 1 || e.EditingElement is not TextBox textBox)
+            if (e.Column.DisplayIndex != 0 || e.EditingElement is not TextBox textBox)
                 return;
             if (textBox.Tag is LookupSuggest<string>)
                 return;
