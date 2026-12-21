@@ -33,7 +33,7 @@ namespace ShouTech.App.Views;
 /// user-visible string through <see cref="T(string)"/>. No literal UI text is
 /// allowed in any derived window.
 /// </summary>
-public abstract class BaseWin : Window
+public abstract class BaseWin : ShellWin
 {
     private bool _geometryWired;
     private bool _firstPlacementApplied;
@@ -79,14 +79,7 @@ public abstract class BaseWin : Window
 
     protected BaseWin()
     {
-        // Direction FIRST, before the derived constructor builds any
-        // content: layout code that reads FlowDirection while building
-        // (form-grid margins, navigation glyphs, alignment choices)
-        // must already see the live language direction, or an Arabic
-        // window is assembled left-to-right and only partly mirrors
-        // when Loaded re-applies it. OnBaseLoaded still re-applies the
-        // full context (spacing/nav fixups) once the tree exists.
-        ShellContext.ApplyToWindow(this);
+        // ShellWin applies the live shell context before this constructor runs.
 
         // Windows 11 DWM chrome (rounded corners + Mica) for every
         // secondary window; best effort, no-op where unsupported.
