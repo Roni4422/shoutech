@@ -1,4 +1,4 @@
-<ribbon:RibbonWindow x:Class="ShouTech.App.Views.MWin"
+<local:ShellRibbonWin x:Class="ShouTech.App.Views.MWin"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:ribbon="clr-namespace:System.Windows.Controls.Ribbon;assembly=System.Windows.Controls.Ribbon"
@@ -962,4 +962,4 @@
             </Canvas>
         </Grid>
     </Border>
-</ribbon:RibbonWindow>
+</local:ShellRibbonWin>
