@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "8cb7ccd1f8d41453e77c8a8b4f7b3aa99553430c",
+  "generated_from_commit": "6a4f2affabc0f357364a9f30bcc9ee244f21c376",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -1855,10 +1855,10 @@
     },
     {
       "path": "app/Views/BaseWin.cs",
-      "bytes": 93459,
-      "lines": 2222,
-      "sha256": "068c8a3b1072a541f251cc1c4fb7ae29c0579c46f4303490179b408cd4e79a30",
-      "git_blob": "40f80ef1aa1c69de545a6e7db129d6238f259672",
+      "bytes": 94266,
+      "lines": 2246,
+      "sha256": "a3a302ddbf0073fdd7ec16ae50aecf2eef3bec75ebe63af2660f9facd8036a61",
+      "git_blob": "9c3486ef70702d1fac837a2edc4897ca74ff6913",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Mandatory abstract base class for every secondary window in ShouTech ERP. Enforces the shell contract automatically for all derived windows: 1. Language - re-localizes live when the shell language changes. 2. Flow direction - RTL/LTR derive"
@@ -1935,10 +1935,10 @@
     },
     {
       "path": "app/Views/BnkCard.cs",
-      "bytes": 11603,
-      "lines": 284,
-      "sha256": "a31b7b2748368dfddd449885f6ed982669f3a67d884654a5956378b43847b656",
-      "git_blob": "0f82ec5d33cb1fe824e8343468cbf7c3961ea0ef",
+      "bytes": 11172,
+      "lines": 271,
+      "sha256": "ca08c745f3dc8b0ffb86df6cd9df252176b0bab3a2c642cdf15c29457aeb226a",
+      "git_blob": "972a50662d9ca45e003f56f5f706a99eb6972330",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Bank account card (ribbon chunk B): fully persisted through . Load by code, save (insert/update), delete, and a live balance computed from the linked GL account's posted journal lines. Actions live in the bottom command bar."
@@ -2005,10 +2005,10 @@
     },
     {
       "path": "app/Views/CcCard.cs",
-      "bytes": 13270,
-      "lines": 342,
-      "sha256": "7fcb99a6e1bae9aa3f2a197ca3b00690a1dc7a68ebf14dca96c1709c3182a862",
-      "git_blob": "d882c102fe855a5bbca9d3a1894a20b6f37eb395",
+      "bytes": 12839,
+      "lines": 329,
+      "sha256": "faa88ef5e163a03010bd4ded84a73280edd6e051b660bc771d2ddd18814846ea",
+      "git_blob": "3858513c4ee28c1ba63ac210141c5c786a5be2d4",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Cost center card (ribbon chunk B): fully persisted through . Load by code, save (insert/update), guarded delete, parent lookup from the company's cost centers, and live debit/credit/balance from posted journal lines. Actions live in the Exp"
@@ -2245,20 +2245,20 @@
     },
     {
       "path": "app/Views/CstCard.cs",
-      "bytes": 42917,
-      "lines": 857,
-      "sha256": "b049a0273f198706024f9489b31c31ae2a495d92f2ca437263622b868267bf88",
-      "git_blob": "2cc0bf3534b39a7f795627efb4021adae67b0866",
+      "bytes": 42488,
+      "lines": 845,
+      "sha256": "ef7d240051d20f416ff1d4d98cf047f8484bfe78708348562cca98a0470246a9",
+      "git_blob": "5296d85bce61146f14fc599d31f11f98112a04e0",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Customer/supplier card (ribbon chunk B): fully persisted to the parties table through . The parameterless constructor defaults to Customer (the existing RptNav routing for both cards); or selects Supplier. Group lookup comes from party_grou"
     },
     {
       "path": "app/Views/CurCard.cs",
-      "bytes": 19161,
-      "lines": 428,
-      "sha256": "2d6a407342bc066e1dd232769985430681574eb75b40aec33436cdce76a7001e",
-      "git_blob": "d80f710164cd39a443dfa00f5346dec80bf450a6",
+      "bytes": 18730,
+      "lines": 415,
+      "sha256": "3368888bf36cb440a1bd27182f2e38cbe1cfae14c97c30108905ac3eb335e156",
+      "git_blob": "25ce6842d95fac9a16e867c4006010dfe811c549",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Currency card (ribbon chunk B): the currency master is persisted through , and the rate grid is the real dated history from currency_rates (newest first). Add Rate saves a dated rate row; the company base currency rate is enforced as 1."
@@ -2315,10 +2315,10 @@
     },
     {
       "path": "app/Views/DefMgW.cs",
-      "bytes": 16962,
-      "lines": 422,
-      "sha256": "a2d48063b9dee155ada0c8caadd65b1191ba1c96ec57ba6f066a849ea475f268",
-      "git_blob": "f0df306b0a9ac9030e58de8e05d546bfe1191438",
+      "bytes": 16547,
+      "lines": 413,
+      "sha256": "23e3db377de80d0f5b7b7b748da831d592a33ca90e726d8711af547bef8512e0",
+      "git_blob": "3257cb6464dff728028de6123554403ff03625e6",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Generic definition-set manager (ribbon completion F1): one window serves every in the registry — voucher/security/payment/ invoice/order type definitions, payment methods, POS terminals, areas, targets, discount rules, customer prices, hand"
@@ -2415,10 +2415,10 @@
     },
     {
       "path": "app/Views/GrpMgW.cs",
-      "bytes": 15305,
-      "lines": 374,
-      "sha256": "f8286e732743df783130a8571dd7f19a94d0c97d0f000e9d1fde7418f7666215",
-      "git_blob": "9f7552a7a21ce4a800ce0d00a35fe719e7609451",
+      "bytes": 14878,
+      "lines": 363,
+      "sha256": "c1abcdb55aa4c40da35b6892bb600e928bcca843a3c0a33c887bbbaf71813e70",
+      "git_blob": "24fb0ca3251eb43132c3ae5d807fcf08cf261e57",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Group master manager for party groups (Customers.CustomerGroups) and sales-rep groups (SalesRep.SalesRepGroups). Both group tables are served by MasterCardService (migration 031); this window is the list + editor surface: New / Save / Delet"
@@ -3145,10 +3145,10 @@
     },
     {
       "path": "app/Views/RepCard.cs",
-      "bytes": 12675,
-      "lines": 318,
-      "sha256": "ec2168513a031b23961282ef3df01159b0d8c334b44ae3d69a9a0eb660955e7a",
-      "git_blob": "98d48f84c207596ca4070251d995dd94ca0a85a1",
+      "bytes": 12244,
+      "lines": 305,
+      "sha256": "9351cf49246b4d87c8617f132491049f5c47fb493c807e839ad322cf771c92de",
+      "git_blob": "6392ad999265a64502af6d18de4344111594d137",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Sales representative card (ribbon chunk B): fully persisted through — code, names, phone, commission %, target amount and group (from sales_rep_groups). Load by code, save (insert/update), delete. Bottom command bar."
@@ -4637,8 +4637,8 @@
       "path": "docs/FILE_DEPENDENCIES.json",
       "bytes": 770699,
       "lines": 17957,
-      "sha256": "2fa30d542517936f34cd4d836eeac1c0823bdde7875c71de81a4f8e9fe35252f",
-      "git_blob": "3291ad8c1067f92978228cefc5eead68d31724dc",
+      "sha256": "43c5d06fe46b10f5f6669c9607ff5866597a4d3ad8761ef85eb53f392fd5934c",
+      "git_blob": "e5816e06f35a1267b131456d464fc36dc5d1d975",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4647,8 +4647,8 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2671,
       "lines": 59,
-      "sha256": "8b107d10ea0aa7f10d1c72b5e8f688151e847c42a5fe6fe1862877d268938d7c",
-      "git_blob": "a28fb3ecba38d40f10984e7231a6f59fcf73ce5b",
+      "sha256": "e333815da46213190482ae007e45566b3d7f230a673c041d637685ca8c0d3a12",
+      "git_blob": "0f46f355a910a51568f207f9fa3d010ca40ade38",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
@@ -4657,8 +4657,8 @@
       "path": "docs/FILE_INDEX.md",
       "bytes": 263516,
       "lines": 1036,
-      "sha256": "eb076ef4be7d9c7afba4d90cf2dbc9d3849df76fa80c4a9b3883f293339c5956",
-      "git_blob": "dd97f7c73677a76d899c6b3008209f4e68eed15b",
+      "sha256": "712e1d0c8300a76738326feef922593a865456deba48dee165cb8ffba6b7d881",
+      "git_blob": "5e555b554dedd16071d2bbc793721857bfc381c9",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
@@ -4667,8 +4667,8 @@
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "bytes": 437526,
       "lines": 14008,
-      "sha256": "6e785a900197dc4bf455502132cad91663269f7d80c81abec0d8cf7ecc322628",
-      "git_blob": "81091ca8b9b2c5519f8f9b1f2027d094349173a7",
+      "sha256": "d3dee0aca066d40a3be1c3f84b68a2b0921ff08ed249cadedd9a7e2b7507fe29",
+      "git_blob": "f4fb2cefe8354049d85cdb91b212c7a39ac116b6",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -5712,6 +5712,16 @@
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: Voucher and journal standards (ShouTech)"
+    },
+    {
+      "path": "docs/WINDOW_CONSOLIDATION.md",
+      "bytes": 7036,
+      "lines": 71,
+      "sha256": "2f5a53e92a35daf4ad3bed6b945f37a2d99350a8442afdb395ffdeecedd024ed",
+      "git_blob": "5a71a1ff3b2387e4dbce51d8e691cc55099f1d38",
+      "role": "Engineering or product documentation",
+      "area": "Architecture, engineering, product and user documentation",
+      "description": "Documentation: Window Consolidation Architecture"
     },
     {
       "path": "docs/WINDOW_PROPORTIONS.md",
