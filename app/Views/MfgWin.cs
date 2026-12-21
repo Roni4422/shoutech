@@ -11,6 +11,7 @@ using System.Windows.Data;
 using System.Windows.Documents;
 using System.Windows.Media;
 using ShouTech.App.Services;
+using ShouTech.App.Interaction;
 using ShouTech.Domain;
 using ShouTech.Domain.Entities;
 
@@ -82,6 +83,9 @@ public sealed class MfgWin : BaseWin
     private readonly TextBlock _lblStatus = new();
 
     private readonly DataGrid _grid = new();
+    private DataGridTextColumn _itemNameColumn = null!;
+    private DataGridTextColumn _itemCodeColumn = null!;
+    private LookupSuggest<MfgMaterialOption>? _lineMaterialSuggest;
     private readonly ObservableCollection<MfgItemVm> _items = new();
     private Guid? _currentId;
     private int _storedDocNo;
@@ -346,10 +350,16 @@ public sealed class MfgWin : BaseWin
         _btnCloseOrder.Click += async (_, _) => await CloseOrderAsync();
         _btnAddItem.Click += (_, _) =>
         {
-            var item = new MfgItemVm { LineNo = _items.Count + 1, Unit = "KG", Qty = 1, UnitCost = 0 };
+            var item = new MfgItemVm { LineNo = _items.Count + 1, Unit = string.Empty, Qty = 0, UnitCost = 0 };
             _items.Add(item);
             _grid.SelectedItem = item;
-            _grid.ScrollIntoView(item);
+            _grid.ScrollIntoView(item, _itemNameColumn);
+            _grid.CurrentCell = new DataGridCellInfo(item, _itemNameColumn);
+            Dispatcher.BeginInvoke(new Action(() =>
+            {
+                _grid.Focus();
+                _grid.BeginEdit();
+            }), System.Windows.Threading.DispatcherPriority.Input);
             CalculateCost();
         };
         _btnRemItem.Click += (_, _) =>
@@ -446,10 +456,26 @@ public sealed class MfgWin : BaseWin
         _grid.SetResourceReference(DataGrid.RowBackgroundProperty, "TableSurfaceBrush");
         _grid.SetResourceReference(DataGrid.AlternatingRowBackgroundProperty, "TableAlternateRowBrush");
         _grid.ItemsSource = _items;
-        _grid.Columns.Add(TextCol(nameof(MfgItemVm.LineNo), 45, readOnly: true));
+        GridEngine.ApplyStandard(_grid, "TableSurfaceBrush", "TableAlternateRowBrush");
+        DataGridTableBehavior.EnableTrailingBlankRow(
+            _grid,
+            () => new MfgItemVm { LineNo = _items.Count + 1, LineKind = MfgLineKinds.Raw, Qty = 0, Unit = string.Empty },
+            item => item is MfgItemVm row
+                && string.IsNullOrWhiteSpace(row.ItemCode)
+                && string.IsNullOrWhiteSpace(row.ItemName)
+                && row.Qty == 0
+                && row.UnitCost == 0
+                && string.IsNullOrWhiteSpace(row.Warehouse),
+            () => !_grid.IsReadOnly);
+
+        // Material name is the first data column. The row header carries
+        // the line number; selecting a material fills its code, unit and
+        // current/standard cost in the dependent columns.
+        _itemNameColumn = TextCol(nameof(MfgItemVm.ItemName), 230);
+        _itemCodeColumn = TextCol(nameof(MfgItemVm.ItemCode), 120, readOnly: true);
+        _grid.Columns.Add(_itemNameColumn);
+        _grid.Columns.Add(_itemCodeColumn);
         _grid.Columns.Add(TextCol(nameof(MfgItemVm.LineKind), 80));
-        _grid.Columns.Add(TextCol(nameof(MfgItemVm.ItemCode), 120));
-        _grid.Columns.Add(TextCol(nameof(MfgItemVm.ItemName), 230));
         _grid.Columns.Add(TextCol(nameof(MfgItemVm.Unit), 70));
         _grid.Columns.Add(TextCol(nameof(MfgItemVm.QtyText), 90));
         _grid.Columns.Add(TextCol(nameof(MfgItemVm.ConsumedText), 90, readOnly: true));
@@ -466,7 +492,8 @@ public sealed class MfgWin : BaseWin
             Width = 110,
             IsReadOnly = true
         });
-        _grid.CellEditEnding += (_, _) => Dispatcher.BeginInvoke(CalculateCost);
+        _grid.PreparingCellForEdit += AttachLineMaterialSuggestions;
+        _grid.CellEditEnding += OnLineCellEditEnding;
         _txtQty.TextChanged += (_, _) => CalculateCost();
         _txtOverheads.TextChanged += (_, _) => CalculateCost();
         Grid.SetRow(_grid, 1);
@@ -474,6 +501,90 @@ public sealed class MfgWin : BaseWin
 
         root.Children.Add(body);
         Content = root;
+    }
+
+    private void AttachLineMaterialSuggestions(object? sender, DataGridPreparingCellForEditEventArgs e)
+    {
+        if (!ReferenceEquals(e.Column, _itemNameColumn)
+            || e.EditingElement is not TextBox editor
+            || e.Row.Item is not MfgItemVm line)
+            return;
+
+        _lineMaterialSuggest?.Detach();
+        _lineMaterialSuggest = new LookupSuggest<MfgMaterialOption>(
+            editor,
+            query => Task.FromResult<IReadOnlyList<MfgMaterialOption>>(
+                _materialOptions
+                    .Where(option =>
+                        (option.Name?.Contains(query, StringComparison.CurrentCultureIgnoreCase) ?? false)
+                        || option.Code.Contains(query, StringComparison.OrdinalIgnoreCase))
+                    .OrderBy(option => option.Name, StringComparer.CurrentCultureIgnoreCase)
+                    .Take(8)
+                    .ToList()),
+            option => $"{option.Name ?? option.Code}  |  {option.Code}",
+            option => ApplyLineMaterial(line, option, editor));
+    }
+
+    private void OnLineCellEditEnding(object? sender, DataGridCellEditEndingEventArgs e)
+    {
+        if (e.EditAction != DataGridEditAction.Commit || e.Row.Item is not MfgItemVm line)
+            return;
+
+        if (ReferenceEquals(e.Column, _itemNameColumn))
+            ResolveLineMaterial(line);
+
+        Dispatcher.BeginInvoke(CalculateCost);
+    }
+
+    private void ResolveLineMaterial(MfgItemVm line)
+    {
+        var query = line.ItemName.Trim();
+        if (query.Length == 0)
+            return;
+
+        var exact = _materialOptions.Where(option =>
+            string.Equals(option.Code, query, StringComparison.OrdinalIgnoreCase)
+            || string.Equals(option.Name, query, StringComparison.CurrentCultureIgnoreCase)).ToList();
+        var matches = exact.Count > 0
+            ? exact
+            : _materialOptions.Where(option =>
+                (option.Name?.Contains(query, StringComparison.CurrentCultureIgnoreCase) ?? false)
+                || option.Code.Contains(query, StringComparison.OrdinalIgnoreCase)).ToList();
+
+        if (matches.Count == 1)
+        {
+            ApplyLineMaterial(line, matches[0], null);
+            return;
+        }
+
+        if (matches.Count > 1)
+        {
+            var picked = SerWin.PickMaterials(this, query);
+            if (picked.Count > 0)
+            {
+                var material = picked[0];
+                ApplyLineMaterial(line, new MfgMaterialOption(
+                    material.Code, material.Name, material.DefaultUnit, material.AvgCost, material.Id), null);
+            }
+        }
+    }
+
+    private void ApplyLineMaterial(MfgItemVm line, MfgMaterialOption material, TextBox? editor)
+    {
+        line.ItemCode = material.Code;
+        line.ItemName = material.Name ?? material.Code;
+        line.Unit = string.IsNullOrWhiteSpace(material.BaseUnit) ? "PCS" : material.BaseUnit;
+        if (line.Qty <= 0)
+            line.Qty = 1m;
+        line.UnitCost = material.CurrentCost;
+        line.StandardUnitCost = material.CurrentCost;
+        if (editor is not null)
+        {
+            editor.Text = line.ItemName;
+            editor.CaretIndex = editor.Text.Length;
+        }
+        WarnDirty = true;
+        CalculateCost();
     }
 
     private void Renumber()
