@@ -2342,14 +2342,6 @@
         <Setter Property="ColumnHeaderHeight" Value="{DynamicResource TableHeaderHeight}"/>
         <Setter Property="SelectionMode" Value="Extended"/>
         <Setter Property="SelectionUnit" Value="CellOrRowHeader"/>
-        <Style.Triggers>
-            <!-- Editable schedules behave as spreadsheet cells. Read-only
-                 reports keep their existing browse/row selection contract. -->
-            <Trigger Property="IsReadOnly" Value="False">
-                <Setter Property="SelectionUnit" Value="Cell"/>
-                <Setter Property="SelectionMode" Value="Extended"/>
-            </Trigger>
-        </Style.Triggers>
         <Setter Property="HeadersVisibility" Value="Column"/>
         <Setter Property="AutoGenerateColumns" Value="False"/>
         <Setter Property="SnapsToDevicePixels" Value="True"/>
@@ -4744,3 +4736,11 @@
     </Style>
 
 </ResourceDictionary>
+        <Style.Triggers>
+            <!-- Editable schedules behave as spreadsheet cells. Read-only
+                 reports keep their existing browse/row selection contract. -->
+            <Trigger Property="IsReadOnly" Value="False">
+                <Setter Property="SelectionUnit" Value="Cell"/>
+                <Setter Property="SelectionMode" Value="Extended"/>
+            </Trigger>
+        </Style.Triggers>
