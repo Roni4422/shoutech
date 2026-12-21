@@ -25,16 +25,6 @@ using WpfApp = System.Windows.Application;
 using ShouTech.Domain;
 namespace ShouTech.App.Views
 {
-    // The main ribbon requires RibbonWindow rather than Window. Keep this
-    // specialized central root in the existing main-window source file.
-    public abstract class ShellRibbonWin : RibbonWindow
-    {
-        protected ShellRibbonWin()
-        {
-            ShellContext.ApplyToWindow(this);
-        }
-    }
-
     public partial class MWin : ShellRibbonWin
     {
         private string _currentTab = string.Empty;
