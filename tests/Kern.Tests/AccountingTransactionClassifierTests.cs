@@ -35,6 +35,16 @@ public sealed class AccountingTransactionClassifierTests
     }
 
     [Fact]
+    public void Customer_receipt_without_invoice_allocation_is_still_not_new_sales()
+    {
+        var result = AccountingTransactionClassifier.Classify(new(AccountingSourceKind.CustomerReceipt));
+
+        Assert.Equal(AccountingTransactionNature.CustomerSettlement, result.Nature);
+        Assert.False(result.AffectsProfitOrLoss);
+        Assert.False(result.IncludedInSalesReport);
+    }
+
+    [Fact]
     public void Supplier_payment_allocated_to_purchase_invoice_is_supplier_settlement()
     {
         var result = AccountingTransactionClassifier.Classify(new(
