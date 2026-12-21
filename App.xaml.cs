@@ -908,8 +908,78 @@ namespace ShouTech.App
 
         private static void GlobalWindowClosed(object? sender, EventArgs e)
         {
-            if (sender is Window window)
-                OperationStatusContext.ReleaseWindow(window);
+            if (sender is not Window closedWindow)
+                return;
+
+            OperationStatusContext.ReleaseWindow(closedWindow);
+
+            // Restore the application surface after ANY owned or startup
+            // window closes. This is registered as a Window class handler,
+            // so it also covers startup windows that do not derive from BaseWin.
+            // Never keep the ERP Topmost: return focus once, then let Windows
+            // manage normal foreground activation when the user switches apps.
+            try
+            {
+                var dispatcher = closedWindow.Dispatcher;
+                dispatcher.BeginInvoke(
+                    DispatcherPriority.ApplicationIdle,
+                    new Action(() =>
+                    {
+                        try
+                        {
+                            var app = Current;
+                            if (app is null || app.HasShutdownStarted || app.HasShutdownFinished)
+                                return;
+
+                            Window? target = null;
+                            var main = app.MainWindow;
+
+                            if (main != null &&
+                                !ReferenceEquals(main, closedWindow) &&
+                                main.IsVisible)
+                            {
+                                target = main;
+                            }
+                            else
+                            {
+                                // During startup the main shell may not exist yet.
+                                // Return to the most recently visible startup surface.
+                                target = app.Windows
+                                    .Cast<Window>()
+                                    .LastOrDefault(candidate =>
+                                        !ReferenceEquals(candidate, closedWindow) &&
+                                        candidate.IsVisible &&
+                                        candidate.WindowState != WindowState.Minimized);
+                            }
+
+                            if (target is null)
+                                return;
+
+                            if (target.WindowState == WindowState.Minimized)
+                                target.WindowState = WindowState.Normal;
+
+                            if (!target.IsVisible)
+                                target.Show();
+
+                            target.Activate();
+                            target.Focus();
+                        }
+                        catch (Exception exActivate)
+                        {
+                            AppHost.Errors.Report(
+                                ErrorCodes.NonFatalInternalFailure,
+                                exActivate,
+                                "App.GlobalWindowClosed.RestoreApplicationFocus");
+                        }
+                    }));
+            }
+            catch (Exception exDispatch)
+            {
+                AppHost.Errors.Report(
+                    ErrorCodes.NonFatalInternalFailure,
+                    exDispatch,
+                    "App.GlobalWindowClosed.ScheduleFocusRestore");
+            }
         }
 
         /// <summary>
