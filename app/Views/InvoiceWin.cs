@@ -1732,7 +1732,7 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
         _grid.CanUserResizeRows = false;
         _grid.HeadersVisibility = DataGridHeadersVisibility.Column;
         _grid.SelectionMode = DataGridSelectionMode.Single;
-        _grid.SelectionUnit = DataGridSelectionUnit.CellOrRowHeader;
+        _grid.SelectionUnit = DataGridSelectionUnit.Cell;
         _grid.AlternationCount = 2;
         _grid.HorizontalScrollBarVisibility = ScrollBarVisibility.Auto;
         _grid.VerticalScrollBarVisibility = ScrollBarVisibility.Auto;
