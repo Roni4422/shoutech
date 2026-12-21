@@ -889,6 +889,31 @@ public sealed partial class JournalRepository : IJournalRepository
             sourceSeries = dash > 0 ? sourceDocumentNumber[..dash] : null;
             if (sourceSeries is not ("JV" or "RCV" or "PAY"))
                 throw new InvalidOperationException("A manual journal or cash voucher must have a valid JV, RCV, or PAY source number before posting.");
+
+            if (!PartyLedger.TableExists(connection, transaction, _provider, "journal_entry_classifications"))
+                throw new InvalidOperationException("Accounting classification schema is missing. Apply migration 170_source_aware_accounting_classification.sql.");
+
+            string? storedSourceKind;
+            await using (var classification = CreateCommand(connection, transaction,
+                "SELECT source_kind FROM journal_entry_classifications WHERE company_id = @company AND journal_entry_id = @id"))
+            {
+                Add(classification, "@company", FormatGuid(companyId));
+                Add(classification, "@id", FormatGuid(journalEntryId));
+                storedSourceKind = Convert.ToString(
+                    await classification.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false),
+                    CultureInfo.InvariantCulture);
+            }
+
+            var classificationMatchesSource = sourceSeries switch
+            {
+                "RCV" => storedSourceKind is "CustomerReceipt" or "CashReceipt",
+                "PAY" => storedSourceKind is "SupplierPayment" or "CashPayment",
+                "JV" => storedSourceKind == "JournalVoucher",
+                _ => false
+            };
+            if (!classificationMatchesSource)
+                throw new InvalidOperationException("Choose a valid accounting transaction nature before posting this voucher.");
+
             var centralNumber = SequenceAllocator.AllocateJournalNumber(
                 connection, transaction, _provider == "PostgreSQL", companyId, storedPeriodId);
             await using (var update = CreateCommand(connection, transaction, """
