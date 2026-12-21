@@ -15,11 +15,11 @@ The classifier must never infer the business nature from debit/credit direction 
 | Source / event | Report class | Sales / purchases reports | Profit or loss |
 |---|---|---|---|
 | Sales invoice or return | Sales | Sales only | Yes |
-| Purchase invoice or return | Purchases | Purchases only | Yes |
+| Purchase invoice or return | Purchases | Purchases only | No immediate P&L; inventory/expense posting determines timing |
 | Receipt allocated to a prior sales invoice | Settlement | Neither | No new P&L |
 | Payment allocated to a prior purchase invoice | Settlement | Neither | No new P&L |
 | Direct cash receipt explicitly marked Sale | Sales | Sales | Yes |
-| Direct cash payment explicitly marked Purchase | Purchases | Purchases | Yes |
+| Direct cash payment explicitly marked Purchase | Purchases | Purchases | No immediate P&L for stock purchases; expense nature is classified separately |
 | Incidental cash receipt | Other income | Neither | Yes |
 | Operating cash payment | Other expenses | Neither | Yes |
 | Bank interest | Interest income | Neither | Yes |

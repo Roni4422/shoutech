@@ -105,6 +105,7 @@ public sealed class AccountingTransactionClassifierTests
             AccountingTransactionNature.Purchase));
 
         Assert.True(result.IncludedInPurchasesReport);
+        Assert.False(result.AffectsProfitOrLoss);
         Assert.Equal(AccountingReportClass.Purchases, result.ReportClass);
     }
 

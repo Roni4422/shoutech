@@ -100,7 +100,7 @@ public static class AccountingTransactionClassifier
             return Result(AccountingTransactionNature.Sale, AccountingReportClass.Sales, true, true, false, false);
 
         if (request.SourceKind is AccountingSourceKind.PurchaseInvoice or AccountingSourceKind.PurchaseReturn)
-            return Result(AccountingTransactionNature.Purchase, AccountingReportClass.Purchases, true, false, true, false);
+            return Result(AccountingTransactionNature.Purchase, AccountingReportClass.Purchases, false, false, true, false);
 
         if (request.SourceKind == AccountingSourceKind.FixedAssetDisposal)
             return Result(AccountingTransactionNature.AssetDisposal, AccountingReportClass.FixedAssetDisposal, true, false, false, false);
@@ -142,7 +142,7 @@ public static class AccountingTransactionClassifier
             AccountingTransactionNature.Sale when request.SourceKind is AccountingSourceKind.CashReceipt or AccountingSourceKind.CustomerReceipt or AccountingSourceKind.JournalVoucher
                 => Result(nature, AccountingReportClass.Sales, true, true, false, false),
             AccountingTransactionNature.Purchase when request.SourceKind is AccountingSourceKind.CashPayment or AccountingSourceKind.SupplierPayment or AccountingSourceKind.JournalVoucher
-                => Result(nature, AccountingReportClass.Purchases, true, false, true, false),
+                => Result(nature, AccountingReportClass.Purchases, false, false, true, false),
             AccountingTransactionNature.OtherIncome when request.SourceKind is AccountingSourceKind.CashReceipt or AccountingSourceKind.CustomerReceipt or AccountingSourceKind.JournalVoucher
                 => Result(nature, AccountingReportClass.OtherIncome, true, false, false, false),
             AccountingTransactionNature.OtherExpense when request.SourceKind is AccountingSourceKind.CashPayment or AccountingSourceKind.SupplierPayment or AccountingSourceKind.JournalVoucher
