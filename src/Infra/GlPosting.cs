@@ -270,7 +270,7 @@ public static class GlPosting
             "SRT" => AccountingSourceKind.SalesReturn,
             "PUR" => AccountingSourceKind.PurchaseInvoice,
             "PRT" => AccountingSourceKind.PurchaseReturn,
-            "AST-DEP-RUN" => AccountingSourceKind.Depreciation,
+            "AST-DEP" or "AST-DEP-RUN" => AccountingSourceKind.Depreciation,
             _ => (AccountingSourceKind?)null
         };
         return sourceKind is { } kind

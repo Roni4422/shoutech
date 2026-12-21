@@ -1273,3 +1273,15 @@ WHERE source_doc_type IN ('SAL','POS','SRT','PUR','PRT','AST-DEP-RUN')
   AND status IN (1, 2)
   AND is_deleted = FALSE
 ON CONFLICT (journal_entry_id) DO NOTHING;
+-- @shoutech-migration 172_backfill_ast_dep_classification.sql BB616415C582D3BF281756AACCEC88A0CDAEF06A5D26DF7A60CDE877152E386E 16BEBE84235EF20733629271335D4C9DA80BFF681A74C7936FA6F54EAB9A5E49 16BEBE84235EF20733629271335D4C9DA80BFF681A74C7936FA6F54EAB9A5E49 16BEBE84235EF20733629271335D4C9DA80BFF681A74C7936FA6F54EAB9A5E49
+-- Backfill depreciation journals posted by the original asset workflow.
+INSERT INTO public.journal_entry_classifications
+    (journal_entry_id, company_id, source_kind, transaction_nature, report_class,
+     affects_profit_loss, included_in_sales_report, included_in_purchases_report, is_settlement)
+SELECT journal_entry_id, company_id, 'Depreciation', 'Depreciation', 'Depreciation',
+       TRUE, FALSE, FALSE, FALSE
+FROM public.journal_entries
+WHERE source_doc_type = 'AST-DEP'
+  AND status IN (1, 2)
+  AND is_deleted = FALSE
+ON CONFLICT (journal_entry_id) DO NOTHING;
