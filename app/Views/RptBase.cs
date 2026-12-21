@@ -179,6 +179,7 @@ public abstract class RptBase : BaseWin, IDisposable
         _refreshCts?.Cancel();
         _refreshCts?.Dispose();
         _refreshCts = null;
+        GC.SuppressFinalize(this);
     }
 
     // ------------------------------------------------------------------
