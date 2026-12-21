@@ -99,31 +99,7 @@ public sealed class CurCard : BaseWin
     {
         var root = new DockPanel { Margin = new Thickness(10) };
 
-        var toolbar = new WrapPanel();
-        FlowAlign.End(toolbar);
-        StyleButton(_btnLoad, "MasterCards.Load");
-        StyleButton(_btnNew, "Common.New");
-        StyleButton(_btnSave, "Common.Save");
-        StyleButton(_btnDelete, "Common.Delete");
-        StyleButton(_btnAddRate, "MasterCards.AddRate");
-
-        _btnLoad.Click += async (_, _) => await LoadByCodeAsync(_txtCode.Text.Trim());
-        _btnNew.Click += (_, _) => ResetCard();
-        _btnSave.Click += async (_, _) => await SaveAsync();
-        _btnDelete.Click += async (_, _) => await DeleteAsync();
-        _btnAddRate.Click += async (_, _) => await AddRateAsync();
-
-        foreach (var b in new[] { _btnLoad, _btnNew, _btnSave, _btnDelete, _btnAddRate })
-            toolbar.Children.Add(b);
-
-        var actionBar = new Border
-        {
-            Child = toolbar,
-            BorderThickness = new Thickness(0, 1, 0, 0),
-            Padding = new Thickness(0, 8, 0, 0),
-            Margin = new Thickness(0, 8, 0, 0)
-        };
-        actionBar.SetResourceReference(Border.BorderBrushProperty, "BorderBrush");
+        var actionBar = CreateMasterCardActionBar(_btnLoad, _btnNew, _btnSave, _btnDelete, _btnAddRate);
         DockPanel.SetDock(actionBar, Dock.Bottom);
         root.Children.Add(actionBar);
 
