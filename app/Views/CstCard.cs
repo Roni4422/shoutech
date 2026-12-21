@@ -177,6 +177,21 @@ public sealed class CstCard : BaseWin, IInfoContextProvider
     {
         var root = new DockPanel { Margin = new Thickness(12) };
 
+        StyleButton(_btnLoad, "MasterCards.Load");
+        StyleButton(_btnNew, "Common.New");
+        StyleButton(_btnSave, "Common.Save");
+        StyleButton(_btnDelete, "Common.Delete");
+        StyleButton(_btnStmt, "MasterCards.Statement");
+        StyleButton(_btnOpening, "MasterCards.OpeningBalance");
+        StyleButton(_btnAttachments, "Common.Attachments");
+        _btnLoad.Click += async (_, _) => await LoadParty(_partyKind, _txtCode.Text.Trim());
+        _btnNew.Click += (_, _) => ResetCard();
+        _btnSave.Click += async (_, _) => await SaveAsync();
+        _btnDelete.Click += async (_, _) => await DeleteAsync();
+        _btnStmt.Click += (_, _) => OpenStatement();
+        _btnOpening.Click += (_, _) => OpenOpeningBalance();
+        _btnAttachments.Click += (_, _) => OpenAttachments();
+
         var actionBar = CreateMasterCardActionBar(_btnLoad, _btnNew, _btnSave, _btnDelete, _btnStmt, _btnOpening, _btnAttachments);
         DockPanel.SetDock(actionBar, Dock.Bottom);
 
