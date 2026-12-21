@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "cf25f039079d5b008be7f15b6e2b5f4a49599af8",
+  "generated_from_commit": "3aaf9115ce336422a7f4f30002fb7664a4d0a77f",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -1095,10 +1095,10 @@
     },
     {
       "path": "app/SvcApp/GridEngine.cs",
-      "bytes": 3246,
-      "lines": 56,
-      "sha256": "9e33ebb15fa39331b8830daa4d863e216fe105de9e658aa793c7a1eb7b017437",
-      "git_blob": "5b77bac5b6d16ea44da9087d27b94731d4aaacd5",
+      "bytes": 4435,
+      "lines": 83,
+      "sha256": "f189b192c40449554b0f3c820d9d9d59e879325a404e07983a8e104795420c1e",
+      "git_blob": "aa371caeb097f82ca885df3c3a33f0f29eefc3b9",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Application-wide policy for editable and read-only data tables. Domain windows own their columns and persistence; this engine owns shared Excel-like interaction, virtualization and visual defaults."
@@ -1705,10 +1705,10 @@
     },
     {
       "path": "app/Themes/VisuId.xaml",
-      "bytes": 242545,
-      "lines": 4733,
-      "sha256": "e5d052939cacc32e4c936af11f4788dd782c5f4da4eb6cc3643fec5ccb9c0fe5",
-      "git_blob": "9d270280a763bd6ead06afb79c61fc35686f41bf",
+      "bytes": 243414,
+      "lines": 4746,
+      "sha256": "123bb32485cae9b27c88c90a77500cd3ba60be76f4b95f4ef334defbc3f7e1b9",
+      "git_blob": "33035897056feca1f69f59ab55ed5a9df12f3992",
       "role": "WPF UI or resource markup",
       "area": "Shared WPF styles, templates and visual themes",
       "description": "WPF UI or resource markup"
@@ -2235,10 +2235,10 @@
     },
     {
       "path": "app/Views/CshWin.cs",
-      "bytes": 69102,
-      "lines": 1404,
-      "sha256": "b47036dbe35f4578985ad932ed73f7100eed87e3f8f872b2a23985bfa464be44",
-      "git_blob": "6dcc7ab7d276fa2e63f2f0a69065858a8083d379",
+      "bytes": 69257,
+      "lines": 1407,
+      "sha256": "c054e245a40ba2b9f062b0b0d4fa4c4e097544b7b208c931c68e43d06be7f380",
+      "git_blob": "345b67df9233444f8ddf14310292d6ab867f1fae",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Cash voucher (RS-3): Receipt / Payment over the journal engine. Save creates a balanced draft through JournalService (Receipt: Dr Box, Cr lines; Payment mirrored). Posting is blocked while the header Amount differs from the sum of lines (ER"
@@ -2545,10 +2545,10 @@
     },
     {
       "path": "app/Views/InvoiceWin.cs",
-      "bytes": 214899,
-      "lines": 4581,
-      "sha256": "27a73ae25039ed5f3544a519557470a66d23fdfb029e40ad6ead18a7c6294e80",
-      "git_blob": "bad8e8bfd6bac67a862f40013a30a53b0cbbedd3",
+      "bytes": 215379,
+      "lines": 4588,
+      "sha256": "394867ca0ef9aca58d4439596783059f06bbe1983322fa74ae538d5e4e3cf561",
+      "git_blob": "a6f094848641146be73d7d42f3be322a0d64c43a",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Shared editor for sales, purchase, return, and related commercial documents. Header / footer layout follows Phoenix-style invoice windows: right payment & document fields, middle party/rep/warehouse, left cost centre & accounts, footer tota"
@@ -2575,10 +2575,10 @@
     },
     {
       "path": "app/Views/JrnWin.cs",
-      "bytes": 70171,
-      "lines": 1515,
-      "sha256": "73e4beeeaa9fbfd9b0d34defdbd408b98cd9382a0d74c885c3244ad71bbbc084",
-      "git_blob": "627dce885dee061c2d969a0e9d32b17e9189d0a8",
+      "bytes": 70245,
+      "lines": 1516,
+      "sha256": "b9799ff10859902c31b05bd2dd91cb5bdf581bd3703f3c10523d99e5807374ac",
+      "git_blob": "5fde03b848d64cd4070b4884ff135317b469f4d0",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Centralized styling, live balancing badge, and two-tone alternating row DataGrid (#FFFFFF / #E4F4F8)."
@@ -2835,10 +2835,10 @@
     },
     {
       "path": "app/Views/OrdWin.cs",
-      "bytes": 105737,
-      "lines": 2269,
-      "sha256": "1a42fe72bde439e3f8faba45905bc0dcebcadc181bb8449c7a4b227418115ec4",
-      "git_blob": "3dcd1512740a350553933cd03b423a40f5a7c423",
+      "bytes": 105898,
+      "lines": 2271,
+      "sha256": "85022054e192be5754a9420942ba867e0d50cd463e858d37eea2d2c8cb7d599b",
+      "git_blob": "fc7f3c9e0e1dc67bba0f988ba115d24acf827b29",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Sales / purchase order window (RS-5). Orders are commitment documents on the commercial-document engine (sales_documents / purchase_documents): they post no GL and no stock. Save/Post/Close/Cancel persist through OrderService; Convert creat"
@@ -4697,8 +4697,8 @@
       "path": "docs/FILE_DEPENDENCIES.json",
       "bytes": 779047,
       "lines": 18113,
-      "sha256": "0e4e21c5143efdac7586a4eeafed65eefac3d916ad0cc061204b745ebd3393e3",
-      "git_blob": "d12c8e3b10776c179cf1811f5ad9f16d3b9efb22",
+      "sha256": "fd507c2d4c48559f294bc138b6c715595fa4eb4143de0da0eb7caad67feb4307",
+      "git_blob": "7ae850b9ae26cf9d90ee852546ea7a00fbda223e",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4707,8 +4707,8 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2671,
       "lines": 59,
-      "sha256": "cc30ced66208ceb39e192e7805491364ca0cbe5519dffb6a31fe433e7b3a86a6",
-      "git_blob": "ee595515493748ca4cca8f2dd1f453580ac815f5",
+      "sha256": "08448ed3167085bcbcea5320438838311e7f30283dcd730e02acd604a27c3c65",
+      "git_blob": "04f75cbd6d3e96513194ed46fae7ae2c4f4a0426",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
@@ -4717,18 +4717,18 @@
       "path": "docs/FILE_INDEX.md",
       "bytes": 266203,
       "lines": 1047,
-      "sha256": "ff3df7565d395aae7e9f0aaf4ae574aa4083745800516f8d0f4261fec6b6f283",
-      "git_blob": "5e5be4306d6d0257fbdd2d64fb24ef529dd06bdc",
+      "sha256": "88daba24ad6fe9ca075758b1a891a6acb4ffb2ed23612104e4d1e4a29b0aafbb",
+      "git_blob": "d858952a135158d769de03c8e32c53c7023e2c23",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
     },
     {
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
-      "bytes": 438771,
-      "lines": 14040,
-      "sha256": "fe1b431681d7c4e0a09f07538356583a6a982629d9215d2322dcabc8465e6536",
-      "git_blob": "35ac117edbad1b485e98ff8e5faaf48393f5bc8e",
+      "bytes": 439598,
+      "lines": 14066,
+      "sha256": "f4b42e182dc7914fe7b10c7f290ef1184247fd1dc7427f49a845ec02502be167",
+      "git_blob": "770454853eac7880695879945ca3997aaecc9329",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
