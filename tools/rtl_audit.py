@@ -7,7 +7,7 @@ is static: it classifies each window by the mechanisms that decide
 mirroring and flags the physical pins that defeat them.
 
 Verdicts:
-  central   BaseWin/RptBase window, no physical pin found: mirrors via
+  central   BaseWin/RptBase/ShellRibbonWin window, no physical pin found: mirrors via
             LangDirSv + BaseWin + FlowAlign + central styles.
   manual    non-BaseWin window applying LangDirSv itself.
   pin       a physical left/right pin remains (must be empty to pass).
@@ -98,7 +98,9 @@ MENU_RE = re.compile(r"new ContextMenu\b")
 
 def class_records():
     records = {}
-    for path in sorted(VIEWS.glob("*.cs")):
+    for path in sorted((ROOT / "app").rglob("*.cs")):
+        if any(part in {"bin", "obj"} for part in path.parts):
+            continue
         text = path.read_text(encoding="utf-8", errors="ignore")
         for name, bases in CLASS_RE.findall(text):
             base = bases.split(",")[0].strip().split("<")[0].strip()
@@ -120,6 +122,21 @@ def window_classes():
                 break
             current = parent
     return windows
+
+
+def inheritance_chain(name):
+    records = class_records()
+    chain = []
+    current = name
+    seen = set()
+    while current in records and current not in seen:
+        seen.add(current)
+        parent = records[current][0].split(".")[-1]
+        chain.append(parent)
+        if parent in ("Window", "RibbonWindow"):
+            break
+        current = parent
+    return chain
 
 
 def inheritance_failures():
@@ -762,10 +779,10 @@ def main():
         if pins:
             verdict = "pin"
             failures += 1
-        elif base in ("BaseWin", "RptBase", "ShellRibbonWin") or name == "MWin":
+        elif "BaseWin" in inheritance_chain(name) or "ShellRibbonWin" in inheritance_chain(name):
             verdict = "central"
         else:
-            verdict = "central" if not inheritance else "manual"
+            verdict = "manual"
         rows.append((name, base, verdict, "; ".join(pins)))
 
     out = ROOT / "docs" / "rtl_audit.tsv"
