@@ -11,7 +11,7 @@ using WpfApp = System.Windows.Application;
 using ShouTech.Domain;
 namespace ShouTech.App.Views
 {
-    public partial class SplWin : Window
+    public partial class SplWin : ShellWin
     {
         private static readonly string[] RequiredBinaries =
         {
