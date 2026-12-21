@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "5a918b206dd66462691d32ecaad8e946f0446de1",
+  "generated_from_commit": "371bb67ea915caaa1d21f627d4ce69e7e68aae0c",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -2235,10 +2235,10 @@
     },
     {
       "path": "app/Views/CshWin.cs",
-      "bytes": 68976,
-      "lines": 1402,
-      "sha256": "958a63121128d8e1519c7c34c2edf1bc226878b232e07ad426c1d47435a964d9",
-      "git_blob": "9a52c65ade649cc841d40964a28e02f9c51fd80e",
+      "bytes": 68746,
+      "lines": 1396,
+      "sha256": "114241687b19cc1134e73713e97b064543c973c9bbe3886fd407db9e378cef01",
+      "git_blob": "a3a635bd4f9103d7ad50c2de42fa2b40b203ccfb",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Cash voucher (RS-3): Receipt / Payment over the journal engine. Save creates a balanced draft through JournalService (Receipt: Dr Box, Cr lines; Payment mirrored). Posting is blocked while the header Amount differs from the sum of lines (ER"
@@ -4697,8 +4697,8 @@
       "path": "docs/FILE_DEPENDENCIES.json",
       "bytes": 782115,
       "lines": 18193,
-      "sha256": "48e36e96f4923226d31ee9c19e87d9db08f5d4ec6424357ee4e01a888359377c",
-      "git_blob": "4306595f14b39080a5e5f3ec158de33babd02761",
+      "sha256": "230ef6c1d0598cf093f30f489dea07aa4c09db06204c7b8393d4624ee4614893",
+      "git_blob": "60e92dba4a0a8ee100ecb3f6a4254e636437b7ff",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4707,8 +4707,8 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2671,
       "lines": 59,
-      "sha256": "c8a76a239c2faea61ef971f68634ab3ee8cedcdb04e5cc28fb59dd934b6e0d4d",
-      "git_blob": "825c84dabaa390a01d162b10d8d329325fa61b9c",
+      "sha256": "1b9223961961797013e5f5b478ba534cf0d82027978b9ea85892e84c3a05aa16",
+      "git_blob": "9f587f3c40e809efa100d566e7ba525823c90e99",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
@@ -4717,8 +4717,8 @@
       "path": "docs/FILE_INDEX.md",
       "bytes": 266702,
       "lines": 1049,
-      "sha256": "3573718d1ab6e403e6cf41af7bae79550990b3dc5282f0cbcc5ad84129dd5007",
-      "git_blob": "4d567647e7a08e8d64871976c04582ebaa32097b",
+      "sha256": "e0f8dc606d43f37a7962d6244d15363af38625888a794181162d0bd39c9bb836",
+      "git_blob": "da3d6c46be6623385f2a5cba3c21b2f379672688",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
@@ -4727,8 +4727,8 @@
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "bytes": 438258,
       "lines": 14024,
-      "sha256": "1f851e5cd75062c7a2f5323ecdc184e0cf53704bf06fcdbd85a4d53567199607",
-      "git_blob": "b7e875804490317b891a34929be464da0356a9e5",
+      "sha256": "fc0680e5b3a33dabb3390af39ff71e1c12cfdbdce1f5639c8e363af2a168002f",
+      "git_blob": "cb2f0121b862e0100cdcf43655fb160ca5f42605",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
