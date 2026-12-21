@@ -199,7 +199,7 @@ public static class RptSch
             WHERE s.company_id = $company AND CAST(s.is_deleted AS TEXT) IN ('0', 'false')
             ORDER BY s.name;
             """, ct, ("$company", Company));
-        // SQLite has no string_agg; fall back per schedule when needed.
+        // Aggregate recipients in the schedule query on both database providers.
         var schedules = new List<Schedule>();
         foreach (var row in rows)
         {
