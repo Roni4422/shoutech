@@ -12,14 +12,14 @@ namespace ShouTech.App.Views
     /// First-run language picker. The configured application default is preselected.
     /// Selecting Arabic previews full-window RTL; other languages use LTR.
     /// </summary>
-    public partial class Lang : ShellWin
+    public partial class Lang : BaseWin
     {
         private readonly string _initialLanguageCode;
         public string Selected { get; private set; }
 
         public Lang() : this(null) { }
 
-        public Lang(string? initialLanguageCode)
+        public Lang(string? initialLanguageCode) : base(false)
         {
             var normalized = LangDirSv.NormalizeLanguageCode(initialLanguageCode);
             _initialLanguageCode = normalized is "ar" or "en" or "fr" or "tr" ? normalized : "en";
