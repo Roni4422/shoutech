@@ -60,7 +60,7 @@ public sealed class StlColT
     {
         var segment = Segment(
             Read("app", "SvcApp", "RcyBnS.cs"),
-            "FindCompanyIdAsync(",
+            "private static async Task<object?> FindCompanyIdAsync(",
             "private static void LogOperation");
         Assert.Contains(
             "SELECT company_id FROM companies WHERE company_code = @code",

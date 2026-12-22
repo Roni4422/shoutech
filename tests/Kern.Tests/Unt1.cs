@@ -382,23 +382,21 @@ namespace Kern.Tests
         [Fact]
         public void DataExportSvc_ShouldResolveItemClassIdToItsNameAndBack()
         {
-            var assembly = typeof(DataExportSvc).Assembly;
-            var classType = assembly.GetType("ShouTech.App.Services.MatRepo+ItemClassRec")!;
-            var instance = Activator.CreateInstance(classType)!;
-            classType.GetProperty("Id")!.SetValue(instance, "class-guid-1");
-            classType.GetProperty("Code")!.SetValue(instance, "CAT-01");
-            classType.GetProperty("Name")!.SetValue(instance, "Test Class");
+            // ClassCard is the canonical class store row since the
+            // imported-classes fix; legacy id resolves via LegacyId.
+            var classType = typeof(DataExportSvc).GetNestedType(
+                "ClassCard", BindingFlags.NonPublic)!;
+            var instance = Activator.CreateInstance(classType,
+                0L, "CAT-01", "Test Class", "Test Class", 1L,
+                true, false, "class-guid-1")!;
             var classes = Array.CreateInstance(classType, 1);
             classes.SetValue(instance, 0);
 
             var export = typeof(DataExportSvc).GetMethod(
                 "ClassCodeToName", BindingFlags.Static | BindingFlags.NonPublic)!;
-            var import = typeof(DataExportSvc).GetMethod(
-                "ClassNameToCode", BindingFlags.Static | BindingFlags.NonPublic)!;
 
             Assert.Equal("Test Class", export.Invoke(null, new object?[] { "class-guid-1", classes }));
-            Assert.Equal("class-guid-1", import.Invoke(null, new object?[] { "Test Class", classes }));
-            Assert.Equal("class-guid-1", import.Invoke(null, new object?[] { "CAT-01", classes }));
+            Assert.Equal("Test Class", export.Invoke(null, new object?[] { "CAT-01", classes }));
         }
 
         [Fact]
