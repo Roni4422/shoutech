@@ -712,9 +712,18 @@ private string? ResolveClassCode(string? value)
     if (string.IsNullOrWhiteSpace(value))
         return null;
     value = value.Trim();
-    var byCode = _groupRecords.FirstOrDefault(x => string.Equals(x.Code, value, StringComparison.OrdinalIgnoreCase));
+    var byCode = _groupRecords.FirstOrDefault(x => string.Equals(x.Code?.Trim(), value, StringComparison.OrdinalIgnoreCase));
     if (byCode is not null)
         return byCode.Code;
+    // Legacy rows may carry the class NAME in items.class_code
+    // (older imports stored the sheet's Class text verbatim);
+    // resolve it to that class so the item sits under its folder
+    // instead of flattening to the root.
+    var byName = _groupRecords.FirstOrDefault(x =>
+        string.Equals(x.Name?.Trim(), value, StringComparison.OrdinalIgnoreCase) ||
+        string.Equals(x.NameEn?.Trim(), value, StringComparison.OrdinalIgnoreCase));
+    if (byName is not null)
+        return byName.Code;
     if (long.TryParse(value, NumberStyles.Integer, CultureInfo.InvariantCulture, out var id))
         return _groupRecords.FirstOrDefault(x => x.Id == id)?.Code;
     return null;

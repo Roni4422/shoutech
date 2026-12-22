@@ -742,3 +742,21 @@ WHERE r.role_code IN ('ROLE_ADMINISTRATOR', 'ROLE_USER') AND r.is_active = true 
 INSERT INTO role_permissions (role_id, permission_id)
 SELECT r.role_id, p.permission_id FROM roles r CROSS JOIN permissions p
 WHERE r.role_code = 'ROLE_ADMINISTRATOR' AND r.is_active = true AND p.is_active = true AND p.permission_code = 'PURCH.GRNI.APPROVE' ON CONFLICT DO NOTHING;
+-- @shoutech-migration 193_purchase_return_condition_reason.sql E7B7BC8E92F1ECFDD1B030DEEF5E833C34BDDB9FAA654BF33BD9E6DC2498033C 4035DC4FC3667A70B8B74A493C45E66A46BC6BF88326C7E945C30BF3235182C5 4035DC4FC3667A70B8B74A493C45E66A46BC6BF88326C7E945C30BF3235182C5 4035DC4FC3667A70B8B74A493C45E66A46BC6BF88326C7E945C30BF3235182C5
+-- 193 - Purchase-return condition/reason columns.
+-- InvRepo already persists the W6 return workflow fields for
+-- purchase documents behind ColumnExists guards, but only the
+-- sales tables received the columns (migration 100), so a
+-- purchase return silently dropped its header reason/source,
+-- no-invoice flag, inspection/approval state and the per-line
+-- condition/reason. Mirror the sales columns on the purchase
+-- tables with the same names, types and defaults so both return
+-- kinds persist identically. Additive only; existing rows take
+-- the defaults ('Good' condition, 'NotRequired' workflow).
+ALTER TABLE purchase_documents ADD COLUMN IF NOT EXISTS return_reason_code TEXT;
+ALTER TABLE purchase_documents ADD COLUMN IF NOT EXISTS return_source_kind TEXT;
+ALTER TABLE purchase_documents ADD COLUMN IF NOT EXISTS no_invoice BOOLEAN NOT NULL DEFAULT FALSE;
+ALTER TABLE purchase_documents ADD COLUMN IF NOT EXISTS inspection_status TEXT NOT NULL DEFAULT 'NotRequired';
+ALTER TABLE purchase_documents ADD COLUMN IF NOT EXISTS approval_status TEXT NOT NULL DEFAULT 'NotRequired';
+ALTER TABLE purchase_document_lines ADD COLUMN IF NOT EXISTS return_condition TEXT NOT NULL DEFAULT 'Good';
+ALTER TABLE purchase_document_lines ADD COLUMN IF NOT EXISTS return_reason_code TEXT;

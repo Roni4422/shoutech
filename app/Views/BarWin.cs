@@ -292,8 +292,17 @@ public sealed class BarWin : BaseWin
     /// full-record save BcdGenWin uses, so no other item field is lost.
     /// Before this, the window printed labels but never saved anything.
     /// </summary>
+    // Flush any in-progress schedule-grid edit into the rows before
+    // saving/printing reads them.
+    private void CommitGridEdits()
+    {
+        _scheduleGrid.CommitEdit(DataGridEditingUnit.Cell, true);
+        _scheduleGrid.CommitEdit(DataGridEditingUnit.Row, true);
+    }
+
     private void SaveToItem()
     {
+        CommitGridEdits();
         if (!AppHost.Permissions.Has(PermCat.Inventory.ItemUpdate))
         {
             ShowWarn("Cards.PermissionDenied");
@@ -850,6 +859,7 @@ public sealed class BarWin : BaseWin
 
     private async System.Threading.Tasks.Task PrintCopiesAsync()
     {
+        CommitGridEdits();
         // The company's default barcode design (Barcode Designer)
         // styles these labels too — previously Print Barcode
         // ignored it and always printed the historic layout.

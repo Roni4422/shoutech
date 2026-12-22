@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "f63fb41eefc4697ef6e090be2393b6344fbf78bd",
+  "generated_from_commit": "0b18338c9a261c8d8bf587fa8fa05ee77e77db2b",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {

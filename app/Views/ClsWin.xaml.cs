@@ -505,29 +505,38 @@ namespace ShouTech.App.Views
             long? selectId,
             ref TreeViewItem? toSelect)
         {
-            if (string.IsNullOrWhiteSpace(parentCode)) return;
-
-            // Sub-classes first, ascending; then the items
-            // of this class, ascending. Each item sits under
-            // exactly one class: the class chosen on its
-            // item card, with the group as legacy fallback.
-            var children = _classes
-                .Where(x => !string.IsNullOrWhiteSpace(x.ParentCode) &&
-                            string.Equals(x.ParentCode.Trim(), parentCode.Trim(),
-                                StringComparison.OrdinalIgnoreCase))
-                .OrderBy(x => x.Code, TreeHierarchy.CodeComparer)
-                .ThenBy(x => x.Name, StringComparer.CurrentCultureIgnoreCase)
-                .ThenBy(x => x.CardNo);
-
-            foreach (var child in children)
+            // Sub-classes first, ascending code/name; then the
+            // items of THIS class, ascending code/name. Each item
+            // sits under exactly one class: the class chosen on
+            // its item card (items.class_code). The items were
+            // loaded and grouped in LoadCards but never attached
+            // here, so this directory showed class folders with
+            // nothing under them.
+            if (!string.IsNullOrWhiteSpace(parentCode))
             {
-                var node = CreateTreeNode(child);
-                parentNode.Items.Add(node);
-                if (selectId.HasValue && child.Id == selectId.Value)
-                    toSelect = node;
-                AttachChildren(node, child.Code, byCode, selectId, ref toSelect);
+                var children = _classes
+                    .Where(x => !string.IsNullOrWhiteSpace(x.ParentCode) &&
+                                string.Equals(x.ParentCode.Trim(), parentCode.Trim(),
+                                    StringComparison.OrdinalIgnoreCase))
+                    .OrderBy(x => x.Code, TreeHierarchy.CodeComparer)
+                    .ThenBy(x => x.Name, StringComparer.CurrentCultureIgnoreCase)
+                    .ThenBy(x => x.CardNo);
+
+                foreach (var child in children)
+                {
+                    var node = CreateTreeNode(child);
+                    parentNode.Items.Add(node);
+                    if (selectId.HasValue && child.Id == selectId.Value)
+                        toSelect = node;
+                    AttachChildren(node, child.Code, byCode, selectId, ref toSelect);
+                }
             }
 
+            foreach (var item in ItemsOf(parentCode ?? string.Empty)
+                         .OrderBy(m => m.Code, TreeHierarchy.CodeComparer)
+                         .ThenBy(m => m.Name, StringComparer.CurrentCultureIgnoreCase)
+                         .ThenBy(m => m.Id))
+                parentNode.Items.Add(CreateItemNode(item));
         }
 
         private IEnumerable<MatRepo.ClsMatRec> ItemsOf(string classCode)

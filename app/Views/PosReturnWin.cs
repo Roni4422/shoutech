@@ -282,10 +282,22 @@ public sealed class PosReturnWin : BaseWin
     private decimal ExchangeSaleTotal()
         => _exchangeRows.Sum(r => r.Total);
 
+    // Flush any in-progress grid edit (return qty / exchange lines)
+    // into the rows before posting reads them.
+    private void CommitGridEdits()
+    {
+        _grid.CommitEdit(DataGridEditingUnit.Cell, true);
+        _grid.CommitEdit(DataGridEditingUnit.Row, true);
+        _exchangeGrid.CommitEdit(DataGridEditingUnit.Cell, true);
+        _exchangeGrid.CommitEdit(DataGridEditingUnit.Row, true);
+        UpdateTotals();
+    }
+
     private void PostExchange()
     {
         try
         {
+            CommitGridEdits();
             if (_original is null) { ShowWarn("POS.LoadBillFirst"); return; }
             var qty = SelectedQuantities();
             if (qty.Count == 0) { ShowWarn("POS.ReturnNeedsLines"); return; }
@@ -452,6 +464,7 @@ public sealed class PosReturnWin : BaseWin
     {
         try
         {
+            CommitGridEdits();
             if (_original is null) { ShowWarn("POS.LoadBillFirst"); return; }
             var qty = SelectedQuantities();
             if (qty.Count == 0) { ShowWarn("POS.ReturnNeedsLines"); return; }

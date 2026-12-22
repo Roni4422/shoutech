@@ -22,6 +22,12 @@ public static class UiScaleMetrics
     public static double GridRowHeight(double fontSize)
         => Math.Clamp(Math.Ceiling(ClampFont(fontSize) * 1.25 + 6.25), 18, 32);
 
+    /// <summary>Arabic grid rows/editors are 22 (owner 2026-12-18),
+    /// never the 20 the 11pt formula yields; a larger user font
+    /// still grows the row past 22.</summary>
+    public static double GridRowHeight(double fontSize, bool arabic)
+        => arabic ? Math.Max(22, GridRowHeight(fontSize)) : GridRowHeight(fontSize);
+
     public static double MultilineFieldHeight(double fontSize)
         => Math.Clamp(Math.Max(36, FieldHeight(fontSize) + 14), 36, 80);
 
@@ -68,6 +74,8 @@ public static class UiScaleSvc
         try
         {
             var sizes = preferences.FontSizes ?? new UiFontSizes();
+            var arabic = ShellContext.LanguageCode.StartsWith(
+                "ar", StringComparison.OrdinalIgnoreCase);
             var global = UiScaleMetrics.ClampFont(preferences.FontSize);
             // Stage 11: startup dialogs (company/login/language) stay
             // compact Al-Ameen-like at the 11pt base scale so fields
@@ -93,7 +101,7 @@ public static class UiScaleSvc
                     var gridFont = sizes.GetValue(UiFontScope.GridCells, global);
                     grid.FontSize = gridFont;
                     grid.RowHeight = double.NaN;
-                    grid.MinRowHeight = UiScaleMetrics.GridRowHeight(gridFont);
+                    grid.MinRowHeight = UiScaleMetrics.GridRowHeight(gridFont, arabic);
                     grid.ColumnHeaderHeight = double.NaN;
                 }
                 else if (node is DataGridColumnHeader header)
@@ -105,7 +113,7 @@ public static class UiScaleSvc
                 }
                 else if (node is FrameworkElement element)
                 {
-                    ApplyElement(element, parent, sizes, global);
+                    ApplyElement(element, parent, sizes, global, arabic);
                 }
 
                 var count = VisualTreeHelper.GetChildrenCount(node);
@@ -123,7 +131,8 @@ public static class UiScaleSvc
         FrameworkElement element,
         DependencyObject? parent,
         UiFontSizes sizes,
-        double global)
+        double global,
+        bool arabic)
     {
         if (element is Window)
             return;
@@ -170,6 +179,7 @@ public static class UiScaleSvc
                 gridEditor.Padding = new Thickness(1, 0, 1, 0);
             }
             element.Height = parentGrid.MinRowHeight;
+            element.MinHeight = UiScaleMetrics.GridRowHeight(parentGrid.FontSize, arabic);
             element.Margin = new Thickness(0);
             return;
         }

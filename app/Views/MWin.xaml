@@ -148,7 +148,7 @@
                         <ribbon:RibbonButton x:Name="RibbonExportDataButton" loc:LocProps.Key="Menu.Export" Label="Export data" Click="OnRibbonButtonClick"/>
                     </ribbon:RibbonGroup>
                     <ribbon:RibbonGroup loc:LocProps.Key="RibbonGroups.FileBackup" Header="Backup">
-                        <ribbon:RibbonButton x:Name="RibbonBackupButton" loc:LocProps.Key="Tools.Backup" Label="Backup" Click="OnRibbonButtonClick"/>
+                        <ribbon:RibbonButton x:Name="RibbonBackupButton" loc:LocProps.Key="Menu.Backup" Label="Backup" Click="OnRibbonButtonClick"/>
                         <ribbon:RibbonButton x:Name="RibbonRestoreBackupButton" loc:LocProps.Key="Menu.RestoreBackup" Label="Restore backup" Click="OnRibbonButtonClick"/>
                     </ribbon:RibbonGroup>
                     <ribbon:RibbonGroup loc:LocProps.Key="RibbonGroups.FileExit" Header="Exit">
@@ -774,11 +774,11 @@
                     <Border Width="6" Height="22" Margin="0,4" VerticalAlignment="Center"
                             Background="Transparent"/>
                     <Button Style="{StaticResource QuickAccessButtonStyle}"
-                            loc:LocProps.Key="Tools.Backup"
+                            loc:LocProps.Key="Menu.Backup"
                             Content="Backup"
-                            loc:LocProps.ToolTipKey="Tools.Backup"
+                            loc:LocProps.ToolTipKey="Menu.Backup"
                             ToolTip="Backup"
-                            Tag="Tools.Backup"
+                            Tag="Menu.Backup"
                             Click="OnQuickAccessClick"/>
                     <Button Style="{StaticResource QuickAccessButtonStyle}"
                             loc:LocProps.Key="View.InfoWindow"

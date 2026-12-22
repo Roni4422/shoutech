@@ -346,10 +346,21 @@ public sealed class BankRecWin : BaseWin
         _statusBar.Text = $"{_lines.Count} · {AccountCode} · {T("BankRec.UnclearedTotal")}: {unmatchedBook} / {unmatchedStatement}";
     }
 
+    // Flush any in-progress grid edit (checkbox cells) into the rows
+    // before a persisting action reads them.
+    private void CommitGridEdits()
+    {
+        _grid.CommitEdit(DataGridEditingUnit.Cell, true);
+        _grid.CommitEdit(DataGridEditingUnit.Row, true);
+        _statementGrid.CommitEdit(DataGridEditingUnit.Cell, true);
+        _statementGrid.CommitEdit(DataGridEditingUnit.Row, true);
+    }
+
     private async Task SaveStatementAsync()
     {
         try
         {
+            CommitGridEdits();
             RequireExecute();
             if (_statementDate.SelectedDate is not DateTime date)
                 throw new InvalidOperationException(T("BankRec.StatementDateRequired"));

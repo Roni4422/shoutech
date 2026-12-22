@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.Linq;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
@@ -187,15 +188,48 @@ public sealed class RepCard : BaseWin, IInfoContextProvider
         var groups = await service.GetSalesRepGroupsAsync(CurrentCompanyCode);
         _groups.Clear();
         _groups.AddRange(groups);
-        var selected = (_cbGroup.SelectedItem as SalesRepGroup)?.Id;
+        BindGroupOptions();
+    }
+
+    // Group combo shows code + localized name (never code alone).
+    private sealed record GroupOption(SalesRepGroup Item, string Display)
+    {
+        public override string ToString() => Display;
+    }
+
+    private static string GroupDisplay(SalesRepGroup group)
+    {
+        var arabic = (App.CurrentLanguageCode ?? "en")
+            .StartsWith("ar", StringComparison.OrdinalIgnoreCase);
+        var name = arabic
+            ? (string.IsNullOrWhiteSpace(group.NameAr) ? group.NameEn : group.NameAr)
+            : (string.IsNullOrWhiteSpace(group.NameEn) ? group.NameAr : group.NameEn);
+        return string.IsNullOrWhiteSpace(name)
+            || string.Equals(name.Trim(), group.Code.Trim(), StringComparison.OrdinalIgnoreCase)
+            ? group.Code
+            : group.Code + " - " + name.Trim();
+    }
+
+    private void BindGroupOptions()
+    {
+        var selected = (_cbGroup.SelectedItem as GroupOption)?.Item.Id;
         _cbGroup.ItemsSource = null;
-        _cbGroup.ItemsSource = _groups;
-        _cbGroup.DisplayMemberPath = nameof(SalesRepGroup.Code);
+        _cbGroup.ItemsSource = _groups
+            .Select(g => new GroupOption(g, GroupDisplay(g))).ToList();
+        _cbGroup.DisplayMemberPath = nameof(GroupOption.Display);
         if (selected.HasValue)
+            SelectGroup(selected.Value);
+    }
+
+    private void SelectGroup(Guid groupId)
+    {
+        foreach (var item in _cbGroup.Items.OfType<GroupOption>())
         {
-            foreach (var group in _groups)
-                if (group.Id == selected.Value)
-                    _cbGroup.SelectedItem = group;
+            if (item.Item.Id == groupId)
+            {
+                _cbGroup.SelectedItem = item;
+                return;
+            }
         }
     }
 
@@ -212,11 +246,7 @@ public sealed class RepCard : BaseWin, IInfoContextProvider
         _chkActive.IsChecked = rep.IsActive;
         _cbGroup.SelectedItem = null;
         if (rep.GroupId.HasValue)
-        {
-            foreach (var group in _groups)
-                if (group.Id == rep.GroupId.Value)
-                    _cbGroup.SelectedItem = group;
-        }
+            SelectGroup(rep.GroupId.Value);
         UpdateSummary(rep.TargetAmount, rep.CommissionPct);
         _ = _nav?.RefreshAsync();
     }
@@ -239,7 +269,7 @@ public sealed class RepCard : BaseWin, IInfoContextProvider
                 Phone = string.IsNullOrWhiteSpace(_txtPhone.Text) ? null : _txtPhone.Text.Trim(),
                 CommissionPct = ParseDecimal(_txtComm.Text),
                 TargetAmount = ParseDecimal(_txtTarget.Text),
-                GroupId = (_cbGroup.SelectedItem as SalesRepGroup)?.Id,
+                GroupId = (_cbGroup.SelectedItem as GroupOption)?.Item.Id,
                 IsActive = _chkActive.IsChecked == true
             };
             await service.SaveSalesRepAsync(CurrentCompanyCode, rep, CurrentUserId);
@@ -300,6 +330,8 @@ public sealed class RepCard : BaseWin, IInfoContextProvider
     {
         Title = T("SalesRepCard.Title");
         _chkActive.Content = T("MasterCards.Active");
+        if (_groups.Count > 0)
+            BindGroupOptions();
         RefreshLocalizedContent(Content as DependencyObject);
     }
 

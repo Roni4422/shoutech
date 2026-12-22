@@ -3186,7 +3186,7 @@ internal static class MatRepo
 			guard.CommandText = @"
 				SELECT
 					(SELECT COUNT(*) FROM warehouses WHERE company_id = $co AND (is_deleted IS NULL OR CAST(is_deleted AS TEXT) IN ('0', 'false'))
-						AND parent_code = (SELECT code FROM warehouses WHERE warehouse_id = $id AND company_id = $co))
+						AND parent_code = (SELECT warehouse_code FROM warehouses WHERE warehouse_id = $id AND company_id = $co))
 					+ (SELECT COUNT(*) FROM stock_balances WHERE company_id = $co AND warehouse_id = $id AND (is_deleted IS NULL OR CAST(is_deleted AS TEXT) IN ('0', 'false')) AND COALESCE(available_qty, 0) <> 0)
 					+ (SELECT COUNT(*) FROM item_stock_balances WHERE company_id = $co AND warehouse_id = $id AND (is_deleted IS NULL OR CAST(is_deleted AS TEXT) IN ('0', 'false')) AND COALESCE(available_qty, 0) <> 0);";
 			Add(guard, "$id", id);

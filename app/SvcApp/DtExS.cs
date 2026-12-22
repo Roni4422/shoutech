@@ -413,6 +413,12 @@ public static class DataExportSvc
             parameter.Value = value;
             command.Parameters.Add(parameter);
         }
+        // Canonical class cards (item_groups kind='class', the store
+        // ClsWin / MatCard / the items directory read) load BEFORE the
+        // reader opens on this connection.
+        var classCards = IsItemsTable(option.TableName)
+            ? await LoadClassCardsAsync(connection, companyCode, ct)
+            : new List<ClassCard>();
         await using var reader = await command.ExecuteReaderAsync(ct);
 
         var fields = Enumerable.Range(0, reader.FieldCount)
@@ -442,7 +448,6 @@ public static class DataExportSvc
         }).ToArray();
         var rows = new List<IReadOnlyDictionary<string, object?>>();
 
-        var classCards = IsItemsTable(option.TableName) ? LoadClassCards() : new List<MatRepo.ItemClassRec>();
         var classColumnKey = IsItemsTable(option.TableName)
             ? Enumerable.Range(0, fields.Count)
                 .Where(i => fields[i].Name.Equals("class_code", StringComparison.OrdinalIgnoreCase))
@@ -457,9 +462,11 @@ public static class DataExportSvc
                 var value = reader.GetValue(fields[i].Index);
                 row[columnKeys[i]] = value is DBNull ? null : value;
             }
-            // Product cards: show the class NAME, not the stored card code.
-            if (classColumnKey != null && row[classColumnKey] is string classCode)
-                row[classColumnKey] = ClassCodeToName(classCode, classCards);
+            // Item cards: show the class NAME, not the stored card code.
+            if (classColumnKey != null && row[classColumnKey] is not null)
+                row[classColumnKey] = ClassCodeToName(
+                    Convert.ToString(row[classColumnKey], CultureInfo.InvariantCulture),
+                    classCards);
             rows.Add(row);
         }
 
@@ -538,6 +545,12 @@ public static class DataExportSvc
             Rows = rows,
             Rtl = false,
             Translate = key => translatedHeaders.TryGetValue(key, out var label) ? label : key,
+            // These labels ARE the English Title-Case export headers
+            // (Cls Id, Item No, Class, Unit1 Factor, ...); XptServ
+            // must use them verbatim instead of re-resolving the raw
+            // snake_case field name through localization, which
+            // produced the mixed snake_case/Title Case sheet.
+            TranslateIsEnglish = true,
             DatasetIdentityHeader = CreateDatasetIdentityHeader(option, columns, translatedHeaders)
         };
     }
@@ -1158,7 +1171,18 @@ public static class DataExportSvc
 
         var notNullColumns = await GetNotNullColumnNamesAsync(connection, option.TableName, ct);
         var isItemsImport = IsItemsTable(option.TableName);
-        var importClassCards = isItemsImport ? LoadClassCards() : new List<MatRepo.ItemClassRec>();
+        // Class cards + schema load before the transaction so the
+        // per-row ensure below only runs enlisted commands.
+        var importClassCards = isItemsImport
+            ? await LoadClassCardsAsync(connection, companyCode, ct)
+            : new List<ClassCard>();
+        var classGroupColumns = isItemsImport &&
+            tableNames.Any(t => t.Equals("item_groups", StringComparison.OrdinalIgnoreCase))
+            ? await GetColumnNamesAsync(connection, "item_groups", ct)
+            : new List<string>();
+        var hasClassSequence = tableNames.Any(t =>
+            t.Equals("item_group_sequences", StringComparison.OrdinalIgnoreCase));
+        var ensuredClasses = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         var companyId = await FindCompanyIdAsync(connection, companyCode, ct);
         var companyColumn = columns.FirstOrDefault(x =>
             x.Equals("company_id", StringComparison.OrdinalIgnoreCase) ||
@@ -1272,9 +1296,24 @@ public static class DataExportSvc
                         throw new InvalidDataException("Product rows require a non-empty 'name' column.");
                 }
 
-                // Product cards: the sheet shows the class NAME; store the card code.
-                if (isItemsImport && values.TryGetValue("class_code", out var classCell) && classCell is string classText)
-                    values["class_code"] = ClassNameToCode(classText, importClassCards)!;
+                // Item cards: class_code / Class may carry a numeric
+                // code (1/2/3 in the owner's file), a code, or a class
+                // name. Find that class card — creating it in the
+                // canonical item_groups kind='class' store when it
+                // does not exist yet, inside this same transaction —
+                // and link the item by the card CODE. Before this,
+                // unknown values were stored verbatim with no class
+                // card behind them, so the items directory and the
+                // Class Card directory showed a flat list with no
+                // class folders.
+                if (isItemsImport && values.TryGetValue("class_code", out var classCell)
+                    && classCell is not null
+                    && !string.IsNullOrWhiteSpace(
+                        Convert.ToString(classCell, CultureInfo.InvariantCulture)))
+                    values["class_code"] = await EnsureImportedClassAsync(
+                        connection, transaction, companyCode.Trim(), classCell,
+                        importClassCards, ensuredClasses, classGroupColumns,
+                        hasClassSequence, ct);
 
                 // Unlimited units: rebuild units_json from the
                 // dynamic unit{n} columns (any n), mirror the first
@@ -1701,7 +1740,8 @@ public static class DataExportSvc
             Columns = columns,
             Rows = [row],
             Rtl = false,
-            Translate = key => labels.TryGetValue(key, out var label) ? label : key
+            Translate = key => labels.TryGetValue(key, out var label) ? label : key,
+            TranslateIsEnglish = true
         };
     }
 
@@ -2214,57 +2254,361 @@ public static class DataExportSvc
         => table.Equals("items", StringComparison.OrdinalIgnoreCase);
 
     /// <summary>
-    /// Class cards (item_groups) of the active company: code -> display name.
-    /// items.class_code stores the CARD CODE; spreadsheets show the NAME.
+    /// One class card (صنف) as the workbook sees it. The canonical
+    /// store is item_groups with kind='class' — the same rows ClsWin
+    /// (Class Card), MatCard's class combo and the items directory
+    /// tree read, keyed by group_code; items.class_code stores that
+    /// CODE. The orphaned item_classes table is read only as a legacy
+    /// fallback (Canonical=false) so a class that exists only there
+    /// is mirrored into item_groups on import instead of staying
+    /// invisible to every directory.
     /// </summary>
-    // items.class_code stores item_classes.class_id, not a
-    // item_groups code. Resolve the actual class card so Excel displays
-    // its name while retaining the stable class ID in the hidden dataset
-    // identity for safe round-trip imports.
-    private static List<MatRepo.ItemClassRec> LoadClassCards()
+    private sealed record ClassCard(
+        long Id, string Code, string Name, string NameEn,
+        long CardNo, bool Canonical, bool IsDeleted, string LegacyId = "");
+
+    private static async Task<List<ClassCard>> LoadClassCardsAsync(
+        DbConnection connection, string companyCode, CancellationToken ct)
     {
-        try { return MatRepo.LoadItemClasses() ?? new(); }
-        catch (Exception ex)
+        var cards = new List<ClassCard>();
+        var tables = await GetTableNamesAsync(connection, ct);
+        bool Has(string table) => tables.Any(t =>
+            t.Equals(table, StringComparison.OrdinalIgnoreCase));
+
+        if (Has("item_groups"))
         {
-            LogWarn($"Product classes could not be loaded for the workbook: {ex.Message}");
-            return new();
+            var cols = await GetColumnNamesAsync(connection, "item_groups", ct);
+            bool Col(string name) => cols.Contains(name, StringComparer.OrdinalIgnoreCase);
+            await using var command = connection.CreateCommand();
+            command.CommandText =
+                "SELECT group_id, group_code, group_name, " +
+                (Col("group_name_en") ? "group_name_en" : "''") + ", " +
+                (Col("card_no") ? "card_no" : "0") + ", " +
+                (Col("is_deleted") ? "is_deleted" : "0") +
+                " FROM item_groups WHERE company_id = @co" +
+                (Col("kind") ? " AND kind = 'class'" : string.Empty) +
+                " ORDER BY group_code";
+            var parameter = command.CreateParameter();
+            parameter.ParameterName = "@co";
+            parameter.Value = companyCode.Trim();
+            command.Parameters.Add(parameter);
+            await using var reader = await command.ExecuteReaderAsync(ct);
+            while (await reader.ReadAsync(ct))
+            {
+                string Text(int i) => reader.IsDBNull(i)
+                    ? string.Empty
+                    : Convert.ToString(reader.GetValue(i), CultureInfo.InvariantCulture)?.Trim() ?? string.Empty;
+                cards.Add(new ClassCard(
+                    reader.IsDBNull(0) ? 0 : Convert.ToInt64(reader.GetValue(0), CultureInfo.InvariantCulture),
+                    Text(1), Text(2), Text(3),
+                    reader.IsDBNull(4) ? 0 : Convert.ToInt64(reader.GetValue(4), CultureInfo.InvariantCulture),
+                    Canonical: true,
+                    IsDeleted: !reader.IsDBNull(5) &&
+                        Convert.ToInt64(reader.GetValue(5), CultureInfo.InvariantCulture) != 0));
+            }
         }
+
+        if (Has("item_classes"))
+        {
+            // Legacy orphan store: company_id is the internal Guid.
+            var companyId = await FindCompanyIdAsync(connection, companyCode, ct);
+            var legacyCols = await GetColumnNamesAsync(connection, "item_classes", ct);
+            var nameExpr = legacyCols.Contains("name", StringComparer.OrdinalIgnoreCase)
+                ? "name"
+                : legacyCols.Contains("class_name_en", StringComparer.OrdinalIgnoreCase)
+                    ? "COALESCE(NULLIF(class_name_en, ''), class_name_ar)"
+                    : "''";
+            await using var command = connection.CreateCommand();
+            command.CommandText =
+                $"SELECT class_id, class_code, {nameExpr} FROM item_classes " +
+                "WHERE (CAST(company_id AS TEXT) = @co OR CAST(company_id AS TEXT) = @code) " +
+                (legacyCols.Contains("is_deleted", StringComparer.OrdinalIgnoreCase)
+                    ? "AND COALESCE(is_deleted, 0) = 0 "
+                    : string.Empty) +
+                "ORDER BY class_code";
+            foreach (var (name, value) in new[]
+                     {
+                         ("@co", companyId?.ToString() ?? string.Empty),
+                         ("@code", companyCode.Trim())
+                     })
+            {
+                var parameter = command.CreateParameter();
+                parameter.ParameterName = name;
+                parameter.Value = value;
+                command.Parameters.Add(parameter);
+            }
+            await using var reader = await command.ExecuteReaderAsync(ct);
+            while (await reader.ReadAsync(ct))
+            {
+                string Text(int i) => reader.IsDBNull(i)
+                    ? string.Empty
+                    : Convert.ToString(reader.GetValue(i), CultureInfo.InvariantCulture)?.Trim() ?? string.Empty;
+                var code = Text(1);
+                if (code.Length == 0 || cards.Any(c => c.Canonical &&
+                        string.Equals(c.Code, code, StringComparison.OrdinalIgnoreCase)))
+                    continue;
+                cards.Add(new ClassCard(0, code, Text(2), string.Empty, 0,
+                    Canonical: false, IsDeleted: false, LegacyId: Text(0)));
+            }
+        }
+        return cards;
     }
 
-    private static string ClassDisplayName(MatRepo.ItemClassRec card)
-    {
-        return string.IsNullOrWhiteSpace(card.Name) ? card.Code : card.Name.Trim();
-    }
+    private static string ClassDisplayName(ClassCard card)
+        => !string.IsNullOrWhiteSpace(card.NameEn) ? card.NameEn.Trim()
+            : !string.IsNullOrWhiteSpace(card.Name) ? card.Name.Trim()
+            : card.Code;
 
-    /// <summary>Export: class ID or code -> class display name.</summary>
-    private static string? ClassCodeToName(string? value, IReadOnlyList<MatRepo.ItemClassRec> cards)
+    /// <summary>Export: stored class code (or legacy class id) ->
+    /// class NAME for the Class column. When two classes share one
+    /// name the code travels instead, so re-import stays unambiguous;
+    /// an unknown value travels unchanged.</summary>
+    private static string? ClassCodeToName(string? value, IReadOnlyList<ClassCard> cards)
     {
         if (string.IsNullOrWhiteSpace(value)) return value;
         var key = value.Trim();
-        var card = cards.FirstOrDefault(c =>
-            string.Equals(c.Id, key, StringComparison.OrdinalIgnoreCase) ||
-            string.Equals(c.Code, key, StringComparison.OrdinalIgnoreCase));
-        return card == null ? value : ClassDisplayName(card);
+        var alive = cards.Where(c => !c.IsDeleted).ToList();
+        var card = alive.FirstOrDefault(c =>
+            string.Equals(c.Code, key, StringComparison.OrdinalIgnoreCase) ||
+            (c.LegacyId.Length > 0 &&
+             string.Equals(c.LegacyId, key, StringComparison.OrdinalIgnoreCase)));
+        if (card == null) return value;
+        var name = ClassDisplayName(card);
+        if (string.Equals(name, card.Code, StringComparison.OrdinalIgnoreCase))
+            return card.Code;
+        var sameName = alive.Count(c =>
+            string.Equals(ClassDisplayName(c), name, StringComparison.OrdinalIgnoreCase));
+        return sameName == 1 ? name : card.Code;
     }
 
     /// <summary>
-    /// Import: a class name, code or ID from Excel -> class_id stored
-    /// in items.class_code. Ambiguous or unknown names remain unchanged.
+    /// Import: resolve one class_code / Class cell to a real class
+    /// card and return the CODE items.class_code stores.
+    /// A numeric value (1/2/3) finds or creates the class with that
+    /// code; a code-like value (CAT-01) likewise; a name value
+    /// (laptop) finds the class by name or creates it under the next
+    /// free numeric code; "1 - laptop" carries both. Creation runs
+    /// in the import transaction, so a rolled-back import leaves no
+    /// orphan classes and a committed one always has the folders the
+    /// directories group by.
     /// </summary>
-    private static string? ClassNameToCode(string? value, IReadOnlyList<MatRepo.ItemClassRec> cards)
+    private static async Task<string> EnsureImportedClassAsync(
+        DbConnection connection,
+        DbTransaction transaction,
+        string companyCode,
+        object classCell,
+        List<ClassCard> cards,
+        Dictionary<string, string> cache,
+        List<string> groupColumns,
+        bool hasSequence,
+        CancellationToken ct)
     {
-        if (string.IsNullOrWhiteSpace(value)) return value;
-        var text = value.Trim();
-        var byIdOrCode = cards.FirstOrDefault(c =>
-            string.Equals(c.Id, text, StringComparison.OrdinalIgnoreCase) ||
+        var text = (classCell switch
+        {
+            decimal d => d == decimal.Truncate(d)
+                ? decimal.Truncate(d).ToString(CultureInfo.InvariantCulture)
+                : d.ToString(CultureInfo.InvariantCulture),
+            double db => db == Math.Truncate(db)
+                ? Math.Truncate(db).ToString(CultureInfo.InvariantCulture)
+                : db.ToString(CultureInfo.InvariantCulture),
+            _ => Convert.ToString(classCell, CultureInfo.InvariantCulture) ?? string.Empty
+        }).Trim();
+        if (cache.TryGetValue(text, out var cached))
+            return cached;
+        if (groupColumns.Count == 0)
+            throw new InvalidOperationException(
+                "The item_groups class table is missing. Apply the pending database migrations, then import again.");
+
+        string? pairedName = null;
+        var pair = Regex.Match(text, @"^(\S+)\s+-\s+(.+)$");
+        if (pair.Success && (Regex.IsMatch(pair.Groups[1].Value, @"^[0-9]+$") ||
+                cards.Any(c => c.Canonical && !c.IsDeleted && string.Equals(
+                    c.Code, pair.Groups[1].Value, StringComparison.OrdinalIgnoreCase))))
+        {
+            pairedName = pair.Groups[2].Value.Trim();
+            text = pair.Groups[1].Value.Trim();
+        }
+
+        var alive = cards.Where(c => c.Canonical && !c.IsDeleted).ToList();
+        var byCode = alive.FirstOrDefault(c =>
             string.Equals(c.Code, text, StringComparison.OrdinalIgnoreCase));
-        if (byIdOrCode != null) return byIdOrCode.Id;
-        var byName = cards.Where(c =>
-                string.Equals(c.Name?.Trim(), text, StringComparison.OrdinalIgnoreCase))
-            .Select(c => c.Id)
-            .Distinct(StringComparer.OrdinalIgnoreCase)
+        if (byCode != null)
+            return cache[text] = byCode.Code;
+
+        var byName = alive.Where(c =>
+                string.Equals(c.Name.Trim(), text, StringComparison.OrdinalIgnoreCase) ||
+                string.Equals(c.NameEn.Trim(), text, StringComparison.OrdinalIgnoreCase))
             .ToList();
-        return byName.Count == 1 ? byName[0] : value;
+        if (byName.Count == 1)
+            return cache[text] = byName[0].Code;
+        if (byName.Count > 1)
+            throw new InvalidDataException(
+                $"Class name '{text}' matches {byName.Count} classes; put the class code in the Class column instead.");
+
+        // A soft-deleted class with this code comes back rather than
+        // a duplicate card being minted beside it.
+        var deleted = cards.FirstOrDefault(c => c.Canonical && c.IsDeleted &&
+            string.Equals(c.Code, text, StringComparison.OrdinalIgnoreCase));
+        if (deleted != null)
+        {
+            await using var revive = connection.CreateCommand();
+            revive.Transaction = transaction;
+            revive.CommandText =
+                "UPDATE item_groups SET is_deleted = 0" +
+                (groupColumns.Contains("status", StringComparer.OrdinalIgnoreCase)
+                    ? ", status = 'Active'" : string.Empty) +
+                " WHERE group_id = @id AND company_id = @co";
+            AddParam(revive, "@id", deleted.Id);
+            AddParam(revive, "@co", companyCode);
+            await revive.ExecuteNonQueryAsync(ct);
+            cards[cards.IndexOf(deleted)] = deleted with { IsDeleted = false };
+            return cache[text] = deleted.Code;
+        }
+
+        // Legacy item_classes-only class: mirror it canonically.
+        var legacy = cards.FirstOrDefault(c => !c.Canonical &&
+            (string.Equals(c.Code, text, StringComparison.OrdinalIgnoreCase) ||
+             string.Equals(c.LegacyId, text, StringComparison.OrdinalIgnoreCase) ||
+             string.Equals(c.Name.Trim(), text, StringComparison.OrdinalIgnoreCase)));
+
+        string code;
+        string name;
+        if (legacy != null)
+        {
+            code = legacy.Code;
+            name = string.IsNullOrWhiteSpace(legacy.Name) ? legacy.Code : legacy.Name.Trim();
+        }
+        else if (Regex.IsMatch(text, @"^[0-9]+$"))
+        {
+            code = text;
+            name = pairedName ?? text;
+        }
+        else if (!text.Any(char.IsWhiteSpace) &&
+                 text.Any(ch => char.IsDigit(ch) || ch is '-' or '_' or '.' or '/'))
+        {
+            code = text;
+            name = pairedName ?? text;
+        }
+        else
+        {
+            // Name value: next free numeric code, ascending after the
+            // highest numeric class code / card number in use.
+            var next = Math.Max(
+                alive.Select(c => long.TryParse(c.Code, NumberStyles.Integer,
+                        CultureInfo.InvariantCulture, out var n) ? n : 0).DefaultIfEmpty(0).Max(),
+                alive.Select(c => c.CardNo).DefaultIfEmpty(0).Max()) + 1;
+            while (alive.Any(c => string.Equals(c.Code,
+                       next.ToString(CultureInfo.InvariantCulture),
+                       StringComparison.OrdinalIgnoreCase)))
+                next++;
+            code = next.ToString(CultureInfo.InvariantCulture);
+            name = text;
+        }
+
+        var cardNo = await NextClassCardNoAsync(
+            connection, transaction, companyCode, groupColumns, hasSequence, ct);
+        var values = new Dictionary<string, object?>(StringComparer.OrdinalIgnoreCase)
+        {
+            ["company_id"] = companyCode,
+            ["card_no"] = cardNo,
+            ["group_code"] = code,
+            ["group_name"] = name,
+            ["group_name_en"] = name,
+            ["kind"] = "class",
+            ["status"] = "Active",
+            ["is_deleted"] = 0,
+            ["is_sales_class"] = 0,
+            ["created_by"] = AppState.CurrentUser?.Username ?? "import",
+            ["created_at"] = DateTime.UtcNow.ToString("o", CultureInfo.InvariantCulture),
+            ["updated_by"] = AppState.CurrentUser?.Username ?? "import",
+            ["updated_at"] = DateTime.UtcNow.ToString("o", CultureInfo.InvariantCulture)
+        };
+        var insertColumns = groupColumns
+            .Where(values.ContainsKey)
+            .ToArray();
+        await using (var insert = connection.CreateCommand())
+        {
+            insert.Transaction = transaction;
+            insert.CommandText =
+                $"INSERT INTO item_groups ({string.Join(", ", insertColumns.Select(QuoteIdentifier))}) " +
+                $"VALUES ({string.Join(", ", insertColumns.Select((_, i) => $"@p{i}"))})";
+            for (var i = 0; i < insertColumns.Length; i++)
+                AddParam(insert, $"@p{i}", values[insertColumns[i]]);
+            await insert.ExecuteNonQueryAsync(ct);
+        }
+        cards.Add(new ClassCard(0, code, name, name, cardNo,
+            Canonical: true, IsDeleted: false));
+        LogInfo($"Import created class card | code={code} | name={name} | company={companyCode}");
+        return cache[text] = code;
+    }
+
+    private static void AddParam(DbCommand command, string name, object? value)
+    {
+        var parameter = command.CreateParameter();
+        parameter.ParameterName = name;
+        parameter.Value = value ?? DBNull.Value;
+        command.Parameters.Add(parameter);
+    }
+
+    /// <summary>Next permanent class-card number, reconciled with
+    /// item_group_sequences the same way MatRepo.SaveGroup allocates
+    /// it (that allocator is private to Inventory.cs).</summary>
+    private static async Task<long> NextClassCardNoAsync(
+        DbConnection connection,
+        DbTransaction transaction,
+        string companyCode,
+        IReadOnlyList<string> groupColumns,
+        bool hasSequence,
+        CancellationToken ct)
+    {
+        if (!groupColumns.Contains("card_no", StringComparer.OrdinalIgnoreCase))
+            return 0;
+        async Task<long> ScalarAsync(string sql)
+        {
+            await using var command = connection.CreateCommand();
+            command.Transaction = transaction;
+            command.CommandText = sql;
+            AddParam(command, "@co", companyCode);
+            var value = await command.ExecuteScalarAsync(ct);
+            return value is null or DBNull
+                ? 0
+                : Convert.ToInt64(value, CultureInfo.InvariantCulture);
+        }
+        async Task ExecAsync(string sql)
+        {
+            await using var command = connection.CreateCommand();
+            command.Transaction = transaction;
+            command.CommandText = sql;
+            AddParam(command, "@co", companyCode);
+            await command.ExecuteNonQueryAsync(ct);
+        }
+
+        if (!hasSequence)
+            return await ScalarAsync(
+                "SELECT COALESCE(MAX(card_no), 0) + 1 FROM item_groups WHERE company_id = @co");
+        if (DatabaseRuntime.IsPostgreSql())
+        {
+            await ExecAsync(
+                "INSERT INTO item_group_sequences (company_id, last_card_no) " +
+                "SELECT @co, COALESCE(MAX(card_no), 0) FROM item_groups WHERE company_id = @co " +
+                "ON CONFLICT (company_id) DO UPDATE SET last_card_no = " +
+                "GREATEST(item_group_sequences.last_card_no, EXCLUDED.last_card_no)");
+            return await ScalarAsync(
+                "INSERT INTO item_group_sequences (company_id, last_card_no) VALUES (@co, 1) " +
+                "ON CONFLICT (company_id) DO UPDATE SET last_card_no = " +
+                "item_group_sequences.last_card_no + 1 RETURNING last_card_no");
+        }
+        await ExecAsync(
+            "INSERT OR IGNORE INTO item_group_sequences (company_id, last_card_no) " +
+            "SELECT @co, COALESCE(MAX(card_no), 0) FROM item_groups WHERE company_id = @co");
+        await ExecAsync(
+            "UPDATE item_group_sequences SET last_card_no = MAX(last_card_no, " +
+            "(SELECT COALESCE(MAX(card_no), 0) FROM item_groups WHERE company_id = @co)) " +
+            "WHERE company_id = @co");
+        await ExecAsync(
+            "UPDATE item_group_sequences SET last_card_no = last_card_no + 1 WHERE company_id = @co");
+        return await ScalarAsync(
+            "SELECT last_card_no FROM item_group_sequences WHERE company_id = @co");
     }
 
     private static async Task<List<string>> GetPrimaryKeyColumnsAsync(DbConnection connection, string table, CancellationToken ct)

@@ -279,7 +279,6 @@ public sealed class WcWin : BaseWin
         button.MinWidth = VisuId.ButtonMinWidth;
         button.MinHeight = VisuId.ControlHeight;
         button.Margin = new Thickness(8, 0, 0, 0);
-        button.Padding = new Thickness(14, 0, 14, 0);
     }
 
     private static string? NullIfBlank(string? value)
@@ -608,7 +607,6 @@ public sealed class JobCardWin : BaseWin
         button.MinWidth = VisuId.ButtonMinWidth;
         button.MinHeight = VisuId.ControlHeight;
         button.Margin = new Thickness(8, 0, 0, 0);
-        button.Padding = new Thickness(14, 0, 14, 0);
     }
 
     private static string? NullIfBlank(string? value)

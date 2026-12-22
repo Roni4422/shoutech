@@ -41,6 +41,16 @@ public static class XptServ
         public IReadOnlyDictionary<string, object?>? Totals { get; init; }
         public required bool Rtl { get; init; }
         public required Func<string, string> Translate { get; init; }
+
+        /// <summary>True when <see cref="Translate"/> already returns
+        /// the invariant English export header for every column (the
+        /// DatWin dataset export: Cls Id, Item No, Class, Unit1
+        /// Factor, ...). Data-file headers then use it verbatim;
+        /// ordinary report models leave this false and their headers
+        /// are resolved in English through localization instead, so
+        /// an Arabic UI never leaks Arabic headers into a data file.</summary>
+        public bool TranslateIsEnglish { get; init; }
+
         public string? DatasetIdentityHeader { get; init; }
 
         /// <summary>Optional invariant English filename stem; independent of UI/report language.</summary>
@@ -109,6 +119,7 @@ public static class XptServ
                 Totals = model.Totals,
                 Rtl = model.Rtl,
                 Translate = model.Translate,
+                TranslateIsEnglish = model.TranslateIsEnglish,
                 Style = model.Style,
                 CompanyAddress = model.CompanyAddress
             };
@@ -126,6 +137,24 @@ public static class XptServ
     // report itself, not a data file.
     // ------------------------------------------------------------------
 
+    internal static string EnglishHeader(ExportModel model, RptCol column)
+    {
+        // Dataset exports carry their exact English Title-Case
+        // headers in Translate; re-resolving the raw field name
+        // through localization returned the snake_case field name
+        // for most columns (item_id, class_code, unit1_factor) and
+        // a Title Case label only where a catalog key happened to
+        // exist — the mixed sheet the owner reported.
+        if (model.TranslateIsEnglish)
+        {
+            var label = model.Translate(column.HeaderTextKey);
+            if (!string.IsNullOrWhiteSpace(label) &&
+                !label.Any(c => c is >= '\u0600' and <= '\u06FF'))
+                return TitleCaseHeader(label);
+        }
+        return EnglishHeader(column);
+    }
+
     internal static string EnglishHeader(RptCol column)
     {
         var english = AppHost.Localization.GetString(
@@ -136,7 +165,24 @@ public static class XptServ
         if (string.IsNullOrWhiteSpace(english) ||
             english.Any(c => c is >= '\u0600' and <= '\u06FF'))
             return column.Key;
-        return english;
+        return TitleCaseHeader(english);
+    }
+
+    /// <summary>Uniform English Title-Case data header: a raw
+    /// snake_case field name (unit1_price_sale) or dotted
+    /// localization key never reaches the sheet; an already
+    /// Title-Case label (Cls Id, Items Group Code) is unchanged.</summary>
+    private static string TitleCaseHeader(string header)
+    {
+        var text = header.Trim();
+        if (!text.Contains('_') && !text.Contains('.'))
+            return text;
+        if (text.Contains('.') && !text.Contains(' '))
+            text = text[(text.LastIndexOf('.') + 1)..];
+        var words = System.Text.RegularExpressions.Regex.Replace(
+            text.Replace('_', ' '), "([a-z0-9])([A-Z])", "$1 $2");
+        return CultureInfo.InvariantCulture.TextInfo.ToTitleCase(
+            words.ToLowerInvariant());
     }
 
     internal static string EnglishSheetName(ExportModel model)
@@ -173,7 +219,7 @@ public static class XptServ
         var kept = DataExportColumns(model);
         var cols = kept.Select(c => new XlsxWrt.Col
         {
-            Header = EnglishHeader(c),
+            Header = EnglishHeader(model, c),
             Width = Math.Max(10, c.Width / 7.0),
             Numeric = RptRend.IsNumeric(c.Type)
         }).ToList();
@@ -213,7 +259,7 @@ public static class XptServ
         var kept = DataExportColumns(model);
         var rows = new List<List<string>>
         {
-            kept.Select(EnglishHeader).ToList()
+            kept.Select(c => EnglishHeader(model, c)).ToList()
         };
         foreach (var row in model.Rows)
             rows.Add(kept.Select(c =>
@@ -365,6 +411,7 @@ public static class XptServ
                     Totals = model.Totals,
                     Rtl = model.Rtl,
                     Translate = model.Translate,
+                    TranslateIsEnglish = model.TranslateIsEnglish,
                     Style = model.Style,
                     CompanyAddress = model.CompanyAddress
                 };
@@ -451,6 +498,7 @@ public static class XptServ
                 Totals = model.Totals,
                 Rtl = model.Rtl,
                 Translate = model.Translate,
+                TranslateIsEnglish = model.TranslateIsEnglish,
                 DatasetIdentityHeader = model.DatasetIdentityHeader,
                 FileName = model.FileName,
                 Style = new RptStyle
@@ -605,6 +653,7 @@ public static class XptServ
             Totals = model.Totals,
             Rtl = model.Rtl,
             Translate = model.Translate,
+            TranslateIsEnglish = model.TranslateIsEnglish,
             DatasetIdentityHeader = model.DatasetIdentityHeader,
             FileName = model.FileName,
             Style = new RptStyle

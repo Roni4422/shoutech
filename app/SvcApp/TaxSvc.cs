@@ -1049,6 +1049,66 @@ public static class TaxSvc
         }
     }
 
+    // Unlimited units (owner 2026-12-18): units beyond the legacy
+    // unit1..unit5 columns live only in items.units_json, so a
+    // barcode scan must search there too. The SQL side matches the
+    // serialized "Barcode":"<value>" pair exactly (both spacings
+    // the card/import serializers emit); MatRepo.UnitsOf then
+    // verifies the hit and supplies the matched unit and its own
+    // price, so scanning unit 20's barcode inserts unit 20 at
+    // unit 20's price, never the default unit at the card price.
+    private static string EscapeLike(string value) =>
+        value.Replace("\\", "\\\\").Replace("%", "\\%").Replace("_", "\\_");
+
+    private static string UnitBarcodeJsonPattern(string needle, bool spaced) =>
+        spaced
+            ? "%\"barcode\": \"" + EscapeLike(needle.ToLowerInvariant()) + "\"%"
+            : "%\"barcode\":\"" + EscapeLike(needle.ToLowerInvariant()) + "\"%";
+
+    private static string UnitBarcodeJsonPartialPattern(string needle, bool spaced) =>
+        spaced
+            ? "%\"barcode\": \"%" + EscapeLike(needle.ToLowerInvariant()) + "%\"%"
+            : "%\"barcode\":\"%" + EscapeLike(needle.ToLowerInvariant()) + "%\"%";
+
+    // Extra SELECT columns both item matchers append after their
+    // base columns: units_json then unitN/unitN_barcode pairs.
+    private const string UnitColumns = """
+        COALESCE(units_json, ''),
+        COALESCE(unit1, ''), COALESCE(unit1_barcode, ''),
+        COALESCE(unit2, ''), COALESCE(unit2_barcode, ''),
+        COALESCE(unit3, ''), COALESCE(unit3_barcode, ''),
+        COALESCE(unit4, ''), COALESCE(unit4_barcode, ''),
+        COALESCE(unit5, ''), COALESCE(unit5_barcode, '')
+        """;
+
+    private static (string Unit, decimal Price) MatchedUnit(
+        DbDataReader reader, int offset, string needle,
+        string fallbackUnit, decimal fallbackPrice)
+    {
+        string Str(int i) => reader.IsDBNull(i)
+            ? string.Empty
+            : Convert.ToString(reader.GetValue(i), CultureInfo.InvariantCulture) ?? string.Empty;
+        var item = new MatRepo.MatRec
+        {
+            UnitsJson = Str(offset),
+            Unit1 = Str(offset + 1), Unit1Barcode = Str(offset + 2),
+            Unit2 = Str(offset + 3), Unit2Barcode = Str(offset + 4),
+            Unit3 = Str(offset + 5), Unit3Barcode = Str(offset + 6),
+            Unit4 = Str(offset + 7), Unit4Barcode = Str(offset + 8),
+            Unit5 = Str(offset + 9), Unit5Barcode = Str(offset + 10)
+        };
+        foreach (var unit in MatRepo.UnitsOf(item))
+        {
+            if (!string.Equals(unit.Barcode?.Trim(), needle.Trim(),
+                    StringComparison.OrdinalIgnoreCase))
+                continue;
+            var price = unit.PriceSale ?? unit.PriceRetail;
+            return (unit.UnitName.Trim(),
+                price is > 0m ? price.Value : fallbackPrice);
+        }
+        return (fallbackUnit, fallbackPrice);
+    }
+
     public static (long? Id, string Name, decimal Price, string Unit, decimal TaxRate)? ResolveItem(
         string code, string? programCode = null, DateTime? asOf = null)
     {
@@ -1068,35 +1128,47 @@ public static class TaxSvc
                        COALESCE(price_retail, price_list, 0),
                        COALESCE(default_unit, unit1, ''),
                        COALESCE(tax_rate, 0),
-                       COALESCE(tax_code, '')
+                       COALESCE(tax_code, ''),
+                       {UnitColumns}
                 FROM items
                 WHERE company_id=$c
                   AND {activeItemPredicate}
                   AND (
                     code=$code OR alt_code=$code OR old_code=$code OR gtin=$code OR sku_external=$code
                     OR unit1_barcode=$code OR unit2_barcode=$code OR unit3_barcode=$code
-                    OR unit4_barcode=$code OR unit5_barcode=$code OR name=$code OR pos_name=$code OR short_name=$code
+                    OR unit4_barcode=$code OR unit5_barcode=$code
+                    OR LOWER(COALESCE(units_json,'')) LIKE $unitBarcode ESCAPE '\'
+                    OR LOWER(COALESCE(units_json,'')) LIKE $unitBarcodeSpaced ESCAPE '\'
+                    OR name=$code OR pos_name=$code OR short_name=$code
                     OR search_name=$code OR name LIKE $like
                     OR pos_name LIKE $like OR short_name LIKE $like OR search_name LIKE $like
                   )
                 ORDER BY CASE WHEN code=$code OR alt_code=$code OR old_code=$code OR gtin=$code
                     OR unit1_barcode=$code OR unit2_barcode=$code OR unit3_barcode=$code
-                    OR unit4_barcode=$code OR unit5_barcode=$code THEN 0 ELSE 1 END,
+                    OR unit4_barcode=$code OR unit5_barcode=$code
+                    OR LOWER(COALESCE(units_json,'')) LIKE $unitBarcode ESCAPE '\'
+                    OR LOWER(COALESCE(units_json,'')) LIKE $unitBarcodeSpaced ESCAPE '\'
+                    THEN 0 ELSE 1 END,
                     COALESCE(name, code)
                 LIMIT 1;
                 """;
             Add(cmd, "$c", company);
             Add(cmd, "$code", code.Trim());
             Add(cmd, "$like", "%" + code.Trim() + "%");
+            Add(cmd, "$unitBarcode", UnitBarcodeJsonPattern(code.Trim(), spaced: false));
+            Add(cmd, "$unitBarcodeSpaced", UnitBarcodeJsonPattern(code.Trim(), spaced: true));
             using var reader = cmd.ExecuteReader();
             if (!reader.Read()) return null;
             var itemTaxRate = Convert.ToDecimal(reader.GetValue(4), CultureInfo.InvariantCulture);
             var itemTaxCode = Convert.ToString(reader.GetValue(5), CultureInfo.InvariantCulture) ?? "";
+            var (unit, price) = MatchedUnit(reader, 6, code.Trim(),
+                Convert.ToString(reader.GetValue(3), CultureInfo.InvariantCulture) ?? "",
+                Convert.ToDecimal(reader.GetValue(2), CultureInfo.InvariantCulture));
             return (
                 Convert.ToInt64(reader.GetValue(0), CultureInfo.InvariantCulture),
                 Convert.ToString(reader.GetValue(1), CultureInfo.InvariantCulture) ?? "",
-                Convert.ToDecimal(reader.GetValue(2), CultureInfo.InvariantCulture),
-                Convert.ToString(reader.GetValue(3), CultureInfo.InvariantCulture) ?? "",
+                price,
+                unit,
                 ResolveItemTax(itemTaxCode, itemTaxRate, programCode, asOf).Rate);
         }
         catch (Exception exL168)
@@ -1222,13 +1294,14 @@ public static class TaxSvc
         var company = AppState.CurrentCompanyCode ?? "";
         var needle = text.Trim();
 
-        const string columns = """
+        var columns = $"""
             item_id, code,
             COALESCE(NULLIF(pos_name,''), NULLIF(name,''), code),
             COALESCE(default_unit, unit1, ''),
             COALESCE(price_retail, price_list, 0),
             COALESCE(tax_rate, 0),
-            COALESCE(tax_code, '')
+            COALESCE(tax_code, ''),
+            {UnitColumns}
             """;
         const string exactPredicate = """
             LOWER(COALESCE(code,''))=LOWER($code)
@@ -1284,6 +1357,8 @@ public static class TaxSvc
             OR LOWER(COALESCE(unit3_barcode,''))=LOWER($code)
             OR LOWER(COALESCE(unit4_barcode,''))=LOWER($code)
             OR LOWER(COALESCE(unit5_barcode,''))=LOWER($code)
+            OR LOWER(COALESCE(units_json,'')) LIKE $unitBarcode ESCAPE '\'
+            OR LOWER(COALESCE(units_json,'')) LIKE $unitBarcodeSpaced ESCAPE '\'
             OR EXISTS (
                 SELECT 1 FROM item_extra_barcodes eb
                 WHERE eb.company_id=items.company_id
@@ -1378,6 +1453,8 @@ public static class TaxSvc
                     AND (LOWER(ma.attr_value) LIKE LOWER($like) OR LOWER(ma.attr_value) LIKE LOWER($likeWord)
                          OR LOWER(ma.attr_key) LIKE LOWER($like) OR LOWER(ma.attr_key) LIKE LOWER($likeWord)
                          OR LOWER(ma.attr_group) LIKE LOWER($like) OR LOWER(ma.attr_group) LIKE LOWER($likeWord)))
+              OR LOWER(COALESCE(units_json,'')) LIKE $likeUnitBarcode ESCAPE '\'
+              OR LOWER(COALESCE(units_json,'')) LIKE $likeUnitBarcodeSpaced ESCAPE '\'
               """
             : """
               LOWER(COALESCE(name,'')) LIKE LOWER($like)
@@ -1446,6 +1523,8 @@ public static class TaxSvc
                     AND (LOWER(ma.attr_value) LIKE LOWER($like)
                          OR LOWER(ma.attr_key) LIKE LOWER($like)
                          OR LOWER(ma.attr_group) LIKE LOWER($like)))
+              OR LOWER(COALESCE(units_json,'')) LIKE $likeUnitBarcode ESCAPE '\'
+              OR LOWER(COALESCE(units_json,'')) LIKE $likeUnitBarcodeSpaced ESCAPE '\'
               """;
 
 
@@ -1461,12 +1540,15 @@ public static class TaxSvc
                 var itemTaxRate = Convert.ToDecimal(reader.GetValue(5), CultureInfo.InvariantCulture);
                 var itemTaxCode = Convert.ToString(reader.GetValue(6), CultureInfo.InvariantCulture) ?? "";
                 var tax = ResolveItemTax(itemTaxCode, itemTaxRate, programCode, asOf);
+                var (unit, price) = MatchedUnit(reader, 7, needle,
+                    Convert.ToString(reader.GetValue(3), CultureInfo.InvariantCulture) ?? "",
+                    Convert.ToDecimal(reader.GetValue(4), CultureInfo.InvariantCulture));
                 return new ItemMatch(
                     Convert.ToInt64(reader.GetValue(0), CultureInfo.InvariantCulture),
                     Convert.ToString(reader.GetValue(1), CultureInfo.InvariantCulture) ?? "",
                     Convert.ToString(reader.GetValue(2), CultureInfo.InvariantCulture) ?? "",
-                    Convert.ToString(reader.GetValue(3), CultureInfo.InvariantCulture) ?? "",
-                    Convert.ToDecimal(reader.GetValue(4), CultureInfo.InvariantCulture),
+                    unit,
+                    price,
                     tax.Rate,
                     kind, count, tax.Code, tax.CalculationMode);
             }
@@ -1481,6 +1563,8 @@ public static class TaxSvc
                     """;
                 Add(cmd, "$c", company);
                 Add(cmd, "$code", needle);
+                Add(cmd, "$unitBarcode", UnitBarcodeJsonPattern(needle, spaced: false));
+                Add(cmd, "$unitBarcodeSpaced", UnitBarcodeJsonPattern(needle, spaced: true));
                 var first = ReadMatch(cmd, ItemMatchKind.Exact, 1);
                 if (first is not null)
                 {
@@ -1493,6 +1577,8 @@ public static class TaxSvc
                         """;
                     Add(countCmd, "$c", company);
                     Add(countCmd, "$code", needle);
+                    Add(countCmd, "$unitBarcode", UnitBarcodeJsonPattern(needle, spaced: false));
+                    Add(countCmd, "$unitBarcodeSpaced", UnitBarcodeJsonPattern(needle, spaced: true));
                     var exactCount = Convert.ToInt32(countCmd.ExecuteScalar(), CultureInfo.InvariantCulture);
                     return exactCount == 1
                         ? first
@@ -1509,6 +1595,8 @@ public static class TaxSvc
                     """;
                 Add(cmd, "$c", company);
                 Add(cmd, "$like", wordBeginnings ? needle + "%" : "%" + needle + "%");
+                Add(cmd, "$likeUnitBarcode", UnitBarcodeJsonPartialPattern(needle, spaced: false));
+                Add(cmd, "$likeUnitBarcodeSpaced", UnitBarcodeJsonPartialPattern(needle, spaced: true));
                 if (wordBeginnings) Add(cmd, "$likeWord", "% " + needle + "%");
                 var count = Convert.ToInt32(cmd.ExecuteScalar(), CultureInfo.InvariantCulture);
                 if (count == 0)
@@ -1526,6 +1614,8 @@ public static class TaxSvc
                     """;
                 Add(cmd, "$c", company);
                 Add(cmd, "$like", wordBeginnings ? needle + "%" : "%" + needle + "%");
+                Add(cmd, "$likeUnitBarcode", UnitBarcodeJsonPartialPattern(needle, spaced: false));
+                Add(cmd, "$likeUnitBarcodeSpaced", UnitBarcodeJsonPartialPattern(needle, spaced: true));
                 if (wordBeginnings) Add(cmd, "$likeWord", "% " + needle + "%");
                 return ReadMatch(cmd, ItemMatchKind.UniquePartial, 1);
             }

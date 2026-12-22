@@ -278,6 +278,114 @@ public class DataExchangeStep10Tests : IDisposable
         Assert.Equal("Price Wholesale", label.Invoke(null, ["price_wholesale"]));
     }
 
+    /// <summary>
+    /// Owner defect 2026-12-18: importing ShouTech_Items_*.xlsx
+    /// (snake_case head + Title Case tail, class_code 1/2/3) left
+    /// the items directory flat — no class folders — because the
+    /// import stored the class values verbatim without creating
+    /// the class cards the directories group by. The import must
+    /// create/link the classes, a name value must do likewise,
+    /// re-import must not duplicate them, and the export sheet
+    /// must carry uniform English Title-Case headers.
+    /// </summary>
+    [Fact]
+    public async Task ExcelImport_ClassCodes_CreateClasses_ItemsGroupedUnderFolders()
+    {
+        using var db = await MigratedDbAsync();
+        PointAppAt(db.Path);
+        SeedCompanyAndItem(db);
+        var headers = new[]
+        {
+            "item_id", "code", "name", "item_type", "class_code", "brand",
+            "unit1", "unit1_factor", "unit1_barcode", "unit1_usage",
+            "price_retail", "Price Currency", "Qty On Hand",
+            "Description", "allow_sale"
+        };
+        object?[] Row(long id, string code, string name, object cls) =>
+            [id, code, name, "Stock", cls, "Lenovo", "PCS", 1L,
+             "628200010001", "Sale", 2430m, "KWD", 0L, name, true];
+        var xlsx = WriteWorkbook(db.Root, headers,
+        [
+            Row(101, "10001", "Laptop Lenovo C230", 1L),
+            Row(102, "10002", "Laptop Lenovo T14", "1"),
+            Row(103, "10003", "Phone A", 2L),
+            Row(104, "10004", "Phone B", 2L),
+            Row(105, "10005", "Tablet A", 3L),
+            Row(106, "10006", "Tablet B", 3L)
+        ]);
+        var option = new DataExportOption("Items", "Item cards and directory", "items");
+        try
+        {
+            AppHost.Permissions.GrantAllCatalogPermissions("u1");
+            AppState.CurrentUser = new UserInfo { Id = "u1", Username = "admin", CompanyId = CompanyCode };
+            AppState.SetCompany(CompanyCode, "Step10 Co", "Step10 Co");
+
+            var result = await DataExportSvc.ImportExcelAsync(xlsx, option, CompanyCode);
+            Assert.Equal(6, result.UpsertedRows);
+
+            // Classes 1/2/3 now exist as canonical class cards.
+            Assert.Equal("1,2,3", db.Scalar(
+                "SELECT GROUP_CONCAT(group_code, ',') FROM (SELECT group_code FROM item_groups " +
+                $"WHERE company_id = '{CompanyCode}' AND kind = 'class' AND COALESCE(is_deleted,0) = 0 " +
+                "ORDER BY CAST(group_code AS INTEGER))"));
+            // Items are linked by class code.
+            Assert.Equal("1,1,2,2,3,3", db.Scalar(
+                "SELECT GROUP_CONCAT(class_code, ',') FROM (SELECT class_code FROM items " +
+                "WHERE item_id BETWEEN 101 AND 106 ORDER BY item_id)"));
+            // The directory grouping (class folder -> its items,
+            // ascending) returns the 3 classes with their items.
+            Assert.Equal("1:2,2:2,3:2", db.Scalar(
+                "SELECT GROUP_CONCAT(x, ',') FROM (SELECT g.group_code || ':' || COUNT(i.item_id) AS x " +
+                "FROM item_groups g JOIN items i ON i.company_id = g.company_id " +
+                "AND i.class_code = g.group_code AND COALESCE(i.is_deleted,0) = 0 " +
+                $"WHERE g.company_id = '{CompanyCode}' AND g.kind = 'class' " +
+                "AND COALESCE(g.is_deleted,0) = 0 GROUP BY g.group_code " +
+                "ORDER BY CAST(g.group_code AS INTEGER))"));
+
+            // Re-importing the same file finds the classes again.
+            await DataExportSvc.ImportExcelAsync(xlsx, option, CompanyCode);
+            Assert.Equal(3, db.ScalarLong(
+                "SELECT COUNT(*) FROM item_groups WHERE company_id = '" + CompanyCode +
+                "' AND kind = 'class' AND COALESCE(is_deleted,0) = 0"));
+
+            // A class NAME value creates/finds its class likewise.
+            var byName = WriteWorkbook(db.Root,
+                ["Cls Id", "Item No", "Name", "Items Group Code", "Class", "Unit1", "Unit1 Factor"],
+                [[107L, "10007", "Laptop HP", null, "laptop", "PCS", 1L],
+                 [108L, "10008", "Laptop Dell", null, "laptop", "PCS", 1L]]);
+            await DataExportSvc.ImportExcelAsync(byName, option, CompanyCode);
+            Assert.Equal("4", db.Scalar(
+                "SELECT group_code FROM item_groups WHERE company_id = '" + CompanyCode +
+                "' AND kind = 'class' AND group_name = 'laptop'"));
+            Assert.Equal("4,4", db.Scalar(
+                "SELECT GROUP_CONCAT(class_code, ',') FROM (SELECT class_code FROM items " +
+                "WHERE item_id IN (107, 108) ORDER BY item_id)"));
+
+            // Export: uniform Man Title-Case headers on the actual
+            // sheet (no snake_case mix), dynamic unit columns kept.
+            var model = await DataExportSvc.BuildExportModelAsync(
+                option, CompanyCode, "Step10 Co", "admin");
+            var labels = model.Columns.Select(c => model.Translate(c.HeaderTextKey)).ToList();
+            Assert.DoesNotContain(labels, h => h.Contains('_'));
+            Assert.Contains("Cls Id", labels);
+            Assert.Contains("Item No", labels);
+            Assert.Contains("Class", labels);
+            Assert.Contains("Unit1", labels);
+            Assert.Contains("Unit1 Factor", labels);
+            using var zip = new ZipArchive(
+                new MemoryStream(XptServ.RenderExcelBytes(model)), ZipArchiveMode.Read);
+            var sheetEntry = zip.GetEntry("xl/worksheets/sheet1.xml")!;
+            using var reader = new StreamReader(sheetEntry.Open());
+            var sheetXml = reader.ReadToEnd();
+            Assert.Contains("Cls Id", sheetXml);
+            Assert.Contains("Unit1 Factor", sheetXml);
+            Assert.DoesNotContain("item_id", sheetXml);
+            Assert.DoesNotContain("class_code", sheetXml);
+            Assert.DoesNotContain("unit1_factor", sheetXml);
+        }
+        finally { AppHost.Permissions.Clear(); }
+    }
+
     [Theory]
     [InlineData("is_stocked")]
     [InlineData("is_purchased")]

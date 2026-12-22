@@ -1519,6 +1519,14 @@
       ],
       "content": "066450CDF45D81FCE6050003EB6335727354B1781F9A47982EFE130B8D8FCE9F",
       "id": "192_item_group_kind.sql"
+    },
+    "193_purchase_return_condition_reason.sql": {
+      "accepted": [
+        "4035DC4FC3667A70B8B74A493C45E66A46BC6BF88326C7E945C30BF3235182C5",
+        "E7B7BC8E92F1ECFDD1B030DEEF5E833C34BDDB9FAA654BF33BD9E6DC2498033C"
+      ],
+      "content": "4035DC4FC3667A70B8B74A493C45E66A46BC6BF88326C7E945C30BF3235182C5",
+      "id": "193_purchase_return_condition_reason.sql"
     }
   },
   "sqlite": {
@@ -3017,6 +3025,14 @@
       ],
       "content": "CD0ACDB90B2EB9459E71544FF091A9D0CAD2CF73E20444A98FCD25FB6EB6487C",
       "id": "192_item_group_kind.sql"
+    },
+    "193_purchase_return_condition_reason.sql": {
+      "accepted": [
+        "74397B402D636F969BE90241D87F3DB9C2CFA97F43E31C4F0A5FDEB86CA1F90F",
+        "DDAA290C7B9A228FF3D9FAA58FE5BD92B048D42CA41E39F6AE008D92D0478A43"
+      ],
+      "content": "DDAA290C7B9A228FF3D9FAA58FE5BD92B048D42CA41E39F6AE008D92D0478A43",
+      "id": "193_purchase_return_condition_reason.sql"
     }
   }
 }

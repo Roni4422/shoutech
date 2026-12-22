@@ -1,5 +1,7 @@
 using System;
 using System.IO;
+using ShouTech.App.Services;
+using ShouTech.App.Views;
 using Xunit;
 
 namespace Kern.Tests;
@@ -70,6 +72,69 @@ public sealed class BtnFitT
         Assert.DoesNotContain("name_print_en", tax, StringComparison.Ordinal);
         var itemsPart = tax.Substring(tax.IndexOf("ResolveItem(", StringComparison.Ordinal));
         Assert.DoesNotContain("name_en", itemsPart, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("Save", "Save", true)]
+    [InlineData("Design", "Design", true)]
+    [InlineData("More", "More", true)]
+    [InlineData("Close", "Close", true)]
+    [InlineData("Refresh", "Refresh", true)]
+    [InlineData("+", null, false)]
+    [InlineData("<", null, false)]
+    [InlineData("\uE72C", "Refresh", false)]
+    [InlineData("First", "First", false)]
+    [InlineData("", "Save", false)]
+    [InlineData(null, "Save", false)]
+    public void SizableButtonText(string? text, string? segment, bool expected)
+        => Assert.Equal(expected, BaseWin.IsSizableButtonText(text, segment));
+
+    [Fact]
+    public void SizingRunsAfterOverflowAndOnLanguageChange()
+    {
+        var code = Read("app", "Views", "BaseWin.cs");
+        var load = code.IndexOf("ApplyButtonMinimum();", StringComparison.Ordinal);
+        var size = code.IndexOf("ApplyButtonSizing();", load, StringComparison.Ordinal);
+        Assert.True(load >= 0 && size > load);
+        Assert.Contains("FixedSizeButton", code);
+        Assert.Contains("button.Width <= 48", code);
+        // Language handler re-averages widths and state colors.
+        var lang = code.Substring(code.IndexOf("HookLanguageChanged", StringComparison.Ordinal));
+        Assert.Contains("ApplyButtonSizing();", lang);
+        Assert.Contains("ApplyMainButtonStates(CollectMainButtons());", lang);
+    }
+
+    [Fact]
+    public void NoLocalButtonPaddingOverrideInViews()
+    {
+        // Local Padding(14,0,14,0) defeated the central 14,4 button
+        // padding (Arabic vertical room); the implicit Button style
+        // supplies it, so no view may re-stamp the flat padding.
+        var root = FindRepoRoot();
+        foreach (var file in Directory.GetFiles(
+                     Path.Combine(root, "app", "Views"), "*.cs"))
+            Assert.DoesNotContain("Thickness(14, 0, 14, 0)",
+                File.ReadAllText(file), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void ArabicFieldAliasesAndGridRow()
+    {
+        var shell = Read("app", "SvcApp", "ShellContext.cs");
+        Assert.Contains(
+            "window.Resources[\"AppTextInputHeight\"] = arabic ? 24d : 22d;", shell);
+        Assert.Contains(
+            "window.Resources[\"AppComboBoxHeight\"] = arabic ? 24d : 22d;", shell);
+        Assert.Contains(
+            "window.Resources[\"FieldHeight\"] = arabic ? 24d : 22d;", shell);
+        Assert.Contains(
+            "window.Resources[\"TableRowHeight\"] = arabic ? 22d : 20d;", shell);
+        Assert.Equal(22, UiScaleMetrics.GridRowHeight(11, arabic: true));
+        Assert.Equal(20, UiScaleMetrics.GridRowHeight(11, arabic: false));
+        Assert.True(UiScaleMetrics.GridRowHeight(20, arabic: true) > 22);
+        var scale = Read("app", "SvcApp", "UiScaleSvc.cs");
+        Assert.Contains("GridRowHeight(gridFont, arabic)", scale);
+        Assert.Contains("GridRowHeight(parentGrid.FontSize, arabic)", scale);
     }
 
     private static string Read(params string[] parts)

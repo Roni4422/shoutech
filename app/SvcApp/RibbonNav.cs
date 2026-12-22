@@ -274,7 +274,9 @@ public static class RibbonNav
     {
         // DefManagerWin's ModeKey IS its SetKey, so the central policy
         // gives this the mode-aware matching ShowDef always did by hand.
-        Show(DefManagerWin.For(setKey), owner);
+        // Factory form: dedupe-before-construct — re-clicking an open
+        // definition set reactivates it without building a throwaway.
+        WindowActivator.Show(() => DefManagerWin.For(setKey), owner, setKey);
     }
 
     /// <summary>Step 11: all activation goes through the ONE central

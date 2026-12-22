@@ -153,6 +153,31 @@ public static class WindowActivator
     }
 
     /// <summary>
+    /// Dedupe-BEFORE-construct: when a visible same-(type, mode)
+    /// window exists it is reactivated and <paramref name="factory"/>
+    /// never runs — no throwaway constructor (DB loads, service
+    /// resolution) for a window that would only be discarded.
+    /// <paramref name="modeKey"/> is the requested mode (null for
+    /// single-mode windows); callers that know the mode up front
+    /// (definition sets, report kinds) pass it, the rest keep using
+    /// <see cref="Show(Window, Window)"/>.
+    /// </summary>
+    public static void Show<T>(Func<T> factory, Window? owner, string? modeKey = null)
+        where T : Window
+    {
+        if (TryActivateExisting<T>(modeKey))
+            return;
+        try
+        {
+            Show(factory(), owner);
+        }
+        catch (Exception ex)
+        {
+            AppHost.Errors.Report(ErrorCodes.NavigationFailed, ex, "WindowActivator.Show(factory)");
+        }
+    }
+
+    /// <summary>
     /// Activates a visible window of type <typeparamref name="T"/> whose
     /// ModeKey equals <paramref name="modeKey"/> (null for single-mode
     /// windows). For shell call sites that cache or scan for a window
@@ -161,13 +186,19 @@ public static class WindowActivator
     /// when an instance was activated.
     /// </summary>
     public static bool TryActivateExisting<T>(string? modeKey) where T : Window
+        => TryActivateExisting(typeof(T), modeKey);
+
+    /// <summary>Non-generic twin of <see cref="TryActivateExisting{T}"/>
+    /// for router call sites that hold the requested type/mode as data
+    /// (definition-set key, report factory type).</summary>
+    public static bool TryActivateExisting(Type windowType, string? modeKey)
     {
         try
         {
             foreach (Window w in System.Windows.Application.Current.Windows)
             {
-                if (w is T && w.IsVisible
-                    && WindowModePolicy.IsMatch(w.GetType(), WindowModePolicy.ModeKeyOf(w), typeof(T), modeKey))
+                if (w.IsVisible
+                    && WindowModePolicy.IsMatch(w.GetType(), WindowModePolicy.ModeKeyOf(w), windowType, modeKey))
                 {
                     w.Activate();
                     if (w.WindowState == WindowState.Minimized)

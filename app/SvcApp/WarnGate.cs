@@ -147,7 +147,7 @@ public static class WarnGate
             command.CommandText = """
                 SELECT rate FROM currency_rates
                 WHERE company_id=@company AND currency_code=@code
-                  AND rate_date<=@date AND is_deleted=0
+                  AND rate_date<=@date
                 ORDER BY rate_date DESC LIMIT 1;
                 """;
             Add(command, "@company", AppState.CurrentCompanyCode);

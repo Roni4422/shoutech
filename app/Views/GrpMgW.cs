@@ -340,6 +340,10 @@ public sealed class GroupManagerWin : BaseWin, IWindowMode
             _grid.Columns[2].Header = T("MasterCards.NameAr");
             _grid.Columns[3].Header = T("MasterCards.Active");
         }
+        // Parent combo rows render through GroupRow.ToString, which
+        // follows the UI language: rebuild so a live switch repaints.
+        if (_kind == GroupKind.Party && _rows.Count > 0)
+            RefreshParentOptions();
         RefreshLocalizedContent(Content as DependencyObject);
     }
 
@@ -382,7 +386,23 @@ public sealed class GroupManagerWin : BaseWin, IWindowMode
         public string PartyKind { get; set; } = PartyKinds.Customer;
         public Guid? ParentId { get; set; }
         public string ActiveText => IsActive ? "Yes" : "No";
-        public override string ToString() =>
-            string.IsNullOrWhiteSpace(Code) ? NameAr : Code + " - " + NameAr;
+
+        // Parent-combo display: code + name in the UI language
+        // (Arabic prefers NameAr, others NameEn, each falling back
+        // to the other) — never always Arabic.
+        public override string ToString()
+        {
+            var arabic = (App.CurrentLanguageCode ?? "en")
+                .StartsWith("ar", StringComparison.OrdinalIgnoreCase);
+            var name = arabic
+                ? (string.IsNullOrWhiteSpace(NameAr) ? NameEn : NameAr)
+                : (string.IsNullOrWhiteSpace(NameEn) ? NameAr : NameEn);
+            if (string.IsNullOrWhiteSpace(name))
+                return Code;
+            return string.IsNullOrWhiteSpace(Code)
+                || string.Equals(name.Trim(), Code.Trim(), StringComparison.OrdinalIgnoreCase)
+                ? name.Trim()
+                : Code + " - " + name.Trim();
+        }
     }
 }
