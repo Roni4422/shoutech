@@ -564,11 +564,11 @@ public sealed class BomWin : BaseWin
 
         var matches = _materialOptions.Where(option =>
             string.Equals(option.Code, query, StringComparison.OrdinalIgnoreCase)
-            || string.Equals(option.Name, query, StringComparison.CurrentCultureIgnoreCase)).ToList();
+            || string.Equals(option.Name, query, StringComparison.OrdinalIgnoreCase)).ToList();
         if (matches.Count == 0)
         {
             matches = _materialOptions.Where(option =>
-                (option.Name?.Contains(query, StringComparison.CurrentCultureIgnoreCase) ?? false)
+                (option.Name?.Contains(query, StringComparison.OrdinalIgnoreCase) ?? false)
                 || option.Code.Contains(query, StringComparison.OrdinalIgnoreCase)).ToList();
         }
 
