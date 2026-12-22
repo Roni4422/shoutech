@@ -265,19 +265,19 @@ public sealed class SalesReturnWin : BaseWin
             query => Task.Run<IReadOnlyList<MatRepo.MatLookupRec>>(
                 () => MatRepo.SearchLookup(query, 8)),
             material => $"{material.Name}  |  {material.Code}",
-            selected => ApplyWalkInMaterial(row, selected, editor),
+            selected => ApplyWalkInMaterial(row, selected.Id, selected.Code, selected.Name, editor),
             query => ContextSearch.Material(this, query, picked =>
             {
                 if (picked.Count > 0)
-                    ApplyWalkInMaterial(row, picked[0], editor);
+                    ApplyWalkInMaterial(row, picked[0].Id, picked[0].Code, picked[0].Name, editor);
             }));
     }
 
-    private static void ApplyWalkInMaterial(ReturnRow row, MatRepo.MatLookupRec selected, TextBox editor)
+    private static void ApplyWalkInMaterial(ReturnRow row, long materialId, string selectedCode, string selectedName, TextBox editor)
     {
-        var material = MatRepo.LoadById(selected.Id);
-        row.Code = material?.Code ?? selected.Code;
-        row.Description = material?.Name ?? selected.Name;
+        var material = MatRepo.LoadById(materialId);
+        row.Code = material?.Code ?? selectedCode;
+        row.Description = material?.Name ?? selectedName;
         if (material is not null)
             row.Unit = !string.IsNullOrWhiteSpace(material.SalesUnit)
                 ? material.SalesUnit
