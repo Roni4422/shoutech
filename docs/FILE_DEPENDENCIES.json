@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "f755fef67b9a8d4a4811481250363daf880c7a52",
+  "generated_from_commit": "c89986e197400be06f33f3f2d04ef02889d55c3a",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -1945,10 +1945,10 @@
     },
     {
       "path": "app/Views/BomWin.cs",
-      "bytes": 32064,
+      "bytes": 32050,
       "lines": 699,
-      "sha256": "2132a47a1072968f2f85fb1af84e8f88752b3e6e33642db26d2057ec49834e61",
-      "git_blob": "53fda321697aa43bbf283f243705d3583a2f5e1d",
+      "sha256": "b81f83baceb58edb5efb4acdb68f07146a2d6e91ad95ed8eda706ec8665f4c05",
+      "git_blob": "f459503bf39c302521cd8ebd6dab67392a853843",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Bill of Materials master (migration 058): the reusable, versioned recipe the ribbon's \"Manufacturing templates\" entry opens (sweep MFG-6 — it previously opened a blank production order). List + editor at the app standard: the header carries"
@@ -2745,10 +2745,10 @@
     },
     {
       "path": "app/Views/MfgWin.cs",
-      "bytes": 58543,
+      "bytes": 58529,
       "lines": 1240,
-      "sha256": "6f30b832c145b2800ac1ef7c509d70de10dd585f8b97e48d0c54229372532d08",
-      "git_blob": "af66d9c07aee25018c06bbac8829891f6d6d8c62",
+      "sha256": "34443002e9cc91f9ef0a480e155ed70b56734e9bc0d412ca8707f776eca10447",
+      "git_blob": "f622d44cacaf869890128cafb738bc6e311dd2a9",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Manufacturing order (RS-8 + staged workflow, migration 058). The header links a BOM (Fetch explodes it into the lines), planned start/end dates, a sales order, a cost center and split warehouses (source / WIP / target / scrap, defaulting fr"
@@ -4695,10 +4695,10 @@
     },
     {
       "path": "docs/FILE_DEPENDENCIES.json",
-      "bytes": 778967,
-      "lines": 18111,
-      "sha256": "8ca6cfb07cec363f9e84b774e18d63d37e01477747148fb79f7d8366b59e2881",
-      "git_blob": "7a58b8d6ee0c4d662c9e2347fadca51be8492ffa",
+      "bytes": 779047,
+      "lines": 18113,
+      "sha256": "44fac74a2bb31c3b7cdfd3e6d9efabcd20cfed0dba277b5fe16a35b7424c7bfd",
+      "git_blob": "8c5a703005f4ead71fce69f18657e434481968e1",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4707,8 +4707,8 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2671,
       "lines": 59,
-      "sha256": "3a46c63ee00e7829614d41137b3e957e3f7b9a0dd90267460a4d79e14aef5de8",
-      "git_blob": "c9b620901db44faac0ac541e341821a5408ebe70",
+      "sha256": "4842f9241fad7e695c48dfe6d4d182e90bf95e4a638a71b524d44ca19a9491fc",
+      "git_blob": "c0d93ab20047882abdc9a3866f5d7bd68d681b38",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
@@ -4717,18 +4717,18 @@
       "path": "docs/FILE_INDEX.md",
       "bytes": 266203,
       "lines": 1047,
-      "sha256": "6254fe24668f700dd567b33b1722ab90ef88c4329304e4e32baf8ad7048eb7e7",
-      "git_blob": "151aa8ed14a1fd43c18e8849f8a733b85dc7cc1b",
+      "sha256": "6ab78b27d66e8ae7437714517ed0e11429affce16e3cc9f89b6683cd2dbaec6d",
+      "git_blob": "6530061f617d62c417a006aa8326a4a02910b8d6",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
     },
     {
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
-      "bytes": 439598,
-      "lines": 14066,
-      "sha256": "083df0d63ce7e97ed3bb7d03ff2ee43de3b7df4c3d41f05be702e7981d9a9b6f",
-      "git_blob": "9f9622d548f9eaa15a9995c940dea6aec3ab29c5",
+      "bytes": 439652,
+      "lines": 14068,
+      "sha256": "3ce4a156a869d62c097da79dc85252043896d3ab734e3ae3b69cd0c7a88240ee",
+      "git_blob": "2d460dedf4d3d31f2bd8ca487fb1b7018bb08b2a",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
