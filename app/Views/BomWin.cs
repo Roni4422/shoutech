@@ -537,7 +537,7 @@ public sealed class BomWin : BaseWin
             query => Task.FromResult<IReadOnlyList<MfgMaterialOption>>(
                 _materialOptions
                     .Where(option =>
-                        (option.Name?.Contains(query, StringComparison.CurrentCultureIgnoreCase) ?? false)
+                        (option.Name?.Contains(query, StringComparison.OrdinalIgnoreCase) ?? false)
                         || option.Code.Contains(query, StringComparison.OrdinalIgnoreCase))
                     .OrderBy(option => option.Name, StringComparer.CurrentCultureIgnoreCase)
                     .Take(8)
