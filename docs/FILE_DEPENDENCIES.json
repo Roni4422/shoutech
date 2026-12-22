@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "569dc659b3dadbcf1453b14a80e25ee1d25e7dd2",
+  "generated_from_commit": "f755fef67b9a8d4a4811481250363daf880c7a52",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -1945,10 +1945,10 @@
     },
     {
       "path": "app/Views/BomWin.cs",
-      "bytes": 32071,
+      "bytes": 32064,
       "lines": 699,
-      "sha256": "f8619c4d85bf851f32c7c7a27104638cf87804ac418a289384300370f54ed729",
-      "git_blob": "f86ee60d1c23faca3da9f9be62853907bcc8e74e",
+      "sha256": "2132a47a1072968f2f85fb1af84e8f88752b3e6e33642db26d2057ec49834e61",
+      "git_blob": "53fda321697aa43bbf283f243705d3583a2f5e1d",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Bill of Materials master (migration 058): the reusable, versioned recipe the ribbon's \"Manufacturing templates\" entry opens (sweep MFG-6 — it previously opened a blank production order). List + editor at the app standard: the header carries"
@@ -2745,10 +2745,10 @@
     },
     {
       "path": "app/Views/MfgWin.cs",
-      "bytes": 58550,
+      "bytes": 58543,
       "lines": 1240,
-      "sha256": "19a6d076f235aa999a7a5c9b156ad117fb4a8c1b6fceba6e08f5e15252527dee",
-      "git_blob": "7c31d717502f55298e301aa100f218e04c7a1d77",
+      "sha256": "6f30b832c145b2800ac1ef7c509d70de10dd585f8b97e48d0c54229372532d08",
+      "git_blob": "af66d9c07aee25018c06bbac8829891f6d6d8c62",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Manufacturing order (RS-8 + staged workflow, migration 058). The header links a BOM (Fetch explodes it into the lines), planned start/end dates, a sales order, a cost center and split warehouses (source / WIP / target / scrap, defaulting fr"
@@ -3085,10 +3085,10 @@
     },
     {
       "path": "app/Views/PurRqW.cs",
-      "bytes": 30621,
-      "lines": 329,
-      "sha256": "c937c050c359aefd298f23371191d7966879719ebecd75849ef52e0c7bf88f43",
-      "git_blob": "78ec96591fc43e57b784e505d95cf61b31f04790",
+      "bytes": 30746,
+      "lines": 330,
+      "sha256": "31933e9357cccbd37a32c64c2fb82b7ee94a9d86dddd6875758eb1bf46eb3387",
+      "git_blob": "db148ca3df1c32c9adf89145ea9f423220244851",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Internal purchase request editor, sequential approvals, budget-checked submission, cancel/close lifecycle, and conversion to a linked purchase-order or request-for-quotation draft."
@@ -3305,10 +3305,10 @@
     },
     {
       "path": "app/Views/SalRtW.cs",
-      "bytes": 41591,
+      "bytes": 41684,
       "lines": 884,
-      "sha256": "bcd855c34a70d4e8f65e20196ad079df8b5c2f6e4ff77fd953f2823d61e98a52",
-      "git_blob": "6bc2549448a4d08ef4378f577d331b07b10e734f",
+      "sha256": "e1f155fb4aa541878826df36313de2486258815e28fc68ff14920cfb57d9ecf5",
+      "git_blob": "ff7ce473e67947cd1d365d75aa841237bdb217e8",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Creates a customer credit note (W6 completion): against a posted sales invoice (Part I path), against a posted uninvoiced delivery (1215 relief), or as an authorized no-invoice walk-in return (SALES.RETURN.APPROVE). Every return carries a m"
@@ -4695,10 +4695,10 @@
     },
     {
       "path": "docs/FILE_DEPENDENCIES.json",
-      "bytes": 779047,
-      "lines": 18113,
-      "sha256": "369cd9335d953c75e05cb1897feaf6d229cbe899c3ca319cf17765a5a9a6b1fa",
-      "git_blob": "30fddb533d9cc9fa186f2ac40264e302780804ff",
+      "bytes": 778967,
+      "lines": 18111,
+      "sha256": "8ca6cfb07cec363f9e84b774e18d63d37e01477747148fb79f7d8366b59e2881",
+      "git_blob": "7a58b8d6ee0c4d662c9e2347fadca51be8492ffa",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4707,8 +4707,8 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2671,
       "lines": 59,
-      "sha256": "9caace4238475ed962452ce2bae9dbf72785bb2decfe5f1479287879992b7674",
-      "git_blob": "5fd2d9c42ef4b169078761c5676d2b235f06c93f",
+      "sha256": "3a46c63ee00e7829614d41137b3e957e3f7b9a0dd90267460a4d79e14aef5de8",
+      "git_blob": "c9b620901db44faac0ac541e341821a5408ebe70",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
@@ -4717,18 +4717,18 @@
       "path": "docs/FILE_INDEX.md",
       "bytes": 266203,
       "lines": 1047,
-      "sha256": "1a4c6b55c78eb04514c80bdac4738dad238301e933485b738c98887aec42ac60",
-      "git_blob": "8aca9189ddac6f54556b0954097d139ce5f8c2ad",
+      "sha256": "6254fe24668f700dd567b33b1722ab90ef88c4329304e4e32baf8ad7048eb7e7",
+      "git_blob": "151aa8ed14a1fd43c18e8849f8a733b85dc7cc1b",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
     },
     {
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
-      "bytes": 437607,
-      "lines": 14002,
-      "sha256": "33f4d099daf7a1a3e3c0890327050767a99decef2400e000c850fcc457053b46",
-      "git_blob": "a1118a649613c10367f551d04dc303207c52759c",
+      "bytes": 439598,
+      "lines": 14066,
+      "sha256": "083df0d63ce7e97ed3bb7d03ff2ee43de3b7df4c3d41f05be702e7981d9a9b6f",
+      "git_blob": "9f9622d548f9eaa15a9995c940dea6aec3ab29c5",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -11880,6 +11880,7 @@
       "app/SvcApp/XptServ.cs",
       "app/Themes/ShMenu.xaml",
       "app/Themes/ShRibn.xaml",
+      "app/Themes/VisuId.xaml",
       "app/UsrPref.cs",
       "app/Views/AboutWin.cs",
       "app/Views/AbtWin.cs",
@@ -13829,6 +13830,7 @@
       "docs/FIELDS_TIGHTER_STUDY.md",
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md",
+      "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "docs/REFACTOR.md"
     ],
     "app/UsrPref.cs": [
