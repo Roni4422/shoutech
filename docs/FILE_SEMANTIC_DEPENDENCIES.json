@@ -1,6 +1,6 @@
 {
   "schema_version": 3,
-  "generated_from_commit": "d39f23da9b4d1e7aa75d01b5398fb9c7be5ffc68",
+  "generated_from_commit": "9506f72e3ac34e38b70863f9bd5e8c50186d8dac",
   "analyzer": "Roslyn C# semantic symbol binding, WPF XAML class/resource/source references, and local C/C\u002B\u002B include resolution",
   "scope": {
     "csharp_files": 539,
@@ -5645,11 +5645,6 @@
       "app/Themes/VisuId.xaml",
       "app/Views/DashVw.xaml.cs"
     ],
-    "app/Views/DatWin.xaml": [
-      "app/Themes/ShMenu.xaml",
-      "app/Themes/VisuId.xaml",
-      "app/Views/DatWin.xaml.cs"
-    ],
     "app/Views/FinStmtWin.xaml": [
       "app/Themes/VisuId.xaml",
       "app/Views/FinStmtWin.xaml.cs"
@@ -8236,7 +8231,6 @@
       "App.xaml",
       "app/Themes/ShRibn.xaml",
       "app/Views/BinWin.xaml",
-      "app/Views/DatWin.xaml",
       "app/Views/MWin.xaml"
     ],
     "app/Themes/ShRibn.xaml": [
@@ -8255,7 +8249,6 @@
       "app/Views/ColChW.xaml",
       "app/Views/ComWin.xaml",
       "app/Views/DashVw.xaml",
-      "app/Views/DatWin.xaml",
       "app/Views/FinStmtWin.xaml",
       "app/Views/ItemsGroupWin.xaml",
       "app/Views/Lang.xaml",
@@ -8775,7 +8768,6 @@
       "tests/Kern.Tests/MWinResT.cs"
     ],
     "app/Views/DatWin.xaml.cs": [
-      "app/Views/DatWin.xaml",
       "app/Views/MWin.xaml.cs",
       "app/Views/ToolsWin.cs"
     ],
@@ -11527,8 +11519,8 @@
     ]
   },
   "xaml_metrics": {
-    "xaml_class_links": 28,
-    "resource_key_links": 1176,
+    "xaml_class_links": 27,
+    "resource_key_links": 1116,
     "source_path_links": 0
   },
   "native_metrics": {
@@ -13890,16 +13882,6 @@
       "code_file": "app/Views/DashVw.xaml.cs",
       "code_files": [
         "app/Views/DashVw.xaml.cs"
-      ],
-      "linked": true
-    },
-    {
-      "xaml_file": "app/Views/DatWin.xaml",
-      "xaml_class": "ShouTech.App.Views.DatWin",
-      "root_element": "BaseWin",
-      "code_file": "app/Views/DatWin.xaml.cs",
-      "code_files": [
-        "app/Views/DatWin.xaml.cs"
       ],
       "linked": true
     },
