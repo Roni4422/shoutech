@@ -137,6 +137,8 @@ public sealed class FamT
         Assert.Contains(
             "ticket.CopyCount = setup.SeparateJobPerCopy ? 1 : Math.Max(1, setup.Copies);",
             printSet);
+        Assert.Contains(
+            "var jobs = setup.SeparateJobPerCopy ? setup.Copies : 1;", baseWin);
         Assert.DoesNotContain("for (var i = 0; i < setup.Copies; i++)", baseWin);
         var rpt = File.ReadAllText(Path.Combine(root, "app", "Views", "RptBase.cs"));
         Assert.Contains("_preview.IsEnabled = false;", rpt);
