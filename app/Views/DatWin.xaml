@@ -3,10 +3,10 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:local="clr-namespace:ShouTech.App.Views"
         Title="Data Import &amp; Export"
-        Width="900"
-        Height="700"
-        MinWidth="660"
-        MinHeight="360"
+        Width="1040"
+        Height="760"
+        MinWidth="860"
+        MinHeight="600"
         ResizeMode="CanResize"
         WindowStartupLocation="CenterOwner"
         FontFamily="{DynamicResource ShellChromeFontFamily}"
@@ -115,7 +115,13 @@
                         <Grid Margin="0,8,0,0">
                             <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
                             <TextBlock Style="{DynamicResource VisuTextBlockLabelStyle}" x:Name="ImportDatasetLabel" Grid.Column="0" Text="Dataset type" VerticalAlignment="Center" Margin="0,0,8,0"/>
-                            <ComboBox x:Name="ImportDatasetBox" Grid.Column="1" Style="{DynamicResource VisuComboBoxStyle}" Height="30" DisplayMemberPath="DisplayName" SelectionChanged="ImportDatasetBox_SelectionChanged"/>
+                            <ComboBox x:Name="ImportDatasetBox" Grid.Column="1" Style="{DynamicResource VisuComboBoxStyle}" Height="30" DisplayMemberPath="DisplayName" TextSearch.TextPath="DisplayName" IsTextSearchEnabled="True" MaxDropDownHeight="420" SelectionChanged="ImportDatasetBox_SelectionChanged">
+                                <ComboBox.ItemTemplate>
+                                    <DataTemplate>
+                                        <TextBlock Text="{Binding DisplayName}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
+                                    </DataTemplate>
+                                </ComboBox.ItemTemplate>
+                            </ComboBox>
                             <Button x:Name="TemplateButton" Grid.Column="2" Style="{DynamicResource VisuSecondaryButtonStyle}" Content="Download blank template" Height="30" Margin="8,0,0,0" Padding="10,3" Click="TemplateButton_Click"/>
                         </Grid>
                         <TextBlock x:Name="ImportHintText" Margin="0,6,0,0" TextWrapping="Wrap" Opacity="0.78" Text="Choose a file, review its detected columns, and save reusable import projects for repeat operations."/>
