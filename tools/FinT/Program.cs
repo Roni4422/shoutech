@@ -166,17 +166,20 @@ await FinStmtRepo.SaveAccountMappingAsync(rent.ToString(), "PL", "OPERATING", 1m
 
 var sale = await journal.CreateDraftAsync(companyId, new DateOnly(2026, 1, 10), "Sale", Actor,
     new[] { new JournalLineRequest(cash, 1000m, 0m), new JournalLineRequest(sales, 0m, 1000m) },
-    documentNumber: "JV-FIN-1");
+    documentNumber: "JV-FIN-1",
+    classificationRequest: new AccountingClassificationRequest(AccountingSourceKind.JournalVoucher, AccountingTransactionNature.Sale));
 await journal.PostAsync(sale, Actor);
 
 var rentEntry = await journal.CreateDraftAsync(companyId, new DateOnly(2026, 1, 11), "Rent", Actor,
     new[] { new JournalLineRequest(rent, 250m, 0m), new JournalLineRequest(cash, 0m, 250m) },
-    documentNumber: "JV-FIN-2");
+    documentNumber: "JV-FIN-2",
+    classificationRequest: new AccountingClassificationRequest(AccountingSourceKind.JournalVoucher, AccountingTransactionNature.OtherExpense));
 await journal.PostAsync(rentEntry, Actor);
 
 var feb = await journal.CreateDraftAsync(companyId, new DateOnly(2026, 2, 5), "Feb sale", Actor,
     new[] { new JournalLineRequest(cash, 400m, 0m), new JournalLineRequest(sales, 0m, 400m) },
-    documentNumber: "JV-FIN-3");
+    documentNumber: "JV-FIN-3",
+    classificationRequest: new AccountingClassificationRequest(AccountingSourceKind.JournalVoucher, AccountingTransactionNature.Sale));
 await journal.PostAsync(feb, Actor);
 await journal.ReverseAsync(feb, Actor);
 
