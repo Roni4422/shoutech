@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "c5d0e0048e73b92b186ac2a15a736afaf44d4856",
+  "generated_from_commit": "63bbb309d22d96a85705463dab1fc4e056e44907",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -5025,10 +5025,10 @@
     },
     {
       "path": "docs/FILE_DEPENDENCIES.json",
-      "bytes": 855122,
-      "lines": 19719,
-      "sha256": "5b317ef4b867c91bc4af916cf04555e7f15cfc7a08e9631c69fd9667c027eaae",
-      "git_blob": "5c48cfa397f0a58ef01beb8169c13bc93bfcb971",
+      "bytes": 856278,
+      "lines": 19747,
+      "sha256": "f5a99613a842dfdb57c2e9a289c834fc9d03948915ef3a493907ee074296ca3e",
+      "git_blob": "be6bb51de76649b81d1d422df0cc25cac891c063",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -5037,8 +5037,8 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2664,
       "lines": 59,
-      "sha256": "6aa153af374c433fb93fee19d0f8e056bc673bf95f532e54e5299aab929bd2ea",
-      "git_blob": "d5a3e9c06e31ed2818aabf791c77d54d368c0cb9",
+      "sha256": "0bb135882d95eea1fe44d9145b3b0bbcc2919f91213c89f77b27352a9736b65f",
+      "git_blob": "4dc99c043cbc7f73c46189bfabd395fb14156f3d",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
@@ -5047,8 +5047,8 @@
       "path": "docs/FILE_INDEX.md",
       "bytes": 296720,
       "lines": 1135,
-      "sha256": "86888cb673fad2814d034b3bccadd06aa9a5a0aef01a79e8c8c12e0ce0f5190a",
-      "git_blob": "a06419036032c812fc99b025601850560ecbf36d",
+      "sha256": "3c3df50c37d583e043a3a87d13644e9c6df96741c9f092e771a74f1613f40887",
+      "git_blob": "c7db0f4d7357b4c56a2331c78310f089e98d1e29",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
@@ -5057,8 +5057,8 @@
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "bytes": 450047,
       "lines": 14565,
-      "sha256": "580f19a3e0228420e6d9e6970401d808688ce086ccde554aadee7659c082202f",
-      "git_blob": "00a0b2b7ee3f188c75d53e6a1d4fd2d3446e0497",
+      "sha256": "0587c5e825ca4871b3e0407e75fa685fbd2660bed38db423aab610f69d49d0fa",
+      "git_blob": "c892f63ec81e394145dd26a04234e595dd4e91fc",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -8355,10 +8355,10 @@
     },
     {
       "path": "tests/Kern.Tests/FamT.cs",
-      "bytes": 17945,
-      "lines": 361,
-      "sha256": "6f7aee151b057a1b1474658c880ba781eccbd9d17cb50540d34f76bbcb4a37dd",
-      "git_blob": "fefd6c67739c774d98bdc197fb665a999a3f7ec8",
+      "bytes": 18156,
+      "lines": 365,
+      "sha256": "52066d4bedefbee0a897d62b3cb2b0890e9d91c9220db8ec8eca1a4004dffd41",
+      "git_blob": "9416e1d9823dbe7a4cb51a9c26d1df23975c3743",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Window-family uniformity guards (docs/FAMILY_CONSISTENCY.md): report windows inherit the family Silver tint from RptBase with no per-report override, and the voucher entry windows declare their essential purpose verbs so overflow never buri"
@@ -9115,10 +9115,10 @@
     },
     {
       "path": "tests/Kern.Tests/StlColT.cs",
-      "bytes": 10446,
+      "bytes": 10481,
       "lines": 261,
-      "sha256": "f0f6275e47d0f04dd7d2fd8dab24d0c6f465ef107f04e47f36e6ad1b86c1e822",
-      "git_blob": "bbd704c77e938330d580d2ca2ea6821163d01e74",
+      "sha256": "2ad6928c23c6d61e95a99e311219fd8a70ac021d4d89f5f76d3b985a9a25b63b",
+      "git_blob": "abc513eab4f7215e536ab44d5ac7a0253554b6d3",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Stale-column guards (data audit 2026-12-18): queries must name columns the migrated schema actually has — warehouses.warehouse_code (not code), currency_rates without is_deleted, companies.company_id/company_code (not id/code) — purchase re"
@@ -9185,10 +9185,10 @@
     },
     {
       "path": "tests/Kern.Tests/Unt1.cs",
-      "bytes": 50749,
-      "lines": 1010,
-      "sha256": "059c43ff268b52c36852ef1c94d0a4920d69ce7403e192c90a93b6ca594e265e",
-      "git_blob": "6508bfa0f7d113c984ceaaf0d899f94858ffd079",
+      "bytes": 50486,
+      "lines": 1008,
+      "sha256": "cf02e52b3162391c3706221086e07bc0964ec07e0407ab976b7198ab1cf94184",
+      "git_blob": "c43d458bedb80fe57f420f5eef26d75b3d904b2e",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Declares UnitTest1"
