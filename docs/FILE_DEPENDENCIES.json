@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "1183734f5c1fbb213388071856b5bf35e106dfff",
+  "generated_from_commit": "c5d0e0048e73b92b186ac2a15a736afaf44d4856",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -5025,10 +5025,10 @@
     },
     {
       "path": "docs/FILE_DEPENDENCIES.json",
-      "bytes": 852723,
-      "lines": 19679,
-      "sha256": "bde71ee85ab42f3b0bb1d351c039191d9d760cc38a862de28b0c5d93e7255e1e",
-      "git_blob": "48a8088589eddda77c3902e5b65eb1d50bd8a0fc",
+      "bytes": 855122,
+      "lines": 19719,
+      "sha256": "5b317ef4b867c91bc4af916cf04555e7f15cfc7a08e9631c69fd9667c027eaae",
+      "git_blob": "5c48cfa397f0a58ef01beb8169c13bc93bfcb971",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -5037,28 +5037,28 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2664,
       "lines": 59,
-      "sha256": "d53ff9a897125036282391da94c7e37823db56913353eb482694841622f3ec21",
-      "git_blob": "d68abdd239984ba2575fb928e7eb7ce038b379ff",
+      "sha256": "6aa153af374c433fb93fee19d0f8e056bc673bf95f532e54e5299aab929bd2ea",
+      "git_blob": "d5a3e9c06e31ed2818aabf791c77d54d368c0cb9",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
     },
     {
       "path": "docs/FILE_INDEX.md",
-      "bytes": 295345,
-      "lines": 1131,
-      "sha256": "f56ff14195e5f9604e90c73cf62d18d99fc209479f6a71438c2f158e208024c4",
-      "git_blob": "2401ccba1fd2acaabbde85144d9ce0d84ab9fd61",
+      "bytes": 296720,
+      "lines": 1135,
+      "sha256": "86888cb673fad2814d034b3bccadd06aa9a5a0aef01a79e8c8c12e0ce0f5190a",
+      "git_blob": "a06419036032c812fc99b025601850560ecbf36d",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
     },
     {
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
-      "bytes": 448992,
-      "lines": 14531,
-      "sha256": "8b39dc01c1853df11910b57f028ae9bdc058991f30ef6fc85b0daf443a823c7a",
-      "git_blob": "4a2bf9da64649e9f5c0b31b59ce4dcaa23baf296",
+      "bytes": 450047,
+      "lines": 14565,
+      "sha256": "580f19a3e0228420e6d9e6970401d808688ce086ccde554aadee7659c082202f",
+      "git_blob": "00a0b2b7ee3f188c75d53e6a1d4fd2d3446e0497",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -8565,10 +8565,10 @@
     },
     {
       "path": "tests/Kern.Tests/MenuCrmRptToolsT.cs",
-      "bytes": 5748,
-      "lines": 135,
-      "sha256": "fffb5bdd8f91999c42ef645c277fe638240ab4b5dcf6146ed2d1c87357baf912",
-      "git_blob": "e7816b753a3a5d0d2003f9a5c2369694543720d8",
+      "bytes": 5918,
+      "lines": 138,
+      "sha256": "789d2be7bece9a6e8b654ff4f983b48e37803d25504752b4096050d1ff227cc3",
+      "git_blob": "967b3320d558d1136c8a2765b9556d97c21a2be1",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Menu audit (CRM/Services + Reports + Tools/Options tabs, 2026-12-16): every ribbon entry in scope dispatches to a real window/action, report windows carry a bottom Close button and Enter-to-search filters, and grid search reads dictionary-b"
@@ -11227,6 +11227,8 @@
       "dba/mig/source/191_pos_term_touch_fields_items.sqlite.sql",
       "dba/mig/source/192_inventory_settlement.postgresql.sql",
       "dba/mig/source/192_inventory_settlement.sqlite.sql",
+      "dba/mig/source/193_purchase_return_condition_reason.postgresql.sql",
+      "dba/mig/source/193_purchase_return_condition_reason.sqlite.sql",
       "dba/mig/sqlite/acc.sql",
       "dba/mig/sqlite/card.sql",
       "dba/mig/sqlite/hr.sql",
@@ -11613,6 +11615,7 @@
       "tests/Kern.Tests/ChBkT.cs",
       "tests/Kern.Tests/ChMfT.cs",
       "tests/Kern.Tests/CmbDispT.cs",
+      "tests/Kern.Tests/CmbSrchRtrT.cs",
       "tests/Kern.Tests/CoaFxT.cs",
       "tests/Kern.Tests/CoaUnT.cs",
       "tests/Kern.Tests/CommT.cs",
@@ -11704,6 +11707,7 @@
       "tests/Kern.Tests/SchMgT.cs",
       "tests/Kern.Tests/ScnQtyT.cs",
       "tests/Kern.Tests/StiRtT.cs",
+      "tests/Kern.Tests/StlColT.cs",
       "tests/Kern.Tests/StlT.cs",
       "tests/Kern.Tests/TaxEgT.cs",
       "tests/Kern.Tests/TreeHierarchyTests.cs",
@@ -12253,6 +12257,8 @@
       "dba/mig/source/191_pos_term_touch_fields_items.sqlite.sql",
       "dba/mig/source/192_inventory_settlement.postgresql.sql",
       "dba/mig/source/192_inventory_settlement.sqlite.sql",
+      "dba/mig/source/193_purchase_return_condition_reason.postgresql.sql",
+      "dba/mig/source/193_purchase_return_condition_reason.sqlite.sql",
       "dba/mig/sqlite/acc.sql",
       "dba/mig/sqlite/card.sql",
       "dba/mig/sqlite/hr.sql",
@@ -12639,6 +12645,7 @@
       "tests/Kern.Tests/ChBkT.cs",
       "tests/Kern.Tests/ChMfT.cs",
       "tests/Kern.Tests/CmbDispT.cs",
+      "tests/Kern.Tests/CmbSrchRtrT.cs",
       "tests/Kern.Tests/CoaFxT.cs",
       "tests/Kern.Tests/CoaUnT.cs",
       "tests/Kern.Tests/CommT.cs",
@@ -12730,6 +12737,7 @@
       "tests/Kern.Tests/SchMgT.cs",
       "tests/Kern.Tests/ScnQtyT.cs",
       "tests/Kern.Tests/StiRtT.cs",
+      "tests/Kern.Tests/StlColT.cs",
       "tests/Kern.Tests/StlT.cs",
       "tests/Kern.Tests/TaxEgT.cs",
       "tests/Kern.Tests/TreeHierarchyTests.cs",
@@ -13326,6 +13334,7 @@
       "tests/Kern.Tests/BcdT.cs",
       "tests/Kern.Tests/BdGdT.cs",
       "tests/Kern.Tests/BsCcyT.cs",
+      "tests/Kern.Tests/BtnFitT.cs",
       "tests/Kern.Tests/BtSerT.cs",
       "tests/Kern.Tests/CfgNotT.cs",
       "tests/Kern.Tests/ChBkT.cs",
@@ -13412,6 +13421,7 @@
       "tests/Kern.Tests/SchMgT.cs",
       "tests/Kern.Tests/ScnQtyT.cs",
       "tests/Kern.Tests/StiRtT.cs",
+      "tests/Kern.Tests/StlColT.cs",
       "tests/Kern.Tests/StlT.cs",
       "tests/Kern.Tests/TaxEgT.cs",
       "tests/Kern.Tests/TreeHierarchyTests.cs",
@@ -16515,6 +16525,14 @@
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md"
     ],
+    "dba/mig/source/193_purchase_return_condition_reason.postgresql.sql": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md"
+    ],
+    "dba/mig/source/193_purchase_return_condition_reason.sqlite.sql": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md"
+    ],
     "dba/mig/sqlite/acc.sql": [
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md"
@@ -18589,7 +18607,8 @@
     ],
     "tests/Kern.Tests/BtnFitT.cs": [
       "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md"
+      "docs/FILE_INDEX.md",
+      "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "tests/Kern.Tests/CfgNotT.cs": [
       "docs/EULA_TEMPLATE.md",
@@ -18614,6 +18633,10 @@
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
+    ],
+    "tests/Kern.Tests/CmbSrchRtrT.cs": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md"
     ],
     "tests/Kern.Tests/CoaFxT.cs": [
       "docs/FILE_DEPENDENCIES.json",
@@ -19121,6 +19144,11 @@
       "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "tools/engcheck.py"
+    ],
+    "tests/Kern.Tests/StlColT.cs": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md",
+      "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "tests/Kern.Tests/StlT.cs": [
       "docs/FILE_DEPENDENCIES.json",
