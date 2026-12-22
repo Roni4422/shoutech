@@ -131,8 +131,12 @@ public sealed class FamT
             baseWin.Replace("\r\n", "\n"));
         Assert.Contains("CreateMainButton(\"Refresh\", null)", baseWin);
         // Preview copies: ticket CopyCount OR loop, never both.
+        // The ticket side lives in PrintSetSvc.ApplyPageSetup.
+        var printSet = File.ReadAllText(Path.Combine(
+            root, "app", "SvcApp", "PrintSetSvc.cs"));
         Assert.Contains(
-            "var jobs = setup.SeparateJobPerCopy ? setup.Copies : 1;", baseWin);
+            "ticket.CopyCount = setup.SeparateJobPerCopy ? 1 : Math.Max(1, setup.Copies);",
+            printSet);
         Assert.DoesNotContain("for (var i = 0; i < setup.Copies; i++)", baseWin);
         var rpt = File.ReadAllText(Path.Combine(root, "app", "Views", "RptBase.cs"));
         Assert.Contains("_preview.IsEnabled = false;", rpt);
