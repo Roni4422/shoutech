@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "f8ccdd0a8336425b16483b335ceb54b7288a187f",
+  "generated_from_commit": "d39f23da9b4d1e7aa75d01b5398fb9c7be5ffc68",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -2295,10 +2295,10 @@
     },
     {
       "path": "app/Views/DatWin.xaml",
-      "bytes": 27048,
-      "lines": 323,
-      "sha256": "e9f4f016cd5897cc93a2f73a7dc9f8ad0e12a81e3c817ca678527e931588341e",
-      "git_blob": "a309cee843a413090b37683794d3db0e44657aaf",
+      "bytes": 27536,
+      "lines": 329,
+      "sha256": "3130e3c9991169c3f4d0187e6a9ef2174fbe275aaca220059d5b9907e1092856",
+      "git_blob": "dbfde0dc176774e754a8538ec831a8df36ce1877",
       "role": "WPF UI or resource markup",
       "area": "WPF windows, pages and module views",
       "description": "WPF markup for ShouTech.App.Views.DatWin"
@@ -4697,8 +4697,8 @@
       "path": "docs/FILE_DEPENDENCIES.json",
       "bytes": 779047,
       "lines": 18113,
-      "sha256": "ae246909eaa493fef95dc26c4987ca95c309b95f5889e2ed61b80691126a43cf",
-      "git_blob": "fd6eaf21e3ee1d1ce527b760a34e33848372c464",
+      "sha256": "690f17b6920094f55b79c1eca88578af0ffe26132f587097e13dfe5f353ee5a1",
+      "git_blob": "b77e5d3274418f6fbe4a5c21dbddc877ffbbc242",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4707,8 +4707,8 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2671,
       "lines": 59,
-      "sha256": "af9eb99c209118d1631b5a80b0903f42e309f37d73c22dc9b3d34b06782d7632",
-      "git_blob": "cc7b1844543e635d607507576d1be106fa678af2",
+      "sha256": "467a50f9a8fa2a2cef4d51286f751f7baca5eba6f854c3739c9dcc3b9c1289c9",
+      "git_blob": "21a8847de8e49d1fb8a48da5fe99e89c33a29f41",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
@@ -4717,18 +4717,18 @@
       "path": "docs/FILE_INDEX.md",
       "bytes": 266203,
       "lines": 1047,
-      "sha256": "930aece9e097662a389cbb7b0fbf215d314b09cc0bd9cf121cb4cde45cae6cb6",
-      "git_blob": "0b944611170e554ea06a9a9eb61595060e738d30",
+      "sha256": "ad2bba85cf23268a017ef95bb5ca040f0c86b7543c463f78b09805f719a08da0",
+      "git_blob": "e8b648d3cd1a5e633307ea9e4bd8f366e2d06ea4",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
     },
     {
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
-      "bytes": 439652,
-      "lines": 14068,
-      "sha256": "703d9914cc5d42915be35fee66c214bc89bf670261de23d01cd06899de16e37b",
-      "git_blob": "5f54ee6821d72f82c8ecb130f98c2c541cff05e3",
+      "bytes": 439736,
+      "lines": 14070,
+      "sha256": "32551a834c48a71ba589df8ba6611967b538cf51c85e6d4eb60856519536ee07",
+      "git_blob": "7067f75cb47e63ef6801abf245573a590bf817cb",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
