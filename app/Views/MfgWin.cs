@@ -544,11 +544,11 @@ public sealed class MfgWin : BaseWin
 
         var exact = _materialOptions.Where(option =>
             string.Equals(option.Code, query, StringComparison.OrdinalIgnoreCase)
-            || string.Equals(option.Name, query, StringComparison.CurrentCultureIgnoreCase)).ToList();
+            || string.Equals(option.Name, query, StringComparison.OrdinalIgnoreCase)).ToList();
         var matches = exact.Count > 0
             ? exact
             : _materialOptions.Where(option =>
-                (option.Name?.Contains(query, StringComparison.CurrentCultureIgnoreCase) ?? false)
+                (option.Name?.Contains(query, StringComparison.OrdinalIgnoreCase) ?? false)
                 || option.Code.Contains(query, StringComparison.OrdinalIgnoreCase)).ToList();
 
         if (matches.Count == 1)
