@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "c89986e197400be06f33f3f2d04ef02889d55c3a",
+  "generated_from_commit": "f8ccdd0a8336425b16483b335ceb54b7288a187f",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -1855,10 +1855,10 @@
     },
     {
       "path": "app/Views/BaseWin.cs",
-      "bytes": 96210,
+      "bytes": 96199,
       "lines": 2300,
-      "sha256": "95ba4b0abc200bec9d691c3c7f0f5be5e1d10d327fa791577a53a3513a01234f",
-      "git_blob": "51f406fcbaa41667fa3f1302d1b213e6fb89c946",
+      "sha256": "45728f01e68b84c257a16ec44fa2f5ff54123f720153c704be5c88c5aba98d9e",
+      "git_blob": "65713890bac46d30b26e1cf6c68e57d4d102d60f",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "The main ERP shell uses RibbonWindow, so it shares the same shell-context contract through this specialized root while remaining in the BaseWin source."
@@ -4697,8 +4697,8 @@
       "path": "docs/FILE_DEPENDENCIES.json",
       "bytes": 779047,
       "lines": 18113,
-      "sha256": "44fac74a2bb31c3b7cdfd3e6d9efabcd20cfed0dba277b5fe16a35b7424c7bfd",
-      "git_blob": "8c5a703005f4ead71fce69f18657e434481968e1",
+      "sha256": "ae246909eaa493fef95dc26c4987ca95c309b95f5889e2ed61b80691126a43cf",
+      "git_blob": "fd6eaf21e3ee1d1ce527b760a34e33848372c464",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4707,8 +4707,8 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2671,
       "lines": 59,
-      "sha256": "4842f9241fad7e695c48dfe6d4d182e90bf95e4a638a71b524d44ca19a9491fc",
-      "git_blob": "c0d93ab20047882abdc9a3866f5d7bd68d681b38",
+      "sha256": "af9eb99c209118d1631b5a80b0903f42e309f37d73c22dc9b3d34b06782d7632",
+      "git_blob": "cc7b1844543e635d607507576d1be106fa678af2",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
@@ -4717,8 +4717,8 @@
       "path": "docs/FILE_INDEX.md",
       "bytes": 266203,
       "lines": 1047,
-      "sha256": "6ab78b27d66e8ae7437714517ed0e11429affce16e3cc9f89b6683cd2dbaec6d",
-      "git_blob": "6530061f617d62c417a006aa8326a4a02910b8d6",
+      "sha256": "930aece9e097662a389cbb7b0fbf215d314b09cc0bd9cf121cb4cde45cae6cb6",
+      "git_blob": "0b944611170e554ea06a9a9eb61595060e738d30",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
@@ -4727,8 +4727,8 @@
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "bytes": 439652,
       "lines": 14068,
-      "sha256": "3ce4a156a869d62c097da79dc85252043896d3ab734e3ae3b69cd0c7a88240ee",
-      "git_blob": "2d460dedf4d3d31f2bd8ca487fb1b7018bb08b2a",
+      "sha256": "703d9914cc5d42915be35fee66c214bc89bf670261de23d01cd06899de16e37b",
+      "git_blob": "5f54ee6821d72f82c8ecb130f98c2c541cff05e3",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -8635,10 +8635,10 @@
     },
     {
       "path": "tools/FinT/Program.cs",
-      "bytes": 21633,
-      "lines": 342,
-      "sha256": "25ad12e90014c7c93d6844a807f147576e0926d98fd59a585832f73074fd7e26",
-      "git_blob": "82bf506bab166b8cc8260c5fe0c0a359308e6635",
+      "bytes": 22049,
+      "lines": 345,
+      "sha256": "54ca1fbcb2d3f9a7892fdc7b588798d03980c3bf1b4d2609dc20ea4216c25f05",
+      "git_blob": "869ad8d7526d64f0d425e9a61c4b2669625577f0",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Developer tooling, migration runner and verification harnesses",
       "description": "C# implementation; no XML summary or top-level type declaration detected"
