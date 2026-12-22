@@ -7,6 +7,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Data;
 using ShouTech.App.Services;
+using ShouTech.App.Interaction;
 using ShouTech.Domain;
 using ShouTech.Domain.Entities;
 using ShouTech.Domain.Interfaces;
@@ -119,20 +120,20 @@ public sealed class PurchaseRequisitionWin : BaseWin
             query => Task.Run<IReadOnlyList<MatRepo.MatLookupRec>>(
                 () => MatRepo.SearchLookup(query, 8)),
             material => $"{material.Name}  |  {material.Code}",
-            selected => ApplyMaterialToLine(line, selected, editor),
+            selected => ApplyMaterialToLine(line, selected.Id, selected.Code, selected.Name, editor),
             query => ContextSearch.Material(this, query, picked =>
             {
                 if (picked.Count > 0)
-                    ApplyMaterialToLine(line, picked[0], editor);
+                    ApplyMaterialToLine(line, picked[0].Id, picked[0].Code, picked[0].Name, editor);
             }));
     }
 
-    private static void ApplyMaterialToLine(LineVm line, MatRepo.MatLookupRec selected, TextBox editor)
+    private static void ApplyMaterialToLine(LineVm line, long materialId, string selectedCode, string selectedName, TextBox editor)
     {
-        var material = MatRepo.LoadById(selected.Id);
-        line.MaterialId = selected.Id.ToString(CultureInfo.InvariantCulture);
-        line.MaterialCode = material?.Code ?? selected.Code;
-        line.Description = material?.Name ?? selected.Name;
+        var material = MatRepo.LoadById(materialId);
+        line.MaterialId = materialId.ToString(CultureInfo.InvariantCulture);
+        line.MaterialCode = material?.Code ?? selectedCode;
+        line.Description = material?.Name ?? selectedName;
         if (material is not null)
         {
             line.Unit = !string.IsNullOrWhiteSpace(material.PurchaseUnit)
