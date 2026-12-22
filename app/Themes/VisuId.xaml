@@ -2364,6 +2364,14 @@
         <Setter Property="EnableRowVirtualization" Value="True"/>
         <Setter Property="EnableColumnVirtualization" Value="True"/>
 
+        <Style.Triggers>
+            <!-- Editable schedules behave as spreadsheet cells. Read-only
+                 reports keep their existing browse/row selection contract. -->
+            <Trigger Property="IsReadOnly" Value="False">
+                <Setter Property="SelectionUnit" Value="Cell"/>
+                <Setter Property="SelectionMode" Value="Extended"/>
+            </Trigger>
+        </Style.Triggers>
     </Style>
 
     <!-- Column resize grippers for the header template below.
@@ -4736,11 +4744,3 @@
     </Style>
 
 </ResourceDictionary>
-        <Style.Triggers>
-            <!-- Editable schedules behave as spreadsheet cells. Read-only
-                 reports keep their existing browse/row selection contract. -->
-            <Trigger Property="IsReadOnly" Value="False">
-                <Setter Property="SelectionUnit" Value="Cell"/>
-                <Setter Property="SelectionMode" Value="Extended"/>
-            </Trigger>
-        </Style.Triggers>
