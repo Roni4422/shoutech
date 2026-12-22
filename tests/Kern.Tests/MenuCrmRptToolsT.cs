@@ -33,7 +33,10 @@ public sealed class MenuCrmRptToolsT
         var xaml = Read("app", "Views", "MWin.xaml");
         var dispatch = Read("app", "SvcApp", "RibbonNav.cs")
             + Read("app", "SvcApp", "RptNav.cs")
-            + Read("app", "Views", "MWin.xaml.cs");
+            + Read("app", "Views", "MWin.xaml.cs")
+            // OnRibbonButtonClickCore falls back to
+            // MainShVM.HandleRibbonAction (e.g. Tools.Backup).
+            + Read("app", "VwMdl", "MainShVM.cs");
 
         string Tab(string name)
         {
