@@ -2993,8 +2993,13 @@ public abstract class BaseWin : Window
                 PrintSetSvc.ApplyDefaultPrinter(dialog);
                 PrintSetSvc.ApplyPageSetup(dialog, setup);
                 if (dialog.ShowDialog() == true)
-                    for (var i = 0; i < setup.Copies; i++)
+                {
+                    // Ticket carries Copies unless separate jobs;
+                    // looping Copies on top would square the count.
+                    var jobs = setup.SeparateJobPerCopy ? setup.Copies : 1;
+                    for (var i = 0; i < jobs; i++)
                         dialog.PrintDocument(BuildDocument().DocumentPaginator, Title);
+                }
             });
             print.Tag = "Common.Print";
             var bar = new WrapPanel { Margin = new Thickness(4) };
