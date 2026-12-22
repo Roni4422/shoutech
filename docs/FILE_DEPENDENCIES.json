@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "1e6e37ad0249a35486617327df67dd38bd3ce0f9",
+  "generated_from_commit": "569dc659b3dadbcf1453b14a80e25ee1d25e7dd2",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -1705,10 +1705,10 @@
     },
     {
       "path": "app/Themes/VisuId.xaml",
-      "bytes": 243414,
+      "bytes": 243412,
       "lines": 4746,
-      "sha256": "a16e0a2a4dc7cbc0d8e7915c8fe809ac97fe4234c2075592d54edb753fb11afc",
-      "git_blob": "8f3147e3711ec3634c55b72ba37d10ab0883414e",
+      "sha256": "5e41e6e16f44786f1a5ce96da18a2d1407cfb5dacea8a2dae8989bc271d8d0fe",
+      "git_blob": "61f44c426426d402ddda32fede8995a0d3aea795",
       "role": "WPF UI or resource markup",
       "area": "Shared WPF styles, templates and visual themes",
       "description": "WPF UI or resource markup"
@@ -4697,8 +4697,8 @@
       "path": "docs/FILE_DEPENDENCIES.json",
       "bytes": 779047,
       "lines": 18113,
-      "sha256": "79d0b3e18f9c786ca3547329898dec241b7d9c27fbd437822920e4c77e37ac16",
-      "git_blob": "3954e2aea5c2a345f82b2e9c6acce14515ea3b88",
+      "sha256": "369cd9335d953c75e05cb1897feaf6d229cbe899c3ca319cf17765a5a9a6b1fa",
+      "git_blob": "30fddb533d9cc9fa186f2ac40264e302780804ff",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4707,8 +4707,8 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2671,
       "lines": 59,
-      "sha256": "050f7f02fcf888529892a6642783b1e96b798352d4db95f5c3bf0036483e7dae",
-      "git_blob": "80e678a0e7b2dd313b4e116f204efb31ef09b70c",
+      "sha256": "9caace4238475ed962452ce2bae9dbf72785bb2decfe5f1479287879992b7674",
+      "git_blob": "5fd2d9c42ef4b169078761c5676d2b235f06c93f",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
@@ -4717,18 +4717,18 @@
       "path": "docs/FILE_INDEX.md",
       "bytes": 266203,
       "lines": 1047,
-      "sha256": "59db197a50f1160a2d8966e5923f13c755a98f1b5b6ee0babd06db8e6afc8d20",
-      "git_blob": "232fbde547094383852634c5138c0afc14986c03",
+      "sha256": "1a4c6b55c78eb04514c80bdac4738dad238301e933485b738c98887aec42ac60",
+      "git_blob": "8aca9189ddac6f54556b0954097d139ce5f8c2ad",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
     },
     {
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
-      "bytes": 439598,
-      "lines": 14066,
-      "sha256": "231d7b5d808715d6b2b300ebbe975eca9baae1742ed6a992fe1cb9c2caa603fa",
-      "git_blob": "2b67d2a5e298322f428762b0cce2d8e5537a2b63",
+      "bytes": 437607,
+      "lines": 14002,
+      "sha256": "33f4d099daf7a1a3e3c0890327050767a99decef2400e000c850fcc457053b46",
+      "git_blob": "a1118a649613c10367f551d04dc303207c52759c",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -11880,7 +11880,6 @@
       "app/SvcApp/XptServ.cs",
       "app/Themes/ShMenu.xaml",
       "app/Themes/ShRibn.xaml",
-      "app/Themes/VisuId.xaml",
       "app/UsrPref.cs",
       "app/Views/AboutWin.cs",
       "app/Views/AbtWin.cs",
@@ -13830,7 +13829,6 @@
       "docs/FIELDS_TIGHTER_STUDY.md",
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md",
-      "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "docs/REFACTOR.md"
     ],
     "app/UsrPref.cs": [
