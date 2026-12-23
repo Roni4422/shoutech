@@ -315,7 +315,8 @@
     "ID": "ID",
     "Select": "Select",
     "SelectRecord": "Select a record first.",
-    "Design": "Design"
+    "Design": "Design",
+    "Advanced": "Advanced"
   },
   "CompanySelection": {
     "Hint": "Select a company to continue to sign in",

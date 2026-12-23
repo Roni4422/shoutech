@@ -1514,7 +1514,8 @@
     "ID": "Kimlik",
     "Select": "Seç",
     "SelectRecord": "Önce bir kayıt seçin.",
-    "Design": "Tasarım"
+    "Design": "Tasarım",
+    "Advanced": "Gelişmiş"
   },
   "Shell": {
     "ThemeDark": "Karanlık Mod",

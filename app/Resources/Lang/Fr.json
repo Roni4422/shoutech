@@ -1514,7 +1514,8 @@
     "ID": "ID",
     "Select": "Sélectionner",
     "SelectRecord": "Sélectionnez d’abord un enregistrement.",
-    "Design": "Concevoir"
+    "Design": "Concevoir",
+    "Advanced": "Avancé"
   },
   "Shell": {
     "ThemeDark": "Mode Sombre",

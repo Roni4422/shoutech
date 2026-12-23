@@ -1515,7 +1515,8 @@
     "ID": "المعرف",
     "Select": "اختيار",
     "SelectRecord": "اختر سجلاً أولاً.",
-    "Design": "تصميم"
+    "Design": "تصميم",
+    "Advanced": "متقدم"
   },
   "Shell": {
     "ThemeDark": "الوضع الليلي",
