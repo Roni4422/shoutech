@@ -1265,22 +1265,29 @@ public static class TaxSvc
     /// labels of the embedded weight. With neither, the input is
     /// returned unchanged with no quantity.
     /// </summary>
-    public static (string Code, decimal? Qty) ParseScan(string text)
+    public static (string Code, decimal? Qty, decimal? EmbeddedTotal) ParseScan(string text)
     {
-        if (string.IsNullOrWhiteSpace(text)) return (text, null);
+        if (string.IsNullOrWhiteSpace(text)) return (text, null, null);
         var hasPrefix = TryParseQuantityPrefix(text, out var prefixedCode, out var prefixQty);
         var candidate = hasPrefix ? prefixedCode : text;
         try
         {
             var template = BcdTplSvc.Load();
-            if (template is not null && template.TryParse(candidate, out var code, out var weight))
-                return (code, hasPrefix ? prefixQty * weight : weight);
+            if (template is not null && template.TryParse(candidate, out var code, out var value))
+            {
+                // Price-embedded: printed total stays the line total
+                // exactly (qty 1 per label, price = embedded total,
+                // no second rounding). Weight: qty = embedded weight.
+                if (template.Mode == "Price")
+                    return (code, hasPrefix ? prefixQty : 1m, value);
+                return (code, hasPrefix ? prefixQty * value : value, null);
+            }
         }
         catch (Exception ex)
         {
             AppHost.Errors.Report(ErrorCodes.NonFatalInternalFailure, ex, "TaxSvc.ParseScan");
         }
-        return hasPrefix ? (candidate, prefixQty) : (text, null);
+        return hasPrefix ? (candidate, prefixQty, null) : (text, null, null);
     }
 
     /// typed text instead of guessing. Same predicates as

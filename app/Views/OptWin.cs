@@ -167,6 +167,8 @@ public sealed class OptWin : BaseWin
     // that runs the real parser — our layout, not a copy of the
     // benchmark's free segment grid.
     private readonly CheckBox _chkBcdActive = new();
+    private readonly CheckBox _chkBcdPriceMode = new();
+    private readonly CheckBox _chkBcdCheckDigit = new();
     private readonly TextBox _txtBcdPrefix = new();
     private readonly TextBox _txtBcdTotal = new();
     private readonly TextBox _txtBcdCodeStart = new();
@@ -601,6 +603,8 @@ public sealed class OptWin : BaseWin
         var barcode = BeginSection("Options.BarcodeSection", "Options.ScopeCompany");
         _barcodeSection = _sectionPanels.Count - 1;
         AddCheck(barcode, _chkBcdActive, "Options.BcdActive");
+        AddCheck(barcode, _chkBcdPriceMode, "Options.BcdPriceMode");
+        AddCheck(barcode, _chkBcdCheckDigit, "Options.BcdCheckDigit");
         AddField(barcode, "Options.BcdPrefix", _txtBcdPrefix);
         AddField(barcode, "Options.BcdTotalLength", _txtBcdTotal);
         AddSegmentRow(barcode, "Options.BcdCodeSegment", _txtBcdCodeStart, _txtBcdCodeLen);
@@ -1324,6 +1328,8 @@ public sealed class OptWin : BaseWin
         {
             var row = BcdTplSvc.LoadRow();
             _chkBcdActive.IsChecked = row?.Active ?? false;
+            _chkBcdPriceMode.IsChecked = row?.Template.Mode == "Price";
+            _chkBcdCheckDigit.IsChecked = row?.Template.CheckDigit ?? false;
             if (row is { } stored)
             {
                 _txtBcdPrefix.Text = stored.Template.Prefix;
@@ -1367,7 +1373,7 @@ public sealed class OptWin : BaseWin
             !int.TryParse(_txtBcdFracStart.Text.Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, out var fs) ||
             !int.TryParse(_txtBcdFracLen.Text.Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, out var fl))
             return false;
-        template = new BarcodeTemplate(_txtBcdPrefix.Text.Trim(), total, cs, cl, ws, wl, fs, fl);
+        template = new BarcodeTemplate(_txtBcdPrefix.Text.Trim(), total, cs, cl, ws, wl, fs, fl, _chkBcdPriceMode.IsChecked == true ? "Price" : "Weight", _chkBcdCheckDigit.IsChecked == true);
         return template.IsValid(out _);
     }
 

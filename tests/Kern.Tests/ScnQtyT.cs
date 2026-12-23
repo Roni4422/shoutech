@@ -59,7 +59,7 @@ public class ScanQuantityPrefixTests
     [Fact]
     public void ParseScan_WithoutTemplate_ReturnsPrefixQuantity()
     {
-        var (code, qty) = TaxSvc.ParseScan("4*1001");
+        var (code, qty, _) = TaxSvc.ParseScan("4*1001");
         Assert.Equal("1001", code);
         Assert.Equal(4m, qty);
     }
@@ -67,7 +67,7 @@ public class ScanQuantityPrefixTests
     [Fact]
     public void ParseScan_PlainCode_HasNoQuantity()
     {
-        var (code, qty) = TaxSvc.ParseScan("1001");
+        var (code, qty, _) = TaxSvc.ParseScan("1001");
         Assert.Equal("1001", code);
         Assert.Null(qty);
     }

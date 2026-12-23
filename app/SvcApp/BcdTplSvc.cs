@@ -37,7 +37,8 @@ public static class BcdTplSvc
             cmd.CommandText = """
                 SELECT prefix, total_length, code_start, code_length,
                        wint_start, wint_length, wfrac_start, wfrac_length,
-                       COALESCE(is_active, 1)
+                       COALESCE(is_active, 1), COALESCE(mode, 'Weight'),
+                       COALESCE(check_digit, 0)
                 FROM barcode_templates
                 WHERE company_id = $company
                 """;
@@ -52,7 +53,9 @@ public static class BcdTplSvc
                 Convert.ToInt32(reader.GetValue(4), CultureInfo.InvariantCulture),
                 Convert.ToInt32(reader.GetValue(5), CultureInfo.InvariantCulture),
                 Convert.ToInt32(reader.GetValue(6), CultureInfo.InvariantCulture),
-                Convert.ToInt32(reader.GetValue(7), CultureInfo.InvariantCulture));
+                Convert.ToInt32(reader.GetValue(7), CultureInfo.InvariantCulture),
+                Convert.ToString(reader.GetValue(9), CultureInfo.InvariantCulture) ?? "Weight",
+                Convert.ToInt32(reader.GetValue(10), CultureInfo.InvariantCulture) != 0);
             if (!template.IsValid(out _)) return null;
             var active = Convert.ToInt32(reader.GetValue(8), CultureInfo.InvariantCulture) != 0;
             return (template, active);
@@ -89,14 +92,15 @@ public static class BcdTplSvc
                 INSERT INTO barcode_templates
                     (company_id, prefix, total_length, code_start, code_length,
                      wint_start, wint_length, wfrac_start, wfrac_length,
-                     is_active, updated_by, updated_at)
-                VALUES ($company, $prefix, $total, $cs, $cl, $ws, $wl, $fs, $fl, $active, $by, $at)
+                     is_active, updated_by, updated_at, mode, check_digit)
+                VALUES ($company, $prefix, $total, $cs, $cl, $ws, $wl, $fs, $fl, $active, $by, $at, $mode, $check)
                 ON CONFLICT (company_id) DO UPDATE SET
                     prefix = EXCLUDED.prefix, total_length = EXCLUDED.total_length,
                     code_start = EXCLUDED.code_start, code_length = EXCLUDED.code_length,
                     wint_start = EXCLUDED.wint_start, wint_length = EXCLUDED.wint_length,
                     wfrac_start = EXCLUDED.wfrac_start, wfrac_length = EXCLUDED.wfrac_length,
-                    is_active = EXCLUDED.is_active, updated_by = EXCLUDED.updated_by,
+                    is_active = EXCLUDED.is_active, mode = EXCLUDED.mode,
+                    check_digit = EXCLUDED.check_digit, updated_by = EXCLUDED.updated_by,
                     updated_at = EXCLUDED.updated_at
                 """;
             AddParam(cmd, "$company", company);
@@ -109,6 +113,8 @@ public static class BcdTplSvc
             AddParam(cmd, "$fs", template.WeightFracStart);
             AddParam(cmd, "$fl", template.WeightFracLength);
             AddParam(cmd, "$active", active ? 1 : 0);
+            AddParam(cmd, "$mode", template.Mode);
+            AddParam(cmd, "$check", template.CheckDigit ? 1 : 0);
             AddParam(cmd, "$by", actor);
             AddParam(cmd, "$at", DateTime.UtcNow.ToString("o", CultureInfo.InvariantCulture));
             cmd.ExecuteNonQuery();

@@ -948,7 +948,7 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
             if (query.Length == 0) return;
             try
             {
-                var (code, _) = TaxSvc.ParseScan(query);
+                var (code, _, _) = TaxSvc.ParseScan(query);
                 var item = TaxSvc.ResolveItem(code, TaxSvc.GetDefaultProgramCode(), DateTime.Today);
                 if (item is null)
                 {
@@ -1647,7 +1647,7 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
         // Composite scale labels (§3.4): the pre-pass splits an
         // embedded-weight barcode into item code + weight; the
         // weight becomes the line quantity instead of 1.
-        var (code, scanQty) = TaxSvc.ParseScan(rawCode);
+        var (code, scanQty, embeddedTotal) = TaxSvc.ParseScan(rawCode);
         var qtyDelta = scanQty ?? 1m;
         var taxProgram = TaxSvc.GetDefaultProgramCode();
         var match = TaxSvc.MatchItem(code, taxProgram, DateTime.Today);
@@ -1688,7 +1688,8 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
         // after scanning by code duplicated the line, and re-scanning
         // after a unit change incremented the old unit's line.
         var existing = _cart.FirstOrDefault(x => x.ItemId == item.Value.Id
-            && string.Equals(x.Unit, item.Value.Unit, StringComparison.OrdinalIgnoreCase));
+            && string.Equals(x.Unit, item.Value.Unit, StringComparison.OrdinalIgnoreCase)
+            && (embeddedTotal is null || x.Price == embeddedTotal.Value));
         if (existing is not null)
         {
             existing.Qty += qtyDelta;
@@ -1704,9 +1705,16 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
             var tax = match is { Kind: TaxSvc.ItemMatchKind.Exact or TaxSvc.ItemMatchKind.UniquePartial }
                 ? (Rate: match.TaxRate, Code: match.TaxCode, CalculationMode: match.TaxCalculationMode)
                 : TaxSvc.ResolveRateForItem(item.Value.TaxRate, taxProgram, DateTime.Today);
-            existing = new PosLine { ItemId = item.Value.Id, Code = match is { Kind: TaxSvc.ItemMatchKind.Exact or TaxSvc.ItemMatchKind.UniquePartial } ? match.Code : code, Name = item.Value.Name, Unit = item.Value.Unit, Price = resolution is not null && resolution.Price > 0 ? resolution.Price : item.Value.Price, DiscountPct = resolution?.DiscountPct ?? 0m, AutoPromotionDiscountPct = resolution?.DiscountPct ?? 0m, TaxRate = tax.Rate, TaxCode = tax.Code, TaxCalculationMode = tax.CalculationMode, Qty = qtyDelta };
+            existing = new PosLine { ItemId = item.Value.Id, Code = match is { Kind: TaxSvc.ItemMatchKind.Exact or TaxSvc.ItemMatchKind.UniquePartial } ? match.Code : code, Name = item.Value.Name, Unit = item.Value.Unit, Price = embeddedTotal ?? (resolution is not null && resolution.Price > 0 ? resolution.Price : item.Value.Price), DiscountPct = resolution?.DiscountPct ?? 0m, AutoPromotionDiscountPct = resolution?.DiscountPct ?? 0m, TaxRate = tax.Rate, TaxCode = tax.Code, TaxCalculationMode = tax.CalculationMode, Qty = qtyDelta };
             _cart.Add(existing);
             ApplyResolvedPricing(existing);
+        }
+        if (embeddedTotal is decimal printedTotal)
+        {
+            existing.Price = printedTotal;
+            existing.DiscountPct = 0m;
+            existing.ManualDiscountPct = 0m;
+            existing.AutoPromotionDiscountPct = 0m;
         }
         _scan.Clear(); UpdateTotals(); SetStatus($"Added {item.Value.Name} to the sale.");
         SelectGridRow(_grid, existing);

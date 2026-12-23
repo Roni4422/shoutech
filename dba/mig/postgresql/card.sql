@@ -737,3 +737,11 @@ ALTER TABLE items ADD COLUMN IF NOT EXISTS price_supplier NUMERIC NOT NULL DEFAU
 
 ALTER TABLE items ADD COLUMN IF NOT EXISTS price_approved NUMERIC NOT NULL DEFAULT 0
     CHECK (price_approved >= 0);
+-- @shoutech-migration 194_scale_barcode_mode.sql A68A33E3A198735C2D057725CB21DA6A048CB65778A5DF69DD0E90B405F4F5BB 19F351EBEAA1485493685015112D70192D3D1E9A77EEB08417353DACDE0804B7 19F351EBEAA1485493685015112D70192D3D1E9A77EEB08417353DACDE0804B7 19F351EBEAA1485493685015112D70192D3D1E9A77EEB08417353DACDE0804B7
+-- 194 - Scale-label barcode mode (weight or price-embedded) and
+-- GS1 check-digit validation. Additive; existing templates keep
+-- weight mode without check-digit validation.
+-- @if-column-missing barcode_templates.mode
+ALTER TABLE barcode_templates ADD COLUMN mode TEXT NOT NULL DEFAULT 'Weight';
+-- @if-column-missing barcode_templates.check_digit
+ALTER TABLE barcode_templates ADD COLUMN check_digit INTEGER NOT NULL DEFAULT 0;

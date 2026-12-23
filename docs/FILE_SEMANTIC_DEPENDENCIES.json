@@ -1,12 +1,12 @@
 {
   "schema_version": 3,
-  "generated_from_commit": "3ec6726cba9e5bbc52d4f2e2e4d57874c92dea10",
+  "generated_from_commit": "dde00e642fe5d3576b98e3e8cd3c57a54fd71e44",
   "analyzer": "Roslyn C# semantic symbol binding, WPF XAML class/resource/source references, and local C/C\u002B\u002B include resolution",
   "scope": {
     "csharp_files": 578,
     "xaml_files": 30,
     "native_files": 25,
-    "resolved_symbol_nodes": 732197,
+    "resolved_symbol_nodes": 732347,
     "csharp_files_included": "All tracked C# source files across the repository, including app/, src/, tests/, tools/, svc/, dev/ and root entry points. Historical archive snapshots and generated build output are excluded.",
     "limitation": "Best-effort cross-project Roslyn binding plus local C/C\u002B\u002B include resolution. Unresolved external/package/WPF symbols, project-specific build constants, conditional includes and compiler include paths may prevent some bindings. Reflection, runtime DI registration, generated code, dynamic resource keys and runtime-composed paths may be absent."
   },
@@ -4363,7 +4363,8 @@
       "app/Rptng/LabelDesign.cs",
       "app/Rptng/LabelDesignRenderer.cs",
       "app/SvcApp/DsgFlS.cs",
-      "app/SvcApp/PrnPg.cs"
+      "app/SvcApp/PrnPg.cs",
+      "src/Dom/BarcodeTpl.cs"
     ],
     "tests/Kern.Tests/BdGdT.cs": [
       "app/AppConfig.cs",
@@ -10218,6 +10219,7 @@
       "app/SvcApp/BcdTplSvc.cs",
       "app/SvcApp/TaxSvc.cs",
       "app/Views/OptWin.cs",
+      "tests/Kern.Tests/BcdT.cs",
       "tools/FmtT/BarCdT.cs"
     ],
     "src/Dom/DateSeg.cs": [

@@ -6,6 +6,7 @@ using System.Text;
 using System.Threading;
 using ShouTech.App.Reporting;
 using ShouTech.App.Services;
+using ShouTech.Domain;
 using Xunit;
 
 namespace Kern.Tests
@@ -469,5 +470,19 @@ namespace Kern.Tests
             return dir?.FullName
                    ?? throw new InvalidOperationException("repo root not found");
         }
+        [Fact]
+        public void ScaleLabel_WeightAndPriceModesWithCheckDigit()
+        {
+            // 21 | 0123 item code | 01.250 weight-or-total | 0 | check 1
+            var weight = new BarcodeTemplate("21", 13, 3, 4, 7, 2, 9, 3, "Weight", true);
+            Assert.True(weight.TryParse("2101230125001", out var code, out var qty));
+            Assert.Equal("0123", code);
+            Assert.Equal(1.250m, qty);
+            Assert.False(weight.TryParse("2101230125002", out _, out _)); // bad check
+            var price = weight with { Mode = "Price" };
+            Assert.True(price.TryParse("2101230125001", out code, out var total));
+            Assert.Equal(1.250m, total); // printed total stays exact
+        }
+
     }
 }

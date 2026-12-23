@@ -6310,6 +6310,8 @@
     "PrintLogoInvalid": "Please choose a PNG or JPEG image.",
     "BarcodeSection": "Barcode",
     "BcdActive": "Composite barcode parsing is active",
+    "BcdPriceMode": "Barcode carries total price (not weight)",
+    "BcdCheckDigit": "Validate GS1 check digit",
     "BcdPrefix": "Label prefix",
     "BcdTotalLength": "Total label length",
     "BcdCodeSegment": "Item code segment",
