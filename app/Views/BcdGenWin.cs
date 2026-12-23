@@ -675,7 +675,7 @@ public sealed class BcdGenWin : BaseWin
                 var page = BuildLabelPage(
                     printable.Skip(first).Take(perPage).ToList(), labelDesign,
                     dialog.PrintableAreaWidth, dialog.PrintableAreaHeight);
-                dialog.PrintVisual(page, Title);
+                ShouTech.App.Services.PrintSetSvc.PrintElement(dialog, page, Title);
             }
         }
         catch (Exception ex)

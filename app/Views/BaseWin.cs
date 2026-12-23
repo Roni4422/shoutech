@@ -2812,7 +2812,7 @@ public abstract class BaseWin : Window
             else
                 PrintSetSvc.ApplyTargetPageSetup(dialog, PrintDesignTarget.Key);
             if (dialog.ShowDialog() == true)
-                dialog.PrintVisual(content, Title);
+                ShouTech.App.Services.PrintSetSvc.PrintElement(dialog, content, Title);
         }
         catch (Exception exPrint)
         {
