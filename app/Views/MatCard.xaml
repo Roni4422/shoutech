@@ -1410,7 +1410,7 @@
 
 
                                     <DataGridTextColumn
-                                        Binding="{Binding Factor, UpdateSourceTrigger=LostFocus, ConverterCulture=en-US}"
+                                        Binding="{Binding Factor, UpdateSourceTrigger=PropertyChanged, ConverterCulture=en-US}"
                                         Width="85"
                                         ElementStyle="{StaticResource UnitNumberTextStyle}"
                                         EditingElementStyle="{StaticResource UnitNumberEditStyle}">
@@ -1424,7 +1424,7 @@
 
 
                                     <DataGridTextColumn
-                                        Binding="{Binding PriceSale, UpdateSourceTrigger=LostFocus, ConverterCulture=en-US}"
+                                        Binding="{Binding PriceSale, UpdateSourceTrigger=PropertyChanged, ConverterCulture=en-US}"
                                         Width="95"
                                         ElementStyle="{StaticResource UnitNumberTextStyle}"
                                         EditingElementStyle="{StaticResource UnitNumberEditStyle}">
@@ -1438,7 +1438,7 @@
 
 
                                     <DataGridTextColumn
-                                        Binding="{Binding PricePurchase, UpdateSourceTrigger=LostFocus, ConverterCulture=en-US}"
+                                        Binding="{Binding PricePurchase, UpdateSourceTrigger=PropertyChanged, ConverterCulture=en-US}"
                                         Width="100"
                                         ElementStyle="{StaticResource UnitNumberTextStyle}"
                                         EditingElementStyle="{StaticResource UnitNumberEditStyle}">
@@ -1452,7 +1452,7 @@
 
 
                                     <DataGridTextColumn
-                                        Binding="{Binding PriceWholesale, UpdateSourceTrigger=LostFocus, ConverterCulture=en-US}"
+                                        Binding="{Binding PriceWholesale, UpdateSourceTrigger=PropertyChanged, ConverterCulture=en-US}"
                                         Width="105"
                                         ElementStyle="{StaticResource UnitNumberTextStyle}"
                                         EditingElementStyle="{StaticResource UnitNumberEditStyle}">
@@ -1466,7 +1466,7 @@
 
 
                                     <DataGridTextColumn
-                                        Binding="{Binding PriceRetail, UpdateSourceTrigger=LostFocus, ConverterCulture=en-US}"
+                                        Binding="{Binding PriceRetail, UpdateSourceTrigger=PropertyChanged, ConverterCulture=en-US}"
                                         Width="95"
                                         ElementStyle="{StaticResource UnitNumberTextStyle}"
                                         EditingElementStyle="{StaticResource UnitNumberEditStyle}">
@@ -1480,7 +1480,7 @@
 
 
                                     <DataGridTextColumn
-                                        Binding="{Binding PriceSpecial, UpdateSourceTrigger=LostFocus, ConverterCulture=en-US}"
+                                        Binding="{Binding PriceSpecial, UpdateSourceTrigger=PropertyChanged, ConverterCulture=en-US}"
                                         Width="95"
                                         ElementStyle="{StaticResource UnitNumberTextStyle}"
                                         EditingElementStyle="{StaticResource UnitNumberEditStyle}">
@@ -1494,7 +1494,7 @@
 
 
                                     <DataGridTextColumn
-                                        Binding="{Binding PriceExport, UpdateSourceTrigger=LostFocus, ConverterCulture=en-US}"
+                                        Binding="{Binding PriceExport, UpdateSourceTrigger=PropertyChanged, ConverterCulture=en-US}"
                                         Width="95"
                                         ElementStyle="{StaticResource UnitNumberTextStyle}"
                                         EditingElementStyle="{StaticResource UnitNumberEditStyle}">
@@ -1508,7 +1508,7 @@
 
 
                                     <DataGridTextColumn
-                                        Binding="{Binding PriceDistributor, UpdateSourceTrigger=LostFocus, ConverterCulture=en-US}"
+                                        Binding="{Binding PriceDistributor, UpdateSourceTrigger=PropertyChanged, ConverterCulture=en-US}"
                                         Width="110"
                                         ElementStyle="{StaticResource UnitNumberTextStyle}"
                                         EditingElementStyle="{StaticResource UnitNumberEditStyle}">
@@ -1525,7 +1525,7 @@
                                          per-unit field (empty = resolver
                                          fallback). -->
                                     <DataGridTextColumn
-                                        Binding="{Binding PriceCost, UpdateSourceTrigger=LostFocus, ConverterCulture=en-US}"
+                                        Binding="{Binding PriceCost, UpdateSourceTrigger=PropertyChanged, ConverterCulture=en-US}"
                                         Width="95"
                                         ElementStyle="{StaticResource UnitNumberTextStyle}"
                                         EditingElementStyle="{StaticResource UnitNumberEditStyle}">
@@ -1542,7 +1542,7 @@
                                          per-unit field (empty = resolver
                                          fallback). -->
                                     <DataGridTextColumn
-                                        Binding="{Binding PriceWork, UpdateSourceTrigger=LostFocus, ConverterCulture=en-US}"
+                                        Binding="{Binding PriceWork, UpdateSourceTrigger=PropertyChanged, ConverterCulture=en-US}"
                                         Width="95"
                                         ElementStyle="{StaticResource UnitNumberTextStyle}"
                                         EditingElementStyle="{StaticResource UnitNumberEditStyle}">
@@ -1559,7 +1559,7 @@
                                          per-unit field (empty = resolver
                                          fallback). -->
                                     <DataGridTextColumn
-                                        Binding="{Binding PriceSupplier, UpdateSourceTrigger=LostFocus, ConverterCulture=en-US}"
+                                        Binding="{Binding PriceSupplier, UpdateSourceTrigger=PropertyChanged, ConverterCulture=en-US}"
                                         Width="100"
                                         ElementStyle="{StaticResource UnitNumberTextStyle}"
                                         EditingElementStyle="{StaticResource UnitNumberEditStyle}">
@@ -1576,7 +1576,7 @@
                                          per-unit field (empty = resolver
                                          fallback). -->
                                     <DataGridTextColumn
-                                        Binding="{Binding PriceApproved, UpdateSourceTrigger=LostFocus, ConverterCulture=en-US}"
+                                        Binding="{Binding PriceApproved, UpdateSourceTrigger=PropertyChanged, ConverterCulture=en-US}"
                                         Width="100"
                                         ElementStyle="{StaticResource UnitNumberTextStyle}"
                                         EditingElementStyle="{StaticResource UnitNumberEditStyle}">
@@ -1590,7 +1590,7 @@
 
 
                                     <DataGridTextColumn
-                                        Binding="{Binding Barcode, UpdateSourceTrigger=LostFocus}"
+                                        Binding="{Binding Barcode, UpdateSourceTrigger=PropertyChanged}"
                                         Width="160"
                                         ElementStyle="{StaticResource UnitTextCellStyle}"
                                         EditingElementStyle="{StaticResource UnitTextEditStyle}">
@@ -1632,7 +1632,7 @@
 
                                 
                                     <DataGridTextColumn
-                                        Binding="{Binding PriceHalfWholesale, UpdateSourceTrigger=LostFocus, ConverterCulture=en-US}"
+                                        Binding="{Binding PriceHalfWholesale, UpdateSourceTrigger=PropertyChanged, ConverterCulture=en-US}"
                                         Width="105"
                                         ElementStyle="{StaticResource UnitNumberTextStyle}"
                                         EditingElementStyle="{StaticResource UnitNumberEditStyle}">
@@ -1642,7 +1642,7 @@
                                     </DataGridTextColumn>
 
                                     <DataGridTextColumn
-                                        Binding="{Binding PriceCustomer, UpdateSourceTrigger=LostFocus, ConverterCulture=en-US}"
+                                        Binding="{Binding PriceCustomer, UpdateSourceTrigger=PropertyChanged, ConverterCulture=en-US}"
                                         Width="100"
                                         ElementStyle="{StaticResource UnitNumberTextStyle}"
                                         EditingElementStyle="{StaticResource UnitNumberEditStyle}">
