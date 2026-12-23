@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "9019f4543bbf29411fb10dcb6e0a9e3f26f076a5",
+  "generated_from_commit": "cadb1701d8d1ca7a87be1068e6f3825a9d31eb16",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -5165,10 +5165,10 @@
     },
     {
       "path": "docs/FILE_DEPENDENCIES.json",
-      "bytes": 862229,
-      "lines": 19877,
-      "sha256": "320b9be16c968290fb933400dc751865b0a8fb945770b0fef3527ff0d4ccd067",
-      "git_blob": "8bfed235a058c85c63345223cf30e329c1e452fc",
+      "bytes": 873138,
+      "lines": 20089,
+      "sha256": "d4dfe9295adfc027b35331a2e7340c5f394a9f1cdab838dc22e07d7e326a4334",
+      "git_blob": "95d05dc4e3903f7d8f67ad1aa7bdd3e758ee7617",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -5177,28 +5177,28 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2664,
       "lines": 59,
-      "sha256": "29306727ff170f0f3c828de79b58f458392e056862039966be39cabe2a996775",
-      "git_blob": "1345981f5d048ae5cd7e89cc275b90a5ee10ab21",
+      "sha256": "a5c29e0dd220f707a13a40fd346639d383b5415d23d1d6ede0a733b468acf933",
+      "git_blob": "8a0b00c06e5d1fb6d5da970c735f08f9ed2eebe1",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
     },
     {
       "path": "docs/FILE_INDEX.md",
-      "bytes": 298700,
-      "lines": 1143,
-      "sha256": "9716d00a9b19dcd9f08bcdf4ef01ba4a587b3166d0b417dd45be8e103129080c",
-      "git_blob": "3362429ea32e8aa05e1bcb1bfde71c917542593a",
+      "bytes": 303723,
+      "lines": 1159,
+      "sha256": "5d9eb32e033da0000389596557e796bfa2d7355fd74bab52a906fe863d2e164b",
+      "git_blob": "8866c7966ded2d2ffab751c6bcb4382a54a78594",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
     },
     {
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
-      "bytes": 451040,
-      "lines": 14597,
-      "sha256": "adf65040dd25511feb66521eab2fa688f6eba6751bd05f32fb4b98ab528376ae",
-      "git_blob": "428543a0fd7f7fa5e3ce5f0c6e1f2bfde7b2afdf",
+      "bytes": 467318,
+      "lines": 15097,
+      "sha256": "01d290e6ec01fa81494f92c4d2b240b08b11cc13c31237a4f7748326640ac8a4",
+      "git_blob": "3cf2aab89e7c22e91ee6f43c262819fd910b0287",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -8745,10 +8745,10 @@
     },
     {
       "path": "tests/Kern.Tests/MatCardT.cs",
-      "bytes": 30251,
-      "lines": 573,
-      "sha256": "01ff64d2db669893298c8c9e37bd993d5f763f913a7c068fb66a7bafbdff599e",
-      "git_blob": "6a70618f423b9d1290fae9deec5b4fd327065780",
+      "bytes": 30417,
+      "lines": 575,
+      "sha256": "02fcb569014f1ded67abfed98eaeb6ea08ea697ee92095a1bbaa477a1435b03b",
+      "git_blob": "69fbae159f4a7c524e686f4bf7a67cedb98f1023",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "MatCard layout + itemsGroup picker guards (owner live defect 2026-12-17): at the capped opening size (684x384 on a 1366x768 screen) the sections panel, form fields, checkbox row and footer buttons clipped/overlapped, labels ghosted during r"
@@ -9475,10 +9475,10 @@
     },
     {
       "path": "tests/Kern.Tests/WhWinT.cs",
-      "bytes": 43484,
+      "bytes": 43501,
       "lines": 840,
-      "sha256": "b1212244df24d98be56b3e057cb2e28f9c8569cb0c8846b2ddf3c32260a1f158",
-      "git_blob": "85000df03b9beeb562f23a57764da2527e395a7c",
+      "sha256": "8e8717b72e7c19ed5e60172245a8ce27067ea24f6cd2930f005c73b3d61ffe63",
+      "git_blob": "8b4e730fedd328fcec88865bdd5ce38cb225fa9d",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Warehouse/inventory window guards (owner defect 2026-12-16: warehouse menu windows almost all did not work, no close/basic buttons; item search Enter must search/open; selection must change the table row color). Source-level guards in the F"
@@ -11133,6 +11133,7 @@
       "app/SvcApp/CshDrS.cs",
       "app/SvcApp/Data.cs",
       "app/SvcApp/DateArw.cs",
+      "app/SvcApp/DbGuard.cs",
       "app/SvcApp/DlgSvc.cs",
       "app/SvcApp/DocArcSvc.cs",
       "app/SvcApp/DocBinSvc.cs",
@@ -11165,6 +11166,7 @@
       "app/SvcApp/ModuleMap.cs",
       "app/SvcApp/NumWords.cs",
       "app/SvcApp/Online.cs",
+      "app/SvcApp/Passcode.cs",
       "app/SvcApp/PdfWrt.cs",
       "app/SvcApp/Permissions.cs",
       "app/SvcApp/PosDraft.cs",
@@ -11474,6 +11476,12 @@
       "dba/mig/source/194_scale_barcode_mode.sqlite.sql",
       "dba/mig/source/195_pos_terminal_hardware_print.postgresql.sql",
       "dba/mig/source/195_pos_terminal_hardware_print.sqlite.sql",
+      "dba/mig/source/196_money_settlement_links.postgresql.sql",
+      "dba/mig/source/196_money_settlement_links.sqlite.sql",
+      "dba/mig/source/197_nonstock_item_guard.postgresql.sql",
+      "dba/mig/source/197_nonstock_item_guard.sqlite.sql",
+      "dba/mig/source/198_passcode_login_throttle.postgresql.sql",
+      "dba/mig/source/198_passcode_login_throttle.sqlite.sql",
       "dba/mig/sqlite/acc.sql",
       "dba/mig/sqlite/card.sql",
       "dba/mig/sqlite/hr.sql",
@@ -11783,11 +11791,13 @@
       "src/Dom/Intfc/IOpsR.cs",
       "src/Dom/Intfc/IReconRepo.cs",
       "src/Dom/InvTotG.cs",
+      "src/Dom/ItmStk.cs",
       "src/Dom/NumFmt.cs",
       "src/Dom/Pref.cs",
       "src/Dom/ProtPack.cs",
       "src/Dom/Repl.cs",
       "src/Dom/WarnRules.cs",
+      "src/Dom/WriteGate.cs",
       "src/Infra/AccStR.cs",
       "src/Infra/ApprSvc.cs",
       "src/Infra/AstRp.cs",
@@ -11812,6 +11822,7 @@
       "src/Infra/DocSrch.cs",
       "src/Infra/FxRates.cs",
       "src/Infra/GlPosting.cs",
+      "src/Infra/GuardedDb.cs",
       "src/Infra/HrRepository.cs",
       "src/Infra/Infra.csproj",
       "src/Infra/JrnCsD.cs",
@@ -11923,6 +11934,7 @@
       "tests/Kern.Tests/PerfBudgetT.cs",
       "tests/Kern.Tests/PermPoT.cs",
       "tests/Kern.Tests/PgChT.cs",
+      "tests/Kern.Tests/PgSqlT.cs",
       "tests/Kern.Tests/Ph3SvT.cs",
       "tests/Kern.Tests/Ph4ScT.cs",
       "tests/Kern.Tests/PivotT.cs",
@@ -11953,7 +11965,10 @@
       "tests/Kern.Tests/SalPsT.cs",
       "tests/Kern.Tests/SalSt2T.cs",
       "tests/Kern.Tests/SchMgT.cs",
+      "tests/Kern.Tests/ScInvT.cs",
+      "tests/Kern.Tests/ScMonT.cs",
       "tests/Kern.Tests/ScnQtyT.cs",
+      "tests/Kern.Tests/ScSecT.cs",
       "tests/Kern.Tests/StiRtT.cs",
       "tests/Kern.Tests/StlColT.cs",
       "tests/Kern.Tests/StlT.cs",
@@ -11970,6 +11985,7 @@
       "tests/Kern.Tests/WhInvT.cs",
       "tests/Kern.Tests/WhWinT.cs",
       "tests/Kern.Tests/WpfTmpT.cs",
+      "tests/Kern.Tests/WrtGateT.cs",
       "tests/Kern.Tests/WthTxT.cs",
       "tools/AdvT/AdvHarness.csproj",
       "tools/AdvT/Program.cs",
@@ -12087,10 +12103,10 @@
       "src/Dom/Intfc/ICommDocRepo.cs",
       "src/Infra/AccStR.cs",
       "src/Infra/GlPosting.cs",
+      "src/Infra/GuardedDb.cs",
       "src/Infra/JrnRp.cs",
       "src/Infra/PartyLedger.cs",
-      "tests/Kern.Tests/TstMig.cs",
-      "tools/SqlMig/Program.cs"
+      "tests/Kern.Tests/TstMig.cs"
     ],
     "docs/FILE_INDEX.md": [
       "app/AppConfig.cs",
@@ -12171,6 +12187,7 @@
       "app/SvcApp/CshDrS.cs",
       "app/SvcApp/Data.cs",
       "app/SvcApp/DateArw.cs",
+      "app/SvcApp/DbGuard.cs",
       "app/SvcApp/DlgSvc.cs",
       "app/SvcApp/DocArcSvc.cs",
       "app/SvcApp/DocBinSvc.cs",
@@ -12203,6 +12220,7 @@
       "app/SvcApp/ModuleMap.cs",
       "app/SvcApp/NumWords.cs",
       "app/SvcApp/Online.cs",
+      "app/SvcApp/Passcode.cs",
       "app/SvcApp/PdfWrt.cs",
       "app/SvcApp/Permissions.cs",
       "app/SvcApp/PosDraft.cs",
@@ -12512,6 +12530,12 @@
       "dba/mig/source/194_scale_barcode_mode.sqlite.sql",
       "dba/mig/source/195_pos_terminal_hardware_print.postgresql.sql",
       "dba/mig/source/195_pos_terminal_hardware_print.sqlite.sql",
+      "dba/mig/source/196_money_settlement_links.postgresql.sql",
+      "dba/mig/source/196_money_settlement_links.sqlite.sql",
+      "dba/mig/source/197_nonstock_item_guard.postgresql.sql",
+      "dba/mig/source/197_nonstock_item_guard.sqlite.sql",
+      "dba/mig/source/198_passcode_login_throttle.postgresql.sql",
+      "dba/mig/source/198_passcode_login_throttle.sqlite.sql",
       "dba/mig/sqlite/acc.sql",
       "dba/mig/sqlite/card.sql",
       "dba/mig/sqlite/hr.sql",
@@ -12821,11 +12845,13 @@
       "src/Dom/Intfc/IOpsR.cs",
       "src/Dom/Intfc/IReconRepo.cs",
       "src/Dom/InvTotG.cs",
+      "src/Dom/ItmStk.cs",
       "src/Dom/NumFmt.cs",
       "src/Dom/Pref.cs",
       "src/Dom/ProtPack.cs",
       "src/Dom/Repl.cs",
       "src/Dom/WarnRules.cs",
+      "src/Dom/WriteGate.cs",
       "src/Infra/AccStR.cs",
       "src/Infra/ApprSvc.cs",
       "src/Infra/AstRp.cs",
@@ -12850,6 +12876,7 @@
       "src/Infra/DocSrch.cs",
       "src/Infra/FxRates.cs",
       "src/Infra/GlPosting.cs",
+      "src/Infra/GuardedDb.cs",
       "src/Infra/HrRepository.cs",
       "src/Infra/Infra.csproj",
       "src/Infra/JrnCsD.cs",
@@ -12961,6 +12988,7 @@
       "tests/Kern.Tests/PerfBudgetT.cs",
       "tests/Kern.Tests/PermPoT.cs",
       "tests/Kern.Tests/PgChT.cs",
+      "tests/Kern.Tests/PgSqlT.cs",
       "tests/Kern.Tests/Ph3SvT.cs",
       "tests/Kern.Tests/Ph4ScT.cs",
       "tests/Kern.Tests/PivotT.cs",
@@ -12991,7 +13019,10 @@
       "tests/Kern.Tests/SalPsT.cs",
       "tests/Kern.Tests/SalSt2T.cs",
       "tests/Kern.Tests/SchMgT.cs",
+      "tests/Kern.Tests/ScInvT.cs",
+      "tests/Kern.Tests/ScMonT.cs",
       "tests/Kern.Tests/ScnQtyT.cs",
+      "tests/Kern.Tests/ScSecT.cs",
       "tests/Kern.Tests/StiRtT.cs",
       "tests/Kern.Tests/StlColT.cs",
       "tests/Kern.Tests/StlT.cs",
@@ -13008,6 +13039,7 @@
       "tests/Kern.Tests/WhInvT.cs",
       "tests/Kern.Tests/WhWinT.cs",
       "tests/Kern.Tests/WpfTmpT.cs",
+      "tests/Kern.Tests/WrtGateT.cs",
       "tests/Kern.Tests/WthTxT.cs",
       "tools/AdvT/AdvHarness.csproj",
       "tools/AdvT/Program.cs",
@@ -13139,6 +13171,7 @@
       "app/SvcApp/CshDrS.cs",
       "app/SvcApp/Data.cs",
       "app/SvcApp/DateArw.cs",
+      "app/SvcApp/DbGuard.cs",
       "app/SvcApp/DlgSvc.cs",
       "app/SvcApp/DocArcSvc.cs",
       "app/SvcApp/DocBinSvc.cs",
@@ -13171,6 +13204,7 @@
       "app/SvcApp/ModuleMap.cs",
       "app/SvcApp/NumWords.cs",
       "app/SvcApp/Online.cs",
+      "app/SvcApp/Passcode.cs",
       "app/SvcApp/PdfWrt.cs",
       "app/SvcApp/Permissions.cs",
       "app/SvcApp/PosDraft.cs",
@@ -13519,10 +13553,12 @@
       "src/Dom/Intfc/IOpsR.cs",
       "src/Dom/Intfc/IReconRepo.cs",
       "src/Dom/InvTotG.cs",
+      "src/Dom/ItmStk.cs",
       "src/Dom/NumFmt.cs",
       "src/Dom/ProtPack.cs",
       "src/Dom/Repl.cs",
       "src/Dom/WarnRules.cs",
+      "src/Dom/WriteGate.cs",
       "src/Infra/AccStR.cs",
       "src/Infra/ApprSvc.cs",
       "src/Infra/AstRp.cs",
@@ -13547,6 +13583,7 @@
       "src/Infra/DocSrch.cs",
       "src/Infra/FxRates.cs",
       "src/Infra/GlPosting.cs",
+      "src/Infra/GuardedDb.cs",
       "src/Infra/HrRepository.cs",
       "src/Infra/Infra.csproj",
       "src/Infra/JrnCsD.cs",
@@ -13676,7 +13713,10 @@
       "tests/Kern.Tests/SalPsT.cs",
       "tests/Kern.Tests/SalSt2T.cs",
       "tests/Kern.Tests/SchMgT.cs",
+      "tests/Kern.Tests/ScInvT.cs",
+      "tests/Kern.Tests/ScMonT.cs",
       "tests/Kern.Tests/ScnQtyT.cs",
+      "tests/Kern.Tests/ScSecT.cs",
       "tests/Kern.Tests/StiRtT.cs",
       "tests/Kern.Tests/StlColT.cs",
       "tests/Kern.Tests/StlT.cs",
@@ -13689,6 +13729,7 @@
       "tests/Kern.Tests/UsrPfT.cs",
       "tests/Kern.Tests/ValEnT.cs",
       "tests/Kern.Tests/WhBinT.cs",
+      "tests/Kern.Tests/WrtGateT.cs",
       "tests/Kern.Tests/WthTxT.cs",
       "tools/AdvT/AdvHarness.csproj",
       "tools/AdvT/Program.cs",
@@ -14903,6 +14944,11 @@
       "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
+    "app/SvcApp/DbGuard.cs": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md",
+      "docs/FILE_SEMANTIC_DEPENDENCIES.json"
+    ],
     "app/SvcApp/DlgSvc.cs": [
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_IMPACT_REPORT.md",
@@ -15077,6 +15123,11 @@
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "app/SvcApp/Online.cs": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md",
+      "docs/FILE_SEMANTIC_DEPENDENCIES.json"
+    ],
+    "app/SvcApp/Passcode.cs": [
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
@@ -16852,6 +16903,30 @@
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md"
     ],
+    "dba/mig/source/196_money_settlement_links.postgresql.sql": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md"
+    ],
+    "dba/mig/source/196_money_settlement_links.sqlite.sql": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md"
+    ],
+    "dba/mig/source/197_nonstock_item_guard.postgresql.sql": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md"
+    ],
+    "dba/mig/source/197_nonstock_item_guard.sqlite.sql": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md"
+    ],
+    "dba/mig/source/198_passcode_login_throttle.postgresql.sql": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md"
+    ],
+    "dba/mig/source/198_passcode_login_throttle.sqlite.sql": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md"
+    ],
     "dba/mig/sqlite/acc.sql": [
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md"
@@ -18500,6 +18575,11 @@
       "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
+    "src/Dom/ItmStk.cs": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md",
+      "docs/FILE_SEMANTIC_DEPENDENCIES.json"
+    ],
     "src/Dom/NumFmt.cs": [
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md",
@@ -18521,6 +18601,11 @@
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "src/Dom/WarnRules.cs": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md",
+      "docs/FILE_SEMANTIC_DEPENDENCIES.json"
+    ],
+    "src/Dom/WriteGate.cs": [
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
@@ -18670,6 +18755,12 @@
       "docs/PERIOD_CLOSE_STUDY.md",
       "docs/PURCHASE_TO_PAY_CYCLE.md",
       "docs/VOUCHER_STANDARDS.md"
+    ],
+    "src/Infra/GuardedDb.cs": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_IMPACT_REPORT.md",
+      "docs/FILE_INDEX.md",
+      "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "src/Infra/HrRepository.cs": [
       "docs/FILE_DEPENDENCIES.json",
@@ -19310,6 +19401,10 @@
       "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
+    "tests/Kern.Tests/PgSqlT.cs": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md"
+    ],
     "tests/Kern.Tests/Ph3SvT.cs": [
       "docs/FILE_ABBR.md",
       "docs/FILE_DEPENDENCIES.json",
@@ -19468,6 +19563,21 @@
       "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
+    "tests/Kern.Tests/ScInvT.cs": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md",
+      "docs/FILE_SEMANTIC_DEPENDENCIES.json"
+    ],
+    "tests/Kern.Tests/ScMonT.cs": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md",
+      "docs/FILE_SEMANTIC_DEPENDENCIES.json"
+    ],
+    "tests/Kern.Tests/ScSecT.cs": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md",
+      "docs/FILE_SEMANTIC_DEPENDENCIES.json"
+    ],
     "tests/Kern.Tests/SchMgT.cs": [
       "docs/FILE_ABBR.md",
       "docs/FILE_DEPENDENCIES.json",
@@ -19567,6 +19677,11 @@
     "tests/Kern.Tests/WpfTmpT.cs": [
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md"
+    ],
+    "tests/Kern.Tests/WrtGateT.cs": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md",
+      "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "tests/Kern.Tests/WthTxT.cs": [
       "docs/FILE_ABBR.md",
@@ -19865,7 +19980,6 @@
     "tools/SqlMig/Program.cs": [
       "docs/DBA_SCHEMA_OWNERSHIP_AUDIT.md",
       "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_IMPACT_REPORT.md",
       "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "docs/SCHEMA_AUDIT_PHASE1.md"
