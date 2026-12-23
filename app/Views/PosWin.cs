@@ -141,6 +141,7 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
     private Button? _chooseRepButton;
     private List<string> _assignedItems = new();
     private long? _lastPostedDocId;
+    private PosCdW? _customerDisplay;
 
     // F6 is the till Total key (owner screenshot), not region
     // cycling; BaseWin leaves the key to this window.
@@ -190,6 +191,7 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
         };
         _clockTimer.Start();
         Closed += (_, _) => _clockTimer.Stop();
+        Closed += (_, _) => _customerDisplay?.Close();
     }
 
     private bool _standaloneLogout;
@@ -862,7 +864,9 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
         if (!RequirePos(PermCat.Pos.DrawerOpen, "StatusDrawerDenied",
                 "Opening the drawer needs the POS drawer permission."))
             return;
-        var ok = CashDrawerService.TryOpenDrawer(out var message);
+        var termDef = PosTermRepo.FindByCode(_terminal);
+        var ok = CashDrawerService.TryOpenDrawer(
+            termDef?.DrawerName ?? termDef?.PrinterName, out var message);
         LogPosEvent($"Drawer opened from command panel by '{CurrentUserDisplay}' on terminal '{_terminal}': {(ok ? "ok" : message)}.");
         SetStatus(message, !ok);
         _scan.Focus();
@@ -1045,7 +1049,11 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
 
     private void PrintBarcodeCmd()
     {
-        new BarWin { Owner = this }.ShowDialog();
+        new BarWin
+        {
+            Owner = this,
+            PreferredPrinter = PosTermRepo.FindByCode(_terminal)?.BarcodePrinterName
+        }.ShowDialog();
         _scan.Focus();
     }
 
@@ -1350,7 +1358,8 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
                     "Add items or complete a sale before printing a gift invoice."), true);
                 return;
             }
-            InvPrn.PrintGiftReceipt(doc, CurrentCompanyDisplay, _session?.SessionNo, CurrentUserDisplay);
+            InvPrn.PrintGiftReceipt(doc, CurrentCompanyDisplay, _session?.SessionNo, CurrentUserDisplay,
+                terminal: PosTermRepo.FindByCode(_terminal));
         }
         catch (Exception ex)
         {
@@ -1793,8 +1802,44 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
             : $"{ShouTech.App.Localization.Loc.Get("InfoWin.TotalWords", "Total in words")}: {NumWords.ToWords(total, currency)}";
         _count.Text = $"{_cart.Count} line(s)  ·  {_cart.Sum(x => x.Qty):N3} item(s)";
         if (_cart.Count == 0) SetStatus("Scan a barcode or enter an item code or name to begin.");
+        UpdateCustomerDisplay(total, currency);
         PublishInfoSelection();
         SaveCartDraft();
+    }
+
+    /// <summary>Customer display consumer: opened once when the
+    /// terminal definition enables it, then mirrors the live cart
+    /// (lines + total, welcome text when empty).</summary>
+    private void UpdateCustomerDisplay(decimal total, string currency)
+    {
+        try
+        {
+            var termDef = PosTermRepo.FindByCode(_terminal);
+            if (termDef is not { CustomerDisplayEnabled: true })
+            {
+                _customerDisplay?.Close();
+                _customerDisplay = null;
+                return;
+            }
+            if (_customerDisplay is null)
+            {
+                _customerDisplay = new PosCdW(Local("CustomerDisplay", "Customer display"));
+                _customerDisplay.Closed += (_, _) => _customerDisplay = null;
+                _customerDisplay.Show();
+            }
+            var lines = string.Join("\n", _cart.Select(x =>
+                $"{x.Name}  x{x.Qty:N3}  {x.Total:N2}"));
+            _customerDisplay.ShowCart(
+                _cart.Count == 0
+                    ? termDef.CustomerDisplayText ?? CurrentCompanyDisplay
+                    : CurrentCompanyDisplay,
+                lines,
+                $"{total:N2} {currency}");
+        }
+        catch (Exception ex)
+        {
+            AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "PosWin.UpdateCustomerDisplay");
+        }
     }
 
     /// <summary>Persists the live cart (migration 159) so reopening
@@ -2841,15 +2886,19 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
         }
         var doc = BuildCurrentDoc(InvRepo.NextDocNo(TerminalSaleKind()), warehouseId, sessionNo);
         var checkout = new PosCheckoutWin(doc, sessionId, sessionNo, _selectedPaymentMethod, discountApproval,
-            initialCashTendered: TenderedValue() > 0 ? TenderedValue() : null)
+            initialCashTendered: TenderedValue() > 0 ? TenderedValue() : null,
+            terminalCode: _terminal)
         {
             Owner = Owner ?? this,
             WindowStartupLocation = WindowStartupLocation.CenterOwner
         };
         if (checkout.ShowDialog() == true)
         {
-            if (_selectedPaymentMethod.Equals("Cash", StringComparison.OrdinalIgnoreCase))
-                CashDrawerService.TryOpenDrawer(out _);
+            var termDef = PosTermRepo.FindByCode(_terminal);
+            if (_selectedPaymentMethod.Equals("Cash", StringComparison.OrdinalIgnoreCase)
+                && (termDef?.OpenDrawerOnCash ?? true))
+                CashDrawerService.TryOpenDrawer(
+                    termDef?.DrawerName ?? termDef?.PrinterName, out _);
             _lastPostedDocId = checkout.PostedDoc?.DocId;
             _cart.Clear();
             _cartKey = PosPosting.NewIdempotencyKey();
@@ -2883,7 +2932,9 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
             PartyName = _partyName,
             SalesRepName = _salesRepName,
             WarehouseId = warehouseId ?? _activeWarehouseId ?? 0,
-            CurrencyCode = _session?.CurrencyCode ?? UsrPref.Load().CurrencyCode,
+            CurrencyCode = _session?.CurrencyCode
+                ?? PosTermRepo.FindByCode(_terminal)?.CurrencyCode
+                ?? UsrPref.Load().CurrencyCode,
             TaxProgramCode = taxProgram,
             TaxCode = TaxSvc.GetDefaultCode(taxProgram, DateTime.Today),
             DefaultTaxRate = TaxSvc.GetDefaultRate(taxProgram, DateTime.Today),

@@ -3671,7 +3671,14 @@ public abstract class BaseWin : Window
             var maxWidth = Math.Max(MinWidth, area.Width * fraction);
             if (Width > maxWidth)
                 Width = maxWidth;
-            var maxHeight = Math.Max(MinHeight, area.Height * fraction);
+            // Owner defect 2026-12-23 (DatWin): the 50% height cap
+            // starved star rows on a ~768px screen and hid data
+            // until the window was dragged taller. Height floor:
+            // at least 640 (never past the work area) so sections
+            // and data are visible at opening size; width keeps
+            // the 50% rule.
+            var maxHeight = Math.Max(MinHeight,
+                Math.Min(area.Height, Math.Max(area.Height * fraction, 640)));
             if (Height > maxHeight)
                 Height = maxHeight;
             if (Left < area.Left)

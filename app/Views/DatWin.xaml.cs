@@ -39,6 +39,14 @@ public partial class DatWin : BaseWin, IWindowMode
     /// Edit/Delete/Preview/Save into this window.</summary>
     protected override bool ButtonMinimumExempt => true;
 
+    /// <summary>Owner defect 2026-12-23: import/export data did
+    /// not appear until the window was dragged taller — the 50%
+    /// first-open cap starved the star rows. This data window
+    /// opens at its designed size (still trimmed to the work
+    /// area) so every section and the data list are visible at
+    /// opening with no drag and no dead empty space.</summary>
+    protected override bool WorkAreaCapExempt => true;
+
     /// <summary>Router identity: which side the ribbon asked for.
     /// The window itself always shows both sections.</summary>
     public string ModeKey { get; }
@@ -87,8 +95,30 @@ public partial class DatWin : BaseWin, IWindowMode
         catch (Exception ex) { AppHost.Errors.Report(ErrorCodes.NonFatalInternalFailure, ex, "DatWin.LogWarn"); }
     }
 
+    /// <summary>Owner correction 2026-12-23: physical sides are
+    /// fixed by his design — in Arabic the check section with the
+    /// preview table below it is on the RIGHT and the
+    /// import/export section on the LEFT; English mirrors
+    /// logically. The shell's native RTL layout mirroring plus
+    /// WPF FlowDirection double-mirrored the XAML columns in his
+    /// live run (table landed left), so the columns are assigned
+    /// explicitly per language here instead of trusting the
+    /// XAML column order to survive mirroring.</summary>
+    private void ApplySectionSides()
+    {
+        var arabic = string.Equals(App.CurrentLanguageCode, "ar",
+            StringComparison.OrdinalIgnoreCase);
+        Grid.SetColumn(RightSection, arabic ? 1 : 0);
+        Grid.SetColumn(LeftSection, arabic ? 0 : 1);
+        RightSection.Margin = arabic
+            ? new Thickness(6, 12, 0, 0) : new Thickness(0, 12, 6, 0);
+        LeftSection.Margin = arabic
+            ? new Thickness(0, 12, 6, 0) : new Thickness(6, 12, 0, 0);
+    }
+
     private void RefreshTexts()
     {
+        ApplySectionSides();
         Title = L("Title", "Data Import & Export");
         TitleText.Text = L("Title", "Data Import & Export");
         PathHintText.Text = L("PortableHint",

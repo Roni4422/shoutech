@@ -47,7 +47,14 @@ public static class PosTermRepo
         string? ReturnDocKind = null,
         string? ExchangeDocKind = null,
         bool ProtectionEnabled = true,
-        int ProtectionAutoLockMinutes = 0);
+        int ProtectionAutoLockMinutes = 0,
+        int ReceiptWidthMm = 80,
+        bool AutoPrintReceipt = true,
+        bool DirectPrint = true,
+        bool OpenDrawerOnCash = true,
+        string? BarcodePrinterName = null,
+        bool CustomerDisplayEnabled = false,
+        string? CustomerDisplayText = null);
 
     public static List<PosTermRec> LoadAll()
     {
@@ -63,7 +70,10 @@ public static class PosTermRepo
                    customer_group_code, sale_design_name, return_design_name, gift_design_name,
                    CASE WHEN entry_password_hash IS NOT NULL AND entry_password_hash <> '' THEN 1 ELSE 0 END,
                    return_doc_kind, exchange_doc_kind,
-                   protection_enabled, protection_auto_lock_minutes
+                   protection_enabled, protection_auto_lock_minutes,
+                   receipt_width_mm, auto_print_receipt, direct_print,
+                   open_drawer_on_cash, barcode_printer_name,
+                   customer_display_enabled, customer_display_text
             FROM pos_terminals
             WHERE company_id = @company
               AND COALESCE(is_deleted, 0) = 0
@@ -92,7 +102,10 @@ public static class PosTermRepo
                    customer_group_code, sale_design_name, return_design_name, gift_design_name,
                    CASE WHEN entry_password_hash IS NOT NULL AND entry_password_hash <> '' THEN 1 ELSE 0 END,
                    return_doc_kind, exchange_doc_kind,
-                   protection_enabled, protection_auto_lock_minutes
+                   protection_enabled, protection_auto_lock_minutes,
+                   receipt_width_mm, auto_print_receipt, direct_print,
+                   open_drawer_on_cash, barcode_printer_name,
+                   customer_display_enabled, customer_display_text
             FROM pos_terminals
             WHERE company_id = @company
               AND code = @code
@@ -124,6 +137,8 @@ public static class PosTermRepo
                      sales_doc_kind, closing_account_code, currency_code,
                      customer_group_code, sale_design_name, return_design_name, gift_design_name,
                      return_doc_kind, exchange_doc_kind, protection_enabled, protection_auto_lock_minutes,
+                     receipt_width_mm, auto_print_receipt, direct_print, open_drawer_on_cash,
+                     barcode_printer_name, customer_display_enabled, customer_display_text,
                      is_active, is_deleted, created_by, created_at, updated_by, updated_at)
                 VALUES
                     (@id, @company, @code, @nameEn, @nameAr, @warehouse,
@@ -132,6 +147,8 @@ public static class PosTermRepo
                      @salesKind, @closingAccount, @currency,
                      @custGroup, @saleDesign, @returnDesign, @giftDesign,
                      @returnKind, @exchangeKind, @protection, @autoLock,
+                     @receiptWidth, @autoPrint, @directPrint, @drawerOnCash,
+                     @barcodePrinter, @custDisplay, @custDisplayText,
                      @active, 0, @user, CURRENT_TIMESTAMP, @user, CURRENT_TIMESTAMP);
                 """;
             Add(command, "@id", id);
@@ -154,6 +171,11 @@ public static class PosTermRepo
                 return_doc_kind = @returnKind, exchange_doc_kind = @exchangeKind,
                 protection_enabled = @protection,
                 protection_auto_lock_minutes = @autoLock,
+                receipt_width_mm = @receiptWidth, auto_print_receipt = @autoPrint,
+                direct_print = @directPrint, open_drawer_on_cash = @drawerOnCash,
+                barcode_printer_name = @barcodePrinter,
+                customer_display_enabled = @custDisplay,
+                customer_display_text = @custDisplayText,
                 updated_by = @user, updated_at = CURRENT_TIMESTAMP
             WHERE company_id = @company AND id = @id AND COALESCE(is_deleted, 0) = 0;
             """;
@@ -422,20 +444,20 @@ public static class PosTermRepo
 
     /// <summary>Names of the saved invoice designs (doc_designs,
     /// migration 116) — the per-point print-design choices. The POS
-    /// thermal receipt is a fixed layout today; these bindings are
-    /// recorded per point and take effect when receipt printing
-    /// becomes design-driven (docs/POS_FAMILY.md P4).</summary>
+    /// thermal receipt is a fixed layout today; the sale/return/gift bindings
+    /// drive InvPrn receipt printing for this terminal.</summary>
     public static List<string> LoadDesignNames()
     {
         var company = RequireCompany();
         using var connection = OpenConnection();
         using var command = connection.CreateCommand();
         command.CommandText = """
-            SELECT DISTINCT DesignName
-            FROM doc_designs
-            WHERE CompanyID = @company
-              AND COALESCE(IsDeleted, 0) = 0
-            ORDER BY DesignName;
+            SELECT DISTINCT d.DesignName
+            FROM doc_designs d
+            JOIN companies c ON c.company_id = d.CompanyID
+            WHERE c.company_code = @company
+              AND COALESCE(d.IsDeleted, 0) = 0
+            ORDER BY d.DesignName;
             """;
         Add(command, "@company", company);
         var result = new List<string>();
@@ -603,7 +625,14 @@ public static class PosTermRepo
             reader.IsDBNull(21) ? null : reader.GetString(21),
             reader.IsDBNull(22) ? null : reader.GetString(22),
             Convert.ToBoolean(reader.GetValue(23), System.Globalization.CultureInfo.InvariantCulture),
-            Convert.ToInt32(reader.GetValue(24), System.Globalization.CultureInfo.InvariantCulture));
+            Convert.ToInt32(reader.GetValue(24), System.Globalization.CultureInfo.InvariantCulture),
+            reader.IsDBNull(25) ? 80 : Convert.ToInt32(reader.GetValue(25), System.Globalization.CultureInfo.InvariantCulture),
+            reader.IsDBNull(26) || Convert.ToBoolean(reader.GetValue(26), System.Globalization.CultureInfo.InvariantCulture),
+            reader.IsDBNull(27) || Convert.ToBoolean(reader.GetValue(27), System.Globalization.CultureInfo.InvariantCulture),
+            reader.IsDBNull(28) || Convert.ToBoolean(reader.GetValue(28), System.Globalization.CultureInfo.InvariantCulture),
+            reader.IsDBNull(29) ? null : reader.GetString(29),
+            !reader.IsDBNull(30) && Convert.ToBoolean(reader.GetValue(30), System.Globalization.CultureInfo.InvariantCulture),
+            reader.IsDBNull(31) ? null : reader.GetString(31));
 
     private static void Bind(DbCommand command, PosTermRec value, string company, string user)
     {
@@ -630,9 +659,19 @@ public static class PosTermRepo
         Add(command, "@exchangeKind", NullIfBlank(value.ExchangeDocKind));
         Add(command, "@protection", value.ProtectionEnabled ? 1 : 0);
         Add(command, "@autoLock", Math.Clamp(value.ProtectionAutoLockMinutes, 0, 480));
+        Add(command, "@receiptWidth", Math.Clamp(value.ReceiptWidthMm, 40, 120));
+        Add(command, "@autoPrint", BoolValue(value.AutoPrintReceipt));
+        Add(command, "@directPrint", BoolValue(value.DirectPrint));
+        Add(command, "@drawerOnCash", BoolValue(value.OpenDrawerOnCash));
+        Add(command, "@barcodePrinter", NullIfBlank(value.BarcodePrinterName));
+        Add(command, "@custDisplay", BoolValue(value.CustomerDisplayEnabled));
+        Add(command, "@custDisplayText", NullIfBlank(value.CustomerDisplayText));
         Add(command, "@active", value.IsActive ? 1 : 0);
         Add(command, "@user", user);
     }
+
+    private static object BoolValue(bool value)
+        => DatabaseRuntime.IsPostgreSql() ? value : value ? 1 : 0;
 
     private static string? NullIfBlank(string? value)
         => string.IsNullOrWhiteSpace(value) ? null : value.Trim();

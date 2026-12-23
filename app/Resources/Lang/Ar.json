@@ -6648,7 +6648,16 @@
     "EntryPasswordSet": "كلمة مرور الدخول المباشر إلى POS معرّفة.",
     "EntryPasswordNotSet": "كلمة مرور الدخول المباشر إلى POS غير معرّفة.",
     "EntryPasswordMismatch": "كلمتا مرور دخول POS غير متطابقتين.",
-    "EntryPasswordClearConflict": "أدخل كلمة مرور دخول جديدة أو امسحها، لا الاثنين."
+    "EntryPasswordClearConflict": "أدخل كلمة مرور دخول جديدة أو امسحها، لا الاثنين.",
+    "TabHardwarePrint": "العتاد والطباعة",
+    "DrawerPrinter": "طابعة الدرج",
+    "BarcodePrinter": "طابعة الباركود",
+    "ReceiptWidthMm": "عرض الإيصال (مم)",
+    "AutoPrintReceipt": "طباعة الإيصال تلقائياً",
+    "DirectPrint": "طباعة مباشرة دون حوار",
+    "OpenDrawerOnCash": "فتح الدرج عند النقد",
+    "CustomerDisplay": "شاشة العميل",
+    "CustomerDisplayText": "نص شاشة العميل"
   },
   "PosSales": {
     "Title": "مبيعات النافذة",

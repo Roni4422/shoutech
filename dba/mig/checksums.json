@@ -1535,6 +1535,14 @@
       ],
       "content": "19F351EBEAA1485493685015112D70192D3D1E9A77EEB08417353DACDE0804B7",
       "id": "194_scale_barcode_mode.sql"
+    },
+    "195_pos_terminal_hardware_print.sql": {
+      "accepted": [
+        "31290C5264AB1A4B843E4D3626EF4D51A6C3F3C7BB3EB6DCD0C2524B45729A17",
+        "F247B21ECDE626209CFA47F7029BC3D0FBC56B2CEA4095EBAE2CA08E48F3C7B2"
+      ],
+      "content": "31290C5264AB1A4B843E4D3626EF4D51A6C3F3C7BB3EB6DCD0C2524B45729A17",
+      "id": "195_pos_terminal_hardware_print.sql"
     }
   },
   "sqlite": {
@@ -3049,6 +3057,14 @@
       ],
       "content": "19F351EBEAA1485493685015112D70192D3D1E9A77EEB08417353DACDE0804B7",
       "id": "194_scale_barcode_mode.sql"
+    },
+    "195_pos_terminal_hardware_print.sql": {
+      "accepted": [
+        "87529C5A8709A1A0E2235DF4A68BA4D0C204014D4F981701FA0C813FDEE6353B",
+        "B0715FFB75B1B7FD92AADB6AE04252BD1AE4E3E8A10891EB4EABD2FCAEDE669A"
+      ],
+      "content": "B0715FFB75B1B7FD92AADB6AE04252BD1AE4E3E8A10891EB4EABD2FCAEDE669A",
+      "id": "195_pos_terminal_hardware_print.sql"
     }
   }
 }

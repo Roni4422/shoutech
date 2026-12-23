@@ -6506,7 +6506,16 @@
     "EntryPasswordSet": "Direct POS entry password is set.",
     "EntryPasswordNotSet": "Direct POS entry password is not set.",
     "EntryPasswordMismatch": "The POS entry passwords do not match.",
-    "EntryPasswordClearConflict": "Enter a new entry password or clear it, not both."
+    "EntryPasswordClearConflict": "Enter a new entry password or clear it, not both.",
+    "TabHardwarePrint": "Hardware & printing",
+    "DrawerPrinter": "Drawer printer",
+    "BarcodePrinter": "Barcode printer",
+    "ReceiptWidthMm": "Receipt width (mm)",
+    "AutoPrintReceipt": "Auto-print receipt",
+    "DirectPrint": "Direct print (no dialog)",
+    "OpenDrawerOnCash": "Open drawer on cash",
+    "CustomerDisplay": "Customer display",
+    "CustomerDisplayText": "Customer display text"
   },
   "PosSales": {
     "Title": "Session Sales",

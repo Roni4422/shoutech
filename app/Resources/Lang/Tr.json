@@ -6506,7 +6506,16 @@
     "EntryPasswordSet": "Doğrudan POS giriş parolası tanımlı.",
     "EntryPasswordNotSet": "Doğrudan POS giriş parolası tanımlı değil.",
     "EntryPasswordMismatch": "POS giriş parolaları eşleşmiyor.",
-    "EntryPasswordClearConflict": "Yeni giriş parolası girin veya temizleyin, ikisini birden yapmayın."
+    "EntryPasswordClearConflict": "Yeni giriş parolası girin veya temizleyin, ikisini birden yapmayın.",
+    "TabHardwarePrint": "Donanım ve yazdırma",
+    "DrawerPrinter": "Çekmece yazıcısı",
+    "BarcodePrinter": "Barkod yazıcısı",
+    "ReceiptWidthMm": "Fiş genişliği (mm)",
+    "AutoPrintReceipt": "Fişi otomatik yazdır",
+    "DirectPrint": "Doğrudan yazdır (iletişimsiz)",
+    "OpenDrawerOnCash": "Nakitte çekmeceyi aç",
+    "CustomerDisplay": "Müşteri ekranı",
+    "CustomerDisplayText": "Müşteri ekranı metni"
   },
   "PosSales": {
     "Title": "Oturum Satışları",

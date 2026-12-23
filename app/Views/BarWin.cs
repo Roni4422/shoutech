@@ -93,6 +93,10 @@ public sealed class BarWin : BaseWin
     private readonly StackPanel _prevBarcodeBars = new();
     private readonly TextBlock _prevCode = new();
 
+    /// <summary>Terminal barcode printer (POS hardware profile):
+    /// preselected in the print dialog when opened from a till.</summary>
+    public string? PreferredPrinter { get; set; }
+
     public BarWin()
     {
         Width = 880;
@@ -882,7 +886,7 @@ public sealed class BarWin : BaseWin
                     string.IsNullOrWhiteSpace(r.Price) ? null : r.Price,
                     Math.Clamp(r.Copies, 1, 500), style,
                     (IReadOnlyDictionary<string, string>?)LabelValues(r))).ToList(),
-                columns: Math.Clamp(labelDesign?.RollColumns ?? 3, 1, 12));
+                columns: Math.Clamp(labelDesign?.RollColumns ?? 3, 1, 12), PreferredPrinter);
             if (printedSchedule)
                 MessageBox.Show(this, T("BarcodeTool.PrintSuccess"), T("BarcodeTool.Print"),
                     MessageBoxButton.OK, MessageBoxImage.Information);
@@ -904,7 +908,7 @@ public sealed class BarWin : BaseWin
 
         var printed = style is null
             ? BarcodeLabelPrinter.PrintCopies(
-                this, T("BarcodeTool.Print"), name, code, priceText, copies, columns: 3)
+                this, T("BarcodeTool.Print"), name, code, priceText, copies, columns: 3, PreferredPrinter)
             : BarcodeLabelPrinter.PrintSchedule(
                 this, T("BarcodeTool.Print"),
                 new List<(string, string, string?, int, LabelStyle?,
@@ -920,7 +924,7 @@ public sealed class BarWin : BaseWin
                             ["COMPANY_NAME"] = AppState.CurrentCompanyDisplayName ?? string.Empty
                         })
                 },
-                columns: Math.Clamp(labelDesign?.RollColumns ?? 3, 1, 12));
+                columns: Math.Clamp(labelDesign?.RollColumns ?? 3, 1, 12), PreferredPrinter);
 
         if (printed)
         {
