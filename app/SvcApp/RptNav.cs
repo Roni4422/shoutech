@@ -203,9 +203,12 @@ public static class RptNav
                 OpenBarcodeDesigner(owner); return true;
             case "Inventory.ItemList":
             case "Inventory.SearchItem":
-                OpenItemList(owner); return true;
+                // Merged into Stock Count (owner 2026-12-23).
+                OpenInventoryCount(owner); return true;
             case "Inventory.PriceList":
-                OpenPriceList(owner); return true;
+            case "Inventory.EndOfPeriod":
+                // Merged into Stock Count (owner 2026-12-23).
+                OpenInventoryCount(owner); return true;
             case "Inventory.ShortageList":
                 OpenShortageList(owner); return true;
             case "Reports.SalesByPeriod":

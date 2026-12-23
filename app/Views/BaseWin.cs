@@ -2581,6 +2581,13 @@ public abstract class BaseWin : Window
         if (synonym != null)
         {
             var target = synonym;
+            // Owner defect 2026-12-23: Save did not work in most
+            // Warehouse windows — the central twin stayed enabled
+            // while its real Save target was disabled (RaiseEvent
+            // on a disabled button is a no-op), or vice versa.
+            // Mirror the target state live.
+            button.IsEnabled = target.IsEnabled;
+            target.IsEnabledChanged += (_, _) => button.IsEnabled = target.IsEnabled;
             button.Click += (_, _) => InvokeOverflowAction(target);
         }
         else

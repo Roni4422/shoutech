@@ -169,15 +169,12 @@
                         <ribbon:RibbonButton loc:LocProps.Key="Inventory.PrintBarcode" Label="Print Barcode" Click="OnRibbonButtonClick"/>
                     </ribbon:RibbonGroup>
                     <ribbon:RibbonGroup loc:LocProps.Key="RibbonGroups.InventoryMovements" Header="Movements">
-                        <ribbon:RibbonButton loc:LocProps.Key="Inventory.PriceList" Label="Price list" Click="OnRibbonButtonClick"/>
-                        <ribbon:RibbonButton loc:LocProps.Key="Inventory.EndOfPeriod" Label="End of period stock" Click="OnRibbonButtonClick"/>
                         <ribbon:RibbonButton loc:LocProps.Key="Inventory.ShortageList" Label="Shortage list" Click="OnRibbonButtonClick"/>
                         <ribbon:RibbonButton loc:LocProps.Key="Inventory.TransferItem" Label="Transfer item movement" Click="OnRibbonButtonClick"/>
                         <ribbon:RibbonButton loc:LocProps.Key="Inventory.InventoryAdjustment" Label="Inventory adjustment" Click="OnRibbonButtonClick"/>
                     </ribbon:RibbonGroup>
                     <ribbon:RibbonGroup loc:LocProps.Key="RibbonGroups.InventoryItemReports" Header="Item reports">
                         <ribbon:RibbonButton x:Name="RibbonItemTreeButton" loc:LocProps.Key="Inventory.ItemTree" Label="Item Tree" Click="OnRibbonButtonClick"/>
-                        <ribbon:RibbonButton loc:LocProps.Key="Inventory.SearchItem" Label="Search items" Click="OnRibbonButtonClick"/>
                         <ribbon:RibbonButton loc:LocProps.Key="Inventory.WarehouseInventory" Label="Warehouse inventory" Click="OnRibbonButtonClick"/>
                         <ribbon:RibbonButton loc:LocProps.Key="Inventory.ItemMovement" Label="Item movement" Click="OnRibbonButtonClick"/>
                         <ribbon:RibbonButton loc:LocProps.Key="Inventory.ItemMovementChart" Label="Item movement chart" Click="OnRibbonButtonClick"/>
@@ -190,7 +187,6 @@
                         <ribbon:RibbonButton loc:LocProps.Key="Inventory.StagnantItems" Label="Stagnant items" Click="OnRibbonButtonClick"/>
                         <ribbon:RibbonButton loc:LocProps.Key="Inventory.MostActiveItems" Label="Most active items" Click="OnRibbonButtonClick"/>
                         <ribbon:RibbonButton loc:LocProps.Key="Inventory.ItemComparison" Label="Item comparison" Click="OnRibbonButtonClick"/>
-                        <ribbon:RibbonButton loc:LocProps.Key="Inventory.ItemList" Label="Item list" Click="OnRibbonButtonClick"/>
                         <ribbon:RibbonButton loc:LocProps.Key="Inventory.ItemGroupMovementReport" Label="Item and group movement report" Click="OnRibbonButtonClick"/>
                         <ribbon:RibbonButton loc:LocProps.Key="Inventory.NegativeOutput" Label="Negative output" Click="OnRibbonButtonClick"/>
                     </ribbon:RibbonGroup>
