@@ -9,7 +9,7 @@ namespace ShouTech.App.Views;
 /// welcome text when the cart is empty. Opened only when the
 /// terminal definition enables it; drag it to the customer screen.
 /// </summary>
-public sealed class PosCdW : Window
+public sealed class PosCdW : BaseWin
 {
     private readonly TextBlock _lines = new()
     {
