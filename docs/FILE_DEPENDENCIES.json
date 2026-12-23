@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "ca9b600862109e86bf36c94fa6ceac53d4d53b6d",
+  "generated_from_commit": "2eb357d28fa3338f0db0316f8bd65086d2ca4df4",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -125,10 +125,10 @@
     },
     {
       "path": "app/Code128.cs",
-      "bytes": 35334,
+      "bytes": 35442,
       "lines": 871,
-      "sha256": "fa879e17981c8d54bb95c12d24ebe17fbad5f2791ed575965499158c31d42928",
-      "git_blob": "60bff0ce46dac674b5a6011a0064d77276f3cc2a",
+      "sha256": "23d989d2e3df9721847021a800688829840fb83e0bb010b9e50ece34f4e60f28",
+      "git_blob": "90e518714c29f5d26cf05cc5dfa4c9b4c20d6e84",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Code-128 barcode encoder (symbol sets B and C with automatic switching). Produces the symbol sequence (start, data, checksum, stop) for any printable-ASCII payload. Non-encodable characters are sanitized to '?'."
@@ -1275,10 +1275,10 @@
     },
     {
       "path": "app/SvcApp/PrintSetSvc.cs",
-      "bytes": 30961,
-      "lines": 690,
-      "sha256": "05f50f0935bd24ba00a5cbcfaaea007a38bb015f6b1dcba1e2922c49505881b5",
-      "git_blob": "9677799f77e2deed0f335589d5d43876b1f03a56",
+      "bytes": 32098,
+      "lines": 716,
+      "sha256": "76b9c2f603f93e15c72532917a0a5704b70a9b90288e30c12dad0c5241c4f4db",
+      "git_blob": "906c1b2eca3627e6c9a11a1da4387b330d483f85",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Print settings + company logo (OPTWIN_SECTIONS §3.3, Landing 2; migration 125). The Options -> Printing section governs the whole program's paper identity through this one service: * builds the ordered header lines from the company profile "
@@ -1785,10 +1785,10 @@
     },
     {
       "path": "app/Views/BaseWin.cs",
-      "bytes": 172086,
+      "bytes": 172122,
       "lines": 3922,
-      "sha256": "fc1122a18dda2a8ccdf26c9fd25c363e369b48f1b92019f35914d74bf5eb9b44",
-      "git_blob": "42c866a4df56d48d22b35c9ead49b8e16570e92e",
+      "sha256": "10f5143641b669d433ebde464c528847663e7053ed2e41ea943140d21fc42d15",
+      "git_blob": "9b25e493c0b714b7b46377fcc1e62cc470f20620",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Mandatory abstract base class for every secondary window in ShouTech ERP. Enforces the shell contract automatically for all derived windows: 1. Language - re-localizes live when the shell language changes. 2. Flow direction - RTL/LTR derive"
@@ -1805,20 +1805,20 @@
     },
     {
       "path": "app/Views/BcdDesWin.cs",
-      "bytes": 69407,
-      "lines": 1453,
-      "sha256": "fa965748b131ec0ba5110e3707feecf2e921b18a56687dbcb57e658c70cd39cb",
-      "git_blob": "6cef6b4c88edbf3c90e4a79eae87a0b42fe75eec",
+      "bytes": 69516,
+      "lines": 1455,
+      "sha256": "ae9088d21414b617b0d64687a7c8571f55cee3b09b1ef43c45226d37f85e7a0e",
+      "git_blob": "24a2290b21538d3dc82ecea3989ece7dd41abc27",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Phase 7B - \"Design barcode\" (Inventory > Barcode). A mini label-design page: a style toolbar at the top controls label size, fonts, colors, and visible elements, with a live preview of the barcode label rendered with the real Code-128 encod"
     },
     {
       "path": "app/Views/BcdGenWin.cs",
-      "bytes": 39703,
+      "bytes": 39739,
       "lines": 962,
-      "sha256": "260c150ffde2c18c16d498cd3460684b63a998fd35024a88e284c474ecaa96c4",
-      "git_blob": "554805a1f5994d04e6a8720f4734bd4d342336e2",
+      "sha256": "4e7eeebe269a50c8ee9d501fa1f3d6415e54304204c5231e77d83ab719b901f3",
+      "git_blob": "96c1ee26018872be428681adb8d7e80082eef214",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Phase 7B - \"Generate barcode\" (Inventory > Barcode). Automatically assigns a unique EAN-13 barcode to ALL items loaded from the live items repository. Items that already carry a barcode are skipped by default (regenerate mode can overwrite "
@@ -5087,8 +5087,8 @@
       "path": "docs/FILE_DEPENDENCIES.json",
       "bytes": 862260,
       "lines": 19877,
-      "sha256": "bd0fab4c71d6334b91ec69c28937e91033f836f192400fc8d3546607fe4fdb94",
-      "git_blob": "edec04d162cad7e9781fe301bb9ae33965a58b41",
+      "sha256": "2cb15fa8cdf813ff032e8dafc325b8faea766f8e8cadab0a2595645feac57807",
+      "git_blob": "9fe93ba1d1ac080f3b3c0b777454e9c60adcc4ca",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -5097,8 +5097,8 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2664,
       "lines": 59,
-      "sha256": "31a3196d7fbf96c2ec450d3c7e618098fc593bc6a7b5a8ce49284e5891aae3ae",
-      "git_blob": "151acbb95d75b1a518e87668f3e302a39b93f5aa",
+      "sha256": "b644eee1102f38c1167fcfc9319176801ecd27b80c52568fbaa745bae362e0a9",
+      "git_blob": "67ff1e4779bbb49620f5a4793a4714008490d459",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
@@ -5107,8 +5107,8 @@
       "path": "docs/FILE_INDEX.md",
       "bytes": 298707,
       "lines": 1143,
-      "sha256": "0a6fa6f3ec853f474bd513ed1f829543c791dc51e9e7449f046e0ea5afdd63af",
-      "git_blob": "6416b14b2d657ecb572c9de4c048aaa3c5a42bca",
+      "sha256": "85d2e406e3a63acd8a515d8ea4ff3cfd87458dc0d99f7cc62963395e5a68a43c",
+      "git_blob": "db5efc5900fd19ac1e8e6cd61c086186b6377222",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
@@ -5117,8 +5117,8 @@
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "bytes": 450902,
       "lines": 14593,
-      "sha256": "730a9a6eba38cba29953b47847943e1fd106c811362262f0061fddd33031c774",
-      "git_blob": "aec48c7afed37f938f4608a8fb508ffab0bb5673",
+      "sha256": "35848b125a02892b861f7ed5395b164bbe21a15b7a404a13b3f76e7969d92241",
+      "git_blob": "7ad4c7bc9f8c1bb63def1a58cc79354c1579868e",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
