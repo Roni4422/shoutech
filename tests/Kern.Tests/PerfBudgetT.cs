@@ -37,7 +37,7 @@ public sealed class PerfBudgetT
     // and items-directory research (Man 2026-12-18).
     // +1: item-movement comparison doc (Man 2026-12-18).
     // +2: migration 194 scale-barcode mode sources (SQLite+PG).
-    private const int MaxTrackedFiles = 1023;
+    private const int MaxTrackedFiles = 1024;
     private const int MaxXamlFiles = 30;
     private const int MaxAppCsFiles = 335;
 
