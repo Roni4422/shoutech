@@ -32,26 +32,45 @@ public sealed class CmbDispT
     }
 
     [Fact]
-    public void DatWinDataTypesAreAVisibleListSectionNotACombo()
+    public void DatWinTwoSectionsImportExportCombosCheckAndPreview()
     {
-        // Owner design 2026-12-17: the data-type combo is deleted;
-        // the program components live in their own section
-        // (Grid.Column=1 = visual left in Arabic RTL, right in LTR
-        // via whole-window mirroring) as a selectable list showing
-        // display names only, driving the same import logic with
-        // the full package selected by default.
+        // Owner design 2026-12-23: two adjacent sections. Visual
+        // left in Arabic (Grid.Column=1): Import + Export buttons,
+        // each with an Excel/PDF/encrypted combo, the import-file
+        // field below them, then the large exportable-data list
+        // (display names only). Visual right (Grid.Column=0):
+        // small file-check section on top, non-editable attached
+        // -file table below. Bottom: New + Close only.
         var xaml = Read("app", "Views", "DatWin.xaml");
-        Assert.DoesNotContain("ImportDatasetBox", xaml, StringComparison.Ordinal);
-        Assert.Contains("x:Name=\"ImportDatasetList\"", xaml, StringComparison.Ordinal);
-        Assert.Contains("Grid.Column=\"1\" Grid.Row=\"0\" Grid.RowSpan=\"6\"",
-            xaml, StringComparison.Ordinal);
-        Assert.Contains("DisplayMemberPath=\"DisplayName\"", xaml, StringComparison.Ordinal);
+        Assert.Contains("x:Name=\"LeftSection\" Grid.Row=\"1\" Grid.Column=\"1\"", xaml, StringComparison.Ordinal);
+        Assert.Contains("x:Name=\"RightSection\" Grid.Row=\"1\" Grid.Column=\"0\"", xaml, StringComparison.Ordinal);
+        Assert.Contains("x:Name=\"ImportButton\"", xaml, StringComparison.Ordinal);
+        Assert.Contains("x:Name=\"ImportFormatBox\"", xaml, StringComparison.Ordinal);
+        Assert.Contains("x:Name=\"ExportButton\"", xaml, StringComparison.Ordinal);
+        Assert.Contains("x:Name=\"ExportFormatBox\"", xaml, StringComparison.Ordinal);
+        Assert.Equal(2, xaml.Split("Tag=\"xlsx\"").Length - 1);
+        Assert.Equal(2, xaml.Split("Tag=\"pdf\"").Length - 1);
+        Assert.Equal(2, xaml.Split("Tag=\"stei\"").Length - 1);
+        Assert.Contains("x:Name=\"ImportPathBox\"", xaml, StringComparison.Ordinal);
         Assert.Contains("x:Name=\"ExportItemsList\"", xaml, StringComparison.Ordinal);
+        Assert.Contains("DisplayMemberPath=\"DisplayName\"", xaml, StringComparison.Ordinal);
+        Assert.Contains("x:Name=\"CheckButton\"", xaml, StringComparison.Ordinal);
+        Assert.Contains("x:Name=\"PreviewGrid\"", xaml, StringComparison.Ordinal);
+        Assert.Contains("IsReadOnly=\"True\"", xaml, StringComparison.Ordinal);
+        Assert.Contains("x:Name=\"NewButton\"", xaml, StringComparison.Ordinal);
+        Assert.Contains("x:Name=\"CloseButton\"", xaml, StringComparison.Ordinal);
+        Assert.DoesNotContain("StartButton", xaml, StringComparison.Ordinal);
+        Assert.DoesNotContain("ImportDatasetList", xaml, StringComparison.Ordinal);
         var code = Read("app", "Views", "DatWin.xaml.cs");
-        Assert.DoesNotContain("ImportDatasetBox", code, StringComparison.Ordinal);
-        Assert.Contains("ImportDatasetList.ItemsSource = importOptions;",
-            code, StringComparison.Ordinal);
-        Assert.Contains("?? importOptions[0];", code, StringComparison.Ordinal);
+        Assert.Contains("PreviewPdfAsync", code, StringComparison.Ordinal);
+        Assert.Contains("ImportPdfAsync", code, StringComparison.Ordinal);
+        Assert.Contains("CreatePdfPayload", code, StringComparison.Ordinal);
+        Assert.Contains("DecodePackageAsync", code, StringComparison.Ordinal);
+        Assert.Contains("NewButton_Click", code, StringComparison.Ordinal);
+        // Portable across devices: program-bound, not device-bound.
+        var cry = Read("app", "SvcApp", "XptCry.cs");
+        Assert.Contains("ProgramKey()", cry, StringComparison.Ordinal);
+        Assert.Contains("ShouTech-Data-Exchange-Key-v1", cry, StringComparison.Ordinal);
     }
 
 

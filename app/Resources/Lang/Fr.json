@@ -96,7 +96,6 @@
   "Inventory": {
     "Title": "Inventaire",
     "ItemCard": "Fiche Article",
-    "ItemCard": "Fiche Article",
     "Item": "Article",
     "WarehouseCard": "Fiche Entrepôt",
     "ItemGroups": "Groupes de Articles",
@@ -793,9 +792,18 @@
     "ShowMore": "Afficher plus",
     "ClearFilters": "Effacer les filtres",
     "TruncatedNote": "Premières {0} lignes — Afficher plus en charge davantage",
-    "Ranking": {"MostSoldQty": "Plus vendus (qté)", "MostSoldValue": "Plus vendus (valeur)", "LeastSold": "Moins vendus", "Stagnant": "Dormants (sans ventes)"},
-    "HeaderFilter": {"Title": "Filtrer", "Blank": "(Vide)", "ClearAll": "Effacer les filtres de colonnes", "SortAsc": "Trier croissant", "SortDesc": "Trier décroissant"},
-    "Context": {"OnlyWarehouse": "Afficher uniquement cet entrepôt", "OnlyClass": "Afficher uniquement cette classe"},
+    "Ranking": "Classement",
+    "HeaderFilter": {
+      "Title": "Filtrer",
+      "Blank": "(Vide)",
+      "ClearAll": "Effacer les filtres de colonnes",
+      "SortAsc": "Trier croissant",
+      "SortDesc": "Trier décroissant"
+    },
+    "Context": {
+      "OnlyWarehouse": "Afficher uniquement cet entrepôt",
+      "OnlyClass": "Afficher uniquement cette classe"
+    },
     "ItemMoves": "Mouvements articles",
     "MatMove": {
       "Tab": {
@@ -841,15 +849,15 @@
     "DocStatusCancelled": "Annulée",
     "PurchaseInvoiceList": "Factures d'achat",
     "Totals": "Totaux",
-      "Available": "Disponible",
-      "Equivalent": "Équivalent",
-      "UnitsCount": "Unités",
-      "SalePrice": "Prix de vente",
-      "SaleValue": "Valeur au prix de vente",
-      "SoldValue": "Valeur vendue",
-      "DaysCover": "Jours de couverture",
-      "AbcClass": "Classe ABC",
-      "Brand": "Marque",
+    "Available": "Disponible",
+    "Equivalent": "Équivalent",
+    "UnitsCount": "Unités",
+    "SalePrice": "Prix de vente",
+    "SaleValue": "Valeur au prix de vente",
+    "SoldValue": "Valeur vendue",
+    "DaysCover": "Jours de couverture",
+    "AbcClass": "Classe ABC",
+    "Brand": "Marque",
     "Col": {
       "Step": "Etape",
       "WorkCenter": "Poste de travail",
@@ -974,7 +982,6 @@
       "Discount": "Remise",
       "AvgTicket": "Ticket moyen",
       "Rep": "Représentant",
-      "ItemCode": "Code article",
       "UnitCost": "Coût unitaire",
       "StandardCost": "Coût standard",
       "TotalCost": "Coût total",
@@ -1077,14 +1084,13 @@
       "ReorderQty": "Quantité de réapprovisionnement",
       "ShelfBin": "Étagère / casier"
     },
-      "Ranking": "Classement",
-      "Top": "Premiers",
-      "QtyFrom": "Quantité de",
-      "QtyTo": "Quantité à",
-      "PriceBasis": "Base de prix",
-      "PriceFrom": "Prix de",
-      "PriceTo": "Prix à",
-      "PageSize": "Lignes",
+    "Top": "Premiers",
+    "QtyFrom": "Quantité de",
+    "QtyTo": "Quantité à",
+    "PriceBasis": "Base de prix",
+    "PriceFrom": "Prix de",
+    "PriceTo": "Prix à",
+    "PageSize": "Lignes",
     "Filter": {
       "All": "Tous",
       "DateFrom": "Du",
@@ -1939,7 +1945,16 @@
       "class_code": "Classe",
       "group_code": "Code du groupe"
     },
-    "SkippedDuplicates": "Doublons ignorés"
+    "SkippedDuplicates": "Doublons ignorés",
+    "CheckFile": "Vérifier le fichier",
+    "FileCheck": "Vérification du fichier",
+    "AttachedFile": "Fichier joint",
+    "ExportableData": "Données exportables",
+    "New": "Nouveau",
+    "EncryptedFormat": "Fichier chiffré (.stei)",
+    "PortableHint": "Les fichiers Excel, PDF et chiffrés fonctionnent sur tout appareil avec la même version de ShouTech.",
+    "ChooseDatasetForFormat": "Le paquet complet de la base est un fichier chiffré. Pour Excel ou PDF, sélectionnez un jeu de données.",
+    "FormatMismatch": "Le fichier joint ne correspond pas au format d’import sélectionné."
   },
   "Backup": {
     "Title": "Sauvegarde",
@@ -3070,7 +3085,7 @@
       "ExpiryDate": "Date d'expiration",
       "ProductionDate": "Date de production",
       "PrintDate": "Date d'impression"
-},
+    },
     "Surface": {
       "AddField": "Ajouter un champ",
       "AddText": "Ajouter du texte",
@@ -3100,7 +3115,7 @@
       "ImageFilter": "Fichiers image",
       "TextSample": "Texte",
       "SizeInfo": "Étiquette : {0:0.##} x {1:0.##} mm | Coordonnées et tailles en millimètres"
-}
+    }
   },
   "BarcodeGen": {
     "Prefix": "Préfixe :",

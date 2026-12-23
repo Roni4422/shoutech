@@ -1,11 +1,14 @@
 using Microsoft.Win32;
 using Npgsql;
+using System.Data;
 using System.Globalization;
 using System.IO;
 using System.Text;
-using System.Reflection;
+using System.Text.Json;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Data;
+using ShouTech.App.Reporting;
 using ShouTech.App.Services;
 using ShouTech.Domain;
 using ShouTech.Domain.Interfaces;
@@ -13,349 +16,248 @@ using ShouTech.Domain.Interfaces;
 namespace ShouTech.App.Views;
 
 /// <summary>
-/// Compact ShouTech data exchange window.
-/// The UI deliberately does not claim a successful import/export until the data engine completes it.
+/// Data import/export window, owner design 2026-12-23: two adjacent
+/// sections. Visual left (Arabic): Import and Export buttons, each
+/// with a combo of Excel / PDF / encrypted file; below them the
+/// import-file field (Excel, encrypted PDF, or the program's .stei
+/// encrypted file — all portable across devices with the same
+/// program version); below that the large exportable-data list.
+/// Visual right: a small top section that checks the attached file
+/// and shows the check result, and below it a non-editable table
+/// previewing the attached file with its own columns. Bottom: New
+/// (clears everything as if the window just opened) and Close.
+/// The engine is unchanged: pre-check against database columns,
+/// extra columns with a database place, English headers, dynamic
+/// unlimited units, atomic import.
 /// </summary>
 public partial class DatWin : BaseWin, IWindowMode
 {
     protected override string? ScheduleTintName => "Hazel";
-    private enum ExchangeMode { Import, Export, StructuredExport }
-    private ExchangeMode _mode = ExchangeMode.Import;
 
-    /// <summary>Step 11 router identity (IWindowMode): the CURRENT
-    /// exchange mode. DatWin is the one mode-ful window that can switch
-    /// mode live (its mode cards do exactly this), so the key tracks
-    /// the current mode: a request for the mode the user already
-    /// switched to reactivates this window, and a request for another
-    /// mode opens a second instance in that mode (sweep S-3).</summary>
-    public string ModeKey => _mode.ToString();
-    private string _lastDetails = string.Empty;
-    private string _structuredExportFormat = "xlsx";
+    /// <summary>Owner design 2026-12-23: the bottom bar is New +
+    /// Close only, so the central six-button pass must not inject
+    /// Edit/Delete/Preview/Save into this window.</summary>
+    protected override bool ButtonMinimumExempt => true;
+
+    /// <summary>Router identity: which side the ribbon asked for.
+    /// The window itself always shows both sections.</summary>
+    public string ModeKey { get; }
     private const string LogClass = "DataExchange";
-    private List<DataExportOption> _allExportOptions = [];
+    private List<DataExportOption> _allOptions = [];
+    private ExcelImportPreview? _lastPreview;
+    private string _lastCheckedPath = string.Empty;
 
-    public DatWin() : this(ExchangeMode.Import)
-    {
-    }
+    public DatWin() : this(false) { }
 
-    public DatWin(bool exportMode) : this(exportMode ? ExchangeMode.StructuredExport : ExchangeMode.Import)
+    public DatWin(bool exportMode)
     {
-    }
-
-    private DatWin(ExchangeMode mode)
-    {
-        _mode = mode;
+        ModeKey = exportMode ? "StructuredExport" : "Import";
         InitializeComponent();
         VisuId.ApplyWindow(this);
         Loaded += (_, _) =>
         {
             RefreshTexts();
-            ApplyMode();
             RefreshMetadata();
-            _ = LoadExportOptionsAsync();
+            UpdatePasswordVisibility();
+            _ = LoadOptionsAsync();
         };
     }
 
-    /// <summary>BaseWin localization hook: applies every window string.</summary>
     protected override void ApplyLocalizedText() => RefreshTexts();
 
-    /// <summary>BaseWin language-change hook: re-applies mode, context and datasets.</summary>
     protected override void OnLanguageChanged()
     {
         base.OnLanguageChanged();
-        ApplyMode();
         RefreshMetadata();
-        _ = LoadExportOptionsAsync();
+        _ = LoadOptionsAsync();
     }
 
     private static string L(string key, string fallback)
         => AppServiceHost.Localization.GetString($"DataExchange.{key}", fallback);
 
-    private static void LogInfo(string message)
+    private static void LogOp(string action, string message)
     {
-        try { AppServiceHost.Logging.LogInfo(LogClass, message); } catch (Exception logEx) { AppHost.Errors.Report(ErrorCodes.NonFatalInternalFailure, logEx, "DatWin.LogInfo"); }
+        try { AppServiceHost.Logging.LogOperation(LogClass, action, message); }
+        catch (Exception ex) { AppHost.Errors.Report(ErrorCodes.NonFatalInternalFailure, ex, "DatWin.LogOp"); }
     }
 
     private static void LogWarn(string message)
     {
-        try { AppServiceHost.Logging.LogWarning(LogClass, message); } catch (Exception logEx) { AppHost.Errors.Report(ErrorCodes.NonFatalInternalFailure, logEx, "DatWin.LogWarn"); }
+        try { AppServiceHost.Logging.LogWarning(LogClass, message); }
+        catch (Exception ex) { AppHost.Errors.Report(ErrorCodes.NonFatalInternalFailure, ex, "DatWin.LogWarn"); }
     }
-
-    private static void LogError(string message, Exception? ex = null)
-    {
-        try
-        {
-            if (ex != null) AppServiceHost.Logging.LogError(LogClass, message, ex);
-            else AppServiceHost.Logging.LogError(LogClass, message);
-        }
-        catch (Exception logEx) { AppHost.Errors.Report(ErrorCodes.NonFatalInternalFailure, logEx, "DatWin.LogError"); }
-    }
-
-    private static void LogOp(string action, string message)
-    {
-        try { AppServiceHost.Logging.LogOperation(LogClass, action, message); } catch (Exception logEx) { AppHost.Errors.Report(ErrorCodes.NonFatalInternalFailure, logEx, "DatWin.LogOp"); }
-    }
-
 
     private void RefreshTexts()
     {
-        Title = L("Title", "Data Import &amp; Export");
-        TitleText.Text = L("Title", "Data Import &amp; Export");
-        ImportCardTitle.Text = L("Import", "Import Data");
-        ExportCardTitle.Text = L("FullExport", "Full database package (.stei)");
-        DatasetCardTitle.Text = L("ExcelPdf", "Dataset export (Excel / PDF / STEI)");
-        ImportCardDesc.Text = L("ImportCardDesc", "Import a .stei package or an Excel workbook into this company.");
-        ExportCardDesc.Text = L("FullExportCardDesc", "Export the entire company database as one encrypted .stei package.");
-        DatasetCardDesc.Text = L("DatasetCardDesc", "Export a single dataset as Excel, PDF or an encrypted .stei package.");
-        DropZoneTitleText.Text = L("DropFileHere", "Drag & drop the import file here");
-        DropZoneHintText.Text = L("DropFileHint", ".stei package or .xlsx workbook — or use the Browse button");
+        Title = L("Title", "Data Import & Export");
+        TitleText.Text = L("Title", "Data Import & Export");
+        PathHintText.Text = L("PortableHint",
+            "Excel, PDF and encrypted files work on any device with the same ShouTech version.");
         ContextUserLabel.Text = L("User", "User");
         ContextCompanyLabel.Text = L("Company", "Company");
         ContextDatabaseLabel.Text = L("Database", "Database");
         ContextProviderLabel.Text = L("Provider", "Provider");
-        StructuredExportHintText.Text = L("ChooseDataset", "Choose a dataset and export it as Excel, PDF or an encrypted STEI package.");
-        ExportFormatLabel.Text = L("Format", "Format");
-        if (ExportFormatBox.Items.Count >= 3)
+        ImportButton.Content = L("Import", "Import");
+        ExportButton.Content = L("Export", "Export");
+        foreach (var box in new[] { ImportFormatBox, ExportFormatBox })
         {
-            ((ComboBoxItem)ExportFormatBox.Items[0]).Content = L("ExcelFormat", "Excel (.xlsx)");
-            ((ComboBoxItem)ExportFormatBox.Items[1]).Content = L("PdfFormat", "PDF (.pdf)");
-            ((ComboBoxItem)ExportFormatBox.Items[2]).Content = L("SteiDatasetFormat", "Encrypted dataset package (.stei)");
+            if (box.Items.Count < 3) continue;
+            ((ComboBoxItem)box.Items[0]).Content = L("ExcelFormat", "Excel (.xlsx)");
+            ((ComboBoxItem)box.Items[1]).Content = L("PdfFormat", "PDF (.pdf)");
+            ((ComboBoxItem)box.Items[2]).Content = L("EncryptedFormat", "Encrypted file (.stei)");
         }
-        StartButton.Content = L("Start", "Start");
-        ResultTitleText.Text = L("Result", "Operation result");
-        DetailsButton.Content = L("Details", "View details");
-        CloseButton.Content = L("Close", "Close");
+        ImportFileLabel.Text = L("ImportFile", "Import file");
         ImportBrowseButton.ToolTip = L("Browse", "Choose file");
-        ExportBrowseButton.ToolTip = L("Browse", "Choose destination");
-        if (ExportSearchBox != null)
-            ExportSearchBox.ToolTip = L("SearchDatasets", "Search datasets");
-        ImportPasswordLabel.Text = L("Password", "Package password");
-        ExportPasswordLabel.Text = L("Password", "Package password");
-        ExportPasswordConfirmLabel.Text = L("ConfirmPassword", "Confirm password");
-        DatasetPasswordLabel.Text = L("Password", "Package password");
-        DatasetPasswordConfirmLabel.Text = L("ConfirmPassword", "Confirm password");
-        ImportDatasetLabel.Text = L("DatasetType", "Dataset type");
-        ImportHintText.Text = L("ImportDatasetHint", "Choose a .stei package or an Excel file. A ShouTech export is recognized automatically. Any other workbook is imported when the header row matches the selected dataset; extra columns are ignored, and a title row above the headers is skipped.");
-        if (ImportModeLabel != null)
-            ImportModeLabel.Text = L("ImportModeLabel", "Import mode for master data (e.g. item cards)");
-        if (ImportUpsertRadio != null)
-            ImportUpsertRadio.Content = L("ImportUpsertMode", "Update / insert only — rows deleted from Excel stay in the database");
-        if (ImportReplaceRadio != null)
-            ImportReplaceRadio.Content = L("ImportReplaceMode", "Wipe missing rows to recycle bin (soft-delete) — can restore from Bin on main window");
-        if (ImportReplaceHintText != null)
-            ImportReplaceHintText.Text = L("ImportReplaceHint", "Example: export items, delete some cards in Excel, then import. Upsert keeps them in DB; wipe-to-bin moves missing cards to the recycle bin so you can restore them later.");
-        StructuredExportHintText.Text = L("ChooseDataset", "Select a data type to export as Excel, PDF or an encrypted STEI package. Excel files include a hidden encrypted type marker; edit data cells, not column headers.");
+        ImportHintText.Text = L("ImportDatasetHint",
+            "Attach an Excel file, a ShouTech PDF (encrypted PDFs need their password) or an encrypted .stei file. The file is checked against the database columns before anything is imported.");
+        PasswordLabel.Text = L("Password", "Package password");
+        PasswordConfirmLabel.Text = L("ConfirmPassword", "Confirm password");
+        ImportModeLabel.Text = L("ImportModeLabel", "Import mode for master data (e.g. item cards)");
+        ImportUpsertRadio.Content = L("ImportUpsertMode",
+            "Update / insert only — rows deleted from the file stay in the database");
+        ImportReplaceRadio.Content = L("ImportReplaceMode",
+            "Wipe missing rows to recycle bin (soft-delete) — can restore from Bin on main window");
+        DatasetLabel.Text = L("ExportableData", "Exportable data");
+        ExportSearchBox.ToolTip = L("SearchDatasets", "Search datasets");
+        StructuredExportHintText.Text = L("ChooseDataset",
+            "Select the data, then Export. A PDF exported with a password is an encrypted PDF; without a password it is a plain PDF.");
+        CheckTitleText.Text = L("FileCheck", "File check");
+        CheckButton.Content = L("CheckFile", "Check file");
+        PreviewTitleText.Text = L("AttachedFile", "Attached file");
+        NewButton.Content = L("New", "New");
+        CloseButton.Content = L("Close", "Close");
+        if (string.IsNullOrWhiteSpace(ResultTextBox.Text))
+            ResultStatusText.Text = L("Ready", "Ready");
     }
 
-    private void ApplyMode()
-    {
-        ImportPanel.Visibility = _mode == ExchangeMode.Import ? Visibility.Visible : Visibility.Collapsed;
-        ExportPanel.Visibility = _mode == ExchangeMode.Export ? Visibility.Visible : Visibility.Collapsed;
-        DatasetPanel.Visibility = _mode == ExchangeMode.StructuredExport ? Visibility.Visible : Visibility.Collapsed;
-        var activeStyle = (Style)FindResource("VisuAccentButtonStyle");
-        var idleStyle = (Style)FindResource("VisuSecondaryButtonStyle");
-        ImportCardButton.Style = _mode == ExchangeMode.Import ? activeStyle : idleStyle;
-        ExportCardButton.Style = _mode == ExchangeMode.Export ? activeStyle : idleStyle;
-        DatasetCardButton.Style = _mode == ExchangeMode.StructuredExport ? activeStyle : idleStyle;
-        FormatStrip.Visibility = _mode == ExchangeMode.Import ? Visibility.Collapsed : Visibility.Visible;
-        PathHintText.Text = _mode switch
-        {
-            ExchangeMode.Import => L("ReadyImport", "Choose a .stei file, then start the operation."),
-            ExchangeMode.Export => L("ReadyExport", "Choose where to save the .stei file, then start the operation."),
-            _ => L("ReadyStructuredExport", "Select a dataset and format, then export the selected data.")
-        };
-        StartButton.Content = _mode switch
-        {
-            ExchangeMode.Import => L("ImportNow", "Import data"),
-            ExchangeMode.Export => L("ExportNow", "Export data"),
-            _ => L("ExportSelected", "Export selected")
-        };
-        var showExportFormat = _mode != ExchangeMode.Import;
-        ExportFormatLabel.Visibility = showExportFormat ? Visibility.Visible : Visibility.Collapsed;
-        ExportFormatBox.Visibility = showExportFormat ? Visibility.Visible : Visibility.Collapsed;
-        ExportFormatBox.IsEnabled = _mode == ExchangeMode.StructuredExport;
-        if (_mode == ExchangeMode.Export)
-            ExportFormatBox.SelectedIndex = 2;
-        else if (_mode == ExchangeMode.StructuredExport)
-            ExportFormatBox.SelectedIndex = Array.FindIndex(
-                ExportFormatBox.Items.Cast<ComboBoxItem>().ToArray(),
-                item => string.Equals(item.Tag?.ToString(), _structuredExportFormat, StringComparison.Ordinal));
+    private string ImportFormat =>
+        (ImportFormatBox.SelectedItem as ComboBoxItem)?.Tag?.ToString() ?? "xlsx";
+    private string ExportFormat =>
+        (ExportFormatBox.SelectedItem as ComboBoxItem)?.Tag?.ToString() ?? "xlsx";
+    private DataExportOption? SelectedOption =>
+        ExportItemsList.SelectedItem as DataExportOption;
+    private bool FullPackageSelected => SelectedOption?.Key == "$FullPackage";
 
-        ResultStatusText.Text = L("Ready", "Ready");
-        ResultTextBox.Text = string.Empty;
-        OperationProgress.Visibility = Visibility.Collapsed;
-        DetailsButton.IsEnabled = false;
-        UpdateDatasetPasswordVisibility();
+    private async Task LoadOptionsAsync()
+    {
+        try
+        {
+            var selectedKey = SelectedOption?.Key;
+            var options = await DataExportSvc.GetAvailableOptionsAsync();
+            _allOptions =
+            [
+                new("$FullPackage", L("FullDatabasePackage", "Full database package (.stei)"), string.Empty),
+                .. options
+            ];
+            ApplyFilter();
+            ExportItemsList.SelectedItem =
+                _allOptions.FirstOrDefault(x => x.Key == selectedKey) ?? _allOptions[0];
+        }
+        catch (Exception ex)
+        {
+            AppHost.Errors.Report(ErrorCodes.ExportFailed, ex, "DatWin.LoadOptionsAsync");
+            ResultStatusText.Text = L("Failed", "Operation failed");
+            ResultTextBox.Text = ex.Message;
+        }
     }
 
-    private void ModeCard_Click(object sender, RoutedEventArgs e)
+    private void ExportSearchBox_TextChanged(object sender, TextChangedEventArgs e)
     {
-        if (sender is not Button { Tag: string tag })
-            return;
+        if (IsInitialized) ApplyFilter();
+    }
 
-        var mode = tag switch
-        {
-            "Export" => ExchangeMode.Export,
-            "StructuredExport" => ExchangeMode.StructuredExport,
-            _ => ExchangeMode.Import
-        };
-        if (mode == _mode)
-            return;
+    private void ApplyFilter()
+    {
+        var query = ExportSearchBox?.Text?.Trim() ?? string.Empty;
+        var selected = SelectedOption?.Key;
+        IEnumerable<DataExportOption> view = _allOptions;
+        if (!string.IsNullOrWhiteSpace(query))
+            view = view.Where(o =>
+                o.DisplayName.Contains(query, StringComparison.CurrentCultureIgnoreCase) ||
+                o.Key.Contains(query, StringComparison.OrdinalIgnoreCase));
+        var list = view.ToList();
+        ExportItemsList.ItemsSource = list;
+        ExportItemsList.SelectedItem =
+            list.FirstOrDefault(o => o.Key == selected) ?? (list.Count > 0 ? list[0] : null);
+    }
 
-        _mode = mode;
-        ApplyMode();
+    private void ExportItemsList_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (!IsInitialized) return;
+        UpdatePasswordVisibility();
+        var path = ImportPathBox.Text.Trim();
+        if (path.Length > 0 && IsSupportedImportFile(path) &&
+            !string.Equals(Path.GetExtension(path), ".stei", StringComparison.OrdinalIgnoreCase))
+            _ = CheckFileAsync();
+    }
+
+    private void ImportFormatBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (IsInitialized) UpdatePasswordVisibility();
     }
 
     private void ExportFormatBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
-        if (!IsInitialized)
-            return;
-
-        if (_mode == ExchangeMode.StructuredExport &&
-            (ExportFormatBox.SelectedItem as ComboBoxItem)?.Tag?.ToString() is { } format)
-            _structuredExportFormat = format;
-        UpdateDatasetPasswordVisibility();
+        if (IsInitialized) UpdatePasswordVisibility();
     }
 
-    private void UpdateDatasetPasswordVisibility()
+    /// <summary>Password fields appear when either side needs one:
+    /// encrypted import/export, or a PDF (password = encrypted PDF).</summary>
+    private void UpdatePasswordVisibility()
     {
-        DatasetPasswordGrid.Visibility =
-            _mode == ExchangeMode.StructuredExport &&
-            (ExportFormatBox.SelectedItem as ComboBoxItem)?.Tag?.ToString() == "stei"
-                ? Visibility.Visible
-                : Visibility.Collapsed;
+        var path = ImportPathBox?.Text.Trim() ?? string.Empty;
+        var pdfEncrypted = path.EndsWith(".pdf", StringComparison.OrdinalIgnoreCase) &&
+            DataExportSvc.TryReadPdfPayloadInfo(path, out var enc) && enc;
+        var need = ImportFormat == "stei" || ExportFormat == "stei" ||
+                   ImportFormat == "pdf" || ExportFormat == "pdf" || pdfEncrypted;
+        PasswordGrid.Visibility = need ? Visibility.Visible : Visibility.Collapsed;
     }
 
-    private async Task LoadExportOptionsAsync()
+    private static bool IsSupportedImportFile(string path)
     {
-        try
-        {
-            var selectedKey = (ExportItemsList.SelectedItem as DataExportOption)?.Key;
-            var importSelectedKey = (ImportDatasetList.SelectedItem as DataExportOption)?.Key;
-            var options = await DataExportSvc.GetAvailableOptionsAsync();
-            _allExportOptions = options.ToList();
-            ApplyExportFilter();
-            var importOptions = new List<DataExportOption>
-            {
-                new("$FullPackage", L("FullDatabasePackage", "Full database package (.stei)"), string.Empty)
-            };
-            // Single-table import (Excel or .stei dataset) is master
-            // data only: transactional/balance datasets would bypass
-            // the posting engines (DATA-4006/4007) and travel only in
-            // the full company package above, so they are not offered
-            // as import targets. They remain exportable for reporting.
-            importOptions.AddRange(options.Where(x =>
-                !x.IsSystemInfo && x.Policy == DatasetImportPolicy.Master));
-            ImportDatasetList.ItemsSource = importOptions;
-            ImportDatasetList.SelectedItem = importOptions.FirstOrDefault(x => x.Key == importSelectedKey)
-                ?? importOptions[0];
-            if (options.Count > 0)
-            {
-                ExportItemsList.SelectedItem = options.FirstOrDefault(x => x.Key == selectedKey) ?? options[0];
-                ResultStatusText.Text = L("Ready", "Ready");
-            }
-            else
-            {
-                ResultStatusText.Text = L("NoDatasets", "No exportable datasets were found.");
-            }
-        }
-        catch (Exception ex)
-        {
-            AppHost.Errors.Report(ErrorCodes.ExportFailed, ex, "DatWin.LoadExportOptionsAsync");
-            ResultStatusText.Text = L("Failed", "Operation failed");
-            ResultTextBox.Text = ex.Message;
-            _lastDetails = ResultTextBox.Text;
-            DetailsButton.IsEnabled = true;
-        }
-    }
-
-
-    private void ExportSearchBox_TextChanged(object sender, TextChangedEventArgs e)
-    {
-        if (!IsInitialized)
-            return;
-        ApplyExportFilter();
-    }
-
-    private void ApplyExportFilter()
-    {
-        var query = ExportSearchBox?.Text?.Trim() ?? string.Empty;
-        var selected = (ExportItemsList.SelectedItem as DataExportOption)?.Key;
-        IEnumerable<DataExportOption> view = _allExportOptions;
-        if (!string.IsNullOrWhiteSpace(query))
-            view = view.Where(option =>
-                option.DisplayName.Contains(query, StringComparison.CurrentCultureIgnoreCase) ||
-                option.Key.Contains(query, StringComparison.OrdinalIgnoreCase));
-        var list = view.ToList();
-        ExportItemsList.ItemsSource = list;
-        ExportItemsList.SelectedItem = list.FirstOrDefault(option => option.Key == selected) ?? (list.Count > 0 ? list[0] : null);
-    }
-
-    private void ImportDatasetList_SelectionChanged(object sender, SelectionChangedEventArgs e)
-    {
-        if (!IsInitialized)
-            return;
-        var path = ImportPathBox.Text.Trim();
-        if (string.Equals(Path.GetExtension(path), ".xlsx", StringComparison.OrdinalIgnoreCase))
-            _ = PreviewImportAsync(path);
+        var ext = Path.GetExtension(path);
+        return ext.Equals(".xlsx", StringComparison.OrdinalIgnoreCase) ||
+               ext.Equals(".pdf", StringComparison.OrdinalIgnoreCase) ||
+               ext.Equals(".stei", StringComparison.OrdinalIgnoreCase);
     }
 
     private void ImportBrowse_Click(object sender, RoutedEventArgs e)
     {
         var dialog = new OpenFileDialog
         {
-            Title = L("Import", "Import Data"),
-            Filter = L("OpenPackage", "ShouTech packages and editable Excel (*.stei;*.xlsx)|*.stei;*.xlsx"),
+            Title = L("Import", "Import"),
+            Filter = L("OpenPackage",
+                "ShouTech data files (*.xlsx;*.pdf;*.stei)|*.xlsx;*.pdf;*.stei"),
             CheckFileExists = true,
-            Multiselect = false,
-            AddExtension = true
+            Multiselect = false
         };
-
-        if (dialog.ShowDialog(this) != true)
-            return;
-
-        SetImportFile(dialog.FileName);
+        if (dialog.ShowDialog(this) == true)
+            SetImportFile(dialog.FileName);
     }
 
-    private static bool IsSupportedImportFile(string path)
-    {
-        var extension = Path.GetExtension(path);
-        return string.Equals(extension, ".stei", StringComparison.OrdinalIgnoreCase)
-            || string.Equals(extension, ".xlsx", StringComparison.OrdinalIgnoreCase);
-    }
-
-    /// <summary>
-    /// Single entry point for choosing the import file — used by the Browse
-    /// button and by drag-and-drop onto the drop zone, so both paths apply
-    /// identical validation, password handling and preview behavior.
-    /// </summary>
     private void SetImportFile(string fileName)
     {
-        var extension = Path.GetExtension(fileName);
         if (!IsSupportedImportFile(fileName))
         {
-            MessageBox.Show(L("InvalidExtension", "Choose a .stei package or an Excel workbook (.xlsx)."), Title, MessageBoxButton.OK, MessageBoxImage.Warning);
+            MessageBox.Show(L("InvalidExtension",
+                "Choose an Excel file (.xlsx), a PDF (.pdf) or an encrypted ShouTech file (.stei)."),
+                Title, MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
         }
-
         ImportPathBox.Text = fileName;
-        var extensionNeedsPassword = string.Equals(extension, ".stei", StringComparison.OrdinalIgnoreCase);
-        ImportPasswordGrid.Visibility = extensionNeedsPassword ? Visibility.Visible : Visibility.Collapsed;
-        ImportDatasetList.IsEnabled = true;
-        if (!extensionNeedsPassword)
-            ImportPasswordBox.Clear();
-        ResultStatusText.Text = L("Ready", "Ready");
-        ResultTextBox.Text = string.Empty;
-        DetailsButton.IsEnabled = false;
-        if (!extensionNeedsPassword)
-            _ = PreviewImportAsync(fileName);
+        var ext = Path.GetExtension(fileName).ToLowerInvariant();
+        ImportFormatBox.SelectedIndex = ext switch { ".pdf" => 1, ".stei" => 2, _ => 0 };
+        _lastPreview = null;
+        _lastCheckedPath = string.Empty;
+        UpdatePasswordVisibility();
+        _ = CheckFileAsync();
     }
 
     private void ImportDropZone_DragOver(object sender, DragEventArgs e)
     {
-        var allowed = e.Data.GetDataPresent(DataFormats.FileDrop)
-            && e.Data.GetData(DataFormats.FileDrop) is string[] { Length: > 0 } files
-            && IsSupportedImportFile(files[0]);
+        var allowed = e.Data.GetDataPresent(DataFormats.FileDrop) &&
+            e.Data.GetData(DataFormats.FileDrop) is string[] { Length: > 0 } files &&
+            IsSupportedImportFile(files[0]);
         e.Effects = allowed ? DragDropEffects.Copy : DragDropEffects.None;
         e.Handled = true;
     }
@@ -366,39 +268,61 @@ public partial class DatWin : BaseWin, IWindowMode
             SetImportFile(files[0]);
     }
 
-    private async Task PreviewImportAsync(string path)
+    private void CheckButton_Click(object sender, RoutedEventArgs e) => _ = CheckFileAsync();
+
+    /// <summary>The right-top check: compares the attached file
+    /// against the database columns and fills the preview table.
+    /// Nothing is inserted here.</summary>
+    private async Task CheckFileAsync()
     {
-        if (ImportDatasetList.SelectedItem is not DataExportOption option || option.Key == "$FullPackage")
+        var path = ImportPathBox.Text.Trim();
+        if (path.Length == 0)
         {
-            ResultTextBox.Text = L("SelectDatasetBeforePreview", "Select the dataset that this workbook belongs to, then the columns will be checked.");
+            ResultStatusText.Text = L("Ready", "Ready");
+            ResultTextBox.Text = L("NoFile", "Select an import file first.");
             return;
         }
-
         try
         {
-            var preview = await DataExportSvc.PreviewExcelAsync(path, option);
-            if (preview.HasIdentityMarker && preview.DatasetDiffersFromSelection)
+            var ext = Path.GetExtension(path).ToLowerInvariant();
+            if (ext == ".stei")
             {
-                var match = (ImportDatasetList.ItemsSource as IEnumerable<DataExportOption>)?
-                    .FirstOrDefault(item => item.Key == preview.DatasetKey);
+                await CheckSteiAsync(path);
+                return;
+            }
+            var option = SelectedOption is { Key: not "$FullPackage" } selected
+                ? selected
+                : _allOptions.FirstOrDefault(o =>
+                    o.Key != "$FullPackage" && o.Policy == DatasetImportPolicy.Master);
+            if (option == null)
+                throw new InvalidOperationException(L("SelectDataset", "Select a dataset first."));
+            var preview = ext == ".pdf"
+                ? await DataExportSvc.PreviewPdfAsync(path, option, PasswordBox.Password)
+                : await DataExportSvc.PreviewExcelAsync(path, option);
+            if (preview.DatasetDiffersFromSelection)
+            {
+                var match = _allOptions.FirstOrDefault(o => o.Key == preview.DatasetKey);
                 if (match != null)
                 {
-                    ImportDatasetList.SelectedItem = match;
+                    ExportItemsList.SelectedItem = match;
                     option = match;
                 }
             }
-
+            _lastPreview = preview;
+            _lastCheckedPath = path;
+            ShowPreviewTable(preview.PreviewHeaders, preview.PreviewRows);
             var lines = new List<string>
             {
                 preview.HasIdentityMarker
-                    ? L("PreviewMarked", "ShouTech Excel export recognized.")
-                    : L("PreviewPlain", "Plain Excel workbook. Columns were matched by name."),
+                    ? L("PreviewMarked", "ShouTech file recognized.")
+                    : L("PreviewPlain", "Plain file. Columns were matched by name."),
                 $"{L("DatasetType", "Dataset type")}: {option.DisplayName}",
                 $"{L("Rows", "Rows")}: {preview.DataRows.ToString("N0", CultureInfo.CurrentCulture)}",
                 $"{L("MatchedColumns", "Matched columns")}: {preview.MatchedColumns.Count.ToString(CultureInfo.CurrentCulture)}"
             };
             if (preview.MatchedColumns.Count > 0)
-                lines.Add(string.Join(", ", preview.MatchedColumns.Take(12)) + (preview.MatchedColumns.Count > 12 ? ", ..." : ""));
+                lines.Add(string.Join(", ", preview.MatchedColumns.Take(12)) +
+                          (preview.MatchedColumns.Count > 12 ? ", ..." : ""));
             if (preview.ExtraColumns.Count > 0)
             {
                 lines.Add($"{L("ExtraColumns", "Extra columns with a database place")}: {preview.ExtraColumns.Count.ToString(CultureInfo.CurrentCulture)}");
@@ -411,420 +335,459 @@ public partial class DatWin : BaseWin, IWindowMode
             }
             if (preview.MissingRequired.Count > 0)
                 lines.Add($"{L("MissingRequired", "Missing required columns")}: {string.Join(", ", preview.MissingRequired)}");
-            foreach (var error in preview.ValidationErrors.Take(8))
-                lines.Add(error);
+            lines.AddRange(preview.ValidationErrors.Take(8));
             ResultStatusText.Text = preview.IsValid
                 ? L("PreviewReady", "File checked — ready to import")
-                : L("PreviewFailed", "This workbook cannot be imported yet");
+                : L("PreviewFailed", "This file cannot be imported yet");
             ResultTextBox.Text = string.Join(Environment.NewLine, lines);
         }
         catch (Exception ex)
         {
-            AppHost.Errors.Report(ErrorCodes.ImportFailed, ex, "DatWin.PreviewImportAsync");
-            ResultStatusText.Text = L("PreviewFailed", "This workbook cannot be imported yet");
+            AppHost.Errors.Report(ErrorCodes.ImportFailed, ex, "DatWin.CheckFileAsync");
+            _lastPreview = null;
+            ResultStatusText.Text = L("PreviewFailed", "This file cannot be imported yet");
             ResultTextBox.Text = ex.Message;
+            ShowPreviewTable([], []);
         }
     }
 
-    private void ExportBrowse_Click(object sender, RoutedEventArgs e)
+    private async Task CheckSteiAsync(string path)
     {
-        var now = DateTime.Now;
-        var company = GetCurrentCompanyCode();
-        var fileName = $"ShouTech_{SanitizeFilePart(company)}_{now:yyyyMMdd_HHmmss}.stei";
-
-        var dialog = new SaveFileDialog
+        if (string.IsNullOrWhiteSpace(PasswordBox.Password))
         {
-            Title = L("Export", "Export Data"),
-            Filter = L("SavePackage", "ShouTech Export/Import (*.stei)|*.stei"),
-            DefaultExt = ".stei",
-            AddExtension = true,
-            FileName = fileName,
-            OverwritePrompt = true,
-            ValidateNames = true
-        };
-
-        if (dialog.ShowDialog(this) != true)
+            ResultStatusText.Text = L("PreviewFailed", "This file cannot be imported yet");
+            ResultTextBox.Text = L("NoPassword", "Enter the package password, then check the file again.");
+            ShowPreviewTable([], []);
             return;
-
-        ExportPathBox.Text = dialog.FileName;
-        ResultStatusText.Text = L("Ready", "Ready");
-        ResultTextBox.Text = string.Empty;
-        DetailsButton.IsEnabled = false;
+        }
+        var (manifest, tables) = await SteiSvc.DecodePackageAsync(path, PasswordBox.Password);
+        _lastCheckedPath = path;
+        var lines = new List<string>
+        {
+            L("PreviewMarked", "ShouTech file recognized."),
+            $"{L("DatasetType", "Dataset type")}: {manifest.DataScope}",
+            $"{L("Tables", "Tables")}: {tables.Count.ToString(CultureInfo.CurrentCulture)}",
+            $"{L("Rows", "Rows")}: {tables.Values.Sum(r => r.Count).ToString("N0", CultureInfo.CurrentCulture)}"
+        };
+        lines.AddRange(tables.Select(t => $"{t.Key}: {t.Value.Count.ToString("N0", CultureInfo.CurrentCulture)}"));
+        ResultStatusText.Text = L("PreviewReady", "File checked — ready to import");
+        ResultTextBox.Text = string.Join(Environment.NewLine, lines);
+        // Preview the selected dataset's table, else the first table.
+        var table = SelectedOption is { } sel && tables.TryGetValue(sel.TableName, out var chosen)
+            ? chosen
+            : tables.Values.FirstOrDefault() ?? [];
+        var headers = table.Count > 0
+            ? table[0].Keys.ToArray()
+            : [];
+        var rows = table.Take(200).Select(r => (IReadOnlyList<string?>)headers
+            .Select(h => r.TryGetValue(h, out var v) ? JsonCellText(v) : null).ToArray()).ToArray();
+        ShowPreviewTable(headers, rows);
     }
 
-    private async void StartButton_Click(object sender, RoutedEventArgs e)
+    private static string? JsonCellText(JsonElement value) => value.ValueKind switch
     {
-        // Phase 4 export governance: every export mode (full .stei package and
-        // structured dataset export) requires the DATA.EXPORT permission, and
-        // each completed export is written to the durable security audit log.
-        // Step 10 import governance: every import mode requires DATA.IMPORT —
-        // pre-checked here for a clear message, and enforced again in the
-        // service layer (DataExchangeGuard) on every import path, where the
-        // denial is audit-logged and thrown as DATA-4004.
-        if (_mode != ExchangeMode.Import &&
-            !AppHost.Permissions.Has(PermCat.Data.Export))
+        JsonValueKind.Null => null,
+        JsonValueKind.String => value.GetString(),
+        JsonValueKind.Number => value.GetRawText(),
+        JsonValueKind.True => "true",
+        JsonValueKind.False => "false",
+        _ => value.GetRawText()
+    };
+
+    private void ShowPreviewTable(
+        IReadOnlyList<string> headers, IReadOnlyList<IReadOnlyList<string?>> rows)
+    {
+        PreviewGrid.Columns.Clear();
+        var table = new DataTable();
+        for (var i = 0; i < headers.Count; i++)
+        {
+            var name = string.IsNullOrWhiteSpace(headers[i]) ? $"Column {i + 1}" : headers[i];
+            var unique = name;
+            var suffix = 2;
+            while (table.Columns.Contains(unique))
+                unique = $"{name} ({suffix++})";
+            table.Columns.Add(unique, typeof(string));
+            PreviewGrid.Columns.Add(new DataGridTextColumn
+            {
+                Header = name,
+                Binding = new Binding($"[{i}]"),
+                IsReadOnly = true
+            });
+        }
+        foreach (var row in rows)
+        {
+            var cells = new object?[headers.Count];
+            for (var i = 0; i < headers.Count; i++)
+                cells[i] = i < row.Count ? row[i] : null;
+            table.Rows.Add(cells);
+        }
+        PreviewGrid.ItemsSource = table.DefaultView;
+    }
+
+    private async void ImportButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (!AppHost.Permissions.Has(PermCat.Data.Import))
         {
             await SecurityAuditLog.WriteAsync(
                 GetCurrentCompanyCode(), null, GetCurrentUserName(),
-                SecurityAuditLog.DataExportDenied,
-                $"mode={_mode} | user lacks DATA.EXPORT");
-            try
-            {
-                if (AppHost.Audit is { } audit)
-                    _ = audit.LogSecurityViolationAsync(
-                        "DataExportDenied",
-                        $"Export attempted without DATA.EXPORT | mode={_mode} | user={GetCurrentUserName()}",
-                        GetCurrentUserName());
-            }
-            catch (Exception ex) { AppHost.Errors.Report(ErrorCodes.NonFatalInternalFailure, ex, "DatWin.SecurityAuditForwarding"); }
-
-            MessageBox.Show(
-                L("ExportNotPermitted", "You do not have permission to export data (DATA.EXPORT)."),
+                SecurityAuditLog.DataImportDenied, "DatWin import | user lacks DATA.IMPORT");
+            MessageBox.Show(L("ImportNotPermitted",
+                "You do not have permission to import data (DATA.IMPORT)."),
                 Title, MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
         }
-
-        StartButton.IsEnabled = false;
-        DetailsButton.IsEnabled = false;
-        OperationProgress.Visibility = Visibility.Visible;
-        OperationProgress.IsIndeterminate = false;
-        OperationProgress.Value = 0;
-        ResultStatusText.Text = L("Running", "Operation in progress...");
-        ResultTextBox.Text = string.Empty;
-
+        var path = ImportPathBox.Text.Trim();
+        if (path.Length == 0)
+        {
+            MessageBox.Show(L("NoFile", "Select an import file first."),
+                Title, MessageBoxButton.OK, MessageBoxImage.Warning);
+            return;
+        }
+        var ext = Path.GetExtension(path).ToLowerInvariant();
+        var formatExt = ImportFormat switch { "pdf" => ".pdf", "stei" => ".stei", _ => ".xlsx" };
+        if (ext != formatExt)
+        {
+            MessageBox.Show(L("FormatMismatch",
+                "The attached file does not match the selected import format."),
+                Title, MessageBoxButton.OK, MessageBoxImage.Warning);
+            return;
+        }
+        SetBusy(true);
         try
         {
-            if (_mode == ExchangeMode.StructuredExport)
+            var replaceMode = ImportReplaceRadio.IsChecked == true;
+            if (ext == ".stei")
             {
-                if (ExportItemsList.SelectedItem is not DataExportOption option)
+                if (string.IsNullOrWhiteSpace(PasswordBox.Password))
                 {
-                    MessageBox.Show(L("SelectDataset", "Select a dataset to export first."), Title, MessageBoxButton.OK, MessageBoxImage.Warning);
-                    return;
-                }
-
-                var format = (ExportFormatBox.SelectedItem as ComboBoxItem)?.Tag?.ToString();
-                if (format is not ("xlsx" or "pdf" or "stei"))
-                {
-                    MessageBox.Show(L("SelectFormat", "Select Excel, PDF or encrypted STEI as the export format."), Title, MessageBoxButton.OK, MessageBoxImage.Warning);
-                    return;
-                }
-
-                var model = await DataExportSvc.BuildExportModelAsync(
-                    option,
-                    AppState.CurrentCompanyCode ?? string.Empty,
-                    AppState.CurrentCompanyName ?? GetCurrentCompanyCode(),
-                    GetCurrentUserName(),
-                    CancellationToken.None);
-
-                if (format == "stei")
-                {
-                    var password = DatasetPasswordBox.Password;
-                    if (string.IsNullOrWhiteSpace(password) || password.Length < 8)
-                    {
-                        MessageBox.Show(L("WeakPassword", "Use a package password of at least 8 characters."), Title, MessageBoxButton.OK, MessageBoxImage.Warning);
-                        return;
-                    }
-                    if (!string.Equals(password, DatasetPasswordConfirmBox.Password, StringComparison.Ordinal))
-                    {
-                        MessageBox.Show(L("PasswordMismatch", "The package passwords do not match."), Title, MessageBoxButton.OK, MessageBoxImage.Warning);
-                        return;
-                    }
-
-                    var dialog = new SaveFileDialog
-                    {
-                        Title = L("Export", "Export Data"),
-                        Filter = L("SavePackage", "ShouTech dataset package (*.stei)|*.stei"),
-                        DefaultExt = ".stei",
-                        AddExtension = true,
-                        FileName = DataExportSvc.GetDatasetPackageFileName(option),
-                        OverwritePrompt = true,
-                        ValidateNames = true
-                    };
-                    if (dialog.ShowDialog(this) != true)
-                        return;
-
-                    var progress = new Progress<(long done, long total)>(p =>
-                        OperationProgress.Value = p.total <= 0 ? 0 : Math.Min(100, p.done * 100d / p.total));
-                    var packageResult = await DataExportSvc.ExportDatasetPackageAsync(
-                        dialog.FileName, password, option, model, progress, CancellationToken.None);
-                    ShowResult(packageResult, dialog.FileName, true);
-                    return;
-                }
-
-                var completed = format switch
-                {
-                    "pdf" => XptServ.ExportPdf(this, model),
-                    _ => XptServ.ExportExcel(this, model)
-                };
-                ResultStatusText.Text = completed
-                    ? L("Success", "Completed successfully")
-                    : L("ExportNotCompleted", "Export was cancelled or could not be completed.");
-                if (completed)
-                {
-                    var exportAt = DateTime.Now;
-                    ResultTextBox.Text = string.Join(Environment.NewLine,
-                        option.DisplayName,
-                        $"{L("Rows", "Rows")}: {model.Rows.Count.ToString("N0", CultureInfo.CurrentCulture)}",
-                        $"{L("User", "User")}: {GetCurrentUserName()}",
-                        $"{L("Company", "Company")}: {GetCurrentCompanyCode()}",
-                        $"{L("Date", "Date")}: {exportAt:yyyy-MM-dd}",
-                        $"{L("Time", "Time")}: {exportAt:HH:mm:ss}",
-                        $"{L("Format", "Format")}: {format.ToUpperInvariant()}");
-                    _lastDetails = ResultTextBox.Text;
-                    LogOp("Export",
-                        $"{format.ToUpperInvariant()} | {option.Key} | rows={model.Rows.Count} | user={GetCurrentUserName()} | company={GetCurrentCompanyCode()} | at={exportAt:yyyy-MM-dd HH:mm:ss}");
-                    await SecurityAuditLog.WriteAsync(
-                        GetCurrentCompanyCode(), null, GetCurrentUserName(),
-                        SecurityAuditLog.DataExport,
-                        $"format={format.ToUpperInvariant()} | dataset={option.Key} | table={option.TableName} | rows={model.Rows.Count}");
-                }
-                else
-                {
-                    ResultTextBox.Text = string.Empty;
-                    _lastDetails = string.Empty;
-                    LogWarn($"Export cancelled or incomplete | format={format} | dataset={option.Key}");
-                }
-                DetailsButton.IsEnabled = false;
-                return;
-            }
-
-            if (_mode == ExchangeMode.Import)
-            {
-                if (!AppHost.Permissions.Has(PermCat.Data.Import))
-                {
-                    await SecurityAuditLog.WriteAsync(
-                        GetCurrentCompanyCode(), null, GetCurrentUserName(),
-                        SecurityAuditLog.DataImportDenied,
-                        $"mode=Import | user lacks DATA.IMPORT");
-                    MessageBox.Show(
-                        L("ImportNotPermitted", "You do not have permission to import data (DATA.IMPORT)."),
+                    MessageBox.Show(L("NoPassword", "Enter the package password."),
                         Title, MessageBoxButton.OK, MessageBoxImage.Warning);
                     return;
                 }
-
-                var path = ImportPathBox.Text.Trim();
-                var password = ImportPasswordBox.Password;
-                if (string.IsNullOrWhiteSpace(path))
-                {
-                    MessageBox.Show(L("NoFile", "Select an import file first."), Title, MessageBoxButton.OK, MessageBoxImage.Warning);
+                await CheckFileAsync();
+                if (!string.Equals(_lastCheckedPath, path, StringComparison.OrdinalIgnoreCase) ||
+                    ResultStatusText.Text != L("PreviewReady", "File checked — ready to import"))
                     return;
-                }
-                var importExtension = Path.GetExtension(path);
-                if (string.Equals(importExtension, ".xlsx", StringComparison.OrdinalIgnoreCase))
-                {
-                    if (ImportDatasetList.SelectedItem is not DataExportOption importOption)
-                    {
-                        MessageBox.Show(L("SelectDataset", "Select the dataset type that matches the workbook."), Title, MessageBoxButton.OK, MessageBoxImage.Warning);
-                        return;
-                    }
-
-                    var replaceMode = ImportReplaceRadio?.IsChecked == true;
-                    if (replaceMode)
-                    {
-                        if (!DlgSvc.ConfirmDestructive(this,
-                            L("ReplaceConfirm",
-                                "This will update/insert every row in the file and move existing company rows that are not in the workbook to the recycle bin (soft-delete).\n\nYou can restore them from the Archive Bin on the main window. Continue?"),
-                            Title, "Common.Replace", "Replace"))
-                            return;
-                    }
-
-                    // Check first, compare against database columns,
-                    // insert only after validation + user confirms.
-                    var preview = await DataExportSvc.PreviewExcelAsync(path, importOption);
-                    if (!preview.IsValid)
-                    {
-                        ResultStatusText.Text = L("PreviewFailed", "This workbook cannot be imported yet");
-                        ResultTextBox.Text = string.Join(Environment.NewLine,
-                            preview.MissingRequired.Select(m => $"{L("MissingRequired", "Missing required columns")}: {m}")
-                                .Concat(preview.ValidationErrors));
-                        return;
-                    }
-                    var confirmLines = new List<string>
-                    {
-                        $"{L("Rows", "Rows")}: {preview.DataRows.ToString("N0", CultureInfo.CurrentCulture)}",
-                        $"{L("MatchedColumns", "Matched columns")}: {preview.MatchedColumns.Count.ToString(CultureInfo.CurrentCulture)}"
-                    };
-                    if (preview.ExtraColumns.Count > 0)
-                        confirmLines.Add($"{L("ExtraColumns", "Extra columns with a database place")}: {string.Join(", ", preview.ExtraColumns.Take(8))}");
-                    if (preview.SkippedColumns.Count > 0)
-                        confirmLines.Add($"{L("SkippedColumns", "Ignored columns")}: {string.Join(", ", preview.SkippedColumns.Take(8))}");
-                    if (MessageBox.Show(string.Join(Environment.NewLine, confirmLines),
-                            Title, MessageBoxButton.OKCancel, MessageBoxImage.Question) != MessageBoxResult.OK)
-                        return;
-
-                    var actor = GetCurrentUserName();
-                    var company = GetCurrentCompanyCode();
-                    var startedAt = DateTime.Now;
-                    LogOp("ImportExcel.Start",
-                        $"key={importOption.Key} | mode={(replaceMode ? "Replace" : "Upsert")} | user={actor} | company={company} | at={startedAt:yyyy-MM-dd HH:mm:ss} | file={path}");
-
-                    var importResult = await DataExportSvc.ImportExcelAsync(
-                        path,
-                        importOption,
-                        AppState.CurrentCompanyCode ?? string.Empty,
-                        replaceMode: replaceMode,
-                        ct: CancellationToken.None);
-
-                    var finishedAt = DateTime.Now;
-                    ResultStatusText.Text = L("Success", "Completed successfully");
-                    ResultTextBox.Text = string.Join(Environment.NewLine,
-                        importOption.DisplayName,
-                        importResult.FollowedWorkbookIdentity ? L("FollowedIdentity", "Dataset was taken from the workbook, not from the dropdown.") : string.Empty,
-                        $"{L("Mode", "Mode")}: {(replaceMode ? L("Replace", "Wipe to bin (missing rows soft-deleted)") : L("Upsert", "Update / insert only (missing rows kept)"))}",
-                        $"{L("UpsertedRows", "Written rows")}: {importResult.UpsertedRows.ToString("N0", CultureInfo.CurrentCulture)}",
-                        $"{L("MatchedColumns", "Matched columns")}: {importResult.MatchedColumns.Count.ToString(CultureInfo.CurrentCulture)}",
-                        importResult.SkippedColumns.Count == 0 ? string.Empty : $"{L("SkippedColumns", "Ignored columns")}: {string.Join(", ", importResult.SkippedColumns.Take(8))}",
-                        $"{L("DeletedRows", "Removed rows")}: {importResult.DeletedRows.ToString("N0", CultureInfo.CurrentCulture)}",
-                        $"{L("User", "User")}: {actor}",
-                        $"{L("Company", "Company")}: {company}",
-                        $"{L("Date", "Date")}: {finishedAt:yyyy-MM-dd}",
-                        $"{L("Time", "Time")}: {finishedAt:HH:mm:ss}",
-                        replaceMode
-                            ? L("ReplaceExplain", "Cards present in Excel were updated; cards removed from Excel were moved to the recycle bin for this company (restorable).")
-                            : L("UpsertExplain", "Only cards present in Excel were updated or inserted. Cards you deleted from Excel remain in the database."));
-                    _lastDetails = ResultTextBox.Text;
-                    DetailsButton.IsEnabled = false;
-                    LogOp("ImportExcel",
-                        $"{importOption.Key} | mode={(replaceMode ? "Replace" : "Upsert")} | upserted={importResult.UpsertedRows} | deleted={importResult.DeletedRows} | user={actor} | company={company} | at={finishedAt:yyyy-MM-dd HH:mm:ss} | file={path}");
+                if (MessageBox.Show(ResultTextBox.Text, Title,
+                        MessageBoxButton.OKCancel, MessageBoxImage.Question) != MessageBoxResult.OK)
                     return;
-                }
-
-                if (string.IsNullOrWhiteSpace(password))
-                {
-                    MessageBox.Show(L("NoPassword", "Enter the package password."), Title, MessageBoxButton.OK, MessageBoxImage.Warning);
-                    return;
-                }
-
-                var progress = new Progress<(long done, long total)>(p => OperationProgress.Value = p.total <= 0 ? 0 : Math.Min(100, p.done * 100d / p.total));
+                var progress = Progress();
                 SteiResult result;
-                if (ImportDatasetList.SelectedItem is not DataExportOption steiOption)
-                {
-                    MessageBox.Show(L("SelectDataset", "Select whether this is a full package or a specific dataset package."), Title, MessageBoxButton.OK, MessageBoxImage.Warning);
-                    return;
-                }
-                if (steiOption.Key == "$FullPackage")
-                    result = await SteiSvc.ImportAsync(path, password, simulation: false, progress: progress, ct: CancellationToken.None);
+                if (FullPackageSelected)
+                    result = await SteiSvc.ImportAsync(path, PasswordBox.Password,
+                        simulation: false, progress: progress, ct: CancellationToken.None);
+                else if (SelectedOption is { } steiOption)
+                    result = await DataExportSvc.ImportDatasetPackageAsync(
+                        path, PasswordBox.Password, steiOption,
+                        progress: progress, ct: CancellationToken.None);
                 else
-                    result = await DataExportSvc.ImportDatasetPackageAsync(path, password, steiOption, progress: progress, ct: CancellationToken.None);
-                ShowResult(result, path, false);
+                    return;
+                ShowResult(result, path, export: false);
+                return;
             }
-            else
-            {
-                var path = ExportPathBox.Text.Trim();
-                var password = ExportPasswordBox.Password;
-                var confirm = ExportPasswordConfirmBox.Password;
-                if (string.IsNullOrWhiteSpace(path))
-                {
-                    MessageBox.Show(L("NoDestination", "Select an export destination first."), Title, MessageBoxButton.OK, MessageBoxImage.Warning);
-                    return;
-                }
-                if (string.IsNullOrWhiteSpace(password) || password.Length < 8)
-                {
-                    MessageBox.Show(L("WeakPassword", "Use a package password of at least 8 characters."), Title, MessageBoxButton.OK, MessageBoxImage.Warning);
-                    return;
-                }
-                if (!string.Equals(password, confirm, StringComparison.Ordinal))
-                {
-                    MessageBox.Show(L("PasswordMismatch", "The package passwords do not match."), Title, MessageBoxButton.OK, MessageBoxImage.Warning);
-                    return;
-                }
 
-                var progress = new Progress<(long done, long total)>(p => OperationProgress.Value = p.total <= 0 ? 0 : Math.Min(100, p.done * 100d / p.total));
-                var result = await SteiSvc.ExportAsync(path, password, progress: progress, ct: CancellationToken.None);
-                ShowResult(result, path, true);
-            }
-        }
-        catch (OperationCanceledException)
-        {
-            ResultStatusText.Text = L("Cancelled", "Operation cancelled");
-            LogWarn($"Data exchange cancelled | mode={_mode}");
+            // Excel / PDF: check first, insert only after the check
+            // passes and the user confirms; insert is atomic.
+            await CheckFileAsync();
+            if (_lastPreview is not { IsValid: true } preview)
+                return;
+            if (replaceMode && !DlgSvc.ConfirmDestructive(this,
+                    L("ReplaceConfirm",
+                        "This will update/insert every row in the file and move existing company rows that are not in the file to the recycle bin (soft-delete).\n\nYou can restore them from the Archive Bin on the main window. Continue?"),
+                    Title, "Common.Replace", "Replace"))
+                return;
+            var confirm = string.Join(Environment.NewLine,
+                $"{L("Rows", "Rows")}: {preview.DataRows.ToString("N0", CultureInfo.CurrentCulture)}",
+                $"{L("MatchedColumns", "Matched columns")}: {preview.MatchedColumns.Count.ToString(CultureInfo.CurrentCulture)}",
+                preview.ExtraColumns.Count == 0 ? string.Empty
+                    : $"{L("ExtraColumns", "Extra columns with a database place")}: {string.Join(", ", preview.ExtraColumns.Take(8))}",
+                preview.SkippedColumns.Count == 0 ? string.Empty
+                    : $"{L("SkippedColumns", "Ignored columns")}: {string.Join(", ", preview.SkippedColumns.Take(8))}");
+            if (MessageBox.Show(confirm, Title, MessageBoxButton.OKCancel,
+                    MessageBoxImage.Question) != MessageBoxResult.OK)
+                return;
+            var option = SelectedOption!;
+            var company = AppState.CurrentCompanyCode ?? string.Empty;
+            var importResult = ext == ".pdf"
+                ? await DataExportSvc.ImportPdfAsync(path, option, company,
+                    PasswordBox.Password, replaceMode, CancellationToken.None)
+                : await DataExportSvc.ImportExcelAsync(path, option, company,
+                    replaceMode, CancellationToken.None);
+            ResultStatusText.Text = L("Success", "Completed successfully");
+            ResultTextBox.Text = string.Join(Environment.NewLine,
+                option.DisplayName,
+                $"{L("Mode", "Mode")}: {(replaceMode ? L("Replace", "Wipe to bin (missing rows soft-deleted)") : L("Upsert", "Update / insert only (missing rows kept)"))}",
+                $"{L("UpsertedRows", "Written rows")}: {importResult.UpsertedRows.ToString("N0", CultureInfo.CurrentCulture)}",
+                $"{L("DeletedRows", "Removed rows")}: {importResult.DeletedRows.ToString("N0", CultureInfo.CurrentCulture)}",
+                $"{L("User", "User")}: {GetCurrentUserName()}",
+                $"{L("Company", "Company")}: {GetCurrentCompanyCode()}",
+                $"{L("Date", "Date")}: {DateTime.Now:yyyy-MM-dd}",
+                $"{L("Time", "Time")}: {DateTime.Now:HH:mm:ss}");
+            LogOp("Import", $"{ext} | {option.Key} | upserted={importResult.UpsertedRows} | file={path}");
         }
         catch (Exception ex)
         {
             ResultStatusText.Text = L("Failed", "Operation failed");
-            ResultTextBox.Text = BuildFailureText(ex);
-            _lastDetails = ResultTextBox.Text;
-            DetailsButton.IsEnabled = true;
-            AppHost.Errors.Report(_mode == ExchangeMode.Import ? ErrorCodes.ImportFailed : ErrorCodes.ExportFailed, ex, $"DatWin.Execute{_mode}");
+            ResultTextBox.Text = ex.Message;
+            AppHost.Errors.Report(ErrorCodes.ImportFailed, ex, "DatWin.ImportButton_Click");
         }
         finally
         {
-            OperationProgress.Visibility = Visibility.Collapsed;
-            ImportPasswordBox.Clear();
-            ExportPasswordBox.Clear();
-            ExportPasswordConfirmBox.Clear();
-            DatasetPasswordBox.Clear();
-            DatasetPasswordConfirmBox.Clear();
-            StartButton.IsEnabled = true;
+            SetBusy(false);
+            PasswordBox.Clear();
+            PasswordConfirmBox.Clear();
         }
+    }
+
+    private async void ExportButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (!AppHost.Permissions.Has(PermCat.Data.Export))
+        {
+            await SecurityAuditLog.WriteAsync(
+                GetCurrentCompanyCode(), null, GetCurrentUserName(),
+                SecurityAuditLog.DataExportDenied, "DatWin export | user lacks DATA.EXPORT");
+            MessageBox.Show(L("ExportNotPermitted",
+                "You do not have permission to export data (DATA.EXPORT)."),
+                Title, MessageBoxButton.OK, MessageBoxImage.Warning);
+            return;
+        }
+        if (SelectedOption is not { } option)
+        {
+            MessageBox.Show(L("SelectDataset", "Select the data to export first."),
+                Title, MessageBoxButton.OK, MessageBoxImage.Warning);
+            return;
+        }
+        var format = ExportFormat;
+        if (FullPackageSelected && format != "stei")
+        {
+            MessageBox.Show(L("ChooseDatasetForFormat",
+                "The full database package is an encrypted file. For Excel or PDF, select one dataset from the list."),
+                Title, MessageBoxButton.OK, MessageBoxImage.Warning);
+            return;
+        }
+        var password = PasswordBox.Password;
+        var encryptedPdf = format == "pdf" && password.Length > 0;
+        if ((format == "stei" || encryptedPdf) &&
+            (password.Length < 8 ||
+             !string.Equals(password, PasswordConfirmBox.Password, StringComparison.Ordinal)))
+        {
+            MessageBox.Show(password.Length < 8
+                    ? L("WeakPassword", "Use a package password of at least 8 characters.")
+                    : L("PasswordMismatch", "The package passwords do not match."),
+                Title, MessageBoxButton.OK, MessageBoxImage.Warning);
+            return;
+        }
+        SetBusy(true);
+        try
+        {
+            if (FullPackageSelected)
+            {
+                var dialog = SaveDialog("stei",
+                    $"ShouTech_{SanitizeFilePart(GetCurrentCompanyCode())}_{DateTime.Now:yyyyMMdd_HHmmss}.stei");
+                if (dialog.ShowDialog(this) != true) return;
+                var result = await SteiSvc.ExportAsync(dialog.FileName, password,
+                    progress: Progress(), ct: CancellationToken.None);
+                ShowResult(result, dialog.FileName, export: true);
+                return;
+            }
+
+            var model = await DataExportSvc.BuildExportModelAsync(
+                option,
+                AppState.CurrentCompanyCode ?? string.Empty,
+                AppState.CurrentCompanyName ?? GetCurrentCompanyCode(),
+                GetCurrentUserName(),
+                CancellationToken.None);
+
+            bool completed;
+            string outputPath = string.Empty;
+            if (format == "xlsx")
+            {
+                completed = XptServ.ExportExcel(this, model);
+            }
+            else if (format == "pdf")
+            {
+                var dialog = SaveDialog("pdf", $"ShouTech_{option.Key}_{DateTime.Now:yyyyMMdd_HHmm}.pdf");
+                if (dialog.ShowDialog(this) != true) return;
+                outputPath = dialog.FileName;
+                var payload = DataExportSvc.CreatePdfPayload(
+                    option, model, encryptedPdf ? password : null);
+                var visible = encryptedPdf ? CoverModel(option, model) : model;
+                var bytes = XptServ.RenderPdfBytes(visible,
+                    (DataExportSvc.PdfPayloadAttachmentName, payload));
+                await File.WriteAllBytesAsync(outputPath, bytes);
+                completed = true;
+            }
+            else
+            {
+                var dialog = SaveDialog("stei", DataExportSvc.GetDatasetPackageFileName(option));
+                if (dialog.ShowDialog(this) != true) return;
+                outputPath = dialog.FileName;
+                var result = await DataExportSvc.ExportDatasetPackageAsync(
+                    outputPath, password, option, model, Progress(), CancellationToken.None);
+                ShowResult(result, outputPath, export: true);
+                return;
+            }
+
+            ResultStatusText.Text = completed
+                ? L("Success", "Completed successfully")
+                : L("ExportNotCompleted", "Export was cancelled or could not be completed.");
+            if (completed)
+            {
+                ResultTextBox.Text = string.Join(Environment.NewLine,
+                    option.DisplayName,
+                    $"{L("Rows", "Rows")}: {model.Rows.Count.ToString("N0", CultureInfo.CurrentCulture)}",
+                    $"{L("Format", "Format")}: {(encryptedPdf ? "PDF (encrypted)" : format.ToUpperInvariant())}",
+                    outputPath,
+                    $"{L("User", "User")}: {GetCurrentUserName()}",
+                    $"{L("Company", "Company")}: {GetCurrentCompanyCode()}",
+                    $"{L("Date", "Date")}: {DateTime.Now:yyyy-MM-dd}",
+                    $"{L("Time", "Time")}: {DateTime.Now:HH:mm:ss}");
+                LogOp("Export", $"{format} | {option.Key} | rows={model.Rows.Count}");
+                await SecurityAuditLog.WriteAsync(
+                    GetCurrentCompanyCode(), null, GetCurrentUserName(),
+                    SecurityAuditLog.DataExport,
+                    $"format={(encryptedPdf ? "PDF-ENCRYPTED" : format.ToUpperInvariant())} | dataset={option.Key} | table={option.TableName} | rows={model.Rows.Count}");
+            }
+            else
+            {
+                LogWarn($"Export cancelled or incomplete | format={format} | dataset={option.Key}");
+            }
+        }
+        catch (Exception ex)
+        {
+            ResultStatusText.Text = L("Failed", "Operation failed");
+            ResultTextBox.Text = ex.Message;
+            AppHost.Errors.Report(ErrorCodes.ExportFailed, ex, "DatWin.ExportButton_Click");
+        }
+        finally
+        {
+            SetBusy(false);
+            PasswordBox.Clear();
+            PasswordConfirmBox.Clear();
+        }
+    }
+
+    /// <summary>Encrypted PDF pages show only this cover; the data
+    /// itself travels in the password-encrypted payload.</summary>
+    private static XptServ.ExportModel CoverModel(DataExportOption option, XptServ.ExportModel model)
+    {
+        var columns = new[]
+        {
+            new RptCol { Key = "Dataset", HeaderTextKey = "Dataset", Type = RptColType.Text, Width = 220 },
+            new RptCol { Key = "Rows", HeaderTextKey = "Rows", Type = RptColType.WholeNumber, Width = 120 },
+            new RptCol { Key = "Note", HeaderTextKey = "Note", Type = RptColType.Text, Width = 320 }
+        };
+        var row = new Dictionary<string, object?>
+        {
+            ["Dataset"] = option.Key,
+            ["Rows"] = model.Rows.Count,
+            ["Note"] = "Encrypted ShouTech data file. Import it from Data Import & Export with its package password."
+        };
+        return new XptServ.ExportModel
+        {
+            ReportKey = model.ReportKey,
+            Title = option.DisplayName,
+            FileName = model.FileName,
+            CompanyName = model.CompanyName,
+            GeneratedBy = model.GeneratedBy,
+            FilterSummary = model.FilterSummary,
+            Columns = columns,
+            Rows = [row],
+            Rtl = false,
+            Translate = key => key,
+            TranslateIsEnglish = true
+        };
+    }
+
+    private static SaveFileDialog SaveDialog(string ext, string fileName) => new()
+    {
+        Title = L("Export", "Export"),
+        Filter = ext switch
+        {
+            "pdf" => "PDF (*.pdf)|*.pdf",
+            "stei" => L("SavePackage", "ShouTech encrypted file (*.stei)|*.stei"),
+            _ => "Excel (*.xlsx)|*.xlsx"
+        },
+        DefaultExt = "." + ext,
+        AddExtension = true,
+        FileName = fileName,
+        OverwritePrompt = true,
+        ValidateNames = true
+    };
+
+    private Progress<(long done, long total)> Progress() =>
+        new(p => OperationProgress.Value =
+            p.total <= 0 ? 0 : Math.Min(100, p.done * 100d / p.total));
+
+    private void SetBusy(bool busy)
+    {
+        ImportButton.IsEnabled = !busy;
+        ExportButton.IsEnabled = !busy;
+        CheckButton.IsEnabled = !busy;
+        NewButton.IsEnabled = !busy;
+        OperationProgress.Visibility = busy ? Visibility.Visible : Visibility.Collapsed;
+        if (busy)
+        {
+            OperationProgress.Value = 0;
+            ResultStatusText.Text = L("Running", "Operation in progress...");
+        }
+    }
+
+    /// <summary>New: clear every field as if the window just opened.</summary>
+    private void NewButton_Click(object sender, RoutedEventArgs e)
+    {
+        ImportPathBox.Text = string.Empty;
+        PasswordBox.Clear();
+        PasswordConfirmBox.Clear();
+        ExportSearchBox.Text = string.Empty;
+        ImportFormatBox.SelectedIndex = 0;
+        ExportFormatBox.SelectedIndex = 0;
+        ImportUpsertRadio.IsChecked = true;
+        _lastPreview = null;
+        _lastCheckedPath = string.Empty;
+        ShowPreviewTable([], []);
+        ResultStatusText.Text = L("Ready", "Ready");
+        ResultTextBox.Text = string.Empty;
+        OperationProgress.Visibility = Visibility.Collapsed;
+        ApplyFilter();
+        if (_allOptions.Count > 0)
+            ExportItemsList.SelectedItem = _allOptions[0];
+        UpdatePasswordVisibility();
     }
 
     private void ShowResult(SteiResult result, string path, bool export)
     {
-        // Phase 4: durable audit for every completed package export (full
-        // database package and encrypted dataset packages both end here).
         if (export && (result.Success || result.Partial))
-        {
             _ = SecurityAuditLog.WriteAsync(
                 GetCurrentCompanyCode(), null, GetCurrentUserName(),
                 SecurityAuditLog.DataExport,
-                $"format=STEI | file={System.IO.Path.GetFileName(path)} | rows={result.Rows} | tables={result.Tables} | partial={result.Partial}");
-        }
-
+                $"format=STEI | file={Path.GetFileName(path)} | rows={result.Rows} | tables={result.Tables} | partial={result.Partial}");
         ResultStatusText.Text = result.Success
             ? L("Success", "Completed successfully")
             : result.Partial
                 ? L("Partial", "Completed with issues")
                 : L("Failed", "Operation failed");
-
         var lines = new List<string>
         {
             export ? L("ExportResult", "Export result") : L("ImportResult", "Import result"),
-            new string('─', 42),
             $"{L("Message", "Message")}: {result.Message}",
             $"{L("Rows", "Rows")}: {result.Rows.ToString("N0", CultureInfo.InvariantCulture)}",
             $"{L("FailedRows", "Failed rows")}: {result.FailedRows.ToString("N0", CultureInfo.InvariantCulture)}",
             $"{L("SkippedDuplicates", "Skipped duplicates")}: {result.SkippedDuplicates.ToString("N0", CultureInfo.InvariantCulture)}",
             $"{L("Tables", "Tables")}: {result.Tables.ToString(CultureInfo.InvariantCulture)}",
             $"{L("FailedTables", "Failed tables")}: {result.FailedTables.ToString(CultureInfo.InvariantCulture)}",
-            $"{L("Date", "Date")}: {DateTime.Now.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)}",
-            $"{L("Time", "Time")}: {DateTime.Now.ToString("HH:mm:ss", CultureInfo.InvariantCulture)}",
+            $"{L("Date", "Date")}: {DateTime.Now:yyyy-MM-dd}",
+            $"{L("Time", "Time")}: {DateTime.Now:HH:mm:ss}",
             $"{L("User", "User")}: {GetCurrentUserName()}",
             $"{L("Company", "Company")}: {GetCurrentCompanyCode()}",
-            $"{L("Database", "Database")}: {GetCurrentDatabaseName()}",
-            $"{L("Provider", "Provider")}: {GetCurrentProvider()}",
             $"{(export ? L("OutputFile", "Output file") : L("InputFile", "Input file"))}: {path}"
         };
         if (result.Errors.Count > 0)
         {
-            lines.Add(string.Empty);
             lines.Add(L("Errors", "Details"));
             lines.AddRange(result.Errors.Take(20).Select((x, i) => $"{i + 1}. {x}"));
-            if (result.Errors.Count > 20) lines.Add($"... +{result.Errors.Count - 20} {L("More", "more")}");
         }
         ResultTextBox.Text = string.Join(Environment.NewLine, lines);
-        _lastDetails = ResultTextBox.Text;
-        DetailsButton.IsEnabled = result.Errors.Count > 0;
-    }
-
-    private static string BuildFailureText(Exception ex)
-        => string.Join(Environment.NewLine,
-            L("Failed", "Operation failed"),
-            new string('─', 42),
-            $"{L("Date", "Date")}: {DateTime.Now.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)}",
-            $"{L("Time", "Time")}: {DateTime.Now.ToString("HH:mm:ss", CultureInfo.InvariantCulture)}",
-            $"{L("User", "User")}: {GetCurrentUserName()}",
-            $"{L("Company", "Company")}: {GetCurrentCompanyCode()}",
-            $"{L("Database", "Database")}: {GetCurrentDatabaseName()}",
-            $"{L("Provider", "Provider")}: {GetCurrentProvider()}",
-            $"{L("Error", "Error")}: {ex.Message}");
-
-    private void DetailsButton_Click(object sender, RoutedEventArgs e)
-    {
-        if (string.IsNullOrWhiteSpace(_lastDetails))
-            return;
-
-        MessageBox.Show(_lastDetails, L("Details", "Details"), MessageBoxButton.OK, MessageBoxImage.Information);
     }
 
     private void RefreshMetadata()
@@ -858,7 +821,8 @@ public partial class DatWin : BaseWin, IWindowMode
             if (DatabaseRuntime.IsSqlite())
             {
                 var source = DatabaseRuntime.GetSqliteDataSource(connection);
-                if (!string.IsNullOrWhiteSpace(source) && !source.StartsWith("file:", StringComparison.OrdinalIgnoreCase))
+                if (!string.IsNullOrWhiteSpace(source) &&
+                    !source.StartsWith("file:", StringComparison.OrdinalIgnoreCase))
                     return Path.GetFileName(source);
             }
             else if (DatabaseRuntime.IsPostgreSql() && !string.IsNullOrWhiteSpace(connection))
@@ -869,23 +833,18 @@ public partial class DatWin : BaseWin, IWindowMode
             }
         }
         catch (Exception ex) { AppHost.Errors.Report(ErrorCodes.DatabaseConnectionFailed, ex, "DatWin.GetCurrentDatabaseName"); }
-
         return "-";
     }
 
-    private static string GetCurrentProvider()
-        => DatabaseRuntime.GetProvider();
+    private static string GetCurrentProvider() => DatabaseRuntime.GetProvider();
 
     private static string SanitizeFilePart(string value)
     {
-        if (string.IsNullOrWhiteSpace(value))
-            return "Company";
-
+        if (string.IsNullOrWhiteSpace(value)) return "Company";
         var invalid = Path.GetInvalidFileNameChars();
         var builder = new StringBuilder(value.Length);
         foreach (var ch in value)
             builder.Append(invalid.Contains(ch) ? '_' : ch);
-
         return builder.ToString();
     }
 

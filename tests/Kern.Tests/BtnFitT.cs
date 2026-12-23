@@ -28,11 +28,15 @@ public sealed class BtnFitT
     }
 
     [Fact]
-    public void DatWinModeCardsGrowWithWrappedText()
+    public void DatWinButtonsGrowWithWrappedText()
     {
+        // Owner redesign 2026-12-23 removed the mode cards; the
+        // Import/Export buttons keep central fit-to-text sizing:
+        // no fixed button Height anywhere in the window.
         var xaml = Read("app", "Views", "DatWin.xaml");
-        Assert.DoesNotContain(" Height=\"78\"", xaml, StringComparison.Ordinal);
-        Assert.Contains("MinHeight=\"78\"", xaml, StringComparison.Ordinal);
+        Assert.DoesNotContain("ImportCardButton", xaml, StringComparison.Ordinal);
+        Assert.Contains("x:Name=\"ImportButton\"", xaml, StringComparison.Ordinal);
+        Assert.Contains("x:Name=\"ExportButton\"", xaml, StringComparison.Ordinal);
     }
 
 

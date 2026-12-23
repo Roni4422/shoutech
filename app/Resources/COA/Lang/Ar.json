@@ -40,7 +40,6 @@
   },
   "Inventory": {
     "Title": "المستودعات",
-    "ItemCard": "بطاقة مادة",
     "ItemCard": "بطاقة صنف",
     "WarehouseCard": "بطاقة مستودع",
     "ItemGroups": "مجموعات المواد",
@@ -443,13 +442,24 @@
     "Provider": "المحرك",
     "Details": "عرض التفاصيل",
     "Close": "إغلاق",
-    "OpenPackage": "ShouTech Export/Import (*.stei)|*.stei",
+    "OpenPackage": "ملفات بيانات شوتيك (*.xlsx;*.pdf;*.stei)|*.xlsx;*.pdf;*.stei",
     "SavePackage": "ShouTech Export/Import (*.stei)|*.stei",
     "NoFile": "اختر ملف الاستيراد أولًا.",
     "NoDestination": "اختر مكان حفظ ملف التصدير أولًا.",
     "ReadyExport": "اختر مكان حفظ ملف .stei ثم ابدأ العملية.",
     "ReadyImport": "اختر ملف .stei ثم ابدأ العملية.",
-    "InvalidExtension": "ملف الاستيراد يجب أن يكون بامتداد .stei.",
-    "FileExists": "الملف موجود مسبقًا. اختر اسمًا آخر أو استبدله من نافذة الحفظ."
+    "InvalidExtension": "اختر ملف Excel (.xlsx) أو PDF (.pdf) أو ملف شوتيك المشفر (.stei).",
+    "FileExists": "الملف موجود مسبقًا. اختر اسمًا آخر أو استبدله من نافذة الحفظ.",
+    "CheckFile": "فحص الملف",
+    "FileCheck": "فحص الملف المرفق",
+    "AttachedFile": "الملف المرفق",
+    "ExportableData": "البيانات القابلة للتصدير",
+    "New": "جديد",
+    "EncryptedFormat": "ملف مشفر (.stei)",
+    "PortableHint": "ملفات Excel وPDF والملفات المشفرة تعمل على أي جهاز عليه نفس نسخة شوتيك.",
+    "ChooseDatasetForFormat": "حزمة قاعدة البيانات الكاملة ملف مشفر. لتصدير Excel أو PDF اختر مجموعة بيانات واحدة من القائمة.",
+    "FormatMismatch": "الملف المرفق لا يطابق صيغة الاستيراد المختارة.",
+    "ImportDatasetHint": "أرفق ملف Excel أو PDF من شوتيك (PDF المشفر يحتاج كلمة مروره) أو ملف .stei المشفر. يُفحص الملف مقابل أعمدة قاعدة البيانات قبل استيراد أي شيء.",
+    "ChooseDataset": "اختر البيانات ثم صدّر. PDF المصدّر بكلمة مرور يكون PDF مشفراً، وبدون كلمة مرور يكون PDF عادياً."
   }
 }

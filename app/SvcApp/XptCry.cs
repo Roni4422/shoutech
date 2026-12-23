@@ -22,10 +22,12 @@ namespace ShouTech.App.Services;
 /// The header bytes [0..17] are bound as additional authenticated data, so any
 /// tampering with kind/version/nonce is detected at decrypt time.
 ///
-/// Key management: a 256-bit master key is generated once per installation and
-/// stored DPAPI-protected (CurrentUser scope). An external key provider can be
-/// plugged in via <see cref="SetKeyProvider"/> to source the key from the
-/// native security core (sec/) in hardened builds.
+/// Key management (owner rule 2026-12-23): exchange files work on
+/// several devices running the same program version, so encryption
+/// is PROGRAM-bound (product key, like the design files), never
+/// device-bound. Decryption still accepts the legacy per-device
+/// DPAPI key so files exported before this rule open on the device
+/// that made them. An external key provider, when installed, wins.
 /// </summary>
 public static class XptCry
 {
@@ -34,6 +36,7 @@ public static class XptCry
     public const byte KindGenericData = 0;
     public const byte KindInvoiceTemplate = 1;
     public const byte KindDatasetIdentity = 2;
+    public const byte KindPdfData = 3;
 
     private const int NonceLen = 12;
     private const int TagLen = 16;
@@ -111,12 +114,23 @@ public static class XptCry
         {
             using var aes = new AesGcm(GetKey(), TagLen);
             aes.Decrypt(nonce, cipher, tag, plain, header);
+            return plain;
         }
-        catch (CryptographicException ex)
+        catch (CryptographicException)
         {
-            throw new XptCryException("Container integrity check failed.", ex);
+            // Legacy container encrypted with the old per-device
+            // key: open it on the device that produced it.
+            try
+            {
+                using var aes = new AesGcm(LoadOrCreateLocalKey(), TagLen);
+                aes.Decrypt(nonce, cipher, tag, plain, header);
+                return plain;
+            }
+            catch (CryptographicException ex)
+            {
+                throw new XptCryException("Container integrity check failed.", ex);
+            }
         }
-        return plain;
     }
 
     /// <summary>Encrypts a payload and writes it to disk atomically.</summary>
@@ -159,10 +173,17 @@ public static class XptCry
 
             _cachedKey = _externalKeyProvider != null
                 ? ValidateKey(_externalKeyProvider())
-                : LoadOrCreateLocalKey();
+                : ProgramKey();
             return _cachedKey;
         }
     }
+
+    /// <summary>Program-bound product key: every ShouTech
+    /// installation derives the same key, so an exchange file
+    /// opens on any device with the program (owner 2026-12-23),
+    /// while remaining unreadable outside ShouTech.</summary>
+    private static byte[] ProgramKey()
+        => SHA256.HashData(System.Text.Encoding.UTF8.GetBytes("ShouTech-Data-Exchange-Key-v1"));
 
     private static byte[] ValidateKey(byte[] key)
     {
