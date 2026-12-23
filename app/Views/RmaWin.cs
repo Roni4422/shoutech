@@ -403,7 +403,6 @@ public sealed class RmaWin : BaseWin
         grid.SelectionMode = DataGridSelectionMode.Single;
         grid.SelectionUnit = DataGridSelectionUnit.FullRow;
         grid.RowHeaderWidth = 0;
-        grid.GridLinesVisibility = DataGridGridLinesVisibility.Horizontal;
         grid.AlternationCount = 2;
         DataGridTableBehavior.SetEnableStandardContextMenu(grid, true);
     }

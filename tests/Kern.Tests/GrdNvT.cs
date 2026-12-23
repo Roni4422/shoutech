@@ -347,7 +347,12 @@ namespace Kern.Tests
             Assert.Contains("Property=\"BorderThickness\"", segment, StringComparison.Ordinal);
             Assert.Contains("Value=\"0\"", segment, StringComparison.Ordinal);
             Assert.Contains("GridLinesVisibility", segment, StringComparison.Ordinal);
-            Assert.Contains("Value=\"All\"", segment, StringComparison.Ordinal);
+            Assert.Contains("Value=\"None\"", segment, StringComparison.Ordinal);
+            // Cell borders only, editors borderless: no double lines.
+            Assert.Contains("BorderThickness\" Value=\"0,0,1,1\"", xaml, StringComparison.Ordinal);
+            var bar = Read("app", "Views", "BarWin.cs");
+            Assert.Contains("var nameColumn = new DataGridTextColumn", bar, StringComparison.Ordinal);
+            Assert.DoesNotContain("var nameColumn = new DataGridComboBoxColumn", bar, StringComparison.Ordinal);
         }
 
         [Fact]

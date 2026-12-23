@@ -259,7 +259,6 @@ public sealed class WcWin : BaseWin
         grid.CanUserSortColumns = true;
         grid.CanUserReorderColumns = true;
         grid.CanUserResizeColumns = true;
-        grid.GridLinesVisibility = DataGridGridLinesVisibility.Horizontal;
     }
 
     private static DataGridTextColumn TextCol(List<(DataGridColumn Column, string Key)> headers, string key, string path, double width)
@@ -587,7 +586,6 @@ public sealed class JobCardWin : BaseWin
         grid.CanUserSortColumns = true;
         grid.CanUserReorderColumns = true;
         grid.CanUserResizeColumns = true;
-        grid.GridLinesVisibility = DataGridGridLinesVisibility.Horizontal;
     }
 
     private static DataGridTextColumn TextCol(List<(DataGridColumn Column, string Key)> headers, string key, string path, double width)

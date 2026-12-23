@@ -2186,7 +2186,7 @@
 
         <Setter
             Property="GridLinesVisibility"
-            Value="All"/>
+            Value="None"/>
 
         <Setter Property="RowBackground" Value="{DynamicResource TableSurfaceBrush}"/>
         <Setter Property="AlternatingRowBackground" Value="{DynamicResource TableAlternateRowBrush}"/>
@@ -2333,8 +2333,26 @@
     </Style>
 
     <Style x:Key="VisuDataGridCellStyle" TargetType="{x:Type DataGridCell}">
+        <!-- Excel cell borders ONLY (Man 2026-12-23): the cell
+             carries right+bottom 1px, grid lines are off, and
+             editors inside the cell have no border/background of
+             their own — no inner or double borders. -->
+        <Style.Resources>
+            <Style TargetType="{x:Type TextBox}" BasedOn="{StaticResource VisuTextBoxStyle}">
+                <Setter Property="BorderThickness" Value="0"/>
+                <Setter Property="Background" Value="Transparent"/>
+                <Setter Property="Padding" Value="0"/>
+                <Setter Property="Margin" Value="0"/>
+            </Style>
+            <Style TargetType="{x:Type ComboBox}" BasedOn="{StaticResource VisuComboBoxStyle}">
+                <Setter Property="BorderThickness" Value="0"/>
+                <Setter Property="Background" Value="Transparent"/>
+                <Setter Property="Padding" Value="0"/>
+                <Setter Property="Margin" Value="0"/>
+            </Style>
+        </Style.Resources>
         <Setter Property="Padding" Value="2,0"/>
-        <Setter Property="BorderThickness" Value="0,0,1,0"/>
+        <Setter Property="BorderThickness" Value="0,0,1,1"/>
         <Setter Property="BorderBrush" Value="{DynamicResource DividerBrush}"/>
         <Setter Property="Background" Value="Transparent"/>
         <Setter Property="Foreground" Value="{DynamicResource TextPrimary}"/>
