@@ -912,6 +912,46 @@ internal static class SteiSvc
                 "The backup belongs to a different or unidentified company. Restore was blocked to protect the active company.");
     }
 
+
+    /// <summary>Decodes a package for the DatWin check/preview
+    /// without writing anything: password, hash and signature are
+    /// verified exactly as on import; the caller shows the tables
+    /// and the check result before the user confirms.</summary>
+    internal static async Task<(SteiManifest Manifest,
+        Dictionary<string, List<Dictionary<string, JsonElement>>> Tables)>
+        DecodePackageAsync(string path, string password, CancellationToken ct = default)
+    {
+        if (string.IsNullOrWhiteSpace(password))
+            throw new ArgumentException("A package password is required.", nameof(password));
+        var container = await ReadContainerAsync(path, ct);
+        var manifest = container.Manifest;
+        ValidateManifest(manifest);
+        var fingerprint = SteiCrypto.Fingerprint(container.PublicKey);
+        if (!string.Equals(fingerprint, manifest.SigningKeyFingerprint, StringComparison.OrdinalIgnoreCase))
+            throw new CryptographicException("The STEI signing key fingerprint does not match the manifest.");
+        var payload = SteiCrypto.Decrypt(container.Cipher, password,
+            Convert.FromBase64String(manifest.Salt),
+            Convert.FromBase64String(manifest.Nonce), container.Tag);
+        var hash = Convert.ToHexString(SHA256.HashData(payload)).ToLowerInvariant();
+        if (!CryptographicOperations.FixedTimeEquals(
+                Encoding.UTF8.GetBytes(hash), Encoding.UTF8.GetBytes(manifest.PayloadHash)))
+            throw new CryptographicException("The STEI payload hash does not match the manifest.");
+        if (!SteiCrypto.Verify(container.PublicKey,
+                BuildSignatureData(manifest, payload),
+                Convert.FromBase64String(manifest.Signature)))
+            throw new CryptographicException("The STEI digital signature is invalid.");
+        using var doc = JsonDocument.Parse(payload);
+        Dictionary<string, List<Dictionary<string, JsonElement>>> tables;
+        if (doc.RootElement.ValueKind == JsonValueKind.Object &&
+            doc.RootElement.TryGetProperty("tables", out var tablesElement))
+            tables = tablesElement.Deserialize<Dictionary<string, List<Dictionary<string, JsonElement>>>>()
+                ?? throw new InvalidDataException("The STEI payload is empty or invalid.");
+        else
+            tables = JsonSerializer.Deserialize<Dictionary<string, List<Dictionary<string, JsonElement>>>>(payload)
+                ?? throw new InvalidDataException("The STEI payload is empty or invalid.");
+        return (manifest, tables);
+    }
+
     private static async Task<SteiResult> ImportCoreAsync(
         string inputPath,
         string password,
@@ -959,17 +999,17 @@ internal static class SteiSvc
         var fingerprint = SteiCrypto.Fingerprint(publicKey);
         if (!string.Equals(fingerprint, manifest.SigningKeyFingerprint, StringComparison.OrdinalIgnoreCase))
             throw new CryptographicException("The STEI signing key fingerprint does not match the manifest.");
-        // Trust anchor (self-signed package refusal): the public key
-        // travels INSIDE the package, so verifying the signature
-        // with it alone proves nothing — anyone can handcraft a
-        // CompanyData package, sign it with a fresh key, and embed
-        // that key. The signing fingerprint must therefore be
-        // trusted OUTSIDE the package: this installation's own
-        // signing key, or a fingerprint an administrator pinned in
-        // the trust file after verifying it out-of-band. Checked
-        // before decryption, so an untrusted package is refused
-        // without reading its payload.
-        RequireTrustedSigningKey(fingerprint);
+        // Portability (owner rule 2026-12-23): a DatWin exchange
+        // file works on several devices with the same program
+        // version, so import is gated by the package password, the
+        // signature/hash integrity checks below, the DATA.IMPORT
+        // permission and the pre-import check + confirmation — not
+        // by this device's signing key. Backup RESTORE (replacing
+        // the active company) keeps the stricter trust anchor:
+        // its fingerprint must be this installation's own or pinned
+        // out-of-band, checked before decryption.
+        if (replaceExisting)
+            RequireTrustedSigningKey(fingerprint);
 
         var payload = SteiCrypto.Decrypt(container.Cipher, password, Convert.FromBase64String(manifest.Salt), Convert.FromBase64String(manifest.Nonce), container.Tag);
         var hash = Convert.ToHexString(SHA256.HashData(payload)).ToLowerInvariant();

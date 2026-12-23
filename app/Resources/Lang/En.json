@@ -387,7 +387,7 @@
     "Welcome": "Welcome"
   },
   "DataExchange": {
-    "ChooseDataset": "Select a data type to export as Excel, PDF or an encrypted STEI package. Excel files include a hidden encrypted type marker; edit data cells, not column headers.",
+    "ChooseDataset": "Select the data, then Export. A PDF exported with a password is an encrypted PDF; without a password it is a plain PDF.",
     "DatasetCardDesc": "Export a single dataset as Excel, PDF or an encrypted .stei package.",
     "DatasetType": "Dataset type",
     "DeletedRows": "Removed rows",
@@ -405,7 +405,7 @@
     "FullExport": "Full database package (.stei)",
     "FullExportCardDesc": "Export the entire company database as one encrypted .stei package.",
     "ImportCardDesc": "Import a .stei package or an Excel workbook into this company.",
-    "ImportDatasetHint": "Choose a .stei package or an Excel file. A ShouTech export is recognized automatically. Any other workbook is imported when the header row matches the selected dataset; extra columns are ignored, and a title row above the headers is skipped.",
+    "ImportDatasetHint": "Attach an Excel file, a ShouTech PDF (encrypted PDFs need their password) or an encrypted .stei file. The file is checked against the database columns before anything is imported.",
     "ImportModeLabel": "Import mode for master data (e.g. item cards)",
     "ImportNow": "Import data",
     "ImportReplaceHint": "Example: export items, delete some cards in Excel, then import. Upsert keeps them in DB; wipe-to-bin moves missing cards to the recycle bin so you can restore them later.",
@@ -456,13 +456,13 @@
     "ImportFile": "Import file",
     "ImportResult": "Import result",
     "InputFile": "Source file",
-    "InvalidExtension": "Choose a .stei package or an Excel workbook (.xlsx).",
+    "InvalidExtension": "Choose an Excel file (.xlsx), a PDF (.pdf) or an encrypted ShouTech file (.stei).",
     "Message": "Message",
     "More": "Others",
     "NoDestination": "Select an export destination first.",
     "NoFile": "Select an import file first.",
     "NoPassword": "Enter the package password.",
-    "OpenPackage": "ShouTech packages and Excel exports (*.stei;*.xlsx)|*.stei;*.xlsx",
+    "OpenPackage": "ShouTech data files (*.xlsx;*.pdf;*.stei)|*.xlsx;*.pdf;*.stei",
     "OutputFile": "Output file",
     "Partial": "Operation partially completed",
     "Password": "Package password",
@@ -494,7 +494,16 @@
       "group_code": "Group Code",
       "name_en": "English Name"
     },
-    "SkippedDuplicates": "Skipped duplicates"
+    "SkippedDuplicates": "Skipped duplicates",
+    "CheckFile": "Check file",
+    "FileCheck": "File check",
+    "AttachedFile": "Attached file",
+    "ExportableData": "Exportable data",
+    "New": "New",
+    "EncryptedFormat": "Encrypted file (.stei)",
+    "PortableHint": "Excel, PDF and encrypted files work on any device with the same ShouTech version.",
+    "ChooseDatasetForFormat": "The full database package is an encrypted file. For Excel or PDF, select one dataset from the list.",
+    "FormatMismatch": "The attached file does not match the selected import format."
   },
   "Exit": {
     "Exit": "Exit",
@@ -537,7 +546,6 @@
     "InvoiceAge": "Invoice Aging",
     "ItemCard": "Item Card",
     "Item": "Item",
-    "ItemCard": "Item Card",
     "ItemComparison": "Item Comparison",
     "ItemDiscounts": "Item Discounts",
     "ItemGroupMovement": "Item and Group Movement",
@@ -1421,9 +1429,18 @@
     "ShowMore": "Show More",
     "ClearFilters": "Clear Filters",
     "TruncatedNote": "First {0} rows — Show More loads more",
-    "Ranking": {"MostSoldQty": "Most Sold (Qty)", "MostSoldValue": "Most Sold (Value)", "LeastSold": "Least Sold", "Stagnant": "Stagnant (no sales)"},
-    "HeaderFilter": {"Title": "Filter", "Blank": "(Blank)", "ClearAll": "Clear Column Filters", "SortAsc": "Sort Ascending", "SortDesc": "Sort Descending"},
-    "Context": {"OnlyWarehouse": "Show Only This Warehouse", "OnlyClass": "Show Only This Class"},
+    "Ranking": "Ranking",
+    "HeaderFilter": {
+      "Title": "Filter",
+      "Blank": "(Blank)",
+      "ClearAll": "Clear Column Filters",
+      "SortAsc": "Sort Ascending",
+      "SortDesc": "Sort Descending"
+    },
+    "Context": {
+      "OnlyWarehouse": "Show Only This Warehouse",
+      "OnlyClass": "Show Only This Class"
+    },
     "ItemMoves": "Item Movements",
     "MatMove": {
       "Tab": {
@@ -1469,15 +1486,15 @@
     "DocStatusCancelled": "Cancelled",
     "PurchaseInvoiceList": "Purchase Invoices",
     "Totals": "Totals",
-      "Available": "Available",
-      "Equivalent": "Equivalent",
-      "UnitsCount": "Units",
-      "SalePrice": "Sale Price",
-      "SaleValue": "Value at Sale Price",
-      "SoldValue": "Sold Value",
-      "DaysCover": "Days Cover",
-      "AbcClass": "ABC Class",
-      "Brand": "Brand",
+    "Available": "Available",
+    "Equivalent": "Equivalent",
+    "UnitsCount": "Units",
+    "SalePrice": "Sale Price",
+    "SaleValue": "Value at Sale Price",
+    "SoldValue": "Sold Value",
+    "DaysCover": "Days Cover",
+    "AbcClass": "ABC Class",
+    "Brand": "Brand",
     "Col": {
       "Step": "Step",
       "WorkCenter": "Work Center",
@@ -1602,7 +1619,6 @@
       "Discount": "Discount",
       "AvgTicket": "Avg Ticket",
       "Rep": "Sales Rep",
-      "ItemCode": "Item Code",
       "UnitCost": "Unit Cost",
       "StandardCost": "Standard Cost",
       "TotalCost": "Total Cost",
@@ -1705,14 +1721,13 @@
       "ReorderQty": "Reorder quantity",
       "ShelfBin": "Shelf / bin"
     },
-      "Ranking": "Ranking",
-      "Top": "Top",
-      "QtyFrom": "Qty From",
-      "QtyTo": "Qty To",
-      "PriceBasis": "Price Basis",
-      "PriceFrom": "Price From",
-      "PriceTo": "Price To",
-      "PageSize": "Rows",
+    "Top": "Top",
+    "QtyFrom": "Qty From",
+    "QtyTo": "Qty To",
+    "PriceBasis": "Price Basis",
+    "PriceFrom": "Price From",
+    "PriceTo": "Price To",
+    "PageSize": "Rows",
     "Filter": {
       "All": "All",
       "DateFrom": "From",
@@ -3085,7 +3100,7 @@
       "ExpiryDate": "Expiry date",
       "ProductionDate": "Production date",
       "PrintDate": "Print date"
-},
+    },
     "Surface": {
       "AddField": "Add field",
       "AddText": "Add text",
@@ -3115,7 +3130,7 @@
       "ImageFilter": "Image files",
       "TextSample": "Text",
       "SizeInfo": "Label: {0:0.##} x {1:0.##} mm | Coordinates and object sizes are stored in millimetres"
-}
+    }
   },
   "BarcodeGen": {
     "Prefix": "Prefix:",

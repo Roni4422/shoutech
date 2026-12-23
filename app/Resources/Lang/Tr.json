@@ -96,7 +96,6 @@
   "Inventory": {
     "Title": "Envanter",
     "ItemCard": "Ürün Kartı",
-    "ItemCard": "Ürün Kartı",
     "Item": "Ürün",
     "WarehouseCard": "Depo Kartı",
     "ItemGroups": "Ürün Grupları",
@@ -793,9 +792,18 @@
     "ShowMore": "Daha fazla göster",
     "ClearFilters": "Filtreleri temizle",
     "TruncatedNote": "İlk {0} satır — Daha fazla göster ile devamı yüklenir",
-    "Ranking": {"MostSoldQty": "En çok satan (miktar)", "MostSoldValue": "En çok satan (değer)", "LeastSold": "En az satan", "Stagnant": "Durgun (satışsız)"},
-    "HeaderFilter": {"Title": "Filtrele", "Blank": "(Boş)", "ClearAll": "Sütun filtrelerini temizle", "SortAsc": "Artan sırala", "SortDesc": "Azalan sırala"},
-    "Context": {"OnlyWarehouse": "Yalnızca bu depoyu göster", "OnlyClass": "Yalnızca bu sınıfı göster"},
+    "Ranking": "Sıralama",
+    "HeaderFilter": {
+      "Title": "Filtrele",
+      "Blank": "(Boş)",
+      "ClearAll": "Sütun filtrelerini temizle",
+      "SortAsc": "Artan sırala",
+      "SortDesc": "Azalan sırala"
+    },
+    "Context": {
+      "OnlyWarehouse": "Yalnızca bu depoyu göster",
+      "OnlyClass": "Yalnızca bu sınıfı göster"
+    },
     "ItemMoves": "Ürün hareketleri",
     "MatMove": {
       "Tab": {
@@ -841,15 +849,15 @@
     "DocStatusCancelled": "İptal Edildi",
     "PurchaseInvoiceList": "Alış faturaları",
     "Totals": "Toplamlar",
-      "Available": "Kullanılabilir",
-      "Equivalent": "Eşdeğer",
-      "UnitsCount": "Birim sayısı",
-      "SalePrice": "Satış fiyatı",
-      "SaleValue": "Satış fiyatıyla değer",
-      "SoldValue": "Satış değeri",
-      "DaysCover": "Karşılama günü",
-      "AbcClass": "ABC sınıfı",
-      "Brand": "Marka",
+    "Available": "Kullanılabilir",
+    "Equivalent": "Eşdeğer",
+    "UnitsCount": "Birim sayısı",
+    "SalePrice": "Satış fiyatı",
+    "SaleValue": "Satış fiyatıyla değer",
+    "SoldValue": "Satış değeri",
+    "DaysCover": "Karşılama günü",
+    "AbcClass": "ABC sınıfı",
+    "Brand": "Marka",
     "Col": {
       "Step": "Adim",
       "WorkCenter": "Is Merkezi",
@@ -892,7 +900,7 @@
       "Status": "Durum",
       "User": "Kullanıcı",
       "Warehouse": "Depo",
-      "ItemCode": "Ürün kodu",
+      "ItemCode": "Kalem Kodu",
       "ItemName": "Ürün adı",
       "Unit": "Birim",
       "Qty": "Miktar",
@@ -974,7 +982,6 @@
       "Discount": "İndirim",
       "AvgTicket": "Ortalama Fiş",
       "Rep": "Satış Temsilcisi",
-      "ItemCode": "Kalem Kodu",
       "UnitCost": "Birim Maliyet",
       "StandardCost": "Standart Maliyet",
       "TotalCost": "Toplam Maliyet",
@@ -1077,14 +1084,13 @@
       "ReorderQty": "Yeniden sipariş miktarı",
       "ShelfBin": "Raf / göz"
     },
-      "Ranking": "Sıralama",
-      "Top": "İlk",
-      "QtyFrom": "Miktardan",
-      "QtyTo": "Miktara",
-      "PriceBasis": "Fiyat esası",
-      "PriceFrom": "Fiyattan",
-      "PriceTo": "Fiyata",
-      "PageSize": "Satır sayısı",
+    "Top": "İlk",
+    "QtyFrom": "Miktardan",
+    "QtyTo": "Miktara",
+    "PriceBasis": "Fiyat esası",
+    "PriceFrom": "Fiyattan",
+    "PriceTo": "Fiyata",
+    "PageSize": "Satır sayısı",
     "Filter": {
       "All": "Tümü",
       "DateFrom": "Başlangıç",
@@ -1958,7 +1964,16 @@
       "class_code": "Sınıf",
       "group_code": "Grup Kodu"
     },
-    "SkippedDuplicates": "Atlanan yinelenen satırlar"
+    "SkippedDuplicates": "Atlanan yinelenen satırlar",
+    "CheckFile": "Dosyayı denetle",
+    "FileCheck": "Dosya denetimi",
+    "AttachedFile": "Ekli dosya",
+    "ExportableData": "Dışa aktarılabilir veriler",
+    "New": "Yeni",
+    "EncryptedFormat": "Şifreli dosya (.stei)",
+    "PortableHint": "Excel, PDF ve şifreli dosyalar aynı ShouTech sürümüne sahip her cihazda çalışır.",
+    "ChooseDatasetForFormat": "Tam veritabanı paketi şifreli bir dosyadır. Excel veya PDF için listeden bir veri kümesi seçin.",
+    "FormatMismatch": "Ekli dosya seçili içe aktarma biçimiyle eşleşmiyor."
   },
   "Backup": {
     "Title": "Yedekleme",
@@ -3070,7 +3085,7 @@
       "ExpiryDate": "Son kullanma tarihi",
       "ProductionDate": "Üretim tarihi",
       "PrintDate": "Yazdırma tarihi"
-},
+    },
     "Surface": {
       "AddField": "Alan ekle",
       "AddText": "Metin ekle",
@@ -3100,7 +3115,7 @@
       "ImageFilter": "Resim dosyaları",
       "TextSample": "Metin",
       "SizeInfo": "Etiket: {0:0.##} x {1:0.##} mm | Koordinatlar ve nesne boyutları milimetre olarak saklanır"
-}
+    }
   },
   "BarcodeGen": {
     "Prefix": "Ön ek:",

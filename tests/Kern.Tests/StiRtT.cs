@@ -439,15 +439,15 @@ public class SteiRoundTripTests : IDisposable
 
     /// <summary>
     /// A handcrafted CompanyData package of posted invoices alone
-    /// (no GL, no party ledger, no stock) must never land: first
-    /// because it is self-signed with a fresh key the package
-    /// itself carries (trust must come from outside the package),
-    /// and — even after an administrator pins that fingerprint —
-    /// because completeness validation refuses posted documents
-    /// without their posting companions.
+    /// (no GL, no party ledger, no stock) must never land.
+    /// Exchange files are portable across devices (owner
+    /// 2026-12-23), so a fresh signing key alone no longer refuses
+    /// import — password, signature, permission and completeness
+    /// validation do: posted documents without their posting
+    /// companions are refused.
     /// </summary>
     [Fact]
-    public async Task HandcraftedPostedInvoicesOnly_SelfSignedRefused_ThenIncompleteRefused()
+    public async Task HandcraftedPostedInvoicesOnly_IncompleteRefused()
     {
         var root = Path.Combine(Path.GetTempPath(), "stei-handcrafted-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(root);
@@ -467,17 +467,9 @@ public class SteiRoundTripTests : IDisposable
             AppHost.Permissions.GrantAllCatalogPermissions("u1");
             PointAppAt(dstPath);
 
-            var fingerprint = WriteHandcraftedPackage(pkgPath);
+            _ = WriteHandcraftedPackage(pkgPath);
             SteiSvc.TrustedKeysPathOverride = trustPath; // empty trust file: nothing pinned
 
-            var untrusted = await Assert.ThrowsAsync<CryptographicException>(
-                () => SteiSvc.ImportAsync(pkgPath, "password123", simulation: false));
-            Assert.Contains("untrusted", untrusted.Message, StringComparison.OrdinalIgnoreCase);
-            Assert.Contains(fingerprint, untrusted.Message, StringComparison.OrdinalIgnoreCase);
-
-            // Pinning the fingerprint (the out-of-band trust step)
-            // gets past signature trust — completeness still refuses.
-            await File.WriteAllTextAsync(trustPath, "# pinned after out-of-band verification\n" + fingerprint + "\n");
             var incomplete = await Assert.ThrowsAsync<InvalidDataException>(
                 () => SteiSvc.ImportAsync(pkgPath, "password123", simulation: false));
             Assert.Contains("incomplete", incomplete.Message, StringComparison.OrdinalIgnoreCase);

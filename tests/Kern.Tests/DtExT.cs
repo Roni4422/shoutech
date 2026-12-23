@@ -158,6 +158,69 @@ public class DataExchangeStep10Tests : IDisposable
         finally { AppHost.Permissions.Clear(); }
     }
 
+
+    [Fact]
+    public async Task PdfImport_PlainAndEncrypted_RoundTripWithPreviewTable()
+    {
+        // Owner design 2026-12-23: DatWin PDF carries an embedded
+        // data payload; check previews its columns/rows, import
+        // reads the payload (never scrapes pages). Encrypted PDF
+        // needs its password; wrong password is refused.
+        using var db = await MigratedDbAsync();
+        PointAppAt(db.Path);
+        SeedCompanyAndItem(db);
+        var option = new DataExportOption("Items", "Item cards", "items");
+        try
+        {
+            AppHost.Permissions.GrantAllCatalogPermissions("u1");
+            AppState.CurrentUser = new UserInfo { Id = "u1", Username = "admin", CompanyId = CompanyCode };
+            AppState.SetCompany(CompanyCode, "Step10 Co", "Step10 Co");
+            var model = await DataExportSvc.BuildExportModelAsync(
+                option, CompanyCode, "Step10 Co", "admin");
+            // 1x1 JPEG page; the payload rides as PDF attachment.
+            var jpeg = Convert.FromBase64String(
+                "/9j/4AAQSkZJRgABAQEASABIAAD/2wBDAP//////////////////////////////////////////////////////////////////////////////////////2wBDAf//////////////////////////////////////////////////////////////////////////////////////wAARCAABAAEDASIAAhEBAxEB/8QAFAABAAAAAAAAAAAAAAAAAAAACf/EABQQAQAAAAAAAAAAAAAAAAAAAAD/xAAUAQEAAAAAAAAAAAAAAAAAAAAA/8QAFBEBAAAAAAAAAAAAAAAAAAAAAP/aAAwDAQACEQMRAD8AvwH/2Q==");
+
+            var plainPath = Path.Combine(db.Root, "items.pdf");
+            await File.WriteAllBytesAsync(plainPath, PdfWrt.WriteBytes(
+                [jpeg], 595, 842,
+                (DataExportSvc.PdfPayloadAttachmentName,
+                 DataExportSvc.CreatePdfPayload(option, model, null))));
+            Assert.True(DataExportSvc.TryReadPdfPayloadInfo(plainPath, out var plainEnc));
+            Assert.False(plainEnc);
+            var preview = await DataExportSvc.PreviewPdfAsync(plainPath, option, null);
+            Assert.True(preview.IsValid);
+            Assert.NotEmpty(preview.PreviewHeaders);
+            Assert.NotEmpty(preview.PreviewRows);
+            var imported = await DataExportSvc.ImportPdfAsync(
+                plainPath, option, CompanyCode, null);
+            Assert.Equal(model.Rows.Count, imported.UpsertedRows);
+
+            var encPath = Path.Combine(db.Root, "items-encrypted.pdf");
+            await File.WriteAllBytesAsync(encPath, PdfWrt.WriteBytes(
+                [jpeg], 595, 842,
+                (DataExportSvc.PdfPayloadAttachmentName,
+                 DataExportSvc.CreatePdfPayload(option, model, "password123"))));
+            Assert.True(DataExportSvc.TryReadPdfPayloadInfo(encPath, out var enc));
+            Assert.True(enc);
+            await Assert.ThrowsAsync<InvalidDataException>(
+                () => DataExportSvc.PreviewPdfAsync(encPath, option, "wrong-password"));
+            var encPreview = await DataExportSvc.PreviewPdfAsync(encPath, option, "password123");
+            Assert.True(encPreview.IsValid);
+            var encImported = await DataExportSvc.ImportPdfAsync(
+                encPath, option, CompanyCode, "password123");
+            Assert.Equal(model.Rows.Count, encImported.UpsertedRows);
+
+            // A foreign PDF without the payload is refused by check.
+            var foreignPath = Path.Combine(db.Root, "foreign.pdf");
+            await File.WriteAllBytesAsync(foreignPath, PdfWrt.WriteBytes([jpeg], 595, 842));
+            Assert.False(DataExportSvc.TryReadPdfPayloadInfo(foreignPath, out _));
+            await Assert.ThrowsAsync<InvalidDataException>(
+                () => DataExportSvc.PreviewPdfAsync(foreignPath, option, null));
+        }
+        finally { AppHost.Permissions.Clear(); }
+    }
+
     [Fact]
     public async Task ExcelImport_UsesOneItemNameField()
     {

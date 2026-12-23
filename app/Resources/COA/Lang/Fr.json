@@ -41,7 +41,6 @@
   "Inventory": {
     "Title": "Inventaire",
     "ItemCard": "Fiche Article",
-    "ItemCard": "Fiche Article",
     "WarehouseCard": "Fiche Entrepôt",
     "ItemGroups": "Groupes de Articles",
     "Barcode": "Code-barres",
@@ -450,6 +449,15 @@
     "ReadyExport": "Choisissez l’emplacement du fichier .stei puis démarrez.",
     "ReadyImport": "Choisissez un fichier .stei puis démarrez.",
     "InvalidExtension": "Le fichier d’importation doit avoir l’extension .stei.",
-    "FileExists": "Le fichier existe déjà. Choisissez un autre nom ou remplacez-le depuis la boîte de dialogue."
+    "FileExists": "Le fichier existe déjà. Choisissez un autre nom ou remplacez-le depuis la boîte de dialogue.",
+    "CheckFile": "Vérifier le fichier",
+    "FileCheck": "Vérification du fichier",
+    "AttachedFile": "Fichier joint",
+    "ExportableData": "Données exportables",
+    "New": "Nouveau",
+    "EncryptedFormat": "Fichier chiffré (.stei)",
+    "PortableHint": "Les fichiers Excel, PDF et chiffrés fonctionnent sur tout appareil avec la même version de ShouTech.",
+    "ChooseDatasetForFormat": "Le paquet complet de la base est un fichier chiffré. Pour Excel ou PDF, sélectionnez un jeu de données.",
+    "FormatMismatch": "Le fichier joint ne correspond pas au format d’import sélectionné."
   }
 }

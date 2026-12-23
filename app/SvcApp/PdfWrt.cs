@@ -19,7 +19,8 @@ public static class PdfWrt
     /// Writes a PDF document from pre-rendered JPEG pages.
     /// Page size is expressed in points (1/72 inch).
     /// </summary>
-    public static void Write(string path, IReadOnlyList<byte[]> jpegPages, double pageWidthPt, double pageHeightPt)
+    public static void Write(string path, IReadOnlyList<byte[]> jpegPages, double pageWidthPt, double pageHeightPt,
+        (string Name, byte[] Bytes)? attachment = null)
     {
         if (jpegPages.Count == 0)
             throw new ArgumentException("At least one page is required.", nameof(jpegPages));
@@ -30,20 +31,22 @@ public static class PdfWrt
 
         var tmp = path + ".tmp";
         using (var fs = new FileStream(tmp, FileMode.Create, FileAccess.Write, FileShare.None))
-            WriteDocument(fs, jpegPages, pageWidthPt, pageHeightPt);
+            WriteDocument(fs, jpegPages, pageWidthPt, pageHeightPt, attachment);
         File.Move(tmp, path, overwrite: true);
     }
 
-    public static byte[] WriteBytes(IReadOnlyList<byte[]> jpegPages, double pageWidthPt, double pageHeightPt)
+    public static byte[] WriteBytes(IReadOnlyList<byte[]> jpegPages, double pageWidthPt, double pageHeightPt,
+        (string Name, byte[] Bytes)? attachment = null)
     {
         if (jpegPages.Count == 0)
             throw new ArgumentException("At least one page is required.", nameof(jpegPages));
         using var stream = new MemoryStream();
-        WriteDocument(stream, jpegPages, pageWidthPt, pageHeightPt);
+        WriteDocument(stream, jpegPages, pageWidthPt, pageHeightPt, attachment);
         return stream.ToArray();
     }
 
-    private static void WriteDocument(Stream output, IReadOnlyList<byte[]> pages, double w, double h)
+    private static void WriteDocument(Stream output, IReadOnlyList<byte[]> pages, double w, double h,
+        (string Name, byte[] Bytes)? attachment = null)
     {
         var offsets = new List<long>();
         var objects = new List<Action<Stream>>();
@@ -61,7 +64,15 @@ public static class PdfWrt
             nextId += 3;
         }
 
-        objects.Add(wr => WriteAscii(wr, "<< /Type /Catalog /Pages 2 0 R >>"));
+        // Optional embedded data file (DatWin PDF exchange): the
+        // catalog names it under /EmbeddedFiles so any PDF reader
+        // lists it as an attachment, and ShouTech import reads the
+        // payload back instead of scraping the rendered pages.
+        var attachStreamId = attachment == null ? 0 : nextId;
+        var attachSpecId = attachment == null ? 0 : nextId + 1;
+        objects.Add(wr => WriteAscii(wr, attachment == null
+            ? "<< /Type /Catalog /Pages 2 0 R >>"
+            : $"<< /Type /Catalog /Pages 2 0 R /Names << /EmbeddedFiles << /Names [({EscapeName(attachment.Value.Name)}) {attachSpecId} 0 R] >> >> >>"));
 
         var kids = new StringBuilder();
         foreach (var p in pageObjIds)
@@ -103,6 +114,21 @@ public static class PdfWrt
             _ = jpegDims;
         }
 
+        if (attachment != null)
+        {
+            var bytes = attachment.Value.Bytes;
+            objects.Add(wr =>
+            {
+                WriteAscii(wr,
+                    $"<< /Type /EmbeddedFile /Params << /Size {bytes.Length} >> /Length {bytes.Length} >>\nstream\n");
+                wr.Write(bytes, 0, bytes.Length);
+                WriteAscii(wr, "\nendstream");
+            });
+            objects.Add(wr => WriteAscii(wr,
+                $"<< /Type /Filespec /F ({EscapeName(attachment.Value.Name)}) /UF ({EscapeName(attachment.Value.Name)}) " +
+                $"/EF << /F {attachStreamId} 0 R /UF {attachStreamId} 0 R >> >>"));
+        }
+
         // Serialize with a cross-reference table.
         WriteAscii(output, "%PDF-1.4\n%\xE2\xE3\xCF\xD3\n");
         for (var i = 0; i < objects.Count; i++)
@@ -121,6 +147,9 @@ public static class PdfWrt
             $"trailer\n<< /Size {objects.Count + 1} /Root {catalogId} 0 R >>\n" +
             $"startxref\n{xrefPos}\n%%EOF");
     }
+
+    private static string EscapeName(string name)
+        => name.Replace("\\", "\\\\").Replace("(", "\\(").Replace(")", "\\)");
 
     private static string F(double value) => value.ToString("0.##", CultureInfo.InvariantCulture);
 
