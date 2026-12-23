@@ -612,7 +612,7 @@ public static class StlSvc
               WHERE company_id=$company AND item_id=$id AND is_deleted = FALSE
                 AND (is_stocked IS NULL OR is_stocked = TRUE)
                 AND (is_service IS NULL OR is_service = FALSE)
-                AND LOWER(COALESCE(item_type, '')) <> 'service';
+                AND LOWER(COALESCE(item_type, '')) NOT IN ('service', 'nonstock', 'non-stock', 'non_stock');
               """
             : """
               SELECT COUNT(*) FROM items
@@ -620,7 +620,7 @@ public static class StlSvc
                 AND CAST(is_deleted AS TEXT) IN ('0', 'false')
                 AND (is_stocked IS NULL OR CAST(is_stocked AS TEXT) IN ('1', 'true', 'True'))
                 AND (is_service IS NULL OR CAST(is_service AS TEXT) IN ('0', 'false', 'False'))
-                AND LOWER(COALESCE(item_type, '')) <> 'service';
+                AND LOWER(COALESCE(item_type, '')) NOT IN ('service', 'nonstock', 'non-stock', 'non_stock');
               """;
         Add(cmd, "$company", company);
         Add(cmd, "$id", line.ItemId);

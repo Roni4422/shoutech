@@ -1008,7 +1008,7 @@ internal static class MatRepo
                    OR CAST(m.is_stocked AS TEXT) IN ('1', 'true', 'True'))
               AND (m.is_service IS NULL
                    OR CAST(m.is_service AS TEXT) IN ('0', 'false', 'False'))
-              AND LOWER(COALESCE(m.item_type, '')) <> 'service'
+              AND LOWER(COALESCE(m.item_type, '')) NOT IN ('service', 'nonstock', 'non-stock', 'non_stock')
             ORDER BY m.code;
             """;
         if (DatabaseRuntime.IsPostgreSql())
@@ -1685,6 +1685,12 @@ internal static class MatRepo
     {
         RequireCardPermission(isNew ? PermCat.Inventory.ItemCreate : PermCat.Inventory.ItemUpdate,
             PermCat.Inventory.BarcodeGenerate);
+        // Service/non-stock rule at the one save choke point (card,
+        // import and every other writer): the three views are
+        // normalized together, so no path can persist a Service or
+        // NonStock item as stocked. Sellable/purchasable untouched.
+        (value.ItemType, value.IsService, value.IsStocked) =
+            ItemStockRule.Normalize(value.ItemType, value.IsService, value.IsStocked);
         var cs = DatabaseRuntime.GetConnectionString();
         if (string.IsNullOrWhiteSpace(cs)) throw new InvalidOperationException("No connection to the current company database.");
         // Replenishment levels (Al-Ameen: maximum not below minimum;

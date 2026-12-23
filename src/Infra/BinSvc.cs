@@ -1294,8 +1294,7 @@ public static class WarehouseBins
         var isStocked = !reader.IsDBNull(0) && Convert.ToBoolean(reader.GetValue(0), CultureInfo.InvariantCulture);
         var isService = !reader.IsDBNull(1) && Convert.ToBoolean(reader.GetValue(1), CultureInfo.InvariantCulture);
         var itemType = reader.IsDBNull(2) ? null : reader.GetValue(2)?.ToString();
-        if (!isStocked || isService
-            || string.Equals(itemType, "Service", StringComparison.OrdinalIgnoreCase))
+        if (!ItemStockRule.IsStockable(isStocked, isService, itemType))
             throw new AppError(ErrorCodes.ServiceItemNotStockable,
                 $"Item {itemId} is a service / non-stock item and cannot enter a bin.",
                 itemId.ToString(CultureInfo.InvariantCulture));

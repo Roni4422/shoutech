@@ -2083,6 +2083,10 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
     {
         if (_doc.Status != InvDocStatus.Draft || _grid.SelectedItem is not LineVm source) return;
         var copy = LineVm.FromLine(source.ToLine());
+        // A duplicated row is a NEW line: it must not claim the
+        // source row's line identity (on a linked return that would
+        // point two rows at one original line).
+        copy.LineNo = 0;
         var index = _lines.IndexOf(source);
         _lines.Insert(index + 1, copy);
         _grid.SelectedItem = copy;
@@ -4106,9 +4110,10 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
     private void PostDoc()
     {
         if (!EnsureDocPermission("post", "PostDoc")) return;
-        // Posting a never-saved document saves it first (below), so the
-        // create right is required for that path as well.
-        if (_doc.DocId <= 0 && !EnsureDocPermission("create", "PostDoc")) return;
+        // Posting always persists the current edits first (below),
+        // so the create/update right for that save is required as
+        // well — the OrdWin save-then-post pattern.
+        if (!EnsureDocPermission(_doc.DocId > 0 ? "update" : "create", "PostDoc")) return;
         if (!AskConfirm("Invoice.ConfirmPost")) return;
         TryPost(null);
     }
@@ -4120,7 +4125,17 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
             ResolveParty();
             if (!EnsureCreditCustomer()) return;
             var doc = CaptureDoc();
-            if (doc.DocId <= 0) InvRepo.SaveDraft(doc, AppHost.Permissions.Has, AppState.CurrentUser?.Username);
+            // Post acts on what the user sees: persist the current
+            // edits first, ALWAYS — saving only a never-saved
+            // document posted the stale stored draft while WarnGate
+            // validated the edited one. The save also normalizes
+            // the document (tax, totals, line identity), so the
+            // capture/warning checks below run on exactly the
+            // version InvRepo.Post will load and post. A failed
+            // save aborts the post through the handlers below.
+            InvRepo.SaveDraft(doc, AppHost.Permissions.Has, AppState.CurrentUser?.Username);
+            LoadedDocumentId = doc.DocId;
+            _txtDocNo.Text = doc.DocNo;
             // Batch/serial capture (Phase B 054): tracked lines are
             // captured in the picker before posting; cancelling the
             // picker aborts the post and keeps the draft.
@@ -4740,6 +4755,13 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
         public ObservableCollection<InvoiceUnitOption> UnitOptions { get; } = new();
         public long? ItemId { get; set; }
 
+        /// <summary>The document line number this row carries. On a
+        /// linked return it is the ORIGINAL invoice's line number —
+        /// the identity return validation keys on — so it must ride
+        /// through the grid untouched (dropping it renumbered a
+        /// return of original line 3 to line 1 on save).</summary>
+        public int LineNo { get; set; }
+
         /// <summary>UI state only (never persisted): the unit
         /// before the latest edit, for unit-change price rules.</summary>
         public string PreviousUnit { get; set; } = string.Empty;
@@ -4822,6 +4844,7 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
 
         public InvLine ToLine() => new()
         {
+            LineNo = LineNo,
             ItemId = ItemId,
             ItemCode = ItemCode,
             Description = Description,
@@ -4841,6 +4864,7 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
 
         public static LineVm FromLine(InvLine line) => new()
         {
+            LineNo = line.LineNo,
             ItemId = line.ItemId,
             ItemCode = line.ItemCode,
             Description = line.Description,

@@ -153,6 +153,158 @@ public class BatchSerialEngineTests
         Assert.Equal(8m, BatchBalance(db, "B-1"));
     }
 
+    /// <summary>Shared-critical C3 regression: sell A5+B5 with
+    /// serials 1-10, then two partial returns of 5. The second
+    /// return must take batch B and serials 6-10 (the slices the
+    /// first return did not take) — before the fix it re-took A
+    /// and serials 1-5, inflating A and stranding 6-10 Delivered.</summary>
+    [Fact]
+    public async Task PartialSalesReturns_NetPriorSlices_BatchesAndSerialsExact()
+    {
+        using var db = await SeededAsync();
+        SeedItem(db, 74, hasBatch: true, hasSerial: true);
+        var serialsA = Enumerable.Range(1, 5)
+            .Select(i => new SerialSelection($"SN-{i}", "B-A")).ToArray();
+        var serialsB = Enumerable.Range(6, 5)
+            .Select(i => new SerialSelection($"SN-{i}", "B-B")).ToArray();
+        Apply(db, Req(74, "2026-01-01", "PUR", "P-74", qtyIn: 10m, receiptCost: 10m,
+            batches: new[]
+            {
+                new BatchAllocationRequest("B-A", 5m),
+                new BatchAllocationRequest("B-B", 5m)
+            },
+            serials: serialsA.Concat(serialsB).ToArray()));
+        Apply(db, Req(74, "2026-01-02", "SAL", "S-74", qtyOut: 10m,
+            batches: new[]
+            {
+                new BatchAllocationRequest("B-A", 5m),
+                new BatchAllocationRequest("B-B", 5m)
+            },
+            serials: serialsA.Concat(serialsB).ToArray()));
+        Assert.Equal(0m, BatchBalance(db, "B-A"));
+        Assert.Equal(0m, BatchBalance(db, "B-B"));
+
+        var first = Apply(db, Req(74, "2026-01-03", "SRT", "SRT-74-1", qtyIn: 5m,
+            originalDocNo: "S-74"));
+        Assert.Contains(first.AllocationRecords, x => x.BatchNo == "B-A" && x.Qty == 5m);
+        Assert.Equal(5m, BatchBalance(db, "B-A"));
+        Assert.Equal(0m, BatchBalance(db, "B-B"));
+        for (var i = 1; i <= 5; i++) Assert.Equal("InStock", SerialStatus(db, $"SN-{i}"));
+        for (var i = 6; i <= 10; i++) Assert.Equal("Delivered", SerialStatus(db, $"SN-{i}"));
+
+        var second = Apply(db, Req(74, "2026-01-04", "SRT", "SRT-74-2", qtyIn: 5m,
+            originalDocNo: "S-74"));
+        Assert.Contains(second.AllocationRecords, x => x.BatchNo == "B-B" && x.Qty == 5m);
+        Assert.DoesNotContain(second.AllocationRecords, x => x.BatchNo == "B-A");
+        Assert.Equal(5m, BatchBalance(db, "B-A"));
+        Assert.Equal(5m, BatchBalance(db, "B-B"));
+        for (var i = 1; i <= 10; i++) Assert.Equal("InStock", SerialStatus(db, $"SN-{i}"));
+        var (qty, _) = Balance(db, 74);
+        Assert.Equal(10m, qty);
+
+        // A third return has nothing left to take: refused loudly,
+        // never re-restoring an already-returned slice.
+        var ex = Assert.Throws<AppError>(() =>
+            Apply(db, Req(74, "2026-01-05", "SRT", "SRT-74-3", qtyIn: 1m,
+                originalDocNo: "S-74")));
+        Assert.Equal(ErrorCodes.BatchAllocationMismatch, ex.Code);
+    }
+
+    /// <summary>C3, purchase side: receive A5+B5 serials 1-10,
+    /// return 5 twice — the second return consumes B / 6-10.</summary>
+    [Fact]
+    public async Task PartialPurchaseReturns_NetPriorSlices_BatchesAndSerialsExact()
+    {
+        using var db = await SeededAsync();
+        SeedItem(db, 75, hasBatch: true, hasSerial: true);
+        var serialsA = Enumerable.Range(1, 5)
+            .Select(i => new SerialSelection($"PN-{i}", "B-PA")).ToArray();
+        var serialsB = Enumerable.Range(6, 5)
+            .Select(i => new SerialSelection($"PN-{i}", "B-PB")).ToArray();
+        Apply(db, Req(75, "2026-01-01", "PUR", "P-75", qtyIn: 10m, receiptCost: 10m,
+            batches: new[]
+            {
+                new BatchAllocationRequest("B-PA", 5m),
+                new BatchAllocationRequest("B-PB", 5m)
+            },
+            serials: serialsA.Concat(serialsB).ToArray()));
+
+        var first = Apply(db, Req(75, "2026-01-02", "PRT", "PRT-75-1", qtyOut: 5m,
+            originalDocNo: "P-75"));
+        Assert.Contains(first.AllocationRecords, x => x.BatchNo == "B-PA" && x.Qty == -5m);
+        Assert.Equal(0m, BatchBalance(db, "B-PA"));
+        Assert.Equal(5m, BatchBalance(db, "B-PB"));
+        for (var i = 1; i <= 5; i++) Assert.Equal("Delivered", SerialStatus(db, $"PN-{i}"));
+        for (var i = 6; i <= 10; i++) Assert.Equal("InStock", SerialStatus(db, $"PN-{i}"));
+
+        var second = Apply(db, Req(75, "2026-01-03", "PRT", "PRT-75-2", qtyOut: 5m,
+            originalDocNo: "P-75"));
+        Assert.Contains(second.AllocationRecords, x => x.BatchNo == "B-PB" && x.Qty == -5m);
+        Assert.DoesNotContain(second.AllocationRecords, x => x.BatchNo == "B-PA");
+        Assert.Equal(0m, BatchBalance(db, "B-PA"));
+        Assert.Equal(0m, BatchBalance(db, "B-PB"));
+        for (var i = 1; i <= 10; i++) Assert.Equal("Delivered", SerialStatus(db, $"PN-{i}"));
+        var (qty, _) = Balance(db, 75);
+        Assert.Equal(0m, qty);
+    }
+
+    /// <summary>C3 explicit capture: naming an already-returned
+    /// serial on the next partial return is refused, not restored
+    /// a second time.</summary>
+    [Fact]
+    public async Task PartialSalesReturn_ExplicitAlreadyReturnedSerial_Refused()
+    {
+        using var db = await SeededAsync();
+        SeedItem(db, 76, hasBatch: true, hasSerial: true);
+        var serials = Enumerable.Range(1, 4)
+            .Select(i => new SerialSelection($"EN-{i}", "B-E")).ToArray();
+        Apply(db, Req(76, "2026-01-01", "PUR", "P-76", qtyIn: 4m, receiptCost: 10m,
+            batches: new[] { new BatchAllocationRequest("B-E", 4m) },
+            serials: serials));
+        Apply(db, Req(76, "2026-01-02", "SAL", "S-76", qtyOut: 4m,
+            batches: new[] { new BatchAllocationRequest("B-E", 4m) },
+            serials: serials));
+        Apply(db, Req(76, "2026-01-03", "SRT", "SRT-76-1", qtyIn: 2m,
+            originalDocNo: "S-76"));
+        Assert.Equal("InStock", SerialStatus(db, "EN-1"));
+
+        var ex = Assert.Throws<AppError>(() =>
+            Apply(db, Req(76, "2026-01-04", "SRT", "SRT-76-2", qtyIn: 1m,
+                batches: new[] { new BatchAllocationRequest("B-E", 1m) },
+                serials: new[] { new SerialSelection("EN-1", "B-E") },
+                originalDocNo: "S-76")));
+        Assert.Equal(ErrorCodes.SerialUnavailable, ex.Code);
+    }
+
+    /// <summary>Shared-critical C4: a NonStock item (sellable /
+    /// purchasable, never stock) is refused by the stock engine
+    /// even when a legacy row carries is_stocked inconsistently,
+    /// and migration 195's guard refuses persisting that triple.</summary>
+    [Fact]
+    public async Task NonStockItem_NeverMovesStock_AndGuardRefusesStockedTriple()
+    {
+        using var db = await SeededAsync();
+        ExecSql(db, """
+            INSERT INTO items (item_id, company_id, code, name, item_type,
+                is_stocked, is_service, is_sold, is_purchased,
+                cost_method, allow_negative, is_deleted)
+            VALUES (77, 'B54', 'NST-77', 'Non-stock item', 'NonStock',
+                0, 0, 1, 1, 'WeightedAvg', 1, 0);
+            """);
+        var ex = Assert.Throws<AppError>(() =>
+            Apply(db, Req(77, "2026-01-01", "PUR", "P-77", qtyIn: 1m, receiptCost: 10m)));
+        Assert.Equal(ErrorCodes.ServiceItemNotStockable, ex.Code);
+
+        // The database guard (migration 195) refuses the
+        // inconsistent triple itself, whoever writes it.
+        Assert.Throws<SqliteException>(() => ExecSql(db, """
+            INSERT INTO items (item_id, company_id, code, name, item_type,
+                is_stocked, is_service, cost_method, allow_negative, is_deleted)
+            VALUES (78, 'B54', 'NST-78', 'Bad triple', 'NonStock',
+                1, 0, 'WeightedAvg', 1, 0);
+            """));
+    }
+
     [Fact]
     public async Task UntrackedItem_PostsExactlyAsBaseline_NoAllocations()
     {

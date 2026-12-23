@@ -474,14 +474,17 @@ internal static class BatchSerialAllocator
         // prevents two identical items on one receipt from sharing lots.
         var wantSign = isReceipt ? -1m : 1m;
         var originals = new List<(long? BatchId, string? BatchNo, string? Expiry, long? SerialId, string? SerialNo, decimal Qty)>();
+        var firstOriginalMovementId = long.MaxValue;
         using (var cmd = CreateCommand(connection, transaction, """
-            SELECT a.batch_id, b.batch_no, a.expiry_date, a.serial_id, s.serial_no, a.qty
+            SELECT a.batch_id, b.batch_no, a.expiry_date, a.serial_id, s.serial_no, a.qty,
+                   m.stock_movement_id
             FROM stock_movement_allocations a
             JOIN item_stock_movements m
               ON m.stock_movement_id = a.stock_movement_id
             LEFT JOIN stock_batches b ON b.batch_id = a.batch_id
             LEFT JOIN stock_serials s ON s.serial_id = a.serial_id
             WHERE m.company_id = @c AND m.document_no = @doc AND m.item_id = @mat
+              AND (m.note IS NULL OR m.note NOT LIKE 'BIN:%')
               AND (@sourceLine IS NULL OR m.source_document_line_id = @sourceLine)
               AND (@origMovement IS NULL OR m.stock_movement_id = @origMovement)
               AND (@origType IS NULL OR m.movement_type = @origType)
@@ -499,6 +502,8 @@ internal static class BatchSerialAllocator
             {
                 var signed = ValuationText.ToDecimal(reader.GetValue(5));
                 if (Math.Sign(signed) != Math.Sign(wantSign)) continue;
+                firstOriginalMovementId = Math.Min(firstOriginalMovementId,
+                    Convert.ToInt64(reader.GetValue(6), CultureInfo.InvariantCulture));
                 originals.Add((
                     reader.IsDBNull(0) ? null : Convert.ToInt64(reader.GetValue(0), CultureInfo.InvariantCulture),
                     ValuationText.ToText(reader.GetValue(1)),
@@ -513,6 +518,85 @@ internal static class BatchSerialAllocator
 
         var batchOriginals = originals.Where(o => o.BatchId is not null && o.SerialId is null).ToList();
         var serialOriginals = originals.Where(o => o.SerialId is not null).ToList();
+
+        // Net PRIOR linked returns against this original: without
+        // this, every partial return re-allocated the FIRST slices
+        // (sell A5+B5 serials 1-10, return 5, return 5 more took A
+        // and serials 1-5 again — A inflated, B still deducted,
+        // serials 6-10 stuck Delivered). A prior return is an
+        // opposite-sign allocation linked to the same original line
+        // (original_source_document_line_id, stamped by StkPost /
+        // the chain paths); returns posted before that linkage
+        // existed are recognized by return movement type after the
+        // original movement. Bin mirrors (note BIN:) and exact
+        // movement reversals keep their own semantics and are not
+        // netted here.
+        var isBinMirror = request.Note?.StartsWith("BIN:", StringComparison.Ordinal) == true;
+        if (!isBinMirror && request.OriginalMovementId is null)
+        {
+            var returnSign = isReceipt ? 1m : -1m;
+            var priorBatchQty = new Dictionary<long, decimal>();
+            var priorSerialIds = new HashSet<long>();
+            using var priorCmd = CreateCommand(connection, transaction, """
+                SELECT a.batch_id, a.serial_id, a.qty
+                FROM stock_movement_allocations a
+                JOIN item_stock_movements m
+                  ON m.stock_movement_id = a.stock_movement_id
+                WHERE m.company_id = @c AND m.item_id = @mat
+                  AND m.stock_movement_id <> @cur
+                  AND (m.note IS NULL OR m.note NOT LIKE 'BIN:%')
+                  AND ((@origLine IS NOT NULL
+                        AND m.original_source_document_line_id = @origLine)
+                       OR (m.original_source_document_line_id IS NULL
+                           AND m.movement_type IN ('SRT', 'PRT', 'RCR')
+                           AND m.stock_movement_id > @after))
+                ORDER BY a.allocation_id
+                """);
+            Add(priorCmd, "@c", request.CompanyId.Trim());
+            Add(priorCmd, "@mat", request.ItemId);
+            Add(priorCmd, "@cur", movementId);
+            Add(priorCmd, "@origLine",
+                (object?)request.OriginalSourceDocumentLineId ?? DBNull.Value);
+            Add(priorCmd, "@after", firstOriginalMovementId);
+            using (var reader = priorCmd.ExecuteReader())
+            {
+                while (reader.Read())
+                {
+                    var signed = ValuationText.ToDecimal(reader.GetValue(2));
+                    if (Math.Sign(signed) != Math.Sign(returnSign)) continue;
+                    if (!reader.IsDBNull(1))
+                    {
+                        priorSerialIds.Add(Convert.ToInt64(
+                            reader.GetValue(1), CultureInfo.InvariantCulture));
+                    }
+                    else if (!reader.IsDBNull(0))
+                    {
+                        var batchId = Convert.ToInt64(
+                            reader.GetValue(0), CultureInfo.InvariantCulture);
+                        priorBatchQty[batchId] =
+                            priorBatchQty.GetValueOrDefault(batchId) + Math.Abs(signed);
+                    }
+                }
+            }
+
+            if (priorBatchQty.Count > 0)
+            {
+                var remaining = new List<(long? BatchId, string? BatchNo, string? Expiry, long? SerialId, string? SerialNo, decimal Qty)>();
+                foreach (var source in batchOriginals)
+                {
+                    var already = priorBatchQty.GetValueOrDefault(source.BatchId!.Value);
+                    var left = source.Qty - Math.Min(already, source.Qty);
+                    priorBatchQty[source.BatchId.Value] = already - Math.Min(already, source.Qty);
+                    if (left > 0m)
+                        remaining.Add((source.BatchId, source.BatchNo, source.Expiry,
+                            source.SerialId, source.SerialNo, left));
+                }
+                batchOriginals = remaining;
+            }
+            if (priorSerialIds.Count > 0)
+                serialOriginals = serialOriginals
+                    .Where(o => !priorSerialIds.Contains(o.SerialId!.Value)).ToList();
+        }
         if (tracking.HasBatch && batchOriginals.Sum(o => o.Qty) < qty)
             throw new AppError(ErrorCodes.BatchAllocationMismatch,
                 $"The original receipt does not contain complete batch allocation history for item '{itemCode}'.",
@@ -674,6 +758,15 @@ internal static class BatchSerialAllocator
         {
             if (isReceipt)
             {
+                // A serial already InStock was already returned (or
+                // never left): restoring it again would duplicate
+                // its identity while another serial stays Delivered.
+                var serial = FindSerialById(connection, transaction, isPg, request, selected.SerialId);
+                if (serial is null
+                    || string.Equals(serial.Status, "InStock", StringComparison.OrdinalIgnoreCase))
+                    throw new AppError(ErrorCodes.SerialUnavailable,
+                        $"Serial '{selected.SerialNo}' of item '{itemCode}' is already in stock and cannot be returned again.",
+                        selected.SerialNo, itemCode);
                 UpdateSerialState(connection, transaction, isPg, selected.SerialId,
                     "InStock", request.WarehouseId, null);
             }
