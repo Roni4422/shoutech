@@ -75,6 +75,8 @@ public sealed class SetlWin : BaseWin
         public bool TryActual(out decimal actual)
             => decimal.TryParse(ActualQtyText, NumberStyles.Number,
                 CultureInfo.InvariantCulture, out actual);
+        public string UnitCostText => AppFormat.FormatNumber(UnitCostBase, "N2");
+        public string StockValueText => AppFormat.FormatNumber(ProgramQty * UnitCostBase, "N2");
         public string DifferenceText => TryActual(out var actual)
             ? AppFormat.FormatNumber(ProgramQty - actual, "0.0000")
             : string.Empty;
@@ -185,7 +187,7 @@ public sealed class SetlWin : BaseWin
         _history.SetResourceReference(StyleProperty, "VisuComboBoxStyle");
         _history.SelectionChanged += (_, _) => LoadSelectedHistory();
         header.Children.Add(_history);
-        var columnsButton = ActionButton("Common.Columns", "Common.Columns");
+        var columnsButton = ActionButton("Common.Columns", "MatCard.TableProperties");
         columnsButton.Click += (_, _) => ShowColumnsMenu(columnsButton);
         header.Children.Add(columnsButton);
         Grid.SetRow(header, 0);
@@ -235,6 +237,12 @@ public sealed class SetlWin : BaseWin
             Width = 120
         });
         AddColumn("Inventory.SettlementDifference", nameof(Row.DifferenceText), 120, true);
+        // Merged windows (owner 2026-12-23): End-of-period stock
+        // and Price list live here as price columns in
+        // «خصائص الجدول», hidden until checked.
+        AddColumn("Inventory.StockCountUnitCost", nameof(Row.UnitCostText), 110, false);
+        AddColumn("Reports.Col.StockValue", nameof(Row.StockValueText), 120, false);
+        RestoreColumnVisibility();
         _rowsView = CollectionViewSource.GetDefaultView(_rows);
         _rowsView.Filter = item => item is Row row &&
             (!_onlyDifferences ||
@@ -370,12 +378,28 @@ public sealed class SetlWin : BaseWin
                 IsChecked = column.Visibility == Visibility.Visible
             };
             var captured = column;
-            item.Click += (_, _) => captured.Visibility =
-                item.IsChecked ? Visibility.Visible : Visibility.Collapsed;
+            item.Click += (_, _) =>
+            {
+                captured.Visibility =
+                    item.IsChecked ? Visibility.Visible : Visibility.Collapsed;
+                PrefSet("Columns", string.Join(",", _grid.Columns
+                    .Where(c => c.Visibility == Visibility.Visible)
+                    .Select(c => _grid.Columns.IndexOf(c))));
+            };
             menu.Items.Add(item);
         }
         menu.PlacementTarget = anchor;
         menu.IsOpen = true;
+    }
+
+    private void RestoreColumnVisibility()
+    {
+        var saved = PrefGet("Columns");
+        if (string.IsNullOrWhiteSpace(saved)) return;
+        var visible = saved.Split(',').Select(x => int.TryParse(x, out var i) ? i : -1).ToHashSet();
+        for (var i = 0; i < _grid.Columns.Count; i++)
+            _grid.Columns[i].Visibility = visible.Contains(i)
+                ? Visibility.Visible : Visibility.Collapsed;
     }
 
     private void BuildContextMenu(ContextMenuEventArgs e)

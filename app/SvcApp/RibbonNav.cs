@@ -26,7 +26,6 @@ public static class RibbonNav
         switch (actionKey.Trim())
         {
             // ------------------------------------------------ Inventory reports
-            case "Inventory.EndOfPeriod": Show(new EndOfPeriodWin(), owner); return true;
             case "Inventory.ItemMovementChart": Show(new MatMoveChartWin(), owner); return true;
             case "Inventory.ExpiredItems": Show(new ExpiredWin(), owner); return true;
             case "Inventory.BatchBalances": Show(new BatchBalWin(), owner); return true;
