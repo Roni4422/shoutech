@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "7023717f9028ffec272849a842965e9cad6992f9",
+  "generated_from_commit": "2f5db9eeb77827d46127418c604289cbdebf4e6c",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -2735,10 +2735,10 @@
     },
     {
       "path": "app/Views/MWin.xaml.cs",
-      "bytes": 109246,
-      "lines": 2831,
-      "sha256": "d4956cb8340501a5572a0322dec9bc7b7e335b756f78a63a338f5f6e5a6e3b03",
-      "git_blob": "e7a2193fc0a7634857d378fac52d825d63350f81",
+      "bytes": 109509,
+      "lines": 2835,
+      "sha256": "6ba3d3974df128fa5c27372129fec5809f7f3cb9ebd36384d291da1492470902",
+      "git_blob": "c6af1f7aa5c9b92eeb85ad54b05bf7b0f2b6e379",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Shell Options consumers: toolbar/status-bar visibility and the idle auto-lock follow the saved user preferences. Auto-lock re-opens the login dialog after the configured idle minutes (0 = never)."
@@ -3455,20 +3455,20 @@
     },
     {
       "path": "app/Views/WhsWin.xaml",
-      "bytes": 29021,
+      "bytes": 29092,
       "lines": 502,
-      "sha256": "8cad028444e6202a629af536c524e011ed2dcf0e6f99e505c0edb4fc91fbc279",
-      "git_blob": "d724c6442a2a4757e0aaef14a8d8dd0d2ca19fb3",
+      "sha256": "f23f34b9071b031d022f287ec5d958dfef5555616e9a27fc1249f24dc8ca2bfe",
+      "git_blob": "8a6e05169e07e339130a314476e7d961c9f6c194",
       "role": "WPF UI or resource markup",
       "area": "WPF windows, pages and module views",
       "description": "WPF markup for ShouTech.App.Views.WhsWin"
     },
     {
       "path": "app/Views/WhsWin.xaml.cs",
-      "bytes": 141018,
-      "lines": 2988,
-      "sha256": "c02c0a3907f84ae2f173947a9882b6b535a6f573c55345df30231cea2c363fbe",
-      "git_blob": "7804b93a1da0c2e5c649e9fea30d502183952457",
+      "bytes": 141843,
+      "lines": 3004,
+      "sha256": "d1bf951204efe194adcc9a949ba12ba4123fa07c868abc69c56f97d418cbce53",
+      "git_blob": "bea5801d6cdabf1049f8459ecd844d47debcb04f",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Warehouse card (v2). Inherits for language, RTL/LTR, theme, and geometry persistence. Data contract: and the warehouses table. All user-visible strings come from language resources via T(\"WhsWin.*\")."
@@ -5085,10 +5085,10 @@
     },
     {
       "path": "docs/FILE_DEPENDENCIES.json",
-      "bytes": 862111,
-      "lines": 19873,
-      "sha256": "29cbfa8e33388a1b4692bbbdfa0e3f82c138b81074d231da275a7aae601eeaca",
-      "git_blob": "05dc0072f58b700edae1e4aacee2ed50d9dbe9d8",
+      "bytes": 862260,
+      "lines": 19877,
+      "sha256": "bd0fab4c71d6334b91ec69c28937e91033f836f192400fc8d3546607fe4fdb94",
+      "git_blob": "edec04d162cad7e9781fe301bb9ae33965a58b41",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -5097,8 +5097,8 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2664,
       "lines": 59,
-      "sha256": "6107e11ad89e2fbd6bad269a6b18d7b560f4fcddf97ac09ffdfd7a5e392e6d75",
-      "git_blob": "2afa15b2af2964f050cde0b045476e598e05793d",
+      "sha256": "31a3196d7fbf96c2ec450d3c7e618098fc593bc6a7b5a8ce49284e5891aae3ae",
+      "git_blob": "151acbb95d75b1a518e87668f3e302a39b93f5aa",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
@@ -5107,8 +5107,8 @@
       "path": "docs/FILE_INDEX.md",
       "bytes": 298707,
       "lines": 1143,
-      "sha256": "5fb307171b46b53610dcb3ec5f12dc245072cc9d2163b0693e0f0ab700ca2bce",
-      "git_blob": "192337e5ce4edbfb28b36988685c85b904fe777d",
+      "sha256": "0a6fa6f3ec853f474bd513ed1f829543c791dc51e9e7449f046e0ea5afdd63af",
+      "git_blob": "6416b14b2d657ecb572c9de4c048aaa3c5a42bca",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
@@ -5117,8 +5117,8 @@
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "bytes": 450902,
       "lines": 14593,
-      "sha256": "66ffad543728033f42bda0603628892aea92b0b5b29f70117b2eac8acc6bd368",
-      "git_blob": "2401aa551146215c0980f631f7ecc4e997fb87f0",
+      "sha256": "730a9a6eba38cba29953b47847943e1fd106c811362262f0061fddd33031c774",
+      "git_blob": "aec48c7afed37f938f4608a8fb508ffab0bb5673",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
