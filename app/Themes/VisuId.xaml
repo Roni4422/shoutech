@@ -225,7 +225,7 @@
     <System:Double x:Key="StartupShellTitleFontSize">13</System:Double>
     <!-- Main menu titles slightly larger than ribbon text for
          visual balance (owner 2026-12-17); gap metric unchanged. -->
-    <System:Double x:Key="MenuFontSize">14.5</System:Double>
+    <System:Double x:Key="MenuFontSize">16</System:Double>
     <System:Double x:Key="StartupDialogFontSize">11</System:Double>
     <System:Double x:Key="StartupDialogTitleFontSize">13</System:Double>
     <System:Double x:Key="FontSize9">9</System:Double>
