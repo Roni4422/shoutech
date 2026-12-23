@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "2eb357d28fa3338f0db0316f8bd65086d2ca4df4",
+  "generated_from_commit": "d9ad9564ce9f3a088ae5526433006ed5904f29f9",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -1325,10 +1325,10 @@
     },
     {
       "path": "app/SvcApp/RibbonNav.cs",
-      "bytes": 24311,
-      "lines": 377,
-      "sha256": "c413b915fdeb68adf03d9e626623bb228f8f65176667782d98e2d27cc0a887e0",
-      "git_blob": "8f9558b92b18293a5c514c27651444e6648f36db",
+      "bytes": 24220,
+      "lines": 376,
+      "sha256": "bc6dfa015142fbf1cc42baed1b1969cbe9cdc1345776474a301086d1e016eb6a",
+      "git_blob": "c1f169c658f4492370861e9f9e2e83a69d570280",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Second-chance ribbon router (ribbon completion pass). MWin consults this after its named-button cases and before RptNav / the module fallback: every key listed here opens a real, data-backed window, so no ribbon button can fall through to t"
@@ -1345,10 +1345,10 @@
     },
     {
       "path": "app/SvcApp/RptNav.cs",
-      "bytes": 25213,
-      "lines": 449,
-      "sha256": "9038664ac19b302bad2b48e83311d230d9a2b07817532c56d2d9dd773736bb10",
-      "git_blob": "d892f42c8ca447de56f0c9088762faa8258a1812",
+      "bytes": 25395,
+      "lines": 452,
+      "sha256": "157849d3be0f672a2b423eb8a794f599adeace429992c8776d62fd2c029d6ff6",
+      "git_blob": "e730688665d7d46bfd78b206701185daac839353",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Central launcher for standard reports and commercial documents. Maps ribbon/menu localization keys to concrete windows."
@@ -1785,10 +1785,10 @@
     },
     {
       "path": "app/Views/BaseWin.cs",
-      "bytes": 172122,
-      "lines": 3922,
-      "sha256": "10f5143641b669d433ebde464c528847663e7053ed2e41ea943140d21fc42d15",
-      "git_blob": "9b25e493c0b714b7b46377fcc1e62cc470f20620",
+      "bytes": 172575,
+      "lines": 3929,
+      "sha256": "49547de018c245731bdc61c719bb01c60df91204df41c9e922f59736a78029be",
+      "git_blob": "d5b70c8d44300a9971b87c9fa2ada329300f3e5e",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Mandatory abstract base class for every secondary window in ShouTech ERP. Enforces the shell contract automatically for all derived windows: 1. Language - re-localizes live when the shell language changes. 2. Flow direction - RTL/LTR derive"
@@ -2725,10 +2725,10 @@
     },
     {
       "path": "app/Views/MWin.xaml",
-      "bytes": 82743,
-      "lines": 967,
-      "sha256": "f456d061fd74fa643f20e79c6cdceca6282792385767052552a9f9df21a9989c",
-      "git_blob": "7ae02731c609c2bd4027f4a722001d21ff5541cc",
+      "bytes": 82197,
+      "lines": 963,
+      "sha256": "575f67b61d892b0a5d9a58728701afbab5595c4887fb214b746a919dc4077017",
+      "git_blob": "644a68cf6624f1fb0cc1e593cc83a2897aa56448",
       "role": "WPF UI or resource markup",
       "area": "WPF windows, pages and module views",
       "description": "WPF markup for ShouTech.App.Views.MWin"
@@ -3275,10 +3275,10 @@
     },
     {
       "path": "app/Views/SetlWin.cs",
-      "bytes": 33724,
-      "lines": 750,
-      "sha256": "2139b34dc90fa44cd24a2f72ee25c6e28e6692a6c1d2445e83761dd92d7a7a3a",
-      "git_blob": "dede512165c0935f916d18ac6966eef8a87a8382",
+      "bytes": 35002,
+      "lines": 774,
+      "sha256": "c06a1e4549fb75823cfc040da9d653dc1e70fae0d4da0b7dba70ff55f13ee7b1",
+      "git_blob": "60b4a2e79a660e0495269fc8a62264e4a932db85",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Inventory settlement window — تسوية جردية (owner 2026-12-18). Fed by the stock-count window (جرد المواد): counted quantities arrive here, count entry is never duplicated. Table starts with the basic item data — item name, unit, code (الرمز)"
@@ -5087,8 +5087,8 @@
       "path": "docs/FILE_DEPENDENCIES.json",
       "bytes": 862260,
       "lines": 19877,
-      "sha256": "2cb15fa8cdf813ff032e8dafc325b8faea766f8e8cadab0a2595645feac57807",
-      "git_blob": "9fe93ba1d1ac080f3b3c0b777454e9c60adcc4ca",
+      "sha256": "efc6c7a51c93740bd7c58974cdc18c855deb7b2a97d4b5ca8ec3701014179ead",
+      "git_blob": "e6d184ba196ab6c24099a97e3fa492cdf8b3d1e5",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -5097,8 +5097,8 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2664,
       "lines": 59,
-      "sha256": "b644eee1102f38c1167fcfc9319176801ecd27b80c52568fbaa745bae362e0a9",
-      "git_blob": "67ff1e4779bbb49620f5a4793a4714008490d459",
+      "sha256": "33d3cdc2ad33998bebe2cb71dc73f67452962967efa802e6c84bb42c1e8233bc",
+      "git_blob": "844cf8795c6393ec8b158958247635c2ab823341",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
@@ -5107,18 +5107,18 @@
       "path": "docs/FILE_INDEX.md",
       "bytes": 298707,
       "lines": 1143,
-      "sha256": "85d2e406e3a63acd8a515d8ea4ff3cfd87458dc0d99f7cc62963395e5a68a43c",
-      "git_blob": "db5efc5900fd19ac1e8e6cd61c086186b6377222",
+      "sha256": "ffcde97c16beb5acabe65d82fc28ca5cdb31a32276b8f4f843a2b253d8cda899",
+      "git_blob": "5444a8f1ea59aa17711eb1503b5d776eae72f785",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
     },
     {
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
-      "bytes": 450902,
-      "lines": 14593,
-      "sha256": "35848b125a02892b861f7ed5395b164bbe21a15b7a404a13b3f76e7969d92241",
-      "git_blob": "7ad4c7bc9f8c1bb63def1a58cc79354c1579868e",
+      "bytes": 451040,
+      "lines": 14597,
+      "sha256": "ef717dad7f0b3471a4df9814392b9fd9c005054a07471c528d88a3673da8381a",
+      "git_blob": "602ec1e404b97a3952c237e45e2090cec83bf47e",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
