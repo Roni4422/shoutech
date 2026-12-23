@@ -122,8 +122,11 @@ namespace ShouTech.App.Views
 
                 SizeChanged += OnMainWindowSizeChanged;
 
-                // The main shell always opens maximized.
-                WindowState = WindowState.Maximized;
+                // Owner defect 2026-12-23: main window size/position
+                // must persist. Restore saved geometry (per user/
+                // company via WinPref scope); first run maximized.
+                if (!WinPref.RestoreGeometry(this, "MWin"))
+                    WindowState = WindowState.Maximized;
 
                 ApplyUiDirection();
                 RefreshLocalizedText();
@@ -1580,6 +1583,7 @@ namespace ShouTech.App.Views
                 e.Cancel = true;
                 return;
             }
+            WinPref.SaveGeometry(this, "MWin");
             base.OnClosing(e);
         }
 

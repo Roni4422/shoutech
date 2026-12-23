@@ -236,14 +236,14 @@
             </Grid>
         </Border>
 
-        <Grid Grid.Row="1" Margin="6,4,6,4">
+        <Grid x:Name="SectionsGrid" Grid.Row="1" Margin="6,4,6,4">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="220" MinWidth="160"/>
                 <ColumnDefinition Width="8"/>
                 <ColumnDefinition Width="*"/>
             </Grid.ColumnDefinitions>
 
-            <Border Grid.Column="0"
+            <Border x:Name="DirectorySection" Grid.Column="0"
                     Style="{DynamicResource VisuSectionCardStyle}"
                     Margin="0" Padding="0">
                 <DockPanel>
@@ -280,7 +280,7 @@
                 </DockPanel>
             </Border>
 
-            <ScrollViewer Grid.Column="2"
+            <ScrollViewer x:Name="FieldsSection" Grid.Column="2"
                           VerticalScrollBarVisibility="Auto"
                           HorizontalScrollBarVisibility="Disabled"
                           Padding="0,0,4,0">

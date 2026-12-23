@@ -61,8 +61,24 @@ namespace ShouTech.App.Views
 
         protected override string PrefKey => "WhsWin";
 
+        // Owner sides 2026-12-23: Arabic directory RIGHT, fields
+        // LEFT; English mirrored (explicit columns).
+        private void ApplySectionSides()
+        {
+            var arabic = System.Globalization.CultureInfo.CurrentUICulture
+                .TwoLetterISOLanguageName == "ar";
+            Grid.SetColumn(DirectorySection, arabic ? 2 : 0);
+            Grid.SetColumn(FieldsSection, arabic ? 0 : 2);
+            var cols = SectionsGrid.ColumnDefinitions;
+            cols[0].Width = arabic ? new GridLength(1, GridUnitType.Star) : new GridLength(220);
+            cols[0].MinWidth = arabic ? 0 : 160;
+            cols[2].Width = arabic ? new GridLength(220) : new GridLength(1, GridUnitType.Star);
+            cols[2].MinWidth = arabic ? 160 : 0;
+        }
+
         protected override void ApplyLocalizedText()
         {
+            ApplySectionSides();
             Title = T("WhsWin.Title");
 
             SafeSet(LblAutoCode,  T("WhsWin.AutoCode"));
