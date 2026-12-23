@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "7d4dd3f89fa0d1f1e2670f7004bf6b994527d017",
+  "generated_from_commit": "2faf0cfb2038fef35b8e0f142a7849b743df5e87",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -5167,8 +5167,8 @@
       "path": "docs/FILE_DEPENDENCIES.json",
       "bytes": 877241,
       "lines": 20203,
-      "sha256": "633ceb9f7c97889235645a93ef9f91aca26757e43736e05ff87470177e5975a8",
-      "git_blob": "0c5ccf7bb8c31d24f80e0b2631593ea264d1708d",
+      "sha256": "6a3c7a30e8a74697851acd388a68bb19033cec8103b144f74ea894c9697f956a",
+      "git_blob": "5c6f1c76647a9222bf044421102b8a3577cd85f9",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -5177,8 +5177,8 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2664,
       "lines": 59,
-      "sha256": "65efe6991ca09fd105228840754c83ad2ab9e6858849a4902ff6cd19d4724646",
-      "git_blob": "d2738c87db91386492cbf7d596898800274fe259",
+      "sha256": "5bb5b23797c5b7f43447bb10310f20ede4c6ff28e797c9afdd3296595d553880",
+      "git_blob": "29c6dfff2202c1de8b7a767b1cd108de52085b85",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
@@ -5187,8 +5187,8 @@
       "path": "docs/FILE_INDEX.md",
       "bytes": 303723,
       "lines": 1159,
-      "sha256": "3666f772f6afeb2989b5b8d564b3bcd00cb971b68fe91af1057f91fd51405804",
-      "git_blob": "2ef6b7c0d108a49d1d480ed9c73b442ab383ad56",
+      "sha256": "6ae67f3266646030a749cf9837c9ee85a24acc9e5c8d0ef58b9f8c3ecadc3170",
+      "git_blob": "d79a69fd069391a224f47ae819264060637e53ef",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
@@ -5197,8 +5197,8 @@
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "bytes": 467318,
       "lines": 15097,
-      "sha256": "5896f8d296152d70a7b0650e5914309f039b120b8e40247633092756cc3ab55f",
-      "git_blob": "d2794891b1db3cf6e7fab597cee95d1130814acf",
+      "sha256": "5d296a81c9e8b147862a1990c6ba70129c054faf54a3a0382f884c12ae0bd475",
+      "git_blob": "4b646d4972599d54eb3c45a7603b4b642e2fe4bc",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -7555,10 +7555,10 @@
     },
     {
       "path": "src/Dom/ItmStk.cs",
-      "bytes": 2589,
+      "bytes": 2533,
       "lines": 52,
-      "sha256": "f4287cf280f8258ae15c445e5e03d8f228ed261dea04a6c187d1253d9618559a",
-      "git_blob": "45f9ec477b781e86170d3002a03eae37907a7b5f",
+      "sha256": "f8667d4c2487be5345e36261dda25c62c55ca4d87b762977bfc9ae2c7b0dd5b1",
+      "git_blob": "7ce6e3896c798bfd21f2ef70c9e441c358bd7756",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Business entities, value objects, enums and domain contracts",
       "description": "The ONE stockability rule (owner, 2026-11-17, extended to the NonStock type 2026-12-23): a service item and a non-stock item are sellable and purchasable but NEVER stock. The card keeps three views of the fact (item_type, is_service, is_sto"
@@ -8845,10 +8845,10 @@
     },
     {
       "path": "tests/Kern.Tests/MtCdTt.cs",
-      "bytes": 20081,
+      "bytes": 20130,
       "lines": 472,
-      "sha256": "007ac64d7730e770530194abdd725db9510acf0486674b674d97c2a523ba4a7b",
-      "git_blob": "63f09c2fc9313e604f55ba2f9be24f6a7e3160ab",
+      "sha256": "cbb3beaf7311cc69d751b854048f7c70669dd873e530a272d7ca850177d241ad",
+      "git_blob": "0e5193361b4fcf6f311a244da1c84cf61c8d3741",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Item-card persistence round-trip facts (owner audit, 2026-11-17): every field the card collects must come back from MatRepo.LoadById unchanged, and one item's child rows (specifications, extra barcodes, price lines, suppliers) must never bl"
