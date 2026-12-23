@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "95bcb1682ce0768894f28b7203b854e3119afa80",
+  "generated_from_commit": "b6854696a3d17532e0bcc9282a3990102865f64b",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -2825,10 +2825,10 @@
     },
     {
       "path": "app/Views/PosCdW.cs",
-      "bytes": 1756,
-      "lines": 59,
-      "sha256": "30558aef0d00dad83ee9b01e3cb8c92cf31768860fe8995a6495a91bf9c7b6be",
-      "git_blob": "eb10d3cc6c83ed685e1576298630687815d7dc88",
+      "bytes": 1812,
+      "lines": 61,
+      "sha256": "200fca50e9dc3984363476a6ace25ba1ca34e597fc29b7afb2b32d5345d395a5",
+      "git_blob": "716438ea0dc3c1a4c8844d493d047c927b87d333",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Customer-facing display (second monitor): shows the live cart lines and total while the cashier sells, with the terminal's welcome text when the cart is empty. Opened only when the terminal definition enables it; drag it to the customer scr"
@@ -5085,10 +5085,10 @@
     },
     {
       "path": "docs/FILE_DEPENDENCIES.json",
-      "bytes": 860446,
-      "lines": 19831,
-      "sha256": "30dc6dd9e3da4bd8a8097657cdbe223ac70c6ac2fa6a1098afce3466616714db",
-      "git_blob": "8bc49178a5510c916365984382066df6e4b97213",
+      "bytes": 861473,
+      "lines": 19857,
+      "sha256": "946fbd8b252558e9950bcaf2f5962056a8e4cbcd01fa6e63b909f65cdfd2c002",
+      "git_blob": "179d032bcf2c98d1ea6c5f2f6a085384e18b287a",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -5097,8 +5097,8 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2664,
       "lines": 59,
-      "sha256": "b61b6844d2beed4e66d5144e499e5f9652a9d458b33331cff154ffe6339dba42",
-      "git_blob": "061f6710978a75f5288e27fc3013aa47c8070129",
+      "sha256": "a073df1c3066e422a39541af72cfbfef050b7d75382d6110770f5dae1db832cf",
+      "git_blob": "fc7c4514a080e59a17872917e200b25264bdd1a4",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
@@ -5107,18 +5107,18 @@
       "path": "docs/FILE_INDEX.md",
       "bytes": 298481,
       "lines": 1142,
-      "sha256": "57d297f526a8927751741e9b761553cd1da3524b2cb9002f7533554c925ae7ba",
-      "git_blob": "661a7df7569186beea4399965cb0ce913539debd",
+      "sha256": "12b858b1ee12c1585a709c37f7bef5b646b1f05ce6eba16219687c0dca93c6b6",
+      "git_blob": "14441072c078e47699c326e52ec952bf0980a2c5",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
     },
     {
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
-      "bytes": 450804,
-      "lines": 14589,
-      "sha256": "4e9015815552c23cb678d2ea4d088c0503bd6927035c123292b57612812d27b1",
-      "git_blob": "bc3eb19389e3adc18260ffa256d32a3087c6d208",
+      "bytes": 450902,
+      "lines": 14593,
+      "sha256": "3615206de70a36d384ffb93e7038b8dea7d32c627563d924d43d49f1d36a422a",
+      "git_blob": "b3a662c4d4ef7188dc6fced397697a8208b9d299",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
