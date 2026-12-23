@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "7a50229b978ffd7f38d9ee64d4d600c32aad3238",
+  "generated_from_commit": "6a69bb3c77cb5758bbda0bcea161299ba1832309",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -2295,20 +2295,20 @@
     },
     {
       "path": "app/Views/DatWin.xaml",
-      "bytes": 27037,
+      "bytes": 27059,
       "lines": 294,
-      "sha256": "b81785cf1512abe23d3d7b221d7149c4bf74a84e3ee830fbcc50c7a49c6847d3",
-      "git_blob": "bcf5b5056250f9e1b55353f5ca48e52321d58564",
+      "sha256": "0e48f22b8a78792031e276c3349bd2f3c7a3bd7857e22c80492f28e1baebf367",
+      "git_blob": "2f063c3fec4cea441ab6a008c9de0bb990394880",
       "role": "WPF UI or resource markup",
       "area": "WPF windows, pages and module views",
       "description": "WPF markup for ShouTech.App.Views.DatWin"
     },
     {
       "path": "app/Views/DatWin.xaml.cs",
-      "bytes": 119382,
-      "lines": 2321,
-      "sha256": "cbafca3ddbfa77f0f171269532cc71d53d74175255c3bdcce2ad1670138592d4",
-      "git_blob": "57c7ee2c6f591dc262fb3884dd9b858c2f847ab5",
+      "bytes": 120328,
+      "lines": 2341,
+      "sha256": "216acda5f59b2d8dca969140c4a19cc079f8a3796e1f96d0a9b5df5e895d3491",
+      "git_blob": "7226683c06b620cd06edaba40b022372f26d8fa2",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Compact ShouTech data exchange window. The UI deliberately does not claim a successful import/export until the data engine completes it."
@@ -4725,10 +4725,10 @@
     },
     {
       "path": "docs/FILE_DEPENDENCIES.json",
-      "bytes": 779716,
-      "lines": 18129,
-      "sha256": "09b7755d55ff85afe7a1976c0ebab28b2904f255132ef09571d14c2a7aa169fe",
-      "git_blob": "edbf080042e2cae685d798b622ec2aafbe760c76",
+      "bytes": 780630,
+      "lines": 18149,
+      "sha256": "5e6ae33a77a6fc2ce9c3b370e19ec476735d97e78ad8508b35ac553b8c0d4921",
+      "git_blob": "f31821f2def6797054bd1c28055a63c9d401ac61",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4737,18 +4737,18 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2671,
       "lines": 59,
-      "sha256": "59e92ffc26824904d21a8aedb0bcfbc2de7287a501a840b0979fb2dff78b4de3",
-      "git_blob": "8a4d8b6b0ac0c2ec439b237547cd58fac125471d",
+      "sha256": "b92ed97a71f0a2ba8d746b60884e5a1ea3af30501e460ed72420517e9b40adc3",
+      "git_blob": "f60900a57939c5763f0000c4a86f6da4f3e17d2c",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
     },
     {
       "path": "docs/FILE_INDEX.md",
-      "bytes": 266407,
-      "lines": 1048,
-      "sha256": "dc52e876e68a7a9ab10a146d8026cbe8753f012519d2b12c4feaf54885e4dabe",
-      "git_blob": "f27ab532405c7b61a4f40a71c7f2f754178e325d",
+      "bytes": 266809,
+      "lines": 1050,
+      "sha256": "e474a6b6dbc0428f76549329e9ddcfd7430583626c6ac6aecd439b63890767b4",
+      "git_blob": "4eeb8aa2ec9aaa9dcfe25569b28af2f7a3dbfc1c",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
@@ -4757,8 +4757,8 @@
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "bytes": 439807,
       "lines": 14072,
-      "sha256": "6654d617a993988fc44aec366b1256597e4ffca669f83441ed16ae2dfed5f640",
-      "git_blob": "a8b4e18851bcfc5d9f5f50d61f1059971b911a6f",
+      "sha256": "9438c253dd2ee25d975380ca8fe6cac4f6be06e625333be4b2e01c2afb75c3f7",
+      "git_blob": "5069f7a13e99e1e6c7699a15f06801ae5e70e7b0",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -10332,6 +10332,8 @@
       "dba/mig/source/171_backfill_source_aware_accounting_classification.sqlite.sql",
       "dba/mig/source/172_backfill_ast_dep_classification.postgresql.sql",
       "dba/mig/source/172_backfill_ast_dep_classification.sqlite.sql",
+      "dba/mig/source/173_scale_barcode_mode.postgresql.sql",
+      "dba/mig/source/173_scale_barcode_mode.sqlite.sql",
       "dba/mig/sqlite/acc.sql",
       "dba/mig/sqlite/card.sql",
       "dba/mig/sqlite/hr.sql",
@@ -11274,6 +11276,8 @@
       "dba/mig/source/171_backfill_source_aware_accounting_classification.sqlite.sql",
       "dba/mig/source/172_backfill_ast_dep_classification.postgresql.sql",
       "dba/mig/source/172_backfill_ast_dep_classification.sqlite.sql",
+      "dba/mig/source/173_scale_barcode_mode.postgresql.sql",
+      "dba/mig/source/173_scale_barcode_mode.sqlite.sql",
       "dba/mig/sqlite/acc.sql",
       "dba/mig/sqlite/card.sql",
       "dba/mig/sqlite/hr.sql",
@@ -15260,6 +15264,14 @@
       "docs/FILE_INDEX.md"
     ],
     "dba/mig/source/172_backfill_ast_dep_classification.sqlite.sql": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md"
+    ],
+    "dba/mig/source/173_scale_barcode_mode.postgresql.sql": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md"
+    ],
+    "dba/mig/source/173_scale_barcode_mode.sqlite.sql": [
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md"
     ],
