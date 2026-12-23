@@ -1,12 +1,12 @@
 {
   "schema_version": 3,
-  "generated_from_commit": "9506f72e3ac34e38b70863f9bd5e8c50186d8dac",
+  "generated_from_commit": "c68a76bb0e13a02e8f97f888f26b6d74f58ee20c",
   "analyzer": "Roslyn C# semantic symbol binding, WPF XAML class/resource/source references, and local C/C\u002B\u002B include resolution",
   "scope": {
     "csharp_files": 539,
     "xaml_files": 31,
     "native_files": 25,
-    "resolved_symbol_nodes": 645860,
+    "resolved_symbol_nodes": 646818,
     "csharp_files_included": "All tracked C# source files across the repository, including app/, src/, tests/, tools/, svc/, dev/ and root entry points. Historical archive snapshots and generated build output are excluded.",
     "limitation": "Best-effort cross-project Roslyn binding plus local C/C\u002B\u002B include resolution. Unresolved external/package/WPF symbols, project-specific build constants, conditional includes and compiler include paths may prevent some bindings. Reflection, runtime DI registration, generated code, dynamic resource keys and runtime-composed paths may be absent."
   },
@@ -2087,6 +2087,7 @@
       "app/Views/AppState.cs"
     ],
     "app/Views/DatWin.xaml.cs": [
+      "app/Rptng/ReportModels.cs",
       "app/SvcApp/AppHost.cs",
       "app/SvcApp/AppHost.Registration.cs",
       "app/SvcApp/Auth.cs",
@@ -5645,6 +5646,11 @@
       "app/Themes/VisuId.xaml",
       "app/Views/DashVw.xaml.cs"
     ],
+    "app/Views/DatWin.xaml": [
+      "app/Themes/ShMenu.xaml",
+      "app/Themes/VisuId.xaml",
+      "app/Views/DatWin.xaml.cs"
+    ],
     "app/Views/FinStmtWin.xaml": [
       "app/Themes/VisuId.xaml",
       "app/Views/FinStmtWin.xaml.cs"
@@ -6163,6 +6169,7 @@
       "app/Views/CloAcW.cs",
       "app/Views/CrmFunnelWin.cs",
       "app/Views/CusRpW.cs",
+      "app/Views/DatWin.xaml.cs",
       "app/Views/GrniWin.cs",
       "app/Views/HrReports.cs",
       "app/Views/MatMoveWin.cs",
@@ -8231,6 +8238,7 @@
       "App.xaml",
       "app/Themes/ShRibn.xaml",
       "app/Views/BinWin.xaml",
+      "app/Views/DatWin.xaml",
       "app/Views/MWin.xaml"
     ],
     "app/Themes/ShRibn.xaml": [
@@ -8249,6 +8257,7 @@
       "app/Views/ColChW.xaml",
       "app/Views/ComWin.xaml",
       "app/Views/DashVw.xaml",
+      "app/Views/DatWin.xaml",
       "app/Views/FinStmtWin.xaml",
       "app/Views/ItemsGroupWin.xaml",
       "app/Views/Lang.xaml",
@@ -8768,6 +8777,7 @@
       "tests/Kern.Tests/MWinResT.cs"
     ],
     "app/Views/DatWin.xaml.cs": [
+      "app/Views/DatWin.xaml",
       "app/Views/MWin.xaml.cs",
       "app/Views/ToolsWin.cs"
     ],
@@ -11519,8 +11529,8 @@
     ]
   },
   "xaml_metrics": {
-    "xaml_class_links": 27,
-    "resource_key_links": 1116,
+    "xaml_class_links": 28,
+    "resource_key_links": 1173,
     "source_path_links": 0
   },
   "native_metrics": {
@@ -13882,6 +13892,16 @@
       "code_file": "app/Views/DashVw.xaml.cs",
       "code_files": [
         "app/Views/DashVw.xaml.cs"
+      ],
+      "linked": true
+    },
+    {
+      "xaml_file": "app/Views/DatWin.xaml",
+      "xaml_class": "ShouTech.App.Views.DatWin",
+      "root_element": "BaseWin",
+      "code_file": "app/Views/DatWin.xaml.cs",
+      "code_files": [
+        "app/Views/DatWin.xaml.cs"
       ],
       "linked": true
     },
