@@ -510,8 +510,9 @@ public static class DataExportSvc
             // zero/empty (or the field is a dynamic unit field,
             // whose absence means "not set"). A zero in a column
             // defaulting to 1 (e.g. is_stocked) must travel.
-            if (IsDynamicUnitField(c.HeaderTextKey))
-                return true;
+            if (IsDynamicUnitField(c.HeaderTextKey) ||
+                c.HeaderTextKey.StartsWith("price_", StringComparison.OrdinalIgnoreCase))
+                return true; // all-zero price columns never exported
             return columnDefaults.TryGetValue(c.HeaderTextKey, out var dflt) &&
                    (dflt is null || dflt.Trim() is "0" or "0.0" or "false" or "FALSE" or "''");
         }
@@ -566,7 +567,7 @@ public static class DataExportSvc
     /// columns are omitted by the generic pass below).</summary>
     internal static bool IsDynamicUnitField(string field)
         => Regex.IsMatch(field,
-            @"^unit[1-9][0-9]*(_factor|_barcode|_usage|_price_sale|_price_wholesale|_price_retail)?$",
+            @"^unit[1-9][0-9]*(_factor|_barcode|_usage|_price_sale|_price_purchase|_price_half_wholesale|_price_wholesale|_price_customer|_price_retail)?$",
             RegexOptions.IgnoreCase);
 
     private static (RptCol[] Columns, List<IReadOnlyDictionary<string, object?>> Rows)
@@ -643,6 +644,9 @@ public static class DataExportSvc
             dynamicFields.Add(($"unit{n}_barcode", RptColType.Text, "Barcode"));
             dynamicFields.Add(($"unit{n}_usage", RptColType.Text, "Usage"));
             dynamicFields.Add(($"unit{n}_price_sale", RptColType.Money, "PriceSale"));
+            dynamicFields.Add(($"unit{n}_price_purchase", RptColType.Money, "PricePurchase"));
+            dynamicFields.Add(($"unit{n}_price_half_wholesale", RptColType.Money, "PriceHalfWholesale"));
+            dynamicFields.Add(($"unit{n}_price_customer", RptColType.Money, "PriceCustomer"));
             dynamicFields.Add(($"unit{n}_price_wholesale", RptColType.Money, "PriceWholesale"));
             dynamicFields.Add(($"unit{n}_price_retail", RptColType.Money, "PriceRetail"));
         }
@@ -677,7 +681,7 @@ public static class DataExportSvc
                 copy[column.Key] = row.TryGetValue(column.Key, out var v) ? v : null;
             for (var i = 0; i < dynamicFields.Count; i++)
             {
-                var unitIndex = i / 7;
+                var unitIndex = i / 10;
                 copy[dynamicKeys[i]] = unitIndex < parsed[rowIndex].Count
                     ? parsed[rowIndex][unitIndex].GetValueOrDefault(dynamicFields[i].JsonKey)
                     : null;
@@ -1656,6 +1660,9 @@ public static class DataExportSvc
                 ["Barcode"] = Text($"unit{n}_barcode"),
                 ["Usage"] = Text($"unit{n}_usage"),
                 ["PriceSale"] = Number($"unit{n}_price_sale"),
+                ["PricePurchase"] = Number($"unit{n}_price_purchase"),
+                ["PriceHalfWholesale"] = Number($"unit{n}_price_half_wholesale"),
+                ["PriceCustomer"] = Number($"unit{n}_price_customer"),
                 ["PriceWholesale"] = Number($"unit{n}_price_wholesale"),
                 ["PriceRetail"] = Number($"unit{n}_price_retail")
             });
@@ -2266,7 +2273,7 @@ public static class DataExportSvc
         {
             var compact = Compact(header);
             var unitMatch = Regex.Match(compact,
-                @"^unit([1-9][0-9]*)(factor|barcode|usage|pricesale|pricewholesale|priceretail)?$");
+                @"^unit([1-9][0-9]*)(factor|barcode|usage|pricesale|pricepurchase|pricehalfwholesale|pricewholesale|pricecustomer|priceretail)?$");
             if (unitMatch.Success)
             {
                 var suffix = unitMatch.Groups[2].Value switch
@@ -2275,6 +2282,9 @@ public static class DataExportSvc
                     "barcode" => "_barcode",
                     "usage" => "_usage",
                     "pricesale" => "_price_sale",
+                    "pricepurchase" => "_price_purchase",
+                    "pricehalfwholesale" => "_price_half_wholesale",
+                    "pricecustomer" => "_price_customer",
                     "pricewholesale" => "_price_wholesale",
                     "priceretail" => "_price_retail",
                     _ => string.Empty

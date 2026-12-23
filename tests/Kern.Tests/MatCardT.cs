@@ -539,4 +539,20 @@ public sealed class MatCardT
         Assert.Contains("ApplyMainButtonStates", code, StringComparison.Ordinal);
         Assert.Contains("StartsWith(\"Edit\"", code, StringComparison.Ordinal);
     }
+
+    [Fact]
+    public void UnitsTablePropertiesChooserPersistedAndExportNoEmptyPrices()
+    {
+        var xaml = Read("app", "Views", "MatCard.xaml");
+        Assert.Contains("BtnTableProps", xaml, StringComparison.Ordinal);
+        Assert.Contains("PriceHalfWholesale", xaml, StringComparison.Ordinal);
+        Assert.Contains("PriceCustomer", xaml, StringComparison.Ordinal);
+        var code = Read("app", "Views", "MatCard.xaml.cs");
+        Assert.Contains("ColChsWin", code, StringComparison.Ordinal);
+        Assert.Contains("WinPref.SaveReportColumns(UnitColumnScope()", code, StringComparison.Ordinal);
+        Assert.Contains("MatCard.ErrNoUnit", code, StringComparison.Ordinal);
+        var dt = Read("app", "SvcApp", "DtExS.cs");
+        Assert.Contains("all-zero price columns never exported", dt, StringComparison.Ordinal);
+        Assert.Contains("price_half_wholesale", dt, StringComparison.Ordinal);
+    }
 }

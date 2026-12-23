@@ -1696,6 +1696,12 @@ internal static class MatRepo
             throw new AppError(ErrorCodes.ItemLevelsInvalid,
                 "Item stock levels are invalid: " + string.Join(", ", levelProblems),
                 string.Join(", ", levelProblems));
+        // Man 2026-12-23: an item cannot be saved without at
+        // least one named unit; first equivalent defaults to 1,
+        // other units need a positive equivalent. Unlimited units.
+        if (MatUnitRow.ValidateUnits(UnitsOf(value)) is { } unitError)
+            throw new InvalidOperationException(
+                "Item requires at least one unit with name and equivalent (" + unitError + ").");
         EnsureSchema();
         using var connection = Open(cs);
         using var transaction = connection.BeginTransaction();

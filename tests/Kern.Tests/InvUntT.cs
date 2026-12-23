@@ -125,4 +125,32 @@ public sealed class InvoiceUnitOptionsTests
         Assert.Equal(3, loaded[1].SalePriority);
         Assert.Equal(0, loaded[1].PurchasePriority);
     }
+
+    [Fact]
+    public void ValidateUnits_NoUnitBlocked_FirstEquivalentDefaultsOne()
+    {
+        Assert.Equal("MatCard.ErrNoUnit",
+            MatUnitRow.ValidateUnits(new List<MatUnitRow>()));
+        Assert.Equal("MatCard.ErrNoUnit",
+            MatUnitRow.ValidateUnits(new List<MatUnitRow> { new() }));
+        var first = new MatUnitRow { UnitName = "Piece" };
+        Assert.Null(MatUnitRow.ValidateUnits(new List<MatUnitRow> { first }));
+        Assert.Equal(1m, first.Factor);
+    }
+
+    [Fact]
+    public void ValidateUnits_SecondWithoutEquivalentBlocked_TwentyUnitsOk()
+    {
+        var rows = new List<MatUnitRow>
+        {
+            new() { UnitName = "Piece", Factor = 1m },
+            new() { UnitName = "Box" }
+        };
+        Assert.Equal("MatCard.ErrUnitEquivalent", MatUnitRow.ValidateUnits(rows));
+        rows[1].Factor = 24m;
+        for (var i = 3; i <= 20; i++)
+            rows.Add(new MatUnitRow { UnitName = "U" + i, Factor = i });
+        Assert.Null(MatUnitRow.ValidateUnits(rows));
+        Assert.Equal(20, rows.Count);
+    }
 }
