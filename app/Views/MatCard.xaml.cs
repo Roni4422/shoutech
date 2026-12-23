@@ -2304,7 +2304,6 @@ public partial class MatCard : BaseWin, IInfoContextProvider
         BtnSave.IsEnabled = editing;
         BtnUnitAdd.IsEnabled = editing;
         BtnUnitRemove.IsEnabled = editing;
-        BtnCancel.IsEnabled = editing;
         BtnEdit.IsEnabled = !editing && _currentId != 0;
         BtnDelete.IsEnabled = !editing && _currentId != 0;
         BtnNew.IsEnabled = !editing;
