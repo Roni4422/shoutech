@@ -327,6 +327,11 @@ public static class DocBinSvc
             // reversal link = this entry IS a reversal entry).
             if (entry.Status == 2 || entry.ReversalOfRaw is not null) throw StateConflict();
             GuardArchiveBin(connection, tx, "journal_entries", entryId.ToString("D"));
+            if (entry.Status == 1)
+            {
+                GuardJournalBinning(connection, tx, entryId);
+                GuardOpenPeriod(connection, tx, entry);
+            }
 
             if (entry.Status == 1)
             {
@@ -364,6 +369,7 @@ public static class DocBinSvc
 
             if (entry.Status == 1)
             {
+                GuardOpenPeriod(connection, tx, entry);
                 var openEvent = FindOpenEvent(connection, tx, entry.CompanyKey, "JOURNAL",
                     "journal_entries", entryId.ToString("D"));
                 if (openEvent is null) throw StateConflict();
@@ -474,6 +480,60 @@ public static class DocBinSvc
             Convert.ToString(reader.GetValue(1), CultureInfo.InvariantCulture) ?? string.Empty,
             Convert.ToBoolean(reader.GetValue(2), CultureInfo.InvariantCulture),
             reader.IsDBNull(3) ? null : Convert.ToInt64(reader.GetValue(3), CultureInfo.InvariantCulture));
+    }
+
+    /// <summary>Commercially safer bin rule for posted journals:
+    /// REFUSE binning while allocations exist from the journal's
+    /// party-ledger rows (or while it is an allocation/clearing
+    /// journal), mirroring the document-bin allocation guard.
+    /// Release-and-revalidate on restore could silently reopen
+    /// invoices into a changed open-amount landscape; refusing keeps
+    /// settlement intact until allocations are removed explicitly.</summary>
+    private static void GuardJournalBinning(DbConnection c, DbTransaction tx, Guid entryId)
+    {
+        long Count(string sql)
+        {
+            using var cmd = Cmd(c, tx, sql);
+            Add(cmd, "$id", entryId.ToString("D"));
+            return Convert.ToInt64(cmd.ExecuteScalar(), CultureInfo.InvariantCulture);
+        }
+        var allocated = Count("""
+            SELECT COUNT(*) FROM payment_allocations a
+            JOIN party_ledger l ON l.ledger_id = a.payment_ledger_id
+            WHERE CAST(l.journal_entry_id AS TEXT) = $id;
+            """);
+        if (allocated == 0
+            && PartyLedger.ColumnExists(c, tx, ProviderName, "payment_allocations", "allocation_journal_id")
+            && PartyLedger.ColumnExists(c, tx, ProviderName, "payment_allocations", "clearing_journal_id"))
+            allocated = Count("""
+                SELECT COUNT(*) FROM payment_allocations
+                WHERE CAST(allocation_journal_id AS TEXT) = $id
+                   OR CAST(clearing_journal_id AS TEXT) = $id;
+                """);
+        if (allocated > 0)
+            throw new AppError(ErrorCodes.BinBlockedByAllocations,
+                "The journal entry cannot be moved to the recycle bin because payments from it are allocated to invoices. Remove the allocations first.");
+    }
+
+    /// <summary>Bin compensation clones net in the ORIGINAL period by
+    /// design, so binning/restoring an entry dated in a closed or
+    /// locked period is REFUSED (ACC-5021) rather than re-dated into
+    /// the current open period, which would break original-period
+    /// netting and report semantics.</summary>
+    private static void GuardOpenPeriod(DbConnection c, DbTransaction tx, JournalRow entry)
+    {
+        var guid = ResolveCompanyGuid(c, tx);
+        if (guid is null) return;
+        var date = entry.EntryDateRaw switch
+        {
+            DateOnly d => d,
+            DateTime dt => DateOnly.FromDateTime(dt),
+            string text when text.Length >= 10
+                && DateOnly.TryParse(text[..10], CultureInfo.InvariantCulture, out var parsed) => parsed,
+            _ => (DateOnly?)null
+        };
+        if (date is { } entryDate)
+            GlPosting.EnsureOpenPeriodForDate(c, tx, ProviderName, guid.Value, entryDate);
     }
 
     private static void GuardDocumentBinning(DbConnection c, DbTransaction tx, string table, long docId, string kindCode)
@@ -793,6 +853,49 @@ public static class DocBinSvc
             Add(cmd, "$rate", line[8] is DBNull ? null : line[8]);
             cmd.ExecuteNonQuery();
         }
+        // Cost splits travel with the clone (debit/credit swapped on
+        // neutralize) so cost-center reporting nets exactly like the
+        // GL lines. No journal classification table exists in this
+        // branch; splits are its classification detail.
+        if (PartyLedger.TableExists(c, tx, ProviderName, "journal_line_cost_splits"))
+        {
+            var splits = new List<object[]>();
+            using (var cmd = Cmd(c, tx, """
+                SELECT company_id, line_number, cost_center_id, cost_center_code,
+                       percentage, debit_amount, credit_amount
+                FROM journal_line_cost_splits WHERE journal_entry_id=$src
+                ORDER BY line_number;
+                """))
+            {
+                Add(cmd, "$src", src.IdRaw);
+                using var reader = cmd.ExecuteReader();
+                while (reader.Read())
+                {
+                    var row = new object[7];
+                    for (var i = 0; i < 7; i++) row[i] = reader.IsDBNull(i) ? DBNull.Value : reader.GetValue(i);
+                    splits.Add(row);
+                }
+            }
+            foreach (var split in splits)
+            {
+                using var cmd = Cmd(c, tx, """
+                    INSERT INTO journal_line_cost_splits
+                        (id, company_id, journal_entry_id, line_number, cost_center_id,
+                         cost_center_code, percentage, debit_amount, credit_amount)
+                    VALUES ($id, $company, $eid, $no, $center, $code, $pct, $debit, $credit);
+                    """);
+                Add(cmd, "$id", Guid.NewGuid().ToString("D"));
+                Add(cmd, "$company", split[0]);
+                Add(cmd, "$eid", GuidParam(newId));
+                Add(cmd, "$no", split[1]);
+                Add(cmd, "$center", split[2]);
+                Add(cmd, "$code", split[3]);
+                Add(cmd, "$pct", split[4]);
+                Add(cmd, "$debit", swapped ? split[6] : split[5]);
+                Add(cmd, "$credit", swapped ? split[5] : split[6]);
+                cmd.ExecuteNonQuery();
+            }
+        }
         using (var post = Cmd(c, tx, """
             UPDATE journal_entries SET status=1, posted_by=$actor, posted_at=CURRENT_TIMESTAMP
             WHERE journal_entry_id=$id AND status=0;
@@ -1099,6 +1202,7 @@ public static class DocBinSvc
         Guid? firstClone = null;
         foreach (var entry in FindDocumentEntries(c, tx, doc.DocId, kindCode))
         {
+            GuardOpenPeriod(c, tx, entry);
             var cloneId = CloneJournalEntry(c, tx, entry, swapped: true,
                 "BIN-" + entry.DocumentNumber + "-" + eventId.ToString("N")[..6], actor,
                 $"Recycle bin neutralization of {entry.DocumentNumber} [BIN {eventId:D}]",
@@ -1123,6 +1227,7 @@ public static class DocBinSvc
         Guid? firstClone = null;
         foreach (var entry in FindDocumentEntries(c, tx, doc.DocId, kindCode))
         {
+            GuardOpenPeriod(c, tx, entry);
             var reversalOf = FindBinClone(c, tx, entry, openEvent.Id);
             var cloneId = CloneJournalEntry(c, tx, entry, swapped: false,
                 "BIN-R-" + entry.DocumentNumber + "-" + eventId.ToString("N")[..6], actor,

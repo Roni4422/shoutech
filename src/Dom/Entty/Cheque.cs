@@ -39,8 +39,18 @@ public sealed class Cheque
     public string? DrawerName { get; set; }
     public string? PartyAccountCode { get; set; }
     public string? PartyName { get; set; }
+    /// <summary>Party link (migration 195): kind C for IN / S for OUT,
+    /// stable parties.ledger_id, and the code snapshot. Null on
+    /// party-less legacy cheques, which keep working account-only.</summary>
+    public string? PartyKind { get; set; }
+    public long? PartyId { get; set; }
+    public string? PartyCode { get; set; }
+    /// <summary>Supplier settled when an IN cheque is endorsed to them
+    /// (migration 195); null = account-only endorsement.</summary>
+    public long? EndorsedPartyId { get; set; }
+    public string? EndorsedPartyCode { get; set; }
     public decimal Amount { get; set; }
-    public string CurrencyCode { get; set; } = "SAR";
+    public string CurrencyCode { get; set; } = string.Empty;
     public decimal ExchangeRate { get; set; } = 1m;
     public DateOnly? IssueDate { get; set; }
     public DateOnly DueDate { get; set; } = DateOnly.FromDateTime(DateTime.Today);
@@ -135,4 +145,8 @@ public sealed record ChequeTransitionPlan(
     // reverses it as a linked compensating entry dated
     // ReversalDate, so GL nets without rewriting the clearance.
     bool ReverseClearanceEntry = false,
-    DateOnly? ReversalDate = null);
+    DateOnly? ReversalDate = null,
+    // Endorse-to-supplier settlement: when set, the repository writes
+    // the supplier party debit + FIFO allocation linked to the
+    // CHQ-ENDORSE entry inside the same transaction.
+    string? EndorsedPartyCode = null);

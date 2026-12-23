@@ -355,7 +355,8 @@ public static class GlPosting
     public static Guid ReverseInTransaction(
         DbConnection connection, DbTransaction transaction, string provider,
         Guid journalEntryId, string userId, string? details = null,
-        DateOnly? reversalDate = null, bool allowPosSessionCloseReversal = false)
+        DateOnly? reversalDate = null, bool allowPosSessionCloseReversal = false,
+        bool allowSettlementReversal = false)
     {
         var prov = NormalizeProvider(provider);
         var hasLineBase = PartyLedger.ColumnExists(connection, transaction, prov, "journal_entry_lines", "base_debit");
@@ -401,6 +402,16 @@ public static class GlPosting
             && string.Equals(sourceType, GlAccounts.PosSessionCloseSource, StringComparison.Ordinal))
             throw new AppError(ErrorCodes.PosSessionStateInvalid,
                 "A POS shift-close journal cannot be reversed directly; reopen the POS session instead, so the session and its journal reverse together.",
+                sourceNo ?? string.Empty);
+        // Installment-collection and cheque journals carry schedule /
+        // cheque lifecycle state that only their dedicated reversal
+        // paths restore (ACC-5037); a direct journal reversal would
+        // desync schedule, party ledger and allocations.
+        if (!allowSettlementReversal && sourceType is not null
+            && (string.Equals(sourceType, "INS", StringComparison.Ordinal)
+                || sourceType.StartsWith("CHQ-", StringComparison.Ordinal)))
+            throw new AppError(ErrorCodes.SettlementJournalDirectReversalBlocked,
+                $"Journal '{sourceNo}' is an installment-collection or cheque entry and cannot be reversed directly.",
                 sourceNo ?? string.Empty);
         if (string.IsNullOrWhiteSpace(periodId))
             throw new InvalidOperationException("The source journal has no fiscal period. Assign it to a valid period before reversal.");

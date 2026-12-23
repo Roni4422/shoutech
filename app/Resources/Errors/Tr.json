@@ -1462,6 +1462,12 @@
     "message": "Banka ekstresinin '{0}' yeniden açılması kayıtlı bir gerekçe gerektirir.",
     "hint": "Kapalı ekstrenin neden değişmesi gerektiğini girin; gerekçe denetim günlüğüne yazılır."
   },
+  "ACC-5037": {
+    "code": "ACC-5037",
+    "name": "Tahsilat fişi doğrudan ters kayıt engellendi",
+    "message": "{0} fişi bir taksit tahsilatı veya çek fişidir ve doğrudan ters çevrilemez.",
+    "hint": "Tahsilatı Taksitler penceresinden ters çevirin veya çeki Çekler penceresinden iade/iptal edin."
+  },
   "INV-6019": {
     "code": "INV-6019",
     "name": "DuplicateItemName",

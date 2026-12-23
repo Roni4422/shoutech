@@ -123,11 +123,25 @@ public interface IDefinitionRepository
     Task SoftDeleteInstallmentAsync(string companyId, string installmentId, string actor, CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Records a collection against one schedule row AND inserts the matching
-    /// party_ledger credit (party_kind 'C', doc_kind 'INS') in the same
-    /// transaction. Returns the updated schedule row.
+    /// Records a collection against one schedule row in ONE transaction:
+    /// schedule update, GL journal (Dr cash/bank account, Cr the
+    /// customer's receivable account), party_ledger credit (party_kind
+    /// 'C', doc_kind 'INS', journal-linked), FIFO allocation to the
+    /// customer's open invoices, and the installment_collections row
+    /// (migration 195). Plan amounts are company base currency.
     /// </summary>
-    Task<InstallmentScheduleRow> CollectInstallmentAsync(string companyId, string scheduleId, decimal amount, DateOnly paidDate, string actor, CancellationToken cancellationToken = default);
+    Task<InstallmentCollectionResult> CollectInstallmentAsync(string companyId, string scheduleId, decimal amount, DateOnly paidDate, string cashAccountCode, string actor, CancellationToken cancellationToken = default);
+
+    /// <summary>Collections recorded against one plan, newest first.</summary>
+    Task<IReadOnlyList<InstallmentCollection>> ListInstallmentCollectionsAsync(string companyId, string installmentId, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Reverses one posted collection in ONE transaction: compensating
+    /// GL journal, party-ledger mirror, allocation release (invoices
+    /// reopen), schedule paid_amount restored and the plan reopened
+    /// when it had completed.
+    /// </summary>
+    Task ReverseInstallmentCollectionAsync(string companyId, string collectionId, DateOnly reversalDate, string reason, string actor, CancellationToken cancellationToken = default);
 
     // ----------------------------------------------------------------- loyalty
     Task<IReadOnlyList<LoyaltyAccount>> ListLoyaltyAccountsAsync(string companyId, CancellationToken cancellationToken = default);

@@ -1462,6 +1462,12 @@
     "message": "La réouverture du relevé bancaire '{0}' exige un motif enregistré.",
     "hint": "Indiquez pourquoi le relevé clôturé doit changer ; le motif est écrit dans le journal d'audit."
   },
+  "ACC-5037": {
+    "code": "ACC-5037",
+    "name": "Annulation directe d'écriture de règlement bloquée",
+    "message": "L'écriture {0} est une écriture d'encaissement d'échéance ou de chèque et ne peut pas être annulée directement.",
+    "hint": "Annulez l'encaissement depuis la fenêtre des échéances, ou rejetez/annulez le chèque depuis la fenêtre des chèques."
+  },
   "INV-6019": {
     "code": "INV-6019",
     "name": "DuplicateItemName",

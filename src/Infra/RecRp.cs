@@ -100,6 +100,55 @@ public sealed class ReconciliationRepository : IReconciliationRepository
     private static string NotDeleted(string? alias = null) =>
         $"CAST({(alias is null ? string.Empty : alias + ".")}is_deleted AS TEXT) IN ('0', 'false')";
 
+    /// <summary>Predicate on party_ledger alias <c>l</c>: the funding
+    /// journal must be live — not reversed (status 2) and not binned
+    /// (is_deleted). A binned voucher's party row stays append-only in
+    /// the ledger, but its money no longer exists, so it must never be
+    /// offered or accepted as an allocation source.</summary>
+    private string ActiveJournalPredicate(DbConnection connection, DbTransaction? transaction)
+    {
+        if (!PartyLedger.ColumnExists(connection, transaction, _provider, "party_ledger", "journal_entry_id"))
+            return string.Empty;
+        var binned = PartyLedger.ColumnExists(connection, transaction, _provider, "journal_entries", "is_deleted")
+            ? "OR CAST(j.is_deleted AS TEXT) IN ('1', 'true')"
+            : string.Empty;
+        return $"""
+              AND (l.journal_entry_id IS NULL OR NOT EXISTS (
+                  SELECT 1
+                  FROM journal_entries j
+                  JOIN companies c
+                    ON CAST(c.company_id AS TEXT) = CAST(j.company_id AS TEXT)
+                  WHERE c.company_code = l.company_id
+                    AND CAST(j.journal_entry_id AS TEXT) = CAST(l.journal_entry_id AS TEXT)
+                    AND (j.status = 2 {binned})
+              ))
+              """;
+    }
+
+    /// <summary>Predicate on payment_allocations alias <c>a</c>:
+    /// allocations funded by a reversed/binned voucher journal do not
+    /// count as settling the document (legacy rows from before the
+    /// bin guard; new binning with allocations is refused).</summary>
+    private string LiveAllocationPredicate(DbConnection connection, DbTransaction? transaction)
+    {
+        if (!PartyLedger.ColumnExists(connection, transaction, _provider, "party_ledger", "journal_entry_id"))
+            return string.Empty;
+        var binned = PartyLedger.ColumnExists(connection, transaction, _provider, "journal_entries", "is_deleted")
+            ? "OR CAST(j.is_deleted AS TEXT) IN ('1', 'true')"
+            : string.Empty;
+        return $"""
+                               AND NOT EXISTS (
+                                   SELECT 1 FROM party_ledger pl
+                                   JOIN journal_entries j
+                                     ON CAST(j.journal_entry_id AS TEXT) = CAST(pl.journal_entry_id AS TEXT)
+                                   JOIN companies c
+                                     ON CAST(c.company_id AS TEXT) = CAST(j.company_id AS TEXT)
+                                   WHERE pl.ledger_id = a.payment_ledger_id
+                                     AND c.company_code = a.company_id
+                                     AND (j.status = 2 {binned}))
+              """;
+    }
+
     /// <summary>Predicate on party_ledger alias <c>l</c>: an SRT credit
     /// note is an allocation source only while its sales return is
     /// Posted, not deleted, and not itself reversed (a reversed SRT
@@ -156,13 +205,15 @@ public sealed class ReconciliationRepository : IReconciliationRepository
         var hasWithholding = PartyKindToDocTable(partyKind) == "PURCHASE"
             && PartyLedger.ColumnExists(connection, null, _provider, table, "withholding_amount");
         var withholdingExpr = hasWithholding ? "COALESCE(d.withholding_amount, 0)" : "0";
+        var liveAllocationPredicate = LiveAllocationPredicate(connection, null);
         await using var command = CreateCommand(connection, null,
             $"""
             SELECT d.doc_id, d.doc_no, d.doc_date, d.party_id, d.party_name, d.currency_code, d.grand_total, d.paid_amount,
                    COALESCE((SELECT SUM(a.amount) FROM payment_allocations a
                              WHERE a.company_id = @company AND a.doc_table = @docTable AND a.doc_id = d.doc_id
                                AND (a.document_company_id = CAST(d.company_id AS TEXT)
-                                    OR (a.document_company_id IS NULL AND a.company_id = CAST(d.company_id AS TEXT)))), 0) AS allocated,
+                                    OR (a.document_company_id IS NULL AND a.company_id = CAST(d.company_id AS TEXT)))
+                               {liveAllocationPredicate}), 0) AS allocated,
                    {dueExpr} AS due_date,
                    {withholdingExpr} AS withholding_amount
             FROM {table} d
@@ -210,23 +261,11 @@ public sealed class ReconciliationRepository : IReconciliationRepository
         // original settlement must no longer be offered as an available payment.
         var hasJournalLink = PartyLedger.ColumnExists(
             connection, null, _provider, "party_ledger", "journal_entry_id");
-        var activeJournalPredicate = hasJournalLink
-            ? """
-              AND (l.journal_entry_id IS NULL OR NOT EXISTS (
-                  SELECT 1
-                  FROM journal_entries j
-                  JOIN companies c
-                    ON CAST(c.company_id AS TEXT) = CAST(j.company_id AS TEXT)
-                  WHERE c.company_code = l.company_id
-                    AND CAST(j.journal_entry_id AS TEXT) = CAST(l.journal_entry_id AS TEXT)
-                    AND j.status = 2
-              ))
-              """
-            : string.Empty;
+        var activeJournalPredicate = ActiveJournalPredicate(connection, null);
         // G17: customer credit notes (SRT credit rows) are allocation
         // sources alongside receipts; customer advances (165, 'ADV'
         // credit rows) are their own source, like supplier advances.
-        var sourceKinds = partyKind == "C" ? "('RCV', 'INS', 'SRT', 'ADV')" : "('PAY', 'INS', 'ADV')";
+        var sourceKinds = partyKind == "C" ? "('RCV', 'INS', 'CHQ', 'SRT', 'ADV')" : "('PAY', 'INS', 'CHQ', 'ADV')";
         // Refunded customer-advance money (165) is never available
         // again: posted refunds reduce the advance's availability
         // beside its allocations.
@@ -406,19 +445,7 @@ public sealed class ReconciliationRepository : IReconciliationRepository
             // callers cannot bypass the filtered payment list.
             var hasJournalLink = PartyLedger.ColumnExists(
                 connection, transaction, _provider, "party_ledger", "journal_entry_id");
-            var activeJournalPredicate = hasJournalLink
-                ? """
-                  AND (l.journal_entry_id IS NULL OR NOT EXISTS (
-                      SELECT 1
-                      FROM journal_entries j
-                      JOIN companies c
-                        ON CAST(c.company_id AS TEXT) = CAST(j.company_id AS TEXT)
-                      WHERE c.company_code = l.company_id
-                        AND CAST(j.journal_entry_id AS TEXT) = CAST(l.journal_entry_id AS TEXT)
-                        AND j.status = 2
-                  ))
-                  """
-                : string.Empty;
+            var activeJournalPredicate = ActiveJournalPredicate(connection, transaction);
             long? paymentDocId = null;
             // W8: the payment's date + stored rate/base (migration 062)
             // price the realized-FX leg of a cross-currency allocation.
@@ -476,8 +503,8 @@ public sealed class ReconciliationRepository : IReconciliationRepository
             // the refunds/settlement mirrors already paid out on the
             // same return document, which sit as SRT debit rows).
             var isCreditNote = paymentDocKind == "SRT" && partyKind == "C";
-            if (!isAdvance && paymentDocKind is not ("RCV" or "PAY" or "INS") && !isCreditNote)
-                throw new InvalidOperationException("The selected ledger entry is not a payment (only receipt, payment, installment-collection and customer credit-note entries can be allocated).");
+            if (!isAdvance && paymentDocKind is not ("RCV" or "PAY" or "INS" or "CHQ") && !isCreditNote)
+                throw new InvalidOperationException("The selected ledger entry is not a payment (only receipt, payment, installment-collection, cheque and customer credit-note entries can be allocated).");
             if (isCreditNote)
             {
                 if (paymentDocId is not long creditDocId)

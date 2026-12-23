@@ -256,7 +256,7 @@ public static class PartyLedger
             // recomputation at today's rate), so the pair nets to zero
             // in base exactly. Rows without stored base fall through to
             // rate resolution at the original row's rate.
-            if (row.DocKind is "RCV" or "PAY" or "ADV")
+            if (row.DocKind is "RCV" or "PAY" or "ADV" or "INS" or "CHQ")
                 UnallocateVoucherPayments(connection, transaction, provider, row.Company, company, originalEntryId, reversalEntryId, userId);
 
             WriteEntry(connection, transaction, provider, company, row.Kind, row.Party,
@@ -288,7 +288,7 @@ public static class PartyLedger
 
         long paymentLedgerId;
         using (var payment = Create(connection, transaction,
-            "SELECT ledger_id FROM party_ledger WHERE company_id = @company AND journal_entry_id = @journal AND doc_kind IN ('RCV','PAY','ADV')"
+            "SELECT ledger_id FROM party_ledger WHERE company_id = @company AND journal_entry_id = @journal AND doc_kind IN ('RCV','PAY','ADV','INS','CHQ')"
             + (IsPostgres(provider) ? " FOR UPDATE" : "")))
         {
             Add(payment, "@company", ledgerCompanyId);
@@ -298,6 +298,33 @@ public static class PartyLedger
             paymentLedgerId = Convert.ToInt64(value, CultureInfo.InvariantCulture);
         }
 
+        ReleaseAllocationsCore(connection, transaction, provider, companyCode,
+            paymentLedgerId, reversalJournalId, userId);
+    }
+
+    /// <summary>
+    /// Releases every allocation made from one payment ledger row
+    /// (cheque bounce/cancel/endorse clawbacks and installment
+    /// collection reversal, where the funding journal is compensated
+    /// rather than reversed): invoice paid_amount is restored, a
+    /// migration-079 audit row preserves provenance, discount/FX
+    /// allocation journals are mirrored, and the allocation rows are
+    /// deleted so the invoices reopen. Caller owns the transaction.
+    /// </summary>
+    public static void ReleaseAllocationsForLedger(
+        DbConnection connection, DbTransaction transaction, string provider,
+        string companyCode, long paymentLedgerId, Guid reversalJournalId, string userId)
+    {
+        if (!TableExists(connection, transaction, provider, "payment_allocations"))
+            return;
+        ReleaseAllocationsCore(connection, transaction, provider, companyCode.Trim(),
+            paymentLedgerId, reversalJournalId, userId);
+    }
+
+    private static void ReleaseAllocationsCore(
+        DbConnection connection, DbTransaction transaction, string provider,
+        string companyCode, long paymentLedgerId, Guid reversalJournalId, string userId)
+    {
         // Customer advance (migration 165): a posted refund already
         // paid part of the advance back out, so reversing the advance
         // voucher would return the same money twice. Block until the
@@ -474,6 +501,232 @@ public static class PartyLedger
         Add(delete, "@company", companyCode);
         Add(delete, "@payment", paymentLedgerId);
         delete.ExecuteNonQuery();
+    }
+
+    /// <summary>
+    /// Allocates a fresh settlement ledger row (installment collection
+    /// INS, cheque CHQ) FIFO against the party's open same-currency
+    /// invoices inside the caller's transaction, so the invoices settle
+    /// immediately and the same money cannot settle them again by cash.
+    /// Oldest due date first; a preferred document number (the
+    /// installment plan's doc_ref) is settled first when it names an
+    /// open invoice of this party. Purchase invoices blocked by the
+    /// three-way-match control are skipped, never allocated around the
+    /// block. Any remainder stays as an unallocated party credit/debit
+    /// for PayRecWin. Returns the allocated total.
+    /// </summary>
+    public static decimal AllocateFifo(
+        DbConnection connection, DbTransaction transaction, string provider,
+        string companyCode, string partyKind, long partyId, long paymentLedgerId,
+        decimal amount, string currencyCode, string userId, string note,
+        string? preferredDocNo = null)
+    {
+        if (amount <= 0 || partyId <= 0 || paymentLedgerId <= 0)
+            return 0m;
+        if (!TableExists(connection, transaction, provider, "payment_allocations"))
+            return 0m;
+        var kind = partyKind.Trim().ToUpperInvariant();
+        var docTable = kind == "C" ? "SALES" : "PURCHASE";
+        var table = kind == "C" ? "sales_documents" : "purchase_documents";
+        if (!TableExists(connection, transaction, provider, table))
+            return 0m;
+        var kindFilter = kind == "C" ? "d.doc_kind IN ('SAL', 'POS')" : "d.doc_kind = 'PUR'";
+        var hasWithholding = kind == "S"
+            && ColumnExists(connection, transaction, provider, table, "withholding_amount");
+        var withholdingExpr = hasWithholding ? "COALESCE(d.withholding_amount, 0)" : "0";
+        var dueExpr = kind == "C" && ColumnExists(connection, transaction, provider, table, "due_date")
+            ? "COALESCE(d.due_date, d.doc_date)"
+            : "d.doc_date";
+        var companyGuid = ResolveCompanyGuidText(connection, transaction, provider, companyCode);
+
+        var docs = new List<(long DocId, string DocNo, string DocKind, string DocCompany, decimal Open)>();
+        using (var load = Create(connection, transaction, $"""
+            SELECT d.doc_id, d.doc_no, d.doc_kind, CAST(d.company_id AS TEXT),
+                   d.grand_total - {withholdingExpr} - d.paid_amount AS open_amount
+            FROM {table} d
+            WHERE CAST(d.company_id AS TEXT) IN (@company, @guid)
+              AND CAST(d.is_deleted AS TEXT) IN ('0', 'false')
+              AND d.status = 'Posted' AND d.party_id = @party
+              AND {kindFilter}
+              AND UPPER(COALESCE(d.currency_code, @currency)) = @currency
+              AND d.grand_total - {withholdingExpr} - d.paid_amount > 0.005
+            ORDER BY CASE WHEN @preferred IS NOT NULL AND d.doc_no = @preferred THEN 0 ELSE 1 END,
+                     {dueExpr}, d.doc_id
+            """ + (IsPostgres(provider) ? " FOR UPDATE" : "")))
+        {
+            Add(load, "@company", companyCode.Trim());
+            Add(load, "@guid", companyGuid);
+            Add(load, "@party", partyId);
+            Add(load, "@currency", currencyCode.Trim().ToUpperInvariant());
+            Add(load, "@preferred", string.IsNullOrWhiteSpace(preferredDocNo)
+                ? DBNull.Value : preferredDocNo.Trim());
+            using var reader = load.ExecuteReader();
+            while (reader.Read())
+                docs.Add((
+                    Convert.ToInt64(reader.GetValue(0), CultureInfo.InvariantCulture),
+                    reader.IsDBNull(1) ? string.Empty : Convert.ToString(reader.GetValue(1), CultureInfo.InvariantCulture) ?? string.Empty,
+                    reader.IsDBNull(2) ? string.Empty : Convert.ToString(reader.GetValue(2), CultureInfo.InvariantCulture) ?? string.Empty,
+                    Convert.ToString(reader.GetValue(3), CultureInfo.InvariantCulture) ?? companyCode.Trim(),
+                    Convert.ToDecimal(reader.GetValue(4), CultureInfo.InvariantCulture)));
+        }
+
+        var optional = new[]
+        {
+            "document_company_id", "discount_amount", "doc_amount", "fx_amount",
+            "source_kind", "advance_po_doc_id", "clearing_journal_id", "allocation_journal_id"
+        }.Where(col => ColumnExists(connection, transaction, provider, "payment_allocations", col)).ToList();
+
+        var remaining = amount;
+        var allocated = 0m;
+        foreach (var doc in docs)
+        {
+            if (remaining <= 0.005m)
+                break;
+            if (kind == "S" && PurchaseAllocationBlocked(
+                    connection, transaction, provider, companyCode, doc.DocId))
+                continue;
+            var settle = Math.Min(remaining, doc.Open);
+            if (settle <= 0.005m)
+                continue;
+            var columns = new List<string>
+            {
+                "allocation_id", "company_id", "party_kind", "party_id",
+                "payment_ledger_id", "doc_table", "doc_id", "doc_no",
+                "amount", "allocated_by", "note"
+            };
+            var values = new List<string>
+            {
+                "@id", "@company", "@kind", "@party", "@payment",
+                "@docTable", "@doc", "@docNo", "@amount", "@user", "@note"
+            };
+            foreach (var col in optional)
+            {
+                columns.Add(col);
+                values.Add("@" + col);
+            }
+            using (var insert = Create(connection, transaction,
+                $"INSERT INTO payment_allocations ({string.Join(", ", columns)}) VALUES ({string.Join(", ", values)})"))
+            {
+                var allocationId = Guid.NewGuid();
+                Add(insert, "@id", IsPostgres(provider) ? (object)allocationId : allocationId.ToString("D"));
+                Add(insert, "@company", companyCode.Trim());
+                Add(insert, "@kind", kind);
+                Add(insert, "@party", partyId);
+                Add(insert, "@payment", paymentLedgerId);
+                Add(insert, "@docTable", docTable);
+                Add(insert, "@doc", doc.DocId);
+                Add(insert, "@docNo", doc.DocNo);
+                Add(insert, "@amount", settle);
+                Add(insert, "@user", userId.Trim());
+                Add(insert, "@note", note);
+                foreach (var col in optional)
+                {
+                    object value = col switch
+                    {
+                        "document_company_id" => doc.DocCompany,
+                        "discount_amount" => 0m,
+                        "fx_amount" => 0m,
+                        "source_kind" => "PAYMENT",
+                        _ => DBNull.Value
+                    };
+                    Add(insert, "@" + col, value);
+                }
+                insert.ExecuteNonQuery();
+            }
+            using (var settleCmd = Create(connection, transaction,
+                $"UPDATE {table} SET paid_amount = paid_amount + @amount WHERE CAST(company_id AS TEXT) = @docCompany AND doc_id = @doc AND CAST(is_deleted AS TEXT) IN ('0', 'false')"))
+            {
+                Add(settleCmd, "@amount", settle);
+                Add(settleCmd, "@docCompany", doc.DocCompany);
+                Add(settleCmd, "@doc", doc.DocId);
+                if (settleCmd.ExecuteNonQuery() != 1)
+                    throw new InvalidOperationException(
+                        $"Document {doc.DocNo} could not be settled by allocation (missing or deleted).");
+            }
+            DocEvents.Write(connection, transaction, provider,
+                companyGuid, docTable, doc.DocKind, doc.DocId, doc.DocNo,
+                DocEventTypes.Allocated, userId,
+                $"payment_ledger_id={paymentLedgerId}; amount={settle.ToString(CultureInfo.InvariantCulture)} {currencyCode.Trim().ToUpperInvariant()}; fifo=1");
+            remaining -= settle;
+            allocated += settle;
+        }
+        return allocated;
+    }
+
+    /// <summary>Three-way-match gate for FIFO purchase allocation,
+    /// mirroring ReconciliationRepository: policy enabled (the default
+    /// when no policy row exists) requires a current Pass/Warning
+    /// evaluation or an audited release; anything else is skipped.</summary>
+    private static bool PurchaseAllocationBlocked(
+        DbConnection connection, DbTransaction transaction, string provider,
+        string companyCode, long docId)
+    {
+        if (!TableExists(connection, transaction, provider, "purchase_match_policies")
+            || !TableExists(connection, transaction, provider, "purchase_match_evaluations"))
+            return false;
+        var policyEnabled = true;
+        var policyVersion = 1;
+        using (var policy = Create(connection, transaction,
+            "SELECT is_enabled, policy_version FROM purchase_match_policies WHERE company_code = @company"))
+        {
+            Add(policy, "@company", companyCode.Trim());
+            using var reader = policy.ExecuteReader();
+            if (reader.Read())
+            {
+                policyEnabled = Convert.ToBoolean(reader.GetValue(0), CultureInfo.InvariantCulture);
+                policyVersion = Convert.ToInt32(reader.GetValue(1), CultureInfo.InvariantCulture);
+            }
+        }
+        if (!policyEnabled)
+            return false;
+        string? evaluationId = null;
+        string? decision = null;
+        var evaluationVersion = 0;
+        using (var evaluation = Create(connection, transaction, """
+            SELECT evaluation_id, decision, policy_version
+            FROM purchase_match_evaluations
+            WHERE company_code = @company AND invoice_doc_id = @doc
+            ORDER BY evaluation_version DESC LIMIT 1
+            """))
+        {
+            Add(evaluation, "@company", companyCode.Trim());
+            Add(evaluation, "@doc", docId);
+            using var reader = evaluation.ExecuteReader();
+            if (reader.Read())
+            {
+                evaluationId = reader.IsDBNull(0) ? null : Convert.ToString(reader.GetValue(0), CultureInfo.InvariantCulture);
+                decision = reader.IsDBNull(1) ? null : Convert.ToString(reader.GetValue(1), CultureInfo.InvariantCulture);
+                evaluationVersion = Convert.ToInt32(reader.GetValue(2), CultureInfo.InvariantCulture);
+            }
+        }
+        if (evaluationId is null || evaluationVersion != policyVersion)
+            return true;
+        if (decision is "Pass" or "Warning")
+            return false;
+        if (!TableExists(connection, transaction, provider, "purchase_match_overrides"))
+            return true;
+        using var release = Create(connection, transaction, """
+            SELECT COUNT(*) FROM purchase_match_overrides
+            WHERE company_code = @company AND invoice_doc_id = @doc AND evaluation_id = @evaluation
+            """);
+        Add(release, "@company", companyCode.Trim());
+        Add(release, "@doc", docId);
+        Add(release, "@evaluation", evaluationId);
+        return Convert.ToInt64(release.ExecuteScalar(), CultureInfo.InvariantCulture) == 0;
+    }
+
+    private static string ResolveCompanyGuidText(
+        DbConnection connection, DbTransaction transaction, string provider, string companyCode)
+    {
+        if (!TableExists(connection, transaction, provider, "companies"))
+            return companyCode.Trim();
+        using var command = Create(connection, transaction,
+            "SELECT CAST(company_id AS TEXT) FROM companies WHERE company_code = @company");
+        Add(command, "@company", companyCode.Trim());
+        var value = command.ExecuteScalar();
+        return value is null or DBNull
+            ? companyCode.Trim()
+            : Convert.ToString(value, CultureInfo.InvariantCulture) ?? companyCode.Trim();
     }
 
     /// <summary>
