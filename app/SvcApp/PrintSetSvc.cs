@@ -5,7 +5,10 @@ using System.Collections.Generic;
 using System.Data.Common;
 using System.Linq;
 using System.Printing;
+using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Documents;
+using System.Windows.Markup;
 using Microsoft.Data.Sqlite;
 using Npgsql;
 using ShouTech.Domain;
@@ -33,6 +36,29 @@ namespace ShouTech.App.Services;
 /// </summary>
 public static class PrintSetSvc
 {
+    /// <summary>Owner defect 2026-12-23: PrintVisual makes the
+    /// Windows 11 print dialog say "This app doesn't support
+    /// print preview". Always print a FixedDocument paginator so
+    /// the dialog previews the actual labels/pages.</summary>
+    public static void PrintElement(PrintDialog dialog, UIElement element, string title)
+    {
+        var page = new FixedPage();
+        if (element is FrameworkElement fe)
+        {
+            fe.Measure(new Size(1200, 1600)); // finite: infinite measure froze printing (owner 2026-12-23)
+            page.Width = Math.Clamp(fe.DesiredSize.Width, 1, 1200);
+            page.Height = Math.Clamp(fe.DesiredSize.Height, 1, 1600);
+            fe.Width = page.Width;
+            fe.Height = page.Height;
+        }
+        page.Children.Add(element);
+        var content = new PageContent();
+        ((IAddChild)content).AddChild(page);
+        var doc = new FixedDocument();
+        doc.Pages.Add(content);
+        dialog.PrintDocument(doc.DocumentPaginator, title);
+    }
+
     /// <summary>Bumped on every settings/logo write so cached
     /// resolutions (the report pipeline's per-company header) can
     /// re-resolve after an Options save without a restart.</summary>

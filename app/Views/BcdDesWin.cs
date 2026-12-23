@@ -372,7 +372,7 @@ public sealed class BcdDesWin : BaseWin
         // FIRST field in the window: the roll paper size, in
         // millimetres. Presets cover the common adhesive rolls;
         // the two fields beside it accept any custom size in mm.
-        var rollSizeRow = new WrapPanel { Margin = new Thickness(0, 0, 0, 8) };
+        var rollSizeRow = new WrapPanel { Margin = new Thickness(0, 0, 0, 2) };
         rollSizeRow.Children.Add(MakeLabel(L("BarcodeDesign.StockPreset", "Label stock:")));
         _cbRollSize.SetResourceReference(StyleProperty, "VisuComboBoxStyle");
         PopulateRollSizes();
@@ -386,7 +386,7 @@ public sealed class BcdDesWin : BaseWin
         rollSizeRow.Children.Add(_cbRollSize);
         panel.Children.Add(rollSizeRow);
 
-        var customSizeRow = new WrapPanel { Margin = new Thickness(0, 0, 0, 8) };
+        var customSizeRow = new WrapPanel { Margin = new Thickness(0, 0, 0, 2) };
         customSizeRow.Children.Add(MakeLabel(L("BarcodeDesign.CustomSize", "Custom (mm):")));
         _txtWidth.SetResourceReference(StyleProperty, "VisuTextBoxStyle");
         customSizeRow.Children.Add(_txtWidth);
@@ -397,7 +397,7 @@ public sealed class BcdDesWin : BaseWin
 
         // B4: named designs (DB store) — pick one, name the working
         // design, then Save / Load / Delete / Set-default below.
-        var designRow = new WrapPanel { Margin = new Thickness(0, 0, 0, 8) };
+        var designRow = new WrapPanel { Margin = new Thickness(0, 0, 0, 2) };
         designRow.Children.Add(MakeLabel(L("BarcodeDesign.Design", "Design:")));
         _cbDesigns.SetResourceReference(StyleProperty, "VisuComboBoxStyle");
         // Choosing a saved design loads it immediately. There is no
@@ -411,14 +411,14 @@ public sealed class BcdDesWin : BaseWin
         designRow.Children.Add(_cbDesigns);
         panel.Children.Add(designRow);
 
-        var designNameRow = new WrapPanel { Margin = new Thickness(0, 0, 0, 8) };
+        var designNameRow = new WrapPanel { Margin = new Thickness(0, 0, 0, 2) };
         designNameRow.Children.Add(MakeLabel(L("BarcodeDesign.DesignName", "Name:")));
         _txtDesignName.SetResourceReference(StyleProperty, "VisuTextBoxStyle");
         designNameRow.Children.Add(_txtDesignName);
         panel.Children.Add(designNameRow);
 
         // B4: symbology choice (Code 128 existing encoder, Code 39 new).
-        var symbologyRow = new WrapPanel { Margin = new Thickness(0, 0, 0, 8) };
+        var symbologyRow = new WrapPanel { Margin = new Thickness(0, 0, 0, 2) };
         symbologyRow.Children.Add(MakeLabel(L("BarcodeDesign.Symbology", "Symbology:")));
         _cbSymbology.SetResourceReference(StyleProperty, "VisuComboBoxStyle");
         _cbSymbology.Items.Add("Code 128 · ISO/IEC 15417");
@@ -435,7 +435,7 @@ public sealed class BcdDesWin : BaseWin
         _cbBackground.SetResourceReference(StyleProperty, "VisuComboBoxStyle");
 
         // Adhesive-roll layout: columns across the roll, gap, cut.
-        var rollRow = new WrapPanel { Margin = new Thickness(0, 0, 0, 8) };
+        var rollRow = new WrapPanel { Margin = new Thickness(0, 0, 0, 2) };
         rollRow.Children.Add(MakeLabel(T("PrnDes.LabelColumns") + ":"));
         _txtRollColumns.SetResourceReference(StyleProperty, "VisuTextBoxStyle");
         rollRow.Children.Add(_txtRollColumns);
@@ -447,7 +447,7 @@ public sealed class BcdDesWin : BaseWin
         rollRow.Children.Add(_chkCutAfterLabel);
         panel.Children.Add(rollRow);
 
-        var marginRow = new WrapPanel { Margin = new Thickness(0, 0, 0, 8) };
+        var marginRow = new WrapPanel { Margin = new Thickness(0, 0, 0, 2) };
         marginRow.Children.Add(MakeLabel(L("BarcodeDesign.PageMargins", "Sheet margins (mm):")));
         foreach (var field in new[] { _txtMarginLeftMm, _txtMarginTopMm, _txtMarginRightMm, _txtMarginBottomMm })
         {
@@ -458,7 +458,7 @@ public sealed class BcdDesWin : BaseWin
         panel.Children.Add(marginRow);
 
         // Barcode size (module width + bar height).
-        var barcodeSizeRow = new WrapPanel { Margin = new Thickness(0, 0, 0, 8) };
+        var barcodeSizeRow = new WrapPanel { Margin = new Thickness(0, 0, 0, 2) };
         barcodeSizeRow.Children.Add(MakeLabel(L("BarcodeDesign.BarSize", "Barcode dimensions:")));
         foreach (var unit in new[] { "MM", "IN", "MIL" }) _cbBarcodeUnit.Items.Add(unit);
         _cbBarcodeUnit.SelectedItem = "MM";
@@ -493,7 +493,7 @@ public sealed class BcdDesWin : BaseWin
             "X-dimension = narrowest bar/space · 1 mil = 0.0254 mm · quiet zone is kept clear around the symbol.")));
 
         // Font family + size + bold.
-        var fontRow = new WrapPanel { Margin = new Thickness(0, 0, 0, 8) };
+        var fontRow = new WrapPanel { Margin = new Thickness(0, 0, 0, 2) };
         fontRow.Children.Add(MakeLabel(L("BarcodeDesign.Font", "Font:")));
         foreach (var family in new[]
                  { "Cairo", "Somar Sans", "Segoe UI", "Tahoma", "Arial", "Consolas", "Times New Roman" })
@@ -511,7 +511,7 @@ public sealed class BcdDesWin : BaseWin
         panel.Children.Add(fontRow);
 
         // Colors.
-        var colorRow = new WrapPanel { Margin = new Thickness(0, 0, 0, 8) };
+        var colorRow = new WrapPanel { Margin = new Thickness(0, 0, 0, 2) };
         colorRow.Children.Add(MakeLabel(L("BarcodeDesign.TextColor", "Text:")));
         foreach (var name in new[] { "Black", "Dark Blue", "Dark Red", "Forest Green", "Dim Gray" })
             _cbTextColor.Items.Add(name);
@@ -524,7 +524,7 @@ public sealed class BcdDesWin : BaseWin
         colorRow.Children.Add(_cbBarColor);
         panel.Children.Add(colorRow);
 
-        var bgRow = new WrapPanel { Margin = new Thickness(0, 0, 0, 8) };
+        var bgRow = new WrapPanel { Margin = new Thickness(0, 0, 0, 2) };
         bgRow.Children.Add(MakeLabel(L("BarcodeDesign.Background", "Background:")));
         foreach (var name in new[] { "White", "Ivory", "Light Yellow", "White Smoke" })
             _cbBackground.Items.Add(name);
@@ -533,7 +533,7 @@ public sealed class BcdDesWin : BaseWin
         panel.Children.Add(bgRow);
 
         // Elements.
-        var elementRow = new WrapPanel { Margin = new Thickness(0, 0, 0, 8) };
+        var elementRow = new WrapPanel { Margin = new Thickness(0, 0, 0, 2) };
         elementRow.Children.Add(MakeLabel(L("BarcodeDesign.Elements", "Elements:")));
         elementRow.Children.Add(_chkShowName);
         _chkShowPrice.Margin = new Thickness(10, 0, 0, 0);
@@ -557,21 +557,21 @@ public sealed class BcdDesWin : BaseWin
         panel.Children.Add(sep);
 
         panel.Children.Add(MakeLabel(L("BarcodeDesign.Sample", "Sample content:")));
-        var nameRow = new WrapPanel { Margin = new Thickness(0, 4, 0, 4) };
+        var nameRow = new WrapPanel { Margin = new Thickness(0, 1, 0, 1) };
         _txtName.SetResourceReference(StyleProperty, "VisuTextBoxStyle");
         _txtName.TextChanged += (_, _) => UpdatePreview();
         nameRow.Children.Add(MakeLabel(T("MatCard.Name") + ":"));
         nameRow.Children.Add(_txtName);
         panel.Children.Add(nameRow);
 
-        var priceRow = new WrapPanel { Margin = new Thickness(0, 4, 0, 4) };
+        var priceRow = new WrapPanel { Margin = new Thickness(0, 1, 0, 1) };
         _txtPrice.SetResourceReference(StyleProperty, "VisuTextBoxStyle");
         _txtPrice.TextChanged += (_, _) => UpdatePreview();
         priceRow.Children.Add(MakeLabel(T("Invoice.Col.SalePrice") + ":"));
         priceRow.Children.Add(_txtPrice);
         panel.Children.Add(priceRow);
 
-        var codeRow = new WrapPanel { Margin = new Thickness(0, 4, 0, 4) };
+        var codeRow = new WrapPanel { Margin = new Thickness(0, 1, 0, 1) };
         _txtCode.SetResourceReference(StyleProperty, "VisuTextBoxStyle");
         _txtCode.TextChanged += (_, _) => UpdatePreview();
         codeRow.Children.Add(MakeLabel(T("BarcodeTool.Value") + ":"));
@@ -776,7 +776,7 @@ public sealed class BcdDesWin : BaseWin
             if (dialog.ShowDialog() != true)
                 return;
 
-            dialog.PrintVisual(LabelDesignRenderer.BuildVisual(design, SampleValues()), Title);
+            ShouTech.App.Services.PrintSetSvc.PrintElement(dialog, LabelDesignRenderer.BuildVisual(design, SampleValues()), Title);
         }
         catch (Exception ex)
         {
@@ -1434,8 +1434,10 @@ public sealed class BcdDesWin : BaseWin
         var block = new TextBlock
         {
             Text = text,
+            Width = 120,
+            TextWrapping = TextWrapping.Wrap,
             VerticalAlignment = VerticalAlignment.Center,
-            Margin = new Thickness(0, 0, 6, 0)
+            Margin = new Thickness(0, 1, 6, 1)
         };
         block.SetResourceReference(TextBlock.ForegroundProperty, "TextPrimary");
         return block;

@@ -521,7 +521,7 @@ namespace ShouTech.App.Common
             page.Arrange(new Rect(new Point(0, 0), page.DesiredSize));
             try
             {
-                dialog.PrintVisual(page, jobTitle);
+                ShouTech.App.Services.PrintSetSvc.PrintElement(dialog, page, jobTitle);
                 return true;
             }
             catch (Exception ex)
@@ -660,7 +660,7 @@ namespace ShouTech.App.Common
 
             try
             {
-                dialog.PrintVisual(label, jobTitle);
+                ShouTech.App.Services.PrintSetSvc.PrintElement(dialog, label, jobTitle);
                 return true;
             }
             catch (Exception ex)
@@ -720,7 +720,7 @@ namespace ShouTech.App.Common
 
             try
             {
-                dialog.PrintVisual(page, jobTitle);
+                ShouTech.App.Services.PrintSetSvc.PrintElement(dialog, page, jobTitle);
                 return true;
             }
             catch (Exception ex)
