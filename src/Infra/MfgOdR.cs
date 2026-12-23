@@ -1461,7 +1461,7 @@ public sealed class MfgOrderRepository : IMfgOrderRepository
     private void RequireWarehouse(DbConnection connection, DbTransaction transaction, string companyId, string code)
     {
         using var command = CreateCommand(connection, transaction,
-            $"SELECT COUNT(*) FROM warehouses WHERE company_id = @company AND (CAST(warehouse_code AS TEXT) = @code OR CAST(warehouse_id AS TEXT) = @code) AND {NotDeleted}");
+            $"SELECT COUNT(*) FROM warehouses WHERE company_id = @company AND (CAST(warehouse_code AS TEXT) = @code OR CAST(warehouse_id AS TEXT) = @code) AND is_deleted = 0");
         Add(command, "@company", companyId.Trim());
         Add(command, "@code", code.Trim());
         if (Convert.ToInt64(command.ExecuteScalar(), CultureInfo.InvariantCulture) == 0)
@@ -1896,7 +1896,7 @@ public sealed class MfgOrderRepository : IMfgOrderRepository
         if (code is not null && long.TryParse(code, NumberStyles.Integer, CultureInfo.InvariantCulture, out var asId))
         {
             await using var byId = CreateCommand(connection, transaction,
-                $"SELECT warehouse_id FROM warehouses WHERE company_id = @company AND warehouse_id = @id AND {NotDeleted} LIMIT 1");
+                $"SELECT warehouse_id FROM warehouses WHERE company_id = @company AND warehouse_id = @id AND is_deleted = 0 LIMIT 1");
             Add(byId, "@company", companyId.Trim());
             Add(byId, "@id", asId);
             var value = await byId.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false);
@@ -1906,7 +1906,7 @@ public sealed class MfgOrderRepository : IMfgOrderRepository
         if (code is not null)
         {
             await using var byCode = CreateCommand(connection, transaction,
-                $"SELECT warehouse_id FROM warehouses WHERE company_id = @company AND CAST(warehouse_code AS TEXT) = @code AND {NotDeleted} ORDER BY warehouse_id LIMIT 1");
+                $"SELECT warehouse_id FROM warehouses WHERE company_id = @company AND CAST(warehouse_code AS TEXT) = @code AND is_deleted = 0 ORDER BY warehouse_id LIMIT 1");
             Add(byCode, "@company", companyId.Trim());
             Add(byCode, "@code", code);
             var value = await byCode.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false);
@@ -1915,7 +1915,7 @@ public sealed class MfgOrderRepository : IMfgOrderRepository
         }
         // Fallback: first live warehouse of the company (StkPost default pattern).
         await using var first = CreateCommand(connection, transaction,
-            $"SELECT warehouse_id FROM warehouses WHERE company_id = @company AND {NotDeleted} ORDER BY warehouse_id LIMIT 1");
+            $"SELECT warehouse_id FROM warehouses WHERE company_id = @company AND is_deleted = 0 ORDER BY warehouse_id LIMIT 1");
         Add(first, "@company", companyId.Trim());
         var fallback = await first.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false);
         if (fallback is not null and not DBNull)

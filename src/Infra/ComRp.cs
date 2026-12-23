@@ -45,6 +45,9 @@ public sealed class CommRepository : ICommRepository
 
     private bool IsPg => _provider == "PostgreSQL";
     private string NotDeleted => IsPg ? "is_deleted = false" : "is_deleted = 0";
+    // sales_documents.is_deleted is INTEGER on both providers
+    // (sales_reps flags are BOOLEAN on PostgreSQL: first CREATE wins).
+    private string NotDeletedInt => "is_deleted = 0";
     private string NowExpr => IsPg ? "now()" : "datetime('now')";
     private object Truth(bool value) => IsPg ? value : (value ? 1 : 0);
 
@@ -1050,7 +1053,7 @@ public sealed class CommRepository : ICommRepository
             : string.Empty;
         await using var command = CreateCommand(connection, transaction, $"""
             SELECT doc_id FROM sales_documents
-            WHERE doc_kind = 'SRT' AND status = 'Posted' AND original_doc_id = @doc AND {NotDeleted}
+            WHERE doc_kind = 'SRT' AND status = 'Posted' AND original_doc_id = @doc AND {NotDeletedInt}
               {reversedGuard}
             ORDER BY doc_id
             """);
@@ -1247,7 +1250,7 @@ public sealed class CommRepository : ICommRepository
                    COALESCE(subtotal, 0), COALESCE(discount_amount, 0), COALESCE(extra_amount, 0),
                    COALESCE(currency_code, ''), COALESCE(exchange_rate, 0)
             FROM sales_documents
-            WHERE doc_id = @id AND {NotDeleted}
+            WHERE doc_id = @id AND {NotDeletedInt}
             """);
         Add(command, "@id", docId);
         await using var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);

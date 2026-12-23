@@ -456,7 +456,7 @@ public static class InvRepo
             WHERE r.company_code = $company
               AND s.tax_enabled = {activeValue}
               AND r.is_active = {activeValue}
-              AND COALESCE(r.is_withholding, 0) = 0
+              AND {(DatabaseRuntime.IsPostgreSql() ? "COALESCE(r.is_withholding, FALSE) = FALSE" : "COALESCE(r.is_withholding, 0) = 0")}
               AND COALESCE(r.program_code, 'DEFAULT') = $program
               AND r.country_code = CASE WHEN COALESCE(p.country_code, '') = '' THEN s.country_code ELSE p.country_code END
               AND COALESCE(r.data_status, 'USER_CONFIGURED') IN ('USER_CONFIGURED', 'VERIFIED', 'APPROVED')
@@ -702,7 +702,7 @@ public static class InvRepo
                         (company_id, doc_kind, doc_no, doc_date, party_id, party_code, party_name, warehouse_id,
                          warehouse_name, currency_code, exchange_rate, subtotal, discount_amount, extra_amount,
                          tax_amount, grand_total, paid_amount, status, tax_code, tax_rate, notes,
-                         payment_method, receipt_no, reference_no, branch_name, sales_rep_name, cost_center,
+                         payment_method, receipt_no, reference_no, supplier_credit_note_ref, branch_name, sales_rep_name, cost_center,
                          party_account_name, goods_account_name,
                          original_doc_id, original_doc_kind, original_doc_no, journal_doc_no,
                          target_warehouse_id, target_warehouse_name, valid_till,
@@ -2183,7 +2183,7 @@ public static class InvRepo
         long originDocId, long partyId, decimal effectiveRate, string userId)
     {
         var provider = DatabaseRuntime.IsPostgreSql() ? "PostgreSQL" : "SQLite";
-        var notDeleted = provider == "PostgreSQL" ? "is_deleted = FALSE" : "is_deleted = 0";
+        var notDeleted = "is_deleted = 0";
 
         string originCompanyKey;
         string originDocNo;
@@ -2295,7 +2295,7 @@ public static class InvRepo
         if (refundCollected <= 0m) return;
 
         var provider = DatabaseRuntime.IsPostgreSql() ? "PostgreSQL" : "SQLite";
-        var notDeleted = provider == "PostgreSQL" ? "is_deleted = FALSE" : "is_deleted = 0";
+        var notDeleted = "is_deleted = 0";
         decimal originalPaid;
         using (var original = connection.CreateCommand())
         {
@@ -2737,7 +2737,7 @@ public static class InvRepo
                      amount, reference, gl_account_code, commission_amount,
                      commission_account_code, is_deleted, created_by)
                 VALUES ($id, $company, $doc, $kind, $line, $method, $mkind,
-                        $amount, $ref, $gl, $comm, $commAcc, 0, $user);
+                        $amount, $ref, $gl, $comm, $commAcc, FALSE, $user);
                 """;
             Add(cmd, "$id", Guid.NewGuid().ToString("D"));
             Add(cmd, "$company", Company);
@@ -3666,7 +3666,7 @@ public static class InvRepo
         var order = (last || (offset < 0 && !first)) ? "DESC" : "ASC";
         var comparison = offset < 0 ? "<" : ">";
         var skip = first || last ? 0 : Math.Abs(offset) - 1;
-        var notDeleted = DatabaseRuntime.IsPostgreSql() ? "is_deleted = FALSE" : "is_deleted = 0";
+        var notDeleted = "is_deleted = 0";
         using var connection = Open(connectionString);
         var companyGuid = ResolveCompanyGuidOrNull(connection, null)?.ToString("D") ?? Company;
         using var cmd = connection.CreateCommand();
@@ -3739,7 +3739,7 @@ public static class InvRepo
         using var connection = Open(connectionString);
         var guidKey = ResolveCompanyGuidOrNull(connection, null)?.ToString("D") ?? Company;
         using var command = connection.CreateCommand();
-        var notDeleted = DatabaseRuntime.IsPostgreSql() ? "is_deleted = FALSE" : "is_deleted = 0";
+        var notDeleted = "is_deleted = 0";
         command.CommandText = $"""
             SELECT doc_id
             FROM {table}
@@ -3779,7 +3779,7 @@ public static class InvRepo
         {
             var guidKey = ResolveCompanyGuidOrNull(connection, null)?.ToString("D") ?? Company;
             using var command = connection.CreateCommand();
-            var notDeleted = DatabaseRuntime.IsPostgreSql() ? "is_deleted = FALSE" : "is_deleted = 0";
+            var notDeleted = "is_deleted = 0";
             command.CommandText = $"""
                 SELECT doc_id
                 FROM {table}
@@ -3812,7 +3812,7 @@ public static class InvRepo
             ?? throw new InvalidOperationException("No database connection.");
         using var connection = Open(connectionString);
         var guidKey = ResolveCompanyGuidOrNull(connection, null)?.ToString("D") ?? Company;
-        var notDeleted = DatabaseRuntime.IsPostgreSql() ? "header.is_deleted = FALSE" : "header.is_deleted = 0";
+        var notDeleted = "header.is_deleted = 0";
         using var command = connection.CreateCommand();
         command.CommandText = $"""
             SELECT line.line_no, COALESCE(SUM(line.qty), 0)
@@ -3847,7 +3847,7 @@ public static class InvRepo
             ?? throw new InvalidOperationException("No database connection.");
         using var connection = Open(connectionString);
         var guidKey = ResolveCompanyGuidOrNull(connection, null)?.ToString("D") ?? Company;
-        var notDeleted = DatabaseRuntime.IsPostgreSql() ? "returned.is_deleted = FALSE" : "returned.is_deleted = 0";
+        var notDeleted = "returned.is_deleted = 0";
         using var command = connection.CreateCommand();
         command.CommandText = $"""
             SELECT source.line_no, COALESCE(SUM(allocation.returned_qty), 0)
@@ -3896,7 +3896,7 @@ public static class InvRepo
 
         var headerTable = returnKind.IsSales() ? "sales_documents" : "purchase_documents";
         var lineTable = returnKind.IsSales() ? "sales_document_lines" : "purchase_document_lines";
-        var notDeleted = DatabaseRuntime.IsPostgreSql() ? "is_deleted = FALSE" : "is_deleted = 0";
+        var notDeleted = "is_deleted = 0";
         var connectionString = DatabaseRuntime.GetConnectionString()
             ?? throw new InvalidOperationException("No database connection.");
         using var connection = Open(connectionString);
@@ -4682,6 +4682,7 @@ public static class InvRepo
         var provider = DatabaseRuntime.IsPostgreSql() ? "PostgreSQL" : "SQLite";
         var isPg = DatabaseRuntime.IsPostgreSql();
         var notDeleted = isPg ? "is_deleted = FALSE" : "is_deleted = 0";
+        var docNotDeleted = "is_deleted = 0";
         var originalCode = original.KindCode;
         var reversalCode = new InvDoc { Kind = reversalKind }.KindCode;
         var isReceiptOriginal = originalKind is InvDocKind.StockIn or InvDocKind.OpeningStock;
@@ -4710,7 +4711,7 @@ public static class InvRepo
             if (Count($"""
                     SELECT COUNT(*) FROM purchase_documents
                     WHERE doc_id=$id AND (company_id=$company OR company_id=$guid)
-                      AND doc_kind=$code AND status='Posted' AND {notDeleted}
+                      AND doc_kind=$code AND status='Posted' AND {docNotDeleted}
                     """,
                     ("$id", originalDocId), ("$company", company),
                     ("$guid", guidKey), ("$code", originalCode)) != 1)
@@ -4964,7 +4965,7 @@ public static class InvRepo
                     if (Count($"""
                             SELECT COUNT(*) FROM warehouses
                             WHERE company_id=$company AND warehouse_id=$wh
-                              AND {notDeleted} AND {(isPg ? "is_active = TRUE" : "is_active = 1")}
+                              AND {docNotDeleted} AND is_active = 1
                             """,
                             ("$company", company), ("$wh", warehouseId)) != 1)
                         throw new AppError(ErrorCodes.StockDocumentReversalBlocked,
@@ -5082,7 +5083,7 @@ public static class InvRepo
                      $pacc, $gacc,
                      $origId, $origKind, $origNo, $jrn,
                      $twh, $twhname, $validTill,
-                     $user, $user, {(isPg ? "NOW()" : "datetime('now')")}, {(isPg ? "FALSE" : "0")}{w6Values}{taxProgramValues})
+                     $user, $user, {(isPg ? "NOW()" : "datetime('now')")}, 0{w6Values}{taxProgramValues})
                     {(isPg ? "RETURNING doc_id" : "; SELECT last_insert_rowid();")};
                     """;
                 BindHeader(cmd, reversal);
@@ -5297,7 +5298,7 @@ public static class InvRepo
         var documentCompany = PartyLedger.ColumnExists(
                 connection, tx, provider, "payment_allocations", "document_company_id")
             ? "COALESCE(a.document_company_id, a.company_id)" : "a.company_id";
-        var notDeleted = provider == "PostgreSQL" ? "d.is_deleted = FALSE" : "d.is_deleted = 0";
+        var notDeleted = "d.is_deleted = 0";
         using var cmd = connection.CreateCommand();
         cmd.Transaction = tx;
         cmd.CommandText = $"""
@@ -5484,7 +5485,7 @@ public static class InvRepo
         if (allocations.Count == 0 && remainder <= 0.005m)
             return;
         var provider = DatabaseRuntime.IsPostgreSql() ? "PostgreSQL" : "SQLite";
-        var notDeleted = provider == "PostgreSQL" ? "is_deleted = FALSE" : "is_deleted = 0";
+        var notDeleted = "is_deleted = 0";
         var hasDocumentCompany = PartyLedger.ColumnExists(
             connection, tx, provider, "payment_allocations", "document_company_id");
 
@@ -5833,11 +5834,6 @@ public static class InvRepo
                 UPDATE {headerTable} SET paid_amount=0
                 WHERE doc_id=$id AND company_id=$company AND is_deleted=0;
                 """;
-            if (DatabaseRuntime.IsPostgreSql())
-                upd.CommandText = $"""
-                    UPDATE {headerTable} SET paid_amount=0
-                    WHERE doc_id=$id AND company_id=$company AND is_deleted=FALSE;
-                    """;
             Add(upd, "$id", original.DocId);
             Add(upd, "$company", Company);
             upd.ExecuteNonQuery();
@@ -7733,7 +7729,7 @@ public static class InvRepo
         if (!PartyLedger.TableExists(connection, transaction, provider, "purchase_return_line_allocations"))
             throw new InvalidOperationException("Purchase-return lineage schema is missing. Apply database migration 080 before posting a purchase return.");
 
-        var notDeleted = provider == "PostgreSQL" ? "is_deleted = FALSE" : "is_deleted = 0";
+        var notDeleted = "is_deleted = 0";
         string sourceCompany;
         string originalDocNo;
         long? originalPartyId;
@@ -7951,7 +7947,7 @@ public static class InvRepo
             InvDocKind.PosSale => "POS",
             _ => throw new InvalidOperationException("Unsupported sales-return source document kind.")
         };
-        var notDeleted = DatabaseRuntime.IsPostgreSql() ? "is_deleted = FALSE" : "is_deleted = 0";
+        var notDeleted = "is_deleted = 0";
 
         string originalDocNo;
         long? originalPartyId;
@@ -8225,7 +8221,7 @@ public static class InvRepo
     {
         if (returnDoc.OriginalDocId is not long deliveryId || deliveryId <= 0)
             throw new InvalidOperationException("A delivery-sourced return must reference its source delivery.");
-        var notDeleted = DatabaseRuntime.IsPostgreSql() ? "is_deleted = FALSE" : "is_deleted = 0";
+        var notDeleted = "is_deleted = 0";
 
         string deliveryDocNo;
         long? deliveryPartyId;

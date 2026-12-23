@@ -340,8 +340,9 @@ public sealed class QualityRepository : IQualityRepository
                 updated_by = @user, updated_at = {NowExpr}
             WHERE company_id = @c AND item_id = @m AND {NotDeleted}
             """);
-        // items flag columns are INTEGER on both providers (013/015).
-        Add(command, "@qc", qualityCheckRequired ? 1 : 0);
+        // quality_check_required is BOOLEAN on PostgreSQL;
+        // qc_outgoing_required is INTEGER on both providers.
+        Add(command, "@qc", qualityCheckRequired);
         Add(command, "@out", outgoingRequired ? 1 : 0);
         // The template columns are TEXT on both providers (they must
         // hold the SQLite Guid text and are informational on PG, where

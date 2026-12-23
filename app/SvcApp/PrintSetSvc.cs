@@ -182,7 +182,7 @@ public static class PrintSetSvc
         using var command = connection.CreateCommand();
         command.CommandText = """
             SELECT logo_data, logo_media_type FROM companies
-            WHERE company_code = @company AND COALESCE(is_deleted, 0) = 0;
+            WHERE company_code = @company AND COALESCE(is_deleted, FALSE) = FALSE;
             """;
         Add(command, "@company", company);
         using var reader = command.ExecuteReader();
@@ -199,7 +199,7 @@ public static class PrintSetSvc
         using var command = connection.CreateCommand();
         command.CommandText = """
             UPDATE companies SET logo_data = @data, logo_media_type = @media
-            WHERE company_code = @company AND COALESCE(is_deleted, 0) = 0;
+            WHERE company_code = @company AND COALESCE(is_deleted, FALSE) = FALSE;
             """;
         Add(command, "@data", data);
         Add(command, "@media", mediaType);
@@ -215,7 +215,7 @@ public static class PrintSetSvc
         using var command = connection.CreateCommand();
         command.CommandText = """
             UPDATE companies SET logo_data = NULL, logo_media_type = NULL
-            WHERE company_code = @company AND COALESCE(is_deleted, 0) = 0;
+            WHERE company_code = @company AND COALESCE(is_deleted, FALSE) = FALSE;
             """;
         Add(command, "@company", company);
         command.ExecuteNonQuery();

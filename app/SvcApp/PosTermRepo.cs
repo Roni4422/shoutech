@@ -58,7 +58,7 @@ public static class PosTermRepo
             SELECT id, code, name_en, COALESCE(name_ar, ''), warehouse_code,
                    cash_account_code, bank_account_code, drawer_name, printer_name,
                    default_customer_code, price_level, permitted_users,
-                   COALESCE(is_active, 1),
+                   COALESCE(is_active, TRUE),
                    sales_doc_kind, closing_account_code, currency_code,
                    customer_group_code, sale_design_name, return_design_name, gift_design_name,
                    CASE WHEN entry_password_hash IS NOT NULL AND entry_password_hash <> '' THEN 1 ELSE 0 END,
@@ -66,7 +66,7 @@ public static class PosTermRepo
                    protection_enabled, protection_auto_lock_minutes
             FROM pos_terminals
             WHERE company_id = @company
-              AND COALESCE(is_deleted, 0) = 0
+              AND COALESCE(is_deleted, FALSE) = FALSE
             ORDER BY code;
             """;
         Add(command, "@company", company);
@@ -87,7 +87,7 @@ public static class PosTermRepo
             SELECT id, code, name_en, COALESCE(name_ar, ''), warehouse_code,
                    cash_account_code, bank_account_code, drawer_name, printer_name,
                    default_customer_code, price_level, permitted_users,
-                   COALESCE(is_active, 1),
+                   COALESCE(is_active, TRUE),
                    sales_doc_kind, closing_account_code, currency_code,
                    customer_group_code, sale_design_name, return_design_name, gift_design_name,
                    CASE WHEN entry_password_hash IS NOT NULL AND entry_password_hash <> '' THEN 1 ELSE 0 END,
@@ -96,7 +96,7 @@ public static class PosTermRepo
             FROM pos_terminals
             WHERE company_id = @company
               AND code = @code
-              AND COALESCE(is_deleted, 0) = 0
+              AND COALESCE(is_deleted, FALSE) = FALSE
             LIMIT 1;
             """;
         Add(command, "@company", company);
@@ -132,7 +132,7 @@ public static class PosTermRepo
                      @salesKind, @closingAccount, @currency,
                      @custGroup, @saleDesign, @returnDesign, @giftDesign,
                      @returnKind, @exchangeKind, @protection, @autoLock,
-                     @active, 0, @user, CURRENT_TIMESTAMP, @user, CURRENT_TIMESTAMP);
+                     @active, FALSE, @user, CURRENT_TIMESTAMP, @user, CURRENT_TIMESTAMP);
                 """;
             Add(command, "@id", id);
             Bind(command, value, company, user);
@@ -155,7 +155,7 @@ public static class PosTermRepo
                 protection_enabled = @protection,
                 protection_auto_lock_minutes = @autoLock,
                 updated_by = @user, updated_at = CURRENT_TIMESTAMP
-            WHERE company_id = @company AND id = @id AND COALESCE(is_deleted, 0) = 0;
+            WHERE company_id = @company AND id = @id AND COALESCE(is_deleted, FALSE) = FALSE;
             """;
         Add(command, "@id", value.Id);
         Bind(command, value, company, user);
@@ -185,7 +185,7 @@ public static class PosTermRepo
                 SELECT code, entry_password_hash, entry_password_salt
                 FROM pos_terminals
                 WHERE company_id = @company AND id <> @id
-                  AND COALESCE(is_deleted, 0) = 0
+                  AND COALESCE(is_deleted, FALSE) = FALSE
                   AND entry_password_hash IS NOT NULL AND entry_password_hash <> '';
                 """;
             Add(command, "@company", company);
@@ -243,7 +243,7 @@ public static class PosTermRepo
             UPDATE pos_terminals
             SET entry_password_hash = @hash, entry_password_salt = @salt,
                 updated_by = @user, updated_at = CURRENT_TIMESTAMP
-            WHERE company_id = @company AND id = @id AND COALESCE(is_deleted, 0) = 0;
+            WHERE company_id = @company AND id = @id AND COALESCE(is_deleted, FALSE) = FALSE;
             """;
         Add(update, "@hash", created.Hash);
         Add(update, "@salt", created.Salt);
@@ -265,7 +265,7 @@ public static class PosTermRepo
             UPDATE pos_terminals
             SET entry_password_hash = NULL, entry_password_salt = NULL,
                 updated_by = @user, updated_at = CURRENT_TIMESTAMP
-            WHERE company_id = @company AND id = @id AND COALESCE(is_deleted, 0) = 0;
+            WHERE company_id = @company AND id = @id AND COALESCE(is_deleted, FALSE) = FALSE;
             """;
         Add(command, "@user", user);
         Add(command, "@company", company);
@@ -288,8 +288,8 @@ public static class PosTermRepo
             SELECT code, permitted_users, entry_password_hash, entry_password_salt
             FROM pos_terminals
             WHERE company_id = @company
-              AND COALESCE(is_deleted, 0) = 0
-              AND COALESCE(is_active, 1) <> 0
+              AND COALESCE(is_deleted, FALSE) = FALSE
+              AND COALESCE(is_active, TRUE) = TRUE
               AND entry_password_hash IS NOT NULL AND entry_password_hash <> ''
             ORDER BY code;
             """;
@@ -324,8 +324,8 @@ public static class PosTermRepo
             SELECT code, permitted_users, entry_password_hash, entry_password_salt
             FROM pos_terminals
             WHERE company_id = @company
-              AND COALESCE(is_deleted, 0) = 0
-              AND COALESCE(is_active, 1) <> 0
+              AND COALESCE(is_deleted, FALSE) = FALSE
+              AND COALESCE(is_active, TRUE) = TRUE
               AND entry_password_hash IS NOT NULL AND entry_password_hash <> ''
             ORDER BY code;
             """;
@@ -366,8 +366,8 @@ public static class PosTermRepo
             SELECT entry_password_hash, entry_password_salt
             FROM pos_terminals
             WHERE company_id = @company
-              AND COALESCE(is_deleted, 0) = 0
-              AND COALESCE(is_active, 1) <> 0
+              AND COALESCE(is_deleted, FALSE) = FALSE
+              AND COALESCE(is_active, TRUE) = TRUE
               AND entry_password_hash IS NOT NULL AND entry_password_hash <> '';
             """;
         Add(command, "@company", company);
@@ -389,8 +389,8 @@ public static class PosTermRepo
         using var connection = OpenConnection();
         using var command = connection.CreateCommand();
         command.CommandText = """
-            UPDATE pos_terminals SET is_deleted = 1, updated_by = @user, updated_at = CURRENT_TIMESTAMP
-            WHERE company_id = @company AND id = @id AND COALESCE(is_deleted, 0) = 0;
+            UPDATE pos_terminals SET is_deleted = TRUE, updated_by = @user, updated_at = CURRENT_TIMESTAMP
+            WHERE company_id = @company AND id = @id AND COALESCE(is_deleted, FALSE) = FALSE;
             """;
         Add(command, "@company", company);
         Add(command, "@id", id);
@@ -457,7 +457,7 @@ public static class PosTermRepo
             FROM party_groups
             WHERE company_id = @company
               AND kind = 'C'
-              AND COALESCE(is_deleted, 0) = 0
+              AND COALESCE(is_deleted, FALSE) = FALSE
             ORDER BY code;
             """;
         Add(command, "@company", company);
@@ -483,7 +483,7 @@ public static class PosTermRepo
             WHERE p.company_id = @company
               AND p.code = @code
               AND p.kind = 'C'
-              AND COALESCE(p.is_deleted, 0) = 0
+              AND COALESCE(p.is_deleted, FALSE) = FALSE
             LIMIT 1;
             """;
         Add(command, "@company", company);
@@ -519,7 +519,7 @@ public static class PosTermRepo
         command.CommandText = """
             SELECT item_code FROM pos_terminal_items
             WHERE company_id = @company AND terminal_code = @terminal
-              AND COALESCE(is_deleted, 0) = 0
+              AND COALESCE(is_deleted, FALSE) = FALSE
             ORDER BY sort_order, item_code;
             """;
         Add(command, "@company", company);
@@ -543,9 +543,9 @@ public static class PosTermRepo
             clear.Transaction = tx;
             clear.CommandText = """
                 UPDATE pos_terminal_items
-                SET is_deleted = 1, updated_by = @user, updated_at = CURRENT_TIMESTAMP
+                SET is_deleted = TRUE, updated_by = @user, updated_at = CURRENT_TIMESTAMP
                 WHERE company_id = @company AND terminal_code = @terminal
-                  AND COALESCE(is_deleted, 0) = 0;
+                  AND COALESCE(is_deleted, FALSE) = FALSE;
                 """;
             Add(clear, "@company", company);
             Add(clear, "@terminal", terminalCode.Trim());
@@ -564,7 +564,7 @@ public static class PosTermRepo
                 INSERT INTO pos_terminal_items
                     (id, company_id, terminal_code, item_code, sort_order,
                      is_deleted, created_by, updated_by, updated_at)
-                VALUES (@id, @company, @terminal, @item, @order, 0, @user, @user, CURRENT_TIMESTAMP);
+                VALUES (@id, @company, @terminal, @item, @order, FALSE, @user, @user, CURRENT_TIMESTAMP);
                 """;
             Add(insert, "@id", Guid.NewGuid().ToString("D"));
             Add(insert, "@company", company);
@@ -628,9 +628,9 @@ public static class PosTermRepo
         Add(command, "@giftDesign", NullIfBlank(value.GiftDesignName));
         Add(command, "@returnKind", NullIfBlank(value.ReturnDocKind));
         Add(command, "@exchangeKind", NullIfBlank(value.ExchangeDocKind));
-        Add(command, "@protection", value.ProtectionEnabled ? 1 : 0);
+        Add(command, "@protection", value.ProtectionEnabled);
         Add(command, "@autoLock", Math.Clamp(value.ProtectionAutoLockMinutes, 0, 480));
-        Add(command, "@active", value.IsActive ? 1 : 0);
+        Add(command, "@active", value.IsActive);
         Add(command, "@user", user);
     }
 

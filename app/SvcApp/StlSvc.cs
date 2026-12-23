@@ -589,8 +589,8 @@ public static class StlSvc
         cmd.CommandText = $"""
             SELECT COUNT(*) FROM warehouses
             WHERE company_id=$company AND warehouse_id=$id
-              AND {NotDeleted}
-              AND {(IsPg ? "is_active = TRUE" : "CAST(is_active AS TEXT) IN ('1', 'true', 'True')")};
+              AND is_deleted = 0
+              AND is_active = 1;
             """;
         Add(cmd, "$company", company);
         Add(cmd, "$id", warehouseId);

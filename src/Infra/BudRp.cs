@@ -144,7 +144,7 @@ public sealed class BudgetRepository : IBudgetRepository
             ? "is_active = true AND is_deleted = false AND is_postable = true"
             : "is_active = 1 AND is_deleted = 0 AND is_postable = 1";
         var hasBudgetFlag = PartyLedger.ColumnExists(connection, null, _provider, "chart_of_accounts", "budget");
-        var flagExpr = hasBudgetFlag ? "COALESCE(budget, 0)" : "0";
+        var flagExpr = hasBudgetFlag ? "COALESCE(budget, FALSE)" : "0";
         await using var command = CreateCommand(connection, null,
             $"""
             SELECT account_id, account_code, account_name, {flagExpr}

@@ -332,7 +332,7 @@ public static class CardStore
             using var cmd = connection.CreateCommand();
             cmd.CommandText = """
                 SELECT item_id, name FROM items
-                WHERE company_id=$c AND code=$code AND is_deleted=0
+                WHERE company_id=$c AND code=$code AND is_deleted=FALSE
                 LIMIT 1;
                 """;
             Add(cmd, "$c", Company());
@@ -400,32 +400,38 @@ public static class CardStore
     /// <summary>One lookup choice: the stored code plus its display name.</summary>
     public sealed record LookupRec(string Code, string Name, string SearchText = "");
 
-    private static string LookupNotDeleted => DatabaseRuntime.IsPostgreSql() ? "is_deleted = FALSE" : "is_deleted = 0";
-    private static string LookupActive => DatabaseRuntime.IsPostgreSql() ? "is_active = TRUE" : "is_active = 1";
+    // Lookup helpers serve both INTEGER-flag tables (currencies,
+    // sales_reps, warehouses) and BOOLEAN-flag tables (cost_centers,
+    // chart_of_accounts, payment_methods) on PostgreSQL, so they use
+    // the provider/type-neutral CAST form that is valid for both.
+    private static string LookupNotDeleted(string alias = "")
+        => $"CAST({alias}is_deleted AS TEXT) IN ('0', 'false')";
+    private static string LookupActive(string alias = "")
+        => $"CAST({alias}is_active AS TEXT) IN ('1', 'true')";
 
     /// <summary>Active currencies of the company (currencies, migration 050).</summary>
     public static IReadOnlyList<LookupRec> LoadCurrencies()
         => LoadLookup(
-            $"SELECT code, name_en, name_ar, symbol FROM currencies WHERE company_id=$c AND {LookupNotDeleted} AND {LookupActive} ORDER BY code;",
+            $"SELECT code, name_en, name_ar, symbol FROM currencies WHERE company_id=$c AND {LookupNotDeleted()} AND {LookupActive()} ORDER BY code;",
             "LoadCurrencies");
 
     /// <summary>Active sales reps of the company (sales_reps, migration 050).</summary>
     public static IReadOnlyList<LookupRec> LoadSalesReps()
         => LoadLookup(
-            $"SELECT code, name_en, name_ar, phone FROM sales_reps WHERE company_id=$c AND {LookupNotDeleted} AND {LookupActive} ORDER BY code;",
+            $"SELECT code, name_en, name_ar, phone FROM sales_reps WHERE company_id=$c AND {LookupNotDeleted()} AND {LookupActive()} ORDER BY code;",
             "LoadSalesReps");
 
     /// <summary>Active cost centers of the company (cost_centers, migration 031).</summary>
     public static IReadOnlyList<LookupRec> LoadCostCenters()
         => LoadLookup(
-            $"SELECT code, name_en, name_ar, notes FROM cost_centers WHERE company_id=$c AND {LookupNotDeleted} AND {LookupActive} ORDER BY code;",
+            $"SELECT code, name_en, name_ar, notes FROM cost_centers WHERE company_id=$c AND {LookupNotDeleted()} AND {LookupActive()} ORDER BY code;",
             "LoadCostCenters");
 
     /// <summary>Active warehouses of the company (warehouses); the code is
     /// the numeric warehouse_code text the resolver accepts.</summary>
     public static IReadOnlyList<LookupRec> LoadWarehouseLookup()
         => LoadLookup(
-            $"SELECT CAST(warehouse_code AS TEXT), warehouse_name_en, warehouse_name_ar, warehouse_code FROM warehouses WHERE company_id=$c AND {LookupNotDeleted} AND {LookupActive} ORDER BY warehouse_code;",
+            $"SELECT CAST(warehouse_code AS TEXT), warehouse_name_en, warehouse_name_ar, warehouse_code FROM warehouses WHERE company_id=$c AND {LookupNotDeleted()} AND {LookupActive()} ORDER BY warehouse_code;",
             "LoadWarehouseLookup");
 
     /// <summary>Postable, active chart accounts of the company
@@ -440,7 +446,7 @@ public static class CardStore
             SELECT a.account_code, a.account_name, a.name_ar, a.account_type
             FROM chart_of_accounts a
             JOIN companies c ON CAST(c.company_id AS TEXT) = CAST(a.company_id AS TEXT)
-            WHERE c.company_code = $c AND a.{LookupNotDeleted} AND a.{LookupActive} AND a.{postable}
+            WHERE c.company_code = $c AND {LookupNotDeleted("a.")} AND {LookupActive("a.")} AND a.{postable}
             ORDER BY a.account_code;
             """,
             "LoadAccounts");
@@ -530,7 +536,7 @@ public static class CardStore
                 using var cmd = connection.CreateCommand();
                 cmd.CommandText = $"""
                     SELECT DISTINCT kind FROM payment_methods
-                    WHERE company_id IN ('', $c) AND {LookupNotDeleted} AND {LookupActive};
+                    WHERE company_id IN ('', $c) AND {LookupNotDeleted()} AND {LookupActive()};
                     """;
                 Add(cmd, "$c", Company());
                 using var reader = cmd.ExecuteReader();
@@ -579,7 +585,7 @@ public static class CardStore
                            commission_pct, commission_cap, commission_account_code,
                            requires_reference, shortcut, pos_sort_order
                     FROM payment_methods
-                    WHERE company_id IN ('', $c) AND {LookupNotDeleted} AND {LookupActive}
+                    WHERE company_id IN ('', $c) AND {LookupNotDeleted()} AND {LookupActive()}
                     ORDER BY CASE WHEN company_id = '' THEN 0 ELSE 1 END, pos_sort_order, code;
                     """;
                 Add(cmd, "$c", Company());

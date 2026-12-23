@@ -1025,8 +1025,8 @@ public static class BatchSerialCapture
         using var cmd = connection.CreateCommand();
         cmd.Transaction = transaction;
         cmd.CommandText = $"""
-            SELECT COALESCE(has_batch, 0), COALESCE(has_lot, 0), COALESCE(has_serial, 0),
-                   COALESCE(has_expiry, 0), COALESCE(removal_strategy, 'FIFO'),
+            SELECT COALESCE(has_batch, FALSE), COALESCE(has_lot, FALSE), COALESCE(has_serial, FALSE),
+                   COALESCE(has_expiry, FALSE), COALESCE(removal_strategy, 'FIFO'),
                    COALESCE(shelf_life_days, 0), COALESCE(alert_before_expiry_days, 0)
             FROM items WHERE company_id = @c AND item_id = @m
               AND is_deleted = {(isPg ? "FALSE" : "0")} LIMIT 1
@@ -1265,8 +1265,8 @@ public sealed class BatchSerialService
         using var connection = OpenConnection();
         using var cmd = connection.CreateCommand();
         cmd.CommandText = $"""
-            SELECT COALESCE(has_batch, 0), COALESCE(has_lot, 0), COALESCE(has_serial, 0),
-                   COALESCE(has_expiry, 0), COALESCE(removal_strategy, 'FIFO'),
+            SELECT COALESCE(has_batch, FALSE), COALESCE(has_lot, FALSE), COALESCE(has_serial, FALSE),
+                   COALESCE(has_expiry, FALSE), COALESCE(removal_strategy, 'FIFO'),
                    COALESCE(shelf_life_days, 0), COALESCE(alert_before_expiry_days, 0)
             FROM items WHERE company_id = @c AND item_id = @m AND {NotDeleted} LIMIT 1
             """;
