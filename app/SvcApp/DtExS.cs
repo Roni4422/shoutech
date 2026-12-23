@@ -2928,7 +2928,7 @@ public static class DataExportSvc
         if (DatabaseRuntime.IsSqlite())
             return new SqliteConnection(connectionString);
         if (DatabaseRuntime.IsPostgreSql())
-            return new NpgsqlConnection(connectionString);
+            return new ShouTech.Infrastructure.GuardedPgConnection(connectionString);
         throw new NotSupportedException("The configured database provider cannot export tabular data.");
     }
 

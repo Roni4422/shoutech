@@ -1275,7 +1275,7 @@ public sealed class DefinitionRepository : IDefinitionRepository
     private static string FormatDate(DateOnly value) => value.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
 
     private DbConnection CreateConnection() => IsPg
-        ? new NpgsqlConnection(_connectionString)
+        ? new GuardedPgConnection(_connectionString)
         : new SqliteConnection(_connectionString);
 
     private static DbCommand CreateCommand(DbConnection connection, DbTransaction? transaction, string sql)

@@ -498,7 +498,7 @@ public static class AiSvc
             if (string.IsNullOrWhiteSpace(cs)) return;
             var isPg = DatabaseRuntime.IsPostgreSql();
             using DbConnection connection = isPg
-                ? new NpgsqlConnection(cs) : new SqliteConnection(cs);
+                ? new GuardedPgConnection(cs) : new SqliteConnection(cs);
             connection.Open();
             using var cmd = connection.CreateCommand();
             cmd.CommandText = """

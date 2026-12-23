@@ -1257,7 +1257,7 @@ namespace ShouTech.App.Views
                     throw new AppError(ErrorCodes.DatabaseFileMissing,
                         Loc.Get("CompanySelection.DatabaseFileMissing", "Company database file not found."));
 
-                await using var connection = new Microsoft.Data.Sqlite.SqliteConnection(connectionString);
+                await using var connection = new SqliteConnection(connectionString);
                 await connection.OpenAsync();
                 await using var command = connection.CreateCommand();
                 command.CommandText = "SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name='companies'";
@@ -1286,11 +1286,11 @@ namespace ShouTech.App.Views
 
                 try
                 {
-                    await using var connection = new NpgsqlConnection(recordCs);
+                    await using var connection = new ShouTech.Infrastructure.GuardedPgConnection(recordCs);
                     await connection.OpenAsync();
-                    await using var command = new NpgsqlCommand(
-                        "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = 'public' AND table_name = 'companies'",
-                        connection);
+                    await using var command = connection.CreateCommand();
+                    command.CommandText =
+                        "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = 'public' AND table_name = 'companies'";
                     var count = Convert.ToInt32(await command.ExecuteScalarAsync(), System.Globalization.CultureInfo.InvariantCulture);
                     if (count != 1)
                         throw new AppError(ErrorCodes.DatabaseNotInitialized, Loc.Get(

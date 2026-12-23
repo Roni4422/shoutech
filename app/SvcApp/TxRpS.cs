@@ -71,7 +71,7 @@ public static class TaxReportingSvc
             throw new InvalidOperationException("Tax settings are not configured for the current company.");
 
         DbConnection connection = DatabaseRuntime.IsPostgreSql()
-            ? new NpgsqlConnection(cs)
+            ? new ShouTech.Infrastructure.GuardedPgConnection(cs)
             : new SqliteConnection(DatabaseRuntime.NormalizeSqliteConnectionString(cs));
         using (connection)
         {
@@ -141,7 +141,7 @@ public static class TaxReportingSvc
             throw new InvalidOperationException("Tax settings are not configured for the current company.");
 
         DbConnection connection = DatabaseRuntime.IsPostgreSql()
-            ? new NpgsqlConnection(cs)
+            ? new ShouTech.Infrastructure.GuardedPgConnection(cs)
             : new SqliteConnection(DatabaseRuntime.NormalizeSqliteConnectionString(cs));
         using (connection)
         {
@@ -231,7 +231,7 @@ public static class TaxReportingSvc
 
         var isPg = DatabaseRuntime.IsPostgreSql();
         DbConnection connection = isPg
-            ? new NpgsqlConnection(cs)
+            ? new ShouTech.Infrastructure.GuardedPgConnection(cs)
             : new SqliteConnection(DatabaseRuntime.NormalizeSqliteConnectionString(cs));
         using (connection)
         {

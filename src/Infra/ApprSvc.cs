@@ -648,7 +648,7 @@ public static class ApprSvc
         ArgumentNullException.ThrowIfNull(work);
         var prov = GlPosting.NormalizeProvider(provider);
         await using DbConnection connection = prov == "PostgreSQL"
-            ? new NpgsqlConnection(connectionString)
+            ? new GuardedPgConnection(connectionString)
             : new SqliteConnection(connectionString);
         await connection.OpenAsync(cancellationToken).ConfigureAwait(false);
         await using var transaction = await connection.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);

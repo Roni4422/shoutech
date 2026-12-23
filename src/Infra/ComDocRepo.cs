@@ -1876,7 +1876,7 @@ public sealed class CommercialDocumentRepository : ICommercialDocumentRepository
 
     private DbConnection CreateConnection() => _provider == "SQLite"
         ? new SqliteConnection(_connectionString)
-        : new NpgsqlConnection(_connectionString);
+        : new GuardedPgConnection(_connectionString);
 
     /// <summary>
     /// Resolves the equivalence of a line's chosen unit relative to the

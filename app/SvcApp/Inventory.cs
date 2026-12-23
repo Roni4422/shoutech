@@ -225,7 +225,7 @@ public sealed class SqlInvRepo : IInvRepo
             ? throw new ArgumentException("A database connection string is required.", nameof(connectionString))
             : connectionString;
 
-    private NpgsqlConnection OpenConnection() => new(_connectionString);
+    private GuardedPgConnection OpenConnection() => new(_connectionString);
 
     public async Task<IReadOnlyList<InventoryItem>> GetItemsAsync(string? search, Guid companyId, CancellationToken ct)
     {
@@ -2411,7 +2411,7 @@ internal static class MatRepo
     private static DbConnection Open(string connectionString)
     {
         DbConnection connection = DatabaseRuntime.IsPostgreSql()
-            ? new NpgsqlConnection(connectionString)
+            ? new GuardedPgConnection(connectionString)
             : new SqliteConnection(DatabaseRuntime.NormalizeSqliteConnectionString(connectionString));
         connection.Open();
         return connection;
@@ -2452,6 +2452,9 @@ internal static class MatRepo
 			: "SELECT COUNT(*) FROM pragma_table_info('item_groups') WHERE name = 'kind'";
 		if (Convert.ToInt32(kindCheck.ExecuteScalar() ?? 0, CultureInfo.InvariantCulture) == 0)
 		{
+			// Schema provisioning on a pre-192 database: must not
+			// break opening/viewing in read-only (slice E).
+			using var system = WriteGate.SystemScope("group kind schema provisioning");
 			using var addKind = conn.CreateCommand();
 			addKind.CommandText =
 				"ALTER TABLE item_groups ADD COLUMN kind TEXT NOT NULL DEFAULT 'class'";
@@ -2598,7 +2601,12 @@ internal static class MatRepo
 			var result = ReadActiveWarehouses(conn, company);
 
 			if (result.Count == 0)
+			{
+				// Seed provisioning for a company with no warehouse
+				// yet; viewing must not fail in read-only (slice E).
+				using var system = WriteGate.SystemScope("main warehouse seed");
 				result = InsertMainWarehouse(conn, company);
+			}
 
 			return result;
 		}

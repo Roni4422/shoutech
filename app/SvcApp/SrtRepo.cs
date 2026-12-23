@@ -906,7 +906,7 @@ public static class SrtRepo
     private static DbConnection Open(string connectionString)
     {
         DbConnection connection = IsPg
-            ? new NpgsqlConnection(connectionString)
+            ? new GuardedPgConnection(connectionString)
             : new SqliteConnection(DatabaseRuntime.NormalizeSqliteConnectionString(connectionString));
         connection.Open();
         return connection;

@@ -581,7 +581,7 @@ public static class StkPost
             throw new InvalidOperationException("No connection to the current company database.");
 
         using DbConnection connection = DatabaseRuntime.IsPostgreSql()
-            ? new NpgsqlConnection(connectionString)
+            ? new GuardedPgConnection(connectionString)
             : new SqliteConnection(DatabaseRuntime.NormalizeSqliteConnectionString(connectionString));
         connection.Open();
         using DbTransaction tx = DatabaseRuntime.IsPostgreSql()
@@ -692,7 +692,7 @@ public static class StkPost
         try
         {
             using DbConnection connection = DatabaseRuntime.IsPostgreSql()
-                ? new NpgsqlConnection(connectionString)
+                ? new GuardedPgConnection(connectionString)
                 : new SqliteConnection(DatabaseRuntime.NormalizeSqliteConnectionString(connectionString));
             connection.Open();
             using DbTransaction tx = DatabaseRuntime.IsPostgreSql()
@@ -1116,7 +1116,7 @@ public static class StkPost
         try
         {
             using DbConnection connection = DatabaseRuntime.IsPostgreSql()
-                ? new NpgsqlConnection(connectionString)
+                ? new GuardedPgConnection(connectionString)
                 : new SqliteConnection(DatabaseRuntime.NormalizeSqliteConnectionString(connectionString));
             connection.Open();
             using DbTransaction tx = DatabaseRuntime.IsPostgreSql()
@@ -1220,7 +1220,7 @@ public static class StkPost
             throw new InvalidOperationException("No connection to the current company database.");
 
         using DbConnection connection = DatabaseRuntime.IsPostgreSql()
-            ? new NpgsqlConnection(connectionString)
+            ? new GuardedPgConnection(connectionString)
             : new SqliteConnection(DatabaseRuntime.NormalizeSqliteConnectionString(connectionString));
         connection.Open();
         using var command = connection.CreateCommand();

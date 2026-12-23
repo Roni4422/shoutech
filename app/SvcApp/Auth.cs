@@ -1538,6 +1538,10 @@ public sealed class AuthServ : IAuthSvc
     private static async Task RegisterSqliteSuccessAsync(
         SqliteConnection db, string userId, int failedCount, DateTime? lockedUntil, string password, string storedHash)
     {
+        // Login bookkeeping (counter reset + transparent hash
+        // upgrade) must not break sign-in in read-only license
+        // state (slice E allowlist).
+        using var system = WriteGate.SystemScope("login bookkeeping");
         var needsReset = failedCount > 0 || lockedUntil is not null;
         var needsRehash = PwdHash.NeedsRehash(storedHash);
         if (!needsReset && !needsRehash)

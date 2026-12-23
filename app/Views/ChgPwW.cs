@@ -154,7 +154,7 @@ public sealed class ChangePasswordWin : BaseWin
             return false;
         var isPg = DatabaseRuntime.IsPostgreSql();
         await using var connection = isPg
-            ? (DbConnection)new NpgsqlConnection(connectionString)
+            ? (DbConnection)new ShouTech.Infrastructure.GuardedPgConnection(connectionString)
             : new SqliteConnection(connectionString);
         await connection.OpenAsync();
 

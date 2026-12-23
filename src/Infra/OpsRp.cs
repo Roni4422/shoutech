@@ -2278,7 +2278,7 @@ public sealed class OperationsRepository : IOperationsRepository
         => string.IsNullOrWhiteSpace(value) ? string.Empty : (value.Length >= 10 ? value[..10] : value);
 
     private DbConnection CreateConnection() => IsPg
-        ? new NpgsqlConnection(_connectionString)
+        ? new GuardedPgConnection(_connectionString)
         : new SqliteConnection(_connectionString);
 
     private static DbCommand CreateCommand(DbConnection connection, DbTransaction? transaction, string sql)

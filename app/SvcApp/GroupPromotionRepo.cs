@@ -241,7 +241,7 @@ public static class GroupPromotionRepo
         if (string.IsNullOrWhiteSpace(cs))
             throw new InvalidOperationException("The active company database is not configured.");
         DbConnection connection = DatabaseRuntime.IsPostgreSql()
-            ? new NpgsqlConnection(cs)
+            ? new ShouTech.Infrastructure.GuardedPgConnection(cs)
             : new SqliteConnection(DatabaseRuntime.NormalizeSqliteConnectionString(cs));
         connection.Open();
         return connection;

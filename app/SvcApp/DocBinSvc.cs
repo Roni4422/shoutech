@@ -46,7 +46,7 @@ public static class DocBinSvc
         var cs = DatabaseRuntime.GetConnectionString()
             ?? throw new InvalidOperationException("No database connection.");
         DbConnection connection = IsPg
-            ? new NpgsqlConnection(cs)
+            ? new GuardedPgConnection(cs)
             : new SqliteConnection(DatabaseRuntime.NormalizeSqliteConnectionString(cs));
         connection.Open();
         return connection;
