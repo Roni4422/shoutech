@@ -262,6 +262,20 @@ public sealed class PosLayoutT
         Assert.Contains("spanPairs: 2", card);
     }
 
+    [Fact]
+    public void EntryTablesFirstColumnNameSearchFillsRow()
+    {
+        // Owner rule 2026-12-23: first column = name search cell;
+        // chosen thing appears there and fills the same row.
+        var bar = Read("app", "Views", "BarWin.cs");
+        Assert.Contains("SearchRowItem", bar);
+        Assert.Contains("FillRow(row, match)", bar);
+        // Unit cell opens its list in place, never another window.
+        Assert.DoesNotContain("SearchRowItem(row, row.Name)", bar);
+        var inv = Read("app", "Views", "InvoiceWin.cs");
+        Assert.Contains("SerWin.PickItems", inv);
+    }
+
     private static string Read(params string[] parts)
     {
         var dir = new DirectoryInfo(AppContext.BaseDirectory);

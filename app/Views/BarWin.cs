@@ -652,12 +652,16 @@ public sealed class BarWin : BaseWin
         if (columnIndex is not (1 or 3 or 4 or 6)) return;
         if (cell.DataContext is not PrintRow row) return;
         e.Handled = true;
+        // Owner defect 2026-12-23: clicking the unit cell opened
+        // another window. The list opens IN PLACE only; with no
+        // item yet, move to the name cell for entry/search there.
         if (row.ItemId == null)
         {
-            // No item yet: pick it first, then show the column.
-            SearchRowItem(row, row.Name);
-            if (row.ItemId != null && columnIndex != 1)
-                OpenCellDropdown(row, columnIndex);
+            _scheduleGrid.SelectedItem = row;
+            _scheduleGrid.CurrentCell = new DataGridCellInfo(
+                row, _scheduleGrid.Columns[0]);
+            _scheduleGrid.Focus();
+            _scheduleGrid.BeginEdit();
             return;
         }
         OpenCellDropdown(row, columnIndex);
@@ -682,8 +686,7 @@ public sealed class BarWin : BaseWin
                  && Keyboard.FocusedElement is not ComboBox { IsDropDownOpen: true })
         {
             e.Handled = true;
-            if (row.ItemId == null) SearchRowItem(row, row.Name);
-            else OpenCellDropdown(row, columnIndex);
+            if (row.ItemId != null) OpenCellDropdown(row, columnIndex);
         }
     }
 
