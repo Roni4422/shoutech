@@ -14,7 +14,7 @@ BEGIN
     IF COALESCE(NEW.is_stocked, FALSE) = TRUE
        AND (COALESCE(NEW.is_service, FALSE) = TRUE
             OR LOWER(COALESCE(NEW.item_type, '')) IN ('service', 'nonstock', 'non-stock', 'non_stock')) THEN
-        RAISE EXCEPTION 'Service/non-stock item cannot be stocked';
+        NEW.is_stocked := FALSE;
     END IF;
     RETURN NEW;
 END;

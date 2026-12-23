@@ -44,7 +44,7 @@ public static class ItemStockRule
         string? itemType, bool isService, bool isStocked)
     {
         if (IsServiceType(itemType) || isService)
-            return ("Service", true, false);
+            return (string.IsNullOrWhiteSpace(itemType) ? "Service" : itemType.Trim(), true, false);
         if (IsNonStockType(itemType))
             return ("NonStock", false, false);
         return (itemType?.Trim() ?? string.Empty, false, isStocked);

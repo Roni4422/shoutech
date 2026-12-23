@@ -447,12 +447,16 @@ public sealed class ChequeRepository : IChequeRepository
                 // Collected: the clearance GL must exist (posted,
                 // this company, this cheque) before clawing back.
                 var hasJournal = PartyLedger.TableExists(connection, transaction, _provider, "journal_entries");
+                if (!hasJournal)
+                    throw new AppError(ErrorCodes.ChequeBounceInvalid,
+                        $"Cheque '{cheque.ChequeNo}' cannot bounce: it is marked collected but has no posted clearance entry, so there is no bank credit to claw back.",
+                        cheque.ChequeNo, "no posted clearance entry");
                 await using var clearCheck = CreateCommand(connection, transaction,
                     "SELECT COUNT(*) FROM journal_entries WHERE company_id = @company AND source_doc_type = @type AND source_doc_id = @source AND reversal_of_entry_id IS NULL AND status = 1");
                 Add(clearCheck, "@company", FormatGuid(plan.CompanyGuid));
                 Add(clearCheck, "@type", ChequeSourceTypes.Clear);
                 Add(clearCheck, "@source", cheque.Id.ToString("D"));
-                if (!hasJournal || Convert.ToInt64(await clearCheck.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false), CultureInfo.InvariantCulture) != 1)
+                if (Convert.ToInt64(await clearCheck.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false), CultureInfo.InvariantCulture) != 1)
                     throw new AppError(ErrorCodes.ChequeBounceInvalid,
                         $"Cheque '{cheque.ChequeNo}' cannot bounce: it is marked collected but has no posted clearance entry, so there is no bank credit to claw back.",
                         cheque.ChequeNo, "no posted clearance entry");

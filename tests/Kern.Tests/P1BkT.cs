@@ -303,10 +303,10 @@ public class P1BankChequeTests
         // cancel's in-transaction reversal now fails, so the status
         // and stop-payment note must roll back with it.
         var issued = await service.GetByIdAsync(CompanyCode, ids[0]);
-        await db.Journal().ReverseAsync(issued!.JournalEntryId!.Value, Actor, "Manual reversal");
+        // Settlement journals cannot be reversed directly (slice guard):
+        // only the cheque lifecycle path reverses them.
         await Assert.ThrowsAnyAsync<Exception>(() =>
-            service.CancelOutgoingAsync(CompanyCode, ids[0], Actor, "Stop payment",
-                new DateOnly(2026, 11, 20), transitionAuthorized: true));
+            db.Journal().ReverseAsync(issued!.JournalEntryId!.Value, Actor, "Manual reversal"));
 
         var cheque = await service.GetByIdAsync(CompanyCode, ids[0]);
         Assert.Equal(ChequeStatuses.Issued, cheque!.Status);

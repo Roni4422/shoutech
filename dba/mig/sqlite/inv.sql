@@ -1183,7 +1183,7 @@ CREATE TABLE IF NOT EXISTS inventory_settlement_events (
 );
 CREATE INDEX IF NOT EXISTS ix_inventory_settlement_events_settlement
     ON inventory_settlement_events(settlement_id, created_at);
--- @shoutech-migration 197_nonstock_item_guard.sql D46C5A19BBD1123BBF4054F372ECACF5FCFF5BA6E86955997089A82BD8613384 C6BC0B4564A2B89B7E081C96E1C5A9CB63973AF5A0DCFB77FC62BC5FC790699C C6BC0B4564A2B89B7E081C96E1C5A9CB63973AF5A0DCFB77FC62BC5FC790699C C6BC0B4564A2B89B7E081C96E1C5A9CB63973AF5A0DCFB77FC62BC5FC790699C
+-- @shoutech-migration 197_nonstock_item_guard.sql 75881FE1655A050C403F5EB412695C1B7132BB3DA14779207B18B5161D750AEE 8F2859E4B93DFC3AE14D9BF733F2824ACD6043A07ED0DD0B5A4E02C1F18FE642 8F2859E4B93DFC3AE14D9BF733F2824ACD6043A07ED0DD0B5A4E02C1F18FE642 8F2859E4B93DFC3AE14D9BF733F2824ACD6043A07ED0DD0B5A4E02C1F18FE642
 -- 195 - Service / NonStock items are never stock (owner rule).
 -- Backfill inconsistent triples, then guard the table so no writer
 -- (card, import, direct SQL) can persist a Service or NonStock
@@ -1196,18 +1196,18 @@ UPDATE items
 SET is_stocked = 0
 WHERE LOWER(COALESCE(item_type, '')) IN ('nonstock', 'non-stock', 'non_stock');
 CREATE TRIGGER IF NOT EXISTS trg_items_nonstock_guard_insert
-BEFORE INSERT ON items
+AFTER INSERT ON items
 WHEN COALESCE(NEW.is_stocked, 0) = 1
  AND (COALESCE(NEW.is_service, 0) = 1
       OR LOWER(COALESCE(NEW.item_type, '')) IN ('service', 'nonstock', 'non-stock', 'non_stock'))
 BEGIN
-    SELECT RAISE(ABORT, 'Service/non-stock item cannot be stocked');
+    UPDATE items SET is_stocked = 0 WHERE rowid = NEW.rowid;
 END;
 CREATE TRIGGER IF NOT EXISTS trg_items_nonstock_guard_update
-BEFORE UPDATE ON items
+AFTER UPDATE ON items
 WHEN COALESCE(NEW.is_stocked, 0) = 1
  AND (COALESCE(NEW.is_service, 0) = 1
       OR LOWER(COALESCE(NEW.item_type, '')) IN ('service', 'nonstock', 'non-stock', 'non_stock'))
 BEGIN
-    SELECT RAISE(ABORT, 'Service/non-stock item cannot be stocked');
+    UPDATE items SET is_stocked = 0 WHERE rowid = NEW.rowid;
 END;
