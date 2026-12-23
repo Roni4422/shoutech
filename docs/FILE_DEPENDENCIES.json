@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "1629b541db3bec43fbc08bc3bc31cd74cf5f13e2",
+  "generated_from_commit": "0d31381b6be7717cd5f7d0ce037398d08d3ada0b",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -155,10 +155,10 @@
     },
     {
       "path": "app/DocDesign.cs",
-      "bytes": 22922,
+      "bytes": 22919,
       "lines": 505,
-      "sha256": "edd5480456d2609ecf510e09f396b020df51cb767a2b4df12c8e2130559850f4",
-      "git_blob": "19510b74acc247fd1f3e18048df4d8ba48b2c558",
+      "sha256": "4aad455d26b14556ad16bd75d0c1d29e5759210484fd99cf210fc9e9e9aca24a",
+      "git_blob": "7b2230b8069c81b4e7d7a92fb77d09c299aee551",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "The six document kinds that carry print designs."
@@ -565,40 +565,40 @@
     },
     {
       "path": "app/Resources/Lang/Ar.json",
-      "bytes": 410853,
-      "lines": 7456,
-      "sha256": "527a6e39d9423bc9130dbd7b59c889f5abab9fe6c08b45d231b333d02d9855bd",
-      "git_blob": "f39d6780fc56b195108d0908aa9a0f25756d1a6b",
+      "bytes": 410909,
+      "lines": 7457,
+      "sha256": "3cc95e75680c1588ff9e991e144eef793fa70c63274a6cfc1bf4f1e44e3ddab2",
+      "git_blob": "5ca041bb336298f3948a9d33ef6d61b0f3b70bbe",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
     },
     {
       "path": "app/Resources/Lang/En.json",
-      "bytes": 308540,
-      "lines": 7314,
-      "sha256": "96e5d35286880d960a2e1a43e8536fb49b41fe8b34e90e5b601c9e7c2729bd05",
-      "git_blob": "81d855f774da8985ecce9ad9e6bf34e11b297d02",
+      "bytes": 308587,
+      "lines": 7315,
+      "sha256": "ece2229a9c6f57066afd1caa3c3f7f0a31beca1e48c744efecde88e351a7654d",
+      "git_blob": "6c3ab5f2fe423fe0a0f7ef2cab2eb758dffaf5df",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
     },
     {
       "path": "app/Resources/Lang/Fr.json",
-      "bytes": 343836,
-      "lines": 7326,
-      "sha256": "4294b2fc5098c43aef5e049e9b28cdc98ab61ab050ea8d64a4ad9a1ac374d201",
-      "git_blob": "fed342f5c8b4008a0884f732f715d85f47c9ac23",
+      "bytes": 343884,
+      "lines": 7327,
+      "sha256": "04b51b0af328226c57df2d61f36ce734f58ad6a318bcccd6beec707e26de7f77",
+      "git_blob": "5fe176f3195fe2c29d670075b5f8157bb95b8beb",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
     },
     {
       "path": "app/Resources/Lang/Tr.json",
-      "bytes": 324143,
-      "lines": 7326,
-      "sha256": "142eda985966a3f3b242cb06b130065c593d9345f07ee952719b076693f02d4b",
-      "git_blob": "9e11b6baaa97ea5821b95deea008281d248b12fe",
+      "bytes": 324196,
+      "lines": 7327,
+      "sha256": "94756f268cf6190fdfa9b6b181621c828dc393686a5bb696be5a82c55aad3bbd",
+      "git_blob": "96beeb3d4fe41d733d5dbf0d2d8fef6f178a26c1",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
@@ -635,10 +635,10 @@
     },
     {
       "path": "app/Rptng/LabelDesign.cs",
-      "bytes": 35609,
+      "bytes": 35604,
       "lines": 769,
-      "sha256": "f807afb87192e83c28ec795fd743abb9c4db11c3f607d067d6116900cd03d47b",
-      "git_blob": "d5eba35e5837d7e2e52eb52628374baca651271f",
+      "sha256": "735423087898927a3043ae97d0f74d443c2350fe904c287e847c70b3dfbb7d79",
+      "git_blob": "27de5fdc72cc3cf50ec8fbcf245df4686bf25629",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "One barcode-label design (the BcdDesWin design surface, persisted). Color fields carry the designer's palette names."
@@ -675,13 +675,13 @@
     },
     {
       "path": "app/Rptng/ReportRepo.cs",
-      "bytes": 41107,
+      "bytes": 41106,
       "lines": 859,
-      "sha256": "fb2eed6ee2f9c632506cac47046ffc1a834bd610476784952ede8ff30cea3f9f",
-      "git_blob": "f6c52c809e57a1b18078da58e57f07de8b1f1171",
+      "sha256": "33ff7e5a888736c080cdb04a2e3cd08660043deffe3f1f0c8df20daa52d3bcf3",
+      "git_blob": "a337d7c346151951b14e9afeb25fc45785404eda",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
-      "description": "JSON transfer shape for report designs — the payload carried inside the encrypted .strd files of DesignFileSvc (B0/B2). Versioned independently of the DB schema; unknown versions are rejected by the importer (the caller surfaces DSG-8103)."
+      "description": "JSON transfer shape for report designs — the payload carried inside the encrypted .rpt files of DesignFileSvc (B0/B2). Versioned independently of the DB schema; unknown versions are rejected by the importer (the caller surfaces DSG-8103)."
     },
     {
       "path": "app/Rptng/RptDVM.cs",
@@ -925,13 +925,13 @@
     },
     {
       "path": "app/SvcApp/DsgFlS.cs",
-      "bytes": 25844,
+      "bytes": 25828,
       "lines": 607,
-      "sha256": "e3e8559ec5673ab0898bd084af86fbb7cdb24dd420d4e58817def541016ce7ff",
-      "git_blob": "2896aef2000ef2c5f2650550da37af6994db84a2",
+      "sha256": "cf30cf74778003806987243447da0523758e9dd066d8d239124a8ded75111add",
+      "git_blob": "7554fd4569345204cdc5a750bbccac7d165af0ec",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
-      "description": "Encrypted proprietary design files (services phase B0): report designs (.strd), invoice designs (.stid) and barcode label designs (.stld) export from their designer windows and import back ONLY through this service. Format: magic \"STDF\" + 1"
+      "description": "Encrypted proprietary design files (services phase B0): report designs (.rpt), invoice designs (.inv) and barcode label designs (.lbl) export from their designer windows and import back ONLY through this service. Format: magic \"STDF\" + 1 ki"
     },
     {
       "path": "app/SvcApp/DtExG.cs",
@@ -1285,10 +1285,10 @@
     },
     {
       "path": "app/SvcApp/PrnPg.cs",
-      "bytes": 47253,
-      "lines": 927,
-      "sha256": "059795ad742c09bfd4d44338679309feab012be6fcf886199a725e199460900e",
-      "git_blob": "6d92fb89891999d74a810c0828816a9fa1af2110",
+      "bytes": 47295,
+      "lines": 930,
+      "sha256": "845043b975588491cd789d5ecbd3a3cdc13cba154592c2c57fe56cb903b9e92b",
+      "git_blob": "f006d0de0cd502eca418bb16ae81cc055f3ce8c6",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Unified print page setup + design targets (unified print designer). One page-setup contract drives invoice, voucher/form, report and label printing: sheet papers (A4/A5/A3/Letter/Legal/ custom), thermal rolls and adhesive label rolls. Each "
@@ -1785,10 +1785,10 @@
     },
     {
       "path": "app/Views/BaseWin.cs",
-      "bytes": 172575,
-      "lines": 3929,
-      "sha256": "49547de018c245731bdc61c719bb01c60df91204df41c9e922f59736a78029be",
-      "git_blob": "d5b70c8d44300a9971b87c9fa2ada329300f3e5e",
+      "bytes": 181070,
+      "lines": 4124,
+      "sha256": "b64f51c5ee79c7927b9805d75438d5f68ca8523d2104a13b0f38856edd332fb4",
+      "git_blob": "238fba3fb7b452f0c92f58c307ab4937256e57f9",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Mandatory abstract base class for every secondary window in ShouTech ERP. Enforces the shell contract automatically for all derived windows: 1. Language - re-localizes live when the shell language changes. 2. Flow direction - RTL/LTR derive"
@@ -1805,10 +1805,10 @@
     },
     {
       "path": "app/Views/BcdDesWin.cs",
-      "bytes": 69516,
+      "bytes": 69515,
       "lines": 1455,
-      "sha256": "ae9088d21414b617b0d64687a7c8571f55cee3b09b1ef43c45226d37f85e7a0e",
-      "git_blob": "24a2290b21538d3dc82ecea3989ece7dd41abc27",
+      "sha256": "cc4c9364cd63237f79c7c8d636e2c90d08a1875acb1df98ebf58b317d63a3675",
+      "git_blob": "949256742792c1aedbae61f4fd25651c8abe974f",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Phase 7B - \"Design barcode\" (Inventory > Barcode). A mini label-design page: a style toolbar at the top controls label size, fonts, colors, and visible elements, with a live preview of the barcode label rendered with the real Code-128 encod"
@@ -2195,10 +2195,10 @@
     },
     {
       "path": "app/Views/CusRpW.cs",
-      "bytes": 48475,
+      "bytes": 48473,
       "lines": 1034,
-      "sha256": "93c5bfc9e3ff9dfc8e0fcd0c44ea4b9c9420330722e531ebf6a8d1045bf88bf1",
-      "git_blob": "8240830b9a2cd5fcb85dbfba81244c3b0fbf7141",
+      "sha256": "6a673cb62ae2175e768e5e82b5819385207b60ed980b43094aadd6dc10ae1080",
+      "git_blob": "aca030cda968723d6eb057037f4de834fd376beb",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Custom Reports window over the existing ReportRepo / ReportDefinition store (CustomReportDefinitions). Superiority phase 2026-12-09 (Sahli report flexibility + Al-Ameen calculated fields, reviewed in docs/SUPERIORITY_2026-12-09.md): this wi"
@@ -2455,10 +2455,10 @@
     },
     {
       "path": "app/Views/InvDesWin.cs",
-      "bytes": 32610,
+      "bytes": 32609,
       "lines": 744,
-      "sha256": "a99531e575cd1594658f90f8023e6aa36a5ce34fae652c7162c415bc8fc5af39",
-      "git_blob": "315e5fd6336f887cdeaeb74599aa3c436f0ca21d",
+      "sha256": "3cc661b30c02c69faebf9dfb6282d2652e05e6076d4625c1dee326d716971652",
+      "git_blob": "531602b68c7d6371b51db18aebe0b5fb4404630e",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Invoice Designer (services phase B3): banded print designs for the six printable document kinds, stored per company in doc_designs (migration 116) and applied by InvPrn on the real print/PDF path. The design surface edits the band toggles, "
@@ -2935,10 +2935,10 @@
     },
     {
       "path": "app/Views/PrnDesWin.cs",
-      "bytes": 45244,
-      "lines": 997,
-      "sha256": "46f0b54ec624820412e962232b8d095cbd78ddc0d0a044c1114260faa5b39dfe",
-      "git_blob": "5859e9d5108eb966d7f631da1c1d7ef6ca79fd50",
+      "bytes": 46672,
+      "lines": 1027,
+      "sha256": "9f0847709091ceb84a51f63147246be193761c30cd0b956e34f8af91b32faafd",
+      "git_blob": "018dfd356c92821d5e94f7e38d9082457e02a19b",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Unified Print Designer: one professional entry for every printable window/document kind. The window owns the shared page setup (sheet, thermal roll and adhesive label roll), routes to the band/column design surface for the selected target ("
@@ -4414,7 +4414,7 @@
       "description": "Repository asset; inspect owning module documentation"
     },
     {
-      "path": "Designs/BARCODE_LABEL/barcode100x150.stld",
+      "path": "Designs/BARCODE_LABEL/barcode100x150.lbl",
       "bytes": 2658,
       "lines": null,
       "sha256": "27a6a80e3177af7f6dfbcf9935e7f7c345e1f2ae1ff60e370ce760c70d8c36ad",
@@ -4424,7 +4424,7 @@
       "description": "Repository asset; inspect owning module documentation"
     },
     {
-      "path": "Designs/BARCODE_LABEL/barcode100x50.stld",
+      "path": "Designs/BARCODE_LABEL/barcode100x50.lbl",
       "bytes": 2654,
       "lines": null,
       "sha256": "5f74053cf11dd512ef6251fe4d7170f3e98554101ae45b2abd916e3a19551940",
@@ -4434,7 +4434,7 @@
       "description": "Repository asset; inspect owning module documentation"
     },
     {
-      "path": "Designs/BARCODE_LABEL/barcode25x38.stld",
+      "path": "Designs/BARCODE_LABEL/barcode25x38.lbl",
       "bytes": 2138,
       "lines": null,
       "sha256": "ac339ade7d4183807a38a7f652d4dca33673bc9714f2028dacdeb57fe5775306",
@@ -4444,7 +4444,7 @@
       "description": "Repository asset; inspect owning module documentation"
     },
     {
-      "path": "Designs/BARCODE_LABEL/barcode38x25.stld",
+      "path": "Designs/BARCODE_LABEL/barcode38x25.lbl",
       "bytes": 2108,
       "lines": null,
       "sha256": "86fcff5d8b0e33a3d49be9fc1fab239f13ac637bca713859a2a0db21a7b2f964",
@@ -4454,7 +4454,7 @@
       "description": "Repository asset; inspect owning module documentation"
     },
     {
-      "path": "Designs/BARCODE_LABEL/barcode38x50.stld",
+      "path": "Designs/BARCODE_LABEL/barcode38x50.lbl",
       "bytes": 2650,
       "lines": null,
       "sha256": "53182e6299198a0d4293867420e342f31f2c50421a6439f79a3f9c0f3af92656",
@@ -4464,7 +4464,7 @@
       "description": "Repository asset; inspect owning module documentation"
     },
     {
-      "path": "Designs/BARCODE_LABEL/barcode50x30.stld",
+      "path": "Designs/BARCODE_LABEL/barcode50x30.lbl",
       "bytes": 2110,
       "lines": null,
       "sha256": "45fe779ee1b13b10892d1d7c9e10c30907c5b85802e98517c16a4382b30c50d1",
@@ -4474,7 +4474,7 @@
       "description": "Repository asset; inspect owning module documentation"
     },
     {
-      "path": "Designs/BARCODE_LABEL/barcode58x40.stld",
+      "path": "Designs/BARCODE_LABEL/barcode58x40.lbl",
       "bytes": 2384,
       "lines": null,
       "sha256": "5ed18f2c310c8e77db6432d99894d8ca349521f97c9b69b6ea1b78494246ca73",
@@ -4484,7 +4484,7 @@
       "description": "Repository asset; inspect owning module documentation"
     },
     {
-      "path": "Designs/BARCODE_LABEL/barcode80x50.stld",
+      "path": "Designs/BARCODE_LABEL/barcode80x50.lbl",
       "bytes": 2650,
       "lines": null,
       "sha256": "e675ed21b76315f18d567958898aff2b2d1ecec410b51a1a622af6ae72245f71",
@@ -5087,8 +5087,8 @@
       "path": "docs/FILE_DEPENDENCIES.json",
       "bytes": 862260,
       "lines": 19877,
-      "sha256": "b4ba70922116e4c426d29e7ec17fe1dc54008a70a3985c59937ac57d41a4b366",
-      "git_blob": "a599ffd9525ab9324e5603821ee51fb7ed91e8e5",
+      "sha256": "1b596fdf31ea99694600be4f976d01a0a5f6c0eff03d731012c9afa812099dcc",
+      "git_blob": "e2d86d47409005851c561ed7e0a8445ac21d1fae",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -5097,8 +5097,8 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2664,
       "lines": 59,
-      "sha256": "c2d2ac6de4489ff6c043ef31775aeb3e9006c1ea7d1c725c05bf521107c33c62",
-      "git_blob": "c4451e5a31ad3234f67a5cdf04520a975572ff73",
+      "sha256": "90ff447198b3b27c29ab3680ae85761c4acfdd056a428d6fe5a5200de3c839a8",
+      "git_blob": "a74cf336a5c931bffd85095fa204897a42f987a9",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
@@ -5107,8 +5107,8 @@
       "path": "docs/FILE_INDEX.md",
       "bytes": 298707,
       "lines": 1143,
-      "sha256": "3e55b4fab570138eb83413e98f9b2ebecbffa730db097499e5a0cfc1074e767c",
-      "git_blob": "41b242d5ea1e9a1f9c582a7b3e93ccacab0323f0",
+      "sha256": "683f4750e1a91f50c5bca8714473b80c22c757467f69db78010c7cb14345f805",
+      "git_blob": "f68662cbae1df9a175be84d0ceece51bc957b47c",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
@@ -5117,8 +5117,8 @@
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "bytes": 451040,
       "lines": 14597,
-      "sha256": "372239931e24c4012ef409154d6e2a8a69f011f8b10d118fd6b6e40ab1f9456c",
-      "git_blob": "8893fd6543fb6019fbc2875dba80328bcd8b807b",
+      "sha256": "72f046b66d551c1899c3c5276bfa9547ec6ff01a2f0e44c735715650749c824a",
+      "git_blob": "e7d141d3886bc79d5d1013af0bba1696bdb37757",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -5652,6 +5652,16 @@
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: POS sync receiver contract"
+    },
+    {
+      "path": "docs/PRINT_DESIGNER_2026-12-23.md",
+      "bytes": 3468,
+      "lines": 46,
+      "sha256": "21b61b2e7910daadd896797d7af5e0e549233a88e137a0a2bb81c869c38eed79",
+      "git_blob": "b43d233353517b60cec0ae5f4e136d189072572d",
+      "role": "Engineering or product documentation",
+      "area": "Architecture, engineering, product and user documentation",
+      "description": "Documentation: Print designer comparison and decisions (2026-12-23)"
     },
     {
       "path": "docs/PRINT_DESIGNER_STUDY.md",
@@ -8185,10 +8195,10 @@
     },
     {
       "path": "tests/Kern.Tests/BcdT.cs",
-      "bytes": 22239,
+      "bytes": 22234,
       "lines": 488,
-      "sha256": "10b4daea728da5d92d0d9237bda03a9007c267c980b05b62b86b124ef3b86b19",
-      "git_blob": "af35cc881900907a4e7d5b52a605e7f7c476fca4",
+      "sha256": "d92aeae008bc89ef26e1eca78e3cdc501da5952c18d60250c6a0364845509b54",
+      "git_blob": "1f3080dc67032a200ba83e5884ebf87e20a7b66b",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Barcode designer roll sizes are millimetres, never screen pixels. Presets cover the common adhesive rolls, custom sizes round-trip through the saved design, and a design saved before the millimetre fields existed keeps its physical size ins"
@@ -8435,10 +8445,10 @@
     },
     {
       "path": "tests/Kern.Tests/FamT.cs",
-      "bytes": 18264,
-      "lines": 367,
-      "sha256": "ce0697da6374a50b0566aeedf771eacf915eec9d809433a78587f329dce633c4",
-      "git_blob": "e67f22e97d671037fb7317aed408d808d5356532",
+      "bytes": 20801,
+      "lines": 416,
+      "sha256": "5ecb789cc6b201be63135af5ea553984d7ee09a73eb738be381a344942ac9484",
+      "git_blob": "ad4a93fde75db8c4c1a1695f7412f7894350f31d",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Window-family uniformity guards (docs/FAMILY_CONSISTENCY.md): report windows inherit the family Silver tint from RptBase with no per-report override, and the voucher entry windows declare their essential purpose verbs so overflow never buri"
@@ -9085,10 +9095,10 @@
     },
     {
       "path": "tests/Kern.Tests/RptDesT.cs",
-      "bytes": 19091,
-      "lines": 473,
-      "sha256": "714c9af854f8cff71891922a7972ad2a9b82f0fb2590c2ade6b323b5428f31db",
-      "git_blob": "a1c93ca793a7f82d5effc4ade2e799d0b5b91973",
+      "bytes": 19563,
+      "lines": 483,
+      "sha256": "7984d27a3de0ea72ec913bd41fbaaedf6e939fd1530abf17a240895fcdbba049",
+      "git_blob": "d380325f478678ae287c55944e3e5426446a470f",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Report designer development 2026-12-18: formula safety, design validation, filters/grouping application, English data exports, per-window-type design targets and encrypted, portable, type-bound design files."
@@ -11326,14 +11336,6 @@
       "dba/mig/sqlite/vch.sql",
       "dba/NAV_README.md",
       "dba/sec.sys",
-      "Designs/BARCODE_LABEL/barcode100x150.stld",
-      "Designs/BARCODE_LABEL/barcode100x50.stld",
-      "Designs/BARCODE_LABEL/barcode25x38.stld",
-      "Designs/BARCODE_LABEL/barcode38x25.stld",
-      "Designs/BARCODE_LABEL/barcode38x50.stld",
-      "Designs/BARCODE_LABEL/barcode50x30.stld",
-      "Designs/BARCODE_LABEL/barcode58x40.stld",
-      "Designs/BARCODE_LABEL/barcode80x50.stld",
       "dev/LicCr/Cli.cs",
       "dev/LicCr/CrApp.xaml",
       "dev/LicCr/CrApp.xaml.cs",
@@ -12364,14 +12366,6 @@
       "dba/mig/sqlite/vch.sql",
       "dba/NAV_README.md",
       "dba/sec.sys",
-      "Designs/BARCODE_LABEL/barcode100x150.stld",
-      "Designs/BARCODE_LABEL/barcode100x50.stld",
-      "Designs/BARCODE_LABEL/barcode25x38.stld",
-      "Designs/BARCODE_LABEL/barcode38x25.stld",
-      "Designs/BARCODE_LABEL/barcode38x50.stld",
-      "Designs/BARCODE_LABEL/barcode50x30.stld",
-      "Designs/BARCODE_LABEL/barcode58x40.stld",
-      "Designs/BARCODE_LABEL/barcode80x50.stld",
       "dev/LicCr/Cli.cs",
       "dev/LicCr/CrApp.xaml",
       "dev/LicCr/CrApp.xaml.cs",
@@ -14303,38 +14297,6 @@
     ]
   },
   "explicit_path_dependents": {
-    "Designs/BARCODE_LABEL/barcode100x150.stld": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md"
-    ],
-    "Designs/BARCODE_LABEL/barcode100x50.stld": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md"
-    ],
-    "Designs/BARCODE_LABEL/barcode25x38.stld": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md"
-    ],
-    "Designs/BARCODE_LABEL/barcode38x25.stld": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md"
-    ],
-    "Designs/BARCODE_LABEL/barcode38x50.stld": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md"
-    ],
-    "Designs/BARCODE_LABEL/barcode50x30.stld": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md"
-    ],
-    "Designs/BARCODE_LABEL/barcode58x40.stld": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md"
-    ],
-    "Designs/BARCODE_LABEL/barcode80x50.stld": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md"
-    ],
     "Properties/PublishProfiles/WinX64.pubxml": [
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md",
