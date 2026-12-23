@@ -571,7 +571,15 @@
     "Cancel": "Cancel",
     "SourceColumn": "Source column",
     "TargetField": "Target field",
-    "LoadProject": "Load a saved import project"
+    "LoadProject": "Load a saved import project",
+    "CheckFile": "Check file",
+    "FileCheck": "File check",
+    "AttachedFile": "Attached file",
+    "ExportableData": "Exportable data",
+    "New": "New",
+    "EncryptedFormat": "Encrypted file (.stei)",
+    "PortableHint": "Excel, PDF and encrypted files work on any device with the same ShouTech version.",
+    "FormatMismatch": "The attached file does not match the selected import format."
   },
   "Exit": {
     "Exit": "Exit",

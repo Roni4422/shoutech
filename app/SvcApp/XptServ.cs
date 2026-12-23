@@ -207,10 +207,12 @@ public static class XptServ
     }
 
     /// <summary>Headless PDF rendering for scheduled reports.</summary>
-    public static byte[] RenderPdfBytes(ExportModel model)
-        => WithEnglishCulture(() => RenderPdfBytesCore(model));
+    public static byte[] RenderPdfBytes(ExportModel model,
+        (string Name, byte[] Bytes)? attachment = null)
+        => WithEnglishCulture(() => RenderPdfBytesCore(model, attachment));
 
-    private static byte[] RenderPdfBytesCore(ExportModel model)
+    private static byte[] RenderPdfBytesCore(ExportModel model,
+        (string Name, byte[] Bytes)? attachment = null)
     {
         model = WithEffectiveStyle(model);
         const int pdfColumnsPerPage = 8;
@@ -236,7 +238,7 @@ public static class XptServ
             pages.AddRange(RenderPages(pageModel));
         }
         var pdfSize = RptRend.PageSizeFor(model.Style);
-        return PdfWrt.WriteBytes(pages, pdfSize.Width * 72.0 / 96.0, pdfSize.Height * 72.0 / 96.0);
+        return PdfWrt.WriteBytes(pages, pdfSize.Width * 72.0 / 96.0, pdfSize.Height * 72.0 / 96.0, attachment);
     }
 
     // ------------------------------------------------------------------

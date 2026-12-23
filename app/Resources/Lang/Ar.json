@@ -1952,7 +1952,15 @@
     "Cancel": "إلغاء",
     "SourceColumn": "العمود المصدر",
     "TargetField": "الحقل الهدف",
-    "LoadProject": "تحميل مشروع استيراد محفوظ"
+    "LoadProject": "تحميل مشروع استيراد محفوظ",
+    "CheckFile": "فحص الملف",
+    "FileCheck": "فحص الملف المرفق",
+    "AttachedFile": "الملف المرفق",
+    "ExportableData": "البيانات القابلة للتصدير",
+    "New": "جديد",
+    "EncryptedFormat": "ملف مشفر (.stei)",
+    "PortableHint": "ملفات Excel وPDF والملفات المشفرة تعمل على أي جهاز عليه نفس نسخة شوتيك.",
+    "FormatMismatch": "الملف المرفق لا يطابق صيغة الاستيراد المختارة."
   },
   "Backup": {
     "Title": "النسخ الاحتياطي",

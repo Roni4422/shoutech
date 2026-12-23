@@ -3,7 +3,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:local="clr-namespace:ShouTech.App.Views"
         Title="Data Import &amp; Export"
-        Width="980"
+        Width="1180"
         Height="720"
         MinWidth="660"
         MinHeight="360"
@@ -26,8 +26,6 @@
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="*"/>
-            <RowDefinition Height="Auto"/>
-            <RowDefinition Height="Auto"/>
             <RowDefinition Height="Auto"/>
         </Grid.RowDefinitions>
 
@@ -65,12 +63,17 @@
 
         <!-- Two-pane workspace: operation controls on the left, data tables on the right. -->
         <Grid Grid.Row="1" Margin="0,12,0,0">
-          <Grid.ColumnDefinitions><ColumnDefinition Width="350" MinWidth="300"/><ColumnDefinition Width="8"/><ColumnDefinition Width="*" MinWidth="360"/></Grid.ColumnDefinitions>
-          <Border Grid.Column="0" Style="{DynamicResource VisuSectionCardStyle}" Padding="12">
+          <Grid.ColumnDefinitions><ColumnDefinition Width="*" MinWidth="360"/><ColumnDefinition Width="8"/><ColumnDefinition Width="380" MinWidth="320"/></Grid.ColumnDefinitions>
+          <Border x:Name="LeftSection" Grid.Column="2" Style="{DynamicResource VisuSectionCardStyle}" Padding="12">
             <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"><StackPanel><StackPanel x:Name="OperationModePanel" Margin="0,0,0,10">
-<Button x:Name="ImportCardButton" Tag="Import" Style="{DynamicResource VisuSecondaryButtonStyle}" Height="54" Margin="0,0,0,6" Click="ModeCard_Click"><StackPanel Margin="6,3"><TextBlock x:Name="ImportCardTitle" FontWeight="SemiBold" Text="Import Data"/><TextBlock x:Name="ImportCardDesc" FontSize="{DynamicResource FontSize12}" Opacity="0.8" TextWrapping="Wrap"/></StackPanel></Button>
-<Button x:Name="ExportCardButton" Tag="Export" Style="{DynamicResource VisuSecondaryButtonStyle}" Height="54" Margin="0,0,0,6" Click="ModeCard_Click"><StackPanel Margin="6,3"><TextBlock x:Name="ExportCardTitle" FontWeight="SemiBold" Text="Export Data"/><TextBlock x:Name="ExportCardDesc" FontSize="{DynamicResource FontSize12}" Opacity="0.8" TextWrapping="Wrap"/></StackPanel></Button>
-<Button x:Name="DatasetCardButton" Tag="StructuredExport" Style="{DynamicResource VisuSecondaryButtonStyle}" Height="54" Click="ModeCard_Click"><StackPanel Margin="6,3"><TextBlock x:Name="DatasetCardTitle" FontWeight="SemiBold" Text="Excel / PDF"/><TextBlock x:Name="DatasetCardDesc" FontSize="{DynamicResource FontSize12}" Opacity="0.8" TextWrapping="Wrap"/></StackPanel></Button>
+<Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+<Button x:Name="ImportButton" Grid.Column="0" Style="{DynamicResource VisuAccentButtonStyle}" Content="Import" Padding="14,4" Margin="0,0,4,0" Click="ImportButton_Click"/>
+<ComboBox x:Name="ImportFormatBox" Grid.Column="1" Style="{DynamicResource VisuComboBoxStyle}" SelectedIndex="0" Margin="4,0,0,0" SelectionChanged="ImportFormatBox_SelectionChanged">
+<ComboBoxItem Content="Excel (.xlsx)" Tag="xlsx"/><ComboBoxItem Content="PDF (.pdf)" Tag="pdf"/><ComboBoxItem Content="Encrypted file (.stei)" Tag="stei"/></ComboBox></Grid>
+<Grid Margin="0,8,0,0"><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+<Button x:Name="ExportButton" Grid.Column="0" Style="{DynamicResource VisuAccentButtonStyle}" Content="Export" Padding="14,4" Margin="0,0,4,0" Click="ExportButton_Click"/>
+<ComboBox x:Name="ExportFormatBox" Grid.Column="1" Style="{DynamicResource VisuComboBoxStyle}" SelectedIndex="0" Margin="4,0,0,0" SelectionChanged="ExportFormatBox_SelectionChanged">
+<ComboBoxItem Content="Excel (.xlsx)" Tag="xlsx"/><ComboBoxItem Content="PDF (.pdf)" Tag="pdf"/><ComboBoxItem Content="Encrypted file (.stei)" Tag="stei"/></ComboBox></Grid>
 </StackPanel><Grid x:Name="ImportPanel">
                     <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
                     <StackPanel>
@@ -155,52 +158,7 @@
                             <PasswordBox x:Name="ExportPasswordConfirmBox" Grid.Row="1" Grid.Column="1" Style="{DynamicResource VisuPasswordBoxStyle}" Height="28" Padding="7,4"/>
                         </Grid>
                     </StackPanel>
-                </Grid></StackPanel></ScrollViewer>
-          </Border>
-          <GridSplitter Grid.Column="1" Width="8" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" Background="{DynamicResource BorderBrush}" ShowsPreview="True"/>
-          <Border Grid.Column="2" Style="{DynamicResource VisuSectionCardStyle}" Padding="12">
-            <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"><StackPanel><Grid x:Name="ImportMappingPanel" Margin="0,7,0,0">
-                            <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="220"/></Grid.RowDefinitions>
-                            <Grid Grid.Row="0"><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><TextBlock x:Name="ImportMappingTitle" Grid.Column="0" FontWeight="SemiBold" Text="Column mapping" VerticalAlignment="Center"/><Button x:Name="RefreshImportMappingButton" Grid.Column="1" Style="{DynamicResource VisuSecondaryButtonStyle}" Content="Recheck" Height="26" MinWidth="92" Padding="10,2" Click="RefreshImportMappingButton_Click"/></Grid>
-                            <DataGrid x:Name="ImportMappingGrid" Grid.Row="1" Margin="0,4,0,0" Height="220" MinHeight="160" HorizontalAlignment="Stretch"
-                                      AutoGenerateColumns="False" CanUserAddRows="False" CanUserDeleteRows="False"
-                                      CanUserReorderColumns="False" HeadersVisibility="Column" IsReadOnly="False"
-                                      RowHeight="22" ColumnHeaderHeight="24" FontSize="11"
-                                      SelectionMode="Single" SelectionUnit="FullRow"
-                                      >
-                                <DataGrid.Columns>
-                                    <DataGridTextColumn Header="Source column" Binding="{Binding SourceHeader}" IsReadOnly="True" Width="*"/>
-                                    <DataGridTemplateColumn Header="Target field" Width="*">
-                                        <DataGridTemplateColumn.CellTemplate>
-                                            <DataTemplate>
-                                                <TextBlock Text="{Binding TargetField}" VerticalAlignment="Center" Margin="4,0"/>
-                                            </DataTemplate>
-                                        </DataGridTemplateColumn.CellTemplate>
-                                        <DataGridTemplateColumn.CellEditingTemplate>
-                                            <DataTemplate>
-                                                <ComboBox Style="{DynamicResource VisuComboBoxStyle}" ItemsSource="{Binding AllowedFields}"
-                                                          SelectedItem="{Binding TargetField, UpdateSourceTrigger=PropertyChanged}"
-                                                          MinHeight="22"/>
-                                            </DataTemplate>
-                                        </DataGridTemplateColumn.CellEditingTemplate>
-                                    </DataGridTemplateColumn>
-                                </DataGrid.Columns>
-                            </DataGrid>
-                        </Grid><StackPanel x:Name="ImportStagingPanel" Margin="0,7,0,0" Visibility="Collapsed">
-                            <TextBlock x:Name="ImportStagingTitle" FontWeight="SemiBold" Text="Validation staging — choose invalid rows to skip"/>
-                            <DataGrid x:Name="ImportStageGrid" Margin="0,4,0,0" Height="150" MinHeight="110" HorizontalAlignment="Stretch"
-                                      AutoGenerateColumns="False" CanUserAddRows="False" CanUserDeleteRows="False"
-                                      CanUserReorderColumns="False" HeadersVisibility="Column" IsReadOnly="False"
-                                      RowHeight="22" ColumnHeaderHeight="24" FontSize="11"
-                                      SelectionMode="Single" SelectionUnit="FullRow">
-                                <DataGrid.Columns>
-                                    <DataGridTextColumn Header="Row" Binding="{Binding RowNumber}" IsReadOnly="True" Width="48"/>
-                                    <DataGridTextColumn Header="Field" Binding="{Binding Column}" IsReadOnly="True" Width="100"/>
-                                    <DataGridTextColumn Header="Validation issue" Binding="{Binding Message}" IsReadOnly="True" Width="*"/>
-                                    <DataGridCheckBoxColumn Header="Skip row" Binding="{Binding SkipRow, UpdateSourceTrigger=PropertyChanged}" Width="72"/>
-                                </DataGrid.Columns>
-                            </DataGrid>
-                        </StackPanel><Grid x:Name="DatasetPanel" Visibility="Collapsed">
+                </Grid><Grid x:Name="DatasetPanel" Visibility="Collapsed">
                     <Grid>
                         <Grid.RowDefinitions>
                             <RowDefinition Height="Auto"/>
@@ -255,35 +213,22 @@
                     </Grid>
                 </Grid></StackPanel></ScrollViewer>
           </Border>
-        </Grid>
-        <!-- Format strip: shared by the two export modes (hidden while importing). -->
-        <Grid x:Name="FormatStrip" Grid.Row="2" Margin="0,10,0,0">
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="Auto"/>
-                <ColumnDefinition Width="170"/>
-            </Grid.ColumnDefinitions>
-            <TextBlock Style="{DynamicResource VisuTextBlockLabelStyle}" x:Name="ExportFormatLabel" Grid.Column="0" Text="Format" VerticalAlignment="Center" Margin="0,0,8,0"/>
-            <ComboBox x:Name="ExportFormatBox"
-                      Grid.Column="1"
-                      Style="{DynamicResource VisuComboBoxStyle}"
-                      Height="32"
-                      SelectedIndex="0"
-                      SelectionChanged="ExportFormatBox_SelectionChanged">
-                <ComboBoxItem Content="Excel (.xlsx)" Tag="xlsx"/>
-                <ComboBoxItem Content="PDF (.pdf)" Tag="pdf"/>
-                <ComboBoxItem Content="Encrypted dataset package (.stei)" Tag="stei"/>
-            </ComboBox>
-        </Grid>
-
-        <!-- Activity panel: status, progress and the full result of the last operation. -->
-        <Border Grid.Row="3" Style="{DynamicResource VisuCardStyle}" Padding="12" Margin="0,10,0,0">
+          <GridSplitter Grid.Column="1" Width="8" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" Background="{DynamicResource BorderBrush}" ShowsPreview="True"/>
+          <Border x:Name="RightSection" Grid.Column="0" Style="{DynamicResource VisuSectionCardStyle}" Padding="12">
+            <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"><StackPanel>        <!-- Activity panel: status, progress and the full result of the last operation. -->
+        <Border  Style="{DynamicResource VisuCardStyle}" Padding="12" Margin="0,0,0,10">
             <Grid>
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto"/>
                     <RowDefinition Height="Auto"/>
                     <RowDefinition Height="*"/>
                 </Grid.RowDefinitions>
-                <TextBlock x:Name="ResultTitleText" FontWeight="SemiBold" Text="Operation result"/>
+                <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+<TextBlock x:Name="CheckTitleText" Grid.Column="0" FontWeight="SemiBold" VerticalAlignment="Center" Text="File check"/>
+<Button x:Name="CheckButton" Grid.Column="1" Style="{DynamicResource VisuSecondaryButtonStyle}" Content="Check file" Padding="14,4" Click="CheckButton_Click"/>
+<Button x:Name="DetailsButton" Grid.Column="2" Style="{DynamicResource VisuSecondaryButtonStyle}" Content="View details" Margin="8,0,0,0" Padding="10,4" IsEnabled="False" Click="DetailsButton_Click"/>
+<Button x:Name="HistoryButton" Grid.Column="3" Style="{DynamicResource VisuSecondaryButtonStyle}" Content="History" Margin="8,0,0,0" Padding="10,4" Click="HistoryButton_Click"/></Grid>
+<TextBlock x:Name="ResultTitleText" FontWeight="SemiBold" Text="Operation result" Visibility="Collapsed"/>
                 <StackPanel Grid.Row="1" Orientation="Horizontal" Margin="0,8,0,8">
                     <TextBlock x:Name="ResultStatusText" FontWeight="SemiBold" Text="Ready"/>
                     <ProgressBar x:Name="OperationProgress" Width="150" Height="8" Margin="14,0,0,0" VerticalAlignment="Center" Minimum="0" Maximum="100" Visibility="Collapsed"/>
@@ -292,13 +237,57 @@
             </Grid>
         </Border>
 
+<TextBlock x:Name="PreviewTitleText" FontWeight="SemiBold" Margin="0,0,0,6" Text="Attached file"/>
+<DataGrid x:Name="PreviewGrid" Style="{DynamicResource VisuDataGridStyle}" IsReadOnly="True" AutoGenerateColumns="False" CanUserAddRows="False" CanUserDeleteRows="False" SelectionMode="Single" Height="220" MinHeight="140" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto"/>
+<Grid x:Name="ImportMappingPanel" Margin="0,7,0,0">
+                            <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="220"/></Grid.RowDefinitions>
+                            <Grid Grid.Row="0"><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><TextBlock x:Name="ImportMappingTitle" Grid.Column="0" FontWeight="SemiBold" Text="Column mapping" VerticalAlignment="Center"/><Button x:Name="RefreshImportMappingButton" Grid.Column="1" Style="{DynamicResource VisuSecondaryButtonStyle}" Content="Recheck" Height="26" MinWidth="92" Padding="10,2" Click="RefreshImportMappingButton_Click"/></Grid>
+                            <DataGrid x:Name="ImportMappingGrid" Grid.Row="1" Margin="0,4,0,0" Height="220" MinHeight="160" HorizontalAlignment="Stretch"
+                                      AutoGenerateColumns="False" CanUserAddRows="False" CanUserDeleteRows="False"
+                                      CanUserReorderColumns="False" HeadersVisibility="Column" IsReadOnly="False"
+                                      RowHeight="22" ColumnHeaderHeight="24" FontSize="11"
+                                      SelectionMode="Single" SelectionUnit="FullRow"
+                                      >
+                                <DataGrid.Columns>
+                                    <DataGridTextColumn Header="Source column" Binding="{Binding SourceHeader}" IsReadOnly="True" Width="*"/>
+                                    <DataGridTemplateColumn Header="Target field" Width="*">
+                                        <DataGridTemplateColumn.CellTemplate>
+                                            <DataTemplate>
+                                                <TextBlock Text="{Binding TargetField}" VerticalAlignment="Center" Margin="4,0"/>
+                                            </DataTemplate>
+                                        </DataGridTemplateColumn.CellTemplate>
+                                        <DataGridTemplateColumn.CellEditingTemplate>
+                                            <DataTemplate>
+                                                <ComboBox Style="{DynamicResource VisuComboBoxStyle}" ItemsSource="{Binding AllowedFields}"
+                                                          SelectedItem="{Binding TargetField, UpdateSourceTrigger=PropertyChanged}"
+                                                          MinHeight="22"/>
+                                            </DataTemplate>
+                                        </DataGridTemplateColumn.CellEditingTemplate>
+                                    </DataGridTemplateColumn>
+                                </DataGrid.Columns>
+                            </DataGrid>
+                        </Grid><StackPanel x:Name="ImportStagingPanel" Margin="0,7,0,0" Visibility="Collapsed">
+                            <TextBlock x:Name="ImportStagingTitle" FontWeight="SemiBold" Text="Validation staging — choose invalid rows to skip"/>
+                            <DataGrid x:Name="ImportStageGrid" Margin="0,4,0,0" Height="150" MinHeight="110" HorizontalAlignment="Stretch"
+                                      AutoGenerateColumns="False" CanUserAddRows="False" CanUserDeleteRows="False"
+                                      CanUserReorderColumns="False" HeadersVisibility="Column" IsReadOnly="False"
+                                      RowHeight="22" ColumnHeaderHeight="24" FontSize="11"
+                                      SelectionMode="Single" SelectionUnit="FullRow">
+                                <DataGrid.Columns>
+                                    <DataGridTextColumn Header="Row" Binding="{Binding RowNumber}" IsReadOnly="True" Width="48"/>
+                                    <DataGridTextColumn Header="Field" Binding="{Binding Column}" IsReadOnly="True" Width="100"/>
+                                    <DataGridTextColumn Header="Validation issue" Binding="{Binding Message}" IsReadOnly="True" Width="*"/>
+                                    <DataGridCheckBoxColumn Header="Skip row" Binding="{Binding SkipRow, UpdateSourceTrigger=PropertyChanged}" Width="72"/>
+                                </DataGrid.Columns>
+                            </DataGrid>
+                        </StackPanel></StackPanel></ScrollViewer>
+          </Border>
+        </Grid>
         <!-- Bottom command bar: all actions live here (standing layout rule). -->
-        <Border Grid.Row="4" Margin="0,10,0,0 Padding="0,10,0,0" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,1,0,0">
+        <Border Grid.Row="2" Margin="0,10,0,0" Padding="0,10,0,0" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,1,0,0">
             <StackPanel Orientation="Horizontal" local:FlowAlign.AlignEnd="True">
-                <Button x:Name="StartButton" Style="{DynamicResource VisuAccentButtonStyle}" Content="Start" Padding="18,6" MinWidth="140" Click="StartButton_Click"/>
-                <Button x:Name="DetailsButton" Style="{DynamicResource VisuSecondaryButtonStyle}" Content="View details" Margin="8,0,0,0" Padding="10,5" IsEnabled="False" Click="DetailsButton_Click"/>
-                <Button x:Name="HistoryButton" Style="{DynamicResource VisuSecondaryButtonStyle}" Content="History" Margin="8,0,0,0" Padding="10,5" Click="HistoryButton_Click"/>
-                <Button x:Name="CloseButton" Style="{DynamicResource VisuSecondaryButtonStyle}" Content="Close" Margin="8,0,0,0" Padding="14,5" Click="CloseButton_Click"/>
+                <Button x:Name="NewButton" Style="{DynamicResource VisuSecondaryButtonStyle}" Content="New" Padding="14,4" Click="NewButton_Click"/>
+                <Button x:Name="CloseButton" Style="{DynamicResource VisuSecondaryButtonStyle}" Content="Close" Margin="8,0,0,0" Padding="14,4" Click="CloseButton_Click"/>
             </StackPanel>
         </Border>
     </Grid>

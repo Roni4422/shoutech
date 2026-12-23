@@ -1863,7 +1863,15 @@
     "Cancel": "İptal",
     "SourceColumn": "Kaynak sütun",
     "TargetField": "Hedef alan",
-    "LoadProject": "Kaydedilmiş içe aktarma projesini yükle"
+    "LoadProject": "Kaydedilmiş içe aktarma projesini yükle",
+    "CheckFile": "Dosyayı denetle",
+    "FileCheck": "Dosya denetimi",
+    "AttachedFile": "Ekli dosya",
+    "ExportableData": "Dışa aktarılabilir veriler",
+    "New": "Yeni",
+    "EncryptedFormat": "Şifreli dosya (.stei)",
+    "PortableHint": "Excel, PDF ve şifreli dosyalar aynı ShouTech sürümüne sahip her cihazda çalışır.",
+    "FormatMismatch": "Ekli dosya seçili içe aktarma biçimiyle eşleşmiyor."
   },
   "Backup": {
     "Title": "Yedekleme",

@@ -1845,7 +1845,15 @@
     "Cancel": "Annuler",
     "SourceColumn": "Colonne source",
     "TargetField": "Champ cible",
-    "LoadProject": "Charger un projet d’importation enregistré"
+    "LoadProject": "Charger un projet d’importation enregistré",
+    "CheckFile": "Vérifier le fichier",
+    "FileCheck": "Vérification du fichier",
+    "AttachedFile": "Fichier joint",
+    "ExportableData": "Données exportables",
+    "New": "Nouveau",
+    "EncryptedFormat": "Fichier chiffré (.stei)",
+    "PortableHint": "Les fichiers Excel, PDF et chiffrés fonctionnent sur tout appareil avec la même version de ShouTech.",
+    "FormatMismatch": "Le fichier joint ne correspond pas au format d’import sélectionné."
   },
   "Backup": {
     "Title": "Sauvegarde",

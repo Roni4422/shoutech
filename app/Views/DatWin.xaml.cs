@@ -1,5 +1,6 @@
 using Microsoft.Win32;
 using Npgsql;
+using System.Data;
 using System.Globalization;
 using System.IO;
 using System.IO.Compression;
@@ -9,6 +10,7 @@ using System.Collections.ObjectModel;
 using System.Reflection;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Data;
 using ShouTech.App.Services;
 using ShouTech.Domain;
 using ShouTech.Domain.Interfaces;
@@ -22,6 +24,8 @@ namespace ShouTech.App.Views;
 public partial class DatWin : BaseWin, IWindowMode
 {
     protected override string? ScheduleTintName => "Hazel";
+    /// <summary>Owner design 2026-12-23: bottom bar is New + Close.</summary>
+    protected override bool ButtonMinimumExempt => true;
     private enum ExchangeMode { Import, Export, StructuredExport }
     private ExchangeMode _mode = ExchangeMode.Import;
 
@@ -158,12 +162,6 @@ public partial class DatWin : BaseWin, IWindowMode
     {
         Title = L("Title", "Data Import &amp; Export");
         TitleText.Text = L("Title", "Data Import &amp; Export");
-        ImportCardTitle.Text = L("Import", "Import Data");
-        ExportCardTitle.Text = L("FullExport", "Full database package (.stei)");
-        DatasetCardTitle.Text = L("ExcelPdf", "Dataset export (Excel / PDF / STEI)");
-        ImportCardDesc.Text = L("ImportCardDesc", "Import a .stei package or an Excel workbook into this company.");
-        ExportCardDesc.Text = L("FullExportCardDesc", "Export the entire company database as one encrypted .stei package.");
-        DatasetCardDesc.Text = L("DatasetCardDesc", "Export a single dataset as Excel, PDF or an encrypted .stei package.");
         DropZoneTitleText.Text = L("DropFileHere", "Drag & drop the import file here");
         DropZoneHintText.Text = L("DropFileHint", ".stei package or .xlsx workbook — or use the Browse button");
         ContextUserLabel.Text = L("User", "User");
@@ -171,14 +169,21 @@ public partial class DatWin : BaseWin, IWindowMode
         ContextDatabaseLabel.Text = L("Database", "Database");
         ContextProviderLabel.Text = L("Provider", "Provider");
         StructuredExportHintText.Text = L("ChooseDataset", "Choose a dataset and export it as Excel, PDF or an encrypted STEI package.");
-        ExportFormatLabel.Text = L("Format", "Format");
-        if (ExportFormatBox.Items.Count >= 3)
+        ImportButton.Content = L("Import", "Import");
+        ExportButton.Content = L("Export", "Export");
+        CheckTitleText.Text = L("FileCheck", "File check");
+        CheckButton.Content = L("CheckFile", "Check file");
+        PreviewTitleText.Text = L("AttachedFile", "Attached file");
+        NewButton.Content = L("New", "New");
+        PathHintText.Text = L("PortableHint",
+            "Excel, PDF and encrypted files work on any device with the same ShouTech version.");
+        foreach (var box in new[] { ImportFormatBox, ExportFormatBox })
         {
-            ((ComboBoxItem)ExportFormatBox.Items[0]).Content = L("ExcelFormat", "Excel (.xlsx)");
-            ((ComboBoxItem)ExportFormatBox.Items[1]).Content = L("PdfFormat", "PDF (.pdf)");
-            ((ComboBoxItem)ExportFormatBox.Items[2]).Content = L("SteiDatasetFormat", "Encrypted dataset package (.stei)");
+            if (box.Items.Count < 3) continue;
+            ((ComboBoxItem)box.Items[0]).Content = L("ExcelFormat", "Excel (.xlsx)");
+            ((ComboBoxItem)box.Items[1]).Content = L("PdfFormat", "PDF (.pdf)");
+            ((ComboBoxItem)box.Items[2]).Content = L("EncryptedFormat", "Encrypted file (.stei)");
         }
-        StartButton.Content = L("Start", "Start");
         ResultTitleText.Text = L("Result", "Operation result");
         DetailsButton.Content = L("Details", "View details");
         CloseButton.Content = L("Close", "Close");
@@ -242,61 +247,157 @@ public partial class DatWin : BaseWin, IWindowMode
 
     private void ApplyMode()
     {
-        ImportPanel.Visibility = _mode == ExchangeMode.Import ? Visibility.Visible : Visibility.Collapsed;
-        ExportPanel.Visibility = _mode == ExchangeMode.Export ? Visibility.Visible : Visibility.Collapsed;
-        DatasetPanel.Visibility = _mode == ExchangeMode.StructuredExport ? Visibility.Visible : Visibility.Collapsed;
-        var activeStyle = (Style)FindResource("VisuAccentButtonStyle");
-        var idleStyle = (Style)FindResource("VisuSecondaryButtonStyle");
-        ImportCardButton.Style = _mode == ExchangeMode.Import ? activeStyle : idleStyle;
-        ExportCardButton.Style = _mode == ExchangeMode.Export ? activeStyle : idleStyle;
-        DatasetCardButton.Style = _mode == ExchangeMode.StructuredExport ? activeStyle : idleStyle;
-        FormatStrip.Visibility = _mode == ExchangeMode.Import ? Visibility.Collapsed : Visibility.Visible;
-        PathHintText.Text = _mode switch
-        {
-            ExchangeMode.Import => L("ReadyImport", "Choose a .stei file, then start the operation."),
-            ExchangeMode.Export => L("ReadyExport", "Choose where to save the .stei file, then start the operation."),
-            _ => L("ReadyStructuredExport", "Select a dataset and format, then export the selected data.")
-        };
-        StartButton.Content = _mode switch
-        {
-            ExchangeMode.Import => L("ImportNow", "Import data"),
-            ExchangeMode.Export => L("ExportNow", "Export data"),
-            _ => L("ExportSelected", "Export selected")
-        };
-        var showExportFormat = _mode != ExchangeMode.Import;
-        ExportFormatLabel.Visibility = showExportFormat ? Visibility.Visible : Visibility.Collapsed;
-        ExportFormatBox.Visibility = showExportFormat ? Visibility.Visible : Visibility.Collapsed;
-        ExportFormatBox.IsEnabled = _mode == ExchangeMode.StructuredExport;
-        if (_mode == ExchangeMode.Export)
-            ExportFormatBox.SelectedIndex = 2;
-        else if (_mode == ExchangeMode.StructuredExport)
-            ExportFormatBox.SelectedIndex = Array.FindIndex(
-                ExportFormatBox.Items.Cast<ComboBoxItem>().ToArray(),
-                item => string.Equals(item.Tag?.ToString(), _structuredExportFormat, StringComparison.Ordinal));
-
+        // Owner design 2026-12-23: both sections always visible.
+        // Left: Import/Export buttons + combos, import-file field,
+        // exportable-data list. Right: file check + preview table
+        // (+ v3 column mapping / staging). ExportPanel (full
+        // package destination) shows only for a full export.
+        ImportPanel.Visibility = Visibility.Visible;
+        DatasetPanel.Visibility = Visibility.Visible;
+        ExportPanel.Visibility = _mode == ExchangeMode.Export
+            ? Visibility.Visible : Visibility.Collapsed;
+        PathHintText.Text = L("PortableHint",
+            "Excel, PDF and encrypted files work on any device with the same ShouTech version.");
         ResultStatusText.Text = L("Ready", "Ready");
-        ResultTextBox.Text = string.Empty;
         OperationProgress.Visibility = Visibility.Collapsed;
         DetailsButton.IsEnabled = false;
         UpdateDatasetPasswordVisibility();
     }
 
-    private void ModeCard_Click(object sender, RoutedEventArgs e)
+    private void ImportButton_Click(object sender, RoutedEventArgs e)
     {
-        if (sender is not Button { Tag: string tag })
-            return;
-
-        var mode = tag switch
+        _mode = ExchangeMode.Import;
+        var path = ImportPathBox.Text.Trim();
+        var format = (ImportFormatBox.SelectedItem as ComboBoxItem)?.Tag?.ToString() ?? "xlsx";
+        var ext = Path.GetExtension(path).ToLowerInvariant();
+        var wanted = format switch { "pdf" => ".pdf", "stei" => ".stei", _ => ".xlsx" };
+        if (path.Length > 0 && ext != wanted && ext != ".zip")
         {
-            "Export" => ExchangeMode.Export,
-            "StructuredExport" => ExchangeMode.StructuredExport,
-            _ => ExchangeMode.Import
-        };
-        if (mode == _mode)
+            MessageBox.Show(L("FormatMismatch",
+                "The attached file does not match the selected import format."),
+                Title, MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
+        }
+        StartButton_Click(sender, e);
+    }
 
-        _mode = mode;
+    private void ExportButton_Click(object sender, RoutedEventArgs e)
+    {
+        var format = (ExportFormatBox.SelectedItem as ComboBoxItem)?.Tag?.ToString() ?? "xlsx";
+        _structuredExportFormat = format;
+        // No dataset selected + encrypted = full database package.
+        _mode = format == "stei" && GetSelectedExportOptions().Count == 0
+            ? ExchangeMode.Export
+            : ExchangeMode.StructuredExport;
         ApplyMode();
+        StartButton_Click(sender, e);
+    }
+
+    private void ImportFormatBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (IsInitialized) UpdateDatasetPasswordVisibility();
+    }
+
+    private void CheckButton_Click(object sender, RoutedEventArgs e)
+    {
+        var path = ImportPathBox.Text.Trim();
+        if (path.Length == 0)
+        {
+            ResultStatusText.Text = L("Ready", "Ready");
+            ResultTextBox.Text = L("NoFile", "Select an import file first.");
+            return;
+        }
+        var ext = Path.GetExtension(path).ToLowerInvariant();
+        if (ext == ".stei")
+            PackageInfoButton_Click(sender, e);
+        else if (ext == ".pdf")
+            _ = PreviewPdfImportAsync(path);
+        else
+            _ = PreviewImportAsync(path);
+    }
+
+    /// <summary>New: clear every field as if the window just opened.</summary>
+    private void NewButton_Click(object sender, RoutedEventArgs e)
+    {
+        ImportPathBox.Text = string.Empty;
+        ExportPathBox.Text = string.Empty;
+        ImportPasswordBox.Clear();
+        ExportPasswordBox.Clear();
+        ExportPasswordConfirmBox.Clear();
+        DatasetPasswordBox.Clear();
+        DatasetPasswordConfirmBox.Clear();
+        ExportSearchBox.Text = string.Empty;
+        ImportProjectNameBox.Text = string.Empty;
+        ImportFormatBox.SelectedIndex = 0;
+        ExportFormatBox.SelectedIndex = 0;
+        ImportUpsertRadio.IsChecked = true;
+        RequireApprovalCheckBox.IsChecked = false;
+        ShowPreviewTable([], []);
+        ResultStatusText.Text = L("Ready", "Ready");
+        ResultTextBox.Text = string.Empty;
+        DetailsButton.IsEnabled = false;
+        OperationProgress.Visibility = Visibility.Collapsed;
+        _mode = ExchangeMode.Import;
+        ApplyMode();
+    }
+
+    private void ShowPreviewTable(
+        IReadOnlyList<string> headers, IReadOnlyList<IReadOnlyList<string?>> rows)
+    {
+        PreviewGrid.Columns.Clear();
+        var table = new DataTable();
+        for (var i = 0; i < headers.Count; i++)
+        {
+            var name = string.IsNullOrWhiteSpace(headers[i]) ? $"Column {i + 1}" : headers[i];
+            var unique = name;
+            var suffix = 2;
+            while (table.Columns.Contains(unique))
+                unique = $"{name} ({suffix++})";
+            table.Columns.Add(unique, typeof(string));
+            PreviewGrid.Columns.Add(new DataGridTextColumn
+            {
+                Header = name,
+                Binding = new Binding($"[{i}]"),
+                IsReadOnly = true
+            });
+        }
+        foreach (var row in rows)
+        {
+            var cells = new object?[headers.Count];
+            for (var i = 0; i < headers.Count; i++)
+                cells[i] = i < row.Count ? row[i] : null;
+            table.Rows.Add(cells);
+        }
+        PreviewGrid.ItemsSource = table.DefaultView;
+    }
+
+    private async Task PreviewPdfImportAsync(string path)
+    {
+        try
+        {
+            if (ImportDatasetBox.SelectedItem is not DataExportOption option ||
+                option.Key == "$FullPackage")
+            {
+                ResultTextBox.Text = L("SelectDatasetBeforePreview",
+                    "Select the dataset that this file belongs to, then the columns will be checked.");
+                return;
+            }
+            var preview = await DataExportSvc.PreviewPdfAsync(
+                path, option, ImportPasswordBox.Password);
+            ShowPreviewTable(preview.PreviewHeaders, preview.PreviewRows);
+            UpdateImportStaging(preview.Issues);
+            ResultStatusText.Text = preview.IsValid
+                ? L("PreviewReady", "File checked — ready to import")
+                : L("PreviewFailed", "This file cannot be imported yet");
+            ResultTextBox.Text = BuildExcelImportPreviewSummary(option, preview);
+        }
+        catch (Exception ex)
+        {
+            AppHost.Errors.Report(ErrorCodes.ImportFailed, ex, "DatWin.PreviewPdfImportAsync");
+            ResultStatusText.Text = L("PreviewFailed", "This file cannot be imported yet");
+            ResultTextBox.Text = ex.Message;
+            ShowPreviewTable([], []);
+        }
     }
 
     private void ExportFormatBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
@@ -304,17 +405,16 @@ public partial class DatWin : BaseWin, IWindowMode
         if (!IsInitialized)
             return;
 
-        if (_mode == ExchangeMode.StructuredExport &&
-            (ExportFormatBox.SelectedItem as ComboBoxItem)?.Tag?.ToString() is { } format)
+        if ((ExportFormatBox.SelectedItem as ComboBoxItem)?.Tag?.ToString() is { } format)
             _structuredExportFormat = format;
         UpdateDatasetPasswordVisibility();
     }
 
     private void UpdateDatasetPasswordVisibility()
     {
+        // Password = encrypted file / encrypted PDF.
         DatasetPasswordGrid.Visibility =
-            _mode == ExchangeMode.StructuredExport &&
-            (ExportFormatBox.SelectedItem as ComboBoxItem)?.Tag?.ToString() == "stei"
+            (ExportFormatBox.SelectedItem as ComboBoxItem)?.Tag?.ToString() is "stei" or "pdf"
                 ? Visibility.Visible
                 : Visibility.Collapsed;
     }
@@ -644,7 +744,8 @@ public partial class DatWin : BaseWin, IWindowMode
         }
 
         PackageInfoButton.IsEnabled = false;
-        StartButton.IsEnabled = false;
+        ImportButton.IsEnabled = false;
+        ExportButton.IsEnabled = false;
         OperationProgress.Visibility = Visibility.Visible;
         OperationProgress.IsIndeterminate = true;
         ResultStatusText.Text = L("VerifyingPackage", "Authenticating package and reading metadata...");
@@ -697,7 +798,8 @@ public partial class DatWin : BaseWin, IWindowMode
             OperationProgress.IsIndeterminate = false;
             OperationProgress.Visibility = Visibility.Collapsed;
             PackageInfoButton.IsEnabled = true;
-            StartButton.IsEnabled = true;
+            ImportButton.IsEnabled = true;
+            ExportButton.IsEnabled = true;
         }
     }
 
@@ -706,7 +808,7 @@ public partial class DatWin : BaseWin, IWindowMode
         var dialog = new OpenFileDialog
         {
             Title = L("Import", "Import Data"),
-            Filter = L("OpenPackage", "ShouTech packages, Excel and dataset collections (*.stei;*.xlsx;*.zip)|*.stei;*.xlsx;*.zip"),
+            Filter = L("OpenPackage", "ShouTech data files (*.xlsx;*.pdf;*.stei;*.zip)|*.xlsx;*.pdf;*.stei;*.zip"),
             CheckFileExists = true,
             Multiselect = false,
             AddExtension = true
@@ -723,6 +825,7 @@ public partial class DatWin : BaseWin, IWindowMode
         var extension = Path.GetExtension(path);
         return string.Equals(extension, ".stei", StringComparison.OrdinalIgnoreCase)
             || string.Equals(extension, ".xlsx", StringComparison.OrdinalIgnoreCase)
+            || string.Equals(extension, ".pdf", StringComparison.OrdinalIgnoreCase)
             || string.Equals(extension, ".zip", StringComparison.OrdinalIgnoreCase);
     }
 
@@ -736,12 +839,16 @@ public partial class DatWin : BaseWin, IWindowMode
         var extension = Path.GetExtension(fileName);
         if (!IsSupportedImportFile(fileName))
         {
-            MessageBox.Show(L("InvalidExtension", "Choose a .stei package, an Excel workbook (.xlsx), or a dataset collection (.zip)."), Title, MessageBoxButton.OK, MessageBoxImage.Warning);
+            MessageBox.Show(L("InvalidExtension", "Choose an Excel file (.xlsx), a PDF (.pdf), an encrypted ShouTech file (.stei), or a dataset collection (.zip)."), Title, MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
         }
 
         ImportPathBox.Text = fileName;
-        var extensionNeedsPassword = string.Equals(extension, ".stei", StringComparison.OrdinalIgnoreCase);
+        var extensionNeedsPassword = string.Equals(extension, ".stei", StringComparison.OrdinalIgnoreCase)
+            || (string.Equals(extension, ".pdf", StringComparison.OrdinalIgnoreCase) &&
+                DataExportSvc.TryReadPdfPayloadInfo(fileName, out var pdfEncrypted) && pdfEncrypted);
+        ImportFormatBox.SelectedIndex = extension.ToLowerInvariant() switch
+        { ".pdf" => 1, ".stei" => 2, _ => 0 };
         var isDatasetCollection = string.Equals(extension, ".zip", StringComparison.OrdinalIgnoreCase);
         ImportPasswordGrid.Visibility = extensionNeedsPassword ? Visibility.Visible : Visibility.Collapsed;
         ImportDatasetBox.IsEnabled = !isDatasetCollection;
@@ -754,6 +861,8 @@ public partial class DatWin : BaseWin, IWindowMode
         DetailsButton.IsEnabled = false;
         if (string.Equals(extension, ".xlsx", StringComparison.OrdinalIgnoreCase))
             _ = PreviewImportAsync(fileName);
+        else if (string.Equals(extension, ".pdf", StringComparison.OrdinalIgnoreCase))
+            _ = PreviewPdfImportAsync(fileName);
     }
 
     private void ImportDropZone_DragOver(object sender, DragEventArgs e)
@@ -1070,6 +1179,7 @@ public partial class DatWin : BaseWin, IWindowMode
             var preview = await DataExportSvc.PreviewExcelAsync(path, option, columnMappings: activeMappings,
                 replaceMode: ImportReplaceRadio?.IsChecked == true);
             UpdateImportStaging(preview.Issues);
+            ShowPreviewTable(preview.PreviewHeaders, preview.PreviewRows);
             if (preview.HasIdentityMarker && preview.DatasetDiffersFromSelection)
             {
                 var match = (ImportDatasetBox.ItemsSource as IEnumerable<DataExportOption>)?
@@ -1190,7 +1300,8 @@ public partial class DatWin : BaseWin, IWindowMode
             return;
         }
 
-        StartButton.IsEnabled = false;
+        ImportButton.IsEnabled = false;
+        ExportButton.IsEnabled = false;
         DetailsButton.IsEnabled = false;
         OperationProgress.Visibility = Visibility.Visible;
         OperationProgress.IsIndeterminate = false;
@@ -1271,11 +1382,47 @@ public partial class DatWin : BaseWin, IWindowMode
                     return;
                 }
 
-                var completed = format switch
+                bool completed;
+                if (format == "pdf")
                 {
-                    "pdf" => XptServ.ExportPdf(this, model),
-                    _ => XptServ.ExportExcel(this, model)
-                };
+                    // DatWin PDF carries an embedded data payload;
+                    // a password makes it an encrypted PDF (cover
+                    // pages only, data in the encrypted payload).
+                    var pdfPassword = DatasetPasswordBox.Password;
+                    var encryptedPdf = pdfPassword.Length > 0;
+                    if (encryptedPdf && (pdfPassword.Length < 8 ||
+                        !string.Equals(pdfPassword, DatasetPasswordConfirmBox.Password, StringComparison.Ordinal)))
+                    {
+                        MessageBox.Show(pdfPassword.Length < 8
+                                ? L("WeakPassword", "Use a package password of at least 8 characters.")
+                                : L("PasswordMismatch", "The package passwords do not match."),
+                            Title, MessageBoxButton.OK, MessageBoxImage.Warning);
+                        return;
+                    }
+                    var pdfDialog = new SaveFileDialog
+                    {
+                        Title = L("Export", "Export Data"),
+                        Filter = "PDF (*.pdf)|*.pdf",
+                        DefaultExt = ".pdf",
+                        AddExtension = true,
+                        FileName = $"ShouTech_{option.Key}_{DateTime.Now:yyyyMMdd_HHmm}.pdf",
+                        OverwritePrompt = true,
+                        ValidateNames = true
+                    };
+                    if (pdfDialog.ShowDialog(this) != true)
+                        return;
+                    var payload = DataExportSvc.CreatePdfPayload(
+                        option, model, encryptedPdf ? pdfPassword : null);
+                    var visible = encryptedPdf ? CoverModel(option, model) : model;
+                    await File.WriteAllBytesAsync(pdfDialog.FileName,
+                        XptServ.RenderPdfBytes(visible,
+                            (DataExportSvc.PdfPayloadAttachmentName, payload)));
+                    completed = true;
+                }
+                else
+                {
+                    completed = XptServ.ExportExcel(this, model);
+                }
                 ResultStatusText.Text = completed
                     ? L("Success", "Completed successfully")
                     : L("ExportNotCompleted", "Export was cancelled or could not be completed.");
@@ -1335,6 +1482,48 @@ public partial class DatWin : BaseWin, IWindowMode
                 if (string.Equals(importExtension, ".zip", StringComparison.OrdinalIgnoreCase))
                 {
                     await ImportDatasetZipAsync(path);
+                    return;
+                }
+                if (string.Equals(importExtension, ".pdf", StringComparison.OrdinalIgnoreCase))
+                {
+                    if (ImportDatasetBox.SelectedItem is not DataExportOption pdfOption ||
+                        pdfOption.Key == "$FullPackage")
+                    {
+                        MessageBox.Show(L("SelectDataset", "Select the dataset type that matches the file."), Title, MessageBoxButton.OK, MessageBoxImage.Warning);
+                        return;
+                    }
+                    var pdfPreview = await DataExportSvc.PreviewPdfAsync(
+                        path, pdfOption, ImportPasswordBox.Password);
+                    ShowPreviewTable(pdfPreview.PreviewHeaders, pdfPreview.PreviewRows);
+                    UpdateImportStaging(pdfPreview.Issues);
+                    if (!pdfPreview.IsValid)
+                    {
+                        ResultStatusText.Text = L("PreviewFailed", "This file cannot be imported yet");
+                        ResultTextBox.Text = BuildExcelImportPreviewSummary(pdfOption, pdfPreview);
+                        return;
+                    }
+                    var pdfSummary = BuildExcelImportPreviewSummary(pdfOption, pdfPreview);
+                    ResultStatusText.Text = L("PreviewReady", "File checked — ready to import");
+                    ResultTextBox.Text = pdfSummary;
+                    if (MessageBox.Show(this,
+                            pdfSummary + Environment.NewLine + Environment.NewLine + L("ConfirmImport", "Apply these changes?"),
+                            L("Import", "Import data"), MessageBoxButton.YesNo,
+                            MessageBoxImage.Question) != MessageBoxResult.Yes)
+                    {
+                        ResultStatusText.Text = L("ImportCancelled", "Import cancelled. No data was changed.");
+                        return;
+                    }
+                    var pdfResult = await DataExportSvc.ImportPdfAsync(
+                        path, pdfOption, AppState.CurrentCompanyCode ?? string.Empty,
+                        ImportPasswordBox.Password,
+                        ImportReplaceRadio?.IsChecked == true, CancellationToken.None);
+                    ResultStatusText.Text = L("Success", "Completed successfully");
+                    ResultTextBox.Text = string.Join(Environment.NewLine,
+                        pdfOption.DisplayName,
+                        $"{L("UpsertedRows", "Written rows")}: {pdfResult.UpsertedRows.ToString("N0", CultureInfo.CurrentCulture)}",
+                        $"{L("DeletedRows", "Removed rows")}: {pdfResult.DeletedRows.ToString("N0", CultureInfo.CurrentCulture)}");
+                    RecordExchangeJob("Import", pdfOption.DisplayName, "PDF", "Success",
+                        pdfResult.UpsertedRows, path);
                     return;
                 }
                 if (string.Equals(importExtension, ".xlsx", StringComparison.OrdinalIgnoreCase))
@@ -1537,8 +1726,39 @@ public partial class DatWin : BaseWin, IWindowMode
             ExportPasswordConfirmBox.Clear();
             DatasetPasswordBox.Clear();
             DatasetPasswordConfirmBox.Clear();
-            StartButton.IsEnabled = true;
+            ImportButton.IsEnabled = true;
+            ExportButton.IsEnabled = true;
         }
+    }
+
+    private static XptServ.ExportModel CoverModel(
+        DataExportOption option, XptServ.ExportModel model)
+    {
+        var columns = new[]
+        {
+            new ShouTech.App.Reporting.RptCol { Key = "Dataset", HeaderTextKey = "Dataset", Type = ShouTech.App.Reporting.RptColType.Text, Width = 220 },
+            new ShouTech.App.Reporting.RptCol { Key = "Rows", HeaderTextKey = "Rows", Type = ShouTech.App.Reporting.RptColType.WholeNumber, Width = 120 },
+            new ShouTech.App.Reporting.RptCol { Key = "Note", HeaderTextKey = "Note", Type = ShouTech.App.Reporting.RptColType.Text, Width = 320 }
+        };
+        var row = new Dictionary<string, object?>
+        {
+            ["Dataset"] = option.Key,
+            ["Rows"] = model.Rows.Count,
+            ["Note"] = "Encrypted ShouTech data file. Import it from Data Import & Export with its package password."
+        };
+        return new XptServ.ExportModel
+        {
+            ReportKey = model.ReportKey,
+            Title = option.DisplayName,
+            FileName = model.FileName,
+            CompanyName = model.CompanyName,
+            GeneratedBy = model.GeneratedBy,
+            FilterSummary = model.FilterSummary,
+            Columns = columns,
+            Rows = [row],
+            Rtl = false,
+            Translate = key => key
+        };
     }
 
     private void ShowResult(SteiResult result, string path, bool export, string? approvedBy = null, string? approvalReason = null)

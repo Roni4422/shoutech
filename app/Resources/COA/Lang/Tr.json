@@ -451,6 +451,14 @@
     "ReadyExport": ".stei dosyasının kaydedileceği yeri seçin ve işlemi başlatın.",
     "ReadyImport": "Bir .stei dosyası seçin ve işlemi başlatın.",
     "InvalidExtension": "İçe aktarma dosyası .stei uzantısına sahip olmalıdır.",
-    "FileExists": "Dosya zaten mevcut. Başka bir ad seçin veya kaydetme iletişim kutusundan değiştirin."
+    "FileExists": "Dosya zaten mevcut. Başka bir ad seçin veya kaydetme iletişim kutusundan değiştirin.",
+    "CheckFile": "Dosyayı denetle",
+    "FileCheck": "Dosya denetimi",
+    "AttachedFile": "Ekli dosya",
+    "ExportableData": "Dışa aktarılabilir veriler",
+    "New": "Yeni",
+    "EncryptedFormat": "Şifreli dosya (.stei)",
+    "PortableHint": "Excel, PDF ve şifreli dosyalar aynı ShouTech sürümüne sahip her cihazda çalışır.",
+    "FormatMismatch": "Ekli dosya seçili içe aktarma biçimiyle eşleşmiyor."
   }
 }

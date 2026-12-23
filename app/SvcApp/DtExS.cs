@@ -119,6 +119,15 @@ public sealed record ExcelImportPreview(
     public int SimulationRows { get; init; }
     public int SimulationDeletes { get; init; }
     public bool SimulationPassed { get; init; }
+    /// <summary>Attached-file table for the DatWin preview grid
+    /// (owner 2026-12-23): file's own columns + first rows.</summary>
+    public IReadOnlyList<string> PreviewHeaders { get; init; } = [];
+    public IReadOnlyList<IReadOnlyList<string?>> PreviewRows { get; init; } = [];
+    public IReadOnlyList<string> ExtraColumns { get; init; } = [];
+    public IReadOnlyList<string> MissingRequired { get; init; } = [];
+    public IReadOnlyList<string> ValidationErrors { get; init; } = [];
+    public bool IsValid => ValidationErrors.Count == 0 && MissingRequired.Count == 0 &&
+        Issues.All(i => i.IsWarning);
 }
 
 
@@ -1002,6 +1011,31 @@ public static class DataExportSvc
         bool replaceMode,
         CancellationToken ct = default)
     {
+        var preview = await PreviewExcelCoreAsync(path, option, columnMappings, replaceMode, ct);
+        if (preview.PreviewHeaders.Count > 0)
+            return preview;
+        var sheet = ReadExcelSheet(path);
+        var visible = sheet.Headers
+            .Select((h, i) => (h, i))
+            .Where(x => !x.h.StartsWith(DatasetIdentityPrefix, StringComparison.Ordinal))
+            .ToArray();
+        return preview with
+        {
+            PreviewHeaders = visible.Select(x => x.h).ToArray(),
+            PreviewRows = sheet.Rows.Take(200)
+                .Select(row => (IReadOnlyList<string?>)visible
+                    .Select(x => x.i < row.Count ? row[x.i] : null).ToArray())
+                .ToArray()
+        };
+    }
+
+    private static async Task<ExcelImportPreview> PreviewExcelCoreAsync(
+        string path,
+        DataExportOption option,
+        IReadOnlyDictionary<string, string>? columnMappings,
+        bool replaceMode,
+        CancellationToken ct = default)
+    {
         ArgumentNullException.ThrowIfNull(option);
         var sheet = ReadExcelSheet(path);
         var markerIndexes = sheet.Headers
@@ -1024,7 +1058,7 @@ public static class DataExportSvc
             }
             catch (Exception ex) when (ex is FormatException or XptCry.XptCryException or JsonException)
             {
-                throw new InvalidDataException("The workbook dataset identity is invalid or belongs to another installation.", ex);
+                throw new InvalidDataException("The workbook dataset identity is invalid.", ex);
             }
 
             if (identity.Version != DatasetIdentityVersion ||
@@ -1499,7 +1533,7 @@ public static class DataExportSvc
                 }
                 catch (Exception ex) when (ex is FormatException or XptCry.XptCryException or JsonException)
                 {
-                    throw new InvalidDataException("The workbook dataset identity is invalid or belongs to another installation.", ex);
+                    throw new InvalidDataException("The workbook dataset identity is invalid.", ex);
                 }
 
                 if (identity.Version != DatasetIdentityVersion)
@@ -1644,6 +1678,231 @@ public static class DataExportSvc
         await DataExchangeGuard.WriteImportAuditAsync(
             $"operation=Encrypted dataset import | dataset={option.Key} | table={option.TableName} | mode=Upsert | upserted={encResult.UpsertedRows} | deleted=0 | company={companyCode} | file={Path.GetFileName(path)} | rejectedBalanceColumns={(encResult.RejectedBalanceColumns.Count == 0 ? "-" : string.Join(",", encResult.RejectedBalanceColumns))}");
         return encResult.UpsertedRows;
+    }
+
+    // ---- PDF data exchange (owner design 2026-12-23) ----
+    // A DatWin PDF carries the dataset twice: rendered pages for
+    // reading/printing, and an embedded data payload (this
+    // attachment) that import reads back — never OCR/scraping.
+    // Plain PDF payload is program-bound encrypted (XptCry), so it
+    // opens in ShouTech on any device with the same program and is
+    // unreadable outside it. Encrypted PDF additionally wraps the
+    // payload with the package password (AES-256-GCM, PBKDF2) and
+    // its pages show only a cover notice, so the data itself is
+    // not readable without the password.
+
+    private const string PdfPayloadMarker = "SHOUTECH-PDF-DATA\n";
+    public const string PdfPayloadAttachmentName = "shoutech-data.bin";
+
+    private sealed record PdfDataPayload(
+        int Version, string Key, string TableName,
+        string[] Headers, string[] Fields, string[] Types,
+        string?[][] Rows);
+
+    private sealed record PdfDataEnvelope(
+        int Version, bool Encrypted, string Salt, string Nonce,
+        string Tag, string Cipher);
+
+    /// <summary>Builds the embedded attachment bytes for a PDF
+    /// dataset export. Password null/empty = plain (program-bound)
+    /// PDF; a password makes the encrypted PDF.</summary>
+    public static byte[] CreatePdfPayload(
+        DataExportOption option, XptServ.ExportModel model, string? password)
+    {
+        ArgumentNullException.ThrowIfNull(option);
+        ArgumentNullException.ThrowIfNull(model);
+        var fields = model.Columns.Select(c => c.HeaderTextKey).ToArray();
+        var payload = new PdfDataPayload(
+            1, option.Key, option.TableName,
+            model.Columns.Select(c => model.Translate(c.HeaderTextKey)).ToArray(),
+            fields,
+            model.Columns.Select(c => c.Type.ToString()).ToArray(),
+            model.Rows.Select(row => model.Columns.Select(c =>
+                CellText(row.TryGetValue(c.Key, out var v) ? v : null)).ToArray()).ToArray());
+        var plain = JsonSerializer.SerializeToUtf8Bytes(payload);
+        PdfDataEnvelope envelope;
+        if (string.IsNullOrEmpty(password))
+        {
+            envelope = new PdfDataEnvelope(1, false, "", "", "",
+                Convert.ToBase64String(XptCry.Encrypt(plain, XptCry.KindPdfData)));
+        }
+        else
+        {
+            var enc = SteiCrypto.Encrypt(plain, password);
+            envelope = new PdfDataEnvelope(1, true,
+                Convert.ToBase64String(enc.Salt),
+                Convert.ToBase64String(enc.Nonce),
+                Convert.ToBase64String(enc.Tag),
+                Convert.ToBase64String(enc.Cipher));
+        }
+        var body = JsonSerializer.SerializeToUtf8Bytes(envelope);
+        var marker = System.Text.Encoding.ASCII.GetBytes(
+            PdfPayloadMarker + body.Length.ToString("D10", CultureInfo.InvariantCulture) + "\n");
+        return marker.Concat(body).ToArray();
+    }
+
+    private static string? CellText(object? value) => value switch
+    {
+        null => null,
+        string text => text,
+        decimal d => d.ToString(CultureInfo.InvariantCulture),
+        double d => d.ToString("R", CultureInfo.InvariantCulture),
+        float f => f.ToString("R", CultureInfo.InvariantCulture),
+        bool b => b ? "true" : "false",
+        DateTime dt => dt.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture),
+        DateTimeOffset dto => dto.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture),
+        IFormattable formattable => formattable.ToString(null, CultureInfo.InvariantCulture),
+        _ => value.ToString()
+    };
+
+    /// <summary>True when the PDF carries a ShouTech data payload
+    /// (and whether that payload is password-encrypted).</summary>
+    public static bool TryReadPdfPayloadInfo(string path, out bool encrypted)
+    {
+        encrypted = false;
+        try
+        {
+            var envelope = ReadPdfEnvelope(path);
+            encrypted = envelope.Encrypted;
+            return true;
+        }
+        catch (Exception ex) when (ex is InvalidDataException or IOException or JsonException)
+        {
+            return false;
+        }
+    }
+
+    private static PdfDataEnvelope ReadPdfEnvelope(string path)
+    {
+        if (!string.Equals(Path.GetExtension(path), ".pdf", StringComparison.OrdinalIgnoreCase))
+            throw new InvalidDataException("Only .pdf files can be imported as PDF datasets.");
+        var all = File.ReadAllBytes(path);
+        var marker = System.Text.Encoding.ASCII.GetBytes(PdfPayloadMarker);
+        var at = all.AsSpan().IndexOf(marker);
+        if (at < 0)
+            throw new InvalidDataException(
+                "This PDF carries no ShouTech data payload, so it cannot be imported. Export it from ShouTech as Excel, PDF or an encrypted file first.");
+        var lengthStart = at + marker.Length;
+        if (lengthStart + 11 > all.Length ||
+            !int.TryParse(System.Text.Encoding.ASCII.GetString(all, lengthStart, 10),
+                NumberStyles.None, CultureInfo.InvariantCulture, out var length) ||
+            length <= 0 || lengthStart + 11 + length > all.Length)
+            throw new InvalidDataException("The PDF data payload is damaged.");
+        return JsonSerializer.Deserialize<PdfDataEnvelope>(
+                all.AsSpan(lengthStart + 11, length))
+            ?? throw new InvalidDataException("The PDF data payload is empty.");
+    }
+
+    private static PdfDataPayload OpenPdfPayload(string path, string? password)
+    {
+        var envelope = ReadPdfEnvelope(path);
+        byte[] plain;
+        if (!envelope.Encrypted)
+        {
+            plain = XptCry.Decrypt(
+                Convert.FromBase64String(envelope.Cipher), XptCry.KindPdfData);
+        }
+        else
+        {
+            if (string.IsNullOrEmpty(password))
+                throw new InvalidDataException(
+                    "This is an encrypted PDF. Enter its package password, then check the file again.");
+            try
+            {
+                plain = SteiCrypto.Decrypt(
+                    Convert.FromBase64String(envelope.Cipher), password,
+                    Convert.FromBase64String(envelope.Salt),
+                    Convert.FromBase64String(envelope.Nonce),
+                    Convert.FromBase64String(envelope.Tag));
+            }
+            catch (System.Security.Cryptography.CryptographicException ex)
+            {
+                throw new InvalidDataException(
+                    "The encrypted PDF password is wrong or the file is damaged.", ex);
+            }
+        }
+        var payload = JsonSerializer.Deserialize<PdfDataPayload>(plain)
+            ?? throw new InvalidDataException("The PDF data payload is empty.");
+        if (payload.Version != 1)
+            throw new InvalidDataException(
+                "This PDF was produced by a newer ShouTech export. Update the application before importing it.");
+        return payload;
+    }
+
+    private static (ExcelSheet Sheet, DatasetIdentity Identity) PdfSheet(PdfDataPayload payload)
+        => (new ExcelSheet(payload.Headers,
+                payload.Rows.Select(r => (IReadOnlyList<string?>)r).ToArray()),
+            new DatasetIdentity(DatasetIdentityVersion, payload.Key, payload.TableName,
+                payload.Headers, payload.Fields, payload.Types));
+
+    /// <summary>Check an attached PDF against the database
+    /// (same simulation pre-check as Excel) before any insert.</summary>
+    public static async Task<ExcelImportPreview> PreviewPdfAsync(
+        string path, DataExportOption option, string? password,
+        CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(option);
+        var (sheet, identity) = PdfSheet(OpenPdfPayload(path, password));
+        var actual = await ResolveOptionByKeyAsync(identity.Key, ct) ?? option;
+        var preview = new ExcelImportPreview(
+            true, identity.Key, identity.TableName,
+            sheet.Rows.Count(row => row.Any(cell => !string.IsNullOrWhiteSpace(cell))),
+            identity.Fields, [],
+            !string.Equals(identity.Key, option.Key, StringComparison.Ordinal))
+        {
+            PreviewHeaders = sheet.Headers,
+            PreviewRows = sheet.Rows.Take(200).ToArray()
+        };
+        if (actual.Policy != DatasetImportPolicy.Master)
+            return preview with
+            {
+                Issues = [new ExcelImportPreviewIssue(0, actual.TableName,
+                    "This dataset must be exchanged through an encrypted STEI package, not a PDF dataset.")]
+            };
+        var simulated = await SimulateExcelPreviewAsync(sheet, identity, actual,
+            AppState.CurrentCompanyCode ?? string.Empty, -1, false, preview, null, ct);
+        return simulated with
+        {
+            PreviewHeaders = sheet.Headers,
+            PreviewRows = sheet.Rows.Take(200).ToArray()
+        };
+    }
+
+    /// <summary>Import a DatWin PDF payload atomically through the
+    /// same row engine (pre-check, extra columns, dynamic units)
+    /// as Excel.</summary>
+    public static async Task<ExcelImportResult> ImportPdfAsync(
+        string path, DataExportOption option, string companyCode,
+        string? password, bool replaceMode = false,
+        CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(option);
+        DataExchangeGuard.RequireImportPermission("PDF dataset import");
+        if (option.IsSystemInfo || !Catalog.Any(x => x.Key == option.Key))
+            throw new InvalidOperationException("The selected dataset cannot be imported.");
+        var selectedKey = option.Key;
+        var (sheet, identity) = PdfSheet(OpenPdfPayload(path, password));
+        if (!string.Equals(identity.Key, option.Key, StringComparison.Ordinal))
+        {
+            var resolved = await ResolveOptionByKeyAsync(identity.Key, ct);
+            if (resolved == null)
+                throw new InvalidDataException(
+                    $"The PDF is a '{identity.Key}' export, and that dataset is not available in this database.");
+            option = resolved;
+        }
+        var rowsResult = await ImportRowsAsync(
+            sheet, identity, option, companyCode, -1, replaceMode, ct);
+        var result = rowsResult with
+        {
+            DataRows = sheet.Rows.Count(row => row.Any(cell => !string.IsNullOrWhiteSpace(cell))),
+            MatchedColumns = rowsResult.MatchedColumns.Count > 0
+                ? rowsResult.MatchedColumns : identity.Fields,
+            FollowedWorkbookIdentity =
+                !string.Equals(identity.Key, selectedKey, StringComparison.Ordinal)
+        };
+        await DataExchangeGuard.WriteImportAuditAsync(
+            $"operation=PDF dataset import | dataset={option.Key} | table={option.TableName} | mode={(replaceMode ? "Replace" : "Upsert")} | upserted={result.UpsertedRows} | deleted={result.DeletedRows} | company={companyCode} | file={Path.GetFileName(path)}");
+        return result;
     }
 
     internal static Task<SteiResult> ExportDatasetPackageAsync(

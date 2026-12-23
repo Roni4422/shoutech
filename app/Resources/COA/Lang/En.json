@@ -450,6 +450,14 @@
     "ReadyExport": "Choose where to save the .stei file, then start the operation.",
     "ReadyImport": "Choose a .stei file, then start the operation.",
     "InvalidExtension": "The import file must use the .stei extension.",
-    "FileExists": "The file already exists. Choose another name or replace it from the save dialog."
+    "FileExists": "The file already exists. Choose another name or replace it from the save dialog.",
+    "CheckFile": "Check file",
+    "FileCheck": "File check",
+    "AttachedFile": "Attached file",
+    "ExportableData": "Exportable data",
+    "New": "New",
+    "EncryptedFormat": "Encrypted file (.stei)",
+    "PortableHint": "Excel, PDF and encrypted files work on any device with the same ShouTech version.",
+    "FormatMismatch": "The attached file does not match the selected import format."
   }
 }
