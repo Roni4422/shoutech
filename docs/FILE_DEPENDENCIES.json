@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "256ceec84e673032030d8f4d1cbfb37fc43da457",
+  "generated_from_commit": "95bcb1682ce0768894f28b7203b854e3119afa80",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -2227,8 +2227,8 @@
       "path": "app/Views/DatWin.xaml",
       "bytes": 16441,
       "lines": 268,
-      "sha256": "8043475532fc6357e20d15e7df56c6fb5c69ac84bbbcebdf62300eaabf439bbe",
-      "git_blob": "de45c638549710214fd26eb4cc104a00ccd53e17",
+      "sha256": "90784730a51910d2f58284ddadb11233ebb99f5cd8e5ae110cfbc12180a03931",
+      "git_blob": "b6d0a4b71a98af1d89d0472bdb0373ca897f21a0",
       "role": "WPF UI or resource markup",
       "area": "WPF windows, pages and module views",
       "description": "WPF markup for ShouTech.App.Views.DatWin"
@@ -2825,10 +2825,10 @@
     },
     {
       "path": "app/Views/PosCdW.cs",
-      "bytes": 1755,
+      "bytes": 1756,
       "lines": 59,
-      "sha256": "476cc14997c0a111caca66f22a0a86fc066298fb582cdb6475c9e06b65522320",
-      "git_blob": "1eda4f0430d7875536bf62a2066adb02c8ecdf90",
+      "sha256": "30558aef0d00dad83ee9b01e3cb8c92cf31768860fe8995a6495a91bf9c7b6be",
+      "git_blob": "eb10d3cc6c83ed685e1576298630687815d7dc88",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Customer-facing display (second monitor): shows the live cart lines and total while the cashier sells, with the terminal's welcome text when the cart is empty. Opened only when the terminal definition enables it; drag it to the customer scr"
@@ -5085,10 +5085,10 @@
     },
     {
       "path": "docs/FILE_DEPENDENCIES.json",
-      "bytes": 858479,
-      "lines": 19795,
-      "sha256": "ea3a457543c33453078b5cf7388870d9f0d3c770abfc294139b615066b1a2218",
-      "git_blob": "632c0d8109878e2a1391a1f708ea874e38efbd56",
+      "bytes": 860446,
+      "lines": 19831,
+      "sha256": "30dc6dd9e3da4bd8a8097657cdbe223ac70c6ac2fa6a1098afce3466616714db",
+      "git_blob": "8bc49178a5510c916365984382066df6e4b97213",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -5097,28 +5097,28 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2664,
       "lines": 59,
-      "sha256": "fd5642437b2b13d8cf84b15f4ee6d94ce66ba7bba78ea317974680a619ba2393",
-      "git_blob": "cd130d34b7de52cb9d0c16db26256d2dad6b5fe7",
+      "sha256": "b61b6844d2beed4e66d5144e499e5f9652a9d458b33331cff154ffe6339dba42",
+      "git_blob": "061f6710978a75f5288e27fc3013aa47c8070129",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
     },
     {
       "path": "docs/FILE_INDEX.md",
-      "bytes": 297430,
-      "lines": 1138,
-      "sha256": "cf92d76fbc854e633a4beddd45a12861edf46f2e047b1ef43bc09e585bc9402a",
-      "git_blob": "10ea8a5f78422ad50f01f5de5da865a77c638001",
+      "bytes": 298481,
+      "lines": 1142,
+      "sha256": "57d297f526a8927751741e9b761553cd1da3524b2cb9002f7533554c925ae7ba",
+      "git_blob": "661a7df7569186beea4399965cb0ce913539debd",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
     },
     {
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
-      "bytes": 450391,
-      "lines": 14575,
-      "sha256": "f887801854c4ebc7a759a9bac52dcdd451988dcd9ba6362f00281417ec2c3a79",
-      "git_blob": "351af1d257710da73b0a7cd308356bdc7faba26f",
+      "bytes": 450804,
+      "lines": 14589,
+      "sha256": "4e9015815552c23cb678d2ea4d088c0503bd6927035c123292b57612812d27b1",
+      "git_blob": "bc3eb19389e3adc18260ffa256d32a3087c6d208",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -5885,10 +5885,10 @@
     },
     {
       "path": "docs/rtl_audit.tsv",
-      "bytes": 7503,
-      "lines": 245,
-      "sha256": "afd05d30cc8688933e0cec183f2b578561960cb23362a6d56eb08a1d65d83f2c",
-      "git_blob": "2b4c78c2933fc87b2fed9d86b6d951a4bb081ca4",
+      "bytes": 7528,
+      "lines": 246,
+      "sha256": "4430bc63a9f1a19dceb87efea05b99851513716274e996de9ca0a64f74792d6c",
+      "git_blob": "c5e6ee7a8facd06eb057030d53e3aae6f0fed516",
       "role": "Repository asset; inspect owning module documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Repository asset; inspect owning module documentation"
@@ -8837,8 +8837,8 @@
       "path": "tests/Kern.Tests/PerfBudgetT.cs",
       "bytes": 13185,
       "lines": 260,
-      "sha256": "93c4a643f5f84da02e5c040764f7eab7664b1f441b2f1ab396588a2ce513a714",
-      "git_blob": "248367d7021e3804a13fd411c089156431adeeeb",
+      "sha256": "6317bafcc446ddb5600bc533646c84a2b6d6cecba0d60f268a1de5e7af1d30e9",
+      "git_blob": "b4078d154f7fa6836bb01523a68dd9dc9938df5d",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Performance budgets (owner regression 2026-12-16: build 524 s, startup 109 s after the Dec-16 central-grid/ms-form merges). These guards make the regression class impossible to reintroduce silently: file/XAML counts are capped, the startup "
@@ -11154,6 +11154,7 @@
       "app/Views/PerClW.cs",
       "app/Views/PermTplWin.cs",
       "app/Views/PickWin.cs",
+      "app/Views/PosCdW.cs",
       "app/Views/PosCoW.cs",
       "app/Views/PosReturnWin.cs",
       "app/Views/PosSalesWin.cs",
@@ -11298,6 +11299,8 @@
       "dba/mig/source/193_purchase_return_condition_reason.sqlite.sql",
       "dba/mig/source/194_scale_barcode_mode.postgresql.sql",
       "dba/mig/source/194_scale_barcode_mode.sqlite.sql",
+      "dba/mig/source/195_pos_terminal_hardware_print.postgresql.sql",
+      "dba/mig/source/195_pos_terminal_hardware_print.sqlite.sql",
       "dba/mig/sqlite/acc.sql",
       "dba/mig/sqlite/card.sql",
       "dba/mig/sqlite/hr.sql",
@@ -11425,6 +11428,7 @@
       "docs/POS_FAMILY.md",
       "docs/POS_LAYOUT_2026-12-17.md",
       "docs/POS_PRO_2026-12-09.md",
+      "docs/POS_SETTINGS_PRINT_2026-12-23.md",
       "docs/POS_STAGE5_2026-12-08.md",
       "docs/POS_SYNC_RECEIVER.md",
       "docs/PRINT_DESIGNER_STUDY.md",
@@ -12187,6 +12191,7 @@
       "app/Views/PerClW.cs",
       "app/Views/PermTplWin.cs",
       "app/Views/PickWin.cs",
+      "app/Views/PosCdW.cs",
       "app/Views/PosCoW.cs",
       "app/Views/PosReturnWin.cs",
       "app/Views/PosSalesWin.cs",
@@ -12331,6 +12336,8 @@
       "dba/mig/source/193_purchase_return_condition_reason.sqlite.sql",
       "dba/mig/source/194_scale_barcode_mode.postgresql.sql",
       "dba/mig/source/194_scale_barcode_mode.sqlite.sql",
+      "dba/mig/source/195_pos_terminal_hardware_print.postgresql.sql",
+      "dba/mig/source/195_pos_terminal_hardware_print.sqlite.sql",
       "dba/mig/sqlite/acc.sql",
       "dba/mig/sqlite/card.sql",
       "dba/mig/sqlite/hr.sql",
@@ -12458,6 +12465,7 @@
       "docs/POS_FAMILY.md",
       "docs/POS_LAYOUT_2026-12-17.md",
       "docs/POS_PRO_2026-12-09.md",
+      "docs/POS_SETTINGS_PRINT_2026-12-23.md",
       "docs/POS_STAGE5_2026-12-08.md",
       "docs/POS_SYNC_RECEIVER.md",
       "docs/PRINT_DESIGNER_STUDY.md",
@@ -13149,6 +13157,7 @@
       "app/Views/PerClW.cs",
       "app/Views/PermTplWin.cs",
       "app/Views/PickWin.cs",
+      "app/Views/PosCdW.cs",
       "app/Views/PosCoW.cs",
       "app/Views/PosReturnWin.cs",
       "app/Views/PosSalesWin.cs",
@@ -15845,6 +15854,11 @@
       "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "docs/new_look_coverage.tsv"
     ],
+    "app/Views/PosCdW.cs": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md",
+      "docs/FILE_SEMANTIC_DEPENDENCIES.json"
+    ],
     "app/Views/PosCoW.cs": [
       "docs/FILE_ABBR.md",
       "docs/FILE_DEPENDENCIES.json",
@@ -16614,6 +16628,14 @@
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md"
     ],
+    "dba/mig/source/195_pos_terminal_hardware_print.postgresql.sql": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md"
+    ],
+    "dba/mig/source/195_pos_terminal_hardware_print.sqlite.sql": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md"
+    ],
     "dba/mig/sqlite/acc.sql": [
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md"
@@ -17270,6 +17292,10 @@
       "docs/FILE_INDEX.md"
     ],
     "docs/POS_PRO_2026-12-09.md": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md"
+    ],
+    "docs/POS_SETTINGS_PRINT_2026-12-23.md": [
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md"
     ],
