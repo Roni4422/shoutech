@@ -509,7 +509,9 @@ public sealed class MatCardT
         Assert.DoesNotContain("splitGrid", code, StringComparison.Ordinal);
         Assert.DoesNotContain("previewContainer", code, StringComparison.Ordinal);
         Assert.Contains("root.Children.Add(_scheduleGrid)", code, StringComparison.Ordinal);
-        Assert.Contains("IsTextSearchEnabled", code, StringComparison.Ordinal);
+        // Man 2026-12-23: name column is a search cell, not a combo.
+        Assert.Contains("var nameColumn = new DataGridTextColumn", code, StringComparison.Ordinal);
+        Assert.Contains("SearchRowItem", code, StringComparison.Ordinal);
     }
     [Fact]
     public void ShortageListClassAndDatesNoTabs()

@@ -302,7 +302,7 @@ public sealed class WhWinT
         var rpt = Read("app", "SvcApp", "Rpt.cs");
         // One central predicate, appended by every stock query.
         Assert.Contains("private static string StockedOnly(string alias = \"m\")", rpt);
-        Assert.Contains("LOWER(COALESCE({alias}.item_type, '')) <> 'service'", rpt);
+        Assert.Contains("LOWER(COALESCE({alias}.item_type, '')) NOT IN ('service', 'nonstock'", rpt);
         // Balance/movement/batch stock reports all carry it (the
         // siblings StockBalances got first, the rest leaked legacy
         // service rows): balances, moves, group moves, adjustments,
