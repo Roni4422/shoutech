@@ -232,7 +232,7 @@ public sealed class CstCard : BaseWin, IInfoContextProvider
 
         // Statement / opening / attachments: right-click menu, not
         // bottom buttons (owner: only the five main buttons).
-        var menu = new ContextMenu();
+        var menu = new ContextMenu { FlowDirection = FlowDirection };
         var miStmt = new MenuItem { Header = T("CustCard.Statement"), Tag = "CustCard.Statement" };
         miStmt.Click += (_, _) => OpenStatement();
         var miOpen = new MenuItem { Header = T("CustCard.OpeningBalance"), Tag = "CustCard.OpeningBalance" };
