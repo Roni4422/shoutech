@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "da99379400a50782877e5f7c50264c7744b39cc6",
+  "generated_from_commit": "56094e7c691601d4355a35b3e7f0c18f43aafd19",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -2615,20 +2615,20 @@
     },
     {
       "path": "app/Views/MatCard.xaml",
-      "bytes": 105227,
-      "lines": 2195,
-      "sha256": "1f3458ea1130f656c0bdb0ce1ddd8a13859102ce59deb417c92c96154e35b4ed",
-      "git_blob": "fbeb43a55549d998bcb4800a4e24dd026af48b84",
+      "bytes": 104947,
+      "lines": 2190,
+      "sha256": "0af9d8508918a2c99ab3f91fbf1c6dff4108a38873c6f75c80bf2dca310c108f",
+      "git_blob": "b60f414aea58d373f19f47219fb8b9d004fa4748",
       "role": "WPF UI or resource markup",
       "area": "WPF windows, pages and module views",
       "description": "WPF markup for ShouTech.App.Views.MatCard"
     },
     {
       "path": "app/Views/MatCard.xaml.cs",
-      "bytes": 140516,
-      "lines": 3328,
-      "sha256": "5572309b9980d7a12e4914e87ba890d8087215336b1601e07230e2a13b746fd9",
-      "git_blob": "5fcd44aa249fff37d8ee372e4d4a8c2e01a4320f",
+      "bytes": 140175,
+      "lines": 3317,
+      "sha256": "6c9edd0de0cf002bca10c2634d63f12796a84241a50e3e16c15989dc9098469c",
+      "git_blob": "b1a92db2aacb39e6d9e47132c44692f713466a57",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Phenix units-table last column (owner 2026-12-17): \"\", \"Sale\", \"Purchase\" or \"Both\". This is a PRIORITY, not an exclusion (owner clarification same day): every unit stays choosable everywhere, but the unit marked for the document side is th"
@@ -5167,8 +5167,8 @@
       "path": "docs/FILE_DEPENDENCIES.json",
       "bytes": 877241,
       "lines": 20203,
-      "sha256": "25a3c3ae013005e2a87d0cd1ca915a8b6ee5479374cdaa2579b76b51631dc309",
-      "git_blob": "08bd2691a87e365f97917baf850647e92d4ecbaf",
+      "sha256": "c83badbd2ae4d65d521f3d6ecc09db06a1e3f84df4d3b4f9289d2b7f33ec9c88",
+      "git_blob": "541945f518c8ab7a5a70b70eb589084845a3ef9b",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -5177,8 +5177,8 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2664,
       "lines": 59,
-      "sha256": "498d6e015b6bef9e23a396009f4581e9a954635341e26d1791f2fa703b23c725",
-      "git_blob": "abf534bd74a651d88b599da9df26fb792eb97aa7",
+      "sha256": "acfd4bb9a49f245507b86f40ba53bd2561fe0fc5e57109262aa6f053357fa0c8",
+      "git_blob": "d03d51de0de858f4f7cf5c3f09b76484822b3de5",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
@@ -5187,8 +5187,8 @@
       "path": "docs/FILE_INDEX.md",
       "bytes": 303723,
       "lines": 1159,
-      "sha256": "ad6e214e1caebfe8e0b6a81e2eeb66ddd3ecf80d241d70d70b6c9e6515c68fad",
-      "git_blob": "179fcd4da8868be3852f0ed168e788254149db40",
+      "sha256": "3e8c3b9b0b874cdb7282c7faa94f2d1721a2f5d4a6bd789f016ffac75e33342a",
+      "git_blob": "2beab318de4b7fd745912ea484d3dc066c3cbfd3",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
@@ -5197,8 +5197,8 @@
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "bytes": 467318,
       "lines": 15097,
-      "sha256": "4f9cf17822dd628d9d632e422b558336934b616d11ffd7b7a6afa0b96100eaa5",
-      "git_blob": "ec2e63c77ce186d960505e6c0b419b731c733879",
+      "sha256": "913f0cff420923d001089ce738821d54ddf3688368a4b46a3c72dc1cf0800b4c",
+      "git_blob": "f5bf191395ff909f444d13826dd4ddaf291d3534",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
