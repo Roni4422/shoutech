@@ -50,6 +50,8 @@ public sealed class PosCdW : BaseWin
         Content = root;
     }
 
+    protected override void ApplyLocalizedText() { }
+
     public void ShowCart(string welcome, string lines, string total)
     {
         _welcome.Text = welcome;
