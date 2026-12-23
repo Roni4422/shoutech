@@ -936,14 +936,14 @@ public sealed class AuthServ : IAuthSvc
 
     /// <summary>
     /// Password-only sign-in behind the persisted global throttle
-    /// (PasscodeThrottle, migration 195): a locked throttle refuses
+    /// (PasscodeThrottle, migration 198): a locked throttle refuses
     /// before any password verification, every failure counts, and a
     /// success clears the count. Username sign-in never touches this.
     /// If the company database cannot be reached the throttle cannot
     /// be read; the attempt proceeds (database passcode sign-in will
     /// fail on its own) and the gap is reported, never silent.
     /// </summary>
-    private async Task<AuthResult> LoginByPasscodeThrottledAsync(
+    private static async Task<AuthResult> LoginByPasscodeThrottledAsync(
         string companyCode, string password)
     {
         var isPostgres = !DatabaseRuntime.IsSqlite(DatabaseRuntime.GetProvider());
@@ -1018,7 +1018,7 @@ public sealed class AuthServ : IAuthSvc
         return result;
     }
 
-    private async Task<AuthResult> LoginByPasscodeAsync(string companyCode, string password)
+    private static async Task<AuthResult> LoginByPasscodeAsync(string companyCode, string password)
     {
             var localCompany = await CoLocalStore.FindCompanyAdminByPasswordAsync(companyCode, password);
             if (localCompany != null && !string.IsNullOrWhiteSpace(localCompany.AdminUsername))

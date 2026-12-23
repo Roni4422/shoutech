@@ -19,7 +19,7 @@ namespace ShouTech.App.Services
     /// sign-in. A passcode failure cannot be attributed to one account,
     /// so the per-account lockout never engaged on that path and
     /// guessing was bounded only by hash cost. This store keeps one row
-    /// per company (migration 195 passcode_login_throttle) in the
+    /// per company (migration 198 passcode_login_throttle) in the
     /// company database — both providers — and applies the same
     /// configured limits as the per-account lockout. Username sign-in
     /// is untouched. Failure updates run in a serializable transaction

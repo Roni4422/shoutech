@@ -37,7 +37,15 @@ public sealed class PerfBudgetT
     // and items-directory research (Man 2026-12-18).
     // +1: item-movement comparison doc (Man 2026-12-18).
     // +2: migration 194 scale-barcode mode sources (SQLite+PG).
-    private const int MaxTrackedFiles = 1024;
+    // 2026-12-23: +16 deliberate (shared-critical fix slices:
+    // migrations 196/197/198 sources SQLite+PG = 6, WriteGate +
+    // GuardedDb + DbGuard central license gate = 3, ItmStk +
+    // Passcode = 2, guard/regression tests PgSqlT + ScInvT +
+    // ScMonT + ScSecT + WrtGateT = 5). Each is a distinct
+    // mechanism or its regression proof; none consolidatable
+    // without merging unrelated layers. Budget = actual, no
+    // headroom.
+    private const int MaxTrackedFiles = 1040;
     private const int MaxXamlFiles = 30;
     private const int MaxAppCsFiles = 335;
 

@@ -373,7 +373,7 @@ public sealed class InstallmentScheduleRow
     public decimal Remaining => Amount - PaidAmount;
 }
 
-/// <summary>One installment collection (migration 195): the money
+/// <summary>One installment collection (migration 196): the money
 /// receipt behind a schedule payment — cash/bank account, currency,
 /// party-ledger row and GL journal entry — so it can be audited and
 /// reversed exactly. Status: Posted / Reversed.</summary>

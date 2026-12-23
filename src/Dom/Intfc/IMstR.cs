@@ -128,7 +128,7 @@ public interface IDefinitionRepository
     /// customer's receivable account), party_ledger credit (party_kind
     /// 'C', doc_kind 'INS', journal-linked), FIFO allocation to the
     /// customer's open invoices, and the installment_collections row
-    /// (migration 195). Plan amounts are company base currency.
+    /// (migration 196). Plan amounts are company base currency.
     /// </summary>
     Task<InstallmentCollectionResult> CollectInstallmentAsync(string companyId, string scheduleId, decimal amount, DateOnly paidDate, string cashAccountCode, string actor, CancellationToken cancellationToken = default);
 

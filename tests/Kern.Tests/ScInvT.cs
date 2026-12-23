@@ -99,9 +99,9 @@ public sealed class ScInvT
         }
         // Migration 195 guard exists for both providers.
         Assert.Contains("trg_items_nonstock_guard",
-            Read("dba", "mig", "source", "195_nonstock_item_guard.sqlite.sql"));
+            Read("dba", "mig", "source", "197_nonstock_item_guard.sqlite.sql"));
         Assert.Contains("trg_items_nonstock_guard",
-            Read("dba", "mig", "source", "195_nonstock_item_guard.postgresql.sql"));
+            Read("dba", "mig", "source", "197_nonstock_item_guard.postgresql.sql"));
     }
 
     [Fact]

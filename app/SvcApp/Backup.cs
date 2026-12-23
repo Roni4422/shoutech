@@ -2889,6 +2889,8 @@ internal static class SteiSvc
         public const int KeyLength = 32;
         public const string RecoveryFormat = "ShouTechBackupRecoveryKey";
         public const int MinRecoveryPasswordLength = 8;
+        private static readonly JsonSerializerOptions RecoveryJsonOptions =
+            new() { WriteIndented = true };
 
         public static (string Password, bool Created) LoadOrCreate(
             string keyPath, string? legacyKeyPath,
@@ -3006,8 +3008,7 @@ internal static class SteiSvc
                     Directory.CreateDirectory(directory);
                 var tmp = exportPath + ".tmp";
                 File.WriteAllText(tmp,
-                    JsonSerializer.Serialize(envelope,
-                        new JsonSerializerOptions { WriteIndented = true }));
+                    JsonSerializer.Serialize(envelope, RecoveryJsonOptions));
                 File.Move(tmp, exportPath, overwrite: true);
             }
             finally { CryptographicOperations.ZeroMemory(raw); }

@@ -649,7 +649,7 @@ public sealed class DefinitionRepository : IDefinitionRepository
     /// else the receivable control), journal-linked party_ledger INS
     /// credit, FIFO allocation to the customer's open invoices (the
     /// plan's doc_ref first), the installment_collections identity row
-    /// (migration 195), and the schedule/plan update. Plan amounts are
+    /// (migration 196), and the schedule/plan update. Plan amounts are
     /// denominated in the company base currency (the plan carries no
     /// currency of its own), resolved from companies.currency_code —
     /// never a hardcoded SAR. Open-period, postable-account, cost-center

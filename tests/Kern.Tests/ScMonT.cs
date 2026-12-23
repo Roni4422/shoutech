@@ -19,7 +19,7 @@ namespace Kern.Tests;
 ///   A1 installment collection posts GL Dr cash Cr receivable in the
 ///      company base currency, journal-linked INS party credit, FIFO
 ///      allocation; reversal reopens invoices and restores schedule.
-///   A2 cheques settle parties (party link migration 195): IN credit /
+///   A2 cheques settle parties (party link migration 196): IN credit /
 ///      OUT debit + FIFO allocation, bounce/cancel reopen, endorse to
 ///      supplier settles supplier, party-less legacy cheque works,
 ///      unknown party code fails closed with nothing posted.

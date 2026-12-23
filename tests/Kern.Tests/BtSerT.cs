@@ -279,7 +279,7 @@ public class BatchSerialEngineTests
     /// <summary>Shared-critical C4: a NonStock item (sellable /
     /// purchasable, never stock) is refused by the stock engine
     /// even when a legacy row carries is_stocked inconsistently,
-    /// and migration 195's guard refuses persisting that triple.</summary>
+    /// and migration 197's guard refuses persisting that triple.</summary>
     [Fact]
     public async Task NonStockItem_NeverMovesStock_AndGuardRefusesStockedTriple()
     {
@@ -295,7 +295,7 @@ public class BatchSerialEngineTests
             Apply(db, Req(77, "2026-01-01", "PUR", "P-77", qtyIn: 1m, receiptCost: 10m)));
         Assert.Equal(ErrorCodes.ServiceItemNotStockable, ex.Code);
 
-        // The database guard (migration 195) refuses the
+        // The database guard (migration 197) refuses the
         // inconsistent triple itself, whoever writes it.
         Assert.Throws<SqliteException>(() => ExecSql(db, """
             INSERT INTO items (item_id, company_id, code, name, item_type,
