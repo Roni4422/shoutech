@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "9921817077448673313e9e4a8dfa5a8bfc2f9e56",
+  "generated_from_commit": "08501166d335b9904507f2251c056c226721bac9",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -5085,10 +5085,10 @@
     },
     {
       "path": "docs/FILE_DEPENDENCIES.json",
-      "bytes": 862260,
-      "lines": 19877,
-      "sha256": "1b596fdf31ea99694600be4f976d01a0a5f6c0eff03d731012c9afa812099dcc",
-      "git_blob": "e2d86d47409005851c561ed7e0a8445ac21d1fae",
+      "bytes": 860931,
+      "lines": 19839,
+      "sha256": "d7e49f4d452f71b4270df163acf85307583b760dcabb26d0f56a62fa22c98bc3",
+      "git_blob": "e652757a2b8c49ec132a656d765f211d4c605245",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -5097,18 +5097,18 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2664,
       "lines": 59,
-      "sha256": "90ff447198b3b27c29ab3680ae85761c4acfdd056a428d6fe5a5200de3c839a8",
-      "git_blob": "a74cf336a5c931bffd85095fa204897a42f987a9",
+      "sha256": "eabe28fe57f7f4e3972ca159ade79f9686591130f0c125b6b58f829faebe26f6",
+      "git_blob": "cabc5fa983819b4091c82e45511cd9ec3c9d8df2",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
     },
     {
       "path": "docs/FILE_INDEX.md",
-      "bytes": 298707,
-      "lines": 1143,
-      "sha256": "683f4750e1a91f50c5bca8714473b80c22c757467f69db78010c7cb14345f805",
-      "git_blob": "f68662cbae1df9a175be84d0ceece51bc957b47c",
+      "bytes": 298923,
+      "lines": 1144,
+      "sha256": "28618d8a60b88c050bcfaf8d2d9f3294a2019d3bf77f7e07b41e061496f3e1e0",
+      "git_blob": "404e4537bb406e3121948962a58010dc87918c8b",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
@@ -5117,8 +5117,8 @@
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "bytes": 451040,
       "lines": 14597,
-      "sha256": "72f046b66d551c1899c3c5276bfa9547ec6ff01a2f0e44c735715650749c824a",
-      "git_blob": "e7d141d3886bc79d5d1013af0bba1696bdb37757",
+      "sha256": "3f58093437d95fae0d9a232669e4015e5f9ab3b7f49ddf320f5dec040710d8ec",
+      "git_blob": "1d45ee72b150fa358cf681839144eafb25f8a0ee",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -5654,21 +5654,11 @@
       "description": "Documentation: POS sync receiver contract"
     },
     {
-      "path": "docs/PRINT_DESIGNER_2026-12-23.md",
-      "bytes": 3468,
-      "lines": 46,
-      "sha256": "21b61b2e7910daadd896797d7af5e0e549233a88e137a0a2bb81c869c38eed79",
-      "git_blob": "b43d233353517b60cec0ae5f4e136d189072572d",
-      "role": "Engineering or product documentation",
-      "area": "Architecture, engineering, product and user documentation",
-      "description": "Documentation: Print designer comparison and decisions (2026-12-23)"
-    },
-    {
       "path": "docs/PRINT_DESIGNER_STUDY.md",
-      "bytes": 7477,
-      "lines": 150,
-      "sha256": "ebf75ffd9142bcfdf118ed8f2269669215047d49ff6d8eea758358e3f7e244de",
-      "git_blob": "0a6e83514017b3650b83048e005f8801bdd42083",
+      "bytes": 10945,
+      "lines": 196,
+      "sha256": "cdaf3673af27a182ee84837c4caf485438cac45a301d34807c7e368f378f5d6d",
+      "git_blob": "71ff527af85c3a79e8da63bf8a6d96035dec0a54",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: Unified Print Designer — comparison study and chosen pattern"
@@ -11336,6 +11326,14 @@
       "dba/mig/sqlite/vch.sql",
       "dba/NAV_README.md",
       "dba/sec.sys",
+      "Designs/BARCODE_LABEL/barcode100x150.lbl",
+      "Designs/BARCODE_LABEL/barcode100x50.lbl",
+      "Designs/BARCODE_LABEL/barcode25x38.lbl",
+      "Designs/BARCODE_LABEL/barcode38x25.lbl",
+      "Designs/BARCODE_LABEL/barcode38x50.lbl",
+      "Designs/BARCODE_LABEL/barcode50x30.lbl",
+      "Designs/BARCODE_LABEL/barcode58x40.lbl",
+      "Designs/BARCODE_LABEL/barcode80x50.lbl",
       "dev/LicCr/Cli.cs",
       "dev/LicCr/CrApp.xaml",
       "dev/LicCr/CrApp.xaml.cs",
@@ -12366,6 +12364,14 @@
       "dba/mig/sqlite/vch.sql",
       "dba/NAV_README.md",
       "dba/sec.sys",
+      "Designs/BARCODE_LABEL/barcode100x150.lbl",
+      "Designs/BARCODE_LABEL/barcode100x50.lbl",
+      "Designs/BARCODE_LABEL/barcode25x38.lbl",
+      "Designs/BARCODE_LABEL/barcode38x25.lbl",
+      "Designs/BARCODE_LABEL/barcode38x50.lbl",
+      "Designs/BARCODE_LABEL/barcode50x30.lbl",
+      "Designs/BARCODE_LABEL/barcode58x40.lbl",
+      "Designs/BARCODE_LABEL/barcode80x50.lbl",
       "dev/LicCr/Cli.cs",
       "dev/LicCr/CrApp.xaml",
       "dev/LicCr/CrApp.xaml.cs",
@@ -14297,6 +14303,38 @@
     ]
   },
   "explicit_path_dependents": {
+    "Designs/BARCODE_LABEL/barcode100x150.lbl": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md"
+    ],
+    "Designs/BARCODE_LABEL/barcode100x50.lbl": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md"
+    ],
+    "Designs/BARCODE_LABEL/barcode25x38.lbl": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md"
+    ],
+    "Designs/BARCODE_LABEL/barcode38x25.lbl": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md"
+    ],
+    "Designs/BARCODE_LABEL/barcode38x50.lbl": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md"
+    ],
+    "Designs/BARCODE_LABEL/barcode50x30.lbl": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md"
+    ],
+    "Designs/BARCODE_LABEL/barcode58x40.lbl": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md"
+    ],
+    "Designs/BARCODE_LABEL/barcode80x50.lbl": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md"
+    ],
     "Properties/PublishProfiles/WinX64.pubxml": [
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md",
