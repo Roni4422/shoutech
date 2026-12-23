@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "3f65012e52ed0829e57b42a5b9ea4bc932a230a9",
+  "generated_from_commit": "b3c626b6533fcf1bca26ff61a3a804946e532151",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -2725,20 +2725,20 @@
     },
     {
       "path": "app/Views/MWin.xaml",
-      "bytes": 83736,
-      "lines": 983,
-      "sha256": "aa42c9ede5e8ab83f57d78e42bd97880d070d245a4ce2995175e5822f228c8d5",
-      "git_blob": "ed9e834bfb7e44dd96b3b56b0f8ff61c4ad6208e",
+      "bytes": 82743,
+      "lines": 967,
+      "sha256": "f456d061fd74fa643f20e79c6cdceca6282792385767052552a9f9df21a9989c",
+      "git_blob": "7ae02731c609c2bd4027f4a722001d21ff5541cc",
       "role": "WPF UI or resource markup",
       "area": "WPF windows, pages and module views",
       "description": "WPF markup for ShouTech.App.Views.MWin"
     },
     {
       "path": "app/Views/MWin.xaml.cs",
-      "bytes": 109479,
-      "lines": 2835,
-      "sha256": "3a364e24594e79334a284770b7b76c74ab365b5f3574c6e58d5cd3d08ca36d12",
-      "git_blob": "e7281546906fe9294a609ed66a29279c2c57431d",
+      "bytes": 109246,
+      "lines": 2831,
+      "sha256": "d4956cb8340501a5572a0322dec9bc7b7e335b756f78a63a338f5f6e5a6e3b03",
+      "git_blob": "e7a2193fc0a7634857d378fac52d825d63350f81",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Shell Options consumers: toolbar/status-bar visibility and the idle auto-lock follow the saved user preferences. Auto-lock re-opens the login dialog after the configured idle minutes (0 = never)."
@@ -5087,8 +5087,8 @@
       "path": "docs/FILE_DEPENDENCIES.json",
       "bytes": 861473,
       "lines": 19857,
-      "sha256": "346aed192a34ec569a985e6f9003212a91650c07cd2e418c6a1b4d9ce30bd5e0",
-      "git_blob": "c5b80f75e0d5e70772f84a13bd28af3de0a4716d",
+      "sha256": "62d0d21d3ffeb82c97edc75bd9d51c0fa5333ac8e2dc8477aea405f8b953e14d",
+      "git_blob": "27d40716e0a6568d718e38bc4dbcb2da0f1472a0",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -5097,8 +5097,8 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2664,
       "lines": 59,
-      "sha256": "910fe595f6f9d58e82b7594ddca6fd10f404b2bbb2c02d492d4293687cf0409c",
-      "git_blob": "e771bd069b957b8c32d851223bc11b4e52f10013",
+      "sha256": "952f599dd858466697913aeee2de5b345f90b2b85b06ff9538d8e5154bbb1c52",
+      "git_blob": "e4092b5a1e88222b66957308ff1cbacf067b453a",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
@@ -5107,8 +5107,8 @@
       "path": "docs/FILE_INDEX.md",
       "bytes": 298481,
       "lines": 1142,
-      "sha256": "f966da774fc3b67e5c78d0bf62b40f187c9953fd2065c3d08756c8e5d3475cdc",
-      "git_blob": "9c0c7db5d88cca93e5e4f1a129a4eec02da44c1b",
+      "sha256": "d31fb693a790f187d02f5d32b90ebc2f631c40d5b73fb00c1ec9b628c7ef855d",
+      "git_blob": "499c7bd9d2e4baf68bf4618ee8415a94611242cc",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
@@ -5117,8 +5117,8 @@
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "bytes": 450902,
       "lines": 14593,
-      "sha256": "e8eeb91eb0f90b776db868999ed84660797591beb6f5970412a86736b8dd53c3",
-      "git_blob": "e6ff30f3e7cca92ede83be4a8c52288d2708a176",
+      "sha256": "40a13b031e575b17ef75abc56c35aced76ddbb0bab59e9b47182c07fe3ed35b6",
+      "git_blob": "3f2f9169c7d9466ed732fdddc9ff1ca6d3ef3c82",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
