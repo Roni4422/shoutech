@@ -985,7 +985,7 @@ public sealed partial class JournalRepository : IJournalRepository
                                 "A supplier advance must be a payment voucher linked to a purchase order.", linkDocNo ?? string.Empty);
                         await using var po = CreateCommand(connection, transaction,
                             "SELECT party_id, status FROM purchase_documents WHERE doc_id = @po AND doc_kind = 'PO' AND "
-                            + (_provider == "PostgreSQL" ? "is_deleted = FALSE" : "is_deleted = 0")
+                            + "is_deleted = 0"
                             + " AND CAST(company_id AS TEXT) IN (@companyCode, @companyGuid)");
                         Add(po, "@po", linkPoDocId.Value);
                         Add(po, "@companyCode", linkCompany.Trim());
@@ -1266,7 +1266,7 @@ public sealed partial class JournalRepository : IJournalRepository
     {
         var lines = new List<GlPosting.CostLine>();
         await using var load = CreateCommand(connection, transaction,
-            "SELECT l.line_number, l.account_id, a.account_code, l.debit, l.credit, l.cost_center, COALESCE(a.cost_required, 0) FROM journal_entry_lines l LEFT JOIN chart_of_accounts a ON a.account_id = l.account_id AND a.company_id = @company WHERE l.journal_entry_id = @id ORDER BY l.line_number");
+            "SELECT l.line_number, l.account_id, a.account_code, l.debit, l.credit, l.cost_center, COALESCE(a.cost_required, FALSE) FROM journal_entry_lines l LEFT JOIN chart_of_accounts a ON a.account_id = l.account_id AND a.company_id = @company WHERE l.journal_entry_id = @id ORDER BY l.line_number");
         Add(load, "@company", FormatGuid(companyId));
         Add(load, "@id", FormatGuid(journalEntryId));
         await using var reader = await load.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);

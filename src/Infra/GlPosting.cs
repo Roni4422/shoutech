@@ -428,7 +428,7 @@ public static class GlPosting
         var sourceLines = new List<CostLine>();
         var sourceBase = new List<(decimal BaseDebit, decimal BaseCredit)>();
         using (var lines = CreateCommand(connection, transaction,
-            "SELECT l.line_number, l.account_id, a.account_code, l.debit, l.credit, l.cost_center, l.note, COALESCE(a.cost_required, 0)"
+            "SELECT l.line_number, l.account_id, a.account_code, l.debit, l.credit, l.cost_center, l.note, COALESCE(a.cost_required, FALSE)"
             + (hasLineBase ? ", l.base_debit, l.base_credit" : "")
             + " FROM journal_entry_lines l LEFT JOIN chart_of_accounts a ON a.account_id = l.account_id AND a.company_id = @company WHERE l.journal_entry_id = @id ORDER BY l.line_number"))
         {
@@ -784,7 +784,7 @@ public static class GlPosting
             ? "is_active=true AND is_deleted=false AND is_postable=true"
             : "is_active=1 AND is_deleted=0 AND is_postable=1";
         using var command = CreateCommand(connection, transaction,
-            $"SELECT account_id, COALESCE(cost_required, 0) FROM chart_of_accounts WHERE company_id=@company AND account_code=@code AND {activePredicate}");
+            $"SELECT account_id, COALESCE(cost_required, FALSE) FROM chart_of_accounts WHERE company_id=@company AND account_code=@code AND {activePredicate}");
         Add(command, "@company", FormatGuid(prov, companyId));
         Add(command, "@code", accountCode.Trim());
         using var reader = command.ExecuteReader();
@@ -1163,7 +1163,8 @@ public static class GlPosting
         if (string.Equals(actor.Trim(), "admin", StringComparison.OrdinalIgnoreCase)) return true;
         try
         {
-            using var cmd = CreateCommand(connection, transaction, """
+            var effectTrue = prov == "PostgreSQL" ? "true" : "1";
+            using var cmd = CreateCommand(connection, transaction, $"""
                 SELECT COUNT(*) FROM users u
                 WHERE u.company_id=@company AND u.username=@actor AND (
                     EXISTS (SELECT 1 FROM user_roles ur
@@ -1172,7 +1173,7 @@ public static class GlPosting
                             WHERE ur.user_id=u.user_id AND p.permission_code='SYS.ADMIN')
                     OR EXISTS (SELECT 1 FROM user_permissions up
                             JOIN permissions p ON p.permission_id=up.permission_id
-                            WHERE up.user_id=u.user_id AND p.permission_code='SYS.ADMIN' AND up.effect=1))
+                            WHERE up.user_id=u.user_id AND p.permission_code='SYS.ADMIN' AND up.effect={effectTrue}))
                 """);
             Add(cmd, "@company", FormatGuid(prov, companyId));
             Add(cmd, "@actor", actor.Trim());

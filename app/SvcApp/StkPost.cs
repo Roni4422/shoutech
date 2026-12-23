@@ -1344,13 +1344,8 @@ public static class StkPost
     {
         using var command = connection.CreateCommand();
         command.Transaction = tx;
-        command.CommandText = DatabaseRuntime.IsPostgreSql()
-            ? """
-              SELECT COUNT(1) FROM warehouses
-              WHERE company_id=$c AND warehouse_id=$w
-                AND is_deleted=FALSE AND is_active=TRUE;
-              """
-            : """
+        // warehouses flag columns are INTEGER on both providers.
+        command.CommandText = """
               SELECT COUNT(1) FROM warehouses
               WHERE company_id=$c AND warehouse_id=$w
                 AND is_deleted=0 AND is_active=1;
@@ -1465,13 +1460,7 @@ public static class StkPost
         using (var cmd = connection.CreateCommand())
         {
             cmd.Transaction = tx;
-            cmd.CommandText = DatabaseRuntime.IsPostgreSql()
-                ? """
-                  SELECT warehouse_id FROM warehouses
-                  WHERE company_id=$c AND is_deleted=FALSE
-                  ORDER BY warehouse_id LIMIT 1;
-                  """
-                : """
+            cmd.CommandText = """
                   SELECT warehouse_id FROM warehouses
                   WHERE company_id=$c AND is_deleted=0
                   ORDER BY warehouse_id LIMIT 1;
@@ -1489,7 +1478,7 @@ public static class StkPost
             {
                 ins.CommandText = """
                     INSERT INTO warehouses (company_id, warehouse_code, warehouse_name_ar, is_active)
-                    VALUES ($c, 'MAIN', 'Main Warehouse', TRUE) RETURNING warehouse_id;
+                    VALUES ($c, 'MAIN', 'Main Warehouse', 1) RETURNING warehouse_id;
                     """;
             }
             else

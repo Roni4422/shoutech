@@ -3061,7 +3061,7 @@ public sealed class CommercialDocumentRepository : ICommercialDocumentRepository
             WHERE r.company_code = @company
               AND s.tax_enabled = {activeValue}
               AND r.is_active = {activeValue}
-              AND COALESCE(r.is_withholding, 0) = 0
+              AND COALESCE(r.is_withholding, FALSE) = FALSE
               AND COALESCE(r.program_code, 'DEFAULT') = @program
               AND r.country_code = CASE WHEN COALESCE(p.country_code, '') = '' THEN s.country_code ELSE p.country_code END
               AND COALESCE(r.data_status, 'USER_CONFIGURED') IN ('USER_CONFIGURED', 'VERIFIED', 'APPROVED')
