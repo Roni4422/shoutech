@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "49879ae9d969f51f7127f988d2710663c66654fe",
+  "generated_from_commit": "3276a86483ef49962cf85f8d713350b1d2a62fd7",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -2885,10 +2885,10 @@
     },
     {
       "path": "app/Views/PosWin.cs",
-      "bytes": 160207,
-      "lines": 2929,
-      "sha256": "da1332c6a91694b6ca2e6eae18bcb5d4718d981b613423f973fd6b706aa5c69d",
-      "git_blob": "0ff450b3228a5c8d4e1a8b7f3ff8fdb42652667e",
+      "bytes": 160353,
+      "lines": 2931,
+      "sha256": "501b66bc7810e117a348ba3f3bba6d7d920b37a10ee26c44409da58aa0c40e76",
+      "git_blob": "b78ad7564f838315acc132dcb484a44a37cdba89",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Retail cashier workspace. Final invoice posting remains in the existing invoice workflow."
@@ -5055,10 +5055,10 @@
     },
     {
       "path": "docs/FILE_DEPENDENCIES.json",
-      "bytes": 857965,
-      "lines": 19783,
-      "sha256": "eee9bf7068918ef2ff17c4c2bc07c0cb0c3dce94833e0578ba8222b16c89ef53",
-      "git_blob": "3351dced4baad68a39f98b0d8166c22be69644cf",
+      "bytes": 858479,
+      "lines": 19795,
+      "sha256": "877fcc9412ca97dab8a9e3564bc8d9b0cae159b2358ca966b3176ebabe15b2c2",
+      "git_blob": "bb8e6405b51229d0ab2088f8176cd672b1c90c5a",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -5067,8 +5067,8 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2664,
       "lines": 59,
-      "sha256": "6b0f5b5a12f5fd6a6fbb083bbc54a4185b5a30198e8749f4816f4b6ed053d37f",
-      "git_blob": "c295151628bb37a9bbdf08256c57ab0e5d0dfac4",
+      "sha256": "267bb21a877c435a2edcfb691f6a617cd7d0367fd4fb9c98362e532a22626b77",
+      "git_blob": "fe8adc76dc0b9099151fd40552c2d391bf0cbbfc",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
@@ -5077,8 +5077,8 @@
       "path": "docs/FILE_INDEX.md",
       "bytes": 297430,
       "lines": 1138,
-      "sha256": "38ffa9cc14c188056a986f52a76ea496d10608c77d17fc4a5e9102ae0074510e",
-      "git_blob": "60127fd121f3a723d98fdcb75efde4782b645f83",
+      "sha256": "ba00bcf8cadef0b43120b3e01fe384ed10218a28134175e3a308113b07383a6a",
+      "git_blob": "e65b7a917c6b7f3787fa3ef922a9571a5e969274",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
@@ -5087,8 +5087,8 @@
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "bytes": 450391,
       "lines": 14575,
-      "sha256": "15e276faca2ea6f29c81487dba65069700b6630a29943a51d55abd6133c0d0c2",
-      "git_blob": "535f04f09b1f64de792ee3b66e538a38267c05ae",
+      "sha256": "ee72c7172fab59a484419c60004803c21b8addbd6d3e57d922f0ad9df1bc1a8b",
+      "git_blob": "eb7ffe2e4b848261feb1e84d90a0797b4e12d3b7",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -7955,10 +7955,10 @@
     },
     {
       "path": "src/Infra/SalesPricing.cs",
-      "bytes": 64466,
-      "lines": 1294,
-      "sha256": "55ce6a748864629c59918004f7c6c172f547ab5ad0162ab18c5e53d0a499451c",
-      "git_blob": "dbb37caf534b14e6d1418f50a7093cf5258dc01b",
+      "bytes": 65227,
+      "lines": 1303,
+      "sha256": "20dce8ec3be606bbe783e5d3afd6aa8aaf8e457a204ad01c8fb5cc9fc11085e8",
+      "git_blob": "230dab48509338d3e9fc263fb08d0d951e9b47a3",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Database providers and infrastructure adapters",
       "description": "Contract-price hook (W7a step a). Since W7c the contracts module supplies (ContractRepository.cs), which reads the agreed contract lines; remains for callers that explicitly opt out. The resolver's order does not change."
@@ -8585,10 +8585,10 @@
     },
     {
       "path": "tests/Kern.Tests/MatCardT.cs",
-      "bytes": 29473,
-      "lines": 558,
-      "sha256": "09d0b006677b0e9c1eded8f29fcc92d36987c8446f1befa8d8eec5d2686a3fdd",
-      "git_blob": "3477ade933d617987c98ab33971a7c8a5dcb154a",
+      "bytes": 30251,
+      "lines": 573,
+      "sha256": "01ff64d2db669893298c8c9e37bd993d5f763f913a7c068fb66a7bafbdff599e",
+      "git_blob": "6a70618f423b9d1290fae9deec5b4fd327065780",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "MatCard layout + itemsGroup picker guards (owner live defect 2026-12-17): at the capped opening size (684x384 on a 1366x768 screen) the sections panel, form fields, checkbox row and footer buttons clipped/overlapped, labels ghosted during r"
