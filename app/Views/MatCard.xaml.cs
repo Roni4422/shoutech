@@ -351,7 +351,7 @@ public partial class MatCard : BaseWin, IInfoContextProvider
     private static readonly Regex NumericInputRegex =
         new(@"^[0-9]*\.?[0-9]*$", RegexOptions.Compiled);
 
-    private const int UnitWorkspaceRows = 1; // one mandatory unit; blank row follows, unlimited
+    private const int UnitWorkspaceRows = 8; // visible open rows; unlimited, blank row follows (owner 2026-12-23)
 
     // ================================================================
     //  Static constructor: numeric input filter for cells

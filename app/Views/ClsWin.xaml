@@ -6,7 +6,7 @@
         Title="Class Card"
         loc:LocProps.WindowKey="ClsWin.Title"
         Width="680"
-        Height="500"
+        Height="560"
         MinWidth="660"
         MinHeight="360"
         WindowStartupLocation="CenterOwner"
@@ -204,13 +204,13 @@
              side (right in Arabic), class fields on the other side
              (left in Arabic): number, name, parent, warehouse,
              image (click box to choose), delete-image button. -->
-        <Grid Grid.Row="1" Margin="8" ClipToBounds="True">
+        <Grid x:Name="SectionsGrid" Grid.Row="1" Margin="8" ClipToBounds="True">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*"/>
                 <ColumnDefinition Width="10"/>
                 <ColumnDefinition Width="300"/>
             </Grid.ColumnDefinitions>
-            <Border Grid.Column="0" Style="{StaticResource CardBorder}">
+            <Border x:Name="DirectorySection" Grid.Column="0" Style="{StaticResource CardBorder}">
                 <DockPanel LastChildFill="True">
                     <Border DockPanel.Dock="Top" Background="{DynamicResource SurfaceSecondaryBrush}"
                             BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,0,1"
@@ -224,7 +224,7 @@
                               SelectedItemChanged="TreeClasses_SelectedItemChanged"/>
                 </DockPanel>
             </Border>
-            <Border Grid.Column="2" Style="{StaticResource CardBorder}">
+            <Border x:Name="FieldsSection" Grid.Column="2" Style="{StaticResource CardBorder}">
                 <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
                     <StackPanel>
                         <TextBlock Text="Class Number" loc:LocProps.Key="ClsWin.ItemCode" Style="{StaticResource FieldLabel}"/>
@@ -236,7 +236,7 @@
                         <TextBlock Text="Warehouse" loc:LocProps.Key="ClsWin.Warehouse" Style="{StaticResource FieldLabel}" Margin="0,6,0,2"/>
                         <ComboBox x:Name="CmbWarehouse" Style="{StaticResource FieldCombo}" DisplayMemberPath="Display" SelectedValuePath="Code" IsEditable="False"/>
                         <TextBlock Text="Image" loc:LocProps.Key="ClsWin.Image" Style="{StaticResource FieldLabel}" Margin="0,8,0,2"/>
-                        <Border x:Name="ImgBox" Height="150" BorderBrush="{DynamicResource BorderBrush}"
+                        <Border x:Name="ImgBox" Height="84" BorderBrush="{DynamicResource BorderBrush}"
                                 BorderThickness="1" Background="{DynamicResource FieldBackgroundBrush}"
                                 CornerRadius="3" Cursor="Hand" MouseLeftButtonUp="PickImage_Click">
                             <Image x:Name="ImgPreview" Stretch="Uniform" Margin="4"/>
@@ -244,11 +244,6 @@
                         <Button x:Name="BtnClearImage" Content="Delete Image" loc:LocProps.Key="ClsWin.ClearImage"
                                 Style="{StaticResource ToolbarButton}" Margin="0,6,0,0"
                                 HorizontalAlignment="Stretch" Click="ClearImage_Click"/>
-                        <Border Background="{DynamicResource SurfaceSecondaryBrush}" BorderBrush="{DynamicResource BorderBrush}"
-                                BorderThickness="1" CornerRadius="3" Padding="10,5" Margin="0,8,0,0">
-                            <TextBlock x:Name="TxtMode" FontSize="{DynamicResource FontSize10_5}" FontWeight="SemiBold"
-                                       Foreground="{DynamicResource AccentDark}" Text="Ready"/>
-                        </Border>
                         <!-- Preserved data, not part of the redesigned
                              visible fields (owner spec 2026-12-17). -->
                         <TextBox x:Name="TxtNameEn" Visibility="Collapsed" MaxLength="120"/>
@@ -294,7 +289,7 @@
                     <Button x:Name="BtnDelete"
                             Content="Delete"
                             loc:LocProps.Key="Buttons.Delete"
-                            Style="{StaticResource FooterButton}"
+                            Style="{DynamicResource VisuDangerButtonStyle}"
                             Click="Delete_Click"/>
                     <Button x:Name="BtnSave"
                             Content="Save"

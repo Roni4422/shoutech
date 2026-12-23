@@ -1356,8 +1356,9 @@
 
                             <!-- Units table -->
 
-                            <DataGrid x:Name="DgUnits"
+                            <DataGrid x:Name="DgUnits" MinHeight="240" Height="260"
                                       interaction:DataGridTableBehavior.EnableStandardContextMenu="True"
+                                      interaction:DataGridTableBehavior.EnableScheduleFill="True"
                                       Grid.Row="3"
                                       CanUserAddRows="False"
                                       CanUserDeleteRows="False"
