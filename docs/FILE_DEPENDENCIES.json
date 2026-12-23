@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "dde00e642fe5d3576b98e3e8cd3c57a54fd71e44",
+  "generated_from_commit": "2c104291b2b0d5998a5ccdb16e192a94fc312b5b",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -5055,10 +5055,10 @@
     },
     {
       "path": "docs/FILE_DEPENDENCIES.json",
-      "bytes": 857051,
-      "lines": 19763,
-      "sha256": "6e87eb356d2eb4449e2bb27a751300337768a22c8aaee846d5f2518264ec1618",
-      "git_blob": "11595c43f6ed562a240839b1be7767f7afcbc7fe",
+      "bytes": 857965,
+      "lines": 19783,
+      "sha256": "eee9bf7068918ef2ff17c4c2bc07c0cb0c3dce94833e0578ba8222b16c89ef53",
+      "git_blob": "3351dced4baad68a39f98b0d8166c22be69644cf",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -5067,28 +5067,28 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2664,
       "lines": 59,
-      "sha256": "24718635aebdb5363ba02976b005a8db70dadda7e22a85907f85e34f3c845fff",
-      "git_blob": "9b0dcc2a03a6967e4e48ce57fc82c5b49b55de31",
+      "sha256": "6b0f5b5a12f5fd6a6fbb083bbc54a4185b5a30198e8749f4816f4b6ed053d37f",
+      "git_blob": "c295151628bb37a9bbdf08256c57ab0e5d0dfac4",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
     },
     {
       "path": "docs/FILE_INDEX.md",
-      "bytes": 297028,
-      "lines": 1136,
-      "sha256": "17f6c082e93880d80fe441ad3fe41313281f4f3db8ce5788a7e30277dd58c0cc",
-      "git_blob": "f25b5a43eab3f590afe5e5c31d2a8ec0897978f7",
+      "bytes": 297430,
+      "lines": 1138,
+      "sha256": "38ffa9cc14c188056a986f52a76ea496d10608c77d17fc4a5e9102ae0074510e",
+      "git_blob": "60127fd121f3a723d98fdcb75efde4782b645f83",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
     },
     {
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
-      "bytes": 450324,
-      "lines": 14573,
-      "sha256": "9fe6920a0e42d4eed88a134d68c9f41f4e2a91e9ebf237e323008245968f089c",
-      "git_blob": "8e074672933395b31dc348c2a7c31a6168fc7051",
+      "bytes": 450391,
+      "lines": 14575,
+      "sha256": "15e276faca2ea6f29c81487dba65069700b6630a29943a51d55abd6133c0d0c2",
+      "git_blob": "535f04f09b1f64de792ee3b66e538a38267c05ae",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -9125,10 +9125,10 @@
     },
     {
       "path": "tests/Kern.Tests/ScnQtyT.cs",
-      "bytes": 2930,
+      "bytes": 2936,
       "lines": 74,
-      "sha256": "da6afd4cb61de5ac8e0c156af5961c7fba640760cb4f9ab1f01895ec691a5e59",
-      "git_blob": "1eb8c01f7048b23307d3768abe61357cd597bd9c",
+      "sha256": "e705d0af0136d883c42c530ce91bca93dd3c633e6f4f36d46cace6c63e8ce778",
+      "git_blob": "0eb807a644acbd457a71faa16f9596dea3639e06",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Quantity-prefix scan entry (\"3*barcode\"): the keyboard-first till technique from POS/ERP training videos, implemented once in TaxSvc.ParseScan so the POS scan box and the invoice grid share it. Pins the strict pure parser: a plain positive "
@@ -11259,6 +11259,8 @@
       "dba/mig/source/192_inventory_settlement.sqlite.sql",
       "dba/mig/source/193_purchase_return_condition_reason.postgresql.sql",
       "dba/mig/source/193_purchase_return_condition_reason.sqlite.sql",
+      "dba/mig/source/194_scale_barcode_mode.postgresql.sql",
+      "dba/mig/source/194_scale_barcode_mode.sqlite.sql",
       "dba/mig/sqlite/acc.sql",
       "dba/mig/sqlite/card.sql",
       "dba/mig/sqlite/hr.sql",
@@ -12290,6 +12292,8 @@
       "dba/mig/source/192_inventory_settlement.sqlite.sql",
       "dba/mig/source/193_purchase_return_condition_reason.postgresql.sql",
       "dba/mig/source/193_purchase_return_condition_reason.sqlite.sql",
+      "dba/mig/source/194_scale_barcode_mode.postgresql.sql",
+      "dba/mig/source/194_scale_barcode_mode.sqlite.sql",
       "dba/mig/sqlite/acc.sql",
       "dba/mig/sqlite/card.sql",
       "dba/mig/sqlite/hr.sql",
@@ -16562,6 +16566,14 @@
       "docs/FILE_INDEX.md"
     ],
     "dba/mig/source/193_purchase_return_condition_reason.sqlite.sql": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md"
+    ],
+    "dba/mig/source/194_scale_barcode_mode.postgresql.sql": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md"
+    ],
+    "dba/mig/source/194_scale_barcode_mode.sqlite.sql": [
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md"
     ],
