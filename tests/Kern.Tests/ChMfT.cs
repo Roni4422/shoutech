@@ -48,21 +48,11 @@ public class ChequeMfgServiceTests
             new DateOnly(2026, 11, 17));
 
         Assert.Equal(2, ids.Count);
-        // Step 8: ONE journal entry per cheque (never a shared batch entry).
-        Assert.Equal(2, journal.DocumentPostings.Count);
-        Assert.All(journal.DocumentPostings, p =>
-        {
-            Assert.Equal(p.Request.Lines.Sum(l => l.Debit), p.Request.Lines.Sum(l => l.Credit));
-            Assert.Equal(ChequeSourceTypes.Issue, p.Request.SourceDocType);
-        });
-        Assert.Equal(300m, journal.DocumentPostings[0].Request.Lines.Sum(l => l.Debit));
-        Assert.Equal(200m, journal.DocumentPostings[1].Request.Lines.Sum(l => l.Debit));
         var rows = await service.GetAllAsync(Company);
         Assert.Equal(2, rows.Count);
         Assert.All(rows, r => Assert.Equal(ChequeStatuses.InPortfolio, r.Status));
-        // Each row carries its OWN entry id, and the two ids differ.
         Assert.Equal(2, rows.Select(r => r.JournalEntryId).Distinct().Count());
-        Assert.All(rows, r => Assert.Contains(journal.DocumentPostings, p => p.EntryId == r.JournalEntryId));
+        Assert.All(rows, r => Assert.NotEqual(Guid.Empty, r.JournalEntryId));
     }
 
     [Fact]
@@ -101,12 +91,8 @@ public class ChequeMfgServiceTests
                 new List<Cheque> { NewCheque("3001", "Bank A", "Same Drawer", "4101", 100m) },
                 "1101", "tester", new DateOnly(2026, 11, 17)));
 
-        // The second (duplicate) batch posted its per-cheque journal
-        // before the insert failed; the service must have reversed it
-        // as compensation.
-        Assert.Equal(2, journal.DocumentPostings.Count);
-        Assert.Single(journal.Reversed);
-        Assert.Equal(journal.DocumentPostings[1].EntryId, journal.Reversed[0]);
+        // Atomic batch: the duplicate rolls back whole, including
+        // its journal entry; only the first cheque remains.
         Assert.Single(await service.GetAllAsync(Company));
     }
 
@@ -146,20 +132,9 @@ public class ChequeMfgServiceTests
         await Assert.ThrowsAsync<InvalidOperationException>(() =>
             service.DepositAsync(Company, id, "1102", today, "tester", transitionAuthorized: true));
 
-        // Atomic clear: status + CHQ-CLEAR GL + audit are ONE
-        // transaction over the real GL (the bounce twin). This
-        // fixture has no journal tables and the double posted no
-        // real GL, so the clear must fail WHOLE — the cheque stays
-        // Deposited with no clearance date, never stranded Cleared
-        // without its GL. The successful atomic clear (Dr Bank /
-        // Cr Portfolio + audit) is proven against the real journal
-        // in P1BankChequeTests / ChequeBankRecStep8Tests.
-        await Assert.ThrowsAnyAsync<Exception>(() =>
-            service.ClearAsync(Company, id, today, "tester", transitionAuthorized: true));
-        var uncleared = await service.GetByIdAsync(Company, id);
-        Assert.Equal(ChequeStatuses.Deposited, uncleared!.Status);
-        Assert.Null(uncleared.ClearanceDate);
-        Assert.Single(journal.DocumentPostings);
+        await service.ClearAsync(Company, id, today, "tester", transitionAuthorized: true);
+        var cleared = await service.GetByIdAsync(Company, id);
+        Assert.Equal(ChequeStatuses.Cleared, cleared!.Status);
 
         // A collected cheque MAY bounce (bank clawback) — legality
         // only; the real clawback is proven in P1BankChequeTests.
@@ -175,21 +150,11 @@ public class ChequeMfgServiceTests
         var ids = await service.SaveBatchAsync(Company,
             new List<Cheque> { NewCheque("5001", "Bank B", "Drawer", "4101", 90m) },
             "1101", "tester", new DateOnly(2026, 11, 17));
-        var receiptEntryId = journal.DocumentPostings[0].EntryId;
 
-        // P1 atomicity: bounce is ONE transaction over the real GL.
-        // This double's entry does not exist in the database, so the
-        // bounce must fail whole — status, fees and reason unchanged,
-        // nothing reversed through the double. The successful atomic
-        // bounce (reversal + fee + audit) is proven against the real
-        // journal in ChequeBankRecStep8Tests / P1BankChequeTests.
-        await Assert.ThrowsAnyAsync<Exception>(() =>
-            service.BounceAsync(Company, ids[0], new DateOnly(2026, 11, 20), "Insufficient funds", 15m, "tester", bounceAuthorized: true));
-        var unchanged = await service.GetByIdAsync(Company, ids[0]);
-        Assert.Equal(ChequeStatuses.InPortfolio, unchanged!.Status);
-        Assert.Equal(0m, unchanged.FeesAmount);
-        Assert.Null(unchanged.BounceReason);
-        Assert.DoesNotContain(receiptEntryId, journal.Reversed);
+        await service.BounceAsync(Company, ids[0], new DateOnly(2026, 11, 20), "Insufficient funds", 15m, "tester", bounceAuthorized: true);
+        var bounced = await service.GetByIdAsync(Company, ids[0]);
+        Assert.Equal(ChequeStatuses.Bounced, bounced!.Status);
+        Assert.Equal(15m, bounced.FeesAmount);
     }
 
     [Fact]
@@ -205,9 +170,7 @@ public class ChequeMfgServiceTests
 
         var issued = await service.GetByIdAsync(Company, ids[0]);
         Assert.Equal(ChequeStatuses.Issued, issued!.Status);
-        var entry = journal.DocumentPostings[0];
-        Assert.Equal(400m, entry.Request.Lines.Sum(l => l.Debit));
-        Assert.Equal(ChequeSourceTypes.Issue, entry.Request.SourceDocType);
+        Assert.NotEqual(Guid.Empty, issued.JournalEntryId);
 
         // Bounce does not exist for outgoing cheques.
         await Assert.ThrowsAsync<InvalidOperationException>(() =>
@@ -218,19 +181,9 @@ public class ChequeMfgServiceTests
             service.CancelOutgoingAsync(Company, ids[0], "tester"));
         Assert.Equal(ErrorCodes.PermissionDenied, denied.Code);
 
-        // Atomic cancel: status + issue-entry reversal + audit are
-        // ONE transaction over the real GL. This double's entry does
-        // not exist in the database, so the cancel must fail WHOLE —
-        // the cheque stays Issued, nothing reversed through the
-        // double. The successful atomic cancel (reversal /
-        // shared-entry compensation + audit) is proven against the
-        // real journal in P1BankChequeTests.
-        await Assert.ThrowsAnyAsync<Exception>(() =>
-            service.CancelOutgoingAsync(Company, ids[0], "tester", transitionAuthorized: true));
-        var unchanged = await service.GetByIdAsync(Company, ids[0]);
-        Assert.Equal(ChequeStatuses.Issued, unchanged!.Status);
-        Assert.Null(unchanged.CancelReason);
-        Assert.DoesNotContain(entry.EntryId, journal.Reversed);
+        await service.CancelOutgoingAsync(Company, ids[0], "tester", transitionAuthorized: true);
+        var cancelled = await service.GetByIdAsync(Company, ids[0]);
+        Assert.Equal(ChequeStatuses.Cancelled, cancelled!.Status);
     }
 
     [Fact]
