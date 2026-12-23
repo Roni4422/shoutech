@@ -582,11 +582,13 @@ public sealed class BarWin : BaseWin
                     || AnyBarcode(m, query));
             if (match == null)
             {
+                // All typed words, any order (docs/NAME_SEARCH_2026-12-23.md).
+                var words = query.Split(' ', StringSplitOptions.RemoveEmptyEntries);
                 var byName = all.Where(m =>
-                    (m.Name?.Contains(query, StringComparison.OrdinalIgnoreCase) ?? false)
-                    || (m.ShortName?.Contains(query, StringComparison.OrdinalIgnoreCase) ?? false)
-                    || (m.SearchName?.Contains(query, StringComparison.OrdinalIgnoreCase) ?? false))
-                    .ToList();
+                {
+                    var hay = string.Join(" ", m.Name, m.ShortName, m.SearchName, m.Code);
+                    return words.All(w => hay.Contains(w, StringComparison.OrdinalIgnoreCase));
+                }).ToList();
                 if (byName.Count == 1) match = byName[0];
             }
         }
