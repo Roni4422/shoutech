@@ -33,7 +33,7 @@ public sealed class MatUnitRow : INotifyPropertyChanged
     private int _lineNo;
     private string _unitName = "";
     private decimal? _factor;
-    private decimal? _priceSale, _pricePurchase, _priceWholesale, _priceRetail,
+    private decimal? _priceSale, _pricePurchase, _priceWholesale, _priceHalfWholesale, _priceCustomer, _priceRetail,
         _priceSpecial, _priceExport, _priceDistributor,
         _priceCost, _priceWork, _priceSupplier, _priceApproved;
     private string _barcode = "";
@@ -82,6 +82,18 @@ public sealed class MatUnitRow : INotifyPropertyChanged
     {
         get => _priceWholesale;
         set { if (_priceWholesale == value) return; _priceWholesale = value; Notify(nameof(PriceWholesale)); }
+    }
+
+    public decimal? PriceHalfWholesale
+    {
+        get => _priceHalfWholesale;
+        set { if (_priceHalfWholesale == value) return; _priceHalfWholesale = value; Notify(nameof(PriceHalfWholesale)); }
+    }
+
+    public decimal? PriceCustomer
+    {
+        get => _priceCustomer;
+        set { if (_priceCustomer == value) return; _priceCustomer = value; Notify(nameof(PriceCustomer)); }
     }
 
     public decimal? PriceRetail
@@ -231,12 +243,31 @@ public sealed class MatUnitRow : INotifyPropertyChanged
         new("Purchase", "Purchase"), new("Both", "Sale+Purchase")
     };
 
+    /// <summary>Man 2026-12-23 units rule: at least one unit is
+    /// mandatory; unit name required; the FIRST unit equivalent
+    /// defaults to 1 when not entered; every other unit equivalent
+    /// is mandatory positive. Returns an error key or null, and
+    /// applies the first-unit default in place. Units unlimited.</summary>
+    public static string? ValidateUnits(
+        System.Collections.Generic.IReadOnlyList<MatUnitRow> rows)
+    {
+        var active = rows.Where(u => u.HasContent).ToList();
+        if (active.Count == 0 || active.All(u => string.IsNullOrWhiteSpace(u.UnitName)))
+            return "MatCard.ErrNoUnit";
+        if (active.Any(u => string.IsNullOrWhiteSpace(u.UnitName)))
+            return "MatCard.ErrUnitName";
+        if (!(active[0].Factor > 0)) active[0].Factor = 1m;
+        if (active.Skip(1).Any(u => !(u.Factor > 0)))
+            return "MatCard.ErrUnitEquivalent";
+        return null;
+    }
+
     [System.Text.Json.Serialization.JsonIgnore]
     public bool HasContent =>
         !string.IsNullOrWhiteSpace(UnitName)
         || Factor.HasValue
         || PriceSale.HasValue || PricePurchase.HasValue || PriceWholesale.HasValue
-        || PriceRetail.HasValue || PriceSpecial.HasValue || PriceExport.HasValue
+        || PriceHalfWholesale.HasValue || PriceCustomer.HasValue || PriceRetail.HasValue || PriceSpecial.HasValue || PriceExport.HasValue
         || PriceDistributor.HasValue || PriceCost.HasValue || PriceWork.HasValue
         || PriceSupplier.HasValue || PriceApproved.HasValue
         || !string.IsNullOrWhiteSpace(Barcode)
@@ -320,7 +351,7 @@ public partial class MatCard : BaseWin, IInfoContextProvider
     private static readonly Regex NumericInputRegex =
         new(@"^[0-9]*\.?[0-9]*$", RegexOptions.Compiled);
 
-    private const int UnitWorkspaceRows = 200;
+    private const int UnitWorkspaceRows = 1; // one mandatory unit; blank row follows, unlimited
 
     // ================================================================
     //  Static constructor: numeric input filter for cells
@@ -454,6 +485,8 @@ public partial class MatCard : BaseWin, IInfoContextProvider
             GridEngine.ApplyStandard(DgUnits, showRowNumbers: false);
             GridEngine.ApplyStandard(DgAttributes);
             DgUnits.ItemsSource = _units;
+            ApplyDefaultUnitColumnLayout();
+            ApplySavedUnitColumns();
             DgUnits.PreparingCellForEdit += DgUnits_PreparingCellForEdit;
             DgUnits.PreviewMouseDoubleClick += DgUnits_PreviewMouseDoubleClick;
             DgUnits.PreviewKeyDown += DgUnits_PreviewKeyDown;
@@ -672,11 +705,11 @@ public partial class MatCard : BaseWin, IInfoContextProvider
     {
         Title = L("Inventory.ItemCard", "Item Card");
 
-        if (DgUnits != null && DgUnits.Columns.Count >= 16)
+        if (DgUnits != null && DgUnits.Columns.Count >= 18)
         {
             DgUnits.Columns[0].Header  = "#";
             DgUnits.Columns[1].Header  = L("MatCard.Unit",        "Unit");
-            DgUnits.Columns[2].Header  = L("MatCard.Factor",      "Factor");
+            DgUnits.Columns[2].Header  = L("MatCard.Factor",      "Equivalent");
             DgUnits.Columns[3].Header  = L("MatCard.Sale",        "Sale");
             DgUnits.Columns[4].Header  = L("MatCard.Purchase",    "Purchase");
             DgUnits.Columns[5].Header  = L("MatCard.Wholesale",   "Wholesale");
@@ -688,8 +721,12 @@ public partial class MatCard : BaseWin, IInfoContextProvider
             DgUnits.Columns[11].Header = L("MatCard.WorkPrice",     "Work");
             DgUnits.Columns[12].Header = L("MatCard.SupplierPrice", "Supplier");
             DgUnits.Columns[13].Header = L("MatCard.ApprovedPrice", "Approved");
-            DgUnits.Columns[14].Header = L("MatCard.Barcode",       "Barcode");
-            DgUnits.Columns[15].Header = L("MatCard.GridUsage",     "Usage");
+            DgUnits.Columns[14].Header = L("MatCard.Barcode",     "Barcode");
+            DgUnits.Columns[15].Header = L("MatCard.GridUsage",   "Usage");
+            DgUnits.Columns[16].Header = L("MatCard.HalfWholesale","Half-wholesale");
+            DgUnits.Columns[17].Header = L("MatCard.CustomerPrice","Customer");
+            if (BtnTableProps != null)
+                BtnTableProps.Content = L("MatCard.TableProperties", "Table properties");
             RefreshUsageOptions();
         }
 
@@ -2009,11 +2046,8 @@ public partial class MatCard : BaseWin, IInfoContextProvider
         // Unit-equivalent rule: a named unit must carry a positive
         // equivalent (vs the first unit); a blank/zero equivalent
         // would silently deduct wrong stock quantities at posting.
-        foreach (var unit in active)
-        {
-            if (!string.IsNullOrWhiteSpace(unit.UnitName) && !(unit.Factor > 0))
-                throw new InvalidOperationException(L("MatCard.ErrUnitEquivalent", "Each named unit needs a positive equivalent."));
-        }
+        if (MatUnitRow.ValidateUnits(active) is { } unitError)
+            throw new InvalidOperationException(L(unitError, "At least one unit with name and equivalent is required."));
         var unitNames = active.Where(u => !string.IsNullOrWhiteSpace(u.UnitName))
             .Select(u => u.UnitName.Trim()).ToList();
         if (unitNames.Count != unitNames.Distinct(StringComparer.OrdinalIgnoreCase).Count())
@@ -2485,6 +2519,109 @@ public partial class MatCard : BaseWin, IInfoContextProvider
         LoadCurrent();
     }
 
+
+    // «خصائص الجدول» (Man 2026-12-23): small button at the top of
+    // the units table; checkboxes add/remove any column, persisted
+    // per user/company/window through WinPref.
+    // XAML column order; display order is set in
+    // ApplyDefaultUnitColumnLayout (Man 2026-12-23).
+    private static readonly string[] UnitColumnKeys =
+    {
+        "LineNo", "UnitName", "Factor", "PriceSale", "PricePurchase",
+        "PriceWholesale", "PriceRetail", "PriceSpecial", "PriceExport",
+        "PriceDistributor", "PriceCost", "PriceWork", "PriceSupplier",
+        "PriceApproved", "Barcode", "Usage", "PriceHalfWholesale",
+        "PriceCustomer"
+    };
+
+    private void ApplyDefaultUnitColumnLayout()
+    {
+        // Visible, in Man's order: unit, equivalent, sale, usage,
+        // purchase, half-wholesale, wholesale, customer, barcode.
+        string[] visible =
+        {
+            "UnitName", "Factor", "PriceSale", "Usage", "PricePurchase",
+            "PriceHalfWholesale", "PriceWholesale", "PriceCustomer", "Barcode"
+        };
+        var order = 0;
+        foreach (var key in visible)
+        {
+            var index = Array.IndexOf(UnitColumnKeys, key);
+            DgUnits.Columns[index].Visibility = Visibility.Visible;
+            DgUnits.Columns[index].DisplayIndex = order++;
+        }
+        for (var i = 0; i < UnitColumnKeys.Length; i++)
+        {
+            if (visible.Contains(UnitColumnKeys[i])) continue;
+            DgUnits.Columns[i].Visibility = Visibility.Collapsed;
+            DgUnits.Columns[i].DisplayIndex = order++;
+        }
+    }
+
+    private static string UnitColumnScope() =>
+        $"{AppState.CurrentCompanyCode ?? "no-company"}/{AppState.CurrentUser?.Username ?? "anonymous"}/MatCard:Units";
+
+    private void ApplySavedUnitColumns()
+    {
+        try
+        {
+            var saved = WinPref.LoadReportColumns(UnitColumnScope());
+            if (saved is null || saved.Count == 0) return;
+            foreach (var rec in saved)
+            {
+                var index = Array.IndexOf(UnitColumnKeys, rec.Key);
+                if (index < 0 || index >= DgUnits.Columns.Count) continue;
+                DgUnits.Columns[index].Visibility =
+                    rec.Visible ? Visibility.Visible : Visibility.Collapsed;
+                DgUnits.Columns[index].DisplayIndex =
+                    Math.Clamp(rec.Order, 0, DgUnits.Columns.Count - 1);
+            }
+        }
+        catch (Exception ex)
+        {
+            AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "MatCard.ApplySavedUnitColumns");
+        }
+    }
+
+    private void TableProps_Click(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            var items = DgUnits.Columns
+                .Select((column, index) => (column, index))
+                .OrderBy(x => x.column.DisplayIndex)
+                .Select(x => new ColChsWin.Item
+                {
+                    Key = UnitColumnKeys[x.index],
+                    Header = x.column.Header?.ToString() ?? UnitColumnKeys[x.index],
+                    Visible = x.column.Visibility == Visibility.Visible,
+                    Locked = x.index is 1 or 2 // unit + equivalent mandatory
+                }).ToList();
+            var win = new ColChsWin(items) { Owner = this };
+            if (win.ShowDialog() != true) return;
+            var recs = new List<WinPref.ColumnRec>();
+            for (var i = 0; i < win.Result.Count; i++)
+            {
+                var chosen = win.Result[i];
+                var index = Array.IndexOf(UnitColumnKeys, chosen.Key);
+                if (index < 0) continue;
+                DgUnits.Columns[index].Visibility =
+                    chosen.Visible ? Visibility.Visible : Visibility.Collapsed;
+                DgUnits.Columns[index].DisplayIndex = i;
+                recs.Add(new WinPref.ColumnRec
+                {
+                    Key = chosen.Key, Visible = chosen.Visible, Order = i,
+                    Width = DgUnits.Columns[index].ActualWidth
+                });
+            }
+            WinPref.SaveReportColumns(UnitColumnScope(), recs);
+        }
+        catch (Exception ex)
+        {
+            AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "MatCard.TableProps_Click");
+        }
+    }
+
     private void Save_Click(object sender, RoutedEventArgs e)
     {
         if (!_isEditing) return;
@@ -2531,6 +2668,15 @@ public partial class MatCard : BaseWin, IInfoContextProvider
         try
         {
             if (!TryCommitGridEdits()) return;
+
+            if (MatUnitRow.ValidateUnits(_units.Where(u => u.HasContent).ToList()) is { } unitError)
+            {
+                MessageBox.Show(this,
+                    L(unitError, "At least one unit with name and equivalent is required."),
+                    Title, MessageBoxButton.OK, MessageBoxImage.Warning);
+                DgUnits.Focus();
+                return;
+            }
 
             var record = Collect();
             var saved = MatRepo.Save(record, _isNew);

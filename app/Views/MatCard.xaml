@@ -1326,6 +1326,13 @@
                                                FontSize="{DynamicResource FontSize11}"
                                                DockPanel.Dock="Left"/>
                                     <StackPanel Orientation="Horizontal" DockPanel.Dock="Right">
+                                                                                <Button x:Name="BtnTableProps"
+                                                Content="Table properties"
+                                                Margin="0,0,4,0"
+                                                Padding="8,2"
+                                                Style="{StaticResource IconButtonStyle}"
+                                                loc:LocProps.Key="MatCard.TableProperties"
+                                                Click="TableProps_Click"/>
                                         <Button x:Name="BtnUnitAdd"
                                                 Content="+"
                                                 Width="{StaticResource ControlHeight}"
@@ -1632,6 +1639,27 @@
                                             </DataTemplate>
                                         </DataGridTemplateColumn.CellEditingTemplate>
                                     </DataGridTemplateColumn>
+
+                                
+                                    <DataGridTextColumn
+                                        Binding="{Binding PriceHalfWholesale, UpdateSourceTrigger=LostFocus, ConverterCulture=en-US}"
+                                        Width="105"
+                                        ElementStyle="{StaticResource UnitNumberTextStyle}"
+                                        EditingElementStyle="{StaticResource UnitNumberEditStyle}">
+                                        <DataGridTextColumn.Header>
+                                            <TextBlock Text="Half-wholesale" loc:LocProps.Key="MatCard.GridHalfWholesale"/>
+                                        </DataGridTextColumn.Header>
+                                    </DataGridTextColumn>
+
+                                    <DataGridTextColumn
+                                        Binding="{Binding PriceCustomer, UpdateSourceTrigger=LostFocus, ConverterCulture=en-US}"
+                                        Width="100"
+                                        ElementStyle="{StaticResource UnitNumberTextStyle}"
+                                        EditingElementStyle="{StaticResource UnitNumberEditStyle}">
+                                        <DataGridTextColumn.Header>
+                                            <TextBlock Text="Customer" loc:LocProps.Key="MatCard.GridCustomer"/>
+                                        </DataGridTextColumn.Header>
+                                    </DataGridTextColumn>
 
                                 </DataGrid.Columns>
 
