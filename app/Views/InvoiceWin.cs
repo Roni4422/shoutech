@@ -4347,7 +4347,7 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
         // Composite scale labels (§3.4): a weighed label resolves by
         // its extracted item code, and the embedded weight fills
         // the line quantity — the same pre-pass the POS scan box runs.
-        var (scanCode, scanQty) = TaxSvc.ParseScan(text);
+        var (scanCode, scanQty, embeddedTotal) = TaxSvc.ParseScan(text);
         var match = TaxSvc.MatchItem(scanCode, _doc.TaxProgramCode, _doc.DocDate);
         if (match is { Kind: TaxSvc.ItemMatchKind.Exact or TaxSvc.ItemMatchKind.UniquePartial })
         {
@@ -4356,6 +4356,8 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
             if (scanQty is decimal weighedQty)
                 line.QtyText = weighedQty.ToString("0.####", CultureInfo.InvariantCulture);
             RefreshResolvedItemLine(line, moveToQuantity: true);
+            if (embeddedTotal is decimal printedTotal)
+                line.UnitPriceText = printedTotal.ToString("0.####", CultureInfo.InvariantCulture);
             return;
         }
 
@@ -4369,6 +4371,8 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
             if (scanQty is decimal pickedQty)
                 line.QtyText = pickedQty.ToString("0.####", CultureInfo.InvariantCulture);
             RefreshResolvedItemLine(line, moveToQuantity: true);
+            if (embeddedTotal is decimal pickedTotal)
+                line.UnitPriceText = pickedTotal.ToString("0.####", CultureInfo.InvariantCulture);
             _txtQuickSearch.Clear();
         }
         else if (line.ItemId is not > 0)

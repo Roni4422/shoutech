@@ -6452,6 +6452,8 @@
     "PrintLogoInvalid": "يرجى اختيار صورة PNG أو JPEG.",
     "BarcodeSection": "الباركود",
     "BcdActive": "تحليل الباركود المركّب مفعّل",
+    "BcdPriceMode": "الباركود يحمل السعر الإجمالي (لا الوزن)",
+    "BcdCheckDigit": "التحقق من رقم التحقق GS1",
     "BcdPrefix": "بادئة الملصق",
     "BcdTotalLength": "طول الملصق الكلي",
     "BcdCodeSegment": "مقطع رمز المادة",

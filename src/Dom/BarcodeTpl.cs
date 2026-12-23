@@ -22,7 +22,9 @@ public sealed record BarcodeTemplate(
     int WeightIntStart,
     int WeightIntLength,
     int WeightFracStart,
-    int WeightFracLength)
+    int WeightFracLength,
+    string Mode = "Weight",
+    bool CheckDigit = false)
 {
     /// <summary>Structural validation for the editor's save: the
     /// prefix is non-empty, every segment lies inside the total
@@ -31,6 +33,7 @@ public sealed record BarcodeTemplate(
     {
         reason = string.Empty;
         if (string.IsNullOrWhiteSpace(Prefix)) { reason = "prefix"; return false; }
+        if (Mode is not ("Weight" or "Price")) { reason = "mode"; return false; }
         if (TotalLength < 4 || TotalLength > 64) { reason = "length"; return false; }
         var segments = new[]
         {
@@ -79,6 +82,8 @@ public sealed record BarcodeTemplate(
         if (!text.StartsWith(Prefix, StringComparison.Ordinal))
             return false;
 
+        if (CheckDigit && !ValidCheckDigit(text))
+            return false;
         var codeSegment = Segment(text, CodeStart, CodeLength);
         var intSegment = Segment(text, WeightIntStart, WeightIntLength);
         var fracSegment = Segment(text, WeightFracStart, WeightFracLength);
@@ -94,6 +99,18 @@ public sealed record BarcodeTemplate(
             return false;
         code = codeSegment;
         return true;
+    }
+
+    /// <summary>GS1 mod-10 check digit is the last digit; data
+    /// digits weighted 3,1,... from the right. Scale labels are
+    /// usually EAN-13 with this digit.</summary>
+    public static bool ValidCheckDigit(string text)
+    {
+        if (text.Length < 2 || !AllDigits(text)) return false;
+        var sum = 0;
+        for (var i = text.Length - 2; i >= 0; i--)
+            sum += (text[i] - '0') * ((text.Length - 2 - i) % 2 == 0 ? 3 : 1);
+        return (10 - sum % 10) % 10 == text[^1] - '0';
     }
 
     private static string Segment(string text, int start, int length) =>

@@ -6310,6 +6310,8 @@
     "PrintLogoInvalid": "Veuillez choisir une image PNG ou JPEG.",
     "BarcodeSection": "Code-barres",
     "BcdActive": "L'analyse des codes-barres composites est active",
+    "BcdPriceMode": "Le code-barres porte le prix total (pas le poids)",
+    "BcdCheckDigit": "Valider le chiffre de contrôle GS1",
     "BcdPrefix": "Préfixe de l'étiquette",
     "BcdTotalLength": "Longueur totale de l'étiquette",
     "BcdCodeSegment": "Segment du code article",

@@ -6310,6 +6310,8 @@
     "PrintLogoInvalid": "Lütfen bir PNG veya JPEG resmi seçin.",
     "BarcodeSection": "Barkod",
     "BcdActive": "Birleşik barkod çözümleme etkin",
+    "BcdPriceMode": "Barkod toplam fiyatı taşır (ağırlık değil)",
+    "BcdCheckDigit": "GS1 kontrol rakamını doğrula",
     "BcdPrefix": "Etiket öneki",
     "BcdTotalLength": "Toplam etiket uzunluğu",
     "BcdCodeSegment": "Ürün kodu bölümü",
