@@ -134,6 +134,18 @@
     "message": "The signed-in user's permissions could not be loaded.",
     "hint": "Sign in again; if the problem persists, check the company database."
   },
+  "AUTH-2007": {
+    "code": "AUTH-2007",
+    "name": "PasswordNotUnique",
+    "message": "This password is already used by another active user.",
+    "hint": "Choose a different password. Each user must have a unique password so password-only sign-in can identify the account."
+  },
+  "AUTH-2008": {
+    "code": "AUTH-2008",
+    "name": "PasscodeAmbiguous",
+    "message": "This password matches more than one active account, so password-only sign-in cannot identify you.",
+    "hint": "Sign in with your username, then ask an administrator to reset the duplicate passwords so each user has a unique password."
+  },
   "CO-3001": {
     "code": "CO-3001",
     "name": "CompanyRecordNotFound",
@@ -415,6 +427,18 @@
     "name": "PostingOwnedDatasetImportNotAllowed",
     "message": "Transactional and balance data cannot be imported as a single-table .stei dataset package, because that would bypass the posting engines.",
     "hint": "Import a full company .stei package, or post the documents in ShouTech. Single-table dataset packages are for master data only."
+  },
+  "DATA-4008": {
+    "code": "DATA-4008",
+    "name": "BackupKeyUnreadable",
+    "message": "The backup encryption key on this computer could not be read. It was NOT replaced, so existing backups are not orphaned.",
+    "hint": "Restore the exported backup recovery key (Backup window: Import recovery key), or restore the original Windows user profile. Do not delete the key file."
+  },
+  "DATA-4009": {
+    "code": "DATA-4009",
+    "name": "BackupRecoveryKeyInvalid",
+    "message": "The backup recovery key file could not be imported.",
+    "hint": "Check the recovery password and file, then try again. The current backup key was not changed."
   },
   "ACC-5018": {
     "code": "ACC-5018",

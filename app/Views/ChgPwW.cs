@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
+using System.Data;
 using System.Data.Common;
+using System.Linq;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
@@ -187,20 +189,72 @@ public sealed class ChangePasswordWin : BaseWin
         if (string.IsNullOrWhiteSpace(userId) || !PwdHash.Verify(current, hash ?? string.Empty, salt ?? string.Empty))
             return false;
 
-        var created = PwdHash.Create(next);
-        await using var update = connection.CreateCommand();
-        update.CommandText = isPg
-            ? "UPDATE users SET password_hash = @hash, password_salt = @salt, failed_login_count = 0, locked_until = NULL WHERE user_id = @id::uuid"
-            : "UPDATE users SET password_hash = @hash, password_salt = @salt, failed_login_count = 0, locked_until = NULL WHERE user_id = @id";
-        // SQLite user_id is TEXT; PostgreSQL user_id may be uuid or text — the
-        // @id::uuid cast only applies when the stored id parses as a Guid;
-        // fall back to a plain text comparison otherwise.
-        if (isPg && !Guid.TryParse(userId, out _))
-            update.CommandText = "UPDATE users SET password_hash = @hash, password_salt = @salt, failed_login_count = 0, locked_until = NULL WHERE CAST(user_id AS TEXT) = @id";
-        Add(update, "@hash", created.Hash);
-        Add(update, "@salt", created.Salt);
-        Add(update, "@id", userId);
-        return await update.ExecuteNonQueryAsync() == 1;
+        // Password uniqueness (AUTH-2007): password-only sign-in
+        // identifies the account by password alone. Check inside the
+        // same serializable transaction that writes the new hash
+        // (PostgreSQL advisory lock per company), so two concurrent
+        // changes cannot both pass. The local administrator record is
+        // checked too, unless this user is that administrator.
+        await using var transaction = await connection.BeginTransactionAsync(
+            IsolationLevel.Serializable);
+        try
+        {
+            if (isPg)
+            {
+                await using var advisory = connection.CreateCommand();
+                advisory.Transaction = transaction;
+                advisory.CommandText = "SELECT pg_advisory_xact_lock(hashtext(@key))";
+                Add(advisory, "@key", "pwd-uniqueness:" + CurrentCompanyCode);
+                await advisory.ExecuteScalarAsync();
+            }
+            await PwdUniqueness.EnsureUniqueAsync(
+                connection, isPg, CurrentCompanyCode, next,
+                excludeUserId: userId, transaction: transaction);
+            var localAdmin = (await CoLocalStore.LoadAllAsync())
+                .FirstOrDefault(c => c.Enabled && string.Equals(
+                    c.Code, CurrentCompanyCode, StringComparison.OrdinalIgnoreCase));
+            if (localAdmin is not null
+                && !string.Equals(localAdmin.AdminUsername, username,
+                    StringComparison.OrdinalIgnoreCase)
+                && PwdHash.Verify(next, localAdmin.AdminPasswordHash,
+                    localAdmin.AdminPasswordSalt))
+                throw new ShouTech.Domain.AppError(
+                    ShouTech.Domain.ErrorCodes.PasswordNotUnique,
+                    "This password is already used by another active user. " +
+                    "Choose a different password.");
+
+            var created = PwdHash.Create(next);
+            await using var update = connection.CreateCommand();
+            update.Transaction = transaction;
+            update.CommandText = isPg
+                ? "UPDATE users SET password_hash = @hash, password_salt = @salt, failed_login_count = 0, locked_until = NULL WHERE user_id = @id::uuid"
+                : "UPDATE users SET password_hash = @hash, password_salt = @salt, failed_login_count = 0, locked_until = NULL WHERE user_id = @id";
+            // SQLite user_id is TEXT; PostgreSQL user_id may be uuid or text — the
+            // @id::uuid cast only applies when the stored id parses as a Guid;
+            // fall back to a plain text comparison otherwise.
+            if (isPg && !Guid.TryParse(userId, out _))
+                update.CommandText = "UPDATE users SET password_hash = @hash, password_salt = @salt, failed_login_count = 0, locked_until = NULL WHERE CAST(user_id AS TEXT) = @id";
+            Add(update, "@hash", created.Hash);
+            Add(update, "@salt", created.Salt);
+            Add(update, "@id", userId);
+            var changed = await update.ExecuteNonQueryAsync() == 1;
+            if (changed)
+                await transaction.CommitAsync();
+            else
+                await transaction.RollbackAsync();
+            return changed;
+        }
+        catch
+        {
+            try { await transaction.RollbackAsync(); }
+            catch (Exception rollbackEx)
+            {
+                AppHost.Errors.Report(
+                    ShouTech.Domain.ErrorCodes.NonFatalInternalFailure,
+                    rollbackEx, "ChangePasswordWin.ChangeDatabasePassword.Rollback");
+            }
+            throw;
+        }
     }
 
     /// <summary>Local company-administrator path (CoLocalStore record).</summary>
@@ -209,6 +263,22 @@ public sealed class ChangePasswordWin : BaseWin
         var company = await CoLocalStore.FindUserCompanyAsync(CurrentCompanyCode, username, current);
         if (company is null)
             return false;
+        // Uniqueness against database users (the administrator's own
+        // database row is excluded). The local record lives in a file,
+        // so this check cannot share the database transaction; the
+        // database path above is the race-safe one.
+        var connectionString = DatabaseRuntime.GetConnectionString();
+        if (!string.IsNullOrWhiteSpace(connectionString))
+        {
+            var isPg = DatabaseRuntime.IsPostgreSql();
+            await using var connection = isPg
+                ? (DbConnection)new NpgsqlConnection(connectionString)
+                : new SqliteConnection(connectionString);
+            await connection.OpenAsync();
+            await PwdUniqueness.EnsureUniqueAsync(
+                connection, isPg, CurrentCompanyCode, next,
+                excludeUsername: username);
+        }
         var created = PwdHash.Create(next);
         company.AdminPasswordHash = created.Hash;
         company.AdminPasswordSalt = created.Salt;

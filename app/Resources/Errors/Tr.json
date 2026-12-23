@@ -134,6 +134,18 @@
     "message": "Oturum açan kullanıcının izinleri yüklenemedi.",
     "hint": "Tekrar oturum açın; sorun devam ederse şirket veritabanını denetleyin."
   },
+  "AUTH-2007": {
+    "code": "AUTH-2007",
+    "name": "PasswordNotUnique",
+    "message": "Bu şifre başka bir etkin kullanıcı tarafından zaten kullanılıyor.",
+    "hint": "Farklı bir şifre seçin. Yalnızca şifreyle oturum açmanın hesabı tanıyabilmesi için her kullanıcının şifresi benzersiz olmalıdır."
+  },
+  "AUTH-2008": {
+    "code": "AUTH-2008",
+    "name": "PasscodeAmbiguous",
+    "message": "Bu şifre birden çok etkin hesapla eşleşiyor; yalnızca şifreyle oturum açma sizi tanıyamaz.",
+    "hint": "Kullanıcı adınızla oturum açın ve bir yöneticiden yinelenen şifreleri sıfırlamasını isteyin."
+  },
   "CO-3001": {
     "code": "CO-3001",
     "name": "CompanyRecordNotFound",
@@ -415,6 +427,18 @@
     "name": "PostingOwnedDatasetImportNotAllowed",
     "message": "İşlemsel veriler ve bakiyeler tek tablolu bir .stei veri kümesi paketi olarak içe aktarılamaz, çünkü bu muhasebeleştirme motorlarını atlar.",
     "hint": "Şirketin tam .stei paketini içe aktarın ya da belgeleri ShouTech içinde muhasebeleştirin. Tek tablolu veri kümesi paketleri yalnızca ana veriler içindir."
+  },
+  "DATA-4008": {
+    "code": "DATA-4008",
+    "name": "BackupKeyUnreadable",
+    "message": "Bu bilgisayardaki yedek şifreleme anahtarı okunamadı. Değiştirilmedi; mevcut yedekler anahtarsız kalmadı.",
+    "hint": "Dışa aktarılan yedek kurtarma anahtarını içe aktarın (Yedek penceresi: Kurtarma anahtarını içe aktar) veya özgün Windows kullanıcı profilini geri yükleyin. Anahtar dosyasını silmeyin."
+  },
+  "DATA-4009": {
+    "code": "DATA-4009",
+    "name": "BackupRecoveryKeyInvalid",
+    "message": "Yedek kurtarma anahtarı dosyası içe aktarılamadı.",
+    "hint": "Kurtarma şifresini ve dosyayı denetleyip yeniden deneyin. Geçerli yedek anahtarı değiştirilmedi."
   },
   "ACC-5018": {
     "code": "ACC-5018",

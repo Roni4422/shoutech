@@ -52,6 +52,11 @@ public static class ErrorCodes
     public const string PasswordPolicyViolation = "AUTH-2004";
     public const string PermissionDenied = "AUTH-2005";
     public const string PermissionLoadFailed = "AUTH-2006";
+    // Password-only (hide-username) sign-in identifies the account by
+    // password alone, so passwords must be unique across active users;
+    // a legacy duplicate is reported, never silently refused.
+    public const string PasswordNotUnique = "AUTH-2007";
+    public const string PasscodeAmbiguous = "AUTH-2008";
 
     // ---- CO 3000-3999 --------------------------------------------------
     public const string CompanyRecordNotFound = "CO-3001";
@@ -74,6 +79,11 @@ public static class ErrorCodes
     public const string BalanceImportNotAllowed = "DATA-4005";
     public const string DocumentImportRequiresPackage = "DATA-4006";
     public const string PostingOwnedDatasetImportNotAllowed = "DATA-4007";
+    // Backup key safety: an unreadable key is never silently replaced
+    // (that would orphan every earlier backup); recovery goes through
+    // the user-held exported recovery key.
+    public const string BackupKeyUnreadable = "DATA-4008";
+    public const string BackupRecoveryKeyInvalid = "DATA-4009";
 
     // ---- ACC 5000-5999 -------------------------------------------------
     public const string JournalNotBalanced = "ACC-5001";
