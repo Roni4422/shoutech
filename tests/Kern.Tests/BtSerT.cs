@@ -295,14 +295,22 @@ public class BatchSerialEngineTests
             Apply(db, Req(77, "2026-01-01", "PUR", "P-77", qtyIn: 1m, receiptCost: 10m)));
         Assert.Equal(ErrorCodes.ServiceItemNotStockable, ex.Code);
 
-        // The database guard (migration 197) refuses the
-        // inconsistent triple itself, whoever writes it.
-        Assert.Throws<SqliteException>(() => ExecSql(db, """
+        // The database guard (migration 197) normalizes the
+        // inconsistent triple itself, whoever writes it: a
+        // NonStock row can never persist as stocked.
+        ExecSql(db, """
             INSERT INTO items (item_id, company_id, code, name, item_type,
                 is_stocked, is_service, cost_method, allow_negative, is_deleted)
             VALUES (78, 'B54', 'NST-78', 'Bad triple', 'NonStock',
                 1, 0, 'WeightedAvg', 1, 0);
-            """));
+            """);
+        using (var check = new SqliteConnection(db.ConnectionString))
+        {
+            check.Open();
+            using var cmd = check.CreateCommand();
+            cmd.CommandText = "SELECT is_stocked FROM items WHERE item_id = 78";
+            Assert.Equal(0L, Convert.ToInt64(cmd.ExecuteScalar()));
+        }
     }
 
     [Fact]
