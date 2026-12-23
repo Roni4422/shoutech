@@ -6,7 +6,7 @@
         Width="1180"
         Height="680"
         MinWidth="660"
-        MinHeight="520"
+        MinHeight="360"
         ResizeMode="CanResize"
         WindowStartupLocation="CenterOwner"
         FontFamily="{DynamicResource ShellChromeFontFamily}"
