@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "9db2c619812db63bd12080cf8577b54be69898b2",
+  "generated_from_commit": "dde00e642fe5d3576b98e3e8cd3c57a54fd71e44",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -565,40 +565,40 @@
     },
     {
       "path": "app/Resources/Lang/Ar.json",
-      "bytes": 409951,
-      "lines": 7439,
-      "sha256": "4bd43bd61935e323d02e8511caf204d1e389fe170f46b4f6c32b1187e63fdc3f",
-      "git_blob": "ea7b0da4ff72faec273cae6b591b715df7abca0f",
+      "bytes": 410114,
+      "lines": 7441,
+      "sha256": "722916147e87905ea1d6cac5f4023e0f3e5c5708afae1e55a81094c371a90a10",
+      "git_blob": "5d6d184948091ac81597091c5ff03d0a019901ed",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
     },
     {
       "path": "app/Resources/Lang/En.json",
-      "bytes": 307827,
-      "lines": 7297,
-      "sha256": "3e07f087c6d29ece721481106ba092b7f8c3975ba2df71e17368f2cde8b26f37",
-      "git_blob": "cf66032cbc27f2b52705eb706e7f7fc41096a3cb",
+      "bytes": 307942,
+      "lines": 7299,
+      "sha256": "b7c30a8542cff8e2164dd80692cd10ec12e3916831fb51edafab2e104bb3b6c4",
+      "git_blob": "57e646d3076d80af34f1a01beb545cb6727e0a89",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
     },
     {
       "path": "app/Resources/Lang/Fr.json",
-      "bytes": 343041,
-      "lines": 7309,
-      "sha256": "af33bcea96dde03c70ffd81a614399e8455202f80553cf0dbecaffe3d35587ff",
-      "git_blob": "7462be81a5ab5132762bc20aeb54540e28f53f67",
+      "bytes": 343176,
+      "lines": 7311,
+      "sha256": "f1a3a07f9307ceb0149e9c21b603aacb9a0baa9dc4287e32c71ac3de8adba0a7",
+      "git_blob": "7c53ab68496588546126ea1a35339a70b2be1d13",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
     },
     {
       "path": "app/Resources/Lang/Tr.json",
-      "bytes": 323378,
-      "lines": 7309,
-      "sha256": "bf362fb3192d5dfe825e7d0178790746cc42423241d173865205297cd304521c",
-      "git_blob": "dced5f14f7a155aa800fcbe9cf65cd66e6c92e49",
+      "bytes": 323509,
+      "lines": 7311,
+      "sha256": "7dbff82992a78bf666da6ebf5a3eaadaa0393fffaca13db1c7b60e3f7130617b",
+      "git_blob": "585bfbe2d478571c7bc10074d0b3c3c03d6b5679",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
@@ -785,10 +785,10 @@
     },
     {
       "path": "app/SvcApp/BcdTplSvc.cs",
-      "bytes": 6590,
-      "lines": 147,
-      "sha256": "1f14f075716ec39e03e7e501f28837f4b708408c6e7fdacfc4181bdff74359c2",
-      "git_blob": "3ef2f4916585b963ceb4c433e11ade711e0715c1",
+      "bytes": 7085,
+      "lines": 153,
+      "sha256": "a51b760794ebf16992ff442eebbb02690c077c90d147daaad7c288e64f82eff3",
+      "git_blob": "86cb7fb64c863743060a6a9eb65aa69534a4d310",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Store for the composite barcode template (migration 126; docs/OPTWIN_SECTIONS.md §3.4). One row per company; Load returns the ACTIVE template only, so the scan consumers (TaxSvc.ParseScan) see \"no template\" whenever parsing is off or unconf"
@@ -1485,10 +1485,10 @@
     },
     {
       "path": "app/SvcApp/TaxSvc.cs",
-      "bytes": 99353,
-      "lines": 1748,
-      "sha256": "fb9c44428388fd78819c473a9807b3e218d67f3ae3273db3c80ad291c6350ecf",
-      "git_blob": "d43d04f54217cc1c936cd8b0e94db4484414ffda",
+      "bytes": 99759,
+      "lines": 1755,
+      "sha256": "ae0a208bea4523e06439a81891e12511472e9abe467d9b4464cb69cc55d33439",
+      "git_blob": "9ed2682be28df26258ed1edf065d24c348ba9fc0",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Resolves tax settings and effective-dated rules for the active company."
@@ -2465,10 +2465,10 @@
     },
     {
       "path": "app/Views/InvoiceWin.cs",
-      "bytes": 229975,
-      "lines": 4866,
-      "sha256": "62f06efe72e3c399f766f06c6fefe7d221cca5e912b33dcfadfd89dac10cb017",
-      "git_blob": "a62970917dc0018bbab5ce7cf820d69e396b0077",
+      "bytes": 230302,
+      "lines": 4870,
+      "sha256": "5362f5acf2176a6bee9e66ad63cff4ecc098aeb4faacb3d7aa5118df5479ecbd",
+      "git_blob": "99482ee251b14e9fb03ea8092cd7ab3c1bc49740",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Shared editor for sales, purchase, return, and related commercial documents. Header / footer layout follows Phoenix-style invoice windows: right payment & document fields, middle party/rep/warehouse, left cost centre & accounts, footer tota"
@@ -2745,10 +2745,10 @@
     },
     {
       "path": "app/Views/OptWin.cs",
-      "bytes": 101541,
-      "lines": 2031,
-      "sha256": "01bd0f8ddb0d9b9d4c554905fbe96120509c92c1175685018accc45882e1cbb0",
-      "git_blob": "95596abc40639d4aec66abe61d64c746943887eb",
+      "bytes": 102043,
+      "lines": 2037,
+      "sha256": "02cecae150e6a67ac71914100647d79793a24a094216657a894e15e57b65d652",
+      "git_blob": "83926187e7dd1c660153b85494e445f739ef23e3",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Options window (services phase B1): the Al-Ameen-style single options surface over the per-user preferences (UsrPref) that were previously scattered across the shell menus and startup dialogs. Every field edits the stored preference and per"
@@ -2885,10 +2885,10 @@
     },
     {
       "path": "app/Views/PosWin.cs",
-      "bytes": 159839,
-      "lines": 2921,
-      "sha256": "2a73ed4dc8e54700b1e44736740c857bda99e18eb9d98a5c00342a9a0613d7d4",
-      "git_blob": "fb06073eef00db7717f70e7530662f1ac1800e71",
+      "bytes": 160207,
+      "lines": 2929,
+      "sha256": "da1332c6a91694b6ca2e6eae18bcb5d4718d981b613423f973fd6b706aa5c69d",
+      "git_blob": "0ff450b3228a5c8d4e1a8b7f3ff8fdb42652667e",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Retail cashier workspace. Final invoice posting remains in the existing invoice workflow."
@@ -3575,10 +3575,10 @@
     },
     {
       "path": "dba/mig/checksums.json",
-      "bytes": 136058,
-      "lines": 3038,
-      "sha256": "4ca6a6940cfc1a43d9701075bebd13e40add604da229c5d419fe6a9e6ccb18fa",
-      "git_blob": "e6f3e91109da61bb58a526fb843714918f35da5d",
+      "bytes": 136772,
+      "lines": 3054,
+      "sha256": "61befcf616648b22a4ccf848f24925513e11203d52da2a246b4d8ec036c581aa",
+      "git_blob": "102563b00a59da978302a1dc8b8174a651e0a21c",
       "role": "Structured configuration, localization, or data",
       "area": "Canonical database definitions and forward-only migrations",
       "description": "Structured configuration, localization, or data"
@@ -3595,10 +3595,10 @@
     },
     {
       "path": "dba/mig/postgresql/card.sql",
-      "bytes": 31273,
-      "lines": 739,
-      "sha256": "52e18bbefc37b0682a3521787015fb73591d82253fc693a129d5823ed33a62c5",
-      "git_blob": "2369132c38517be2c3fd00605f465ae6f17171ed",
+      "bytes": 32016,
+      "lines": 747,
+      "sha256": "117fdd6e836c1c1700e8d68609c31bee32bc5d05d3d56807ee559d24e142ec64",
+      "git_blob": "3900e5f0172cc6b31d4bebd89a6072e2c1aef630",
       "role": "Database schema or migration SQL",
       "area": "Canonical database definitions and forward-only migrations",
       "description": "Database schema or migration SQL"
@@ -4244,6 +4244,26 @@
       "description": "Database schema or migration SQL"
     },
     {
+      "path": "dba/mig/source/194_scale_barcode_mode.postgresql.sql",
+      "bytes": 433,
+      "lines": 7,
+      "sha256": "19f351ebeaa1485493685015112d70192d3d1e9a77eeb08417353dacde0804b7",
+      "git_blob": "3b697ae832996e68ce5cf412ce05ecd995192fa4",
+      "role": "Database schema or migration SQL",
+      "area": "Canonical database definitions and forward-only migrations",
+      "description": "Database schema or migration SQL"
+    },
+    {
+      "path": "dba/mig/source/194_scale_barcode_mode.sqlite.sql",
+      "bytes": 433,
+      "lines": 7,
+      "sha256": "19f351ebeaa1485493685015112d70192d3d1e9a77eeb08417353dacde0804b7",
+      "git_blob": "3b697ae832996e68ce5cf412ce05ecd995192fa4",
+      "role": "Database schema or migration SQL",
+      "area": "Canonical database definitions and forward-only migrations",
+      "description": "Database schema or migration SQL"
+    },
+    {
       "path": "dba/mig/sqlite/acc.sql",
       "bytes": 132100,
       "lines": 1783,
@@ -4255,10 +4275,10 @@
     },
     {
       "path": "dba/mig/sqlite/card.sql",
-      "bytes": 34233,
-      "lines": 791,
-      "sha256": "3a09290ddbc500d3c5194092438ae4daebc84882f80f8eebff2f60f27507e280",
-      "git_blob": "5fdde9586dc706c38bc7a95dedbdbf66033f2ba1",
+      "bytes": 34976,
+      "lines": 799,
+      "sha256": "08cc1b9fc115c7bf9c24e8b2dacaad4c0541ea9885789edea60d08347d56274b",
+      "git_blob": "5fcca46120235ebbabb60f388e2d0992476ba586",
       "role": "Database schema or migration SQL",
       "area": "Canonical database definitions and forward-only migrations",
       "description": "Database schema or migration SQL"
@@ -5037,8 +5057,8 @@
       "path": "docs/FILE_DEPENDENCIES.json",
       "bytes": 857051,
       "lines": 19763,
-      "sha256": "cdc397ead1c14b46e89b0ad97890f3e1a645d02f331d5536346183dbff7f71c0",
-      "git_blob": "9011d59408ced4cb1fc43aaa150e43dd4414d461",
+      "sha256": "6e87eb356d2eb4449e2bb27a751300337768a22c8aaee846d5f2518264ec1618",
+      "git_blob": "11595c43f6ed562a240839b1be7767f7afcbc7fe",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -5047,8 +5067,8 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2664,
       "lines": 59,
-      "sha256": "8b04fb28dd9f09e9f7028fe5ef73ad49d127926082f378959f4d114d22f57376",
-      "git_blob": "86eaf894afc2d51b615676273d76705176dc3b42",
+      "sha256": "24718635aebdb5363ba02976b005a8db70dadda7e22a85907f85e34f3c845fff",
+      "git_blob": "9b0dcc2a03a6967e4e48ce57fc82c5b49b55de31",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
@@ -5057,18 +5077,18 @@
       "path": "docs/FILE_INDEX.md",
       "bytes": 297028,
       "lines": 1136,
-      "sha256": "a69938d1388df56360696a9aa006bffc164ad1906a8528afb748bad81d530dfa",
-      "git_blob": "00c8d0712bfcd0ae013a0b283f1b2a9c0b5e47fc",
+      "sha256": "17f6c082e93880d80fe441ad3fe41313281f4f3db8ce5788a7e30277dd58c0cc",
+      "git_blob": "f25b5a43eab3f590afe5e5c31d2a8ec0897978f7",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
     },
     {
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
-      "bytes": 450185,
-      "lines": 14569,
-      "sha256": "3d9df589b3cde1c2b0cbd60d22d8df0490620527b9a9931f5451cfd42ed0052d",
-      "git_blob": "6b980637c096391140e03ce760481554d003421c",
+      "bytes": 450324,
+      "lines": 14573,
+      "sha256": "9fe6920a0e42d4eed88a134d68c9f41f4e2a91e9ebf237e323008245968f089c",
+      "git_blob": "8e074672933395b31dc348c2a7c31a6168fc7051",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -6915,10 +6935,10 @@
     },
     {
       "path": "src/Dom/BarcodeTpl.cs",
-      "bytes": 4146,
-      "lines": 109,
-      "sha256": "ea058a1b98057e4ab43ceeb7ad1436786be12e617060be5446541588c73f894c",
-      "git_blob": "7de787c69e72e33e1e8bc0ec2f8b4238651a6dc0",
+      "bytes": 4891,
+      "lines": 126,
+      "sha256": "5fac2c3562a32f0206f42ea008603d442b23983d5d79efb2cdd3d0d910c62090",
+      "git_blob": "0fd99121f036b76c5763a264ea1622500841c744",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Business entities, value objects, enums and domain contracts",
       "description": "A composite (parsed) barcode template (OPTWIN_SECTIONS §3.4): scale-printed labels whose digits split into a item-code segment and an embedded-weight segment at fixed positions, so a scan resolves to item + weight at once. Positions are 1-b"
@@ -8115,10 +8135,10 @@
     },
     {
       "path": "tests/Kern.Tests/BcdT.cs",
-      "bytes": 21473,
-      "lines": 473,
-      "sha256": "dd597930277a2db2bf88ea181fb948736b4849e384682ef44657bd005c3dbf92",
-      "git_blob": "378e3159b47e9d3a46f64307925be46556a8a2b1",
+      "bytes": 22239,
+      "lines": 488,
+      "sha256": "10b4daea728da5d92d0d9237bda03a9007c267c980b05b62b86b124ef3b86b19",
+      "git_blob": "af35cc881900907a4e7d5b52a605e7f7c476fca4",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Barcode designer roll sizes are millimetres, never screen pixels. Presets cover the common adhesive rolls, custom sizes round-trip through the saved design, and a design saved before the millimetre fields existed keeps its physical size ins"
