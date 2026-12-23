@@ -315,6 +315,11 @@ public static class ShellContext
         window.Resources["AppTextInputHeight"] = arabic ? 24d : 22d;
         window.Resources["AppComboBoxHeight"] = arabic ? 24d : 22d;
         window.Resources["TableRowHeight"] = arabic ? 22d : 20d;
+        // Buttons fit their text only (owner 2026-12-23):
+        // Arabic 24, non-Arabic 22 — same as fields.
+        window.Resources["PrimaryButtonHeight"] = arabic ? 24d : 22d;
+        window.Resources["SecondaryButtonHeight"] = arabic ? 24d : 22d;
+        window.Resources["ControlHeight"] = arabic ? 24d : 22d;
 
         // Startup windows (ComWin/LogWin) do not derive from BaseWin,
         // so BaseWin's alignment re-run never reaches them. The shell

@@ -24,7 +24,7 @@ public sealed class BtnFitT
         var segment = xaml.Substring(start, Math.Min(700, xaml.Length - start));
         Assert.Contains("Property=\"MinHeight\"", segment, StringComparison.Ordinal);
         Assert.DoesNotContain("Property=\"Height\"", segment, StringComparison.Ordinal);
-        Assert.Contains("Value=\"14,4\"", segment, StringComparison.Ordinal);
+        Assert.Contains("Value=\"14,1\"", segment, StringComparison.Ordinal);
     }
 
     [Fact]

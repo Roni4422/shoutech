@@ -9,12 +9,12 @@ namespace Kern.Tests;
 public sealed class UiScaleMetricsT
 {
     [Theory]
-    [InlineData(10, 21, 19, 21, 31)]
-    [InlineData(11, 22, 20, 22, 32)]
-    [InlineData(13, 25, 23, 25, 35)]
-    [InlineData(16, 29, 27, 29, 39)]
-    [InlineData(18, 32, 29, 32, 41)]
-    [InlineData(20, 35, 32, 35, 44)]
+    [InlineData(10, 21, 19, 21, 22)]
+    [InlineData(11, 22, 20, 22, 22)]
+    [InlineData(13, 25, 23, 25, 26)]
+    [InlineData(16, 29, 27, 29, 32)]
+    [InlineData(18, 32, 29, 32, 36)]
+    [InlineData(20, 35, 32, 35, 40)]
     public void Compact_metrics_scale_with_font_without_large_padding(
         double font,
         double field,
@@ -26,6 +26,11 @@ public sealed class UiScaleMetricsT
         Assert.Equal(row, UiScaleMetrics.GridRowHeight(font));
         Assert.Equal(header, UiScaleMetrics.GridHeaderHeight(font));
         Assert.Equal(button, UiScaleMetrics.ButtonHeight(font));
+        // Owner 2026-12-23: Arabic 24 / non-Arabic 22 at 11pt.
+        Assert.Equal(24, UiScaleMetrics.ButtonHeight(11, arabic: true));
+        Assert.Equal(22, UiScaleMetrics.ButtonHeight(11, arabic: false));
+        Assert.Equal(24, UiScaleMetrics.FieldHeight(11, arabic: true));
+        Assert.Equal(22, UiScaleMetrics.FieldHeight(11, arabic: false));
     }
 
     [Theory]

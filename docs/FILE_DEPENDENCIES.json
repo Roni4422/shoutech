@@ -1,6 +1,10 @@
 {
   "schema_version": 1,
+<<<<<<< HEAD
   "generated_from_commit": "cfae3c6704760eb5574ec47d50e0815315e8c741",
+=======
+  "generated_from_commit": "256ceec84e673032030d8f4d1cbfb37fc43da457",
+>>>>>>> origin/reduce-latest-2026-12-04
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -125,10 +129,10 @@
     },
     {
       "path": "app/Code128.cs",
-      "bytes": 34921,
-      "lines": 865,
-      "sha256": "17821fb9fe7ddd6d0cd7aa9e5490c1aed8445b116718693a9a708b04f49de1d0",
-      "git_blob": "2a949b897471d57e2dd853d726c39b74541df854",
+      "bytes": 35334,
+      "lines": 871,
+      "sha256": "fa879e17981c8d54bb95c12d24ebe17fbad5f2791ed575965499158c31d42928",
+      "git_blob": "60bff0ce46dac674b5a6011a0064d77276f3cc2a",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Code-128 barcode encoder (symbol sets B and C with automatic switching). Produces the symbol sequence (start, data, checksum, stop) for any printable-ASCII payload. Non-encodable characters are sanitized to '?'."
@@ -565,40 +569,40 @@
     },
     {
       "path": "app/Resources/Lang/Ar.json",
-      "bytes": 410114,
-      "lines": 7441,
-      "sha256": "722916147e87905ea1d6cac5f4023e0f3e5c5708afae1e55a81094c371a90a10",
-      "git_blob": "5d6d184948091ac81597091c5ff03d0a019901ed",
+      "bytes": 410633,
+      "lines": 7450,
+      "sha256": "8da9293a49e65243e1f713ebe09c36509890f43b04bf67dfb18b5e46c68727d4",
+      "git_blob": "c1bcaa67bb77de8a95163a1e740bbaf87c234f40",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
     },
     {
       "path": "app/Resources/Lang/En.json",
-      "bytes": 307942,
-      "lines": 7299,
-      "sha256": "b7c30a8542cff8e2164dd80692cd10ec12e3916831fb51edafab2e104bb3b6c4",
-      "git_blob": "57e646d3076d80af34f1a01beb545cb6727e0a89",
+      "bytes": 308357,
+      "lines": 7308,
+      "sha256": "39e42a20de4d5b4d8d7260a9bb24072e70502e409209829a7fe1e2aea1715ad6",
+      "git_blob": "6a0c04f26f5d1113dc2e2a9e2d13bf92bf84c97a",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
     },
     {
       "path": "app/Resources/Lang/Fr.json",
-      "bytes": 343176,
-      "lines": 7311,
-      "sha256": "f1a3a07f9307ceb0149e9c21b603aacb9a0baa9dc4287e32c71ac3de8adba0a7",
-      "git_blob": "7c53ab68496588546126ea1a35339a70b2be1d13",
+      "bytes": 343649,
+      "lines": 7320,
+      "sha256": "2965ce8a1c5328f35292e081862701aa62a90c570ee4f4dc52812ad803fad4dd",
+      "git_blob": "f2a4a14ce08b1250a3b637bbf1ad9267874922bb",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
     },
     {
       "path": "app/Resources/Lang/Tr.json",
-      "bytes": 323509,
-      "lines": 7311,
-      "sha256": "7dbff82992a78bf666da6ebf5a3eaadaa0393fffaca13db1c7b60e3f7130617b",
-      "git_blob": "585bfbe2d478571c7bc10074d0b3c3c03d6b5679",
+      "bytes": 323956,
+      "lines": 7320,
+      "sha256": "7fd3babd09250359472198f11111d08b60da8a82972ca93fdb029147b87777d4",
+      "git_blob": "41a0814d8ff558f1f2ef25985a44c7bcb5818bbb",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
@@ -855,10 +859,10 @@
     },
     {
       "path": "app/SvcApp/CshDrS.cs",
-      "bytes": 7357,
-      "lines": 132,
-      "sha256": "c8911dbd11ce66061b675bc34f75b0319ff10b3ffdb467aa805fee34d0844980",
-      "git_blob": "dc6bf1c31aa097ff490a15b514287e6343bdaff2",
+      "bytes": 7766,
+      "lines": 139,
+      "sha256": "bfb822ca575bfa3ac38deab566ac87b7f2c3757076ceb3c07de660afdc36dc69",
+      "git_blob": "3506f15c681473a760f37b5cc20edfe140b4c971",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Per-user cash drawer printer configuration and ESC/POS drawer kick."
@@ -1095,10 +1099,10 @@
     },
     {
       "path": "app/SvcApp/InvPrn.cs",
-      "bytes": 44220,
-      "lines": 979,
-      "sha256": "9bf82bf0ebacda18cd489d7ab3267b1e562aa9a72262f89cf4ba818e91a10ab9",
-      "git_blob": "4e3a99123c49f3beb65b3d54753fd7279ff0da01",
+      "bytes": 45498,
+      "lines": 998,
+      "sha256": "dd5f922cdbcbd495390aa2f428cb5a32e92cca450f5498bd466f1146b631ddfd",
+      "git_blob": "d13f2951931336983948bd0442ad9511010a933c",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Invoice print / PDF pipeline. Renders a professional bilingual-capable invoice visual then reuses / ."
@@ -1255,10 +1259,10 @@
     },
     {
       "path": "app/SvcApp/PosTermRepo.cs",
-      "bytes": 31336,
-      "lines": 668,
-      "sha256": "55bb77ba20043db72f0a0e33f14e25f3a818b6693c8763606e65c9df2d4d95db",
-      "git_blob": "21c23a979502a9414a7a5494fbedea12cd715e92",
+      "bytes": 34151,
+      "lines": 707,
+      "sha256": "7d45ee84b11aeca8f76b6e3ebc7d0fc0fe40375acb1695c91324d7bbe783dee6",
+      "git_blob": "46a95d6efca4172c6ef04bbf7feaf09ae810b0bb",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "POS terminal definitions (pos_terminals, migrations 036 + 119) — the data layer of the dedicated terminal definition window (PosTermWin). A terminal binds a warehouse, the cash and card/bank GL accounts, the drawer and receipt printer, the "
@@ -1275,10 +1279,10 @@
     },
     {
       "path": "app/SvcApp/PrintSetSvc.cs",
-      "bytes": 30698,
-      "lines": 686,
-      "sha256": "ff31713fff5d4de31ee0a51babe1eb6b92dccc534c851bcda1d397b37ba6f8d9",
-      "git_blob": "8502bcef0956881052118259c91b3b8b5020dcbb",
+      "bytes": 30961,
+      "lines": 690,
+      "sha256": "05f50f0935bd24ba00a5cbcfaaea007a38bb015f6b1dcba1e2922c49505881b5",
+      "git_blob": "9677799f77e2deed0f335589d5d43876b1f03a56",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Print settings + company logo (OPTWIN_SECTIONS §3.3, Landing 2; migration 125). The Options -> Printing section governs the whole program's paper identity through this one service: * builds the ordered header lines from the company profile "
@@ -1435,10 +1439,10 @@
     },
     {
       "path": "app/SvcApp/ShellContext.cs",
-      "bytes": 20269,
-      "lines": 440,
-      "sha256": "309fe313f5009d05a8b77c063ddd38def819aa1798e81444d9eac8ca33e3d3a7",
-      "git_blob": "46a3c8169f88cedfb83677a75e45feead1629efe",
+      "bytes": 20595,
+      "lines": 445,
+      "sha256": "345ead5cdae0718d5f4b5d532fb0f61b973c68d4def629139ba2326a3181e788",
+      "git_blob": "3880d53c7cf7f27493582eac1de1520a826136f2",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "THE shell-context application point for every window in the application. Professional ERPs propagate the shell's live context to every window: language + direction, company, theme + accent, currency and number/date formats, and the current "
@@ -1525,10 +1529,10 @@
     },
     {
       "path": "app/SvcApp/UiScaleSvc.cs",
-      "bytes": 15199,
-      "lines": 391,
-      "sha256": "db64fd83415ed83a1e00a40aee4020094e09c5f884c6f72b8e354ee455815e86",
-      "git_blob": "7dc481506d5ed59af3d9b3abfd15310526d01caf",
+      "bytes": 15762,
+      "lines": 401,
+      "sha256": "1dd46f0b420cb5bb7414f3629cbbd5ec39019306de76245cbb4ce330b13b66a0",
+      "git_blob": "7eb823c5cb4df33f8ec3dff9e3702cf4886a95c5",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Arabic grid rows/editors are 22 (owner 2026-12-18), never the 20 the 11pt formula yields; a larger user font still grows the row past 22."
@@ -1635,10 +1639,10 @@
     },
     {
       "path": "app/Themes/VisuId.xaml",
-      "bytes": 235090,
+      "bytes": 235140,
       "lines": 4614,
-      "sha256": "322e76158b8880158c90b8fb7dfbf63d68066b32578742ec1cacd8c5a409f898",
-      "git_blob": "b3ade54a9aae9b9bc5846c1c3c3e36095a2abac9",
+      "sha256": "43b79f039efb1af06e0df5e43009e507c9af81444fb93e8ebc8bce4a35a1bb05",
+      "git_blob": "c205b0a261c8207930fc98df9dca61dc72021a04",
       "role": "WPF UI or resource markup",
       "area": "Shared WPF styles, templates and visual themes",
       "description": "WPF UI or resource markup"
@@ -1775,20 +1779,20 @@
     },
     {
       "path": "app/Views/BarWin.cs",
-      "bytes": 43654,
-      "lines": 1003,
-      "sha256": "7fd22a11820d502c0fdfcac1753cb607ae476e55cece3b7257c6cec6300a213d",
-      "git_blob": "442766953062206b4abd44f8d9884ea334e91821",
+      "bytes": 43904,
+      "lines": 1007,
+      "sha256": "553a0f4204de54c351d75ed26c8423fd57215549e441065cc10082d24791dc04",
+      "git_blob": "b006ceb00410c6a2b36875f8c315487beaeba1bf",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "\"Print Barcode\" (Inventory > Barcode) — Phase 7B role 3. Creates a barcode label for ONE item (picked from the items card or entered manually) and prints the requested number of copies. The preview and print output use the real Code-128 enc"
     },
     {
       "path": "app/Views/BaseWin.cs",
-      "bytes": 171665,
-      "lines": 3915,
-      "sha256": "4e05b5c79dd04595a28da7d5c54b5ca241687b87436be83b2139a55d1d247f35",
-      "git_blob": "0942be44069394e25b32a963dbcaa777304c9c18",
+      "bytes": 172086,
+      "lines": 3922,
+      "sha256": "fc1122a18dda2a8ccdf26c9fd25c363e369b48f1b92019f35914d74bf5eb9b44",
+      "git_blob": "42c866a4df56d48d22b35c9ead49b8e16570e92e",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Mandatory abstract base class for every secondary window in ShouTech ERP. Enforces the shell contract automatically for all derived windows: 1. Language - re-localizes live when the shell language changes. 2. Flow direction - RTL/LTR derive"
@@ -2227,18 +2231,18 @@
       "path": "app/Views/DatWin.xaml",
       "bytes": 16441,
       "lines": 268,
-      "sha256": "af37d6fcffb0da4ede3b2d3ef5cd4a0a3c662816553e5721b636d6fcd711fcaf",
-      "git_blob": "91c917ad69118bfb24c64459606a23fa9bbca952",
+      "sha256": "8043475532fc6357e20d15e7df56c6fb5c69ac84bbbcebdf62300eaabf439bbe",
+      "git_blob": "de45c638549710214fd26eb4cc104a00ccd53e17",
       "role": "WPF UI or resource markup",
       "area": "WPF windows, pages and module views",
       "description": "WPF markup for ShouTech.App.Views.DatWin"
     },
     {
       "path": "app/Views/DatWin.xaml.cs",
-      "bytes": 39752,
-      "lines": 852,
-      "sha256": "06dc813e2ab4cf4ba06fccd383ff4053d52cc8e780f53e0c2b6458db98bdd0a7",
-      "git_blob": "b97cbe3416fe8a55c2a7f86458c6622c0827c1e2",
+      "bytes": 41302,
+      "lines": 882,
+      "sha256": "26b2abbc6253ebfccea9e408c8a531988936ad677624e8778a2d4b55e2623d9d",
+      "git_blob": "d062945afe887a4974cb3441c93bab3ae48e1699",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Data import/export window, owner design 2026-12-23: two adjacent sections. Visual left (Arabic): Import and Export buttons, each with a combo of Excel / PDF / encrypted file; below them the import-file field (Excel, encrypted PDF, or the pr"
@@ -2824,11 +2828,21 @@
       "description": "Generic code+name picker for header lookup fields whose schedule has no dedicated search window (currencies, sales reps, cost centers, warehouses, tax codes). The caller supplies the rows from the field's real table; typing filters by code "
     },
     {
+      "path": "app/Views/PosCdW.cs",
+      "bytes": 1755,
+      "lines": 59,
+      "sha256": "476cc14997c0a111caca66f22a0a86fc066298fb582cdb6475c9e06b65522320",
+      "git_blob": "1eda4f0430d7875536bf62a2066adb02c8ecdf90",
+      "role": "C# source; inspect declarations and callers for semantic impact",
+      "area": "WPF windows, pages and module views",
+      "description": "Customer-facing display (second monitor): shows the live cart lines and total while the cashier sells, with the terminal's welcome text when the cart is empty. Opened only when the terminal definition enables it; drag it to the customer scr"
+    },
+    {
       "path": "app/Views/PosCoW.cs",
-      "bytes": 32278,
-      "lines": 662,
-      "sha256": "7c83412bfb4cbdb6d351e1e8587cbfb2507a340aff28815e56c51ebfb9146d9f",
-      "git_blob": "1f0eb73ed9ada753524fdaa630a68072b7cb23ef",
+      "bytes": 32584,
+      "lines": 667,
+      "sha256": "e7e6d2060fb12ac0fedd2a3b98ea2a9106103536bc8791dc385b2f16b1a95bf1",
+      "git_blob": "ed506981218d24ee424665f83a8e240a82c5882d",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "POS payment window (the Total button): split-payment allocation of one bill. The cashier types an amount and presses a payment method (cash / K-Net / Visa / credit / any configured method) to allocate it; pressing with no typed amount alloc"
@@ -2875,20 +2889,20 @@
     },
     {
       "path": "app/Views/PosTermWin.cs",
-      "bytes": 32834,
-      "lines": 643,
-      "sha256": "5b69c6b6ac68b11fc7b0ea3c20819c9276352505cc7b2d46ade899cf2db91d7d",
-      "git_blob": "242436ccbe21dbc2a88ec8a3288c0203b35086b6",
+      "bytes": 36422,
+      "lines": 697,
+      "sha256": "e7c8ce9f711e60424fb7425887e04ab4e260a815d5672897977ba92062b0e4d9",
+      "git_blob": "41da0ec0e4bd94d6b3e9e7d33187577e19a7b24b",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "POS terminal definition (POS family P1, owner workstream 2026-11-24): the terminal-definition window — a named point-of-sale station bound to its warehouse, cash + card/bank GL accounts, drawer, receipt printer, walk-in default customer, pr"
     },
     {
       "path": "app/Views/PosWin.cs",
-      "bytes": 160353,
-      "lines": 2931,
-      "sha256": "501b66bc7810e117a348ba3f3bba6d7d920b37a10ee26c44409da58aa0c40e76",
-      "git_blob": "b78ad7564f838315acc132dcb484a44a37cdba89",
+      "bytes": 162519,
+      "lines": 2982,
+      "sha256": "ba38b1d29eef40832093df0449fa0719c974eec3e29876009c221f1af57a699e",
+      "git_blob": "258acd177a7616f47d213d312771fc8cbb84b893",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Retail cashier workspace. Final invoice posting remains in the existing invoice workflow."
@@ -3575,10 +3589,10 @@
     },
     {
       "path": "dba/mig/checksums.json",
-      "bytes": 136772,
-      "lines": 3054,
-      "sha256": "61befcf616648b22a4ccf848f24925513e11203d52da2a246b4d8ec036c581aa",
-      "git_blob": "102563b00a59da978302a1dc8b8174a651e0a21c",
+      "bytes": 137522,
+      "lines": 3070,
+      "sha256": "c2122509a5489c3c71a183bc06b9a12f4806efacabe55fada24fa8d1ec47dab9",
+      "git_blob": "4a337e27e00a79c3b8451f3c71ed3226ab5e6f18",
       "role": "Structured configuration, localization, or data",
       "area": "Canonical database definitions and forward-only migrations",
       "description": "Structured configuration, localization, or data"
@@ -3635,10 +3649,10 @@
     },
     {
       "path": "dba/mig/postgresql/pos_tax.sql",
-      "bytes": 67308,
-      "lines": 1090,
-      "sha256": "48f00860989b14cc168a8b3789764de36c08fd91a8f965837cd1339046d37e74",
-      "git_blob": "30e0c9acb8fc3eced498650ba5fbf84edc4b7fc9",
+      "bytes": 68889,
+      "lines": 1110,
+      "sha256": "83451ce03abafa52f453d7501bb7bbc5c11add6e97494a576e0f1d093219fbfc",
+      "git_blob": "6fe04122d490896e16999fe8e8561c146ec45bf1",
       "role": "Database schema or migration SQL",
       "area": "Canonical database definitions and forward-only migrations",
       "description": "Database schema or migration SQL"
@@ -4264,6 +4278,26 @@
       "description": "Database schema or migration SQL"
     },
     {
+      "path": "dba/mig/source/195_pos_terminal_hardware_print.postgresql.sql",
+      "bytes": 1262,
+      "lines": 19,
+      "sha256": "31290c5264ab1a4b843e4d3626ef4d51a6c3f3c7bb3eb6dcd0c2524b45729a17",
+      "git_blob": "9d8e77c3e0a4fcb44df83fd68e71b59c7343395b",
+      "role": "Database schema or migration SQL",
+      "area": "Canonical database definitions and forward-only migrations",
+      "description": "Database schema or migration SQL"
+    },
+    {
+      "path": "dba/mig/source/195_pos_terminal_hardware_print.sqlite.sql",
+      "bytes": 1245,
+      "lines": 19,
+      "sha256": "b0715ffb75b1b7fd92aadb6ae04252bd1ae4e3e8a10891eb4eabd2fcaede669a",
+      "git_blob": "6e24ecc9b867433b93677b2d8faf0ca236d54fa7",
+      "role": "Database schema or migration SQL",
+      "area": "Canonical database definitions and forward-only migrations",
+      "description": "Database schema or migration SQL"
+    },
+    {
       "path": "dba/mig/sqlite/acc.sql",
       "bytes": 132100,
       "lines": 1783,
@@ -4315,10 +4349,10 @@
     },
     {
       "path": "dba/mig/sqlite/pos_tax.sql",
-      "bytes": 77006,
-      "lines": 1269,
-      "sha256": "07919fe19b7d4ddb65010cfb31ecc0cad0250eda4d4cde859da1a05faa735d78",
-      "git_blob": "0f5c26399f086d12fd2d7c4e63d3092b1971cf8d",
+      "bytes": 78570,
+      "lines": 1289,
+      "sha256": "a9f3fc43ff0f4a873e240193953236529cc9ce14a27819926f5814caa8cfc2c3",
+      "git_blob": "f00c30241be8873bf861c0b0099bb1d47f67a91e",
       "role": "Database schema or migration SQL",
       "area": "Canonical database definitions and forward-only migrations",
       "description": "Database schema or migration SQL"
@@ -5055,20 +5089,34 @@
     },
     {
       "path": "docs/FILE_DEPENDENCIES.json",
+<<<<<<< HEAD
       "bytes": 858615,
       "lines": 19799,
       "sha256": "506cf90bccfa1d889cfde24e2441eebd903b6393aab26c99bf6893aa2bfaa23c",
       "git_blob": "045b0c02d0f5bfedc9af12e7cbe3cefb5bf67512",
+=======
+      "bytes": 858479,
+      "lines": 19795,
+      "sha256": "ea3a457543c33453078b5cf7388870d9f0d3c770abfc294139b615066b1a2218",
+      "git_blob": "632c0d8109878e2a1391a1f708ea874e38efbd56",
+>>>>>>> origin/reduce-latest-2026-12-04
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
     },
     {
       "path": "docs/FILE_IMPACT_REPORT.md",
+<<<<<<< HEAD
       "bytes": 2795,
       "lines": 63,
       "sha256": "8aecb8544c444c5235e3b4aabe0806ea54f51c0f30a68a326852b85a71a4ad4d",
       "git_blob": "a948935aabe49e2499a97fef5ffd8a9af70181e9",
+=======
+      "bytes": 2664,
+      "lines": 59,
+      "sha256": "fd5642437b2b13d8cf84b15f4ee6d94ce66ba7bba78ea317974680a619ba2393",
+      "git_blob": "cd130d34b7de52cb9d0c16db26256d2dad6b5fe7",
+>>>>>>> origin/reduce-latest-2026-12-04
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
@@ -5582,6 +5630,16 @@
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: POS professional tab and direct entry — comparison, 2026-12-09"
+    },
+    {
+      "path": "docs/POS_SETTINGS_PRINT_2026-12-23.md",
+      "bytes": 3942,
+      "lines": 52,
+      "sha256": "6af043b7a1208f31a33db9782c6b1f2a529c0abaec08c1d1d160cca6da955d75",
+      "git_blob": "e8e157196eaaaa6b9685659f9d9119d557173bcc",
+      "role": "Engineering or product documentation",
+      "area": "Architecture, engineering, product and user documentation",
+      "description": "Documentation: POS settings & printing — comparison and ledger (2026-12-23)"
     },
     {
       "path": "docs/POS_STAGE5_2026-12-08.md",
@@ -8167,8 +8225,8 @@
       "path": "tests/Kern.Tests/BtnFitT.cs",
       "bytes": 7250,
       "lines": 156,
-      "sha256": "9698457b42e84b5a80ade8cdafda92fe83389b13e6f7fedeb85ecb03432e7f8e",
-      "git_blob": "dbb886b5ebaa89f9c5b624dba3558a2c135abf39",
+      "sha256": "98df5d71cb6e83d39f88072061d84ff9c1a12dddb785d88f62114a89bd5a154d",
+      "git_blob": "e978988f151c3db712c9353a172e6f3ffdcc00f1",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Button-fit guards (owner live defects 2026-12-18): DatWin top three buttons' height was disproportionate to the Arabic text inside and part of the text was clipped. Rule: central button height is a MINIMUM (MinHeight ControlHeight) with ver"
@@ -8875,10 +8933,10 @@
     },
     {
       "path": "tests/Kern.Tests/PosLayoutT.cs",
-      "bytes": 9109,
-      "lines": 201,
-      "sha256": "9b9c5515ccb1244c6ae37fe00484d0af574352fdcb1f9ef4cc8c8ecc68ff5e7d",
-      "git_blob": "07efb8c5fd11c6774fb33220de3b2bce47b36d0c",
+      "bytes": 11899,
+      "lines": 259,
+      "sha256": "57402bebefef5e3e7b100019a5e65a509a8ad95edecc134bc74c5e976ad5ea3d",
+      "git_blob": "7ffc03e1897ce192b5ad5173ceb69feee5101c3f",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "POS layout guards (owner screenshot structure, 2026-12-17): two-column command panel + bottom command stack wired to real actions, keypad payment entry, totals pinned in a fixed bottom zone, sensitive commands permission-gated, F6 = Total, "
@@ -9205,10 +9263,10 @@
     },
     {
       "path": "tests/Kern.Tests/UiScaleMetricsT.cs",
-      "bytes": 3429,
-      "lines": 103,
-      "sha256": "4a471556cf7751e6f14c2af4f59a71e86be6af482ae6c3af44af7270b35e6fee",
-      "git_blob": "b53a514656ef67510d018831a93cf4f16bdc2679",
+      "bytes": 3790,
+      "lines": 108,
+      "sha256": "9becb8973cbb1077f78405eace792a03932afffefac4cba400df6e09bb5c51ac",
+      "git_blob": "6bb61b3558c546754ae4ce0dbc8cfdd445b40ad4",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Declares UiScaleMetricsT"
@@ -10364,9 +10422,6 @@
     ],
     "app/SvcApp/PosSync.cs": [
       "docs/POS_SYNC_RECEIVER.md"
-    ],
-    "app/SvcApp/PosTermRepo.cs": [
-      "docs/POS_FAMILY.md"
     ],
     "app/SvcApp/RbRpR.cs": [
       "docs/RIBBON_AUDIT.md"
@@ -17219,7 +17274,6 @@
       "docs/RESET_SETTINGS_STUDY.md"
     ],
     "docs/POS_FAMILY.md": [
-      "app/SvcApp/PosTermRepo.cs",
       "dba/mig/postgresql/pos_tax.sql",
       "dba/mig/sqlite/pos_tax.sql",
       "docs/FILE_DEPENDENCIES.json",

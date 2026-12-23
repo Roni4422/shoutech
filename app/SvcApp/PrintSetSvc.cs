@@ -576,7 +576,7 @@ public static class PrintSetSvc
     /// elements) for the current company. Legacy bare page-setup
     /// payloads load with default elements. Null = no stored
     /// design; failures degrade to the historic receipt.</summary>
-    public static RcptDes? LoadTargetReceiptDesign()
+    public static RcptDes? LoadTargetReceiptDesign(string? designName = null)
     {
         try
         {
@@ -587,11 +587,15 @@ public static class PrintSetSvc
                 SELECT d.PayloadJson FROM doc_designs d
                 JOIN companies c ON c.company_id = d.CompanyID
                 WHERE c.company_code = @company AND d.DocKind = @target
-                  AND d.IsDeleted = 0 AND d.IsDefault = 1
-                ORDER BY d.DesignID DESC
+                  AND d.IsDeleted = 0
+                  AND (@name = '' OR d.DesignName = @name)
+                ORDER BY CASE WHEN @name <> '' THEN 0
+                              WHEN d.IsDefault = 1 THEN 0 ELSE 1 END,
+                         d.DesignID DESC
                 """;
             Add(command, "@company", company);
             Add(command, "@target", PrnTgts.PosReceipt.Key);
+            Add(command, "@name", designName?.Trim() ?? string.Empty);
             return RcptDes.FromJson(Str(command.ExecuteScalar()));
         }
         catch (Exception ex)

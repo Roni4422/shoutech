@@ -32,6 +32,7 @@ public sealed class PosCheckoutWin : BaseWin
     private readonly InvDoc _doc;
     private readonly Guid? _sessionId;
     private readonly string? _sessionNo;
+    private readonly string? _terminalCode;
     private readonly PosDiscountApproval? _discountApproval;
     private readonly TextBlock _docNo = new();
     private readonly TextBlock _date = new();
@@ -67,11 +68,13 @@ public sealed class PosCheckoutWin : BaseWin
     public decimal ChangeDue { get; private set; }
 
     public PosCheckoutWin(InvDoc doc, Guid? sessionId, string? sessionNo, string defaultTender,
-        PosDiscountApproval? discountApproval = null, decimal? initialCashTendered = null)
+        PosDiscountApproval? discountApproval = null, decimal? initialCashTendered = null,
+        string? terminalCode = null)
     {
         _doc = doc ?? throw new ArgumentNullException(nameof(doc));
         _sessionId = sessionId;
         _sessionNo = sessionNo;
+        _terminalCode = terminalCode;
         _discountApproval = discountApproval;
         Width = 620;
         Height = 560;
@@ -618,11 +621,13 @@ public sealed class PosCheckoutWin : BaseWin
                 }
             }
             ShowInfo("POS.SalePosted");
-            if (_settings.AutoPrintReceipt)
+            var terminal = string.IsNullOrWhiteSpace(_terminalCode)
+                ? null : PosTermRepo.FindByCode(_terminalCode);
+            if (_settings.AutoPrintReceipt && (terminal?.AutoPrintReceipt ?? true))
             {
                 try
                 {
-                    InvPrn.PrintPosReceipt(posted, tenders, ChangeDue, CurrentCompanyDisplay, _sessionNo, CurrentUserDisplay, _settings);
+                    InvPrn.PrintPosReceipt(posted, tenders, ChangeDue, CurrentCompanyDisplay, _sessionNo, CurrentUserDisplay, _settings, terminal);
                 }
                 catch (Exception printEx)
                 {

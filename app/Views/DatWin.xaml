@@ -4,7 +4,7 @@
         xmlns:local="clr-namespace:ShouTech.App.Views"
         Title="Data Import &amp; Export"
         Width="1180"
-        Height="720"
+        Height="680"
         MinWidth="660"
         MinHeight="384"
         ResizeMode="CanResize"
@@ -98,7 +98,7 @@
                         <ProgressBar x:Name="OperationProgress" Width="150" Height="8" Margin="14,0,0,0"
                                      VerticalAlignment="Center" Minimum="0" Maximum="100" Visibility="Collapsed"/>
                     </StackPanel>
-                    <TextBox x:Name="ResultTextBox" Grid.Row="2" Height="96" IsReadOnly="True"
+                    <TextBox x:Name="ResultTextBox" Grid.Row="2" Height="56" IsReadOnly="True"
                              AcceptsReturn="True" TextWrapping="Wrap"
                              VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
                              BorderThickness="0" Background="Transparent" Padding="0"/>
@@ -149,7 +149,7 @@
                     </Grid.ColumnDefinitions>
                     <Button x:Name="ImportButton" Grid.Column="0"
                             Style="{DynamicResource VisuAccentButtonStyle}"
-                            Content="Import" Padding="14,4" Margin="0,0,4,0"
+                            Content="Import" Padding="14,1" Margin="0,0,4,0"
                             Click="ImportButton_Click"/>
                     <ComboBox x:Name="ImportFormatBox" Grid.Column="1"
                               Style="{DynamicResource VisuComboBoxStyle}"
@@ -163,14 +163,14 @@
                 </Grid>
 
                 <!-- Export button + its format combo. -->
-                <Grid Grid.Row="1" Margin="0,8,0,0">
+                <Grid Grid.Row="1" Margin="0,4,0,0">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*"/>
                         <ColumnDefinition Width="*"/>
                     </Grid.ColumnDefinitions>
                     <Button x:Name="ExportButton" Grid.Column="0"
                             Style="{DynamicResource VisuAccentButtonStyle}"
-                            Content="Export" Padding="14,4" Margin="0,0,4,0"
+                            Content="Export" Padding="14,1" Margin="0,0,4,0"
                             Click="ExportButton_Click"/>
                     <ComboBox x:Name="ExportFormatBox" Grid.Column="1"
                               Style="{DynamicResource VisuComboBoxStyle}"
@@ -247,7 +247,7 @@
                          Style="{DynamicResource VisuListBoxStyle}"
                          DisplayMemberPath="DisplayName"
                          SelectionMode="Single"
-                         MinHeight="140"
+                         MinHeight="100"
                          ScrollViewer.VerticalScrollBarVisibility="Auto"
                          ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                          SelectionChanged="ExportItemsList_SelectionChanged"/>

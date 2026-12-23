@@ -478,16 +478,20 @@ public static class InvPrn
     public static void PrintPosReceipt(
         InvDoc doc, IReadOnlyList<ShouTech.Domain.Entities.PosTender> tenders,
         decimal change, string companyName, string? sessionNo, string? cashier,
-        ShouTech.Domain.Entities.PosSettings? settings = null)
+        ShouTech.Domain.Entities.PosSettings? settings = null,
+        PosTermRepo.PosTermRec? terminal = null)
     {
         ArgumentNullException.ThrowIfNull(doc);
         ArgumentNullException.ThrowIfNull(tenders);
         settings ??= new ShouTech.Domain.Entities.PosSettings();
+        if (terminal is not null)
+            settings.ReceiptWidthMm = Math.Clamp(terminal.ReceiptWidthMm, 40, 120);
         // Unified print designer: the stored POS receipt design
         // (page setup + elements + items columns + terms) governs
         // the receipt; without one the Options receipt settings
         // keep their historic behavior with default elements.
-        var design = PrintSetSvc.LoadTargetReceiptDesign();
+        var design = PrintSetSvc.LoadTargetReceiptDesign(
+            doc.Kind == InvDocKind.SalesReturn ? terminal?.ReturnDesignName : terminal?.SaleDesignName);
         var setup = design?.PageSetup;
         if (setup is not null && !PrintConditions.ShouldPrint(setup, Facts(doc, change)))
             return;
@@ -500,7 +504,13 @@ public static class InvPrn
         PrintSetSvc.ApplyDialogSettings(dlg, setup?.Copies ?? 1);
         if (setup is not null)
             PrintSetSvc.ApplyPageSetup(dlg, setup);
-        if (dlg.ShowDialog() == true)
+        // Terminal hardware profile wins: its receipt printer is
+        // selected, and direct print sends the job with no dialog
+        // (Microsoft/Odoo till pattern); a missing printer falls
+        // back to the dialog so the sale is never lost silently.
+        var direct = terminal is { DirectPrint: true }
+            && PrintSetSvc.SelectPrinter(dlg, terminal.PrinterName);
+        if (direct || dlg.ShowDialog() == true)
             PrintJobs(dlg, paginator,
                 setup is null ? doc.DocNo : JobName(doc.DocNo, setup),
                 setup?.Copies ?? 1, setup?.SeparateJobPerCopy ?? false);
@@ -528,11 +538,14 @@ public static class InvPrn
     /// print of an existing/current sale, never a posting path.</summary>
     public static void PrintGiftReceipt(
         InvDoc doc, string companyName, string? sessionNo, string? cashier,
-        ShouTech.Domain.Entities.PosSettings? settings = null)
+        ShouTech.Domain.Entities.PosSettings? settings = null,
+        PosTermRepo.PosTermRec? terminal = null)
     {
         ArgumentNullException.ThrowIfNull(doc);
         settings ??= new ShouTech.Domain.Entities.PosSettings();
-        var design = PrintSetSvc.LoadTargetReceiptDesign();
+        if (terminal is not null)
+            settings.ReceiptWidthMm = Math.Clamp(terminal.ReceiptWidthMm, 40, 120);
+        var design = PrintSetSvc.LoadTargetReceiptDesign(terminal?.GiftDesignName);
         var setup = design?.PageSetup;
         var visual = BuildReceiptPage(doc,
             Array.Empty<ShouTech.Domain.Entities.PosTender>(), 0m,
@@ -546,7 +559,13 @@ public static class InvPrn
         PrintSetSvc.ApplyDialogSettings(dlg, setup?.Copies ?? 1);
         if (setup is not null)
             PrintSetSvc.ApplyPageSetup(dlg, setup);
-        if (dlg.ShowDialog() == true)
+        // Terminal hardware profile wins: its receipt printer is
+        // selected, and direct print sends the job with no dialog
+        // (Microsoft/Odoo till pattern); a missing printer falls
+        // back to the dialog so the sale is never lost silently.
+        var direct = terminal is { DirectPrint: true }
+            && PrintSetSvc.SelectPrinter(dlg, terminal.PrinterName);
+        if (direct || dlg.ShowDialog() == true)
             PrintJobs(dlg, paginator,
                 setup is null ? doc.DocNo : JobName(doc.DocNo, setup),
                 setup?.Copies ?? 1, setup?.SeparateJobPerCopy ?? false);

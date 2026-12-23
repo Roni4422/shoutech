@@ -498,11 +498,12 @@ namespace ShouTech.App.Common
             Window? owner, string jobTitle,
             IReadOnlyList<(string Name, string Code, string? Price, int Copies, LabelStyle? Style,
                 IReadOnlyDictionary<string, string>? Values)> labels,
-            int columns = 3)
+            int columns = 3, string? printerName = null)
         {
             if (labels.Count == 0)
                 return false;
             var dialog = new PrintDialog();
+            ShouTech.App.Services.PrintSetSvc.SelectPrinter(dialog, printerName);
             bool? result;
             try { result = dialog.ShowDialog(); }
             catch (Exception ex)
@@ -598,7 +599,8 @@ namespace ShouTech.App.Common
             string code,
             string? priceText,
             int copies,
-            int columns = 3)
+            int columns = 3,
+            string? printerName = null)
         {
             if (copies < 1) copies = 1;
             if (columns < 1) columns = 1;
@@ -629,9 +631,11 @@ namespace ShouTech.App.Common
             string jobTitle,
             string itemName,
             string code,
-            string? priceText = null)
+            string? priceText = null,
+            string? printerName = null)
         {
             var dialog = new PrintDialog();
+            ShouTech.App.Services.PrintSetSvc.SelectPrinter(dialog, printerName);
 
             bool? result;
             try
@@ -684,12 +688,14 @@ namespace ShouTech.App.Common
             string code,
             string? priceText,
             int copies,
-            int columns = 3)
+            int columns = 3,
+            string? printerName = null)
         {
             if (copies <= 1)
-                return Print(owner, jobTitle, itemName, code, priceText);
+                return Print(owner, jobTitle, itemName, code, priceText, printerName);
 
             var dialog = new PrintDialog();
+            ShouTech.App.Services.PrintSetSvc.SelectPrinter(dialog, printerName);
 
             bool? result;
             try

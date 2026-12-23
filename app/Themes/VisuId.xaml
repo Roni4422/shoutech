@@ -260,9 +260,9 @@
          ========================================================= -->
 
     <!-- Double values -->
-    <System:Double x:Key="ControlHeight">32</System:Double>
+    <System:Double x:Key="ControlHeight">22</System:Double>
     <System:Double x:Key="SmallControlHeight">24</System:Double>
-    <System:Double x:Key="LargeControlHeight">32</System:Double>
+    <System:Double x:Key="LargeControlHeight">22</System:Double>
     <!-- Owner direction 2026-12-03: all single-line input fields use
          one consistent 22px height in every window, including startup
          dialogs and inline table editors. Buttons keep ControlHeight. -->
@@ -294,16 +294,16 @@
     <CornerRadius x:Key="Win11WindowCornerRadius">8</CornerRadius>
 
     <!-- Shared control metrics. Keep control sizing here, not duplicated in App.xaml.
-         Buttons keep ControlHeight (32); form fields use FieldHeight
-         (22) through the field styles below. The AppTextInputHeight and
+         Buttons and fields fit their text only (owner 2026-12-23):
+         Arabic 24, non-Arabic 22, set per window in ShellContext through the field styles below. The AppTextInputHeight and
          AppComboBoxHeight aliases stay pinned to FieldHeight so the
          App.xaml field styles resolve to the same compact height. -->
-    <System:Double x:Key="PrimaryButtonHeight">32</System:Double>
+    <System:Double x:Key="PrimaryButtonHeight">22</System:Double>
     <System:Double x:Key="PrimaryButtonMinWidth">0</System:Double>
-    <System:Double x:Key="SecondaryButtonHeight">32</System:Double>
+    <System:Double x:Key="SecondaryButtonHeight">22</System:Double>
     <System:Double x:Key="SecondaryButtonMinWidth">0</System:Double>
     <System:Double x:Key="ButtonMinWidth">0</System:Double>
-    <System:Double x:Key="IconButtonSize">32</System:Double>
+    <System:Double x:Key="IconButtonSize">22</System:Double>
     <System:Double x:Key="AppTextInputHeight">22</System:Double>
     <System:Double x:Key="AppComboBoxHeight">22</System:Double>
 
@@ -1896,7 +1896,7 @@
 
         <Setter
             Property="Padding"
-            Value="14,4"/>
+            Value="14,1"/>
 
         <Setter
             Property="FontFamily"

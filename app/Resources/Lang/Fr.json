@@ -6506,7 +6506,16 @@
     "EntryPasswordSet": "Le mot de passe d'entrée directe POS est défini.",
     "EntryPasswordNotSet": "Le mot de passe d'entrée directe POS n'est pas défini.",
     "EntryPasswordMismatch": "Les mots de passe d'entrée POS ne correspondent pas.",
-    "EntryPasswordClearConflict": "Saisissez un nouveau mot de passe d'entrée ou effacez-le, pas les deux."
+    "EntryPasswordClearConflict": "Saisissez un nouveau mot de passe d'entrée ou effacez-le, pas les deux.",
+    "TabHardwarePrint": "Matériel et impression",
+    "DrawerPrinter": "Imprimante du tiroir",
+    "BarcodePrinter": "Imprimante de codes-barres",
+    "ReceiptWidthMm": "Largeur du reçu (mm)",
+    "AutoPrintReceipt": "Imprimer le reçu automatiquement",
+    "DirectPrint": "Impression directe (sans dialogue)",
+    "OpenDrawerOnCash": "Ouvrir le tiroir en espèces",
+    "CustomerDisplay": "Écran client",
+    "CustomerDisplayText": "Texte de l'écran client"
   },
   "PosSales": {
     "Title": "Ventes de la session",

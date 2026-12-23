@@ -41,6 +41,16 @@ public sealed class PosTermWin : BaseWin
     private readonly TextBox _printer = new();
     private readonly TextBox _customer = new();
     private readonly ComboBox _priceLevel = new() { IsEditable = true };
+    private readonly ComboBox _receiptPrinter = new() { IsEditable = true };
+    private readonly ComboBox _drawerPrinter = new() { IsEditable = true };
+    private readonly ComboBox _barcodePrinter = new() { IsEditable = true };
+    private readonly TextBox _receiptWidth = new() { Text = "80" };
+    private readonly CheckBox _autoPrint = new() { IsChecked = true };
+    private readonly CheckBox _directPrint = new() { IsChecked = true };
+    private readonly CheckBox _drawerOnCash = new() { IsChecked = true };
+    private readonly CheckBox _custDisplay = new();
+    private readonly TextBox _custDisplayText = new();
+    private readonly TabItem _tabHardware = new();
     private readonly TextBox _users = new();
     private readonly ComboBox _salesKind = new() { IsEditable = true };
     private readonly ComboBox _closingAccount = new() { IsEditable = true };
@@ -257,6 +267,19 @@ public sealed class PosTermWin : BaseWin
         tasksPanel.Children.Add(touchForm);
         tasksPanel.Children.Add(_taskGrid);
 
+        var hardwareForm = F2Ui.CreateFormGrid(3);
+        hardwareForm.Margin = new Thickness(0, 8, 0, 4);
+        F2Ui.AddField(_labels, hardwareForm, 0, 0, "PosTerm.Printer", _receiptPrinter);
+        F2Ui.AddField(_labels, hardwareForm, 0, 1, "PosTerm.DrawerPrinter", _drawerPrinter);
+        F2Ui.AddField(_labels, hardwareForm, 0, 2, "PosTerm.BarcodePrinter", _barcodePrinter);
+        F2Ui.AddField(_labels, hardwareForm, 1, 0, "PosTerm.ReceiptWidthMm", _receiptWidth);
+        F2Ui.AddField(_labels, hardwareForm, 1, 1, "PosTerm.AutoPrintReceipt", _autoPrint);
+        F2Ui.AddField(_labels, hardwareForm, 1, 2, "PosTerm.DirectPrint", _directPrint);
+        F2Ui.AddField(_labels, hardwareForm, 2, 0, "PosTerm.OpenDrawerOnCash", _drawerOnCash);
+        F2Ui.AddField(_labels, hardwareForm, 2, 1, "PosTerm.CustomerDisplay", _custDisplay);
+        F2Ui.AddField(_labels, hardwareForm, 2, 2, "PosTerm.CustomerDisplayText", _custDisplayText);
+        _tabHardware.Content = hardwareForm;
+
         _tabOptions.Content = new ScrollViewer { Content = form, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
         _tabTasks.Content = tasksPanel;
         _tabPricing.Content = pricingForm;
@@ -264,6 +287,7 @@ public sealed class PosTermWin : BaseWin
         tabs.Items.Add(_tabOptions);
         tabs.Items.Add(_tabTasks);
         tabs.Items.Add(_tabPricing);
+        tabs.Items.Add(_tabHardware);
         content.Children.Add(tabs);
 
         root.Children.Add(content);
@@ -277,6 +301,7 @@ public sealed class PosTermWin : BaseWin
         _tabOptions.Header = T("PosTerm.TabOptions");
         _tabTasks.Header = T("PosTerm.TabTasks");
         _tabPricing.Header = T("PosTerm.TabBuyingPricing");
+        _tabHardware.Header = T("PosTerm.TabHardwarePrint");
         _patternLabel.Text = T("PosTerm.PatternList");
         UpdateItemsLabel();
         F2Ui.ApplyTexts(_labels, _headers, new[] { _newButton, _editButton, _saveButton, _deleteButton, _refreshButton, _closeButton, _customizeButton, _fieldsButton, _designButton }, T);
@@ -367,6 +392,10 @@ public sealed class PosTermWin : BaseWin
             _returnDesign.ItemsSource = designs;
             _giftDesign.ItemsSource = designs;
             _custGroup.ItemsSource = PosTermRepo.LoadCustomerGroups();
+            var printers = CashDrawerService.GetInstalledPrinters();
+            _receiptPrinter.ItemsSource = printers;
+            _drawerPrinter.ItemsSource = printers;
+            _barcodePrinter.ItemsSource = printers;
         }
         catch (Exception ex)
         {
@@ -417,6 +446,15 @@ public sealed class PosTermWin : BaseWin
         _showRepField = true;
         _showDiscountField = true;
         _assignedItems = new List<string>();
+        _receiptPrinter.Text = string.Empty;
+        _drawerPrinter.Text = string.Empty;
+        _barcodePrinter.Text = string.Empty;
+        _receiptWidth.Text = "80";
+        _autoPrint.IsChecked = true;
+        _directPrint.IsChecked = true;
+        _drawerOnCash.IsChecked = true;
+        _custDisplay.IsChecked = false;
+        _custDisplayText.Clear();
         UpdateItemsLabel();
         _code.Focus();
     }
@@ -447,6 +485,15 @@ public sealed class PosTermWin : BaseWin
         _protection.IsChecked = rec.ProtectionEnabled;
         _autoLock.Text = rec.ProtectionAutoLockMinutes.ToString(System.Globalization.CultureInfo.InvariantCulture);
         _active.IsChecked = rec.IsActive;
+        _receiptPrinter.Text = rec.PrinterName ?? string.Empty;
+        _drawerPrinter.Text = rec.DrawerName ?? string.Empty;
+        _barcodePrinter.Text = rec.BarcodePrinterName ?? string.Empty;
+        _receiptWidth.Text = rec.ReceiptWidthMm.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        _autoPrint.IsChecked = rec.AutoPrintReceipt;
+        _directPrint.IsChecked = rec.DirectPrint;
+        _drawerOnCash.IsChecked = rec.OpenDrawerOnCash;
+        _custDisplay.IsChecked = rec.CustomerDisplayEnabled;
+        _custDisplayText.Text = rec.CustomerDisplayText ?? string.Empty;
         _entryPassword.Clear();
         _entryPasswordConfirm.Clear();
         _clearEntryPassword.IsChecked = false;
@@ -506,7 +553,7 @@ public sealed class PosTermWin : BaseWin
                 _nameEn.Text.Trim(),
                 _nameAr.Text.Trim(),
                 Blank(_warehouse.Text), Blank(_cashAccount.Text), Blank(_bankAccount.Text),
-                Blank(_drawer.Text), Blank(_printer.Text), Blank(_customer.Text),
+                Blank(_drawerPrinter.Text) ?? Blank(_drawer.Text), Blank(_receiptPrinter.Text) ?? Blank(_printer.Text), Blank(_customer.Text),
                 Blank(_priceLevel.Text), Blank(_users.Text),
                 _active.IsChecked == true,
                 Blank(_salesKind.Text), Blank(_closingAccount.Text),
@@ -515,7 +562,14 @@ public sealed class PosTermWin : BaseWin
                 ReturnDocKind: Blank(_returnKind.Text) ?? "SRT",
                 ExchangeDocKind: Blank(_exchangeKind.Text),
                 ProtectionEnabled: _protection.IsChecked == true,
-                ProtectionAutoLockMinutes: int.TryParse(_autoLock.Text, out var autoLock) ? Math.Clamp(autoLock, 0, 480) : 0);
+                ProtectionAutoLockMinutes: int.TryParse(_autoLock.Text, out var autoLock) ? Math.Clamp(autoLock, 0, 480) : 0,
+                ReceiptWidthMm: int.TryParse(_receiptWidth.Text, out var receiptWidth) ? Math.Clamp(receiptWidth, 40, 120) : 80,
+                AutoPrintReceipt: _autoPrint.IsChecked == true,
+                DirectPrint: _directPrint.IsChecked == true,
+                OpenDrawerOnCash: _drawerOnCash.IsChecked == true,
+                BarcodePrinterName: Blank(_barcodePrinter.Text),
+                CustomerDisplayEnabled: _custDisplay.IsChecked == true,
+                CustomerDisplayText: Blank(_custDisplayText.Text));
             _taskGrid.CommitEdit();
             var tasks = _taskRows.Select(r => new ShouTech.Domain.Entities.PosTerminalTask
             {

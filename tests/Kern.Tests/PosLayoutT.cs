@@ -190,6 +190,64 @@ public sealed class PosLayoutT
         Assert.Contains("_assignedItems", pos);
     }
 
+    [Fact]
+    public void TerminalHardwarePrintSettingsHaveConsumers()
+    {
+        // Migration 195 hardware profile in both bundles.
+        foreach (var provider in new[] { "sqlite", "postgresql" })
+        {
+            var bundle = Read("dba", "mig", provider, "pos_tax.sql");
+            Assert.Contains("195_pos_terminal_hardware_print.sql", bundle);
+            Assert.Contains("receipt_width_mm", bundle);
+            Assert.Contains("customer_display_enabled", bundle);
+        }
+        var repo = Read("app", "SvcApp", "PosTermRepo.cs");
+        foreach (var field in new[]
+        {
+            "ReceiptWidthMm", "AutoPrintReceipt", "DirectPrint",
+            "OpenDrawerOnCash", "BarcodePrinterName",
+            "CustomerDisplayEnabled", "CustomerDisplayText"
+        })
+            Assert.Contains(field, repo);
+        // Definition window exposes the hardware tab.
+        var win = Read("app", "Views", "PosTermWin.cs");
+        Assert.Contains("PosTerm.TabHardwarePrint", win);
+        Assert.Contains("GetInstalledPrinters", win);
+        // Consumers: direct print + named designs in InvPrn,
+        // drawer-on-cash + customer display + barcode printer in
+        // PosWin, auto-print gate in checkout.
+        var prn = Read("app", "SvcApp", "InvPrn.cs");
+        Assert.Contains("terminal?.SaleDesignName", prn);
+        Assert.Contains("terminal?.ReturnDesignName", prn);
+        Assert.Contains("terminal?.GiftDesignName", prn);
+        Assert.Contains("DirectPrint: true", prn);
+        var pos = Read("app", "Views", "PosWin.cs");
+        Assert.Contains("OpenDrawerOnCash", pos);
+        Assert.Contains("UpdateCustomerDisplay", pos);
+        Assert.Contains("BarcodePrinterName", pos);
+        Assert.Contains("terminal?.AutoPrintReceipt",
+            Read("app", "Views", "PosCoW.cs"));
+    }
+
+    [Fact]
+    public void DatWinSidesMirrorByLanguage()
+    {
+        // Owner correction 2026-12-23: Arabic check+table RIGHT,
+        // controls LEFT; English table+check LEFT, controls RIGHT.
+        var dat = Read("app", "Views", "DatWin.xaml.cs");
+        Assert.Contains("ApplySectionSides", dat);
+        Assert.Contains("Grid.SetColumn(RightSection, arabic ? 1 : 0)", dat);
+        Assert.Contains("Grid.SetColumn(LeftSection, arabic ? 0 : 1)", dat);
+        // Owner final word 2026-12-23: combo fields stay beside
+        // the Import/Export buttons; data visible at opening.
+        var xaml = Read("app", "Views", "DatWin.xaml");
+        Assert.Contains("ImportFormatBox", xaml);
+        Assert.Contains("ExportFormatBox", xaml);
+        Assert.Contains("WorkAreaCapExempt", dat);
+        var baseWin = Read("app", "Views", "BaseWin.cs");
+        Assert.Contains("640", baseWin);
+    }
+
     private static string Read(params string[] parts)
     {
         var dir = new DirectoryInfo(AppContext.BaseDirectory);

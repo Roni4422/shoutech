@@ -34,8 +34,17 @@ public static class UiScaleMetrics
     public static double GridHeaderHeight(double fontSize)
         => Math.Clamp(Math.Ceiling(ClampFont(fontSize) * 1.35 + 7.15), 20, 35);
 
-    public static double ButtonHeight(double fontSize)
-        => Math.Clamp(Math.Ceiling(ClampFont(fontSize) * 1.25 + 18.25), 28, 44);
+    /// <summary>Owner central rule 2026-12-23: fields/buttons
+    /// very close vertically, height only fits the text — Arabic
+    /// 24, non-Arabic 22 at the 11pt base, scaling with a larger
+    /// user font. Never an enlarged fixed height.</summary>
+    public static double ButtonHeight(double fontSize, bool arabic = false)
+        => Math.Clamp((arabic ? 24 : 22) * ClampFont(fontSize) / 11.0, 22, 44);
+
+    public static double FieldHeight(double fontSize, bool arabic)
+        => arabic
+            ? Math.Max(24, FieldHeight(fontSize))
+            : Math.Max(22, FieldHeight(fontSize));
 }
 
 public static class UiScaleSvc
@@ -150,7 +159,7 @@ public static class UiScaleSvc
                 element is not CheckBox && element is not RadioButton)
             {
                 ribbonButton.FontSize = ribbonFont;
-                ribbonButton.MinHeight = UiScaleMetrics.ButtonHeight(ribbonFont);
+                ribbonButton.MinHeight = UiScaleMetrics.ButtonHeight(ribbonFont, arabic);
                 ribbonButton.Padding = new Thickness(5, 1, 5, 1);
             }
             else if (element is Control ribbonControl)
@@ -205,7 +214,7 @@ public static class UiScaleSvc
                 // Arabic text (owner 2026-12-18).
                 element.MinHeight = Math.Max(
                     double.IsFinite(element.MinHeight) ? element.MinHeight : 0,
-                    UiScaleMetrics.FieldHeight(font));
+                    UiScaleMetrics.FieldHeight(font, arabic));
             }
             element.Margin = TightVerticalMargin(element.Margin);
             return;
@@ -240,9 +249,10 @@ public static class UiScaleSvc
                 return;
             var font = sizes.GetValue(UiFontScope.Buttons, global);
             button.FontSize = font;
+            button.Margin = TightVerticalMargin(button.Margin);
             button.MinHeight = Math.Max(
                 double.IsFinite(button.MinHeight) ? button.MinHeight : 0,
-                UiScaleMetrics.ButtonHeight(font));
+                UiScaleMetrics.ButtonHeight(font, arabic));
             return;
         }
 

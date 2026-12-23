@@ -70,8 +70,15 @@ public static class CashDrawerService
     }
 
     public static bool TryOpenDrawer(out string message)
+        => TryOpenDrawer(null, out message);
+
+    /// <summary>Drawer kick through a named printer (the terminal
+    /// definition's drawer/receipt printer wins over the per-user
+    /// Options choice, so each till opens its own drawer).</summary>
+    public static bool TryOpenDrawer(string? printerName, out string message)
     {
-        var printer = SelectedPrinterName;
+        var printer = string.IsNullOrWhiteSpace(printerName)
+            ? SelectedPrinterName : printerName.Trim();
         if (string.IsNullOrWhiteSpace(printer))
         {
             message = Loc.Get("POS.CashDrawerNoPrinterSelected", "No cash drawer printer is selected. Open Tools > Options and select the printer connected to the cash drawer.");

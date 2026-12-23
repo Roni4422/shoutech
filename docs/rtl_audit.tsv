@@ -154,6 +154,7 @@ PeriodCloseWin	BaseWin	central
 PermTplWin	BaseWin	central	
 PickWin	BaseWin	central	
 PosCashRptWin	RptBase	central	
+PosCdW	BaseWin	central	
 PosCheckoutWin	BaseWin	central	
 PosPerfRptWin	RptBase	central	
 PosReturnWin	BaseWin	central	
