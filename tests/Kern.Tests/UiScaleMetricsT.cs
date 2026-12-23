@@ -94,10 +94,10 @@ public sealed class UiScaleMetricsT
     {
         var values = new[] { 10d, 11d, 13d, 16d, 18d, 20d };
 
-        AssertMonotonic(values, UiScaleMetrics.FieldHeight);
+        AssertMonotonic(values, f => UiScaleMetrics.FieldHeight(f));
         AssertMonotonic(values, UiScaleMetrics.GridRowHeight);
         AssertMonotonic(values, UiScaleMetrics.GridHeaderHeight);
-        AssertMonotonic(values, UiScaleMetrics.ButtonHeight);
+        AssertMonotonic(values, f => UiScaleMetrics.ButtonHeight(f));
     }
 
     private static void AssertMonotonic(double[] values, Func<double, double> metric)
