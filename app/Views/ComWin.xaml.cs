@@ -546,7 +546,15 @@ namespace ShouTech.App.Views
                 AppHost.Errors.Report(ErrorCodes.CompanyOpenFailed, exL556, "ComWin.xaml.SafeCloseOrShutdown"); Close(); }
         }
 
-        private async void BtnContinue_Click(object sender, RoutedEventArgs e) => await ContinueToLoginAsync();
+        private async void BtnContinue_Click(object sender, RoutedEventArgs e)
+        {
+            // Opening a company runs migrations/audit off-thread;
+            // show busy and block re-entry instead of freezing.
+            IsEnabled = false;
+            Mouse.OverrideCursor = Cursors.Wait;
+            try { await ContinueToLoginAsync(); }
+            finally { Mouse.OverrideCursor = null; IsEnabled = true; }
+        }
 
         private void BtnCancel_Click(object sender, RoutedEventArgs e)
         {
@@ -623,7 +631,7 @@ namespace ShouTech.App.Views
                     // Company databases are selected after process startup. Apply the
                     // provider migration chain now, against this company's connection,
                     // before any company-bound service or window can query its schema.
-                    SchemaBootstrapper.EnsureSchema(target.Provider, target.ConnectionString);
+                    await SchemaBootstrapper.EnsureSchemaAsync(target.Provider, target.ConnectionString);
                     AppHost.RebindDatabaseContext();
                     AppHost.RequireCompanyScope();
                     AppState.SetCompany(record.Code, record.Name, record.NameEn);
@@ -661,7 +669,7 @@ namespace ShouTech.App.Views
                 var target = ConfigureRuntimeDatabase(record);
                 // Startup may have run before a company connection existed. Migrate
                 // the selected company database before binding services or opening login.
-                SchemaBootstrapper.EnsureSchema(target.Provider, target.ConnectionString);
+                await SchemaBootstrapper.EnsureSchemaAsync(target.Provider, target.ConnectionString);
                 AppHost.RebindDatabaseContext();
                     AppHost.RequireCompanyScope();
                 AppState.SetCompany(record.Code, record.Name, record.NameEn);
@@ -687,7 +695,7 @@ namespace ShouTech.App.Views
                 if (previousRecord != null)
                 {
                     var target = ConfigureRuntimeDatabase(previousRecord);
-                    SchemaBootstrapper.EnsureSchema(target.Provider, target.ConnectionString);
+                    await SchemaBootstrapper.EnsureSchemaAsync(target.Provider, target.ConnectionString);
                     AppHost.RebindDatabaseContext();
                     AppHost.RequireCompanyScope();
                     AppState.SetCompany(
@@ -1216,7 +1224,7 @@ namespace ShouTech.App.Views
                 // connection before login loads permissions or any window
                 // queries schema. A migration failure stops here with a
                 // cataloged error instead of entering a behind-schema shell.
-                SchemaBootstrapper.EnsureSchema(target.Provider, target.ConnectionString);
+                await SchemaBootstrapper.EnsureSchemaAsync(target.Provider, target.ConnectionString);
                 AppHost.RebindDatabaseContext();
                     AppHost.RequireCompanyScope();
 

@@ -122,6 +122,15 @@ namespace ShouTech.App
             }
         }
 
+        /// <summary>Company-open path: the full migration chain +
+        /// audit bootstrap must never block the UI thread (Man
+        /// live 2026-12-23: company selection froze ~2 minutes).
+        /// Runs the same EnsureSchema on a worker thread; the
+        /// in-process AppliedDatabases cache makes repeat opens
+        /// of the same database return immediately.</summary>
+        public static Task EnsureSchemaAsync(string provider, string connectionString)
+            => Task.Run(() => EnsureSchema(provider, connectionString));
+
         public static void Reset()
         {
             lock (Gate)
