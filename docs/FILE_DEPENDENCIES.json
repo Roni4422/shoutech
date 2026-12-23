@@ -1,6 +1,10 @@
 {
   "schema_version": 1,
+<<<<<<< HEAD
   "generated_from_commit": "cd4c12a6b53775df4aab201a3d4be0eec9b3ecd1",
+=======
+  "generated_from_commit": "1629b541db3bec43fbc08bc3bc31cd74cf5f13e2",
+>>>>>>> 99218170
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -565,40 +569,40 @@
     },
     {
       "path": "app/Resources/Lang/Ar.json",
-      "bytes": 410822,
-      "lines": 7455,
-      "sha256": "7d8d8fb8a51732bf15e34143a48e61e3d523613c23a83b0472823dc45db09794",
-      "git_blob": "b92b671e799eae0997226750b498cadba6fa2e5f",
+      "bytes": 410853,
+      "lines": 7456,
+      "sha256": "527a6e39d9423bc9130dbd7b59c889f5abab9fe6c08b45d231b333d02d9855bd",
+      "git_blob": "f39d6780fc56b195108d0908aa9a0f25756d1a6b",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
     },
     {
       "path": "app/Resources/Lang/En.json",
-      "bytes": 308511,
-      "lines": 7313,
-      "sha256": "9b16c49fc1c0e0d10f3da9b9e5ac5ae0951b06b799bacbd5ea648699bcc98015",
-      "git_blob": "e4b1145b0703ae22525293d462d56d54b4b8f540",
+      "bytes": 308540,
+      "lines": 7314,
+      "sha256": "96e5d35286880d960a2e1a43e8536fb49b41fe8b34e90e5b601c9e7c2729bd05",
+      "git_blob": "81d855f774da8985ecce9ad9e6bf34e11b297d02",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
     },
     {
       "path": "app/Resources/Lang/Fr.json",
-      "bytes": 343808,
-      "lines": 7325,
-      "sha256": "9654074a78662416766683167fbb21297e21177890988e9c2fbdfe4b6d1093e8",
-      "git_blob": "f9e7da7e27eedc79973bd725befb2e5d695bb68a",
+      "bytes": 343836,
+      "lines": 7326,
+      "sha256": "4294b2fc5098c43aef5e049e9b28cdc98ab61ab050ea8d64a4ad9a1ac374d201",
+      "git_blob": "fed342f5c8b4008a0884f732f715d85f47c9ac23",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
     },
     {
       "path": "app/Resources/Lang/Tr.json",
-      "bytes": 324112,
-      "lines": 7325,
-      "sha256": "4ffd685f2748a97e0f49756daf02d435a6bb1c7ca2ad0ca400b915c44364d226",
-      "git_blob": "cc2fe83ab5f4405f1350f2af54174f780275545c",
+      "bytes": 324143,
+      "lines": 7326,
+      "sha256": "142eda985966a3f3b242cb06b130065c593d9345f07ee952719b076693f02d4b",
+      "git_blob": "9e11b6baaa97ea5821b95deea008281d248b12fe",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
@@ -3465,10 +3469,10 @@
     },
     {
       "path": "app/Views/WhsWin.xaml.cs",
-      "bytes": 141843,
-      "lines": 3004,
-      "sha256": "d1bf951204efe194adcc9a949ba12ba4123fa07c868abc69c56f97d418cbce53",
-      "git_blob": "bea5801d6cdabf1049f8459ecd844d47debcb04f",
+      "bytes": 142450,
+      "lines": 3018,
+      "sha256": "46cdd5c4ef82625293d411053a9b597c4211c05c171d179c259b12b7cd00d44b",
+      "git_blob": "05ed0d73ee9967f2128574086116253d1ee1536f",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Warehouse card (v2). Inherits for language, RTL/LTR, theme, and geometry persistence. Data contract: and the warehouses table. All user-visible strings come from language resources via T(\"WhsWin.*\")."

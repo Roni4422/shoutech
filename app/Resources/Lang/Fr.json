@@ -1479,6 +1479,7 @@
     "Columns": "Colonnes",
     "Export": "Exporter",
     "Print": "Imprimer",
+    "PrintQuestion": "Voulez-vous imprimer ?",
     "Preview": "Aperçu",
     "OK": "OK",
     "Cancel": "Annuler",
@@ -1514,7 +1515,8 @@
     "ID": "ID",
     "Select": "Sélectionner",
     "SelectRecord": "Sélectionnez d’abord un enregistrement.",
-    "Design": "Concevoir"
+    "Design": "Concevoir",
+    "Advanced": "Avancé"
   },
   "Shell": {
     "ThemeDark": "Mode Sombre",

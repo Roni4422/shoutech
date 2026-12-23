@@ -572,7 +572,7 @@ namespace ShouTech.App.Reporting
 
     /// <summary>
     /// JSON transfer shape for report designs — the payload carried
-    /// inside the encrypted .strd files of DesignFileSvc (B0/B2).
+    /// inside the encrypted .rpt files of DesignFileSvc (B0/B2).
     /// Versioned independently of the DB schema; unknown versions are
     /// rejected by the importer (the caller surfaces DSG-8103).
     /// </summary>

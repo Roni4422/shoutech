@@ -1480,6 +1480,7 @@
     "Columns": "الأعمدة",
     "Export": "تصدير",
     "Print": "طباعة",
+    "PrintQuestion": "هل تريد الطباعة؟",
     "Preview": "معاينة",
     "OK": "موافق",
     "Cancel": "إلغاء",
@@ -1515,7 +1516,8 @@
     "ID": "المعرف",
     "Select": "اختيار",
     "SelectRecord": "اختر سجلاً أولاً.",
-    "Design": "تصميم"
+    "Design": "تصميم",
+    "Advanced": "متقدم"
   },
   "Shell": {
     "ThemeDark": "الوضع الليلي",

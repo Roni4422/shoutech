@@ -967,7 +967,7 @@ public sealed class BcdDesWin : BaseWin
     }
 
     // ------------------------------------------------------------------
-    // Named designs in the DB (B4, label_designs) + .stld transfer.
+    // Named designs in the DB (B4, label_designs) + .lbl transfer.
     // The local cfg above remains the working fallback: Save writes
     // BOTH the local file and the named DB design; Load prefers the
     // design picked in the list and falls back to the local file.

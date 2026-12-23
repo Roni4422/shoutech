@@ -24,7 +24,7 @@ namespace ShouTech.App.Views;
 /// lines-band columns (field / caption / width / visibility, with
 /// reorder) and the header color; the preview renders a sample
 /// document through InvPrn.BuildPreviewPage — the production page
-/// builder, not a mock. Designs export/import as encrypted .stid
+/// builder, not a mock. Designs export/import as encrypted .inv
 /// files (DesignFileSvc). QR placement is intentionally absent: the
 /// repo has no QR encoder (recorded in SERVICES_GAP_INVENTORY).
 /// </summary>

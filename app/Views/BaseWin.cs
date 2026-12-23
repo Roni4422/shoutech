@@ -144,6 +144,19 @@ public abstract class BaseWin : Window
     internal static readonly string[] ReportButtonVerbs =
         { "Preview", "Print", "Close" };
 
+    /// <summary>Owner 2026-12-23: in most windows the More
+    /// button is replaced by Print; pressing Print
+    /// opens a small window asking whether to print, with exactly
+    /// three buttons Print / Design / Close. Cards never print
+    /// (owner 2026-12-18), and the designer itself has no print
+    /// design, so those keep More. Pure seams for tests.</summary>
+    internal static readonly string[] PrintDialogButtons =
+        { "Print", "Design", "Close" };
+
+    internal static bool ShouldReplaceMoreWithPrint(
+        bool isCardWindow, bool hasPrintDesign, bool closeOnlyActionBar) =>
+        !isCardWindow && hasPrintDesign && !closeOnlyActionBar;
+
     /// <summary>Maps an action-key segment to the main verb it
     /// fulfils (Add fulfils New, Post fulfils Save, ...), or null.
     /// Pure seam for tests.</summary>
@@ -2603,8 +2616,8 @@ public abstract class BaseWin : Window
                     break;
                 case "Print":
                     button.Click += (sender, _) =>
-                        ShowPrintDesignMenu((Button)sender, PrintDesignTarget,
-                            setup => PrintWindowContent(setup));
+                        ShowPrintOrDesignDialog((Button)sender,
+                            OpenPrintPreview);
                     break;
                 case "Edit":
                     button.Click += (_, _) => BeginCentralEdit();
@@ -2762,6 +2775,149 @@ public abstract class BaseWin : Window
     /// <summary>Prints the window content through the print
     /// dialog, applying this window type's designed page setup
     /// (default design) when one is stored.</summary>
+    private readonly HashSet<Button> _printDialogHooked = new();
+    private readonly HashSet<Button> _convertedMoreButtons = new();
+
+    /// <summary>Owner 2026-12-23: pressing Print opens a small
+    /// window asking the user whether to print, with three buttons
+    /// Print / Design / Close. Print opens the
+    /// preview window to prepare printing (paper, design choice,
+    /// copies, then print from there), Design opens the report designer for THIS window type, Close cancels.</summary>
+    protected void ShowPrintOrDesignDialog(Button anchor, Action printAction)
+    {
+        try
+        {
+            var question = new TextBlock
+            {
+                Text = T("Common.PrintQuestion"),
+                Margin = new Thickness(12, 12, 12, 8),
+                TextWrapping = TextWrapping.Wrap
+            };
+            var bar = new StackPanel
+            {
+                Orientation = Orientation.Horizontal,
+                Margin = new Thickness(12, 0, 12, 12)
+            };
+            FlowAlign.End(bar);
+            var root = new StackPanel();
+            root.Children.Add(question);
+            root.Children.Add(bar);
+            var dialog = new Window
+            {
+                Title = T("Common.Print"),
+                Owner = this,
+                FlowDirection = FlowDirection,
+                SizeToContent = SizeToContent.WidthAndHeight,
+                ResizeMode = ResizeMode.NoResize,
+                WindowStartupLocation = WindowStartupLocation.CenterOwner,
+                ShowInTaskbar = false,
+                Content = root
+            };
+            dialog.SetResourceReference(BackgroundProperty, "SurfaceBrush");
+            foreach (var verb in PrintDialogButtons)
+            {
+                var captured = verb;
+                var button = new Button
+                {
+                    Content = T("Common." + captured),
+                    Tag = "Common." + captured,
+                    MinHeight = VisuId.ControlHeight,
+                    Margin = new Thickness(8, 0, 0, 0),
+                    Padding = new Thickness(14, 1, 14, 1),
+                    IsCancel = captured == "Close",
+                    IsDefault = captured == "Print"
+                };
+                button.SetResourceReference(StyleProperty, "VisuButtonStyle");
+                AutomationProperties.SetName(button, T("Common." + captured));
+                button.Click += (_, _) =>
+                {
+                    dialog.Close();
+                    if (captured == "Print")
+                        printAction();
+                    else if (captured == "Design")
+                        OpenPrintDesigner();
+                };
+                bar.Children.Add(button);
+            }
+            dialog.ShowDialog();
+        }
+        catch (Exception exDialog)
+        {
+            AppHost.Errors.Report(ErrorCodes.WindowOperationFailed,
+                exDialog, "BaseWin.ShowPrintOrDesignDialog");
+            ShowInfo("Common.OperationUnavailable");
+        }
+    }
+
+    /// <summary>Owner 2026-12-23: every window's own Print button
+    /// (reports, invoices, settlement, ...) opens the same small
+    /// Print/Design/Close window first; choosing Print opens the
+    /// preview window to prepare printing. A window's own More button becomes Print; its
+    /// former menu stays reachable by right-click so no secondary
+    /// action is lost. Cards and the designer are untouched.</summary>
+    /// <summary>Print choice in the small dialog (owner
+    /// 2026-12-23): open the preview window to prepare printing --
+    /// the window's own Preview when it has one (reports/invoices
+    /// build their real document there), otherwise the central
+    /// Office-like preview with paper/design/copies.</summary>
+    private void OpenPrintPreview()
+    {
+        var buttons = new List<Button>();
+        CollectButtons(this, buttons);
+        var preview = buttons.FirstOrDefault(b =>
+            b.Visibility == Visibility.Visible && b.IsEnabled
+            && PrimarySegment(b) == "Preview");
+        if (preview != null)
+            InvokeOverflowAction(preview);
+        else
+            ShowWindowPreview();
+    }
+
+    private void HookPrintAndMoreButtons(List<Button> buttons)
+    {
+        if (!ShouldReplaceMoreWithPrint(IsCardWindow, HasPrintDesign,
+                CloseOnlyActionBar))
+            return;
+        foreach (var button in buttons.Where(b =>
+                     b.Visibility == Visibility.Visible
+                     && PrimarySegment(b) is "Print" or "More"))
+        {
+            if (!_printDialogHooked.Add(button))
+                continue;
+            var captured = button;
+            if (PrimarySegment(button) == "More")
+            {
+                _convertedMoreButtons.Add(button);
+                button.Content = T("Common.Print");
+                button.Tag = "Common.Print";
+                AutomationProperties.SetName(button, T("Common.Print"));
+                _centralMainButtons.Add((button, "Common.Print"));
+                // Right-click keeps the former More menu.
+                button.ContextMenuOpening += (_, e) =>
+                {
+                    e.Handled = true;
+                    InvokeOverflowAction(captured);
+                };
+            }
+            button.AddHandler(PreviewMouseLeftButtonDownEvent,
+                new MouseButtonEventHandler((_, e) =>
+                {
+                    if (!captured.IsEnabled)
+                        return;
+                    e.Handled = true;
+                    ShowPrintOrDesignDialog(captured, OpenPrintPreview);
+                }), true);
+            button.PreviewKeyDown += (_, e) =>
+            {
+                if (!captured.IsEnabled
+                    || e.Key is not (Key.Enter or Key.Space))
+                    return;
+                e.Handled = true;
+                ShowPrintOrDesignDialog(captured, OpenPrintPreview);
+            };
+        }
+    }
+
     /// <summary>Print-button dropdown (owner 2026-12-18): lists
     /// the designs made for THIS window type by name — shipped
     /// ready design, user folder designs and saved company
@@ -3292,27 +3448,24 @@ public abstract class BaseWin : Window
                 }
             }
 
+            // Owner 2026-12-23: More is replaced by Print in most
+            // windows and Design lives inside the small
+            // Print/Design/Close window, so no standalone Design
+            // button is injected any more. A printable non-card
+            // window without its own Print button gets the central
+            // one; its own Print/More buttons are hooked to the
+            // same dialog. Cards never print.
+            HookPrintAndMoreButtons(buttons);
             var panel = FindActionPanel();
-            // Designer entry from every window (owner 2026-12-18):
-            // one Design button bound to this window's target;
-            // MinimizePanel overflows it into More when crowded.
-            if (panel != null && HasPrintDesign && !IsCardWindow && !ButtonMinimumExempt &&
-                !buttons.Any(b => PrimarySegment(b) == "Design" &&
-                    b.Visibility == Visibility.Visible))
+            if (panel != null
+                && ShouldReplaceMoreWithPrint(IsCardWindow, HasPrintDesign,
+                    CloseOnlyActionBar)
+                && !buttons.Any(b => PrimarySegment(b) == "Print"
+                    && b.Visibility == Visibility.Visible))
             {
-                var design = new Button
-                {
-                    Content = MainButtonContent("Common.Design"),
-                    Tag = "Common.Design",
-                            MinHeight = VisuId.ControlHeight,
-                    Margin = new Thickness(8, 0, 0, 0),
-                    ToolTip = PrintDesignTarget.Extension
-                };
-                design.SetResourceReference(StyleProperty, "VisuButtonStyle");
-                AutomationProperties.SetName(design, T("Common.Design"));
-                design.Click += (_, _) => OpenPrintDesigner();
-                panel.Children.Add(design);
-                _centralMainButtons.Add((design, "Common.Design"));
+                var print = CreateMainButton("Print", null);
+                panel.Children.Add(print);
+                buttons.Add(print);
             }
             if (panel != null && missing.Count > 0)
             {
@@ -3389,6 +3542,19 @@ public abstract class BaseWin : Window
                            && !ordered.Contains(b));
             if (main != null)
                 ordered.Add(main);
+        }
+        // Print sits right after Preview (owner 2026-12-23), not
+        // after Close where a plain append would leave it.
+        var printButton = children.OfType<Button>().FirstOrDefault(b =>
+            PrimarySegment(b) == "Print" && !ordered.Contains(b));
+        if (printButton != null)
+        {
+            var previewIndex = ordered.FindIndex(c => c is Button b
+                && PrimarySegment(b) == "Preview");
+            if (previewIndex >= 0)
+                ordered.Insert(previewIndex + 1, printButton);
+            else
+                ordered.Add(printButton);
         }
         ordered.AddRange(children.Where(c => !ordered.Contains(c)));
         panel.Children.Clear();
@@ -3492,28 +3658,52 @@ public abstract class BaseWin : Window
             .OrderBy(b => EssentialRank(b, declared))
             .ThenBy(b => actions.IndexOf(b))
             .ToList();
-        // Non-report: the six main buttons stay visible, secondary
+        // Non-report: the six main buttons plus Print stay visible
+        // (owner 2026-12-23: Print replaces More), secondary
         // actions overflow. Report: only Preview/Print/Close stay
         // visible in the bottom bar (Refresh is at the top), every
         // other command (Columns/Export/Search/extras) overflows.
+        var replaceMore = ShouldReplaceMoreWithPrint(IsCardWindow,
+            HasPrintDesign, CloseOnlyActionBar);
         var keepCount = IsReportWindow
             ? ranked.Count(b => ReportButtonVerbs.Contains(PrimarySegment(b) ?? string.Empty))
-            : MaxVisibleActionButtons - 1;
+            : MaxVisibleActionButtons - 1 + (replaceMore ? 1 : 0);
         if (actions.Count <= keepCount)
             return;
         var keep = new HashSet<Button>(ranked.Take(keepCount));
+        // Print itself never overflows in a printable window.
+        if (replaceMore)
+            foreach (var print in actions.Where(b => PrimarySegment(b) == "Print"))
+                keep.Add(print);
         var overflow = actions.Where(b => !keep.Contains(b)).ToList();
         if (overflow.Count == 0)
             return;
 
-        var more = new Button
+        // Owner 2026-12-23: no More button in a printable window.
+        // The overflow menu hangs on the Print button's right-click
+        // instead, so secondary actions stay reachable and Print
+        // opens the Print/Design/Close window on a normal click.
+        // Cards (no print) keep their More button.
+        var printAnchor = replaceMore
+            ? actions.FirstOrDefault(b => PrimarySegment(b) == "Print"
+                && keep.Contains(b))
+            : null;
+        Button more;
+        if (printAnchor != null)
         {
-            Content = T("Common.More"),
-            Tag = "Common.More",
-            MinHeight = VisuId.ControlHeight,
-            Margin = new Thickness(8, 0, 0, 0),
-        };
-        more.SetResourceReference(StyleProperty, "VisuButtonStyle");
+            more = printAnchor;
+        }
+        else
+        {
+            more = new Button
+            {
+                Content = T("Common.More"),
+                Tag = "Common.More",
+                MinHeight = VisuId.ControlHeight,
+                Margin = new Thickness(8, 0, 0, 0),
+            };
+            more.SetResourceReference(StyleProperty, "VisuButtonStyle");
+        }
 
         var entries = new List<(Button, MenuItem)>();
         var menu = new ContextMenu { FlowDirection = FlowDirection };
@@ -3531,15 +3721,17 @@ public abstract class BaseWin : Window
         }
         menu.Opened += (_, _) => RefreshOverflowEntries(entries);
         more.ContextMenu = menu;
-        more.Click += (_, _) =>
-        {
-            menu.PlacementTarget = more;
-            menu.IsOpen = true;
-        };
+        if (printAnchor == null)
+            more.Click += (_, _) =>
+            {
+                menu.PlacementTarget = more;
+                menu.IsOpen = true;
+            };
 
         foreach (var source in overflow)
             panel.Children.Remove(source);
-        panel.Children.Add(more);
+        if (printAnchor == null)
+            panel.Children.Add(more);
         _overflowMenus.Add((more, entries));
     }
 
@@ -3569,7 +3761,10 @@ public abstract class BaseWin : Window
     {
         foreach (var (more, entries) in _overflowMenus)
         {
-            more.Content = T("Common.More");
+            // A Print anchor keeps its Print label (owner
+            // 2026-12-23); only a real More button relocalizes.
+            if (PrimarySegment(more) == "More")
+                more.Content = T("Common.More");
             RefreshOverflowEntries(entries);
         }
     }

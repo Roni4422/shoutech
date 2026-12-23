@@ -1479,6 +1479,7 @@
     "Columns": "Sütunlar",
     "Export": "Dışa Aktar",
     "Print": "Yazdır",
+    "PrintQuestion": "Yazdırmak istiyor musunuz?",
     "Preview": "Önizleme",
     "OK": "Tamam",
     "Cancel": "İptal",
@@ -1514,7 +1515,8 @@
     "ID": "Kimlik",
     "Select": "Seç",
     "SelectRecord": "Önce bir kayıt seçin.",
-    "Design": "Tasarım"
+    "Design": "Tasarım",
+    "Advanced": "Gelişmiş"
   },
   "Shell": {
     "ThemeDark": "Karanlık Mod",

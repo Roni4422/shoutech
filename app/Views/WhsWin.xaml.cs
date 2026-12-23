@@ -1455,10 +1455,7 @@ namespace ShouTech.App.Views
                     VerticalAlignment = VerticalAlignment.Center,
                     Margin = new Thickness(12, 0, 8, 0)
                 };
-                warehouseRow.Children.Add(dateFromLabel);
-                warehouseRow.Children.Add(dateFrom);
-                warehouseRow.Children.Add(dateToLabel);
-                warehouseRow.Children.Add(dateTo);
+
                 Grid.SetRow(warehouseRow, 0);
                 layout.Children.Add(warehouseRow);
 
@@ -1508,10 +1505,27 @@ namespace ShouTech.App.Views
                 Grid.SetColumn(costCenterFilter, 1);
                 costCenterRow.Children.Add(costCenterLabel);
                 costCenterRow.Children.Add(costCenterFilter);
+                // Essential only (owner 2026-12-23): warehouse,
+                // item, class. Dates/cost center/hint under
+                // Advanced, collapsed.
+                var advanced = new Expander
+                {
+                    Header = T("Common.Advanced"),
+                    IsExpanded = false
+                };
+                var advPanel = new StackPanel();
+                var dateRow = new StackPanel { Orientation = Orientation.Horizontal };
+                dateRow.Children.Add(dateFromLabel);
+                dateRow.Children.Add(dateFrom);
+                dateRow.Children.Add(dateToLabel);
+                dateRow.Children.Add(dateTo);
+                advPanel.Children.Add(dateRow);
+                advPanel.Children.Add(costCenterRow);
+                advPanel.Children.Add(instruction);
+                advanced.Content = advPanel;
                 var information = new StackPanel();
                 information.Children.Add(classSearchRow);
-                information.Children.Add(costCenterRow);
-                information.Children.Add(instruction);
+                information.Children.Add(advanced);
                 information.Children.Add(summary);
                 Grid.SetRow(information, 2);
                 layout.Children.Add(information);

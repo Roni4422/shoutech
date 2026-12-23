@@ -2,7 +2,7 @@
 // FILE: Reporting/Invoices/DocDesign.cs
 // PROJECT: SHOUTECH ERP — Invoice Designer (services phase B3)
 // Banded print-layout designs for the six printable document kinds,
-// their JSON transfer shape (the .stid payload) and the doc_designs
+// their JSON transfer shape (the .inv payload) and the doc_designs
 // store (migration 116). Model choice (see SERVICES_GAP_INVENTORY):
 // banded designer (FastReport/Stimulsoft style) over Phenix's
 // fixed-form editor — one engine, per-kind designs.
@@ -94,7 +94,7 @@ public sealed class DocDesignColumn
 /// document meta, lines, totals (+ tax), footer elements (amount in
 /// words, notes, barcode, signatures) — each band toggled, the lines
 /// band's columns chosen/reordered/resized. Serialized as JSON into
-/// doc_designs.PayloadJson and into the encrypted .stid files.
+/// doc_designs.PayloadJson and into the encrypted .inv files.
 /// </summary>
 public sealed class DocDesign
 {
@@ -206,7 +206,7 @@ public sealed class DocDesign
         };
     }
 
-    // ── JSON transfer (doc_designs payload + .stid files) ─────────
+    // ── JSON transfer (doc_designs payload + .inv files) ─────────
     private static readonly JsonSerializerOptions JsonOptions = new() { WriteIndented = false };
 
     public string ToJson() => JsonSerializer.Serialize(this, JsonOptions);
