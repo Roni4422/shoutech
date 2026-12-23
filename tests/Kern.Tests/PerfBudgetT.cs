@@ -265,4 +265,17 @@ public sealed class PerfBudgetT
         Assert.Contains("MessageBox.Show(", gate);
         Assert.Contains("Window? owner", gate);
     }
+
+    [Fact]
+    public void CompanyOpenSchemaWorkOffUiThread()
+    {
+        // Man live 2026-12-23: company selection froze ~2 minutes
+        // because EnsureSchema ran synchronously on the UI thread.
+        var root = RepoRoot();
+        var comwin = File.ReadAllText(Path.Combine(root, "app", "Views", "ComWin.xaml.cs"));
+        Assert.Contains("EnsureSchemaAsync", comwin);
+        Assert.DoesNotContain("SchemaBootstrapper.EnsureSchema(", comwin);
+        var app = File.ReadAllText(Path.Combine(root, "App.xaml.cs"));
+        Assert.Contains("Task.Run(() => EnsureSchema(provider, connectionString))", app);
+    }
 }
