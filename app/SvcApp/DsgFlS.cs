@@ -12,8 +12,8 @@ namespace ShouTech.App.Services;
 
 /// <summary>
 /// Encrypted proprietary design files (services phase B0): report
-/// designs (.strd), invoice designs (.stid) and barcode label designs
-/// (.stld) export from their designer windows and import back ONLY
+/// designs (.rpt), invoice designs (.inv) and barcode label designs
+/// (.lbl) export from their designer windows and import back ONLY
 /// through this service.
 ///
 /// Format: magic "STDF" + 1 kind byte + 12-byte random nonce +
@@ -26,7 +26,7 @@ namespace ShouTech.App.Services;
 /// application-bound, never device-bound or version-locked, so a
 /// design file works in any ShouTech version on any device and is
 /// unreadable outside ShouTech (owner rule 2026-12-18). Each design
-/// type is bound to its own window/target: a barcode design (.stld,
+/// type is bound to its own window/target: a barcode design (.lbl,
 /// BARCODE_LABEL) opens only through the barcode designer, an
 /// invoice design only through its invoice window, and so on.
 /// </summary>
@@ -41,18 +41,18 @@ public static class DesignFileSvc
 
     public static string ExtensionFor(Kind kind) => kind switch
     {
-        Kind.Report => ".strd",
-        Kind.Invoice => ".stid",
-        Kind.Label => ".stld",
-        _ => ".strd"
+        Kind.Report => ".rpt",
+        Kind.Invoice => ".inv",
+        Kind.Label => ".lbl",
+        _ => ".rpt"
     };
 
     public static string FilterFor(Kind kind) => kind switch
     {
-        Kind.Report => "ShouTech report design (*.strd)|*.strd",
-        Kind.Invoice => "ShouTech invoice design (*.stid)|*.stid",
-        Kind.Label => "ShouTech label design (*.stld)|*.stld",
-        _ => "ShouTech design (*.strd)|*.strd"
+        Kind.Report => "ShouTech report design (*.rpt)|*.rpt",
+        Kind.Invoice => "ShouTech invoice design (*.inv)|*.inv",
+        Kind.Label => "ShouTech label design (*.lbl)|*.lbl",
+        _ => "ShouTech design (*.rpt)|*.rpt"
     };
 
     /// <summary>File-dialog filter for one unified-designer target:

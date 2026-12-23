@@ -4,7 +4,7 @@
 // Named label designs per company (migration 117, label_designs):
 // label size, symbology (Code 128 / Code 39), module/bar sizes,
 // fonts, colors, visible elements. The JSON payload is also the
-// encrypted .stld file content. The designer window's local file
+// encrypted .lbl file content. The designer window's local file
 // (barcode-design.cfg) remains the working fallback.
 // ========================================================================
 
@@ -600,7 +600,7 @@ public static class LabelDesignRepo
     /// </summary>
     /// <summary>Ready barcode label designs shipped with the
     /// program (owner 2026-12-18): English names encoding window +
-    /// roll size, materialized as encrypted .stld files under
+    /// roll size, materialized as encrypted .lbl files under
     /// Settings/Designs/BARCODE_LABEL and listed in
     /// the Print dropdown and designer combo beside saved designs.
     /// Negative ids distinguish them from database designs; opening
@@ -638,12 +638,12 @@ public static class LabelDesignRepo
 
     /// <summary>Designs folder scheme (owner 2026-12-18):
     /// %LocalAppData%\ShouTech\ERP\Settings\Designs\&lt;TARGET_KEY&gt;\,
-    /// barcode designs under BARCODE_LABEL with .stld files.</summary>
+    /// barcode designs under BARCODE_LABEL with .lbl files.</summary>
     public static string ReadyDesignFolder => Path.Combine(
         AppPaths.Settings, "Designs", PrnTgts.BarcodeLabel.Key);
 
     /// <summary>Writes any missing ready designs as encrypted
-    /// per-type files (.stld). Existing files are never
+    /// per-type files (.lbl). Existing files are never
     /// overwritten, so a user's edited copy survives.</summary>
     public static void EnsureReadyDesignFiles(string? folder = null)
     {
@@ -668,7 +668,7 @@ public static class LabelDesignRepo
     }
 
     /// <summary>Ready entries: the shipped catalog plus any other
-    /// encrypted .stld design already seeded in the designs folder
+    /// encrypted .lbl design already seeded in the designs folder
     /// (for example barcodeLabelRoll), by English file name.</summary>
     public static IReadOnlyList<string> ReadyEntryNames()
     {

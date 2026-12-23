@@ -238,7 +238,17 @@ public sealed class RptDesT
         var extensions = PrnTgts.All.Select(t => t.Extension).ToList();
         Assert.Equal(extensions.Count,
             extensions.Distinct(StringComparer.OrdinalIgnoreCase).Count());
-        Assert.All(extensions, e => Assert.StartsWith(".st", e));
+        // Owner 2026-12-23: exactly three letters, special to
+        // the window type; derived targets too.
+        Assert.All(extensions, e =>
+        {
+            Assert.Equal(4, e.Length);
+            Assert.All(e.Skip(1), c => Assert.True(char.IsLetter(c)));
+        });
+        Assert.Equal(4, PrnTgts.ForWindow("SomeReportWin").Extension.Length);
+        Assert.Equal(4, PrnTgts.ForReport("SALES").Extension.Length);
+        Assert.Equal(4, DesignFileSvc.ExtensionFor(
+            DesignFileSvc.Kind.Report).Length);
         // Cards, vouchers, orders, statements, POS are covered.
         Assert.Contains(PrnTgts.ItemCard, PrnTgts.All);
         Assert.Contains(PrnTgts.ReceiptVoucher, PrnTgts.All);

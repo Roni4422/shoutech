@@ -112,13 +112,62 @@ public sealed class FamT
     public void CardHiddenSegments(string segment, bool expected)
         => Assert.Equal(expected, BaseWin.IsCardHiddenSegment(segment));
 
+    // Owner 2026-12-23: More replaced by Print in most windows;
+    // Print opens a small Print/Design/Close window; cards no
+    // print. Table properties only adds/removes columns.
+    [Theory]
+    [InlineData(false, true, false, true)]
+    [InlineData(true, true, false, false)]
+    [InlineData(false, false, false, false)]
+    [InlineData(false, true, true, false)]
+    public void MoreReplacedByPrintExceptCards(
+        bool card, bool hasDesign, bool closeOnly, bool expected)
+        => Assert.Equal(expected,
+            BaseWin.ShouldReplaceMoreWithPrint(card, hasDesign, closeOnly));
+
+    [Fact]
+    public void PrintDialogThreeButtonsAndTablePropertiesColumnsOnly()
+    {
+        Assert.Equal(new[] { "Print", "Design", "Close" },
+            BaseWin.PrintDialogButtons);
+        var root = FindRepoRoot();
+        var baseWin = File.ReadAllText(Path.Combine(
+            root, "app", "Views", "BaseWin.cs"));
+        Assert.Contains("ShowPrintOrDesignDialog", baseWin);
+        Assert.Contains("Common.PrintQuestion", baseWin);
+        Assert.Contains("HookPrintAndMoreButtons(buttons)", baseWin);
+        // No standalone Design button injection any more.
+        Assert.DoesNotContain(
+            "design.Click += (_, _) => OpenPrintDesigner();", baseWin);
+        foreach (var lang in new[] { "Ar", "En", "Fr", "Tr" })
+            Assert.Contains("\"PrintQuestion\"", File.ReadAllText(
+                Path.Combine(root, "app", "Resources", "Lang",
+                    lang + ".json")));
+        // Table properties only adds/removes columns: the chooser
+        // carries column items with visibility, nothing else.
+        var chooser = File.ReadAllText(Path.Combine(
+            root, "app", "Views", "ColChW.xaml.cs"));
+        Assert.Contains("Visible", chooser);
+        Assert.DoesNotContain("Print", chooser);
+        Assert.DoesNotContain("Export", chooser);
+        // Designer tidy: two field pairs, main bottom bar only,
+        // variables tree and preview tab present.
+        var designer = File.ReadAllText(Path.Combine(
+            root, "app", "Views", "PrnDesWin.cs"));
+        Assert.Contains("F2Ui.CreateFormGrid(2)", designer);
+        Assert.Contains("_varsTree", designer);
+        Assert.Contains("InvDesigner.Preview", designer);
+        Assert.DoesNotContain("_addTextButton, _addLineButton, _addAutoButton, _removeElButton,\n            _upElButton", designer);
+    }
+
     [Fact]
     public void ReportBarColumnsOverflowAndRefreshFallback()
     {
         var root = FindRepoRoot();
         var baseWin = File.ReadAllText(Path.Combine(root, "app", "Views", "BaseWin.cs"));
-        // Columns is an action button, so MinimizePanel overflows it
-        // into More; only Preview/Print/Close/More stay visible.
+        // Columns is an action button, so MinimizePanel overflows
+        // it onto Print's right-click menu (owner 2026-12-23: More
+        // replaced by Print); only Preview/Print/Close stay visible.
         Assert.DoesNotContain(
             "\"Common.First\" or \"Common.Last\" or \"Common.Columns\"",
             baseWin);

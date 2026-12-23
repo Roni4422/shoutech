@@ -222,51 +222,69 @@ public sealed class PrnDesWin : BaseWin
         _browseBgButton.Click += (_, _) => BrowseBackground();
         _clearBgButton.Click += (_, _) => { _backgroundBase64 = string.Empty; _background.Text = string.Empty; };
         _varsTree.MouseDoubleClick += (_, _) => AddSelectedVariable();
+        // Tidy bottom bar (owner 2026-12-23): only the designer's
+        // main actions; element tools live in the Elements tab.
         root.Children.Add(F2Ui.BottomBar(
             _saveButton, _openSurfaceButton, _exportButton, _importButton,
-            _addTextButton, _addLineButton, _addAutoButton, _removeElButton,
-            _upElButton, _downElButton, _browseBgButton, _clearBgButton, _closeButton));
+            _closeButton));
 
         var content = new Grid();
         content.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1.2, GridUnitType.Star) });
         content.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
 
-        var form = F2Ui.CreateFormGrid(1);
+        // Tidy aligned fields (owner 2026-12-23): two label+field
+        // pairs per row on the shared grid, grouped page setup /
+        // printer / labels / terms, labels beside fields, uniform
+        // compact heights from the central theme (24 Arabic / 22
+        // other), design choice at the top beside the target.
+        var form = F2Ui.CreateFormGrid(2);
         _target.SelectionChanged += async (_, _) => await LoadTargetAsync();
-        F2Ui.AddField(_labels, form, 0, 0, "PrnDes.Target", _target);
-        F2Ui.AddField(_labels, form, 1, 0, "PrnDes.Extension", _extension);
-        F2Ui.AddField(_labels, form, 2, 0, "PrnDes.Paper", _paper);
-        F2Ui.AddField(_labels, form, 3, 0, "PrnDes.PageWidthMm", _pageWidthMm);
-        F2Ui.AddField(_labels, form, 4, 0, "PrnDes.PageHeightMm", _pageHeightMm);
-        F2Ui.AddField(_labels, form, 5, 0, "PrnDes.Landscape", _landscape);
-        F2Ui.AddField(_labels, form, 6, 0, "PrnDes.MarginTopMm", _marginTopMm);
-        F2Ui.AddField(_labels, form, 7, 0, "PrnDes.MarginBottomMm", _marginBottomMm);
-        F2Ui.AddField(_labels, form, 8, 0, "PrnDes.MarginLeftMm", _marginLeftMm);
-        F2Ui.AddField(_labels, form, 9, 0, "PrnDes.MarginRightMm", _marginRightMm);
-        F2Ui.AddField(_labels, form, 10, 0, "PrnDes.ScalePercent", _scalePercent);
-        F2Ui.AddField(_labels, form, 11, 0, "PrnDes.Copies", _copies);
-        F2Ui.AddField(_labels, form, 12, 0, "PrnDes.RepeatHeader", _repeatHeader);
-        F2Ui.AddField(_labels, form, 13, 0, "PrnDes.RepeatFooter", _repeatFooter);
-        F2Ui.AddField(_labels, form, 14, 0, "PrnDes.PageNumbers", _pageNumbers);
-        F2Ui.AddField(_labels, form, 15, 0, "PrnDes.ThermalCut", _thermalCut);
-        F2Ui.AddField(_labels, form, 16, 0, "PrnDes.LabelColumns", _labelColumns);
-        F2Ui.AddField(_labels, form, 17, 0, "PrnDes.LabelGapMm", _labelGapMm);
-        F2Ui.AddField(_labels, form, 18, 0, "PrnDes.Printer", _printer);
-        F2Ui.AddField(_labels, form, 19, 0, "PrnDes.Collate", _collate);
-        F2Ui.AddField(_labels, form, 20, 0, "PrnDes.SeparateJobPerCopy", _separateJob);
-        F2Ui.AddField(_labels, form, 21, 0, "PrnDes.PrintCondition", _condition);
-        F2Ui.AddField(_labels, form, 22, 0, "PrnDes.PageType", _pageType);
-        F2Ui.AddField(_labels, form, 23, 0, "PrnDes.PageName", _pageName);
-        F2Ui.AddField(_labels, form, 24, 0, "PrnDes.Direction", _direction);
-        F2Ui.AddField(_labels, form, 25, 0, "PrnDes.RollPrinting", _rollPrinting);
-        F2Ui.AddField(_labels, form, 26, 0, "PrnDes.DesignHeightMm", _designHeightMm);
-        F2Ui.AddField(_labels, form, 27, 0, "PrnDes.WidthCm", _widthCm);
-        F2Ui.AddField(_labels, form, 28, 0, "PrnDes.HeightCm", _heightCm);
-        F2Ui.AddField(_labels, form, 29, 0, "PrnDes.BackgroundImage", _background);
-        F2Ui.AddField(_labels, form, 30, 0, "PrnDes.Terms", _terms);
-        F2Ui.AddField(_labels, form, 31, 0, "PrnDes.ExchangeReturnTerms", _exchangeTerms);
         _designChoice.SelectionChanged += (_, _) => OpenChosenDesign();
-        F2Ui.AddField(_labels, form, 32, 0, "PrintDesigner.ChooseDesign", _designChoice);
+        F2Ui.AddField(_labels, form, 0, 0, "PrnDes.Target", _target);
+        F2Ui.AddField(_labels, form, 0, 1, "PrintDesigner.ChooseDesign", _designChoice);
+        F2Ui.AddField(_labels, form, 1, 0, "PrnDes.Extension", _extension);
+        F2Ui.AddField(_labels, form, 1, 1, "PrnDes.Paper", _paper);
+        F2Ui.AddField(_labels, form, 2, 0, "PrnDes.PageWidthMm", _pageWidthMm);
+        F2Ui.AddField(_labels, form, 2, 1, "PrnDes.PageHeightMm", _pageHeightMm);
+        F2Ui.AddField(_labels, form, 3, 0, "PrnDes.WidthCm", _widthCm);
+        F2Ui.AddField(_labels, form, 3, 1, "PrnDes.HeightCm", _heightCm);
+        F2Ui.AddField(_labels, form, 4, 0, "PrnDes.Landscape", _landscape);
+        F2Ui.AddField(_labels, form, 4, 1, "PrnDes.Direction", _direction);
+        F2Ui.AddField(_labels, form, 5, 0, "PrnDes.MarginTopMm", _marginTopMm);
+        F2Ui.AddField(_labels, form, 5, 1, "PrnDes.MarginBottomMm", _marginBottomMm);
+        F2Ui.AddField(_labels, form, 6, 0, "PrnDes.MarginLeftMm", _marginLeftMm);
+        F2Ui.AddField(_labels, form, 6, 1, "PrnDes.MarginRightMm", _marginRightMm);
+        F2Ui.AddField(_labels, form, 7, 0, "PrnDes.ScalePercent", _scalePercent);
+        F2Ui.AddField(_labels, form, 7, 1, "PrnDes.Copies", _copies);
+        F2Ui.AddField(_labels, form, 8, 0, "PrnDes.Printer", _printer);
+        F2Ui.AddField(_labels, form, 8, 1, "PrnDes.PageType", _pageType);
+        F2Ui.AddField(_labels, form, 9, 0, "PrnDes.PageName", _pageName);
+        F2Ui.AddField(_labels, form, 9, 1, "PrnDes.PrintCondition", _condition);
+        F2Ui.AddField(_labels, form, 10, 0, "PrnDes.Collate", _collate);
+        F2Ui.AddField(_labels, form, 10, 1, "PrnDes.SeparateJobPerCopy", _separateJob);
+        F2Ui.AddField(_labels, form, 11, 0, "PrnDes.RepeatHeader", _repeatHeader);
+        F2Ui.AddField(_labels, form, 11, 1, "PrnDes.RepeatFooter", _repeatFooter);
+        F2Ui.AddField(_labels, form, 12, 0, "PrnDes.PageNumbers", _pageNumbers);
+        F2Ui.AddField(_labels, form, 12, 1, "PrnDes.ThermalCut", _thermalCut);
+        F2Ui.AddField(_labels, form, 13, 0, "PrnDes.LabelColumns", _labelColumns);
+        F2Ui.AddField(_labels, form, 13, 1, "PrnDes.LabelGapMm", _labelGapMm);
+        F2Ui.AddField(_labels, form, 14, 0, "PrnDes.RollPrinting", _rollPrinting);
+        F2Ui.AddField(_labels, form, 14, 1, "PrnDes.DesignHeightMm", _designHeightMm);
+        F2Ui.AddField(_labels, form, 15, 0, "PrnDes.BackgroundImage", _background, 2);
+        F2Ui.AddField(_labels, form, 16, 0, "PrnDes.Terms", _terms, 2);
+        F2Ui.AddField(_labels, form, 17, 0, "PrnDes.ExchangeReturnTerms", _exchangeTerms, 2);
+        // Live preview/summary as page setup changes.
+        foreach (var control in new Control[]
+                 {
+                     _paper, _pageWidthMm, _pageHeightMm, _landscape,
+                     _marginTopMm, _marginBottomMm, _marginLeftMm,
+                     _marginRightMm, _copies, _direction, _rollPrinting
+                 })
+            control.LostFocus += (_, _) =>
+            {
+                UpdateSummary();
+                RefreshReceiptPreview();
+            };
         var formScroll = new ScrollViewer
         {
             Content = form,
@@ -293,7 +311,19 @@ public sealed class PrnDesWin : BaseWin
         tabs.Items.Add(new TabItem { Header = T("PrnDes.TabSummary"), Content = _summary });
         tabs.Items.Add(new TabItem { Header = T("PrnDes.TabVariables"), Content = _varsTree });
         tabs.Items.Add(new TabItem { Header = T("PrnDes.TabTableInfo"), Content = _colsGrid });
-        tabs.Items.Add(new TabItem { Header = T("PrnDes.TabElements"), Content = _elementsGrid });
+        var elementsHost = new DockPanel();
+        var elementTools = new WrapPanel { Margin = new Thickness(0, 0, 0, 4) };
+        foreach (var tool in new[]
+                 {
+                     _addTextButton, _addLineButton, _addAutoButton,
+                     _removeElButton, _upElButton, _downElButton,
+                     _browseBgButton, _clearBgButton
+                 })
+            elementTools.Children.Add(tool);
+        DockPanel.SetDock(elementTools, Dock.Top);
+        elementsHost.Children.Add(elementTools);
+        elementsHost.Children.Add(_elementsGrid);
+        tabs.Items.Add(new TabItem { Header = T("PrnDes.TabElements"), Content = elementsHost });
         tabs.Items.Add(new TabItem { Header = T("InvDesigner.Preview"), Content = _previewHost });
         tabs.SelectionChanged += (_, _) => RefreshReceiptPreview();
         Grid.SetColumn(tabs, 1);

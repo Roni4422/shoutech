@@ -934,7 +934,7 @@ public sealed class CustomReportsWin : BaseWin
         }
     }
 
-    /// <summary>Exports the selected design as an encrypted .strd
+    /// <summary>Exports the selected design as an encrypted .rpt
     /// file (B0 mechanism) — readable only by ShouTech.</summary>
     private async Task ExportDesignAsync()
     {
@@ -969,7 +969,7 @@ public sealed class CustomReportsWin : BaseWin
         }
     }
 
-    /// <summary>Imports an encrypted .strd design as a NEW private
+    /// <summary>Imports an encrypted .rpt design as a NEW private
     /// design owned by the current user.</summary>
     private async Task ImportDesignAsync()
     {

@@ -259,7 +259,7 @@ namespace Kern.Tests
             var path = TempDesignPath(PrnTgts.BarcodeLabel.Extension);
             try
             {
-                Assert.Equal(".stld", PrnTgts.BarcodeLabel.Extension);
+                Assert.Equal(".lbl", PrnTgts.BarcodeLabel.Extension);
                 Assert.True(DesignFileSvc.ExportForTarget(path,
                     PrnTgts.BarcodeLabel, design.Name, design.ToJson()));
 
@@ -307,7 +307,7 @@ namespace Kern.Tests
                     PrnTgts.SalesInvoice, out _, out refusal));
                 Assert.Equal(DesignFileSvc.Refusal.WrongType, refusal);
 
-                // Invoice design renamed to .stld: still refused
+                // Invoice design renamed to .lbl: still refused
                 // (embedded target, not just the extension).
                 Assert.True(DesignFileSvc.ExportForTarget(renamed,
                     PrnTgts.SalesInvoice, "Invoice", "{\"v\":1}"));
@@ -423,7 +423,7 @@ namespace Kern.Tests
                 LabelDesignRepo.EnsureReadyDesignFiles(folder);
                 foreach (var design in LabelDesignRepo.ReadyDesigns)
                 {
-                    var path = Path.Combine(folder, design.Name + ".stld");
+                    var path = Path.Combine(folder, design.Name + ".lbl");
                     Assert.True(File.Exists(path), path);
                     Assert.DoesNotContain(design.Name,
                         Encoding.UTF8.GetString(File.ReadAllBytes(path)));
@@ -439,7 +439,7 @@ namespace Kern.Tests
                 var shipped = Path.Combine(FindRepoRoot(), "Designs", "BARCODE_LABEL");
                 foreach (var design in LabelDesignRepo.ReadyDesigns)
                 {
-                    var path = Path.Combine(shipped, design.Name + ".stld");
+                    var path = Path.Combine(shipped, design.Name + ".lbl");
                     Assert.True(File.Exists(path), path);
                     var payload = DesignFileSvc.ImportForTarget(path,
                         PrnTgts.BarcodeLabel, out var name);
@@ -448,7 +448,7 @@ namespace Kern.Tests
                         LabelDesign.FromJson(payload!)!.WidthMm);
                 }
                 // Existing files are never overwritten.
-                var first = Path.Combine(folder, "barcode25x38.stld");
+                var first = Path.Combine(folder, "barcode25x38.lbl");
                 File.WriteAllText(first, "user copy");
                 LabelDesignRepo.EnsureReadyDesignFiles(folder);
                 Assert.Equal("user copy", File.ReadAllText(first));

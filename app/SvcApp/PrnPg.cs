@@ -413,59 +413,59 @@ public sealed record PrnTgt(
 
 public static class PrnTgts
 {
-    public static PrnTgt SalesInvoice { get; } = new("SALES_INVOICE", DesignFileSvc.Kind.Invoice, ".stsi", "InvDesigner.KindSalesInvoice", "SALES_INVOICE");
-    public static PrnTgt PurchaseInvoice { get; } = new("PURCHASE_INVOICE", DesignFileSvc.Kind.Invoice, ".stpi", "InvDesigner.KindPurchaseInvoice", "PURCHASE_INVOICE");
-    public static PrnTgt SalesReturn { get; } = new("SALES_RETURN", DesignFileSvc.Kind.Invoice, ".stsr", "InvDesigner.KindSalesReturn", "SALES_RETURN");
-    public static PrnTgt PurchaseReturn { get; } = new("PURCHASE_RETURN", DesignFileSvc.Kind.Invoice, ".stpr", "InvDesigner.KindPurchaseReturn", "PURCHASE_RETURN");
-    public static PrnTgt StockEntry { get; } = new("STOCK_ENTRY", DesignFileSvc.Kind.Invoice, ".sten", "InvDesigner.KindStockEntry", "STOCK_ENTRY");
-    public static PrnTgt StockExit { get; } = new("STOCK_EXIT", DesignFileSvc.Kind.Invoice, ".stex", "InvDesigner.KindStockExit", "STOCK_EXIT");
-    public static PrnTgt JournalVoucher { get; } = new("JOURNAL_VOUCHER", DesignFileSvc.Kind.Invoice, ".stjv", "PrintDesigner.JournalVoucher");
-    public static PrnTgt CashVoucher { get; } = new("CASH_VOUCHER", DesignFileSvc.Kind.Invoice, ".stcv", "PrintDesigner.CashVoucher");
-    public static PrnTgt ChequeForm { get; } = new("CHEQUE_FORM", DesignFileSvc.Kind.Invoice, ".stch", "PrintDesigner.ChequeForm");
-    public static PrnTgt PosReceipt { get; } = new("POS_RECEIPT", DesignFileSvc.Kind.Invoice, ".stpor", "PrintDesigner.PosReceipt");
-    public static PrnTgt PosCashReport { get; } = new("POS_CASH_REPORT", DesignFileSvc.Kind.Report, ".stpcr", "PrintDesigner.PosCashReport");
-    public static PrnTgt PosPerformanceReport { get; } = new("POS_PERFORMANCE_REPORT", DesignFileSvc.Kind.Report, ".stppf", "PrintDesigner.PosPerformanceReport");
-    public static PrnTgt PosSessionReport { get; } = new("POS_SESSION_REPORT", DesignFileSvc.Kind.Report, ".stpss", "PrintDesigner.PosSessionReport");
-    public static PrnTgt CustomReport { get; } = new("CUSTOM_REPORT", DesignFileSvc.Kind.Report, ".strd", "PrintDesigner.CustomReport");
-    public static PrnTgt BarcodeLabel { get; } = new("BARCODE_LABEL", DesignFileSvc.Kind.Label, ".stld", "PrintDesigner.BarcodeLabel", null, "Label");
+    public static PrnTgt SalesInvoice { get; } = new("SALES_INVOICE", DesignFileSvc.Kind.Invoice, ".ssi", "InvDesigner.KindSalesInvoice", "SALES_INVOICE");
+    public static PrnTgt PurchaseInvoice { get; } = new("PURCHASE_INVOICE", DesignFileSvc.Kind.Invoice, ".psi", "InvDesigner.KindPurchaseInvoice", "PURCHASE_INVOICE");
+    public static PrnTgt SalesReturn { get; } = new("SALES_RETURN", DesignFileSvc.Kind.Invoice, ".ssr", "InvDesigner.KindSalesReturn", "SALES_RETURN");
+    public static PrnTgt PurchaseReturn { get; } = new("PURCHASE_RETURN", DesignFileSvc.Kind.Invoice, ".psr", "InvDesigner.KindPurchaseReturn", "PURCHASE_RETURN");
+    public static PrnTgt StockEntry { get; } = new("STOCK_ENTRY", DesignFileSvc.Kind.Invoice, ".sen", "InvDesigner.KindStockEntry", "STOCK_ENTRY");
+    public static PrnTgt StockExit { get; } = new("STOCK_EXIT", DesignFileSvc.Kind.Invoice, ".sxt", "InvDesigner.KindStockExit", "STOCK_EXIT");
+    public static PrnTgt JournalVoucher { get; } = new("JOURNAL_VOUCHER", DesignFileSvc.Kind.Invoice, ".jrn", "PrintDesigner.JournalVoucher");
+    public static PrnTgt CashVoucher { get; } = new("CASH_VOUCHER", DesignFileSvc.Kind.Invoice, ".csh", "PrintDesigner.CashVoucher");
+    public static PrnTgt ChequeForm { get; } = new("CHEQUE_FORM", DesignFileSvc.Kind.Invoice, ".chq", "PrintDesigner.ChequeForm");
+    public static PrnTgt PosReceipt { get; } = new("POS_RECEIPT", DesignFileSvc.Kind.Invoice, ".por", "PrintDesigner.PosReceipt");
+    public static PrnTgt PosCashReport { get; } = new("POS_CASH_REPORT", DesignFileSvc.Kind.Report, ".pcr", "PrintDesigner.PosCashReport");
+    public static PrnTgt PosPerformanceReport { get; } = new("POS_PERFORMANCE_REPORT", DesignFileSvc.Kind.Report, ".ppf", "PrintDesigner.PosPerformanceReport");
+    public static PrnTgt PosSessionReport { get; } = new("POS_SESSION_REPORT", DesignFileSvc.Kind.Report, ".pss", "PrintDesigner.PosSessionReport");
+    public static PrnTgt CustomReport { get; } = new("CUSTOM_REPORT", DesignFileSvc.Kind.Report, ".crp", "PrintDesigner.CustomReport");
+    public static PrnTgt BarcodeLabel { get; } = new("BARCODE_LABEL", DesignFileSvc.Kind.Label, ".lbl", "PrintDesigner.BarcodeLabel", null, "Label");
 
     // Every window TYPE designs its own printable form (owner
     // 2026-12-18): cards, vouchers, orders and statements each
     // carry their OWN extension, so a design file for one window
     // type is refused by every other type on import.
-    public static PrnTgt ItemCard { get; } = new("ITEM_CARD", DesignFileSvc.Kind.Report, ".stmat", "PrintDesigner.ItemCard", null, "Card");
-    public static PrnTgt CustomerCard { get; } = new("CUSTOMER_CARD", DesignFileSvc.Kind.Report, ".stcus", "PrintDesigner.CustomerCard", null, "Card");
-    public static PrnTgt SupplierCard { get; } = new("SUPPLIER_CARD", DesignFileSvc.Kind.Report, ".stsup", "PrintDesigner.SupplierCard", null, "Card");
-    public static PrnTgt AccountCard { get; } = new("ACCOUNT_CARD", DesignFileSvc.Kind.Report, ".stacc", "PrintDesigner.AccountCard", null, "Card");
-    public static PrnTgt WarehouseCard { get; } = new("WAREHOUSE_CARD", DesignFileSvc.Kind.Report, ".stwhc", "PrintDesigner.WarehouseCard", null, "Card");
-    public static PrnTgt ClassCard { get; } = new("CLASS_CARD", DesignFileSvc.Kind.Report, ".stcls", "PrintDesigner.ClassCard", null, "Card");
-    public static PrnTgt ItemsGroupCard { get; } = new("ITEMS_GROUP_CARD", DesignFileSvc.Kind.Report, ".stgrp", "PrintDesigner.ItemsGroupCard", null, "Card");
-    public static PrnTgt AssetCard { get; } = new("ASSET_CARD", DesignFileSvc.Kind.Report, ".stast", "PrintDesigner.AssetCard", null, "Card");
-    public static PrnTgt EmployeeCard { get; } = new("EMPLOYEE_CARD", DesignFileSvc.Kind.Report, ".stemp", "PrintDesigner.EmployeeCard", null, "Card");
-    public static PrnTgt CostCenterCard { get; } = new("COST_CENTER_CARD", DesignFileSvc.Kind.Report, ".stcct", "PrintDesigner.CostCenterCard", null, "Card");
-    public static PrnTgt BankCard { get; } = new("BANK_CARD", DesignFileSvc.Kind.Report, ".stbnk", "PrintDesigner.BankCard", null, "Card");
-    public static PrnTgt CurrencyCard { get; } = new("CURRENCY_CARD", DesignFileSvc.Kind.Report, ".stcur", "PrintDesigner.CurrencyCard", null, "Card");
-    public static PrnTgt RepCard { get; } = new("REP_CARD", DesignFileSvc.Kind.Report, ".strep", "PrintDesigner.RepCard", null, "Card");
-    public static PrnTgt ReceiptVoucher { get; } = new("RECEIPT_VOUCHER", DesignFileSvc.Kind.Invoice, ".strcv", "PrintDesigner.ReceiptVoucher", null, "Voucher");
-    public static PrnTgt PaymentVoucher { get; } = new("PAYMENT_VOUCHER", DesignFileSvc.Kind.Invoice, ".stpay", "PrintDesigner.PaymentVoucher", null, "Voucher");
-    public static PrnTgt SalesOrder { get; } = new("SALES_ORDER", DesignFileSvc.Kind.Invoice, ".stso", "PrintDesigner.SalesOrder", null, "Order");
-    public static PrnTgt PurchaseOrder { get; } = new("PURCHASE_ORDER", DesignFileSvc.Kind.Invoice, ".stpo", "PrintDesigner.PurchaseOrder", null, "Order");
-    public static PrnTgt Quotation { get; } = new("QUOTATION", DesignFileSvc.Kind.Invoice, ".stquo", "PrintDesigner.Quotation", null, "Order");
-    public static PrnTgt DeliveryNote { get; } = new("DELIVERY_NOTE", DesignFileSvc.Kind.Invoice, ".stdlv", "PrintDesigner.DeliveryNote", null, "Order");
-    public static PrnTgt GoodsReceipt { get; } = new("GOODS_RECEIPT", DesignFileSvc.Kind.Invoice, ".stgrn", "PrintDesigner.GoodsReceipt", null, "Order");
-    public static PrnTgt ManufacturingOrder { get; } = new("MANUFACTURING_ORDER", DesignFileSvc.Kind.Invoice, ".stmfg", "PrintDesigner.ManufacturingOrder", null, "Order");
-    public static PrnTgt StockTransfer { get; } = new("STOCK_TRANSFER", DesignFileSvc.Kind.Invoice, ".ststt", "PrintDesigner.StockTransfer", null, "Order");
-    public static PrnTgt Stocktaking { get; } = new("STOCKTAKING", DesignFileSvc.Kind.Report, ".ststk", "PrintDesigner.Stocktaking", null, "Report");
-    public static PrnTgt CustomerStatement { get; } = new("CUSTOMER_STATEMENT", DesignFileSvc.Kind.Report, ".stcst", "PrintDesigner.CustomerStatement", null, "Statement");
-    public static PrnTgt SupplierStatement { get; } = new("SUPPLIER_STATEMENT", DesignFileSvc.Kind.Report, ".stsst", "PrintDesigner.SupplierStatement", null, "Statement");
-    public static PrnTgt AccountStatement { get; } = new("ACCOUNT_STATEMENT", DesignFileSvc.Kind.Report, ".ststm", "PrintDesigner.AccountStatement", null, "Statement");
-    public static PrnTgt TrialBalance { get; } = new("TRIAL_BALANCE", DesignFileSvc.Kind.Report, ".sttb", "PrintDesigner.TrialBalance", null, "Report");
-    public static PrnTgt BalanceSheet { get; } = new("BALANCE_SHEET", DesignFileSvc.Kind.Report, ".stbs", "PrintDesigner.BalanceSheet", null, "Report");
-    public static PrnTgt IncomeStatement { get; } = new("INCOME_STATEMENT", DesignFileSvc.Kind.Report, ".stis", "PrintDesigner.IncomeStatement", null, "Report");
-    public static PrnTgt TaxReport { get; } = new("TAX_REPORT", DesignFileSvc.Kind.Report, ".sttax", "PrintDesigner.TaxReport", null, "Report");
-    public static PrnTgt Payslip { get; } = new("PAYSLIP", DesignFileSvc.Kind.Report, ".stpsl", "PrintDesigner.Payslip", null, "Card");
-    public static PrnTgt PriceList { get; } = new("PRICE_LIST", DesignFileSvc.Kind.Report, ".stprl", "PrintDesigner.PriceList", null, "Report");
-    public static PrnTgt PosInvoice { get; } = new("POS_INVOICE", DesignFileSvc.Kind.Invoice, ".stpos", "PrintDesigner.PosInvoice", null, "Invoice");
+    public static PrnTgt ItemCard { get; } = new("ITEM_CARD", DesignFileSvc.Kind.Report, ".itm", "PrintDesigner.ItemCard", null, "Card");
+    public static PrnTgt CustomerCard { get; } = new("CUSTOMER_CARD", DesignFileSvc.Kind.Report, ".cus", "PrintDesigner.CustomerCard", null, "Card");
+    public static PrnTgt SupplierCard { get; } = new("SUPPLIER_CARD", DesignFileSvc.Kind.Report, ".sup", "PrintDesigner.SupplierCard", null, "Card");
+    public static PrnTgt AccountCard { get; } = new("ACCOUNT_CARD", DesignFileSvc.Kind.Report, ".acc", "PrintDesigner.AccountCard", null, "Card");
+    public static PrnTgt WarehouseCard { get; } = new("WAREHOUSE_CARD", DesignFileSvc.Kind.Report, ".whc", "PrintDesigner.WarehouseCard", null, "Card");
+    public static PrnTgt ClassCard { get; } = new("CLASS_CARD", DesignFileSvc.Kind.Report, ".cls", "PrintDesigner.ClassCard", null, "Card");
+    public static PrnTgt ItemsGroupCard { get; } = new("ITEMS_GROUP_CARD", DesignFileSvc.Kind.Report, ".grp", "PrintDesigner.ItemsGroupCard", null, "Card");
+    public static PrnTgt AssetCard { get; } = new("ASSET_CARD", DesignFileSvc.Kind.Report, ".ast", "PrintDesigner.AssetCard", null, "Card");
+    public static PrnTgt EmployeeCard { get; } = new("EMPLOYEE_CARD", DesignFileSvc.Kind.Report, ".emp", "PrintDesigner.EmployeeCard", null, "Card");
+    public static PrnTgt CostCenterCard { get; } = new("COST_CENTER_CARD", DesignFileSvc.Kind.Report, ".cct", "PrintDesigner.CostCenterCard", null, "Card");
+    public static PrnTgt BankCard { get; } = new("BANK_CARD", DesignFileSvc.Kind.Report, ".bnk", "PrintDesigner.BankCard", null, "Card");
+    public static PrnTgt CurrencyCard { get; } = new("CURRENCY_CARD", DesignFileSvc.Kind.Report, ".cur", "PrintDesigner.CurrencyCard", null, "Card");
+    public static PrnTgt RepCard { get; } = new("REP_CARD", DesignFileSvc.Kind.Report, ".rep", "PrintDesigner.RepCard", null, "Card");
+    public static PrnTgt ReceiptVoucher { get; } = new("RECEIPT_VOUCHER", DesignFileSvc.Kind.Invoice, ".rcv", "PrintDesigner.ReceiptVoucher", null, "Voucher");
+    public static PrnTgt PaymentVoucher { get; } = new("PAYMENT_VOUCHER", DesignFileSvc.Kind.Invoice, ".pay", "PrintDesigner.PaymentVoucher", null, "Voucher");
+    public static PrnTgt SalesOrder { get; } = new("SALES_ORDER", DesignFileSvc.Kind.Invoice, ".sor", "PrintDesigner.SalesOrder", null, "Order");
+    public static PrnTgt PurchaseOrder { get; } = new("PURCHASE_ORDER", DesignFileSvc.Kind.Invoice, ".puo", "PrintDesigner.PurchaseOrder", null, "Order");
+    public static PrnTgt Quotation { get; } = new("QUOTATION", DesignFileSvc.Kind.Invoice, ".quo", "PrintDesigner.Quotation", null, "Order");
+    public static PrnTgt DeliveryNote { get; } = new("DELIVERY_NOTE", DesignFileSvc.Kind.Invoice, ".dlv", "PrintDesigner.DeliveryNote", null, "Order");
+    public static PrnTgt GoodsReceipt { get; } = new("GOODS_RECEIPT", DesignFileSvc.Kind.Invoice, ".grn", "PrintDesigner.GoodsReceipt", null, "Order");
+    public static PrnTgt ManufacturingOrder { get; } = new("MANUFACTURING_ORDER", DesignFileSvc.Kind.Invoice, ".mfg", "PrintDesigner.ManufacturingOrder", null, "Order");
+    public static PrnTgt StockTransfer { get; } = new("STOCK_TRANSFER", DesignFileSvc.Kind.Invoice, ".stt", "PrintDesigner.StockTransfer", null, "Order");
+    public static PrnTgt Stocktaking { get; } = new("STOCKTAKING", DesignFileSvc.Kind.Report, ".stk", "PrintDesigner.Stocktaking", null, "Report");
+    public static PrnTgt CustomerStatement { get; } = new("CUSTOMER_STATEMENT", DesignFileSvc.Kind.Report, ".cst", "PrintDesigner.CustomerStatement", null, "Statement");
+    public static PrnTgt SupplierStatement { get; } = new("SUPPLIER_STATEMENT", DesignFileSvc.Kind.Report, ".sst", "PrintDesigner.SupplierStatement", null, "Statement");
+    public static PrnTgt AccountStatement { get; } = new("ACCOUNT_STATEMENT", DesignFileSvc.Kind.Report, ".stm", "PrintDesigner.AccountStatement", null, "Statement");
+    public static PrnTgt TrialBalance { get; } = new("TRIAL_BALANCE", DesignFileSvc.Kind.Report, ".trb", "PrintDesigner.TrialBalance", null, "Report");
+    public static PrnTgt BalanceSheet { get; } = new("BALANCE_SHEET", DesignFileSvc.Kind.Report, ".bls", "PrintDesigner.BalanceSheet", null, "Report");
+    public static PrnTgt IncomeStatement { get; } = new("INCOME_STATEMENT", DesignFileSvc.Kind.Report, ".inc", "PrintDesigner.IncomeStatement", null, "Report");
+    public static PrnTgt TaxReport { get; } = new("TAX_REPORT", DesignFileSvc.Kind.Report, ".tax", "PrintDesigner.TaxReport", null, "Report");
+    public static PrnTgt Payslip { get; } = new("PAYSLIP", DesignFileSvc.Kind.Report, ".psl", "PrintDesigner.Payslip", null, "Card");
+    public static PrnTgt PriceList { get; } = new("PRICE_LIST", DesignFileSvc.Kind.Report, ".prl", "PrintDesigner.PriceList", null, "Report");
+    public static PrnTgt PosInvoice { get; } = new("POS_INVOICE", DesignFileSvc.Kind.Invoice, ".pos", "PrintDesigner.PosInvoice", null, "Invoice");
 
     public static IReadOnlyList<PrnTgt> All { get; } = new[]
     {
@@ -502,17 +502,35 @@ public static class PrnTgts
         _ => null
     };
 
+    /// <summary>Owner 2026-12-23: every design extension is
+    /// exactly three letters, special to its window type. Derived
+    /// targets encode their key hash in three letters; the embedded
+    /// target key inside the encrypted file still refuses another
+    /// window's design even if two derived codes ever collide.</summary>
+    internal static string ThreeLetterExtension(string key)
+    {
+        var hash = 5381;
+        foreach (var c in key.ToUpperInvariant())
+            hash = ((hash << 5) + hash) ^ c;
+        var value = (hash & 0x7FFFFFFF) % (26 * 26 * 26);
+        var chars = new char[3];
+        for (var i = 2; i >= 0; i--)
+        {
+            chars[i] = (char)('a' + value % 26);
+            value /= 26;
+        }
+        return "." + new string(chars);
+    }
+
     /// <summary>The target for one base report. The extension is
     /// derived from the report key so a design file for another
     /// report is refused by extension and by embedded target.</summary>
     public static PrnTgt ForReport(string? reportKey)
     {
         var key = string.IsNullOrWhiteSpace(reportKey) ? "CUSTOM_REPORT" : reportKey.Trim();
-        var code = new string(key.Where(char.IsLetterOrDigit).Take(10).ToArray()).ToLowerInvariant();
-        if (code.Length == 0)
-            code = "report";
         return new PrnTgt("REPORT:" + key.ToUpperInvariant(), DesignFileSvc.Kind.Report,
-            ".st" + code, "PrintDesigner.CustomReport");
+            ThreeLetterExtension("REPORT:" + key.ToUpperInvariant()),
+            "PrintDesigner.CustomReport");
     }
 
     /// <summary>Window class -> its design target. Every window
@@ -558,24 +576,9 @@ public static class PrnTgts
             ? "Window" : windowClassName.Trim();
         if (ByWindowClass.TryGetValue(name, out var mapped))
             return mapped;
-        var code = new string(name.Where(char.IsLetterOrDigit).Take(8).ToArray())
-            .ToLowerInvariant();
-        if (code.Length == 0)
-            code = "window";
-        var hash = 5381;
-        foreach (var c in name.ToUpperInvariant())
-            hash = ((hash << 5) + hash) ^ c;
-        var value = hash & 0xFFFFFF;
-        var suffixChars = new char[4];
-        for (var i = 3; i >= 0; i--)
-        {
-            var digit = value % 36;
-            suffixChars[i] = (char)(digit < 10 ? '0' + digit : 'a' + digit - 10);
-            value /= 36;
-        }
-        var suffix = new string(suffixChars);
         return new PrnTgt("WINDOW:" + name.ToUpperInvariant(),
-            DesignFileSvc.Kind.Report, ".st" + code + suffix,
+            DesignFileSvc.Kind.Report,
+            ThreeLetterExtension("WINDOW:" + name.ToUpperInvariant()),
             "PrintDesigner.WindowDesign", null, "Window");
     }
 }
