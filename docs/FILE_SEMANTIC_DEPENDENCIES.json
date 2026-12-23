@@ -1,12 +1,12 @@
 {
   "schema_version": 3,
-  "generated_from_commit": "d2fcbceecec23dc0d2d06c92aee66cdc5e66c165",
+  "generated_from_commit": "256ceec84e673032030d8f4d1cbfb37fc43da457",
   "analyzer": "Roslyn C# semantic symbol binding, WPF XAML class/resource/source references, and local C/C\u002B\u002B include resolution",
   "scope": {
-    "csharp_files": 578,
+    "csharp_files": 579,
     "xaml_files": 30,
     "native_files": 25,
-    "resolved_symbol_nodes": 732464,
+    "resolved_symbol_nodes": 733295,
     "csharp_files_included": "All tracked C# source files across the repository, including app/, src/, tests/, tools/, svc/, dev/ and root entry points. Historical archive snapshots and generated build output are excluded.",
     "limitation": "Best-effort cross-project Roslyn binding plus local C/C\u002B\u002B include resolution. Unresolved external/package/WPF symbols, project-specific build constants, conditional includes and compiler include paths may prevent some bindings. Reflection, runtime DI registration, generated code, dynamic resource keys and runtime-composed paths may be absent."
   },
@@ -53,6 +53,7 @@
       "app/Rptng/LabelDesignRenderer.cs",
       "app/SvcApp/AppHost.cs",
       "app/SvcApp/ErrorCatalog.cs",
+      "app/SvcApp/PrintSetSvc.cs",
       "app/SvcApp/PrnPg.cs",
       "src/Dom/ErrorCodes.cs"
     ],
@@ -659,6 +660,7 @@
       "app/SvcApp/Localization.cs",
       "app/SvcApp/NumWords.cs",
       "app/SvcApp/PdfWrt.cs",
+      "app/SvcApp/PosTermRepo.cs",
       "app/SvcApp/PrintSetSvc.cs",
       "app/SvcApp/PrnPg.cs",
       "app/UsrPref.cs",
@@ -1941,6 +1943,7 @@
       "app/Views/AppState.cs"
     ],
     "app/Views/DatWin.xaml.cs": [
+      "App.xaml.cs",
       "app/Rptng/ReportModels.cs",
       "app/SvcApp/AppHost.cs",
       "app/SvcApp/Auth.cs",
@@ -2760,6 +2763,7 @@
       "app/SvcApp/InvPrn.cs",
       "app/SvcApp/Localization.cs",
       "app/SvcApp/PosPosting.cs",
+      "app/SvcApp/PosTermRepo.cs",
       "app/SvcApp/VisuId.cs",
       "app/Views/BaseWin.cs",
       "app/Views/F2WinUi.cs",
@@ -2835,6 +2839,7 @@
       "app/GrdTbB.cs",
       "app/SvcApp/Accounting.cs",
       "app/SvcApp/AppHost.cs",
+      "app/SvcApp/CshDrS.cs",
       "app/SvcApp/DlgSvc.cs",
       "app/SvcApp/ErrorCatalog.cs",
       "app/SvcApp/Inventory.cs",
@@ -2889,6 +2894,7 @@
       "app/Views/MatCard.xaml.cs",
       "app/Views/MatMoveWin.cs",
       "app/Views/PickWin.cs",
+      "app/Views/PosCdW.cs",
       "app/Views/PosCoW.cs",
       "app/Views/PosReturnWin.cs",
       "app/Views/PosSalesWin.cs",
@@ -6116,6 +6122,7 @@
       "app/Views/CrmOppWin.cs",
       "app/Views/CshWin.cs",
       "app/Views/CstCard.cs",
+      "app/Views/DatWin.xaml.cs",
       "app/Views/GrpMgW.cs",
       "app/Views/InvoiceWin.cs",
       "app/Views/JrnWin.cs",
@@ -6935,6 +6942,7 @@
       "app/SvcApp/PrefReset.cs",
       "app/Views/CashDrawer.cs",
       "app/Views/OptWin.cs",
+      "app/Views/PosTermWin.cs",
       "app/Views/PosWin.cs",
       "app/Views/PrnDesWin.cs"
     ],
@@ -7846,7 +7854,9 @@
     ],
     "app/SvcApp/PosTermRepo.cs": [
       "app/SvcApp/Auth.cs",
+      "app/SvcApp/InvPrn.cs",
       "app/Views/ChgPwW.cs",
+      "app/Views/PosCoW.cs",
       "app/Views/PosReturnWin.cs",
       "app/Views/PosSeW.cs",
       "app/Views/PosTermWin.cs",
@@ -7865,6 +7875,7 @@
       "tools/Reset/Program.cs"
     ],
     "app/SvcApp/PrintSetSvc.cs": [
+      "app/Code128.cs",
       "app/SvcApp/InvPrn.cs",
       "app/SvcApp/XptServ.cs",
       "app/Views/BaseWin.cs",
@@ -9292,6 +9303,9 @@
       "app/Views/LookupSuggest.cs",
       "app/Views/PosWin.cs",
       "app/Views/WhsWin.xaml.cs"
+    ],
+    "app/Views/PosCdW.cs": [
+      "app/Views/PosWin.cs"
     ],
     "app/Views/PosCoW.cs": [
       "app/Views/InvPayWin.cs",
