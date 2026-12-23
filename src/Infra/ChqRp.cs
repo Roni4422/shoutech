@@ -20,7 +20,8 @@ public sealed class ChequeRepository : IChequeRepository
         "id, direction, cheque_no, bank_name, branch_name, drawer_name, party_account_code, party_name, " +
         "amount, currency_code, exchange_rate, issue_date, due_date, status, portfolio_account_code, " +
         "deposit_bank_account_code, deposit_date, clearance_date, endorsed_to_account_code, bounce_date, " +
-        "bounce_reason, fees_amount, journal_entry_id, notes, batch_doc_no, cancel_reason";
+        "bounce_reason, fees_amount, journal_entry_id, notes, batch_doc_no, cancel_reason, " +
+        "party_kind, party_id, party_code, endorsed_party_id, endorsed_party_code";
 
     private readonly string _provider;
     private readonly string _connectionString;
@@ -75,7 +76,13 @@ public sealed class ChequeRepository : IChequeRepository
         return await reader.ReadAsync(cancellationToken).ConfigureAwait(false) ? ReadCheque(reader) : null;
     }
 
-    public async Task InsertBatchAsync(string companyId, IReadOnlyList<Cheque> cheques, string userId, CancellationToken cancellationToken = default)
+    public Task InsertBatchAsync(string companyId, IReadOnlyList<Cheque> cheques, string userId, CancellationToken cancellationToken = default)
+        => SaveBatchCoreAsync(companyId, cheques, entries: null, userId, cancellationToken);
+
+    public Task SaveBatchAtomicAsync(string companyId, IReadOnlyList<Cheque> cheques, IReadOnlyList<GlDocumentRequest> entries, string userId, CancellationToken cancellationToken = default)
+        => SaveBatchCoreAsync(companyId, cheques, entries, userId, cancellationToken);
+
+    private async Task SaveBatchCoreAsync(string companyId, IReadOnlyList<Cheque> cheques, IReadOnlyList<GlDocumentRequest>? entries, string userId, CancellationToken cancellationToken)
     {
         RequireCompany(companyId);
         ArgumentNullException.ThrowIfNull(cheques);
@@ -96,8 +103,11 @@ public sealed class ChequeRepository : IChequeRepository
             PurchaseMatchPaymentGuard.EnsureChequePaymentsAllowed(
                 connection, transaction, _provider, companyId.Trim(), companyGuid,
                 outgoing);
-            foreach (var cheque in cheques)
+            if (entries is not null && entries.Count != cheques.Count)
+                throw new InvalidOperationException("Cheque batch entries must parallel the cheques.");
+            for (var i = 0; i < cheques.Count; i++)
             {
+                var cheque = cheques[i];
                 // Duplicate guard inside the transaction (the partial unique
                 // index ux_cheques_company_bank_drawer_no is the second line).
                 await using var dup = CreateCommand(connection, transaction,
@@ -110,10 +120,52 @@ public sealed class ChequeRepository : IChequeRepository
                     throw new InvalidOperationException(
                         $"Cheque '{cheque.ChequeNo.Trim()}' from drawer '{cheque.DrawerName}' at bank '{cheque.BankName.Trim()}' already exists for this company.");
 
+                // Party link resolution fails closed BEFORE any GL
+                // posts: an unknown party code never becomes free text.
+                ResolvePartyLink(connection, transaction, companyId.Trim(), cheque);
+                if (entries is not null)
+                {
+                    // ResolvePartyLink normalized blank currency to the
+                    // company base; the planned entry captured the raw
+                    // (possibly blank) code, so re-stamp it — otherwise
+                    // GlPosting would default the journal to SAR while
+                    // the party ledger carries the base currency.
+                    var entry = entries[i] with { CurrencyCode = cheque.CurrencyCode };
+                    var posted = GlPosting.PostInTransaction(
+                        connection, transaction, _provider, entry, userId);
+                    cheque.JournalEntryId = posted.JournalEntryId;
+                }
+                else if (!string.IsNullOrWhiteSpace(cheque.PartyCode) && cheque.JournalEntryId is null)
+                {
+                    throw new InvalidOperationException(
+                        $"Cheque '{cheque.ChequeNo.Trim()}' names party '{cheque.PartyCode}' but carries no journal entry; party settlement requires its GL entry.");
+                }
+
                 await using var insert = CreateCommand(connection, transaction,
-                    $"INSERT INTO cheques ({Columns}, company_id, created_by) VALUES (@id, @direction, @no, @bank, @branch, @drawer, @partyAcc, @partyName, @amount, @currency, @rate, @issue, @due, @status, @portfolio, @depositBank, @depositDate, @clearance, @endorsed, @bounceDate, @bounceReason, @fees, @journal, @notes, @batchDocNo, @cancelReason, @company, @user)");
+                    $"INSERT INTO cheques ({Columns}, company_id, created_by) VALUES (@id, @direction, @no, @bank, @branch, @drawer, @partyAcc, @partyName, @amount, @currency, @rate, @issue, @due, @status, @portfolio, @depositBank, @depositDate, @clearance, @endorsed, @bounceDate, @bounceReason, @fees, @journal, @notes, @batchDocNo, @cancelReason, @partyKind, @partyId, @partyCode, @endorsedPartyId, @endorsedPartyCode, @company, @user)");
                 Bind(insert, companyId, cheque, userId);
                 await insert.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
+
+                // Party settlement: subledger row + FIFO allocation in
+                // the same transaction as GL + cheque, so the invoice
+                // settles now and cannot settle again by cash.
+                if (cheque.PartyId is long partyId && cheque.JournalEntryId is Guid journalId)
+                {
+                    var kind = cheque.PartyKind!;
+                    var currency = ResolveCurrency(connection, transaction, companyId.Trim(), cheque.CurrencyCode);
+                    var (debit, credit) = PartyLedger.SettlementSides(kind, cheque.Amount);
+                    var ledgerId = PartyLedger.WriteEntry(
+                        connection, transaction, _provider, companyId.Trim(), kind, partyId,
+                        "CHQ", null, cheque.ChequeNo,
+                        FormatDate(cheque.IssueDate ?? DateOnly.FromDateTime(DateTime.Today)),
+                        debit, credit, currency,
+                        $"Cheque {cheque.ChequeNo} ({cheque.Direction})",
+                        journalId.ToString("D"), cheque.ExchangeRate);
+                    PartyLedger.AllocateFifo(
+                        connection, transaction, _provider, companyId.Trim(), kind, partyId,
+                        ledgerId, cheque.Amount, currency, userId,
+                        $"Cheque {cheque.ChequeNo} allocation");
+                }
             }
             await AuditTx.WriteAsync(connection, transaction, _provider, companyId, userId,
                 "CHEQUE_SAVE",
@@ -307,7 +359,7 @@ public sealed class ChequeRepository : IChequeRepository
         Add(command, "@partyAcc", (object?)NullIfBlank(cheque.PartyAccountCode) ?? DBNull.Value);
         Add(command, "@partyName", (object?)NullIfBlank(cheque.PartyName) ?? DBNull.Value);
         Add(command, "@amount", cheque.Amount);
-        Add(command, "@currency", string.IsNullOrWhiteSpace(cheque.CurrencyCode) ? "SAR" : cheque.CurrencyCode.Trim().ToUpperInvariant());
+        Add(command, "@currency", cheque.CurrencyCode.Trim().ToUpperInvariant());
         Add(command, "@rate", cheque.ExchangeRate <= 0 ? 1m : cheque.ExchangeRate);
         Add(command, "@issue", (object?)FormatDate(cheque.IssueDate) ?? DBNull.Value);
         Add(command, "@due", FormatDate(cheque.DueDate));
@@ -324,6 +376,11 @@ public sealed class ChequeRepository : IChequeRepository
         Add(command, "@notes", (object?)NullIfBlank(cheque.Notes) ?? DBNull.Value);
         Add(command, "@batchDocNo", (object?)NullIfBlank(cheque.BatchDocNo) ?? DBNull.Value);
         Add(command, "@cancelReason", (object?)NullIfBlank(cheque.CancelReason) ?? DBNull.Value);
+        Add(command, "@partyKind", (object?)NullIfBlank(cheque.PartyKind) ?? DBNull.Value);
+        Add(command, "@partyId", (object?)cheque.PartyId ?? DBNull.Value);
+        Add(command, "@partyCode", (object?)NullIfBlank(cheque.PartyCode) ?? DBNull.Value);
+        Add(command, "@endorsedPartyId", (object?)cheque.EndorsedPartyId ?? DBNull.Value);
+        Add(command, "@endorsedPartyCode", (object?)NullIfBlank(cheque.EndorsedPartyCode) ?? DBNull.Value);
         Add(command, "@user", userId);
     }
 
@@ -420,10 +477,21 @@ public sealed class ChequeRepository : IChequeRepository
                     throw new InvalidOperationException("Cheque could not be updated (missing, deleted, or status changed).");
             }
 
+            var reversedIssue = false;
             if (plan.ReverseEntryId is Guid reverseId)
-                GlPosting.ReverseInTransaction(connection, transaction, _provider, reverseId, userId, plan.ReversalDetails);
+            {
+                GlPosting.ReverseInTransaction(connection, transaction, _provider, reverseId, userId, plan.ReversalDetails, allowSettlementReversal: true);
+                reversedIssue = true;
+            }
+            var postedEntries = new List<(GlDocumentRequest Entry, Guid Id)>();
             foreach (var entry in plan.Entries)
-                GlPosting.PostInTransaction(connection, transaction, _provider, entry, userId);
+                postedEntries.Add((entry, GlPosting.PostInTransaction(connection, transaction, _provider, entry, userId).JournalEntryId));
+            // Party subledger mirrors the compensating/clawback/fee
+            // party legs; allocations reopen when the settlement itself
+            // is clawed back (not for fees, and not when the issue
+            // reversal already mirrored + released them).
+            MirrorPartyLegs(connection, transaction, companyId.Trim(), cheque,
+                postedEntries, releaseSettlement: !reversedIssue, userId);
 
             await AuditTx.WriteAsync(connection, transaction, _provider, companyId, userId,
                 "CHEQUE_BOUNCE",
@@ -541,6 +609,7 @@ public sealed class ChequeRepository : IChequeRepository
             await using (var update = CreateCommand(connection, transaction,
                 $"UPDATE cheques SET status = @status, deposit_bank_account_code = @depositBank, deposit_date = @depositDate, " +
                 $"clearance_date = @clearance, endorsed_to_account_code = @endorsed, cancel_reason = @cancelReason, " +
+                $"endorsed_party_id = @endorsedPartyId, endorsed_party_code = @endorsedPartyCode, " +
                 $"updated_by = @user, updated_at = {NowExpr} " +
                 $"WHERE company_id = @company AND id = @id AND status = @expected AND {NotDeleted}"))
             {
@@ -550,6 +619,8 @@ public sealed class ChequeRepository : IChequeRepository
                 Add(update, "@clearance", (object?)FormatDate(cheque.ClearanceDate) ?? DBNull.Value);
                 Add(update, "@endorsed", (object?)NullIfBlank(cheque.EndorsedToAccountCode) ?? DBNull.Value);
                 Add(update, "@cancelReason", (object?)NullIfBlank(cheque.CancelReason) ?? DBNull.Value);
+                Add(update, "@endorsedPartyId", (object?)cheque.EndorsedPartyId ?? DBNull.Value);
+                Add(update, "@endorsedPartyCode", (object?)NullIfBlank(cheque.EndorsedPartyCode) ?? DBNull.Value);
                 Add(update, "@user", userId);
                 Add(update, "@company", companyId.Trim());
                 Add(update, "@id", FormatGuid(cheque.Id));
@@ -560,7 +631,7 @@ public sealed class ChequeRepository : IChequeRepository
 
             if (clearanceEntryId is Guid clearId)
                 GlPosting.ReverseInTransaction(connection, transaction, _provider, clearId, userId,
-                    plan.ReversalDetails, plan.ReversalDate);
+                    plan.ReversalDetails, plan.ReversalDate, allowSettlementReversal: true);
 
             var postPlannedEntries = true;
             if (plan.ReverseEntryId is Guid reverseId)
@@ -576,16 +647,25 @@ public sealed class ChequeRepository : IChequeRepository
                 }
                 if (!shared)
                 {
-                    GlPosting.ReverseInTransaction(connection, transaction, _provider, reverseId, userId, plan.ReversalDetails);
+                    GlPosting.ReverseInTransaction(connection, transaction, _provider, reverseId, userId, plan.ReversalDetails, allowSettlementReversal: true);
                     // The reversal IS the GL effect; the planned
                     // entries are the shared-entry compensation and
                     // must not also post (that would double-count).
                     postPlannedEntries = !plan.ReverseOnlyIfUnshared;
                 }
             }
+            var postedEntries = new List<(GlDocumentRequest Entry, Guid Id)>();
             if (postPlannedEntries)
                 foreach (var entry in plan.Entries)
-                    GlPosting.PostInTransaction(connection, transaction, _provider, entry, userId);
+                    postedEntries.Add((entry, GlPosting.PostInTransaction(connection, transaction, _provider, entry, userId).JournalEntryId));
+            if (plan.TargetStatus == ChequeStatuses.Cancelled && postedEntries.Count > 0)
+                MirrorPartyLegs(connection, transaction, companyId.Trim(), cheque,
+                    postedEntries, releaseSettlement: true, userId);
+            if (plan.TargetStatus == ChequeStatuses.Endorsed
+                && !string.IsNullOrWhiteSpace(plan.EndorsedPartyCode)
+                && postedEntries.Count > 0)
+                SettleEndorsedSupplier(connection, transaction, companyId.Trim(), cheque,
+                    plan.EndorsedPartyCode!.Trim(), postedEntries[0], userId);
 
             await AuditTx.WriteAsync(connection, transaction, _provider, companyId, userId,
                 plan.AuditAction, plan.AuditDetails, cancellationToken).ConfigureAwait(false);
@@ -624,7 +704,7 @@ public sealed class ChequeRepository : IChequeRepository
         PartyAccountCode = ReadString(reader, 6),
         PartyName = ReadString(reader, 7),
         Amount = ReadDecimal(reader, 8),
-        CurrencyCode = ReadString(reader, 9) ?? "SAR",
+        CurrencyCode = ReadString(reader, 9) ?? string.Empty,
         ExchangeRate = ReadDecimal(reader, 10),
         IssueDate = ReadDate(reader, 11),
         DueDate = ReadDate(reader, 12) ?? DateOnly.FromDateTime(DateTime.Today),
@@ -640,7 +720,12 @@ public sealed class ChequeRepository : IChequeRepository
         JournalEntryId = Guid.TryParse(ReadString(reader, 22), out var j) ? j : null,
         Notes = ReadString(reader, 23),
         BatchDocNo = ReadString(reader, 24),
-        CancelReason = ReadString(reader, 25)
+        CancelReason = ReadString(reader, 25),
+        PartyKind = ReadString(reader, 26),
+        PartyId = reader.IsDBNull(27) ? null : Convert.ToInt64(reader.GetValue(27), CultureInfo.InvariantCulture),
+        PartyCode = ReadString(reader, 28),
+        EndorsedPartyId = reader.IsDBNull(29) ? null : Convert.ToInt64(reader.GetValue(29), CultureInfo.InvariantCulture),
+        EndorsedPartyCode = ReadString(reader, 30)
     };
 
     private static void RequireCompany(string companyId)
@@ -655,7 +740,7 @@ public sealed class ChequeRepository : IChequeRepository
 
     private DbConnection CreateConnection() => _provider == "SQLite"
         ? new SqliteConnection(_connectionString)
-        : new NpgsqlConnection(_connectionString);
+        : new GuardedPgConnection(_connectionString);
 
     private static DbCommand CreateCommand(DbConnection connection, DbTransaction? transaction, string sql)
     {
@@ -703,6 +788,143 @@ public sealed class ChequeRepository : IChequeRepository
             string s when s.Length >= 10 && DateOnly.TryParse(s[..10], CultureInfo.InvariantCulture, out var parsed) => parsed,
             _ => null
         };
+    }
+
+
+    /// <summary>Resolves the cheque's party code to the stable ledger id
+    /// inside the save transaction (kind C for IN, S for OUT) and
+    /// normalizes blank currency to the company base currency. Unknown
+    /// party codes fail closed; party-less cheques stay account-only.</summary>
+    private void ResolvePartyLink(DbConnection connection, DbTransaction transaction, string companyCode, Cheque cheque)
+    {
+        cheque.CurrencyCode = ResolveCurrency(connection, transaction, companyCode, cheque.CurrencyCode);
+        if (string.IsNullOrWhiteSpace(cheque.PartyCode))
+        {
+            cheque.PartyKind = null;
+            cheque.PartyId = null;
+            cheque.PartyCode = null;
+            return;
+        }
+        var kind = cheque.Direction == ChequeDirections.In ? "C" : "S";
+        if (!string.IsNullOrWhiteSpace(cheque.PartyKind)
+            && !string.Equals(cheque.PartyKind.Trim(), kind, StringComparison.OrdinalIgnoreCase))
+            throw new InvalidOperationException(
+                $"Cheque '{cheque.ChequeNo.Trim()}' party kind '{cheque.PartyKind}' does not match its {cheque.Direction} direction (expected '{kind}').");
+        var ledgerId = PartyLedger.ResolveLedgerId(
+            connection, transaction, _provider, companyCode, kind, cheque.PartyCode.Trim());
+        if (ledgerId is null)
+            throw new InvalidOperationException(
+                $"Cheque '{cheque.ChequeNo.Trim()}' party code '{cheque.PartyCode.Trim()}' was not found for this company.");
+        cheque.PartyKind = kind;
+        cheque.PartyId = ledgerId;
+        cheque.PartyCode = cheque.PartyCode.Trim();
+    }
+
+    private string ResolveCurrency(DbConnection connection, DbTransaction transaction, string companyCode, string? currencyCode)
+    {
+        if (!string.IsNullOrWhiteSpace(currencyCode))
+            return currencyCode.Trim().ToUpperInvariant();
+        using var command = CreateCommand(connection, transaction,
+            "SELECT currency_code FROM companies WHERE company_code = @company");
+        Add(command, "@company", companyCode.Trim());
+        var value = command.ExecuteScalar();
+        var baseCurrency = value is null or DBNull ? null : Convert.ToString(value, CultureInfo.InvariantCulture);
+        if (string.IsNullOrWhiteSpace(baseCurrency))
+            throw new InvalidOperationException(
+                "The cheque has no currency and the company base currency is not set.");
+        return baseCurrency.Trim().ToUpperInvariant();
+    }
+
+    /// <summary>Mirrors party-account legs of compensating/clawback/fee
+    /// entries into party_ledger (doc_kind CHQ, journal-linked). When
+    /// the settlement itself is clawed back (bounce/cancel without an
+    /// issue-entry reversal), allocations from the original CHQ row
+    /// are released first so invoices reopen. Fee legs mirror without
+    /// releasing. Party-less cheques write nothing.</summary>
+    private void MirrorPartyLegs(
+        DbConnection connection, DbTransaction transaction, string companyCode,
+        Cheque cheque, IReadOnlyList<(GlDocumentRequest Entry, Guid Id)> posted,
+        bool releaseSettlement, string userId)
+    {
+        if (cheque.PartyId is not long partyId || string.IsNullOrWhiteSpace(cheque.PartyKind))
+            return;
+        var partyAccount = cheque.PartyAccountCode?.Trim();
+        if (string.IsNullOrWhiteSpace(partyAccount))
+            return;
+        var currency = ResolveCurrency(connection, transaction, companyCode, cheque.CurrencyCode);
+        foreach (var (entry, entryId) in posted)
+        {
+            var isFee = string.Equals(entry.SourceDocType, ChequeSourceTypes.Fee, StringComparison.Ordinal);
+            foreach (var line in entry.Lines)
+            {
+                if (!string.Equals(line.AccountCode.Trim(), partyAccount, StringComparison.OrdinalIgnoreCase))
+                    continue;
+                if (releaseSettlement && !isFee)
+                    ReleaseOriginalSettlement(connection, transaction, companyCode, cheque, entryId, userId);
+                PartyLedger.WriteEntry(
+                    connection, transaction, _provider, companyCode, cheque.PartyKind!, partyId,
+                    "CHQ", null, cheque.ChequeNo,
+                    FormatDate(entry.EntryDate), line.Debit, line.Credit, currency,
+                    entry.Description, entryId.ToString("D"), entry.ExchangeRate);
+            }
+        }
+    }
+
+    private void ReleaseOriginalSettlement(
+        DbConnection connection, DbTransaction transaction, string companyCode,
+        Cheque cheque, Guid reversalJournalId, string userId)
+    {
+        if (cheque.JournalEntryId is not Guid issueId)
+            return;
+        using var command = CreateCommand(connection, transaction,
+            "SELECT ledger_id FROM party_ledger WHERE company_id = @company AND party_kind = @kind " +
+            "AND party_id = @party AND doc_kind = 'CHQ' AND journal_entry_id = @journal");
+        Add(command, "@company", companyCode.Trim());
+        Add(command, "@kind", cheque.PartyKind!);
+        Add(command, "@party", cheque.PartyId!.Value);
+        Add(command, "@journal", issueId.ToString("D"));
+        var value = command.ExecuteScalar();
+        if (value is null or DBNull)
+            return;
+        PartyLedger.ReleaseAllocationsForLedger(
+            connection, transaction, _provider, companyCode,
+            Convert.ToInt64(value, CultureInfo.InvariantCulture), reversalJournalId, userId);
+    }
+
+    /// <summary>Endorsement to an identified supplier settles that
+    /// supplier: party debit + FIFO allocation linked to the
+    /// CHQ-ENDORSE entry. The original customer settlement stands.</summary>
+    private void SettleEndorsedSupplier(
+        DbConnection connection, DbTransaction transaction, string companyCode,
+        Cheque cheque, string endorsedPartyCode,
+        (GlDocumentRequest Entry, Guid Id) posted, string userId)
+    {
+        var supplierId = PartyLedger.ResolveLedgerId(
+            connection, transaction, _provider, companyCode, "S", endorsedPartyCode);
+        if (supplierId is null)
+            throw new InvalidOperationException(
+                $"Endorsed party code '{endorsedPartyCode}' was not found for this company.");
+        cheque.EndorsedPartyId = supplierId;
+        cheque.EndorsedPartyCode = endorsedPartyCode;
+        using (var update = CreateCommand(connection, transaction,
+            $"UPDATE cheques SET endorsed_party_id = @partyId, endorsed_party_code = @partyCode WHERE company_id = @company AND id = @id AND {NotDeleted}"))
+        {
+            Add(update, "@partyId", supplierId.Value);
+            Add(update, "@partyCode", endorsedPartyCode);
+            Add(update, "@company", companyCode.Trim());
+            Add(update, "@id", FormatGuid(cheque.Id));
+            update.ExecuteNonQuery();
+        }
+        var currency = ResolveCurrency(connection, transaction, companyCode, cheque.CurrencyCode);
+        var ledgerId = PartyLedger.WriteEntry(
+            connection, transaction, _provider, companyCode, "S", supplierId.Value,
+            "CHQ", null, cheque.ChequeNo,
+            FormatDate(posted.Entry.EntryDate), cheque.Amount, 0m, currency,
+            $"Cheque {cheque.ChequeNo} endorsed", posted.Id.ToString("D"), posted.Entry.ExchangeRate);
+        PartyLedger.AllocateFifo(
+            connection, transaction, _provider, companyCode, "S", supplierId.Value,
+            ledgerId, cheque.Amount, currency, userId,
+            $"Cheque {cheque.ChequeNo} endorsement allocation");
     }
 
     private static string NormalizeProvider(string provider) => provider.Trim().ToLowerInvariant() switch

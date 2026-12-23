@@ -191,7 +191,7 @@ public static class StockValuationEngine
 
         var balance = LoadBalance(connection, transaction, isPg, stockCompany, warehouseId, itemId);
         var item = LoadItem(connection, transaction, isPg, stockCompany, itemId);
-        if (!item.IsStocked || item.IsService)
+        if (!ItemStockRule.IsStockable(item.IsStocked, item.IsService, item.ItemType))
             throw new InvalidOperationException("Landed costs can only revalue stocked inventory items.");
         long? layerId = null;
         decimal layerRemainingQty = 0m, originalQty, remainingQty, oldUnitCost;
@@ -468,8 +468,7 @@ public static class StockValuationEngine
         // and is refused with a cataloged error instead of creating
         // stock. A legacy row typed Service with inconsistent flags
         // is honored the same way.
-        if (!item.IsStocked || item.IsService
-            || string.Equals(item.ItemType, "Service", StringComparison.OrdinalIgnoreCase))
+        if (!ItemStockRule.IsStockable(item.IsStocked, item.IsService, item.ItemType))
             throw new AppError(ErrorCodes.ServiceItemNotStockable,
                 $"Item '{item.Code}' is a service / non-stock item and cannot move stock.",
                 item.Code);

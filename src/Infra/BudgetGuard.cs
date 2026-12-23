@@ -274,7 +274,7 @@ public static class BudgetGuard
         bool flagged;
         using (var account = GlPosting.CreateCommand(connection, transaction,
             $"""
-            SELECT account_id, COALESCE(budget, 0) FROM chart_of_accounts
+            SELECT account_id, COALESCE(budget, FALSE) FROM chart_of_accounts
             WHERE account_code = @code AND {notDeleted}
               AND (@coCode IS NULL OR company_id = @coGuid OR company_id = @coCode)
             ORDER BY account_code LIMIT 1
@@ -567,7 +567,7 @@ public static class BudgetGuard
         // a pre-unification database the column does not exist and no
         // account is flagged — the guard enforces nothing there.
         var hasBudgetFlag = PartyLedger.ColumnExists(connection, transaction, prov, "chart_of_accounts", "budget");
-        var flagExpr = hasBudgetFlag ? "COALESCE(a.budget, 0)" : "0";
+        var flagExpr = hasBudgetFlag ? "COALESCE(a.budget, FALSE)" : "0";
         var lines = new List<EntryLineRow>();
         using var command = GlPosting.CreateCommand(connection, transaction,
             $"""

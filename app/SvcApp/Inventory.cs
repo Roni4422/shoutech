@@ -225,7 +225,7 @@ public sealed class SqlInvRepo : IInvRepo
             ? throw new ArgumentException("A database connection string is required.", nameof(connectionString))
             : connectionString;
 
-    private NpgsqlConnection OpenConnection() => new(_connectionString);
+    private GuardedPgConnection OpenConnection() => new(_connectionString);
 
     public async Task<IReadOnlyList<InventoryItem>> GetItemsAsync(string? search, Guid companyId, CancellationToken ct)
     {
@@ -1008,7 +1008,7 @@ internal static class MatRepo
                    OR CAST(m.is_stocked AS TEXT) IN ('1', 'true', 'True'))
               AND (m.is_service IS NULL
                    OR CAST(m.is_service AS TEXT) IN ('0', 'false', 'False'))
-              AND LOWER(COALESCE(m.item_type, '')) <> 'service'
+              AND LOWER(COALESCE(m.item_type, '')) NOT IN ('service', 'nonstock', 'non-stock', 'non_stock')
             ORDER BY m.code;
             """;
         if (DatabaseRuntime.IsPostgreSql())
@@ -1375,8 +1375,8 @@ internal static class MatRepo
         using var connection = Open(cs);
         using var command = connection.CreateCommand();
         command.CommandText = excludeId is null
-            ? "SELECT COUNT(1) FROM items WHERE company_id=$company AND code=$code AND is_deleted=0"
-            : "SELECT COUNT(1) FROM items WHERE company_id=$company AND code=$code AND item_id<>$id AND is_deleted=0";
+            ? "SELECT COUNT(1) FROM items WHERE company_id=$company AND code=$code AND is_deleted=FALSE"
+            : "SELECT COUNT(1) FROM items WHERE company_id=$company AND code=$code AND item_id<>$id AND is_deleted=FALSE";
         Add(command, "$company", AppState.CurrentCompanyCode ?? string.Empty);
         Add(command, "$code", code.Trim());
         if (excludeId is not null) Add(command, "$id", excludeId.Value);
@@ -1485,7 +1485,7 @@ internal static class MatRepo
         using var command = connection.CreateCommand();
         command.CommandText = """
             SELECT unit1_barcode, unit2_barcode, unit3_barcode, unit4_barcode, unit5_barcode
-            FROM items WHERE company_id=$company AND is_deleted=0;
+            FROM items WHERE company_id=$company AND is_deleted=FALSE;
             """;
         Add(command, "$company", company);
         long max = 0;
@@ -1685,6 +1685,12 @@ internal static class MatRepo
     {
         RequireCardPermission(isNew ? PermCat.Inventory.ItemCreate : PermCat.Inventory.ItemUpdate,
             PermCat.Inventory.BarcodeGenerate);
+        // Service/non-stock rule at the one save choke point (card,
+        // import and every other writer): the three views are
+        // normalized together, so no path can persist a Service or
+        // NonStock item as stocked. Sellable/purchasable untouched.
+        (value.ItemType, value.IsService, value.IsStocked) =
+            ItemStockRule.Normalize(value.ItemType, value.IsService, value.IsStocked);
         var cs = DatabaseRuntime.GetConnectionString();
         if (string.IsNullOrWhiteSpace(cs)) throw new InvalidOperationException("No connection to the current company database.");
         // Replenishment levels (Al-Ameen: maximum not below minimum;
@@ -1715,7 +1721,7 @@ internal static class MatRepo
             dupCommand.Transaction = transaction;
             dupCommand.CommandText = """
                 SELECT COUNT(*) FROM items
-                WHERE company_id=$company AND is_deleted=0 AND name=$name
+                WHERE company_id=$company AND is_deleted=FALSE AND name=$name
                   AND ($id IS NULL OR item_id<>$id);
                 """;
             Add(dupCommand, "$company", AppState.CurrentCompanyCode ?? string.Empty);
@@ -1789,7 +1795,7 @@ internal static class MatRepo
             using (var oldGroupCommand = connection.CreateCommand())
             {
                 oldGroupCommand.Transaction = transaction;
-                oldGroupCommand.CommandText = "SELECT group_code FROM items WHERE company_id=$company AND item_id=$id AND COALESCE(is_deleted, 0)=0";
+                oldGroupCommand.CommandText = "SELECT group_code FROM items WHERE company_id=$company AND item_id=$id AND COALESCE(is_deleted, FALSE)=FALSE";
                 Add(oldGroupCommand, "$company", AppState.CurrentCompanyCode ?? string.Empty);
                 Add(oldGroupCommand, "$id", value.Id);
                 previousGroupCode = oldGroupCommand.ExecuteScalar()?.ToString();
@@ -1830,7 +1836,7 @@ internal static class MatRepo
             // last_purchase_cost, last_purchase_date) are deliberately
             // absent: the stock engine owns them, and binding the card's
             // load-time snapshot reverted any movement since load.
-            command.CommandText = "UPDATE items SET name=$name, short_name=$short_name, search_name=$search_name, alt_code=$alt_code, old_code=$old_code, supplier_code=$supplier_code, customer_code=$customer_code, manufacturer_code=$manufacturer_code, hs_code=$hs_code, gtin=$gtin, sku_external=$sku_external, pos_name=$pos_name, group_code=$group_code, class_code=$class_code, sub_class=$sub_class, brand=$brand, model=$model, color=$color, size_spec=$size_spec, grade=$grade, class1=$class1, class2=$class2, class3=$class3, class4=$class4, class5=$class5, product_line=$product_line, abc_class=$abc_class, season=$season, item_type=$item_type, status=$status, lifecycle_status=$lifecycle_status, make_or_buy=$make_or_buy, stock_stage=$stock_stage, is_stocked=$is_stocked, is_purchased=$is_purchased, is_sold=$is_sold, is_produced=$is_produced, is_service=$is_service, weight_net=$weight_net, weight_gross=$weight_gross, weight_unit=$weight_unit, volume=$volume, volume_unit=$volume_unit, length=$length, width=$width, height=$height, dim_unit=$dim_unit, area=$area, area_unit=$area_unit, pack_qty=$pack_qty, units_per_parcel=$units_per_parcel, origin_country=$origin_country, manufacturer=$manufacturer, brand_owner=$brand_owner, source=$source, warranty_months=$warranty_months, catalogue_ref=$catalogue_ref, web_url=$web_url, tags=$tags, unit1=$unit1, unit1_factor=$unit1_factor, unit1_barcode=$unit1_barcode, unit2=$unit2, unit2_factor=$unit2_factor, unit2_barcode=$unit2_barcode, unit3=$unit3, unit3_factor=$unit3_factor, unit3_barcode=$unit3_barcode, unit4=$unit4, unit4_factor=$unit4_factor, unit4_barcode=$unit4_barcode, unit5=$unit5, unit5_factor=$unit5_factor, unit5_barcode=$unit5_barcode, default_unit=$default_unit, purchase_unit=$purchase_unit, sales_unit=$sales_unit, cost_method=$cost_method, cost=$cost, standard_cost=$standard_cost, cost_currency=$cost_currency, overhead_pct=$overhead_pct, landed_cost=$landed_cost, price_retail=$price_retail, price_wholesale=$price_wholesale, price_special=$price_special, price_min=$price_min, price_list=$price_list, price_export=$price_export, price_distributor=$price_distributor, price_online=$price_online, price_currency=$price_currency, margin_target_pct=$margin_target_pct, discount_max_pct=$discount_max_pct, allow_invoice_disc=$allow_invoice_disc, price_includes_tax=$price_includes_tax, min_qty=$min_qty, max_qty=$max_qty, reorder_qty=$reorder_qty, safety_stock=$safety_stock, default_warehouse=$default_warehouse, shelf_bin=$shelf_bin, lead_time_days=$lead_time_days, lot_size=$lot_size, order_multiple=$order_multiple, economic_order_qty=$economic_order_qty, replenishment_method=$replenishment_method, has_expiry=$has_expiry, shelf_life_days=$shelf_life_days, alert_before_expiry_days=$alert_before_expiry_days, has_serial=$has_serial, has_batch=$has_batch, has_lot=$has_lot, track_location=$track_location, quality_check_required=$quality_check_required, is_taxable=$is_taxable, tax_rate=$tax_rate, tax_code=$tax_code, tax_account=$tax_account, tax_type=$tax_type, is_zero_rated=$is_zero_rated, acc_inventory=$acc_inventory, acc_sales=$acc_sales, acc_sales_return=$acc_sales_return, acc_cogs=$acc_cogs, acc_purchase=$acc_purchase, acc_purchase_return=$acc_purchase_return, acc_expense=$acc_expense, acc_wip=$acc_wip, allow_sale=$allow_sale, allow_purchase=$allow_purchase, allow_return=$allow_return, allow_negative=$allow_negative, commission_pct=$commission_pct, bonus_qty=$bonus_qty, bonus_item_code=$bonus_item_code, min_sale_qty=$min_sale_qty, max_sale_qty=$max_sale_qty, sales_blocked=$sales_blocked, image_path=$image_path, image_path2=$image_path2, attachment_path=$attachment_path, description=$description, notes=$notes, internal_notes=$internal_notes, spec_sheet=$spec_sheet, label_text=$label_text, units_json=$units_json, prices_json=$prices_json, attributes_json=$attributes_json, is_deleted=$is_deleted, updated_by=$updated_by, unit1_usage=$unit1_usage, unit2_usage=$unit2_usage, unit3_usage=$unit3_usage, unit4_usage=$unit4_usage, unit5_usage=$unit5_usage, price_cost=$price_cost, price_work=$price_work, price_supplier=$price_supplier, price_approved=$price_approved, updated_at=CURRENT_TIMESTAMP WHERE company_id=$company AND item_id=$id AND is_deleted=0";
+            command.CommandText = "UPDATE items SET name=$name, short_name=$short_name, search_name=$search_name, alt_code=$alt_code, old_code=$old_code, supplier_code=$supplier_code, customer_code=$customer_code, manufacturer_code=$manufacturer_code, hs_code=$hs_code, gtin=$gtin, sku_external=$sku_external, pos_name=$pos_name, group_code=$group_code, class_code=$class_code, sub_class=$sub_class, brand=$brand, model=$model, color=$color, size_spec=$size_spec, grade=$grade, class1=$class1, class2=$class2, class3=$class3, class4=$class4, class5=$class5, product_line=$product_line, abc_class=$abc_class, season=$season, item_type=$item_type, status=$status, lifecycle_status=$lifecycle_status, make_or_buy=$make_or_buy, stock_stage=$stock_stage, is_stocked=$is_stocked, is_purchased=$is_purchased, is_sold=$is_sold, is_produced=$is_produced, is_service=$is_service, weight_net=$weight_net, weight_gross=$weight_gross, weight_unit=$weight_unit, volume=$volume, volume_unit=$volume_unit, length=$length, width=$width, height=$height, dim_unit=$dim_unit, area=$area, area_unit=$area_unit, pack_qty=$pack_qty, units_per_parcel=$units_per_parcel, origin_country=$origin_country, manufacturer=$manufacturer, brand_owner=$brand_owner, source=$source, warranty_months=$warranty_months, catalogue_ref=$catalogue_ref, web_url=$web_url, tags=$tags, unit1=$unit1, unit1_factor=$unit1_factor, unit1_barcode=$unit1_barcode, unit2=$unit2, unit2_factor=$unit2_factor, unit2_barcode=$unit2_barcode, unit3=$unit3, unit3_factor=$unit3_factor, unit3_barcode=$unit3_barcode, unit4=$unit4, unit4_factor=$unit4_factor, unit4_barcode=$unit4_barcode, unit5=$unit5, unit5_factor=$unit5_factor, unit5_barcode=$unit5_barcode, default_unit=$default_unit, purchase_unit=$purchase_unit, sales_unit=$sales_unit, cost_method=$cost_method, cost=$cost, standard_cost=$standard_cost, cost_currency=$cost_currency, overhead_pct=$overhead_pct, landed_cost=$landed_cost, price_retail=$price_retail, price_wholesale=$price_wholesale, price_special=$price_special, price_min=$price_min, price_list=$price_list, price_export=$price_export, price_distributor=$price_distributor, price_online=$price_online, price_currency=$price_currency, margin_target_pct=$margin_target_pct, discount_max_pct=$discount_max_pct, allow_invoice_disc=$allow_invoice_disc, price_includes_tax=$price_includes_tax, min_qty=$min_qty, max_qty=$max_qty, reorder_qty=$reorder_qty, safety_stock=$safety_stock, default_warehouse=$default_warehouse, shelf_bin=$shelf_bin, lead_time_days=$lead_time_days, lot_size=$lot_size, order_multiple=$order_multiple, economic_order_qty=$economic_order_qty, replenishment_method=$replenishment_method, has_expiry=$has_expiry, shelf_life_days=$shelf_life_days, alert_before_expiry_days=$alert_before_expiry_days, has_serial=$has_serial, has_batch=$has_batch, has_lot=$has_lot, track_location=$track_location, quality_check_required=$quality_check_required, is_taxable=$is_taxable, tax_rate=$tax_rate, tax_code=$tax_code, tax_account=$tax_account, tax_type=$tax_type, is_zero_rated=$is_zero_rated, acc_inventory=$acc_inventory, acc_sales=$acc_sales, acc_sales_return=$acc_sales_return, acc_cogs=$acc_cogs, acc_purchase=$acc_purchase, acc_purchase_return=$acc_purchase_return, acc_expense=$acc_expense, acc_wip=$acc_wip, allow_sale=$allow_sale, allow_purchase=$allow_purchase, allow_return=$allow_return, allow_negative=$allow_negative, commission_pct=$commission_pct, bonus_qty=$bonus_qty, bonus_item_code=$bonus_item_code, min_sale_qty=$min_sale_qty, max_sale_qty=$max_sale_qty, sales_blocked=$sales_blocked, image_path=$image_path, image_path2=$image_path2, attachment_path=$attachment_path, description=$description, notes=$notes, internal_notes=$internal_notes, spec_sheet=$spec_sheet, label_text=$label_text, units_json=$units_json, prices_json=$prices_json, attributes_json=$attributes_json, is_deleted=$is_deleted, updated_by=$updated_by, unit1_usage=$unit1_usage, unit2_usage=$unit2_usage, unit3_usage=$unit3_usage, unit4_usage=$unit4_usage, unit5_usage=$unit5_usage, price_cost=$price_cost, price_work=$price_work, price_supplier=$price_supplier, price_approved=$price_approved, updated_at=CURRENT_TIMESTAMP WHERE company_id=$company AND item_id=$id AND is_deleted=FALSE";
             Bind(command, value);
             Add(command, "$id", value.Id);
             if (command.ExecuteNonQuery() != 1)
@@ -1973,8 +1979,8 @@ internal static class MatRepo
         using var command = connection.CreateCommand();
         command.Transaction = tx;
         command.CommandText = excludeId is null
-            ? "SELECT COUNT(1) FROM items WHERE company_id=$company AND code=$code AND is_deleted=0"
-            : "SELECT COUNT(1) FROM items WHERE company_id=$company AND code=$code AND item_id<>$id AND is_deleted=0";
+            ? "SELECT COUNT(1) FROM items WHERE company_id=$company AND code=$code AND is_deleted=FALSE"
+            : "SELECT COUNT(1) FROM items WHERE company_id=$company AND code=$code AND item_id<>$id AND is_deleted=FALSE";
         Add(command, "$company", AppState.CurrentCompanyCode ?? string.Empty);
         Add(command, "$code", code.Trim());
         if (excludeId is not null) Add(command, "$id", excludeId.Value);
@@ -2209,11 +2215,11 @@ internal static class MatRepo
         Add(command, "$lifecycle_status", v.LifecycleStatus);
         Add(command, "$make_or_buy", v.MakeOrBuy);
         Add(command, "$stock_stage", v.StockStage);
-        Add(command, "$is_stocked", v.IsStocked ? 1 : 0);
-        Add(command, "$is_purchased", v.IsPurchased ? 1 : 0);
-        Add(command, "$is_sold", v.IsSold ? 1 : 0);
-        Add(command, "$is_produced", v.IsProduced ? 1 : 0);
-        Add(command, "$is_service", v.IsService ? 1 : 0);
+        Add(command, "$is_stocked", v.IsStocked);
+        Add(command, "$is_purchased", v.IsPurchased);
+        Add(command, "$is_sold", v.IsSold);
+        Add(command, "$is_produced", v.IsProduced);
+        Add(command, "$is_service", v.IsService);
         Add(command, "$weight_net", v.WeightNet);
         Add(command, "$weight_gross", v.WeightGross);
         Add(command, "$weight_unit", (object?)v.WeightUnit ?? DBNull.Value);
@@ -2282,8 +2288,8 @@ internal static class MatRepo
         Add(command, "$price_currency", v.PriceCurrency);
         Add(command, "$margin_target_pct", v.MarginTargetPct);
         Add(command, "$discount_max_pct", v.DiscountMaxPct);
-        Add(command, "$allow_invoice_disc", v.AllowInvoiceDisc ? 1 : 0);
-        Add(command, "$price_includes_tax", v.PriceIncludesTax ? 1 : 0);
+        Add(command, "$allow_invoice_disc", v.AllowInvoiceDisc);
+        Add(command, "$price_includes_tax", v.PriceIncludesTax);
         Add(command, "$qty_on_hand", v.QtyOnHand);
         Add(command, "$min_qty", v.MinQty);
         Add(command, "$max_qty", v.MaxQty);
@@ -2296,20 +2302,20 @@ internal static class MatRepo
         Add(command, "$order_multiple", v.OrderMultiple);
         Add(command, "$economic_order_qty", v.EconomicOrderQty);
         Add(command, "$replenishment_method", v.ReplenishmentMethod);
-        Add(command, "$has_expiry", v.HasExpiry ? 1 : 0);
+        Add(command, "$has_expiry", v.HasExpiry);
         Add(command, "$shelf_life_days", v.ShelfLifeDays);
         Add(command, "$alert_before_expiry_days", v.AlertBeforeExpiryDays);
-        Add(command, "$has_serial", v.HasSerial ? 1 : 0);
-        Add(command, "$has_batch", v.HasBatch ? 1 : 0);
-        Add(command, "$has_lot", v.HasLot ? 1 : 0);
-        Add(command, "$track_location", v.TrackLocation ? 1 : 0);
-        Add(command, "$quality_check_required", v.QualityCheckRequired ? 1 : 0);
-        Add(command, "$is_taxable", v.IsTaxable ? 1 : 0);
+        Add(command, "$has_serial", v.HasSerial);
+        Add(command, "$has_batch", v.HasBatch);
+        Add(command, "$has_lot", v.HasLot);
+        Add(command, "$track_location", v.TrackLocation);
+        Add(command, "$quality_check_required", v.QualityCheckRequired);
+        Add(command, "$is_taxable", v.IsTaxable);
         Add(command, "$tax_rate", v.TaxRate);
         Add(command, "$tax_code", (object?)v.TaxCode ?? DBNull.Value);
         Add(command, "$tax_account", (object?)v.TaxAccount ?? DBNull.Value);
         Add(command, "$tax_type", (object?)v.TaxType ?? DBNull.Value);
-        Add(command, "$is_zero_rated", v.IsZeroRated ? 1 : 0);
+        Add(command, "$is_zero_rated", v.IsZeroRated);
         Add(command, "$acc_inventory", (object?)v.AccInventory ?? DBNull.Value);
         Add(command, "$acc_sales", (object?)v.AccSales ?? DBNull.Value);
         Add(command, "$acc_sales_return", (object?)v.AccSalesReturn ?? DBNull.Value);
@@ -2318,16 +2324,16 @@ internal static class MatRepo
         Add(command, "$acc_purchase_return", (object?)v.AccPurchaseReturn ?? DBNull.Value);
         Add(command, "$acc_expense", (object?)v.AccExpense ?? DBNull.Value);
         Add(command, "$acc_wip", (object?)v.AccWip ?? DBNull.Value);
-        Add(command, "$allow_sale", v.AllowSale ? 1 : 0);
-        Add(command, "$allow_purchase", v.AllowPurchase ? 1 : 0);
-        Add(command, "$allow_return", v.AllowReturn ? 1 : 0);
-        Add(command, "$allow_negative", v.AllowNegative ? 1 : 0);
+        Add(command, "$allow_sale", v.AllowSale);
+        Add(command, "$allow_purchase", v.AllowPurchase);
+        Add(command, "$allow_return", v.AllowReturn);
+        Add(command, "$allow_negative", v.AllowNegative);
         Add(command, "$commission_pct", v.CommissionPct);
         Add(command, "$bonus_qty", v.BonusQty);
         Add(command, "$bonus_item_code", (object?)v.BonusItemCode ?? DBNull.Value);
         Add(command, "$min_sale_qty", v.MinSaleQty);
         Add(command, "$max_sale_qty", v.MaxSaleQty);
-        Add(command, "$sales_blocked", v.SalesBlocked ? 1 : 0);
+        Add(command, "$sales_blocked", v.SalesBlocked);
         Add(command, "$image_path", (object?)v.ImagePath ?? DBNull.Value);
         Add(command, "$image_path2", (object?)v.ImagePath2 ?? DBNull.Value);
         Add(command, "$attachment_path", (object?)v.AttachmentPath ?? DBNull.Value);
@@ -2339,7 +2345,7 @@ internal static class MatRepo
         Add(command, "$units_json", v.UnitsJson);
         Add(command, "$prices_json", v.PricesJson);
         Add(command, "$attributes_json", v.AttributesJson);
-        Add(command, "$is_deleted", 0);
+        Add(command, "$is_deleted", false);
         Add(command, "$created_by", (object?)v.CreatedBy ?? DBNull.Value);
         Add(command, "$updated_by", (object?)v.UpdatedBy ?? DBNull.Value);
     }
@@ -2411,7 +2417,7 @@ internal static class MatRepo
     private static DbConnection Open(string connectionString)
     {
         DbConnection connection = DatabaseRuntime.IsPostgreSql()
-            ? new NpgsqlConnection(connectionString)
+            ? new GuardedPgConnection(connectionString)
             : new SqliteConnection(DatabaseRuntime.NormalizeSqliteConnectionString(connectionString));
         connection.Open();
         return connection;
@@ -2452,6 +2458,9 @@ internal static class MatRepo
 			: "SELECT COUNT(*) FROM pragma_table_info('item_groups') WHERE name = 'kind'";
 		if (Convert.ToInt32(kindCheck.ExecuteScalar() ?? 0, CultureInfo.InvariantCulture) == 0)
 		{
+			// Schema provisioning on a pre-192 database: must not
+			// break opening/viewing in read-only (slice E).
+			using var system = WriteGate.SystemScope("group kind schema provisioning");
 			using var addKind = conn.CreateCommand();
 			addKind.CommandText =
 				"ALTER TABLE item_groups ADD COLUMN kind TEXT NOT NULL DEFAULT 'class'";
@@ -2598,7 +2607,12 @@ internal static class MatRepo
 			var result = ReadActiveWarehouses(conn, company);
 
 			if (result.Count == 0)
+			{
+				// Seed provisioning for a company with no warehouse
+				// yet; viewing must not fail in read-only (slice E).
+				using var system = WriteGate.SystemScope("main warehouse seed");
 				result = InsertMainWarehouse(conn, company);
+			}
 
 			return result;
 		}
@@ -2668,7 +2682,7 @@ internal static class MatRepo
 			FROM warehouses
 			WHERE company_id = $co
 			  AND (is_deleted IS NULL OR CAST(is_deleted AS TEXT) IN ('0', 'false'))
-			  " + (activeOnly ? (DatabaseRuntime.IsPostgreSql() ? "AND is_active = TRUE" : "AND is_active = 1") : string.Empty) + @"
+			  " + (activeOnly ? "AND is_active = 1" : string.Empty) + @"
 			ORDER BY warehouse_id;";
 
 		Add(cmd, "$co", company);
@@ -3236,8 +3250,9 @@ internal static class MatRepo
 
 		using var conn = Open(cs);
 		using var cmd = conn.CreateCommand();
-		var activeValue = DatabaseRuntime.IsPostgreSql() ? "TRUE" : "1";
-		var notDeletedValue = DatabaseRuntime.IsPostgreSql() ? "FALSE" : "0";
+		// item_classes flag columns are INTEGER on both providers.
+		var activeValue = "1";
+		var notDeletedValue = "0";
 		cmd.CommandText = $@"
 			SELECT class_id, class_code, name
 			FROM item_classes
@@ -4070,12 +4085,12 @@ internal static class MatRepo
 			guard.CommandText = groupKind == "itemsGroup"
 				? """
 				SELECT (SELECT COUNT(*) FROM item_groups WHERE company_id = $co AND kind = 'itemsGroup' AND CAST(parent_code AS TEXT) = $code AND COALESCE(is_deleted, 0) = 0)
-				     + (SELECT COUNT(*) FROM items WHERE company_id = $co AND group_code = $code AND COALESCE(is_deleted, 0) = 0)
+				     + (SELECT COUNT(*) FROM items WHERE company_id = $co AND group_code = $code AND COALESCE(is_deleted, FALSE) = FALSE)
 				     + (SELECT COUNT(*) FROM item_group_items WHERE company_id = $co AND group_id = $id)
 				"""
 				: """
 				SELECT (SELECT COUNT(*) FROM item_groups WHERE company_id = $co AND kind = 'class' AND CAST(parent_code AS TEXT) = $code AND COALESCE(is_deleted, 0) = 0)
-				     + (SELECT COUNT(*) FROM items WHERE company_id = $co AND class_code = $code AND COALESCE(is_deleted, 0) = 0)
+				     + (SELECT COUNT(*) FROM items WHERE company_id = $co AND class_code = $code AND COALESCE(is_deleted, FALSE) = FALSE)
 				""";
 			Add(guard, "$co", companyCode);
 			Add(guard, "$code", groupCode);

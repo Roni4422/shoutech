@@ -114,6 +114,14 @@
                             MinWidth="{StaticResource ButtonMinWidth}"
                             Click="Drill_Click"
                             Style="{DynamicResource SecondaryButtonStyle}"/>
+                    <Button x:Name="btnExportKey" Content="Export recovery key" Margin="0,0,8,4"
+                            MinWidth="{StaticResource ButtonMinWidth}"
+                            Click="ExportKey_Click"
+                            Style="{DynamicResource SecondaryButtonStyle}"/>
+                    <Button x:Name="btnImportKey" Content="Import recovery key" Margin="0,0,8,4"
+                            MinWidth="{StaticResource ButtonMinWidth}"
+                            Click="ImportKey_Click"
+                            Style="{DynamicResource SecondaryButtonStyle}"/>
                     <Button x:Name="btnClose" Content="Close" Margin="0,0,0,4"
                             MinWidth="{StaticResource ButtonMinWidth}" IsCancel="True"
                             Click="Close_Click"

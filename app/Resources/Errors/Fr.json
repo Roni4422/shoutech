@@ -134,6 +134,18 @@
     "message": "Impossible de charger les autorisations de l'utilisateur connecté.",
     "hint": "Reconnectez-vous ; si le problème persiste, vérifiez la base de données de la société."
   },
+  "AUTH-2007": {
+    "code": "AUTH-2007",
+    "name": "PasswordNotUnique",
+    "message": "Ce mot de passe est déjà utilisé par un autre utilisateur actif.",
+    "hint": "Choisissez un autre mot de passe. Chaque utilisateur doit avoir un mot de passe unique pour que la connexion par mot de passe seul identifie le compte."
+  },
+  "AUTH-2008": {
+    "code": "AUTH-2008",
+    "name": "PasscodeAmbiguous",
+    "message": "Ce mot de passe correspond à plusieurs comptes actifs ; la connexion par mot de passe seul ne peut pas vous identifier.",
+    "hint": "Connectez-vous avec votre nom d’utilisateur, puis demandez à un administrateur de réinitialiser les mots de passe en double."
+  },
   "CO-3001": {
     "code": "CO-3001",
     "name": "CompanyRecordNotFound",
@@ -415,6 +427,18 @@
     "name": "PostingOwnedDatasetImportNotAllowed",
     "message": "Les données transactionnelles et les soldes ne peuvent pas être importés sous forme de package de jeu de données .stei à table unique, car cela contournerait les moteurs de comptabilisation.",
     "hint": "Importez un package .stei complet de la société, ou comptabilisez les documents dans ShouTech. Les packages à table unique sont réservés aux données de base."
+  },
+  "DATA-4008": {
+    "code": "DATA-4008",
+    "name": "BackupKeyUnreadable",
+    "message": "La clé de chiffrement des sauvegardes sur cet ordinateur est illisible. Elle n’a PAS été remplacée ; les sauvegardes existantes ne sont pas orphelines.",
+    "hint": "Importez la clé de récupération exportée (fenêtre Sauvegarde : Importer la clé de récupération) ou restaurez le profil Windows d’origine. Ne supprimez pas le fichier de clé."
+  },
+  "DATA-4009": {
+    "code": "DATA-4009",
+    "name": "BackupRecoveryKeyInvalid",
+    "message": "Le fichier de clé de récupération des sauvegardes n’a pas pu être importé.",
+    "hint": "Vérifiez le mot de passe de récupération et le fichier, puis réessayez. La clé actuelle n’a pas été modifiée."
   },
   "ACC-5018": {
     "code": "ACC-5018",
@@ -1437,6 +1461,12 @@
     "name": "BankStatementReopenReasonRequired",
     "message": "La réouverture du relevé bancaire '{0}' exige un motif enregistré.",
     "hint": "Indiquez pourquoi le relevé clôturé doit changer ; le motif est écrit dans le journal d'audit."
+  },
+  "ACC-5037": {
+    "code": "ACC-5037",
+    "name": "Annulation directe d'écriture de règlement bloquée",
+    "message": "L'écriture {0} est une écriture d'encaissement d'échéance ou de chèque et ne peut pas être annulée directement.",
+    "hint": "Annulez l'encaissement depuis la fenêtre des échéances, ou rejetez/annulez le chèque depuis la fenêtre des chèques."
   },
   "INV-6019": {
     "code": "INV-6019",

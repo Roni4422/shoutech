@@ -65,7 +65,7 @@ public static class SeqSvc
 
     private static DbConnection Open(string connectionString) =>
         DatabaseRuntime.IsPostgreSql()
-            ? new Npgsql.NpgsqlConnection(connectionString)
+            ? new GuardedPgConnection(connectionString)
             : new SqliteConnection(connectionString);
 
     private static void Add(DbCommand command, string name, object? value)

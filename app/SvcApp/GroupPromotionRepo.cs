@@ -95,7 +95,7 @@ public static class GroupPromotionRepo
             using (var groupCheck = connection.CreateCommand())
             {
                 groupCheck.Transaction = transaction;
-                var groupNotDeleted = DatabaseRuntime.IsPostgreSql() ? "is_deleted = FALSE" : "COALESCE(is_deleted, 0) = 0";
+                var groupNotDeleted = "COALESCE(is_deleted, 0) = 0"; // item_groups.is_deleted is INTEGER on both providers
                 groupCheck.CommandText = $"""
                     SELECT COUNT(*) FROM item_groups
                     WHERE company_id = @company AND group_id = @group AND kind = 'itemsGroup'
@@ -241,7 +241,7 @@ public static class GroupPromotionRepo
         if (string.IsNullOrWhiteSpace(cs))
             throw new InvalidOperationException("The active company database is not configured.");
         DbConnection connection = DatabaseRuntime.IsPostgreSql()
-            ? new NpgsqlConnection(cs)
+            ? new ShouTech.Infrastructure.GuardedPgConnection(cs)
             : new SqliteConnection(DatabaseRuntime.NormalizeSqliteConnectionString(cs));
         connection.Open();
         return connection;

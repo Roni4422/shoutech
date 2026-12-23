@@ -2357,7 +2357,7 @@ internal static class SteiSvc
     }
 
     private static DbConnection CreateConnection(string provider, string connectionString)
-        => DatabaseRuntime.IsSqlite(provider) ? new SqliteConnection(DatabaseRuntime.NormalizeSqliteConnectionString(connectionString)) : new NpgsqlConnection(connectionString);
+        => DatabaseRuntime.IsSqlite(provider) ? new SqliteConnection(DatabaseRuntime.NormalizeSqliteConnectionString(connectionString)) : new ShouTech.Infrastructure.GuardedPgConnection(connectionString);
 
     private static string GetDatabaseName(string provider)
     {
@@ -2760,10 +2760,28 @@ internal static class SteiSvc
 
     // ========== BackupKeyProvider.cs ==========
 
+    /// <summary>
+    /// Backup package key custody. The 32-byte package key lives in a
+    /// DPAPI (CurrentUser) protected file, so it is bound to one Windows
+    /// user on one machine. Two rules keep that from orphaning backups:
+    ///   1. An existing key file that cannot be read is NEVER silently
+    ///      replaced. Loading fails loud (DATA-4008) and the file is
+    ///      preserved untouched, because a fresh key would make every
+    ///      earlier backup — local and vendor-uploaded — undecryptable.
+    ///   2. The user can export a password-protected recovery key file
+    ///      (AES-256-GCM + PBKDF2, the STEI crypto) and import it on a
+    ///      new machine/user, which re-protects the same key under the
+    ///      new profile. Import never destroys an existing key: a
+    ///      corrupt key is preserved as a timestamped copy, and a
+    ///      different readable key is replaced only on explicit confirm.
+    /// The store core takes protect/unprotect delegates and paths so the
+    /// logic is testable without Windows DPAPI.
+    /// </summary>
     internal static class BackupKeyProvider
     {
         private static readonly object Sync = new();
         private static string? _cachedPassword;
+        private static bool _createdThisSession;
 
         private static string KeyFilePath
         {
@@ -2782,6 +2800,18 @@ internal static class SteiSvc
             Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData),
             "ShouTech", "sec", "bkpkey.dat");
 
+        // Marker written when the user exports a recovery key. Until it
+        // exists, backup creation warns that backups depend on this
+        // Windows profile alone.
+        private static string EscrowMarkerPath =>
+            Path.Combine(AppPaths.Settings, "bkpkey.escrowed");
+
+        private static byte[] Protect(byte[] raw) =>
+            ProtectedData.Protect(raw, null, DataProtectionScope.CurrentUser);
+
+        private static byte[] Unprotect(byte[] blob) =>
+            ProtectedData.Unprotect(blob, null, DataProtectionScope.CurrentUser);
+
         public static string GetPackagePassword()
         {
             if (_cachedPassword is not null)
@@ -2792,51 +2822,280 @@ internal static class SteiSvc
                 if (_cachedPassword is not null)
                     return _cachedPassword;
 
-                var path = KeyFilePath;
-                var readPath = File.Exists(path) ? path
-                    : File.Exists(LegacyKeyFilePath) ? LegacyKeyFilePath : path;
-                byte[] rawKey;
-
-                if (File.Exists(readPath))
-                {
-                    try
-                    {
-                        var protectedBlob = Convert.FromBase64String(File.ReadAllText(readPath).Trim());
-                        rawKey = ProtectedData.Unprotect(protectedBlob, null, DataProtectionScope.CurrentUser);
-                        if (rawKey.Length != 32)
-                            throw new InvalidDataException("Corrupted backup key item.");
-                    }
-                    catch (Exception ex) when (ex is CryptographicException or FormatException or InvalidDataException)
-                    {
-                        // Stored key item is unreadable/corrupt: report
-                        // it, then recover by generating a fresh key.
-                        AppHost.Errors.Report(ErrorCodes.NonFatalInternalFailure, ex, "Backup.GetPackagePassword");
-                        rawKey = GenerateAndStore(path);
-                    }
-                }
-                else
-                {
-                    rawKey = GenerateAndStore(path);
-                }
-
-                _cachedPassword = Convert.ToBase64String(rawKey);
-                CryptographicOperations.ZeroMemory(rawKey);
+                var (password, created) = BackupKeyStore.LoadOrCreate(
+                    KeyFilePath, LegacyKeyFilePath, Protect, Unprotect);
+                _createdThisSession = created;
+                _cachedPassword = password;
                 return _cachedPassword;
             }
         }
 
-        private static byte[] GenerateAndStore(string path)
+        /// <summary>True while no recovery key has been exported: every
+        /// backup then depends on this Windows profile surviving.</summary>
+        public static bool RecoveryExportPending =>
+            !File.Exists(EscrowMarkerPath);
+
+        /// <summary>True when this session minted the key (first backup
+        /// on this profile) — the moment to warn about escrow.</summary>
+        public static bool KeyCreatedThisSession => _createdThisSession;
+
+        /// <summary>Short non-secret fingerprint so the user can confirm
+        /// two machines hold the same key without seeing the key.</summary>
+        public static string KeyFingerprint() =>
+            BackupKeyStore.Fingerprint(GetPackagePassword());
+
+        public static void ExportRecoveryKey(string exportPath, string recoveryPassword)
         {
-            var rawKey = RandomNumberGenerator.GetBytes(32);
-            var protectedBlob = ProtectedData.Protect(rawKey, null, DataProtectionScope.CurrentUser);
+            lock (Sync)
+            {
+                var password = GetPackagePassword();
+                BackupKeyStore.ExportRecoveryKey(password, exportPath, recoveryPassword);
+                Directory.CreateDirectory(AppPaths.Settings);
+                File.WriteAllText(EscrowMarkerPath,
+                    DateTime.UtcNow.ToString("o", CultureInfo.InvariantCulture));
+            }
+        }
 
-          
+        /// <summary>Imports a recovery key. Returns false when a
+        /// different readable key already exists and
+        /// <paramref name="replaceDifferentKey"/> is false (nothing was
+        /// changed; the caller confirms with the user and retries).</summary>
+        public static bool ImportRecoveryKey(
+            string importPath, string recoveryPassword, bool replaceDifferentKey)
+        {
+            lock (Sync)
+            {
+                var imported = BackupKeyStore.ImportRecoveryKey(
+                    importPath, recoveryPassword, KeyFilePath, LegacyKeyFilePath,
+                    Protect, Unprotect, replaceDifferentKey);
+                if (!imported)
+                    return false;
+                _cachedPassword = null;
+                _createdThisSession = false;
+                // The imported key came from an escrow file, so escrow
+                // exists by construction.
+                Directory.CreateDirectory(AppPaths.Settings);
+                File.WriteAllText(EscrowMarkerPath,
+                    DateTime.UtcNow.ToString("o", CultureInfo.InvariantCulture));
+                return true;
+            }
+        }
+    }
+
+    /// <summary>Path/delegate-parameterized backup key store (testable
+    /// on any OS; production passes DPAPI protect/unprotect).</summary>
+    internal static class BackupKeyStore
+    {
+        public const int KeyLength = 32;
+        public const string RecoveryFormat = "ShouTechBackupRecoveryKey";
+        public const int MinRecoveryPasswordLength = 8;
+        private static readonly JsonSerializerOptions RecoveryJsonOptions =
+            new() { WriteIndented = true };
+
+        public static (string Password, bool Created) LoadOrCreate(
+            string keyPath, string? legacyKeyPath,
+            Func<byte[], byte[]> protect, Func<byte[], byte[]> unprotect)
+        {
+            var readPath = File.Exists(keyPath) ? keyPath
+                : legacyKeyPath is not null && File.Exists(legacyKeyPath)
+                    ? legacyKeyPath : null;
+            if (readPath is not null)
+            {
+                // Existing key: load it or fail loud. Replacing it
+                // would orphan every backup made under it.
+                var raw = ReadKeyFile(readPath, unprotect);
+                try { return (Convert.ToBase64String(raw), false); }
+                finally { CryptographicOperations.ZeroMemory(raw); }
+            }
+
+            var fresh = RandomNumberGenerator.GetBytes(KeyLength);
+            try
+            {
+                WriteKeyFile(keyPath, fresh, protect);
+                return (Convert.ToBase64String(fresh), true);
+            }
+            finally { CryptographicOperations.ZeroMemory(fresh); }
+        }
+
+        private static byte[] ReadKeyFile(string path, Func<byte[], byte[]> unprotect)
+        {
+            byte[] raw;
+            try
+            {
+                var blob = Convert.FromBase64String(File.ReadAllText(path).Trim());
+                raw = unprotect(blob);
+            }
+            catch (Exception ex) when (ex is CryptographicException or FormatException
+                                       or IOException or UnauthorizedAccessException)
+            {
+                throw new AppError(ErrorCodes.BackupKeyUnreadable,
+                    "The backup encryption key on this computer could not be read. " +
+                    "It was NOT replaced, so existing backups are not orphaned. " +
+                    "Import the exported backup recovery key, or restore the " +
+                    "original Windows user profile. Do not delete the key file.",
+                    ex);
+            }
+            if (raw.Length != KeyLength)
+            {
+                CryptographicOperations.ZeroMemory(raw);
+                throw new AppError(ErrorCodes.BackupKeyUnreadable,
+                    "The backup encryption key on this computer is damaged. " +
+                    "It was NOT replaced, so existing backups are not orphaned. " +
+                    "Import the exported backup recovery key.");
+            }
+            return raw;
+        }
+
+        private static void WriteKeyFile(
+            string path, byte[] rawKey, Func<byte[], byte[]> protect)
+        {
+            var directory = Path.GetDirectoryName(path);
+            if (!string.IsNullOrEmpty(directory))
+                Directory.CreateDirectory(directory);
             var tmp = path + ".tmp";
-            File.WriteAllText(tmp, Convert.ToBase64String(protectedBlob));
+            File.WriteAllText(tmp, Convert.ToBase64String(protect(rawKey)));
             File.Move(tmp, path, overwrite: true);
+            try { File.SetAttributes(path, FileAttributes.Hidden); }
+            catch (Exception ex)
+            {
+                AppHost.Logging?.LogError("BackupKeyProvider",
+                    "Failed to mark the backup key file hidden", ex);
+            }
+        }
 
-            try { File.SetAttributes(path, FileAttributes.Hidden); } catch (Exception ex) { AppHost.Logging?.LogError("BackupKeyProvider", "Failed to mark the backup key file hidden", ex); }
-            return rawKey;
+        public static string Fingerprint(string packagePassword)
+        {
+            var raw = Convert.FromBase64String(packagePassword);
+            try
+            {
+                var hash = SHA256.HashData(raw);
+                return Convert.ToHexString(hash, 0, 4);
+            }
+            finally { CryptographicOperations.ZeroMemory(raw); }
+        }
+
+        /// <summary>Writes the user-held escrow file: the raw key
+        /// encrypted under a user-chosen recovery password with the
+        /// STEI AES-256-GCM + PBKDF2-SHA256 construction.</summary>
+        public static void ExportRecoveryKey(
+            string packagePassword, string exportPath, string recoveryPassword)
+        {
+            if (string.IsNullOrEmpty(recoveryPassword)
+                || recoveryPassword.Length < MinRecoveryPasswordLength)
+                throw new AppError(ErrorCodes.BackupRecoveryKeyInvalid,
+                    $"The recovery password must be at least {MinRecoveryPasswordLength} characters.");
+            var raw = Convert.FromBase64String(packagePassword);
+            try
+            {
+                if (raw.Length != KeyLength)
+                    throw new AppError(ErrorCodes.BackupKeyUnreadable,
+                        "The backup encryption key is damaged and cannot be exported.");
+                var (cipher, salt, nonce, tag) = SteiCrypto.Encrypt(raw, recoveryPassword);
+                var envelope = new Dictionary<string, object>
+                {
+                    ["format"] = RecoveryFormat,
+                    ["version"] = 1,
+                    ["kdf"] = "PBKDF2-SHA256",
+                    ["encryption"] = "AES-256-GCM",
+                    ["fingerprint"] = Fingerprint(packagePassword),
+                    ["salt"] = Convert.ToBase64String(salt),
+                    ["nonce"] = Convert.ToBase64String(nonce),
+                    ["tag"] = Convert.ToBase64String(tag),
+                    ["cipher"] = Convert.ToBase64String(cipher),
+                };
+                var directory = Path.GetDirectoryName(exportPath);
+                if (!string.IsNullOrEmpty(directory))
+                    Directory.CreateDirectory(directory);
+                var tmp = exportPath + ".tmp";
+                File.WriteAllText(tmp,
+                    JsonSerializer.Serialize(envelope, RecoveryJsonOptions));
+                File.Move(tmp, exportPath, overwrite: true);
+            }
+            finally { CryptographicOperations.ZeroMemory(raw); }
+        }
+
+        /// <summary>Decrypts an escrow file and installs its key.
+        /// Returns false (changing nothing) when a different readable
+        /// key exists and replacement was not confirmed. A corrupt
+        /// existing key is preserved as a timestamped copy first.</summary>
+        public static bool ImportRecoveryKey(
+            string importPath, string recoveryPassword,
+            string keyPath, string? legacyKeyPath,
+            Func<byte[], byte[]> protect, Func<byte[], byte[]> unprotect,
+            bool replaceDifferentKey)
+        {
+            var raw = ReadRecoveryKey(importPath, recoveryPassword);
+            try
+            {
+                var existingPath = File.Exists(keyPath) ? keyPath
+                    : legacyKeyPath is not null && File.Exists(legacyKeyPath)
+                        ? legacyKeyPath : null;
+                if (existingPath is not null)
+                {
+                    byte[]? existing = null;
+                    try { existing = ReadKeyFile(existingPath, unprotect); }
+                    catch (AppError)
+                    {
+                        // Corrupt/unreadable: preserve it for recovery
+                        // before installing the imported key.
+                        var preserved = existingPath + ".corrupt-" +
+                            DateTime.UtcNow.ToString("yyyyMMddHHmmss",
+                                CultureInfo.InvariantCulture);
+                        File.Copy(existingPath, preserved, overwrite: false);
+                    }
+                    if (existing is not null)
+                    {
+                        try
+                        {
+                            if (CryptographicOperations.FixedTimeEquals(existing, raw))
+                                return true; // same key already installed
+                            if (!replaceDifferentKey)
+                                return false;
+                            var preserved = existingPath + ".replaced-" +
+                                DateTime.UtcNow.ToString("yyyyMMddHHmmss",
+                                    CultureInfo.InvariantCulture);
+                            File.Copy(existingPath, preserved, overwrite: false);
+                        }
+                        finally { CryptographicOperations.ZeroMemory(existing); }
+                    }
+                }
+                WriteKeyFile(keyPath, raw, protect);
+                return true;
+            }
+            finally { CryptographicOperations.ZeroMemory(raw); }
+        }
+
+        private static byte[] ReadRecoveryKey(string importPath, string recoveryPassword)
+        {
+            try
+            {
+                using var doc = JsonDocument.Parse(File.ReadAllText(importPath));
+                var root = doc.RootElement;
+                if (!root.TryGetProperty("format", out var format)
+                    || format.GetString() != RecoveryFormat)
+                    throw new InvalidDataException("Not a ShouTech backup recovery key file.");
+                var cipher = Convert.FromBase64String(root.GetProperty("cipher").GetString()!);
+                var salt = Convert.FromBase64String(root.GetProperty("salt").GetString()!);
+                var nonce = Convert.FromBase64String(root.GetProperty("nonce").GetString()!);
+                var tag = Convert.FromBase64String(root.GetProperty("tag").GetString()!);
+                var raw = SteiCrypto.Decrypt(cipher, recoveryPassword, salt, nonce, tag);
+                if (raw.Length != KeyLength)
+                {
+                    CryptographicOperations.ZeroMemory(raw);
+                    throw new InvalidDataException("Recovery key has the wrong length.");
+                }
+                return raw;
+            }
+            catch (Exception ex) when (ex is CryptographicException or FormatException
+                                       or IOException or UnauthorizedAccessException
+                                       or InvalidDataException or JsonException
+                                       or KeyNotFoundException or InvalidOperationException)
+            {
+                throw new AppError(ErrorCodes.BackupRecoveryKeyInvalid,
+                    "The backup recovery key file could not be imported. " +
+                    "Check the recovery password and file, then try again. " +
+                    "The current backup key was not changed.", ex);
+            }
         }
     }
 
@@ -2901,6 +3160,11 @@ internal static class SteiSvc
             var fullPath = ResolveUniqueBackupPath(root, fileName);
 
             var password = BackupKeyProvider.GetPackagePassword();
+            if (BackupKeyProvider.RecoveryExportPending)
+                _log.LogWarning("Backup",
+                    "No backup recovery key has been exported. Backups can only be " +
+                    "restored under this Windows user profile until the recovery key " +
+                    "is exported from the Backup window and kept somewhere safe.");
             var tmpPath = fullPath + ".tmp";
 
             try

@@ -565,7 +565,7 @@ public static class TaxSvc
                    effective_from, effective_to, is_default, is_active,
                    COALESCE(data_status, 'USER_CONFIGURED'),
                    COALESCE(source_url, ''), COALESCE(source_reference, ''),
-                   COALESCE(is_withholding, 0), COALESCE(withholding_account_code, ''),
+                   COALESCE(is_withholding, FALSE), COALESCE(withholding_account_code, ''),
                    withholding_threshold_amount, COALESCE(withholding_threshold_mode, 'PerDocument'),
                    COALESCE(program_code, 'DEFAULT')
             FROM company_tax_rules
@@ -924,7 +924,7 @@ public static class TaxSvc
                   AND r.country_code = CASE WHEN COALESCE(p.country_code, '') = '' THEN s.country_code ELSE p.country_code END
                   AND s.tax_enabled = {activeValue}
                   AND r.is_active = {activeValue}
-                  AND COALESCE(r.is_withholding, 0) = 0
+                  AND COALESCE(r.is_withholding, FALSE) = FALSE
                   AND COALESCE(r.program_code, 'DEFAULT') = $programCode
                   AND COALESCE(r.data_status, 'USER_CONFIGURED') IN ('USER_CONFIGURED', 'VERIFIED', 'APPROVED')
                   AND r.effective_from <= {asOfExpression}
@@ -959,8 +959,11 @@ public static class TaxSvc
         }
         catch (Exception exL77)
         {
-            AppHost.Errors.Report(ErrorCodes.NonFatalInternalFailure, exL77, "TaxSvc.LoadCodes");
-            // Optional table.
+            // Fail loud: silently returning no tax codes would post
+            // documents at zero tax. IsEnabled / no-connection above
+            // remain the only empty-result paths.
+            throw new AppError(ErrorCodes.DatabaseQueryFailed,
+                "Tax codes could not be loaded; refusing to continue with zero tax.", exL77);
         }
         return list;
     }
@@ -1739,7 +1742,7 @@ public static class TaxSvc
     private static DbConnection Open(string connectionString)
     {
         DbConnection connection = DatabaseRuntime.IsPostgreSql()
-            ? new NpgsqlConnection(connectionString)
+            ? new GuardedPgConnection(connectionString)
             : new SqliteConnection(DatabaseRuntime.NormalizeSqliteConnectionString(connectionString));
         connection.Open();
         return connection;

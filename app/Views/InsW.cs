@@ -44,6 +44,7 @@ public sealed class InstallmentsWin : BaseWin
     private readonly DatePicker _startDate = new();
     private readonly TextBox _notes = new();
     private readonly TextBox _collectAmount = new();
+    private readonly TextBox _collectAccount = new();
     private readonly DatePicker _collectDate = new();
     private readonly TextBlock _plansHeader = new();
     private readonly TextBlock _scheduleHeader = new();
@@ -53,6 +54,7 @@ public sealed class InstallmentsWin : BaseWin
     private readonly Button _createButton = new();
     private readonly Button _deleteButton = new();
     private readonly Button _collectButton = new();
+    private readonly Button _reverseButton = new();
     private readonly Button _refreshButton = new();
     private readonly Button _closeButton = new();
 
@@ -82,6 +84,7 @@ public sealed class InstallmentsWin : BaseWin
         _createButton.IsEnabled = canManage;
         _deleteButton.IsEnabled = canManage;
         _collectButton.IsEnabled = canManage;
+        _reverseButton.IsEnabled = canManage;
         await RefreshAsync();
     }
 
@@ -105,15 +108,17 @@ public sealed class InstallmentsWin : BaseWin
         StyleButton(_createButton, "Installments.CreatePlan");
         StyleButton(_deleteButton, "Common.Delete");
         StyleButton(_collectButton, "Installments.Collect");
+        StyleButton(_reverseButton, "Installments.ReverseCollection");
         StyleButton(_refreshButton, "Common.Refresh");
         StyleButton(_closeButton, "Common.Close");
         _newButton.Click += (_, _) => ClearEditor();
         _createButton.Click += async (_, _) => await CreateAsync();
         _deleteButton.Click += async (_, _) => await DeleteAsync();
         _collectButton.Click += async (_, _) => await CollectAsync();
+        _reverseButton.Click += async (_, _) => await ReverseCollectionAsync();
         _refreshButton.Click += async (_, _) => await RefreshAsync();
         _closeButton.Click += (_, _) => Close();
-        foreach (var b in new[] { _newButton, _createButton, _deleteButton, _collectButton, _refreshButton, _closeButton })
+        foreach (var b in new[] { _newButton, _createButton, _deleteButton, _collectButton, _reverseButton, _refreshButton, _closeButton })
             bar.Children.Add(b);
         var barBorder = new Border
         {
@@ -216,6 +221,10 @@ public sealed class InstallmentsWin : BaseWin
         var collectEditor = CreateFormGrid(1);
         AddFormField(_labels, collectEditor, 0, 0, "Installments.CollectAmount", _collectAmount);
         AddFormField(_labels, collectEditor, 1, 0, "Installments.PaidDate", _collectDate);
+        AddFormField(_labels, collectEditor, 2, 0, "Installments.CashAccount", _collectAccount);
+        // Default to the company cash account; the user may type any
+        // postable cash/bank account code instead.
+        _collectAccount.Text = AccRepo.MatchAccount(AccRepo.ResolveCashAccount()).Account?.Code ?? string.Empty;
         _collectDate.SelectedDate = DateTime.Today;
         Grid.SetColumn(collectEditor, 1);
         schedulePanel.Children.Add(collectEditor);
@@ -237,7 +246,7 @@ public sealed class InstallmentsWin : BaseWin
             label.Text = T(key);
         foreach (var (column, key) in _headers)
             column.Header = T(key);
-        foreach (var b in new[] { _searchButton, _newButton, _createButton, _deleteButton, _collectButton, _refreshButton, _closeButton })
+        foreach (var b in new[] { _searchButton, _newButton, _createButton, _deleteButton, _collectButton, _reverseButton, _refreshButton, _closeButton })
             if (b.Tag is string key)
                 b.Content = T(key);
         UpdateStatusBar();
@@ -398,12 +407,46 @@ public sealed class InstallmentsWin : BaseWin
                 return;
             if (!AppHost.Permissions.Has(PermCat.Vouchers.InstallmentManage))
                 throw new InvalidOperationException(T("Installments.PermissionDenied"));
+            AppHost.Entitlements?.EnsureCanWrite();
             var amount = ParseDecimal(_collectAmount.Text, "Installments.CollectAmount");
             var paidDate = _collectDate.SelectedDate.HasValue
                 ? DateOnly.FromDateTime(_collectDate.SelectedDate.Value)
                 : DateOnly.FromDateTime(DateTime.Today);
-            var updated = await _service.CollectInstallmentAsync(CurrentCompanyCode, _selectedScheduleId, amount, paidDate, CurrentUserId);
-            MessageBox.Show(this, $"{T("Installments.Collected")} · {updated.PaidAmount:0.##} / {updated.Amount:0.##} · {updated.Status}", Title, MessageBoxButton.OK, MessageBoxImage.Information);
+            var accountText = _collectAccount.Text.Trim();
+            var cashAccount = AccRepo.MatchAccount(accountText).Account?.Code ?? accountText;
+            var result = await _service.CollectInstallmentAsync(CurrentCompanyCode, _selectedScheduleId, amount, paidDate, cashAccount, CurrentUserId);
+            var updated = result.Row;
+            MessageBox.Show(this, $"{T("Installments.Collected")} · {updated.PaidAmount:0.##} / {updated.Amount:0.##} · {updated.Status} · {result.JournalDocumentNumber}", Title, MessageBoxButton.OK, MessageBoxImage.Information);
+            await RefreshAsync();
+            await LoadScheduleAsync();
+        }
+        catch (Exception ex)
+        {
+            ReportWindowError(ex, MessageBoxImage.Error);
+        }
+    }
+
+    private async Task ReverseCollectionAsync()
+    {
+        try
+        {
+            if (_service is null || _selectedPlanId is null || _selectedScheduleId is null)
+                return;
+            if (!AppHost.Permissions.Has(PermCat.Vouchers.InstallmentManage))
+                throw new InvalidOperationException(T("Installments.PermissionDenied"));
+            AppHost.Entitlements?.EnsureCanWrite();
+            var collections = await _service.ListInstallmentCollectionsAsync(CurrentCompanyCode, _selectedPlanId);
+            var latest = collections.FirstOrDefault(c =>
+                c.ScheduleId == _selectedScheduleId && c.Status == "Posted");
+            if (latest is null)
+                return;
+            if (!DlgSvc.ConfirmDestructive(this, T("Installments.ConfirmReverseCollection"), Title))
+                return;
+            await _service.ReverseInstallmentCollectionAsync(
+                CurrentCompanyCode, latest.Id,
+                DateOnly.FromDateTime(DateTime.Today),
+                "Reversed from Installments window", CurrentUserId);
+            MessageBox.Show(this, T("Installments.CollectionReversed"), Title, MessageBoxButton.OK, MessageBoxImage.Information);
             await RefreshAsync();
             await LoadScheduleAsync();
         }

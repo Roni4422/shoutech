@@ -347,7 +347,7 @@ public sealed class PurchaseRequisitionWorkflowRepository:IPurchaseRequisitionWo
     private async Task Event(DbConnection c,DbTransaction t,Guid co,long id,string action,string actor,string? reason,CancellationToken ct){await using var q=Cmd(c,t,"INSERT INTO purchase_requisition_events(company_id,requisition_doc_id,action,actor,reason) VALUES(@c,@id,@a,@u,@r)");Add(q,"@c",Co(co));Add(q,"@id",id);Add(q,"@a",action);Add(q,"@u",actor);Add(q,"@r",(object?)reason??DBNull.Value);await q.ExecuteNonQueryAsync(ct).ConfigureAwait(false);}
     private object Co(Guid id)=>Pg?id:id.ToString("D");
     private static void Require(Guid c,long id){if(c==Guid.Empty)throw new ArgumentException("Company is required.");ArgumentOutOfRangeException.ThrowIfNegativeOrZero(id);}
-    private DbConnection Open()=>Pg?new NpgsqlConnection(_connection):new SqliteConnection(_connection);
+    private DbConnection Open()=>Pg?new GuardedPgConnection(_connection):new SqliteConnection(_connection);
     private static DbCommand Cmd(DbConnection c,DbTransaction? t,string sql){var q=c.CreateCommand();q.Transaction=t;q.CommandText=sql;return q;}
     private static void Add(DbCommand q,string n,object v){var p=q.CreateParameter();p.ParameterName=n;p.Value=v;q.Parameters.Add(p);}
     private static long Num(DbDataReader r,int i)=>Convert.ToInt64(r.GetValue(i),CultureInfo.InvariantCulture);

@@ -60,7 +60,7 @@ public static class PartyLedgerSvc
                     companyGuid = Convert.ToString(value, CultureInfo.InvariantCulture) ?? company;
             }
             using var cmd = connection.CreateCommand();
-            var deletedPredicate = DatabaseRuntime.IsPostgreSql() ? "is_deleted = FALSE" : "is_deleted = 0";
+            var deletedPredicate = "is_deleted = 0";
             cmd.CommandText = $"""
                 SELECT doc_id, COALESCE(party_id, 0), status
                 FROM purchase_documents
@@ -279,7 +279,7 @@ public static class PartyLedgerSvc
     private static DbConnection Open(string connectionString)
     {
         DbConnection connection = DatabaseRuntime.IsPostgreSql()
-            ? new NpgsqlConnection(connectionString)
+            ? new ShouTech.Infrastructure.GuardedPgConnection(connectionString)
             : new SqliteConnection(DatabaseRuntime.NormalizeSqliteConnectionString(connectionString));
         connection.Open();
         return connection;

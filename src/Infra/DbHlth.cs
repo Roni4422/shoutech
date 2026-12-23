@@ -28,7 +28,7 @@ public sealed class DatabaseHealth : IDatabaseHealth
         {
             await using var connection = _provider == "SQLite"
                 ? (System.Data.Common.DbConnection)new SqliteConnection(_connectionString)
-                : new NpgsqlConnection(_connectionString);
+                : new GuardedPgConnection(_connectionString);
             using var timeoutSource = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
             timeoutSource.CancelAfter(_timeout);
             await connection.OpenAsync(timeoutSource.Token).ConfigureAwait(false);

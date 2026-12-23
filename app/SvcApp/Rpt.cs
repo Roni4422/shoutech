@@ -151,8 +151,8 @@ public static class RptQuery
     /// (service items are sellable).</summary>
     private static string StockedOnly(string alias = "m")
         => DatabaseRuntime.IsPostgreSql()
-            ? $"({alias}.is_service IS NULL OR {alias}.is_service = FALSE) AND ({alias}.is_stocked IS NULL OR {alias}.is_stocked = TRUE) AND LOWER(COALESCE({alias}.item_type, '')) <> 'service'"
-            : $"COALESCE({alias}.is_service, 0) = 0 AND COALESCE({alias}.is_stocked, 1) = 1 AND LOWER(COALESCE({alias}.item_type, '')) <> 'service'";
+            ? $"({alias}.is_service IS NULL OR {alias}.is_service = FALSE) AND ({alias}.is_stocked IS NULL OR {alias}.is_stocked = TRUE) AND LOWER(COALESCE({alias}.item_type, '')) NOT IN ('service', 'nonstock', 'non-stock', 'non_stock')"
+            : $"COALESCE({alias}.is_service, 0) = 0 AND COALESCE({alias}.is_stocked, 1) = 1 AND LOWER(COALESCE({alias}.item_type, '')) NOT IN ('service', 'nonstock', 'non-stock', 'non_stock')";
 
     /// <summary>Deleted-item exclusion for stock reports that
     /// LEFT JOIN items (a deleted item's leftover balance or
@@ -646,10 +646,11 @@ public static class RptQuery
 
         DocSchema.Ensure();
         MatRepo.EnsureSchema();
-        var pg = DatabaseRuntime.IsPostgreSql();
-        string NotDeleted(string alias) => pg
-            ? $"{alias}.is_deleted = FALSE"
-            : $"CAST({alias}.is_deleted AS TEXT) IN ('0', 'false')";
+        // Aliases mix INTEGER-flag tables (item_groups c, warehouses w)
+        // with BOOLEAN-flag tables (items m, item_stock_balances b), so
+        // the neutral CAST form is used on both providers.
+        string NotDeleted(string alias)
+            => $"CAST({alias}.is_deleted AS TEXT) IN ('0', 'false')";
         var sql = $"""
             SELECT COALESCE(m.code, '') AS Code,
                    COALESCE(NULLIF(m.name, ''), NULLIF(m.short_name, ''), m.code, '') AS Name,
@@ -1192,10 +1193,11 @@ public static class RptQuery
         DocSchema.Ensure();
         MatRepo.EnsureSchema();
         var pg = DatabaseRuntime.IsPostgreSql();
-        var notDeleted = pg ? "FALSE" : "0";
+        var notDeleted = pg ? "FALSE" : "0"; // item_stock_movements: BOOLEAN on PostgreSQL
+        var notDeletedInt = "0"; // sales/purchase_documents: INTEGER on both providers
         var serviceOnly = pg
-            ? "(m.is_service = TRUE OR m.is_stocked = FALSE OR LOWER(COALESCE(m.item_type, '')) = 'service')"
-            : "(COALESCE(m.is_service, 0) = 1 OR COALESCE(m.is_stocked, 1) = 0 OR LOWER(COALESCE(m.item_type, '')) = 'service')";
+            ? "(m.is_service = TRUE OR m.is_stocked = FALSE OR LOWER(COALESCE(m.item_type, '')) IN ('service', 'nonstock', 'non-stock', 'non_stock'))"
+            : "(COALESCE(m.is_service, 0) = 1 OR COALESCE(m.is_stocked, 1) = 0 OR LOWER(COALESCE(m.item_type, '')) IN ('service', 'nonstock', 'non-stock', 'non_stock'))";
         var types = query.Types is null
             ? string.Empty
             : query.Types.Count == 0 ? "__NONE__" : string.Join(",", query.Types);
@@ -1253,10 +1255,10 @@ public static class RptQuery
                   ON m.company_id = sm.company_id AND m.item_id = sm.item_id
                 LEFT JOIN sales_documents sd
                   ON sd.company_id = sm.company_id AND sd.doc_kind = sm.movement_type
-                 AND sd.doc_no = sm.document_no AND sd.is_deleted = {notDeleted}
+                 AND sd.doc_no = sm.document_no AND sd.is_deleted = {notDeletedInt}
                 LEFT JOIN purchase_documents pd
                   ON pd.company_id = sm.company_id AND pd.doc_kind = sm.movement_type
-                 AND pd.doc_no = sm.document_no AND pd.is_deleted = {notDeleted}
+                 AND pd.doc_no = sm.document_no AND pd.is_deleted = {notDeletedInt}
                 WHERE sm.company_id = $company AND sm.is_deleted = {notDeleted}
                   AND {StockedOnly()} AND {ItemNotDeleted()}
                 UNION ALL
@@ -1279,7 +1281,7 @@ public static class RptQuery
                 LEFT JOIN warehouses w
                   ON w.company_id = d.company_id
                  AND w.warehouse_id = COALESCE(l.warehouse_id, d.warehouse_id)
-                WHERE d.company_id = $company AND d.is_deleted = {notDeleted}
+                WHERE d.company_id = $company AND d.is_deleted = {notDeletedInt}
                   AND d.status = 'Posted' AND d.doc_kind IN ('SAL', 'SRT', 'POS')
                   AND {serviceOnly} AND {ItemNotDeleted()}
                 UNION ALL
@@ -1302,7 +1304,7 @@ public static class RptQuery
                 LEFT JOIN warehouses w
                   ON w.company_id = d.company_id
                  AND w.warehouse_id = COALESCE(l.warehouse_id, d.warehouse_id)
-                WHERE d.company_id = $company AND d.is_deleted = {notDeleted}
+                WHERE d.company_id = $company AND d.is_deleted = {notDeletedInt}
                   AND d.status = 'Posted' AND d.doc_kind IN ('PUR', 'PRT')
                   AND {serviceOnly} AND {ItemNotDeleted()}
             )
@@ -1426,7 +1428,7 @@ public static class RptQuery
                    COALESCE(c.phone, '') AS Phone,
                    COALESCE(bal.balance, 0) AS Balance,
                    c.is_active AS IsActive,
-                   COALESCE(c.is_blacklisted, 0) AS IsBlacklisted
+                   COALESCE(c.is_blacklisted, FALSE) AS IsBlacklisted
             FROM parties c
             LEFT JOIN (
                 SELECT party_id, SUM(COALESCE(base_debit, debit) - COALESCE(base_credit, credit)) AS balance
@@ -2522,11 +2524,8 @@ public static class RptQuery
             WHERE company_id = $company AND CAST(is_deleted AS TEXT) IN ('0', 'false') AND CAST(is_active AS TEXT) IN ('1', 'true')
             ORDER BY warehouse_code;
             """;
-        if (DatabaseRuntime.IsPostgreSql())
-            sql = sql.Replace(
-                "CAST(is_deleted AS TEXT) IN ('0', 'false') AND CAST(is_active AS TEXT) IN ('1', 'true')",
-                "is_deleted = FALSE AND is_active = TRUE",
-                StringComparison.Ordinal);
+        // warehouses flags are INTEGER on PostgreSQL: keep the neutral
+        // CAST form (valid for INTEGER and BOOLEAN alike).
 
         var rows = QueryAsync(sql, CancellationToken.None, ("$company", Company))
             .GetAwaiter().GetResult();
@@ -2623,15 +2622,9 @@ public static class RptQuery
     private static List<KeyValuePair<string, string>> MasterChoices(string sql)
     {
         DocSchema.Ensure();
-        if (DatabaseRuntime.IsPostgreSql())
-            sql = sql.Replace(
-                "CAST(is_deleted AS TEXT) IN ('0', 'false') AND CAST(is_active AS TEXT) IN ('1', 'true')",
-                "is_deleted = FALSE AND is_active = TRUE",
-                StringComparison.Ordinal)
-                     .Replace(
-                "CAST(is_deleted AS TEXT) IN ('0', 'false')",
-                "is_deleted = FALSE",
-                StringComparison.Ordinal);
+        // Callers mix INTEGER-flag tables (sales_reps, currencies,
+        // item_groups) with BOOLEAN-flag tables (parties, cost_centers)
+        // on PostgreSQL, so the neutral CAST form stays as written.
         var rows = QueryAsync(sql, CancellationToken.None, ("$company", Company))
             .GetAwaiter().GetResult();
         var list = new List<KeyValuePair<string, string>> { new("", "—") };
@@ -4557,7 +4550,7 @@ public static class RptQuery
               AND (m2.item_id IS NULL
                    OR ((m2.is_service IS NULL OR CAST(m2.is_service AS TEXT) IN ('0', 'false'))
                        AND (m2.is_stocked IS NULL OR CAST(m2.is_stocked AS TEXT) IN ('1', 'true'))
-                       AND LOWER(COALESCE(m2.item_type, '')) <> 'service'))
+                       AND LOWER(COALESCE(m2.item_type, '')) NOT IN ('service', 'nonstock', 'non-stock', 'non_stock')))
             ORDER BY o.doc_no, l.item_code;
             """);
         var raw = await QueryAsync(sql, ct, ("$company", Company));
@@ -5540,7 +5533,7 @@ public static class RptQuery
     private static DbConnection Open(string connectionString)
     {
         DbConnection connection = DatabaseRuntime.IsPostgreSql()
-            ? new NpgsqlConnection(connectionString)
+            ? new ShouTech.Infrastructure.GuardedPgConnection(connectionString)
             : new SqliteConnection(DatabaseRuntime.NormalizeSqliteConnectionString(connectionString));
         connection.Open();
         return connection;

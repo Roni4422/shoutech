@@ -125,7 +125,7 @@ public static class DocEvents
     {
         var prov = GlPosting.NormalizeProvider(provider);
         using DbConnection connection = prov == "PostgreSQL"
-            ? new NpgsqlConnection(connectionString)
+            ? new GuardedPgConnection(connectionString)
             : new SqliteConnection(connectionString);
         connection.Open();
         Write(connection, null, prov, companyKey, docSide, docKind, docId, docNo, eventType, actor, details);
@@ -145,7 +145,7 @@ public static class DocEvents
         if (keys.Count == 0)
             return Array.Empty<DocEventRow>();
         await using DbConnection connection = prov == "PostgreSQL"
-            ? new NpgsqlConnection(connectionString)
+            ? new GuardedPgConnection(connectionString)
             : new SqliteConnection(connectionString);
         await connection.OpenAsync(cancellationToken).ConfigureAwait(false);
         if (!PartyLedger.TableExists(connection, null, prov, "sau_document_events"))

@@ -985,3 +985,29 @@ CREATE TABLE IF NOT EXISTS inventory_settlement_events (
 );
 CREATE INDEX IF NOT EXISTS ix_inventory_settlement_events_settlement
     ON inventory_settlement_events(settlement_id, created_at);
+-- @shoutech-migration 197_nonstock_item_guard.sql F03A9315A6596898A6351F1378995FF1217EF6593682A167F7DBD0A691D45EAF E7409889F15CCCCC42DEE62EEBDCD7FA69A62716D2D281C48A303B049D4B541F E7409889F15CCCCC42DEE62EEBDCD7FA69A62716D2D281C48A303B049D4B541F E7409889F15CCCCC42DEE62EEBDCD7FA69A62716D2D281C48A303B049D4B541F
+-- 195 - Service / NonStock items are never stock (owner rule).
+-- Backfill inconsistent triples, then guard the table so no writer
+-- (card, import, direct SQL) can persist a Service or NonStock
+-- item as stocked again. Sellable/purchasable flags are untouched.
+UPDATE items
+SET is_service = TRUE, is_stocked = FALSE
+WHERE LOWER(COALESCE(item_type, '')) = 'service'
+   OR COALESCE(is_service, FALSE) = TRUE;
+UPDATE items
+SET is_stocked = FALSE
+WHERE LOWER(COALESCE(item_type, '')) IN ('nonstock', 'non-stock', 'non_stock');
+CREATE OR REPLACE FUNCTION fn_items_nonstock_guard() RETURNS trigger AS $$
+BEGIN
+    IF COALESCE(NEW.is_stocked, FALSE) = TRUE
+       AND (COALESCE(NEW.is_service, FALSE) = TRUE
+            OR LOWER(COALESCE(NEW.item_type, '')) IN ('service', 'nonstock', 'non-stock', 'non_stock')) THEN
+        RAISE EXCEPTION 'Service/non-stock item cannot be stocked';
+    END IF;
+    RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+DROP TRIGGER IF EXISTS trg_items_nonstock_guard ON items;
+CREATE TRIGGER trg_items_nonstock_guard
+BEFORE INSERT OR UPDATE ON items
+FOR EACH ROW EXECUTE FUNCTION fn_items_nonstock_guard();

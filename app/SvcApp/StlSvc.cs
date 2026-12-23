@@ -190,7 +190,7 @@ public static class StlSvc
         var cs = DatabaseRuntime.GetConnectionString()
             ?? throw new InvalidOperationException("No connection to the current company database.");
         using DbConnection connection = IsPg
-            ? new NpgsqlConnection(cs)
+            ? new ShouTech.Infrastructure.GuardedPgConnection(cs)
             : new SqliteConnection(DatabaseRuntime.NormalizeSqliteConnectionString(cs));
         connection.Open();
         using var tx = IsPg
@@ -345,7 +345,7 @@ public static class StlSvc
         var cs = DatabaseRuntime.GetConnectionString()
             ?? throw new InvalidOperationException("No connection to the current company database.");
         using DbConnection connection = IsPg
-            ? new NpgsqlConnection(cs)
+            ? new ShouTech.Infrastructure.GuardedPgConnection(cs)
             : new SqliteConnection(DatabaseRuntime.NormalizeSqliteConnectionString(cs));
         connection.Open();
         using var tx = IsPg
@@ -431,7 +431,7 @@ public static class StlSvc
         var cs = DatabaseRuntime.GetConnectionString();
         if (string.IsNullOrWhiteSpace(cs)) return Array.Empty<Header>();
         using DbConnection connection = IsPg
-            ? new NpgsqlConnection(cs)
+            ? new ShouTech.Infrastructure.GuardedPgConnection(cs)
             : new SqliteConnection(DatabaseRuntime.NormalizeSqliteConnectionString(cs));
         connection.Open();
         if (!TableExists(connection)) return Array.Empty<Header>();
@@ -462,7 +462,7 @@ public static class StlSvc
             string.IsNullOrWhiteSpace(settlementId))
             return (null, Array.Empty<StoredLine>());
         using DbConnection connection = IsPg
-            ? new NpgsqlConnection(cs)
+            ? new ShouTech.Infrastructure.GuardedPgConnection(cs)
             : new SqliteConnection(DatabaseRuntime.NormalizeSqliteConnectionString(cs));
         connection.Open();
         if (!TableExists(connection)) return (null, Array.Empty<StoredLine>());
@@ -589,8 +589,8 @@ public static class StlSvc
         cmd.CommandText = $"""
             SELECT COUNT(*) FROM warehouses
             WHERE company_id=$company AND warehouse_id=$id
-              AND {NotDeleted}
-              AND {(IsPg ? "is_active = TRUE" : "CAST(is_active AS TEXT) IN ('1', 'true', 'True')")};
+              AND is_deleted = 0
+              AND is_active = 1;
             """;
         Add(cmd, "$company", company);
         Add(cmd, "$id", warehouseId);
@@ -612,7 +612,7 @@ public static class StlSvc
               WHERE company_id=$company AND item_id=$id AND is_deleted = FALSE
                 AND (is_stocked IS NULL OR is_stocked = TRUE)
                 AND (is_service IS NULL OR is_service = FALSE)
-                AND LOWER(COALESCE(item_type, '')) <> 'service';
+                AND LOWER(COALESCE(item_type, '')) NOT IN ('service', 'nonstock', 'non-stock', 'non_stock');
               """
             : """
               SELECT COUNT(*) FROM items
@@ -620,7 +620,7 @@ public static class StlSvc
                 AND CAST(is_deleted AS TEXT) IN ('0', 'false')
                 AND (is_stocked IS NULL OR CAST(is_stocked AS TEXT) IN ('1', 'true', 'True'))
                 AND (is_service IS NULL OR CAST(is_service AS TEXT) IN ('0', 'false', 'False'))
-                AND LOWER(COALESCE(item_type, '')) <> 'service';
+                AND LOWER(COALESCE(item_type, '')) NOT IN ('service', 'nonstock', 'non-stock', 'non_stock');
               """;
         Add(cmd, "$company", company);
         Add(cmd, "$id", line.ItemId);

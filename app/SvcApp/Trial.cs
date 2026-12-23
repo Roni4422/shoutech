@@ -541,7 +541,7 @@ namespace ShouTech.App.Services
 
         private static DbConnection Open(string connectionString)
             => DatabaseRuntime.IsPostgreSql()
-                ? new NpgsqlConnection(connectionString)
+                ? new ShouTech.Infrastructure.GuardedPgConnection(connectionString)
                 : new SqliteConnection(DatabaseRuntime.NormalizeSqliteConnectionString(connectionString));
     }
 

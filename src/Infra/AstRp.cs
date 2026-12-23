@@ -881,7 +881,7 @@ public sealed class AssetRepository : IAssetRepository
 
     private DbConnection CreateConnection() => _provider == "SQLite"
         ? new SqliteConnection(_connectionString)
-        : new NpgsqlConnection(_connectionString);
+        : new GuardedPgConnection(_connectionString);
 
     private static DbCommand CreateCommand(DbConnection connection, DbTransaction? transaction, string sql)
     {

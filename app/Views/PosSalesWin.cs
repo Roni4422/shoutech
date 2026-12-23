@@ -301,7 +301,7 @@ public sealed class PosSalesWin : BaseWin
             FROM sales_documents d
             LEFT JOIN pos_sale_tenders t
                    ON t.company_id = d.company_id AND t.doc_id = d.doc_id
-                  AND t.doc_kind = d.doc_kind AND COALESCE(t.is_deleted, 0) = 0
+                  AND t.doc_kind = d.doc_kind AND COALESCE(t.is_deleted, FALSE) = FALSE
             WHERE d.company_id = @company
               AND d.pos_session_id = @session
               AND COALESCE(d.is_deleted, 0) = 0
@@ -339,7 +339,7 @@ public sealed class PosSalesWin : BaseWin
             SELECT tender_type, amount, tendered_amount, change_amount, card_ref, payment_method_code, commission_amount, points_amount
             FROM pos_sale_tenders
             WHERE company_id = @company AND doc_id = @doc AND doc_kind = @kind
-              AND COALESCE(is_deleted, 0) = 0
+              AND COALESCE(is_deleted, FALSE) = FALSE
             ORDER BY created_at;
             """;
         Add(command, "@company", company);
@@ -398,7 +398,7 @@ public sealed class PosSalesWin : BaseWin
         if (string.IsNullOrWhiteSpace(connectionString))
             throw new InvalidOperationException("The active company database connection is not configured.");
         DbConnection connection = DatabaseRuntime.IsPostgreSql()
-            ? new NpgsqlConnection(connectionString)
+            ? new ShouTech.Infrastructure.GuardedPgConnection(connectionString)
             : new SqliteConnection(DatabaseRuntime.NormalizeSqliteConnectionString(connectionString));
         connection.Open();
         return connection;

@@ -119,7 +119,7 @@ public static class WarnGate
                 SELECT avg_cost, last_purchase_cost,
                        {maxFn}(price_retail, price_wholesale, price_special, price_list,
                            price_export, price_distributor, price_online)
-                FROM items WHERE company_id=@company AND item_id=@id AND is_deleted=0;
+                FROM items WHERE company_id=@company AND item_id=@id AND is_deleted=FALSE;
                 """;
             Add(command, "@company", AppState.CurrentCompanyCode);
             Add(command, "@id", itemId.Value);
@@ -264,7 +264,7 @@ public static class WarnGate
         using var command = connection.CreateCommand();
         command.Transaction = tx;
         command.CommandText =
-            "SELECT item_id FROM items WHERE company_id=@company AND code=@code AND is_deleted=0 LIMIT 1;";
+            "SELECT item_id FROM items WHERE company_id=@company AND code=@code AND is_deleted=FALSE LIMIT 1;";
         Add(command, "@company", AppState.CurrentCompanyCode);
         Add(command, "@code", code ?? string.Empty);
         var value = command.ExecuteScalar();
@@ -290,7 +290,7 @@ public static class WarnGate
     {
         var connectionString = DatabaseRuntime.GetConnectionString();
         DbConnection connection = DatabaseRuntime.IsPostgreSql()
-            ? new NpgsqlConnection(connectionString)
+            ? new ShouTech.Infrastructure.GuardedPgConnection(connectionString)
             : new SqliteConnection(DatabaseRuntime.NormalizeSqliteConnectionString(connectionString ?? string.Empty));
         connection.Open();
         return connection;

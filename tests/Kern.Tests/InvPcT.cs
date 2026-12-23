@@ -2952,3 +2952,58 @@ public sealed class InvPostCorrectnessTests
         settings.Database.DefaultProvider = "SQLite";
     }
 }
+
+/// <summary>Shared-critical C2: a linked return's line numbers are
+/// the ORIGINAL invoice's line numbers. Saving must preserve them
+/// (a return of original line 3 stays line 3), while ordinary
+/// documents still renumber by position.</summary>
+public sealed class LinkedReturnLineIdentityTests
+{
+    [Fact]
+    public void RenumberLines_LinkedReturn_PreservesOriginalLineNumbers()
+    {
+        var doc = new InvDoc
+        {
+            Kind = InvDocKind.SalesReturn,
+            OriginalDocId = 99,
+            OriginalDocKind = InvDocKind.SalesInvoice,
+            Lines = new List<InvLine>
+            {
+                new() { LineNo = 3, ItemCode = "A", Qty = 1m },
+                new() { LineNo = 7, ItemCode = "B", Qty = 2m }
+            }
+        };
+        doc.RenumberLines();
+        Assert.Equal(3, doc.Lines[0].LineNo);
+        Assert.Equal(7, doc.Lines[1].LineNo);
+
+        // A newly added / duplicated row carries no identity: it
+        // gets a fresh number past the preserved ones, so posting
+        // validation refuses it as not-on-the-original instead of
+        // silently re-pointing it at another original line.
+        doc.Lines.Add(new InvLine { LineNo = 0, ItemCode = "C", Qty = 1m });
+        doc.Lines.Add(new InvLine { LineNo = 3, ItemCode = "A", Qty = 1m });
+        doc.RenumberLines();
+        Assert.Equal(3, doc.Lines[0].LineNo);
+        Assert.Equal(7, doc.Lines[1].LineNo);
+        Assert.Equal(8, doc.Lines[2].LineNo);
+        Assert.Equal(9, doc.Lines[3].LineNo);
+    }
+
+    [Fact]
+    public void RenumberLines_OrdinaryDocument_RenumbersByPosition()
+    {
+        var doc = new InvDoc
+        {
+            Kind = InvDocKind.SalesInvoice,
+            Lines = new List<InvLine>
+            {
+                new() { LineNo = 5, ItemCode = "A", Qty = 1m },
+                new() { LineNo = 9, ItemCode = "B", Qty = 1m }
+            }
+        };
+        doc.RenumberLines();
+        Assert.Equal(1, doc.Lines[0].LineNo);
+        Assert.Equal(2, doc.Lines[1].LineNo);
+    }
+}

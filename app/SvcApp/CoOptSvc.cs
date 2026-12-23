@@ -185,7 +185,7 @@ public static class CoOptSvc
     {
         var connectionString = DatabaseRuntime.GetConnectionString();
         DbConnection connection = DatabaseRuntime.IsPostgreSql()
-            ? new NpgsqlConnection(connectionString)
+            ? new ShouTech.Infrastructure.GuardedPgConnection(connectionString)
             : new SqliteConnection(DatabaseRuntime.NormalizeSqliteConnectionString(connectionString ?? string.Empty));
         connection.Open();
         return connection;

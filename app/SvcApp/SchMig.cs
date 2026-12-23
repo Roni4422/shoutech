@@ -89,6 +89,18 @@ public static class SchemaMigrator
         string connectionString,
         CancellationToken cancellationToken = default)
     {
+        // Migrations/seed must run so an existing company can open
+        // read-only under an expired license (slice E allowlist).
+        using var system = WriteGate.SystemScope("schema migration");
+        return await ApplyAllCoreAsync(provider, connectionString, cancellationToken)
+            .ConfigureAwait(false);
+    }
+
+    private static async Task<MigrationResult> ApplyAllCoreAsync(
+        string provider,
+        string connectionString,
+        CancellationToken cancellationToken = default)
+    {
         var normalized = NormalizeProvider(provider);
         if (string.IsNullOrWhiteSpace(connectionString))
             return new MigrationResult
@@ -263,7 +275,7 @@ public static class SchemaMigrator
     private static DbConnection CreateConnection(string provider, string connectionString)
     {
         if (provider == "postgresql")
-            return new NpgsqlConnection(connectionString);
+            return new GuardedPgConnection(connectionString);
 
         return new SqliteConnection(DatabaseRuntime.NormalizeSqliteConnectionString(connectionString));
     }

@@ -324,7 +324,7 @@ namespace ShouTech.App.Services
             {
                 var isPostgreSql = DatabaseRuntime.IsPostgreSql();
                 using DbConnection connection = isPostgreSql
-                    ? new NpgsqlConnection(connectionString)
+                    ? new ShouTech.Infrastructure.GuardedPgConnection(connectionString)
                     : new SqliteConnection(connectionString);
                 await connection.OpenAsync(ct).ConfigureAwait(false);
 
@@ -337,7 +337,7 @@ namespace ShouTech.App.Services
                                      JOIN roles r ON r.role_id = ur.role_id
                                      WHERE ur.user_id = u.user_id), '') AS roles
                     FROM users u
-                    WHERE u.is_deleted = 0
+                    WHERE u.is_deleted = FALSE
                       AND u.company_id = (SELECT company_id FROM companies WHERE company_code = @code)
                     ORDER BY u.username
                     """;

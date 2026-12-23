@@ -33,6 +33,8 @@ public sealed class PosRepository : IPosRepository
     }
 
     private string NotDeleted => _provider == "PostgreSQL" ? "is_deleted = false" : "is_deleted = 0";
+    // sales_documents.is_deleted is INTEGER on both providers.
+    private string NotDeletedInt => "is_deleted = 0";
     private string BoolTrue => _provider == "PostgreSQL" ? "true" : "1";
     private string NowExpr => _provider == "PostgreSQL" ? "now()" : "datetime('now')";
     private object Bool(bool value) => _provider == "PostgreSQL" ? value : (value ? 1 : 0);
@@ -134,8 +136,8 @@ public sealed class PosRepository : IPosRepository
                AND COALESCE(w.is_active, 1) = 1
             WHERE t.company_id = @company
               AND t.code = @terminal
-              AND COALESCE(t.is_deleted, 0) = 0
-              AND COALESCE(t.is_active, 1) = 1
+              AND COALESCE(t.is_deleted, FALSE) = FALSE
+              AND COALESCE(t.is_active, TRUE) = TRUE
             LIMIT 1
             """);
         Add(command, "@company", companyId.Trim());
@@ -692,7 +694,7 @@ public sealed class PosRepository : IPosRepository
                    COALESCE(price_retail, price_list, 0),
                    {priorityUnit},
                    COALESCE(tax_rate, 0), image_path,
-                   COALESCE(has_batch, 0), COALESCE(has_serial, 0),
+                   COALESCE(has_batch, FALSE), COALESCE(has_serial, FALSE),
                    COALESCE((SELECT SUM(sb.available_qty) FROM item_stock_balances sb
                        WHERE sb.company_id = items.company_id AND sb.item_id = items.item_id
                          AND (@warehouse IS NULL OR sb.warehouse_id = @warehouse)
@@ -701,7 +703,7 @@ public sealed class PosRepository : IPosRepository
                        WHERE sb.company_id = items.company_id AND sb.item_id = items.item_id
                          AND (@warehouse IS NULL OR sb.warehouse_id = @warehouse)
                          AND {activeStockBalance}), 0),
-                   COALESCE(is_service, 0), group_code
+                   COALESCE(is_service, FALSE), group_code
             FROM items
             WHERE company_id = @company AND {deleted}
             """ + (text.Length == 0 ? string.Empty : $" AND ({predicates})") + $"""
@@ -1036,7 +1038,7 @@ public sealed class PosRepository : IPosRepository
                    discount_amount, extra_amount, grand_total, paid_amount, pos_session_id, COALESCE(tax_program_code, '')
             FROM sales_documents
             WHERE company_id = @company AND doc_kind = 'POS' AND doc_no = @no
-              AND status = 'Posted' AND {NotDeleted}
+              AND status = 'Posted' AND {NotDeletedInt}
             """))
         {
             Add(command, "@company", companyId.Trim());
@@ -1079,7 +1081,7 @@ public sealed class PosRepository : IPosRepository
             FROM sales_document_lines l
             JOIN sales_documents d ON d.doc_id = l.doc_id
             WHERE d.company_id = @company AND d.doc_kind = 'SRT' AND d.original_doc_id = @orig
-              AND d.status = 'Posted' AND d.{NotDeleted}
+              AND d.status = 'Posted' AND d.{NotDeletedInt}
             GROUP BY l.line_no
             """))
         {
@@ -1419,7 +1421,7 @@ public sealed class PosRepository : IPosRepository
         await using (var command = CreateCommand(connection, transaction, $"""
             SELECT doc_kind, COUNT(*), COALESCE(SUM(grand_total), 0), COALESCE(SUM(tax_amount), 0), COALESCE(SUM(discount_amount), 0)
             FROM sales_documents
-            WHERE company_id = @company AND pos_session_id = @session AND status = 'Posted' AND {NotDeleted}
+            WHERE company_id = @company AND pos_session_id = @session AND status = 'Posted' AND {NotDeletedInt}
               AND doc_kind IN ('POS', 'SRT')
             GROUP BY doc_kind
             """))
@@ -1747,7 +1749,7 @@ public sealed class PosRepository : IPosRepository
                                AND {expenseDate} >= @efrom AND {expenseDate} <= @eto), 0)
             FROM pos_sessions s
             JOIN sales_documents d ON d.company_id = @company AND d.pos_session_id = s.id
-                 AND d.status = 'Posted' AND d.{NotDeleted} AND d.doc_kind IN ('POS', 'SRT')
+                 AND d.status = 'Posted' AND d.{NotDeletedInt} AND d.doc_kind IN ('POS', 'SRT')
             WHERE s.company_id = @company AND s.{NotDeleted}
               AND d.doc_date >= @from AND d.doc_date <= @to
               AND (@terminal = '' OR s.terminal_code = @terminal)
@@ -1765,7 +1767,7 @@ public sealed class PosRepository : IPosRepository
               AND (@cashier = '' OR s.cashier = @cashier)
               AND NOT EXISTS (SELECT 1 FROM sales_documents d2
                               WHERE d2.company_id = @company AND d2.pos_session_id = s.id
-                                AND d2.status = 'Posted' AND d2.{NotDeleted} AND d2.doc_kind IN ('POS', 'SRT')
+                                AND d2.status = 'Posted' AND d2.{NotDeletedInt} AND d2.doc_kind IN ('POS', 'SRT')
                                 AND d2.doc_date >= @from AND d2.doc_date <= @to)
             GROUP BY s.id, s.terminal_code, s.cashier
             ORDER BY 1, 2
@@ -1891,7 +1893,7 @@ public sealed class PosRepository : IPosRepository
 
     private DbConnection CreateConnection() => _provider == "SQLite"
         ? new SqliteConnection(_connectionString)
-        : new NpgsqlConnection(_connectionString);
+        : new GuardedPgConnection(_connectionString);
 
     private static DbCommand CreateCommand(DbConnection connection, DbTransaction? transaction, string sql)
     {

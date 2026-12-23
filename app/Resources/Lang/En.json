@@ -105,6 +105,19 @@
     "SourceDevMode": "Development mode"
   },
   "Backup": {
+    "ExportRecoveryKey": "Export recovery key",
+    "ImportRecoveryKey": "Import recovery key",
+    "RecoveryWarn": "Important: backups can only be restored under this Windows user profile until you export the backup recovery key and keep it somewhere safe (for example a USB drive in a safe place). Without it, losing this computer or profile means losing every backup. Export the recovery key now?",
+    "RecoveryPasswordPrompt": "Choose a recovery password (at least 8 characters). You will need it with the recovery key file to restore backups on another computer. Keep both safe and separate from the backups.",
+    "RecoveryPasswordConfirmPrompt": "Repeat the recovery password.",
+    "RecoveryPasswordTooShort": "The recovery password must be at least 8 characters.",
+    "RecoveryPasswordMismatch": "The recovery passwords do not match.",
+    "RecoveryEnterPassword": "Enter the recovery password for this recovery key file.",
+    "RecoveryExported": "Backup recovery key exported. Key fingerprint: {0}. Keep the file and its password safe and separate from the backups.",
+    "RecoveryImported": "Backup recovery key imported. Key fingerprint: {0}. Backups made under this key can now be restored on this computer.",
+    "RecoveryReplaceConfirm": "A different backup key already exists on this computer. Replacing it means backups made under the current key can no longer be restored here (the current key file is preserved as a copy). Replace it with the imported recovery key?",
+    "RecoveryFailed": "Recovery key operation failed.\n\n{0}",
+    "RecoveryFileFilter": "ShouTech backup recovery key (*.stbk)|*.stbk|All files (*.*)|*.*",
     "Close": "Close",
     "ColDate": "Date",
     "ColName": "Name",
@@ -3745,6 +3758,8 @@
     "AdvancePoInvalid": "The purchase order is not a posted order of this supplier"
   },
   "Cheques": {
+    "PartyCode": "Party Code",
+    "EndorsedPartyCode": "Endorsed Party Code",
     "BounceFee": "Bounce fee",
     "BounceFeeInvalid": "The bounce fee must be a number of zero or more.",
     "RateMissing": "No exchange rate exists for this currency on or before the issue date. Add the rate in the currency card first.",
@@ -3956,7 +3971,11 @@
     "CollectAmount": "Collection Amount",
     "Search": "Search",
     "Created": "Installment plan created with its schedule.",
-    "Collected": "Collection recorded."
+    "Collected": "Collection recorded.",
+    "CashAccount": "Cash / Bank Account",
+    "ReverseCollection": "Reverse Collection",
+    "CollectionReversed": "Collection reversed.",
+    "ConfirmReverseCollection": "Reverse the latest collection on this schedule row?"
   },
   "Loyalty": {
     "Title": "Loyalty Points",

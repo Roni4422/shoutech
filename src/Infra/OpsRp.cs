@@ -37,6 +37,9 @@ public sealed class OperationsRepository : IOperationsRepository
     private bool IsPg => _provider == "PostgreSQL";
     private string NotDeleted => IsPg ? "is_deleted = false" : "is_deleted = 0";
     private string Deleted => IsPg ? "is_deleted = true" : "is_deleted = 1";
+    // sales/purchase_documents.is_deleted is INTEGER on both providers.
+    private string NotDeletedInt => "is_deleted = 0";
+    private string DeletedInt => "is_deleted = 1";
     private string NowExpr => IsPg ? "now()" : "datetime('now')";
     private object Bool(bool value) => IsPg ? value : (value ? 1 : 0);
 
@@ -925,7 +928,7 @@ public sealed class OperationsRepository : IOperationsRepository
         await using var cmd = CreateCommand(connection, null, $"""
             SELECT COUNT(*), COALESCE(SUM(grand_total), 0) FROM sales_documents
             WHERE company_id = @company AND doc_kind = 'SAL' AND doc_date = @date
-              AND {NotDeleted} AND status <> 'Cancelled'
+              AND {NotDeletedInt} AND status <> 'Cancelled'
             """);
         Add(cmd, "@company", companyId.Trim());
         Add(cmd, "@date", businessDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
@@ -1752,7 +1755,7 @@ public sealed class OperationsRepository : IOperationsRepository
             await using var cmd = CreateCommand(connection, null, $"""
                 SELECT doc_kind, doc_no, CAST(doc_date AS TEXT), party_name, grand_total
                 FROM {table}
-                WHERE company_id = @company AND status = 'Draft' AND {NotDeleted}
+                WHERE company_id = @company AND status = 'Draft' AND {NotDeletedInt}
                   AND doc_date BETWEEN @start AND @end
                 ORDER BY doc_date
                 """);
@@ -1899,7 +1902,7 @@ public sealed class OperationsRepository : IOperationsRepository
     private async Task<int> CountDeletedDraftsAsync(DbConnection connection, string table, string companyId, CancellationToken ct)
     {
         await using var cmd = CreateCommand(connection, null,
-            $"SELECT COUNT(*) FROM {table} WHERE company_id = @company AND {Deleted} AND status = 'Draft'");
+            $"SELECT COUNT(*) FROM {table} WHERE company_id = @company AND {DeletedInt} AND status = 'Draft'");
         Add(cmd, "@company", companyId.Trim());
         return Convert.ToInt32(await cmd.ExecuteScalarAsync(ct).ConfigureAwait(false), CultureInfo.InvariantCulture);
     }
@@ -1938,14 +1941,14 @@ public sealed class OperationsRepository : IOperationsRepository
         // both statements: posted documents can never match.
         await using (var lines = CreateCommand(connection, transaction, $"""
             DELETE FROM {linesTable} WHERE doc_id IN
-                (SELECT doc_id FROM {table} WHERE company_id = @company AND {Deleted} AND status = 'Draft')
+                (SELECT doc_id FROM {table} WHERE company_id = @company AND {DeletedInt} AND status = 'Draft')
             """))
         {
             Add(lines, "@company", companyId.Trim());
             await lines.ExecuteNonQueryAsync(ct).ConfigureAwait(false);
         }
         await using var docs = CreateCommand(connection, transaction,
-            $"DELETE FROM {table} WHERE company_id = @company AND {Deleted} AND status = 'Draft'");
+            $"DELETE FROM {table} WHERE company_id = @company AND {DeletedInt} AND status = 'Draft'");
         Add(docs, "@company", companyId.Trim());
         return await docs.ExecuteNonQueryAsync(ct).ConfigureAwait(false);
     }
@@ -1964,7 +1967,7 @@ public sealed class OperationsRepository : IOperationsRepository
         DocumentTotalsRow? row = null;
         await using (var cmd = CreateCommand(connection, null, $"""
             SELECT doc_id, doc_kind, doc_no, CAST(doc_date AS TEXT), status, subtotal, discount_amount, tax_amount, grand_total
-            FROM {docs} WHERE company_id = @company AND doc_no = @no AND {NotDeleted}
+            FROM {docs} WHERE company_id = @company AND doc_no = @no AND {NotDeletedInt}
             ORDER BY doc_id LIMIT 1
             """))
         {
@@ -2023,7 +2026,7 @@ public sealed class OperationsRepository : IOperationsRepository
         {
             await using (var cmd = CreateCommand(connection, transaction, $"""
                 UPDATE {docs} SET subtotal = @sub, discount_amount = @disc, tax_amount = @tax, grand_total = @grand
-                WHERE company_id = @company AND doc_id = @id AND {NotDeleted}
+                WHERE company_id = @company AND doc_id = @id AND {NotDeletedInt}
                 """))
             {
                 Add(cmd, "@sub", totals.ComputedSubtotal);
@@ -2278,7 +2281,7 @@ public sealed class OperationsRepository : IOperationsRepository
         => string.IsNullOrWhiteSpace(value) ? string.Empty : (value.Length >= 10 ? value[..10] : value);
 
     private DbConnection CreateConnection() => IsPg
-        ? new NpgsqlConnection(_connectionString)
+        ? new GuardedPgConnection(_connectionString)
         : new SqliteConnection(_connectionString);
 
     private static DbCommand CreateCommand(DbConnection connection, DbTransaction? transaction, string sql)
