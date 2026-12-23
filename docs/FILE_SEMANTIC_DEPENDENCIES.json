@@ -1,12 +1,12 @@
 {
   "schema_version": 3,
-  "generated_from_commit": "d94259ca3b480ca10846c525c249e098be522a40",
+  "generated_from_commit": "3ec6726cba9e5bbc52d4f2e2e4d57874c92dea10",
   "analyzer": "Roslyn C# semantic symbol binding, WPF XAML class/resource/source references, and local C/C\u002B\u002B include resolution",
   "scope": {
     "csharp_files": 578,
     "xaml_files": 30,
     "native_files": 25,
-    "resolved_symbol_nodes": 731801,
+    "resolved_symbol_nodes": 732197,
     "csharp_files_included": "All tracked C# source files across the repository, including app/, src/, tests/, tools/, svc/, dev/ and root entry points. Historical archive snapshots and generated build output are excluded.",
     "limitation": "Best-effort cross-project Roslyn binding plus local C/C\u002B\u002B include resolution. Unresolved external/package/WPF symbols, project-specific build constants, conditional includes and compiler include paths may prevent some bindings. Reflection, runtime DI registration, generated code, dynamic resource keys and runtime-composed paths may be absent."
   },
@@ -2442,9 +2442,11 @@
       "app/SvcApp/Inventory.cs",
       "app/SvcApp/Localization.cs",
       "app/SvcApp/VisuId.cs",
+      "app/SvcApp/WinPref.cs",
       "app/UsrPref.cs",
       "app/Views/AppState.cs",
       "app/Views/BaseWin.cs",
+      "app/Views/ColChW.xaml.cs",
       "app/Views/LookupSuggest.cs",
       "app/Views/SerWin.xaml.cs",
       "src/Dom/ErrorCodes.cs"
@@ -8313,6 +8315,7 @@
       "app/Views/DashVw.xaml.cs",
       "app/Views/InvoiceWin.cs",
       "app/Views/JrnWin.cs",
+      "app/Views/MatCard.xaml.cs",
       "app/Views/MWin.xaml.cs",
       "app/Views/OptWin.cs",
       "app/Views/RptBase.cs"
@@ -8831,6 +8834,7 @@
       "app/Views/CshWin.cs",
       "app/Views/InvoiceWin.cs",
       "app/Views/JrnWin.cs",
+      "app/Views/MatCard.xaml.cs",
       "app/Views/RptBase.cs"
     ],
     "app/Views/ComIvW.cs": [
@@ -11968,7 +11972,7 @@
   },
   "xaml_metrics": {
     "xaml_class_links": 27,
-    "resource_key_links": 1184,
+    "resource_key_links": 1185,
     "source_path_links": 0
   },
   "native_metrics": {
