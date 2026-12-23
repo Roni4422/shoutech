@@ -36,7 +36,8 @@ public sealed class PerfBudgetT
     // +6: inventory settlement service/window/tests/migrations
     // and items-directory research (Man 2026-12-18).
     // +1: item-movement comparison doc (Man 2026-12-18).
-    private const int MaxTrackedFiles = 1017;
+    // +2: migration 194 scale-barcode mode sources (SQLite+PG).
+    private const int MaxTrackedFiles = 1019;
     private const int MaxXamlFiles = 30;
     private const int MaxAppCsFiles = 335;
 
