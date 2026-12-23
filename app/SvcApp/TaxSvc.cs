@@ -1147,20 +1147,20 @@ public static class TaxSvc
     /// box, invoice grid entry) run this first, so a weighed label
     /// resolves identically everywhere.
     /// </summary>
-    public static (string Code, decimal? Qty) ParseScan(string text)
+    public static (string Code, decimal? Qty, decimal? EmbeddedTotal) ParseScan(string text)
     {
-        if (string.IsNullOrWhiteSpace(text)) return (text, null);
+        if (string.IsNullOrWhiteSpace(text)) return (text, null, null);
         try
         {
             var template = BcdTplSvc.Load();
-            if (template is not null && template.TryParse(text, out var code, out var weight))
-                return (code, weight);
+            if (template is not null && template.TryParse(text, out var code, out var value))
+                return template.Mode == "Price" ? (code, 1m, value) : (code, value, null);
         }
         catch (Exception ex)
         {
             AppHost.Errors.Report(ErrorCodes.NonFatalInternalFailure, ex, "TaxSvc.ParseScan");
         }
-        return (text, null);
+        return (text, null, null);
     }
 
     /// typed text instead of guessing. Same predicates as

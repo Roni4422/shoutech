@@ -849,3 +849,11 @@ DROP INDEX IF EXISTS ix_lc_stock_adj_material;
 CREATE INDEX ix_lc_stock_adj_cls ON purchase_landed_cost_stock_adjustments(company_id, cls_id, warehouse_id, created_at);
 DROP INDEX IF EXISTS ux_customer_prices_company_party_material;
 CREATE UNIQUE INDEX ux_customer_prices_company_party_cls ON customer_prices(company_id, party_code, cls_code) WHERE is_deleted = 0;
+-- @shoutech-migration 173_scale_barcode_mode.sql 22E67BB938A5BA01EE98CBD38DA8F2F30B046EA03E1DA4153448429F1D04367D 0062B7976B3759B135C9CE7405E0076ED2F9D8562546EDDC4BE5BA1A91DCBD86 0062B7976B3759B135C9CE7405E0076ED2F9D8562546EDDC4BE5BA1A91DCBD86 0062B7976B3759B135C9CE7405E0076ED2F9D8562546EDDC4BE5BA1A91DCBD86
+-- 173 - Scale-label barcode mode (weight or price-embedded) and
+-- GS1 check-digit validation. Additive; existing templates keep
+-- weight mode without check-digit validation.
+-- @if-column-missing barcode_templates.mode
+ALTER TABLE barcode_templates ADD COLUMN mode TEXT NOT NULL DEFAULT 'Weight';
+-- @if-column-missing barcode_templates.check_digit
+ALTER TABLE barcode_templates ADD COLUMN check_digit INTEGER NOT NULL DEFAULT 0;

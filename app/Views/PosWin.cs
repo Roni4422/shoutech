@@ -714,7 +714,7 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
         // Composite scale labels (§3.4): the pre-pass splits an
         // embedded-weight barcode into material code + weight; the
         // weight becomes the line quantity instead of 1.
-        var (code, scanQty) = TaxSvc.ParseScan(rawCode);
+        var (code, scanQty, embeddedTotal) = TaxSvc.ParseScan(rawCode);
         var qtyDelta = scanQty ?? 1m;
         var taxProgram = TaxSvc.GetDefaultProgramCode();
         var match = TaxSvc.MatchMaterial(code, taxProgram, DateTime.Today);
@@ -764,6 +764,8 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
             existing = new PosLine { MaterialId = material.Value.Id, Code = code, Name = material.Value.Name, Unit = material.Value.Unit, Price = resolution is not null && resolution.Price > 0 ? resolution.Price : material.Value.Price, DiscountPct = resolution?.DiscountPct ?? 0m, AutoPromotionDiscountPct = resolution?.DiscountPct ?? 0m, TaxRate = tax.Rate, TaxCode = tax.Code, TaxCalculationMode = tax.CalculationMode, Qty = qtyDelta };
             _cart.Add(existing);
         }
+        if (embeddedTotal is decimal printedTotal)
+        { existing.Price = printedTotal; existing.DiscountPct = 0m; }
         _scan.Clear(); UpdateTotals(); SetStatus($"Added {material.Value.Name} to the sale."); _scan.Focus();
         _ = RefreshLineStockAsync(existing, material.Value.Id, code);
     }
