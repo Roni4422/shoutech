@@ -1,6 +1,6 @@
 {
   "schema_version": 3,
-  "generated_from_commit": "256ceec84e673032030d8f4d1cbfb37fc43da457",
+  "generated_from_commit": "eb2d5f2c75cf4ed745034b39a140fdc1185ec236",
   "analyzer": "Roslyn C# semantic symbol binding, WPF XAML class/resource/source references, and local C/C\u002B\u002B include resolution",
   "scope": {
     "csharp_files": 579,
@@ -2754,6 +2754,9 @@
       "app/SvcApp/LookupSearch.cs",
       "app/Views/BaseWin.cs",
       "app/Views/F2WinUi.cs"
+    ],
+    "app/Views/PosCdW.cs": [
+      "app/Views/BaseWin.cs"
     ],
     "app/Views/PosCoW.cs": [
       "app/InvDoc.cs",
@@ -8703,6 +8706,7 @@
       "app/Views/PerClW.cs",
       "app/Views/PermTplWin.cs",
       "app/Views/PickWin.cs",
+      "app/Views/PosCdW.cs",
       "app/Views/PosCoW.cs",
       "app/Views/PosReturnWin.cs",
       "app/Views/PosSalesWin.cs",
