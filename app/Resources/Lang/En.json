@@ -2770,7 +2770,12 @@
     "Statement": "Statement",
     "Saved": "Card saved successfully",
     "ChildrenNotLoaded": "Contacts, addresses and branches are still loading. Wait for them, then save again.",
-    "Deleted": "Card deleted"
+    "Deleted": "Card deleted",
+    "RiskExcellent": "Excellent",
+    "RiskGood": "Good",
+    "RiskMedium": "Medium",
+    "RiskHigh": "High risk",
+    "RiskBlacklist": "Blacklist"
   },
   "CostCenter": {
     "Title": "Cost Center Card",

@@ -3245,7 +3245,12 @@
     "Statement": "Relevé de Compte",
     "Saved": "Fiche enregistrée avec succès",
     "ChildrenNotLoaded": "Les contacts, adresses et succursales sont encore en cours de chargement. Attendez, puis enregistrez à nouveau.",
-    "Deleted": "Fiche supprimée"
+    "Deleted": "Fiche supprimée",
+    "RiskExcellent": "Excellent",
+    "RiskGood": "Bon",
+    "RiskMedium": "Moyen",
+    "RiskHigh": "Risque élevé",
+    "RiskBlacklist": "Liste noire"
   },
   "CostCenter": {
     "Title": "Fiche Centre de Coût",
