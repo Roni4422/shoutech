@@ -1,12 +1,12 @@
 {
   "schema_version": 3,
-  "generated_from_commit": "56094e7c691601d4355a35b3e7f0c18f43aafd19",
+  "generated_from_commit": "e7ed84b15bc567e42643195f7df9df96f3655036",
   "analyzer": "Roslyn C# semantic symbol binding, WPF XAML class/resource/source references, and local C/C\u002B\u002B include resolution",
   "scope": {
     "csharp_files": 589,
     "xaml_files": 30,
     "native_files": 25,
-    "resolved_symbol_nodes": 746233,
+    "resolved_symbol_nodes": 746265,
     "csharp_files_included": "All tracked C# source files across the repository, including app/, src/, tests/, tools/, svc/, dev/ and root entry points. Historical archive snapshots and generated build output are excluded.",
     "limitation": "Best-effort cross-project Roslyn binding plus local C/C\u002B\u002B include resolution. Unresolved external/package/WPF symbols, project-specific build constants, conditional includes and compiler include paths may prevent some bindings. Reflection, runtime DI registration, generated code, dynamic resource keys and runtime-composed paths may be absent."
   },
