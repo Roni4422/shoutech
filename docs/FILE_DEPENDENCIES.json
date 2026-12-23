@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "20d78aed814064c77f390240bae10e155999ba34",
+  "generated_from_commit": "7023717f9028ffec272849a842965e9cad6992f9",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -5085,10 +5085,10 @@
     },
     {
       "path": "docs/FILE_DEPENDENCIES.json",
-      "bytes": 861473,
-      "lines": 19857,
-      "sha256": "ba11c9cc293d828f0a0939e0b9bc25a0205db4e11bb9d0e83fce2f8606aad2d5",
-      "git_blob": "2fe3018966762364809825360bd7b7b1d08ecdde",
+      "bytes": 862111,
+      "lines": 19873,
+      "sha256": "29cbfa8e33388a1b4692bbbdfa0e3f82c138b81074d231da275a7aae601eeaca",
+      "git_blob": "05dc0072f58b700edae1e4aacee2ed50d9dbe9d8",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -5097,18 +5097,18 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2664,
       "lines": 59,
-      "sha256": "cb8cd7a3d060a53df3ef73c5b1016367647d820ed7d3f9e56108a286f6f7f4f3",
-      "git_blob": "29f55b081fb2e34436c3ab68aad2f2c2ec53502e",
+      "sha256": "6107e11ad89e2fbd6bad269a6b18d7b560f4fcddf97ac09ffdfd7a5e392e6d75",
+      "git_blob": "2afa15b2af2964f050cde0b045476e598e05793d",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
     },
     {
       "path": "docs/FILE_INDEX.md",
-      "bytes": 298481,
-      "lines": 1142,
-      "sha256": "9b96ba31425464e52390da64f1c6518363306a21dfc87252ccd610945c261928",
-      "git_blob": "a946733e3a07785f30979505fb1e7d46fa8a4808",
+      "bytes": 298707,
+      "lines": 1143,
+      "sha256": "5fb307171b46b53610dcb3ec5f12dc245072cc9d2163b0693e0f0ab700ca2bce",
+      "git_blob": "192337e5ce4edbfb28b36988685c85b904fe777d",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
@@ -5117,8 +5117,8 @@
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "bytes": 450902,
       "lines": 14593,
-      "sha256": "5b79ae40e1f919333c3c74414fc72e58b39688017f9a70c24222bef09c85033e",
-      "git_blob": "39152ee357a467280cc17667f057c37d678d936a",
+      "sha256": "66ffad543728033f42bda0603628892aea92b0b5b29f70117b2eac8acc6bd368",
+      "git_blob": "2401aa551146215c0980f631f7ecc4e997fb87f0",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -8847,8 +8847,8 @@
       "path": "tests/Kern.Tests/PerfBudgetT.cs",
       "bytes": 13185,
       "lines": 260,
-      "sha256": "6317bafcc446ddb5600bc533646c84a2b6d6cecba0d60f268a1de5e7af1d30e9",
-      "git_blob": "b4078d154f7fa6836bb01523a68dd9dc9938df5d",
+      "sha256": "96fe474ee32deb67db6d415b6ad33d312c81cc6f26aa8893411874493ccea4d5",
+      "git_blob": "bbc18330b45029ab36dc8f897f35a73a88a9ad5b",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Performance budgets (owner regression 2026-12-16: build 524 s, startup 109 s after the Dec-16 central-grid/ms-form merges). These guards make the regression class impossible to reintroduce silently: file/XAML counts are capped, the startup "
@@ -11428,6 +11428,7 @@
       "docs/MSBench.md",
       "docs/MULTI_TAX_STUDY.md",
       "docs/MWIN_PHENIX_STUDY.md",
+      "docs/NAME_SEARCH_2026-12-23.md",
       "docs/new_look_coverage.tsv",
       "docs/NEW_LOOK_STUDY.md",
       "docs/NUMBERING_STUDY.md",
@@ -12465,6 +12466,7 @@
       "docs/MSBench.md",
       "docs/MULTI_TAX_STUDY.md",
       "docs/MWIN_PHENIX_STUDY.md",
+      "docs/NAME_SEARCH_2026-12-23.md",
       "docs/new_look_coverage.tsv",
       "docs/NEW_LOOK_STUDY.md",
       "docs/NUMBERING_STUDY.md",
@@ -17227,7 +17229,9 @@
       "docs/FILE_INDEX.md"
     ],
     "docs/NAME_SEARCH_2026-12-23.md": [
-      "app/Views/BarWin.cs"
+      "app/Views/BarWin.cs",
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md"
     ],
     "docs/NEW_LOOK_STUDY.md": [
       "docs/FILE_DEPENDENCIES.json",
