@@ -2357,7 +2357,7 @@ internal static class SteiSvc
     }
 
     private static DbConnection CreateConnection(string provider, string connectionString)
-        => DatabaseRuntime.IsSqlite(provider) ? new SqliteConnection(DatabaseRuntime.NormalizeSqliteConnectionString(connectionString)) : new NpgsqlConnection(connectionString);
+        => DatabaseRuntime.IsSqlite(provider) ? new SqliteConnection(DatabaseRuntime.NormalizeSqliteConnectionString(connectionString)) : new ShouTech.Infrastructure.GuardedPgConnection(connectionString);
 
     private static string GetDatabaseName(string provider)
     {

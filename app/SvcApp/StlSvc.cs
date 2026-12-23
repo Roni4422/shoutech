@@ -190,7 +190,7 @@ public static class StlSvc
         var cs = DatabaseRuntime.GetConnectionString()
             ?? throw new InvalidOperationException("No connection to the current company database.");
         using DbConnection connection = IsPg
-            ? new NpgsqlConnection(cs)
+            ? new ShouTech.Infrastructure.GuardedPgConnection(cs)
             : new SqliteConnection(DatabaseRuntime.NormalizeSqliteConnectionString(cs));
         connection.Open();
         using var tx = IsPg
@@ -345,7 +345,7 @@ public static class StlSvc
         var cs = DatabaseRuntime.GetConnectionString()
             ?? throw new InvalidOperationException("No connection to the current company database.");
         using DbConnection connection = IsPg
-            ? new NpgsqlConnection(cs)
+            ? new ShouTech.Infrastructure.GuardedPgConnection(cs)
             : new SqliteConnection(DatabaseRuntime.NormalizeSqliteConnectionString(cs));
         connection.Open();
         using var tx = IsPg
@@ -431,7 +431,7 @@ public static class StlSvc
         var cs = DatabaseRuntime.GetConnectionString();
         if (string.IsNullOrWhiteSpace(cs)) return Array.Empty<Header>();
         using DbConnection connection = IsPg
-            ? new NpgsqlConnection(cs)
+            ? new ShouTech.Infrastructure.GuardedPgConnection(cs)
             : new SqliteConnection(DatabaseRuntime.NormalizeSqliteConnectionString(cs));
         connection.Open();
         if (!TableExists(connection)) return Array.Empty<Header>();
@@ -462,7 +462,7 @@ public static class StlSvc
             string.IsNullOrWhiteSpace(settlementId))
             return (null, Array.Empty<StoredLine>());
         using DbConnection connection = IsPg
-            ? new NpgsqlConnection(cs)
+            ? new ShouTech.Infrastructure.GuardedPgConnection(cs)
             : new SqliteConnection(DatabaseRuntime.NormalizeSqliteConnectionString(cs));
         connection.Open();
         if (!TableExists(connection)) return (null, Array.Empty<StoredLine>());

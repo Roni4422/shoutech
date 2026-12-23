@@ -324,7 +324,7 @@ namespace ShouTech.App.Services
             {
                 var isPostgreSql = DatabaseRuntime.IsPostgreSql();
                 using DbConnection connection = isPostgreSql
-                    ? new NpgsqlConnection(connectionString)
+                    ? new ShouTech.Infrastructure.GuardedPgConnection(connectionString)
                     : new SqliteConnection(connectionString);
                 await connection.OpenAsync(ct).ConfigureAwait(false);
 

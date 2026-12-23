@@ -691,7 +691,7 @@ public static class PosTermRepo
             throw new InvalidOperationException("The active company database connection is not configured.");
 
         DbConnection connection = DatabaseRuntime.IsPostgreSql()
-            ? new NpgsqlConnection(connectionString)
+            ? new ShouTech.Infrastructure.GuardedPgConnection(connectionString)
             : new SqliteConnection(DatabaseRuntime.NormalizeSqliteConnectionString(connectionString));
         connection.Open();
         return connection;

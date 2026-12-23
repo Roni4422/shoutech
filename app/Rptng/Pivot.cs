@@ -313,7 +313,7 @@ namespace ShouTech.App.Reporting
                 ?? throw new AppError(ErrorCodes.DatabaseNotInitialized,
                     "Database connection is not configured.");
             return IsPg
-                ? new NpgsqlConnection(cs)
+                ? new ShouTech.Infrastructure.GuardedPgConnection(cs)
                 : new SqliteConnection(DatabaseRuntime.NormalizeSqliteConnectionString(cs));
         }
 

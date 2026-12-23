@@ -135,7 +135,7 @@ public sealed class WarrantyService
     private DbConnection OpenConnection()
     {
         DbConnection connection = IsPg
-            ? new NpgsqlConnection(_connectionString)
+            ? new GuardedPgConnection(_connectionString)
             : new SqliteConnection(_connectionString);
         connection.Open();
         return connection;

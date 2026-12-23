@@ -49,7 +49,7 @@ public static class BatchSerialCaptureSvc
 
         var result = new Dictionary<int, LineBatchSerialCapture>();
         using DbConnection connection = DatabaseRuntime.IsPostgreSql()
-            ? new NpgsqlConnection(cs)
+            ? new GuardedPgConnection(cs)
             : new SqliteConnection(DatabaseRuntime.NormalizeSqliteConnectionString(cs));
         connection.Open();
         using var tx = connection.BeginTransaction();

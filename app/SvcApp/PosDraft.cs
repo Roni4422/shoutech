@@ -241,7 +241,7 @@ public static class PosCartDraftStore
         var cs = DatabaseRuntime.GetConnectionString()
             ?? throw new InvalidOperationException("No database connection.");
         DbConnection connection = Pg
-            ? new NpgsqlConnection(cs)
+            ? new GuardedPgConnection(cs)
             : new SqliteConnection(DatabaseRuntime.NormalizeSqliteConnectionString(cs));
         connection.Open();
         return connection;

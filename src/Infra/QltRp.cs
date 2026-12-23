@@ -892,7 +892,7 @@ public sealed class QualityRepository : IQualityRepository
             : userId.Trim();
 
     private DbConnection CreateConnection() => IsPg
-        ? new NpgsqlConnection(_connectionString)
+        ? new GuardedPgConnection(_connectionString)
         : new SqliteConnection(_connectionString);
 
     private static DbCommand CreateCommand(DbConnection connection, DbTransaction? transaction, string sql)

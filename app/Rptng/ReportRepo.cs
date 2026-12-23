@@ -27,7 +27,7 @@ namespace ShouTech.App.Reporting
             var cs = DatabaseRuntime.GetConnectionString()
                 ?? throw new InvalidOperationException("Database connection is not configured.");
             return IsPg
-                ? new NpgsqlConnection(cs)
+                ? new ShouTech.Infrastructure.GuardedPgConnection(cs)
                 : new SqliteConnection(DatabaseRuntime.NormalizeSqliteConnectionString(cs));
         }
 

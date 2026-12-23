@@ -1862,6 +1862,7 @@ public sealed class PermAdminSvc
 
     public static async Task SaveForUserAsync(string userId, IReadOnlyDictionary<long, bool> effectivePermissions, CancellationToken ct = default)
     {
+        WriteGate.EnsureWrite();
         if (!UsrSession.IsAdministrator || !AppHost.Permissions.Has(PermCat.System.PermissionsManage))
             throw new UnauthorizedAccessException("Only an Administrator with permission-management rights can change user permissions.");
         if (string.IsNullOrWhiteSpace(userId)) throw new ArgumentException("UserId is required.", nameof(userId));
@@ -2131,6 +2132,7 @@ public sealed class PermTplSvc
         CancellationToken ct = default)
     {
         EnsureTemplateManager();
+        WriteGate.EnsureWrite();
         if (string.IsNullOrWhiteSpace(code)) throw new ArgumentException("Template code is required.", nameof(code));
         if (string.IsNullOrWhiteSpace(nameEn)) throw new ArgumentException("Template English name is required.", nameof(nameEn));
         var (provider, cs) = RequireConnection();
@@ -2149,6 +2151,7 @@ public sealed class PermTplSvc
     public static async Task<long> CopyTemplateAsync(long sourceTemplateId, string newCode, CancellationToken ct = default)
     {
         EnsureTemplateManager();
+        WriteGate.EnsureWrite();
         if (string.IsNullOrWhiteSpace(newCode)) throw new ArgumentException("Template code is required.", nameof(newCode));
         var (provider, cs) = RequireConnection();
         if (DatabaseRuntime.IsSqlite(provider))
@@ -2163,6 +2166,7 @@ public sealed class PermTplSvc
     public static async Task DeleteTemplateAsync(long templateId, CancellationToken ct = default)
     {
         EnsureTemplateManager();
+        WriteGate.EnsureWrite();
         var (provider, cs) = RequireConnection();
         if (DatabaseRuntime.IsSqlite(provider))
         {

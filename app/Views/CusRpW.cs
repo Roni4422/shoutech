@@ -324,7 +324,7 @@ public sealed class CustomReportsWin : BaseWin
                 "No database connection is configured for reports.");
         var isPg = DatabaseRuntime.IsPostgreSql();
         await using var connection = isPg
-            ? (DbConnection)new NpgsqlConnection(cs)
+            ? (DbConnection)new ShouTech.Infrastructure.GuardedPgConnection(cs)
             : new SqliteConnection(cs);
         await connection.OpenAsync();
         await using var cmd = connection.CreateCommand();

@@ -134,7 +134,7 @@ public static class BcdTplSvc
         var connectionString = DatabaseRuntime.GetConnectionString();
         if (DatabaseRuntime.IsPostgreSql())
         {
-            var pg = new NpgsqlConnection(connectionString);
+            var pg = new ShouTech.Infrastructure.GuardedPgConnection(connectionString);
             pg.Open();
             return pg;
         }
