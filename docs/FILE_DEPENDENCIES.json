@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "cadb1701d8d1ca7a87be1068e6f3825a9d31eb16",
+  "generated_from_commit": "d8b36198b0c79feb14b4ec0a21a7ad727014f7a7",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -3607,8 +3607,8 @@
       "path": "dba/mig/checksums.json",
       "bytes": 139704,
       "lines": 3118,
-      "sha256": "a2c98943d9ef3c24456ace183802cc45b07b1e59966c87e64e9a81f02931d15a",
-      "git_blob": "82aa2d58cefb75681585ac90ca67ea40231673b0",
+      "sha256": "fb1a07678d3442ff7133e212c5f93f1c071a4d848dda6cb620cabf3fe48d3b4b",
+      "git_blob": "41afeee2d8637ca849b5898def1bc17703ce14e8",
       "role": "Structured configuration, localization, or data",
       "area": "Canonical database definitions and forward-only migrations",
       "description": "Structured configuration, localization, or data"
@@ -3645,10 +3645,10 @@
     },
     {
       "path": "dba/mig/postgresql/inv.sql",
-      "bytes": 57899,
+      "bytes": 57864,
       "lines": 1013,
-      "sha256": "4fbb0dc26b290622e01b1697a83cc104b72693b4665ff3ff793afac10d37dac2",
-      "git_blob": "dd82f0438d6a038516f16f2f833a1c0fa1adbe34",
+      "sha256": "8fa5b2e9c6862db6e6b1da3f459080947250962ca05d9dcbbf10e52395bdda21",
+      "git_blob": "ecfbb925792fff3dc1268b60086de1c64000aeb8",
       "role": "Database schema or migration SQL",
       "area": "Canonical database definitions and forward-only migrations",
       "description": "Database schema or migration SQL"
@@ -4335,20 +4335,20 @@
     },
     {
       "path": "dba/mig/source/197_nonstock_item_guard.postgresql.sql",
-      "bytes": 1123,
+      "bytes": 1088,
       "lines": 25,
-      "sha256": "e7409889f15ccccc42dee62eebdcd7fa69a62716d2d281c48a303b049d4b541f",
-      "git_blob": "4e0dab36d21f6825155c38a59a166eb12c9c2b6a",
+      "sha256": "795aecfd73fe71138b5f64a6f60671b48764ce44f8815b7d458badcdbfbadb55",
+      "git_blob": "a9788bd1f6b332af837ab10dbd2bb431b001254d",
       "role": "Database schema or migration SQL",
       "area": "Canonical database definitions and forward-only migrations",
       "description": "Database schema or migration SQL"
     },
     {
       "path": "dba/mig/source/197_nonstock_item_guard.sqlite.sql",
-      "bytes": 1182,
+      "bytes": 1164,
       "lines": 27,
-      "sha256": "c6bc0b4564a2b89b7e081c96e1c5a9cb63973af5a0dcfb77fc62bc5fc790699c",
-      "git_blob": "64ff9e27c4a79f840be5daa80987516202adae44",
+      "sha256": "8f2859e4b93dfc3ae14d9bf733f2824acd6043a07ed0dd0b5a4e02c1f18fe642",
+      "git_blob": "8cd7196cb0483a2026320acc69c44173f4ca7267",
       "role": "Database schema or migration SQL",
       "area": "Canonical database definitions and forward-only migrations",
       "description": "Database schema or migration SQL"
@@ -4405,10 +4405,10 @@
     },
     {
       "path": "dba/mig/sqlite/inv.sql",
-      "bytes": 68075,
+      "bytes": 68057,
       "lines": 1213,
-      "sha256": "6b58b7e473d80fc3caac02db325acc4d2f2e3567cc9048998acd46bbb891250f",
-      "git_blob": "ff07d915e55133c77e63dd38cff1eea787e359dd",
+      "sha256": "2e87e45c8de7d91740ee016c054dcf1305932eddb89db01c9a827770d417c181",
+      "git_blob": "da0dc3752285f60b05619381cb6d05cfa0850608",
       "role": "Database schema or migration SQL",
       "area": "Canonical database definitions and forward-only migrations",
       "description": "Database schema or migration SQL"
@@ -5165,10 +5165,10 @@
     },
     {
       "path": "docs/FILE_DEPENDENCIES.json",
-      "bytes": 873138,
-      "lines": 20089,
-      "sha256": "d4dfe9295adfc027b35331a2e7340c5f394a9f1cdab838dc22e07d7e326a4334",
-      "git_blob": "95d05dc4e3903f7d8f67ad1aa7bdd3e758ee7617",
+      "bytes": 877241,
+      "lines": 20203,
+      "sha256": "633ceb9f7c97889235645a93ef9f91aca26757e43736e05ff87470177e5975a8",
+      "git_blob": "0c5ccf7bb8c31d24f80e0b2631593ea264d1708d",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -5177,8 +5177,8 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2664,
       "lines": 59,
-      "sha256": "a5c29e0dd220f707a13a40fd346639d383b5415d23d1d6ede0a733b468acf933",
-      "git_blob": "8a0b00c06e5d1fb6d5da970c735f08f9ed2eebe1",
+      "sha256": "65efe6991ca09fd105228840754c83ad2ab9e6858849a4902ff6cd19d4724646",
+      "git_blob": "d2738c87db91386492cbf7d596898800274fe259",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
@@ -5187,8 +5187,8 @@
       "path": "docs/FILE_INDEX.md",
       "bytes": 303723,
       "lines": 1159,
-      "sha256": "5d9eb32e033da0000389596557e796bfa2d7355fd74bab52a906fe863d2e164b",
-      "git_blob": "8866c7966ded2d2ffab751c6bcb4382a54a78594",
+      "sha256": "3666f772f6afeb2989b5b8d564b3bcd00cb971b68fe91af1057f91fd51405804",
+      "git_blob": "2ef6b7c0d108a49d1d480ed9c73b442ab383ad56",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
@@ -5197,8 +5197,8 @@
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "bytes": 467318,
       "lines": 15097,
-      "sha256": "01d290e6ec01fa81494f92c4d2b240b08b11cc13c31237a4f7748326640ac8a4",
-      "git_blob": "3cf2aab89e7c22e91ee6f43c262819fd910b0287",
+      "sha256": "5896f8d296152d70a7b0650e5914309f039b120b8e40247633092756cc3ab55f",
+      "git_blob": "d2794891b1db3cf6e7fab597cee95d1130814acf",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -7555,10 +7555,10 @@
     },
     {
       "path": "src/Dom/ItmStk.cs",
-      "bytes": 2533,
+      "bytes": 2589,
       "lines": 52,
-      "sha256": "f8667d4c2487be5345e36261dda25c62c55ca4d87b762977bfc9ae2c7b0dd5b1",
-      "git_blob": "7ce6e3896c798bfd21f2ef70c9e441c358bd7756",
+      "sha256": "f4287cf280f8258ae15c445e5e03d8f228ed261dea04a6c187d1253d9618559a",
+      "git_blob": "45f9ec477b781e86170d3002a03eae37907a7b5f",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Business entities, value objects, enums and domain contracts",
       "description": "The ONE stockability rule (owner, 2026-11-17, extended to the NonStock type 2026-12-23): a service item and a non-stock item are sellable and purchasable but NEVER stock. The card keeps three views of the fact (item_type, is_service, is_sto"
@@ -7725,10 +7725,10 @@
     },
     {
       "path": "src/Infra/ChqRp.cs",
-      "bytes": 59072,
-      "lines": 936,
-      "sha256": "53d6da6026c36e38d8a82b28c3ba33b9d32a3ba6b2cfb0aedc7f3de5fed3b211",
-      "git_blob": "691ed5a6e70d5294b8e736a109bbd1259a43f9d3",
+      "bytes": 59405,
+      "lines": 940,
+      "sha256": "2e4214b22e3b0ecfea34ac543174e077a7a1edd0cddebae9d23e8912eaeaa362",
+      "git_blob": "ae6c87e801ecc54718392d1980f53a58d35474c6",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Database providers and infrastructure adapters",
       "description": "Provider-neutral Cheque persistence (SQLite + PostgreSQL): parameterized SQL only, company scoping on every statement, single-transaction writes. Lifecycle updates are compare-and-swap on the stored status so a stale caller can never transi"
@@ -8365,10 +8365,10 @@
     },
     {
       "path": "tests/Kern.Tests/ChMfT.cs",
-      "bytes": 44647,
-      "lines": 762,
-      "sha256": "0f8345623d9bfd328d14b699eca066829f4009df1456aa1cd3d7dc6c78310296",
-      "git_blob": "2a48b355b25c2cee325e087133cf8bd750e905ae",
+      "bytes": 46003,
+      "lines": 766,
+      "sha256": "0d96b8ef90d0a73cb7baabeaf65c56fd26a8458c0bf2c91ac0e9f6ab7db7995d",
+      "git_blob": "0204f4ac9ece05c1ea41f936576a680f7c654675",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Chunk C coverage (ribbon completion): cheque CRUD + duplicate-number guard + lifecycle transition legality (service over a real SQLite ChequeRepository with an in-memory IJournalRepository double, following the UnitTest1 InMemoryJournalRepo"
@@ -8925,10 +8925,10 @@
     },
     {
       "path": "tests/Kern.Tests/P1BkT.cs",
-      "bytes": 36211,
+      "bytes": 36183,
       "lines": 630,
-      "sha256": "9cfb6c0dc2641983d1bb61c28d698468576d18630e8cb43279e7f1337dbe0bec",
-      "git_blob": "88fadb1b1d7446cef48bbb692c0d14e83e3fbadc",
+      "sha256": "539d1849f87dfb162c8f3893f3470a52e16c7043dc24c414bf9aa5723f8d7a7b",
+      "git_blob": "91347f50c85b711a63fc81dd2445432e349ed6ab",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "P1 bank/cheque integrity (cycles audit backlog): atomic cheque bounce (status + GL reversal/clawback + fees + audit in ONE transaction), collected-cheque bounce as bank clawback, bank match stealing refused, closed statement immutable with "
@@ -9305,10 +9305,10 @@
     },
     {
       "path": "tests/Kern.Tests/ScMonT.cs",
-      "bytes": 30761,
+      "bytes": 30765,
       "lines": 542,
-      "sha256": "58510aed7af8b0927d283fc71e987fd84e04a0aec421dce6cf216cf7ca5c9e66",
-      "git_blob": "64ed40f7863a56d93d23f31e63ff2ebaa06d09a6",
+      "sha256": "c2a79b41804422847090b936adcc78dc06de0a4337103d8795f5fad4d39372cc",
+      "git_blob": "09bb3d6a82479041613815152b4454d5212bf313",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Slice A money-settlement regression tests (shared criticals, 2026-12-23) against hand-built SQLite schema mirroring the migrated tables these paths touch: A1 installment collection posts GL Dr cash Cr receivable in the company base currency"
