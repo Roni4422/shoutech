@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "cf3ed57ec674b148d97ba9826fd5036b379e84fd",
+  "generated_from_commit": "73aa1757de79ec954606bd2ca1585b47f8a61be5",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -567,8 +567,8 @@
       "path": "app/Resources/Lang/Ar.json",
       "bytes": 410822,
       "lines": 7455,
-      "sha256": "71b36a3e40e52cfe47c906ecbbe958cebf3388f430f400cfad9a7ec29116d982",
-      "git_blob": "1122ad733ebc3b902fc9a76e95173a010586fab7",
+      "sha256": "7d8d8fb8a51732bf15e34143a48e61e3d523613c23a83b0472823dc45db09794",
+      "git_blob": "b92b671e799eae0997226750b498cadba6fa2e5f",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
@@ -5087,8 +5087,8 @@
       "path": "docs/FILE_DEPENDENCIES.json",
       "bytes": 861473,
       "lines": 19857,
-      "sha256": "53e5f51538786e3ccbffe28b7b048a51570b300ed5196deb9412f1394b9106a0",
-      "git_blob": "dc06c4ffab8180401e2d4d4ad78e7e3ab285ce78",
+      "sha256": "af54a769e9a6dd75c1904e41763936c27679572b42707c1a7ff4b3f8331bb446",
+      "git_blob": "f039cbde60a8f9098e2cfaf36f350ea6cc368e7b",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -5097,8 +5097,8 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2664,
       "lines": 59,
-      "sha256": "523062051695fc23387a502afcc83a5eafa7658b20dc8daaf522b026621b6a80",
-      "git_blob": "a0874b707192253a56f490c700934823e2cc015f",
+      "sha256": "6ff53989e4983f974fd8284992dad2e385071bc6e8311cd3f8da08d75f824f95",
+      "git_blob": "839b414ad0aec7e62a843ebc929c6d9e80fc320f",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
@@ -5107,8 +5107,8 @@
       "path": "docs/FILE_INDEX.md",
       "bytes": 298481,
       "lines": 1142,
-      "sha256": "380e184e31dc1158a4586467bf335471aa7fa94dd22922971e82c9719997f934",
-      "git_blob": "533bcb9c4352ec501bc5f38a5e8aaefbf79da59b",
+      "sha256": "4d6a023e7197eb230921026a6184122f2283d40f54be6cfebd41f3c0a65fba95",
+      "git_blob": "fd4bf323e71ec61ee7cba2c3b6742e18fb41060a",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
@@ -5117,8 +5117,8 @@
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "bytes": 450902,
       "lines": 14593,
-      "sha256": "716898d3fc6a37be68d105b5890a60fe86a9f9f954abb737c80ca6541ace18de",
-      "git_blob": "5a1579db83aa43f9a39e9d5ce11c995f162faae5",
+      "sha256": "cf9ff37cc026ff8e989c7423e89081b899f4d25e25e5d6754864046ebd0e45fc",
+      "git_blob": "2ff812a23b9be52fcfed8537834d0e1b3b70f191",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
