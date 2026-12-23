@@ -2470,3 +2470,14 @@ INSERT INTO role_permissions (role_id, permission_id)
 SELECT r.role_id, p.permission_id FROM roles r CROSS JOIN permissions p
 WHERE r.role_code = 'ROLE_ADMINISTRATOR' AND r.is_active = true AND p.is_active = true
   AND p.permission_code IN ('APPROVAL.VIEW','APPROVAL.DECIDE','APPROVAL.POLICY.MANAGE','APPROVAL.DELEGATE.MANAGE') ON CONFLICT DO NOTHING;
+-- @shoutech-migration 195_passcode_login_throttle.sql E6D1DD126174B8B92202C754F57139FBF2C761077CA085B6427D1BF6CBE8F65E B2FA5EDA0F8076BE7A65CA4F0FEA71C2F9E103C83E57D6E974AE5AC7F31DC438 B2FA5EDA0F8076BE7A65CA4F0FEA71C2F9E103C83E57D6E974AE5AC7F31DC438 B2FA5EDA0F8076BE7A65CA4F0FEA71C2F9E103C83E57D6E974AE5AC7F31DC438
+-- 195 - Persisted global throttle for password-only (hide-username)
+-- sign-in: one row per company code. A passcode failure cannot be
+-- attributed to one account, so the per-account lockout never engaged
+-- on that path. Additive; absence of a row means no failures recorded.
+CREATE TABLE IF NOT EXISTS passcode_login_throttle (
+    company_code TEXT PRIMARY KEY,
+    failed_count INTEGER NOT NULL DEFAULT 0,
+    locked_until TEXT,
+    updated_at TEXT
+);

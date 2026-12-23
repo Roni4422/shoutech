@@ -81,6 +81,8 @@ public partial class BkpWin : BaseWin
         btnRefresh.Content = L("Refresh", "Refresh");
         btnRestore.Content = L("RestoreSelected", "Restore selected");
         btnDrill.Content = L("Drill", "Test restore");
+        btnExportKey.Content = L("ExportRecoveryKey", "Export recovery key");
+        btnImportKey.Content = L("ImportRecoveryKey", "Import recovery key");
         btnClose.Content = L("Close", "Close");
         txtProvider.Text = Lf("ProviderLine", "Format: STB  |  Provider: {0}", DatabaseRuntime.GetProvider());
         colName.Header = L("ColName", "Backup name");
@@ -269,6 +271,17 @@ public partial class BkpWin : BaseWin
                 MessageBoxImage.Information);
 
             txtNotes.Text = string.Empty;
+
+            // First-backup escrow warning: until a recovery key is
+            // exported, every backup depends on this Windows profile.
+            if (BackupKeyProvider.RecoveryExportPending
+                && DlgSvc.ConfirmWarning(this,
+                    L("RecoveryWarn",
+                        "Important: backups can only be restored under this Windows user profile until you export the backup recovery key and keep it somewhere safe. Export the recovery key now?"),
+                    Title))
+            {
+                ExportKey_Click(this, new RoutedEventArgs());
+            }
 
             // Notify the exit workflow only after the STB package
             // has been created and integrity-validated successfully.
@@ -762,6 +775,188 @@ public partial class BkpWin : BaseWin
         }
     }
 
+
+    // ── Backup recovery key (escrow) ──────────────────────────────
+    // The package key is bound to this Windows profile; the exported
+    // recovery key file (password-protected) is how backups restore
+    // on a new machine/user. Gated by BACKUP.RESTORE: holding the key
+    // is equivalent to being able to restore.
+
+    private bool RequireRecoveryPermission()
+    {
+        if (AppHost.Permissions.Has(PermCat.Backup.Restore))
+            return true;
+        AppHost.Errors.Report(ErrorCodes.PermissionDenied, null, "BkpWin.RecoveryKey");
+        MessageBox.Show(this,
+            L("PermissionDenied", "You do not have permission to perform this backup operation (BACKUP.RESTORE)."),
+            Title, MessageBoxButton.OK, MessageBoxImage.Warning);
+        return false;
+    }
+
+    private void ExportKey_Click(object sender, RoutedEventArgs e)
+    {
+        if (_busy || !RequireRecoveryPermission())
+            return;
+        try
+        {
+            var password = PromptRecoveryPassword(
+                L("RecoveryPasswordPrompt",
+                    "Choose a recovery password (at least 8 characters)."),
+                confirm: true);
+            if (password is null)
+                return;
+            var dialog = new Microsoft.Win32.SaveFileDialog
+            {
+                Filter = L("RecoveryFileFilter",
+                    "ShouTech backup recovery key (*.stbk)|*.stbk|All files (*.*)|*.*"),
+                FileName = "ShouTech-Backup-Recovery-Key.stbk",
+                Title = L("ExportRecoveryKey", "Export recovery key"),
+            };
+            if (dialog.ShowDialog(this) != true)
+                return;
+            BackupKeyProvider.ExportRecoveryKey(dialog.FileName, password);
+            LogBackup($"Recovery key exported. Fingerprint={BackupKeyProvider.KeyFingerprint()}");
+            MessageBox.Show(this,
+                Lf("RecoveryExported",
+                    "Backup recovery key exported. Key fingerprint: {0}.",
+                    BackupKeyProvider.KeyFingerprint()),
+                Title, MessageBoxButton.OK, MessageBoxImage.Information);
+        }
+        catch (Exception ex)
+        {
+            AppHost.Errors.Report(ErrorCodes.BackupRecoveryKeyInvalid, ex,
+                "BkpWin.ExportKey_Click");
+            MessageBox.Show(this,
+                Lf("RecoveryFailed", "Recovery key operation failed.\n\n{0}", ex.Message),
+                Title, MessageBoxButton.OK, MessageBoxImage.Error);
+        }
+    }
+
+    private void ImportKey_Click(object sender, RoutedEventArgs e)
+    {
+        if (_busy || !RequireRecoveryPermission())
+            return;
+        try
+        {
+            var dialog = new Microsoft.Win32.OpenFileDialog
+            {
+                Filter = L("RecoveryFileFilter",
+                    "ShouTech backup recovery key (*.stbk)|*.stbk|All files (*.*)|*.*"),
+                Title = L("ImportRecoveryKey", "Import recovery key"),
+            };
+            if (dialog.ShowDialog(this) != true)
+                return;
+            var password = PromptRecoveryPassword(
+                L("RecoveryEnterPassword",
+                    "Enter the recovery password for this recovery key file."),
+                confirm: false);
+            if (password is null)
+                return;
+            var imported = BackupKeyProvider.ImportRecoveryKey(
+                dialog.FileName, password, replaceDifferentKey: false);
+            if (!imported)
+            {
+                if (!DlgSvc.ConfirmWarning(this,
+                        L("RecoveryReplaceConfirm",
+                            "A different backup key already exists on this computer. Replace it with the imported recovery key?"),
+                        Title))
+                    return;
+                imported = BackupKeyProvider.ImportRecoveryKey(
+                    dialog.FileName, password, replaceDifferentKey: true);
+            }
+            if (!imported)
+                return;
+            LogBackup($"Recovery key imported. Fingerprint={BackupKeyProvider.KeyFingerprint()}");
+            MessageBox.Show(this,
+                Lf("RecoveryImported",
+                    "Backup recovery key imported. Key fingerprint: {0}.",
+                    BackupKeyProvider.KeyFingerprint()),
+                Title, MessageBoxButton.OK, MessageBoxImage.Information);
+        }
+        catch (Exception ex)
+        {
+            AppHost.Errors.Report(ErrorCodes.BackupRecoveryKeyInvalid, ex,
+                "BkpWin.ImportKey_Click");
+            MessageBox.Show(this,
+                Lf("RecoveryFailed", "Recovery key operation failed.\n\n{0}", ex.Message),
+                Title, MessageBoxButton.OK, MessageBoxImage.Error);
+        }
+    }
+
+    /// <summary>Small modal password prompt for the recovery key.
+    /// Returns null when cancelled. The password is never logged.</summary>
+    private string? PromptRecoveryPassword(string prompt, bool confirm)
+    {
+        var passwordBox = new PasswordBox { Margin = new Thickness(0, 8, 0, 0) };
+        var confirmBox = new PasswordBox { Margin = new Thickness(0, 8, 0, 0) };
+        var panel = new StackPanel { Margin = new Thickness(14) };
+        panel.Children.Add(new TextBlock { Text = prompt, TextWrapping = TextWrapping.Wrap });
+        panel.Children.Add(passwordBox);
+        if (confirm)
+        {
+            panel.Children.Add(new TextBlock
+            {
+                Text = L("RecoveryPasswordConfirmPrompt", "Repeat the recovery password."),
+                TextWrapping = TextWrapping.Wrap,
+                Margin = new Thickness(0, 10, 0, 0),
+            });
+            panel.Children.Add(confirmBox);
+        }
+        var ok = new Button
+        {
+            Content = L("Yes", "OK"),
+            MinWidth = 88,
+            Margin = new Thickness(0, 12, 8, 0),
+            IsDefault = true,
+        };
+        var cancel = new Button
+        {
+            Content = L("Close", "Cancel"),
+            MinWidth = 88,
+            Margin = new Thickness(0, 12, 0, 0),
+            IsCancel = true,
+        };
+        var buttons = new StackPanel
+        {
+            Orientation = Orientation.Horizontal,
+            HorizontalAlignment = HorizontalAlignment.Right,
+        };
+        buttons.Children.Add(ok);
+        buttons.Children.Add(cancel);
+        panel.Children.Add(buttons);
+        var window = new Window
+        {
+            Title = Title,
+            Owner = this,
+            Width = 440,
+            SizeToContent = SizeToContent.Height,
+            ResizeMode = ResizeMode.NoResize,
+            WindowStartupLocation = WindowStartupLocation.CenterOwner,
+            Content = panel,
+        };
+        ok.Click += (_, _) => window.DialogResult = true;
+        passwordBox.Focus();
+        if (window.ShowDialog() != true)
+            return null;
+        var password = passwordBox.Password;
+        if (confirm && password.Length < BackupKeyStore.MinRecoveryPasswordLength)
+        {
+            MessageBox.Show(this,
+                L("RecoveryPasswordTooShort",
+                    "The recovery password must be at least 8 characters."),
+                Title, MessageBoxButton.OK, MessageBoxImage.Warning);
+            return null;
+        }
+        if (confirm && password != confirmBox.Password)
+        {
+            MessageBox.Show(this,
+                L("RecoveryPasswordMismatch", "The recovery passwords do not match."),
+                Title, MessageBoxButton.OK, MessageBoxImage.Warning);
+            return null;
+        }
+        return password;
+    }
+
     private void OpenFolder_Click(object sender, RoutedEventArgs e)
     {
         if (string.IsNullOrWhiteSpace(CompanyCode))
@@ -813,6 +1008,8 @@ public partial class BkpWin : BaseWin
         btnRestore.IsEnabled = !busy;
         btnDrill.IsEnabled = !busy;
         btnOpenFolder.IsEnabled = !busy;
+        btnExportKey.IsEnabled = !busy;
+        btnImportKey.IsEnabled = !busy;
         btnClose.IsEnabled = !busy;
         txtNotes.IsEnabled = !busy;
         progress.Visibility = busy ? Visibility.Visible : Visibility.Collapsed;
