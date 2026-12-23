@@ -559,6 +559,18 @@ public class ChequeMfgServiceTests
                 // settlement paths query.
                 Exec(connection, "ALTER TABLE cheques ADD COLUMN party_kind TEXT; ALTER TABLE cheques ADD COLUMN party_id INTEGER; ALTER TABLE cheques ADD COLUMN party_code TEXT; ALTER TABLE cheques ADD COLUMN endorsed_party_id INTEGER; ALTER TABLE cheques ADD COLUMN endorsed_party_code TEXT;");
                 Exec(connection, "CREATE TABLE IF NOT EXISTS fiscal_years (fiscal_year_id INTEGER PRIMARY KEY AUTOINCREMENT, company_id TEXT NOT NULL, fiscal_year INTEGER NOT NULL, database_name TEXT NOT NULL DEFAULT '', start_date TEXT NOT NULL, end_date TEXT NOT NULL, is_current INTEGER NOT NULL DEFAULT 1, is_closed INTEGER NOT NULL DEFAULT 0); CREATE TABLE IF NOT EXISTS fiscal_periods (fiscal_period_id TEXT PRIMARY KEY, company_id TEXT NOT NULL, fiscal_year_id INTEGER NOT NULL, period_number INTEGER NOT NULL, period_name TEXT NOT NULL, start_date TEXT NOT NULL, end_date TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'OPEN', closed_by TEXT, closed_at TEXT); CREATE TABLE IF NOT EXISTS fiscal_period_number_sequences (company_id TEXT NOT NULL, series_key TEXT NOT NULL, fiscal_period_id TEXT NOT NULL, last_value INTEGER NOT NULL CHECK (last_value >= 0), PRIMARY KEY (company_id, series_key, fiscal_period_id));");
+                using (var cmd = connection.CreateCommand())
+                {
+                    cmd.CommandText = "INSERT INTO fiscal_years (company_id, fiscal_year, start_date, end_date) VALUES ($c, 2026, '2026-01-01', '2026-12-31'); SELECT last_insert_rowid();";
+                    cmd.Parameters.AddWithValue("$c", CompanyGuid.ToString("D"));
+                    var yearId = (long)cmd.ExecuteScalar()!;
+                    cmd.Parameters.Clear();
+                    cmd.CommandText = "INSERT INTO fiscal_periods (fiscal_period_id, company_id, fiscal_year_id, period_number, period_name, start_date, end_date, status) VALUES ($id, $c, $y, 1, '2026', '2026-01-01', '2026-12-31', 'OPEN');";
+                    cmd.Parameters.AddWithValue("$id", Guid.NewGuid().ToString("D"));
+                    cmd.Parameters.AddWithValue("$c", CompanyGuid.ToString("D"));
+                    cmd.Parameters.AddWithValue("$y", yearId);
+                    cmd.ExecuteNonQuery();
+                }
                 Exec(connection, "CREATE TABLE IF NOT EXISTS journal_entries (journal_entry_id TEXT PRIMARY KEY, company_id TEXT NOT NULL, entry_date TEXT NOT NULL, description TEXT NOT NULL, status INTEGER NOT NULL DEFAULT 0, created_by TEXT NOT NULL, created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP, posted_by TEXT, posted_at TEXT, reversed_by TEXT, reversed_at TEXT, reversal_of_entry_id TEXT, fiscal_period_id TEXT, reference_number TEXT, currency_code TEXT NOT NULL DEFAULT 'SAR', exchange_rate NUMERIC NOT NULL DEFAULT 1, document_number TEXT, source_doc_type TEXT, source_doc_id TEXT, source_doc_no TEXT); CREATE TABLE IF NOT EXISTS journal_entry_lines (journal_entry_line_id INTEGER PRIMARY KEY AUTOINCREMENT, journal_entry_id TEXT NOT NULL, line_number INTEGER NOT NULL, account_id TEXT NOT NULL, debit NUMERIC NOT NULL DEFAULT 0, credit NUMERIC NOT NULL DEFAULT 0, cost_center TEXT, note TEXT);");
             }
             if (withStock)
