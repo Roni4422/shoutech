@@ -925,22 +925,6 @@
                 <StatusBarItem x:Name="BackupAlertStatusItem" Visibility="Collapsed">
                     <TextBlock x:Name="BackupAlertText" FontWeight="SemiBold"/>
                 </StatusBarItem>
-                <StatusBarItem x:Name="BinStatusItem"
-                               local:FlowAlign.AlignStart="True"
-                               HorizontalContentAlignment="{DynamicResource FieldContentAlignment}">
-                    <Button x:Name="RecycleBinButton" Tag="FixedSizeButton"
-                            Style="{StaticResource RecycleBinIconButtonStyle}"
-                            ToolTip="Archive bin"
-                            Width="32"
-                            Height="24"
-                            Margin="6,0,8,0"
-                            Click="OnRecycleBinClick">
-                        <Image x:Name="RecycleBinStatusImage" Width="20" Height="20"
-                               Stretch="Uniform"
-                               RenderOptions.BitmapScalingMode="HighQuality"
-                               Source="pack://application:,,,/Resources/Ico/ArchiveBinEmpty.png"/>
-                    </Button>
-                </StatusBarItem>
                             </StatusBar>
 
             <!-- Archive bin: LTR Canvas so RTL shell does not mirror screen sides -->

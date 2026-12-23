@@ -1548,16 +1548,12 @@ namespace ShouTech.App.Views
                         ? "pack://application:,,,/Resources/Ico/ArchiveBinFull.png"
                         : "pack://application:,,,/Resources/Ico/ArchiveBinEmpty.png",
                     UriKind.Absolute));
-                if (RecycleBinStatusImage != null)
-                    RecycleBinStatusImage.Source = image;
                 if (RecycleBinCornerImage != null)
                     RecycleBinCornerImage.Source = image;
-                foreach (var button in new[] { RecycleBinButton, RecycleBinCornerButton, QuickRecycleBinButton })
+                foreach (var button in new[] { RecycleBinCornerButton, QuickRecycleBinButton })
                     if (button != null)
                         AutomationProperties.SetName(button, tooltip);
 
-                if (RecycleBinButton != null)
-                    RecycleBinButton.ToolTip = tooltip;
 
                 if (RecycleBinCornerButton != null)
                     RecycleBinCornerButton.ToolTip = tooltip;
