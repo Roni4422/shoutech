@@ -2304,7 +2304,6 @@ public partial class MatCard : BaseWin, IInfoContextProvider
         BtnSave.IsEnabled = editing;
         BtnUnitAdd.IsEnabled = editing;
         BtnUnitRemove.IsEnabled = editing;
-        BtnCancel.IsEnabled = editing;
         BtnEdit.IsEnabled = !editing && _currentId != 0;
         BtnDelete.IsEnabled = !editing && _currentId != 0;
         BtnNew.IsEnabled = !editing;
@@ -2520,16 +2519,6 @@ public partial class MatCard : BaseWin, IInfoContextProvider
         SetEditMode(true);
     }
 
-    private void Cancel_Click(object sender, RoutedEventArgs e)
-    {
-        if (_isNew)
-        {
-            // Discard the unsaved draft and refresh the non-consuming preview.
-            New_Click(this, new RoutedEventArgs());
-            return;
-        }
-        LoadCurrent();
-    }
 
 
     // «خصائص الجدول» (Man 2026-12-23): small button at the top of
