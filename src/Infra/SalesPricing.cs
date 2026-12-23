@@ -1093,8 +1093,10 @@ public static class SalesPriceGuard
                 || (line.UnitPrice == 0m && paidItems.Contains(line.ItemId.Value));
             decimal priceMin = 0m, marginTarget = 0m, discountMax = 0m;
             decimal avgCost = 0m, lastPurchase = 0m, standardCost = 0m, cardCost = 0m;
+            var isService = false;
             using (var card = Create($"""
-                SELECT price_min, margin_target_pct, discount_max_pct, avg_cost, last_purchase_cost, standard_cost, cost
+                SELECT price_min, margin_target_pct, discount_max_pct, avg_cost, last_purchase_cost, standard_cost, cost,
+                       is_service, is_stocked, item_type
                 FROM items
                 WHERE company_id IN ({inList}) AND item_id = @mat AND {notDeleted}
                 LIMIT 1
@@ -1109,17 +1111,24 @@ public static class SalesPriceGuard
                 decimal Col(int i) => reader.IsDBNull(i) ? 0m : Convert.ToDecimal(reader.GetValue(i), CultureInfo.InvariantCulture);
                 priceMin = Col(0); marginTarget = Col(1); discountMax = Col(2);
                 avgCost = Col(3); lastPurchase = Col(4); standardCost = Col(5); cardCost = Col(6);
+                // Service item (Man 2026-12-23): price editable free
+                // or paid (free delivery), no stock — exempt from
+                // minimum-price and margin rules.
+                isService = (!reader.IsDBNull(7) && Convert.ToBoolean(reader.GetValue(7), CultureInfo.InvariantCulture))
+                    || (!reader.IsDBNull(8) && !Convert.ToBoolean(reader.GetValue(8), CultureInfo.InvariantCulture))
+                    || string.Equals(reader.IsDBNull(9) ? "" : Convert.ToString(reader.GetValue(9), CultureInfo.InvariantCulture),
+                        "service", StringComparison.OrdinalIgnoreCase);
             }
             if (priceMin <= 0m && marginTarget <= 0m && discountMax <= 0m)
                 continue;
 
             var net = line.UnitPrice * (1m - line.DiscountPct / 100m);
 
-            if (!isBonusFree && priceMin > 0m && net < priceMin)
+            if (!isService && !isBonusFree && priceMin > 0m && net < priceMin)
                 Breach(line, ErrorCodes.PriceBelowMinimum, priceMin, net, priceRule: true,
                     $"Line {line.LineNo}: selling price {net} is below the item minimum price {priceMin}.");
 
-            if (!isBonusFree && marginTarget > 0m)
+            if (!isService && !isBonusFree && marginTarget > 0m)
             {
                 var cost = CurrentCost(connection, transaction, provider, keys, line.ItemId.Value,
                     avgCost, lastPurchase, standardCost, cardCost);

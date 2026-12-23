@@ -555,4 +555,19 @@ public sealed class MatCardT
         Assert.Contains("all-zero price columns never exported", dt, StringComparison.Ordinal);
         Assert.Contains("price_half_wholesale", dt, StringComparison.Ordinal);
     }
+
+    [Fact]
+    public void ServiceItemFreeOrPaidNoStockEverywhere()
+    {
+        var guard = Read("src", "Infra", "SalesPricing.cs");
+        Assert.Contains("isService", guard, StringComparison.Ordinal);
+        Assert.Contains("free delivery", guard, StringComparison.Ordinal);
+        var stk = Read("app", "SvcApp", "StkPost.cs");
+        Assert.Contains("is_service=0", stk, StringComparison.Ordinal);
+        var pos = Read("app", "Views", "PosWin.cs");
+        Assert.Contains("PriceManual", pos, StringComparison.Ordinal);
+        var inv = Read("app", "SvcApp", "InvRepo.cs");
+        Assert.Contains("RequirePositiveTotal", inv, StringComparison.Ordinal);
+        Assert.Contains("unit price cannot be negative", inv, StringComparison.Ordinal);
+    }
 }

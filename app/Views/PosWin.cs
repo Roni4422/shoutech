@@ -2111,7 +2111,7 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
             documentLines: _cart.Where(x => x.ItemId is > 0)
                 .Select(x => (x.ItemId!.Value, x.Qty)).ToList());
         line.AutoPromotionDiscountPct = resolution?.DiscountPct ?? 0m;
-        if (resolution is not null && line.Price <= 0 && resolution.Price > 0)
+        if (!line.PriceManual && resolution is not null && line.Price <= 0 && resolution.Price > 0)
             line.Price = resolution.Price;
         line.DiscountPct = resolution?.PromotionExclusive == true ? line.AutoPromotionDiscountPct : Math.Max(line.ManualDiscountPct, line.AutoPromotionDiscountPct);
     }
@@ -2484,6 +2484,7 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
             if (!AppHost.Permissions.Has(PermCat.Pos.PriceOverride))
             { SetStatus(Local("StatusPriceDenied", "Price changes need the POS price override permission."), true); _scan.Focus(); return; }
             line.Price = value;
+            line.PriceManual = true; // free (0) or paid service price stays
         }
         _grid.Items.Refresh();
         UpdateTotals();
@@ -2917,6 +2918,7 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
         public string TaxCode { get; set; } = "";
         public string TaxCalculationMode { get; set; } = "Exclusive";
         public decimal? AvailableQty { get; set; }
+        public bool PriceManual { get; set; }
         private decimal EnteredAmount => Qty * Price * (1m - DiscountPct / 100m);
         public decimal Subtotal => TaxRate > 0 && string.Equals(TaxCalculationMode, "Inclusive", StringComparison.OrdinalIgnoreCase)
             ? EnteredAmount / (1m + TaxRate / 100m)
