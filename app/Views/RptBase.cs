@@ -485,7 +485,7 @@ public abstract class RptBase : BaseWin, IDisposable
         _grid.SetResourceReference(DataGrid.ColumnHeaderStyleProperty, "VisuDataGridHeaderStyle");
         _grid.SetResourceReference(DataGrid.RowStyleProperty, "VisuDataGridRowStyle");
         _grid.SetResourceReference(DataGrid.CellStyleProperty, "VisuDataGridCellStyle");
-        _grid.BorderThickness = new Thickness(1);
+        _grid.BorderThickness = new Thickness(0); // Excel-like: cell borders only
         _grid.SetResourceReference(DataGrid.BorderBrushProperty, "BorderBrush");
         _grid.EnableRowVirtualization = true;
         _grid.EnableColumnVirtualization = true;

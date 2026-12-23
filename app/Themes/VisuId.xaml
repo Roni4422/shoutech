@@ -2307,11 +2307,12 @@
 
         <Setter
             Property="BorderBrush"
-            Value="{DynamicResource ScheduleFrameBrush}"/>
+            Value="Transparent"/>
 
+        <!-- Excel-like tables: no outer frame, cell borders only. -->
         <Setter
             Property="BorderThickness"
-            Value="1"/>
+            Value="0"/>
 
         <Setter
             Property="FontFamily"

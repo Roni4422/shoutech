@@ -781,7 +781,7 @@ public static class DataGridTableBehavior
             return;
 
         var column = columns[pos.Column];
-        if (column.IsReadOnly || column is not DataGridTextColumn)
+        if (column.IsReadOnly) // Excel-like: typing enters any editable cell kind
             return;
 
         var item = grid.Items[pos.Row];
