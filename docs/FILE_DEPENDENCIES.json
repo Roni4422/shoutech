@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "724892ece6c13b446124394257b53e929bbcdc89",
+  "generated_from_commit": "b72d1fc9e686dd1fd6f1f2a964ff4dcd6ad2462c",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -175,10 +175,10 @@
     },
     {
       "path": "app/GrdTbB.cs",
-      "bytes": 89422,
-      "lines": 2178,
-      "sha256": "643f9718a5d68a5c2888f26b977b2aa126692cda5cba4b3b501ea3fd4e7cfc47",
-      "git_blob": "3a350f59b3463ec34a3128feda19a0b98e6c7c04",
+      "bytes": 89376,
+      "lines": 2177,
+      "sha256": "93eb3fba52df9b10f34dd7e79ce73fa582e23e671c379d0508f9681fd1fdfd65",
+      "git_blob": "b9bf263692c06b29da6260e35e3d4e104449ca5b",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Standard Excel-like table behavior used by every DataGrid in the ERP. Provides row selection, a consistent right-click menu, row insertion/deletion, row-height expansion and copy helpers without requiring per-window XAML. Also owns the keyb"
@@ -1635,10 +1635,10 @@
     },
     {
       "path": "app/Themes/VisuId.xaml",
-      "bytes": 234978,
-      "lines": 4612,
-      "sha256": "a431acbbfc1fb771d36d555e667d57f5ef4149aaa63af1cf7efe2cf2016716e7",
-      "git_blob": "f2bbe7ad1cb16844bb4951b414009086a4fd34f8",
+      "bytes": 235090,
+      "lines": 4614,
+      "sha256": "322e76158b8880158c90b8fb7dfbf63d68066b32578742ec1cacd8c5a409f898",
+      "git_blob": "b3ade54a9aae9b9bc5846c1c3c3e36095a2abac9",
       "role": "WPF UI or resource markup",
       "area": "Shared WPF styles, templates and visual themes",
       "description": "WPF UI or resource markup"
@@ -3135,10 +3135,10 @@
     },
     {
       "path": "app/Views/RptBase.cs",
-      "bytes": 73996,
+      "bytes": 74029,
       "lines": 1716,
-      "sha256": "b6b4dd9c845f6a18e63c0cb2d35fc2f8e571e43d5a936808eb2754bf578da572",
-      "git_blob": "cc8b49cf113dfaad98d7dc1a2a71342414988331",
+      "sha256": "f395f8088241d8929d91186f7cfeb33109b6e1136b4ecc7ad4983dd2f4aceb71",
+      "git_blob": "6eb410268e8de306b7bbd13b10d4b9efe1fdfb57",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Base window for every report in ShouTech ERP. Each report is an independent window class (per product decision) that inherits this base and only supplies: - columns + filters - rows for the current filter values The base provides, uniformly"
@@ -5035,10 +5035,10 @@
     },
     {
       "path": "docs/FILE_DEPENDENCIES.json",
-      "bytes": 856278,
-      "lines": 19747,
-      "sha256": "9655e3dce9a7fe92441124c2da7918ffa792271c9c9f4db231f067b6128e8270",
-      "git_blob": "d6cc4bac60e57b88faa219d401fc428450af626f",
+      "bytes": 856842,
+      "lines": 19757,
+      "sha256": "1bb4ab027ea6a0cc59d62478badd29c55f692df6e705dad2429a16b6cbee9172",
+      "git_blob": "49a71df1e2cecb35c9d3776d179226966ef9bfae",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -5047,28 +5047,28 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2664,
       "lines": 59,
-      "sha256": "8cb1806b4226f3b395956fa9df22a384ca330fa27659198a06617ca4356311f6",
-      "git_blob": "472fc3625babbc502dbf4b6cc399b5a9957eaa92",
+      "sha256": "9174fe1b7897fb9d89a662696febaa2d007fdd1fe90a670c007f5254a0e003f1",
+      "git_blob": "b374eae652b964a9881eb09ef71954eda0abeaad",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
     },
     {
       "path": "docs/FILE_INDEX.md",
-      "bytes": 296720,
-      "lines": 1135,
-      "sha256": "8fff628f381b07a87918d24ddd9c10925e2a263a8c99110a216174dcd4a18c2d",
-      "git_blob": "4fbb62cd4c39d3ac44f6a0be3befadfc49c8748f",
+      "bytes": 297028,
+      "lines": 1136,
+      "sha256": "dbf700395de4876363ac9e52329f169f5924cd971c5807e95b0447c7a45a5dc6",
+      "git_blob": "4999bad659e00a0f877bd72b01417889f39e4235",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
     },
     {
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
-      "bytes": 450047,
-      "lines": 14565,
-      "sha256": "3a4fc2df3cb48f0f4ae298ca1aeac8d7d7fb0245076edc03734a5ec4ba98493c",
-      "git_blob": "3d0bfe6dec18de222c87227ba9374abc2f247fdb",
+      "bytes": 450185,
+      "lines": 14569,
+      "sha256": "6e14bf5e001695e8864fa39ccf72839e1f36cb0b11a675bf7c1354b88b00e55c",
+      "git_blob": "680935b3fca2e0d75d1fb58d51771fd2b756104e",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -8395,10 +8395,10 @@
     },
     {
       "path": "tests/Kern.Tests/GrdNvT.cs",
-      "bytes": 13524,
-      "lines": 322,
-      "sha256": "cace1024e4b03aae64c1348431b53ead93e1ecd08d1b90ca863598f7a5f68756",
-      "git_blob": "dc62e99163f239f10b37f2c94b43b15a027d6bb5",
+      "bytes": 15890,
+      "lines": 367,
+      "sha256": "3e885e8f4f3735d5c5646a577712541fc0aed2b631048f2a03257137a0a80c2b",
+      "git_blob": "6ae04da30201c8a299fff07d47ebedb1e2ad4ceb",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Excel-style Enter navigation: the pure advance computation behind DataGridTableBehavior (Enter = next editable cell in reading order, Shift+Enter = previous, wrapping across rows, read-only columns skipped, focus stays at the ends). The col"
@@ -11298,6 +11298,7 @@
       "docs/DATABASE_MIGRATIONS.md",
       "docs/DATE_ARROWS_STUDY.md",
       "docs/DATETIME_AUDIT_2026-12-18.md",
+      "docs/DATWIN_REDESIGN_2026-12-23.md",
       "docs/DATWIN_ROUNDTRIP.md",
       "docs/DBA_SCHEMA_OWNERSHIP_AUDIT.md",
       "docs/DEMO_TRIAL_STUDY.md",
@@ -12328,6 +12329,7 @@
       "docs/DATABASE_MIGRATIONS.md",
       "docs/DATE_ARROWS_STUDY.md",
       "docs/DATETIME_AUDIT_2026-12-18.md",
+      "docs/DATWIN_REDESIGN_2026-12-23.md",
       "docs/DATWIN_ROUNDTRIP.md",
       "docs/DBA_SCHEMA_OWNERSHIP_AUDIT.md",
       "docs/DEMO_TRIAL_STUDY.md",
@@ -16803,6 +16805,10 @@
       "docs/FILE_INDEX.md"
     ],
     "docs/DATE_ARROWS_STUDY.md": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md"
+    ],
+    "docs/DATWIN_REDESIGN_2026-12-23.md": [
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md"
     ],
