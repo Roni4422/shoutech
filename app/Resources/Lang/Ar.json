@@ -2863,7 +2863,7 @@
   },
   "CustCard": {
     "DefaultCurrency": "العملة الافتراضية",
-    "RiskClass": "تصنيف المخاطر",
+    "RiskClass": "تصنيف خطورة العملاء",
     "Blacklisted": "محظور",
     "BlacklistReason": "سبب الحظر",
     "OpeningBalance": "الرصيد الافتتاحي",
@@ -2911,7 +2911,12 @@
     "Statement": "كشف الحساب",
     "Saved": "تم حفظ البطاقة بنجاح",
     "ChildrenNotLoaded": "جهات الاتصال والعناوين والفروع ما تزال تُحمّل. انتظر اكتمالها ثم احفظ مجدداً.",
-    "Deleted": "تم حذف البطاقة"
+    "Deleted": "تم حذف البطاقة",
+    "RiskExcellent": "ممتاز",
+    "RiskGood": "جيد",
+    "RiskMedium": "متوسط",
+    "RiskHigh": "خطر",
+    "RiskBlacklist": "القائمة السوداء"
   },
   "CostCenter": {
     "Title": "بطاقة مركز كلفة",

@@ -131,7 +131,7 @@
                            BorderThickness="0" Margin="0" Padding="0"
                            Background="{DynamicResource ShellUnifiedLightBrush}"
                            Foreground="{DynamicResource ShellRibbonForegroundBrush}"
-                           IsMinimized="True"
+                           IsMinimized="True" ClipToBounds="True" HorizontalAlignment="Stretch"
                            ShowQuickAccessToolBarOnTop="False">
                 <ribbon:Ribbon.ApplicationMenu>
                     <ribbon:RibbonApplicationMenu Visibility="Collapsed"/>

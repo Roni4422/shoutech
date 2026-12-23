@@ -3245,7 +3245,12 @@
     "Statement": "Hesap Ekstresi",
     "Saved": "Kart başarıyla kaydedildi",
     "ChildrenNotLoaded": "Kişiler, adresler ve şubeler hâlâ yükleniyor. Bekleyin, sonra tekrar kaydedin.",
-    "Deleted": "Kart silindi"
+    "Deleted": "Kart silindi",
+    "RiskExcellent": "Mükemmel",
+    "RiskGood": "İyi",
+    "RiskMedium": "Orta",
+    "RiskHigh": "Yüksek risk",
+    "RiskBlacklist": "Kara liste"
   },
   "CostCenter": {
     "Title": "Maliyet Merkezi Kartı",

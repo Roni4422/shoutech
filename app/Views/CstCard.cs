@@ -71,20 +71,13 @@ public sealed class CstCard : BaseWin, IInfoContextProvider
     private readonly Button _btnDelAddress = new();
     private readonly Button _btnAddBranch = new();
     private readonly Button _btnDelBranch = new();
-    private readonly Button _btnOpening = new();
 
     private readonly TextBlock _lblCurBal = new();
     private readonly TextBlock _lblTotDr = new();
     private readonly TextBlock _lblTotCr = new();
 
-    private readonly Button _btnLoad = new();
     private readonly Button _btnNew = new();
-    private readonly Button _btnSave = new();
     private readonly Button _btnDelete = new();
-    private readonly Button _btnStmt = new();
-    /// <summary>W23: party attachments on the generalized attachment store
-    /// (migration 098, PARTY owner) — same window/service as documents.</summary>
-    private readonly Button _btnAttachments = new();
 
     private readonly List<PartyGroup> _groups = new();
     private Guid? _loadedId;
@@ -123,8 +116,8 @@ public sealed class CstCard : BaseWin, IInfoContextProvider
     public CstCard(bool isSupplier)
     {
         _partyKind = isSupplier ? PartyKinds.Supplier : PartyKinds.Customer;
-        Width = 740;
-        Height = 531;
+        Width = 860;
+        Height = 680;
         MinWidth = 660;
         MinHeight = 384;
         WindowStartupLocation = WindowStartupLocation.CenterScreen;
@@ -175,116 +168,127 @@ public sealed class CstCard : BaseWin, IInfoContextProvider
         }
     }
 
+    private readonly Button _btnEdit = new();
+    private readonly Button _btnCancel = new();
+    private readonly Button _btnClose = new();
+    private bool _editing;
+
+    // Owner redesign 2026-12-23: NO tabs — one page. Top three wide
+    // rows: customer name, English name, then type combo beside the
+    // five-class customer-risk field (last: blacklist). All other
+    // fields compact in two columns; contacts/addresses/branches
+    // grids stacked below. Bottom exactly five buttons:
+    // New / Edit / Delete / Cancel / Close. Save path: New or Edit
+    // enables editing; pressing Edit again while editing saves;
+    // Cancel discards; Close asks to save unsaved changes.
     private void BuildUi()
     {
-        var root = new DockPanel { Margin = new Thickness(12) };
+        var root = new DockPanel { Margin = new Thickness(8) };
 
         var toolbar = new WrapPanel();
         FlowAlign.End(toolbar);
-        StyleButton(_btnLoad, "MasterCards.Load");
         StyleButton(_btnNew, "Common.New");
-        StyleButton(_btnSave, "Common.Save");
+        StyleButton(_btnEdit, "Common.Edit");
         StyleButton(_btnDelete, "Common.Delete");
-        StyleButton(_btnStmt, "CustCard.Statement");
-        StyleButton(_btnOpening, "CustCard.OpeningBalance");
-        StyleButton(_btnAttachments, "PurchaseAttachments.Open");
-
-        _btnLoad.Click += async (_, _) => await LoadParty(PartyKind, _txtCode.Text.Trim());
-        _btnNew.Click += (_, _) => ResetCard();
-        _btnSave.Click += async (_, _) => await SaveAsync();
+        StyleButton(_btnCancel, "Common.Cancel");
+        StyleButton(_btnClose, "Common.Close");
+        _btnNew.Click += (_, _) => { ResetCard(); SetEditing(true); };
+        _btnEdit.Click += async (_, _) =>
+        {
+            if (_editing) { await SaveAsync(); SetEditing(false); }
+            else SetEditing(true);
+        };
         _btnDelete.Click += async (_, _) => await DeleteAsync();
-        _btnStmt.Click += (_, _) => OpenStatement();
-        _btnOpening.Click += async (_, _) => await PostOpeningBalanceAsync();
-        _btnAttachments.Click += async (_, _) => await OpenAttachmentsAsync();
-
-        foreach (var b in new[] { _btnLoad, _btnNew, _btnSave, _btnDelete, _btnStmt, _btnOpening, _btnAttachments })
+        _btnCancel.Click += async (_, _) =>
+        {
+            SetEditing(false);
+            if (_loadedId is not null && _loadedCode.Length > 0)
+                await LoadParty(PartyKind, _loadedCode);
+            else ResetCard();
+        };
+        _btnClose.Click += async (_, _) =>
+        {
+            if (_editing)
+            {
+                var answer = MessageBox.Show(this, T("Common.Save") + "?",
+                    Title, MessageBoxButton.YesNoCancel, MessageBoxImage.Question);
+                if (answer == MessageBoxResult.Cancel) return;
+                if (answer == MessageBoxResult.Yes) await SaveAsync();
+            }
+            Close();
+        };
+        foreach (var b in new[] { _btnNew, _btnEdit, _btnDelete, _btnCancel, _btnClose })
             toolbar.Children.Add(b);
-
         var actionBar = new Border
         {
             Child = toolbar,
             BorderThickness = new Thickness(0, 1, 0, 0),
-            Padding = new Thickness(0, 8, 0, 0),
-            Margin = new Thickness(0, 8, 0, 0)
+            Padding = new Thickness(0, 4, 0, 0),
+            Margin = new Thickness(0, 4, 0, 0)
         };
         actionBar.SetResourceReference(Border.BorderBrushProperty, "BorderBrush");
         DockPanel.SetDock(actionBar, Dock.Bottom);
-
-        var metricsBorder = new Border
-        {
-            Margin = new Thickness(0, 8, 0, 0),
-            Padding = new Thickness(12, 8, 12, 8),
-            BorderThickness = new Thickness(1),
-            CornerRadius = new CornerRadius(6)
-        };
-        metricsBorder.SetResourceReference(Border.BackgroundProperty, "SurfaceSecondaryBrush");
-        metricsBorder.SetResourceReference(Border.BorderBrushProperty, "BorderBrush");
-
-        _lblTotDr.Margin = new Thickness(24, 0, 0, 0);
-        _lblTotCr.Margin = new Thickness(24, 0, 0, 0);
-        var metricsPanel = new WrapPanel();
-        metricsPanel.Children.Add(_lblCurBal);
-        metricsPanel.Children.Add(_lblTotDr);
-        metricsPanel.Children.Add(_lblTotCr);
-        metricsBorder.Child = metricsPanel;
-
-        DockPanel.SetDock(metricsBorder, Dock.Bottom);
-        root.Children.Add(metricsBorder);
         root.Children.Add(actionBar);
 
-        var tabs = new TabControl();
-        tabs.SetResourceReference(StyleProperty, "VisuTabControlStyle");
+        // Statement / opening / attachments: right-click menu, not
+        // bottom buttons (owner: only the five main buttons).
+        var menu = new ContextMenu();
+        var miStmt = new MenuItem { Header = T("CustCard.Statement"), Tag = "CustCard.Statement" };
+        miStmt.Click += (_, _) => OpenStatement();
+        var miOpen = new MenuItem { Header = T("CustCard.OpeningBalance"), Tag = "CustCard.OpeningBalance" };
+        miOpen.Click += async (_, _) => await PostOpeningBalanceAsync();
+        var miAtt = new MenuItem { Header = T("PurchaseAttachments.Open"), Tag = "PurchaseAttachments.Open" };
+        miAtt.Click += async (_, _) => await OpenAttachmentsAsync();
+        menu.Items.Add(miStmt);
+        menu.Items.Add(miOpen);
+        menu.Items.Add(miAtt);
+        root.ContextMenu = menu;
 
-        // All three tabs share ONE span scheme (3 label+field pairs), so field
-        // edges align across every group of the window (Phenix rule).
-        var tabGen = new TabItem { Header = new TextBlock { Text = T("Ser.Tab.General"), Tag = "Ser.Tab.General" } };
-        var formGen = CreateFormGrid(3);
-        formGen.Margin = new Thickness(16);
-        AddFormField(formGen, 0, 0, "CustCard.Code", _txtCode);
-        AddFormField(formGen, 0, 1, "CustCard.Type", _cbType);
-        AddFormField(formGen, 0, 2, "CustCard.Group", _cbGroup);
-        AddFormField(formGen, 1, 0, "CustCard.NameAr", _txtNameAr);
-        AddFormField(formGen, 1, 1, "CustCard.NameEn", _txtNameEn, spanPairs: 2);
-        AddFormField(formGen, 2, 0, "CustCard.TaxNumber", _txtTaxNo);
-        AddFormField(formGen, 2, 1, "CustCard.CommercialReg", _txtCrNo);
+        var page = new StackPanel { Margin = new Thickness(4, 0, 4, 0) };
+
+        // Top wide rows.
+        var top = CreateFormGrid(2);
+        AddFormField(top, 0, 0, "CustCard.NameAr", _txtNameAr, spanPairs: 2);
+        AddFormField(top, 1, 0, "CustCard.NameEn", _txtNameEn, spanPairs: 2);
+        AddFormField(top, 2, 0, "CustCard.Type", _cbType);
+        AddFormField(top, 2, 1, "CustCard.RiskClass", _cbRisk);
+        page.Children.Add(top);
+
+        // All remaining fields, two columns, close vertically.
+        var form = CreateFormGrid(2);
+        AddFormField(form, 0, 0, "CustCard.Code", _txtCode);
+        AddFormField(form, 0, 1, "CustCard.Group", _cbGroup);
+        AddFormField(form, 1, 0, "CustCard.TaxNumber", _txtTaxNo);
+        AddFormField(form, 1, 1, "CustCard.CommercialReg", _txtCrNo);
+        AddFormField(form, 2, 0, "CustCard.CreditLimit", _txtCreditLimit);
+        AddFormField(form, 2, 1, "CustCard.CreditDays", _txtCreditDays);
+        AddFormField(form, 3, 0, "CustCard.PriceTier", _cbPriceTier);
+        AddFormField(form, 3, 1, "CustCard.DefaultCurrency", _txtCurrency);
+        AddFormField(form, 4, 0, "CustCard.AccountLink", _txtGlAcc);
+        AddFormField(form, 4, 1, "CustCard.Phone", _txtPhone);
+        AddFormField(form, 5, 0, "CustCard.Mobile", _txtMobile);
+        AddFormField(form, 5, 1, "CustCard.Email", _txtEmail);
+        AddFormField(form, 6, 0, "CustCard.Address", _txtAddress);
+        AddFormField(form, 6, 1, "MasterCards.Notes", _txtNotes);
         _chkActive.Content = T("MasterCards.Active");
         _chkActive.Tag = "MasterCards.Active";
-        AddFormElement(formGen, 2, 2, _chkActive);
-        tabGen.Content = formGen;
-        tabs.Items.Add(tabGen);
-
-        var tabFin = new TabItem { Header = new TextBlock { Text = T("Whs.TabAccounts"), Tag = "Whs.TabAccounts" } };
-        var formFin = CreateFormGrid(3);
-        formFin.Margin = new Thickness(16);
-        AddFormField(formFin, 0, 0, "CustCard.CreditLimit", _txtCreditLimit);
-        AddFormField(formFin, 0, 1, "CustCard.CreditDays", _txtCreditDays);
-        AddFormField(formFin, 0, 2, "CustCard.PriceTier", _cbPriceTier);
-        AddFormField(formFin, 1, 0, "CustCard.AccountLink", _txtGlAcc);
-        AddFormField(formFin, 1, 1, "CustCard.DefaultCurrency", _txtCurrency);
-        AddFormField(formFin, 1, 2, "CustCard.RiskClass", _cbRisk);
+        AddFormElement(form, 7, 0, _chkActive);
         _chkBlacklisted.Content = T("CustCard.Blacklisted");
         _chkBlacklisted.Tag = "CustCard.Blacklisted";
-        AddFormElement(formFin, 2, 0, _chkBlacklisted);
-        AddFormField(formFin, 2, 1, "CustCard.BlacklistReason", _txtBlacklistReason, spanPairs: 2);
-        AddFormElement(formFin, 3, 0, _lblOpening);
-        tabFin.Content = formFin;
-        tabs.Items.Add(tabFin);
+        AddFormElement(form, 7, 1, _chkBlacklisted);
+        AddFormField(form, 8, 0, "CustCard.BlacklistReason", _txtBlacklistReason);
+        AddFormElement(form, 8, 1, _lblOpening);
+        page.Children.Add(form);
 
-        var tabCont = new TabItem { Header = new TextBlock { Text = T("CustCard.Address"), Tag = "CustCard.Address" } };
-        var formCont = CreateFormGrid(3);
-        formCont.Margin = new Thickness(16);
-        AddFormField(formCont, 0, 0, "CustCard.Phone", _txtPhone);
-        AddFormField(formCont, 0, 1, "CustCard.Mobile", _txtMobile);
-        AddFormField(formCont, 1, 0, "CustCard.Email", _txtEmail, spanPairs: 2);
-        AddFormField(formCont, 2, 0, "CustCard.Address", _txtAddress, spanPairs: 3);
-        AddFormField(formCont, 3, 0, "MasterCards.Notes", _txtNotes, spanPairs: 3);
-        tabCont.Content = formCont;
-        tabs.Items.Add(tabCont);
+        var metrics = new WrapPanel { Margin = new Thickness(0, 4, 0, 4) };
+        _lblTotDr.Margin = new Thickness(24, 0, 0, 0);
+        _lblTotCr.Margin = new Thickness(24, 0, 0, 0);
+        metrics.Children.Add(_lblCurBal);
+        metrics.Children.Add(_lblTotDr);
+        metrics.Children.Add(_lblTotCr);
+        page.Children.Add(metrics);
 
-        // W1: party structure tabs (migration 095). Rows edit in the
-        // grid and persist with the card's Save (bottom action bar);
-        // each tab carries its own Add/Delete buttons at its bottom.
-        tabs.Items.Add(BuildStructureTab("CustCard.TabContacts", _gridContacts, _contacts, _btnAddContact, _btnDelContact, grid =>
+        page.Children.Add(BuildStructureSection("CustCard.TabContacts", _gridContacts, _contacts, _btnAddContact, _btnDelContact, grid =>
         {
             grid.Columns.Add(new DataGridTextColumn { Header = T("CustCard.ContactName"), Binding = new System.Windows.Data.Binding(nameof(PartyContact.Name)) { Mode = System.Windows.Data.BindingMode.TwoWay }, Width = 150 });
             grid.Columns.Add(new DataGridTextColumn { Header = T("CustCard.ContactRole"), Binding = new System.Windows.Data.Binding(nameof(PartyContact.Role)) { Mode = System.Windows.Data.BindingMode.TwoWay }, Width = 110 });
@@ -297,7 +301,7 @@ public sealed class CstCard : BaseWin, IInfoContextProvider
         _btnAddContact.Click += (_, _) => _contacts.Add(new PartyContact { PartyId = _loadedId ?? Guid.Empty, IsPrimary = _contacts.Count == 0 });
         _btnDelContact.Click += (_, _) => { if (_gridContacts.SelectedItem is PartyContact c) _contacts.Remove(c); };
 
-        tabs.Items.Add(BuildStructureTab("CustCard.TabAddresses", _gridAddresses, _addresses, _btnAddAddress, _btnDelAddress, grid =>
+        page.Children.Add(BuildStructureSection("CustCard.TabAddresses", _gridAddresses, _addresses, _btnAddAddress, _btnDelAddress, grid =>
         {
             grid.Columns.Add(new DataGridTextColumn { Header = T("CustCard.AddressKind"), Binding = new System.Windows.Data.Binding(nameof(PartyAddress.Kind)) { Mode = System.Windows.Data.BindingMode.TwoWay }, Width = 90 });
             grid.Columns.Add(new DataGridTextColumn { Header = T("CustCard.City"), Binding = new System.Windows.Data.Binding(nameof(PartyAddress.City)) { Mode = System.Windows.Data.BindingMode.TwoWay }, Width = 110 });
@@ -310,7 +314,7 @@ public sealed class CstCard : BaseWin, IInfoContextProvider
         _btnAddAddress.Click += (_, _) => _addresses.Add(new PartyAddress { PartyId = _loadedId ?? Guid.Empty, IsDefault = _addresses.Count == 0 });
         _btnDelAddress.Click += (_, _) => { if (_gridAddresses.SelectedItem is PartyAddress a) _addresses.Remove(a); };
 
-        tabs.Items.Add(BuildStructureTab("CustCard.TabBranches", _gridBranches, _branches, _btnAddBranch, _btnDelBranch, grid =>
+        page.Children.Add(BuildStructureSection("CustCard.TabBranches", _gridBranches, _branches, _btnAddBranch, _btnDelBranch, grid =>
         {
             grid.Columns.Add(new DataGridTextColumn { Header = T("CustCard.BranchName"), Binding = new System.Windows.Data.Binding(nameof(PartyBranch.Name)) { Mode = System.Windows.Data.BindingMode.TwoWay }, Width = 170 });
             grid.Columns.Add(new DataGridTextColumn { Header = T("CustCard.Address"), Binding = new System.Windows.Data.Binding(nameof(PartyBranch.Address)) { Mode = System.Windows.Data.BindingMode.TwoWay }, Width = 260 });
@@ -320,8 +324,6 @@ public sealed class CstCard : BaseWin, IInfoContextProvider
         _btnAddBranch.Click += (_, _) => _branches.Add(new PartyBranch { PartyId = _loadedId ?? Guid.Empty });
         _btnDelBranch.Click += (_, _) => { if (_gridBranches.SelectedItem is PartyBranch b) _branches.Remove(b); };
 
-        // Serial list is scoped to this card's party kind, so the
-        // customer and supplier cards number their own records.
         _nav = CreateCardNavigator<Party>(
             async () => AppHost.MasterCards is { } service
                 ? await service.GetPartiesAsync(CurrentCompanyCode, PartyKind)
@@ -335,7 +337,12 @@ public sealed class CstCard : BaseWin, IInfoContextProvider
             });
         DockPanel.SetDock(_nav.Bar, Dock.Top);
         root.Children.Add(_nav.Bar);
-        root.Children.Add(tabs);
+        root.Children.Add(new ScrollViewer
+        {
+            Content = page,
+            VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
+            HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled
+        });
         Content = root;
 
         _cbType.SelectionChanged += async (_, _) =>
@@ -343,23 +350,74 @@ public sealed class CstCard : BaseWin, IInfoContextProvider
             if (_applyingKind)
                 return;
             _partyKind = _cbType.SelectedIndex == 1 ? PartyKinds.Supplier : PartyKinds.Customer;
-            // Switching kind starts a NEW card of that kind: carrying
-            // the loaded party's fields/grids across would silently
-            // insert a copy as the other kind on save.
             ResetCard();
             await RefreshGroupsAsync();
         };
         _cbPriceTier.ItemsSource = new[] { "Retail", "Wholesale", "Distributor" };
         _cbPriceTier.SelectedIndex = 0;
-        _cbRisk.ItemsSource = new[] { string.Empty, PartyRiskClasses.Low, PartyRiskClasses.Medium, PartyRiskClasses.High };
+        BindRiskOptions();
+        SetEditing(true);
+    }
+
+    private sealed record RiskOption(string Value, string Display)
+    {
+        public override string ToString() => Display;
+    }
+
+    private void BindRiskOptions()
+    {
+        var selected = (_cbRisk.SelectedItem as RiskOption)?.Value;
+        _cbRisk.ItemsSource = new[]
+        {
+            new RiskOption(string.Empty, string.Empty),
+            new RiskOption(PartyRiskClasses.Excellent, T("CustCard.RiskExcellent")),
+            new RiskOption(PartyRiskClasses.Good, T("CustCard.RiskGood")),
+            new RiskOption(PartyRiskClasses.Medium, T("CustCard.RiskMedium")),
+            new RiskOption(PartyRiskClasses.High, T("CustCard.RiskHigh")),
+            new RiskOption(PartyRiskClasses.Blacklist, T("CustCard.RiskBlacklist"))
+        };
+        _cbRisk.DisplayMemberPath = nameof(RiskOption.Display);
+        SelectRisk(selected ?? string.Empty);
+    }
+
+    private void SelectRisk(string value)
+    {
+        foreach (var item in _cbRisk.Items.OfType<RiskOption>())
+        {
+            if (item.Value == value || (value == PartyRiskClasses.Low && item.Value == PartyRiskClasses.Good))
+            {
+                _cbRisk.SelectedItem = item;
+                return;
+            }
+        }
         _cbRisk.SelectedIndex = 0;
     }
 
-    private static TabItem BuildStructureTab(string headerKey, DataGrid grid, System.Collections.IEnumerable items, Button addButton, Button deleteButton, Action<DataGrid> buildColumns)
+    private string SelectedRisk => (_cbRisk.SelectedItem as RiskOption)?.Value ?? string.Empty;
+
+    private void SetEditing(bool editing)
     {
-        var tab = new TabItem { Header = new TextBlock { Text = T(headerKey), Tag = headerKey } };
-        var panel = new DockPanel { Margin = new Thickness(16) };
-        var bar = new WrapPanel { Margin = new Thickness(0, 8, 0, 0) };
+        _editing = editing;
+        foreach (var field in new Control[]
+        {
+            _txtCode, _txtNameAr, _txtNameEn, _cbType, _cbGroup, _cbRisk,
+            _txtTaxNo, _txtCrNo, _txtCreditLimit, _txtCreditDays, _cbPriceTier,
+            _txtGlAcc, _txtCurrency, _txtPhone, _txtMobile, _txtEmail,
+            _txtAddress, _txtNotes, _txtBlacklistReason,
+            _gridContacts, _gridAddresses, _gridBranches
+        })
+            field.IsEnabled = editing;
+        _chkActive.IsEnabled = editing;
+        _chkBlacklisted.IsEnabled = editing;
+    }
+
+    private static DockPanel BuildStructureSection(string headerKey, DataGrid grid, System.Collections.IEnumerable items, Button addButton, Button deleteButton, Action<DataGrid> buildColumns)
+    {
+        var panel = new DockPanel { Margin = new Thickness(0, 6, 0, 0) };
+        var header = new TextBlock { Text = T(headerKey), Tag = headerKey, FontWeight = FontWeights.SemiBold };
+        DockPanel.SetDock(header, Dock.Top);
+        panel.Children.Add(header);
+        var bar = new WrapPanel { Margin = new Thickness(0, 2, 0, 0) };
         FlowAlign.End(bar);
         StyleButton(addButton, "Common.New");
         StyleButton(deleteButton, "Common.Delete");
@@ -369,12 +427,13 @@ public sealed class CstCard : BaseWin, IInfoContextProvider
         panel.Children.Add(bar);
         grid.AutoGenerateColumns = false;
         grid.CanUserAddRows = false;
+        grid.MinHeight = 64;
+        grid.MaxHeight = 140;
         grid.ItemsSource = items;
         grid.SetResourceReference(StyleProperty, "VisuDataGridStyle");
         buildColumns(grid);
         panel.Children.Add(grid);
-        tab.Content = panel;
-        return tab;
+        return panel;
     }
 
     private void SyncTypeCombo()
@@ -459,7 +518,7 @@ public sealed class CstCard : BaseWin, IInfoContextProvider
         _txtNotes.Text = party.Notes ?? string.Empty;
         _chkActive.IsChecked = party.IsActive;
         _txtCurrency.Text = party.DefaultCurrency ?? string.Empty;
-        _cbRisk.SelectedItem = party.RiskClass ?? string.Empty;
+        SelectRisk(party.RiskClass ?? string.Empty);
         _chkBlacklisted.IsChecked = party.IsBlacklisted;
         _txtBlacklistReason.Text = party.BlacklistReason ?? string.Empty;
         _loadedBlacklistedAt = party.BlacklistedAt;
@@ -599,8 +658,8 @@ public sealed class CstCard : BaseWin, IInfoContextProvider
                 IsActive = _chkActive.IsChecked == true,
                 Notes = NullIfBlank(_txtNotes.Text),
                 DefaultCurrency = NullIfBlank(_txtCurrency.Text)?.ToUpperInvariant(),
-                RiskClass = NullIfBlank(_cbRisk.SelectedItem as string),
-                IsBlacklisted = _chkBlacklisted.IsChecked == true,
+                RiskClass = NullIfBlank(SelectedRisk),
+                IsBlacklisted = _chkBlacklisted.IsChecked == true || SelectedRisk == PartyRiskClasses.Blacklist,
                 BlacklistReason = NullIfBlank(_txtBlacklistReason.Text),
                 BlacklistedAt = _chkBlacklisted.IsChecked == true
                     ? _loadedBlacklistedAt ?? DateTime.UtcNow.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture)
@@ -858,6 +917,7 @@ public sealed class CstCard : BaseWin, IInfoContextProvider
         finally { _applyingKind = false; }
 
         _chkActive.Content = T("MasterCards.Active");
+        BindRiskOptions();
         RefreshLocalizedContent(Content as DependencyObject);
     }
 

@@ -707,6 +707,13 @@ namespace ShouTech.App.Views
             object sender,
             SizeChangedEventArgs e)
         {
+            if (RibbonControl != null)
+            {
+                RibbonControl.MaxWidth = Math.Max(240, e.NewSize.Width);
+                if (RibbonControl.IsDropDownOpen)
+                    ConstrainRibbonPopup(GetVisualDescendants<Popup>(RibbonControl)
+                        .FirstOrDefault(p => p.IsOpen));
+            }
             if (DataContext is MainShVM viewModel)
             {
                 viewModel.LayoutDockedWindows(
@@ -1441,6 +1448,7 @@ namespace ShouTech.App.Views
                         return;
                     var popup = GetVisualDescendants<Popup>(RibbonControl)
                         .FirstOrDefault(p => p.IsOpen);
+                    ConstrainRibbonPopup(popup);
                     var height = (popup?.Child as FrameworkElement)?.ActualHeight ?? 0;
                     if (height <= 0)
                         height = RibbonControl.Items.OfType<RibbonTab>()
@@ -1453,6 +1461,27 @@ namespace ShouTech.App.Views
                     // menu. Daily information does not move.
                     ApplyRibbonClockOffset(Math.Max(0, height - 12));
                 }));
+        }
+
+        /// <summary>Owner defect 2026-12-23: shrinking the main
+        /// window let the ribbon menu strip extend beyond the
+        /// window bounds. The opened ribbon popup is capped to
+        /// the window width (groups wrap/scroll inside it) and
+        /// shifted back inside at any resize/DPI/language.</summary>
+        private void ConstrainRibbonPopup(Popup? popup)
+        {
+            if (popup?.Child is not FrameworkElement child)
+                return;
+            var maxWidth = Math.Max(240, ActualWidth - 8);
+            child.MaxWidth = maxWidth;
+            if (child.ActualWidth > maxWidth)
+                child.Width = maxWidth;
+            // In RTL the popup grows leftwards past the window;
+            // pull it back so its edge stays inside.
+            var overflow = child.ActualWidth - ActualWidth;
+            popup.HorizontalOffset = overflow > 0
+                ? (FlowDirection == FlowDirection.RightToLeft ? overflow : -overflow)
+                : 0;
         }
 
         private void ApplyRibbonClockOffset(double offset)

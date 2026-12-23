@@ -152,13 +152,19 @@ public sealed class Party
 /// <summary>Risk classes stored in <c>parties.risk_class</c> (migration 095).</summary>
 public static class PartyRiskClasses
 {
+    public const string Excellent = "Excellent";
+    public const string Good = "Good";
     public const string Low = "Low";
     public const string Medium = "Medium";
     public const string High = "High";
+    public const string Blacklist = "Blacklist";
 
-    public static readonly IReadOnlyList<string> All = new[] { Low, Medium, High };
+    // Owner 2026-12-23: five classifications, last is the blacklist.
+    public static readonly IReadOnlyList<string> All =
+        new[] { Excellent, Good, Medium, High, Blacklist };
 
-    public static bool IsValid(string? value) => value is Low or Medium or High;
+    public static bool IsValid(string? value)
+        => value is Excellent or Good or Low or Medium or High or Blacklist;
 }
 
 /// <summary>Address kinds stored in <c>party_addresses.kind</c> (migration 095).</summary>

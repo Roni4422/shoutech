@@ -248,6 +248,20 @@ public sealed class PosLayoutT
         Assert.Contains("640", baseWin);
     }
 
+    [Fact]
+    public void PartyCardOnePageFiveButtons()
+    {
+        var card = Read("app", "Views", "CstCard.cs");
+        Assert.DoesNotContain("TabControl", card);
+        Assert.Contains("Common.New", card);
+        Assert.Contains("Common.Edit", card);
+        Assert.Contains("Common.Delete", card);
+        Assert.Contains("Common.Cancel", card);
+        Assert.Contains("Common.Close", card);
+        Assert.Contains("RiskBlacklist", card);
+        Assert.Contains("spanPairs: 2", card);
+    }
+
     private static string Read(params string[] parts)
     {
         var dir = new DirectoryInfo(AppContext.BaseDirectory);
