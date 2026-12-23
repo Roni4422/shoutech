@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "5a0307093362d0cd48d10f4c863d2aa5fe52e20f",
+  "generated_from_commit": "8db3624e72304dce4eb1c9a5363c20c540516f2b",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -5167,8 +5167,8 @@
       "path": "docs/FILE_DEPENDENCIES.json",
       "bytes": 877241,
       "lines": 20203,
-      "sha256": "6a3c7a30e8a74697851acd388a68bb19033cec8103b144f74ea894c9697f956a",
-      "git_blob": "5c6f1c76647a9222bf044421102b8a3577cd85f9",
+      "sha256": "b78f7fbb95f7536145ec49a9c32ce7d3756a2ff741e467c64cb8f4f30341b3f9",
+      "git_blob": "b7f6fc8f8b849f72159eb300e6132aa1d91b3c47",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -5177,8 +5177,8 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2664,
       "lines": 59,
-      "sha256": "5bb5b23797c5b7f43447bb10310f20ede4c6ff28e797c9afdd3296595d553880",
-      "git_blob": "29c6dfff2202c1de8b7a767b1cd108de52085b85",
+      "sha256": "c25477167443148e7e124baaecc5fc5c9d986b1bf8e226c394bf4106bc01cfdc",
+      "git_blob": "f036356a48508f905014d6ce8d50002e699c2056",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
@@ -5187,8 +5187,8 @@
       "path": "docs/FILE_INDEX.md",
       "bytes": 303723,
       "lines": 1159,
-      "sha256": "6ae67f3266646030a749cf9837c9ee85a24acc9e5c8d0ef58b9f8c3ecadc3170",
-      "git_blob": "d79a69fd069391a224f47ae819264060637e53ef",
+      "sha256": "6e968e5daf9d24193d737e364c7f0470aa5983899dd11a907e9a22b672716d01",
+      "git_blob": "5a2d845f0130e0a16beb9c323b422f38a4731502",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
@@ -5197,8 +5197,8 @@
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "bytes": 467318,
       "lines": 15097,
-      "sha256": "5d296a81c9e8b147862a1990c6ba70129c054faf54a3a0382f884c12ae0bd475",
-      "git_blob": "4b646d4972599d54eb3c45a7603b4b642e2fe4bc",
+      "sha256": "1dcb36d2817a60de745b3782ab6cbdef7d3847d5b354d3a5dff20376f00dcb39",
+      "git_blob": "a17230fd4253effbf8b7e611ec30badab5b613cf",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -8335,10 +8335,10 @@
     },
     {
       "path": "tests/Kern.Tests/BtSerT.cs",
-      "bytes": 43532,
-      "lines": 830,
-      "sha256": "b22a59d8bdacb1dac67f9b4a677618db2154cd569bc0c9ee507f031a7c0488bd",
-      "git_blob": "95eb9f2e8d62a0dceddcfcba617e4679a72ef797",
+      "bytes": 43877,
+      "lines": 838,
+      "sha256": "d07accca3c1a705872982387f8388c114ff95e8d149e32169d2a9c3a68095db8",
+      "git_blob": "1fe574d339586e5f2f62c9010e9c921d3b0ad1b2",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Phase B 054 — batch/serial tracking (migration 054). Pins, against real migrated SQLite databases, the engine's allocation contract: * FEFO issue allocation (earliest expiry first, receipt order as tie-break) with allocations recorded and p"
@@ -8365,10 +8365,10 @@
     },
     {
       "path": "tests/Kern.Tests/ChMfT.cs",
-      "bytes": 46003,
-      "lines": 766,
-      "sha256": "0d96b8ef90d0a73cb7baabeaf65c56fd26a8458c0bf2c91ac0e9f6ab7db7995d",
-      "git_blob": "0204f4ac9ece05c1ea41f936576a680f7c654675",
+      "bytes": 46967,
+      "lines": 767,
+      "sha256": "f217e8d66b4b013b5d550709a7f09fa9aa838eb1b64b9f8f86d028ce6aa1831e",
+      "git_blob": "eebfa125dc83c2591bf495e1fa04b70d36fc8398",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Chunk C coverage (ribbon completion): cheque CRUD + duplicate-number guard + lifecycle transition legality (service over a real SQLite ChequeRepository with an in-memory IJournalRepository double, following the UnitTest1 InMemoryJournalRepo"
@@ -8925,10 +8925,10 @@
     },
     {
       "path": "tests/Kern.Tests/P1BkT.cs",
-      "bytes": 36183,
-      "lines": 630,
-      "sha256": "539d1849f87dfb162c8f3893f3470a52e16c7043dc24c414bf9aa5723f8d7a7b",
-      "git_blob": "91347f50c85b711a63fc81dd2445432e349ed6ab",
+      "bytes": 36266,
+      "lines": 631,
+      "sha256": "336f748799b5dd0fe6a824b76762c45a0a58292f2db02e159db9553df86757c8",
+      "git_blob": "7f3854301247459233c1ef7f4a8e584c7865d2db",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "P1 bank/cheque integrity (cycles audit backlog): atomic cheque bounce (status + GL reversal/clawback + fees + audit in ONE transaction), collected-cheque bounce as bank clawback, bank match stealing refused, closed statement immutable with "
