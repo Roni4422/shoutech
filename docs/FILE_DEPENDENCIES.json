@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "c68a76bb0e13a02e8f97f888f26b6d74f58ee20c",
+  "generated_from_commit": "63039f3cdc17f5f9ee4848ebc6dad8f99a4dd12e",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -175,10 +175,10 @@
     },
     {
       "path": "app/GrdTbB.cs",
-      "bytes": 79985,
+      "bytes": 80001,
       "lines": 1993,
-      "sha256": "3b5e02af255ba459ca409f7ff1c14acdbcdc57ffb931091a3fd1ea09c4a1203a",
-      "git_blob": "19c292147a7bba3680160bec26321fcfacf364c9",
+      "sha256": "09c5bc180ae711561f4df0e85860e0a044c2d261438a7d6476827e1cc7b24cf9",
+      "git_blob": "48d17120fb78f4b54dfa230b94ae643f2fa9df02",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Standard Excel-like table behavior used by every DataGrid in the ERP. Provides row selection, a consistent right-click menu, row insertion/deletion, row-height expansion and copy helpers without requiring per-window XAML. Also owns the keyb"
@@ -1705,10 +1705,10 @@
     },
     {
       "path": "app/Themes/VisuId.xaml",
-      "bytes": 243412,
-      "lines": 4746,
-      "sha256": "5e41e6e16f44786f1a5ce96da18a2d1407cfb5dacea8a2dae8989bc271d8d0fe",
-      "git_blob": "61f44c426426d402ddda32fede8995a0d3aea795",
+      "bytes": 243459,
+      "lines": 4747,
+      "sha256": "1797bd019f2876f454ee75e459d9a8e791237911b1940e4776d62c687edb9d5b",
+      "git_blob": "c2725e1daaf688cf364f45210d3fdcb9ba0ace28",
       "role": "WPF UI or resource markup",
       "area": "Shared WPF styles, templates and visual themes",
       "description": "WPF UI or resource markup"
@@ -3205,10 +3205,10 @@
     },
     {
       "path": "app/Views/RptBase.cs",
-      "bytes": 66180,
+      "bytes": 66213,
       "lines": 1650,
-      "sha256": "2d535aa4a149982f8f4bac948d696322a6d2d86ed49044cf1fd390b48f85aa5f",
-      "git_blob": "6ee1790933de7f68244764cf38150970f0236de6",
+      "sha256": "7aa377318a62ab5f9429d3f3991925ab1f257afbb4a30f776361c531ef008767",
+      "git_blob": "efbc42bae20c82d81685ecc4496839033d59484f",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Base window for every report in ShouTech ERP. Each report is an independent window class (per product decision) that inherits this base and only supplies: - columns + filters - rows for the current filter values The base provides, uniformly"
@@ -4705,10 +4705,10 @@
     },
     {
       "path": "docs/FILE_DEPENDENCIES.json",
-      "bytes": 779047,
-      "lines": 18113,
-      "sha256": "8504674780c8b6f8731060967c57d737953dbb2532d9438952c4efb2f1ebe476",
-      "git_blob": "905000120bb8345d0a38c4e1bce2d8091731b366",
+      "bytes": 779428,
+      "lines": 18121,
+      "sha256": "9388af26b25b70c9ee12d6ae1fb73f8789c52327aa747d263f212029f8d0c829",
+      "git_blob": "0dd5bc3a6725f2840febd1058d59b9e643c4ea77",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4717,28 +4717,28 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2671,
       "lines": 59,
-      "sha256": "759b43168afbb74c0205b4885b7a6bc36cc0689bab5b88c0777bdb1aa213965f",
-      "git_blob": "b4998535ca158e99ca43a94d79a958d40ec4e507",
+      "sha256": "a80d991ec56440ccdc9bf696a2b013ce30cc40f39bad1546ff4e29e9b0b68f81",
+      "git_blob": "c7a557cd6049a0ffdef809fb1cdc2a54578306c6",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
     },
     {
       "path": "docs/FILE_INDEX.md",
-      "bytes": 266203,
-      "lines": 1047,
-      "sha256": "a23f679e2c2970ac388279c4d63098172b9ea66c94b83a200d48296e7dcdf6b7",
-      "git_blob": "3943b7632cb90bf14a82f2699f99a041013bc5ac",
+      "bytes": 266407,
+      "lines": 1048,
+      "sha256": "9a85246359447bde1f73e81014f1ca8722f8a83baace34eb3ad49a38e81e23b1",
+      "git_blob": "8e3391d462d23750b2a1ddf3ad63ec959f57c9aa",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
     },
     {
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
-      "bytes": 439217,
-      "lines": 14052,
-      "sha256": "86093ffc29ddfd461294f3c9b7cfbced3a21b5dc9fc3af526fa7782d5604dde8",
-      "git_blob": "3796a2726dc07a9e333b47f03eeab6d4e0aba772",
+      "bytes": 439807,
+      "lines": 14072,
+      "sha256": "726bc12ab79239bf4565634cf5fd577718cb7b7e02659e7aedff795d159c3df6",
+      "git_blob": "45792c7745af9f9b9c08e0438ba7cc069c2ddebd",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -10358,6 +10358,7 @@
       "docs/DATA_SCALE_PERFORMANCE.md",
       "docs/DATABASE_MIGRATIONS.md",
       "docs/DATE_ARROWS_STUDY.md",
+      "docs/DATWIN_REDESIGN_2026-12-23.md",
       "docs/DATWIN_ROUNDTRIP.md",
       "docs/DBA_SCHEMA_OWNERSHIP_AUDIT.md",
       "docs/DEMO_TRIAL_STUDY.md",
@@ -11299,6 +11300,7 @@
       "docs/DATA_SCALE_PERFORMANCE.md",
       "docs/DATABASE_MIGRATIONS.md",
       "docs/DATE_ARROWS_STUDY.md",
+      "docs/DATWIN_REDESIGN_2026-12-23.md",
       "docs/DATWIN_ROUNDTRIP.md",
       "docs/DBA_SCHEMA_OWNERSHIP_AUDIT.md",
       "docs/DEMO_TRIAL_STUDY.md",
@@ -11949,6 +11951,7 @@
       "app/Views/CusRpW.cs",
       "app/Views/DashVw.xaml",
       "app/Views/DashVw.xaml.cs",
+      "app/Views/DatWin.xaml",
       "app/Views/DatWin.xaml.cs",
       "app/Views/DefMgW.cs",
       "app/Views/DelDsW.cs",
@@ -14204,7 +14207,8 @@
     ],
     "app/Views/DatWin.xaml": [
       "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md"
+      "docs/FILE_INDEX.md",
+      "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "app/Views/DatWin.xaml.cs": [
       "docs/ERROR_CATALOG.md",
@@ -15480,6 +15484,10 @@
       "docs/FILE_INDEX.md"
     ],
     "docs/DATE_ARROWS_STUDY.md": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md"
+    ],
+    "docs/DATWIN_REDESIGN_2026-12-23.md": [
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md"
     ],
