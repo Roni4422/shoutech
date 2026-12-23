@@ -2130,6 +2130,7 @@
     "ErrRequired": "Kod ve ad zorunludur.",
     "ErrInvalidNumber": "Geçerli bir sayı girin.",
     "ErrUnitEquivalent": "Adlandırılan her birimin pozitif bir eşdeğeri olmalıdır.",
+    "ErrNoUnit": "Öğe en az bir birim olmadan kaydedilemez.",
     "ErrDuplicateUnit": "Birim adları benzersiz olmalıdır.",
     "ErrGridValidation": "Kaydetmeden önce tablolardaki geçersiz değerleri düzeltin.",
     "Export": "İhracat",

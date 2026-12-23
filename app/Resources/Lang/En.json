@@ -987,6 +987,7 @@
     "ErrRequired": "Code and name are required.",
     "ErrInvalidNumber": "Enter a valid number.",
     "ErrUnitEquivalent": "Each named unit needs a positive equivalent.",
+    "ErrNoUnit": "The item cannot be saved without at least one unit.",
     "ErrDuplicateUnit": "Unit names must be unique.",
     "ErrGridValidation": "Correct the invalid table values before saving.",
     "NoMaterials": "No materials loaded.",

@@ -111,6 +111,20 @@ public sealed class MatUnitRow : INotifyPropertyChanged
         set { var v = value ?? ""; if (_barcode == v) return; _barcode = v; Notify(nameof(Barcode)); }
     }
 
+    public static string? ValidateUnits(
+        System.Collections.Generic.IReadOnlyList<MatUnitRow> rows)
+    {
+        var active = rows.Where(u => u.HasContent).ToList();
+        if (active.Count == 0 || active.All(u => string.IsNullOrWhiteSpace(u.UnitName)))
+            return "MatCard.ErrNoUnit";
+        if (active.Any(u => string.IsNullOrWhiteSpace(u.UnitName)))
+            return "MatCard.ErrUnitName";
+        if (!(active[0].Factor > 0)) active[0].Factor = 1m;
+        if (active.Skip(1).Any(u => !(u.Factor > 0)))
+            return "MatCard.ErrUnitEquivalent";
+        return null;
+    }
+
     [System.Text.Json.Serialization.JsonIgnore]
     public bool HasContent =>
         !string.IsNullOrWhiteSpace(UnitName)
@@ -1610,8 +1624,8 @@ public partial class MatCard : BaseWin, IInfoContextProvider
 
         // A row with unit metadata but no name cannot participate in a
         // deterministic conversion sequence; require the name before saving.
-        if (active.Any(unit => string.IsNullOrWhiteSpace(unit.UnitName)))
-            throw new InvalidOperationException(L("MatCard.ErrUnitName", "Every configured unit needs a name."));
+        if (MatUnitRow.ValidateUnits(active) is { } unitError)
+            throw new InvalidOperationException(L(unitError, "At least one unit with name and equivalent is required."));
 
         // The first configured unit is the stock base unit. Its equivalent
         // is always exactly one, including when the user leaves the cell blank.
