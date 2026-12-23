@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "295047b6e4c865eb02be52f2e03c009bba679d1e",
+  "generated_from_commit": "74d3b357321125bfc29a0a57a10c061242226245",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -175,10 +175,10 @@
     },
     {
       "path": "app/GrdTbB.cs",
-      "bytes": 89376,
-      "lines": 2177,
-      "sha256": "93eb3fba52df9b10f34dd7e79ce73fa582e23e671c379d0508f9681fd1fdfd65",
-      "git_blob": "b9bf263692c06b29da6260e35e3d4e104449ca5b",
+      "bytes": 89381,
+      "lines": 2178,
+      "sha256": "a3fab16072f5d23ee70ed77aba904aecb8c362051a2ad22cf2734ffca24015da",
+      "git_blob": "38a9bff154158dc820a96fa21155c32bb4cd250e",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Standard Excel-like table behavior used by every DataGrid in the ERP. Provides row selection, a consistent right-click menu, row insertion/deletion, row-height expansion and copy helpers without requiring per-window XAML. Also owns the keyb"
@@ -5057,8 +5057,8 @@
       "path": "docs/FILE_DEPENDENCIES.json",
       "bytes": 858479,
       "lines": 19795,
-      "sha256": "dd153c0e3091437d30479d77d8998aeaa402b846fc421f5e5531b5c1f1a8f837",
-      "git_blob": "0246d7fc101c2428e491ca14bc45bf53d33298cf",
+      "sha256": "4c42cbbcfde867498e1c006ab294824df915b8bb8722a1c11af6b50c2b95d6c8",
+      "git_blob": "30a72540e7637e921a7e99aafa83ebc89cfc4340",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -5067,8 +5067,8 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2664,
       "lines": 59,
-      "sha256": "2bef680bc3a9423a21cf316da121243887d70ccc4006287ff651cca817024fc8",
-      "git_blob": "33c2b5e9a9fedcaa149f10b52bce3c4a03e20a92",
+      "sha256": "ce902bfdbe7f67ffb96aa4d3fbd045c18b79a8d2d6fae9ed1a627f0d0c7ad866",
+      "git_blob": "aa89ac49566edb29a1305a7f37b28c3acc260f0f",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
@@ -5077,8 +5077,8 @@
       "path": "docs/FILE_INDEX.md",
       "bytes": 297430,
       "lines": 1138,
-      "sha256": "18302253cd0feebacde33a931cae07a0948852fe12a16b891672a02e9b6136a5",
-      "git_blob": "d2e1c3fd44a565da7b7ae0a718f369130aa2a1ad",
+      "sha256": "44f08bfc4d2bf692e6767683445a236766fbcc2328db3dd9ba7d7836462d6fa0",
+      "git_blob": "ed2eda128b0c55c84ca7f108fcada739c5ae0c2d",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
@@ -5087,8 +5087,8 @@
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "bytes": 450391,
       "lines": 14575,
-      "sha256": "5aa5c80a9e0178afc9e6bbcdef6b0be6ea87e9060202eb37dc0045f56587d9bc",
-      "git_blob": "bca8bcf0be1da4344aa1bd0aecfedb0b0e2d18db",
+      "sha256": "fdf16ac399b218aa62ac8f9941ee53ca512fa94f5c7fae0b6f022cf1dd6bb3ee",
+      "git_blob": "fdb784020447f30fbf1ae106ff148c370d419df1",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -8415,10 +8415,10 @@
     },
     {
       "path": "tests/Kern.Tests/GrdNvT.cs",
-      "bytes": 15890,
-      "lines": 367,
-      "sha256": "3e885e8f4f3735d5c5646a577712541fc0aed2b631048f2a03257137a0a80c2b",
-      "git_blob": "6ae04da30201c8a299fff07d47ebedb1e2ad4ceb",
+      "bytes": 17176,
+      "lines": 391,
+      "sha256": "4954042676c61dcb346f52f843962818af64a4d9c45e011d4cdb64ccad04e200",
+      "git_blob": "c804f71552b062275a7702a7e8f67fe02818d85a",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Excel-style Enter navigation: the pure advance computation behind DataGridTableBehavior (Enter = next editable cell in reading order, Shift+Enter = previous, wrapping across rows, read-only columns skipped, focus stays at the ends). The col"

@@ -63,7 +63,7 @@ namespace Kern.Tests
         {
             var editable = new[] { true, true, true };
             Assert.Equal(Pos(0, 1), Advance(editable, 3, 0, 0, +1));
-            Assert.Equal(Pos(0, 2), Advance(editable, 3, 0, 1, +1));
+            Assert.Equal(new GridCellNavigator.CellPosition(0, 2), Advance(editable, 3, 0, 1, +1));
         }
 
         [Fact]
@@ -156,7 +156,7 @@ namespace Kern.Tests
             // current: forward takes the next editable after it, backward
             // the previous editable before it.
             var editable = new[] { true, false, true };
-            Assert.Equal(Pos(0, 2), Advance(editable, 2, 0, 1, +1));
+            Assert.Equal(new GridCellNavigator.CellPosition(0, 2), Advance(editable, 2, 0, 1, +1));
             Assert.Equal(Pos(0, 0), Advance(editable, 2, 0, 1, -1));
         }
 
@@ -180,7 +180,7 @@ namespace Kern.Tests
             var editable = new[] { true, false, true, true };
             var expected = new[]
             {
-                Pos(0, 0), Pos(0, 2), Pos(0, 3),
+                Pos(0, 0), new GridCellNavigator.CellPosition(0, 2), Pos(0, 3),
                 Pos(1, 0), Pos(1, 2), Pos(1, 3),
                 Pos(2, 0), Pos(2, 2), Pos(2, 3)
             };
@@ -241,7 +241,7 @@ namespace Kern.Tests
             var editable = new[] { true, false, true };
             Assert.Equal(Pos(10, 0), GridCellNavigator.PageMove(editable, 30, Pos(2, 0), 8, 1));
             Assert.Equal(Pos(29, 2), GridCellNavigator.PageMove(editable, 30, Pos(25, 2), 8, 1));
-            Assert.Equal(Pos(0, 2), GridCellNavigator.PageMove(editable, 30, Pos(3, 2), 8, -1));
+            Assert.Equal(new GridCellNavigator.CellPosition(0, 2), GridCellNavigator.PageMove(editable, 30, Pos(3, 2), 8, -1));
             Assert.Null(GridCellNavigator.PageMove(editable, 30, Pos(29, 0), 8, 1));
             // Current column read-only: snap outward to the nearest reachable.
             Assert.Equal(Pos(9, 2), GridCellNavigator.PageMove(editable, 30, Pos(1, 1), 8, 1));
@@ -362,6 +362,30 @@ namespace Kern.Tests
             // Read-only stays non-editable.
             Assert.Contains("if (grid.IsReadOnly || !grid.IsEnabled || column.IsReadOnly)", code, StringComparison.Ordinal);
         }
+        [Fact]
+        public void EnterHorizontalArrowsAllDirectionsRtlMirrored()
+        {
+            var code = Read("app", "GrdTbB.cs");
+            Assert.Contains("Enter moves HORIZONTALLY", code, StringComparison.Ordinal);
+            Assert.Contains("Key.Enter => GridCellNavigator.Advance(", code, StringComparison.Ordinal);
+            Assert.Contains("rtl ? 1 : -1", code, StringComparison.Ordinal);
+            Assert.Contains("rtl ? -1 : 1", code, StringComparison.Ordinal);
+            Assert.DoesNotContain("effectiveKey is Key.Left or Key.Right or Key.Home or Key.End", code, StringComparison.Ordinal);
+        }
+
+        [Fact]
+        public void AllTablesNoExemptionEnterWrapsToNextRowFirstColumn()
+        {
+            // Last column -> first column (reading start) next row.
+            var next = GridCellNavigator.Advance(
+                new[] { true, true, true }, 3, new GridCellNavigator.CellPosition(0, 2), 1);
+            Assert.Equal(new GridCellNavigator.CellPosition(1, 0), next);
+            var app = Read("App.xaml");
+            Assert.Contains("EnableCellInteraction\" Value=\"True\"", app, StringComparison.Ordinal);
+            var code = Read("app", "GrdTbB.cs");
+            Assert.DoesNotContain("EnableCellInteractionProperty, false", code, StringComparison.Ordinal);
+        }
+
     }
 
 }
