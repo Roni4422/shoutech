@@ -62,7 +62,7 @@ namespace Kern.Tests
             }
             Assert.Equal("GRP-1", m.GroupCode);
             Assert.Equal("Inactive", m.Status);
-            Assert.Equal("Kit", m.ItemType);
+            Assert.Equal("Service", m.ItemType); // service flag normalizes type (2026-12-23)
             Assert.Equal("CAT-9", m.Class);
             Assert.Equal("BrandX", m.Brand);
             Assert.Equal("ModelY", m.Model);
