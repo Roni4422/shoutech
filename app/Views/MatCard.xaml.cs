@@ -1919,10 +1919,11 @@ public partial class MatCard : BaseWin, IInfoContextProvider
         _syncingServiceState = true;
         try
         {
-            var isService = string.Equals(
-                GetComboKey(CmbItemType), "Service", StringComparison.OrdinalIgnoreCase);
+            var type = GetComboKey(CmbItemType);
+            var isService = string.Equals(type, "Service", StringComparison.OrdinalIgnoreCase);
             ChkIsService.IsChecked = isService;
-            if (isService) ChkIsStocked.IsChecked = false;
+            // Service AND NonStock are never stock.
+            if (ItemStockRule.IsNonStockType(type)) ChkIsStocked.IsChecked = false;
         }
         finally { _syncingServiceState = false; }
     }
@@ -1957,9 +1958,10 @@ public partial class MatCard : BaseWin, IInfoContextProvider
         _syncingServiceState = true;
         try
         {
-            // Explicitly marking the item as stocked ends service state.
+            // Explicitly marking the item as stocked ends
+            // service/non-stock state.
             ChkIsService.IsChecked = false;
-            if (string.Equals(GetComboKey(CmbItemType), "Service", StringComparison.OrdinalIgnoreCase))
+            if (ItemStockRule.IsNonStockType(GetComboKey(CmbItemType)))
                 SetCombo(CmbItemType, "Stock");
         }
         finally { _syncingServiceState = false; }
@@ -1976,12 +1978,16 @@ public partial class MatCard : BaseWin, IInfoContextProvider
         if (_syncingServiceState) return;
         var isService = ChkIsService.IsChecked == true
             || string.Equals(GetComboKey(CmbItemType), "Service", StringComparison.OrdinalIgnoreCase);
-        if (!isService) return;
+        var isNonStock = ItemStockRule.IsNonStockType(GetComboKey(CmbItemType));
+        if (!isService && !isNonStock) return;
         _syncingServiceState = true;
         try
         {
-            SetCombo(CmbItemType, "Service");
-            ChkIsService.IsChecked = true;
+            if (isService)
+            {
+                SetCombo(CmbItemType, "Service");
+                ChkIsService.IsChecked = true;
+            }
             ChkIsStocked.IsChecked = false;
         }
         finally { _syncingServiceState = false; }
@@ -2017,15 +2023,13 @@ public partial class MatCard : BaseWin, IInfoContextProvider
         m.IsProduced = ChkIsProduced.IsChecked == true;
         m.IsService = ChkIsService.IsChecked == true;
 
-        // Service-item rule (owner, 2026-11-17): any service indication
-        // normalizes all three stored views — a service item is
-        // non-stock and must never reach the posting layer as tracked.
-        if (string.Equals(m.ItemType, "Service", StringComparison.OrdinalIgnoreCase) || m.IsService)
-        {
-            m.ItemType = "Service";
-            m.IsService = true;
-            m.IsStocked = false;
-        }
+        // Service/non-stock rule (owner, 2026-11-17; NonStock
+        // 2026-12-23): any non-stock indication normalizes all
+        // three stored views — such an item must never reach the
+        // posting layer as tracked. MatRepo.Save applies the same
+        // normalization for non-card writers.
+        (m.ItemType, m.IsService, m.IsStocked) =
+            ItemStockRule.Normalize(m.ItemType, m.IsService, m.IsStocked);
 
         m.MinQty = D(TxtMinQty.Text);
         m.MaxQty = D(TxtMaxQty.Text);

@@ -2070,8 +2070,7 @@ public static class InvRepo
                     var itemType = reader.IsDBNull(2)
                         ? string.Empty
                         : Convert.ToString(reader.GetValue(2), CultureInfo.InvariantCulture) ?? string.Empty;
-                    classification = service || !stocked ||
-                        string.Equals(itemType.Trim(), "service", StringComparison.OrdinalIgnoreCase)
+                    classification = !ItemStockRule.IsStockable(stocked, service, itemType)
                         ? "Service"
                         : "Stock";
                 }
@@ -5971,9 +5970,10 @@ public static class InvRepo
                 accPurchase = Text(3); accPurchaseReturn = Text(4); accInventory = Text(5);
                 taxAccount = Text(6);
                 var itemType = Text(9);
-                stockable = Convert.ToBoolean(reader.GetValue(7), CultureInfo.InvariantCulture)
-                    && !Convert.ToBoolean(reader.GetValue(8), CultureInfo.InvariantCulture)
-                    && !string.Equals(itemType, "Service", StringComparison.OrdinalIgnoreCase);
+                stockable = ItemStockRule.IsStockable(
+                    Convert.ToBoolean(reader.GetValue(7), CultureInfo.InvariantCulture),
+                    Convert.ToBoolean(reader.GetValue(8), CultureInfo.InvariantCulture),
+                    itemType);
                 avgCost = reader.IsDBNull(10) ? 0m : Convert.ToDecimal(reader.GetValue(10), CultureInfo.InvariantCulture);
                 if (avgCost == 0 && !reader.IsDBNull(11))
                     avgCost = Convert.ToDecimal(reader.GetValue(11), CultureInfo.InvariantCulture);

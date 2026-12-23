@@ -4359,9 +4359,7 @@ public sealed class OrderDocumentRepository : IOrderDocumentRepository
         var isStocked = !reader.IsDBNull(0) && Convert.ToBoolean(reader.GetValue(0), CultureInfo.InvariantCulture);
         var isService = !reader.IsDBNull(1) && Convert.ToBoolean(reader.GetValue(1), CultureInfo.InvariantCulture);
         var itemType = reader.IsDBNull(2) ? null : reader.GetValue(2)?.ToString();
-        return isStocked
-               && !isService
-               && !string.Equals(itemType, "Service", StringComparison.OrdinalIgnoreCase);
+        return ItemStockRule.IsStockable(isStocked, isService, itemType);
     }
 
     /// <summary>The equivalence of a line's chosen unit relative to the

@@ -257,7 +257,7 @@ public sealed class WarrantyService
             WHERE company_id = @c AND {NotDeleted}
               AND is_stocked = {(IsPg ? "TRUE" : "1")}
               AND is_service = {(IsPg ? "FALSE" : "0")}
-              AND COALESCE(item_type, '') <> 'Service'
+              AND COALESCE(item_type, '') NOT IN ('Service', 'NonStock', 'Non-stock', 'Non_Stock')
             ORDER BY code
             """;
         Add(cmd, "@c", companyId.Trim());
@@ -1000,8 +1000,7 @@ public sealed class WarrantyService
             }
             if (!found)
                 throw InvalidClaim(claimId, $"Repair part item {part.ItemId} does not exist for this company.");
-            if (!isStocked || isService
-                || string.Equals(itemType, "Service", StringComparison.OrdinalIgnoreCase))
+            if (!ItemStockRule.IsStockable(isStocked, isService, itemType))
                 throw InvalidClaim(claimId,
                     $"Repair part item {part.ItemId} is a service / non-stock item and cannot be issued from stock; book it as external repair cost.");
             using (var cmd = Command(connection, tx, $"""

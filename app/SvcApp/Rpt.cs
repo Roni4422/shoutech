@@ -151,8 +151,8 @@ public static class RptQuery
     /// (service items are sellable).</summary>
     private static string StockedOnly(string alias = "m")
         => DatabaseRuntime.IsPostgreSql()
-            ? $"({alias}.is_service IS NULL OR {alias}.is_service = FALSE) AND ({alias}.is_stocked IS NULL OR {alias}.is_stocked = TRUE) AND LOWER(COALESCE({alias}.item_type, '')) <> 'service'"
-            : $"COALESCE({alias}.is_service, 0) = 0 AND COALESCE({alias}.is_stocked, 1) = 1 AND LOWER(COALESCE({alias}.item_type, '')) <> 'service'";
+            ? $"({alias}.is_service IS NULL OR {alias}.is_service = FALSE) AND ({alias}.is_stocked IS NULL OR {alias}.is_stocked = TRUE) AND LOWER(COALESCE({alias}.item_type, '')) NOT IN ('service', 'nonstock', 'non-stock', 'non_stock')"
+            : $"COALESCE({alias}.is_service, 0) = 0 AND COALESCE({alias}.is_stocked, 1) = 1 AND LOWER(COALESCE({alias}.item_type, '')) NOT IN ('service', 'nonstock', 'non-stock', 'non_stock')";
 
     /// <summary>Deleted-item exclusion for stock reports that
     /// LEFT JOIN items (a deleted item's leftover balance or
@@ -1194,8 +1194,8 @@ public static class RptQuery
         var pg = DatabaseRuntime.IsPostgreSql();
         var notDeleted = pg ? "FALSE" : "0";
         var serviceOnly = pg
-            ? "(m.is_service = TRUE OR m.is_stocked = FALSE OR LOWER(COALESCE(m.item_type, '')) = 'service')"
-            : "(COALESCE(m.is_service, 0) = 1 OR COALESCE(m.is_stocked, 1) = 0 OR LOWER(COALESCE(m.item_type, '')) = 'service')";
+            ? "(m.is_service = TRUE OR m.is_stocked = FALSE OR LOWER(COALESCE(m.item_type, '')) IN ('service', 'nonstock', 'non-stock', 'non_stock'))"
+            : "(COALESCE(m.is_service, 0) = 1 OR COALESCE(m.is_stocked, 1) = 0 OR LOWER(COALESCE(m.item_type, '')) IN ('service', 'nonstock', 'non-stock', 'non_stock'))";
         var types = query.Types is null
             ? string.Empty
             : query.Types.Count == 0 ? "__NONE__" : string.Join(",", query.Types);
@@ -4557,7 +4557,7 @@ public static class RptQuery
               AND (m2.item_id IS NULL
                    OR ((m2.is_service IS NULL OR CAST(m2.is_service AS TEXT) IN ('0', 'false'))
                        AND (m2.is_stocked IS NULL OR CAST(m2.is_stocked AS TEXT) IN ('1', 'true'))
-                       AND LOWER(COALESCE(m2.item_type, '')) <> 'service'))
+                       AND LOWER(COALESCE(m2.item_type, '')) NOT IN ('service', 'nonstock', 'non-stock', 'non_stock')))
             ORDER BY o.doc_no, l.item_code;
             """);
         var raw = await QueryAsync(sql, ct, ("$company", Company));

@@ -117,8 +117,8 @@ public sealed class PlanningRepository : IPlanningRepository
         var salesDemand = demand.ToDictionary(
             pair => pair.Key, pair => pair.Value.Qty, StringComparer.OrdinalIgnoreCase);
         var stocked = _provider == "PostgreSQL"
-            ? "(is_service IS NULL OR is_service = false) AND (is_stocked IS NULL OR is_stocked = true) AND LOWER(COALESCE(item_type, '')) <> 'service'"
-            : "COALESCE(is_service, 0) = 0 AND COALESCE(is_stocked, 1) = 1 AND LOWER(COALESCE(item_type, '')) <> 'service'";
+            ? "(is_service IS NULL OR is_service = false) AND (is_stocked IS NULL OR is_stocked = true) AND LOWER(COALESCE(item_type, '')) NOT IN ('service', 'nonstock', 'non-stock', 'non_stock')"
+            : "COALESCE(is_service, 0) = 0 AND COALESCE(is_stocked, 1) = 1 AND LOWER(COALESCE(item_type, '')) NOT IN ('service', 'nonstock', 'non-stock', 'non_stock')";
         await using (var rp = CreateCommand(connection, null,
             $"SELECT code, min_qty, max_qty, reorder_qty, safety_stock, economic_order_qty, lot_size, order_multiple FROM items WHERE company_id = @company AND {NotDeleted} AND {stocked}"))
         {

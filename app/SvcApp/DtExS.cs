@@ -1547,7 +1547,10 @@ public static class DataExportSvc
                 // five into the legacy columns, and drop the
                 // dynamic-only fields before the upsert.
                 if (isItemsImport)
+                {
                     ApplyImportedItemUnits(values);
+                    NormalizeImportedItemStock(values);
+                }
 
                 // Blank cell + NOT NULL column: omit it (DEFAULT applies on insert,
                 // existing value kept on update) instead of writing NULL.
@@ -1617,6 +1620,40 @@ public static class DataExportSvc
             await transaction.RollbackAsync(CancellationToken.None);
             throw;
         }
+    }
+
+    /// <summary>Service/non-stock rule on imported item rows: a
+    /// Service or NonStock type (or the service flag) can never
+    /// import as stocked — the three views are normalized together
+    /// instead of letting the file persist an inconsistent triple
+    /// (or tripping the database guard). Columns are stamped even
+    /// when the file omitted them, because the database default
+    /// for is_stocked is stocked.</summary>
+    internal static void NormalizeImportedItemStock(
+        Dictionary<string, object?> values)
+    {
+        static bool Flag(Dictionary<string, object?> row, string field)
+        {
+            if (!row.TryGetValue(field, out var value) || value is null) return false;
+            return value switch
+            {
+                bool b => b,
+                string s => s.Trim() is "1" or "true" or "True" or "TRUE",
+                _ => Convert.ToDecimal(value, CultureInfo.InvariantCulture) != 0m
+            };
+        }
+
+        var type = values.TryGetValue("item_type", out var rawType)
+            ? Convert.ToString(rawType, CultureInfo.InvariantCulture)?.Trim()
+            : null;
+        var isService = Flag(values, "is_service");
+        if (!ItemStockRule.IsNonStockType(type) && !isService)
+            return;
+        var (normalizedType, normalizedService, _) =
+            ItemStockRule.Normalize(type, isService, Flag(values, "is_stocked"));
+        values["item_type"] = normalizedType;
+        values["is_service"] = normalizedService ? 1 : 0;
+        values["is_stocked"] = 0;
     }
 
     internal static void ApplyImportedItemUnits(
