@@ -52,7 +52,6 @@ internal static class F2Ui
         grid.CanUserSortColumns = true;
         grid.CanUserReorderColumns = true;
         grid.CanUserResizeColumns = true;
-        grid.GridLinesVisibility = DataGridGridLinesVisibility.All;
     }
 
     public static DataGridTextColumn TextCol(

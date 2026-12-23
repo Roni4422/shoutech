@@ -233,7 +233,7 @@ public static class GrniClose
             throw new AppError(ErrorCodes.DatabaseNotInitialized,
                 "No database connection is configured for the GRNI closing.");
         DbConnection connection = IsPg
-            ? new NpgsqlConnection(cs)
+            ? new ShouTech.Infrastructure.GuardedPgConnection(cs)
             : new SqliteConnection(DatabaseRuntime.NormalizeSqliteConnectionString(cs));
         connection.Open();
         return connection;

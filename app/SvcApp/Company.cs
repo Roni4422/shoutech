@@ -1118,6 +1118,7 @@ public static class CoLocalStore
         /// </summary>
         public static async Task RemoveFromIndexAsync(string companyCode)
         {
+            WriteGate.EnsureWrite();
             if (string.IsNullOrWhiteSpace(companyCode))
                 return;
 
@@ -1181,6 +1182,7 @@ public static class CoLocalStore
         public static async Task<List<string>> DeleteCompletelyAsync(
             string companyCode, string? rootOverride = null)
         {
+            WriteGate.EnsureWrite();
             var failures = new List<string>();
             if (string.IsNullOrWhiteSpace(companyCode))
                 return failures;
@@ -1250,6 +1252,7 @@ public static class CoLocalStore
 
         public static async Task RestoreInIndexAsync(string companyCode)
         {
+            WriteGate.EnsureWrite();
             if (string.IsNullOrWhiteSpace(companyCode))
                 return;
 
@@ -1484,6 +1487,7 @@ public static class CoLocalStore
         /// </summary>
         public static async Task<bool> DeleteCompanyFullyAsync(string companyCode)
         {
+            WriteGate.EnsureWrite();
             if (string.IsNullOrWhiteSpace(companyCode))
                 return false;
 
@@ -1641,6 +1645,7 @@ public static class CoLocalStore
         /// </summary>
         public static async Task<bool> RestoreCompanyAsync(string companyCode)
         {
+            WriteGate.EnsureWrite();
             if (string.IsNullOrWhiteSpace(companyCode))
                 return false;
 
@@ -1701,6 +1706,7 @@ public static class CoLocalStore
         /// </summary>
         public static async Task<bool> UpdateCompanyProfileAsync(StoredCoRec profile)
         {
+            WriteGate.EnsureWrite();
             if (profile == null || string.IsNullOrWhiteSpace(profile.Code))
                 return false;
 
@@ -2272,6 +2278,7 @@ public sealed class CoCreateSvc : ICoCreateSvc
     {
         public async Task<CoCreateResult> CreateAsync(NewCoReq request)
         {
+            WriteGate.EnsureWrite();
             // Phase 4: the administrator password is a credential set-point —
             // enforce the configured enterprise password policy before hashing.
             var policyErrors = PwdPolicy.ValidateConfigured(request.AdminPassword, request.AdminUsername);

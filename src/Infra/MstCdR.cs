@@ -42,6 +42,9 @@ public sealed class MasterCardRepository : IMasterCardRepository
 
     private string NotDeleted => _provider == "PostgreSQL" ? "is_deleted = false" : "is_deleted = 0";
     private string DeletedValue => _provider == "PostgreSQL" ? "true" : "1";
+    // currencies / sales_reps flags are BOOLEAN on PostgreSQL (the
+    // first CREATE TABLE in card.sql wins over the later INTEGER
+    // redefinition, verified against a live migrated database).
     private string NowExpr => _provider == "PostgreSQL" ? "now()" : "datetime('now')";
 
     // Base-currency amounts arrive with migration 062. Databases and
@@ -447,7 +450,7 @@ public sealed class MasterCardRepository : IMasterCardRepository
             if (!string.IsNullOrWhiteSpace(bank.GlAccountCode))
             {
                 await using var glCheck = CreateCommand(connection, transaction,
-                    "SELECT COUNT(*) FROM chart_of_accounts WHERE company_id = @company AND account_code = @gl AND is_deleted = 0");
+                    "SELECT COUNT(*) FROM chart_of_accounts WHERE company_id = @company AND account_code = @gl AND is_deleted = FALSE");
                 Add(glCheck, "@company", companyId.Trim());
                 Add(glCheck, "@gl", bank.GlAccountCode.Trim());
                 if (Convert.ToInt64(await glCheck.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false), CultureInfo.InvariantCulture) == 0)
@@ -456,7 +459,7 @@ public sealed class MasterCardRepository : IMasterCardRepository
             if (!string.IsNullOrWhiteSpace(bank.CurrencyCode))
             {
                 await using var curCheck = CreateCommand(connection, transaction,
-                    "SELECT COUNT(*) FROM currencies WHERE company_id = @company AND code = @cur AND is_deleted = 0");
+                    "SELECT COUNT(*) FROM currencies WHERE company_id = @company AND code = @cur AND is_deleted = FALSE");
                 Add(curCheck, "@company", companyId.Trim());
                 Add(curCheck, "@cur", bank.CurrencyCode.Trim());
                 if (Convert.ToInt64(await curCheck.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false), CultureInfo.InvariantCulture) == 0)
@@ -2163,7 +2166,7 @@ public sealed class MasterCardRepository : IMasterCardRepository
 
     private DbConnection CreateConnection() => _provider == "SQLite"
         ? new SqliteConnection(_connectionString)
-        : new NpgsqlConnection(_connectionString);
+        : new GuardedPgConnection(_connectionString);
 
     private static DbCommand CreateCommand(DbConnection connection, DbTransaction? transaction, string sql)
     {

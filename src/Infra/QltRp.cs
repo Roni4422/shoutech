@@ -340,8 +340,9 @@ public sealed class QualityRepository : IQualityRepository
                 updated_by = @user, updated_at = {NowExpr}
             WHERE company_id = @c AND item_id = @m AND {NotDeleted}
             """);
-        // items flag columns are INTEGER on both providers (013/015).
-        Add(command, "@qc", qualityCheckRequired ? 1 : 0);
+        // quality_check_required is BOOLEAN on PostgreSQL;
+        // qc_outgoing_required is INTEGER on both providers.
+        Add(command, "@qc", qualityCheckRequired);
         Add(command, "@out", outgoingRequired ? 1 : 0);
         // The template columns are TEXT on both providers (they must
         // hold the SQLite Guid text and are informational on PG, where
@@ -891,7 +892,7 @@ public sealed class QualityRepository : IQualityRepository
             : userId.Trim();
 
     private DbConnection CreateConnection() => IsPg
-        ? new NpgsqlConnection(_connectionString)
+        ? new GuardedPgConnection(_connectionString)
         : new SqliteConnection(_connectionString);
 
     private static DbCommand CreateCommand(DbConnection connection, DbTransaction? transaction, string sql)

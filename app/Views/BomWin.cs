@@ -520,7 +520,6 @@ public sealed class BomWin : BaseWin
         grid.CanUserSortColumns = true;
         grid.CanUserReorderColumns = true;
         grid.CanUserResizeColumns = true;
-        grid.GridLinesVisibility = DataGridGridLinesVisibility.Horizontal;
     }
 
     private static DataGridTextColumn TextCol(List<(DataGridColumn Column, string Key)> headers, string key, string path, double width, bool readOnly = false)

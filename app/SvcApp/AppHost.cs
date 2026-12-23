@@ -458,6 +458,21 @@ namespace ShouTech.App.Services
             PurchaseLandedCosts = CreatePhase3Service((provider, connection) => new PurchaseLandedCostService(new PurchaseLandedCostRepository(provider, connection), Permissions.Has), "Purchase Landed Costs");
             }
 
+            // Central license write gate (slice E): every guarded
+            // ADO.NET write and explicit service entry consults the
+            // entitlement layer, so expired/unlicensed/demo
+            // read-only refuses create/edit/delete/post everywhere,
+            // not only where a service remembered EnsureCanWrite.
+            WriteGate.Register(
+                moduleKey =>
+                {
+                    if (moduleKey is null)
+                        Entitlements.EnsureCanWrite();
+                    else
+                        Entitlements.EnsureModuleWrite(moduleKey);
+                },
+                () => Entitlements.CanWrite);
+
             // Initialize visual identity.
             // VisuId handles the visual resources and saved accent color.
             Visual.Initialize();

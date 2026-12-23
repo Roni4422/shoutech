@@ -197,25 +197,18 @@ public sealed class BarWin : BaseWin
         _scheduleGrid.SetResourceReference(StyleProperty, "VisuDataGridStyle");
         _scheduleGrid.SetResourceReference(DataGrid.RowStyleProperty, "VisuDataGridRowStyle");
         _scheduleGrid.SetResourceReference(DataGrid.CellStyleProperty, "VisuDataGridCellStyle");
-        // First column IS the search field (owner 2026-12-18):
-        // typing part of a item name searches live in the
-        // dropdown; choosing fills unit/barcode/price/data.
-        var nameColumn = new DataGridComboBoxColumn
+        // First column IS the search cell, NOT a combo (owner
+        // 2026-12-23): typing part of an item name and Enter
+        // brings the unique match into the row, or opens the
+        // item search window (SearchRowItem).
+        var nameColumn = new DataGridTextColumn
         {
             Header = T("MatCard.Name"),
             Width = new DataGridLength(1, DataGridLengthUnitType.Star),
             MinWidth = 200,
-            TextBinding = new System.Windows.Data.Binding(nameof(PrintRow.Name))
+            Binding = new System.Windows.Data.Binding(nameof(PrintRow.Name))
             { UpdateSourceTrigger = System.Windows.Data.UpdateSourceTrigger.PropertyChanged }
         };
-        var nameStyle = new Style(typeof(ComboBox));
-        nameStyle.Setters.Add(new Setter(ComboBox.IsEditableProperty, true));
-        nameStyle.Setters.Add(new Setter(ComboBox.IsTextSearchEnabledProperty, true));
-        nameStyle.Setters.Add(new Setter(ComboBox.ItemsSourceProperty,
-            Items().Select(m => m.Name).Where(n => !string.IsNullOrWhiteSpace(n))
-                .Distinct().OrderBy(n => n).ToList()));
-        nameColumn.EditingElementStyle = nameStyle;
-        nameColumn.ElementStyle = nameStyle;
         _scheduleGrid.Columns.Add(nameColumn);
         _scheduleGrid.Columns.Add(ComboColumn("Invoice.Col.Unit",
             nameof(PrintRow.Unit), nameof(PrintRow.Units), 110));

@@ -1002,7 +1002,7 @@ public static class InfoSvc
         var connectionString = DatabaseRuntime.GetConnectionString()
             ?? throw new AppError(ErrorCodes.InfoLoadFailed, "Database connection is not configured.");
         DbConnection connection = DatabaseRuntime.IsPostgreSql()
-            ? new NpgsqlConnection(connectionString)
+            ? new ShouTech.Infrastructure.GuardedPgConnection(connectionString)
             : new SqliteConnection(connectionString);
         connection.Open();
         return connection;

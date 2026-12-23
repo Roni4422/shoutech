@@ -369,9 +369,10 @@ public class DefinitionServiceTests
 
             // Collect the first row in full.
             var collected = await service.CollectInstallmentAsync(
-                Company, schedule[0].Id, 300m, new DateOnly(2026, 2, 1), "tester");
-            Assert.Equal(ScheduleStatuses.Paid, collected.Status);
-            Assert.Equal(300m, collected.PaidAmount);
+                Company, schedule[0].Id, 300m, new DateOnly(2026, 2, 1), "131", "tester");
+            Assert.Equal(ScheduleStatuses.Paid, collected.Row.Status);
+            Assert.Equal(300m, collected.Row.PaidAmount);
+            Assert.False(string.IsNullOrWhiteSpace(collected.JournalDocumentNumber));
 
             // The party_ledger credit exists (repository query via raw SQL).
             await using (var connection = new SqliteConnection(connectionString))
@@ -389,16 +390,16 @@ public class DefinitionServiceTests
 
             // Overpayment and double-collection are rejected.
             await Assert.ThrowsAsync<InvalidOperationException>(() =>
-                service.CollectInstallmentAsync(Company, schedule[1].Id, 301m, new DateOnly(2026, 3, 1), "tester"));
+                service.CollectInstallmentAsync(Company, schedule[1].Id, 301m, new DateOnly(2026, 3, 1), "131", "tester"));
             await Assert.ThrowsAsync<InvalidOperationException>(() =>
-                service.CollectInstallmentAsync(Company, schedule[0].Id, 1m, new DateOnly(2026, 3, 1), "tester"));
+                service.CollectInstallmentAsync(Company, schedule[0].Id, 1m, new DateOnly(2026, 3, 1), "131", "tester"));
 
             // Partial then completing collections close the plan.
             var partial = await service.CollectInstallmentAsync(
-                Company, schedule[1].Id, 100m, new DateOnly(2026, 3, 1), "tester");
-            Assert.Equal(ScheduleStatuses.Partial, partial.Status);
-            await service.CollectInstallmentAsync(Company, schedule[1].Id, 200m, new DateOnly(2026, 3, 5), "tester");
-            await service.CollectInstallmentAsync(Company, schedule[2].Id, 300m, new DateOnly(2026, 4, 1), "tester");
+                Company, schedule[1].Id, 100m, new DateOnly(2026, 3, 1), "131", "tester");
+            Assert.Equal(ScheduleStatuses.Partial, partial.Row.Status);
+            await service.CollectInstallmentAsync(Company, schedule[1].Id, 200m, new DateOnly(2026, 3, 5), "131", "tester");
+            await service.CollectInstallmentAsync(Company, schedule[2].Id, 300m, new DateOnly(2026, 4, 1), "131", "tester");
 
             var plans = await service.ListInstallmentsAsync(Company, "501", null);
             var stored = Assert.Single(plans);
@@ -579,8 +580,8 @@ public class DefinitionServiceTests
             await connection.OpenAsync();
             await using var seed = connection.CreateCommand();
             seed.CommandText = """
-                INSERT INTO companies (company_id, company_code, company_name_ar, company_name_en)
-                VALUES ($companyId, $companyCode, 'Definition test company', 'Definition test company');
+                INSERT INTO companies (company_id, company_code, company_name_ar, company_name_en, currency_code)
+                VALUES ($companyId, $companyCode, 'Definition test company', 'Definition test company', 'KWD');
 
                 INSERT INTO parties (id, company_id, kind, code, name_en, ledger_id)
                 VALUES ($partyId, $companyCode, 'C', '501', 'Installment customer', 501);
@@ -589,7 +590,20 @@ public class DefinitionServiceTests
                     (account_id, company_id, account_code, account_name, account_type, is_postable, is_active, is_deleted)
                 VALUES ($bankAccountId, $companyId, '132', 'Bank', 'ASSET', 1, 1, 0),
                        ($commissionAccountId, $companyId, '635', 'Card commission expense', 'EXPENSE', 1, 1, 0),
-                       ($inactiveAccountId, $companyId, '998', 'Closed bank', 'ASSET', 1, 0, 0);
+                       ($inactiveAccountId, $companyId, '998', 'Closed bank', 'ASSET', 1, 0, 0),
+                       ($cashAccountId, $companyId, '131', 'Cash', 'ASSET', 1, 1, 0),
+                       ($receivableAccountId, $companyId, '1201', 'Receivables', 'ASSET', 1, 1, 0);
+
+                INSERT INTO fiscal_years (company_id, fiscal_year, database_name, start_date, end_date, is_current, is_closed)
+                VALUES ($companyId, 2026, '', '2026-01-01', '2026-12-31', 1, 0);
+                INSERT INTO fiscal_periods (fiscal_period_id, company_id, fiscal_year_id, period_number, period_name, start_date, end_date, status)
+                SELECT lower(hex(randomblob(4)))||'-'||lower(hex(randomblob(2)))||'-4'||substr(lower(hex(randomblob(2))),2)||'-a'||substr(lower(hex(randomblob(2))),2)||'-'||lower(hex(randomblob(6))),
+                       fy.company_id, fy.fiscal_year_id, m.month_no, printf('2026-%02d', m.month_no),
+                       printf('2026-%02d-01', m.month_no),
+                       date(printf('2026-%02d-01', m.month_no), '+1 month', '-1 day'), 'OPEN'
+                FROM fiscal_years fy
+                JOIN (SELECT 1 month_no UNION ALL SELECT 2 UNION ALL SELECT 3 UNION ALL SELECT 4 UNION ALL SELECT 5 UNION ALL SELECT 6 UNION ALL SELECT 7 UNION ALL SELECT 8 UNION ALL SELECT 9 UNION ALL SELECT 10 UNION ALL SELECT 11 UNION ALL SELECT 12) m
+                WHERE fy.company_id = $companyId AND fy.fiscal_year = 2026;
                 """;
             seed.Parameters.AddWithValue("$companyId", Guid.NewGuid().ToString("D"));
             seed.Parameters.AddWithValue("$companyCode", Company);
@@ -597,6 +611,8 @@ public class DefinitionServiceTests
             seed.Parameters.AddWithValue("$bankAccountId", Guid.NewGuid().ToString("D"));
             seed.Parameters.AddWithValue("$commissionAccountId", Guid.NewGuid().ToString("D"));
             seed.Parameters.AddWithValue("$inactiveAccountId", Guid.NewGuid().ToString("D"));
+            seed.Parameters.AddWithValue("$cashAccountId", Guid.NewGuid().ToString("D"));
+            seed.Parameters.AddWithValue("$receivableAccountId", Guid.NewGuid().ToString("D"));
             await seed.ExecuteNonQueryAsync();
         }
         var repository = new DefinitionRepository("SQLite", connectionString);

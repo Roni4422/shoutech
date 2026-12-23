@@ -124,7 +124,7 @@ public static class RptSch
             throw new AppError(ErrorCodes.DatabaseConnectionFailed,
                 "No company database is open.");
         DbConnection connection = DatabaseRuntime.IsPostgreSql()
-            ? new NpgsqlConnection(cs)
+            ? new ShouTech.Infrastructure.GuardedPgConnection(cs)
             : new SqliteConnection(DatabaseRuntime.NormalizeSqliteConnectionString(cs));
         connection.Open();
         return connection;

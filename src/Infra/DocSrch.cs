@@ -680,7 +680,7 @@ public sealed class DocSearchService
     // ------------------------------------------------------------ helpers
 
     private DbConnection CreateConnection()
-        => Pg ? new NpgsqlConnection(_connectionString) : new SqliteConnection(_connectionString);
+        => Pg ? new GuardedPgConnection(_connectionString) : new SqliteConnection(_connectionString);
 
     private async Task<string?> ResolveCompanyCodeAsync(
         DbConnection connection, Guid companyId, CancellationToken cancellationToken)

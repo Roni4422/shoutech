@@ -451,7 +451,7 @@ public sealed class AccountingStructureRepository
             throw new InvalidOperationException("Cannot close accounting period/year: one or more posted journals are unbalanced.");
     }
 
-    private DbConnection CreateConnection() => _provider == "SQLite" ? new SqliteConnection(_connectionString) : new NpgsqlConnection(_connectionString);
+    private DbConnection CreateConnection() => _provider == "SQLite" ? new SqliteConnection(_connectionString) : new GuardedPgConnection(_connectionString);
     private static DbCommand CreateCommand(DbConnection c, DbTransaction t, string sql) { var cmd=c.CreateCommand(); cmd.Transaction=t; cmd.CommandText=sql; return cmd; }
     private static void Add(DbCommand cmd,string name,object value) { var p=cmd.CreateParameter(); p.ParameterName=name; p.Value=value; cmd.Parameters.Add(p); }
     private object CompanyValue(Guid id) => _provider == "PostgreSQL" ? id : id.ToString();

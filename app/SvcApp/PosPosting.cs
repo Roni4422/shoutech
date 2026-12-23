@@ -802,7 +802,7 @@ public static class PosPosting
     private static DbConnection Open(string connectionString)
     {
         DbConnection connection = DatabaseRuntime.IsPostgreSql()
-            ? new NpgsqlConnection(connectionString)
+            ? new GuardedPgConnection(connectionString)
             : new SqliteConnection(DatabaseRuntime.NormalizeSqliteConnectionString(connectionString));
         connection.Open();
         return connection;
@@ -940,7 +940,7 @@ public static class PosDiscountGuard
     private static DbConnection OpenConnection(string connectionString)
     {
         DbConnection connection = DatabaseRuntime.IsPostgreSql()
-            ? new NpgsqlConnection(connectionString)
+            ? new GuardedPgConnection(connectionString)
             : new SqliteConnection(DatabaseRuntime.NormalizeSqliteConnectionString(connectionString));
         connection.Open();
         return connection;

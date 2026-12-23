@@ -314,7 +314,7 @@ public static class EinvSvc
         using var cmd = connection.CreateCommand();
         cmd.CommandText = """
             SELECT COALESCE(country_code, '') FROM tax_programs
-            WHERE company_code = $company AND program_code = $program AND is_active = 1;
+            WHERE company_code = $company AND program_code = $program AND is_active = TRUE;
             """;
         Add(cmd, "$company", Company);
         Add(cmd, "$program", programCode);
@@ -1045,7 +1045,7 @@ public static class EinvSvc
             {
                 cmd.CommandText = """
                     SELECT id, tax_no, commercial_reg_no, address FROM parties
-                    WHERE company_id = $company AND code = $code AND is_deleted = 0;
+                    WHERE company_id = $company AND code = $code AND is_deleted = FALSE;
                     """;
                 Add(cmd, "$company", Company);
                 Add(cmd, "$code", doc.PartyCode);
@@ -1064,7 +1064,7 @@ public static class EinvSvc
                 cmd.CommandText = """
                     SELECT address, building_no, district, city, postal_code, country
                     FROM party_addresses
-                    WHERE company_id = $company AND party_id = $party AND is_deleted = 0
+                    WHERE company_id = $company AND party_id = $party AND is_deleted = FALSE
                     ORDER BY is_default DESC LIMIT 1;
                     """;
                 Add(cmd, "$company", Company);
@@ -1123,7 +1123,7 @@ public static class EinvSvc
         var cs = DatabaseRuntime.GetConnectionString();
         if (string.IsNullOrWhiteSpace(cs)) return null;
         DbConnection connection = DatabaseRuntime.IsPostgreSql()
-            ? new NpgsqlConnection(cs)
+            ? new ShouTech.Infrastructure.GuardedPgConnection(cs)
             : new SqliteConnection(DatabaseRuntime.NormalizeSqliteConnectionString(cs));
         connection.Open();
         return connection;

@@ -836,7 +836,10 @@ public sealed class AuthServ : IAuthSvc
         /// <summary>Account was already locked; the password was not evaluated.</summary>
         Locked,
         /// <summary>This failure reached the threshold and locked the account.</summary>
-        LockedNow
+        LockedNow,
+        /// <summary>Legacy duplicate: the passcode matches more than one
+        /// active account, so it cannot identify the user.</summary>
+        AmbiguousPasscode
     }
 
     private sealed record DbLoginAttempt(UserInfo? User, DbLoginKind Kind, string? UserId)
@@ -927,9 +930,111 @@ public sealed class AuthServ : IAuthSvc
         }
         else
         {
+            return await LoginByPasscodeThrottledAsync(companyCode, password);
+        }
+    }
+
+    /// <summary>
+    /// Password-only sign-in behind the persisted global throttle
+    /// (PasscodeThrottle, migration 198): a locked throttle refuses
+    /// before any password verification, every failure counts, and a
+    /// success clears the count. Username sign-in never touches this.
+    /// If the company database cannot be reached the throttle cannot
+    /// be read; the attempt proceeds (database passcode sign-in will
+    /// fail on its own) and the gap is reported, never silent.
+    /// </summary>
+    private static async Task<AuthResult> LoginByPasscodeThrottledAsync(
+        string companyCode, string password)
+    {
+        var isPostgres = !DatabaseRuntime.IsSqlite(DatabaseRuntime.GetProvider());
+        var connectionString = DatabaseRuntime.GetConnectionString();
+        DbConnection? throttleConnection = null;
+        try
+        {
+            if (!string.IsNullOrWhiteSpace(connectionString))
+            {
+                throttleConnection = isPostgres
+                    ? new NpgsqlConnection(connectionString)
+                    : new SqliteConnection(connectionString);
+                await throttleConnection.OpenAsync();
+                var state = await PasscodeThrottle.LoadAsync(
+                    throttleConnection, isPostgres, companyCode);
+                if (LoginLockout.IsLocked(state, DateTime.UtcNow))
+                {
+                    await SecurityAuditLog.WriteAsync(companyCode, null, "(passcode)",
+                        SecurityAuditLog.LoginLocked,
+                        "Passcode sign-in refused: global passcode throttle is locked.");
+                    await throttleConnection.DisposeAsync();
+                    return Failed(ErrorCodes.AccountLocked,
+                        "Password-only sign-in is temporarily locked after repeated " +
+                        "failed attempts. Wait for the lockout to end, sign in with " +
+                        "your username, or ask an administrator for help.");
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            AppHost.Errors.Report(ErrorCodes.NonFatalInternalFailure, ex,
+                "Auth.LoginByPasscodeThrottledAsync.Load");
+            throttleConnection?.Dispose();
+            throttleConnection = null;
+        }
+
+        var result = await LoginByPasscodeAsync(companyCode, password);
+
+        if (throttleConnection is not null)
+        {
+            try
+            {
+                if (result.Success)
+                {
+                    await PasscodeThrottle.ResetAsync(
+                        throttleConnection, isPostgres, companyCode);
+                }
+                else
+                {
+                    var next = await PasscodeThrottle.RegisterFailureAsync(
+                        throttleConnection, isPostgres, companyCode, DateTime.UtcNow);
+                    if (next.LockedUntilUtc is not null)
+                    {
+                        await SecurityAuditLog.WriteAsync(companyCode, null, "(passcode)",
+                            SecurityAuditLog.AccountLocked,
+                            "Global passcode throttle locked after repeated failed passcode attempts.");
+                        AuditSecurityViolation("PasscodeThrottleLocked",
+                            $"Passcode throttle locked | company={companyCode}", "(passcode)");
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                AppHost.Errors.Report(ErrorCodes.NonFatalInternalFailure, ex,
+                    "Auth.LoginByPasscodeThrottledAsync.Record");
+            }
+            finally
+            {
+                await throttleConnection.DisposeAsync();
+            }
+        }
+        return result;
+    }
+
+    private static async Task<AuthResult> LoginByPasscodeAsync(string companyCode, string password)
+    {
             var localCompany = await CoLocalStore.FindCompanyAdminByPasswordAsync(companyCode, password);
             if (localCompany != null && !string.IsNullOrWhiteSpace(localCompany.AdminUsername))
             {
+                // Legacy duplicate: the same password also belongs to a
+                // different database user, so it cannot identify the
+                // administrator. Guide to a reset instead of silently
+                // signing in as the administrator.
+                if (await PasscodeMatchesOtherDbUserAsync(
+                        companyCode, password, localCompany.AdminUsername.Trim()))
+                {
+                    await SecurityAuditLog.WriteAsync(companyCode, null, "(passcode)",
+                        SecurityAuditLog.LoginFailure,
+                        "Passcode matches the local administrator and another active account (duplicate passwords).");
+                    return AmbiguousPasscodeFailed();
+                }
                 await SecurityAuditLog.WriteAsync(companyCode, null, localCompany.AdminUsername.Trim(),
                     SecurityAuditLog.LoginSuccess, "Local company administrator passcode sign-in.");
                 return await SucceedAsync(BuildCompanyAdminUser(localCompany.AdminUsername.Trim(), localCompany));
@@ -946,6 +1051,16 @@ public sealed class AuthServ : IAuthSvc
             }
             if (posOnly is { } posEntry)
             {
+                // Legacy duplicate: a terminal entry password that also
+                // belongs to a different user cannot identify the till.
+                if (await PasscodeMatchesOtherDbUserAsync(
+                        companyCode, password, posEntry.Username))
+                {
+                    await SecurityAuditLog.WriteAsync(companyCode, null, "(passcode)",
+                        SecurityAuditLog.LoginFailure,
+                        "Passcode matches a POS terminal and another active account (duplicate passwords).");
+                    return AmbiguousPasscodeFailed();
+                }
                 var posAttempt = await TryPosDirectLoginAsync(companyCode, posEntry.Username);
                 if (posAttempt.Kind == DbLoginKind.Success)
                 {
@@ -979,16 +1094,22 @@ public sealed class AuthServ : IAuthSvc
                     await SecurityAuditLog.WriteAsync(companyCode, attempt.UserId, "(passcode)",
                         SecurityAuditLog.LoginLocked, "Passcode sign-in refused: matched account is locked.");
                     return Failed(ErrorCodes.AccountLocked);
-                default:
-                    // Passcode failures cannot be attributed to one account, so no
-                    // per-account counter is incremented on this path; the event
-                    // is still audited. A matched-but-locked account is refused
-                    // above, so this path cannot be used to bypass a lockout.
+                case DbLoginKind.AmbiguousPasscode:
+                    // Legacy duplicate passwords: guide the user to an
+                    // administrator reset instead of silently failing.
                     await SecurityAuditLog.WriteAsync(companyCode, null, "(passcode)",
-                        SecurityAuditLog.LoginFailure, "Passcode did not match exactly one active account.");
+                        SecurityAuditLog.LoginFailure,
+                        "Passcode matches more than one active account (duplicate passwords).");
+                    return AmbiguousPasscodeFailed();
+                default:
+                    // The global passcode throttle counts this failure
+                    // (LoginByPasscodeThrottledAsync); a matched-but-locked
+                    // account is refused above, so this path cannot be
+                    // used to bypass a lockout.
+                    await SecurityAuditLog.WriteAsync(companyCode, null, "(passcode)",
+                        SecurityAuditLog.LoginFailure, "Passcode did not match an active account.");
                     return Failed();
             }
-        }
     }
 
     public Task LogoutAsync()
@@ -1047,6 +1168,34 @@ public sealed class AuthServ : IAuthSvc
             User = user,
             PosTerminalCode = posTerminalCode
         };
+    }
+
+    /// <summary>True when the passcode also matches an active database
+    /// user other than <paramref name="excludeUsername"/> (the local
+    /// administrator's own database row shares the password by design).</summary>
+    private static async Task<bool> PasscodeMatchesOtherDbUserAsync(
+        string companyCode, string password, string excludeUsername)
+    {
+        try
+        {
+            var isPostgres = !DatabaseRuntime.IsSqlite(DatabaseRuntime.GetProvider());
+            var connectionString = DatabaseRuntime.GetConnectionString();
+            if (string.IsNullOrWhiteSpace(connectionString))
+                return false;
+            await using DbConnection connection = isPostgres
+                ? new NpgsqlConnection(connectionString)
+                : new SqliteConnection(connectionString);
+            await connection.OpenAsync();
+            return await PwdUniqueness.MatchesAnyAsync(
+                connection, isPostgres, companyCode, password,
+                excludeUsername: excludeUsername);
+        }
+        catch (Exception ex)
+        {
+            AppHost.Errors.Report(ErrorCodes.NonFatalInternalFailure, ex,
+                "Auth.PasscodeMatchesOtherDbUserAsync");
+            return false;
+        }
     }
 
     /// <summary>Loads the named active user after PosTermRepo has
@@ -1183,6 +1332,20 @@ public sealed class AuthServ : IAuthSvc
         Message = "The username or password is incorrect",
         ErrorCode = errorCode
     };
+
+    private static AuthResult Failed(string errorCode, string message) => new()
+    {
+        Success = false,
+        Message = message,
+        ErrorCode = errorCode
+    };
+
+    private static AuthResult AmbiguousPasscodeFailed() => Failed(
+        ErrorCodes.PasscodeAmbiguous,
+        "This password matches more than one active account, so " +
+        "password-only sign-in cannot identify you. Sign in with your " +
+        "username, then ask an administrator to reset the duplicate " +
+        "passwords so each user has a unique password.");
 
     private static UserInfo BuildCompanyAdminUser(string username, StoredCoRec company) => new()
     {
@@ -1436,7 +1599,11 @@ public sealed class AuthServ : IAuthSvc
                 }
             }
 
-            if (matches.Count != 1) return DbLoginAttempt.BadCredentials(null);
+            if (matches.Count > 1)
+                return new DbLoginAttempt(null, DbLoginKind.AmbiguousPasscode, null);
+            if (matches.Count > 1)
+            return new DbLoginAttempt(null, DbLoginKind.AmbiguousPasscode, null);
+        if (matches.Count != 1) return DbLoginAttempt.BadCredentials(null);
             var matched = matches[0];
 
             if (LoginLockout.IsLocked(new LoginLockout.State(matched.FailedLoginCount, matched.LockedUntilUtc), DateTime.UtcNow))
@@ -1538,6 +1705,10 @@ public sealed class AuthServ : IAuthSvc
     private static async Task RegisterSqliteSuccessAsync(
         SqliteConnection db, string userId, int failedCount, DateTime? lockedUntil, string password, string storedHash)
     {
+        // Login bookkeeping (counter reset + transparent hash
+        // upgrade) must not break sign-in in read-only license
+        // state (slice E allowlist).
+        using var system = WriteGate.SystemScope("login bookkeeping");
         var needsReset = failedCount > 0 || lockedUntil is not null;
         var needsRehash = PwdHash.NeedsRehash(storedHash);
         if (!needsReset && !needsRehash)

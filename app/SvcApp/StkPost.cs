@@ -271,9 +271,26 @@ public static class StkPost
             // issue rate (sweep RC-1).
             decimal? linkedRate = null;
             string? originalDocNo = null;
+            long? originalLineId = null;
+            string? originalMoveType = null;
             if (doc.Kind is InvDocKind.SalesReturn or InvDocKind.PurchaseReturn)
             {
                 originalDocNo = ResolveOriginalDocNo(connection, tx, doc);
+                // Exact original-line linkage for the batch/serial
+                // allocator: the return line number IS the original
+                // line number (preserved on save), so the original
+                // line row resolves directly. Stamping it on the
+                // movement lets later partial returns net this
+                // return's slices instead of re-allocating the first
+                // batch/serial slices again.
+                originalLineId = ResolveOriginalLineId(connection, tx, doc, line);
+                originalMoveType = doc.OriginalDocKind switch
+                {
+                    InvDocKind.SalesInvoice => "SAL",
+                    InvDocKind.PosSale => "POS",
+                    InvDocKind.PurchaseInvoice => "PUR",
+                    _ => null
+                };
                 if (doc.Kind == InvDocKind.SalesReturn && !string.IsNullOrWhiteSpace(originalDocNo))
                     linkedRate = StockValuationEngine.TryGetDocumentRate(
                         connection, tx, ProviderName, company, originalDocNo,
@@ -355,6 +372,8 @@ public static class StkPost
                             BatchAllocations: batchAllocs,
                             Serials: serials,
                             OriginalDocumentNo: originalDocNo,
+                            OriginalSourceDocumentLineId: originalLineId,
+                            OriginalDocumentType: originalMoveType,
                             AllowExpiredBatchIssue: line.AllowExpiredBatchIssue,
                             PartyId: doc.PartyId,
                             Actor: actor));
@@ -383,6 +402,8 @@ public static class StkPost
                     BatchAllocations: batchAllocs,
                     Serials: serials,
                     OriginalDocumentNo: originalDocNo,
+                    OriginalSourceDocumentLineId: originalLineId,
+                    OriginalDocumentType: originalMoveType,
                     AllowExpiredBatchIssue: line.AllowExpiredBatchIssue,
                     PartyId: doc.PartyId,
                     Actor: AppState.CurrentUser?.Username));
@@ -454,6 +475,26 @@ public static class StkPost
         Add(cmd, "$c", AppState.CurrentCompanyCode ?? string.Empty);
         var value = cmd.ExecuteScalar();
         return value is null or DBNull ? null : Convert.ToString(value, CultureInfo.InvariantCulture);
+    }
+
+    /// <summary>The original document's line row id for a linked
+    /// return line (return line_no = original line_no), or null
+    /// when the return is not linked to a native original.</summary>
+    private static long? ResolveOriginalLineId(
+        DbConnection connection, DbTransaction tx, InvDoc doc, InvLine line)
+    {
+        if (doc.OriginalDocId is not long originalId || originalId <= 0 || line.LineNo <= 0)
+            return null;
+        var table = doc.Kind.IsSales() ? "sales_document_lines" : "purchase_document_lines";
+        using var cmd = connection.CreateCommand();
+        cmd.Transaction = tx;
+        cmd.CommandText = $"SELECT line_id FROM {table} WHERE doc_id=$id AND line_no=$no LIMIT 1;";
+        Add(cmd, "$id", originalId);
+        Add(cmd, "$no", line.LineNo);
+        var value = cmd.ExecuteScalar();
+        return value is null or DBNull
+            ? null
+            : Convert.ToInt64(value, CultureInfo.InvariantCulture);
     }
 
     /// <summary>
@@ -581,7 +622,7 @@ public static class StkPost
             throw new InvalidOperationException("No connection to the current company database.");
 
         using DbConnection connection = DatabaseRuntime.IsPostgreSql()
-            ? new NpgsqlConnection(connectionString)
+            ? new GuardedPgConnection(connectionString)
             : new SqliteConnection(DatabaseRuntime.NormalizeSqliteConnectionString(connectionString));
         connection.Open();
         using DbTransaction tx = DatabaseRuntime.IsPostgreSql()
@@ -692,7 +733,7 @@ public static class StkPost
         try
         {
             using DbConnection connection = DatabaseRuntime.IsPostgreSql()
-                ? new NpgsqlConnection(connectionString)
+                ? new GuardedPgConnection(connectionString)
                 : new SqliteConnection(DatabaseRuntime.NormalizeSqliteConnectionString(connectionString));
             connection.Open();
             using DbTransaction tx = DatabaseRuntime.IsPostgreSql()
@@ -1116,7 +1157,7 @@ public static class StkPost
         try
         {
             using DbConnection connection = DatabaseRuntime.IsPostgreSql()
-                ? new NpgsqlConnection(connectionString)
+                ? new GuardedPgConnection(connectionString)
                 : new SqliteConnection(DatabaseRuntime.NormalizeSqliteConnectionString(connectionString));
             connection.Open();
             using DbTransaction tx = DatabaseRuntime.IsPostgreSql()
@@ -1220,7 +1261,7 @@ public static class StkPost
             throw new InvalidOperationException("No connection to the current company database.");
 
         using DbConnection connection = DatabaseRuntime.IsPostgreSql()
-            ? new NpgsqlConnection(connectionString)
+            ? new GuardedPgConnection(connectionString)
             : new SqliteConnection(DatabaseRuntime.NormalizeSqliteConnectionString(connectionString));
         connection.Open();
         using var command = connection.CreateCommand();
@@ -1344,13 +1385,8 @@ public static class StkPost
     {
         using var command = connection.CreateCommand();
         command.Transaction = tx;
-        command.CommandText = DatabaseRuntime.IsPostgreSql()
-            ? """
-              SELECT COUNT(1) FROM warehouses
-              WHERE company_id=$c AND warehouse_id=$w
-                AND is_deleted=FALSE AND is_active=TRUE;
-              """
-            : """
+        // warehouses flag columns are INTEGER on both providers.
+        command.CommandText = """
               SELECT COUNT(1) FROM warehouses
               WHERE company_id=$c AND warehouse_id=$w
                 AND is_deleted=0 AND is_active=1;
@@ -1372,8 +1408,8 @@ public static class StkPost
         command.Transaction = tx;
         var postgres = DatabaseRuntime.IsPostgreSql();
         var stockable = postgres
-            ? "is_deleted=FALSE AND is_stocked=TRUE AND is_service=FALSE AND LOWER(COALESCE(item_type, '')) <> 'service'"
-            : "is_deleted=0 AND is_stocked=1 AND is_service=0 AND LOWER(COALESCE(item_type, '')) <> 'service'";
+            ? "is_deleted=FALSE AND is_stocked=TRUE AND is_service=FALSE AND LOWER(COALESCE(item_type, '')) NOT IN ('service', 'nonstock', 'non-stock', 'non_stock')"
+            : "is_deleted=0 AND is_stocked=1 AND is_service=0 AND LOWER(COALESCE(item_type, '')) NOT IN ('service', 'nonstock', 'non-stock', 'non_stock')";
         var codeFilter = string.IsNullOrWhiteSpace(itemCode) ? "" : "AND code=$code";
         command.CommandText = $"""
             SELECT allow_negative FROM items
@@ -1422,15 +1458,17 @@ public static class StkPost
             throw new InvalidOperationException(
                 $"Item '{itemCode ?? itemId.ToString(CultureInfo.InvariantCulture)}' does not exist in the current company.");
 
-        // Service-item rule (owner, 2026-11-17): a service item is
-        // non-stock and must never move stock. The card keeps the type and
-        // the flags in agreement, but a legacy or imported row may carry
-        // the Service TYPE with inconsistent flags — honor any of the
-        // three views here so such a row still cannot post stock.
+        // Service/non-stock rule (owner, 2026-11-17; NonStock type
+        // 2026-12-23): a service or non-stock item must never move
+        // stock. The card keeps the type and the flags in agreement,
+        // but a legacy or imported row may carry the TYPE with
+        // inconsistent flags — honor any of the three views here so
+        // such a row still cannot post stock.
         var itemType = reader.IsDBNull(3) ? null : reader.GetValue(3)?.ToString();
-        if (!Convert.ToBoolean(reader.GetValue(0), CultureInfo.InvariantCulture) ||
-            Convert.ToBoolean(reader.GetValue(1), CultureInfo.InvariantCulture) ||
-            string.Equals(itemType, "Service", StringComparison.OrdinalIgnoreCase))
+        if (!ItemStockRule.IsStockable(
+                Convert.ToBoolean(reader.GetValue(0), CultureInfo.InvariantCulture),
+                Convert.ToBoolean(reader.GetValue(1), CultureInfo.InvariantCulture),
+                itemType))
         {
             allowNegative = false;
             return false;
@@ -1465,13 +1503,7 @@ public static class StkPost
         using (var cmd = connection.CreateCommand())
         {
             cmd.Transaction = tx;
-            cmd.CommandText = DatabaseRuntime.IsPostgreSql()
-                ? """
-                  SELECT warehouse_id FROM warehouses
-                  WHERE company_id=$c AND is_deleted=FALSE
-                  ORDER BY warehouse_id LIMIT 1;
-                  """
-                : """
+            cmd.CommandText = """
                   SELECT warehouse_id FROM warehouses
                   WHERE company_id=$c AND is_deleted=0
                   ORDER BY warehouse_id LIMIT 1;
@@ -1489,7 +1521,7 @@ public static class StkPost
             {
                 ins.CommandText = """
                     INSERT INTO warehouses (company_id, warehouse_code, warehouse_name_ar, is_active)
-                    VALUES ($c, 'MAIN', 'Main Warehouse', TRUE) RETURNING warehouse_id;
+                    VALUES ($c, 'MAIN', 'Main Warehouse', 1) RETURNING warehouse_id;
                     """;
             }
             else

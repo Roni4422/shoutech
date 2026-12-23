@@ -337,7 +337,7 @@ public static class RecycleBinSvc
         var result = new Dictionary<string, List<ColumnMeta>>(StringComparer.OrdinalIgnoreCase);
 
         await using var command = connection.CreateCommand();
-        if (connection is NpgsqlConnection)
+        if (connection is GuardedPgConnection)
         {
             command.CommandText =
                 "SELECT table_name, column_name, data_type " +
@@ -384,7 +384,7 @@ public static class RecycleBinSvc
     {
         if (!DocArchive.IsSubject(item.TableName))
             return;
-        var provider = connection is NpgsqlConnection ? "PostgreSQL" : "SQLite";
+        var provider = connection is GuardedPgConnection ? "PostgreSQL" : "SQLite";
         if (!purge)
         {
             DocArchive.GuardMutation(connection, transaction, provider,
@@ -574,7 +574,7 @@ public static class RecycleBinSvc
 
             if (DocArchive.IsSubject(item.TableName))
                 await DocArchive.RemoveStateAsync(connection, transaction,
-                    connection is NpgsqlConnection ? "PostgreSQL" : "SQLite",
+                    connection is GuardedPgConnection ? "PostgreSQL" : "SQLite",
                     item.CompanyCode, item.TableName, item.PrimaryKeyValue,
                     cancellationToken).ConfigureAwait(false);
             await WriteAuditEventAsync(connection, transaction, item, "PERMANENT_DELETE",
@@ -756,7 +756,7 @@ public static class RecycleBinSvc
         DbConnection connection, CancellationToken cancellationToken)
     {
         await using var command = connection.CreateCommand();
-        command.CommandText = connection is NpgsqlConnection
+        command.CommandText = connection is GuardedPgConnection
             ? "SELECT COUNT(*) FROM pg_trigger WHERE tgname LIKE 'trg_audit_%' AND NOT tgisinternal;"
             : "SELECT COUNT(*) FROM sqlite_master WHERE type = 'trigger' AND name LIKE 'trg_audit_%';";
         return Convert.ToInt32(
@@ -767,7 +767,7 @@ public static class RecycleBinSvc
     private static async Task EnsureDeletionAuditTableAsync(DbConnection connection, CancellationToken cancellationToken)
     {
         await using var command = connection.CreateCommand();
-        command.CommandText = connection is NpgsqlConnection
+        command.CommandText = connection is GuardedPgConnection
             ? "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = current_schema() AND table_name = 'deletion_audit_log';"
             : "SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name = 'deletion_audit_log';";
         var exists = Convert.ToInt32(
@@ -783,7 +783,7 @@ public static class RecycleBinSvc
         {
             if (connection is SqliteConnection)
                 await EnsureSqliteDeletionTriggersAsync(connection, cancellationToken).ConfigureAwait(false);
-            else if (connection is NpgsqlConnection)
+            else if (connection is GuardedPgConnection)
                 await EnsurePostgresDeletionTriggersAsync(connection, cancellationToken).ConfigureAwait(false);
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
@@ -1378,7 +1378,7 @@ public static class RecycleBinSvc
 			var connectionString = DatabaseRuntime.GetConnectionString()
 				?? throw new InvalidOperationException("Database connection is not configured.");
 			if (DatabaseRuntime.IsPostgreSql())
-				return new NpgsqlConnection(connectionString);
+				return new GuardedPgConnection(connectionString);
 			return new SqliteConnection(connectionString);
 		}
 

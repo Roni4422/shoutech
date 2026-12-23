@@ -507,6 +507,9 @@ public static class DataGridTableBehavior
         editor.VerticalContentAlignment = VerticalAlignment.Center;
         if (editor is FrameworkElement element)
             element.Margin = new Thickness(0);
+        // Excel arrival: text selected, typing replaces at once.
+        if (editor is TextBox textBox)
+            textBox.SelectAll();
     }
 
     private static void Grid_PreviewTouchDown(object? sender, TouchEventArgs e)
@@ -589,7 +592,24 @@ public static class DataGridTableBehavior
                 return;
 
             grid.CurrentCell = new DataGridCellInfo(item, column);
-            grid.BeginEdit();
+            grid.Focus();
+            if (!grid.BeginEdit())
+            {
+                // Arrival must activate (Man 2026-12-23): if the
+                // first attempt raced native selection/focus,
+                // retry once layout settles instead of leaving
+                // the cell needing a second click.
+                grid.Dispatcher.BeginInvoke(new Action(() =>
+                {
+                    if (grid.IsLoaded && !grid.IsReadOnly &&
+                        ReferenceEquals(grid.CurrentCell.Item, item) &&
+                        ReferenceEquals(grid.CurrentCell.Column, column))
+                    {
+                        grid.Focus();
+                        grid.BeginEdit();
+                    }
+                }), System.Windows.Threading.DispatcherPriority.Loaded);
+            }
         }), System.Windows.Threading.DispatcherPriority.Background);
     }
 

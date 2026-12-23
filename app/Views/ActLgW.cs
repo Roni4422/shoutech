@@ -144,8 +144,8 @@ public sealed class ActivityLogWin : BaseWin
             var isPg = DatabaseRuntime.IsPostgreSql();
             var provider = isPg ? "PostgreSQL" : "SQLite";
             using System.Data.Common.DbConnection connection = isPg
-                ? new Npgsql.NpgsqlConnection(cs)
-                : new Microsoft.Data.Sqlite.SqliteConnection(
+                ? new GuardedPgConnection(cs)
+                : new SqliteConnection(
                     DatabaseRuntime.NormalizeSqliteConnectionString(cs));
             connection.Open();
             var sec = AuditChain.Verify(connection, provider, AuditChain.StreamSecurity);

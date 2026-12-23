@@ -524,10 +524,44 @@ public sealed class InvDoc
     public static string DefaultBankAccountName() => AccRepo.ResolveBankAccount();
     public static string DefaultWarehouseName() => "Main Warehouse";
 
+    /// <summary>True for a return linked to its original document:
+    /// its line numbers ARE the original invoice's line numbers
+    /// (the identity return validation, already-returned quantities
+    /// and purchase-return lineage all key on), never positions.</summary>
+    public bool IsLinkedReturn =>
+        Kind is InvDocKind.SalesReturn or InvDocKind.PurchaseReturn
+        && OriginalDocId is > 0;
+
     public void RenumberLines()
     {
-        for (var i = 0; i < Lines.Count; i++)
-            Lines[i].LineNo = i + 1;
+        if (!IsLinkedReturn)
+        {
+            for (var i = 0; i < Lines.Count; i++)
+                Lines[i].LineNo = i + 1;
+            return;
+        }
+
+        // Linked return: preserve each line's original line number.
+        // Renumbering by position destroyed the identity (a return of
+        // original line 3 saved as line 1, then failed — or worse,
+        // matched — the wrong original line). A line without a valid
+        // unique identity (newly added, duplicated) gets a fresh
+        // number past every preserved one, so posting validation
+        // refuses it loudly as not-on-the-original instead of
+        // silently re-pointing it at another original line.
+        var used = new HashSet<int>();
+        foreach (var line in Lines)
+        {
+            if (line.LineNo > 0 && used.Add(line.LineNo))
+                continue;
+            line.LineNo = 0;
+        }
+        var next = used.Count == 0 ? 1 : used.Max() + 1;
+        foreach (var line in Lines)
+        {
+            if (line.LineNo == 0)
+                line.LineNo = next++;
+        }
     }
 
     public void RecalcLineTaxesFromDefault()

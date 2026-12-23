@@ -277,7 +277,7 @@ public sealed class DataServ : IDataServ
         private static DbConnection Open(string connectionString)
         {
             DbConnection connection = DatabaseRuntime.IsPostgreSql()
-                ? new NpgsqlConnection(connectionString)
+                ? new ShouTech.Infrastructure.GuardedPgConnection(connectionString)
                 : new SqliteConnection(DatabaseRuntime.NormalizeSqliteConnectionString(connectionString));
             connection.Open();
             return connection;
@@ -1410,6 +1410,9 @@ internal static class SqliteSchemaBootstrapper
 {
     public static void EnsureDatabase(string connectionString)
     {
+        // Startup schema/seed provisioning: must run so an
+        // existing company can open read-only (slice E allowlist).
+        using var system = WriteGate.SystemScope("startup schema bootstrap");
         var normalized = DatabaseRuntime.NormalizeSqliteConnectionString(connectionString);
         var dataSource = DatabaseRuntime.GetSqliteDataSource(normalized);
         if (!string.IsNullOrWhiteSpace(dataSource)

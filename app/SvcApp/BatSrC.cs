@@ -49,7 +49,7 @@ public static class BatchSerialCaptureSvc
 
         var result = new Dictionary<int, LineBatchSerialCapture>();
         using DbConnection connection = DatabaseRuntime.IsPostgreSql()
-            ? new NpgsqlConnection(cs)
+            ? new GuardedPgConnection(cs)
             : new SqliteConnection(DatabaseRuntime.NormalizeSqliteConnectionString(cs));
         connection.Open();
         using var tx = connection.BeginTransaction();
@@ -207,9 +207,8 @@ public static class BatchSerialCaptureSvc
     {
         using var cmd = connection.CreateCommand();
         cmd.Transaction = tx;
-        cmd.CommandText = DatabaseRuntime.IsPostgreSql()
-            ? "SELECT warehouse_id FROM warehouses WHERE company_id = $c AND is_deleted = FALSE AND is_active = TRUE ORDER BY is_default DESC, warehouse_id LIMIT 1;"
-            : "SELECT warehouse_id FROM warehouses WHERE company_id = $c AND is_deleted = 0 AND is_active = 1 ORDER BY is_default DESC, warehouse_id LIMIT 1;";
+        // warehouses flag columns are INTEGER on both providers.
+        cmd.CommandText = "SELECT warehouse_id FROM warehouses WHERE company_id = $c AND is_deleted = 0 AND is_active = 1 ORDER BY is_default DESC, warehouse_id LIMIT 1;";
         Add(cmd, "$c", company);
         var value = cmd.ExecuteScalar();
         return value is null or DBNull ? null : Convert.ToInt32(value, CultureInfo.InvariantCulture);

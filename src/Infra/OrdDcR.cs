@@ -3479,7 +3479,7 @@ public sealed class OrderDocumentRepository : IOrderDocumentRepository
                       AND p.program_code = COALESCE(r.program_code, 'DEFAULT') AND p.is_active = @enabled
                     WHERE r.company_code = @company AND r.is_active = @enabled
                       AND COALESCE(r.program_code, 'DEFAULT') = @program
-                      AND COALESCE(r.is_withholding, 0) = 0
+                      AND COALESCE(r.is_withholding, FALSE) = FALSE
                       AND r.country_code = CASE WHEN COALESCE(p.country_code, '') = '' THEN @country ELSE p.country_code END
                       AND r.rate = @rate AND r.effective_from <= @date
                       AND (r.effective_to IS NULL OR r.effective_to >= @date)
@@ -4359,9 +4359,7 @@ public sealed class OrderDocumentRepository : IOrderDocumentRepository
         var isStocked = !reader.IsDBNull(0) && Convert.ToBoolean(reader.GetValue(0), CultureInfo.InvariantCulture);
         var isService = !reader.IsDBNull(1) && Convert.ToBoolean(reader.GetValue(1), CultureInfo.InvariantCulture);
         var itemType = reader.IsDBNull(2) ? null : reader.GetValue(2)?.ToString();
-        return isStocked
-               && !isService
-               && !string.Equals(itemType, "Service", StringComparison.OrdinalIgnoreCase);
+        return ItemStockRule.IsStockable(isStocked, isService, itemType);
     }
 
     /// <summary>The equivalence of a line's chosen unit relative to the
@@ -4388,7 +4386,7 @@ public sealed class OrderDocumentRepository : IOrderDocumentRepository
         var isPg = _provider == "PostgreSQL";
         await using (var command = CreateCommand(connection, transaction, $"""
             SELECT warehouse_id FROM warehouses
-            WHERE company_id = @company AND is_deleted = {(isPg ? "FALSE" : "0")}
+            WHERE company_id = @company AND is_deleted = 0
             ORDER BY warehouse_id LIMIT 1
             """))
         {
@@ -4401,7 +4399,7 @@ public sealed class OrderDocumentRepository : IOrderDocumentRepository
         await using var insert = CreateCommand(connection, transaction, isPg
             ? """
               INSERT INTO warehouses (company_id, warehouse_code, warehouse_name_ar, is_active)
-              VALUES (@company, 'MAIN', 'Main Warehouse', TRUE) RETURNING warehouse_id
+              VALUES (@company, 'MAIN', 'Main Warehouse', 1) RETURNING warehouse_id
               """
             : """
               INSERT INTO warehouses (company_id, warehouse_code, warehouse_name_ar, is_active)
@@ -4418,11 +4416,10 @@ public sealed class OrderDocumentRepository : IOrderDocumentRepository
         DbConnection connection, DbTransaction transaction, string companyCode, long warehouseId,
         CancellationToken cancellationToken)
     {
-        var isPg = _provider == "PostgreSQL";
-        await using var command = CreateCommand(connection, transaction, $"""
+        await using var command = CreateCommand(connection, transaction, """
             SELECT COUNT(1) FROM warehouses
             WHERE company_id = @company AND warehouse_id = @warehouse
-              AND is_deleted = {(isPg ? "FALSE" : "0")} AND is_active = {(isPg ? "TRUE" : "1")}
+              AND is_deleted = 0 AND is_active = 1
             """);
         Add(command, "@company", companyCode);
         Add(command, "@warehouse", warehouseId);
@@ -4733,7 +4730,7 @@ public sealed class OrderDocumentRepository : IOrderDocumentRepository
             WHERE r.company_code = @company
               AND s.tax_enabled = {enabledValue}
               AND r.is_active = {enabledValue}
-              AND COALESCE(r.is_withholding, 0) = 0
+              AND COALESCE(r.is_withholding, FALSE) = FALSE
               AND COALESCE(r.program_code, 'DEFAULT') = @program
               AND r.country_code = CASE WHEN COALESCE(p.country_code, '') = '' THEN s.country_code ELSE p.country_code END
               AND COALESCE(r.data_status, 'USER_CONFIGURED') IN ('USER_CONFIGURED', 'VERIFIED', 'APPROVED')
@@ -5267,7 +5264,7 @@ public sealed class OrderDocumentRepository : IOrderDocumentRepository
 
     private DbConnection CreateConnection() => _provider == "SQLite"
         ? new SqliteConnection(_connectionString)
-        : new NpgsqlConnection(_connectionString);
+        : new GuardedPgConnection(_connectionString);
 
     private static DbCommand CreateCommand(DbConnection connection, DbTransaction? transaction, string sql)
     {

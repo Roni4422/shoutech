@@ -31,6 +31,11 @@
     <Compile Include="PerfBudgetT.cs" Condition="'$(DatabaseOnly)' == 'true'" />
     <Compile Include="WpfTmpT.cs" Condition="'$(DatabaseOnly)' == 'true'" />
     <Compile Include="CmbSrchRtrT.cs" Condition="'$(DatabaseOnly)' == 'true'" />
+    <Compile Include="PgSqlT.cs" Condition="'$(DatabaseOnly)' == 'true'" />
+    <Compile Include="ScInvT.cs" Condition="'$(DatabaseOnly)' == 'true'" />
+    <Compile Include="ScMonT.cs" Condition="'$(DatabaseOnly)' == 'true'" />
+    <Compile Include="WrtGateT.cs" Condition="'$(DatabaseOnly)' == 'true'" />
+    <Compile Include="TstAsm.cs" Condition="'$(DatabaseOnly)' == 'true'" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\ShouTech.ERP.csproj" Condition="'$(DatabaseOnly)' != 'true'" />

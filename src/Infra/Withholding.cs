@@ -195,7 +195,7 @@ public static class WithholdingTax
         if (partyId is not long supplierId) return 0m;
         if (!PartyLedger.ColumnExists(connection, transaction, prov, "purchase_documents", "withholding_base"))
             return 0m;
-        var notDeleted = prov == "PostgreSQL" ? "is_deleted = FALSE" : "is_deleted = 0";
+        var notDeleted = "is_deleted = 0";
         var yearStart = new DateOnly(docDate.Year, 1, 1).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
         var yearEnd = new DateOnly(docDate.Year, 12, 31).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
         using var cmd = Cmd(connection, transaction, $"""

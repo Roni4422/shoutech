@@ -373,6 +373,36 @@ public sealed class InstallmentScheduleRow
     public decimal Remaining => Amount - PaidAmount;
 }
 
+/// <summary>One installment collection (migration 196): the money
+/// receipt behind a schedule payment — cash/bank account, currency,
+/// party-ledger row and GL journal entry — so it can be audited and
+/// reversed exactly. Status: Posted / Reversed.</summary>
+public sealed class InstallmentCollection
+{
+    public string Id { get; set; } = string.Empty;
+    public string InstallmentId { get; set; } = string.Empty;
+    public string ScheduleId { get; set; } = string.Empty;
+    public decimal Amount { get; set; }
+    public DateOnly PaidDate { get; set; }
+    public string CashAccountCode { get; set; } = string.Empty;
+    public string CurrencyCode { get; set; } = string.Empty;
+    public decimal ExchangeRate { get; set; } = 1m;
+    public long? PartyLedgerId { get; set; }
+    public Guid? JournalEntryId { get; set; }
+    public string Status { get; set; } = "Posted";
+}
+
+/// <summary>Result of collecting an installment: the updated schedule
+/// row plus the GL journal and party-ledger identities the collection
+/// posted (Dr cash/bank, Cr receivable).</summary>
+public sealed record InstallmentCollectionResult(
+    InstallmentScheduleRow Row,
+    string CollectionId,
+    Guid JournalEntryId,
+    string JournalDocumentNumber,
+    long PartyLedgerId,
+    decimal AllocatedAmount);
+
 public sealed class LoyaltyAccount
 {
     public string Id { get; set; } = string.Empty;
