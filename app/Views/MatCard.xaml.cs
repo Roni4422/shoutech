@@ -488,6 +488,18 @@ public partial class MatCard : BaseWin, IInfoContextProvider
             ApplyDefaultUnitColumnLayout();
             ApplySavedUnitColumns();
             DgUnits.PreparingCellForEdit += DgUnits_PreparingCellForEdit;
+            DgUnits.BeginningEdit += (_, e) =>
+            {
+                // Every units cell is editable (Man 2026-12-23):
+                // beginning an edit enters card edit mode instead
+                // of cancelling against a read-only grid.
+                if (!_isEditing && _currentId != 0)
+                    SetEditMode(true);
+                if (e.Row.Item is MatUnitRow row
+                    && string.IsNullOrWhiteSpace(row.UnitName)
+                    && e.Column is DataGridBoundColumn { Binding: System.Windows.Data.Binding { Path.Path: not "UnitName" } })
+                    e.Cancel = false; // typing in any cell is allowed; save validates unit/equivalent
+            };
             DgUnits.PreviewMouseLeftButtonDown += (_, _) =>
             {
                 // Clicking a unit cell must respond (Man live
@@ -2285,6 +2297,9 @@ public partial class MatCard : BaseWin, IInfoContextProvider
 
         foreach (var tb in FindVisualChildren<TextBox>(this))
         {
+            // Grid cell editors manage their own edit state; the
+            // card-level loop must not freeze units cells.
+            if (FindAncestor<DataGrid>(tb) != null) continue;
             if (tb.Name == "TxtQtyOnHand") { tb.IsReadOnly = true; continue; }
             if (tb.Name == "TxtCode" && !_isNew) { tb.IsReadOnly = true; continue; }
             if (tb.Name == "TxtGoto") { tb.IsReadOnly = false; continue; }
@@ -2293,7 +2308,10 @@ public partial class MatCard : BaseWin, IInfoContextProvider
         }
 
         foreach (var cb in FindVisualChildren<ComboBox>(this))
+        {
+            if (FindAncestor<DataGrid>(cb) != null) continue;
             cb.IsEnabled = editing;
+        }
 
         foreach (var ck in FindVisualChildren<CheckBox>(this))
             ck.IsEnabled = editing;
