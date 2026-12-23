@@ -919,8 +919,8 @@ public partial class BkpWin : BaseWin
         var buttons = new StackPanel
         {
             Orientation = Orientation.Horizontal,
-            HorizontalAlignment = HorizontalAlignment.Right,
         };
+        FlowAlign.End(buttons);
         buttons.Children.Add(ok);
         buttons.Children.Add(cancel);
         panel.Children.Add(buttons);
@@ -932,6 +932,7 @@ public partial class BkpWin : BaseWin
             SizeToContent = SizeToContent.Height,
             ResizeMode = ResizeMode.NoResize,
             WindowStartupLocation = WindowStartupLocation.CenterOwner,
+            FlowDirection = FlowDirection,
             Content = panel,
         };
         ok.Click += (_, _) => window.DialogResult = true;
