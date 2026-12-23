@@ -1,12 +1,12 @@
 {
   "schema_version": 3,
-  "generated_from_commit": "f0249fd46a86ac5727562ba33040ea7787df95db",
+  "generated_from_commit": "724892ece6c13b446124394257b53e929bbcdc89",
   "analyzer": "Roslyn C# semantic symbol binding, WPF XAML class/resource/source references, and local C/C\u002B\u002B include resolution",
   "scope": {
     "csharp_files": 578,
     "xaml_files": 30,
     "native_files": 25,
-    "resolved_symbol_nodes": 730881,
+    "resolved_symbol_nodes": 731727,
     "csharp_files_included": "All tracked C# source files across the repository, including app/, src/, tests/, tools/, svc/, dev/ and root entry points. Historical archive snapshots and generated build output are excluded.",
     "limitation": "Best-effort cross-project Roslyn binding plus local C/C\u002B\u002B include resolution. Unresolved external/package/WPF symbols, project-specific build constants, conditional includes and compiler include paths may prevent some bindings. Reflection, runtime DI registration, generated code, dynamic resource keys and runtime-composed paths may be absent."
   },
@@ -1941,6 +1941,7 @@
       "app/Views/AppState.cs"
     ],
     "app/Views/DatWin.xaml.cs": [
+      "app/Rptng/ReportModels.cs",
       "app/SvcApp/AppHost.cs",
       "app/SvcApp/Auth.cs",
       "app/SvcApp/Backup.cs",
@@ -4543,6 +4544,7 @@
       "app/SvcApp/Backup.cs",
       "app/SvcApp/DtExG.cs",
       "app/SvcApp/DtExS.cs",
+      "app/SvcApp/PdfWrt.cs",
       "app/SvcApp/Permissions.cs",
       "app/SvcApp/SchMig.cs",
       "app/SvcApp/XlsxWrt.cs",
@@ -6436,6 +6438,7 @@
       "app/Views/CloAcW.cs",
       "app/Views/CrmFunnelWin.cs",
       "app/Views/CusRpW.cs",
+      "app/Views/DatWin.xaml.cs",
       "app/Views/GrniWin.cs",
       "app/Views/HrReports.cs",
       "app/Views/MatMoveWin.cs",
@@ -7666,7 +7669,8 @@
     ],
     "app/SvcApp/PdfWrt.cs": [
       "app/SvcApp/InvPrn.cs",
-      "app/SvcApp/XptServ.cs"
+      "app/SvcApp/XptServ.cs",
+      "tests/Kern.Tests/DtExT.cs"
     ],
     "app/SvcApp/Permissions.cs": [
       "app/SvcApp/Accounting.cs",
@@ -11964,7 +11968,7 @@
   },
   "xaml_metrics": {
     "xaml_class_links": 27,
-    "resource_key_links": 1197,
+    "resource_key_links": 1184,
     "source_path_links": 0
   },
   "native_metrics": {
