@@ -301,8 +301,10 @@ public sealed class DefinitionService
         return _repository.SoftDeleteInstallmentAsync(RequireCompany(companyId), installmentId, actor, cancellationToken);
     }
 
-    /// <summary>Collects against one schedule row; the repository posts the party_ledger credit in the same transaction.</summary>
-    public Task<InstallmentScheduleRow> CollectInstallmentAsync(string companyId, string scheduleId, decimal amount, DateOnly paidDate, string actor, CancellationToken cancellationToken = default)
+    /// <summary>Collects against one schedule row into the selected
+    /// cash/bank account; the repository posts GL + party ledger +
+    /// allocation in the same transaction.</summary>
+    public Task<InstallmentCollectionResult> CollectInstallmentAsync(string companyId, string scheduleId, decimal amount, DateOnly paidDate, string cashAccountCode, string actor, CancellationToken cancellationToken = default)
     {
         RequireCompany(companyId);
         RequireActor(actor);
@@ -310,7 +312,27 @@ public sealed class DefinitionService
             throw new ArgumentException("Schedule row is required.", nameof(scheduleId));
         if (amount <= 0)
             throw new InvalidOperationException("Collection amount must be positive.");
-        return _repository.CollectInstallmentAsync(companyId, scheduleId, amount, paidDate, actor, cancellationToken);
+        if (string.IsNullOrWhiteSpace(cashAccountCode))
+            throw new InvalidOperationException("A cash / bank account is required to collect an installment.");
+        return _repository.CollectInstallmentAsync(companyId, scheduleId, amount, paidDate, cashAccountCode.Trim(), actor, cancellationToken);
+    }
+
+    public Task<IReadOnlyList<InstallmentCollection>> ListInstallmentCollectionsAsync(string companyId, string installmentId, CancellationToken cancellationToken = default)
+    {
+        if (string.IsNullOrWhiteSpace(installmentId))
+            throw new ArgumentException("Installment plan is required.", nameof(installmentId));
+        return _repository.ListInstallmentCollectionsAsync(RequireCompany(companyId), installmentId, cancellationToken);
+    }
+
+    public Task ReverseInstallmentCollectionAsync(string companyId, string collectionId, DateOnly reversalDate, string reason, string actor, CancellationToken cancellationToken = default)
+    {
+        RequireCompany(companyId);
+        RequireActor(actor);
+        if (string.IsNullOrWhiteSpace(collectionId))
+            throw new ArgumentException("Collection is required.", nameof(collectionId));
+        if (string.IsNullOrWhiteSpace(reason))
+            throw new InvalidOperationException("A reason is required to reverse an installment collection.");
+        return _repository.ReverseInstallmentCollectionAsync(companyId, collectionId, reversalDate, reason.Trim(), actor, cancellationToken);
     }
 
     // ----------------------------------------------------------------- loyalty

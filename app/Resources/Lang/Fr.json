@@ -3664,6 +3664,8 @@
     "AdvancePoInvalid": "La commande d'achat n'est pas une commande validée de ce fournisseur"
   },
   "Cheques": {
+    "PartyCode": "Code du tiers",
+    "EndorsedPartyCode": "Code du tiers endossé",
     "BounceFee": "Frais de rejet",
     "BounceFeeInvalid": "Les frais de rejet doivent être un nombre supérieur ou égal à zéro.",
     "RateMissing": "Aucun taux de change n’existe pour cette devise à la date d’émission ou avant. Ajoutez d’abord le taux dans la fiche devise.",
@@ -3943,7 +3945,11 @@
     "CollectAmount": "Montant encaissé",
     "Search": "Rechercher",
     "Created": "Plan d'échéances créé avec son échéancier.",
-    "Collected": "Encaissement enregistré."
+    "Collected": "Encaissement enregistré.",
+    "CashAccount": "Compte caisse / banque",
+    "ReverseCollection": "Annuler l'encaissement",
+    "CollectionReversed": "Encaissement annulé.",
+    "ConfirmReverseCollection": "Annuler le dernier encaissement de cette échéance ?"
   },
   "Loyalty": {
     "Title": "Points de fidélité",

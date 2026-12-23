@@ -3664,6 +3664,8 @@
     "AdvancePoInvalid": "Satın alma siparişi bu tedarikçinin onaylanmış siparişi değil"
   },
   "Cheques": {
+    "PartyCode": "Cari Kodu",
+    "EndorsedPartyCode": "Ciro Edilen Cari Kodu",
     "BounceFee": "Karşılıksız ücreti",
     "BounceFeeInvalid": "Karşılıksız ücreti sıfır veya daha büyük bir sayı olmalıdır.",
     "RateMissing": "Bu para birimi için düzenleme tarihinde veya öncesinde kur yok. Önce para birimi kartına kuru ekleyin.",
@@ -3943,7 +3945,11 @@
     "CollectAmount": "Tahsilat Tutarı",
     "Search": "Ara",
     "Created": "Taksit planı çizelgesiyle oluşturuldu.",
-    "Collected": "Tahsilat kaydedildi."
+    "Collected": "Tahsilat kaydedildi.",
+    "CashAccount": "Kasa / Banka Hesabı",
+    "ReverseCollection": "Tahsilatı Ters Çevir",
+    "CollectionReversed": "Tahsilat ters çevrildi.",
+    "ConfirmReverseCollection": "Bu taksit satırındaki son tahsilat ters çevrilsin mi?"
   },
   "Loyalty": {
     "Title": "Sadakat Puanları",

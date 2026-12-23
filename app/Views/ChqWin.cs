@@ -55,6 +55,7 @@ public sealed class ChqWin : BaseWin, IWindowMode
     private readonly TextBox _txtMemo = new();
     private readonly TextBox _txtDepositBank = new();
     private readonly TextBox _txtEndorseTo = new();
+    private readonly TextBox _txtEndorseParty = new();
     private readonly TextBox _txtBounceFee = new();
 
     private readonly Button _btnNew = new();
@@ -85,6 +86,7 @@ public sealed class ChqWin : BaseWin, IWindowMode
     private DataGridTextColumn _amountColumn = null!;
     private DataGridTextColumn _drawerColumn = null!;
     private DataGridTextColumn _accountColumn = null!;
+    private DataGridTextColumn _partyColumn = null!;
     private DataGridTextColumn _statusColumn = null!;
     private DataGridTextColumn _memoColumn = null!;
     private LookupSuggest<AccRepo.AccRec>? _accountSuggest;
@@ -288,6 +290,7 @@ public sealed class ChqWin : BaseWin, IWindowMode
             query => ContextSearch.Account(this, query, account => _txtDepositBank.Text = account.Code));
         _txtDepositBank.LostFocus += (_, _) => ResolveDepositBank();
         AddFormField(headerForm, 1, 3, "Cheques.EndorsedToAccount", _txtEndorseTo);
+        AddFormField(headerForm, 2, 2, "Cheques.EndorsedPartyCode", _txtEndorseParty);
         AddFormField(headerForm, 2, 0, "Cheques.BounceFee", _txtBounceFee);
         Grid.SetRow(headerForm, 0);
         body.Children.Add(headerForm);
@@ -325,6 +328,7 @@ public sealed class ChqWin : BaseWin, IWindowMode
         _amountColumn = TextCol(nameof(ChqVm.AmountText), 110, numeric: true);
         _drawerColumn = TextCol(nameof(ChqVm.Drawer), 150);
         _accountColumn = TextCol(nameof(ChqVm.AccountCode), 100);
+        _partyColumn = TextCol(nameof(ChqVm.PartyCode), 100);
         _statusColumn = TextCol(nameof(ChqVm.Status), 100, readOnly: true);
         _memoColumn = TextCol(nameof(ChqVm.Memo), 160);
         _grid.Columns.Add(_chequeNoColumn);
@@ -334,6 +338,7 @@ public sealed class ChqWin : BaseWin, IWindowMode
         _grid.Columns.Add(_amountColumn);
         _grid.Columns.Add(_drawerColumn);
         _grid.Columns.Add(_accountColumn);
+        _grid.Columns.Add(_partyColumn);
         _grid.Columns.Add(_statusColumn);
         _grid.Columns.Add(_memoColumn);
         _grid.CellEditEnding += OnCellEditEnding;
@@ -356,9 +361,9 @@ public sealed class ChqWin : BaseWin, IWindowMode
     private string CaptureEditState()
         => string.Join("\u001f",
             _txtBox.Text, _txtMemo.Text, _txtDepositBank.Text,
-            _txtEndorseTo.Text, _txtBounceFee.Text,
+            _txtEndorseTo.Text, _txtEndorseParty.Text, _txtBounceFee.Text,
             string.Join("\u001e", _cheques.Select(row =>
-                $"{row.ChequeNo}|{row.BankName}|{row.Branch}|{row.Drawer}|{row.AccountCode}|{row.Amount}|{row.DueDate:yyyy-MM-dd}|{row.Memo}")));
+                $"{row.ChequeNo}|{row.BankName}|{row.Branch}|{row.Drawer}|{row.AccountCode}|{row.PartyCode}|{row.Amount}|{row.DueDate:yyyy-MM-dd}|{row.Memo}")));
 
     private bool ConfirmDiscardEdits()
         => _saved
@@ -415,6 +420,7 @@ public sealed class ChqWin : BaseWin, IWindowMode
                     Branch = cheque.BranchName ?? string.Empty,
                     Drawer = cheque.DrawerName ?? cheque.PartyName ?? string.Empty,
                     AccountCode = cheque.PartyAccountCode ?? string.Empty,
+                    PartyCode = cheque.PartyCode ?? string.Empty,
                     Amount = cheque.Amount,
                     DueDate = cheque.DueDate.ToDateTime(TimeOnly.MinValue),
                     Status = cheque.Status,
@@ -474,6 +480,7 @@ public sealed class ChqWin : BaseWin, IWindowMode
         _txtMemo.Text = string.Empty;
         _txtDepositBank.Text = AccRepo.MatchAccount(AccRepo.ResolveBankAccount()).Account?.Code ?? string.Empty;
         _txtEndorseTo.Text = string.Empty;
+        _txtEndorseParty.Text = string.Empty;
         _txtBounceFee.Text = string.Empty;
         _cheques.Clear();
         _cheques.Add(new ChqVm { LineNo = 1, DueDate = DateTime.Today.AddDays(30) });
@@ -552,6 +559,7 @@ public sealed class ChqWin : BaseWin, IWindowMode
                     DrawerName = string.IsNullOrWhiteSpace(row.Drawer) ? null : row.Drawer.Trim(),
                     PartyName = string.IsNullOrWhiteSpace(row.Drawer) ? null : row.Drawer.Trim(),
                     PartyAccountCode = row.AccountCode.Trim(),
+                    PartyCode = string.IsNullOrWhiteSpace(row.PartyCode) ? null : row.PartyCode.Trim(),
                     Amount = row.Amount,
                     CurrencyCode = currency,
                     ExchangeRate = ResolveChequeRate(currency, issueDate),
@@ -633,7 +641,7 @@ public sealed class ChqWin : BaseWin, IWindowMode
                 case "Endorse":
                     if (string.IsNullOrWhiteSpace(_txtEndorseTo.Text))
                         throw new InvalidOperationException(T("Cheques.EndorseToRequired"));
-                    await service.EndorseAsync(CurrentCompanyCode, row.EntityId.Value, _txtEndorseTo.Text.Trim(), today, CurrentUserId, transitionAuthorized: AppHost.Permissions.Has(PermCat.Vouchers.SecuritiesManage));
+                    await service.EndorseAsync(CurrentCompanyCode, row.EntityId.Value, _txtEndorseTo.Text.Trim(), today, CurrentUserId, transitionAuthorized: AppHost.Permissions.Has(PermCat.Vouchers.SecuritiesManage), endorsedPartyCode: string.IsNullOrWhiteSpace(_txtEndorseParty.Text) ? null : _txtEndorseParty.Text.Trim());
                     row.Status = ChequeStatuses.Endorsed;
                     break;
                 case "Cancel":
@@ -751,6 +759,7 @@ public sealed class ChqWin : BaseWin, IWindowMode
         _amountColumn.Header = T("MfgOrder.Amount");
         _drawerColumn.Header = T("Vouchers.Drawer");
         _accountColumn.Header = T("Vouchers.AccountCode");
+        _partyColumn.Header = T("Cheques.PartyCode");
         _statusColumn.Header = T("Vouchers.Status");
         _memoColumn.Header = T("Vouchers.Memo");
         RefreshLocalizedContent(Content as DependencyObject);
@@ -891,7 +900,7 @@ public sealed class ChqWin : BaseWin, IWindowMode
     private sealed class ChqVm : INotifyPropertyChanged
     {
         private int _lineNo;
-        private string _chequeNo = "", _bankName = "", _branch = "", _drawer = "", _accCode = "", _memo = "", _status = "";
+        private string _chequeNo = "", _bankName = "", _branch = "", _drawer = "", _accCode = "", _partyCode = "", _memo = "", _status = "";
         private DateTime _dueDate = DateTime.Today;
         private decimal _amount;
 
@@ -902,6 +911,7 @@ public sealed class ChqWin : BaseWin, IWindowMode
         public string Branch { get => _branch; set { _branch = value; OnChanged(); } }
         public string Drawer { get => _drawer; set { _drawer = value; OnChanged(); } }
         public string AccountCode { get => _accCode; set { _accCode = value; OnChanged(); } }
+        public string PartyCode { get => _partyCode; set { _partyCode = value; OnChanged(); } }
 
         /// <summary>UI state only (never persisted): the last typed
         /// account text the entry matcher already processed.</summary>

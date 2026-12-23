@@ -132,6 +132,10 @@ public static class ErrorCodes
     public const string BookLineAlreadyMatched = "ACC-5034";
     public const string ChequeBounceInvalid = "ACC-5035";
     public const string BankStatementReopenReasonRequired = "ACC-5036";
+    // Installment-collection (INS) and cheque (CHQ-*) journals carry
+    // schedule/cheque state that only their dedicated reversal paths
+    // restore; direct journal reversal is refused (ACC-5037).
+    public const string SettlementJournalDirectReversalBlocked = "ACC-5037";
 
     // ---- INV 6000-6999 -------------------------------------------------
     public const string InventoryOperationFailed = "INV-6001";

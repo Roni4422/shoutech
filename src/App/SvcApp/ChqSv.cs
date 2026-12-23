@@ -50,9 +50,8 @@ namespace ShouTech.Application.Services;
 /// status + audit already commit in one transaction. Each transition
 /// also requires the caller's VCH.SECURITY.MANAGE authorization at
 /// the service layer (the windows check the permission and pass it
-/// in; a direct caller without it is refused). Batch save posts each
-/// cheque's entry, then inserts the batch; any failure reverses
-/// every entry posted so far as compensation.
+/// in; a direct caller without it is refused). Batch save is atomic too: GL entries, cheque rows, party
+/// settlement and FIFO allocations commit in one transaction.
 /// Base-currency treatment is Step 7's: each entry carries the
 /// cheque's own currency + rate and GlPosting/JournalRepository derive
 /// the dual base amounts (migration 062) — no pre-multiplication.
@@ -144,50 +143,30 @@ public sealed class ChequeService
         // allocation enforces.
         await _repository.EnsureChequePaymentsAllowedAsync(companyId, cheques, cancellationToken).ConfigureAwait(false);
 
-        var posted = new List<Guid>();
-        try
+        // Atomic batch save: GL entries + cheque rows + party
+        // settlement + FIFO allocations commit in ONE repository
+        // transaction — no orphan GL, no compensation window.
+        var entries = new List<GlDocumentRequest>();
+        foreach (var cheque in cheques)
         {
-            foreach (var cheque in cheques)
-            {
-                var lines = direction == ChequeDirections.In
-                    ? new[]
-                    {
-                        new GlLineRequest(boxAccountCode.Trim(), cheque.Amount, 0m, Note: "Cheques received into portfolio"),
-                        new GlLineRequest(cheque.PartyAccountCode!, 0m, cheque.Amount, Note: $"Cheque {cheque.ChequeNo}")
-                    }
-                    : new[]
-                    {
-                        new GlLineRequest(cheque.PartyAccountCode!, cheque.Amount, 0m, Note: $"Cheque {cheque.ChequeNo}"),
-                        new GlLineRequest(boxAccountCode.Trim(), 0m, cheque.Amount, Note: "Cheques issued")
-                    };
-                var result = await journal.PostDocumentAsync(new GlDocumentRequest(
-                    companyGuid, journalDate,
-                    string.IsNullOrWhiteSpace(description) ? $"Cheque {cheque.ChequeNo} ({direction})" : description.Trim(),
-                    ChequeSourceTypes.Issue, cheque.Id.ToString("D"), cheque.ChequeNo,
-                    cheque.CurrencyCode, cheque.ExchangeRate, lines), userId, cancellationToken).ConfigureAwait(false);
-                cheque.JournalEntryId = result.JournalEntryId;
-                posted.Add(result.JournalEntryId);
-            }
-            await _repository.InsertBatchAsync(companyId, cheques, userId, cancellationToken).ConfigureAwait(false);
+            var lines = direction == ChequeDirections.In
+                ? new[]
+                {
+                    new GlLineRequest(boxAccountCode.Trim(), cheque.Amount, 0m, Note: "Cheques received into portfolio"),
+                    new GlLineRequest(cheque.PartyAccountCode!, 0m, cheque.Amount, Note: $"Cheque {cheque.ChequeNo}")
+                }
+                : new[]
+                {
+                    new GlLineRequest(cheque.PartyAccountCode!, cheque.Amount, 0m, Note: $"Cheque {cheque.ChequeNo}"),
+                    new GlLineRequest(boxAccountCode.Trim(), 0m, cheque.Amount, Note: "Cheques issued")
+                };
+            entries.Add(new GlDocumentRequest(
+                companyGuid, journalDate,
+                string.IsNullOrWhiteSpace(description) ? $"Cheque {cheque.ChequeNo} ({direction})" : description.Trim(),
+                ChequeSourceTypes.Issue, cheque.Id.ToString("D"), cheque.ChequeNo,
+                cheque.CurrencyCode, cheque.ExchangeRate, lines));
         }
-        catch (Exception original)
-        {
-            // Compensation: reverse every entry this batch posted rather
-            // than leaving orphan GL behind. A failed compensation is
-            // never swallowed: it surfaces as a cataloged error naming
-            // the orphaned entries so they can be reversed manually.
-            var orphans = new List<Guid>();
-            foreach (var entryId in posted)
-            {
-                try { await journal.ReverseAsync(entryId, userId, "Cheque batch save failed; compensating reversal.", CancellationToken.None).ConfigureAwait(false); }
-                catch { orphans.Add(entryId); }
-            }
-            if (orphans.Count > 0)
-                throw new AppError(ErrorCodes.WindowOperationFailed,
-                    $"Cheque batch failed ({original.Message}) and compensating reversal failed for journal entries: {string.Join(", ", orphans)}. Reverse them manually.",
-                    string.Join(", ", orphans));
-            throw;
-        }
+        await _repository.SaveBatchAtomicAsync(companyId, cheques, entries, userId, cancellationToken).ConfigureAwait(false);
         return cheques.Select(c => c.Id).ToArray();
     }
 
@@ -410,7 +389,7 @@ public sealed class ChequeService
     /// CHQ-ENDORSE GL entry (Dr Endorsed-To / Cr Portfolio) and the
     /// audit row commit in ONE repository transaction. Requires the
     /// caller's VCH.SECURITY.MANAGE authorization.</summary>
-    public async Task EndorseAsync(string companyId, Guid chequeId, string endorsedToAccountCode, DateOnly endorseDate, string userId, bool transitionAuthorized = false, CancellationToken cancellationToken = default)
+    public async Task EndorseAsync(string companyId, Guid chequeId, string endorsedToAccountCode, DateOnly endorseDate, string userId, bool transitionAuthorized = false, CancellationToken cancellationToken = default, string? endorsedPartyCode = null)
     {
         RequireTransitionAuthorized(transitionAuthorized, "Endorsing");
         RequireJournal();
@@ -439,7 +418,8 @@ public sealed class ChequeService
                         $"Cheque {cheque.ChequeNo} endorsed")
                 },
                 "CHEQUE_ENDORSED",
-                $"Cheque {cheque.ChequeNo} ({cheque.Direction}) {expected} -> {ChequeStatuses.Endorsed} for company {companyId.Trim()}, endorsed to {endorsedToAccountCode.Trim()}."),
+                $"Cheque {cheque.ChequeNo} ({cheque.Direction}) {expected} -> {ChequeStatuses.Endorsed} for company {companyId.Trim()}, endorsed to {endorsedToAccountCode.Trim()}.",
+                EndorsedPartyCode: string.IsNullOrWhiteSpace(endorsedPartyCode) ? null : endorsedPartyCode.Trim()),
             RequireUser(userId), cancellationToken).ConfigureAwait(false);
     }
 
@@ -532,11 +512,12 @@ public sealed class ChequeService
             throw new InvalidOperationException("The party account code is required for every cheque.");
         if (cheque.ExchangeRate <= 0)
             throw new InvalidOperationException("Exchange rate must be greater than zero.");
-        if (string.IsNullOrWhiteSpace(cheque.CurrencyCode) || cheque.CurrencyCode.Trim().Length != 3)
+        if (!string.IsNullOrWhiteSpace(cheque.CurrencyCode) && cheque.CurrencyCode.Trim().Length != 3)
             throw new InvalidOperationException("Currency code must be a three-letter ISO code.");
         cheque.ChequeNo = cheque.ChequeNo.Trim();
         cheque.BankName = cheque.BankName.Trim();
-        cheque.CurrencyCode = cheque.CurrencyCode.Trim().ToUpperInvariant();
+        cheque.CurrencyCode = (cheque.CurrencyCode ?? string.Empty).Trim().ToUpperInvariant();
+        cheque.PartyCode = string.IsNullOrWhiteSpace(cheque.PartyCode) ? null : cheque.PartyCode.Trim();
     }
 
     private static string RequireCompany(string companyId)

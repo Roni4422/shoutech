@@ -3738,6 +3738,8 @@
     "AdvancePoInvalid": "The purchase order is not a posted order of this supplier"
   },
   "Cheques": {
+    "PartyCode": "Party Code",
+    "EndorsedPartyCode": "Endorsed Party Code",
     "BounceFee": "Bounce fee",
     "BounceFeeInvalid": "The bounce fee must be a number of zero or more.",
     "RateMissing": "No exchange rate exists for this currency on or before the issue date. Add the rate in the currency card first.",
@@ -3949,7 +3951,11 @@
     "CollectAmount": "Collection Amount",
     "Search": "Search",
     "Created": "Installment plan created with its schedule.",
-    "Collected": "Collection recorded."
+    "Collected": "Collection recorded.",
+    "CashAccount": "Cash / Bank Account",
+    "ReverseCollection": "Reverse Collection",
+    "CollectionReversed": "Collection reversed.",
+    "ConfirmReverseCollection": "Reverse the latest collection on this schedule row?"
   },
   "Loyalty": {
     "Title": "Loyalty Points",

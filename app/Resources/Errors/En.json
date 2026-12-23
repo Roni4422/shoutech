@@ -1438,6 +1438,12 @@
     "message": "Reopening bank statement '{0}' requires a recorded reason.",
     "hint": "Enter why the closed statement must change; the reason is written to the audit log."
   },
+  "ACC-5037": {
+    "code": "ACC-5037",
+    "name": "Settlement journal reversal blocked",
+    "message": "Journal {0} is an installment-collection or cheque entry and cannot be reversed directly.",
+    "hint": "Reverse the collection from the Installments window, or bounce/cancel the cheque from the Cheques window, so the schedule, party ledger and allocations reverse together."
+  },
   "INV-6019": {
     "code": "INV-6019",
     "name": "DuplicateItemName",

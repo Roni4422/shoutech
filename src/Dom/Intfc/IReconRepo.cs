@@ -120,6 +120,15 @@ public interface IChequeRepository
     Task InsertBatchAsync(string companyId, IReadOnlyList<Cheque> cheques, string userId, CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// Atomic batch save: each cheque's CHQ-ISSUE GL entry, the cheque
+    /// rows, party-ledger settlement rows and FIFO allocations commit
+    /// in ONE transaction (no orphan GL on crash/failure). Entries are
+    /// parallel to <paramref name="cheques"/>; each cheque's
+    /// JournalEntryId is set from its posted entry.
+    /// </summary>
+    Task SaveBatchAtomicAsync(string companyId, IReadOnlyList<Cheque> cheques, IReadOnlyList<GlDocumentRequest> entries, string userId, CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// Compare-and-swap lifecycle update: succeeds only when the stored status
     /// still equals <paramref name="expectedStatus"/> inside the transaction,
     /// so a stale window can never move a cheque twice.

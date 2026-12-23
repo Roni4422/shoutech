@@ -3879,6 +3879,8 @@
     "AdvancePoInvalid": "أمر الشراء ليس أمراً مرحّلاً لهذا المورد"
   },
   "Cheques": {
+    "PartyCode": "رمز الطرف",
+    "EndorsedPartyCode": "رمز الطرف المظهّر له",
     "BounceFee": "رسوم الارتداد",
     "BounceFeeInvalid": "يجب أن تكون رسوم الارتداد رقماً صفراً أو أكثر.",
     "RateMissing": "لا يوجد سعر صرف لهذه العملة في تاريخ الإصدار أو قبله. أضف السعر في بطاقة العملة أولاً.",
@@ -4090,7 +4092,11 @@
     "CollectAmount": "مبلغ التحصيل",
     "Search": "بحث",
     "Created": "تم إنشاء خطة الأقساط مع جدولها.",
-    "Collected": "تم تسجيل التحصيل."
+    "Collected": "تم تسجيل التحصيل.",
+    "CashAccount": "حساب الصندوق / البنك",
+    "ReverseCollection": "عكس التحصيل",
+    "CollectionReversed": "تم عكس التحصيل.",
+    "ConfirmReverseCollection": "عكس أحدث تحصيل على سطر الجدول هذا؟"
   },
   "Loyalty": {
     "Title": "نقاط الولاء",
