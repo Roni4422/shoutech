@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "8db3624e72304dce4eb1c9a5363c20c540516f2b",
+  "generated_from_commit": "341376e2bbb30744060ca4ed98c4051580ede086",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -95,10 +95,10 @@
     },
     {
       "path": "App.xaml.cs",
-      "bytes": 68387,
-      "lines": 1628,
-      "sha256": "a2e3d36ff2ff6a25ee341c53b97e59c514f78d5a163cae5890d88d55f900bad9",
-      "git_blob": "fdf947882321f2be2b94693cdf51383b2bae43e5",
+      "bytes": 68945,
+      "lines": 1637,
+      "sha256": "dc1329fe4d3b4a4f82cad16c1a33bd36727ae157d238bfcc1091c05628361997",
+      "git_blob": "4022fbd4fe6e540105a95c84b82bb552bba90da1",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Repository root and build metadata",
       "description": "Applies the canonical provider-specific migration chain to the active database. The same in-process migration engine is used by company creation. The administrative CLI runner remains separate and uses the same migration files and history/c"
@@ -1655,10 +1655,10 @@
     },
     {
       "path": "app/Themes/VisuId.xaml",
-      "bytes": 235950,
+      "bytes": 235948,
       "lines": 4612,
-      "sha256": "0c69f0e74573b1bd8e12933065ccf34c7d18077e9827643fb57c762e5deec0b4",
-      "git_blob": "75e0ecc9c9e71a99f755e8527e0424db3120cc8d",
+      "sha256": "4214cb9afaf187931f3ad36be045178c25117eb0b9916fb39754c16df880a71b",
+      "git_blob": "70f69e92af480dd311dff26ae594dd1c1dc4cc2f",
       "role": "WPF UI or resource markup",
       "area": "Shared WPF styles, templates and visual themes",
       "description": "WPF UI or resource markup"
@@ -2095,10 +2095,10 @@
     },
     {
       "path": "app/Views/ComWin.xaml.cs",
-      "bytes": 63087,
-      "lines": 1400,
-      "sha256": "0249d71dfc9226eedbafe8947de67932e751b482facbb0bd62e4f58d03a6a3f6",
-      "git_blob": "e25532218e019dcaa0b25780b892e14c896509d8",
+      "bytes": 63459,
+      "lines": 1408,
+      "sha256": "77d114b0a392c32cf832656f4f4fcd7ba618a7f24cbbd0d534390011dc2a97e9",
+      "git_blob": "64755967501f56acb40740663115ae4b7745790a",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "The mode this window was opened in (Step 11 router identity: Startup company picker vs Management — the two are different surfaces and must never reactivate each other)."
@@ -5167,8 +5167,8 @@
       "path": "docs/FILE_DEPENDENCIES.json",
       "bytes": 877241,
       "lines": 20203,
-      "sha256": "b78f7fbb95f7536145ec49a9c32ce7d3756a2ff741e467c64cb8f4f30341b3f9",
-      "git_blob": "b7f6fc8f8b849f72159eb300e6132aa1d91b3c47",
+      "sha256": "5071517f6703cf44fd08647c6bfd483a4176c32899755ca2ea538efdd616c585",
+      "git_blob": "684578ccc7512e7dc3620a665014c40d0f5cc2cb",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -5177,8 +5177,8 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2664,
       "lines": 59,
-      "sha256": "c25477167443148e7e124baaecc5fc5c9d986b1bf8e226c394bf4106bc01cfdc",
-      "git_blob": "f036356a48508f905014d6ce8d50002e699c2056",
+      "sha256": "6fd9414c17d4cbc86365b6232a135898726628d931a24a3560a252086ff5c7aa",
+      "git_blob": "a9d15ec03a6228d6a0ec3abbe5cdd4cbe2d3ce4b",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
@@ -5187,8 +5187,8 @@
       "path": "docs/FILE_INDEX.md",
       "bytes": 303723,
       "lines": 1159,
-      "sha256": "6e968e5daf9d24193d737e364c7f0470aa5983899dd11a907e9a22b672716d01",
-      "git_blob": "5a2d845f0130e0a16beb9c323b422f38a4731502",
+      "sha256": "df6e6343b68f81ed4a01dae2c3a44ee93431e9ec5dcea97890462d48e5197ffd",
+      "git_blob": "a5758f92281911e84379f96cd9fc4c93db94f6ab",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
@@ -5197,8 +5197,8 @@
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "bytes": 467318,
       "lines": 15097,
-      "sha256": "1dcb36d2817a60de745b3782ab6cbdef7d3847d5b354d3a5dff20376f00dcb39",
-      "git_blob": "a17230fd4253effbf8b7e611ec30badab5b613cf",
+      "sha256": "8404df987da569f69a7c5d8efa8999f693da7860109193ca42f7eefab3ad2119",
+      "git_blob": "1f283715d65f2cd103e13cc1e5ccc3a757ab5b7e",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -8955,10 +8955,10 @@
     },
     {
       "path": "tests/Kern.Tests/PerfBudgetT.cs",
-      "bytes": 13644,
-      "lines": 268,
-      "sha256": "2176c76c1bcf43f7080c39bac03a7f43b83af64d3f827e214ba3d68411757eec",
-      "git_blob": "954218ed9cd4e2c30108f56eaf39d1a8cfcf4ef8",
+      "bytes": 14281,
+      "lines": 281,
+      "sha256": "03232ceaa9a01882ee41e04c0a24b0917da8c68af1c38faa0f4a44798796f034",
+      "git_blob": "45f3e03f1ba9d2f5df0e46dae0872bd855f93a2e",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Performance budgets (owner regression 2026-12-16: build 524 s, startup 109 s after the Dec-16 central-grid/ms-form merges). These guards make the regression class impossible to reintroduce silently: file/XAML counts are capped, the startup "
