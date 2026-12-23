@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "61f37d3511d56c9789d59b689b875c5a3f03b20d",
+  "generated_from_commit": "dde0dbdd3928877af1e80f055bbdd2eaef243623",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -1775,10 +1775,10 @@
     },
     {
       "path": "app/Views/BarWin.cs",
-      "bytes": 43904,
-      "lines": 1007,
-      "sha256": "553a0f4204de54c351d75ed26c8423fd57215549e441065cc10082d24791dc04",
-      "git_blob": "b006ceb00410c6a2b36875f8c315487beaeba1bf",
+      "bytes": 44152,
+      "lines": 1012,
+      "sha256": "d370253f20be7b80e3986868e53157284ac6d9b7286c1cd6286d2931115db900",
+      "git_blob": "557b16545ce91acdb8d2a62b90b2d00c6e7a0d11",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "\"Print Barcode\" (Inventory > Barcode) — Phase 7B role 3. Creates a barcode label for ONE item (picked from the items card or entered manually) and prints the requested number of copies. The preview and print output use the real Code-128 enc"
@@ -5087,8 +5087,8 @@
       "path": "docs/FILE_DEPENDENCIES.json",
       "bytes": 861473,
       "lines": 19857,
-      "sha256": "ef3a44cbc35589c0c2d9c6baa25187e3d8e7f0fdae9ba74908da4187f2b0b2dc",
-      "git_blob": "a89e7e4d9289f1f1dbeb4c33000e50df797c46de",
+      "sha256": "ba11c9cc293d828f0a0939e0b9bc25a0205db4e11bb9d0e83fce2f8606aad2d5",
+      "git_blob": "2fe3018966762364809825360bd7b7b1d08ecdde",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -5097,8 +5097,8 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2664,
       "lines": 59,
-      "sha256": "aee4a6873e883c0b5ffa854fc5216a53e457ea05a3b0c71f47aa0fefd523a084",
-      "git_blob": "12f09770a802ed139095d257c0434c253aae3ba3",
+      "sha256": "cb8cd7a3d060a53df3ef73c5b1016367647d820ed7d3f9e56108a286f6f7f4f3",
+      "git_blob": "29f55b081fb2e34436c3ab68aad2f2c2ec53502e",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
@@ -5107,8 +5107,8 @@
       "path": "docs/FILE_INDEX.md",
       "bytes": 298481,
       "lines": 1142,
-      "sha256": "4871dcf55189d6916cc896e02c11e78ba2d65b21d6c1ab85b2543bb5c61dec9e",
-      "git_blob": "e92e67bbbb4ce141c0d81c1c8b530d08374c9cf2",
+      "sha256": "9b96ba31425464e52390da64f1c6518363306a21dfc87252ccd610945c261928",
+      "git_blob": "a946733e3a07785f30979505fb1e7d46fa8a4808",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
@@ -5117,8 +5117,8 @@
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "bytes": 450902,
       "lines": 14593,
-      "sha256": "f354d8bc9ad0d8ef4f7b06168a768821b6413f8be68fd0b75446bc9c74f21ef3",
-      "git_blob": "5c0e4a788e1641dac00fb933315b0c0fdcd34958",
+      "sha256": "5b79ae40e1f919333c3c74414fc72e58b39688017f9a70c24222bef09c85033e",
+      "git_blob": "39152ee357a467280cc17667f057c37d678d936a",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -5482,6 +5482,16 @@
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: MWin vs Phenix main window — comparison study"
+    },
+    {
+      "path": "docs/NAME_SEARCH_2026-12-23.md",
+      "bytes": 1901,
+      "lines": 28,
+      "sha256": "2c3dee64227a0d74bbb24ab3b5137d65d6910140a26557a4e1ab8de46dba83a9",
+      "git_blob": "072f16c35d91499b2863651447e284ed495219e5",
+      "role": "Engineering or product documentation",
+      "area": "Architecture, engineering, product and user documentation",
+      "description": "Documentation: Contextual name-column search — comparison (2026-12-23)"
     },
     {
       "path": "docs/new_look_coverage.tsv",
@@ -8915,10 +8925,10 @@
     },
     {
       "path": "tests/Kern.Tests/PosLayoutT.cs",
-      "bytes": 12418,
-      "lines": 273,
-      "sha256": "b5be068aca7aeeb0073e28b909560104b18204f0b3bf203d61232ef0fd230a5a",
-      "git_blob": "20ed6531e05ffcc73bc00fc3b9811473212fe5c2",
+      "bytes": 13040,
+      "lines": 287,
+      "sha256": "fa6f6d9731acbbc0252117a31e1ccf7dcdcef6dde19d949f5117eb7ef96b4427",
+      "git_blob": "0b687e4b9dc3843bd096f22402c3974610b0f4d6",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "POS layout guards (owner screenshot structure, 2026-12-17): two-column command panel + bottom command stack wired to real actions, keypad payment entry, totals pinned in a fixed bottom zone, sensitive commands permission-gated, F6 = Total, "
@@ -10444,6 +10454,9 @@
     ],
     "app/Views/AccCdP.xaml.cs": [
       "docs/COA_ONE_WINDOW_STUDY.md"
+    ],
+    "app/Views/BarWin.cs": [
+      "docs/NAME_SEARCH_2026-12-23.md"
     ],
     "app/Views/BaseWin.cs": [
       "docs/BUTTON_MINIMUM_STUDY.md",
@@ -17212,6 +17225,9 @@
     "docs/MWIN_PHENIX_STUDY.md": [
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md"
+    ],
+    "docs/NAME_SEARCH_2026-12-23.md": [
+      "app/Views/BarWin.cs"
     ],
     "docs/NEW_LOOK_STUDY.md": [
       "docs/FILE_DEPENDENCIES.json",
