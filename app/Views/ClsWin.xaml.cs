@@ -183,10 +183,6 @@ namespace ShouTech.App.Views
             Loaded -= OnLoaded;
 
             UiLoczr.ApplyToWindow(this);
-            // TxtMode is dynamic (Ready/View/New/Edit), so it carries
-            // no static LocProps key; localize its initial text here
-            // and let the mode setters own it afterwards.
-            SafeSet(TxtMode, L("ModeReady", "Ready"));
             RefreshStatusBar();
 
             try
@@ -219,8 +215,23 @@ namespace ShouTech.App.Views
             }
         }
 
+        // Owner sides 2026-12-23: Arabic fields LEFT, classes
+        // directory RIGHT; English mirrored. Explicit columns
+        // (shell RTL + WPF FlowDirection double-mirrored it).
+        private void ApplySectionSides()
+        {
+            var arabic = System.Globalization.CultureInfo.CurrentUICulture
+                .TwoLetterISOLanguageName == "ar";
+            Grid.SetColumn(DirectorySection, arabic ? 2 : 0);
+            Grid.SetColumn(FieldsSection, arabic ? 0 : 2);
+            var cols = SectionsGrid.ColumnDefinitions;
+            cols[0].Width = arabic ? new GridLength(300) : new GridLength(1, GridUnitType.Star);
+            cols[2].Width = arabic ? new GridLength(1, GridUnitType.Star) : new GridLength(300);
+        }
+
         protected override void ApplyLocalizedText()
         {
+            ApplySectionSides();
             // Captions are localized by UiLoczr.ApplyToWindow using the
             // loc:LocProps.Key / ToolTipKey attributes on the XAML elements.
             // Nothing additional is required here.
@@ -726,7 +737,6 @@ namespace ShouTech.App.Views
             FillParentOptions(_current);
             SelectWarehouse(_current.Warehouse);
             LoadImagePreview(_current.ImagePath);
-            SafeSet(TxtMode, L("ModeView", "View"));
 
             SetFieldsEnabled(false);
             SafeEnable(BtnDelete, true);
@@ -755,7 +765,6 @@ namespace ShouTech.App.Views
             FillParentOptions(null);
             SelectDefaultWarehouse();
             ClearImagePreview();
-            SafeSet(TxtMode, L("ModeNew", "New"));
 
             SetFieldsEnabled(true);
             SafeEnable(BtnDelete, false);
@@ -1332,7 +1341,6 @@ namespace ShouTech.App.Views
             _isEditing = true;
             SetFieldsEnabled(true);
             SafeEnable(BtnSave, true);
-            SafeSet(TxtMode, L("ModeEdit", "Edit"));
             _editSnapshot = CaptureEditState();
             try { TxtCode?.Focus(); } catch (Exception exL815) {
                 AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, exL815, "ClsWin.xaml.Edit_Click"); }

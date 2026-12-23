@@ -1996,7 +1996,7 @@
 
         <Setter
             Property="Background"
-            Value="{DynamicResource SurfaceSecondaryBrush}"/>
+            Value="{DynamicResource SurfaceBrush}"/>
 
     </Style>
 
@@ -2005,19 +2005,11 @@
         x:Key="VisuAccentButtonStyle"
         TargetType="{x:Type Button}"
         BasedOn="{StaticResource VisuButtonStyle}">
-
-        <Setter
-            Property="Foreground"
-            Value="{DynamicResource AccentOnPrimaryBrush}"/>
-
-        <Setter
-            Property="Background"
-            Value="{DynamicResource AccentPrimary}"/>
-
-        <Setter
-            Property="BorderBrush"
-            Value="{DynamicResource AccentPrimary}"/>
-
+        <!-- Owner 2026-12-23: all buttons one color; only Delete
+             differs (near red). State feedback is a subtle accent
+             border only, never a second fill color. -->
+        <Setter Property="BorderBrush" Value="{DynamicResource AccentPrimary}"/>
+        <Setter Property="BorderThickness" Value="1.5"/>
     </Style>
 
 
@@ -2045,19 +2037,7 @@
         x:Key="VisuSuccessButtonStyle"
         TargetType="{x:Type Button}"
         BasedOn="{StaticResource VisuButtonStyle}">
-
-        <Setter
-            Property="Foreground"
-            Value="#FFFFFF"/>
-
-        <Setter
-            Property="Background"
-            Value="{DynamicResource SuccessBrush}"/>
-
-        <Setter
-            Property="BorderBrush"
-            Value="{DynamicResource SuccessBrush}"/>
-
+        <!-- Owner 2026-12-23: all buttons one color; only Delete differs (near red). -->
     </Style>
 
 
