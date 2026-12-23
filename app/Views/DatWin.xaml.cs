@@ -158,8 +158,28 @@ public partial class DatWin : BaseWin, IWindowMode
     }
 
 
+    protected override bool WorkAreaCapExempt => true;
+
+    /// <summary>Owner sides 2026-12-23: Arabic check+table
+    /// RIGHT, controls LEFT; English mirrored. Explicit column
+    /// assignment because shell RTL + WPF FlowDirection
+    /// double-mirrored the Arabic window.</summary>
+    private void ApplySectionSides()
+    {
+        var arabic = System.Globalization.CultureInfo.CurrentUICulture
+            .TwoLetterISOLanguageName == "ar";
+        Grid.SetColumn(RightSection, arabic ? 2 : 0);
+        Grid.SetColumn(LeftSection, arabic ? 0 : 2);
+        var cols = WorkspaceGrid.ColumnDefinitions;
+        cols[0].Width = arabic ? new GridLength(380) : new GridLength(1, GridUnitType.Star);
+        cols[0].MinWidth = arabic ? 320 : 360;
+        cols[2].Width = arabic ? new GridLength(1, GridUnitType.Star) : new GridLength(380);
+        cols[2].MinWidth = arabic ? 360 : 320;
+    }
+
     private void RefreshTexts()
     {
+        ApplySectionSides();
         Title = L("Title", "Data Import &amp; Export");
         TitleText.Text = L("Title", "Data Import &amp; Export");
         DropZoneTitleText.Text = L("DropFileHere", "Drag & drop the import file here");

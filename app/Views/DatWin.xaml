@@ -4,9 +4,9 @@
         xmlns:local="clr-namespace:ShouTech.App.Views"
         Title="Data Import &amp; Export"
         Width="1180"
-        Height="720"
+        Height="680"
         MinWidth="660"
-        MinHeight="360"
+        MinHeight="520"
         ResizeMode="CanResize"
         WindowStartupLocation="CenterOwner"
         FontFamily="{DynamicResource ShellChromeFontFamily}"
@@ -62,7 +62,7 @@
         </Border>
 
         <!-- Two-pane workspace: operation controls on the left, data tables on the right. -->
-        <Grid Grid.Row="1" Margin="0,12,0,0">
+        <Grid x:Name="WorkspaceGrid" Grid.Row="1" Margin="0,8,0,0">
           <Grid.ColumnDefinitions><ColumnDefinition Width="*" MinWidth="360"/><ColumnDefinition Width="8"/><ColumnDefinition Width="380" MinWidth="320"/></Grid.ColumnDefinitions>
           <Border x:Name="LeftSection" Grid.Column="2" Style="{DynamicResource VisuSectionCardStyle}" Padding="12">
             <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"><StackPanel><StackPanel x:Name="OperationModePanel" Margin="0,0,0,10">
@@ -188,7 +188,7 @@
                                  Style="{DynamicResource VisuListBoxStyle}"
                                  SelectionMode="Extended"
                                  SelectionChanged="ExportItemsList_SelectionChanged"
-                                 MinHeight="250"
+                                 MinHeight="120"
                                  FontSize="13"
                                  HorizontalContentAlignment="Stretch"
                                  ScrollViewer.VerticalScrollBarVisibility="Auto">
@@ -233,7 +233,7 @@
                     <TextBlock x:Name="ResultStatusText" FontWeight="SemiBold" Text="Ready"/>
                     <ProgressBar x:Name="OperationProgress" Width="150" Height="8" Margin="14,0,0,0" VerticalAlignment="Center" Minimum="0" Maximum="100" Visibility="Collapsed"/>
                 </StackPanel>
-                <TextBox x:Name="ResultTextBox" Grid.Row="2" MinHeight="64" VerticalAlignment="Stretch" IsReadOnly="True" AcceptsReturn="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" BorderThickness="0" Background="Transparent" Padding="0"/>
+                <TextBox x:Name="ResultTextBox" Grid.Row="2" MinHeight="40" VerticalAlignment="Stretch" IsReadOnly="True" AcceptsReturn="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" BorderThickness="0" Background="Transparent" Padding="0"/>
             </Grid>
         </Border>
 
