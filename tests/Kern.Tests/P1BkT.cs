@@ -326,8 +326,9 @@ public class P1BankChequeTests
         var cancelled = await service.GetByIdAsync(CompanyCode, secondIds[0]);
         Assert.Equal(ChequeStatuses.Cancelled, cancelled!.Status);
         Assert.Equal("Stop payment", cancelled.CancelReason);
-        Assert.Equal(0m, db.AccountNetDebit(Party));
-        Assert.Equal(0m, db.AccountNetDebit(Portfolio));
+        // First cheque still issued (manual reversal blocked): 400 remains.
+        Assert.Equal(400m, db.AccountNetDebit(Party));
+        Assert.Equal(-400m, db.AccountNetDebit(Portfolio));
         Assert.Equal(0L, db.ScalarLong("SELECT COUNT(*) FROM journal_entries WHERE source_doc_type = 'CHQ-CANCEL'"));
         Assert.Equal(1L, db.ScalarLong("SELECT COUNT(*) FROM security_audit_log WHERE event_type = 'CHEQUE_CANCELLED'"));
     }
