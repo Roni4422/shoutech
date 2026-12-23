@@ -1112,11 +1112,12 @@ public static class DataGridTableBehavior
         var navigationKey = effectiveKey is Key.Left or Key.Right or Key.Up or Key.Down
             or Key.Home or Key.End or Key.PageUp or Key.PageDown or Key.Enter;
 
-        // While a text cell is being edited, Left/Right/Home/End move
-        // the caret (Excel edit mode), not the cell. Enter/Tab commit
-        // and advance; Up/Down commit and move a row.
+        // Man 2026-12-23: Enter moves HORIZONTALLY; keyboard arrows
+        // move cell to cell in all directions (RTL mirrors
+        // horizontal in Navigate). Only Home/End keep caret duty
+        // while editing text.
         if (!grid.IsReadOnly && !ctrl && !alt && IsEditing(grid) &&
-            effectiveKey is Key.Left or Key.Right or Key.Home or Key.End &&
+            effectiveKey is Key.Home or Key.End &&
             Keyboard.FocusedElement is DependencyObject editorFocus &&
             FindParent<TextBox>(editorFocus) is { AcceptsReturn: false })
         {

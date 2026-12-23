@@ -362,6 +362,30 @@ namespace Kern.Tests
             // Read-only stays non-editable.
             Assert.Contains("if (grid.IsReadOnly || !grid.IsEnabled || column.IsReadOnly)", code, StringComparison.Ordinal);
         }
+        [Fact]
+        public void EnterHorizontalArrowsAllDirectionsRtlMirrored()
+        {
+            var code = Read("app", "GrdTbB.cs");
+            Assert.Contains("Enter moves HORIZONTALLY", code, StringComparison.Ordinal);
+            Assert.Contains("Key.Enter => GridCellNavigator.Advance(", code, StringComparison.Ordinal);
+            Assert.Contains("rtl ? 1 : -1", code, StringComparison.Ordinal);
+            Assert.Contains("rtl ? -1 : 1", code, StringComparison.Ordinal);
+            Assert.DoesNotContain("effectiveKey is Key.Left or Key.Right or Key.Home or Key.End", code, StringComparison.Ordinal);
+        }
+
+        [Fact]
+        public void AllTablesNoExemptionEnterWrapsToNextRowFirstColumn()
+        {
+            // Last column -> first column (reading start) next row.
+            var next = GridCellNavigator.Advance(
+                new[] { true, true, true }, 3, Pos(0, 2), 1);
+            Assert.Equal(Pos(1, 0), next);
+            var app = Read("App.xaml");
+            Assert.Contains("EnableCellInteraction\" Value=\"True\"", app, StringComparison.Ordinal);
+            var code = Read("app", "GrdTbB.cs");
+            Assert.DoesNotContain("EnableCellInteractionProperty, false", code, StringComparison.Ordinal);
+        }
+
     }
 
 }
