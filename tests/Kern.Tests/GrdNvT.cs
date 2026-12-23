@@ -1,4 +1,7 @@
+using System;
 using System.Collections.Generic;
+using System.IO;
+using System.Linq;
 using ShouTech.App.Interaction;
 using Xunit;
 
@@ -319,4 +322,46 @@ namespace Kern.Tests
             Assert.Empty(GridCellNavigator.ParseTsv(string.Empty));
         }
     }
+    /// <summary>Excel-like tables (Man 2026-12-23): no borders other
+    /// than cell borders, and moving to a cell makes it ready to
+    /// type in at once — no double-click activation. Read-only
+    /// grids/cells stay non-editable.</summary>
+    public class ExcelLikeGridGuardTests
+    {
+        private static string Read(params string[] parts)
+        {
+            var dir = new DirectoryInfo(AppContext.BaseDirectory);
+            while (dir != null && !File.Exists(Path.Combine(dir.FullName, "ShouTech.ERP.csproj")))
+                dir = dir.Parent;
+            Assert.NotNull(dir);
+            return File.ReadAllText(Path.Combine(new[] { dir!.FullName }.Concat(parts).ToArray()));
+        }
+
+        [Fact]
+        public void GridStyleHasNoOuterBorderOnlyCellBorders()
+        {
+            var xaml = Read("app", "Themes", "VisuId.xaml");
+            var start = xaml.IndexOf("x:Key=\"VisuDataGridStyle\"", StringComparison.Ordinal);
+            Assert.True(start >= 0);
+            var segment = xaml.Substring(start, Math.Min(2600, xaml.Length - start));
+            Assert.Contains("Property=\"BorderThickness\"\n            Value=\"0\"", segment, StringComparison.Ordinal);
+            Assert.Contains("GridLinesVisibility", segment, StringComparison.Ordinal);
+            Assert.Contains("Value=\"All\"", segment, StringComparison.Ordinal);
+        }
+
+        [Fact]
+        public void MovingToCellEditsImmediatelyWithoutDoubleClick()
+        {
+            var code = Read("app", "GrdTbB.cs");
+            // Arrow/Home/End/Page/Enter all edit on move (shift = range).
+            Assert.Contains("var editOnMove = !(shift && effectiveKey != Key.Enter);", code, StringComparison.Ordinal);
+            // Single click edits template/combo cells too, not text only.
+            Assert.DoesNotContain("Only plain text cells enter edit on first click", code, StringComparison.Ordinal);
+            // Typing on a landed cell replaces/enters, any column kind.
+            Assert.DoesNotContain("column is not DataGridTextColumn", code, StringComparison.Ordinal);
+            // Read-only stays non-editable.
+            Assert.Contains("if (grid.IsReadOnly || !grid.IsEnabled || column.IsReadOnly)", code, StringComparison.Ordinal);
+        }
+    }
+
 }

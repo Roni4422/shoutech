@@ -2182,13 +2182,15 @@
             Property="Foreground"
             Value="{DynamicResource TextPrimary}"/>
 
+        <!-- Excel-like tables (Man 2026-12-23): no outer frame or any
+             border other than the cell borders themselves. -->
         <Setter
             Property="BorderBrush"
-            Value="{DynamicResource ScheduleFrameBrush}"/>
+            Value="Transparent"/>
 
         <Setter
             Property="BorderThickness"
-            Value="1"/>
+            Value="0"/>
 
         <Setter
             Property="FontFamily"
