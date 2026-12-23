@@ -1396,28 +1396,17 @@
                                          matches to select, and a genuinely new unit
                                          types and saves as typed. -->
 
-                                    <DataGridTemplateColumn
-                                        Width="130">
+                                    <DataGridTextColumn
+                                        Width="130"
+                                        Binding="{Binding UnitName, UpdateSourceTrigger=PropertyChanged}"
+                                        ElementStyle="{StaticResource UnitTextCellStyle}">
 
-                                        <DataGridTemplateColumn.Header>
+                                        <DataGridTextColumn.Header>
                                             <TextBlock Text="Unit"
                                                        loc:LocProps.Key="MatCard.GridUnit"/>
-                                        </DataGridTemplateColumn.Header>
+                                        </DataGridTextColumn.Header>
 
-                                        <DataGridTemplateColumn.CellTemplate>
-                                            <DataTemplate>
-                                                <TextBlock Text="{Binding UnitName}"
-                                                           Style="{StaticResource UnitTextCellStyle}"/>
-                                            </DataTemplate>
-                                        </DataGridTemplateColumn.CellTemplate>
-
-                                        <DataGridTemplateColumn.CellEditingTemplate>
-                                            <DataTemplate>
-                                                <TextBox Text="{Binding UnitName, UpdateSourceTrigger=PropertyChanged}"/>
-                                            </DataTemplate>
-                                        </DataGridTemplateColumn.CellEditingTemplate>
-
-                                    </DataGridTemplateColumn>
+                                    </DataGridTextColumn>
 
 
                                     <DataGridTextColumn

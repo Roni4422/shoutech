@@ -488,6 +488,14 @@ public partial class MatCard : BaseWin, IInfoContextProvider
             ApplyDefaultUnitColumnLayout();
             ApplySavedUnitColumns();
             DgUnits.PreparingCellForEdit += DgUnits_PreparingCellForEdit;
+            DgUnits.PreviewMouseLeftButtonDown += (_, _) =>
+            {
+                // Clicking a unit cell must respond (Man live
+                // 2026-12-23): enter edit mode so typing works
+                // immediately instead of a dead read-only cell.
+                if (!_isEditing && _currentId != 0)
+                    SetEditMode(true);
+            };
             DgUnits.PreviewMouseDoubleClick += DgUnits_PreviewMouseDoubleClick;
             DgUnits.PreviewKeyDown += DgUnits_PreviewKeyDown;
             DgAttributes.ItemsSource = _attrs;
@@ -877,7 +885,7 @@ public partial class MatCard : BaseWin, IInfoContextProvider
             // part of an existing unit and matching units appear to
             // select. Enter commits the typed text unless a suggestion
             // was deliberately highlighted with the arrows.
-            if (e.Column.DisplayIndex != 1 || e.EditingElement is not TextBox textBox)
+            if (e.Column is not DataGridBoundColumn { Binding: System.Windows.Data.Binding { Path.Path: "UnitName" } } || e.EditingElement is not TextBox textBox)
                 return;
             if (textBox.Tag is LookupSuggest<string>)
                 return;
