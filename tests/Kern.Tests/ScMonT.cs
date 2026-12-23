@@ -532,7 +532,7 @@ public class ScMoneySettlementTests : IDisposable
             var dir = new DirectoryInfo(start);
             while (dir is not null)
             {
-                if (Directory.Exists(Path.Combine(dir.FullName, "dba", "mig")))
+                if (File.Exists(Path.Combine(dir.FullName, "ShouTech.ERP.csproj")))
                     return dir.FullName;
                 dir = dir.Parent;
             }

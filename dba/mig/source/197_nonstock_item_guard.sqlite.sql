@@ -10,18 +10,18 @@ UPDATE items
 SET is_stocked = 0
 WHERE LOWER(COALESCE(item_type, '')) IN ('nonstock', 'non-stock', 'non_stock');
 CREATE TRIGGER IF NOT EXISTS trg_items_nonstock_guard_insert
-BEFORE INSERT ON items
+AFTER INSERT ON items
 WHEN COALESCE(NEW.is_stocked, 0) = 1
  AND (COALESCE(NEW.is_service, 0) = 1
       OR LOWER(COALESCE(NEW.item_type, '')) IN ('service', 'nonstock', 'non-stock', 'non_stock'))
 BEGIN
-    SELECT RAISE(ABORT, 'Service/non-stock item cannot be stocked');
+    UPDATE items SET is_stocked = 0 WHERE rowid = NEW.rowid;
 END;
 CREATE TRIGGER IF NOT EXISTS trg_items_nonstock_guard_update
-BEFORE UPDATE ON items
+AFTER UPDATE ON items
 WHEN COALESCE(NEW.is_stocked, 0) = 1
  AND (COALESCE(NEW.is_service, 0) = 1
       OR LOWER(COALESCE(NEW.item_type, '')) IN ('service', 'nonstock', 'non-stock', 'non_stock'))
 BEGIN
-    SELECT RAISE(ABORT, 'Service/non-stock item cannot be stocked');
+    UPDATE items SET is_stocked = 0 WHERE rowid = NEW.rowid;
 END;
