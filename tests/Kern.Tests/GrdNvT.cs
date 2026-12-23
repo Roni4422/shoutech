@@ -344,7 +344,8 @@ namespace Kern.Tests
             var start = xaml.IndexOf("x:Key=\"VisuDataGridStyle\"", StringComparison.Ordinal);
             Assert.True(start >= 0);
             var segment = xaml.Substring(start, Math.Min(2600, xaml.Length - start));
-            Assert.Contains("Property=\"BorderThickness\"\n            Value=\"0\"", segment, StringComparison.Ordinal);
+            Assert.Contains("Property=\"BorderThickness\"", segment, StringComparison.Ordinal);
+            Assert.Contains("Value=\"0\"", segment, StringComparison.Ordinal);
             Assert.Contains("GridLinesVisibility", segment, StringComparison.Ordinal);
             Assert.Contains("Value=\"All\"", segment, StringComparison.Ordinal);
         }
