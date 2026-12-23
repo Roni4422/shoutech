@@ -577,12 +577,10 @@ public static class DataGridTableBehavior
             // A drag selection supersedes the first-click edit.
             if (StateOf(grid).EditToken != editToken)
                 return;
-            // Only plain text cells enter edit on first click.
-            // Template/combo/check cells keep their native click
-            // behavior; forcing BeginEdit on them stole focus and
-            // made selection appear to jump in most windows.
-            if (column is not DataGridTextColumn)
-                return;
+            // Excel-like (Man 2026-12-23): a single click on any
+            // editable cell — text, template, combo, date — enters
+            // edit at once; no double-click activation. Native
+            // button/toggle/combo-dropdown clicks returned earlier.
             // The container may have been recycled for another row
             // while this was queued; edit by item+column, never by
             // a captured container.
@@ -728,7 +726,9 @@ public static class DataGridTableBehavior
         if (columns.Count == 0 || grid.Items.Count == 0)
             return;
 
-        var reachable = columns.Select(c => !edit || !c.IsReadOnly).ToArray();
+        // Enter/Tab advance to the next editable cell; arrows land on
+        // every cell like Excel and edit only where editable.
+        var reachable = columns.Select(c => key != Key.Enter || !edit || !c.IsReadOnly).ToArray();
         var current = CurrentPosition(grid, columns, originItem, originColumn);
         if (current is not { } pos)
         {
@@ -809,7 +809,7 @@ public static class DataGridTableBehavior
             return;
 
         var column = columns[pos.Column];
-        if (column.IsReadOnly || column is not DataGridTextColumn)
+        if (column.IsReadOnly)
             return;
 
         var item = grid.Items[pos.Row];
@@ -1279,14 +1279,13 @@ public static class DataGridTableBehavior
 
         var originItem = grid.CurrentCell.Item ?? grid.SelectedItem;
         var originColumn = grid.CurrentCell.Column;
-        // Enter advances into edit (owner contract). Arrows/Home/End/
-        // Page move the selection only, unless the user was already
-        // editing and moves vertically; forcing BeginEdit on every
-        // arrow stole focus into combo/template cells and recolored
-        // rows while merely browsing. Typing/F2/double-click edit.
-        var wasEditing = IsEditing(grid);
-        var editOnMove = effectiveKey == Key.Enter ||
-            (wasEditing && effectiveKey is Key.Up or Key.Down or Key.PageUp or Key.PageDown);
+        // Excel-like (Man 2026-12-23): merely moving to a cell —
+        // arrows, Home/End, Page, Enter — makes it ready to type
+        // in at once, no double-click activation. Shift+arrow is
+        // range selection and does not edit. Read-only cells and
+        // read-only grids are landed on but never edited
+        // (FocusAndBeginEdit guards both).
+        var editOnMove = !(shift && effectiveKey != Key.Enter);
 
         e.Handled = true;
         grid.Dispatcher.BeginInvoke(

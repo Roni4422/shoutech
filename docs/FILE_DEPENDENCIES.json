@@ -1,6 +1,10 @@
 {
   "schema_version": 1,
+<<<<<<< HEAD
   "generated_from_commit": "99c52eb6290aae12025134c445a47c3d707f09aa",
+=======
+  "generated_from_commit": "724892ece6c13b446124394257b53e929bbcdc89",
+>>>>>>> origin/reduce-latest-2026-12-04
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
