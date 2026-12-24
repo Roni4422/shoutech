@@ -14,8 +14,12 @@ With no URL configured nothing is queued and POS is fully local.
 ## Required topology (branches far apart)
 - Each branch: local SQLite (small branch) or local PostgreSQL,
   selling offline at full speed; internet loss never stops a cashier.
-- Centre: one PostgreSQL behind an HTTPS API/receiver the company
-  hosts (cloud VM or HQ server). WPF never connects to a remote
+- Centre: one PostgreSQL behind an HTTPS API/receiver hosted on the
+  main-branch device itself (Man's decision: no cloud required; a
+  cloud VM is only an alternative if the main branch cannot stay
+  reachable). The main-branch device must be always-on with a fixed
+  reachable address/DDNS and HTTPS; branches queue offline whenever
+  it is unreachable. WPF never connects to a remote
   database over the internet and the PostgreSQL port is never exposed.
 - Flow: sale commits locally -> outbox row (dedupe = checkout
   idempotency key) -> background push when online -> receiver applies
@@ -39,7 +43,7 @@ ShouTech follows the same offline-first outbox shape, adapted to its
 SQLite/PostgreSQL parity and Arabic RTL desktop POS; no code copied.
 
 ## Honest gaps (not built)
-- Central receiver/API server itself (contract only; company-hosted).
+- Central receiver/API server itself (contract only; main-branch-device-hosted).
 - Pull sync: master data, prices, customers down to branches.
 - Cross-branch consolidated reporting UI and transfer-in-transit
   receiving workflow between separate company databases.
