@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "e3a0e2d4392d385bd5384209ee7964a3aabda5e3",
+  "generated_from_commit": "5f597d46f1a70763c49d30eb5b95c3f3877efcfc",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -5275,10 +5275,10 @@
     },
     {
       "path": "docs/FILE_DEPENDENCIES.json",
-      "bytes": 889129,
-      "lines": 20465,
-      "sha256": "32e42baba030934a7996e6e590ce080f9e91a0812de4124fc39b4d6e662dca5e",
-      "git_blob": "63b6615f4b953ea702fd01e4d5dfba893e366c8d",
+      "bytes": 889700,
+      "lines": 20479,
+      "sha256": "ca21491ec7bca6e46af4054fa647f034095c9658baeeca395c111cc7428c3e42",
+      "git_blob": "5c974cebccf6eea4a19d897e207cb1ad24ed62ed",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -5287,28 +5287,28 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2664,
       "lines": 59,
-      "sha256": "52eae11a2774cfac95cfe168e3a2c8507457eade6d0a92845e273c6fbae2fa91",
-      "git_blob": "262fe2567e634cd51386a79ed53f4a7a1e84012b",
+      "sha256": "829816075c9da9f57f645b0f4ad0e9a30ba315e0ac445d51055c49212cc1e477",
+      "git_blob": "711f1326ad2a4abd603c99e70fb04627635d61e3",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
     },
     {
       "path": "docs/FILE_INDEX.md",
-      "bytes": 307444,
-      "lines": 1174,
-      "sha256": "f0c377b8e2d0c3210d97e3c5b8ddbb6ff0d56f35c57c775e05b86f4fdda82b64",
-      "git_blob": "b7dc2491e677f3feba2d96e6e99ec8b907354d15",
+      "bytes": 307644,
+      "lines": 1175,
+      "sha256": "12a51fc38999473efebdf0b4c12d051ffef10b3d7e356e8acc0b68fac1bbf444",
+      "git_blob": "9297b370cec2058327364bdd957cd009dea682b4",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
     },
     {
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
-      "bytes": 468491,
-      "lines": 15135,
-      "sha256": "af9d69e983450277ee26a98e5b4ba436d6a530c3b3021badbb66fdaa4582d6a4",
-      "git_blob": "ebb9a375d944c6468e349f580080aa67cc2b0fdb",
+      "bytes": 468682,
+      "lines": 15141,
+      "sha256": "ec105de4dca186b8a573600fce8cee003ecb7a6db8309fbec3efe82685c38de0",
+      "git_blob": "edf194d41bcc32cd2f8228a25e110dd09df2f051",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -5654,16 +5654,6 @@
       "description": "Documentation: Microsoft Product Engineering Benchmark"
     },
     {
-      "path": "docs/MULTI_BRANCH_SYNC.md",
-      "bytes": 2690,
-      "lines": 49,
-      "sha256": "39c31d7345ce8ffbf65b5bc0bb525dc89828bc5623497c29c9f539f7c2d9d64c",
-      "git_blob": "c79fc72e1ae9b63dfae8b0f8b2ae584e002b0104",
-      "role": "Engineering or product documentation",
-      "area": "Architecture, engineering, product and user documentation",
-      "description": "Documentation: Multi-branch / POS sync architecture"
-    },
-    {
       "path": "docs/MULTI_TAX_STUDY.md",
       "bytes": 12842,
       "lines": 187,
@@ -5845,10 +5835,10 @@
     },
     {
       "path": "docs/POS_SYNC_RECEIVER.md",
-      "bytes": 6145,
-      "lines": 136,
-      "sha256": "52ee9acbf9313d113ea985759e14eebfb3953589ab58b32906afc8a96ffb2cfd",
-      "git_blob": "a284206dc49bc2165d2369fe06ce78a37665e8f0",
+      "bytes": 9107,
+      "lines": 189,
+      "sha256": "887893d975da08bafd9b910a550afc1a17f45305b926221451e4280c57fa9f2c",
+      "git_blob": "e25d568ce32f1d2186c6489c8130ada4ace3cc19",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: POS sync receiver contract"
@@ -14064,9 +14054,6 @@
       "docs/REVERSAL_MATRIX.md",
       "tests/Kern.Tests/PosBdT.cs"
     ],
-    "docs/MULTI_BRANCH_SYNC.md": [
-      "docs/POS_SYNC_RECEIVER.md"
-    ],
     "docs/MULTI_TAX_STUDY.md": [
       "src/Infra/Withholding.cs"
     ],
@@ -17858,8 +17845,7 @@
       "app/SvcApp/PosSync.cs",
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md",
-      "docs/MS_REVIEW_2026-12-10.md",
-      "docs/MULTI_BRANCH_SYNC.md"
+      "docs/MS_REVIEW_2026-12-10.md"
     ],
     "docs/PRINT_DESIGNER_STUDY.md": [
       "docs/FILE_DEPENDENCIES.json",
