@@ -1,12 +1,12 @@
 {
   "schema_version": 3,
-  "generated_from_commit": "c1fa0106167f3da97330b9f7edddda7dd80e78e1",
+  "generated_from_commit": "40a69ab49d330d50ad954e8c4fa64f1f29bd3caf",
   "analyzer": "Roslyn C# semantic symbol binding, WPF XAML class/resource/source references, and local C/C\u002B\u002B include resolution",
   "scope": {
-    "csharp_files": 589,
+    "csharp_files": 591,
     "xaml_files": 30,
     "native_files": 25,
-    "resolved_symbol_nodes": 746624,
+    "resolved_symbol_nodes": 748802,
     "csharp_files_included": "All tracked C# source files across the repository, including app/, src/, tests/, tools/, svc/, dev/ and root entry points. Historical archive snapshots and generated build output are excluded.",
     "limitation": "Best-effort cross-project Roslyn binding plus local C/C\u002B\u002B include resolution. Unresolved external/package/WPF symbols, project-specific build constants, conditional includes and compiler include paths may prevent some bindings. Reflection, runtime DI registration, generated code, dynamic resource keys and runtime-composed paths may be absent."
   },
@@ -81,11 +81,13 @@
       "app/LocRes/Loc.cs",
       "app/SvcApp/AppHost.cs",
       "app/SvcApp/ErrorCatalog.cs",
+      "app/SvcApp/GridLayoutBehavior.cs",
       "app/SvcApp/GridSearchBehavior.cs",
       "app/SvcApp/GridSortBehavior.cs",
       "app/SvcApp/InfoSvc.cs",
       "app/SvcApp/IServices.cs",
       "app/SvcApp/Localization.cs",
+      "app/Views/ColChW.xaml.cs",
       "app/Views/InfoWin.cs",
       "app/Views/LookupSuggest.cs",
       "app/Views/MatMoveWin.cs",
@@ -738,6 +740,7 @@
       "src/Infra/BatchSerial.cs",
       "src/Infra/ComDocRepo.cs",
       "src/Infra/ComRp.cs",
+      "src/Infra/CustPrice.cs",
       "src/Infra/DocArc.cs",
       "src/Infra/DocEvents.cs",
       "src/Infra/FxRates.cs",
@@ -3007,6 +3010,7 @@
       "app/SvcApp/Rpt.cs",
       "app/SvcApp/WinAct.cs",
       "app/Views/BaseWin.cs",
+      "app/Views/MatCard.xaml.cs",
       "app/Views/RptBase.cs",
       "app/Views/RptWinUtil.cs",
       "src/App/SvcApp/PosService.cs",
@@ -4053,6 +4057,7 @@
       "src/Infra/BinSvc.cs",
       "src/Infra/ComRp.cs",
       "src/Infra/CtrRp.cs",
+      "src/Infra/CustPrice.cs",
       "src/Infra/DocArc.cs",
       "src/Infra/DocEvents.cs",
       "src/Infra/FxRates.cs",
@@ -4093,6 +4098,10 @@
       "src/Dom/ErrorCodes.cs",
       "src/Infra/GlPosting.cs",
       "src/Infra/GuardedDb.cs",
+      "src/Infra/PartyLedger.cs",
+      "src/Infra/SalesPricing.cs"
+    ],
+    "src/Infra/CustPrice.cs": [
       "src/Infra/PartyLedger.cs",
       "src/Infra/SalesPricing.cs"
     ],
@@ -4677,6 +4686,10 @@
     ],
     "tests/Kern.Tests/CtxSrchT.cs": [
       "app/Views/LookupSuggest.cs"
+    ],
+    "tests/Kern.Tests/CustPriceT.cs": [
+      "src/Infra/CustPrice.cs",
+      "src/Infra/GuardedDb.cs"
     ],
     "tests/Kern.Tests/CycVerT.cs": [
       "src/App/SvcApp/CrmService.cs",
@@ -7644,6 +7657,7 @@
       "app/Views/SupQtW.cs"
     ],
     "app/SvcApp/GridLayoutBehavior.cs": [
+      "app/GrdTbB.cs",
       "app/Views/BaseWin.cs",
       "app/Views/InvoiceWin.cs"
     ],
@@ -9127,6 +9141,7 @@
       "app/Views/MWin.xaml.cs"
     ],
     "app/Views/ColChW.xaml.cs": [
+      "app/GrdTbB.cs",
       "app/Views/ColChW.xaml",
       "app/Views/CshWin.cs",
       "app/Views/InvoiceWin.cs",
@@ -9503,6 +9518,7 @@
       "app/Views/MtDrW.xaml.cs",
       "app/Views/MWin.xaml.cs",
       "app/Views/PosWin.cs",
+      "app/Views/PriceListWin.cs",
       "app/Views/SetlWin.cs",
       "app/Views/WhsWin.xaml.cs",
       "tests/Kern.Tests/InvUntT.cs",
@@ -11682,6 +11698,11 @@
       "src/Infra/SalesPricing.cs",
       "tests/Kern.Tests/SalPsT.cs"
     ],
+    "src/Infra/CustPrice.cs": [
+      "app/SvcApp/InvRepo.cs",
+      "src/Infra/ComDocRepo.cs",
+      "tests/Kern.Tests/CustPriceT.cs"
+    ],
     "src/Infra/DbChk.cs": [
       "tests/Kern.Tests/PgChT.cs",
       "tools/StDbConv/Program.cs"
@@ -11900,6 +11921,7 @@
       "tests/Kern.Tests/CoaUnT.cs",
       "tests/Kern.Tests/CommT.cs",
       "tests/Kern.Tests/CrmPlT.cs",
+      "tests/Kern.Tests/CustPriceT.cs",
       "tests/Kern.Tests/DefSvT.cs",
       "tests/Kern.Tests/DocArcT.cs",
       "tests/Kern.Tests/DocSrchT.cs",
@@ -12175,6 +12197,7 @@
       "src/Infra/ComRp.cs",
       "src/Infra/CrmRp.cs",
       "src/Infra/CtrRp.cs",
+      "src/Infra/CustPrice.cs",
       "src/Infra/DefRp.cs",
       "src/Infra/DocArc.cs",
       "src/Infra/DocAttRepo.cs",
@@ -12283,6 +12306,7 @@
       "app/SvcApp/TaxSvc.cs",
       "src/Infra/ComDocRepo.cs",
       "src/Infra/CtrRp.cs",
+      "src/Infra/CustPrice.cs",
       "src/Infra/DefRp.cs",
       "src/Infra/OrdDcR.cs",
       "tests/Kern.Tests/SalChT.cs",
