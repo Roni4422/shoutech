@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "8a98658ad875eac20d453e91937a65a68e00ea11",
+  "generated_from_commit": "952e7f1dde3371587f49049eb4419d4eab596c74",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -955,10 +955,10 @@
     },
     {
       "path": "app/SvcApp/DtExS.cs",
-      "bytes": 161326,
+      "bytes": 161316,
       "lines": 3193,
-      "sha256": "7631eed27622d1d538d8839b250156b2e79b60f8c39012d78d1df99068b3bae4",
-      "git_blob": "5fe5d5a973aedef551f4d1ca27af1b46e3c57b53",
+      "sha256": "d4714ae27ca9e2767e858b7365952fe7dfa50537c89ee501cc4ec1c4529f6bcc",
+      "git_blob": "0441b50741fd98e679c41e637a9cd047e2b61fb1",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "A user-facing export item backed by a known business table."
@@ -5187,8 +5187,8 @@
       "path": "docs/FILE_DEPENDENCIES.json",
       "bytes": 878871,
       "lines": 20239,
-      "sha256": "160aae17ea4edeaadde81be7a09fbdba4266c0ebab6649b19fc20efda6743e7d",
-      "git_blob": "5dd0aa8f9e0ceb957264a6462abf6840f0f8bc8d",
+      "sha256": "52fd0b8f123c3ce47e6a80606c68a64ab10fdef70a46c031ee09239afe369673",
+      "git_blob": "1e2f9d3b24cb1656869edb2482e078c1849ddb4b",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -5197,8 +5197,8 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2664,
       "lines": 59,
-      "sha256": "df949c2d7b03796cada6184871218320c6c7d40190020f3e45cb8c94437782d0",
-      "git_blob": "43f2524b20f6af78c0b6c74eab384e291a2d2cbc",
+      "sha256": "99c7c864c07ff9dbdc6c0aba43a3f64f54c4b8d127a95d497ebfda94ac4bb509",
+      "git_blob": "37730b37912c83b1fd86c3a58999b08c1454935f",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
@@ -5207,8 +5207,8 @@
       "path": "docs/FILE_INDEX.md",
       "bytes": 304150,
       "lines": 1161,
-      "sha256": "3d6dc6bcfc43153c61b505d1acbd7400097e4282a6e50c9f923360c74c903c58",
-      "git_blob": "5e2629af2354f4039c35914edca29edeed570c48",
+      "sha256": "120a5838cccb6bad388d9b1706f7bdd0877929b6bac48d0d266f61d5576046a7",
+      "git_blob": "0beff85a7cd53811faaf8bd3ea81bf6ef280e078",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
@@ -5217,8 +5217,8 @@
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "bytes": 467318,
       "lines": 15097,
-      "sha256": "fb1bc9f40990e52e8ca80acaaf6e33cd5899e34555dd36b670913d5e4229a0d5",
-      "git_blob": "b00e751375e576864f03035495ca5c15d881c89f",
+      "sha256": "487c69dac160353472787c06d2a6dffe0259e087f53a9cfd2b58299fc2b61d33",
+      "git_blob": "0fa391658fabede80549536c4119251150755a33",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -8035,10 +8035,10 @@
     },
     {
       "path": "src/Infra/PosRp.cs",
-      "bytes": 124412,
-      "lines": 1951,
-      "sha256": "e704fc3bbb28a3bd6ee22ec2258c28e71f91420b205e74e511ab818313e6a267",
-      "git_blob": "0bf00456a55346b1cc962c448c50e8433ddc2f1a",
+      "bytes": 124141,
+      "lines": 1948,
+      "sha256": "9ea131a607fb2948dff5b07a9a1819e03379ad948d72add2c4d5321d613c6ba1",
+      "git_blob": "d3e95151a8f78d81c8b670faeb3a86f9841cded0",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Database providers and infrastructure adapters",
       "description": "Provider-neutral POS persistence (migration 066, docs/BUILD_POS.md): parameterized SQL only, company scoping (by CODE) on every statement, single-transaction writes. Sessions, tenders, held bills and the Z report live here; the sale documen"
@@ -9495,10 +9495,10 @@
     },
     {
       "path": "tests/Kern.Tests/WhWinT.cs",
-      "bytes": 43501,
-      "lines": 840,
-      "sha256": "8e8717b72e7c19ed5e60172245a8ce27067ea24f6cd2930f005c73b3d61ffe63",
-      "git_blob": "8b4e730fedd328fcec88865bdd5ce38cb225fa9d",
+      "bytes": 43429,
+      "lines": 839,
+      "sha256": "3c89ee34e7f986a0769c3b2fcd813a2995490cfcf1a10005aeb84cd5241d4562",
+      "git_blob": "6728933de6c03b272ca052076c09c67b595c1af3",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Warehouse/inventory window guards (owner defect 2026-12-16: warehouse menu windows almost all did not work, no close/basic buttons; item search Enter must search/open; selection must change the table row color). Source-level guards in the F"
