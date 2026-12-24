@@ -2446,11 +2446,16 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
     }
 
     // applyDefaultUnit: a freshly entered item takes the
-    // document-side sales/purchase unit (else default unit);
-    // every unit stays in the options. Loading a saved
-    // document keeps the unit already on the line.
+    // basic unit marked on its card for this side (Man
+    // 2026-12-24: Sale/Both for sales, Purchase/Both for
+    // purchases), else the document-side sales/purchase unit,
+    // else the default unit; every unit stays in the options
+    // (priority only, never exclusion). Loading a saved
+    // document keeps the unit already on the line, and
+    // keepCurrentUnit keeps a unit identified by its own
+    // scanned/typed barcode.
     private void LoadLineUnitOptions(LineVm line, MatRepo.MatRec? item = null,
-        bool applyDefaultUnit = false)
+        bool applyDefaultUnit = false, bool keepCurrentUnit = false)
     {
         item ??= line.ItemId is > 0 ? MatRepo.LoadById(line.ItemId.Value) : null;
         line.UnitOptions.Clear();
@@ -2495,7 +2500,8 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
         units.Add((item.Unit4, item.Unit4Factor, item.Unit4Barcode, null));
         units.Add((item.Unit5, item.Unit5Factor, item.Unit5Barcode, null));
 
-        var preferredUnit = _doc.IsSalesSide ? item.SalesUnit : item.PurchaseUnit;
+        var preferredUnit = MatRepo.MarkedUnit(item, _doc.IsSalesSide)
+            ?? (_doc.IsSalesSide ? item.SalesUnit : item.PurchaseUnit);
         if (!string.IsNullOrWhiteSpace(preferredUnit)
             && units.Any(u => string.Equals(u.Name?.Trim(), preferredUnit.Trim(),
                 StringComparison.OrdinalIgnoreCase)))
@@ -2547,7 +2553,16 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
         // document-side preferred unit, then the default unit;
         // loading a saved line keeps its current unit first.
         InvoiceUnitOption? selected = null;
-        if (applyDefaultUnit)
+        if (applyDefaultUnit && keepCurrentUnit)
+        {
+            // The typed/scanned barcode named this unit (e.g.
+            // the box); the basic-unit default must not
+            // replace it with the piece.
+            selected = line.UnitOptions.FirstOrDefault(option =>
+                string.Equals(option.Unit, currentUnit,
+                    StringComparison.OrdinalIgnoreCase));
+        }
+        if (applyDefaultUnit && selected is null)
         {
             selected = line.UnitOptions.FirstOrDefault(option =>
                 string.Equals(option.Unit, preferredUnit,
@@ -4383,7 +4398,18 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
         if (match is { Kind: TaxSvc.ItemMatchKind.Exact or TaxSvc.ItemMatchKind.UniquePartial })
         {
             if (match.Id != line.ItemId)
-                FillLineFromMatch(line, match);
+            {
+                // A unit barcode identifies its unit: keep it
+                // instead of the card's basic-unit default.
+                var matchedItem = MatRepo.LoadById(match.Id);
+                var unitFromBarcode = matchedItem is not null
+                    && MatRepo.UnitsOf(matchedItem).Any(unit =>
+                        string.Equals(unit.Barcode?.Trim(), scanCode.Trim(),
+                            StringComparison.OrdinalIgnoreCase)
+                        && string.Equals(unit.UnitName.Trim(), match.Unit?.Trim(),
+                            StringComparison.OrdinalIgnoreCase));
+                FillLineFromMatch(line, match, matchedItem, unitFromBarcode);
+            }
             if (scanQty is decimal weighedQty)
                 line.QtyText = weighedQty.ToString("0.####", CultureInfo.InvariantCulture);
             RefreshResolvedItemLine(line, moveToQuantity: true);
@@ -4514,7 +4540,8 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
         LoadLineUnitOptions(line, MatRepo.LoadById(pick.Id), applyDefaultUnit: true);
     }
 
-    private void FillLineFromMatch(LineVm line, TaxSvc.ItemMatch match, MatRepo.MatRec? item = null)
+    private void FillLineFromMatch(LineVm line, TaxSvc.ItemMatch match,
+        MatRepo.MatRec? item = null, bool unitFromBarcode = false)
     {
         line.ItemId = match.Id;
         line.ItemCode = match.Code;
@@ -4554,10 +4581,12 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
         if (!_doc.IsSalesSide && ParseDec(line.UnitPriceText, 0) == 0 && match.Price > 0)
             line.UnitPriceText = WarnGate.PurchaseDefaultPrice(match.Id, match.Price)
                 .ToString("0.####", CultureInfo.InvariantCulture);
-        // Fresh item entry: the side-marked unit is the
-        // default (usage priority), overriding the match's
-        // default_unit; the user can still change it.
-        LoadLineUnitOptions(line, item, applyDefaultUnit: true);
+        // Fresh item entry: the basic unit marked on the card
+        // for this side is the default, overriding the match's
+        // default_unit; the user can still change it. A unit
+        // identified by its own barcode is kept as scanned.
+        LoadLineUnitOptions(line, item, applyDefaultUnit: true,
+            keepCurrentUnit: unitFromBarcode);
     }
 
     private void PickItem()

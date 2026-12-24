@@ -50,7 +50,12 @@ public sealed class PerfBudgetT
     // 2026-12-24: +4 deliberate (row-number/audit-mark batch:
     // migration 201 sources SQLite+PG, comparison doc, RowNumT
     // guard test). Budget = actual, no headroom.
-    private const int MaxTrackedFiles = 1046;
+    // 2026-12-24: +5 deliberate (price slice 40a69ab4, budget
+    // not raised then: migration 200 sources SQLite+PG,
+    // CustPrice service, CustPriceT guard test, customer-price
+    // doc) and +2 migration 202 sources (SQLite+PG) for the
+    // Phenix basic-unit marker. Budget = actual, no headroom.
+    private const int MaxTrackedFiles = 1053;
     private const int MaxXamlFiles = 30;
     private const int MaxAppCsFiles = 335;
 

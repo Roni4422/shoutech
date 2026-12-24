@@ -1675,10 +1675,13 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
         }
         if (item is not null && item.Value.Id is long scannedId)
         {
-            // Unit usage priority (owner 2026-12-17): POS defaults
-            // to the Sale-marked unit; the cashier can change it in
-            // the unit chooser, where every unit remains listed.
-            var priorityUnit = SalePriorityUnit(scannedId);
+            // Basic-unit priority (Man 2026-12-24): POS defaults
+            // to the unit marked Sale/Both on the card; the
+            // cashier can change it in the unit chooser, where
+            // every unit remains listed. A scanned unit barcode
+            // identifies its own unit (the box stays the box,
+            // with its own price) and is never overridden.
+            var priorityUnit = SalePriorityUnit(scannedId, code, item.Value.Unit);
             if (!string.IsNullOrWhiteSpace(priorityUnit))
                 item = (item.Value.Id, item.Value.Name,
                     item.Value.Price, priorityUnit, item.Value.TaxRate);
@@ -2540,14 +2543,26 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
 
     // Default POS unit: the card sales unit, else its default
     // unit; every unit stays choosable in the unit chooser.
-    private static string? SalePriorityUnit(long itemId)
+    private static string? SalePriorityUnit(long itemId, string scannedCode,
+        string matchedUnit)
     {
         var item = MatRepo.LoadById(itemId);
         if (item is null)
             return null;
-        return !string.IsNullOrWhiteSpace(item.SalesUnit)
-            ? item.SalesUnit
-            : item.DefaultUnit;
+        // Scanned/typed unit barcode: that unit (and its price,
+        // already on the match) wins over the basic-unit
+        // default.
+        var barcodeUnit = MatRepo.UnitsOf(item).FirstOrDefault(unit =>
+            string.Equals(unit.Barcode?.Trim(), scannedCode.Trim(),
+                StringComparison.OrdinalIgnoreCase));
+        if (barcodeUnit is not null
+            && string.Equals(barcodeUnit.UnitName.Trim(), matchedUnit?.Trim(),
+                StringComparison.OrdinalIgnoreCase))
+            return null;
+        return MatRepo.MarkedUnit(item, salesSide: true)
+            ?? (!string.IsNullOrWhiteSpace(item.SalesUnit)
+                ? item.SalesUnit
+                : item.DefaultUnit);
     }
 
     private void OpenUnitChooser()

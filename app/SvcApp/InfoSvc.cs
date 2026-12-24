@@ -366,7 +366,8 @@ public static class InfoSvc
             props.Add(Text("Barcode", string.Join(", ", barcodes.Distinct(StringComparer.OrdinalIgnoreCase))));
         if (!string.IsNullOrWhiteSpace(rec.ShortName)) props.Add(Text("ShortName", rec.ShortName));
         if (!string.IsNullOrWhiteSpace(rec.Class)) props.Add(Text("Class", rec.Class));
-        if (!string.IsNullOrWhiteSpace(rec.GroupCode)) props.Add(Text("Group", rec.GroupCode));
+        // Items group stays off non-essential windows (Man
+        // 2026-12-18); the info sheet shows class only.
         if (!string.IsNullOrWhiteSpace(rec.ItemType)) props.Add(Text("ItemType", rec.ItemType));
         if (!string.IsNullOrWhiteSpace(rec.DefaultUnit)) props.Add(Text("DefaultUnit", rec.DefaultUnit));
 

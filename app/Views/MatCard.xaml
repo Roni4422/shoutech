@@ -1528,7 +1528,37 @@
                                     </DataGridTextColumn>
 
 
-                                
+                                    <!-- Basic-unit marker (Man 2026-12-24,
+                                         Phenix model): after Barcode,
+                                         chooses the basic sale/purchase
+                                         unit shown first in invoices/POS.
+                                         Empty by default; Sale / Purchase
+                                         / Sale and Purchase. Priority
+                                         only, never exclusion. -->
+                                    <DataGridTemplateColumn Width="130">
+                                        <DataGridTemplateColumn.Header>
+                                            <TextBlock Text="Basic unit"
+                                                       loc:LocProps.Key="MatCard.GridDefaultUse"/>
+                                        </DataGridTemplateColumn.Header>
+                                        <DataGridTemplateColumn.CellTemplate>
+                                            <DataTemplate>
+                                                <ComboBox ItemsSource="{Binding DefaultUseOptions}"
+                                                          DisplayMemberPath="Display"
+                                                          SelectedValuePath="Key"
+                                                          SelectedValue="{Binding DefaultUse, UpdateSourceTrigger=PropertyChanged}"/>
+                                            </DataTemplate>
+                                        </DataGridTemplateColumn.CellTemplate>
+                                        <DataGridTemplateColumn.CellEditingTemplate>
+                                            <DataTemplate>
+                                                <ComboBox ItemsSource="{Binding DefaultUseOptions}"
+                                                          DisplayMemberPath="Display"
+                                                          SelectedValuePath="Key"
+                                                          SelectedValue="{Binding DefaultUse, UpdateSourceTrigger=PropertyChanged}"/>
+                                            </DataTemplate>
+                                        </DataGridTemplateColumn.CellEditingTemplate>
+                                    </DataGridTemplateColumn>
+
+
                                     <DataGridTextColumn
                                         Binding="{Binding PriceHalfWholesale, UpdateSourceTrigger=PropertyChanged, ConverterCulture=en-US}"
                                         Width="105"

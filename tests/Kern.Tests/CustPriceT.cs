@@ -82,15 +82,17 @@ public sealed class CustPriceT
     public void UnitsTable_DefaultColumnsOnly_RestViaTableProperties()
     {
         // Man 2026-12-24: default units columns are exactly unit,
-        // equivalent, sale (consumer), half-wholesale, wholesale,
-        // barcode; purchase/special/distributor/cost/supplier and
-        // the line number appear only via Table Properties checks.
+        // equivalent, sale, half-wholesale, wholesale, barcode,
+        // basic-unit marker; purchase/special/distributor/cost/
+        // supplier and the line number appear only via Table
+        // Properties checks.
         var root = FindRepoRoot();
-        var matCard = File.ReadAllText(Path.Combine(root, "app", "Views", "MatCard.xaml.cs"));
+        var matCard = File.ReadAllText(Path.Combine(root, "app", "Views", "MatCard.xaml.cs"))
+            .Replace("\r\n", "\n");
         var start = matCard.IndexOf("private void ApplyDefaultUnitColumnLayout()", StringComparison.Ordinal);
         var layout = matCard.Substring(start, 900);
         Assert.Contains(
-            "\"UnitName\", \"Factor\", \"PriceSale\",\n            \"PriceHalfWholesale\", \"PriceWholesale\", \"Barcode\"",
+            "\"UnitName\", \"Factor\", \"PriceSale\",\n            \"PriceHalfWholesale\", \"PriceWholesale\", \"Barcode\",\n            \"DefaultUse\"",
             layout);
         foreach (var optional in new[] { "\"PricePurchase\"", "\"PriceSpecial\"",
                      "\"PriceDistributor\"", "\"PriceCost\"", "\"PriceSupplier\"",

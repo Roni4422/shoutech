@@ -326,10 +326,15 @@ public sealed class FamT
     {
         var root = FindRepoRoot();
         var invoice = File.ReadAllText(Path.Combine(root, "app", "Views", "InvoiceWin.cs"));
-        // Every price kind Man named, in dropdown and right-mouse.
-        foreach (var level in new[] { "Sale", "Purchase", "Cost", "Work",
-                     "LastPurchase", "Supplier", "Approved" })
+        // The nine price types only (Man 2026-12-24), in
+        // dropdown and right-mouse; work/approved/retail are
+        // deleted kinds and must not reappear.
+        foreach (var level in new[] { "Sale", "HalfWholesale", "Wholesale",
+                     "Special", "Distributor", "Average", "Purchase",
+                     "Cost", "Supplier", "LastPurchase" })
             Assert.Contains($"new(\"{level}\"", invoice);
+        foreach (var level in new[] { "Work", "Approved", "Retail" })
+            Assert.DoesNotContain($"new(\"{level}\"", invoice);
         // Reaching the price cell offers the dropdown; choosing asks
         // whole-invoice vs selected line (Yes/No scope message).
         Assert.Contains("ShowPriceDropdown", invoice);

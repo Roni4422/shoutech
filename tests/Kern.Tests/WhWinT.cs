@@ -241,7 +241,7 @@ public sealed class WhWinT
         // 3 Barcode generation: narrow read-back-verified write,
         // per-row truthful status (never all Saved on one success).
         var repo = Read("app", "SvcApp", "Inventory.cs");
-        Assert.Contains("public static bool SaveBarcode(long itemId, string? barcode, decimal? priceRetail = null)", repo);
+        Assert.Contains("public static bool SaveBarcode(long itemId, string? barcode, decimal? priceSale = null)", repo);
         var gen = Read("app", "Views", "BcdGenWin.cs");
         Assert.Contains("results[id] = MatRepo.SaveBarcode(id, barcode);", gen);
         Assert.Contains("BarcodeGen.SaveFailed", gen);

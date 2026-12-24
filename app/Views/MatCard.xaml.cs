@@ -41,6 +41,8 @@ public sealed class MatUnitRow : INotifyPropertyChanged
     private decimal? _priceSale, _pricePurchase, _priceWholesale, _priceHalfWholesale,
         _priceSpecial, _priceDistributor, _priceCost, _priceSupplier;
     private string _barcode = "";
+    private string _defaultUse = "";
+    private List<MatComboOption> _defaultUseOptions = DefaultUseOptionList();
 
     public event PropertyChangedEventHandler? PropertyChanged;
 
@@ -131,6 +133,80 @@ public sealed class MatUnitRow : INotifyPropertyChanged
         set { var v = value ?? ""; if (_barcode == v) return; _barcode = v; Notify(nameof(Barcode)); }
     }
 
+    /// <summary>Phenix basic-unit marker (Man 2026-12-24,
+    /// superseding the deleted Usage column): the column after
+    /// Barcode chooses the basic sale/purchase unit shown first
+    /// in invoices and POS — "Sale" (بيع), "Purchase" (شراء) or
+    /// "Both" (بيع وشراء). EMPTY is the default unless the user
+    /// sets it (piece = Sale, box = Purchase). Priority/default
+    /// only, never exclusion: every unit stays selectable on
+    /// both sides, and with no marker the existing
+    /// sales/purchase/default-unit fallback applies unchanged.
+    /// Persisted in units_json and mirrored to the
+    /// unit1..unit5_default_use columns (migration 202).</summary>
+    public string DefaultUse
+    {
+        get => _defaultUse;
+        set
+        {
+            var v = NormalizeDefaultUse(value);
+            if (_defaultUse == v) return;
+            _defaultUse = v;
+            Notify(nameof(DefaultUse));
+        }
+    }
+
+    /// <summary>Canonical stored keys are English; the Arabic
+    /// labels and the exported "Sale and Purchase" wording are
+    /// accepted on import and normalized to the key. Anything
+    /// else (including empty) means no marker.</summary>
+    public static string NormalizeDefaultUse(string? value) =>
+        (value ?? "").Trim() switch
+        {
+            var v when string.Equals(v, "Sale", StringComparison.OrdinalIgnoreCase)
+                || v == "بيع" => "Sale",
+            var v when string.Equals(v, "Purchase", StringComparison.OrdinalIgnoreCase)
+                || v == "شراء" => "Purchase",
+            var v when string.Equals(v, "Both", StringComparison.OrdinalIgnoreCase)
+                || string.Equals(v, "Sale and Purchase", StringComparison.OrdinalIgnoreCase)
+                || string.Equals(v, "Sale+Purchase", StringComparison.OrdinalIgnoreCase)
+                || v == "بيع وشراء" => "Both",
+            _ => ""
+        };
+
+    [System.Text.Json.Serialization.JsonIgnore]
+    public List<MatComboOption> DefaultUseOptions
+    {
+        get => _defaultUseOptions;
+        set { _defaultUseOptions = value; Notify(nameof(DefaultUseOptions)); }
+    }
+
+    public static List<MatComboOption> DefaultUseOptionList() => new()
+    {
+        new("", ""), new("Sale", "Sale"),
+        new("Purchase", "Purchase"), new("Both", "Sale and Purchase")
+    };
+
+    /// <summary>The marked basic unit for one document side, or
+    /// null when no unit is marked (caller then uses the
+    /// existing fallback). An exact-side marker wins over a
+    /// "Both" marker; row order breaks any remaining tie, so
+    /// imported duplicates still resolve deterministically.</summary>
+    public static string? MarkedDefaultUnit(
+        System.Collections.Generic.IEnumerable<MatUnitRow> rows, bool salesSide)
+    {
+        var exact = salesSide ? "Sale" : "Purchase";
+        string? both = null;
+        foreach (var row in rows)
+        {
+            if (string.IsNullOrWhiteSpace(row.UnitName)) continue;
+            if (row.DefaultUse == exact) return row.UnitName.Trim();
+            if (row.DefaultUse == "Both" && both is null)
+                both = row.UnitName.Trim();
+        }
+        return both;
+    }
+
     private string? _markColor;
     /// <summary>Audit mark colour key (Man 2026-12-24); rides
     /// units_json with the unit row and persists on card save.</summary>
@@ -156,6 +232,13 @@ public sealed class MatUnitRow : INotifyPropertyChanged
         if (!(active[0].Factor > 0)) active[0].Factor = 1m;
         if (active.Skip(1).Any(u => !(u.Factor > 0)))
             return "MatCard.ErrUnitEquivalent";
+        // One basic unit per side (Man 2026-12-24): at most one
+        // unit may carry the sale marker (Sale or Both) and at
+        // most one the purchase marker (Purchase or Both), so
+        // the invoice/POS default is never ambiguous.
+        if (active.Count(u => u.DefaultUse is "Sale" or "Both") > 1
+            || active.Count(u => u.DefaultUse is "Purchase" or "Both") > 1)
+            return "MatCard.ErrDefaultUseDuplicate";
         return null;
     }
 
@@ -167,7 +250,8 @@ public sealed class MatUnitRow : INotifyPropertyChanged
         || PriceHalfWholesale.HasValue || PriceSpecial.HasValue
         || PriceDistributor.HasValue || PriceCost.HasValue
         || PriceSupplier.HasValue
-        || !string.IsNullOrWhiteSpace(Barcode);
+        || !string.IsNullOrWhiteSpace(Barcode)
+        || DefaultUse.Length > 0;
 
     private void Notify(string name) =>
         PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(name));
@@ -628,7 +712,7 @@ public partial class MatCard : BaseWin, IInfoContextProvider
     {
         Title = L("Inventory.ItemCard", "Item Card");
 
-        if (DgUnits != null && DgUnits.Columns.Count >= 12)
+        if (DgUnits != null && DgUnits.Columns.Count >= 13)
         {
             DgUnits.Columns[0].Header  = "#";
             DgUnits.Columns[1].Header  = L("MatCard.Unit",         "Unit");
@@ -641,7 +725,8 @@ public partial class MatCard : BaseWin, IInfoContextProvider
             DgUnits.Columns[8].Header  = L("MatCard.CostPrice",    "Cost");
             DgUnits.Columns[9].Header  = L("MatCard.SupplierPrice","Supplier");
             DgUnits.Columns[10].Header = L("MatCard.Barcode",      "Barcode");
-            DgUnits.Columns[11].Header = L("MatCard.HalfWholesale","Half-wholesale");
+            DgUnits.Columns[11].Header = L("MatCard.DefaultUse",   "Basic unit");
+            DgUnits.Columns[12].Header = L("MatCard.HalfWholesale","Half-wholesale");
             if (BtnTableProps != null)
                 BtnTableProps.Content = L("MatCard.TableProperties", "Table properties");
         }
@@ -1256,6 +1341,26 @@ public partial class MatCard : BaseWin, IInfoContextProvider
         foreach (var key in ColorKeys)
             colorLabels[key] = L("MatCard.Color." + key, key);
         RefreshStaticCombo(CmbColor, colorLabels);
+
+        RefreshDefaultUseOptions();
+    }
+
+    // Basic-unit marker options (Man 2026-12-24): empty (the
+    // default), Sale, Purchase, Sale and Purchase — localized
+    // labels over the stored English keys.
+    private static List<MatComboOption> LocalizedDefaultUseOptions() => new()
+    {
+        new("", ""),
+        new("Sale", L("MatCard.DefaultUseSale", "Sale")),
+        new("Purchase", L("MatCard.DefaultUsePurchase", "Purchase")),
+        new("Both", L("MatCard.DefaultUseBoth", "Sale and Purchase"))
+    };
+
+    private void RefreshDefaultUseOptions()
+    {
+        var options = LocalizedDefaultUseOptions();
+        foreach (var row in _units)
+            row.DefaultUseOptions = options;
     }
 
     private static void RefreshStaticCombo(ComboBox combo, IReadOnlyDictionary<string, string> labels)
@@ -1271,13 +1376,22 @@ public partial class MatCard : BaseWin, IInfoContextProvider
     // ================================================================
     private void EnsureUnitRows(int count)
     {
+        var options = LocalizedDefaultUseOptions();
         while (_units.Count < count)
-            _units.Add(new MatUnitRow { LineNo = _units.Count + 1 });
+            _units.Add(new MatUnitRow
+            {
+                LineNo = _units.Count + 1,
+                DefaultUseOptions = options
+            });
         // Units are UNLIMITED (owner 2026-12-18): always keep a
         // blank row after the last filled one, however many units
         // the item already has (20, 200, more).
         while (_units.Count > 0 && _units[^1].HasContent)
-            _units.Add(new MatUnitRow { LineNo = _units.Count + 1 });
+            _units.Add(new MatUnitRow
+            {
+                LineNo = _units.Count + 1,
+                DefaultUseOptions = options
+            });
     }
 
     private void RenumberUnits()
@@ -1640,7 +1754,8 @@ public partial class MatCard : BaseWin, IInfoContextProvider
         {
             decimal? N(decimal v) => v == 0 ? (decimal?)null : v;
 
-            void AddUnit(string? name, decimal factor, string? barcode, bool first)
+            void AddUnit(string? name, decimal factor, string? barcode,
+                string? defaultUse, bool first)
             {
                 if (string.IsNullOrWhiteSpace(name) && !first) return;
                 _units.Add(new MatUnitRow
@@ -1648,15 +1763,16 @@ public partial class MatCard : BaseWin, IInfoContextProvider
                     LineNo = _units.Count + 1,
                     UnitName = name ?? "",
                     Factor = factor > 0 ? factor : (decimal?)null,
-                    Barcode = barcode ?? ""
+                    Barcode = barcode ?? "",
+                    DefaultUse = defaultUse ?? ""
                 });
             }
 
-            AddUnit(m.Unit1, m.Unit1Factor, m.Unit1Barcode, true);
-            AddUnit(m.Unit2, m.Unit2Factor, m.Unit2Barcode, false);
-            AddUnit(m.Unit3, m.Unit3Factor, m.Unit3Barcode, false);
-            AddUnit(m.Unit4, m.Unit4Factor, m.Unit4Barcode, false);
-            AddUnit(m.Unit5, m.Unit5Factor, m.Unit5Barcode, false);
+            AddUnit(m.Unit1, m.Unit1Factor, m.Unit1Barcode, m.Unit1DefaultUse, true);
+            AddUnit(m.Unit2, m.Unit2Factor, m.Unit2Barcode, m.Unit2DefaultUse, false);
+            AddUnit(m.Unit3, m.Unit3Factor, m.Unit3Barcode, m.Unit3DefaultUse, false);
+            AddUnit(m.Unit4, m.Unit4Factor, m.Unit4Barcode, m.Unit4DefaultUse, false);
+            AddUnit(m.Unit5, m.Unit5Factor, m.Unit5Barcode, m.Unit5DefaultUse, false);
 
             // Legacy price fields map onto unit #1
             var u1 = _units.FirstOrDefault();
@@ -1679,6 +1795,7 @@ public partial class MatCard : BaseWin, IInfoContextProvider
         }
 
         EnsureUnitRows(UnitWorkspaceRows);
+        RefreshDefaultUseOptions();
 
         TxtQtyOnHand.Text = m.QtyOnHand.ToString(CultureInfo.InvariantCulture);
         TxtReorderQty.Text = m.ReorderQty.ToString(CultureInfo.InvariantCulture);
@@ -1923,6 +2040,13 @@ public partial class MatCard : BaseWin, IInfoContextProvider
 		m.Unit3 = u3?.UnitName ?? ""; m.Unit3Factor = Z(u3?.Factor); m.Unit3Barcode = SN(u3?.Barcode);
 		m.Unit4 = u4?.UnitName ?? ""; m.Unit4Factor = Z(u4?.Factor); m.Unit4Barcode = SN(u4?.Barcode);
 		m.Unit5 = u5?.UnitName ?? ""; m.Unit5Factor = Z(u5?.Factor); m.Unit5Barcode = SN(u5?.Barcode);
+        // Basic-unit marker mirror (migration 202): first five
+        // units in columns, every unit in units_json below.
+        m.Unit1DefaultUse = u1?.DefaultUse ?? "";
+        m.Unit2DefaultUse = u2?.DefaultUse ?? "";
+        m.Unit3DefaultUse = u3?.DefaultUse ?? "";
+        m.Unit4DefaultUse = u4?.DefaultUse ?? "";
+        m.Unit5DefaultUse = u5?.DefaultUse ?? "";
         m.DefaultUnit = m.Unit1;
 
         m.PriceList        = Z(u1?.PriceSale);
@@ -2351,20 +2475,23 @@ public partial class MatCard : BaseWin, IInfoContextProvider
     {
         "LineNo", "UnitName", "Factor", "PriceSale", "PricePurchase",
         "PriceWholesale", "PriceSpecial", "PriceDistributor",
-        "PriceCost", "PriceSupplier", "Barcode", "PriceHalfWholesale"
+        "PriceCost", "PriceSupplier", "Barcode", "DefaultUse",
+        "PriceHalfWholesale"
     };
 
     private void ApplyDefaultUnitColumnLayout()
     {
         // Default visible only, in Man's order (2026-12-24):
-        // unit, equivalent, sale (consumer), half-wholesale,
-        // wholesale, barcode. Every other column (purchase,
-        // special, distributor, cost, supplier, line number)
-        // appears only when checked in Table Properties.
+        // unit, equivalent, sale, half-wholesale, wholesale,
+        // barcode, basic-unit marker (after barcode). Every
+        // other column (purchase, special, distributor, cost,
+        // supplier, line number) appears only when checked in
+        // Table Properties.
         string[] visible =
         {
             "UnitName", "Factor", "PriceSale",
-            "PriceHalfWholesale", "PriceWholesale", "Barcode"
+            "PriceHalfWholesale", "PriceWholesale", "Barcode",
+            "DefaultUse"
         };
         var order = 0;
         foreach (var key in visible)

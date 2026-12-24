@@ -717,14 +717,20 @@ internal sealed record RowFillData(
 
     public static RowFillData FromItem(ShouTech.App.Services.MatRepo.MatRec m)
         => new(CtxKind.Item, m.Code, m.Name, m.Id,
-            Unit: FirstNonBlank(m.DefaultUnit, m.SalesUnit, m.Unit1),
+            // Basic unit marked on the card first (Man
+            // 2026-12-24), existing fallback when unmarked.
+            Unit: FirstNonBlank(
+                ShouTech.App.Services.MatRepo.MarkedUnit(m, salesSide: true),
+                m.DefaultUnit, m.SalesUnit, m.Unit1),
             Warehouse: FirstNonBlank(m.DefaultWarehouse),
             Price: m.PriceList,
             Cost: m.AvgCost > 0m ? m.AvgCost
                 : m.Cost > 0m ? m.Cost : m.LastPurchaseCost,
             StandardCost: m.StandardCost > 0m ? m.StandardCost
                 : m.AvgCost > 0m ? m.AvgCost : m.Cost,
-            PurchaseUnit: FirstNonBlank(m.PurchaseUnit, m.DefaultUnit, m.Unit1),
+            PurchaseUnit: FirstNonBlank(
+                ShouTech.App.Services.MatRepo.MarkedUnit(m, salesSide: false),
+                m.PurchaseUnit, m.DefaultUnit, m.Unit1),
             // Purchase entry fills the last purchase price (owner
             // example: purchase Lenovo -> unit, last purchase price).
             PurchasePrice: m.LastPurchaseCost > 0m ? m.LastPurchaseCost
