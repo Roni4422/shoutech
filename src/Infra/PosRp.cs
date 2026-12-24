@@ -661,21 +661,18 @@ public sealed class PosRepository : IPosRepository
             "product_line", "abc_class", "season", "item_type", "manufacturer",
             "brand_owner", "catalogue_ref", "origin_country", "tags"
         };
-        // Unit usage (owner 2026-12-17) is priority, not
-        // exclusion: every unit barcode matches a scan/search,
-        // and the product's default unit is the Sale-marked one
-        // (then Both, then empty/legacy, then Purchase-marked);
-        // the cashier can change the unit on the line.
+        // Every unit barcode matches a scan/search; the
+        // product default unit is the card sales unit, else
+        // its default unit, else the first unit. The cashier
+        // can change the unit on the line.
         string BarcodePredicate(string op) => string.Join(" OR ",
             Enumerable.Range(1, 5).Select(i =>
                 $"{SearchColumn($"unit{i}_barcode")} {op}"));
-        var priorityUnit = "COALESCE(" + string.Join(", ",
-            new[] { "sale", "both", "" }.SelectMany(usage =>
-                Enumerable.Range(1, 5).Select(i =>
-                    $"CASE WHEN LOWER(COALESCE(unit{i}_usage, '')) = '{usage}'"
-                    + $" THEN NULLIF(unit{i}, '') END"))
-            .Concat(Enumerable.Range(1, 5).Select(i =>
-                $"NULLIF(unit{i}, '')"))) + ", '')";
+        var priorityUnit =
+            "COALESCE(NULLIF(sales_unit, ''), NULLIF(default_unit, ''), "
+            + string.Join(", ", Enumerable.Range(1, 5).Select(i =>
+                $"NULLIF(unit{i}, '')"))
+            + ", '')";
         var predicates = string.Join(" OR ", searchColumns.Select(column => $"{SearchColumn(column)} LIKE @like"))
             + " OR " + BarcodePredicate("LIKE @like");
         var exactColumns = new[]

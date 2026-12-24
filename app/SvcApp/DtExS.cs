@@ -711,7 +711,7 @@ public static class DataExportSvc
         // drops them and emits dynamic unit1..unitN (N = max units
         // among exported items, never a fixed five).
         for (var n = 1; n <= 5; n++)
-            foreach (var suffix in new[] { "", "_factor", "_barcode", "_usage" })
+            foreach (var suffix in new[] { "", "_factor", "_barcode" })
                 if (available.Contains($"unit{n}{suffix}"))
                     fields.Add($"unit{n}{suffix}");
         return fields;

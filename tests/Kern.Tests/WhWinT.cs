@@ -478,7 +478,6 @@ public sealed class WhWinT
             values[$"unit{n}"] = $"U{n}";
             values[$"unit{n}_factor"] = n == 1 ? 1m : n * 0.5m;
             values[$"unit{n}_barcode"] = $"BC{n}";
-            values[$"unit{n}_usage"] = n == 20 ? "Sale" : string.Empty;
         }
         DataExportSvc.ApplyImportedItemUnits(values);
         var json = Assert.IsType<string>(values["units_json"]);
@@ -487,7 +486,7 @@ public sealed class WhWinT
         Assert.False(values.ContainsKey("unit20"));
         Assert.Equal("U5", values["unit5"]);
         Assert.True(DataExportSvc.IsDynamicUnitField("unit20_factor"));
-        Assert.True(DataExportSvc.IsDynamicUnitField("unit20_usage"));
+        Assert.False(DataExportSvc.IsDynamicUnitField("unit20_usage"));
     }
 
     [Fact]
