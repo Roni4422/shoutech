@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "8955dacfacd1f74b51b5c449f5b3bdf6aefdc3e1",
+  "generated_from_commit": "ceb09b095501d5554da89ea1cd1732c66a68b446",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -1097,8 +1097,8 @@
       "path": "app/SvcApp/Inventory.cs",
       "bytes": 201337,
       "lines": 4134,
-      "sha256": "2084ad275a0747ad9ccce59ccac6a80ba90108763b637c09b0074868494ca124",
-      "git_blob": "0d254e3c340a9551c46aa507c350869946d3aadd",
+      "sha256": "d9044f6e92df27cee2a5fed83e294f15d8b609de9ffb5d2d63cf6a28adab666c",
+      "git_blob": "0077b75fa06042061c20b281b5932aaf295cc38c",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Enterprise Inventory service. Protected by License (CanWrite + Module INV) and Permissions."
@@ -5275,10 +5275,10 @@
     },
     {
       "path": "docs/FILE_DEPENDENCIES.json",
-      "bytes": 888573,
-      "lines": 20453,
-      "sha256": "d752f4a26dcc447342666ecbcb61e9837522d7d27e6a6e6d5ac140b91ab56119",
-      "git_blob": "e45f9f96a0168d301b3dc0be703ae119852201ac",
+      "bytes": 889129,
+      "lines": 20465,
+      "sha256": "d33c0852bf9ab16b6dde6fdf8243bd3555752ea1882291bee6d6d97b00d48bf5",
+      "git_blob": "f206f78068abf988e105a0cbf40bc048d3e5aa07",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -5287,8 +5287,8 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2664,
       "lines": 59,
-      "sha256": "35c2648050cec678fdecdc3a9e0b4136f7d1f3dfc5180b2172db3432563861de",
-      "git_blob": "d614e3fad52600248b0bb491c3c172eeb73d2711",
+      "sha256": "c4a0fcb4b21a5ce9b735638fe84527c61bb00eede0500c1dba441928aa6ea4c4",
+      "git_blob": "b8715b425559ed394c26f59919de0b1bc13d9d26",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
@@ -5297,8 +5297,8 @@
       "path": "docs/FILE_INDEX.md",
       "bytes": 307444,
       "lines": 1174,
-      "sha256": "56268eaf3f22064c8108a3d7343c0f936027c7d47c377426870b28829ba01f49",
-      "git_blob": "d265f42a61c13a4f8814b7d8a30412f1cb593393",
+      "sha256": "e60a9c6b54fce4212b359e5fb3ad9f1ff5723bb724dd05f5eae1596eae5d277e",
+      "git_blob": "62233c74ee657874ca1501a3ddd9d9d0f5119685",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
@@ -5307,8 +5307,8 @@
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "bytes": 468491,
       "lines": 15135,
-      "sha256": "4c1717b5739fd8b33bec67cccf27bab0c5a3c13c4d5a2f9f671efe2bb89821a1",
-      "git_blob": "42fa4adacdcbb67b6b27a510936e3795b98d1188",
+      "sha256": "83a4ff0319fabfb27d35175c60002fdbcb7df37da7e0c6ad3341a5203a21f536",
+      "git_blob": "acfe25aec527add50d13281b533e725e600f7c31",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
