@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "08eb636d067c4acc0e5bcc7f2ab63c420d84e63d",
+  "generated_from_commit": "3fc10961ac51ced89183093b6590e2c530040d3a",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -5295,10 +5295,10 @@
     },
     {
       "path": "docs/FILE_DEPENDENCIES.json",
-      "bytes": 889129,
-      "lines": 20465,
-      "sha256": "36937ce43ff4b403af96d246e06fd775b7e06cb9ed572301825b0f018c63d9cb",
-      "git_blob": "d853f9f882d7f28bc3a3a3f25928d29dbe32d394",
+      "bytes": 890814,
+      "lines": 20501,
+      "sha256": "7f1c41687a3aee8f834ee8be77f6ac18cb15af61754310730e825dfd3b92a638",
+      "git_blob": "45667f5f48d78a322d579d99a931509ff9905b24",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -5307,28 +5307,28 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2664,
       "lines": 59,
-      "sha256": "7d85cab550923f2afd20584e19e71f01df3f74afe619fc4da754d5d15c26cbe8",
-      "git_blob": "0d1cc83897483206877225fd6903e7736db8ba67",
+      "sha256": "e56f0b2dca26a90ea184e17138fabba97839c6b66df065c869260de232ac94ca",
+      "git_blob": "76ce9f2a98fa65a7bf58a22872559b7bb32f912b",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
     },
     {
       "path": "docs/FILE_INDEX.md",
-      "bytes": 307444,
-      "lines": 1174,
-      "sha256": "948e26a7c7be2b21750560dc912a5bc27485ff8342f915d9e361f93d9f06409f",
-      "git_blob": "0b59dcadaf38e8c7dccb9bc3f214d7fd5db0f4ac",
+      "bytes": 308225,
+      "lines": 1177,
+      "sha256": "96e679d197942137f85bd7680d81a6da9e7874ebfafd3a99097b6e54e2809513",
+      "git_blob": "f1e41da9dbcc2dc2f53eaaa843dc12496c20770e",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
     },
     {
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
-      "bytes": 468682,
-      "lines": 15141,
-      "sha256": "834c0d0418a96f1a6fbecc9b77cb2bd708eb64bd7f2991d981c58897fe07cab7",
-      "git_blob": "3c5bd1789c2c984706eb3396ba0274cb610178bc",
+      "bytes": 468854,
+      "lines": 15149,
+      "sha256": "40b106685b8f96038b9afb90feec77d5a0ceedfcf5859fba0df5f4885ffad8c7",
+      "git_blob": "94a9abffc287d4b5587ce23f9e1dafd2afbbcdcb",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -9125,10 +9125,10 @@
     },
     {
       "path": "tests/Kern.Tests/PerfBudgetT.cs",
-      "bytes": 15024,
-      "lines": 293,
-      "sha256": "432a73814fe461f9788ff6fe7c870ef87fabd0a398ca702596400f02615b2051",
-      "git_blob": "02d811f34ed93a072d3aedea80d8b7f0e58bae07",
+      "bytes": 15158,
+      "lines": 295,
+      "sha256": "99ba43966f9aabcfad9377fe51d8b086830828abc04d00acdaaa543efd2c7e8d",
+      "git_blob": "3b96e900a57673893a3471940e8e4ba67c77161e",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Performance budgets (owner regression 2026-12-16: build 524 s, startup 109 s after the Dec-16 central-grid/ms-form merges). These guards make the regression class impossible to reintroduce silently: file/XAML counts are capped, the startup "
@@ -11672,6 +11672,8 @@
       "dba/mig/source/202_unit_default_use.sqlite.sql",
       "dba/mig/source/203_last_sale_purchase_prices.postgresql.sql",
       "dba/mig/source/203_last_sale_purchase_prices.sqlite.sql",
+      "dba/mig/source/204_branch_sync.postgresql.sql",
+      "dba/mig/source/204_branch_sync.sqlite.sql",
       "dba/mig/sqlite/acc.sql",
       "dba/mig/sqlite/card.sql",
       "dba/mig/sqlite/hr.sql",
@@ -12053,6 +12055,7 @@
       "svc/OutMWr.cs",
       "svc/Program.cs",
       "svc/svc.csproj",
+      "svc/SyncApi.cs",
       "svc/WebSig.cs",
       "tests/Kern.Tests/AiSvcTests.cs",
       "tests/Kern.Tests/ApprT.cs",
@@ -12741,6 +12744,8 @@
       "dba/mig/source/202_unit_default_use.sqlite.sql",
       "dba/mig/source/203_last_sale_purchase_prices.postgresql.sql",
       "dba/mig/source/203_last_sale_purchase_prices.sqlite.sql",
+      "dba/mig/source/204_branch_sync.postgresql.sql",
+      "dba/mig/source/204_branch_sync.sqlite.sql",
       "dba/mig/sqlite/acc.sql",
       "dba/mig/sqlite/card.sql",
       "dba/mig/sqlite/hr.sql",
@@ -13122,6 +13127,7 @@
       "svc/OutMWr.cs",
       "svc/Program.cs",
       "svc/svc.csproj",
+      "svc/SyncApi.cs",
       "svc/WebSig.cs",
       "tests/Kern.Tests/AiSvcTests.cs",
       "tests/Kern.Tests/ApprT.cs",
@@ -13831,6 +13837,7 @@
       "svc/OutMWr.cs",
       "svc/Program.cs",
       "svc/svc.csproj",
+      "svc/SyncApi.cs",
       "svc/WebSig.cs",
       "tests/Kern.Tests/AiSvcTests.cs",
       "tests/Kern.Tests/ApprT.cs",
@@ -14617,6 +14624,7 @@
     ],
     "tests/Kern.Tests/PerfBudgetT.cs": [
       "svc/svc.csproj",
+      "svc/SyncApi.cs",
       "tools/StDevId/StDevId.csproj"
     ],
     "tests/Kern.Tests/PgSqlT.cs": [
@@ -17198,6 +17206,14 @@
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md"
     ],
+    "dba/mig/source/204_branch_sync.postgresql.sql": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md"
+    ],
+    "dba/mig/source/204_branch_sync.sqlite.sql": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md"
+    ],
     "dba/mig/sqlite/acc.sql": [
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md"
@@ -19264,7 +19280,11 @@
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "svc/SyncApi.cs": [
-      "docs/POS_SYNC_RECEIVER.md"
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md",
+      "docs/FILE_SEMANTIC_DEPENDENCIES.json",
+      "docs/POS_SYNC_RECEIVER.md",
+      "tests/Kern.Tests/PerfBudgetT.cs"
     ],
     "svc/WebSig.cs": [
       "docs/FILE_ABBR.md",
