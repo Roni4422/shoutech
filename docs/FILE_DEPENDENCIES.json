@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "0a96f98c732c008e845a2321edf29becb6933318",
+  "generated_from_commit": "db3c3d62953a835eadf8d11ee6342b76b71f1de7",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -5185,10 +5185,10 @@
     },
     {
       "path": "docs/FILE_DEPENDENCIES.json",
-      "bytes": 880129,
-      "lines": 20267,
-      "sha256": "736aac33d0e35a5947765de79c8c157eb3ee772fc043aa9cbdf49f7108bdb386",
-      "git_blob": "c0c0c76d1f17ffd65c3d331655d791981027f258",
+      "bytes": 878871,
+      "lines": 20239,
+      "sha256": "590bbeb6646a1ba90f279574a36c301be28566af5e6bba5c3211ae33354be1cc",
+      "git_blob": "18bec4f4ca26c775bce8123bd025f608eeb604e3",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -5197,18 +5197,18 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2664,
       "lines": 59,
-      "sha256": "d5377c7aba8fbd2c703269346226f2162266ad59a1f6860781361fceb8029697",
-      "git_blob": "e7535f9d4c4b1de3d471d8ae3a25b92ad7e2d111",
+      "sha256": "bbb4269d329b2931663ed9dc0bc71637f0095d651125ec8350669728f266ddc7",
+      "git_blob": "b7c68d0c728f72526b11dcf3a4cf13834dff6640",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
     },
     {
       "path": "docs/FILE_INDEX.md",
-      "bytes": 304972,
-      "lines": 1165,
-      "sha256": "3363859e42193efc50f6f4cc83de2d6241f9efc311b4eeac1e41e29852a43335",
-      "git_blob": "f963fd27c4eb54ada830f48299dddf9f378e68b6",
+      "bytes": 304150,
+      "lines": 1161,
+      "sha256": "d3236c9ecf39cea87054d9f8698d4f8c82662b4702c71fcd0e07c75e14cc8462",
+      "git_blob": "d05b20b9f9ff1b364c849474834914dc02f0da05",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
@@ -5217,8 +5217,8 @@
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "bytes": 467318,
       "lines": 15097,
-      "sha256": "9284318297697c87f93c8f76f934855be1e56e5ad5a53beec9548689d022d35b",
-      "git_blob": "efd50b47dc2f12800b5b8c8852b2b2f5d6a7e11f",
+      "sha256": "17f9067f1a80141bd06ea80ff8bb4999e79a35c6ac64359d5ca2b44457f91343",
+      "git_blob": "ac932fec94b319fa7a8df4b042d382e4e7f0bb06",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -8975,10 +8975,10 @@
     },
     {
       "path": "tests/Kern.Tests/PerfBudgetT.cs",
-      "bytes": 14281,
-      "lines": 281,
-      "sha256": "03232ceaa9a01882ee41e04c0a24b0917da8c68af1c38faa0f4a44798796f034",
-      "git_blob": "45f3e03f1ba9d2f5df0e46dae0872bd855f93a2e",
+      "bytes": 14411,
+      "lines": 283,
+      "sha256": "c60da00607024ee56fbc1585ac287d800223836595eda92cf332913d3515c79f",
+      "git_blob": "19b45282639771d12db97abb5fc4884b8ff621cc",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Performance budgets (owner regression 2026-12-16: build 524 s, startup 109 s after the Dec-16 central-grid/ms-form merges). These guards make the regression class impossible to reintroduce silently: file/XAML counts are capped, the startup "
