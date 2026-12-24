@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "aa50d5e33d1064b6c46db0b3a19ef81a4fc30e7e",
+  "generated_from_commit": "39bd0ad52825b215a02d0f4ba633d87e237cbba3",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -125,10 +125,10 @@
     },
     {
       "path": "app/Code128.cs",
-      "bytes": 35442,
-      "lines": 871,
-      "sha256": "23d989d2e3df9721847021a800688829840fb83e0bb010b9e50ece34f4e60f28",
-      "git_blob": "90e518714c29f5d26cf05cc5dfa4c9b4c20d6e84",
+      "bytes": 35953,
+      "lines": 877,
+      "sha256": "cd51cf75929f60840b291828b6be8934c9a1da1311b9d40c3dd7729d3a6e29a6",
+      "git_blob": "2235ca94347c5ad9e179c095e4505dbe1607775d",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Code-128 barcode encoder (symbol sets B and C with automatic switching). Produces the symbol sequence (start, data, checksum, stop) for any printable-ASCII payload. Non-encodable characters are sanitized to '?'."
@@ -565,40 +565,40 @@
     },
     {
       "path": "app/Resources/Lang/Ar.json",
-      "bytes": 417431,
-      "lines": 7542,
-      "sha256": "b54f95e2d38b5174b606082fee41eb2055bccfae9a60c7bb749a990656ee6021",
-      "git_blob": "27a2a59e3fd786d1baec811462d603db144c9f2e",
+      "bytes": 417445,
+      "lines": 7539,
+      "sha256": "7eb8b4ad1f73ca5d7d463e1f185bdcc4126de30b4bc947db1870b561405ea046",
+      "git_blob": "7e742ce0574a3fe28467e3aeb1b168597cdcd8ed",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
     },
     {
       "path": "app/Resources/Lang/En.json",
-      "bytes": 313340,
-      "lines": 7400,
-      "sha256": "139e6d234c3e723c42246d8e61792e147cb9039b3801f56db72321f1f3c715df",
-      "git_blob": "87ab06c6d21ff4aa07a3f238eba554d01cc58afe",
+      "bytes": 313289,
+      "lines": 7397,
+      "sha256": "7ade3b177831f036ea36e6533af19739d3162713849bac723936cf3cee52416a",
+      "git_blob": "d64bbcd54e066669bb7b3f71b39c3b60f5268c5d",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
     },
     {
       "path": "app/Resources/Lang/Fr.json",
-      "bytes": 349104,
-      "lines": 7412,
-      "sha256": "0e78d1ae6ea87a9e3141516c31004a0d8e55106715c029b6bba0cc06175d4f5f",
-      "git_blob": "ce9b0ffdda261d69f3f2446015c1aae13d6a7ac9",
+      "bytes": 349100,
+      "lines": 7409,
+      "sha256": "6b4eacbb4ee8f9e099be4f8658913bfd8ba8230fdea78dba0c8aaf99c658d8e7",
+      "git_blob": "96de2a5052a48fdd0b761420ec5b13113c144da9",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
     },
     {
       "path": "app/Resources/Lang/Tr.json",
-      "bytes": 329260,
-      "lines": 7412,
-      "sha256": "da6387cdc4fe6f93436ba0fd9525d23226ac894ee4c5d1f591d85b3e58d41439",
-      "git_blob": "ae04b9a65414a13315f294055e857d86d50c1772",
+      "bytes": 329223,
+      "lines": 7409,
+      "sha256": "59a8240b4f3b93f9a2bfeaee0a033bdbe45de37a0cc9c95e2fd7a1b6ebe19c33",
+      "git_blob": "a49c39752512a3df0c23f87d4c886bcad550e790",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
@@ -645,10 +645,10 @@
     },
     {
       "path": "app/Rptng/LabelDesignRenderer.cs",
-      "bytes": 6928,
+      "bytes": 6931,
       "lines": 174,
-      "sha256": "b22166f9042c47f0080db5195bc989ee6614fd38ad7a5336f64d0b3584f03df8",
-      "git_blob": "460fd01f9c137a54c0cecfd0b4f1c97c92ceede3",
+      "sha256": "e0ab1a4d9241cd751a704aedfe245ffac70cd30e005713080c94d0854336eacc",
+      "git_blob": "26c500bf5729a4f2e786fa92bce056c231004004",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Shared renderer for designer preview, one-off label printing and bulk label printing. Physical geometry is always expressed in mm."
@@ -955,10 +955,10 @@
     },
     {
       "path": "app/SvcApp/DtExS.cs",
-      "bytes": 163333,
-      "lines": 3225,
-      "sha256": "af5b6f0fad69c12b9a6372269d8ff9d3033897b7dc95cb61730f99d2031e082d",
-      "git_blob": "b98bbb9a774b7b5a49a455b7e2d395fb7a4424c9",
+      "bytes": 162782,
+      "lines": 3219,
+      "sha256": "ddd34e13d3c25f4e4976d415f4dbcf9a108759c5aa2bd39c789a953347a290d5",
+      "git_blob": "1585e000474c30ea0cf9e30f95b13c1d7d50c3cd",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "A user-facing export item backed by a known business table."
@@ -1025,10 +1025,10 @@
     },
     {
       "path": "app/SvcApp/GridEngine.cs",
-      "bytes": 3324,
-      "lines": 60,
-      "sha256": "d42d9e52f98cb5ea6d8f900c47ddba2d80bd3c1c2cd3f52087ee364e87985f75",
-      "git_blob": "01257f779021da4942839e8530443ec417a1308a",
+      "bytes": 4374,
+      "lines": 81,
+      "sha256": "c667c64bf3f733761f97790f9313876e5f1c0c7a73fa2c5041b8c97a61ce6738",
+      "git_blob": "568883b8ed0fc726b4d95746ae35bed50ab2b57f",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Application-wide policy for editable and read-only data tables. Domain windows own their columns and persistence; this engine owns shared Excel-like interaction, virtualization and visual defaults."
@@ -1085,30 +1085,30 @@
     },
     {
       "path": "app/SvcApp/InfoSvc.cs",
-      "bytes": 68190,
-      "lines": 1341,
-      "sha256": "4bc747142770754651a78d3cd4f45f735a5aaf05fb1f1eeed4efd600e87114a1",
-      "git_blob": "3afa536f4145476729695716a9c57de4895c8fc6",
+      "bytes": 67896,
+      "lines": 1338,
+      "sha256": "01864ac3f64e1afa2c5abb55a320c29f5e0177b828a4c2360140a76500d55989",
+      "git_blob": "d47888762afef1734266f4ec23c9951c4f30ddc2",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Entity kinds the global Information Window can describe."
     },
     {
       "path": "app/SvcApp/Inventory.cs",
-      "bytes": 200880,
-      "lines": 4112,
-      "sha256": "2ddaf949a43d2216f2b93123b8fa02db0af4eaa9f9b28ee603cf659b8b85803e",
-      "git_blob": "372e9e43fa5abc2732d216fea69a1c5a407d41fc",
+      "bytes": 201337,
+      "lines": 4134,
+      "sha256": "2084ad275a0747ad9ccce59ccac6a80ba90108763b637c09b0074868494ca124",
+      "git_blob": "0d254e3c340a9551c46aa507c350869946d3aadd",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Enterprise Inventory service. Protected by License (CanWrite + Module INV) and Permissions."
     },
     {
       "path": "app/SvcApp/InvPrn.cs",
-      "bytes": 45498,
-      "lines": 998,
-      "sha256": "dd5f922cdbcbd495390aa2f428cb5a32e92cca450f5498bd466f1146b631ddfd",
-      "git_blob": "d13f2951931336983948bd0442ad9511010a933c",
+      "bytes": 45878,
+      "lines": 1005,
+      "sha256": "daa155d9732e3119592c038e3327b84ea4c830e94cdcf1b0842e82d398b1db98",
+      "git_blob": "9b75cc2e995461fdfa32fab30941bd76f781f9b5",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Invoice print / PDF pipeline. Renders a professional bilingual-capable invoice visual then reuses / ."
@@ -1275,10 +1275,10 @@
     },
     {
       "path": "app/SvcApp/PosTermRepo.cs",
-      "bytes": 34864,
+      "bytes": 34829,
       "lines": 716,
-      "sha256": "fba5229215cac694135fed4ffb28132611cd78082e850728e3c26bc179a88544",
-      "git_blob": "7acbe7c12789da34a013d0454c81d4fcb4fca324",
+      "sha256": "a5c436411baff5183d62c784368f7be9c086916239cc9a0bab69283be3bc1db3",
+      "git_blob": "f36850c917a6392816d4f5bce6892cf89b3acc17",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "POS terminal definitions (pos_terminals, migrations 036 + 119) — the data layer of the dedicated terminal definition window (PosTermWin). A terminal binds a warehouse, the cash and card/bank GL accounts, the drawer and receipt printer, the "
@@ -1295,10 +1295,10 @@
     },
     {
       "path": "app/SvcApp/PrintSetSvc.cs",
-      "bytes": 32149,
-      "lines": 716,
-      "sha256": "43fff4261c30fdcec65d9c92e4633abe6a33be982bcbd26f3804b4a050d5ef20",
-      "git_blob": "b6c245209391b06b64d24ff1e32e974f2100c8fe",
+      "bytes": 34502,
+      "lines": 766,
+      "sha256": "eee56ad0349ba7a9e65e9ca42022d9e11f0c92926747c48ff32f0521815157ac",
+      "git_blob": "9a5157fcfc7902f4e69fc2c550f76ee16dca0bcd",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Print settings + company logo (OPTWIN_SECTIONS §3.3, Landing 2; migration 125). The Options -> Printing section governs the whole program's paper identity through this one service: * builds the ordered header lines from the company profile "
@@ -1565,10 +1565,10 @@
     },
     {
       "path": "app/SvcApp/WarnGate.cs",
-      "bytes": 14436,
-      "lines": 319,
-      "sha256": "c798d4f666bfe467ecb0b79d4e6352f6f2ff68d8165effa59696c3659b10c474",
-      "git_blob": "20121f62ae5ca9dd9fd5765c78827dac0e4033de",
+      "bytes": 14389,
+      "lines": 318,
+      "sha256": "6de87526e38fc1e13748d22453551523bd6c3dc2e781bc6479a5384a44567000",
+      "git_blob": "3af1cb877b8e82b8ae4f79727a74bd856565a83c",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Builds warning facts for the entry windows from live data and evaluates them through the pure WarnEval core (Options -> Warnings). The windows show the hits through BaseWin's confirm helper; this service never shows UI. Depth lives in OptWi"
@@ -1655,10 +1655,10 @@
     },
     {
       "path": "app/Themes/VisuId.xaml",
-      "bytes": 237169,
-      "lines": 4631,
-      "sha256": "2e51f97223a2883f38164d00c8e2651cf633048873a6bdea776c986e4c61feeb",
-      "git_blob": "c75f915da6d6a092c4e51072ac869d2e7d0ab3ef",
+      "bytes": 237822,
+      "lines": 4641,
+      "sha256": "f498dc3bd2a63ee20e24c225d32d5d1a52dc02949a10ebd5077dc2c5e45ab39d",
+      "git_blob": "d77a9da106eb4bc498757aa053b0b6097a37e176",
       "role": "WPF UI or resource markup",
       "area": "Shared WPF styles, templates and visual themes",
       "description": "WPF UI or resource markup"
@@ -1805,10 +1805,10 @@
     },
     {
       "path": "app/Views/BaseWin.cs",
-      "bytes": 183455,
-      "lines": 4171,
-      "sha256": "992e92a4e8742cccdffc23a0436079c00f5ffa7e53bd7c8d6d92c124330fb73c",
-      "git_blob": "babe2811f66e61279595f16a74525cd15b637060",
+      "bytes": 182656,
+      "lines": 4156,
+      "sha256": "be75320fb6dc0c3ae880aeda3a499d6e9e5ad009d959e4b069cb374fc40b7046",
+      "git_blob": "0c48d381dea1ae56ee22efbeec62c47caa5fbac1",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Mandatory abstract base class for every secondary window in ShouTech ERP. Enforces the shell contract automatically for all derived windows: 1. Language - re-localizes live when the shell language changes. 2. Flow direction - RTL/LTR derive"
@@ -1985,10 +1985,10 @@
     },
     {
       "path": "app/Views/ChqWin.cs",
-      "bytes": 45123,
+      "bytes": 45090,
       "lines": 940,
-      "sha256": "71ec785243e7a1f201dc80930b6a67906d10bc13d32810e48469b38a5ed6f4ad",
-      "git_blob": "b3d09fd799c6457111354e8ff2ee07988bbffd25",
+      "sha256": "3878e09c7fcebe2d68588602f9fb84be51d88f49324cfdb1e83180544b27a72a",
+      "git_blob": "4049821007b6bb2e30a813debc4c70f34b09619b",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Cheque batch window (RS-4): each grid row is an individual cheque sharing the header context (date, portfolio/box account, currency). Save inserts the batch and posts ONE receipt/payment journal entry PER CHEQUE through ChequeService (Step "
@@ -2185,20 +2185,20 @@
     },
     {
       "path": "app/Views/CshWin.cs",
-      "bytes": 65478,
+      "bytes": 65446,
       "lines": 1352,
-      "sha256": "12813baac8c708391ecc9f9ee2ab3648f5d9d6cd003c3cec64ced8ed3f24c4bd",
-      "git_blob": "c116d25b9b84c715919555fb1c018c710e2363bc",
+      "sha256": "1f5498b2d23fccd5e3fbd34e3d8fc4bbd6d323e9c0aa2a89fd41f6415923ed88",
+      "git_blob": "e24d7b4258ba91db3471ebce184c1c69e7aeb319",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Cash voucher (RS-3): Receipt / Payment over the journal engine. Save creates a balanced draft through JournalService (Receipt: Dr Box, Cr lines; Payment mirrored). Posting is blocked while the header Amount differs from the sum of lines (ER"
     },
     {
       "path": "app/Views/CstCard.cs",
-      "bytes": 47187,
-      "lines": 978,
-      "sha256": "05d276ee4fcfc0865c8abacac708ba1d5654fddb4a9ee72c1afba85ca53c445a",
-      "git_blob": "e2f10e2a47e6aac0f6c183e82504f3be38750760",
+      "bytes": 47122,
+      "lines": 977,
+      "sha256": "f0c7f711b2e1f802410e896ec642de7099c35c425e34d1c591f320d7e68e570f",
+      "git_blob": "9ee1fdfbe5b827a1571206f46af8f33ab7e3c070",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Customer/supplier card (ribbon chunk B): fully persisted to the parties table through . The parameterless constructor defaults to Customer (the existing RptNav routing for both cards); or selects Supplier. Group lookup comes from party_grou"
@@ -2485,10 +2485,10 @@
     },
     {
       "path": "app/Views/InvoiceWin.cs",
-      "bytes": 234330,
-      "lines": 4943,
-      "sha256": "61952f0c4822f8588b741630103230a733003322c2c513a0d408a14d08048128",
-      "git_blob": "4ca337c4cdf9ca065148f47236a83aa7c0262d84",
+      "bytes": 234281,
+      "lines": 4941,
+      "sha256": "21b41eaae48a3218917c376eca08db9aa545a33e5fad4a0325fab2aecec2a42c",
+      "git_blob": "3a5b39c560cd5b5f18c05e8ab83293e46b99aad2",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Shared editor for sales, purchase, return, and related commercial documents. Header / footer layout follows Phoenix-style invoice windows: right payment & document fields, middle party/rep/warehouse, left cost centre & accounts, footer tota"
@@ -2505,10 +2505,10 @@
     },
     {
       "path": "app/Views/JrnWin.cs",
-      "bytes": 63265,
+      "bytes": 63233,
       "lines": 1376,
-      "sha256": "64d14492a8482b1a40ca984ebb7512b218ec0f21843c2c89ed0b355a7ce2663a",
-      "git_blob": "f79a03a93222973147afbeef94f81b8a9fed01ac",
+      "sha256": "1a121f4e240bfbb888868be2795ce130bd2ec504b4807eb6c7dc3f276bbb30ed",
+      "git_blob": "e7d6748dda6389d08be6f0d69f571200b6cd263f",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Centralized styling, live balancing badge, and two-tone alternating row DataGrid (#FFFFFF / #E4F4F8)."
@@ -2615,20 +2615,20 @@
     },
     {
       "path": "app/Views/MatCard.xaml",
-      "bytes": 100337,
-      "lines": 2109,
-      "sha256": "cd29681575240f7551feb2f8c8c26724cf9a373b3bdcbd15b41cb84beb264283",
-      "git_blob": "c1bc9cb22158e7393a75957b0c471d6090a2f162",
+      "bytes": 98699,
+      "lines": 2085,
+      "sha256": "753ea8b29a71cc46426a9b7c1e43f079726d724f9682599fb7e7f5a9cfba6235",
+      "git_blob": "699d6140d43affecb163aa1e9b58c6883f6617b8",
       "role": "WPF UI or resource markup",
       "area": "WPF windows, pages and module views",
       "description": "WPF markup for ShouTech.App.Views.MatCard"
     },
     {
       "path": "app/Views/MatCard.xaml.cs",
-      "bytes": 137816,
-      "lines": 3266,
-      "sha256": "c59cfe876e42d6eccaf920b02e7eab8059b3853dfa39bc2459f91743b0090a9d",
-      "git_blob": "7f266b59f3895e04a04336dd850f067f6dfe8e74",
+      "bytes": 136616,
+      "lines": 3246,
+      "sha256": "f11b746ac161e16ab5c1a021833c1be118e3527843ad47835e0a25994adc2dba",
+      "git_blob": "b04c69fe1ca8e4d101420151f1ab033ab7a9c540",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Phenix basic-unit marker (Man 2026-12-24, superseding the deleted Usage column): the column after Barcode chooses the basic sale/purchase unit shown first in invoices and POS — \"Sale\" (بيع), \"Purchase\" (شراء) or \"Both\" (بيع وشراء). EMPTY is"
@@ -2925,10 +2925,10 @@
     },
     {
       "path": "app/Views/PriceListWin.cs",
-      "bytes": 31819,
-      "lines": 606,
-      "sha256": "3af184109b38f3464e48c89bc3b68a2ce5985b15b4fd5bee9f5eef69ac6fb2b9",
-      "git_blob": "10e6fc8b51b48e19c7ae72958ae7748913840d9e",
+      "bytes": 31797,
+      "lines": 605,
+      "sha256": "1b9dc01dc7cf1640652b124376d51fee314de3aa7e5d07c5792b07eb112e9d24",
+      "git_blob": "2ccf8c6d85d20d67919e368faaf7975b809ca796",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Manufactured item costs per production order: actual vs standard cost and variance (mfg_orders, migration 034)."
@@ -3165,10 +3165,10 @@
     },
     {
       "path": "app/Views/RptBase.cs",
-      "bytes": 73496,
-      "lines": 1706,
-      "sha256": "eab5cf8c89b6c50d9710102d18fefc032a67f3b818d677c7bbc15f65ef2b77c1",
-      "git_blob": "39016d16ab8a11ddb38f826e7e908a4c6d737771",
+      "bytes": 78748,
+      "lines": 1830,
+      "sha256": "16d8ff571692888e19975e38d8f635f08c4137cea4ce7ef1f5d355568ae4d8d7",
+      "git_blob": "728ca20d4279ef31d6461c466c70e021a197a9bd",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Base window for every report in ShouTech ERP. Each report is an independent window class (per product decision) that inherits this base and only supplies: - columns + filters - rows for the current filter values The base provides, uniformly"
@@ -3605,10 +3605,10 @@
     },
     {
       "path": "dba/mig/checksums.json",
-      "bytes": 142604,
-      "lines": 3182,
-      "sha256": "7395f1a581706071ad1869f8aa429c23e57dfc8f5b6e20a4b5fc64e10ee117a6",
-      "git_blob": "161bd0e7fb46c857987349f271ad9e1242837066",
+      "bytes": 143346,
+      "lines": 3198,
+      "sha256": "fc32da501b6db1c6ad0e8250ef4d43600a343be9220f84517ecb14181d2f1f26",
+      "git_blob": "61512b7553fd7835c2185999bb44cadd67913e56",
       "role": "Structured configuration, localization, or data",
       "area": "Canonical database definitions and forward-only migrations",
       "description": "Structured configuration, localization, or data"
@@ -3685,10 +3685,10 @@
     },
     {
       "path": "dba/mig/postgresql/sal_crm.sql",
-      "bytes": 89003,
-      "lines": 1372,
-      "sha256": "81b01d9e20864647bf1c29c6bbf98bf620c9893908d4e41119760af545361301",
-      "git_blob": "c2e8b192e77ddaa1d5f8e238e42a0e9e20d42ec2",
+      "bytes": 90517,
+      "lines": 1403,
+      "sha256": "2fd45e19aaf878cdb24e461f7e58ab810b4fa0470bce7bf4dceeacb544c44dc2",
+      "git_blob": "4ad5261bc2de5dfbb3958bc8282fd3f242939ad7",
       "role": "Database schema or migration SQL",
       "area": "Canonical database definitions and forward-only migrations",
       "description": "Database schema or migration SQL"
@@ -4454,6 +4454,26 @@
       "description": "Database schema or migration SQL"
     },
     {
+      "path": "dba/mig/source/203_last_sale_purchase_prices.postgresql.sql",
+      "bytes": 1197,
+      "lines": 30,
+      "sha256": "8bacf3ec476ef06345d992a0383af5d9d465f94d37f922cb60d323f5e3b4b1cf",
+      "git_blob": "9122c0e5e57e4d7152d04dae6a2089967c8ef3c3",
+      "role": "Database schema or migration SQL",
+      "area": "Canonical database definitions and forward-only migrations",
+      "description": "Database schema or migration SQL"
+    },
+    {
+      "path": "dba/mig/source/203_last_sale_purchase_prices.sqlite.sql",
+      "bytes": 1278,
+      "lines": 33,
+      "sha256": "4fd20964d42980b4308e40bbc93ae06ec9d8edeebe7cb31168aba5651dd55eb1",
+      "git_blob": "a3f3c57a51acb1d5829d3cf2d9accf75d1bded92",
+      "role": "Database schema or migration SQL",
+      "area": "Canonical database definitions and forward-only migrations",
+      "description": "Database schema or migration SQL"
+    },
+    {
       "path": "dba/mig/sqlite/acc.sql",
       "bytes": 133502,
       "lines": 1806,
@@ -4525,10 +4545,10 @@
     },
     {
       "path": "dba/mig/sqlite/sal_crm.sql",
-      "bytes": 107325,
-      "lines": 1753,
-      "sha256": "c8374371d6caa8b80ab92728389cfaf892242a7a1022111632b607020bbc6bd5",
-      "git_blob": "521f5b0a8e258ce80225003f331700beb035b162",
+      "bytes": 108920,
+      "lines": 1787,
+      "sha256": "4cb54d91d285c17ab985ff4b489d8c2781765231901764f90417a4617949ee35",
+      "git_blob": "e1c32583e91e6a1cf5eff5cee284437720350f0b",
       "role": "Database schema or migration SQL",
       "area": "Canonical database definitions and forward-only migrations",
       "description": "Database schema or migration SQL"
@@ -5025,10 +5045,10 @@
     },
     {
       "path": "docs/CUSTOMER_PRICE_2026-12-24.md",
-      "bytes": 6508,
+      "bytes": 6589,
       "lines": 96,
-      "sha256": "bbc67e5ea3d5bb39b988e0b6e20f4228375be356a0ab2c2524b49d45e1f60388",
-      "git_blob": "b5a89afcef0df3e57ce92b26d43453b5027376c5",
+      "sha256": "d0f16c2306408f9085b3a194ceb23b8cd770a218fa0e322d9853f6fb1edfb275",
+      "git_blob": "409f843ec6c36c6456eddecebef44a2be57ea023",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: Customer price model + price-type trim (Man 2026-12-24)"
@@ -5255,10 +5275,10 @@
     },
     {
       "path": "docs/FILE_DEPENDENCIES.json",
-      "bytes": 881707,
-      "lines": 20293,
-      "sha256": "8b7754b42104de334891477092abfccad9049b14c67f23c96136d90711ce50f0",
-      "git_blob": "e956c7cc6a680f7da0fd577adc2b47cf259e780a",
+      "bytes": 886351,
+      "lines": 20401,
+      "sha256": "e207a369c084722cd490baaa9bb313162a040e6cad03698d357c985a171b079f",
+      "git_blob": "d63d5e1412159fb028ddab5ad46cb0fb2437f506",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -5267,28 +5287,28 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2664,
       "lines": 59,
-      "sha256": "6afa8ff30f2307d2004523936aaa4249719d9265f5580d1548bc41e9000a75c3",
-      "git_blob": "d98e3c4a670bafc0bfaa930b566a4bddbd9320a3",
+      "sha256": "3c921f480dc6081bf1cff534187b2b515e79238a886be750299af423c3905451",
+      "git_blob": "47e717f0d85c1600d5cd777a1fcbf3abd1ec47bd",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
     },
     {
       "path": "docs/FILE_INDEX.md",
-      "bytes": 305613,
-      "lines": 1166,
-      "sha256": "7aa5892981b29c460df5d0f9cca83d97162a524c2138ff739af88737fcb44084",
-      "git_blob": "76d85ca312349cad1e782920f3e4070b0694cae8",
+      "bytes": 307024,
+      "lines": 1172,
+      "sha256": "bb8e6b5239cb5e0c7cb51d64d79b9d063abbcd4817e1e9a8d366e9be963cba22",
+      "git_blob": "f627c06656f3dd55525bd1f43a07ebe29eb164b4",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
     },
     {
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
-      "bytes": 468357,
-      "lines": 15131,
-      "sha256": "3b03e4ac8cd3b700caafc0229aa2788ec123d60b0e916bb8595e7c295c7c997f",
-      "git_blob": "79088754f60dc45995558cd6b8cccfae5fe10409",
+      "bytes": 468491,
+      "lines": 15135,
+      "sha256": "0f211e353baf19e9bcd09b365011cd55b207b1c0f02f667883ebc111ed50c9be",
+      "git_blob": "7dbd83cdc6dba7f20e1735c370f162a0e872751d",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -8225,10 +8245,10 @@
     },
     {
       "path": "src/Infra/SalesPricing.cs",
-      "bytes": 64176,
-      "lines": 1284,
-      "sha256": "ecdba1b81066a1f58fd37fb52d6b406e6784959ff283af731eef5f73a088c8e8",
-      "git_blob": "89a6dc1fba34c2ce23b185375bc87517e7ba8987",
+      "bytes": 65832,
+      "lines": 1316,
+      "sha256": "eb4960e025c1bb2530246384084bbce1482ba42e9fb72881d24946e8fb43d877",
+      "git_blob": "13983ed16ad37dc662426ff8efcef70f14ec60e2",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Database providers and infrastructure adapters",
       "description": "Contract-price hook (W7a step a). Since W7c the contracts module supplies (ContractRepository.cs), which reads the agreed contract lines; remains for callers that explicitly opt out. The resolver's order does not change."
@@ -8555,10 +8575,10 @@
     },
     {
       "path": "tests/Kern.Tests/CustPriceT.cs",
-      "bytes": 12631,
-      "lines": 231,
-      "sha256": "03e2523899c7be3575b223bef65a4f53dbf3f0b79da13765aedc5979fb7e226e",
-      "git_blob": "12151398171cc18c1143a169186670b61ea2022a",
+      "bytes": 12696,
+      "lines": 233,
+      "sha256": "c54ce0c84da6d4c8c27c7ecb64f50435bf7f0c60cc56ff5e81425cd009ad1184",
+      "git_blob": "d0af2d366eaf14fadcaed9fec8733558550641ce",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Customer price model (Man 2026-12-24): recorded from the posted invoice when the customer pays a price different from the sale price, never typed; nine price types + stored last purchase; the Information window carries the comprehensive she"
@@ -8665,10 +8685,10 @@
     },
     {
       "path": "tests/Kern.Tests/FamT.cs",
-      "bytes": 25684,
-      "lines": 502,
-      "sha256": "f2759c89a9cbd84d98238204e671765891646d59fcb9711176e087f5167679dd",
-      "git_blob": "edfe6cc771e89ba84eb085cc0dcf420aa20d8c86",
+      "bytes": 29515,
+      "lines": 576,
+      "sha256": "438ff17d6c3a6c1bc3d82bb759a038db0a2abda14ecd494b469a72cccdcb5ff0",
+      "git_blob": "f47b032e1e092ae8f843cae8c5b4f2ba4abbd9aa",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Window-family uniformity guards (docs/FAMILY_CONSISTENCY.md): report windows inherit the family Silver tint from RptBase with no per-report override, and the voucher entry windows declare their essential purpose verbs so overflow never buri"
@@ -8965,10 +8985,10 @@
     },
     {
       "path": "tests/Kern.Tests/MtCdTt.cs",
-      "bytes": 19893,
-      "lines": 466,
-      "sha256": "705cf55f918c7189c4fbfa4cf5f2e81c6186b936510a5a41e4a44e2f9e39f536",
-      "git_blob": "d93a97b8b4792bf431ecfe5e6aeb84c4281ac134",
+      "bytes": 19804,
+      "lines": 464,
+      "sha256": "a3df2a7b8ba2c5b3e9da1e1f111d73ac9e8952cb066113e51edbaace42514d43",
+      "git_blob": "ff47dfd0b4aea59b67b8a7d07fe5fcb9ecd36ec6",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Item-card persistence round-trip facts (owner audit, 2026-11-17): every field the card collects must come back from MatRepo.LoadById unchanged, and one item's child rows (specifications, extra barcodes, price lines, suppliers) must never bl"
@@ -9105,10 +9125,10 @@
     },
     {
       "path": "tests/Kern.Tests/PgSqlT.cs",
-      "bytes": 24389,
+      "bytes": 24319,
       "lines": 322,
-      "sha256": "206d73522fe67a08e7ab185e8e423c1c2effa3a73f884c3f7498c3c8ccf7f3fd",
-      "git_blob": "cea907f69aa37705e088cb25e26a11eced43f1ad",
+      "sha256": "cd69fba47b297d10d4fb124651493a303320316d25e1fd66143d89f905ce2abc",
+      "git_blob": "aac674e8a33a4c27bd123aeaeb300d3d98d60fa5",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "PostgreSQL flag-type guard (shared-critical audit 2026-12-23): on PostgreSQL most flag columns are BOOLEAN, but a legacy set (sales/purchase documents, warehouses, item classes/groups, customers, suppliers, ...) keeps INTEGER flags, while S"
@@ -9395,10 +9415,10 @@
     },
     {
       "path": "tests/Kern.Tests/SalPsT.cs",
-      "bytes": 93093,
-      "lines": 1717,
-      "sha256": "6f47b4fe94d87c59b97426020d9185c4a2363d6cf16618d1b18c6e9583d4c445",
-      "git_blob": "00f7a0b8d043645a918654833fcb1dbf0fe0e0aa",
+      "bytes": 93241,
+      "lines": 1719,
+      "sha256": "13d7710aff34c530c04aed94a3bc73b5d2b734e9c86cda5bd81d32b62493e58b",
+      "git_blob": "8c2bd77a30171864b83cfefcac2affd03fae6ebf",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Posting side-effect tests (issue #7): DLV posts stock movements and balances, SAL posts the customer party ledger, QUO/SO posts have no side effects."
@@ -11616,6 +11636,10 @@
       "dba/mig/source/199_drop_unit_usage_customer_price.sqlite.sql",
       "dba/mig/source/200_customer_price_history.postgresql.sql",
       "dba/mig/source/200_customer_price_history.sqlite.sql",
+      "dba/mig/source/201_line_audit_mark.postgresql.sql",
+      "dba/mig/source/201_line_audit_mark.sqlite.sql",
+      "dba/mig/source/202_unit_default_use.postgresql.sql",
+      "dba/mig/source/202_unit_default_use.sqlite.sql",
       "dba/mig/sqlite/acc.sql",
       "dba/mig/sqlite/card.sql",
       "dba/mig/sqlite/hr.sql",
@@ -11772,6 +11796,7 @@
       "docs/ribbon_census.tsv",
       "docs/RIBBON_COMPLETION_INVENTORY.md",
       "docs/RIBBON_WINDOW_CHECK.md",
+      "docs/ROW_NUMBERS_2026-12-24.md",
       "docs/rtl_audit.tsv",
       "docs/RTL_MIRROR_AUDIT.md",
       "docs/SALE_PHASE_2026-12-09.md",
@@ -12092,6 +12117,7 @@
       "tests/Kern.Tests/RbcPmT.cs",
       "tests/Kern.Tests/ReplT.cs",
       "tests/Kern.Tests/RowFillT.cs",
+      "tests/Kern.Tests/RowNumT.cs",
       "tests/Kern.Tests/RptCatT.cs",
       "tests/Kern.Tests/RptDesT.cs",
       "tests/Kern.Tests/RptFrmT.cs",
@@ -12677,6 +12703,10 @@
       "dba/mig/source/199_drop_unit_usage_customer_price.sqlite.sql",
       "dba/mig/source/200_customer_price_history.postgresql.sql",
       "dba/mig/source/200_customer_price_history.sqlite.sql",
+      "dba/mig/source/201_line_audit_mark.postgresql.sql",
+      "dba/mig/source/201_line_audit_mark.sqlite.sql",
+      "dba/mig/source/202_unit_default_use.postgresql.sql",
+      "dba/mig/source/202_unit_default_use.sqlite.sql",
       "dba/mig/sqlite/acc.sql",
       "dba/mig/sqlite/card.sql",
       "dba/mig/sqlite/hr.sql",
@@ -12833,6 +12863,7 @@
       "docs/ribbon_census.tsv",
       "docs/RIBBON_COMPLETION_INVENTORY.md",
       "docs/RIBBON_WINDOW_CHECK.md",
+      "docs/ROW_NUMBERS_2026-12-24.md",
       "docs/rtl_audit.tsv",
       "docs/RTL_MIRROR_AUDIT.md",
       "docs/SALE_PHASE_2026-12-09.md",
@@ -13153,6 +13184,7 @@
       "tests/Kern.Tests/RbcPmT.cs",
       "tests/Kern.Tests/ReplT.cs",
       "tests/Kern.Tests/RowFillT.cs",
+      "tests/Kern.Tests/RowNumT.cs",
       "tests/Kern.Tests/RptCatT.cs",
       "tests/Kern.Tests/RptDesT.cs",
       "tests/Kern.Tests/RptFrmT.cs",
@@ -17105,6 +17137,22 @@
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md"
     ],
+    "dba/mig/source/201_line_audit_mark.postgresql.sql": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md"
+    ],
+    "dba/mig/source/201_line_audit_mark.sqlite.sql": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md"
+    ],
+    "dba/mig/source/202_unit_default_use.postgresql.sql": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md"
+    ],
+    "dba/mig/source/202_unit_default_use.sqlite.sql": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md"
+    ],
     "dba/mig/sqlite/acc.sql": [
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md"
@@ -17912,6 +17960,8 @@
       "docs/FILE_INDEX.md"
     ],
     "docs/ROW_NUMBERS_2026-12-24.md": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md",
       "tests/Kern.Tests/RowNumT.cs"
     ],
     "docs/RTL_MIRROR_AUDIT.md": [
@@ -19710,6 +19760,8 @@
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "tests/Kern.Tests/RowNumT.cs": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md",
       "docs/ROW_NUMBERS_2026-12-24.md"
     ],
     "tests/Kern.Tests/RptCatT.cs": [
