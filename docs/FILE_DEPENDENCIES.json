@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "39bd0ad52825b215a02d0f4ba633d87e237cbba3",
+  "generated_from_commit": "8955dacfacd1f74b51b5c449f5b3bdf6aefdc3e1",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -3165,10 +3165,10 @@
     },
     {
       "path": "app/Views/RptBase.cs",
-      "bytes": 78748,
+      "bytes": 78719,
       "lines": 1830,
-      "sha256": "16d8ff571692888e19975e38d8f635f08c4137cea4ce7ef1f5d355568ae4d8d7",
-      "git_blob": "728ca20d4279ef31d6461c466c70e021a197a9bd",
+      "sha256": "aa99677bb4c0b7174c25d3bc480768e3781d31628266bcdfc6862902e98e0273",
+      "git_blob": "ba2af24528c262fe915ffa539ff13dae4ad1e433",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Base window for every report in ShouTech ERP. Each report is an independent window class (per product decision) that inherits this base and only supplies: - columns + filters - rows for the current filter values The base provides, uniformly"
@@ -5275,10 +5275,10 @@
     },
     {
       "path": "docs/FILE_DEPENDENCIES.json",
-      "bytes": 886351,
-      "lines": 20401,
-      "sha256": "e207a369c084722cd490baaa9bb313162a040e6cad03698d357c985a171b079f",
-      "git_blob": "d63d5e1412159fb028ddab5ad46cb0fb2437f506",
+      "bytes": 888573,
+      "lines": 20453,
+      "sha256": "d752f4a26dcc447342666ecbcb61e9837522d7d27e6a6e6d5ac140b91ab56119",
+      "git_blob": "e45f9f96a0168d301b3dc0be703ae119852201ac",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -5287,18 +5287,18 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2664,
       "lines": 59,
-      "sha256": "3c921f480dc6081bf1cff534187b2b515e79238a886be750299af423c3905451",
-      "git_blob": "47e717f0d85c1600d5cd777a1fcbf3abd1ec47bd",
+      "sha256": "35c2648050cec678fdecdc3a9e0b4136f7d1f3dfc5180b2172db3432563861de",
+      "git_blob": "d614e3fad52600248b0bb491c3c172eeb73d2711",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
     },
     {
       "path": "docs/FILE_INDEX.md",
-      "bytes": 307024,
-      "lines": 1172,
-      "sha256": "bb8e6b5239cb5e0c7cb51d64d79b9d063abbcd4817e1e9a8d366e9be963cba22",
-      "git_blob": "f627c06656f3dd55525bd1f43a07ebe29eb164b4",
+      "bytes": 307444,
+      "lines": 1174,
+      "sha256": "56268eaf3f22064c8108a3d7343c0f936027c7d47c377426870b28829ba01f49",
+      "git_blob": "d265f42a61c13a4f8814b7d8a30412f1cb593393",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
@@ -5307,8 +5307,8 @@
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "bytes": 468491,
       "lines": 15135,
-      "sha256": "0f211e353baf19e9bcd09b365011cd55b207b1c0f02f667883ebc111ed50c9be",
-      "git_blob": "7dbd83cdc6dba7f20e1735c370f162a0e872751d",
+      "sha256": "4c1717b5739fd8b33bec67cccf27bab0c5a3c13c4d5a2f9f671efe2bb89821a1",
+      "git_blob": "42fa4adacdcbb67b6b27a510936e3795b98d1188",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -9095,10 +9095,10 @@
     },
     {
       "path": "tests/Kern.Tests/PerfBudgetT.cs",
-      "bytes": 14904,
-      "lines": 291,
-      "sha256": "69e5b144a83bf719c06c2933b66b538018f63b8c18391f21db5131fe9177e6ae",
-      "git_blob": "1ccc11b34ad59966426fe94476c201eea288aff2",
+      "bytes": 15024,
+      "lines": 293,
+      "sha256": "432a73814fe461f9788ff6fe7c870ef87fabd0a398ca702596400f02615b2051",
+      "git_blob": "02d811f34ed93a072d3aedea80d8b7f0e58bae07",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Performance budgets (owner regression 2026-12-16: build 524 s, startup 109 s after the Dec-16 central-grid/ms-form merges). These guards make the regression class impossible to reintroduce silently: file/XAML counts are capped, the startup "
@@ -11640,6 +11640,8 @@
       "dba/mig/source/201_line_audit_mark.sqlite.sql",
       "dba/mig/source/202_unit_default_use.postgresql.sql",
       "dba/mig/source/202_unit_default_use.sqlite.sql",
+      "dba/mig/source/203_last_sale_purchase_prices.postgresql.sql",
+      "dba/mig/source/203_last_sale_purchase_prices.sqlite.sql",
       "dba/mig/sqlite/acc.sql",
       "dba/mig/sqlite/card.sql",
       "dba/mig/sqlite/hr.sql",
@@ -12707,6 +12709,8 @@
       "dba/mig/source/201_line_audit_mark.sqlite.sql",
       "dba/mig/source/202_unit_default_use.postgresql.sql",
       "dba/mig/source/202_unit_default_use.sqlite.sql",
+      "dba/mig/source/203_last_sale_purchase_prices.postgresql.sql",
+      "dba/mig/source/203_last_sale_purchase_prices.sqlite.sql",
       "dba/mig/sqlite/acc.sql",
       "dba/mig/sqlite/card.sql",
       "dba/mig/sqlite/hr.sql",
@@ -17150,6 +17154,14 @@
       "docs/FILE_INDEX.md"
     ],
     "dba/mig/source/202_unit_default_use.sqlite.sql": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md"
+    ],
+    "dba/mig/source/203_last_sale_purchase_prices.postgresql.sql": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md"
+    ],
+    "dba/mig/source/203_last_sale_purchase_prices.sqlite.sql": [
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md"
     ],
