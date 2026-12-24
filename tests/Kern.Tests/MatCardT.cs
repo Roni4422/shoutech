@@ -548,7 +548,8 @@ public sealed class MatCardT
         var xaml = Read("app", "Views", "MatCard.xaml");
         Assert.Contains("BtnTableProps", xaml, StringComparison.Ordinal);
         Assert.Contains("PriceHalfWholesale", xaml, StringComparison.Ordinal);
-        Assert.Contains("PriceCustomer", xaml, StringComparison.Ordinal);
+        Assert.DoesNotContain("PriceCustomer", xaml, StringComparison.Ordinal);
+        Assert.DoesNotContain("GridUsage", xaml, StringComparison.Ordinal);
         var code = Read("app", "Views", "MatCard.xaml.cs");
         Assert.Contains("ColChsWin", code, StringComparison.Ordinal);
         Assert.Contains("WinPref.SaveReportColumns(UnitColumnScope()", code, StringComparison.Ordinal);

@@ -2411,14 +2411,12 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
         PickInvoiceUnit(line);
     }
 
-    // applyUsagePriority: a item just entered on the line
-    // takes its side-marked unit as the default (owner
-    // 2026-12-17: usage is priority, not exclusion — every unit
-    // stays in the options and the user can change it). Loading
-    // a saved document or reopening the unit picker keeps the
-    // unit already on the line.
+    // applyDefaultUnit: a freshly entered item takes the
+    // document-side sales/purchase unit (else default unit);
+    // every unit stays in the options. Loading a saved
+    // document keeps the unit already on the line.
     private void LoadLineUnitOptions(LineVm line, MatRepo.MatRec? item = null,
-        bool applyUsagePriority = false)
+        bool applyDefaultUnit = false)
     {
         item ??= line.ItemId is > 0 ? MatRepo.LoadById(line.ItemId.Value) : null;
         line.UnitOptions.Clear();
@@ -2449,35 +2447,31 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
             : WarnGate.UnitEquivalent(item.Id, currentUnit);
         if (currentFactor <= 0) currentFactor = 1m;
 
-        // Unit usage (owner 2026-12-17): priority, not exclusion.
-        // ALL units are offered on both sides; the side-marked
-        // unit (Sale on a sales invoice, Purchase on a purchase
-        // invoice) is only the default for a freshly entered
-        // item, and the user can change it to any other unit.
-        var units = new List<(string? Name, decimal Factor, string? Barcode, MatUnitRow? Row, string? Usage)>();
+        // ALL units are offered on both sides.
+        var units = new List<(string? Name, decimal Factor, string? Barcode, MatUnitRow? Row)>();
         foreach (var row in ReadItemUnitRows(item))
-            units.Add((row.UnitName, row.Factor ?? 0m, row.Barcode, row, row.Usage));
+            units.Add((row.UnitName, row.Factor ?? 0m, row.Barcode, row));
 
         // Keep legacy columns as a fallback for older cards whose units_json
         // has not been populated yet. JSON rows are added first so their
         // unit-specific factor, barcode and prices remain authoritative.
-        units.Add((item.Unit1, item.Unit1Factor, item.Unit1Barcode, null, item.Unit1Usage));
-        units.Add((item.Unit2, item.Unit2Factor, item.Unit2Barcode, null, item.Unit2Usage));
-        units.Add((item.Unit3, item.Unit3Factor, item.Unit3Barcode, null, item.Unit3Usage));
-        units.Add((item.Unit4, item.Unit4Factor, item.Unit4Barcode, null, item.Unit4Usage));
-        units.Add((item.Unit5, item.Unit5Factor, item.Unit5Barcode, null, item.Unit5Usage));
+        units.Add((item.Unit1, item.Unit1Factor, item.Unit1Barcode, null));
+        units.Add((item.Unit2, item.Unit2Factor, item.Unit2Barcode, null));
+        units.Add((item.Unit3, item.Unit3Factor, item.Unit3Barcode, null));
+        units.Add((item.Unit4, item.Unit4Factor, item.Unit4Barcode, null));
+        units.Add((item.Unit5, item.Unit5Factor, item.Unit5Barcode, null));
 
         var preferredUnit = _doc.IsSalesSide ? item.SalesUnit : item.PurchaseUnit;
         if (!string.IsNullOrWhiteSpace(preferredUnit)
             && units.Any(u => string.Equals(u.Name?.Trim(), preferredUnit.Trim(),
                 StringComparison.OrdinalIgnoreCase)))
-            units.Add((preferredUnit, 0m, null, null, null));
+            units.Add((preferredUnit, 0m, null, null));
         if (!string.IsNullOrWhiteSpace(item.DefaultUnit)
             && units.Any(u => string.Equals(u.Name?.Trim(), item.DefaultUnit.Trim(),
                 StringComparison.OrdinalIgnoreCase)))
-            units.Add((item.DefaultUnit, 0m, null, null, null));
+            units.Add((item.DefaultUnit, 0m, null, null));
         if (!string.IsNullOrWhiteSpace(currentUnit))
-            units.Add((currentUnit, 0m, line.BarcodeText, null, null));
+            units.Add((currentUnit, 0m, line.BarcodeText, null));
 
         var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         foreach (var source in units)
@@ -2516,28 +2510,17 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
         }
 
         // Default selection: a freshly entered item takes the
-        // usage-priority unit for this side when any unit carries
-        // an explicit mark; otherwise (and always when loading a
-        // saved line) the current unit wins, then the
-        // document-side preferred unit, then the first unit.
+        // document-side preferred unit, then the default unit;
+        // loading a saved line keeps its current unit first.
         InvoiceUnitOption? selected = null;
-        if (applyUsagePriority)
+        if (applyDefaultUnit)
         {
-            var priorityRows = units
-                .Where(u => !string.IsNullOrWhiteSpace(u.Name))
-                .GroupBy(u => u.Name!.Trim(), StringComparer.OrdinalIgnoreCase)
-                .Select(g => g.First())
-                .Select(u => new MatUnitRow
-                {
-                    UnitName = u.Name!.Trim(),
-                    Usage = u.Usage ?? string.Empty
-                })
-                .ToList();
-            var priority = MatUnitRow.Preferred(priorityRows, _doc.IsSalesSide);
-            if (priority is not null)
-                selected = line.UnitOptions.FirstOrDefault(item =>
-                    string.Equals(item.Unit, priority.UnitName,
-                        StringComparison.OrdinalIgnoreCase));
+            selected = line.UnitOptions.FirstOrDefault(option =>
+                string.Equals(option.Unit, preferredUnit,
+                    StringComparison.OrdinalIgnoreCase));
+            selected ??= line.UnitOptions.FirstOrDefault(option =>
+                string.Equals(option.Unit, item.DefaultUnit,
+                    StringComparison.OrdinalIgnoreCase));
         }
         selected ??= line.UnitOptions.FirstOrDefault(item =>
             string.Equals(item.Unit, currentUnit, StringComparison.OrdinalIgnoreCase));
@@ -2552,14 +2535,14 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
             ApplyUnitMetadata(line, selected);
 
             // Purchase invoices can use the unit-specific purchase
-            // price immediately — including when the usage-priority
+            // price immediately — including when the default-unit
             // default replaced the auto-filled unit, whose price
             // was scaled/specific for the selected unit above.
             // Sales pricing remains with the party price resolver,
             // which has customer and contract priority.
             if (!_doc.IsSalesSide && selected.Price > 0
                 && (currentPrice <= 0
-                    || (applyUsagePriority
+                    || (applyDefaultUnit
                         && !string.Equals(selected.Unit, currentUnit,
                             StringComparison.OrdinalIgnoreCase))))
                 line.UnitPriceText = selected.Price.ToString("0.####", CultureInfo.InvariantCulture);
@@ -2836,7 +2819,7 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
                     line.ItemCode = item.Code;
                     line.Description = item.Name;
                     line.LastItemText = item.Name;
-                    LoadLineUnitOptions(line, item, applyUsagePriority: true);
+                    LoadLineUnitOptions(line, item, applyDefaultUnit: true);
                 }
                 line.NotifyTotals();
                 WarnDirty = true;
@@ -4441,7 +4424,7 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
         if (match is not null)
             FillLineFromMatch(line, match, item);
         else
-            LoadLineUnitOptions(line, item, applyUsagePriority: true);
+            LoadLineUnitOptions(line, item, applyDefaultUnit: true);
     }
 
     // Central invoice rule (all invoice types share this window):
@@ -4495,7 +4478,7 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
         line.ItemCode = pick.Code;
         line.Description = pick.DisplayName;
         line.LastItemText = pick.DisplayName;
-        LoadLineUnitOptions(line, MatRepo.LoadById(pick.Id), applyUsagePriority: true);
+        LoadLineUnitOptions(line, MatRepo.LoadById(pick.Id), applyDefaultUnit: true);
     }
 
     private void FillLineFromMatch(LineVm line, TaxSvc.ItemMatch match, MatRepo.MatRec? item = null)
@@ -4541,7 +4524,7 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
         // Fresh item entry: the side-marked unit is the
         // default (usage priority), overriding the match's
         // default_unit; the user can still change it.
-        LoadLineUnitOptions(line, item, applyUsagePriority: true);
+        LoadLineUnitOptions(line, item, applyDefaultUnit: true);
     }
 
     private void PickItem()

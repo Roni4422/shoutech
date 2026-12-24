@@ -1602,33 +1602,6 @@
 
                                     </DataGridTextColumn>
 
-                                    <!-- Last column (Phenix model, owner
-                                         2026-12-17): per-row unit usage —
-                                         Sale, Purchase, Sale+Purchase or
-                                         empty; controls where the unit
-                                         appears (sales/POS vs purchase). -->
-                                    <DataGridTemplateColumn Width="130">
-                                        <DataGridTemplateColumn.Header>
-                                            <TextBlock Text="Usage"
-                                                       loc:LocProps.Key="MatCard.GridUsage"/>
-                                        </DataGridTemplateColumn.Header>
-                                        <DataGridTemplateColumn.CellTemplate>
-                                            <DataTemplate>
-                                                <ComboBox ItemsSource="{Binding UsageOptions}"
-                                                          DisplayMemberPath="Display"
-                                                          SelectedValuePath="Key"
-                                                          SelectedValue="{Binding Usage, UpdateSourceTrigger=PropertyChanged}"/>
-                                            </DataTemplate>
-                                        </DataGridTemplateColumn.CellTemplate>
-                                        <DataGridTemplateColumn.CellEditingTemplate>
-                                            <DataTemplate>
-                                                <ComboBox ItemsSource="{Binding UsageOptions}"
-                                                          DisplayMemberPath="Display"
-                                                          SelectedValuePath="Key"
-                                                          SelectedValue="{Binding Usage, UpdateSourceTrigger=PropertyChanged}"/>
-                                            </DataTemplate>
-                                        </DataGridTemplateColumn.CellEditingTemplate>
-                                    </DataGridTemplateColumn>
 
                                 
                                     <DataGridTextColumn
@@ -1641,15 +1614,6 @@
                                         </DataGridTextColumn.Header>
                                     </DataGridTextColumn>
 
-                                    <DataGridTextColumn
-                                        Binding="{Binding PriceCustomer, UpdateSourceTrigger=PropertyChanged, ConverterCulture=en-US}"
-                                        Width="100"
-                                        ElementStyle="{StaticResource UnitNumberTextStyle}"
-                                        EditingElementStyle="{StaticResource UnitNumberEditStyle}">
-                                        <DataGridTextColumn.Header>
-                                            <TextBlock Text="Customer" loc:LocProps.Key="MatCard.GridCustomer"/>
-                                        </DataGridTextColumn.Header>
-                                    </DataGridTextColumn>
 
                                 </DataGrid.Columns>
 

@@ -1567,6 +1567,14 @@
       ],
       "content": "B2FA5EDA0F8076BE7A65CA4F0FEA71C2F9E103C83E57D6E974AE5AC7F31DC438",
       "id": "198_passcode_login_throttle.sql"
+    },
+    "199_drop_unit_usage_customer_price.sql": {
+      "accepted": [
+        "3503067002F60F8282142C3811DC88CDB99136840697BD302F53542121896690",
+        "648F69E9E54E69FE6AFEE1B2B109FB3980FAD79D85C08A1FE11071EB402EF709"
+      ],
+      "content": "648F69E9E54E69FE6AFEE1B2B109FB3980FAD79D85C08A1FE11071EB402EF709",
+      "id": "199_drop_unit_usage_customer_price.sql"
     }
   },
   "sqlite": {
@@ -3113,6 +3121,14 @@
       ],
       "content": "B2FA5EDA0F8076BE7A65CA4F0FEA71C2F9E103C83E57D6E974AE5AC7F31DC438",
       "id": "198_passcode_login_throttle.sql"
+    },
+    "199_drop_unit_usage_customer_price.sql": {
+      "accepted": [
+        "9DC328A09905EA564079929A983B93A8BEC36B5C0DB8FF0831B62368271FF82C",
+        "A8C79116D79948EE19A5096197DB764BA4156473FF11E8EC1980FD049A2E2E49"
+      ],
+      "content": "9DC328A09905EA564079929A983B93A8BEC36B5C0DB8FF0831B62368271FF82C",
+      "id": "199_drop_unit_usage_customer_price.sql"
     }
   }
 }

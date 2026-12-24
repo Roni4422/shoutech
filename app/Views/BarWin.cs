@@ -413,19 +413,14 @@ public sealed class BarWin : BaseWin
         return column;
     }
 
-    // Unit usage is priority, not exclusion (owner 2026-12-17):
-    // every unit and its barcode stays a choice in the print
-    // table; the Sale-marked unit is only the row's default.
-    // Units beyond the legacy five come from units_json with
-    // their usage.
     // Item units are UNLIMITED (owner 2026-12-18): every unit
     // in units_json is a choice with its own barcode and price;
     // the legacy five columns are only the fallback for cards
     // saved before units_json existed.
-    private static List<(string Unit, string Barcode, string Usage, decimal? Price)>
+    private static List<(string Unit, string Barcode, decimal? Price)>
         UnitBarcodes(MatRepo.MatRec m)
     {
-        var rows = new List<(string, string, string, decimal?)>();
+        var rows = new List<(string, string, decimal?)>();
         if (!string.IsNullOrWhiteSpace(m.UnitsJson))
         {
             try
@@ -435,7 +430,7 @@ public sealed class BarWin : BaseWin
                 rows.AddRange(saved
                     .Where(u => !string.IsNullOrWhiteSpace(u.UnitName))
                     .Select(u => (u.UnitName.Trim(),
-                        (u.Barcode ?? string.Empty).Trim(), u.Usage,
+                        (u.Barcode ?? string.Empty).Trim(),
                         u.PriceSale ?? u.PriceRetail)));
             }
             catch (System.Text.Json.JsonException ex)
@@ -446,20 +441,20 @@ public sealed class BarWin : BaseWin
         if (rows.Count == 0)
             rows.AddRange(new[]
             {
-                (m.Unit1, m.Unit1Barcode, m.Unit1Usage),
-                (m.Unit2, m.Unit2Barcode, m.Unit2Usage),
-                (m.Unit3, m.Unit3Barcode, m.Unit3Usage),
-                (m.Unit4, m.Unit4Barcode, m.Unit4Usage),
-                (m.Unit5, m.Unit5Barcode, m.Unit5Usage)
+                (m.Unit1, m.Unit1Barcode),
+                (m.Unit2, m.Unit2Barcode),
+                (m.Unit3, m.Unit3Barcode),
+                (m.Unit4, m.Unit4Barcode),
+                (m.Unit5, m.Unit5Barcode)
             }
             .Where(u => !string.IsNullOrWhiteSpace(u.Item1))
             .Select(u => (u.Item1!.Trim(), (u.Item2 ?? string.Empty).Trim(),
-                u.Item3 ?? string.Empty, (decimal?)null)));
+                (decimal?)null)));
         return rows;
     }
 
     // Search finds a item by any unit barcode; the row then
-    // defaults to the Sale-priority unit, changeable to any unit.
+    // defaults to the sales/default unit, changeable to any unit.
     private static bool AnyBarcode(MatRepo.MatRec m, string query) =>
         UnitBarcodes(m).Select(u => u.Barcode)
             .Concat(new[] { m.Gtin ?? string.Empty })
@@ -507,15 +502,9 @@ public sealed class BarWin : BaseWin
         row.Code = m.Code;
         row.Name = m.Name;
         row.Units = units.Select(u => u.Unit).Distinct().ToList();
-        // Default unit: Sale-usage priority first, then the
-        // card's sales/default unit; every unit stays choosable.
-        var usagePreferred = MatUnitRow.Preferred(
-            units.Select(u => new MatUnitRow
-            {
-                UnitName = u.Unit,
-                Usage = u.Usage
-            }), salesSide: true)?.UnitName;
-        var preferred = new[] { usagePreferred, m.SalesUnit, m.DefaultUnit }
+        // Default unit: the card sales/default unit;
+        // every unit stays choosable.
+        var preferred = new[] { m.SalesUnit, m.DefaultUnit }
             .FirstOrDefault(u => !string.IsNullOrWhiteSpace(u)
                 && row.Units.Contains(u.Trim()));
         row.Unit = preferred?.Trim() ?? row.Units.FirstOrDefault() ?? string.Empty;

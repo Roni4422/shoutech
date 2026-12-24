@@ -562,12 +562,12 @@ public static class DataExportSvc
     }
 
     /// <summary>Dynamic unlimited-unit export fields:
-    /// unit{n}, unit{n}_factor, unit{n}_barcode, unit{n}_usage,
+    /// unit{n}, unit{n}_factor, unit{n}_barcode,
     /// unit{n}_price_sale for any n (English headers; all-empty
     /// columns are omitted by the generic pass below).</summary>
     internal static bool IsDynamicUnitField(string field)
         => Regex.IsMatch(field,
-            @"^unit[1-9][0-9]*(_factor|_barcode|_usage|_price_sale|_price_purchase|_price_half_wholesale|_price_wholesale|_price_customer|_price_retail)?$",
+            @"^unit[1-9][0-9]*(_factor|_barcode|_price_sale|_price_purchase|_price_half_wholesale|_price_wholesale|_price_retail)?$",
             RegexOptions.IgnoreCase);
 
     private static (RptCol[] Columns, List<IReadOnlyDictionary<string, object?>> Rows)
@@ -629,7 +629,6 @@ public static class DataExportSvc
                         ["UnitName"] = name,
                         ["Factor"] = Cell(row, $"unit{n}_factor"),
                         ["Barcode"] = Cell(row, $"unit{n}_barcode"),
-                        ["Usage"] = Cell(row, $"unit{n}_usage")
                     });
                 }
             return units;
@@ -642,11 +641,9 @@ public static class DataExportSvc
             dynamicFields.Add(($"unit{n}", RptColType.Text, "UnitName"));
             dynamicFields.Add(($"unit{n}_factor", RptColType.FractionalNumber, "Factor"));
             dynamicFields.Add(($"unit{n}_barcode", RptColType.Text, "Barcode"));
-            dynamicFields.Add(($"unit{n}_usage", RptColType.Text, "Usage"));
             dynamicFields.Add(($"unit{n}_price_sale", RptColType.Money, "PriceSale"));
             dynamicFields.Add(($"unit{n}_price_purchase", RptColType.Money, "PricePurchase"));
             dynamicFields.Add(($"unit{n}_price_half_wholesale", RptColType.Money, "PriceHalfWholesale"));
-            dynamicFields.Add(($"unit{n}_price_customer", RptColType.Money, "PriceCustomer"));
             dynamicFields.Add(($"unit{n}_price_wholesale", RptColType.Money, "PriceWholesale"));
             dynamicFields.Add(($"unit{n}_price_retail", RptColType.Money, "PriceRetail"));
         }
@@ -654,7 +651,7 @@ public static class DataExportSvc
         var kept = columns
             .Where(c => !c.HeaderTextKey.Equals("units_json", StringComparison.OrdinalIgnoreCase) &&
                         !Regex.IsMatch(c.HeaderTextKey,
-                            @"^unit[1-5](_factor|_barcode|_usage)?$",
+                            @"^unit[1-5](_factor|_barcode)?$",
                             RegexOptions.IgnoreCase))
             .ToList();
         var insertAt = kept.FindIndex(c =>
@@ -1695,11 +1692,9 @@ public static class DataExportSvc
                 ["UnitName"] = name,
                 ["Factor"] = Number($"unit{n}_factor"),
                 ["Barcode"] = Text($"unit{n}_barcode"),
-                ["Usage"] = Text($"unit{n}_usage"),
                 ["PriceSale"] = Number($"unit{n}_price_sale"),
                 ["PricePurchase"] = Number($"unit{n}_price_purchase"),
                 ["PriceHalfWholesale"] = Number($"unit{n}_price_half_wholesale"),
-                ["PriceCustomer"] = Number($"unit{n}_price_customer"),
                 ["PriceWholesale"] = Number($"unit{n}_price_wholesale"),
                 ["PriceRetail"] = Number($"unit{n}_price_retail")
             });
@@ -1713,7 +1708,6 @@ public static class DataExportSvc
                 values[$"unit{n}"] = unit?["UnitName"] ?? string.Empty;
                 values[$"unit{n}_factor"] = unit?["Factor"] ?? 0m;
                 values[$"unit{n}_barcode"] = unit?["Barcode"];
-                values[$"unit{n}_usage"] = unit?["Usage"] ?? string.Empty;
             }
         }
         foreach (var field in unitFields)
@@ -1721,7 +1715,7 @@ public static class DataExportSvc
             var n = int.Parse(
                 Regex.Match(field, @"^unit([0-9]+)", RegexOptions.IgnoreCase).Groups[1].Value,
                 CultureInfo.InvariantCulture);
-            // Legacy columns unit1-5 (+usage) stay; everything
+            // Legacy columns unit1-5 stay; everything
             // beyond, and per-unit prices, live only in units_json.
             if (n > 5 || field.Contains("_price_", StringComparison.OrdinalIgnoreCase))
                 values.Remove(field);
@@ -2310,18 +2304,16 @@ public static class DataExportSvc
         {
             var compact = Compact(header);
             var unitMatch = Regex.Match(compact,
-                @"^unit([1-9][0-9]*)(factor|barcode|usage|pricesale|pricepurchase|pricehalfwholesale|pricewholesale|pricecustomer|priceretail)?$");
+                @"^unit([1-9][0-9]*)(factor|barcode|pricesale|pricepurchase|pricehalfwholesale|pricewholesale|priceretail)?$");
             if (unitMatch.Success)
             {
                 var suffix = unitMatch.Groups[2].Value switch
                 {
                     "factor" => "_factor",
                     "barcode" => "_barcode",
-                    "usage" => "_usage",
                     "pricesale" => "_price_sale",
                     "pricepurchase" => "_price_purchase",
                     "pricehalfwholesale" => "_price_half_wholesale",
-                    "pricecustomer" => "_price_customer",
                     "pricewholesale" => "_price_wholesale",
                     "priceretail" => "_price_retail",
                     _ => string.Empty

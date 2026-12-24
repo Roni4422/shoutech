@@ -745,3 +745,24 @@ ALTER TABLE items ADD COLUMN IF NOT EXISTS price_approved NUMERIC NOT NULL DEFAU
 ALTER TABLE barcode_templates ADD COLUMN mode TEXT NOT NULL DEFAULT 'Weight';
 -- @if-column-missing barcode_templates.check_digit
 ALTER TABLE barcode_templates ADD COLUMN check_digit INTEGER NOT NULL DEFAULT 0;
+-- @shoutech-migration 199_drop_unit_usage_customer_price.sql 3503067002F60F8282142C3811DC88CDB99136840697BD302F53542121896690 648F69E9E54E69FE6AFEE1B2B109FB3980FAD79D85C08A1FE11071EB402EF709 648F69E9E54E69FE6AFEE1B2B109FB3980FAD79D85C08A1FE11071EB402EF709 648F69E9E54E69FE6AFEE1B2B109FB3980FAD79D85C08A1FE11071EB402EF709
+-- 199 - Man 2026-12-24: delete the units-table Usage combo and
+-- Customer price columns, including from the database. The
+-- usage columns unit1..unit5_usage (migration 187) are dropped,
+-- and any Usage / PriceCustomer keys stored inside units_json
+-- are removed. Default unit selection now uses the card
+-- sales/purchase/default unit fields.
+UPDATE items
+SET units_json = (
+    SELECT COALESCE(jsonb_agg(elem - 'Usage' - 'PriceCustomer'), '[]'::jsonb)::text
+    FROM jsonb_array_elements(units_json::jsonb) AS elem
+)
+WHERE units_json IS NOT NULL
+  AND units_json LIKE '[%'
+  AND (units_json LIKE '%"Usage"%' OR units_json LIKE '%"PriceCustomer"%');
+
+ALTER TABLE items DROP COLUMN IF EXISTS unit1_usage;
+ALTER TABLE items DROP COLUMN IF EXISTS unit2_usage;
+ALTER TABLE items DROP COLUMN IF EXISTS unit3_usage;
+ALTER TABLE items DROP COLUMN IF EXISTS unit4_usage;
+ALTER TABLE items DROP COLUMN IF EXISTS unit5_usage;

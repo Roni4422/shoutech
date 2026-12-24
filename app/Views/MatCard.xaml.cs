@@ -33,12 +33,10 @@ public sealed class MatUnitRow : INotifyPropertyChanged
     private int _lineNo;
     private string _unitName = "";
     private decimal? _factor;
-    private decimal? _priceSale, _pricePurchase, _priceWholesale, _priceHalfWholesale, _priceCustomer, _priceRetail,
+    private decimal? _priceSale, _pricePurchase, _priceWholesale, _priceHalfWholesale, _priceRetail,
         _priceSpecial, _priceExport, _priceDistributor,
         _priceCost, _priceWork, _priceSupplier, _priceApproved;
     private string _barcode = "";
-    private string _usage = "";
-    private List<MatComboOption> _usageOptions = DefaultUsageOptions();
 
     public event PropertyChangedEventHandler? PropertyChanged;
 
@@ -88,12 +86,6 @@ public sealed class MatUnitRow : INotifyPropertyChanged
     {
         get => _priceHalfWholesale;
         set { if (_priceHalfWholesale == value) return; _priceHalfWholesale = value; Notify(nameof(PriceHalfWholesale)); }
-    }
-
-    public decimal? PriceCustomer
-    {
-        get => _priceCustomer;
-        set { if (_priceCustomer == value) return; _priceCustomer = value; Notify(nameof(PriceCustomer)); }
     }
 
     public decimal? PriceRetail
@@ -156,93 +148,6 @@ public sealed class MatUnitRow : INotifyPropertyChanged
         set { var v = value ?? ""; if (_barcode == v) return; _barcode = v; Notify(nameof(Barcode)); }
     }
 
-    /// <summary>Phenix units-table last column (owner 2026-12-17):
-    /// "", "Sale", "Purchase" or "Both". This is a PRIORITY, not
-    /// an exclusion (owner clarification same day): every unit
-    /// stays choosable everywhere, but the unit marked for the
-    /// document side is the default that appears first — "Sale"
-    /// on sales invoices/POS/barcode printing, "Purchase" on
-    /// purchase invoices — and the user can change it. Empty is
-    /// the legacy default and means the unit appears on both
-    /// sides with no explicit priority.</summary>
-    public string Usage
-    {
-        get => _usage;
-        set
-        {
-            var v = NormalizeUsage(value);
-            if (_usage == v) return;
-            _usage = v;
-            Notify(nameof(Usage));
-        }
-    }
-
-    public static string NormalizeUsage(string? usage) =>
-        (usage ?? "").Trim() switch
-        {
-            var u when string.Equals(u, "Sale", StringComparison.OrdinalIgnoreCase) => "Sale",
-            var u when string.Equals(u, "Purchase", StringComparison.OrdinalIgnoreCase) => "Purchase",
-            var u when string.Equals(u, "Both", StringComparison.OrdinalIgnoreCase) => "Both",
-            _ => ""
-        };
-
-    /// <summary>Default-unit priority for one side (lower wins):
-    /// the side-marked unit first, then "Both", then empty
-    /// (legacy, both sides), then the opposite side's mark. The
-    /// opposite mark only deprioritizes — it never hides the
-    /// unit, so the user can always change to it.</summary>
-    public static int PriorityRank(string? usage, bool salesSide) =>
-        NormalizeUsage(usage) switch
-        {
-            "Sale" => salesSide ? 0 : 3,
-            "Purchase" => salesSide ? 3 : 0,
-            "Both" => 1,
-            _ => 2 // "" legacy: both sides, no explicit priority
-        };
-
-    [System.Text.Json.Serialization.JsonIgnore]
-    public int SalePriority => PriorityRank(_usage, salesSide: true);
-
-    [System.Text.Json.Serialization.JsonIgnore]
-    public int PurchasePriority => PriorityRank(_usage, salesSide: false);
-
-    /// <summary>The default unit for one side, or null when no
-    /// unit carries an explicit usage mark (callers then keep
-    /// their existing SalesUnit/PurchaseUnit/default fallback).
-    /// Card order breaks ties between equally ranked units.</summary>
-    public static MatUnitRow? Preferred(
-        System.Collections.Generic.IEnumerable<MatUnitRow> rows,
-        bool salesSide)
-    {
-        MatUnitRow? best = null;
-        var anyMark = false;
-        foreach (var row in rows)
-        {
-            if (string.IsNullOrWhiteSpace(row.UnitName))
-                continue;
-            if (NormalizeUsage(row.Usage).Length > 0)
-                anyMark = true;
-            if (best is null
-                || PriorityRank(row.Usage, salesSide)
-                    < PriorityRank(best.Usage, salesSide))
-                best = row;
-        }
-        return anyMark ? best : null;
-    }
-
-    [System.Text.Json.Serialization.JsonIgnore]
-    public List<MatComboOption> UsageOptions
-    {
-        get => _usageOptions;
-        set { _usageOptions = value; Notify(nameof(UsageOptions)); }
-    }
-
-    public static List<MatComboOption> DefaultUsageOptions() => new()
-    {
-        new("", ""), new("Sale", "Sale"),
-        new("Purchase", "Purchase"), new("Both", "Sale+Purchase")
-    };
-
     /// <summary>Man 2026-12-23 units rule: at least one unit is
     /// mandatory; unit name required; the FIRST unit equivalent
     /// defaults to 1 when not entered; every other unit equivalent
@@ -267,11 +172,10 @@ public sealed class MatUnitRow : INotifyPropertyChanged
         !string.IsNullOrWhiteSpace(UnitName)
         || Factor.HasValue
         || PriceSale.HasValue || PricePurchase.HasValue || PriceWholesale.HasValue
-        || PriceHalfWholesale.HasValue || PriceCustomer.HasValue || PriceRetail.HasValue || PriceSpecial.HasValue || PriceExport.HasValue
+        || PriceHalfWholesale.HasValue || PriceRetail.HasValue || PriceSpecial.HasValue || PriceExport.HasValue
         || PriceDistributor.HasValue || PriceCost.HasValue || PriceWork.HasValue
         || PriceSupplier.HasValue || PriceApproved.HasValue
-        || !string.IsNullOrWhiteSpace(Barcode)
-        || !string.IsNullOrWhiteSpace(Usage);
+        || !string.IsNullOrWhiteSpace(Barcode);
 
     private void Notify(string name) =>
         PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(name));
@@ -508,8 +412,6 @@ public partial class MatCard : BaseWin, IInfoContextProvider
                 if (!_isEditing && _currentId != 0)
                     SetEditMode(true);
             };
-            DgUnits.PreviewMouseDoubleClick += DgUnits_PreviewMouseDoubleClick;
-            DgUnits.PreviewKeyDown += DgUnits_PreviewKeyDown;
             DgAttributes.ItemsSource = _attrs;
             _units.CollectionChanged += (_, _) => RenumberUnits();
 
@@ -725,7 +627,7 @@ public partial class MatCard : BaseWin, IInfoContextProvider
     {
         Title = L("Inventory.ItemCard", "Item Card");
 
-        if (DgUnits != null && DgUnits.Columns.Count >= 18)
+        if (DgUnits != null && DgUnits.Columns.Count >= 16)
         {
             DgUnits.Columns[0].Header  = "#";
             DgUnits.Columns[1].Header  = L("MatCard.Unit",        "Unit");
@@ -742,12 +644,9 @@ public partial class MatCard : BaseWin, IInfoContextProvider
             DgUnits.Columns[12].Header = L("MatCard.SupplierPrice", "Supplier");
             DgUnits.Columns[13].Header = L("MatCard.ApprovedPrice", "Approved");
             DgUnits.Columns[14].Header = L("MatCard.Barcode",     "Barcode");
-            DgUnits.Columns[15].Header = L("MatCard.GridUsage",   "Usage");
-            DgUnits.Columns[16].Header = L("MatCard.HalfWholesale","Half-wholesale");
-            DgUnits.Columns[17].Header = L("MatCard.CustomerPrice","Customer");
+            DgUnits.Columns[15].Header = L("MatCard.HalfWholesale","Half-wholesale");
             if (BtnTableProps != null)
                 BtnTableProps.Content = L("MatCard.TableProperties", "Table properties");
-            RefreshUsageOptions();
         }
 
         if (DgAttributes != null && DgAttributes.Columns.Count >= 3)
@@ -923,67 +822,6 @@ public partial class MatCard : BaseWin, IInfoContextProvider
         {
             AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "MatCard.xaml.DgUnits_PreparingCellForEdit");
         }
-    }
-
-    // Usage cell (last column, owner 2026-12-17): a double mouse
-    // click or a single Enter shows the three options (Sale,
-    // Purchase, Sale+Purchase) to choose one for the row, or the
-    // empty option to leave it empty (the default).
-    private void DgUnits_PreviewMouseDoubleClick(object sender, MouseButtonEventArgs e)
-    {
-        var cell = UsageCellFrom(e.OriginalSource);
-        if (cell == null) return;
-        e.Handled = true;
-        OpenUsageDropdown(cell);
-    }
-
-    private void DgUnits_PreviewKeyDown(object sender, KeyEventArgs e)
-    {
-        if (e.Key != Key.Enter) return;
-        if (DgUnits.CurrentColumn?.DisplayIndex != DgUnits.Columns.Count - 1) return;
-        if (Keyboard.FocusedElement is ComboBox { IsDropDownOpen: true }) return;
-        if (DgUnits.CurrentItem is not MatUnitRow row) return;
-        e.Handled = true;
-        DgUnits.CurrentCell = new DataGridCellInfo(row, DgUnits.Columns[DgUnits.Columns.Count - 1]);
-        OpenUsageDropdown(null);
-    }
-
-    private DataGridCell? UsageCellFrom(object source)
-    {
-        var node = source as DependencyObject;
-        while (node != null && node is not DataGridCell)
-            node = System.Windows.Media.VisualTreeHelper.GetParent(node);
-        var cell = node as DataGridCell;
-        return cell?.Column.DisplayIndex == DgUnits.Columns.Count - 1 ? cell : null;
-    }
-
-    private void OpenUsageDropdown(DataGridCell? cell)
-    {
-        if (cell?.DataContext is MatUnitRow row)
-        {
-            DgUnits.SelectedItem = row;
-            DgUnits.CurrentCell = new DataGridCellInfo(row, DgUnits.Columns[DgUnits.Columns.Count - 1]);
-        }
-        DgUnits.Focus();
-        DgUnits.BeginEdit();
-        Dispatcher.BeginInvoke(new Action(() =>
-        {
-            var target = cell;
-            if (target == null && DgUnits.CurrentItem is MatUnitRow current
-                && DgUnits.ItemContainerGenerator.ContainerFromItem(current)
-                    is DataGridRow gridRow)
-            {
-                var presenter = FindVisualChild<
-                    System.Windows.Controls.Primitives.DataGridCellsPresenter>(gridRow);
-                target = presenter?.ItemContainerGenerator
-                    .ContainerFromIndex(DgUnits.Columns.Count - 1) as DataGridCell;
-            }
-            if (target?.Content is ComboBox combo)
-            {
-                combo.Focus();
-                combo.IsDropDownOpen = true;
-            }
-        }), DispatcherPriority.Background);
     }
 
     private static TChild? FindVisualChild<TChild>(DependencyObject parent)
@@ -1421,21 +1259,6 @@ public partial class MatCard : BaseWin, IInfoContextProvider
         foreach (var key in ColorKeys)
             colorLabels[key] = L("MatCard.Color." + key, key);
         RefreshStaticCombo(CmbColor, colorLabels);
-        RefreshUsageOptions();
-    }
-
-    // Units-table last column options, localized; the empty
-    // option displays empty exactly like Phenix.
-    private void RefreshUsageOptions()
-    {
-        foreach (var row in _units)
-            row.UsageOptions = new List<MatComboOption>
-            {
-                new("", ""),
-                new("Sale", L("MatCard.UsageSale", "Sale")),
-                new("Purchase", L("MatCard.UsagePurchase", "Purchase")),
-                new("Both", L("MatCard.UsageBoth", "Sale+Purchase"))
-            };
     }
 
     private static void RefreshStaticCombo(ComboBox combo, IReadOnlyDictionary<string, string> labels)
@@ -1820,7 +1643,7 @@ public partial class MatCard : BaseWin, IInfoContextProvider
         {
             decimal? N(decimal v) => v == 0 ? (decimal?)null : v;
 
-            void AddUnit(string? name, decimal factor, string? barcode, string? usage, bool first)
+            void AddUnit(string? name, decimal factor, string? barcode, bool first)
             {
                 if (string.IsNullOrWhiteSpace(name) && !first) return;
                 _units.Add(new MatUnitRow
@@ -1828,16 +1651,15 @@ public partial class MatCard : BaseWin, IInfoContextProvider
                     LineNo = _units.Count + 1,
                     UnitName = name ?? "",
                     Factor = factor > 0 ? factor : (decimal?)null,
-                    Barcode = barcode ?? "",
-                    Usage = usage ?? ""
+                    Barcode = barcode ?? ""
                 });
             }
 
-            AddUnit(m.Unit1, m.Unit1Factor, m.Unit1Barcode, m.Unit1Usage, true);
-            AddUnit(m.Unit2, m.Unit2Factor, m.Unit2Barcode, m.Unit2Usage, false);
-            AddUnit(m.Unit3, m.Unit3Factor, m.Unit3Barcode, m.Unit3Usage, false);
-            AddUnit(m.Unit4, m.Unit4Factor, m.Unit4Barcode, m.Unit4Usage, false);
-            AddUnit(m.Unit5, m.Unit5Factor, m.Unit5Barcode, m.Unit5Usage, false);
+            AddUnit(m.Unit1, m.Unit1Factor, m.Unit1Barcode, true);
+            AddUnit(m.Unit2, m.Unit2Factor, m.Unit2Barcode, false);
+            AddUnit(m.Unit3, m.Unit3Factor, m.Unit3Barcode, false);
+            AddUnit(m.Unit4, m.Unit4Factor, m.Unit4Barcode, false);
+            AddUnit(m.Unit5, m.Unit5Factor, m.Unit5Barcode, false);
 
             // Legacy price fields map onto unit #1
             var u1 = _units.FirstOrDefault();
@@ -2105,11 +1927,11 @@ public partial class MatCard : BaseWin, IInfoContextProvider
 
         decimal Z(decimal? v) => v ?? 0m;
 
-        m.Unit1 = u1?.UnitName ?? ""; m.Unit1Factor = Z(u1?.Factor); m.Unit1Barcode = SN(u1?.Barcode); m.Unit1Usage = u1?.Usage ?? "";
-		m.Unit2 = u2?.UnitName ?? ""; m.Unit2Factor = Z(u2?.Factor); m.Unit2Barcode = SN(u2?.Barcode); m.Unit2Usage = u2?.Usage ?? "";
-		m.Unit3 = u3?.UnitName ?? ""; m.Unit3Factor = Z(u3?.Factor); m.Unit3Barcode = SN(u3?.Barcode); m.Unit3Usage = u3?.Usage ?? "";
-		m.Unit4 = u4?.UnitName ?? ""; m.Unit4Factor = Z(u4?.Factor); m.Unit4Barcode = SN(u4?.Barcode); m.Unit4Usage = u4?.Usage ?? "";
-		m.Unit5 = u5?.UnitName ?? ""; m.Unit5Factor = Z(u5?.Factor); m.Unit5Barcode = SN(u5?.Barcode); m.Unit5Usage = u5?.Usage ?? "";
+        m.Unit1 = u1?.UnitName ?? ""; m.Unit1Factor = Z(u1?.Factor); m.Unit1Barcode = SN(u1?.Barcode);
+		m.Unit2 = u2?.UnitName ?? ""; m.Unit2Factor = Z(u2?.Factor); m.Unit2Barcode = SN(u2?.Barcode);
+		m.Unit3 = u3?.UnitName ?? ""; m.Unit3Factor = Z(u3?.Factor); m.Unit3Barcode = SN(u3?.Barcode);
+		m.Unit4 = u4?.UnitName ?? ""; m.Unit4Factor = Z(u4?.Factor); m.Unit4Barcode = SN(u4?.Barcode);
+		m.Unit5 = u5?.UnitName ?? ""; m.Unit5Factor = Z(u5?.Factor); m.Unit5Barcode = SN(u5?.Barcode);
         m.DefaultUnit = m.Unit1;
 
         m.PriceList        = Z(u1?.PriceSale);
@@ -2364,7 +2186,7 @@ public partial class MatCard : BaseWin, IInfoContextProvider
                 .Append(unit.PriceWork?.ToString(CultureInfo.InvariantCulture)).Append('|')
                 .Append(unit.PriceSupplier?.ToString(CultureInfo.InvariantCulture)).Append('|')
                 .Append(unit.PriceApproved?.ToString(CultureInfo.InvariantCulture)).Append('|')
-                .Append(unit.Barcode).Append('|').Append(unit.Usage).Append('\n');
+                .Append(unit.Barcode).Append('\n');
         }
         foreach (var attr in _attrs)
             state.Append("A:").Append(attr.Group).Append('|').Append(attr.Key)
@@ -2549,18 +2371,17 @@ public partial class MatCard : BaseWin, IInfoContextProvider
         "LineNo", "UnitName", "Factor", "PriceSale", "PricePurchase",
         "PriceWholesale", "PriceRetail", "PriceSpecial", "PriceExport",
         "PriceDistributor", "PriceCost", "PriceWork", "PriceSupplier",
-        "PriceApproved", "Barcode", "Usage", "PriceHalfWholesale",
-        "PriceCustomer"
+        "PriceApproved", "Barcode", "PriceHalfWholesale"
     };
 
     private void ApplyDefaultUnitColumnLayout()
     {
-        // Visible, in Man's order: unit, equivalent, sale, usage,
-        // purchase, half-wholesale, wholesale, customer, barcode.
+        // Visible, in Man's order: unit, equivalent, sale,
+        // purchase, half-wholesale, wholesale, barcode.
         string[] visible =
         {
-            "UnitName", "Factor", "PriceSale", "Usage", "PricePurchase",
-            "PriceHalfWholesale", "PriceWholesale", "PriceCustomer", "Barcode"
+            "UnitName", "Factor", "PriceSale", "PricePurchase",
+            "PriceHalfWholesale", "PriceWholesale", "Barcode"
         };
         var order = 0;
         foreach (var key in visible)
