@@ -1914,7 +1914,7 @@ public sealed class OrdWin : BaseWin, IWindowMode
             CanUserDeleteRows = false,
             IsReadOnly = true,
             ItemsSource = rows,
-            HeadersVisibility = DataGridHeadersVisibility.Column,
+            HeadersVisibility = DataGridHeadersVisibility.All,
             Margin = new Thickness(0, 0, 0, 10)
         };
         grid.Columns.Add(new DataGridTextColumn { Header = T("Invoice.SupplierCode"), Binding = new Binding(nameof(RfqInvitation.PartyCode)), Width = 110 });

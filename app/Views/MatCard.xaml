@@ -1363,7 +1363,7 @@
                                       CanUserAddRows="False"
                                       CanUserDeleteRows="False"
                                       EnableRowVirtualization="True"
-                                      HeadersVisibility="Column"
+                                      HeadersVisibility="All"
                                       SelectionUnit="CellOrRowHeader"
                                       SelectionMode="Extended"
                                       IsReadOnly="False"

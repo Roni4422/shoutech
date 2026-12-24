@@ -131,6 +131,15 @@ public sealed class MatUnitRow : INotifyPropertyChanged
         set { var v = value ?? ""; if (_barcode == v) return; _barcode = v; Notify(nameof(Barcode)); }
     }
 
+    private string? _markColor;
+    /// <summary>Audit mark colour key (Man 2026-12-24); rides
+    /// units_json with the unit row and persists on card save.</summary>
+    public string? MarkColor
+    {
+        get => _markColor;
+        set { if (_markColor == value) return; _markColor = value; Notify(nameof(MarkColor)); }
+    }
+
     /// <summary>Man 2026-12-23 units rule: at least one unit is
     /// mandatory; unit name required; the FIRST unit equivalent
     /// defaults to 1 when not entered; every other unit equivalent
@@ -370,7 +379,7 @@ public partial class MatCard : BaseWin, IInfoContextProvider
             // Unit grid already has a persisted LineNo data column; avoid
             // duplicating it with the shared row header. Attribute rows use
             // the standard row header and shared Excel-like interaction.
-            GridEngine.ApplyStandard(DgUnits, showRowNumbers: false);
+            GridEngine.ApplyStandard(DgUnits);
             GridEngine.ApplyStandard(DgAttributes);
             DgUnits.ItemsSource = _units;
             // Header right-click (Man 2026-12-24): unit + equivalent

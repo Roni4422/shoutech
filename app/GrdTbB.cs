@@ -150,6 +150,13 @@ public static class DataGridTableBehavior
     public static bool IsColumnHeader(DependencyObject? source) =>
         FindParent<System.Windows.Controls.Primitives.DataGridColumnHeader>(source) != null;
 
+    /// <summary>True when the right-click landed on the service
+    /// row-number cell (Man 2026-12-24): that cell owns the row
+    /// menu (audit mark colours, insert/delete/duplicate line),
+    /// never the cell menu and never the column menu.</summary>
+    public static bool IsRowHeader(DependencyObject? source) =>
+        FindParent<System.Windows.Controls.Primitives.DataGridRowHeader>(source) != null;
+
     // Windows with genuinely window-owned cell actions (invoice price
     // levels, stock-count verbs, report row actions) register them
     // here instead of subscribing ContextMenuOpening themselves:
@@ -159,6 +166,12 @@ public static class DataGridTableBehavior
     {
         public Func<ContextMenu?>? Factory;
         public Action<ContextMenu>? Augment;
+        // Audit-mark persistence for a SAVED document line: the
+        // window writes the colour straight to the stored line
+        // (posted documents included — marking is audit, not an
+        // edit of the document) and returns true. False/null =
+        // the mark rides the row model and persists on Save.
+        public Func<object, string?, bool>? MarkPersist;
     }
 
     private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<DataGrid, CellMenuState>
@@ -228,6 +241,17 @@ public static class DataGridTableBehavior
         SetEnableStandardContextMenu(grid, true);
     }
 
+    /// <summary>Registers how an audit mark on a saved document
+    /// line persists immediately (see CellMenuState.MarkPersist).</summary>
+    public static void SetMarkPersist(DataGrid grid,
+        Func<object, string?, bool> persist)
+    {
+        ArgumentNullException.ThrowIfNull(grid);
+        ArgumentNullException.ThrowIfNull(persist);
+        CellMenuStates.GetOrCreateValue(grid).MarkPersist = persist;
+        SetEnableStandardContextMenu(grid, true);
+    }
+
     /// <summary>Window-owned actions appended to the family set.</summary>
     public static void SetCellMenuAugment(DataGrid grid, Action<ContextMenu> augment)
     {
@@ -266,21 +290,310 @@ public static class DataGridTableBehavior
 
         if (e.NewValue is true)
         {
-            if (grid.ReadLocalValue(DataGrid.HeadersVisibilityProperty) == DependencyProperty.UnsetValue)
-                grid.HeadersVisibility = DataGridHeadersVisibility.All;
-            if (double.IsNaN(grid.RowHeaderWidth) || grid.RowHeaderWidth <= 0)
-                grid.RowHeaderWidth = 36;
+            // The service row-number column stands BEFORE the name
+            // column in every entry table (Man 2026-12-24): a local
+            // HeadersVisibility=Column / RowHeaderWidth=0 left over
+            // in a window must not hide it (that is exactly how the
+            // invoice lines lost their numbers). Only an explicit
+            // ShowRowNumbers=false removes the column.
+            grid.HeadersVisibility = DataGridHeadersVisibility.All;
+            if (double.IsNaN(grid.RowHeaderWidth) || grid.RowHeaderWidth < 30)
+                grid.RowHeaderWidth = 38;
             grid.LoadingRow -= Grid_LoadingRowNumber;
             grid.LoadingRow += Grid_LoadingRowNumber;
+            grid.UnloadingRow -= Grid_UnloadingRowNumber;
+            grid.UnloadingRow += Grid_UnloadingRowNumber;
+            grid.SelectionChanged -= Grid_RowMarkSelectionChanged;
+            grid.SelectionChanged += Grid_RowMarkSelectionChanged;
+            ((INotifyCollectionChanged)grid.Items).CollectionChanged -=
+                Grid_RowNumbersCollectionChanged;
+            ((INotifyCollectionChanged)grid.Items).CollectionChanged +=
+                Grid_RowNumbersCollectionChanged;
+            if (!RowNumberRegistry.Any(r =>
+                    r.TryGetTarget(out var known) && ReferenceEquals(known, grid)))
+                RowNumberRegistry.Add(new WeakReference<DataGrid>(grid));
         }
         else
         {
             grid.LoadingRow -= Grid_LoadingRowNumber;
+            grid.UnloadingRow -= Grid_UnloadingRowNumber;
+            grid.SelectionChanged -= Grid_RowMarkSelectionChanged;
+            ((INotifyCollectionChanged)grid.Items).CollectionChanged -=
+                Grid_RowNumbersCollectionChanged;
+            grid.HeadersVisibility = DataGridHeadersVisibility.Column;
+            grid.RowHeaderWidth = 0;
         }
     }
 
+    // Insert/delete/move/sort shifts every following number:
+    // restamp the realized rows once the change settles.
+    private static void Grid_RowNumbersCollectionChanged(object? sender,
+        NotifyCollectionChangedEventArgs e)
+    {
+        foreach (var grid in RowNumberGrids())
+            if (ReferenceEquals(grid.Items, sender))
+                RefreshRowNumbers(grid);
+    }
+
+    // The grids carrying row numbers, found through their items
+    // view owner: CollectionChanged sender is the view, not the
+    // grid, so realized rows are restamped from the row side.
+    // Weak registry of grids carrying row numbers (the
+    // CollectionChanged sender is the items view, not the grid).
+    private static readonly List<WeakReference<DataGrid>> RowNumberRegistry = new();
+
+    private static IEnumerable<DataGrid> RowNumberGrids()
+    {
+        for (var i = RowNumberRegistry.Count - 1; i >= 0; i--)
+        {
+            if (RowNumberRegistry[i].TryGetTarget(out var grid))
+            {
+                if (GetShowRowNumbers(grid))
+                    yield return grid;
+            }
+            else
+                RowNumberRegistry.RemoveAt(i);
+        }
+    }
+
+    private static void RefreshRowNumbers(DataGrid grid)
+    {
+        grid.Dispatcher.BeginInvoke(new Action(() =>
+        {
+            foreach (var row in FindVisualChildren<DataGridRow>(grid))
+                PaintRowNumberAndMark(grid, row);
+        }), System.Windows.Threading.DispatcherPriority.Background);
+    }
+
     private static void Grid_LoadingRowNumber(object? sender, DataGridRowEventArgs e)
-        => e.Row.Header = (e.Row.GetIndex() + 1).ToString(CultureInfo.CurrentCulture);
+    {
+        if (sender is DataGrid grid)
+            PaintRowNumberAndMark(grid, e.Row);
+    }
+
+    private static void Grid_UnloadingRowNumber(object? sender, DataGridRowEventArgs e)
+    {
+        // Recycled rows must not carry the previous line's mark
+        // colour or number into the next line.
+        e.Row.ClearValue(DataGridRow.BackgroundProperty);
+        e.Row.Header = null;
+    }
+
+    private static void Grid_RowMarkSelectionChanged(object sender,
+        SelectionChangedEventArgs e)
+    {
+        // Selection colour wins while a marked row is selected;
+        // the mark tint returns when selection moves away. The
+        // row-number cell keeps the strong mark colour either way.
+        if (sender is DataGrid grid)
+            RefreshRowNumbers(grid);
+    }
+
+    /// <summary>Stamps the 1-based Western-digit row number and
+    /// the audit-mark colours (strong on the number cell, tint
+    /// across the line) on one realized row.</summary>
+    private static void PaintRowNumberAndMark(DataGrid grid, DataGridRow row)
+    {
+        var index = row.GetIndex();
+        if (index < 0)
+            return;
+        // Western digits 1234567890 in every language (Man rule):
+        // CurrentCulture turned these Arabic-Indic under ar.
+        var number = (index + 1).ToString(CultureInfo.InvariantCulture);
+        var mark = RowMarkOf(row.Item);
+        if (mark == null)
+        {
+            row.Header = number;
+            row.ClearValue(DataGridRow.BackgroundProperty);
+            return;
+        }
+        row.Header = new Border
+        {
+            Background = MarkBrush(mark, strong: true),
+            Child = new TextBlock
+            {
+                Text = number,
+                TextAlignment = TextAlignment.Center,
+                VerticalAlignment = VerticalAlignment.Center,
+                Foreground = Brushes.Black
+            }
+        };
+        if (row.IsSelected || row.IsKeyboardFocusWithin)
+            row.ClearValue(DataGridRow.BackgroundProperty);
+        else
+            row.Background = MarkBrush(mark, strong: false);
+    }
+
+    // ------------------------------------------------------------------
+    // Audit line marks (Man 2026-12-24): an auditor colours a line
+    // (yellow = check, green = agreed, red = problem, ...). The
+    // stored value is one of the fixed English keys below; the
+    // colour shows on the row-number cell and as a line tint.
+    // Where the row model carries a writable MarkColor property
+    // (invoice/journal lines) the mark rides the model and
+    // persists with the document line (migration 201); on any
+    // other table it is a session mark on the row object, so
+    // reports and pickers can be marked while reviewing without
+    // pretending to persist what has no stored line.
+    // ------------------------------------------------------------------
+
+    /// <summary>The fixed audit-mark colour keys, in menu order.</summary>
+    public static readonly string[] MarkColorKeys =
+        { "yellow", "green", "red", "blue", "orange", "purple" };
+
+    /// <summary>Normalizes a stored mark value to a known key,
+    /// or null for unmarked/unknown (unknown never paints).</summary>
+    public static string? NormalizeMark(string? value)
+    {
+        if (string.IsNullOrWhiteSpace(value))
+            return null;
+        var key = value.Trim().ToLowerInvariant();
+        return MarkColorKeys.Contains(key) ? key : null;
+    }
+
+    private static SolidColorBrush MarkBrush(string key, bool strong)
+    {
+        var color = (key, strong) switch
+        {
+            ("yellow", true) => Color.FromRgb(0xFF, 0xD5, 0x4D),
+            ("yellow", false) => Color.FromRgb(0xFF, 0xF3, 0xC4),
+            ("green", true) => Color.FromRgb(0x7E, 0xD4, 0x8F),
+            ("green", false) => Color.FromRgb(0xDC, 0xF2, 0xE2),
+            ("red", true) => Color.FromRgb(0xF2, 0x8B, 0x82),
+            ("red", false) => Color.FromRgb(0xFD, 0xE3, 0xE0),
+            ("blue", true) => Color.FromRgb(0x8A, 0xB4, 0xF8),
+            ("blue", false) => Color.FromRgb(0xE1, 0xEA, 0xFD),
+            ("orange", true) => Color.FromRgb(0xFC, 0xB0, 0x6E),
+            ("orange", false) => Color.FromRgb(0xFE, 0xEC, 0xDB),
+            ("purple", true) => Color.FromRgb(0xC5, 0x8E, 0xE8),
+            ("purple", false) => Color.FromRgb(0xF0, 0xE2, 0xFA),
+            _ => Colors.Transparent
+        };
+        var brush = new SolidColorBrush(color);
+        brush.Freeze();
+        return brush;
+    }
+
+    private sealed class SessionMark
+    {
+        public string? Color;
+    }
+
+    private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<object, SessionMark>
+        SessionMarks = new();
+
+    private static System.Reflection.PropertyInfo? MarkPropertyOf(object? item) =>
+        item?.GetType().GetProperty("MarkColor",
+            BindingFlags.Instance | BindingFlags.Public) is { CanRead: true, CanWrite: true } property
+            && property.PropertyType == typeof(string)
+            ? property
+            : null;
+
+    /// <summary>The audit mark on a row: the model's MarkColor
+    /// when it has one, else the session mark.</summary>
+    public static string? RowMarkOf(object? item)
+    {
+        if (item == null)
+            return null;
+        if (MarkPropertyOf(item) is { } property)
+            return NormalizeMark(property.GetValue(item) as string);
+        return SessionMarks.TryGetValue(item, out var mark)
+            ? NormalizeMark(mark.Color)
+            : null;
+    }
+
+    /// <summary>Sets/clears the audit mark on the given rows,
+    /// persists saved document lines through the window's
+    /// registered writer, and repaints. Returns the rows marked.</summary>
+    public static int SetRowMark(DataGrid grid, IEnumerable<object> items,
+        string? color)
+    {
+        var key = NormalizeMark(color);
+        var rows = items.Where(i => i != null).Distinct().ToList();
+        Func<object, string?, bool>? persist = null;
+        if (CellMenuStates.TryGetValue(grid, out var state))
+            persist = state.MarkPersist;
+        foreach (var item in rows)
+        {
+            if (MarkPropertyOf(item) is { } property)
+                property.SetValue(item, key);
+            else
+                SessionMarks.GetOrCreateValue(item).Color = key;
+            if (persist != null)
+            {
+                try
+                {
+                    persist(item, key);
+                }
+                catch (Exception exMark)
+                {
+                    AppHost.Errors.Report(ErrorCodes.WindowOperationFailed,
+                        exMark, "DataGridTableBehavior.SetRowMark");
+                }
+            }
+        }
+        RefreshRowNumbers(grid);
+        return rows.Count;
+    }
+
+    /// <summary>The audit-mark submenu (colour choices with
+    /// swatches, current colour checked, clear when marked),
+    /// shared by the row-number menu, the cell menu and
+    /// window-owned menus such as the invoice line menu.</summary>
+    public static MenuItem BuildMarkMenuItem(DataGrid grid)
+    {
+        var targets = MarkTargets(grid);
+        var current = targets.Count > 0 ? RowMarkOf(targets[0]) : null;
+        var menu = new MenuItem
+        {
+            Header = Loc.Get("DataGrid.Context.MarkLine", "Mark line (audit)")
+        };
+        foreach (var key in MarkColorKeys)
+        {
+            var captured = key;
+            var item = new MenuItem
+            {
+                Header = Loc.Get($"DataGrid.Context.Mark.{key}",
+                    char.ToUpperInvariant(key[0]) + key[1..]),
+                IsCheckable = true,
+                IsChecked = current == key,
+                Icon = new Border
+                {
+                    Width = 14,
+                    Height = 14,
+                    Background = MarkBrush(key, strong: true),
+                    BorderBrush = Brushes.Gray,
+                    BorderThickness = new Thickness(1)
+                }
+            };
+            item.Click += (_, _) => SetRowMark(grid, MarkTargets(grid),
+                current == captured ? null : captured);
+            menu.Items.Add(item);
+        }
+        if (targets.Any(t => RowMarkOf(t) != null))
+        {
+            menu.Items.Add(new Separator());
+            var clear = new MenuItem
+            {
+                Header = Loc.Get("DataGrid.Context.ClearMark", "Clear mark")
+            };
+            clear.Click += (_, _) => SetRowMark(grid, MarkTargets(grid), null);
+            menu.Items.Add(clear);
+        }
+        return menu;
+    }
+
+    // Marking acts on the whole selection when the clicked row is
+    // part of it (Excel), else on the clicked/selected row alone.
+    private static List<object> MarkTargets(DataGrid grid)
+    {
+        var selected = grid.SelectedItems.Cast<object>().ToList();
+        if (selected.Count > 0)
+            return selected;
+        return grid.SelectedItem != null
+            ? new List<object> { grid.SelectedItem }
+            : new List<object>();
+    }
 
     // ------------------------------------------------------------------
     // Schedule fill (owner defect 2026-12-01): a schedule presents its
@@ -2164,6 +2477,18 @@ public static class DataGridTableBehavior
             return;
         }
 
+        // Row-number cell right-click (Man 2026-12-24): the
+        // service column owns the ROW menu — audit mark colours
+        // first, then the family's line actions — whatever cell
+        // menu the window registered. The column-header rule
+        // above still wins on a column header.
+        if (IsRowHeader(e.OriginalSource as DependencyObject))
+        {
+            BuildRowHeaderMenu(menu, grid);
+            TrimSeparators(menu);
+            return;
+        }
+
         // Window-owned cell menu (invoice prices, stock count):
         // replaces the family set, header rule above still wins.
         if (CellMenuStates.TryGetValue(grid, out var cellState) &&
@@ -2283,6 +2608,12 @@ public static class DataGridTableBehavior
             (_, _) => grid.UnselectAll(), selectedCount > 0);
         AddSeparator(menu);
 
+        // Audit mark from a cell too (the row-number cell is its
+        // home; the cell menu carries the same submenu).
+        if (selectedCount > 0)
+            menu.Items.Add(BuildMarkMenuItem(grid));
+        AddSeparator(menu);
+
         // Table properties from a cell too: the same checkbox list
         // the header opens, as a submenu.
         var columnsItem = new MenuItem
@@ -2307,6 +2638,68 @@ public static class DataGridTableBehavior
             augmentState.Augment?.Invoke(menu);
 
         TrimSeparators(menu);
+    }
+
+    /// <summary>The row-number cell menu (Man 2026-12-24), by
+    /// table family: audit mark colours on every table (marking
+    /// is review, allowed on posted/read-only lines too);
+    /// insert/duplicate/move/delete/clear line only where the
+    /// family edits lines and the grid can; voucher debit/credit
+    /// swap on vouchers; copy/select-all everywhere. No dead or
+    /// disabled entries.</summary>
+    private static void BuildRowHeaderMenu(ContextMenu menu, DataGrid grid)
+    {
+        var ownerWindow = Window.GetWindow(grid);
+        var family = grid.ReadLocalValue(ContextFamilyProperty) == DependencyProperty.UnsetValue
+            ? FamilyForWindow(ownerWindow)
+            : GetContextFamily(grid);
+        var canEdit = !grid.IsReadOnly && grid.IsEnabled;
+        var editable = family is not (GridCtxFamily.Report or GridCtxFamily.Picker)
+                       && canEdit;
+        var canModify = editable && CanModifyItems(grid.ItemsSource);
+        var canInsert = editable && CanInsertItem(grid.ItemsSource);
+        var rowIndex = grid.SelectedItem == null
+            ? -1
+            : grid.Items.IndexOf(grid.SelectedItem);
+        var selectedCount = grid.SelectedItems.Count;
+
+        if (selectedCount > 0)
+            menu.Items.Add(BuildMarkMenuItem(grid));
+        AddSeparator(menu);
+
+        if (canInsert)
+        {
+            Add(menu, "DataGrid.Context.InsertRowAbove", "Insert row above",
+                (_, _) => InsertRowAt(grid, 0), rowIndex >= 0);
+            Add(menu, "DataGrid.Context.InsertRow", "Insert row",
+                (_, _) => InsertRowAt(grid, 1), true);
+            Add(menu, "DataGrid.Context.DuplicateRow", "Duplicate row",
+                (_, _) => DuplicateRow(grid), canModify && rowIndex >= 0);
+        }
+        if (canModify && rowIndex >= 0)
+        {
+            Add(menu, "DataGrid.Context.MoveRowUp", "Move row up",
+                (_, _) => MoveRow(grid, -1), rowIndex > 0);
+            Add(menu, "DataGrid.Context.MoveRowDown", "Move row down",
+                (_, _) => MoveRow(grid, 1), rowIndex < grid.Items.Count - 1);
+            Add(menu, "DataGrid.Context.Delete", "Delete row",
+                (_, _) => DeleteSelectedRows(grid), selectedCount > 0);
+            Add(menu, "DataGrid.Context.ClearRow", "Clear row",
+                (_, _) => ClearRow(grid), true);
+        }
+        if (family == GridCtxFamily.Voucher && canEdit && rowIndex >= 0 &&
+            DebitCreditColumns(grid) is not null)
+        {
+            Add(menu, "DataGrid.Context.SwapDebitCredit", "Swap debit / credit",
+                (_, _) => SwapDebitCredit(grid), true);
+        }
+        AddSeparator(menu);
+        Add(menu, "DataGrid.Context.CopyRow", "Copy row",
+            (_, _) => CopySelectedRows(grid), selectedCount > 0);
+        Add(menu, "DataGrid.Context.SelectAll", "Select all",
+            (_, _) => grid.SelectAll(), grid.Items.Count > 0);
+        Add(menu, "Common.Search", "Search",
+            (_, _) => GridSearchBehavior.OpenSearch(grid), grid.Items.Count > 0);
     }
 
     /// <summary>Clicked-column layout actions on the header menu
@@ -2626,7 +3019,16 @@ public static class DataGridTableBehavior
             if (type == null) return;
 
             object? item;
-            try { item = Activator.CreateInstance(type); }
+            try
+            {
+                // The window's own blank-line factory (invoice tax/
+                // warehouse defaults, voucher defaults) wins over a
+                // bare Activator row, so an inserted line is exactly
+                // the line typing would have produced.
+                item = TrailingBlankStates.TryGetValue(grid, out var blank)
+                    ? blank.CreateItem()
+                    : Activator.CreateInstance(type);
+            }
             catch (Exception exL854) {
                 AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, exL854, "DataGridTableBehavior.InsertRow"); return; }
             if (item == null) return;
@@ -2674,7 +3076,8 @@ public static class DataGridTableBehavior
             {
                 if (!property.CanRead || !property.CanWrite ||
                     property.GetIndexParameters().Length > 0 ||
-                    property.Name is "Id" or "LineNo" or "RowId" or "Uid" ||
+                    property.Name is "Id" or "LineNo" or "RowId" or "Uid"
+                        or "MarkColor" ||
                     typeof(IEnumerable).IsAssignableFrom(property.PropertyType) &&
                     property.PropertyType != typeof(string))
                     continue;

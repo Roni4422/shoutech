@@ -1535,7 +1535,7 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
             _txtCostCenter.Text, _txtPaid.Text,
             string.Join(",", _doc.PaymentAllocations.Select(a => $"{a.MethodCode}:{a.Amount}")),
             string.Join("\u001e", _lines.Select(line =>
-                $"{line.ItemCode}|{line.Description}|{line.QtyText}|{line.UnitPriceText}")));
+                $"{line.ItemCode}|{line.Description}|{line.QtyText}|{line.UnitPriceText}|{line.MarkColor}")));
 
     private bool ConfirmDiscardEdits()
         => (!WarnDirty
@@ -1810,7 +1810,7 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
         _grid.SelectionChanged += (_, _) => PublishInfoSelection();
         _grid.CanUserAddRows = false;
         _grid.CanUserResizeRows = false;
-        _grid.HeadersVisibility = DataGridHeadersVisibility.Column;
+        _grid.HeadersVisibility = DataGridHeadersVisibility.All;
         _grid.SelectionMode = DataGridSelectionMode.Single;
         _grid.SelectionUnit = DataGridSelectionUnit.CellOrRowHeader;
         _grid.AlternationCount = 2;
@@ -1955,6 +1955,18 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
             MarginApplies && HasFieldsPermission());
         DataGridTableBehavior.SetCellMenuFactory(
             _grid, BuildInvoiceLineContextMenu);
+        // Audit mark on a SAVED line writes straight to the stored
+        // line (posted included); an unsaved draft line's mark
+        // rides the model and persists on Save.
+        DataGridTableBehavior.SetMarkPersist(_grid, (item, color) =>
+            item is LineVm line && _doc.DocId > 0 && line.LineNo > 0 &&
+            InvRepo.SetLineMark(_doc.Kind, _doc.DocId, line.LineNo, color,
+                AppState.CurrentUser?.Username ?? Environment.UserName));
+        // Central row actions (insert/delete/duplicate from the
+        // row-number menu) change the collection, not a cell:
+        // totals follow the collection itself.
+        _lines.CollectionChanged -= LinesCollectionChanged;
+        _lines.CollectionChanged += LinesCollectionChanged;
     }
 
     private sealed record InvoicePriceOption(string Level, string ResourceKey, string Fallback);
@@ -1983,6 +1995,10 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
             options.Insert(6, new InvoicePriceOption("Customer", "Invoice.PriceCustomer", "Customer price"));
         return options;
     }
+
+    private void LinesCollectionChanged(object? sender,
+        System.Collections.Specialized.NotifyCollectionChangedEventArgs e)
+        => RefreshTotals();
 
     private ContextMenu BuildInvoiceLineContextMenu()
     {
@@ -2056,6 +2072,8 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
         Add("Common.Search", "Search", () => GridSearchBehavior.OpenSearch(_grid), _lines.Count > 0);
         Add("Invoice.CtxFitColumns", "Fit columns", FitInvoiceColumns, _grid.Columns.Count > 0);
         menu.Items.Add(new Separator { Margin = new Thickness(0, 1, 0, 1) });
+        if (_grid.SelectedItem is LineVm)
+            menu.Items.Add(DataGridTableBehavior.BuildMarkMenuItem(_grid));
         Add("Invoice.CtxDeleteEmpty", "Delete empty lines", DeleteEmptyInvoiceLines,
             _doc.Status == InvDocStatus.Draft && _lines.Any(IsEmptyInvoiceLine));
         Add("Invoice.CtxRecalculate", "Recalculate totals", RefreshTotals);
@@ -2102,6 +2120,7 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
         // source row's line identity (on a linked return that would
         // point two rows at one original line).
         copy.LineNo = 0;
+        copy.MarkColor = null;
         var index = _lines.IndexOf(source);
         _lines.Insert(index + 1, copy);
         _grid.SelectedItem = copy;
@@ -2702,7 +2721,7 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
             CanUserResizeRows = false,
             SelectionMode = DataGridSelectionMode.Single,
             SelectionUnit = DataGridSelectionUnit.FullRow,
-            HeadersVisibility = DataGridHeadersVisibility.Column,
+            HeadersVisibility = DataGridHeadersVisibility.All,
             HorizontalScrollBarVisibility = ScrollBarVisibility.Auto,
             VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
             FlowDirection = FlowDirection,
@@ -4779,6 +4798,9 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
         public string TaxCalculationMode { get; set; } = "Exclusive";
         public string WarehouseName { get => _warehouseName; set { _warehouseName = value; OnPropertyChanged(); } }
         public string Notes { get => _notes; set { _notes = value; OnPropertyChanged(); } }
+        private string? _markColor;
+        /// <summary>Audit mark colour key (migration 201).</summary>
+        public string? MarkColor { get => _markColor; set { _markColor = value; OnPropertyChanged(); } }
         public string BarcodeText { get => _barcodeText; set { _barcodeText = value ?? string.Empty; OnPropertyChanged(); } }
         public string UnitFactorText { get => _unitFactorText; set { _unitFactorText = value ?? "1"; OnPropertyChanged(); } }
         // Return workflow state rides along untouched: the grid does not
@@ -4855,7 +4877,8 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
             WarehouseName = WarehouseName,
             ReturnCondition = ReturnCondition,
             ReturnReasonCode = ReturnReasonCode,
-            Notes = string.IsNullOrWhiteSpace(Notes) ? null : Notes.Trim()
+            Notes = string.IsNullOrWhiteSpace(Notes) ? null : Notes.Trim(),
+            MarkColor = MarkColor
         };
 
         public static LineVm FromLine(InvLine line) => new()
@@ -4876,7 +4899,8 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
             WarehouseName = line.WarehouseName,
             ReturnCondition = line.ReturnCondition,
             ReturnReasonCode = line.ReturnReasonCode,
-            Notes = line.Notes ?? string.Empty
+            Notes = line.Notes ?? string.Empty,
+            MarkColor = line.MarkColor
         };
 
         private static decimal ParseDec(string? text, decimal fallback)

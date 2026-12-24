@@ -288,6 +288,19 @@ public sealed class JrnWin : BaseWin
         // Account first (item 5), then amounts, then the optional
         // columns managed by the chooser (item 4).
         GridEngine.ApplyStandard(_grid, "TableSurfaceBrush", "TableAlternateRowBrush");
+        // Audit mark on a SAVED line writes straight to the stored
+        // line (posted included); an unsaved line's mark rides the
+        // model and persists on Save. Central row actions change
+        // the collection: balances follow it.
+        DataGridTableBehavior.SetMarkPersist(_grid, (item, color) =>
+            item is JrnLineVm line && _currentJournalId is { } entryId &&
+            line.LineNo > 0 &&
+            ShouTech.App.Services.AccRepo.SetJournalLineMark(entryId,
+                line.LineNo, color,
+                ShouTech.App.Services.UsrSession.Current?.Id
+                    ?? Environment.UserName));
+        _lines.CollectionChanged -= LinesCollectionChanged;
+        _lines.CollectionChanged += LinesCollectionChanged;
         _accountCodeColumn = TextCol(nameof(JrnLineVm.AccountCode), 110);
         _accountNameColumn = TextCol(nameof(JrnLineVm.AccountName), 220, readOnly: true);
         _debitColumn = TextCol(nameof(JrnLineVm.DebitText), 100);
@@ -346,11 +359,15 @@ public sealed class JrnWin : BaseWin
 
     private string CurrentSerialNumber() => LangDirSv.WesternDigits(_storedDocNo);
 
+    private void LinesCollectionChanged(object? sender,
+        System.Collections.Specialized.NotifyCollectionChangedEventArgs e)
+        => RefreshBalances();
+
     private string CaptureEditState()
         => string.Join("\u001f",
             _txtRefNo.Text, _txtCc.Text, _txtMemo.Text,
             string.Join("\u001e", _lines.Select(line =>
-                $"{line.AccountCode}|{line.Debit}|{line.Credit}|{line.CostCenter}|{line.Memo}")));
+                $"{line.AccountCode}|{line.Debit}|{line.Credit}|{line.CostCenter}|{line.Memo}|{line.MarkColor}")));
 
     private bool ConfirmDiscardEdits()
         => string.Equals(_editSnapshot, CaptureEditState(), StringComparison.Ordinal)
@@ -572,7 +589,8 @@ public sealed class JrnWin : BaseWin
                     Debit = line.Debit,
                     Credit = line.Credit,
                     CostCenter = line.CostCenter ?? string.Empty,
-                    Memo = line.Note ?? string.Empty
+                    Memo = line.Note ?? string.Empty,
+                    MarkColor = line.MarkColor
                 });
             }
 
@@ -733,7 +751,8 @@ public sealed class JrnWin : BaseWin
                 line.AccountName = await store.ResolveAccountNameAsync(companyId, line.AccountCode);
                 var costCenter = string.IsNullOrWhiteSpace(line.CostCenter) ? _txtCc.Text : line.CostCenter;
                 requests.Add(new ShouTech.Application.Services.JournalLineRequest(
-                    accountId, line.Debit, line.Credit, line.Memo, costCenter));
+                    accountId, line.Debit, line.Credit, line.Memo, costCenter,
+                    MarkColor: line.MarkColor));
             }
 
             if (_currentJournalId.HasValue)
@@ -1331,6 +1350,9 @@ public sealed class JrnWin : BaseWin
         public string AccountName { get => _accName; set { _accName = value; OnChanged(); } }
         public string CostCenter { get => _costCenter; set { _costCenter = value; OnChanged(); } }
         public string Memo { get => _memo; set { _memo = value; OnChanged(); } }
+        private string? _markColor;
+        /// <summary>Audit mark colour key (migration 201).</summary>
+        public string? MarkColor { get => _markColor; set { _markColor = value; OnChanged(); } }
 
         public decimal Debit { get => _debit; set { _debit = value; OnChanged(nameof(DebitText)); } }
         public decimal Credit { get => _credit; set { _credit = value; OnChanged(nameof(CreditText)); } }

@@ -207,6 +207,7 @@
             </Style>
 
             <Style TargetType="DataGridColumnHeader" BasedOn="{StaticResource VisuDataGridHeaderStyle}"/>
+            <Style TargetType="DataGridRowHeader" BasedOn="{StaticResource VisuDataGridRowHeaderStyle}"/>
             <Style TargetType="DataGridCell" BasedOn="{StaticResource VisuDataGridCellStyle}"/>
             <Style TargetType="DataGridRow" BasedOn="{StaticResource VisuDataGridRowStyle}"/>
 

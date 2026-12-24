@@ -2902,7 +2902,17 @@
       "MoveColumnEnd": "Déplacer la colonne à la fin",
       "ReorderColumns": "Réordonner les colonnes",
       "Column": "Colonne",
-      "FillDown": "Remplir vers le bas"
+      "FillDown": "Remplir vers le bas",
+      "MarkLine": "Marquer la ligne (audit)",
+      "ClearMark": "Effacer la marque",
+      "Mark": {
+        "yellow": "Jaune",
+        "green": "Vert",
+        "red": "Rouge",
+        "blue": "Bleu",
+        "orange": "Orange",
+        "purple": "Violet"
+      }
     }
   },
   "Errors": {

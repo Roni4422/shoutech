@@ -79,7 +79,7 @@
                     </Grid>
                 </StackPanel>
                 <DataGrid x:Name="GridGroups" Grid.Row="1" AutoGenerateColumns="False" CanUserAddRows="False" CanUserDeleteRows="False"
-                          IsReadOnly="True" SelectionMode="Single" SelectionUnit="FullRow" HeadersVisibility="Column"
+                          IsReadOnly="True" SelectionMode="Single" SelectionUnit="FullRow" HeadersVisibility="All"
                           AlternationCount="2" Margin="0"
                           HorizontalAlignment="Stretch" VerticalAlignment="Stretch"
                           HorizontalContentAlignment="Stretch"
@@ -111,7 +111,7 @@
                     <Button x:Name="BtnClearVisible" Grid.Column="3" Tag="MatGroupWin.ClearVisible" Margin="6,0,0,0" Click="BtnClearVisible_Click" Style="{DynamicResource VisuButtonStyle}"/>
                 </Grid>
                 <DataGrid x:Name="GridItems" Grid.Row="1" AutoGenerateColumns="False" CanUserAddRows="False" CanUserDeleteRows="False"
-                          IsReadOnly="False" SelectionMode="Extended" SelectionUnit="FullRow" HeadersVisibility="Column"
+                          IsReadOnly="False" SelectionMode="Extended" SelectionUnit="FullRow" HeadersVisibility="All"
                           AlternationCount="2" Margin="0"
                           HorizontalAlignment="Stretch" VerticalAlignment="Stretch"
                           HorizontalContentAlignment="Stretch"

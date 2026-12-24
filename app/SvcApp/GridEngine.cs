@@ -45,8 +45,9 @@ public static class GridEngine
         grid.VerticalScrollBarVisibility = ScrollBarVisibility.Auto;
         grid.SetResourceReference(DataGrid.RowBackgroundProperty, rowBrushKey);
         grid.SetResourceReference(DataGrid.AlternatingRowBackgroundProperty, alternateRowBrushKey);
-        if (showRowNumbers)
-            DataGridTableBehavior.SetShowRowNumbers(grid, true);
+        // Explicit either way: the style default is numbers on,
+        // so an opt-out must say so to the central behavior.
+        DataGridTableBehavior.SetShowRowNumbers(grid, showRowNumbers);
         // Schedules present ruled, banded row space across the whole
         // grid area, not a blank void below the entered lines.
         DataGridTableBehavior.SetEnableScheduleFill(grid, true);

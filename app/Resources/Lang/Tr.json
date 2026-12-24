@@ -2902,7 +2902,17 @@
       "MoveColumnEnd": "Sütunu sona taşı",
       "ReorderColumns": "Sütunları yeniden sırala",
       "Column": "Sütun",
-      "FillDown": "Aşağı doldur"
+      "FillDown": "Aşağı doldur",
+      "MarkLine": "Satırı işaretle (denetim)",
+      "ClearMark": "İşareti kaldır",
+      "Mark": {
+        "yellow": "Sarı",
+        "green": "Yeşil",
+        "red": "Kırmızı",
+        "blue": "Mavi",
+        "orange": "Turuncu",
+        "purple": "Mor"
+      }
     }
   },
   "Errors": {

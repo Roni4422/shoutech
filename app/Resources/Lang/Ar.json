@@ -3544,7 +3544,17 @@
       "MoveColumnEnd": "نقل العمود إلى النهاية",
       "ReorderColumns": "إعادة ترتيب الأعمدة",
       "Column": "عمود",
-      "FillDown": "تعبئة لأسفل"
+      "FillDown": "تعبئة لأسفل",
+      "MarkLine": "تلوين السطر (تدقيق)",
+      "ClearMark": "إزالة التلوين",
+      "Mark": {
+        "yellow": "أصفر",
+        "green": "أخضر",
+        "red": "أحمر",
+        "blue": "أزرق",
+        "orange": "برتقالي",
+        "purple": "بنفسجي"
+      }
     }
   },
   "Errors": {

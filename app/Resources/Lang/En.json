@@ -3403,7 +3403,17 @@
       "MoveColumnEnd": "Move column to end",
       "ReorderColumns": "Reorder columns",
       "Column": "Column",
-      "FillDown": "Fill down"
+      "FillDown": "Fill down",
+      "MarkLine": "Mark line (audit)",
+      "ClearMark": "Clear mark",
+      "Mark": {
+        "yellow": "Yellow",
+        "green": "Green",
+        "red": "Red",
+        "blue": "Blue",
+        "orange": "Orange",
+        "purple": "Purple"
+      }
     }
   },
   "Errors": {

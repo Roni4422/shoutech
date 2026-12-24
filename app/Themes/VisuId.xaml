@@ -2180,9 +2180,11 @@
             Property="FontSize"
             Value="{DynamicResource TableFontSize}"/>
 
+        <!-- Service row-number column before the name column
+             (Man 2026-12-24): always present, chrome not data. -->
         <Setter
             Property="RowHeaderWidth"
-            Value="0"/>
+            Value="38"/>
 
         <Setter
             Property="GridLinesVisibility"
@@ -2201,7 +2203,7 @@
         <Setter Property="ColumnHeaderHeight" Value="{DynamicResource TableHeaderHeight}"/>
         <Setter Property="SelectionMode" Value="Extended"/>
         <Setter Property="SelectionUnit" Value="CellOrRowHeader"/>
-        <Setter Property="HeadersVisibility" Value="Column"/>
+        <Setter Property="HeadersVisibility" Value="All"/>
         <Setter Property="AutoGenerateColumns" Value="False"/>
         <Setter Property="SnapsToDevicePixels" Value="True"/>
         <!-- Every grid gets the central table behavior (context menu, copy/paste,
@@ -2330,6 +2332,23 @@
                 <Setter Property="Background" Value="{DynamicResource TableSelectedBrush}"/>
             </Trigger>
         </Style.Triggers>
+    </Style>
+
+    <!-- Row-number (service) column cells: header surface,
+         centred Western digits, cell borders only (right+bottom),
+         same metrics as the column headers. A marked line paints
+         its audit colour over this surface centrally. -->
+    <Style x:Key="VisuDataGridRowHeaderStyle" TargetType="{x:Type DataGridRowHeader}">
+        <Setter Property="Background" Value="{DynamicResource TableHeaderBrush}"/>
+        <Setter Property="Foreground" Value="{DynamicResource TextOnDarkBrush}"/>
+        <Setter Property="FontFamily" Value="{DynamicResource ApplicationFontFamily}"/>
+        <Setter Property="FontSize" Value="{DynamicResource TableFontSize}"/>
+        <Setter Property="HorizontalContentAlignment" Value="Center"/>
+        <Setter Property="VerticalContentAlignment" Value="Center"/>
+        <Setter Property="Padding" Value="0"/>
+        <Setter Property="BorderBrush" Value="{DynamicResource DividerBrush}"/>
+        <Setter Property="BorderThickness" Value="0,0,1,1"/>
+        <Setter Property="SnapsToDevicePixels" Value="True"/>
     </Style>
 
     <Style x:Key="VisuDataGridCellStyle" TargetType="{x:Type DataGridCell}">
