@@ -55,7 +55,9 @@ public sealed class PerfBudgetT
     // CustPrice service, CustPriceT guard test, customer-price
     // doc) and +2 migration 202 sources (SQLite+PG) for the
     // Phenix basic-unit marker. Budget = actual, no headroom.
-    private const int MaxTrackedFiles = 1053;
+    // 2026-12-24: +2 migration 203 sources (SQLite+PG) dropping
+    // distributor/supplier prices (Man 2026-12-24).
+    private const int MaxTrackedFiles = 1055;
     private const int MaxXamlFiles = 30;
     private const int MaxAppCsFiles = 335;
 
