@@ -45,7 +45,9 @@ public sealed class PerfBudgetT
     // mechanism or its regression proof; none consolidatable
     // without merging unrelated layers. Budget = actual, no
     // headroom.
-    private const int MaxTrackedFiles = 1040;
+    // 2026-12-24: +2 migration 199 sources (SQLite+PG) dropping
+    // the unit usage/customer-price columns (Man 2026-12-24).
+    private const int MaxTrackedFiles = 1042;
     private const int MaxXamlFiles = 30;
     private const int MaxAppCsFiles = 335;
 
