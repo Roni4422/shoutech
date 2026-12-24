@@ -158,6 +158,7 @@
                             <PasswordBox x:Name="ExportPasswordConfirmBox" Grid.Row="1" Grid.Column="1" Style="{DynamicResource VisuPasswordBoxStyle}" Height="28" Padding="7,4"/>
                         </Grid>
                     </StackPanel>
+            </Grid></StackPanel></ScrollViewer>
           </Border>
           <GridSplitter Grid.Column="1" Width="8" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" Background="{DynamicResource BorderBrush}" ShowsPreview="True"/>
           <Border x:Name="RightSection" Grid.Column="0" Style="{DynamicResource VisuSectionCardStyle}" Padding="12">
@@ -216,6 +217,7 @@
                                             <PasswordBox x:Name="DatasetPasswordConfirmBox" Grid.Row="1" Grid.Column="1" Style="{DynamicResource VisuPasswordBoxStyle}" Height="28" Padding="7,4"/>
                                         </Grid>
                                     </Grid>
+                </Grid>
         <Border  Style="{DynamicResource VisuCardStyle}" Padding="12" Margin="0,0,0,10">
             <Grid>
                 <Grid.RowDefinitions>
