@@ -170,7 +170,7 @@ public static class PosSyncEngine
             select.CommandText = """
                 SELECT doc_id, doc_kind, pos_idempotency_key
                 FROM sales_documents
-                WHERE UPPER(status) = 'POSTED' AND is_deleted = 0
+                WHERE UPPER(status) = 'POSTED' AND CAST(is_deleted AS TEXT) IN ('0', 'false')
                   AND pos_idempotency_key IS NOT NULL AND pos_idempotency_key <> ''
                   AND doc_kind IN ('POS', 'SRT')
                   AND company_id IN (@company,
