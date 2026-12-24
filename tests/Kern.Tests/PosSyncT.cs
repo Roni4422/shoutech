@@ -59,6 +59,51 @@ public sealed class PosSyncT
     }
 
     [Fact]
+    public void VerifySignature_FreshOnlyAndConstantShape()
+    {
+        var header = PosSyncEngine.ComputeSignatureHeaderValue(
+            "test-secret", 1766000000, "master", "company=001&since=");
+        Assert.True(PosSyncEngine.VerifySignature(
+            "test-secret", 1766000000, "master", "company=001&since=", header, 1766000100));
+        // Stale timestamp (replay) and tampered body are refused.
+        Assert.False(PosSyncEngine.VerifySignature(
+            "test-secret", 1766000000, "master", "company=001&since=", header, 1766001000));
+        Assert.False(PosSyncEngine.VerifySignature(
+            "test-secret", 1766000000, "master", "company=002&since=", header, 1766000100));
+        Assert.False(PosSyncEngine.VerifySignature(
+            "test-secret", 1766000000, "master", "company=001&since=", null, 1766000100));
+    }
+
+    [Theory]
+    [InlineData("https://main-branch:7443/sync/pos", "https://main-branch:7443")]
+    [InlineData("https://example.com/erp/sync/pos", "https://example.com/erp")]
+    [InlineData("http://main-branch:7443/sync/pos", null)]
+    [InlineData("", null)]
+    [InlineData(null, null)]
+    public void DeriveSyncBaseUrlCases(string? url, string? expected) =>
+        Assert.Equal(expected, PosSyncEngine.DeriveSyncBaseUrl(url));
+
+    [Fact]
+    public void CentralReceiverIsBuiltSecureAndWired()
+    {
+        var root = FindRepoRoot();
+        var api = File.ReadAllText(Path.Combine(root, "svc", "SyncApi.cs"));
+        Assert.Contains("MapPost(\"/sync/pos\"", api);
+        Assert.Contains("MapGet(\"/sync/master\"", api);
+        Assert.Contains("MapGet(\"/sync/report\"", api);
+        Assert.Contains("FixedTimeEquals", api);
+        Assert.Contains("MinSecretLength = 32", api);
+        Assert.Contains("Status409Conflict", api);
+        Assert.Contains("sync_received", api);
+        var program = File.ReadAllText(Path.Combine(root, "svc", "Program.cs"));
+        Assert.Contains("AddHostedService<SyncApiService>()", program);
+        var engine = File.ReadAllText(Path.Combine(root, "app", "SvcApp", "PosSync.cs"));
+        Assert.Contains("PullMasterAsync", engine);
+        Assert.Contains("GetConsolidatedReportJsonAsync", engine);
+        Assert.Contains("sync_master_state", engine);
+    }
+
+    [Fact]
     public void EngineIsWiredProducerAndDrain()
     {
         var root = FindRepoRoot();

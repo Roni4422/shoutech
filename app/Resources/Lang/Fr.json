@@ -4151,7 +4151,10 @@
     "Queued": "En file",
     "Sent": "Envoyés",
     "SyncNow": "Synchroniser",
-    "Synced": "{0} message(s) envoyé(s)."
+    "Synced": "{0} message(s) envoyé(s).",
+    "Report": "Rapport des succursales",
+    "Pulled": "{0} article(s) et {1} client(s) récupérés du centre.",
+    "NoReceiver": "Aucun récepteur central configuré (URL de synchro POS + secret)."
   },
   "BatchSerial": {
     "Title": "Saisie lot / série",

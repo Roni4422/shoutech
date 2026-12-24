@@ -4151,7 +4151,10 @@
     "Queued": "Kuyrukta",
     "Sent": "Gönderildi",
     "SyncNow": "Şimdi senkronize et",
-    "Synced": "{0} mesaj gönderildi."
+    "Synced": "{0} mesaj gönderildi.",
+    "Report": "Şube raporu",
+    "Pulled": "Merkezden {0} ürün ve {1} müşteri çekildi.",
+    "NoReceiver": "Merkezi alıcı yapılandırılmadı (POS senkron URL + gizli anahtar)."
   },
   "BatchSerial": {
     "Title": "Parti / Seri Girişi",

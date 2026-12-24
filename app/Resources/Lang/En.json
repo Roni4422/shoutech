@@ -4157,7 +4157,10 @@
     "Queued": "Queued",
     "Sent": "Sent",
     "SyncNow": "Sync now",
-    "Synced": "Sent {0} message(s)."
+    "Synced": "Sent {0} message(s).",
+    "Report": "Branch report",
+    "Pulled": "Pulled {0} item(s) and {1} customer(s) from the centre.",
+    "NoReceiver": "No central receiver configured (Options POS sync URL + secret)."
   },
   "BatchSerial": {
     "Title": "Batch / Serial Capture",

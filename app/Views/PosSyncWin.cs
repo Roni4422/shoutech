@@ -33,6 +33,7 @@ public sealed class PosSyncWin : BaseWin
     private readonly Button _syncButton = new();
     private readonly Button _refreshButton = new();
     private readonly Button _closeButton = new();
+    private readonly Button _reportButton = new();
 
     public PosSyncWin()
     {
@@ -65,11 +66,13 @@ public sealed class PosSyncWin : BaseWin
         F2Ui.StyleButton(_syncButton, "PosSync.SyncNow");
         F2Ui.StyleButton(_refreshButton, "Common.Refresh");
         F2Ui.StyleButton(_closeButton, "Common.Close");
+        F2Ui.StyleButton(_reportButton, "PosSync.Report");
         _retryButton.Click += async (_, _) => await RetryAsync();
         _syncButton.Click += async (_, _) => await SyncNowAsync();
         _refreshButton.Click += async (_, _) => await RefreshAsync();
         _closeButton.Click += (_, _) => Close();
-        root.Children.Add(F2Ui.BottomBar(_syncButton, _retryButton, _refreshButton, _closeButton));
+        _reportButton.Click += async (_, _) => await ReportAsync();
+        root.Children.Add(F2Ui.BottomBar(_syncButton, _reportButton, _retryButton, _refreshButton, _closeButton));
 
         // Status filter strip (R5): All / Queued / Sent / Failed
         // over the loaded outbox rows.
@@ -107,7 +110,7 @@ public sealed class PosSyncWin : BaseWin
     protected override void ApplyLocalizedText()
     {
         Title = T("PosSync.Title");
-        F2Ui.ApplyTexts(_labels, _headers, new[] { _syncButton, _retryButton, _refreshButton, _closeButton }, T);
+        F2Ui.ApplyTexts(_labels, _headers, new[] { _syncButton, _reportButton, _retryButton, _refreshButton, _closeButton }, T);
         foreach (ComboBoxItem item in _statusFilter.Items)
         {
             item.Content = (item.Tag as string) switch
@@ -173,7 +176,11 @@ public sealed class PosSyncWin : BaseWin
         try
         {
             var sent = await PosSyncEngine.ProcessDueAsync();
-            MessageBox.Show(this, Tf("PosSync.Synced", sent), Title,
+            var pulled = await PosSyncEngine.PullMasterAsync();
+            var text = Tf("PosSync.Synced", sent);
+            if (pulled is { } counts)
+                text += Environment.NewLine + Tf("PosSync.Pulled", counts.Items, counts.Customers);
+            MessageBox.Show(this, text, Title,
                 MessageBoxButton.OK, MessageBoxImage.Information);
             await RefreshAsync();
         }
@@ -183,6 +190,44 @@ public sealed class PosSyncWin : BaseWin
             MessageBox.Show(this, ex.Message, Title, MessageBoxButton.OK, MessageBoxImage.Error);
         }
     }
+
+    private async Task ReportAsync()
+    {
+        try
+        {
+            var json = await PosSyncEngine.GetConsolidatedReportJsonAsync();
+            if (json is null)
+            {
+                MessageBox.Show(this, T("PosSync.NoReceiver"), Title,
+                    MessageBoxButton.OK, MessageBoxImage.Information);
+                return;
+            }
+            using var document = System.Text.Json.JsonDocument.Parse(json);
+            var lines = new System.Collections.Generic.List<string>();
+            if (document.RootElement.TryGetProperty("rows", out var rows))
+                foreach (var row in rows.EnumerateArray())
+                    lines.Add(string.Create(CultureInfo.InvariantCulture,
+                        $"{Text(row, "docDate")}  {Text(row, "branch")}  {Text(row, "eventKind")}  x{Number(row, "documents")}  {Number(row, "grandTotal")}"));
+            MessageBox.Show(this,
+                lines.Count == 0 ? T("PosSync.NoReceiver") : string.Join(Environment.NewLine, lines),
+                T("PosSync.Report"), MessageBoxButton.OK, MessageBoxImage.Information);
+        }
+        catch (Exception ex)
+        {
+            AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "PosSyncWin.ReportAsync");
+            MessageBox.Show(this, ex.Message, Title, MessageBoxButton.OK, MessageBoxImage.Error);
+        }
+    }
+
+    private static string Text(System.Text.Json.JsonElement row, string name) =>
+        row.TryGetProperty(name, out var value) && value.ValueKind == System.Text.Json.JsonValueKind.String
+            ? value.GetString() ?? string.Empty
+            : string.Empty;
+
+    private static string Number(System.Text.Json.JsonElement row, string name) =>
+        row.TryGetProperty(name, out var value) && value.ValueKind == System.Text.Json.JsonValueKind.Number
+            ? value.GetRawText()
+            : "0";
 
     private async Task RetryAsync()
     {
