@@ -57,7 +57,9 @@ public sealed class PerfBudgetT
     // Phenix basic-unit marker. Budget = actual, no headroom.
     // 2026-12-24: +2 migration 203 sources (SQLite+PG) dropping
     // distributor/supplier prices (Man 2026-12-24).
-    private const int MaxTrackedFiles = 1055;
+    // 2026-12-24: +3 multi-branch sync (svc/SyncApi.cs central
+    // receiver + migration 204 sources SQLite+PG, Man 2026-12-24).
+    private const int MaxTrackedFiles = 1058;
     private const int MaxXamlFiles = 30;
     private const int MaxAppCsFiles = 335;
 
