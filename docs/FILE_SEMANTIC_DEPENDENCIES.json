@@ -1,12 +1,12 @@
 {
   "schema_version": 3,
-  "generated_from_commit": "40a69ab49d330d50ad954e8c4fa64f1f29bd3caf",
+  "generated_from_commit": "aa50d5e33d1064b6c46db0b3a19ef81a4fc30e7e",
   "analyzer": "Roslyn C# semantic symbol binding, WPF XAML class/resource/source references, and local C/C\u002B\u002B include resolution",
   "scope": {
-    "csharp_files": 591,
+    "csharp_files": 592,
     "xaml_files": 30,
     "native_files": 25,
-    "resolved_symbol_nodes": 748802,
+    "resolved_symbol_nodes": 751076,
     "csharp_files_included": "All tracked C# source files across the repository, including app/, src/, tests/, tools/, svc/, dev/ and root entry points. Historical archive snapshots and generated build output are excluded.",
     "limitation": "Best-effort cross-project Roslyn binding plus local C/C\u002B\u002B include resolution. Unresolved external/package/WPF symbols, project-specific build constants, conditional includes and compiler include paths may prevent some bindings. Reflection, runtime DI registration, generated code, dynamic resource keys and runtime-composed paths may be absent."
   },
@@ -549,6 +549,7 @@
       "app/SvcApp/XptCry.cs",
       "app/SvcApp/XptServ.cs",
       "app/Views/AppState.cs",
+      "app/Views/MatCard.xaml.cs",
       "src/Dom/AppError.cs",
       "src/Dom/ErrorCodes.cs",
       "src/Dom/InvTotG.cs",
@@ -4854,6 +4855,7 @@
       "tests/Kern.Tests/TstMig.cs"
     ],
     "tests/Kern.Tests/InvUntT.cs": [
+      "app/SvcApp/DtExS.cs",
       "app/SvcApp/Inventory.cs",
       "app/Views/InvoiceWin.cs",
       "app/Views/MatCard.xaml.cs"
@@ -7417,6 +7419,7 @@
       "app/Views/DatWin.xaml.cs",
       "tests/Kern.Tests/CmbDispT.cs",
       "tests/Kern.Tests/DtExT.cs",
+      "tests/Kern.Tests/InvUntT.cs",
       "tests/Kern.Tests/Unt1.cs"
     ],
     "app/SvcApp/EinvSvc.cs": [
@@ -9506,6 +9509,7 @@
       "app/Views/ClsWin.xaml"
     ],
     "app/Views/MatCard.xaml.cs": [
+      "app/SvcApp/DtExS.cs",
       "app/SvcApp/InfoSvc.cs",
       "app/SvcApp/Inventory.cs",
       "app/SvcApp/TaxSvc.cs",
@@ -12530,7 +12534,7 @@
   },
   "xaml_metrics": {
     "xaml_class_links": 27,
-    "resource_key_links": 1185,
+    "resource_key_links": 1186,
     "source_path_links": 0
   },
   "native_metrics": {
