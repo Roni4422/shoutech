@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "a2710bf4a281839fbe74ff0cb738a44071590b35",
+  "generated_from_commit": "08eb636d067c4acc0e5bcc7f2ab63c420d84e63d",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -565,40 +565,40 @@
     },
     {
       "path": "app/Resources/Lang/Ar.json",
-      "bytes": 417445,
-      "lines": 7539,
-      "sha256": "7eb8b4ad1f73ca5d7d463e1f185bdcc4126de30b4bc947db1870b561405ea046",
-      "git_blob": "7e742ce0574a3fe28467e3aeb1b168597cdcd8ed",
+      "bytes": 417702,
+      "lines": 7542,
+      "sha256": "7d2cea5c9082ef7e07e90ae31f453a99a02a3dc24c92d126f5417fa8182717b2",
+      "git_blob": "55a5a496811d277229c30a481296f87833c1c019",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
     },
     {
       "path": "app/Resources/Lang/En.json",
-      "bytes": 313289,
-      "lines": 7397,
-      "sha256": "7ade3b177831f036ea36e6533af19739d3162713849bac723936cf3cee52416a",
-      "git_blob": "d64bbcd54e066669bb7b3f71b39c3b60f5268c5d",
+      "bytes": 313481,
+      "lines": 7400,
+      "sha256": "37744c052770679957efff0e5e5e2881bd202e2c8d8874f325100590999fe112",
+      "git_blob": "b900c2b0b22e97924087994861f7a4d6974d2ae6",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
     },
     {
       "path": "app/Resources/Lang/Fr.json",
-      "bytes": 349100,
-      "lines": 7409,
-      "sha256": "6b4eacbb4ee8f9e099be4f8658913bfd8ba8230fdea78dba0c8aaf99c658d8e7",
-      "git_blob": "96de2a5052a48fdd0b761420ec5b13113c144da9",
+      "bytes": 349305,
+      "lines": 7412,
+      "sha256": "90e5ddb23dafcfbd41631fbb3daa00c2b709d70e89c34b8dce61bf3d8a4362be",
+      "git_blob": "27e1367012a54fcb84e9052a41b3a26cfe73e851",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
     },
     {
       "path": "app/Resources/Lang/Tr.json",
-      "bytes": 329223,
-      "lines": 7409,
-      "sha256": "59a8240b4f3b93f9a2bfeaee0a033bdbe45de37a0cc9c95e2fd7a1b6ebe19c33",
-      "git_blob": "a49c39752512a3df0c23f87d4c886bcad550e790",
+      "bytes": 329414,
+      "lines": 7412,
+      "sha256": "ba49f3f03ea966ec79f6fc9153fb2ae2a569efe24c2ad3536c640fbb07ffa110",
+      "git_blob": "1b214fa3c85e23cb3a3d056a254b3fc0d935018e",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
@@ -1265,10 +1265,10 @@
     },
     {
       "path": "app/SvcApp/PosSync.cs",
-      "bytes": 19130,
-      "lines": 397,
-      "sha256": "6b015b1a2fea6f588333156eb3ff3f857d30c49caf66a2e950c33f854da63c61",
-      "git_blob": "5adaffc04dfe7121273e8da8fb115e4c4a93ba28",
+      "bytes": 31253,
+      "lines": 616,
+      "sha256": "914a72b603ff6dc59db8d0ebc9358dc064406b1555d5b9f544ba8858b2a08e23",
+      "git_blob": "c76eeb206aea5ae913a17b9314bd249930bb3336",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "POS sync engine (friend-review item: POS sync was a viewer over an outbox nobody produced into or drained). Model chosen after comparing Dynamics 365 Commerce offline/channel sync, ERPNext POS and Odoo POS: local-first transactional outbox,"
@@ -2895,10 +2895,10 @@
     },
     {
       "path": "app/Views/PosSyncWin.cs",
-      "bytes": 8821,
-      "lines": 207,
-      "sha256": "2023d8c6cf50687d58289d27d4f36abda291c626ab8538dc48a84a46110412a7",
-      "git_blob": "24cdaef4b100bd615d62d57bf0d292a658e6b26d",
+      "bytes": 11182,
+      "lines": 252,
+      "sha256": "26ecdc6c84f3e333f04f3c0d7873f4bd6548ae851f78eaf43dba86453d91b143",
+      "git_blob": "c7200aa69b663cda4c2df5dc254da4d189b97747",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "POS sync / outbox window: a real viewer over outbound_messages (migration 006) — channel, recipient, subject, status, attempts, last error and schedule. Retry performs a real write: a FAILED row is reset to QUEUED with attempts cleared so t"
@@ -3695,10 +3695,10 @@
     },
     {
       "path": "dba/mig/postgresql/sys.sql",
-      "bytes": 370207,
-      "lines": 2483,
-      "sha256": "5b8c5e1abe3f7046cbb98aa01a053a547970820ec1452c9fc58b57c71e1e9e46",
-      "git_blob": "0c5bb4853f37d33109a0386d5ad816ceaf25cd0e",
+      "bytes": 371856,
+      "lines": 2517,
+      "sha256": "cf9ac6ec6a2237e415cdb18d351041dc1bb4b7b530bdd2ce3e979860a9ea1fb2",
+      "git_blob": "151ebfc27e0594dcac978827bf8e7b0486dd0261",
       "role": "Database schema or migration SQL",
       "area": "Canonical database definitions and forward-only migrations",
       "description": "Database schema or migration SQL"
@@ -4474,6 +4474,26 @@
       "description": "Database schema or migration SQL"
     },
     {
+      "path": "dba/mig/source/204_branch_sync.postgresql.sql",
+      "bytes": 1346,
+      "lines": 33,
+      "sha256": "981c316b6baae5681c9a7a177e0de19ad361a86d9d770906745b3b1078a65084",
+      "git_blob": "2479dc5bc60aba422afc5f423b1e95ce086123bd",
+      "role": "Database schema or migration SQL",
+      "area": "Canonical database definitions and forward-only migrations",
+      "description": "Database schema or migration SQL"
+    },
+    {
+      "path": "dba/mig/source/204_branch_sync.sqlite.sql",
+      "bytes": 1356,
+      "lines": 33,
+      "sha256": "c254ded84f61d5dd33db3e1e635c08254ebcb32cf53cf82dc38ab020deb7b1de",
+      "git_blob": "0c4de3df88ff1271c74beb19a0f4e3877760f01c",
+      "role": "Database schema or migration SQL",
+      "area": "Canonical database definitions and forward-only migrations",
+      "description": "Database schema or migration SQL"
+    },
+    {
       "path": "dba/mig/sqlite/acc.sql",
       "bytes": 133502,
       "lines": 1806,
@@ -4555,10 +4575,10 @@
     },
     {
       "path": "dba/mig/sqlite/sys.sql",
-      "bytes": 342554,
-      "lines": 2768,
-      "sha256": "6c02860874e59fd2d1e590d82994d0919082e15ac00522040ca361adaa76caf0",
-      "git_blob": "9a6f6c6b224cca035400733885512809296a6a71",
+      "bytes": 344213,
+      "lines": 2802,
+      "sha256": "f467e6a3aa6a23973af1882248ff09a3c57be46f3a872da826a220014f82c7f8",
+      "git_blob": "919794c81ec4326d56d5a108caa5cf12841c076b",
       "role": "Database schema or migration SQL",
       "area": "Canonical database definitions and forward-only migrations",
       "description": "Database schema or migration SQL"
@@ -5277,8 +5297,8 @@
       "path": "docs/FILE_DEPENDENCIES.json",
       "bytes": 889129,
       "lines": 20465,
-      "sha256": "6007aa38d0f38085e15fd0aa16d320cb6a1aad65f24b81584302a08f3a9dc7fb",
-      "git_blob": "8cff117e620810ca8ac9bb4b5f406860e5280ea8",
+      "sha256": "36937ce43ff4b403af96d246e06fd775b7e06cb9ed572301825b0f018c63d9cb",
+      "git_blob": "d853f9f882d7f28bc3a3a3f25928d29dbe32d394",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -5287,8 +5307,8 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2664,
       "lines": 59,
-      "sha256": "d0aee08d9624f76fd157bffccb2f3e496cda54c977c83d6e00c2bc5ab7ab28a9",
-      "git_blob": "2c6f713b60167b20db94bbe10863f84677334ac6",
+      "sha256": "7d85cab550923f2afd20584e19e71f01df3f74afe619fc4da754d5d15c26cbe8",
+      "git_blob": "0d1cc83897483206877225fd6903e7736db8ba67",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
@@ -5297,8 +5317,8 @@
       "path": "docs/FILE_INDEX.md",
       "bytes": 307444,
       "lines": 1174,
-      "sha256": "57604e3a7eee8d35b1e1427ac6e15308e565772cfccd2a06f2c48d5c8ece8e06",
-      "git_blob": "46cc1e5a37ad05f0f63e8312280e134d3fb17245",
+      "sha256": "948e26a7c7be2b21750560dc912a5bc27485ff8342f915d9e361f93d9f06409f",
+      "git_blob": "0b59dcadaf38e8c7dccb9bc3f214d7fd5db0f4ac",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
@@ -5307,8 +5327,8 @@
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "bytes": 468682,
       "lines": 15141,
-      "sha256": "495baad49a950f5d380c2e03fdb86e8aef82de17579dc7fc99e288f295f78884",
-      "git_blob": "11a0c316a4bc6afc449f1c9ca59cf78c3c47a58b",
+      "sha256": "834c0d0418a96f1a6fbecc9b77cb2bd708eb64bd7f2991d981c58897fe07cab7",
+      "git_blob": "3c5bd1789c2c984706eb3396ba0274cb610178bc",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -5835,10 +5855,10 @@
     },
     {
       "path": "docs/POS_SYNC_RECEIVER.md",
-      "bytes": 9107,
-      "lines": 189,
-      "sha256": "887893d975da08bafd9b910a550afc1a17f45305b926221451e4280c57fa9f2c",
-      "git_blob": "e25d568ce32f1d2186c6489c8130ada4ace3cc19",
+      "bytes": 9743,
+      "lines": 199,
+      "sha256": "bf8e710683efa95e565363a2ccda6e780c53f5f3d53f12ba87832c2b2b63eb35",
+      "git_blob": "10415aaaa3af9f4af8f398e8a2a19bf0e65398fb",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: POS sync receiver contract"
@@ -8355,23 +8375,33 @@
     },
     {
       "path": "svc/Program.cs",
-      "bytes": 2996,
-      "lines": 83,
-      "sha256": "15bf264ecd093d7da79867b0723c99c1150fa91b4b966345189fb801801256c9",
-      "git_blob": "e235f39c90f417060205ab6b88ebd075d2cf29fc",
+      "bytes": 3050,
+      "lines": 84,
+      "sha256": "0a8ef4aa2842d374a2bd0231249b96bedfdac14dded7e399508ef3a8b2948a10",
+      "git_blob": "913e424f7a2774471a193e282020f1ac2753a7e6",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Independent Windows background worker",
       "description": "Declares ServiceHealth"
     },
     {
       "path": "svc/svc.csproj",
-      "bytes": 1923,
-      "lines": 42,
-      "sha256": "b9a4da9c3a336b07129207b7c48b1a39cb437edf4d89dd4fe5205519ba02583c",
-      "git_blob": "c61544b52af050b033ef0b6372967520f3e87ad9",
+      "bytes": 1984,
+      "lines": 43,
+      "sha256": "34b6b6ed6017f9c9c38510909dbbc8994655be5e9949ac135f8fda12e36bdd0a",
+      "git_blob": "52c376394ca28c84313adee335cb4babc4c06881",
       "role": ".NET project/build configuration",
       "area": "Independent Windows background worker",
       "description": ".NET build configuration for assembly svc, target net10.0"
+    },
+    {
+      "path": "svc/SyncApi.cs",
+      "bytes": 22869,
+      "lines": 447,
+      "sha256": "10be9d8ecf9ee2d5185f075b23c0a51c80a67a0b78961a8735bf9a800bf9fad4",
+      "git_blob": "43a5b51fbe80986f50176ef54db85f6967f11bd6",
+      "role": "C# source; inspect declarations and callers for semantic impact",
+      "area": "Independent Windows background worker",
+      "description": "Central multi-branch sync receiver, hosted on the main-branch device itself (Man 2026-12-24: no cloud required, very secure). Branches sell offline against their local database and push POS documents from the transactional outbox to POST /s"
     },
     {
       "path": "svc/WebSig.cs",
@@ -9205,10 +9235,10 @@
     },
     {
       "path": "tests/Kern.Tests/PosSyncT.cs",
-      "bytes": 3963,
-      "lines": 91,
-      "sha256": "97b7d508046e15bf2d1e0234f9e435ea20c0cb78dca59cb25792e0a5732ad97c",
-      "git_blob": "3a5cf39ebdf71492a395f253ef8bfea28c4ffb91",
+      "bytes": 6283,
+      "lines": 136,
+      "sha256": "b963e76fb891e95847774fa8f2d92ff9ad1fac48b326e8c6254e19636ab6dfd1",
+      "git_blob": "499658450842a384aa7c51157cb19e7b265d8a80",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Declares PosSyncT"
@@ -14099,6 +14129,9 @@
     "docs/POS_STAGE5_2026-12-08.md": [
       "docs/POS_FAMILY.md",
       "tools/bundle_migrations.py"
+    ],
+    "docs/POS_SYNC_RECEIVER.md": [
+      "svc/SyncApi.cs"
     ],
     "docs/PROTECTION.md": [
       "cfg/appset.json",
@@ -19229,6 +19262,9 @@
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
+    ],
+    "svc/SyncApi.cs": [
+      "docs/POS_SYNC_RECEIVER.md"
     ],
     "svc/WebSig.cs": [
       "docs/FILE_ABBR.md",
