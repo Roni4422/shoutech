@@ -20,6 +20,7 @@ using System.Windows.Media.Imaging;
 using System.Windows.Threading;
 using Microsoft.Win32;
 using ShouTech.App.Localization;
+using ShouTech.App.Interaction;
 using ShouTech.App.Services;
 
 using ShouTech.Domain;
@@ -389,6 +390,14 @@ public partial class MatCard : BaseWin, IInfoContextProvider
             GridEngine.ApplyStandard(DgUnits, showRowNumbers: false);
             GridEngine.ApplyStandard(DgAttributes);
             DgUnits.ItemsSource = _units;
+            // Header right-click (Man 2026-12-24): unit + equivalent
+            // mandatory in the column checkbox list, as in Table
+            // Properties; every other unit column optional.
+            if (DgUnits.Columns.Count > 2)
+            {
+                DataGridTableBehavior.SetColumnMandatory(DgUnits.Columns[1], true);
+                DataGridTableBehavior.SetColumnMandatory(DgUnits.Columns[2], true);
+            }
             ApplyDefaultUnitColumnLayout();
             ApplySavedUnitColumns();
             DgUnits.PreparingCellForEdit += DgUnits_PreparingCellForEdit;

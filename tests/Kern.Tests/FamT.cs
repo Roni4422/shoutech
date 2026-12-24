@@ -406,6 +406,73 @@ public sealed class FamT
         Assert.Contains("x:Key=\"PrimaryButtonMinWidth\">0<", theme);
     }
 
+
+    // Man 2026-12-24: one central right-mouse mechanism. Header
+    // right-click = column checkbox list only; cell right-click =
+    // the table family's set (invoice rich, voucher debit/credit,
+    // card/units, report/picker read-only); fields outside tables =
+    // the BaseWin set. No dead/disabled entries.
+    [Fact]
+    public void RightClick_HeaderColumnsAndFamilyCellMenus()
+    {
+        var root = FindRepoRoot();
+        string Read(params string[] parts) =>
+            File.ReadAllText(Path.Combine(root, Path.Combine(parts)));
+        var grid = Read("app", "GrdTbB.cs");
+        // Header branch precedes any cell/factory menu.
+        var header = grid.IndexOf("IsColumnHeader(e.OriginalSource", StringComparison.Ordinal);
+        var factory = grid.IndexOf("cellState.Factory", StringComparison.Ordinal);
+        Assert.True(header >= 0 && factory > header,
+            "header column menu must win over window cell menus");
+        foreach (var token in new[]
+                 {
+                     "GridCtxFamily", "FamilyForWindow", "AddColumnItems",
+                     "IsCheckable = true", "StaysOpenOnClick = true",
+                     "ColumnMandatory", "ColumnChoosable",
+                     "SetCellMenuFactory", "SetCellMenuAugment",
+                     "SwapDebitCredit", "DuplicateRow", "ClearRow",
+                     "InsertRowAt(grid, 0)"
+                 })
+            Assert.Contains(token, grid);
+        // Right-click makes the clicked cell current.
+        Assert.Contains("grid.CurrentCell = new DataGridCellInfo(row.Item, cell.Column)", grid);
+        // BaseWin stamps the family on every attached table and the
+        // field menu offers lookup search / date actions.
+        var baseWin = Read("app", "Views", "BaseWin.cs");
+        Assert.Contains("FamilyForWindow(this)", baseWin);
+        Assert.Contains("ContextualSearchRegistry.TryOpen(field)", baseWin);
+        Assert.Contains("\"Common.Today\"", baseWin);
+        // Bespoke menus register centrally, never subscribe directly.
+        foreach (var file in new[] { "InvoiceWin.cs", "SetlWin.cs", "WhsWin.xaml.cs" })
+        {
+            var text = Read("app", "Views", file);
+            Assert.Contains("SetCellMenuFactory", text);
+            Assert.DoesNotContain(".ContextMenuOpening +=", text);
+        }
+        Assert.Contains("SetCellMenuAugment", Read("app", "Views", "RptBase.cs"));
+        // Mandatory / permission-gated columns.
+        Assert.Contains("SetColumnMandatory(core, true)", Read("app", "Views", "InvoiceWin.cs"));
+        Assert.Contains("SetColumnChoosable(_marginColumn", Read("app", "Views", "InvoiceWin.cs"));
+        Assert.Contains("SetColumnMandatory(DgUnits.Columns[1], true)",
+            Read("app", "Views", "MatCard.xaml.cs"));
+        Assert.Contains("GetColumnChoosable(column)",
+            Read("app", "SvcApp", "GridLayoutBehavior.cs"));
+        // Every new menu key exists in all four catalogs.
+        foreach (var lang in new[] { "En", "Ar", "Fr", "Tr" })
+        {
+            var catalog = Read("app", "Resources", "Lang", lang + ".json");
+            foreach (var key in new[]
+                     {
+                         "\"InsertRowAbove\"", "\"DuplicateRow\"",
+                         "\"MoveRowUp\"", "\"MoveRowDown\"", "\"ClearRow\"",
+                         "\"ClearCell\"", "\"CopySelection\"", "\"Paste\"",
+                         "\"FitColumns\"", "\"SwapDebitCredit\"",
+                         "\"ShowAllColumns\"", "\"Today\""
+                     })
+                Assert.Contains(key, catalog);
+        }
+    }
+
     private static string FindRepoRoot()
     {
         var dir = new DirectoryInfo(AppContext.BaseDirectory);

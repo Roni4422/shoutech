@@ -446,3 +446,58 @@ The descending-first choice is an explicit ShouTech operating rule, not a
 claim that every benchmark uses that initial direction. The visual indicator
 must always match the active direction, and sorting must not mutate or
 reorder the persisted source records.
+
+## Right-mouse mechanism (Man 2026-12-24)
+
+One central mechanism (`DataGridTableBehavior` in `app/GrdTbB.cs`,
+stamped per table by `BaseWin.AttachTableGrid`, style fallback for
+grids created outside BaseWin). Phenix / Sahli Soft are functional
+reference only; sets are ShouTech's own. Every entry performs a real
+action or does not appear (no disabled/dead entries), and edit
+actions follow the grid's read-only/enabled state, which carries the
+window's permission and posted-document state.
+
+- **Column header right-click** — showing/hiding columns only:
+  a checkbox per choosable column by name (checked = shown,
+  menu stays open), plus Show all columns when any is hidden.
+  Table Properties rule: only adding/removing columns. Visibility
+  persists per company/user/window/table through
+  `GridLayoutBehavior`/`WinPref`. Mandatory columns (invoice six
+  fixed columns; journal account/debit/credit; item-card unit +
+  equivalent) stay checked and locked; permission-gated columns
+  (invoice margin without the fields permission) never appear and a
+  saved layout cannot reveal them; the last visible column cannot
+  be hidden. The same checkbox list is the Table Properties submenu
+  on a cell right-click.
+- **Cell right-click by family** (`GridCtxFamily`, one mapping in
+  `FamilyForWindow`): invoice/order/POS/return tables and other
+  entry tables get insert above/below, duplicate, move up/down,
+  delete, clear row/cell, copy cell/row/selection/selection-total,
+  paste from Excel, fill down, select all/clear selection, search,
+  information/item movement where a selection exists, table
+  properties, fit columns, expand/reset table size (>10 actions).
+  Vouchers (journal/cash/cheque/payment/bank-rec) add swap
+  debit/credit when both amount columns are editable. Cards
+  (item/customer/account/warehouse/class/group/unit tables) get the
+  entry set. Reports and pickers get read-only actions only
+  (copy/search/information/columns/fit), never edit actions.
+  Right-click first makes the clicked cell current.
+- **Window-owned cell actions** register with the mechanism
+  (`SetCellMenuFactory` / `SetCellMenuAugment`) instead of
+  subscribing `ContextMenuOpening`: invoice price levels and line
+  verbs, inventory settlement, warehouse stock count, report row
+  drill-downs. Header right-click still wins over all of them.
+- **Fields outside tables** (`BaseWin` central menu, different set):
+  lookup fields offer their entity search, date fields Today/Clear,
+  text fields cut/copy/paste/select-all/clear, plus information,
+  item movement, window search, options and help where permitted.
+
+Known gaps: price-level actions exist only where a price resolver is
+wired (InvoiceWin); order/POS tables use the central invoice-family
+set without price levels. Header toggles persist through the central
+grid-layout scope; the older per-window column-chooser scopes
+(invoice/journal/item-card) still exist beside it and the central
+scope is the one restored last on load. Style-only grids outside
+BaseWin (shell/dashboard surfaces) toggle columns live but have no
+layout-persistence scope attached, so their choice is session-only. Windows click-through and
+live PostgreSQL remain owed; a green build is not readiness.

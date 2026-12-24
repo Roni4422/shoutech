@@ -442,7 +442,7 @@ public sealed class WhWinT
         Assert.Contains("AddOptionalColumn", whs);
         Assert.Contains("PreviewMouseLeftButtonUp", whs);
         Assert.Contains("Reports.MatMoveWin(", whs);
-        Assert.Contains("ContextMenuOpening", whs);
+        Assert.Contains("SetCellMenuFactory", whs);
         Assert.Contains("StockCountMarkVerified", whs);
         Assert.Contains("StockCountOnlyDifferences", whs);
         Assert.Contains("Item Inventory Count",

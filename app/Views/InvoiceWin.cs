@@ -1942,8 +1942,19 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
                     _grid.CurrentCell = new DataGridCellInfo(line, cell.Column);
             }
         };
-        _grid.ContextMenuOpening += (_, _) => _grid.ContextMenu = BuildInvoiceLineContextMenu();
-        _grid.ContextMenu = BuildInvoiceLineContextMenu();
+        // Central right-mouse mechanism (Man 2026-12-24): the
+        // invoice cell set registers with it, so a header
+        // right-click gets the column checkbox list instead of
+        // this line menu. Six fixed columns are mandatory in that
+        // list; margin appears only with the fields permission.
+        foreach (var core in new DataGridColumn[]
+                 { _descColumn, _unitColumn, _qtyColumn, _priceColumn,
+                   _lineTotalColumn, _notesColumn })
+            DataGridTableBehavior.SetColumnMandatory(core, true);
+        DataGridTableBehavior.SetColumnChoosable(_marginColumn,
+            MarginApplies && HasFieldsPermission());
+        DataGridTableBehavior.SetCellMenuFactory(
+            _grid, BuildInvoiceLineContextMenu);
     }
 
     private sealed record InvoicePriceOption(string Level, string ResourceKey, string Fallback);
@@ -1977,10 +1988,12 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
         var menu = new ContextMenu { FlowDirection = FlowDirection };
         MenuItem Add(string key, string fallback, Action action, bool enabled = true)
         {
+            // No dead entries: inapplicable actions do not appear.
+            if (!enabled)
+                return new MenuItem();
             var item = new MenuItem
             {
                 Header = Tf(key, fallback),
-                IsEnabled = enabled,
                 Padding = new Thickness(8, 2, 8, 2),
                 MinHeight = 21,
                 FontSize = 12
@@ -2024,7 +2037,8 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
             child.Click += (_, _) => ApplyInvoicePrice(option.Level, Tf(option.ResourceKey, option.Fallback));
             pastePrices.Items.Add(child);
         }
-        menu.Items.Add(pastePrices);
+        if (pastePrices.IsEnabled)
+            menu.Items.Add(pastePrices);
         menu.Items.Add(new Separator { Margin = new Thickness(0, 1, 0, 1) });
         // Adapted original set (>10 options): line movement, clear,
         // information, select-all and column fitting beside the
@@ -4702,7 +4716,6 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
         _chkExport.Content = Tf("Invoice.ExportInvoice", "Export invoice");
 
         RefreshTotals();
-        _grid.ContextMenu = BuildInvoiceLineContextMenu();
     }
 
     private sealed class InvoiceUnitOption

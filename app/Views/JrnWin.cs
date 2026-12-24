@@ -305,6 +305,12 @@ public sealed class JrnWin : BaseWin
         _grid.Columns.Add(_creditColumn);
         _grid.Columns.Add(_costCenterColumn);
         _grid.Columns.Add(_memoColumn);
+        // Header right-click (Man 2026-12-24): account + debit +
+        // credit are mandatory, cost center / memo optional.
+        foreach (var core in new DataGridColumn[]
+                 { _accountCodeColumn, _accountNameColumn,
+                   _debitColumn, _creditColumn })
+            DataGridTableBehavior.SetColumnMandatory(core, true);
         ApplySavedColumnLayout();
 
         _grid.CellEditEnding += OnCellEditEnding;

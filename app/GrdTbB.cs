@@ -44,6 +44,146 @@ public static class DataGridTableBehavior
         (bool)element.GetValue(EnableStandardContextMenuProperty);
 
     // ------------------------------------------------------------------
+    // Right-mouse mechanism (Man 2026-12-24): ONE central mechanism for
+    // every table. Right-click on a column header controls showing /
+    // hiding columns (checkboxes, Table Properties rule: only adding /
+    // removing columns). Right-click on a cell gives the actions of
+    // that table's family: invoices a rich data/table set, vouchers
+    // their own set (debit/credit), cards/units theirs, reports and
+    // pickers read-only actions only. Fields outside tables are the
+    // BaseWin central menu, a different set again. Phenix / Sahli Soft
+    // are functional reference only; the sets below are ShouTech's own
+    // and every entry performs a real action or does not appear.
+    // ------------------------------------------------------------------
+
+    /// <summary>Table family deciding the cell right-click set.</summary>
+    public enum GridCtxFamily
+    {
+        Entry,
+        Invoice,
+        Voucher,
+        Card,
+        Report,
+        Picker
+    }
+
+    public static readonly DependencyProperty ContextFamilyProperty =
+        DependencyProperty.RegisterAttached(
+            "ContextFamily",
+            typeof(GridCtxFamily),
+            typeof(DataGridTableBehavior),
+            new PropertyMetadata(GridCtxFamily.Entry));
+
+    public static void SetContextFamily(DependencyObject element, GridCtxFamily value) =>
+        element.SetValue(ContextFamilyProperty, value);
+
+    public static GridCtxFamily GetContextFamily(DependencyObject element) =>
+        (GridCtxFamily)element.GetValue(ContextFamilyProperty);
+
+    /// <summary>Mandatory column: shown in the header checkbox list
+    /// checked and locked, so it can never be hidden (invoice core
+    /// columns, unit + equivalent, account + debit + credit).</summary>
+    public static readonly DependencyProperty ColumnMandatoryProperty =
+        DependencyProperty.RegisterAttached(
+            "ColumnMandatory",
+            typeof(bool),
+            typeof(DataGridTableBehavior),
+            new PropertyMetadata(false));
+
+    public static void SetColumnMandatory(DependencyObject element, bool value) =>
+        element.SetValue(ColumnMandatoryProperty, value);
+
+    public static bool GetColumnMandatory(DependencyObject element) =>
+        (bool)element.GetValue(ColumnMandatoryProperty);
+
+    /// <summary>False removes a column from the header checkbox list
+    /// entirely (permission-gated columns such as invoice margin):
+    /// right-click must never reveal what the user may not see.</summary>
+    public static readonly DependencyProperty ColumnChoosableProperty =
+        DependencyProperty.RegisterAttached(
+            "ColumnChoosable",
+            typeof(bool),
+            typeof(DataGridTableBehavior),
+            new PropertyMetadata(true));
+
+    public static void SetColumnChoosable(DependencyObject element, bool value) =>
+        element.SetValue(ColumnChoosableProperty, value);
+
+    public static bool GetColumnChoosable(DependencyObject element) =>
+        (bool)element.GetValue(ColumnChoosableProperty);
+
+    /// <summary>Family for an owner window, by window identity. One
+    /// mapping for the whole program; BaseWin stamps it on every grid
+    /// it attaches and style-only grids fall back to it at menu time.</summary>
+    public static GridCtxFamily FamilyForWindow(Window? owner)
+    {
+        if (owner == null)
+            return GridCtxFamily.Entry;
+        for (var type = owner.GetType(); type != null; type = type.BaseType)
+        {
+            if (type.Name == "RptBase")
+                return GridCtxFamily.Report;
+        }
+        return owner.GetType().Name switch
+        {
+            "InvoiceWin" or "OrdWin" or "PosWin" or "PosSalesWin" or
+            "PosReturnWin" or "RmaWin" or "SalDlW" or "SupQtW" or
+            "PurRqW" or "ComIvW" => GridCtxFamily.Invoice,
+            "JrnWin" or "CshWin" or "ChqWin" or "PayRecWin" or
+            "InvPayWin" or "BankRecWin" or "RecurWin" => GridCtxFamily.Voucher,
+            "MatCard" or "CstCard" or "AccCard" or "BnkCard" or
+            "CcCard" or "CurCard" or "RepCard" or "ClsWin" or
+            "WhsWin" or "MtGrW" or "BinWin" or "SerWin" or
+            "SplWin" => GridCtxFamily.Card,
+            "PickWin" or "PtySrW" or "BatSrW" or "DocSearchWin"
+                => GridCtxFamily.Picker,
+            var name when name.Contains("Rpt", StringComparison.Ordinal) ||
+                          name.Contains("Report", StringComparison.Ordinal)
+                => GridCtxFamily.Report,
+            _ => GridCtxFamily.Entry
+        };
+    }
+
+    /// <summary>True when the right-click landed on a column header
+    /// (not a cell, not the row header): the header menu, never the
+    /// cell menu, belongs there.</summary>
+    public static bool IsColumnHeader(DependencyObject? source) =>
+        FindParent<System.Windows.Controls.Primitives.DataGridColumnHeader>(source) != null;
+
+    // Windows with genuinely window-owned cell actions (invoice price
+    // levels, stock-count verbs, report row actions) register them
+    // here instead of subscribing ContextMenuOpening themselves:
+    // handler order then cannot clobber the central menu, and the
+    // header menu always wins on a header right-click.
+    private sealed class CellMenuState
+    {
+        public Func<ContextMenu?>? Factory;
+        public Action<ContextMenu>? Augment;
+    }
+
+    private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<DataGrid, CellMenuState>
+        CellMenuStates = new();
+
+    /// <summary>Window-owned cell menu replacing the family set
+    /// (header right-click still gets the central column menu).</summary>
+    public static void SetCellMenuFactory(DataGrid grid, Func<ContextMenu?> factory)
+    {
+        ArgumentNullException.ThrowIfNull(grid);
+        ArgumentNullException.ThrowIfNull(factory);
+        CellMenuStates.GetOrCreateValue(grid).Factory = factory;
+        SetEnableStandardContextMenu(grid, true);
+    }
+
+    /// <summary>Window-owned actions appended to the family set.</summary>
+    public static void SetCellMenuAugment(DataGrid grid, Action<ContextMenu> augment)
+    {
+        ArgumentNullException.ThrowIfNull(grid);
+        ArgumentNullException.ThrowIfNull(augment);
+        CellMenuStates.GetOrCreateValue(grid).Augment = augment;
+        SetEnableStandardContextMenu(grid, true);
+    }
+
+    // ------------------------------------------------------------------
     // Excel-like row numbers (owner grid spec 2026-11-24 15:07 item 1):
     // a fixed row-header column whose cells carry the 1-based row
     // position — chrome, not editable data. LoadingRow stamps the
@@ -620,9 +760,14 @@ public static class DataGridTableBehavior
         var row = FindParent<DataGridRow>(e.OriginalSource as DependencyObject);
         if (row?.Item == null) return;
 
-        // Right-clicking a row makes it the active row before the menu opens.
+        // Right-clicking a cell makes THAT cell current before the
+        // menu opens, so Copy Cell / Clear Cell / Paste act on the
+        // clicked cell, never a stale one (Man 2026-12-24).
         if (!grid.SelectedItems.Contains(row.Item))
             grid.SelectedItem = row.Item;
+        var cell = FindParent<DataGridCell>(e.OriginalSource as DependencyObject);
+        if (cell != null)
+            grid.CurrentCell = new DataGridCellInfo(row.Item, cell.Column);
     }
 
     private sealed class GridSheetState
@@ -1936,7 +2081,33 @@ public static class DataGridTableBehavior
         menu.FlowDirection = grid.FlowDirection;
         menu.Items.Clear();
 
+        // Header right-click (Man 2026-12-24): showing/hiding
+        // columns only, whatever family the table is and whatever
+        // cell menu its window registered.
+        if (IsColumnHeader(e.OriginalSource as DependencyObject) &&
+            grid.Columns.Any(GetColumnChoosable))
+        {
+            AddColumnItems(menu.Items, grid);
+            return;
+        }
+
+        // Window-owned cell menu (invoice prices, stock count):
+        // replaces the family set, header rule above still wins.
+        if (CellMenuStates.TryGetValue(grid, out var cellState) &&
+            cellState.Factory?.Invoke() is { } ownMenu)
+        {
+            ownMenu.FlowDirection = grid.FlowDirection;
+            grid.ContextMenu = ownMenu;
+            return;
+        }
+
         var ownerWindow = Window.GetWindow(grid);
+        var family = grid.ReadLocalValue(ContextFamilyProperty) == DependencyProperty.UnsetValue
+            ? FamilyForWindow(ownerWindow)
+            : GetContextFamily(grid);
+        if (grid.IsReadOnly && family is GridCtxFamily.Entry or GridCtxFamily.Card)
+            family = GridCtxFamily.Report;
+
         // Item Movement (owner 2026-12-18): right-mouse on a
         // grid row carrying a item opens حركة مادة preset to
         // it; falls back to the window's item selection.
@@ -1966,51 +2137,199 @@ public static class DataGridTableBehavior
         }
         Add(menu, "Common.Search", "Search",
             (_, _) => GridSearchBehavior.OpenSearch(grid), grid.Items.Count > 0);
-        menu.Items.Add(new Separator());
+        AddSeparator(menu);
 
         var selectedCount = grid.SelectedItems.Count;
         var canEdit = !grid.IsReadOnly && grid.IsEnabled;
-        var canDelete = canEdit && CanModifyItems(grid.ItemsSource);
+        var canModify = canEdit && CanModifyItems(grid.ItemsSource);
         var canInsert = canEdit && CanInsertItem(grid.ItemsSource);
+        var rowIndex = grid.SelectedItem == null
+            ? -1
+            : grid.Items.IndexOf(grid.SelectedItem);
+        var editable = family is not (GridCtxFamily.Report or GridCtxFamily.Picker);
 
-        Add(menu, "DataGrid.Context.Select", "Select", (_, _) =>
+        // Entry families (invoice / voucher / card / entry): the
+        // rich data set. Read-only and picker tables never offer an
+        // edit action, and an action that cannot run now (posted
+        // document, no selection, empty clipboard) does not appear
+        // at all instead of sitting disabled.
+        if (editable && canInsert)
         {
-            if (grid.SelectedItem == null && grid.Items.Count > 0)
-                grid.SelectedIndex = 0;
-        }, selectedCount > 0 || grid.Items.Count > 0);
+            Add(menu, "DataGrid.Context.InsertRowAbove", "Insert row above",
+                (_, _) => InsertRowAt(grid, 0), rowIndex >= 0);
+            Add(menu, "DataGrid.Context.InsertRow", "Insert row",
+                (_, _) => InsertRowAt(grid, 1), true);
+            Add(menu, "DataGrid.Context.DuplicateRow", "Duplicate row",
+                (_, _) => DuplicateRow(grid), canModify && rowIndex >= 0);
+        }
+        if (editable && canModify && rowIndex >= 0)
+        {
+            Add(menu, "DataGrid.Context.MoveRowUp", "Move row up",
+                (_, _) => MoveRow(grid, -1), rowIndex > 0);
+            Add(menu, "DataGrid.Context.MoveRowDown", "Move row down",
+                (_, _) => MoveRow(grid, 1), rowIndex < grid.Items.Count - 1);
+            Add(menu, "DataGrid.Context.Delete", "Delete row",
+                (_, _) => DeleteSelectedRows(grid), selectedCount > 0);
+            Add(menu, "DataGrid.Context.ClearRow", "Clear row",
+                (_, _) => ClearRow(grid), true);
+            Add(menu, "DataGrid.Context.ClearCell", "Clear cell",
+                (_, _) => ClearCell(grid),
+                grid.CurrentCell.Column is { IsReadOnly: false });
+        }
+        // Voucher set: debit/credit handling a journal/cash line
+        // needs and an invoice line does not.
+        if (family == GridCtxFamily.Voucher && canEdit && rowIndex >= 0 &&
+            DebitCreditColumns(grid) is not null)
+        {
+            Add(menu, "DataGrid.Context.SwapDebitCredit", "Swap debit / credit",
+                (_, _) => SwapDebitCredit(grid), true);
+        }
+        AddSeparator(menu);
 
-        Add(menu, "DataGrid.Context.SelectAll", "Select All", (_, _) => grid.SelectAll(), grid.Items.Count > 0);
-        Add(menu, "DataGrid.Context.ClearSelection", "Clear Selection", (_, _) => grid.UnselectAll(), selectedCount > 0);
+        Add(menu, "DataGrid.Context.CopyCell", "Copy cell",
+            (_, _) => CopyCurrentCell(grid), grid.CurrentCell.Item != null);
+        Add(menu, "DataGrid.Context.CopyRow", "Copy row",
+            (_, _) => CopySelectedRows(grid), selectedCount > 0);
+        Add(menu, "DataGrid.Context.CopySelection", "Copy selection",
+            (_, _) => CopySelection(grid), grid.Items.Count > 0);
+        Add(menu, "DataGrid.Context.CopySelectionTotal", "Copy selection total",
+            (_, _) => CopySelectionTotal(grid), grid.Items.Count > 0);
+        if (editable && canEdit)
+        {
+            Add(menu, "DataGrid.Context.Paste", "Paste from Excel",
+                (_, _) => PasteClipboard(grid), Clipboard.ContainsText());
+            var range = SelectionRangeOf(grid, VisibleColumns(grid));
+            Add(menu, "DataGrid.Context.FillDown", "Fill down",
+                (_, _) => FillDown(grid), range.BottomRow > range.TopRow);
+        }
+        AddSeparator(menu);
 
-        menu.Items.Add(new Separator());
+        Add(menu, "DataGrid.Context.SelectAll", "Select all",
+            (_, _) => grid.SelectAll(), grid.Items.Count > 0);
+        Add(menu, "DataGrid.Context.ClearSelection", "Clear selection",
+            (_, _) => grid.UnselectAll(), selectedCount > 0);
+        AddSeparator(menu);
 
-        Add(menu, "DataGrid.Context.InsertRow", "Insert Row", (_, _) => InsertRow(grid), canInsert);
-        Add(menu, "DataGrid.Context.Delete", "Delete", (_, _) => DeleteSelectedRows(grid), canDelete && selectedCount > 0);
-
-        menu.Items.Add(new Separator());
-
-        Add(menu, "DataGrid.Context.Expand", "Expand Table", (_, _) => grid.RowHeight = ExpandedRowHeight,
+        // Table properties from a cell too: the same checkbox list
+        // the header opens, as a submenu.
+        var columnsItem = new MenuItem
+        {
+            Header = Loc.Get("MatCard.TableProperties", "Table properties")
+        };
+        AddColumnItems(columnsItem.Items, grid);
+        if (columnsItem.Items.Count > 0)
+            menu.Items.Add(columnsItem);
+        Add(menu, "DataGrid.Context.FitColumns", "Fit columns",
+            (_, _) => FitColumns(grid), grid.Columns.Count > 0);
+        Add(menu, "DataGrid.Context.Expand", "Expand table",
+            (_, _) => grid.RowHeight = ExpandedRowHeight,
             grid.Items.Count > 0 && grid.RowHeight < ExpandedRowHeight);
         var normalRowHeight = GetNormalRowHeight(grid);
-        Add(menu, "DataGrid.Context.NormalSize", "Reset Row Height", (_, _) => grid.RowHeight = normalRowHeight,
+        Add(menu, "DataGrid.Context.NormalSize", "Reset table size",
+            (_, _) => grid.RowHeight = normalRowHeight,
             Math.Abs(grid.RowHeight - normalRowHeight) > 0.1);
 
-        menu.Items.Add(new Separator());
+        // Window-owned extra row actions (report drill-downs).
+        if (CellMenuStates.TryGetValue(grid, out var augmentState))
+            augmentState.Augment?.Invoke(menu);
 
-        Add(menu, "DataGrid.Context.CopyRow", "Copy Row", (_, _) => CopySelectedRows(grid), selectedCount > 0);
-        Add(menu, "DataGrid.Context.CopyCell", "Copy Cell", (_, _) => CopyCurrentCell(grid), grid.CurrentCell.Item != null);
-        Add(menu, "DataGrid.Context.CopySelectionTotal", "Copy Selection Total", (_, _) => CopySelectionTotal(grid), grid.Items.Count > 0);
-        Add(menu, "DataGrid.Context.Paste", "Paste from Excel", (_, _) => PasteClipboard(grid), canEdit && Clipboard.ContainsText());
-        Add(menu, "DataGrid.Context.FillDown", "Fill down", (_, _) => FillDown(grid), canEdit && selectedCount > 0);
-        Add(menu, "DataGrid.Context.FitColumns", "Fit Columns", (_, _) => FitColumns(grid), grid.Columns.Count > 0);
+        TrimSeparators(menu);
+    }
+
+    /// <summary>Header checkbox list: every choosable column by
+    /// name, checked = shown. Toggling only adds/removes the column
+    /// (Table Properties rule); visibility persists per
+    /// company/user/window/table through GridLayoutBehavior, which
+    /// BaseWin attaches to every table. Mandatory columns stay
+    /// checked and locked, permission-gated columns never appear,
+    /// and the last visible column cannot be hidden.</summary>
+    private static void AddColumnItems(ItemCollection items, DataGrid grid)
+    {
+        var columns = grid.Columns
+            .Select((column, index) => (column, index))
+            .Where(x => GetColumnChoosable(x.column))
+            .OrderBy(x => x.column.DisplayIndex)
+            .ToList();
+        foreach (var (column, index) in columns)
+        {
+            var header = GetHeaderText(column);
+            if (string.IsNullOrWhiteSpace(header))
+            {
+                var path = ColumnBindingPath(column);
+                header = string.IsNullOrWhiteSpace(path)
+                    ? $"{Loc.Get("DataGrid.Context.Column", "Column")} {(index + 1).ToString(CultureInfo.InvariantCulture)}"
+                    : path;
+            }
+            var mandatory = GetColumnMandatory(column);
+            var item = new MenuItem
+            {
+                Header = header,
+                IsCheckable = true,
+                IsChecked = column.Visibility == Visibility.Visible,
+                IsEnabled = !mandatory,
+                StaysOpenOnClick = true
+            };
+            System.Windows.Automation.AutomationProperties.SetName(item, header);
+            var captured = column;
+            item.Click += (_, _) =>
+            {
+                // IsChecked already flipped; hiding the last visible
+                // column is refused and the check restored.
+                if (!item.IsChecked &&
+                    grid.Columns.Count(c => c.Visibility == Visibility.Visible) <= 1)
+                {
+                    item.IsChecked = true;
+                    return;
+                }
+                captured.Visibility = item.IsChecked
+                    ? Visibility.Visible
+                    : Visibility.Collapsed;
+            };
+            items.Add(item);
+        }
+        if (columns.Any(x => !GetColumnMandatory(x.column) &&
+                             x.column.Visibility != Visibility.Visible))
+        {
+            items.Add(new Separator());
+            var showAll = new MenuItem
+            {
+                Header = Loc.Get("DataGrid.Context.ShowAllColumns", "Show all columns"),
+                StaysOpenOnClick = true
+            };
+            showAll.Click += (_, _) =>
+            {
+                foreach (var (column, _) in columns)
+                    column.Visibility = Visibility.Visible;
+                foreach (var entry in items.OfType<MenuItem>())
+                    entry.IsChecked = true;
+            };
+            items.Add(showAll);
+        }
+    }
+
+    private static void AddSeparator(ContextMenu menu)
+    {
+        if (menu.Items.Count > 0 && menu.Items[^1] is not Separator)
+            menu.Items.Add(new Separator());
+    }
+
+    private static void TrimSeparators(ContextMenu menu)
+    {
+        while (menu.Items.Count > 0 && menu.Items[^1] is Separator)
+            menu.Items.RemoveAt(menu.Items.Count - 1);
+        while (menu.Items.Count > 0 && menu.Items[0] is Separator)
+            menu.Items.RemoveAt(0);
     }
 
     private static void Add(ContextMenu menu, string key, string fallback, RoutedEventHandler action, bool enabled)
     {
+        // No dead entries: an action that cannot run now does not
+        // appear, instead of sitting greyed in the menu.
+        if (!enabled)
+            return;
         var item = new MenuItem
         {
-            Header = Loc.Get(key, fallback),
-            IsEnabled = enabled
+            Header = Loc.Get(key, fallback)
         };
         item.Click += action;
         menu.Items.Add(item);
@@ -2044,7 +2363,12 @@ public static class DataGridTableBehavior
             ?.GetGenericArguments()[0];
     }
 
-    private static void InsertRow(DataGrid grid)
+    private static void InsertRow(DataGrid grid) => InsertRowAt(grid, 1);
+
+    /// <summary>Insert a blank row above (offset 0) or below
+    /// (offset 1) the selected row; the window's trailing-blank and
+    /// save paths treat it exactly like a typed new line.</summary>
+    private static void InsertRowAt(DataGrid grid, int offset)
     {
         if (!CanInsertItem(grid.ItemsSource)) return;
 
@@ -2063,7 +2387,7 @@ public static class DataGridTableBehavior
                 AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, exL854, "DataGridTableBehavior.InsertRow"); return; }
             if (item == null) return;
 
-            var index = grid.SelectedIndex >= 0 ? grid.SelectedIndex + 1 : list.Count;
+            var index = grid.SelectedIndex >= 0 ? grid.SelectedIndex + offset : list.Count;
             index = Math.Clamp(index, 0, list.Count);
             list.Insert(index, item);
             grid.SelectedItem = item;
@@ -2078,6 +2402,154 @@ public static class DataGridTableBehavior
             grid.SelectedItem = item;
             grid.ScrollIntoView(item);
         }
+    }
+
+
+    /// <summary>Duplicate the selected row as a NEW line: writable
+    /// scalar values copy, row identity (Id / LineNo) never does, so
+    /// a duplicated voucher/card/order line cannot claim the source
+    /// row's persisted identity. InvoiceWin keeps its own duplicate
+    /// (linked-return line identity) through its registered menu.</summary>
+    private static void DuplicateRow(DataGrid grid)
+    {
+        if (grid.IsReadOnly || grid.SelectedItem == null ||
+            grid.ItemsSource is not IList list || list.IsReadOnly || list.IsFixedSize)
+            return;
+        var source = grid.SelectedItem;
+        var type = source.GetType();
+        if (type.GetConstructor(Type.EmptyTypes) == null)
+            return;
+        grid.CommitEdit(DataGridEditingUnit.Cell, true);
+        grid.CommitEdit(DataGridEditingUnit.Row, true);
+        object copy;
+        try
+        {
+            copy = Activator.CreateInstance(type)!;
+            foreach (var property in type.GetProperties(
+                         BindingFlags.Instance | BindingFlags.Public))
+            {
+                if (!property.CanRead || !property.CanWrite ||
+                    property.GetIndexParameters().Length > 0 ||
+                    property.Name is "Id" or "LineNo" or "RowId" or "Uid" ||
+                    typeof(IEnumerable).IsAssignableFrom(property.PropertyType) &&
+                    property.PropertyType != typeof(string))
+                    continue;
+                property.SetValue(copy, property.GetValue(source));
+            }
+        }
+        catch (Exception exDup)
+        {
+            AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, exDup,
+                "DataGridTableBehavior.DuplicateRow");
+            return;
+        }
+        var index = list.IndexOf(source);
+        list.Insert(index + 1, copy);
+        grid.SelectedItem = copy;
+        if (grid.CurrentCell.Column is { } column)
+            grid.CurrentCell = new DataGridCellInfo(copy, column);
+        grid.ScrollIntoView(copy);
+    }
+
+    private static void MoveRow(DataGrid grid, int delta)
+    {
+        if (grid.IsReadOnly || grid.SelectedItem == null ||
+            grid.ItemsSource is not IList list || list.IsReadOnly || list.IsFixedSize)
+            return;
+        grid.CommitEdit(DataGridEditingUnit.Cell, true);
+        grid.CommitEdit(DataGridEditingUnit.Row, true);
+        var item = grid.SelectedItem;
+        var index = list.IndexOf(item);
+        var target = index + delta;
+        if (index < 0 || target < 0 || target >= list.Count)
+            return;
+        list.RemoveAt(index);
+        list.Insert(target, item);
+        grid.SelectedItem = item;
+        if (grid.CurrentCell.Column is { } column)
+            grid.CurrentCell = new DataGridCellInfo(item, column);
+        grid.ScrollIntoView(item);
+    }
+
+    /// <summary>Clear the editable visible cells of the selected
+    /// row; hidden columns keep their data (not shown, not erased)
+    /// and read-only totals recompute through the row's own
+    /// notifications, exactly as clearing by typing would.</summary>
+    private static void ClearRow(DataGrid grid)
+    {
+        if (grid.IsReadOnly || grid.SelectedItem == null)
+            return;
+        grid.CommitEdit(DataGridEditingUnit.Cell, true);
+        grid.CommitEdit(DataGridEditingUnit.Row, true);
+        foreach (var column in VisibleColumns(grid))
+        {
+            if (column.IsReadOnly)
+                continue;
+            var target = ResolveTarget(column, grid.SelectedItem);
+            if (target == null)
+                continue;
+            TryConvertValue(string.Empty, target.ValueType, out var value);
+            target.Set(value);
+        }
+    }
+
+    private static void ClearCell(DataGrid grid)
+    {
+        if (grid.IsReadOnly || grid.CurrentCell.Item == null ||
+            grid.CurrentCell.Column is not { IsReadOnly: false } column)
+            return;
+        grid.CommitEdit(DataGridEditingUnit.Cell, true);
+        var target = ResolveTarget(column, grid.CurrentCell.Item);
+        if (target == null)
+            return;
+        TryConvertValue(string.Empty, target.ValueType, out var value);
+        target.Set(value);
+    }
+
+    private static (DataGridColumn Debit, DataGridColumn Credit)? DebitCreditColumns(DataGrid grid)
+    {
+        DataGridColumn? debit = null;
+        DataGridColumn? credit = null;
+        foreach (var column in grid.Columns)
+        {
+            if (column.IsReadOnly)
+                continue;
+            var path = ColumnBindingPath(column) ?? string.Empty;
+            if (path.Contains("Debit", StringComparison.OrdinalIgnoreCase))
+                debit ??= column;
+            else if (path.Contains("Credit", StringComparison.OrdinalIgnoreCase))
+                credit ??= column;
+        }
+        return debit != null && credit != null ? (debit, credit) : null;
+    }
+
+    /// <summary>Voucher line turned around: debit becomes credit and
+    /// credit becomes debit, through the bound properties so totals
+    /// and the balance badge follow.</summary>
+    private static void SwapDebitCredit(DataGrid grid)
+    {
+        if (grid.IsReadOnly || grid.SelectedItem == null ||
+            DebitCreditColumns(grid) is not { } pair)
+            return;
+        grid.CommitEdit(DataGridEditingUnit.Cell, true);
+        grid.CommitEdit(DataGridEditingUnit.Row, true);
+        var debitTarget = ResolveTarget(pair.Debit, grid.SelectedItem);
+        var creditTarget = ResolveTarget(pair.Credit, grid.SelectedItem);
+        if (debitTarget == null || creditTarget == null)
+            return;
+        var debitValue = debitTarget.Get();
+        var creditValue = creditTarget.Get();
+        // Text-bound amounts swap as text; numeric as numbers. A
+        // failed conversion leaves the line untouched.
+        if (!TryConvertValue(
+                Convert.ToString(creditValue, CultureInfo.InvariantCulture) ?? string.Empty,
+                debitTarget.ValueType, out var newDebit) ||
+            !TryConvertValue(
+                Convert.ToString(debitValue, CultureInfo.InvariantCulture) ?? string.Empty,
+                creditTarget.ValueType, out var newCredit))
+            return;
+        debitTarget.Set(newDebit);
+        creditTarget.Set(newCredit);
     }
 
     private static void DeleteSelectedRows(DataGrid grid)

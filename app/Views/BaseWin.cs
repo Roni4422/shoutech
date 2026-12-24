@@ -514,7 +514,10 @@ public abstract class BaseWin : Window
             AutomationProperties.SetName(menu, Title);
             void Add(string key, Action action, bool enabled = true)
             {
-                var item = new MenuItem { Header = T(key), IsEnabled = enabled };
+                // No dead entries (Man 2026-12-24): a field action
+                // that cannot run now does not appear greyed.
+                if (!enabled) return;
+                var item = new MenuItem { Header = T(key) };
                 AutomationProperties.SetName(item, T(key));
                 item.Click += (_, _) =>
                 {
@@ -554,9 +557,42 @@ public abstract class BaseWin : Window
                 });
                 AddSeparator();
             }
-            var textBox = FindAncestor<TextBox>(e.OriginalSource as DependencyObject);
+            // Fields outside tables (Man 2026-12-24) get their own
+            // set, different from table cells: a lookup field offers
+            // its entity search, a date field today/clear, a text
+            // field cut/copy/paste/select-all/clear.
+            var datePicker = FindAncestor<DatePicker>(e.OriginalSource as DependencyObject);
+            var textBox = datePicker == null
+                ? FindAncestor<TextBox>(e.OriginalSource as DependencyObject)
+                : null;
             var combo = FindAncestor<ComboBox>(e.OriginalSource as DependencyObject);
             var list = FindAncestor<ListBox>(e.OriginalSource as DependencyObject);
+            DependencyObject? lookupField = null;
+            for (var node = e.OriginalSource as DependencyObject;
+                 node != null && node != this;
+                 node = VisualTreeHelper.GetParent(node) ?? LogicalTreeHelper.GetParent(node))
+            {
+                if (ContextualSearchRegistry.IsRegistered(node))
+                {
+                    lookupField = node;
+                    break;
+                }
+            }
+            if (lookupField != null)
+            {
+                var field = lookupField;
+                Add("Common.Search", () => ContextualSearchRegistry.TryOpen(field));
+                AddSeparator();
+            }
+            if (datePicker != null)
+            {
+                var editableDate = datePicker.IsEnabled;
+                Add("Common.Today", () => datePicker.SelectedDate = DateTime.Today,
+                    editableDate);
+                Add("Context.Clear", () => datePicker.SelectedDate = null,
+                    editableDate && datePicker.SelectedDate != null);
+                AddSeparator();
+            }
             if (textBox != null)
             {
                 var editable = !textBox.IsReadOnly && textBox.IsEnabled;
@@ -586,7 +622,8 @@ public abstract class BaseWin : Window
                     list.Items.Count > 0 && list.SelectionMode != SelectionMode.Single);
                 AddSeparator();
             }
-            Add("Common.Search", OpenWindowSearch);
+            if (lookupField == null)
+                Add("Common.Search", OpenWindowSearch);
             if (this is not OptWin && !EffectiveShellConfined)
                 Add("Options.Title", () => new OptWin { Owner = this }.ShowDialog());
             if (this is not HelpWin && AppHost.Permissions.Has(PermCat.Help.View))
@@ -2178,6 +2215,16 @@ public abstract class BaseWin : Window
             // GridEngine.ApplyStandard (neighbour audit 2026-12-16).
             ShouTech.App.Interaction.DataGridTableBehavior.SetEnableCellInteraction(grid, true);
             ShouTech.App.Interaction.DataGridTableBehavior.SetEnableStandardContextMenu(grid, true);
+            // Right-mouse family (Man 2026-12-24): invoice / voucher /
+            // card / report / picker tables each get their own cell
+            // set from the one central mechanism; a grid whose window
+            // already chose a family keeps its choice.
+            if (grid.ReadLocalValue(
+                    ShouTech.App.Interaction.DataGridTableBehavior.ContextFamilyProperty) ==
+                DependencyProperty.UnsetValue)
+                ShouTech.App.Interaction.DataGridTableBehavior.SetContextFamily(
+                    grid,
+                    ShouTech.App.Interaction.DataGridTableBehavior.FamilyForWindow(this));
             GridSortBehavior.Attach(grid);
             // Recycling virtualization for every schedule, not only
             // GridEngine windows: long warehouse/report grids must

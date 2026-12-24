@@ -10,6 +10,7 @@ using System.Windows.Media;
 using ShouTech.App.Common;
 using ShouTech.App.Reporting;
 using ShouTech.App.Reporting.Invoices;
+using ShouTech.App.Interaction;
 using ShouTech.App.Services;
 using ShouTech.Domain;
 
@@ -261,7 +262,9 @@ public sealed class SetlWin : BaseWin
             var index = _grid.Columns.IndexOf(cell.Column);
             if (index is 0 or 2) OpenMovement(row);
         };
-        _grid.ContextMenuOpening += (_, e) => BuildContextMenu(e);
+        // Central right-mouse mechanism: settlement cell actions
+        // register with it; header gets the column checkbox list.
+        DataGridTableBehavior.SetCellMenuFactory(_grid, BuildContextMenu);
         Grid.SetRow(_grid, 2);
         layout.Children.Add(_grid);
 
@@ -402,13 +405,10 @@ public sealed class SetlWin : BaseWin
                 ? Visibility.Visible : Visibility.Collapsed;
     }
 
-    private void BuildContextMenu(ContextMenuEventArgs e)
+    private ContextMenu? BuildContextMenu()
     {
         if (_grid.SelectedItem is not Row row)
-        {
-            e.Handled = true;
-            return;
-        }
+            return null;
         var menu = new ContextMenu { FlowDirection = FlowDirection };
         void AddItem(string header, Action action, bool checkable = false, bool isChecked = false)
         {
@@ -455,7 +455,7 @@ public sealed class SetlWin : BaseWin
         AddItem(T("Common.Print"), () => XptServ.Print(this, BuildModel()));
         AddItem(T("Inventory.SettlementViewEntry"), () => ViewInvoice(entry: true));
         AddItem(T("Inventory.SettlementViewExit"), () => ViewInvoice(entry: false));
-        _grid.ContextMenu = menu;
+        return menu;
     }
 
     private void UpdateSummary()

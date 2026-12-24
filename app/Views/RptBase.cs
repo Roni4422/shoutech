@@ -448,9 +448,10 @@ public abstract class RptBase : BaseWin
         };
         _grid.EnableRowVirtualization = true;
         _grid.EnableColumnVirtualization = true;
-        // Registered after the central grid menu builder, so the
-        // window's researched row commands append to it.
-        _grid.ContextMenuOpening += OnGridContextMenuOpening;
+        // Central right-mouse mechanism: report row commands append
+        // to the family set; header gets the column checkbox list.
+        DataGridTableBehavior.SetCellMenuAugment(
+            _grid, OnGridContextMenuOpening);
         _grid.PreviewMouseLeftButtonDown += OnGridCellClick;
         // Totals follow the rows actually shown: central grid search
         // filtering must re-total, not leave full-report sums under
@@ -492,22 +493,11 @@ public abstract class RptBase : BaseWin
             OnCellClick(row, key);
     }
 
-    private void OnGridContextMenuOpening(object sender, ContextMenuEventArgs e)
+    private void OnGridContextMenuOpening(ContextMenu menu)
     {
-        // Right-click selects the row under the mouse first, so the
-        // commands act on what was clicked, not a stale selection.
-        var gridRow = FindGridAncestor<DataGridRow>(e.OriginalSource as DependencyObject);
-        if (gridRow?.Item is not null)
-        {
-            _grid.SelectedItem = gridRow.Item;
-            var column = FindGridAncestor<DataGridCell>(
-                    e.OriginalSource as DependencyObject)?.Column
-                ?? _grid.Columns.FirstOrDefault();
-            if (column is not null)
-                _grid.CurrentCell = new DataGridCellInfo(gridRow.Item, column);
-        }
-        if (_grid.ContextMenu is not { } menu ||
-            SelectedRow is not { } row)
+        // The central mechanism already made the clicked cell
+        // current, so row commands act on what was clicked.
+        if (SelectedRow is not { } row)
             return;
         var actions = BuildRowContextActions(row);
         if (actions.Count == 0 && _headerFilters.Count == 0)
