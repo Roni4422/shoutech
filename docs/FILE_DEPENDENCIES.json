@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "b5495f5102efa577091a0af53bb83cf53fdecde2",
+  "generated_from_commit": "c1f5186342e3864dbc7b440545ffb04de1db8da7",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -1095,10 +1095,10 @@
     },
     {
       "path": "app/SvcApp/Inventory.cs",
-      "bytes": 201337,
-      "lines": 4134,
-      "sha256": "d9044f6e92df27cee2a5fed83e294f15d8b609de9ffb5d2d63cf6a28adab666c",
-      "git_blob": "0077b75fa06042061c20b281b5932aaf295cc38c",
+      "bytes": 201725,
+      "lines": 4140,
+      "sha256": "e8dbae9db2487b162d96786c9c32b34c8e125258672d85a355c167ceadcc76db",
+      "git_blob": "7efc719e887293dba0a5d1fb69da04cb3d5cc30e",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Enterprise Inventory service. Protected by License (CanWrite + Module INV) and Permissions."
@@ -1165,10 +1165,10 @@
     },
     {
       "path": "app/SvcApp/LookupSearch.cs",
-      "bytes": 7092,
-      "lines": 188,
-      "sha256": "dd33a1d7914d3406ed32862046be98b07e35cecb7049b1a36d97c1ab1bc3a8bd",
-      "git_blob": "ccac49530678f0663c3c1ef2601cf2d735434e81",
+      "bytes": 3855,
+      "lines": 98,
+      "sha256": "b88b015b21a89c67d116689de3740835b11008f81d68e25261d86be67d50f560",
+      "git_blob": "68dd4e442020427b4240b555fd30165f2dc8972e",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Shared, culture-aware matching rules for lookup fields and search grids. Search is accent-insensitive for Arabic diacritics and tolerant of common Arabic alef/ya variants without changing the stored display text."
@@ -1355,10 +1355,10 @@
     },
     {
       "path": "app/SvcApp/Rpt.cs",
-      "bytes": 330412,
-      "lines": 5640,
-      "sha256": "a2ebd5b9eb71d67b1e8e4142e8748a03676065e75bf3c4eee2e7bfe8d8930e8b",
-      "git_blob": "7f8f08a55cf676b51d97bb60f2d3765e4460d724",
+      "bytes": 330214,
+      "lines": 5645,
+      "sha256": "432459912579a8f8f72910b189067359e74fb1d07e271d69a843a7709b19f2a1",
+      "git_blob": "c2e1e2fe6af8e1d6e228995dd3c5237f7cd4562b",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Sales report filter set (S2-R1): master codes collected by the Customer/Rep/CostCenter/Currency filter kinds; null/empty means \"all\". Customer matches sales_documents.party_code, Currency matches currency_code; Rep and CostCenter match the "
@@ -5297,8 +5297,8 @@
       "path": "docs/FILE_DEPENDENCIES.json",
       "bytes": 891542,
       "lines": 20521,
-      "sha256": "71b6b6d658e0d5063332d7545d75534a637a509ae1b836a6a341a85c15c85fe5",
-      "git_blob": "4c9a7f14a5eb979949b13b5cbec923602dc90ef5",
+      "sha256": "0ed22b87fe46a825a5900fe59b93de724c1ba9df51246d99e8c4893ce2e56d3b",
+      "git_blob": "3ffe2ac3d18dc58751561bc27c4a8184f9dbbdc0",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -5307,8 +5307,8 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2664,
       "lines": 59,
-      "sha256": "ccd9238bb2484fb5d9b6e65f423a8e7dd46e5e400c69d0258d15ce6387b2efa7",
-      "git_blob": "d57f9f7bd8cbc6db26f1703d6ca87f73cc717668",
+      "sha256": "a634f8064ae7a747695f6ef5b16ca8115c5c6e998d815ee3b2a6b1b6214858d6",
+      "git_blob": "b7a03b2cf488770c2a67a62c784dd393c765c6ac",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
@@ -5317,8 +5317,8 @@
       "path": "docs/FILE_INDEX.md",
       "bytes": 308225,
       "lines": 1177,
-      "sha256": "c7ddd627bc5a241ca320e4c130a75097f855eedffa5b039fba7a9e1bb284af77",
-      "git_blob": "f597fe89f612800e90a55182f5f80c67c8feaa6d",
+      "sha256": "e5252289f2a917635e6e9145d0f0b00804d1703d3a8a279ef3ea4dabc15d5e28",
+      "git_blob": "8390a2ee347298fa57c54d72973f36dce6e302d9",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
@@ -5327,8 +5327,8 @@
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "bytes": 468854,
       "lines": 15149,
-      "sha256": "a6146139f1daba9273e348c5324e514bd6847627ce801509345ed5f0a126ebea",
-      "git_blob": "c0073ade7d7aab5bc85af78cfd138978581b63cf",
+      "sha256": "b6c95b2e73dbdc7e76354edf583d263757ec4d0e758e21d1f8874f2bc6fd5b9e",
+      "git_blob": "92eae891614a79bbc6faf84247f563aa40c45d59",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -7744,6 +7744,16 @@
       "description": "Replenishment levels for one item, in base units (the unit stock is kept in). Semantics preserved from the item card the user filled in: is the minimum (Al-Ameen minimum, itself called the reorder point there), is the stored reorder_qty ent"
     },
     {
+      "path": "src/Dom/SrchTok.cs",
+      "bytes": 5040,
+      "lines": 126,
+      "sha256": "79de6f07feb7b58ee28d109266684e9dc2e933f1e96b63bff02940f4da6a10ff",
+      "git_blob": "375e1f6b363d1a2a3e7ce606a7f26d7a4a6c0253",
+      "role": "C# source; inspect declarations and callers for semantic impact",
+      "area": "Business entities, value objects, enums and domain contracts",
+      "description": "Central multi-part search matching for every search field and entry-table cell. A query is split into parts and every part must match somewhere in the text, in any order: typing the parts \"عما 160 30\" (Arabic-Indic digits fold to Western) f"
+    },
+    {
       "path": "src/Dom/WarnRules.cs",
       "bytes": 11629,
       "lines": 336,
@@ -7985,10 +7995,10 @@
     },
     {
       "path": "src/Infra/DocSrch.cs",
-      "bytes": 41450,
-      "lines": 786,
-      "sha256": "3cae89de2f847f39a772a35b7d0ac242bc46fcf85008fed62ef0d2a7cb084ae4",
-      "git_blob": "20c349d737148b0693ff27685e50b94911127ac5",
+      "bytes": 39932,
+      "lines": 749,
+      "sha256": "3b8b76f750127bf981aabcceb913c446549a7503161a821b903f6ac858ec2870",
+      "git_blob": "0055281286ba01817926daf892493f9dc43c8aff",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Database providers and infrastructure adapters",
       "description": "Unified document search behind DocSearchWin (search-coverage phase). Extends the original commercial-document-only search (invoices, returns, quotations, orders through OrderDocumentRepository.ListAsync) to every document family the program"
@@ -8105,10 +8115,10 @@
     },
     {
       "path": "src/Infra/MstCdR.cs",
-      "bytes": 139641,
-      "lines": 2253,
-      "sha256": "2efd9bc5ac499522c9c49500a8217e5e731fc26b8093f6dbcca06fc78eb74e34",
-      "git_blob": "cdef68372572bdbc9338fcea1159ca2e74d19d36",
+      "bytes": 140168,
+      "lines": 2259,
+      "sha256": "403f0715a599511a257cca4131915a286624292c3152c61e29b6f1fc14870b48",
+      "git_blob": "e8222bc7d4e1e208125b30303c49522afc1169a2",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Database providers and infrastructure adapters",
       "description": "Provider-neutral MasterCard persistence (SQLite + PostgreSQL), following the ProjectRepository patterns: parameterized SQL only, company scoping on every statement, soft deletes, and single-transaction writes with an in-transaction uniquene"
@@ -8165,10 +8175,10 @@
     },
     {
       "path": "src/Infra/PosRp.cs",
-      "bytes": 124127,
-      "lines": 1948,
-      "sha256": "dfe62c904614147a3a50fb5aedc8cdd348e5d48c036a969c5feba0dca56d46d2",
-      "git_blob": "0e7076441ef22029e3a38515bd3fc40700672d23",
+      "bytes": 123501,
+      "lines": 1930,
+      "sha256": "765f713caacff47ebb64f15a30a138580520a89c0d20b0e0216635ddf77f752c",
+      "git_blob": "ea63a01cb5a4860916bbf63bda072dcb927bceb7",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Database providers and infrastructure adapters",
       "description": "Provider-neutral POS persistence (migration 066, docs/BUILD_POS.md): parameterized SQL only, company scoping (by CODE) on every statement, single-transaction writes. Sessions, tenders, held bills and the Z report live here; the sale documen"
@@ -8905,10 +8915,10 @@
     },
     {
       "path": "tests/Kern.Tests/LookupSearchTests.cs",
-      "bytes": 4808,
-      "lines": 126,
-      "sha256": "95ab0092ee287abb985f6bf707b0ec0cc4a4af6e0ef10508d87a7c073e8ee3c2",
-      "git_blob": "3d99321243d6bea30ed0348acac7f564d2f7de1d",
+      "bytes": 5807,
+      "lines": 142,
+      "sha256": "7377885c69b995fdb3611d8ba283b0b9291629fa1cd0c4acde10221160a0ae3f",
+      "git_blob": "a706d8f006830ccbb9348839960a344f0d4657c1",
       "role": "Automated test coverage; C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Declares LookupSearchTests"
