@@ -71,6 +71,9 @@ public sealed class PosSyncT
         Assert.Contains("UriSchemeHttps", engine);
         Assert.Contains("ReclaimStaleClaims", engine);
         Assert.Contains("schemaVersion = 1", engine);
+        Assert.Contains("ReconcilePosted()", engine);
+        Assert.Contains("branchName = doc.BranchName", engine);
+        Assert.Contains("warehouseName = doc.WarehouseName", engine);
         var contract = File.ReadAllText(Path.Combine(root, "docs", "POS_SYNC_RECEIVER.md"));
         Assert.Contains("Idempotency-Key", contract);
         Assert.Contains("409", contract);

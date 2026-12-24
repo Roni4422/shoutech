@@ -107,6 +107,13 @@ public static class PosSyncEngine
             eventKind,
             idempotencyKey = key,
             company = AppState.CurrentCompanyCode,
+            branchName = doc.BranchName,
+            warehouseId = doc.WarehouseId,
+            warehouseName = doc.WarehouseName,
+            deviceId = AppHost.DeviceInfo?.Current.DeviceId,
+            originalDocNo = doc.OriginalDocNo,
+            postedBy = doc.PostedBy,
+            postedAt = doc.PostedAt,
             docNo = doc.DocNo,
             docKind = doc.KindCode,
             docDate = doc.DocDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
@@ -144,6 +151,55 @@ public static class PosSyncEngine
         command.ExecuteNonQuery();
     }
 
+    /// <summary>Crash-gap reconciliation: EnqueuePosted runs after the
+    /// posting transaction commits, so a crash between commit and
+    /// enqueue would strand a posted sale locally forever. Before each
+    /// drain, re-queue every posted POS sale/return carrying an
+    /// idempotency key that has no outbox row yet. Enqueue is deduped
+    /// by that key, so this is safe to run repeatedly and is what makes
+    /// the outbox effectively transactional without coupling posting
+    /// to the network. No-op when no receiver is configured.</summary>
+    public static int ReconcilePosted()
+    {
+        var url = CoOptSvc.Load().PosSyncUrl;
+        if (string.IsNullOrWhiteSpace(url)) return 0;
+        var missing = new System.Collections.Generic.List<(long Id, InvDocKind Kind, string Key)>();
+        using (var connection = Open())
+        using (var select = connection.CreateCommand())
+        {
+            select.CommandText = """
+                SELECT doc_id, doc_kind, pos_idempotency_key
+                FROM sales_documents
+                WHERE UPPER(status) = 'POSTED' AND is_deleted = 0
+                  AND pos_idempotency_key IS NOT NULL AND pos_idempotency_key <> ''
+                  AND doc_kind IN ('POS', 'SRT')
+                  AND company_id IN (@company,
+                      (SELECT company_id FROM companies WHERE company_code = @company))
+                  AND NOT EXISTS (SELECT 1 FROM outbound_messages o
+                                  WHERE o.dedupe_key = sales_documents.pos_idempotency_key)
+                ORDER BY doc_id
+                LIMIT 200
+                """;
+            Add(select, "@company", AppState.CurrentCompanyCode);
+            using var reader = select.ExecuteReader();
+            while (reader.Read())
+                missing.Add((Convert.ToInt64(reader.GetValue(0), CultureInfo.InvariantCulture),
+                    Convert.ToString(reader.GetValue(1), CultureInfo.InvariantCulture) == "SRT"
+                        ? InvDocKind.SalesReturn : InvDocKind.PosSale,
+                    Convert.ToString(reader.GetValue(2), CultureInfo.InvariantCulture) ?? string.Empty));
+        }
+        var queued = 0;
+        foreach (var item in missing)
+        {
+            var doc = InvRepo.Load(item.Id, item.Kind);
+            if (doc is null) continue;
+            doc.PosIdempotencyKey = item.Key;
+            EnqueuePosted(doc, item.Kind == InvDocKind.SalesReturn ? "POS_RETURN" : "POS_SALE");
+            queued++;
+        }
+        return queued;
+    }
+
     /// <summary>Drain due QUEUED messages single-flight. Returns how
     /// many were sent. 2xx = sent (a duplicate answer is also success:
     /// the receiver already holds this idempotency key); anything else
@@ -155,6 +211,7 @@ public static class PosSyncEngine
         try
         {
             sender ??= SendHttpAsync;
+            ReconcilePosted();
             var sent = 0;
             using var connection = Open();
             ReclaimStaleClaims(connection);
