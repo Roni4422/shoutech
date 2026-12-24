@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "5f597d46f1a70763c49d30eb5b95c3f3877efcfc",
+  "generated_from_commit": "a2710bf4a281839fbe74ff0cb738a44071590b35",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -1265,10 +1265,10 @@
     },
     {
       "path": "app/SvcApp/PosSync.cs",
-      "bytes": 19102,
+      "bytes": 19130,
       "lines": 397,
-      "sha256": "2291ecef7e818f7c80fb67743ec0ebb08988ced16ce726db102d4446d0f2676a",
-      "git_blob": "853951190034156116aa79a0e79cd084d24084a0",
+      "sha256": "6b015b1a2fea6f588333156eb3ff3f857d30c49caf66a2e950c33f854da63c61",
+      "git_blob": "5adaffc04dfe7121273e8da8fb115e4c4a93ba28",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "POS sync engine (friend-review item: POS sync was a viewer over an outbox nobody produced into or drained). Model chosen after comparing Dynamics 365 Commerce offline/channel sync, ERPNext POS and Odoo POS: local-first transactional outbox,"
@@ -5275,10 +5275,10 @@
     },
     {
       "path": "docs/FILE_DEPENDENCIES.json",
-      "bytes": 889700,
-      "lines": 20479,
-      "sha256": "ca21491ec7bca6e46af4054fa647f034095c9658baeeca395c111cc7428c3e42",
-      "git_blob": "5c974cebccf6eea4a19d897e207cb1ad24ed62ed",
+      "bytes": 889129,
+      "lines": 20465,
+      "sha256": "6007aa38d0f38085e15fd0aa16d320cb6a1aad65f24b81584302a08f3a9dc7fb",
+      "git_blob": "8cff117e620810ca8ac9bb4b5f406860e5280ea8",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -5287,18 +5287,18 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2664,
       "lines": 59,
-      "sha256": "829816075c9da9f57f645b0f4ad0e9a30ba315e0ac445d51055c49212cc1e477",
-      "git_blob": "711f1326ad2a4abd603c99e70fb04627635d61e3",
+      "sha256": "d0aee08d9624f76fd157bffccb2f3e496cda54c977c83d6e00c2bc5ab7ab28a9",
+      "git_blob": "2c6f713b60167b20db94bbe10863f84677334ac6",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
     },
     {
       "path": "docs/FILE_INDEX.md",
-      "bytes": 307644,
-      "lines": 1175,
-      "sha256": "12a51fc38999473efebdf0b4c12d051ffef10b3d7e356e8acc0b68fac1bbf444",
-      "git_blob": "9297b370cec2058327364bdd957cd009dea682b4",
+      "bytes": 307444,
+      "lines": 1174,
+      "sha256": "57604e3a7eee8d35b1e1427ac6e15308e565772cfccd2a06f2c48d5c8ece8e06",
+      "git_blob": "46cc1e5a37ad05f0f63e8312280e134d3fb17245",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
@@ -5307,8 +5307,8 @@
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "bytes": 468682,
       "lines": 15141,
-      "sha256": "ec105de4dca186b8a573600fce8cee003ecb7a6db8309fbec3efe82685c38de0",
-      "git_blob": "edf194d41bcc32cd2f8228a25e110dd09df2f051",
+      "sha256": "495baad49a950f5d380c2e03fdb86e8aef82de17579dc7fc99e288f295f78884",
+      "git_blob": "11a0c316a4bc6afc449f1c9ca59cf78c3c47a58b",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
