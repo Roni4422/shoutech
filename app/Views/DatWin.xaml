@@ -164,7 +164,7 @@
           <Border x:Name="RightSection" Grid.Column="0" Style="{DynamicResource VisuSectionCardStyle}" Padding="12">
             <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"><StackPanel>        <!-- Activity panel: status, progress and the full result of the last operation. -->
                 <!-- Dataset selection and all data review tables share the right workspace. -->
-                                </Grid><Grid x:Name="DatasetPanel" Visibility="Collapsed">
+                                <Grid x:Name="DatasetPanel" Visibility="Collapsed">
                                     <Grid>
                                         <Grid.RowDefinitions>
                                             <RowDefinition Height="Auto"/>
