@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "ceb09b095501d5554da89ea1cd1732c66a68b446",
+  "generated_from_commit": "e3a0e2d4392d385bd5384209ee7964a3aabda5e3",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -1265,10 +1265,10 @@
     },
     {
       "path": "app/SvcApp/PosSync.cs",
-      "bytes": 16172,
-      "lines": 340,
-      "sha256": "3da5b9f6b39f6d3e4ec4c6bf599e12c5f74270404c434fea0b6837f54095abbd",
-      "git_blob": "1b93b1696e8394fbad57b48e6d9c7b5af4e7d2c3",
+      "bytes": 19102,
+      "lines": 397,
+      "sha256": "2291ecef7e818f7c80fb67743ec0ebb08988ced16ce726db102d4446d0f2676a",
+      "git_blob": "853951190034156116aa79a0e79cd084d24084a0",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "POS sync engine (friend-review item: POS sync was a viewer over an outbox nobody produced into or drained). Model chosen after comparing Dynamics 365 Commerce offline/channel sync, ERPNext POS and Odoo POS: local-first transactional outbox,"
@@ -5277,8 +5277,8 @@
       "path": "docs/FILE_DEPENDENCIES.json",
       "bytes": 889129,
       "lines": 20465,
-      "sha256": "d33c0852bf9ab16b6dde6fdf8243bd3555752ea1882291bee6d6d97b00d48bf5",
-      "git_blob": "f206f78068abf988e105a0cbf40bc048d3e5aa07",
+      "sha256": "32e42baba030934a7996e6e590ce080f9e91a0812de4124fc39b4d6e662dca5e",
+      "git_blob": "63b6615f4b953ea702fd01e4d5dfba893e366c8d",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -5287,8 +5287,8 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2664,
       "lines": 59,
-      "sha256": "c4a0fcb4b21a5ce9b735638fe84527c61bb00eede0500c1dba441928aa6ea4c4",
-      "git_blob": "b8715b425559ed394c26f59919de0b1bc13d9d26",
+      "sha256": "52eae11a2774cfac95cfe168e3a2c8507457eade6d0a92845e273c6fbae2fa91",
+      "git_blob": "262fe2567e634cd51386a79ed53f4a7a1e84012b",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
@@ -5297,8 +5297,8 @@
       "path": "docs/FILE_INDEX.md",
       "bytes": 307444,
       "lines": 1174,
-      "sha256": "e60a9c6b54fce4212b359e5fb3ad9f1ff5723bb724dd05f5eae1596eae5d277e",
-      "git_blob": "62233c74ee657874ca1501a3ddd9d9d0f5119685",
+      "sha256": "f0c377b8e2d0c3210d97e3c5b8ddbb6ff0d56f35c57c775e05b86f4fdda82b64",
+      "git_blob": "b7dc2491e677f3feba2d96e6e99ec8b907354d15",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
@@ -5307,8 +5307,8 @@
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "bytes": 468491,
       "lines": 15135,
-      "sha256": "83a4ff0319fabfb27d35175c60002fdbcb7df37da7e0c6ad3341a5203a21f536",
-      "git_blob": "acfe25aec527add50d13281b533e725e600f7c31",
+      "sha256": "af9d69e983450277ee26a98e5b4ba436d6a530c3b3021badbb66fdaa4582d6a4",
+      "git_blob": "ebb9a375d944c6468e349f580080aa67cc2b0fdb",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -5652,6 +5652,16 @@
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: Microsoft Product Engineering Benchmark"
+    },
+    {
+      "path": "docs/MULTI_BRANCH_SYNC.md",
+      "bytes": 2690,
+      "lines": 49,
+      "sha256": "39c31d7345ce8ffbf65b5bc0bb525dc89828bc5623497c29c9f539f7c2d9d64c",
+      "git_blob": "c79fc72e1ae9b63dfae8b0f8b2ae584e002b0104",
+      "role": "Engineering or product documentation",
+      "area": "Architecture, engineering, product and user documentation",
+      "description": "Documentation: Multi-branch / POS sync architecture"
     },
     {
       "path": "docs/MULTI_TAX_STUDY.md",
@@ -9205,10 +9215,10 @@
     },
     {
       "path": "tests/Kern.Tests/PosSyncT.cs",
-      "bytes": 3772,
-      "lines": 88,
-      "sha256": "d9adb785bc8e0054b3b0a76620b0a9d313a3ff39ade5a42ee3c36ce37bd8b5e2",
-      "git_blob": "645e5b30770f4bf9fd446bbc4dcf63da861869bb",
+      "bytes": 3963,
+      "lines": 91,
+      "sha256": "97b7d508046e15bf2d1e0234f9e435ea20c0cb78dca59cb25792e0a5732ad97c",
+      "git_blob": "3a5cf39ebdf71492a395f253ef8bfea28c4ffb91",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Declares PosSyncT"
@@ -14054,6 +14064,9 @@
       "docs/REVERSAL_MATRIX.md",
       "tests/Kern.Tests/PosBdT.cs"
     ],
+    "docs/MULTI_BRANCH_SYNC.md": [
+      "docs/POS_SYNC_RECEIVER.md"
+    ],
     "docs/MULTI_TAX_STUDY.md": [
       "src/Infra/Withholding.cs"
     ],
@@ -17845,7 +17858,8 @@
       "app/SvcApp/PosSync.cs",
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md",
-      "docs/MS_REVIEW_2026-12-10.md"
+      "docs/MS_REVIEW_2026-12-10.md",
+      "docs/MULTI_BRANCH_SYNC.md"
     ],
     "docs/PRINT_DESIGNER_STUDY.md": [
       "docs/FILE_DEPENDENCIES.json",

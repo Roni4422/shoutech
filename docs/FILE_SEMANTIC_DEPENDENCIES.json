@@ -1,12 +1,12 @@
 {
   "schema_version": 3,
-  "generated_from_commit": "ceb09b095501d5554da89ea1cd1732c66a68b446",
+  "generated_from_commit": "e3a0e2d4392d385bd5384209ee7964a3aabda5e3",
   "analyzer": "Roslyn C# semantic symbol binding, WPF XAML class/resource/source references, and local C/C\u002B\u002B include resolution",
   "scope": {
     "csharp_files": 592,
     "xaml_files": 30,
     "native_files": 25,
-    "resolved_symbol_nodes": 751604,
+    "resolved_symbol_nodes": 751734,
     "csharp_files_included": "All tracked C# source files across the repository, including app/, src/, tests/, tools/, svc/, dev/ and root entry points. Historical archive snapshots and generated build output are excluded.",
     "limitation": "Best-effort cross-project Roslyn binding plus local C/C\u002B\u002B include resolution. Unresolved external/package/WPF symbols, project-specific build constants, conditional includes and compiler include paths may prevent some bindings. Reflection, runtime DI registration, generated code, dynamic resource keys and runtime-composed paths may be absent."
   },
@@ -855,8 +855,11 @@
     ],
     "app/SvcApp/PosSync.cs": [
       "app/InvDoc.cs",
+      "app/SvcApp/AppHost.cs",
       "app/SvcApp/CoOptSvc.cs",
       "app/SvcApp/Data.cs",
+      "app/SvcApp/InvRepo.cs",
+      "app/SvcApp/Online.cs",
       "app/Views/AppState.cs",
       "src/Dom/WarnRules.cs",
       "src/Infra/GuardedDb.cs"
@@ -6867,6 +6870,7 @@
       "app/SvcApp/Passcode.cs",
       "app/SvcApp/Permissions.cs",
       "app/SvcApp/PosPosting.cs",
+      "app/SvcApp/PosSync.cs",
       "app/SvcApp/PrefReset.cs",
       "app/SvcApp/PrintSetSvc.cs",
       "app/SvcApp/PtyLgS.cs",
@@ -7754,6 +7758,7 @@
       "app/SvcApp/DocBinSvc.cs",
       "app/SvcApp/EinvSvc.cs",
       "app/SvcApp/PosPosting.cs",
+      "app/SvcApp/PosSync.cs",
       "app/SvcApp/SrtRepo.cs",
       "app/SvcApp/StkPost.cs",
       "app/SvcApp/StlSvc.cs",
@@ -7963,6 +7968,7 @@
       "app/SvcApp/Backup.cs",
       "app/SvcApp/CheckIn.cs",
       "app/SvcApp/Entitlements.cs",
+      "app/SvcApp/PosSync.cs",
       "app/Views/AddonsWin.cs",
       "app/Views/LicenseWin.cs",
       "app/Views/SplWin.xaml.cs",
