@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "741affe63a0ac5b4e9621a8378b6795472b3c985",
+  "generated_from_commit": "2b3043344cabc69d2a677f7568ddbec1f349a245",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -825,10 +825,10 @@
     },
     {
       "path": "app/SvcApp/ClsSrv.cs",
-      "bytes": 20117,
-      "lines": 378,
-      "sha256": "9b20041df09e16f9ed079a7291d2c79935af6d9d7b43dd7e7384ace9cf6661f8",
-      "git_blob": "bbf54ad781a5210abe755ad79c8f20c8e5decc6d",
+      "bytes": 20326,
+      "lines": 382,
+      "sha256": "fee701944696e61e55ad58ea55b35aa9775567abd731877e2ea3062ebf67dcee",
+      "git_blob": "3aba0332e211b5b99c8a4ba508ebbc04b09ed57a",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Creates the posted income-statement closing journal in the final open period. The final period must remain open until this journal is posted; the normal period/year close engines then perform the subsequent locks."
@@ -4727,8 +4727,8 @@
       "path": "docs/FILE_DEPENDENCIES.json",
       "bytes": 781144,
       "lines": 18161,
-      "sha256": "492ded05156f091c6439f2ccbf496e0749d006ea99579359a779e5855b5eada4",
-      "git_blob": "1da6e3c387171608c457d4c770acd0bb732a8763",
+      "sha256": "8498487955ff5f33cd25d0f13d01d07f104fa5bc44931c1d1f9af694d3c7ede9",
+      "git_blob": "0a39f3af6cdcb03b28f335d78666564aff677a15",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4737,8 +4737,8 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2671,
       "lines": 59,
-      "sha256": "0698df54cc1abc86ee35bb858da0a08b551522e7e6c6d9588319baa1c2674093",
-      "git_blob": "aba57b1972fd74b1af07c02e2636ebfb15cb6c47",
+      "sha256": "f45b4869e34506b9deb3a1b8eb007de327f89d7f2e64f2cdc5daf3d3ff797e27",
+      "git_blob": "7ca2c5895218b2e34c59eb3165d5fb84d728d068",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
@@ -4747,8 +4747,8 @@
       "path": "docs/FILE_INDEX.md",
       "bytes": 266809,
       "lines": 1050,
-      "sha256": "c43b39e4325ec91ab29c43eb89b82ecbc62475d12257307934ea26c285669b18",
-      "git_blob": "72c161dca3eee0c3bcc709ba68b0bb529ac28c22",
+      "sha256": "c03aee339273c7a82d97e6e3eb6584257b86b597c5d605574e6c5ed4526c2220",
+      "git_blob": "1637953f430225ac891c41d1fac728042f4ff0a6",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
@@ -4757,8 +4757,8 @@
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "bytes": 439807,
       "lines": 14072,
-      "sha256": "b1ec69f726911fc3865f7bf078ce175789da49d3def2c8f2edcb3da690a973d2",
-      "git_blob": "ba1a48906bf7855b978f1ce7b4014b4f74d58ed7",
+      "sha256": "3e969c6d0ff1cbbd2d6e73b58253ace40294461e5e444f43615f28e0c3ba38c0",
+      "git_blob": "349166bb2d188d90fba122d2b1fe68fede42c324",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
