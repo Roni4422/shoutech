@@ -1,12 +1,12 @@
 {
   "schema_version": 3,
-  "generated_from_commit": "c1f5186342e3864dbc7b440545ffb04de1db8da7",
+  "generated_from_commit": "26d48220f9114eb4e9175a1a176893dae4c0dee4",
   "analyzer": "Roslyn C# semantic symbol binding, WPF XAML class/resource/source references, and local C/C\u002B\u002B include resolution",
   "scope": {
-    "csharp_files": 594,
+    "csharp_files": 593,
     "xaml_files": 30,
     "native_files": 25,
-    "resolved_symbol_nodes": 753387,
+    "resolved_symbol_nodes": 753403,
     "csharp_files_included": "All tracked C# source files across the repository, including app/, src/, tests/, tools/, svc/, dev/ and root entry points. Historical archive snapshots and generated build output are excluded.",
     "limitation": "Best-effort cross-project Roslyn binding plus local C/C\u002B\u002B include resolution. Unresolved external/package/WPF symbols, project-specific build constants, conditional includes and compiler include paths may prevent some bindings. Reflection, runtime DI registration, generated code, dynamic resource keys and runtime-composed paths may be absent."
   },
@@ -685,8 +685,8 @@
       "src/Dom/AppError.cs",
       "src/Dom/ErrorCodes.cs",
       "src/Dom/ItmStk.cs",
+      "src/Dom/NumFmt.cs",
       "src/Dom/Repl.cs",
-      "src/Dom/SrchTok.cs",
       "src/Dom/WarnRules.cs",
       "src/Dom/WriteGate.cs",
       "src/Infra/GuardedDb.cs",
@@ -787,7 +787,7 @@
       "src/Dom/ProtPack.cs"
     ],
     "app/SvcApp/LookupSearch.cs": [
-      "src/Dom/SrchTok.cs"
+      "src/Dom/NumFmt.cs"
     ],
     "app/SvcApp/MatGroupRepo.cs": [
       "app/SvcApp/AppHost.cs",
@@ -1036,7 +1036,7 @@
       "app/Views/RptWinUtil.cs",
       "src/Dom/AppError.cs",
       "src/Dom/ErrorCodes.cs",
-      "src/Dom/SrchTok.cs",
+      "src/Dom/NumFmt.cs",
       "src/Infra/BudRp.cs",
       "src/Infra/GuardedDb.cs",
       "src/Infra/PosRp.cs"
@@ -4153,7 +4153,7 @@
       "src/Infra/PartyLedger.cs"
     ],
     "src/Infra/DocSrch.cs": [
-      "src/Dom/SrchTok.cs",
+      "src/Dom/NumFmt.cs",
       "src/Infra/GuardedDb.cs"
     ],
     "src/Infra/FxRates.cs": [
@@ -4252,7 +4252,7 @@
       "src/Dom/Entty/MasterCards.cs",
       "src/Dom/ErrorCodes.cs",
       "src/Dom/Intfc/IMstR.cs",
-      "src/Dom/SrchTok.cs",
+      "src/Dom/NumFmt.cs",
       "src/Infra/GlPosting.cs",
       "src/Infra/GuardedDb.cs",
       "src/Infra/PartyLedger.cs",
@@ -4339,7 +4339,7 @@
       "src/Dom/Entty/Pos.cs",
       "src/Dom/ErrorCodes.cs",
       "src/Dom/Intfc/IOpsR.cs",
-      "src/Dom/SrchTok.cs",
+      "src/Dom/NumFmt.cs",
       "src/Infra/FxRates.cs",
       "src/Infra/GlPosting.cs",
       "src/Infra/GuardedDb.cs",
@@ -11471,10 +11471,16 @@
       "app/Common.cs",
       "app/DocDesign.cs",
       "app/SvcApp/DateArw.cs",
+      "app/SvcApp/Inventory.cs",
       "app/SvcApp/InvPrn.cs",
+      "app/SvcApp/LookupSearch.cs",
+      "app/SvcApp/Rpt.cs",
       "app/UsrPref.cs",
       "app/Views/F2WinUi.cs",
       "app/Views/OptWin.cs",
+      "src/Infra/DocSrch.cs",
+      "src/Infra/MstCdR.cs",
+      "src/Infra/PosRp.cs",
       "tools/FmtT/Program.cs",
       "tools/FmtT/PrtCsT.cs",
       "tools/FmtT/WarnChecks.cs"
@@ -11500,14 +11506,6 @@
       "app/Views/MatMoveWin.cs",
       "src/Infra/PlnRp.cs",
       "tests/Kern.Tests/ReplT.cs"
-    ],
-    "src/Dom/SrchTok.cs": [
-      "app/SvcApp/Inventory.cs",
-      "app/SvcApp/LookupSearch.cs",
-      "app/SvcApp/Rpt.cs",
-      "src/Infra/DocSrch.cs",
-      "src/Infra/MstCdR.cs",
-      "src/Infra/PosRp.cs"
     ],
     "src/Dom/WarnRules.cs": [
       "App.xaml.cs",

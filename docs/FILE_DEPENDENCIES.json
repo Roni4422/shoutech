@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "c1f5186342e3864dbc7b440545ffb04de1db8da7",
+  "generated_from_commit": "26d48220f9114eb4e9175a1a176893dae4c0dee4",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -5295,10 +5295,10 @@
     },
     {
       "path": "docs/FILE_DEPENDENCIES.json",
-      "bytes": 891542,
-      "lines": 20521,
-      "sha256": "0ed22b87fe46a825a5900fe59b93de724c1ba9df51246d99e8c4893ce2e56d3b",
-      "git_blob": "3ffe2ac3d18dc58751561bc27c4a8184f9dbbdc0",
+      "bytes": 892215,
+      "lines": 20531,
+      "sha256": "84cc70159ccac29a2a9af5a1ae63cf191308ca82423c52a250a6a821fc8bf518",
+      "git_blob": "6c03e10b287d9135d9d3c9a14befbca116bebf8c",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -5307,28 +5307,28 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2664,
       "lines": 59,
-      "sha256": "a634f8064ae7a747695f6ef5b16ca8115c5c6e998d815ee3b2a6b1b6214858d6",
-      "git_blob": "b7a03b2cf488770c2a67a62c784dd393c765c6ac",
+      "sha256": "2236e6189ccf15a34079bd83243cc3beaadf9742e281cfb4eb0bf2813ebda04d",
+      "git_blob": "06e82034eabfcd2192e73fcc4f89df9771b83f63",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
     },
     {
       "path": "docs/FILE_INDEX.md",
-      "bytes": 308225,
-      "lines": 1177,
-      "sha256": "e5252289f2a917635e6e9145d0f0b00804d1703d3a8a279ef3ea4dabc15d5e28",
-      "git_blob": "8390a2ee347298fa57c54d72973f36dce6e302d9",
+      "bytes": 308640,
+      "lines": 1178,
+      "sha256": "b571cc7eb68ee7b030603edc78922927193febf779347c31960ea273c1b2e215",
+      "git_blob": "1e2053a3f0ee2fe03f21a59711e79218e5d79eee",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
     },
     {
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
-      "bytes": 468854,
-      "lines": 15149,
-      "sha256": "b6c95b2e73dbdc7e76354edf583d263757ec4d0e758e21d1f8874f2bc6fd5b9e",
-      "git_blob": "92eae891614a79bbc6faf84247f563aa40c45d59",
+      "bytes": 469226,
+      "lines": 15163,
+      "sha256": "f1e68a49915b9d8c8eeb9aaa0ba84aa64283e14e2738416f84aa17af910ca6b7",
+      "git_blob": "ca59d1a18d5eb7ca18596ab77a373c48b9748114",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -7705,10 +7705,10 @@
     },
     {
       "path": "src/Dom/NumFmt.cs",
-      "bytes": 5747,
-      "lines": 152,
-      "sha256": "6e5f38d8731cb4fdcd9326cb29965a70a6eb69ab13ff449a75f456c7372e4b5e",
-      "git_blob": "3a811c1db6d893eedbdb0a5946812705b736a129",
+      "bytes": 11032,
+      "lines": 282,
+      "sha256": "fd3b5cda46b1148ac1d5958da29cfdbf8a5e76b539e8403abc76e7f977eac397",
+      "git_blob": "82310f809f737fcabd8e7bc09793b479628d6caa",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Business entities, value objects, enums and domain contracts",
       "description": "The program-wide number/date/time display settings governed by Options -> Numbers, date &amp; time (OPTWIN_SECTIONS §3.2). Pure data: the app layer builds it from UsrPref and installs it as at startup and on every Options save, so every con"
@@ -7742,16 +7742,6 @@
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Business entities, value objects, enums and domain contracts",
       "description": "Replenishment levels for one item, in base units (the unit stock is kept in). Semantics preserved from the item card the user filled in: is the minimum (Al-Ameen minimum, itself called the reorder point there), is the stored reorder_qty ent"
-    },
-    {
-      "path": "src/Dom/SrchTok.cs",
-      "bytes": 5040,
-      "lines": 126,
-      "sha256": "79de6f07feb7b58ee28d109266684e9dc2e933f1e96b63bff02940f4da6a10ff",
-      "git_blob": "375e1f6b363d1a2a3e7ce606a7f26d7a4a6c0253",
-      "role": "C# source; inspect declarations and callers for semantic impact",
-      "area": "Business entities, value objects, enums and domain contracts",
-      "description": "Central multi-part search matching for every search field and entry-table cell. A query is split into parts and every part must match somewhere in the text, in any order: typing the parts \"عما 160 30\" (Arabic-Indic digits fold to Western) f"
     },
     {
       "path": "src/Dom/WarnRules.cs",
