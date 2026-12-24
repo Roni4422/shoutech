@@ -122,5 +122,21 @@ public sealed class LookupSearchTests
         Assert.Empty(none.Candidates);
     }
 
+    [Fact]
+    public void MatchScore_MultiPartNameAndDimensions()
+    {
+        // Owner example: parts of the name plus dimensions, in any
+        // order, Arabic-Indic digits, bring the item.
+        const string item = "\u0631\u062E\u0627\u0645 \u0639\u0645\u0627\u0646\u064A \u0641\u0627\u062A\u062D \u0637\u0648\u0644 160*30 2\u0633\u0645";
+        Assert.True(LookupSearch.MatchScore(item, "\u0639\u0645\u0627 \u0661\u0666\u0660 \u0663\u0660") > 0);
+        Assert.True(LookupSearch.MatchScore(item, "30 160 \u0639\u0645\u0627") > 0);
+        Assert.True(LookupSearch.MatchScore(item, "160x30") > 0);
+        Assert.True(LookupSearch.MatchScore(item, "160*30 2 \u0633\u0645") > 0);
+        Assert.Equal(0, LookupSearch.MatchScore(item, "\u0639\u0645\u0627 160 40"));
+        // Exact dimension parts rank above mere digit fragments.
+        Assert.True(LookupSearch.MatchScore(item, "160 30") >
+                    LookupSearch.MatchScore("Item 1600 300", "160 30"));
+    }
+
     private sealed record Row(string Code, string Name);
 }

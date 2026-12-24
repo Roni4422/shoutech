@@ -1092,7 +1092,8 @@ internal static class MatRepo
     /// </summary>
     public static List<MatLookupRec> SearchLookup(string query, int limit = 8)
     {
-        var normalized = LookupSearch.Normalize(query);
+        var tokens = SrchTok.Tokens(query);
+        var normalized = string.Join(" ", tokens);
         if (normalized.Length == 0)
             return new();
         var cs = DatabaseRuntime.GetConnectionString();
@@ -1126,7 +1127,11 @@ internal static class MatRepo
             "catalogue_ref", "tags", "unit1_barcode", "unit2_barcode",
             "unit3_barcode", "unit4_barcode", "unit5_barcode"
         };
-        var predicates = string.Join(" OR ", columns.Select(column => $"{SearchColumn(column)} LIKE $query"));
+        // Multi-part search: every typed part must match some
+        // column, in any order ("عما 160 30" finds the 160*30 item).
+        var predicates = string.Join(" AND ", tokens.Select((_, i) =>
+            "(" + string.Join(" OR ", columns.Select(column =>
+                $"{SearchColumn(column)} LIKE $query{i} ESCAPE '\\'")) + ")"));
         command.CommandText = $"""
             SELECT item_id, code, name, short_name, search_name, alt_code, gtin, supplier_code
             FROM items
@@ -1140,9 +1145,10 @@ internal static class MatRepo
             LIMIT $limit;
             """;
         Add(command, "$company", AppState.CurrentCompanyCode ?? string.Empty);
-        Add(command, "$query", $"%{normalized}%");
-        Add(command, "$exact", normalized);
-        Add(command, "$prefix", $"{normalized}%");
+        for (var i = 0; i < tokens.Count; i++)
+            Add(command, $"$query{i}", $"%{SrchTok.EscapeLike(tokens[i])}%");
+        Add(command, "$exact", tokens.Count == 1 ? tokens[0] : normalized);
+        Add(command, "$prefix", $"{tokens[0]}%");
         Add(command, "$limit", Math.Clamp(limit, 1, 50));
 
         var rows = new List<MatLookupRec>();

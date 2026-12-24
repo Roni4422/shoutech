@@ -786,18 +786,19 @@ public sealed class MasterCardRepository : IMasterCardRepository
         RequireCompany(companyId);
         await using var connection = CreateConnection();
         await connection.OpenAsync(cancellationToken).ConfigureAwait(false);
+        var queryTokens = SrchTok.Tokens(query);
         var sql = $"SELECT {PartyColumns} FROM parties WHERE company_id = @company AND {NotDeleted}";
         if (!string.IsNullOrWhiteSpace(kind))
             sql += " AND kind = @kind";
-        if (!string.IsNullOrWhiteSpace(query))
+        if (queryTokens.Count > 0)
         {
             // Search every useful party-card identity field, plus its active
             // contacts, addresses, and branches. Child rows are company-scoped
             // and soft-delete aware so stale/deleted details never create hits.
             var like = _provider == "PostgreSQL" ? "ILIKE" : "LIKE";
             var childNotDeleted = _provider == "PostgreSQL" ? "is_deleted = false" : "is_deleted = 0";
-            sql += $"""
-                 AND (
+            var partyPredicate = $"""
+                 (
                     code {like} @q ESCAPE '\'
                     OR name_en {like} @q ESCAPE '\'
                     OR name_ar {like} @q ESCAPE '\'
@@ -863,35 +864,40 @@ public sealed class MasterCardRepository : IMasterCardRepository
                  )
                 """;
             var digits = new string(query.Where(char.IsDigit).ToArray());
-            if (digits.Length >= 3)
+            if (digits.Length >= 3 && queryTokens.Count == 1)
             {
-                sql = sql.Replace(
+                partyPredicate = partyPredicate.Replace(
                     $"OR phone {like} @q ESCAPE '\\'",
                     $"OR phone {like} @q ESCAPE '\\' OR REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(phone, ' ', ''), '-', ''), '+', ''), '(', ''), ')', ''), '.', '') LIKE @digits ESCAPE '\\'");
-                sql = sql.Replace(
+                partyPredicate = partyPredicate.Replace(
                     $"OR mobile {like} @q ESCAPE '\\'",
                     $"OR mobile {like} @q ESCAPE '\\' OR REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(mobile, ' ', ''), '-', ''), '+', ''), '(', ''), ')', ''), '.', '') LIKE @digits ESCAPE '\\'");
-                sql = sql.Replace(
+                partyPredicate = partyPredicate.Replace(
                     $"OR pc.phone {like} @q ESCAPE '\\'",
                     $"OR pc.phone {like} @q ESCAPE '\\' OR REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(pc.phone, ' ', ''), '-', ''), '+', ''), '(', ''), ')', ''), '.', '') LIKE @digits");
-                sql = sql.Replace(
+                partyPredicate = partyPredicate.Replace(
                     $"OR pc.mobile {like} @q ESCAPE '\\'",
                     $"OR pc.mobile {like} @q ESCAPE '\\' OR REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(pc.mobile, ' ', ''), '-', ''), '+', ''), '(', ''), ')', ''), '.', '') LIKE @digits");
-                sql = sql.Replace(
+                partyPredicate = partyPredicate.Replace(
                     $"OR pb.phone {like} @q ESCAPE '\\'",
                     $"OR pb.phone {like} @q ESCAPE '\\' OR REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(pb.phone, ' ', ''), '-', ''), '+', ''), '(', ''), ')', ''), '.', '') LIKE @digits");
             }
+            // Multi-part search: every typed part must match some
+            // field, in any order, digits folded to Western.
+            for (var i = 0; i < queryTokens.Count; i++)
+                sql += " AND " + partyPredicate.Replace("@q", $"@q{i}");
         }
         sql += $" ORDER BY kind, code LIMIT {ListLimit}";
         await using var command = CreateCommand(connection, null, sql);
         Add(command, "@company", companyId.Trim());
         if (!string.IsNullOrWhiteSpace(kind))
             Add(command, "@kind", kind.Trim().ToUpperInvariant());
-        if (!string.IsNullOrWhiteSpace(query))
+        if (queryTokens.Count > 0)
         {
-            Add(command, "@q", "%" + EscapeLike(query.Trim()) + "%");
+            for (var i = 0; i < queryTokens.Count; i++)
+                Add(command, $"@q{i}", "%" + EscapeLike(queryTokens[i]) + "%");
             var digits = new string(query.Where(char.IsDigit).ToArray());
-            if (digits.Length >= 3)
+            if (digits.Length >= 3 && queryTokens.Count == 1)
                 Add(command, "@digits", "%" + EscapeLike(digits) + "%");
         }
         var result = new List<Party>();

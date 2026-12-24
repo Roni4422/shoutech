@@ -608,35 +608,12 @@ public sealed class PosRepository : IPosRepository
         RequireCompany(companyId);
         if (limit <= 0) limit = 60;
         if (limit > 500) limit = 500;
-        var text = NormalizeSearchTerm(term ?? string.Empty);
+        var tokens = SrchTok.Tokens(term);
+        var text = string.Join(" ", tokens);
         await using var connection = CreateConnection();
         await connection.OpenAsync(cancellationToken).ConfigureAwait(false);
         var deleted = _provider == "PostgreSQL" ? "COALESCE(is_deleted, false) = false" : "COALESCE(is_deleted, 0) = 0";
         var activeStockBalance = _provider == "PostgreSQL" ? "sb.is_deleted = FALSE" : "COALESCE(sb.is_deleted, 0) = 0";
-
-        static string NormalizeSearchTerm(string value)
-        {
-            var source = value.Trim().Normalize(NormalizationForm.FormD);
-            var result = new StringBuilder(source.Length);
-            foreach (var character in source)
-            {
-                var unicodeClass = CharUnicodeInfo.GetUnicodeCategory(character);
-                if (unicodeClass is UnicodeCategory.NonSpacingMark
-                    or UnicodeCategory.SpacingCombiningMark
-                    or UnicodeCategory.EnclosingMark
-                    || character == '\u0640')
-                    continue;
-
-                var normalized = character switch
-                {
-                    '\u0622' or '\u0623' or '\u0625' or '\u0671' => '\u0627',
-                    '\u0649' => '\u064A',
-                    _ => char.ToLowerInvariant(character)
-                };
-                result.Append(normalized);
-            }
-            return result.ToString().Normalize(NormalizationForm.FormC);
-        }
 
         static string SearchColumn(string column)
         {
@@ -673,8 +650,12 @@ public sealed class PosRepository : IPosRepository
             + string.Join(", ", Enumerable.Range(1, 5).Select(i =>
                 $"NULLIF(unit{i}, '')"))
             + ", '')";
-        var predicates = string.Join(" OR ", searchColumns.Select(column => $"{SearchColumn(column)} LIKE @like"))
-            + " OR " + BarcodePredicate("LIKE @like");
+        // Multi-part search: every typed part must match some
+        // column, in any order ("عما 160 30" finds the 160*30 item).
+        var predicates = string.Join(" AND ", tokens.Select((_, i) =>
+            "(" + string.Join(" OR ", searchColumns.Select(column =>
+                $"{SearchColumn(column)} LIKE @like{i} ESCAPE '\\'"))
+            + " OR " + BarcodePredicate($"LIKE @like{i} ESCAPE '\\'") + ")"));
         var exactColumns = new[]
         {
             "code", "alt_code", "old_code", "gtin", "sku_external"
@@ -712,8 +693,9 @@ public sealed class PosRepository : IPosRepository
         Add(command, "@warehouse", warehouseId.HasValue ? warehouseId.Value : DBNull.Value);
         if (text.Length > 0)
         {
-            Add(command, "@like", $"%{text}%");
-            Add(command, "@term", text);
+            for (var i = 0; i < tokens.Count; i++)
+                Add(command, $"@like{i}", $"%{SrchTok.EscapeLike(tokens[i])}%");
+            Add(command, "@term", tokens.Count == 1 ? tokens[0] : text);
         }
         var result = new List<PosProduct>();
         await using var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
