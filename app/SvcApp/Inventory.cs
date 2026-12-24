@@ -2110,8 +2110,8 @@ internal static class MatRepo
         m.PriceCurrency = r.IsDBNull(91) ? "" : (r.GetValue(91)?.ToString() ?? "");
         m.MarginTargetPct = r.IsDBNull(92) ? 0m : Convert.ToDecimal(r.GetValue(92), CultureInfo.InvariantCulture);
         m.DiscountMaxPct = r.IsDBNull(93) ? 0m : Convert.ToDecimal(r.GetValue(93), CultureInfo.InvariantCulture);
-        m.AllowInvoiceDisc = ReadBool(r, 95);
-        m.PriceIncludesTax = ReadBool(r, 96);
+        m.AllowInvoiceDisc = ReadBool(r, 94);
+        m.PriceIncludesTax = ReadBool(r, 95);
         m.QtyOnHand = r.IsDBNull(96) ? 0m : Convert.ToDecimal(r.GetValue(96), CultureInfo.InvariantCulture);
         m.MinQty = r.IsDBNull(97) ? 0m : Convert.ToDecimal(r.GetValue(97), CultureInfo.InvariantCulture);
         m.MaxQty = r.IsDBNull(98) ? 0m : Convert.ToDecimal(r.GetValue(98), CultureInfo.InvariantCulture);
