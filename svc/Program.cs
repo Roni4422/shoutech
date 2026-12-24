@@ -15,6 +15,7 @@ builder.Services.AddWindowsService(options =>
 
 builder.Services.AddSingleton<ServiceHealth>();
 builder.Services.AddHostedService<OutboundMessageWorker>();
+builder.Services.AddHostedService<SyncApiService>();
 
 var host = builder.Build();
 host.Run();

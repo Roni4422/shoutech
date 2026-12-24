@@ -638,68 +638,73 @@ public static class RptQuery
         string? itemSearch, string? classSearch, string? warehouseSearch,
         CancellationToken ct)
     {
-        var mat = (itemSearch ?? string.Empty).Trim();
-        var cls = (classSearch ?? string.Empty).Trim();
-        var wh = (warehouseSearch ?? string.Empty).Trim();
-        if (mat.Length == 0 && cls.Length == 0 && wh.Length == 0)
+        var matTokens = SrchTok.Tokens(itemSearch);
+        var clsTokens = SrchTok.Tokens(classSearch);
+        var whTokens = SrchTok.Tokens(warehouseSearch);
+        if (matTokens.Count == 0 && clsTokens.Count == 0 && whTokens.Count == 0)
             return Array.Empty<IReadOnlyDictionary<string, object?>>();
 
         DocSchema.Ensure();
         MatRepo.EnsureSchema();
-        // Aliases mix INTEGER-flag tables (item_groups c, warehouses w)
-        // with BOOLEAN-flag tables (items m, item_stock_balances b), so
-        // the neutral CAST form is used on both providers.
         string NotDeleted(string alias)
             => $"CAST({alias}.is_deleted AS TEXT) IN ('0', 'false')";
+        // Multi-part search: every typed part must match some
+        // column, in any order, Arabic-Indic digits folded to
+        // Western ("عما ١٦٠ ٣٠" finds the 160*30 item).
+        var args = new List<(string, object?)> { ("$company", Company) };
+        string TokenPredicate(IReadOnlyList<string> tokens, string prefix,
+            params string[] columns)
+        {
+            if (tokens.Count == 0)
+                return "1 = 1";
+            var groups = new List<string>();
+            for (var i = 0; i < tokens.Count; i++)
+            {
+                args.Add(($"${prefix}{i}", EscapeLike(tokens[i])));
+                groups.Add("(" + string.Join(" OR ", columns.Select(column =>
+                    $"LOWER(COALESCE({column}, '')) LIKE '%' || ${prefix}{i} || '%' ESCAPE '\\'")) + ")");
+            }
+            return string.Join(" AND ", groups);
+        }
+        var matPredicate = TokenPredicate(matTokens, "mat",
+            "m.code", "m.name", "m.short_name", "m.search_name",
+            "m.alt_code", "m.gtin", "m.unit1_barcode");
+        var clsPredicate = TokenPredicate(clsTokens, "cls",
+            "m.class_code", "c.group_name", "c.group_name_en");
+        var whPredicate = TokenPredicate(whTokens, "wh",
+            "CAST(w.warehouse_code AS TEXT)", "w.warehouse_name_ar",
+            "w.warehouse_name_en");
+        args.Add(("$matExact", matTokens.Count == 1 ? matTokens[0] : string.Empty));
+        args.Add(("$matPrefix", matTokens.Count > 0 ? EscapeLike(matTokens[0]) : string.Empty));
+        var whExists = whTokens.Count == 0 ? "1 = 1" :
+            "EXISTS (SELECT 1 FROM warehouses w WHERE w.company_id = m.company_id AND "
+            + NotDeleted("w") + " AND (" + whPredicate + ") AND (EXISTS ("
+            + "SELECT 1 FROM item_stock_balances b WHERE b.company_id = m.company_id "
+            + "AND b.item_id = m.item_id AND b.warehouse_id = w.warehouse_id AND "
+            + NotDeleted("b") + ") OR (COALESCE(m.default_warehouse, '') "
+            + "= CAST(COALESCE(w.warehouse_code, '') AS TEXT) AND "
+            + StockedOnly() + ")))";
         var sql = $"""
             SELECT COALESCE(m.code, '') AS Code,
                    COALESCE(NULLIF(m.name, ''), NULLIF(m.short_name, ''), m.code, '') AS Name,
                    COALESCE(NULLIF(c.group_name, ''), m.class_code, '') AS ClassName,
                    COALESCE(NULLIF(m.default_unit, ''), m.unit1, '') AS Unit,
                    COALESCE(NULLIF(m.unit1_barcode, ''), m.gtin, '') AS Barcode,
-                   COALESCE(m.price_retail, 0) AS Price
+                   COALESCE(m.price_list, 0) AS Price
             FROM items m
             LEFT JOIN item_groups c
               ON c.company_id = m.company_id AND c.group_code = m.class_code
              AND c.kind = 'class' AND {NotDeleted("c")}
             WHERE m.company_id = $company AND {NotDeleted("m")}
-              AND ($mat = ''
-                   OR LOWER(COALESCE(m.code, '')) LIKE '%' || LOWER($mat) || '%' ESCAPE '\'
-                   OR LOWER(COALESCE(m.name, '')) LIKE '%' || LOWER($mat) || '%' ESCAPE '\'
-                   OR LOWER(COALESCE(m.short_name, '')) LIKE '%' || LOWER($mat) || '%' ESCAPE '\'
-                   OR LOWER(COALESCE(m.search_name, '')) LIKE '%' || LOWER($mat) || '%' ESCAPE '\'
-                   OR LOWER(COALESCE(m.alt_code, '')) LIKE '%' || LOWER($mat) || '%' ESCAPE '\'
-                   OR LOWER(COALESCE(m.gtin, '')) LIKE '%' || LOWER($mat) || '%' ESCAPE '\'
-                   OR LOWER(COALESCE(m.unit1_barcode, '')) LIKE '%' || LOWER($mat) || '%' ESCAPE '\')
-              AND ($class = ''
-                   OR LOWER(COALESCE(m.class_code, '')) LIKE '%' || LOWER($class) || '%' ESCAPE '\'
-                   OR LOWER(COALESCE(c.group_name, '')) LIKE '%' || LOWER($class) || '%' ESCAPE '\'
-                   OR LOWER(COALESCE(c.group_name_en, '')) LIKE '%' || LOWER($class) || '%' ESCAPE '\')
-              AND ($wh = '' OR EXISTS (
-                   SELECT 1 FROM warehouses w
-                   WHERE w.company_id = m.company_id AND {NotDeleted("w")}
-                     AND (LOWER(CAST(COALESCE(w.warehouse_code, '') AS TEXT)) LIKE '%' || LOWER($wh) || '%' ESCAPE '\'
-                          OR LOWER(COALESCE(w.warehouse_name_ar, '')) LIKE '%' || LOWER($wh) || '%' ESCAPE '\'
-                          OR LOWER(COALESCE(w.warehouse_name_en, '')) LIKE '%' || LOWER($wh) || '%' ESCAPE '\')
-                     AND (EXISTS (
-                              SELECT 1 FROM item_stock_balances b
-                              WHERE b.company_id = m.company_id
-                                AND b.item_id = m.item_id
-                                AND b.warehouse_id = w.warehouse_id
-                                AND {NotDeleted("b")})
-                          OR (COALESCE(m.default_warehouse, '')
-                                  = CAST(COALESCE(w.warehouse_code, '') AS TEXT)
-                              AND {StockedOnly()}))))
-            ORDER BY CASE WHEN $mat <> '' AND LOWER(COALESCE(m.code, '')) = LOWER($mat) THEN 0
-                          WHEN $mat <> '' AND LOWER(COALESCE(m.name, '')) LIKE LOWER($mat) || '%' ESCAPE '\' THEN 1
+              AND ({matPredicate})
+              AND ({clsPredicate})
+              AND ({whExists})
+            ORDER BY CASE WHEN $matExact <> '' AND LOWER(COALESCE(m.code, '')) = $matExact THEN 0
+                          WHEN $matPrefix <> '' AND LOWER(COALESCE(m.name, '')) LIKE $matPrefix || '%' ESCAPE '\' THEN 1
                           ELSE 2 END,
                      Code;
             """;
-        return await QueryAsync(sql, ct,
-            ("$company", Company),
-            ("$mat", EscapeLike(mat)),
-            ("$class", EscapeLike(cls)),
-            ("$wh", EscapeLike(wh)));
+        return await QueryAsync(sql, ct, args.ToArray());
     }
 
     /// <summary>Escapes LIKE wildcards in typed search text so a
@@ -867,10 +872,10 @@ public static class RptQuery
                    CASE WHEN COALESCE(s.stock_value, 0) <> 0 THEN s.stock_value
                         ELSE COALESCE(s.available_qty, 0)
                              * COALESCE(s.average_cost, m.avg_cost, m.cost, 0) END AS Value,
-                   COALESCE(NULLIF(m.price_retail, 0), m.price_list, 0) AS SalePrice,
+                   COALESCE(m.price_list, 0) AS SalePrice,
                    COALESCE(sold.QtySold, 0) AS QtySold,
                    COALESCE(sold.QtySold, 0)
-                       * COALESCE(NULLIF(m.price_retail, 0), m.price_list, 0) AS SoldValue,
+                       * COALESCE(m.price_list, 0) AS SoldValue,
                    COALESCE(sold.SoldCost, 0) AS SoldCost,
                    sold.LastSale AS LastSale,
                    lastmv.LastMovement AS LastMovement,

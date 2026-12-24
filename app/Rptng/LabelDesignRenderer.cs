@@ -76,7 +76,7 @@ public static class LabelDesignRenderer
                 {
                     return new Viewbox
                     {
-                        Stretch = Stretch.None,
+                        Stretch = Stretch.Uniform,
                         HorizontalAlignment = HorizontalAlignment.Center,
                         VerticalAlignment = VerticalAlignment.Center,
                         Child = BarcodeLabelPrinter.BuildBarcode(

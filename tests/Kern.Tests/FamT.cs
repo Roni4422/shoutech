@@ -42,6 +42,80 @@ public sealed class FamT
     }
 
     [Fact]
+    public void RowsOneZebraTint_OnlyClickedSelectionHighlighted()
+    {
+        // Man 2026-12-24: rows one color with white (white + one
+        // central tint) program-wide; only the row the user
+        // selects by mouse click is highlighted, distinct from
+        // the zebra. Hover/keyboard focus do not paint rows.
+        var root = FindRepoRoot();
+        var baseWin = File.ReadAllText(Path.Combine(root, "app", "Views", "BaseWin.cs"));
+        Assert.Contains("one zebra tint program-wide", baseWin);
+        Assert.DoesNotContain("Resources[\"TableAlternateRowBrush\"] = tint", baseWin);
+        var theme = File.ReadAllText(Path.Combine(root, "app", "Themes", "VisuId.xaml"));
+        var start = theme.IndexOf("VisuDataGridRowStyle", StringComparison.Ordinal);
+        var rowStyle = theme.Substring(start, 1600);
+        Assert.Contains("AlternationIndex", rowStyle);
+        Assert.Contains("TableAlternateRowBrush", rowStyle);
+        Assert.Contains("IsSelected", rowStyle);
+        Assert.Contains("TableSelectedBrush", rowStyle);
+        Assert.DoesNotContain("IsMouseOver", rowStyle);
+        Assert.DoesNotContain("IsKeyboardFocusWithin", rowStyle);
+    }
+
+    [Fact]
+    public void DocumentTypesHaveDistinctSemanticTableTints()
+    {
+        var root = FindRepoRoot();
+        var theme = File.ReadAllText(Path.Combine(root, "app", "Themes", "VisuId.xaml"));
+        foreach (var key in new[]
+                 {
+                     "DocSaleRowBrush", "DocPurchaseRowBrush",
+                     "DocSalesReturnRowBrush", "DocPurchaseReturnRowBrush",
+                     "DocVoucherRowBrush", "DocJournalRowBrush",
+                     "DocChequeRowBrush", "DocStockRowBrush"
+                 })
+            Assert.Contains(key, theme);
+        var engine = File.ReadAllText(Path.Combine(root, "app", "SvcApp", "GridEngine.cs"));
+        Assert.Contains("DocumentTintKey", engine);
+        var invoice = File.ReadAllText(Path.Combine(root, "app", "Views", "InvoiceWin.cs"));
+        Assert.Contains("ApplyDocumentTint(_grid, _doc.Kind.ToString())", invoice);
+    }
+
+    [Fact]
+    public void PrintPathsScaleToPrintableAreaAndBindLabelData()
+    {
+        // Man 2026-12-24: invoice print failed, barcode label
+        // blank. Guards: print scales to printable area, never
+        // reparents live content, invoice page carries explicit
+        // size, barcode viewbox scales uniform, empty caller
+        // values cannot blank label name/code/barcode.
+        var root = FindRepoRoot();
+        var print = File.ReadAllText(Path.Combine(root, "app", "SvcApp", "PrintSetSvc.cs"));
+        Assert.Contains("PrintableAreaWidth", print);
+        Assert.Contains("VisualBrush", print);
+        Assert.Contains("Stretch.Uniform", print);
+        var inv = File.ReadAllText(Path.Combine(root, "app", "SvcApp", "InvPrn.cs"));
+        Assert.Contains("new DocumentPage(_page, PageSize", inv);
+        var label = File.ReadAllText(Path.Combine(root, "app", "Rptng", "LabelDesignRenderer.cs"));
+        Assert.Contains("Stretch = Stretch.Uniform", label);
+        Assert.DoesNotContain("Stretch = Stretch.None", label);
+        var code = File.ReadAllText(Path.Combine(root, "app", "Code128.cs"));
+        Assert.Contains("data[\"BARCODE\"] = code", code);
+    }
+
+    [Fact]
+    public void ReportRequestOpensOptionsDialogFirst()
+    {
+        var root = FindRepoRoot();
+        var rpt = File.ReadAllText(Path.Combine(root, "app", "Views", "RptBase.cs"));
+        Assert.Contains("ShowReportOptionsAsync(firstRequest: true)", rpt);
+        Assert.Contains("Reports.ShowTotals", rpt);
+        Assert.Contains("Reports.PreviewAfter", rpt);
+        Assert.Contains("_options.Tag = \"Reports.Options\"", rpt);
+    }
+
+    [Fact]
     public void VoucherWindowsDeclareEssentialActions()
     {
         var root = FindRepoRoot();
@@ -327,9 +401,12 @@ public sealed class FamT
         var root = FindRepoRoot();
         var invoice = File.ReadAllText(Path.Combine(root, "app", "Views", "InvoiceWin.cs"));
         // Every price kind Man named, in dropdown and right-mouse.
-        foreach (var level in new[] { "Sale", "Purchase", "Cost", "Work",
-                     "LastPurchase", "Supplier", "Approved" })
+        foreach (var level in new[] { "Sale", "Purchase", "Cost",
+                     "AverageSale", "LastCustomerSale",
+                     "LastSupplierPurchase" })
             Assert.Contains($"new(\"{level}\"", invoice);
+        foreach (var level in new[] { "Work", "Approved", "Retail" })
+            Assert.DoesNotContain($"new(\"{level}\"", invoice);
         // Reaching the price cell offers the dropdown; choosing asks
         // whole-invoice vs selected line (Yes/No scope message).
         Assert.Contains("ShowPriceDropdown", invoice);
@@ -344,36 +421,26 @@ public sealed class FamT
         var pricing = File.ReadAllText(Path.Combine(root, "src", "Infra", "SalesPricing.cs"));
         Assert.Contains("avg_cost", pricing);
         Assert.Contains("standard_cost", pricing);
-        Assert.Contains("SUPPLIER", pricing);
-        // Migration 188: cost/work/supplier/approved are real stored
-        // fields (card columns + per-unit values), not only mappings.
-        foreach (var column in new[] { "price_cost", "price_work",
-                     "price_supplier", "price_approved" })
-        {
-            Assert.Contains(column, pricing);
-            Assert.Contains(column, File.ReadAllText(Path.Combine(root,
-                "dba", "mig", "source", "188_item_price_fields.sqlite.sql")));
-            Assert.Contains(column, File.ReadAllText(Path.Combine(root,
-                "dba", "mig", "source", "188_item_price_fields.postgresql.sql")));
-            Assert.Contains(column, File.ReadAllText(Path.Combine(root,
-                "app", "SvcApp", "Inventory.cs")));
-        }
-        var matCard = File.ReadAllText(Path.Combine(root, "app", "Views", "MatCard.xaml.cs"));
+        // Price types only (Man 2026-12-24): sale, purchase,
+        // cost, half-wholesale, wholesale, special, average,
+        // last sale to customer, last purchase from supplier. Retail/work/export/online/minimum/
+        // approved are deleted from resolver, card and database.
+        Assert.Contains("price_cost", pricing);
+        Assert.Contains("LastCustomerSale", pricing);
+        Assert.Contains("LastSupplierPurchase", pricing);
+        foreach (var column in new[] { "price_retail", "price_work",
+                     "price_export", "price_online", "price_min",
+                     "price_approved", "price_distributor",
+                     "price_supplier" })
+            Assert.DoesNotContain(column, pricing);
         var matCardXaml = File.ReadAllText(Path.Combine(root, "app", "Views", "MatCard.xaml"));
-        foreach (var prop in new[] { "PriceCost", "PriceWork",
-                     "PriceSupplier", "PriceApproved" })
-        {
-            Assert.Contains(prop, matCard);
+        foreach (var prop in new[] { "PriceSale", "PricePurchase", "PriceCost",
+                     "PriceHalfWholesale", "PriceWholesale", "PriceSpecial" })
             Assert.Contains("Binding " + prop, matCardXaml);
-        }
-        foreach (var lang in new[] { "En", "Ar", "Fr", "Tr" })
-        {
-            var catalog = File.ReadAllText(Path.Combine(root, "app",
-                "Resources", "Lang", lang + ".json"));
-            foreach (var key in new[] { "GridCostPrice", "GridWorkPrice",
-                         "GridSupplierPrice", "GridApprovedPrice" })
-                Assert.Contains(key, catalog);
-        }
+        foreach (var prop in new[] { "PriceRetail", "PriceWork",
+                     "PriceExport", "PriceOnline", "PriceMin", "PriceApproved",
+                     "PriceDistributor", "PriceSupplier" })
+            Assert.DoesNotContain("Binding " + prop, matCardXaml);
     }
 
     [Fact]
@@ -404,6 +471,99 @@ public sealed class FamT
         var theme = File.ReadAllText(Path.Combine(root, "app", "Themes", "VisuId.xaml"));
         Assert.Contains("x:Key=\"ButtonMinWidth\">0<", theme);
         Assert.Contains("x:Key=\"PrimaryButtonMinWidth\">0<", theme);
+    }
+
+
+    // Man 2026-12-24: one central right-mouse mechanism. Header
+    // right-click = column checkbox list only; cell right-click =
+    // the table family's set (invoice rich, voucher debit/credit,
+    // card/units, report/picker read-only); fields outside tables =
+    // the BaseWin set. No dead/disabled entries.
+    [Fact]
+    public void RightClick_HeaderColumnsAndFamilyCellMenus()
+    {
+        var root = FindRepoRoot();
+        string Read(params string[] parts) =>
+            File.ReadAllText(Path.Combine(root, Path.Combine(parts)));
+        var grid = Read("app", "GrdTbB.cs");
+        // Header branch precedes any cell/factory menu.
+        var header = grid.IndexOf("IsColumnHeader(e.OriginalSource", StringComparison.Ordinal);
+        var factory = grid.IndexOf("cellState.Factory", StringComparison.Ordinal);
+        Assert.True(header >= 0 && factory > header,
+            "header column menu must win over window cell menus");
+        foreach (var token in new[]
+                 {
+                     "GridCtxFamily", "FamilyForWindow", "AddColumnItems",
+                     "IsCheckable = true", "StaysOpenOnClick = true",
+                     "ColumnMandatory", "ColumnChoosable",
+                     "SetCellMenuFactory", "SetCellMenuAugment",
+                     "SwapDebitCredit", "DuplicateRow", "ClearRow",
+                     "InsertRowAt(grid, 0)"
+                 })
+            Assert.Contains(token, grid);
+        // Right-click makes the clicked cell current.
+        Assert.Contains("grid.CurrentCell = new DataGridCellInfo(row.Item, cell.Column)", grid);
+        // BaseWin stamps the family on every attached table and the
+        // field menu offers lookup search / date actions.
+        var baseWin = Read("app", "Views", "BaseWin.cs");
+        Assert.Contains("FamilyForWindow(this)", baseWin);
+        Assert.Contains("ContextualSearchRegistry.TryOpen(field)", baseWin);
+        Assert.Contains("\"Common.Today\"", baseWin);
+        // Bespoke menus register centrally, never subscribe directly.
+        foreach (var file in new[] { "InvoiceWin.cs", "SetlWin.cs", "WhsWin.xaml.cs" })
+        {
+            var text = Read("app", "Views", file);
+            Assert.Contains("SetCellMenuFactory", text);
+            Assert.DoesNotContain(".ContextMenuOpening +=", text);
+        }
+        Assert.Contains("SetCellMenuAugment", Read("app", "Views", "RptBase.cs"));
+        // Header layout options (Man 2026-12-24, all tables):
+        // expand, shrink to default, move, reorder, drag header.
+        foreach (var token in new[]
+                 {
+                     "AddColumnLayoutItems", "ExpandColumn",
+                     "ShrinkColumnToDefault", "MoveColumn(grid, column, -1)",
+                     "MoveColumnToEdge", "ReorderColumns(grid)",
+                     "grid.CanUserReorderColumns = true",
+                     "grid.CanUserResizeColumns = true",
+                     "CaptureDefaultWidths",
+                     "GridLayoutBehavior.Attach(grid, owner, 0)"
+                 })
+            Assert.Contains(token, grid);
+        var layout = Read("app", "SvcApp", "GridLayoutBehavior.cs");
+        foreach (var token in new[]
+                 {
+                     "ColumnReordered", "ColumnDisplayIndexChanged",
+                     "DataGridColumn.WidthProperty",
+                     "DataGridColumn.VisibilityProperty",
+                     "Grid_{windowKey}_{gridKey}"
+                 })
+            Assert.Contains(token, layout);
+        // Mandatory / permission-gated columns.
+        Assert.Contains("SetColumnMandatory(core, true)", Read("app", "Views", "InvoiceWin.cs"));
+        Assert.Contains("SetColumnChoosable(_marginColumn", Read("app", "Views", "InvoiceWin.cs"));
+        Assert.Contains("SetColumnMandatory(DgUnits.Columns[1], true)",
+            Read("app", "Views", "MatCard.xaml.cs"));
+        Assert.Contains("GetColumnChoosable(column)",
+            Read("app", "SvcApp", "GridLayoutBehavior.cs"));
+        // Every new menu key exists in all four catalogs.
+        foreach (var lang in new[] { "En", "Ar", "Fr", "Tr" })
+        {
+            var catalog = Read("app", "Resources", "Lang", lang + ".json");
+            foreach (var key in new[]
+                     {
+                         "\"InsertRowAbove\"", "\"DuplicateRow\"",
+                         "\"MoveRowUp\"", "\"MoveRowDown\"", "\"ClearRow\"",
+                         "\"ClearCell\"", "\"CopySelection\"", "\"Paste\"",
+                         "\"FitColumns\"", "\"SwapDebitCredit\"",
+                         "\"ShowAllColumns\"", "\"Today\"",
+                         "\"ExpandColumn\"", "\"ShrinkColumnDefault\"",
+                         "\"MoveColumnEarlier\"", "\"MoveColumnLater\"",
+                         "\"MoveColumnStart\"", "\"MoveColumnEnd\"",
+                         "\"ReorderColumns\""
+                     })
+                Assert.Contains(key, catalog);
+        }
     }
 
     private static string FindRepoRoot()

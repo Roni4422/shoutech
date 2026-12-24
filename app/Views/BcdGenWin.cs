@@ -275,7 +275,7 @@ public sealed class BcdGenWin : BaseWin
                     .Where(u => !string.IsNullOrWhiteSpace(u.UnitName))
                     .Select(u => (u.UnitName.Trim(),
                         (u.Barcode ?? string.Empty).Trim(),
-                        u.PriceSale ?? u.PriceRetail, u.PriceWholesale)));
+                        u.PriceSale, u.PriceWholesale)));
             }
             catch (System.Text.Json.JsonException ex)
             {
@@ -327,7 +327,7 @@ public sealed class BcdGenWin : BaseWin
                         Code = item.Code,
                         Name = DisplayName(item),
                         Barcode = unit.Barcode,
-                        Price = (unit.Price ?? item.PriceRetail)
+                        Price = (unit.Price ?? item.PriceList)
                             .ToString("0.00", CultureInfo.InvariantCulture),
                         WholesalePrice = (unit.Wholesale ?? item.PriceWholesale)
                             .ToString("0.00", CultureInfo.InvariantCulture),

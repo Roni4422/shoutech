@@ -1,8 +1,7 @@
 using System;
 using System.Collections.Generic;
-using System.Globalization;
 using System.Linq;
-using System.Text;
+using ShouTech.Domain;
 
 namespace ShouTech.App.Services;
 
@@ -13,104 +12,15 @@ namespace ShouTech.App.Services;
 /// </summary>
 public static class LookupSearch
 {
-    public static string Normalize(string? value)
-    {
-        if (string.IsNullOrWhiteSpace(value))
-            return string.Empty;
-
-        var source = value.Trim().Normalize(NormalizationForm.FormD);
-        var result = new StringBuilder(source.Length);
-        var pendingSpace = false;
-
-        foreach (var ch in source)
-        {
-            var unicodeClass = CharUnicodeInfo.GetUnicodeCategory(ch);
-            if (unicodeClass is UnicodeCategory.NonSpacingMark
-                or UnicodeCategory.SpacingCombiningMark
-                or UnicodeCategory.EnclosingMark
-                || ch == '\u0640')
-                continue;
-
-            // Arabic-Indic and Eastern Arabic digits fold to Western
-            // digits: stored codes/barcodes are Western (owner rule),
-            // so a search typed with Arabic digits must still match.
-            var normalized = ch switch
-            {
-                '\u0622' or '\u0623' or '\u0625' or '\u0671' => '\u0627',
-                '\u0649' => '\u064A',
-                >= '\u0660' and <= '\u0669' => (char)('0' + (ch - '\u0660')),
-                >= '\u06F0' and <= '\u06F9' => (char)('0' + (ch - '\u06F0')),
-                _ => char.ToLowerInvariant(ch)
-            };
-
-            if (char.IsWhiteSpace(normalized))
-            {
-                pendingSpace = result.Length > 0;
-                continue;
-            }
-
-            if (pendingSpace)
-            {
-                result.Append(' ');
-                pendingSpace = false;
-            }
-
-            result.Append(normalized);
-        }
-
-        return result.ToString().Normalize(NormalizationForm.FormC);
-    }
+    public static string Normalize(string? value) => SrchTok.Normalize(value);
 
     /// <summary>
-    /// Returns a relevance score; zero means no match. Exact values rank
-    /// above prefixes, and prefixes above interior/token matches.
+    /// Returns a relevance score; zero means no match. Multi-part
+    /// queries match part by part in any order (SrchTok): typing
+    /// parts of a name plus its dimensions brings the item.
     /// </summary>
     public static int MatchScore(string? searchableText, string? query, string? code = null)
-    {
-        var normalizedQuery = Normalize(query);
-        if (normalizedQuery.Length == 0)
-            return 1;
-
-        var normalizedText = Normalize(searchableText);
-        if (normalizedText.Length == 0)
-            return 0;
-
-        var normalizedCode = Normalize(code);
-        if (normalizedCode.Length > 0)
-        {
-            if (string.Equals(normalizedCode, normalizedQuery, StringComparison.Ordinal))
-                return 1000;
-            if (normalizedCode.StartsWith(normalizedQuery, StringComparison.Ordinal))
-                return 900;
-        }
-
-        if (string.Equals(normalizedText, normalizedQuery, StringComparison.Ordinal))
-            return 850;
-        if (normalizedText.StartsWith(normalizedQuery, StringComparison.Ordinal))
-            return 800;
-        if (normalizedText.Contains(" " + normalizedQuery, StringComparison.Ordinal))
-            return 700;
-        if (normalizedText.Contains(normalizedQuery, StringComparison.Ordinal))
-            return 600;
-
-        var tokens = normalizedQuery.Split(' ', StringSplitOptions.RemoveEmptyEntries);
-        if (tokens.Length == 0)
-            return 0;
-
-        var textTokens = normalizedText.Split(' ', StringSplitOptions.RemoveEmptyEntries);
-        var matched = 0;
-        foreach (var token in tokens)
-        {
-            if (textTokens.Any(candidate => candidate.StartsWith(token, StringComparison.Ordinal)))
-                matched++;
-            else if (normalizedText.Contains(token, StringComparison.Ordinal))
-                matched++;
-            else
-                return 0;
-        }
-
-        return matched == tokens.Length ? 500 + matched : 0;
-    }
+        => SrchTok.MatchScore(searchableText, query, code);
 
     /// <summary>Contextual-search decision for a designated lookup
     /// field or grid cell (Al-Ameen pattern): an exact or unique

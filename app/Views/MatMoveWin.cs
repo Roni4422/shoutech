@@ -314,7 +314,7 @@ public sealed class MatListWin : RptBase
             new() { Key = "ClassName", HeaderTextKey = "Reports.Col.Class", Type = RptColType.Text, Width = 130 },
             new() { Key = "Unit", HeaderTextKey = "Reports.Col.Unit", Type = RptColType.Text, Width = 80 },
             new() { Key = "Barcode", HeaderTextKey = "MatCard.Barcode", Type = RptColType.Text, Width = 150 },
-            new() { Key = "Price", HeaderTextKey = "MatCard.PriceRetail", Type = RptColType.Money, Width = 110, Format = "N2" },
+            new() { Key = "Price", HeaderTextKey = "MatCard.Sale", Type = RptColType.Money, Width = 110, Format = "N2" },
         },
         Filters = new RptFlt[]
         {

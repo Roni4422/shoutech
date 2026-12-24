@@ -797,3 +797,74 @@ ALTER TABLE items ADD COLUMN price_approved NUMERIC NOT NULL DEFAULT 0
 ALTER TABLE barcode_templates ADD COLUMN mode TEXT NOT NULL DEFAULT 'Weight';
 -- @if-column-missing barcode_templates.check_digit
 ALTER TABLE barcode_templates ADD COLUMN check_digit INTEGER NOT NULL DEFAULT 0;
+-- @shoutech-migration 199_drop_unit_usage_customer_price.sql A8C79116D79948EE19A5096197DB764BA4156473FF11E8EC1980FD049A2E2E49 9DC328A09905EA564079929A983B93A8BEC36B5C0DB8FF0831B62368271FF82C 9DC328A09905EA564079929A983B93A8BEC36B5C0DB8FF0831B62368271FF82C 9DC328A09905EA564079929A983B93A8BEC36B5C0DB8FF0831B62368271FF82C
+-- 199 - Man 2026-12-24: delete the units-table Usage combo and
+-- Customer price columns, including from the database. The
+-- usage columns unit1..unit5_usage (migration 187) are dropped,
+-- and any Usage / PriceCustomer keys stored inside units_json
+-- are removed. Default unit selection now uses the card
+-- sales/purchase/default unit fields.
+UPDATE items
+SET units_json = (
+    SELECT json_group_array(json_remove(value, '$.Usage', '$.PriceCustomer'))
+    FROM json_each(items.units_json)
+)
+WHERE units_json IS NOT NULL
+  AND json_valid(units_json)
+  AND json_type(units_json) = 'array'
+  AND (units_json LIKE '%"Usage"%' OR units_json LIKE '%"PriceCustomer"%');
+
+-- @if-column-exists items.unit1_usage
+ALTER TABLE items DROP COLUMN unit1_usage;
+-- @if-column-exists items.unit2_usage
+ALTER TABLE items DROP COLUMN unit2_usage;
+-- @if-column-exists items.unit3_usage
+ALTER TABLE items DROP COLUMN unit3_usage;
+-- @if-column-exists items.unit4_usage
+ALTER TABLE items DROP COLUMN unit4_usage;
+-- @if-column-exists items.unit5_usage
+ALTER TABLE items DROP COLUMN unit5_usage;
+-- @shoutech-migration 202_unit_default_use.sql F688FC9787D420A63F683B21860C9D50029FEB536E84EA76D2AB5583EB5AC050 810D526C4386856CF6919E19ABBD54FC905AE1B946EC261BEBD5A2D969FB9B9E 810D526C4386856CF6919E19ABBD54FC905AE1B946EC261BEBD5A2D969FB9B9E 810D526C4386856CF6919E19ABBD54FC905AE1B946EC261BEBD5A2D969FB9B9E
+-- 202 - Man 2026-12-24: Phenix basic-unit marker.
+-- Supersedes the Usage column deleted by migration 199: the
+-- units table gains a marker column after Barcode choosing
+-- the basic sale/purchase unit shown first in invoices and
+-- POS. Per unit: 'Sale' (بيع), 'Purchase' (شراء) or 'Both'
+-- (بيع وشراء); empty (the default) means unmarked and the
+-- existing sales/purchase/default-unit fallback applies.
+-- Priority/default only, never exclusion. units_json is
+-- authoritative for every unit (unlimited); these columns
+-- mirror units 1-5 like unitN/unitN_factor/unitN_barcode.
+
+-- @if-column-missing items.unit1_default_use
+ALTER TABLE items ADD COLUMN unit1_default_use TEXT NOT NULL DEFAULT '' CHECK (unit1_default_use IN ('', 'Sale', 'Purchase', 'Both'));
+
+-- @if-column-missing items.unit2_default_use
+ALTER TABLE items ADD COLUMN unit2_default_use TEXT NOT NULL DEFAULT '' CHECK (unit2_default_use IN ('', 'Sale', 'Purchase', 'Both'));
+
+-- @if-column-missing items.unit3_default_use
+ALTER TABLE items ADD COLUMN unit3_default_use TEXT NOT NULL DEFAULT '' CHECK (unit3_default_use IN ('', 'Sale', 'Purchase', 'Both'));
+
+-- @if-column-missing items.unit4_default_use
+ALTER TABLE items ADD COLUMN unit4_default_use TEXT NOT NULL DEFAULT '' CHECK (unit4_default_use IN ('', 'Sale', 'Purchase', 'Both'));
+
+-- @if-column-missing items.unit5_default_use
+ALTER TABLE items ADD COLUMN unit5_default_use TEXT NOT NULL DEFAULT '' CHECK (unit5_default_use IN ('', 'Sale', 'Purchase', 'Both'));
+
+-- Backfill the mirror from units_json where a marker was
+-- already stored there (e.g. imported before this migration).
+UPDATE items
+SET unit1_default_use = COALESCE(NULLIF(json_extract(units_json, '$[0].DefaultUse'), ''), ''),
+    unit2_default_use = COALESCE(NULLIF(json_extract(units_json, '$[1].DefaultUse'), ''), ''),
+    unit3_default_use = COALESCE(NULLIF(json_extract(units_json, '$[2].DefaultUse'), ''), ''),
+    unit4_default_use = COALESCE(NULLIF(json_extract(units_json, '$[3].DefaultUse'), ''), ''),
+    unit5_default_use = COALESCE(NULLIF(json_extract(units_json, '$[4].DefaultUse'), ''), '')
+WHERE units_json IS NOT NULL
+  AND json_valid(units_json)
+  AND json_type(units_json) = 'array'
+  AND units_json LIKE '%"DefaultUse"%'
+  AND COALESCE(json_extract(units_json, '$[0].DefaultUse'), '') IN ('', 'Sale', 'Purchase', 'Both')
+  AND COALESCE(json_extract(units_json, '$[1].DefaultUse'), '') IN ('', 'Sale', 'Purchase', 'Both')
+  AND COALESCE(json_extract(units_json, '$[2].DefaultUse'), '') IN ('', 'Sale', 'Purchase', 'Both')
+  AND COALESCE(json_extract(units_json, '$[3].DefaultUse'), '') IN ('', 'Sale', 'Purchase', 'Both')
+  AND COALESCE(json_extract(units_json, '$[4].DefaultUse'), '') IN ('', 'Sale', 'Purchase', 'Both');

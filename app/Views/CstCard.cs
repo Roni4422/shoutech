@@ -353,7 +353,8 @@ public sealed class CstCard : BaseWin, IInfoContextProvider
             ResetCard();
             await RefreshGroupsAsync();
         };
-        _cbPriceTier.ItemsSource = new[] { "Retail", "Wholesale", "Distributor" };
+        // Price types only (Man 2026-12-24).
+        _cbPriceTier.ItemsSource = new[] { "Sale", "HalfWholesale", "Wholesale", "Special" };
         _cbPriceTier.SelectedIndex = 0;
         BindRiskOptions();
         SetEditing(true);
@@ -509,7 +510,13 @@ public sealed class CstCard : BaseWin, IInfoContextProvider
         _txtCrNo.Text = party.CommercialRegNo ?? string.Empty;
         _txtCreditLimit.Text = party.CreditLimit.ToString("0.##", CultureInfo.InvariantCulture);
         _txtCreditDays.Text = party.CreditDays.ToString(CultureInfo.InvariantCulture);
-        _cbPriceTier.SelectedItem = string.IsNullOrWhiteSpace(party.PriceTier) ? "Retail" : party.PriceTier;
+        _cbPriceTier.SelectedItem = party.PriceTier switch
+        {
+            "HalfWholesale" => "HalfWholesale",
+            "Wholesale" => "Wholesale",
+            "Special" => "Special",
+            _ => "Sale"
+        };
         _txtGlAcc.Text = party.GlAccountCode ?? string.Empty;
         _txtPhone.Text = party.Phone ?? string.Empty;
         _txtMobile.Text = party.Mobile ?? string.Empty;
@@ -649,7 +656,7 @@ public sealed class CstCard : BaseWin, IInfoContextProvider
                 CommercialRegNo = NullIfBlank(_txtCrNo.Text),
                 CreditLimit = ParseDecimal(_txtCreditLimit.Text),
                 CreditDays = ParseInt(_txtCreditDays.Text),
-                PriceTier = _cbPriceTier.SelectedItem as string ?? "Retail",
+                PriceTier = _cbPriceTier.SelectedItem as string ?? "Sale",
                 GlAccountCode = NullIfBlank(_txtGlAcc.Text),
                 Phone = NullIfBlank(_txtPhone.Text),
                 Mobile = NullIfBlank(_txtMobile.Text),

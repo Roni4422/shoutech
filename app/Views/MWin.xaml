@@ -368,7 +368,6 @@
                 <ribbon:RibbonTab x:Name="TabCustomers" Header="Customers">
                     <ribbon:RibbonGroup loc:LocProps.Key="RibbonGroups.CustomersCards" Header="Cards">
                         <ribbon:RibbonButton loc:LocProps.Key="Customers.CustomerCard" Label="Customer card" Click="OnRibbonButtonClick"/>
-                        <ribbon:RibbonButton loc:LocProps.Key="Customers.CustomerPrices" Label="Customer prices" Click="OnRibbonButtonClick"/>
                         <ribbon:RibbonButton loc:LocProps.Key="Customers.CustomerDiscounts" Label="Customer discounts" Click="OnRibbonButtonClick"/>
                         <ribbon:RibbonButton loc:LocProps.Key="Customers.Areas" Label="Regions" Click="OnRibbonButtonClick"/>
                     </ribbon:RibbonGroup>

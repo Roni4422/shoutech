@@ -5,7 +5,8 @@ server exists. When the company configures an HTTPS receiver
 (Options → POS sync URL), every posted POS sale/return is queued in the
 transactional outbox (`outbound_messages`, channel `WEBHOOK`) and
 pushed by `PosSyncEngine` until the receiver accepts it. This document
-is the contract a receiver must implement; there is no vendor server.
+is the contract the shipped receiver implements (`svc/SyncApi.cs`, hosted on the
+main-branch device); there is no vendor server or cloud requirement.
 
 Model (compared 2026-12-11): Dynamics 365 Commerce local-first channel
 sync with idempotent operations, ERPNext POS offline queue-then-push,
@@ -130,7 +131,84 @@ store it and reconcile, do not reject it as unknown.
 Proven by code + unit tests (`PosSyncT`): backoff schedule, accepted
 and permanent status sets, producer wiring, HTTPS refusal, claim and
 stale-claim reclaim SQL, and the signing vector (HMAC over
-timestamp.key.body). Not proven: a live end-to-end run against a
-real receiver (none exists yet) and Windows printer/drawer behavior. The first company receiver should be exercised with
+timestamp.key.body). Not proven: a live end-to-end run against the
+shipped receiver on Windows and printer/drawer behavior. The first company receiver should be exercised with
 the duplicate (409), permanent-failure (422) and crash-redelivery
 cases above before go-live.
+# Multi-branch / POS sync architecture
+
+## Answer first: is there an API?
+The WPF client has a sync **client** (`PosSyncEngine`): local-first
+transactional outbox (`outbound_messages`), stable idempotency key per
+checkout, HTTPS push, HMAC signing, exponential backoff, dead-letter,
+stale-claim recovery, and crash-gap reconciliation (posted POS
+sales/returns missing an outbox row are re-queued before each drain).
+The central receiver **is shipped in this repo** (`svc/SyncApi.cs`, a
+hosted service inside the background `svc` on the main-branch device)
+and there is no vendor cloud. It starts only when the operator sets
+`SHOUTECH_SYNC_LISTEN` (HTTPS address, e.g. `https://0.0.0.0:7443`),
+`SHOUTECH_SYNC_CERT_PFX` (+ password) and a
+`SHOUTECH_POS_SYNC_SECRET` of at least 32 characters — otherwise it
+refuses to start (fail-closed). Branches set Options -> POS sync URL
+to `https://<main-branch>:7443/sync/pos` and the same secret in their
+environment.
+
+Both routes are supported (Man 2026-12-24): `SHOUTECH_SYNC_ROUTE`
+is `vpn`, `public` or `both` (default), and `SHOUTECH_SYNC_LISTEN`
+may carry several `;`-separated addresses, e.g. a private VPN/LAN
+bind plus a public HTTPS bind. A `vpn` route refuses a public bind.
+Opening a public port (wildcard/public IP/public hostname) always
+logs a WARNING and the receiver refuses to start until the operator
+sets `SHOUTECH_SYNC_PUBLIC_ACK=1`, accepting that the main-branch
+device is internet-reachable; private LAN/VPN binds (192.168/10/
+172.16/100.64, unique-local IPv6) need no acknowledgement.
+Per-branch keys: set `SHOUTECH_SYNC_BRANCH_KEYS=branch1=<32+ chars>;branch2=<32+ chars>`
+on the centre; each branch sets `SHOUTECH_POS_SYNC_BRANCH_ID` and its
+own `SHOUTECH_POS_SYNC_SECRET`, sent as `X-ShouTech-Branch`. With
+branch keys configured the shared secret no longer verifies, and
+revoking one branch is removing its pair. Endpoints: `POST /sync/pos` (dedupe in `sync_received`,
+migration 204; 409 duplicate, 422 key reuse), `GET /sync/master`
+(items with units/prices JSON + customers, signed, cursor-based
+down-sync applied by `PosSyncEngine.PullMasterAsync`), and
+`GET /sync/report` (consolidated per-branch/day/event totals).
+With no URL configured nothing is queued and POS is fully local.
+
+## Required topology (branches far apart)
+- Each branch: local SQLite (small branch) or local PostgreSQL,
+  selling offline at full speed; internet loss never stops a cashier.
+- Centre: one PostgreSQL behind an HTTPS API/receiver hosted on the
+  main-branch device itself (Man's decision: no cloud required; a
+  cloud VM is only an alternative if the main branch cannot stay
+  reachable). The main-branch device must be always-on with a fixed
+  reachable address/DDNS and HTTPS; branches queue offline whenever
+  it is unreachable. WPF never connects to a remote
+  database over the internet and the PostgreSQL port is never exposed.
+- Flow: sale commits locally -> outbox row (dedupe = checkout
+  idempotency key) -> background push when online -> receiver applies
+  once (409 on duplicate) -> centre consolidates reporting.
+- Payload now carries company, branch name, warehouse id/name, device
+  id, original document, posted by/at, lines and totals, so the centre
+  can attribute every sale to branch/warehouse/device.
+
+## Stock
+No real-time shared stock across branches. Each branch/warehouse owns
+its stock; movement between branches is a stock-transfer document
+(TRN, source/destination warehouses, reversal supported), never a
+direct cross-branch deduction. The centre aggregates; it does not
+promise the last unit to two offline branches at once.
+
+## Comparison (model adopted)
+Dynamics 365 Commerce: local channel database + async sync to HQ.
+Odoo POS: session orders pushed with retry, offline queue.
+ERPNext POS: offline invoices queued then pushed.
+ShouTech follows the same offline-first outbox shape, adapted to its
+SQLite/PostgreSQL parity and Arabic RTL desktop POS; no code copied.
+
+## Honest gaps (not built)
+- Transfer-in-transit receiving workflow between separate company
+  databases (stock transfer documents exist inside one database).
+- Live end-to-end proof on Windows with a real certificate, two
+  branch machines and the main-branch device; automated tests cover
+  signing, dedupe decisions and wiring, not the live network path.
+Do not sell it as proven multi-branch ERP sync until that live run
+passes.

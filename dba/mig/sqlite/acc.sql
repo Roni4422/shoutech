@@ -1781,3 +1781,26 @@ CREATE INDEX IF NOT EXISTS ix_party_ledger_company_kind_date
     ON party_ledger (company_id, party_kind, entry_date);
 CREATE INDEX IF NOT EXISTS ix_cheques_company_journal
     ON cheques (company_id, journal_entry_id);
+-- @shoutech-migration 201_line_audit_mark.sql FE61115D20FC96402F14A42CBEC0D92E9A1ECED7379D74A1767CF5EF4AFEECDD 95364A7D7246C26C45C1B1665D43510220BBF25DEEEED06D5A462BE77DA8D396 95364A7D7246C26C45C1B1665D43510220BBF25DEEEED06D5A462BE77DA8D396 95364A7D7246C26C45C1B1665D43510220BBF25DEEEED06D5A462BE77DA8D396
+-- 201 - Man 2026-12-24: audit line mark colour.
+-- The service row-number column (first column of every entry
+-- table) carries the auditor's line mark: right-click the row
+-- number, pick a colour, the line is tinted and the number cell
+-- painted. The stored value is one fixed English key
+-- (yellow/green/red/blue/orange/purple) or NULL = unmarked.
+-- Marking is audit annotation, not a document edit: it persists
+-- on the stored document line itself, posted documents included,
+-- and never touches amounts, stock or GL.
+-- Wired lines: commercial documents (sales/purchase incl.
+-- returns, stock documents, quotations, POS) and journal
+-- vouchers. Other tables mark for the session only until their
+-- line model carries the column.
+
+-- @if-column-missing sales_document_lines.mark_color
+ALTER TABLE sales_document_lines ADD COLUMN mark_color TEXT;
+
+-- @if-column-missing purchase_document_lines.mark_color
+ALTER TABLE purchase_document_lines ADD COLUMN mark_color TEXT;
+
+-- @if-column-missing journal_entry_lines.mark_color
+ALTER TABLE journal_entry_lines ADD COLUMN mark_color TEXT;

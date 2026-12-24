@@ -413,7 +413,7 @@ public partial class SerWin : BaseWin
                 ["Group"] = item.GroupCode,
                 ["Balance"] = item.IsService ? null
                     : balances.TryGetValue(item.Id, out var balance) ? balance : item.QtyOnHand,
-                ["Price"] = item.PriceRetail,
+                ["Price"] = item.PriceList,
                 ["Status"] = item.Status
             }
         }).ToList();

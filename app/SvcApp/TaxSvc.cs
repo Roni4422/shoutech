@@ -1105,7 +1105,7 @@ public static class TaxSvc
             if (!string.Equals(unit.Barcode?.Trim(), needle.Trim(),
                     StringComparison.OrdinalIgnoreCase))
                 continue;
-            var price = unit.PriceSale ?? unit.PriceRetail;
+            var price = unit.PriceSale;
             return (unit.UnitName.Trim(),
                 price is > 0m ? price.Value : fallbackPrice);
         }
@@ -1128,7 +1128,7 @@ public static class TaxSvc
             cmd.CommandText = $"""
                 SELECT item_id,
                        COALESCE(NULLIF(pos_name,''), NULLIF(name,''), code),
-                       COALESCE(price_retail, price_list, 0),
+                       COALESCE(price_list, 0),
                        COALESCE(default_unit, unit1, ''),
                        COALESCE(tax_rate, 0),
                        COALESCE(tax_code, ''),
@@ -1308,7 +1308,7 @@ public static class TaxSvc
             item_id, code,
             COALESCE(NULLIF(pos_name,''), NULLIF(name,''), code),
             COALESCE(default_unit, unit1, ''),
-            COALESCE(price_retail, price_list, 0),
+            COALESCE(price_list, 0),
             COALESCE(tax_rate, 0),
             COALESCE(tax_code, ''),
             {UnitColumns}

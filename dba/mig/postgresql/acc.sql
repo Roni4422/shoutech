@@ -1319,3 +1319,21 @@ CREATE INDEX IF NOT EXISTS ix_party_ledger_company_kind_date
     ON party_ledger (company_id, party_kind, entry_date);
 CREATE INDEX IF NOT EXISTS ix_cheques_company_journal
     ON cheques (company_id, journal_entry_id);
+-- @shoutech-migration 201_line_audit_mark.sql BC1C5DAD894A6FC2C6D59F6EA4F3798F4A479DF2842CB6174FB37E341204AD52 ACB9EBA83A9A96297FE1ED148796F95F8D5CD0ABCD72EFA45E901D1F1BDA2CE2 ACB9EBA83A9A96297FE1ED148796F95F8D5CD0ABCD72EFA45E901D1F1BDA2CE2 ACB9EBA83A9A96297FE1ED148796F95F8D5CD0ABCD72EFA45E901D1F1BDA2CE2
+-- 201 - Man 2026-12-24: audit line mark colour.
+-- The service row-number column (first column of every entry
+-- table) carries the auditor's line mark: right-click the row
+-- number, pick a colour, the line is tinted and the number cell
+-- painted. The stored value is one fixed English key
+-- (yellow/green/red/blue/orange/purple) or NULL = unmarked.
+-- Marking is audit annotation, not a document edit: it persists
+-- on the stored document line itself, posted documents included,
+-- and never touches amounts, stock or GL.
+-- Wired lines: commercial documents (sales/purchase incl.
+-- returns, stock documents, quotations, POS) and journal
+-- vouchers. Other tables mark for the session only until their
+-- line model carries the column.
+
+ALTER TABLE sales_document_lines ADD COLUMN IF NOT EXISTS mark_color TEXT;
+ALTER TABLE purchase_document_lines ADD COLUMN IF NOT EXISTS mark_color TEXT;
+ALTER TABLE journal_entry_lines ADD COLUMN IF NOT EXISTS mark_color TEXT;

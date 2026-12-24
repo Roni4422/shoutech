@@ -393,7 +393,7 @@ namespace Kern.Tests
             // unit from units_json with per-unit barcode/price.
             var bar = Read("app", "Views", "BarWin.cs");
             Assert.Contains("UnitsJson", bar);
-            Assert.Contains("u.PriceSale ?? u.PriceRetail", bar);
+            Assert.Contains("u.PriceSale", bar);
             Assert.Contains("UnitsJson", gen);
             Assert.Contains("ItemUnits(item)", gen);
             // Designs folder scheme alignment.

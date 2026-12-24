@@ -26,7 +26,10 @@ public static class InvPrn
         ArgumentNullException.ThrowIfNull(doc);
         var visual = BuildPage(doc, companyName, design, companyAddress,
             PrintSetSvc.ResolveHeader(), ResolveExtras(doc));
-        var paginator = new InvDocumentPaginator(visual);
+        var paginator = new InvDocumentPaginator(visual)
+        {
+            PageSize = (design?.PageSetup ?? PageSetup.Default()).Normalized().SizeDip()
+        };
         var dlg = new PrintDialog();
         int copies = 1;
         try { copies = UsrPref.Load().PrintInvoiceCopies; }
@@ -992,7 +995,11 @@ public static class InvPrn
             _page.Measure(PageSize);
             _page.Arrange(new Rect(PageSize));
             _page.UpdateLayout();
-            return new DocumentPage(_page);
+            // Explicit page size/content box: DocumentPage(visual)
+            // alone can report a zero/element size to the spooler,
+            // which prints a blank invoice (Man 2026-12-24).
+            return new DocumentPage(_page, PageSize,
+                new Rect(PageSize), new Rect(PageSize));
         }
     }
 }

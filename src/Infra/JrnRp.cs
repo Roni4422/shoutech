@@ -204,11 +204,13 @@ public sealed partial class JournalRepository : IJournalRepository
         var linesResult = new List<JournalEntryLineSnapshot>();
         var hasLineBase = PartyLedger.ColumnExists(connection, null, _provider, "journal_entry_lines", "base_debit");
         var hasInvoiceRef = PartyLedger.ColumnExists(connection, null, _provider, "journal_entry_lines", "invoice_ref");
+        var hasMarkColor = PartyLedger.ColumnExists(connection, null, _provider, "journal_entry_lines", "mark_color");
         await using (var lines = connection.CreateCommand())
         {
             var baseAmountColumns = (hasLineBase
                 ? ", l.base_debit, l.base_credit, l.exchange_rate"
-                : string.Empty) + (hasInvoiceRef ? ", l.invoice_ref" : string.Empty);
+                : string.Empty) + (hasInvoiceRef ? ", l.invoice_ref" : string.Empty)
+                + (hasMarkColor ? ", l.mark_color" : string.Empty);
             lines.CommandText = $"""
                 SELECT l.line_number, l.account_id, a.account_code, a.account_name,
                        l.debit, l.credit, l.cost_center, l.note{baseAmountColumns}
@@ -251,7 +253,9 @@ public sealed partial class JournalRepository : IJournalRepository
                         ? reader.IsDBNull(9) ? FxRates.ToBase(Convert.ToDecimal(reader.GetValue(5), CultureInfo.InvariantCulture), exchangeRate) : Convert.ToDecimal(reader.GetValue(9), CultureInfo.InvariantCulture)
                         : FxRates.ToBase(Convert.ToDecimal(reader.GetValue(5), CultureInfo.InvariantCulture), exchangeRate),
                     hasLineBase && !reader.IsDBNull(10) ? Convert.ToDecimal(reader.GetValue(10), CultureInfo.InvariantCulture) : exchangeRate,
-                    hasInvoiceRef && !reader.IsDBNull(hasLineBase ? 11 : 8) ? reader.GetString(hasLineBase ? 11 : 8) : null));
+                    hasInvoiceRef && !reader.IsDBNull(hasLineBase ? 11 : 8) ? reader.GetString(hasLineBase ? 11 : 8) : null,
+                    hasMarkColor && !reader.IsDBNull((hasLineBase ? 11 : 8) + (hasInvoiceRef ? 1 : 0))
+                        ? reader.GetString((hasLineBase ? 11 : 8) + (hasInvoiceRef ? 1 : 0)) : null));
             }
         }
 
@@ -431,6 +435,7 @@ public sealed partial class JournalRepository : IJournalRepository
                 entry.CurrencyCode, entry.EntryDate, entry.ExchangeRate);
             var hasLineBase = PartyLedger.ColumnExists(connection, transaction, _provider, "journal_entry_lines", "base_debit");
             var hasInvoiceRef = PartyLedger.ColumnExists(connection, transaction, _provider, "journal_entry_lines", "invoice_ref");
+            var hasMarkColor = PartyLedger.ColumnExists(connection, transaction, _provider, "journal_entry_lines", "mark_color");
             var hasHeaderBase = PartyLedger.ColumnExists(connection, transaction, _provider, "journal_entries", "base_currency_code");
 
             await using (var command = CreateCommand(connection, transaction,
@@ -464,8 +469,10 @@ public sealed partial class JournalRepository : IJournalRepository
                         ? "INSERT INTO journal_entry_lines (journal_entry_id, line_number, account_id, debit, credit, cost_center, note, base_debit, base_credit, exchange_rate"
                         : "INSERT INTO journal_entry_lines (journal_entry_id, line_number, account_id, debit, credit, cost_center, note")
                     + (hasInvoiceRef ? ", invoice_ref" : string.Empty)
+                    + (hasMarkColor ? ", mark_color" : string.Empty)
                     + (hasLineBase ? ") VALUES (@id, @line, @account, @debit, @credit, @costCenter, @note, @baseDebit, @baseCredit, @rate" : ") VALUES (@id, @line, @account, @debit, @credit, @costCenter, @note")
-                    + (hasInvoiceRef ? ", @invoiceRef)" : ")"));
+                    + (hasInvoiceRef ? ", @invoiceRef" : string.Empty)
+                    + (hasMarkColor ? ", @markColor" : string.Empty) + ")");
                 Add(command, "@id", FormatGuid(entry.Id));
                 Add(command, "@line", ++lineNumber);
                 Add(command, "@account", FormatGuid(line.AccountId));
@@ -475,6 +482,8 @@ public sealed partial class JournalRepository : IJournalRepository
                 Add(command, "@note", (object?)line.Note ?? DBNull.Value);
                 if (hasInvoiceRef)
                     Add(command, "@invoiceRef", (object?)line.InvoiceRef ?? DBNull.Value);
+                if (hasMarkColor)
+                    Add(command, "@markColor", (object?)line.MarkColor ?? DBNull.Value);
                 if (hasLineBase)
                 {
                     Add(command, "@baseDebit", baseAmounts[lineNumber - 1].BaseDebit);
@@ -613,6 +622,7 @@ public sealed partial class JournalRepository : IJournalRepository
                 entry.CurrencyCode, entry.EntryDate, entry.ExchangeRate);
             var hasLineBase = PartyLedger.ColumnExists(connection, transaction, _provider, "journal_entry_lines", "base_debit");
             var hasInvoiceRef = PartyLedger.ColumnExists(connection, transaction, _provider, "journal_entry_lines", "invoice_ref");
+            var hasMarkColor = PartyLedger.ColumnExists(connection, transaction, _provider, "journal_entry_lines", "mark_color");
             var hasHeaderBase = PartyLedger.ColumnExists(connection, transaction, _provider, "journal_entries", "base_currency_code");
 
             // The document number is the entry's identity (windows load by
@@ -654,8 +664,10 @@ public sealed partial class JournalRepository : IJournalRepository
                         ? "INSERT INTO journal_entry_lines (journal_entry_id, line_number, account_id, debit, credit, cost_center, note, base_debit, base_credit, exchange_rate"
                         : "INSERT INTO journal_entry_lines (journal_entry_id, line_number, account_id, debit, credit, cost_center, note")
                     + (hasInvoiceRef ? ", invoice_ref" : string.Empty)
+                    + (hasMarkColor ? ", mark_color" : string.Empty)
                     + (hasLineBase ? ") VALUES (@id, @line, @account, @debit, @credit, @costCenter, @note, @baseDebit, @baseCredit, @rate" : ") VALUES (@id, @line, @account, @debit, @credit, @costCenter, @note")
-                    + (hasInvoiceRef ? ", @invoiceRef)" : ")"));
+                    + (hasInvoiceRef ? ", @invoiceRef" : string.Empty)
+                    + (hasMarkColor ? ", @markColor" : string.Empty) + ")");
                 Add(command, "@id", FormatGuid(journalEntryId));
                 Add(command, "@line", ++lineNumber);
                 Add(command, "@account", FormatGuid(line.AccountId));
@@ -665,6 +677,8 @@ public sealed partial class JournalRepository : IJournalRepository
                 Add(command, "@note", (object?)line.Note ?? DBNull.Value);
                 if (hasInvoiceRef)
                     Add(command, "@invoiceRef", (object?)line.InvoiceRef ?? DBNull.Value);
+                if (hasMarkColor)
+                    Add(command, "@markColor", (object?)line.MarkColor ?? DBNull.Value);
                 if (hasLineBase)
                 {
                     Add(command, "@baseDebit", baseAmounts[lineNumber - 1].BaseDebit);

@@ -1535,7 +1535,7 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
             _txtCostCenter.Text, _txtPaid.Text,
             string.Join(",", _doc.PaymentAllocations.Select(a => $"{a.MethodCode}:{a.Amount}")),
             string.Join("\u001e", _lines.Select(line =>
-                $"{line.ItemCode}|{line.Description}|{line.QtyText}|{line.UnitPriceText}")));
+                $"{line.ItemCode}|{line.Description}|{line.QtyText}|{line.UnitPriceText}|{line.MarkColor}")));
 
     private bool ConfirmDiscardEdits()
         => (!WarnDirty
@@ -1810,7 +1810,7 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
         _grid.SelectionChanged += (_, _) => PublishInfoSelection();
         _grid.CanUserAddRows = false;
         _grid.CanUserResizeRows = false;
-        _grid.HeadersVisibility = DataGridHeadersVisibility.Column;
+        _grid.HeadersVisibility = DataGridHeadersVisibility.All;
         _grid.SelectionMode = DataGridSelectionMode.Single;
         _grid.SelectionUnit = DataGridSelectionUnit.CellOrRowHeader;
         _grid.AlternationCount = 2;
@@ -1824,7 +1824,7 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
             _grid.SetResourceReference(DataGrid.RowStyleProperty, "VisuDataGridRowStyle");
             _grid.SetResourceReference(DataGrid.CellStyleProperty, "VisuDataGridCellStyle");
             _grid.SetResourceReference(DataGrid.RowBackgroundProperty, "TableSurfaceBrush");
-            _grid.SetResourceReference(DataGrid.AlternatingRowBackgroundProperty, "TableAlternateRowBrush");
+            _grid.SetResourceReference(DataGrid.AlternatingRowBackgroundProperty, GridEngine.DocumentTintKey(_doc.Kind.ToString()));
         }
         catch (Exception exL546)
         {
@@ -1837,7 +1837,7 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
 
         // Shared grid policy: virtualization, row numbering, keyboard/context
         // behavior and the window's table palette.
-        GridEngine.ApplyStandard(_grid, "TableSurfaceBrush", "TableAlternateRowBrush");
+        GridEngine.ApplyDocumentTint(_grid, _doc.Kind.ToString());
 
         _grid.ItemsSource = _lines;
         _grid.Columns.Clear();
@@ -1942,45 +1942,74 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
                     _grid.CurrentCell = new DataGridCellInfo(line, cell.Column);
             }
         };
-        _grid.ContextMenuOpening += (_, _) => _grid.ContextMenu = BuildInvoiceLineContextMenu();
-        _grid.ContextMenu = BuildInvoiceLineContextMenu();
+        // Central right-mouse mechanism (Man 2026-12-24): the
+        // invoice cell set registers with it, so a header
+        // right-click gets the column checkbox list instead of
+        // this line menu. Six fixed columns are mandatory in that
+        // list; margin appears only with the fields permission.
+        foreach (var core in new DataGridColumn[]
+                 { _descColumn, _unitColumn, _qtyColumn, _priceColumn,
+                   _lineTotalColumn, _notesColumn })
+            DataGridTableBehavior.SetColumnMandatory(core, true);
+        DataGridTableBehavior.SetColumnChoosable(_marginColumn,
+            MarginApplies && HasFieldsPermission());
+        DataGridTableBehavior.SetCellMenuFactory(
+            _grid, BuildInvoiceLineContextMenu);
+        // Audit mark on a SAVED line writes straight to the stored
+        // line (posted included); an unsaved draft line's mark
+        // rides the model and persists on Save.
+        DataGridTableBehavior.SetMarkPersist(_grid, (item, color) =>
+            item is LineVm line && _doc.DocId > 0 && line.LineNo > 0 &&
+            InvRepo.SetLineMark(_doc.Kind, _doc.DocId, line.LineNo, color,
+                AppState.CurrentUser?.Username ?? Environment.UserName));
+        // Central row actions (insert/delete/duplicate from the
+        // row-number menu) change the collection, not a cell:
+        // totals follow the collection itself.
+        _lines.CollectionChanged -= LinesCollectionChanged;
+        _lines.CollectionChanged += LinesCollectionChanged;
     }
 
     private sealed record InvoicePriceOption(string Level, string ResourceKey, string Fallback);
 
     private List<InvoicePriceOption> InvoicePriceOptions()
     {
+        // Price types only (Man 2026-12-24): sale, purchase,
+        // cost, half-wholesale, wholesale, special, average,
+        // last sale to customer, last purchase from supplier — plus history-derived customer and
+        // last-purchase options. Retail/work/export/online/
+        // minimum/approved are deleted everywhere.
         var options = new List<InvoicePriceOption>
         {
             new("Sale", "Invoice.PriceSale", "Sale price"),
-            new("Retail", "Invoice.PriceRetail", "Retail price"),
-            new("Wholesale", "Invoice.PriceWholesale", "Wholesale price"),
             new("HalfWholesale", "Invoice.PriceHalfWholesale", "Half-wholesale price"),
+            new("Wholesale", "Invoice.PriceWholesale", "Wholesale price"),
             new("Special", "Invoice.PriceSpecial", "Special price"),
-            new("Distributor", "Invoice.PriceDistributor", "Distributor price"),
-            new("Export", "Invoice.PriceExport", "Export price"),
-            new("Online", "Invoice.PriceOnline", "Online price"),
+            new("AverageSale", "Invoice.PriceAverageSale", "Average sale price"),
             new("Purchase", "Invoice.PricePurchase", "Purchase price"),
             new("Cost", "Invoice.PriceCost", "Cost price"),
-            new("Work", "Invoice.PriceWork", "Work price"),
-            new("LastPurchase", "Invoice.PriceLastPurchase", "Last purchase price"),
-            new("Supplier", "Invoice.PriceSupplier", "Supplier price"),
-            new("Approved", "Invoice.PriceApproved", "Approved price")
+            new("LastCustomerSale", "Invoice.PriceLastCustomerSale", "Last sale to customer"),
+            new("LastSupplierPurchase", "Invoice.PriceLastSupplierPurchase", "Last purchase from supplier")
         };
         if (_doc.IsSalesSide)
-            options.Insert(8, new InvoicePriceOption("Customer", "Invoice.PriceCustomer", "Customer price"));
+            options.Insert(6, new InvoicePriceOption("Customer", "Invoice.PriceCustomer", "Customer price"));
         return options;
     }
+
+    private void LinesCollectionChanged(object? sender,
+        System.Collections.Specialized.NotifyCollectionChangedEventArgs e)
+        => RefreshTotals();
 
     private ContextMenu BuildInvoiceLineContextMenu()
     {
         var menu = new ContextMenu { FlowDirection = FlowDirection };
         MenuItem Add(string key, string fallback, Action action, bool enabled = true)
         {
+            // No dead entries: inapplicable actions do not appear.
+            if (!enabled)
+                return new MenuItem();
             var item = new MenuItem
             {
                 Header = Tf(key, fallback),
-                IsEnabled = enabled,
                 Padding = new Thickness(8, 2, 8, 2),
                 MinHeight = 21,
                 FontSize = 12
@@ -2024,7 +2053,8 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
             child.Click += (_, _) => ApplyInvoicePrice(option.Level, Tf(option.ResourceKey, option.Fallback));
             pastePrices.Items.Add(child);
         }
-        menu.Items.Add(pastePrices);
+        if (pastePrices.IsEnabled)
+            menu.Items.Add(pastePrices);
         menu.Items.Add(new Separator { Margin = new Thickness(0, 1, 0, 1) });
         // Adapted original set (>10 options): line movement, clear,
         // information, select-all and column fitting beside the
@@ -2041,6 +2071,8 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
         Add("Common.Search", "Search", () => GridSearchBehavior.OpenSearch(_grid), _lines.Count > 0);
         Add("Invoice.CtxFitColumns", "Fit columns", FitInvoiceColumns, _grid.Columns.Count > 0);
         menu.Items.Add(new Separator { Margin = new Thickness(0, 1, 0, 1) });
+        if (_grid.SelectedItem is LineVm)
+            menu.Items.Add(DataGridTableBehavior.BuildMarkMenuItem(_grid));
         Add("Invoice.CtxDeleteEmpty", "Delete empty lines", DeleteEmptyInvoiceLines,
             _doc.Status == InvDocStatus.Draft && _lines.Any(IsEmptyInvoiceLine));
         Add("Invoice.CtxRecalculate", "Recalculate totals", RefreshTotals);
@@ -2087,6 +2119,7 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
         // source row's line identity (on a linked return that would
         // point two rows at one original line).
         copy.LineNo = 0;
+        copy.MarkColor = null;
         var index = _lines.IndexOf(source);
         _lines.Insert(index + 1, copy);
         _grid.SelectedItem = copy;
@@ -2411,14 +2444,17 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
         PickInvoiceUnit(line);
     }
 
-    // applyUsagePriority: a item just entered on the line
-    // takes its side-marked unit as the default (owner
-    // 2026-12-17: usage is priority, not exclusion — every unit
-    // stays in the options and the user can change it). Loading
-    // a saved document or reopening the unit picker keeps the
-    // unit already on the line.
+    // applyDefaultUnit: a freshly entered item takes the
+    // basic unit marked on its card for this side (Man
+    // 2026-12-24: Sale/Both for sales, Purchase/Both for
+    // purchases), else the document-side sales/purchase unit,
+    // else the default unit; every unit stays in the options
+    // (priority only, never exclusion). Loading a saved
+    // document keeps the unit already on the line, and
+    // keepCurrentUnit keeps a unit identified by its own
+    // scanned/typed barcode.
     private void LoadLineUnitOptions(LineVm line, MatRepo.MatRec? item = null,
-        bool applyUsagePriority = false)
+        bool applyDefaultUnit = false, bool keepCurrentUnit = false)
     {
         item ??= line.ItemId is > 0 ? MatRepo.LoadById(line.ItemId.Value) : null;
         line.UnitOptions.Clear();
@@ -2449,35 +2485,32 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
             : WarnGate.UnitEquivalent(item.Id, currentUnit);
         if (currentFactor <= 0) currentFactor = 1m;
 
-        // Unit usage (owner 2026-12-17): priority, not exclusion.
-        // ALL units are offered on both sides; the side-marked
-        // unit (Sale on a sales invoice, Purchase on a purchase
-        // invoice) is only the default for a freshly entered
-        // item, and the user can change it to any other unit.
-        var units = new List<(string? Name, decimal Factor, string? Barcode, MatUnitRow? Row, string? Usage)>();
+        // ALL units are offered on both sides.
+        var units = new List<(string? Name, decimal Factor, string? Barcode, MatUnitRow? Row)>();
         foreach (var row in ReadItemUnitRows(item))
-            units.Add((row.UnitName, row.Factor ?? 0m, row.Barcode, row, row.Usage));
+            units.Add((row.UnitName, row.Factor ?? 0m, row.Barcode, row));
 
         // Keep legacy columns as a fallback for older cards whose units_json
         // has not been populated yet. JSON rows are added first so their
         // unit-specific factor, barcode and prices remain authoritative.
-        units.Add((item.Unit1, item.Unit1Factor, item.Unit1Barcode, null, item.Unit1Usage));
-        units.Add((item.Unit2, item.Unit2Factor, item.Unit2Barcode, null, item.Unit2Usage));
-        units.Add((item.Unit3, item.Unit3Factor, item.Unit3Barcode, null, item.Unit3Usage));
-        units.Add((item.Unit4, item.Unit4Factor, item.Unit4Barcode, null, item.Unit4Usage));
-        units.Add((item.Unit5, item.Unit5Factor, item.Unit5Barcode, null, item.Unit5Usage));
+        units.Add((item.Unit1, item.Unit1Factor, item.Unit1Barcode, null));
+        units.Add((item.Unit2, item.Unit2Factor, item.Unit2Barcode, null));
+        units.Add((item.Unit3, item.Unit3Factor, item.Unit3Barcode, null));
+        units.Add((item.Unit4, item.Unit4Factor, item.Unit4Barcode, null));
+        units.Add((item.Unit5, item.Unit5Factor, item.Unit5Barcode, null));
 
-        var preferredUnit = _doc.IsSalesSide ? item.SalesUnit : item.PurchaseUnit;
+        var preferredUnit = MatRepo.MarkedUnit(item, _doc.IsSalesSide)
+            ?? (_doc.IsSalesSide ? item.SalesUnit : item.PurchaseUnit);
         if (!string.IsNullOrWhiteSpace(preferredUnit)
             && units.Any(u => string.Equals(u.Name?.Trim(), preferredUnit.Trim(),
                 StringComparison.OrdinalIgnoreCase)))
-            units.Add((preferredUnit, 0m, null, null, null));
+            units.Add((preferredUnit, 0m, null, null));
         if (!string.IsNullOrWhiteSpace(item.DefaultUnit)
             && units.Any(u => string.Equals(u.Name?.Trim(), item.DefaultUnit.Trim(),
                 StringComparison.OrdinalIgnoreCase)))
-            units.Add((item.DefaultUnit, 0m, null, null, null));
+            units.Add((item.DefaultUnit, 0m, null, null));
         if (!string.IsNullOrWhiteSpace(currentUnit))
-            units.Add((currentUnit, 0m, line.BarcodeText, null, null));
+            units.Add((currentUnit, 0m, line.BarcodeText, null));
 
         var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         foreach (var source in units)
@@ -2516,28 +2549,26 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
         }
 
         // Default selection: a freshly entered item takes the
-        // usage-priority unit for this side when any unit carries
-        // an explicit mark; otherwise (and always when loading a
-        // saved line) the current unit wins, then the
-        // document-side preferred unit, then the first unit.
+        // document-side preferred unit, then the default unit;
+        // loading a saved line keeps its current unit first.
         InvoiceUnitOption? selected = null;
-        if (applyUsagePriority)
+        if (applyDefaultUnit && keepCurrentUnit)
         {
-            var priorityRows = units
-                .Where(u => !string.IsNullOrWhiteSpace(u.Name))
-                .GroupBy(u => u.Name!.Trim(), StringComparer.OrdinalIgnoreCase)
-                .Select(g => g.First())
-                .Select(u => new MatUnitRow
-                {
-                    UnitName = u.Name!.Trim(),
-                    Usage = u.Usage ?? string.Empty
-                })
-                .ToList();
-            var priority = MatUnitRow.Preferred(priorityRows, _doc.IsSalesSide);
-            if (priority is not null)
-                selected = line.UnitOptions.FirstOrDefault(item =>
-                    string.Equals(item.Unit, priority.UnitName,
-                        StringComparison.OrdinalIgnoreCase));
+            // The typed/scanned barcode named this unit (e.g.
+            // the box); the basic-unit default must not
+            // replace it with the piece.
+            selected = line.UnitOptions.FirstOrDefault(option =>
+                string.Equals(option.Unit, currentUnit,
+                    StringComparison.OrdinalIgnoreCase));
+        }
+        if (applyDefaultUnit && selected is null)
+        {
+            selected = line.UnitOptions.FirstOrDefault(option =>
+                string.Equals(option.Unit, preferredUnit,
+                    StringComparison.OrdinalIgnoreCase));
+            selected ??= line.UnitOptions.FirstOrDefault(option =>
+                string.Equals(option.Unit, item.DefaultUnit,
+                    StringComparison.OrdinalIgnoreCase));
         }
         selected ??= line.UnitOptions.FirstOrDefault(item =>
             string.Equals(item.Unit, currentUnit, StringComparison.OrdinalIgnoreCase));
@@ -2552,14 +2583,14 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
             ApplyUnitMetadata(line, selected);
 
             // Purchase invoices can use the unit-specific purchase
-            // price immediately — including when the usage-priority
+            // price immediately — including when the default-unit
             // default replaced the auto-filled unit, whose price
             // was scaled/specific for the selected unit above.
             // Sales pricing remains with the party price resolver,
             // which has customer and contract priority.
             if (!_doc.IsSalesSide && selected.Price > 0
                 && (currentPrice <= 0
-                    || (applyUsagePriority
+                    || (applyDefaultUnit
                         && !string.Equals(selected.Unit, currentUnit,
                             StringComparison.OrdinalIgnoreCase))))
                 line.UnitPriceText = selected.Price.ToString("0.####", CultureInfo.InvariantCulture);
@@ -2585,7 +2616,7 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
     private decimal FindUnitPrice(MatRepo.MatRec item, string unit, MatUnitRow? unitRow = null)
     {
         var levels = _doc.IsSalesSide
-            ? new[] { "Customer", "Sale", "Retail", "Special", "Wholesale", "HalfWholesale", "Distributor", "Export", "Online" }
+            ? new[] { "Customer", "Sale", "HalfWholesale", "Wholesale", "Special" }
             : new[] { "Purchase", "LastPurchase" };
         var candidates = item.PriceLines
             .Where(item => item.Price > 0
@@ -2612,11 +2643,9 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
         foreach (var price in new[]
         {
             unitRow.PriceSale,
-            unitRow.PriceRetail,
+            unitRow.PriceHalfWholesale,
             unitRow.PriceWholesale,
-            unitRow.PriceSpecial,
-            unitRow.PriceExport,
-            unitRow.PriceDistributor
+            unitRow.PriceSpecial
         })
         {
             if (price is > 0m)
@@ -2705,7 +2734,7 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
             CanUserResizeRows = false,
             SelectionMode = DataGridSelectionMode.Single,
             SelectionUnit = DataGridSelectionUnit.FullRow,
-            HeadersVisibility = DataGridHeadersVisibility.Column,
+            HeadersVisibility = DataGridHeadersVisibility.All,
             HorizontalScrollBarVisibility = ScrollBarVisibility.Auto,
             VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
             FlowDirection = FlowDirection,
@@ -2836,7 +2865,7 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
                     line.ItemCode = item.Code;
                     line.Description = item.Name;
                     line.LastItemText = item.Name;
-                    LoadLineUnitOptions(line, item, applyUsagePriority: true);
+                    LoadLineUnitOptions(line, item, applyDefaultUnit: true);
                 }
                 line.NotifyTotals();
                 WarnDirty = true;
@@ -4367,7 +4396,18 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
         if (match is { Kind: TaxSvc.ItemMatchKind.Exact or TaxSvc.ItemMatchKind.UniquePartial })
         {
             if (match.Id != line.ItemId)
-                FillLineFromMatch(line, match);
+            {
+                // A unit barcode identifies its unit: keep it
+                // instead of the card's basic-unit default.
+                var matchedItem = MatRepo.LoadById(match.Id);
+                var unitFromBarcode = matchedItem is not null
+                    && MatRepo.UnitsOf(matchedItem).Any(unit =>
+                        string.Equals(unit.Barcode?.Trim(), scanCode.Trim(),
+                            StringComparison.OrdinalIgnoreCase)
+                        && string.Equals(unit.UnitName.Trim(), match.Unit?.Trim(),
+                            StringComparison.OrdinalIgnoreCase));
+                FillLineFromMatch(line, match, matchedItem, unitFromBarcode);
+            }
             if (scanQty is decimal weighedQty)
                 line.QtyText = weighedQty.ToString("0.####", CultureInfo.InvariantCulture);
             RefreshResolvedItemLine(line, moveToQuantity: true);
@@ -4441,7 +4481,7 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
         if (match is not null)
             FillLineFromMatch(line, match, item);
         else
-            LoadLineUnitOptions(line, item, applyUsagePriority: true);
+            LoadLineUnitOptions(line, item, applyDefaultUnit: true);
     }
 
     // Central invoice rule (all invoice types share this window):
@@ -4495,10 +4535,11 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
         line.ItemCode = pick.Code;
         line.Description = pick.DisplayName;
         line.LastItemText = pick.DisplayName;
-        LoadLineUnitOptions(line, MatRepo.LoadById(pick.Id), applyUsagePriority: true);
+        LoadLineUnitOptions(line, MatRepo.LoadById(pick.Id), applyDefaultUnit: true);
     }
 
-    private void FillLineFromMatch(LineVm line, TaxSvc.ItemMatch match, MatRepo.MatRec? item = null)
+    private void FillLineFromMatch(LineVm line, TaxSvc.ItemMatch match,
+        MatRepo.MatRec? item = null, bool unitFromBarcode = false)
     {
         line.ItemId = match.Id;
         line.ItemCode = match.Code;
@@ -4538,10 +4579,12 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
         if (!_doc.IsSalesSide && ParseDec(line.UnitPriceText, 0) == 0 && match.Price > 0)
             line.UnitPriceText = WarnGate.PurchaseDefaultPrice(match.Id, match.Price)
                 .ToString("0.####", CultureInfo.InvariantCulture);
-        // Fresh item entry: the side-marked unit is the
-        // default (usage priority), overriding the match's
-        // default_unit; the user can still change it.
-        LoadLineUnitOptions(line, item, applyUsagePriority: true);
+        // Fresh item entry: the basic unit marked on the card
+        // for this side is the default, overriding the match's
+        // default_unit; the user can still change it. A unit
+        // identified by its own barcode is kept as scanned.
+        LoadLineUnitOptions(line, item, applyDefaultUnit: true,
+            keepCurrentUnit: unitFromBarcode);
     }
 
     private void PickItem()
@@ -4719,7 +4762,6 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
         _chkExport.Content = Tf("Invoice.ExportInvoice", "Export invoice");
 
         RefreshTotals();
-        _grid.ContextMenu = BuildInvoiceLineContextMenu();
     }
 
     private sealed class InvoiceUnitOption
@@ -4783,6 +4825,9 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
         public string TaxCalculationMode { get; set; } = "Exclusive";
         public string WarehouseName { get => _warehouseName; set { _warehouseName = value; OnPropertyChanged(); } }
         public string Notes { get => _notes; set { _notes = value; OnPropertyChanged(); } }
+        private string? _markColor;
+        /// <summary>Audit mark colour key (migration 201).</summary>
+        public string? MarkColor { get => _markColor; set { _markColor = value; OnPropertyChanged(); } }
         public string BarcodeText { get => _barcodeText; set { _barcodeText = value ?? string.Empty; OnPropertyChanged(); } }
         public string UnitFactorText { get => _unitFactorText; set { _unitFactorText = value ?? "1"; OnPropertyChanged(); } }
         // Return workflow state rides along untouched: the grid does not
@@ -4859,7 +4904,8 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
             WarehouseName = WarehouseName,
             ReturnCondition = ReturnCondition,
             ReturnReasonCode = ReturnReasonCode,
-            Notes = string.IsNullOrWhiteSpace(Notes) ? null : Notes.Trim()
+            Notes = string.IsNullOrWhiteSpace(Notes) ? null : Notes.Trim(),
+            MarkColor = MarkColor
         };
 
         public static LineVm FromLine(InvLine line) => new()
@@ -4880,7 +4926,8 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
             WarehouseName = line.WarehouseName,
             ReturnCondition = line.ReturnCondition,
             ReturnReasonCode = line.ReturnReasonCode,
-            Notes = line.Notes ?? string.Empty
+            Notes = line.Notes ?? string.Empty,
+            MarkColor = line.MarkColor
         };
 
         private static decimal ParseDec(string? text, decimal fallback)

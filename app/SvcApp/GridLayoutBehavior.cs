@@ -6,6 +6,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Data;
 using System.Windows.Threading;
+using ShouTech.App.Interaction;
 using ShouTech.Domain;
 
 namespace ShouTech.App.Services;
@@ -94,7 +95,14 @@ public static class GridLayoutBehavior
             {
                 if (!columns.TryGetValue(item.Key, out var column))
                     continue;
-                column.Visibility = item.Visible ? Visibility.Visible : Visibility.Collapsed;
+                // A saved layout must never reveal a permission-gated
+                // column or hide a mandatory one (Man 2026-12-24).
+                if (!DataGridTableBehavior.GetColumnChoosable(column))
+                    continue;
+                column.Visibility = item.Visible ||
+                                    DataGridTableBehavior.GetColumnMandatory(column)
+                    ? Visibility.Visible
+                    : Visibility.Collapsed;
                 if (double.IsFinite(item.Width) && item.Width is > 30 and < 2400)
                     column.Width = new DataGridLength(item.Width);
             }

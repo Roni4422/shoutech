@@ -402,7 +402,7 @@ public sealed class RmaWin : BaseWin
         grid.CanUserResizeColumns = true;
         grid.SelectionMode = DataGridSelectionMode.Single;
         grid.SelectionUnit = DataGridSelectionUnit.FullRow;
-        grid.RowHeaderWidth = 0;
+        DataGridTableBehavior.SetShowRowNumbers(grid, true);
         grid.AlternationCount = 2;
         DataGridTableBehavior.SetEnableStandardContextMenu(grid, true);
     }

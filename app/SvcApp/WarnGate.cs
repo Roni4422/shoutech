@@ -117,8 +117,7 @@ public static class WarnGate
             var maxFn = DatabaseRuntime.IsPostgreSql() ? "GREATEST" : "MAX";
             command.CommandText = $"""
                 SELECT avg_cost, last_purchase_cost,
-                       {maxFn}(price_retail, price_wholesale, price_special, price_list,
-                           price_export, price_distributor, price_online)
+                       {maxFn}(price_wholesale, price_special, price_list)
                 FROM items WHERE company_id=@company AND item_id=@id AND is_deleted=FALSE;
                 """;
             Add(command, "@company", AppState.CurrentCompanyCode);

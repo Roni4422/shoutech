@@ -354,6 +354,65 @@ internal static class AccRepo
             throw new InvalidOperationException("Chart of accounts schema is missing. Apply the provider migrations under dba/mig.");
     }
 
+    /// <summary>Writes an audit mark straight to a stored journal
+    /// line (migration 201, Man 2026-12-24). Marking is audit
+    /// annotation, not an edit: posted/reversed entries included,
+    /// no amount changes, and a journal audit event (type 4,
+    /// details naming line and colour) commits with it. Returns
+    /// false pre-201 / unknown line so the mark rides the model.</summary>
+    public static bool SetJournalLineMark(Guid entryId, int lineNumber,
+        string? color, string actor)
+    {
+        if (entryId == Guid.Empty || lineNumber <= 0)
+            return false;
+        var cs = DatabaseRuntime.GetConnectionString();
+        if (string.IsNullOrWhiteSpace(cs))
+            return false;
+        var mark = color?.Trim().ToLowerInvariant();
+        if (mark is not ("yellow" or "green" or "red" or "blue"
+                or "orange" or "purple"))
+            mark = null;
+        using var connection = Open(cs);
+        using var tx = connection.BeginTransaction();
+        using (var probe = connection.CreateCommand())
+        {
+            probe.Transaction = tx;
+            probe.CommandText = IsPg
+                ? "SELECT COUNT(*) FROM information_schema.columns WHERE table_schema = current_schema() AND table_name = 'journal_entry_lines' AND column_name = 'mark_color';"
+                : "SELECT COUNT(*) FROM pragma_table_info('journal_entry_lines') WHERE name = 'mark_color';";
+            if (Convert.ToInt32(probe.ExecuteScalar() ?? 0,
+                    CultureInfo.InvariantCulture) != 1)
+                return false;
+        }
+        int changed;
+        using (var cmd = connection.CreateCommand())
+        {
+            cmd.Transaction = tx;
+            cmd.CommandText =
+                "UPDATE journal_entry_lines SET mark_color=$mark WHERE journal_entry_id=$id AND line_number=$line;";
+            Add(cmd, "$mark", mark);
+            Add(cmd, "$id", IsPg ? entryId : entryId.ToString("D"));
+            Add(cmd, "$line", lineNumber);
+            changed = cmd.ExecuteNonQuery();
+        }
+        if (changed != 1)
+            return false;
+        using (var audit = connection.CreateCommand())
+        {
+            audit.Transaction = tx;
+            audit.CommandText =
+                "INSERT INTO journal_audit_events (journal_entry_id, event_type, actor, details) VALUES ($id, 4, $actor, $details);";
+            Add(audit, "$id", IsPg ? entryId : entryId.ToString("D"));
+            Add(audit, "$actor", string.IsNullOrWhiteSpace(actor)
+                ? Environment.UserName : actor.Trim());
+            Add(audit, "$details",
+                $"Line mark line={lineNumber.ToString(CultureInfo.InvariantCulture)} color={mark ?? "none"}");
+            audit.ExecuteNonQuery();
+        }
+        tx.Commit();
+        return true;
+    }
+
     /// <summary>
     /// Resolves the shell's company CODE to the canonical company Guid used
     /// by chart_of_accounts / journal tables. Falls back to the code itself

@@ -45,7 +45,21 @@ public sealed class PerfBudgetT
     // mechanism or its regression proof; none consolidatable
     // without merging unrelated layers. Budget = actual, no
     // headroom.
-    private const int MaxTrackedFiles = 1040;
+    // 2026-12-24: +2 migration 199 sources (SQLite+PG) dropping
+    // the unit usage/customer-price columns (Man 2026-12-24).
+    // 2026-12-24: +4 deliberate (row-number/audit-mark batch:
+    // migration 201 sources SQLite+PG, comparison doc, RowNumT
+    // guard test). Budget = actual, no headroom.
+    // 2026-12-24: +5 deliberate (price slice 40a69ab4, budget
+    // not raised then: migration 200 sources SQLite+PG,
+    // CustPrice service, CustPriceT guard test, customer-price
+    // doc) and +2 migration 202 sources (SQLite+PG) for the
+    // Phenix basic-unit marker. Budget = actual, no headroom.
+    // 2026-12-24: +2 migration 203 sources (SQLite+PG) dropping
+    // distributor/supplier prices (Man 2026-12-24).
+    // 2026-12-24: +3 multi-branch sync (svc/SyncApi.cs central
+    // receiver + migration 204 sources SQLite+PG, Man 2026-12-24).
+    private const int MaxTrackedFiles = 1058;
     private const int MaxXamlFiles = 30;
     private const int MaxAppCsFiles = 335;
 

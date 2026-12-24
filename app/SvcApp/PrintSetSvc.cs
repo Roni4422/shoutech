@@ -42,19 +42,69 @@ public static class PrintSetSvc
     /// the dialog previews the actual labels/pages.</summary>
     public static void PrintElement(PrintDialog dialog, UIElement element, string title)
     {
-        var page = new FixedPage();
+        // Root cause of blank prints (Man 2026-12-23/24): the
+        // element was placed unscaled on a FixedPage sized to the
+        // element, not to the printer's printable area, so on a
+        // label roll / different paper it fell outside the
+        // printable area and the label came out blank; and a live
+        // window content element was reparented into the page.
+        // Now: snapshot live content through a VisualBrush (never
+        // reparent), scale to fit the printable area, centre, and
+        // size the document page to the printable area.
+        var printableW = dialog.PrintableAreaWidth > 0 ? dialog.PrintableAreaWidth : 794;
+        var printableH = dialog.PrintableAreaHeight > 0 ? dialog.PrintableAreaHeight : 1123;
+        UIElement printable = element;
+        double naturalW = printableW, naturalH = printableH;
         if (element is FrameworkElement fe)
         {
-            fe.Measure(new Size(1200, 1600)); // finite: infinite measure froze printing (owner 2026-12-23)
-            page.Width = Math.Clamp(fe.DesiredSize.Width, 1, 1200);
-            page.Height = Math.Clamp(fe.DesiredSize.Height, 1, 1600);
-            fe.Width = page.Width;
-            fe.Height = page.Height;
+            fe.Measure(new Size(1200, 1600));
+            naturalW = Math.Clamp(
+                fe.ActualWidth > 0 ? fe.ActualWidth : fe.DesiredSize.Width, 1, 1200);
+            naturalH = Math.Clamp(
+                fe.ActualHeight > 0 ? fe.ActualHeight : fe.DesiredSize.Height, 1, 1600);
+            if (fe.Parent is not null)
+            {
+                printable = new System.Windows.Shapes.Rectangle
+                {
+                    Width = naturalW,
+                    Height = naturalH,
+                    Fill = new System.Windows.Media.VisualBrush(fe)
+                    { Stretch = System.Windows.Media.Stretch.Fill }
+                };
+            }
+            else
+            {
+                fe.Width = naturalW;
+                fe.Height = naturalH;
+            }
         }
-        page.Children.Add(element);
+        var scale = Math.Min(printableW / naturalW, printableH / naturalH);
+        if (scale <= 0 || double.IsNaN(scale) || double.IsInfinity(scale))
+            scale = 1;
+        var host = new System.Windows.Controls.Border
+        {
+            Width = printableW,
+            Height = printableH,
+            Background = System.Windows.Media.Brushes.White,
+            Child = new System.Windows.Controls.Viewbox
+            {
+                Stretch = System.Windows.Media.Stretch.Uniform,
+                HorizontalAlignment = HorizontalAlignment.Center,
+                VerticalAlignment = VerticalAlignment.Center,
+                Child = printable
+            }
+        };
+        var page = new FixedPage { Width = printableW, Height = printableH };
+        page.Children.Add(host);
+        page.Measure(new Size(printableW, printableH));
+        page.Arrange(new Rect(0, 0, printableW, printableH));
+        page.UpdateLayout();
         var content = new PageContent();
         ((IAddChild)content).AddChild(page);
-        var doc = new FixedDocument();
+        var doc = new FixedDocument
+        {
+            DocumentPaginator = { PageSize = new Size(printableW, printableH) }
+        };
         doc.Pages.Add(content);
         dialog.PrintDocument(doc.DocumentPaginator, title);
     }

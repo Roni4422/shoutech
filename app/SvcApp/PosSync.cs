@@ -55,6 +55,8 @@ public static class PosSyncEngine
     /// from SHOUTECH_WEBHOOK_SECRET: the POS receiver is a different
     /// party than the generic webhook receiver.</summary>
     public const string SecretEnvironmentVariable = "SHOUTECH_POS_SYNC_SECRET";
+    public const string BranchIdEnvironmentVariable = "SHOUTECH_POS_SYNC_BRANCH_ID";
+    public const string BranchHeaderName = "X-ShouTech-Branch";
     public const string SignatureHeaderName = "X-ShouTech-Signature";
     public const string TimestampHeaderName = "X-ShouTech-Timestamp";
 
@@ -107,6 +109,13 @@ public static class PosSyncEngine
             eventKind,
             idempotencyKey = key,
             company = AppState.CurrentCompanyCode,
+            branchName = doc.BranchName,
+            warehouseId = doc.WarehouseId,
+            warehouseName = doc.WarehouseName,
+            deviceId = AppHost.DeviceInfo?.Current.DeviceId,
+            originalDocNo = doc.OriginalDocNo,
+            postedBy = doc.PostedBy,
+            postedAt = doc.PostedAt,
             docNo = doc.DocNo,
             docKind = doc.KindCode,
             docDate = doc.DocDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
@@ -144,6 +153,55 @@ public static class PosSyncEngine
         command.ExecuteNonQuery();
     }
 
+    /// <summary>Crash-gap reconciliation: EnqueuePosted runs after the
+    /// posting transaction commits, so a crash between commit and
+    /// enqueue would strand a posted sale locally forever. Before each
+    /// drain, re-queue every posted POS sale/return carrying an
+    /// idempotency key that has no outbox row yet. Enqueue is deduped
+    /// by that key, so this is safe to run repeatedly and is what makes
+    /// the outbox effectively transactional without coupling posting
+    /// to the network. No-op when no receiver is configured.</summary>
+    public static int ReconcilePosted()
+    {
+        var url = CoOptSvc.Load().PosSyncUrl;
+        if (string.IsNullOrWhiteSpace(url)) return 0;
+        var missing = new System.Collections.Generic.List<(long Id, InvDocKind Kind, string Key)>();
+        using (var connection = Open())
+        using (var select = connection.CreateCommand())
+        {
+            select.CommandText = """
+                SELECT doc_id, doc_kind, pos_idempotency_key
+                FROM sales_documents
+                WHERE UPPER(status) = 'POSTED' AND CAST(is_deleted AS TEXT) IN ('0', 'false')
+                  AND pos_idempotency_key IS NOT NULL AND pos_idempotency_key <> ''
+                  AND doc_kind IN ('POS', 'SRT')
+                  AND company_id IN (@company,
+                      (SELECT company_id FROM companies WHERE company_code = @company))
+                  AND NOT EXISTS (SELECT 1 FROM outbound_messages o
+                                  WHERE o.dedupe_key = sales_documents.pos_idempotency_key)
+                ORDER BY doc_id
+                LIMIT 200
+                """;
+            Add(select, "@company", AppState.CurrentCompanyCode);
+            using var reader = select.ExecuteReader();
+            while (reader.Read())
+                missing.Add((Convert.ToInt64(reader.GetValue(0), CultureInfo.InvariantCulture),
+                    Convert.ToString(reader.GetValue(1), CultureInfo.InvariantCulture) == "SRT"
+                        ? InvDocKind.SalesReturn : InvDocKind.PosSale,
+                    Convert.ToString(reader.GetValue(2), CultureInfo.InvariantCulture) ?? string.Empty));
+        }
+        var queued = 0;
+        foreach (var item in missing)
+        {
+            var doc = InvRepo.Load(item.Id, item.Kind);
+            if (doc is null) continue;
+            doc.PosIdempotencyKey = item.Key;
+            EnqueuePosted(doc, item.Kind == InvDocKind.SalesReturn ? "POS_RETURN" : "POS_SALE");
+            queued++;
+        }
+        return queued;
+    }
+
     /// <summary>Drain due QUEUED messages single-flight. Returns how
     /// many were sent. 2xx = sent (a duplicate answer is also success:
     /// the receiver already holds this idempotency key); anything else
@@ -155,6 +213,7 @@ public static class PosSyncEngine
         try
         {
             sender ??= SendHttpAsync;
+            ReconcilePosted();
             var sent = 0;
             using var connection = Open();
             ReclaimStaleClaims(connection);
@@ -305,6 +364,7 @@ public static class PosSyncEngine
         if (!string.IsNullOrWhiteSpace(idempotencyKey))
             request.Headers.TryAddWithoutValidation("Idempotency-Key", idempotencyKey);
         request.Headers.TryAddWithoutValidation("User-Agent", "ShouTech-POS-Sync/1");
+        AddBranchHeader(request);
         // Sign each attempt fresh (new timestamp; key/body stable)
         // when the operator configured the secret.
         if (GetConfiguredSecret() is string secret)
@@ -318,6 +378,238 @@ public static class PosSyncEngine
         using var response = await http.SendAsync(request, ct).ConfigureAwait(false);
         return (int)response.StatusCode;
     }
+
+    /// <summary>Verify a signature header over timestamp.key.body with
+    /// a 5-minute freshness window, in constant time. Mirror of the
+    /// central receiver check (svc SyncApi); pure for unit tests.</summary>
+    public static bool VerifySignature(
+        string secret, long timestampSeconds, string key, string body, string? header,
+        long? nowSeconds = null)
+    {
+        if (string.IsNullOrWhiteSpace(header)) return false;
+        var now = nowSeconds ?? DateTimeOffset.UtcNow.ToUnixTimeSeconds();
+        if (Math.Abs(now - timestampSeconds) > 300) return false;
+        var expected = ComputeSignatureHeaderValue(secret, timestampSeconds, key, body);
+        return System.Security.Cryptography.CryptographicOperations.FixedTimeEquals(
+            Encoding.UTF8.GetBytes(expected), Encoding.UTF8.GetBytes(header.Trim()));
+    }
+
+    /// <summary>Base address of the central receiver derived from the
+    /// configured POS endpoint: branches configure
+    /// https://main-branch:7443/sync/pos and master/report live
+    /// beside it. Null when no endpoint is configured.</summary>
+    public static string? DeriveSyncBaseUrl(string? posSyncUrl)
+    {
+        if (string.IsNullOrWhiteSpace(posSyncUrl)
+            || !Uri.TryCreate(posSyncUrl.Trim(), UriKind.Absolute, out var uri)
+            || uri.Scheme != Uri.UriSchemeHttps)
+            return null;
+        var path = uri.AbsolutePath;
+        var suffix = "/sync/pos";
+        if (path.EndsWith(suffix, StringComparison.OrdinalIgnoreCase))
+            path = path[..^suffix.Length];
+        return $"{uri.Scheme}://{uri.Authority}{path.TrimEnd('/')}";
+    }
+
+    /// <summary>Down-sync: pull items (with units/prices JSON) and
+    /// customers from the main-branch receiver and upsert them into
+    /// the local branch database by code, in one transaction, then
+    /// store the server cursor. Returns (items, customers) applied,
+    /// or null when no receiver/secret is configured. The branch
+    /// keeps selling offline; a failed pull changes nothing.</summary>
+    public static async Task<(int Items, int Customers)?> PullMasterAsync(
+        CancellationToken ct = default)
+    {
+        var baseUrl = DeriveSyncBaseUrl(CoOptSvc.Load().PosSyncUrl);
+        var secret = GetConfiguredSecret();
+        if (baseUrl is null || secret is null) return null;
+        string since;
+        using (var connection = Open())
+        using (var select = connection.CreateCommand())
+        {
+            select.CommandText =
+                "SELECT state_value FROM sync_master_state WHERE state_key = 'master_cursor'";
+            since = select.ExecuteScalar() as string ?? string.Empty;
+        }
+        var query = "company=" + Uri.EscapeDataString(AppState.CurrentCompanyCode ?? string.Empty)
+            + "&since=" + Uri.EscapeDataString(since);
+        var json = await SignedGetAsync(baseUrl + "/sync/master?" + query, "master", query, secret, ct)
+            .ConfigureAwait(false);
+        if (json is null) return null;
+        using var document = JsonDocument.Parse(json);
+        var root = document.RootElement;
+        var items = 0;
+        var customers = 0;
+        using var connection2 = Open();
+        using var transaction = connection2.BeginTransaction();
+        if (root.TryGetProperty("items", out var itemRows))
+            foreach (var row in itemRows.EnumerateArray())
+            {
+                var code = JsonText(row, "code");
+                if (string.IsNullOrWhiteSpace(code)) continue;
+                using var update = connection2.CreateCommand();
+                update.Transaction = transaction;
+                update.CommandText = """
+                    UPDATE items SET name = @name, short_name = @short,
+                        class_code = @class, units_json = @units,
+                        prices_json = @prices, is_deleted = @deleted,
+                        updated_at = CURRENT_TIMESTAMP
+                    WHERE company_id = @company AND code = @code
+                    """;
+                Add(update, "@name", JsonText(row, "name"));
+                Add(update, "@short", JsonText(row, "shortName"));
+                Add(update, "@class", JsonText(row, "classCode"));
+                Add(update, "@units", JsonText(row, "unitsJson", "[]"));
+                Add(update, "@prices", JsonText(row, "pricesJson", "[]"));
+                Add(update, "@deleted", IsTruthy(JsonText(row, "isDeleted")) ? 1 : 0);
+                Add(update, "@company", AppState.CurrentCompanyCode);
+                Add(update, "@code", code);
+                if (update.ExecuteNonQuery() == 0)
+                {
+                    using var insert = connection2.CreateCommand();
+                    insert.Transaction = transaction;
+                    insert.CommandText = """
+                        INSERT INTO items (company_id, code, name, short_name,
+                            class_code, units_json, prices_json, is_deleted)
+                        VALUES (@company, @code, @name, @short, @class, @units, @prices, @deleted)
+                        """;
+                    Add(insert, "@company", AppState.CurrentCompanyCode);
+                    Add(insert, "@code", code);
+                    Add(insert, "@name", JsonText(row, "name"));
+                    Add(insert, "@short", JsonText(row, "shortName"));
+                    Add(insert, "@class", JsonText(row, "classCode"));
+                    Add(insert, "@units", JsonText(row, "unitsJson", "[]"));
+                    Add(insert, "@prices", JsonText(row, "pricesJson", "[]"));
+                    Add(insert, "@deleted", IsTruthy(JsonText(row, "isDeleted")) ? 1 : 0);
+                    insert.ExecuteNonQuery();
+                }
+                items++;
+            }
+        if (root.TryGetProperty("customers", out var customerRows))
+            foreach (var row in customerRows.EnumerateArray())
+            {
+                var code = JsonText(row, "code");
+                if (string.IsNullOrWhiteSpace(code)) continue;
+                using var update = connection2.CreateCommand();
+                update.Transaction = transaction;
+                update.CommandText = """
+                    UPDATE parties SET name_en = @nameEn, name_ar = @nameAr,
+                        credit_limit = @credit, price_tier = @tier, phone = @phone,
+                        is_active = @active, is_deleted = @deleted,
+                        updated_at = CURRENT_TIMESTAMP
+                    WHERE company_id = @company AND kind = 'C' AND code = @code
+                    """;
+                Add(update, "@nameEn", JsonText(row, "nameEn"));
+                Add(update, "@nameAr", JsonText(row, "nameAr"));
+                Add(update, "@credit", ParseDecimal(JsonText(row, "creditLimit")));
+                Add(update, "@tier", JsonText(row, "priceTier"));
+                Add(update, "@phone", JsonText(row, "phone"));
+                Add(update, "@active", IsTruthy(JsonText(row, "isActive")) ? 1 : 0);
+                Add(update, "@deleted", IsTruthy(JsonText(row, "isDeleted")) ? 1 : 0);
+                Add(update, "@company", AppState.CurrentCompanyCode);
+                Add(update, "@code", code);
+                if (update.ExecuteNonQuery() == 0)
+                {
+                    using var insert = connection2.CreateCommand();
+                    insert.Transaction = transaction;
+                    insert.CommandText = """
+                        INSERT INTO parties (id, company_id, kind, code, name_en, name_ar,
+                            credit_limit, price_tier, phone, is_active, is_deleted)
+                        VALUES (@id, @company, 'C', @code, @nameEn, @nameAr,
+                            @credit, @tier, @phone, @active, @deleted)
+                        """;
+                    Add(insert, "@id", Guid.NewGuid().ToString("N"));
+                    Add(insert, "@company", AppState.CurrentCompanyCode);
+                    Add(insert, "@code", code);
+                    Add(insert, "@nameEn", JsonText(row, "nameEn"));
+                    Add(insert, "@nameAr", JsonText(row, "nameAr"));
+                    Add(insert, "@credit", ParseDecimal(JsonText(row, "creditLimit")));
+                    Add(insert, "@tier", JsonText(row, "priceTier"));
+                    Add(insert, "@phone", JsonText(row, "phone"));
+                    Add(insert, "@active", IsTruthy(JsonText(row, "isActive")) ? 1 : 0);
+                    Add(insert, "@deleted", IsTruthy(JsonText(row, "isDeleted")) ? 1 : 0);
+                    insert.ExecuteNonQuery();
+                }
+                customers++;
+            }
+        using (var cursor = connection2.CreateCommand())
+        {
+            cursor.Transaction = transaction;
+            cursor.CommandText = DatabaseRuntime.IsPostgreSql()
+                ? """
+                  INSERT INTO sync_master_state (state_key, state_value, updated_at)
+                  VALUES ('master_cursor', @value, CURRENT_TIMESTAMP)
+                  ON CONFLICT (state_key) DO UPDATE
+                  SET state_value = EXCLUDED.state_value, updated_at = CURRENT_TIMESTAMP
+                  """
+                : """
+                  INSERT INTO sync_master_state (state_key, state_value, updated_at)
+                  VALUES ('master_cursor', @value, CURRENT_TIMESTAMP)
+                  ON CONFLICT(state_key) DO UPDATE
+                  SET state_value = excluded.state_value, updated_at = CURRENT_TIMESTAMP
+                  """;
+            Add(cursor, "@value", JsonText(root, "serverTime"));
+            cursor.ExecuteNonQuery();
+        }
+        transaction.Commit();
+        return (items, customers);
+    }
+
+    /// <summary>Consolidated branch report from the centre: rows of
+    /// branch/date/event with document count and totals, as JSON.
+    /// Null when no receiver/secret is configured.</summary>
+    public static async Task<string?> GetConsolidatedReportJsonAsync(
+        CancellationToken ct = default)
+    {
+        var baseUrl = DeriveSyncBaseUrl(CoOptSvc.Load().PosSyncUrl);
+        var secret = GetConfiguredSecret();
+        if (baseUrl is null || secret is null) return null;
+        var query = "company=" + Uri.EscapeDataString(AppState.CurrentCompanyCode ?? string.Empty);
+        return await SignedGetAsync(baseUrl + "/sync/report?" + query, "report", query, secret, ct)
+            .ConfigureAwait(false);
+    }
+
+    private static async Task<string?> SignedGetAsync(
+        string url, string key, string query, string secret, CancellationToken ct)
+    {
+        using var http = new HttpClient { Timeout = TimeSpan.FromSeconds(30) };
+        using var request = new HttpRequestMessage(HttpMethod.Get, url);
+        var timestamp = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
+        request.Headers.TryAddWithoutValidation(TimestampHeaderName,
+            timestamp.ToString(CultureInfo.InvariantCulture));
+        request.Headers.TryAddWithoutValidation(SignatureHeaderName,
+            ComputeSignatureHeaderValue(secret, timestamp, key, query));
+        request.Headers.TryAddWithoutValidation("User-Agent", "ShouTech-POS-Sync/1");
+        AddBranchHeader(request);
+        using var response = await http.SendAsync(request, ct).ConfigureAwait(false);
+        if (!response.IsSuccessStatusCode) return null;
+        return await response.Content.ReadAsStringAsync(ct).ConfigureAwait(false);
+    }
+
+    /// <summary>Per-branch key identity: each branch carries its own
+    /// secret (SHOUTECH_POS_SYNC_SECRET on that branch) and names
+    /// itself with SHOUTECH_POS_SYNC_BRANCH_ID so the centre can
+    /// verify with that branch's key only and revoke one branch
+    /// without touching the others.</summary>
+    private static void AddBranchHeader(HttpRequestMessage request)
+    {
+        var branch = Environment.GetEnvironmentVariable(BranchIdEnvironmentVariable);
+        if (!string.IsNullOrWhiteSpace(branch))
+            request.Headers.TryAddWithoutValidation(BranchHeaderName, branch.Trim());
+    }
+
+    private static string JsonText(JsonElement row, string name, string fallback = "") =>
+        row.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.String
+            ? value.GetString() ?? fallback
+            : fallback;
+
+    private static bool IsTruthy(string? value) =>
+        value is "1" or "true" or "True" or "TRUE";
+
+    private static decimal ParseDecimal(string? value) =>
+        decimal.TryParse(value, NumberStyles.Number, CultureInfo.InvariantCulture, out var number)
+            ? number
+            : 0m;
 
     private static DbConnection Open()
     {

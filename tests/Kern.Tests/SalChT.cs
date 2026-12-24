@@ -860,7 +860,7 @@ namespace Kern.Tests
             connection.Open();
             using var command = connection.CreateCommand();
             command.CommandText = """
-                UPDATE items SET price_retail = 100, price_wholesale = 80, price_list = 90
+                UPDATE items SET price_wholesale = 80, price_list = 90
                 WHERE item_id = 42;
                 INSERT INTO parties (id, company_id, kind, code, name_en, price_tier, is_deleted)
                 VALUES ('party-w7a', 'SC-TEST', 'C', 'CUST-1', 'Pricing Customer', 'Wholesale', 0);
@@ -969,22 +969,22 @@ namespace Kern.Tests
         }
 
         [Fact]
-        public async Task PricingGuard_BlocksBelowMinimum_AndOverrideIsAudited()
+        public async Task PricingGuard_BlocksBelowMarginTarget_AndOverrideIsAudited()
         {
             var (_, _, companyId, connectionString, cleanup) = await CreateAsync();
             try
             {
-                SeedPricing(connectionString, "UPDATE items SET price_min = 50 WHERE item_id = 42;");
+                SeedPricing(connectionString, "UPDATE items SET margin_target_pct = 50, avg_cost = 30 WHERE item_id = 42;");
                 var lines = new[] { new PriceGuardLine(1, 42, "MAT-42", 1m, 40m, 0m) };
                 var error = Assert.Throws<AppError>(() => GuardWith(connectionString, companyId, lines, null));
-                Assert.Equal(ErrorCodes.PriceBelowMinimum, error.Code);
+                Assert.Equal(ErrorCodes.MarginBelowMinimum, error.Code);
 
                 GuardWith(connectionString, companyId, lines,
                     new PriceOverrideContext("pricing-admin", PriceOverride: true, DiscountOverride: false));
                 using var verify = new SqliteConnection(connectionString);
                 verify.Open();
                 using var command = verify.CreateCommand();
-                command.CommandText = "SELECT COUNT(*) FROM spr_price_overrides WHERE rule_code = 'SAL-7018' AND actor = 'pricing-admin'";
+                command.CommandText = "SELECT COUNT(*) FROM spr_price_overrides WHERE rule_code = 'SAL-7019' AND actor = 'pricing-admin'";
                 Assert.Equal(1L, Convert.ToInt64(command.ExecuteScalar(), System.Globalization.CultureInfo.InvariantCulture));
             }
             finally { cleanup(); }
@@ -1066,12 +1066,12 @@ namespace Kern.Tests
         }
 
         [Fact]
-        public async Task PricingGuard_BlocksSalesOrderSaveBelowMinimum()
+        public async Task PricingGuard_BlocksSalesOrderSaveBelowMarginTarget()
         {
             var (_, _, companyId, connectionString, cleanup) = await CreateAsync();
             try
             {
-                SeedPricing(connectionString, "UPDATE items SET price_min = 50 WHERE item_id = 42;");
+                SeedPricing(connectionString, "UPDATE items SET margin_target_pct = 50, avg_cost = 30 WHERE item_id = 42;");
                 var orders = new OrderDocumentRepository("SQLite", connectionString);
                 var draft = new CommercialDocumentDraft(
                     companyId, CommercialDocKinds.SalesOrder, "SO-W7A", new DateOnly(2026, 10, 20),
@@ -1080,7 +1080,7 @@ namespace Kern.Tests
                     PartyCode: "CUST-1");
                 var error = await Assert.ThrowsAsync<AppError>(() =>
                     orders.CreateDraftAsync(CommercialDocSide.Sales, draft, "pricing-test"));
-                Assert.Equal(ErrorCodes.PriceBelowMinimum, error.Code);
+                Assert.Equal(ErrorCodes.MarginBelowMinimum, error.Code);
             }
             finally { cleanup(); }
         }

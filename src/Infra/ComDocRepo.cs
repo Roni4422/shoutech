@@ -1152,6 +1152,13 @@ public sealed class CommercialDocumentRepository : ICommercialDocumentRepository
                 await CommRepository.GenerateForInvoiceInTransactionAsync(
                     connection, transaction, _provider, docId, userId, cancellationToken).ConfigureAwait(false);
 
+            // Customer price (Man 2026-12-24): record the price
+            // this customer actually paid when it differs from the
+            // item/unit sale price, in this posting transaction.
+            if (docKind == CommercialDocKinds.SalesInvoice)
+                CustPriceHist.RecordPostedSalesDoc(
+                    connection, transaction, _provider, docId, userId);
+
             await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
         }
         catch
@@ -1503,6 +1510,15 @@ public sealed class CommercialDocumentRepository : ICommercialDocumentRepository
             // regains the hold this document consumed.
             await StockReservations.RestoreForReversalAsync(connection, transaction, _provider,
                 companyId, docKind, docId, docNo, actor, reason, cancellationToken).ConfigureAwait(false);
+
+            // Customer price (Man 2026-12-24): the reversal writes
+            // compensating entries for the prices this invoice
+            // recorded and refreshes the mirrored customer price
+            // from the remaining posted sales (the status flip
+            // above already took this invoice out of that set).
+            if (docKind == CommercialDocKinds.SalesInvoice)
+                CustPriceHist.RecordReversal(
+                    connection, transaction, _provider, docId, actor);
 
             // W8: unified document event (migration 103), same transaction.
             DocEvents.Write(connection, transaction, _provider,

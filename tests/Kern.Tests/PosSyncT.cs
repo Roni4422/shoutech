@@ -59,6 +59,57 @@ public sealed class PosSyncT
     }
 
     [Fact]
+    public void VerifySignature_FreshOnlyAndConstantShape()
+    {
+        var header = PosSyncEngine.ComputeSignatureHeaderValue(
+            "test-secret", 1766000000, "master", "company=001&since=");
+        Assert.True(PosSyncEngine.VerifySignature(
+            "test-secret", 1766000000, "master", "company=001&since=", header, 1766000100));
+        // Stale timestamp (replay) and tampered body are refused.
+        Assert.False(PosSyncEngine.VerifySignature(
+            "test-secret", 1766000000, "master", "company=001&since=", header, 1766001000));
+        Assert.False(PosSyncEngine.VerifySignature(
+            "test-secret", 1766000000, "master", "company=002&since=", header, 1766000100));
+        Assert.False(PosSyncEngine.VerifySignature(
+            "test-secret", 1766000000, "master", "company=001&since=", null, 1766000100));
+    }
+
+    [Theory]
+    [InlineData("https://main-branch:7443/sync/pos", "https://main-branch:7443")]
+    [InlineData("https://example.com/erp/sync/pos", "https://example.com/erp")]
+    [InlineData("http://main-branch:7443/sync/pos", null)]
+    [InlineData("", null)]
+    [InlineData(null, null)]
+    public void DeriveSyncBaseUrlCases(string? url, string? expected) =>
+        Assert.Equal(expected, PosSyncEngine.DeriveSyncBaseUrl(url));
+
+    [Fact]
+    public void CentralReceiverIsBuiltSecureAndWired()
+    {
+        var root = FindRepoRoot();
+        var api = File.ReadAllText(Path.Combine(root, "svc", "SyncApi.cs"));
+        Assert.Contains("MapPost(\"/sync/pos\"", api);
+        Assert.Contains("MapGet(\"/sync/master\"", api);
+        Assert.Contains("MapGet(\"/sync/report\"", api);
+        Assert.Contains("FixedTimeEquals", api);
+        Assert.Contains("MinSecretLength = 32", api);
+        Assert.Contains("Status409Conflict", api);
+        Assert.Contains("sync_received", api);
+        // Both routes + public-port warning gate + per-branch keys.
+        Assert.Contains("SHOUTECH_SYNC_BRANCH_KEYS", api);
+        Assert.Contains("SHOUTECH_SYNC_PUBLIC_ACK", api);
+        Assert.Contains("LogPublicPortWarning", api);
+        Assert.Contains("IsPublicBind", api);
+        Assert.Contains("ParseBranchKeys", api);
+        var program = File.ReadAllText(Path.Combine(root, "svc", "Program.cs"));
+        Assert.Contains("AddHostedService<SyncApiService>()", program);
+        var engine = File.ReadAllText(Path.Combine(root, "app", "SvcApp", "PosSync.cs"));
+        Assert.Contains("PullMasterAsync", engine);
+        Assert.Contains("GetConsolidatedReportJsonAsync", engine);
+        Assert.Contains("sync_master_state", engine);
+    }
+
+    [Fact]
     public void EngineIsWiredProducerAndDrain()
     {
         var root = FindRepoRoot();
@@ -71,6 +122,11 @@ public sealed class PosSyncT
         Assert.Contains("UriSchemeHttps", engine);
         Assert.Contains("ReclaimStaleClaims", engine);
         Assert.Contains("schemaVersion = 1", engine);
+        Assert.Contains("ReconcilePosted()", engine);
+        Assert.Contains("branchName = doc.BranchName", engine);
+        Assert.Contains("warehouseName = doc.WarehouseName", engine);
+        Assert.Contains("SHOUTECH_POS_SYNC_BRANCH_ID", engine);
+        Assert.Contains("X-ShouTech-Branch", engine);
         var contract = File.ReadAllText(Path.Combine(root, "docs", "POS_SYNC_RECEIVER.md"));
         Assert.Contains("Idempotency-Key", contract);
         Assert.Contains("409", contract);

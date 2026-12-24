@@ -1101,7 +1101,7 @@ namespace Kern.Tests
         }
 
         [Fact]
-        public async Task ExplicitPriceKinds_UseStoredFields_ThenLegacyFallbackWhenEmpty()
+        public async Task ExplicitPriceKinds_CostStoredThenFallback_TrimmedKindsResolveNothing()
         {
             var (_, _, companyId, connectionString, cleanup) = await ChainTests.CreateAsync();
             try
@@ -1123,9 +1123,8 @@ namespace Kern.Tests
                     SET unit1 = 'BOX', unit1_factor = 1, default_unit = 'BOX',
                         unit2 = 'PCS', unit2_factor = 0.25,
                         avg_cost = 40, standard_cost = 35, last_purchase_cost = 33,
-                        price_cost = 31, price_work = 32,
-                        price_supplier = 34, price_approved = 36,
-                        units_json = '[{"UnitName":"BOX","Factor":1,"PriceCost":31,"PriceWork":32,"PriceSupplier":34,"PriceApproved":36},{"UnitName":"PCS","Factor":0.25,"PriceCost":8,"PriceWork":9,"PriceSupplier":10,"PriceApproved":11}]'
+                        price_cost = 31,
+                        units_json = '[{"UnitName":"BOX","Factor":1,"PriceCost":31},{"UnitName":"PCS","Factor":0.25,"PriceCost":8}]'
                     WHERE company_id = $company AND item_id = 42;
                     INSERT INTO item_price_list
                         (company_id, item_id, price_level, price, currency, valid_from)
@@ -1141,40 +1140,37 @@ namespace Kern.Tests
                         null, 42, "MAT-42", level, unit, currency, "2026-10-20");
                 }
 
-                // Stored fields win over avg/standard/list/last purchase.
+                // Stored cost wins over avg/standard. Distributor/
+                // supplier/work/approved are deleted (Man
+                // 2026-12-24): they resolve nothing. Average is
+                // average SALE only; no average purchase.
                 Assert.Equal(31m, Explicit("Cost", "BOX"));
-                Assert.Equal(32m, Explicit("Work", "BOX"));
-                Assert.Equal(34m, Explicit("Supplier", "BOX"));
-                Assert.Equal(36m, Explicit("Approved", "BOX"));
-                // The selected unit's own stored values price that unit.
+                Assert.Null(Explicit("Supplier", "BOX"));
+                Assert.Null(Explicit("Distributor", "BOX"));
+                Assert.Null(Explicit("AveragePurchase", "BOX"));
+                Assert.Null(Explicit("Work", "BOX"));
+                Assert.Null(Explicit("Approved", "BOX"));
+                Assert.Null(Explicit("Retail", "BOX"));
+                // The selected unit's own stored cost prices that unit.
                 Assert.Equal(8m, Explicit("Cost", "PCS"));
-                Assert.Equal(9m, Explicit("Work", "PCS"));
-                Assert.Equal(10m, Explicit("Supplier", "PCS"));
-                Assert.Equal(11m, Explicit("Approved", "PCS"));
+                Assert.Null(Explicit("Work", "PCS"));
 
                 // Empty stored fields: the pre-188 mapping is the fallback.
                 await Exec("""
                     UPDATE items
-                    SET price_cost = 0, price_work = 0,
-                        price_supplier = 0, price_approved = 0,
+                    SET price_cost = 0,
                         units_json = '[{"UnitName":"BOX","Factor":1},{"UnitName":"PCS","Factor":0.25}]'
                     WHERE company_id = $company AND item_id = 42;
                     """);
                 Assert.Equal(40m, Explicit("Cost", "BOX"));       // avg cost
-                Assert.Equal(35m, Explicit("Work", "BOX"));       // standard cost
-                Assert.Equal(99m, Explicit("Supplier", "BOX", "EUR")); // supplier list
-                // A supplier row in another currency must not price SAR:
-                // falls through to last purchase.
-                Assert.Equal(33m, Explicit("Supplier", "BOX", "SAR"));
-                Assert.Equal(98m, Explicit("Approved", "BOX"));   // valid list row
-                // No stored value and not the default unit: no invented
-                // cross-unit cost/work price.
-                Assert.Null(Explicit("Cost", "PCS"));
-                Assert.Null(Explicit("Work", "PCS"));
-
-                await Exec("DELETE FROM item_price_list WHERE company_id = $company AND item_id = 42;");
-                Assert.Equal(33m, Explicit("Supplier", "BOX", "EUR")); // last purchase
+                Assert.Equal(33m, Explicit("LastPurchase", "BOX"));
+                Assert.Equal(33m, Explicit("LastSupplierPurchase", "BOX", "EUR")); // stored last-purchase fallback
+                Assert.Null(Explicit("LastCustomerSale", "BOX")); // no posted sale yet
+                Assert.Null(Explicit("Work", "BOX"));
                 Assert.Null(Explicit("Approved", "BOX"));
+                // No stored value and not the default unit: no invented
+                // cross-unit cost price.
+                Assert.Null(Explicit("Cost", "PCS"));
             }
             finally { cleanup(); }
         }

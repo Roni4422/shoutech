@@ -93,7 +93,7 @@ public sealed class ItemDirectoryTreeTests
         var unitColumn = xaml.Substring(xaml.IndexOf("MatCard.GridUnit", StringComparison.Ordinal));
         unitColumn = unitColumn[..unitColumn.IndexOf("MatCard.GridFactor", StringComparison.Ordinal)];
         Assert.DoesNotContain("<ComboBox", unitColumn);
-        Assert.Contains("<TextBox", unitColumn);
+        Assert.Contains("DataGridTextColumn", xaml[..xaml.IndexOf("MatCard.GridUnit", StringComparison.Ordinal)][Math.Max(0, xaml[..xaml.IndexOf("MatCard.GridUnit", StringComparison.Ordinal)].Length - 400)..]);
         Assert.Contains("LookupSuggest<string>", code);
         Assert.Contains("typedWinsOnEnter: true", code);
         Assert.Contains("EnsureUnitNames", code);

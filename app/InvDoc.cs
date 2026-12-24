@@ -71,6 +71,12 @@ public sealed class InvLine
     /// line table's notes column.</summary>
     public string? Notes { get; set; }
 
+    /// <summary>Audit line mark colour key (migration 201,
+    /// Man 2026-12-24): yellow/green/red/blue/orange/purple or
+    /// null. Set from the row-number cell right-click; persists
+    /// on the stored line, posted documents included.</summary>
+    public string? MarkColor { get; set; }
+
     // ---- Sales-return routing (W6, migration 100) ----------------------
     /// <summary>Condition the returned goods are in: Good (back to
     /// available stock), Quarantine (into the quarantine warehouse) or

@@ -745,3 +745,58 @@ ALTER TABLE items ADD COLUMN IF NOT EXISTS price_approved NUMERIC NOT NULL DEFAU
 ALTER TABLE barcode_templates ADD COLUMN mode TEXT NOT NULL DEFAULT 'Weight';
 -- @if-column-missing barcode_templates.check_digit
 ALTER TABLE barcode_templates ADD COLUMN check_digit INTEGER NOT NULL DEFAULT 0;
+-- @shoutech-migration 199_drop_unit_usage_customer_price.sql 3503067002F60F8282142C3811DC88CDB99136840697BD302F53542121896690 648F69E9E54E69FE6AFEE1B2B109FB3980FAD79D85C08A1FE11071EB402EF709 648F69E9E54E69FE6AFEE1B2B109FB3980FAD79D85C08A1FE11071EB402EF709 648F69E9E54E69FE6AFEE1B2B109FB3980FAD79D85C08A1FE11071EB402EF709
+-- 199 - Man 2026-12-24: delete the units-table Usage combo and
+-- Customer price columns, including from the database. The
+-- usage columns unit1..unit5_usage (migration 187) are dropped,
+-- and any Usage / PriceCustomer keys stored inside units_json
+-- are removed. Default unit selection now uses the card
+-- sales/purchase/default unit fields.
+UPDATE items
+SET units_json = (
+    SELECT COALESCE(jsonb_agg(elem - 'Usage' - 'PriceCustomer'), '[]'::jsonb)::text
+    FROM jsonb_array_elements(units_json::jsonb) AS elem
+)
+WHERE units_json IS NOT NULL
+  AND units_json LIKE '[%'
+  AND (units_json LIKE '%"Usage"%' OR units_json LIKE '%"PriceCustomer"%');
+
+ALTER TABLE items DROP COLUMN IF EXISTS unit1_usage;
+ALTER TABLE items DROP COLUMN IF EXISTS unit2_usage;
+ALTER TABLE items DROP COLUMN IF EXISTS unit3_usage;
+ALTER TABLE items DROP COLUMN IF EXISTS unit4_usage;
+ALTER TABLE items DROP COLUMN IF EXISTS unit5_usage;
+-- @shoutech-migration 202_unit_default_use.sql AEFE5471351E47C816996210F5BA1CF37C168F2508C1688887D4CF96C5A1AD7E 84086744E8ACA71336195423A0B59B1F02C1194431034FF7119FA0A0ED0C10BA 84086744E8ACA71336195423A0B59B1F02C1194431034FF7119FA0A0ED0C10BA 84086744E8ACA71336195423A0B59B1F02C1194431034FF7119FA0A0ED0C10BA
+-- 202 - Man 2026-12-24: Phenix basic-unit marker.
+-- Supersedes the Usage column deleted by migration 199: the
+-- units table gains a marker column after Barcode choosing
+-- the basic sale/purchase unit shown first in invoices and
+-- POS. Per unit: 'Sale' (بيع), 'Purchase' (شراء) or 'Both'
+-- (بيع وشراء); empty (the default) means unmarked and the
+-- existing sales/purchase/default-unit fallback applies.
+-- Priority/default only, never exclusion. units_json is
+-- authoritative for every unit (unlimited); these columns
+-- mirror units 1-5 like unitN/unitN_factor/unitN_barcode.
+
+ALTER TABLE items ADD COLUMN IF NOT EXISTS unit1_default_use TEXT NOT NULL DEFAULT '' CHECK (unit1_default_use IN ('', 'Sale', 'Purchase', 'Both'));
+ALTER TABLE items ADD COLUMN IF NOT EXISTS unit2_default_use TEXT NOT NULL DEFAULT '' CHECK (unit2_default_use IN ('', 'Sale', 'Purchase', 'Both'));
+ALTER TABLE items ADD COLUMN IF NOT EXISTS unit3_default_use TEXT NOT NULL DEFAULT '' CHECK (unit3_default_use IN ('', 'Sale', 'Purchase', 'Both'));
+ALTER TABLE items ADD COLUMN IF NOT EXISTS unit4_default_use TEXT NOT NULL DEFAULT '' CHECK (unit4_default_use IN ('', 'Sale', 'Purchase', 'Both'));
+ALTER TABLE items ADD COLUMN IF NOT EXISTS unit5_default_use TEXT NOT NULL DEFAULT '' CHECK (unit5_default_use IN ('', 'Sale', 'Purchase', 'Both'));
+
+-- Backfill the mirror from units_json where a marker was
+-- already stored there (e.g. imported before this migration).
+UPDATE items
+SET unit1_default_use = COALESCE(NULLIF(units_json::jsonb -> 0 ->> 'DefaultUse', ''), ''),
+    unit2_default_use = COALESCE(NULLIF(units_json::jsonb -> 1 ->> 'DefaultUse', ''), ''),
+    unit3_default_use = COALESCE(NULLIF(units_json::jsonb -> 2 ->> 'DefaultUse', ''), ''),
+    unit4_default_use = COALESCE(NULLIF(units_json::jsonb -> 3 ->> 'DefaultUse', ''), ''),
+    unit5_default_use = COALESCE(NULLIF(units_json::jsonb -> 4 ->> 'DefaultUse', ''), '')
+WHERE units_json IS NOT NULL
+  AND units_json LIKE '[%'
+  AND units_json LIKE '%"DefaultUse"%'
+  AND COALESCE(units_json::jsonb -> 0 ->> 'DefaultUse', '') IN ('', 'Sale', 'Purchase', 'Both')
+  AND COALESCE(units_json::jsonb -> 1 ->> 'DefaultUse', '') IN ('', 'Sale', 'Purchase', 'Both')
+  AND COALESCE(units_json::jsonb -> 2 ->> 'DefaultUse', '') IN ('', 'Sale', 'Purchase', 'Both')
+  AND COALESCE(units_json::jsonb -> 3 ->> 'DefaultUse', '') IN ('', 'Sale', 'Purchase', 'Both')
+  AND COALESCE(units_json::jsonb -> 4 ->> 'DefaultUse', '') IN ('', 'Sale', 'Purchase', 'Both');

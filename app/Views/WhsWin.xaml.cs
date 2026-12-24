@@ -11,6 +11,7 @@ using System.Windows.Media;
 using System.Windows.Threading;
 using ShouTech.App;
 using ShouTech.App.Common;
+using ShouTech.App.Interaction;
 using ShouTech.App.Services;
 using ShouTech.App.Reporting;
 
@@ -1946,14 +1947,13 @@ namespace ShouTech.App.Views
                         OpenMovement(row);
                 };
                 // Right-mouse menu: original best set from the
-                // count research (docs/STOCK_COUNT_RESEARCH_2026-12-18.md).
-                grid.ContextMenuOpening += (_, e) =>
+                // count research (docs/STOCK_COUNT_RESEARCH_2026-12-18.md),
+                // registered with the central mechanism so a header
+                // right-click gets the column checkbox list.
+                DataGridTableBehavior.SetCellMenuFactory(grid, () =>
                 {
                     if (grid.SelectedItem is not StockCountRow row)
-                    {
-                        e.Handled = true;
-                        return;
-                    }
+                        return null;
                     var menu = new ContextMenu { FlowDirection = dialog.FlowDirection };
                     void AddItem(string header, Action action, bool checkable = false, bool isChecked = false)
                     {
@@ -2024,8 +2024,8 @@ namespace ShouTech.App.Views
                     });
                     AddItem(T("Common.Preview"), () => XptServ.Preview(dialog, BuildCountModel()));
                     AddItem(T("Common.Print"), () => XptServ.Print(dialog, BuildCountModel()));
-                    grid.ContextMenu = menu;
-                };
+                    return menu;
+                });
 
                 // Owner layout 2026-12-18: dates on the right and
                 // search fields on the left in Arabic, reversed in

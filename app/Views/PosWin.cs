@@ -62,7 +62,7 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
         HorizontalScrollBarVisibility = ScrollBarVisibility.Hidden
     };
     private readonly ObservableCollection<PosLine> _cart = new();
-    private readonly DataGrid _grid = new() { AutoGenerateColumns = false, CanUserAddRows = false, HeadersVisibility = DataGridHeadersVisibility.Column, SelectionMode = DataGridSelectionMode.Single, SelectionUnit = DataGridSelectionUnit.FullRow };
+    private readonly DataGrid _grid = new() { AutoGenerateColumns = false, CanUserAddRows = false, HeadersVisibility = DataGridHeadersVisibility.All, SelectionMode = DataGridSelectionMode.Single, SelectionUnit = DataGridSelectionUnit.FullRow };
     private readonly TextBlock _subtotal = new() { FontSize = ShouTech.App.Services.VisuId.ResolveFontSize(16), Foreground = Ink };
     private readonly TextBlock _tax = new() { FontSize = ShouTech.App.Services.VisuId.ResolveFontSize(16), Foreground = Ink };
     private readonly TextBlock _total = new() { FontSize = ShouTech.App.Services.VisuId.ResolveFontSize(30), FontWeight = FontWeights.Bold, Foreground = ShouTech.App.Services.VisuId.ResolveBrushResource("TextOnDarkBrush", "#FFFFFF") };
@@ -1675,10 +1675,13 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
         }
         if (item is not null && item.Value.Id is long scannedId)
         {
-            // Unit usage priority (owner 2026-12-17): POS defaults
-            // to the Sale-marked unit; the cashier can change it in
-            // the unit chooser, where every unit remains listed.
-            var priorityUnit = SalePriorityUnit(scannedId);
+            // Basic-unit priority (Man 2026-12-24): POS defaults
+            // to the unit marked Sale/Both on the card; the
+            // cashier can change it in the unit chooser, where
+            // every unit remains listed. A scanned unit barcode
+            // identifies its own unit (the box stays the box,
+            // with its own price) and is never overridden.
+            var priorityUnit = SalePriorityUnit(scannedId, code, item.Value.Unit);
             if (!string.IsNullOrWhiteSpace(priorityUnit))
                 item = (item.Value.Id, item.Value.Name,
                     item.Value.Price, priorityUnit, item.Value.TaxRate);
@@ -2538,46 +2541,28 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
         _scan.Focus();
     }
 
-    // The Sale-marked (else Both, else empty) unit of a item,
-    // or null when no unit carries an explicit usage mark.
-    private static string? SalePriorityUnit(long itemId)
+    // Default POS unit: the card sales unit, else its default
+    // unit; every unit stays choosable in the unit chooser.
+    private static string? SalePriorityUnit(long itemId, string scannedCode,
+        string matchedUnit)
     {
         var item = MatRepo.LoadById(itemId);
         if (item is null)
             return null;
-        var rows = new System.Collections.Generic.List<MatUnitRow>();
-        if (!string.IsNullOrWhiteSpace(item.UnitsJson))
-        {
-            try
-            {
-                rows = JsonSerializer.Deserialize<
-                    System.Collections.Generic.List<MatUnitRow>>(item.UnitsJson)
-                    ?? new();
-            }
-            catch (JsonException ex)
-            {
-                AppHost.Logging?.LogError("PosWin",
-                    "Units JSON parse failed", ex);
-            }
-        }
-        if (rows.Count == 0)
-        {
-            void AddLegacy(string? name, string? usage)
-            {
-                if (!string.IsNullOrWhiteSpace(name))
-                    rows.Add(new MatUnitRow
-                    {
-                        UnitName = name,
-                        Usage = usage ?? string.Empty
-                    });
-            }
-            AddLegacy(item.Unit1, item.Unit1Usage);
-            AddLegacy(item.Unit2, item.Unit2Usage);
-            AddLegacy(item.Unit3, item.Unit3Usage);
-            AddLegacy(item.Unit4, item.Unit4Usage);
-            AddLegacy(item.Unit5, item.Unit5Usage);
-        }
-        return MatUnitRow.Preferred(rows, salesSide: true)?.UnitName;
+        // Scanned/typed unit barcode: that unit (and its price,
+        // already on the match) wins over the basic-unit
+        // default.
+        var barcodeUnit = MatRepo.UnitsOf(item).FirstOrDefault(unit =>
+            string.Equals(unit.Barcode?.Trim(), scannedCode.Trim(),
+                StringComparison.OrdinalIgnoreCase));
+        if (barcodeUnit is not null
+            && string.Equals(barcodeUnit.UnitName.Trim(), matchedUnit?.Trim(),
+                StringComparison.OrdinalIgnoreCase))
+            return null;
+        return MatRepo.MarkedUnit(item, salesSide: true)
+            ?? (!string.IsNullOrWhiteSpace(item.SalesUnit)
+                ? item.SalesUnit
+                : item.DefaultUnit);
     }
 
     private void OpenUnitChooser()
@@ -2595,20 +2580,17 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
                 units = JsonSerializer.Deserialize<System.Collections.Generic.List<MatUnitRow>>(item.UnitsJson) ?? new();
             if (units.Count == 0 && item != null)
             {
-                void AddLegacy(string? name, decimal factor, decimal price, string? barcode, string? usage)
+                void AddLegacy(string? name, decimal factor, decimal price, string? barcode)
                 {
-                    if (!string.IsNullOrWhiteSpace(name)) units.Add(new MatUnitRow { LineNo = units.Count + 1, UnitName = name, Factor = factor > 0 ? factor : 1m, PriceSale = price > 0 ? price : null, Barcode = barcode ?? string.Empty, Usage = usage ?? string.Empty });
+                    if (!string.IsNullOrWhiteSpace(name)) units.Add(new MatUnitRow { LineNo = units.Count + 1, UnitName = name, Factor = factor > 0 ? factor : 1m, PriceSale = price > 0 ? price : null, Barcode = barcode ?? string.Empty });
                 }
-                AddLegacy(item.Unit1, item.Unit1Factor, item.PriceRetail, item.Unit1Barcode, item.Unit1Usage);
-                AddLegacy(item.Unit2, item.Unit2Factor, 0, item.Unit2Barcode, item.Unit2Usage);
-                AddLegacy(item.Unit3, item.Unit3Factor, 0, item.Unit3Barcode, item.Unit3Usage);
-                AddLegacy(item.Unit4, item.Unit4Factor, 0, item.Unit4Barcode, item.Unit4Usage);
-                AddLegacy(item.Unit5, item.Unit5Factor, 0, item.Unit5Barcode, item.Unit5Usage);
+                AddLegacy(item.Unit1, item.Unit1Factor, item.PriceList, item.Unit1Barcode);
+                AddLegacy(item.Unit2, item.Unit2Factor, 0, item.Unit2Barcode);
+                AddLegacy(item.Unit3, item.Unit3Factor, 0, item.Unit3Barcode);
+                AddLegacy(item.Unit4, item.Unit4Factor, 0, item.Unit4Barcode);
+                AddLegacy(item.Unit5, item.Unit5Factor, 0, item.Unit5Barcode);
             }
-            // POS is sales side, but unit usage is priority, not
-            // exclusion (owner 2026-12-17): every unit stays
-            // choosable here; the Sale-marked unit was only the
-            // default when the item entered the cart.
+            // Every unit stays choosable here.
             units = units.Where(u => !string.IsNullOrWhiteSpace(u.UnitName)).ToList();
             if (units.Count == 0)
             { SetStatus("No units are configured for this item.", true); return; }

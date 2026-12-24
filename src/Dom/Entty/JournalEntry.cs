@@ -31,9 +31,9 @@ public sealed class JournalEntry
         ExchangeRate = exchangeRate;
     }
 
-    public void AddLine(Guid accountId, decimal debit, decimal credit, string? note = null, string? costCenter = null, string? invoiceRef = null)
+    public void AddLine(Guid accountId, decimal debit, decimal credit, string? note = null, string? costCenter = null, string? invoiceRef = null, string? markColor = null)
     {
-        var line = new JournalLine(accountId, debit, credit, note, costCenter, invoiceRef);
+        var line = new JournalLine(accountId, debit, credit, note, costCenter, invoiceRef, markColor);
         _lines.Add(line);
     }
 
@@ -62,8 +62,11 @@ public sealed class JournalLine
     public string? Note { get; }
     public string? CostCenter { get; }
     public string? InvoiceRef { get; }
+    /// <summary>Audit line mark colour key (migration 201):
+    /// yellow/green/red/blue/orange/purple or null.</summary>
+    public string? MarkColor { get; }
 
-    public JournalLine(Guid accountId, decimal debit, decimal credit, string? note = null, string? costCenter = null, string? invoiceRef = null)
+    public JournalLine(Guid accountId, decimal debit, decimal credit, string? note = null, string? costCenter = null, string? invoiceRef = null, string? markColor = null)
     {
         if (accountId == Guid.Empty)
             throw new ArgumentException("Account is required.", nameof(accountId));
@@ -80,6 +83,9 @@ public sealed class JournalLine
         Note = string.IsNullOrWhiteSpace(note) ? null : note.Trim();
         CostCenter = string.IsNullOrWhiteSpace(costCenter) ? null : costCenter.Trim();
         InvoiceRef = string.IsNullOrWhiteSpace(invoiceRef) ? null : invoiceRef.Trim();
+        var mark = markColor?.Trim().ToLowerInvariant();
+        MarkColor = mark is "yellow" or "green" or "red" or "blue"
+            or "orange" or "purple" ? mark : null;
     }
 }
 
@@ -143,6 +149,7 @@ public sealed record JournalEntryLineSnapshot(
     decimal BaseDebit = 0m,
     decimal BaseCredit = 0m,
     decimal ExchangeRate = 1m,
-    string? InvoiceRef = null);
+    string? InvoiceRef = null,
+    string? MarkColor = null);
 
 public sealed record CreditOverrideContext(string Actor, string? DocKind, string? DocNo);

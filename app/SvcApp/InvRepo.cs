@@ -560,6 +560,7 @@ public static class InvRepo
         var hasExportHeader = isSales && PartyLedger.ColumnExists(connection, tx, w6Provider, headerTable, "is_export");
         // Line notes (migration 120): ride along when present.
         var hasLineNotes = PartyLedger.ColumnExists(connection, tx, w6Provider, lineTable, "notes");
+        var hasMarkColor = PartyLedger.ColumnExists(connection, tx, w6Provider, lineTable, "mark_color");
         var hasTaxProgram = PartyLedger.ColumnExists(connection, tx, w6Provider, headerTable, "tax_program_code");
         if (doc.Kind == InvDocKind.SalesReturn && hasW6Header)
         {
@@ -817,11 +818,11 @@ public static class InvRepo
                 INSERT INTO {lineTable}
                 (doc_id, line_no, item_id, item_code, description, unit, qty, unit_price,
                  discount_pct, tax_code, tax_rate, tax_calculation_mode, line_subtotal, line_tax, line_total, warehouse_id, warehouse_name
-                 {(hasW6Lines ? ", return_condition, return_reason_code" : string.Empty)}{(hasLineNotes ? ", notes" : string.Empty)})
+                 {(hasW6Lines ? ", return_condition, return_reason_code" : string.Empty)}{(hasLineNotes ? ", notes" : string.Empty)}{(hasMarkColor ? ", mark_color" : string.Empty)})
                 VALUES
                 ($doc, $no, $mid, $mcode, $desc, $unit, $qty, $price,
                  $disc, $tcode, $trate, $taxMode, $sub, $ltax, $ltot, $wh, $whname
-                 {(hasW6Lines ? ", $rcond, $rreason" : string.Empty)}{(hasLineNotes ? ", $notes" : string.Empty)});
+                 {(hasW6Lines ? ", $rcond, $rreason" : string.Empty)}{(hasLineNotes ? ", $notes" : string.Empty)}{(hasMarkColor ? ", $mark" : string.Empty)});
                 """;
             if (hasW6Lines)
             {
@@ -830,6 +831,8 @@ public static class InvRepo
             }
             if (hasLineNotes)
                 Add(cmd, "$notes", line.Notes);
+            if (hasMarkColor)
+                Add(cmd, "$mark", NormalizeMarkColor(line.MarkColor));
             Add(cmd, "$doc", docId);
             Add(cmd, "$no", line.LineNo);
             Add(cmd, "$mid", line.ItemId);
@@ -1141,6 +1144,8 @@ public static class InvRepo
             connection, tx, provider, "purchase_document_lines", "return_condition");
         var hasLineNotes = PartyLedger.ColumnExists(
             connection, tx, provider, "purchase_document_lines", "notes");
+        var hasMarkColor = PartyLedger.ColumnExists(
+            connection, tx, provider, "purchase_document_lines", "mark_color");
         var hasTaxProgram = PartyLedger.ColumnExists(
             connection, tx, provider, "purchase_documents", "tax_program_code");
         var w6Columns = hasW6Header
@@ -1189,11 +1194,11 @@ public static class InvRepo
                 INSERT INTO purchase_document_lines
                 (doc_id, line_no, item_id, item_code, description, unit, qty, unit_price,
                  discount_pct, tax_code, tax_rate, tax_calculation_mode, line_subtotal, line_tax, line_total, warehouse_id, warehouse_name
-                 {(hasW6Lines ? ", return_condition, return_reason_code" : string.Empty)}{(hasLineNotes ? ", notes" : string.Empty)})
+                 {(hasW6Lines ? ", return_condition, return_reason_code" : string.Empty)}{(hasLineNotes ? ", notes" : string.Empty)}{(hasMarkColor ? ", mark_color" : string.Empty)})
                 VALUES
                 ($doc, $no, $mid, $mcode, $desc, $unit, $qty, $price,
                  $disc, $tcode, $trate, $taxMode, $sub, $ltax, $ltot, $wh, $whname
-                 {(hasW6Lines ? ", $rcond, $rreason" : string.Empty)}{(hasLineNotes ? ", $notes" : string.Empty)});
+                 {(hasW6Lines ? ", $rcond, $rreason" : string.Empty)}{(hasLineNotes ? ", $notes" : string.Empty)}{(hasMarkColor ? ", $mark" : string.Empty)});
                 """;
             if (hasW6Lines)
             {
@@ -1201,6 +1206,7 @@ public static class InvRepo
                 Add(cmd, "$rreason", null);
             }
             if (hasLineNotes) Add(cmd, "$notes", line.Notes);
+            if (hasMarkColor) Add(cmd, "$mark", NormalizeMarkColor(line.MarkColor));
             Add(cmd, "$doc", docId);
             Add(cmd, "$no", line.LineNo);
             Add(cmd, "$mid", line.ItemId);
@@ -1988,6 +1994,14 @@ public static class InvRepo
         else if (kind == InvDocKind.SalesReturn)
             CommRepository.GenerateForReturnInTransactionAsync(
                 connection, tx, postProvider, docId, userId).GetAwaiter().GetResult();
+
+        // Customer price (Man 2026-12-24): a posted sales invoice /
+        // POS sale records the price this customer actually paid
+        // whenever it differs from the item/unit sale price; a
+        // sales return writes the compensating entry. Same
+        // transaction as the posting itself — never a side write.
+        if (kind is InvDocKind.SalesInvoice or InvDocKind.PosSale or InvDocKind.SalesReturn)
+            CustPriceHist.RecordPostedSalesDoc(connection, tx, postProvider, docId, userId);
 
         tx.Commit();
     }
@@ -3947,6 +3961,74 @@ public static class InvRepo
         transaction.Commit();
     }
 
+    /// <summary>The fixed audit-mark keys (migration 201); any
+    /// other value stores as unmarked, never as free text.</summary>
+    public static string? NormalizeMarkColor(string? value)
+    {
+        if (string.IsNullOrWhiteSpace(value))
+            return null;
+        var key = value.Trim().ToLowerInvariant();
+        return key is "yellow" or "green" or "red" or "blue"
+            or "orange" or "purple" ? key : null;
+    }
+
+    /// <summary>Writes an audit mark straight to a stored document
+    /// line (Man 2026-12-24). Marking is audit annotation, not a
+    /// document edit: it works on posted documents, changes no
+    /// amount/stock/GL, and records a Modified document event
+    /// naming the line and colour in the same transaction.
+    /// Returns false when the line/column does not exist yet
+    /// (unsaved draft, pre-201 database) so the caller keeps the
+    /// mark on the model for Save.</summary>
+    public static bool SetLineMark(InvDocKind kind, long docId, int lineNo,
+        string? color, string actor)
+    {
+        if (docId <= 0 || lineNo <= 0)
+            return false;
+        var cs = DatabaseRuntime.GetConnectionString();
+        if (string.IsNullOrWhiteSpace(cs))
+            return false;
+        var isSales = kind.IsSales();
+        var headerTable = isSales ? "sales_documents" : "purchase_documents";
+        var lineTable = isSales ? "sales_document_lines" : "purchase_document_lines";
+        var provider = DatabaseRuntime.IsPostgreSql() ? "PostgreSQL" : "SQLite";
+        using var connection = Open(cs);
+        using var tx = connection.BeginTransaction();
+        if (!PartyLedger.ColumnExists(connection, tx, provider, lineTable, "mark_color"))
+            return false;
+        string? docNo;
+        using (var header = connection.CreateCommand())
+        {
+            header.Transaction = tx;
+            header.CommandText = $"SELECT doc_no FROM {headerTable} WHERE doc_id=$id AND (company_id=$company OR company_id=$guid) AND is_deleted=0;";
+            Add(header, "$id", docId);
+            Add(header, "$company", Company);
+            Add(header, "$guid", ResolveCompanyGuidOrNull(connection, tx)?.ToString("D") ?? Company);
+            docNo = Convert.ToString(header.ExecuteScalar(), CultureInfo.InvariantCulture);
+            if (docNo == null)
+                return false;
+        }
+        int changed;
+        using (var cmd = connection.CreateCommand())
+        {
+            cmd.Transaction = tx;
+            cmd.CommandText = $"UPDATE {lineTable} SET mark_color=$mark WHERE doc_id=$id AND line_no=$line;";
+            Add(cmd, "$mark", NormalizeMarkColor(color));
+            Add(cmd, "$id", docId);
+            Add(cmd, "$line", lineNo);
+            changed = cmd.ExecuteNonQuery();
+        }
+        if (changed != 1)
+            return false;
+        DocEvents.Write(connection, tx, provider,
+            ResolveCompanyGuidOrNull(connection, tx)?.ToString("D") ?? Company,
+            isSales ? "SALES" : "PURCHASE", new InvDoc { Kind = kind }.KindCode,
+            docId, docNo, DocEventTypes.Modified, actor,
+            $"line_mark line={lineNo.ToString(CultureInfo.InvariantCulture)} color={NormalizeMarkColor(color) ?? "none"}");
+        tx.Commit();
+        return true;
+    }
+
     public static InvDoc? Load(long docId, InvDocKind kind)
     {
         DocSchema.Ensure();
@@ -3968,6 +4050,7 @@ public static class InvRepo
         var hasW6Header = PartyLedger.ColumnExists(connection, null, loadProvider, headerTable, "return_reason_code");
         var hasW6Lines = PartyLedger.ColumnExists(connection, null, loadProvider, lineTable, "return_condition");
         var hasLineNotes = PartyLedger.ColumnExists(connection, null, loadProvider, lineTable, "notes");
+        var hasMarkColor = PartyLedger.ColumnExists(connection, null, loadProvider, lineTable, "mark_color");
         // W5 (migration 102): export header fields, sales table only.
         var hasExportHeader = isSales && PartyLedger.ColumnExists(connection, null, loadProvider, headerTable, "is_export");
         var hasTaxProgram = PartyLedger.ColumnExists(connection, null, loadProvider, headerTable, "tax_program_code");
@@ -4083,7 +4166,7 @@ public static class InvRepo
             cmd.CommandText = $"""
                 SELECT line_no, item_id, item_code, description, unit, qty, unit_price,
                        discount_pct, tax_code, tax_rate, tax_calculation_mode, warehouse_id, warehouse_name
-                       {(hasW6Lines ? ", return_condition, return_reason_code" : string.Empty)}{(hasLineNotes ? ", notes" : string.Empty)}
+                       {(hasW6Lines ? ", return_condition, return_reason_code" : string.Empty)}{(hasLineNotes ? ", notes" : string.Empty)}{(hasMarkColor ? ", mark_color" : string.Empty)}
                 FROM {lineTable} WHERE doc_id=$id ORDER BY line_no;
                 """;
             Add(cmd, "$id", docId);
@@ -4115,6 +4198,11 @@ public static class InvRepo
                         : null,
                     Notes = hasLineNotes && reader.FieldCount > (hasW6Lines ? 15 : 13) && !reader.IsDBNull(hasW6Lines ? 15 : 13)
                         ? Convert.ToString(reader.GetValue(hasW6Lines ? 15 : 13), CultureInfo.InvariantCulture)
+                        : null,
+                    MarkColor = hasMarkColor
+                        ? NormalizeMarkColor(Convert.ToString(
+                            reader.GetValue(13 + (hasW6Lines ? 2 : 0) + (hasLineNotes ? 1 : 0)),
+                            CultureInfo.InvariantCulture))
                         : null,
                 });
             }

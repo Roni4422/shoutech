@@ -122,11 +122,11 @@ public sealed class PosLayoutT
     [Fact]
     public void SearchWindowsShowBalanceAndPrice()
     {
-        // Item partial search: live stock balance + retail price.
+        // Item partial search: live stock balance + sale price.
         var ser = Read("app", "Views", "SerWin.xaml.cs");
         Assert.Contains("StockBalanceMap", ser);
         Assert.Contains("\"Balance\"", ser);
-        Assert.Contains("PriceRetail", ser);
+        Assert.Contains("PriceList", ser);
         // Customer partial search: ledger balance + points + price tier.
         var party = Read("app", "Views", "PtySrW.cs");
         Assert.Contains("PartyBalanceMap", party);

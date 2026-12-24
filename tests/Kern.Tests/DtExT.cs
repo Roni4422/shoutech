@@ -360,13 +360,13 @@ public class DataExchangeStep10Tests : IDisposable
         var headers = new[]
         {
             "item_id", "code", "name", "item_type", "class_code", "brand",
-            "unit1", "unit1_factor", "unit1_barcode", "unit1_usage",
-            "price_retail", "Price Currency", "Qty On Hand",
+            "unit1", "unit1_factor", "unit1_barcode",
+            "price_list", "Price Currency", "Qty On Hand",
             "Description", "allow_sale"
         };
         object?[] Row(long id, string code, string name, object cls) =>
             [id, code, name, "Stock", cls, "Lenovo", "PCS", 1L,
-             "628200010001", "Sale", 2430m, "KWD", 0L, name, true];
+             "628200010001", 2430m, "KWD", 0L, name, true];
         var xlsx = WriteWorkbook(db.Root, headers,
         [
             Row(101, "10001", "Laptop Lenovo C230", 1L),

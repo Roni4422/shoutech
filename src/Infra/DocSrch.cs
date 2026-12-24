@@ -8,6 +8,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.Data.Sqlite;
 using Npgsql;
+using ShouTech.Domain;
 
 namespace ShouTech.Infrastructure;
 
@@ -604,43 +605,7 @@ public sealed class DocSearchService
     /// Arabic-Indic digits folded to Western digits, so a query typed
     /// with Arabic-Indic digits matches a document numbered with the
     /// same Western digits and vice versa.</summary>
-    public static string Normalize(string? value)
-    {
-        if (string.IsNullOrWhiteSpace(value))
-            return string.Empty;
-        var source = value.Trim().Normalize(NormalizationForm.FormD);
-        var result = new StringBuilder(source.Length);
-        var pendingSpace = false;
-        foreach (var ch in source)
-        {
-            var unicodeClass = CharUnicodeInfo.GetUnicodeCategory(ch);
-            if (unicodeClass is UnicodeCategory.NonSpacingMark
-                or UnicodeCategory.SpacingCombiningMark
-                or UnicodeCategory.EnclosingMark
-                || ch == '\u0640')
-                continue;
-            var normalized = ch switch
-            {
-                '\u0622' or '\u0623' or '\u0625' or '\u0671' => '\u0627',
-                '\u0649' => '\u064A',
-                >= '\u0660' and <= '\u0669' => (char)('0' + (ch - '\u0660')),
-                >= '\u06F0' and <= '\u06F9' => (char)('0' + (ch - '\u06F0')),
-                _ => char.ToLowerInvariant(ch)
-            };
-            if (char.IsWhiteSpace(normalized))
-            {
-                pendingSpace = result.Length > 0;
-                continue;
-            }
-            if (pendingSpace)
-            {
-                result.Append(' ');
-                pendingSpace = false;
-            }
-            result.Append(normalized);
-        }
-        return result.ToString().Normalize(NormalizationForm.FormC);
-    }
+    public static string Normalize(string? value) => SrchTok.Normalize(value);
 
     /// <summary>Western digits only in displayed numbers
     /// (program-wide rule): Arabic-Indic digits become 1234567890.</summary>
@@ -668,11 +633,9 @@ public sealed class DocSearchService
             rows.AddRange(candidates.Select(c => c.Row));
             return;
         }
-        var tokens = query.Split(' ', StringSplitOptions.RemoveEmptyEntries);
         foreach (var (row, haystack) in candidates)
         {
-            var normalized = Normalize(haystack);
-            if (tokens.All(t => normalized.Contains(t, StringComparison.Ordinal)))
+            if (SrchTok.MatchScore(haystack, query) > 0)
                 rows.Add(row);
         }
     }

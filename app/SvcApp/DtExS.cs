@@ -11,6 +11,7 @@ using Npgsql;
 using ShouTech.App;
 using ShouTech.App.Configuration;
 using ShouTech.App.Reporting;
+using ShouTech.App.Views;
 
 using ShouTech.Domain;
 namespace ShouTech.App.Services;
@@ -305,10 +306,10 @@ public static class DataExportSvc
         "brand", "model", "color", "size_spec", "manufacturer", "origin_country", "source",
         "alt_code", "gtin", "supplier_code", "abc_class", "status", "is_stocked", "is_purchased",
         "is_sold", "is_produced", "is_service", "notes",
-        "default_unit", "purchase_unit", "sales_unit", "cost_method", "cost", "price_retail",
-        "price_wholesale", "price_special", "price_min", "price_list", "price_export",
-        "price_distributor", "price_online", "price_cost", "price_work",
-        "price_supplier", "price_approved", "price_currency", "allow_invoice_disc",
+        // Price types only (Man 2026-12-24).
+        "default_unit", "purchase_unit", "sales_unit", "cost_method", "cost",
+        "price_wholesale", "price_special", "price_list",
+        "price_cost", "price_currency", "allow_invoice_disc",
         "price_includes_tax", "qty_on_hand", "min_qty", "max_qty", "reorder_qty", "safety_stock",
         "default_warehouse", "shelf_bin", "lead_time_days", "has_expiry", "shelf_life_days",
         "has_serial", "has_batch", "is_taxable", "tax_rate", "tax_code", "acc_inventory",
@@ -562,12 +563,14 @@ public static class DataExportSvc
     }
 
     /// <summary>Dynamic unlimited-unit export fields:
-    /// unit{n}, unit{n}_factor, unit{n}_barcode, unit{n}_usage,
-    /// unit{n}_price_sale for any n (English headers; all-empty
-    /// columns are omitted by the generic pass below).</summary>
+    /// unit{n}, unit{n}_factor, unit{n}_barcode,
+    /// unit{n}_default_use (the basic-unit marker, Man
+    /// 2026-12-24), unit{n}_price_sale for any n (English
+    /// headers; all-empty columns are omitted by the generic
+    /// pass below).</summary>
     internal static bool IsDynamicUnitField(string field)
         => Regex.IsMatch(field,
-            @"^unit[1-9][0-9]*(_factor|_barcode|_usage|_price_sale|_price_purchase|_price_half_wholesale|_price_wholesale|_price_customer|_price_retail)?$",
+            @"^unit[1-9][0-9]*(_factor|_barcode|_default_use|_price_sale|_price_purchase|_price_half_wholesale|_price_wholesale|_price_special|_price_cost)?$",
             RegexOptions.IgnoreCase);
 
     private static (RptCol[] Columns, List<IReadOnlyDictionary<string, object?>> Rows)
@@ -629,7 +632,7 @@ public static class DataExportSvc
                         ["UnitName"] = name,
                         ["Factor"] = Cell(row, $"unit{n}_factor"),
                         ["Barcode"] = Cell(row, $"unit{n}_barcode"),
-                        ["Usage"] = Cell(row, $"unit{n}_usage")
+                        ["DefaultUse"] = Cell(row, $"unit{n}_default_use"),
                     });
                 }
             return units;
@@ -642,19 +645,19 @@ public static class DataExportSvc
             dynamicFields.Add(($"unit{n}", RptColType.Text, "UnitName"));
             dynamicFields.Add(($"unit{n}_factor", RptColType.FractionalNumber, "Factor"));
             dynamicFields.Add(($"unit{n}_barcode", RptColType.Text, "Barcode"));
-            dynamicFields.Add(($"unit{n}_usage", RptColType.Text, "Usage"));
+            dynamicFields.Add(($"unit{n}_default_use", RptColType.Text, "DefaultUse"));
             dynamicFields.Add(($"unit{n}_price_sale", RptColType.Money, "PriceSale"));
             dynamicFields.Add(($"unit{n}_price_purchase", RptColType.Money, "PricePurchase"));
             dynamicFields.Add(($"unit{n}_price_half_wholesale", RptColType.Money, "PriceHalfWholesale"));
-            dynamicFields.Add(($"unit{n}_price_customer", RptColType.Money, "PriceCustomer"));
             dynamicFields.Add(($"unit{n}_price_wholesale", RptColType.Money, "PriceWholesale"));
-            dynamicFields.Add(($"unit{n}_price_retail", RptColType.Money, "PriceRetail"));
+            dynamicFields.Add(($"unit{n}_price_special", RptColType.Money, "PriceSpecial"));
+            dynamicFields.Add(($"unit{n}_price_cost", RptColType.Money, "PriceCost"));
         }
 
         var kept = columns
             .Where(c => !c.HeaderTextKey.Equals("units_json", StringComparison.OrdinalIgnoreCase) &&
                         !Regex.IsMatch(c.HeaderTextKey,
-                            @"^unit[1-5](_factor|_barcode|_usage)?$",
+                            @"^unit[1-5](_factor|_barcode|_default_use)?$",
                             RegexOptions.IgnoreCase))
             .ToList();
         var insertAt = kept.FindIndex(c =>
@@ -681,10 +684,23 @@ public static class DataExportSvc
                 copy[column.Key] = row.TryGetValue(column.Key, out var v) ? v : null;
             for (var i = 0; i < dynamicFields.Count; i++)
             {
-                var unitIndex = i / 10;
-                copy[dynamicKeys[i]] = unitIndex < parsed[rowIndex].Count
+                var unitIndex = i / 11;
+                var cell = unitIndex < parsed[rowIndex].Count
                     ? parsed[rowIndex][unitIndex].GetValueOrDefault(dynamicFields[i].JsonKey)
                     : null;
+                // Marker values travel in English; "Both" is
+                // written out so the sheet reads plainly, and
+                // import normalizes it back to the stored key.
+                if (dynamicFields[i].JsonKey == "DefaultUse"
+                    && cell is string marker)
+                    cell = MatUnitRow.NormalizeDefaultUse(marker) switch
+                    {
+                        "Sale" => "Sale",
+                        "Purchase" => "Purchase",
+                        "Both" => "Sale and Purchase",
+                        _ => null
+                    };
+                copy[dynamicKeys[i]] = cell;
             }
             return (IReadOnlyDictionary<string, object?>)copy;
         }).ToList();
@@ -714,7 +730,7 @@ public static class DataExportSvc
         // drops them and emits dynamic unit1..unitN (N = max units
         // among exported items, never a fixed five).
         for (var n = 1; n <= 5; n++)
-            foreach (var suffix in new[] { "", "_factor", "_barcode", "_usage" })
+            foreach (var suffix in new[] { "", "_factor", "_barcode", "_default_use" })
                 if (available.Contains($"unit{n}{suffix}"))
                     fields.Add($"unit{n}{suffix}");
         return fields;
@@ -1695,13 +1711,14 @@ public static class DataExportSvc
                 ["UnitName"] = name,
                 ["Factor"] = Number($"unit{n}_factor"),
                 ["Barcode"] = Text($"unit{n}_barcode"),
-                ["Usage"] = Text($"unit{n}_usage"),
+                ["DefaultUse"] = MatUnitRow.NormalizeDefaultUse(
+                    Text($"unit{n}_default_use")),
                 ["PriceSale"] = Number($"unit{n}_price_sale"),
                 ["PricePurchase"] = Number($"unit{n}_price_purchase"),
                 ["PriceHalfWholesale"] = Number($"unit{n}_price_half_wholesale"),
-                ["PriceCustomer"] = Number($"unit{n}_price_customer"),
                 ["PriceWholesale"] = Number($"unit{n}_price_wholesale"),
-                ["PriceRetail"] = Number($"unit{n}_price_retail")
+                ["PriceSpecial"] = Number($"unit{n}_price_special"),
+                ["PriceCost"] = Number($"unit{n}_price_cost"),
             });
         }
         if (units.Count > 0)
@@ -1713,7 +1730,7 @@ public static class DataExportSvc
                 values[$"unit{n}"] = unit?["UnitName"] ?? string.Empty;
                 values[$"unit{n}_factor"] = unit?["Factor"] ?? 0m;
                 values[$"unit{n}_barcode"] = unit?["Barcode"];
-                values[$"unit{n}_usage"] = unit?["Usage"] ?? string.Empty;
+                values[$"unit{n}_default_use"] = unit?["DefaultUse"] ?? string.Empty;
             }
         }
         foreach (var field in unitFields)
@@ -1721,8 +1738,9 @@ public static class DataExportSvc
             var n = int.Parse(
                 Regex.Match(field, @"^unit([0-9]+)", RegexOptions.IgnoreCase).Groups[1].Value,
                 CultureInfo.InvariantCulture);
-            // Legacy columns unit1-5 (+usage) stay; everything
-            // beyond, and per-unit prices, live only in units_json.
+            // Legacy columns unit1-5 stay (name, factor,
+            // barcode, basic-unit marker); everything beyond,
+            // and per-unit prices, live only in units_json.
             if (n > 5 || field.Contains("_price_", StringComparison.OrdinalIgnoreCase))
                 values.Remove(field);
         }
@@ -2310,20 +2328,20 @@ public static class DataExportSvc
         {
             var compact = Compact(header);
             var unitMatch = Regex.Match(compact,
-                @"^unit([1-9][0-9]*)(factor|barcode|usage|pricesale|pricepurchase|pricehalfwholesale|pricewholesale|pricecustomer|priceretail)?$");
+                @"^unit([1-9][0-9]*)(factor|barcode|defaultuse|pricesale|pricepurchase|pricehalfwholesale|pricewholesale|pricespecial|pricedistributor|pricecost|pricesupplier|priceretail)?$");
             if (unitMatch.Success)
             {
                 var suffix = unitMatch.Groups[2].Value switch
                 {
                     "factor" => "_factor",
                     "barcode" => "_barcode",
-                    "usage" => "_usage",
+                    "defaultuse" => "_default_use",
                     "pricesale" => "_price_sale",
                     "pricepurchase" => "_price_purchase",
                     "pricehalfwholesale" => "_price_half_wholesale",
-                    "pricecustomer" => "_price_customer",
                     "pricewholesale" => "_price_wholesale",
-                    "priceretail" => "_price_retail",
+                    "pricespecial" => "_price_special",
+                    "pricecost" => "_price_cost",
                     _ => string.Empty
                 };
                 return $"unit{unitMatch.Groups[1].Value}{suffix}";
