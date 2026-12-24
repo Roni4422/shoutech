@@ -329,7 +329,10 @@ public static class ClsSrv
             referenceNumber: closingReference,
             currencyCode: currencyCode,
             exchangeRate: 1m,
-            documentNumber: null).ConfigureAwait(false);
+            documentNumber: null,
+            classificationRequest: new AccountingClassificationRequest(
+                AccountingSourceKind.JournalVoucher,
+                AccountingTransactionNature.Adjustment)).ConfigureAwait(false);
 
         await journalService.PostAsync(entryId, userId.Trim(), cancellationToken).ConfigureAwait(false);
 
