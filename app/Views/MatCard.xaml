@@ -1479,18 +1479,6 @@
 
 
                                     <DataGridTextColumn
-                                        Binding="{Binding PriceDistributor, UpdateSourceTrigger=PropertyChanged, ConverterCulture=en-US}"
-                                        Width="110"
-                                        ElementStyle="{StaticResource UnitNumberTextStyle}"
-                                        EditingElementStyle="{StaticResource UnitNumberEditStyle}">
-                                        <DataGridTextColumn.Header>
-                                            <TextBlock Text="Distributor"
-                                                       loc:LocProps.Key="MatCard.GridDistributor"/>
-                                        </DataGridTextColumn.Header>
-                                    </DataGridTextColumn>
-
-
-                                    <DataGridTextColumn
                                         Binding="{Binding PriceCost, UpdateSourceTrigger=PropertyChanged, ConverterCulture=en-US}"
                                         Width="95"
                                         ElementStyle="{StaticResource UnitNumberTextStyle}"
@@ -1498,18 +1486,6 @@
                                         <DataGridTextColumn.Header>
                                             <TextBlock Text="Cost"
                                                        loc:LocProps.Key="MatCard.GridCostPrice"/>
-                                        </DataGridTextColumn.Header>
-                                    </DataGridTextColumn>
-
-
-                                    <DataGridTextColumn
-                                        Binding="{Binding PriceSupplier, UpdateSourceTrigger=PropertyChanged, ConverterCulture=en-US}"
-                                        Width="100"
-                                        ElementStyle="{StaticResource UnitNumberTextStyle}"
-                                        EditingElementStyle="{StaticResource UnitNumberEditStyle}">
-                                        <DataGridTextColumn.Header>
-                                            <TextBlock Text="Supplier"
-                                                       loc:LocProps.Key="MatCard.GridSupplierPrice"/>
                                         </DataGridTextColumn.Header>
                                     </DataGridTextColumn>
 

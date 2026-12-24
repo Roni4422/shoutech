@@ -70,6 +70,9 @@ public abstract class RptBase : BaseWin
     private readonly Button _print = new();
     private readonly Button _search = new();
     private readonly Button _close = new();
+    private readonly Button _options = new();
+    private bool _showTotals = true;
+    private bool _previewAfterRun;
     private readonly Border _filterHost = new();
     private readonly TabControl _tabs = new();
     private readonly TabItem _reportTab = new();
@@ -142,6 +145,14 @@ public abstract class RptBase : BaseWin
     /// catalogue on open (that eager load froze the program).
     /// Refresh then re-queries the current request only.</summary>
     protected virtual bool LoadOnOpen => true;
+
+    /// <summary>Al-Ameen pattern (Man 2026-12-24): requesting a
+    /// report first opens its options window with many options;
+    /// OK runs the report per those options, Cancel closes the
+    /// request. Central for every RptBase report; the Options
+    /// button reopens it. Search windows (LoadOnOpen=false) and
+    /// preset drill-throughs may opt out.</summary>
+    protected virtual bool ShowOptionsOnOpen => true;
 
     /// <summary>Whether Enter/F9 in a item filter opens the
     /// item picker window. Search windows whose table IS
@@ -242,10 +253,19 @@ public abstract class RptBase : BaseWin
         BuildLayout();
         Loaded += async (_, _) =>
         {
-            if (LoadOnOpen)
-                await RefreshAsync();
-            else
+            if (!LoadOnOpen)
+            {
                 InitializeEmpty();
+                return;
+            }
+            if (ShowOptionsOnOpen && !await ShowReportOptionsAsync(firstRequest: true))
+            {
+                Close();
+                return;
+            }
+            await RefreshAsync();
+            if (_previewAfterRun)
+                OnPreviewClick(this, new RoutedEventArgs());
         };
     }
 
@@ -302,6 +322,18 @@ public abstract class RptBase : BaseWin
         _search.Click += (_, _) => OpenGridSearch();
         _close.MinWidth = ShouTech.App.Services.VisuId.ButtonMinWidth;
         _close.Margin = new Thickness(8, 0, 0, 0);
+        _options.MinWidth = ShouTech.App.Services.VisuId.ButtonMinWidth;
+        _options.Margin = new Thickness(8, 0, 0, 0);
+        _options.Tag = "Reports.Options";
+        _options.Click += async (_, _) =>
+        {
+            if (await ShowReportOptionsAsync(firstRequest: false))
+            {
+                await RefreshAsync();
+                if (_previewAfterRun)
+                    OnPreviewClick(this, new RoutedEventArgs());
+            }
+        };
         _close.Tag = "Common.Close";
         _close.IsCancel = true;
         _close.Click += (_, _) => Close();
@@ -310,7 +342,7 @@ public abstract class RptBase : BaseWin
         _export.Tag = "Common.Export";
         _print.Tag = "Common.Print";
         _refresh.IsDefault = true;
-        foreach (var button in new[] { _refresh, _preview, _columns, _export, _print, _search, _close })
+        foreach (var button in new[] { _refresh, _preview, _columns, _export, _print, _search, _options, _close })
             button.SetResourceReference(StyleProperty, "VisuButtonStyle");
         foreach (var action in BuildExtraActions())
         {
@@ -349,6 +381,7 @@ public abstract class RptBase : BaseWin
         toolbar.Children.Add(_export);
         toolbar.Children.Add(_print);
         toolbar.Children.Add(_search);
+        toolbar.Children.Add(_options);
         toolbar.Children.Add(_close);
         Grid.SetRow(heading, 0);
         _root.Children.Add(heading);
@@ -818,6 +851,97 @@ public abstract class RptBase : BaseWin
     {
         _tabs.SelectedItem = _reportTab;
         GridSearchBehavior.OpenSearch(_grid);
+    }
+
+    /// <summary>Central report parameter dialog (Al-Ameen
+    /// pattern, Man 2026-12-24): the report's own options
+    /// (dates, warehouse, class, party, currency, checks...)
+    /// plus common output options; OK runs per the options.</summary>
+    private async Task<bool> ShowReportOptionsAsync(bool firstRequest)
+    {
+        try
+        {
+            await PrepareFiltersAsync(CancellationToken.None);
+            _def ??= BuildDefinition();
+            if (_filterControls.Count == 0 && _def.Filters.Count > 0)
+                BuildFilters();
+            var totals = new CheckBox
+            {
+                Content = T("Reports.ShowTotals"),
+                IsChecked = _showTotals,
+                Margin = new Thickness(0, 8, 0, 0)
+            };
+            var preview = new CheckBox
+            {
+                Content = T("Reports.PreviewAfter"),
+                IsChecked = _previewAfterRun,
+                Margin = new Thickness(0, 4, 0, 0)
+            };
+            var ok = new Button
+            {
+                Content = T("Reports.Run"),
+                IsDefault = true,
+                MinWidth = ShouTech.App.Services.VisuId.ButtonMinWidth,
+                Margin = new Thickness(8, 0, 0, 0)
+            };
+            var cancel = new Button
+            {
+                Content = T("Common.Cancel"),
+                IsCancel = true,
+                MinWidth = ShouTech.App.Services.VisuId.ButtonMinWidth,
+                Margin = new Thickness(8, 0, 0, 0)
+            };
+            ok.SetResourceReference(StyleProperty, "VisuButtonStyle");
+            cancel.SetResourceReference(StyleProperty, "VisuButtonStyle");
+            var buttons = new StackPanel
+            {
+                Orientation = Orientation.Horizontal,
+                HorizontalAlignment = HorizontalAlignment.Right,
+                Margin = new Thickness(0, 12, 0, 0)
+            };
+            buttons.Children.Add(ok);
+            buttons.Children.Add(cancel);
+            // Host the report's real filter controls in the dialog,
+            // then return them to the window: one set of fields,
+            // values identical in dialog and report.
+            _root.Children.Remove(_filterHost);
+            var body = new StackPanel { Margin = new Thickness(12) };
+            if (_def.Filters.Count > 0)
+                body.Children.Add(_filterHost);
+            body.Children.Add(totals);
+            body.Children.Add(preview);
+            body.Children.Add(buttons);
+            var dialog = new Window
+            {
+                Title = T("Reports.Options") + " - " + Title,
+                Owner = this,
+                Width = 760,
+                SizeToContent = SizeToContent.Height,
+                MaxHeight = 720,
+                WindowStartupLocation = WindowStartupLocation.CenterOwner,
+                FlowDirection = FlowDirection,
+                Content = new ScrollViewer { Content = body }
+            };
+            ok.Click += (_, _) => dialog.DialogResult = true;
+            var accepted = dialog.ShowDialog() == true;
+            body.Children.Remove(_filterHost);
+            Grid.SetRow(_filterHost, 1);
+            _root.Children.Add(_filterHost);
+            if (accepted)
+            {
+                _showTotals = totals.IsChecked == true;
+                _previewAfterRun = preview.IsChecked == true;
+            }
+            return accepted;
+        }
+        catch (Exception exOptions)
+        {
+            if (exOptions is not ShouTech.Domain.AppError)
+                AppHost.Errors.Report(ErrorCodes.WindowOperationFailed,
+                    exOptions, "RptBase.ShowReportOptions");
+            ShowError("Report.LoadFailed", exOptions);
+            return !firstRequest;
+        }
     }
 
     /// <summary>Opens a search window empty (LoadOnOpen = false):
@@ -1414,7 +1538,7 @@ public abstract class RptBase : BaseWin
         }
 
         _totals.Text = string.Join("    |    ", parts);
-        _totalsBar.Visibility = parts.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+        _totalsBar.Visibility = _showTotals && parts.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
     }
 
     private void UpdateStatus()

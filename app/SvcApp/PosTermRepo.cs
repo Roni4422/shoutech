@@ -435,11 +435,11 @@ public static class PosTermRepo
             ORDER BY price_level;
             """;
         Add(command, "@company", company);
-        // Nine price types only (Man 2026-12-24): legacy
+        // Price types only (Man 2026-12-24): legacy
         // price-list levels outside them are never offered again.
         var essential = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
-            { "Sale", "HalfWholesale", "Wholesale", "Special", "Distributor", "Purchase" };
-        var result = new List<string> { "Sale", "HalfWholesale", "Wholesale", "Special", "Distributor" };
+            { "Sale", "HalfWholesale", "Wholesale", "Special", "Purchase" };
+        var result = new List<string> { "Sale", "HalfWholesale", "Wholesale", "Special" };
         using var reader = command.ExecuteReader();
         while (reader.Read())
         {

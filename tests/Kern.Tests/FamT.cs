@@ -42,6 +42,80 @@ public sealed class FamT
     }
 
     [Fact]
+    public void RowsOneZebraTint_OnlyClickedSelectionHighlighted()
+    {
+        // Man 2026-12-24: rows one color with white (white + one
+        // central tint) program-wide; only the row the user
+        // selects by mouse click is highlighted, distinct from
+        // the zebra. Hover/keyboard focus do not paint rows.
+        var root = FindRepoRoot();
+        var baseWin = File.ReadAllText(Path.Combine(root, "app", "Views", "BaseWin.cs"));
+        Assert.Contains("one zebra tint program-wide", baseWin);
+        Assert.DoesNotContain("Resources[\"TableAlternateRowBrush\"] = tint", baseWin);
+        var theme = File.ReadAllText(Path.Combine(root, "app", "Themes", "VisuId.xaml"));
+        var start = theme.IndexOf("VisuDataGridRowStyle", StringComparison.Ordinal);
+        var rowStyle = theme.Substring(start, 1600);
+        Assert.Contains("AlternationIndex", rowStyle);
+        Assert.Contains("TableAlternateRowBrush", rowStyle);
+        Assert.Contains("IsSelected", rowStyle);
+        Assert.Contains("TableSelectedBrush", rowStyle);
+        Assert.DoesNotContain("IsMouseOver", rowStyle);
+        Assert.DoesNotContain("IsKeyboardFocusWithin", rowStyle);
+    }
+
+    [Fact]
+    public void DocumentTypesHaveDistinctSemanticTableTints()
+    {
+        var root = FindRepoRoot();
+        var theme = File.ReadAllText(Path.Combine(root, "app", "Themes", "VisuId.xaml"));
+        foreach (var key in new[]
+                 {
+                     "DocSaleRowBrush", "DocPurchaseRowBrush",
+                     "DocSalesReturnRowBrush", "DocPurchaseReturnRowBrush",
+                     "DocVoucherRowBrush", "DocJournalRowBrush",
+                     "DocChequeRowBrush", "DocStockRowBrush"
+                 })
+            Assert.Contains(key, theme);
+        var engine = File.ReadAllText(Path.Combine(root, "app", "SvcApp", "GridEngine.cs"));
+        Assert.Contains("DocumentTintKey", engine);
+        var invoice = File.ReadAllText(Path.Combine(root, "app", "Views", "InvoiceWin.cs"));
+        Assert.Contains("ApplyDocumentTint(_grid, _doc.Kind.ToString())", invoice);
+    }
+
+    [Fact]
+    public void PrintPathsScaleToPrintableAreaAndBindLabelData()
+    {
+        // Man 2026-12-24: invoice print failed, barcode label
+        // blank. Guards: print scales to printable area, never
+        // reparents live content, invoice page carries explicit
+        // size, barcode viewbox scales uniform, empty caller
+        // values cannot blank label name/code/barcode.
+        var root = FindRepoRoot();
+        var print = File.ReadAllText(Path.Combine(root, "app", "SvcApp", "PrintSetSvc.cs"));
+        Assert.Contains("PrintableAreaWidth", print);
+        Assert.Contains("VisualBrush", print);
+        Assert.Contains("Stretch.Uniform", print);
+        var inv = File.ReadAllText(Path.Combine(root, "app", "SvcApp", "InvPrn.cs"));
+        Assert.Contains("new DocumentPage(_page, PageSize", inv);
+        var label = File.ReadAllText(Path.Combine(root, "app", "Rptng", "LabelDesignRenderer.cs"));
+        Assert.Contains("Stretch = Stretch.Uniform", label);
+        Assert.DoesNotContain("Stretch = Stretch.None", label);
+        var code = File.ReadAllText(Path.Combine(root, "app", "Code128.cs"));
+        Assert.Contains("data[\"BARCODE\"] = code", code);
+    }
+
+    [Fact]
+    public void ReportRequestOpensOptionsDialogFirst()
+    {
+        var root = FindRepoRoot();
+        var rpt = File.ReadAllText(Path.Combine(root, "app", "Views", "RptBase.cs"));
+        Assert.Contains("ShowReportOptionsAsync(firstRequest: true)", rpt);
+        Assert.Contains("Reports.ShowTotals", rpt);
+        Assert.Contains("Reports.PreviewAfter", rpt);
+        Assert.Contains("_options.Tag = \"Reports.Options\"", rpt);
+    }
+
+    [Fact]
     public void VoucherWindowsDeclareEssentialActions()
     {
         var root = FindRepoRoot();
@@ -326,12 +400,10 @@ public sealed class FamT
     {
         var root = FindRepoRoot();
         var invoice = File.ReadAllText(Path.Combine(root, "app", "Views", "InvoiceWin.cs"));
-        // The nine price types only (Man 2026-12-24), in
-        // dropdown and right-mouse; work/approved/retail are
-        // deleted kinds and must not reappear.
-        foreach (var level in new[] { "Sale", "HalfWholesale", "Wholesale",
-                     "Special", "Distributor", "Average", "Purchase",
-                     "Cost", "Supplier", "LastPurchase" })
+        // Every price kind Man named, in dropdown and right-mouse.
+        foreach (var level in new[] { "Sale", "Purchase", "Cost",
+                     "AverageSale", "LastCustomerSale",
+                     "LastSupplierPurchase" })
             Assert.Contains($"new(\"{level}\"", invoice);
         foreach (var level in new[] { "Work", "Approved", "Retail" })
             Assert.DoesNotContain($"new(\"{level}\"", invoice);
@@ -349,23 +421,25 @@ public sealed class FamT
         var pricing = File.ReadAllText(Path.Combine(root, "src", "Infra", "SalesPricing.cs"));
         Assert.Contains("avg_cost", pricing);
         Assert.Contains("standard_cost", pricing);
-        // Nine price types only (Man 2026-12-24): sale, purchase,
-        // cost, half-wholesale, wholesale, special, distributor,
-        // supplier, average. Retail/work/export/online/minimum/
+        // Price types only (Man 2026-12-24): sale, purchase,
+        // cost, half-wholesale, wholesale, special, average,
+        // last sale to customer, last purchase from supplier. Retail/work/export/online/minimum/
         // approved are deleted from resolver, card and database.
         Assert.Contains("price_cost", pricing);
-        Assert.Contains("price_supplier", pricing);
+        Assert.Contains("LastCustomerSale", pricing);
+        Assert.Contains("LastSupplierPurchase", pricing);
         foreach (var column in new[] { "price_retail", "price_work",
                      "price_export", "price_online", "price_min",
-                     "price_approved" })
+                     "price_approved", "price_distributor",
+                     "price_supplier" })
             Assert.DoesNotContain(column, pricing);
         var matCardXaml = File.ReadAllText(Path.Combine(root, "app", "Views", "MatCard.xaml"));
         foreach (var prop in new[] { "PriceSale", "PricePurchase", "PriceCost",
-                     "PriceHalfWholesale", "PriceWholesale", "PriceSpecial",
-                     "PriceDistributor", "PriceSupplier" })
+                     "PriceHalfWholesale", "PriceWholesale", "PriceSpecial" })
             Assert.Contains("Binding " + prop, matCardXaml);
         foreach (var prop in new[] { "PriceRetail", "PriceWork",
-                     "PriceExport", "PriceOnline", "PriceMin", "PriceApproved" })
+                     "PriceExport", "PriceOnline", "PriceMin", "PriceApproved",
+                     "PriceDistributor", "PriceSupplier" })
             Assert.DoesNotContain("Binding " + prop, matCardXaml);
     }
 

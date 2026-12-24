@@ -1824,7 +1824,7 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
             _grid.SetResourceReference(DataGrid.RowStyleProperty, "VisuDataGridRowStyle");
             _grid.SetResourceReference(DataGrid.CellStyleProperty, "VisuDataGridCellStyle");
             _grid.SetResourceReference(DataGrid.RowBackgroundProperty, "TableSurfaceBrush");
-            _grid.SetResourceReference(DataGrid.AlternatingRowBackgroundProperty, "TableAlternateRowBrush");
+            _grid.SetResourceReference(DataGrid.AlternatingRowBackgroundProperty, GridEngine.DocumentTintKey(_doc.Kind.ToString()));
         }
         catch (Exception exL546)
         {
@@ -1837,7 +1837,7 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
 
         // Shared grid policy: virtualization, row numbering, keyboard/context
         // behavior and the window's table palette.
-        GridEngine.ApplyStandard(_grid, "TableSurfaceBrush", "TableAlternateRowBrush");
+        GridEngine.ApplyDocumentTint(_grid, _doc.Kind.ToString());
 
         _grid.ItemsSource = _lines;
         _grid.Columns.Clear();
@@ -1973,9 +1973,9 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
 
     private List<InvoicePriceOption> InvoicePriceOptions()
     {
-        // Nine price types only (Man 2026-12-24): sale, purchase,
-        // cost, half-wholesale, wholesale, special, distributor,
-        // supplier, average — plus history-derived customer and
+        // Price types only (Man 2026-12-24): sale, purchase,
+        // cost, half-wholesale, wholesale, special, average,
+        // last sale to customer, last purchase from supplier — plus history-derived customer and
         // last-purchase options. Retail/work/export/online/
         // minimum/approved are deleted everywhere.
         var options = new List<InvoicePriceOption>
@@ -1984,12 +1984,11 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
             new("HalfWholesale", "Invoice.PriceHalfWholesale", "Half-wholesale price"),
             new("Wholesale", "Invoice.PriceWholesale", "Wholesale price"),
             new("Special", "Invoice.PriceSpecial", "Special price"),
-            new("Distributor", "Invoice.PriceDistributor", "Distributor price"),
-            new("Average", "Invoice.PriceAverage", "Average price"),
+            new("AverageSale", "Invoice.PriceAverageSale", "Average sale price"),
             new("Purchase", "Invoice.PricePurchase", "Purchase price"),
             new("Cost", "Invoice.PriceCost", "Cost price"),
-            new("Supplier", "Invoice.PriceSupplier", "Supplier price"),
-            new("LastPurchase", "Invoice.PriceLastPurchase", "Last purchase price")
+            new("LastCustomerSale", "Invoice.PriceLastCustomerSale", "Last sale to customer"),
+            new("LastSupplierPurchase", "Invoice.PriceLastSupplierPurchase", "Last purchase from supplier")
         };
         if (_doc.IsSalesSide)
             options.Insert(6, new InvoicePriceOption("Customer", "Invoice.PriceCustomer", "Customer price"));
@@ -2617,7 +2616,7 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
     private decimal FindUnitPrice(MatRepo.MatRec item, string unit, MatUnitRow? unitRow = null)
     {
         var levels = _doc.IsSalesSide
-            ? new[] { "Customer", "Sale", "HalfWholesale", "Wholesale", "Special", "Distributor" }
+            ? new[] { "Customer", "Sale", "HalfWholesale", "Wholesale", "Special" }
             : new[] { "Purchase", "LastPurchase" };
         var candidates = item.PriceLines
             .Where(item => item.Price > 0
@@ -2646,8 +2645,7 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
             unitRow.PriceSale,
             unitRow.PriceHalfWholesale,
             unitRow.PriceWholesale,
-            unitRow.PriceSpecial,
-            unitRow.PriceDistributor
+            unitRow.PriceSpecial
         })
         {
             if (price is > 0m)

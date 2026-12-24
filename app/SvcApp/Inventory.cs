@@ -749,13 +749,9 @@ internal static class MatRepo
         public decimal PriceWholesale { get; set; }
         public decimal PriceSpecial { get; set; }
         public decimal PriceList { get; set; }
-        public decimal PriceDistributor { get; set; }
-        // Migration 188: the invoice dropdown's cost/work/supplier/
-        // approved kinds as real card fields (unit 1 mirror; other
-        // units carry theirs in UnitsJson). Zero = not set, the
-        // resolver falls back to the legacy mapping.
+        // Cost is a real card field (unit 1 mirror; other units
+        // carry theirs in UnitsJson). Zero = not set.
         public decimal PriceCost { get; set; }
-        public decimal PriceSupplier { get; set; }
         public string PriceCurrency { get; set; } = "";
         public decimal MarginTargetPct { get; set; }
         public decimal DiscountMaxPct { get; set; }
@@ -959,6 +955,38 @@ internal static class MatRepo
         => UnitsOf(item)
             .Select(u => u.Barcode)
             .FirstOrDefault(b => !string.IsNullOrWhiteSpace(b)) ?? string.Empty;
+
+    /// <summary>Latest posted sale price per item (Man 2026-12-24:
+    /// replaces the deleted distributor price; history-derived,
+    /// never typed).</summary>
+    public static Dictionary<long, decimal> LastCustomerSalePrices()
+    {
+        var result = new Dictionary<long, decimal>();
+        var cs = DatabaseRuntime.GetConnectionString();
+        if (string.IsNullOrWhiteSpace(cs)) return result;
+        EnsureSchema();
+        using var connection = Open(cs);
+        using var command = connection.CreateCommand();
+        var notDeleted = DatabaseRuntime.IsPostgreSql() ? "FALSE" : "0";
+        command.CommandText = $"""
+            SELECT l.item_id, l.unit_price
+            FROM sales_document_lines l
+            JOIN sales_documents d ON d.doc_id = l.doc_id
+            WHERE d.company_id = $company AND d.is_deleted = {notDeleted}
+              AND d.status = 'Posted' AND d.doc_kind IN ('SAL', 'POS')
+              AND l.unit_price > 0
+            ORDER BY d.doc_date DESC, d.doc_id DESC
+            """;
+        Add(command, "$company", AppState.CurrentCompanyCode ?? string.Empty);
+        using var reader = command.ExecuteReader();
+        while (reader.Read())
+        {
+            var id = Convert.ToInt64(reader.GetValue(0), CultureInfo.InvariantCulture);
+            if (!result.ContainsKey(id))
+                result[id] = Convert.ToDecimal(reader.GetValue(1), CultureInfo.InvariantCulture);
+        }
+        return result;
+    }
 
     public static List<StockRec> LoadStockRows(long warehouseId)
         => LoadStockRows(warehouseId, null);
@@ -1168,7 +1196,7 @@ internal static class MatRepo
         EnsureSchema();
         using var connection = Open(cs);
         using var command = connection.CreateCommand();
-        command.CommandText = "SELECT item_id, code, name, short_name, search_name, alt_code, old_code, supplier_code, customer_code, manufacturer_code, hs_code, gtin, sku_external, pos_name, group_code, class_code, sub_class, brand, model, color, size_spec, grade, class1, class2, class3, class4, class5, product_line, abc_class, season, item_type, status, lifecycle_status, make_or_buy, stock_stage, is_stocked, is_purchased, is_sold, is_produced, is_service, weight_net, weight_gross, weight_unit, volume, volume_unit, length, width, height, dim_unit, area, area_unit, pack_qty, units_per_parcel, origin_country, manufacturer, brand_owner, source, warranty_months, catalogue_ref, web_url, tags, unit1, unit1_factor, unit1_barcode, unit2, unit2_factor, unit2_barcode, unit3, unit3_factor, unit3_barcode, unit4, unit4_factor, unit4_barcode, unit5, unit5_factor, unit5_barcode, default_unit, purchase_unit, sales_unit, cost_method, cost, standard_cost, last_purchase_cost, avg_cost, cost_currency, overhead_pct, landed_cost, last_purchase_date, price_wholesale, price_special, price_list, price_distributor, price_currency, margin_target_pct, discount_max_pct, allow_invoice_disc, price_includes_tax, qty_on_hand, min_qty, max_qty, reorder_qty, safety_stock, default_warehouse, shelf_bin, lead_time_days, lot_size, order_multiple, economic_order_qty, replenishment_method, has_expiry, shelf_life_days, alert_before_expiry_days, has_serial, has_batch, has_lot, track_location, quality_check_required, is_taxable, tax_rate, tax_code, tax_account, tax_type, is_zero_rated, acc_inventory, acc_sales, acc_sales_return, acc_cogs, acc_purchase, acc_purchase_return, acc_expense, acc_wip, allow_sale, allow_purchase, allow_return, allow_negative, commission_pct, bonus_qty, bonus_item_code, min_sale_qty, max_sale_qty, sales_blocked, image_path, image_path2, attachment_path, description, notes, internal_notes, spec_sheet, label_text, units_json, prices_json, attributes_json, is_deleted, created_at, updated_at, created_by, updated_by, price_cost, price_supplier, unit1_default_use, unit2_default_use, unit3_default_use, unit4_default_use, unit5_default_use FROM items WHERE company_id=$company AND (is_deleted IS NULL OR CAST(is_deleted AS TEXT) IN ('0', 'false')) ORDER BY code";
+        command.CommandText = "SELECT item_id, code, name, short_name, search_name, alt_code, old_code, supplier_code, customer_code, manufacturer_code, hs_code, gtin, sku_external, pos_name, group_code, class_code, sub_class, brand, model, color, size_spec, grade, class1, class2, class3, class4, class5, product_line, abc_class, season, item_type, status, lifecycle_status, make_or_buy, stock_stage, is_stocked, is_purchased, is_sold, is_produced, is_service, weight_net, weight_gross, weight_unit, volume, volume_unit, length, width, height, dim_unit, area, area_unit, pack_qty, units_per_parcel, origin_country, manufacturer, brand_owner, source, warranty_months, catalogue_ref, web_url, tags, unit1, unit1_factor, unit1_barcode, unit2, unit2_factor, unit2_barcode, unit3, unit3_factor, unit3_barcode, unit4, unit4_factor, unit4_barcode, unit5, unit5_factor, unit5_barcode, default_unit, purchase_unit, sales_unit, cost_method, cost, standard_cost, last_purchase_cost, avg_cost, cost_currency, overhead_pct, landed_cost, last_purchase_date, price_wholesale, price_special, price_list, price_currency, margin_target_pct, discount_max_pct, allow_invoice_disc, price_includes_tax, qty_on_hand, min_qty, max_qty, reorder_qty, safety_stock, default_warehouse, shelf_bin, lead_time_days, lot_size, order_multiple, economic_order_qty, replenishment_method, has_expiry, shelf_life_days, alert_before_expiry_days, has_serial, has_batch, has_lot, track_location, quality_check_required, is_taxable, tax_rate, tax_code, tax_account, tax_type, is_zero_rated, acc_inventory, acc_sales, acc_sales_return, acc_cogs, acc_purchase, acc_purchase_return, acc_expense, acc_wip, allow_sale, allow_purchase, allow_return, allow_negative, commission_pct, bonus_qty, bonus_item_code, min_sale_qty, max_sale_qty, sales_blocked, image_path, image_path2, attachment_path, description, notes, internal_notes, spec_sheet, label_text, units_json, prices_json, attributes_json, is_deleted, created_at, updated_at, created_by, updated_by, price_cost, unit1_default_use, unit2_default_use, unit3_default_use, unit4_default_use, unit5_default_use FROM items WHERE company_id=$company AND (is_deleted IS NULL OR CAST(is_deleted AS TEXT) IN ('0', 'false')) ORDER BY code";
         Add(command, "$company", AppState.CurrentCompanyCode ?? string.Empty);
         using var reader = command.ExecuteReader();
         var result = new List<MatRec>();
@@ -1362,7 +1390,7 @@ internal static class MatRepo
         EnsureSchema();
         using var connection = Open(cs);
         using var command = connection.CreateCommand();
-        command.CommandText = "SELECT item_id, code, name, short_name, search_name, alt_code, old_code, supplier_code, customer_code, manufacturer_code, hs_code, gtin, sku_external, pos_name, group_code, class_code, sub_class, brand, model, color, size_spec, grade, class1, class2, class3, class4, class5, product_line, abc_class, season, item_type, status, lifecycle_status, make_or_buy, stock_stage, is_stocked, is_purchased, is_sold, is_produced, is_service, weight_net, weight_gross, weight_unit, volume, volume_unit, length, width, height, dim_unit, area, area_unit, pack_qty, units_per_parcel, origin_country, manufacturer, brand_owner, source, warranty_months, catalogue_ref, web_url, tags, unit1, unit1_factor, unit1_barcode, unit2, unit2_factor, unit2_barcode, unit3, unit3_factor, unit3_barcode, unit4, unit4_factor, unit4_barcode, unit5, unit5_factor, unit5_barcode, default_unit, purchase_unit, sales_unit, cost_method, cost, standard_cost, last_purchase_cost, avg_cost, cost_currency, overhead_pct, landed_cost, last_purchase_date, price_wholesale, price_special, price_list, price_distributor, price_currency, margin_target_pct, discount_max_pct, allow_invoice_disc, price_includes_tax, qty_on_hand, min_qty, max_qty, reorder_qty, safety_stock, default_warehouse, shelf_bin, lead_time_days, lot_size, order_multiple, economic_order_qty, replenishment_method, has_expiry, shelf_life_days, alert_before_expiry_days, has_serial, has_batch, has_lot, track_location, quality_check_required, is_taxable, tax_rate, tax_code, tax_account, tax_type, is_zero_rated, acc_inventory, acc_sales, acc_sales_return, acc_cogs, acc_purchase, acc_purchase_return, acc_expense, acc_wip, allow_sale, allow_purchase, allow_return, allow_negative, commission_pct, bonus_qty, bonus_item_code, min_sale_qty, max_sale_qty, sales_blocked, image_path, image_path2, attachment_path, description, notes, internal_notes, spec_sheet, label_text, units_json, prices_json, attributes_json, is_deleted, created_at, updated_at, created_by, updated_by, price_cost, price_supplier, unit1_default_use, unit2_default_use, unit3_default_use, unit4_default_use, unit5_default_use FROM items WHERE company_id=$company AND item_id=$id AND (is_deleted IS NULL OR CAST(is_deleted AS TEXT) IN ('0', 'false'))";
+        command.CommandText = "SELECT item_id, code, name, short_name, search_name, alt_code, old_code, supplier_code, customer_code, manufacturer_code, hs_code, gtin, sku_external, pos_name, group_code, class_code, sub_class, brand, model, color, size_spec, grade, class1, class2, class3, class4, class5, product_line, abc_class, season, item_type, status, lifecycle_status, make_or_buy, stock_stage, is_stocked, is_purchased, is_sold, is_produced, is_service, weight_net, weight_gross, weight_unit, volume, volume_unit, length, width, height, dim_unit, area, area_unit, pack_qty, units_per_parcel, origin_country, manufacturer, brand_owner, source, warranty_months, catalogue_ref, web_url, tags, unit1, unit1_factor, unit1_barcode, unit2, unit2_factor, unit2_barcode, unit3, unit3_factor, unit3_barcode, unit4, unit4_factor, unit4_barcode, unit5, unit5_factor, unit5_barcode, default_unit, purchase_unit, sales_unit, cost_method, cost, standard_cost, last_purchase_cost, avg_cost, cost_currency, overhead_pct, landed_cost, last_purchase_date, price_wholesale, price_special, price_list, price_currency, margin_target_pct, discount_max_pct, allow_invoice_disc, price_includes_tax, qty_on_hand, min_qty, max_qty, reorder_qty, safety_stock, default_warehouse, shelf_bin, lead_time_days, lot_size, order_multiple, economic_order_qty, replenishment_method, has_expiry, shelf_life_days, alert_before_expiry_days, has_serial, has_batch, has_lot, track_location, quality_check_required, is_taxable, tax_rate, tax_code, tax_account, tax_type, is_zero_rated, acc_inventory, acc_sales, acc_sales_return, acc_cogs, acc_purchase, acc_purchase_return, acc_expense, acc_wip, allow_sale, allow_purchase, allow_return, allow_negative, commission_pct, bonus_qty, bonus_item_code, min_sale_qty, max_sale_qty, sales_blocked, image_path, image_path2, attachment_path, description, notes, internal_notes, spec_sheet, label_text, units_json, prices_json, attributes_json, is_deleted, created_at, updated_at, created_by, updated_by, price_cost, unit1_default_use, unit2_default_use, unit3_default_use, unit4_default_use, unit5_default_use FROM items WHERE company_id=$company AND item_id=$id AND (is_deleted IS NULL OR CAST(is_deleted AS TEXT) IN ('0', 'false'))";
         Add(command, "$company", AppState.CurrentCompanyCode ?? string.Empty);
         Add(command, "$id", id);
         using var reader = command.ExecuteReader();
@@ -1780,7 +1808,7 @@ internal static class MatRepo
             if (CodeExistsOn(connection, transaction, value.Code, null)) throw new InvalidOperationException("Item code already exists: " + value.Code);
             using var command = connection.CreateCommand();
             command.Transaction = transaction;
-            command.CommandText = "INSERT INTO items (company_id, code, name, short_name, search_name, alt_code, old_code, supplier_code, customer_code, manufacturer_code, hs_code, gtin, sku_external, pos_name, group_code, class_code, sub_class, brand, model, color, size_spec, grade, class1, class2, class3, class4, class5, product_line, abc_class, season, item_type, status, lifecycle_status, make_or_buy, stock_stage, is_stocked, is_purchased, is_sold, is_produced, is_service, weight_net, weight_gross, weight_unit, volume, volume_unit, length, width, height, dim_unit, area, area_unit, pack_qty, units_per_parcel, origin_country, manufacturer, brand_owner, source, warranty_months, catalogue_ref, web_url, tags, unit1, unit1_factor, unit1_barcode, unit2, unit2_factor, unit2_barcode, unit3, unit3_factor, unit3_barcode, unit4, unit4_factor, unit4_barcode, unit5, unit5_factor, unit5_barcode, default_unit, purchase_unit, sales_unit, cost_method, cost, standard_cost, last_purchase_cost, avg_cost, cost_currency, overhead_pct, landed_cost, last_purchase_date, price_wholesale, price_special, price_list, price_distributor, price_currency, margin_target_pct, discount_max_pct, allow_invoice_disc, price_includes_tax, qty_on_hand, min_qty, max_qty, reorder_qty, safety_stock, default_warehouse, shelf_bin, lead_time_days, lot_size, order_multiple, economic_order_qty, replenishment_method, has_expiry, shelf_life_days, alert_before_expiry_days, has_serial, has_batch, has_lot, track_location, quality_check_required, is_taxable, tax_rate, tax_code, tax_account, tax_type, is_zero_rated, acc_inventory, acc_sales, acc_sales_return, acc_cogs, acc_purchase, acc_purchase_return, acc_expense, acc_wip, allow_sale, allow_purchase, allow_return, allow_negative, commission_pct, bonus_qty, bonus_item_code, min_sale_qty, max_sale_qty, sales_blocked, image_path, image_path2, attachment_path, description, notes, internal_notes, spec_sheet, label_text, units_json, prices_json, attributes_json, is_deleted, created_by, updated_by, price_cost, price_supplier, unit1_default_use, unit2_default_use, unit3_default_use, unit4_default_use, unit5_default_use) VALUES ($company, $code, $name, $short_name, $search_name, $alt_code, $old_code, $supplier_code, $customer_code, $manufacturer_code, $hs_code, $gtin, $sku_external, $pos_name, $group_code, $class_code, $sub_class, $brand, $model, $color, $size_spec, $grade, $class1, $class2, $class3, $class4, $class5, $product_line, $abc_class, $season, $item_type, $status, $lifecycle_status, $make_or_buy, $stock_stage, $is_stocked, $is_purchased, $is_sold, $is_produced, $is_service, $weight_net, $weight_gross, $weight_unit, $volume, $volume_unit, $length, $width, $height, $dim_unit, $area, $area_unit, $pack_qty, $units_per_parcel, $origin_country, $manufacturer, $brand_owner, $source, $warranty_months, $catalogue_ref, $web_url, $tags, $unit1, $unit1_factor, $unit1_barcode, $unit2, $unit2_factor, $unit2_barcode, $unit3, $unit3_factor, $unit3_barcode, $unit4, $unit4_factor, $unit4_barcode, $unit5, $unit5_factor, $unit5_barcode, $default_unit, $purchase_unit, $sales_unit, $cost_method, $cost, $standard_cost, $last_purchase_cost, $avg_cost, $cost_currency, $overhead_pct, $landed_cost, $last_purchase_date, $price_wholesale, $price_special, $price_list, $price_distributor, $price_currency, $margin_target_pct, $discount_max_pct, $allow_invoice_disc, $price_includes_tax, $qty_on_hand, $min_qty, $max_qty, $reorder_qty, $safety_stock, $default_warehouse, $shelf_bin, $lead_time_days, $lot_size, $order_multiple, $economic_order_qty, $replenishment_method, $has_expiry, $shelf_life_days, $alert_before_expiry_days, $has_serial, $has_batch, $has_lot, $track_location, $quality_check_required, $is_taxable, $tax_rate, $tax_code, $tax_account, $tax_type, $is_zero_rated, $acc_inventory, $acc_sales, $acc_sales_return, $acc_cogs, $acc_purchase, $acc_purchase_return, $acc_expense, $acc_wip, $allow_sale, $allow_purchase, $allow_return, $allow_negative, $commission_pct, $bonus_qty, $bonus_item_code, $min_sale_qty, $max_sale_qty, $sales_blocked, $image_path, $image_path2, $attachment_path, $description, $notes, $internal_notes, $spec_sheet, $label_text, $units_json, $prices_json, $attributes_json, $is_deleted, $created_by, $updated_by, $price_cost, $price_supplier, $unit1_default_use, $unit2_default_use, $unit3_default_use, $unit4_default_use, $unit5_default_use)";
+            command.CommandText = "INSERT INTO items (company_id, code, name, short_name, search_name, alt_code, old_code, supplier_code, customer_code, manufacturer_code, hs_code, gtin, sku_external, pos_name, group_code, class_code, sub_class, brand, model, color, size_spec, grade, class1, class2, class3, class4, class5, product_line, abc_class, season, item_type, status, lifecycle_status, make_or_buy, stock_stage, is_stocked, is_purchased, is_sold, is_produced, is_service, weight_net, weight_gross, weight_unit, volume, volume_unit, length, width, height, dim_unit, area, area_unit, pack_qty, units_per_parcel, origin_country, manufacturer, brand_owner, source, warranty_months, catalogue_ref, web_url, tags, unit1, unit1_factor, unit1_barcode, unit2, unit2_factor, unit2_barcode, unit3, unit3_factor, unit3_barcode, unit4, unit4_factor, unit4_barcode, unit5, unit5_factor, unit5_barcode, default_unit, purchase_unit, sales_unit, cost_method, cost, standard_cost, last_purchase_cost, avg_cost, cost_currency, overhead_pct, landed_cost, last_purchase_date, price_wholesale, price_special, price_list, price_currency, margin_target_pct, discount_max_pct, allow_invoice_disc, price_includes_tax, qty_on_hand, min_qty, max_qty, reorder_qty, safety_stock, default_warehouse, shelf_bin, lead_time_days, lot_size, order_multiple, economic_order_qty, replenishment_method, has_expiry, shelf_life_days, alert_before_expiry_days, has_serial, has_batch, has_lot, track_location, quality_check_required, is_taxable, tax_rate, tax_code, tax_account, tax_type, is_zero_rated, acc_inventory, acc_sales, acc_sales_return, acc_cogs, acc_purchase, acc_purchase_return, acc_expense, acc_wip, allow_sale, allow_purchase, allow_return, allow_negative, commission_pct, bonus_qty, bonus_item_code, min_sale_qty, max_sale_qty, sales_blocked, image_path, image_path2, attachment_path, description, notes, internal_notes, spec_sheet, label_text, units_json, prices_json, attributes_json, is_deleted, created_by, updated_by, price_cost, unit1_default_use, unit2_default_use, unit3_default_use, unit4_default_use, unit5_default_use) VALUES ($company, $code, $name, $short_name, $search_name, $alt_code, $old_code, $supplier_code, $customer_code, $manufacturer_code, $hs_code, $gtin, $sku_external, $pos_name, $group_code, $class_code, $sub_class, $brand, $model, $color, $size_spec, $grade, $class1, $class2, $class3, $class4, $class5, $product_line, $abc_class, $season, $item_type, $status, $lifecycle_status, $make_or_buy, $stock_stage, $is_stocked, $is_purchased, $is_sold, $is_produced, $is_service, $weight_net, $weight_gross, $weight_unit, $volume, $volume_unit, $length, $width, $height, $dim_unit, $area, $area_unit, $pack_qty, $units_per_parcel, $origin_country, $manufacturer, $brand_owner, $source, $warranty_months, $catalogue_ref, $web_url, $tags, $unit1, $unit1_factor, $unit1_barcode, $unit2, $unit2_factor, $unit2_barcode, $unit3, $unit3_factor, $unit3_barcode, $unit4, $unit4_factor, $unit4_barcode, $unit5, $unit5_factor, $unit5_barcode, $default_unit, $purchase_unit, $sales_unit, $cost_method, $cost, $standard_cost, $last_purchase_cost, $avg_cost, $cost_currency, $overhead_pct, $landed_cost, $last_purchase_date, $price_wholesale, $price_special, $price_list, $price_currency, $margin_target_pct, $discount_max_pct, $allow_invoice_disc, $price_includes_tax, $qty_on_hand, $min_qty, $max_qty, $reorder_qty, $safety_stock, $default_warehouse, $shelf_bin, $lead_time_days, $lot_size, $order_multiple, $economic_order_qty, $replenishment_method, $has_expiry, $shelf_life_days, $alert_before_expiry_days, $has_serial, $has_batch, $has_lot, $track_location, $quality_check_required, $is_taxable, $tax_rate, $tax_code, $tax_account, $tax_type, $is_zero_rated, $acc_inventory, $acc_sales, $acc_sales_return, $acc_cogs, $acc_purchase, $acc_purchase_return, $acc_expense, $acc_wip, $allow_sale, $allow_purchase, $allow_return, $allow_negative, $commission_pct, $bonus_qty, $bonus_item_code, $min_sale_qty, $max_sale_qty, $sales_blocked, $image_path, $image_path2, $attachment_path, $description, $notes, $internal_notes, $spec_sheet, $label_text, $units_json, $prices_json, $attributes_json, $is_deleted, $created_by, $updated_by, $price_cost, $unit1_default_use, $unit2_default_use, $unit3_default_use, $unit4_default_use, $unit5_default_use)";
             Bind(command, value);
             command.ExecuteNonQuery();
             using var idCmd = connection.CreateCommand();
@@ -1815,13 +1843,13 @@ internal static class MatRepo
             {
                 using var oldCmd = connection.CreateCommand();
                 oldCmd.Transaction = transaction;
-                oldCmd.CommandText = "SELECT price_wholesale, price_special, price_list, price_distributor, price_cost, price_supplier FROM items WHERE company_id=$company AND item_id=$id";
+                oldCmd.CommandText = "SELECT price_wholesale, price_special, price_list, price_cost FROM items WHERE company_id=$company AND item_id=$id";
                 Add(oldCmd, "$company", AppState.CurrentCompanyCode ?? string.Empty);
                 Add(oldCmd, "$id", value.Id);
                 using var oldReader = oldCmd.ExecuteReader();
                 if (oldReader.Read())
                 {
-                    string[] cols = { "price_wholesale", "price_special", "price_list", "price_distributor", "price_cost", "price_supplier" };
+                    string[] cols = { "price_wholesale", "price_special", "price_list", "price_cost" };
                     for (var i = 0; i < cols.Length; i++)
                         oldPrices[cols[i]] = oldReader.IsDBNull(i) ? 0m : Convert.ToDecimal(oldReader.GetValue(i), CultureInfo.InvariantCulture);
                 }
@@ -1842,7 +1870,7 @@ internal static class MatRepo
             // last_purchase_cost, last_purchase_date) are deliberately
             // absent: the stock engine owns them, and binding the card's
             // load-time snapshot reverted any movement since load.
-            command.CommandText = "UPDATE items SET name=$name, short_name=$short_name, search_name=$search_name, alt_code=$alt_code, old_code=$old_code, supplier_code=$supplier_code, customer_code=$customer_code, manufacturer_code=$manufacturer_code, hs_code=$hs_code, gtin=$gtin, sku_external=$sku_external, pos_name=$pos_name, group_code=$group_code, class_code=$class_code, sub_class=$sub_class, brand=$brand, model=$model, color=$color, size_spec=$size_spec, grade=$grade, class1=$class1, class2=$class2, class3=$class3, class4=$class4, class5=$class5, product_line=$product_line, abc_class=$abc_class, season=$season, item_type=$item_type, status=$status, lifecycle_status=$lifecycle_status, make_or_buy=$make_or_buy, stock_stage=$stock_stage, is_stocked=$is_stocked, is_purchased=$is_purchased, is_sold=$is_sold, is_produced=$is_produced, is_service=$is_service, weight_net=$weight_net, weight_gross=$weight_gross, weight_unit=$weight_unit, volume=$volume, volume_unit=$volume_unit, length=$length, width=$width, height=$height, dim_unit=$dim_unit, area=$area, area_unit=$area_unit, pack_qty=$pack_qty, units_per_parcel=$units_per_parcel, origin_country=$origin_country, manufacturer=$manufacturer, brand_owner=$brand_owner, source=$source, warranty_months=$warranty_months, catalogue_ref=$catalogue_ref, web_url=$web_url, tags=$tags, unit1=$unit1, unit1_factor=$unit1_factor, unit1_barcode=$unit1_barcode, unit2=$unit2, unit2_factor=$unit2_factor, unit2_barcode=$unit2_barcode, unit3=$unit3, unit3_factor=$unit3_factor, unit3_barcode=$unit3_barcode, unit4=$unit4, unit4_factor=$unit4_factor, unit4_barcode=$unit4_barcode, unit5=$unit5, unit5_factor=$unit5_factor, unit5_barcode=$unit5_barcode, default_unit=$default_unit, purchase_unit=$purchase_unit, sales_unit=$sales_unit, cost_method=$cost_method, cost=$cost, standard_cost=$standard_cost, cost_currency=$cost_currency, overhead_pct=$overhead_pct, landed_cost=$landed_cost, price_wholesale=$price_wholesale, price_special=$price_special, price_list=$price_list, price_distributor=$price_distributor, price_currency=$price_currency, margin_target_pct=$margin_target_pct, discount_max_pct=$discount_max_pct, allow_invoice_disc=$allow_invoice_disc, price_includes_tax=$price_includes_tax, min_qty=$min_qty, max_qty=$max_qty, reorder_qty=$reorder_qty, safety_stock=$safety_stock, default_warehouse=$default_warehouse, shelf_bin=$shelf_bin, lead_time_days=$lead_time_days, lot_size=$lot_size, order_multiple=$order_multiple, economic_order_qty=$economic_order_qty, replenishment_method=$replenishment_method, has_expiry=$has_expiry, shelf_life_days=$shelf_life_days, alert_before_expiry_days=$alert_before_expiry_days, has_serial=$has_serial, has_batch=$has_batch, has_lot=$has_lot, track_location=$track_location, quality_check_required=$quality_check_required, is_taxable=$is_taxable, tax_rate=$tax_rate, tax_code=$tax_code, tax_account=$tax_account, tax_type=$tax_type, is_zero_rated=$is_zero_rated, acc_inventory=$acc_inventory, acc_sales=$acc_sales, acc_sales_return=$acc_sales_return, acc_cogs=$acc_cogs, acc_purchase=$acc_purchase, acc_purchase_return=$acc_purchase_return, acc_expense=$acc_expense, acc_wip=$acc_wip, allow_sale=$allow_sale, allow_purchase=$allow_purchase, allow_return=$allow_return, allow_negative=$allow_negative, commission_pct=$commission_pct, bonus_qty=$bonus_qty, bonus_item_code=$bonus_item_code, min_sale_qty=$min_sale_qty, max_sale_qty=$max_sale_qty, sales_blocked=$sales_blocked, image_path=$image_path, image_path2=$image_path2, attachment_path=$attachment_path, description=$description, notes=$notes, internal_notes=$internal_notes, spec_sheet=$spec_sheet, label_text=$label_text, units_json=$units_json, prices_json=$prices_json, attributes_json=$attributes_json, is_deleted=$is_deleted, updated_by=$updated_by, price_cost=$price_cost, price_supplier=$price_supplier, unit1_default_use=$unit1_default_use, unit2_default_use=$unit2_default_use, unit3_default_use=$unit3_default_use, unit4_default_use=$unit4_default_use, unit5_default_use=$unit5_default_use, updated_at=CURRENT_TIMESTAMP WHERE company_id=$company AND item_id=$id AND is_deleted=FALSE";
+            command.CommandText = "UPDATE items SET name=$name, short_name=$short_name, search_name=$search_name, alt_code=$alt_code, old_code=$old_code, supplier_code=$supplier_code, customer_code=$customer_code, manufacturer_code=$manufacturer_code, hs_code=$hs_code, gtin=$gtin, sku_external=$sku_external, pos_name=$pos_name, group_code=$group_code, class_code=$class_code, sub_class=$sub_class, brand=$brand, model=$model, color=$color, size_spec=$size_spec, grade=$grade, class1=$class1, class2=$class2, class3=$class3, class4=$class4, class5=$class5, product_line=$product_line, abc_class=$abc_class, season=$season, item_type=$item_type, status=$status, lifecycle_status=$lifecycle_status, make_or_buy=$make_or_buy, stock_stage=$stock_stage, is_stocked=$is_stocked, is_purchased=$is_purchased, is_sold=$is_sold, is_produced=$is_produced, is_service=$is_service, weight_net=$weight_net, weight_gross=$weight_gross, weight_unit=$weight_unit, volume=$volume, volume_unit=$volume_unit, length=$length, width=$width, height=$height, dim_unit=$dim_unit, area=$area, area_unit=$area_unit, pack_qty=$pack_qty, units_per_parcel=$units_per_parcel, origin_country=$origin_country, manufacturer=$manufacturer, brand_owner=$brand_owner, source=$source, warranty_months=$warranty_months, catalogue_ref=$catalogue_ref, web_url=$web_url, tags=$tags, unit1=$unit1, unit1_factor=$unit1_factor, unit1_barcode=$unit1_barcode, unit2=$unit2, unit2_factor=$unit2_factor, unit2_barcode=$unit2_barcode, unit3=$unit3, unit3_factor=$unit3_factor, unit3_barcode=$unit3_barcode, unit4=$unit4, unit4_factor=$unit4_factor, unit4_barcode=$unit4_barcode, unit5=$unit5, unit5_factor=$unit5_factor, unit5_barcode=$unit5_barcode, default_unit=$default_unit, purchase_unit=$purchase_unit, sales_unit=$sales_unit, cost_method=$cost_method, cost=$cost, standard_cost=$standard_cost, cost_currency=$cost_currency, overhead_pct=$overhead_pct, landed_cost=$landed_cost, price_wholesale=$price_wholesale, price_special=$price_special, price_list=$price_list, price_currency=$price_currency, margin_target_pct=$margin_target_pct, discount_max_pct=$discount_max_pct, allow_invoice_disc=$allow_invoice_disc, price_includes_tax=$price_includes_tax, min_qty=$min_qty, max_qty=$max_qty, reorder_qty=$reorder_qty, safety_stock=$safety_stock, default_warehouse=$default_warehouse, shelf_bin=$shelf_bin, lead_time_days=$lead_time_days, lot_size=$lot_size, order_multiple=$order_multiple, economic_order_qty=$economic_order_qty, replenishment_method=$replenishment_method, has_expiry=$has_expiry, shelf_life_days=$shelf_life_days, alert_before_expiry_days=$alert_before_expiry_days, has_serial=$has_serial, has_batch=$has_batch, has_lot=$has_lot, track_location=$track_location, quality_check_required=$quality_check_required, is_taxable=$is_taxable, tax_rate=$tax_rate, tax_code=$tax_code, tax_account=$tax_account, tax_type=$tax_type, is_zero_rated=$is_zero_rated, acc_inventory=$acc_inventory, acc_sales=$acc_sales, acc_sales_return=$acc_sales_return, acc_cogs=$acc_cogs, acc_purchase=$acc_purchase, acc_purchase_return=$acc_purchase_return, acc_expense=$acc_expense, acc_wip=$acc_wip, allow_sale=$allow_sale, allow_purchase=$allow_purchase, allow_return=$allow_return, allow_negative=$allow_negative, commission_pct=$commission_pct, bonus_qty=$bonus_qty, bonus_item_code=$bonus_item_code, min_sale_qty=$min_sale_qty, max_sale_qty=$max_sale_qty, sales_blocked=$sales_blocked, image_path=$image_path, image_path2=$image_path2, attachment_path=$attachment_path, description=$description, notes=$notes, internal_notes=$internal_notes, spec_sheet=$spec_sheet, label_text=$label_text, units_json=$units_json, prices_json=$prices_json, attributes_json=$attributes_json, is_deleted=$is_deleted, updated_by=$updated_by, price_cost=$price_cost, unit1_default_use=$unit1_default_use, unit2_default_use=$unit2_default_use, unit3_default_use=$unit3_default_use, unit4_default_use=$unit4_default_use, unit5_default_use=$unit5_default_use, updated_at=CURRENT_TIMESTAMP WHERE company_id=$company AND item_id=$id AND is_deleted=FALSE";
             Bind(command, value);
             Add(command, "$id", value.Id);
             if (command.ExecuteNonQuery() != 1)
@@ -1865,9 +1893,7 @@ internal static class MatRepo
                     ["price_wholesale"] = value.PriceWholesale,
                     ["price_special"] = value.PriceSpecial,
                     ["price_list"] = value.PriceList,
-                    ["price_distributor"] = value.PriceDistributor,
                     ["price_cost"] = value.PriceCost,
-                    ["price_supplier"] = value.PriceSupplier,
                 };
                 foreach (var (field, newValue) in newPrices)
                 {
@@ -2081,83 +2107,81 @@ internal static class MatRepo
         m.PriceWholesale = r.IsDBNull(88) ? 0m : Convert.ToDecimal(r.GetValue(88), CultureInfo.InvariantCulture);
         m.PriceSpecial = r.IsDBNull(89) ? 0m : Convert.ToDecimal(r.GetValue(89), CultureInfo.InvariantCulture);
         m.PriceList = r.IsDBNull(90) ? 0m : Convert.ToDecimal(r.GetValue(90), CultureInfo.InvariantCulture);
-        m.PriceDistributor = r.IsDBNull(91) ? 0m : Convert.ToDecimal(r.GetValue(91), CultureInfo.InvariantCulture);
-        m.PriceCurrency = r.IsDBNull(92) ? "" : (r.GetValue(92)?.ToString() ?? "");
-        m.MarginTargetPct = r.IsDBNull(93) ? 0m : Convert.ToDecimal(r.GetValue(93), CultureInfo.InvariantCulture);
-        m.DiscountMaxPct = r.IsDBNull(94) ? 0m : Convert.ToDecimal(r.GetValue(94), CultureInfo.InvariantCulture);
+        m.PriceCurrency = r.IsDBNull(91) ? "" : (r.GetValue(91)?.ToString() ?? "");
+        m.MarginTargetPct = r.IsDBNull(92) ? 0m : Convert.ToDecimal(r.GetValue(92), CultureInfo.InvariantCulture);
+        m.DiscountMaxPct = r.IsDBNull(93) ? 0m : Convert.ToDecimal(r.GetValue(93), CultureInfo.InvariantCulture);
         m.AllowInvoiceDisc = ReadBool(r, 95);
         m.PriceIncludesTax = ReadBool(r, 96);
-        m.QtyOnHand = r.IsDBNull(97) ? 0m : Convert.ToDecimal(r.GetValue(97), CultureInfo.InvariantCulture);
-        m.MinQty = r.IsDBNull(98) ? 0m : Convert.ToDecimal(r.GetValue(98), CultureInfo.InvariantCulture);
-        m.MaxQty = r.IsDBNull(99) ? 0m : Convert.ToDecimal(r.GetValue(99), CultureInfo.InvariantCulture);
-        m.ReorderQty = r.IsDBNull(100) ? 0m : Convert.ToDecimal(r.GetValue(100), CultureInfo.InvariantCulture);
-        m.SafetyStock = r.IsDBNull(101) ? 0m : Convert.ToDecimal(r.GetValue(101), CultureInfo.InvariantCulture);
-        m.DefaultWarehouse = r.IsDBNull(102) ? null : r.GetValue(102)?.ToString();
-        m.ShelfBin = r.IsDBNull(103) ? null : r.GetValue(103)?.ToString();
-        m.LeadTimeDays = r.IsDBNull(104) ? 0 : Convert.ToInt32(r.GetValue(104), CultureInfo.InvariantCulture);
-        m.LotSize = r.IsDBNull(105) ? 0m : Convert.ToDecimal(r.GetValue(105), CultureInfo.InvariantCulture);
-        m.OrderMultiple = r.IsDBNull(106) ? 0m : Convert.ToDecimal(r.GetValue(106), CultureInfo.InvariantCulture);
-        m.EconomicOrderQty = r.IsDBNull(107) ? 0m : Convert.ToDecimal(r.GetValue(107), CultureInfo.InvariantCulture);
-        m.ReplenishmentMethod = r.IsDBNull(108) ? "" : (r.GetValue(108)?.ToString() ?? "");
+        m.QtyOnHand = r.IsDBNull(96) ? 0m : Convert.ToDecimal(r.GetValue(96), CultureInfo.InvariantCulture);
+        m.MinQty = r.IsDBNull(97) ? 0m : Convert.ToDecimal(r.GetValue(97), CultureInfo.InvariantCulture);
+        m.MaxQty = r.IsDBNull(98) ? 0m : Convert.ToDecimal(r.GetValue(98), CultureInfo.InvariantCulture);
+        m.ReorderQty = r.IsDBNull(99) ? 0m : Convert.ToDecimal(r.GetValue(99), CultureInfo.InvariantCulture);
+        m.SafetyStock = r.IsDBNull(100) ? 0m : Convert.ToDecimal(r.GetValue(100), CultureInfo.InvariantCulture);
+        m.DefaultWarehouse = r.IsDBNull(101) ? null : r.GetValue(101)?.ToString();
+        m.ShelfBin = r.IsDBNull(102) ? null : r.GetValue(102)?.ToString();
+        m.LeadTimeDays = r.IsDBNull(103) ? 0 : Convert.ToInt32(r.GetValue(103), CultureInfo.InvariantCulture);
+        m.LotSize = r.IsDBNull(104) ? 0m : Convert.ToDecimal(r.GetValue(104), CultureInfo.InvariantCulture);
+        m.OrderMultiple = r.IsDBNull(105) ? 0m : Convert.ToDecimal(r.GetValue(105), CultureInfo.InvariantCulture);
+        m.EconomicOrderQty = r.IsDBNull(106) ? 0m : Convert.ToDecimal(r.GetValue(106), CultureInfo.InvariantCulture);
+        m.ReplenishmentMethod = r.IsDBNull(107) ? "" : (r.GetValue(107)?.ToString() ?? "");
         m.HasExpiry = ReadBool(r, 109);
-        m.ShelfLifeDays = r.IsDBNull(110) ? 0 : Convert.ToInt32(r.GetValue(110), CultureInfo.InvariantCulture);
-        m.AlertBeforeExpiryDays = r.IsDBNull(111) ? 0 : Convert.ToInt32(r.GetValue(111), CultureInfo.InvariantCulture);
+        m.ShelfLifeDays = r.IsDBNull(109) ? 0 : Convert.ToInt32(r.GetValue(109), CultureInfo.InvariantCulture);
+        m.AlertBeforeExpiryDays = r.IsDBNull(110) ? 0 : Convert.ToInt32(r.GetValue(110), CultureInfo.InvariantCulture);
         m.HasSerial = ReadBool(r, 112);
         m.HasBatch = ReadBool(r, 113);
         m.HasLot = ReadBool(r, 114);
         m.TrackLocation = ReadBool(r, 115);
         m.QualityCheckRequired = ReadBool(r, 116);
         m.IsTaxable = ReadBool(r, 117);
-        m.TaxRate = r.IsDBNull(118) ? 0m : Convert.ToDecimal(r.GetValue(118), CultureInfo.InvariantCulture);
-        m.TaxCode = r.IsDBNull(119) ? null : r.GetValue(119)?.ToString();
-        m.TaxAccount = r.IsDBNull(120) ? null : r.GetValue(120)?.ToString();
-        m.TaxType = r.IsDBNull(121) ? null : r.GetValue(121)?.ToString();
+        m.TaxRate = r.IsDBNull(117) ? 0m : Convert.ToDecimal(r.GetValue(117), CultureInfo.InvariantCulture);
+        m.TaxCode = r.IsDBNull(118) ? null : r.GetValue(118)?.ToString();
+        m.TaxAccount = r.IsDBNull(119) ? null : r.GetValue(119)?.ToString();
+        m.TaxType = r.IsDBNull(120) ? null : r.GetValue(120)?.ToString();
         m.IsZeroRated = ReadBool(r, 122);
-        m.AccInventory = r.IsDBNull(123) ? null : r.GetValue(123)?.ToString();
-        m.AccSales = r.IsDBNull(124) ? null : r.GetValue(124)?.ToString();
-        m.AccSalesReturn = r.IsDBNull(125) ? null : r.GetValue(125)?.ToString();
-        m.AccCogs = r.IsDBNull(126) ? null : r.GetValue(126)?.ToString();
-        m.AccPurchase = r.IsDBNull(127) ? null : r.GetValue(127)?.ToString();
-        m.AccPurchaseReturn = r.IsDBNull(128) ? null : r.GetValue(128)?.ToString();
-        m.AccExpense = r.IsDBNull(129) ? null : r.GetValue(129)?.ToString();
-        m.AccWip = r.IsDBNull(130) ? null : r.GetValue(130)?.ToString();
+        m.AccInventory = r.IsDBNull(122) ? null : r.GetValue(122)?.ToString();
+        m.AccSales = r.IsDBNull(123) ? null : r.GetValue(123)?.ToString();
+        m.AccSalesReturn = r.IsDBNull(124) ? null : r.GetValue(124)?.ToString();
+        m.AccCogs = r.IsDBNull(125) ? null : r.GetValue(125)?.ToString();
+        m.AccPurchase = r.IsDBNull(126) ? null : r.GetValue(126)?.ToString();
+        m.AccPurchaseReturn = r.IsDBNull(127) ? null : r.GetValue(127)?.ToString();
+        m.AccExpense = r.IsDBNull(128) ? null : r.GetValue(128)?.ToString();
+        m.AccWip = r.IsDBNull(129) ? null : r.GetValue(129)?.ToString();
         m.AllowSale = ReadBool(r, 131);
         m.AllowPurchase = ReadBool(r, 132);
         m.AllowReturn = ReadBool(r, 133);
         m.AllowNegative = ReadBool(r, 134);
-        m.CommissionPct = r.IsDBNull(135) ? 0m : Convert.ToDecimal(r.GetValue(135), CultureInfo.InvariantCulture);
-        m.BonusQty = r.IsDBNull(136) ? 0m : Convert.ToDecimal(r.GetValue(136), CultureInfo.InvariantCulture);
-        m.BonusItemCode = r.IsDBNull(137) ? null : r.GetValue(137)?.ToString();
-        m.MinSaleQty = r.IsDBNull(138) ? 0m : Convert.ToDecimal(r.GetValue(138), CultureInfo.InvariantCulture);
-        m.MaxSaleQty = r.IsDBNull(139) ? 0m : Convert.ToDecimal(r.GetValue(139), CultureInfo.InvariantCulture);
+        m.CommissionPct = r.IsDBNull(134) ? 0m : Convert.ToDecimal(r.GetValue(134), CultureInfo.InvariantCulture);
+        m.BonusQty = r.IsDBNull(135) ? 0m : Convert.ToDecimal(r.GetValue(135), CultureInfo.InvariantCulture);
+        m.BonusItemCode = r.IsDBNull(136) ? null : r.GetValue(136)?.ToString();
+        m.MinSaleQty = r.IsDBNull(137) ? 0m : Convert.ToDecimal(r.GetValue(137), CultureInfo.InvariantCulture);
+        m.MaxSaleQty = r.IsDBNull(138) ? 0m : Convert.ToDecimal(r.GetValue(138), CultureInfo.InvariantCulture);
         m.SalesBlocked = ReadBool(r, 140);
-        m.ImagePath = r.IsDBNull(141) ? null : r.GetValue(141)?.ToString();
-        m.ImagePath2 = r.IsDBNull(142) ? null : r.GetValue(142)?.ToString();
-        m.AttachmentPath = r.IsDBNull(143) ? null : r.GetValue(143)?.ToString();
-        m.Description = r.IsDBNull(144) ? "" : (r.GetValue(144)?.ToString() ?? "");
-        m.Notes = r.IsDBNull(145) ? "" : (r.GetValue(145)?.ToString() ?? "");
-        m.InternalNotes = r.IsDBNull(146) ? "" : (r.GetValue(146)?.ToString() ?? "");
-        m.SpecSheet = r.IsDBNull(147) ? "" : (r.GetValue(147)?.ToString() ?? "");
-        m.LabelText = r.IsDBNull(148) ? "" : (r.GetValue(148)?.ToString() ?? "");
-        m.UnitsJson = r.IsDBNull(149) ? "" : (r.GetValue(149)?.ToString() ?? "");
-        m.PricesJson = r.IsDBNull(150) ? "" : (r.GetValue(150)?.ToString() ?? "");
-        m.AttributesJson = r.IsDBNull(151) ? "" : (r.GetValue(151)?.ToString() ?? "");
-        m.CreatedAt = r.IsDBNull(153) ? null : r.GetValue(153)?.ToString();
-        m.UpdatedAt = r.IsDBNull(154) ? null : r.GetValue(154)?.ToString();
-        m.CreatedBy = r.IsDBNull(155) ? null : r.GetValue(155)?.ToString();
-        m.UpdatedBy = r.IsDBNull(156) ? null : r.GetValue(156)?.ToString();
-        if (r.FieldCount > 158)
+        m.ImagePath = r.IsDBNull(140) ? null : r.GetValue(140)?.ToString();
+        m.ImagePath2 = r.IsDBNull(141) ? null : r.GetValue(141)?.ToString();
+        m.AttachmentPath = r.IsDBNull(142) ? null : r.GetValue(142)?.ToString();
+        m.Description = r.IsDBNull(143) ? "" : (r.GetValue(143)?.ToString() ?? "");
+        m.Notes = r.IsDBNull(144) ? "" : (r.GetValue(144)?.ToString() ?? "");
+        m.InternalNotes = r.IsDBNull(145) ? "" : (r.GetValue(145)?.ToString() ?? "");
+        m.SpecSheet = r.IsDBNull(146) ? "" : (r.GetValue(146)?.ToString() ?? "");
+        m.LabelText = r.IsDBNull(147) ? "" : (r.GetValue(147)?.ToString() ?? "");
+        m.UnitsJson = r.IsDBNull(148) ? "" : (r.GetValue(148)?.ToString() ?? "");
+        m.PricesJson = r.IsDBNull(149) ? "" : (r.GetValue(149)?.ToString() ?? "");
+        m.AttributesJson = r.IsDBNull(150) ? "" : (r.GetValue(150)?.ToString() ?? "");
+        m.CreatedAt = r.IsDBNull(152) ? null : r.GetValue(152)?.ToString();
+        m.UpdatedAt = r.IsDBNull(153) ? null : r.GetValue(153)?.ToString();
+        m.CreatedBy = r.IsDBNull(154) ? null : r.GetValue(154)?.ToString();
+        m.UpdatedBy = r.IsDBNull(155) ? null : r.GetValue(155)?.ToString();
+        if (r.FieldCount > 156)
         {
-            m.PriceCost = r.IsDBNull(157) ? 0m : Convert.ToDecimal(r.GetValue(157), CultureInfo.InvariantCulture);
-            m.PriceSupplier = r.IsDBNull(158) ? 0m : Convert.ToDecimal(r.GetValue(158), CultureInfo.InvariantCulture);
+            m.PriceCost = r.IsDBNull(156) ? 0m : Convert.ToDecimal(r.GetValue(156), CultureInfo.InvariantCulture);
         }
-        if (r.FieldCount > 163)
+        if (r.FieldCount > 161)
         {
-            m.Unit1DefaultUse = r.IsDBNull(159) ? null : r.GetValue(159)?.ToString();
-            m.Unit2DefaultUse = r.IsDBNull(160) ? null : r.GetValue(160)?.ToString();
-            m.Unit3DefaultUse = r.IsDBNull(161) ? null : r.GetValue(161)?.ToString();
-            m.Unit4DefaultUse = r.IsDBNull(162) ? null : r.GetValue(162)?.ToString();
-            m.Unit5DefaultUse = r.IsDBNull(163) ? null : r.GetValue(163)?.ToString();
+            m.Unit1DefaultUse = r.IsDBNull(157) ? null : r.GetValue(157)?.ToString();
+            m.Unit2DefaultUse = r.IsDBNull(158) ? null : r.GetValue(158)?.ToString();
+            m.Unit3DefaultUse = r.IsDBNull(159) ? null : r.GetValue(159)?.ToString();
+            m.Unit4DefaultUse = r.IsDBNull(160) ? null : r.GetValue(160)?.ToString();
+            m.Unit5DefaultUse = r.IsDBNull(161) ? null : r.GetValue(161)?.ToString();
         }
         return m;
     }
@@ -2270,9 +2294,7 @@ internal static class MatRepo
         Add(command, "$price_wholesale", v.PriceWholesale);
         Add(command, "$price_special", v.PriceSpecial);
         Add(command, "$price_list", v.PriceList);
-        Add(command, "$price_distributor", v.PriceDistributor);
         Add(command, "$price_cost", Math.Max(0m, v.PriceCost));
-        Add(command, "$price_supplier", Math.Max(0m, v.PriceSupplier));
         Add(command, "$price_currency", v.PriceCurrency);
         Add(command, "$margin_target_pct", v.MarginTargetPct);
         Add(command, "$discount_max_pct", v.DiscountMaxPct);

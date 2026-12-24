@@ -287,7 +287,7 @@ public sealed class JrnWin : BaseWin
         // maintained in code and persisted exactly as before).
         // Account first (item 5), then amounts, then the optional
         // columns managed by the chooser (item 4).
-        GridEngine.ApplyStandard(_grid, "TableSurfaceBrush", "TableAlternateRowBrush");
+        GridEngine.ApplyDocumentTint(_grid, "Journal");
         // Audit mark on a SAVED line writes straight to the stored
         // line (posted included); an unsaved line's mark rides the
         // model and persists on Save. Central row actions change

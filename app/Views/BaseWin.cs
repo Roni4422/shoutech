@@ -46,13 +46,11 @@ public abstract class BaseWin : Window
     protected virtual string PrefKey => GetType().Name;
 
     /// <summary>
-    /// Name of this window's schedule tint from the central palette in
-    /// Themes/VisuId.xaml (the "ScheduleTint{Name}Brush" tokens), or null to
-    /// keep the default table tint. When set, every schedule (DataGrid) in
-    /// the window alternates its white rows with this tint, applied centrally
-    /// on load by overriding the TableAlternateRowBrush resource for this
-    /// window only. Each schedule-bearing window claims its own tint so a
-    /// window is recognizable by its schedule color alone.
+    /// Legacy per-window schedule tint name. Man 2026-12-24: rows
+    /// are ONE color with white everywhere (white + the single
+    /// central TableAlternateRowBrush zebra tint), so this is
+    /// ignored centrally; only the row the user selects by mouse
+    /// click is highlighted, in the distinct selection color.
     /// </summary>
     protected virtual string? ScheduleTintName => null;
 
@@ -3946,27 +3944,14 @@ public abstract class BaseWin : Window
     }
 
     /// <summary>
-    /// Applies the window's claimed schedule tint (see
-    /// <see cref="ScheduleTintName"/>) by overriding the alternate-row brush
-    /// in this window's own resources. Every DataGrid in the window resolves
-    /// TableAlternateRowBrush through DynamicResource, so all of the window's
-    /// schedules share the tint and no other window is affected.
+    /// One zebra tint program-wide (Man 2026-12-24); the legacy
+    /// per-window tint name is ignored.
     /// </summary>
     private void ApplyScheduleTint()
     {
-        try
-        {
-            if (ScheduleTintName is { Length: > 0 } name &&
-                TryFindResource($"ScheduleTint{name}Brush") is Brush tint)
-            {
-                Resources["TableAlternateRowBrush"] = tint;
-                ShouTech.App.Interaction.DataGridTableBehavior.RefreshScheduleFills(this);
-            }
-        }
-        catch (Exception exTint)
-        {
-            AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, exTint, "BaseWin.ApplyScheduleTint");
-        }
+        // Man 2026-12-24: one zebra tint program-wide (white +
+        // TableAlternateRowBrush). Per-window tints are not applied.
+        _ = ScheduleTintName;
     }
 
     private void HookLanguageChanged()

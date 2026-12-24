@@ -10,6 +10,27 @@ namespace ShouTech.App.Services;
 /// Excel-like interaction, virtualization and visual defaults.</summary>
 public static class GridEngine
 {
+    /// <summary>Semantic document table tint (Man 2026-12-24):
+    /// white zebra alternating with ONE distinct contrasting
+    /// tint per document type, central mapping only.</summary>
+    public static string DocumentTintKey(string documentKind) => documentKind switch
+    {
+        "SalesInvoice" or "PosSale" => "DocSaleRowBrush",
+        "PurchaseInvoice" => "DocPurchaseRowBrush",
+        "SalesReturn" => "DocSalesReturnRowBrush",
+        "PurchaseReturn" => "DocPurchaseReturnRowBrush",
+        "Voucher" or "CashVoucher" => "DocVoucherRowBrush",
+        "Journal" => "DocJournalRowBrush",
+        "Cheque" => "DocChequeRowBrush",
+        "StockIn" or "StockOut" or "StockTransfer" or "OpeningStock"
+            or "InventoryCount" => "DocStockRowBrush",
+        "Quotation" or "Order" => "DocOrderRowBrush",
+        _ => "TableAlternateRowBrush"
+    };
+
+    public static void ApplyDocumentTint(DataGrid grid, string documentKind)
+        => ApplyStandard(grid, "TableSurfaceBrush", DocumentTintKey(documentKind));
+
     public static void ApplyStandard(DataGrid grid, string rowBrushKey = "TableSurfaceBrush",
         string alternateRowBrushKey = "TableAlternateRowBrush", bool showRowNumbers = true,
         bool enableContextMenu = true)

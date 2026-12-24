@@ -27,37 +27,39 @@ public sealed class CustPriceT
     public void PriceTypes_NinePlusLastPurchase_DeletedTypesNowhere()
     {
         var root = FindRepoRoot();
-        // The nine types: Sale, Purchase, Cost, HalfWholesale,
-        // Wholesale, Special, Distributor, Supplier, Average.
-        // LastPurchase is a basic stored price; Customer is the
-        // history-derived recorded price.
+        // Types: Sale, Purchase, Cost, HalfWholesale, Wholesale,
+        // Special, AverageSale (no average purchase), plus
+        // history-derived LastCustomerSale / LastSupplierPurchase
+        // replacing deleted Distributor/Supplier; Customer is the
+        // recorded customer price.
         var invoice = File.ReadAllText(Path.Combine(root, "app", "Views", "InvoiceWin.cs"));
         var optionsStart = invoice.IndexOf("InvoicePriceOptions()", StringComparison.Ordinal);
         var options = invoice.Substring(optionsStart, 1600);
         foreach (var kept in new[] { "\"Sale\"", "\"HalfWholesale\"", "\"Wholesale\"",
-                     "\"Special\"", "\"Distributor\"", "\"Supplier\"", "\"Average\"",
-                     "\"Customer\"", "\"Purchase\"", "\"Cost\"", "\"LastPurchase\"" })
+                     "\"Special\"", "\"AverageSale\"", "\"LastCustomerSale\"",
+                     "\"LastSupplierPurchase\"",
+                     "\"Customer\"", "\"Purchase\"", "\"Cost\"" })
             Assert.Contains(kept, options);
         foreach (var trimmed in new[] { "\"Retail\"", "\"Export\"", "\"Online\"",
-                     "\"Work\"", "\"Approved\"", "\"Minimum\"" })
+                     "\"Work\"", "\"Approved\"", "\"Minimum\"",
+                     "\"Distributor\"", "\"Supplier\"", "\"AveragePurchase\"" })
             Assert.DoesNotContain(trimmed, options);
 
         var matCardXaml = File.ReadAllText(Path.Combine(root, "app", "Views", "MatCard.xaml"));
         foreach (var trimmed in new[] { "Binding PriceRetail",
                      "Binding PriceExport", "Binding PriceWork",
-                     "Binding PriceApproved" })
+                     "Binding PriceApproved", "Binding PriceDistributor",
+                     "Binding PriceSupplier" })
             Assert.DoesNotContain(trimmed, matCardXaml);
         foreach (var kept in new[] { "Binding PriceSale", "Binding PricePurchase",
                      "Binding PriceCost", "Binding PriceHalfWholesale",
-                     "Binding PriceWholesale", "Binding PriceSpecial",
-                     "Binding PriceDistributor", "Binding PriceSupplier" })
+                     "Binding PriceWholesale", "Binding PriceSpecial" })
             Assert.Contains(kept, matCardXaml);
 
         var info = File.ReadAllText(Path.Combine(root, "app", "SvcApp", "InfoSvc.cs"));
         foreach (var kept in new[] { "\"SalePrice\"", "\"PurchasePrice\"",
                      "\"HalfWholesalePrice\"", "\"WholesalePrice\"",
-                     "\"SpecialPrice\"", "\"DistributorPrice\"", "\"SupplierPrice\"",
-                     "\"CostPrice\"", "\"AveragePrice\"",
+                     "\"SpecialPrice\"", "\"CostPrice\"", "\"AverageSalePrice\"",
                      "\"AvgCustomerPrice\"", "\"LastCustomerPrice\"",
                      "\"LastPurchasePrice\"", "\"LastSalePrice\"",
                      "\"LastSalePriceToCustomer\"", "\"PriceHistory\"",
@@ -66,7 +68,9 @@ public sealed class CustPriceT
             Assert.Contains(kept, info);
         foreach (var trimmed in new[] { "\"WorkPrice\"",
                      "\"ApprovedPrice\"", "\"ExportPrice\"",
-                     "\"OnlinePrice\"", "\"MinPrice\"", "\"RetailPrice\"" })
+                     "\"OnlinePrice\"", "\"MinPrice\"", "\"RetailPrice\"",
+                     "\"DistributorPrice\"", "\"SupplierPrice\"",
+                     "\"AveragePurchasePrice\"" })
             Assert.DoesNotContain(trimmed, info);
 
         // No manual customer-prices window on the ribbon any more.
@@ -82,10 +86,9 @@ public sealed class CustPriceT
     public void UnitsTable_DefaultColumnsOnly_RestViaTableProperties()
     {
         // Man 2026-12-24: default units columns are exactly unit,
-        // equivalent, sale, half-wholesale, wholesale, barcode,
-        // basic-unit marker; purchase/special/distributor/cost/
-        // supplier and the line number appear only via Table
-        // Properties checks.
+        // equivalent, sale (consumer), half-wholesale, wholesale,
+        // barcode; purchase/special/cost and
+        // the line number appear only via Table Properties checks.
         var root = FindRepoRoot();
         var matCard = File.ReadAllText(Path.Combine(root, "app", "Views", "MatCard.xaml.cs"))
             .Replace("\r\n", "\n");
@@ -95,14 +98,13 @@ public sealed class CustPriceT
             "\"UnitName\", \"Factor\", \"PriceSale\",\n            \"PriceHalfWholesale\", \"PriceWholesale\", \"Barcode\",\n            \"DefaultUse\"",
             layout);
         foreach (var optional in new[] { "\"PricePurchase\"", "\"PriceSpecial\"",
-                     "\"PriceDistributor\"", "\"PriceCost\"", "\"PriceSupplier\"",
-                     "\"LineNo\"" })
+                     "\"PriceCost\"", "\"LineNo\"" })
             Assert.DoesNotContain(optional, layout);
         // The optional columns still exist for the checkboxes.
         var keysStart = matCard.IndexOf("UnitColumnKeys", StringComparison.Ordinal);
         var keys = matCard.Substring(keysStart, 400);
         foreach (var optional in new[] { "\"PricePurchase\"", "\"PriceSpecial\"",
-                     "\"PriceDistributor\"", "\"PriceCost\"", "\"PriceSupplier\"" })
+                     "\"PriceCost\"" })
             Assert.Contains(optional, keys);
     }
 

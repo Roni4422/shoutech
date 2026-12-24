@@ -353,8 +353,8 @@ public sealed class CstCard : BaseWin, IInfoContextProvider
             ResetCard();
             await RefreshGroupsAsync();
         };
-        // Nine price types only (Man 2026-12-24).
-        _cbPriceTier.ItemsSource = new[] { "Sale", "HalfWholesale", "Wholesale", "Special", "Distributor" };
+        // Price types only (Man 2026-12-24).
+        _cbPriceTier.ItemsSource = new[] { "Sale", "HalfWholesale", "Wholesale", "Special" };
         _cbPriceTier.SelectedIndex = 0;
         BindRiskOptions();
         SetEditing(true);
@@ -515,7 +515,6 @@ public sealed class CstCard : BaseWin, IInfoContextProvider
             "HalfWholesale" => "HalfWholesale",
             "Wholesale" => "Wholesale",
             "Special" => "Special",
-            "Distributor" => "Distributor",
             _ => "Sale"
         };
         _txtGlAcc.Text = party.GlAccountCode ?? string.Empty;

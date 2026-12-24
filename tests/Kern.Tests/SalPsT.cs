@@ -1124,8 +1124,7 @@ namespace Kern.Tests
                         unit2 = 'PCS', unit2_factor = 0.25,
                         avg_cost = 40, standard_cost = 35, last_purchase_cost = 33,
                         price_cost = 31,
-                        price_supplier = 34,
-                        units_json = '[{"UnitName":"BOX","Factor":1,"PriceCost":31,"PriceSupplier":34},{"UnitName":"PCS","Factor":0.25,"PriceCost":8,"PriceSupplier":10}]'
+                        units_json = '[{"UnitName":"BOX","Factor":1,"PriceCost":31},{"UnitName":"PCS","Factor":0.25,"PriceCost":8}]'
                     WHERE company_id = $company AND item_id = 42;
                     INSERT INTO item_price_list
                         (company_id, item_id, price_level, price, currency, valid_from)
@@ -1141,11 +1140,14 @@ namespace Kern.Tests
                         null, 42, "MAT-42", level, unit, currency, "2026-10-20");
                 }
 
-                // Stored cost wins over avg/standard. Work/supplier/
-                // approved are trimmed (Man 2026-12-24, ten price
-                // types): they resolve nothing whatever is stored.
+                // Stored cost wins over avg/standard. Distributor/
+                // supplier/work/approved are deleted (Man
+                // 2026-12-24): they resolve nothing. Average is
+                // average SALE only; no average purchase.
                 Assert.Equal(31m, Explicit("Cost", "BOX"));
-                Assert.Equal(34m, Explicit("Supplier", "BOX"));
+                Assert.Null(Explicit("Supplier", "BOX"));
+                Assert.Null(Explicit("Distributor", "BOX"));
+                Assert.Null(Explicit("AveragePurchase", "BOX"));
                 Assert.Null(Explicit("Work", "BOX"));
                 Assert.Null(Explicit("Approved", "BOX"));
                 Assert.Null(Explicit("Retail", "BOX"));
@@ -1157,13 +1159,13 @@ namespace Kern.Tests
                 await Exec("""
                     UPDATE items
                     SET price_cost = 0,
-                        price_supplier = 0,
                         units_json = '[{"UnitName":"BOX","Factor":1},{"UnitName":"PCS","Factor":0.25}]'
                     WHERE company_id = $company AND item_id = 42;
                     """);
                 Assert.Equal(40m, Explicit("Cost", "BOX"));       // avg cost
                 Assert.Equal(33m, Explicit("LastPurchase", "BOX"));
-                Assert.Equal(33m, Explicit("Supplier", "BOX", "EUR")); // last purchase fallback
+                Assert.Equal(33m, Explicit("LastSupplierPurchase", "BOX", "EUR")); // stored last-purchase fallback
+                Assert.Null(Explicit("LastCustomerSale", "BOX")); // no posted sale yet
                 Assert.Null(Explicit("Work", "BOX"));
                 Assert.Null(Explicit("Approved", "BOX"));
                 // No stored value and not the default unit: no invented

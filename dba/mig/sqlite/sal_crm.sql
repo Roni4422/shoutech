@@ -1751,3 +1751,37 @@ ALTER TABLE items DROP COLUMN price_min;
 
 -- @if-column-exists items.price_approved
 ALTER TABLE items DROP COLUMN price_approved;
+-- @shoutech-migration 203_last_sale_purchase_prices.sql 42BD40DB29BA2736E68EBF9369815913328675A539BF05C2D8001A4AAE9112F5 4FD20964D42980B4308E40BBC93AE06EC9D8EDEEBE7CB31168ABA5651DD55EB1 4FD20964D42980B4308E40BBC93AE06EC9D8EDEEBE7CB31168ABA5651DD55EB1 4FD20964D42980B4308E40BBC93AE06EC9D8EDEEBE7CB31168ABA5651DD55EB1
+-- 201 - Man 2026-12-24: delete the distributor and supplier
+-- price types everywhere, including the database. They are
+-- replaced by history-derived prices: last sale to customer
+-- (latest posted SAL/POS line, party-scoped when known) and
+-- last purchase from supplier (latest posted purchase line,
+-- party-scoped when known, stored last_purchase_cost fallback).
+-- Columns dropped, units_json keys removed, price-list rows
+-- deleted, party tiers naming distributor mapped onto Sale.
+
+UPDATE parties SET price_tier = 'Sale'
+WHERE UPPER(TRIM(COALESCE(price_tier, ''))) IN ('DISTRIBUTOR', 'SUPPLIER');
+
+DELETE FROM item_price_list
+WHERE UPPER(REPLACE(REPLACE(price_level, '-', ''), ' ', ''))
+      IN ('DISTRIBUTOR', 'SUPPLIER');
+
+UPDATE items
+SET units_json = (
+    SELECT json_group_array(json_remove(value,
+        '$.PriceDistributor', '$.PriceSupplier'))
+    FROM json_each(items.units_json)
+)
+WHERE units_json IS NOT NULL
+  AND json_valid(units_json)
+  AND json_type(units_json) = 'array'
+  AND (units_json LIKE '%"PriceDistributor"%'
+       OR units_json LIKE '%"PriceSupplier"%');
+
+-- @if-column-exists items.price_distributor
+ALTER TABLE items DROP COLUMN price_distributor;
+
+-- @if-column-exists items.price_supplier
+ALTER TABLE items DROP COLUMN price_supplier;

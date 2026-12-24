@@ -106,7 +106,6 @@ namespace Kern.Tests
             Assert.Equal(100m, m.PriceList);
             Assert.Equal(90m, m.PriceWholesale);
             Assert.Equal(95m, m.PriceSpecial);
-            Assert.Equal(85m, m.PriceDistributor);
             Assert.Contains("g250", m.UnitsJson);
 
             Assert.Equal(33m, m.QtyOnHand);
@@ -297,7 +296,6 @@ namespace Kern.Tests
             PriceList = 100m,
             PriceWholesale = 90m,
             PriceSpecial = 95m,
-            PriceDistributor = 85m,
             UnitsJson = "[{\"UnitName\":\"kg\",\"Factor\":1},{\"UnitName\":\"g250\",\"Factor\":0.25}]",
             QtyOnHand = 33m,
             ReorderQty = 7m,

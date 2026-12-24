@@ -176,8 +176,8 @@ public static class InfoSvc
                 // Retail/work/export/online/minimum/approved are
                 // deleted everywhere.
                 "SalePrice", "PurchasePrice", "HalfWholesalePrice", "WholesalePrice",
-                "SpecialPrice", "DistributorPrice", "SupplierPrice", "CostPrice",
-                "AveragePrice",
+                "SpecialPrice", "CostPrice",
+                "AverageSalePrice",
                 "AvgCustomerPrice", "LastCustomerPrice", "LastCustomerPriceDate",
                 "LastPurchasePrice", "LastPurchaseDate", "LastPurchaseSupplier",
                 "LastSalePrice", "LastSaleDate", "LastSalePriceToCustomer",
@@ -237,8 +237,8 @@ public static class InfoSvc
                 "Code", "Name", "Class", "Group", "Barcode", "Units",
                 "TotalBalance", "ProjectedBalance", "WarehouseBalances",
                 "SalePrice", "PurchasePrice", "HalfWholesalePrice", "WholesalePrice",
-                "SpecialPrice", "DistributorPrice", "SupplierPrice", "CostPrice",
-                "AveragePrice",
+                "SpecialPrice", "CostPrice",
+                "AverageSalePrice",
                 "AvgCustomerPrice", "LastCustomerPrice", "LastCustomerPriceDate",
                 "LastPurchasePrice", "LastPurchaseDate",
                 "LastSalePrice", "LastSaleDate", "LastSalePriceToCustomer",
@@ -454,10 +454,6 @@ public static class InfoSvc
             firstUnit?.PriceWholesale is > 0m ? firstUnit.PriceWholesale.Value : rec.PriceWholesale);
         AddMoney(props, "SpecialPrice",
             firstUnit?.PriceSpecial is > 0m ? firstUnit.PriceSpecial.Value : rec.PriceSpecial);
-        AddMoney(props, "DistributorPrice",
-            firstUnit?.PriceDistributor is > 0m ? firstUnit.PriceDistributor.Value : rec.PriceDistributor);
-        AddMoney(props, "SupplierPrice",
-            firstUnit?.PriceSupplier is > 0m ? firstUnit.PriceSupplier.Value : rec.PriceSupplier);
         var avgCost = total != 0m ? value / total : rec.AvgCost;
         AddMoney(props, "CostPrice",
             avgCost > 0m ? avgCost : rec.Cost > 0m ? rec.Cost : rec.PriceCost);
@@ -540,8 +536,9 @@ public static class InfoSvc
             if (Date(lastSale[0][1]) is { } date) props.Add(new InfoProperty("LastSaleDate", InfoFormat.Date, null, date));
         }
 
-        // Average price (the ninth type): quantity-weighted
-        // average of posted sale lines, history-derived.
+        // Average SALE price (Man 2026-12-24; no average purchase
+        // price, only last purchase): quantity-weighted average
+        // of posted sale lines, history-derived.
         var avgSale = Query(connection,
             $"""
             SELECT SUM(l.unit_price * l.qty), SUM(l.qty)
@@ -553,7 +550,7 @@ public static class InfoSvc
             """,
             ("@company", company), ("@guid", companyGuid), ("@item", itemId));
         if (avgSale.Count > 0 && Dec(avgSale[0][1]) > 0m)
-            props.Add(new InfoProperty("AveragePrice", InfoFormat.Money,
+            props.Add(new InfoProperty("AverageSalePrice", InfoFormat.Money,
                 Dec(avgSale[0][0]) / Dec(avgSale[0][1])));
 
         if (customerPartyId is long partyLedgerId)

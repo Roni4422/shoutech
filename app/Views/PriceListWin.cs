@@ -396,9 +396,9 @@ public sealed class PriceListWin : RptBase
             new() { Key = "HalfWholesale", HeaderTextKey = "MatCard.HalfWholesale", Type = RptColType.Money, Width = 110, Format = "N2" },
             new() { Key = "Wholesale", HeaderTextKey = "MatCard.PriceWholesale", Type = RptColType.Money, Width = 110, Format = "N2" },
             new() { Key = "Special", HeaderTextKey = "MatCard.PriceSpecial", Type = RptColType.Money, Width = 110, Format = "N2" },
-            new() { Key = "Distributor", HeaderTextKey = "MatCard.PriceDistributor", Type = RptColType.Money, Width = 110, Format = "N2" },
+            new() { Key = "LastCustomerSale", HeaderTextKey = "MatCard.PriceLastCustomerSale", Type = RptColType.Money, Width = 130, Format = "N2" },
             new() { Key = "Cost", HeaderTextKey = "MatCard.PriceCost", Type = RptColType.Money, Width = 110, Format = "N2" },
-            new() { Key = "Supplier", HeaderTextKey = "MatCard.PriceSupplier", Type = RptColType.Money, Width = 110, Format = "N2" },
+            new() { Key = "LastSupplierPurchase", HeaderTextKey = "MatCard.PriceLastSupplierPurchase", Type = RptColType.Money, Width = 140, Format = "N2" },
             new() { Key = "Currency", HeaderTextKey = "Reports.Col.Currency", Type = RptColType.Text, Width = 80 },
         },
         Filters = new RptFlt[]
@@ -412,6 +412,7 @@ public sealed class PriceListWin : RptBase
         var search = (filters.GetString("Item") ?? string.Empty).Trim();
 
         IEnumerable<MatRepo.MatRec> items = await Task.Run(() => MatRepo.LoadAll(), ct);
+        var lastCustomerSale = await Task.Run(() => MatRepo.LastCustomerSalePrices(), ct);
 
         if (search.Length > 0)
         {
@@ -438,11 +439,9 @@ public sealed class PriceListWin : RptBase
                         ? firstUnit.PriceWholesale.Value : m.PriceWholesale,
                     ["Special"] = firstUnit?.PriceSpecial is > 0m
                         ? firstUnit.PriceSpecial.Value : m.PriceSpecial,
-                    ["Distributor"] = firstUnit?.PriceDistributor is > 0m
-                        ? firstUnit.PriceDistributor.Value : m.PriceDistributor,
+                    ["LastCustomerSale"] = lastCustomerSale.GetValueOrDefault(m.Id),
                     ["Cost"] = m.AvgCost > 0m ? m.AvgCost : m.Cost,
-                    ["Supplier"] = firstUnit?.PriceSupplier is > 0m
-                        ? firstUnit.PriceSupplier.Value : m.PriceSupplier,
+                    ["LastSupplierPurchase"] = m.LastPurchaseCost,
                     ["Currency"] = m.PriceCurrency ?? string.Empty,
                 };
             })

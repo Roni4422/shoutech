@@ -49,11 +49,13 @@ public sealed class NullContractPriceSource : IContractPriceSource
 ///       unit / currency filtered;
 ///   (d) the item card's tier column for the party's price_tier
 ///       (Sale→price_list, Wholesale→price_wholesale,
-///       Special→price_special, Distributor→price_distributor);
+///       Special→price_special);
 ///   (e) the item card sale price (price_list).
-/// Nine price types only (Man 2026-12-24): sale, purchase, cost,
-/// half-wholesale, wholesale, special, distributor, supplier,
-/// average. Retail/work/export/online/minimum/approved deleted.
+/// Price types only (Man 2026-12-24): sale, purchase, cost,
+/// half-wholesale, wholesale, special, average, plus history-derived
+/// last sale to customer and last purchase from supplier.
+/// Distributor/supplier and retail/work/export/online/minimum/
+/// approved deleted.
 /// Independently of the price level, the automatic discount is the
 /// HIGHEST qualifying discount_rules percentage among the CUSTOMER rule
 /// for the party and the ITEM rule for the item whose min_qty
@@ -130,7 +132,7 @@ public sealed class SalesPriceResolver
         var hasBonusBuy = PartyLedger.ColumnExists(connection, transaction, provider, "items", "bonus_buy_qty");
         using (var card = Create($"""
             SELECT item_id, code, price_wholesale, price_special, price_list,
-                   price_distributor, bonus_qty,
+                   bonus_qty,
                    {(hasBonusBuy ? "bonus_buy_qty" : "0")}, bonus_item_code, units_json
             FROM items
             WHERE company_id IN ({inList}) AND {(matId > 0 ? "item_id = @mat" : "code = @matCode")} AND {notDeleted}
@@ -150,11 +152,10 @@ public sealed class SalesPriceResolver
                 priceList = Col(4);
                 tierColumns["Sale"] = priceList;
                 tierColumns["List"] = priceList;
-                tierColumns["Distributor"] = Col(5);
-                bonusQty = Col(6);
-                bonusBuyQty = Col(7);
-                bonusItemCode = reader.IsDBNull(8) ? null : Convert.ToString(reader.GetValue(8), CultureInfo.InvariantCulture);
-                unitsJson = reader.IsDBNull(9) ? null : Convert.ToString(reader.GetValue(9), CultureInfo.InvariantCulture);
+                bonusQty = Col(5);
+                bonusBuyQty = Col(6);
+                bonusItemCode = reader.IsDBNull(7) ? null : Convert.ToString(reader.GetValue(7), CultureInfo.InvariantCulture);
+                unitsJson = reader.IsDBNull(8) ? null : Convert.ToString(reader.GetValue(8), CultureInfo.InvariantCulture);
             }
         }
 
@@ -191,7 +192,7 @@ public sealed class SalesPriceResolver
                         {
                             if (field.Name is not ("PriceSale" or "PricePurchase"
                                 or "PriceHalfWholesale" or "PriceWholesale"
-                                or "PriceSpecial" or "PriceDistributor"))
+                                or "PriceSpecial"))
                                 continue;
 
                             decimal amount;
@@ -306,7 +307,6 @@ public sealed class SalesPriceResolver
             "HALFWHOLESALE" => "PriceHalfWholesale",
             "WHOLESALE" => "PriceWholesale",
             "SPECIAL" => "PriceSpecial",
-            "DISTRIBUTOR" => "PriceDistributor",
             _ => null
         };
         var unitTierPrice = UnitCardPrice(unitTierProperty);
@@ -654,20 +654,26 @@ public sealed class SalesPriceResolver
             return ReadPrice(customer.ExecuteScalar());
         }
 
-        // Nine price types only (Man 2026-12-24): sale, purchase,
-        // cost, half-wholesale, wholesale, special, distributor,
-        // supplier, average — plus the history-derived customer /
-        // last-purchase options (handled here/above, not types).
-        // Retail/work/export/online/minimum/approved are deleted:
-        // asking for one resolves nothing.
+        // Price types only (Man 2026-12-24): sale, purchase, cost,
+        // half-wholesale, wholesale, special, average, plus the
+        // history-derived last sale to customer / last purchase
+        // from supplier. Distributor/supplier and retail/work/
+        // export/online/minimum/approved are deleted: asking for
+        // one resolves nothing. "LastPurchase" is kept as an alias
+        // of last purchase from supplier.
         if (level.ToUpperInvariant() is not ("SALE" or "HALFWHOLESALE"
-                or "WHOLESALE" or "SPECIAL" or "DISTRIBUTOR" or "SUPPLIER"
-                or "PURCHASE" or "COST" or "AVERAGE" or "LASTPURCHASE"))
+                or "WHOLESALE" or "SPECIAL"
+                or "PURCHASE" or "COST" or "AVERAGESALE" or "AVERAGE"
+                or "LASTCUSTOMERSALE" or "LASTSUPPLIERPURCHASE"
+                or "LASTPURCHASE"))
             return null;
 
-        // Average price: quantity-weighted average of posted sale
+        // Average SALE price (Man 2026-12-24; there is no average
+        // purchase price, only last purchase): quantity-weighted
+        // average of posted sale
         // lines for this item (history-derived, never typed).
-        if (level.Equals("Average", StringComparison.OrdinalIgnoreCase))
+        if (level.Equals("AverageSale", StringComparison.OrdinalIgnoreCase)
+            || level.Equals("Average", StringComparison.OrdinalIgnoreCase))
         {
             if (!PartyLedger.TableExists(connection, transaction, provider, "sales_document_lines"))
                 return null;
@@ -689,21 +695,59 @@ public sealed class SalesPriceResolver
                 : null;
         }
 
-        // Supplier price: the unit/card stored value, else the
-        // last purchase cost.
-        if (level.Equals("Supplier", StringComparison.OrdinalIgnoreCase))
+        // Last sale to customer: latest posted sale line for this
+        // item, scoped to the customer when one is supplied.
+        if (level.Equals("LastCustomerSale", StringComparison.OrdinalIgnoreCase))
         {
-            if (ReadUnitPrice("PriceSupplier") is > 0m and var unitSupplier)
-                return unitSupplier;
-            if (!IsDefaultUnit()) return null;
-            if (PartyLedger.ColumnExists(connection, transaction, provider, "items", "price_supplier"))
+            if (!PartyLedger.TableExists(connection, transaction, provider, "sales_document_lines"))
+                return null;
+            var partyFilter = string.IsNullOrWhiteSpace(partyCode)
+                ? "" : "AND d.party_code = @party";
+            using var lastSale = Create($"""
+                SELECT l.unit_price
+                FROM sales_document_lines l
+                JOIN sales_documents d ON d.doc_id = l.doc_id
+                WHERE d.company_id IN ({inList}) AND d.status = 'Posted'
+                  AND d.doc_kind IN ('SAL', 'POS') AND l.item_id = @mat
+                  AND l.unit_price > 0 {partyFilter}
+                ORDER BY d.doc_date DESC, d.doc_id DESC
+                LIMIT 1
+                """);
+            Add(lastSale, "@mat", resolvedId);
+            if (!string.IsNullOrWhiteSpace(partyCode))
+                Add(lastSale, "@party", partyCode.Trim());
+            return ReadPrice(lastSale.ExecuteScalar());
+        }
+
+        // Last purchase from supplier: latest posted purchase line,
+        // scoped to the supplier when supplied; the stored
+        // last_purchase_cost is the fallback.
+        if (level.Equals("LastSupplierPurchase", StringComparison.OrdinalIgnoreCase)
+            || level.Equals("LastPurchase", StringComparison.OrdinalIgnoreCase))
+        {
+            if (PartyLedger.TableExists(connection, transaction, provider, "purchase_document_lines"))
             {
-                using var cardSupplier = Create($"SELECT price_supplier FROM items WHERE company_id IN ({inList}) AND item_id = @mat AND {notDeleted} LIMIT 1");
-                Add(cardSupplier, "@mat", resolvedId);
-                if (ReadPrice(cardSupplier.ExecuteScalar()) is > 0m and var storedSupplier)
-                    return storedSupplier;
+                var partyFilter = string.IsNullOrWhiteSpace(partyCode)
+                    ? "" : "AND d.party_code = @party";
+                using var lastBuy = Create($"""
+                    SELECT l.unit_price
+                    FROM purchase_document_lines l
+                    JOIN purchase_documents d ON d.doc_id = l.doc_id
+                    WHERE d.company_id IN ({inList}) AND d.status = 'Posted'
+                      AND l.item_id = @mat AND l.unit_price > 0 {partyFilter}
+                    ORDER BY d.doc_date DESC, d.doc_id DESC
+                    LIMIT 1
+                    """);
+                Add(lastBuy, "@mat", resolvedId);
+                if (!string.IsNullOrWhiteSpace(partyCode))
+                    Add(lastBuy, "@party", partyCode.Trim());
+                if (ReadPrice(lastBuy.ExecuteScalar()) is > 0m and var bought)
+                    return bought;
             }
-            level = "LastPurchase";
+            if (!IsDefaultUnit()) return null;
+            using var last = Create($"SELECT last_purchase_cost FROM items WHERE company_id IN ({inList}) AND item_id = @mat AND {notDeleted} LIMIT 1");
+            Add(last, "@mat", resolvedId);
+            return ReadPrice(last.ExecuteScalar());
         }
 
         // Cost: the selected unit's own stored value (units_json)
@@ -724,14 +768,6 @@ public sealed class SalesPriceResolver
             using var cost = Create($"SELECT CASE WHEN COALESCE(avg_cost, 0) > 0 THEN avg_cost ELSE standard_cost END FROM items WHERE company_id IN ({inList}) AND item_id = @mat AND {notDeleted} LIMIT 1");
             Add(cost, "@mat", resolvedId);
             return ReadPrice(cost.ExecuteScalar());
-        }
-
-        if (level.Equals("LastPurchase", StringComparison.OrdinalIgnoreCase))
-        {
-            if (!IsDefaultUnit()) return null;
-            using var last = Create($"SELECT last_purchase_cost FROM items WHERE company_id IN ({inList}) AND item_id = @mat AND {notDeleted} LIMIT 1");
-            Add(last, "@mat", resolvedId);
-            return ReadPrice(last.ExecuteScalar());
         }
 
         var listLevels = level.Equals("Purchase", StringComparison.OrdinalIgnoreCase)
@@ -771,8 +807,6 @@ public sealed class SalesPriceResolver
             "HALFWHOLESALE" => "PriceHalfWholesale",
             "WHOLESALE" => "PriceWholesale",
             "SPECIAL" => "PriceSpecial",
-            "DISTRIBUTOR" => "PriceDistributor",
-            "SUPPLIER" => "PriceSupplier",
             _ => null
         };
         if (unitProperty is not null)
@@ -786,8 +820,6 @@ public sealed class SalesPriceResolver
             "SALE" => "price_list",
             "WHOLESALE" => "price_wholesale",
             "SPECIAL" => "price_special",
-            "DISTRIBUTOR" => "price_distributor",
-            "SUPPLIER" => "price_supplier",
             _ => null
         };
         if (column is null || !IsDefaultUnit()) return null;

@@ -576,11 +576,26 @@
 
     <SolidColorBrush
         x:Key="TableSelectedBrush"
-        Color="#6651708E"/>
+        Color="#B9CFE8"/>
 
     <SolidColorBrush
         x:Key="TableSelectedBorderBrush"
         Color="{StaticResource AccentPrimaryColor}"/>
+
+    <!-- Semantic document table tints (Man 2026-12-24): each
+         document type has ONE distinct contrasting zebra tint
+         alternating with white, so purchase vs sale vs returns
+         vs vouchers are told apart by table color alone.
+         Selection (TableSelectedBrush) stays distinct from all. -->
+    <SolidColorBrush x:Key="DocSaleRowBrush" Color="#DCE9F7"/>
+    <SolidColorBrush x:Key="DocPurchaseRowBrush" Color="#DDF0DD"/>
+    <SolidColorBrush x:Key="DocSalesReturnRowBrush" Color="#F7DCDC"/>
+    <SolidColorBrush x:Key="DocPurchaseReturnRowBrush" Color="#F7ECD2"/>
+    <SolidColorBrush x:Key="DocVoucherRowBrush" Color="#E6DFF5"/>
+    <SolidColorBrush x:Key="DocJournalRowBrush" Color="#E2E8F0"/>
+    <SolidColorBrush x:Key="DocChequeRowBrush" Color="#D5F0EE"/>
+    <SolidColorBrush x:Key="DocStockRowBrush" Color="#F0E6D2"/>
+    <SolidColorBrush x:Key="DocOrderRowBrush" Color="#F5E0EC"/>
 
     <!-- =========================================================
          SCHEDULE TINT PALETTE
@@ -2314,20 +2329,15 @@
             <Trigger Property="AlternationIndex" Value="1">
                 <Setter Property="Background" Value="{DynamicResource TableAlternateRowBrush}"/>
             </Trigger>
-            <Trigger Property="IsMouseOver" Value="True">
-                <Setter Property="Background" Value="{DynamicResource TableHoverBrush}"/>
-            </Trigger>
             <!-- Selection is carried by the background and the
                  focused-cell border, not a physical side bar: a
                  left border does not mirror in RTL
                  (UI_UPGRADE_STUDY finding 3). Schedules select by
                  cell (CellOrRowHeader), so the row holding the
                  current cell must change colour as a whole row —
-                 owner rule 2026-12-16: choosing a record moves to
-                 its row and the row colour changes. -->
-            <Trigger Property="IsKeyboardFocusWithin" Value="True">
-                <Setter Property="Background" Value="{DynamicResource TableSelectedBrush}"/>
-            </Trigger>
+                 Man 2026-12-24: only the row the user selects by mouse
+                 click is highlighted, distinct from the zebra tint;
+                 hover and keyboard focus do not paint the row. -->
             <Trigger Property="IsSelected" Value="True">
                 <Setter Property="Background" Value="{DynamicResource TableSelectedBrush}"/>
             </Trigger>

@@ -379,10 +379,16 @@ namespace ShouTech.App.Common
                 var data = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
                 if (values is not null)
                     foreach (var pair in values) data[pair.Key] = pair.Value;
-                data.TryAdd("ITEM_NAME", itemName);
-                data.TryAdd("ITEM_CODE", code);
-                data.TryAdd("BARCODE", code);
-                data.TryAdd("SALE_PRICE", priceText ?? string.Empty);
+                // Empty caller values must not blank the label:
+                // the row's own name/code/price always fill gaps.
+                if (!data.TryGetValue("ITEM_NAME", out var n) || string.IsNullOrWhiteSpace(n))
+                    data["ITEM_NAME"] = itemName;
+                if (!data.TryGetValue("ITEM_CODE", out var c) || string.IsNullOrWhiteSpace(c))
+                    data["ITEM_CODE"] = code;
+                if (!data.TryGetValue("BARCODE", out var b) || string.IsNullOrWhiteSpace(b))
+                    data["BARCODE"] = code;
+                if (!data.TryGetValue("SALE_PRICE", out var pr) || string.IsNullOrWhiteSpace(pr))
+                    data["SALE_PRICE"] = priceText ?? string.Empty;
                 return LabelDesignRenderer.BuildVisual(design, data);
             }
 

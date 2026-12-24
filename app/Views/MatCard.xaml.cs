@@ -34,12 +34,13 @@ public sealed class MatUnitRow : INotifyPropertyChanged
     private int _lineNo;
     private string _unitName = "";
     private decimal? _factor;
-    // Nine price types only (Man 2026-12-24): sale, purchase,
-    // cost, half-wholesale, wholesale, special, distributor,
-    // supplier, average (derived). Retail/work/export/online/
-    // minimum/approved are deleted everywhere.
+    // Price types only (Man 2026-12-24): sale, purchase, cost,
+    // half-wholesale, wholesale, special. Average sale, last
+    // sale to customer and last purchase from supplier are
+    // history-derived; distributor/supplier and retail/work/
+    // export/online/minimum/approved are deleted everywhere.
     private decimal? _priceSale, _pricePurchase, _priceWholesale, _priceHalfWholesale,
-        _priceSpecial, _priceDistributor, _priceCost, _priceSupplier;
+        _priceSpecial, _priceCost;
     private string _barcode = "";
     private string _defaultUse = "";
     private List<MatComboOption> _defaultUseOptions = DefaultUseOptionList();
@@ -102,11 +103,6 @@ public sealed class MatUnitRow : INotifyPropertyChanged
     }
 
 
-    public decimal? PriceDistributor
-    {
-        get => _priceDistributor;
-        set { if (_priceDistributor == value) return; _priceDistributor = value; Notify(nameof(PriceDistributor)); }
-    }
 
     // Cost/supplier: real per-unit fields, persisted in
     // units_json; unit 1 also mirrors to the items.price_*
@@ -120,11 +116,6 @@ public sealed class MatUnitRow : INotifyPropertyChanged
     }
 
 
-    public decimal? PriceSupplier
-    {
-        get => _priceSupplier;
-        set { var v = value is > 0 ? value : null; if (_priceSupplier == v) return; _priceSupplier = v; Notify(nameof(PriceSupplier)); }
-    }
 
 
     public string Barcode
@@ -248,8 +239,7 @@ public sealed class MatUnitRow : INotifyPropertyChanged
         || Factor.HasValue
         || PriceSale.HasValue || PricePurchase.HasValue || PriceWholesale.HasValue
         || PriceHalfWholesale.HasValue || PriceSpecial.HasValue
-        || PriceDistributor.HasValue || PriceCost.HasValue
-        || PriceSupplier.HasValue
+        || PriceCost.HasValue
         || !string.IsNullOrWhiteSpace(Barcode)
         || DefaultUse.Length > 0;
 
@@ -375,13 +365,12 @@ public partial class MatCard : BaseWin, IInfoContextProvider
         var path = (column.Binding as System.Windows.Data.Binding)?.Path?.Path;
         if (string.IsNullOrEmpty(path)) return;
 
-        // Nine price types only (Man 2026-12-24).
+        // Price types only (Man 2026-12-24).
         var numericPaths = new[]
         {
             "Factor", "PriceSale", "PricePurchase", "PriceCost",
             "PriceHalfWholesale", "PriceWholesale", "PriceSpecial",
-            "PriceDistributor", "PriceSupplier"
-        };
+                    };
 
         if (!numericPaths.Contains(path)) return;
 
@@ -712,7 +701,7 @@ public partial class MatCard : BaseWin, IInfoContextProvider
     {
         Title = L("Inventory.ItemCard", "Item Card");
 
-        if (DgUnits != null && DgUnits.Columns.Count >= 13)
+        if (DgUnits != null && DgUnits.Columns.Count >= 11)
         {
             DgUnits.Columns[0].Header  = "#";
             DgUnits.Columns[1].Header  = L("MatCard.Unit",         "Unit");
@@ -721,12 +710,10 @@ public partial class MatCard : BaseWin, IInfoContextProvider
             DgUnits.Columns[4].Header  = L("MatCard.Purchase",     "Purchase");
             DgUnits.Columns[5].Header  = L("MatCard.Wholesale",    "Wholesale");
             DgUnits.Columns[6].Header  = L("MatCard.Special",      "Special");
-            DgUnits.Columns[7].Header  = L("MatCard.Distributor",  "Distributor");
-            DgUnits.Columns[8].Header  = L("MatCard.CostPrice",    "Cost");
-            DgUnits.Columns[9].Header  = L("MatCard.SupplierPrice","Supplier");
-            DgUnits.Columns[10].Header = L("MatCard.Barcode",      "Barcode");
-            DgUnits.Columns[11].Header = L("MatCard.DefaultUse",   "Basic unit");
-            DgUnits.Columns[12].Header = L("MatCard.HalfWholesale","Half-wholesale");
+            DgUnits.Columns[7].Header  = L("MatCard.CostPrice",    "Cost");
+            DgUnits.Columns[8].Header  = L("MatCard.Barcode",      "Barcode");
+            DgUnits.Columns[9].Header  = L("MatCard.DefaultUse",   "Basic unit");
+            DgUnits.Columns[10].Header = L("MatCard.HalfWholesale","Half-wholesale");
             if (BtnTableProps != null)
                 BtnTableProps.Content = L("MatCard.TableProperties", "Table properties");
         }
@@ -1781,9 +1768,7 @@ public partial class MatCard : BaseWin, IInfoContextProvider
                 u1.PriceSale        = N(m.PriceList);
                 u1.PriceWholesale   = N(m.PriceWholesale);
                 u1.PriceSpecial     = N(m.PriceSpecial);
-                u1.PriceDistributor = N(m.PriceDistributor);
                 u1.PriceCost        = N(m.PriceCost);
-                u1.PriceSupplier    = N(m.PriceSupplier);
             }
         }
 
@@ -1791,7 +1776,6 @@ public partial class MatCard : BaseWin, IInfoContextProvider
         {
             decimal? N(decimal v) => v == 0 ? (decimal?)null : v;
             firstUnit.PriceCost ??= N(m.PriceCost);
-            firstUnit.PriceSupplier ??= N(m.PriceSupplier);
         }
 
         EnsureUnitRows(UnitWorkspaceRows);
@@ -2052,9 +2036,7 @@ public partial class MatCard : BaseWin, IInfoContextProvider
         m.PriceList        = Z(u1?.PriceSale);
         m.PriceWholesale   = Z(u1?.PriceWholesale);
         m.PriceSpecial     = Z(u1?.PriceSpecial);
-        m.PriceDistributor = Z(u1?.PriceDistributor);
         m.PriceCost        = Z(u1?.PriceCost);
-        m.PriceSupplier    = Z(u1?.PriceSupplier);
         // loaded record via CloneSparse. (It was previously overwritten
         // with the constant 0 on every save — silent data loss.)
         m.UnitsJson = JsonSerializer.Serialize(active);
@@ -2285,9 +2267,7 @@ public partial class MatCard : BaseWin, IInfoContextProvider
                 .Append(unit.PricePurchase?.ToString(CultureInfo.InvariantCulture)).Append('|')
                 .Append(unit.PriceWholesale?.ToString(CultureInfo.InvariantCulture)).Append('|')
                 .Append(unit.PriceSpecial?.ToString(CultureInfo.InvariantCulture)).Append('|')
-                .Append(unit.PriceDistributor?.ToString(CultureInfo.InvariantCulture)).Append('|')
                 .Append(unit.PriceCost?.ToString(CultureInfo.InvariantCulture)).Append('|')
-                .Append(unit.PriceSupplier?.ToString(CultureInfo.InvariantCulture)).Append('|')
                 .Append(unit.Barcode).Append('\n');
         }
         foreach (var attr in _attrs)
@@ -2469,13 +2449,13 @@ public partial class MatCard : BaseWin, IInfoContextProvider
     // XAML column order; display order is set in
     // ApplyDefaultUnitColumnLayout (Man 2026-12-23).
     // Nine price types only (Man 2026-12-24): sale, purchase,
-    // cost, half-wholesale, wholesale, special, distributor,
-    // supplier (average is derived, never a column).
+    // cost, half-wholesale, wholesale, special
+    // (average/last sale/last purchase are derived, never columns).
     private static readonly string[] UnitColumnKeys =
     {
         "LineNo", "UnitName", "Factor", "PriceSale", "PricePurchase",
-        "PriceWholesale", "PriceSpecial", "PriceDistributor",
-        "PriceCost", "PriceSupplier", "Barcode", "DefaultUse",
+        "PriceWholesale", "PriceSpecial",
+        "PriceCost", "Barcode", "DefaultUse",
         "PriceHalfWholesale"
     };
 
@@ -2484,8 +2464,8 @@ public partial class MatCard : BaseWin, IInfoContextProvider
         // Default visible only, in Man's order (2026-12-24):
         // unit, equivalent, sale, half-wholesale, wholesale,
         // barcode, basic-unit marker (after barcode). Every
-        // other column (purchase, special, distributor, cost,
-        // supplier, line number) appears only when checked in
+        // other column (purchase, special, cost,
+        // line number) appears only when checked in
         // Table Properties.
         string[] visible =
         {
