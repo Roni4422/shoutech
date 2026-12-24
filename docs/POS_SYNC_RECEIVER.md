@@ -151,7 +151,22 @@ and there is no vendor cloud. It starts only when the operator sets
 `SHOUTECH_POS_SYNC_SECRET` of at least 32 characters — otherwise it
 refuses to start (fail-closed). Branches set Options -> POS sync URL
 to `https://<main-branch>:7443/sync/pos` and the same secret in their
-environment. Endpoints: `POST /sync/pos` (dedupe in `sync_received`,
+environment.
+
+Both routes are supported (Man 2026-12-24): `SHOUTECH_SYNC_ROUTE`
+is `vpn`, `public` or `both` (default), and `SHOUTECH_SYNC_LISTEN`
+may carry several `;`-separated addresses, e.g. a private VPN/LAN
+bind plus a public HTTPS bind. A `vpn` route refuses a public bind.
+Opening a public port (wildcard/public IP/public hostname) always
+logs a WARNING and the receiver refuses to start until the operator
+sets `SHOUTECH_SYNC_PUBLIC_ACK=1`, accepting that the main-branch
+device is internet-reachable; private LAN/VPN binds (192.168/10/
+172.16/100.64, unique-local IPv6) need no acknowledgement.
+Per-branch keys: set `SHOUTECH_SYNC_BRANCH_KEYS=branch1=<32+ chars>;branch2=<32+ chars>`
+on the centre; each branch sets `SHOUTECH_POS_SYNC_BRANCH_ID` and its
+own `SHOUTECH_POS_SYNC_SECRET`, sent as `X-ShouTech-Branch`. With
+branch keys configured the shared secret no longer verifies, and
+revoking one branch is removing its pair. Endpoints: `POST /sync/pos` (dedupe in `sync_received`,
 migration 204; 409 duplicate, 422 key reuse), `GET /sync/master`
 (items with units/prices JSON + customers, signed, cursor-based
 down-sync applied by `PosSyncEngine.PullMasterAsync`), and

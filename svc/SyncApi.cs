@@ -1,6 +1,7 @@
 using System.Collections.Concurrent;
 using System.Data.Common;
 using System.Globalization;
+using System.Net;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
@@ -39,6 +40,10 @@ public sealed class SyncApiService(ILogger<SyncApiService> logger) : BackgroundS
     public const string CertPfxEnvironmentVariable = "SHOUTECH_SYNC_CERT_PFX";
     public const string CertPasswordEnvironmentVariable = "SHOUTECH_SYNC_CERT_PASSWORD";
     public const string SecretEnvironmentVariable = "SHOUTECH_POS_SYNC_SECRET";
+    public const string BranchKeysEnvironmentVariable = "SHOUTECH_SYNC_BRANCH_KEYS";
+    public const string RouteEnvironmentVariable = "SHOUTECH_SYNC_ROUTE";
+    public const string PublicAckEnvironmentVariable = "SHOUTECH_SYNC_PUBLIC_ACK";
+    public const string BranchHeaderName = "X-ShouTech-Branch";
     public const int MinSecretLength = 32;
     public const int MaxBodyBytes = 1024 * 1024;
     public const int MaxRequestsPerMinutePerIp = 240;
@@ -63,6 +68,18 @@ public sealed class SyncApiService(ILogger<SyncApiService> logger) : BackgroundS
     private static readonly Action<ILogger, string, Exception?> LogListening =
         LoggerMessage.Define<string>(LogLevel.Information, new EventId(6, nameof(LogListening)),
             "Sync receiver listening on {Listen}.");
+    private static readonly Action<ILogger, string, Exception?> LogPublicPortWarning =
+        LoggerMessage.Define<string>(LogLevel.Warning, new EventId(8, nameof(LogPublicPortWarning)),
+            "WARNING: sync receiver opening a PUBLIC port on {Listen}. The main-branch device will be reachable from the internet; keep HTTPS, per-branch keys and firewall rules in place, or use the private VPN route instead.");
+    private static readonly Action<ILogger, string, Exception?> LogPublicNotAcknowledged =
+        LoggerMessage.Define<string>(LogLevel.Error, new EventId(9, nameof(LogPublicNotAcknowledged)),
+            "Sync receiver refused to start: {Listen} opens a public port. Set SHOUTECH_SYNC_PUBLIC_ACK=1 only after accepting that exposure, or bind the private VPN/LAN address instead.");
+    private static readonly Action<ILogger, Exception?> LogBadBranchKeys =
+        LoggerMessage.Define(LogLevel.Error, new EventId(10, nameof(LogBadBranchKeys)),
+            "Sync receiver refused to start: SHOUTECH_SYNC_BRANCH_KEYS must be branchId=secret pairs separated by ';', each secret at least 32 characters.");
+    private static readonly Action<ILogger, Exception?> LogRouteMismatch =
+        LoggerMessage.Define(LogLevel.Error, new EventId(11, nameof(LogRouteMismatch)),
+            "Sync receiver refused to start: SHOUTECH_SYNC_ROUTE must be vpn, public or both, and a vpn route must not bind a public address.");
     private static readonly Action<ILogger, Exception?> LogEnsureTablesFailed =
         LoggerMessage.Define(LogLevel.Error, new EventId(7, nameof(LogEnsureTablesFailed)),
             "Sync receiver could not ensure its tables.");
@@ -76,17 +93,59 @@ public sealed class SyncApiService(ILogger<SyncApiService> logger) : BackgroundS
             return;
         }
         var secret = Environment.GetEnvironmentVariable(SecretEnvironmentVariable);
-        if (string.IsNullOrWhiteSpace(secret) || secret.Length < MinSecretLength)
+        var branchKeys = ParseBranchKeys(
+            Environment.GetEnvironmentVariable(BranchKeysEnvironmentVariable));
+        if (branchKeys is null)
+        {
+            LogBadBranchKeys(logger, null);
+            return;
+        }
+        if (branchKeys.Count == 0
+            && (string.IsNullOrWhiteSpace(secret) || secret.Length < MinSecretLength))
         {
             LogSecretTooShort(logger, SecretEnvironmentVariable, MinSecretLength, null);
             return;
         }
-        if (!Uri.TryCreate(listen.Trim(), UriKind.Absolute, out var uri)
-            || (uri.Scheme != Uri.UriSchemeHttps && !uri.IsLoopback))
+        // Both routes are supported (Man 2026-12-24): a private
+        // VPN/LAN bind for remote/same-site branches and a public
+        // HTTPS bind, separated by ';'. Opening a public port always
+        // warns and needs explicit acknowledgement first.
+        var route = (Environment.GetEnvironmentVariable(RouteEnvironmentVariable) ?? "both")
+            .Trim().ToLowerInvariant();
+        if (route is not ("vpn" or "public" or "both"))
         {
-            LogNotHttps(logger, null);
+            LogRouteMismatch(logger, null);
             return;
         }
+        var listens = listen.Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        var uris = new List<Uri>();
+        foreach (var address in listens)
+        {
+            if (!Uri.TryCreate(address, UriKind.Absolute, out var parsed)
+                || (parsed.Scheme != Uri.UriSchemeHttps && !parsed.IsLoopback))
+            {
+                LogNotHttps(logger, null);
+                return;
+            }
+            uris.Add(parsed);
+        }
+        var publicListens = listens.Where((_, i) => IsPublicBind(uris[i])).ToList();
+        if (route == "vpn" && publicListens.Count > 0)
+        {
+            LogRouteMismatch(logger, null);
+            return;
+        }
+        if (publicListens.Count > 0)
+        {
+            foreach (var address in publicListens)
+                LogPublicPortWarning(logger, address, null);
+            if (Environment.GetEnvironmentVariable(PublicAckEnvironmentVariable) != "1")
+            {
+                LogPublicNotAcknowledged(logger, string.Join(";", publicListens), null);
+                return;
+            }
+        }
+        var uri = uris[0];
         var connectionString = Environment.GetEnvironmentVariable("SHOUTECH_DB_CONNECTION");
         if (string.IsNullOrWhiteSpace(connectionString))
         {
@@ -101,8 +160,8 @@ public sealed class SyncApiService(ILogger<SyncApiService> logger) : BackgroundS
 
         var builder = WebApplication.CreateBuilder();
         builder.Logging.ClearProviders();
-        builder.WebHost.UseUrls(listen.Trim());
-        if (uri.Scheme == Uri.UriSchemeHttps)
+        builder.WebHost.UseUrls(listens);
+        if (uris.Any(u => u.Scheme == Uri.UriSchemeHttps))
         {
             var pfx = Environment.GetEnvironmentVariable(CertPfxEnvironmentVariable);
             if (string.IsNullOrWhiteSpace(pfx) || !File.Exists(pfx))
@@ -130,13 +189,72 @@ public sealed class SyncApiService(ILogger<SyncApiService> logger) : BackgroundS
             await next();
         });
         app.MapPost("/sync/pos", (HttpContext context) =>
-            ReceivePosAsync(context, secret, connectionString, postgres));
+            ReceivePosAsync(context, secret, branchKeys, connectionString, postgres));
         app.MapGet("/sync/master", (HttpContext context) =>
-            MasterAsync(context, secret, connectionString, postgres));
+            MasterAsync(context, secret, branchKeys, connectionString, postgres));
         app.MapGet("/sync/report", (HttpContext context) =>
-            ReportAsync(context, secret, connectionString, postgres));
+            ReportAsync(context, secret, branchKeys, connectionString, postgres));
         LogListening(logger, listen.Trim(), null);
         await app.RunAsync(stoppingToken);
+    }
+
+    /// <summary>Parse per-branch keys "branchId=secret;...". Empty
+    /// when unset (shared secret mode); null when malformed, so the
+    /// receiver refuses to start instead of guessing. Revoking a
+    /// branch is removing its pair; other branches keep working.</summary>
+    public static Dictionary<string, string>? ParseBranchKeys(string? value)
+    {
+        var keys = new Dictionary<string, string>(StringComparer.Ordinal);
+        if (string.IsNullOrWhiteSpace(value)) return keys;
+        foreach (var pair in value.Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+        {
+            var split = pair.IndexOf('=');
+            if (split <= 0) return null;
+            var branch = pair[..split].Trim();
+            var secret = pair[(split + 1)..].Trim();
+            if (branch.Length == 0 || secret.Length < MinSecretLength
+                || !keys.TryAdd(branch, secret))
+                return null;
+        }
+        return keys;
+    }
+
+    /// <summary>With per-branch keys configured, only the named
+    /// branch's own key verifies; the shared secret no longer works.
+    /// Without them, the shared secret is used as before.</summary>
+    private static string? ResolveSecret(
+        HttpContext context, string? sharedSecret,
+        IReadOnlyDictionary<string, string> branchKeys)
+    {
+        if (branchKeys.Count == 0) return sharedSecret;
+        var branch = context.Request.Headers[BranchHeaderName].ToString().Trim();
+        return branch.Length > 0 && branchKeys.TryGetValue(branch, out var secret)
+            ? secret
+            : null;
+    }
+
+    /// <summary>True when binding this address exposes the receiver
+    /// beyond loopback/private/VPN space: wildcard binds, public IPs
+    /// and public hostnames. Private LAN (192.168/10/172.16), CGNAT
+    /// VPN space (100.64/10), link-local and unique-local IPv6 are
+    /// the private route and need no public-port warning.</summary>
+    public static bool IsPublicBind(Uri uri)
+    {
+        var host = uri.Host.Trim('[', ']');
+        if (uri.IsLoopback || host is "localhost") return false;
+        if (host is "0.0.0.0" or "::" or "*" or "+") return true;
+        if (!IPAddress.TryParse(host, out var ip)) return true;
+        var bytes = ip.GetAddressBytes();
+        if (ip.AddressFamily == System.Net.Sockets.AddressFamily.InterNetwork)
+        {
+            return !(bytes[0] == 10
+                || (bytes[0] == 172 && bytes[1] is >= 16 and <= 31)
+                || (bytes[0] == 192 && bytes[1] == 168)
+                || (bytes[0] == 100 && bytes[1] is >= 64 and <= 127)
+                || (bytes[0] == 169 && bytes[1] == 254));
+        }
+        return !(bytes[0] == 0xfe && (bytes[1] & 0xc0) == 0x80) // fe80::/10
+            && (bytes[0] & 0xfe) != 0xfc; // fc00::/7 unique local
     }
 
     private bool AllowRequest(string ip)
@@ -167,7 +285,8 @@ public sealed class SyncApiService(ILogger<SyncApiService> logger) : BackgroundS
     }
 
     private static async Task ReceivePosAsync(
-        HttpContext context, string secret, string connectionString, bool postgres)
+        HttpContext context, string? secret, IReadOnlyDictionary<string, string> branchKeys,
+        string connectionString, bool postgres)
     {
         var key = context.Request.Headers["Idempotency-Key"].ToString();
         if (string.IsNullOrWhiteSpace(key) || key.Length > 200)
@@ -187,7 +306,8 @@ public sealed class SyncApiService(ILogger<SyncApiService> logger) : BackgroundS
             context.Response.StatusCode = StatusCodes.Status413PayloadTooLarge;
             return;
         }
-        if (!VerifySignature(secret,
+        if (ResolveSecret(context, secret, branchKeys) is not string branchSecret
+            || !VerifySignature(branchSecret,
                 context.Request.Headers["X-ShouTech-Timestamp"].ToString(), key, body,
                 context.Request.Headers["X-ShouTech-Signature"].ToString()))
         {
@@ -268,10 +388,12 @@ public sealed class SyncApiService(ILogger<SyncApiService> logger) : BackgroundS
     }
 
     private static async Task MasterAsync(
-        HttpContext context, string secret, string connectionString, bool postgres)
+        HttpContext context, string? secret, IReadOnlyDictionary<string, string> branchKeys,
+        string connectionString, bool postgres)
     {
         var query = context.Request.QueryString.Value?.TrimStart('?') ?? string.Empty;
-        if (!VerifySignature(secret,
+        if (ResolveSecret(context, secret, branchKeys) is not string branchSecret
+            || !VerifySignature(branchSecret,
                 context.Request.Headers["X-ShouTech-Timestamp"].ToString(), "master", query,
                 context.Request.Headers["X-ShouTech-Signature"].ToString()))
         {
@@ -317,10 +439,12 @@ public sealed class SyncApiService(ILogger<SyncApiService> logger) : BackgroundS
     }
 
     private static async Task ReportAsync(
-        HttpContext context, string secret, string connectionString, bool postgres)
+        HttpContext context, string? secret, IReadOnlyDictionary<string, string> branchKeys,
+        string connectionString, bool postgres)
     {
         var query = context.Request.QueryString.Value?.TrimStart('?') ?? string.Empty;
-        if (!VerifySignature(secret,
+        if (ResolveSecret(context, secret, branchKeys) is not string branchSecret
+            || !VerifySignature(branchSecret,
                 context.Request.Headers["X-ShouTech-Timestamp"].ToString(), "report", query,
                 context.Request.Headers["X-ShouTech-Signature"].ToString()))
         {

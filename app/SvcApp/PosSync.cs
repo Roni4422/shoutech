@@ -55,6 +55,8 @@ public static class PosSyncEngine
     /// from SHOUTECH_WEBHOOK_SECRET: the POS receiver is a different
     /// party than the generic webhook receiver.</summary>
     public const string SecretEnvironmentVariable = "SHOUTECH_POS_SYNC_SECRET";
+    public const string BranchIdEnvironmentVariable = "SHOUTECH_POS_SYNC_BRANCH_ID";
+    public const string BranchHeaderName = "X-ShouTech-Branch";
     public const string SignatureHeaderName = "X-ShouTech-Signature";
     public const string TimestampHeaderName = "X-ShouTech-Timestamp";
 
@@ -362,6 +364,7 @@ public static class PosSyncEngine
         if (!string.IsNullOrWhiteSpace(idempotencyKey))
             request.Headers.TryAddWithoutValidation("Idempotency-Key", idempotencyKey);
         request.Headers.TryAddWithoutValidation("User-Agent", "ShouTech-POS-Sync/1");
+        AddBranchHeader(request);
         // Sign each attempt fresh (new timestamp; key/body stable)
         // when the operator configured the secret.
         if (GetConfiguredSecret() is string secret)
@@ -577,9 +580,22 @@ public static class PosSyncEngine
         request.Headers.TryAddWithoutValidation(SignatureHeaderName,
             ComputeSignatureHeaderValue(secret, timestamp, key, query));
         request.Headers.TryAddWithoutValidation("User-Agent", "ShouTech-POS-Sync/1");
+        AddBranchHeader(request);
         using var response = await http.SendAsync(request, ct).ConfigureAwait(false);
         if (!response.IsSuccessStatusCode) return null;
         return await response.Content.ReadAsStringAsync(ct).ConfigureAwait(false);
+    }
+
+    /// <summary>Per-branch key identity: each branch carries its own
+    /// secret (SHOUTECH_POS_SYNC_SECRET on that branch) and names
+    /// itself with SHOUTECH_POS_SYNC_BRANCH_ID so the centre can
+    /// verify with that branch's key only and revoke one branch
+    /// without touching the others.</summary>
+    private static void AddBranchHeader(HttpRequestMessage request)
+    {
+        var branch = Environment.GetEnvironmentVariable(BranchIdEnvironmentVariable);
+        if (!string.IsNullOrWhiteSpace(branch))
+            request.Headers.TryAddWithoutValidation(BranchHeaderName, branch.Trim());
     }
 
     private static string JsonText(JsonElement row, string name, string fallback = "") =>

@@ -95,6 +95,12 @@ public sealed class PosSyncT
         Assert.Contains("MinSecretLength = 32", api);
         Assert.Contains("Status409Conflict", api);
         Assert.Contains("sync_received", api);
+        // Both routes + public-port warning gate + per-branch keys.
+        Assert.Contains("SHOUTECH_SYNC_BRANCH_KEYS", api);
+        Assert.Contains("SHOUTECH_SYNC_PUBLIC_ACK", api);
+        Assert.Contains("LogPublicPortWarning", api);
+        Assert.Contains("IsPublicBind", api);
+        Assert.Contains("ParseBranchKeys", api);
         var program = File.ReadAllText(Path.Combine(root, "svc", "Program.cs"));
         Assert.Contains("AddHostedService<SyncApiService>()", program);
         var engine = File.ReadAllText(Path.Combine(root, "app", "SvcApp", "PosSync.cs"));
@@ -119,6 +125,8 @@ public sealed class PosSyncT
         Assert.Contains("ReconcilePosted()", engine);
         Assert.Contains("branchName = doc.BranchName", engine);
         Assert.Contains("warehouseName = doc.WarehouseName", engine);
+        Assert.Contains("SHOUTECH_POS_SYNC_BRANCH_ID", engine);
+        Assert.Contains("X-ShouTech-Branch", engine);
         var contract = File.ReadAllText(Path.Combine(root, "docs", "POS_SYNC_RECEIVER.md"));
         Assert.Contains("Idempotency-Key", contract);
         Assert.Contains("409", contract);
