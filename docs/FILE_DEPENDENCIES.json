@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "f5181f5fa6bf49b59ac4198954499c3d271afaff",
+  "generated_from_commit": "efb5c18b5fae74677a2868474b3028e538a65dd3",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -568,7 +568,7 @@
       "bytes": 406137,
       "lines": 7470,
       "sha256": "88f9332346ddae1855feb0299ee178ac3a09fdaec5319fdaa92240430d278920",
-      "git_blob": "815d06eaf8c890e8fb793283a1566592a8f3b11e",
+      "git_blob": "86bc972f3acf0796ac3d69609d81d80cc6389d14",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
@@ -578,7 +578,7 @@
       "bytes": 303035,
       "lines": 7328,
       "sha256": "2e0ac0ba9952299a14b9579904a59e1279305962e4fb76ecfe33df89c261b526",
-      "git_blob": "a6717d981036cf0914f24d7fb330770ebdadbe46",
+      "git_blob": "af9b23364c254fea96d083c168611ad725f3ec05",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
@@ -588,7 +588,7 @@
       "bytes": 338540,
       "lines": 7340,
       "sha256": "accf37350e9471526a8b97c824b3fea0ff31b0e84c05b613759b0854022de20a",
-      "git_blob": "da9dc5b774d030036c37c6eca175ceb564bbc190",
+      "git_blob": "fa6aed2b6b946f91c5e3a7a9874aa5a33108b33b",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
@@ -598,7 +598,7 @@
       "bytes": 318751,
       "lines": 7340,
       "sha256": "a43aab96e3661dfefddf7ed3b3decbaa3e888e39c39feabc0ef1df16ad540283",
-      "git_blob": "3dfc7e4e30e8ab57206c552a51239827f41a4bf2",
+      "git_blob": "2382889a1d74611fff652b7f8067d306ad6c5fc2",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
@@ -958,7 +958,7 @@
       "bytes": 158133,
       "lines": 3193,
       "sha256": "95207ea20fb04b39033726039a18eed64f6aef79f1a955ac922ce02a650ae37e",
-      "git_blob": "b2b655689ae1199ac68c07499cd1be87ead77f28",
+      "git_blob": "5fe5d5a973aedef551f4d1ca27af1b46e3c57b53",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "A user-facing export item backed by a known business table."
@@ -1098,7 +1098,7 @@
       "bytes": 196431,
       "lines": 4105,
       "sha256": "155a7af9b8ccb25334d055bd1045cfa5591382a71a56913ec9b5c7ca8c772401",
-      "git_blob": "eaa8d8f193378f72759881cc398f313555bdf3cb",
+      "git_blob": "688350bf1fe77ec6a6214fe7c6bb7b758caece98",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Enterprise Inventory service. Protected by License (CanWrite + Module INV) and Permissions."
@@ -1798,7 +1798,7 @@
       "bytes": 41990,
       "lines": 994,
       "sha256": "89c72a9f628f22f6ae2dd35a75c0105d1a12081ae5fa9efcd6d4ad5628801201",
-      "git_blob": "0fb20080c375f3b10c93a327821f22874fb11f1c",
+      "git_blob": "28c1cd7e24a9f55296275038c540468f200cacf8",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "\"Print Barcode\" (Inventory > Barcode) — Phase 7B role 3. Creates a barcode label for ONE item (picked from the items card or entered manually) and prints the requested number of copies. The preview and print output use the real Code-128 enc"
@@ -2488,7 +2488,7 @@
       "bytes": 225712,
       "lines": 4877,
       "sha256": "413b955c24d9f3b17b05367f5e87f504ea199b8958d5f2f1b91449485796459f",
-      "git_blob": "ceed12f2d6fb2cf788560f55f505a2970b4e21fe",
+      "git_blob": "8f5674cea587c2c7cc78fd374f6ec8fb8dfe7fe3",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Shared editor for sales, purchase, return, and related commercial documents. Header / footer layout follows Phoenix-style invoice windows: right payment & document fields, middle party/rep/warehouse, left cost centre & accounts, footer tota"
@@ -2618,7 +2618,7 @@
       "bytes": 99937,
       "lines": 2154,
       "sha256": "0326dd9948649b92b234fa69a9a6c8482298fbfd1ada23dfa17ad0b1a6ee6bd8",
-      "git_blob": "e6b7553aa2cce6ae33af68499102aede6470f7b1",
+      "git_blob": "e21794596e36d15d2889b1266b03826a8b9a5c31",
       "role": "WPF UI or resource markup",
       "area": "WPF windows, pages and module views",
       "description": "WPF markup for ShouTech.App.Views.MatCard"
@@ -2628,7 +2628,7 @@
       "bytes": 130277,
       "lines": 3156,
       "sha256": "1addfa8b77c3dd941a781ed0136c1acb3dd03425ceae4b6657730365a9322ed3",
-      "git_blob": "2cab0bf4ea34a575f91502fc17d3f94d528d0d8c",
+      "git_blob": "4c5e24de2403560f6cd1713b1fa200ba6445df91",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Man 2026-12-23 units rule: at least one unit is mandatory; unit name required; the FIRST unit equivalent defaults to 1 when not entered; every other unit equivalent is mandatory positive. Returns an error key or null, and applies the first-"
@@ -2918,7 +2918,7 @@
       "bytes": 158103,
       "lines": 2949,
       "sha256": "a8bf3cf9e8be48db8078f47e37616ab3926e27557195e7374c2ede828c782002",
-      "git_blob": "258acd177a7616f47d213d312771fc8cbb84b893",
+      "git_blob": "b44a21569c0589da77c2a06fa2828143f618641a",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Retail cashier workspace. Final invoice posting remains in the existing invoice workflow."
@@ -3608,7 +3608,7 @@
       "bytes": 137332,
       "lines": 3134,
       "sha256": "8679f787adf843caedd6082b68669e4dce800984d037d14e499106e3b357eabf",
-      "git_blob": "41afeee2d8637ca849b5898def1bc17703ce14e8",
+      "git_blob": "09af4f1e6039b03ced3dded107b940ef59cc16fe",
       "role": "Structured configuration, localization, or data",
       "area": "Canonical database definitions and forward-only migrations",
       "description": "Structured configuration, localization, or data"
@@ -3628,7 +3628,7 @@
       "bytes": 33259,
       "lines": 768,
       "sha256": "a62748c8d328252c581b63ae61697961eead546c5519442de1e44a24d668ca5f",
-      "git_blob": "3900e5f0172cc6b31d4bebd89a6072e2c1aef630",
+      "git_blob": "1d456b7cff79742ff49ff10d6d9336427cb29bb7",
       "role": "Database schema or migration SQL",
       "area": "Canonical database definitions and forward-only migrations",
       "description": "Database schema or migration SQL"
@@ -4374,6 +4374,26 @@
       "description": "Database schema or migration SQL"
     },
     {
+      "path": "dba/mig/source/199_drop_unit_usage_customer_price.postgresql.sql",
+      "bytes": 921,
+      "lines": 20,
+      "sha256": "648f69e9e54e69fe6afee1b2b109fb3980fad79d85c08a1fe11071eb402ef709",
+      "git_blob": "303ed2cc20b80ccafef54a047cc426ecb78edf46",
+      "role": "Database schema or migration SQL",
+      "area": "Canonical database definitions and forward-only migrations",
+      "description": "Database schema or migration SQL"
+    },
+    {
+      "path": "dba/mig/source/199_drop_unit_usage_customer_price.sqlite.sql",
+      "bytes": 1080,
+      "lines": 26,
+      "sha256": "9dc328a09905ea564079929a983b93a8bec36b5c0db8ff0831b62368271ff82c",
+      "git_blob": "9324b49f34a88492e7d63357cc18e08db0beba68",
+      "role": "Database schema or migration SQL",
+      "area": "Canonical database definitions and forward-only migrations",
+      "description": "Database schema or migration SQL"
+    },
+    {
       "path": "dba/mig/sqlite/acc.sql",
       "bytes": 132100,
       "lines": 1783,
@@ -4388,7 +4408,7 @@
       "bytes": 36378,
       "lines": 826,
       "sha256": "ee6369f55d48a8b52ff3d1b2cc0bf5e5e5fe58ab9557c2563fe29685c137451b",
-      "git_blob": "5fcca46120235ebbabb60f388e2d0992476ba586",
+      "git_blob": "170d447d85c59da2998b9ece56d8762e4496bb05",
       "role": "Database schema or migration SQL",
       "area": "Canonical database definitions and forward-only migrations",
       "description": "Database schema or migration SQL"
@@ -5165,10 +5185,30 @@
     },
     {
       "path": "docs/FILE_DEPENDENCIES.json",
-      "bytes": 857147,
+      "bytes": 857129,
       "lines": 20207,
-      "sha256": "659d61d1788cb706e1d9acb129100122a4c59f880d2289a41d31c3bc3962fed4",
-      "git_blob": "71e34cb48e5a8df282942288ea7f42a9bd4cc940",
+      "sha256": "8f094e2303c21d9cd4078216b9d75cd5b777af1c1ffb24e5580855f55f1e1d12",
+      "git_blob": "81b9af845dd20e74806772801594fe091d40ae35",
+      "role": "Structured configuration, localization, or data",
+      "area": "Architecture, engineering, product and user documentation",
+      "description": "Structured configuration, localization, or data"
+    },
+    {
+      "path": "docs/FILE_DEPENDENCIES.json",
+      "bytes": 857129,
+      "lines": 20207,
+      "sha256": "8f094e2303c21d9cd4078216b9d75cd5b777af1c1ffb24e5580855f55f1e1d12",
+      "git_blob": "81b9af845dd20e74806772801594fe091d40ae35",
+      "role": "Structured configuration, localization, or data",
+      "area": "Architecture, engineering, product and user documentation",
+      "description": "Structured configuration, localization, or data"
+    },
+    {
+      "path": "docs/FILE_DEPENDENCIES.json",
+      "bytes": 857129,
+      "lines": 20207,
+      "sha256": "8f094e2303c21d9cd4078216b9d75cd5b777af1c1ffb24e5580855f55f1e1d12",
+      "git_blob": "81b9af845dd20e74806772801594fe091d40ae35",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -5177,18 +5217,38 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2605,
       "lines": 59,
-      "sha256": "b67fdf991341f37e57f755f8eca28612dff2bf66fcfe2bacd48d1352dc5ec2a9",
-      "git_blob": "a52fa869f95f7e49d7037a3a4252f6d93d306bac",
+      "sha256": "4f73542052bb73c4ad51978487328e378e6b443fe91cc725a64bb4b0f701c913",
+      "git_blob": "e7535f9d4c4b1de3d471d8ae3a25b92ad7e2d111",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
     },
     {
       "path": "docs/FILE_INDEX.md",
-      "bytes": 302564,
+      "bytes": 302554,
       "lines": 1159,
-      "sha256": "c86429dc7b80acfb9a07976c5cbe5fb83ba2b8be5362df14660e31615d011e52",
-      "git_blob": "0b91682c971549dc803eb930478a0ca7e5d4f35e",
+      "sha256": "5bf707a0c8575a2ddcbf99f058d9ffb035359c7ecbf44059ce7623426fd6d966",
+      "git_blob": "1d5e96d435776369b3a2f0f946aab058e13141ca",
+      "role": "Engineering or product documentation",
+      "area": "Architecture, engineering, product and user documentation",
+      "description": "Documentation: ShouTech ERP — Engineering File Index"
+    },
+    {
+      "path": "docs/FILE_INDEX.md",
+      "bytes": 302554,
+      "lines": 1159,
+      "sha256": "5bf707a0c8575a2ddcbf99f058d9ffb035359c7ecbf44059ce7623426fd6d966",
+      "git_blob": "1d5e96d435776369b3a2f0f946aab058e13141ca",
+      "role": "Engineering or product documentation",
+      "area": "Architecture, engineering, product and user documentation",
+      "description": "Documentation: ShouTech ERP — Engineering File Index"
+    },
+    {
+      "path": "docs/FILE_INDEX.md",
+      "bytes": 302554,
+      "lines": 1159,
+      "sha256": "5bf707a0c8575a2ddcbf99f058d9ffb035359c7ecbf44059ce7623426fd6d966",
+      "git_blob": "1d5e96d435776369b3a2f0f946aab058e13141ca",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
@@ -5197,8 +5257,8 @@
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "bytes": 452221,
       "lines": 15097,
-      "sha256": "42632dfa2f5d0aaf3ab750145e7137131852111e6fdbfcb6b35634dbce1380ef",
-      "git_blob": "74a7de9970512a0bb867299ec48dcc7d7a5e25d3",
+      "sha256": "7e5400926086affd3852c4990dad7856b8802fad58ea28e20062ac941808854a",
+      "git_blob": "efd50b47dc2f12800b5b8c8852b2b2f5d6a7e11f",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -8488,7 +8548,7 @@
       "bytes": 45717,
       "lines": 903,
       "sha256": "c8ec55834f69ebfc0b664e988e9a94a9b83b6f34f85633426a267034eec987ea",
-      "git_blob": "9b4ac0f108618e15f02d3b7c7356fcd6c6253d87",
+      "git_blob": "4ff1c7e7cf4294a88b075f2804a89704ffd9ef97",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Fix Phase Step 10 — data-exchange safety facts (sweep DX-01..DX-06): * the dataset catalog resolves ONLY to real, company-scoped tables; * imports are gated on DATA.IMPORT in the service layer (DATA-4004) and leave a durable security-audit "
@@ -8658,7 +8718,7 @@
       "bytes": 2970,
       "lines": 76,
       "sha256": "245d7446322f154adce7143cb1437c7ee915e517216dc2eafc40772fa6755edf",
-      "git_blob": "9d2c86d6207f4e4e458a8cb9661a5f7f36bba375",
+      "git_blob": "52b022ce5d5521a3b1fa9f60e77201e1316c5414",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Declares InvoiceUnitOptionsTests"
@@ -8748,7 +8808,7 @@
       "bytes": 29924,
       "lines": 576,
       "sha256": "e871934985e307324ad11e861ee88ba72c9f5fe9d936c89f5642b42a0829df9a",
-      "git_blob": "69fbae159f4a7c524e686f4bf7a67cedb98f1023",
+      "git_blob": "a8d57b5c598af709b324aca651090281a581cea1",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "MatCard layout + itemsGroup picker guards (owner live defect 2026-12-17): at the capped opening size (684x384 on a 1366x768 screen) the sections panel, form fields, checkbox row and footer buttons clipped/overlapped, labels ghosted during r"
@@ -8988,7 +9048,7 @@
       "bytes": 24039,
       "lines": 322,
       "sha256": "cdf588add16d6aa88048d653535076bdbb1c99593a5174976c05d85db2ca5d87",
-      "git_blob": "fcf78c74755947bda64a46870650c00ef0f4f927",
+      "git_blob": "cb93b2d9cc094cec4737ea68eb74f44cd121f1c4",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "PostgreSQL flag-type guard (shared-critical audit 2026-12-23): on PostgreSQL most flag columns are BOOLEAN, but a legacy set (sales/purchase documents, warehouses, item classes/groups, customers, suppliers, ...) keeps INTEGER flags, while S"
