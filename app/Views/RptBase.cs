@@ -896,9 +896,9 @@ public abstract class RptBase : BaseWin
             var buttons = new StackPanel
             {
                 Orientation = Orientation.Horizontal,
-                HorizontalAlignment = HorizontalAlignment.Right,
                 Margin = new Thickness(0, 12, 0, 0)
             };
+            FlowAlign.End(buttons);
             buttons.Children.Add(ok);
             buttons.Children.Add(cancel);
             // Host the report's real filter controls in the dialog,
