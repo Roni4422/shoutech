@@ -2569,7 +2569,7 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
                 {
                     if (!string.IsNullOrWhiteSpace(name)) units.Add(new MatUnitRow { LineNo = units.Count + 1, UnitName = name, Factor = factor > 0 ? factor : 1m, PriceSale = price > 0 ? price : null, Barcode = barcode ?? string.Empty });
                 }
-                AddLegacy(item.Unit1, item.Unit1Factor, item.PriceRetail, item.Unit1Barcode);
+                AddLegacy(item.Unit1, item.Unit1Factor, item.PriceList, item.Unit1Barcode);
                 AddLegacy(item.Unit2, item.Unit2Factor, 0, item.Unit2Barcode);
                 AddLegacy(item.Unit3, item.Unit3Factor, 0, item.Unit3Barcode);
                 AddLegacy(item.Unit4, item.Unit4Factor, 0, item.Unit4Barcode);

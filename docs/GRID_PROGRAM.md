@@ -457,11 +457,17 @@ action or does not appear (no disabled/dead entries), and edit
 actions follow the grid's read-only/enabled state, which carries the
 window's permission and posted-document state.
 
-- **Column header right-click** — showing/hiding columns only:
-  a checkbox per choosable column by name (checked = shown,
-  menu stays open), plus Show all columns when any is hidden.
-  Table Properties rule: only adding/removing columns. Visibility
-  persists per company/user/window/table through
+- **Column header right-click** — clicked-column layout first
+  (Man 2026-12-24, all tables): expand column, shrink column to
+  its default width after expanding (default captured before any
+  expand/restore), move column earlier/later/to start/to end, and
+  reorder columns in the shared chooser dialog; then the
+  showing/hiding checkbox list (checked = shown, menu stays open),
+  plus Show all columns when any is hidden. Dragging a column
+  header to a new place (e.g. barcode after sale) and resizing by
+  the gripper are forced on centrally for every table, even where
+  a window disabled them locally. Order, visibility and widths
+  persist per company/user/window/table through
   `GridLayoutBehavior`/`WinPref`. Mandatory columns (invoice six
   fixed columns; journal account/debit/credit; item-card unit +
   equivalent) stay checked and locked; permission-gated columns
@@ -497,7 +503,8 @@ wired (InvoiceWin); order/POS tables use the central invoice-family
 set without price levels. Header toggles persist through the central
 grid-layout scope; the older per-window column-chooser scopes
 (invoice/journal/item-card) still exist beside it and the central
-scope is the one restored last on load. Style-only grids outside
-BaseWin (shell/dashboard surfaces) toggle columns live but have no
-layout-persistence scope attached, so their choice is session-only. Windows click-through and
+scope is the one restored last on load. Named grids outside
+BaseWin attach the same layout persistence centrally on load;
+unnamed style-only grids outside BaseWin keep the BaseWin ordinal
+scope when attached there, otherwise their choice is session-only. Windows click-through and
 live PostgreSQL remain owed; a green build is not readiness.

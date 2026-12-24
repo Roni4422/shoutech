@@ -361,7 +361,7 @@ public class DataExchangeStep10Tests : IDisposable
         {
             "item_id", "code", "name", "item_type", "class_code", "brand",
             "unit1", "unit1_factor", "unit1_barcode",
-            "price_retail", "Price Currency", "Qty On Hand",
+            "price_list", "Price Currency", "Qty On Hand",
             "Description", "allow_sale"
         };
         object?[] Row(long id, string code, string name, object cls) =>

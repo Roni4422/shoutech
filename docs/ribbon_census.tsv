@@ -144,7 +144,6 @@ TabOrders	Orders.OrderPayments	Order payments	RibbonNav	OrderPaymentsWin	a-windo
 TabOrders	Orders.SearchOrders	Search orders	RibbonNav	DocSearchWin	a-window-class-found
 TabOrders	Orders.RecurringSchedules	Recurring schedules	RibbonNav	RecurWin	a-window-class-found
 TabCustomers	Customers.CustomerCard	Customer card	RptNav	-	b-routed-target-needs-resolution
-TabCustomers	Customers.CustomerPrices	Customer prices	RibbonNav	DefManagerWin:CustomerPrices	a-definition-window-class-found
 TabCustomers	Customers.CustomerDiscounts	Customer discounts	RibbonNav	DefManagerWin:CustomerDiscounts	a-definition-window-class-found
 TabCustomers	Customers.Areas	Regions	RibbonNav	DefManagerWin:Areas	a-definition-window-class-found
 TabCustomers	Customers.AssignTargets	Assign customer targets	RibbonNav	DefManagerWin:PartyTargets	a-definition-window-class-found

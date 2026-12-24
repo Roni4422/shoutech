@@ -1961,25 +1961,26 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
 
     private List<InvoicePriceOption> InvoicePriceOptions()
     {
+        // Nine price types only (Man 2026-12-24): sale, purchase,
+        // cost, half-wholesale, wholesale, special, distributor,
+        // supplier, average — plus history-derived customer and
+        // last-purchase options. Retail/work/export/online/
+        // minimum/approved are deleted everywhere.
         var options = new List<InvoicePriceOption>
         {
             new("Sale", "Invoice.PriceSale", "Sale price"),
-            new("Retail", "Invoice.PriceRetail", "Retail price"),
-            new("Wholesale", "Invoice.PriceWholesale", "Wholesale price"),
             new("HalfWholesale", "Invoice.PriceHalfWholesale", "Half-wholesale price"),
+            new("Wholesale", "Invoice.PriceWholesale", "Wholesale price"),
             new("Special", "Invoice.PriceSpecial", "Special price"),
             new("Distributor", "Invoice.PriceDistributor", "Distributor price"),
-            new("Export", "Invoice.PriceExport", "Export price"),
-            new("Online", "Invoice.PriceOnline", "Online price"),
+            new("Average", "Invoice.PriceAverage", "Average price"),
             new("Purchase", "Invoice.PricePurchase", "Purchase price"),
             new("Cost", "Invoice.PriceCost", "Cost price"),
-            new("Work", "Invoice.PriceWork", "Work price"),
-            new("LastPurchase", "Invoice.PriceLastPurchase", "Last purchase price"),
             new("Supplier", "Invoice.PriceSupplier", "Supplier price"),
-            new("Approved", "Invoice.PriceApproved", "Approved price")
+            new("LastPurchase", "Invoice.PriceLastPurchase", "Last purchase price")
         };
         if (_doc.IsSalesSide)
-            options.Insert(8, new InvoicePriceOption("Customer", "Invoice.PriceCustomer", "Customer price"));
+            options.Insert(6, new InvoicePriceOption("Customer", "Invoice.PriceCustomer", "Customer price"));
         return options;
     }
 
@@ -2582,7 +2583,7 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
     private decimal FindUnitPrice(MatRepo.MatRec item, string unit, MatUnitRow? unitRow = null)
     {
         var levels = _doc.IsSalesSide
-            ? new[] { "Customer", "Sale", "Retail", "Special", "Wholesale", "HalfWholesale", "Distributor", "Export", "Online" }
+            ? new[] { "Customer", "Sale", "HalfWholesale", "Wholesale", "Special", "Distributor" }
             : new[] { "Purchase", "LastPurchase" };
         var candidates = item.PriceLines
             .Where(item => item.Price > 0
@@ -2609,10 +2610,9 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
         foreach (var price in new[]
         {
             unitRow.PriceSale,
-            unitRow.PriceRetail,
+            unitRow.PriceHalfWholesale,
             unitRow.PriceWholesale,
             unitRow.PriceSpecial,
-            unitRow.PriceExport,
             unitRow.PriceDistributor
         })
         {

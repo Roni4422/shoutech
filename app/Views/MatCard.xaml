@@ -1465,45 +1465,16 @@
                                     </DataGridTextColumn>
 
 
-                                    <DataGridTextColumn
-                                        Binding="{Binding PriceRetail, UpdateSourceTrigger=PropertyChanged, ConverterCulture=en-US}"
-                                        Width="95"
-                                        ElementStyle="{StaticResource UnitNumberTextStyle}"
-                                        EditingElementStyle="{StaticResource UnitNumberEditStyle}">
-
-                                        <DataGridTextColumn.Header>
-                                            <TextBlock Text="Retail"
-                                                       loc:LocProps.Key="MatCard.GridRetail"/>
-                                        </DataGridTextColumn.Header>
-
-                                    </DataGridTextColumn>
-
 
                                     <DataGridTextColumn
                                         Binding="{Binding PriceSpecial, UpdateSourceTrigger=PropertyChanged, ConverterCulture=en-US}"
                                         Width="95"
                                         ElementStyle="{StaticResource UnitNumberTextStyle}"
                                         EditingElementStyle="{StaticResource UnitNumberEditStyle}">
-
                                         <DataGridTextColumn.Header>
                                             <TextBlock Text="Special"
                                                        loc:LocProps.Key="MatCard.GridSpecial"/>
                                         </DataGridTextColumn.Header>
-
-                                    </DataGridTextColumn>
-
-
-                                    <DataGridTextColumn
-                                        Binding="{Binding PriceExport, UpdateSourceTrigger=PropertyChanged, ConverterCulture=en-US}"
-                                        Width="95"
-                                        ElementStyle="{StaticResource UnitNumberTextStyle}"
-                                        EditingElementStyle="{StaticResource UnitNumberEditStyle}">
-
-                                        <DataGridTextColumn.Header>
-                                            <TextBlock Text="Export"
-                                                       loc:LocProps.Key="MatCard.GridExport"/>
-                                        </DataGridTextColumn.Header>
-
                                     </DataGridTextColumn>
 
 
@@ -1512,80 +1483,34 @@
                                         Width="110"
                                         ElementStyle="{StaticResource UnitNumberTextStyle}"
                                         EditingElementStyle="{StaticResource UnitNumberEditStyle}">
-
                                         <DataGridTextColumn.Header>
                                             <TextBlock Text="Distributor"
                                                        loc:LocProps.Key="MatCard.GridDistributor"/>
                                         </DataGridTextColumn.Header>
-
                                     </DataGridTextColumn>
 
 
-                                    <!-- Migration 188 price kind: real
-                                         per-unit field (empty = resolver
-                                         fallback). -->
                                     <DataGridTextColumn
                                         Binding="{Binding PriceCost, UpdateSourceTrigger=PropertyChanged, ConverterCulture=en-US}"
                                         Width="95"
                                         ElementStyle="{StaticResource UnitNumberTextStyle}"
                                         EditingElementStyle="{StaticResource UnitNumberEditStyle}">
-
                                         <DataGridTextColumn.Header>
                                             <TextBlock Text="Cost"
                                                        loc:LocProps.Key="MatCard.GridCostPrice"/>
                                         </DataGridTextColumn.Header>
-
                                     </DataGridTextColumn>
 
 
-                                    <!-- Migration 188 price kind: real
-                                         per-unit field (empty = resolver
-                                         fallback). -->
-                                    <DataGridTextColumn
-                                        Binding="{Binding PriceWork, UpdateSourceTrigger=PropertyChanged, ConverterCulture=en-US}"
-                                        Width="95"
-                                        ElementStyle="{StaticResource UnitNumberTextStyle}"
-                                        EditingElementStyle="{StaticResource UnitNumberEditStyle}">
-
-                                        <DataGridTextColumn.Header>
-                                            <TextBlock Text="Work"
-                                                       loc:LocProps.Key="MatCard.GridWorkPrice"/>
-                                        </DataGridTextColumn.Header>
-
-                                    </DataGridTextColumn>
-
-
-                                    <!-- Migration 188 price kind: real
-                                         per-unit field (empty = resolver
-                                         fallback). -->
                                     <DataGridTextColumn
                                         Binding="{Binding PriceSupplier, UpdateSourceTrigger=PropertyChanged, ConverterCulture=en-US}"
                                         Width="100"
                                         ElementStyle="{StaticResource UnitNumberTextStyle}"
                                         EditingElementStyle="{StaticResource UnitNumberEditStyle}">
-
                                         <DataGridTextColumn.Header>
                                             <TextBlock Text="Supplier"
                                                        loc:LocProps.Key="MatCard.GridSupplierPrice"/>
                                         </DataGridTextColumn.Header>
-
-                                    </DataGridTextColumn>
-
-
-                                    <!-- Migration 188 price kind: real
-                                         per-unit field (empty = resolver
-                                         fallback). -->
-                                    <DataGridTextColumn
-                                        Binding="{Binding PriceApproved, UpdateSourceTrigger=PropertyChanged, ConverterCulture=en-US}"
-                                        Width="100"
-                                        ElementStyle="{StaticResource UnitNumberTextStyle}"
-                                        EditingElementStyle="{StaticResource UnitNumberEditStyle}">
-
-                                        <DataGridTextColumn.Header>
-                                            <TextBlock Text="Approved"
-                                                       loc:LocProps.Key="MatCard.GridApprovedPrice"/>
-                                        </DataGridTextColumn.Header>
-
                                     </DataGridTextColumn>
 
 

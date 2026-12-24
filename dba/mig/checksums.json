@@ -1575,6 +1575,14 @@
       ],
       "content": "648F69E9E54E69FE6AFEE1B2B109FB3980FAD79D85C08A1FE11071EB402EF709",
       "id": "199_drop_unit_usage_customer_price.sql"
+    },
+    "200_customer_price_history.sql": {
+      "accepted": [
+        "06D6A3776542ED284DF7F407A8A61577C04EDDD8B82BB3D1059BC7355AC863AD",
+        "5FCCA77EAB072EF28F72E22192C4FD69A05813BB04E6BF1EBE7F6CB6201FBF17"
+      ],
+      "content": "5FCCA77EAB072EF28F72E22192C4FD69A05813BB04E6BF1EBE7F6CB6201FBF17",
+      "id": "200_customer_price_history.sql"
     }
   },
   "sqlite": {
@@ -3129,6 +3137,14 @@
       ],
       "content": "9DC328A09905EA564079929A983B93A8BEC36B5C0DB8FF0831B62368271FF82C",
       "id": "199_drop_unit_usage_customer_price.sql"
+    },
+    "200_customer_price_history.sql": {
+      "accepted": [
+        "8F3BCC26DB68A2306627946F1E5FDE4FA107E95FB63F9BA2217080EC67AAFC00",
+        "DFD06F1CF0BA19CD58454BB6264B24E36E3EFDFAEE47A1E4F41C6964E086DBDC"
+      ],
+      "content": "8F3BCC26DB68A2306627946F1E5FDE4FA107E95FB63F9BA2217080EC67AAFC00",
+      "id": "200_customer_price_history.sql"
     }
   }
 }

@@ -1989,6 +1989,14 @@ public static class InvRepo
             CommRepository.GenerateForReturnInTransactionAsync(
                 connection, tx, postProvider, docId, userId).GetAwaiter().GetResult();
 
+        // Customer price (Man 2026-12-24): a posted sales invoice /
+        // POS sale records the price this customer actually paid
+        // whenever it differs from the item/unit sale price; a
+        // sales return writes the compensating entry. Same
+        // transaction as the posting itself — never a side write.
+        if (kind is InvDocKind.SalesInvoice or InvDocKind.PosSale or InvDocKind.SalesReturn)
+            CustPriceHist.RecordPostedSalesDoc(connection, tx, postProvider, docId, userId);
+
         tx.Commit();
     }
 

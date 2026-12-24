@@ -104,12 +104,9 @@ namespace Kern.Tests
             Assert.Equal("BC-2", m.Unit2Barcode);
             Assert.Equal("kg", m.DefaultUnit);
             Assert.Equal(100m, m.PriceList);
-            Assert.Equal(110m, m.PriceRetail);
             Assert.Equal(90m, m.PriceWholesale);
             Assert.Equal(95m, m.PriceSpecial);
-            Assert.Equal(120m, m.PriceExport);
             Assert.Equal(85m, m.PriceDistributor);
-            Assert.Equal(7.5m, m.PriceMin);
             Assert.Contains("g250", m.UnitsJson);
 
             Assert.Equal(33m, m.QtyOnHand);
@@ -298,12 +295,9 @@ namespace Kern.Tests
             Unit2Barcode = "BC-2",
             DefaultUnit = "kg",
             PriceList = 100m,
-            PriceRetail = 110m,
             PriceWholesale = 90m,
             PriceSpecial = 95m,
-            PriceExport = 120m,
             PriceDistributor = 85m,
-            PriceMin = 7.5m,
             UnitsJson = "[{\"UnitName\":\"kg\",\"Factor\":1},{\"UnitName\":\"g250\",\"Factor\":0.25}]",
             QtyOnHand = 33m,
             ReorderQty = 7m,

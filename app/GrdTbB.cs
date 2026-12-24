@@ -164,6 +164,60 @@ public static class DataGridTableBehavior
     private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<DataGrid, CellMenuState>
         CellMenuStates = new();
 
+    // Column layout (Man 2026-12-24): every table header supports
+    // expand column, shrink back to the column's default width,
+    // move/reorder columns and dragging a header to a new place.
+    // Order, visibility and widths persist per company/user/window/
+    // table through GridLayoutBehavior (BaseWin attaches it; named
+    // grids in other windows attach centrally on load below).
+    private sealed class ColumnLayoutState
+    {
+        public DataGridLength DefaultWidth;
+        public bool HasDefault;
+        public bool Expanded;
+    }
+
+    private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<DataGridColumn, ColumnLayoutState>
+        ColumnLayoutStates = new();
+
+    private static ColumnLayoutState LayoutStateOf(DataGridColumn column) =>
+        ColumnLayoutStates.GetOrCreateValue(column);
+
+    private static void CaptureDefaultWidths(DataGrid grid)
+    {
+        foreach (var column in grid.Columns)
+        {
+            var state = LayoutStateOf(column);
+            if (state.HasDefault)
+                continue;
+            state.DefaultWidth = column.Width;
+            state.HasDefault = true;
+        }
+    }
+
+    private static void Grid_ColumnsChangedForLayout(object? sender,
+        NotifyCollectionChangedEventArgs e)
+    {
+        if (sender is DataGrid grid)
+            CaptureDefaultWidths(grid);
+    }
+
+    private static void Grid_LoadedForLayout(object sender, RoutedEventArgs e)
+    {
+        if (sender is not DataGrid grid)
+            return;
+        // Dragging a header to a new place (e.g. barcode after sale)
+        // and resizing by the gripper work in every table.
+        grid.CanUserReorderColumns = true;
+        grid.CanUserResizeColumns = true;
+        CaptureDefaultWidths(grid);
+        // Named grids outside BaseWin still persist their layout;
+        // unnamed grids keep the BaseWin ordinal scope.
+        if (!string.IsNullOrWhiteSpace(grid.Name) &&
+            Window.GetWindow(grid) is { } owner)
+            GridLayoutBehavior.Attach(grid, owner, 0);
+    }
+
     /// <summary>Window-owned cell menu replacing the family set
     /// (header right-click still gets the central column menu).</summary>
     public static void SetCellMenuFactory(DataGrid grid, Func<ContextMenu?> factory)
@@ -561,11 +615,24 @@ public static class DataGridTableBehavior
             grid.ContextMenuOpening += Grid_ContextMenuOpening;
             grid.PreviewMouseRightButtonDown -= Grid_PreviewMouseRightButtonDown;
             grid.PreviewMouseRightButtonDown += Grid_PreviewMouseRightButtonDown;
+            // Header drag-reorder + resize in every table (Man
+            // 2026-12-24), even where a window disabled them locally.
+            grid.CanUserReorderColumns = true;
+            grid.CanUserResizeColumns = true;
+            CaptureDefaultWidths(grid);
+            grid.Columns.CollectionChanged -= Grid_ColumnsChangedForLayout;
+            grid.Columns.CollectionChanged += Grid_ColumnsChangedForLayout;
+            grid.Loaded -= Grid_LoadedForLayout;
+            grid.Loaded += Grid_LoadedForLayout;
+            if (grid.IsLoaded)
+                Grid_LoadedForLayout(grid, new RoutedEventArgs());
         }
         else
         {
             grid.ContextMenuOpening -= Grid_ContextMenuOpening;
             grid.PreviewMouseRightButtonDown -= Grid_PreviewMouseRightButtonDown;
+            grid.Columns.CollectionChanged -= Grid_ColumnsChangedForLayout;
+            grid.Loaded -= Grid_LoadedForLayout;
         }
     }
 
@@ -2081,12 +2148,18 @@ public static class DataGridTableBehavior
         menu.FlowDirection = grid.FlowDirection;
         menu.Items.Clear();
 
-        // Header right-click (Man 2026-12-24): showing/hiding
-        // columns only, whatever family the table is and whatever
-        // cell menu its window registered.
+        // Header right-click (Man 2026-12-24): column layout for
+        // the clicked column (expand, shrink to default, move,
+        // reorder) plus the showing/hiding checkbox list, whatever
+        // family the table is and whatever cell menu its window
+        // registered. Dragging the header itself also reorders.
         if (IsColumnHeader(e.OriginalSource as DependencyObject) &&
             grid.Columns.Any(GetColumnChoosable))
         {
+            var header = FindParent<System.Windows.Controls.Primitives.DataGridColumnHeader>(
+                e.OriginalSource as DependencyObject);
+            if (header?.Column is { } clicked)
+                AddColumnLayoutItems(menu, grid, clicked);
             AddColumnItems(menu.Items, grid);
             return;
         }
@@ -2234,6 +2307,177 @@ public static class DataGridTableBehavior
             augmentState.Augment?.Invoke(menu);
 
         TrimSeparators(menu);
+    }
+
+    /// <summary>Clicked-column layout actions on the header menu
+    /// (Man 2026-12-24): expand the column, shrink it back to its
+    /// default width after expanding, move it earlier/later or to
+    /// either end, and reorder all columns in the chooser dialog.
+    /// Every change persists through GridLayoutBehavior. Actions
+    /// that cannot run now do not appear.</summary>
+    private static void AddColumnLayoutItems(ContextMenu menu, DataGrid grid,
+        DataGridColumn column)
+    {
+        var state = LayoutStateOf(column);
+        if (!state.HasDefault)
+        {
+            state.DefaultWidth = column.Width;
+            state.HasDefault = true;
+        }
+        var current = column.ActualWidth > 0
+            ? column.ActualWidth
+            : column.Width.IsAbsolute ? column.Width.Value : 100;
+        Add(menu, "DataGrid.Context.ExpandColumn", "Expand column",
+            (_, _) => ExpandColumn(column), current < 1600);
+        var widerThanDefault = state.Expanded ||
+            (state.DefaultWidth.IsAbsolute &&
+             current > state.DefaultWidth.Value + 1);
+        Add(menu, "DataGrid.Context.ShrinkColumnDefault",
+            "Shrink column to default",
+            (_, _) => ShrinkColumnToDefault(column), widerThanDefault);
+
+        var visible = grid.Columns
+            .Where(c => c.Visibility == Visibility.Visible)
+            .OrderBy(c => c.DisplayIndex)
+            .ToList();
+        var at = visible.IndexOf(column);
+        if (at >= 0 && visible.Count > 1)
+        {
+            Add(menu, "DataGrid.Context.MoveColumnEarlier",
+                "Move column earlier",
+                (_, _) => MoveColumn(grid, column, -1), at > 0);
+            Add(menu, "DataGrid.Context.MoveColumnLater",
+                "Move column later",
+                (_, _) => MoveColumn(grid, column, 1),
+                at < visible.Count - 1);
+            Add(menu, "DataGrid.Context.MoveColumnStart",
+                "Move column to start",
+                (_, _) => MoveColumnToEdge(grid, column, true), at > 0);
+            Add(menu, "DataGrid.Context.MoveColumnEnd",
+                "Move column to end",
+                (_, _) => MoveColumnToEdge(grid, column, false),
+                at < visible.Count - 1);
+        }
+        Add(menu, "DataGrid.Context.ReorderColumns", "Reorder columns",
+            (_, _) => ReorderColumns(grid),
+            grid.Columns.Count(GetColumnChoosable) > 1);
+        AddSeparator(menu);
+    }
+
+    private static void ExpandColumn(DataGridColumn column)
+    {
+        var state = LayoutStateOf(column);
+        if (!state.HasDefault)
+        {
+            state.DefaultWidth = column.Width;
+            state.HasDefault = true;
+        }
+        var current = column.ActualWidth > 0
+            ? column.ActualWidth
+            : column.Width.IsAbsolute ? column.Width.Value : 100;
+        var expanded = Math.Clamp(Math.Max(current * 1.5, current + 40),
+            40, 1600);
+        column.Width = new DataGridLength(expanded);
+        state.Expanded = true;
+    }
+
+    private static void ShrinkColumnToDefault(DataGridColumn column)
+    {
+        var state = LayoutStateOf(column);
+        if (!state.HasDefault)
+            return;
+        column.Width = state.DefaultWidth;
+        state.Expanded = false;
+    }
+
+    /// <summary>Swap the column with its visible neighbour in
+    /// reading order (DisplayIndex order, mirrored under RTL).</summary>
+    private static void MoveColumn(DataGrid grid, DataGridColumn column,
+        int delta)
+    {
+        var visible = grid.Columns
+            .Where(c => c.Visibility == Visibility.Visible)
+            .OrderBy(c => c.DisplayIndex)
+            .ToList();
+        var at = visible.IndexOf(column);
+        var target = at + delta;
+        if (at < 0 || target < 0 || target >= visible.Count)
+            return;
+        var neighbour = visible[target];
+        (column.DisplayIndex, neighbour.DisplayIndex) =
+            (neighbour.DisplayIndex, column.DisplayIndex);
+    }
+
+    private static void MoveColumnToEdge(DataGrid grid,
+        DataGridColumn column, bool start)
+    {
+        // Reassign every DisplayIndex so hidden columns keep their
+        // relative places and the moved column lands at the edge.
+        var ordered = grid.Columns.OrderBy(c => c.DisplayIndex).ToList();
+        ordered.Remove(column);
+        if (start)
+            ordered.Insert(0, column);
+        else
+            ordered.Add(column);
+        for (var i = 0; i < ordered.Count; i++)
+            ordered[i].DisplayIndex = i;
+    }
+
+    /// <summary>Reorder + show/hide all choosable columns in the
+    /// shared chooser dialog; mandatory columns stay visible and
+    /// locked, permission-gated columns never appear, and hidden
+    /// columns keep their relative slots.</summary>
+    private static void ReorderColumns(DataGrid grid)
+    {
+        var choosable = grid.Columns
+            .Select((column, index) => (column, index))
+            .Where(x => GetColumnChoosable(x.column))
+            .OrderBy(x => x.column.DisplayIndex)
+            .ToList();
+        if (choosable.Count <= 1)
+            return;
+        var items = choosable.Select(x =>
+        {
+            var header = GetHeaderText(x.column);
+            if (string.IsNullOrWhiteSpace(header))
+                header = ColumnBindingPath(x.column) ??
+                    $"{Loc.Get("DataGrid.Context.Column", "Column")} {(x.index + 1).ToString(CultureInfo.InvariantCulture)}";
+            return new ShouTech.App.Views.ColChsWin.Item
+            {
+                Key = x.index.ToString(CultureInfo.InvariantCulture),
+                Header = header,
+                Visible = x.column.Visibility == Visibility.Visible,
+                Locked = GetColumnMandatory(x.column)
+            };
+        }).ToList();
+        var win = new ShouTech.App.Views.ColChsWin(items)
+        {
+            Owner = Window.GetWindow(grid)
+        };
+        if (win.ShowDialog() != true)
+            return;
+        var chosen = win.Result
+            .Select(item => grid.Columns[int.Parse(item.Key,
+                CultureInfo.InvariantCulture)])
+            .ToList();
+        foreach (var item in win.Result)
+        {
+            var column = grid.Columns[int.Parse(item.Key,
+                CultureInfo.InvariantCulture)];
+            column.Visibility = item.Visible ||
+                                GetColumnMandatory(column)
+                ? Visibility.Visible
+                : Visibility.Collapsed;
+        }
+        // Choosable columns take the dialog order in the slots they
+        // already occupy; gated columns keep their places.
+        var ordered = grid.Columns.OrderBy(c => c.DisplayIndex).ToList();
+        var next = 0;
+        for (var i = 0; i < ordered.Count; i++)
+            if (GetColumnChoosable(ordered[i]))
+                ordered[i] = chosen[next++];
+        for (var i = 0; i < ordered.Count; i++)
+            ordered[i].DisplayIndex = i;
     }
 
     /// <summary>Header checkbox list: every choosable column by

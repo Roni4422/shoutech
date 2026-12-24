@@ -141,14 +141,20 @@ public static class InfoSvc
     // window shows the subset the user checked (WinPref-persisted).
     // ------------------------------------------------------------------
 
+    // Comprehensive sheet (Man 2026-12-24): identity, group,
+    // balance, credit, open documents, movement totals and the
+    // recent-movements list, contacts and status.
     private static readonly string[] PartyKeys =
     [
         "Code", "Name", "Group", "Balance",
+        "DebitTotal", "CreditTotal", "MovementsCount",
         "CreditLimit", "CreditUsedPct", "CreditDays",
         "OpenAmount", "OldestOpenDate",
+        "MonthAmount", "DocumentsCount",
         "LastTransactionDate", "LastTransactionDoc", "LastTransactionAmount",
-        "LastPriceForItem", "PriceTier", "TaxNo",
-        "Phone", "Mobile", "Email", "Active"
+        "RecentMovements",
+        "LastPriceForItem", "PriceTier", "TaxNo", "CommercialRegNo",
+        "GlAccount", "Phone", "Mobile", "Email", "Address", "Notes", "Active"
     ];
 
     private static readonly Dictionary<InfoKind, string[]> Registry =
@@ -156,30 +162,43 @@ public static class InfoSvc
         {
             [InfoKind.Item] =
             [
-                // No items-group property (owner 2026-12-18: not
-                // essential outside MatCard / the group window /
-                // policy invocation); class stays. Saved visible-key
-                // prefs naming "Group" are filtered by LoadVisibleKeys.
-                "Code", "Name", "Barcode", "Class", "DefaultUnit",
+                // Comprehensive sheet (Man 2026-12-24): identity,
+                // class, items group, barcodes, units, stock per
+                // warehouse, prices, history and movement totals.
+                "Code", "Name", "ShortName", "Barcode", "Class", "Group",
+                "ItemType", "DefaultUnit", "Units",
                 "TotalBalance", "ProjectedBalance", "WarehouseBalances", "ReservedQty", "AvailableQty",
-                "StockValue", "AvgCost",
-                "SalePrice", "WholesalePrice", "CostPrice", "WorkPrice",
-                "SupplierPrice", "ApprovedPrice", "SpecialPrice", "ExportPrice",
-                "DistributorPrice", "OnlinePrice", "MinPrice",
+                "StockValue",
+                // Nine price types only (Man 2026-12-24): sale,
+                // purchase, cost, half-wholesale, wholesale,
+                // special, distributor, supplier, average — plus
+                // history-derived last/average customer price.
+                // Retail/work/export/online/minimum/approved are
+                // deleted everywhere.
+                "SalePrice", "PurchasePrice", "HalfWholesalePrice", "WholesalePrice",
+                "SpecialPrice", "DistributorPrice", "SupplierPrice", "CostPrice",
+                "AveragePrice",
+                "AvgCustomerPrice", "LastCustomerPrice", "LastCustomerPriceDate",
                 "LastPurchasePrice", "LastPurchaseDate", "LastPurchaseSupplier",
                 "LastSalePrice", "LastSaleDate", "LastSalePriceToCustomer",
-                "MinSalePrice", "MaxSalePrice", "MinPurchasePrice", "MaxPurchasePrice",
-                "AvgSalePrice", "AvgPurchasePrice",
-                "CardCost", "StandardCost", "CostMethod",
+                "PriceHistory",
+                "CostMethod", "TaxRate",
                 "Manufacturer", "Brand", "Origin", "PackQty", "NetWeight", "Size",
-                "ServiceFlag", "ReorderPoint", "Notes",
-                "SalesThisMonthQty", "SalesThisMonthAmount"
+                "ServiceFlag", "ReorderPoint", "MinQty", "MaxQty", "SafetyStock",
+                "DefaultWarehouse", "ShelfBin", "ExpiryFlag", "SerialFlag", "BatchFlag",
+                "Notes", "Description",
+                "SalesThisMonthQty", "SalesThisMonthAmount",
+                "PurchasesThisMonthQty", "PurchasesThisMonthAmount",
+                "TotalSoldQty", "TotalSoldAmount",
+                "TotalPurchasedQty", "TotalPurchasedAmount",
+                "LastMovementDate"
             ],
             [InfoKind.Account] =
             [
-                "Code", "Name", "Type", "ParentAccount",
+                "Code", "Name", "Type", "ParentAccount", "ChildAccountsCount",
                 "DebitTotal", "CreditTotal", "Balance",
                 "MovementsCount", "LastMovementDate",
+                "MonthDebit", "MonthCredit", "RecentMovements",
                 "EstimatedBudget", "WarningSide", "AccountSide",
                 "Currency", "ReconciliationDate", "ClosingAccount",
                 "Postable", "Active"
@@ -215,16 +234,32 @@ public static class InfoSvc
             // last sale to this customer.
             [InfoKind.Item] =
             [
+                "Code", "Name", "Class", "Group", "Barcode", "Units",
                 "TotalBalance", "ProjectedBalance", "WarehouseBalances",
-                "SalePrice", "AvgCost", "LastPurchasePrice", "LastPurchaseDate",
-                "LastSalePriceToCustomer"
+                "SalePrice", "PurchasePrice", "HalfWholesalePrice", "WholesalePrice",
+                "SpecialPrice", "DistributorPrice", "SupplierPrice", "CostPrice",
+                "AveragePrice",
+                "AvgCustomerPrice", "LastCustomerPrice", "LastCustomerPriceDate",
+                "LastPurchasePrice", "LastPurchaseDate",
+                "LastSalePrice", "LastSaleDate", "LastSalePriceToCustomer",
+                "SalesThisMonthQty", "SalesThisMonthAmount",
+                "PurchasesThisMonthQty", "PurchasesThisMonthAmount",
+                "PriceHistory"
             ],
             [InfoKind.Account] =
-                ["Balance", "DebitTotal", "CreditTotal", "MovementsCount", "LastMovementDate"],
+                ["Code", "Name", "Type", "Balance", "DebitTotal", "CreditTotal",
+                 "MovementsCount", "LastMovementDate", "MonthDebit", "MonthCredit",
+                 "RecentMovements"],
             [InfoKind.Customer] =
-                ["Balance", "CreditLimit", "CreditUsedPct", "OpenAmount", "LastTransactionDate", "LastTransactionAmount"],
+                ["Code", "Name", "Group", "Balance", "DebitTotal", "CreditTotal",
+                 "CreditLimit", "CreditUsedPct", "OpenAmount", "OldestOpenDate",
+                 "MonthAmount", "LastTransactionDate", "LastTransactionAmount",
+                 "RecentMovements", "PriceTier", "Phone", "Mobile"],
             [InfoKind.Supplier] =
-                ["Balance", "CreditLimit", "CreditUsedPct", "OpenAmount", "LastTransactionDate", "LastTransactionAmount"],
+                ["Code", "Name", "Group", "Balance", "DebitTotal", "CreditTotal",
+                 "CreditLimit", "CreditUsedPct", "OpenAmount", "OldestOpenDate",
+                 "MonthAmount", "LastTransactionDate", "LastTransactionAmount",
+                 "RecentMovements", "Phone", "Mobile"],
             [InfoKind.SalesRep] =
                 ["MonthSales", "Target", "AchievementPct", "MonthCommission", "PendingCommission", "CommissionPct"],
             [InfoKind.Warehouse] =
@@ -329,8 +364,34 @@ public static class InfoSvc
         barcodes.AddRange(rec.ExtraBarcodes.Select(b => b.Barcode).Where(b => !string.IsNullOrWhiteSpace(b)));
         if (barcodes.Count > 0)
             props.Add(Text("Barcode", string.Join(", ", barcodes.Distinct(StringComparer.OrdinalIgnoreCase))));
+        if (!string.IsNullOrWhiteSpace(rec.ShortName)) props.Add(Text("ShortName", rec.ShortName));
         if (!string.IsNullOrWhiteSpace(rec.Class)) props.Add(Text("Class", rec.Class));
+        if (!string.IsNullOrWhiteSpace(rec.GroupCode)) props.Add(Text("Group", rec.GroupCode));
+        if (!string.IsNullOrWhiteSpace(rec.ItemType)) props.Add(Text("ItemType", rec.ItemType));
         if (!string.IsNullOrWhiteSpace(rec.DefaultUnit)) props.Add(Text("DefaultUnit", rec.DefaultUnit));
+
+        // Every unit with its equivalent, barcode and essential
+        // prices (units are unlimited; the sheet lists them all).
+        var unitProps = new List<InfoProperty>();
+        foreach (var unit in MatRepo.UnitsOf(rec))
+        {
+            var parts = new List<string>();
+            if (unit.Factor is > 0m)
+                parts.Add("x" + unit.Factor.Value.ToString("0.####", CultureInfo.InvariantCulture));
+            if (!string.IsNullOrWhiteSpace(unit.Barcode)) parts.Add(unit.Barcode.Trim());
+            void Price(string label, decimal? v)
+            {
+                if (v is > 0m) parts.Add(label + " " + v.Value.ToString("N2", CultureInfo.InvariantCulture));
+            }
+            Price("S", unit.PriceSale);
+            Price("P", unit.PricePurchase);
+            Price("H", unit.PriceHalfWholesale);
+            Price("W", unit.PriceWholesale);
+            unitProps.Add(new InfoProperty(unit.UnitName, InfoFormat.Text, null,
+                string.Join("  ", parts)));
+        }
+        if (unitProps.Count > 0)
+            props.Add(new InfoProperty("Units", InfoFormat.Count, unitProps.Count, null, unitProps));
 
         using var connection = OpenConnection();
         var company = CompanyCode();
@@ -356,10 +417,12 @@ public static class InfoSvc
             total += available;
             reserved += Dec(row[2]);
             value += available * Dec(row[3]);
+            var warehouseName = DisplayName(Str(row[4]), Str(row[5]));
             warehouseProps.Add(new InfoProperty(
-                "Warehouse." + Convert.ToString(row[0], CultureInfo.InvariantCulture),
-                InfoFormat.Qty, available,
-                DisplayName(Str(row[4]), Str(row[5]))));
+                string.IsNullOrWhiteSpace(warehouseName)
+                    ? Convert.ToString(row[0], CultureInfo.InvariantCulture) ?? string.Empty
+                    : warehouseName,
+                InfoFormat.Qty, available));
         }
 
         props.Add(new InfoProperty("TotalBalance", InfoFormat.Qty, total));
@@ -374,21 +437,71 @@ public static class InfoSvc
             props.Add(new InfoProperty("AvailableQty", InfoFormat.Qty, total - reserved));
         }
         props.Add(new InfoProperty("StockValue", InfoFormat.Money, value));
-        props.Add(new InfoProperty("AvgCost", InfoFormat.Money,
-            total != 0m ? value / total : rec.AvgCost));
 
-        // Card prices (the item's own price levels).
-        AddMoney(props, "SalePrice", rec.PriceRetail);
-        AddMoney(props, "WholesalePrice", rec.PriceWholesale);
-        AddMoney(props, "CostPrice", rec.PriceCost);
-        AddMoney(props, "WorkPrice", rec.PriceWork);
-        AddMoney(props, "SupplierPrice", rec.PriceSupplier);
-        AddMoney(props, "ApprovedPrice", rec.PriceApproved);
-        AddMoney(props, "SpecialPrice", rec.PriceSpecial);
-        AddMoney(props, "ExportPrice", rec.PriceExport);
-        AddMoney(props, "DistributorPrice", rec.PriceDistributor);
-        AddMoney(props, "OnlinePrice", rec.PriceOnline);
-        AddMoney(props, "MinPrice", rec.PriceMin);
+        // Essential card prices only (Man 2026-12-24): sale,
+        // purchase, half-wholesale, wholesale, cost. The first
+        // unit's row carries purchase/half-wholesale; sale falls
+        // back to the legacy retail mirror only when unset.
+        var units = MatRepo.UnitsOf(rec);
+        var firstUnit = units.Count > 0 ? units[0] : null;
+        AddMoney(props, "SalePrice",
+            firstUnit?.PriceSale is > 0m ? firstUnit.PriceSale.Value
+            : rec.PriceList);
+        AddMoney(props, "PurchasePrice", firstUnit?.PricePurchase ?? 0m);
+        AddMoney(props, "HalfWholesalePrice", firstUnit?.PriceHalfWholesale ?? 0m);
+        AddMoney(props, "WholesalePrice",
+            firstUnit?.PriceWholesale is > 0m ? firstUnit.PriceWholesale.Value : rec.PriceWholesale);
+        AddMoney(props, "SpecialPrice",
+            firstUnit?.PriceSpecial is > 0m ? firstUnit.PriceSpecial.Value : rec.PriceSpecial);
+        AddMoney(props, "DistributorPrice",
+            firstUnit?.PriceDistributor is > 0m ? firstUnit.PriceDistributor.Value : rec.PriceDistributor);
+        AddMoney(props, "SupplierPrice",
+            firstUnit?.PriceSupplier is > 0m ? firstUnit.PriceSupplier.Value : rec.PriceSupplier);
+        var avgCost = total != 0m ? value / total : rec.AvgCost;
+        AddMoney(props, "CostPrice",
+            avgCost > 0m ? avgCost : rec.Cost > 0m ? rec.Cost : rec.PriceCost);
+
+        // Recorded customer price (Man 2026-12-24): average
+        // (quantity-weighted, returns netted) and last, from
+        // cust_price_hist — the prices customers actually paid
+        // when they differed from the sale price. Scoped to the
+        // customer in focus when the host window supplies one.
+        var companyGuid = ResolveCompanyGuid(connection);
+        var customerPartyId = context?.PartyKind == "C" ? context.PartyLedgerId : null;
+        if (TableExists(connection, "cust_price_hist"))
+        {
+            var partyFilter = customerPartyId is null ? "" : "AND h.party_id = @party";
+            var histParams = customerPartyId is long cp
+                ? new (string, object)[] { ("@company", company), ("@guid", companyGuid), ("@item", itemId), ("@party", cp) }
+                : new (string, object)[] { ("@company", company), ("@guid", companyGuid), ("@item", itemId) };
+            var avgRows = Query(connection,
+                $"""
+                SELECT SUM(CASE WHEN h.entry_kind = 'Sale' THEN h.price * h.qty
+                                ELSE -h.price * h.qty END),
+                       SUM(CASE WHEN h.entry_kind = 'Sale' THEN h.qty ELSE -h.qty END)
+                FROM cust_price_hist h
+                WHERE h.company_id IN (@company, @guid) AND h.item_id = @item
+                  AND h.is_deleted = {NotDeleted} {partyFilter};
+                """, histParams);
+            if (avgRows.Count > 0 && Dec(avgRows[0][1]) > 0m)
+                props.Add(new InfoProperty("AvgCustomerPrice", InfoFormat.Money,
+                    Dec(avgRows[0][0]) / Dec(avgRows[0][1])));
+            var lastRows = Query(connection,
+                $"""
+                SELECT h.price, h.doc_date, COALESCE(h.party_code, ''), h.doc_no
+                FROM cust_price_hist h
+                JOIN sales_documents d ON d.doc_id = h.doc_id AND d.status = 'Posted'
+                WHERE h.company_id IN (@company, @guid) AND h.item_id = @item
+                  AND h.entry_kind = 'Sale' AND h.is_deleted = {NotDeleted} {partyFilter}
+                ORDER BY h.doc_date DESC, h.created_at DESC LIMIT 1;
+                """, histParams);
+            if (lastRows.Count > 0)
+            {
+                props.Add(new InfoProperty("LastCustomerPrice", InfoFormat.Money, Dec(lastRows[0][0])));
+                if (Date(lastRows[0][1]) is { } custDate)
+                    props.Add(new InfoProperty("LastCustomerPriceDate", InfoFormat.Date, null, custDate));
+            }
+        }
 
         // Purchase facts from posted purchase lines.
         var lastPurchase = Query(connection,
@@ -396,11 +509,11 @@ public static class InfoSvc
             SELECT l.unit_price, d.doc_date, COALESCE(d.party_name, '')
             FROM purchase_document_lines l
             JOIN purchase_documents d ON d.doc_id = l.doc_id
-            WHERE d.company_id = @company AND d.is_deleted = {NotDeleted}
+            WHERE d.company_id IN (@company, @guid) AND d.is_deleted = {NotDeleted}
               AND d.status = 'Posted' AND l.item_id = @item
             ORDER BY d.doc_date DESC, d.doc_id DESC LIMIT 1;
             """,
-            ("@company", company), ("@item", itemId));
+            ("@company", company), ("@guid", companyGuid), ("@item", itemId));
         if (lastPurchase.Count > 0)
         {
             props.Add(new InfoProperty("LastPurchasePrice", InfoFormat.Money, Dec(lastPurchase[0][0])));
@@ -415,69 +528,100 @@ public static class InfoSvc
             SELECT l.unit_price, d.doc_date
             FROM sales_document_lines l
             JOIN sales_documents d ON d.doc_id = l.doc_id
-            WHERE d.company_id = @company AND d.is_deleted = {NotDeleted}
+            WHERE d.company_id IN (@company, @guid) AND d.is_deleted = {NotDeleted}
               AND d.status = 'Posted' AND d.doc_kind IN ('SAL', 'POS') AND l.item_id = @item
             ORDER BY d.doc_date DESC, d.doc_id DESC LIMIT 1;
             """,
-            ("@company", company), ("@item", itemId));
+            ("@company", company), ("@guid", companyGuid), ("@item", itemId));
         if (lastSale.Count > 0)
         {
             props.Add(new InfoProperty("LastSalePrice", InfoFormat.Money, Dec(lastSale[0][0])));
             if (Date(lastSale[0][1]) is { } date) props.Add(new InfoProperty("LastSaleDate", InfoFormat.Date, null, date));
         }
 
-        if (context?.PartyLedgerId is long partyLedgerId && context.PartyKind == "C")
+        // Average price (the ninth type): quantity-weighted
+        // average of posted sale lines, history-derived.
+        var avgSale = Query(connection,
+            $"""
+            SELECT SUM(l.unit_price * l.qty), SUM(l.qty)
+            FROM sales_document_lines l
+            JOIN sales_documents d ON d.doc_id = l.doc_id
+            WHERE d.company_id IN (@company, @guid) AND d.is_deleted = {NotDeleted}
+              AND d.status = 'Posted' AND d.doc_kind IN ('SAL', 'POS')
+              AND l.item_id = @item AND l.unit_price > 0 AND l.qty > 0;
+            """,
+            ("@company", company), ("@guid", companyGuid), ("@item", itemId));
+        if (avgSale.Count > 0 && Dec(avgSale[0][1]) > 0m)
+            props.Add(new InfoProperty("AveragePrice", InfoFormat.Money,
+                Dec(avgSale[0][0]) / Dec(avgSale[0][1])));
+
+        if (customerPartyId is long partyLedgerId)
         {
             var toCustomer = Query(connection,
                 $"""
                 SELECT l.unit_price
                 FROM sales_document_lines l
                 JOIN sales_documents d ON d.doc_id = l.doc_id
-                WHERE d.company_id = @company AND d.is_deleted = {NotDeleted}
+                WHERE d.company_id IN (@company, @guid) AND d.is_deleted = {NotDeleted}
                   AND d.status = 'Posted' AND d.doc_kind IN ('SAL', 'POS')
                   AND l.item_id = @item AND d.party_id = @party
                 ORDER BY d.doc_date DESC, d.doc_id DESC LIMIT 1;
                 """,
-                ("@company", company), ("@item", itemId), ("@party", partyLedgerId));
+                ("@company", company), ("@guid", companyGuid), ("@item", itemId), ("@party", partyLedgerId));
             if (toCustomer.Count > 0)
                 props.Add(new InfoProperty("LastSalePriceToCustomer", InfoFormat.Money, Dec(toCustomer[0][0])));
         }
 
-        var saleStats = Query(connection,
+        // Buy/sell operation history (Man 2026-12-24): the latest
+        // posted operations for this item with their dates —
+        // purchases, sales and returns — as child rows. Sales are
+        // scoped to the customer in focus when one is supplied.
+        var history = new List<InfoProperty>();
+        var salePartyFilter = customerPartyId is null ? "" : "AND d.party_id = @party";
+        var histOpParams = customerPartyId is long hp
+            ? new (string, object)[] { ("@company", company), ("@guid", companyGuid), ("@item", itemId), ("@party", hp) }
+            : new (string, object)[] { ("@company", company), ("@guid", companyGuid), ("@item", itemId) };
+        var operations = Query(connection,
             $"""
-            SELECT MIN(l.unit_price), MAX(l.unit_price), AVG(l.unit_price)
-            FROM sales_document_lines l
-            JOIN sales_documents d ON d.doc_id = l.doc_id
-            WHERE d.company_id = @company AND d.is_deleted = {NotDeleted}
-              AND d.status = 'Posted' AND d.doc_kind IN ('SAL', 'POS') AND l.item_id = @item;
-            """,
-            ("@company", company), ("@item", itemId));
-        if (saleStats.Count > 0 && saleStats[0][0] is not null)
+            SELECT doc_date, doc_kind, doc_no, party_name, qty, unit_price, unit FROM (
+                SELECT d.doc_date AS doc_date, d.doc_kind AS doc_kind, d.doc_no AS doc_no,
+                       COALESCE(d.party_name, '') AS party_name, l.qty AS qty,
+                       l.unit_price AS unit_price, COALESCE(l.unit, '') AS unit
+                FROM sales_document_lines l
+                JOIN sales_documents d ON d.doc_id = l.doc_id
+                WHERE d.company_id IN (@company, @guid) AND d.is_deleted = {NotDeleted}
+                  AND d.status = 'Posted' AND d.doc_kind IN ('SAL', 'POS', 'SRT')
+                  AND l.item_id = @item {salePartyFilter}
+                UNION ALL
+                SELECT d.doc_date, d.doc_kind, d.doc_no,
+                       COALESCE(d.party_name, ''), l.qty, l.unit_price, COALESCE(l.unit, '')
+                FROM purchase_document_lines l
+                JOIN purchase_documents d ON d.doc_id = l.doc_id
+                WHERE d.company_id IN (@company, @guid) AND d.is_deleted = {NotDeleted}
+                  AND d.status = 'Posted' AND d.doc_kind IN ('PUR', 'PRT')
+                  AND l.item_id = @item
+            ) ops ORDER BY doc_date DESC LIMIT 20;
+            """, histOpParams);
+        foreach (var op in operations)
         {
-            props.Add(new InfoProperty("MinSalePrice", InfoFormat.Money, Dec(saleStats[0][0])));
-            props.Add(new InfoProperty("MaxSalePrice", InfoFormat.Money, Dec(saleStats[0][1])));
-            props.Add(new InfoProperty("AvgSalePrice", InfoFormat.Money, Dec(saleStats[0][2])));
+            var label = $"{Date(op[0]) ?? Str(op[0])} {Str(op[1])} {Str(op[2])}".Trim();
+            var detail = string.Join("  ",
+                new[]
+                {
+                    Str(op[3]),
+                    Dec(op[4]).ToString("N3", CultureInfo.InvariantCulture) + " " + Str(op[6]),
+                    Dec(op[5]).ToString("N2", CultureInfo.InvariantCulture)
+                }.Where(x => !string.IsNullOrWhiteSpace(x)));
+            // The key IS the row label (date + kind + doc no);
+            // PropLabel falls back to the key itself.
+            history.Add(new InfoProperty(label, InfoFormat.Text, null, detail));
         }
+        if (history.Count > 0)
+            props.Add(new InfoProperty("PriceHistory", InfoFormat.Count,
+                history.Count, null, history));
 
-        var purchaseStats = Query(connection,
-            $"""
-            SELECT MIN(l.unit_price), MAX(l.unit_price), AVG(l.unit_price)
-            FROM purchase_document_lines l
-            JOIN purchase_documents d ON d.doc_id = l.doc_id
-            WHERE d.company_id = @company AND d.is_deleted = {NotDeleted}
-              AND d.status = 'Posted' AND l.item_id = @item;
-            """,
-            ("@company", company), ("@item", itemId));
-        if (purchaseStats.Count > 0 && purchaseStats[0][0] is not null)
-        {
-            props.Add(new InfoProperty("MinPurchasePrice", InfoFormat.Money, Dec(purchaseStats[0][0])));
-            props.Add(new InfoProperty("MaxPurchasePrice", InfoFormat.Money, Dec(purchaseStats[0][1])));
-            props.Add(new InfoProperty("AvgPurchasePrice", InfoFormat.Money, Dec(purchaseStats[0][2])));
-        }
-
-        AddMoney(props, "CardCost", rec.Cost);
-        AddMoney(props, "StandardCost", rec.StandardCost);
         if (!string.IsNullOrWhiteSpace(rec.CostMethod)) props.Add(Text("CostMethod", rec.CostMethod));
+        if (rec.TaxRate != 0m) props.Add(new InfoProperty("TaxRate", InfoFormat.Percent, rec.TaxRate));
         if (!string.IsNullOrWhiteSpace(rec.Manufacturer)) props.Add(Text("Manufacturer", rec.Manufacturer));
         if (!string.IsNullOrWhiteSpace(rec.Brand)) props.Add(Text("Brand", rec.Brand));
         if (!string.IsNullOrWhiteSpace(rec.OriginCountry)) props.Add(Text("Origin", rec.OriginCountry));
@@ -489,25 +633,52 @@ public static class InfoSvc
         // safety stock), the level shortage and planning trigger on.
         var effectiveLevel = new ItemLevels(rec.MinQty, rec.MaxQty, rec.ReorderQty, rec.SafetyStock).EffectiveLevel;
         if (effectiveLevel != 0m) props.Add(new InfoProperty("ReorderPoint", InfoFormat.Qty, effectiveLevel));
+        if (rec.MinQty != 0m) props.Add(new InfoProperty("MinQty", InfoFormat.Qty, rec.MinQty));
+        if (rec.MaxQty != 0m) props.Add(new InfoProperty("MaxQty", InfoFormat.Qty, rec.MaxQty));
+        if (rec.SafetyStock != 0m) props.Add(new InfoProperty("SafetyStock", InfoFormat.Qty, rec.SafetyStock));
+        if (!string.IsNullOrWhiteSpace(rec.DefaultWarehouse)) props.Add(Text("DefaultWarehouse", rec.DefaultWarehouse));
+        if (!string.IsNullOrWhiteSpace(rec.ShelfBin)) props.Add(Text("ShelfBin", rec.ShelfBin));
+        if (rec.HasExpiry) props.Add(new InfoProperty("ExpiryFlag", InfoFormat.YesNo, 1m));
+        if (rec.HasSerial) props.Add(new InfoProperty("SerialFlag", InfoFormat.YesNo, 1m));
+        if (rec.HasBatch || rec.HasLot) props.Add(new InfoProperty("BatchFlag", InfoFormat.YesNo, 1m));
         if (!string.IsNullOrWhiteSpace(rec.Notes)) props.Add(Text("Notes", rec.Notes));
+        if (!string.IsNullOrWhiteSpace(rec.Description)) props.Add(Text("Description", rec.Description));
 
-        var monthStart = new DateTime(DateTime.Today.Year, DateTime.Today.Month, 1);
-        var monthSales = Query(connection,
-            $"""
-            SELECT COALESCE(SUM(l.qty), 0), COALESCE(SUM(l.line_total), 0)
-            FROM sales_document_lines l
-            JOIN sales_documents d ON d.doc_id = l.doc_id
-            WHERE d.company_id = @company AND d.is_deleted = {NotDeleted}
-              AND d.status = 'Posted' AND d.doc_kind IN ('SAL', 'POS')
-              AND l.item_id = @item AND d.doc_date >= @from;
-            """,
-            ("@company", company), ("@item", itemId),
-            ("@from", monthStart.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)));
-        if (monthSales.Count > 0)
+        // Movement summary: this month and all-time buy/sell
+        // totals plus the last movement date, from posted lines.
+        var monthStart = new DateTime(DateTime.Today.Year, DateTime.Today.Month, 1)
+            .ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+        void MovementTotals(string lineTable, string docTable, string kinds,
+            string monthQtyKey, string monthAmountKey, string totalQtyKey, string totalAmountKey)
         {
-            props.Add(new InfoProperty("SalesThisMonthQty", InfoFormat.Qty, Dec(monthSales[0][0])));
-            props.Add(new InfoProperty("SalesThisMonthAmount", InfoFormat.Money, Dec(monthSales[0][1])));
+            var rows = Query(connection,
+                $"""
+                SELECT COALESCE(SUM(CASE WHEN d.doc_date >= @from THEN l.qty ELSE 0 END), 0),
+                       COALESCE(SUM(CASE WHEN d.doc_date >= @from THEN l.line_total ELSE 0 END), 0),
+                       COALESCE(SUM(l.qty), 0), COALESCE(SUM(l.line_total), 0), MAX(d.doc_date)
+                FROM {lineTable} l
+                JOIN {docTable} d ON d.doc_id = l.doc_id
+                WHERE d.company_id IN (@company, @guid) AND d.is_deleted = {NotDeleted}
+                  AND d.status = 'Posted' AND d.doc_kind IN ({kinds})
+                  AND l.item_id = @item;
+                """,
+                ("@company", company), ("@guid", companyGuid), ("@item", itemId),
+                ("@from", monthStart));
+            if (rows.Count == 0)
+                return;
+            props.Add(new InfoProperty(monthQtyKey, InfoFormat.Qty, Dec(rows[0][0])));
+            props.Add(new InfoProperty(monthAmountKey, InfoFormat.Money, Dec(rows[0][1])));
+            props.Add(new InfoProperty(totalQtyKey, InfoFormat.Qty, Dec(rows[0][2])));
+            props.Add(new InfoProperty(totalAmountKey, InfoFormat.Money, Dec(rows[0][3])));
+            if (Date(rows[0][4]) is { } lastMove
+                && !props.Any(x => x.Key == "LastMovementDate"))
+                props.Add(new InfoProperty("LastMovementDate", InfoFormat.Date, null, lastMove));
         }
+        MovementTotals("sales_document_lines", "sales_documents", "'SAL', 'POS'",
+            "SalesThisMonthQty", "SalesThisMonthAmount", "TotalSoldQty", "TotalSoldAmount");
+        MovementTotals("purchase_document_lines", "purchase_documents", "'PUR'",
+            "PurchasesThisMonthQty", "PurchasesThisMonthAmount",
+            "TotalPurchasedQty", "TotalPurchasedAmount");
 
         return Sheet(InfoKind.Item, props, rec.Code, rec.Name);
     }
@@ -570,6 +741,51 @@ public static class InfoSvc
         props.Add(new InfoProperty("MovementsCount", InfoFormat.Count, Dec(sums[0][2])));
         if (Date(sums[0][3]) is { } lastMove) props.Add(new InfoProperty("LastMovementDate", InfoFormat.Date, null, lastMove));
 
+        var childCount = Query(connection,
+            $"""
+            SELECT COUNT(*) FROM chart_of_accounts
+            WHERE company_id = @company AND parent_account_id = @account
+              AND is_deleted = {NotDeleted};
+            """,
+            ("@company", companyGuid), ("@account", accountId));
+        if (Dec(childCount[0][0]) > 0m)
+            props.Add(new InfoProperty("ChildAccountsCount", InfoFormat.Count, Dec(childCount[0][0])));
+
+        var monthStart = new DateTime(DateTime.Today.Year, DateTime.Today.Month, 1)
+            .ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+        var month = Query(connection,
+            """
+            SELECT COALESCE(SUM(COALESCE(l.base_debit, l.debit)), 0),
+                   COALESCE(SUM(COALESCE(l.base_credit, l.credit)), 0)
+            FROM journal_entry_lines l
+            JOIN journal_entries j ON j.journal_entry_id = l.journal_entry_id
+            WHERE j.company_id = @company AND j.status IN (1, 2)
+              AND l.account_id = @account AND j.entry_date >= @from;
+            """,
+            ("@company", companyGuid), ("@account", accountId), ("@from", monthStart));
+        props.Add(new InfoProperty("MonthDebit", InfoFormat.Money, Dec(month[0][0])));
+        props.Add(new InfoProperty("MonthCredit", InfoFormat.Money, Dec(month[0][1])));
+
+        var recent = Query(connection,
+            """
+            SELECT j.entry_date, COALESCE(j.document_number, ''),
+                   COALESCE(l.base_debit, l.debit) - COALESCE(l.base_credit, l.credit)
+            FROM journal_entry_lines l
+            JOIN journal_entries j ON j.journal_entry_id = l.journal_entry_id
+            WHERE j.company_id = @company AND j.status IN (1, 2)
+              AND l.account_id = @account
+            ORDER BY j.entry_date DESC LIMIT 10;
+            """,
+            ("@company", companyGuid), ("@account", accountId));
+        if (recent.Count > 0)
+        {
+            var children = recent.Select(r => new InfoProperty(
+                $"{Date(r[0]) ?? Str(r[0])} {Str(r[1])}".Trim(),
+                InfoFormat.MoneySide, Dec(r[2]))).ToList();
+            props.Add(new InfoProperty("RecentMovements", InfoFormat.Count,
+                children.Count, null, children));
+        }
+
         if (Dec(row[7]) != 0m) props.Add(new InfoProperty("EstimatedBudget", InfoFormat.Money, Dec(row[7])));
         if (Str(row[8]) is { Length: > 0 } warning && warning != "NONE") props.Add(Text("WarningSide", warning));
         if (Str(row[9]) is { Length: > 0 } side) props.Add(Text("AccountSide", side));
@@ -598,7 +814,9 @@ public static class InfoSvc
             $"""
             SELECT p.ledger_id, p.code, p.name_en, p.name_ar, p.credit_limit,
                    p.credit_days, p.price_tier, p.tax_no, p.phone, p.mobile,
-                   p.email, p.is_active, g.name_ar, g.name_en
+                   p.email, p.is_active, g.name_ar, g.name_en,
+                   COALESCE(p.commercial_reg_no, ''), COALESCE(p.gl_account_code, ''),
+                   COALESCE(p.address, ''), COALESCE(p.notes, '')
             FROM parties p
             LEFT JOIN party_groups g ON g.id = p.party_group_id
             WHERE p.company_id = @company AND p.kind = @kind AND p.is_deleted = {NotDeleted}
@@ -637,6 +855,28 @@ public static class InfoSvc
         var balance = Dec(balanceRows[0][0]);
         props.Add(new InfoProperty("Balance", InfoFormat.MoneySide, balance));
 
+        // Movement totals + this month + recent movements, from
+        // the party ledger itself (base amounts).
+        var monthStart = new DateTime(DateTime.Today.Year, DateTime.Today.Month, 1)
+            .ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+        var totals = Query(connection,
+            """
+            SELECT COALESCE(SUM(COALESCE(base_debit, debit)), 0),
+                   COALESCE(SUM(COALESCE(base_credit, credit)), 0),
+                   COUNT(*),
+                   COALESCE(SUM(CASE WHEN entry_date >= @from
+                       THEN ABS(COALESCE(base_debit, debit) - COALESCE(base_credit, credit))
+                       ELSE 0 END), 0)
+            FROM party_ledger
+            WHERE company_id = @company AND party_kind = @kind AND party_id = @party;
+            """,
+            ("@company", company), ("@kind", kind), ("@party", ledgerId),
+            ("@from", monthStart));
+        props.Add(new InfoProperty("DebitTotal", InfoFormat.Money, Dec(totals[0][0])));
+        props.Add(new InfoProperty("CreditTotal", InfoFormat.Money, Dec(totals[0][1])));
+        props.Add(new InfoProperty("MovementsCount", InfoFormat.Count, Dec(totals[0][2])));
+        props.Add(new InfoProperty("MonthAmount", InfoFormat.Money, Dec(totals[0][3])));
+
         var creditLimit = Dec(row[4]);
         if (creditLimit != 0m)
         {
@@ -658,6 +898,14 @@ public static class InfoSvc
             ("@company", company), ("@party", ledgerId));
         props.Add(new InfoProperty("OpenAmount", InfoFormat.Money, Dec(openRows[0][0])));
         if (Date(openRows[0][1]) is { } oldest) props.Add(new InfoProperty("OldestOpenDate", InfoFormat.Date, null, oldest));
+        var docCount = Query(connection,
+            $"""
+            SELECT COUNT(*) FROM {table}
+            WHERE company_id = @company AND is_deleted = {NotDeleted}
+              AND status = 'Posted' AND party_id = @party;
+            """,
+            ("@company", company), ("@party", ledgerId));
+        props.Add(new InfoProperty("DocumentsCount", InfoFormat.Count, Dec(docCount[0][0])));
 
         var lastTx = Query(connection,
             """
@@ -696,11 +944,33 @@ public static class InfoSvc
                 props.Add(new InfoProperty("LastPriceForItem", InfoFormat.Money, Dec(priceRows[0][0])));
         }
 
+        var recent = Query(connection,
+            """
+            SELECT entry_date, COALESCE(doc_kind, ''), COALESCE(doc_no, ''),
+                   debit - credit
+            FROM party_ledger
+            WHERE company_id = @company AND party_kind = @kind AND party_id = @party
+            ORDER BY entry_date DESC, ledger_id DESC LIMIT 10;
+            """,
+            ("@company", company), ("@kind", kind), ("@party", ledgerId));
+        if (recent.Count > 0)
+        {
+            var children = recent.Select(r => new InfoProperty(
+                $"{Date(r[0]) ?? Str(r[0])} {Str(r[1])} {Str(r[2])}".Trim(),
+                InfoFormat.MoneySide, kind == "C" ? Dec(r[3]) : -Dec(r[3]))).ToList();
+            props.Add(new InfoProperty("RecentMovements", InfoFormat.Count,
+                children.Count, null, children));
+        }
+
         if (!string.IsNullOrWhiteSpace(Str(row[6]))) props.Add(Text("PriceTier", Str(row[6])));
         if (!string.IsNullOrWhiteSpace(Str(row[7]))) props.Add(Text("TaxNo", Str(row[7])));
+        if (!string.IsNullOrWhiteSpace(Str(row[14]))) props.Add(Text("CommercialRegNo", Str(row[14])));
+        if (!string.IsNullOrWhiteSpace(Str(row[15]))) props.Add(Text("GlAccount", Str(row[15])));
         if (!string.IsNullOrWhiteSpace(Str(row[8]))) props.Add(Text("Phone", Str(row[8])));
         if (!string.IsNullOrWhiteSpace(Str(row[9]))) props.Add(Text("Mobile", Str(row[9])));
         if (!string.IsNullOrWhiteSpace(Str(row[10]))) props.Add(Text("Email", Str(row[10])));
+        if (!string.IsNullOrWhiteSpace(Str(row[16]))) props.Add(Text("Address", Str(row[16])));
+        if (!string.IsNullOrWhiteSpace(Str(row[17]))) props.Add(Text("Notes", Str(row[17])));
         props.Add(new InfoProperty("Active", InfoFormat.YesNo, Truthy(row[11]) ? 1m : 0m));
 
         return Sheet(kind == "C" ? InfoKind.Customer : InfoKind.Supplier, props, Str(row[1]), name);
@@ -995,6 +1265,15 @@ public static class InfoSvc
             "SELECT company_id FROM companies WHERE company_code = @code LIMIT 1;",
             ("@code", code));
         return rows.Count > 0 ? Str(rows[0][0]) : code;
+    }
+
+    private static bool TableExists(DbConnection connection, string table)
+    {
+        var sql = DatabaseRuntime.IsPostgreSql()
+            ? "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = current_schema() AND table_name = @name"
+            : "SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name = @name";
+        var rows = Query(connection, sql, ("@name", table));
+        return rows.Count > 0 && Dec(rows[0][0]) > 0m;
     }
 
     private static DbConnection OpenConnection()

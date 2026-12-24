@@ -627,7 +627,7 @@ public sealed class WhWinT
         Exec($"INSERT INTO warehouses (warehouse_id, company_id, warehouse_code, warehouse_name_ar, warehouse_name_en, is_active, is_deleted) VALUES (1, '{co}', 'WH-01', 'Main', 'Main Store', 1, 0), (2, '{co}', 'WH-02', 'Branch', 'Branch Store', 1, 0);");
         Exec($"INSERT INTO item_groups (group_id, company_id, group_code, group_name, group_name_en, kind, is_deleted) VALUES (11, '{co}', 'CLS-JUICE', 'Juices', 'Juices', 'class', 0), (12, '{co}', 'CLS-DAIRY', 'Dairy', 'Dairy', 'class', 0), (13, '{co}', 'GRP-OFFER', 'Today Offer', 'Today Offer', 'itemsGroup', 0), (14, '{co}', 'CLS-FILL', 'Filler Class', 'Filler Class', 'class', 0);");
         Exec($"""
-            INSERT INTO items (item_id, company_id, code, name, class_code, group_code, default_unit, unit1, unit1_barcode, price_retail, default_warehouse, is_stocked, is_service, cost_method, allow_negative, is_deleted) VALUES
+            INSERT INTO items (item_id, company_id, code, name, class_code, group_code, default_unit, unit1, unit1_barcode, price_list, default_warehouse, is_stocked, is_service, cost_method, allow_negative, is_deleted) VALUES
             (1, '{co}', 'M-001', 'Orange Juice', 'CLS-JUICE', 'GRP-OFFER', 'bottle', 'bottle', '111', 5, 'WH-01', 1, 0, 'WeightedAvg', 0, 0),
             (2, '{co}', 'M-002', 'Apple Juice', 'CLS-JUICE', 'CLS-DAIRY', 'bottle', 'bottle', '987654', 6, NULL, 1, 0, 'WeightedAvg', 0, 0),
             (3, '{co}', 'M-003', 'Cheese', 'CLS-DAIRY', NULL, 'kg', 'kg', '333', 20, NULL, 1, 0, 'WeightedAvg', 0, 0),

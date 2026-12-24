@@ -719,7 +719,7 @@ internal sealed record RowFillData(
         => new(CtxKind.Item, m.Code, m.Name, m.Id,
             Unit: FirstNonBlank(m.DefaultUnit, m.SalesUnit, m.Unit1),
             Warehouse: FirstNonBlank(m.DefaultWarehouse),
-            Price: m.PriceRetail > 0m ? m.PriceRetail : m.PriceList,
+            Price: m.PriceList,
             Cost: m.AvgCost > 0m ? m.AvgCost
                 : m.Cost > 0m ? m.Cost : m.LastPurchaseCost,
             StandardCost: m.StandardCost > 0m ? m.StandardCost

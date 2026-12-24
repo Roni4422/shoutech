@@ -657,7 +657,7 @@ public static class RptQuery
                    COALESCE(NULLIF(c.group_name, ''), m.class_code, '') AS ClassName,
                    COALESCE(NULLIF(m.default_unit, ''), m.unit1, '') AS Unit,
                    COALESCE(NULLIF(m.unit1_barcode, ''), m.gtin, '') AS Barcode,
-                   COALESCE(m.price_retail, 0) AS Price
+                   COALESCE(m.price_list, 0) AS Price
             FROM items m
             LEFT JOIN item_groups c
               ON c.company_id = m.company_id AND c.group_code = m.class_code
@@ -867,10 +867,10 @@ public static class RptQuery
                    CASE WHEN COALESCE(s.stock_value, 0) <> 0 THEN s.stock_value
                         ELSE COALESCE(s.available_qty, 0)
                              * COALESCE(s.average_cost, m.avg_cost, m.cost, 0) END AS Value,
-                   COALESCE(NULLIF(m.price_retail, 0), m.price_list, 0) AS SalePrice,
+                   COALESCE(m.price_list, 0) AS SalePrice,
                    COALESCE(sold.QtySold, 0) AS QtySold,
                    COALESCE(sold.QtySold, 0)
-                       * COALESCE(NULLIF(m.price_retail, 0), m.price_list, 0) AS SoldValue,
+                       * COALESCE(m.price_list, 0) AS SoldValue,
                    COALESCE(sold.SoldCost, 0) AS SoldCost,
                    sold.LastSale AS LastSale,
                    lastmv.LastMovement AS LastMovement,

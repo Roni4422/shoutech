@@ -688,7 +688,7 @@ public sealed class PosRepository : IPosRepository
         var sql = $"""
             SELECT item_id, code,
                    COALESCE(NULLIF(pos_name,''), NULLIF(name,''), code),
-                   COALESCE(price_retail, price_list, 0),
+                   COALESCE(price_list, 0),
                    {priorityUnit},
                    COALESCE(tax_rate, 0), image_path,
                    COALESCE(has_batch, FALSE), COALESCE(has_serial, FALSE),

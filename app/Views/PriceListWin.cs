@@ -372,9 +372,11 @@ public sealed class PosZReportWin : RptBase
 
 /// <summary>
 /// Phase 7B - "Price list" (Inventory > Movements).
-/// Lists every item with its full price ladder (retail, wholesale,
-/// special, minimum) and price currency, so the sales price catalogue
-/// can be reviewed and printed per group or item.
+/// Lists every item with the nine price types only (Man
+/// 2026-12-24: sale, purchase, cost, half-wholesale, wholesale,
+/// special, distributor, supplier; average is history-derived)
+/// and price currency, so the sales price catalogue can be
+/// reviewed and printed per group or item.
 /// </summary>
 public sealed class PriceListWin : RptBase
 {
@@ -389,14 +391,14 @@ public sealed class PriceListWin : RptBase
             new() { Key = "Code", HeaderTextKey = "MatCard.Code", Type = RptColType.Text, Width = 110 },
             new() { Key = "Name", HeaderTextKey = "MatCard.Name", Type = RptColType.Text, Width = 250 },
             new() { Key = "Unit", HeaderTextKey = "Reports.Col.Unit", Type = RptColType.Text, Width = 80 },
-            new() { Key = "Retail", HeaderTextKey = "MatCard.PriceRetail", Type = RptColType.Money, Width = 110, Format = "N2" },
+            new() { Key = "Sale", HeaderTextKey = "MatCard.Sale", Type = RptColType.Money, Width = 110, Format = "N2" },
+            new() { Key = "Purchase", HeaderTextKey = "MatCard.Purchase", Type = RptColType.Money, Width = 110, Format = "N2" },
+            new() { Key = "HalfWholesale", HeaderTextKey = "MatCard.HalfWholesale", Type = RptColType.Money, Width = 110, Format = "N2" },
             new() { Key = "Wholesale", HeaderTextKey = "MatCard.PriceWholesale", Type = RptColType.Money, Width = 110, Format = "N2" },
             new() { Key = "Special", HeaderTextKey = "MatCard.PriceSpecial", Type = RptColType.Money, Width = 110, Format = "N2" },
-            new() { Key = "Min", HeaderTextKey = "MatCard.PriceMin", Type = RptColType.Money, Width = 110, Format = "N2" },
+            new() { Key = "Distributor", HeaderTextKey = "MatCard.PriceDistributor", Type = RptColType.Money, Width = 110, Format = "N2" },
             new() { Key = "Cost", HeaderTextKey = "MatCard.PriceCost", Type = RptColType.Money, Width = 110, Format = "N2" },
-            new() { Key = "Work", HeaderTextKey = "MatCard.PriceWork", Type = RptColType.Money, Width = 110, Format = "N2" },
             new() { Key = "Supplier", HeaderTextKey = "MatCard.PriceSupplier", Type = RptColType.Money, Width = 110, Format = "N2" },
-            new() { Key = "Approved", HeaderTextKey = "MatCard.PriceApproved", Type = RptColType.Money, Width = 110, Format = "N2" },
             new() { Key = "Currency", HeaderTextKey = "Reports.Col.Currency", Type = RptColType.Text, Width = 80 },
         },
         Filters = new RptFlt[]
@@ -420,20 +422,29 @@ public sealed class PriceListWin : RptBase
 
         var rows = items
             .OrderBy(m => m.Code)
-            .Select(m => (IReadOnlyDictionary<string, object?>)new Dictionary<string, object?>
+            .Select(m =>
             {
-                ["Code"] = m.Code,
-                ["Name"] = m.Name,
-                ["Unit"] = m.DefaultUnit ?? m.Unit1 ?? string.Empty,
-                ["Retail"] = m.PriceRetail,
-                ["Wholesale"] = m.PriceWholesale,
-                ["Special"] = m.PriceSpecial,
-                ["Min"] = m.PriceMin,
-                ["Cost"] = m.PriceCost,
-                ["Work"] = m.PriceWork,
-                ["Supplier"] = m.PriceSupplier,
-                ["Approved"] = m.PriceApproved,
-                ["Currency"] = m.PriceCurrency ?? string.Empty,
+                var firstUnit = MatRepo.UnitsOf(m).FirstOrDefault();
+                return (IReadOnlyDictionary<string, object?>)new Dictionary<string, object?>
+                {
+                    ["Code"] = m.Code,
+                    ["Name"] = m.Name,
+                    ["Unit"] = m.DefaultUnit ?? m.Unit1 ?? string.Empty,
+                    ["Sale"] = firstUnit?.PriceSale is > 0m ? firstUnit.PriceSale.Value
+                        : m.PriceList,
+                    ["Purchase"] = firstUnit?.PricePurchase ?? 0m,
+                    ["HalfWholesale"] = firstUnit?.PriceHalfWholesale ?? 0m,
+                    ["Wholesale"] = firstUnit?.PriceWholesale is > 0m
+                        ? firstUnit.PriceWholesale.Value : m.PriceWholesale,
+                    ["Special"] = firstUnit?.PriceSpecial is > 0m
+                        ? firstUnit.PriceSpecial.Value : m.PriceSpecial,
+                    ["Distributor"] = firstUnit?.PriceDistributor is > 0m
+                        ? firstUnit.PriceDistributor.Value : m.PriceDistributor,
+                    ["Cost"] = m.AvgCost > 0m ? m.AvgCost : m.Cost,
+                    ["Supplier"] = firstUnit?.PriceSupplier is > 0m
+                        ? firstUnit.PriceSupplier.Value : m.PriceSupplier,
+                    ["Currency"] = m.PriceCurrency ?? string.Empty,
+                };
             })
             .ToList();
 
@@ -444,7 +455,7 @@ public sealed class PriceListWin : RptBase
             Totals = new Dictionary<string, object?>
             {
                 ["Name"] = T("Reports.Totals"),
-                ["Retail"] = rows.Sum(x => ToDec(x["Retail"])),
+                ["Sale"] = rows.Sum(x => ToDec(x["Sale"])),
             }
         };
     }

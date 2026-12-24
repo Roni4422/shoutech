@@ -48,10 +48,12 @@ public sealed class NullContractPriceSource : IContractPriceSource
 ///   (c) item_price_list at the party's price_tier level, validity /
 ///       unit / currency filtered;
 ///   (d) the item card's tier column for the party's price_tier
-///       (Retail→price_retail, Wholesale→price_wholesale,
-///       Distributor→price_distributor, Special→price_special,
-///       Export→price_export, Online→price_online, List→price_list);
-///   (e) the item card fallback (price_list, then price_retail).
+///       (Sale→price_list, Wholesale→price_wholesale,
+///       Special→price_special, Distributor→price_distributor);
+///   (e) the item card sale price (price_list).
+/// Nine price types only (Man 2026-12-24): sale, purchase, cost,
+/// half-wholesale, wholesale, special, distributor, supplier,
+/// average. Retail/work/export/online/minimum/approved deleted.
 /// Independently of the price level, the automatic discount is the
 /// HIGHEST qualifying discount_rules percentage among the CUSTOMER rule
 /// for the party and the ITEM rule for the item whose min_qty
@@ -121,14 +123,14 @@ public sealed class SalesPriceResolver
         // ---- Item card (levels d/e + limits + bonus + cost) -------
         long matId = itemId;
         string matCode = itemCode?.Trim() ?? string.Empty;
-        decimal priceRetail = 0m, priceList = 0m, bonusQty = 0m, bonusBuyQty = 0m;
+        decimal priceList = 0m, bonusQty = 0m, bonusBuyQty = 0m;
         string? bonusItemCode = null;
         string? unitsJson = null;
         var tierColumns = new Dictionary<string, decimal>(StringComparer.OrdinalIgnoreCase);
         var hasBonusBuy = PartyLedger.ColumnExists(connection, transaction, provider, "items", "bonus_buy_qty");
         using (var card = Create($"""
-            SELECT item_id, code, price_retail, price_wholesale, price_special, price_list,
-                   price_export, price_distributor, price_online, bonus_qty,
+            SELECT item_id, code, price_wholesale, price_special, price_list,
+                   price_distributor, bonus_qty,
                    {(hasBonusBuy ? "bonus_buy_qty" : "0")}, bonus_item_code, units_json
             FROM items
             WHERE company_id IN ({inList}) AND {(matId > 0 ? "item_id = @mat" : "code = @matCode")} AND {notDeleted}
@@ -143,19 +145,16 @@ public sealed class SalesPriceResolver
                 matId = Convert.ToInt64(reader.GetValue(0), CultureInfo.InvariantCulture);
                 matCode = Convert.ToString(reader.GetValue(1), CultureInfo.InvariantCulture) ?? matCode;
                 decimal Col(int i) => reader.IsDBNull(i) ? 0m : Convert.ToDecimal(reader.GetValue(i), CultureInfo.InvariantCulture);
-                priceRetail = Col(2);
-                tierColumns["Retail"] = priceRetail;
-                tierColumns["Wholesale"] = Col(3);
-                tierColumns["Special"] = Col(4);
-                priceList = Col(5);
+                tierColumns["Wholesale"] = Col(2);
+                tierColumns["Special"] = Col(3);
+                priceList = Col(4);
+                tierColumns["Sale"] = priceList;
                 tierColumns["List"] = priceList;
-                tierColumns["Export"] = Col(6);
-                tierColumns["Distributor"] = Col(7);
-                tierColumns["Online"] = Col(8);
-                bonusQty = Col(9);
-                bonusBuyQty = Col(10);
-                bonusItemCode = reader.IsDBNull(11) ? null : Convert.ToString(reader.GetValue(11), CultureInfo.InvariantCulture);
-                unitsJson = reader.IsDBNull(12) ? null : Convert.ToString(reader.GetValue(12), CultureInfo.InvariantCulture);
+                tierColumns["Distributor"] = Col(5);
+                bonusQty = Col(6);
+                bonusBuyQty = Col(7);
+                bonusItemCode = reader.IsDBNull(8) ? null : Convert.ToString(reader.GetValue(8), CultureInfo.InvariantCulture);
+                unitsJson = reader.IsDBNull(9) ? null : Convert.ToString(reader.GetValue(9), CultureInfo.InvariantCulture);
             }
         }
 
@@ -190,8 +189,9 @@ public sealed class SalesPriceResolver
                         var prices = new Dictionary<string, decimal>(StringComparer.OrdinalIgnoreCase);
                         foreach (var field in row.EnumerateObject())
                         {
-                            if (field.Name is not ("PriceSale" or "PricePurchase" or "PriceWholesale"
-                                or "PriceRetail" or "PriceSpecial" or "PriceExport" or "PriceDistributor"))
+                            if (field.Name is not ("PriceSale" or "PricePurchase"
+                                or "PriceHalfWholesale" or "PriceWholesale"
+                                or "PriceSpecial" or "PriceDistributor"))
                                 continue;
 
                             decimal amount;
@@ -303,10 +303,9 @@ public sealed class SalesPriceResolver
         var unitTierProperty = tier?.Trim().ToUpperInvariant() switch
         {
             "SALE" or "LIST" => "PriceSale",
-            "RETAIL" => "PriceRetail",
+            "HALFWHOLESALE" => "PriceHalfWholesale",
             "WHOLESALE" => "PriceWholesale",
             "SPECIAL" => "PriceSpecial",
-            "EXPORT" => "PriceExport",
             "DISTRIBUTOR" => "PriceDistributor",
             _ => null
         };
@@ -329,10 +328,8 @@ public sealed class SalesPriceResolver
         if (price is null)
         {
             var unitListPrice = UnitCardPrice("PriceSale") ?? 0m;
-            var unitRetailPrice = UnitCardPrice("PriceRetail") ?? 0m;
             price = unitListPrice > 0m ? unitListPrice
-                : unitRetailPrice > 0m ? unitRetailPrice
-                : priceList > 0m ? priceList : priceRetail;
+                : priceList;
             source = PriceSources.ItemCard;
         }
 
@@ -657,87 +654,76 @@ public sealed class SalesPriceResolver
             return ReadPrice(customer.ExecuteScalar());
         }
 
-        // Man 2026-12-17: price dropdown carries every price kind -
-        // sale, purchase, cost, work, last purchase, supplier and
-        // approved prices. Migration 188 gave cost/work/supplier/
-        // approved real stored fields: the selected unit's own value
-        // (units_json) wins, then the card column (unit 1 mirror,
-        // default unit only - a card value must never price another
-        // unit), then the pre-188 mapping as fallback when the field
-        // is empty: cost -> avg/standard, work -> standard,
-        // supplier -> supplier price-list row, then last purchase,
-        // approved -> any valid price-list row.
-        var kindColumn = level.ToUpperInvariant() switch
+        // Nine price types only (Man 2026-12-24): sale, purchase,
+        // cost, half-wholesale, wholesale, special, distributor,
+        // supplier, average — plus the history-derived customer /
+        // last-purchase options (handled here/above, not types).
+        // Retail/work/export/online/minimum/approved are deleted:
+        // asking for one resolves nothing.
+        if (level.ToUpperInvariant() is not ("SALE" or "HALFWHOLESALE"
+                or "WHOLESALE" or "SPECIAL" or "DISTRIBUTOR" or "SUPPLIER"
+                or "PURCHASE" or "COST" or "AVERAGE" or "LASTPURCHASE"))
+            return null;
+
+        // Average price: quantity-weighted average of posted sale
+        // lines for this item (history-derived, never typed).
+        if (level.Equals("Average", StringComparison.OrdinalIgnoreCase))
         {
-            "COST" => "price_cost",
-            "WORK" => "price_work",
-            "SUPPLIER" => "price_supplier",
-            "APPROVED" => "price_approved",
-            _ => null
-        };
-        if (kindColumn is not null)
-        {
-            var unitPropertyName = level.ToUpperInvariant() switch
-            {
-                "COST" => "PriceCost",
-                "WORK" => "PriceWork",
-                "SUPPLIER" => "PriceSupplier",
-                _ => "PriceApproved"
-            };
-            if (ReadUnitPrice(unitPropertyName) is > 0m and var unitKindPrice)
-                return unitKindPrice;
-            if (IsDefaultUnit()
-                && PartyLedger.ColumnExists(connection, transaction, provider, "items", kindColumn))
-            {
-                using var cardKind = Create($"SELECT {kindColumn} FROM items WHERE company_id IN ({inList}) AND item_id = @mat AND {notDeleted} LIMIT 1");
-                Add(cardKind, "@mat", resolvedId);
-                if (ReadPrice(cardKind.ExecuteScalar()) is > 0m and var cardKindPrice)
-                    return cardKindPrice;
-            }
+            if (!PartyLedger.TableExists(connection, transaction, provider, "sales_document_lines"))
+                return null;
+            using var avg = Create($"""
+                SELECT SUM(l.unit_price * l.qty), SUM(l.qty)
+                FROM sales_document_lines l
+                JOIN sales_documents d ON d.doc_id = l.doc_id
+                WHERE d.company_id IN ({inList}) AND d.status = 'Posted'
+                  AND d.doc_kind IN ('SAL', 'POS') AND l.item_id = @mat
+                  AND l.unit_price > 0 AND l.qty > 0
+                """);
+            Add(avg, "@mat", resolvedId);
+            using var avgReader = avg.ExecuteReader();
+            if (!avgReader.Read() || avgReader.IsDBNull(1))
+                return null;
+            var avgQty = Convert.ToDecimal(avgReader.GetValue(1), CultureInfo.InvariantCulture);
+            return avgQty > 0m
+                ? Convert.ToDecimal(avgReader.GetValue(0), CultureInfo.InvariantCulture) / avgQty
+                : null;
         }
 
-        if (level.Equals("Cost", StringComparison.OrdinalIgnoreCase)
-            || level.Equals("Work", StringComparison.OrdinalIgnoreCase))
+        // Supplier price: the unit/card stored value, else the
+        // last purchase cost.
+        if (level.Equals("Supplier", StringComparison.OrdinalIgnoreCase))
         {
+            if (ReadUnitPrice("PriceSupplier") is > 0m and var unitSupplier)
+                return unitSupplier;
             if (!IsDefaultUnit()) return null;
-            var columnName = level.Equals("Cost", StringComparison.OrdinalIgnoreCase)
-                ? "CASE WHEN COALESCE(avg_cost, 0) > 0 THEN avg_cost ELSE standard_cost END"
-                : "standard_cost";
-            using var cost = Create($"SELECT {columnName} FROM items WHERE company_id IN ({inList}) AND item_id = @mat AND {notDeleted} LIMIT 1");
+            if (PartyLedger.ColumnExists(connection, transaction, provider, "items", "price_supplier"))
+            {
+                using var cardSupplier = Create($"SELECT price_supplier FROM items WHERE company_id IN ({inList}) AND item_id = @mat AND {notDeleted} LIMIT 1");
+                Add(cardSupplier, "@mat", resolvedId);
+                if (ReadPrice(cardSupplier.ExecuteScalar()) is > 0m and var storedSupplier)
+                    return storedSupplier;
+            }
+            level = "LastPurchase";
+        }
+
+        // Cost: the selected unit's own stored value (units_json)
+        // wins, then the card column (default unit only), then
+        // avg/standard cost as the fallback.
+        if (level.Equals("Cost", StringComparison.OrdinalIgnoreCase))
+        {
+            if (ReadUnitPrice("PriceCost") is > 0m and var unitCost)
+                return unitCost;
+            if (!IsDefaultUnit()) return null;
+            if (PartyLedger.ColumnExists(connection, transaction, provider, "items", "price_cost"))
+            {
+                using var cardCost = Create($"SELECT price_cost FROM items WHERE company_id IN ({inList}) AND item_id = @mat AND {notDeleted} LIMIT 1");
+                Add(cardCost, "@mat", resolvedId);
+                if (ReadPrice(cardCost.ExecuteScalar()) is > 0m and var storedCost)
+                    return storedCost;
+            }
+            using var cost = Create($"SELECT CASE WHEN COALESCE(avg_cost, 0) > 0 THEN avg_cost ELSE standard_cost END FROM items WHERE company_id IN ({inList}) AND item_id = @mat AND {notDeleted} LIMIT 1");
             Add(cost, "@mat", resolvedId);
             return ReadPrice(cost.ExecuteScalar());
-        }
-
-        if (level.Equals("Supplier", StringComparison.OrdinalIgnoreCase)
-            || level.Equals("Approved", StringComparison.OrdinalIgnoreCase))
-        {
-            if (PartyLedger.TableExists(connection, transaction, provider, "item_price_list"))
-            {
-                var levelFilter = level.Equals("Supplier", StringComparison.OrdinalIgnoreCase)
-                    ? "AND UPPER(price_level) IN ('SUPPLIER', 'VENDOR')"
-                    : string.Empty;
-                using var approved = Create($"""
-                    SELECT price FROM item_price_list
-                    WHERE company_id IN ({inList}) AND item_id = @mat {levelFilter}
-                      AND (valid_from IS NULL OR valid_from = '' OR valid_from <= @date)
-                      AND (valid_to IS NULL OR valid_to = '' OR valid_to >= @date)
-                      AND (unit_name IS NULL OR unit_name = '' OR unit_name = @unit)
-                      AND (currency IS NULL OR currency = '' OR @currency = '' OR currency = @currency)
-                      AND price > 0
-                    ORDER BY valid_from DESC, price_id DESC
-                    LIMIT 1
-                    """);
-                Add(approved, "@mat", resolvedId);
-                Add(approved, "@date", date);
-                Add(approved, "@unit", unit?.Trim() ?? string.Empty);
-                Add(approved, "@currency", currency?.Trim() ?? string.Empty);
-                var listed = ReadPrice(approved.ExecuteScalar());
-                if (listed is > 0m) return listed;
-            }
-            if (level.Equals("Approved", StringComparison.OrdinalIgnoreCase))
-                return null;
-            // Supplier falls through to last purchase below.
-            level = "LastPurchase";
         }
 
         if (level.Equals("LastPurchase", StringComparison.OrdinalIgnoreCase))
@@ -782,11 +768,11 @@ public sealed class SalesPriceResolver
         {
             "SALE" => "PriceSale",
             "PURCHASE" => "PricePurchase",
-            "RETAIL" => "PriceRetail",
+            "HALFWHOLESALE" => "PriceHalfWholesale",
             "WHOLESALE" => "PriceWholesale",
             "SPECIAL" => "PriceSpecial",
-            "EXPORT" => "PriceExport",
             "DISTRIBUTOR" => "PriceDistributor",
+            "SUPPLIER" => "PriceSupplier",
             _ => null
         };
         if (unitProperty is not null)
@@ -798,12 +784,10 @@ public sealed class SalesPriceResolver
         var column = level.ToUpperInvariant() switch
         {
             "SALE" => "price_list",
-            "RETAIL" => "price_retail",
             "WHOLESALE" => "price_wholesale",
             "SPECIAL" => "price_special",
-            "EXPORT" => "price_export",
             "DISTRIBUTOR" => "price_distributor",
-            "ONLINE" => "price_online",
+            "SUPPLIER" => "price_supplier",
             _ => null
         };
         if (column is null || !IsDefaultUnit()) return null;
@@ -990,8 +974,9 @@ public sealed class SalesPriceResolver
 /// enforced, so pre-W7a documents and fixtures are unaffected.
 ///
 /// Per line, on the NET unit price (unit price after line discount):
-///   net &lt; price_min                          → SAL-7018
 ///   (net − cost) / net &lt; margin_target_pct    → SAL-7019
+/// (The minimum price type was deleted by Man 2026-12-24; the
+/// margin and discount rules remain.)
 ///   discount_pct &gt; discount_max_pct          → SAL-7020
 /// Cost is the valuation fallback chain (balance average, card
 /// avg_cost, last purchase, standard — the StockValuationEngine order).
@@ -1091,11 +1076,11 @@ public static class SalesPriceGuard
                 continue;
             var isBonusFree = line.IsBonusFree
                 || (line.UnitPrice == 0m && paidItems.Contains(line.ItemId.Value));
-            decimal priceMin = 0m, marginTarget = 0m, discountMax = 0m;
+            decimal marginTarget = 0m, discountMax = 0m;
             decimal avgCost = 0m, lastPurchase = 0m, standardCost = 0m, cardCost = 0m;
             var isService = false;
             using (var card = Create($"""
-                SELECT price_min, margin_target_pct, discount_max_pct, avg_cost, last_purchase_cost, standard_cost, cost,
+                SELECT margin_target_pct, discount_max_pct, avg_cost, last_purchase_cost, standard_cost, cost,
                        is_service, is_stocked, item_type
                 FROM items
                 WHERE company_id IN ({inList}) AND item_id = @mat AND {notDeleted}
@@ -1109,24 +1094,20 @@ public static class SalesPriceGuard
                 if (!reader.Read())
                     continue;
                 decimal Col(int i) => reader.IsDBNull(i) ? 0m : Convert.ToDecimal(reader.GetValue(i), CultureInfo.InvariantCulture);
-                priceMin = Col(0); marginTarget = Col(1); discountMax = Col(2);
-                avgCost = Col(3); lastPurchase = Col(4); standardCost = Col(5); cardCost = Col(6);
+                marginTarget = Col(0); discountMax = Col(1);
+                avgCost = Col(2); lastPurchase = Col(3); standardCost = Col(4); cardCost = Col(5);
                 // Service item (Man 2026-12-23): price editable free
                 // or paid (free delivery), no stock — exempt from
-                // minimum-price and margin rules.
-                isService = (!reader.IsDBNull(7) && Convert.ToBoolean(reader.GetValue(7), CultureInfo.InvariantCulture))
-                    || (!reader.IsDBNull(8) && !Convert.ToBoolean(reader.GetValue(8), CultureInfo.InvariantCulture))
-                    || string.Equals(reader.IsDBNull(9) ? "" : Convert.ToString(reader.GetValue(9), CultureInfo.InvariantCulture),
+                // the margin rule.
+                isService = (!reader.IsDBNull(6) && Convert.ToBoolean(reader.GetValue(6), CultureInfo.InvariantCulture))
+                    || (!reader.IsDBNull(7) && !Convert.ToBoolean(reader.GetValue(7), CultureInfo.InvariantCulture))
+                    || string.Equals(reader.IsDBNull(8) ? "" : Convert.ToString(reader.GetValue(8), CultureInfo.InvariantCulture),
                         "service", StringComparison.OrdinalIgnoreCase);
             }
-            if (priceMin <= 0m && marginTarget <= 0m && discountMax <= 0m)
+            if (marginTarget <= 0m && discountMax <= 0m)
                 continue;
 
             var net = line.UnitPrice * (1m - line.DiscountPct / 100m);
-
-            if (!isService && !isBonusFree && priceMin > 0m && net < priceMin)
-                Breach(line, ErrorCodes.PriceBelowMinimum, priceMin, net, priceRule: true,
-                    $"Line {line.LineNo}: selling price {net} is below the item minimum price {priceMin}.");
 
             if (!isService && !isBonusFree && marginTarget > 0m)
             {

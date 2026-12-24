@@ -344,36 +344,24 @@ public sealed class FamT
         var pricing = File.ReadAllText(Path.Combine(root, "src", "Infra", "SalesPricing.cs"));
         Assert.Contains("avg_cost", pricing);
         Assert.Contains("standard_cost", pricing);
-        Assert.Contains("SUPPLIER", pricing);
-        // Migration 188: cost/work/supplier/approved are real stored
-        // fields (card columns + per-unit values), not only mappings.
-        foreach (var column in new[] { "price_cost", "price_work",
-                     "price_supplier", "price_approved" })
-        {
-            Assert.Contains(column, pricing);
-            Assert.Contains(column, File.ReadAllText(Path.Combine(root,
-                "dba", "mig", "source", "188_item_price_fields.sqlite.sql")));
-            Assert.Contains(column, File.ReadAllText(Path.Combine(root,
-                "dba", "mig", "source", "188_item_price_fields.postgresql.sql")));
-            Assert.Contains(column, File.ReadAllText(Path.Combine(root,
-                "app", "SvcApp", "Inventory.cs")));
-        }
-        var matCard = File.ReadAllText(Path.Combine(root, "app", "Views", "MatCard.xaml.cs"));
+        // Nine price types only (Man 2026-12-24): sale, purchase,
+        // cost, half-wholesale, wholesale, special, distributor,
+        // supplier, average. Retail/work/export/online/minimum/
+        // approved are deleted from resolver, card and database.
+        Assert.Contains("price_cost", pricing);
+        Assert.Contains("price_supplier", pricing);
+        foreach (var column in new[] { "price_retail", "price_work",
+                     "price_export", "price_online", "price_min",
+                     "price_approved" })
+            Assert.DoesNotContain(column, pricing);
         var matCardXaml = File.ReadAllText(Path.Combine(root, "app", "Views", "MatCard.xaml"));
-        foreach (var prop in new[] { "PriceCost", "PriceWork",
-                     "PriceSupplier", "PriceApproved" })
-        {
-            Assert.Contains(prop, matCard);
+        foreach (var prop in new[] { "PriceSale", "PricePurchase", "PriceCost",
+                     "PriceHalfWholesale", "PriceWholesale", "PriceSpecial",
+                     "PriceDistributor", "PriceSupplier" })
             Assert.Contains("Binding " + prop, matCardXaml);
-        }
-        foreach (var lang in new[] { "En", "Ar", "Fr", "Tr" })
-        {
-            var catalog = File.ReadAllText(Path.Combine(root, "app",
-                "Resources", "Lang", lang + ".json"));
-            foreach (var key in new[] { "GridCostPrice", "GridWorkPrice",
-                         "GridSupplierPrice", "GridApprovedPrice" })
-                Assert.Contains(key, catalog);
-        }
+        foreach (var prop in new[] { "PriceRetail", "PriceWork",
+                     "PriceExport", "PriceOnline", "PriceMin", "PriceApproved" })
+            Assert.DoesNotContain("Binding " + prop, matCardXaml);
     }
 
     [Fact]
@@ -450,6 +438,28 @@ public sealed class FamT
             Assert.DoesNotContain(".ContextMenuOpening +=", text);
         }
         Assert.Contains("SetCellMenuAugment", Read("app", "Views", "RptBase.cs"));
+        // Header layout options (Man 2026-12-24, all tables):
+        // expand, shrink to default, move, reorder, drag header.
+        foreach (var token in new[]
+                 {
+                     "AddColumnLayoutItems", "ExpandColumn",
+                     "ShrinkColumnToDefault", "MoveColumn(grid, column, -1)",
+                     "MoveColumnToEdge", "ReorderColumns(grid)",
+                     "grid.CanUserReorderColumns = true",
+                     "grid.CanUserResizeColumns = true",
+                     "CaptureDefaultWidths",
+                     "GridLayoutBehavior.Attach(grid, owner, 0)"
+                 })
+            Assert.Contains(token, grid);
+        var layout = Read("app", "SvcApp", "GridLayoutBehavior.cs");
+        foreach (var token in new[]
+                 {
+                     "ColumnReordered", "ColumnDisplayIndexChanged",
+                     "DataGridColumn.WidthProperty",
+                     "DataGridColumn.VisibilityProperty",
+                     "Grid_{windowKey}_{gridKey}"
+                 })
+            Assert.Contains(token, layout);
         // Mandatory / permission-gated columns.
         Assert.Contains("SetColumnMandatory(core, true)", Read("app", "Views", "InvoiceWin.cs"));
         Assert.Contains("SetColumnChoosable(_marginColumn", Read("app", "Views", "InvoiceWin.cs"));
@@ -467,7 +477,11 @@ public sealed class FamT
                          "\"MoveRowUp\"", "\"MoveRowDown\"", "\"ClearRow\"",
                          "\"ClearCell\"", "\"CopySelection\"", "\"Paste\"",
                          "\"FitColumns\"", "\"SwapDebitCredit\"",
-                         "\"ShowAllColumns\"", "\"Today\""
+                         "\"ShowAllColumns\"", "\"Today\"",
+                         "\"ExpandColumn\"", "\"ShrinkColumnDefault\"",
+                         "\"MoveColumnEarlier\"", "\"MoveColumnLater\"",
+                         "\"MoveColumnStart\"", "\"MoveColumnEnd\"",
+                         "\"ReorderColumns\""
                      })
                 Assert.Contains(key, catalog);
         }

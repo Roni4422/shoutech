@@ -149,7 +149,9 @@ public static class RibbonNav
             case "Orders.OrderPayments": Show(new OrderPaymentsWin(), owner); return true;
 
             // ------------------------------------------------ Customers
-            case "Customers.CustomerPrices": ShowDef(DefSets.CustomerPrices, owner); return true;
+            // Customers.CustomerPrices removed (Man 2026-12-24):
+            // customer price is recorded from posted invoices,
+            // never maintained by hand in a definitions window.
             case "Customers.CustomerDiscounts": ShowDef(DefSets.CustomerDiscounts, owner); return true;
             case "Customers.Areas": ShowDef(DefSets.Areas, owner); return true;
             case "Customers.AssignTargets": ShowDef(DefSets.PartyTargets, owner); return true;

@@ -305,10 +305,10 @@ public static class DataExportSvc
         "brand", "model", "color", "size_spec", "manufacturer", "origin_country", "source",
         "alt_code", "gtin", "supplier_code", "abc_class", "status", "is_stocked", "is_purchased",
         "is_sold", "is_produced", "is_service", "notes",
-        "default_unit", "purchase_unit", "sales_unit", "cost_method", "cost", "price_retail",
-        "price_wholesale", "price_special", "price_min", "price_list", "price_export",
-        "price_distributor", "price_online", "price_cost", "price_work",
-        "price_supplier", "price_approved", "price_currency", "allow_invoice_disc",
+        // Nine price types only (Man 2026-12-24).
+        "default_unit", "purchase_unit", "sales_unit", "cost_method", "cost",
+        "price_wholesale", "price_special", "price_list", "price_distributor",
+        "price_cost", "price_supplier", "price_currency", "allow_invoice_disc",
         "price_includes_tax", "qty_on_hand", "min_qty", "max_qty", "reorder_qty", "safety_stock",
         "default_warehouse", "shelf_bin", "lead_time_days", "has_expiry", "shelf_life_days",
         "has_serial", "has_batch", "is_taxable", "tax_rate", "tax_code", "acc_inventory",
@@ -567,7 +567,7 @@ public static class DataExportSvc
     /// columns are omitted by the generic pass below).</summary>
     internal static bool IsDynamicUnitField(string field)
         => Regex.IsMatch(field,
-            @"^unit[1-9][0-9]*(_factor|_barcode|_price_sale|_price_purchase|_price_half_wholesale|_price_wholesale|_price_retail)?$",
+            @"^unit[1-9][0-9]*(_factor|_barcode|_price_sale|_price_purchase|_price_half_wholesale|_price_wholesale|_price_special|_price_distributor|_price_supplier|_price_cost)?$",
             RegexOptions.IgnoreCase);
 
     private static (RptCol[] Columns, List<IReadOnlyDictionary<string, object?>> Rows)
@@ -645,7 +645,10 @@ public static class DataExportSvc
             dynamicFields.Add(($"unit{n}_price_purchase", RptColType.Money, "PricePurchase"));
             dynamicFields.Add(($"unit{n}_price_half_wholesale", RptColType.Money, "PriceHalfWholesale"));
             dynamicFields.Add(($"unit{n}_price_wholesale", RptColType.Money, "PriceWholesale"));
-            dynamicFields.Add(($"unit{n}_price_retail", RptColType.Money, "PriceRetail"));
+            dynamicFields.Add(($"unit{n}_price_special", RptColType.Money, "PriceSpecial"));
+            dynamicFields.Add(($"unit{n}_price_distributor", RptColType.Money, "PriceDistributor"));
+            dynamicFields.Add(($"unit{n}_price_cost", RptColType.Money, "PriceCost"));
+            dynamicFields.Add(($"unit{n}_price_supplier", RptColType.Money, "PriceSupplier"));
         }
 
         var kept = columns
@@ -1696,7 +1699,10 @@ public static class DataExportSvc
                 ["PricePurchase"] = Number($"unit{n}_price_purchase"),
                 ["PriceHalfWholesale"] = Number($"unit{n}_price_half_wholesale"),
                 ["PriceWholesale"] = Number($"unit{n}_price_wholesale"),
-                ["PriceRetail"] = Number($"unit{n}_price_retail")
+                ["PriceSpecial"] = Number($"unit{n}_price_special"),
+                ["PriceDistributor"] = Number($"unit{n}_price_distributor"),
+                ["PriceCost"] = Number($"unit{n}_price_cost"),
+                ["PriceSupplier"] = Number($"unit{n}_price_supplier"),
             });
         }
         if (units.Count > 0)
@@ -2315,7 +2321,6 @@ public static class DataExportSvc
                     "pricepurchase" => "_price_purchase",
                     "pricehalfwholesale" => "_price_half_wholesale",
                     "pricewholesale" => "_price_wholesale",
-                    "priceretail" => "_price_retail",
                     _ => string.Empty
                 };
                 return $"unit{unitMatch.Groups[1].Value}{suffix}";

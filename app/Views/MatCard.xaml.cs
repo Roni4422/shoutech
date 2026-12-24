@@ -34,9 +34,12 @@ public sealed class MatUnitRow : INotifyPropertyChanged
     private int _lineNo;
     private string _unitName = "";
     private decimal? _factor;
-    private decimal? _priceSale, _pricePurchase, _priceWholesale, _priceHalfWholesale, _priceRetail,
-        _priceSpecial, _priceExport, _priceDistributor,
-        _priceCost, _priceWork, _priceSupplier, _priceApproved;
+    // Nine price types only (Man 2026-12-24): sale, purchase,
+    // cost, half-wholesale, wholesale, special, distributor,
+    // supplier, average (derived). Retail/work/export/online/
+    // minimum/approved are deleted everywhere.
+    private decimal? _priceSale, _pricePurchase, _priceWholesale, _priceHalfWholesale,
+        _priceSpecial, _priceDistributor, _priceCost, _priceSupplier;
     private string _barcode = "";
 
     public event PropertyChangedEventHandler? PropertyChanged;
@@ -89,11 +92,6 @@ public sealed class MatUnitRow : INotifyPropertyChanged
         set { if (_priceHalfWholesale == value) return; _priceHalfWholesale = value; Notify(nameof(PriceHalfWholesale)); }
     }
 
-    public decimal? PriceRetail
-    {
-        get => _priceRetail;
-        set { if (_priceRetail == value) return; _priceRetail = value; Notify(nameof(PriceRetail)); }
-    }
 
     public decimal? PriceSpecial
     {
@@ -101,11 +99,6 @@ public sealed class MatUnitRow : INotifyPropertyChanged
         set { if (_priceSpecial == value) return; _priceSpecial = value; Notify(nameof(PriceSpecial)); }
     }
 
-    public decimal? PriceExport
-    {
-        get => _priceExport;
-        set { if (_priceExport == value) return; _priceExport = value; Notify(nameof(PriceExport)); }
-    }
 
     public decimal? PriceDistributor
     {
@@ -113,11 +106,10 @@ public sealed class MatUnitRow : INotifyPropertyChanged
         set { if (_priceDistributor == value) return; _priceDistributor = value; Notify(nameof(PriceDistributor)); }
     }
 
-    // Migration 188 price kinds (invoice dropdown): real per-unit
-    // fields, persisted in units_json; unit 1 also mirrors to the
-    // items.price_* columns. Empty/zero = not set, the resolver
-    // falls back (cost->avg/standard, work->standard,
-    // supplier->supplier list/last purchase, approved->valid list).
+    // Cost/supplier: real per-unit fields, persisted in
+    // units_json; unit 1 also mirrors to the items.price_*
+    // columns. Empty/zero = not set (resolver falls back:
+    // cost->avg/standard, supplier->last purchase).
     // Negatives clamp to empty: the columns CHECK >= 0.
     public decimal? PriceCost
     {
@@ -125,11 +117,6 @@ public sealed class MatUnitRow : INotifyPropertyChanged
         set { var v = value is > 0 ? value : null; if (_priceCost == v) return; _priceCost = v; Notify(nameof(PriceCost)); }
     }
 
-    public decimal? PriceWork
-    {
-        get => _priceWork;
-        set { var v = value is > 0 ? value : null; if (_priceWork == v) return; _priceWork = v; Notify(nameof(PriceWork)); }
-    }
 
     public decimal? PriceSupplier
     {
@@ -137,11 +124,6 @@ public sealed class MatUnitRow : INotifyPropertyChanged
         set { var v = value is > 0 ? value : null; if (_priceSupplier == v) return; _priceSupplier = v; Notify(nameof(PriceSupplier)); }
     }
 
-    public decimal? PriceApproved
-    {
-        get => _priceApproved;
-        set { var v = value is > 0 ? value : null; if (_priceApproved == v) return; _priceApproved = v; Notify(nameof(PriceApproved)); }
-    }
 
     public string Barcode
     {
@@ -173,9 +155,9 @@ public sealed class MatUnitRow : INotifyPropertyChanged
         !string.IsNullOrWhiteSpace(UnitName)
         || Factor.HasValue
         || PriceSale.HasValue || PricePurchase.HasValue || PriceWholesale.HasValue
-        || PriceHalfWholesale.HasValue || PriceRetail.HasValue || PriceSpecial.HasValue || PriceExport.HasValue
-        || PriceDistributor.HasValue || PriceCost.HasValue || PriceWork.HasValue
-        || PriceSupplier.HasValue || PriceApproved.HasValue
+        || PriceHalfWholesale.HasValue || PriceSpecial.HasValue
+        || PriceDistributor.HasValue || PriceCost.HasValue
+        || PriceSupplier.HasValue
         || !string.IsNullOrWhiteSpace(Barcode);
 
     private void Notify(string name) =>
@@ -300,11 +282,12 @@ public partial class MatCard : BaseWin, IInfoContextProvider
         var path = (column.Binding as System.Windows.Data.Binding)?.Path?.Path;
         if (string.IsNullOrEmpty(path)) return;
 
+        // Nine price types only (Man 2026-12-24).
         var numericPaths = new[]
         {
-            "Factor", "PriceSale", "PricePurchase", "PriceWholesale",
-            "PriceRetail", "PriceSpecial", "PriceExport", "PriceDistributor",
-            "PriceCost", "PriceWork", "PriceSupplier", "PriceApproved"
+            "Factor", "PriceSale", "PricePurchase", "PriceCost",
+            "PriceHalfWholesale", "PriceWholesale", "PriceSpecial",
+            "PriceDistributor", "PriceSupplier"
         };
 
         if (!numericPaths.Contains(path)) return;
@@ -636,24 +619,20 @@ public partial class MatCard : BaseWin, IInfoContextProvider
     {
         Title = L("Inventory.ItemCard", "Item Card");
 
-        if (DgUnits != null && DgUnits.Columns.Count >= 16)
+        if (DgUnits != null && DgUnits.Columns.Count >= 12)
         {
             DgUnits.Columns[0].Header  = "#";
-            DgUnits.Columns[1].Header  = L("MatCard.Unit",        "Unit");
-            DgUnits.Columns[2].Header  = L("MatCard.Factor",      "Equivalent");
-            DgUnits.Columns[3].Header  = L("MatCard.Sale",        "Sale");
-            DgUnits.Columns[4].Header  = L("MatCard.Purchase",    "Purchase");
-            DgUnits.Columns[5].Header  = L("MatCard.Wholesale",   "Wholesale");
-            DgUnits.Columns[6].Header  = L("MatCard.Retail",      "Retail");
-            DgUnits.Columns[7].Header  = L("MatCard.Special",     "Special");
-            DgUnits.Columns[8].Header  = L("MatCard.Export",      "Export");
-            DgUnits.Columns[9].Header  = L("MatCard.Distributor", "Distributor");
-            DgUnits.Columns[10].Header = L("MatCard.CostPrice",     "Cost");
-            DgUnits.Columns[11].Header = L("MatCard.WorkPrice",     "Work");
-            DgUnits.Columns[12].Header = L("MatCard.SupplierPrice", "Supplier");
-            DgUnits.Columns[13].Header = L("MatCard.ApprovedPrice", "Approved");
-            DgUnits.Columns[14].Header = L("MatCard.Barcode",     "Barcode");
-            DgUnits.Columns[15].Header = L("MatCard.HalfWholesale","Half-wholesale");
+            DgUnits.Columns[1].Header  = L("MatCard.Unit",         "Unit");
+            DgUnits.Columns[2].Header  = L("MatCard.Factor",       "Equivalent");
+            DgUnits.Columns[3].Header  = L("MatCard.Sale",         "Sale");
+            DgUnits.Columns[4].Header  = L("MatCard.Purchase",     "Purchase");
+            DgUnits.Columns[5].Header  = L("MatCard.Wholesale",    "Wholesale");
+            DgUnits.Columns[6].Header  = L("MatCard.Special",      "Special");
+            DgUnits.Columns[7].Header  = L("MatCard.Distributor",  "Distributor");
+            DgUnits.Columns[8].Header  = L("MatCard.CostPrice",    "Cost");
+            DgUnits.Columns[9].Header  = L("MatCard.SupplierPrice","Supplier");
+            DgUnits.Columns[10].Header = L("MatCard.Barcode",      "Barcode");
+            DgUnits.Columns[11].Header = L("MatCard.HalfWholesale","Half-wholesale");
             if (BtnTableProps != null)
                 BtnTableProps.Content = L("MatCard.TableProperties", "Table properties");
         }
@@ -1675,15 +1654,11 @@ public partial class MatCard : BaseWin, IInfoContextProvider
             if (u1 != null)
             {
                 u1.PriceSale        = N(m.PriceList);
-                u1.PriceRetail      = N(m.PriceRetail);
                 u1.PriceWholesale   = N(m.PriceWholesale);
                 u1.PriceSpecial     = N(m.PriceSpecial);
-                u1.PriceExport      = N(m.PriceExport);
                 u1.PriceDistributor = N(m.PriceDistributor);
                 u1.PriceCost        = N(m.PriceCost);
-                u1.PriceWork        = N(m.PriceWork);
                 u1.PriceSupplier    = N(m.PriceSupplier);
-                u1.PriceApproved    = N(m.PriceApproved);
             }
         }
 
@@ -1691,9 +1666,7 @@ public partial class MatCard : BaseWin, IInfoContextProvider
         {
             decimal? N(decimal v) => v == 0 ? (decimal?)null : v;
             firstUnit.PriceCost ??= N(m.PriceCost);
-            firstUnit.PriceWork ??= N(m.PriceWork);
             firstUnit.PriceSupplier ??= N(m.PriceSupplier);
-            firstUnit.PriceApproved ??= N(m.PriceApproved);
         }
 
         EnsureUnitRows(UnitWorkspaceRows);
@@ -1944,16 +1917,11 @@ public partial class MatCard : BaseWin, IInfoContextProvider
         m.DefaultUnit = m.Unit1;
 
         m.PriceList        = Z(u1?.PriceSale);
-        m.PriceRetail      = Z(u1?.PriceRetail);
         m.PriceWholesale   = Z(u1?.PriceWholesale);
         m.PriceSpecial     = Z(u1?.PriceSpecial);
-        m.PriceExport      = Z(u1?.PriceExport);
         m.PriceDistributor = Z(u1?.PriceDistributor);
         m.PriceCost        = Z(u1?.PriceCost);
-        m.PriceWork        = Z(u1?.PriceWork);
         m.PriceSupplier    = Z(u1?.PriceSupplier);
-        m.PriceApproved    = Z(u1?.PriceApproved);
-        // PriceMin has no field on this card: it is preserved from the
         // loaded record via CloneSparse. (It was previously overwritten
         // with the constant 0 on every save — silent data loss.)
         m.UnitsJson = JsonSerializer.Serialize(active);
@@ -2028,10 +1996,6 @@ public partial class MatCard : BaseWin, IInfoContextProvider
             AvgCost = src.AvgCost, CostCurrency = src.CostCurrency,
             OverheadPct = src.OverheadPct, LandedCost = src.LandedCost,
             LastPurchaseDate = src.LastPurchaseDate,
-            PriceMin = src.PriceMin,
-            PriceOnline = src.PriceOnline,
-            PriceCost = src.PriceCost, PriceWork = src.PriceWork,
-            PriceSupplier = src.PriceSupplier, PriceApproved = src.PriceApproved,
             MarginTargetPct = src.MarginTargetPct,
             DiscountMaxPct = src.DiscountMaxPct, AllowInvoiceDisc = src.AllowInvoiceDisc,
             LotSize = src.LotSize, OrderMultiple = src.OrderMultiple,
@@ -2187,14 +2151,10 @@ public partial class MatCard : BaseWin, IInfoContextProvider
                 .Append(unit.PriceSale?.ToString(CultureInfo.InvariantCulture)).Append('|')
                 .Append(unit.PricePurchase?.ToString(CultureInfo.InvariantCulture)).Append('|')
                 .Append(unit.PriceWholesale?.ToString(CultureInfo.InvariantCulture)).Append('|')
-                .Append(unit.PriceRetail?.ToString(CultureInfo.InvariantCulture)).Append('|')
                 .Append(unit.PriceSpecial?.ToString(CultureInfo.InvariantCulture)).Append('|')
-                .Append(unit.PriceExport?.ToString(CultureInfo.InvariantCulture)).Append('|')
                 .Append(unit.PriceDistributor?.ToString(CultureInfo.InvariantCulture)).Append('|')
                 .Append(unit.PriceCost?.ToString(CultureInfo.InvariantCulture)).Append('|')
-                .Append(unit.PriceWork?.ToString(CultureInfo.InvariantCulture)).Append('|')
                 .Append(unit.PriceSupplier?.ToString(CultureInfo.InvariantCulture)).Append('|')
-                .Append(unit.PriceApproved?.ToString(CultureInfo.InvariantCulture)).Append('|')
                 .Append(unit.Barcode).Append('\n');
         }
         foreach (var attr in _attrs)
@@ -2375,21 +2335,26 @@ public partial class MatCard : BaseWin, IInfoContextProvider
     // per user/company/window through WinPref.
     // XAML column order; display order is set in
     // ApplyDefaultUnitColumnLayout (Man 2026-12-23).
+    // Nine price types only (Man 2026-12-24): sale, purchase,
+    // cost, half-wholesale, wholesale, special, distributor,
+    // supplier (average is derived, never a column).
     private static readonly string[] UnitColumnKeys =
     {
         "LineNo", "UnitName", "Factor", "PriceSale", "PricePurchase",
-        "PriceWholesale", "PriceRetail", "PriceSpecial", "PriceExport",
-        "PriceDistributor", "PriceCost", "PriceWork", "PriceSupplier",
-        "PriceApproved", "Barcode", "PriceHalfWholesale"
+        "PriceWholesale", "PriceSpecial", "PriceDistributor",
+        "PriceCost", "PriceSupplier", "Barcode", "PriceHalfWholesale"
     };
 
     private void ApplyDefaultUnitColumnLayout()
     {
-        // Visible, in Man's order: unit, equivalent, sale,
-        // purchase, half-wholesale, wholesale, barcode.
+        // Default visible only, in Man's order (2026-12-24):
+        // unit, equivalent, sale (consumer), half-wholesale,
+        // wholesale, barcode. Every other column (purchase,
+        // special, distributor, cost, supplier, line number)
+        // appears only when checked in Table Properties.
         string[] visible =
         {
-            "UnitName", "Factor", "PriceSale", "PricePurchase",
+            "UnitName", "Factor", "PriceSale",
             "PriceHalfWholesale", "PriceWholesale", "Barcode"
         };
         var order = 0;

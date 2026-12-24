@@ -144,7 +144,7 @@ public sealed class StlColT
         ctx.Execute(
             "INSERT INTO items (company_id, code, name, default_unit, unit1, " +
             "unit1_barcode, unit2, unit2_barcode, unit3, unit3_barcode, " +
-            "unit4, unit4_barcode, unit5, unit5_barcode, price_retail, " +
+            "unit4, unit4_barcode, unit5, unit5_barcode, price_list, " +
             "units_json, is_deleted) VALUES " +
             $"('{Company}', 'MAT-20', 'Twenty units', 'U01', 'U01', 'BC-01', " +
             "'U02', 'BC-02', 'U03', 'BC-03', 'U04', 'BC-04', 'U05', 'BC-05', " +

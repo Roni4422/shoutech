@@ -271,7 +271,7 @@ public sealed class BarWin : BaseWin
             // window edits the real card values, not blanks.
             if (!string.IsNullOrWhiteSpace(item.Unit1Barcode))
                 _txtBarcode.Text = item.Unit1Barcode;
-            _txtPrice.Text = item.PriceRetail.ToString("0.00", CultureInfo.InvariantCulture);
+            _txtPrice.Text = item.PriceList.ToString("0.00", CultureInfo.InvariantCulture);
 
             UpdatePreview();
         }
@@ -285,7 +285,7 @@ public sealed class BarWin : BaseWin
 
     /// <summary>
     /// Persists the barcode and retail price onto the item card
-    /// (items.unit1_barcode / price_retail) through MatRepo — the same
+    /// (items.unit1_barcode / price_list) through MatRepo — the same
     /// full-record save BcdGenWin uses, so no other item field is lost.
     /// Before this, the window printed labels but never saved anything.
     /// </summary>
@@ -431,7 +431,7 @@ public sealed class BarWin : BaseWin
                     .Where(u => !string.IsNullOrWhiteSpace(u.UnitName))
                     .Select(u => (u.UnitName.Trim(),
                         (u.Barcode ?? string.Empty).Trim(),
-                        u.PriceSale ?? u.PriceRetail)));
+                        u.PriceSale)));
             }
             catch (System.Text.Json.JsonException ex)
             {
@@ -523,7 +523,7 @@ public sealed class BarWin : BaseWin
             .Where(s => s.Length > 0).Distinct().ToList();
         row.Size = (m.SizeSpec ?? string.Empty).Trim();
         row.Price = (units.FirstOrDefault(u => u.Unit == row.Unit).Price
-                     ?? m.PriceRetail).ToString("0.00", CultureInfo.InvariantCulture);
+                     ?? m.PriceList).ToString("0.00", CultureInfo.InvariantCulture);
         if (row.Copies < 1) row.Copies = 1;
         EnsureTrailingEmptyRow();
         SyncFormFromRow(row);
