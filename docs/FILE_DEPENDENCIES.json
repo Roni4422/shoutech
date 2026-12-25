@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "815dd56b5ba9fee825869773e71955f87dddfaec",
+  "generated_from_commit": "649206f768736d8140485920900b26c5600e2f7b",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -1995,10 +1995,10 @@
     },
     {
       "path": "app/Views/CloAcW.cs",
-      "bytes": 133827,
+      "bytes": 133834,
       "lines": 2122,
-      "sha256": "e6bc54993794eac5bf6ee9cd18e77956b9fdfa6f75c0d55df3a37a43fa843462",
-      "git_blob": "69c8a9abe4e2a7f50a16625c94d7bb414c32a2d2",
+      "sha256": "f747ecc4c7654855729676db9f6ac8053b1076f8d0b6918c20de4432eef8842f",
+      "git_blob": "8b4a74426a6a5d85f7ef32ce721e32ebf0c8fd22",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Account Balance report (Man 2026-12-25 rebuild): blank account shows the balances of all accounts in the chart of accounts, a named account shows its balance, and a parent account shows its rolled-up balance plus every subordinate account u"
@@ -5365,10 +5365,10 @@
     },
     {
       "path": "docs/FILE_DEPENDENCIES.json",
-      "bytes": 903721,
-      "lines": 20775,
-      "sha256": "d4ae765535b25b54f9180000584eea709cc7198e65da496b388472c845720eff",
-      "git_blob": "1ba6e9c17eaa1410f5a69d8a6ba51c56c371a8e3",
+      "bytes": 904819,
+      "lines": 20791,
+      "sha256": "545063d942a05927019616da0ddb49123370452223d54ac90cc88f2556195d61",
+      "git_blob": "88e0fc22224c1d47df2d78fb7cd53ff3d9e4b8dd",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -5377,28 +5377,28 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2664,
       "lines": 59,
-      "sha256": "6acc6510a6625c10da06b9bebf2429c549f4641f5078255cfd110304955c590e",
-      "git_blob": "2268539ee3889fba1022e9bee30d515eafb4ae00",
+      "sha256": "7603800b296e470d1d1d93e7d92292b6bc9c562b4ae134ce091bcd64b2711e47",
+      "git_blob": "534720e2ce1f1611bcb27ae3ba92fb408bd5c8a7",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
     },
     {
       "path": "docs/FILE_INDEX.md",
-      "bytes": 312642,
-      "lines": 1191,
-      "sha256": "1db9ee10874eb8b602492c0b25e0863f73e97fdf91a0ec3fae0d9544bd34d722",
-      "git_blob": "fb3e310a8dac0d52577dd6f61f65c3f1825bcbf8",
+      "bytes": 313272,
+      "lines": 1192,
+      "sha256": "3f69cedb2ddaf2161d7bf37030f1eb8e8f796bb411d5f97005b6c4763c132cc6",
+      "git_blob": "d44a2b879d3313d7aab0fa04153e57149f9ff418",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
     },
     {
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
-      "bytes": 472300,
-      "lines": 15261,
-      "sha256": "95d15ad18aa59289d7828e677239a83ae6b7109a5cdfb435420b70294a7dfba7",
-      "git_blob": "f79f0c190d6ee370847c3e3b502a16fd39cf5311",
+      "bytes": 472416,
+      "lines": 15265,
+      "sha256": "617d4635622492181457755a1e4d58fd6765490b07bd65a402261365891bef85",
+      "git_blob": "eb7480e76eb1cae235d1303de59ed1d839a28b9f",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -12215,6 +12215,7 @@
       "svc/svc.csproj",
       "svc/SyncApi.cs",
       "svc/WebSig.cs",
+      "tests/Kern.Tests/AccBalT.cs",
       "tests/Kern.Tests/AiSvcTests.cs",
       "tests/Kern.Tests/ApprT.cs",
       "tests/Kern.Tests/AstBkpT.cs",
@@ -13301,6 +13302,7 @@
       "svc/svc.csproj",
       "svc/SyncApi.cs",
       "svc/WebSig.cs",
+      "tests/Kern.Tests/AccBalT.cs",
       "tests/Kern.Tests/AiSvcTests.cs",
       "tests/Kern.Tests/ApprT.cs",
       "tests/Kern.Tests/AstBkpT.cs",
@@ -19554,6 +19556,10 @@
       "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "tests/Kern.Tests/PerfBudgetT.cs"
+    ],
+    "tests/Kern.Tests/AccBalT.cs": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md"
     ],
     "tests/Kern.Tests/AiSvcTests.cs": [
       "docs/FILE_DEPENDENCIES.json",
