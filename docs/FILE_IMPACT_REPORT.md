@@ -1,6 +1,6 @@
 # File Impact Report
 
-Generated from commit: `7fa97241e4bff33afcf718f3573088293686543b`
+Generated from commit: `815dd56b5ba9fee825869773e71955f87dddfaec`
 
 This report ranks files by the number of distinct tracked source files that reference them in the current best-effort semantic graph. A high count means a change may have a wider impact; it is not a measure of file quality or proof of runtime usage.
 
@@ -17,8 +17,8 @@ This report ranks files by the number of distinct tracked source files that refe
 | `app/Views/BaseWin.cs` | 145 |
 | `app/Views/AppState.cs` | 138 |
 | `app/Views/F2WinUi.cs` | 121 |
+| `app/SvcApp/VisuId.cs` | 90 |
 | `app/AppConfig.cs` | 89 |
-| `app/SvcApp/VisuId.cs` | 89 |
 | `app/SvcApp/Auth.cs` | 77 |
 | `app/SvcApp/Data.cs` | 77 |
 | `app/SvcApp/SchMig.cs` | 71 |
@@ -29,7 +29,7 @@ This report ranks files by the number of distinct tracked source files that refe
 | `App.xaml.cs` | 51 |
 | `tests/Kern.Tests/TstMig.cs` | 48 |
 | `src/Infra/JrnRp.cs` | 47 |
-| `app/UsrPref.cs` | 44 |
+| `app/UsrPref.cs` | 45 |
 | `src/Infra/PartyLedger.cs` | 44 |
 | `src/Infra/GlPosting.cs` | 43 |
 | `src/Dom/Entty/ComDoc.cs` | 39 |
@@ -54,6 +54,6 @@ See `project_graph`, `dependency_injection` and `window_catalog` in `FILE_SEMANT
 3. Search for reflection, dependency-injection registrations, resource keys, generated code and runtime-composed paths; these may not be represented.
 4. Build the affected projects and run their tests. Do not delete a file solely because this report shows no dependents.
 
-Scope: 599 C# files, 30 XAML files and 25 native C/C++ files; 5124 C# edges, 77 XAML edges and 52 native include edges.
+Scope: 600 C# files, 30 XAML files and 25 native C/C++ files; 5126 C# edges, 77 XAML edges and 52 native include edges.
 
 The graph is best-effort. Unresolved framework or cross-project symbols, conditional native includes, compiler include paths, reflection, runtime DI, generated code, dynamic resource keys and runtime-composed paths can be absent.

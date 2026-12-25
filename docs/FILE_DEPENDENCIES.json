@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "7fa97241e4bff33afcf718f3573088293686543b",
+  "generated_from_commit": "815dd56b5ba9fee825869773e71955f87dddfaec",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -565,40 +565,40 @@
     },
     {
       "path": "app/Resources/Lang/Ar.json",
-      "bytes": 436323,
-      "lines": 7896,
-      "sha256": "b4e619b4f71dd786e944d1035b4021a3ce5c1a6f7737a3a1c215102b5d357b34",
-      "git_blob": "7bd96f970016302f80cf69a939540822d1d92ebb",
+      "bytes": 438093,
+      "lines": 7935,
+      "sha256": "1e8e6255390b056f7daa77cbeedcc9ba67803ab07d2f5f6acb0679caae1cadc1",
+      "git_blob": "663824c0f5d8b0ae4b70c228a31088fcb9c4971b",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
     },
     {
       "path": "app/Resources/Lang/En.json",
-      "bytes": 327654,
-      "lines": 7755,
-      "sha256": "377bad248911eaac046048ff1fcb9aed5c8b4e502a58fd59c23ca1254861434c",
-      "git_blob": "9fcd6ccb4e3365bd813e31e1ef5c107e11618a9c",
+      "bytes": 329030,
+      "lines": 7794,
+      "sha256": "982e4d19dd156c0ebc895bdd03aac3456a905221d642adab303ec0868d14ff2a",
+      "git_blob": "1460c7113af6501d493ed78910ccc24ba3d5a3b1",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
     },
     {
       "path": "app/Resources/Lang/Fr.json",
-      "bytes": 364627,
-      "lines": 7766,
-      "sha256": "ed57ea3bcf918137294be72d6f720b3dc06b5373bf976f6855a47cc87ef1988c",
-      "git_blob": "354b60b0b4e67b4db7531857f5b9f651e55c358d",
+      "bytes": 366100,
+      "lines": 7805,
+      "sha256": "0badeb875f64e80d945a532c74394215441f5f2ab5a70ffb8198ae40c7279371",
+      "git_blob": "252d2e2ba33d97cd586304bd4a6ad97dd77da67b",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
     },
     {
       "path": "app/Resources/Lang/Tr.json",
-      "bytes": 344387,
-      "lines": 7766,
-      "sha256": "45870c4e7d532c2a44a5fc989215ba6f9dda096e273e96f384395a1a4e2bcf43",
-      "git_blob": "03a96b5cf664a90635efc8891a5b67e6c62921fb",
+      "bytes": 345838,
+      "lines": 7805,
+      "sha256": "835bb9a5ce8abb0d8f84ced773f0970b084e8ee2656a1eb7884e7bea68bee2fe",
+      "git_blob": "b67cb33a5840f7dca7f7543dd3d74cd270bdd883",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
@@ -1355,10 +1355,10 @@
     },
     {
       "path": "app/SvcApp/Rpt.cs",
-      "bytes": 410433,
-      "lines": 6986,
-      "sha256": "e5cb9a8131c9ac54f8e6891ed221d58dd1545b6fd79db4b41f93aba83231f585",
-      "git_blob": "e001e25e97e3d551dc08dc45247864b8bae3db90",
+      "bytes": 435711,
+      "lines": 7457,
+      "sha256": "102da6e2666f18fe7bdb8f8d452a3a9d54d79281b392c652eaa1f7fa0379726a",
+      "git_blob": "65cfd9c98e70b17d3ee42c8303ceffb19afd1e07",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Sales report filter set (S2-R1): master codes collected by the Customer/Rep/CostCenter/Currency filter kinds; null/empty means \"all\". Customer matches sales_documents.party_code, Currency matches currency_code; Rep and CostCenter match the "
@@ -1665,10 +1665,10 @@
     },
     {
       "path": "app/UsrPref.cs",
-      "bytes": 32953,
-      "lines": 972,
-      "sha256": "b179a59f8aabe2348d0f7e5e50f450280d40a8a06cc4ddeb7b51b5dd76cb3a0a",
-      "git_blob": "7c24567fd33761e8c5113311bb90f6bd02b3eb90",
+      "bytes": 33155,
+      "lines": 976,
+      "sha256": "99d7e6a6d919abf075f4405f0c6ed1e0381d379b8c167fcbe34c8e37013cc17a",
+      "git_blob": "4d947f59c90de8a3ba5319b735eaa8d95ffbe2c4",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Optional per-area font overrides. Null inherits the application size."
@@ -1995,13 +1995,13 @@
     },
     {
       "path": "app/Views/CloAcW.cs",
-      "bytes": 100008,
-      "lines": 1583,
-      "sha256": "6819057446d4d153a7ab01523e366860130a41724e0316a462e8373537f222d2",
-      "git_blob": "351a2f71c2cd1ced7fb5cab837e98fad96fecd29",
+      "bytes": 133827,
+      "lines": 2122,
+      "sha256": "e6bc54993794eac5bf6ee9cd18e77956b9fdfa6f75c0d55df3a37a43fa843462",
+      "git_blob": "69c8a9abe4e2a7f50a16625c94d7bb414c32a2d2",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
-      "description": "Account Balance report."
+      "description": "Account Balance report (Man 2026-12-25 rebuild): blank account shows the balances of all accounts in the chart of accounts, a named account shows its balance, and a parent account shows its rolled-up balance plus every subordinate account u"
     },
     {
       "path": "app/Views/ClsWin.xaml",
@@ -5365,10 +5365,10 @@
     },
     {
       "path": "docs/FILE_DEPENDENCIES.json",
-      "bytes": 903234,
-      "lines": 20765,
-      "sha256": "9d0bb6cd8a940a013944e4e182b072e9c16ba8db7f260739a1a818ba51986e22",
-      "git_blob": "20f3ab0dc8a7218fde80503278def451921201d1",
+      "bytes": 903721,
+      "lines": 20775,
+      "sha256": "d4ae765535b25b54f9180000584eea709cc7198e65da496b388472c845720eff",
+      "git_blob": "1ba6e9c17eaa1410f5a69d8a6ba51c56c371a8e3",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -5377,18 +5377,18 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2664,
       "lines": 59,
-      "sha256": "da20a1882ea414b10f86bf5df42396707b0a466a59c46d269b8fb6378a70a31f",
-      "git_blob": "ea49a1056b78dffae763fb2fba8698336b9a3851",
+      "sha256": "6acc6510a6625c10da06b9bebf2429c549f4641f5078255cfd110304955c590e",
+      "git_blob": "2268539ee3889fba1022e9bee30d515eafb4ae00",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
     },
     {
       "path": "docs/FILE_INDEX.md",
-      "bytes": 312411,
-      "lines": 1190,
-      "sha256": "97b3ccea420ce5d4fbc3d3453a5d4375858401fabf76418de427b21d9f49b9b6",
-      "git_blob": "01c5bb70c3e736028e511e16dc578daa33d78cf0",
+      "bytes": 312642,
+      "lines": 1191,
+      "sha256": "1db9ee10874eb8b602492c0b25e0863f73e97fdf91a0ec3fae0d9544bd34d722",
+      "git_blob": "fb3e310a8dac0d52577dd6f61f65c3f1825bcbf8",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
@@ -5397,8 +5397,8 @@
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "bytes": 472300,
       "lines": 15261,
-      "sha256": "830a60c4c4a0b9b071b29dca2b9e5d33bdc94de841dcc2176d84400ce1a70e32",
-      "git_blob": "3946967d76b51c4e4a1caf3bbeb2f5d05822dde8",
+      "sha256": "95d15ad18aa59289d7828e677239a83ae6b7109a5cdfb435420b70294a7dfba7",
+      "git_blob": "f79f0c190d6ee370847c3e3b502a16fd39cf5311",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -6215,10 +6215,10 @@
     },
     {
       "path": "docs/rtl_audit.tsv",
-      "bytes": 7528,
-      "lines": 246,
-      "sha256": "4430bc63a9f1a19dceb87efea05b99851513716274e996de9ca0a64f74792d6c",
-      "git_blob": "c5e6ee7a8facd06eb057030d53e3aae6f0fed516",
+      "bytes": 7490,
+      "lines": 245,
+      "sha256": "9520b37df307fa7f433462aa237ee8905f7ea6d1dee538f80378d3a1c0c99465",
+      "git_blob": "d066279430ddd9f6822aa531595e260f6d402f9a",
       "role": "Repository asset; inspect owning module documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Repository asset; inspect owning module documentation"
@@ -8514,6 +8514,16 @@
       "description": "Webhook payload signing (Phase 4 enterprise hardening). When the operator configures SHOUTECH_WEBHOOK_SECRET, every outbound webhook carries the header: X-ShouTech-Signature: sha256=&lt;hex HMAC-SHA256 of the raw body&gt; Receivers can veri"
     },
     {
+      "path": "tests/Kern.Tests/AccBalT.cs",
+      "bytes": 3122,
+      "lines": 74,
+      "sha256": "cc163497aeeee97c1b53a3a2929cf8cfa14e013914557dec1058e9718dc371e4",
+      "git_blob": "e943d7c79138dc75183fc9d48d57ac9332024641",
+      "role": "C# source; inspect declarations and callers for semantic impact",
+      "area": "Automated regression, contract and integration tests",
+      "description": "Account-balance guards (Man 2026-12-25): blank account shows every chart-of-accounts balance, a named account its balance, a parent its rolled-up balance plus every subordinate account. First-window fields are account name/code and from/to "
+    },
+    {
       "path": "tests/Kern.Tests/AiSvcTests.cs",
       "bytes": 2352,
       "lines": 59,
@@ -8825,10 +8835,10 @@
     },
     {
       "path": "tests/Kern.Tests/FinMenuT.cs",
-      "bytes": 18590,
-      "lines": 359,
-      "sha256": "f64dcc1f3d6f784165b42e09946eed657b04ad95147f733c089b21f91fc5e79c",
-      "git_blob": "94d135519452f6170b7ca8dd5ad665dca8487acf",
+      "bytes": 21727,
+      "lines": 414,
+      "sha256": "20d71b811e9de16d2333027819f64c01e05bdcb69b3e78d3de83dc90f36d1750",
+      "git_blob": "529a35189385e17edd35051fbc5f761020b5e00e",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Finance/Accounting + Banks/Cheques menu guards (owner audit 2026-12-16): every ribbon entry in the Accounts, Bonds and Banks tabs has a unique key and a real route, the finance windows carry a bottom Close action, report windows search on E"
@@ -10495,10 +10505,10 @@
     },
     {
       "path": "tools/rtl_audit.py",
-      "bytes": 37837,
-      "lines": 734,
-      "sha256": "94fd3bb0e5c076fe557f435dc17fc16a6f8b994f4e33f228efc0a722acb303df",
-      "git_blob": "a9dec0f3a8412a9570d453fac29d5179b81a9bfe",
+      "bytes": 37988,
+      "lines": 736,
+      "sha256": "691f22d91c867ba44c02a2dfa32788bac52b558567942c61915448e093236c9c",
+      "git_blob": "65cc40635f859e78f439c7c37dcf598e606dfe01",
       "role": "Developer automation or verification script",
       "area": "Developer tooling, migration runner and verification harnesses",
       "description": "Developer automation or verification script"
@@ -11917,6 +11927,7 @@
       "docs/INVENTORY_STAGE4_2026-12-08.md",
       "docs/INVOICE_FAMILY.md",
       "docs/ITEM_MOVEMENT_2026-12-18.md",
+      "docs/JOURNAL_RESEARCH_2026-12-25.md",
       "docs/LICENSING_BUILD.md",
       "docs/MAIN_DASHBOARD_STUDY.md",
       "docs/MATCARD_FIXES.md",
@@ -13002,6 +13013,7 @@
       "docs/INVENTORY_STAGE4_2026-12-08.md",
       "docs/INVOICE_FAMILY.md",
       "docs/ITEM_MOVEMENT_2026-12-18.md",
+      "docs/JOURNAL_RESEARCH_2026-12-25.md",
       "docs/LICENSING_BUILD.md",
       "docs/MAIN_DASHBOARD_STUDY.md",
       "docs/MATCARD_FIXES.md",
@@ -17941,6 +17953,10 @@
     ],
     "docs/IntlStd.md": [
       "docs/FILE_ABBR.md",
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md"
+    ],
+    "docs/JOURNAL_RESEARCH_2026-12-25.md": [
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md"
     ],
