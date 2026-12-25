@@ -687,7 +687,7 @@ public static class DataGridTableBehavior
         {
             if (node is DataGrid grid)
                 return grid;
-            node = VisualTreeHelper.GetParent(node);
+            node = WpfTree.ParentOf(node);
         }
         return null;
     }
@@ -3310,7 +3310,7 @@ public static class DataGridTableBehavior
         while (child != null)
         {
             if (child is T result) return result;
-            child = VisualTreeHelper.GetParent(child);
+            child = WpfTree.ParentOf(child);
         }
         return null;
     }

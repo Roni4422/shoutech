@@ -385,7 +385,7 @@ public partial class MatCard : BaseWin, IInfoContextProvider
         while (child != null)
         {
             if (child is T t) return t;
-            child = VisualTreeHelper.GetParent(child);
+            child = WpfTree.ParentOf(child);
         }
         return null;
     }

@@ -507,7 +507,7 @@ public abstract class RptBase : BaseWin
     private static T? FindGridAncestor<T>(DependencyObject? node) where T : DependencyObject
     {
         for (var current = node; current is not null;
-             current = VisualTreeHelper.GetParent(current))
+             current = WpfTree.ParentOf(current))
             if (current is T match)
                 return match;
         return null;

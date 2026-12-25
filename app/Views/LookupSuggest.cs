@@ -8,6 +8,7 @@ using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Threading;
+using ShouTech.App.Services;
 
 namespace ShouTech.App.Views;
 
@@ -48,7 +49,7 @@ internal static class ContextualSearchRegistry
 
     public static bool OwnsEnter(DependencyObject? focused)
     {
-        for (var node = focused; node is not null; node = VisualTreeHelper.GetParent(node))
+        for (var node = focused; node is not null; node = WpfTree.ParentOf(node))
             if (node.GetValue(EnterOwnedProperty) is true)
                 return true;
         return false;
@@ -56,7 +57,7 @@ internal static class ContextualSearchRegistry
 
     public static bool TryOpen(DependencyObject? focused)
     {
-        for (var node = focused; node is not null; node = VisualTreeHelper.GetParent(node))
+        for (var node = focused; node is not null; node = WpfTree.ParentOf(node))
             if (node.GetValue(HandlerProperty) is Func<bool> open)
                 return open();
         return false;

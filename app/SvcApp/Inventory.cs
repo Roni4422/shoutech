@@ -3324,6 +3324,7 @@ internal static class MatRepo
 		var company = AppState.CurrentCompanyCode ?? string.Empty;
 
 		using var conn = Open(cs);
+		var unitsCompany = ResolveUnitsCompanyId(conn, company);
 
 		// Source 1: the units master.
 		try
@@ -3337,7 +3338,7 @@ internal static class MatRepo
 				WHERE company_id = $company
 				  AND is_active = {activeValue}
 				  AND is_deleted = {notDeletedValue};";
-			Add(cmd, "$company", company);
+			Add(cmd, "$company", unitsCompany ?? company);
 			using var reader = cmd.ExecuteReader();
 			while (reader.Read())
 			{
@@ -3402,6 +3403,25 @@ internal static class MatRepo
 		return names.OrderBy(x => x, StringComparer.CurrentCultureIgnoreCase).ToList();
 	}
 
+	/// <summary>units_of_measure.company_id references
+	/// companies.company_id, while the app addresses companies by
+	/// company_code — inserting the code ('003') violated the FK on
+	/// every item-card save (owner log 2026-12-25, INV-6001).
+	/// Resolve code to id; null when the company row is absent, so
+	/// callers skip the master instead of crashing after a save.</summary>
+	private static string? ResolveUnitsCompanyId(
+		System.Data.Common.DbConnection conn, string companyCode)
+	{
+		using var cmd = conn.CreateCommand();
+		cmd.CommandText =
+			"SELECT CAST(company_id AS TEXT) FROM companies WHERE company_code = $company LIMIT 1;";
+		Add(cmd, "$company", companyCode);
+		var value = cmd.ExecuteScalar();
+		return value is null or DBNull
+			? null
+			: Convert.ToString(value, CultureInfo.InvariantCulture);
+	}
+
 	/// <summary>
 	/// Persists unit names typed on the item card into the units
 	/// master (units_of_measure) so a newly typed unit becomes a saved
@@ -3422,16 +3442,18 @@ internal static class MatRepo
 			if (string.IsNullOrWhiteSpace(cs)) return;
 			var company = AppState.CurrentCompanyCode ?? string.Empty;
 			using var conn = Open(cs);
+			var unitsCompany = ResolveUnitsCompanyId(conn, company);
+			if (unitsCompany == null) return;
 			foreach (var name in wanted)
 			{
 				using var check = conn.CreateCommand();
 				check.CommandText = "SELECT COUNT(*) FROM units_of_measure WHERE company_id = $company AND LOWER(uom_code) = LOWER($name);";
-				Add(check, "$company", company);
+				Add(check, "$company", unitsCompany);
 				Add(check, "$name", name);
 				if (Convert.ToInt64(check.ExecuteScalar(), System.Globalization.CultureInfo.InvariantCulture) > 0) continue;
 				using var insert = conn.CreateCommand();
 				insert.CommandText = "INSERT INTO units_of_measure (company_id, uom_code) VALUES ($company, $name);";
-				Add(insert, "$company", company);
+				Add(insert, "$company", unitsCompany);
 				Add(insert, "$name", name);
 				insert.ExecuteNonQuery();
 			}

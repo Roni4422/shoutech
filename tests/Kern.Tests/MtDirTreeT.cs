@@ -395,4 +395,40 @@ public sealed class ItemDirectoryTreeTests
         var c = Node(MatDirListItem.Kind.Item, "100002", "Alpha", 5);
         Assert.True(MatDirWin.CompareNodes(c, a) < 0); // same code: name
     }
+
+    [Fact]
+    public void RightClickAncestorWalkNeverThrowsOnTextRun()
+    {
+        // Owner log 2026-12-25 SYS-0002: right-clicking item text
+        // makes OriginalSource a Documents.Run (ContentElement, not
+        // Visual); VisualTreeHelper.GetParent threw on every repeat
+        // right-click. All ancestor walks go through WpfTree.ParentOf,
+        // the one place allowed to call VisualTreeHelper.GetParent.
+        var root = FindRepoRoot();
+        foreach (var file in Directory.EnumerateFiles(
+                     Path.Combine(root, "app"), "*.cs",
+                     SearchOption.AllDirectories))
+        {
+            if (Path.GetFileName(file) == "UiScaleSvc.cs") continue;
+            Assert.DoesNotContain("VisualTreeHelper.GetParent(",
+                File.ReadAllText(file));
+        }
+        var dir = File.ReadAllText(Path.Combine(root, "app", "Views", "MtDrW.xaml.cs"));
+        Assert.Contains("WpfTree.ParentOf(node)", dir);
+        var helper = File.ReadAllText(Path.Combine(root, "app", "SvcApp", "UiScaleSvc.cs"));
+        Assert.Contains("LogicalTreeHelper.GetParent(node)", helper);
+        // FK guard: units_of_measure.company_id is companies.company_id,
+        // never the company_code the app addresses companies by.
+        var inv = File.ReadAllText(Path.Combine(root, "app", "SvcApp", "Inventory.cs"));
+        Assert.Contains("ResolveUnitsCompanyId(conn, company)", inv);
+        Assert.DoesNotContain("Add(insert, \"$company\", company)", inv);
+    }
+
+    private static string FindRepoRoot()
+    {
+        var dir = new DirectoryInfo(AppContext.BaseDirectory);
+        while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "ShouTech.ERP.csproj")))
+            dir = dir.Parent;
+        return dir?.FullName ?? throw new InvalidOperationException("repo root not found");
+    }
 }

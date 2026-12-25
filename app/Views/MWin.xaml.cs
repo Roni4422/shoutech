@@ -2199,7 +2199,7 @@ namespace ShouTech.App.Views
                     if (child is TextBlock tb && string.Equals(tb.Text, Title, StringComparison.Ordinal))
                     {
                         tb.Visibility = Visibility.Collapsed;
-                        if (VisualTreeHelper.GetParent(tb) is FrameworkElement parentHost
+                        if (WpfTree.ParentOf(tb) is FrameworkElement parentHost
                             && parentHost is not RibbonTab
                             && parentHost is not RibbonGroup
                             && parentHost is not RibbonButton)
@@ -2748,7 +2748,7 @@ namespace ShouTech.App.Views
                     return tab;
 
                 child =
-                    VisualTreeHelper.GetParent(child);
+                    WpfTree.ParentOf(child);
             }
 
             return null;

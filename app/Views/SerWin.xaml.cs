@@ -711,7 +711,7 @@ public partial class SerWin : BaseWin
 
         DependencyObject? current = e.OriginalSource as DependencyObject;
         while (current != null && current is not DataGridRow)
-            current = VisualTreeHelper.GetParent(current);
+            current = WpfTree.ParentOf(current);
 
         if (current is not DataGridRow row || row.Item is not SerWinItem)
             return;
@@ -801,7 +801,7 @@ public partial class SerWin : BaseWin
         var source = e.OriginalSource as DependencyObject;
 
         while (source != null && source is not DataGridRow)
-            source = VisualTreeHelper.GetParent(source);
+            source = WpfTree.ParentOf(source);
 
         if (source is not DataGridRow) return;
 

@@ -2328,7 +2328,7 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
         while (source is not null)
         {
             if (source is DataGridRow row) return row;
-            source = VisualTreeHelper.GetParent(source);
+            source = WpfTree.ParentOf(source);
         }
         return null;
     }
@@ -2338,7 +2338,7 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
         while (source is not null)
         {
             if (source is DataGridCell cell) return cell;
-            source = VisualTreeHelper.GetParent(source);
+            source = WpfTree.ParentOf(source);
         }
         return null;
     }

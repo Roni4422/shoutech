@@ -496,7 +496,7 @@ public abstract class BaseWin : Window
             FrameworkElement? element = null;
             for (var node = e.OriginalSource as DependencyObject;
                  node != null && node != this;
-                 node = VisualTreeHelper.GetParent(node) ?? LogicalTreeHelper.GetParent(node))
+                 node = WpfTree.ParentOf(node))
             {
                 if (node is FrameworkElement fe)
                 {
@@ -568,7 +568,7 @@ public abstract class BaseWin : Window
             DependencyObject? lookupField = null;
             for (var node = e.OriginalSource as DependencyObject;
                  node != null && node != this;
-                 node = VisualTreeHelper.GetParent(node) ?? LogicalTreeHelper.GetParent(node))
+                 node = WpfTree.ParentOf(node))
             {
                 if (ContextualSearchRegistry.IsRegistered(node))
                 {
@@ -646,7 +646,7 @@ public abstract class BaseWin : Window
         where TElement : DependencyObject
     {
         for (var current = node; current != null;
-             current = VisualTreeHelper.GetParent(current) ?? LogicalTreeHelper.GetParent(current))
+             current = WpfTree.ParentOf(current))
         {
             if (current is TElement match) return match;
             if (current is Window) return null;
@@ -1710,7 +1710,7 @@ public abstract class BaseWin : Window
                 element.TemplatedParent == null &&
                 IsCompactField(element))
             {
-                var isCompositeChild = VisualTreeHelper.GetParent(element) is Panel parentPanel &&
+                var isCompositeChild = WpfTree.ParentOf(element) is Panel parentPanel &&
                     !string.Equals(parentPanel.Tag as string, "SharedFormGrid", StringComparison.Ordinal) &&
                     parentPanel.Children.Count > 1;
                 element.Margin = isCompositeChild ? new Thickness(0) : new Thickness(0, 0, 0, 2);

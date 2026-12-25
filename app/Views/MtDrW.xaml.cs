@@ -1059,7 +1059,7 @@ private void Tv_PreviewMouseRightButtonDown(object sender, MouseButtonEventArgs 
 {
     var node = e.OriginalSource as DependencyObject;
     while (node is not null and not TreeViewItem)
-        node = VisualTreeHelper.GetParent(node);
+        node = WpfTree.ParentOf(node);
     if (node is TreeViewItem item)
     {
         item.IsSelected = true;

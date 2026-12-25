@@ -12,6 +12,25 @@ using ShouTech.Domain;
 
 namespace ShouTech.App.Services;
 
+/// <summary>Safe ancestor walk (owner defect 2026-12-25, SYS-0002):
+/// right-clicking item text makes e.OriginalSource a Documents.Run,
+/// which is a ContentElement, not a Visual — VisualTreeHelper.GetParent
+/// throws on it. ContentElements climb the logical tree to their host
+/// TextBlock, Visuals climb the visual tree, and a Visual with no
+/// visual parent falls back to its logical parent. Every ancestor
+/// walk in the program goes through here; direct
+/// VisualTreeHelper.GetParent calls are banned by guard test.</summary>
+public static class WpfTree
+{
+    public static DependencyObject? ParentOf(DependencyObject? node) => node switch
+    {
+        null => null,
+        Visual or System.Windows.Media.Media3D.Visual3D =>
+            VisualTreeHelper.GetParent(node) ?? LogicalTreeHelper.GetParent(node),
+        _ => LogicalTreeHelper.GetParent(node)
+    };
+}
+
 public static class UiScaleMetrics
 {
     public static double ClampFont(double value, double fallback = 11)
@@ -181,7 +200,7 @@ public static class UiScaleSvc
             while (pending.Count > 0)
             {
                 var node = pending.Pop();
-                var parent = VisualTreeHelper.GetParent(node);
+                var parent = WpfTree.ParentOf(node);
                 if (node is FrameworkElement owner && owner.ContextMenu is ContextMenu contextMenu)
                     ApplyMenuItems(contextMenu.Items, sizes.GetValue(UiFontScope.Menus, global));
 
@@ -461,8 +480,8 @@ public static class UiScaleSvc
 
     private static DataGridColumnHeader? FindAncestorColumnHeader(DependencyObject node)
     {
-        for (var current = VisualTreeHelper.GetParent(node); current != null;
-             current = VisualTreeHelper.GetParent(current))
+        for (var current = WpfTree.ParentOf(node); current != null;
+             current = WpfTree.ParentOf(current))
             if (current is DataGridColumnHeader header)
                 return header;
         return null;
@@ -470,8 +489,8 @@ public static class UiScaleSvc
 
     private static DataGrid? FindAncestorDataGrid(DependencyObject node)
     {
-        for (var current = VisualTreeHelper.GetParent(node); current != null;
-             current = VisualTreeHelper.GetParent(current))
+        for (var current = WpfTree.ParentOf(node); current != null;
+             current = WpfTree.ParentOf(current))
             if (current is DataGrid grid)
                 return grid;
         return null;
@@ -488,8 +507,8 @@ public static class UiScaleSvc
 
     private static bool IsInsideToolBar(DependencyObject node)
     {
-        for (var current = VisualTreeHelper.GetParent(node); current != null;
-             current = VisualTreeHelper.GetParent(current))
+        for (var current = WpfTree.ParentOf(node); current != null;
+             current = WpfTree.ParentOf(current))
             if (current is ToolBar)
                 return true;
         return false;
@@ -497,8 +516,8 @@ public static class UiScaleSvc
 
     private static bool IsInsideStatusBar(DependencyObject node)
     {
-        for (var current = VisualTreeHelper.GetParent(node); current != null;
-             current = VisualTreeHelper.GetParent(current))
+        for (var current = WpfTree.ParentOf(node); current != null;
+             current = WpfTree.ParentOf(current))
             if (current is StatusBar)
                 return true;
         return false;

@@ -1430,7 +1430,7 @@ namespace ShouTech.App.Services
                 TextBox? textBox = null;
                 for (var node = e.OriginalSource as DependencyObject;
                      node != null && node != window;
-                     node = VisualTreeHelper.GetParent(node) ?? LogicalTreeHelper.GetParent(node))
+                     node = WpfTree.ParentOf(node))
                 {
                     if (node is FrameworkElement fe)
                     {
