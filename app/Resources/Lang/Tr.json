@@ -357,7 +357,6 @@
     "DefineSecurities": "Menkul Kıymet Tanımla",
     "SearchSecurities": "Menkul Kıymet Ara",
     "PaymentTypes": "Ödeme Türleri",
-    "DefinePaymentTypes": "Ödeme Türlerini Tanımla",
     "MonitorVouchers": "Fişleri İzle ve Düzenle"
   },
   "Invoices": {
@@ -1769,7 +1768,7 @@
     "PermissionTemplates": "Yetki Şablonları",
     "CustomFields": "Özel Alanlar",
     "UnitsOfMeasure": "Ölçü Birimleri",
-    "PaymentMethods": "Ödeme Yöntemleri",
+    "PaymentMethods": "Ödeme Türleri",
     "ItemSpecs": "Ürün Özellikleri",
     "Delivery": "Teslimat",
     "DriverCard": "Sürücü Kartı",
@@ -1786,7 +1785,7 @@
     "ManufacturingTree": "Üretim Ağacı",
     "CostCenterTree": "Maliyet Merkezi Ağacı",
     "InfoWindow": "Bilgi Penceresi",
-    "PaymentMethods": "Ödeme Yöntemleri",
+    "PaymentMethods": "Ödeme Türleri",
     "CompanyInfo": "Şirket Bilgileri",
     "ExportData": "Verileri Dışa Aktar"
   },
@@ -2961,7 +2960,7 @@
     "Paid": "Ödenen toplam",
     "LinesDiscount": "Satır iskontosu",
     "PaymentValue": "Ödeme tutarı",
-    "PayMethodsTitle": "Ödeme yöntemleri",
+    "PayMethodsTitle": "Ödeme türleri",
     "PayMethodsButton": "Yöntemler",
     "PayAllocAmount": "Tutar",
     "PayAllocReference": "Referans",
@@ -4329,7 +4328,7 @@
     "Set.PaymentTypes": "Ödeme Türleri",
     "Set.InvoiceDefinitions": "Fatura Tanımları",
     "Set.OrderDefinitions": "Sipariş Tanımları",
-    "Set.PaymentMethods": "Ödeme Yöntemleri",
+    "Set.PaymentMethods": "Ödeme Türleri",
     "Set.PosTerminals": "POS Terminalleri",
     "Set.Areas": "Bölgeler",
     "Set.PartyTargets": "Müşteri Hedefleri",

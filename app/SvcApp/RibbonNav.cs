@@ -103,8 +103,12 @@ public static class RibbonNav
             case "Bonds.DefineVoucherTypes": ShowDef(DefSets.VoucherTypes, owner); return true;
             case "Bonds.DefineSecurities": ShowDef(DefSets.SecurityTypes, owner); return true;
             case "Bonds.SearchSecurities": Show(new ChqListWin(), owner); return true;
-            case "Bonds.PaymentTypes":
-            case "Bonds.DefinePaymentTypes": ShowDef(DefSets.PaymentTypes, owner); return true;
+            // One Payment Types window (Man 2026-12-25): the former
+            // "payment patterns" + "define payment patterns" pair both
+            // opened an empty doc-type set; the predefined types are
+            // the payment_methods seeds (cash/bank/card/cheque/credit/
+            // offset), managed in PayMethWin with their GL accounts.
+            case "Bonds.PaymentTypes": Show(new PayMethWin(), owner); return true;
             case "Bonds.Installment":
             case "Bonds.SearchInstallment": Show(new InstallmentsWin(), owner); return true;
             case "Bonds.MonitorVouchers": RptNav.OpenJournalList(owner); return true;

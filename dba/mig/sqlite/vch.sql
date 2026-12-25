@@ -1069,3 +1069,22 @@ ALTER TABLE installment_schedule ADD COLUMN last_alert_date TEXT;
 
 CREATE INDEX IF NOT EXISTS ix_installment_schedule_due
     ON installment_schedule(company_id, due_date, status);
+-- @shoutech-migration 212_payment_types_seed.sql 9FC4A598C65D1561691F2B61576771597063C591F76A870D79DB97A57F8BF27B 49F505B6011A84C428A3DCF98E9FBB335773FBD0E0A1302BC6E6054E4E5DB439 49F505B6011A84C428A3DCF98E9FBB335773FBD0E0A1302BC6E6054E4E5DB439 49F505B6011A84C428A3DCF98E9FBB335773FBD0E0A1302BC6E6054E4E5DB439
+-- 212 - Man 2026-12-25: payment types are predefined in the
+-- program by default. Cash, bank transfer, cheque, Visa,
+-- Mastercard, mada, Amex, K-Net, card and on-account already
+-- seed as global payment_methods rows; add offset (set-off
+-- against another balance) and fill the Arabic names the early
+-- seeds left NULL so the one Payment Types window opens showing
+-- every type in Arabic too. Company override rows are untouched.
+INSERT OR IGNORE INTO payment_methods
+    (id, company_id, code, name_en, name_ar, kind, is_pos_enabled, pos_sort_order, created_by)
+VALUES ('seed-pm-offset', '', 'OFFSET', 'Offset', 'مقاصة', 'Other', 0, 11, 'seed');
+UPDATE payment_methods SET name_ar = 'نقدي' WHERE company_id = '' AND code = 'CASH' AND (name_ar IS NULL OR name_ar = '');
+UPDATE payment_methods SET name_ar = 'تحويل بنكي' WHERE company_id = '' AND code = 'BANK' AND (name_ar IS NULL OR name_ar = '');
+UPDATE payment_methods SET name_ar = 'شيك' WHERE company_id = '' AND code = 'CHEQUE' AND (name_ar IS NULL OR name_ar = '');
+UPDATE payment_methods SET name_ar = 'فيزا' WHERE company_id = '' AND code = 'VISA' AND (name_ar IS NULL OR name_ar = '');
+UPDATE payment_methods SET name_ar = 'ماستركارد' WHERE company_id = '' AND code = 'MC' AND (name_ar IS NULL OR name_ar = '');
+UPDATE payment_methods SET name_ar = 'مدى' WHERE company_id = '' AND code = 'MADA' AND (name_ar IS NULL OR name_ar = '');
+UPDATE payment_methods SET name_ar = 'أمريكان إكسبريس' WHERE company_id = '' AND code = 'AMEX' AND (name_ar IS NULL OR name_ar = '');
+UPDATE payment_methods SET name_ar = 'آجل على الحساب' WHERE company_id = '' AND code = 'CREDIT' AND (name_ar IS NULL OR name_ar = '');

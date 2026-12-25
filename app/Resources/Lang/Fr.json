@@ -357,7 +357,6 @@
     "DefineSecurities": "Définir les Titres",
     "SearchSecurities": "Rechercher des Titres",
     "PaymentTypes": "Types de Paiement",
-    "DefinePaymentTypes": "Définir Types de Paiement",
     "MonitorVouchers": "Surveiller et Modifier"
   },
   "Invoices": {
@@ -1769,7 +1768,7 @@
     "PermissionTemplates": "Modèles de Permissions",
     "CustomFields": "Champs Personnalisés",
     "UnitsOfMeasure": "Unités de Mesure",
-    "PaymentMethods": "Méthodes de Paiement",
+    "PaymentMethods": "Types de paiement",
     "ItemSpecs": "Spécifications Articles",
     "Delivery": "Livraison",
     "DriverCard": "Fiche Chauffeur",
@@ -1786,7 +1785,7 @@
     "ManufacturingTree": "Arbre de Fabrication",
     "CostCenterTree": "Arbre des Centres de Coût",
     "InfoWindow": "Fenêtre d'Information",
-    "PaymentMethods": "Méthodes de Paiement",
+    "PaymentMethods": "Types de paiement",
     "CompanyInfo": "Informations sur la Société",
     "ExportData": "Exporter les Données"
   },
@@ -2961,7 +2960,7 @@
     "Paid": "Total payé",
     "LinesDiscount": "Remise lignes",
     "PaymentValue": "Montant règlement",
-    "PayMethodsTitle": "Modes de paiement",
+    "PayMethodsTitle": "Types de paiement",
     "PayMethodsButton": "Modes",
     "PayAllocAmount": "Montant",
     "PayAllocReference": "Référence",
@@ -4329,7 +4328,7 @@
     "Set.PaymentTypes": "Types de paiements",
     "Set.InvoiceDefinitions": "Définitions de factures",
     "Set.OrderDefinitions": "Définitions de commandes",
-    "Set.PaymentMethods": "Modes de paiement",
+    "Set.PaymentMethods": "Types de paiement",
     "Set.PosTerminals": "Terminaux de point de vente",
     "Set.Areas": "Zones",
     "Set.PartyTargets": "Objectifs clients",

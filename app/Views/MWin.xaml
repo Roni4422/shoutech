@@ -270,8 +270,7 @@
                         <ribbon:RibbonButton loc:LocProps.Key="Bonds.SearchSecurities" Label="Search negotiable instruments" Click="OnRibbonButtonClick"/>
                     </ribbon:RibbonGroup>
                     <ribbon:RibbonGroup loc:LocProps.Key="RibbonGroups.BondsPayments" Header="Payments">
-                        <ribbon:RibbonButton loc:LocProps.Key="Bonds.PaymentTypes" Label="Payment patterns" Click="OnRibbonButtonClick"/>
-                        <ribbon:RibbonButton loc:LocProps.Key="Bonds.DefinePaymentTypes" Label="Define payment patterns" Click="OnRibbonButtonClick"/>
+                        <ribbon:RibbonButton loc:LocProps.Key="Bonds.PaymentTypes" Label="Payment types" Click="OnRibbonButtonClick"/>
                     </ribbon:RibbonGroup>
                     <ribbon:RibbonGroup loc:LocProps.Key="RibbonGroups.BondsMonitoring" Header="Monitoring">
                         <ribbon:RibbonButton loc:LocProps.Key="Bonds.MonitorVouchers" Label="Monitor and edit vouchers" Click="OnRibbonButtonClick"/>
@@ -563,7 +562,7 @@
                     </ribbon:RibbonGroup>
                     <ribbon:RibbonGroup loc:LocProps.Key="RibbonGroups.OtherToolsDefinitions" Header="Definitions">
                         <ribbon:RibbonButton loc:LocProps.Key="OtherTools.UnitsOfMeasure" Label="Define units of measure" Click="OnRibbonButtonClick"/>
-                        <ribbon:RibbonButton loc:LocProps.Key="OtherTools.PaymentMethods" Label="Define payment methods" Click="OnRibbonButtonClick"/>
+                        <ribbon:RibbonButton loc:LocProps.Key="OtherTools.PaymentMethods" Label="Payment types" Click="OnRibbonButtonClick"/>
                         <ribbon:RibbonButton loc:LocProps.Key="OtherTools.ItemSpecs" Label="Define item specs" Click="OnRibbonButtonClick"/>
                     </ribbon:RibbonGroup>
                     <ribbon:RibbonGroup loc:LocProps.Key="RibbonGroups.OtherToolsDelivery" Header="Delivery">

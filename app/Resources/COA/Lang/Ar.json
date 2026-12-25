@@ -130,8 +130,7 @@
     "PaymentCheque": "شيك دفع",
     "DefineSecurities": "تعريف الأوراق المالية",
     "SearchSecurities": "بحث الأوراق المالية",
-    "PaymentTypes": "أنماط الدفعات",
-    "DefinePaymentTypes": "تعريف أنماط الدفعات",
+    "PaymentTypes": "أنواع الدفعات",
     "MonitorVouchers": "مراقبة وتعديل السندات"
   },
   "Invoices": {

@@ -172,7 +172,6 @@
   },
   "Bonds": {
     "CashJournal": "Cash Journal",
-    "DefinePaymentTypes": "Define Payment Types",
     "DefineSecurities": "Define Securities",
     "DefineVoucherTypes": "Voucher Types",
     "EntryVoucher": "Entry Voucher",
@@ -1098,7 +1097,7 @@
     "DeliveryPrices": "Delivery Prices",
     "DriverCard": "Driver Card",
     "ItemSpecs": "Define Item Specifications",
-    "PaymentMethods": "Define Payment Methods",
+    "PaymentMethods": "Payment Types",
     "PermissionTemplates": "Permission Templates",
     "Permissions": "Permissions",
     "PickupRequests": "Pickup Requests",
@@ -2612,7 +2611,7 @@
     "Title": "View",
     "CompanyInfo": "Company Information",
     "ExportData": "Export Data",
-    "PaymentMethods": "Define Payment Methods"
+    "PaymentMethods": "Payment Types"
   },
   "Workspace": {
     "EntityHint": "Click an item or account for related actions",
@@ -2951,7 +2950,7 @@
     "Paid": "Total paid",
     "LinesDiscount": "Lines discount",
     "PaymentValue": "Payment amount",
-    "PayMethodsTitle": "Payment methods",
+    "PayMethodsTitle": "Payment types",
     "PayMethodsButton": "Methods",
     "PayAllocAmount": "Amount",
     "PayAllocReference": "Reference",
@@ -4336,7 +4335,7 @@
     "Set.PaymentTypes": "Payment Types",
     "Set.InvoiceDefinitions": "Invoice Definitions",
     "Set.OrderDefinitions": "Order Definitions",
-    "Set.PaymentMethods": "Payment Methods",
+    "Set.PaymentMethods": "Payment Types",
     "Set.PosTerminals": "POS Terminals",
     "Set.Areas": "Areas",
     "Set.PartyTargets": "Customer Targets",
