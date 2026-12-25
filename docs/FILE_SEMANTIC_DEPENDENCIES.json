@@ -1,12 +1,12 @@
 {
   "schema_version": 3,
-  "generated_from_commit": "fc587ddd97d74630d866d0fe78dcfac51db4b8d8",
+  "generated_from_commit": "85bdd10940017e83b0c79a0df869053e7bd7cf2c",
   "analyzer": "Roslyn C# semantic symbol binding, WPF XAML class/resource/source references, and local C/C\u002B\u002B include resolution",
   "scope": {
     "csharp_files": 599,
     "xaml_files": 30,
     "native_files": 25,
-    "resolved_symbol_nodes": 761860,
+    "resolved_symbol_nodes": 764199,
     "csharp_files_included": "All tracked C# source files across the repository, including app/, src/, tests/, tools/, svc/, dev/ and root entry points. Historical archive snapshots and generated build output are excluded.",
     "limitation": "Best-effort cross-project Roslyn binding plus local C/C\u002B\u002B include resolution. Unresolved external/package/WPF symbols, project-specific build constants, conditional includes and compiler include paths may prevent some bindings. Reflection, runtime DI registration, generated code, dynamic resource keys and runtime-composed paths may be absent."
   },
@@ -1014,6 +1014,7 @@
       "app/Views/RstCoW.xaml.cs",
       "app/Views/SalDlW.cs",
       "app/Views/SerWin.xaml.cs",
+      "app/Views/SpecWin.cs",
       "app/Views/SupAgingWin.cs",
       "app/Views/SupportWin.cs",
       "app/Views/TaxProgWin.cs",
@@ -1503,6 +1504,7 @@
       "app/SvcApp/GridSearchBehavior.cs",
       "app/SvcApp/GridSortBehavior.cs",
       "app/SvcApp/InfoSvc.cs",
+      "app/SvcApp/IServices.cs",
       "app/SvcApp/Localization.cs",
       "app/SvcApp/Permissions.cs",
       "app/SvcApp/PrintSetSvc.cs",
@@ -3493,6 +3495,14 @@
       "app/Views/MatMoveWin.cs",
       "app/Views/WhsWin.xaml.cs",
       "src/Dom/ErrorCodes.cs"
+    ],
+    "app/Views/SpecWin.cs": [
+      "app/SvcApp/DlgSvc.cs",
+      "app/SvcApp/Inventory.cs",
+      "app/SvcApp/Localization.cs",
+      "app/SvcApp/VisuId.cs",
+      "app/Views/BaseWin.cs",
+      "app/Views/F2WinUi.cs"
     ],
     "app/Views/SplWin.xaml.cs": [
       "App.xaml.cs",
@@ -5545,6 +5555,9 @@
       "src/Dom/ErrorCodes.cs",
       "src/Infra/GuardedDb.cs"
     ],
+    "tests/Kern.Tests/SpecWinT.cs": [
+      "app/SvcApp/Inventory.cs"
+    ],
     "tests/Kern.Tests/StiRtT.cs": [
       "app/AppConfig.cs",
       "app/SvcApp/AppHost.cs",
@@ -7431,6 +7444,7 @@
       "app/Views/RptSchWin.cs",
       "app/Views/SalDlW.cs",
       "app/Views/SetlWin.cs",
+      "app/Views/SpecWin.cs",
       "app/Views/StpWiz.xaml.cs",
       "app/Views/SupCmW.cs",
       "app/Views/TaxSetupWin.cs",
@@ -7792,11 +7806,13 @@
       "app/Views/PurRqW.cs",
       "app/Views/RptBase.cs",
       "app/Views/SerWin.xaml.cs",
+      "app/Views/SpecWin.cs",
       "app/Views/WarrantyWin.cs",
       "app/Views/WhsWin.xaml.cs",
       "tests/Kern.Tests/InvUntT.cs",
       "tests/Kern.Tests/MtCdTt.cs",
       "tests/Kern.Tests/MtDirTreeT.cs",
+      "tests/Kern.Tests/SpecWinT.cs",
       "tools/FmtT/WarnChecks.cs",
       "tools/NumT/Program.cs"
     ],
@@ -7873,6 +7889,7 @@
       "app/Views/AccCdP.xaml.cs",
       "app/Views/BankRecWin.cs",
       "app/Views/BarWin.cs",
+      "app/Views/BaseWin.cs",
       "app/Views/BcdGenWin.cs",
       "app/Views/BkpWin.xaml.cs",
       "app/Views/ChgPwW.cs",
@@ -7970,6 +7987,7 @@
       "app/Views/PosWin.cs",
       "app/Views/PurRqW.cs",
       "app/Views/SerWin.xaml.cs",
+      "app/Views/SpecWin.cs",
       "app/Views/SplWin.xaml.cs",
       "app/Views/StpWiz.xaml.cs",
       "app/Views/UnlW.cs",
@@ -8644,6 +8662,7 @@
       "app/Views/SalDlW.cs",
       "app/Views/SerWin.xaml.cs",
       "app/Views/SetlWin.cs",
+      "app/Views/SpecWin.cs",
       "app/Views/SplWin.xaml.cs",
       "app/Views/StpWiz.xaml.cs",
       "app/Views/UnlW.cs",
@@ -9117,6 +9136,7 @@
       "app/Views/SalRtW.cs",
       "app/Views/SerWin.xaml.cs",
       "app/Views/SetlWin.cs",
+      "app/Views/SpecWin.cs",
       "app/Views/SupAgingWin.cs",
       "app/Views/SupCmW.cs",
       "app/Views/SupportWin.cs",
@@ -9426,6 +9446,7 @@
       "app/Views/SalRtW.cs",
       "app/Views/SerWin.xaml.cs",
       "app/Views/SetlWin.cs",
+      "app/Views/SpecWin.cs",
       "app/Views/SplWin.xaml.cs",
       "app/Views/SupCmW.cs",
       "app/Views/SupportWin.cs",
@@ -9895,6 +9916,9 @@
     ],
     "app/Views/SetlWin.cs": [
       "app/Views/WhsWin.xaml.cs"
+    ],
+    "app/Views/SpecWin.cs": [
+      "app/SvcApp/RibbonNav.cs"
     ],
     "app/Views/SplWin.xaml.cs": [
       "App.xaml.cs",
