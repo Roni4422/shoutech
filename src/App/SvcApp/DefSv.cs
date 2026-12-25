@@ -265,6 +265,11 @@ public sealed class DefinitionService
         if (installmentCount <= 0)
             throw new InvalidOperationException("Installment count must be positive.");
         var financed = totalAmount - downPayment;
+        // Every row must carry at least one cent: a zero/negative row
+        // could never be collected and the plan could never complete.
+        if (financed < installmentCount * 0.01m)
+            throw new InvalidOperationException(
+                "The financed amount is too small for that many installments; each installment must be at least 0.01.");
         var baseAmount = Math.Round(financed / installmentCount, 2, MidpointRounding.AwayFromZero);
         var rows = new List<InstallmentScheduleRow>(installmentCount);
         for (var i = 0; i < installmentCount; i++)
@@ -290,6 +295,28 @@ public sealed class DefinitionService
         RequireCompany(companyId);
         RequireActor(actor);
         ArgumentNullException.ThrowIfNull(plan);
+        var schedule = ValidateInstallmentPlan(plan);
+        if (string.IsNullOrWhiteSpace(plan.Id))
+            plan.Id = Guid.NewGuid().ToString();
+        return await _repository.CreateInstallmentAsync(companyId, plan, schedule, actor, cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>Edits an existing plan (the window's Edit/Save). Only
+    /// a plan with no collections may change; the repository enforces
+    /// that inside the transaction.</summary>
+    public async Task UpdateInstallmentAsync(string companyId, InstallmentPlan plan, string actor, CancellationToken cancellationToken = default)
+    {
+        RequireCompany(companyId);
+        RequireActor(actor);
+        ArgumentNullException.ThrowIfNull(plan);
+        if (string.IsNullOrWhiteSpace(plan.Id))
+            throw new InvalidOperationException("Select an installment plan to edit.");
+        var schedule = ValidateInstallmentPlan(plan);
+        await _repository.UpdateInstallmentAsync(companyId, plan, schedule, actor, cancellationToken).ConfigureAwait(false);
+    }
+
+    private static IReadOnlyList<InstallmentScheduleRow> ValidateInstallmentPlan(InstallmentPlan plan)
+    {
         if (string.IsNullOrWhiteSpace(plan.PartyCode))
             throw new InvalidOperationException("Party code is required for an installment plan.");
         if (!InstallmentPartyTypes.All.Contains(plan.PartyType))
@@ -303,11 +330,9 @@ public sealed class DefinitionService
             throw new InvalidOperationException("A GL account is required for an employee-advance or account installment plan.");
         var schedule = BuildSchedule(plan.TotalAmount, plan.DownPayment, plan.InstallmentCount, plan.StartDate, plan.Frequency);
         plan.PartyCode = plan.PartyCode.Trim();
-        if (string.IsNullOrWhiteSpace(plan.Id))
-            plan.Id = Guid.NewGuid().ToString();
         if (!InstallmentStatuses.All.Contains(plan.Status))
             plan.Status = InstallmentStatuses.Active;
-        return await _repository.CreateInstallmentAsync(companyId, plan, schedule, actor, cancellationToken).ConfigureAwait(false);
+        return schedule;
     }
 
     public Task<IReadOnlyList<InstallmentPlan>> ListInstallmentsAsync(string companyId, string? partyCode = null, string? status = null, CancellationToken cancellationToken = default)
@@ -331,7 +356,7 @@ public sealed class DefinitionService
     /// <summary>Collects against one schedule row into the selected
     /// cash/bank account; the repository posts GL + party ledger +
     /// allocation in the same transaction.</summary>
-    public Task<InstallmentCollectionResult> CollectInstallmentAsync(string companyId, string scheduleId, decimal amount, DateOnly paidDate, string cashAccountCode, string actor, CancellationToken cancellationToken = default)
+    public Task<InstallmentCollectionResult> CollectInstallmentAsync(string companyId, string scheduleId, decimal amount, DateOnly paidDate, string cashAccountCode, string actor, string? idempotencyKey = null, CancellationToken cancellationToken = default)
     {
         RequireCompany(companyId);
         RequireActor(actor);
@@ -341,7 +366,7 @@ public sealed class DefinitionService
             throw new InvalidOperationException("Collection amount must be positive.");
         if (string.IsNullOrWhiteSpace(cashAccountCode))
             throw new InvalidOperationException("A cash / bank account is required to collect an installment.");
-        return _repository.CollectInstallmentAsync(companyId, scheduleId, amount, paidDate, cashAccountCode.Trim(), actor, cancellationToken);
+        return _repository.CollectInstallmentAsync(companyId, scheduleId, amount, paidDate, cashAccountCode.Trim(), actor, string.IsNullOrWhiteSpace(idempotencyKey) ? null : idempotencyKey.Trim(), cancellationToken);
     }
 
     public Task<IReadOnlyList<InstallmentCollection>> ListInstallmentCollectionsAsync(string companyId, string installmentId, CancellationToken cancellationToken = default)

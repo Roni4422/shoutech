@@ -1697,6 +1697,14 @@
       ],
       "content": "67639B4ECDDE5408A7575356146DFCA77A49AA75140EEB5E5C3E78555EC09CF1",
       "id": "213_messaging.sql"
+    },
+    "214_installment_collection_idempotency.sql": {
+      "accepted": [
+        "33D42B4CEB8326C1E60E9263525C8E81593BF1B555565E06095D817E94014DE5",
+        "F842AE5AF1F5096A3BAFB32BAFC22FA6D378A51E120A7BD0543AA3F5C1588856"
+      ],
+      "content": "33D42B4CEB8326C1E60E9263525C8E81593BF1B555565E06095D817E94014DE5",
+      "id": "214_installment_collection_idempotency.sql"
     }
   },
   "sqlite": {
@@ -3371,6 +3379,14 @@
       ],
       "content": "360737D8057B0C42C598714909BE8E3CD92B488FC1CB63F172268C27810A0B6B",
       "id": "213_messaging.sql"
+    },
+    "214_installment_collection_idempotency.sql": {
+      "accepted": [
+        "58EEAABAE0B29E82AE686AFE7528ECDDFEB792B248509ECED60FD24A384DBCF6",
+        "730560C976C8D2D0A91344191291C799E22C05C4BDB11472C1AFBECA5DDF2094"
+      ],
+      "content": "58EEAABAE0B29E82AE686AFE7528ECDDFEB792B248509ECED60FD24A384DBCF6",
+      "id": "214_installment_collection_idempotency.sql"
     }
   }
 }

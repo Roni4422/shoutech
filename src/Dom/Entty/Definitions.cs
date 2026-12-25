@@ -483,6 +483,10 @@ public sealed class InstallmentCollection
     public long? PartyLedgerId { get; set; }
     public Guid? JournalEntryId { get; set; }
     public string Status { get; set; } = "Posted";
+    /// <summary>Caller-supplied duplicate guard (migration 214):
+    /// one key posts at most once per company; a retry with the
+    /// same key returns the original collection.</summary>
+    public string? IdempotencyKey { get; set; }
 }
 
 /// <summary>Result of collecting an installment: the updated schedule

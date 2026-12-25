@@ -66,6 +66,14 @@ public sealed class InstallmentsWin : BaseWin
 
     private string? _selectedPlanId;
     private string? _selectedScheduleId;
+    // Duplicate-collect guard (issue 37): one idempotency key per
+    // collect fingerprint (schedule+amount+date+account). A double
+    // click or a retry after a lost response reuses the key and the
+    // repository returns the original collection instead of posting
+    // twice; changing any input mints a fresh key.
+    private string? _collectKey;
+    private string? _collectFingerprint;
+    private bool _collecting;
 
     public InstallmentsWin()
     {
@@ -340,6 +348,8 @@ public sealed class InstallmentsWin : BaseWin
         if (_grid.SelectedItem is not InstallmentPlan plan)
             return;
         _selectedPlanId = plan.Id;
+        _createButton.Tag = "Common.Save";
+        _createButton.Content = T("Common.Save");
         _partyType.SelectedItem = plan.PartyType;
         _partyName.Text = plan.PartyName ?? string.Empty;
         _party.Text = plan.PartyCode;
@@ -435,8 +445,19 @@ public sealed class InstallmentsWin : BaseWin
                 Notes = NullIfBlank(_notes.Text),
                 Status = InstallmentStatuses.Active
             };
-            var id = await _service.CreateInstallmentAsync(CurrentCompanyCode, plan, CurrentUserId);
-            _selectedPlanId = id;
+            if (_selectedPlanId is not null)
+            {
+                // Edit/Save on the selected plan: never a duplicate.
+                // The repository refuses once collections exist.
+                plan.Id = _selectedPlanId;
+                await _service.UpdateInstallmentAsync(CurrentCompanyCode, plan, CurrentUserId);
+            }
+            else
+            {
+                _selectedPlanId = await _service.CreateInstallmentAsync(CurrentCompanyCode, plan, CurrentUserId);
+                _createButton.Tag = "Common.Save";
+                _createButton.Content = T("Common.Save");
+            }
             MessageBox.Show(this, T("Installments.Created"), Title, MessageBoxButton.OK, MessageBoxImage.Information);
             await RefreshAsync();
             await LoadScheduleAsync();
@@ -483,7 +504,28 @@ public sealed class InstallmentsWin : BaseWin
                 : DateOnly.FromDateTime(DateTime.Today);
             var accountText = _collectAccount.Text.Trim();
             var cashAccount = AccRepo.MatchAccount(accountText).Account?.Code ?? accountText;
-            var result = await _service.CollectInstallmentAsync(CurrentCompanyCode, _selectedScheduleId, amount, paidDate, cashAccount, CurrentUserId);
+            if (_collecting)
+                return;
+            var fingerprint = $"{_selectedScheduleId}|{amount}|{paidDate:yyyy-MM-dd}|{cashAccount}";
+            if (!string.Equals(fingerprint, _collectFingerprint, StringComparison.Ordinal))
+            {
+                _collectFingerprint = fingerprint;
+                _collectKey = Guid.NewGuid().ToString("D");
+            }
+            _collecting = true;
+            InstallmentCollectionResult result;
+            try
+            {
+                result = await _service.CollectInstallmentAsync(CurrentCompanyCode, _selectedScheduleId, amount, paidDate, cashAccount, CurrentUserId, _collectKey);
+            }
+            finally
+            {
+                _collecting = false;
+            }
+            // Posted (or an idempotent replay): the next collect is a
+            // new payment and must mint a fresh key.
+            _collectKey = null;
+            _collectFingerprint = null;
             var updated = result.Row;
             MessageBox.Show(this, $"{T("Installments.Collected")} · {updated.PaidAmount:0.##} / {updated.Amount:0.##} · {updated.Status} · {result.JournalDocumentNumber}", Title, MessageBoxButton.OK, MessageBoxImage.Information);
             await RefreshAsync();
@@ -528,6 +570,8 @@ public sealed class InstallmentsWin : BaseWin
     private void ClearEditor()
     {
         _selectedPlanId = null;
+        _createButton.Tag = "Common.Edit";
+        _createButton.Content = T("Common.Edit");
         _selectedScheduleId = null;
         _grid.SelectedItem = null;
         _partyType.SelectedItem = InstallmentPartyTypes.Customer;

@@ -607,6 +607,400 @@ public class DefinitionServiceTests
         }
     }
 
+
+    // Issue 37 acceptance: foreign currency at the dated rate,
+    // duplicate/concurrent prevention, GL-account plans, reversal,
+    // period lock, and GL / party-ledger / allocation tie-out.
+
+    [Fact]
+    public async Task Installment_ForeignCurrency_UsesDatedRate_NeverFutureRate()
+    {
+        var (service, connectionString, cleanup) = await CreateAsync();
+        try
+        {
+            // Company base is KWD (fixture); the plan is denominated USD.
+            var planId = await service.CreateInstallmentAsync(Company, new InstallmentPlan
+            {
+                PartyType = InstallmentPartyTypes.Customer,
+                PartyCode = "501",
+                CurrencyCode = "USD",
+                TotalAmount = 200m,
+                InstallmentCount = 2,
+                StartDate = new DateOnly(2026, 2, 1)
+            }, "tester");
+            var schedule = await service.ListScheduleAsync(Company, planId);
+
+            // No dated rate at all: fail closed, post nothing.
+            await Assert.ThrowsAsync<InvalidOperationException>(() =>
+                service.CollectInstallmentAsync(Company, schedule[0].Id, 100m,
+                    new DateOnly(2026, 2, 1), "131", "tester"));
+            Assert.Empty(await service.ListInstallmentCollectionsAsync(Company, planId));
+            Assert.Equal(0m, (await service.ListScheduleAsync(Company, planId))[0].PaidAmount);
+
+            // A rate before the paid date and a different FUTURE rate:
+            // the collection must value at the dated (earlier) rate.
+            await ExecAsync(connectionString, $"""
+                INSERT INTO currency_rates (id, company_id, currency_code, rate_date, rate)
+                VALUES ('{Guid.NewGuid():D}', '{Company}', 'USD', '2026-01-15', 0.30),
+                       ('{Guid.NewGuid():D}', '{Company}', 'USD', '2026-03-01', 0.99);
+                """);
+            var collected = await service.CollectInstallmentAsync(
+                Company, schedule[0].Id, 100m, new DateOnly(2026, 2, 1), "131", "tester");
+            var collection = Assert.Single(
+                await service.ListInstallmentCollectionsAsync(Company, planId));
+            Assert.Equal("USD", collection.CurrencyCode);
+            Assert.Equal(0.30m, collection.ExchangeRate);
+            Assert.Equal(collected.CollectionId, collection.Id);
+
+            // GL: transaction amounts balance at 100 USD, base amounts
+            // balance at 100 x 0.30 = 30 KWD, header carries the rate.
+            Assert.Equal(0.30m, await ScalarAsync(connectionString,
+                $"SELECT exchange_rate FROM journal_entries WHERE journal_entry_id = '{collected.JournalEntryId:D}'"));
+            Assert.Equal(100m, await ScalarAsync(connectionString,
+                $"SELECT COALESCE(SUM(debit),0) FROM journal_entry_lines WHERE journal_entry_id = '{collected.JournalEntryId:D}'"));
+            Assert.Equal(100m, await ScalarAsync(connectionString,
+                $"SELECT COALESCE(SUM(credit),0) FROM journal_entry_lines WHERE journal_entry_id = '{collected.JournalEntryId:D}'"));
+            Assert.Equal(30m, await ScalarAsync(connectionString,
+                $"SELECT COALESCE(SUM(base_debit),0) FROM journal_entry_lines WHERE journal_entry_id = '{collected.JournalEntryId:D}'"));
+            Assert.Equal(30m, await ScalarAsync(connectionString,
+                $"SELECT COALESCE(SUM(base_credit),0) FROM journal_entry_lines WHERE journal_entry_id = '{collected.JournalEntryId:D}'"));
+            // Party ledger ties to the collection in plan currency.
+            Assert.Equal(100m, await ScalarAsync(connectionString,
+                $"SELECT COALESCE(SUM(credit),0) FROM party_ledger WHERE company_id = '{Company}' AND doc_kind = 'INS' AND currency_code = 'USD'"));
+
+            // The next row, paid after the March rate, uses that rate.
+            await service.CollectInstallmentAsync(
+                Company, schedule[1].Id, 100m, new DateOnly(2026, 3, 2), "131", "tester");
+            var collections = await service.ListInstallmentCollectionsAsync(Company, planId);
+            Assert.Equal(2, collections.Count);
+            Assert.Contains(collections, c => c.ExchangeRate == 0.99m);
+        }
+        finally
+        {
+            cleanup();
+        }
+    }
+
+    [Fact]
+    public async Task Installment_DuplicateKey_ReplaysOriginal_ConflictRejected()
+    {
+        var (service, connectionString, cleanup) = await CreateAsync();
+        try
+        {
+            var planId = await service.CreateInstallmentAsync(Company, new InstallmentPlan
+            {
+                PartyCode = "501",
+                TotalAmount = 300m,
+                InstallmentCount = 1,
+                StartDate = new DateOnly(2026, 2, 1)
+            }, "tester");
+            var schedule = await service.ListScheduleAsync(Company, planId);
+
+            var first = await service.CollectInstallmentAsync(
+                Company, schedule[0].Id, 120m, new DateOnly(2026, 2, 1), "131", "tester",
+                idempotencyKey: "collect-0001");
+            // Retry with the same key (double click / lost response):
+            // the ORIGINAL collection returns, nothing posts again.
+            var replay = await service.CollectInstallmentAsync(
+                Company, schedule[0].Id, 120m, new DateOnly(2026, 2, 1), "131", "tester",
+                idempotencyKey: "collect-0001");
+            Assert.Equal(first.CollectionId, replay.CollectionId);
+            Assert.Equal(first.JournalEntryId, replay.JournalEntryId);
+            Assert.Equal(120m, replay.Row.PaidAmount);
+            Assert.Single(await service.ListInstallmentCollectionsAsync(Company, planId));
+            Assert.Equal(1m, await ScalarAsync(connectionString,
+                $"SELECT COUNT(*) FROM party_ledger WHERE company_id = '{Company}' AND doc_kind = 'INS'"));
+            Assert.Equal(1m, await ScalarAsync(connectionString,
+                "SELECT COUNT(*) FROM journal_entries WHERE source_doc_type = 'INS'"));
+
+            // Same key, different amount: a conflict, never a posting.
+            await Assert.ThrowsAsync<InvalidOperationException>(() =>
+                service.CollectInstallmentAsync(Company, schedule[0].Id, 121m,
+                    new DateOnly(2026, 2, 1), "131", "tester", idempotencyKey: "collect-0001"));
+            Assert.Single(await service.ListInstallmentCollectionsAsync(Company, planId));
+        }
+        finally
+        {
+            cleanup();
+        }
+    }
+
+    [Fact]
+    public async Task Installment_ConcurrentCollects_OnlyOnePosts()
+    {
+        var (service, connectionString, cleanup) = await CreateAsync();
+        try
+        {
+            var planId = await service.CreateInstallmentAsync(Company, new InstallmentPlan
+            {
+                PartyCode = "501",
+                TotalAmount = 300m,
+                InstallmentCount = 1,
+                StartDate = new DateOnly(2026, 2, 1)
+            }, "tester");
+            var schedule = await service.ListScheduleAsync(Company, planId);
+
+            // Two terminals collect the full row at the same time with
+            // different keys: exactly one may post.
+            var other = new DefinitionService(
+                new DefinitionRepository("SQLite", connectionString));
+            var attempts = await Task.WhenAll(
+                AttemptAsync(() => service.CollectInstallmentAsync(
+                    Company, schedule[0].Id, 300m, new DateOnly(2026, 2, 1), "131", "tester",
+                    idempotencyKey: "terminal-a")),
+                AttemptAsync(() => other.CollectInstallmentAsync(
+                    Company, schedule[0].Id, 300m, new DateOnly(2026, 2, 1), "131", "tester",
+                    idempotencyKey: "terminal-b")));
+            Assert.Equal(1, attempts.Count(a => a is not null));
+            var row = Assert.Single(await service.ListScheduleAsync(Company, planId));
+            Assert.Equal(300m, row.PaidAmount);
+            Assert.Equal(ScheduleStatuses.Paid, row.Status);
+            Assert.Single(await service.ListInstallmentCollectionsAsync(Company, planId));
+            Assert.Equal(300m, await ScalarAsync(connectionString,
+                $"SELECT COALESCE(SUM(credit),0) FROM party_ledger WHERE company_id = '{Company}' AND doc_kind = 'INS'"));
+            Assert.Equal(1m, await ScalarAsync(connectionString,
+                "SELECT COUNT(*) FROM journal_entries WHERE source_doc_type = 'INS' AND status = 1"));
+        }
+        finally
+        {
+            cleanup();
+        }
+    }
+
+    [Fact]
+    public async Task Installment_AccountPlan_CollectsAgainstNamedGlAccount()
+    {
+        var (service, connectionString, cleanup) = await CreateAsync();
+        try
+        {
+            var planId = await service.CreateInstallmentAsync(Company, new InstallmentPlan
+            {
+                PartyType = InstallmentPartyTypes.Account,
+                PartyCode = "1201",
+                PartyName = "Receivables",
+                AccountCode = "1201",
+                TotalAmount = 250m,
+                InstallmentCount = 1,
+                StartDate = new DateOnly(2026, 2, 1)
+            }, "tester");
+            var schedule = await service.ListScheduleAsync(Company, planId);
+            var collected = await service.CollectInstallmentAsync(
+                Company, schedule[0].Id, 250m, new DateOnly(2026, 2, 1), "131", "tester");
+            Assert.Null(collected.PartyLedgerId);
+            // Dr cash 131 / Cr named account 1201, balanced.
+            Assert.Equal(250m, await ScalarAsync(connectionString, $"""
+                SELECT COALESCE(SUM(l.debit),0) FROM journal_entry_lines l
+                JOIN chart_of_accounts a ON a.account_id = l.account_id
+                WHERE l.journal_entry_id = '{collected.JournalEntryId:D}' AND a.account_code = '131'
+                """));
+            Assert.Equal(250m, await ScalarAsync(connectionString, $"""
+                SELECT COALESCE(SUM(l.credit),0) FROM journal_entry_lines l
+                JOIN chart_of_accounts a ON a.account_id = l.account_id
+                WHERE l.journal_entry_id = '{collected.JournalEntryId:D}' AND a.account_code = '1201'
+                """));
+        }
+        finally
+        {
+            cleanup();
+        }
+    }
+
+    [Fact]
+    public async Task Installment_Reversal_RestoresScheduleLedgerAndPlan()
+    {
+        var (service, connectionString, cleanup) = await CreateAsync();
+        try
+        {
+            // Open invoice the collection allocates against (FIFO,
+            // plan doc_ref first), so reversal must release it too.
+            await ExecAsync(connectionString, $"""
+                INSERT INTO sales_documents
+                    (doc_id, company_id, doc_kind, doc_no, doc_date, party_id,
+                     party_code, currency_code, exchange_rate, grand_total,
+                     paid_amount, status, is_deleted)
+                VALUES (9101, '{Company}', 'SAL', 'INV-910', '2026-01-20', 501,
+                        '501', 'KWD', 1, 900, 0, 'Posted', 0);
+                """);
+            var planId = await service.CreateInstallmentAsync(Company, new InstallmentPlan
+            {
+                PartyCode = "501",
+                DocRef = "INV-910",
+                TotalAmount = 900m,
+                InstallmentCount = 1,
+                StartDate = new DateOnly(2026, 2, 1)
+            }, "tester");
+            var schedule = await service.ListScheduleAsync(Company, planId);
+            var collected = await service.CollectInstallmentAsync(
+                Company, schedule[0].Id, 900m, new DateOnly(2026, 2, 1), "131", "tester");
+            Assert.Equal(900m, collected.AllocatedAmount);
+            Assert.Equal(900m, await ScalarAsync(connectionString,
+                "SELECT paid_amount FROM sales_documents WHERE doc_id = 9101"));
+            Assert.Equal(InstallmentStatuses.Completed,
+                Assert.Single(await service.ListInstallmentsAsync(Company, "501", null)).Status);
+
+            await service.ReverseInstallmentCollectionAsync(
+                Company, collected.CollectionId, new DateOnly(2026, 2, 5),
+                "Cheque returned unpaid", "tester");
+
+            var row = Assert.Single(await service.ListScheduleAsync(Company, planId));
+            Assert.Equal(0m, row.PaidAmount);
+            Assert.Equal(ScheduleStatuses.Due, row.Status);
+            Assert.Equal(InstallmentStatuses.Active,
+                Assert.Single(await service.ListInstallmentsAsync(Company, "501", null)).Status);
+            var collection = Assert.Single(
+                await service.ListInstallmentCollectionsAsync(Company, planId));
+            Assert.Equal("Reversed", collection.Status);
+            // Party ledger nets to zero and the invoice reopens.
+            Assert.Equal(0m, await ScalarAsync(connectionString,
+                $"SELECT COALESCE(SUM(debit),0) - COALESCE(SUM(credit),0) FROM party_ledger WHERE company_id = '{Company}' AND doc_kind = 'INS'"));
+            Assert.Equal(0m, await ScalarAsync(connectionString,
+                "SELECT paid_amount FROM sales_documents WHERE doc_id = 9101"));
+            // A second reversal of the same collection is refused.
+            await Assert.ThrowsAsync<InvalidOperationException>(() =>
+                service.ReverseInstallmentCollectionAsync(
+                    Company, collected.CollectionId, new DateOnly(2026, 2, 6),
+                    "Again", "tester"));
+        }
+        finally
+        {
+            cleanup();
+        }
+    }
+
+    [Fact]
+    public async Task Installment_PeriodLock_BlocksCollectAndReversal()
+    {
+        var (service, connectionString, cleanup) = await CreateAsync();
+        try
+        {
+            var planId = await service.CreateInstallmentAsync(Company, new InstallmentPlan
+            {
+                PartyCode = "501",
+                TotalAmount = 600m,
+                InstallmentCount = 2,
+                StartDate = new DateOnly(2026, 2, 1)
+            }, "tester");
+            var schedule = await service.ListScheduleAsync(Company, planId);
+            var collected = await service.CollectInstallmentAsync(
+                Company, schedule[0].Id, 300m, new DateOnly(2026, 2, 1), "131", "tester");
+
+            // Close February: collecting or reversing INTO it fails and
+            // posts nothing.
+            await ExecAsync(connectionString,
+                "UPDATE fiscal_periods SET status = 'CLOSED' WHERE period_name = '2026-02'");
+            await Assert.ThrowsAnyAsync<Exception>(() =>
+                service.CollectInstallmentAsync(Company, schedule[1].Id, 300m,
+                    new DateOnly(2026, 2, 10), "131", "tester"));
+            await Assert.ThrowsAnyAsync<Exception>(() =>
+                service.ReverseInstallmentCollectionAsync(
+                    Company, collected.CollectionId, new DateOnly(2026, 2, 10),
+                    "Late reversal", "tester"));
+            var rows = await service.ListScheduleAsync(Company, planId);
+            Assert.Equal(300m, rows[0].PaidAmount);
+            Assert.Equal(0m, rows[1].PaidAmount);
+            Assert.Single(await service.ListInstallmentCollectionsAsync(Company, planId));
+            Assert.Equal(300m, await ScalarAsync(connectionString,
+                $"SELECT COALESCE(SUM(credit),0) FROM party_ledger WHERE company_id = '{Company}' AND doc_kind = 'INS'"));
+
+            // March is open: the same work succeeds there.
+            await service.CollectInstallmentAsync(
+                Company, schedule[1].Id, 300m, new DateOnly(2026, 3, 1), "131", "tester");
+            Assert.Equal(InstallmentStatuses.Completed,
+                Assert.Single(await service.ListInstallmentsAsync(Company, "501", null)).Status);
+        }
+        finally
+        {
+            cleanup();
+        }
+    }
+
+    [Fact]
+    public async Task Installment_Edit_UncollectedPlanOnly()
+    {
+        var (service, _, cleanup) = await CreateAsync();
+        try
+        {
+            var planId = await service.CreateInstallmentAsync(Company, new InstallmentPlan
+            {
+                PartyCode = "501",
+                TotalAmount = 600m,
+                InstallmentCount = 2,
+                StartDate = new DateOnly(2026, 2, 1)
+            }, "tester");
+
+            // Edit before any collection: header + schedule replaced.
+            await service.UpdateInstallmentAsync(Company, new InstallmentPlan
+            {
+                Id = planId,
+                PartyCode = "501",
+                TotalAmount = 900m,
+                DownPayment = 100m,
+                InstallmentCount = 4,
+                AlertDaysBefore = 7,
+                StartDate = new DateOnly(2026, 3, 1)
+            }, "tester");
+            var stored = Assert.Single(await service.ListInstallmentsAsync(Company, "501", null));
+            Assert.Equal(900m, stored.TotalAmount);
+            Assert.Equal(7, stored.AlertDaysBefore);
+            var schedule = await service.ListScheduleAsync(Company, planId);
+            Assert.Equal(4, schedule.Count);
+            Assert.Equal(800m, schedule.Sum(r => r.Amount));
+
+            // After a collection the plan is frozen accounting history.
+            await service.CollectInstallmentAsync(
+                Company, schedule[0].Id, 200m, new DateOnly(2026, 3, 1), "131", "tester");
+            await Assert.ThrowsAsync<InvalidOperationException>(() =>
+                service.UpdateInstallmentAsync(Company, new InstallmentPlan
+                {
+                    Id = planId,
+                    PartyCode = "501",
+                    TotalAmount = 1000m,
+                    InstallmentCount = 4,
+                    StartDate = new DateOnly(2026, 3, 1)
+                }, "tester"));
+            Assert.Equal(900m,
+                Assert.Single(await service.ListInstallmentsAsync(Company, "501", null)).TotalAmount);
+        }
+        finally
+        {
+            cleanup();
+        }
+    }
+
+    private static async Task<InstallmentCollectionResult?> AttemptAsync(
+        Func<Task<InstallmentCollectionResult>> attempt)
+    {
+        try
+        {
+            return await attempt();
+        }
+        catch (Exception)
+        {
+            return null;
+        }
+    }
+
+    private static async Task ExecAsync(string connectionString, string sql)
+    {
+        await using var connection = new SqliteConnection(connectionString);
+        await connection.OpenAsync();
+        await using var command = connection.CreateCommand();
+        command.CommandText = sql;
+        await command.ExecuteNonQueryAsync();
+    }
+
+    private static async Task<decimal> ScalarAsync(string connectionString, string sql)
+    {
+        await using var connection = new SqliteConnection(connectionString);
+        await connection.OpenAsync();
+        await using var command = connection.CreateCommand();
+        command.CommandText = sql;
+        var value = await command.ExecuteScalarAsync();
+        return value is null or DBNull
+            ? 0m
+            : Convert.ToDecimal(value, System.Globalization.CultureInfo.InvariantCulture);
+    }
+
     // ----------------------------------------------------------------- loyalty
 
     [Fact]

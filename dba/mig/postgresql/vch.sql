@@ -903,3 +903,15 @@ UPDATE payment_methods SET name_ar = 'ماستركارد' WHERE company_id = '' 
 UPDATE payment_methods SET name_ar = 'مدى' WHERE company_id = '' AND code = 'MADA' AND (name_ar IS NULL OR name_ar = '');
 UPDATE payment_methods SET name_ar = 'أمريكان إكسبريس' WHERE company_id = '' AND code = 'AMEX' AND (name_ar IS NULL OR name_ar = '');
 UPDATE payment_methods SET name_ar = 'آجل على الحساب' WHERE company_id = '' AND code = 'CREDIT' AND (name_ar IS NULL OR name_ar = '');
+-- @shoutech-migration 214_installment_collection_idempotency.sql F842AE5AF1F5096A3BAFB32BAFC22FA6D378A51E120A7BD0543AA3F5C1588856 33D42B4CEB8326C1E60E9263525C8E81593BF1B555565E06095D817E94014DE5 33D42B4CEB8326C1E60E9263525C8E81593BF1B555565E06095D817E94014DE5 33D42B4CEB8326C1E60E9263525C8E81593BF1B555565E06095D817E94014DE5
+-- 214 - Issue 37: installment collection duplicate guard. Every
+-- collection may carry a caller idempotency key; at most one
+-- collection per company may post under a key, so a double click,
+-- a retry after a lost response, or two terminals racing the same
+-- payment can never double-post GL / party-ledger money. NULL keys
+-- (legacy rows, keyless callers) stay unrestricted.
+ALTER TABLE installment_collections ADD COLUMN IF NOT EXISTS idempotency_key TEXT;
+
+CREATE UNIQUE INDEX IF NOT EXISTS ux_installment_collections_idempotency
+    ON installment_collections(company_id, idempotency_key)
+    WHERE idempotency_key IS NOT NULL;

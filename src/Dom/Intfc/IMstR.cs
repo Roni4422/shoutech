@@ -121,6 +121,10 @@ public interface IDefinitionRepository
     Task<IReadOnlyList<InstallmentPlan>> ListInstallmentsAsync(string companyId, string? partyCode, string? status, CancellationToken cancellationToken = default);
     Task<IReadOnlyList<InstallmentScheduleRow>> ListScheduleAsync(string companyId, string installmentId, CancellationToken cancellationToken = default);
     Task SoftDeleteInstallmentAsync(string companyId, string installmentId, string actor, CancellationToken cancellationToken = default);
+    /// <summary>Replaces an uncollected plan's header and schedule in
+    /// one transaction. A plan with collections cannot be edited;
+    /// reverse the collections first (same guard as delete).</summary>
+    Task UpdateInstallmentAsync(string companyId, InstallmentPlan plan, IReadOnlyList<InstallmentScheduleRow> schedule, string actor, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Records a collection against one schedule row in ONE transaction:
@@ -130,7 +134,7 @@ public interface IDefinitionRepository
     /// customer's open invoices, and the installment_collections row
     /// (migration 196). Plan amounts are company base currency.
     /// </summary>
-    Task<InstallmentCollectionResult> CollectInstallmentAsync(string companyId, string scheduleId, decimal amount, DateOnly paidDate, string cashAccountCode, string actor, CancellationToken cancellationToken = default);
+    Task<InstallmentCollectionResult> CollectInstallmentAsync(string companyId, string scheduleId, decimal amount, DateOnly paidDate, string cashAccountCode, string actor, string? idempotencyKey = null, CancellationToken cancellationToken = default);
 
     /// <summary>Collections recorded against one plan, newest first.</summary>
     Task<IReadOnlyList<InstallmentCollection>> ListInstallmentCollectionsAsync(string companyId, string installmentId, CancellationToken cancellationToken = default);
