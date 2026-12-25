@@ -1,12 +1,12 @@
 {
   "schema_version": 3,
-  "generated_from_commit": "8ddf37b0ec28536e65f018f672a90f92fc8e5a98",
+  "generated_from_commit": "9a9d43a182bd2e7704c513005fe0dcc8ac77031b",
   "analyzer": "Roslyn C# semantic symbol binding, WPF XAML class/resource/source references, and local C/C\u002B\u002B include resolution",
   "scope": {
-    "csharp_files": 604,
+    "csharp_files": 605,
     "xaml_files": 30,
     "native_files": 25,
-    "resolved_symbol_nodes": 779836,
+    "resolved_symbol_nodes": 780152,
     "csharp_files_included": "All tracked C# source files across the repository, including app/, src/, tests/, tools/, svc/, dev/ and root entry points. Historical archive snapshots and generated build output are excluded.",
     "limitation": "Best-effort cross-project Roslyn binding plus local C/C\u002B\u002B include resolution. Unresolved external/package/WPF symbols, project-specific build constants, conditional includes and compiler include paths may prevent some bindings. Reflection, runtime DI registration, generated code, dynamic resource keys and runtime-composed paths may be absent."
   },
@@ -2455,6 +2455,7 @@
       "app/SvcApp/PrnPg.cs",
       "app/SvcApp/VisuId.cs",
       "app/SvcApp/WarnGate.cs",
+      "app/SvcApp/WinAct.cs",
       "app/SvcApp/WinPref.cs",
       "app/UsrPref.cs",
       "app/Views/AppState.cs",
@@ -8715,6 +8716,7 @@
       "app/Views/DocSearchWin.cs",
       "app/Views/GrpMgW.cs",
       "app/Views/InvoiceWin.cs",
+      "app/Views/JrnWin.cs",
       "app/Views/MtDrW.xaml.cs",
       "app/Views/MWin.xaml.cs",
       "app/Views/OrdWin.cs",
@@ -13943,17 +13945,32 @@
       {
         "source_file": "app/SvcApp/AppHost.cs",
         "registration_method": "AddKeyedTransient",
-        "service_type": "ShouTech.App.Views.CshWin",
-        "implementation_type": "ShouTech.App.Views.CshWin",
-        "service_file": "app/Views/CshWin.cs",
+        "service_type": "ShouTech.App.Views.JrnWin",
+        "implementation_type": "ShouTech.App.Views.JrnWin",
+        "service_file": "app/Views/JrnWin.cs",
         "service_files": [
-          "app/Views/CshWin.cs"
+          "app/Views/JrnWin.cs"
         ],
-        "implementation_file": "app/Views/CshWin.cs",
+        "implementation_file": "app/Views/JrnWin.cs",
         "implementation_files": [
-          "app/Views/CshWin.cs"
+          "app/Views/JrnWin.cs"
         ],
         "line": 318
+      },
+      {
+        "source_file": "app/SvcApp/AppHost.cs",
+        "registration_method": "AddKeyedTransient",
+        "service_type": "ShouTech.App.Views.JrnWin",
+        "implementation_type": "ShouTech.App.Views.JrnWin",
+        "service_file": "app/Views/JrnWin.cs",
+        "service_files": [
+          "app/Views/JrnWin.cs"
+        ],
+        "implementation_file": "app/Views/JrnWin.cs",
+        "implementation_files": [
+          "app/Views/JrnWin.cs"
+        ],
+        "line": 321
       },
       {
         "source_file": "app/SvcApp/AppHost.cs",
@@ -13968,7 +13985,22 @@
         "implementation_files": [
           "app/Views/CshWin.cs"
         ],
-        "line": 321
+        "line": 324
+      },
+      {
+        "source_file": "app/SvcApp/AppHost.cs",
+        "registration_method": "AddKeyedTransient",
+        "service_type": "ShouTech.App.Views.CshWin",
+        "implementation_type": "ShouTech.App.Views.CshWin",
+        "service_file": "app/Views/CshWin.cs",
+        "service_files": [
+          "app/Views/CshWin.cs"
+        ],
+        "implementation_file": "app/Views/CshWin.cs",
+        "implementation_files": [
+          "app/Views/CshWin.cs"
+        ],
+        "line": 327
       },
       {
         "source_file": "svc/Program.cs",
@@ -14007,7 +14039,7 @@
             ]
           }
         ],
-        "line": 381
+        "line": 387
       },
       {
         "slot": "Quality",
@@ -14029,7 +14061,7 @@
             ]
           }
         ],
-        "line": 382
+        "line": 388
       },
       {
         "slot": "Crm",
@@ -14051,7 +14083,7 @@
             ]
           }
         ],
-        "line": 383
+        "line": 389
       },
       {
         "slot": "Warranties",
@@ -14066,7 +14098,7 @@
             ]
           }
         ],
-        "line": 384
+        "line": 390
       },
       {
         "slot": "Commissions",
@@ -14088,7 +14120,7 @@
             ]
           }
         ],
-        "line": 385
+        "line": 391
       },
       {
         "slot": "Contracts",
@@ -14110,7 +14142,7 @@
             ]
           }
         ],
-        "line": 386
+        "line": 392
       },
       {
         "slot": "Recurring",
@@ -14146,7 +14178,7 @@
             ]
           }
         ],
-        "line": 387
+        "line": 393
       },
       {
         "slot": "Hr",
@@ -14168,7 +14200,7 @@
             ]
           }
         ],
-        "line": 388
+        "line": 394
       },
       {
         "slot": "Pos",
@@ -14190,7 +14222,7 @@
             ]
           }
         ],
-        "line": 389
+        "line": 395
       },
       {
         "slot": "Projects",
@@ -14212,7 +14244,7 @@
             ]
           }
         ],
-        "line": 390
+        "line": 396
       },
       {
         "slot": "Assets",
@@ -14234,7 +14266,7 @@
             ]
           }
         ],
-        "line": 391
+        "line": 397
       },
       {
         "slot": "Reconciliation",
@@ -14256,7 +14288,7 @@
             ]
           }
         ],
-        "line": 392
+        "line": 398
       },
       {
         "slot": "MasterCards",
@@ -14278,7 +14310,7 @@
             ]
           }
         ],
-        "line": 393
+        "line": 399
       },
       {
         "slot": "Cheques",
@@ -14300,7 +14332,7 @@
             ]
           }
         ],
-        "line": 394
+        "line": 400
       },
       {
         "slot": "Manufacturing",
@@ -14322,7 +14354,7 @@
             ]
           }
         ],
-        "line": 395
+        "line": 401
       },
       {
         "slot": "Boms",
@@ -14344,7 +14376,7 @@
             ]
           }
         ],
-        "line": 396
+        "line": 402
       },
       {
         "slot": "MfgOps",
@@ -14366,7 +14398,7 @@
             ]
           }
         ],
-        "line": 397
+        "line": 403
       },
       {
         "slot": "Planning",
@@ -14388,7 +14420,7 @@
             ]
           }
         ],
-        "line": 398
+        "line": 404
       },
       {
         "slot": "PurchaseRequisitions",
@@ -14410,7 +14442,7 @@
             ]
           }
         ],
-        "line": 400
+        "line": 406
       },
       {
         "slot": "Definitions",
@@ -14432,7 +14464,7 @@
             ]
           }
         ],
-        "line": 401
+        "line": 407
       },
       {
         "slot": "Operations",
@@ -14461,7 +14493,7 @@
             ]
           }
         ],
-        "line": 402
+        "line": 408
       },
       {
         "slot": "License",
@@ -14476,7 +14508,7 @@
             ]
           }
         ],
-        "line": 438
+        "line": 444
       },
       {
         "slot": "Audit",
@@ -14491,7 +14523,7 @@
             ]
           }
         ],
-        "line": 449
+        "line": 455
       },
       {
         "slot": "PurchaseAttachments",
@@ -14513,7 +14545,7 @@
             ]
           }
         ],
-        "line": 453
+        "line": 459
       },
       {
         "slot": "PurchaseMatch",
@@ -14535,7 +14567,7 @@
             ]
           }
         ],
-        "line": 454
+        "line": 460
       },
       {
         "slot": "PurchaseLandedCosts",
@@ -14557,7 +14589,7 @@
             ]
           }
         ],
-        "line": 458
+        "line": 464
       },
       {
         "slot": "Budgets",
@@ -14579,7 +14611,7 @@
             ]
           }
         ],
-        "line": 531
+        "line": 537
       },
       {
         "slot": "Quality",
@@ -14601,7 +14633,7 @@
             ]
           }
         ],
-        "line": 532
+        "line": 538
       },
       {
         "slot": "Crm",
@@ -14623,7 +14655,7 @@
             ]
           }
         ],
-        "line": 533
+        "line": 539
       },
       {
         "slot": "Warranties",
@@ -14638,7 +14670,7 @@
             ]
           }
         ],
-        "line": 534
+        "line": 540
       },
       {
         "slot": "Commissions",
@@ -14660,7 +14692,7 @@
             ]
           }
         ],
-        "line": 535
+        "line": 541
       },
       {
         "slot": "Contracts",
@@ -14682,7 +14714,7 @@
             ]
           }
         ],
-        "line": 536
+        "line": 542
       },
       {
         "slot": "Recurring",
@@ -14718,7 +14750,7 @@
             ]
           }
         ],
-        "line": 537
+        "line": 543
       },
       {
         "slot": "Hr",
@@ -14740,7 +14772,7 @@
             ]
           }
         ],
-        "line": 538
+        "line": 544
       },
       {
         "slot": "Pos",
@@ -14762,7 +14794,7 @@
             ]
           }
         ],
-        "line": 539
+        "line": 545
       },
       {
         "slot": "Projects",
@@ -14784,7 +14816,7 @@
             ]
           }
         ],
-        "line": 540
+        "line": 546
       },
       {
         "slot": "Assets",
@@ -14806,7 +14838,7 @@
             ]
           }
         ],
-        "line": 541
+        "line": 547
       },
       {
         "slot": "Reconciliation",
@@ -14828,7 +14860,7 @@
             ]
           }
         ],
-        "line": 542
+        "line": 548
       },
       {
         "slot": "Manufacturing",
@@ -14850,7 +14882,7 @@
             ]
           }
         ],
-        "line": 543
+        "line": 549
       },
       {
         "slot": "Boms",
@@ -14872,7 +14904,7 @@
             ]
           }
         ],
-        "line": 544
+        "line": 550
       },
       {
         "slot": "MfgOps",
@@ -14894,7 +14926,7 @@
             ]
           }
         ],
-        "line": 545
+        "line": 551
       },
       {
         "slot": "Planning",
@@ -14916,7 +14948,7 @@
             ]
           }
         ],
-        "line": 546
+        "line": 552
       },
       {
         "slot": "PurchaseRequisitions",
@@ -14938,7 +14970,7 @@
             ]
           }
         ],
-        "line": 548
+        "line": 554
       },
       {
         "slot": "PurchaseAttachments",
@@ -14960,7 +14992,7 @@
             ]
           }
         ],
-        "line": 549
+        "line": 555
       },
       {
         "slot": "PurchaseMatch",
@@ -14982,7 +15014,7 @@
             ]
           }
         ],
-        "line": 550
+        "line": 556
       },
       {
         "slot": "PurchaseLandedCosts",
@@ -15004,7 +15036,7 @@
             ]
           }
         ],
-        "line": 554
+        "line": 560
       },
       {
         "slot": "JournalStore",
@@ -15020,7 +15052,7 @@
             ]
           }
         ],
-        "line": 748
+        "line": 754
       }
     ],
     "note": "Generic Microsoft.Extensions.DependencyInjection registrations are semantically bound. AppHost construction slots are inferred from direct object creation inside assignments; factories, reflection and registrations outside scanned C# scope may be absent."
