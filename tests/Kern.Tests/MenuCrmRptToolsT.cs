@@ -56,7 +56,7 @@ public sealed class MenuCrmRptToolsT
             .Distinct()
             .ToList();
 
-        Assert.Equal(80, keys.Count);
+        Assert.Equal(81, keys.Count);
         foreach (var key in keys)
             Assert.Contains($"\"{key}\"", dispatch);
     }

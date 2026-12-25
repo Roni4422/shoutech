@@ -110,3 +110,34 @@ Exit code `0` means the read-only preflight passed; `4` means blockers were foun
 
 **Implementation status:** the standalone `StDbConv` project now provides a read-only preflight CLI with its own `DbConv` inspection service, compiled only into the external tool. CI creates a fully migrated temporary SQLite source and checks it against a fully migrated PostgreSQL target. This validates provider-specific migration ledgers and basic integrity only. The neutral transfer package, complete table/column mapping, resumable data copy, identity preservation, row digests, business reconciliation, reverse conversion, and cutover wizard are not implemented or certified. Do not advertise one-click provider conversion until all acceptance gates above pass.
 
+
+## Issue 38 acceptance ledger (2026-12-25, migration 213)
+
+Benchmark pattern followed: Microsoft Dynamics/SQL Server (immutable applied
+migrations, checksum refusal, per-migration transaction, backup before
+upgrade), ERPNext/Odoo (forward-only patches, idempotent rerun, fresh and
+upgrade paths both tested), Al-Ameen-class local ERPs (offline SQLite company
+file, restore validated before destructive work). ShouTech keeps its own
+bundle/checksum design; no benchmark schema or text is copied.
+
+Verified at dev head with migration `213_messaging.sql` on both providers
+(SQLite 209 migrations, PostgreSQL 212; early IDs are provider-specific by
+design, IDs match from the shared chain onward):
+
+- `bundle_migrations.py verify` and checksum manifest audit: 421 migrations OK.
+- Fresh SQLite: full chain applies to 213; rerun is a no-op (all SKIP);
+  integrity_check ok, 0 FK violations, 284 tables / 673 indexes / 12 triggers.
+- Upgrade: populated pre-213 SQLite copy (208 migrations, queued outbound
+  message sentinel) applies only 213; sentinel row, FK integrity preserved.
+- Checksum tamper on an applied migration: migrator refuses, exit 3.
+- SQLite backup/restore: online backup copy restores with integrity ok,
+  209 migrations, 0 FK violations.
+- PostgreSQL fresh chain, conversion preflight and provider tests run in the
+  Database Parity Check CI (PostgreSQL 15 service); a cancelled leg is not a
+  pass and must be rerun.
+
+Named gaps, not proven here: PostgreSQL backup/restore drill on a real
+company database, full SQLite-to-PostgreSQL data conversion cutover (only
+read-only preflight plus earlier single-transaction proof), index/trigger/
+check/default/sequence parity in preflight, and clean-Windows install,
+upgrade and restore on Man's machine (ground truth).
