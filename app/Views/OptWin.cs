@@ -13,6 +13,7 @@ using ShouTech.App.Configuration;
 using ShouTech.App.Reporting.Invoices;
 using ShouTech.App.Services;
 using ShouTech.Domain;
+using ShouTech.Infra;
 
 namespace ShouTech.App.Views;
 
@@ -1486,7 +1487,7 @@ public sealed class OptWin : BaseWin
         _numRows.Clear();
         try
         {
-            foreach (var row in SeqSvc.LoadSeries())
+            foreach (var row in AppHost.Numbering?.LoadSeries(AppState.CurrentCompanyCode ?? string.Empty) ?? new List<SeqSvc.SeriesRow>())
                 _numRows.Add(new NumRowVm
                 {
                     Key = row.Key,
@@ -1509,9 +1510,12 @@ public sealed class OptWin : BaseWin
         try
         {
             var actor = AppState.CurrentUser?.Username ?? "anonymous";
-            SeqSvc.SaveSeries(
+            var numbering = AppHost.Numbering
+                ?? throw new AppError(ErrorCodes.NumberingAllocationFailed,
+                    "A company database must be connected before saving numbering configuration.");
+            numbering.SaveSeries(
                 _numRows.Select(r => new SeqSvc.SeriesRow(r.Key, string.Empty, r.Prefix, 1, false, r.StartValue, r.CurrentValue)),
-                actor);
+                actor, AppState.CurrentCompanyCode ?? string.Empty);
             return true;
         }
         catch (AppError ex)

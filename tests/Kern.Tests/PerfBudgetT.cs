@@ -71,6 +71,12 @@ public sealed class PerfBudgetT
     // parallel batches without raising this budget; +2 migration 207
     // sources (SQLite+PG, fixed-asset accounts/schedule, Man
     // 2026-12-25). Budget = actual count, no headroom.
+    // 2026-12-25 architecture/file-budget stage: count had reached
+    // 1103 tracked (over this cap) from parallel batches; family
+    // consolidation (domain entities, application services,
+    // repository contracts, licence/lookup helpers) and moving
+    // SeqSvc into Infra removed 39 files without raising the
+    // cap. Consolidate first before adding new files.
     private const int MaxTrackedFiles = 1070;
     private const int MaxXamlFiles = 30;
     private const int MaxAppCsFiles = 335;

@@ -194,12 +194,13 @@ var emp2 = await hrRepo.NextEmployeeCodeAsync(CompanyCode);
 Check("K1 employee code preview is stable and non-consuming",
     emp1 == "EMP-1" && emp2 == "EMP-1", $"{emp1} / {emp2}");
 
-var seriesRows = SeqSvc.LoadSeries();
+var seqSvc = new SeqSvc("SQLite", cs);
+var seriesRows = seqSvc.LoadSeries(CompanyCode);
 Check("L1 SeqSvc lists the series catalog with counters",
     seriesRows.Count >= 20 && seriesRows.Any(r => r.Key == "JV" && r.CurrentValue == 2),
     $"rows={seriesRows.Count}");
 var jvRow = seriesRows.First(r => r.Key == "JV");
-SeqSvc.SaveSeries(new[] { jvRow with { Prefix = "JX", Padding = 3, StartValue = 50 } }, Actor);
+seqSvc.SaveSeries(new[] { jvRow with { Prefix = "JX", Padding = 3, StartValue = 50 } }, Actor, CompanyCode);
 var jx = journalRepo.NextDocumentNumber(CompanyCode, "JV", DateOnly.FromDateTime(DateTime.Today));
 Check("L2 saved OptWin config drives the next unpadded allocation (prefix/start)",
     jx == "JX-50", jx);

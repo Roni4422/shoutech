@@ -137,7 +137,7 @@ The public C# type names inside these files remain unchanged to preserve source 
 - `app/Views/SupQuoteCmpWin.cs` — supplier quotation comparison window
 - `app/Views/SupQuoteEntryWin.cs` — supplier quotation entry window
 - `src/Dom/Entities/PurReqWf.cs` — purchase requisition workflow entity
-- `src/Dom/Interfaces/IReconRepo.cs` — reconciliation repository contract
+- `src/Dom/Intfc/IRepos.cs` — HR, CRM and reconciliation/journal/cheque/budget repository contracts (formerly IHrR/ICrmR/IReconRepo.cs, consolidated 2026-12-25)
 - `app/BoolVisConv.cs` — Boolean-to-visibility WPF converter
 - `src/Infra/JrnRepo.CashDay.cs` — journal repository cash-day query implementation
 
@@ -306,7 +306,7 @@ Only physical test file paths were shortened; test classes and test method names
 - `src/Infra/MstCdR.cs` — Master-card repository; public type names and contracts remain unchanged.
 - `src/Infra/OpsRp.cs` — Operations repository; public type names and contracts remain unchanged.
 - `src/Infra/StkVlE.cs` — Stock valuation engine; public type names and contracts remain unchanged.
-- `src/App/Services/RecSv.cs` — Reconciliation application service; public type names and contracts remain unchanged.
+- `src/App/SvcApp/FinSv.cs` — Finance application services (journal, budgets, reconciliation; formerly JrnSv/BudSv/RecSv.cs, consolidated 2026-12-25); declarations, public names and behavior are unchanged.
 - `src/Dom/Interfaces/IMstR.cs` — Master-card repository interface; public type names and contracts remain unchanged.
 - `src/Dom/Interfaces/IOpsR.cs` — Operations repository interface; public type names and contracts remain unchanged.
 - `svc/OutMWr.cs` — Outbound message worker; public type names and contracts remain unchanged.
@@ -331,24 +331,17 @@ Only physical test file paths were shortened; test classes and test method names
 - `app/SvcApp/DsgFlS.cs` — Design-file service; declarations, public names and behavior are unchanged.
 - `app/SvcApp/PtyLgS.cs` — Party ledger service; declarations, public names and behavior are unchanged.
 - `app/SvcApp/RcyBnS.cs` — Recycle-bin service; declarations, public names and behavior are unchanged.
-- `src/App/SvcApp/BudSv.cs` — Budget application service; declarations, public names and behavior are unchanged.
 - `src/App/SvcApp/ChqSv.cs` — Cheque application service; declarations, public names and behavior are unchanged.
-- `src/App/SvcApp/CtrSv.cs` — Contract application service; declarations, public names and behavior are unchanged.
+- `src/App/SvcApp/PrjCtr.cs` — Project and contract application services (formerly PrjSv/CtrSv.cs, consolidated 2026-12-25); declarations, public names and behavior are unchanged.
 - `src/App/SvcApp/DefSv.cs` — Definition application service; declarations, public names and behavior are unchanged.
-- `src/App/SvcApp/JrnSv.cs` — Journal application service; declarations, public names and behavior are unchanged.
 - `src/App/SvcApp/MstCdS.cs` — Master-card application service; declarations, public names and behavior are unchanged.
-- `src/App/SvcApp/MfgOpS.cs` — Manufacturing operations service; declarations, public names and behavior are unchanged.
-- `src/App/SvcApp/MfgOdS.cs` — Manufacturing order service; declarations, public names and behavior are unchanged.
+- `src/App/SvcApp/MfgSv.cs` — Manufacturing application services (BOM, operations, orders, planning, quality; formerly BomService/MfgOpS/MfgOdS/PlnSv/QltSv.cs, consolidated 2026-12-25); declarations, public names and behavior are unchanged.
 - `src/App/SvcApp/OpsSv.cs` — Operations application service; declarations, public names and behavior are unchanged.
-- `src/App/SvcApp/PlnSv.cs` — Planning application service; declarations, public names and behavior are unchanged.
-- `src/App/SvcApp/PrjSv.cs` — Project application service; declarations, public names and behavior are unchanged.
-- `src/App/SvcApp/QltSv.cs` — Quality application service; declarations, public names and behavior are unchanged.
 - `src/App/SvcApp/SalChS.cs` — Sales-chain application service; declarations, public names and behavior are unchanged.
 - `src/Dom/Entty/ComDoc.cs` — Commercial document domain models; declarations, public names and behavior are unchanged.
 - `src/Dom/Entty/NavMod.cs` — Navigation domain models; declarations, public names and behavior are unchanged.
-- `src/Dom/Entty/PurLdC.cs` — Purchase landed-cost domain model; declarations, public names and behavior are unchanged.
-- `src/Dom/Entty/PurMtP.cs` — Purchase match-policy domain model; declarations, public names and behavior are unchanged.
-- `src/Dom/Entty/Recon.cs` — Reconciliation domain models; declarations, public names and behavior are unchanged.
+- `src/Dom/Entty/Pur.cs` — Purchasing domain models (requisition workflow, match policy, landed cost; formerly PurReqWf/PurMtP/PurLdC.cs, consolidated 2026-12-25); declarations, public names and behavior are unchanged.
+- `src/Dom/Entty/Fin.cs` — Finance domain models (budgets, cheques, reconciliation, GL posting, fixed assets; consolidated 2026-12-25); declarations, public names and behavior are unchanged.
 - `src/Infra/AstRp.cs` — Asset repository; declarations, public names and behavior are unchanged.
 - `src/Infra/BomRp.cs` — Bill-of-items repository; declarations, public names and behavior are unchanged.
 - `src/Infra/BudRp.cs` — Budget repository; declarations, public names and behavior are unchanged.
@@ -356,9 +349,8 @@ Only physical test file paths were shortened; test classes and test method names
 - `src/Infra/ComRp.cs` — Commercial repository; declarations, public names and behavior are unchanged.
 - `src/Infra/CtrRp.cs` — Contract repository; declarations, public names and behavior are unchanged.
 - `src/Infra/CrmRp.cs` — CRM repository; declarations, public names and behavior are unchanged.
-- `src/Infra/DbHlth.cs` — Database health checks; declarations, public names and behavior are unchanged.
+- `src/Infra/DbChk.cs` — Database health and readiness checks (DbHlth.cs consolidated in 2026-12-25); declarations, public names and behavior are unchanged.
 - `src/Infra/JrnRp.cs` — Journal repository; declarations, public names and behavior are unchanged.
-- `src/Infra/JrnCsD.cs` — Journal cash-day partial implementation; declarations, public names and behavior are unchanged.
 - `src/Infra/LdCAl.cs` — Landed-cost allocator; declarations, public names and behavior are unchanged.
 - `src/Infra/MfgOpR.cs` — Manufacturing operations repository; declarations, public names and behavior are unchanged.
 - `src/Infra/MfgOdR.cs` — Manufacturing order repository; declarations, public names and behavior are unchanged.
@@ -383,8 +375,6 @@ Only physical test file paths were shortened; test classes and test method names
 - `app/Rptng/RptDVM.cs` — Report designer view model; class/type names and behavior remain unchanged.
 - `app/VwMdl/RbnVM.cs` — Ribbon tab view model; class/type names and behavior remain unchanged.
 - `app/SvcApp/DtExS.cs` — Data export service; class/type names and behavior remain unchanged.
-- `src/Dom/Intfc/ICrmR.cs` — CRM repository interface; class/type names and behavior remain unchanged.
-- `src/Dom/Intfc/IHrR.cs` — HR repository interface; class/type names and behavior remain unchanged.
 - `src/Infra/AccStR.cs` — Accounting structure repository; class/type names and behavior remain unchanged.
 - `svc/WebSig.cs` — Webhook signature verifier; class/type names and behavior remain unchanged.
 - `app/Views/CalcW.cs` — Calculator window; class/type names and behavior remain unchanged.
