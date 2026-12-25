@@ -92,7 +92,9 @@ internal static class GridSrchCell
                 return true;
             }
         };
-        InvalidHandlers[grid] = onInvalid;
+        InvalidHandlers.Remove(grid);
+        if (onInvalid is not null)
+            InvalidHandlers.Add(grid, onInvalid);
     }
 
     private static readonly ConditionalWeakTable<DataGrid, Action?>
