@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "6512fbe7258430a17a94e9f14e562847f2f2923d",
+  "generated_from_commit": "369f2571a6582245bbab5703ba8f6405da31f72e",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -565,40 +565,40 @@
     },
     {
       "path": "app/Resources/Lang/Ar.json",
-      "bytes": 432653,
+      "bytes": 432656,
       "lines": 7815,
-      "sha256": "51e71272d19d114c4cdd0c27ada729b5be980eebc54db0b64e7ca2bb97d45a12",
-      "git_blob": "127dff65f8468edf197dc9dc1e2a3586f55c0f11",
+      "sha256": "24511c74e5a94ee4fc06f75f37e5059f5c7e2fa149dca43624a13d38e6eb1836",
+      "git_blob": "08c837d517e478ca435f87ecd6a7e6a30237ccc0",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
     },
     {
       "path": "app/Resources/Lang/En.json",
-      "bytes": 324743,
+      "bytes": 324737,
       "lines": 7674,
-      "sha256": "3348569e011837f4215fb34cc7d8c8b152082bfdbce09b8da0beab7f7e442fc3",
-      "git_blob": "144e8d39e83efe4e3f47951461d612131e9b47b1",
+      "sha256": "da5d6aa6b840cdb99cf202d8e489aa3d05765095b35b44d5671056ec142581a3",
+      "git_blob": "b947568953a589ad8fb7f5b70a2414eafdbcd147",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
     },
     {
       "path": "app/Resources/Lang/Fr.json",
-      "bytes": 361431,
+      "bytes": 361426,
       "lines": 7685,
-      "sha256": "f61e748ed7332097400efae0583612c954082ed21a56adebece2682106804d15",
-      "git_blob": "e6bb0b7a06d6502b60d96bd61fd16e1bac4ebbea",
+      "sha256": "00bee29d22509622b8dc0eac2008ae06d4520c5e1aca3d2d9486425a2ec7ba5d",
+      "git_blob": "6fb8532e1b454cc8185d80b4b102870aead59579",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
     },
     {
       "path": "app/Resources/Lang/Tr.json",
-      "bytes": 341287,
+      "bytes": 341282,
       "lines": 7685,
-      "sha256": "d7cc0070f7ea3347cb7f10b9439acc99a4e70b479def014563a439806bcedb73",
-      "git_blob": "f9500dc501b917d7e18c08d01f54048cb3071d61",
+      "sha256": "d21461a9bdeab40ce332365a18f2a4d2f66c0e735c74f8d11cf732a621027ef6",
+      "git_blob": "970bb885fb61beae662f8ea39be8b6bb1555d660",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
@@ -1345,10 +1345,10 @@
     },
     {
       "path": "app/SvcApp/RibbonNav.cs",
-      "bytes": 24215,
-      "lines": 377,
-      "sha256": "ed192c3e5327f55b17e1318ad88061d198acdf3ff9f275b1f8270c5a24c1d5c9",
-      "git_blob": "f1498ea099ca0fc9838d2ddd95386ce656297e09",
+      "bytes": 24129,
+      "lines": 376,
+      "sha256": "50e03685559087ddd127e5744173af30aaaa8cae88b2660897957742833731fc",
+      "git_blob": "77a8d7c7b9ddb8943bce591713d55808355ea33d",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Second-chance ribbon router (ribbon completion pass). MWin consults this after its named-button cases and before RptNav / the module fallback: every key listed here opens a real, data-backed window, so no ribbon button can fall through to t"
@@ -2375,10 +2375,10 @@
     },
     {
       "path": "app/Views/HelpWin.cs",
-      "bytes": 19186,
-      "lines": 407,
-      "sha256": "21029525ef444c111e0f06b5435b8a63c795f2bc3c91e9116997e902751dac62",
-      "git_blob": "27ca524278ad3f1051159f2992e864071c4426b8",
+      "bytes": 19140,
+      "lines": 406,
+      "sha256": "25c8774ef8b05ae0206ea486af4b27d7c3adb33f958aaeff7c764b1e2e13a841",
+      "git_blob": "ffe71919ead30d30f1cfed97338ccae2f7455510",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Help window: renders the shipped English user guide (docs/USER_GUIDE_EN.md, with docs/SHOUTECH_ERP_EN.md as a legacy fallback) as a readable FlowDocument. The section list navigates to headings. If neither manual is present in the deploymen"
@@ -2765,10 +2765,10 @@
     },
     {
       "path": "app/Views/MWin.xaml",
-      "bytes": 81905,
-      "lines": 961,
-      "sha256": "b2630ee6a5ec924a636c5e97b77c9b29d04b80b9df0339daf244c2cd0f59902b",
-      "git_blob": "d1564b6444d8f8001d0810afc247ede09a134de4",
+      "bytes": 81768,
+      "lines": 960,
+      "sha256": "1f356367e5b575cca71cd1551598495688cc74978a9fd1bd2524aff5f46c6cf8",
+      "git_blob": "53235c220296bf32d93bf2fbf33d09efe9dc992e",
       "role": "WPF UI or resource markup",
       "area": "WPF windows, pages and module views",
       "description": "WPF markup for ShouTech.App.Views.MWin"
@@ -3414,16 +3414,6 @@
       "description": "Captures one supplier response against every line of a posted RFQ. The response is posted only after validation by OrderService."
     },
     {
-      "path": "app/Views/TaxProgWin.cs",
-      "bytes": 19339,
-      "lines": 450,
-      "sha256": "f3f47891122f073a89d8ef6954c52d26f942bbc712fa5ffa9be4e1c01b366801",
-      "git_blob": "8bc7db1c899a673e33e7c9bfb176b24b0eb1fbd0",
-      "role": "C# source; inspect declarations and callers for semantic impact",
-      "area": "WPF windows, pages and module views",
-      "description": "Tax programs administration: named tax regimes (VAT, withholding, excise, other) grouping the company's tax codes, each with its own calculation basis, compounding order and GL accounts. Codes are maintained in Tax Configuration; this windo"
-    },
-    {
       "path": "app/Views/TaxReportWin.cs",
       "bytes": 9360,
       "lines": 205,
@@ -3435,20 +3425,20 @@
     },
     {
       "path": "app/Views/TaxSetupWin.cs",
-      "bytes": 29644,
-      "lines": 634,
-      "sha256": "cea40ef1e0f0188ec0ef5920817daac2f66ab8dbd09a9ee24004a352dd08db2a",
-      "git_blob": "bf49ec71548e7afbc71eb46418cb5fa3176e5092",
+      "bytes": 44145,
+      "lines": 944,
+      "sha256": "37040dd5b86d6dae78c3a4478e87cf9e8ea03992fa3a183df75c5d53a0cbb1f0",
+      "git_blob": "50323cdf34856c68f1919fb1616a734f58f4903d",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
-      "description": "Company tax administration: jurisdiction opt-in, effective-dated tax rules, recoverability, calculation mode, and GL account mapping. Posted documents retain their immutable tax snapshots."
+      "description": "Company tax administration in one window (Man, 2026-12-25: the separate Tax Programs window duplicated this one, as in Al-Ameen, Phenix, Odoo and ERPNext there is a single tax settings window): jurisdiction opt-in, effective-dated tax rules"
     },
     {
       "path": "app/Views/ToolsWin.cs",
-      "bytes": 40012,
+      "bytes": 40017,
       "lines": 879,
-      "sha256": "74893164a501ef3b6cc8ad22756ac5b33c2e5abbfecc18fa403df26ef64a31a2",
-      "git_blob": "b5202b0ec54b94e747891a97c002104d03e0d48b",
+      "sha256": "0176725dc56ecaac21c9b54f7471c9e8b799ee9b04aab5c858848672c9d3502c",
+      "git_blob": "e17887b75bfe9c57e9aeb8e676dc88222bc7b769",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Unified Tools window (TOOLS_WINDOW_STUDY): one home for the program's tools, in the program's own OptWin idiom (class rail + section bodies + bottom action bar). Two sections carry real content of their own — Overview (health/status derived"
@@ -5375,10 +5365,10 @@
     },
     {
       "path": "docs/FILE_DEPENDENCIES.json",
-      "bytes": 901817,
-      "lines": 20739,
-      "sha256": "a56f4534507c8fcdc7dbd013e362bc33f6a3a5d4b6386e791c26e4ba1e3789e3",
-      "git_blob": "b10d94cb89ac2c0fb38f20503ed404a48a1c4b6b",
+      "bytes": 902405,
+      "lines": 20751,
+      "sha256": "fa903966cd7e03deca1a30d43b8e418079ad4e65c9d7278fbd2460b580f12c8f",
+      "git_blob": "206a2f7e94a9b9bb84e4e1c31d7854d7d7b0bb6a",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -5387,28 +5377,28 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2664,
       "lines": 59,
-      "sha256": "223657302f277c50ecb45f2164d67b04821e2758cce6a8b5e5f69177d599a4c7",
-      "git_blob": "10a0614d6356127aec59e506d1963ed5b8e66474",
+      "sha256": "e540bb3fbe8e26d7bd491a0a957f368e9fd17375caf9791687ca2d12db8b0e09",
+      "git_blob": "8e2f36e31660d33e72662a4b3704c193a0267a41",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
     },
     {
       "path": "docs/FILE_INDEX.md",
-      "bytes": 311964,
+      "bytes": 311966,
       "lines": 1189,
-      "sha256": "dc2e0118c8de289286156f1f523be1f8d563e3c138aac6009da3d31edc09a375",
-      "git_blob": "fbecc61bd31874968e226895f266f74c0265e708",
+      "sha256": "0c2373b24729308a1d0b3a7daa7c514e94a32eb18608c7cade656fe37b4123e7",
+      "git_blob": "8715415d2cf3031ca6a0e550048837b3e81cc167",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
     },
     {
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
-      "bytes": 472467,
-      "lines": 15267,
-      "sha256": "3621ddf841e7c3b9fd642486aded0c6959d9e39745208d8168008aa500e5c7bb",
-      "git_blob": "ff3f2baffe50738a4aafffecf516b7264c06137f",
+      "bytes": 472735,
+      "lines": 15275,
+      "sha256": "6353332dba7a59dde7a38fda7a4e1c29e3fc10b3f9b7bc30bfcaf314f44466b5",
+      "git_blob": "f18776eeaa598556206863a2c7d3b8b4af1b5018",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -8815,10 +8805,10 @@
     },
     {
       "path": "tests/Kern.Tests/FinMenuT.cs",
-      "bytes": 10506,
-      "lines": 213,
-      "sha256": "1c6f2af93e93ce3d503a2dbdb40d93e35474a6b69888c0695c38e5af7a3e19d8",
-      "git_blob": "070f41a48bc9b0e453c22d165a71d68b885b67e8",
+      "bytes": 11645,
+      "lines": 236,
+      "sha256": "a447ad135aca0f1ea5a1b48d98bd208697cf26198bba144399d0f334b39fbe70",
+      "git_blob": "ac48378ea4936e32e241c6da934e4c2bb78edfd7",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Finance/Accounting + Banks/Cheques menu guards (owner audit 2026-12-16): every ribbon entry in the Accounts, Bonds and Banks tabs has a unique key and a real route, the finance windows carry a bottom Close action, report windows search on E"
@@ -11684,7 +11674,6 @@
       "app/Views/SupCmW.cs",
       "app/Views/SupportWin.cs",
       "app/Views/SupQtW.cs",
-      "app/Views/TaxProgWin.cs",
       "app/Views/TaxReportWin.cs",
       "app/Views/TaxSetupWin.cs",
       "app/Views/ToolsWin.cs",
@@ -12768,7 +12757,6 @@
       "app/Views/SupCmW.cs",
       "app/Views/SupportWin.cs",
       "app/Views/SupQtW.cs",
-      "app/Views/TaxProgWin.cs",
       "app/Views/TaxReportWin.cs",
       "app/Views/TaxSetupWin.cs",
       "app/Views/ToolsWin.cs",
@@ -13781,7 +13769,6 @@
       "app/Views/SupCmW.cs",
       "app/Views/SupportWin.cs",
       "app/Views/SupQtW.cs",
-      "app/Views/TaxProgWin.cs",
       "app/Views/TaxReportWin.cs",
       "app/Views/TaxSetupWin.cs",
       "app/Views/ToolsWin.cs",
@@ -14618,7 +14605,6 @@
       "app/Views/SupCmW.cs",
       "app/Views/SupportWin.cs",
       "app/Views/SupQtW.cs",
-      "app/Views/TaxProgWin.cs",
       "app/Views/TaxReportWin.cs",
       "app/Views/TaxSetupWin.cs",
       "app/Views/ToolsWin.cs",
@@ -14756,7 +14742,8 @@
       "app/SvcApp/RibbonNav.cs",
       "app/SvcApp/RptNav.cs",
       "app/Views/MWin.xaml",
-      "app/Views/MWin.xaml.cs"
+      "app/Views/MWin.xaml.cs",
+      "app/Views/ToolsWin.cs"
     ],
     "tests/Kern.Tests/GlPstT.cs": [
       "docs/FIX_PHASE_STEP1.md"
@@ -16888,12 +16875,6 @@
       "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "docs/new_look_coverage.tsv"
     ],
-    "app/Views/TaxProgWin.cs": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
-      "docs/FILE_SEMANTIC_DEPENDENCIES.json",
-      "docs/new_look_coverage.tsv"
-    ],
     "app/Views/TaxReportWin.cs": [
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md",
@@ -16910,7 +16891,8 @@
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json",
-      "docs/new_look_coverage.tsv"
+      "docs/new_look_coverage.tsv",
+      "tests/Kern.Tests/FinMenuT.cs"
     ],
     "app/Views/UnlW.cs": [
       "docs/FILE_ABBR.md",

@@ -1,6 +1,6 @@
 # File Impact Report
 
-Generated from commit: `6512fbe7258430a17a94e9f14e562847f2f2923d`
+Generated from commit: `369f2571a6582245bbab5703ba8f6405da31f72e`
 
 This report ranks files by the number of distinct tracked source files that reference them in the current best-effort semantic graph. A high count means a change may have a wider impact; it is not a measure of file quality or proof of runtime usage.
 
@@ -8,15 +8,15 @@ This report ranks files by the number of distinct tracked source files that refe
 
 | File | Direct dependents |
 |---|---:|
-| `src/Dom/ErrorCodes.cs` | 304 |
-| `app/SvcApp/AppHost.cs` | 236 |
+| `src/Dom/ErrorCodes.cs` | 303 |
+| `app/SvcApp/AppHost.cs` | 235 |
 | `src/Dom/AppError.cs` | 194 |
 | `src/Infra/GuardedDb.cs` | 179 |
-| `app/SvcApp/ErrorCatalog.cs` | 176 |
-| `app/SvcApp/Permissions.cs` | 150 |
-| `app/Views/BaseWin.cs` | 146 |
+| `app/SvcApp/ErrorCatalog.cs` | 175 |
+| `app/SvcApp/Permissions.cs` | 149 |
+| `app/Views/BaseWin.cs` | 145 |
 | `app/Views/AppState.cs` | 138 |
-| `app/Views/F2WinUi.cs` | 122 |
+| `app/Views/F2WinUi.cs` | 121 |
 | `app/AppConfig.cs` | 89 |
 | `app/SvcApp/VisuId.cs` | 89 |
 | `app/SvcApp/Auth.cs` | 77 |
@@ -54,6 +54,6 @@ See `project_graph`, `dependency_injection` and `window_catalog` in `FILE_SEMANT
 3. Search for reflection, dependency-injection registrations, resource keys, generated code and runtime-composed paths; these may not be represented.
 4. Build the affected projects and run their tests. Do not delete a file solely because this report shows no dependents.
 
-Scope: 599 C# files, 30 XAML files and 25 native C/C++ files; 5129 C# edges, 77 XAML edges and 52 native include edges.
+Scope: 598 C# files, 30 XAML files and 25 native C/C++ files; 5120 C# edges, 77 XAML edges and 52 native include edges.
 
 The graph is best-effort. Unresolved framework or cross-project symbols, conditional native includes, compiler include paths, reflection, runtime DI, generated code, dynamic resource keys and runtime-composed paths can be absent.

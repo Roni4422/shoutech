@@ -1,12 +1,12 @@
 {
   "schema_version": 3,
-  "generated_from_commit": "6512fbe7258430a17a94e9f14e562847f2f2923d",
+  "generated_from_commit": "369f2571a6582245bbab5703ba8f6405da31f72e",
   "analyzer": "Roslyn C# semantic symbol binding, WPF XAML class/resource/source references, and local C/C\u002B\u002B include resolution",
   "scope": {
-    "csharp_files": 599,
+    "csharp_files": 598,
     "xaml_files": 30,
     "native_files": 25,
-    "resolved_symbol_nodes": 767234,
+    "resolved_symbol_nodes": 766906,
     "csharp_files_included": "All tracked C# source files across the repository, including app/, src/, tests/, tools/, svc/, dev/ and root entry points. Historical archive snapshots and generated build output are excluded.",
     "limitation": "Best-effort cross-project Roslyn binding plus local C/C\u002B\u002B include resolution. Unresolved external/package/WPF symbols, project-specific build constants, conditional includes and compiler include paths may prevent some bindings. Reflection, runtime DI registration, generated code, dynamic resource keys and runtime-composed paths may be absent."
   },
@@ -1017,7 +1017,6 @@
       "app/Views/SpecWin.cs",
       "app/Views/SupAgingWin.cs",
       "app/Views/SupportWin.cs",
-      "app/Views/TaxProgWin.cs",
       "app/Views/TaxReportWin.cs",
       "app/Views/TaxSetupWin.cs",
       "app/Views/ToolsWin.cs",
@@ -3593,17 +3592,6 @@
       "src/Dom/Intfc/ICommDocRepo.cs",
       "src/Infra/JrnRp.cs"
     ],
-    "app/Views/TaxProgWin.cs": [
-      "app/SvcApp/AppHost.cs",
-      "app/SvcApp/EinvSvc.cs",
-      "app/SvcApp/ErrorCatalog.cs",
-      "app/SvcApp/Permissions.cs",
-      "app/SvcApp/TaxEngine.cs",
-      "app/SvcApp/TaxSvc.cs",
-      "app/Views/BaseWin.cs",
-      "app/Views/F2WinUi.cs",
-      "src/Dom/ErrorCodes.cs"
-    ],
     "app/Views/TaxReportWin.cs": [
       "app/SvcApp/AppHost.cs",
       "app/SvcApp/ErrorCatalog.cs",
@@ -3617,6 +3605,7 @@
     "app/Views/TaxSetupWin.cs": [
       "app/SvcApp/AppHost.cs",
       "app/SvcApp/DlgSvc.cs",
+      "app/SvcApp/EinvSvc.cs",
       "app/SvcApp/ErrorCatalog.cs",
       "app/SvcApp/Permissions.cs",
       "app/SvcApp/TaxEngine.cs",
@@ -7102,7 +7091,6 @@
       "app/Views/SupCmW.cs",
       "app/Views/SupportWin.cs",
       "app/Views/SupQtW.cs",
-      "app/Views/TaxProgWin.cs",
       "app/Views/TaxReportWin.cs",
       "app/Views/TaxSetupWin.cs",
       "app/Views/ToolsWin.cs",
@@ -7504,7 +7492,7 @@
     ],
     "app/SvcApp/EinvSvc.cs": [
       "app/Views/InvoiceWin.cs",
-      "app/Views/TaxProgWin.cs",
+      "app/Views/TaxSetupWin.cs",
       "tests/Kern.Tests/AstBkpT.cs",
       "tests/Kern.Tests/EinvT.cs",
       "tools/EinvT/Program.cs"
@@ -7695,7 +7683,6 @@
       "app/Views/StpWiz.xaml.cs",
       "app/Views/SupCmW.cs",
       "app/Views/SupQtW.cs",
-      "app/Views/TaxProgWin.cs",
       "app/Views/TaxReportWin.cs",
       "app/Views/TaxSetupWin.cs",
       "app/Views/ToolsWin.cs",
@@ -8198,7 +8185,6 @@
       "app/Views/SupCmW.cs",
       "app/Views/SupportWin.cs",
       "app/Views/SupQtW.cs",
-      "app/Views/TaxProgWin.cs",
       "app/Views/TaxReportWin.cs",
       "app/Views/TaxSetupWin.cs",
       "app/Views/ToolsWin.cs",
@@ -8527,7 +8513,6 @@
       "app/SvcApp/Company.cs",
       "app/SvcApp/TaxSvc.cs",
       "app/Views/StpWiz.xaml.cs",
-      "app/Views/TaxProgWin.cs",
       "app/Views/TaxSetupWin.cs",
       "tests/Kern.Tests/TaxEgT.cs"
     ],
@@ -8543,7 +8528,6 @@
       "app/Views/PosWin.cs",
       "app/Views/PurRqW.cs",
       "app/Views/SupQtW.cs",
-      "app/Views/TaxProgWin.cs",
       "app/Views/TaxReportWin.cs",
       "app/Views/TaxSetupWin.cs",
       "tests/Kern.Tests/PtyUnT.cs",
@@ -9151,7 +9135,6 @@
       "app/Views/SupCmW.cs",
       "app/Views/SupportWin.cs",
       "app/Views/SupQtW.cs",
-      "app/Views/TaxProgWin.cs",
       "app/Views/TaxReportWin.cs",
       "app/Views/TaxSetupWin.cs",
       "app/Views/ToolsWin.cs",
@@ -9461,7 +9444,6 @@
       "app/Views/SupCmW.cs",
       "app/Views/SupportWin.cs",
       "app/Views/SupQtW.cs",
-      "app/Views/TaxProgWin.cs",
       "app/Views/TaxReportWin.cs",
       "app/Views/TaxSetupWin.cs",
       "app/Views/ToolsWin.cs",
@@ -9956,9 +9938,6 @@
     ],
     "app/Views/SupQtW.cs": [
       "app/Views/OrdWin.cs"
-    ],
-    "app/Views/TaxProgWin.cs": [
-      "app/SvcApp/RibbonNav.cs"
     ],
     "app/Views/TaxReportWin.cs": [
       "app/SvcApp/RibbonNav.cs"
@@ -11329,7 +11308,6 @@
       "app/Views/StpWiz.xaml.cs",
       "app/Views/SupCmW.cs",
       "app/Views/SupQtW.cs",
-      "app/Views/TaxProgWin.cs",
       "app/Views/TaxReportWin.cs",
       "app/Views/TaxSetupWin.cs",
       "app/Views/ToolsWin.cs",
