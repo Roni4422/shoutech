@@ -196,6 +196,47 @@ public class CoaUnificationTests
     }
 
     [Fact]
+    public async Task FinalAccounts_OpeningPeriodPreviousAndCumulative()
+    {
+        // Man 2026-12-25 final reports: one query feeds
+        // Operations / Trading / P&L / Balance Sheet with the
+        // opening, the period, the equal-length previous period
+        // and the cumulative balance, own figures only.
+        using var db = await SeededCompanyAsync();
+        await PostTwoEntriesAsync(db);
+
+        var q1 = await RptQuery.FinalAccountsAsync(
+            new DateTime(2026, 1, 1), new DateTime(2026, 3, 31),
+            new FinalFlt(), CancellationToken.None);
+        var cash = q1.Single(r => (string)r["Code"]! == "131");
+        Assert.Equal(0m, Dec(cash["Opening"]));
+        Assert.Equal(1000m, Dec(cash["Debit"]));
+        Assert.Equal(250m, Dec(cash["Credit"]));
+        Assert.Equal(750m, Dec(cash["Closing"]));
+        Assert.Equal(750m, Dec(cash["CumBalance"]));
+        Assert.Equal(0m, Dec(cash["PrevDebit"]));
+        Assert.Equal("13", (string)cash["ParentCode"]!);
+        Assert.Equal(2m, Dec(cash["AccountLevel"]));
+        var parent = q1.Single(r => (string)r["Code"]! == "13");
+        Assert.Equal(1m, Dec(parent["AccountLevel"]));
+        Assert.Equal(0m, Dec(parent["Debit"]));
+
+        // Next quarter: opening carries the closing, the
+        // previous equal-length period carries the Q1 movement.
+        var q2 = await RptQuery.FinalAccountsAsync(
+            new DateTime(2026, 4, 1), new DateTime(2026, 6, 30),
+            new FinalFlt(), CancellationToken.None);
+        var cash2 = q2.Single(r => (string)r["Code"]! == "131");
+        Assert.Equal(750m, Dec(cash2["Opening"]));
+        Assert.Equal(0m, Dec(cash2["Debit"]));
+        Assert.Equal(750m, Dec(cash2["Closing"]));
+        Assert.Equal(1000m, Dec(cash2["PrevDebit"]));
+        Assert.Equal(250m, Dec(cash2["PrevCredit"]));
+        Assert.Equal(750m, Dec(cash2["PrevClosing"]));
+        Assert.Equal(750m, Dec(cash2["PrevCumBalance"]));
+    }
+
+    [Fact]
     public async Task ReversedPair_NetsToZero_InFinanceReportsAndChartBalances()
     {
         // Stage 3: reversal marks the original Reversed (status 2) and

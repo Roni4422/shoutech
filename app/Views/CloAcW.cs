@@ -1095,120 +1095,496 @@ public sealed class AccStmtWin : RptBase
         => v is null ? 0m : Convert.ToDecimal(v, CultureInfo.InvariantCulture);
 }
 
-// ---- merged from cod/app/src/Views/Reports/BalSheetWin.cs ----
-/// <summary>Balance Sheet report.</summary>
-public sealed class BalSheetWin : RptBase
+/// <summary>
+/// Final statements (Man 2026-12-25): Operations, Trading,
+/// Profit &amp; Loss / Income Statement and Balance Sheet /
+/// Financial Position are very important reports. Their start
+/// window is the same for all of them — from/to dates (default
+/// start of period to today), account display level 1-4, branch,
+/// cost center with children, currency, entry status,
+/// previous-period comparison, zero rows and list/T shape, in
+/// side-by-side sections (period / scope / display) — and the
+/// same fields stay in the report top section. Each statement
+/// shows its linked accounts (semantic account_role first, then
+/// the shipped industrial codes/names), rolled up to the chosen
+/// tree level without ever adding a parent together with its
+/// children in a total, with comparison/change columns and
+/// double-click drill to the account ledger. Researched:
+/// Al-Ameen closing accounts (level, period, T/list), ERPNext
+/// P&amp;L/Balance Sheet (periodicity, comparison, accumulated
+/// values, provisional profit, dimensions, zero rows) and Odoo
+/// financial reports (top filters, comparison, hierarchy,
+/// drill-down) — function taken, ShouTech shape. Buttons are
+/// the report family only: Preview / Print / Close visible.
+/// </summary>
+public abstract class FinalStmtWin : RptBase
 {
+    private readonly string _mode;
+    protected FinalStmtWin(string mode) => _mode = mode;
+    protected string FinalMode => _mode;
+
     // Structured statement: section/subtotal rows must not be flat-summed.
     protected override bool AllowComputedTotals => false;
+    // Man: the final reports carry their fields in the start window.
+    protected override bool ShowOptionsOnOpen => true;
+
+    private static KeyValuePair<string, string> Choice(string value, string key) => new(value, key);
 
     protected override RptDef BuildDefinition() => new()
     {
-        ReportKey = "Fin.BalanceSheet",
-        TitleTextKey = "Reports.BalanceSheet",
+        ReportKey = _mode switch
+        {
+            "Operations" => "Acc.Operations",
+            "Trading" => "Acc.Trading",
+            "BalanceSheet" => "Fin.BalanceSheet",
+            _ => "Fin.IncomeStatement"
+        },
+        TitleTextKey = _mode switch
+        {
+            "Operations" => "Reports.OperationsAccount",
+            "Trading" => "Reports.TradingAccount",
+            "BalanceSheet" => "Reports.BalanceSheet",
+            _ => "Reports.IncomeStatement"
+        },
         Columns = new RptCol[]
         {
-            new() { Key = "Section", HeaderTextKey = "Reports.Col.Section", Type = RptColType.Text, Width = 130 },
+            new() { Key = "Section", HeaderTextKey = "Reports.Col.Section", Type = RptColType.Text, Width = 190 },
+            new() { Key = "Side", HeaderTextKey = "Reports.Final.Side", Type = RptColType.Text, Width = 90 },
             new() { Key = "Code", HeaderTextKey = "Reports.Col.AccountCode", Type = RptColType.Text, Width = 110 },
-            new() { Key = "Name", HeaderTextKey = "Reports.Col.AccountName", Type = RptColType.Text, Width = 280 },
-            new() { Key = "Amount", HeaderTextKey = "Reports.Col.Amount", Type = RptColType.Money, Width = 140, Format = "N2" },
-            new() { Key = "PrevAmount", HeaderTextKey = "Reports.Col.PrevAmount", Type = RptColType.Money, Width = 140, Format = "N2" },
-            new() { Key = "Change", HeaderTextKey = "Reports.Col.Change", Type = RptColType.Money, Width = 130, Format = "N2" },
+            new() { Key = "Name", HeaderTextKey = "Reports.Col.AccountName", Type = RptColType.Text, Width = 300 },
+            new() { Key = "AccountLevel", HeaderTextKey = "Reports.Col.Level", Type = RptColType.WholeNumber, Width = 70, VisibleByDefault = false },
+            new() { Key = "Amount", HeaderTextKey = "Reports.Col.Amount", Type = RptColType.Money, Width = 150, Format = "N2" },
+            new() { Key = "CompareAmount", HeaderTextKey = "Reports.Final.CompareAmount", Type = RptColType.Money, Width = 150, Format = "N2" },
+            new() { Key = "Change", HeaderTextKey = "Reports.Col.Difference", Type = RptColType.Money, Width = 140, Format = "N2" },
             new() { Key = "ChangePct", HeaderTextKey = "Reports.Col.ChangePct", Type = RptColType.Percent, Width = 100, Format = "N2" },
             new() { Key = "SharePct", HeaderTextKey = "Reports.Col.SharePct", Type = RptColType.Percent, Width = 100, Format = "N2" },
+            new() { Key = "AccountRole", HeaderTextKey = "Reports.Final.AccountRole", Type = RptColType.Text, Width = 150, VisibleByDefault = false },
+            new() { Key = "ParentCode", HeaderTextKey = "Reports.Col.ParentAccount", Type = RptColType.Text, Width = 110, VisibleByDefault = false },
         },
         Filters = new RptFlt[]
         {
-            new() { Key = "AsOf", LabelTextKey = "Reports.Filter.DateTo", Kind = RptFltKind.DateTo, DefaultValue = DateTime.Today },
-            new() { Key = "ComparePrevious", LabelTextKey = "Reports.Filter.ComparePrevious", Kind = RptFltKind.Check, DefaultValue = true },
+            // Period: from/to stacked by RptBase, default start
+            // of the period to today (Man 2026-12-25).
+            new() { Key = "From", LabelTextKey = "Reports.Filter.DateFrom", Kind = RptFltKind.DateFrom, DefaultValue = new DateTime(DateTime.Today.Year, 1, 1), TabTextKey = "Reports.CcRpt.Period" },
+            new() { Key = "To", LabelTextKey = "Reports.Filter.DateTo", Kind = RptFltKind.DateTo, DefaultValue = DateTime.Today, TabTextKey = "Reports.CcRpt.Period" },
+            new() { Key = "Status", LabelTextKey = "Reports.Filter.Status", Kind = RptFltKind.Choice, DefaultValue = "Posted", TabTextKey = "Reports.CcRpt.Period",
+                Choices = new[] { Choice("Posted", "Reports.DocStatusPosted"), Choice("Draft", "Reports.DocStatusDraft"), Choice("Reversed", "Reports.Gl.Reversed"), Choice("All", "Reports.Filter.All") } },
+            new() { Key = "ComparePrevious", LabelTextKey = "Reports.Final.ComparePrevious", Kind = RptFltKind.Check, DefaultValue = true, TabTextKey = "Reports.CcRpt.Period" },
+            // Scope
+            new() { Key = "Branch", LabelTextKey = "Reports.Final.Branch", Kind = RptFltKind.Text, TabTextKey = "Reports.CcRpt.Scope" },
+            new() { Key = "CostCenter", LabelTextKey = "Reports.Filter.CostCenter", Kind = RptFltKind.CostCenter, TabTextKey = "Reports.CcRpt.Scope" },
+            new() { Key = "CostCenterChildren", LabelTextKey = "Reports.CcRpt.IncludeChildren", Kind = RptFltKind.Check, DefaultValue = true, TabTextKey = "Reports.CcRpt.Scope" },
+            new() { Key = "Currency", LabelTextKey = "Reports.Filter.Currency", Kind = RptFltKind.Currency, TabTextKey = "Reports.CcRpt.Scope" },
+            // Display: account level 1-4 and list/T shape.
+            new() { Key = "Level", LabelTextKey = "Reports.Final.AccountLevel", Kind = RptFltKind.Choice, DefaultValue = "4", TabTextKey = "Reports.CcRpt.Display",
+                Choices = new[] { Choice("1", "Reports.Final.Level1"), Choice("2", "Reports.Final.Level2"), Choice("3", "Reports.Final.Level3"), Choice("4", "Reports.Final.Level4") } },
+            new() { Key = "Shape", LabelTextKey = "Reports.Final.Shape", Kind = RptFltKind.Choice, DefaultValue = "List", TabTextKey = "Reports.CcRpt.Display",
+                Choices = new[] { Choice("List", "Reports.Final.ShapeList"), Choice("T", "Reports.Final.ShapeT") } },
+            new() { Key = "ShowZero", LabelTextKey = "Reports.CcRpt.ShowZero", Kind = RptFltKind.Check, DefaultValue = false, TabTextKey = "Reports.CcRpt.Display" },
         }
     };
 
+    private sealed record FinAcc(
+        string Code, string Name, string NameEn, string Type, string Parent,
+        int Level, string Role, decimal Opening, decimal Debit, decimal Credit,
+        decimal Closing, decimal PrevOpening, decimal PrevDebit, decimal PrevCredit,
+        decimal PrevClosing, decimal Cum, decimal PrevCum)
+    {
+        public decimal Move => Debit - Credit;
+        public decimal PrevMove => PrevDebit - PrevCredit;
+    }
+
+    private sealed record Sec(
+        string LabelKey, string Side, List<FinAcc> Accounts,
+        Func<FinAcc, decimal> Amount, Func<FinAcc, decimal> Prev);
+
+    private static bool Check(RptFltValues f, string key, bool fallback)
+        => f.GetString(key) is { } v ? v == "1" : fallback;
+
+    private static string Text(IReadOnlyDictionary<string, object?> r, string key)
+        => Convert.ToString(r.GetValueOrDefault(key), CultureInfo.InvariantCulture) ?? string.Empty;
+
+    private static decimal Dec(IReadOnlyDictionary<string, object?> r, string key)
+        => r.GetValueOrDefault(key) is { } v
+            ? Convert.ToDecimal(v, CultureInfo.InvariantCulture) : 0m;
+
     protected override async Task<RptData> LoadDataAsync(RptFltValues filters, CancellationToken ct)
     {
-        var asOf = filters.GetDateOr("AsOf", DateTime.Today);
-        var compare = filters.GetString("ComparePrevious") != "0";
-        var raw = await RptQuery.BalanceSheetAsync(asOf, ct);
-        // The query's EARNINGS row duplicates the period-profit line
-        // added below; keep it out of the account sections.
-        var accounts = raw.Where(r => Convert.ToString(r.GetValueOrDefault("Code"), CultureInfo.InvariantCulture) != "EARNINGS").Select(r => new
-        {
-            Code = Convert.ToString(r.GetValueOrDefault("Code"), CultureInfo.InvariantCulture) ?? "",
-            Type = Convert.ToString(r.GetValueOrDefault("Type"), CultureInfo.InvariantCulture) ?? "",
-            Name = PickName(r),
-            Amount = ToDec(r.GetValueOrDefault("Amount")),
-        }).ToList();
+        var from = filters.GetDateOr("From", new DateTime(DateTime.Today.Year, 1, 1));
+        var to = filters.GetDateOr("To", DateTime.Today);
+        var level = int.TryParse(filters.GetString("Level"), out var lv)
+            ? Math.Clamp(lv, 1, 4) : 4;
+        var compare = Check(filters, "ComparePrevious", true);
+        var showZero = Check(filters, "ShowZero", false);
+        var shapeT = string.Equals(filters.GetString("Shape"), "T",
+            StringComparison.OrdinalIgnoreCase);
+        var branch = filters.GetString("Branch");
+        var flt = new FinalFlt(
+            Level: level,
+            Branch: branch,
+            CostCenter: filters.GetString("CostCenter"),
+            CostCenterChildren: Check(filters, "CostCenterChildren", true),
+            Currency: filters.GetString("Currency"),
+            Status: filters.GetString("Status") ?? "Posted",
+            ComparePrevious: compare,
+            ShowZero: showZero,
+            Shape: shapeT ? "T" : "List");
+        var raw = await RptQuery.FinalAccountsAsync(from, to, flt, ct);
+        var arabic = string.Equals(App.CurrentLanguageCode, "ar",
+            StringComparison.OrdinalIgnoreCase);
+        var accs = raw.Select(r => new FinAcc(
+            Text(r, "Code"), Text(r, "Name"), Text(r, "NameEn"),
+            Text(r, "AccountType").ToUpperInvariant(), Text(r, "ParentCode"),
+            (int)Dec(r, "AccountLevel"), Text(r, "AccountRole").ToUpperInvariant(),
+            Dec(r, "Opening"), Dec(r, "Debit"), Dec(r, "Credit"),
+            Dec(r, "Closing"), Dec(r, "PrevOpening"), Dec(r, "PrevDebit"),
+            Dec(r, "PrevCredit"), Dec(r, "PrevClosing"),
+            Dec(r, "CumBalance"), Dec(r, "PrevCumBalance"))).ToList();
+        var byCode = accs.GroupBy(a => a.Code, StringComparer.Ordinal)
+            .ToDictionary(g => g.Key, g => g.First(), StringComparer.Ordinal);
 
-        // Unclosed profit/loss to date belongs in equity, or Assets
-        // can never equal Liabilities + Equity before closing.
-        var pnl = await RptQuery.IncomeStatementAsync(new DateTime(1900, 1, 1), asOf, ct);
-        var periodProfit = pnl.Sum(r =>
+        string DisplayName(FinAcc a)
+            => !arabic && a.NameEn.Length > 0 ? a.NameEn : a.Name;
+        bool Role(FinAcc a, params string[] roles) => roles.Contains(a.Role);
+        bool Code(FinAcc a, params string[] codes) => codes.Contains(a.Code);
+        bool Named(FinAcc a, params string[] parts)
         {
-            var type = Convert.ToString(r.GetValueOrDefault("Type"), CultureInfo.InvariantCulture) ?? "";
-            var amount = ToDec(r.GetValueOrDefault("Amount"));
-            return string.Equals(type, "REVENUE", StringComparison.OrdinalIgnoreCase) ? amount : -amount;
-        });
-
-        var prevByCode = new Dictionary<string, decimal>(StringComparer.OrdinalIgnoreCase);
-        var prevProfit = 0m;
-        if (compare)
-        {
-            var prevAsOf = asOf.AddYears(-1);
-            foreach (var r in await RptQuery.BalanceSheetAsync(prevAsOf, ct))
-                prevByCode[Convert.ToString(r.GetValueOrDefault("Code"), CultureInfo.InvariantCulture) ?? ""]
-                    = ToDec(r.GetValueOrDefault("Amount"));
-            prevProfit = (await RptQuery.IncomeStatementAsync(
-                new DateTime(1900, 1, 1), prevAsOf, ct)).Sum(r =>
-                string.Equals(Convert.ToString(r.GetValueOrDefault("Type"), CultureInfo.InvariantCulture),
-                    "REVENUE", StringComparison.OrdinalIgnoreCase)
-                    ? ToDec(r.GetValueOrDefault("Amount"))
-                    : -ToDec(r.GetValueOrDefault("Amount")));
+            var hay = (a.Name + " " + a.NameEn).ToLowerInvariant();
+            return parts.Any(p => hay.Contains(p, StringComparison.Ordinal));
         }
-        var totalAssets = accounts
-            .Where(a => string.Equals(a.Type, "ASSET", StringComparison.OrdinalIgnoreCase))
-            .Sum(a => a.Amount);
-        var rows = new List<IReadOnlyDictionary<string, object?>>();
-        void Add(string section, string code, string? name, decimal amount, decimal prev)
-            => rows.Add(new Dictionary<string, object?>
+        List<FinAcc> Ancestors(FinAcc a)
+        {
+            var list = new List<FinAcc>();
+            var seen = new HashSet<string>(StringComparer.Ordinal);
+            var current = a;
+            while (current.Parent.Length > 0 && seen.Add(current.Code)
+                   && byCode.TryGetValue(current.Parent, out var parent))
             {
-                ["Section"] = section, ["Code"] = code, ["Name"] = name,
-                ["Amount"] = amount, ["PrevAmount"] = compare ? prev : null,
-                ["Change"] = compare ? amount - prev : null,
-                ["ChangePct"] = compare && prev != 0 ? (amount - prev) / Math.Abs(prev) * 100m : null,
-                ["SharePct"] = totalAssets != 0 ? amount / Math.Abs(totalAssets) * 100m : null
-            });
-        decimal Section(string type, string sectionKey, string totalKey)
-        {
-            var section = accounts.Where(a => string.Equals(a.Type, type, StringComparison.OrdinalIgnoreCase)).ToList();
-            foreach (var a in section)
-                Add(T(sectionKey), a.Code, a.Name, a.Amount,
-                    prevByCode.GetValueOrDefault(a.Code));
-            var total = section.Sum(a => a.Amount);
-            Add(T(sectionKey), "", T(totalKey), total,
-                section.Sum(a => prevByCode.GetValueOrDefault(a.Code)));
-            return total;
+                list.Add(parent);
+                current = parent;
+            }
+            return list;
         }
-        var assets = Section("ASSET", "Reports.Section.Assets", "Reports.Col.TotalAssets");
-        var liabilities = Section("LIABILITY", "Reports.Section.Liabilities", "Reports.Col.TotalLiabilities");
-        var equity = Section("EQUITY", "Reports.Section.Equity", "Reports.Col.TotalEquity");
-        Add(T("Reports.Section.Equity"), "", T("Reports.Col.PeriodProfit"), periodProfit, prevProfit);
-        Add("", "", T("Reports.Col.BalanceCheck"),
-            assets - liabilities - equity - periodProfit, 0m);
-        return new RptData { Columns = BuildDefinition().Columns, Rows = rows, Totals = null };
+        bool AncestorNamed(FinAcc a, params string[] parts)
+            => Ancestors(a).Any(p => Named(p, parts) || parts.Contains(p.Code));
+
+        // ---- linked-account classification (role first) ----
+        bool IsRawWip(FinAcc a) => Role(a, "INVENTORY", "WORK_IN_PROGRESS")
+            || Code(a, "1203", "1211", "1214");
+        bool IsFinished(FinAcc a) => Role(a, "FINISHED_GOODS", "INVENTORY")
+            || Code(a, "1203", "1212");
+        bool IsPurchases(FinAcc a) => Role(a, "PURCHASES", "PURCHASE_RETURNS",
+                "PURCHASE_DISCOUNTS", "PURCHASE_PRICE_VARIANCE")
+            || Code(a, "402", "403", "405", "415");
+        // Returns/discounts already carry the opposite sign.
+        decimal PurchasesAmount(FinAcc a) => a.Move;
+        bool IsDirectLabor(FinAcc a) => a.Type == "EXPENSE"
+            && (Code(a, "408", "412")
+                || Named(a, "direct labor", "direct labour",
+                    "direct manufacturing", "عمالة صناعية مباشرة",
+                    "عمالة مباشرة", "أجور مباشرة"));
+        bool IsIndustrial(FinAcc a) => a.Type == "EXPENSE"
+            && !IsDirectLabor(a)
+            && (Role(a, "APPLIED_OVERHEAD", "MANUFACTURING_VARIANCE")
+                || Code(a, "406", "409", "414", "520", "521", "522", "523")
+                || Named(a, "factory", "manufacturing overhead",
+                    "industrial expense", "مصنع", "صناعية غير مباشرة"));
+        bool IsCogs(FinAcc a) => a.Type == "EXPENSE"
+            && (Role(a, "COGS", "MANUFACTURING_VARIANCE")
+                || Code(a, "401", "406", "410"));
+        bool IsSales(FinAcc a) => a.Type == "REVENUE"
+            && (Role(a, "SALES_REVENUE", "SALES_RETURNS", "SALES_DISCOUNTS")
+                || Code(a, "301", "302", "305")
+                || (a.Role.Length == 0
+                    && !Named(a, "other income", "gain on", "إيرادات أخرى", "أرباح بيع")));
+        bool IsFinanceTax(FinAcc a) => a.Type == "EXPENSE"
+            && (Code(a, "515", "516", "517")
+                || Named(a, "finance cost", "interest expense", "income tax",
+                    "zakat expense", "تكاليف التمويل", "ضريبة الدخل",
+                    "مصروف الزكاة"));
+        bool IsFixed(FinAcc a) => a.Type == "ASSET"
+            && (Role(a, "FIXED_ASSETS", "ACCUMULATED_DEPRECIATION")
+                || AncestorNamed(a, "11", "non-current", "fixed asset",
+                    "أصول غير متداولة", "أصول ثابتة")
+                || Named(a, "land", "building", "machinery", "vehicle",
+                    "furniture", "equipment", "accumulated depreciation",
+                    "أراض", "مبان", "آلات", "مركبات", "أثاث", "معدات",
+                    "مجمع الإهلاك", "متراكم الإهلاك"));
+        bool IsCurrentLiability(FinAcc a) => a.Type == "LIABILITY"
+            && !AncestorNamed(a, "23", "non-current", "long-term", "long term",
+                "غير متداولة", "طويلة الأجل")
+            && !Named(a, "long-term loan", "long term loan", "قروض طويلة");
+
+        var rawWip = accs.Where(IsRawWip).ToList();
+        var finished = accs.Where(IsFinished).ToList();
+        var purchases = accs.Where(IsPurchases).ToList();
+        var directLabor = accs.Where(IsDirectLabor).ToList();
+        var industrial = accs.Where(IsIndustrial).ToList();
+        var cogs = accs.Where(IsCogs).ToList();
+        var sales = accs.Where(IsSales).ToList();
+        var otherIncome = accs.Where(a => a.Type == "REVENUE" && !IsSales(a)).ToList();
+        var financeTax = accs.Where(IsFinanceTax).ToList();
+        var operatingExpenses = accs.Where(a => a.Type == "EXPENSE"
+            && !IsCogs(a) && !IsPurchases(a) && !IsDirectLabor(a)
+            && !IsIndustrial(a) && !IsFinanceTax(a)).ToList();
+
+        // Purchases inputs: the purchases accounts in a periodic
+        // chart, otherwise the inventory additions (debits) of the
+        // perpetual chart — never both, or materials double count.
+        var purchasesNet = purchases.Sum(PurchasesAmount);
+        var purchasesPrevNet = purchases.Sum(a => a.PrevMove);
+        var usePurchasesAccounts = purchasesNet != 0m || purchasesPrevNet != 0m;
+        var inventoryInputs = accs.Where(a => Role(a, "INVENTORY")
+            || Code(a, "1203")).ToList();
+        decimal InputsAmount() => usePurchasesAccounts
+            ? purchasesNet : inventoryInputs.Sum(a => a.Debit);
+        decimal InputsPrevAmount() => usePurchasesAccounts
+            ? purchasesPrevNet : inventoryInputs.Sum(a => a.PrevDebit);
+
+        var openingRawWip = rawWip.Sum(a => a.Opening);
+        var closingRawWip = rawWip.Sum(a => a.Closing);
+        var prevOpeningRawWip = rawWip.Sum(a => a.PrevOpening);
+        var prevClosingRawWip = rawWip.Sum(a => a.PrevClosing);
+        var productionCost = openingRawWip + InputsAmount()
+            + directLabor.Sum(a => a.Move) + industrial.Sum(a => a.Move)
+            - closingRawWip;
+        var prevProductionCost = prevOpeningRawWip + InputsPrevAmount()
+            + directLabor.Sum(a => a.PrevMove) + industrial.Sum(a => a.PrevMove)
+            - prevClosingRawWip;
+
+        var openingFinished = finished.Sum(a => a.Opening);
+        var closingFinished = finished.Sum(a => a.Closing);
+        var prevOpeningFinished = finished.Sum(a => a.PrevOpening);
+        var prevClosingFinished = finished.Sum(a => a.PrevClosing);
+        var traditionalCost = openingFinished + InputsAmount()
+            - closingFinished;
+        var prevTraditionalCost = prevOpeningFinished + InputsPrevAmount()
+            - prevClosingFinished;
+        var cogsNet = cogs.Sum(a => a.Move);
+        var prevCogsNet = cogs.Sum(a => a.PrevMove);
+        var costOfSales = cogsNet != 0m ? cogsNet : traditionalCost;
+        var prevCostOfSales = prevCogsNet != 0m ? prevCogsNet : prevTraditionalCost;
+        var netSales = sales.Sum(a => -a.Move);
+        var prevNetSales = sales.Sum(a => -a.PrevMove);
+        var grossProfit = netSales - costOfSales;
+        var prevGrossProfit = prevNetSales - prevCostOfSales;
+        var otherNet = otherIncome.Sum(a => -a.Move);
+        var prevOtherNet = otherIncome.Sum(a => -a.PrevMove);
+        var operatingNet = operatingExpenses.Sum(a => a.Move);
+        var prevOperatingNet = operatingExpenses.Sum(a => a.PrevMove);
+        var financeTaxNet = financeTax.Sum(a => a.Move);
+        var prevFinanceTaxNet = financeTax.Sum(a => a.PrevMove);
+        var netProfit = grossProfit + otherNet - operatingNet - financeTaxNet;
+        var prevNetProfit = prevGrossProfit + prevOtherNet
+            - prevOperatingNet - prevFinanceTaxNet;
+
+        var sections = new List<Sec>();
+        var summary = new List<(string LabelKey, string Side, decimal Amount, decimal Prev)>();
+        switch (_mode)
+        {
+            case "Operations":
+                sections.Add(new("Reports.Final.OpeningRawWip", "Debit", rawWip,
+                    a => a.Opening, a => a.PrevOpening));
+                sections.Add(usePurchasesAccounts
+                    ? new("Reports.Final.Purchases", "Debit", purchases,
+                        PurchasesAmount, a => a.PrevMove)
+                    : new("Reports.Final.Purchases", "Debit", inventoryInputs,
+                        a => a.Debit, a => a.PrevDebit));
+                sections.Add(new("Reports.Final.DirectLabor", "Debit", directLabor,
+                    a => a.Move, a => a.PrevMove));
+                sections.Add(new("Reports.Final.IndustrialExpenses", "Debit", industrial,
+                    a => a.Move, a => a.PrevMove));
+                sections.Add(new("Reports.Final.ClosingRawWip", "Credit", rawWip,
+                    a => a.Closing, a => a.PrevClosing));
+                summary.Add(("Reports.Final.ProductionCost", "Credit",
+                    productionCost, prevProductionCost));
+                break;
+            case "Trading":
+                sections.Add(new("Reports.Final.OpeningInventory", "Debit", finished,
+                    a => a.Opening, a => a.PrevOpening));
+                sections.Add(usePurchasesAccounts
+                    ? new("Reports.Final.PurchasesProduction", "Debit", purchases,
+                        PurchasesAmount, a => a.PrevMove)
+                    : new("Reports.Final.PurchasesProduction", "Debit", inventoryInputs,
+                        a => a.Debit, a => a.PrevDebit));
+                sections.Add(new("Reports.Final.ClosingInventory", "Credit", finished,
+                    a => a.Closing, a => a.PrevClosing));
+                sections.Add(new("Reports.Final.NetSales", "Credit", sales,
+                    a => -a.Move, a => -a.PrevMove));
+                sections.Add(new("Reports.Final.CostOfSales", "Debit", cogs,
+                    a => a.Move, a => a.PrevMove));
+                summary.Add(("Reports.Final.GrossProfit", "Debit",
+                    grossProfit, prevGrossProfit));
+                break;
+            case "BalanceSheet":
+            {
+                var fixedAssets = accs.Where(IsFixed).ToList();
+                var currentAssets = accs.Where(a => a.Type == "ASSET" && !IsFixed(a)).ToList();
+                var currentLiabilities = accs.Where(IsCurrentLiability).ToList();
+                var nonCurrentLiabilities = accs.Where(a => a.Type == "LIABILITY"
+                    && !IsCurrentLiability(a)).ToList();
+                var equity = accs.Where(a => a.Type == "EQUITY").ToList();
+                // Unclosed profit to the report date belongs in
+                // equity, or assets can never equal liabilities +
+                // equity before closing (provisional profit).
+                var profitCum = -accs.Where(a => a.Type is "REVENUE" or "EXPENSE")
+                    .Sum(a => a.Cum);
+                var prevProfitCum = -accs.Where(a => a.Type is "REVENUE" or "EXPENSE")
+                    .Sum(a => a.PrevCum);
+                var totalAssets = fixedAssets.Sum(a => a.Closing)
+                    + currentAssets.Sum(a => a.Closing);
+                var prevTotalAssets = fixedAssets.Sum(a => a.PrevClosing)
+                    + currentAssets.Sum(a => a.PrevClosing);
+                var totalLiabilities = -currentLiabilities.Sum(a => a.Closing)
+                    - nonCurrentLiabilities.Sum(a => a.Closing);
+                var prevTotalLiabilities = -currentLiabilities.Sum(a => a.PrevClosing)
+                    - nonCurrentLiabilities.Sum(a => a.PrevClosing);
+                var totalEquity = -equity.Sum(a => a.Closing) + profitCum;
+                var prevTotalEquity = -equity.Sum(a => a.PrevClosing) + prevProfitCum;
+                sections.Add(new("Reports.Final.FixedAssets", "Debit", fixedAssets,
+                    a => a.Closing, a => a.PrevClosing));
+                sections.Add(new("Reports.Final.CurrentAssets", "Debit", currentAssets,
+                    a => a.Closing, a => a.PrevClosing));
+                sections.Add(new("Reports.Final.CurrentLiabilities", "Credit",
+                    currentLiabilities, a => -a.Closing, a => -a.PrevClosing));
+                sections.Add(new("Reports.Final.NonCurrentLiabilities", "Credit",
+                    nonCurrentLiabilities, a => -a.Closing, a => -a.PrevClosing));
+                sections.Add(new("Reports.Final.Equity", "Credit", equity,
+                    a => -a.Closing, a => -a.PrevClosing));
+                summary.Add(("Reports.Col.TotalAssets", "Debit",
+                    totalAssets, prevTotalAssets));
+                summary.Add(("Reports.Col.TotalLiabilities", "Credit",
+                    totalLiabilities, prevTotalLiabilities));
+                summary.Add(("Reports.Col.TotalEquity", "Credit",
+                    totalEquity, prevTotalEquity));
+                summary.Add(("Reports.Col.PeriodProfit", "Credit",
+                    profitCum, prevProfitCum));
+                summary.Add(("Reports.Col.BalanceCheck", "Debit",
+                    totalAssets - totalLiabilities - totalEquity,
+                    prevTotalAssets - prevTotalLiabilities - prevTotalEquity));
+                break;
+            }
+            default: // IncomeStatement / Profit & Loss
+                sections.Add(new("Reports.Final.Revenue", "Credit", sales,
+                    a => -a.Move, a => -a.PrevMove));
+                sections.Add(new("Reports.Final.CostOfSales", "Debit", cogs,
+                    a => a.Move, a => a.PrevMove));
+                sections.Add(new("Reports.Final.OtherIncome", "Credit", otherIncome,
+                    a => -a.Move, a => -a.PrevMove));
+                sections.Add(new("Reports.Final.OperatingExpenses", "Debit",
+                    operatingExpenses, a => a.Move, a => a.PrevMove));
+                sections.Add(new("Reports.Final.FinanceTax", "Debit", financeTax,
+                    a => a.Move, a => a.PrevMove));
+                summary.Add(("Reports.Final.GrossProfit", "Credit",
+                    grossProfit, prevGrossProfit));
+                summary.Add(("Reports.Col.NetProfit", "Credit",
+                    netProfit, prevNetProfit));
+                break;
+        }
+
+        FinAcc RollupTarget(FinAcc a)
+        {
+            var current = a;
+            var seen = new HashSet<string>(StringComparer.Ordinal);
+            while (current.Level > level && current.Parent.Length > 0
+                   && seen.Add(current.Code)
+                   && byCode.TryGetValue(current.Parent, out var parent))
+                current = parent;
+            return current;
+        }
+
+        var shareBase = _mode switch
+        {
+            "BalanceSheet" => summary.FirstOrDefault(
+                x => x.LabelKey == "Reports.Col.TotalAssets").Amount,
+            "Operations" => productionCost,
+            _ => netSales
+        };
+        var rows = new List<IReadOnlyDictionary<string, object?>>();
+        void AddRow(string sectionKey, string side, string code, string name,
+            int accountLevel, decimal amount, decimal prev, string role, string parent)
+        {
+            var change = amount - prev;
+            rows.Add(new Dictionary<string, object?>(StringComparer.OrdinalIgnoreCase)
+            {
+                ["Section"] = T(sectionKey),
+                ["Side"] = shapeT ? T("Reports.Final.Side" + side) : string.Empty,
+                ["Code"] = code,
+                ["Name"] = name,
+                ["AccountLevel"] = accountLevel,
+                ["Amount"] = amount,
+                ["CompareAmount"] = compare ? prev : null,
+                ["Change"] = compare ? change : null,
+                ["ChangePct"] = compare && prev != 0m
+                    ? change / Math.Abs(prev) * 100m : null,
+                ["SharePct"] = shareBase != 0m
+                    ? amount / Math.Abs(shareBase) * 100m : null,
+                ["AccountRole"] = role,
+                ["ParentCode"] = parent,
+            });
+        }
+
+        foreach (var sec in sections)
+        {
+            var groups = sec.Accounts
+                .GroupBy(a => RollupTarget(a).Code, StringComparer.Ordinal)
+                .Select(g =>
+                {
+                    var target = byCode[g.Key];
+                    return (Target: target,
+                        Amount: g.Sum(sec.Amount),
+                        Prev: g.Sum(sec.Prev),
+                        Role: g.Select(a => a.Role).Distinct(StringComparer.Ordinal)
+                            .Count() == 1 ? g.First().Role : string.Empty);
+                })
+                .Where(g => showZero || g.Amount != 0m || g.Prev != 0m)
+                .OrderBy(g => g.Target.Code, StringComparer.Ordinal)
+                .ToList();
+            if (groups.Count == 0 && !showZero)
+                continue;
+            foreach (var g in groups)
+                AddRow(sec.LabelKey, sec.Side, g.Target.Code,
+                    new string(' ', Math.Max(0, g.Target.Level - 1) * 3)
+                        + DisplayName(g.Target),
+                    g.Target.Level, g.Amount, g.Prev, g.Role, g.Target.Parent);
+            AddRow(sec.LabelKey, sec.Side, string.Empty, T("Reports.Col.Total"),
+                0, sec.Accounts.Sum(sec.Amount), sec.Accounts.Sum(sec.Prev),
+                string.Empty, string.Empty);
+        }
+        foreach (var item in summary)
+            AddRow("Reports.Final.Summary", item.Side, string.Empty,
+                T(item.LabelKey), 0, item.Amount, item.Prev,
+                string.Empty, string.Empty);
+
+        return new RptData
+        {
+            Columns = BuildDefinition().Columns,
+            Rows = rows,
+            Totals = null,
+            StatusNote = string.IsNullOrWhiteSpace(branch)
+                ? null : T("Reports.Final.BranchNote")
+        };
     }
 
-    private static string? PickName(IReadOnlyDictionary<string, object?> row)
+    /// <summary>Double-click: the ledger of the clicked account
+    /// for the statement period (aggregated row, no single
+    /// source document).</summary>
+    protected override void OnRowDrill(IReadOnlyDictionary<string, object?> row)
     {
-        var lang = App.CurrentLanguageCode ?? "ar";
-        var name = lang.StartsWith("ar", StringComparison.OrdinalIgnoreCase)
-            ? Convert.ToString(row.GetValueOrDefault("Name"), CultureInfo.InvariantCulture)
-            : Convert.ToString(row.GetValueOrDefault("NameEn"), CultureInfo.InvariantCulture);
-        return string.IsNullOrWhiteSpace(name)
-            ? Convert.ToString(row.GetValueOrDefault("Name"), CultureInfo.InvariantCulture)
-            : name;
+        var code = Text(row, "Code");
+        if (code.Length == 0)
+            return;
+        var filters = CurrentFilters();
+        var from = filters.GetDateOr("From", new DateTime(DateTime.Today.Year, 1, 1));
+        var to = filters.GetDateOr("To", DateTime.Today);
+        new AccStmtWin(code, from, to).Show();
     }
+}
 
-    private static decimal ToDec(object? v) => v is null ? 0m : Convert.ToDecimal(v, CultureInfo.InvariantCulture);
+/// <summary>Balance Sheet / Financial Position (final statement).</summary>
+public sealed class BalSheetWin : FinalStmtWin
+{
+    public BalSheetWin() : base("BalanceSheet") { }
 }
 
 // ---- merged from cod/app/src/Views/Reports/BankBalancesWin.cs ----
@@ -1800,119 +2176,20 @@ public sealed class CashJournalWin : RptBase
 }
 
 /// <summary>
-/// Closing accounts schedule (Trading / Operations). One window class serves
-/// both ribbon keys; the mode comes from the optional constructor argument
-/// (default Trading). Built on the same income-statement query as IncStmtWin:
-/// account codes 5x are revenue, 4x are cost of sales, everything else in the
-/// 4x-6x range is operating expense. Structured statement: no flat totals.
+/// Closing accounts (Operations / Trading final statements).
+/// One window class serves both ribbon keys; the mode comes
+/// from the optional constructor argument (default Trading).
 /// </summary>
-public sealed class ClosingAccountsWin : RptBase, IWindowMode
+public sealed class ClosingAccountsWin : FinalStmtWin, IWindowMode
 {
     private readonly string _mode;
-
-    /// <summary>The statement this window renders (Step 11 router
-    /// identity: Operations vs Trading).</summary>
     public string Mode => _mode;
     public string ModeKey => _mode;
-
     public ClosingAccountsWin() : this("Trading") { }
-    public ClosingAccountsWin(string mode) => _mode = string.Equals(mode, "Operations", StringComparison.OrdinalIgnoreCase) ? "Operations" : "Trading";
-
-    protected override bool AllowComputedTotals => false;
-
-    protected override RptDef BuildDefinition() => new()
-    {
-        ReportKey = _mode == "Operations" ? "Acc.Operations" : "Acc.Trading",
-        TitleTextKey = _mode == "Operations" ? "Reports.OperationsAccount" : "Reports.TradingAccount",
-        Columns = new RptCol[]
-        {
-            new() { Key = "Section", HeaderTextKey = "Reports.Col.Section", Type = RptColType.Text, Width = 150 },
-            new() { Key = "Code", HeaderTextKey = "Reports.Col.AccountCode", Type = RptColType.Text, Width = 110 },
-            new() { Key = "Name", HeaderTextKey = "Reports.Col.AccountName", Type = RptColType.Text, Width = 300 },
-            new() { Key = "Amount", HeaderTextKey = "Reports.Col.Amount", Type = RptColType.Money, Width = 150, Format = "N2" },
-        },
-        Filters = new RptFlt[]
-        {
-            new() { Key = "From", LabelTextKey = "Reports.Filter.DateFrom", Kind = RptFltKind.DateFrom, DefaultValue = new DateTime(DateTime.Today.Year, 1, 1) },
-            new() { Key = "To", LabelTextKey = "Reports.Filter.DateTo", Kind = RptFltKind.DateTo, DefaultValue = DateTime.Today },
-        }
-    };
-
-    protected override async Task<RptData> LoadDataAsync(RptFltValues filters, CancellationToken ct)
-    {
-        var from = filters.GetDateOr("From", new DateTime(DateTime.Today.Year, 1, 1));
-        var to = filters.GetDateOr("To", DateTime.Today);
-        var raw = await RptQuery.IncomeStatementAsync(from, to, ct);
-        // The query's EARNINGS row duplicates the period-profit line
-        // added below; keep it out of the account sections.
-        var accounts = raw.Where(r => Convert.ToString(r.GetValueOrDefault("Code"), CultureInfo.InvariantCulture) != "EARNINGS").Select(r => new
-        {
-            Code = Convert.ToString(r.GetValueOrDefault("Code"), CultureInfo.InvariantCulture) ?? "",
-            Type = Convert.ToString(r.GetValueOrDefault("Type"), CultureInfo.InvariantCulture) ?? "",
-            ParentCode = Convert.ToString(r.GetValueOrDefault("ParentCode"), CultureInfo.InvariantCulture) ?? "",
-            Name = PickName(r),
-            Amount = RptWinUtil.Dec(r.GetValueOrDefault("Amount"))
-        }).ToList();
-
-        // Classification follows account_type, never code prefixes:
-        // on the shipped templates 3xx is Revenue and 5xx is Expense,
-        // so the old prefix rule inverted revenue and expenses. COGS
-        // is the EXPENSE family of the COGS posting account (401):
-        // accounts sharing its top-level ancestor, or the 4xx
-        // purchase family when the chart carries no parent links.
-        var parentByCode = accounts.ToDictionary(a => a.Code, a => a.ParentCode, StringComparer.OrdinalIgnoreCase);
-        string RootOf(string code)
-        {
-            var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-            var current = code;
-            while (parentByCode.TryGetValue(current, out var parent)
-                   && !string.IsNullOrWhiteSpace(parent) && seen.Add(current))
-                current = parent;
-            return current;
-        }
-        var cogsRoot = accounts.Any(a => a.Code == "401") ? RootOf("401") : null;
-        bool IsCogs(string code, string type)
-            => string.Equals(type, "EXPENSE", StringComparison.OrdinalIgnoreCase)
-               && (cogsRoot is not null
-                   ? string.Equals(RootOf(code), cogsRoot, StringComparison.OrdinalIgnoreCase)
-                   : code.StartsWith('4'));
-
-        var revenue = accounts.Where(a => string.Equals(a.Type, "REVENUE", StringComparison.OrdinalIgnoreCase)).ToList();
-        var cogs = accounts.Where(a => IsCogs(a.Code, a.Type)).ToList();
-        var expenses = accounts.Where(a => string.Equals(a.Type, "EXPENSE", StringComparison.OrdinalIgnoreCase) && !IsCogs(a.Code, a.Type)).ToList();
-
-        var rows = new List<IReadOnlyDictionary<string, object?>>();
-        void Add(string section, string code, string? name, decimal amount)
-            => rows.Add(new Dictionary<string, object?> { ["Section"] = section, ["Code"] = code, ["Name"] = name, ["Amount"] = amount });
-
-        foreach (var a in revenue) Add(T("Reports.Col.Revenue"), a.Code, a.Name, a.Amount);
-        var totalRevenue = revenue.Sum(a => a.Amount);
-        Add(T("Reports.Col.Revenue"), "", T("Reports.Col.Total"), totalRevenue);
-        foreach (var a in cogs) Add(T("Reports.Col.Cost"), a.Code, a.Name, a.Amount);
-        var totalCogs = cogs.Sum(a => a.Amount);
-        Add(T("Reports.Col.Cost"), "", T("Reports.Col.Total"), totalCogs);
-        var gross = totalRevenue - totalCogs;
-        Add(T("Reports.Col.Profit"), "", T("Reports.Col.Profit"), gross);
-        if (_mode == "Operations")
-        {
-            foreach (var a in expenses) Add(T("Reports.Col.CostCenter"), a.Code, a.Name, a.Amount);
-            var totalExp = expenses.Sum(a => a.Amount);
-            Add(T("Reports.Col.CostCenter"), "", T("Reports.Col.Total"), totalExp);
-            Add(T("Reports.Col.Profit"), "", T("Reports.Col.Profit"), gross - totalExp);
-        }
-        return new RptData { Columns = BuildDefinition().Columns, Rows = rows, Totals = null };
-    }
-
-    private static string? PickName(IReadOnlyDictionary<string, object?> row)
-    {
-        var lang = App.CurrentLanguageCode ?? "en";
-        var name = lang.StartsWith("ar", StringComparison.OrdinalIgnoreCase)
-            ? Convert.ToString(row.GetValueOrDefault("Name"), CultureInfo.InvariantCulture)
-            : Convert.ToString(row.GetValueOrDefault("NameEn"), CultureInfo.InvariantCulture);
-        return string.IsNullOrWhiteSpace(name)
-            ? Convert.ToString(row.GetValueOrDefault("Name"), CultureInfo.InvariantCulture)
-            : name;
-    }
+    public ClosingAccountsWin(string mode)
+        : base(string.Equals(mode, "Operations", StringComparison.OrdinalIgnoreCase)
+            ? "Operations" : "Trading")
+        => _mode = FinalMode;
 }
 
 // ---- merged from cod/app/src/Views/Reports/CostCenterRptWin.cs ----
@@ -2113,101 +2390,10 @@ public sealed class EndOfPeriodWin : RptBase
     }
 }
 
-// ---- merged from cod/app/src/Views/Reports/IncStmtWin.cs ----
-/// <summary>Income Statement report.</summary>
-public sealed class IncStmtWin : RptBase
+/// <summary>Income Statement / Profit &amp; Loss (final statement).</summary>
+public sealed class IncStmtWin : FinalStmtWin
 {
-    // Structured statement: section/subtotal rows must not be flat-summed.
-    protected override bool AllowComputedTotals => false;
-
-    protected override RptDef BuildDefinition() => new()
-    {
-        ReportKey = "Fin.IncomeStatement",
-        TitleTextKey = "Reports.IncomeStatement",
-        Columns = new RptCol[]
-        {
-            new() { Key = "Section", HeaderTextKey = "Reports.Col.Section", Type = RptColType.Text, Width = 130 },
-            new() { Key = "Code", HeaderTextKey = "Reports.Col.AccountCode", Type = RptColType.Text, Width = 110 },
-            new() { Key = "Name", HeaderTextKey = "Reports.Col.AccountName", Type = RptColType.Text, Width = 280 },
-            new() { Key = "Amount", HeaderTextKey = "Reports.Col.Amount", Type = RptColType.Money, Width = 140, Format = "N2" },
-            new() { Key = "PrevAmount", HeaderTextKey = "Reports.Col.PrevAmount", Type = RptColType.Money, Width = 140, Format = "N2" },
-            new() { Key = "Change", HeaderTextKey = "Reports.Col.Change", Type = RptColType.Money, Width = 130, Format = "N2" },
-            new() { Key = "ChangePct", HeaderTextKey = "Reports.Col.ChangePct", Type = RptColType.Percent, Width = 100, Format = "N2" },
-            new() { Key = "SharePct", HeaderTextKey = "Reports.Col.SharePct", Type = RptColType.Percent, Width = 100, Format = "N2" },
-        },
-        Filters = new RptFlt[]
-        {
-            new() { Key = "From", LabelTextKey = "Reports.Filter.DateFrom", Kind = RptFltKind.DateFrom, DefaultValue = new DateTime(DateTime.Today.Year, 1, 1) },
-            new() { Key = "To", LabelTextKey = "Reports.Filter.DateTo", Kind = RptFltKind.DateTo, DefaultValue = DateTime.Today },
-            new() { Key = "ComparePrevious", LabelTextKey = "Reports.Filter.ComparePrevious", Kind = RptFltKind.Check, DefaultValue = true },
-        }
-    };
-
-    protected override async Task<RptData> LoadDataAsync(RptFltValues filters, CancellationToken ct)
-    {
-        var from = filters.GetDateOr("From", new DateTime(DateTime.Today.Year, 1, 1));
-        var to = filters.GetDateOr("To", DateTime.Today);
-        var compare = filters.GetString("ComparePrevious") != "0";
-        var raw = await RptQuery.IncomeStatementAsync(from, to, ct);
-        // The query's EARNINGS row duplicates the period-profit line
-        // added below; keep it out of the account sections.
-        var accounts = raw.Where(r => Convert.ToString(r.GetValueOrDefault("Code"), CultureInfo.InvariantCulture) != "EARNINGS").Select(r => new
-        {
-            Code = Convert.ToString(r.GetValueOrDefault("Code"), CultureInfo.InvariantCulture) ?? "",
-            Type = Convert.ToString(r.GetValueOrDefault("Type"), CultureInfo.InvariantCulture) ?? "",
-            Name = PickName(r),
-            Amount = ToDec(r.GetValueOrDefault("Amount")),
-        }).ToList();
-        var prevByCode = new Dictionary<string, decimal>(StringComparer.OrdinalIgnoreCase);
-        if (compare)
-        {
-            var days = Math.Max(1, (to.Date - from.Date).Days + 1);
-            var prevTo = from.Date.AddDays(-1);
-            var prevFrom = prevTo.AddDays(-(days - 1));
-            foreach (var r in await RptQuery.IncomeStatementAsync(prevFrom, prevTo, ct))
-                prevByCode[Convert.ToString(r.GetValueOrDefault("Code"), CultureInfo.InvariantCulture) ?? ""]
-                    = ToDec(r.GetValueOrDefault("Amount"));
-        }
-        var revenue = accounts.Where(a => string.Equals(a.Type, "REVENUE", StringComparison.OrdinalIgnoreCase)).ToList();
-        var expenses = accounts.Where(a => string.Equals(a.Type, "EXPENSE", StringComparison.OrdinalIgnoreCase)).ToList();
-        var totalRevenue = revenue.Sum(a => a.Amount);
-        var rows = new List<IReadOnlyDictionary<string, object?>>();
-        void Add(string section, string code, string? name, decimal amount, decimal prev)
-            => rows.Add(new Dictionary<string, object?>
-            {
-                ["Section"] = section, ["Code"] = code, ["Name"] = name,
-                ["Amount"] = amount, ["PrevAmount"] = compare ? prev : null,
-                ["Change"] = compare ? amount - prev : null,
-                ["ChangePct"] = compare && prev != 0 ? (amount - prev) / Math.Abs(prev) * 100m : null,
-                ["SharePct"] = totalRevenue != 0 ? amount / Math.Abs(totalRevenue) * 100m : null
-            });
-        foreach (var a in revenue)
-            Add(T("Reports.Section.Revenue"), a.Code, a.Name, a.Amount, prevByCode.GetValueOrDefault(a.Code));
-        Add(T("Reports.Section.Revenue"), "", T("Reports.Col.TotalRevenue"), totalRevenue,
-            revenue.Sum(a => prevByCode.GetValueOrDefault(a.Code)));
-        foreach (var a in expenses)
-            Add(T("Reports.Section.Expenses"), a.Code, a.Name, a.Amount, prevByCode.GetValueOrDefault(a.Code));
-        var totalExpenses = expenses.Sum(a => a.Amount);
-        Add(T("Reports.Section.Expenses"), "", T("Reports.Col.TotalExpenses"), totalExpenses,
-            expenses.Sum(a => prevByCode.GetValueOrDefault(a.Code)));
-        Add("", "", T("Reports.Col.NetProfit"), totalRevenue - totalExpenses,
-            revenue.Sum(a => prevByCode.GetValueOrDefault(a.Code)) -
-            expenses.Sum(a => prevByCode.GetValueOrDefault(a.Code)));
-        return new RptData { Columns = BuildDefinition().Columns, Rows = rows, Totals = null };
-    }
-
-    private static string? PickName(IReadOnlyDictionary<string, object?> row)
-    {
-        var lang = App.CurrentLanguageCode ?? "ar";
-        var name = lang.StartsWith("ar", StringComparison.OrdinalIgnoreCase)
-            ? Convert.ToString(row.GetValueOrDefault("Name"), CultureInfo.InvariantCulture)
-            : Convert.ToString(row.GetValueOrDefault("NameEn"), CultureInfo.InvariantCulture);
-        return string.IsNullOrWhiteSpace(name)
-            ? Convert.ToString(row.GetValueOrDefault("Name"), CultureInfo.InvariantCulture)
-            : name;
-    }
-
-    private static decimal ToDec(object? v) => v is null ? 0m : Convert.ToDecimal(v, CultureInfo.InvariantCulture);
+    public IncStmtWin() : base("IncomeStatement") { }
 }
 
 // ---- merged from cod/app/src/Views/Reports/JrnListWin.cs ----

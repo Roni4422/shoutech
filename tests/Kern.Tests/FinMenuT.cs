@@ -323,6 +323,66 @@ public sealed class FinMenuT
     }
 
     [Fact]
+    public void FinalReportsStartWindowLevelsAndLinkedAccounts()
+    {
+        // Man 2026-12-25: final reports are very important and
+        // need a start window — from/to, account level 1-4 and
+        // more fields; Operations / Trading / financial position
+        // / balance sheet researched with their linked accounts.
+        var root = FindRepoRoot();
+        var win = File.ReadAllText(Path.Combine(root, "app", "Views", "CloAcW.cs"));
+        var start = win.IndexOf("public abstract class FinalStmtWin", StringComparison.Ordinal);
+        var end = win.IndexOf("public sealed class BankBalancesWin", StringComparison.Ordinal);
+        Assert.True(start >= 0 && end > start);
+        var body = win[start..end];
+        Assert.Contains("ShowOptionsOnOpen => true", body);
+        Assert.Contains("AllowComputedTotals => false", body);
+        foreach (var tab in new[] { "Reports.CcRpt.Period", "Reports.CcRpt.Scope",
+                     "Reports.CcRpt.Display" })
+            Assert.Contains(tab, body);
+        foreach (var key in new[] { "\"From\"", "\"To\"", "\"Status\"",
+                     "\"ComparePrevious\"", "\"Branch\"", "\"CostCenter\"",
+                     "\"CostCenterChildren\"", "\"Currency\"", "\"Level\"",
+                     "\"Shape\"", "\"ShowZero\"" })
+            Assert.Contains(key, body);
+        foreach (var choice in new[] { "Choice(\"1\"", "Choice(\"2\"",
+                     "Choice(\"3\"", "Choice(\"4\"", "Choice(\"List\"",
+                     "Choice(\"T\"", "DefaultValue = \"4\"" })
+            Assert.Contains(choice, body);
+        foreach (var section in new[] { "OpeningRawWip", "DirectLabor",
+                     "IndustrialExpenses", "ClosingRawWip", "ProductionCost",
+                     "OpeningInventory", "PurchasesProduction",
+                     "ClosingInventory", "NetSales", "GrossProfit",
+                     "FixedAssets", "CurrentAssets", "CurrentLiabilities",
+                     "NonCurrentLiabilities", "Equity", "BalanceCheck" })
+            Assert.Contains(section, body);
+        foreach (var role in new[] { "INVENTORY", "WORK_IN_PROGRESS",
+                     "FINISHED_GOODS", "SALES_REVENUE", "COGS", "PURCHASES",
+                     "APPLIED_OVERHEAD", "FIXED_ASSETS",
+                     "ACCUMULATED_DEPRECIATION" })
+            Assert.Contains(role, body);
+        Assert.Contains("FinalAccountsAsync", body);
+        Assert.Contains("RollupTarget", body);
+        Assert.Contains("new AccStmtWin(code, from, to)", body);
+        // All four final windows share the one base.
+        Assert.Contains("class BalSheetWin : FinalStmtWin", win);
+        Assert.Contains("class ClosingAccountsWin : FinalStmtWin", win);
+        Assert.Contains("class IncStmtWin : FinalStmtWin", win);
+        var query = File.ReadAllText(Path.Combine(root, "app", "SvcApp", "Rpt.cs"));
+        Assert.Contains("record FinalFlt", query);
+        Assert.Contains("FinalAccountsAsync", query);
+        Assert.Contains("PrevCumBalance", query);
+        foreach (var lang in new[] { "Ar", "En", "Fr", "Tr" })
+        {
+            var json = File.ReadAllText(Path.Combine(root, "app", "Resources", "Lang", lang + ".json"));
+            Assert.Contains("\"Final\": {", json);
+            Assert.Contains("\"AccountLevel\"", json);
+            Assert.Contains("\"ProductionCost\"", json);
+            Assert.Contains("\"GrossProfit\"", json);
+        }
+    }
+
+    [Fact]
     public void CurrencyCardSensesCompanyCurrency()
     {
         // Man 2026-12-25: currency definition showed no currency and

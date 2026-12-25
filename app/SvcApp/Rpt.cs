@@ -228,6 +228,30 @@ public sealed record AccBalFlt(
     bool ShowZero = true,
     string SortBy = "Code");
 
+
+/// <summary>
+/// Final-statement filter set (Man 2026-12-25): the closing
+/// reports are very important, so their start window carries
+/// from/to dates (default start of period to today in the
+/// window), account display level 1-4, branch, cost center,
+/// currency, entry status, previous-period comparison, zero
+/// rows and list/T shape. Journal lines carry no branch column;
+/// a branch therefore resolves through its branch card's linked
+/// cost center (the branch dimension the GL actually carries),
+/// and a branch without that link yields no lines rather than
+/// silently showing the whole company. Empty text = all.
+/// </summary>
+public sealed record FinalFlt(
+    int Level = 4,
+    string? Branch = null,
+    string? CostCenter = null,
+    bool CostCenterChildren = true,
+    string? Currency = null,
+    string Status = "Posted",
+    bool ComparePrevious = true,
+    bool ShowZero = false,
+    string Shape = "List");
+
 /// <summary>
 /// Trial-balance filter set (Man 2026-12-25): the trial balance
 /// is a very important report listing EVERY account with the
@@ -988,6 +1012,165 @@ public static class RptQuery
         return ordered
             .Select(r => (IReadOnlyDictionary<string, object?>)r)
             .ToList();
+    }
+
+
+    /// <summary>
+    /// Final statements data (Man 2026-12-25): every chart account
+    /// with its type, parent, tree level and semantic account_role,
+    /// opening balance before From, period debit/credit, closing
+    /// balance at To, and the same figures for the immediately
+    /// preceding period of equal length (comparison). Amounts are
+    /// signed debit-positive; the window presents each statement
+    /// in its natural sign. Scope filters (branch via its linked
+    /// cost center, cost center with children, journal currency,
+    /// entry status) apply identically to opening, period and
+    /// comparison, so the statements reconcile to the trial
+    /// balance and ledger under the same filters. Posted basis by
+    /// default (status 1 + reversed original 2).
+    /// </summary>
+    public static async Task<IReadOnlyList<IReadOnlyDictionary<string, object?>>> FinalAccountsAsync(
+        DateTime from, DateTime to, FinalFlt flt, CancellationToken ct)
+    {
+        DocSchema.Ensure();
+        if (to.Date < from.Date) (from, to) = (to, from);
+        var days = (to.Date - from.Date).Days + 1;
+        var prevTo = from.Date.AddDays(-1);
+        var prevFrom = prevTo.AddDays(-(days - 1));
+        var statusPredicate = flt.Status switch
+        {
+            "Draft" => "j.status = 0",
+            "Reversed" => "j.status = 2",
+            "All" => "j.status IN (0, 1, 2)",
+            _ => "j.status IN (1, 2)"
+        };
+        var sql = $$"""
+            WITH RECURSIVE depth(account_id, lvl) AS (
+                SELECT a.account_id, 1 FROM chart_of_accounts a
+                INNER JOIN companies co ON co.company_id = a.company_id
+                WHERE co.company_code = $company AND a.parent_account_id IS NULL
+                  AND CAST(a.is_deleted AS TEXT) IN ('0', 'false')
+                UNION ALL
+                SELECT c.account_id, d.lvl + 1 FROM chart_of_accounts c
+                INNER JOIN depth d ON d.account_id = c.parent_account_id
+                WHERE CAST(c.is_deleted AS TEXT) IN ('0', 'false')
+            ),
+            branch_center(code) AS (
+                SELECT b.cost_center_code FROM branches b
+                WHERE $branch <> '' AND b.company_id = $company
+                  AND CAST(b.is_deleted AS TEXT) IN ('0', 'false')
+                  AND COALESCE(b.cost_center_code, '') <> ''
+                  AND (LOWER(b.code) LIKE $branchLike
+                       OR LOWER(COALESCE(b.name_ar, '')) LIKE $branchLike
+                       OR LOWER(COALESCE(b.name_en, '')) LIKE $branchLike)
+            ),
+            center_tree(code) AS (
+                SELECT code FROM cost_centers
+                WHERE company_id = $company
+                  AND (code = $center OR code IN (SELECT code FROM branch_center))
+                  AND CAST(is_deleted AS TEXT) IN ('0', 'false')
+                UNION ALL
+                SELECT c.code FROM cost_centers c
+                INNER JOIN cost_centers p ON p.id = c.parent_id
+                INNER JOIN center_tree s ON s.code = p.code
+                WHERE c.company_id = $company
+                  AND CAST(c.is_deleted AS TEXT) IN ('0', 'false')
+            )
+            SELECT a.account_code AS Code,
+                   COALESCE(a.name_ar, a.account_name, '') AS Name,
+                   COALESCE(a.account_name, '') AS NameEn,
+                   COALESCE(a.account_type, '') AS AccountType,
+                   COALESCE(p.account_code, '') AS ParentCode,
+                   COALESCE(d.lvl, 1) AS AccountLevel,
+                   COALESCE(a.account_role, '') AS AccountRole,
+                   COALESCE(a.system_role, '') AS SystemRole,
+                   CAST(a.is_postable AS TEXT) AS IsPostable,
+                   CAST(a.is_active AS TEXT) AS IsActive,
+                   COALESCE(SUM(m.opening), 0) AS Opening,
+                   COALESCE(SUM(m.debit), 0) AS Debit,
+                   COALESCE(SUM(m.credit), 0) AS Credit,
+                   COALESCE(SUM(m.prev_opening), 0) AS PrevOpening,
+                   COALESCE(SUM(m.prev_debit), 0) AS PrevDebit,
+                   COALESCE(SUM(m.prev_credit), 0) AS PrevCredit,
+                   COALESCE(SUM(m.cum_debit), 0) AS CumDebit,
+                   COALESCE(SUM(m.cum_credit), 0) AS CumCredit,
+                   COALESCE(SUM(m.prev_cum_debit), 0) AS PrevCumDebit,
+                   COALESCE(SUM(m.prev_cum_credit), 0) AS PrevCumCredit
+            FROM chart_of_accounts a
+            INNER JOIN companies co ON co.company_id = a.company_id
+            LEFT JOIN chart_of_accounts p ON p.account_id = a.parent_account_id
+            LEFT JOIN depth d ON d.account_id = a.account_id
+            LEFT JOIN (
+                SELECT l.account_id AS aid,
+                       CASE WHEN j.entry_date < $from
+                            THEN COALESCE(l.base_debit, l.debit)
+                               - COALESCE(l.base_credit, l.credit)
+                            ELSE 0 END AS opening,
+                       CASE WHEN j.entry_date >= $from
+                            THEN COALESCE(l.base_debit, l.debit) ELSE 0 END AS debit,
+                       CASE WHEN j.entry_date >= $from
+                            THEN COALESCE(l.base_credit, l.credit) ELSE 0 END AS credit,
+                       CASE WHEN j.entry_date < $prevFrom
+                            THEN COALESCE(l.base_debit, l.debit)
+                               - COALESCE(l.base_credit, l.credit)
+                            ELSE 0 END AS prev_opening,
+                       CASE WHEN j.entry_date >= $prevFrom AND j.entry_date < $from
+                            THEN COALESCE(l.base_debit, l.debit) ELSE 0 END AS prev_debit,
+                       CASE WHEN j.entry_date >= $prevFrom AND j.entry_date < $from
+                            THEN COALESCE(l.base_credit, l.credit) ELSE 0 END AS prev_credit,
+                       COALESCE(l.base_debit, l.debit) AS cum_debit,
+                       COALESCE(l.base_credit, l.credit) AS cum_credit,
+                       CASE WHEN j.entry_date < $from
+                            THEN COALESCE(l.base_debit, l.debit) ELSE 0 END AS prev_cum_debit,
+                       CASE WHEN j.entry_date < $from
+                            THEN COALESCE(l.base_credit, l.credit) ELSE 0 END AS prev_cum_credit
+                FROM journal_entry_lines l
+                INNER JOIN journal_entries j ON j.journal_entry_id = l.journal_entry_id
+                INNER JOIN chart_of_accounts ja ON ja.account_id = l.account_id
+                     AND ja.company_id = j.company_id
+                INNER JOIN companies jc ON jc.company_id = j.company_id
+                WHERE jc.company_code = $company
+                  AND CAST(COALESCE(j.is_deleted, FALSE) AS TEXT) IN ('0', 'false')
+                  AND {{statusPredicate}}
+                  AND j.entry_date < $to
+                  AND ($currency = '' OR COALESCE(j.currency_code, '') = $currency)
+                  AND (($center = '' AND $branch = '')
+                       OR COALESCE(l.cost_center, '') = $center
+                       OR COALESCE(l.cost_center, '') IN (SELECT code FROM branch_center)
+                       OR ($ccChildren = 1
+                           AND COALESCE(l.cost_center, '') IN (SELECT code FROM center_tree)))
+            ) m ON m.aid = a.account_id
+            WHERE co.company_code = $company
+              AND CAST(a.is_deleted AS TEXT) IN ('0', 'false')
+            GROUP BY a.account_id, a.account_code, a.name_ar, a.account_name,
+                     a.account_type, p.account_code, d.lvl, a.account_role,
+                     a.system_role, a.is_postable, a.is_active
+            ORDER BY a.account_code;
+            """;
+        var branch = flt.Branch?.Trim() ?? string.Empty;
+        var raw = await QueryAsync(sql, ct,
+            ("$company", Company),
+            ("$branch", branch),
+            ("$branchLike", "%" + branch.ToLowerInvariant() + "%"),
+            ("$center", flt.CostCenter?.Trim() ?? string.Empty),
+            ("$ccChildren", flt.CostCenterChildren ? 1 : 0),
+            ("$currency", flt.Currency?.Trim() ?? string.Empty),
+            ("$prevFrom", DateStart(prevFrom)),
+            ("$from", DateStart(from)),
+            ("$to", DateEndExclusive(to)));
+        static decimal Dec(IReadOnlyDictionary<string, object?> r, string key)
+            => r.GetValueOrDefault(key) is { } v
+                ? Convert.ToDecimal(v, CultureInfo.InvariantCulture) : 0m;
+        return raw.Select(r =>
+        {
+            var row = new Dictionary<string, object?>(r, StringComparer.OrdinalIgnoreCase);
+            row["Closing"] = Dec(r, "Opening") + Dec(r, "Debit") - Dec(r, "Credit");
+            row["PrevClosing"] = Dec(r, "PrevOpening")
+                + Dec(r, "PrevDebit") - Dec(r, "PrevCredit");
+            row["CumBalance"] = Dec(r, "CumDebit") - Dec(r, "CumCredit");
+            row["PrevCumBalance"] = Dec(r, "PrevCumDebit") - Dec(r, "PrevCumCredit");
+            return (IReadOnlyDictionary<string, object?>)row;
+        }).ToList();
     }
 
     public static async Task<IReadOnlyList<IReadOnlyDictionary<string, object?>>> BalanceSheetAsync(
