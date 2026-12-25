@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "39cbf602c35ad9f86571c4f8079c832acc363fa8",
+  "generated_from_commit": "3ef76a29f643267100cb02a2935711d18a805e46",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -1175,10 +1175,10 @@
     },
     {
       "path": "app/SvcApp/MatGroupRepo.cs",
-      "bytes": 20497,
-      "lines": 462,
-      "sha256": "dff5334c15787c6f2c4a6dd43243ea2017d973e1e67f01a07e5c470df4508e09",
-      "git_blob": "6dc054087d94d02a7a63beb1e01ac0f01a2601bd",
+      "bytes": 20738,
+      "lines": 466,
+      "sha256": "f6421484fc1ab1eb341cdc08a2718102e482284fdde559efa94c5242e45ec78d",
+      "git_blob": "6f8a3278c8a29118e0e1aaa7eb8b4a870d5e14a8",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "One items group as the groups window edits it: only the columns that window shows, never the class-card payload (specs/image) the full group record carries."
@@ -1355,10 +1355,10 @@
     },
     {
       "path": "app/SvcApp/Rpt.cs",
-      "bytes": 497011,
-      "lines": 8467,
-      "sha256": "8e4f74e7dba6c5f62bdf2d6fd01e9fa7ce4ec5f2ec3c5268a1e044903cbb04ac",
-      "git_blob": "e60a6852f96b24786def10204621697141006c06",
+      "bytes": 497233,
+      "lines": 8471,
+      "sha256": "5b4ad4c4b09309ec7e6aa7918c9be10b2da57926f3f52e34f50cdc1f7b2f8482",
+      "git_blob": "7d652f4fa00e19d3f64da78986d0250905284891",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Sales report filter set (S2-R1): master codes collected by the Customer/Rep/CostCenter/Currency filter kinds; null/empty means \"all\". Customer matches sales_documents.party_code, Currency matches currency_code; Rep and CostCenter match the "
@@ -1695,10 +1695,10 @@
     },
     {
       "path": "app/Views/AccCard.xaml.cs",
-      "bytes": 12682,
-      "lines": 342,
-      "sha256": "6f5abac77e98f9f905326bdb4c8a1fa011b5164445a9ac94d4714717ba0531ba",
-      "git_blob": "e00226ebb3a21899bbc334ede3faa161e7acb022",
+      "bytes": 12822,
+      "lines": 345,
+      "sha256": "d13d8ccda6b216c65a4ec9f6583308986f101890ff272c7c91e13a7756697303",
+      "git_blob": "7e00c204d3abb6c7915efc66d85c3896c592d93b",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Standalone account card window. The card body lives in , shared with the chart-of-accounts window (one-window chart + card, docs/COA_ONE_WINDOW_STUDY.md); this window adds record navigation and its action buttons for callers that open a sin"
@@ -2005,10 +2005,10 @@
     },
     {
       "path": "app/Views/CloAcW.cs",
-      "bytes": 180243,
+      "bytes": 180294,
       "lines": 2872,
-      "sha256": "0cdf665b83cc7368d23441ce743c9470ccfa9b60ae7087eb8d46f682295bb0e7",
-      "git_blob": "bcf5a3ebc1a125e9fcd4432aa107023bd692adcd",
+      "sha256": "7de4417f4306d935a10a5dbed43f73dedb94d4629381b95b08d389c6eb85f713",
+      "git_blob": "8a66a39687d16068a97d9bfc0f9a2edc9f36f482",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Account Balance report (Man 2026-12-25 rebuild): blank account shows the balances of all accounts in the chart of accounts, a named account shows its balance, and a parent account shows its rolled-up balance plus every subordinate account u"
@@ -2215,10 +2215,10 @@
     },
     {
       "path": "app/Views/CurCard.cs",
-      "bytes": 29415,
+      "bytes": 29427,
       "lines": 634,
-      "sha256": "3ba3b3f07a5c05f93638f819a75bf1563e8a3fcd166ddc02867d1df304d9aa61",
-      "git_blob": "6fc9201ad64bc8010e6083f65218e33c18f1c29c",
+      "sha256": "1b9609515b103cf705b14532725f667a93b2c867058c026ab7651da32d7866dc",
+      "git_blob": "7230f9d545b9f002ad6890c216b4578437b07481",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Currency card (ribbon chunk B): the currency master is persisted through , and the rate grid is the real dated history from currency_rates (newest first). Add Rate saves a dated rate row; the company base currency rate is enforced as 1."
@@ -2245,13 +2245,13 @@
     },
     {
       "path": "app/Views/DashVw.xaml.cs",
-      "bytes": 28386,
-      "lines": 624,
-      "sha256": "bb24e18a0bf338bbab0c032b9fc73b32b04257e05f5baa1434a1cc9d8a688f60",
-      "git_blob": "56de52148cc98655e86c1e102a54bf1764e6cb8b",
+      "bytes": 29337,
+      "lines": 647,
+      "sha256": "ead237d96f4f674ce7782158d571d01d2bf34661a490943e62f21f0697f9f7a0",
+      "git_blob": "ba95a9365d98dd862e175d36d489fd92d01326ea",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
-      "description": "Owner rule 2026-12-10: an opened ribbon menu must not cover the clock. While the minimized ribbon drop-down is open, MWin shifts only the clock below that drop-down (a render transform, so layout, the clock's side and the daily-information "
+      "description": "Formats a localized pattern using a cached CompositeFormat to avoid re-parsing the format string on every call (CA1863), with the current UI culture applied explicitly (CA1305)."
     },
     {
       "path": "app/Views/DatWin.xaml",
@@ -2335,10 +2335,10 @@
     },
     {
       "path": "app/Views/FinAnW.cs",
-      "bytes": 15184,
+      "bytes": 15191,
       "lines": 283,
-      "sha256": "c6020a4c6c82d0fc6a58531971bf47102918f060876346f69d340fee843c2862",
-      "git_blob": "bd2841fd41a6e66b25c1b8ba110a35f2bf0b2666",
+      "sha256": "6df99c4b52f1f4c24842fad9142eb2f5b990677c31814ef38e69938543c1b892",
+      "git_blob": "d94b08e9610f1592e15620e64d15c06abca7f2bd",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Financial analysis window: ratios are computed live and deterministically from the same RptQuery data the standard reports use — trial balance (accounts table balances), income statement (journal lines by account-code prefix: 1 assets, 2 li"
@@ -2665,10 +2665,10 @@
     },
     {
       "path": "app/Views/MatMoveWin.cs",
-      "bytes": 141597,
+      "bytes": 141717,
       "lines": 2485,
-      "sha256": "752ed8c154f4278a1738df7bfd68b5767ef7251f3700791a159ba763923220f2",
-      "git_blob": "98f5c17160ef2b665c87f0b3cd054682a11b5c52",
+      "sha256": "d7b8dd332db201256ec37fa4c0a2599ed8eab779b2672118815fc0777fe4f1c5",
+      "git_blob": "2cb45684945b4792f19821900970bfd80268dbf5",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Currency rates bulletin: follows every currency from the database over a from/to period, compares the company (local) currency with USD, EUR and the currencies of the countries neighbouring the company country, shows each dated rate change,"
@@ -3335,10 +3335,10 @@
     },
     {
       "path": "app/Views/SpecWin.cs",
-      "bytes": 18992,
-      "lines": 453,
-      "sha256": "139bbdd4ae6874bb003cc96021aa6f0e0f465b612082093ad304014e79d3fe47",
-      "git_blob": "a55bace974b50de7109e33b129d6a69097741923",
+      "bytes": 19845,
+      "lines": 476,
+      "sha256": "23881f5999de7cb88cbb5d62123c1afc6ed81f41580284d8852ea0ff4a190fd8",
+      "git_blob": "1d4743055c7809cafc9e1d5a25b5ec2d2237b2e9",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Item specifications window (Man 2026-12-25): ALL items in one table, choose one item by typing part of its name (multi-part search, any order) or tick several items, then edit their specifications below: the standard specification fields of"
@@ -3435,10 +3435,10 @@
     },
     {
       "path": "app/Views/TaxSetupWin.cs",
-      "bytes": 44145,
-      "lines": 944,
-      "sha256": "37040dd5b86d6dae78c3a4478e87cf9e8ea03992fa3a183df75c5d53a0cbb1f0",
-      "git_blob": "50323cdf34856c68f1919fb1616a734f58f4903d",
+      "bytes": 45240,
+      "lines": 974,
+      "sha256": "5232671c0389b4d3da034283dc3fa11101e2c181ea59205cf8a4c31b77413a82",
+      "git_blob": "472c9b341de7f5fef3db129b16d207ecaf345d8d",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Company tax administration in one window (Man, 2026-12-25: the separate Tax Programs window duplicated this one, as in Al-Ameen, Phenix, Odoo and ERPNext there is a single tax settings window): jurisdiction opt-in, effective-dated tax rules"
@@ -3475,10 +3475,10 @@
     },
     {
       "path": "app/Views/VchMon.cs",
-      "bytes": 8221,
-      "lines": 141,
-      "sha256": "05978adecb7be335549499c486291893c2dc35532088f5f6d77882a9e222ec53",
-      "git_blob": "b11b89fed74a9c54a30696962bac4df66666125c",
+      "bytes": 8361,
+      "lines": 144,
+      "sha256": "d4b1ec89f2a7dfcf214c1225b866db4aa0c369610325d5cebe73b54997c30454",
+      "git_blob": "7586fd0d135dbe0698cf3bbaaca7c5cd09f8d05a",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Voucher monitor (Man 2026-12-25): the last vouchers window and a dangerous one, so it never appears except for the admin — the ribbon group is hidden for non-admins, RibbonNav refuses the route, and this window itself returns nothing for a "
@@ -3645,10 +3645,10 @@
     },
     {
       "path": "dba/mig/checksums.json",
-      "bytes": 149816,
-      "lines": 3342,
-      "sha256": "9fa6a6eb5d1e02af37b40c05f3de60422a80649684ad724bf9509eda236c3545",
-      "git_blob": "41a1549589861984e742ded48a8dfd55642195a3",
+      "bytes": 150562,
+      "lines": 3358,
+      "sha256": "4c182f26b12a9ccdd12c4766cd418238f828de4ff0232530677e3f94c5fad55d",
+      "git_blob": "aaa00b6fb6f3532cbabbf5f175e3a750617a307e",
       "role": "Structured configuration, localization, or data",
       "area": "Canonical database definitions and forward-only migrations",
       "description": "Structured configuration, localization, or data"
@@ -3665,10 +3665,10 @@
     },
     {
       "path": "dba/mig/postgresql/card.sql",
-      "bytes": 38386,
-      "lines": 848,
-      "sha256": "f0a6723a10ffb6e836bcbe34880dca6fd5b5760e36bb0038e9be806c975de550",
-      "git_blob": "a39999439720a9fc1d930297436eb3432790819f",
+      "bytes": 60107,
+      "lines": 1201,
+      "sha256": "255e0e01a756e20a93fead4849fe23441639953a6fa6f42cf0a904a51bcb77f8",
+      "git_blob": "cb36effd9aeac52d4a505fca2a782ea918e5c250",
       "role": "Database schema or migration SQL",
       "area": "Canonical database definitions and forward-only migrations",
       "description": "Database schema or migration SQL"
@@ -3754,906 +3754,6 @@
       "description": "Database schema or migration SQL"
     },
     {
-      "path": "dba/mig/source/163_group_promotions.postgresql.sql",
-      "bytes": 1723,
-      "lines": 33,
-      "sha256": "db1a258d1b36ec31747c1cebb895db8a77599dfb8074f15ee4d723106052e891",
-      "git_blob": "58337b99b85db50f3b9f813988d7081ad86d64af",
-      "role": "Database schema or migration SQL",
-      "area": "Canonical database definitions and forward-only migrations",
-      "description": "Database schema or migration SQL"
-    },
-    {
-      "path": "dba/mig/source/163_group_promotions.sqlite.sql",
-      "bytes": 1711,
-      "lines": 33,
-      "sha256": "674a900490828ef3b2a2eeb37a42eaf53b4ad517b0ae807be1bda1847d0153dc",
-      "git_blob": "ab61c11d2853f77e4599763a9681c11d2ec9a9b3",
-      "role": "Database schema or migration SQL",
-      "area": "Canonical database definitions and forward-only migrations",
-      "description": "Database schema or migration SQL"
-    },
-    {
-      "path": "dba/mig/source/164_group_policy.postgresql.sql",
-      "bytes": 507,
-      "lines": 4,
-      "sha256": "30552e86ff3449ace7ca0b963f47e7fcb87ec20eb3cc74512b5d95492f0d309b",
-      "git_blob": "0bb0ca7d1ca04e47993ece5866a94dcceeb7e193",
-      "role": "Database schema or migration SQL",
-      "area": "Canonical database definitions and forward-only migrations",
-      "description": "Database schema or migration SQL"
-    },
-    {
-      "path": "dba/mig/source/164_group_policy.sqlite.sql",
-      "bytes": 465,
-      "lines": 4,
-      "sha256": "c23a0aaf159fe430a47d431c1967196b1dcaf72d824eaf00a28359dbb8e73174",
-      "git_blob": "cf1814596fb4c382288edcb1b33f0f1ea38270f6",
-      "role": "Database schema or migration SQL",
-      "area": "Canonical database definitions and forward-only migrations",
-      "description": "Database schema or migration SQL"
-    },
-    {
-      "path": "dba/mig/source/165_customer_advances.postgresql.sql",
-      "bytes": 2950,
-      "lines": 52,
-      "sha256": "51243fe3dc62f6b723c5b412726e7cd2f88c8dcf8e9bd7b99045f22b94b2df4d",
-      "git_blob": "c8e6c3da645fa13e7ee06a0b3698a58b81c89b06",
-      "role": "Database schema or migration SQL",
-      "area": "Canonical database definitions and forward-only migrations",
-      "description": "Database schema or migration SQL"
-    },
-    {
-      "path": "dba/mig/source/165_customer_advances.sqlite.sql",
-      "bytes": 4567,
-      "lines": 76,
-      "sha256": "94b4bc01d52a84fc83d0a4030cce0a7ccde551844c0a23ce158acb7d32f5b888",
-      "git_blob": "cd2650f885e80f0a9f3ad6b3e6771fc17bd57b3c",
-      "role": "Database schema or migration SQL",
-      "area": "Canonical database definitions and forward-only migrations",
-      "description": "Database schema or migration SQL"
-    },
-    {
-      "path": "dba/mig/source/166_warehouse_bins.postgresql.sql",
-      "bytes": 5708,
-      "lines": 111,
-      "sha256": "cd4ff19814318066966055fa4392db727a8839430edc7ea823484a4ed9435510",
-      "git_blob": "dd4883840726caeb5f8d5bea6a0273d6160e7603",
-      "role": "Database schema or migration SQL",
-      "area": "Canonical database definitions and forward-only migrations",
-      "description": "Database schema or migration SQL"
-    },
-    {
-      "path": "dba/mig/source/166_warehouse_bins.sqlite.sql",
-      "bytes": 6214,
-      "lines": 123,
-      "sha256": "f676559a3801a54bf5c8fed4a9a536a8333eef0499a58a8be60d9ed268b05b38",
-      "git_blob": "c9f253a939c46929f23677ad8491357e1e1a5ff7",
-      "role": "Database schema or migration SQL",
-      "area": "Canonical database definitions and forward-only migrations",
-      "description": "Database schema or migration SQL"
-    },
-    {
-      "path": "dba/mig/source/170_doc_archive_retention.postgresql.sql",
-      "bytes": 4969,
-      "lines": 70,
-      "sha256": "bbac2fe36fcfdc516517ecc62c1f31c16af8c8bdff97f8c80e1e0827aa12bf85",
-      "git_blob": "455bdbf0e91d7d392f4ae0063f3cbaf61db67811",
-      "role": "Database schema or migration SQL",
-      "area": "Canonical database definitions and forward-only migrations",
-      "description": "Database schema or migration SQL"
-    },
-    {
-      "path": "dba/mig/source/170_doc_archive_retention.sqlite.sql",
-      "bytes": 6124,
-      "lines": 90,
-      "sha256": "ab991e22eb6d815d89d7b846f580429c0bc3c569b479b37f2d0b2108ce392ce4",
-      "git_blob": "ce5a63a0050c15fdcaffebd496f1d8f969b182f8",
-      "role": "Database schema or migration SQL",
-      "area": "Canonical database definitions and forward-only migrations",
-      "description": "Database schema or migration SQL"
-    },
-    {
-      "path": "dba/mig/source/171_bin_fefo_reservation.postgresql.sql",
-      "bytes": 2405,
-      "lines": 55,
-      "sha256": "a89f2188089bae1d427f458860e2ddd1f9022d9ad887484a07732220806b4baf",
-      "git_blob": "8842f71533ff893d81e2d493d1e43280cf043aa9",
-      "role": "Database schema or migration SQL",
-      "area": "Canonical database definitions and forward-only migrations",
-      "description": "Database schema or migration SQL"
-    },
-    {
-      "path": "dba/mig/source/171_bin_fefo_reservation.sqlite.sql",
-      "bytes": 3196,
-      "lines": 67,
-      "sha256": "c499a627559412f62cb43af0afaf122bfecf0d787a323c1425f46beacf973607",
-      "git_blob": "a824f9548266395796723004f31e620d19969e4c",
-      "role": "Database schema or migration SQL",
-      "area": "Canonical database definitions and forward-only migrations",
-      "description": "Database schema or migration SQL"
-    },
-    {
-      "path": "dba/mig/source/173_hr_final_settlement.postgresql.sql",
-      "bytes": 7481,
-      "lines": 113,
-      "sha256": "432bc09dc777ba29a1fc38175df75087962705d566afdf6587bc7148b665c2d6",
-      "git_blob": "d42531445e0c8b8fdebbc810d46d78d28d278af6",
-      "role": "Database schema or migration SQL",
-      "area": "Canonical database definitions and forward-only migrations",
-      "description": "Database schema or migration SQL"
-    },
-    {
-      "path": "dba/mig/source/173_hr_final_settlement.sqlite.sql",
-      "bytes": 8898,
-      "lines": 142,
-      "sha256": "0ad98e83b80566d89157d533084e329bf9cd4aea6e8d03c53f3609af9853f0d3",
-      "git_blob": "4e7aabce1f09d5702570da943e9eccf7d7335d27",
-      "role": "Database schema or migration SQL",
-      "area": "Canonical database definitions and forward-only migrations",
-      "description": "Database schema or migration SQL"
-    },
-    {
-      "path": "dba/mig/source/174_purchase_grni_closing.postgresql.sql",
-      "bytes": 3363,
-      "lines": 45,
-      "sha256": "9bec8b4a6b7f1c2008a598a2c6fb9f6bc94d2b7dbf87421f508a2e8996af3b6a",
-      "git_blob": "d98b10454f8b0069d0616b631fcc071fc14fc7c4",
-      "role": "Database schema or migration SQL",
-      "area": "Canonical database definitions and forward-only migrations",
-      "description": "Database schema or migration SQL"
-    },
-    {
-      "path": "dba/mig/source/174_purchase_grni_closing.sqlite.sql",
-      "bytes": 3535,
-      "lines": 51,
-      "sha256": "e8a8102d5df9d9261fb2b2f45a7f127b791e858b5c7963e9413843fd1f80a735",
-      "git_blob": "623154349bd99c898bbacf9f21a06b931126b97e",
-      "role": "Database schema or migration SQL",
-      "area": "Canonical database definitions and forward-only migrations",
-      "description": "Database schema or migration SQL"
-    },
-    {
-      "path": "dba/mig/source/175_audit_hash_chain.postgresql.sql",
-      "bytes": 3029,
-      "lines": 45,
-      "sha256": "12b7e1615f82b52158cabd4fc94f73c2eb914c8e52830109d5a890ee5ec14ccf",
-      "git_blob": "d2524f71e77ab7241e63964563696c991a64a25e",
-      "role": "Database schema or migration SQL",
-      "area": "Canonical database definitions and forward-only migrations",
-      "description": "Database schema or migration SQL"
-    },
-    {
-      "path": "dba/mig/source/175_audit_hash_chain.sqlite.sql",
-      "bytes": 3845,
-      "lines": 60,
-      "sha256": "f98a072c3a03c1451e3b6baf583d6d8b69d6b05b3c9f6476d3a12e66e7d77ad4",
-      "git_blob": "729db3fffff41de936cd0397c6da76c11ce69137",
-      "role": "Database schema or migration SQL",
-      "area": "Canonical database definitions and forward-only migrations",
-      "description": "Database schema or migration SQL"
-    },
-    {
-      "path": "dba/mig/source/176_unified_approval.postgresql.sql",
-      "bytes": 7537,
-      "lines": 118,
-      "sha256": "a65aa8043802403af0cef28a9805cde267547b8f43cf281bb8fae247afd92877",
-      "git_blob": "89597aa790c69a658619c73f3fde698682cd5276",
-      "role": "Database schema or migration SQL",
-      "area": "Canonical database definitions and forward-only migrations",
-      "description": "Database schema or migration SQL"
-    },
-    {
-      "path": "dba/mig/source/176_unified_approval.sqlite.sql",
-      "bytes": 7413,
-      "lines": 121,
-      "sha256": "350167b8100bec0351f25c25193c1bba2b06f4916fbfff3cca45abe28999e6ad",
-      "git_blob": "6de4189a2206d14275d28c162eeadfff8a1f80b2",
-      "role": "Database schema or migration SQL",
-      "area": "Canonical database definitions and forward-only migrations",
-      "description": "Database schema or migration SQL"
-    },
-    {
-      "path": "dba/mig/source/177_coa_account_type_repair.postgresql.sql",
-      "bytes": 7711,
-      "lines": 103,
-      "sha256": "2d683f6658523101f61b5a671804f79cf6eb98f91be45cf43687d3f54d4f6605",
-      "git_blob": "0037c13af53d0cf50948552d86389c2fc5fd84eb",
-      "role": "Database schema or migration SQL",
-      "area": "Canonical database definitions and forward-only migrations",
-      "description": "Database schema or migration SQL"
-    },
-    {
-      "path": "dba/mig/source/177_coa_account_type_repair.sqlite.sql",
-      "bytes": 9170,
-      "lines": 124,
-      "sha256": "06697d22ff823579f735db91049e2cc6676edf6afc907fddca4fcb9c97951fc5",
-      "git_blob": "a8bc2300f9b80a7099d9bfc0222ba58337982026",
-      "role": "Database schema or migration SQL",
-      "area": "Canonical database definitions and forward-only migrations",
-      "description": "Database schema or migration SQL"
-    },
-    {
-      "path": "dba/mig/source/178_bank_cheque_integrity.postgresql.sql",
-      "bytes": 1824,
-      "lines": 23,
-      "sha256": "8a998f42bc1b6723981871afed1dec8b7523013243ce6c8671b6eaf5c1a5466d",
-      "git_blob": "5d9217616261e3d69d2ac4fd687c0b656db171ff",
-      "role": "Database schema or migration SQL",
-      "area": "Canonical database definitions and forward-only migrations",
-      "description": "Database schema or migration SQL"
-    },
-    {
-      "path": "dba/mig/source/178_bank_cheque_integrity.sqlite.sql",
-      "bytes": 1819,
-      "lines": 22,
-      "sha256": "eca9fc0963ab7245a75ebba0a6f62bb6d64510e32e6a08b13b93aa71f1a945b9",
-      "git_blob": "126b510feb4fe3a56767bb890c418997edfb0bfb",
-      "role": "Database schema or migration SQL",
-      "area": "Canonical database definitions and forward-only migrations",
-      "description": "Database schema or migration SQL"
-    },
-    {
-      "path": "dba/mig/source/179_fixed_assets_gl_einvoice_guard.postgresql.sql",
-      "bytes": 3522,
-      "lines": 39,
-      "sha256": "7ae01faf9f7f3546cd41e2d80b1c7cb19c5b8e98c60349d2dcbd9e1dfcbc0ad2",
-      "git_blob": "cba2e9fe8b813bc10e93b38c975c3d798fb2407e",
-      "role": "Database schema or migration SQL",
-      "area": "Canonical database definitions and forward-only migrations",
-      "description": "Database schema or migration SQL"
-    },
-    {
-      "path": "dba/mig/source/179_fixed_assets_gl_einvoice_guard.sqlite.sql",
-      "bytes": 3833,
-      "lines": 47,
-      "sha256": "d5041691e93bb2da07f796ddd9cdab188c73a3b9ccee2ea36e0dfabc8e831ad3",
-      "git_blob": "8e7825b1c9511b7e63c0b4e755ae0b32aba41a55",
-      "role": "Database schema or migration SQL",
-      "area": "Canonical database definitions and forward-only migrations",
-      "description": "Database schema or migration SQL"
-    },
-    {
-      "path": "dba/mig/source/180_pos_drawer_gl.postgresql.sql",
-      "bytes": 1726,
-      "lines": 40,
-      "sha256": "081c580c704c800580784e1ef86a4aa7517249381a27aa16db65e46dae69099a",
-      "git_blob": "0e5a5f0a7f7ff0436d5f0eb77950143d4f15ccde",
-      "role": "Database schema or migration SQL",
-      "area": "Canonical database definitions and forward-only migrations",
-      "description": "Database schema or migration SQL"
-    },
-    {
-      "path": "dba/mig/source/180_pos_drawer_gl.sqlite.sql",
-      "bytes": 2752,
-      "lines": 55,
-      "sha256": "ffd1a733db233276455b78b7b37b7598ca02e98c1f12465e47a57b206fbea191",
-      "git_blob": "53cc701befd3c0543c13902687e53e5b56337503",
-      "role": "Database schema or migration SQL",
-      "area": "Canonical database definitions and forward-only migrations",
-      "description": "Database schema or migration SQL"
-    },
-    {
-      "path": "dba/mig/source/182_supplier_advances_refund.postgresql.sql",
-      "bytes": 2631,
-      "lines": 43,
-      "sha256": "178ca4c021313f226ff187e5d318dd740fb83e68ffe3f6d5d50186b9d24827b3",
-      "git_blob": "98084e7ff70cf05b90f95b8fb9da36bccd278538",
-      "role": "Database schema or migration SQL",
-      "area": "Canonical database definitions and forward-only migrations",
-      "description": "Database schema or migration SQL"
-    },
-    {
-      "path": "dba/mig/source/182_supplier_advances_refund.sqlite.sql",
-      "bytes": 3887,
-      "lines": 64,
-      "sha256": "166852ad4296c4b2147c087e1a7656c9413fcc6b4ad286d0f8da1f1cf39a8f46",
-      "git_blob": "991d7e40c1daf66ab23e03ef84544dfc0795fef0",
-      "role": "Database schema or migration SQL",
-      "area": "Canonical database definitions and forward-only migrations",
-      "description": "Database schema or migration SQL"
-    },
-    {
-      "path": "dba/mig/source/184_approval_edited_action.postgresql.sql",
-      "bytes": 1586,
-      "lines": 42,
-      "sha256": "bf9f02b23e13875cbb66a555c2e7e8bb63d56a700840648d414d1632ad345057",
-      "git_blob": "5cb1115a39c500e4dc883757ee273fefe59494c0",
-      "role": "Database schema or migration SQL",
-      "area": "Canonical database definitions and forward-only migrations",
-      "description": "Database schema or migration SQL"
-    },
-    {
-      "path": "dba/mig/source/184_approval_edited_action.sqlite.sql",
-      "bytes": 1947,
-      "lines": 45,
-      "sha256": "b8cb5d2a577e68de70ae7bdb6703ff1913db0e363bd24030b5541a1d935108f7",
-      "git_blob": "c6b7104a2885d98f4272aaffe85dce8b83484663",
-      "role": "Database schema or migration SQL",
-      "area": "Canonical database definitions and forward-only migrations",
-      "description": "Database schema or migration SQL"
-    },
-    {
-      "path": "dba/mig/source/185_pos_shift_close_gl.postgresql.sql",
-      "bytes": 1830,
-      "lines": 44,
-      "sha256": "7aedf08535b1c1208705f283bc73abc44b9bab349da48e39477b335e7a258255",
-      "git_blob": "76839fdbfee16ee5498fd67536fd6ef6d15bc578",
-      "role": "Database schema or migration SQL",
-      "area": "Canonical database definitions and forward-only migrations",
-      "description": "Database schema or migration SQL"
-    },
-    {
-      "path": "dba/mig/source/185_pos_shift_close_gl.sqlite.sql",
-      "bytes": 3449,
-      "lines": 69,
-      "sha256": "50dfa9dcb35b99f8f0b4feb9521f8a5ef6c6ad71702f0c734fe61e8911a03796",
-      "git_blob": "168383d5335d63ded8de79081bbc4c84c8219d4f",
-      "role": "Database schema or migration SQL",
-      "area": "Canonical database definitions and forward-only migrations",
-      "description": "Database schema or migration SQL"
-    },
-    {
-      "path": "dba/mig/source/186_warranty_parts_legal_hold.postgresql.sql",
-      "bytes": 2264,
-      "lines": 52,
-      "sha256": "5c6c9f42b4900038861cf5d8b6741275a7b430108134a6b03040caf492b01425",
-      "git_blob": "c0c633a4b001f9d3357c86e61f70d3f90ac73a01",
-      "role": "Database schema or migration SQL",
-      "area": "Canonical database definitions and forward-only migrations",
-      "description": "Database schema or migration SQL"
-    },
-    {
-      "path": "dba/mig/source/186_warranty_parts_legal_hold.sqlite.sql",
-      "bytes": 5013,
-      "lines": 106,
-      "sha256": "72868ae1baa6fb24740338e17c3b265260e95a3da6a8b4d6b9c876a2dad65102",
-      "git_blob": "58c2fc86b40d76dfdd91b4e70c9208483e10e818",
-      "role": "Database schema or migration SQL",
-      "area": "Canonical database definitions and forward-only migrations",
-      "description": "Database schema or migration SQL"
-    },
-    {
-      "path": "dba/mig/source/187_item_unit_usage.postgresql.sql",
-      "bytes": 803,
-      "lines": 17,
-      "sha256": "2ba246a6c94890ef5810a641cab7f54dfadb3a35517297d634f49ab5a841ba8f",
-      "git_blob": "42283a57a17922c9723622780134a7c4151a301b",
-      "role": "Database schema or migration SQL",
-      "area": "Canonical database definitions and forward-only migrations",
-      "description": "Database schema or migration SQL"
-    },
-    {
-      "path": "dba/mig/source/187_item_unit_usage.sqlite.sql",
-      "bytes": 1467,
-      "lines": 30,
-      "sha256": "4b6c18ee2b3785850c6ad9613ccb4c89b004dd8f2cfc6d6809901766697c6067",
-      "git_blob": "9e581e1c3b4d8b7d10ec4f0927d555d17bd8e31d",
-      "role": "Database schema or migration SQL",
-      "area": "Canonical database definitions and forward-only migrations",
-      "description": "Database schema or migration SQL"
-    },
-    {
-      "path": "dba/mig/source/188_fiscal_year_reopen_perf.postgresql.sql",
-      "bytes": 1803,
-      "lines": 36,
-      "sha256": "4e1d503a0615dc037906bd06f923a8ddf44500a5a1753ee7562110f5330584c2",
-      "git_blob": "7e26c452b42f3bc2597d69f5aac68c9c24e65a18",
-      "role": "Database schema or migration SQL",
-      "area": "Canonical database definitions and forward-only migrations",
-      "description": "Database schema or migration SQL"
-    },
-    {
-      "path": "dba/mig/source/188_fiscal_year_reopen_perf.sqlite.sql",
-      "bytes": 2313,
-      "lines": 44,
-      "sha256": "e5aeb56c5499607972c116d3669277f995233818edb2c901d17bf422f37f1fff",
-      "git_blob": "a1f8f9a268c6623df9cf059c7f7a9df760835700",
-      "role": "Database schema or migration SQL",
-      "area": "Canonical database definitions and forward-only migrations",
-      "description": "Database schema or migration SQL"
-    },
-    {
-      "path": "dba/mig/source/188_item_price_fields.postgresql.sql",
-      "bytes": 578,
-      "lines": 14,
-      "sha256": "5388bc2b72efe9d3a4b9e9d3efd23e4cfb9db8f62a77e9717efe0eb34d0379b9",
-      "git_blob": "19e8a66114da6ad432caa15a492763c261cc084d",
-      "role": "Database schema or migration SQL",
-      "area": "Canonical database definitions and forward-only migrations",
-      "description": "Database schema or migration SQL"
-    },
-    {
-      "path": "dba/mig/source/188_item_price_fields.sqlite.sql",
-      "bytes": 1359,
-      "lines": 28,
-      "sha256": "cae76a495e5d7001170b669f828bcb862db5f1b83452afba3c343456208f09c2",
-      "git_blob": "2a52d11f1bab420ead51cffc41195b7856feb4fd",
-      "role": "Database schema or migration SQL",
-      "area": "Canonical database definitions and forward-only migrations",
-      "description": "Database schema or migration SQL"
-    },
-    {
-      "path": "dba/mig/source/189_invoice_payment_allocations.postgresql.sql",
-      "bytes": 1572,
-      "lines": 34,
-      "sha256": "9b11b5bcb164d5ab95665f69dc534f87009acd2857575a853af757549628e424",
-      "git_blob": "742a5560d667b8c54b3aaaaa7b3da54bd9afcc1b",
-      "role": "Database schema or migration SQL",
-      "area": "Canonical database definitions and forward-only migrations",
-      "description": "Database schema or migration SQL"
-    },
-    {
-      "path": "dba/mig/source/189_invoice_payment_allocations.sqlite.sql",
-      "bytes": 1549,
-      "lines": 34,
-      "sha256": "77e74cc738a44c1055364415fa63a5d6362ae3157766e8b3a895259c81c4d2ab",
-      "git_blob": "d5e98198f99b45d3bac3430869e3e613111e8c9c",
-      "role": "Database schema or migration SQL",
-      "area": "Canonical database definitions and forward-only migrations",
-      "description": "Database schema or migration SQL"
-    },
-    {
-      "path": "dba/mig/source/189_pos_layout_tenders_drawer.postgresql.sql",
-      "bytes": 1585,
-      "lines": 14,
-      "sha256": "8797f249cac13aac706fda7d52bddc0fd8897da679cea118ab153d7fca1addb9",
-      "git_blob": "8039f7c3836bf1547fea8c9d0a49d06a2c584f54",
-      "role": "Database schema or migration SQL",
-      "area": "Canonical database definitions and forward-only migrations",
-      "description": "Database schema or migration SQL"
-    },
-    {
-      "path": "dba/mig/source/189_pos_layout_tenders_drawer.sqlite.sql",
-      "bytes": 2138,
-      "lines": 24,
-      "sha256": "bb3a2ce653c7504ffdb12266689521a88137fac21909ac0419add55ec0d2cd91",
-      "git_blob": "78d1f6c66121e6ef4dd67192152e25e9231516ae",
-      "role": "Database schema or migration SQL",
-      "area": "Canonical database definitions and forward-only migrations",
-      "description": "Database schema or migration SQL"
-    },
-    {
-      "path": "dba/mig/source/189_pos_split_knet.postgresql.sql",
-      "bytes": 2205,
-      "lines": 34,
-      "sha256": "8d99fe21ee1db6f2cc2b320ff122acb6d5d90ba7043271f80ff5cf1423e1bcc3",
-      "git_blob": "8a040a6a82c33245954b8159a8f1eedf4cd2d894",
-      "role": "Database schema or migration SQL",
-      "area": "Canonical database definitions and forward-only migrations",
-      "description": "Database schema or migration SQL"
-    },
-    {
-      "path": "dba/mig/source/189_pos_split_knet.sqlite.sql",
-      "bytes": 2224,
-      "lines": 34,
-      "sha256": "d9946bf3d5f5017ee3ba3e98c64ce96a98a09e8c8584460d6337265c339d9b43",
-      "git_blob": "34cbd7efd60f66026aa3cec8cdd21b85f9c83af5",
-      "role": "Database schema or migration SQL",
-      "area": "Canonical database definitions and forward-only migrations",
-      "description": "Database schema or migration SQL"
-    },
-    {
-      "path": "dba/mig/source/190_pos_term_return_exchange_protection.postgresql.sql",
-      "bytes": 703,
-      "lines": 11,
-      "sha256": "13e5211413b79fe790de5137f96b02e9463887cb42a340762275e0595bbcb9af",
-      "git_blob": "6961a9ed011ae3544463a3a7d715a7f083f93b66",
-      "role": "Database schema or migration SQL",
-      "area": "Canonical database definitions and forward-only migrations",
-      "description": "Database schema or migration SQL"
-    },
-    {
-      "path": "dba/mig/source/190_pos_term_return_exchange_protection.sqlite.sql",
-      "bytes": 1128,
-      "lines": 18,
-      "sha256": "8fad32b9d991b6b1120514dce0445bd9ab46cb863461f4904d91419c9e448a1b",
-      "git_blob": "5455e75ebde6212cd5d2a4f9916f2ee455d4cd0c",
-      "role": "Database schema or migration SQL",
-      "area": "Canonical database definitions and forward-only migrations",
-      "description": "Database schema or migration SQL"
-    },
-    {
-      "path": "dba/mig/source/191_pos_term_touch_fields_items.postgresql.sql",
-      "bytes": 1442,
-      "lines": 28,
-      "sha256": "2b9b12aece9097d1fc35457318f6719f7e4e9dd163196085d3e4888ab23d8203",
-      "git_blob": "44af50fe59376e7c017389fae61b403759133f5c",
-      "role": "Database schema or migration SQL",
-      "area": "Canonical database definitions and forward-only migrations",
-      "description": "Database schema or migration SQL"
-    },
-    {
-      "path": "dba/mig/source/191_pos_term_touch_fields_items.sqlite.sql",
-      "bytes": 1613,
-      "lines": 32,
-      "sha256": "f9f9b2aefdc486d03d0646d2fd0ddf15e31c9c4f6ddc52132e26999b6138314d",
-      "git_blob": "6ba15dae44e57b5c12a565d42636305c7368d072",
-      "role": "Database schema or migration SQL",
-      "area": "Canonical database definitions and forward-only migrations",
-      "description": "Database schema or migration SQL"
-    },
-    {
-      "path": "dba/mig/source/192_inventory_settlement.postgresql.sql",
-      "bytes": 2584,
-      "lines": 63,
-      "sha256": "25110b08f882a851c3d73011b30555d069d4e0be6f3247f6df12b43567ae746c",
-      "git_blob": "be7c5d8702ea955c453c56eb99fce0cf2730e7ec",
-      "role": "Database schema or migration SQL",
-      "area": "Canonical database definitions and forward-only migrations",
-      "description": "Database schema or migration SQL"
-    },
-    {
-      "path": "dba/mig/source/192_inventory_settlement.sqlite.sql",
-      "bytes": 2584,
-      "lines": 63,
-      "sha256": "c08f7730ab9d1780c97d4f7d10b666d323308e79e99d2b9fa0591110ed78ee77",
-      "git_blob": "a21ca0a925a102affa7966eda1d68fe10af1fa3a",
-      "role": "Database schema or migration SQL",
-      "area": "Canonical database definitions and forward-only migrations",
-      "description": "Database schema or migration SQL"
-    },
-    {
-      "path": "dba/mig/source/193_purchase_return_condition_reason.postgresql.sql",
-      "bytes": 1286,
-      "lines": 17,
-      "sha256": "4035dc4fc3667a70b8b74a493c45e66a46bc6bf88326c7e945c30bf3235182c5",
-      "git_blob": "433dc704bd2ed94e8257cf490c36b7357a477dcf",
-      "role": "Database schema or migration SQL",
-      "area": "Canonical database definitions and forward-only migrations",
-      "description": "Database schema or migration SQL"
-    },
-    {
-      "path": "dba/mig/source/193_purchase_return_condition_reason.sqlite.sql",
-      "bytes": 1600,
-      "lines": 24,
-      "sha256": "ddaa290c7b9a228ff3d9faa58fe5bd92b048d42ca41e39f6ae008d92d0478a43",
-      "git_blob": "17db051106cddf852760707588cd61f0ba3003c6",
-      "role": "Database schema or migration SQL",
-      "area": "Canonical database definitions and forward-only migrations",
-      "description": "Database schema or migration SQL"
-    },
-    {
-      "path": "dba/mig/source/194_scale_barcode_mode.postgresql.sql",
-      "bytes": 433,
-      "lines": 7,
-      "sha256": "19f351ebeaa1485493685015112d70192d3d1e9a77eeb08417353dacde0804b7",
-      "git_blob": "3b697ae832996e68ce5cf412ce05ecd995192fa4",
-      "role": "Database schema or migration SQL",
-      "area": "Canonical database definitions and forward-only migrations",
-      "description": "Database schema or migration SQL"
-    },
-    {
-      "path": "dba/mig/source/194_scale_barcode_mode.sqlite.sql",
-      "bytes": 433,
-      "lines": 7,
-      "sha256": "19f351ebeaa1485493685015112d70192d3d1e9a77eeb08417353dacde0804b7",
-      "git_blob": "3b697ae832996e68ce5cf412ce05ecd995192fa4",
-      "role": "Database schema or migration SQL",
-      "area": "Canonical database definitions and forward-only migrations",
-      "description": "Database schema or migration SQL"
-    },
-    {
-      "path": "dba/mig/source/195_pos_terminal_hardware_print.postgresql.sql",
-      "bytes": 1262,
-      "lines": 19,
-      "sha256": "31290c5264ab1a4b843e4d3626ef4d51a6c3f3c7bb3eb6dcd0c2524b45729a17",
-      "git_blob": "9d8e77c3e0a4fcb44df83fd68e71b59c7343395b",
-      "role": "Database schema or migration SQL",
-      "area": "Canonical database definitions and forward-only migrations",
-      "description": "Database schema or migration SQL"
-    },
-    {
-      "path": "dba/mig/source/195_pos_terminal_hardware_print.sqlite.sql",
-      "bytes": 1245,
-      "lines": 19,
-      "sha256": "b0715ffb75b1b7fd92aadb6ae04252bd1ae4e3e8a10891eb4eabd2fcaede669a",
-      "git_blob": "6e24ecc9b867433b93677b2d8faf0ca236d54fa7",
-      "role": "Database schema or migration SQL",
-      "area": "Canonical database definitions and forward-only migrations",
-      "description": "Database schema or migration SQL"
-    },
-    {
-      "path": "dba/mig/source/196_money_settlement_links.postgresql.sql",
-      "bytes": 2062,
-      "lines": 45,
-      "sha256": "74d9f0ece68e9c0adf4db0c167cb2bd03a031824de414b1ecdcaf5c1bc035666",
-      "git_blob": "669d2bd11f403949265361e3f1f13cc23eea7720",
-      "role": "Database schema or migration SQL",
-      "area": "Canonical database definitions and forward-only migrations",
-      "description": "Database schema or migration SQL"
-    },
-    {
-      "path": "dba/mig/source/196_money_settlement_links.sqlite.sql",
-      "bytes": 2208,
-      "lines": 50,
-      "sha256": "0ec15f855983c00fb02acf17d098c51a5ad2cb9f537ee196b9e0342eab31495d",
-      "git_blob": "7204580e9c0d8077f7d60f9dc305a9ad06908bbf",
-      "role": "Database schema or migration SQL",
-      "area": "Canonical database definitions and forward-only migrations",
-      "description": "Database schema or migration SQL"
-    },
-    {
-      "path": "dba/mig/source/197_nonstock_item_guard.postgresql.sql",
-      "bytes": 1088,
-      "lines": 25,
-      "sha256": "795aecfd73fe71138b5f64a6f60671b48764ce44f8815b7d458badcdbfbadb55",
-      "git_blob": "a9788bd1f6b332af837ab10dbd2bb431b001254d",
-      "role": "Database schema or migration SQL",
-      "area": "Canonical database definitions and forward-only migrations",
-      "description": "Database schema or migration SQL"
-    },
-    {
-      "path": "dba/mig/source/197_nonstock_item_guard.sqlite.sql",
-      "bytes": 1164,
-      "lines": 27,
-      "sha256": "8f2859e4b93dfc3ae14d9bf733f2824acd6043a07ed0dd0b5a4e02c1f18fe642",
-      "git_blob": "8cd7196cb0483a2026320acc69c44173f4ca7267",
-      "role": "Database schema or migration SQL",
-      "area": "Canonical database definitions and forward-only migrations",
-      "description": "Database schema or migration SQL"
-    },
-    {
-      "path": "dba/mig/source/198_passcode_login_throttle.postgresql.sql",
-      "bytes": 458,
-      "lines": 10,
-      "sha256": "b2fa5eda0f8076be7a65ca4f0fea71c2f9e103c83e57d6e974ae5ac7f31dc438",
-      "git_blob": "eddaa66cbd668e2912c133f770dc29ed09b75079",
-      "role": "Database schema or migration SQL",
-      "area": "Canonical database definitions and forward-only migrations",
-      "description": "Database schema or migration SQL"
-    },
-    {
-      "path": "dba/mig/source/198_passcode_login_throttle.sqlite.sql",
-      "bytes": 458,
-      "lines": 10,
-      "sha256": "b2fa5eda0f8076be7a65ca4f0fea71c2f9e103c83e57d6e974ae5ac7f31dc438",
-      "git_blob": "eddaa66cbd668e2912c133f770dc29ed09b75079",
-      "role": "Database schema or migration SQL",
-      "area": "Canonical database definitions and forward-only migrations",
-      "description": "Database schema or migration SQL"
-    },
-    {
-      "path": "dba/mig/source/199_drop_unit_usage_customer_price.postgresql.sql",
-      "bytes": 921,
-      "lines": 20,
-      "sha256": "648f69e9e54e69fe6afee1b2b109fb3980fad79d85c08a1fe11071eb402ef709",
-      "git_blob": "303ed2cc20b80ccafef54a047cc426ecb78edf46",
-      "role": "Database schema or migration SQL",
-      "area": "Canonical database definitions and forward-only migrations",
-      "description": "Database schema or migration SQL"
-    },
-    {
-      "path": "dba/mig/source/199_drop_unit_usage_customer_price.sqlite.sql",
-      "bytes": 1080,
-      "lines": 26,
-      "sha256": "9dc328a09905ea564079929a983b93a8bec36b5c0db8ff0831b62368271ff82c",
-      "git_blob": "9324b49f34a88492e7d63357cc18e08db0beba68",
-      "role": "Database schema or migration SQL",
-      "area": "Canonical database definitions and forward-only migrations",
-      "description": "Database schema or migration SQL"
-    },
-    {
-      "path": "dba/mig/source/200_customer_price_history.postgresql.sql",
-      "bytes": 3415,
-      "lines": 80,
-      "sha256": "5fcca77eab072ef28f72e22192c4fd69a05813bb04e6bf1ebe7f6cb6201fbf17",
-      "git_blob": "27624502f02d186889c6ba14ed4a57242c80401f",
-      "role": "Database schema or migration SQL",
-      "area": "Canonical database definitions and forward-only migrations",
-      "description": "Database schema or migration SQL"
-    },
-    {
-      "path": "dba/mig/source/200_customer_price_history.sqlite.sql",
-      "bytes": 3614,
-      "lines": 87,
-      "sha256": "8f3bcc26db68a2306627946f1e5fde4fa107e95fb63f9ba2217080ec67aafc00",
-      "git_blob": "f7c3a9ff405e2b8441517089dad06711e3ee843f",
-      "role": "Database schema or migration SQL",
-      "area": "Canonical database definitions and forward-only migrations",
-      "description": "Database schema or migration SQL"
-    },
-    {
-      "path": "dba/mig/source/201_line_audit_mark.postgresql.sql",
-      "bytes": 971,
-      "lines": 17,
-      "sha256": "acb9eba83a9a96297fe1ed148796f95f8d5cd0abcd72efa45e901d1f1bda2ce2",
-      "git_blob": "56a07c61e0cb4cdb4a40c8844cfa5b6b14e32739",
-      "role": "Database schema or migration SQL",
-      "area": "Canonical database definitions and forward-only migrations",
-      "description": "Database schema or migration SQL"
-    },
-    {
-      "path": "dba/mig/source/201_line_audit_mark.sqlite.sql",
-      "bytes": 1095,
-      "lines": 22,
-      "sha256": "95364a7d7246c26c45c1b1665d43510220bbf25deeeed06d5a462be77da8d396",
-      "git_blob": "d583bf28eb691453e65de5052ced2744852cf6c9",
-      "role": "Database schema or migration SQL",
-      "area": "Canonical database definitions and forward-only migrations",
-      "description": "Database schema or migration SQL"
-    },
-    {
-      "path": "dba/mig/source/202_unit_default_use.postgresql.sql",
-      "bytes": 2510,
-      "lines": 33,
-      "sha256": "84086744e8aca71336195423a0b59b1f02c1194431034ff7119fa0a0ed0c10ba",
-      "git_blob": "6de259829ecfd031a55031b01c61adb6eec44e21",
-      "role": "Database schema or migration SQL",
-      "area": "Canonical database definitions and forward-only migrations",
-      "description": "Database schema or migration SQL"
-    },
-    {
-      "path": "dba/mig/source/202_unit_default_use.sqlite.sql",
-      "bytes": 2754,
-      "lines": 43,
-      "sha256": "810d526c4386856cf6919e19abbd54fc905ae1b946ec261bebd5a2d969fb9b9e",
-      "git_blob": "c65b6f81a38abd5ad29c0d143edc92be6e2a6711",
-      "role": "Database schema or migration SQL",
-      "area": "Canonical database definitions and forward-only migrations",
-      "description": "Database schema or migration SQL"
-    },
-    {
-      "path": "dba/mig/source/203_last_sale_purchase_prices.postgresql.sql",
-      "bytes": 1197,
-      "lines": 30,
-      "sha256": "8bacf3ec476ef06345d992a0383af5d9d465f94d37f922cb60d323f5e3b4b1cf",
-      "git_blob": "9122c0e5e57e4d7152d04dae6a2089967c8ef3c3",
-      "role": "Database schema or migration SQL",
-      "area": "Canonical database definitions and forward-only migrations",
-      "description": "Database schema or migration SQL"
-    },
-    {
-      "path": "dba/mig/source/203_last_sale_purchase_prices.sqlite.sql",
-      "bytes": 1278,
-      "lines": 33,
-      "sha256": "4fd20964d42980b4308e40bbc93ae06ec9d8edeebe7cb31168aba5651dd55eb1",
-      "git_blob": "a3f3c57a51acb1d5829d3cf2d9accf75d1bded92",
-      "role": "Database schema or migration SQL",
-      "area": "Canonical database definitions and forward-only migrations",
-      "description": "Database schema or migration SQL"
-    },
-    {
-      "path": "dba/mig/source/204_branch_sync.postgresql.sql",
-      "bytes": 1346,
-      "lines": 33,
-      "sha256": "981c316b6baae5681c9a7a177e0de19ad361a86d9d770906745b3b1078a65084",
-      "git_blob": "2479dc5bc60aba422afc5f423b1e95ce086123bd",
-      "role": "Database schema or migration SQL",
-      "area": "Canonical database definitions and forward-only migrations",
-      "description": "Database schema or migration SQL"
-    },
-    {
-      "path": "dba/mig/source/204_branch_sync.sqlite.sql",
-      "bytes": 1356,
-      "lines": 33,
-      "sha256": "c254ded84f61d5dd33db3e1e635c08254ebcb32cf53cf82dc38ab020deb7b1de",
-      "git_blob": "0c4de3df88ff1271c74beb19a0f4e3877760f01c",
-      "role": "Database schema or migration SQL",
-      "area": "Canonical database definitions and forward-only migrations",
-      "description": "Database schema or migration SQL"
-    },
-    {
-      "path": "dba/mig/source/206_cost_center_accounts.postgresql.sql",
-      "bytes": 404,
-      "lines": 7,
-      "sha256": "77153e858acfd914c9e84260d34511ad4a2ff3697270cdbb9447d8b7a03e2459",
-      "git_blob": "3aeefe77420457963fb4901e692f62368b6d58f3",
-      "role": "Database schema or migration SQL",
-      "area": "Canonical database definitions and forward-only migrations",
-      "description": "Database schema or migration SQL"
-    },
-    {
-      "path": "dba/mig/source/206_cost_center_accounts.sqlite.sql",
-      "bytes": 489,
-      "lines": 10,
-      "sha256": "c3eaaee8da06d580409f0877c3c5e51a2f484bbcde434c9cce438eaca506dd7d",
-      "git_blob": "065ca91662b1c7d10ad47657ab9f6f6b2316e8ea",
-      "role": "Database schema or migration SQL",
-      "area": "Canonical database definitions and forward-only migrations",
-      "description": "Database schema or migration SQL"
-    },
-    {
-      "path": "dba/mig/source/208_fixed_assets_accounts_schedule.postgresql.sql",
-      "bytes": 2219,
-      "lines": 43,
-      "sha256": "f88dd26c746da31716a3eeb9a69c558fc1cd068cba37d5647db4104e0195fbca",
-      "git_blob": "6e4c46bf18fc5134b6136b0fe30bb826a427ddb7",
-      "role": "Database schema or migration SQL",
-      "area": "Canonical database definitions and forward-only migrations",
-      "description": "Database schema or migration SQL"
-    },
-    {
-      "path": "dba/mig/source/208_fixed_assets_accounts_schedule.sqlite.sql",
-      "bytes": 2444,
-      "lines": 48,
-      "sha256": "35d989e2714c8b812e789e0c0683282af0dcfe8564d1b22696cbbf520a574731",
-      "git_blob": "211855c47cdd38026cde60ec30577cacef146bb0",
-      "role": "Database schema or migration SQL",
-      "area": "Canonical database definitions and forward-only migrations",
-      "description": "Database schema or migration SQL"
-    },
-    {
-      "path": "dba/mig/source/209_branch_cards_accounts.postgresql.sql",
-      "bytes": 1280,
-      "lines": 37,
-      "sha256": "75ada9796f188b385fcccf8d0f29aa6556ddb2a8771786cc9d3171c9d883bd44",
-      "git_blob": "19f19058570287f217e5743e44042d16956fa3b5",
-      "role": "Database schema or migration SQL",
-      "area": "Canonical database definitions and forward-only migrations",
-      "description": "Database schema or migration SQL"
-    },
-    {
-      "path": "dba/mig/source/209_branch_cards_accounts.sqlite.sql",
-      "bytes": 1275,
-      "lines": 37,
-      "sha256": "61ed35dcb546cfd4f0c7d49b8587ac486ada9a7c87276f06c6df7fc0e2e82ac9",
-      "git_blob": "13f31a12c295101d4ec78f53063e5bb4bc427b48",
-      "role": "Database schema or migration SQL",
-      "area": "Canonical database definitions and forward-only migrations",
-      "description": "Database schema or migration SQL"
-    },
-    {
-      "path": "dba/mig/source/210_voucher_types_seed.postgresql.sql",
-      "bytes": 1672,
-      "lines": 26,
-      "sha256": "7f6ea0b929c07098ba3192b969892aa22fc6e8d998e7f92d3e8521090a7f2f09",
-      "git_blob": "c7dede921862322caefe7afdc710cf1775ac8685",
-      "role": "Database schema or migration SQL",
-      "area": "Canonical database definitions and forward-only migrations",
-      "description": "Database schema or migration SQL"
-    },
-    {
-      "path": "dba/mig/source/210_voucher_types_seed.sqlite.sql",
-      "bytes": 1546,
-      "lines": 19,
-      "sha256": "6b52edb808c078a5658ea2fb9905445925773ca2644c21d2a9683e3ff3cf8c55",
-      "git_blob": "c99d5d76c2fdb05664c4f02c48e2478c06fbd50b",
-      "role": "Database schema or migration SQL",
-      "area": "Canonical database definitions and forward-only migrations",
-      "description": "Database schema or migration SQL"
-    },
-    {
-      "path": "dba/mig/source/211_installments_party_alert.postgresql.sql",
-      "bytes": 1177,
-      "lines": 19,
-      "sha256": "ff3a257a8bfbd2897520989d6362f70e566ed1a11cbf6c020c4324f1fc4f9fe4",
-      "git_blob": "e40817b30c14b3dea3a055f586555ee1a7172193",
-      "role": "Database schema or migration SQL",
-      "area": "Canonical database definitions and forward-only migrations",
-      "description": "Database schema or migration SQL"
-    },
-    {
-      "path": "dba/mig/source/211_installments_party_alert.sqlite.sql",
-      "bytes": 1431,
-      "lines": 32,
-      "sha256": "0ef1941814a759441a7f8e18a7a243d3c8ded2bf9f2ff0b174886902b177cb20",
-      "git_blob": "ca4e016a789eebea90748817cb74e047fe65f963",
-      "role": "Database schema or migration SQL",
-      "area": "Canonical database definitions and forward-only migrations",
-      "description": "Database schema or migration SQL"
-    },
-    {
-      "path": "dba/mig/source/212_payment_types_seed.postgresql.sql",
-      "bytes": 1750,
-      "lines": 19,
-      "sha256": "c29baad9d0c1189b11113b495b389af0710d848f175def2b103a486a8ef7ba96",
-      "git_blob": "30c82e1385e4d94386b9e3e782dd83b3c690f3fc",
-      "role": "Database schema or migration SQL",
-      "area": "Canonical database definitions and forward-only migrations",
-      "description": "Database schema or migration SQL"
-    },
-    {
-      "path": "dba/mig/source/212_payment_types_seed.sqlite.sql",
-      "bytes": 1732,
-      "lines": 18,
-      "sha256": "49f505b6011a84c428a3dcf98e9fbb335773fbd0e0a1302bc6e6054e4e5db439",
-      "git_blob": "669e8056ec8aa7cda45ffb2992d202f2f099f85b",
-      "role": "Database schema or migration SQL",
-      "area": "Canonical database definitions and forward-only migrations",
-      "description": "Database schema or migration SQL"
-    },
-    {
       "path": "dba/mig/sqlite/acc.sql",
       "bytes": 136268,
       "lines": 1855,
@@ -4665,10 +3765,10 @@
     },
     {
       "path": "dba/mig/sqlite/card.sql",
-      "bytes": 41829,
-      "lines": 919,
-      "sha256": "e2735f3bc16ac862b56eb3a193991ac91e42f49ed8d77c57115339edeb9efcaf",
-      "git_blob": "d1882dcdc53ec98a029088197a7f69d85390fb0b",
+      "bytes": 61035,
+      "lines": 1285,
+      "sha256": "ac963dab59d1424ce0edb8e1f321963f2e9ee427a8fc0b3af41946513f625da3",
+      "git_blob": "cd937078704dff3f8316c86f80bef75f0f11e1c9",
       "role": "Database schema or migration SQL",
       "area": "Canonical database definitions and forward-only migrations",
       "description": "Database schema or migration SQL"
@@ -5285,10 +4385,10 @@
     },
     {
       "path": "docs/DATABASE_MIGRATIONS.md",
-      "bytes": 13643,
-      "lines": 108,
-      "sha256": "052629f679292b0bc3cb50bce0b06e44c05fc32da95671dea90b0411f9c2a41b",
-      "git_blob": "67d68a9af8788f7c47b40988cbdd82c42828338b",
+      "bytes": 14519,
+      "lines": 112,
+      "sha256": "500c8e21fbcc629b93dbb36d4f905696ecd130d504dc616f24b02fdb156e10c7",
+      "git_blob": "32327cc102ac7ca44a39185e6cee10d82ba1ef9a",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: Database Migrations"
@@ -5477,8 +4577,8 @@
       "path": "docs/FILE_DEPENDENCIES.json",
       "bytes": 930527,
       "lines": 21329,
-      "sha256": "19e142263afe3e0fc323199c21c2a007d7c144ef326f26850493b9a6ae8697d8",
-      "git_blob": "bf923e3ea9631f50b98e30218889da969497e986",
+      "sha256": "5e26c5d90debe15910893b4fad2ba2e093434842093b432aff70546ab212bec2",
+      "git_blob": "ae0c688874760d03f2a83a0f37f31a13283f3047",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -5487,8 +4587,8 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2664,
       "lines": 59,
-      "sha256": "9775e684a2ca808b7bddb83b7b07093360e56de037ce6e89dd8169e68d149469",
-      "git_blob": "542d6afe442cae2e664a397c23d4400026e3a52f",
+      "sha256": "cf0e8b90cb5468e4295f221028870180fbb8332cc5d5412299eff5c632194cc8",
+      "git_blob": "f982952d23a4d3031a646be98e585479f88ff254",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
@@ -5497,8 +4597,8 @@
       "path": "docs/FILE_INDEX.md",
       "bytes": 322951,
       "lines": 1223,
-      "sha256": "02b87bf098e717325428e65aa7844c719be5089e3d7fea88b3e1a40fba5f9735",
-      "git_blob": "7312d12b3cab4addfa606b08444f43db6cf033f5",
+      "sha256": "78214a0e6e897d069234512017357ec1dca6f7d8692c9da0ef3be68348ebe6e9",
+      "git_blob": "276b1230576ac7611b6b09e24fb42528e5c1984f",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
@@ -5507,8 +4607,8 @@
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "bytes": 476367,
       "lines": 15391,
-      "sha256": "97ba0a2efa0a5fc97271313c3307ae189799c94c745a1fb7460e369db7c72377",
-      "git_blob": "833a678367124b718de7a92ad3346b7bff9162e9",
+      "sha256": "51962401ad3f000620691dfe7186dc420a3aedbfa8ade656c992e6367a363fc0",
+      "git_blob": "1c2decdb042642adb6665be7c185012df375eb44",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -8735,10 +7835,10 @@
     },
     {
       "path": "tests/Kern.Tests/AudChainT.cs",
-      "bytes": 4437,
-      "lines": 111,
-      "sha256": "865fa0985d8d7642fd61baf0b96e71994f3acdce320a4f5da576c35885aeca40",
-      "git_blob": "26a8036a8931634a981eba3a4eb5d8212805dc49",
+      "bytes": 4636,
+      "lines": 115,
+      "sha256": "18637fa21018d8c732216f5632b48181606131f0a5f2cbc2de0233156e2d996b",
+      "git_blob": "0c1685c78f7338521e088990dfb8d4ea4b17f31c",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Audit hash chain (migration 175): real writers chain both streams, verification passes, and edit/delete/truncate tampering is detected. Headless twin: tools/AudT."
@@ -8915,10 +8015,10 @@
     },
     {
       "path": "tests/Kern.Tests/CustPriceT.cs",
-      "bytes": 12696,
-      "lines": 233,
-      "sha256": "c54ce0c84da6d4c8c27c7ecb64f50435bf7f0c60cc56ff5e81425cd009ad1184",
-      "git_blob": "d0af2d366eaf14fadcaed9fec8733558550641ce",
+      "bytes": 12766,
+      "lines": 235,
+      "sha256": "0b75c5b6b5268ef5a1eb3a9b3a5cb56c7a91dc185fa929aa502fce7174553adb",
+      "git_blob": "c1896adf788d42ec1490c52b13bd0aee1bb1ec50",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Customer price model (Man 2026-12-24): recorded from the posted invoice when the customer pays a price different from the sale price, never typed; nine price types + stored last purchase; the Information window carries the comprehensive she"
@@ -9265,10 +8365,10 @@
     },
     {
       "path": "tests/Kern.Tests/MatCardT.cs",
-      "bytes": 32717,
-      "lines": 626,
-      "sha256": "7d6041ce6db8a8d5bd49472126ac780015c65f7de1457c7dafc2845470a6efd3",
-      "git_blob": "dfe40ee61b619096eb208468f21a6b471e7d8bdc",
+      "bytes": 33960,
+      "lines": 648,
+      "sha256": "db77c5b1d8ca62876744e8f7a0e081c5ad9aaef29cb0768b61f6baa3c400457a",
+      "git_blob": "6ceb01f3c3587b01a93935396240c692c7fa1556",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "MatCard layout + itemsGroup picker guards (owner live defect 2026-12-17): at the capped opening size (684x384 on a 1366x768 screen) the sections panel, form fields, checkbox row and footer buttons clipped/overlapped, labels ghosted during r"
@@ -9495,20 +8595,20 @@
     },
     {
       "path": "tests/Kern.Tests/PayTypT.cs",
-      "bytes": 3124,
-      "lines": 68,
-      "sha256": "03aaadf264ef2cdbf836a1c1f01a722c410b2d7dca093b67866ff215bc4bc51b",
-      "git_blob": "9d85d6d1693eb41fe3fde15eee47626306aba862",
+      "bytes": 3277,
+      "lines": 72,
+      "sha256": "164e0d90a1d88ff8813a6391c0b21220c5a39d676879c2a1685f98d9c60c4419",
+      "git_blob": "f93aff6c24d9be952baff070b6af538258bafc0d",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Payment Types (Man 2026-12-25): the former \"payment patterns\" and \"define payment patterns\" windows merge into one Payment Types window, and the types are predefined in the program by default (cash, bank transfer, cheque, card, on-account, "
     },
     {
       "path": "tests/Kern.Tests/PerfBudgetT.cs",
-      "bytes": 15418,
-      "lines": 299,
-      "sha256": "15b885bba05490ec6378628842a13b61c7135aa995bd07eba3615fb9885efc7a",
-      "git_blob": "96b2187162babffd7d842b4fba0598558f197ebf",
+      "bytes": 15906,
+      "lines": 307,
+      "sha256": "ecff664f9fac1d305ebf4219839d3782e7dd16533ead6cfddee4e82b781e862f",
+      "git_blob": "8c6160083137f7c05cb33d0dc3c40b70319bf494",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Performance budgets (owner regression 2026-12-16: build 524 s, startup 109 s after the Dec-16 central-grid/ms-form merges). These guards make the regression class impossible to reintroduce silently: file/XAML counts are capped, the startup "
@@ -9755,10 +8855,10 @@
     },
     {
       "path": "tests/Kern.Tests/RowNumT.cs",
-      "bytes": 5866,
-      "lines": 142,
-      "sha256": "3a8ca81875c1631b13adc0f14477ed568694b76eeb2f5a6671e99050210e672a",
-      "git_blob": "e9a5d5e6d1f0806f95cf02f25542a843cf4904ae",
+      "bytes": 6078,
+      "lines": 146,
+      "sha256": "15e9f488fae69fbc35c62e7a09dfdce64702f77228056b9d2524d3e8ee6f9d29",
+      "git_blob": "5533e0bb8cb0231f7b7d5d2b3c8feeedbae0a7ba",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Service row-number column + audit line marks (Man 2026-12-24, docs/ROW_NUMBERS_2026-12-24.md). Source guards in the FamT style: WPF rows cannot instantiate headless here, so the central contracts are pinned in source and proven live on Man'"
@@ -9865,30 +8965,30 @@
     },
     {
       "path": "tests/Kern.Tests/SchMgT.cs",
-      "bytes": 16975,
-      "lines": 390,
-      "sha256": "a131acd7f85563da4a2daa6c2a23b8fd50c10fdd9cea8e6265d842f3dd303c56",
-      "git_blob": "5ddebeb7cbb55d91ab33a93c347e95cf7987e275",
+      "bytes": 26652,
+      "lines": 544,
+      "sha256": "2ca13899aa2fefbdfee03318a702affe285307979676ef0d12e215cb227e29b4",
+      "git_blob": "56fce1533d6b9f9f3d654cddab84ee0619f3d6ef",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Declares SchemaMigratorTests, ErpPlanTests, BudgetServicePermissionTests"
     },
     {
       "path": "tests/Kern.Tests/ScInvT.cs",
-      "bytes": 5171,
-      "lines": 117,
-      "sha256": "528b54e6102755292a38cf82375185edcc6728f502f0632e9fa68fa676a6325f",
-      "git_blob": "05d5c767e213ecb2221bb64b99714e45626624c1",
+      "bytes": 5277,
+      "lines": 120,
+      "sha256": "c1533c8891b9600605668adfede798f2bd559b0095402bbb393c7913869b7865",
+      "git_blob": "d4af61d90cbe6514fa9716e668dda8c74cc972c7",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Shared-critical slice C guards (2026-12-23): C1 posting an edited draft must save current edits first; C2 linked-return line identity must survive the grid and save; C4 Service/NonStock never stock. The WPF window cannot run on this host, s"
     },
     {
       "path": "tests/Kern.Tests/ScMonT.cs",
-      "bytes": 30765,
-      "lines": 542,
-      "sha256": "c2a79b41804422847090b936adcc78dc06de0a4337103d8795f5fad4d39372cc",
-      "git_blob": "09bb3d6a82479041613815152b4454d5212bf313",
+      "bytes": 31062,
+      "lines": 547,
+      "sha256": "21bb378ed14ed114f86e4e71de95ec2bdb7b1483efe90ff51afc3613fd00c567",
+      "git_blob": "4cef97282ca2240f91a5778907eba755b083e73c",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Slice A money-settlement regression tests (shared criticals, 2026-12-23) against hand-built SQLite schema mirroring the migrated tables these paths touch: A1 installment collection posts GL Dr cash Cr receivable in the company base currency"
@@ -10115,10 +9215,10 @@
     },
     {
       "path": "tests/Kern.Tests/WhWinT.cs",
-      "bytes": 54504,
-      "lines": 1063,
-      "sha256": "b0573c9555677fdc4c2f3cb839da3774ed000ab94fb6945b76faa5d5c7a3e639",
-      "git_blob": "4b3d84421b02d6182d1949614cd92eefb0210943",
+      "bytes": 55387,
+      "lines": 1080,
+      "sha256": "aadc5201e574b344a04729a08226a34986a1093c15899564371b7c8e3237c2fa",
+      "git_blob": "1753cb7483b3dff0ded833d53172da1e3c8f378e",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Warehouse/inventory window guards (owner defect 2026-12-16: warehouse menu windows almost all did not work, no close/basic buttons; item search Enter must search/open; selection must change the table row color). Source-level guards in the F"
@@ -12064,96 +11164,6 @@
       "dba/mig/postgresql/sal_crm.sql",
       "dba/mig/postgresql/sys.sql",
       "dba/mig/postgresql/vch.sql",
-      "dba/mig/source/163_group_promotions.postgresql.sql",
-      "dba/mig/source/163_group_promotions.sqlite.sql",
-      "dba/mig/source/164_group_policy.postgresql.sql",
-      "dba/mig/source/164_group_policy.sqlite.sql",
-      "dba/mig/source/165_customer_advances.postgresql.sql",
-      "dba/mig/source/165_customer_advances.sqlite.sql",
-      "dba/mig/source/166_warehouse_bins.postgresql.sql",
-      "dba/mig/source/166_warehouse_bins.sqlite.sql",
-      "dba/mig/source/170_doc_archive_retention.postgresql.sql",
-      "dba/mig/source/170_doc_archive_retention.sqlite.sql",
-      "dba/mig/source/171_bin_fefo_reservation.postgresql.sql",
-      "dba/mig/source/171_bin_fefo_reservation.sqlite.sql",
-      "dba/mig/source/173_hr_final_settlement.postgresql.sql",
-      "dba/mig/source/173_hr_final_settlement.sqlite.sql",
-      "dba/mig/source/174_purchase_grni_closing.postgresql.sql",
-      "dba/mig/source/174_purchase_grni_closing.sqlite.sql",
-      "dba/mig/source/175_audit_hash_chain.postgresql.sql",
-      "dba/mig/source/175_audit_hash_chain.sqlite.sql",
-      "dba/mig/source/176_unified_approval.postgresql.sql",
-      "dba/mig/source/176_unified_approval.sqlite.sql",
-      "dba/mig/source/177_coa_account_type_repair.postgresql.sql",
-      "dba/mig/source/177_coa_account_type_repair.sqlite.sql",
-      "dba/mig/source/178_bank_cheque_integrity.postgresql.sql",
-      "dba/mig/source/178_bank_cheque_integrity.sqlite.sql",
-      "dba/mig/source/179_fixed_assets_gl_einvoice_guard.postgresql.sql",
-      "dba/mig/source/179_fixed_assets_gl_einvoice_guard.sqlite.sql",
-      "dba/mig/source/180_pos_drawer_gl.postgresql.sql",
-      "dba/mig/source/180_pos_drawer_gl.sqlite.sql",
-      "dba/mig/source/182_supplier_advances_refund.postgresql.sql",
-      "dba/mig/source/182_supplier_advances_refund.sqlite.sql",
-      "dba/mig/source/184_approval_edited_action.postgresql.sql",
-      "dba/mig/source/184_approval_edited_action.sqlite.sql",
-      "dba/mig/source/185_pos_shift_close_gl.postgresql.sql",
-      "dba/mig/source/185_pos_shift_close_gl.sqlite.sql",
-      "dba/mig/source/186_warranty_parts_legal_hold.postgresql.sql",
-      "dba/mig/source/186_warranty_parts_legal_hold.sqlite.sql",
-      "dba/mig/source/187_item_unit_usage.postgresql.sql",
-      "dba/mig/source/187_item_unit_usage.sqlite.sql",
-      "dba/mig/source/188_fiscal_year_reopen_perf.postgresql.sql",
-      "dba/mig/source/188_fiscal_year_reopen_perf.sqlite.sql",
-      "dba/mig/source/188_item_price_fields.postgresql.sql",
-      "dba/mig/source/188_item_price_fields.sqlite.sql",
-      "dba/mig/source/189_invoice_payment_allocations.postgresql.sql",
-      "dba/mig/source/189_invoice_payment_allocations.sqlite.sql",
-      "dba/mig/source/189_pos_layout_tenders_drawer.postgresql.sql",
-      "dba/mig/source/189_pos_layout_tenders_drawer.sqlite.sql",
-      "dba/mig/source/189_pos_split_knet.postgresql.sql",
-      "dba/mig/source/189_pos_split_knet.sqlite.sql",
-      "dba/mig/source/190_pos_term_return_exchange_protection.postgresql.sql",
-      "dba/mig/source/190_pos_term_return_exchange_protection.sqlite.sql",
-      "dba/mig/source/191_pos_term_touch_fields_items.postgresql.sql",
-      "dba/mig/source/191_pos_term_touch_fields_items.sqlite.sql",
-      "dba/mig/source/192_inventory_settlement.postgresql.sql",
-      "dba/mig/source/192_inventory_settlement.sqlite.sql",
-      "dba/mig/source/193_purchase_return_condition_reason.postgresql.sql",
-      "dba/mig/source/193_purchase_return_condition_reason.sqlite.sql",
-      "dba/mig/source/194_scale_barcode_mode.postgresql.sql",
-      "dba/mig/source/194_scale_barcode_mode.sqlite.sql",
-      "dba/mig/source/195_pos_terminal_hardware_print.postgresql.sql",
-      "dba/mig/source/195_pos_terminal_hardware_print.sqlite.sql",
-      "dba/mig/source/196_money_settlement_links.postgresql.sql",
-      "dba/mig/source/196_money_settlement_links.sqlite.sql",
-      "dba/mig/source/197_nonstock_item_guard.postgresql.sql",
-      "dba/mig/source/197_nonstock_item_guard.sqlite.sql",
-      "dba/mig/source/198_passcode_login_throttle.postgresql.sql",
-      "dba/mig/source/198_passcode_login_throttle.sqlite.sql",
-      "dba/mig/source/199_drop_unit_usage_customer_price.postgresql.sql",
-      "dba/mig/source/199_drop_unit_usage_customer_price.sqlite.sql",
-      "dba/mig/source/200_customer_price_history.postgresql.sql",
-      "dba/mig/source/200_customer_price_history.sqlite.sql",
-      "dba/mig/source/201_line_audit_mark.postgresql.sql",
-      "dba/mig/source/201_line_audit_mark.sqlite.sql",
-      "dba/mig/source/202_unit_default_use.postgresql.sql",
-      "dba/mig/source/202_unit_default_use.sqlite.sql",
-      "dba/mig/source/203_last_sale_purchase_prices.postgresql.sql",
-      "dba/mig/source/203_last_sale_purchase_prices.sqlite.sql",
-      "dba/mig/source/204_branch_sync.postgresql.sql",
-      "dba/mig/source/204_branch_sync.sqlite.sql",
-      "dba/mig/source/206_cost_center_accounts.postgresql.sql",
-      "dba/mig/source/206_cost_center_accounts.sqlite.sql",
-      "dba/mig/source/208_fixed_assets_accounts_schedule.postgresql.sql",
-      "dba/mig/source/208_fixed_assets_accounts_schedule.sqlite.sql",
-      "dba/mig/source/209_branch_cards_accounts.postgresql.sql",
-      "dba/mig/source/209_branch_cards_accounts.sqlite.sql",
-      "dba/mig/source/210_voucher_types_seed.postgresql.sql",
-      "dba/mig/source/210_voucher_types_seed.sqlite.sql",
-      "dba/mig/source/211_installments_party_alert.postgresql.sql",
-      "dba/mig/source/211_installments_party_alert.sqlite.sql",
-      "dba/mig/source/212_payment_types_seed.postgresql.sql",
-      "dba/mig/source/212_payment_types_seed.sqlite.sql",
       "dba/mig/sqlite/acc.sql",
       "dba/mig/sqlite/card.sql",
       "dba/mig/sqlite/hr.sql",
@@ -13182,96 +12192,6 @@
       "dba/mig/postgresql/sal_crm.sql",
       "dba/mig/postgresql/sys.sql",
       "dba/mig/postgresql/vch.sql",
-      "dba/mig/source/163_group_promotions.postgresql.sql",
-      "dba/mig/source/163_group_promotions.sqlite.sql",
-      "dba/mig/source/164_group_policy.postgresql.sql",
-      "dba/mig/source/164_group_policy.sqlite.sql",
-      "dba/mig/source/165_customer_advances.postgresql.sql",
-      "dba/mig/source/165_customer_advances.sqlite.sql",
-      "dba/mig/source/166_warehouse_bins.postgresql.sql",
-      "dba/mig/source/166_warehouse_bins.sqlite.sql",
-      "dba/mig/source/170_doc_archive_retention.postgresql.sql",
-      "dba/mig/source/170_doc_archive_retention.sqlite.sql",
-      "dba/mig/source/171_bin_fefo_reservation.postgresql.sql",
-      "dba/mig/source/171_bin_fefo_reservation.sqlite.sql",
-      "dba/mig/source/173_hr_final_settlement.postgresql.sql",
-      "dba/mig/source/173_hr_final_settlement.sqlite.sql",
-      "dba/mig/source/174_purchase_grni_closing.postgresql.sql",
-      "dba/mig/source/174_purchase_grni_closing.sqlite.sql",
-      "dba/mig/source/175_audit_hash_chain.postgresql.sql",
-      "dba/mig/source/175_audit_hash_chain.sqlite.sql",
-      "dba/mig/source/176_unified_approval.postgresql.sql",
-      "dba/mig/source/176_unified_approval.sqlite.sql",
-      "dba/mig/source/177_coa_account_type_repair.postgresql.sql",
-      "dba/mig/source/177_coa_account_type_repair.sqlite.sql",
-      "dba/mig/source/178_bank_cheque_integrity.postgresql.sql",
-      "dba/mig/source/178_bank_cheque_integrity.sqlite.sql",
-      "dba/mig/source/179_fixed_assets_gl_einvoice_guard.postgresql.sql",
-      "dba/mig/source/179_fixed_assets_gl_einvoice_guard.sqlite.sql",
-      "dba/mig/source/180_pos_drawer_gl.postgresql.sql",
-      "dba/mig/source/180_pos_drawer_gl.sqlite.sql",
-      "dba/mig/source/182_supplier_advances_refund.postgresql.sql",
-      "dba/mig/source/182_supplier_advances_refund.sqlite.sql",
-      "dba/mig/source/184_approval_edited_action.postgresql.sql",
-      "dba/mig/source/184_approval_edited_action.sqlite.sql",
-      "dba/mig/source/185_pos_shift_close_gl.postgresql.sql",
-      "dba/mig/source/185_pos_shift_close_gl.sqlite.sql",
-      "dba/mig/source/186_warranty_parts_legal_hold.postgresql.sql",
-      "dba/mig/source/186_warranty_parts_legal_hold.sqlite.sql",
-      "dba/mig/source/187_item_unit_usage.postgresql.sql",
-      "dba/mig/source/187_item_unit_usage.sqlite.sql",
-      "dba/mig/source/188_fiscal_year_reopen_perf.postgresql.sql",
-      "dba/mig/source/188_fiscal_year_reopen_perf.sqlite.sql",
-      "dba/mig/source/188_item_price_fields.postgresql.sql",
-      "dba/mig/source/188_item_price_fields.sqlite.sql",
-      "dba/mig/source/189_invoice_payment_allocations.postgresql.sql",
-      "dba/mig/source/189_invoice_payment_allocations.sqlite.sql",
-      "dba/mig/source/189_pos_layout_tenders_drawer.postgresql.sql",
-      "dba/mig/source/189_pos_layout_tenders_drawer.sqlite.sql",
-      "dba/mig/source/189_pos_split_knet.postgresql.sql",
-      "dba/mig/source/189_pos_split_knet.sqlite.sql",
-      "dba/mig/source/190_pos_term_return_exchange_protection.postgresql.sql",
-      "dba/mig/source/190_pos_term_return_exchange_protection.sqlite.sql",
-      "dba/mig/source/191_pos_term_touch_fields_items.postgresql.sql",
-      "dba/mig/source/191_pos_term_touch_fields_items.sqlite.sql",
-      "dba/mig/source/192_inventory_settlement.postgresql.sql",
-      "dba/mig/source/192_inventory_settlement.sqlite.sql",
-      "dba/mig/source/193_purchase_return_condition_reason.postgresql.sql",
-      "dba/mig/source/193_purchase_return_condition_reason.sqlite.sql",
-      "dba/mig/source/194_scale_barcode_mode.postgresql.sql",
-      "dba/mig/source/194_scale_barcode_mode.sqlite.sql",
-      "dba/mig/source/195_pos_terminal_hardware_print.postgresql.sql",
-      "dba/mig/source/195_pos_terminal_hardware_print.sqlite.sql",
-      "dba/mig/source/196_money_settlement_links.postgresql.sql",
-      "dba/mig/source/196_money_settlement_links.sqlite.sql",
-      "dba/mig/source/197_nonstock_item_guard.postgresql.sql",
-      "dba/mig/source/197_nonstock_item_guard.sqlite.sql",
-      "dba/mig/source/198_passcode_login_throttle.postgresql.sql",
-      "dba/mig/source/198_passcode_login_throttle.sqlite.sql",
-      "dba/mig/source/199_drop_unit_usage_customer_price.postgresql.sql",
-      "dba/mig/source/199_drop_unit_usage_customer_price.sqlite.sql",
-      "dba/mig/source/200_customer_price_history.postgresql.sql",
-      "dba/mig/source/200_customer_price_history.sqlite.sql",
-      "dba/mig/source/201_line_audit_mark.postgresql.sql",
-      "dba/mig/source/201_line_audit_mark.sqlite.sql",
-      "dba/mig/source/202_unit_default_use.postgresql.sql",
-      "dba/mig/source/202_unit_default_use.sqlite.sql",
-      "dba/mig/source/203_last_sale_purchase_prices.postgresql.sql",
-      "dba/mig/source/203_last_sale_purchase_prices.sqlite.sql",
-      "dba/mig/source/204_branch_sync.postgresql.sql",
-      "dba/mig/source/204_branch_sync.sqlite.sql",
-      "dba/mig/source/206_cost_center_accounts.postgresql.sql",
-      "dba/mig/source/206_cost_center_accounts.sqlite.sql",
-      "dba/mig/source/208_fixed_assets_accounts_schedule.postgresql.sql",
-      "dba/mig/source/208_fixed_assets_accounts_schedule.sqlite.sql",
-      "dba/mig/source/209_branch_cards_accounts.postgresql.sql",
-      "dba/mig/source/209_branch_cards_accounts.sqlite.sql",
-      "dba/mig/source/210_voucher_types_seed.postgresql.sql",
-      "dba/mig/source/210_voucher_types_seed.sqlite.sql",
-      "dba/mig/source/211_installments_party_alert.postgresql.sql",
-      "dba/mig/source/211_installments_party_alert.sqlite.sql",
-      "dba/mig/source/212_payment_types_seed.postgresql.sql",
-      "dba/mig/source/212_payment_types_seed.sqlite.sql",
       "dba/mig/sqlite/acc.sql",
       "dba/mig/sqlite/card.sql",
       "dba/mig/sqlite/hr.sql",
@@ -17536,366 +16456,6 @@
       "tools/Reset/Program.cs"
     ],
     "dba/mig/postgresql/vch.sql": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md"
-    ],
-    "dba/mig/source/163_group_promotions.postgresql.sql": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md"
-    ],
-    "dba/mig/source/163_group_promotions.sqlite.sql": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md"
-    ],
-    "dba/mig/source/164_group_policy.postgresql.sql": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md"
-    ],
-    "dba/mig/source/164_group_policy.sqlite.sql": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md"
-    ],
-    "dba/mig/source/165_customer_advances.postgresql.sql": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md"
-    ],
-    "dba/mig/source/165_customer_advances.sqlite.sql": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md"
-    ],
-    "dba/mig/source/166_warehouse_bins.postgresql.sql": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md"
-    ],
-    "dba/mig/source/166_warehouse_bins.sqlite.sql": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md"
-    ],
-    "dba/mig/source/170_doc_archive_retention.postgresql.sql": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md"
-    ],
-    "dba/mig/source/170_doc_archive_retention.sqlite.sql": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md"
-    ],
-    "dba/mig/source/171_bin_fefo_reservation.postgresql.sql": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md"
-    ],
-    "dba/mig/source/171_bin_fefo_reservation.sqlite.sql": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md"
-    ],
-    "dba/mig/source/173_hr_final_settlement.postgresql.sql": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md"
-    ],
-    "dba/mig/source/173_hr_final_settlement.sqlite.sql": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md"
-    ],
-    "dba/mig/source/174_purchase_grni_closing.postgresql.sql": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md"
-    ],
-    "dba/mig/source/174_purchase_grni_closing.sqlite.sql": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md"
-    ],
-    "dba/mig/source/175_audit_hash_chain.postgresql.sql": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md"
-    ],
-    "dba/mig/source/175_audit_hash_chain.sqlite.sql": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md"
-    ],
-    "dba/mig/source/176_unified_approval.postgresql.sql": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md"
-    ],
-    "dba/mig/source/176_unified_approval.sqlite.sql": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md"
-    ],
-    "dba/mig/source/177_coa_account_type_repair.postgresql.sql": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md"
-    ],
-    "dba/mig/source/177_coa_account_type_repair.sqlite.sql": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md"
-    ],
-    "dba/mig/source/178_bank_cheque_integrity.postgresql.sql": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md"
-    ],
-    "dba/mig/source/178_bank_cheque_integrity.sqlite.sql": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md"
-    ],
-    "dba/mig/source/179_fixed_assets_gl_einvoice_guard.postgresql.sql": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md"
-    ],
-    "dba/mig/source/179_fixed_assets_gl_einvoice_guard.sqlite.sql": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md"
-    ],
-    "dba/mig/source/180_pos_drawer_gl.postgresql.sql": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md"
-    ],
-    "dba/mig/source/180_pos_drawer_gl.sqlite.sql": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md"
-    ],
-    "dba/mig/source/182_supplier_advances_refund.postgresql.sql": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md"
-    ],
-    "dba/mig/source/182_supplier_advances_refund.sqlite.sql": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md"
-    ],
-    "dba/mig/source/184_approval_edited_action.postgresql.sql": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md"
-    ],
-    "dba/mig/source/184_approval_edited_action.sqlite.sql": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md"
-    ],
-    "dba/mig/source/185_pos_shift_close_gl.postgresql.sql": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md"
-    ],
-    "dba/mig/source/185_pos_shift_close_gl.sqlite.sql": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md"
-    ],
-    "dba/mig/source/186_warranty_parts_legal_hold.postgresql.sql": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md"
-    ],
-    "dba/mig/source/186_warranty_parts_legal_hold.sqlite.sql": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md"
-    ],
-    "dba/mig/source/187_item_unit_usage.postgresql.sql": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md"
-    ],
-    "dba/mig/source/187_item_unit_usage.sqlite.sql": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md"
-    ],
-    "dba/mig/source/188_fiscal_year_reopen_perf.postgresql.sql": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md"
-    ],
-    "dba/mig/source/188_fiscal_year_reopen_perf.sqlite.sql": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md"
-    ],
-    "dba/mig/source/188_item_price_fields.postgresql.sql": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md"
-    ],
-    "dba/mig/source/188_item_price_fields.sqlite.sql": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md"
-    ],
-    "dba/mig/source/189_invoice_payment_allocations.postgresql.sql": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md"
-    ],
-    "dba/mig/source/189_invoice_payment_allocations.sqlite.sql": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md"
-    ],
-    "dba/mig/source/189_pos_layout_tenders_drawer.postgresql.sql": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md"
-    ],
-    "dba/mig/source/189_pos_layout_tenders_drawer.sqlite.sql": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md"
-    ],
-    "dba/mig/source/189_pos_split_knet.postgresql.sql": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md"
-    ],
-    "dba/mig/source/189_pos_split_knet.sqlite.sql": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md"
-    ],
-    "dba/mig/source/190_pos_term_return_exchange_protection.postgresql.sql": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md"
-    ],
-    "dba/mig/source/190_pos_term_return_exchange_protection.sqlite.sql": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md"
-    ],
-    "dba/mig/source/191_pos_term_touch_fields_items.postgresql.sql": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md"
-    ],
-    "dba/mig/source/191_pos_term_touch_fields_items.sqlite.sql": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md"
-    ],
-    "dba/mig/source/192_inventory_settlement.postgresql.sql": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md"
-    ],
-    "dba/mig/source/192_inventory_settlement.sqlite.sql": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md"
-    ],
-    "dba/mig/source/193_purchase_return_condition_reason.postgresql.sql": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md"
-    ],
-    "dba/mig/source/193_purchase_return_condition_reason.sqlite.sql": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md"
-    ],
-    "dba/mig/source/194_scale_barcode_mode.postgresql.sql": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md"
-    ],
-    "dba/mig/source/194_scale_barcode_mode.sqlite.sql": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md"
-    ],
-    "dba/mig/source/195_pos_terminal_hardware_print.postgresql.sql": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md"
-    ],
-    "dba/mig/source/195_pos_terminal_hardware_print.sqlite.sql": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md"
-    ],
-    "dba/mig/source/196_money_settlement_links.postgresql.sql": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md"
-    ],
-    "dba/mig/source/196_money_settlement_links.sqlite.sql": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md"
-    ],
-    "dba/mig/source/197_nonstock_item_guard.postgresql.sql": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md"
-    ],
-    "dba/mig/source/197_nonstock_item_guard.sqlite.sql": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md"
-    ],
-    "dba/mig/source/198_passcode_login_throttle.postgresql.sql": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md"
-    ],
-    "dba/mig/source/198_passcode_login_throttle.sqlite.sql": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md"
-    ],
-    "dba/mig/source/199_drop_unit_usage_customer_price.postgresql.sql": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md"
-    ],
-    "dba/mig/source/199_drop_unit_usage_customer_price.sqlite.sql": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md"
-    ],
-    "dba/mig/source/200_customer_price_history.postgresql.sql": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md"
-    ],
-    "dba/mig/source/200_customer_price_history.sqlite.sql": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md"
-    ],
-    "dba/mig/source/201_line_audit_mark.postgresql.sql": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md"
-    ],
-    "dba/mig/source/201_line_audit_mark.sqlite.sql": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md"
-    ],
-    "dba/mig/source/202_unit_default_use.postgresql.sql": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md"
-    ],
-    "dba/mig/source/202_unit_default_use.sqlite.sql": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md"
-    ],
-    "dba/mig/source/203_last_sale_purchase_prices.postgresql.sql": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md"
-    ],
-    "dba/mig/source/203_last_sale_purchase_prices.sqlite.sql": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md"
-    ],
-    "dba/mig/source/204_branch_sync.postgresql.sql": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md"
-    ],
-    "dba/mig/source/204_branch_sync.sqlite.sql": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md"
-    ],
-    "dba/mig/source/206_cost_center_accounts.postgresql.sql": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md"
-    ],
-    "dba/mig/source/206_cost_center_accounts.sqlite.sql": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md"
-    ],
-    "dba/mig/source/208_fixed_assets_accounts_schedule.postgresql.sql": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md"
-    ],
-    "dba/mig/source/208_fixed_assets_accounts_schedule.sqlite.sql": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md"
-    ],
-    "dba/mig/source/209_branch_cards_accounts.postgresql.sql": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md"
-    ],
-    "dba/mig/source/209_branch_cards_accounts.sqlite.sql": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md"
-    ],
-    "dba/mig/source/210_voucher_types_seed.postgresql.sql": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md"
-    ],
-    "dba/mig/source/210_voucher_types_seed.sqlite.sql": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md"
-    ],
-    "dba/mig/source/211_installments_party_alert.postgresql.sql": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md"
-    ],
-    "dba/mig/source/211_installments_party_alert.sqlite.sql": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md"
-    ],
-    "dba/mig/source/212_payment_types_seed.postgresql.sql": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md"
-    ],
-    "dba/mig/source/212_payment_types_seed.sqlite.sql": [
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md"
     ],

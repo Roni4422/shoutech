@@ -1,12 +1,12 @@
 {
   "schema_version": 3,
-  "generated_from_commit": "39cbf602c35ad9f86571c4f8079c832acc363fa8",
+  "generated_from_commit": "3ef76a29f643267100cb02a2935711d18a805e46",
   "analyzer": "Roslyn C# semantic symbol binding, WPF XAML class/resource/source references, and local C/C\u002B\u002B include resolution",
   "scope": {
     "csharp_files": 616,
     "xaml_files": 30,
     "native_files": 25,
-    "resolved_symbol_nodes": 788921,
+    "resolved_symbol_nodes": 789272,
     "csharp_files_included": "All tracked C# source files across the repository, including app/, src/, tests/, tools/, svc/, dev/ and root entry points. Historical archive snapshots and generated build output are excluded.",
     "limitation": "Best-effort cross-project Roslyn binding plus local C/C\u002B\u002B include resolution. Unresolved external/package/WPF symbols, project-specific build constants, conditional includes and compiler include paths may prevent some bindings. Reflection, runtime DI registration, generated code, dynamic resource keys and runtime-composed paths may be absent."
   },
@@ -4633,6 +4633,7 @@
       "src/Infra/AuditTx.cs",
       "src/Infra/DocEvents.cs",
       "src/Infra/GuardedDb.cs",
+      "src/Infra/MigBdR.cs",
       "tests/Kern.Tests/TstMig.cs"
     ],
     "tests/Kern.Tests/BcdT.cs": [
@@ -4802,7 +4803,8 @@
     ],
     "tests/Kern.Tests/CustPriceT.cs": [
       "src/Infra/CustPrice.cs",
-      "src/Infra/GuardedDb.cs"
+      "src/Infra/GuardedDb.cs",
+      "src/Infra/MigBdR.cs"
     ],
     "tests/Kern.Tests/CycVerT.cs": [
       "src/App/SvcApp/CrmService.cs",
@@ -5206,6 +5208,9 @@
       "src/Infra/MstCdR.cs",
       "tests/Kern.Tests/TstMig.cs"
     ],
+    "tests/Kern.Tests/PayTypT.cs": [
+      "src/Infra/MigBdR.cs"
+    ],
     "tests/Kern.Tests/PermPoT.cs": [
       "src/App/SvcApp/BomService.cs",
       "src/App/SvcApp/CrmService.cs",
@@ -5461,6 +5466,9 @@
     "tests/Kern.Tests/RowFillT.cs": [
       "app/Views/LookupSuggest.cs"
     ],
+    "tests/Kern.Tests/RowNumT.cs": [
+      "src/Infra/MigBdR.cs"
+    ],
     "tests/Kern.Tests/RptCatT.cs": [
       "app/AppConfig.cs",
       "app/SvcApp/Rpt.cs",
@@ -5579,7 +5587,8 @@
       "src/Infra/MigBdR.cs"
     ],
     "tests/Kern.Tests/ScInvT.cs": [
-      "src/Dom/ItmStk.cs"
+      "src/Dom/ItmStk.cs",
+      "src/Infra/MigBdR.cs"
     ],
     "tests/Kern.Tests/ScMonT.cs": [
       "src/App/SvcApp/ChqSv.cs",
@@ -12347,11 +12356,16 @@
     "src/Infra/MigBdR.cs": [
       "app/SvcApp/SchMig.cs",
       "src/Infra/DbChk.cs",
+      "tests/Kern.Tests/AudChainT.cs",
       "tests/Kern.Tests/ChMfT.cs",
       "tests/Kern.Tests/CoaFxT.cs",
+      "tests/Kern.Tests/CustPriceT.cs",
       "tests/Kern.Tests/MstCdT.cs",
+      "tests/Kern.Tests/PayTypT.cs",
+      "tests/Kern.Tests/RowNumT.cs",
       "tests/Kern.Tests/SalePhT.cs",
       "tests/Kern.Tests/SchMgT.cs",
+      "tests/Kern.Tests/ScInvT.cs",
       "tools/SqlMig/Program.cs"
     ],
     "src/Infra/MstCdR.cs": [
