@@ -574,6 +574,7 @@ public sealed class MatMoveChartWin : RptBase
         Array.Empty<(string, string, Brush)>();
     private bool _line;
     private IReadOnlyList<KeyValuePair<string, string>>? _unitChoices;
+    private static readonly string[] LineSuffix = { "LINE" };
 
     // Series catalogue: key = row column + filter key suffix.
     private static readonly (string Key, string LabelKey, string Hex, bool Default)[] Catalogue =
@@ -730,7 +731,7 @@ public sealed class MatMoveChartWin : RptBase
         var prefs = UsrPref.Load();
         prefs.MatMoveChartOptions = string.Join(",",
             checkedSeries.Select(c => c.Key)
-                .Concat(_line ? new[] { "LINE" } : Array.Empty<string>()));
+                .Concat(_line ? LineSuffix : Array.Empty<string>()));
         prefs.Save();
 
         var raw = await RptQuery.ItemMovementChartAsync(
@@ -1895,6 +1896,7 @@ public sealed class StkBalWin : RptBase
     private IReadOnlyList<KeyValuePair<string, string>>? _warehouseChoices;
     private IReadOnlyList<KeyValuePair<string, string>>? _classChoices;
     private IReadOnlyList<KeyValuePair<string, string>>? _unitChoices;
+    private static readonly string[] LineSuffix = { "LINE" };
 
     public StkBalWin(string? presetItem = null)
         => _presetItem = presetItem;
