@@ -145,6 +145,76 @@ public class DefinitionServiceTests
     }
 
     [Fact]
+    public async Task VoucherTypes_BuiltInsSeeded_CustomAddDeleteGuardedByMovements()
+    {
+        var (service, connectionString, cleanup) = await CreateAsync();
+        try
+        {
+            // Man 2026-12-25: opening Voucher Types lists every
+            // built-in voucher family, not an empty table.
+            var types = await service.ListAsync(DefSets.VoucherTypes, Company);
+            var codes = types.Select(t => t.Values["code"] as string).ToList();
+            foreach (var builtIn in DefSets.BuiltInVoucherTypes)
+                Assert.Contains(builtIn.Code, codes);
+            Assert.All(types, t => Assert.Equal(0L, t.Values["movements"]));
+
+            // Add a custom type with an Arabic name only; code is
+            // stored upper-case as a series prefix.
+            var customId = await service.SaveAsync(DefSets.VoucherTypes, Company, null,
+                Values(("code", "xyz"), ("name_ar", "Custom voucher")), "tester");
+            types = await service.ListAsync(DefSets.VoucherTypes, Company);
+            Assert.Contains(types, t => (t.Values["code"] as string) == "XYZ");
+
+            // No movements yet: deletable.
+            await service.SoftDeleteAsync(DefSets.VoucherTypes, Company, customId, "tester");
+            Assert.DoesNotContain(await service.ListAsync(DefSets.VoucherTypes, Company),
+                t => (t.Values["code"] as string) == "XYZ");
+
+            // Recreate, post a movement under its series, and both
+            // delete and code rename are refused.
+            customId = await service.SaveAsync(DefSets.VoucherTypes, Company, null,
+                Values(("code", "XYZ"), ("name_en", "Custom voucher")), "tester");
+            await using (var connection = new SqliteConnection(connectionString))
+            {
+                await connection.OpenAsync();
+                await using var insert = connection.CreateCommand();
+                insert.CommandText = """
+                    INSERT INTO journal_entries
+                        (journal_entry_id, company_id, entry_date, description, status, created_by, document_number)
+                    SELECT $id, company_id, '2026-01-15', 'custom voucher movement', 1, 'tester', 'XYZ-1'
+                    FROM companies WHERE company_code = $company;
+                    """;
+                insert.Parameters.AddWithValue("$id", Guid.NewGuid().ToString("D"));
+                insert.Parameters.AddWithValue("$company", Company);
+                await insert.ExecuteNonQueryAsync();
+            }
+            types = await service.ListAsync(DefSets.VoucherTypes, Company);
+            Assert.Equal(1L, types.Single(t => (t.Values["code"] as string) == "XYZ").Values["movements"]);
+            await Assert.ThrowsAsync<InvalidOperationException>(
+                () => service.SoftDeleteAsync(DefSets.VoucherTypes, Company, customId, "tester"));
+            await Assert.ThrowsAsync<InvalidOperationException>(() => service.SaveAsync(
+                DefSets.VoucherTypes, Company, customId,
+                Values(("code", "ABC"), ("name_en", "Renamed")), "tester"));
+
+            // A built-in type is never deleted, movements or not:
+            // saving it creates a company override, and deleting
+            // that override is still refused as a core type.
+            var jv = types.Single(t => (t.Values["code"] as string) == "JV");
+            var overrideId = await service.SaveAsync(DefSets.VoucherTypes, Company, jv.Id,
+                Values(("code", "JV"), ("name_en", "General Journal Voucher")), "tester");
+            await Assert.ThrowsAsync<InvalidOperationException>(
+                () => service.SoftDeleteAsync(DefSets.VoucherTypes, Company, overrideId, "tester"));
+            // The override shadows the seed: JV still appears once.
+            Assert.Single(await service.ListAsync(DefSets.VoucherTypes, Company),
+                t => (t.Values["code"] as string) == "JV");
+        }
+        finally
+        {
+            cleanup();
+        }
+    }
+
+    [Fact]
     public async Task GenericCrud_Validation_RejectsBadValuesBeforePersistence()
     {
         var (service, _, cleanup) = await CreateAsync();

@@ -257,7 +257,7 @@
                         <ribbon:RibbonButton loc:LocProps.Key="Bonds.ReceiptVoucher" Label="Receipt voucher" Click="OnRibbonButtonClick"/>
                         <ribbon:RibbonButton loc:LocProps.Key="Bonds.PaymentVoucher" Label="Payment voucher" Click="OnRibbonButtonClick"/>
                         <ribbon:RibbonButton loc:LocProps.Key="Bonds.CashJournal" Label="Cash journal" Click="OnRibbonButtonClick"/>
-                        <ribbon:RibbonButton loc:LocProps.Key="Bonds.DefineVoucherTypes" Label="Define voucher patterns" Click="OnRibbonButtonClick"/>
+                        <ribbon:RibbonButton loc:LocProps.Key="Bonds.DefineVoucherTypes" Label="Voucher types" Click="OnRibbonButtonClick"/>
                     </ribbon:RibbonGroup>
                     <ribbon:RibbonGroup loc:LocProps.Key="RibbonGroups.BondsInstallments" Header="Installments">
                         <ribbon:RibbonButton loc:LocProps.Key="Bonds.Installment" Label="Installments" Click="OnRibbonButtonClick"/>

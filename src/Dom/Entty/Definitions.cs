@@ -105,17 +105,46 @@ public static class DefSets
     private static DefColumn B(string name) => new(name, DefColumnType.Bool);
     private static DefColumn D(string name, bool required = false) => new(name, DefColumnType.Date, required);
 
-    private static DefSet DocTypes(string key, string kind, string view, string manage) => new()
+    private static DefSet DocTypes(string key, string kind, string view, string manage, bool includeGlobalRows = false) => new()
     {
         Key = key,
         Table = "doc_type_definitions",
-        Columns = new[] { T("code", required: true), T("name_en", required: true), T("name_ar"), T("gl_account_code", lookup: true) },
+        // name_en is NOT NULL in the schema but not required in the
+        // editor: an Arabic name alone saves (the service mirrors it
+        // into name_en), like every other card in the program.
+        Columns = new[] { T("code", required: true), T("name_en"), T("name_ar"), T("gl_account_code", lookup: true) },
         UniqueKeys = new[] { "code" },
         FixedValues = new Dictionary<string, string> { ["set_kind"] = kind },
         PermissionView = view,
         PermissionManage = manage,
+        IncludeGlobalRows = includeGlobalRows,
         OrderByColumn = "code"
     };
+
+    /// <summary>
+    /// Built-in voucher types (Man 2026-12-25): every voucher family
+    /// the program posts, seeded as shared global rows by migration
+    /// 210 so the Voucher Types window opens showing all of them
+    /// instead of an empty table. The code is the document series
+    /// prefix movements carry (JV-1, RCV-1, ...), which is how the
+    /// delete guard counts a type's movements. Core types are never
+    /// deleted; company-added types may be deleted only while they
+    /// have no movements.
+    /// </summary>
+    public static readonly IReadOnlyList<(string Code, string NameEn)> BuiltInVoucherTypes = new[]
+    {
+        ("JV", "General Journal Voucher"),
+        ("DJV", "Daily Journal Voucher"),
+        ("RCV", "Receipt Voucher"),
+        ("PAY", "Payment Voucher"),
+        ("CHQ", "Cheque Voucher"),
+        ("CSH", "Cash Journal Voucher"),
+        ("AST-DEP", "Depreciation Voucher"),
+    };
+
+    public static bool IsBuiltInVoucherType(string? code)
+        => code is not null && BuiltInVoucherTypes.Any(
+            t => string.Equals(t.Code, code.Trim(), StringComparison.OrdinalIgnoreCase));
 
     private static DefSet Targets(string key, string ownerKind, string view, string manage) => new()
     {
@@ -151,7 +180,7 @@ public static class DefSets
 
     public static readonly IReadOnlyDictionary<string, DefSet> All = new Dictionary<string, DefSet>(StringComparer.OrdinalIgnoreCase)
     {
-        [VoucherTypes] = DocTypes(VoucherTypes, "VOUCHER", "VCH.VOUCHER.VIEW", "VCH.VOUCHER.UPDATE"),
+        [VoucherTypes] = DocTypes(VoucherTypes, "VOUCHER", "VCH.VOUCHER.VIEW", "VCH.VOUCHER.UPDATE", includeGlobalRows: true),
         [SecurityTypes] = DocTypes(SecurityTypes, "SECURITY", "VCH.SECURITY.VIEW", "VCH.SECURITY.MANAGE"),
         [PaymentTypes] = DocTypes(PaymentTypes, "PAYMENT", "VCH.VOUCHER.VIEW", "VCH.VOUCHER.UPDATE"),
         [InvoiceDefinitions] = DocTypes(InvoiceDefinitions, "INVOICE", "SALES.INVOICE.VIEW", "SALES.INVOICE.UPDATE"),

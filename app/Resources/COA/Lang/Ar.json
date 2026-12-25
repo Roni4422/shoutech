@@ -122,7 +122,7 @@
     "PaymentVoucher": "سند دفع",
     "JournalVoucher": "سند قيد عام",
     "CashJournal": "يومية الصندوق",
-    "DefineVoucherTypes": "تعريف أنماط السندات",
+    "DefineVoucherTypes": "أنواع السندات",
     "Installment": "تقسيط المبالغ",
     "SearchInstallment": "بحث تقسيط المبالغ",
     "Securities": "الأوراق المالية",

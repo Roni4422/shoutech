@@ -108,7 +108,58 @@ public sealed class DefinitionRepository : IDefinitionRepository
                 row.IsActive = ReadBool(reader, ordinal);
             result.Add(row);
         }
+        // Voucher types carry their movement count so the window can
+        // show why a type may not be deleted (Man 2026-12-25: a type
+        // is deletable only while it has no movements). A company
+        // override shadows the built-in global row of the same code;
+        // the window shows each type once.
+        if (string.Equals(set.Key, DefSets.VoucherTypes, StringComparison.OrdinalIgnoreCase))
+        {
+            var companyCodes = new HashSet<string>(
+                result.Where(r => r.CompanyId.Length > 0)
+                      .Select(r => (r.Values.TryGetValue("code", out var v) ? v as string : null) ?? string.Empty),
+                StringComparer.OrdinalIgnoreCase);
+            result.RemoveAll(r => r.CompanyId.Length == 0
+                && companyCodes.Contains((r.Values.TryGetValue("code", out var v) ? v as string : null) ?? string.Empty));
+            foreach (var row in result)
+            {
+                var code = row.Values.TryGetValue("code", out var raw) ? raw as string : null;
+                row.Values["movements"] = string.IsNullOrWhiteSpace(code)
+                    ? 0L
+                    : await CountVoucherMovementsAsync(connection, null, companyId, code, cancellationToken).ConfigureAwait(false);
+            }
+        }
         return result;
+    }
+
+    /// <summary>
+    /// Movements of one voucher type in one company: journal entries
+    /// whose document number carries the type's series prefix
+    /// (JV-1, RCV-1) or whose source document type is the code
+    /// (AST-DEP). Journal rows address the company by its Guid while
+    /// definitions use the company code, so both spellings match.
+    /// </summary>
+    private async Task<long> CountVoucherMovementsAsync(
+        DbConnection connection, DbTransaction? transaction, string companyId, string code,
+        CancellationToken cancellationToken)
+    {
+        if (!PartyLedger.TableExists(connection, transaction, _provider, "journal_entries"))
+            return 0;
+        var guid = await ResolveCompanyGuidTextAsync(connection, transaction, companyId, cancellationToken).ConfigureAwait(false);
+        var prefix = code.Trim().ToUpperInvariant()
+            .Replace("\\", "\\\\").Replace("%", "\\%").Replace("_", "\\_") + "-%";
+        await using var command = CreateCommand(connection, transaction,
+            @"SELECT COUNT(*) FROM journal_entries
+                WHERE CAST(company_id AS TEXT) IN (@company, @guid)
+                  AND (document_number LIKE @prefix ESCAPE '\'
+                       OR source_doc_no LIKE @prefix ESCAPE '\'
+                       OR UPPER(COALESCE(source_doc_type, '')) = @code
+                       OR UPPER(COALESCE(source_doc_type, '')) LIKE @prefix ESCAPE '\')");
+        Add(command, "@company", companyId.Trim());
+        Add(command, "@guid", guid);
+        Add(command, "@prefix", prefix);
+        Add(command, "@code", code.Trim().ToUpperInvariant());
+        return Convert.ToInt64(await command.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false), CultureInfo.InvariantCulture);
     }
 
     /// <summary>Lookup columns (IsLookup) must reference a real row:
@@ -167,7 +218,7 @@ public sealed class DefinitionRepository : IDefinitionRepository
     }
 
     private async Task<string> ResolveCompanyGuidTextAsync(
-        DbConnection connection, DbTransaction transaction, string companyId, CancellationToken cancellationToken)
+        DbConnection connection, DbTransaction? transaction, string companyId, CancellationToken cancellationToken)
     {
         await using var command = CreateCommand(connection, transaction,
             "SELECT CAST(company_id AS TEXT) FROM companies WHERE company_code = @company LIMIT 1");
@@ -249,6 +300,23 @@ public sealed class DefinitionRepository : IDefinitionRepository
                 }
             }
 
+            // A voucher type with movements keeps its code: renaming
+            // the series would orphan every voucher already posted
+            // under it. Name/account edits stay allowed.
+            if (isUpdate
+                && string.Equals(set.Key, DefSets.VoucherTypes, StringComparison.OrdinalIgnoreCase)
+                && values.TryGetValue("code", out var newCodeRaw) && newCodeRaw is string newCode)
+            {
+                await using var oldCodeCmd = CreateCommand(connection, transaction,
+                    $"SELECT code FROM {table} WHERE {idCol} = @id");
+                BindId(oldCodeCmd, "@id", set, effectiveId!);
+                var oldCode = await oldCodeCmd.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false) as string;
+                if (!string.IsNullOrWhiteSpace(oldCode)
+                    && !string.Equals(oldCode.Trim(), newCode.Trim(), StringComparison.OrdinalIgnoreCase)
+                    && await CountVoucherMovementsAsync(connection, transaction, companyId, oldCode, cancellationToken).ConfigureAwait(false) > 0)
+                    throw new InvalidOperationException(
+                        $"Voucher type '{oldCode}' has movements and its code cannot be changed.");
+            }
             await CheckUniqueAsync(set, connection, transaction, companyId, effectiveId, values, cancellationToken).ConfigureAwait(false);
             await CheckLookupsAsync(set, connection, transaction, companyId, effectiveId, values, cancellationToken).ConfigureAwait(false);
 
@@ -445,6 +513,26 @@ public sealed class DefinitionRepository : IDefinitionRepository
         await using var connection = CreateConnection();
         await connection.OpenAsync(cancellationToken).ConfigureAwait(false);
         companyId = await ResolveCompanyScopeAsync(set, connection, companyId, cancellationToken).ConfigureAwait(false);
+        // Man 2026-12-25: a voucher type may be deleted only while
+        // it has no movements; built-in core types never delete.
+        if (string.Equals(set.Key, DefSets.VoucherTypes, StringComparison.OrdinalIgnoreCase))
+        {
+            await using var codeCmd = CreateCommand(connection, null,
+                $"SELECT code FROM {table} WHERE company_id = @company AND {Ident(set, set.IdColumn)} = @id");
+            Add(codeCmd, "@company", companyId.Trim());
+            BindId(codeCmd, "@id", set, id);
+            var code = await codeCmd.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false) as string;
+            if (!string.IsNullOrWhiteSpace(code))
+            {
+                if (DefSets.IsBuiltInVoucherType(code))
+                    throw new InvalidOperationException(
+                        $"Voucher type '{code}' is a built-in type of the program and cannot be deleted.");
+                var movements = await CountVoucherMovementsAsync(connection, null, companyId, code, cancellationToken).ConfigureAwait(false);
+                if (movements > 0)
+                    throw new InvalidOperationException(
+                        $"Voucher type '{code}' has {movements} movement(s) and cannot be deleted.");
+            }
+        }
         string sql;
         if (set.HasSoftDelete)
         {

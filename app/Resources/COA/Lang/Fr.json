@@ -122,7 +122,7 @@
     "PaymentVoucher": "Bordereau de Paiement",
     "JournalVoucher": "Bordereau de journal général",
     "CashJournal": "Journal de Caisse",
-    "DefineVoucherTypes": "Définir Types de Bordereaux",
+    "DefineVoucherTypes": "Types de pièces",
     "Installment": "Échelonnement",
     "SearchInstallment": "Rechercher Échelonnement",
     "Securities": "Titres",

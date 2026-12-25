@@ -81,6 +81,24 @@ public sealed class DefinitionService
             result["is_active"] = ToBool(active);
         if (string.Equals(set.Key, DefSets.PaymentMethods, StringComparison.OrdinalIgnoreCase))
             ValidatePaymentMethod(result);
+        // Doc-type sets (voucher/security/payment/invoice/order types):
+        // the code is a document series prefix, stored upper-case so
+        // movement matching (JV-1, RCV-1) is exact, and a name in
+        // either language suffices — name_en is NOT NULL in the
+        // schema, so an Arabic-only name mirrors into it.
+        if (result.ContainsKey("name_en") && result.ContainsKey("name_ar"))
+        {
+            var nameEn = result["name_en"] as string;
+            var nameAr = result["name_ar"] as string;
+            if (string.IsNullOrWhiteSpace(nameEn) && string.IsNullOrWhiteSpace(nameAr))
+                throw new InvalidOperationException(
+                    $"A name (Arabic or English) is required in set '{set.Key}'.");
+            if (string.IsNullOrWhiteSpace(nameEn))
+                result["name_en"] = nameAr;
+        }
+        if (string.Equals(set.Key, DefSets.VoucherTypes, StringComparison.OrdinalIgnoreCase)
+            && result.TryGetValue("code", out var codeRaw) && codeRaw is string voucherCode)
+            result["code"] = voucherCode.Trim().ToUpperInvariant();
         return result;
     }
 

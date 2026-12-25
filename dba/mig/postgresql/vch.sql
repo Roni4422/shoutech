@@ -832,3 +832,30 @@ CREATE INDEX IF NOT EXISTS ix_installment_collections_schedule
     ON installment_collections(company_id, schedule_id, status);
 CREATE INDEX IF NOT EXISTS ix_installment_collections_journal
     ON installment_collections(journal_entry_id);
+-- @shoutech-migration 210_voucher_types_seed.sql 70C3FC150844667259FE679BD21CA964E47AA56F1CAD7787EA181D3AD908879C 7F6EA0B929C07098BA3192B969892AA22FC6E8D998E7F92D3E8521090A7F2F09 7F6EA0B929C07098BA3192B969892AA22FC6E8D998E7F92D3E8521090A7F2F09 7F6EA0B929C07098BA3192B969892AA22FC6E8D998E7F92D3E8521090A7F2F09
+-- 210 - Man 2026-12-25: the Voucher Types window opened empty.
+-- Seed every built-in voucher family the program posts as shared
+-- global rows (company_id ''), like the payment-method seeds, so
+-- the window lists all voucher types; a company may add its own
+-- types and delete them only while they have no movements.
+INSERT INTO doc_type_definitions (id, company_id, set_kind, code, name_en, created_by)
+VALUES ('seed-vch-jv', '', 'VOUCHER', 'JV', 'General Journal Voucher', 'seed')
+ON CONFLICT (id) DO NOTHING;
+INSERT INTO doc_type_definitions (id, company_id, set_kind, code, name_en, created_by)
+VALUES ('seed-vch-djv', '', 'VOUCHER', 'DJV', 'Daily Journal Voucher', 'seed')
+ON CONFLICT (id) DO NOTHING;
+INSERT INTO doc_type_definitions (id, company_id, set_kind, code, name_en, created_by)
+VALUES ('seed-vch-rcv', '', 'VOUCHER', 'RCV', 'Receipt Voucher', 'seed')
+ON CONFLICT (id) DO NOTHING;
+INSERT INTO doc_type_definitions (id, company_id, set_kind, code, name_en, created_by)
+VALUES ('seed-vch-pay', '', 'VOUCHER', 'PAY', 'Payment Voucher', 'seed')
+ON CONFLICT (id) DO NOTHING;
+INSERT INTO doc_type_definitions (id, company_id, set_kind, code, name_en, created_by)
+VALUES ('seed-vch-chq', '', 'VOUCHER', 'CHQ', 'Cheque Voucher', 'seed')
+ON CONFLICT (id) DO NOTHING;
+INSERT INTO doc_type_definitions (id, company_id, set_kind, code, name_en, created_by)
+VALUES ('seed-vch-csh', '', 'VOUCHER', 'CSH', 'Cash Journal Voucher', 'seed')
+ON CONFLICT (id) DO NOTHING;
+INSERT INTO doc_type_definitions (id, company_id, set_kind, code, name_en, created_by)
+VALUES ('seed-vch-astdep', '', 'VOUCHER', 'AST-DEP', 'Depreciation Voucher', 'seed')
+ON CONFLICT (id) DO NOTHING;
