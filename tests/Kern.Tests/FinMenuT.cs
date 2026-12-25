@@ -226,6 +226,34 @@ public sealed class FinMenuT
         Assert.Contains("agg.Revenue - agg.Expenses AS NetProfit", query);
     }
 
+
+    [Fact]
+    public void CurrencyCardSensesCompanyCurrency()
+    {
+        // Man 2026-12-25: currency definition showed no currency and
+        // did not sense the company currency/symbol/fraction; raw
+        // CurrencyCard.NameAr label; record number belongs on top;
+        // cursor always on the currency code; no More on the card.
+        var root = FindRepoRoot();
+        var win = File.ReadAllText(Path.Combine(root, "app", "Views", "CurCard.cs"));
+        Assert.Contains("OpenCompanyCurrencyAsync", win);
+        Assert.Contains("companies WHERE company_code", win);
+        Assert.Contains("PrefillFromCatalog", win);
+        Assert.Contains("\"CurrencyCard.RecordNo\"", win);
+        Assert.True(win.IndexOf("CurrencyCard.RecordNo", StringComparison.Ordinal)
+            < win.IndexOf("CurrencyCard.Code\"", StringComparison.Ordinal));
+        Assert.Contains("FocusCode()", win);
+        Assert.Contains("\"Common.Cancel\"", win);
+        Assert.DoesNotContain("MasterCards.AddRate", win);
+        Assert.DoesNotContain("MasterCards.Load", win);
+        foreach (var lang in new[] { "Ar", "En", "Fr", "Tr" })
+        {
+            var json = File.ReadAllText(Path.Combine(root, "app", "Resources", "Lang", lang + ".json"));
+            Assert.Contains("\"NameAr\"", json);
+            Assert.Contains("\"RecordNo\"", json);
+        }
+    }
+
     private static string FindRepoRoot()
     {
         var dir = new DirectoryInfo(AppContext.BaseDirectory);

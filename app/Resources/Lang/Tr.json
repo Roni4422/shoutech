@@ -3462,11 +3462,14 @@
     "Code": "Para Birimi Kodu",
     "Name": "Ad",
     "NameEn": "İngilizce Ad",
-    "Symbol": "Simge",
+    "Symbol": "Görüntü Simgesi",
     "Fraction": "Alt Birim",
     "Rate": "Döviz Kuru",
     "MinRate": "Minimum Kur",
     "MaxRate": "Maksimum Kur",
+    "NameAr": "Ad (Arapça)",
+    "RecordNo": "Kayıt No",
+    "CodeRequired": "Para birimi kodu üç harftir, örn. KWD",
     "Saved": "Para birimi verileri başarıyla kaydedildi"
   },
   "BankCard": {

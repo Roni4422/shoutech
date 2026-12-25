@@ -2959,11 +2959,14 @@
     "Code": "Currency Code",
     "Name": "Name",
     "NameEn": "English Name",
-    "Symbol": "Symbol",
+    "Symbol": "Display Symbol",
     "Fraction": "Fraction Unit",
     "Rate": "Exchange Rate",
     "MinRate": "Min Rate",
     "MaxRate": "Max Rate",
+    "NameAr": "Name (Arabic)",
+    "RecordNo": "Record No.",
+    "CodeRequired": "Currency code is three letters, e.g. KWD",
     "Saved": "Currency data saved successfully"
   },
   "BankCard": {

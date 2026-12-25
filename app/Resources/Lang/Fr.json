@@ -3462,11 +3462,14 @@
     "Code": "Code Devise",
     "Name": "Nom",
     "NameEn": "Nom Anglais",
-    "Symbol": "Symbole",
+    "Symbol": "Symbole affiché",
     "Fraction": "Unité Fractionnaire",
     "Rate": "Taux de Change",
     "MinRate": "Taux Minimum",
     "MaxRate": "Taux Maximum",
+    "NameAr": "Nom (arabe)",
+    "RecordNo": "N° d'enregistrement",
+    "CodeRequired": "Le code devise compte trois lettres, ex. KWD",
     "Saved": "Données de devise enregistrées avec succès"
   },
   "BankCard": {
