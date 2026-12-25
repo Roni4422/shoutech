@@ -1,12 +1,12 @@
 {
   "schema_version": 3,
-  "generated_from_commit": "22dff1fb8ea4019c2df9ab8e0a575c6e2ea2c065",
+  "generated_from_commit": "033064a9e1228a6535585fafbf4c52e8b1e46da7",
   "analyzer": "Roslyn C# semantic symbol binding, WPF XAML class/resource/source references, and local C/C\u002B\u002B include resolution",
   "scope": {
     "csharp_files": 539,
     "xaml_files": 31,
     "native_files": 25,
-    "resolved_symbol_nodes": 647242,
+    "resolved_symbol_nodes": 647254,
     "csharp_files_included": "All tracked C# source files across the repository, including app/, src/, tests/, tools/, svc/, dev/ and root entry points. Historical archive snapshots and generated build output are excluded.",
     "limitation": "Best-effort cross-project Roslyn binding plus local C/C\u002B\u002B include resolution. Unresolved external/package/WPF symbols, project-specific build constants, conditional includes and compiler include paths may prevent some bindings. Reflection, runtime DI registration, generated code, dynamic resource keys and runtime-composed paths may be absent."
   },
@@ -5300,6 +5300,7 @@
       "app/Views/AppState.cs",
       "src/App/SvcApp/JrnSv.cs",
       "src/Dom/AppError.cs",
+      "src/Dom/Entty/AccountingClassification.cs",
       "src/Dom/Entty/MasterCards.cs",
       "src/Dom/ErrorCodes.cs",
       "src/Infra/AccStR.cs",
@@ -10029,7 +10030,8 @@
       "src/Infra/GlPosting.cs",
       "src/Infra/JrnRp.cs",
       "tests/Kern.Tests/AccountingTransactionClassifierTests.cs",
-      "tools/FinT/Program.cs"
+      "tools/FinT/Program.cs",
+      "tools/Info/Program.cs"
     ],
     "src/Dom/Entty/Bom.cs": [
       "app/Views/BomWin.cs",
