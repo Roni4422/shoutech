@@ -737,40 +737,118 @@ public sealed class ClosingAccountsWin : RptBase, IWindowMode
 }
 
 // ---- merged from cod/app/src/Views/Reports/CostCenterRptWin.cs ----
-/// <summary>Posted journal lines grouped by cost center: debit, credit, balance.</summary>
+/// <summary>Cost centers by purpose (Man 2026-12-25): the first
+/// options window carries rich sections side by side like the
+/// warehouse reports — scope (center incl. children, account,
+/// account type, active only), period (from/to stacked), content
+/// (revenue / expenses / other accounts, unassigned, minimum
+/// amount) and display (grouping, sorting, zero rows, top N).
+/// Rows show revenue, expenses, net result, margin, expense
+/// share and allocation % per center (optionally per account or
+/// per month), not only debit/credit.</summary>
 public sealed class CostCenterRptWin : RptBase
 {
+    private static KeyValuePair<string, string> Choice(string value, string key) => new(value, key);
+
     protected override RptDef BuildDefinition() => new()
     {
         ReportKey = "Acc.CostCenterReport",
         TitleTextKey = "Reports.CostCenterReport",
         Columns = new RptCol[]
         {
-            new() { Key = "CostCenter", HeaderTextKey = "Reports.Col.CostCenter", Type = RptColType.Text, Width = 180 },
-            new() { Key = "Debit", HeaderTextKey = "Reports.Col.Debit", Type = RptColType.Money, Width = 120 },
-            new() { Key = "Credit", HeaderTextKey = "Reports.Col.Credit", Type = RptColType.Money, Width = 120 },
+            new() { Key = "CostCenter", HeaderTextKey = "Reports.Col.CostCenter", Type = RptColType.Text, Width = 110 },
+            new() { Key = "CenterName", HeaderTextKey = "Reports.Col.CenterName", Type = RptColType.Text, Width = 200 },
+            new() { Key = "ParentCenter", HeaderTextKey = "Reports.Col.ParentCenter", Type = RptColType.Text, Width = 110, VisibleByDefault = false },
+            new() { Key = "Level", HeaderTextKey = "Reports.Col.Level", Type = RptColType.WholeNumber, Width = 70, VisibleByDefault = false },
+            new() { Key = "Period", HeaderTextKey = "Reports.Col.Period", Type = RptColType.Text, Width = 90, VisibleByDefault = false },
+            new() { Key = "AccountCode", HeaderTextKey = "Reports.Col.AccountCode", Type = RptColType.Text, Width = 110, VisibleByDefault = false },
+            new() { Key = "AccountName", HeaderTextKey = "Reports.Col.AccountName", Type = RptColType.Text, Width = 220, VisibleByDefault = false },
+            new() { Key = "Revenue", HeaderTextKey = "Reports.Col.Revenue", Type = RptColType.Money, Width = 130 },
+            new() { Key = "Expenses", HeaderTextKey = "Reports.Col.TotalExpenses", Type = RptColType.Money, Width = 130 },
+            new() { Key = "NetProfit", HeaderTextKey = "Reports.Col.NetProfit", Type = RptColType.Money, Width = 130 },
+            new() { Key = "MarginPct", HeaderTextKey = "Reports.Col.MarginPct", Type = RptColType.Percent, Width = 100 },
+            new() { Key = "SharePct", HeaderTextKey = "Reports.Col.SharePct", Type = RptColType.Percent, Width = 100 },
+            new() { Key = "AllocationPct", HeaderTextKey = "Reports.Col.AllocationPct", Type = RptColType.Percent, Width = 110, VisibleByDefault = false },
+            new() { Key = "ExpenseAccount", HeaderTextKey = "CostCenter.ExpenseAccount", Type = RptColType.Text, Width = 150, VisibleByDefault = false },
+            new() { Key = "RevenueAccount", HeaderTextKey = "CostCenter.RevenueAccount", Type = RptColType.Text, Width = 150, VisibleByDefault = false },
+            new() { Key = "Debit", HeaderTextKey = "Reports.Col.Debit", Type = RptColType.Money, Width = 120, VisibleByDefault = false },
+            new() { Key = "Credit", HeaderTextKey = "Reports.Col.Credit", Type = RptColType.Money, Width = 120, VisibleByDefault = false },
             new() { Key = "Balance", HeaderTextKey = "Reports.Col.Balance", Type = RptColType.Money, Width = 120 },
+            new() { Key = "EntryCount", HeaderTextKey = "Reports.Col.EntryCount", Type = RptColType.WholeNumber, Width = 90, VisibleByDefault = false },
             new() { Key = "LineCount", HeaderTextKey = "Reports.Col.Count", Type = RptColType.WholeNumber, Width = 90 }
         },
         Filters = new RptFlt[]
         {
-            new() { Key = "From", LabelTextKey = "Reports.Filter.DateFrom", Kind = RptFltKind.DateFrom, DefaultValue = new DateTime(DateTime.Today.Year, 1, 1) },
-            new() { Key = "To", LabelTextKey = "Reports.Filter.DateTo", Kind = RptFltKind.DateTo, DefaultValue = DateTime.Today }
+            // Scope section
+            new() { Key = "Center", LabelTextKey = "Reports.Filter.CostCenter", Kind = RptFltKind.CostCenter, TabTextKey = "Reports.CcRpt.Scope" },
+            new() { Key = "AccountCode", LabelTextKey = "Reports.Filter.AccountCode", Kind = RptFltKind.Text, TabTextKey = "Reports.CcRpt.Scope" },
+            new() { Key = "AccountType", LabelTextKey = "Reports.CcRpt.AccountType", Kind = RptFltKind.Choice, TabTextKey = "Reports.CcRpt.Scope",
+                Choices = new[] { Choice("", "Reports.Filter.All"), Choice("REVENUE", "Reports.CcRpt.TypeRevenue"), Choice("EXPENSE", "Reports.CcRpt.TypeExpense"), Choice("ASSET", "Reports.CcRpt.TypeAsset"), Choice("LIABILITY", "Reports.CcRpt.TypeLiability"), Choice("EQUITY", "Reports.CcRpt.TypeEquity") } },
+            new() { Key = "IncludeChildren", LabelTextKey = "Reports.CcRpt.IncludeChildren", Kind = RptFltKind.Check, DefaultValue = true, TabTextKey = "Reports.CcRpt.Scope" },
+            new() { Key = "OnlyActive", LabelTextKey = "Reports.CcRpt.OnlyActive", Kind = RptFltKind.Check, DefaultValue = true, TabTextKey = "Reports.CcRpt.Scope" },
+            // Period section (from/to stacked by RptBase)
+            new() { Key = "From", LabelTextKey = "Reports.Filter.DateFrom", Kind = RptFltKind.DateFrom, DefaultValue = new DateTime(DateTime.Today.Year, 1, 1), TabTextKey = "Reports.CcRpt.Period" },
+            new() { Key = "To", LabelTextKey = "Reports.Filter.DateTo", Kind = RptFltKind.DateTo, DefaultValue = DateTime.Today, TabTextKey = "Reports.CcRpt.Period" },
+            // Content section: which account families feed the report
+            new() { Key = "ShowRevenue", LabelTextKey = "Reports.Col.Revenue", Kind = RptFltKind.Check, DefaultValue = true, TabTextKey = "Reports.CcRpt.Content" },
+            new() { Key = "ShowExpenses", LabelTextKey = "Reports.Col.TotalExpenses", Kind = RptFltKind.Check, DefaultValue = true, TabTextKey = "Reports.CcRpt.Content" },
+            new() { Key = "ShowOther", LabelTextKey = "Reports.CcRpt.OtherAccounts", Kind = RptFltKind.Check, DefaultValue = true, TabTextKey = "Reports.CcRpt.Content" },
+            new() { Key = "IncludeUnassigned", LabelTextKey = "Reports.CcRpt.IncludeUnassigned", Kind = RptFltKind.Check, DefaultValue = false, TabTextKey = "Reports.CcRpt.Content" },
+            new() { Key = "MinAmount", LabelTextKey = "Reports.CcRpt.MinAmount", Kind = RptFltKind.Number, TabTextKey = "Reports.CcRpt.Content" },
+            // Display section
+            new() { Key = "GroupBy", LabelTextKey = "Reports.CcRpt.GroupBy", Kind = RptFltKind.Choice, TabTextKey = "Reports.CcRpt.Display",
+                Choices = new[] { Choice("Center", "Reports.CcRpt.ByCenter"), Choice("CenterAccount", "Reports.CcRpt.ByCenterAccount"), Choice("Account", "Reports.CcRpt.ByAccount"), Choice("Period", "Reports.CcRpt.ByPeriod") } },
+            new() { Key = "SortBy", LabelTextKey = "Reports.Filter.Ranking", Kind = RptFltKind.Choice, TabTextKey = "Reports.CcRpt.Display",
+                Choices = new[] { Choice("Code", "Reports.CcRpt.SortCode"), Choice("Expenses", "Reports.Col.TotalExpenses"), Choice("Revenue", "Reports.Col.Revenue"), Choice("Profit", "Reports.Col.NetProfit") } },
+            new() { Key = "ShowZero", LabelTextKey = "Reports.CcRpt.ShowZero", Kind = RptFltKind.Check, DefaultValue = false, TabTextKey = "Reports.CcRpt.Display" },
+            new() { Key = "Top", LabelTextKey = "Reports.Filter.Top", Kind = RptFltKind.Number, TabTextKey = "Reports.CcRpt.Display" }
         }
     };
+
+    private static bool Check(RptFltValues f, string key, bool fallback)
+        => f.GetString(key) is { } v ? v == "1" : fallback;
+
+    private static decimal Num(RptFltValues f, string key)
+        => decimal.TryParse(f.GetString(key), NumberStyles.Any, CultureInfo.InvariantCulture, out var v) ? v : 0m;
 
     protected override async Task<RptData> LoadDataAsync(RptFltValues filters, CancellationToken ct)
     {
         var from = filters.GetDateOr("From", new DateTime(DateTime.Today.Year, 1, 1));
         var to = filters.GetDateOr("To", DateTime.Today);
-        var raw = await RptQuery.CostCenterReportAsync(from, to, ct);
+        var flt = new CcRptFlt(
+            Center: filters.GetString("Center"),
+            IncludeChildren: Check(filters, "IncludeChildren", true),
+            AccountCode: filters.GetString("AccountCode"),
+            AccountType: filters.GetString("AccountType"),
+            OnlyActive: Check(filters, "OnlyActive", true),
+            ShowRevenue: Check(filters, "ShowRevenue", true),
+            ShowExpenses: Check(filters, "ShowExpenses", true),
+            ShowOther: Check(filters, "ShowOther", true),
+            IncludeUnassigned: Check(filters, "IncludeUnassigned", false),
+            MinAmount: Num(filters, "MinAmount"),
+            GroupBy: filters.GetString("GroupBy") ?? "Center",
+            SortBy: filters.GetString("SortBy") ?? "Code",
+            ShowZero: Check(filters, "ShowZero", false),
+            Top: (int)Num(filters, "Top"));
+        var raw = await RptQuery.CostCenterReportAsync(from, to, flt, ct);
         var def = BuildDefinition();
-        var rows = RptWinUtil.Map(raw, def.Columns);
+        var arabic = string.Equals(App.CurrentLanguageCode, "ar", StringComparison.OrdinalIgnoreCase);
+        var rows = raw.Select(r =>
+        {
+            var row = new Dictionary<string, object?>(r, StringComparer.OrdinalIgnoreCase);
+            var ar = Convert.ToString(r.GetValueOrDefault("CenterNameAr"), CultureInfo.InvariantCulture);
+            var en = Convert.ToString(r.GetValueOrDefault("CenterNameEn"), CultureInfo.InvariantCulture);
+            row["CenterName"] = arabic && !string.IsNullOrWhiteSpace(ar) ? ar : en;
+            if (!arabic && !string.IsNullOrWhiteSpace(Convert.ToString(r.GetValueOrDefault("AccountNameEn"), CultureInfo.InvariantCulture)))
+                row["AccountName"] = r.GetValueOrDefault("AccountNameEn");
+            return (IReadOnlyDictionary<string, object?>)row;
+        }).ToList();
         return new RptData
         {
             Columns = def.Columns,
             Rows = rows,
-            Totals = RptWinUtil.SumTotals(rows, def.Columns, T("Reports.Totals"), "CostCenter")
+            Totals = RptWinUtil.SumTotals(rows, def.Columns, T("Reports.Totals"), "CostCenter",
+                "MarginPct", "SharePct", "AllocationPct", "Level")
         };
     }
 }

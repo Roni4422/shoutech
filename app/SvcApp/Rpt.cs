@@ -67,6 +67,32 @@ public sealed record PurFlt(
         string.IsNullOrWhiteSpace(ItemGroup);
 }
 
+
+/// <summary>
+/// Cost-center report filter set (Man 2026-12-25): the report must
+/// express its purpose — profit/cost per center — so the first
+/// options window carries rich sections like the warehouse
+/// reports: scope (center incl. children, account, account type,
+/// active only), period, content (revenue / expenses / other
+/// accounts, unassigned lines, minimum amount) and display
+/// (grouping, sorting, zero rows, top N). Empty = all.
+/// </summary>
+public sealed record CcRptFlt(
+    string? Center = null,
+    bool IncludeChildren = true,
+    string? AccountCode = null,
+    string? AccountType = null,
+    bool OnlyActive = true,
+    bool ShowRevenue = true,
+    bool ShowExpenses = true,
+    bool ShowOther = true,
+    bool IncludeUnassigned = false,
+    decimal MinAmount = 0,
+    string GroupBy = "Center",
+    string SortBy = "Code",
+    bool ShowZero = false,
+    int Top = 0);
+
 /// <summary>
 /// Warehouse Inventory (جرد المستودعات) rich top-filter set (owner
 /// 2026-12-18): item, warehouse, class (صنف) and items group as
@@ -3573,28 +3599,147 @@ public static class RptQuery
 
     // ---------------- Accounts ----------------
 
-    public static async Task<IReadOnlyList<IReadOnlyDictionary<string, object?>>> CostCenterReportAsync(
+    public static Task<IReadOnlyList<IReadOnlyDictionary<string, object?>>> CostCenterReportAsync(
         DateTime from, DateTime to, CancellationToken ct)
+        => CostCenterReportAsync(from, to, new CcRptFlt(IncludeUnassigned: true, ShowZero: true), ct);
+
+    /// <summary>Cost centers by purpose (Man 2026-12-25): per
+    /// center (optionally per account / per period) the revenue,
+    /// expenses and net result of the posted journal lines tagged
+    /// with the center, margin and expense share, linked
+    /// expense/revenue accounts, parent/level and the allocation
+    /// percentage that targets the center. Revenue is credit-debit
+    /// on REVENUE accounts, expenses debit-credit on EXPENSE
+    /// accounts, so NetProfit = Revenue - Expenses ties to the
+    /// income statement for the same period.</summary>
+    public static async Task<IReadOnlyList<IReadOnlyDictionary<string, object?>>> CostCenterReportAsync(
+        DateTime from, DateTime to, CcRptFlt flt, CancellationToken ct)
     {
         DocSchema.Ensure();
-        const string sql = """
-            SELECT COALESCE(NULLIF(l.cost_center, ''), '-') AS CostCenter,
-                   MAX(cc.expense_account_code) AS ExpenseAccount,
-                   MAX(cc.revenue_account_code) AS RevenueAccount,
-                   COALESCE(SUM(COALESCE(l.base_debit, l.debit)), 0) AS Debit,
-                   COALESCE(SUM(COALESCE(l.base_credit, l.credit)), 0) AS Credit,
-                   COALESCE(SUM(COALESCE(l.base_debit, l.debit) - COALESCE(l.base_credit, l.credit)), 0) AS Balance,
-                   COUNT(*) AS LineCount
-            FROM journal_entry_lines l
-            INNER JOIN journal_entries j ON j.journal_entry_id = l.journal_entry_id
-            INNER JOIN companies co ON co.company_id = j.company_id
-            LEFT JOIN cost_centers cc ON cc.company_id = co.company_code AND cc.code = l.cost_center
-            WHERE co.company_code = $company AND j.status IN (1, 2)
-              AND j.entry_date >= $from AND j.entry_date <= $to
-            GROUP BY COALESCE(NULLIF(l.cost_center, ''), '-')
-            ORDER BY CostCenter;
-            """;
-        return await QueryAsync(sql, ct, ("$company", Company), ("$from", FmtDate(from)), ("$to", FmtDate(to)));
+        var groupAccount = string.Equals(flt.GroupBy, "CenterAccount", StringComparison.OrdinalIgnoreCase)
+            || string.Equals(flt.GroupBy, "Account", StringComparison.OrdinalIgnoreCase);
+        var groupPeriod = string.Equals(flt.GroupBy, "Period", StringComparison.OrdinalIgnoreCase);
+        var periodExpr = groupPeriod
+            ? "substr(CAST(j.entry_date AS TEXT), 1, 7)"
+            : "''";
+        var accountExpr = groupAccount ? "a.account_code" : "''";
+        var accountNameExpr = groupAccount ? "COALESCE(a.name_ar, a.account_name, '')" : "''";
+        var accountNameEnExpr = groupAccount ? "COALESCE(a.account_name, '')" : "''";
+        var order = flt.SortBy switch
+        {
+            "Expenses" => "Expenses DESC, CostCenter",
+            "Revenue" => "Revenue DESC, CostCenter",
+            "Profit" => "NetProfit DESC, CostCenter",
+            _ => groupPeriod ? "CostCenter, Period" : "CostCenter, AccountCode"
+        };
+        var limit = flt.Top > 0 ? $" LIMIT {Math.Min(flt.Top, 10000)}" : string.Empty;
+        var sql = PgBoolFix($"""
+            WITH RECURSIVE subtree(code) AS (
+                SELECT code FROM cost_centers
+                WHERE company_id = $company AND code = $center
+                  AND CAST(is_deleted AS TEXT) IN ('0', 'false')
+                UNION ALL
+                SELECT c.code FROM cost_centers c
+                INNER JOIN cost_centers p ON p.id = c.parent_id
+                INNER JOIN subtree s ON s.code = p.code
+                WHERE c.company_id = $company
+                  AND CAST(c.is_deleted AS TEXT) IN ('0', 'false')
+            ),
+            lines AS (
+                SELECT COALESCE(NULLIF(l.cost_center, ''), '-') AS CostCenter,
+                       {periodExpr} AS Period,
+                       {accountExpr} AS AccountCode,
+                       {accountNameExpr} AS AccountName,
+                       {accountNameEnExpr} AS AccountNameEn,
+                       a.account_type AS AccountType,
+                       COALESCE(l.base_debit, l.debit) AS Debit,
+                       COALESCE(l.base_credit, l.credit) AS Credit,
+                       l.journal_entry_id AS EntryId
+                FROM journal_entry_lines l
+                INNER JOIN journal_entries j ON j.journal_entry_id = l.journal_entry_id
+                INNER JOIN companies co ON co.company_id = j.company_id
+                INNER JOIN chart_of_accounts a ON a.account_id = l.account_id AND a.company_id = j.company_id
+                WHERE co.company_code = $company AND j.status IN (1, 2)
+                  AND CAST(a.is_deleted AS TEXT) IN ('0', 'false')
+                  AND j.entry_date >= $from AND j.entry_date <= $to
+                  AND ($unassigned = 1 OR COALESCE(l.cost_center, '') <> '')
+                  AND ($center = '' OR COALESCE(l.cost_center, '') = $center
+                       OR ($children = 1 AND COALESCE(l.cost_center, '') IN (SELECT code FROM subtree)))
+                  AND ($account = '' OR a.account_code = $account
+                       OR a.account_code LIKE $account || '%')
+                  AND ($atype = '' OR a.account_type = $atype)
+                  AND (($rev = 1 AND a.account_type = 'REVENUE')
+                       OR ($exp = 1 AND a.account_type = 'EXPENSE')
+                       OR ($other = 1 AND a.account_type NOT IN ('REVENUE', 'EXPENSE')))
+            ),
+            agg AS (
+                SELECT CostCenter, Period, AccountCode,
+                       MAX(AccountName) AS AccountName,
+                       MAX(AccountNameEn) AS AccountNameEn,
+                       COALESCE(SUM(CASE WHEN AccountType = 'REVENUE' THEN Credit - Debit ELSE 0 END), 0) AS Revenue,
+                       COALESCE(SUM(CASE WHEN AccountType = 'EXPENSE' THEN Debit - Credit ELSE 0 END), 0) AS Expenses,
+                       COALESCE(SUM(Debit), 0) AS Debit,
+                       COALESCE(SUM(Credit), 0) AS Credit,
+                       COALESCE(SUM(Debit - Credit), 0) AS Balance,
+                       COUNT(*) AS LineCount,
+                       COUNT(DISTINCT EntryId) AS EntryCount
+                FROM lines
+                GROUP BY CostCenter, Period, AccountCode
+            )
+            SELECT agg.CostCenter AS CostCenter,
+                   COALESCE(cc.name_ar, '') AS CenterNameAr,
+                   COALESCE(cc.name_en, '') AS CenterNameEn,
+                   COALESCE(p.code, '') AS ParentCenter,
+                   COALESCE(cc.level, 0) AS Level,
+                   COALESCE(cc.expense_account_code, '') AS ExpenseAccount,
+                   COALESCE(cc.revenue_account_code, '') AS RevenueAccount,
+                   agg.Period AS Period,
+                   agg.AccountCode AS AccountCode,
+                   agg.AccountName AS AccountName,
+                   agg.AccountNameEn AS AccountNameEn,
+                   agg.Revenue AS Revenue,
+                   agg.Expenses AS Expenses,
+                   agg.Revenue - agg.Expenses AS NetProfit,
+                   CASE WHEN agg.Revenue = 0 THEN 0
+                        ELSE (agg.Revenue - agg.Expenses) * 100.0 / agg.Revenue END AS MarginPct,
+                   agg.Debit AS Debit,
+                   agg.Credit AS Credit,
+                   agg.Balance AS Balance,
+                   agg.LineCount AS LineCount,
+                   agg.EntryCount AS EntryCount,
+                   CASE WHEN (SELECT COALESCE(SUM(Expenses), 0) FROM agg) = 0 THEN 0
+                        ELSE agg.Expenses * 100.0 / (SELECT SUM(Expenses) FROM agg) END AS SharePct,
+                   COALESCE((SELECT SUM(al.percentage)
+                             FROM cost_center_allocation_lines al
+                             INNER JOIN cost_center_allocations ca ON ca.id = al.allocation_id
+                             INNER JOIN cost_centers tc ON tc.id = al.cost_center_id
+                             WHERE ca.company_id = $company AND tc.code = agg.CostCenter
+                               AND CAST(ca.is_active AS TEXT) IN ('1', 'true')
+                               AND CAST(ca.is_deleted AS TEXT) IN ('0', 'false')), 0) AS AllocationPct
+            FROM agg
+            LEFT JOIN cost_centers cc ON cc.company_id = $company AND cc.code = agg.CostCenter
+                AND CAST(cc.is_deleted AS TEXT) IN ('0', 'false')
+            LEFT JOIN cost_centers p ON p.id = cc.parent_id
+            WHERE ($active = 0 OR agg.CostCenter = '-' OR cc.id IS NULL
+                   OR CAST(cc.is_active AS TEXT) IN ('1', 'true'))
+              AND ($zero = 1 OR agg.Revenue <> 0 OR agg.Expenses <> 0 OR agg.Balance <> 0)
+              AND ($min = 0 OR ABS(agg.Revenue) >= $min OR ABS(agg.Expenses) >= $min
+                   OR ABS(agg.Revenue - agg.Expenses) >= $min)
+            ORDER BY {order}{limit};
+            """);
+        return await QueryAsync(sql, ct,
+            ("$company", Company), ("$from", FmtDate(from)), ("$to", FmtDate(to)),
+            ("$center", flt.Center?.Trim() ?? string.Empty),
+            ("$children", flt.IncludeChildren ? 1 : 0),
+            ("$account", flt.AccountCode?.Trim() ?? string.Empty),
+            ("$atype", flt.AccountType?.Trim().ToUpperInvariant() ?? string.Empty),
+            ("$active", flt.OnlyActive ? 1 : 0),
+            ("$rev", flt.ShowRevenue ? 1 : 0),
+            ("$exp", flt.ShowExpenses ? 1 : 0),
+            ("$other", flt.ShowOther ? 1 : 0),
+            ("$unassigned", flt.IncludeUnassigned ? 1 : 0),
+            ("$zero", flt.ShowZero ? 1 : 0),
+            ("$min", (double)flt.MinAmount));
     }
 
     public static async Task<IReadOnlyList<IReadOnlyDictionary<string, object?>>> CostCenterTrialAsync(

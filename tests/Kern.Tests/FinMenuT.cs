@@ -172,6 +172,37 @@ public sealed class FinMenuT
         Assert.Contains("Cancel_Click", code);
     }
 
+
+    [Fact]
+    public void CostCenterReportExpressesPurposeWithRichSections()
+    {
+        // Man 2026-12-25: cost-center report first options window
+        // modified like the warehouse reports — rich filter/field
+        // sections; rows by center/account/period with expenses,
+        // revenues, net profit and allocation.
+        var root = FindRepoRoot();
+        var win = File.ReadAllText(Path.Combine(root, "app", "Views", "CloAcW.cs"));
+        var start = win.IndexOf("public sealed class CostCenterRptWin", StringComparison.Ordinal);
+        var end = win.IndexOf("public sealed class CostCenterTrialWin", StringComparison.Ordinal);
+        Assert.True(start >= 0 && end > start);
+        var body = win[start..end];
+        foreach (var tab in new[] { "Reports.CcRpt.Scope", "Reports.CcRpt.Period",
+                     "Reports.CcRpt.Content", "Reports.CcRpt.Display" })
+            Assert.Contains(tab, body);
+        foreach (var key in new[] { "\"Center\"", "\"AccountCode\"", "\"AccountType\"",
+                     "\"IncludeChildren\"", "\"ShowRevenue\"", "\"ShowExpenses\"",
+                     "\"IncludeUnassigned\"", "\"GroupBy\"", "\"SortBy\"", "\"Top\"" })
+            Assert.Contains(key, body);
+        foreach (var col in new[] { "\"Revenue\"", "\"Expenses\"", "\"NetProfit\"",
+                     "\"MarginPct\"", "\"SharePct\"", "\"AllocationPct\"" })
+            Assert.Contains(col, body);
+        var query = File.ReadAllText(Path.Combine(root, "app", "SvcApp", "Rpt.cs"));
+        Assert.Contains("record CcRptFlt", query);
+        Assert.Contains("WITH RECURSIVE subtree", query);
+        Assert.Contains("cost_center_allocation_lines", query);
+        Assert.Contains("agg.Revenue - agg.Expenses AS NetProfit", query);
+    }
+
     private static string FindRepoRoot()
     {
         var dir = new DirectoryInfo(AppContext.BaseDirectory);
