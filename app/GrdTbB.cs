@@ -629,16 +629,53 @@ public static class DataGridTableBehavior
 
         if (e.NewValue is true)
         {
+            if (!ScheduleFillRegistry.Any(r =>
+                    r.TryGetTarget(out var known) &&
+                    ReferenceEquals(known, grid)))
+                ScheduleFillRegistry.Add(new WeakReference<DataGrid>(grid));
             grid.Loaded -= Grid_ScheduleFillRefresh;
             grid.Loaded += Grid_ScheduleFillRefresh;
             grid.SizeChanged -= Grid_ScheduleFillRefresh;
             grid.SizeChanged += Grid_ScheduleFillRefresh;
+            ((INotifyCollectionChanged)grid.Items).CollectionChanged -=
+                Grid_ScheduleFillItemsChanged;
+            ((INotifyCollectionChanged)grid.Items).CollectionChanged +=
+                Grid_ScheduleFillItemsChanged;
             RebuildScheduleFill(grid);
         }
         else
         {
             grid.Loaded -= Grid_ScheduleFillRefresh;
             grid.SizeChanged -= Grid_ScheduleFillRefresh;
+            ((INotifyCollectionChanged)grid.Items).CollectionChanged -=
+                Grid_ScheduleFillItemsChanged;
+        }
+    }
+
+    private static void Grid_ScheduleFillItemsChanged(
+        object? sender, NotifyCollectionChangedEventArgs e)
+    {
+        // The empty numbered rows continue after the last real
+        // row, so adding/removing a line renumbers the fill.
+        foreach (var grid in ScheduleFillGrids())
+            if (ReferenceEquals(grid.Items, sender))
+                RebuildScheduleFill(grid);
+    }
+
+    private static readonly List<WeakReference<DataGrid>>
+        ScheduleFillRegistry = new();
+
+    private static IEnumerable<DataGrid> ScheduleFillGrids()
+    {
+        for (var i = ScheduleFillRegistry.Count - 1; i >= 0; i--)
+        {
+            if (ScheduleFillRegistry[i].TryGetTarget(out var grid))
+            {
+                if (GetEnableScheduleFill(grid))
+                    yield return grid;
+            }
+            else
+                ScheduleFillRegistry.RemoveAt(i);
         }
     }
 
@@ -725,36 +762,75 @@ public static class DataGridTableBehavior
             var alternate = ScheduleBrush(grid, grid.AlternatingRowBackground, "TableAlternateRowBrush");
             var divider = ScheduleBrush(grid, null, "DividerBrush");
 
+            // Full-height bands with continuing row numbers
+            // (Man 2026-12-25: numbering was incomplete — two
+            // numbered rows and an inactive void below). Empty
+            // rows are numbered exactly like real rows; real
+            // rows paint over the fill.
+            var height = grid.ActualHeight > 0 ? grid.ActualHeight : 600d;
+            var verticalOffset = FindVisualChildren<ScrollViewer>(grid)
+                .FirstOrDefault()?.VerticalOffset ?? 0d;
+            var firstIndex = Math.Max(0,
+                (int)Math.Floor(verticalOffset / rowHeight));
+            var phase = verticalOffset - firstIndex * rowHeight;
+            var showNumbers = GetShowRowNumbers(grid) &&
+                grid.HeadersVisibility is DataGridHeadersVisibility.All
+                    or DataGridHeadersVisibility.Row &&
+                grid.RowHeaderWidth > 0;
+            var numberBrush = grid.Foreground is SolidColorBrush fg
+                ? fg : Brushes.Gray;
             var drawing = new DrawingGroup();
-            drawing.Children.Add(new GeometryDrawing(surface, null,
-                new RectangleGeometry(new Rect(0, 0, width, rowHeight))));
-            drawing.Children.Add(new GeometryDrawing(alternate, null,
-                new RectangleGeometry(new Rect(0, rowHeight, width, rowHeight))));
-            drawing.Children.Add(new GeometryDrawing(divider, null,
-                new RectangleGeometry(new Rect(0, rowHeight - 1, width, 1))));
-            drawing.Children.Add(new GeometryDrawing(divider, null,
-                new RectangleGeometry(new Rect(0, 2 * rowHeight - 1, width, 1))));
-            if (grid.HeadersVisibility is DataGridHeadersVisibility.All or DataGridHeadersVisibility.Row
-                && grid.RowHeaderWidth > 0)
+            var rowCount = (int)Math.Ceiling(
+                (height - headerHeight + phase) / rowHeight) + 1;
+            for (var i = 0; i < rowCount; i++)
+            {
+                var index = firstIndex + i;
+                var y = headerHeight - phase + i * rowHeight;
+                drawing.Children.Add(new GeometryDrawing(
+                    index % 2 == 0 ? surface : alternate, null,
+                    new RectangleGeometry(new Rect(0, y, width, rowHeight))));
+                drawing.Children.Add(new GeometryDrawing(divider, null,
+                    new RectangleGeometry(
+                        new Rect(0, y + rowHeight - 1, width, 1))));
+                if (showNumbers && index >= grid.Items.Count)
+                {
+                    var text = new FormattedText(
+                        (index + 1).ToString(CultureInfo.InvariantCulture),
+                        CultureInfo.InvariantCulture,
+                        FlowDirection.LeftToRight,
+                        new Typeface(grid.FontFamily, grid.FontStyle,
+                            grid.FontWeight, grid.FontStretch),
+                        grid.FontSize > 0 ? grid.FontSize : 11d,
+                        numberBrush,
+                        VisualTreeHelper.GetDpi(grid).PixelsPerDip);
+                    var gutterX = grid.FlowDirection ==
+                            FlowDirection.RightToLeft
+                        ? Math.Max(0, width - grid.RowHeaderWidth)
+                        : 0d;
+                    var origin = new Point(
+                        gutterX + Math.Max(0,
+                            (grid.RowHeaderWidth - text.Width) / 2),
+                        y + Math.Max(0, (rowHeight - text.Height) / 2));
+                    drawing.Children.Add(new GeometryDrawing(
+                        numberBrush, null, text.BuildGeometry(origin)));
+                }
+            }
+            if (showNumbers)
             {
                 var gutterX = grid.FlowDirection == FlowDirection.RightToLeft
                     ? Math.Max(0, width - grid.RowHeaderWidth)
                     : grid.RowHeaderWidth - 1;
                 drawing.Children.Add(new GeometryDrawing(divider, null,
-                    new RectangleGeometry(new Rect(gutterX, 0, 1, 2 * rowHeight))));
+                    new RectangleGeometry(
+                        new Rect(gutterX, headerHeight, 1,
+                            Math.Max(0, height - headerHeight)))));
             }
-
-            var tileHeight = 2 * rowHeight;
-            var verticalOffset = FindVisualChildren<ScrollViewer>(grid).FirstOrDefault()?.VerticalOffset ?? 0d;
-            var phase = tileHeight > 0 ? verticalOffset % tileHeight : 0d;
-            if (phase < 0)
-                phase += tileHeight;
 
             var brush = new DrawingBrush(drawing)
             {
-                TileMode = TileMode.Tile,
+                TileMode = TileMode.None,
                 ViewportUnits = BrushMappingMode.Absolute,
-                Viewport = new Rect(0, headerHeight - phase, width, tileHeight),
+                Viewport = new Rect(0, 0, width, height),
                 Stretch = Stretch.Fill
             };
             brush.Freeze();
@@ -1066,7 +1142,39 @@ public static class DataGridTableBehavior
             return;
 
         var cell = FindParent<DataGridCell>(source);
-        if (cell == null || cell.IsReadOnly || cell.Column.IsReadOnly)
+        if (cell == null)
+        {
+            // The empty banded area below the lines is part of
+            // the table, not a dead void (Man 2026-12-25, every
+            // window): clicking it activates the next line —
+            // the trailing blank row where the window registered
+            // one, otherwise the last row — in its first
+            // editable column.
+            if (FindParent<System.Windows.Controls.Primitives
+                    .DataGridColumnHeader>(source) != null ||
+                FindParent<System.Windows.Controls.Primitives.ScrollBar>(source) != null)
+                return;
+            EnsureTrailingBlankRow(grid);
+            var last = grid.Items.Cast<object>()
+                .LastOrDefault(item =>
+                    item != CollectionView.NewItemPlaceholder);
+            var firstEditable = VisibleColumns(grid)
+                .FirstOrDefault(c => !c.IsReadOnly);
+            if (last is null || firstEditable is null)
+                return;
+            SelectItem(grid, last, firstEditable);
+            grid.Dispatcher.BeginInvoke(new Action(() =>
+            {
+                if (!grid.IsLoaded || grid.IsReadOnly || !grid.IsEnabled)
+                    return;
+                grid.CurrentCell =
+                    new DataGridCellInfo(last, firstEditable);
+                grid.Focus();
+                grid.BeginEdit();
+            }), System.Windows.Threading.DispatcherPriority.Background);
+            return;
+        }
+        if (cell.IsReadOnly || cell.Column.IsReadOnly)
             return;
 
         if (FindParent<ComboBox>(source) != null ||

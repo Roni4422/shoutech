@@ -39,6 +39,14 @@ public static class GridEngine
         bool enableContextMenu = true)
     {
         ArgumentNullException.ThrowIfNull(grid);
+        // Whole-program table contract (Man 2026-12-25): a table
+        // fills its area, never begins mid-window at column width.
+        grid.HorizontalAlignment = HorizontalAlignment.Stretch;
+        grid.VerticalAlignment = VerticalAlignment.Stretch;
+        if (double.IsFinite(grid.Width))
+            grid.Width = double.NaN;
+        if (double.IsFinite(grid.Height))
+            grid.Height = double.NaN;
         grid.AutoGenerateColumns = false;
         grid.AlternationCount = 2;
         // Editable tables behave like spreadsheets: cells, not

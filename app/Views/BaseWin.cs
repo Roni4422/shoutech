@@ -2330,6 +2330,30 @@ public abstract class BaseWin : Window
                     grid,
                     ShouTech.App.Interaction.DataGridTableBehavior.FamilyForWindow(this));
             GridSortBehavior.Attach(grid);
+            // Whole-program table contract (Man 2026-12-25, after
+            // the same defect in window after window): every
+            // table fills its area, carries the service
+            // row-number column, and shows banded numbered empty
+            // rows instead of an inactive void. Only an explicit
+            // local ShowRowNumbers=false opts out of numbering.
+            grid.HorizontalAlignment = HorizontalAlignment.Stretch;
+            grid.VerticalAlignment = VerticalAlignment.Stretch;
+            if (double.IsFinite(grid.Width))
+                grid.Width = double.NaN;
+            if (double.IsFinite(grid.Height))
+                grid.Height = double.NaN;
+            if (grid.ReadLocalValue(
+                    ShouTech.App.Interaction.DataGridTableBehavior
+                        .ShowRowNumbersProperty) == DependencyProperty.UnsetValue)
+                ShouTech.App.Interaction.DataGridTableBehavior
+                    .SetShowRowNumbers(grid, true);
+            ShouTech.App.Interaction.DataGridTableBehavior
+                .SetEnableScheduleFill(grid, true);
+            EnsureGridFillColumn(grid);
+            grid.Loaded -= OnGridLoadedFillColumn;
+            grid.Loaded += OnGridLoadedFillColumn;
+            grid.SizeChanged -= OnGridSizeFillColumn;
+            grid.SizeChanged += OnGridSizeFillColumn;
             // Recycling virtualization for every schedule, not only
             // GridEngine windows: long warehouse/report grids must
             // scroll without realizing every row.
@@ -2348,6 +2372,71 @@ public abstract class BaseWin : Window
             // a window's own cell wiring registers first and wins.
             grid.PreparingCellForEdit -= OnGridPreparingCellForEdit;
             grid.PreparingCellForEdit += OnGridPreparingCellForEdit;
+    }
+
+    private void OnGridLoadedFillColumn(object sender, RoutedEventArgs e)
+    {
+        if (sender is DataGrid grid)
+            // After layout restore (which rewrites saved widths)
+            // the fill column must still take the remaining width.
+            grid.Dispatcher.BeginInvoke(
+                new Action(() => EnsureGridFillColumn(grid)),
+                System.Windows.Threading.DispatcherPriority.Background);
+    }
+
+    private void OnGridSizeFillColumn(object sender, SizeChangedEventArgs e)
+    {
+        if (sender is DataGrid grid && e.WidthChanged)
+            EnsureGridFillColumn(grid);
+    }
+
+    /// <summary>A table never begins mid-window or leaves half
+    /// its area empty (Man 2026-12-25): when no visible column
+    /// stretches and the fixed columns are narrower than the
+    /// table, the widest visible column becomes the fill
+    /// column, keeping its width as the minimum. Tables whose
+    /// columns already overflow (horizontal scroll) and tables
+    /// with a chosen star column are left exactly as designed.</summary>
+    private static void EnsureGridFillColumn(DataGrid grid)
+    {
+        try
+        {
+            if (grid.ActualWidth <= 0 || grid.Columns.Count == 0)
+                return;
+            var visible = grid.Columns
+                .Where(c => c.Visibility == Visibility.Visible)
+                .ToList();
+            if (visible.Count == 0 ||
+                visible.Any(c => c.Width.UnitType ==
+                    DataGridLengthUnitType.Star))
+                return;
+            var fixedWidth = visible.Sum(c =>
+                c.Width.UnitType == DataGridLengthUnitType.Pixel &&
+                double.IsFinite(c.Width.Value)
+                    ? c.Width.Value
+                    : c.ActualWidth);
+            var available = grid.ActualWidth -
+                (grid.HeadersVisibility is DataGridHeadersVisibility.All
+                    or DataGridHeadersVisibility.Row
+                    ? grid.RowHeaderWidth
+                    : 0);
+            if (fixedWidth >= available - 2)
+                return;
+            var fill = visible
+                .Where(c => c is not DataGridCheckBoxColumn)
+                .OrderByDescending(c => c.ActualWidth)
+                .FirstOrDefault();
+            if (fill is null || fill.ActualWidth < 60)
+                return;
+            if (fill.MinWidth < fill.ActualWidth)
+                fill.MinWidth = fill.ActualWidth;
+            fill.Width = new DataGridLength(1, DataGridLengthUnitType.Star);
+        }
+        catch (Exception exFill)
+        {
+            AppHost.Errors.Report(ErrorCodes.WindowOperationFailed,
+                exFill, "BaseWin.EnsureGridFillColumn");
+        }
     }
 
     private void OnGridPreparingCellForEdit(

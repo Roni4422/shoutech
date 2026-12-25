@@ -225,6 +225,20 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
     /// data, so the items directory suits this window.</summary>
     private bool IsOpening => _doc.Kind == InvDocKind.OpeningStock;
 
+    /// <summary>Stock entry / exit (Man 2026-12-25): service
+    /// invoices like the transfer — items enter or leave one
+    /// warehouse, inventory only, NO journal voucher and no
+    /// amounts, party, payment, currency or tax fields.</summary>
+    private bool IsStockDoc => _doc.Kind is InvDocKind.StockIn or InvDocKind.StockOut;
+
+    /// <summary>Service invoices with no amounts at all:
+    /// transfer, stock entry and stock exit.</summary>
+    private bool IsServiceDoc => IsTransfer || IsStockDoc;
+
+    /// <summary>Calm-header documents: service invoices plus
+    /// opening inventory (amounts, but no party/payment/tax).</summary>
+    private bool IsCalmDoc => IsServiceDoc || IsOpening;
+
     /// <summary>The company base currency from
     /// companies.currency_code, or null when unknown (old database
     /// without the column, no company yet) so the caller falls
@@ -973,9 +987,9 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
         // A transfer has a three-row header and no totals band, so
         // its schedule takes the space the commercial header and
         // totals would have used.
-        root.RowDefinitions.Add(new RowDefinition { Height = new GridLength(IsTransfer || IsOpening ? 1.1 : 2.2, GridUnitType.Star) }); // header band (scrollable)
-        root.RowDefinitions.Add(new RowDefinition { Height = new GridLength(IsTransfer || IsOpening ? 6.0 : 4.6, GridUnitType.Star) }); // lines schedule (dominant)
-        root.RowDefinitions.Add(new RowDefinition { Height = IsTransfer || IsOpening ? GridLength.Auto : new GridLength(1.7, GridUnitType.Star) }); // totals band (scrollable)
+        root.RowDefinitions.Add(new RowDefinition { Height = new GridLength(IsCalmDoc ? 1.1 : 2.2, GridUnitType.Star) }); // header band (scrollable)
+        root.RowDefinitions.Add(new RowDefinition { Height = new GridLength(IsCalmDoc ? 6.0 : 4.6, GridUnitType.Star) }); // lines schedule (dominant)
+        root.RowDefinitions.Add(new RowDefinition { Height = IsCalmDoc ? GridLength.Auto : new GridLength(1.7, GridUnitType.Star) }); // totals band (scrollable)
         root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto }); // action bar
 
         // ---- Toolbar ----
@@ -1024,7 +1038,7 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
         _btnFindItem.Click += (_, _) => PickItem();
         foreach (var b in new[] { _btnNew, _btnSave, _btnPost, _btnReverse, _btnDelete, _btnPrint, _btnPdf, _btnCollect, _btnAddLine, _btnRemoveLine, _btnFindItem, _btnSubmitApproval, _btnApproveDoc, _btnRejectDoc, _btnClose })
             toolbar.Children.Add(b);
-        if (IsTransfer || IsOpening)
+        if (IsCalmDoc)
         {
             // No payment to collect and no sales approval on a
             // warehouse transfer or opening inventory.
@@ -1155,7 +1169,7 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
         bottom.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
 
         var footer = BuildFooterPanel();
-        if (IsTransfer)
+        if (IsServiceDoc)
             footer.Visibility = Visibility.Collapsed; // no amounts
         Grid.SetRow(footer, 0);
         bottom.Children.Add(footer);
@@ -1175,7 +1189,7 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
         _btnVoucher.Content = Tf("Invoice.Voucher", "Voucher");
         _btnOriginal.Content = Tf("Invoice.Original", "Original");
         _btnVoucher.IsEnabled = false;
-        if (IsTransfer)
+        if (IsServiceDoc)
             _btnVoucher.Visibility = Visibility.Collapsed; // inventory only, no journal voucher
         _btnOriginal.IsEnabled = false;
         _btnVoucher.Click += (_, _) => OpenVoucher();
@@ -1272,6 +1286,8 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
 
         if (IsTransfer)
             return BuildTransferHeaderPanel();
+        if (IsStockDoc)
+            return BuildStockDocHeaderPanel();
         if (IsOpening)
             return BuildOpeningHeaderPanel();
 
@@ -1362,6 +1378,37 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
         _txtNotes.AcceptsReturn = true;
         _txtNotes.VerticalScrollBarVisibility = ScrollBarVisibility.Auto;
         AddHeaderCell(grid, 2, 0, Tf("Invoice.TransferReason", "Transfer reason / statement"), _txtNotes, fieldSpan: 5);
+
+        var panel = new DockPanel { LastChildFill = true };
+        panel.Children.Add(grid);
+        return panel;
+    }
+
+    /// <summary>Stock entry / exit header (Man 2026-12-25):
+    /// only what a service invoice moving items into or out of
+    /// one warehouse needs, proportional and calm — warehouse
+    /// wide beside date and document number, reference and
+    /// branch below, statement full width. No payment, party,
+    /// currency, tax or account fields: there are no amounts
+    /// and no journal voucher.</summary>
+    private DockPanel BuildStockDocHeaderPanel()
+    {
+        var grid = CreateFormGrid(1.5, 1.0, 1.0);
+        for (var i = 0; i < 3; i++)
+            grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+
+        AddHeaderCell(grid, 0, 0, Tf("Invoice.Warehouse", "Warehouse"),
+            LookupField(_txtWarehouse, () => ResolveLookupField(_txtWarehouse, CardStore.LoadWarehouseLookup(), useCode: false, fromSearch: true)));
+        AddHeaderCell(grid, 0, 2, Tf("Invoice.Date", "Date"), _dtDate);
+        AddHeaderCell(grid, 0, 4, Tf("Invoice.AutoNumber", "Auto No."), BuildDocNoField());
+
+        AddHeaderCell(grid, 1, 0, Tf("Invoice.Reference", "Reference"), _txtReference);
+        AddHeaderCell(grid, 1, 2, Tf("Invoice.Branch", "Branch"), _txtBranch);
+
+        _txtNotes.Height = VisuId.MultilineFieldHeight;
+        _txtNotes.AcceptsReturn = true;
+        _txtNotes.VerticalScrollBarVisibility = ScrollBarVisibility.Auto;
+        AddHeaderCell(grid, 2, 0, Tf("Invoice.Statement", "Statement"), _txtNotes, fieldSpan: 5);
 
         var panel = new DockPanel { LastChildFill = true };
         panel.Children.Add(grid);
@@ -2104,9 +2151,9 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
         // Every other optional column starts hidden; the chooser
         // (visibility + placement) reveals them per user.
         _codeColumn.Visibility = Visibility.Visible;
-        if (IsTransfer)
+        if (IsServiceDoc)
         {
-            // Default transfer columns exactly (Man 2026-12-25):
+            // Default service columns exactly (Man 2026-12-25):
             // item name, unit, quantity, code, barcode. No price,
             // total, discount or tax — a transfer has no amounts.
             // Statement, equivalent and the item-information
@@ -2155,16 +2202,16 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
             _barcodeColumn.Visibility = Visibility.Visible;
         }
         _discountColumn.Visibility = Visibility.Collapsed;
-        _taxCodeColumn.Visibility = !IsTransfer && !IsOpening && TaxSvc.IsEnabled && _taxCodes.Count > 0
+        _taxCodeColumn.Visibility = !IsCalmDoc && TaxSvc.IsEnabled && _taxCodes.Count > 0
             ? Visibility.Visible
             : Visibility.Collapsed;
-        _taxRateColumn.Visibility = !IsTransfer && !IsOpening && TaxSvc.IsEnabled
+        _taxRateColumn.Visibility = !IsCalmDoc && TaxSvc.IsEnabled
             ? Visibility.Visible
             : Visibility.Collapsed;
         _warehouseColumn.Visibility = Visibility.Collapsed;
         _marginColumn.Visibility = Visibility.Collapsed;
         _barcodeColumn.Visibility = Visibility.Visible;
-        _unitFactorColumn.Visibility = IsTransfer || IsOpening
+        _unitFactorColumn.Visibility = IsCalmDoc
             ? Visibility.Collapsed
             : Visibility.Visible;
 
@@ -2186,7 +2233,7 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
             if (_infoColumns.Count > 0)
                 _infoColumns[0].Visibility = Visibility.Visible;
         }
-        if (IsTransfer)
+        if (IsServiceDoc)
         {
             // A saved layout from before can never bring amounts
             // back into a transfer, and its five default columns
@@ -2232,7 +2279,7 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
         // right-click gets the column checkbox list instead of
         // this line menu. Six fixed columns are mandatory in that
         // list; margin appears only with the fields permission.
-        foreach (var core in IsTransfer
+        foreach (var core in IsServiceDoc
                      ? new DataGridColumn[]
                        { _descColumn, _unitColumn, _qtyColumn,
                          _codeColumn, _barcodeColumn }
@@ -2648,7 +2695,7 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
         {
             new("ItemCode", _codeColumn, "Invoice.ColCode"),
         };
-        if (!IsTransfer && !IsOpening)
+        if (!IsCalmDoc)
         {
             list.Add(new("DiscountPct", _discountColumn, "Invoice.ColDiscount"));
             list.Add(new("TaxCode", _taxCodeColumn, "Invoice.ColTaxCode"));
@@ -2658,7 +2705,7 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
         }
         list.Add(new("Barcode", _barcodeColumn, "Invoice.ColBarcode"));
         list.Add(new("UnitFactor", _unitFactorColumn, "Invoice.ColUnitFactor"));
-        if (IsTransfer || IsOpening)
+        if (IsCalmDoc)
             list.Add(new("Notes", _notesColumn, "Invoice.ColNotes"));
         var infoKeys = new[]
         {
@@ -2699,7 +2746,7 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
                 DataGridTableBehavior.GetColumnMandatory(opt.Column)
                 ? Visibility.Visible
                 : Visibility.Collapsed;
-            opt.Column.DisplayIndex = (IsTransfer ? 3 : 6) + rec.Order;
+            opt.Column.DisplayIndex = (IsServiceDoc ? 3 : 6) + rec.Order;
             if (rec.Width is > 30 and < 600)
                 opt.Column.Width = rec.Width;
         }
@@ -2729,7 +2776,7 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
             opt.Column.Visibility = item.Visible || item.Locked
                 ? Visibility.Visible
                 : Visibility.Collapsed;
-            opt.Column.DisplayIndex = (IsTransfer ? 3 : 6) + idx;
+            opt.Column.DisplayIndex = (IsServiceDoc ? 3 : 6) + idx;
             recs.Add(new WinPref.ColumnRec
             {
                 Key = item.Key,
@@ -3610,9 +3657,14 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
             if (string.IsNullOrWhiteSpace(_doc.PartyCode))
                 _doc.PartyCode = _txtParty.Text.Trim();
         }
-        _doc.CurrencyCode = string.IsNullOrWhiteSpace(_txtCurrency.Text)
-            ? UsrPref.Load().CurrencyCode
-            : _txtCurrency.Text.Trim().ToUpperInvariant();
+        // Service invoices carry no currency field: the company
+        // currency is stored, never a stale user preference
+        // (SAR showing while the company currency is KWD).
+        _doc.CurrencyCode = IsServiceDoc
+            ? CompanyCurrencyCode() ?? _doc.CurrencyCode
+            : string.IsNullOrWhiteSpace(_txtCurrency.Text)
+                ? UsrPref.Load().CurrencyCode
+                : _txtCurrency.Text.Trim().ToUpperInvariant();
         // Equivalence snapshot: the field value wins; an empty or
         // invalid entry falls back to the master rate for the date.
         var equivalence = ParseDec(_txtEquivalence.Text, 0m);
@@ -3656,10 +3708,10 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
         _doc.GoodsAccountName = string.IsNullOrWhiteSpace(_txtGoodsAccount.Text)
             ? InvDoc.DefaultGoodsAccountName(_doc.Kind)
             : _txtGoodsAccount.Text.Trim();
-        _doc.LinesDiscountAmount = IsTransfer || IsOpening ? 0m : ParseDec(_txtLinesDiscount.Text, 0);
-        _doc.LinesExtraAmount = IsTransfer || IsOpening ? 0m : ParseDec(_txtLinesExtra.Text, 0);
-        _doc.PaidAmount = IsTransfer || IsOpening ? 0m : ParseDec(_txtPaid.Text, 0);
-        if (IsTransfer || IsOpening)
+        _doc.LinesDiscountAmount = IsCalmDoc ? 0m : ParseDec(_txtLinesDiscount.Text, 0);
+        _doc.LinesExtraAmount = IsCalmDoc ? 0m : ParseDec(_txtLinesExtra.Text, 0);
+        _doc.PaidAmount = IsCalmDoc ? 0m : ParseDec(_txtPaid.Text, 0);
+        if (IsCalmDoc)
         {
             // No party and no tax on a warehouse transfer or on
             // opening inventory (and no amounts at all on a
@@ -3675,7 +3727,7 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
         _doc.Lines = _lines.Where(l => !IsEmptyInvoiceLine(l)).Select(l =>
             {
                 var line = l.ToLine();
-                if (IsTransfer)
+                if (IsServiceDoc)
                 {
                     line.UnitPrice = 0m;
                     line.DiscountPct = 0m;
