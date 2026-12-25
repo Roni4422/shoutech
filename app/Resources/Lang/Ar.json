@@ -1035,6 +1035,14 @@
       "BaseDebit": "المدين الأساسي",
       "Difference": "الفرق",
       "LastMovement": "آخر حركة",
+      "ClosingBalance": "الرصيد الختامي",
+      "Movement": "حركة الفترة",
+      "DebitBalance": "رصيد مدين",
+      "CreditBalance": "رصيد دائن",
+      "OwnBalance": "رصيد الحساب نفسه",
+      "EntryCount": "أسطر القيود",
+      "Postable": "قابل للترحيل",
+      "Active": "نشط",
       "Invoiced": "المفوتر",
       "Collected": "المحصل",
       "CollectionPct": "نسبة التحصيل",
@@ -1286,6 +1294,18 @@
       "ByPeriod": "حسب المركز والشهر",
       "SortCode": "رمز المركز",
       "ShowZero": "إظهار الصفوف الصفرية"
+    },
+    "AccBal": {
+      "Account": "اسم الحساب أو رقمه (فارغ = كل الحسابات)",
+      "RollUp": "تجميع أرصدة الحسابات الأب",
+      "OnlyActive": "الحسابات النشطة فقط",
+      "PostableOnly": "الحسابات القابلة للترحيل فقط",
+      "Side": "جهة الرصيد",
+      "ZeroBalance": "رصيد صفري",
+      "SortBy": "الترتيب",
+      "SortCode": "رقم الحساب",
+      "SortBalance": "الأكبر رصيداً",
+      "SortName": "اسم الحساب"
     },
     "Gl": {
       "IncludeChildren": "شمل الحسابات الفرعية",

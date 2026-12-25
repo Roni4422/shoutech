@@ -1034,6 +1034,14 @@
       "BaseDebit": "Baz Borç",
       "Difference": "Fark",
       "LastMovement": "Son Hareket",
+      "ClosingBalance": "Kapanış bakiyesi",
+      "Movement": "Dönem hareketi",
+      "DebitBalance": "Borç bakiyesi",
+      "CreditBalance": "Alacak bakiyesi",
+      "OwnBalance": "Kendi bakiyesi",
+      "EntryCount": "Fiş satırları",
+      "Postable": "Kayıt yapılabilir",
+      "Active": "Aktif",
       "Invoiced": "Faturalanan",
       "Collected": "Tahsil Edilen",
       "CollectionPct": "Tahsilat %",
@@ -1285,6 +1293,18 @@
       "ByPeriod": "Merkez ve aya göre",
       "SortCode": "Merkez kodu",
       "ShowZero": "Sıfır satırları göster"
+    },
+    "AccBal": {
+      "Account": "Hesap adı veya kodu (boş = tüm hesaplar)",
+      "RollUp": "Üst hesap bakiyelerini topla",
+      "OnlyActive": "Yalnızca aktif hesaplar",
+      "PostableOnly": "Yalnızca kayıt yapılabilir hesaplar",
+      "Side": "Bakiye yönü",
+      "ZeroBalance": "Sıfır bakiye",
+      "SortBy": "Sırala",
+      "SortCode": "Hesap kodu",
+      "SortBalance": "En büyük bakiye",
+      "SortName": "Hesap adı"
     },
     "Gl": {
       "IncludeChildren": "Alt hesapları dahil et",

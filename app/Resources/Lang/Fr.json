@@ -1034,6 +1034,14 @@
       "BaseDebit": "Débit de base",
       "Difference": "Différence",
       "LastMovement": "Dernier mouvement",
+      "ClosingBalance": "Solde de clôture",
+      "Movement": "Mouvement de la période",
+      "DebitBalance": "Solde débiteur",
+      "CreditBalance": "Solde créditeur",
+      "OwnBalance": "Solde propre",
+      "EntryCount": "Lignes d'écriture",
+      "Postable": "Imputable",
+      "Active": "Actif",
       "Invoiced": "Facturé",
       "Collected": "Encaissé",
       "CollectionPct": "Recouvrement %",
@@ -1285,6 +1293,18 @@
       "ByPeriod": "Par centre et mois",
       "SortCode": "Code du centre",
       "ShowZero": "Afficher les lignes à zéro"
+    },
+    "AccBal": {
+      "Account": "Nom ou code du compte (vide = tous les comptes)",
+      "RollUp": "Cumuler les soldes parents",
+      "OnlyActive": "Comptes actifs uniquement",
+      "PostableOnly": "Comptes imputables uniquement",
+      "Side": "Sens du solde",
+      "ZeroBalance": "Solde nul",
+      "SortBy": "Trier par",
+      "SortCode": "Code du compte",
+      "SortBalance": "Plus grand solde",
+      "SortName": "Nom du compte"
     },
     "Gl": {
       "IncludeChildren": "Inclure les comptes enfants",

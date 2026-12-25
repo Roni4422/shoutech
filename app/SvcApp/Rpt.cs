@@ -180,6 +180,39 @@ public sealed record JrFlt(
     int Limit = 5000);
 
 /// <summary>
+/// Account-balance filter set (Man 2026-12-25): blank account =
+/// balances of EVERY account in the chart of accounts; a named
+/// account = its balance alone; a parent account = its balance
+/// (rolled up from its subtree) plus the balance of every
+/// subordinate account under it. Period defaults from the start
+/// of the period (1 January) to today in the window; opening is
+/// every posted line before From under the same scope filters, so
+/// Opening + Debit - Credit = Balance reconciles to the trial
+/// balance. Benchmarks: Al-Ameen account balances (account/level/
+/// currency, previous balance then movement), ERPNext trial
+/// balance (period, party, cost center, show zero), Odoo chart of
+/// accounts balances (type, debit/credit columns, hierarchy).
+/// </summary>
+public sealed record AccBalFlt(
+    string? Account = null,
+    bool IncludeChildren = true,
+    bool RollUpParents = true,
+    string? AccountType = null,
+    int? Level = null,
+    bool OnlyActive = false,
+    bool PostableOnly = false,
+    string? Customer = null,
+    string? Supplier = null,
+    string? CostCenter = null,
+    bool CostCenterChildren = true,
+    string? Currency = null,
+    string Status = "Posted",
+    string Side = "",
+    decimal? MinAbsBalance = null,
+    bool ShowZero = true,
+    string SortBy = "Code");
+
+/// <summary>
 /// Warehouse Inventory (جرد المستودعات) rich top-filter set (owner
 /// 2026-12-18): item, warehouse, class (صنف) and items group as
 /// DISTINCT entities, unit (quantities/prices converted by the
@@ -467,6 +500,288 @@ public static class RptQuery
             ("$company", Company),
             ("$from", DateStart(from)),
             ("$to", DateEndExclusive(to)));
+    }
+
+    /// <summary>
+    /// Account balances (Man 2026-12-25): blank account shows the
+    /// balance of every account in the chart of accounts; a named
+    /// account shows its balance; a parent account shows its own
+    /// rolled-up balance plus every subordinate account under it
+    /// (real parent chain, never code prefix). Opening = posted
+    /// lines before $from, Debit/Credit = movement inside the
+    /// period, Balance = Opening + Debit - Credit, all under the
+    /// same scope filters (cost center with children, currency,
+    /// entry status) so the report reconciles to the trial
+    /// balance and the ledger. Account text is multi-part search
+    /// in any order with Arabic-Indic digits converted. Parent
+    /// rows roll up their whole subtree (RollUpParents) while each
+    /// child row keeps its own balance; IsRoot marks the rows the
+    /// totals may sum without double counting. Display filters
+    /// (type/level/active/postable/party/side/minimum/zero) never
+    /// change a rolled-up parent balance.
+    /// </summary>
+    public static async Task<IReadOnlyList<IReadOnlyDictionary<string, object?>>> AccountBalancesAsync(
+        DateTime from, DateTime to, AccBalFlt flt, CancellationToken ct)
+    {
+        DocSchema.Ensure();
+        var statusPredicate = flt.Status switch
+        {
+            "Draft" => "j.status = 0",
+            "Reversed" => "j.status = 2",
+            "All" => "j.status IN (0, 1, 2)",
+            _ => "j.status IN (1, 2)"
+        };
+        var sql = $$"""
+            WITH RECURSIVE depth(account_id, lvl) AS (
+                SELECT a.account_id, 1 FROM chart_of_accounts a
+                INNER JOIN companies co ON co.company_id = a.company_id
+                WHERE co.company_code = $company AND a.parent_account_id IS NULL
+                  AND CAST(a.is_deleted AS TEXT) IN ('0', 'false')
+                UNION ALL
+                SELECT c.account_id, d.lvl + 1 FROM chart_of_accounts c
+                INNER JOIN depth d ON d.account_id = c.parent_account_id
+                WHERE CAST(c.is_deleted AS TEXT) IN ('0', 'false')
+            ),
+            center_tree(code) AS (
+                SELECT code FROM cost_centers
+                WHERE company_id = $company AND code = $center
+                  AND CAST(is_deleted AS TEXT) IN ('0', 'false')
+                UNION ALL
+                SELECT c.code FROM cost_centers c
+                INNER JOIN cost_centers p ON p.id = c.parent_id
+                INNER JOIN center_tree s ON s.code = p.code
+                WHERE c.company_id = $company
+                  AND CAST(c.is_deleted AS TEXT) IN ('0', 'false')
+            )
+            SELECT a.account_code AS Code,
+                   COALESCE(a.name_ar, a.account_name, '') AS Name,
+                   COALESCE(a.account_name, '') AS NameEn,
+                   COALESCE(a.account_type, '') AS AccountType,
+                   COALESCE(p.account_code, '') AS ParentCode,
+                   COALESCE(d.lvl, 1) AS AccountLevel,
+                   CAST(a.is_postable AS TEXT) AS IsPostable,
+                   CAST(a.is_active AS TEXT) AS IsActive,
+                   CASE WHEN EXISTS (SELECT 1 FROM parties pc
+                        WHERE pc.company_id = $company AND pc.kind = 'C'
+                          AND pc.code = $customer
+                          AND pc.gl_account_code = a.account_code)
+                        THEN 1 ELSE 0 END AS CustomerMatch,
+                   CASE WHEN EXISTS (SELECT 1 FROM parties ps
+                        WHERE ps.company_id = $company AND ps.kind = 'S'
+                          AND ps.code = $supplier
+                          AND ps.gl_account_code = a.account_code)
+                        THEN 1 ELSE 0 END AS SupplierMatch,
+                   COALESCE(SUM(m.opening), 0) AS Opening,
+                   COALESCE(SUM(m.debit), 0) AS Debit,
+                   COALESCE(SUM(m.credit), 0) AS Credit,
+                   MAX(m.last_date) AS LastMovement,
+                   COALESCE(SUM(m.entries), 0) AS EntryCount
+            FROM chart_of_accounts a
+            INNER JOIN companies co ON co.company_id = a.company_id
+            LEFT JOIN chart_of_accounts p ON p.account_id = a.parent_account_id
+            LEFT JOIN depth d ON d.account_id = a.account_id
+            LEFT JOIN (
+                SELECT l.account_id AS aid,
+                       CASE WHEN j.entry_date < $from
+                            THEN COALESCE(l.base_debit, l.debit)
+                               - COALESCE(l.base_credit, l.credit)
+                            ELSE 0 END AS opening,
+                       CASE WHEN j.entry_date >= $from
+                            THEN COALESCE(l.base_debit, l.debit) ELSE 0 END AS debit,
+                       CASE WHEN j.entry_date >= $from
+                            THEN COALESCE(l.base_credit, l.credit) ELSE 0 END AS credit,
+                       CASE WHEN j.entry_date >= $from
+                            THEN j.entry_date ELSE NULL END AS last_date,
+                       CASE WHEN j.entry_date >= $from THEN 1 ELSE 0 END AS entries
+                FROM journal_entry_lines l
+                INNER JOIN journal_entries j ON j.journal_entry_id = l.journal_entry_id
+                INNER JOIN chart_of_accounts ja ON ja.account_id = l.account_id
+                     AND ja.company_id = j.company_id
+                INNER JOIN companies jc ON jc.company_id = j.company_id
+                WHERE jc.company_code = $company
+                  AND CAST(COALESCE(j.is_deleted, FALSE) AS TEXT) IN ('0', 'false')
+                  AND {{statusPredicate}}
+                  AND j.entry_date < $to
+                  AND ($currency = '' OR COALESCE(j.currency_code, '') = $currency)
+                  AND ($center = '' OR COALESCE(l.cost_center, '') = $center
+                       OR ($ccChildren = 1
+                           AND COALESCE(l.cost_center, '') IN (SELECT code FROM center_tree)))
+            ) m ON m.aid = a.account_id
+            WHERE co.company_code = $company
+              AND CAST(a.is_deleted AS TEXT) IN ('0', 'false')
+            GROUP BY a.account_id, a.account_code, a.name_ar, a.account_name,
+                     a.account_type, p.account_code, d.lvl,
+                     a.is_postable, a.is_active
+            ORDER BY a.account_code;
+            """;
+        var raw = await QueryAsync(sql, ct,
+            ("$company", Company),
+            ("$customer", flt.Customer?.Trim() ?? string.Empty),
+            ("$supplier", flt.Supplier?.Trim() ?? string.Empty),
+            ("$center", flt.CostCenter?.Trim() ?? string.Empty),
+            ("$ccChildren", flt.CostCenterChildren ? 1 : 0),
+            ("$currency", flt.Currency?.Trim() ?? string.Empty),
+            ("$from", DateStart(from)),
+            ("$to", DateEndExclusive(to)));
+
+        static string Text(IReadOnlyDictionary<string, object?> r, string key)
+            => Convert.ToString(r.GetValueOrDefault(key),
+                   System.Globalization.CultureInfo.InvariantCulture) ?? string.Empty;
+        static decimal Dec(IReadOnlyDictionary<string, object?> r, string key)
+            => r.GetValueOrDefault(key) is { } v
+                ? Convert.ToDecimal(v, System.Globalization.CultureInfo.InvariantCulture)
+                : 0m;
+        static bool Flag(IReadOnlyDictionary<string, object?> r, string key)
+            => Text(r, key) is "1" or "true" or "True";
+        static string Norm(string value)
+        {
+            var chars = value.Select(c => c switch
+            {
+                >= '٠' and <= '٩' => (char)('0' + (c - '٠')),
+                >= '۰' and <= '۹' => (char)('0' + (c - '۰')),
+                _ => c
+            }).ToArray();
+            return new string(chars).ToLowerInvariant();
+        }
+
+        var byCode = raw.ToDictionary(r => Text(r, "Code"), StringComparer.Ordinal);
+        var children = raw
+            .Where(r => Text(r, "ParentCode").Length > 0)
+            .GroupBy(r => Text(r, "ParentCode"), StringComparer.Ordinal)
+            .ToDictionary(g => g.Key, g => g.ToList(), StringComparer.Ordinal);
+
+        List<IReadOnlyDictionary<string, object?>> Subtree(string code)
+        {
+            var result = new List<IReadOnlyDictionary<string, object?>>();
+            var stack = new Stack<string>();
+            stack.Push(code);
+            var seen = new HashSet<string>(StringComparer.Ordinal);
+            while (stack.Count > 0)
+            {
+                var current = stack.Pop();
+                if (!seen.Add(current) || !byCode.TryGetValue(current, out var row))
+                    continue;
+                result.Add(row);
+                if (children.TryGetValue(current, out var kids))
+                    foreach (var kid in kids)
+                        stack.Push(Text(kid, "Code"));
+            }
+            return result;
+        }
+
+        // Selection: blank = whole chart; otherwise every account
+        // matching all search parts, plus its subtree when children
+        // are included (a parent therefore shows itself and every
+        // subordinate account, as Man specified).
+        var tokens = Norm(flt.Account?.Trim() ?? string.Empty)
+            .Split(new[] { ' ', '\t', '-', '_' },
+                   StringSplitOptions.RemoveEmptyEntries);
+        var selected = new HashSet<string>(StringComparer.Ordinal);
+        if (tokens.Length == 0)
+        {
+            foreach (var row in raw)
+                selected.Add(Text(row, "Code"));
+        }
+        else
+        {
+            foreach (var row in raw)
+            {
+                var haystack = Norm(Text(row, "Code") + " " + Text(row, "Name")
+                                    + " " + Text(row, "NameEn"));
+                if (!tokens.All(t => haystack.Contains(t, StringComparison.Ordinal)))
+                    continue;
+                selected.Add(Text(row, "Code"));
+                if (flt.IncludeChildren)
+                    foreach (var sub in Subtree(Text(row, "Code")))
+                        selected.Add(Text(sub, "Code"));
+            }
+        }
+
+        var rows = new List<Dictionary<string, object?>>();
+        foreach (var row in raw)
+        {
+            var code = Text(row, "Code");
+            if (!selected.Contains(code))
+                continue;
+            if (!string.IsNullOrWhiteSpace(flt.AccountType)
+                && !string.Equals(Text(row, "AccountType"),
+                       flt.AccountType.Trim(), StringComparison.OrdinalIgnoreCase))
+                continue;
+            if (flt.Level is { } level
+                && (int)Dec(row, "AccountLevel") != level)
+                continue;
+            if (flt.OnlyActive && !Flag(row, "IsActive"))
+                continue;
+            if (flt.PostableOnly && !Flag(row, "IsPostable"))
+                continue;
+            if (!string.IsNullOrWhiteSpace(flt.Customer)
+                && Dec(row, "CustomerMatch") == 0m)
+                continue;
+            if (!string.IsNullOrWhiteSpace(flt.Supplier)
+                && Dec(row, "SupplierMatch") == 0m)
+                continue;
+
+            var members = flt.RollUpParents ? Subtree(code) : new() { row };
+            var opening = members.Sum(m => Dec(m, "Opening"));
+            var debit = members.Sum(m => Dec(m, "Debit"));
+            var credit = members.Sum(m => Dec(m, "Credit"));
+            var balance = opening + debit - credit;
+            if (!flt.ShowZero && opening == 0m && debit == 0m && credit == 0m)
+                continue;
+            if (flt.Side == "Debit" && balance <= 0m)
+                continue;
+            if (flt.Side == "Credit" && balance >= 0m)
+                continue;
+            if (flt.Side == "Zero" && balance != 0m)
+                continue;
+            if (flt.MinAbsBalance is { } min && Math.Abs(balance) < min)
+                continue;
+
+            var parent = Text(row, "ParentCode");
+            rows.Add(new Dictionary<string, object?>(StringComparer.OrdinalIgnoreCase)
+            {
+                ["Code"] = code,
+                ["Name"] = Text(row, "Name"),
+                ["NameEn"] = Text(row, "NameEn"),
+                ["AccountType"] = Text(row, "AccountType"),
+                ["ParentCode"] = parent,
+                ["AccountLevel"] = (int)Dec(row, "AccountLevel"),
+                ["IsPostable"] = Flag(row, "IsPostable") ? 1 : 0,
+                ["IsActive"] = Flag(row, "IsActive") ? 1 : 0,
+                ["Opening"] = opening,
+                ["Debit"] = debit,
+                ["Credit"] = credit,
+                ["Movement"] = debit - credit,
+                ["Balance"] = balance,
+                ["DebitBalance"] = balance > 0m ? balance : 0m,
+                ["CreditBalance"] = balance < 0m ? -balance : 0m,
+                ["OwnBalance"] = Dec(row, "Opening") + Dec(row, "Debit")
+                                 - Dec(row, "Credit"),
+                ["LastMovement"] = members
+                    .Select(m => Text(m, "LastMovement"))
+                    .Where(v => v.Length > 0)
+                    .OrderByDescending(v => v, StringComparer.Ordinal)
+                    .FirstOrDefault() ?? string.Empty,
+                ["EntryCount"] = members.Sum(m => (long)Dec(m, "EntryCount")),
+                // Totals may sum roots only: a displayed parent
+                // already carries its displayed children.
+                ["IsRoot"] = !flt.RollUpParents
+                             || parent.Length == 0
+                             || !selected.Contains(parent) ? 1 : 0,
+            });
+        }
+
+        IEnumerable<Dictionary<string, object?>> ordered = flt.SortBy switch
+        {
+            "Balance" => rows.OrderByDescending(
+                r => Math.Abs((decimal)r["Balance"]!)),
+            "Name" => rows.OrderBy(r => Text(r, "Name"),
+                StringComparer.CurrentCultureIgnoreCase),
+            _ => rows.OrderBy(r => Text(r, "Code"), StringComparer.Ordinal)
+        };
+        return ordered
+            .Select(r => (IReadOnlyDictionary<string, object?>)r)
+            .ToList();
     }
 
     public static async Task<IReadOnlyList<IReadOnlyDictionary<string, object?>>> BalanceSheetAsync(

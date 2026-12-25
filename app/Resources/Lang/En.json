@@ -1693,6 +1693,14 @@
       "BaseDebit": "Base Debit",
       "Difference": "Difference",
       "LastMovement": "Last Movement",
+      "ClosingBalance": "Closing balance",
+      "Movement": "Period movement",
+      "DebitBalance": "Debit balance",
+      "CreditBalance": "Credit balance",
+      "OwnBalance": "Own balance",
+      "EntryCount": "Entry lines",
+      "Postable": "Postable",
+      "Active": "Active",
       "Invoiced": "Invoiced",
       "Collected": "Collected",
       "CollectionPct": "Collection %",
@@ -1944,6 +1952,18 @@
       "ByPeriod": "By center and month",
       "SortCode": "Center code",
       "ShowZero": "Show zero rows"
+    },
+    "AccBal": {
+      "Account": "Account name or code (blank = all accounts)",
+      "RollUp": "Roll up parent balances",
+      "OnlyActive": "Active accounts only",
+      "PostableOnly": "Postable accounts only",
+      "Side": "Balance side",
+      "ZeroBalance": "Zero balance",
+      "SortBy": "Sort by",
+      "SortCode": "Account code",
+      "SortBalance": "Largest balance",
+      "SortName": "Account name"
     },
     "Gl": {
       "IncludeChildren": "Include child accounts",
