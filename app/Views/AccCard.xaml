@@ -6,7 +6,7 @@
         loc:LocProps.WindowKey="AccountCard"
         Title="Account card"
         Width="1020" Height="560"
-        MinWidth="860" MinHeight="360"
+        MinWidth="680" MinHeight="360"
         WindowStartupLocation="CenterOwner"
         Background="{DynamicResource BackgroundBrush}"
         Foreground="{DynamicResource TextBrush}"
@@ -58,9 +58,9 @@
 
     <Grid Margin="14">
         <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="300"/>
+            <ColumnDefinition Width="0.85*" MinWidth="180"/>
             <ColumnDefinition Width="10"/>
-            <ColumnDefinition Width="*"/>
+            <ColumnDefinition Width="1.6*" MinWidth="320"/>
         </Grid.ColumnDefinitions>
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/>

@@ -255,8 +255,11 @@ def main():
     acc = read(VIEWS / "AccCard.xaml")
     if '<WrapPanel Grid.Row="3"' not in acc:
         failures.append("AccCard bottom bar is not a WrapPanel")
-    if 'Width="700"' not in acc:
-        failures.append("AccCard was not widened to 700")
+    m = re.search(r'Width="(\d+)"', acc)
+    if not m or int(m.group(1)) < 700:
+        failures.append("AccCard was not widened to at least 700")
+    if 'x:Name="LstAccounts"' not in acc:
+        failures.append("AccCard has no chart-of-accounts directory")
 
     pos = read(VIEWS / "PosWin.cs")
     if "MinWidth = 660; MinHeight = 360" not in pos:
