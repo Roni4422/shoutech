@@ -1227,7 +1227,8 @@
     "Options": "Rapor seçenekleri",
     "ShowTotals": "Toplamları göster",
     "PreviewAfter": "Çalıştırdıktan sonra baskı önizleme",
-    "Run": "Çalıştır"
+    "Run": "Çalıştır",
+    "NoSourceDocument": "Bu satırın açılacak tek bir kaynak belgesi yok."
   },
   "Tools": {
     "Title": "Araçlar",

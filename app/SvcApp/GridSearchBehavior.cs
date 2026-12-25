@@ -380,10 +380,6 @@ internal sealed class GridSearchBehavior
         {
             DataGridBoundColumn bound when bound.Binding is Binding binding
                 => binding.Path?.Path,
-            DataGridComboBoxColumn combo
-                => (combo.SelectedValueBinding as Binding)?.Path?.Path
-                   ?? (combo.SelectedItemBinding as Binding)?.Path?.Path
-                   ?? (combo.TextBinding as Binding)?.Path?.Path,
             _ => string.IsNullOrWhiteSpace(column.SortMemberPath)
                 ? null
                 : column.SortMemberPath

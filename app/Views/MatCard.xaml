@@ -1519,28 +1519,20 @@
                                          Empty by default; Sale / Purchase
                                          / Sale and Purchase. Priority
                                          only, never exclusion. -->
-                                    <DataGridTemplateColumn Width="130">
-                                        <DataGridTemplateColumn.Header>
+                                    <!-- Search cell, never a combo
+                                         (Man 2026-12-25): typing part
+                                         of Sale/Purchase/Both in the
+                                         UI language inserts it. -->
+                                    <DataGridTextColumn
+                                        Binding="{Binding DefaultUseDisplay, UpdateSourceTrigger=PropertyChanged}"
+                                        Width="130"
+                                        ElementStyle="{StaticResource UnitTextCellStyle}"
+                                        EditingElementStyle="{StaticResource UnitTextEditStyle}">
+                                        <DataGridTextColumn.Header>
                                             <TextBlock Text="Basic unit"
                                                        loc:LocProps.Key="MatCard.GridDefaultUse"/>
-                                        </DataGridTemplateColumn.Header>
-                                        <DataGridTemplateColumn.CellTemplate>
-                                            <DataTemplate>
-                                                <ComboBox ItemsSource="{Binding DefaultUseOptions}"
-                                                          DisplayMemberPath="Display"
-                                                          SelectedValuePath="Key"
-                                                          SelectedValue="{Binding DefaultUse, UpdateSourceTrigger=PropertyChanged}"/>
-                                            </DataTemplate>
-                                        </DataGridTemplateColumn.CellTemplate>
-                                        <DataGridTemplateColumn.CellEditingTemplate>
-                                            <DataTemplate>
-                                                <ComboBox ItemsSource="{Binding DefaultUseOptions}"
-                                                          DisplayMemberPath="Display"
-                                                          SelectedValuePath="Key"
-                                                          SelectedValue="{Binding DefaultUse, UpdateSourceTrigger=PropertyChanged}"/>
-                                            </DataTemplate>
-                                        </DataGridTemplateColumn.CellEditingTemplate>
-                                    </DataGridTemplateColumn>
+                                        </DataGridTextColumn.Header>
+                                    </DataGridTextColumn>
 
 
                                     <DataGridTextColumn

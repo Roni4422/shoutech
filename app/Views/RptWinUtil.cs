@@ -28,6 +28,16 @@ internal static class RptWinUtil
                 var v = r.GetValueOrDefault(c.Key);
                 d[c.Key] = IsNum(c.Type) ? Dec(v) : v;
             }
+            // Hidden source identity rides along (never a column)
+            // so double-click can open the creating operation.
+            foreach (var key in new[]
+                     {
+                         "_DocId", "_DocKind", "_DocNo", "DocId",
+                         "DocumentId", "SourceDocId", "DocKind",
+                         "DocumentKind", "SourceKind", "MoveTypeCode"
+                     })
+                if (!d.ContainsKey(key) && r.TryGetValue(key, out var hidden))
+                    d[key] = hidden;
             list.Add(d);
         }
         return list;

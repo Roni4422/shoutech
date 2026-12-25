@@ -104,10 +104,33 @@ public abstract class RptBase : BaseWin
     protected virtual IReadOnlyList<ReportAction> BuildExtraActions()
         => Array.Empty<ReportAction>();
 
-    /// <summary>Optional drill-through: double-clicking a grid row
-    /// hands the row to the report (e.g. purchases by supplier opens
-    /// that supplier's statement). Default: no drill.</summary>
-    protected virtual void OnRowDrill(IReadOnlyDictionary<string, object?> row) { }
+    /// <summary>Drill-through (Man 2026-12-25): report tables
+    /// are fixed display only; double-clicking a row opens the
+    /// operation/document that created it. The default resolves
+    /// the row's source id/kind or exact document number
+    /// centrally (DocOpen); a report may override for aggregated
+    /// rows with no single source (e.g. purchases by supplier
+    /// opens that supplier's statement).</summary>
+    protected virtual void OnRowDrill(IReadOnlyDictionary<string, object?> row)
+        => _ = OpenSourceRowAsync(row);
+
+    private async Task OpenSourceRowAsync(
+        IReadOnlyDictionary<string, object?> row)
+    {
+        try
+        {
+            var opened = await DocOpen.TryOpenRowAsync(
+                this, row, CurrentCompanyCode, CurrentUserId);
+            if (!opened)
+                _status.Text = T("Reports.NoSourceDocument");
+        }
+        catch (Exception ex)
+        {
+            AppHost.Errors.Report(
+                ErrorCodes.NavigationFailed, ex, "RptBase.OpenSourceRow");
+            _status.Text = T("Reports.NoSourceDocument");
+        }
+    }
 
     /// <summary>The currently selected grid row, or null.</summary>
     protected IReadOnlyDictionary<string, object?>? SelectedRow
@@ -440,7 +463,11 @@ public abstract class RptBase : BaseWin
     private void ConfigureGrid()
     {
         _grid.AutoGenerateColumns = false;
+        // Fixed display only (Man 2026-12-25): no editing, no
+        // adding/deleting rows; double-click opens the source.
         _grid.IsReadOnly = true;
+        _grid.CanUserAddRows = false;
+        _grid.CanUserDeleteRows = false;
         _grid.CanUserResizeColumns = true;
         _grid.CanUserReorderColumns = true;
         _grid.CanUserSortColumns = true;
