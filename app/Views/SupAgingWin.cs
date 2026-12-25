@@ -13,6 +13,8 @@ namespace ShouTech.App.Views.Reports;
 /// <summary>Per customer: invoiced vs collected from the party ledger, with collection percentage.</summary>
 public sealed class CollectionRatesWin : RptBase
 {
+    private static KeyValuePair<string, string> Choice(string v, string k) => new(v, k);
+
     protected override RptDef BuildDefinition() => new()
     {
         ReportKey = "Acc.CollectionRates",
@@ -23,17 +25,49 @@ public sealed class CollectionRatesWin : RptBase
             new() { Key = "PartyName", HeaderTextKey = "Reports.Col.PartyName", Type = RptColType.Text, Width = 220 },
             new() { Key = "Invoiced", HeaderTextKey = "Reports.Col.Invoiced", Type = RptColType.Money, Width = 130 },
             new() { Key = "Collected", HeaderTextKey = "Reports.Col.Collected", Type = RptColType.Money, Width = 130 },
-            new() { Key = "Balance", HeaderTextKey = "Reports.Col.Balance", Type = RptColType.Money, Width = 120 },
-            new() { Key = "CollectionPct", HeaderTextKey = "Reports.Col.CollectionPct", Type = RptColType.Percent, Width = 110 }
+            new() { Key = "Balance", HeaderTextKey = "AcctAn.Outstanding", Type = RptColType.Money, Width = 120 },
+            new() { Key = "CollectionPct", HeaderTextKey = "Reports.Col.CollectionPct", Type = RptColType.Percent, Width = 110 },
+            new() { Key = "InvoiceCount", HeaderTextKey = "AcctAn.InvoiceCount", Type = RptColType.WholeNumber, Width = 90 },
+            new() { Key = "PaymentCount", HeaderTextKey = "AcctAn.PaymentCount", Type = RptColType.WholeNumber, Width = 90 },
+            new() { Key = "LastInvoiceDate", HeaderTextKey = "AcctAn.LastInvoice", Type = RptColType.Date, Width = 110 },
+            new() { Key = "LastPaymentDate", HeaderTextKey = "AcctAn.LastPayment", Type = RptColType.Date, Width = 110 },
+            new() { Key = "Phone", HeaderTextKey = "Reports.Col.Phone", Type = RptColType.Text, Width = 120, VisibleByDefault = false },
+            new() { Key = "SharePct", HeaderTextKey = "Reports.Col.SharePct", Type = RptColType.Percent, Width = 100, VisibleByDefault = false },
         },
-        Filters = Array.Empty<RptFlt>()
+        // Collection analysis (Man 2026-12-25): period, customer,
+        // minimum invoiced, sort by weakest collection first.
+        Filters = new RptFlt[]
+        {
+            new() { Key = "Customer", LabelTextKey = "Reports.Filter.Customer", Kind = RptFltKind.Text, TabTextKey = "Reports.CcRpt.Scope" },
+            new() { Key = "From", LabelTextKey = "Reports.Filter.DateFrom", Kind = RptFltKind.DateFrom, DefaultValue = new DateTime(DateTime.Today.Year, 1, 1), TabTextKey = "Reports.CcRpt.Period" },
+            new() { Key = "To", LabelTextKey = "Reports.Filter.DateTo", Kind = RptFltKind.DateTo, DefaultValue = DateTime.Today, TabTextKey = "Reports.CcRpt.Period" },
+            new() { Key = "MinInvoiced", LabelTextKey = "AcctAn.MinInvoiced", Kind = RptFltKind.Number, TabTextKey = "Reports.CcRpt.Content" },
+            new() { Key = "Sort", LabelTextKey = "AcctAn.SortBy", Kind = RptFltKind.Choice, TabTextKey = "Reports.CcRpt.Display",
+                Choices = new[] { Choice("Code", "AcctAn.SortCode"), Choice("Weak", "AcctAn.SortCollectionAsc"), Choice("Balance", "AcctAn.SortBalanceDesc") } },
+        }
     };
 
     protected override async Task<RptData> LoadDataAsync(RptFltValues filters, CancellationToken ct)
     {
-        var raw = await RptQuery.CollectionRatesAsync(ct);
+        var from = filters.GetDateOr("From", new DateTime(DateTime.Today.Year, 1, 1));
+        var to = filters.GetDateOr("To", DateTime.Today);
+        var raw = await RptQuery.CollectionRatesAsync(from, to, ct);
+        var minInv = RptWinUtil.Dec(filters.GetString("MinInvoiced"));
+        var kept = raw.Where(r =>
+            RptWinUtil.Matches(r, filters.GetString("Customer"), "PartyCode", "PartyName", "Phone") &&
+            RptWinUtil.Dec(r.GetValueOrDefault("Invoiced")) >= minInv).ToList();
+        var totalInv = kept.Sum(r => RptWinUtil.Dec(r.GetValueOrDefault("Invoiced")));
         var def = BuildDefinition();
-        var rows = RptWinUtil.Map(raw, def.Columns);
+        var rows = RptWinUtil.Map(kept, def.Columns);
+        foreach (var row in rows)
+            if (row is Dictionary<string, object?> d)
+                d["SharePct"] = totalInv == 0 ? 0m : RptWinUtil.Dec(d["Invoiced"]) / totalInv;
+        rows = (filters.GetString("Sort") ?? "Code") switch
+        {
+            "Weak" => rows.OrderBy(x => RptWinUtil.Dec(x["CollectionPct"])).ToList(),
+            "Balance" => rows.OrderByDescending(x => RptWinUtil.Dec(x["Balance"])).ToList(),
+            _ => rows,
+        };
         return new RptData
         {
             Columns = def.Columns,
@@ -46,6 +80,10 @@ public sealed class CollectionRatesWin : RptBase
 // ---- merged from cod/app/src/Views/Reports/CustAgingWin.cs ----
 public sealed class CustAgingWin : RptBase
 {
+    private static KeyValuePair<string, string> Choice(string v, string k) => new(v, k);
+    private static bool On(RptFltValues f, string key, bool fb = false)
+        => f.GetString(key) is { } v ? v == "1" : fb;
+
     protected override RptDef BuildDefinition() => new()
     {
         ReportKey = "AR.CustomerAging",
@@ -58,24 +96,63 @@ public sealed class CustAgingWin : RptBase
             new() { Key = "B30", HeaderTextKey = "Reports.Col.Aging31_60", Type = RptColType.Money, Width = 100, Format = "N2" },
             new() { Key = "B60", HeaderTextKey = "Reports.Col.Aging61_90", Type = RptColType.Money, Width = 100, Format = "N2" },
             new() { Key = "B90", HeaderTextKey = "Reports.Col.Aging90Plus", Type = RptColType.Money, Width = 100, Format = "N2" },
+            new() { Key = "Overdue", HeaderTextKey = "Reports.Col.Overdue", Type = RptColType.Money, Width = 110, Format = "N2" },
+            new() { Key = "OverduePct", HeaderTextKey = "AcctAn.OverduePct", Type = RptColType.Percent, Width = 100 },
             new() { Key = "Balance", HeaderTextKey = "Reports.Col.Balance", Type = RptColType.Money, Width = 110, Format = "N2" },
+            new() { Key = "SharePct", HeaderTextKey = "Reports.Col.SharePct", Type = RptColType.Percent, Width = 100, VisibleByDefault = false },
         },
-        Filters = Array.Empty<RptFlt>()
+        // Receivables aging (Man 2026-12-25; ERPNext AR / Odoo Aged
+        // Receivable): as-of date, customer, overdue-only, minimum
+        // balance, sort by largest overdue for collection calls.
+        Filters = new RptFlt[]
+        {
+            new() { Key = "Customer", LabelTextKey = "Reports.Filter.Customer", Kind = RptFltKind.Text, TabTextKey = "Reports.CcRpt.Scope" },
+            new() { Key = "AsOf", LabelTextKey = "Reports.Filter.AsOf", Kind = RptFltKind.DateTo, DefaultValue = DateTime.Today, TabTextKey = "Reports.CcRpt.Period" },
+            new() { Key = "OverdueOnly", LabelTextKey = "AcctAn.OverdueOnly", Kind = RptFltKind.Check, DefaultValue = false, TabTextKey = "Reports.CcRpt.Content" },
+            new() { Key = "MinBalance", LabelTextKey = "AcctAn.MinBalance", Kind = RptFltKind.Number, TabTextKey = "Reports.CcRpt.Content" },
+            new() { Key = "Sort", LabelTextKey = "AcctAn.SortBy", Kind = RptFltKind.Choice, TabTextKey = "Reports.CcRpt.Display",
+                Choices = new[] { Choice("Code", "AcctAn.SortCode"), Choice("Overdue", "AcctAn.SortOverdueDesc"), Choice("Balance", "AcctAn.SortBalanceDesc") } },
+        }
     };
 
     protected override async Task<RptData> LoadDataAsync(RptFltValues filters, CancellationToken ct)
     {
-        var raw = await RptQuery.PartyAgingAsync(customers: true, ct);
-        var rows = raw.Select(r => (IReadOnlyDictionary<string, object?>)new Dictionary<string, object?>
+        var asOf = filters.GetDateOr("AsOf", DateTime.Today);
+        var raw = await RptQuery.PartyAgingAsync(customers: true, asOf, ct);
+        var minBal = RptWinUtil.Dec(filters.GetString("MinBalance"));
+        var rows = new List<IReadOnlyDictionary<string, object?>>();
+        foreach (var r in raw)
         {
-            ["Code"] = r.GetValueOrDefault("Code"),
-            ["Name"] = r.GetValueOrDefault("Name"),
-            ["B0"] = Dec(r.GetValueOrDefault("Bucket0_30")),
-            ["B30"] = Dec(r.GetValueOrDefault("Bucket31_60")),
-            ["B60"] = Dec(r.GetValueOrDefault("Bucket61_90")),
-            ["B90"] = Dec(r.GetValueOrDefault("Bucket90Plus")),
-            ["Balance"] = Dec(r.GetValueOrDefault("Balance")),
-        }).ToList();
+            if (!RptWinUtil.Matches(r, filters.GetString("Customer"), "Code", "Name")) continue;
+            var b30 = Dec(r.GetValueOrDefault("Bucket31_60"));
+            var b60 = Dec(r.GetValueOrDefault("Bucket61_90"));
+            var b90 = Dec(r.GetValueOrDefault("Bucket90Plus"));
+            var bal = Dec(r.GetValueOrDefault("Balance"));
+            var overdue = b30 + b60 + b90;
+            if (On(filters, "OverdueOnly") && overdue <= 0) continue;
+            if (Math.Abs(bal) < minBal) continue;
+            rows.Add(new Dictionary<string, object?>
+            {
+                ["Code"] = r.GetValueOrDefault("Code"),
+                ["Name"] = r.GetValueOrDefault("Name"),
+                ["B0"] = Dec(r.GetValueOrDefault("Bucket0_30")),
+                ["B30"] = b30, ["B60"] = b60, ["B90"] = b90,
+                ["Overdue"] = overdue,
+                ["OverduePct"] = bal == 0 ? 0m : overdue / bal,
+                ["Balance"] = bal,
+                ["SharePct"] = 0m,
+            });
+        }
+        var total = rows.Sum(x => Dec(x["Balance"]));
+        foreach (var row in rows)
+            if (row is Dictionary<string, object?> d)
+                d["SharePct"] = total == 0 ? 0m : Dec(d["Balance"]) / total;
+        rows = (filters.GetString("Sort") ?? "Code") switch
+        {
+            "Overdue" => rows.OrderByDescending(x => Dec(x["Overdue"])).ToList(),
+            "Balance" => rows.OrderByDescending(x => Dec(x["Balance"])).ToList(),
+            _ => rows,
+        };
         return new RptData
         {
             Columns = BuildDefinition().Columns,
@@ -87,7 +164,8 @@ public sealed class CustAgingWin : RptBase
                 ["B30"] = rows.Sum(x => Dec(x["B30"])),
                 ["B60"] = rows.Sum(x => Dec(x["B60"])),
                 ["B90"] = rows.Sum(x => Dec(x["B90"])),
-                ["Balance"] = rows.Sum(x => Dec(x["Balance"])),
+                ["Overdue"] = rows.Sum(x => Dec(x["Overdue"])),
+                ["Balance"] = total,
             }
         };
     }

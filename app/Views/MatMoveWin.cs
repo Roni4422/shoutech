@@ -309,6 +309,10 @@ public sealed class BranchMatWin : RptBase
 /// <summary>Accounts with a nonzero balance but no posted journal movement within the chosen number of days.</summary>
 public sealed class DormantWin : RptBase
 {
+    private static KeyValuePair<string, string> Choice(string v, string k) => new(v, k);
+    private static bool On(RptFltValues f, string key, bool fb = false)
+        => f.GetString(key) is { } v ? v == "1" : fb;
+
     protected override RptDef BuildDefinition() => new()
     {
         ReportKey = "Acc.DormantAccounts",
@@ -317,28 +321,91 @@ public sealed class DormantWin : RptBase
         {
             new() { Key = "AccountCode", HeaderTextKey = "Reports.Col.AccountCode", Type = RptColType.Text, Width = 110 },
             new() { Key = "AccountName", HeaderTextKey = "Reports.Col.AccountName", Type = RptColType.Text, Width = 240 },
+            new() { Key = "AccountType", HeaderTextKey = "Reports.CcRpt.AccountType", Type = RptColType.Text, Width = 110 },
             new() { Key = "Debit", HeaderTextKey = "Reports.Col.Debit", Type = RptColType.Money, Width = 120 },
             new() { Key = "Credit", HeaderTextKey = "Reports.Col.Credit", Type = RptColType.Money, Width = 120 },
             new() { Key = "Balance", HeaderTextKey = "Reports.Col.Balance", Type = RptColType.Money, Width = 120 },
-            new() { Key = "LastMoveDate", HeaderTextKey = "Reports.Col.LastMovement", Type = RptColType.Date, Width = 110 }
+            new() { Key = "LastMoveDate", HeaderTextKey = "Reports.Col.LastMovement", Type = RptColType.Date, Width = 110 },
+            new() { Key = "DaysDormant", HeaderTextKey = "AcctAn.DaysDormant", Type = RptColType.WholeNumber, Width = 110 },
+            new() { Key = "ParentCode", HeaderTextKey = "Reports.Col.ParentAccount", Type = RptColType.Text, Width = 110, VisibleByDefault = false },
+            new() { Key = "MoveCount", HeaderTextKey = "Reports.Col.MoveCount", Type = RptColType.WholeNumber, Width = 100, VisibleByDefault = false },
+            new() { Key = "Status", HeaderTextKey = "Reports.Col.Status", Type = RptColType.Text, Width = 100, VisibleByDefault = false },
         },
+        // Al-Ameen Inactive Accounts conditions (Man 2026-12-25,
+        // Accounts Analysis): account with children, no-movement
+        // period, balanced/empty checkboxes; plus type, side,
+        // minimum balance and sort (ERPNext/Odoo shape).
         Filters = new RptFlt[]
         {
-            new() { Key = "Days", LabelTextKey = "Reports.Filter.Days", Kind = RptFltKind.Text, DefaultValue = "90" }
+            new() { Key = "Account", LabelTextKey = "Reports.Filter.AccountCode", Kind = RptFltKind.Text, TabTextKey = "Reports.CcRpt.Scope" },
+            new() { Key = "Type", LabelTextKey = "Reports.CcRpt.AccountType", Kind = RptFltKind.Choice, TabTextKey = "Reports.CcRpt.Scope",
+                Choices = new[] { Choice("", "Reports.Filter.All"), Choice("ASSET", "Reports.CcRpt.TypeAsset"),
+                    Choice("LIABILITY", "Reports.CcRpt.TypeLiability"), Choice("EQUITY", "Reports.CcRpt.TypeEquity"),
+                    Choice("REVENUE", "Reports.CcRpt.TypeRevenue"), Choice("EXPENSE", "Reports.CcRpt.TypeExpense") } },
+            new() { Key = "ActiveOnly", LabelTextKey = "AcctAn.ActiveOnly", Kind = RptFltKind.Check, DefaultValue = true, TabTextKey = "Reports.CcRpt.Scope" },
+            new() { Key = "PostableOnly", LabelTextKey = "AcctAn.PostableOnly", Kind = RptFltKind.Check, DefaultValue = false, TabTextKey = "Reports.CcRpt.Scope" },
+            new() { Key = "Days", LabelTextKey = "Reports.Filter.Days", Kind = RptFltKind.Number, DefaultValue = "90", TabTextKey = "Reports.CcRpt.Period" },
+            new() { Key = "Balanced", LabelTextKey = "AcctAn.BalancedAccounts", Kind = RptFltKind.Check, DefaultValue = false, TabTextKey = "Reports.CcRpt.Content" },
+            new() { Key = "Empty", LabelTextKey = "AcctAn.EmptyAccounts", Kind = RptFltKind.Check, DefaultValue = false, TabTextKey = "Reports.CcRpt.Content" },
+            new() { Key = "Side", LabelTextKey = "AcctAn.BalanceSide", Kind = RptFltKind.Choice, TabTextKey = "Reports.CcRpt.Content",
+                Choices = new[] { Choice("", "Reports.Filter.All"), Choice("D", "AcctAn.DebitSide"), Choice("C", "AcctAn.CreditSide") } },
+            new() { Key = "MinBalance", LabelTextKey = "AcctAn.MinBalance", Kind = RptFltKind.Number, TabTextKey = "Reports.CcRpt.Content" },
+            new() { Key = "Sort", LabelTextKey = "AcctAn.SortBy", Kind = RptFltKind.Choice, TabTextKey = "Reports.CcRpt.Display",
+                Choices = new[] { Choice("Code", "AcctAn.SortCode"), Choice("Balance", "AcctAn.SortBalanceDesc"), Choice("Oldest", "AcctAn.SortOldest") } },
         }
     };
 
     protected override async Task<RptData> LoadDataAsync(RptFltValues filters, CancellationToken ct)
     {
-        var days = RptWinUtil.ParseInt(filters.GetString("Days"), 90);
+        var days = Math.Max(0, RptWinUtil.ParseInt(filters.GetString("Days"), 90));
         var raw = await RptQuery.DormantAccountsAsync(days, ct);
+        var type = filters.GetString("Type") ?? "";
+        var side = filters.GetString("Side") ?? "";
+        var minBal = RptWinUtil.Dec(filters.GetString("MinBalance"));
+        var rows = new List<IReadOnlyDictionary<string, object?>>();
+        foreach (var r in raw)
+        {
+            var bal = RptWinUtil.Dec(r.GetValueOrDefault("Balance"));
+            var moves = (int)RptWinUtil.Dec(r.GetValueOrDefault("MoveCount"));
+            var active = Convert.ToString(r.GetValueOrDefault("IsActive")) is "1" or "true";
+            var postable = Convert.ToString(r.GetValueOrDefault("IsPostable")) is "1" or "true";
+            if (!RptWinUtil.Matches(r, filters.GetString("Account"), "AccountCode", "AccountName", "ParentCode")) continue;
+            if (type.Length > 0 && Convert.ToString(r.GetValueOrDefault("AccountType")) != type) continue;
+            if (On(filters, "ActiveOnly", true) && !active) continue;
+            if (On(filters, "PostableOnly") && !postable) continue;
+            if (moves == 0 && !On(filters, "Empty")) continue;
+            if (moves > 0 && Math.Abs(bal) <= 0.0001m && !On(filters, "Balanced")) continue;
+            if (side == "D" && bal <= 0) continue;
+            if (side == "C" && bal >= 0) continue;
+            if (Math.Abs(bal) < minBal) continue;
+            var last = RptWinUtil.ParseDate(r.GetValueOrDefault("LastMoveDate"));
+            rows.Add(new Dictionary<string, object?>
+            {
+                ["AccountCode"] = r.GetValueOrDefault("AccountCode"),
+                ["AccountName"] = r.GetValueOrDefault("AccountName"),
+                ["AccountType"] = r.GetValueOrDefault("AccountType"),
+                ["Debit"] = RptWinUtil.Dec(r.GetValueOrDefault("Debit")),
+                ["Credit"] = RptWinUtil.Dec(r.GetValueOrDefault("Credit")),
+                ["Balance"] = bal,
+                ["LastMoveDate"] = last,
+                ["DaysDormant"] = last is null ? 0 : Math.Max(0, (DateTime.Today - last.Value.Date).Days),
+                ["ParentCode"] = r.GetValueOrDefault("ParentCode"),
+                ["MoveCount"] = moves,
+                ["Status"] = T(active ? "AccCard.StatusActive" : "MatCard.StatusInactive"),
+            });
+        }
+        rows = (filters.GetString("Sort") ?? "Code") switch
+        {
+            "Balance" => rows.OrderByDescending(x => Math.Abs(RptWinUtil.Dec(x["Balance"]))).ToList(),
+            "Oldest" => rows.OrderByDescending(x => RptWinUtil.Dec(x["DaysDormant"])).ToList(),
+            _ => rows.OrderBy(x => Convert.ToString(x["AccountCode"]), StringComparer.Ordinal).ToList(),
+        };
         var def = BuildDefinition();
-        var rows = RptWinUtil.Map(raw, def.Columns);
         return new RptData
         {
             Columns = def.Columns,
             Rows = rows,
-            Totals = RptWinUtil.SumTotals(rows, def.Columns, T("Reports.Totals"), "AccountName")
+            Totals = RptWinUtil.SumTotals(rows, def.Columns, T("Reports.Totals"), "AccountName", "DaysDormant", "MoveCount")
         };
     }
 }

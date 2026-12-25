@@ -7,6 +7,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Data;
 using ShouTech.App.Interaction;
+using ShouTech.App.Reporting;
 using ShouTech.App.Services;
 using ShouTech.Application.Services;
 using ShouTech.Domain.Entities;
@@ -52,6 +53,13 @@ public sealed class PayRecWin : BaseWin
     // Customer advance refund (165): the cash/bank account the
     // unapplied remainder is paid back from (default cash 131).
     private readonly TextBox _refundAccount = new() { Text = "131" };
+    // Analysis filters (Man 2026-12-25): party multi-part search,
+    // currency, overdue-only and minimum open amount narrow both
+    // grids without touching allocation data.
+    private readonly TextBox _partySearch = new();
+    private readonly TextBox _currencyFilter = new();
+    private readonly CheckBox _overdueOnly = new();
+    private readonly TextBox _minOpen = new();
     private readonly TextBlock _docsHeader = new();
     private readonly TextBlock _paysHeader = new();
     private readonly TextBlock _statusBar = new();
@@ -59,6 +67,8 @@ public sealed class PayRecWin : BaseWin
     private readonly Button _suggestButton = new();
     private readonly Button _unallocateButton = new();
     private readonly Button _refundButton = new();
+    private readonly Button _previewButton = new();
+    private readonly Button _printButton = new();
     private readonly Button _refreshButton = new();
     private readonly Button _closeButton = new();
 
@@ -131,8 +141,12 @@ public sealed class PayRecWin : BaseWin
         StyleButton(_suggestButton, "PaymentReconciliation.Suggest");
         StyleButton(_unallocateButton, "PaymentReconciliation.UnallocateAdvance");
         StyleButton(_refundButton, "PaymentReconciliation.RefundAdvance");
+        StyleButton(_previewButton, "Common.Preview");
+        StyleButton(_printButton, "Common.Print");
         StyleButton(_refreshButton, "Common.Refresh");
         StyleButton(_closeButton, "Common.Close");
+        _previewButton.Click += (_, _) => XptServ.Preview(this, BuildExportModel());
+        _printButton.Click += (_, _) => XptServ.Print(this, BuildExportModel());
         _allocateButton.Click += async (_, _) => await AllocateAsync();
         _suggestButton.Click += (_, _) => SuggestAllocations();
         _unallocateButton.Click += async (_, _) => await UnallocateAdvanceAsync();
@@ -143,6 +157,8 @@ public sealed class PayRecWin : BaseWin
         bar.Children.Add(_suggestButton);
         bar.Children.Add(_unallocateButton);
         bar.Children.Add(_refundButton);
+        bar.Children.Add(_previewButton);
+        bar.Children.Add(_printButton);
         bar.Children.Add(_refreshButton);
         bar.Children.Add(_closeButton);
         var barBorder = new Border
@@ -172,6 +188,15 @@ public sealed class PayRecWin : BaseWin
         // the service accepts it, but the window never collected it.
         AddFormField(_labels, selectorRow, 0, 2, "PaymentReconciliation.Note", _note);
         AddFormField(_labels, selectorRow, 1, 0, "PaymentReconciliation.RefundAccount", _refundAccount);
+        AddFormField(_labels, selectorRow, 1, 1, "AcctAn.PartySearch", _partySearch);
+        AddFormField(_labels, selectorRow, 1, 2, "AcctAn.CurrencyFilter", _currencyFilter);
+        AddFormField(_labels, selectorRow, 2, 0, "AcctAn.OverdueOnly", _overdueOnly);
+        AddFormField(_labels, selectorRow, 2, 1, "AcctAn.MinOpen", _minOpen);
+        _partySearch.TextChanged += (_, _) => ApplyFilters();
+        _currencyFilter.TextChanged += (_, _) => ApplyFilters();
+        _minOpen.TextChanged += (_, _) => ApplyFilters();
+        _overdueOnly.Checked += (_, _) => ApplyFilters();
+        _overdueOnly.Unchecked += (_, _) => ApplyFilters();
         DockPanel.SetDock(selectorRow, Dock.Top);
         content.Children.Add(selectorRow);
 
@@ -251,7 +276,7 @@ public sealed class PayRecWin : BaseWin
             label.Text = T(key);
         foreach (var (column, key) in _headers)
             column.Header = T(key);
-        foreach (var b in new[] { _allocateButton, _suggestButton, _unallocateButton, _refundButton, _refreshButton, _closeButton })
+        foreach (var b in new[] { _allocateButton, _suggestButton, _unallocateButton, _refundButton, _previewButton, _printButton, _refreshButton, _closeButton })
             if (b.Tag is string key)
                 b.Content = T(key);
         UpdateStatusBar();
@@ -274,10 +299,7 @@ public sealed class PayRecWin : BaseWin
             _docRows.AddRange(docs.Select(d => new DocAllocRow { Doc = d }));
             _payments.Clear();
             _payments.AddRange(pays);
-            _docGrid.ItemsSource = null;
-            _docGrid.ItemsSource = _docRows;
-            _payGrid.ItemsSource = null;
-            _payGrid.ItemsSource = _payments;
+            ApplyFilters();
             if (_preselectDocId is { } wanted)
             {
                 var row = _docRows.FirstOrDefault(r => r.Doc.DocId == wanted);
@@ -295,6 +317,58 @@ public sealed class PayRecWin : BaseWin
             MessageBox.Show(this, ex.Message, Title, MessageBoxButton.OK, MessageBoxImage.Error);
         }
     }
+
+    private void ApplyFilters()
+    {
+        var q = _partySearch.Text.Trim();
+        var cur = _currencyFilter.Text.Trim();
+        var minOpen = decimal.TryParse(_minOpen.Text, NumberStyles.Number,
+            CultureInfo.InvariantCulture, out var m) ? m : 0m;
+        bool PartyOk(string? name, string? docNo) =>
+            q.Length == 0 || SrchTok.Tokens(q).All(t =>
+                ((name ?? "") + " " + (docNo ?? "")).Contains(t, StringComparison.OrdinalIgnoreCase));
+        var docs = _docRows.Where(r =>
+            PartyOk(r.PartyName, r.DocNo) &&
+            (cur.Length == 0 || string.Equals(r.CurrencyCode, cur, StringComparison.OrdinalIgnoreCase)) &&
+            (_overdueOnly.IsChecked != true || r.DueDate < DateOnly.FromDateTime(DateTime.Today)) &&
+            r.OpenAmount >= minOpen).ToList();
+        var pays = _payments.Where(r =>
+            PartyOk(r.PartyName, r.DocNo) &&
+            (cur.Length == 0 || string.Equals(r.CurrencyCode, cur, StringComparison.OrdinalIgnoreCase))).ToList();
+        _docGrid.ItemsSource = null;
+        _docGrid.ItemsSource = docs;
+        _payGrid.ItemsSource = null;
+        _payGrid.ItemsSource = pays;
+    }
+
+    private XptServ.ExportModel BuildExportModel() => new()
+    {
+        ReportKey = "Acc.PaymentReconciliation",
+        Title = T("PaymentReconciliation.Title"),
+        CompanyName = CurrentCompanyDisplay,
+        GeneratedBy = CurrentUserDisplay,
+        FilterSummary = _statusBar.Text,
+        Columns = new RptCol[]
+        {
+            new() { Key = "DocNo", HeaderTextKey = "PaymentReconciliation.DocNo", Width = 100 },
+            new() { Key = "DocDate", HeaderTextKey = "PaymentReconciliation.Date", Type = RptColType.Date, Width = 100 },
+            new() { Key = "DueDate", HeaderTextKey = "PaymentReconciliation.DueDate", Type = RptColType.Date, Width = 100 },
+            new() { Key = "PartyName", HeaderTextKey = "PaymentReconciliation.Party", Width = 180 },
+            new() { Key = "CurrencyCode", HeaderTextKey = "PaymentReconciliation.Currency", Width = 80 },
+            new() { Key = "Total", HeaderTextKey = "PaymentReconciliation.Total", Type = RptColType.Money, Width = 110 },
+            new() { Key = "Paid", HeaderTextKey = "PaymentReconciliation.Paid", Type = RptColType.Money, Width = 110 },
+            new() { Key = "OpenAmount", HeaderTextKey = "PaymentReconciliation.Open", Type = RptColType.Money, Width = 110 },
+        },
+        Rows = _docRows.Select(r => (IReadOnlyDictionary<string, object?>)new Dictionary<string, object?>
+        {
+            ["DocNo"] = r.DocNo, ["DocDate"] = r.DocDate.ToDateTime(TimeOnly.MinValue),
+            ["DueDate"] = r.DueDate.ToDateTime(TimeOnly.MinValue), ["PartyName"] = r.PartyName,
+            ["CurrencyCode"] = r.CurrencyCode, ["Total"] = r.Total, ["Paid"] = r.Paid,
+            ["OpenAmount"] = r.OpenAmount,
+        }).ToList(),
+        Rtl = FlowDirection == FlowDirection.RightToLeft,
+        Translate = T,
+    };
 
     private void SuggestAmount()
     {

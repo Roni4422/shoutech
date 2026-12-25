@@ -524,6 +524,7 @@ public static class RptQuery
                    COALESCE(SUM(m.opening), 0) + COALESCE(SUM(m.debit), 0) - COALESCE(SUM(m.credit), 0) AS Balance
             FROM chart_of_accounts a
             INNER JOIN companies co ON co.company_id = a.company_id
+            LEFT JOIN chart_of_accounts pa ON pa.account_id = a.parent_account_id
             LEFT JOIN (
                 SELECT l.account_id AS aid,
                        CASE WHEN j.entry_date < $from
@@ -5656,12 +5657,18 @@ public static class RptQuery
         var sql = PgBoolFix("""
             SELECT a.account_code AS AccountCode,
                    COALESCE(a.name_ar, a.account_name) AS AccountName,
+                   a.account_type AS AccountType,
+                   COALESCE(pa.account_code, '') AS ParentCode,
+                   CAST(a.is_active AS TEXT) AS IsActive,
+                   CAST(a.is_postable AS TEXT) AS IsPostable,
+                   COUNT(m.entry_date) AS MoveCount,
                    COALESCE(SUM(m.debit), 0) AS Debit,
                    COALESCE(SUM(m.credit), 0) AS Credit,
                    COALESCE(SUM(m.debit - m.credit), 0) AS Balance,
                    MAX(m.entry_date) AS LastMoveDate
             FROM chart_of_accounts a
             INNER JOIN companies co ON co.company_id = a.company_id
+            LEFT JOIN chart_of_accounts pa ON pa.account_id = a.parent_account_id
             LEFT JOIN (
                 SELECT l.account_id AS aid, COALESCE(l.base_debit, l.debit) AS debit, COALESCE(l.base_credit, l.credit) AS credit, j.entry_date AS entry_date
                 FROM journal_entry_lines l
@@ -5669,33 +5676,49 @@ public static class RptQuery
                 WHERE j.status IN (1, 2)
             ) m ON m.aid = a.account_id
             WHERE co.company_code = $company AND CAST(a.is_deleted AS TEXT) IN ('0', 'false')
-            GROUP BY a.account_id, a.account_code, a.name_ar, a.account_name
-            HAVING ABS(COALESCE(SUM(m.debit - m.credit), 0)) > 0.0001
-              AND COALESCE(MAX(m.entry_date), '0001-01-01') < $cutoff
+            GROUP BY a.account_id, a.account_code, a.name_ar, a.account_name,
+                     a.account_type, pa.account_code, a.is_active, a.is_postable
+            HAVING COALESCE(MAX(m.entry_date), '0001-01-01') < $cutoff
             ORDER BY a.account_code;
             """);
         return await QueryAsync(sql, ct, ("$company", Company), ("$cutoff", cutoff));
     }
 
-    public static async Task<IReadOnlyList<IReadOnlyDictionary<string, object?>>> CollectionRatesAsync(
+    public static Task<IReadOnlyList<IReadOnlyDictionary<string, object?>>> CollectionRatesAsync(
         CancellationToken ct)
+        => CollectionRatesAsync(new DateTime(1900, 1, 1), DateTime.Today, ct);
+
+    /// <summary>Collection analysis for a period (Man 2026-12-25,
+    /// Accounts Analysis): invoiced vs collected per customer inside
+    /// the period, with document counts and last invoice/payment
+    /// dates; balance is the period movement balance.</summary>
+    public static async Task<IReadOnlyList<IReadOnlyDictionary<string, object?>>> CollectionRatesAsync(
+        DateTime from, DateTime to, CancellationToken ct)
     {
         DocSchema.Ensure();
         const string sql = """
             SELECT COALESCE(c.code, CAST(pl.party_id AS TEXT)) AS PartyCode,
                    COALESCE(NULLIF(c.name_en, ''), c.name_ar, '') AS PartyName,
+                   COALESCE(c.phone, '') AS Phone,
                    COALESCE(SUM(COALESCE(pl.base_debit, pl.debit)), 0) AS Invoiced,
                    COALESCE(SUM(COALESCE(pl.base_credit, pl.credit)), 0) AS Collected,
                    COALESCE(SUM(COALESCE(pl.base_debit, pl.debit) - COALESCE(pl.base_credit, pl.credit)), 0) AS Balance,
-                   CASE WHEN SUM(COALESCE(pl.base_debit, pl.debit)) = 0 THEN 0 ELSE SUM(COALESCE(pl.base_credit, pl.credit)) / SUM(COALESCE(pl.base_debit, pl.debit)) END AS CollectionPct
+                   CASE WHEN SUM(COALESCE(pl.base_debit, pl.debit)) = 0 THEN 0 ELSE SUM(COALESCE(pl.base_credit, pl.credit)) / SUM(COALESCE(pl.base_debit, pl.debit)) END AS CollectionPct,
+                   SUM(CASE WHEN COALESCE(pl.base_debit, pl.debit) > 0 THEN 1 ELSE 0 END) AS InvoiceCount,
+                   SUM(CASE WHEN COALESCE(pl.base_credit, pl.credit) > 0 THEN 1 ELSE 0 END) AS PaymentCount,
+                   MAX(CASE WHEN COALESCE(pl.base_debit, pl.debit) > 0 THEN pl.entry_date END) AS LastInvoiceDate,
+                   MAX(CASE WHEN COALESCE(pl.base_credit, pl.credit) > 0 THEN pl.entry_date END) AS LastPaymentDate
             FROM party_ledger pl
             LEFT JOIN parties c ON c.ledger_id = pl.party_id AND c.company_id = pl.company_id AND c.kind = 'C'
             WHERE pl.company_id = $company AND pl.party_kind = 'C'
-            GROUP BY pl.party_id, c.code, c.name_en, c.name_ar
+              AND pl.entry_date >= $from AND pl.entry_date <= $to
+            GROUP BY pl.party_id, c.code, c.name_en, c.name_ar, c.phone
             HAVING ABS(COALESCE(SUM(COALESCE(pl.base_debit, pl.debit)), 0)) > 0.0001
+                OR ABS(COALESCE(SUM(COALESCE(pl.base_credit, pl.credit)), 0)) > 0.0001
             ORDER BY PartyCode;
             """;
-        return await QueryAsync(sql, ct, ("$company", Company));
+        return await QueryAsync(sql, ct, ("$company", Company),
+            ("$from", FmtDate(from)), ("$to", FmtDate(to)));
     }
 
     public static async Task<IReadOnlyList<IReadOnlyDictionary<string, object?>>> AccountComparisonAsync(
@@ -5705,6 +5728,8 @@ public static class RptQuery
         var sql = PgBoolFix("""
             SELECT a.account_code AS AccountCode,
                    a.name_ar AS AccountName,
+                   a.account_type AS AccountType,
+                   COALESCE(pa.account_code, '') AS ParentCode,
                    COALESCE(SUM(CASE WHEN j.entry_date >= $f1 AND j.entry_date <= $t1 THEN COALESCE(l.base_debit, l.debit) ELSE 0 END), 0) AS Debit1,
                    COALESCE(SUM(CASE WHEN j.entry_date >= $f1 AND j.entry_date <= $t1 THEN COALESCE(l.base_credit, l.credit) ELSE 0 END), 0) AS Credit1,
                    COALESCE(SUM(CASE WHEN j.entry_date >= $f1 AND j.entry_date <= $t1 THEN COALESCE(l.base_debit, l.debit) - COALESCE(l.base_credit, l.credit) ELSE 0 END), 0) AS Balance1,
@@ -5716,10 +5741,11 @@ public static class RptQuery
             FROM journal_entry_lines l
             INNER JOIN journal_entries j ON j.journal_entry_id = l.journal_entry_id
             INNER JOIN chart_of_accounts a ON a.account_id = l.account_id AND a.company_id = j.company_id
+            LEFT JOIN chart_of_accounts pa ON pa.account_id = a.parent_account_id
             INNER JOIN companies co ON co.company_id = j.company_id
             WHERE co.company_code = $company AND j.status IN (1, 2) AND CAST(a.is_deleted AS TEXT) IN ('0', 'false')
               AND ((j.entry_date >= $f1 AND j.entry_date <= $t1) OR (j.entry_date >= $f2 AND j.entry_date <= $t2))
-            GROUP BY a.account_code, a.name_ar
+            GROUP BY a.account_code, a.name_ar, a.account_type, pa.account_code
             ORDER BY AccountCode;
             """);
         return await QueryAsync(sql, ct, ("$company", Company),
@@ -6858,6 +6884,7 @@ public static class RptQuery
                    COALESCE(SUM(l.debit - l.credit), 0) AS Balance
             FROM chart_of_accounts a
             INNER JOIN companies co ON co.company_id = a.company_id
+            LEFT JOIN chart_of_accounts pa ON pa.account_id = a.parent_account_id
             LEFT JOIN (
                 SELECT l.account_id AS aid, COALESCE(l.base_debit, l.debit) AS debit, COALESCE(l.base_credit, l.credit) AS credit
                 FROM journal_entry_lines l

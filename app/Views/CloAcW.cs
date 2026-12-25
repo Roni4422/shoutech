@@ -185,6 +185,10 @@ public sealed class AccBalWin : RptBase
 /// <summary>Two-period comparison of debit/credit/balance per account.</summary>
 public sealed class AccCompareWin : RptBase
 {
+    private static KeyValuePair<string, string> Choice(string v, string k) => new(v, k);
+    private static bool On(RptFltValues f, string key, bool fb = false)
+        => f.GetString(key) is { } v ? v == "1" : fb;
+
     protected override RptDef BuildDefinition() => new()
     {
         ReportKey = "Acc.AccountComparison",
@@ -193,20 +197,35 @@ public sealed class AccCompareWin : RptBase
         {
             new() { Key = "AccountCode", HeaderTextKey = "Reports.Col.AccountCode", Type = RptColType.Text, Width = 110 },
             new() { Key = "AccountName", HeaderTextKey = "Reports.Col.AccountName", Type = RptColType.Text, Width = 220 },
+            new() { Key = "AccountType", HeaderTextKey = "Reports.CcRpt.AccountType", Type = RptColType.Text, Width = 110 },
             new() { Key = "Debit1", HeaderTextKey = "Reports.Col.DebitP1", Type = RptColType.Money, Width = 110 },
             new() { Key = "Credit1", HeaderTextKey = "Reports.Col.CreditP1", Type = RptColType.Money, Width = 110 },
             new() { Key = "Balance1", HeaderTextKey = "Reports.Col.BalanceP1", Type = RptColType.Money, Width = 110 },
             new() { Key = "Debit2", HeaderTextKey = "Reports.Col.DebitP2", Type = RptColType.Money, Width = 110 },
             new() { Key = "Credit2", HeaderTextKey = "Reports.Col.CreditP2", Type = RptColType.Money, Width = 110 },
             new() { Key = "Balance2", HeaderTextKey = "Reports.Col.BalanceP2", Type = RptColType.Money, Width = 110 },
-            new() { Key = "Diff", HeaderTextKey = "Reports.Col.Difference", Type = RptColType.Money, Width = 110 }
+            new() { Key = "Diff", HeaderTextKey = "Reports.Col.Difference", Type = RptColType.Money, Width = 110 },
+            new() { Key = "ChangePct", HeaderTextKey = "Reports.Col.ChangePct", Type = RptColType.Percent, Width = 100 },
+            new() { Key = "ParentCode", HeaderTextKey = "Reports.Col.ParentAccount", Type = RptColType.Text, Width = 110, VisibleByDefault = false },
         },
+        // Two-period account comparison (Man 2026-12-25): both
+        // periods stacked, account/type scope, changed-only and
+        // minimum-difference, largest change first.
         Filters = new RptFlt[]
         {
-            new() { Key = "From", LabelTextKey = "Reports.Filter.DateFrom", Kind = RptFltKind.DateFrom, DefaultValue = new DateTime(DateTime.Today.Year, 1, 1) },
-            new() { Key = "To", LabelTextKey = "Reports.Filter.DateTo", Kind = RptFltKind.DateTo, DefaultValue = DateTime.Today },
-            new() { Key = "From2", LabelTextKey = "Reports.Filter.P2From", Kind = RptFltKind.DateFrom, DefaultValue = new DateTime(DateTime.Today.Year - 1, 1, 1) },
-            new() { Key = "To2", LabelTextKey = "Reports.Filter.P2To", Kind = RptFltKind.DateTo, DefaultValue = new DateTime(DateTime.Today.Year - 1, 12, 31) }
+            new() { Key = "Account", LabelTextKey = "Reports.Filter.AccountCode", Kind = RptFltKind.Text, TabTextKey = "Reports.CcRpt.Scope" },
+            new() { Key = "Type", LabelTextKey = "Reports.CcRpt.AccountType", Kind = RptFltKind.Choice, TabTextKey = "Reports.CcRpt.Scope",
+                Choices = new[] { Choice("", "Reports.Filter.All"), Choice("ASSET", "Reports.CcRpt.TypeAsset"),
+                    Choice("LIABILITY", "Reports.CcRpt.TypeLiability"), Choice("EQUITY", "Reports.CcRpt.TypeEquity"),
+                    Choice("REVENUE", "Reports.CcRpt.TypeRevenue"), Choice("EXPENSE", "Reports.CcRpt.TypeExpense") } },
+            new() { Key = "From", LabelTextKey = "Reports.Filter.DateFrom", Kind = RptFltKind.DateFrom, DefaultValue = new DateTime(DateTime.Today.Year, 1, 1), TabTextKey = "Reports.CcRpt.Period" },
+            new() { Key = "To", LabelTextKey = "Reports.Filter.DateTo", Kind = RptFltKind.DateTo, DefaultValue = DateTime.Today, TabTextKey = "Reports.CcRpt.Period" },
+            new() { Key = "From2", LabelTextKey = "Reports.Filter.P2From", Kind = RptFltKind.DateFrom, DefaultValue = new DateTime(DateTime.Today.Year - 1, 1, 1), TabTextKey = "Reports.CcRpt.Period" },
+            new() { Key = "To2", LabelTextKey = "Reports.Filter.P2To", Kind = RptFltKind.DateTo, DefaultValue = new DateTime(DateTime.Today.Year - 1, 12, 31), TabTextKey = "Reports.CcRpt.Period" },
+            new() { Key = "ChangedOnly", LabelTextKey = "AcctAn.ChangedOnly", Kind = RptFltKind.Check, DefaultValue = false, TabTextKey = "Reports.CcRpt.Content" },
+            new() { Key = "MinDiff", LabelTextKey = "AcctAn.MinDiff", Kind = RptFltKind.Number, TabTextKey = "Reports.CcRpt.Content" },
+            new() { Key = "Sort", LabelTextKey = "AcctAn.SortBy", Kind = RptFltKind.Choice, TabTextKey = "Reports.CcRpt.Display",
+                Choices = new[] { Choice("Code", "AcctAn.SortCode"), Choice("Diff", "AcctAn.SortDiffDesc") } },
         }
     };
 
@@ -217,8 +236,39 @@ public sealed class AccCompareWin : RptBase
         var from2 = filters.GetDateOr("From2", new DateTime(DateTime.Today.Year - 1, 1, 1));
         var to2 = filters.GetDateOr("To2", new DateTime(DateTime.Today.Year - 1, 12, 31));
         var raw = await RptQuery.AccountComparisonAsync(from, to, from2, to2, ct);
+        var type = filters.GetString("Type") ?? "";
+        var minDiff = RptWinUtil.Dec(filters.GetString("MinDiff"));
+        var rows = new List<IReadOnlyDictionary<string, object?>>();
+        foreach (var r in raw)
+        {
+            if (!RptWinUtil.Matches(r, filters.GetString("Account"), "AccountCode", "AccountName", "ParentCode")) continue;
+            if (type.Length > 0 && Convert.ToString(r.GetValueOrDefault("AccountType")) != type) continue;
+            var b1 = RptWinUtil.Dec(r.GetValueOrDefault("Balance1"));
+            var b2 = RptWinUtil.Dec(r.GetValueOrDefault("Balance2"));
+            // Difference is period 1 minus period 2 (current minus
+            // comparison), so growth reads positive.
+            var diff = b1 - b2;
+            if (On(filters, "ChangedOnly") && Math.Abs(diff) <= 0.0001m) continue;
+            if (Math.Abs(diff) < minDiff) continue;
+            rows.Add(new Dictionary<string, object?>
+            {
+                ["AccountCode"] = r.GetValueOrDefault("AccountCode"),
+                ["AccountName"] = r.GetValueOrDefault("AccountName"),
+                ["AccountType"] = r.GetValueOrDefault("AccountType"),
+                ["Debit1"] = RptWinUtil.Dec(r.GetValueOrDefault("Debit1")),
+                ["Credit1"] = RptWinUtil.Dec(r.GetValueOrDefault("Credit1")),
+                ["Balance1"] = b1,
+                ["Debit2"] = RptWinUtil.Dec(r.GetValueOrDefault("Debit2")),
+                ["Credit2"] = RptWinUtil.Dec(r.GetValueOrDefault("Credit2")),
+                ["Balance2"] = b2,
+                ["Diff"] = diff,
+                ["ChangePct"] = b2 == 0 ? 0m : diff / Math.Abs(b2),
+                ["ParentCode"] = r.GetValueOrDefault("ParentCode"),
+            });
+        }
+        if ((filters.GetString("Sort") ?? "Code") == "Diff")
+            rows = rows.OrderByDescending(x => Math.Abs(RptWinUtil.Dec(x["Diff"]))).ToList();
         var def = BuildDefinition();
-        var rows = RptWinUtil.Map(raw, def.Columns);
         return new RptData
         {
             Columns = def.Columns,
