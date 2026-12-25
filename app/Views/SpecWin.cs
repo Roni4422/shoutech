@@ -97,8 +97,8 @@ public sealed class SpecWin : BaseWin
     {
         Width = 1240;
         Height = 780;
-        MinWidth = 760;
-        MinHeight = 480;
+        MinWidth = 660;
+        MinHeight = 360;
         BuildUi();
         Loaded += (_, _) => Refresh();
     }
