@@ -94,6 +94,49 @@ public sealed record CcRptFlt(
     int Top = 0);
 
 /// <summary>
+/// General-ledger / account-statement filter set (Man 2026-12-25):
+/// the ledger is the most important accounting report, so its top
+/// section carries the rich fields the benchmarks carry (Al-Ameen
+/// ledger, ERPNext General Ledger, Odoo journal items) — account
+/// with children and level, counter account, customer/supplier
+/// party account, cost center with children, currency, source
+/// document kind/number, entry status, amount range, created-by,
+/// source-family checkboxes, opening-balance options and grouping.
+/// Empty text = all. Amounts are base-currency amounts; original
+/// currency amounts ride along per line.
+/// </summary>
+public sealed record GlFlt(
+    string? Account = null,
+    bool IncludeChildren = true,
+    string? AccountType = null,
+    int? Level = null,
+    string? CounterAccount = null,
+    string? Customer = null,
+    string? Supplier = null,
+    string? CostCenter = null,
+    bool CostCenterChildren = true,
+    string? Currency = null,
+    string? SourceKind = null,
+    string? DocNo = null,
+    string Status = "Posted",
+    string Side = "",
+    decimal? AmountFrom = null,
+    decimal? AmountTo = null,
+    string? CreatedBy = null,
+    bool SrcSales = true,
+    bool SrcPurchases = true,
+    bool SrcVouchers = true,
+    bool SrcCheques = true,
+    bool SrcManual = true,
+    bool ShowOpening = true,
+    bool ZeroStart = false,
+    bool CombineSameEntry = false,
+    bool ShowZeroLines = false,
+    bool FxOnly = false,
+    string GroupBy = "Detail",
+    int Limit = 5000);
+
+/// <summary>
 /// Warehouse Inventory (جرد المستودعات) rich top-filter set (owner
 /// 2026-12-18): item, warehouse, class (صنف) and items group as
 /// DISTINCT entities, unit (quantities/prices converted by the
@@ -496,46 +539,303 @@ public static class RptQuery
             ("$to", DateEndExclusive(to)));
     }
 
-    public static async Task<IReadOnlyList<IReadOnlyDictionary<string, object?>>> AccountStatementAsync(
+    /// <summary>Compatibility wrapper: the single-account statement
+    /// is the general ledger filtered to that account.</summary>
+    public static Task<IReadOnlyList<IReadOnlyDictionary<string, object?>>> AccountStatementAsync(
         string accountCode, DateTime from, DateTime to, CancellationToken ct, string? currency = null,
         bool currencyDifferencesOnly = false)
+        => GeneralLedgerAsync(from, to,
+            new GlFlt(Account: accountCode, IncludeChildren: false,
+                Currency: currency, FxOnly: currencyDifferencesOnly, Limit: 0), ct);
+
+    /// <summary>
+    /// General ledger / account statement (Man 2026-12-25 rebuild).
+    /// Posted basis by default (status 1 + reversed original 2, so a
+    /// reversal pair nets to zero); Draft/All/Reversed selectable.
+    /// Every line carries its account (code/name/type/level/parent),
+    /// counter accounts of the same entry, party whose GL account it
+    /// is, cost center, currency + rate + original amounts beside the
+    /// base amounts, source document kind/number, reference, audit
+    /// mark and creator — the Al-Ameen/ERPNext/Odoo ledger fields.
+    /// Opening is per account: every line before the period under
+    /// the same scope filters (account/children/type/level, cost
+    /// center, currency, party, status), never under the line
+    /// filters (amount/search/document), so the running balance
+    /// reconciles to the trial balance. Limit 0 = all lines;
+    /// otherwise one extra row is fetched so truncation is reported,
+    /// never silent.
+    /// </summary>
+    public static async Task<IReadOnlyList<IReadOnlyDictionary<string, object?>>> GeneralLedgerAsync(
+        DateTime from, DateTime to, GlFlt flt, CancellationToken ct)
     {
         DocSchema.Ensure();
-        const string sql = """
+        var pg = DatabaseRuntime.IsPostgreSql();
+        // Account text matches code or name (Arabic or English);
+        // children come from the real parent chain, not code prefix.
+        var accountMatch = """
+            ($account = '' OR a.account_code = $account
+             OR LOWER(a.account_code) LIKE '%' || LOWER($account) || '%'
+             OR LOWER(COALESCE(a.name_ar, '')) LIKE '%' || LOWER($account) || '%'
+             OR LOWER(COALESCE(a.account_name, '')) LIKE '%' || LOWER($account) || '%')
+            """;
+        var counterMatch = """
+            ($counter = '' OR EXISTS (
+                SELECT 1 FROM journal_entry_lines cl
+                INNER JOIN chart_of_accounts ca
+                  ON ca.account_id = cl.account_id AND ca.company_id = j.company_id
+                WHERE cl.journal_entry_id = j.journal_entry_id
+                  AND cl.journal_entry_line_id <> l.journal_entry_line_id
+                  AND (ca.account_code = $counter
+                       OR LOWER(ca.account_code) LIKE '%' || LOWER($counter) || '%'
+                       OR LOWER(COALESCE(ca.name_ar, '')) LIKE '%' || LOWER($counter) || '%'
+                       OR LOWER(COALESCE(ca.account_name, '')) LIKE '%' || LOWER($counter) || '%'
+                       OR ($children = 1 AND ca.account_id IN (SELECT account_id FROM counter_tree)))))
+            """;
+        var statusPredicate = flt.Status switch
+        {
+            "Draft" => "j.status = 0",
+            "Reversed" => "j.status = 2",
+            "All" => "j.status IN (0, 1, 2)",
+            _ => "j.status IN (1, 2)"
+        };
+        var openingStatus = statusPredicate.Replace("j.", "jx.", StringComparison.Ordinal);
+        var sidePredicate = flt.Side switch
+        {
+            "Debit" => "AND COALESCE(l.base_debit, l.debit) > 0",
+            "Credit" => "AND COALESCE(l.base_credit, l.credit) > 0",
+            _ => string.Empty
+        };
+        var counterAgg = pg
+            ? "string_agg(DISTINCT ca.account_code, ', ')"
+            : "GROUP_CONCAT(DISTINCT ca.account_code)";
+        var openingRow = flt.ShowOpening && !flt.ZeroStart
+            && flt.AmountFrom is null && flt.AmountTo is null
+            && string.IsNullOrWhiteSpace(flt.DocNo)
+            && string.IsNullOrWhiteSpace(flt.SourceKind)
+            && string.IsNullOrWhiteSpace(flt.CreatedBy)
+            && string.IsNullOrWhiteSpace(flt.CounterAccount)
+            && string.IsNullOrWhiteSpace(flt.Side)
+            && flt.SrcSales && flt.SrcPurchases && flt.SrcVouchers
+            && flt.SrcCheques && flt.SrcManual;
+        var limit = flt.Limit > 0 ? $" LIMIT {Math.Min(flt.Limit, 50000) + 1}" : string.Empty;
+        var sql = $$"""
+            WITH RECURSIVE account_tree(account_id) AS (
+                SELECT a.account_id FROM chart_of_accounts a
+                INNER JOIN companies co ON co.company_id = a.company_id
+                WHERE co.company_code = $company
+                  AND CAST(a.is_deleted AS TEXT) IN ('0', 'false')
+                  AND $account <> ''
+                  AND (a.account_code = $account
+                       OR LOWER(a.account_code) LIKE '%' || LOWER($account) || '%'
+                       OR LOWER(COALESCE(a.name_ar, '')) LIKE '%' || LOWER($account) || '%'
+                       OR LOWER(COALESCE(a.account_name, '')) LIKE '%' || LOWER($account) || '%')
+                UNION ALL
+                SELECT c.account_id FROM chart_of_accounts c
+                INNER JOIN account_tree t ON t.account_id = c.parent_account_id
+                WHERE CAST(c.is_deleted AS TEXT) IN ('0', 'false')
+            ),
+            counter_tree(account_id) AS (
+                SELECT a.account_id FROM chart_of_accounts a
+                INNER JOIN companies co ON co.company_id = a.company_id
+                WHERE co.company_code = $company
+                  AND CAST(a.is_deleted AS TEXT) IN ('0', 'false')
+                  AND $counter <> ''
+                  AND (a.account_code = $counter
+                       OR LOWER(a.account_code) LIKE '%' || LOWER($counter) || '%'
+                       OR LOWER(COALESCE(a.name_ar, '')) LIKE '%' || LOWER($counter) || '%'
+                       OR LOWER(COALESCE(a.account_name, '')) LIKE '%' || LOWER($counter) || '%')
+                UNION ALL
+                SELECT c.account_id FROM chart_of_accounts c
+                INNER JOIN counter_tree t ON t.account_id = c.parent_account_id
+                WHERE CAST(c.is_deleted AS TEXT) IN ('0', 'false')
+            ),
+            depth(account_id, lvl) AS (
+                SELECT a.account_id, 1 FROM chart_of_accounts a
+                INNER JOIN companies co ON co.company_id = a.company_id
+                WHERE co.company_code = $company AND a.parent_account_id IS NULL
+                  AND CAST(a.is_deleted AS TEXT) IN ('0', 'false')
+                UNION ALL
+                SELECT c.account_id, d.lvl + 1 FROM chart_of_accounts c
+                INNER JOIN depth d ON d.account_id = c.parent_account_id
+                WHERE CAST(c.is_deleted AS TEXT) IN ('0', 'false')
+            ),
+            center_tree(code) AS (
+                SELECT code FROM cost_centers
+                WHERE company_id = $company AND code = $center
+                  AND CAST(is_deleted AS TEXT) IN ('0', 'false')
+                UNION ALL
+                SELECT c.code FROM cost_centers c
+                INNER JOIN cost_centers p ON p.id = c.parent_id
+                INNER JOIN center_tree s ON s.code = p.code
+                WHERE c.company_id = $company
+                  AND CAST(c.is_deleted AS TEXT) IN ('0', 'false')
+            ),
+            openings(account_id, opening) AS (
+                SELECT x.account_id,
+                       SUM(COALESCE(COALESCE(x.base_debit, x.debit), 0)
+                           - COALESCE(COALESCE(x.base_credit, x.credit), 0))
+                FROM journal_entry_lines x
+                INNER JOIN journal_entries jx ON jx.journal_entry_id = x.journal_entry_id
+                INNER JOIN chart_of_accounts a ON a.account_id = x.account_id AND a.company_id = jx.company_id
+                LEFT JOIN depth d ON d.account_id = a.account_id
+                INNER JOIN companies cx ON cx.company_id = jx.company_id
+                WHERE cx.company_code = $company
+                  AND CAST(a.is_deleted AS TEXT) IN ('0', 'false')
+                  AND CAST(COALESCE(jx.is_deleted, FALSE) AS TEXT) IN ('0', 'false')
+                  AND {{openingStatus}}
+                  AND jx.entry_date < $from
+                  AND (($fx = 1 AND $account = '') OR {{accountMatch}}
+                       OR ($children = 1 AND a.account_id IN (SELECT account_id FROM account_tree)))
+                  AND ($fx = 0 OR COALESCE(a.account_role, '') IN ('FX_LOSSES', 'FX_GAINS'))
+                  AND ($atype = '' OR a.account_type = $atype)
+                  AND ($level < 0 OR COALESCE(d.lvl, 1) = $level)
+                  AND ($currency = '' OR COALESCE(jx.currency_code, '') = $currency)
+                  AND ($center = '' OR COALESCE(x.cost_center, '') = $center
+                       OR ($ccChildren = 1 AND COALESCE(x.cost_center, '') IN (SELECT code FROM center_tree)))
+                  AND ($customer = '' OR EXISTS (SELECT 1 FROM parties pc
+                           WHERE pc.company_id = $company AND pc.kind = 'C'
+                             AND pc.code = $customer AND pc.gl_account_code = a.account_code))
+                  AND ($supplier = '' OR EXISTS (SELECT 1 FROM parties ps
+                           WHERE ps.company_id = $company AND ps.kind = 'S'
+                             AND ps.code = $supplier AND ps.gl_account_code = a.account_code))
+                GROUP BY x.account_id
+            )
+            SELECT * FROM (
             SELECT j.entry_date AS EntryDate,
+                   a.account_code AS AccountCode,
+                   COALESCE(a.name_ar, a.account_name, '') AS AccountName,
+                   COALESCE(a.account_name, '') AS AccountNameEn,
+                   COALESCE(a.account_type, '') AS AccountType,
+                   COALESCE(p.account_code, '') AS ParentCode,
+                   COALESCE(d.lvl, 1) AS AccountLevel,
                    COALESCE(j.document_number, CAST(j.journal_entry_id AS TEXT)) AS DocNo,
+                   COALESCE(j.source_doc_type, '') AS SourceKind,
+                   COALESCE(j.source_doc_no, '') AS SourceDocNo,
+                   COALESCE(j.source_doc_id, '') AS SourceDocId,
+                   COALESCE(j.reference_number, '') AS Reference,
                    COALESCE(j.description, '') AS Description,
+                   COALESCE(l.note, '') AS Note,
+                   COALESCE(l.invoice_ref, '') AS InvoiceRef,
+                   COALESCE((SELECT {{counterAgg}}
+                             FROM journal_entry_lines cl
+                             INNER JOIN chart_of_accounts ca
+                               ON ca.account_id = cl.account_id AND ca.company_id = j.company_id
+                             WHERE cl.journal_entry_id = j.journal_entry_id
+                               AND cl.journal_entry_line_id <> l.journal_entry_line_id), '') AS CounterAccount,
+                   COALESCE((SELECT MAX(COALESCE(NULLIF(pt.name_ar, ''), pt.name_en))
+                             FROM parties pt
+                             WHERE pt.company_id = $company
+                               AND pt.gl_account_code = a.account_code), '') AS PartyName,
+                   COALESCE(l.cost_center, '') AS CostCenter,
+                   COALESCE(cc.name_ar, cc.name_en, '') AS CostCenterName,
+                   COALESCE(j.currency_code, '') AS Currency,
+                   COALESCE(l.exchange_rate, j.exchange_rate, 1) AS Rate,
+                   COALESCE(l.debit, 0) AS OrigDebit,
+                   COALESCE(l.credit, 0) AS OrigCredit,
                    COALESCE(COALESCE(l.base_debit, l.debit), 0) AS Debit,
                    COALESCE(COALESCE(l.base_credit, l.credit), 0) AS Credit,
-                   COALESCE(l.note, '') AS Note,
-                   COALESCE((SELECT SUM(COALESCE(COALESCE(x.base_debit, x.debit), 0) - COALESCE(COALESCE(x.base_credit, x.credit), 0))
-                             FROM journal_entry_lines x
-                             INNER JOIN journal_entries jx ON jx.journal_entry_id = x.journal_entry_id
-                             INNER JOIN chart_of_accounts ax ON ax.account_id = x.account_id AND ax.company_id = jx.company_id
-                             INNER JOIN companies cx ON cx.company_id = jx.company_id
-                             WHERE cx.company_code = $company
-                               AND (($fx = 1 AND $account = '') OR ax.account_code = $account)
-                               AND ($fx = 0 OR COALESCE(ax.account_role, '') IN ('FX_LOSSES', 'FX_GAINS'))
-                               AND ($currency = '' OR COALESCE(jx.currency_code, 'SAR') = $currency)
-                               AND jx.status IN (1, 2) AND jx.entry_date < $from), 0) AS Opening
+                   CASE j.status WHEN 0 THEN 'Draft' WHEN 1 THEN 'Posted' ELSE 'Reversed' END AS Status,
+                   COALESCE(l.mark_color, '') AS AuditMark,
+                   COALESCE(j.created_by, '') AS CreatedBy,
+                   COALESCE(j.posted_by, '') AS PostedBy,
+                   CAST(j.journal_entry_id AS TEXT) AS EntryId,
+                   l.line_number AS LineNo,
+                   COALESCE(o.opening, 0) AS Opening
             FROM journal_entry_lines l
             INNER JOIN journal_entries j ON j.journal_entry_id = l.journal_entry_id
             INNER JOIN chart_of_accounts a ON a.account_id = l.account_id AND a.company_id = j.company_id
+            LEFT JOIN chart_of_accounts p ON p.account_id = a.parent_account_id
+            LEFT JOIN depth d ON d.account_id = a.account_id
+            LEFT JOIN openings o ON o.account_id = a.account_id
             INNER JOIN companies co ON co.company_id = j.company_id
+            LEFT JOIN cost_centers cc ON cc.company_id = $company AND cc.code = l.cost_center
+                AND CAST(cc.is_deleted AS TEXT) IN ('0', 'false')
             WHERE co.company_code = $company
-              AND (($fx = 1 AND $account = '') OR a.account_code = $account)
+              AND CAST(a.is_deleted AS TEXT) IN ('0', 'false')
+              AND CAST(COALESCE(j.is_deleted, FALSE) AS TEXT) IN ('0', 'false')
+              AND {{statusPredicate}}
+              AND j.entry_date >= $from AND j.entry_date < $to
+              AND (($fx = 1 AND $account = '') OR {{accountMatch}}
+                   OR ($children = 1 AND a.account_id IN (SELECT account_id FROM account_tree)))
               AND ($fx = 0 OR COALESCE(a.account_role, '') IN ('FX_LOSSES', 'FX_GAINS'))
-              AND ($currency = '' OR COALESCE(j.currency_code, 'SAR') = $currency)
-              AND j.entry_date >= $from
-              AND j.entry_date < $to
-              AND j.status IN (1, 2)
-            ORDER BY j.entry_date, j.journal_entry_id, l.line_number;
+              AND ($atype = '' OR a.account_type = $atype)
+              AND ($level < 0 OR COALESCE(d.lvl, 1) = $level)
+              AND {{counterMatch}}
+              AND ($customer = '' OR EXISTS (SELECT 1 FROM parties pc
+                       WHERE pc.company_id = $company AND pc.kind = 'C'
+                         AND pc.code = $customer AND pc.gl_account_code = a.account_code))
+              AND ($supplier = '' OR EXISTS (SELECT 1 FROM parties ps
+                       WHERE ps.company_id = $company AND ps.kind = 'S'
+                         AND ps.code = $supplier AND ps.gl_account_code = a.account_code))
+              AND ($center = '' OR COALESCE(l.cost_center, '') = $center
+                   OR ($ccChildren = 1 AND COALESCE(l.cost_center, '') IN (SELECT code FROM center_tree)))
+              AND ($currency = '' OR COALESCE(j.currency_code, '') = $currency)
+              AND ($srcKind = '' OR COALESCE(j.source_doc_type, '') = $srcKind)
+              AND ($docNo = '' OR LOWER(COALESCE(j.document_number, '')) LIKE '%' || LOWER($docNo) || '%'
+                   OR LOWER(COALESCE(j.source_doc_no, '')) LIKE '%' || LOWER($docNo) || '%'
+                   OR LOWER(COALESCE(j.reference_number, '')) LIKE '%' || LOWER($docNo) || '%')
+              AND ($createdBy = '' OR LOWER(COALESCE(j.created_by, '')) LIKE '%' || LOWER($createdBy) || '%')
+              AND ($amtFrom < 0 OR COALESCE(l.base_debit, l.debit) + COALESCE(l.base_credit, l.credit) >= $amtFrom)
+              AND ($amtTo < 0 OR COALESCE(l.base_debit, l.debit) + COALESCE(l.base_credit, l.credit) <= $amtTo)
+              AND ($zeroLines = 1 OR COALESCE(l.base_debit, l.debit) + COALESCE(l.base_credit, l.credit) <> 0)
+              {{sidePredicate}}
+              AND (
+                   ($srcSales = 1 AND COALESCE(j.source_doc_type, '') IN ('SAL', 'SRT', 'POS'))
+                OR ($srcPurchases = 1 AND COALESCE(j.source_doc_type, '') IN ('PUR', 'PRT'))
+                OR ($srcVouchers = 1 AND COALESCE(j.source_doc_type, '') LIKE 'VCH-%')
+                OR ($srcCheques = 1 AND COALESCE(j.source_doc_type, '') LIKE 'CHQ-%')
+                OR ($srcManual = 1 AND COALESCE(j.source_doc_type, '') NOT IN
+                    ('SAL', 'SRT', 'POS', 'PUR', 'PRT')
+                    AND COALESCE(j.source_doc_type, '') NOT LIKE 'VCH-%'
+                    AND COALESCE(j.source_doc_type, '') NOT LIKE 'CHQ-%')
+              )
+            UNION ALL
+            SELECT $from AS EntryDate,
+                   a.account_code, COALESCE(a.name_ar, a.account_name, ''),
+                   COALESCE(a.account_name, ''), COALESCE(a.account_type, ''),
+                   COALESCE(p.account_code, ''), COALESCE(d.lvl, 1),
+                   '', 'OPENING', '', '', '', '', '', '', '',
+                   COALESCE((SELECT MAX(COALESCE(NULLIF(pt.name_ar, ''), pt.name_en))
+                             FROM parties pt
+                             WHERE pt.company_id = $company
+                               AND pt.gl_account_code = a.account_code), ''),
+                   '', '', '', 1, 0, 0, 0, 0, '', '', '', '', '', 0,
+                   o.opening
+            FROM openings o
+            INNER JOIN chart_of_accounts a ON a.account_id = o.account_id
+            LEFT JOIN chart_of_accounts p ON p.account_id = a.parent_account_id
+            LEFT JOIN depth d ON d.account_id = a.account_id
+            INNER JOIN companies co ON co.company_id = a.company_id
+            WHERE co.company_code = $company AND $openingRow = 1 AND o.opening <> 0
+            ) ledger
+            ORDER BY AccountCode, EntryDate,
+                     CASE WHEN EntryId = '' THEN 0 ELSE 1 END, EntryId, LineNo{{limit}};
             """;
         return await QueryAsync(sql, ct,
             ("$company", Company),
-            ("$account", accountCode ?? string.Empty),
-            ("$currency", currency ?? string.Empty),
-            ("$fx", currencyDifferencesOnly ? 1 : 0),
+            ("$account", flt.Account?.Trim() ?? string.Empty),
+            ("$children", flt.IncludeChildren ? 1 : 0),
+            ("$atype", flt.AccountType?.Trim().ToUpperInvariant() ?? string.Empty),
+            ("$level", flt.Level ?? -1),
+            ("$counter", flt.CounterAccount?.Trim() ?? string.Empty),
+            ("$customer", flt.Customer?.Trim() ?? string.Empty),
+            ("$supplier", flt.Supplier?.Trim() ?? string.Empty),
+            ("$center", flt.CostCenter?.Trim() ?? string.Empty),
+            ("$ccChildren", flt.CostCenterChildren ? 1 : 0),
+            ("$currency", flt.Currency?.Trim() ?? string.Empty),
+            ("$srcKind", flt.SourceKind?.Trim() ?? string.Empty),
+            ("$docNo", flt.DocNo?.Trim() ?? string.Empty),
+            ("$createdBy", flt.CreatedBy?.Trim() ?? string.Empty),
+            ("$amtFrom", flt.AmountFrom ?? -1m),
+            ("$amtTo", flt.AmountTo ?? -1m),
+            ("$zeroLines", flt.ShowZeroLines ? 1 : 0),
+            ("$fx", flt.FxOnly ? 1 : 0),
+            ("$openingRow", openingRow ? 1 : 0),
+            ("$srcSales", flt.SrcSales ? 1 : 0),
+            ("$srcPurchases", flt.SrcPurchases ? 1 : 0),
+            ("$srcVouchers", flt.SrcVouchers ? 1 : 0),
+            ("$srcCheques", flt.SrcCheques ? 1 : 0),
+            ("$srcManual", flt.SrcManual ? 1 : 0),
             ("$from", DateStart(from)),
             ("$to", DateEndExclusive(to)));
     }
@@ -3767,6 +4067,33 @@ public static class RptQuery
             GROUP BY a.account_code, a.name_ar, COALESCE(NULLIF(l.cost_center, ''), '-')
             ORDER BY CostCenter, AccountCode;
             """);
+        return await QueryAsync(sql, ct, ("$company", Company), ("$from", FmtDate(from)), ("$to", FmtDate(to)));
+    }
+
+    public static async Task<IReadOnlyList<IReadOnlyDictionary<string, object?>>> AverageCurrencyRateAsync(
+        DateTime from, DateTime to, CancellationToken ct)
+    {
+        DocSchema.Ensure();
+        const string sql = """
+            SELECT COALESCE(j.currency_code, 'SAR') AS Currency,
+                   substr(CAST(j.entry_date AS TEXT), 1, 7) AS Month,
+                   COUNT(*) AS Entries,
+                   COALESCE(MIN(j.exchange_rate), 0) AS MinRate,
+                   COALESCE(MAX(j.exchange_rate), 0) AS MaxRate,
+                   COALESCE(AVG(j.exchange_rate), 0) AS AvgRate,
+                   CASE WHEN SUM(t.TotalDebit) = 0 THEN COALESCE(AVG(j.exchange_rate), 0)
+                        ELSE SUM(j.exchange_rate * t.TotalDebit) / SUM(t.TotalDebit) END AS WeightedRate
+            FROM journal_entries j
+            INNER JOIN companies co ON co.company_id = j.company_id
+            LEFT JOIN (
+                SELECT journal_entry_id, SUM(COALESCE(base_debit, debit)) AS TotalDebit
+                FROM journal_entry_lines GROUP BY journal_entry_id
+            ) t ON t.journal_entry_id = j.journal_entry_id
+            WHERE co.company_code = $company AND j.status IN (1, 2)
+              AND j.entry_date >= $from AND j.entry_date <= $to
+            GROUP BY COALESCE(j.currency_code, 'SAR'), substr(CAST(j.entry_date AS TEXT), 1, 7)
+            ORDER BY Currency, Month;
+            """;
         return await QueryAsync(sql, ct, ("$company", Company), ("$from", FmtDate(from)), ("$to", FmtDate(to)));
     }
 

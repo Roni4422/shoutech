@@ -105,6 +105,43 @@ public class CoaUnificationTests
     }
 
     [Fact]
+    public async Task GeneralLedger_RichFilters_CounterOpeningAndChildren()
+    {
+        // Man 2026-12-25: the ledger is the most important report —
+        // account with children, counter account, opening balance
+        // per account and source fields on every line.
+        using var db = await SeededCompanyAsync();
+        await PostTwoEntriesAsync(db);
+
+        // Parent 13 with children reaches cash 131 lines; the
+        // counter account of the sale line is revenue 51.
+        var ledger = await RptQuery.GeneralLedgerAsync(
+            new DateTime(2026, 1, 1), new DateTime(2026, 12, 31),
+            new GlFlt(Account: "13", IncludeChildren: true, Limit: 0),
+            CancellationToken.None);
+        var cashLines = ledger.Where(r => (string)r["AccountCode"]! == "131"
+            && ((string)r["EntryId"]!).Length > 0).ToList();
+        Assert.Equal(2, cashLines.Count);
+        Assert.Contains(cashLines, r => ((string)r["CounterAccount"]!).Contains("51"));
+
+        // Counter filter keeps only entries touching 51.
+        var counter = await RptQuery.GeneralLedgerAsync(
+            new DateTime(2026, 1, 1), new DateTime(2026, 12, 31),
+            new GlFlt(Account: "131", CounterAccount: "51", Limit: 0),
+            CancellationToken.None);
+        Assert.Single(counter.Where(r => ((string)r["EntryId"]!).Length > 0));
+
+        // A later period with no movement still shows the opening
+        // pseudo-row (750 = 1000 - 250) instead of an empty report.
+        var later = await RptQuery.GeneralLedgerAsync(
+            new DateTime(2027, 1, 1), new DateTime(2027, 12, 31),
+            new GlFlt(Account: "131", Limit: 0), CancellationToken.None);
+        var opening = Assert.Single(later);
+        Assert.Equal(string.Empty, (string)opening["EntryId"]!);
+        Assert.Equal(750m, Dec(opening["Opening"]));
+    }
+
+    [Fact]
     public async Task ReversedPair_NetsToZero_InFinanceReportsAndChartBalances()
     {
         // Stage 3: reversal marks the original Reversed (status 2) and

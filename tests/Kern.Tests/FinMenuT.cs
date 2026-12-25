@@ -228,6 +228,53 @@ public sealed class FinMenuT
 
 
     [Fact]
+    public void GeneralLedgerExpressesItsPowerWithRichSections()
+    {
+        // Man 2026-12-25: the general ledger is the most important
+        // accounting report and was very weak — no fields, not
+        // expressing the program's power. It now opens directly
+        // with rich top sections like the warehouse reports:
+        // scope/period/sources/values/display, counter account,
+        // party, cost center, currency, source families, opening
+        // options and grouping, researched against Al-Ameen,
+        // ERPNext and Odoo.
+        var root = FindRepoRoot();
+        var win = File.ReadAllText(Path.Combine(root, "app", "Views", "CloAcW.cs"));
+        var start = win.IndexOf("public sealed class AccStmtWin", StringComparison.Ordinal);
+        var end = win.IndexOf("public sealed class BalSheetWin", StringComparison.Ordinal);
+        Assert.True(start >= 0 && end > start);
+        var body = win[start..end];
+        foreach (var tab in new[] { "Reports.CcRpt.Scope", "Reports.CcRpt.Period",
+                     "Reports.Section.Sources", "Reports.Section.Values",
+                     "Reports.CcRpt.Display" })
+            Assert.Contains(tab, body);
+        foreach (var key in new[] { "\"Account\"", "\"IncludeChildren\"",
+                     "\"CounterAccount\"", "\"Customer\"", "\"Supplier\"",
+                     "\"CostCenter\"", "\"Currency\"", "\"Status\"",
+                     "\"SrcSales\"", "\"SrcPurchases\"", "\"SrcVouchers\"",
+                     "\"SrcCheques\"", "\"SrcManual\"", "\"AmountFrom\"",
+                     "\"GroupBy\"", "\"ShowOpening\"", "\"ZeroStart\"",
+                     "\"CombineSameEntry\"", "\"ShowZeroLines\"" })
+            Assert.Contains(key, body);
+        foreach (var col in new[] { "\"CounterAccount\"", "\"PartyName\"",
+                     "\"OrigDebit\"", "\"OrigCredit\"", "\"AuditMark\"",
+                     "\"Balance\"" })
+            Assert.Contains(col, body);
+        Assert.Contains("GeneralLedgerAsync", body);
+        var query = File.ReadAllText(Path.Combine(root, "app", "SvcApp", "Rpt.cs"));
+        Assert.Contains("record GlFlt", query);
+        Assert.Contains("WITH RECURSIVE account_tree", query);
+        Assert.Contains("openings(account_id, opening)", query);
+        foreach (var lang in new[] { "Ar", "En", "Fr", "Tr" })
+        {
+            var json = File.ReadAllText(Path.Combine(root, "app", "Resources", "Lang", lang + ".json"));
+            Assert.Contains("\"Gl\": {", json);
+            Assert.Contains("\"CounterAccount\"", json);
+            Assert.Contains("\"ShowOpening\"", json);
+        }
+    }
+
+    [Fact]
     public void CurrencyCardSensesCompanyCurrency()
     {
         // Man 2026-12-25: currency definition showed no currency and
