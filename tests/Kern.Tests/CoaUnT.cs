@@ -129,7 +129,7 @@ public class CoaUnificationTests
             new DateTime(2026, 1, 1), new DateTime(2026, 12, 31),
             new GlFlt(Account: "131", CounterAccount: "51", Limit: 0),
             CancellationToken.None);
-        Assert.Single(counter.Where(r => ((string)r["EntryId"]!).Length > 0));
+        Assert.Single(counter, r => ((string)r["EntryId"]!).Length > 0);
 
         // A later period with no movement still shows the opening
         // pseudo-row (750 = 1000 - 250) instead of an empty report.

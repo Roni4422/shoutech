@@ -996,7 +996,7 @@ public sealed class AccStmtWin : RptBase
         return result;
     }
 
-    private List<IReadOnlyDictionary<string, object?>> DetailRows(
+    private static List<IReadOnlyDictionary<string, object?>> DetailRows(
         List<Dictionary<string, object?>> mapped, GlFlt flt, DateTime from)
     {
         var rows = new List<IReadOnlyDictionary<string, object?>>();
