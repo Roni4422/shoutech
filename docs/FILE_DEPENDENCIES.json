@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "8874a785f93281c91dd9001c63e061ef0bb813a8",
+  "generated_from_commit": "eca48473b487a99e9126cfa8a63cdc7a8abea53f",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -565,40 +565,40 @@
     },
     {
       "path": "app/Resources/Lang/Ar.json",
-      "bytes": 451413,
-      "lines": 8196,
-      "sha256": "1e08c316e16eb5cf6c180966ed8a99dc96a432bbd150471059d4c6829743654c",
-      "git_blob": "96c8b91266ed16f3db983d8296f1d170ba5195df",
+      "bytes": 451477,
+      "lines": 8197,
+      "sha256": "4f378ce59a6a2a43ece6a19546411499eee5cdfff28630db6f752b27c50f2f34",
+      "git_blob": "fae5a68e0c8d51a9c4a5f62691897a785a938921",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
     },
     {
       "path": "app/Resources/Lang/En.json",
-      "bytes": 339788,
-      "lines": 8055,
-      "sha256": "90c472a6773a523118ff975f97e81f6d5e3e4cddefcd423153d166d2a1c96b85",
-      "git_blob": "b2e4ec7864533f3866bf7768175861bacafed85f",
+      "bytes": 339840,
+      "lines": 8056,
+      "sha256": "3293b5bbb6b3fbd730aa819a326a6a9f30683bb0a4d81a3e268ad6e32303f3d0",
+      "git_blob": "f3a22baeee833d674ccdda7ae7d9195c9c0dcae3",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
     },
     {
       "path": "app/Resources/Lang/Fr.json",
-      "bytes": 377793,
-      "lines": 8066,
-      "sha256": "ea9f5702660adb45a6bfc49e18518392a4065e245b7753876235a223941403a2",
-      "git_blob": "83b5366f53507da3dae3667ca145b99712afcf1e",
+      "bytes": 377847,
+      "lines": 8067,
+      "sha256": "c5dc53de2f8f2d5da08a258c72e52e24c83243e7a0f588f03b75b7750b6d16f9",
+      "git_blob": "f0259f83b6a4618e30df56d89902dc5fe8a9ed4a",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
     },
     {
       "path": "app/Resources/Lang/Tr.json",
-      "bytes": 356981,
-      "lines": 8066,
-      "sha256": "f495306bb8f82b1e564baa628370e815fee7751ed6e7640a74c220a0143c529c",
-      "git_blob": "fe47876a29a1abeb7891fbb7f14bbf3dfd0b46be",
+      "bytes": 357031,
+      "lines": 8067,
+      "sha256": "6a19c1edd052588af1cfffc174e544c6906365a2103230f502ba9efa7561702f",
+      "git_blob": "1257c813614a651be0b3100aa63bf091e373588f",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
@@ -1115,10 +1115,10 @@
     },
     {
       "path": "app/SvcApp/InvRepo.cs",
-      "bytes": 498719,
-      "lines": 8637,
-      "sha256": "37783fd98e75316d0a7a00aaf018d9fad54345b71d65fa3cfaca142748559c28",
-      "git_blob": "b1c75dbd6fd9c0df22b3bf168c0c9e240fef1b33",
+      "bytes": 504157,
+      "lines": 8729,
+      "sha256": "cab6a133f20593c454c3085903d1ab81ac22b606afa7a21023ce71d3271a75d8",
+      "git_blob": "ee746a3d7a251b970e94df24ae5fd53f6f13fc0d",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Persistence for commercial invoices (sales / purchase). Posted documents are immutable; corrections use returns (accounting standard)."
@@ -2515,10 +2515,10 @@
     },
     {
       "path": "app/Views/InvoiceWin.cs",
-      "bytes": 245738,
-      "lines": 5152,
-      "sha256": "33cec9ed682a509bad300ed29de000b149248e761138731c335dd91b62e94476",
-      "git_blob": "6d12e7c8c54477b1d6c0b47c8b6e345db8717490",
+      "bytes": 254661,
+      "lines": 5317,
+      "sha256": "347acd636e19d69d166fd06e6beca748d7e0d444f9fbfaa96432b95b49a7a9f5",
+      "git_blob": "9ff2a3d4ebb27434d12a7aa4d93e61ab6001c78d",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Shared editor for sales, purchase, return, and related commercial documents. Header / footer layout follows Phoenix-style invoice windows: right payment & document fields, middle party/rep/warehouse, left cost centre & accounts, footer tota"
@@ -5475,10 +5475,10 @@
     },
     {
       "path": "docs/FILE_DEPENDENCIES.json",
-      "bytes": 927311,
-      "lines": 21265,
-      "sha256": "d21d8d18aa81aa18892d42ee9d94b4aa0e2e334195fe5dced82a0da7d9e4abf2",
-      "git_blob": "6aa5fcaa18d6da048f0ba67646dab7464492e547",
+      "bytes": 927980,
+      "lines": 21275,
+      "sha256": "dc458d46c753d4665dd2b5c159c561e362504ad872b838efb693bbd598098a49",
+      "git_blob": "def9c73be17fac14d86eb62b4f6a9f2be6f32976",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -5487,18 +5487,18 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2664,
       "lines": 59,
-      "sha256": "a7779b9aa4d86acf72c0b20952d848d6210efbd17f7e8b2fcbf993ab6ba82bba",
-      "git_blob": "c9b326f9e8a94694bd797fdc94da40ad9abdcbe8",
+      "sha256": "8f5dfd151465f7bdbb87660275ecc98e5f33911e4ade960ad1c0e26ccf3bc207",
+      "git_blob": "1c9ef44e0adaf27e5e87a2df50473d293c5528cc",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
     },
     {
       "path": "docs/FILE_INDEX.md",
-      "bytes": 321514,
-      "lines": 1219,
-      "sha256": "b1417186a6e00630a48550d02e021f490ee862423f75dc3eed630c1dc5638e37",
-      "git_blob": "18e2f76fde6e32268b641d314c9a94c704801c09",
+      "bytes": 321927,
+      "lines": 1220,
+      "sha256": "7e8b23b7db45494bfa4290c3084446ac8ad9a89889c8f17b92875858c743d1a2",
+      "git_blob": "993de77f484515a3874a7c91a89f2b1fe25bec42",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
@@ -5507,8 +5507,8 @@
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "bytes": 476171,
       "lines": 15385,
-      "sha256": "9d569d64517a8ed358687d76c9570de694f5c07564cd0c964ef0b1e53a3e6528",
-      "git_blob": "1019c52bad7416df056075f2adf9d272dbc3c7c1",
+      "sha256": "aa0f988ec3b4d9620ed75acf99744865d9ef0e9659618f4f6a6228c2d5852d08",
+      "git_blob": "c0c6bc55eb99794706edae98d23f4e1ee526a0a2",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -9404,6 +9404,16 @@
       "description": "Name-label guards (Man 2026-12-25): definition windows (voucher type, currency, cost center, master cards and the rest) label the primary name field simply \"Name\" — never \"Name (Arabic)\" — in all four languages. The internal name_ar storage"
     },
     {
+      "path": "tests/Kern.Tests/OpnWinT.cs",
+      "bytes": 3028,
+      "lines": 68,
+      "sha256": "42f5dd8376cb6af7fac6aeaa91b64e1f800b9bd377fb8f125f86cbe71c7820e3",
+      "git_blob": "f27f98694e041459867ceb10e3c863def6fe59d4",
+      "role": "C# source; inspect declarations and callers for semantic impact",
+      "area": "Automated regression, contract and integration tests",
+      "description": "Opening inventory window (Man 2026-12-25): entering items treated like purchases — a journal voucher is issued and the items post into the warehouse with their classes. Calm header (warehouse, date, number, company currency, opening account"
+    },
+    {
       "path": "tests/Kern.Tests/OpsSvT.cs",
       "bytes": 30137,
       "lines": 558,
@@ -12646,6 +12656,7 @@
       "tests/Kern.Tests/TaxEgT.cs",
       "tests/Kern.Tests/TbWinT.cs",
       "tests/Kern.Tests/TreeHierarchyTests.cs",
+      "tests/Kern.Tests/TrnWinT.cs",
       "tests/Kern.Tests/TstAsm.cs",
       "tests/Kern.Tests/TstMig.cs",
       "tests/Kern.Tests/UiScaleMetricsT.cs",
@@ -13760,6 +13771,7 @@
       "tests/Kern.Tests/TaxEgT.cs",
       "tests/Kern.Tests/TbWinT.cs",
       "tests/Kern.Tests/TreeHierarchyTests.cs",
+      "tests/Kern.Tests/TrnWinT.cs",
       "tests/Kern.Tests/TstAsm.cs",
       "tests/Kern.Tests/TstMig.cs",
       "tests/Kern.Tests/UiScaleMetricsT.cs",
@@ -20682,6 +20694,10 @@
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
+    ],
+    "tests/Kern.Tests/TrnWinT.cs": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md"
     ],
     "tests/Kern.Tests/TstAsm.cs": [
       "docs/FILE_ABBR.md",
