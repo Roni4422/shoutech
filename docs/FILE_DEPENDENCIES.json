@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "fb03fa08ad05a434ba4bc7356268d04da2dbd196",
+  "generated_from_commit": "2279d465166ff1af285e5fe560a6febdb6f06205",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -85,10 +85,10 @@
     },
     {
       "path": "App.xaml",
-      "bytes": 22297,
-      "lines": 379,
-      "sha256": "d37a1a4fafbe384dfb1462b776120c0d2eb399d797043209837e6b407550d098",
-      "git_blob": "ca09de0e5a4199c614d33858738033f3c07cd4cd",
+      "bytes": 22435,
+      "lines": 381,
+      "sha256": "12837fda864df2675a55664f34e978ef5957ae7978876a9d38fc1e0e799d2696",
+      "git_blob": "068811f321ee62ecb244b4c7dbffa3468dbfb293",
       "role": "WPF UI or resource markup",
       "area": "Repository root and build metadata",
       "description": "WPF markup for ShouTech.App.App"
@@ -1555,10 +1555,10 @@
     },
     {
       "path": "app/SvcApp/VisuId.cs",
-      "bytes": 78644,
-      "lines": 1823,
-      "sha256": "a34b2f50175d9d621c436b9943ca7acadd7c384687545a7b4b98d2f2ca50cafa",
-      "git_blob": "690f818069633b521d5b0a7feaf182b032e5fae5",
+      "bytes": 78739,
+      "lines": 1824,
+      "sha256": "ec556c48a7ca54062b561f84ec27e4ba80f0e69a30b38ab66cc0680d7ea28d2f",
+      "git_blob": "9d66033f10c358a2d33f1bcfd7ca04d485055ff9",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Central ShouTech ERP visual identity and window manager. Normal ShouTech windows: InitializeComponent(); VisuId.ApplyWindow(this); Visual definitions are stored centrally in: Themes/VisuId.xaml This class contains centralized: - visual iden"
@@ -1655,10 +1655,10 @@
     },
     {
       "path": "app/Themes/VisuId.xaml",
-      "bytes": 238229,
-      "lines": 4652,
-      "sha256": "5b710b80640c67612532bdf5c101b5ae54f19f595cf82b48549edaf5e056891b",
-      "git_blob": "baf030ad71cff6034e816383289b4ff15f613c6c",
+      "bytes": 242359,
+      "lines": 4715,
+      "sha256": "ef3b852c06d1659a725678bf60381c4d9d8e806c51a1b4f44369a7cab8405338",
+      "git_blob": "5f12d5b614998db08c4de11f520b0c10a8c87ac0",
       "role": "WPF UI or resource markup",
       "area": "Shared WPF styles, templates and visual themes",
       "description": "WPF UI or resource markup"
@@ -3285,10 +3285,10 @@
     },
     {
       "path": "app/Views/SerWin.xaml.cs",
-      "bytes": 37634,
-      "lines": 1051,
-      "sha256": "96c91c8f55cf6e20caa8e0e1ff88992c311b9b6a11a22b8397a340e7507054ac",
-      "git_blob": "305998c9f66c97378b3eb9819195b23f7afd49c1",
+      "bytes": 37920,
+      "lines": 1055,
+      "sha256": "428aa82b31887b976b02dfe42627d8ffef11da98e584f54fa6fe980e19ccad78",
+      "git_blob": "865ed339ab119e2735e433a811dad4391e5ba5ef",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Column definition for the search dialog."
@@ -3485,10 +3485,10 @@
     },
     {
       "path": "app/Views/WhsWin.xaml.cs",
-      "bytes": 142518,
-      "lines": 3018,
-      "sha256": "b1fc8a66966a9f54e87d2ab318c3c89560f5357614169fece59fe736966dbb55",
-      "git_blob": "8378583da1e251780ba9d385804625979a2ae994",
+      "bytes": 142426,
+      "lines": 3015,
+      "sha256": "63add841e92931b7a83b0c8157ac5de0595feb2650aae9f42441893c4f936472",
+      "git_blob": "7338c04f75c7cb8d619748777d2b40646cf36663",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Warehouse card (v2). Inherits for language, RTL/LTR, theme, and geometry persistence. Data contract: and the warehouses table. All user-visible strings come from language resources via T(\"WhsWin.*\")."
@@ -5295,10 +5295,10 @@
     },
     {
       "path": "docs/FILE_DEPENDENCIES.json",
-      "bytes": 893653,
-      "lines": 20565,
-      "sha256": "72e20397b02a67323b051d6df780721597e892d8e2f10b85e44aae2d683e41a3",
-      "git_blob": "53bc376157e8fb79bb3b04a13842355ecaff088e",
+      "bytes": 892983,
+      "lines": 20555,
+      "sha256": "4a12f76f63ed4084534e8ea114a8876d63b8c57f348370fa57da87504c234d6a",
+      "git_blob": "5336128e9e6fe38dfdab224c25fc65467753d83f",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -5307,18 +5307,18 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2664,
       "lines": 59,
-      "sha256": "5bf22d963f809ca33521b2ff27be518e1dc5ecf2203ccd25afe6b038c8a167c8",
-      "git_blob": "407137edcb4eebc7c7efe5c798c21f953ba55396",
+      "sha256": "d8b34be3012855cdf580611c8ec727f6dc4123858ef27bfe67ca0fdb32315abd",
+      "git_blob": "e0f287adf10a98dad5587b642439cf9e8203b22a",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
     },
     {
       "path": "docs/FILE_INDEX.md",
-      "bytes": 308996,
-      "lines": 1179,
-      "sha256": "85a5b9fef6476612d8fedac83a170dbdaa2cc6a8783d65c62379b86c1c2a6891",
-      "git_blob": "b809f967e90db3e6aa5da469e8e9cfa124f1daa0",
+      "bytes": 308582,
+      "lines": 1178,
+      "sha256": "aa2b99d0292062e6b66c329c67b66f16cc4de326f24c50fa6a2a74685d55c917",
+      "git_blob": "a5ed4b5d1c1cdd902bc859e74847c65936da03ee",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
@@ -5327,8 +5327,8 @@
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "bytes": 469437,
       "lines": 15169,
-      "sha256": "9860eddcd64c791694538129ecdb9fbaa797b2676d4dade949b71071a6bb761f",
-      "git_blob": "393cb212582b822341fcc99693b3af78cf279a08",
+      "sha256": "9aeabb279a987633297a9db3c88c0ff8f39f095c01f86d355ea97281bcb5f679",
+      "git_blob": "789dd28e8596a86cf1679a17513775d1605db9a3",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -8554,6 +8554,16 @@
       "description": "Combo/search/router guards (2026-12-18 sweep): code-only combos show code + localized name; CRM stage/lost and group-manager parent rows follow the UI language instead of one fixed language; Enter on an empty LookupSuggest field opens the s"
     },
     {
+      "path": "tests/Kern.Tests/CntOpenT.cs",
+      "bytes": 2486,
+      "lines": 64,
+      "sha256": "03a17775dfc7a4478cd727109bf65d6ace4fb5bc78078dbefc029b20f3d3343d",
+      "git_blob": "5657dc9942fff2425890732a06d4436161076a3b",
+      "role": "C# source; inspect declarations and callers for semantic impact",
+      "area": "Automated regression, contract and integration tests",
+      "description": "Stock-count open guard (owner live error 2026-12-25): INV-CNT-002 \"Specified element is already the logical child of another element\" - costCenterRow was added to the Advanced panel, removed from the wrong parent (information), then added t"
+    },
+    {
       "path": "tests/Kern.Tests/CoaFxT.cs",
       "bytes": 17286,
       "lines": 361,
@@ -8745,10 +8755,10 @@
     },
     {
       "path": "tests/Kern.Tests/GrdNvT.cs",
-      "bytes": 17867,
-      "lines": 397,
-      "sha256": "22c65b90379d76ce83787079492f91cec369a42c0b2b12add360041643d0ad74",
-      "git_blob": "ea1dde7ed55cf9c9116443889aaa957c39789e3a",
+      "bytes": 21579,
+      "lines": 446,
+      "sha256": "37bfb96c30c943c7ba7c18cf460c490ea22b9d3c8f8e837c0927ff3b24050100",
+      "git_blob": "c7648ccb06375025c0732cda08dba6835d48f851",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Excel-style Enter navigation: the pure advance computation behind DataGridTableBehavior (Enter = next editable cell in reading order, Shift+Enter = previous, wrapping across rows, read-only columns skipped, focus stays at the ends). The col"
