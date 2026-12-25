@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "3f83da379bcb576de80381eeffc5e15447f0814f",
+  "generated_from_commit": "549d05730d478c27b6268005954cf55e19bda1a0",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -1095,10 +1095,10 @@
     },
     {
       "path": "app/SvcApp/Inventory.cs",
-      "bytes": 203050,
-      "lines": 4171,
-      "sha256": "ff2c0c8cefd2244c68867ebf786cd8b9f58a57c401bd92825fc601c05191ed30",
-      "git_blob": "2880048c7ef4bc55c034d86cd1e5e00ddfebd79a",
+      "bytes": 201744,
+      "lines": 4176,
+      "sha256": "f37331f143ef8db9b2ca2aab6283fef26eacf237eaeeb508e0958f2ca51437e1",
+      "git_blob": "ca4f18e8f7aa2c01e28ae72b01515f2ec10d39ca",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Enterprise Inventory service. Protected by License (CanWrite + Module INV) and Permissions."
@@ -1175,13 +1175,13 @@
     },
     {
       "path": "app/SvcApp/MatGroupRepo.cs",
-      "bytes": 13009,
-      "lines": 311,
-      "sha256": "a3f2c0b312074a03de1ddb7cbc2a2326f50854fa9462ed9ab1b4bf7559b0dfb3",
-      "git_blob": "b313a0b09cc70d9a8ed07af23ec22050cf3465b7",
+      "bytes": 20497,
+      "lines": 462,
+      "sha256": "dff5334c15787c6f2c4a6dd43243ea2017d973e1e67f01a07e5c470df4508e09",
+      "git_blob": "6dc054087d94d02a7a63beb1e01ac0f01a2601bd",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
-      "description": "All items groups of the current company. This is the method MatDirWin's group loading always expected — it did not exist, so the directory's Groups mode silently rendered nothing (the call went through reflection and found no method). The i"
+      "description": "One items group as the groups window edits it: only the columns that window shows, never the class-card payload (specs/image) the full group record carries."
     },
     {
       "path": "app/SvcApp/ModuleMap.cs",
@@ -2735,10 +2735,10 @@
     },
     {
       "path": "app/Views/MtGrW.xaml.cs",
-      "bytes": 26326,
-      "lines": 664,
-      "sha256": "9ae0ba339efd350e6dea32d5bf54812d6df780111b508722948b87ee9036f35a",
-      "git_blob": "1798d69fc73bd3ee3121758f07c1cf272eb121a0",
+      "bytes": 26950,
+      "lines": 674,
+      "sha256": "42c0ef20e0656930306b036adf761088ecaea672fdfb98c7e4614e20cf072496",
+      "git_blob": "bc49e97d8e72de2db36f38e05a1e6d6b906e0036",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Focuses the window on a specific group (used by MatDirWin's Open — previously the selection was discarded and the first group was always shown). Safe to call before Show: the preference is applied by the Loaded handler."
@@ -2755,10 +2755,10 @@
     },
     {
       "path": "app/Views/MWin.xaml.cs",
-      "bytes": 109509,
-      "lines": 2835,
-      "sha256": "6ba3d3974df128fa5c27372129fec5809f7f3cb9ebd36384d291da1492470902",
-      "git_blob": "c6af1f7aa5c9b92eeb85ad54b05bf7b0f2b6e379",
+      "bytes": 110001,
+      "lines": 2828,
+      "sha256": "a1db7c7e55815bde0d1b4929e90414111e506175e35e4a9316d1321a1e2eb781",
+      "git_blob": "de730eb4bf56e0844b5b1e35ab41e356ce1cb9b0",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Shell Options consumers: toolbar/status-bar visibility and the idle auto-lock follow the saved user preferences. Auto-lock re-opens the login dialog after the configured idle minutes (0 = never)."
@@ -5297,8 +5297,8 @@
       "path": "docs/FILE_DEPENDENCIES.json",
       "bytes": 893068,
       "lines": 20555,
-      "sha256": "6678a04d174d91352b22ba7806a45832d3cc67215af70b01fe8b995fa71ca36b",
-      "git_blob": "8110fc1b767e7639a4a084e80971e5614257f72f",
+      "sha256": "259873e9171f38bd3aad704312105a34b09e2ecd9657085d6acf8d830d357603",
+      "git_blob": "993e2f517fd5af92ed3bd4ccfb1af1c14915bd70",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -5307,8 +5307,8 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2664,
       "lines": 59,
-      "sha256": "b18c0b73f1064ba26d840b5fee4abb3a14617a6627423c00ea4eb04de0c6fc46",
-      "git_blob": "415fd99be02411d496c5bf18f24080b5f0bd95a8",
+      "sha256": "5cc1424d6f58124214654a91f32480f86e49474b3797f7ac003d6b74bf8262d2",
+      "git_blob": "111003001cea09ce2a716bbf2446c267a9a9eb92",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
@@ -5317,8 +5317,8 @@
       "path": "docs/FILE_INDEX.md",
       "bytes": 308667,
       "lines": 1178,
-      "sha256": "17fa6b17226ef8afc91243a1743be98a02c77e47fa7396b84d556fd45704d75c",
-      "git_blob": "3ff911788a66e6555788e9cb4afce92299f8a38f",
+      "sha256": "b25fb0dc1aa4f320c9dd7a9dfca7cc3df15a9412a8b84da5f7346e5d324e6344",
+      "git_blob": "d85beb65c2b0eee6aee13d7b18beab77ce2d48bb",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
@@ -5327,8 +5327,8 @@
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "bytes": 469437,
       "lines": 15169,
-      "sha256": "ca24dd36f45b25841872da0f66f707b723c452e4b73f71e47c7e44fa8d4c85c4",
-      "git_blob": "c1fcd2cc579c920eaa0974bd21c8968c8d18adb7",
+      "sha256": "d175b5c4d88c0482486764ece624d702476832205bfd7a7092bf798bc2d3ead4",
+      "git_blob": "a9bcb606cf7fac3f626a6ae7c0acdbe246436453",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -8792,6 +8792,16 @@
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "itemsGroup two-column window + central group-policy consumer guards. The WPF window cannot run on this host, so the layout contract and the central invocation points that every consumer (sales invoice, POS, sales order, purchase line, item "
+    },
+    {
+      "path": "tests/Kern.Tests/GrpOpenT.cs",
+      "bytes": 5615,
+      "lines": 125,
+      "sha256": "496d9af7fd42a6b458a74c8a64954e4c323cb5656c577b10f1b75e12ba0d3e5e",
+      "git_blob": "be5fc26dd670fd9e7634f9b50bb85c6fdb9c8c66",
+      "role": "C# source; inspect declarations and callers for semantic impact",
+      "area": "Automated regression, contract and integration tests",
+      "description": "Items Groups opening guards (owner defect 2026-12-25: the window did not open, an error window appeared). The WPF window cannot run on this host, so the opening contract is pinned at source level, in the FamT style: narrow schema-adaptive l"
     },
     {
       "path": "tests/Kern.Tests/HrPayT.cs",
