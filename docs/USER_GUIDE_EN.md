@@ -111,6 +111,19 @@ Before recording a stock receipt, issue, transfer, or adjustment:
 
 A warehouse transfer is not the same as a purchase or sale. Use the correct transaction type so stock quantities and accounting effects are recorded correctly. Never use a stock adjustment to conceal an unexplained difference; investigate and document the reason.
 
+### Item specifications
+
+**Inventory → Edit item specifications** (also **Other tools → Define item
+specifications**) lists every item. Type part of an item name and press
+Enter to insert/tick it, or tick several items for a bulk edit. Below the
+table are the standard specification fields (brand, model, colour,
+size/spec, grade, origin, manufacturer, weights, dimensions, volume,
+warranty, description, spec sheet, tags) and free specification rows
+(group, name, value, unit, type Text/Number/Integer/Bool/Date/List,
+required, allowed values). For one item the rows replace its whole set;
+for many items only the filled fields and rows are applied to every
+ticked item in one save, leaving their other specifications untouched.
+
 ## 9. Point of Sale
 
 ### Define the terminal first

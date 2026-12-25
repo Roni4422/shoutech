@@ -40,7 +40,7 @@ public static class RibbonNav
             case "Inventory.Customers": Show(new InvCustomersWin(), owner); return true;
             case "Inventory.BranchItems": Show(new BranchMatWin(), owner); return true;
             case "Inventory.ItemDiscounts": ShowDef(DefSets.ItemDiscounts, owner); return true;
-            case "Inventory.EditItemSpecs": ShowDef(DefSets.ItemSpecs, owner); return true;
+            case "Inventory.EditItemSpecs": Show(new SpecWin(), owner); return true;
             // Serial report = the real serial-movement report;
             // edit = the standalone serial editor. Both used to
             // open an empty, unconfigured SerWin picker.
@@ -238,7 +238,7 @@ public static class RibbonNav
             // Dedicated small definition window (owner 2026-12-17)
             // over the same payment_methods schedule / service.
             case "OtherTools.PaymentMethods": Show(new PayMethWin(), owner); return true;
-            case "OtherTools.ItemSpecs": ShowDef(DefSets.ItemSpecs, owner); return true;
+            case "OtherTools.ItemSpecs": Show(new SpecWin(), owner); return true;
             case "OtherTools.DriverCard": ShowDef(DefSets.Drivers, owner); return true;
             case "OtherTools.DeliveryPrices": ShowDef(DefSets.DeliveryPrices, owner); return true;
             case "OtherTools.PickupRequests":

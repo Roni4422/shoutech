@@ -1959,6 +1959,30 @@
 
                                     </DataGridTextColumn>
 
+                                    <DataGridTextColumn Binding="{Binding Unit, UpdateSourceTrigger=PropertyChanged}" Width="80">
+                                        <DataGridTextColumn.Header>
+                                            <TextBlock Text="Unit" loc:LocProps.Key="Specs.Unit"/>
+                                        </DataGridTextColumn.Header>
+                                    </DataGridTextColumn>
+
+                                    <DataGridTextColumn Binding="{Binding ValueType, UpdateSourceTrigger=PropertyChanged}" Width="100">
+                                        <DataGridTextColumn.Header>
+                                            <TextBlock Text="Type" loc:LocProps.Key="Specs.Type"/>
+                                        </DataGridTextColumn.Header>
+                                    </DataGridTextColumn>
+
+                                    <DataGridCheckBoxColumn Binding="{Binding IsRequired, UpdateSourceTrigger=PropertyChanged}" Width="80">
+                                        <DataGridCheckBoxColumn.Header>
+                                            <TextBlock Text="Required" loc:LocProps.Key="Specs.Required"/>
+                                        </DataGridCheckBoxColumn.Header>
+                                    </DataGridCheckBoxColumn>
+
+                                    <DataGridTextColumn Binding="{Binding AllowedValues, UpdateSourceTrigger=PropertyChanged}" Width="180">
+                                        <DataGridTextColumn.Header>
+                                            <TextBlock Text="Allowed values" loc:LocProps.Key="Specs.Allowed"/>
+                                        </DataGridTextColumn.Header>
+                                    </DataGridTextColumn>
+
                                 </DataGrid.Columns>
 
                             </DataGrid>

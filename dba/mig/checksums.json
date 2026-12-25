@@ -1624,6 +1624,7 @@
       "content": "BC5DC7E93C6894B37B270D10F24B90E528FCF46661E32119F0744969DE38C2B9",
       "id": "205_item_image_blob.sql"
     },
+<<<<<<< HEAD
     "206_cost_center_accounts.sql": {
       "accepted": [
         "6F73662E0891B06E60A31837D40FC8D7CCC7EC8DC6C00ADFE23402891C8B6534",
@@ -1631,6 +1632,15 @@
       ],
       "content": "77153E858ACFD914C9E84260D34511AD4A2FF3697270CDBB9447D8B7A03E2459",
       "id": "206_cost_center_accounts.sql"
+=======
+    "206_item_spec_fields.sql": {
+      "accepted": [
+        "8E586A1B7B76990711DA23CE09ACD0ABB990DA21470F7FD9EC9B0550AC878A7E",
+        "A25AB28FF168E9EB216C5F1A6C38CA736A179835ABF88B9A78DD1435348BF54D"
+      ],
+      "content": "A25AB28FF168E9EB216C5F1A6C38CA736A179835ABF88B9A78DD1435348BF54D",
+      "id": "206_item_spec_fields.sql"
+>>>>>>> b3b41414c (feat(specs): dedicated item specifications window, all items, bulk edit)
     }
   },
   "sqlite": {
@@ -3234,6 +3244,7 @@
       "content": "9BB593285A1F40241EEA68F22132719C8AFD776693783839D7252DB274589CFD",
       "id": "205_item_image_blob.sql"
     },
+<<<<<<< HEAD
     "206_cost_center_accounts.sql": {
       "accepted": [
         "4DD96916129FE84D98C6F806B5428E37A7F6AF8AAA261EC6DF64438397323373",
@@ -3241,6 +3252,15 @@
       ],
       "content": "C3EAAEE8DA06D580409F0877C3C5E51A2F484BBCDE434C9CCE438EACA506DD7D",
       "id": "206_cost_center_accounts.sql"
+=======
+    "206_item_spec_fields.sql": {
+      "accepted": [
+        "4A6E08681D8CE6CBB45B6B86BDFB935969F64681624DCF8E2140659E4E4BCCB3",
+        "F94FD70561DB65CF40CA9ECA02D8254073020F7AD4034B728F2FE61D39D9F570"
+      ],
+      "content": "4A6E08681D8CE6CBB45B6B86BDFB935969F64681624DCF8E2140659E4E4BCCB3",
+      "id": "206_item_spec_fields.sql"
+>>>>>>> b3b41414c (feat(specs): dedicated item specifications window, all items, bulk edit)
     }
   }
 }

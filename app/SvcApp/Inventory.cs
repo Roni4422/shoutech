@@ -585,6 +585,13 @@ public sealed class MatAttrRow
     public string Value { get; set; } = "";
     public string Group { get; set; } = "";
     public int SortOrder { get; set; }
+    /// <summary>Measurement unit of the value (migration 206), e.g. mm/kg/V.</summary>
+    public string Unit { get; set; } = "";
+    /// <summary>Text / Number / Integer / Bool / Date / List (migration 206).</summary>
+    public string ValueType { get; set; } = "Text";
+    public bool IsRequired { get; set; }
+    /// <summary>Comma-separated allowed values when ValueType is List.</summary>
+    public string AllowedValues { get; set; } = "";
 }
 
 internal static class MatRepo
@@ -2382,14 +2389,247 @@ internal static class MatRepo
         Add(command, "$updated_by", (object?)v.UpdatedBy ?? DBNull.Value);
     }
 
+
+    private static bool? _attrColumnsExist;
+    /// <summary>Migration 206 columns; older trial databases that have
+    /// not migrated yet keep working with the five legacy columns.</summary>
+    private static bool AttrColumnsExist(DbConnection connection)
+    {
+        if (_attrColumnsExist.HasValue) return _attrColumnsExist.Value;
+        using var cmd = connection.CreateCommand();
+        cmd.CommandText = DatabaseRuntime.IsPostgreSql()
+            ? "SELECT COUNT(*) FROM information_schema.columns WHERE table_schema=current_schema() AND table_name='item_attributes' AND column_name='attr_unit'"
+            : "SELECT COUNT(*) FROM pragma_table_info('item_attributes') WHERE name='attr_unit'";
+        _attrColumnsExist = Convert.ToInt32(cmd.ExecuteScalar() ?? 0, CultureInfo.InvariantCulture) > 0;
+        return _attrColumnsExist.Value;
+    }
+
+    private static MatAttrRow MapAttr(System.Data.Common.DbDataReader rd) => new()
+    {
+        Id = Convert.ToInt64(rd.GetValue(0), CultureInfo.InvariantCulture),
+        Key = rd.GetValue(1)?.ToString() ?? "",
+        Value = rd.GetValue(2)?.ToString() ?? "",
+        Group = rd.GetValue(3)?.ToString() ?? "",
+        SortOrder = rd.IsDBNull(4) ? 0 : Convert.ToInt32(rd.GetValue(4), CultureInfo.InvariantCulture),
+        Unit = rd.FieldCount > 5 && !rd.IsDBNull(5) ? rd.GetValue(5)?.ToString() ?? "" : "",
+        ValueType = rd.FieldCount > 6 && !rd.IsDBNull(6) && !string.IsNullOrWhiteSpace(rd.GetValue(6)?.ToString())
+            ? rd.GetValue(6)!.ToString()! : "Text",
+        IsRequired = rd.FieldCount > 7 && !rd.IsDBNull(7)
+            && Convert.ToString(rd.GetValue(7), CultureInfo.InvariantCulture) is "1" or "True" or "true",
+        AllowedValues = rd.FieldCount > 8 && !rd.IsDBNull(8) ? rd.GetValue(8)?.ToString() ?? "" : ""
+    };
+
+    private static void InsertAttr(DbCommand cmd, string company, long itemId, MatAttrRow a, bool extended)
+    {
+        cmd.CommandText = extended
+            ? "INSERT INTO item_attributes (company_id, item_id, attr_key, attr_value, attr_group, sort_order, attr_unit, attr_type, is_required, allowed_values) VALUES ($company,$id,$k,$v,$g,$s,$u,$t,$r,$av)"
+            : "INSERT INTO item_attributes (company_id, item_id, attr_key, attr_value, attr_group, sort_order) VALUES ($company,$id,$k,$v,$g,$s)";
+        Add(cmd, "$company", company); Add(cmd, "$id", itemId);
+        Add(cmd, "$k", a.Key.Trim()); Add(cmd, "$v", a.Value ?? ""); Add(cmd, "$g", a.Group ?? "");
+        Add(cmd, "$s", a.SortOrder);
+        if (extended)
+        {
+            Add(cmd, "$u", a.Unit ?? ""); Add(cmd, "$t", string.IsNullOrWhiteSpace(a.ValueType) ? "Text" : a.ValueType.Trim());
+            Add(cmd, "$r", DatabaseRuntime.IsPostgreSql() ? a.IsRequired : a.IsRequired ? 1 : 0);
+            Add(cmd, "$av", a.AllowedValues ?? "");
+        }
+    }
+
+    /// <summary>Specifications of one item (item_attributes rows).</summary>
+    public static List<MatAttrRow> LoadAttributes(long itemId)
+    {
+        var cs = DatabaseRuntime.GetConnectionString();
+        if (string.IsNullOrWhiteSpace(cs)) return new();
+        EnsureSchema();
+        using var connection = Open(cs);
+        var rec = new MatRec { Id = itemId };
+        LoadChildren(connection, rec);
+        return rec.Attributes;
+    }
+
+    /// <summary>Attribute count + summary per item for the specs window table.</summary>
+    public static Dictionary<long, (int Count, string Summary)> SpecSummaryMap()
+    {
+        var result = new Dictionary<long, (int, string)>();
+        var cs = DatabaseRuntime.GetConnectionString();
+        if (string.IsNullOrWhiteSpace(cs)) return result;
+        EnsureSchema();
+        using var connection = Open(cs);
+        using var cmd = connection.CreateCommand();
+        cmd.CommandText = "SELECT item_id, attr_key, attr_value FROM item_attributes WHERE company_id=$company ORDER BY item_id, sort_order, attr_key";
+        Add(cmd, "$company", AppState.CurrentCompanyCode ?? string.Empty);
+        using var rd = cmd.ExecuteReader();
+        while (rd.Read())
+        {
+            var id = Convert.ToInt64(rd.GetValue(0), CultureInfo.InvariantCulture);
+            var part = $"{rd.GetValue(1)}: {rd.GetValue(2)}";
+            result[id] = result.TryGetValue(id, out var cur)
+                ? (cur.Item1 + 1, cur.Item2.Length > 160 ? cur.Item2 : cur.Item2 + " · " + part)
+                : (1, part);
+        }
+        return result;
+    }
+
+    /// <summary>Standard specification columns editable from the specs
+    /// window (allow-list; identifiers never come from user input).</summary>
+    public static readonly IReadOnlyDictionary<string, bool> SpecStandardColumns =
+        new Dictionary<string, bool>
+        {
+            ["brand"] = false, ["model"] = false, ["color"] = false,
+            ["size_spec"] = false, ["grade"] = false, ["origin_country"] = false,
+            ["manufacturer"] = false, ["description"] = false, ["spec_sheet"] = false,
+            ["tags"] = false, ["weight_unit"] = false, ["dim_unit"] = false,
+            ["volume_unit"] = false,
+            ["weight_net"] = true, ["weight_gross"] = true, ["length"] = true,
+            ["width"] = true, ["height"] = true, ["volume"] = true,
+            ["warranty_months"] = true
+        };
+
+    /// <summary>Validates specification rows; returns an error code or null.</summary>
+    public static string? ValidateAttrs(IReadOnlyList<MatAttrRow> attrs)
+    {
+        var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var a in attrs)
+        {
+            if (string.IsNullOrWhiteSpace(a.Key)) return "KeyRequired";
+            if (!seen.Add(a.Key.Trim())) return "DuplicateKey:" + a.Key.Trim();
+            var type = string.IsNullOrWhiteSpace(a.ValueType) ? "Text" : a.ValueType.Trim();
+            if (type is not ("Text" or "Number" or "Integer" or "Bool" or "Date" or "List"))
+                return "BadType:" + a.Key.Trim();
+            var value = (a.Value ?? "").Trim();
+            if (a.IsRequired && value.Length == 0) return "ValueRequired:" + a.Key.Trim();
+            if (value.Length == 0) continue;
+            var ok = type switch
+            {
+                "Number" => decimal.TryParse(value, NumberStyles.Number, CultureInfo.InvariantCulture, out _),
+                "Integer" => long.TryParse(value, NumberStyles.Integer, CultureInfo.InvariantCulture, out _),
+                "Bool" => value is "1" or "0" or "True" or "False" or "true" or "false",
+                "Date" => DateOnly.TryParse(value, CultureInfo.InvariantCulture, DateTimeStyles.None, out _),
+                "List" => (a.AllowedValues ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+                    .Any(v => string.Equals(v, value, StringComparison.OrdinalIgnoreCase)),
+                _ => true
+            };
+            if (!ok) return "BadValue:" + a.Key.Trim();
+        }
+        return null;
+    }
+
+    /// <summary>
+    /// Saves specifications for one or many items in ONE transaction
+    /// (Man 2026-12-25 specs window): standard fields present in
+    /// <paramref name="standard"/> are written to every selected item;
+    /// attribute rows replace the whole set for a single item, and are
+    /// upserted by key for many items (other specs of each item stay).
+    /// </summary>
+    public static void SaveSpecs(
+        IReadOnlyList<long> itemIds,
+        IReadOnlyDictionary<string, string?> standard,
+        IReadOnlyList<MatAttrRow> attrs,
+        bool replaceAttrs)
+    {
+        RequireCardPermission(PermCat.Inventory.ItemUpdate);
+        if (itemIds.Count == 0) throw new InvalidOperationException("No item selected.");
+        if (ValidateAttrs(attrs) is { } error)
+            throw new InvalidOperationException("Invalid specification: " + error);
+        foreach (var key in standard.Keys)
+            if (!SpecStandardColumns.ContainsKey(key))
+                throw new InvalidOperationException("Unknown specification field: " + key);
+        var cs = DatabaseRuntime.GetConnectionString();
+        if (string.IsNullOrWhiteSpace(cs))
+            throw new InvalidOperationException("No connection to the current company database.");
+        EnsureSchema();
+        var company = AppState.CurrentCompanyCode ?? string.Empty;
+        var actor = AppState.CurrentUser?.Username ?? "system";
+        using var connection = Open(cs);
+        using var tx = connection.BeginTransaction();
+        var extended = AttrColumnsExist(connection);
+        foreach (var itemId in itemIds)
+        {
+            if (standard.Count > 0)
+            {
+                using var update = connection.CreateCommand();
+                update.Transaction = tx;
+                var sets = new List<string>();
+                var i = 0;
+                foreach (var (column, raw) in standard)
+                {
+                    var param = "$p" + i++;
+                    sets.Add($"{column}={param}");
+                    if (SpecStandardColumns[column])
+                    {
+                        if (!decimal.TryParse((raw ?? "").Trim(), NumberStyles.Number,
+                                CultureInfo.InvariantCulture, out var number) || number < 0)
+                            throw new InvalidOperationException("Invalid number for " + column);
+                        Add(update, param, column == "warranty_months" ? (object)(int)number : number);
+                    }
+                    else Add(update, param, string.IsNullOrWhiteSpace(raw) ? DBNull.Value : raw.Trim());
+                }
+                sets.Add("updated_by=$actor");
+                sets.Add("updated_at=CURRENT_TIMESTAMP");
+                update.CommandText =
+                    $"UPDATE items SET {string.Join(", ", sets)} WHERE company_id=$company AND item_id=$id";
+                Add(update, "$actor", actor); Add(update, "$company", company); Add(update, "$id", itemId);
+                if (update.ExecuteNonQuery() != 1)
+                    throw new InvalidOperationException("Item no longer exists: " + itemId);
+            }
+            if (replaceAttrs)
+            {
+                using var del = connection.CreateCommand();
+                del.Transaction = tx;
+                del.CommandText = "DELETE FROM item_attributes WHERE company_id=$company AND item_id=$id";
+                Add(del, "$company", company); Add(del, "$id", itemId);
+                del.ExecuteNonQuery();
+            }
+            foreach (var attr in attrs)
+            {
+                if (!replaceAttrs)
+                {
+                    using var del = connection.CreateCommand();
+                    del.Transaction = tx;
+                    del.CommandText = "DELETE FROM item_attributes WHERE company_id=$company AND item_id=$id AND attr_key=$k";
+                    Add(del, "$company", company); Add(del, "$id", itemId); Add(del, "$k", attr.Key.Trim());
+                    del.ExecuteNonQuery();
+                }
+                using var insert = connection.CreateCommand();
+                insert.Transaction = tx;
+                InsertAttr(insert, company, itemId, attr, extended);
+                insert.ExecuteNonQuery();
+            }
+        }
+        tx.Commit();
+    }
+
+    /// <summary>Deletes one specification key from many items (bulk edit).</summary>
+    public static void DeleteSpecKey(IReadOnlyList<long> itemIds, string key)
+    {
+        RequireCardPermission(PermCat.Inventory.ItemUpdate);
+        var cs = DatabaseRuntime.GetConnectionString();
+        if (string.IsNullOrWhiteSpace(cs) || itemIds.Count == 0 || string.IsNullOrWhiteSpace(key)) return;
+        EnsureSchema();
+        using var connection = Open(cs);
+        using var tx = connection.BeginTransaction();
+        foreach (var itemId in itemIds)
+        {
+            using var del = connection.CreateCommand();
+            del.Transaction = tx;
+            del.CommandText = "DELETE FROM item_attributes WHERE company_id=$company AND item_id=$id AND attr_key=$k";
+            Add(del, "$company", AppState.CurrentCompanyCode ?? string.Empty);
+            Add(del, "$id", itemId); Add(del, "$k", key.Trim());
+            del.ExecuteNonQuery();
+        }
+        tx.Commit();
+    }
+
     private static void LoadChildren(DbConnection connection, MatRec rec)
     {
         using (var cmd = connection.CreateCommand())
         {
-            cmd.CommandText = "SELECT attr_id, attr_key, attr_value, attr_group, sort_order FROM item_attributes WHERE company_id=$company AND item_id=$id ORDER BY sort_order, attr_key";
+            cmd.CommandText = AttrColumnsExist(connection)
+                ? "SELECT attr_id, attr_key, attr_value, attr_group, sort_order, attr_unit, attr_type, is_required, allowed_values FROM item_attributes WHERE company_id=$company AND item_id=$id ORDER BY sort_order, attr_key"
+                : "SELECT attr_id, attr_key, attr_value, attr_group, sort_order FROM item_attributes WHERE company_id=$company AND item_id=$id ORDER BY sort_order, attr_key";
             Add(cmd, "$company", AppState.CurrentCompanyCode ?? string.Empty); Add(cmd, "$id", rec.Id);
             using var rd = cmd.ExecuteReader();
-            while (rd.Read()) rec.Attributes.Add(new MatAttrRow { Id = Convert.ToInt64(rd.GetValue(0), CultureInfo.InvariantCulture), Key = rd.GetValue(1)?.ToString() ?? "", Value = rd.GetValue(2)?.ToString() ?? "", Group = rd.GetValue(3)?.ToString() ?? "", SortOrder = rd.IsDBNull(4) ? 0 : Convert.ToInt32(rd.GetValue(4), CultureInfo.InvariantCulture) });
+            while (rd.Read()) rec.Attributes.Add(MapAttr(rd));
         }
         using (var cmd = connection.CreateCommand())
         {
@@ -2419,8 +2659,7 @@ internal static class MatRepo
         foreach (var a in rec.Attributes)
         {
             using var cmd = connection.CreateCommand(); cmd.Transaction = tx;
-            cmd.CommandText = "INSERT INTO item_attributes (company_id, item_id, attr_key, attr_value, attr_group, sort_order) VALUES ($company,$id,$k,$v,$g,$s)";
-            Add(cmd, "$company", AppState.CurrentCompanyCode ?? string.Empty); Add(cmd, "$id", rec.Id); Add(cmd, "$k", a.Key); Add(cmd, "$v", a.Value); Add(cmd, "$g", a.Group); Add(cmd, "$s", a.SortOrder);
+            InsertAttr(cmd, AppState.CurrentCompanyCode ?? string.Empty, rec.Id, a, AttrColumnsExist(connection));
             cmd.ExecuteNonQuery();
         }
         foreach (var b in rec.ExtraBarcodes)

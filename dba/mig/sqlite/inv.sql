@@ -1222,3 +1222,12 @@ ALTER TABLE items ADD COLUMN image_mime TEXT;
 ALTER TABLE item_groups ADD COLUMN image_data BLOB;
 -- @if-column-missing item_groups.image_mime
 ALTER TABLE item_groups ADD COLUMN image_mime TEXT;
+-- @shoutech-migration 206_item_spec_fields.sql F94FD70561DB65CF40CA9ECA02D8254073020F7AD4034B728F2FE61D39D9F570 4A6E08681D8CE6CBB45B6B86BDFB935969F64681624DCF8E2140659E4E4BCCB3 4A6E08681D8CE6CBB45B6B86BDFB935969F64681624DCF8E2140659E4E4BCCB3 4A6E08681D8CE6CBB45B6B86BDFB935969F64681624DCF8E2140659E4E4BCCB3
+-- 206 - Man 2026-12-25: item specification fields carry unit, value
+-- type, required flag and allowed values (specs window bulk edit).
+-- @if-column-missing item_attributes.attr_unit
+ALTER TABLE item_attributes ADD COLUMN attr_unit TEXT NOT NULL DEFAULT '';
+-- @if-column-missing item_attributes.attr_type
+ALTER TABLE item_attributes ADD COLUMN attr_type TEXT NOT NULL DEFAULT 'Text';
+-- @if-column-missing item_attributes.is_required
+ALTER TABLE item_attributes ADD 

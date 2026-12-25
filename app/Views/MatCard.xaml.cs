@@ -771,6 +771,13 @@ public partial class MatCard : BaseWin, IInfoContextProvider
             DgAttributes.Columns[0].Header = L("MatCard.AttrGroup", "Group");
             DgAttributes.Columns[1].Header = L("MatCard.AttrKey",   "Key");
             DgAttributes.Columns[2].Header = L("MatCard.AttrValue", "Value");
+            if (DgAttributes.Columns.Count >= 7)
+            {
+                DgAttributes.Columns[3].Header = L("Specs.Unit", "Unit");
+                DgAttributes.Columns[4].Header = L("Specs.Type", "Type");
+                DgAttributes.Columns[5].Header = L("Specs.Required", "Required");
+                DgAttributes.Columns[6].Header = L("Specs.Allowed", "Allowed values");
+            }
         }
 
         RefreshComboDisplays();
