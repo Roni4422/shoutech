@@ -488,6 +488,29 @@ namespace Kern.Tests
                 Assert.Contains(field, bar);
         }
 
+        [Fact]
+        public void DesignLists_MapThroughLongRowDb1005()
+        {
+            // DB-1005: SQLite INTEGER arrives as Int64, so Dapper
+            // cannot build the (int, string, bool) list records
+            // directly; both design lists map via a long row.
+            var root = FindRepoRoot();
+            var label = File.ReadAllText(Path.Combine(root,
+                "app", "Rptng", "LabelDesign.cs"));
+            var doc = File.ReadAllText(Path.Combine(root,
+                "app", "DocDesign.cs"));
+            Assert.DoesNotContain("QueryAsync<LabelDesignListItem>", label);
+            Assert.DoesNotContain("QueryAsync<DocDesignListItem>", doc);
+            foreach (var text in new[] { label, doc })
+            {
+                Assert.Contains("QueryAsync<ListRow>", text);
+                Assert.Contains("public long DesignID { get; set; }", text);
+                Assert.Contains("public long IsDefault { get; set; }", text);
+                Assert.Contains("checked((int)r.DesignID)", text);
+                Assert.Contains("r.IsDefault != 0", text);
+            }
+        }
+
         private static string FindRepoRoot()
         {
             var dir = new DirectoryInfo(AppContext.BaseDirectory);
