@@ -278,18 +278,6 @@
                 </ribbon:RibbonTab>
 
                 <ribbon:RibbonTab x:Name="TabInvoices" Header="Invoices">
-                    <ribbon:RibbonGroup loc:LocProps.Key="RibbonGroups.InvoicesInvoices" Header="Invoices">
-                        <ribbon:RibbonButton loc:LocProps.Key="Invoices.Transfer" Label="Transfer" Click="OnRibbonButtonClick"/>
-                        <ribbon:RibbonButton loc:LocProps.Key="Invoices.OpeningStock" Label="Opening stock invoice" Click="OnRibbonButtonClick"/>
-                        <ribbon:RibbonButton loc:LocProps.Key="Invoices.ItemEntry" Label="Item in invoice" Click="OnRibbonButtonClick"/>
-                        <ribbon:RibbonButton loc:LocProps.Key="Invoices.ItemExit" Label="Item out invoice" Click="OnRibbonButtonClick"/>
-                    </ribbon:RibbonGroup>
-                    <ribbon:RibbonGroup loc:LocProps.Key="RibbonGroups.InvoicesPurchasing" Header="Purchasing">
-                        <ribbon:RibbonButton loc:LocProps.Key="Invoices.PurchaseInvoice" Label="Purchase invoice" Click="OnRibbonButtonClick"/>
-                        <ribbon:RibbonButton loc:LocProps.Key="Invoices.PurchaseReturn" Label="Purchase return invoice" Click="OnRibbonButtonClick"/>
-                        <ribbon:RibbonButton loc:LocProps.Key="Purchasing.ReturnGoodsReceipt" Label="Return goods receipt" Click="OnRibbonButtonClick"/>
-                        <ribbon:RibbonButton loc:LocProps.Key="Purchasing.MatchPolicy" Label="Three-way match policy" Click="OnRibbonButtonClick"/>
-                    </ribbon:RibbonGroup>
                     <ribbon:RibbonGroup loc:LocProps.Key="RibbonGroups.InvoicesSales" Header="Sales">
                         <ribbon:RibbonButton loc:LocProps.Key="Invoices.SalesInvoice" Label="Sales invoice" Click="OnRibbonButtonClick"/>
                         <ribbon:RibbonButton loc:LocProps.Key="Invoices.SalesReturn" Label="Sales return invoice" Click="OnRibbonButtonClick"/>
@@ -297,6 +285,18 @@
                         <ribbon:RibbonButton loc:LocProps.Key="Invoices.Warranty" Label="Warranties" Click="OnRibbonButtonClick"/>
                         <ribbon:RibbonButton loc:LocProps.Key="Invoices.InventoryCount" Label="Inventory count invoice" Click="OnRibbonButtonClick"/>
                         <ribbon:RibbonButton loc:LocProps.Key="Invoices.PrintBarcode" Label="Print Barcode" Click="OnRibbonButtonClick"/>
+                    </ribbon:RibbonGroup>
+                    <ribbon:RibbonGroup loc:LocProps.Key="RibbonGroups.InvoicesPurchasing" Header="Purchasing">
+                        <ribbon:RibbonButton loc:LocProps.Key="Invoices.PurchaseInvoice" Label="Purchase invoice" Click="OnRibbonButtonClick"/>
+                        <ribbon:RibbonButton loc:LocProps.Key="Invoices.PurchaseReturn" Label="Purchase return invoice" Click="OnRibbonButtonClick"/>
+                        <ribbon:RibbonButton loc:LocProps.Key="Purchasing.ReturnGoodsReceipt" Label="Return goods receipt" Click="OnRibbonButtonClick"/>
+                        <ribbon:RibbonButton loc:LocProps.Key="Purchasing.MatchPolicy" Label="Three-way match policy" Click="OnRibbonButtonClick"/>
+                    </ribbon:RibbonGroup>
+                    <ribbon:RibbonGroup loc:LocProps.Key="RibbonGroups.InvoicesService" Header="Service invoices">
+                        <ribbon:RibbonButton loc:LocProps.Key="Invoices.Transfer" Label="Transfer" Click="OnRibbonButtonClick"/>
+                        <ribbon:RibbonButton loc:LocProps.Key="Invoices.OpeningStock" Label="Opening stock invoice" Click="OnRibbonButtonClick"/>
+                        <ribbon:RibbonButton loc:LocProps.Key="Invoices.ItemEntry" Label="Item in invoice" Click="OnRibbonButtonClick"/>
+                        <ribbon:RibbonButton loc:LocProps.Key="Invoices.ItemExit" Label="Item out invoice" Click="OnRibbonButtonClick"/>
                     </ribbon:RibbonGroup>
                     <ribbon:RibbonGroup loc:LocProps.Key="RibbonGroups.InvoicesGeneral" Header="General">
                         <ribbon:RibbonButton loc:LocProps.Key="Invoices.DefineInvoices" Label="Define invoices" Click="OnRibbonButtonClick"/>
