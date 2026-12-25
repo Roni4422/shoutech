@@ -156,6 +156,14 @@ public sealed class WhWinT
         var repo = Read("app", "SvcApp", "Inventory.cs");
         Assert.Contains("public static List<SerialRec> LoadSerials()", repo);
         Assert.Contains("public static bool RenameSerial(long serialId, string newSerialNo)", repo);
+        // SYS-0002 family (Man 2026-12-25): SerWin handlers never
+        // reach the dispatcher unhandled, and row selection is
+        // SelectionUnit-safe (Cell grids select the cell).
+        Assert.Contains("SelectRowItem", ser);
+        Assert.Contains("ClearRowSelection", ser);
+        Assert.Contains("DataGridSelectionUnit.Cell", ser);
+        Assert.DoesNotContain("DgResults.SelectedIndex =", ser);
+        Assert.Contains("catch (Exception ex) { LogError(nameof(TxtSearch_TextChanged), ex); }", ser);
     }
 
     [Fact]
