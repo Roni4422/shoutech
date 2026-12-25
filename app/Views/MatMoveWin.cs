@@ -355,7 +355,7 @@ public sealed class MatCompareWin : RptBase
             new MatMoveWin(code).Show();
     }
 
-    private async Task<string?> ResolveCodeAsync(string? value, CancellationToken ct)
+    private static async Task<string?> ResolveCodeAsync(string? value, CancellationToken ct)
     {
         if (string.IsNullOrWhiteSpace(value))
             return null;
@@ -368,7 +368,7 @@ public sealed class MatCompareWin : RptBase
         var found = await RptQuery.ItemSearchAsync(text, null, null, ct);
         var exact = found.FirstOrDefault(r => string.Equals(
             r.GetValueOrDefault("Code")?.ToString(), text, StringComparison.OrdinalIgnoreCase));
-        return (exact ?? found.FirstOrDefault())?.GetValueOrDefault("Code")?.ToString() ?? text;
+        return (exact ?? (found.Count > 0 ? found[0] : null))?.GetValueOrDefault("Code")?.ToString() ?? text;
     }
 
     protected override async Task<RptData> LoadDataAsync(RptFltValues filters, CancellationToken ct)
