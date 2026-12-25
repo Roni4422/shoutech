@@ -256,7 +256,7 @@ public sealed class DefinitionService
     /// always sums exactly to the financed amount. Due dates advance monthly
     /// from the start date.
     /// </summary>
-    public static IReadOnlyList<InstallmentScheduleRow> BuildSchedule(decimal totalAmount, decimal downPayment, int installmentCount, DateOnly startDate)
+    public static IReadOnlyList<InstallmentScheduleRow> BuildSchedule(decimal totalAmount, decimal downPayment, int installmentCount, DateOnly startDate, string? frequency = null)
     {
         if (totalAmount <= 0)
             throw new InvalidOperationException("Installment total must be positive.");
@@ -276,7 +276,7 @@ public sealed class DefinitionService
             {
                 Id = Guid.NewGuid().ToString(),
                 Seq = i + 1,
-                DueDate = startDate.AddMonths(i),
+                DueDate = InstallmentFrequencies.Advance(startDate, frequency, i),
                 Amount = amount,
                 PaidAmount = 0m,
                 Status = ScheduleStatuses.Due
@@ -292,7 +292,16 @@ public sealed class DefinitionService
         ArgumentNullException.ThrowIfNull(plan);
         if (string.IsNullOrWhiteSpace(plan.PartyCode))
             throw new InvalidOperationException("Party code is required for an installment plan.");
-        var schedule = BuildSchedule(plan.TotalAmount, plan.DownPayment, plan.InstallmentCount, plan.StartDate);
+        if (!InstallmentPartyTypes.All.Contains(plan.PartyType))
+            plan.PartyType = InstallmentPartyTypes.Customer;
+        if (!InstallmentFrequencies.All.Contains(plan.Frequency))
+            plan.Frequency = InstallmentFrequencies.Monthly;
+        if (plan.AlertDaysBefore is < 0 or > 365)
+            throw new InvalidOperationException("Alert lead must be between 0 (same day) and 365 days.");
+        if ((plan.PartyType is InstallmentPartyTypes.Employee or InstallmentPartyTypes.Account)
+            && string.IsNullOrWhiteSpace(plan.AccountCode))
+            throw new InvalidOperationException("A GL account is required for an employee-advance or account installment plan.");
+        var schedule = BuildSchedule(plan.TotalAmount, plan.DownPayment, plan.InstallmentCount, plan.StartDate, plan.Frequency);
         plan.PartyCode = plan.PartyCode.Trim();
         if (string.IsNullOrWhiteSpace(plan.Id))
             plan.Id = Guid.NewGuid().ToString();
@@ -352,6 +361,22 @@ public sealed class DefinitionService
             throw new InvalidOperationException("A reason is required to reverse an installment collection.");
         return _repository.ReverseInstallmentCollectionAsync(companyId, collectionId, reversalDate, reason.Trim(), actor, cancellationToken);
     }
+
+    /// <summary>Due-installment alerts for today: every active plan
+    /// row whose alert day (due date minus the user-entered lead:
+    /// same day, 1, 2, a week...) has arrived and that still owes
+    /// money, not already alerted today.</summary>
+    public Task<IReadOnlyList<InstallmentDueAlert>> ListInstallmentDueAlertsAsync(string companyId, DateOnly today, CancellationToken cancellationToken = default)
+        => _repository.ListInstallmentDueAlertsAsync(RequireCompany(companyId), today, cancellationToken);
+
+    public Task MarkInstallmentAlertsShownAsync(string companyId, IReadOnlyList<string> scheduleIds, DateOnly today, CancellationToken cancellationToken = default)
+        => _repository.MarkInstallmentAlertsShownAsync(RequireCompany(companyId), scheduleIds, today, cancellationToken);
+
+    /// <summary>Account-name search for the plan header: typing part
+    /// of a customer / supplier / employee / account name resolves
+    /// it (multi-part, any order).</summary>
+    public Task<IReadOnlyList<InstallmentPartyMatch>> SearchInstallmentPartiesAsync(string companyId, string partyType, string text, CancellationToken cancellationToken = default)
+        => _repository.SearchInstallmentPartiesAsync(RequireCompany(companyId), partyType, text?.Trim() ?? string.Empty, cancellationToken);
 
     // ----------------------------------------------------------------- loyalty
 

@@ -373,11 +373,55 @@ public static class ScheduleStatuses
     public static readonly IReadOnlyList<string> All = new[] { Due, Partial, Paid };
 }
 
+/// <summary>Whose amount is being installmented (Man 2026-12-25):
+/// a customer, a supplier, an employee who took a large advance, or
+/// any chart account. The type drives the collection posting
+/// direction and the party-ledger kind.</summary>
+public static class InstallmentPartyTypes
+{
+    public const string Customer = "Customer";
+    public const string Supplier = "Supplier";
+    public const string Employee = "Employee";
+    public const string Account = "Account";
+    public static readonly IReadOnlyList<string> All = new[] { Customer, Supplier, Employee, Account };
+
+    /// <summary>Money direction of a schedule payment: customers and
+    /// employee advances are collected in; suppliers are paid out;
+    /// a plain account defaults to collected in.</summary>
+    public static bool CollectsIn(string? partyType) =>
+        !string.Equals(partyType, Supplier, StringComparison.OrdinalIgnoreCase);
+}
+
+public static class InstallmentFrequencies
+{
+    public const string Weekly = "Weekly";
+    public const string Monthly = "Monthly";
+    public const string Quarterly = "Quarterly";
+    public static readonly IReadOnlyList<string> All = new[] { Weekly, Monthly, Quarterly };
+
+    public static DateOnly Advance(DateOnly date, string? frequency, int steps) =>
+        string.Equals(frequency, Weekly, StringComparison.OrdinalIgnoreCase) ? date.AddDays(7 * steps)
+        : string.Equals(frequency, Quarterly, StringComparison.OrdinalIgnoreCase) ? date.AddMonths(3 * steps)
+        : date.AddMonths(steps);
+}
+
 /// <summary>An installment plan header; its schedule rows sum to TotalAmount - DownPayment.</summary>
 public sealed class InstallmentPlan
 {
     public string Id { get; set; } = string.Empty;
     public string PartyCode { get; set; } = string.Empty;
+    /// <summary>Customer / Supplier / Employee / Account (migration 211).</summary>
+    public string PartyType { get; set; } = InstallmentPartyTypes.Customer;
+    /// <summary>Account name snapshot shown in alerts (migration 211).</summary>
+    public string? PartyName { get; set; }
+    /// <summary>GL contra account for Employee/Account plans and an
+    /// optional override for parties (migration 211).</summary>
+    public string? AccountCode { get; set; }
+    public string? CurrencyCode { get; set; }
+    public string Frequency { get; set; } = InstallmentFrequencies.Monthly;
+    /// <summary>Alert lead: warn this many days before the due date
+    /// (0 = same day, 1, 2, 7 = a week; Man 2026-12-25).</summary>
+    public int AlertDaysBefore { get; set; } = 1;
     public string? DocRef { get; set; }
     public decimal TotalAmount { get; set; }
     public decimal DownPayment { get; set; }
@@ -387,7 +431,19 @@ public sealed class InstallmentPlan
     public string? Notes { get; set; }
     public decimal PaidTotal { get; set; }
     public decimal Remaining => TotalAmount - DownPayment - PaidTotal;
+    public string DisplayName => string.IsNullOrWhiteSpace(PartyName) ? PartyCode : PartyName!;
 }
+
+/// <summary>One due-installment alert: the account, the amount still
+/// owed on the row and its due date (Man 2026-12-25).</summary>
+public sealed record InstallmentDueAlert(
+    string PlanId, string ScheduleId, string PartyType, string PartyCode,
+    string PartyName, int Seq, DateOnly DueDate, decimal Remaining,
+    string? CurrencyCode, int AlertDaysBefore, bool Overdue);
+
+/// <summary>A party/account resolved from a typed name fragment.</summary>
+public sealed record InstallmentPartyMatch(
+    string PartyType, string PartyCode, string PartyName, string? AccountCode);
 
 public sealed class InstallmentScheduleRow
 {
@@ -399,7 +455,15 @@ public sealed class InstallmentScheduleRow
     public decimal PaidAmount { get; set; }
     public DateOnly? PaidDate { get; set; }
     public string Status { get; set; } = ScheduleStatuses.Due;
+    /// <summary>Last day the due alert was shown, so it never
+    /// repeats within the same day (migration 211).</summary>
+    public DateOnly? LastAlertDate { get; set; }
     public decimal Remaining => Amount - PaidAmount;
+    public bool IsOverdue(DateOnly today) => Remaining > 0 && DueDate < today;
+    /// <summary>Grid status: an unpaid row past its due date reads
+    /// Overdue instead of Due (display only, never persisted).</summary>
+    public string DisplayStatus =>
+        IsOverdue(DateOnly.FromDateTime(DateTime.Today)) ? "Overdue" : Status;
 }
 
 /// <summary>One installment collection (migration 196): the money
@@ -429,7 +493,7 @@ public sealed record InstallmentCollectionResult(
     string CollectionId,
     Guid JournalEntryId,
     string JournalDocumentNumber,
-    long PartyLedgerId,
+    long? PartyLedgerId,
     decimal AllocatedAmount);
 
 public sealed class LoyaltyAccount

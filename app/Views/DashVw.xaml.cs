@@ -34,6 +34,8 @@ namespace ShouTech.App.Views.Modules
         private readonly FlipDigit[] _digits = new FlipDigit[4];
         private TextBlock? _ampm;
         private string? _taxNoticeText;
+        private readonly List<string> _installmentAlertLines = new();
+        private bool _installmentAlertsChecked;
 
         public DashVw()
         {
@@ -76,6 +78,7 @@ namespace ShouTech.App.Views.Modules
             RefreshClock();
             _clockTimer.Start();
             _ = RefreshTaxNoticeAsync();
+            _ = RefreshInstallmentAlertsAsync();
         }
 
         private void OnUnloaded(object sender, RoutedEventArgs e)
@@ -216,6 +219,10 @@ namespace ShouTech.App.Views.Modules
                 }
             }
 
+            foreach (var line in _installmentAlertLines)
+                facts.Insert(0, new DailyFact("!",
+                    Loc.Get("Installments.DueAlertTitle", "Installment due alert"),
+                    line));
             if (!string.IsNullOrWhiteSpace(_taxNoticeText))
                 facts.Insert(0, new DailyFact("!",
                     Loc.Get("MainDashboard.TaxLawNoticeTitle", "Tax law"),
@@ -248,6 +255,57 @@ namespace ShouTech.App.Views.Modules
             catch (Exception ex)
             {
                 AppHost.Errors.Report(ErrorCodes.NonFatalInternalFailure, ex, "DashVw.RefreshTaxNotice");
+            }
+        }
+
+        // Installment due alerts (Man 2026-12-25): when an
+        // installment's alert day arrives (the lead the user entered
+        // on the plan: same day, 1, 2, a week...), a warning window
+        // names each account, its installment amount and due date,
+        // and the same lines appear in the day information. Rows are
+        // stamped alerted today so it never repeats the same day.
+        private async System.Threading.Tasks.Task RefreshInstallmentAlertsAsync()
+        {
+            if (_installmentAlertsChecked)
+                return;
+            _installmentAlertsChecked = true;
+            try
+            {
+                var service = AppHost.Definitions;
+                var company = AppState.CurrentCompanyCode;
+                if (service is null || string.IsNullOrWhiteSpace(company))
+                    return;
+                var today = DateOnly.FromDateTime(DateTime.Today);
+                var alerts = await service.ListInstallmentDueAlertsAsync(company, today)
+                    .ConfigureAwait(true);
+                if (alerts.Count == 0)
+                    return;
+                _installmentAlertLines.Clear();
+                foreach (var alert in alerts)
+                {
+                    var amount = alert.Remaining.ToString("N2", System.Globalization.CultureInfo.CurrentCulture)
+                        + (string.IsNullOrWhiteSpace(alert.CurrencyCode) ? string.Empty : " " + alert.CurrencyCode);
+                    var key = string.Equals(alert.PartyType, "Employee", StringComparison.OrdinalIgnoreCase)
+                        ? "Installments.DueAlertEmployeeLine"
+                        : "Installments.DueAlertLine";
+                    _installmentAlertLines.Add(string.Format(
+                        System.Globalization.CultureInfo.CurrentCulture,
+                        Loc.Get(key, "Account {0} has an installment of {1} due on {2}."),
+                        alert.PartyName, amount,
+                        alert.DueDate.ToString("yyyy/MM/dd", System.Globalization.CultureInfo.InvariantCulture)));
+                }
+                RefreshDailyFacts();
+                MessageBox.Show(
+                    string.Join(Environment.NewLine, _installmentAlertLines),
+                    Loc.Get("Installments.DueAlertTitle", "Installment due alert"),
+                    MessageBoxButton.OK, MessageBoxImage.Warning);
+                await service.MarkInstallmentAlertsShownAsync(
+                    company, alerts.Select(a => a.ScheduleId).ToList(), today)
+                    .ConfigureAwait(true);
+            }
+            catch (Exception ex)
+            {
+                AppHost.Errors.Report(ErrorCodes.NonFatalInternalFailure, ex, "DashVw.RefreshInstallmentAlerts");
             }
         }
 

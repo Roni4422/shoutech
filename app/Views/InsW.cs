@@ -36,7 +36,13 @@ public sealed class InstallmentsWin : BaseWin
     private readonly DataGrid _scheduleGrid = new();
     private readonly TextBox _filterParty = new();
     private readonly ComboBox _filterStatus = new();
+    private readonly ComboBox _partyType = new();
+    private readonly TextBox _partyName = new();
     private readonly TextBox _party = new();
+    private readonly TextBox _accountCode = new();
+    private readonly TextBox _currency = new();
+    private readonly ComboBox _frequency = new();
+    private readonly ComboBox _alertDays = new();
     private readonly TextBox _docRef = new();
     private readonly TextBox _total = new();
     private readonly TextBox _downPayment = new();
@@ -55,7 +61,7 @@ public sealed class InstallmentsWin : BaseWin
     private readonly Button _deleteButton = new();
     private readonly Button _collectButton = new();
     private readonly Button _reverseButton = new();
-    private readonly Button _refreshButton = new();
+    private readonly Button _cancelButton = new();
     private readonly Button _closeButton = new();
 
     private string? _selectedPlanId;
@@ -105,20 +111,20 @@ public sealed class InstallmentsWin : BaseWin
         var bar = new StackPanel { Orientation = Orientation.Horizontal };
         FlowAlign.End(bar);
         StyleButton(_newButton, "Common.New");
-        StyleButton(_createButton, "Installments.CreatePlan");
+        StyleButton(_createButton, "Common.Edit");
         StyleButton(_deleteButton, "Common.Delete");
-        StyleButton(_collectButton, "Installments.Collect");
-        StyleButton(_reverseButton, "Installments.ReverseCollection");
-        StyleButton(_refreshButton, "Common.Refresh");
+        StyleButton(_cancelButton, "Common.Cancel");
         StyleButton(_closeButton, "Common.Close");
+        StyleButton(_collectButton, "Installments.CollectOrPay");
+        StyleButton(_reverseButton, "Installments.ReverseCollection");
         _newButton.Click += (_, _) => ClearEditor();
         _createButton.Click += async (_, _) => await CreateAsync();
         _deleteButton.Click += async (_, _) => await DeleteAsync();
         _collectButton.Click += async (_, _) => await CollectAsync();
         _reverseButton.Click += async (_, _) => await ReverseCollectionAsync();
-        _refreshButton.Click += async (_, _) => await RefreshAsync();
+        _cancelButton.Click += (_, _) => ClearEditor();
         _closeButton.Click += (_, _) => Close();
-        foreach (var b in new[] { _newButton, _createButton, _deleteButton, _collectButton, _reverseButton, _refreshButton, _closeButton })
+        foreach (var b in new[] { _newButton, _createButton, _deleteButton, _cancelButton, _closeButton, _collectButton, _reverseButton })
             bar.Children.Add(b);
         var barBorder = new Border
         {
@@ -166,6 +172,8 @@ public sealed class InstallmentsWin : BaseWin
         DockPanel.SetDock(_plansHeader, Dock.Top);
         listPanel.Children.Add(_plansHeader);
         ConfigureGrid(_grid);
+        _grid.Columns.Add(TextCol("Installments.PartyName", nameof(InstallmentPlan.DisplayName), 150));
+        _grid.Columns.Add(TextCol("Installments.PartyType", nameof(InstallmentPlan.PartyType), 90));
         _grid.Columns.Add(TextCol("Installments.PartyCode", nameof(InstallmentPlan.PartyCode), 110));
         _grid.Columns.Add(TextCol("Installments.DocRef", nameof(InstallmentPlan.DocRef), 110));
         _grid.Columns.Add(TextCol("Installments.Total", nameof(InstallmentPlan.TotalAmount), 110, numeric: true));
@@ -183,13 +191,38 @@ public sealed class InstallmentsWin : BaseWin
         // Editor = a one-pair form grid: side labels, aligned edges
         // down the whole editor (Phenix rule).
         var editor = CreateFormGrid(1);
-        AddFormField(_labels, editor, 0, 0, "Installments.PartyCode", _party);
-        AddFormField(_labels, editor, 1, 0, "Installments.DocRef", _docRef);
-        AddFormField(_labels, editor, 2, 0, "Installments.Total", _total);
-        AddFormField(_labels, editor, 3, 0, "Installments.DownPayment", _downPayment);
-        AddFormField(_labels, editor, 4, 0, "Installments.Count", _count);
-        AddFormField(_labels, editor, 5, 0, "Installments.StartDate", _startDate);
-        AddFormField(_labels, editor, 6, 0, "Installments.Notes", _notes);
+        // Man 2026-12-25: the account whose amount is installmented
+        // comes first, by name: type (customer / supplier /
+        // employee advance / account), then the account name field
+        // searches itself on Enter and fills the code.
+        _partyType.ItemsSource = InstallmentPartyTypes.All;
+        _partyType.SelectedItem = InstallmentPartyTypes.Customer;
+        _frequency.ItemsSource = InstallmentFrequencies.All;
+        _frequency.SelectedItem = InstallmentFrequencies.Monthly;
+        _alertDays.IsEditable = true;
+        _alertDays.ItemsSource = new[] { "0", "1", "2", "7" };
+        _alertDays.Text = "1";
+        AddFormField(_labels, editor, 0, 0, "Installments.PartyType", _partyType);
+        AddFormField(_labels, editor, 1, 0, "Installments.PartyName", _partyName);
+        AddFormField(_labels, editor, 2, 0, "Installments.PartyCode", _party);
+        AddFormField(_labels, editor, 3, 0, "Installments.AccountCode", _accountCode);
+        AddFormField(_labels, editor, 4, 0, "Installments.DocRef", _docRef);
+        AddFormField(_labels, editor, 5, 0, "Installments.Total", _total);
+        AddFormField(_labels, editor, 6, 0, "Installments.DownPayment", _downPayment);
+        AddFormField(_labels, editor, 7, 0, "Installments.Count", _count);
+        AddFormField(_labels, editor, 8, 0, "Installments.Frequency", _frequency);
+        AddFormField(_labels, editor, 9, 0, "Installments.StartDate", _startDate);
+        AddFormField(_labels, editor, 10, 0, "Installments.Currency", _currency);
+        AddFormField(_labels, editor, 11, 0, "Installments.AlertDaysBefore", _alertDays);
+        AddFormField(_labels, editor, 12, 0, "Installments.Notes", _notes);
+        _partyName.PreviewKeyDown += async (_, e) =>
+        {
+            if (e.Key is Key.Enter or Key.Return)
+            {
+                e.Handled = true;
+                await ResolvePartyNameAsync();
+            }
+        };
         _startDate.SelectedDate = DateTime.Today;
         var editorScroll = new ScrollViewer { Content = editor, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
         Grid.SetRow(editorScroll, 0);
@@ -211,7 +244,7 @@ public sealed class InstallmentsWin : BaseWin
         _scheduleGrid.Columns.Add(TextCol("Installments.Amount", nameof(InstallmentScheduleRow.Amount), 110, numeric: true));
         _scheduleGrid.Columns.Add(TextCol("Installments.PaidAmount", nameof(InstallmentScheduleRow.PaidAmount), 110, numeric: true));
         _scheduleGrid.Columns.Add(TextCol("Installments.PaidDate", nameof(InstallmentScheduleRow.PaidDate), 100, center: true));
-        _scheduleGrid.Columns.Add(TextCol("Installments.Status", nameof(InstallmentScheduleRow.Status), 90));
+        _scheduleGrid.Columns.Add(TextCol("Installments.Status", nameof(InstallmentScheduleRow.DisplayStatus), 90));
         _scheduleGrid.Columns.Add(TextCol("Installments.Remaining", nameof(InstallmentScheduleRow.Remaining), 110, numeric: true));
         _scheduleGrid.SelectionChanged += (_, _) => OnScheduleSelected();
         var scheduleHost = new DockPanel { Margin = new Thickness(0, 0, 12, 0) };
@@ -246,7 +279,7 @@ public sealed class InstallmentsWin : BaseWin
             label.Text = T(key);
         foreach (var (column, key) in _headers)
             column.Header = T(key);
-        foreach (var b in new[] { _searchButton, _newButton, _createButton, _deleteButton, _collectButton, _reverseButton, _refreshButton, _closeButton })
+        foreach (var b in new[] { _searchButton, _newButton, _createButton, _deleteButton, _cancelButton, _closeButton, _collectButton, _reverseButton })
             if (b.Tag is string key)
                 b.Content = T(key);
         UpdateStatusBar();
@@ -307,7 +340,13 @@ public sealed class InstallmentsWin : BaseWin
         if (_grid.SelectedItem is not InstallmentPlan plan)
             return;
         _selectedPlanId = plan.Id;
+        _partyType.SelectedItem = plan.PartyType;
+        _partyName.Text = plan.PartyName ?? string.Empty;
         _party.Text = plan.PartyCode;
+        _accountCode.Text = plan.AccountCode ?? string.Empty;
+        _currency.Text = plan.CurrencyCode ?? string.Empty;
+        _frequency.SelectedItem = plan.Frequency;
+        _alertDays.Text = plan.AlertDaysBefore.ToString(CultureInfo.InvariantCulture);
         _docRef.Text = plan.DocRef ?? string.Empty;
         _total.Text = plan.TotalAmount.ToString("0.##", CultureInfo.CurrentCulture);
         _downPayment.Text = plan.DownPayment.ToString("0.##", CultureInfo.CurrentCulture);
@@ -345,6 +384,28 @@ public sealed class InstallmentsWin : BaseWin
         _collectAmount.Text = row.Remaining.ToString("0.##", CultureInfo.CurrentCulture);
     }
 
+    /// <summary>Account-name self-search: typing part of the name
+    /// and Enter resolves the account (multi-part, any order) and
+    /// fills code, name and GL account.</summary>
+    private async Task ResolvePartyNameAsync()
+    {
+        if (_service is null || string.IsNullOrWhiteSpace(_partyName.Text))
+            return;
+        var type = _partyType.SelectedItem as string ?? InstallmentPartyTypes.Customer;
+        var matches = await _service.SearchInstallmentPartiesAsync(CurrentCompanyCode, type, _partyName.Text.Trim());
+        if (matches.Count == 0)
+        {
+            MessageBox.Show(this, T("Installments.PartyNotFound"), Title, MessageBoxButton.OK, MessageBoxImage.Warning);
+            return;
+        }
+        var match = matches[0];
+        _party.Text = match.PartyCode;
+        _partyName.Text = match.PartyName;
+        if (!string.IsNullOrWhiteSpace(match.AccountCode))
+            _accountCode.Text = match.AccountCode;
+        _total.Focus();
+    }
+
     private async Task CreateAsync()
     {
         try
@@ -353,9 +414,17 @@ public sealed class InstallmentsWin : BaseWin
                 throw new InvalidOperationException(T("Installments.ServiceUnavailable"));
             if (!AppHost.Permissions.Has(PermCat.Vouchers.InstallmentManage))
                 throw new InvalidOperationException(T("Installments.PermissionDenied"));
+            if (string.IsNullOrWhiteSpace(_party.Text) && !string.IsNullOrWhiteSpace(_partyName.Text))
+                await ResolvePartyNameAsync();
             var plan = new InstallmentPlan
             {
+                PartyType = _partyType.SelectedItem as string ?? InstallmentPartyTypes.Customer,
+                PartyName = NullIfBlank(_partyName.Text),
                 PartyCode = _party.Text.Trim(),
+                AccountCode = NullIfBlank(_accountCode.Text),
+                CurrencyCode = NullIfBlank(_currency.Text)?.ToUpperInvariant(),
+                Frequency = _frequency.SelectedItem as string ?? InstallmentFrequencies.Monthly,
+                AlertDaysBefore = ParseInt(_alertDays.Text),
                 DocRef = NullIfBlank(_docRef.Text),
                 TotalAmount = ParseDecimal(_total.Text, "Installments.Total"),
                 DownPayment = ParseDecimal(_downPayment.Text, "Installments.DownPayment"),
@@ -461,7 +530,13 @@ public sealed class InstallmentsWin : BaseWin
         _selectedPlanId = null;
         _selectedScheduleId = null;
         _grid.SelectedItem = null;
+        _partyType.SelectedItem = InstallmentPartyTypes.Customer;
+        _partyName.Clear();
         _party.Clear();
+        _accountCode.Clear();
+        _currency.Clear();
+        _frequency.SelectedItem = InstallmentFrequencies.Monthly;
+        _alertDays.Text = "1";
         _docRef.Clear();
         _total.Clear();
         _downPayment.Clear();

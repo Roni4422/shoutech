@@ -143,6 +143,20 @@ public interface IDefinitionRepository
     /// </summary>
     Task ReverseInstallmentCollectionAsync(string companyId, string collectionId, DateOnly reversalDate, string reason, string actor, CancellationToken cancellationToken = default);
 
+    /// <summary>Installments whose alert day has arrived (due date
+    /// minus the plan's alert lead) and that still owe money,
+    /// excluding rows already alerted today (Man 2026-12-25).</summary>
+    Task<IReadOnlyList<InstallmentDueAlert>> ListInstallmentDueAlertsAsync(string companyId, DateOnly today, CancellationToken cancellationToken = default);
+
+    /// <summary>Stamps the given schedule rows as alerted today so
+    /// the due alert never repeats within the same day.</summary>
+    Task MarkInstallmentAlertsShownAsync(string companyId, IReadOnlyList<string> scheduleIds, DateOnly today, CancellationToken cancellationToken = default);
+
+    /// <summary>Resolves a typed account-name fragment (multi-part,
+    /// any order) to a customer, supplier, employee or chart
+    /// account for the installment plan header.</summary>
+    Task<IReadOnlyList<InstallmentPartyMatch>> SearchInstallmentPartiesAsync(string companyId, string partyType, string text, CancellationToken cancellationToken = default);
+
     // ----------------------------------------------------------------- loyalty
     Task<IReadOnlyList<LoyaltyAccount>> ListLoyaltyAccountsAsync(string companyId, CancellationToken cancellationToken = default);
     Task<IReadOnlyList<LoyaltyEntry>> ListLoyaltyEntriesAsync(string companyId, string accountId, CancellationToken cancellationToken = default);

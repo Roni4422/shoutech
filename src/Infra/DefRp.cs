@@ -591,11 +591,17 @@ public sealed class DefinitionRepository : IDefinitionRepository
         try
         {
             await using (var insert = CreateCommand(connection, transaction,
-                "INSERT INTO installments (id, company_id, party_code, doc_ref, total_amount, down_payment, installment_count, start_date, status, notes, created_by) VALUES (@id, @company, @party, @ref, @total, @down, @count, @start, @status, @notes, @actor)"))
+                "INSERT INTO installments (id, company_id, party_code, party_type, party_name, account_code, currency_code, frequency, alert_days_before, doc_ref, total_amount, down_payment, installment_count, start_date, status, notes, created_by) VALUES (@id, @company, @party, @ptype, @pname, @account, @currency, @frequency, @alertDays, @ref, @total, @down, @count, @start, @status, @notes, @actor)"))
             {
                 Add(insert, "@id", plan.Id);
                 Add(insert, "@company", companyId.Trim());
                 Add(insert, "@party", plan.PartyCode.Trim());
+                Add(insert, "@ptype", string.IsNullOrWhiteSpace(plan.PartyType) ? InstallmentPartyTypes.Customer : plan.PartyType.Trim());
+                Add(insert, "@pname", (object?)NullIfBlank(plan.PartyName) ?? DBNull.Value);
+                Add(insert, "@account", (object?)NullIfBlank(plan.AccountCode) ?? DBNull.Value);
+                Add(insert, "@currency", (object?)NullIfBlank(plan.CurrencyCode) ?? DBNull.Value);
+                Add(insert, "@frequency", string.IsNullOrWhiteSpace(plan.Frequency) ? InstallmentFrequencies.Monthly : plan.Frequency.Trim());
+                Add(insert, "@alertDays", (long)Math.Clamp(plan.AlertDaysBefore, 0, 365));
                 Add(insert, "@ref", (object?)NullIfBlank(plan.DocRef) ?? DBNull.Value);
                 Add(insert, "@total", plan.TotalAmount);
                 Add(insert, "@down", plan.DownPayment);
@@ -640,18 +646,22 @@ public sealed class DefinitionRepository : IDefinitionRepository
         await connection.OpenAsync(cancellationToken).ConfigureAwait(false);
         var filters = new List<string> { "i.company_id = @company", NotDeleted.Replace("is_deleted", "i.is_deleted") };
         if (!string.IsNullOrWhiteSpace(partyCode))
-            filters.Add("i.party_code = @party");
+            filters.Add("(i.party_code = @party OR i.party_name LIKE @partyLike OR i.party_code LIKE @partyLike)");
         if (!string.IsNullOrWhiteSpace(status))
             filters.Add("i.status = @status");
         await using var command = CreateCommand(connection, null,
             $@"SELECT i.id, i.party_code, i.doc_ref, i.total_amount, i.down_payment, i.installment_count, i.start_date, i.status, i.notes,
+                      i.party_type, i.party_name, i.account_code, i.currency_code, i.frequency, i.alert_days_before,
                       COALESCE((SELECT SUM(paid_amount) FROM installment_schedule s WHERE s.installment_id = i.id), 0) AS paid_total
                FROM installments i
                WHERE {string.Join(" AND ", filters)}
                ORDER BY i.start_date, i.party_code LIMIT {ListLimit}");
         Add(command, "@company", companyId.Trim());
         if (!string.IsNullOrWhiteSpace(partyCode))
+        {
             Add(command, "@party", partyCode.Trim());
+            Add(command, "@partyLike", "%" + partyCode.Trim() + "%");
+        }
         if (!string.IsNullOrWhiteSpace(status))
             Add(command, "@status", status.Trim());
         var result = new List<InstallmentPlan>();
@@ -669,7 +679,13 @@ public sealed class DefinitionRepository : IDefinitionRepository
                 StartDate = ReadDate(reader, 6) ?? DateOnly.MinValue,
                 Status = ReadString(reader, 7) ?? InstallmentStatuses.Active,
                 Notes = ReadString(reader, 8),
-                PaidTotal = ReadDecimal(reader, 9)
+                PartyType = ReadString(reader, 9) ?? InstallmentPartyTypes.Customer,
+                PartyName = ReadString(reader, 10),
+                AccountCode = ReadString(reader, 11),
+                CurrencyCode = ReadString(reader, 12),
+                Frequency = ReadString(reader, 13) ?? InstallmentFrequencies.Monthly,
+                AlertDaysBefore = (int)ReadLong(reader, 14),
+                PaidTotal = ReadDecimal(reader, 15)
             });
         }
         return result;
@@ -757,10 +773,10 @@ public sealed class DefinitionRepository : IDefinitionRepository
         try
         {
             InstallmentScheduleRow row;
-            string partyCode, installmentId, planStatus;
-            string? docRef;
+            string partyCode, installmentId, planStatus, partyType;
+            string? docRef, planAccountCode, planCurrency;
             await using (var load = CreateCommand(connection, transaction,
-                $@"SELECT s.id, s.installment_id, s.seq, s.due_date, s.amount, s.paid_amount, s.paid_date, s.status, i.party_code, i.doc_ref, i.status
+                $@"SELECT s.id, s.installment_id, s.seq, s.due_date, s.amount, s.paid_amount, s.paid_date, s.status, i.party_code, i.doc_ref, i.status, i.party_type, i.account_code, i.currency_code
                    FROM installment_schedule s
                    JOIN installments i ON i.id = s.installment_id
                    WHERE s.company_id = @company AND s.id = @id AND i.company_id = @company AND i.{NotDeleted}"
@@ -775,6 +791,9 @@ public sealed class DefinitionRepository : IDefinitionRepository
                 partyCode = ReadString(reader, 8) ?? string.Empty;
                 docRef = ReadString(reader, 9);
                 planStatus = ReadString(reader, 10) ?? InstallmentStatuses.Active;
+                partyType = ReadString(reader, 11) ?? InstallmentPartyTypes.Customer;
+                planAccountCode = ReadString(reader, 12);
+                planCurrency = ReadString(reader, 13);
                 installmentId = row.InstallmentId;
             }
 
@@ -788,65 +807,92 @@ public sealed class DefinitionRepository : IDefinitionRepository
                 throw new InvalidOperationException($"Collection {amount} exceeds the remaining {row.Remaining} on this installment.");
             var newStatus = newPaid >= row.Amount ? ScheduleStatuses.Paid : ScheduleStatuses.Partial;
 
-            // The installment party_code is a real party CODE; resolve
-            // it against the canonical parties store in this company,
-            // with the legacy numeric-ledger-id fallback matched by
-            // identity, never by parsing a code into an id.
-            long partyId;
-            var resolved = await PartyLedger.ResolveLedgerIdAsync(
-                connection, transaction, _provider, companyId, "C", partyCode, cancellationToken).ConfigureAwait(false);
-            if (resolved is not null)
+            // Direction by party type (Man 2026-12-25): customer and
+            // employee-advance installments are collected in
+            // (Dr cash/bank, Cr receivable / advance account);
+            // supplier installments are paid out (Dr payable,
+            // Cr cash/bank); a plain account plan posts against its
+            // named GL account. Party-ledger + FIFO allocation apply
+            // to customers (kind C) and suppliers (kind S) only.
+            var collectsIn = InstallmentPartyTypes.CollectsIn(partyType);
+            var partyKind = string.Equals(partyType, InstallmentPartyTypes.Supplier, StringComparison.OrdinalIgnoreCase) ? "S"
+                : string.Equals(partyType, InstallmentPartyTypes.Customer, StringComparison.OrdinalIgnoreCase) ? "C"
+                : null;
+            long? partyId = null;
+            if (partyKind is not null)
             {
-                partyId = resolved.Value;
-            }
-            else if (long.TryParse(partyCode.Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, out var legacyId)
-                     && await PartyExistsByLedgerIdAsync(connection, transaction, companyId, legacyId, cancellationToken).ConfigureAwait(false))
-            {
-                partyId = legacyId;
-            }
-            else
-            {
-                throw new InvalidOperationException($"Party code '{partyCode}' does not resolve to a party in this company; a party_ledger credit cannot be posted for it.");
+                var resolved = await PartyLedger.ResolveLedgerIdAsync(
+                    connection, transaction, _provider, companyId, partyKind, partyCode, cancellationToken).ConfigureAwait(false);
+                if (resolved is not null)
+                {
+                    partyId = resolved.Value;
+                }
+                else if (long.TryParse(partyCode.Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, out var legacyId)
+                         && await PartyExistsByLedgerIdAsync(connection, transaction, companyId, legacyId, cancellationToken).ConfigureAwait(false))
+                {
+                    partyId = legacyId;
+                }
+                else
+                {
+                    throw new InvalidOperationException($"Party code '{partyCode}' does not resolve to a party in this company; a party_ledger entry cannot be posted for it.");
+                }
             }
 
             var companyGuid = await ResolveCompanyGuidAsync(connection, transaction, companyId, cancellationToken).ConfigureAwait(false);
-            var currency = FxRates.ResolveBaseCurrencyByCode(connection, transaction, _provider, companyId)
+            var currency = NullIfBlank(planCurrency)
+                ?? FxRates.ResolveBaseCurrencyByCode(connection, transaction, _provider, companyId)
                 ?? throw new InvalidOperationException(
                     "The company base currency is not configured; set it on the company card before collecting installments.");
             var fx = FxRates.ResolveByCompanyCode(connection, transaction, _provider,
                 companyId, currency, paidDate, 0m);
-            var receivableCode = GlPosting.ResolveCustomerAccount(
-                connection, transaction, _provider, companyGuid, companyId, partyId, partyCode);
-            if (string.Equals(cashCode, receivableCode, StringComparison.OrdinalIgnoreCase))
+            var contraCode = NullIfBlank(planAccountCode)
+                ?? (partyKind == "C"
+                    ? GlPosting.ResolveCustomerAccount(connection, transaction, _provider, companyGuid, companyId, partyId, partyCode)
+                    : partyKind == "S" ? GlAccounts.Payable
+                    : throw new InvalidOperationException(
+                        "This installment plan has no GL account; set the account on the plan before collecting."));
+            if (string.Equals(cashCode, contraCode, StringComparison.OrdinalIgnoreCase))
                 throw new InvalidOperationException(
-                    "The collection account cannot be the customer's receivable account.");
+                    "The cash / bank account cannot be the installment contra account.");
             // Postable/active check now, with a named refusal, instead
             // of a GL failure after other writes.
             GlPosting.ResolveAccount(connection, transaction, _provider, companyGuid, cashCode);
+            GlPosting.ResolveAccount(connection, transaction, _provider, companyGuid, contraCode);
 
             var collectionId = Guid.NewGuid();
-            var description = $"Installment collection seq {row.Seq} for plan {installmentId}";
+            var description = $"Installment {(collectsIn ? "collection" : "payment")} seq {row.Seq} for plan {installmentId}";
             var journal = GlPosting.PostInTransaction(connection, transaction, _provider,
                 new GlDocumentRequest(companyGuid, paidDate, description,
                     "INS", collectionId.ToString("D"),
                     string.IsNullOrWhiteSpace(docRef) ? installmentId : docRef.Trim(),
                     currency, fx.Rate,
-                    new[]
-                    {
-                        new GlLineRequest(cashCode, amount, 0m, Note: description),
-                        new GlLineRequest(receivableCode, 0m, amount, Note: description)
-                    }),
+                    collectsIn
+                        ? new[]
+                        {
+                            new GlLineRequest(cashCode, amount, 0m, Note: description),
+                            new GlLineRequest(contraCode, 0m, amount, Note: description)
+                        }
+                        : new[]
+                        {
+                            new GlLineRequest(contraCode, amount, 0m, Note: description),
+                            new GlLineRequest(cashCode, 0m, amount, Note: description)
+                        }),
                 actor);
 
-            var ledgerId = PartyLedger.WriteEntry(connection, transaction, _provider,
-                companyId.Trim(), "C", partyId, "INS", null,
-                string.IsNullOrWhiteSpace(docRef) ? installmentId : docRef.Trim(),
-                FormatDate(paidDate), 0m, amount, currency, description,
-                journal.JournalEntryId.ToString("D"), exchangeRate: fx.Rate);
-
-            var allocated = PartyLedger.AllocateFifo(connection, transaction, _provider,
-                companyId.Trim(), "C", partyId, ledgerId, amount, currency, actor,
-                description, preferredDocNo: docRef);
+            long? ledgerId = null;
+            var allocated = 0m;
+            if (partyKind is not null && partyId is not null)
+            {
+                ledgerId = PartyLedger.WriteEntry(connection, transaction, _provider,
+                    companyId.Trim(), partyKind, partyId.Value, "INS", null,
+                    string.IsNullOrWhiteSpace(docRef) ? installmentId : docRef.Trim(),
+                    FormatDate(paidDate), collectsIn ? 0m : amount, collectsIn ? amount : 0m,
+                    currency, description,
+                    journal.JournalEntryId.ToString("D"), exchangeRate: fx.Rate);
+                allocated = PartyLedger.AllocateFifo(connection, transaction, _provider,
+                    companyId.Trim(), partyKind, partyId.Value, ledgerId.Value, amount, currency, actor,
+                    description, preferredDocNo: docRef);
+            }
 
             if (PartyLedger.TableExists(connection, transaction, _provider, "installment_collections"))
             {
@@ -866,7 +912,7 @@ public sealed class DefinitionRepository : IDefinitionRepository
                 Add(insert, "@cash", cashCode);
                 Add(insert, "@currency", currency);
                 Add(insert, "@rate", fx.Rate);
-                Add(insert, "@ledger", ledgerId);
+                Add(insert, "@ledger", (object?)ledgerId ?? DBNull.Value);
                 Add(insert, "@journal", journal.JournalEntryId.ToString("D"));
                 Add(insert, "@actor", actor);
                 await insert.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
@@ -1084,6 +1130,158 @@ public sealed class DefinitionRepository : IDefinitionRepository
             await transaction.RollbackAsync(CancellationToken.None).ConfigureAwait(false);
             throw;
         }
+    }
+
+
+    /// <summary>Due alerts (Man 2026-12-25): active-plan rows still
+    /// owing money whose alert day (due date minus the user-entered
+    /// lead) has arrived, excluding rows already alerted today, so
+    /// the popup/day-info never repeats within the same day.
+    /// Overdue rows keep alerting on later days until paid.</summary>
+    public async Task<IReadOnlyList<InstallmentDueAlert>> ListInstallmentDueAlertsAsync(string companyId, DateOnly today, CancellationToken cancellationToken = default)
+    {
+        RequireCompany(companyId);
+        var result = new List<InstallmentDueAlert>();
+        await using var connection = CreateConnection();
+        await connection.OpenAsync(cancellationToken).ConfigureAwait(false);
+        if (!PartyLedger.TableExists(connection, null, _provider, "installments")
+            || !PartyLedger.ColumnExists(connection, null, _provider, "installments", "alert_days_before"))
+            return result;
+        await using var command = CreateCommand(connection, null,
+            $@"SELECT i.id, s.id, i.party_type, i.party_code, i.party_name, s.seq,
+                      s.due_date, s.amount - s.paid_amount, i.currency_code, i.alert_days_before
+               FROM installment_schedule s
+               JOIN installments i ON i.id = s.installment_id
+               WHERE s.company_id = @company AND i.company_id = @company
+                 AND i.{NotDeleted.Replace("is_deleted", "i.is_deleted")}
+                 AND i.status = 'Active' AND s.status <> 'Paid'
+                 AND s.amount > s.paid_amount
+                 AND (s.last_alert_date IS NULL OR s.last_alert_date < @today)
+               ORDER BY s.due_date, i.party_code, s.seq
+               LIMIT {ListLimit}");
+        Add(command, "@company", companyId.Trim());
+        Add(command, "@today", FormatDate(today));
+        await using var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
+        while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
+        {
+            var due = ReadDate(reader, 6) ?? DateOnly.MinValue;
+            var lead = (int)ReadLong(reader, 9);
+            if (due.AddDays(-lead) > today)
+                continue;
+            var partyCode = ReadString(reader, 3) ?? string.Empty;
+            result.Add(new InstallmentDueAlert(
+                ReadString(reader, 0) ?? string.Empty,
+                ReadString(reader, 1) ?? string.Empty,
+                ReadString(reader, 2) ?? InstallmentPartyTypes.Customer,
+                partyCode,
+                NullIfBlank(ReadString(reader, 4)) ?? partyCode,
+                (int)ReadLong(reader, 5),
+                due,
+                ReadDecimal(reader, 7),
+                ReadString(reader, 8),
+                lead,
+                due < today));
+        }
+        return result;
+    }
+
+    public async Task MarkInstallmentAlertsShownAsync(string companyId, IReadOnlyList<string> scheduleIds, DateOnly today, CancellationToken cancellationToken = default)
+    {
+        RequireCompany(companyId);
+        if (scheduleIds.Count == 0)
+            return;
+        await using var connection = CreateConnection();
+        await connection.OpenAsync(cancellationToken).ConfigureAwait(false);
+        if (!PartyLedger.ColumnExists(connection, null, _provider, "installment_schedule", "last_alert_date"))
+            return;
+        foreach (var id in scheduleIds.Distinct(StringComparer.Ordinal))
+        {
+            await using var command = CreateCommand(connection, null,
+                "UPDATE installment_schedule SET last_alert_date = @today WHERE company_id = @company AND id = @id");
+            Add(command, "@today", FormatDate(today));
+            Add(command, "@company", companyId.Trim());
+            Add(command, "@id", id);
+            await command.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
+        }
+    }
+
+    /// <summary>Account-name search for the plan header: multi-part
+    /// text in any order (Arabic-Indic digits converted) against
+    /// customers, suppliers, employees or chart accounts by type.</summary>
+    public async Task<IReadOnlyList<InstallmentPartyMatch>> SearchInstallmentPartiesAsync(string companyId, string partyType, string text, CancellationToken cancellationToken = default)
+    {
+        RequireCompany(companyId);
+        var result = new List<InstallmentPartyMatch>();
+        var tokens = NormalizeSearchText(text)
+            .Split(new[] { ' ', '\t' }, StringSplitOptions.RemoveEmptyEntries)
+            .Take(6).ToList();
+        await using var connection = CreateConnection();
+        await connection.OpenAsync(cancellationToken).ConfigureAwait(false);
+
+        string sql;
+        if (string.Equals(partyType, InstallmentPartyTypes.Employee, StringComparison.OrdinalIgnoreCase))
+        {
+            if (!PartyLedger.TableExists(connection, null, _provider, "hr_employees"))
+                return result;
+            sql = $@"SELECT employee_code,
+                            TRIM(COALESCE(name_ar, '') || ' ' || first_name || ' ' || COALESCE(last_name, '')),
+                            NULL
+                     FROM hr_employees
+                     WHERE company_id = @company AND {NotDeleted}
+                     ORDER BY employee_code LIMIT 200";
+        }
+        else if (string.Equals(partyType, InstallmentPartyTypes.Account, StringComparison.OrdinalIgnoreCase))
+        {
+            if (!PartyLedger.TableExists(connection, null, _provider, "chart_of_accounts"))
+                return result;
+            sql = $@"SELECT account_code, account_name, account_code
+                     FROM chart_of_accounts
+                     WHERE company_id = @company AND is_postable = {(IsPg ? "true" : "1")}
+                       AND is_active = {(IsPg ? "true" : "1")} AND {NotDeleted}
+                     ORDER BY account_code LIMIT 500";
+        }
+        else
+        {
+            if (!PartyLedger.TableExists(connection, null, _provider, "parties"))
+                return result;
+            var kind = string.Equals(partyType, InstallmentPartyTypes.Supplier, StringComparison.OrdinalIgnoreCase) ? "S" : "C";
+            sql = $@"SELECT code, COALESCE(NULLIF(name_ar, ''), name_en), gl_account_code
+                     FROM parties
+                     WHERE company_id = @company AND kind = '{kind}' AND {NotDeleted}
+                     ORDER BY code LIMIT 500";
+        }
+
+        await using var command = CreateCommand(connection, null, sql);
+        Add(command, "@company", companyId.Trim());
+        await using var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
+        while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
+        {
+            var code = ReadString(reader, 0) ?? string.Empty;
+            var name = (ReadString(reader, 1) ?? string.Empty).Trim();
+            var haystack = NormalizeSearchText(code + " " + name);
+            if (tokens.Count > 0 && !tokens.All(t => haystack.Contains(t, StringComparison.OrdinalIgnoreCase)))
+                continue;
+            result.Add(new InstallmentPartyMatch(
+                string.IsNullOrWhiteSpace(partyType) ? InstallmentPartyTypes.Customer : partyType,
+                code, string.IsNullOrWhiteSpace(name) ? code : name,
+                ReadString(reader, 2)));
+            if (result.Count >= 50)
+                break;
+        }
+        return result;
+    }
+
+    private static string NormalizeSearchText(string? text)
+    {
+        if (string.IsNullOrWhiteSpace(text))
+            return string.Empty;
+        var chars = text.Trim().Select(c => c switch
+        {
+            >= '٠' and <= '٩' => (char)('0' + (c - '٠')),
+            >= '۰' and <= '۹' => (char)('0' + (c - '۰')),
+            _ => c
+        });
+        return new string(chars.ToArray());
     }
 
     private async Task<Guid> ResolveCompanyGuidAsync(DbConnection connection, DbTransaction transaction, string companyCode, CancellationToken cancellationToken)

@@ -487,6 +487,123 @@ public class DefinitionServiceTests
         }
     }
 
+    [Fact]
+    public async Task Installment_DueAlert_LeadDays_NoRepeatSameDay_AndPartyTypes()
+    {
+        var (service, connectionString, cleanup) = await CreateAsync();
+        try
+        {
+            // Customer plan, alert 2 days before the 2026-02-01 due date.
+            var planId = await service.CreateInstallmentAsync(Company, new InstallmentPlan
+            {
+                PartyType = InstallmentPartyTypes.Customer,
+                PartyCode = "501",
+                PartyName = "Installment customer",
+                TotalAmount = 600m,
+                InstallmentCount = 2,
+                Frequency = InstallmentFrequencies.Monthly,
+                AlertDaysBefore = 2,
+                StartDate = new DateOnly(2026, 2, 1)
+            }, "tester");
+
+            Assert.Empty(await service.ListInstallmentDueAlertsAsync(Company, new DateOnly(2026, 1, 29)));
+            var alerts = await service.ListInstallmentDueAlertsAsync(Company, new DateOnly(2026, 1, 30));
+            var alert = Assert.Single(alerts);
+            Assert.Equal("Installment customer", alert.PartyName);
+            Assert.Equal(300m, alert.Remaining);
+            Assert.Equal(new DateOnly(2026, 2, 1), alert.DueDate);
+            Assert.False(alert.Overdue);
+
+            // Shown today: never repeats the same day, returns tomorrow.
+            await service.MarkInstallmentAlertsShownAsync(
+                Company, new[] { alert.ScheduleId }, new DateOnly(2026, 1, 30));
+            Assert.Empty(await service.ListInstallmentDueAlertsAsync(Company, new DateOnly(2026, 1, 30)));
+            Assert.Single(await service.ListInstallmentDueAlertsAsync(Company, new DateOnly(2026, 1, 31)));
+            var overdue = await service.ListInstallmentDueAlertsAsync(Company, new DateOnly(2026, 2, 3));
+            Assert.Contains(overdue, a => a.Overdue && a.PlanId == planId);
+
+            // Account-name search resolves the customer by name parts.
+            var matches = await service.SearchInstallmentPartiesAsync(
+                Company, InstallmentPartyTypes.Customer, "customer installment");
+            Assert.Contains(matches, m => m.PartyCode == "501");
+
+            // Employee advance: weekly schedule, collected against the
+            // advance GL account, no party ledger.
+            await using (var connection = new SqliteConnection(connectionString))
+            {
+                await connection.OpenAsync();
+                await using var seed = connection.CreateCommand();
+                seed.CommandText = """
+                    INSERT INTO hr_employees (id, company_id, employee_code, first_name, last_name, hire_date)
+                    VALUES ($id, $company, 'E-7', 'Advance', 'Employee', '2025-01-01');
+                    INSERT INTO parties (id, company_id, kind, code, name_en, ledger_id)
+                    VALUES ($sid, $company, 'S', '601', 'Installment supplier', 601);
+                    INSERT INTO chart_of_accounts
+                        (account_id, company_id, account_code, account_name, account_type, is_postable, is_active, is_deleted)
+                    SELECT $aid, company_id, '2201', 'Payables', 'LIABILITY', 1, 1, 0 FROM companies WHERE company_code = $company;
+                    """;
+                seed.Parameters.AddWithValue("$id", Guid.NewGuid().ToString("D"));
+                seed.Parameters.AddWithValue("$sid", Guid.NewGuid().ToString("D"));
+                seed.Parameters.AddWithValue("$aid", Guid.NewGuid().ToString("D"));
+                seed.Parameters.AddWithValue("$company", Company);
+                await seed.ExecuteNonQueryAsync();
+            }
+            var empMatches = await service.SearchInstallmentPartiesAsync(
+                Company, InstallmentPartyTypes.Employee, "employee advance");
+            Assert.Contains(empMatches, m => m.PartyCode == "E-7");
+
+            var empPlanId = await service.CreateInstallmentAsync(Company, new InstallmentPlan
+            {
+                PartyType = InstallmentPartyTypes.Employee,
+                PartyCode = "E-7",
+                PartyName = "Advance Employee",
+                AccountCode = "1201",
+                TotalAmount = 400m,
+                InstallmentCount = 2,
+                Frequency = InstallmentFrequencies.Weekly,
+                AlertDaysBefore = 0,
+                StartDate = new DateOnly(2026, 2, 2)
+            }, "tester");
+            var empSchedule = await service.ListScheduleAsync(Company, empPlanId);
+            Assert.Equal(new DateOnly(2026, 2, 9), empSchedule[1].DueDate);
+            var empCollected = await service.CollectInstallmentAsync(
+                Company, empSchedule[0].Id, 200m, new DateOnly(2026, 2, 2), "131", "tester");
+            Assert.Null(empCollected.PartyLedgerId);
+            Assert.False(string.IsNullOrWhiteSpace(empCollected.JournalDocumentNumber));
+
+            // Supplier plan pays out: Dr payable / Cr cash, ledger debit.
+            var supPlanId = await service.CreateInstallmentAsync(Company, new InstallmentPlan
+            {
+                PartyType = InstallmentPartyTypes.Supplier,
+                PartyCode = "601",
+                PartyName = "Installment supplier",
+                TotalAmount = 500m,
+                InstallmentCount = 1,
+                AlertDaysBefore = 7,
+                StartDate = new DateOnly(2026, 2, 10)
+            }, "tester");
+            var supSchedule = await service.ListScheduleAsync(Company, supPlanId);
+            var supPaid = await service.CollectInstallmentAsync(
+                Company, supSchedule[0].Id, 500m, new DateOnly(2026, 2, 10), "131", "tester");
+            Assert.Equal(ScheduleStatuses.Paid, supPaid.Row.Status);
+            await using (var connection = new SqliteConnection(connectionString))
+            {
+                await connection.OpenAsync();
+                await using var command = connection.CreateCommand();
+                command.CommandText = "SELECT COALESCE(SUM(debit),0), COALESCE(SUM(credit),0) FROM party_ledger WHERE company_id = $company AND party_kind = 'S' AND party_id = 601 AND doc_kind = 'INS'";
+                command.Parameters.AddWithValue("$company", Company);
+                await using var reader = await command.ExecuteReaderAsync();
+                Assert.True(await reader.ReadAsync());
+                Assert.Equal(500m, reader.GetDecimal(0));
+                Assert.Equal(0m, reader.GetDecimal(1));
+            }
+        }
+        finally
+        {
+            cleanup();
+        }
+    }
+
     // ----------------------------------------------------------------- loyalty
 
     [Fact]
