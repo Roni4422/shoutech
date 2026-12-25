@@ -1,12 +1,12 @@
 {
   "schema_version": 3,
-  "generated_from_commit": "649206f768736d8140485920900b26c5600e2f7b",
+  "generated_from_commit": "5149d217006e5731bbcd4ce4196cb00d9b02b894",
   "analyzer": "Roslyn C# semantic symbol binding, WPF XAML class/resource/source references, and local C/C\u002B\u002B include resolution",
   "scope": {
     "csharp_files": 600,
     "xaml_files": 30,
     "native_files": 25,
-    "resolved_symbol_nodes": 773729,
+    "resolved_symbol_nodes": 775021,
     "csharp_files_included": "All tracked C# source files across the repository, including app/, src/, tests/, tools/, svc/, dev/ and root entry points. Historical archive snapshots and generated build output are excluded.",
     "limitation": "Best-effort cross-project Roslyn binding plus local C/C\u002B\u002B include resolution. Unresolved external/package/WPF symbols, project-specific build constants, conditional includes and compiler include paths may prevent some bindings. Reflection, runtime DI registration, generated code, dynamic resource keys and runtime-composed paths may be absent."
   },
@@ -1746,11 +1746,13 @@
     "app/Views/CloAcW.cs": [
       "App.xaml.cs",
       "app/Rptng/ReportModels.cs",
+      "app/SvcApp/DlgSvc.cs",
       "app/SvcApp/Rpt.cs",
       "app/SvcApp/VisuId.cs",
       "app/SvcApp/WinAct.cs",
       "app/UsrPref.cs",
       "app/Views/BaseWin.cs",
+      "app/Views/F2WinUi.cs",
       "app/Views/RptBase.cs",
       "app/Views/RptWinUtil.cs"
     ],
@@ -7404,6 +7406,7 @@
       "app/Views/CcCard.cs",
       "app/Views/CcListWin.cs",
       "app/Views/ChqWin.cs",
+      "app/Views/CloAcW.cs",
       "app/Views/ClsWin.xaml.cs",
       "app/Views/CoaWin.xaml.cs",
       "app/Views/ComIvW.cs",
@@ -9367,6 +9370,7 @@
       "app/Views/ChkWin.cs",
       "app/Views/ChqListWin.cs",
       "app/Views/ChqWin.cs",
+      "app/Views/CloAcW.cs",
       "app/Views/CoaWin.xaml.cs",
       "app/Views/ComIvW.cs",
       "app/Views/CommWin.cs",
