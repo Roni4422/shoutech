@@ -784,6 +784,40 @@ public sealed class PartyUnificationTests
         Assert.Equal(700m, Convert.ToDecimal(rows[1]["RunningBalanceBase"], CultureInfo.InvariantCulture));
     }
 
+
+    [Fact]
+    public async Task AccountStatement_AllMovements_LedgerOnlyDeferred()
+    {
+        using var db = await SeededAsync();
+        var party = await SavePartyAsync(db, "STMT-2", "All Movements Customer", creditLimit: 0m);
+        // Deferred/financial movements in the party ledger: credit
+        // sale 300, return 50, payment 100, withdrawal 20.
+        Exec(db, $"INSERT INTO party_ledger (company_id, party_kind, party_id, doc_kind, doc_no, entry_date, debit, credit, currency_code) VALUES ('{CompanyCode}', 'C', {party.LedgerId}, 'SAL', 'SAL-CR', '2026-02-01', 300, 0, 'SAR');");
+        Exec(db, $"INSERT INTO party_ledger (company_id, party_kind, party_id, doc_kind, doc_no, entry_date, debit, credit, currency_code) VALUES ('{CompanyCode}', 'C', {party.LedgerId}, 'SRT', 'SRT-1', '2026-02-05', 0, 50, 'SAR');");
+        Exec(db, $"INSERT INTO party_ledger (company_id, party_kind, party_id, doc_kind, doc_no, entry_date, debit, credit, currency_code) VALUES ('{CompanyCode}', 'C', {party.LedgerId}, 'RCV', 'RCV-2', '2026-02-10', 0, 100, 'SAR');");
+        Exec(db, $"INSERT INTO party_ledger (company_id, party_kind, party_id, doc_kind, doc_no, entry_date, debit, credit, currency_code) VALUES ('{CompanyCode}', 'C', {party.LedgerId}, 'WDR', 'WDR-1', '2026-02-12', 20, 0, 'SAR');");
+        // Cash sale settled at once: a posted document that never
+        // entered the party ledger.
+        Exec(db, $"INSERT INTO sales_documents (company_id, doc_kind, doc_no, doc_date, party_id, party_code, party_name, currency_code, exchange_rate, grand_total, paid_amount, payment_method, status) VALUES ('{CompanyCode}', 'SAL', 'SAL-CASH', '2026-02-03', {party.LedgerId}, 'STMT-2', 'All Movements Customer', 'SAR', 1, 200, 200, 'Cash', 'Posted');");
+
+        // Statement: every movement, cash and deferred.
+        var all = await RptQuery.AccountStatementAllAsync(
+            new DateTime(2026, 1, 1), new DateTime(2026, 12, 31), "C", "STMT-2", null, CancellationToken.None);
+        Assert.Equal(5, all.Count);
+        var cash = all.Single(r => Convert.ToString(r["DocumentNo"], CultureInfo.InvariantCulture) == "SAL-CASH");
+        Assert.Equal(0m, Convert.ToDecimal(cash["IsDeferred"], CultureInfo.InvariantCulture));
+        Assert.Equal(200m, Convert.ToDecimal(cash["DebitBase"], CultureInfo.InvariantCulture));
+        Assert.Equal(4, all.Count(r => Convert.ToDecimal(r["IsDeferred"], CultureInfo.InvariantCulture) == 1m));
+
+        // Party ledger (the deferred/financial view behind the
+        // general ledger for this customer): no cash sale.
+        var deferred = await RptQuery.CustomerStatementAsync(
+            new DateTime(2026, 1, 1), new DateTime(2026, 12, 31), "STMT-2", CancellationToken.None);
+        Assert.Equal(4, deferred.Count);
+        Assert.DoesNotContain(deferred,
+            r => Convert.ToString(r["DocumentNo"], CultureInfo.InvariantCulture) == "SAL-CASH");
+    }
+
     // ------------------------------------------------------------ W8 receipts completion
 
     /// <summary>Adds the W8 allocation accounts (305/306/509) the seed

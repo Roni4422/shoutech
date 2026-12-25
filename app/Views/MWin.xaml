@@ -222,7 +222,7 @@
                     </ribbon:RibbonGroup>
                     <ribbon:RibbonGroup loc:LocProps.Key="RibbonGroups.AccountsReports" Header="Reports">
                         <ribbon:RibbonButton loc:LocProps.Key="Accounts.Ledger" Label="General ledger" Click="OnRibbonButtonClick"/>
-                        <ribbon:RibbonButton loc:LocProps.Key="Accounts.CustomerStatement" Label="Customer statement" Click="OnRibbonButtonClick"/>
+                        <ribbon:RibbonButton loc:LocProps.Key="Accounts.CustomerStatement" Label="Account statement" Click="OnRibbonButtonClick"/>
                         <ribbon:RibbonButton loc:LocProps.Key="Accounts.GeneralJournal" Label="General journal" Click="OnRibbonButtonClick"/>
                         <ribbon:RibbonButton loc:LocProps.Key="Accounts.DailyReport" Label="Daily report" Click="OnRibbonButtonClick"/>
                         <ribbon:RibbonButton loc:LocProps.Key="Accounts.AccountMovementChart" Label="Account movement chart" Click="OnRibbonButtonClick"/>

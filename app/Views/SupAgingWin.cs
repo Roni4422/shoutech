@@ -150,11 +150,18 @@ public sealed class CustBalWin : RptBase
 
 // ---- merged from cod/app/src/Views/Reports/CustStmtWin.cs ----
 /// <summary>
-/// Customer ledger statement with base-currency opening and running
-/// balances (W1) — the customer mirror of <see cref="SupStatementWin"/>,
-/// over <see cref="RptQuery.CustomerStatementAsync"/> (party_ledger,
-/// debit − credit orientation). <see cref="InitialSearch"/> pre-filters
-/// the statement (CstCard's Statement button passes the party code).
+/// Account statement (Man 2026-12-25): ALL movements of a customer,
+/// supplier, employee or any chart account — cash and deferred
+/// alike. That is its distinction from the general ledger, which
+/// shows the deferred/financial movements that create or settle a
+/// balance. Rich filters in the top section, side by side like the
+/// warehouse reports: party type + party/account search, period,
+/// currency, branch/cost-center text, amount range, and movement
+/// checkboxes (cash, deferred, sales, purchases, returns, payments,
+/// withdrawals, settled, opening, aging summary). Opening balance
+/// is exact from every movement before the period; the running
+/// balance follows the shown rows. Double-click opens the source
+/// document through the central report mechanism.
 /// </summary>
 public sealed class CustStmtWin : RptBase
 {
@@ -168,37 +175,69 @@ public sealed class CustStmtWin : RptBase
         TitleTextKey = "Reports.CustomerStatement",
         Columns = new RptCol[]
         {
-            new() { Key = "CustomerCode", HeaderTextKey = "Reports.Col.PartyCode", Type = RptColType.Text, Width = 95 },
-            new() { Key = "CustomerName", HeaderTextKey = "Reports.Col.PartyName", Type = RptColType.Text, Width = 180 },
+            new() { Key = "PartyCode", HeaderTextKey = "Reports.Col.PartyCode", Type = RptColType.Text, Width = 95 },
+            new() { Key = "PartyName", HeaderTextKey = "Reports.Col.PartyName", Type = RptColType.Text, Width = 180 },
             new() { Key = "EntryDate", HeaderTextKey = "Reports.Col.Date", Type = RptColType.Date, Width = 95 },
             new() { Key = "DocumentNo", HeaderTextKey = "Reports.Col.DocNo", Type = RptColType.Text, Width = 110 },
             new() { Key = "DocumentKind", HeaderTextKey = "Reports.Col.DocKind", Type = RptColType.Text, Width = 75 },
+            new() { Key = "PayKind", HeaderTextKey = "Reports.Stmt.PaymentMethod", Type = RptColType.Text, Width = 95 },
             new() { Key = "Note", HeaderTextKey = "Reports.Col.Description", Type = RptColType.Text, Width = 180 },
             new() { Key = "CurrencyCode", HeaderTextKey = "Reports.Col.Currency", Type = RptColType.Text, Width = 75 },
             new() { Key = "DebitBase", HeaderTextKey = "Reports.Col.DebitBase", Type = RptColType.Money, Width = 105, Format = "N2" },
             new() { Key = "CreditBase", HeaderTextKey = "Reports.Col.CreditBase", Type = RptColType.Money, Width = 105, Format = "N2" },
-            new() { Key = "OpeningBalanceBase", HeaderTextKey = "Reports.Col.OpeningBalance", Type = RptColType.Money, Width = 120, Format = "N2" },
+            new() { Key = "PaidBase", HeaderTextKey = "Reports.Stmt.Paid", Type = RptColType.Money, Width = 95, Format = "N2" },
+            new() { Key = "OpenBase", HeaderTextKey = "Reports.Stmt.Open", Type = RptColType.Money, Width = 95, Format = "N2" },
+            new() { Key = "DueDate", HeaderTextKey = "Reports.Col.DueDate", Type = RptColType.Date, Width = 95 },
             new() { Key = "RunningBalanceBase", HeaderTextKey = "Reports.Col.RunningBalance", Type = RptColType.Money, Width = 125, Format = "N2" },
+            new() { Key = "Branch", HeaderTextKey = "Reports.Col.Branch", Type = RptColType.Text, Width = 90, VisibleByDefault = false },
+            new() { Key = "CostCenter", HeaderTextKey = "Reports.Col.CostCenter", Type = RptColType.Text, Width = 90, VisibleByDefault = false },
         },
         Filters = new RptFlt[]
         {
-            new() { Key = "From", LabelTextKey = "Reports.Filter.DateFrom", Kind = RptFltKind.DateFrom, DefaultValue = new DateTime(DateTime.Today.Year, 1, 1) },
-            new() { Key = "To", LabelTextKey = "Reports.Filter.DateTo", Kind = RptFltKind.DateTo, DefaultValue = DateTime.Today },
             new()
             {
-                Key = "Status", LabelTextKey = "Reports.Filter.Status", Kind = RptFltKind.Choice,
+                Key = "PartyType", LabelTextKey = "Reports.Stmt.PartyType", Kind = RptFltKind.Choice,
                 Choices = new[]
                 {
-                    new KeyValuePair<string, string>("", "Reports.Filter.All"),
-                    new KeyValuePair<string, string>("Posted", "Reports.DocStatusPosted"),
-                    new KeyValuePair<string, string>("Draft", "Reports.DocStatusDraft"),
-                    new KeyValuePair<string, string>("Cancelled", "Reports.DocStatusCancelled"),
-                }
+                    new KeyValuePair<string, string>("C", "Reports.Stmt.Customer"),
+                    new KeyValuePair<string, string>("S", "Reports.Stmt.Supplier"),
+                    new KeyValuePair<string, string>("E", "Reports.Stmt.Employee"),
+                    new KeyValuePair<string, string>("A", "Reports.Stmt.Account"),
+                },
+                DefaultValue = "C"
             },
-        }.Concat(PurRptUtil.PurchaseFilters()).Concat(new RptFlt[]
-        {
             new() { Key = "Search", LabelTextKey = "Reports.Filter.Search", Kind = RptFltKind.Text },
-        }).ToArray()
+            new() { Key = "Currency", LabelTextKey = "Reports.Col.Currency", Kind = RptFltKind.Currency },
+            new() { Key = "Branch", LabelTextKey = "Reports.Col.Branch", Kind = RptFltKind.Text },
+            new() { Key = "CostCenter", LabelTextKey = "Reports.Col.CostCenter", Kind = RptFltKind.CostCenter },
+            new() { Key = "From", LabelTextKey = "Reports.Filter.DateFrom", Kind = RptFltKind.DateFrom, DefaultValue = new DateTime(DateTime.Today.Year, 1, 1) },
+            new() { Key = "To", LabelTextKey = "Reports.Filter.DateTo", Kind = RptFltKind.DateTo, DefaultValue = DateTime.Today },
+            new() { Key = "AmountFrom", LabelTextKey = "Reports.Gl.AmountFrom", Kind = RptFltKind.Number },
+            new() { Key = "AmountTo", LabelTextKey = "Reports.Gl.AmountTo", Kind = RptFltKind.Number },
+            new() { Key = "Cash", LabelTextKey = "Reports.Stmt.CashMovements", Kind = RptFltKind.Check, DefaultValue = true },
+            new() { Key = "Deferred", LabelTextKey = "Reports.Stmt.DeferredMovements", Kind = RptFltKind.Check, DefaultValue = true },
+            new() { Key = "Sales", LabelTextKey = "Reports.Stmt.Sales", Kind = RptFltKind.Check, DefaultValue = true },
+            new() { Key = "Purchases", LabelTextKey = "Reports.Stmt.Purchases", Kind = RptFltKind.Check, DefaultValue = true },
+            new() { Key = "Returns", LabelTextKey = "Reports.Stmt.Returns", Kind = RptFltKind.Check, DefaultValue = true },
+            new() { Key = "Payments", LabelTextKey = "Reports.Stmt.Payments", Kind = RptFltKind.Check, DefaultValue = true },
+            new() { Key = "Withdrawals", LabelTextKey = "Reports.Stmt.Withdrawals", Kind = RptFltKind.Check, DefaultValue = true },
+            new() { Key = "ShowSettled", LabelTextKey = "Reports.Stmt.ShowSettled", Kind = RptFltKind.Check, DefaultValue = true },
+            new() { Key = "ShowOpening", LabelTextKey = "Reports.Stmt.ShowOpening", Kind = RptFltKind.Check, DefaultValue = true },
+            new() { Key = "Aging", LabelTextKey = "Reports.Stmt.AgingSummary", Kind = RptFltKind.Check, DefaultValue = false },
+        }
+    };
+
+    private static bool On(RptFltValues f, string key, bool fallback = true)
+        => f.GetString(key) is { } v ? v == "1" : fallback;
+
+    private static string Family(string kind) => kind switch
+    {
+        "SAL" or "POS" => "Sales",
+        "PUR" => "Purchases",
+        "SRT" or "PRT" or "RCR" => "Returns",
+        "RCV" or "PAY" or "REC" => "Payments",
+        "WDR" or "DRAW" => "Withdrawals",
+        _ => "Payments"
     };
 
     protected override async Task<RptData> LoadDataAsync(RptFltValues filters, CancellationToken ct)
@@ -207,22 +246,135 @@ public sealed class CustStmtWin : RptBase
         var to = filters.GetDateOr("To", DateTime.Today);
         if (from.Date > to.Date)
             throw new ArgumentException("The start date must not be after the end date.");
-
+        var partyType = filters.GetString("PartyType");
+        if (string.IsNullOrWhiteSpace(partyType)) partyType = "C";
         var search = string.IsNullOrWhiteSpace(InitialSearch) ? filters.GetString("Search") : InitialSearch;
-        var raw = await RptQuery.CustomerStatementAsync(from, to, search, ct);
-        var rows = RptWinUtil.Map(raw, BuildDefinition().Columns);
-        var openingByCustomer = rows
-            .GroupBy(row => Convert.ToString(row.GetValueOrDefault("CustomerCode"), CultureInfo.InvariantCulture) ?? string.Empty)
-            .ToDictionary(group => group.Key, group => RptWinUtil.Dec(group.First().GetValueOrDefault("OpeningBalanceBase")), StringComparer.Ordinal);
+        var raw = await RptQuery.AccountStatementAllAsync(
+            from, to, partyType, search, filters.GetString("Currency"), ct);
+
+        var branch = filters.GetString("Branch");
+        var center = filters.GetString("CostCenter");
+        var amtFrom = decimal.TryParse(filters.GetString("AmountFrom"), NumberStyles.Any, CultureInfo.InvariantCulture, out var af) ? af : (decimal?)null;
+        var amtTo = decimal.TryParse(filters.GetString("AmountTo"), NumberStyles.Any, CultureInfo.InvariantCulture, out var at) ? at : (decimal?)null;
+        bool Shown(IReadOnlyDictionary<string, object?> r)
+        {
+            var deferred = RptWinUtil.Dec(r.GetValueOrDefault("IsDeferred")) != 0m;
+            if (deferred && !On(filters, "Deferred")) return false;
+            if (!deferred && !On(filters, "Cash")) return false;
+            if (!On(filters, Family(Convert.ToString(r.GetValueOrDefault("DocumentKind"), CultureInfo.InvariantCulture) ?? string.Empty)))
+                return false;
+            if (!On(filters, "ShowSettled")
+                && RptWinUtil.Dec(r.GetValueOrDefault("OpenBase")) == 0m
+                && RptWinUtil.Dec(r.GetValueOrDefault("PaidBase")) > 0m) return false;
+            if (!string.IsNullOrWhiteSpace(branch)
+                && !string.Equals(Convert.ToString(r.GetValueOrDefault("Branch"), CultureInfo.InvariantCulture), branch, StringComparison.OrdinalIgnoreCase))
+                return false;
+            if (!string.IsNullOrWhiteSpace(center)
+                && !string.Equals(Convert.ToString(r.GetValueOrDefault("CostCenter"), CultureInfo.InvariantCulture), center, StringComparison.OrdinalIgnoreCase))
+                return false;
+            var amount = Math.Max(RptWinUtil.Dec(r.GetValueOrDefault("DebitBase")),
+                RptWinUtil.Dec(r.GetValueOrDefault("CreditBase")));
+            if (amtFrom is { } lo && amount < lo) return false;
+            if (amtTo is { } hi && amount > hi) return false;
+            return true;
+        }
+
+        // Supplier orientation: balance is credit - debit (owed to
+        // the supplier); everyone else debit - credit.
+        var sign = partyType == "S" ? -1m : 1m;
+        var rows = new List<IReadOnlyDictionary<string, object?>>();
+        var opening = new Dictionary<string, decimal>(StringComparer.Ordinal);
+        var creditLimit = new Dictionary<string, decimal>(StringComparer.Ordinal);
+        foreach (var r in raw)
+        {
+            var code = Convert.ToString(r.GetValueOrDefault("PartyCode"), CultureInfo.InvariantCulture) ?? string.Empty;
+            creditLimit[code] = Math.Max(creditLimit.GetValueOrDefault(code),
+                RptWinUtil.Dec(r.GetValueOrDefault("CreditLimit")));
+            var date = RptWinUtil.ParseDate(r.GetValueOrDefault("EntryDate")) ?? from;
+            if (date.Date < from.Date)
+                opening[code] = opening.GetValueOrDefault(code)
+                    + sign * (RptWinUtil.Dec(r.GetValueOrDefault("DebitBase"))
+                        - RptWinUtil.Dec(r.GetValueOrDefault("CreditBase")));
+        }
+        var running = new Dictionary<string, decimal>(opening, StringComparer.Ordinal);
+        if (On(filters, "ShowOpening"))
+            foreach (var (code, value) in opening.Where(kv => kv.Value != 0m).OrderBy(kv => kv.Key, StringComparer.Ordinal))
+                rows.Add(new Dictionary<string, object?>
+                {
+                    ["PartyCode"] = code, ["PartyName"] = string.Empty, ["EntryDate"] = from,
+                    ["DocumentNo"] = string.Empty, ["DocumentKind"] = string.Empty,
+                    ["PayKind"] = string.Empty, ["Note"] = T("Reports.OpeningBalance"),
+                    ["CurrencyCode"] = string.Empty, ["DebitBase"] = 0m, ["CreditBase"] = 0m,
+                    ["PaidBase"] = 0m, ["OpenBase"] = 0m, ["DueDate"] = null,
+                    ["RunningBalanceBase"] = value, ["Branch"] = string.Empty, ["CostCenter"] = string.Empty,
+                });
+        foreach (var r in raw)
+        {
+            var date = RptWinUtil.ParseDate(r.GetValueOrDefault("EntryDate")) ?? from;
+            if (date.Date < from.Date || date.Date > to.Date || !Shown(r)) continue;
+            var code = Convert.ToString(r.GetValueOrDefault("PartyCode"), CultureInfo.InvariantCulture) ?? string.Empty;
+            var debit = RptWinUtil.Dec(r.GetValueOrDefault("DebitBase"));
+            var credit = RptWinUtil.Dec(r.GetValueOrDefault("CreditBase"));
+            running[code] = running.GetValueOrDefault(code) + sign * (debit - credit);
+            var deferred = RptWinUtil.Dec(r.GetValueOrDefault("IsDeferred")) != 0m;
+            var method = Convert.ToString(r.GetValueOrDefault("PaymentMethod"), CultureInfo.InvariantCulture);
+            rows.Add(new Dictionary<string, object?>
+            {
+                ["PartyCode"] = code,
+                ["PartyName"] = r.GetValueOrDefault("PartyName"),
+                ["EntryDate"] = r.GetValueOrDefault("EntryDate"),
+                ["DocumentNo"] = r.GetValueOrDefault("DocumentNo"),
+                ["DocumentKind"] = r.GetValueOrDefault("DocumentKind"),
+                ["PayKind"] = !string.IsNullOrWhiteSpace(method) ? method
+                    : T(deferred ? "Reports.Stmt.Deferred" : "Reports.Stmt.Cash"),
+                ["Note"] = r.GetValueOrDefault("Note"),
+                ["CurrencyCode"] = r.GetValueOrDefault("CurrencyCode"),
+                ["DebitBase"] = debit, ["CreditBase"] = credit,
+                ["PaidBase"] = RptWinUtil.Dec(r.GetValueOrDefault("PaidBase")),
+                ["OpenBase"] = RptWinUtil.Dec(r.GetValueOrDefault("OpenBase")),
+                ["DueDate"] = RptWinUtil.ParseDate(r.GetValueOrDefault("DueDate")),
+                ["RunningBalanceBase"] = running[code],
+                ["Branch"] = r.GetValueOrDefault("Branch"),
+                ["CostCenter"] = r.GetValueOrDefault("CostCenter"),
+            });
+        }
+        if (On(filters, "Aging", fallback: false))
+        {
+            // Due aging of the open amounts still shown, by due date
+            // (entry date when no due date), as summary rows.
+            var buckets = new decimal[4];
+            foreach (var row in rows)
+            {
+                var open = RptWinUtil.Dec(row.GetValueOrDefault("OpenBase"));
+                if (open <= 0m) continue;
+                var due = RptWinUtil.ParseDate(row.GetValueOrDefault("DueDate"))
+                    ?? RptWinUtil.ParseDate(row.GetValueOrDefault("EntryDate")) ?? to;
+                var age = Math.Max(0, (to.Date - due.Date).Days);
+                buckets[age <= 30 ? 0 : age <= 60 ? 1 : age <= 90 ? 2 : 3] += open;
+            }
+            var labels = new[] { "Reports.Col.Aging0_30", "Reports.Col.Aging31_60", "Reports.Col.Aging61_90", "Reports.Col.Aging90Plus" };
+            for (var i = 0; i < 4; i++)
+                rows.Add(new Dictionary<string, object?>
+                {
+                    ["PartyCode"] = string.Empty, ["PartyName"] = string.Empty, ["EntryDate"] = to,
+                    ["DocumentNo"] = string.Empty, ["DocumentKind"] = string.Empty, ["PayKind"] = string.Empty,
+                    ["Note"] = T("Reports.Stmt.AgingSummary") + " " + T(labels[i]),
+                    ["CurrencyCode"] = string.Empty, ["DebitBase"] = 0m, ["CreditBase"] = 0m,
+                    ["PaidBase"] = 0m, ["OpenBase"] = buckets[i], ["DueDate"] = null,
+                    ["RunningBalanceBase"] = 0m, ["Branch"] = string.Empty, ["CostCenter"] = string.Empty,
+                });
+        }
         var totals = new Dictionary<string, object?>
         {
             ["Note"] = T("Reports.Totals"),
             ["DebitBase"] = rows.Sum(row => RptWinUtil.Dec(row.GetValueOrDefault("DebitBase"))),
             ["CreditBase"] = rows.Sum(row => RptWinUtil.Dec(row.GetValueOrDefault("CreditBase"))),
+            ["OpenBase"] = rows.Sum(row => RptWinUtil.Dec(row.GetValueOrDefault("OpenBase"))),
+            ["RunningBalanceBase"] = running.Values.Sum(),
         };
-        if (openingByCustomer.Count > 0)
-            totals["OpeningBalanceBase"] = openingByCustomer.Values.Sum();
-
+        var limit = creditLimit.Values.Sum();
+        if (limit > 0m)
+            totals["PaidBase"] = limit - running.Values.Sum();
         return new RptData
         {
             Columns = BuildDefinition().Columns,

@@ -1987,6 +1987,166 @@ public static class RptQuery
             ("$search", normalizedSearch));
     }
 
+    /// <summary>
+    /// Account statement — ALL movements, cash or deferred (Man
+    /// 2026-12-25). This is the distinction from the general ledger:
+    /// the ledger shows the deferred/financial movements that create
+    /// or settle a party balance (credit sales/purchases, returns,
+    /// payments, withdrawals — the party_ledger), while the statement
+    /// shows every movement of the party or account regardless of
+    /// cash or credit. So for a customer/supplier this unions the
+    /// party_ledger (IsDeferred = 1) with posted sales/purchase
+    /// documents that never entered the party ledger because they
+    /// were settled in cash at once (IsDeferred = 0); a document
+    /// already in the ledger is never counted twice. For an employee
+    /// or any chart account it reads the journal lines of that
+    /// account. Rows before the period are returned too so the
+    /// window computes the exact opening balance; running balance,
+    /// movement checkboxes and totals are applied there.
+    /// partyType: C customer, S supplier, E employee, A account.
+    /// </summary>
+    public static async Task<IReadOnlyList<IReadOnlyDictionary<string, object?>>> AccountStatementAllAsync(
+        DateTime from, DateTime to, string partyType, string? search, string? currency,
+        CancellationToken ct)
+    {
+        DocSchema.Ensure();
+        var kind = (partyType ?? "C").Trim().ToUpperInvariant();
+        var term = string.IsNullOrWhiteSpace(search) ? string.Empty : "%" + search.Trim() + "%";
+        if (kind is "E" or "A")
+        {
+            // Employee: the employee's own account(s) — code equal to
+            // the employee code or account name carrying the employee
+            // name. Account: code or name search over the chart.
+            var partyMatch = kind == "E"
+                ? """
+                  EXISTS (SELECT 1 FROM hr_employees e
+                          WHERE e.company_id = $company
+                            AND CAST(e.is_deleted AS TEXT) IN ('0', 'false')
+                            AND ($search = '' OR LOWER(e.employee_code) LIKE LOWER($search)
+                                 OR LOWER(COALESCE(e.name_ar, '')) LIKE LOWER($search)
+                                 OR LOWER(e.first_name || ' ' || COALESCE(e.last_name, '')) LIKE LOWER($search))
+                            AND (a.account_code = e.employee_code
+                                 OR (COALESCE(e.name_ar, '') <> ''
+                                     AND LOWER(COALESCE(a.name_ar, '')) LIKE '%' || LOWER(e.name_ar) || '%')
+                                 OR LOWER(COALESCE(a.account_name, ''))
+                                    LIKE '%' || LOWER(e.first_name || ' ' || COALESCE(e.last_name, '')) || '%'))
+                  """
+                : """
+                  ($search = '' OR LOWER(a.account_code) LIKE LOWER($search)
+                   OR LOWER(COALESCE(a.name_ar, '')) LIKE LOWER($search)
+                   OR LOWER(COALESCE(a.account_name, '')) LIKE LOWER($search))
+                  """;
+            var sqlA = $$"""
+                SELECT $kind AS PartyType,
+                       a.account_code AS PartyCode,
+                       COALESCE(NULLIF(a.name_ar, ''), a.account_name, '') AS PartyName,
+                       j.entry_date AS EntryDate,
+                       COALESCE(j.document_number, CAST(j.journal_entry_id AS TEXT)) AS DocumentNo,
+                       COALESCE(j.source_doc_type, 'JE') AS DocumentKind,
+                       COALESCE(NULLIF(l.note, ''), j.description, '') AS Note,
+                       COALESCE(j.currency_code, '') AS CurrencyCode,
+                       COALESCE(COALESCE(l.base_debit, l.debit), 0) AS DebitBase,
+                       COALESCE(COALESCE(l.base_credit, l.credit), 0) AS CreditBase,
+                       '' AS PaymentMethod, '' AS DueDate,
+                       0 AS PaidBase, 0 AS OpenBase, 1 AS IsDeferred,
+                       '' AS Branch,
+                       COALESCE(l.cost_center, '') AS CostCenter,
+                       0 AS CreditLimit
+                FROM journal_entry_lines l
+                INNER JOIN journal_entries j ON j.journal_entry_id = l.journal_entry_id
+                INNER JOIN chart_of_accounts a ON a.account_id = l.account_id AND a.company_id = j.company_id
+                INNER JOIN companies co ON co.company_id = j.company_id
+                WHERE co.company_code = $company
+                  AND CAST(a.is_deleted AS TEXT) IN ('0', 'false')
+                  AND j.status IN (1, 2)
+                  AND j.entry_date < $toEx
+                  AND ($currency = '' OR COALESCE(j.currency_code, '') = $currency)
+                  AND {{partyMatch}}
+                ORDER BY PartyCode, EntryDate, j.journal_entry_id, l.line_number;
+                """;
+            return await QueryAsync(sqlA, ct,
+                ("$company", Company), ("$kind", kind), ("$search", term),
+                ("$currency", currency ?? string.Empty),
+                ("$toEx", to.Date.AddDays(1).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)));
+        }
+
+        var docTable = kind == "S" ? "purchase_documents" : "sales_documents";
+        var docKinds = kind == "S" ? "('PUR', 'PRT')" : "('SAL', 'SRT', 'POS')";
+        // Orientation: customer sale debit / return credit;
+        // supplier purchase credit / return debit.
+        var docDebit = kind == "S"
+            ? "CASE WHEN d.doc_kind = 'PRT' THEN d.grand_total * d.exchange_rate ELSE 0 END"
+            : "CASE WHEN d.doc_kind = 'SRT' THEN 0 ELSE d.grand_total * d.exchange_rate END";
+        var docCredit = kind == "S"
+            ? "CASE WHEN d.doc_kind = 'PRT' THEN 0 ELSE d.grand_total * d.exchange_rate END"
+            : "CASE WHEN d.doc_kind = 'SRT' THEN d.grand_total * d.exchange_rate ELSE 0 END";
+        var sql = $$"""
+            SELECT $kind AS PartyType, p.code AS PartyCode,
+                   COALESCE(NULLIF(p.name_ar, ''), p.name_en, '') AS PartyName,
+                   l.entry_date AS EntryDate,
+                   COALESCE(l.doc_no, '') AS DocumentNo,
+                   COALESCE(l.doc_kind, '') AS DocumentKind,
+                   COALESCE(l.note, '') AS Note,
+                   COALESCE(l.currency_code, '') AS CurrencyCode,
+                   COALESCE(l.base_debit, l.debit) AS DebitBase,
+                   COALESCE(l.base_credit, l.credit) AS CreditBase,
+                   '' AS PaymentMethod, '' AS DueDate,
+                   0 AS PaidBase, 0 AS OpenBase, 1 AS IsDeferred,
+                   '' AS Branch, '' AS CostCenter,
+                   COALESCE(p.credit_limit, 0) AS CreditLimit
+            FROM party_ledger l
+            INNER JOIN parties p
+              ON p.ledger_id = l.party_id AND p.company_id = l.company_id AND p.kind = $kind
+            WHERE l.company_id = $company AND l.party_kind = $kind
+              AND l.entry_date < $toEx
+              AND ($currency = '' OR COALESCE(l.currency_code, '') = $currency)
+              AND ($search = '' OR LOWER(p.code) LIKE LOWER($search)
+                   OR LOWER(COALESCE(p.name_ar, '')) LIKE LOWER($search)
+                   OR LOWER(COALESCE(p.name_en, '')) LIKE LOWER($search)
+                   OR LOWER(COALESCE(l.doc_no, '')) LIKE LOWER($search))
+            UNION ALL
+            SELECT $kind, p.code,
+                   COALESCE(NULLIF(p.name_ar, ''), p.name_en, ''),
+                   d.doc_date, d.doc_no, d.doc_kind,
+                   COALESCE(d.notes, ''),
+                   COALESCE(d.currency_code, ''),
+                   {{docDebit}}, {{docCredit}},
+                   COALESCE(d.payment_method, ''),
+                   COALESCE(d.due_date, ''),
+                   COALESCE(d.paid_amount, 0) * d.exchange_rate,
+                   CASE WHEN d.grand_total > COALESCE(d.paid_amount, 0)
+                        THEN (d.grand_total - COALESCE(d.paid_amount, 0)) * d.exchange_rate
+                        ELSE 0 END,
+                   0,
+                   COALESCE(d.branch_name, ''),
+                   COALESCE(d.cost_center, ''),
+                   COALESCE(p.credit_limit, 0)
+            FROM {{docTable}} d
+            INNER JOIN parties p
+              ON p.company_id = $company AND p.kind = $kind
+             AND (p.ledger_id = d.party_id OR (COALESCE(d.party_code, '') <> '' AND p.code = d.party_code))
+            WHERE (d.company_id = $company
+                   OR CAST(d.company_id AS TEXT) = (SELECT CAST(company_id AS TEXT) FROM companies WHERE company_code = $company))
+              AND d.doc_kind IN {{docKinds}}
+              AND d.status = 'Posted'
+              AND CAST(d.is_deleted AS TEXT) IN ('0', 'false')
+              AND d.doc_date < $toEx
+              AND ($currency = '' OR COALESCE(d.currency_code, '') = $currency)
+              AND ($search = '' OR LOWER(p.code) LIKE LOWER($search)
+                   OR LOWER(COALESCE(p.name_ar, '')) LIKE LOWER($search)
+                   OR LOWER(COALESCE(p.name_en, '')) LIKE LOWER($search)
+                   OR LOWER(d.doc_no) LIKE LOWER($search))
+              AND NOT EXISTS (SELECT 1 FROM party_ledger x
+                              WHERE x.company_id = $company AND x.party_kind = $kind
+                                AND x.doc_kind = d.doc_kind AND x.doc_id = d.doc_id)
+            ORDER BY PartyCode, EntryDate, DocumentNo;
+            """;
+        return await QueryAsync(sql, ct,
+            ("$company", Company), ("$kind", kind), ("$search", term),
+            ("$currency", currency ?? string.Empty),
+            ("$toEx", to.Date.AddDays(1).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)));
+    }
+
     public static async Task<IReadOnlyList<IReadOnlyDictionary<string, object?>>> GoodsReceivedNotInvoicedAsync(
         DateTime from, DateTime to, CancellationToken ct)
     {
