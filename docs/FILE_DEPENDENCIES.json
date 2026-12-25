@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "369f2571a6582245bbab5703ba8f6405da31f72e",
+  "generated_from_commit": "fbe58e49c8563f0589be25e7fe92c6500f39be61",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -3625,10 +3625,10 @@
     },
     {
       "path": "dba/mig/checksums.json",
-      "bytes": 146162,
-      "lines": 3262,
-      "sha256": "de6b7dfd5ec94b7d58838eb4c6fde0fb5540912cb8b11eb44aaf7a87f48f885c",
-      "git_blob": "597a99ae8434206eafca44dde1348bd0cfdf1120",
+      "bytes": 146924,
+      "lines": 3278,
+      "sha256": "d5cd2e60dbc7c097512aa4a8f273ce3104752aaf7634564ab6a91f185c4b4705",
+      "git_blob": "eeafc59328a57e8e1fa31119c2c429d2aa988e40",
       "role": "Structured configuration, localization, or data",
       "area": "Canonical database definitions and forward-only migrations",
       "description": "Structured configuration, localization, or data"
@@ -3637,8 +3637,8 @@
       "path": "dba/mig/postgresql/acc.sql",
       "bytes": 108522,
       "lines": 1383,
-      "sha256": "631fbca6202bf9e68e8e6e75d15b39fa321c5580683fadca4b5f6d3757644dd9",
-      "git_blob": "aae6158ddcad5635cf100d0eb99336f64aab8d4b",
+      "sha256": "2f085ff834a3cb06f6175465ada56146d38c17828d425f5e4c0e70ae3dcf2c40",
+      "git_blob": "bbefb1236ef2ed5b601c6403f1d815550e611f42",
       "role": "Database schema or migration SQL",
       "area": "Canonical database definitions and forward-only migrations",
       "description": "Database schema or migration SQL"
@@ -4534,21 +4534,21 @@
       "description": "Database schema or migration SQL"
     },
     {
-      "path": "dba/mig/source/207_fixed_assets_accounts_schedule.postgresql.sql",
+      "path": "dba/mig/source/208_fixed_assets_accounts_schedule.postgresql.sql",
       "bytes": 2219,
       "lines": 43,
-      "sha256": "9d6a4170040536d0b4a2f7680c4e39f2cc87cf476889f2a7a0aa547434f4f00c",
-      "git_blob": "7939c6b3488601041c2955c22a714c3cf8e6d0b3",
+      "sha256": "f88dd26c746da31716a3eeb9a69c558fc1cd068cba37d5647db4104e0195fbca",
+      "git_blob": "6e4c46bf18fc5134b6136b0fe30bb826a427ddb7",
       "role": "Database schema or migration SQL",
       "area": "Canonical database definitions and forward-only migrations",
       "description": "Database schema or migration SQL"
     },
     {
-      "path": "dba/mig/source/207_fixed_assets_accounts_schedule.sqlite.sql",
+      "path": "dba/mig/source/208_fixed_assets_accounts_schedule.sqlite.sql",
       "bytes": 2444,
       "lines": 48,
-      "sha256": "4df9d9cb4d91958f4d47cab0ad01757d0abad0349473f6bec17cbc1bd3be1842",
-      "git_blob": "57e556e5763629653375be09bf8ea692b5872a0c",
+      "sha256": "35d989e2714c8b812e789e0c0683282af0dcfe8564d1b22696cbbf520a574731",
+      "git_blob": "211855c47cdd38026cde60ec30577cacef146bb0",
       "role": "Database schema or migration SQL",
       "area": "Canonical database definitions and forward-only migrations",
       "description": "Database schema or migration SQL"
@@ -4557,8 +4557,8 @@
       "path": "dba/mig/sqlite/acc.sql",
       "bytes": 136268,
       "lines": 1855,
-      "sha256": "346f8dc53593fa5bd1fbe4871f8a412731a227f29ca929f88a43634dec95dbb8",
-      "git_blob": "7a748b946ab800532939b9b7a6b676f6e3ae1915",
+      "sha256": "281971a1d0cf3c9b746cf2cd58f64dda497911f64ecbd1113ab47db2a8bd88de",
+      "git_blob": "f67354c417dd156e192f27ee02d20197530c0986",
       "role": "Database schema or migration SQL",
       "area": "Canonical database definitions and forward-only migrations",
       "description": "Database schema or migration SQL"
@@ -5365,10 +5365,10 @@
     },
     {
       "path": "docs/FILE_DEPENDENCIES.json",
-      "bytes": 902405,
-      "lines": 20751,
-      "sha256": "fa903966cd7e03deca1a30d43b8e418079ad4e65c9d7278fbd2460b580f12c8f",
-      "git_blob": "206a2f7e94a9b9bb84e4e1c31d7854d7d7b0bb6a",
+      "bytes": 901550,
+      "lines": 20733,
+      "sha256": "623ae9984ad1cbe8d4131abfbbc7fefff293c2e8ecbc6447beceafac6169d123",
+      "git_blob": "b04a4f72db6a083510097ce9f135355ff76dec76",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -5377,28 +5377,28 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2664,
       "lines": 59,
-      "sha256": "e540bb3fbe8e26d7bd491a0a957f368e9fd17375caf9791687ca2d12db8b0e09",
-      "git_blob": "8e2f36e31660d33e72662a4b3704c193a0267a41",
+      "sha256": "b28d026ba43e483e887c363562021d2f49e6792a9c147812b44d7744a87b9a5f",
+      "git_blob": "f5865e6b5be20d45c44f4a8a693af03a0f50bd9c",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
     },
     {
       "path": "docs/FILE_INDEX.md",
-      "bytes": 311966,
-      "lines": 1189,
-      "sha256": "0c2373b24729308a1d0b3a7daa7c514e94a32eb18608c7cade656fe37b4123e7",
-      "git_blob": "8715415d2cf3031ca6a0e550048837b3e81cc167",
+      "bytes": 311624,
+      "lines": 1188,
+      "sha256": "c409e3be4f57560f63ed25a004018e2c2fe53033f5ffdff596f9efac44b6725a",
+      "git_blob": "4bc6f9197bc6626a32886cb4a4c2461639602d81",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
     },
     {
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
-      "bytes": 472735,
-      "lines": 15275,
-      "sha256": "6353332dba7a59dde7a38fda7a4e1c29e3fc10b3f9b7bc30bfcaf314f44466b5",
-      "git_blob": "f18776eeaa598556206863a2c7d3b8b4af1b5018",
+      "bytes": 472050,
+      "lines": 15253,
+      "sha256": "949e25e502ad51ce1cba8a2fa779fdbdbf83a352480075bf4085c871ffa8d8a1",
+      "git_blob": "3ef7ea421172b28642686d390c118df9edbcb26c",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -11786,8 +11786,6 @@
       "dba/mig/source/204_branch_sync.sqlite.sql",
       "dba/mig/source/206_cost_center_accounts.postgresql.sql",
       "dba/mig/source/206_cost_center_accounts.sqlite.sql",
-      "dba/mig/source/207_fixed_assets_accounts_schedule.postgresql.sql",
-      "dba/mig/source/207_fixed_assets_accounts_schedule.sqlite.sql",
       "dba/mig/sqlite/acc.sql",
       "dba/mig/sqlite/card.sql",
       "dba/mig/sqlite/hr.sql",
@@ -12869,8 +12867,6 @@
       "dba/mig/source/204_branch_sync.sqlite.sql",
       "dba/mig/source/206_cost_center_accounts.postgresql.sql",
       "dba/mig/source/206_cost_center_accounts.sqlite.sql",
-      "dba/mig/source/207_fixed_assets_accounts_schedule.postgresql.sql",
-      "dba/mig/source/207_fixed_assets_accounts_schedule.sqlite.sql",
       "dba/mig/sqlite/acc.sql",
       "dba/mig/sqlite/card.sql",
       "dba/mig/sqlite/hr.sql",
@@ -17394,14 +17390,6 @@
       "docs/FILE_INDEX.md"
     ],
     "dba/mig/source/206_cost_center_accounts.sqlite.sql": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md"
-    ],
-    "dba/mig/source/207_fixed_assets_accounts_schedule.postgresql.sql": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md"
-    ],
-    "dba/mig/source/207_fixed_assets_accounts_schedule.sqlite.sql": [
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md"
     ],
