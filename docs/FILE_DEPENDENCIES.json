@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "8ebfe029b8b6d39fbfa0089e7e9f889e4abb51d2",
+  "generated_from_commit": "456c8eba1f2c3afdb5d80d5f48b6fb4657b66175",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -5295,10 +5295,10 @@
     },
     {
       "path": "docs/FILE_DEPENDENCIES.json",
-      "bytes": 891809,
+      "bytes": 891835,
       "lines": 20529,
-      "sha256": "56240d2c3e11684642c959a9130914b6cb30228bb4bb04794f9b22857733cc82",
-      "git_blob": "8fd9f3d7c51f68de3ea09960e75ad84b9be0bb1b",
+      "sha256": "320e7c1992fe8ad3143c04efa925651287d8ae0edac208e58e0addd279cead2d",
+      "git_blob": "350d80354d0e1189c49143be208f07cdc77032e6",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -5307,28 +5307,28 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2664,
       "lines": 59,
-      "sha256": "6601a7a4193bdae8ea068824e3325b05f5761a521d0e06214bbb29e39522d0af",
-      "git_blob": "995ea796f66505fb603570821edb59663b00d7c1",
+      "sha256": "85a88de7ef22271acb617c5141954f35970c232f48abd9221870b2b4ed0e7201",
+      "git_blob": "1e3b8fdd2c8a1fabd71943f3525e7d83273becb5",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
     },
     {
       "path": "docs/FILE_INDEX.md",
-      "bytes": 308226,
+      "bytes": 308252,
       "lines": 1177,
-      "sha256": "c5348a9d5c7b7f5090775c2850c5e2d449a0b143674f97996b70bf2b38c8b812",
-      "git_blob": "0d603b7ffb9693d66a367fdae577735bb98a4187",
+      "sha256": "23c0936cf9699113c4488e687a2ba15d32ba6a668766e01e9511ec74be4e074e",
+      "git_blob": "1234d532cf1d93b1fb254a48f0105d7ad0fc701e",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
     },
     {
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
-      "bytes": 469253,
-      "lines": 15163,
-      "sha256": "d1aed56a0ea2e4f97051246bfd0845f961c165e02f33ecd84b8df58cf966713e",
-      "git_blob": "9ef3df736de0d74f5a6908ae55b9ea7fc3fec842",
+      "bytes": 469325,
+      "lines": 15165,
+      "sha256": "6785ffc9d338c8e50dcc135caa08093bf6c089badcc352be64009089aa2d8051",
+      "git_blob": "31adac0472e956245c68f482e2e0a5e8b1b9d818",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -5705,10 +5705,10 @@
     },
     {
       "path": "docs/new_look_coverage.tsv",
-      "bytes": 22786,
-      "lines": 263,
-      "sha256": "5b1717bdea59816e78d9482fd19b98cff7f434e1c5ce744e619412e2c3a5e497",
-      "git_blob": "dff15ef729edaecef91c2ac968a5f7c13e840713",
+      "bytes": 24536,
+      "lines": 282,
+      "sha256": "3eed249cbfeea39c16a261f6a41c0a7aa686389c8ec1cb6653d7f7e71fed7e9e",
+      "git_blob": "c304f6814cbb1a892960b887ba794e9e9a767688",
       "role": "Repository asset; inspect owning module documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Repository asset; inspect owning module documentation"
@@ -9735,10 +9735,10 @@
     },
     {
       "path": "tools/audit_new_look.py",
-      "bytes": 12791,
-      "lines": 285,
-      "sha256": "ff45aa28b36c5d5f2e6d746fe2a51afb128b7797606249eedc5529901582f408",
-      "git_blob": "1e034ff40bea655f080f0f0e906bab52d2bed2c8",
+      "bytes": 12996,
+      "lines": 288,
+      "sha256": "15c88907d9831f9134dff6eae72869fabc029c75538038b7e31810e3b2408905",
+      "git_blob": "2122c8bda443b00a0fa5e728e0e90c327ac82a7d",
       "role": "Developer automation or verification script",
       "area": "Developer tooling, migration runner and verification harnesses",
       "description": "Developer automation or verification script"
@@ -14334,6 +14334,7 @@
     ],
     "docs/new_look_coverage.tsv": [
       "app/SvcApp/DlgSvc.cs",
+      "app/SvcApp/XptServ.cs",
       "app/Views/AbtWin.cs",
       "app/Views/AccCard.xaml.cs",
       "app/Views/ActLgW.cs",
@@ -14343,6 +14344,7 @@
       "app/Views/AssetWin.cs",
       "app/Views/BankRecWin.cs",
       "app/Views/BarWin.cs",
+      "app/Views/BaseWin.cs",
       "app/Views/BatSrW.cs",
       "app/Views/BcdDesWin.cs",
       "app/Views/BcdGenWin.cs",
@@ -14401,6 +14403,7 @@
       "app/Views/InsW.cs",
       "app/Views/InvDesWin.cs",
       "app/Views/InvoiceWin.cs",
+      "app/Views/InvPayWin.cs",
       "app/Views/JrnWin.cs",
       "app/Views/Lang.xaml.cs",
       "app/Views/LicenseWin.cs",
@@ -14419,10 +14422,12 @@
       "app/Views/OptWin.cs",
       "app/Views/OrdTrW.cs",
       "app/Views/OrdWin.cs",
+      "app/Views/PayMethW.cs",
       "app/Views/PayRecWin.cs",
       "app/Views/PerClW.cs",
       "app/Views/PermTplWin.cs",
       "app/Views/PickWin.cs",
+      "app/Views/PosCdW.cs",
       "app/Views/PosCoW.cs",
       "app/Views/PosReturnWin.cs",
       "app/Views/PosSalesWin.cs",
@@ -14452,6 +14457,7 @@
       "app/Views/RmaWin.cs",
       "app/Views/RoleWin.cs",
       "app/Views/RolloverWin.cs",
+      "app/Views/RptBase.cs",
       "app/Views/RptSchWin.cs",
       "app/Views/RstCoW.xaml.cs",
       "app/Views/SalDlW.cs",
@@ -14459,6 +14465,7 @@
       "app/Views/SalRpt.cs",
       "app/Views/SalRtW.cs",
       "app/Views/SerWin.xaml.cs",
+      "app/Views/SetlWin.cs",
       "app/Views/SplWin.xaml.cs",
       "app/Views/StpWiz.xaml.cs",
       "app/Views/SupAgingWin.cs",
@@ -15606,7 +15613,8 @@
     "app/SvcApp/XptServ.cs": [
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md",
-      "docs/FILE_SEMANTIC_DEPENDENCIES.json"
+      "docs/FILE_SEMANTIC_DEPENDENCIES.json",
+      "docs/new_look_coverage.tsv"
     ],
     "app/Themes/ShMenu.xaml": [
       "docs/FILE_DEPENDENCIES.json",
@@ -15719,7 +15727,8 @@
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_IMPACT_REPORT.md",
       "docs/FILE_INDEX.md",
-      "docs/FILE_SEMANTIC_DEPENDENCIES.json"
+      "docs/FILE_SEMANTIC_DEPENDENCIES.json",
+      "docs/new_look_coverage.tsv"
     ],
     "app/Views/BatSrW.cs": [
       "docs/FILE_ABBR.md",
@@ -16145,7 +16154,8 @@
     "app/Views/InvPayWin.cs": [
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md",
-      "docs/FILE_SEMANTIC_DEPENDENCIES.json"
+      "docs/FILE_SEMANTIC_DEPENDENCIES.json",
+      "docs/new_look_coverage.tsv"
     ],
     "app/Views/InvoiceWin.cs": [
       "docs/FILE_DEPENDENCIES.json",
@@ -16340,7 +16350,8 @@
     "app/Views/PayMethW.cs": [
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md",
-      "docs/FILE_SEMANTIC_DEPENDENCIES.json"
+      "docs/FILE_SEMANTIC_DEPENDENCIES.json",
+      "docs/new_look_coverage.tsv"
     ],
     "app/Views/PayRecWin.cs": [
       "docs/FILE_DEPENDENCIES.json",
@@ -16370,7 +16381,8 @@
     "app/Views/PosCdW.cs": [
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md",
-      "docs/FILE_SEMANTIC_DEPENDENCIES.json"
+      "docs/FILE_SEMANTIC_DEPENDENCIES.json",
+      "docs/new_look_coverage.tsv"
     ],
     "app/Views/PosCoW.cs": [
       "docs/FILE_ABBR.md",
@@ -16573,7 +16585,8 @@
     "app/Views/RptBase.cs": [
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md",
-      "docs/FILE_SEMANTIC_DEPENDENCIES.json"
+      "docs/FILE_SEMANTIC_DEPENDENCIES.json",
+      "docs/new_look_coverage.tsv"
     ],
     "app/Views/RptGrV.xaml": [
       "docs/FILE_ABBR.md",
@@ -16653,6 +16666,7 @@
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json",
+      "docs/new_look_coverage.tsv",
       "docs/STOCK_COUNT_RESEARCH_2026-12-18.md"
     ],
     "app/Views/SplWin.xaml": [
