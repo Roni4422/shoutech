@@ -461,6 +461,33 @@ namespace Kern.Tests
             }
         }
 
+        [Fact]
+        public void PrintBarcode_SearchInsertFieldsNeverCombos()
+        {
+            // Owner 2026-12-25: Print Barcode columns are
+            // search-and-insert fields, not combos; inserting an
+            // item fills every visible field from its card.
+            var bar = File.ReadAllText(Path.Combine(FindRepoRoot(),
+                "app", "Views", "BarWin.cs"));
+            Assert.DoesNotContain("DataGridComboBoxColumn", bar);
+            Assert.DoesNotContain("ComboColumn", bar);
+            Assert.Contains("SearchColumn(\"Invoice.Col.Unit\"", bar);
+            Assert.Contains("SearchColumn(\"MatCard.Color\"", bar);
+            Assert.Contains("SearchColumn(\"MatCard.SizeSpec\"", bar);
+            Assert.Contains("SearchColumn(\"Inventory.Barcode\"", bar);
+            Assert.Contains("SearchInsertCell", bar);
+            Assert.Contains("SrchTok.MatchScore", bar);
+            Assert.Contains("SetShowRowNumbers(_scheduleGrid, true)", bar);
+            // FillRow writes every visible column.
+            foreach (var field in new[]
+                     {
+                         "row.Name = m.Name", "row.Unit =", "row.Color =",
+                         "row.Size =", "row.Price =", "row.Barcode =",
+                         "row.Copies"
+                     })
+                Assert.Contains(field, bar);
+        }
+
         private static string FindRepoRoot()
         {
             var dir = new DirectoryInfo(AppContext.BaseDirectory);

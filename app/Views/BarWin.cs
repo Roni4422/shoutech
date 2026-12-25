@@ -10,6 +10,7 @@ using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using System.Windows.Media;
 using ShouTech.App.Common;
+using ShouTech.App.Interaction;
 using ShouTech.App.Reporting;
 using ShouTech.App.Services;
 using ShouTech.Domain;
@@ -41,12 +42,13 @@ public sealed class BarWin : BaseWin
     private readonly Button _btnAddSchedule = new();
     // Print schedule (owner 2026-12-16/17): queue many items,
     // then print the whole schedule at once. Column order is the
-    // owner's: item name (search by name or barcode), unit
-    // (choose the unit whose barcode prints), count required,
-    // color, size, and last the item barcode. Every cell is
-    // auto-filled from the item card and stays editable; a
-    // single click (or Enter) on unit/color/size/barcode opens
-    // that item's own values for the column.
+    // owner's: item name (search by name or barcode), unit,
+    // count required, color, size, price, and last the item
+    // barcode. NO combo columns (owner 2026-12-25): every column
+    // is a plain search-and-insert field — typing part of a
+    // value and Enter finds and inserts the matching item /
+    // unit / variant / barcode, and inserting an item fills
+    // every visible field from its card.
     public sealed class PrintRow : INotifyPropertyChanged
     {
         public event PropertyChangedEventHandler? PropertyChanged;
@@ -69,14 +71,6 @@ public sealed class BarWin : BaseWin
         public string Barcode { get => _barcode; set { _barcode = value; Raise(nameof(Barcode)); } }
         private string _price = string.Empty;
         public string Price { get => _price; set { _price = value; Raise(nameof(Price)); } }
-        private List<string> _units = new();
-        public List<string> Units { get => _units; set { _units = value; Raise(nameof(Units)); } }
-        private List<string> _colors = new();
-        public List<string> Colors { get => _colors; set { _colors = value; Raise(nameof(Colors)); } }
-        private List<string> _sizes = new();
-        public List<string> Sizes { get => _sizes; set { _sizes = value; Raise(nameof(Sizes)); } }
-        private List<string> _barcodes = new();
-        public List<string> Barcodes { get => _barcodes; set { _barcodes = value; Raise(nameof(Barcodes)); } }
     }
     private readonly ObservableCollection<PrintRow> _schedule = new();
     private readonly DataGrid _scheduleGrid = new();
@@ -209,19 +203,22 @@ public sealed class BarWin : BaseWin
             Binding = new System.Windows.Data.Binding(nameof(PrintRow.Name))
             { UpdateSourceTrigger = System.Windows.Data.UpdateSourceTrigger.PropertyChanged }
         };
+        // Service row-number column first, then the Name search
+        // column (standing table rule, Man 2026-12-24).
+        DataGridTableBehavior.SetShowRowNumbers(_scheduleGrid, true);
         _scheduleGrid.Columns.Add(nameColumn);
-        _scheduleGrid.Columns.Add(ComboColumn("Invoice.Col.Unit",
-            nameof(PrintRow.Unit), nameof(PrintRow.Units), 110));
+        _scheduleGrid.Columns.Add(SearchColumn("Invoice.Col.Unit",
+            nameof(PrintRow.Unit), 110));
         _scheduleGrid.Columns.Add(new DataGridTextColumn
         {
             Header = T("BarcodeTool.Count"),
             Binding = new System.Windows.Data.Binding(nameof(PrintRow.Copies)),
             Width = 76
         });
-        _scheduleGrid.Columns.Add(ComboColumn("MatCard.Color",
-            nameof(PrintRow.Color), nameof(PrintRow.Colors), 110));
-        _scheduleGrid.Columns.Add(ComboColumn("MatCard.SizeSpec",
-            nameof(PrintRow.Size), nameof(PrintRow.Sizes), 120));
+        _scheduleGrid.Columns.Add(SearchColumn("MatCard.Color",
+            nameof(PrintRow.Color), 110));
+        _scheduleGrid.Columns.Add(SearchColumn("MatCard.SizeSpec",
+            nameof(PrintRow.Size), 120));
         _scheduleGrid.Columns.Add(new DataGridTextColumn
         {
             Header = T("Invoice.Col.SalePrice"),
@@ -229,12 +226,12 @@ public sealed class BarWin : BaseWin
             { UpdateSourceTrigger = System.Windows.Data.UpdateSourceTrigger.PropertyChanged },
             Width = 90
         });
-        _scheduleGrid.Columns.Add(ComboColumn("Inventory.Barcode",
-            nameof(PrintRow.Barcode), nameof(PrintRow.Barcodes), 160));
-        // Single click on unit/color/size/barcode opens that
-        // item's values; Enter searches the name cell by name
-        // or barcode and opens the same lists on the other cells.
-        _scheduleGrid.PreviewMouseLeftButtonDown += ScheduleGrid_PreviewMouseLeftButtonDown;
+        _scheduleGrid.Columns.Add(SearchColumn("Inventory.Barcode",
+            nameof(PrintRow.Barcode), 160));
+        // Enter in any search field searches and inserts:
+        // name by name/barcode, unit/color/size/barcode within
+        // the inserted item's own values (or across items when
+        // the row is still empty).
         _scheduleGrid.PreviewKeyDown += ScheduleGrid_PreviewKeyDown;
         _scheduleGrid.CellEditEnding += ScheduleGrid_CellEditEnding;
         _scheduleGrid.CurrentCellChanged += (_, _) =>
@@ -392,26 +389,18 @@ public sealed class BarWin : BaseWin
         return _items;
     }
 
-    private static DataGridComboBoxColumn ComboColumn(
-        string headerKey, string valuePath, string itemsPath, double width)
-    {
-        var column = new DataGridComboBoxColumn
+    // A search-and-insert field, never a combo (owner
+    // 2026-12-25): plain editable text; Enter (or leaving the
+    // cell) searches the typed part and inserts the match.
+    private static DataGridTextColumn SearchColumn(
+        string headerKey, string valuePath, double width) =>
+        new()
         {
             Header = T(headerKey),
             Width = width,
-            TextBinding = new System.Windows.Data.Binding(valuePath)
+            Binding = new System.Windows.Data.Binding(valuePath)
             { UpdateSourceTrigger = System.Windows.Data.UpdateSourceTrigger.PropertyChanged }
         };
-        // Per-row option lists: the item's own units / colors /
-        // sizes / barcodes, bound from the row itself.
-        var style = new Style(typeof(ComboBox));
-        style.Setters.Add(new Setter(ComboBox.ItemsSourceProperty,
-            new System.Windows.Data.Binding(itemsPath)));
-        style.Setters.Add(new Setter(ComboBox.IsEditableProperty, true));
-        column.EditingElementStyle = style;
-        column.ElementStyle = style;
-        return column;
-    }
 
     // Item units are UNLIMITED (owner 2026-12-18): every unit
     // in units_json is a choice with its own barcode and price;
@@ -496,31 +485,26 @@ public sealed class BarWin : BaseWin
 
     private void FillRow(PrintRow row, MatRepo.MatRec m)
     {
+        // Inserting an item shows its data in every visible
+        // field: name, unit, count, color, size, price, barcode.
         var units = UnitBarcodes(m);
-        var variants = Variants(m);
         row.ItemId = m.Id;
         row.Code = m.Code;
         row.Name = m.Name;
-        row.Units = units.Select(u => u.Unit).Distinct().ToList();
-        // Default unit: the card sales/default unit;
-        // every unit stays choosable.
+        var unitNames = units.Select(u => u.Unit).Distinct().ToList();
+        // Default unit: the card sales/default unit; any other
+        // unit is reached by typing its name in the unit field.
         var preferred = new[] { m.SalesUnit, m.DefaultUnit }
             .FirstOrDefault(u => !string.IsNullOrWhiteSpace(u)
-                && row.Units.Contains(u.Trim()));
-        row.Unit = preferred?.Trim() ?? row.Units.FirstOrDefault() ?? string.Empty;
-        row.Barcodes = units.Select(u => u.Barcode)
-            .Concat(new[] { (m.Gtin ?? string.Empty).Trim() })
-            .Where(b => b.Length > 0).Distinct().ToList();
-        row.Barcode = units.FirstOrDefault(u => u.Unit == row.Unit).Barcode
-            is { Length: > 0 } unitBarcode
+                && unitNames.Contains(u.Trim()));
+        row.Unit = preferred?.Trim() ?? unitNames.FirstOrDefault() ?? string.Empty;
+        var unitBarcode = units.FirstOrDefault(u => u.Unit == row.Unit).Barcode;
+        row.Barcode = !string.IsNullOrWhiteSpace(unitBarcode)
             ? unitBarcode
-            : row.Barcodes.FirstOrDefault() ?? string.Empty;
-        row.Colors = variants.Select(v => ColorDisplay(v.Color))
-            .Concat(ColorKeys.Select(k => ColorDisplay(k)))
-            .Where(c => c.Length > 0).Distinct().ToList();
+            : units.Select(u => u.Barcode)
+                .Concat(new[] { (m.Gtin ?? string.Empty).Trim() })
+                .FirstOrDefault(b => b.Length > 0) ?? string.Empty;
         row.Color = ColorDisplay(m.Color);
-        row.Sizes = variants.Select(v => (v.SizeSpec ?? string.Empty).Trim())
-            .Where(s => s.Length > 0).Distinct().ToList();
         row.Size = (m.SizeSpec ?? string.Empty).Trim();
         row.Price = (units.FirstOrDefault(u => u.Unit == row.Unit).Price
                      ?? m.PriceList).ToString("0.00", CultureInfo.InvariantCulture);
@@ -564,91 +548,158 @@ public sealed class BarWin : BaseWin
                     || AnyBarcode(m, query));
             if (match == null)
             {
-                // All typed words, any order (docs/NAME_SEARCH_2026-12-23.md).
-                var words = query.Split(' ', StringSplitOptions.RemoveEmptyEntries);
-                var byName = all.Where(m =>
-                {
-                    var hay = string.Join(" ", m.Name, m.ShortName, m.SearchName, m.Code);
-                    return words.All(w => hay.Contains(w, StringComparison.OrdinalIgnoreCase));
-                }).ToList();
+                // Multi-part search, any order, Arabic-Indic
+                // digits converted (central SrchTok): typing
+                // part of the name brings the unique match.
+                var byName = all.Where(m => SrchTok.MatchScore(
+                    string.Join(" ", m.Name, m.ShortName, m.SearchName),
+                    query, m.Code) > 0).ToList();
                 if (byName.Count == 1) match = byName[0];
             }
         }
         match ??= SerWin.PickItem(this, query);
         if (match == null) return;
         FillRow(row, match);
-        OpenCellDropdown(row, 1); // unit: choose the unit for the barcode
+        FocusCell(row, 2); // count: data inserted, set copies
     }
 
-    private void OpenCellDropdown(PrintRow row, int columnIndex)
+    private void FocusCell(PrintRow row, int columnIndex)
     {
         _scheduleGrid.SelectedItem = row;
         _scheduleGrid.CurrentCell = new DataGridCellInfo(
             row, _scheduleGrid.Columns[columnIndex]);
         _scheduleGrid.Focus();
         _scheduleGrid.BeginEdit();
-        Dispatcher.BeginInvoke(new Action(() =>
-        {
-            var cell = FindCell(row, columnIndex);
-            if (cell?.Content is ComboBox combo)
-                combo.IsDropDownOpen = true;
-        }), System.Windows.Threading.DispatcherPriority.Background);
     }
 
-    private DataGridCell? FindCell(PrintRow row, int columnIndex)
+    // Best unique candidate for a typed part: exact wins, then
+    // the central multi-part score; a tie inserts nothing (the
+    // typed text stays, never a guessed value).
+    private static string? BestMatch(IEnumerable<string> candidates, string query)
     {
-        if (_scheduleGrid.ItemContainerGenerator.ContainerFromItem(row)
-            is not DataGridRow gridRow) return null;
-        var presenter = FindChild<DataGridCellsPresenter>(gridRow);
-        return presenter?.ItemContainerGenerator
-            .ContainerFromIndex(columnIndex) as DataGridCell;
+        var list = candidates
+            .Where(c => !string.IsNullOrWhiteSpace(c))
+            .Select(c => c.Trim()).Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToList();
+        var exact = list.FirstOrDefault(c =>
+            string.Equals(c, query, StringComparison.OrdinalIgnoreCase));
+        if (exact != null) return exact;
+        var scored = list
+            .Select(c => (Value: c, Score: SrchTok.MatchScore(c, query)))
+            .Where(x => x.Score > 0)
+            .OrderByDescending(x => x.Score).ToList();
+        if (scored.Count == 0) return null;
+        return scored.Count == 1 || scored[0].Score > scored[1].Score
+            ? scored[0].Value : null;
     }
 
-    private static TChild? FindChild<TChild>(DependencyObject parent)
-        where TChild : DependencyObject
+    private MatRepo.MatRec? RowItem(PrintRow row) =>
+        row.ItemId != null
+            ? Items().FirstOrDefault(m => m.Id == row.ItemId) : null;
+
+    // Search-and-insert for unit / color / size / barcode
+    // fields (owner 2026-12-25, no combos): the typed part is
+    // searched in the inserted item's own values first; on an
+    // empty row it searches across items and inserts the
+    // unique owner, filling every visible field.
+    private void SearchInsertCell(PrintRow row, int columnIndex, string query)
     {
-        for (var i = 0; i < VisualTreeHelper.GetChildrenCount(parent); i++)
+        query = (query ?? string.Empty).Trim();
+        if (query.Length == 0) return;
+        var item = RowItem(row);
+        switch (columnIndex)
         {
-            var child = VisualTreeHelper.GetChild(parent, i);
-            if (child is TChild hit) return hit;
-            var nested = FindChild<TChild>(child);
-            if (nested != null) return nested;
+            case 1: // unit
+                if (item != null)
+                {
+                    var unit = BestMatch(
+                        UnitBarcodes(item).Select(u => u.Unit), query);
+                    if (unit != null) ApplyUnit(row, item, unit);
+                    else row.Unit = query;
+                }
+                else
+                {
+                    var owners = Items().Where(m => UnitBarcodes(m)
+                        .Any(u => SrchTok.MatchScore(u.Unit, query) > 0)).ToList();
+                    if (owners.Count == 1)
+                    {
+                        FillRow(row, owners[0]);
+                        var unit = BestMatch(
+                            UnitBarcodes(owners[0]).Select(u => u.Unit), query);
+                        if (unit != null) ApplyUnit(row, owners[0], unit);
+                    }
+                    else SearchRowItem(row, query);
+                }
+                break;
+            case 3: // color
+            case 4: // size
+                if (item != null)
+                {
+                    var variants = Variants(item);
+                    var value = BestMatch(columnIndex == 3
+                        ? variants.Select(v => ColorDisplay(v.Color))
+                            .Concat(ColorKeys.Select(ColorDisplay))
+                        : variants.Select(v => (v.SizeSpec ?? string.Empty).Trim()),
+                        query) ?? query;
+                    if (columnIndex == 3) row.Color = value; else row.Size = value;
+                    SwitchVariant(row);
+                }
+                else
+                {
+                    var owners = Items().Where(m => SrchTok.MatchScore(
+                        columnIndex == 3 ? ColorDisplay(m.Color) : m.SizeSpec,
+                        query) > 0).ToList();
+                    if (owners.Count == 1) FillRow(row, owners[0]);
+                    else SearchRowItem(row, query);
+                }
+                break;
+            case 6: // barcode
+                if (item != null
+                    && BestMatch(UnitBarcodes(item).Select(u => u.Barcode),
+                        query) is { } own)
+                {
+                    ApplyBarcode(row, item, own);
+                    break;
+                }
+                var prefixOwners = Items().Where(m => UnitBarcodes(m).Any(u =>
+                        u.Barcode.StartsWith(query,
+                            StringComparison.OrdinalIgnoreCase)))
+                    .Take(2).ToList();
+                var byBarcode = Items().FirstOrDefault(m => AnyBarcode(m, query))
+                    ?? (prefixOwners.Count == 1 ? prefixOwners[0] : null);
+                if (byBarcode != null)
+                {
+                    var copies = row.Copies;
+                    FillRow(row, byBarcode);
+                    row.Copies = copies;
+                    var own2 = BestMatch(
+                        UnitBarcodes(byBarcode).Select(u => u.Barcode), query);
+                    if (own2 != null) ApplyBarcode(row, byBarcode, own2);
+                }
+                else row.Barcode = query; // manual label barcode stays printable
+                break;
         }
-        return null;
+        if (row.ItemId != null) SyncFormFromRow(row);
     }
 
-    private static DataGridCell? CellFrom(object source)
+    private void ApplyUnit(PrintRow row, MatRepo.MatRec item, string unit)
     {
-        var node = source as DependencyObject;
-        while (node != null && node is not DataGridCell)
-            node = VisualTreeHelper.GetParent(node);
-        return node as DataGridCell;
+        row.Unit = unit;
+        var chosen = UnitBarcodes(item).FirstOrDefault(u => u.Unit == unit);
+        if (!string.IsNullOrWhiteSpace(chosen.Barcode))
+            row.Barcode = chosen.Barcode;
+        if (chosen.Price is decimal price)
+            row.Price = price.ToString("0.00", CultureInfo.InvariantCulture);
     }
 
-    // Single click on unit/color/size/barcode shows that
-    // item's data for the column (owner spec).
-    private void ScheduleGrid_PreviewMouseLeftButtonDown(
-        object sender, MouseButtonEventArgs e)
+    private void ApplyBarcode(PrintRow row, MatRepo.MatRec item, string barcode)
     {
-        var cell = CellFrom(e.OriginalSource);
-        if (cell == null || cell.IsEditing) return;
-        var columnIndex = _scheduleGrid.Columns.IndexOf(cell.Column);
-        if (columnIndex is not (1 or 3 or 4 or 6)) return;
-        if (cell.DataContext is not PrintRow row) return;
-        e.Handled = true;
-        // Owner defect 2026-12-23: clicking the unit cell opened
-        // another window. The list opens IN PLACE only; with no
-        // item yet, move to the name cell for entry/search there.
-        if (row.ItemId == null)
-        {
-            _scheduleGrid.SelectedItem = row;
-            _scheduleGrid.CurrentCell = new DataGridCellInfo(
-                row, _scheduleGrid.Columns[0]);
-            _scheduleGrid.Focus();
-            _scheduleGrid.BeginEdit();
-            return;
-        }
-        OpenCellDropdown(row, columnIndex);
+        row.Barcode = barcode;
+        var chosen = UnitBarcodes(item)
+            .FirstOrDefault(u => u.Barcode == barcode);
+        if (!string.IsNullOrWhiteSpace(chosen.Unit)) row.Unit = chosen.Unit;
+        if (chosen.Price is decimal price)
+            row.Price = price.ToString("0.00", CultureInfo.InvariantCulture);
     }
 
     private void ScheduleGrid_PreviewKeyDown(object sender, KeyEventArgs e)
@@ -666,70 +717,43 @@ public sealed class BarWin : BaseWin
             _scheduleGrid.CancelEdit();
             SearchRowItem(row, query);
         }
-        else if (columnIndex is 1 or 3 or 4 or 6
-                 && Keyboard.FocusedElement is not ComboBox { IsDropDownOpen: true })
+        else if (columnIndex is 1 or 3 or 4 or 6)
         {
+            var query = Keyboard.FocusedElement is TextBox editor
+                ? editor.Text : string.Empty;
             e.Handled = true;
-            if (row.ItemId != null) OpenCellDropdown(row, columnIndex);
+            _scheduleGrid.CancelEdit();
+            SearchInsertCell(row, columnIndex, query);
+            FocusCell(row, 2); // count next, data already inserted
         }
     }
 
-    // Applying an edited cell: unit drives the barcode, barcode
-    // drives the unit, color/size switch to that variant item
-    // (its own barcode/price), count is required and clamped.
+    // Applying an edited cell: name searches the item; unit /
+    // color / size / barcode search-and-insert their match;
+    // count is required and clamped.
     private void ScheduleGrid_CellEditEnding(
         object? sender, DataGridCellEditEndingEventArgs e)
     {
         if (e.EditAction != DataGridEditAction.Commit) return;
         if (e.Row.Item is not PrintRow row) return;
         var columnIndex = _scheduleGrid.Columns.IndexOf(e.Column);
-        var text = (e.EditingElement as ComboBox)?.Text
-            ?? (e.EditingElement as TextBox)?.Text ?? string.Empty;
-        text = text.Trim();
+        var text = ((e.EditingElement as TextBox)?.Text ?? string.Empty).Trim();
         Dispatcher.BeginInvoke(new Action(() =>
         {
             switch (columnIndex)
             {
                 case 0:
-                    // Typed exact barcode/code or unique name fills
-                    // the row without needing Enter.
                     if (text.Length > 0 && row.ItemId == null)
                         SearchRowItem(row, text);
                     break;
                 case 1:
-                    row.Unit = text;
-                    if (row.ItemId != null
-                        && Items().FirstOrDefault(m => m.Id == row.ItemId)
-                            is { } byUnit)
-                    {
-                        var chosen = UnitBarcodes(byUnit)
-                            .FirstOrDefault(u => u.Unit == text);
-                        if (!string.IsNullOrWhiteSpace(chosen.Barcode))
-                            row.Barcode = chosen.Barcode;
-                        if (chosen.Price is decimal unitPrice)
-                            row.Price = unitPrice.ToString("0.00", CultureInfo.InvariantCulture);
-                    }
+                case 3:
+                case 4:
+                case 6:
+                    SearchInsertCell(row, columnIndex, text);
                     break;
                 case 2:
                     row.Copies = Math.Clamp(row.Copies, 1, 500);
-                    break;
-                case 3:
-                case 4:
-                    if (columnIndex == 3) row.Color = text; else row.Size = text;
-                    SwitchVariant(row);
-                    break;
-                case 6:
-                    row.Barcode = text;
-                    if (row.ItemId != null
-                        && Items().FirstOrDefault(m => m.Id == row.ItemId)
-                            is { } byBarcode)
-                    {
-                        var chosen = UnitBarcodes(byBarcode)
-                            .FirstOrDefault(u => u.Barcode == text);
-                        if (!string.IsNullOrWhiteSpace(chosen.Unit)) row.Unit = chosen.Unit;
-                        if (chosen.Price is decimal unitPrice)
-                            row.Price = unitPrice.ToString("0.00", CultureInfo.InvariantCulture);
-                    }
                     break;
             }
             if (row.ItemId != null) SyncFormFromRow(row);
@@ -752,7 +776,7 @@ public sealed class BarWin : BaseWin
             var copies = row.Copies;
             FillRow(row, variant);
             row.Copies = copies;
-            if (row.Units.Contains(unit))
+            if (UnitBarcodes(variant).Any(u => u.Unit == unit))
             {
                 row.Unit = unit;
                 var barcode = UnitBarcodes(variant)
@@ -787,7 +811,6 @@ public sealed class BarWin : BaseWin
             row.Code = _txtItemCode.Text.Trim();
             row.Name = _txtItemName.Text.Trim();
             row.Barcode = barcode;
-            row.Barcodes = new List<string> { barcode };
         }
         row.Price = _chkIncludePrice.IsChecked == true ? _txtPrice.Text.Trim() : string.Empty;
         row.Copies = Math.Clamp(copies, 1, 500);
