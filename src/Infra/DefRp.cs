@@ -593,7 +593,7 @@ public sealed class DefinitionRepository : IDefinitionRepository
             }
 
             await using (var update = CreateCommand(connection, transaction,
-                $"UPDATE installment_schedule SET paid_amount = @paid, paid_date = @date, status = @status, updated_by = @actor, updated_at = {NowExpr} WHERE company_id = @company AND id = @id"))
+                $"UPDATE installment_schedule SET paid_amount = @paid, paid_date = @date, status = @status, updated_by = @actor, updated_at = {NowExpr} WHERE company_id = @company AND id = @id AND paid_amount = @oldPaid AND status = @oldStatus"))
             {
                 Add(update, "@paid", newPaid);
                 Add(update, "@date", FormatDate(paidDate));
@@ -601,8 +601,10 @@ public sealed class DefinitionRepository : IDefinitionRepository
                 Add(update, "@actor", actor);
                 Add(update, "@company", companyId.Trim());
                 Add(update, "@id", scheduleId);
+                Add(update, "@oldPaid", row.PaidAmount);
+                Add(update, "@oldStatus", row.Status);
                 if (await update.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false) != 1)
-                    throw new InvalidOperationException("Installment schedule row could not be updated.");
+                    throw new InvalidOperationException("Installment schedule row changed during collection; reload it and retry.");
             }
 
             // Step 7: installment collections are SAR-denominated plan

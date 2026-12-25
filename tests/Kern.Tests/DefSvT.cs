@@ -295,6 +295,62 @@ public class DefinitionServiceTests
         }
     }
 
+    [Fact]
+    public async Task Installment_ConcurrentCollectionsCannotOverwriteEachOther()
+    {
+        var (service, connectionString, cleanup) = await CreateAsync();
+        try
+        {
+            var planId = await service.CreateInstallmentAsync(Company, new InstallmentPlan
+            {
+                PartyCode = "501",
+                DocRef = "INV-CONCURRENT",
+                TotalAmount = 300m,
+                InstallmentCount = 1,
+                StartDate = new DateOnly(2026, 2, 1)
+            }, "tester");
+            var schedule = Assert.Single(await service.ListScheduleAsync(Company, planId));
+
+            async Task<bool> TryCollectAsync()
+            {
+                try
+                {
+                    await service.CollectInstallmentAsync(
+                        Company, schedule.Id, 200m, new DateOnly(2026, 2, 1), "tester");
+                    return true;
+                }
+                catch (InvalidOperationException)
+                {
+                    return false;
+                }
+                catch (SqliteException)
+                {
+                    return false;
+                }
+            }
+
+            var outcomes = await Task.WhenAll(TryCollectAsync(), TryCollectAsync());
+            Assert.Single(outcomes.Where(x => x));
+            var stored = Assert.Single(await service.ListScheduleAsync(Company, planId));
+            Assert.Equal(200m, stored.PaidAmount);
+            Assert.Equal(ScheduleStatuses.Partial, stored.Status);
+
+            await using var connection = new SqliteConnection(connectionString);
+            await connection.OpenAsync();
+            await using var command = connection.CreateCommand();
+            command.CommandText = "SELECT COUNT(*), COALESCE(SUM(credit), 0) FROM party_ledger WHERE company_id = $company AND party_kind = 'C' AND party_id = 501 AND doc_kind = 'INS' AND doc_no = 'INV-CONCURRENT'";
+            command.Parameters.AddWithValue("$company", Company);
+            await using var reader = await command.ExecuteReaderAsync();
+            Assert.True(await reader.ReadAsync());
+            Assert.Equal(1L, reader.GetInt64(0));
+            Assert.Equal(200m, reader.GetDecimal(1));
+        }
+        finally
+        {
+            cleanup();
+        }
+    }
+
     // ----------------------------------------------------------------- loyalty
 
     [Fact]
