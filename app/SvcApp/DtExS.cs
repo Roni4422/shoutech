@@ -315,7 +315,7 @@ public static class DataExportSvc
         "has_serial", "has_batch", "is_taxable", "tax_rate", "tax_code", "acc_inventory",
         "acc_sales", "acc_sales_return", "acc_cogs", "acc_purchase", "acc_purchase_return",
         "acc_expense", "acc_wip", "allow_sale", "allow_purchase", "allow_return",
-        "allow_negative", "image_path", "description"
+        "allow_negative", "image_path", "image_data", "image_mime", "description"
     ];
 
     public static async Task<IReadOnlyList<DataExportOption>> GetAvailableOptionsAsync(CancellationToken ct = default)
@@ -428,7 +428,8 @@ public static class DataExportSvc
         await using var reader = await command.ExecuteReaderAsync(ct);
 
         var fields = Enumerable.Range(0, reader.FieldCount)
-            .Where(i => reader.GetFieldType(i) != typeof(byte[]))
+            .Where(i => reader.GetFieldType(i) != typeof(byte[]) ||
+                    reader.GetName(i).Equals("image_data", StringComparison.OrdinalIgnoreCase))
             .Select(i => new { Index = i, Name = reader.GetName(i), Type = reader.GetFieldType(i) })
             .ToList();
         var fieldsByName = fields.ToDictionary(field => field.Name, StringComparer.OrdinalIgnoreCase);
@@ -446,7 +447,9 @@ public static class DataExportSvc
         {
             Key = columnKeys[i],
             HeaderTextKey = field.Name,
-            Type = declaredColumnTypes.TryGetValue(field.Name, out var declaredType) &&
+            Type = field.Name.Equals("image_data", StringComparison.OrdinalIgnoreCase)
+                ? RptColType.Text
+                : declaredColumnTypes.TryGetValue(field.Name, out var declaredType) &&
                 Enum.TryParse<RptColType>(declaredType, out var schemaType)
                     ? schemaType
                     : GetColumnType(field.Name, field.Type),
@@ -466,7 +469,8 @@ public static class DataExportSvc
             for (var i = 0; i < fields.Count; i++)
             {
                 var value = reader.GetValue(fields[i].Index);
-                row[columnKeys[i]] = value is DBNull ? null : value;
+                row[columnKeys[i]] = value is DBNull ? null
+                    : value is byte[] blob ? Convert.ToBase64String(blob) : value;
             }
             // Item cards: show the class NAME, not the stored card code.
             if (classColumnKey != null && row[classColumnKey] is not null)
@@ -1566,6 +1570,19 @@ public static class DataExportSvc
                 {
                     ApplyImportedItemUnits(values);
                     NormalizeImportedItemStock(values);
+                }
+                // Picture travels as base64 text (Image Data header)
+                // and is stored back as the item image blob.
+                if (values.TryGetValue("image_data", out var imageCell) &&
+                    imageCell is string imageText &&
+                    !string.IsNullOrWhiteSpace(imageText))
+                {
+                    try { values["image_data"] = Convert.FromBase64String(imageText.Trim()); }
+                    catch (FormatException ex)
+                    {
+                        throw new InvalidDataException(
+                            "Column 'image_data' does not contain valid base64 image data.", ex);
+                    }
                 }
 
                 // Blank cell + NOT NULL column: omit it (DEFAULT applies on insert,

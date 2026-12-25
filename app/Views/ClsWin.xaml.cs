@@ -64,6 +64,8 @@ namespace ShouTech.App.Views
         private readonly List<MatRepo.WarehouseRec> _warehouses = new();
         private MatRepo.MatGroupRec? _current;
         private string? _pendingImagePath;
+        private byte[]? _pendingImageData;
+        private string? _pendingImageMime;
         private bool _isNew;
         private bool _isEditing;
         private bool _isLoading;
@@ -728,6 +730,8 @@ namespace ShouTech.App.Views
             _isNew = false;
             _isEditing = false;
             _pendingImagePath = _current.ImagePath;
+            _pendingImageData = _current.ImageData;
+            _pendingImageMime = _current.ImageMime;
 
             SafeSet(TxtCardNo, FormatNumber(_current.CardNo));
             SafeSet(TxtCode, _current.Code);
@@ -736,7 +740,8 @@ namespace ShouTech.App.Views
             SafeSet(TxtSpecs, _current.GeneralSpecs);
             FillParentOptions(_current);
             SelectWarehouse(_current.Warehouse);
-            LoadImagePreview(_current.ImagePath);
+            if (_pendingImageData is { Length: > 0 }) LoadImageBytes(_pendingImageData);
+            else LoadImagePreview(_current.ImagePath);
 
             SetFieldsEnabled(false);
             SafeEnable(BtnDelete, true);
@@ -755,6 +760,8 @@ namespace ShouTech.App.Views
             _isNew = true;
             _isEditing = true;
             _pendingImagePath = null;
+            _pendingImageData = null;
+            _pendingImageMime = null;
 
             _nextCardNoPreview = GetNextCardNoPreviewText();
             SafeSet(TxtCardNo, _nextCardNoPreview);
@@ -793,6 +800,7 @@ namespace ShouTech.App.Views
                 TxtSpecs?.Text ?? string.Empty,
                 GetSelectedWarehouseValue() ?? string.Empty,
                 _pendingImagePath ?? string.Empty,
+                _pendingImageData?.Length.ToString(CultureInfo.InvariantCulture) ?? string.Empty,
                 GetSelectedParentCode() ?? string.Empty);
 
         private bool ConfirmDiscardEdits()
@@ -1105,8 +1113,16 @@ namespace ShouTech.App.Views
                 };
                 if (dlg.ShowDialog(this) != true) return;
 
+                if (new System.IO.FileInfo(dlg.FileName).Length > 5 * 1024 * 1024)
+                {
+                    ShowToast(false, L("ImageTooLarge", "The image is larger than 5 MB."), ErrImageFailed);
+                    return;
+                }
+                var bytes = System.IO.File.ReadAllBytes(dlg.FileName);
+                LoadImageBytes(bytes);
+                _pendingImageData = bytes;
+                _pendingImageMime = MimeOf(dlg.FileName);
                 _pendingImagePath = dlg.FileName;
-                LoadImagePreview(_pendingImagePath);
             }
             catch (Exception ex)
             {
@@ -1118,7 +1134,44 @@ namespace ShouTech.App.Views
         private void ClearImage_Click(object sender, RoutedEventArgs e)
         {
             _pendingImagePath = null;
+            _pendingImageData = null;
+            _pendingImageMime = null;
             ClearImagePreview();
+        }
+
+        private byte[]? AbsorbLegacyImage()
+        {
+            if (_pendingImageData is null && _pendingImagePath is { Length: > 0 } legacy &&
+                System.IO.File.Exists(legacy) &&
+                new System.IO.FileInfo(legacy).Length <= 5 * 1024 * 1024)
+            {
+                _pendingImageData = System.IO.File.ReadAllBytes(legacy);
+                _pendingImageMime = MimeOf(legacy);
+            }
+            return _pendingImageData;
+        }
+
+        private static string MimeOf(string path) =>
+            System.IO.Path.GetExtension(path).ToLowerInvariant() switch
+            {
+                ".png" => "image/png",
+                ".jpg" or ".jpeg" => "image/jpeg",
+                ".bmp" => "image/bmp",
+                ".gif" => "image/gif",
+                ".webp" => "image/webp",
+                _ => "application/octet-stream"
+            };
+
+        private void LoadImageBytes(byte[] bytes)
+        {
+            var bmp = new BitmapImage();
+            bmp.BeginInit();
+            bmp.CacheOption = BitmapCacheOption.OnLoad;
+            bmp.StreamSource = new System.IO.MemoryStream(bytes);
+            bmp.DecodePixelWidth = 320;
+            bmp.EndInit();
+            bmp.Freeze();
+            ImgPreview.Source = bmp;
         }
 
         private void LoadImagePreview(string? path)
@@ -1229,6 +1282,8 @@ namespace ShouTech.App.Views
                         Warehouse = GetSelectedWarehouseValue(),
                         GeneralSpecs = (TxtSpecs?.Text ?? string.Empty).Trim(),
                         ImagePath = _pendingImagePath,
+                        ImageData = AbsorbLegacyImage(),
+                        ImageMime = _pendingImageMime,
                         ParentCode = GetSelectedParentCode(),
                         Status = "Active",
                         IsDeleted = false
@@ -1262,6 +1317,8 @@ namespace ShouTech.App.Views
                     _current.Warehouse = GetSelectedWarehouseValue();
                     _current.GeneralSpecs = (TxtSpecs?.Text ?? string.Empty).Trim();
                     _current.ImagePath = _pendingImagePath;
+                    _current.ImageData = AbsorbLegacyImage();
+                    _current.ImageMime = _pendingImageMime;
                     _current.ParentCode = GetSelectedParentCode();
 
                     MatRepo.SaveGroup(_current, false);

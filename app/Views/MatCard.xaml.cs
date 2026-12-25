@@ -303,6 +303,8 @@ public partial class MatCard : BaseWin, IInfoContextProvider
     private int _index = -1;
     private bool _isNew;
     private bool _isEditing;
+    private byte[]? _pendingImageData;
+    private string? _pendingImageMime;
     // >0 while code (not the user) sets the class combo: binding a
     // saved item or presetting a new one's class must never fire
     // the renumber-per-class question.
@@ -1606,6 +1608,8 @@ public partial class MatCard : BaseWin, IInfoContextProvider
         TxtWeightGross.Text = "0";
         TxtShelfLifeDays.Text = "0";
         TxtImagePath.Clear();
+        _pendingImageData = null;
+        _pendingImageMime = null;
         TxtAccInventory.Clear();
         TxtAccSales.Clear();
         TxtAccSalesReturn.Clear();
@@ -1808,7 +1812,10 @@ public partial class MatCard : BaseWin, IInfoContextProvider
         ChkSalesBlocked.IsChecked = m.SalesBlocked;
 
         TxtImagePath.Text = m.ImagePath ?? "";
-        LoadImage(m.ImagePath);
+        _pendingImageData = m.ImageData;
+        _pendingImageMime = m.ImageMime;
+        if (_pendingImageData is { Length: > 0 }) LoadImageBytes(_pendingImageData);
+        else LoadImage(m.ImagePath);
 
         _attrs.Clear();
         if (m.Attributes is { Count: > 0 })
@@ -2073,6 +2080,17 @@ public partial class MatCard : BaseWin, IInfoContextProvider
         m.SalesBlocked = ChkSalesBlocked.IsChecked == true;
 
         m.ImagePath = SN(TxtImagePath.Text);
+        // Picture is item data in the database (Man 2026-12-25):
+        // the picked bytes win; a legacy path-only picture is
+        // absorbed into the blob on save when the file is here.
+        if (_pendingImageData is null && m.ImagePath is { Length: > 0 } legacy &&
+            File.Exists(legacy) && new FileInfo(legacy).Length <= 5 * 1024 * 1024)
+        {
+            _pendingImageData = File.ReadAllBytes(legacy);
+            _pendingImageMime = MimeOf(legacy);
+        }
+        m.ImageData = _pendingImageData;
+        m.ImageMime = _pendingImageMime;
 
         // Renumber attribute order by grid position (same treatment as the
         // unit rows' LineNo): rows added in the grid carry SortOrder 0 and
@@ -2121,6 +2139,7 @@ public partial class MatCard : BaseWin, IInfoContextProvider
             IsZeroRated = src.IsZeroRated, CommissionPct = src.CommissionPct,
             BonusQty = src.BonusQty, BonusItemCode = src.BonusItemCode,
             MinSaleQty = src.MinSaleQty, MaxSaleQty = src.MaxSaleQty,
+            ImagePath = src.ImagePath, ImageData = src.ImageData, ImageMime = src.ImageMime,
             ImagePath2 = src.ImagePath2, AttachmentPath = src.AttachmentPath,
             Description = src.Description,
             InternalNotes = src.InternalNotes, SpecSheet = src.SpecSheet,
@@ -3025,14 +3044,59 @@ public partial class MatCard : BaseWin, IInfoContextProvider
     {
         var dialog = new OpenFileDialog
         {
-            Filter = "Images|*.png;*.jpg;*.jpeg;*.bmp;*.gif|All|*.*"
+            Filter = "Images|*.png;*.jpg;*.jpeg;*.bmp;*.gif;*.webp|All|*.*",
+            CheckFileExists = true
+        };
+        if (dialog.ShowDialog(this) != true) return;
+        try
+        {
+            if (new FileInfo(dialog.FileName).Length > 5 * 1024 * 1024)
+            {
+                MessageBox.Show(this, L("MatCard.ImageTooLarge", "The image is larger than 5 MB."),
+                    Title, MessageBoxButton.OK, MessageBoxImage.Warning);
+                return;
+            }
+            var bytes = File.ReadAllBytes(dialog.FileName);
+            LoadImageBytes(bytes); // validates decodability before accept
+            _pendingImageData = bytes;
+            _pendingImageMime = MimeOf(dialog.FileName);
+            TxtImagePath.Text = dialog.FileName;
+        }
+        catch (Exception ex)
+        {
+            AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "MatCard.xaml.BrowseImage_Click");
+            ImgPreview.Source = null;
+        }
+    }
+
+    private void ClearImage_Click(object sender, RoutedEventArgs e)
+    {
+        _pendingImageData = null;
+        _pendingImageMime = null;
+        TxtImagePath.Clear();
+        ImgPreview.Source = null;
+    }
+
+    private static string MimeOf(string path) =>
+        Path.GetExtension(path).ToLowerInvariant() switch
+        {
+            ".png" => "image/png",
+            ".jpg" or ".jpeg" => "image/jpeg",
+            ".bmp" => "image/bmp",
+            ".gif" => "image/gif",
+            ".webp" => "image/webp",
+            _ => "application/octet-stream"
         };
 
-        if (dialog.ShowDialog(this) == true)
-        {
-            TxtImagePath.Text = dialog.FileName;
-            LoadImage(dialog.FileName);
-        }
+    private void LoadImageBytes(byte[] bytes)
+    {
+        var bitmap = new BitmapImage();
+        bitmap.BeginInit();
+        bitmap.CacheOption = BitmapCacheOption.OnLoad;
+        bitmap.StreamSource = new MemoryStream(bytes);
+        bitmap.EndInit();
+        bitmap.Freeze();
+        ImgPreview.Source = bitmap;
     }
 
     private void LoadImage(string? path)
@@ -3044,13 +3108,7 @@ public partial class MatCard : BaseWin, IInfoContextProvider
                 ImgPreview.Source = null;
                 return;
             }
-
-            var bitmap = new BitmapImage();
-            bitmap.BeginInit();
-            bitmap.CacheOption = BitmapCacheOption.OnLoad;
-            bitmap.UriSource = new Uri(path);
-            bitmap.EndInit();
-            ImgPreview.Source = bitmap;
+            LoadImageBytes(File.ReadAllBytes(path));
         }
         catch (Exception exL1692)
         {
