@@ -1444,7 +1444,7 @@ public sealed class BranchCardWin : BaseWin
     public BranchCardWin()
     {
         Title = T("Reports.Branch.Cards");
-        Width = 980; Height = 560; MinWidth = 860; MinHeight = 480;
+        Width = 980; Height = 560; MinWidth = 660; MinHeight = 360;
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
         BuildUi();
         Loaded += async (_, _) => await ReloadAsync();
