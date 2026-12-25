@@ -14,6 +14,7 @@ namespace ShouTech.App.Reporting;
 public static class FinMetricEngine
 {
     private const int MaxExpressionLength = 512;
+    private const int MaxNestingDepth = 64;
 
     public static decimal Evaluate(
         string expression,
@@ -74,6 +75,7 @@ public static class FinMetricEngine
         private readonly IReadOnlyDictionary<string, decimal> _values;
         private readonly bool _validateOnly;
         private int _position;
+        private int _nestingDepth;
 
         public Parser(
             string text,
@@ -148,10 +150,10 @@ public static class FinMetricEngine
         {
             SkipWhitespace();
             if (Take('+'))
-                return Unary();
+                return ParseNested(Unary);
             if (Take('-'))
             {
-                var value = Unary();
+                var value = ParseNested(Unary);
                 return _validateOnly ? 0m : checked(-value);
             }
             return Primary();
@@ -162,7 +164,7 @@ public static class FinMetricEngine
             SkipWhitespace();
             if (Take('('))
             {
-                var value = Expression();
+                var value = ParseNested(Expression);
                 SkipWhitespace();
                 if (!Take(')'))
                     throw new FormatException("Missing closing parenthesis.");
@@ -219,6 +221,24 @@ public static class FinMetricEngine
                     CultureInfo.InvariantCulture, out var value))
                 throw new FormatException("Invalid numeric literal.");
             return value;
+        }
+
+        private decimal ParseNested(Func<decimal> parse)
+        {
+            if (++_nestingDepth > MaxNestingDepth)
+            {
+                _nestingDepth--;
+                throw new FormatException($"Expression nesting exceeds the {MaxNestingDepth}-level limit.");
+            }
+
+            try
+            {
+                return parse();
+            }
+            finally
+            {
+                _nestingDepth--;
+            }
         }
 
         private bool Take(char expected)

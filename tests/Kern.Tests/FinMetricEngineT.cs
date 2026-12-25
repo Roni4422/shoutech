@@ -75,6 +75,37 @@ public sealed class FinMetricEngineT
         Assert.Throws<DivideByZeroException>(() => FinMetricEngine.Evaluate("Revenue / 0", Values));
     }
 
+
+    [Fact]
+    public void RejectsExcessiveParenthesisNestingWithoutAffectingValidExpressions()
+    {
+        var valid = new string('(', 64) + "1" + new string(')', 64);
+        var invalid = new string('(', 65) + "1" + new string(')', 65);
+
+        Assert.Equal(1m, FinMetricEngine.Evaluate(valid, Values));
+        Assert.Throws<FormatException>(() => FinMetricEngine.Evaluate(invalid, Values));
+    }
+
+    [Fact]
+    public void RejectsExcessiveUnaryNesting()
+    {
+        var valid = new string('+', 64) + "1";
+        var invalid = new string('+', 65) + "1";
+
+        Assert.Equal(1m, FinMetricEngine.Evaluate(valid, Values));
+        Assert.Throws<FormatException>(() => FinMetricEngine.Evaluate(invalid, Values));
+    }
+
+    [Fact]
+    public void TryEvaluateReportsNestingLimitAsAValidationFailure()
+    {
+        var expression = new string('(', 65) + "Revenue" + new string(')', 65);
+
+        Assert.False(FinMetricEngine.TryEvaluate(expression, Values, out var value, out var error));
+        Assert.Equal(0m, value);
+        Assert.Contains("nesting", error, StringComparison.OrdinalIgnoreCase);
+    }
+
     [Fact]
     public void RejectsExpressionsAboveTheConfiguredLengthLimit()
     {
