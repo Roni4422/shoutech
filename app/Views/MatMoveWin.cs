@@ -77,12 +77,22 @@ public sealed class BatchBalWin : RptBase
             new() { Key = "BatchStatus", HeaderTextKey = "Reports.Col.BatchStatus", Type = RptColType.Text, Width = 90 },
             new() { Key = "OnHand", HeaderTextKey = "Reports.Col.OnHand", Type = RptColType.FractionalNumber, Width = 100, Format = "N3" },
         },
-        Filters = Array.Empty<RptFlt>()
+        Filters = new RptFlt[]
+        {
+            new() { Key = "Item", LabelTextKey = "Inventory.ItemFilter", Kind = RptFltKind.Item },
+            new() { Key = "Warehouse", LabelTextKey = "Reports.Filter.Warehouse", Kind = RptFltKind.Text },
+            new() { Key = "Batch", LabelTextKey = "Reports.Col.BatchNo", Kind = RptFltKind.Text },
+            new() { Key = "Status", LabelTextKey = "Reports.Filter.Status", Kind = RptFltKind.Text },
+        }
     };
 
     protected override async Task<RptData> LoadDataAsync(RptFltValues filters, CancellationToken ct)
     {
-        var raw = await RptQuery.BatchBalancesAsync(ct);
+        var raw = (await RptQuery.BatchBalancesAsync(ct)).Where(r =>
+            RptWinUtil.Matches(r, filters.GetString("Item"), "ItemCode", "ItemName") &&
+            RptWinUtil.Matches(r, filters.GetString("Warehouse"), "Warehouse") &&
+            RptWinUtil.Matches(r, filters.GetString("Batch"), "BatchNo", "SupplierBatchNo") &&
+            RptWinUtil.Matches(r, filters.GetString("Status"), "BatchStatus")).ToList();
         var def = BuildDefinition();
         var rows = RptWinUtil.Map(raw, def.Columns);
         return new RptData
@@ -111,12 +121,18 @@ public sealed class BranchMatWin : RptBase
             new() { Key = "AvgCost", HeaderTextKey = "Reports.Col.AvgCost", Type = RptColType.Money, Width = 100, Format = "N4" },
             new() { Key = "Value", HeaderTextKey = "Reports.Col.Value", Type = RptColType.Money, Width = 120 }
         },
-        Filters = Array.Empty<RptFlt>()
+        Filters = new RptFlt[]
+        {
+            new() { Key = "Branch", LabelTextKey = "Reports.Col.Branch", Kind = RptFltKind.Text },
+            new() { Key = "Item", LabelTextKey = "Inventory.ItemFilter", Kind = RptFltKind.Item },
+        }
     };
 
     protected override async Task<RptData> LoadDataAsync(RptFltValues filters, CancellationToken ct)
     {
-        var raw = await RptQuery.BranchItemsAsync(ct);
+        var raw = (await RptQuery.BranchItemsAsync(ct)).Where(r =>
+            RptWinUtil.Matches(r, filters.GetString("Branch"), "Branch") &&
+            RptWinUtil.Matches(r, filters.GetString("Item"), "ItemCode", "ItemName")).ToList();
         var def = BuildDefinition();
         var rows = RptWinUtil.Map(raw, def.Columns);
         return new RptData
@@ -196,12 +212,25 @@ public sealed class ExpiredWin : RptBase
             new() { Key = "OnHand", HeaderTextKey = "Reports.Col.OnHand", Type = RptColType.FractionalNumber, Width = 100, Format = "N3" },
             new() { Key = "Note", HeaderTextKey = "Reports.Col.Note", Type = RptColType.Text, Width = 200 },
         },
-        Filters = Array.Empty<RptFlt>()
+        Filters = new RptFlt[]
+        {
+            new() { Key = "Item", LabelTextKey = "Inventory.ItemFilter", Kind = RptFltKind.Item },
+            new() { Key = "Warehouse", LabelTextKey = "Reports.Filter.Warehouse", Kind = RptFltKind.Text },
+            new() { Key = "Batch", LabelTextKey = "Reports.Col.BatchNo", Kind = RptFltKind.Text },
+            new() { Key = "MaxDays", LabelTextKey = "Reports.Col.DaysRemaining", Kind = RptFltKind.Number },
+        }
     };
 
     protected override async Task<RptData> LoadDataAsync(RptFltValues filters, CancellationToken ct)
     {
-        var raw = await RptQuery.ExpiredItemsAsync(ct);
+        var maxDays = filters.GetString("MaxDays");
+        var raw = (await RptQuery.ExpiredItemsAsync(ct)).Where(r =>
+            RptWinUtil.Matches(r, filters.GetString("Item"), "ItemCode", "ItemName") &&
+            RptWinUtil.Matches(r, filters.GetString("Warehouse"), "Warehouse") &&
+            RptWinUtil.Matches(r, filters.GetString("Batch"), "BatchNo") &&
+            (string.IsNullOrWhiteSpace(maxDays) ||
+             RptWinUtil.Dec(r.GetValueOrDefault("DaysRemaining")) <=
+                 RptWinUtil.ParseInt(maxDays, int.MaxValue))).ToList();
         var def = BuildDefinition();
         var rows = new List<IReadOnlyDictionary<string, object?>>();
         foreach (var r in raw)
@@ -230,47 +259,219 @@ public sealed class ExpiredWin : RptBase
 }
 
 // ---- merged from cod/app/src/Views/Reports/MatCompareWin.cs ----
-/// <summary>Two-period comparison of net movement qty and value per item.</summary>
+/// <summary>
+/// Item comparison (Man 2026-12-25): the FIRST window (report
+/// options) chooses the items to compare — two or more, each in
+/// its own self-searching field — plus period, warehouse and the
+/// stagnation threshold. The old window compared two periods for
+/// every item with unrelated date fields and no item choice at
+/// all. Rows are the chosen items (first pick = base); columns
+/// compare sale, purchase, returns, movement, stock, profit,
+/// turnover, days cover and stagnation. Double-click a row opens
+/// that item's movement.
+/// </summary>
 public sealed class MatCompareWin : RptBase
 {
+    private static RptCol Col(string key, string header, RptColType type,
+        double width, string? format = null, bool visible = true) => new()
+    {
+        Key = key, HeaderTextKey = header, Type = type, Width = width,
+        Format = format, VisibleByDefault = visible
+    };
+
     protected override RptDef BuildDefinition() => new()
     {
         ReportKey = "Inv.ItemComparison",
         TitleTextKey = "Reports.ItemComparison",
         Columns = new RptCol[]
         {
-            new() { Key = "ItemCode", HeaderTextKey = "Reports.Col.ItemCode", Type = RptColType.Text, Width = 110 },
-            new() { Key = "ItemName", HeaderTextKey = "Reports.Col.ItemName", Type = RptColType.Text, Width = 220 },
-            new() { Key = "Qty1", HeaderTextKey = "Reports.Col.QtyP1", Type = RptColType.FractionalNumber, Width = 90, Format = "N3" },
-            new() { Key = "Value1", HeaderTextKey = "Reports.Col.ValueP1", Type = RptColType.Money, Width = 110 },
-            new() { Key = "Qty2", HeaderTextKey = "Reports.Col.QtyP2", Type = RptColType.FractionalNumber, Width = 90, Format = "N3" },
-            new() { Key = "Value2", HeaderTextKey = "Reports.Col.ValueP2", Type = RptColType.Money, Width = 110 },
-            new() { Key = "QtyDiff", HeaderTextKey = "Reports.Col.QtyDiff", Type = RptColType.FractionalNumber, Width = 90, Format = "N3" },
-            new() { Key = "ValueDiff", HeaderTextKey = "Reports.Col.ValueDiff", Type = RptColType.Money, Width = 110 }
+            Col("ItemCode", "Reports.Col.ItemCode", RptColType.Text, 110),
+            Col("ItemName", "Reports.Col.ItemName", RptColType.Text, 220),
+            Col("Unit", "Reports.Col.Unit", RptColType.Text, 70),
+            Col("ClassCode", "Reports.Col.Class", RptColType.Text, 100, visible: false),
+            Col("ItemsGroup", "Reports.Col.ItemsGroup", RptColType.Text, 110, visible: false),
+            Col("OnHand", "Reports.Col.OnHand", RptColType.FractionalNumber, 100, "N3"),
+            Col("StockValue", "Reports.Col.StockValue", RptColType.Money, 120),
+            Col("AvgCost", "Reports.Col.AvgCost", RptColType.Money, 100, "N4", visible: false),
+            Col("SalePrice", "Reports.Col.SalePrice", RptColType.Money, 100, visible: false),
+            Col("QtySold", "Reports.Col.QtySold", RptColType.FractionalNumber, 100, "N3"),
+            Col("Revenue", "Reports.Col.Revenue", RptColType.Money, 120),
+            Col("AvgSalePrice", "Reports.Col.AvgSalePrice", RptColType.Money, 110, "N4"),
+            Col("SalesShare", "Reports.Col.SalesShare", RptColType.Percent, 90),
+            Col("SalesDiffPct", "Reports.Col.SalesDiffPct", RptColType.Percent, 110),
+            Col("QtySalesReturn", "Reports.Col.QtySalesReturn", RptColType.FractionalNumber, 110, "N3"),
+            Col("SalesReturnValue", "Reports.Col.SalesReturnValue", RptColType.Money, 120, visible: false),
+            Col("SaleDocs", "Reports.Col.SaleDocs", RptColType.WholeNumber, 100, visible: false),
+            Col("QtyPurchased", "Reports.Col.QtyPurchased", RptColType.FractionalNumber, 110, "N3"),
+            Col("PurchaseAmount", "Reports.Col.PurchaseAmount", RptColType.Money, 120),
+            Col("AvgPurchasePrice", "Reports.Col.AvgPurchasePrice", RptColType.Money, 120, "N4"),
+            Col("QtyPurchaseReturn", "Reports.Col.QtyPurchaseReturn", RptColType.FractionalNumber, 120, "N3"),
+            Col("PurchaseReturnValue", "Reports.Col.PurchaseReturnValue", RptColType.Money, 130, visible: false),
+            Col("PurchaseDocs", "Reports.Col.PurchaseDocs", RptColType.WholeNumber, 110, visible: false),
+            Col("Profit", "Reports.Col.Profit", RptColType.Money, 120),
+            Col("MarginPct", "Reports.Col.MarginPct", RptColType.Percent, 90),
+            Col("MoveCount", "Reports.Col.MoveCount", RptColType.WholeNumber, 100),
+            Col("QtyIn", "Reports.Col.QtyIn", RptColType.FractionalNumber, 90, "N3"),
+            Col("QtyOut", "Reports.Col.QtyOut", RptColType.FractionalNumber, 90, "N3"),
+            Col("StockInQty", "Reports.Col.StockInQty", RptColType.FractionalNumber, 100, "N3", visible: false),
+            Col("StockOutQty", "Reports.Col.StockOutQty", RptColType.FractionalNumber, 100, "N3", visible: false),
+            Col("TransferQty", "Reports.Col.TransferQty", RptColType.FractionalNumber, 100, "N3", visible: false),
+            Col("AdjustQty", "Reports.Col.AdjustQty", RptColType.FractionalNumber, 100, "N3", visible: false),
+            Col("Turnover", "Reports.Col.Turnover", RptColType.FractionalNumber, 90, "N2"),
+            Col("DaysCover", "Reports.Col.DaysCover", RptColType.FractionalNumber, 90, "N0"),
+            Col("LastSaleDate", "Reports.Col.LastSaleDate", RptColType.Date, 110),
+            Col("DaysSinceSale", "Reports.Col.DaysSinceSale", RptColType.WholeNumber, 110),
+            Col("LastPurchaseDate", "Reports.Col.LastPurchaseDate", RptColType.Date, 120, visible: false),
+            Col("LastMoveDate", "Reports.Col.LastMovement", RptColType.Date, 110),
+            Col("DaysSinceOut", "Reports.Col.DaysSinceOut", RptColType.WholeNumber, 110, visible: false),
+            Col("Stagnation", "Reports.Col.Stagnation", RptColType.Text, 120),
         },
         Filters = new RptFlt[]
         {
-            new() { Key = "From", LabelTextKey = "Reports.Filter.DateFrom", Kind = RptFltKind.DateFrom, DefaultValue = new DateTime(DateTime.Today.Year, 1, 1) },
-            new() { Key = "To", LabelTextKey = "Reports.Filter.DateTo", Kind = RptFltKind.DateTo, DefaultValue = DateTime.Today },
-            new() { Key = "From2", LabelTextKey = "Reports.Filter.P2From", Kind = RptFltKind.DateFrom, DefaultValue = new DateTime(DateTime.Today.Year - 1, 1, 1) },
-            new() { Key = "To2", LabelTextKey = "Reports.Filter.P2To", Kind = RptFltKind.DateTo, DefaultValue = new DateTime(DateTime.Today.Year - 1, 12, 31) }
+            new() { Key = "Item1", LabelTextKey = "Reports.Compare.Item1", Kind = RptFltKind.Item, TabTextKey = "Reports.Compare.Items" },
+            new() { Key = "Item2", LabelTextKey = "Reports.Compare.Item2", Kind = RptFltKind.Item, TabTextKey = "Reports.Compare.Items" },
+            new() { Key = "Item3", LabelTextKey = "Reports.Compare.Item3", Kind = RptFltKind.Item, TabTextKey = "Reports.Compare.Items" },
+            new() { Key = "Item4", LabelTextKey = "Reports.Compare.Item4", Kind = RptFltKind.Item, TabTextKey = "Reports.Compare.Items" },
+            new() { Key = "Item5", LabelTextKey = "Reports.Compare.Item5", Kind = RptFltKind.Item, TabTextKey = "Reports.Compare.Items" },
+            new() { Key = "Item6", LabelTextKey = "Reports.Compare.Item6", Kind = RptFltKind.Item, TabTextKey = "Reports.Compare.Items" },
+            new() { Key = "From", LabelTextKey = "Reports.Filter.DateFrom", Kind = RptFltKind.DateFrom, DefaultValue = new DateTime(DateTime.Today.Year, 1, 1), TabTextKey = "Reports.Compare.Period" },
+            new() { Key = "To", LabelTextKey = "Reports.Filter.DateTo", Kind = RptFltKind.DateTo, DefaultValue = DateTime.Today, TabTextKey = "Reports.Compare.Period" },
+            new() { Key = "Warehouse", LabelTextKey = "Reports.Filter.Warehouse", Kind = RptFltKind.Warehouse, TabTextKey = "Reports.Compare.Period" },
+            new() { Key = "StaleDays", LabelTextKey = "Reports.Filter.StaleDays", Kind = RptFltKind.Number, DefaultValue = "90", TabTextKey = "Reports.Compare.Period" },
         }
     };
 
+    protected override void OnRowDrill(IReadOnlyDictionary<string, object?> row)
+    {
+        // Report rows are fixed display; double-click opens the
+        // operation behind the row — here the item's movement.
+        var code = row.GetValueOrDefault("ItemCode")?.ToString();
+        if (!string.IsNullOrWhiteSpace(code))
+            new MatMoveWin(code).Show();
+    }
+
+    private async Task<string?> ResolveCodeAsync(string? value, CancellationToken ct)
+    {
+        if (string.IsNullOrWhiteSpace(value))
+            return null;
+        var text = value.Trim();
+        var dash = text.IndexOf(" - ", StringComparison.Ordinal);
+        if (dash > 0)
+            return text[..dash].Trim();
+        // Typed text without picking: multi-part search, exact code
+        // first; a unique/best match resolves, never a dead field.
+        var found = await RptQuery.ItemSearchAsync(text, null, null, ct);
+        var exact = found.FirstOrDefault(r => string.Equals(
+            r.GetValueOrDefault("Code")?.ToString(), text, StringComparison.OrdinalIgnoreCase));
+        return (exact ?? found.FirstOrDefault())?.GetValueOrDefault("Code")?.ToString() ?? text;
+    }
+
     protected override async Task<RptData> LoadDataAsync(RptFltValues filters, CancellationToken ct)
     {
+        var def = BuildDefinition();
+        var codes = new List<string>();
+        for (var i = 1; i <= 6; i++)
+        {
+            var code = await ResolveCodeAsync(filters.GetString("Item" + i), ct);
+            if (!string.IsNullOrWhiteSpace(code) &&
+                !codes.Contains(code, StringComparer.OrdinalIgnoreCase))
+                codes.Add(code);
+        }
+        if (codes.Count < 2)
+            return new RptData
+            {
+                Columns = def.Columns,
+                Rows = Array.Empty<IReadOnlyDictionary<string, object?>>(),
+                StatusNote = T("Reports.Compare.NeedTwo")
+            };
         var from = filters.GetDateOr("From", new DateTime(DateTime.Today.Year, 1, 1));
         var to = filters.GetDateOr("To", DateTime.Today);
-        var from2 = filters.GetDateOr("From2", new DateTime(DateTime.Today.Year - 1, 1, 1));
-        var to2 = filters.GetDateOr("To2", new DateTime(DateTime.Today.Year - 1, 12, 31));
-        var raw = await RptQuery.ItemComparisonAsync(from, to, from2, to2, ct);
-        var def = BuildDefinition();
-        var rows = RptWinUtil.Map(raw, def.Columns);
+        if (to < from)
+            (from, to) = (to, from);
+        var staleDays = Math.Max(1, RptWinUtil.ParseInt(filters.GetString("StaleDays"), 90));
+        var raw = await RptQuery.ItemCompareSelectedAsync(
+            codes, from, to, filters.GetString("Warehouse"), ct);
+        var periodDays = Math.Max(1, (to.Date - from.Date).Days + 1);
+        var totalRevenue = raw.Sum(r => RptWinUtil.Dec(r.GetValueOrDefault("Revenue")));
+        var baseRevenue = raw.Count > 0
+            ? RptWinUtil.Dec(raw[0].GetValueOrDefault("Revenue")) : 0m;
+        var rows = raw.Select(r =>
+        {
+            decimal D(string key) => RptWinUtil.Dec(r.GetValueOrDefault(key));
+            DateTime? Dt(string key) => DateTime.TryParse(
+                r.GetValueOrDefault(key)?.ToString(), CultureInfo.InvariantCulture,
+                DateTimeStyles.None, out var d) ? d.Date : null;
+            var qtySold = D("QtySold") - D("QtySalesReturn");
+            var revenue = D("Revenue");
+            var qtyPurchased = D("QtyPurchased") - D("QtyPurchaseReturn");
+            var purchase = D("PurchaseAmount");
+            var profit = revenue - D("SalesCost");
+            var onHand = D("OnHand");
+            var lastSale = Dt("LastSaleDate");
+            var lastOut = Dt("LastOutDate");
+            var daysSinceSale = lastSale is null
+                ? (object?)null : Math.Max(0, (to.Date - lastSale.Value).Days);
+            var stagnation = qtySold <= 0
+                ? T("Reports.Compare.NoSale")
+                : daysSinceSale is int idle && idle >= staleDays
+                    ? T("Reports.Compare.Stagnant")
+                    : daysSinceSale is int slow && slow >= staleDays / 2
+                        ? T("Reports.Compare.Slow")
+                        : T("Reports.Compare.Active");
+            return (IReadOnlyDictionary<string, object?>)new Dictionary<string, object?>
+            {
+                ["ItemCode"] = r.GetValueOrDefault("ItemCode"),
+                ["ItemName"] = r.GetValueOrDefault("ItemName"),
+                ["Unit"] = r.GetValueOrDefault("Unit"),
+                ["ClassCode"] = r.GetValueOrDefault("ClassCode"),
+                ["ItemsGroup"] = r.GetValueOrDefault("ItemsGroup"),
+                ["OnHand"] = onHand,
+                ["StockValue"] = D("StockValue"),
+                ["AvgCost"] = D("AvgCost"),
+                ["SalePrice"] = D("SalePrice"),
+                ["QtySold"] = qtySold,
+                ["Revenue"] = revenue,
+                ["AvgSalePrice"] = qtySold == 0 ? 0m : revenue / qtySold,
+                ["SalesShare"] = totalRevenue == 0 ? 0m : revenue / totalRevenue,
+                ["SalesDiffPct"] = baseRevenue == 0 ? 0m : (revenue - baseRevenue) / Math.Abs(baseRevenue),
+                ["QtySalesReturn"] = D("QtySalesReturn"),
+                ["SalesReturnValue"] = D("SalesReturnValue"),
+                ["SaleDocs"] = D("SaleDocs"),
+                ["QtyPurchased"] = qtyPurchased,
+                ["PurchaseAmount"] = purchase,
+                ["AvgPurchasePrice"] = qtyPurchased == 0 ? 0m : purchase / qtyPurchased,
+                ["QtyPurchaseReturn"] = D("QtyPurchaseReturn"),
+                ["PurchaseReturnValue"] = D("PurchaseReturnValue"),
+                ["PurchaseDocs"] = D("PurchaseDocs"),
+                ["Profit"] = profit,
+                ["MarginPct"] = revenue == 0 ? 0m : profit / revenue,
+                ["MoveCount"] = D("MoveCount"),
+                ["QtyIn"] = D("QtyIn"),
+                ["QtyOut"] = D("QtyOut"),
+                ["StockInQty"] = D("StockInQty"),
+                ["StockOutQty"] = D("StockOutQty"),
+                ["TransferQty"] = D("TransferQty"),
+                ["AdjustQty"] = D("AdjustQty"),
+                ["Turnover"] = onHand <= 0 ? 0m : qtySold / onHand,
+                ["DaysCover"] = qtySold <= 0 ? 0m : onHand * periodDays / qtySold,
+                ["LastSaleDate"] = lastSale,
+                ["DaysSinceSale"] = daysSinceSale,
+                ["LastPurchaseDate"] = Dt("LastPurchaseDate"),
+                ["LastMoveDate"] = Dt("LastMoveDate"),
+                ["DaysSinceOut"] = lastOut is null
+                    ? null : Math.Max(0, (to.Date - lastOut.Value).Days),
+                ["Stagnation"] = stagnation,
+            };
+        }).ToList();
         return new RptData
         {
             Columns = def.Columns,
             Rows = rows,
-            Totals = RptWinUtil.SumTotals(rows, def.Columns, T("Reports.Totals"), "ItemName")
+            Totals = RptWinUtil.SumTotals(rows, def.Columns, T("Reports.Totals"),
+                "ItemName", "Unit", "ClassCode", "ItemsGroup", "AvgCost", "SalePrice",
+                "AvgSalePrice", "SalesShare", "SalesDiffPct", "AvgPurchasePrice",
+                "MarginPct", "Turnover", "DaysCover", "DaysSinceSale", "DaysSinceOut",
+                "Stagnation")
         };
     }
 }
@@ -781,6 +982,7 @@ public sealed class GroupMoveWin : RptBase
         },
         Filters = new RptFlt[]
         {
+            new() { Key = "Group", LabelTextKey = "Reports.Filter.ItemGroup", Kind = RptFltKind.ItemGroup },
             new() { Key = "Warehouse", LabelTextKey = "Reports.Filter.Warehouse", Kind = RptFltKind.Warehouse },
             new() { Key = "From", LabelTextKey = "Reports.Filter.DateFrom", Kind = RptFltKind.DateFrom, DefaultValue = new DateTime(DateTime.Today.Year, 1, 1) },
             new() { Key = "To", LabelTextKey = "Reports.Filter.DateTo", Kind = RptFltKind.DateTo, DefaultValue = DateTime.Today },
@@ -795,7 +997,11 @@ public sealed class GroupMoveWin : RptBase
         var warehouse = filters.GetString("Warehouse");
         var from = filters.GetDateOr("From", new DateTime(DateTime.Today.Year, 1, 1));
         var to = filters.GetDateOr("To", DateTime.Today);
-        var raw = await RptQuery.GroupMovesAsync(warehouse, from, to, ct);
+        var group = filters.GetString("Group");
+        var raw = (await RptQuery.GroupMovesAsync(warehouse, from, to, ct))
+            .Where(r => string.IsNullOrWhiteSpace(group) ||
+                string.Equals(r.GetValueOrDefault("GroupCode")?.ToString(), group,
+                    StringComparison.OrdinalIgnoreCase)).ToList();
         var isArabic = string.Equals(App.CurrentLanguageCode, "ar", StringComparison.OrdinalIgnoreCase);
         var rows = raw.Select(r =>
         {
@@ -857,6 +1063,7 @@ public sealed class MatStatsWin : RptBase
         {
             new() { Key = "ItemCode", HeaderTextKey = "Reports.Col.ItemCode", Type = RptColType.Text, Width = 110 },
             new() { Key = "ItemName", HeaderTextKey = "Reports.Col.ItemName", Type = RptColType.Text, Width = 220 },
+            new() { Key = "ClassCode", HeaderTextKey = "Reports.Col.Class", Type = RptColType.Text, Width = 100, VisibleByDefault = false },
             new() { Key = "QtySold", HeaderTextKey = "Reports.Col.QtySold", Type = RptColType.FractionalNumber, Width = 90, Format = "N3" },
             new() { Key = "Revenue", HeaderTextKey = "Reports.Col.Revenue", Type = RptColType.Money, Width = 120 },
             new() { Key = "QtyPurchased", HeaderTextKey = "Reports.Col.QtyPurchased", Type = RptColType.FractionalNumber, Width = 100, Format = "N3" },
@@ -867,6 +1074,8 @@ public sealed class MatStatsWin : RptBase
         },
         Filters = new RptFlt[]
         {
+            new() { Key = "Item", LabelTextKey = "Inventory.ItemFilter", Kind = RptFltKind.Item },
+            new() { Key = "Class", LabelTextKey = "Inventory.ClassFilter", Kind = RptFltKind.ItemClass },
             new() { Key = "From", LabelTextKey = "Reports.Filter.DateFrom", Kind = RptFltKind.DateFrom, DefaultValue = new DateTime(DateTime.Today.Year, 1, 1) },
             new() { Key = "To", LabelTextKey = "Reports.Filter.DateTo", Kind = RptFltKind.DateTo, DefaultValue = DateTime.Today }
         }
@@ -876,7 +1085,12 @@ public sealed class MatStatsWin : RptBase
     {
         var from = filters.GetDateOr("From", new DateTime(DateTime.Today.Year, 1, 1));
         var to = filters.GetDateOr("To", DateTime.Today);
-        var raw = await RptQuery.ItemStatisticsAsync(from, to, ct);
+        var cls = filters.GetString("Class");
+        var raw = (await RptQuery.ItemStatisticsAsync(from, to, ct)).Where(r =>
+            RptWinUtil.Matches(r, filters.GetString("Item"), "ItemCode", "ItemName") &&
+            (string.IsNullOrWhiteSpace(cls) || string.Equals(
+                r.GetValueOrDefault("ClassCode")?.ToString(), cls,
+                StringComparison.OrdinalIgnoreCase))).ToList();
         var def = BuildDefinition();
         var rows = RptWinUtil.Map(raw, def.Columns);
         return new RptData
@@ -910,7 +1124,16 @@ public sealed class MostActiveWin : RptBase
         {
             new() { Key = "From", LabelTextKey = "Reports.Filter.DateFrom", Kind = RptFltKind.DateFrom, DefaultValue = new DateTime(DateTime.Today.Year, 1, 1) },
             new() { Key = "To", LabelTextKey = "Reports.Filter.DateTo", Kind = RptFltKind.DateTo, DefaultValue = DateTime.Today },
-            new() { Key = "Limit", LabelTextKey = "Reports.Filter.Limit", Kind = RptFltKind.Text, DefaultValue = "50" }
+            new() { Key = "Warehouse", LabelTextKey = "Reports.Filter.Warehouse", Kind = RptFltKind.Warehouse },
+            new() { Key = "Class", LabelTextKey = "Inventory.ClassFilter", Kind = RptFltKind.ItemClass },
+            new() { Key = "Rank", LabelTextKey = "Reports.Col.TotalQty", Kind = RptFltKind.Choice,
+                Choices = new[]
+                {
+                    new KeyValuePair<string, string>("qty", "Reports.Col.TotalQty"),
+                    new KeyValuePair<string, string>("value", "Reports.Col.Value"),
+                    new KeyValuePair<string, string>("count", "Reports.Col.MoveCount"),
+                } },
+            new() { Key = "Limit", LabelTextKey = "Reports.Filter.Limit", Kind = RptFltKind.Number, DefaultValue = "50" }
         }
     };
 
@@ -919,7 +1142,9 @@ public sealed class MostActiveWin : RptBase
         var from = filters.GetDateOr("From", new DateTime(DateTime.Today.Year, 1, 1));
         var to = filters.GetDateOr("To", DateTime.Today);
         var limit = RptWinUtil.ParseInt(filters.GetString("Limit"), 50);
-        var raw = await RptQuery.MostActiveItemsAsync(limit, from, to, ct);
+        var raw = await RptQuery.MostActiveItemsAsync(limit, from, to,
+            filters.GetString("Warehouse"), filters.GetString("Class"),
+            filters.GetString("Rank"), ct);
         var def = BuildDefinition();
         var rows = RptWinUtil.Map(raw, def.Columns);
         return new RptData
@@ -948,12 +1173,18 @@ public sealed class NegativeStockWin : RptBase
             new() { Key = "AvgCost", HeaderTextKey = "Reports.Col.AvgCost", Type = RptColType.Money, Width = 100, Format = "N4" },
             new() { Key = "Value", HeaderTextKey = "Reports.Col.Value", Type = RptColType.Money, Width = 120 }
         },
-        Filters = Array.Empty<RptFlt>()
+        Filters = new RptFlt[]
+        {
+            new() { Key = "Item", LabelTextKey = "Inventory.ItemFilter", Kind = RptFltKind.Item },
+            new() { Key = "Warehouse", LabelTextKey = "Reports.Filter.Warehouse", Kind = RptFltKind.Text },
+        }
     };
 
     protected override async Task<RptData> LoadDataAsync(RptFltValues filters, CancellationToken ct)
     {
-        var raw = await RptQuery.NegativeStockAsync(ct);
+        var raw = (await RptQuery.NegativeStockAsync(ct)).Where(r =>
+            RptWinUtil.Matches(r, filters.GetString("Item"), "ItemCode", "ItemName") &&
+            RptWinUtil.Matches(r, filters.GetString("Warehouse"), "Warehouse")).ToList();
         var def = BuildDefinition();
         var rows = RptWinUtil.Map(raw, def.Columns);
         return new RptData
@@ -1032,7 +1263,9 @@ public sealed class PriceHistoryWin : RptBase
         {
             new() { Key = "From", LabelTextKey = "Reports.Filter.DateFrom", Kind = RptFltKind.DateFrom, DefaultValue = new DateTime(DateTime.Today.Year, 1, 1) },
             new() { Key = "To", LabelTextKey = "Reports.Filter.DateTo", Kind = RptFltKind.DateTo, DefaultValue = DateTime.Today },
-            new() { Key = "Item", LabelTextKey = "Inventory.ItemFilter", Kind = RptFltKind.Item }
+            new() { Key = "Item", LabelTextKey = "Inventory.ItemFilter", Kind = RptFltKind.Item },
+            new() { Key = "Party", LabelTextKey = "Reports.Col.PartyName", Kind = RptFltKind.Text },
+            new() { Key = "Kind", LabelTextKey = "Reports.Col.DocKind", Kind = RptFltKind.Text },
         }
     };
 
@@ -1041,7 +1274,9 @@ public sealed class PriceHistoryWin : RptBase
         var from = filters.GetDateOr("From", new DateTime(DateTime.Today.Year, 1, 1));
         var to = filters.GetDateOr("To", DateTime.Today);
         var mat = filters.GetString("Item");
-        var raw = await RptQuery.PriceHistoryAsync(mat, from, to, ct);
+        var raw = (await RptQuery.PriceHistoryAsync(mat, from, to, ct)).Where(r =>
+            RptWinUtil.Matches(r, filters.GetString("Party"), "PartyName") &&
+            RptWinUtil.Matches(r, filters.GetString("Kind"), "Kind")).ToList();
         var def = BuildDefinition();
         var rows = RptWinUtil.Map(raw, def.Columns);
         return new RptData
@@ -1066,17 +1301,28 @@ public sealed class ServiceMatWin : RptBase
             new() { Key = "ItemCode", HeaderTextKey = "Reports.Col.ItemCode", Type = RptColType.Text, Width = 110 },
             new() { Key = "ItemName", HeaderTextKey = "Reports.Col.ItemName", Type = RptColType.Text, Width = 240 },
             new() { Key = "Unit", HeaderTextKey = "Reports.Col.Unit", Type = RptColType.Text, Width = 70 },
-            new() { Key = "MoveCount", HeaderTextKey = "Reports.Col.MoveCount", Type = RptColType.WholeNumber, Width = 100 },
-            new() { Key = "QtyIn", HeaderTextKey = "Reports.Col.QtyIn", Type = RptColType.FractionalNumber, Width = 90, Format = "N3" },
-            new() { Key = "QtyOut", HeaderTextKey = "Reports.Col.QtyOut", Type = RptColType.FractionalNumber, Width = 90, Format = "N3" },
-            new() { Key = "Revenue", HeaderTextKey = "Reports.Col.Revenue", Type = RptColType.Money, Width = 130 }
+            new() { Key = "QtySold", HeaderTextKey = "Reports.Col.QtySold", Type = RptColType.FractionalNumber, Width = 100, Format = "N3" },
+            new() { Key = "Revenue", HeaderTextKey = "Reports.Col.Revenue", Type = RptColType.Money, Width = 130 },
+            new() { Key = "SaleDocs", HeaderTextKey = "Reports.Col.SaleDocs", Type = RptColType.WholeNumber, Width = 100 },
+            new() { Key = "LastSaleDate", HeaderTextKey = "Reports.Col.LastSaleDate", Type = RptColType.Date, Width = 110 },
+            new() { Key = "QtyPurchased", HeaderTextKey = "Reports.Col.QtyPurchased", Type = RptColType.FractionalNumber, Width = 110, Format = "N3" },
+            new() { Key = "PurchaseAmount", HeaderTextKey = "Reports.Col.PurchaseAmount", Type = RptColType.Money, Width = 130 },
+            new() { Key = "PurchaseDocs", HeaderTextKey = "Reports.Col.PurchaseDocs", Type = RptColType.WholeNumber, Width = 110 },
+            new() { Key = "LastPurchaseDate", HeaderTextKey = "Reports.Col.LastPurchaseDate", Type = RptColType.Date, Width = 120 },
         },
-        Filters = Array.Empty<RptFlt>()
+        Filters = new RptFlt[]
+        {
+            new() { Key = "Item", LabelTextKey = "Inventory.ItemFilter", Kind = RptFltKind.Item },
+            new() { Key = "From", LabelTextKey = "Reports.Filter.DateFrom", Kind = RptFltKind.DateFrom, DefaultValue = new DateTime(DateTime.Today.Year, 1, 1) },
+            new() { Key = "To", LabelTextKey = "Reports.Filter.DateTo", Kind = RptFltKind.DateTo, DefaultValue = DateTime.Today },
+        }
     };
 
     protected override async Task<RptData> LoadDataAsync(RptFltValues filters, CancellationToken ct)
     {
-        var raw = await RptQuery.ServiceItemsAsync(ct);
+        var from = filters.GetDateOr("From", new DateTime(DateTime.Today.Year, 1, 1));
+        var to = filters.GetDateOr("To", DateTime.Today);
+        var raw = await RptQuery.ServiceItemsAsync(from, to, filters.GetString("Item"), ct);
         var def = BuildDefinition();
         var rows = RptWinUtil.Map(raw, def.Columns);
         return new RptData
@@ -1216,20 +1462,35 @@ public sealed class StagnantWin : RptBase
             new() { Key = "OnHand", HeaderTextKey = "Reports.Col.OnHand", Type = RptColType.FractionalNumber, Width = 100, Format = "N3" },
             new() { Key = "AvgCost", HeaderTextKey = "Reports.Col.AvgCost", Type = RptColType.Money, Width = 100, Format = "N4" },
             new() { Key = "Value", HeaderTextKey = "Reports.Col.Value", Type = RptColType.Money, Width = 120 },
-            new() { Key = "LastOutDate", HeaderTextKey = "Reports.Col.LastMovement", Type = RptColType.Date, Width = 110 }
+            new() { Key = "ClassCode", HeaderTextKey = "Reports.Col.Class", Type = RptColType.Text, Width = 100, VisibleByDefault = false },
+            new() { Key = "LastOutDate", HeaderTextKey = "Reports.Col.LastMovement", Type = RptColType.Date, Width = 110 },
+            new() { Key = "DaysIdle", HeaderTextKey = "Reports.Col.DaysIdle", Type = RptColType.WholeNumber, Width = 100 }
         },
         Filters = new RptFlt[]
         {
-            new() { Key = "Days", LabelTextKey = "Reports.Filter.Days", Kind = RptFltKind.Text, DefaultValue = "90" }
+            new() { Key = "Days", LabelTextKey = "Reports.Filter.StaleDays", Kind = RptFltKind.Number, DefaultValue = "90" },
+            new() { Key = "Warehouse", LabelTextKey = "Reports.Filter.Warehouse", Kind = RptFltKind.Warehouse },
+            new() { Key = "Class", LabelTextKey = "Inventory.ClassFilter", Kind = RptFltKind.ItemClass },
+            new() { Key = "MinValue", LabelTextKey = "Reports.Col.Value", Kind = RptFltKind.Number },
         }
     };
 
     protected override async Task<RptData> LoadDataAsync(RptFltValues filters, CancellationToken ct)
     {
         var days = RptWinUtil.ParseInt(filters.GetString("Days"), 90);
-        var raw = await RptQuery.StagnantItemsAsync(days, ct);
+        var minValue = decimal.TryParse(filters.GetString("MinValue"),
+            NumberStyles.Number, CultureInfo.InvariantCulture, out var mv) ? mv : 0m;
+        var raw = await RptQuery.StagnantItemsAsync(days,
+            filters.GetString("Warehouse"), filters.GetString("Class"), minValue, ct);
         var def = BuildDefinition();
         var rows = RptWinUtil.Map(raw, def.Columns);
+        foreach (var row in rows)
+        {
+            var last = RptWinUtil.ParseDate(row.GetValueOrDefault("LastOutDate"));
+            if (row is Dictionary<string, object?> writable)
+                writable["DaysIdle"] = last is null
+                    ? null : Math.Max(0, (DateTime.Today - last.Value.Date).Days);
+        }
         return new RptData
         {
             Columns = def.Columns,
@@ -1688,6 +1949,10 @@ public sealed class SerialMoveWin : RptBase
         },
         Filters = new RptFlt[]
         {
+            new() { Key = "Item", LabelTextKey = "Inventory.ItemFilter", Kind = RptFltKind.Item },
+            new() { Key = "Serial", LabelTextKey = "Reports.Col.SerialNo", Kind = RptFltKind.Text },
+            new() { Key = "Warehouse", LabelTextKey = "Reports.Filter.Warehouse", Kind = RptFltKind.Text },
+            new() { Key = "Status", LabelTextKey = "Reports.Filter.Status", Kind = RptFltKind.Text },
             new() { Key = "From", LabelTextKey = "Reports.Filter.DateFrom", Kind = RptFltKind.DateFrom, DefaultValue = new DateTime(DateTime.Today.Year, 1, 1) },
             new() { Key = "To", LabelTextKey = "Reports.Filter.DateTo", Kind = RptFltKind.DateTo, DefaultValue = DateTime.Today },
         }
@@ -1697,7 +1962,11 @@ public sealed class SerialMoveWin : RptBase
     {
         var from = filters.GetDateOr("From", new DateTime(DateTime.Today.Year, 1, 1));
         var to = filters.GetDateOr("To", DateTime.Today);
-        var raw = await RptQuery.SerialMovesAsync(from, to, ct);
+        var raw = (await RptQuery.SerialMovesAsync(from, to, ct)).Where(r =>
+            RptWinUtil.Matches(r, filters.GetString("Item"), "ItemCode", "ItemName") &&
+            RptWinUtil.Matches(r, filters.GetString("Serial"), "SerialNo") &&
+            RptWinUtil.Matches(r, filters.GetString("Warehouse"), "Warehouse") &&
+            RptWinUtil.Matches(r, filters.GetString("Status"), "Status")).ToList();
         var def = BuildDefinition();
         var rows = RptWinUtil.Map(raw, def.Columns);
         return new RptData { Columns = def.Columns, Rows = rows, Totals = RptWinUtil.SumTotals(rows, def.Columns, T("Reports.Totals"), "ItemName") };

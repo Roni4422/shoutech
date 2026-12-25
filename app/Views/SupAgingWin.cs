@@ -308,6 +308,8 @@ public sealed class InvCustomersWin : RptBase
         },
         Filters = new RptFlt[]
         {
+            new() { Key = "Customer", LabelTextKey = "Reports.Filter.Customer", Kind = RptFltKind.Customer },
+            new() { Key = "Item", LabelTextKey = "Inventory.ItemFilter", Kind = RptFltKind.Item },
             new() { Key = "From", LabelTextKey = "Reports.Filter.DateFrom", Kind = RptFltKind.DateFrom, DefaultValue = new DateTime(DateTime.Today.Year, 1, 1) },
             new() { Key = "To", LabelTextKey = "Reports.Filter.DateTo", Kind = RptFltKind.DateTo, DefaultValue = DateTime.Today }
         }
@@ -317,7 +319,12 @@ public sealed class InvCustomersWin : RptBase
     {
         var from = filters.GetDateOr("From", new DateTime(DateTime.Today.Year, 1, 1));
         var to = filters.GetDateOr("To", DateTime.Today);
-        var raw = await RptQuery.InventoryCustomersAsync(from, to, ct);
+        var customer = filters.GetString("Customer");
+        var raw = (await RptQuery.InventoryCustomersAsync(from, to, ct)).Where(r =>
+            (string.IsNullOrWhiteSpace(customer) || string.Equals(
+                r.GetValueOrDefault("PartyCode")?.ToString(), customer,
+                StringComparison.OrdinalIgnoreCase)) &&
+            RptWinUtil.Matches(r, filters.GetString("Item"), "ItemCode", "ItemName")).ToList();
         var def = BuildDefinition();
         var rows = RptWinUtil.Map(raw, def.Columns);
         return new RptData
@@ -353,12 +360,23 @@ public sealed class InvoiceAgeWin : RptBase
             new() { Key = "Total", HeaderTextKey = "Reports.Col.Total", Type = RptColType.Money, Width = 130, Format = "N2" },
             new() { Key = "InvoiceCount", HeaderTextKey = "Reports.Col.DocCount", Type = RptColType.WholeNumber, Width = 100 },
         },
-        Filters = Array.Empty<RptFlt>()
+        Filters = new RptFlt[]
+        {
+            new() { Key = "AsOf", LabelTextKey = "Reports.Filter.AsOf", Kind = RptFltKind.DateTo, DefaultValue = DateTime.Today },
+            new() { Key = "Customer", LabelTextKey = "Reports.Filter.Customer", Kind = RptFltKind.Customer },
+            new() { Key = "MinAge", LabelTextKey = "Reports.Filter.AgeThresholdDays", Kind = RptFltKind.Number },
+        }
     };
 
     protected override async Task<RptData> LoadDataAsync(RptFltValues filters, CancellationToken ct)
     {
-        var raw = await RptQuery.InvoiceAgeInvoicesAsync(ct);
+        var asOf = filters.GetDateOr("AsOf", DateTime.Today).Date;
+        var customer = filters.GetString("Customer");
+        var minAge = RptWinUtil.ParseInt(filters.GetString("MinAge"), 0);
+        var raw = (await RptQuery.InvoiceAgeInvoicesAsync(ct)).Where(r =>
+            string.IsNullOrWhiteSpace(customer) || string.Equals(
+                r.GetValueOrDefault("PartyCode")?.ToString(), customer,
+                StringComparison.OrdinalIgnoreCase)).ToList();
         var byParty = new Dictionary<string, Dictionary<string, object?>>(StringComparer.Ordinal);
         var order = new List<string>();
         foreach (var r in raw)
@@ -366,6 +384,9 @@ public sealed class InvoiceAgeWin : RptBase
             var code = Convert.ToString(r.GetValueOrDefault("PartyCode"), CultureInfo.InvariantCulture) ?? "";
             var name = Convert.ToString(r.GetValueOrDefault("PartyName"), CultureInfo.InvariantCulture) ?? "";
             var key = code + "|" + name;
+            var docDate = RptWinUtil.ParseDate(r.GetValueOrDefault("DocDate")) ?? asOf;
+            if (docDate.Date > asOf || (asOf - docDate.Date).Days < minAge)
+                continue;
             if (!byParty.TryGetValue(key, out var row))
             {
                 row = new Dictionary<string, object?>
@@ -378,8 +399,8 @@ public sealed class InvoiceAgeWin : RptBase
                 order.Add(key);
             }
             var open = RptWinUtil.Dec(r.GetValueOrDefault("OpenAmount"));
-            var date = RptWinUtil.ParseDate(r.GetValueOrDefault("DocDate")) ?? DateTime.Today;
-            var age = Math.Max(0, (DateTime.Today - date.Date).Days);
+            var date = RptWinUtil.ParseDate(r.GetValueOrDefault("DocDate")) ?? asOf;
+            var age = Math.Max(0, (asOf - date.Date).Days);
             var bucket = age <= 30 ? "Bucket0_30" : age <= 60 ? "Bucket31_60" : age <= 90 ? "Bucket61_90" : "Bucket90Plus";
             row[bucket] = RptWinUtil.Dec(row[bucket]) + open;
             row["Total"] = RptWinUtil.Dec(row["Total"]) + open;

@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using ShouTech.App.Reporting;
+using ShouTech.Domain;
 
 namespace ShouTech.App.Views.Reports;
 
@@ -46,6 +47,21 @@ internal static class RptWinUtil
             t[c.Key] = rows.Sum(r => Dec(r.GetValueOrDefault(c.Key)));
         }
         return t.Count > 1 ? t : null;
+    }
+
+
+    /// <summary>Multi-part search over row fields (Man 2026-12-24:
+    /// parts in any order, Arabic-Indic digits folded): every typed
+    /// part must appear in some listed field. Empty query matches.</summary>
+    public static bool Matches(
+        IReadOnlyDictionary<string, object?> row, string? query, params string[] keys)
+    {
+        if (string.IsNullOrWhiteSpace(query))
+            return true;
+        var hay = string.Join(" ", keys.Select(k =>
+            Convert.ToString(row.GetValueOrDefault(k), CultureInfo.InvariantCulture) ?? ""));
+        return SrchTok.Tokens(query).All(token =>
+            hay.Contains(token, StringComparison.OrdinalIgnoreCase));
     }
 
     public static int ParseInt(string? s, int fallback)

@@ -2974,30 +2974,73 @@ public static class RptQuery
             ("$from", FmtDate(from)), ("$to", FmtDate(to)), ("$mat", itemSearch ?? string.Empty));
     }
 
-    public static async Task<IReadOnlyList<IReadOnlyDictionary<string, object?>>> ServiceItemsAsync(
+    public static Task<IReadOnlyList<IReadOnlyDictionary<string, object?>>> ServiceItemsAsync(
         CancellationToken ct)
+        => ServiceItemsAsync(new DateTime(DateTime.Today.Year, 1, 1), DateTime.Today, null, ct);
+
+    /// <summary>Service items in a period: sold/purchased quantities
+    /// and values only — a service item is never stock, so no
+    /// movement/on-hand figures belong in this report.</summary>
+    public static async Task<IReadOnlyList<IReadOnlyDictionary<string, object?>>> ServiceItemsAsync(
+        DateTime from, DateTime to, string? itemSearch, CancellationToken ct)
     {
         DocSchema.Ensure(); MatRepo.EnsureSchema();
         var sql = PgBoolFix($"""
             SELECT m.code AS ItemCode,
                    m.name AS ItemName,
                    COALESCE(m.default_unit, '') AS Unit,
-                   COALESCE((SELECT COUNT(*) FROM item_stock_movements x
-                     WHERE x.company_id = m.company_id AND x.item_id = m.item_id AND CAST(x.is_deleted AS TEXT) IN ('0', 'false')), 0) AS MoveCount,
-                   COALESCE((SELECT SUM(x.qty_in) FROM item_stock_movements x
-                     WHERE x.company_id = m.company_id AND x.item_id = m.item_id AND CAST(x.is_deleted AS TEXT) IN ('0', 'false')), 0) AS QtyIn,
-                   COALESCE((SELECT SUM(x.qty_out) FROM item_stock_movements x
-                     WHERE x.company_id = m.company_id AND x.item_id = m.item_id AND CAST(x.is_deleted AS TEXT) IN ('0', 'false')), 0) AS QtyOut,
-                   COALESCE((SELECT SUM(l.line_total) FROM sales_document_lines l
-                     INNER JOIN sales_documents d ON d.doc_id = l.doc_id
-                     WHERE EXISTS (SELECT 1 FROM companies co WHERE co.company_code = $company AND (CAST(co.company_id AS TEXT) = CAST(d.company_id AS TEXT) OR d.company_id = co.company_code)) AND CAST(d.is_deleted AS TEXT) IN ('0', 'false') AND d.status = 'Posted'
-                       AND l.item_code = m.code), 0) AS Revenue
+                   COALESCE(s.QtySold, 0) AS QtySold,
+                   COALESCE(s.Revenue, 0) AS Revenue,
+                   COALESCE(s.SaleDocs, 0) AS SaleDocs,
+                   COALESCE(s.LastSaleDate, '') AS LastSaleDate,
+                   COALESCE(p.QtyPurchased, 0) AS QtyPurchased,
+                   COALESCE(p.PurchaseAmount, 0) AS PurchaseAmount,
+                   COALESCE(p.PurchaseDocs, 0) AS PurchaseDocs,
+                   COALESCE(p.LastPurchaseDate, '') AS LastPurchaseDate
             FROM items m
+            LEFT JOIN (
+                SELECT l.item_code AS code,
+                       SUM(CASE WHEN d.doc_kind = 'SRT' THEN -l.qty ELSE l.qty END) AS QtySold,
+                       SUM(CASE WHEN d.doc_kind = 'SRT' THEN -l.line_subtotal ELSE l.line_subtotal END
+                           * COALESCE(d.exchange_rate, 1)) AS Revenue,
+                       COUNT(DISTINCT d.doc_id) AS SaleDocs,
+                       MAX(CAST(d.doc_date AS TEXT)) AS LastSaleDate
+                FROM sales_document_lines l
+                INNER JOIN sales_documents d ON d.doc_id = l.doc_id
+                WHERE EXISTS (SELECT 1 FROM companies co WHERE co.company_code = $company
+                              AND (CAST(co.company_id AS TEXT) = CAST(d.company_id AS TEXT)
+                                   OR d.company_id = co.company_code))
+                  AND CAST(d.is_deleted AS TEXT) IN ('0', 'false') AND d.status = 'Posted'
+                  AND d.doc_kind IN ('SAL', 'POS', 'SRT')
+                  AND d.doc_date >= $from AND d.doc_date <= $to
+                GROUP BY l.item_code
+            ) s ON s.code = m.code
+            LEFT JOIN (
+                SELECT l.item_code AS code,
+                       SUM(CASE WHEN d.doc_kind = 'PRT' THEN -l.qty ELSE l.qty END) AS QtyPurchased,
+                       SUM(CASE WHEN d.doc_kind = 'PRT' THEN -l.line_subtotal ELSE l.line_subtotal END
+                           * COALESCE(d.exchange_rate, 1)) AS PurchaseAmount,
+                       COUNT(DISTINCT d.doc_id) AS PurchaseDocs,
+                       MAX(CAST(d.doc_date AS TEXT)) AS LastPurchaseDate
+                FROM purchase_document_lines l
+                INNER JOIN purchase_documents d ON d.doc_id = l.doc_id
+                WHERE EXISTS (SELECT 1 FROM companies co WHERE co.company_code = $company
+                              AND (CAST(co.company_id AS TEXT) = CAST(d.company_id AS TEXT)
+                                   OR d.company_id = co.company_code))
+                  AND CAST(d.is_deleted AS TEXT) IN ('0', 'false') AND d.status = 'Posted'
+                  AND d.doc_kind IN ('PUR', 'PRT')
+                  AND d.doc_date >= $from AND d.doc_date <= $to
+                GROUP BY l.item_code
+            ) p ON p.code = m.code
             WHERE m.company_id = $company AND CAST(m.is_deleted AS TEXT) IN ('0', 'false')
               AND (CAST(m.is_service AS TEXT) IN ('1', 'true') OR LOWER(COALESCE(m.item_type, '')) = 'service')
-            ORDER BY m.code;
+              AND ($mat = '' OR LOWER(COALESCE(m.code, '')) LIKE '%' || LOWER($mat) || '%'
+                   OR LOWER(COALESCE(m.name, '')) LIKE '%' || LOWER($mat) || '%')
+            ORDER BY Revenue DESC, m.code;
             """);
-        return await QueryAsync(sql, ct, ("$company", Company));
+        return await QueryAsync(sql, ct, ("$company", Company),
+            ("$from", FmtDate(from)), ("$to", FmtDate(to)),
+            ("$mat", itemSearch ?? string.Empty));
     }
 
     public static async Task<IReadOnlyList<IReadOnlyDictionary<string, object?>>> ItemStatisticsAsync(
@@ -3012,6 +3055,7 @@ public static class RptQuery
         var sql = PgBoolFix("""
             SELECT m.code AS ItemCode,
                    m.name AS ItemName,
+                   COALESCE(m.class_code, '') AS ClassCode,
                    COALESCE(s.QtySold, 0) AS QtySold,
                    COALESCE(s.Revenue, 0) AS Revenue,
                    COALESCE(p.QtyPurchased, 0) AS QtyPurchased,
@@ -3055,8 +3099,12 @@ public static class RptQuery
             ("$toEx", DateEndExclusive(to)));
     }
 
-    public static async Task<IReadOnlyList<IReadOnlyDictionary<string, object?>>> StagnantItemsAsync(
+    public static Task<IReadOnlyList<IReadOnlyDictionary<string, object?>>> StagnantItemsAsync(
         int days, CancellationToken ct)
+        => StagnantItemsAsync(days, null, null, 0m, ct);
+
+    public static async Task<IReadOnlyList<IReadOnlyDictionary<string, object?>>> StagnantItemsAsync(
+        int days, string? warehouseId, string? classCode, decimal minValue, CancellationToken ct)
     {
         DocSchema.Ensure(); MatRepo.EnsureSchema();
         var cutoff = FmtDate(DateTime.Today.AddDays(-Math.Max(0, days)));
@@ -3064,6 +3112,7 @@ public static class RptQuery
             SELECT COALESCE(w.warehouse_code, CAST(b.warehouse_id AS TEXT)) AS Warehouse,
                    COALESCE(m.code, '') AS ItemCode,
                    COALESCE(m.name, '') AS ItemName,
+                   COALESCE(m.class_code, '') AS ClassCode,
                    COALESCE(b.available_qty, 0) AS OnHand,
                    COALESCE(b.average_cost, 0) AS AvgCost,
                    CASE WHEN COALESCE(b.stock_value, 0) <> 0 THEN b.stock_value
@@ -3081,13 +3130,24 @@ public static class RptQuery
                   WHERE x.company_id = b.company_id AND x.warehouse_id = b.warehouse_id
                     AND x.item_id = b.item_id AND CAST(x.is_deleted AS TEXT) IN ('0', 'false')
                     AND x.qty_out > 0 AND x.movement_date >= $cutoff)
+                          AND ($wh = '' OR CAST(b.warehouse_id AS TEXT) = $wh)
+              AND ($cls = '' OR COALESCE(m.class_code, '') = $cls)
+              AND (CASE WHEN COALESCE(b.stock_value, 0) <> 0 THEN b.stock_value
+                        ELSE COALESCE(b.available_qty, 0) * COALESCE(b.average_cost, 0) END) >= $minValue
             ORDER BY Value DESC;
             """);
-        return await QueryAsync(sql, ct, ("$company", Company), ("$cutoff", cutoff));
+        return await QueryAsync(sql, ct, ("$company", Company), ("$cutoff", cutoff),
+            ("$wh", warehouseId ?? string.Empty), ("$cls", classCode ?? string.Empty),
+            ("$minValue", minValue));
     }
 
-    public static async Task<IReadOnlyList<IReadOnlyDictionary<string, object?>>> MostActiveItemsAsync(
+    public static Task<IReadOnlyList<IReadOnlyDictionary<string, object?>>> MostActiveItemsAsync(
         int limit, DateTime from, DateTime to, CancellationToken ct)
+        => MostActiveItemsAsync(limit, from, to, null, null, null, ct);
+
+    public static async Task<IReadOnlyList<IReadOnlyDictionary<string, object?>>> MostActiveItemsAsync(
+        int limit, DateTime from, DateTime to, string? warehouseId, string? classCode,
+        string? rankBy, CancellationToken ct)
     {
         DocSchema.Ensure(); MatRepo.EnsureSchema();
         var sql = PgBoolFix($"""
@@ -3103,12 +3163,16 @@ public static class RptQuery
             WHERE sm.company_id = $company AND CAST(sm.is_deleted AS TEXT) IN ('0', 'false')
               AND {StockedOnly()} AND {ItemNotDeleted()}
               AND sm.movement_date >= $from AND sm.movement_date < $toEx
+              AND ($wh = '' OR CAST(sm.warehouse_id AS TEXT) = $wh)
+              AND ($cls = '' OR COALESCE(m.class_code, '') = $cls)
             GROUP BY m.code, m.name
-            ORDER BY TotalQty DESC
+            ORDER BY CASE WHEN $rank = 'value' THEN Value WHEN $rank = 'count' THEN MoveCount ELSE TotalQty END DESC
             LIMIT $limit;
             """);
         return await QueryAsync(sql, ct, ("$company", Company),
-            ("$from", DateStart(from)), ("$toEx", DateEndExclusive(to)), ("$limit", Math.Max(1, limit)));
+            ("$from", DateStart(from)), ("$toEx", DateEndExclusive(to)), ("$limit", Math.Max(1, limit)),
+            ("$wh", warehouseId ?? string.Empty), ("$cls", classCode ?? string.Empty),
+            ("$rank", rankBy ?? string.Empty));
     }
 
     public static async Task<IReadOnlyList<IReadOnlyDictionary<string, object?>>> ItemComparisonAsync(
@@ -3137,6 +3201,161 @@ public static class RptQuery
         return await QueryAsync(sql, ct, ("$company", Company),
             ("$f1", DateStart(f1)), ("$t1Ex", DateEndExclusive(t1)),
             ("$f2", DateStart(f2)), ("$t2Ex", DateEndExclusive(t2)));
+    }
+
+
+    /// <summary>
+    /// Item comparison (Man 2026-12-25): compare the SELECTED items
+    /// (two or more, by exact code from the item search fields) over
+    /// one period — sale, purchase, returns, stock movement,
+    /// on-hand/value, last activity — instead of the old window
+    /// that compared two periods for every item and never let the
+    /// user choose which items to compare. Warehouse empty = all
+    /// warehouses. Service items may be compared (sellable /
+    /// purchasable) but carry no stock figures by construction:
+    /// balances/movements are only read for stocked items.
+    /// </summary>
+    public static async Task<IReadOnlyList<IReadOnlyDictionary<string, object?>>> ItemCompareSelectedAsync(
+        IReadOnlyList<string> codes, DateTime from, DateTime to, string? warehouseId,
+        CancellationToken ct)
+    {
+        DocSchema.Ensure(); MatRepo.EnsureSchema();
+        var picked = codes.Where(c => !string.IsNullOrWhiteSpace(c))
+            .Select(c => c.Trim()).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+        if (picked.Count == 0)
+            return Array.Empty<IReadOnlyDictionary<string, object?>>();
+        var placeholders = string.Join(", ", picked.Select((_, i) => "$c" + i));
+        var sql = PgBoolFix($$"""
+            SELECT m.code AS ItemCode,
+                   COALESCE(m.name, '') AS ItemName,
+                   COALESCE(m.class_code, '') AS ClassCode,
+                   COALESCE(m.group_code, '') AS ItemsGroup,
+                   COALESCE(NULLIF(m.default_unit, ''), COALESCE(m.unit1, '')) AS Unit,
+                   CASE WHEN CAST(m.is_service AS TEXT) IN ('1', 'true') THEN 1 ELSE 0 END AS IsService,
+                   COALESCE(m.price_list, 0) AS SalePrice,
+                   COALESCE(b.OnHand, 0) AS OnHand,
+                   COALESCE(b.Reserved, 0) AS Reserved,
+                   COALESCE(b.StockValue, 0) AS StockValue,
+                   COALESCE(b.AvgCost, m.avg_cost, m.cost, 0) AS AvgCost,
+                   COALESCE(s.QtySold, 0) AS QtySold,
+                   COALESCE(s.Revenue, 0) AS Revenue,
+                   COALESCE(s.QtySalesReturn, 0) AS QtySalesReturn,
+                   COALESCE(s.SalesReturnValue, 0) AS SalesReturnValue,
+                   COALESCE(s.SaleDocs, 0) AS SaleDocs,
+                   COALESCE(s.LastSaleDate, '') AS LastSaleDate,
+                   COALESCE(p.QtyPurchased, 0) AS QtyPurchased,
+                   COALESCE(p.PurchaseAmount, 0) AS PurchaseAmount,
+                   COALESCE(p.QtyPurchaseReturn, 0) AS QtyPurchaseReturn,
+                   COALESCE(p.PurchaseReturnValue, 0) AS PurchaseReturnValue,
+                   COALESCE(p.PurchaseDocs, 0) AS PurchaseDocs,
+                   COALESCE(p.LastPurchaseDate, '') AS LastPurchaseDate,
+                   COALESCE(mv.MoveCount, 0) AS MoveCount,
+                   COALESCE(mv.QtyIn, 0) AS QtyIn,
+                   COALESCE(mv.QtyOut, 0) AS QtyOut,
+                   COALESCE(mv.StockInQty, 0) AS StockInQty,
+                   COALESCE(mv.StockOutQty, 0) AS StockOutQty,
+                   COALESCE(mv.TransferQty, 0) AS TransferQty,
+                   COALESCE(mv.AdjustQty, 0) AS AdjustQty,
+                   COALESCE(mv.SalesCost, 0) AS SalesCost,
+                   COALESCE(mv.LastMoveDate, '') AS LastMoveDate,
+                   COALESCE(mv.LastOutDate, '') AS LastOutDate
+            FROM items m
+            LEFT JOIN (
+                SELECT item_id,
+                       SUM(COALESCE(available_qty, 0)) AS OnHand,
+                       SUM(COALESCE(reserved_qty, 0)) AS Reserved,
+                       SUM(CASE WHEN COALESCE(stock_value, 0) <> 0 THEN stock_value
+                                ELSE COALESCE(available_qty, 0) * COALESCE(average_cost, 0) END) AS StockValue,
+                       CASE WHEN SUM(COALESCE(available_qty, 0)) = 0 THEN NULL
+                            ELSE SUM(COALESCE(available_qty, 0) * COALESCE(average_cost, 0))
+                                 / SUM(COALESCE(available_qty, 0)) END AS AvgCost
+                FROM item_stock_balances
+                WHERE company_id = $company AND CAST(is_deleted AS TEXT) IN ('0', 'false')
+                  AND ($wh = '' OR CAST(warehouse_id AS TEXT) = $wh)
+                GROUP BY item_id
+            ) b ON b.item_id = m.item_id
+            LEFT JOIN (
+                SELECT l.item_code AS code,
+                       SUM(CASE WHEN d.doc_kind IN ('SAL', 'POS') THEN l.qty ELSE 0 END) AS QtySold,
+                       SUM(CASE WHEN d.doc_kind IN ('SAL', 'POS') THEN l.line_subtotal ELSE -l.line_subtotal END
+                           * COALESCE(d.exchange_rate, 1)) AS Revenue,
+                       SUM(CASE WHEN d.doc_kind = 'SRT' THEN l.qty ELSE 0 END) AS QtySalesReturn,
+                       SUM(CASE WHEN d.doc_kind = 'SRT' THEN l.line_subtotal ELSE 0 END
+                           * COALESCE(d.exchange_rate, 1)) AS SalesReturnValue,
+                       COUNT(DISTINCT CASE WHEN d.doc_kind IN ('SAL', 'POS') THEN d.doc_id END) AS SaleDocs,
+                       MAX(CASE WHEN d.doc_kind IN ('SAL', 'POS') THEN CAST(d.doc_date AS TEXT) END) AS LastSaleDate
+                FROM sales_document_lines l
+                INNER JOIN sales_documents d ON d.doc_id = l.doc_id
+                WHERE EXISTS (SELECT 1 FROM companies co WHERE co.company_code = $company
+                              AND (CAST(co.company_id AS TEXT) = CAST(d.company_id AS TEXT)
+                                   OR d.company_id = co.company_code))
+                  AND CAST(d.is_deleted AS TEXT) IN ('0', 'false') AND d.status = 'Posted'
+                  AND d.doc_kind IN ('SAL', 'POS', 'SRT')
+                  AND d.doc_date >= $from AND d.doc_date <= $to
+                  AND ($wh = '' OR CAST(COALESCE(l.warehouse_id, d.warehouse_id, 0) AS TEXT) = $wh)
+                GROUP BY l.item_code
+            ) s ON s.code = m.code
+            LEFT JOIN (
+                SELECT l.item_code AS code,
+                       SUM(CASE WHEN d.doc_kind = 'PUR' THEN l.qty ELSE 0 END) AS QtyPurchased,
+                       SUM(CASE WHEN d.doc_kind = 'PUR' THEN l.line_subtotal ELSE -l.line_subtotal END
+                           * COALESCE(d.exchange_rate, 1)) AS PurchaseAmount,
+                       SUM(CASE WHEN d.doc_kind = 'PRT' THEN l.qty ELSE 0 END) AS QtyPurchaseReturn,
+                       SUM(CASE WHEN d.doc_kind = 'PRT' THEN l.line_subtotal ELSE 0 END
+                           * COALESCE(d.exchange_rate, 1)) AS PurchaseReturnValue,
+                       COUNT(DISTINCT CASE WHEN d.doc_kind = 'PUR' THEN d.doc_id END) AS PurchaseDocs,
+                       MAX(CASE WHEN d.doc_kind = 'PUR' THEN CAST(d.doc_date AS TEXT) END) AS LastPurchaseDate
+                FROM purchase_document_lines l
+                INNER JOIN purchase_documents d ON d.doc_id = l.doc_id
+                WHERE EXISTS (SELECT 1 FROM companies co WHERE co.company_code = $company
+                              AND (CAST(co.company_id AS TEXT) = CAST(d.company_id AS TEXT)
+                                   OR d.company_id = co.company_code))
+                  AND CAST(d.is_deleted AS TEXT) IN ('0', 'false') AND d.status = 'Posted'
+                  AND d.doc_kind IN ('PUR', 'PRT')
+                  AND d.doc_date >= $from AND d.doc_date <= $to
+                  AND ($wh = '' OR CAST(COALESCE(l.warehouse_id, d.warehouse_id, 0) AS TEXT) = $wh)
+                GROUP BY l.item_code
+            ) p ON p.code = m.code
+            LEFT JOIN (
+                SELECT item_id,
+                       COUNT(*) AS MoveCount,
+                       SUM(COALESCE(qty_in, 0)) AS QtyIn,
+                       SUM(COALESCE(qty_out, 0)) AS QtyOut,
+                       SUM(CASE WHEN movement_type IN ('ENT', 'OPN') THEN COALESCE(qty_in, 0) ELSE 0 END) AS StockInQty,
+                       SUM(CASE WHEN movement_type = 'EXT' THEN COALESCE(qty_out, 0) ELSE 0 END) AS StockOutQty,
+                       SUM(CASE WHEN movement_type IN ('TRANSFER_IN', 'TRANSFER_OUT', 'TRN')
+                                THEN COALESCE(qty_in, 0) + COALESCE(qty_out, 0) ELSE 0 END) AS TransferQty,
+                       SUM(CASE WHEN movement_type IN ('ADJ', 'COUNT_CLOSE', 'CNT')
+                                THEN COALESCE(qty_in, 0) - COALESCE(qty_out, 0) ELSE 0 END) AS AdjustQty,
+                       -SUM(CASE WHEN movement_type IN ('SAL', 'POS', 'SRT')
+                                 THEN COALESCE(cost_amount, (COALESCE(qty_in, 0) - COALESCE(qty_out, 0)) * COALESCE(unit_cost, 0))
+                                 ELSE 0 END) AS SalesCost,
+                       MAX(CAST(movement_date AS TEXT)) AS LastMoveDate,
+                       MAX(CASE WHEN COALESCE(qty_out, 0) > 0 THEN CAST(movement_date AS TEXT) END) AS LastOutDate
+                FROM item_stock_movements
+                WHERE company_id = $company AND CAST(is_deleted AS TEXT) IN ('0', 'false')
+                  AND movement_date >= $from AND movement_date < $toEx
+                  AND ($wh = '' OR CAST(warehouse_id AS TEXT) = $wh)
+                GROUP BY item_id
+            ) mv ON mv.item_id = m.item_id
+            WHERE m.company_id = $company AND CAST(m.is_deleted AS TEXT) IN ('0', 'false')
+              AND m.code IN ({{placeholders}})
+            ORDER BY m.code;
+            """);
+        var args = new List<(string, object?)>
+        {
+            ("$company", Company), ("$from", FmtDate(from)), ("$to", FmtDate(to)),
+            ("$toEx", DateEndExclusive(to)), ("$wh", warehouseId ?? string.Empty)
+        };
+        for (var i = 0; i < picked.Count; i++)
+            args.Add(("$c" + i, picked[i]));
+        var rows = await QueryAsync(sql, ct, args.ToArray());
+        // Keep the user's pick order (first pick = comparison base).
+        var order = picked.Select((c, i) => (c, i))
+            .ToDictionary(x => x.c, x => x.i, StringComparer.OrdinalIgnoreCase);
+        return rows.OrderBy(r => order.TryGetValue(
+            Convert.ToString(r.GetValueOrDefault("ItemCode"), CultureInfo.InvariantCulture) ?? "",
+            out var i) ? i : int.MaxValue).ToList();
     }
 
     public static async Task<IReadOnlyList<IReadOnlyDictionary<string, object?>>> NegativeStockAsync(

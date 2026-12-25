@@ -870,6 +870,65 @@ public sealed class WhWinT
             segment, StringComparison.Ordinal);
     }
 
+
+    // Man 2026-12-25: every Warehouse window must express its
+    // purpose. Item comparison chooses 2+ items in the first
+    // (options) window; no warehouse report opens with an empty,
+    // unrelated options window; service items show no stock.
+    [Fact]
+    public void WarehouseWindowsExpressTheirPurpose()
+    {
+        var mat = Read("app", "Views", "MatMoveWin.cs");
+        var compareStart = mat.IndexOf("public sealed class MatCompareWin",
+            StringComparison.Ordinal);
+        var compareEnd = mat.IndexOf("public sealed class MatListWin",
+            compareStart, StringComparison.Ordinal);
+        var compare = mat.Substring(compareStart, compareEnd - compareStart);
+        for (var i = 1; i <= 6; i++)
+            Assert.Contains($"Key = \"Item{i}\"", compare, StringComparison.Ordinal);
+        Assert.Contains("ItemCompareSelectedAsync", compare, StringComparison.Ordinal);
+        Assert.DoesNotContain("P2From", compare, StringComparison.Ordinal);
+        foreach (var column in new[]
+                 {
+                     "QtySold", "Revenue", "QtyPurchased", "PurchaseAmount",
+                     "QtySalesReturn", "QtyPurchaseReturn", "MoveCount",
+                     "Turnover", "DaysCover", "Stagnation", "OnHand"
+                 })
+            Assert.Contains($"\"{column}\"", compare, StringComparison.Ordinal);
+
+        foreach (var window in new[]
+                 {
+                     "BatchBalWin", "BranchMatWin", "ExpiredWin",
+                     "NegativeStockWin", "ServiceMatWin"
+                 })
+        {
+            var start = mat.IndexOf($"public sealed class {window}",
+                StringComparison.Ordinal);
+            Assert.True(start >= 0, window);
+            var segment = mat.Substring(start,
+                Math.Min(6000, mat.Length - start));
+            Assert.DoesNotContain("Filters = Array.Empty<RptFlt>()",
+                segment, StringComparison.Ordinal);
+        }
+
+        var serviceStart = mat.IndexOf("public sealed class ServiceMatWin",
+            StringComparison.Ordinal);
+        var service = mat.Substring(serviceStart,
+            Math.Min(6000, mat.Length - serviceStart));
+        Assert.DoesNotContain("\"QtyIn\"", service, StringComparison.Ordinal);
+        Assert.DoesNotContain("\"QtyOut\"", service, StringComparison.Ordinal);
+        Assert.Contains("\"QtySold\"", service, StringComparison.Ordinal);
+        Assert.Contains("\"QtyPurchased\"", service, StringComparison.Ordinal);
+
+        var sup = Read("app", "Views", "SupAgingWin.cs");
+        var ageStart = sup.IndexOf("public sealed class InvoiceAgeWin",
+            StringComparison.Ordinal);
+        var age = sup.Substring(ageStart, Math.Min(5000, sup.Length - ageStart));
+        Assert.Contains("Key = \"AsOf\"", age, StringComparison.Ordinal);
+        Assert.DoesNotContain("Filters = Array.Empty<RptFlt>()",
+            age, StringComparison.Ordinal);
+    }
+
     private static string FindRepoRoot()
     {
         var dir = new DirectoryInfo(AppContext.BaseDirectory);
