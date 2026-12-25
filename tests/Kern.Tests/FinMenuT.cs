@@ -349,6 +349,61 @@ public sealed class FinMenuT
         }
     }
 
+    [Fact]
+    public void AccountMovementChartIsGraphWithSeriesChecks()
+    {
+        // Man 2026-12-25: account movement chart is a graph like
+        // the item movement chart, opening directly with rich
+        // integrated top filters (no preceding options window, no
+        // report behind it): account with children, counter
+        // account, party, cost center, currency, stacked from/to,
+        // period split day/week/month/quarter/year, status,
+        // source families and many small series checkboxes over
+        // the period table, opening + net = closing.
+        var root = FindRepoRoot();
+        var win = File.ReadAllText(Path.Combine(root, "app", "Views", "CloAcW.cs"));
+        var start = win.IndexOf("public sealed class AccMoveChartWin", StringComparison.Ordinal);
+        var end = win.IndexOf("public sealed class AccStmtWin", StringComparison.Ordinal);
+        Assert.True(start >= 0 && end > start);
+        var body = win[start..end];
+        Assert.Contains("BuildChartPanel", body);
+        Assert.Contains("DrawChart", body);
+        Assert.Contains("Polyline", body);
+        Assert.DoesNotContain("ShowOptionsOnOpen => true", body);
+        foreach (var tab in new[] { "Reports.CcRpt.Scope", "Reports.CcRpt.Period",
+                     "Reports.Section.Sources", "Reports.AccChart.Series" })
+            Assert.Contains(tab, body);
+        foreach (var key in new[] { "\"Account\"", "\"IncludeChildren\"",
+                     "\"CounterAccount\"", "\"Customer\"", "\"Supplier\"",
+                     "\"CostCenter\"", "\"Currency\"", "\"Bucket\"",
+                     "\"Status\"", "\"SrcSales\"", "\"SrcPurchases\"",
+                     "\"SrcVouchers\"", "\"SrcCheques\"", "\"SrcManual\"",
+                     "\"ChartType\"", "\"ShowZeroPeriods\"", "\"ZeroStart\"" })
+            Assert.Contains(key, body);
+        foreach (var series in new[]
+        {
+            "Debit", "Credit", "Net", "Balance", "CumDebit", "CumCredit",
+            "Sales", "SalesReturns", "Purchases", "PurchaseReturns",
+            "Vouchers", "Cheques", "Manual", "EntryCount", "AvgEntry"
+        })
+            Assert.Contains($"\"{series}\"", body);
+        Assert.Contains("RptFltKind.Check", body);
+        Assert.Contains("AccMoveChartOptions", body);
+        Assert.Contains("AccountMovementChartAsync(from, to, flt, ct)", body);
+        Assert.True(body.IndexOf("Key = \"From\"", StringComparison.Ordinal)
+            < body.IndexOf("Key = \"To\"", StringComparison.Ordinal));
+        var query = File.ReadAllText(Path.Combine(root, "app", "SvcApp", "Rpt.cs"));
+        Assert.Contains("'OPENING' AS Family", query);
+        Assert.Contains("WITH RECURSIVE account_tree", query);
+        foreach (var lang in new[] { "Ar", "En", "Fr", "Tr" })
+        {
+            var json = File.ReadAllText(Path.Combine(root, "app", "Resources", "Lang", lang + ".json"));
+            Assert.Contains("\"AccChart\": {", json);
+            Assert.Contains("\"NetMovement\"", json);
+            Assert.Contains("\"ShowZeroPeriods\"", json);
+        }
+    }
+
     private static string FindRepoRoot()
     {
         var dir = new DirectoryInfo(AppContext.BaseDirectory);

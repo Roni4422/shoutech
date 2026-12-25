@@ -4,6 +4,11 @@ using System.Globalization;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Media;
+using System.Windows.Shapes;
+using ShouTech.App.Configuration;
 using ShouTech.App.Reporting;
 using ShouTech.App.Services;
 
@@ -119,42 +124,471 @@ public sealed class AccCompareWin : RptBase
 }
 
 // ---- merged from cod/app/src/Views/Reports/AccMoveChartWin.cs ----
-/// <summary>Per-account monthly debit/credit schedule.</summary>
+/// <summary>
+/// Account movement CHART (Man 2026-12-25): a graph, not a table,
+/// like the item movement chart. It opens DIRECTLY — no preceding
+/// options window and no report behind it — with its rich filters
+/// integrated in the top section side by side (scope / period /
+/// sources / series): account search by code or name with child
+/// accounts gathered, account type, counter account, customer /
+/// supplier party account, cost center with children, currency,
+/// from/to stacked, year, period split day/week/month/quarter/
+/// year, entry status, source-family checkboxes, chart type,
+/// zero periods and zero-start, and many small series checkboxes
+/// (debit, credit, net movement, running balance, cumulative
+/// debit/credit, sales, sales returns, purchases, purchase
+/// returns, vouchers, cheques, manual/other, entry count, average
+/// entry). Checked series draw as grouped bars or lines above the
+/// period table; opening + net = closing, reconciling to the
+/// general ledger; options persist per user; print/export ride
+/// the central report family. Researched: Al-Ameen account
+/// movement, ERPNext General Ledger, Odoo journal-item graph —
+/// function taken, ShouTech shape.
+/// </summary>
 public sealed class AccMoveChartWin : RptBase
 {
-    protected override RptDef BuildDefinition() => new()
+    private readonly Canvas _chart = new() { ClipToBounds = true };
+    private IReadOnlyList<IReadOnlyDictionary<string, object?>> _rows =
+        Array.Empty<IReadOnlyDictionary<string, object?>>();
+    private IReadOnlyList<(string Key, string LabelKey, Brush Brush)> _series =
+        Array.Empty<(string, string, Brush)>();
+    private bool _line;
+    private static readonly string[] LineSuffix = { "LINE" };
+
+    // Series catalogue: key = row column + filter key suffix.
+    private static readonly (string Key, string LabelKey, string Hex, bool Default)[] Catalogue =
     {
-        ReportKey = "Acc.AccountMovementChart",
-        TitleTextKey = "Reports.AccountMovementChart",
-        Columns = new RptCol[]
-        {
-            new() { Key = "AccountCode", HeaderTextKey = "Reports.Col.AccountCode", Type = RptColType.Text, Width = 110 },
-            new() { Key = "AccountName", HeaderTextKey = "Reports.Col.AccountName", Type = RptColType.Text, Width = 240 },
-            new() { Key = "Month", HeaderTextKey = "Reports.Col.Month", Type = RptColType.Text, Width = 90 },
-            new() { Key = "Debit", HeaderTextKey = "Reports.Col.Debit", Type = RptColType.Money, Width = 120 },
-            new() { Key = "Credit", HeaderTextKey = "Reports.Col.Credit", Type = RptColType.Money, Width = 120 },
-            new() { Key = "Balance", HeaderTextKey = "Reports.Col.Balance", Type = RptColType.Money, Width = 120 }
-        },
-        Filters = new RptFlt[]
-        {
-            new() { Key = "From", LabelTextKey = "Reports.Filter.DateFrom", Kind = RptFltKind.DateFrom, DefaultValue = new DateTime(DateTime.Today.Year, 1, 1) },
-            new() { Key = "To", LabelTextKey = "Reports.Filter.DateTo", Kind = RptFltKind.DateTo, DefaultValue = DateTime.Today }
-        }
+        ("Debit", "Reports.Col.Debit", "#1565C0", true),
+        ("Credit", "Reports.Col.Credit", "#C62828", true),
+        ("Net", "Reports.AccChart.NetMovement", "#2E7D32", true),
+        ("Balance", "Reports.Col.RunningBalance", "#37474F", true),
+        ("CumDebit", "Reports.AccChart.CumDebit", "#42A5F5", false),
+        ("CumCredit", "Reports.AccChart.CumCredit", "#EF5350", false),
+        ("Sales", "Reports.Gl.SrcSales", "#558B2F", false),
+        ("SalesReturns", "Reports.AccChart.SalesReturns", "#66BB6A", false),
+        ("Purchases", "Reports.Gl.SrcPurchases", "#283593", false),
+        ("PurchaseReturns", "Reports.AccChart.PurchaseReturns", "#5C6BC0", false),
+        ("Vouchers", "Reports.AccChart.Vouchers", "#00838F", false),
+        ("Cheques", "Reports.AccChart.Cheques", "#AD1457", false),
+        ("Manual", "Reports.AccChart.Manual", "#6A1B9A", false),
+        ("EntryCount", "Reports.Col.EntryCount", "#EF6C00", false),
+        ("AvgEntry", "Reports.AccChart.AvgEntry", "#8E24AA", false),
     };
+
+    private static HashSet<string> SavedSeries()
+    {
+        var saved = UsrPref.Load().AccMoveChartOptions;
+        if (string.IsNullOrWhiteSpace(saved))
+            return Catalogue.Where(c => c.Default).Select(c => c.Key)
+                .ToHashSet(StringComparer.Ordinal);
+        return saved.Split(',', StringSplitOptions.RemoveEmptyEntries)
+            .Select(part => part.Trim())
+            .ToHashSet(StringComparer.Ordinal);
+    }
+
+    private static KeyValuePair<string, string> Choice(string value, string key) => new(value, key);
+
+    private static bool Check(RptFltValues f, string key, bool fallback)
+        => f.GetString(key) is { } v ? v == "1" : fallback;
+
+    protected override FrameworkElement? BuildChartPanel()
+    {
+        var host = new Border
+        {
+            Margin = new Thickness(0, 6, 0, 0),
+            CornerRadius = new CornerRadius(6),
+            BorderThickness = new Thickness(1),
+            Child = _chart
+        };
+        host.SetResourceReference(Border.BackgroundProperty, "SurfaceBrush");
+        host.SetResourceReference(Border.BorderBrushProperty, "BorderBrush");
+        _chart.SizeChanged += (_, _) => DrawChart();
+        return host;
+    }
+
+    protected override void OnDataLoaded(RptData data)
+    {
+        _rows = data.Rows;
+        DrawChart();
+    }
+
+    protected override RptDef BuildDefinition()
+    {
+        var saved = SavedSeries();
+        var filters = new List<RptFlt>
+        {
+            // Scope
+            new() { Key = "Account", LabelTextKey = "Reports.Filter.AccountCode", Kind = RptFltKind.Text, TabTextKey = "Reports.CcRpt.Scope" },
+            new() { Key = "IncludeChildren", LabelTextKey = "Reports.Gl.IncludeChildren", Kind = RptFltKind.Check, DefaultValue = true, TabTextKey = "Reports.CcRpt.Scope" },
+            new() { Key = "AccountType", LabelTextKey = "Reports.CcRpt.AccountType", Kind = RptFltKind.Choice, TabTextKey = "Reports.CcRpt.Scope",
+                Choices = new[] { Choice("", "Reports.Filter.All"), Choice("ASSET", "Reports.CcRpt.TypeAsset"), Choice("LIABILITY", "Reports.CcRpt.TypeLiability"), Choice("EQUITY", "Reports.CcRpt.TypeEquity"), Choice("REVENUE", "Reports.CcRpt.TypeRevenue"), Choice("EXPENSE", "Reports.CcRpt.TypeExpense") } },
+            new() { Key = "CounterAccount", LabelTextKey = "Reports.Col.CounterAccount", Kind = RptFltKind.Text, TabTextKey = "Reports.CcRpt.Scope" },
+            new() { Key = "Customer", LabelTextKey = "Reports.Filter.Customer", Kind = RptFltKind.Customer, TabTextKey = "Reports.CcRpt.Scope" },
+            new() { Key = "Supplier", LabelTextKey = "Reports.Filter.Supplier", Kind = RptFltKind.Supplier, TabTextKey = "Reports.CcRpt.Scope" },
+            new() { Key = "CostCenter", LabelTextKey = "Reports.Filter.CostCenter", Kind = RptFltKind.CostCenter, TabTextKey = "Reports.CcRpt.Scope" },
+            new() { Key = "CostCenterChildren", LabelTextKey = "Reports.CcRpt.IncludeChildren", Kind = RptFltKind.Check, DefaultValue = true, TabTextKey = "Reports.CcRpt.Scope" },
+            new() { Key = "Currency", LabelTextKey = "Reports.Filter.Currency", Kind = RptFltKind.Currency, TabTextKey = "Reports.CcRpt.Scope" },
+            // Period (from/to stacked by RptBase)
+            new() { Key = "From", LabelTextKey = "Reports.Filter.DateFrom", Kind = RptFltKind.DateFrom, DefaultValue = new DateTime(DateTime.Today.Year, 1, 1), TabTextKey = "Reports.CcRpt.Period" },
+            new() { Key = "To", LabelTextKey = "Reports.Filter.DateTo", Kind = RptFltKind.DateTo, DefaultValue = DateTime.Today, TabTextKey = "Reports.CcRpt.Period" },
+            new() { Key = "Year", LabelTextKey = "Reports.Filter.Year", Kind = RptFltKind.Text, DefaultValue = DateTime.Today.Year.ToString(CultureInfo.InvariantCulture), TabTextKey = "Reports.CcRpt.Period" },
+            new() { Key = "Bucket", LabelTextKey = "Reports.AccChart.Bucket", Kind = RptFltKind.Choice, DefaultValue = "Month", TabTextKey = "Reports.CcRpt.Period",
+                Choices = new[] { Choice("Day", "Reports.AccChart.Day"), Choice("Week", "Reports.AccChart.Week"), Choice("Month", "Reports.Col.Month"), Choice("Quarter", "Reports.AccChart.Quarter"), Choice("Year", "Reports.Filter.Year") } },
+            new() { Key = "Status", LabelTextKey = "Reports.Filter.Status", Kind = RptFltKind.Choice, DefaultValue = "Posted", TabTextKey = "Reports.CcRpt.Period",
+                Choices = new[] { Choice("Posted", "Reports.DocStatusPosted"), Choice("Draft", "Reports.DocStatusDraft"), Choice("Reversed", "Reports.Gl.Reversed"), Choice("All", "Reports.Filter.All") } },
+            // Sources and chart shape
+            new() { Key = "SrcSales", LabelTextKey = "Reports.Gl.SrcSales", Kind = RptFltKind.Check, DefaultValue = true, TabTextKey = "Reports.Section.Sources" },
+            new() { Key = "SrcPurchases", LabelTextKey = "Reports.Gl.SrcPurchases", Kind = RptFltKind.Check, DefaultValue = true, TabTextKey = "Reports.Section.Sources" },
+            new() { Key = "SrcVouchers", LabelTextKey = "Reports.Gl.SrcVouchers", Kind = RptFltKind.Check, DefaultValue = true, TabTextKey = "Reports.Section.Sources" },
+            new() { Key = "SrcCheques", LabelTextKey = "Reports.Gl.SrcCheques", Kind = RptFltKind.Check, DefaultValue = true, TabTextKey = "Reports.Section.Sources" },
+            new() { Key = "SrcManual", LabelTextKey = "Reports.Gl.SrcManual", Kind = RptFltKind.Check, DefaultValue = true, TabTextKey = "Reports.Section.Sources" },
+            new() { Key = "ChartType", LabelTextKey = "Reports.Chart.Type", Kind = RptFltKind.Choice, TabTextKey = "Reports.Section.Sources",
+                DefaultValue = UsrPref.Load().AccMoveChartOptions
+                    .Contains("LINE", StringComparison.Ordinal) ? "LINE" : "BAR",
+                Choices = new[] { Choice("BAR", "Analysis.BarChart"), Choice("LINE", "Analysis.LineChart") } },
+            new() { Key = "ShowZeroPeriods", LabelTextKey = "Reports.AccChart.ShowZeroPeriods", Kind = RptFltKind.Check, DefaultValue = true, TabTextKey = "Reports.Section.Sources" },
+            new() { Key = "ZeroStart", LabelTextKey = "Reports.Gl.ZeroStart", Kind = RptFltKind.Check, DefaultValue = false, TabTextKey = "Reports.Section.Sources" },
+        };
+        // Many small check boxes: one per data series.
+        foreach (var (key, labelKey, _, _) in Catalogue)
+            filters.Add(new RptFlt
+            {
+                Key = "S" + key, LabelTextKey = labelKey,
+                Kind = RptFltKind.Check, DefaultValue = saved.Contains(key),
+                TabTextKey = "Reports.AccChart.Series"
+            });
+        return new RptDef
+        {
+            ReportKey = "Acc.AccountMovementChart",
+            TitleTextKey = "Reports.AccountMovementChart",
+            Columns = new RptCol[]
+            {
+                new() { Key = "Account", HeaderTextKey = "Reports.Col.AccountName", Type = RptColType.Text, Width = 200 },
+                new() { Key = "Period", HeaderTextKey = "Reports.Col.Period", Type = RptColType.Text, Width = 100 },
+                new() { Key = "Opening", HeaderTextKey = "Reports.Col.OpeningBalance", Type = RptColType.Money, Width = 120, Format = "N2" },
+                new() { Key = "Debit", HeaderTextKey = "Reports.Col.Debit", Type = RptColType.Money, Width = 120, Format = "N2" },
+                new() { Key = "Credit", HeaderTextKey = "Reports.Col.Credit", Type = RptColType.Money, Width = 120, Format = "N2" },
+                new() { Key = "Net", HeaderTextKey = "Reports.AccChart.NetMovement", Type = RptColType.Money, Width = 120, Format = "N2" },
+                new() { Key = "Balance", HeaderTextKey = "Reports.Col.RunningBalance", Type = RptColType.Money, Width = 130, Format = "N2" },
+                new() { Key = "CumDebit", HeaderTextKey = "Reports.AccChart.CumDebit", Type = RptColType.Money, Width = 120, Format = "N2", VisibleByDefault = false },
+                new() { Key = "CumCredit", HeaderTextKey = "Reports.AccChart.CumCredit", Type = RptColType.Money, Width = 120, Format = "N2", VisibleByDefault = false },
+                new() { Key = "Sales", HeaderTextKey = "Reports.Gl.SrcSales", Type = RptColType.Money, Width = 110, Format = "N2", VisibleByDefault = false },
+                new() { Key = "SalesReturns", HeaderTextKey = "Reports.AccChart.SalesReturns", Type = RptColType.Money, Width = 110, Format = "N2", VisibleByDefault = false },
+                new() { Key = "Purchases", HeaderTextKey = "Reports.Gl.SrcPurchases", Type = RptColType.Money, Width = 110, Format = "N2", VisibleByDefault = false },
+                new() { Key = "PurchaseReturns", HeaderTextKey = "Reports.AccChart.PurchaseReturns", Type = RptColType.Money, Width = 120, Format = "N2", VisibleByDefault = false },
+                new() { Key = "Vouchers", HeaderTextKey = "Reports.AccChart.Vouchers", Type = RptColType.Money, Width = 130, Format = "N2", VisibleByDefault = false },
+                new() { Key = "Cheques", HeaderTextKey = "Reports.AccChart.Cheques", Type = RptColType.Money, Width = 100, Format = "N2", VisibleByDefault = false },
+                new() { Key = "Manual", HeaderTextKey = "Reports.AccChart.Manual", Type = RptColType.Money, Width = 120, Format = "N2", VisibleByDefault = false },
+                new() { Key = "EntryCount", HeaderTextKey = "Reports.Col.EntryCount", Type = RptColType.WholeNumber, Width = 90, VisibleByDefault = false },
+                new() { Key = "AvgEntry", HeaderTextKey = "Reports.AccChart.AvgEntry", Type = RptColType.Money, Width = 110, Format = "N2", VisibleByDefault = false },
+            },
+            Filters = filters
+        };
+    }
 
     protected override async Task<RptData> LoadDataAsync(RptFltValues filters, CancellationToken ct)
     {
-        var from = filters.GetDateOr("From", new DateTime(DateTime.Today.Year, 1, 1));
-        var to = filters.GetDateOr("To", DateTime.Today);
-        var raw = await RptQuery.AccountMovementChartAsync(from, to, ct);
+        var from = filters.GetDateOr("From", new DateTime(DateTime.Today.Year, 1, 1)).Date;
+        var to = filters.GetDateOr("To", DateTime.Today).Date;
+        // A typed year with untouched dates means that whole year.
+        var year = RptWinUtil.ParseInt(filters.GetString("Year"), 0);
+        if (year is >= 2000 and <= 2100 && from.Year == DateTime.Today.Year
+            && to == DateTime.Today && year != DateTime.Today.Year)
+        {
+            from = new DateTime(year, 1, 1);
+            to = new DateTime(year, 12, 31);
+        }
+        if (to < from) (from, to) = (to, from);
+        _line = string.Equals(filters.GetString("ChartType"), "LINE",
+            StringComparison.Ordinal);
+        var checkedSeries = Catalogue
+            .Where(c => filters.GetString("S" + c.Key) != "0")
+            .ToList();
+        _series = checkedSeries
+            .Select(c => (c.Key, c.LabelKey,
+                (Brush)new SolidColorBrush(
+                    (Color)ColorConverter.ConvertFromString(c.Hex))))
+            .ToList();
+        // Persist the options for the next opening.
+        var prefs = UsrPref.Load();
+        prefs.AccMoveChartOptions = string.Join(",",
+            checkedSeries.Select(c => c.Key)
+                .Concat(_line ? LineSuffix : Array.Empty<string>()));
+        prefs.Save();
+
+        var flt = new GlFlt(
+            Account: filters.GetString("Account"),
+            IncludeChildren: Check(filters, "IncludeChildren", true),
+            AccountType: filters.GetString("AccountType"),
+            CounterAccount: filters.GetString("CounterAccount"),
+            Customer: filters.GetString("Customer"),
+            Supplier: filters.GetString("Supplier"),
+            CostCenter: filters.GetString("CostCenter"),
+            CostCenterChildren: Check(filters, "CostCenterChildren", true),
+            Currency: filters.GetString("Currency"),
+            Status: filters.GetString("Status") ?? "Posted",
+            SrcSales: Check(filters, "SrcSales", true),
+            SrcPurchases: Check(filters, "SrcPurchases", true),
+            SrcVouchers: Check(filters, "SrcVouchers", true),
+            SrcCheques: Check(filters, "SrcCheques", true),
+            SrcManual: Check(filters, "SrcManual", true),
+            ZeroStart: Check(filters, "ZeroStart", false),
+            Limit: 0);
+        var raw = await RptQuery.AccountMovementChartAsync(from, to, flt, ct);
+        var bucket = filters.GetString("Bucket") ?? "Month";
+        var rows = BucketRows(raw, from, to, bucket,
+            Check(filters, "ShowZeroPeriods", true), flt.ZeroStart,
+            out var accountLabel, out var opening, out var closing);
         var def = BuildDefinition();
-        var rows = RptWinUtil.Map(raw, def.Columns);
+        var totals = RptWinUtil.SumTotals(rows, def.Columns,
+            T("Reports.Totals"), "Period",
+            "Opening", "Balance", "CumDebit", "CumCredit", "AvgEntry");
+        if (totals is not null)
+        {
+            totals["Opening"] = opening;
+            totals["Balance"] = closing;
+        }
         return new RptData
         {
             Columns = def.Columns,
             Rows = rows,
-            Totals = RptWinUtil.SumTotals(rows, def.Columns, T("Reports.Totals"), "AccountName")
+            Totals = totals,
+            StatusNote = Tf("Reports.AccChart.Note", accountLabel,
+                opening.ToString("N2", CultureInfo.InvariantCulture),
+                closing.ToString("N2", CultureInfo.InvariantCulture))
         };
+    }
+
+    private List<IReadOnlyDictionary<string, object?>> BucketRows(
+        IReadOnlyList<IReadOnlyDictionary<string, object?>> raw,
+        DateTime from, DateTime to, string bucket, bool showZero,
+        bool zeroStart, out string accountLabel, out decimal opening,
+        out decimal closing)
+    {
+        var arabic = string.Equals(App.CurrentLanguageCode, "ar",
+            StringComparison.OrdinalIgnoreCase);
+        string Text(IReadOnlyDictionary<string, object?> r, string key)
+            => Convert.ToString(r.GetValueOrDefault(key),
+                CultureInfo.InvariantCulture) ?? string.Empty;
+        var accounts = raw
+            .Select(r => (Code: Text(r, "AccountCode"),
+                Name: arabic || Text(r, "AccountNameEn").Length == 0
+                    ? Text(r, "AccountName") : Text(r, "AccountNameEn")))
+            .Where(a => a.Code.Length > 0)
+            .Distinct()
+            .OrderBy(a => a.Code, StringComparer.Ordinal)
+            .ToList();
+        accountLabel = accounts.Count == 0
+            ? T("Reports.AccChart.AllAccounts")
+            : accounts.Count <= 3
+                ? string.Join(", ", accounts.Select(a => $"{a.Code} {a.Name}".Trim()))
+                : $"{accounts[0].Code} {accounts[0].Name} +{accounts.Count - 1}";
+
+        opening = zeroStart ? 0m : raw
+            .Where(r => Text(r, "Family") == "OPENING")
+            .Sum(r => RptWinUtil.Dec(r.GetValueOrDefault("Debit"))
+                      - RptWinUtil.Dec(r.GetValueOrDefault("Credit")));
+
+        static DateTime BucketStart(DateTime date, string kind) => kind switch
+        {
+            "Day" => date.Date,
+            // Weeks start Monday (ISO), like the benchmarks.
+            "Week" => date.Date.AddDays(-(((int)date.DayOfWeek + 6) % 7)),
+            "Quarter" => new DateTime(date.Year, ((date.Month - 1) / 3) * 3 + 1, 1),
+            "Year" => new DateTime(date.Year, 1, 1),
+            _ => new DateTime(date.Year, date.Month, 1)
+        };
+        static DateTime NextBucket(DateTime start, string kind) => kind switch
+        {
+            "Day" => start.AddDays(1),
+            "Week" => start.AddDays(7),
+            "Quarter" => start.AddMonths(3),
+            "Year" => start.AddYears(1),
+            _ => start.AddMonths(1)
+        };
+        static string BucketLabel(DateTime start, string kind) => kind switch
+        {
+            "Day" or "Week" => start.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+            "Quarter" => start.ToString("yyyy", CultureInfo.InvariantCulture)
+                         + "-Q" + ((start.Month - 1) / 3 + 1).ToString(CultureInfo.InvariantCulture),
+            "Year" => start.ToString("yyyy", CultureInfo.InvariantCulture),
+            _ => start.ToString("yyyy-MM", CultureInfo.InvariantCulture)
+        };
+
+        var moves = raw
+            .Where(r => Text(r, "Family") != "OPENING")
+            .Select(r => (
+                Date: DateTime.TryParseExact(Text(r, "EntryDate"), "yyyy-MM-dd",
+                    CultureInfo.InvariantCulture, DateTimeStyles.None, out var d)
+                    ? d : from,
+                Family: Text(r, "Family"),
+                Debit: RptWinUtil.Dec(r.GetValueOrDefault("Debit")),
+                Credit: RptWinUtil.Dec(r.GetValueOrDefault("Credit")),
+                Entries: RptWinUtil.Dec(r.GetValueOrDefault("EntryCount"))))
+            .ToList();
+
+        var starts = new List<DateTime>();
+        if (showZero)
+        {
+            for (var start = BucketStart(from, bucket); start <= to;
+                 start = NextBucket(start, bucket))
+                starts.Add(start);
+        }
+        else
+        {
+            starts = moves.Select(m => BucketStart(m.Date, bucket))
+                .Distinct().OrderBy(d => d).ToList();
+        }
+
+        var rows = new List<IReadOnlyDictionary<string, object?>>();
+        var balance = opening;
+        decimal cumDebit = 0m, cumCredit = 0m;
+        foreach (var start in starts)
+        {
+            var end = NextBucket(start, bucket);
+            var inBucket = moves
+                .Where(m => m.Date >= start && m.Date < end
+                            && m.Date >= from && m.Date <= to)
+                .ToList();
+            var debit = inBucket.Sum(m => m.Debit);
+            var credit = inBucket.Sum(m => m.Credit);
+            var entries = inBucket.Sum(m => m.Entries);
+            decimal FamilyNet(string family) => inBucket
+                .Where(m => m.Family == family)
+                .Sum(m => m.Debit - m.Credit);
+            var rowOpening = balance;
+            balance += debit - credit;
+            cumDebit += debit;
+            cumCredit += credit;
+            rows.Add(new Dictionary<string, object?>
+            {
+                ["Account"] = accountLabel,
+                ["Period"] = BucketLabel(start, bucket),
+                ["Opening"] = rowOpening,
+                ["Debit"] = debit,
+                ["Credit"] = credit,
+                ["Net"] = debit - credit,
+                ["Balance"] = balance,
+                ["CumDebit"] = cumDebit,
+                ["CumCredit"] = cumCredit,
+                ["Sales"] = FamilyNet("Sales"),
+                ["SalesReturns"] = FamilyNet("SalesReturns"),
+                ["Purchases"] = FamilyNet("Purchases"),
+                ["PurchaseReturns"] = FamilyNet("PurchaseReturns"),
+                ["Vouchers"] = FamilyNet("Vouchers"),
+                ["Cheques"] = FamilyNet("Cheques"),
+                ["Manual"] = FamilyNet("Manual"),
+                ["EntryCount"] = entries,
+                ["AvgEntry"] = entries > 0 ? (debit + credit) / entries : 0m,
+            });
+        }
+        closing = balance;
+        return rows;
+    }
+
+    private void DrawChart()
+    {
+        _chart.Children.Clear();
+        var width = _chart.ActualWidth;
+        var height = _chart.ActualHeight;
+        if (width < 80 || height < 60 || _rows.Count == 0 || _series.Count == 0)
+            return;
+        const double padLeft = 56, padRight = 12, padBottom = 22;
+        var padTop = _series.Count > 6 ? 44d : 26d;
+        var plotW = width - padLeft - padRight;
+        var plotH = height - padTop - padBottom;
+        decimal Value(IReadOnlyDictionary<string, object?> row, string key)
+            => RptWinUtil.Dec(row.GetValueOrDefault(key));
+        var max = _rows.SelectMany(r => _series.Select(s => Value(r, s.Key)))
+            .DefaultIfEmpty(0m).Max();
+        var min = Math.Min(0m, _rows
+            .SelectMany(r => _series.Select(s => Value(r, s.Key)))
+            .DefaultIfEmpty(0m).Min());
+        if (max == min) max = min + 1;
+        double Y(decimal v) => padTop + plotH
+            - (double)((v - min) / (max - min)) * plotH;
+        var axisBrush = VisuId.ResolveBrushResource("BorderBrush", "#B0BEC5");
+        var textBrush = VisuId.ResolveBrushResource("TextBrush", "#263238");
+        // Zero line + max/min labels (Western digits always).
+        var zero = new Line
+        {
+            X1 = padLeft, X2 = padLeft + plotW, Y1 = Y(0), Y2 = Y(0),
+            Stroke = axisBrush, StrokeThickness = 1
+        };
+        _chart.Children.Add(zero);
+        void Label(string text, double x, double y, Brush brush, double size = 10)
+        {
+            var block = new TextBlock
+            {
+                Text = text, Foreground = brush,
+                FontSize = VisuId.ResolveFontSize(size)
+            };
+            Canvas.SetLeft(block, x);
+            Canvas.SetTop(block, y);
+            _chart.Children.Add(block);
+        }
+        Label(max.ToString("N0", CultureInfo.InvariantCulture), 4, padTop - 6, textBrush);
+        Label(min.ToString("N0", CultureInfo.InvariantCulture), 4, padTop + plotH - 8, textBrush);
+        // Legend across the top, wrapping to a second row.
+        var legendX = padLeft;
+        var legendY = 6d;
+        foreach (var (_, labelKey, brush) in _series)
+        {
+            var label = T(labelKey);
+            var labelWidth = 20 + label.Length * 7;
+            if (legendX + labelWidth > width - 12 && legendX > padLeft)
+            {
+                legendX = padLeft;
+                legendY += 16;
+            }
+            var swatch = new Rectangle { Width = 10, Height = 10, Fill = brush };
+            Canvas.SetLeft(swatch, legendX);
+            Canvas.SetTop(swatch, legendY);
+            _chart.Children.Add(swatch);
+            Label(label, legendX + 13, legendY - 2, textBrush);
+            legendX += labelWidth;
+        }
+        var slotW = plotW / Math.Max(1, _rows.Count);
+        // Period labels, thinned so they never overlap.
+        var labelStep = Math.Max(1, (int)Math.Ceiling(64 / Math.Max(1, slotW)));
+        for (var i = 0; i < _rows.Count; i += labelStep)
+        {
+            var period = Convert.ToString(_rows[i].GetValueOrDefault("Period"),
+                CultureInfo.InvariantCulture) ?? string.Empty;
+            Label(period, padLeft + slotW * i + 2, padTop + plotH + 4, textBrush, 9);
+        }
+        if (_line)
+        {
+            foreach (var (key, _, brush) in _series)
+            {
+                var line = new Polyline
+                {
+                    Stroke = brush, StrokeThickness = 2,
+                    Points = new PointCollection(_rows.Select((row, i) =>
+                        new Point(padLeft + slotW * (i + 0.5), Y(Value(row, key)))))
+                };
+                _chart.Children.Add(line);
+            }
+        }
+        else
+        {
+            var barW = Math.Max(2, slotW * 0.8 / _series.Count);
+            for (var i = 0; i < _rows.Count; i++)
+                for (var j = 0; j < _series.Count; j++)
+                {
+                    var v = Value(_rows[i], _series[j].Key);
+                    var top = Y(Math.Max(v, 0m));
+                    var bottom = Y(Math.Min(v, 0m));
+                    var bar = new Rectangle
+                    {
+                        Width = barW, Height = Math.Max(1, bottom - top),
+                        Fill = _series[j].Brush
+                    };
+                    Canvas.SetLeft(bar, padLeft + slotW * i + slotW * 0.1 + barW * j);
+                    Canvas.SetTop(bar, top);
+                    _chart.Children.Add(bar);
+                }
+        }
     }
 }
 

@@ -428,6 +428,10 @@ public sealed class UsrPref
  /// 2026-12-25): chart type + checked series, comma separated.</summary>
  public string MatMoveChartOptions { get; set; } = string.Empty;
 
+ /// <summary>Account movement chart saved options (owner
+ /// 2026-12-25): chart type + checked series, comma separated.</summary>
+ public string AccMoveChartOptions { get; set; } = string.Empty;
+
  // ================================================================
  // Recent Items
  // ================================================================
