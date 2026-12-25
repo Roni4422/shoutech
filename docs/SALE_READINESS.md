@@ -114,3 +114,95 @@ patterns; the strongest pattern for the user was chosen.
   companies choose SQLite or PostgreSQL in the setup wizard.
 - The installer and the demo-company button still need their
   Windows visual confirmation as part of blocker 1.
+
+## Commercial release gate (issue 42)
+
+Verdict at this writing: **FAIL — not sale-ready.** The gate is
+fail-closed: every row below must move to proven before a paid
+release, and a cancelled CI run is never a pass. Deadline frame
+(owner): testing ends 27 December 2026, 28-31 December is margin.
+
+### Proven here (headless, this tree)
+
+- **Cycle matrix 66/66** (`tools/CycMx`, exit 0): one migrated
+  SQLite database, expected-vs-actual balances after each step —
+  stock entry/exit with no journal voucher; purchase (stock 150,
+  payable credit 500); sales with a service line (stock moves only
+  for the stocked line, receivable/revenue 850, COGS 300); sales
+  return and purchase return; receipt voucher (cash 400,
+  receivable 325); no-receipt purchase payment blocked by the
+  three-way match, self-release refused, another auditor's
+  release then payment (cash 150, payable credit 150); POS cash
+  sale offline (cash 400, receivable untouched, nothing queued
+  without a sync endpoint); stock transfer 85/20 with no journal;
+  manufacturing (raw 90, finished 10); invoice reversal as a
+  compensating return restoring stock and receivable; trial
+  balance balanced; inventory GL 1250 ties to stock value 1250;
+  company-switch isolation (second company has no journals,
+  party ledger, or stock); POS sync outbox dedupes by idempotency
+  key; licensing trial starts only when started, 15 days;
+  migration re-run (upgrade) preserves journals and stock; year
+  close refused while periods open/P&L uncleared, then closes
+  after the closing entry (profit 625 to retained earnings).
+  Reproduce: build `tools/CycMx/CycMxHarness.csproj` Release;
+  on Linux strip the WindowsDesktop entry from the generated
+  runtimeconfig (the P2pHarness pattern), then run the dll.
+- Database parity and accounting tie-outs are covered by their
+  own stages/harnesses in this tree (migrations both providers,
+  report-GL tie-outs); this gate does not re-claim them.
+- Benchmark bar (owner formula): power like Al-Ameen, complete
+  like Phenix, flexible like Sahli Soft, measured also against
+  ERPNext/Odoo/Microsoft. The matrix above is the functional
+  spine those products all prove before release; window-level
+  comparison tables live in their stage documents.
+
+### Proven by CI only
+
+- Database Parity Check and Repository Engineering Index pass on
+  the development branch; tracked-file budget holds (under 1070).
+- Windows CI build steps pass, but the test step does not: the
+  last full run failed with dozens of Kern.Tests failures
+  (52 of 1909 at last count). Until that step is green, Windows
+  build/test evidence is **not** proven. Cancelled runs in the
+  history are not passes.
+
+### Owed: Man's Windows run
+
+- Fresh-folder download, plain `dotnet build` / `dotnet run`,
+  click-through in Arabic and English: print gate first (invoice,
+  barcode label, report with its options window), then units,
+  right-click tables, row-number column, zebra/document colors,
+  multi-part search, sales/POS/purchases, finance.
+- Real printer proof, POS hardware, keyboard flow, DPI/RTL.
+- Live PostgreSQL pass (bundled 17.12 pinned) including upgrade
+  of an existing company database; clean install/upgrade/
+  uninstall and backup/restore on a clean machine.
+- Two-branch proof with a real certificate (VPN/local and public
+  HTTPS routes, per-branch keys, public-port warning).
+- Grid residuals and any same-family defects his run still finds.
+
+### Owed: external / owner
+
+- Email/SMS/WhatsApp sending: no sending implementation exists
+  (scheduled reports sit in a held outbox). This is the main
+  general-ERP functional blocker against Al-Ameen/Phenix/Odoo.
+- Authenticode certificate purchase; obfuscator/protection
+  decision; vendor license-signing key custody offline.
+- Lawyer-reviewed EULA (bracketed items), support terms,
+  pricing/module packaging decisions.
+- Receiving server for license check-ins and backup upload;
+  penetration test; one real-customer pilot before launch.
+- Glossary/help work exists off the development branch and is
+  not merged here; it must land and be checked like the rest.
+
+### Prioritized defects blocking the gate
+
+1. Windows CI test step red (52/1909) — fix at cause, family-wide.
+2. No email/SMS/WhatsApp sending path.
+3. Print/barcode/report output unproven on a real printer.
+4. Live PostgreSQL, clean install/restore, two-branch certificate
+   proof all owed.
+5. Signing, EULA, server, pen test, pilot (external, above).
+
+No row may be marked proven from a build, a cancelled run, or a
+report alone; each needs its named evidence.

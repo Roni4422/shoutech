@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Issue 42 cycle-integration matrix harness: runs the REAL posting
+       paths (InvRepo invoices/returns/POS/stock docs, journal vouchers
+       with party links, manufacturing, POS sync outbox, trial store,
+       year close) end to end on ONE migrated SQLite database and
+       prints expected-vs-actual balances per scenario. On Linux the
+       WindowsDesktop framework entry is stripped from the generated
+       runtimeconfig before execution (the exercised code paths load
+       no WPF types); on Windows it runs as-is. The release gate that
+       consumes this evidence is docs/SALE_READINESS.md. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <AssemblyName>CycMxHarness</AssemblyName>
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\ShouTech.ERP.csproj" />
+  </ItemGroup>
+
+</Project>
