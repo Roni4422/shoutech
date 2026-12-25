@@ -1,12 +1,12 @@
 {
   "schema_version": 3,
-  "generated_from_commit": "a3149b73710018d9f25d76e9bfdb1065669769a5",
+  "generated_from_commit": "626f3325c1221b13fda49503aafe788006622bca",
   "analyzer": "Roslyn C# semantic symbol binding, WPF XAML class/resource/source references, and local C/C\u002B\u002B include resolution",
   "scope": {
     "csharp_files": 539,
     "xaml_files": 31,
     "native_files": 25,
-    "resolved_symbol_nodes": 647436,
+    "resolved_symbol_nodes": 647506,
     "csharp_files_included": "All tracked C# source files across the repository, including app/, src/, tests/, tools/, svc/, dev/ and root entry points. Historical archive snapshots and generated build output are excluded.",
     "limitation": "Best-effort cross-project Roslyn binding plus local C/C\u002B\u002B include resolution. Unresolved external/package/WPF symbols, project-specific build constants, conditional includes and compiler include paths may prevent some bindings. Reflection, runtime DI registration, generated code, dynamic resource keys and runtime-composed paths may be absent."
   },
@@ -4522,9 +4522,7 @@
     "tests/Kern.Tests/DefSvT.cs": [
       "src/App/SvcApp/DefSv.cs",
       "src/Dom/Entty/Definitions.cs",
-      "src/Infra/DefRp.cs",
-      "tools/SqlMig/Program.cs",
-      "tools/StDbConv/Program.cs"
+      "src/Infra/DefRp.cs"
     ],
     "tests/Kern.Tests/DtExT.cs": [
       "app/AppConfig.cs",
@@ -11473,7 +11471,6 @@
     ],
     "tools/SqlMig/Program.cs": [
       "svc/Program.cs",
-      "tests/Kern.Tests/DefSvT.cs",
       "tools/BankT/Program.cs",
       "tools/BinT/Program.cs",
       "tools/CrmT/Program.cs",
@@ -11505,7 +11502,6 @@
     ],
     "tools/StDbConv/Program.cs": [
       "svc/Program.cs",
-      "tests/Kern.Tests/DefSvT.cs",
       "tools/BankT/Program.cs",
       "tools/BinT/Program.cs",
       "tools/CrmT/Program.cs",

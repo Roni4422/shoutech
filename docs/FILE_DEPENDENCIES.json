@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "a3149b73710018d9f25d76e9bfdb1065669769a5",
+  "generated_from_commit": "626f3325c1221b13fda49503aafe788006622bca",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -4755,10 +4755,10 @@
     },
     {
       "path": "docs/FILE_DEPENDENCIES.json",
-      "bytes": 782077,
-      "lines": 18181,
-      "sha256": "0ab13b6969f22f10a74404dc7a3375e8181ec85f08e6d6f7a8c4ea2eb5cf5f44",
-      "git_blob": "8f2664f5e4bf1ff7e9e8f2b629ad1ec0e1b2bd72",
+      "bytes": 782997,
+      "lines": 18201,
+      "sha256": "de664b09eadf78d5e4251185a697f5fe7c25be6930fc6add7afe8af6befdc21e",
+      "git_blob": "a5f887a55e6950cdc1e41d16cdb6fca0480816fb",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4767,28 +4767,28 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2671,
       "lines": 59,
-      "sha256": "b286b757c64e80b6b122f38138aba451321030e1c8703c67e5b153ef8b4e24fa",
-      "git_blob": "63fda8a2d0ac916d0f76e2300ba1f290f53e0d23",
+      "sha256": "becc7d906a556eb240addb73c78d09b40f637258696cf3cd062aaccfd655ab8e",
+      "git_blob": "bc5704efa08fae05d38d0c633b28bbd8edec163d",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
     },
     {
       "path": "docs/FILE_INDEX.md",
-      "bytes": 267064,
-      "lines": 1051,
-      "sha256": "b8976b1ecee420cdecad2da3a97210c29f416abda1977475ef5a3368a7196eba",
-      "git_blob": "41a85a49b72dcd4d6d5e12659ec96f0f2a43e3a5",
+      "bytes": 267472,
+      "lines": 1053,
+      "sha256": "5524ad7d088f1e6a89001c3c80991fbe5498f807c8b6d285fde32ec789da81fe",
+      "git_blob": "1232cf743c6ea3948a5a84e97b697d0fb921fe02",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
     },
     {
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
-      "bytes": 439974,
-      "lines": 14076,
-      "sha256": "ef987bbc5ee7eb3fea5177d2c363a376165096bee67a25a5994f85bf17837f18",
-      "git_blob": "d6be4665e9676808eb4a60fa92ae752b11293367",
+      "bytes": 440118,
+      "lines": 14080,
+      "sha256": "13a0ac1dd96a51dd626ebaa4a2934a057e7d0a90a65315815d6617694a260772",
+      "git_blob": "0c6cf2d56b96cc4a27e711fdda7ffd6d33c3c503",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -7815,10 +7815,10 @@
     },
     {
       "path": "tests/Kern.Tests/DefSvT.cs",
-      "bytes": 29149,
-      "lines": 599,
-      "sha256": "e6df1319d45308e606bb2b4599015b9f2b1d2d3cd721ecad48b28d7ebca7846e",
-      "git_blob": "b2bcd642619ddd4d20b33dbd98d3e9f82bcbb1e4",
+      "bytes": 29134,
+      "lines": 598,
+      "sha256": "1a5268c73730ab1bbad3d74323288b2bbb1f8e9f342fe5409f470bf0f9d2b3e6",
+      "git_blob": "56d5830c9784391f2b76805a28d262afe57f54d5",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Ribbon completion F1 coverage: generic definition-set CRUD against a real migrated SQLite database (two sets + uniqueness guard + global payment method seeds), installment schedule math, installment collection posting a party_ledger credit,"
@@ -10367,6 +10367,8 @@
       "dba/mig/source/172_backfill_ast_dep_classification.sqlite.sql",
       "dba/mig/source/173_scale_barcode_mode.postgresql.sql",
       "dba/mig/source/173_scale_barcode_mode.sqlite.sql",
+      "dba/mig/source/174_installment_currency.postgresql.sql",
+      "dba/mig/source/174_installment_currency.sqlite.sql",
       "dba/mig/sqlite/acc.sql",
       "dba/mig/sqlite/card.sql",
       "dba/mig/sqlite/hr.sql",
@@ -11312,6 +11314,8 @@
       "dba/mig/source/172_backfill_ast_dep_classification.sqlite.sql",
       "dba/mig/source/173_scale_barcode_mode.postgresql.sql",
       "dba/mig/source/173_scale_barcode_mode.sqlite.sql",
+      "dba/mig/source/174_installment_currency.postgresql.sql",
+      "dba/mig/source/174_installment_currency.sqlite.sql",
       "dba/mig/sqlite/acc.sql",
       "dba/mig/sqlite/card.sql",
       "dba/mig/sqlite/hr.sql",
@@ -15308,6 +15312,14 @@
       "docs/FILE_INDEX.md"
     ],
     "dba/mig/source/173_scale_barcode_mode.sqlite.sql": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md"
+    ],
+    "dba/mig/source/174_installment_currency.postgresql.sql": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md"
+    ],
+    "dba/mig/source/174_installment_currency.sqlite.sql": [
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md"
     ],
