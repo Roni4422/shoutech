@@ -341,8 +341,7 @@
     "LocalAnalysis": "محلي",
     "AIAnalysis": "AI",
     "TaxConfiguration": "إعدادات الضرائب",
-    "TaxReport": "تقرير الفترة الضريبية",
-    "TaxPrograms": "برامج الضرائب"
+    "TaxReport": "تقرير الفترة الضريبية"
   },
   "Bonds": {
     "Title": "السندات",
@@ -5800,6 +5799,7 @@
   },
   "TaxSetup": {
     "Title": "إعدادات الضرائب",
+    "RulesTab": "القواعد الضريبية",
     "PermissionDenied": "ليست لديك صلاحية عرض إعدادات الضرائب.",
     "Jurisdiction": "الاختصاص الضريبي",
     "Enable": "تفعيل الضرائب",

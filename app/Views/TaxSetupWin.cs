@@ -13,9 +13,13 @@ using ShouTech.Domain;
 namespace ShouTech.App.Views;
 
 /// <summary>
-/// Company tax administration: jurisdiction opt-in, effective-dated tax
-/// rules, recoverability, calculation mode, and GL account mapping.
-/// Posted documents retain their immutable tax snapshots.
+/// Company tax administration in one window (Man, 2026-12-25: the
+/// separate Tax Programs window duplicated this one, as in Al-Ameen,
+/// Phenix, Odoo and ERPNext there is a single tax settings window):
+/// jurisdiction opt-in, effective-dated tax rules on the first tab and
+/// tax programs (kind, basis, compounding order, GL accounts, country
+/// pack, SA/AE e-invoicing) on the second. Posted documents retain
+/// their immutable tax snapshots.
 /// </summary>
 public sealed class TaxSetupWin : BaseWin
 {
@@ -56,6 +60,33 @@ public sealed class TaxSetupWin : BaseWin
     private readonly Button _cancel = new();
     private readonly Button _close = new();
     private bool _loadingCountry;
+    // Tax programs tab (merged from the deleted TaxProgWin): the same
+    // program records the rules tab selects from, edited here.
+    private readonly DataGrid _programs = new() { AutoGenerateColumns = true, IsReadOnly = true, CanUserAddRows = false };
+    private readonly TextBox _pgCode = new();
+    private readonly TextBox _pgName = new();
+    private readonly ComboBox _pgKind = new();
+    private readonly ComboBox _pgBasis = new();
+    private readonly TextBox _pgOrder = new();
+    private readonly TextBox _pgLiability = new();
+    private readonly TextBox _pgRecoverable = new();
+    private readonly ComboBox _pgCountry = new();
+    private readonly CheckBox _pgDefault = new();
+    private readonly CheckBox _pgActive = new() { IsChecked = true };
+    private readonly Button _pgNew = new();
+    private readonly Button _pgAddPack = new();
+    private readonly Button _pgSave = new();
+    private readonly Grid _einvSection = new() { Margin = new Thickness(0, 8, 0, 0) };
+    private readonly CheckBox _einvEnabled = new();
+    private readonly TextBox _einvVat = new();
+    private readonly TextBox _einvLegal = new();
+    private readonly TextBox _einvStreet = new();
+    private readonly TextBox _einvBuilding = new();
+    private readonly TextBox _einvDistrict = new();
+    private readonly TextBox _einvCity = new();
+    private readonly TextBox _einvPostal = new();
+    private readonly ComboBox _einvEnv = new();
+    private readonly TextBlock _einvCsid = new();
 
     public TaxSetupWin()
     {
@@ -81,6 +112,9 @@ public sealed class TaxSetupWin : BaseWin
         foreach (var column in _rules.Columns)
             if (!string.IsNullOrWhiteSpace(column.SortMemberPath))
                 column.Header = T("TaxSetup.Column." + column.SortMemberPath);
+        foreach (var column in _programs.Columns)
+            if (!string.IsNullOrWhiteSpace(column.SortMemberPath))
+                column.Header = T("TaxProg.Column." + column.SortMemberPath);
         FillOptions();
         if (IsLoaded)
             RefreshData();
@@ -94,6 +128,8 @@ public sealed class TaxSetupWin : BaseWin
             button.Content = T(buttonKey);
         else if (node is CheckBox check && check.Tag is string checkKey)
             check.Content = T(checkKey);
+        else if (node is TabItem tab && tab.Tag is string tabKey)
+            tab.Header = T(tabKey);
 
         foreach (var child in LogicalTreeHelper.GetChildren(node))
             if (child is DependencyObject dependency)
@@ -109,6 +145,12 @@ public sealed class TaxSetupWin : BaseWin
             return;
         }
 
+        _pgKind.ItemsSource = new[] { "VAT", "SALES", "WITHHOLDING", "EXCISE", "OTHER" };
+        _pgBasis.ItemsSource = new[] { "Exclusive", "Inclusive" };
+        _pgCountry.ItemsSource = TaxCountryPackCatalog.All
+            .Select(pack => new Opt(pack.CountryCode, CountryLabel(pack))).ToList();
+        _pgCountry.DisplayMemberPath = nameof(Opt.Label);
+        _pgCountry.SelectedValuePath = nameof(Opt.Value);
         _country.ItemsSource = TaxCountryPackCatalog.All
             .Select(pack => new Opt(pack.CountryCode, CountryLabel(pack))).ToList();
         _country.DisplayMemberPath = nameof(Opt.Label);
@@ -265,7 +307,10 @@ public sealed class TaxSetupWin : BaseWin
         };
         Grid.SetRow(editorScroll, 1);
         middle.Children.Add(editorScroll);
-        root.Children.Add(middle);
+        var tabs = new TabControl();
+        tabs.Items.Add(new TabItem { Header = T("TaxSetup.RulesTab"), Tag = "TaxSetup.RulesTab", Content = middle });
+        tabs.Items.Add(new TabItem { Header = T("TaxProg.Title"), Tag = "TaxProg.Title", Content = BuildProgramsTab() });
+        root.Children.Add(tabs);
 
         _country.SelectionChanged += (_, _) =>
         {
@@ -455,6 +500,9 @@ public sealed class TaxSetupWin : BaseWin
         _edit.IsEnabled = canManage && taxEnabled;
         _delete.IsEnabled = canManage && taxEnabled;
         _program.IsEnabled = canManage && taxEnabled;
+        _pgSave.IsEnabled = canManage;
+        _pgNew.IsEnabled = canManage;
+        _pgAddPack.IsEnabled = canManage;
         _jurisdictionAction.IsEnabled = canManage;
         _country.IsEnabled = canManage;
     }
@@ -462,7 +510,9 @@ public sealed class TaxSetupWin : BaseWin
     private void RefreshData()
     {
         var selectedProgram = _program.SelectedValue as string;
-        _program.ItemsSource = TaxSvc.LoadPrograms()
+        var programs = TaxSvc.LoadPrograms();
+        _programs.ItemsSource = programs;
+        _program.ItemsSource = programs
             .Select(program => new Opt(program.ProgramCode,
                 string.IsNullOrWhiteSpace(program.ProgramName) ? program.ProgramCode : program.ProgramName)).ToList();
         _program.SelectedValue = string.IsNullOrWhiteSpace(selectedProgram)
@@ -629,6 +679,266 @@ public sealed class TaxSetupWin : BaseWin
         {
             AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "TaxSetupWin.SaveRule");
             MessageBox.Show(this, ex.Message, Title, MessageBoxButton.OK, MessageBoxImage.Error);
+        }
+    }
+
+    // ---- Tax programs tab (merged TaxProgWin) ----
+
+    private ScrollViewer BuildProgramsTab()
+    {
+        var body = new Grid { Margin = new Thickness(4) };
+        body.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
+        body.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+        body.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+        body.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+        _programs.AutoGeneratingColumn += (_, e) =>
+            e.Column.Header = T("TaxProg.Column." + e.PropertyName);
+        _programs.SelectionChanged += (_, _) => ShowSelectedProgram();
+        Grid.SetRow(_programs, 0);
+        body.Children.Add(_programs);
+
+        var editor = new Grid { Margin = new Thickness(0, 8, 0, 0) };
+        for (var i = 0; i < 4; i++)
+            editor.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        for (var i = 0; i < 5; i++)
+            editor.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+        AddField(editor, 0, 0, "TaxProg.Code", _pgCode);
+        AddField(editor, 0, 2, "TaxProg.Name", _pgName);
+        AddField(editor, 1, 0, "TaxProg.Kind", _pgKind);
+        AddField(editor, 1, 2, "TaxProg.Basis", _pgBasis);
+        AddField(editor, 2, 0, "TaxProg.Order", _pgOrder);
+        AddField(editor, 2, 2, "TaxProg.LiabilityAccount", _pgLiability);
+        AddField(editor, 3, 0, "TaxProg.RecoverableAccount", _pgRecoverable);
+        AddField(editor, 3, 2, "TaxProg.Country", _pgCountry);
+        var flags = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(2, 12, 2, 0) };
+        _pgDefault.Content = T("TaxProg.Default");
+        _pgDefault.Tag = "TaxProg.Default";
+        _pgActive.Content = T("TaxProg.Active");
+        _pgActive.Tag = "TaxProg.Active";
+        _pgActive.Margin = new Thickness(12, 0, 0, 0);
+        flags.Children.Add(_pgDefault);
+        flags.Children.Add(_pgActive);
+        Grid.SetRow(flags, 4);
+        Grid.SetColumn(flags, 0);
+        Grid.SetColumnSpan(flags, 2);
+        editor.Children.Add(flags);
+        Grid.SetRow(editor, 1);
+        body.Children.Add(editor);
+
+        BuildEinvSection();
+        Grid.SetRow(_einvSection, 2);
+        body.Children.Add(_einvSection);
+        _pgCountry.SelectionChanged += (_, _) => RefreshEinvSection();
+
+        var actions = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 8, 0, 0) };
+        FlowAlign.End(actions);
+        ConfigureButton(_pgNew, "TaxProg.New");
+        ConfigureButton(_pgAddPack, "TaxProg.AddCountryPack");
+        ConfigureButton(_pgSave, "TaxProg.Save");
+        _pgNew.Click += (_, _) => ClearProgramEditor();
+        _pgAddPack.Click += (_, _) => AddCountryPack();
+        _pgSave.Click += (_, _) => SaveProgram();
+        foreach (var button in new[] { _pgNew, _pgAddPack, _pgSave })
+            actions.Children.Add(button);
+        Grid.SetRow(actions, 3);
+        body.Children.Add(actions);
+
+        return new ScrollViewer
+        {
+            Content = body,
+            VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
+            HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled
+        };
+    }
+
+    private void BuildEinvSection()
+    {
+        for (var i = 0; i < 4; i++)
+            _einvSection.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        for (var i = 0; i < 5; i++)
+            _einvSection.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+        var header = new TextBlock
+        {
+            Text = T("TaxProg.EinvTitle"),
+            Tag = "TaxProg.EinvTitle",
+            FontWeight = FontWeights.SemiBold,
+            Margin = new Thickness(2, 4, 2, 4)
+        };
+        Grid.SetRow(header, 0);
+        Grid.SetColumn(header, 0);
+        Grid.SetColumnSpan(header, 2);
+        _einvSection.Children.Add(header);
+        _einvEnabled.Content = T("TaxProg.EinvEnabled");
+        _einvEnabled.Tag = "TaxProg.EinvEnabled";
+        _einvEnabled.VerticalAlignment = VerticalAlignment.Center;
+        Grid.SetRow(_einvEnabled, 0);
+        Grid.SetColumn(_einvEnabled, 2);
+        Grid.SetColumnSpan(_einvEnabled, 2);
+        _einvSection.Children.Add(_einvEnabled);
+        AddField(_einvSection, 1, 0, "TaxProg.EinvVat", _einvVat);
+        AddField(_einvSection, 1, 2, "TaxProg.EinvLegalName", _einvLegal);
+        AddField(_einvSection, 2, 0, "TaxProg.EinvStreet", _einvStreet);
+        AddField(_einvSection, 2, 2, "TaxProg.EinvBuilding", _einvBuilding);
+        AddField(_einvSection, 3, 0, "TaxProg.EinvDistrict", _einvDistrict);
+        AddField(_einvSection, 3, 2, "TaxProg.EinvCity", _einvCity);
+        AddField(_einvSection, 4, 0, "TaxProg.EinvPostal", _einvPostal);
+        _einvEnv.ItemsSource = new[] { "sandbox", "simulation", "production" };
+        AddField(_einvSection, 4, 2, "TaxProg.EinvEnvironment", _einvEnv);
+        _einvSection.Visibility = Visibility.Collapsed;
+    }
+
+    private string ProgramCountry => (_pgCountry.SelectedValue as string ?? string.Empty).Trim().ToUpperInvariant();
+
+    private void RefreshEinvSection()
+    {
+        var country = ProgramCountry;
+        var gulf = country is "SA" or "AE";
+        _einvSection.Visibility = gulf ? Visibility.Visible : Visibility.Collapsed;
+        if (!gulf) return;
+        try
+        {
+            var config = EinvSvc.LoadConfig();
+            if (config is not null && string.Equals(config.CountryCode, country, StringComparison.OrdinalIgnoreCase))
+            {
+                _einvEnabled.IsChecked = config.Enabled;
+                _einvVat.Text = config.VatNumber;
+                _einvLegal.Text = config.LegalName;
+                _einvStreet.Text = config.Street;
+                _einvBuilding.Text = config.BuildingNo;
+                _einvDistrict.Text = config.District;
+                _einvCity.Text = config.City;
+                _einvPostal.Text = config.PostalZone;
+                _einvEnv.SelectedItem = config.Environment;
+                _einvCsid.Text = config.CsidStatus;
+            }
+            else
+            {
+                _einvEnabled.IsChecked = false;
+                _einvVat.Text = string.Empty;
+                _einvLegal.Text = string.Empty;
+                _einvStreet.Text = string.Empty;
+                _einvBuilding.Text = string.Empty;
+                _einvDistrict.Text = string.Empty;
+                _einvCity.Text = string.Empty;
+                _einvPostal.Text = string.Empty;
+                _einvEnv.SelectedItem = "sandbox";
+                _einvCsid.Text = "none";
+            }
+        }
+        catch (Exception ex)
+        {
+            AppHost.Errors.Report(ErrorCodes.NonFatalInternalFailure, ex, "TaxSetupWin.RefreshEinvSection");
+            _status.Text = ex.Message;
+        }
+    }
+
+    private void SaveEinvSection()
+    {
+        var country = ProgramCountry;
+        if (country is not ("SA" or "AE")) return;
+        var existing = EinvSvc.LoadConfig();
+        var sameCountry = existing is not null
+            && string.Equals(existing.CountryCode, country, StringComparison.OrdinalIgnoreCase);
+        EinvSvc.SaveConfig(new EinvConfig(
+            country,
+            _einvVat.Text.Trim(),
+            _einvLegal.Text.Trim(),
+            _einvStreet.Text.Trim(),
+            _einvBuilding.Text.Trim(),
+            _einvDistrict.Text.Trim(),
+            _einvCity.Text.Trim(),
+            _einvPostal.Text.Trim(),
+            _einvEnv.SelectedItem as string ?? "sandbox",
+            _einvEnabled.IsChecked == true,
+            sameCountry ? existing!.CsidStatus : "none",
+            sameCountry ? existing!.CertRef : string.Empty), CurrentUserId);
+    }
+
+    private void ShowSelectedProgram()
+    {
+        if (_programs.SelectedItem is not TaxSvc.TaxProgramRec program) return;
+        _pgCode.Text = program.ProgramCode;
+        _pgName.Text = program.ProgramName;
+        _pgKind.SelectedItem = program.ProgramKind;
+        _pgBasis.SelectedItem = program.CalculationBasis;
+        _pgOrder.Text = program.CompoundingOrder.ToString(CultureInfo.InvariantCulture);
+        _pgLiability.Text = program.LiabilityAccountCode;
+        _pgRecoverable.Text = program.RecoverableAccountCode;
+        _pgDefault.IsChecked = program.IsDefault;
+        _pgActive.IsChecked = program.IsActive;
+        _pgCountry.SelectedValue = string.IsNullOrWhiteSpace(program.CountryCode) ? null : program.CountryCode;
+        RefreshEinvSection();
+    }
+
+    private void ClearProgramEditor()
+    {
+        _programs.SelectedItem = null;
+        _pgCode.Text = string.Empty;
+        _pgName.Text = string.Empty;
+        _pgKind.SelectedItem = "VAT";
+        _pgBasis.SelectedItem = "Exclusive";
+        _pgOrder.Text = "0";
+        _pgLiability.Text = string.Empty;
+        _pgRecoverable.Text = string.Empty;
+        _pgDefault.IsChecked = false;
+        _pgActive.IsChecked = true;
+        _pgCountry.SelectedValue = null;
+        RefreshEinvSection();
+        _pgCode.Focus();
+    }
+
+    private void AddCountryPack()
+    {
+        try
+        {
+            if (_pgCountry.SelectedValue is not string country || string.IsNullOrWhiteSpace(country))
+            {
+                MessageBox.Show(this, T("TaxProg.SelectCountryPack"), Title, MessageBoxButton.OK, MessageBoxImage.Information);
+                return;
+            }
+            var programCode = TaxSvc.ApplyCountryPack(country);
+            RefreshData();
+            foreach (var item in _programs.Items)
+            {
+                if (item is TaxSvc.TaxProgramRec program &&
+                    string.Equals(program.ProgramCode, programCode, StringComparison.OrdinalIgnoreCase))
+                {
+                    _programs.SelectedItem = item;
+                    break;
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            AppHost.Errors.Report(ErrorCodes.NonFatalInternalFailure, ex, "TaxSetupWin.AddCountryPack");
+            MessageBox.Show(this, ex.Message, Title, MessageBoxButton.OK, MessageBoxImage.Warning);
+        }
+    }
+
+    private void SaveProgram()
+    {
+        try
+        {
+            if (!int.TryParse(_pgOrder.Text, NumberStyles.Integer, CultureInfo.InvariantCulture, out var order))
+                throw new ArgumentException(T("TaxProg.OrderInvalid"));
+            TaxSvc.SaveProgram(new TaxSvc.TaxProgramDraft(
+                _pgCode.Text,
+                _pgName.Text,
+                _pgKind.SelectedItem as string ?? "VAT",
+                _pgBasis.SelectedItem as string ?? "Exclusive",
+                order,
+                _pgLiability.Text,
+                _pgRecoverable.Text,
+                _pgDefault.IsChecked == true,
+                _pgActive.IsChecked == true,
+                _pgCountry.SelectedValue as string ?? string.Empty));
+            SaveEinvSection();
+            RefreshData();
+        }
+        catch (Exception ex)
+        {
+            AppHost.Errors.Report(ErrorCodes.NonFatalInternalFailure, ex, "TaxSetupWin.SaveProgram");
+            MessageBox.Show(this, ex.Message, Title, MessageBoxButton.OK, MessageBoxImage.Warning);
         }
     }
 }

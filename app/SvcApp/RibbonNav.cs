@@ -83,7 +83,6 @@ public static class RibbonNav
             case "Accounts.Budgets": Show(AppHost.ResolveCompanyService<BudgetWin>(), owner); return true;
             case "Accounts.TaxConfiguration": Show(new TaxSetupWin(), owner); return true;
             case "Accounts.TaxReport": Show(new TaxReportWin(), owner); return true;
-            case "Accounts.TaxPrograms": Show(new TaxProgWin(), owner); return true;
             case "Accounts.BudgetVariance": Show(new BudgetVarWin(), owner); return true;
             case "Accounts.CostCenterReport": Show(new CostCenterRptWin(), owner); return true;
             case "Accounts.CostCenterBalance": Show(new CostCenterTrialWin(), owner); return true;

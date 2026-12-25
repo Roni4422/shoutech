@@ -340,8 +340,7 @@
     "LocalAnalysis": "Locale",
     "AIAnalysis": "IA",
     "TaxConfiguration": "Configuration fiscale",
-    "TaxReport": "Rapport de période fiscale",
-    "TaxPrograms": "Programmes fiscaux"
+    "TaxReport": "Rapport de période fiscale"
   },
   "Bonds": {
     "Title": "Obligations",
@@ -5658,6 +5657,7 @@
   },
   "TaxSetup": {
     "Title": "Configuration fiscale",
+    "RulesTab": "Règles fiscales",
     "PermissionDenied": "Vous n'avez pas l'autorisation d'afficher la configuration fiscale.",
     "Jurisdiction": "Juridiction fiscale",
     "Enable": "Activer la fiscalité",

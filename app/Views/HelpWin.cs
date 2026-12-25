@@ -148,7 +148,6 @@ public sealed class HelpWin : BaseWin
             ["LicenseWin"] = "Options, tools, and security in detail",
             ["UnlicensedWin"] = "Options, tools, and security in detail",
             ["TaxSetupWin"] = "Tax settings",
-            ["TaxProgWin"] = "Tax settings",
             ["TaxReportWin"] = "Reports in detail",
             ["TrialBalanceWin"] = "Reports in detail",
             ["BalSheetWin"] = "Reports in detail",

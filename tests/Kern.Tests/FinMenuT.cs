@@ -88,6 +88,30 @@ public sealed class FinMenuT
     }
 
     [Fact]
+    public void TaxProgramsMergedIntoTaxSettings()
+    {
+        // Owner 2026-12-25: Tax Programs duplicated Tax Settings (as in
+        // Al-Ameen/Phenix/Odoo/ERPNext there is one tax settings window).
+        // Its program editor, country pack and SA/AE e-invoicing live on
+        // a tab of TaxSetupWin; the ribbon entry and window must not return,
+        // while program data/posting (TaxSvc) stays untouched.
+        var root = FindRepoRoot();
+        Assert.False(File.Exists(Path.Combine(root, "app", "Views", "TaxProgWin.cs")));
+        foreach (var file in new[]
+        {
+            "app/Views/MWin.xaml", "app/SvcApp/RibbonNav.cs", "app/Views/ToolsWin.cs"
+        })
+            Assert.DoesNotContain("Accounts.TaxPrograms",
+                File.ReadAllText(Path.Combine(root, file)));
+        var setup = File.ReadAllText(Path.Combine(root, "app", "Views", "TaxSetupWin.cs"));
+        Assert.Contains("BuildProgramsTab", setup);
+        Assert.Contains("TaxSvc.SaveProgram", setup);
+        Assert.Contains("TaxSvc.ApplyCountryPack", setup);
+        Assert.Contains("EinvSvc.SaveConfig", setup);
+        Assert.Contains("TaxSetup.RulesTab", setup);
+    }
+
+    [Fact]
     public void FinanceWindowsHaveBottomClose()
     {
         var root = FindRepoRoot();
@@ -96,7 +120,7 @@ public sealed class FinMenuT
         foreach (var file in new[]
         {
             "CcListWin.cs", "CcCard.cs", "AssetWin.cs", "TaxSetupWin.cs",
-            "TaxReportWin.cs", "TaxProgWin.cs", "CurCard.cs", "FinAnW.cs",
+            "TaxReportWin.cs", "CurCard.cs", "FinAnW.cs",
             "AiWin.cs", "JrnWin.cs", "CshWin.cs", "ChqWin.cs",
             "ChqListWin.cs", "BnkCard.cs", "BankRecWin.cs", "PayRecWin.cs",
             "InsW.cs", "DefMgW.cs", "RptBase.cs"
@@ -105,8 +129,7 @@ public sealed class FinMenuT
             var text = File.ReadAllText(Path.Combine(root, "app", "Views", file));
             Assert.True(
                 text.Contains("\"Common.Close\"")
-                || text.Contains("\"Buttons.Close\"")
-                || text.Contains("\"TaxProg.Close\""),
+                || text.Contains("\"Buttons.Close\""),
                 $"{file}: no Close action");
             Assert.Contains("Close()", text);
             Assert.True(

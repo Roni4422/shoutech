@@ -42,8 +42,7 @@
     "Trading": "Trading",
     "TrialBalance": "Trial Balance",
     "TaxConfiguration": "Tax configuration",
-    "TaxReport": "Tax period report",
-    "TaxPrograms": "Tax programs"
+    "TaxReport": "Tax period report"
   },
   "Application": {
     "Error": "Error",
@@ -5660,6 +5659,7 @@
   },
   "TaxSetup": {
     "Title": "Tax Configuration",
+    "RulesTab": "Tax rules",
     "PermissionDenied": "You do not have permission to view tax configuration.",
     "Jurisdiction": "Tax jurisdiction",
     "Enable": "Enable tax",

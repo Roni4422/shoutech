@@ -340,8 +340,7 @@
     "LocalAnalysis": "Yerel",
     "AIAnalysis": "Yapay Zeka",
     "TaxConfiguration": "Vergi yapılandırması",
-    "TaxReport": "Vergi dönem raporu",
-    "TaxPrograms": "Vergi Programları"
+    "TaxReport": "Vergi dönem raporu"
   },
   "Bonds": {
     "Title": "Senetler",
@@ -5658,6 +5657,7 @@
   },
   "TaxSetup": {
     "Title": "Vergi Yapılandırması",
+    "RulesTab": "Vergi kuralları",
     "PermissionDenied": "Vergi yapılandırmasını görüntüleme yetkiniz yok.",
     "Jurisdiction": "Vergi yetki alanı",
     "Enable": "Vergiyi etkinleştir",

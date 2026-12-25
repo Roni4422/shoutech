@@ -67,7 +67,7 @@ public sealed class ToolsWin : BaseWin
         Ribbon("ToolsWin.CardUpdates", "ToolsWin.CardUpdatesDesc", "updates check version", "Help.CheckUpdates"),
         // Definitions
         Ribbon("ToolsWin.CardDefinePos", "ToolsWin.CardDefinePosDesc", "pos terminal definition direct entry password cashier", "POS.DefinePOS"),
-        Ribbon("ToolsWin.CardTaxSystem", "ToolsWin.CardTaxSystemDesc", "tax system vat zatca einvoice programs country packs", "Accounts.TaxPrograms"),
+        Ribbon("ToolsWin.CardTaxSystem", "ToolsWin.CardTaxSystemDesc", "tax system vat zatca einvoice programs country packs", "Accounts.TaxConfiguration"),
         Ribbon("ToolsWin.CardUnits", "ToolsWin.CardUnitsDesc", "units measure definitions", "OtherTools.UnitsOfMeasure"),
         Ribbon("ToolsWin.CardPaymentMethods", "ToolsWin.CardPaymentMethodsDesc", "payment methods definitions accounts", "OtherTools.PaymentMethods"),
         Ribbon("ToolsWin.CardCustomFields", "ToolsWin.CardCustomFieldsDesc", "custom fields definitions", "OtherTools.CustomFields"),
