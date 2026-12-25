@@ -1416,19 +1416,42 @@ public static class CoLocalStore
                             Mode = SqliteOpenMode.ReadWrite
                         }.ToString();
                         await using var connection = new SqliteConnection(cs);
-                        await connection.OpenAsync();
-                        await using var cmd = new SqliteCommand("""
-                            SELECT company_code, company_name_ar, company_name_en
-                            FROM companies ORDER BY company_code
+                        await connection.OpenAsync().ConfigureAwait(false);
+                        // Retained files may predate the current
+                        // companies columns (Man log 2026-12-25:
+                        // CO-3006 no such column company_name_ar).
+                        // Adapt to the columns actually present and
+                        // skip foreign/ancient files quietly.
+                        var cols = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                        await using (var pragma = new SqliteCommand(
+                            "PRAGMA table_info(companies)", connection))
+                        await using (var pr = await pragma.ExecuteReaderAsync().ConfigureAwait(false))
+                            while (await pr.ReadAsync().ConfigureAwait(false))
+                                cols.Add(pr["name"]?.ToString() ?? string.Empty);
+                        string? Pick(params string[] names) =>
+                            names.FirstOrDefault(n => cols.Contains(n));
+                        var codeCol = Pick("company_code", "code");
+                        if (codeCol is null)
+                        {
+                            AppHost.Logging.LogWarning("CoRegSvc",
+                                $"Retained database skipped (no companies code column): {Path.GetFileName(file)}");
+                            continue;
+                        }
+                        var nameCol = Pick("company_name_ar", "name_ar", "company_name", "name");
+                        var nameEnCol = Pick("company_name_en", "name_en", "company_name", "name");
+                        string Expr(string? col) => col is null ? "''" : $"\"{col}\"";
+                        await using var cmd = new SqliteCommand($"""
+                            SELECT "{codeCol}" AS code, {Expr(nameCol)} AS name, {Expr(nameEnCol)} AS name_en
+                            FROM companies ORDER BY "{codeCol}"
                             """, connection);
                         var rows = new List<(string Code, string Name, string NameEn)>();
-                        await using (var reader = await cmd.ExecuteReaderAsync())
+                        await using (var reader = await cmd.ExecuteReaderAsync().ConfigureAwait(false))
                         {
-                            while (await reader.ReadAsync())
+                            while (await reader.ReadAsync().ConfigureAwait(false))
                                 rows.Add((
-                                    reader["company_code"]?.ToString() ?? string.Empty,
-                                    reader["company_name_ar"]?.ToString() ?? string.Empty,
-                                    reader["company_name_en"]?.ToString() ?? string.Empty));
+                                    reader["code"]?.ToString() ?? string.Empty,
+                                    reader["name"]?.ToString() ?? string.Empty,
+                                    reader["name_en"]?.ToString() ?? string.Empty));
                         }
                         foreach (var row in rows)
                         {
@@ -1450,11 +1473,17 @@ public static class CoLocalStore
                                 AppHost.Errors.Report(ErrorCodes.CompanyOpenFailed, exUser,
                                     "Company.ScanRetainedDatabasesAsync.Users");
                             }
-                            await using var revive = new SqliteCommand(
-                                "UPDATE companies SET is_deleted=0, is_active=1 WHERE company_code=@code",
-                                connection);
-                            revive.Parameters.AddWithValue("@code", row.Code);
-                            await revive.ExecuteNonQueryAsync();
+                            var reviveSets = new List<string>();
+                            if (cols.Contains("is_deleted")) reviveSets.Add("is_deleted=0");
+                            if (cols.Contains("is_active")) reviveSets.Add("is_active=1");
+                            if (reviveSets.Count > 0)
+                            {
+                                await using var revive = new SqliteCommand(
+                                    $"UPDATE companies SET {string.Join(",", reviveSets)} WHERE \"{codeCol}\"=@code",
+                                    connection);
+                                revive.Parameters.AddWithValue("@code", row.Code);
+                                await revive.ExecuteNonQueryAsync().ConfigureAwait(false);
+                            }
                             found.Add(new StoredCoRec
                             {
                                 Code = row.Code,
@@ -1507,7 +1536,7 @@ public static class CoLocalStore
                 var provider = DatabaseRuntime.GetProvider();
                 if (DatabaseRuntime.IsSqlite(provider))
                 {
-                    SqliteSchemaBootstrapper.EnsureDatabase(connectionString);
+                    await SqliteSchemaBootstrapper.EnsureDatabaseAsync(connectionString);
                     await using var connection = new SqliteConnection(connectionString);
                     await connection.OpenAsync();
                     await using var cmd = new SqliteCommand(
@@ -1556,7 +1585,7 @@ public static class CoLocalStore
                     var provider = DatabaseRuntime.GetProvider();
                     if (DatabaseRuntime.IsSqlite(provider))
                     {
-                        SqliteSchemaBootstrapper.EnsureDatabase(connectionString);
+                        await SqliteSchemaBootstrapper.EnsureDatabaseAsync(connectionString);
                         await using var connection = new SqliteConnection(connectionString);
                         await connection.OpenAsync();
                         await using var command = new SqliteCommand("""
@@ -1668,7 +1697,7 @@ public static class CoLocalStore
                 var provider = DatabaseRuntime.GetProvider();
                 if (DatabaseRuntime.IsSqlite(provider))
                 {
-                    SqliteSchemaBootstrapper.EnsureDatabase(connectionString);
+                    await SqliteSchemaBootstrapper.EnsureDatabaseAsync(connectionString);
                     await using var connection = new SqliteConnection(connectionString);
                     await connection.OpenAsync();
                     await using var cmd = new SqliteCommand(
@@ -1714,7 +1743,7 @@ public static class CoLocalStore
             // Changing the provider is a data migration and must go through
             // StDbConv; editing a profile must never redirect this company to
             // another engine or silently point it at the active company.
-            var existingList = await CoLocalStore.LoadAllAsync();
+            var existingList = await CoLocalStore.LoadAllAsync().ConfigureAwait(false);
             var existing = existingList.FirstOrDefault(c =>
                 string.Equals(c.Code, profile.Code, StringComparison.OrdinalIgnoreCase));
 
@@ -1744,7 +1773,11 @@ public static class CoLocalStore
                 }
             }
 
-            var dbOk = await TryUpdateInDatabaseAsync(profile);
+            AppHost.Logging.LogInfo("CoRegSvc",
+                $"CompanyEditSave stage=database-start company={profile.Code}");
+            var dbOk = await TryUpdateInDatabaseAsync(profile).ConfigureAwait(false);
+            AppHost.Logging.LogInfo("CoRegSvc",
+                $"CompanyEditSave stage=database-done company={profile.Code} dbOk={dbOk}");
 
             // Always persist metadata to local index for offline / registry views.
             if (existing != null)
@@ -1788,14 +1821,16 @@ public static class CoLocalStore
                 existing.AutoBackup = profile.AutoBackup;
                 existing.BackupSchedule = profile.BackupSchedule;
                 existing.BackupTime = profile.BackupTime;
-                await CoLocalStore.SaveCompanyAsync(existing);
+                await CoLocalStore.SaveCompanyAsync(existing).ConfigureAwait(false);
             }
             else
             {
                 profile.Enabled = true;
-                await CoLocalStore.SaveCompanyAsync(profile);
+                await CoLocalStore.SaveCompanyAsync(profile).ConfigureAwait(false);
             }
 
+            AppHost.Logging.LogInfo("CoRegSvc",
+                $"CompanyEditSave stage=local-index-done company={profile.Code}");
             return dbOk;
         }
 
@@ -1824,21 +1859,21 @@ public static class CoLocalStore
 
                 if (provider == "sqlite")
                 {
-                    SqliteSchemaBootstrapper.EnsureDatabase(connectionString);
+                    await SqliteSchemaBootstrapper.EnsureDatabaseAsync(connectionString).ConfigureAwait(false);
                     await using var connection = new SqliteConnection(connectionString);
-                    await connection.OpenAsync();
-                    await using var transaction = (SqliteTransaction)await connection.BeginTransactionAsync();
+                    await connection.OpenAsync().ConfigureAwait(false);
+                    await using var transaction = (SqliteTransaction)await connection.BeginTransactionAsync().ConfigureAwait(false);
                     try
                     {
-                        var saved = await UpdateCompanySqliteAsync(connection, transaction, profile);
+                        var saved = await UpdateCompanySqliteAsync(connection, transaction, profile).ConfigureAwait(false);
                         if (saved)
-                            await UpsertFiscalYearSqliteAsync(connection, transaction, profile);
-                        await transaction.CommitAsync();
+                            await UpsertFiscalYearSqliteAsync(connection, transaction, profile).ConfigureAwait(false);
+                        await transaction.CommitAsync().ConfigureAwait(false);
                         return saved;
                     }
                     catch
                     {
-                        await transaction.RollbackAsync();
+                        await transaction.RollbackAsync().ConfigureAwait(false);
                         throw;
                     }
                 }
@@ -1846,19 +1881,19 @@ public static class CoLocalStore
                 if (provider == "postgresql")
                 {
                     await using var connection = new NpgsqlConnection(connectionString);
-                    await connection.OpenAsync();
-                    await using var transaction = await connection.BeginTransactionAsync();
+                    await connection.OpenAsync().ConfigureAwait(false);
+                    await using var transaction = await connection.BeginTransactionAsync().ConfigureAwait(false);
                     try
                     {
-                        var saved = await UpdateCompanyPostgreSqlAsync(connection, transaction, profile);
+                        var saved = await UpdateCompanyPostgreSqlAsync(connection, transaction, profile).ConfigureAwait(false);
                         if (saved)
-                            await UpsertFiscalYearPostgreSqlAsync(connection, transaction, profile);
-                        await transaction.CommitAsync();
+                            await UpsertFiscalYearPostgreSqlAsync(connection, transaction, profile).ConfigureAwait(false);
+                        await transaction.CommitAsync().ConfigureAwait(false);
                         return saved;
                     }
                     catch
                     {
-                        await transaction.RollbackAsync();
+                        await transaction.RollbackAsync().ConfigureAwait(false);
                         throw;
                     }
                 }
@@ -2242,7 +2277,9 @@ private static string? ResolveConnectionString()
             var result = new List<CompanyInfo>();
             try
             {
-                SqliteSchemaBootstrapper.EnsureDatabase(connectionString);
+                // Read path: schema is ensured at company open.
+                // Re-ensuring here raced migrations/seeding and
+                // surfaced "database schema is locked" (2026-12-25).
                 await using var connection = new SqliteConnection(connectionString);
                 await connection.OpenAsync();
                 await using var command = new SqliteCommand("""
@@ -2669,7 +2706,7 @@ public sealed class CoCreateSvc : ICoCreateSvc
 
 			var cs = "Data Source=" + dbPath + ";Mode=ReadWriteCreate;Cache=Shared";
 
-			SqliteSchemaBootstrapper.EnsureDatabase(cs);
+			await SqliteSchemaBootstrapper.EnsureDatabaseAsync(cs);
 
 			await using var connection = new SqliteConnection(cs);
 			await connection.OpenAsync();
@@ -3009,7 +3046,7 @@ public sealed class CoCreateSvc : ICoCreateSvc
 
         private static async Task<string?> TryGenerateSqliteCodeAsync(string connectionString)
         {
-            SqliteSchemaBootstrapper.EnsureDatabase(connectionString);
+            await SqliteSchemaBootstrapper.EnsureDatabaseAsync(connectionString);
             await using var connection = new SqliteConnection(connectionString);
             await connection.OpenAsync();
             await using var command = new SqliteCommand(
@@ -3023,7 +3060,7 @@ public sealed class CoCreateSvc : ICoCreateSvc
             // Schema must already be applied by SchemaMigrator. EnsureDatabase only validates core objects.
             try
             {
-                SqliteSchemaBootstrapper.EnsureDatabase(connectionString);
+                await SqliteSchemaBootstrapper.EnsureDatabaseAsync(connectionString);
             }
             catch (Exception ex)
             {

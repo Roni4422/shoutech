@@ -1508,7 +1508,7 @@ public sealed class PermServ : IPermServ
 
     private async Task LoadSqliteAsync(string connectionString, CancellationToken ct)
     {
-        SqliteSchemaBootstrapper.EnsureDatabase(connectionString);
+        await SqliteSchemaBootstrapper.EnsureDatabaseAsync(connectionString).ConfigureAwait(false);
         await using var connection = new SqliteConnection(connectionString);
         await connection.OpenAsync(ct).ConfigureAwait(false);
 

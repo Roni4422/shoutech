@@ -728,6 +728,12 @@
                       Margin="0,8,0,0"
                       HorizontalAlignment="Stretch"
                       Visibility="Collapsed">
+                    <ProgressBar x:Name="editSaveProgress"
+                                 IsIndeterminate="True"
+                                 Height="4"
+                                 VerticalAlignment="Center"
+                                 Margin="0,0,190,0"
+                                 Visibility="Collapsed"/>
                     <StackPanel Orientation="Horizontal"
                                 local:FlowAlign.AlignEnd="True">
                         <Button x:Name="btnEditSave"

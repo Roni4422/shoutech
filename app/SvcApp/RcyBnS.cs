@@ -256,6 +256,29 @@ public static class RecycleBinSvc
         if (string.IsNullOrWhiteSpace(companyCode))
             return 0;
 
+        for (var attempt = 0; ; attempt++)
+        {
+            try
+            {
+                return await CountOnceAsync(companyCode, cancellationToken)
+                    .ConfigureAwait(false);
+            }
+            catch (Microsoft.Data.Sqlite.SqliteException ex)
+                when (attempt < 2 && ex.SqliteErrorCode == 6)
+            {
+                // Schema locked by a concurrent migration/seed:
+                // badge refresh is cosmetic, retry briefly instead
+                // of logging a shell error (Man log 2026-12-25).
+                await Task.Delay(750 * (attempt + 1), cancellationToken)
+                    .ConfigureAwait(false);
+            }
+        }
+    }
+
+    private static async Task<int> CountOnceAsync(
+        string companyCode,
+        CancellationToken cancellationToken)
+    {
         await using var connection = CreateConnection();
         await connection.OpenAsync(cancellationToken).ConfigureAwait(false);
 

@@ -41,6 +41,7 @@ namespace ShouTech.App.Views
         private ObservableCollection<CompanyItem> _companies = new();
         private CompanyItem? _selectedCompany;
         private StoredCoRec? _editingCompanyRecord;
+        private bool _savingCompanyEdit;
 
         public ObservableCollection<CompanyItem> Companies
         {
@@ -988,6 +989,12 @@ namespace ShouTech.App.Views
                 return;
             }
 
+            if (_savingCompanyEdit)
+                return;
+            _savingCompanyEdit = true;
+            btnEditSave.IsEnabled = false;
+            btnEditCancel.IsEnabled = false;
+            editSaveProgress.Visibility = Visibility.Visible;
             try
             {
                 Mouse.OverrideCursor = Cursors.Wait;
@@ -1036,7 +1043,11 @@ namespace ShouTech.App.Views
                 profile.BackupTime = (txtEditBackupTime.Text ?? string.Empty).Trim();
                 profile.AutoBackup = chkEditAutoBackup.IsChecked == true;
 
+                AppHost.Logging.LogInfo("ComWin",
+                    $"CompanyEditSave stage=click company={profile.Code}");
                 var databaseUpdated = await CoRegSvc.UpdateCompanyProfileAsync(profile);
+                AppHost.Logging.LogInfo("ComWin",
+                    $"CompanyEditSave stage=saved company={profile.Code} dbOk={databaseUpdated}");
 
                 ShowNotice(databaseUpdated
                     ? Loc.Get("CompanyEdit.Saved", "Company details saved.")
@@ -1058,6 +1069,10 @@ namespace ShouTech.App.Views
             finally
             {
                 Mouse.OverrideCursor = null;
+                editSaveProgress.Visibility = Visibility.Collapsed;
+                btnEditSave.IsEnabled = true;
+                btnEditCancel.IsEnabled = true;
+                _savingCompanyEdit = false;
             }
         }
 

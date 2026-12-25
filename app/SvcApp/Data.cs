@@ -1408,7 +1408,24 @@ private readonly ILogServ _logger;
     // ========== SqliteSchemaBootstrapper.cs ==========
 internal static class SqliteSchemaBootstrapper
 {
+    // Schema/permission validation is synchronous SQLite work (hundreds of
+    // seed checks on first pass). Callers on the UI thread must use this
+    // wrapper so a company save/open never freezes the window.
+    private static readonly object EnsureGate = new();
+
+    public static Task EnsureDatabaseAsync(string connectionString)
+        => Task.Run(() => EnsureDatabase(connectionString));
+
     public static void EnsureDatabase(string connectionString)
+    {
+        // Concurrent schema/permission seeding from company open,
+        // edit-save and badge paths collided as "database schema
+        // is locked" (Man log 2026-12-25). Serialize in-process.
+        lock (EnsureGate)
+            EnsureDatabaseCore(connectionString);
+    }
+
+    private static void EnsureDatabaseCore(string connectionString)
     {
         // Startup schema/seed provisioning: must run so an
         // existing company can open read-only (slice E allowlist).
