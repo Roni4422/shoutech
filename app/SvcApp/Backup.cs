@@ -1746,17 +1746,12 @@ internal static class SteiSvc
             _log = log;
         }
 
-        public BkpServ(ILogServ log, IDevInfoSv devInfo, ISyncServ sync, IPermServ? perm = null)
+        public BkpServ(ILogServ log, IDevInfoSv devInfo, ISyncServ sync, IPermServ perm)
         {
-            _log = log;
-            _devInfo = devInfo;
-            _sync = sync;
-            // The live AppHost instance passes the session permission
-            // service here; without it the permission checks below were
-            // dead in production (the old 3-argument construction left
-            // _perm null, so any signed-in user could restore a backup
-            // over the company database).
-            _perm = perm;
+            _log = log ?? throw new ArgumentNullException(nameof(log));
+            _devInfo = devInfo ?? throw new ArgumentNullException(nameof(devInfo));
+            _sync = sync ?? throw new ArgumentNullException(nameof(sync));
+            _perm = perm ?? throw new ArgumentNullException(nameof(perm));
         }
 
         public Task<string> CreateBackupAsync(string companyCode, string notes)
@@ -1776,8 +1771,8 @@ internal static class SteiSvc
             if (_lic != null)
                 await _lic.EnsureCanExportExistingDataAsync(ct);
 
-            if (_perm != null && !_perm.Has(PermCat.Backup.Create))
-                throw new UnauthorizedAccessException("You do not have permission to create backups (BACKUP.CREATE).");
+            if (_perm is null || !_perm.Has(PermCat.Backup.Create))
+                throw new UnauthorizedAccessException("Backup creation requires an active permission service and BACKUP.CREATE.");
 
             if (string.IsNullOrWhiteSpace(companyCode))
                 throw new ArgumentException("Company code is required.");
@@ -1897,8 +1892,8 @@ internal static class SteiSvc
             if (_lic != null)
                 await _lic.EnsureCanWriteAsync(ct);
 
-            if (_perm != null && !_perm.Has(PermCat.Backup.Restore))
-                throw new UnauthorizedAccessException("You do not have permission to restore backups (BACKUP.RESTORE).");
+            if (_perm is null || !_perm.Has(PermCat.Backup.Restore))
+                throw new UnauthorizedAccessException("Backup restore requires an active permission service and BACKUP.RESTORE.");
 
             if (!File.Exists(backupFilePath))
                 throw new FileNotFoundException("Backup file not found.", backupFilePath);
