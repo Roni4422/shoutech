@@ -109,8 +109,11 @@ def check_tokens_and_mechanisms():
     checks = [
         ('<System:String x:Key="VisualIdentityVersion">2026.5</System:String>', "VisualIdentityVersion 2026.5"),
         ('<Color x:Key="AccentPrimaryColor">#51708E</Color>', "slate accent primary"),
-        ('<System:Double x:Key="FieldHeight">22</System:Double>', "FieldHeight 22"),
-        ('<System:Double x:Key="StartupFieldHeight">22</System:Double>', "StartupFieldHeight 22"),
+        # Dynamic field height (owner 2026-12-25): 25 non-Arabic
+        # base token, 28 Arabic stamped per window, measured from
+        # the real font/language; minimum only, never fixed.
+        ('<System:Double x:Key="FieldHeight">25</System:Double>', "FieldHeight 25 base"),
+        ('<System:Double x:Key="StartupFieldHeight">25</System:Double>', "StartupFieldHeight 25 base"),
         ('<System:Double x:Key="StartupCompanyWindowWidth">460</System:Double>', "startup company width"),
         ('<System:Double x:Key="StartupCompanyWindowHeight">320</System:Double>', "startup company height"),
         ('<System:Double x:Key="StartupLoginWindowWidth">460</System:Double>', "startup login width"),
