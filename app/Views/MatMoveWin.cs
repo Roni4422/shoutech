@@ -15,28 +15,100 @@ using ShouTech.Domain;
 
 namespace ShouTech.App.Views.Reports;
 
-// ---- merged from cod/app/src/Views/Reports/AvgRateWin.cs ----
-/// <summary>Per currency and month: min/max/average and debit-weighted average exchange rate from journal entries.</summary>
-public sealed class AvgRateWin : RptBase
+// ---- Currency rates bulletin (Man 2026-12-25) ----
+/// <summary>
+/// Currency rates bulletin: follows every currency from the database over
+/// a from/to period, compares the company (local) currency with USD, EUR
+/// and the currencies of the countries neighbouring the company country,
+/// shows each dated rate change, the period average (the former average
+/// currency rates window, merged here and removed from the ribbon), and
+/// how each currency was actually calculated in posted vouchers.
+/// Rate reads "1 unit of the currency = Rate units of base currency";
+/// InverseRate reads "1 unit of base = InverseRate units of the currency".
+/// </summary>
+public sealed class CurBulWin : RptBase
 {
+    // Neighbouring-country currencies by company country code, so the
+    // bulletin always compares the local currency with its region even
+    // before those currencies are defined (blank rate = not defined yet).
+    private static readonly Dictionary<string, string[]> Neighbours = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ["KW"] = new[] { "SAR", "IQD" },
+        ["SA"] = new[] { "KWD", "QAR", "AED", "OMR", "JOD", "IQD", "YER" },
+        ["AE"] = new[] { "SAR", "OMR", "QAR" },
+        ["QA"] = new[] { "SAR", "AED", "BHD" },
+        ["BH"] = new[] { "SAR", "QAR" },
+        ["OM"] = new[] { "AED", "SAR", "YER" },
+        ["IQ"] = new[] { "KWD", "SAR", "JOD", "SYP", "TRY", "IRR" },
+        ["JO"] = new[] { "SAR", "IQD", "SYP", "ILS", "EGP" },
+        ["EG"] = new[] { "LYD", "SDG", "ILS" },
+        ["LB"] = new[] { "SYP", "ILS" },
+        ["SY"] = new[] { "JOD", "IQD", "TRY", "LBP" },
+        ["YE"] = new[] { "SAR", "OMR" },
+        ["LY"] = new[] { "EGP", "TND", "DZD" },
+        ["TN"] = new[] { "LYD", "DZD" },
+        ["DZ"] = new[] { "TND", "MAD" },
+        ["MA"] = new[] { "DZD" },
+        ["SD"] = new[] { "EGP", "LYD" },
+        ["PS"] = new[] { "JOD", "EGP", "ILS" },
+        ["TR"] = new[] { "SYP", "IQD", "IRR" },
+    };
+
     protected override RptDef BuildDefinition() => new()
     {
-        ReportKey = "Acc.AverageCurrencyRate",
-        TitleTextKey = "Reports.AverageCurrencyRate",
+        ReportKey = "Acc.CurrencyBulletin",
+        TitleTextKey = "Accounts.CurrencyRates",
         Columns = new RptCol[]
         {
-            new() { Key = "Currency", HeaderTextKey = "Reports.Col.Currency", Type = RptColType.Text, Width = 90 },
-            new() { Key = "Month", HeaderTextKey = "Reports.Col.Month", Type = RptColType.Text, Width = 90 },
-            new() { Key = "Entries", HeaderTextKey = "Reports.Col.Count", Type = RptColType.WholeNumber, Width = 90 },
-            new() { Key = "MinRate", HeaderTextKey = "Reports.Col.MinRate", Type = RptColType.FractionalNumber, Width = 100, Format = "N4" },
-            new() { Key = "MaxRate", HeaderTextKey = "Reports.Col.MaxRate", Type = RptColType.FractionalNumber, Width = 100, Format = "N4" },
-            new() { Key = "AvgRate", HeaderTextKey = "Reports.Col.AvgRate", Type = RptColType.FractionalNumber, Width = 100, Format = "N4" },
-            new() { Key = "WeightedRate", HeaderTextKey = "Reports.Col.WeightedRate", Type = RptColType.FractionalNumber, Width = 110, Format = "N4" }
+            new() { Key = "Group", HeaderTextKey = "Reports.Col.CurrencyGroup", Type = RptColType.Text, Width = 110 },
+            new() { Key = "Currency", HeaderTextKey = "Reports.Col.Currency", Type = RptColType.Text, Width = 80 },
+            new() { Key = "Name", HeaderTextKey = "Reports.Col.Name", Type = RptColType.Text, Width = 170 },
+            new() { Key = "BaseCurrency", HeaderTextKey = "Reports.Col.BaseCurrency", Type = RptColType.Text, Width = 90 },
+            new() { Key = "RateDate", HeaderTextKey = "Reports.Col.RateDate", Type = RptColType.Date, Width = 100 },
+            new() { Key = "Rate", HeaderTextKey = "Reports.Col.Rate", Type = RptColType.FractionalNumber, Width = 110, Format = "N6" },
+            new() { Key = "InverseRate", HeaderTextKey = "Reports.Col.InverseRate", Type = RptColType.FractionalNumber, Width = 110, Format = "N6" },
+            new() { Key = "PrevDate", HeaderTextKey = "Reports.Col.PrevRateDate", Type = RptColType.Date, Width = 100, VisibleByDefault = false },
+            new() { Key = "PrevRate", HeaderTextKey = "Reports.Col.PrevRate", Type = RptColType.FractionalNumber, Width = 100, Format = "N6", VisibleByDefault = false },
+            new() { Key = "ChangePct", HeaderTextKey = "Reports.Col.ChangePct", Type = RptColType.Percent, Width = 90, Format = "N2" },
+            new() { Key = "PeriodMinRate", HeaderTextKey = "Reports.Col.MinRate", Type = RptColType.FractionalNumber, Width = 100, Format = "N6" },
+            new() { Key = "PeriodMaxRate", HeaderTextKey = "Reports.Col.MaxRate", Type = RptColType.FractionalNumber, Width = 100, Format = "N6" },
+            new() { Key = "AvgRate", HeaderTextKey = "Reports.Col.AvgRate", Type = RptColType.FractionalNumber, Width = 110, Format = "N6" },
+            new() { Key = "RateChanges", HeaderTextKey = "Reports.Col.RateChanges", Type = RptColType.WholeNumber, Width = 90 },
+            new() { Key = "DocCount", HeaderTextKey = "Reports.Col.DocCount", Type = RptColType.WholeNumber, Width = 90 },
+            new() { Key = "VoucherAvgRate", HeaderTextKey = "Reports.Col.VoucherAvgRate", Type = RptColType.FractionalNumber, Width = 110, Format = "N6" },
+            new() { Key = "WeightedRate", HeaderTextKey = "Reports.Col.WeightedRate", Type = RptColType.FractionalNumber, Width = 110, Format = "N6" },
+            new() { Key = "ForeignDebit", HeaderTextKey = "Reports.Col.ForeignDebit", Type = RptColType.Money, Width = 120 },
+            new() { Key = "BaseDebit", HeaderTextKey = "Reports.Col.BaseDebit", Type = RptColType.Money, Width = 120 },
+            new() { Key = "LastVoucherDate", HeaderTextKey = "Reports.Col.LastVoucherDate", Type = RptColType.Date, Width = 110 }
         },
         Filters = new RptFlt[]
         {
             new() { Key = "From", LabelTextKey = "Reports.Filter.DateFrom", Kind = RptFltKind.DateFrom, DefaultValue = new DateTime(DateTime.Today.Year, 1, 1) },
-            new() { Key = "To", LabelTextKey = "Reports.Filter.DateTo", Kind = RptFltKind.DateTo, DefaultValue = DateTime.Today }
+            new() { Key = "To", LabelTextKey = "Reports.Filter.DateTo", Kind = RptFltKind.DateTo, DefaultValue = DateTime.Today },
+            new() { Key = "Currency", LabelTextKey = "Reports.Filter.Currency", Kind = RptFltKind.Currency },
+            new()
+            {
+                Key = "Mode", LabelTextKey = "Reports.Filter.ViewMode", Kind = RptFltKind.Choice,
+                DefaultValue = "bulletin",
+                Choices = new[]
+                {
+                    new KeyValuePair<string, string>("bulletin", "Reports.Filter.Bulletin"),
+                    new KeyValuePair<string, string>("history", "Reports.Filter.RateHistory")
+                }
+            },
+            new()
+            {
+                Key = "Scope", LabelTextKey = "Reports.Filter.CurrencyScope", Kind = RptFltKind.Choice,
+                DefaultValue = "all",
+                Choices = new[]
+                {
+                    new KeyValuePair<string, string>("all", "Reports.Filter.All"),
+                    new KeyValuePair<string, string>("local", "Reports.Filter.LocalCurrency"),
+                    new KeyValuePair<string, string>("global", "Reports.Filter.GlobalCurrencies"),
+                    new KeyValuePair<string, string>("neighbour", "Reports.Filter.NeighbourCurrencies"),
+                    new KeyValuePair<string, string>("used", "Reports.Filter.UsedInVouchers")
+                }
+            }
         }
     };
 
@@ -44,16 +116,100 @@ public sealed class AvgRateWin : RptBase
     {
         var from = filters.GetDateOr("From", new DateTime(DateTime.Today.Year, 1, 1));
         var to = filters.GetDateOr("To", DateTime.Today);
-        var raw = await RptQuery.AverageCurrencyRateAsync(from, to, ct);
+        if (to < from) (from, to) = (to, from);
+        var mode = filters.GetString("Mode") ?? "bulletin";
+        var scope = filters.GetString("Scope") ?? "all";
+        var raw = await RptQuery.CurrencyBulletinAsync(from, to, filters.GetString("Currency"), mode, ct);
         var def = BuildDefinition();
-        var rows = RptWinUtil.Map(raw, def.Columns);
+
+        var baseCode = raw.Select(r => Text(r, "BaseCurrency")).FirstOrDefault(v => v.Length > 0) ?? string.Empty;
+        var country = raw.Select(r => Text(r, "Country")).FirstOrDefault(v => v.Length > 0) ?? string.Empty;
+        var neighbours = Neighbours.TryGetValue(country.Trim(), out var list)
+            ? new HashSet<string>(list, StringComparer.OrdinalIgnoreCase)
+            : new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+        var rows = new List<Dictionary<string, object?>>();
+        foreach (var r in raw)
+        {
+            var code = Text(r, "Currency");
+            var group = GroupOf(code, baseCode, neighbours);
+            if (!ScopeMatches(scope, group, r)) continue;
+            var row = new Dictionary<string, object?>(StringComparer.OrdinalIgnoreCase);
+            foreach (var col in def.Columns)
+                row[col.Key] = r.TryGetValue(col.Key, out var v) ? v : null;
+            row["Group"] = T("Reports.Filter." + group switch
+            {
+                "local" => "LocalCurrency",
+                "global" => "GlobalCurrencies",
+                "neighbour" => "NeighbourCurrencies",
+                _ => "OtherCurrencies"
+            });
+            var nameAr = Text(r, "NameAr");
+            var nameEn = Text(r, "NameEn");
+            row["Name"] = string.Equals(App.CurrentLanguageCode, "ar", StringComparison.OrdinalIgnoreCase)
+                ? (nameAr.Length > 0 ? nameAr : nameEn)
+                : (nameEn.Length > 0 ? nameEn : nameAr);
+            if (string.Equals(code, baseCode, StringComparison.OrdinalIgnoreCase) && row["Rate"] is null)
+            {
+                // The local currency against itself is always 1.
+                row["Rate"] = 1m;
+                row["InverseRate"] = 1m;
+            }
+            rows.Add(row);
+        }
+
+        // Neighbouring currencies not defined yet still appear in the
+        // bulletin (blank rate) so the comparison gap is visible, never
+        // silently missing. History mode lists real changes only.
+        if (!string.Equals(mode, "history", StringComparison.OrdinalIgnoreCase)
+            && string.IsNullOrWhiteSpace(filters.GetString("Currency")))
+        {
+            var present = new HashSet<string>(rows.Select(r => Text(r, "Currency")), StringComparer.OrdinalIgnoreCase);
+            foreach (var code in neighbours.Where(c => !present.Contains(c)
+                         && !string.Equals(c, baseCode, StringComparison.OrdinalIgnoreCase)))
+            {
+                if (!ScopeMatches(scope, "neighbour", null)) continue;
+                var row = new Dictionary<string, object?>(StringComparer.OrdinalIgnoreCase);
+                foreach (var col in def.Columns) row[col.Key] = null;
+                row["Group"] = T("Reports.Filter.NeighbourCurrencies");
+                row["Currency"] = code;
+                row["Name"] = code;
+                row["BaseCurrency"] = baseCode;
+                row["RateChanges"] = 0;
+                row["DocCount"] = 0;
+                rows.Add(row);
+            }
+        }
+
         return new RptData
         {
             Columns = def.Columns,
             Rows = rows,
-            Totals = RptWinUtil.SumTotals(rows, def.Columns, T("Reports.Totals"), "Currency", "MinRate", "MaxRate", "AvgRate", "WeightedRate")
+            Totals = RptWinUtil.SumTotals(rows, def.Columns, T("Reports.Totals"),
+                "Group", "Currency", "Name", "BaseCurrency", "Rate", "InverseRate",
+                "PrevRate", "ChangePct", "PeriodMinRate", "PeriodMaxRate", "AvgRate",
+                "VoucherAvgRate", "WeightedRate")
         };
     }
+
+    private static string GroupOf(string code, string baseCode, HashSet<string> neighbours)
+        => string.Equals(code, baseCode, StringComparison.OrdinalIgnoreCase) ? "local"
+            : code is "USD" or "EUR" ? "global"
+            : neighbours.Contains(code) ? "neighbour"
+            : "other";
+
+    private static bool ScopeMatches(string scope, string group, IReadOnlyDictionary<string, object?>? row)
+        => scope switch
+        {
+            "local" or "global" or "neighbour" => string.Equals(scope, group, StringComparison.OrdinalIgnoreCase),
+            "used" => row is not null && Convert.ToInt64(row.TryGetValue("DocCount", out var v) ? v ?? 0 : 0,
+                CultureInfo.InvariantCulture) > 0,
+            _ => true
+        };
+
+    private static string Text(IReadOnlyDictionary<string, object?> row, string key)
+        => row.TryGetValue(key, out var v) ? Convert.ToString(v, CultureInfo.InvariantCulture)?.Trim() ?? string.Empty
+            : string.Empty;
 }
 
 // ---- merged from cod/app/src/Views/Reports/BatchBalWin.cs ----

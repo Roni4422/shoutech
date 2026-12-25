@@ -219,7 +219,6 @@
                     <ribbon:RibbonGroup loc:LocProps.Key="RibbonGroups.AccountsCurrencies" Header="Currencies">
                         <ribbon:RibbonButton loc:LocProps.Key="Accounts.DefineCurrency" Label="Define currency" Click="OnRibbonButtonClick"/>
                         <ribbon:RibbonButton loc:LocProps.Key="Accounts.CurrencyRates" Label="Currency rates bulletin" Click="OnRibbonButtonClick"/>
-                        <ribbon:RibbonButton loc:LocProps.Key="Accounts.AverageCurrencyRate" Label="Average currency rates" Click="OnRibbonButtonClick"/>
                         <ribbon:RibbonButton loc:LocProps.Key="Accounts.ExchangeRateDifferences" Label="Exchange rate differences" Click="OnRibbonButtonClick"/>
                     </ribbon:RibbonGroup>
                     <ribbon:RibbonGroup loc:LocProps.Key="RibbonGroups.AccountsReports" Header="Reports">

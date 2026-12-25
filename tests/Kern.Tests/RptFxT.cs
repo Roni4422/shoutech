@@ -341,3 +341,54 @@ public class ReportAuditFixTests
         cmd.ExecuteNonQuery();
     }
 }
+
+/// <summary>
+/// Currency bulletin guard (Man 2026-12-25): average currency rates is
+/// merged into the bulletin and its ribbon button/window are deleted;
+/// the bulletin carries from/to, currency, bulletin/history and scope
+/// filters, period average and voucher-weighted columns, and its labels
+/// exist in all four catalogs.
+/// </summary>
+public sealed class CurBulT
+{
+    private static string Read(params string[] parts)
+    {
+        var dir = new DirectoryInfo(AppContext.BaseDirectory);
+        while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "ShouTech.ERP.csproj")))
+            dir = dir.Parent;
+        var root = dir?.FullName ?? throw new InvalidOperationException("repo root not found");
+        return File.ReadAllText(Path.Combine(new[] { root }.Concat(parts).ToArray()));
+    }
+
+    [Fact]
+    public void AverageRates_MergedIntoBulletin_RibbonButtonDeleted()
+    {
+        var mwin = Read("app", "Views", "MWin.xaml");
+        Assert.DoesNotContain("Accounts.AverageCurrencyRate", mwin);
+        Assert.Contains("Accounts.CurrencyRates", mwin);
+
+        var win = Read("app", "Views", "MatMoveWin.cs");
+        Assert.Contains("class CurBulWin", win);
+        Assert.DoesNotContain("class AvgRateWin", win);
+        foreach (var key in new[] { "\"From\"", "\"To\"", "\"Currency\"", "\"Mode\"", "\"Scope\"",
+                     "\"AvgRate\"", "\"WeightedRate\"", "\"InverseRate\"", "\"ChangePct\"",
+                     "\"VoucherAvgRate\"", "\"LastVoucherDate\"" })
+            Assert.Contains(key, win);
+
+        var query = Read("app", "SvcApp", "Rpt.cs");
+        Assert.Contains("CurrencyBulletinAsync", query);
+        Assert.DoesNotContain("AverageCurrencyRateAsync", query);
+
+        var nav = Read("app", "SvcApp", "RptNav.cs");
+        Assert.Contains("new CurBulWin()", nav);
+
+        foreach (var lang in new[] { "En", "Ar", "Fr", "Tr" })
+        {
+            var catalog = Read("app", "Resources", "Lang", lang + ".json");
+            foreach (var key in new[] { "\"CurrencyGroup\"", "\"InverseRate\"", "\"RateChanges\"",
+                         "\"VoucherAvgRate\"", "\"Bulletin\"", "\"RateHistory\"",
+                         "\"NeighbourCurrencies\"", "\"UsedInVouchers\"" })
+                Assert.Contains(key, catalog);
+        }
+    }
+}

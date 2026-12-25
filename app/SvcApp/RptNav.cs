@@ -155,9 +155,14 @@ public static class RptNav
             case "CostCenter.Title":
                 OpenCostCenterCard(owner); return true;
             case "Accounts.DefineCurrency":
-            case "Accounts.CurrencyRates":
             case "CurrencyCard.Title":
                 OpenCurrencyCard(owner); return true;
+            case "Accounts.CurrencyRates":
+            // Average currency rates merged into the bulletin
+            // (Man 2026-12-25): its ribbon button is deleted, and a
+            // saved favourite with the old key opens the bulletin.
+            case "Accounts.AverageCurrencyRate":
+                Show(new CurBulWin(), owner); return true;
             case "Banks.DefineBanks":
             case "BankCard.Title":
                 OpenBankCard(owner); return true;

@@ -3765,31 +3765,145 @@ public static class RptQuery
         return await QueryAsync(sql, ct, ("$company", Company), ("$from", FmtDate(from)), ("$to", FmtDate(to)));
     }
 
-    public static async Task<IReadOnlyList<IReadOnlyDictionary<string, object?>>> AverageCurrencyRateAsync(
-        DateTime from, DateTime to, CancellationToken ct)
+    /// <summary>
+    /// Currency rates bulletin (Man 2026-12-25), absorbing the former
+    /// average-currency-rates report: one row per currency effective at
+    /// the period end (mode "bulletin") or one row per dated rate change
+    /// inside the period (mode "history"). Rate semantics follow FxRates:
+    /// base amount = foreign amount x rate, so Rate reads "1 unit of the
+    /// currency = Rate units of the company base currency" and InverseRate
+    /// reads the opposite. Period min/max/average come from the dated
+    /// currency_rates master; voucher columns show how the currency was
+    /// actually calculated in posted journal vouchers of the period
+    /// (count, simple and debit-weighted average voucher rate, foreign and
+    /// base debit totals, last voucher date). USD and EUR always appear
+    /// (blank rate when undefined) so the local currency can be compared
+    /// with the world currencies; the window adds neighbouring-country
+    /// currencies the same way. Posted voucher rates are never rewritten.
+    /// </summary>
+    public static async Task<IReadOnlyList<IReadOnlyDictionary<string, object?>>> CurrencyBulletinAsync(
+        DateTime from, DateTime to, string? currency, string? mode, CancellationToken ct)
     {
         DocSchema.Ensure();
         const string sql = """
-            SELECT COALESCE(j.currency_code, 'SAR') AS Currency,
-                   substr(CAST(j.entry_date AS TEXT), 1, 7) AS Month,
-                   COUNT(*) AS Entries,
-                   COALESCE(MIN(j.exchange_rate), 0) AS MinRate,
-                   COALESCE(MAX(j.exchange_rate), 0) AS MaxRate,
-                   COALESCE(AVG(j.exchange_rate), 0) AS AvgRate,
-                   CASE WHEN SUM(t.TotalDebit) = 0 THEN COALESCE(AVG(j.exchange_rate), 0)
-                        ELSE SUM(j.exchange_rate * t.TotalDebit) / SUM(t.TotalDebit) END AS WeightedRate
-            FROM journal_entries j
-            INNER JOIN companies co ON co.company_id = j.company_id
-            LEFT JOIN (
-                SELECT journal_entry_id, SUM(COALESCE(base_debit, debit)) AS TotalDebit
-                FROM journal_entry_lines GROUP BY journal_entry_id
-            ) t ON t.journal_entry_id = j.journal_entry_id
-            WHERE co.company_code = $company AND j.status IN (1, 2)
-              AND j.entry_date >= $from AND j.entry_date <= $to
-            GROUP BY COALESCE(j.currency_code, 'SAR'), substr(CAST(j.entry_date AS TEXT), 1, 7)
-            ORDER BY Currency, Month;
+            WITH co AS (
+                SELECT company_id, COALESCE(NULLIF(currency_code, ''), 'USD') AS base_code,
+                       COALESCE(country, '') AS country
+                FROM companies WHERE company_code = $company
+            ),
+            codes AS (
+                SELECT code FROM currencies
+                WHERE company_id IN ($company, (SELECT CAST(company_id AS TEXT) FROM co))
+                  AND CAST(is_deleted AS TEXT) IN ('0', 'false')
+                UNION
+                SELECT currency_code FROM currency_rates
+                WHERE company_id IN ($company, (SELECT CAST(company_id AS TEXT) FROM co))
+                UNION
+                SELECT COALESCE(NULLIF(j.currency_code, ''), (SELECT base_code FROM co))
+                FROM journal_entries j
+                WHERE j.company_id = (SELECT company_id FROM co) AND j.status IN (1, 2)
+                  AND substr(CAST(j.entry_date AS TEXT), 1, 10) >= $from
+                  AND substr(CAST(j.entry_date AS TEXT), 1, 10) <= $to
+                UNION SELECT base_code FROM co
+                UNION SELECT 'USD'
+                UNION SELECT 'EUR'
+            ),
+            rates AS (
+                SELECT currency_code AS code,
+                       substr(CAST(rate_date AS TEXT), 1, 10) AS d,
+                       rate, min_rate, max_rate,
+                       LAG(rate) OVER (PARTITION BY currency_code
+                                       ORDER BY substr(CAST(rate_date AS TEXT), 1, 10), CAST(id AS TEXT)) AS prev_rate,
+                       LAG(substr(CAST(rate_date AS TEXT), 1, 10)) OVER (PARTITION BY currency_code
+                                       ORDER BY substr(CAST(rate_date AS TEXT), 1, 10), CAST(id AS TEXT)) AS prev_date
+                FROM currency_rates
+                WHERE company_id IN ($company, (SELECT CAST(company_id AS TEXT) FROM co))
+            ),
+            period AS (
+                SELECT code, MIN(rate) AS mn, MAX(rate) AS mx, AVG(rate) AS av, COUNT(*) AS n
+                FROM rates WHERE d >= $from AND d <= $to GROUP BY code
+            ),
+            eff AS (
+                SELECT code, d, rate, prev_rate, prev_date FROM (
+                    SELECT r.*, ROW_NUMBER() OVER (PARTITION BY code ORDER BY d DESC) AS rn
+                    FROM rates r WHERE r.d <= $to
+                ) x WHERE rn = 1
+            ),
+            vch AS (
+                SELECT COALESCE(NULLIF(j.currency_code, ''), (SELECT base_code FROM co)) AS code,
+                       COUNT(*) AS entries,
+                       AVG(COALESCE(j.exchange_rate, 1)) AS avg_rate,
+                       MIN(COALESCE(j.exchange_rate, 1)) AS min_rate,
+                       MAX(COALESCE(j.exchange_rate, 1)) AS max_rate,
+                       CASE WHEN COALESCE(SUM(t.base_debit), 0) = 0 THEN AVG(COALESCE(j.exchange_rate, 1))
+                            ELSE SUM(COALESCE(j.exchange_rate, 1) * t.base_debit) / SUM(t.base_debit) END AS weighted_rate,
+                       COALESCE(SUM(t.debit), 0) AS foreign_debit,
+                       COALESCE(SUM(t.base_debit), 0) AS base_debit,
+                       MAX(substr(CAST(j.entry_date AS TEXT), 1, 10)) AS last_date
+                FROM journal_entries j
+                LEFT JOIN (
+                    SELECT journal_entry_id, SUM(debit) AS debit,
+                           SUM(COALESCE(base_debit, debit)) AS base_debit
+                    FROM journal_entry_lines GROUP BY journal_entry_id
+                ) t ON t.journal_entry_id = j.journal_entry_id
+                WHERE j.company_id = (SELECT company_id FROM co) AND j.status IN (1, 2)
+                  AND substr(CAST(j.entry_date AS TEXT), 1, 10) >= $from
+                  AND substr(CAST(j.entry_date AS TEXT), 1, 10) <= $to
+                GROUP BY COALESCE(NULLIF(j.currency_code, ''), (SELECT base_code FROM co))
+            ),
+            rows_out AS (
+                SELECT c.code AS code,
+                       CASE WHEN $mode = 'history' THEN r.d ELSE e.d END AS rate_date,
+                       CASE WHEN $mode = 'history' THEN r.rate ELSE e.rate END AS rate,
+                       CASE WHEN $mode = 'history' THEN r.prev_rate ELSE e.prev_rate END AS prev_rate,
+                       CASE WHEN $mode = 'history' THEN r.prev_date ELSE e.prev_date END AS prev_date
+                FROM codes c
+                LEFT JOIN eff e ON e.code = c.code
+                LEFT JOIN rates r ON $mode = 'history' AND r.code = c.code AND r.d >= $from AND r.d <= $to
+                WHERE ($mode <> 'history' OR r.code IS NOT NULL)
+            )
+            SELECT ro.code AS Currency,
+                   COALESCE(m.name_ar, '') AS NameAr,
+                   COALESCE(m.name_en, '') AS NameEn,
+                   COALESCE(m.symbol, '') AS Symbol,
+                   (SELECT base_code FROM co) AS BaseCurrency,
+                   (SELECT country FROM co) AS Country,
+                   ro.rate_date AS RateDate,
+                   ro.rate AS Rate,
+                   CASE WHEN ro.rate IS NULL OR ro.rate = 0 THEN NULL ELSE 1.0 / ro.rate END AS InverseRate,
+                   ro.prev_date AS PrevDate,
+                   ro.prev_rate AS PrevRate,
+                   CASE WHEN ro.rate IS NULL OR ro.prev_rate IS NULL OR ro.prev_rate = 0 THEN NULL
+                        ELSE (ro.rate - ro.prev_rate) * 100.0 / ro.prev_rate END AS ChangePct,
+                   p.mn AS PeriodMinRate,
+                   p.mx AS PeriodMaxRate,
+                   p.av AS AvgRate,
+                   COALESCE(p.n, 0) AS RateChanges,
+                   COALESCE(v.entries, 0) AS DocCount,
+                   v.avg_rate AS VoucherAvgRate,
+                   v.weighted_rate AS WeightedRate,
+                   v.min_rate AS VoucherMinRate,
+                   v.max_rate AS VoucherMaxRate,
+                   COALESCE(v.foreign_debit, 0) AS ForeignDebit,
+                   COALESCE(v.base_debit, 0) AS BaseDebit,
+                   v.last_date AS LastVoucherDate
+            FROM rows_out ro
+            LEFT JOIN currencies m
+              ON m.code = ro.code
+             AND m.company_id IN ($company, (SELECT CAST(company_id AS TEXT) FROM co))
+             AND CAST(m.is_deleted AS TEXT) IN ('0', 'false')
+            LEFT JOIN period p ON p.code = ro.code
+            LEFT JOIN vch v ON v.code = ro.code
+            WHERE ($currency = '' OR ro.code = $currency)
+            ORDER BY CASE WHEN ro.code = (SELECT base_code FROM co) THEN 0
+                          WHEN ro.code = 'USD' THEN 1
+                          WHEN ro.code = 'EUR' THEN 2 ELSE 3 END,
+                     ro.code, ro.rate_date;
             """;
-        return await QueryAsync(sql, ct, ("$company", Company), ("$from", FmtDate(from)), ("$to", FmtDate(to)));
+        return await QueryAsync(sql, ct,
+            ("$company", Company), ("$from", FmtDate(from)), ("$to", FmtDate(to)),
+            ("$currency", (currency ?? string.Empty).Trim().ToUpperInvariant()),
+            ("$mode", string.Equals(mode, "history", StringComparison.OrdinalIgnoreCase) ? "history" : "bulletin"));
     }
 
     public static async Task<IReadOnlyList<IReadOnlyDictionary<string, object?>>> ExchangeRateDifferencesAsync(
