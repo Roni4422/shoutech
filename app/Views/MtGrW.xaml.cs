@@ -22,7 +22,13 @@ public partial class MatGroupWin : BaseWin
     private readonly ObservableCollection<GroupOption> _groups = new();
     private bool _isNewGroup;
     private ICollectionView? _view;
-    private bool _loading;
+    // True until the first load finishes: XAML field handlers
+    // (ChkActive Checked, text changes) fire during
+    // InitializeComponent, before TxtStatus exists, and
+    // MarkFieldsDirty dereferenced it — NullReference in the
+    // constructor, error window instead of Items Groups
+    // (owner log 2026-12-25, UI-7004 MarkFieldsDirty).
+    private bool _loading = true;
     private long? _preferredGroupId;
     private bool _saving;
     private bool _isDirty;
@@ -534,7 +540,7 @@ public partial class MatGroupWin : BaseWin
 
     private void MarkFieldsDirty()
     {
-        if (_loading) return;
+        if (_loading || TxtStatus is null) return;
         _isDirty = true;
         TxtStatus.Text = L("Unsaved", "You have unsaved membership changes.");
     }

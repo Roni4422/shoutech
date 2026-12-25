@@ -67,6 +67,19 @@ public sealed class GrpOpenT
     }
 
     [Fact]
+    public void ConstructorFieldHandlersCannotTouchMissingStatus()
+    {
+        // Owner log UI-7004: MarkFieldsDirty NullReference.
+        // ChkActive IsChecked=True fires Checked during
+        // InitializeComponent, before TxtStatus (later in the
+        // XAML tree) exists. Loading starts true and the
+        // handler null-guards the status line.
+        var code = Read("app", "Views", "MtGrW.xaml.cs");
+        Assert.Contains("private bool _loading = true;", code);
+        Assert.Contains("if (_loading || TxtStatus is null) return;", code);
+    }
+
+    [Fact]
     public void GroupLoadersAreSchemaAdaptive()
     {
         var repo = Read("app", "SvcApp", "MatGroupRepo.cs");
