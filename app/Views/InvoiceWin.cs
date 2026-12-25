@@ -86,6 +86,10 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
     private DataGridTextColumn _notesColumn = new();
     private DataGridTextColumn _barcodeColumn = new();
     private DataGridTextColumn _unitFactorColumn = new();
+    // Item information / specification columns (Man 2026-12-25):
+    // hidden by default, added or removed by right-clicking a
+    // table header; populated from the item card, never typed.
+    private readonly List<DataGridTextColumn> _infoColumns = new();
     private readonly List<Button> _navButtons = new();
     private Grid? _docNoHost;
     private readonly Button _btnColumns = new();
@@ -207,6 +211,11 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
     /// <summary>W5: live margin applies to selling documents priced
     /// against stock cost — sales invoices and quotations.</summary>
     private bool MarginApplies => _doc.Kind is InvDocKind.SalesInvoice or InvDocKind.Quotation;
+
+    /// <summary>Warehouse transfer (Man 2026-12-25): a service
+    /// invoice with no amounts — items leave the source warehouse
+    /// and enter the destination warehouse, inventory only.</summary>
+    private bool IsTransfer => _doc.Kind == InvDocKind.StockTransfer;
 
     public InvoiceWin() : this(InvDocKind.SalesInvoice) { }
 
@@ -913,9 +922,12 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
         // squeezed to the 660x360 minimum — nothing is ever clipped
         // and no header field is removed.
         var root = new Grid { Margin = new Thickness(4) };
-        root.RowDefinitions.Add(new RowDefinition { Height = new GridLength(2.2, GridUnitType.Star) }); // header band (scrollable)
-        root.RowDefinitions.Add(new RowDefinition { Height = new GridLength(4.6, GridUnitType.Star) }); // lines schedule (dominant)
-        root.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1.7, GridUnitType.Star) }); // totals band (scrollable)
+        // A transfer has a three-row header and no totals band, so
+        // its schedule takes the space the commercial header and
+        // totals would have used.
+        root.RowDefinitions.Add(new RowDefinition { Height = new GridLength(IsTransfer ? 1.1 : 2.2, GridUnitType.Star) }); // header band (scrollable)
+        root.RowDefinitions.Add(new RowDefinition { Height = new GridLength(IsTransfer ? 6.0 : 4.6, GridUnitType.Star) }); // lines schedule (dominant)
+        root.RowDefinitions.Add(new RowDefinition { Height = IsTransfer ? GridLength.Auto : new GridLength(1.7, GridUnitType.Star) }); // totals band (scrollable)
         root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto }); // action bar
 
         // ---- Toolbar ----
@@ -964,6 +976,15 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
         _btnFindItem.Click += (_, _) => PickItem();
         foreach (var b in new[] { _btnNew, _btnSave, _btnPost, _btnReverse, _btnDelete, _btnPrint, _btnPdf, _btnCollect, _btnAddLine, _btnRemoveLine, _btnFindItem, _btnSubmitApproval, _btnApproveDoc, _btnRejectDoc, _btnClose })
             toolbar.Children.Add(b);
+        if (IsTransfer)
+        {
+            // No payment to collect and no sales approval on a
+            // warehouse transfer.
+            _btnCollect.Visibility = Visibility.Collapsed;
+            _btnSubmitApproval.Visibility = Visibility.Collapsed;
+            _btnApproveDoc.Visibility = Visibility.Collapsed;
+            _btnRejectDoc.Visibility = Visibility.Collapsed;
+        }
         // Explorer-style bottom command bar: flat, transparent, subtle 1px top divider.
         var actionBar = new Border
         {
@@ -1083,6 +1104,8 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
         bottom.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
 
         var footer = BuildFooterPanel();
+        if (IsTransfer)
+            footer.Visibility = Visibility.Collapsed; // no amounts
         Grid.SetRow(footer, 0);
         bottom.Children.Add(footer);
 
@@ -1101,6 +1124,8 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
         _btnVoucher.Content = Tf("Invoice.Voucher", "Voucher");
         _btnOriginal.Content = Tf("Invoice.Original", "Original");
         _btnVoucher.IsEnabled = false;
+        if (IsTransfer)
+            _btnVoucher.Visibility = Visibility.Collapsed; // inventory only, no journal voucher
         _btnOriginal.IsEnabled = false;
         _btnVoucher.Click += (_, _) => OpenVoucher();
         _btnOriginal.Click += (_, _) => OpenOriginal();
@@ -1194,6 +1219,9 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
         Size(_txtPartyAccount);
         Size(_txtGoodsAccount);
 
+        if (IsTransfer)
+            return BuildTransferHeaderPanel();
+
         BuildPaymentCombo();
 
         // Central shared form grid: same label/field columns as
@@ -1252,6 +1280,38 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
         headerStack.Children.Add(grid);
         headerStack.Children.Add(BuildExportSection());
         panel.Children.Add(headerStack);
+        return panel;
+    }
+
+    /// <summary>Transfer header (Man 2026-12-25): only what a
+    /// warehouse-to-warehouse service invoice needs, proportional
+    /// and calm — source and destination warehouses wide beside the
+    /// document number, date/reference/branch below, and the
+    /// transfer reason/statement full width. No payment, party,
+    /// currency, tax or account fields: there are no amounts.</summary>
+    private DockPanel BuildTransferHeaderPanel()
+    {
+        var grid = CreateFormGrid(1.5, 1.5, 1.0);
+        for (var i = 0; i < 3; i++)
+            grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+
+        AddHeaderCell(grid, 0, 0, Tf("Invoice.SourceWarehouse", "Source Warehouse"),
+            LookupField(_txtWarehouse, () => ResolveLookupField(_txtWarehouse, CardStore.LoadWarehouseLookup(), useCode: false, fromSearch: true)));
+        AddHeaderCell(grid, 0, 2, Tf("Invoice.TargetWarehouse", "Destination Warehouse"),
+            LookupField(_txtTargetWarehouse, () => ResolveLookupField(_txtTargetWarehouse, CardStore.LoadWarehouseLookup(), useCode: false, fromSearch: true)));
+        AddHeaderCell(grid, 0, 4, Tf("Invoice.AutoNumber", "Auto No."), BuildDocNoField());
+
+        AddHeaderCell(grid, 1, 0, Tf("Invoice.Date", "Date"), _dtDate);
+        AddHeaderCell(grid, 1, 2, Tf("Invoice.Reference", "Reference"), _txtReference);
+        AddHeaderCell(grid, 1, 4, Tf("Invoice.Branch", "Branch"), _txtBranch);
+
+        _txtNotes.Height = VisuId.MultilineFieldHeight;
+        _txtNotes.AcceptsReturn = true;
+        _txtNotes.VerticalScrollBarVisibility = ScrollBarVisibility.Auto;
+        AddHeaderCell(grid, 2, 0, Tf("Invoice.TransferReason", "Transfer reason / statement"), _txtNotes, fieldSpan: 5);
+
+        var panel = new DockPanel { LastChildFill = true };
+        panel.Children.Add(grid);
         return panel;
     }
 
@@ -1906,22 +1966,87 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
         _unitFactorColumn = NumericTextCol(nameof(LineVm.UnitFactorText), 80, Tf("Invoice.ColUnitFactor", "Equivalent"));
         _unitFactorColumn.IsReadOnly = true;
         _grid.Columns.Add(_unitFactorColumn);
+        // Item information and specifications: optional columns the
+        // user adds/removes by right-clicking a table header (Man
+        // 2026-12-25). Read-only card data, hidden by default.
+        _infoColumns.Clear();
+        foreach (var (prop, key, fallback, width) in new[]
+        {
+            (nameof(LineVm.ItemClass), "Specs.Class", "Class", 110.0),
+            (nameof(LineVm.ItemsGroup), "Specs.ItemsGroup", "Items Group", 110.0),
+            (nameof(LineVm.Brand), "Specs.Brand", "Brand", 110.0),
+            (nameof(LineVm.Model), "Specs.Model", "Model", 110.0),
+            (nameof(LineVm.Color), "Specs.Color", "Color", 90.0),
+            (nameof(LineVm.SizeSpec), "Specs.SizeSpec", "Size / Spec", 110.0),
+            (nameof(LineVm.Grade), "Specs.Grade", "Grade", 90.0),
+            (nameof(LineVm.Origin), "Specs.Origin", "Country of Origin", 120.0),
+            (nameof(LineVm.Manufacturer), "Specs.Manufacturer", "Manufacturer", 130.0),
+            (nameof(LineVm.SpecsSummary), "Specs.Summary", "Specifications", 260.0),
+        })
+        {
+            var col = TextCol(prop, width, Tf(key, fallback));
+            col.IsReadOnly = true;
+            col.Visibility = Visibility.Collapsed;
+            _infoColumns.Add(col);
+            _grid.Columns.Add(col);
+        }
         // Every other optional column starts hidden; the chooser
         // (visibility + placement) reveals them per user.
         _codeColumn.Visibility = Visibility.Visible;
+        if (IsTransfer)
+        {
+            // Default transfer columns exactly (Man 2026-12-25):
+            // item name, unit, quantity, code, barcode. No price,
+            // total, discount or tax — a transfer has no amounts.
+            // Statement, equivalent and the item-information
+            // columns are added by right-clicking a header.
+            _descColumn.DisplayIndex = 0;
+            _unitColumn.DisplayIndex = 1;
+            _qtyColumn.DisplayIndex = 2;
+            _codeColumn.DisplayIndex = 3;
+            _barcodeColumn.DisplayIndex = 4;
+            _notesColumn.DisplayIndex = 5;
+            _unitFactorColumn.DisplayIndex = 6;
+            for (var i = 0; i < _infoColumns.Count; i++)
+                _infoColumns[i].DisplayIndex = 7 + i;
+            _priceColumn.Visibility = Visibility.Collapsed;
+            _lineTotalColumn.Visibility = Visibility.Collapsed;
+            _notesColumn.Visibility = Visibility.Collapsed;
+            _unitFactorColumn.Visibility = Visibility.Collapsed;
+            _barcodeColumn.Visibility = Visibility.Visible;
+        }
         _discountColumn.Visibility = Visibility.Collapsed;
-        _taxCodeColumn.Visibility = TaxSvc.IsEnabled && _taxCodes.Count > 0
+        _taxCodeColumn.Visibility = !IsTransfer && TaxSvc.IsEnabled && _taxCodes.Count > 0
             ? Visibility.Visible
             : Visibility.Collapsed;
-        _taxRateColumn.Visibility = TaxSvc.IsEnabled
+        _taxRateColumn.Visibility = !IsTransfer && TaxSvc.IsEnabled
             ? Visibility.Visible
             : Visibility.Collapsed;
         _warehouseColumn.Visibility = Visibility.Collapsed;
         _marginColumn.Visibility = Visibility.Collapsed;
         _barcodeColumn.Visibility = Visibility.Visible;
-        _unitFactorColumn.Visibility = Visibility.Visible;
+        _unitFactorColumn.Visibility = IsTransfer
+            ? Visibility.Collapsed
+            : Visibility.Visible;
 
         ApplySavedColumnLayout();
+        if (IsTransfer)
+        {
+            // A saved layout from before can never bring amounts
+            // back into a transfer, and its five default columns
+            // stay.
+            foreach (var amount in new DataGridColumn[]
+                     { _priceColumn, _lineTotalColumn, _discountColumn,
+                       _taxCodeColumn, _taxRateColumn, _marginColumn })
+            {
+                amount.Visibility = Visibility.Collapsed;
+                DataGridTableBehavior.SetColumnChoosable(amount, false);
+            }
+            foreach (var core in new DataGridColumn[]
+                     { _descColumn, _unitColumn, _qtyColumn,
+                       _codeColumn, _barcodeColumn })
+                core.Visibility = Visibility.Visible;
+        }
 
         _grid.CellEditEnding += OnCellEditEnding;
         _grid.PreparingCellForEdit += AttachItemSuggestions;
@@ -1951,9 +2076,13 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
         // right-click gets the column checkbox list instead of
         // this line menu. Six fixed columns are mandatory in that
         // list; margin appears only with the fields permission.
-        foreach (var core in new DataGridColumn[]
-                 { _descColumn, _unitColumn, _qtyColumn, _priceColumn,
-                   _lineTotalColumn, _notesColumn })
+        foreach (var core in IsTransfer
+                     ? new DataGridColumn[]
+                       { _descColumn, _unitColumn, _qtyColumn,
+                         _codeColumn, _barcodeColumn }
+                     : new DataGridColumn[]
+                       { _descColumn, _unitColumn, _qtyColumn, _priceColumn,
+                         _lineTotalColumn, _notesColumn })
             DataGridTableBehavior.SetColumnMandatory(core, true);
         DataGridTableBehavior.SetColumnChoosable(_marginColumn,
             MarginApplies && HasFieldsPermission());
@@ -2357,17 +2486,37 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
 
     private sealed record OptionalColumn(string Key, DataGridColumn Column, string HeaderKey);
 
-    private List<OptionalColumn> OptionalColumns() => new()
+    private List<OptionalColumn> OptionalColumns()
     {
-        new("ItemCode", _codeColumn, "Invoice.ColCode"),
-        new("DiscountPct", _discountColumn, "Invoice.ColDiscount"),
-        new("TaxCode", _taxCodeColumn, "Invoice.ColTaxCode"),
-        new("TaxRate", _taxRateColumn, "Invoice.ColTax"),
-        new("Margin", _marginColumn, "Invoice.ColMargin"),
-        new("Warehouse", _warehouseColumn, "Invoice.ColWarehouse"),
-        new("Barcode", _barcodeColumn, "Invoice.ColBarcode"),
-        new("UnitFactor", _unitFactorColumn, "Invoice.ColUnitFactor"),
-    };
+        var list = new List<OptionalColumn>
+        {
+            new("ItemCode", _codeColumn, "Invoice.ColCode"),
+        };
+        if (!IsTransfer)
+        {
+            list.Add(new("DiscountPct", _discountColumn, "Invoice.ColDiscount"));
+            list.Add(new("TaxCode", _taxCodeColumn, "Invoice.ColTaxCode"));
+            list.Add(new("TaxRate", _taxRateColumn, "Invoice.ColTax"));
+            list.Add(new("Margin", _marginColumn, "Invoice.ColMargin"));
+            list.Add(new("Warehouse", _warehouseColumn, "Invoice.ColWarehouse"));
+        }
+        list.Add(new("Barcode", _barcodeColumn, "Invoice.ColBarcode"));
+        list.Add(new("UnitFactor", _unitFactorColumn, "Invoice.ColUnitFactor"));
+        if (IsTransfer)
+            list.Add(new("Notes", _notesColumn, "Invoice.ColNotes"));
+        var infoKeys = new[]
+        {
+            ("ItemClass", "Specs.Class"), ("ItemsGroup", "Specs.ItemsGroup"),
+            ("Brand", "Specs.Brand"), ("Model", "Specs.Model"),
+            ("Color", "Specs.Color"), ("SizeSpec", "Specs.SizeSpec"),
+            ("Grade", "Specs.Grade"), ("Origin", "Specs.Origin"),
+            ("Manufacturer", "Specs.Manufacturer"),
+            ("SpecsSummary", "Specs.Summary"),
+        };
+        for (var i = 0; i < _infoColumns.Count && i < infoKeys.Length; i++)
+            list.Add(new(infoKeys[i].Item1, _infoColumns[i], infoKeys[i].Item2));
+        return list;
+    }
 
     private string ColumnScope()
     {
@@ -2390,8 +2539,11 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
             // for holders of the DOC.FIELDS right (PERM L5).
             if (opt.Key == "Margin" && (!MarginApplies || !HasFieldsPermission()))
                 continue;
-            opt.Column.Visibility = rec.Visible ? Visibility.Visible : Visibility.Collapsed;
-            opt.Column.DisplayIndex = 6 + rec.Order;
+            opt.Column.Visibility = rec.Visible ||
+                DataGridTableBehavior.GetColumnMandatory(opt.Column)
+                ? Visibility.Visible
+                : Visibility.Collapsed;
+            opt.Column.DisplayIndex = (IsTransfer ? 3 : 6) + rec.Order;
             if (rec.Width is > 30 and < 600)
                 opt.Column.Width = rec.Width;
         }
@@ -2408,7 +2560,7 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
             Key = o.Key,
             Header = T(o.HeaderKey),
             Visible = o.Column.Visibility == Visibility.Visible,
-            Locked = false
+            Locked = DataGridTableBehavior.GetColumnMandatory(o.Column)
         });
         var dialog = new ColChsWin(items) { Owner = this };
         if (dialog.ShowDialog() != true)
@@ -2418,8 +2570,10 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
         foreach (var (item, idx) in dialog.Result.Select((item, idx) => (item, idx)))
         {
             var opt = optionals.First(o => o.Key == item.Key);
-            opt.Column.Visibility = item.Visible ? Visibility.Visible : Visibility.Collapsed;
-            opt.Column.DisplayIndex = 6 + idx;
+            opt.Column.Visibility = item.Visible || item.Locked
+                ? Visibility.Visible
+                : Visibility.Collapsed;
+            opt.Column.DisplayIndex = (IsTransfer ? 3 : 6) + idx;
             recs.Add(new WinPref.ColumnRec
             {
                 Key = item.Key,
@@ -2481,6 +2635,19 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
             }
             return;
         }
+
+        // Item information / specification columns read the card.
+        line.ItemClass = item.Class ?? string.Empty;
+        line.ItemsGroup = item.GroupCode ?? string.Empty;
+        line.Brand = item.Brand ?? string.Empty;
+        line.Model = item.Model ?? string.Empty;
+        line.Color = item.Color ?? string.Empty;
+        line.SizeSpec = item.SizeSpec ?? string.Empty;
+        line.Grade = item.Grade ?? string.Empty;
+        line.Origin = item.OriginCountry ?? string.Empty;
+        line.Manufacturer = item.Manufacturer ?? string.Empty;
+        line.SpecsSummary = string.Join(" · ", item.Attributes
+            .Select(a => $"{a.Key}: {a.Value}"));
 
         var currentUnit = line.Unit;
         var currentPrice = ParseDec(line.UnitPriceText, 0);
@@ -3333,13 +3500,31 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
         _doc.GoodsAccountName = string.IsNullOrWhiteSpace(_txtGoodsAccount.Text)
             ? InvDoc.DefaultGoodsAccountName(_doc.Kind)
             : _txtGoodsAccount.Text.Trim();
-        _doc.LinesDiscountAmount = ParseDec(_txtLinesDiscount.Text, 0);
-        _doc.LinesExtraAmount = ParseDec(_txtLinesExtra.Text, 0);
-        _doc.PaidAmount = ParseDec(_txtPaid.Text, 0);
+        _doc.LinesDiscountAmount = IsTransfer ? 0m : ParseDec(_txtLinesDiscount.Text, 0);
+        _doc.LinesExtraAmount = IsTransfer ? 0m : ParseDec(_txtLinesExtra.Text, 0);
+        _doc.PaidAmount = IsTransfer ? 0m : ParseDec(_txtPaid.Text, 0);
+        if (IsTransfer)
+        {
+            // No amounts, no party, no tax on a warehouse transfer,
+            // whatever an older draft may carry.
+            _doc.PartyId = null;
+            _doc.PartyCode = string.Empty;
+            _doc.PartyName = string.Empty;
+            _doc.TaxCode = string.Empty;
+            _doc.DefaultTaxRate = 0m;
+            _doc.PaymentAllocations.Clear();
+        }
         // Blank schedule rows (the trailing next-line row) never persist.
         _doc.Lines = _lines.Where(l => !IsEmptyInvoiceLine(l)).Select(l =>
             {
                 var line = l.ToLine();
+                if (IsTransfer)
+                {
+                    line.UnitPrice = 0m;
+                    line.DiscountPct = 0m;
+                    line.TaxCode = string.Empty;
+                    line.TaxRate = 0m;
+                }
                 if (!taxEnabled)
                 {
                     line.TaxCode = string.Empty;
@@ -4833,6 +5018,28 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
         /// <summary>Audit mark colour key (migration 201).</summary>
         public string? MarkColor { get => _markColor; set { _markColor = value; OnPropertyChanged(); } }
         public string BarcodeText { get => _barcodeText; set { _barcodeText = value ?? string.Empty; OnPropertyChanged(); } }
+        // Item-card information for the optional header columns;
+        // display only, never persisted on the document line.
+        private string _itemClass = string.Empty;
+        private string _itemsGroup = string.Empty;
+        private string _brand = string.Empty;
+        private string _model = string.Empty;
+        private string _color = string.Empty;
+        private string _sizeSpec = string.Empty;
+        private string _grade = string.Empty;
+        private string _origin = string.Empty;
+        private string _manufacturer = string.Empty;
+        private string _specsSummary = string.Empty;
+        public string ItemClass { get => _itemClass; set { _itemClass = value ?? string.Empty; OnPropertyChanged(); } }
+        public string ItemsGroup { get => _itemsGroup; set { _itemsGroup = value ?? string.Empty; OnPropertyChanged(); } }
+        public string Brand { get => _brand; set { _brand = value ?? string.Empty; OnPropertyChanged(); } }
+        public string Model { get => _model; set { _model = value ?? string.Empty; OnPropertyChanged(); } }
+        public string Color { get => _color; set { _color = value ?? string.Empty; OnPropertyChanged(); } }
+        public string SizeSpec { get => _sizeSpec; set { _sizeSpec = value ?? string.Empty; OnPropertyChanged(); } }
+        public string Grade { get => _grade; set { _grade = value ?? string.Empty; OnPropertyChanged(); } }
+        public string Origin { get => _origin; set { _origin = value ?? string.Empty; OnPropertyChanged(); } }
+        public string Manufacturer { get => _manufacturer; set { _manufacturer = value ?? string.Empty; OnPropertyChanged(); } }
+        public string SpecsSummary { get => _specsSummary; set { _specsSummary = value ?? string.Empty; OnPropertyChanged(); } }
         public string UnitFactorText { get => _unitFactorText; set { _unitFactorText = value ?? "1"; OnPropertyChanged(); } }
         // Return workflow state rides along untouched: the grid does not
         // edit it, but dropping it on save reset damaged/quarantine lines
