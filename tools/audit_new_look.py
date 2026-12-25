@@ -138,7 +138,10 @@ def check_tokens_and_mechanisms():
         ('x:Key="HeaderBandBrush"', "HeaderBandBrush token"),
         ('x:Key="ActionBarBrush"', "ActionBarBrush token"),
         ('x:Key="ScheduleFrameBrush"', "ScheduleFrameBrush token"),
-        ('x:Key="TableSelectedBorderBrush"\n        Color="{StaticResource AccentPrimaryColor}"', "slate schedule selection border"),
+        # Man 2026-12-25: selected row is orange/red, uniform,
+        # with no focus/selection border around the cell.
+        ('x:Key="TableSelectedBrush"\n        Color="#F6BE96"', "orange-red schedule selection"),
+        ('x:Key="TableSelectedBorderBrush"\n        Color="#D95D26"', "orange-red selection token"),
         ('x:Key="ShellRibbonBackgroundBrush"\n        Color="{StaticResource Neutral100Color}"', "light shell command bar"),
         ('Native Windows caption only', "native caption rule"),
         ('<Setter Property="WindowStyle" Value="SingleBorderWindow"/>', "native window style"),
