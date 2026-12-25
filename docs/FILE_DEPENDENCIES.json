@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "eca48473b487a99e9126cfa8a63cdc7a8abea53f",
+  "generated_from_commit": "e6c5b497bb1ae0447c151daf1f2473c3d0f406ad",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -175,10 +175,10 @@
     },
     {
       "path": "app/GrdTbB.cs",
-      "bytes": 140509,
-      "lines": 3345,
-      "sha256": "fd29ffdf0839fd80b1f4ab123a947450d5e9578e357bca9812e0875525d32434",
-      "git_blob": "6303c41a771dc6cffc082e3b1741765720051abe",
+      "bytes": 145521,
+      "lines": 3453,
+      "sha256": "52c5183b55121214fe77e2125aefc2c87fd8d0555f13913afdfc2b3bb612553f",
+      "git_blob": "103d0937c4c06e5f6490d53392cfaeebb6c580ab",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Standard Excel-like table behavior used by every DataGrid in the ERP. Provides row selection, a consistent right-click menu, row insertion/deletion, row-height expansion and copy helpers without requiring per-window XAML. Also owns the keyb"
@@ -1025,10 +1025,10 @@
     },
     {
       "path": "app/SvcApp/GridEngine.cs",
-      "bytes": 4530,
-      "lines": 84,
-      "sha256": "b2ef11278765d557e0b45392e24b3094663ce9fcd101820c5abe17864f0efcf1",
-      "git_blob": "cceaf0cdc320cb5e576353aeb4771e2bef22226d",
+      "bytes": 4954,
+      "lines": 92,
+      "sha256": "fc16ae4d5129dd74a0521a56898c5212f86ff4c0e8cbdb15262e909c2b6ecf97",
+      "git_blob": "ac4435f1d233bc665d8cccd647c60c4cd94037c5",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Application-wide policy for editable and read-only data tables. Domain windows own their columns and persistence; this engine owns shared Excel-like interaction, virtualization and visual defaults."
@@ -1805,10 +1805,10 @@
     },
     {
       "path": "app/Views/BaseWin.cs",
-      "bytes": 185864,
-      "lines": 4239,
-      "sha256": "5406038301d158495a08d8c9b7962810db5330f829b92349e45f242c6e018186",
-      "git_blob": "7b37d235796af33beef4df5129b474279dab5ccd",
+      "bytes": 193738,
+      "lines": 4406,
+      "sha256": "815330acd39d1dea9e1504a79936bb39bd272106957987a1d8523ddea4afbe83",
+      "git_blob": "67bad64921ed123e2d981a2bab934b6d31f50052",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Mandatory abstract base class for every secondary window in ShouTech ERP. Enforces the shell contract automatically for all derived windows: 1. Language - re-localizes live when the shell language changes. 2. Flow direction - RTL/LTR derive"
@@ -2515,10 +2515,10 @@
     },
     {
       "path": "app/Views/InvoiceWin.cs",
-      "bytes": 254661,
-      "lines": 5317,
-      "sha256": "347acd636e19d69d166fd06e6beca748d7e0d444f9fbfaa96432b95b49a7a9f5",
-      "git_blob": "9ff2a3d4ebb27434d12a7aa4d93e61ab6001c78d",
+      "bytes": 257191,
+      "lines": 5369,
+      "sha256": "57ae16724a37e3b8d09a3036985442d467a4fd5ae9c39de72f7ba39383e28734",
+      "git_blob": "92a77d5632815246131a8211a2cf84a37ab1c837",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Shared editor for sales, purchase, return, and related commercial documents. Header / footer layout follows Phoenix-style invoice windows: right payment & document fields, middle party/rep/warehouse, left cost centre & accounts, footer tota"
@@ -2615,10 +2615,10 @@
     },
     {
       "path": "app/Views/LookupSuggest.cs",
-      "bytes": 82567,
-      "lines": 1898,
-      "sha256": "967562badb91e44bebb57b16dc73af1b8ade5f00121f2da762f9158ba5b0a8e8",
-      "git_blob": "e2830f4e6eda8513db7df9a5d884af505312044a",
+      "bytes": 85632,
+      "lines": 1958,
+      "sha256": "24c5e2515c25a020471c162238ec5fa78246c43aac6109067ebc53424598420a",
+      "git_blob": "6907518ed58145cb3fc7b1c59dd31d77b4dd9908",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Central F9 dispatch: a designated lookup field registers its contextual-search opener here so BaseWin's window-level F9 (Information) routes to the field's search instead of swallowing the key in the preview tunnel."
@@ -5475,10 +5475,10 @@
     },
     {
       "path": "docs/FILE_DEPENDENCIES.json",
-      "bytes": 927980,
-      "lines": 21275,
-      "sha256": "dc458d46c753d4665dd2b5c159c561e362504ad872b838efb693bbd598098a49",
-      "git_blob": "def9c73be17fac14d86eb62b4f6a9f2be6f32976",
+      "bytes": 928839,
+      "lines": 21291,
+      "sha256": "740ef44338eaba6cce4cf54d16955bd3023692af51d66780c4462e20d97bf84b",
+      "git_blob": "2167d97aaae8320fabf65dc7ec9468d5ede0d896",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -5487,28 +5487,28 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2664,
       "lines": 59,
-      "sha256": "8f5dfd151465f7bdbb87660275ecc98e5f33911e4ade960ad1c0e26ccf3bc207",
-      "git_blob": "1c9ef44e0adaf27e5e87a2df50473d293c5528cc",
+      "sha256": "39843fa0e904bec4611e1635188b8d136637ae02a48691315aa68b3c8739d840",
+      "git_blob": "c2d28e50c9a0c8942cc41c7f5512e8f6fbafcee1",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
     },
     {
       "path": "docs/FILE_INDEX.md",
-      "bytes": 321927,
-      "lines": 1220,
-      "sha256": "7e8b23b7db45494bfa4290c3084446ac8ad9a89889c8f17b92875858c743d1a2",
-      "git_blob": "993de77f484515a3874a7c91a89f2b1fe25bec42",
+      "bytes": 322342,
+      "lines": 1221,
+      "sha256": "80f3cb7729e759c556c6a4c00ad53858fd2cce158f00fa81e4ecfabc9ea9f77a",
+      "git_blob": "eda3267faa5a87644ea251b51cc338829164721a",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
     },
     {
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
-      "bytes": 476171,
-      "lines": 15385,
-      "sha256": "aa0f988ec3b4d9620ed75acf99744865d9ef0e9659618f4f6a6228c2d5852d08",
-      "git_blob": "c0c6bc55eb99794706edae98d23f4e1ee526a0a2",
+      "bytes": 476301,
+      "lines": 15389,
+      "sha256": "fd0448517650f30d8f5ed9397411886a2466aeb67814f19f2c1dc87d286a6b70",
+      "git_blob": "9abfb5ba8ed64cde8ce8b269783134e9fcf55fca",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -5582,6 +5582,16 @@
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: General Ledger Rebuild — Research and Comparison (2026-12-25)"
+    },
+    {
+      "path": "docs/GRID_AUDIT_2026-12-25.md",
+      "bytes": 3810,
+      "lines": 76,
+      "sha256": "1b7cf4667ae61859b88fb231c1929670238d636f0dcaa1713c031170a806cd6f",
+      "git_blob": "2b80f2a234cdd9b5f9896d9e51c9b636b4b1a6ad",
+      "role": "Engineering or product documentation",
+      "area": "Architecture, engineering, product and user documentation",
+      "description": "Documentation: Whole-program grid audit — 2026-12-25"
     },
     {
       "path": "docs/GRID_PROGRAM.md",
@@ -9924,6 +9934,16 @@
       "description": "Defect B regression coverage: the STEI package engine behind DatWin export/import (Services/Backup.cs SteiSvc) must round-trip a real company database losslessly. These tests run the REAL services against real migrated SQLite databases and "
     },
     {
+      "path": "tests/Kern.Tests/StkIoT.cs",
+      "bytes": 4038,
+      "lines": 93,
+      "sha256": "a9259e60b6f1cf57ce2ac045ec68ad8987eae2293d97e299cb6a78ceeccc14b2",
+      "git_blob": "5da0e8153f6d523db2945e6e5e51d001a93785b8",
+      "role": "C# source; inspect declarations and callers for semantic impact",
+      "area": "Automated regression, contract and integration tests",
+      "description": "Stock entry / exit + whole-program tables (Man 2026-12-25): إدخال وإخراج مواد are service invoices without a journal voucher and without the commercial header fields, and the table defects he kept meeting window after window — table beginni"
+    },
+    {
       "path": "tests/Kern.Tests/StlColT.cs",
       "bytes": 10479,
       "lines": 261,
@@ -12600,6 +12620,7 @@
       "tests/Kern.Tests/MtPstT.cs",
       "tests/Kern.Tests/MWinResT.cs",
       "tests/Kern.Tests/NameLblT.cs",
+      "tests/Kern.Tests/OpnWinT.cs",
       "tests/Kern.Tests/OpsSvT.cs",
       "tests/Kern.Tests/OptCustT.cs",
       "tests/Kern.Tests/OrdChT.cs",
@@ -13715,6 +13736,7 @@
       "tests/Kern.Tests/MtPstT.cs",
       "tests/Kern.Tests/MWinResT.cs",
       "tests/Kern.Tests/NameLblT.cs",
+      "tests/Kern.Tests/OpnWinT.cs",
       "tests/Kern.Tests/OpsSvT.cs",
       "tests/Kern.Tests/OptCustT.cs",
       "tests/Kern.Tests/OrdChT.cs",
@@ -20393,6 +20415,10 @@
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "tests/Kern.Tests/NameLblT.cs": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md"
+    ],
+    "tests/Kern.Tests/OpnWinT.cs": [
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md"
     ],
