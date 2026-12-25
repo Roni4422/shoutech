@@ -301,7 +301,7 @@ public abstract class RptBase : BaseWin
         _root.Margin = new Thickness(8);
         _root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto }); // title and actions
         _root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto }); // filters
-        _root.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) }); // grid
+        _root.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star), MinHeight = 120 }); // grid
         _root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto }); // totals
         _root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto }); // status
         _root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto }); // actions (bottom, layout rule)
@@ -316,7 +316,17 @@ public abstract class RptBase : BaseWin
         _filterHost.BorderThickness = new Thickness(1);
         _filterHost.SetResourceReference(Border.BackgroundProperty, "SurfaceBrush");
         _filterHost.SetResourceReference(Border.BorderBrushProperty, "BorderBrush");
-        _filterHost.Child = _filterBar;
+        // Filters scroll vertically inside a capped host instead
+        // of pushing the grid/actions off a shrunken window
+        // (Man 2026-12-25: fields must respond to resize, never
+        // disappear when the window shrinks greatly).
+        _filterHost.Child = new ScrollViewer
+        {
+            Content = _filterBar,
+            VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
+            HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled,
+            MaxHeight = 190
+        };
         // WrapPanel: at the <=50% first-open width the bottom commands
         // must wrap, never slide off-screen (owner defect class).
         var toolbar = new WrapPanel

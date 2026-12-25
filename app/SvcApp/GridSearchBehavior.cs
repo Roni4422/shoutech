@@ -550,7 +550,9 @@ internal sealed class GridSearchBehavior
             ? (delta < 0 ? _matches.Count - 1 : 0)
             : (_matchIndex + delta + _matches.Count) % _matches.Count;
         var item = _matches[_matchIndex];
-        _grid.SelectedItem = item;
+        // SelectionUnit.Cell grids throw on SelectedItem; select
+        // the cell instead (Analysis SYS-0002 cascade).
+        DataGridTableBehavior.SelectItem(_grid, item);
         _grid.ScrollIntoView(item);
         // Row color must survive focus staying in the search box:
         // paint the matched row explicitly (the selected-row style
