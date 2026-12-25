@@ -1195,7 +1195,10 @@
       "PriceBasis": "Base de prix",
       "PriceFrom": "Prix de",
       "PriceTo": "Prix à",
-      "PageSize": "Lignes"
+      "PageSize": "Lignes",
+      "SearchText": "Recherche",
+      "StagnantDays": "Stagnant (jours)",
+      "Returns": "Retours"
     },
     "CustomerAging": "Balance âgée clients",
     "SupplierAging": "Balance âgée fournisseurs",
@@ -1329,6 +1332,13 @@
       "MostSoldValue": "Plus vendus (valeur)",
       "LeastSold": "Moins vendus",
       "Stagnant": "Stagnant"
+    },
+    "Section": {
+      "Main": "Principal",
+      "Period": "Période",
+      "Values": "Valeurs",
+      "Sources": "Sources",
+      "Search": "Recherche"
     }
   },
   "Tools": {

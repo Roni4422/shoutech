@@ -1196,7 +1196,10 @@
       "PriceBasis": "أساس السعر",
       "PriceFrom": "السعر من",
       "PriceTo": "السعر إلى",
-      "PageSize": "عدد الصفوف"
+      "PageSize": "عدد الصفوف",
+      "SearchText": "بحث",
+      "StagnantDays": "راكد منذ (يوم)",
+      "Returns": "المرتجعات"
     },
     "CustomerAging": "أعمار ديون العملاء",
     "SupplierAging": "أعمار ديون الموردين",
@@ -1330,6 +1333,13 @@
       "MostSoldValue": "الأكثر مبيعاً (قيمة)",
       "LeastSold": "الأقل مبيعاً",
       "Stagnant": "راكد"
+    },
+    "Section": {
+      "Main": "الأساسي",
+      "Period": "الفترة",
+      "Values": "القيم",
+      "Sources": "المصادر",
+      "Search": "بحث"
     }
   },
   "Tools": {

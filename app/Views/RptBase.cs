@@ -179,13 +179,15 @@ public abstract class RptBase : BaseWin
     /// Refresh then re-queries the current request only.</summary>
     protected virtual bool LoadOnOpen => true;
 
-    /// <summary>Al-Ameen pattern (Man 2026-12-24): requesting a
-    /// report first opens its options window with many options;
-    /// OK runs the report per those options, Cancel closes the
-    /// request. Central for every RptBase report; the Options
-    /// button reopens it. Search windows (LoadOnOpen=false) and
-    /// preset drill-throughs may opt out.</summary>
-    protected virtual bool ShowOptionsOnOpen => true;
+    /// <summary>Chosen pattern (Man 2026-12-25, research in
+    /// docs/REPORT_OPTIONS_RESEARCH_2026-12-25.md): the report
+    /// opens DIRECTLY with its rich filters merged into the top
+    /// section (Odoo/ERPNext top filters), grouped in side-by-side
+    /// sections by purpose (Al-Ameen condition richness, Phenix
+    /// tabs) — no first options window on request. The Options
+    /// button still opens the same fields in a vertical advanced
+    /// dialog. A report may opt back into options-first.</summary>
+    protected virtual bool ShowOptionsOnOpen => false;
 
     /// <summary>Whether Enter/F9 in a item filter opens the
     /// item picker window. Search windows whose table IS
@@ -662,25 +664,33 @@ public abstract class RptBase : BaseWin
 
     private void BuildFilters()
     {
-        _filterHost.Visibility = _def!.Filters.Count == 0
+        var filters = EffectiveFilters();
+        _filterHost.Visibility = filters.Count == 0
             ? Visibility.Collapsed
             : Visibility.Visible;
         _filterBar.Children.Clear();
         _filterControls.Clear();
 
-        // Phenix filter tabs (owner 2026-12-18, Item Movement):
-        // when filters carry TabTextKey, they group into small tabs
-        // above the fields — each tab its own filters/search fields
-        // and date from-to — instead of one long flat bar. Reports
-        // without tab keys keep the exact flat 3-pair scheme.
-        if (_def.Filters.Any(f => f.TabTextKey != null))
+        // Sections side by side (Man 2026-12-25): rich filters
+        // group by purpose — main / period / values / sources /
+        // search — as small tabs in the top section, Phenix-style.
+        // A report's own TabTextKey grouping wins; small filter
+        // sets stay one flat 3-pair bar.
+        if (filters.Any(f => f.TabTextKey != null) || filters.Count > 6)
         {
             var tabs = new TabControl();
             tabs.SetResourceReference(StyleProperty, "VisuTabControlStyle");
-            foreach (var group in _def.Filters.GroupBy(f => f.TabTextKey ?? string.Empty))
+            var groups = filters.Any(f => f.TabTextKey != null)
+                ? filters.GroupBy(f => f.TabTextKey ?? string.Empty)
+                    .Select(g => (Key: g.Key, Items: g.ToList()))
+                : SectionOrder
+                    .Select(section => (Key: section,
+                        Items: filters.Where(f => SectionOf(f) == section).ToList()))
+                    .Where(g => g.Items.Count > 0);
+            foreach (var group in groups)
             {
                 var bar = CreateFormGrid(3);
-                AddFilterFields(bar, group.ToList());
+                AddFilterFields(bar, group.Items);
                 tabs.Items.Add(new TabItem
                 {
                     Header = group.Key.Length == 0 ? T("Reports.Filter.All") : T(group.Key),
@@ -692,12 +702,260 @@ public abstract class RptBase : BaseWin
         }
 
         _filterHost.Child = _filterBar;
-        AddFilterFields(_filterBar, _def.Filters.ToList());
+        AddFilterFields(_filterBar, filters.ToList());
     }
 
-    // Owner 2026-12-25: from-date and to-date always stacked
+    private static readonly string[] SectionOrder =
+    {
+        "Reports.Section.Main", "Reports.Section.Period",
+        "Reports.Section.Values", "Reports.Section.Sources",
+        "Reports.Section.Search"
+    };
+
+    private static string SectionOf(RptFlt flt)
+    {
+        if (flt.Kind == RptFltKind.Check)
+            return "Reports.Section.Sources";
+        if (flt.Kind is RptFltKind.DateFrom or RptFltKind.DateTo)
+            return "Reports.Section.Period";
+        if (flt.Kind is RptFltKind.Item or RptFltKind.Warehouse or
+            RptFltKind.ItemClass or RptFltKind.ItemGroup or
+            RptFltKind.Customer or RptFltKind.Supplier or
+            RptFltKind.Rep or RptFltKind.CostCenter or
+            RptFltKind.Currency or RptFltKind.Unit)
+            return "Reports.Section.Main";
+        if (flt.Kind is RptFltKind.Number or RptFltKind.Choice)
+            return "Reports.Section.Values";
+        return "Reports.Section.Search";
+    }
+
+    /// <summary>The report's own purpose filters plus the rich
+    /// common set its columns support (Man 2026-12-25: pre-report
+    /// filters were very poor; each report by name needs search
+    /// over its related data — item/unit/price/movement/
+    /// stagnation and source checkboxes purchases/sales/returns/
+    /// stock in/out). Common filters apply centrally to the
+    /// loaded rows (ApplyCommonFilters), so every value has a
+    /// real effect and totals are recomputed.</summary>
+    private IReadOnlyList<RptFlt> EffectiveFilters()
+    {
+        var filters = new List<RptFlt>(_def!.Filters);
+        var keys = new HashSet<string>(
+            filters.Select(f => f.Key), StringComparer.Ordinal);
+        var columns = new HashSet<string>(
+            _def.Columns.Select(c => c.Key), StringComparer.Ordinal);
+        void Add(RptFlt flt)
+        {
+            if (keys.Add(flt.Key))
+                filters.Add(flt);
+        }
+        Add(new RptFlt
+        {
+            Key = "CmnSearch", LabelTextKey = "Reports.Filter.SearchText",
+            Kind = RptFltKind.Text
+        });
+        if (columns.Contains("Unit"))
+            Add(new RptFlt
+            {
+                Key = "CmnUnit", LabelTextKey = "Reports.Col.Unit",
+                Kind = RptFltKind.Text
+            });
+        if (columns.Overlaps(new[] { "SalePrice", "UnitPrice", "Price", "AvgCost" }) &&
+            !keys.Contains("PriceFrom"))
+        {
+            Add(new RptFlt
+            {
+                Key = "CmnPriceFrom", LabelTextKey = "Reports.Filter.PriceFrom",
+                Kind = RptFltKind.Number
+            });
+            Add(new RptFlt
+            {
+                Key = "CmnPriceTo", LabelTextKey = "Reports.Filter.PriceTo",
+                Kind = RptFltKind.Number
+            });
+        }
+        if (columns.Overlaps(new[] { "Qty", "OnHand" }) &&
+            !keys.Contains("QtyFrom"))
+        {
+            Add(new RptFlt
+            {
+                Key = "CmnQtyFrom", LabelTextKey = "Reports.Filter.QtyFrom",
+                Kind = RptFltKind.Number
+            });
+            Add(new RptFlt
+            {
+                Key = "CmnQtyTo", LabelTextKey = "Reports.Filter.QtyTo",
+                Kind = RptFltKind.Number
+            });
+        }
+        if (columns.Contains("LastMovement"))
+            Add(new RptFlt
+            {
+                Key = "CmnStagnantDays",
+                LabelTextKey = "Reports.Filter.StagnantDays",
+                Kind = RptFltKind.Number
+            });
+        if (columns.Overlaps(new[] { "MoveType", "DocType", "Source" }) &&
+            !keys.Any(k => k.StartsWith("Op", StringComparison.Ordinal)))
+        {
+            foreach (var (key, label) in new[]
+            {
+                ("CmnSrcPurchases", "Inventory.MoveType.Purchase"),
+                ("CmnSrcSales", "Inventory.MoveType.Sale"),
+                ("CmnSrcReturns", "Reports.Filter.Returns"),
+                ("CmnSrcStockIn", "Inventory.MoveType.StockIn"),
+                ("CmnSrcStockOut", "Inventory.MoveType.StockOut")
+            })
+                Add(new RptFlt
+                {
+                    Key = key, LabelTextKey = label,
+                    Kind = RptFltKind.Check, DefaultValue = true
+                });
+        }
+        return filters;
+    }
+
+    /// <summary>Applies the common rich filters to loaded rows:
+    /// multi-part search (any order, Arabic digits normalized),
+    /// unit, price/quantity ranges, stagnation days, and source
+    /// checkboxes. Totals recompute over the kept rows.</summary>
+    private RptData ApplyCommonFilters(RptData data, RptFltValues filters)
+    {
+        var search = NormalizeSearch(filters.GetString("CmnSearch"));
+        var tokens = search.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        var unit = filters.GetString("CmnUnit")?.Trim();
+        var priceFrom = ParseCommonDec(filters.GetString("CmnPriceFrom"));
+        var priceTo = ParseCommonDec(filters.GetString("CmnPriceTo"));
+        var qtyFrom = ParseCommonDec(filters.GetString("CmnQtyFrom"));
+        var qtyTo = ParseCommonDec(filters.GetString("CmnQtyTo"));
+        var stagnant = ParseCommonDec(filters.GetString("CmnStagnantDays"));
+        var sources = new[] { "Purchases", "Sales", "Returns", "StockIn", "StockOut" }
+            .Where(name => filters.GetString("CmnSrc" + name) is not null)
+            .ToDictionary(name => name,
+                name => filters.GetString("CmnSrc" + name) == "1",
+                StringComparer.Ordinal);
+        if (tokens.Length == 0 && string.IsNullOrEmpty(unit) &&
+            priceFrom is null && priceTo is null && qtyFrom is null &&
+            qtyTo is null && stagnant is null &&
+            (sources.Count == 0 || sources.Values.All(v => v)))
+            return data;
+
+        decimal? CellDec(IReadOnlyDictionary<string, object?> row,
+            params string[] names)
+        {
+            foreach (var name in names)
+                if (row.TryGetValue(name, out var value) && value is not null &&
+                    decimal.TryParse(Convert.ToString(value,
+                        CultureInfo.InvariantCulture),
+                        NumberStyles.Number, CultureInfo.InvariantCulture,
+                        out var parsed))
+                    return parsed;
+            return null;
+        }
+        bool InRange(decimal? value, decimal? from, decimal? to)
+            => (from is null || (value is not null && value >= from)) &&
+               (to is null || (value is not null && value <= to));
+
+        var rows = data.Rows.Where(row =>
+        {
+            if (tokens.Length > 0)
+            {
+                var text = NormalizeSearch(string.Join(" ",
+                    row.Values.Select(v => Convert.ToString(v,
+                        CultureInfo.InvariantCulture))));
+                if (!tokens.All(text.Contains))
+                    return false;
+            }
+            if (!string.IsNullOrEmpty(unit) &&
+                !(row.GetValueOrDefault("Unit")?.ToString() ?? string.Empty)
+                    .Contains(unit, StringComparison.OrdinalIgnoreCase))
+                return false;
+            if (!InRange(CellDec(row, "SalePrice", "UnitPrice", "Price", "AvgCost"),
+                    priceFrom, priceTo))
+                return false;
+            if (!InRange(CellDec(row, "Qty", "OnHand"), qtyFrom, qtyTo))
+                return false;
+            if (stagnant is not null)
+            {
+                var last = row.GetValueOrDefault("LastMovement");
+                if (last is DateTime moved &&
+                    moved.Date > DateTime.Today.AddDays(-(double)stagnant.Value))
+                    return false;
+            }
+            if (sources.Count > 0 && !sources.Values.All(v => v))
+            {
+                var kind = ClassifySource(row);
+                if (kind is not null && !sources.GetValueOrDefault(kind, true))
+                    return false;
+            }
+            return true;
+        }).ToList();
+
+        IReadOnlyDictionary<string, object?>? totals = data.Totals;
+        if (totals is not null)
+        {
+            var recomputed = new Dictionary<string, object?>(StringComparer.Ordinal);
+            foreach (var (key, value) in totals)
+            {
+                var column = data.Columns.FirstOrDefault(c => c.Key == key);
+                recomputed[key] = column is not null &&
+                    RptRend.IsNumeric(column.Type)
+                    ? rows.Sum(row => CellDec(row, key) ?? 0m)
+                    : value;
+            }
+            totals = recomputed;
+        }
+        return new RptData
+        {
+            Columns = data.Columns, Rows = rows,
+            Totals = totals, StatusNote = data.StatusNote
+        };
+    }
+
+    private static string? ClassifySource(
+        IReadOnlyDictionary<string, object?> row)
+    {
+        var text = string.Join(" ", new[] { "MoveTypeCode", "MoveType", "DocType", "Source" }
+            .Select(name => row.GetValueOrDefault(name)?.ToString()))
+            .ToUpperInvariant();
+        if (text.Contains("SRT") || text.Contains("PRT") ||
+            text.Contains("RETURN") || text.Contains("مرتجع"))
+            return "Returns";
+        if (text.Contains("PUR") || text.Contains("شراء"))
+            return "Purchases";
+        if (text.Contains("SAL") || text.Contains("POS") ||
+            text.Contains("بيع"))
+            return "Sales";
+        if (text.Contains("ENT") || text.Contains("إدخال") ||
+            text.Contains("STOCKIN") || text.Contains("STOCK IN"))
+            return "StockIn";
+        if (text.Contains("EXT") || text.Contains("إخراج") ||
+            text.Contains("STOCKOUT") || text.Contains("STOCK OUT"))
+            return "StockOut";
+        return null;
+    }
+
+    private static string NormalizeSearch(string? text)
+    {
+        if (string.IsNullOrWhiteSpace(text))
+            return string.Empty;
+        var chars = text.Trim().ToLowerInvariant().Select(c => c switch
+        {
+            >= '٠' and <= '٩' => (char)('0' + (c - '٠')),
+            >= '۰' and <= '۹' => (char)('0' + (c - '۰')),
+            _ => c
+        });
+        return new string(chars.ToArray());
+    }
+
+    private static decimal? ParseCommonDec(string? value)
+        => decimal.TryParse(NormalizeSearch(value),
+            NumberStyles.Number, CultureInfo.InvariantCulture, out var parsed)
+            ? parsed : null;
+
+    // From/to pairs (dates, quantity, price) always stacked
     // under each other in the same pair column, never split
-    // across sections/rows; other fields fill the free slots.
+    // across sections/rows (Man 2026-12-25).
     private void AddFilterFields(Grid bar, List<RptFlt> filters)
     {
         var occupied = new HashSet<(int Row, int Pair)>();
@@ -1040,11 +1298,15 @@ public abstract class RptBase : BaseWin
                 // built for the 1040-wide report window: at 760 the
                 // labels and fields were squeezed/clipped (Man
                 // 2026-12-25). Size to the grid, capped to screen.
-                Width = Math.Min(980,
+                // Vertical, taller than wide (Man 2026-12-25),
+                // sections side by side as tabs inside.
+                Width = Math.Min(820,
                     Math.Max(680, SystemParameters.WorkArea.Width - 32)),
                 MinWidth = 680,
-                SizeToContent = SizeToContent.Height,
-                MaxHeight = 720,
+                Height = Math.Min(920,
+                    Math.Max(560, SystemParameters.WorkArea.Height - 32)),
+                MaxHeight = Math.Min(920,
+                    Math.Max(560, SystemParameters.WorkArea.Height - 32)),
                 WindowStartupLocation = WindowStartupLocation.CenterOwner,
                 FlowDirection = FlowDirection,
                 Content = new ScrollViewer
@@ -1159,9 +1421,11 @@ public abstract class RptBase : BaseWin
             // appear on Refresh. Off-thread windows run the whole
             // query+map on a worker so the UI never blocks.
             var filters = CollectFilters();
-            _data = LoadOffUiThread
-                ? await Task.Run(() => LoadDataAsync(filters, cts.Token), cts.Token)
-                : await LoadDataAsync(filters, cts.Token);
+            _data = ApplyCommonFilters(
+                LoadOffUiThread
+                    ? await Task.Run(() => LoadDataAsync(filters, cts.Token), cts.Token)
+                    : await LoadDataAsync(filters, cts.Token),
+                filters);
             if (seq != _refreshSeq)
                 return; // superseded while loading
             ApplyColumnLayout();

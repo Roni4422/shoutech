@@ -107,14 +107,25 @@ public sealed class FamT
     }
 
     [Fact]
-    public void ReportRequestOpensOptionsDialogFirst()
+    public void ReportOpensDirectlyWithRichTopFilters()
     {
+        // Man 2026-12-25: no first options window; rich filters
+        // merged into the top section in purpose sections, the
+        // Options button opens a vertical advanced dialog.
         var root = FindRepoRoot();
         var rpt = File.ReadAllText(Path.Combine(root, "app", "Views", "RptBase.cs"));
-        Assert.Contains("ShowReportOptionsAsync(firstRequest: true)", rpt);
+        Assert.Contains("ShowOptionsOnOpen => false", rpt);
+        Assert.Contains("EffectiveFilters()", rpt);
+        Assert.Contains("ApplyCommonFilters(", rpt);
+        Assert.Contains("CmnSrcPurchases", rpt);
+        Assert.Contains("CmnSrcStockOut", rpt);
+        Assert.Contains("CmnStagnantDays", rpt);
+        Assert.Contains("Reports.Section.Sources", rpt);
+        Assert.Contains("Math.Min(920", rpt);
         Assert.Contains("Reports.ShowTotals", rpt);
-        Assert.Contains("Reports.PreviewAfter", rpt);
         Assert.Contains("_options.Tag = \"Reports.Options\"", rpt);
+        Assert.True(File.Exists(Path.Combine(root, "docs",
+            "REPORT_OPTIONS_RESEARCH_2026-12-25.md")));
     }
 
     [Fact]
@@ -127,7 +138,7 @@ public sealed class FamT
         var rpt = File.ReadAllText(Path.Combine(root, "app", "Views", "RptBase.cs"));
         // From/to pairs stay on one row; dialog sized to the grid.
         Assert.Contains("IsRangeStart(filters[i], filters[i + 1])", rpt);
-        Assert.Contains("Math.Min(980", rpt);
+        Assert.Contains("Math.Min(820", rpt);
         Assert.DoesNotContain("Width = 760", rpt);
         // Editable combo text must not cover the drop-down toggle.
         var theme = File.ReadAllText(Path.Combine(root, "app", "Themes", "VisuId.xaml"));

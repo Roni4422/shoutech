@@ -1854,7 +1854,10 @@
       "PriceBasis": "Price Basis",
       "PriceFrom": "Price From",
       "PriceTo": "Price To",
-      "PageSize": "Rows"
+      "PageSize": "Rows",
+      "SearchText": "Search",
+      "StagnantDays": "Stagnant (days)",
+      "Returns": "Returns"
     },
     "CustomerAging": "Customer aging",
     "SupplierAging": "Supplier aging",
@@ -1988,6 +1991,13 @@
       "MostSoldValue": "Most Sold (Value)",
       "LeastSold": "Least Sold",
       "Stagnant": "Stagnant"
+    },
+    "Section": {
+      "Main": "Main",
+      "Period": "Period",
+      "Values": "Values",
+      "Sources": "Sources",
+      "Search": "Search"
     }
   },
   "RestoreCompany": {

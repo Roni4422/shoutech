@@ -1195,7 +1195,10 @@
       "PriceBasis": "Fiyat esası",
       "PriceFrom": "Fiyat (en az)",
       "PriceTo": "Fiyat (en çok)",
-      "PageSize": "Satır sayısı"
+      "PageSize": "Satır sayısı",
+      "SearchText": "Arama",
+      "StagnantDays": "Durgun (gün)",
+      "Returns": "İadeler"
     },
     "CustomerAging": "Müşteri yaşlandırma",
     "SupplierAging": "Tedarikçi yaşlandırma",
@@ -1329,6 +1332,13 @@
       "MostSoldValue": "En çok satan (değer)",
       "LeastSold": "En az satan",
       "Stagnant": "Durgun"
+    },
+    "Section": {
+      "Main": "Ana",
+      "Period": "Dönem",
+      "Values": "Değerler",
+      "Sources": "Kaynaklar",
+      "Search": "Arama"
     }
   },
   "Tools": {
