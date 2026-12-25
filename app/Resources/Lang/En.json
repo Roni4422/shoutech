@@ -3265,7 +3265,7 @@
     "EInvoiceRejected": "rejected",
     "EInvoiceFailed": "failed",
     "EInvoiceGenerated": "generated",
-    "CreditRequiresParty": "Select a customer before saving a credit sales invoice.",
+    "CreditRequiresParty": "Enter the account name before saving a credit invoice.",
     "EInvoiceSubmitted": "submission in flight / outcome unknown",
     "PriceCost": "Cost price",
     "PriceWork": "Work price",

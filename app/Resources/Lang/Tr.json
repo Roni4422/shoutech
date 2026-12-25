@@ -3275,7 +3275,7 @@
     "ApplyPriceScope": "Bu fiyat tüm fatura satırlarına uygulansın mı? Yalnızca seçili satıra uygulamak için Hayır'ı seçin.",
     "PriceApplied": "Fiyat {0} satıra uygulandı; {1} satır için eşleşen fiyat bulunamadı.",
     "PriceSale": "Satış fiyatı",
-    "CreditRequiresParty": "Kredili satış faturasını kaydetmeden önce bir müşteri seçin.",
+    "CreditRequiresParty": "Kredili faturayı kaydetmeden önce hesap adını girin.",
     "EInvoiceSubmitted": "gönderim sürüyor / sonuç bilinmiyor",
     "PriceCost": "Maliyet fiyatı",
     "PriceWork": "Çalışma fiyatı",

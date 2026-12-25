@@ -55,4 +55,57 @@ public sealed class InvHdrT
             "AddHeaderCell(grid, 0, 4, Tf(\"Invoice.AutoNumber\", \"Auto No.\"), BuildDocNoField())",
             header);
     }
+
+    /// <summary>
+    /// Man 2026-12-25: cash defaults the party account to the
+    /// cash box and the goods account to sales/purchases;
+    /// credit requires the party name and the party account is
+    /// that party's own account; returns follow the same
+    /// situation. Stock entry/exit have no cash/credit field
+    /// and no other commercial fields — warehouse and date.
+    /// </summary>
+    [Fact]
+    public void CashCreditDefaults_AndStockDocHeader()
+    {
+        var dir = new DirectoryInfo(AppContext.BaseDirectory);
+        while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "ShouTech.ERP.csproj")))
+            dir = dir.Parent;
+        Assert.NotNull(dir);
+        string Read(params string[] parts) => File.ReadAllText(
+            Path.Combine(new[] { dir!.FullName }.Concat(parts).ToArray()))
+            .Replace("\r\n", "\n");
+
+        var doc = Read("app", "InvDoc.cs");
+        Assert.Contains("InvDocKind.SalesInvoice => \"Sales Account\"", doc);
+        Assert.Contains("InvDocKind.SalesReturn => \"Sales Account\"", doc);
+        Assert.Contains("InvDocKind.PurchaseInvoice => \"Purchases Account\"", doc);
+        Assert.Contains("InvDocKind.PurchaseReturn => \"Purchases Account\"", doc);
+        Assert.DoesNotContain("Sales Returns Account", doc);
+        Assert.DoesNotContain("Purchase Returns Account", doc);
+
+        var win = Read("app", "Views", "InvoiceWin.cs");
+        // Cash: party account is the cash box by default.
+        Assert.Contains("_txtPartyAccount.Text = InvDoc.DefaultCashAccountName();", win);
+        // Credit: party account follows the entered party name.
+        Assert.Contains("_txtPartyAccount.Text = name;", win);
+        // Credit requires the party on all four commercial kinds.
+        Assert.Contains(
+            "InvDocKind.SalesInvoice or InvDocKind.SalesReturn\n                or InvDocKind.PurchaseInvoice or InvDocKind.PurchaseReturn",
+            win);
+
+        // Stock entry/exit header: warehouse + date + number only.
+        var start = win.IndexOf("private DockPanel BuildStockDocHeaderPanel()", StringComparison.Ordinal);
+        var end = win.IndexOf("private DockPanel BuildOpeningHeaderPanel()", StringComparison.Ordinal);
+        Assert.True(start >= 0 && end > start);
+        var stock = win[start..end];
+        Assert.Contains("Invoice.Warehouse", stock);
+        Assert.Contains("Invoice.Date", stock);
+        Assert.DoesNotContain("_cmbPayment", stock);
+        Assert.DoesNotContain("_txtParty", stock);
+        Assert.DoesNotContain("_txtReference", stock);
+        Assert.DoesNotContain("_txtBranch", stock);
+        Assert.DoesNotContain("_txtNotes", stock);
+        Assert.DoesNotContain("_txtCurrency", stock);
+        Assert.DoesNotContain("_txtGoodsAccount", stock);
+    }
 }

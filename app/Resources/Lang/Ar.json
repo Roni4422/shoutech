@@ -3405,7 +3405,7 @@
     "EInvoiceRejected": "مرفوضة",
     "EInvoiceFailed": "فشلت",
     "EInvoiceGenerated": "تم إنشاؤها",
-    "CreditRequiresParty": "يجب تحديد عميل قبل حفظ فاتورة المبيعات الآجلة.",
+    "CreditRequiresParty": "يجب إدخال اسم الحساب قبل حفظ الفاتورة الآجلة.",
     "EInvoiceSubmitted": "الإرسال جارٍ / النتيجة غير معروفة",
     "PriceCost": "سعر التكلفة",
     "PriceWork": "سعر العمل",

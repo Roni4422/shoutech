@@ -511,12 +511,16 @@ public sealed class InvDoc
     /// Default goods / stock account caption by document kind
     /// (purchases account, purchase returns, sales, ...).
     /// </summary>
+    // Man 2026-12-25: the goods account stays the sales account
+    // on sales and sales-return invoices, and the purchases
+    // account on purchase and purchase-return invoices — the
+    // return follows the same situation as its invoice.
     public static string DefaultGoodsAccountName(InvDocKind kind) => kind switch
     {
         InvDocKind.PurchaseInvoice => "Purchases Account",
-        InvDocKind.PurchaseReturn => "Purchase Returns Account",
+        InvDocKind.PurchaseReturn => "Purchases Account",
         InvDocKind.SalesInvoice => "Sales Account",
-        InvDocKind.SalesReturn => "Sales Returns Account",
+        InvDocKind.SalesReturn => "Sales Account",
         InvDocKind.PosSale => "POS Sales Account",
         InvDocKind.Quotation => "Sales Account",
         InvDocKind.StockIn => "Inventory Account",

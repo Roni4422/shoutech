@@ -919,11 +919,17 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
         }
     }
 
+    // Man 2026-12-25: cash defaults the party account to the
+    // cash box and the goods account to sales/purchases; credit
+    // requires the party name (customer or supplier) and the
+    // party account is that party's own account, never the cash
+    // box. The same situation holds for both returns.
     private bool EnsureCreditCustomer()
     {
         var creditApplies = _doc.PaymentMethod == InvPaymentMethod.Credit ||
             InvPayAllocMath.Credit(_doc.PaymentAllocations) > 0m;
-        if (_doc.Kind is not (InvDocKind.SalesInvoice or InvDocKind.SalesReturn) || !creditApplies)
+        if (_doc.Kind is not (InvDocKind.SalesInvoice or InvDocKind.SalesReturn
+                or InvDocKind.PurchaseInvoice or InvDocKind.PurchaseReturn) || !creditApplies)
             return true;
 
         if (_doc.PartyId is long partyId && partyId > 0 &&
@@ -1385,30 +1391,19 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
     }
 
     /// <summary>Stock entry / exit header (Man 2026-12-25):
-    /// only what a service invoice moving items into or out of
-    /// one warehouse needs, proportional and calm — warehouse
-    /// wide beside date and document number, reference and
-    /// branch below, statement full width. No payment, party,
-    /// currency, tax or account fields: there are no amounts
-    /// and no journal voucher.</summary>
+    /// no cash/credit first field and none of the other
+    /// commercial fields — the warehouse field is necessary
+    /// and the date, beside the document number. Nothing
+    /// else: there are no amounts and no journal voucher.</summary>
     private DockPanel BuildStockDocHeaderPanel()
     {
         var grid = CreateFormGrid(1.5, 1.0, 1.0);
-        for (var i = 0; i < 3; i++)
-            grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+        grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
 
         AddHeaderCell(grid, 0, 0, Tf("Invoice.Warehouse", "Warehouse"),
             LookupField(_txtWarehouse, () => ResolveLookupField(_txtWarehouse, CardStore.LoadWarehouseLookup(), useCode: false, fromSearch: true)));
         AddHeaderCell(grid, 0, 2, Tf("Invoice.Date", "Date"), _dtDate);
         AddHeaderCell(grid, 0, 4, Tf("Invoice.AutoNumber", "Auto No."), BuildDocNoField());
-
-        AddHeaderCell(grid, 1, 0, Tf("Invoice.Reference", "Reference"), _txtReference);
-        AddHeaderCell(grid, 1, 2, Tf("Invoice.Branch", "Branch"), _txtBranch);
-
-        _txtNotes.Height = VisuId.MultilineFieldHeight;
-        _txtNotes.AcceptsReturn = true;
-        _txtNotes.VerticalScrollBarVisibility = ScrollBarVisibility.Auto;
-        AddHeaderCell(grid, 2, 0, Tf("Invoice.Statement", "Statement"), _txtNotes, fieldSpan: 5);
 
         var panel = new DockPanel { LastChildFill = true };
         panel.Children.Add(grid);
