@@ -46,6 +46,7 @@ public sealed class GlossaryWin : BaseWin
         public string Definition { get; set; } = string.Empty;
     }
 
+    private static readonly char[] SearchSeparators = { ' ', '\t' };
     private readonly List<(TextBlock Label, string Key)> _labels = new();
     private readonly List<(DataGridColumn Column, string Key)> _headers = new();
     private readonly TextBox _searchBox = new();
@@ -132,7 +133,7 @@ public sealed class GlossaryWin : BaseWin
     private void ApplyFilter()
     {
         var parts = _searchBox.Text.Split(
-            new[] { ' ', '\t' }, StringSplitOptions.RemoveEmptyEntries);
+            SearchSeparators, StringSplitOptions.RemoveEmptyEntries);
         var shown = parts.Length == 0
             ? _rows
             : _rows.Where(row => parts.All(part =>
