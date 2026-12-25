@@ -464,7 +464,7 @@ public sealed class AccMoveChartWin : RptBase
         };
     }
 
-    private List<IReadOnlyDictionary<string, object?>> BucketRows(
+    private static List<IReadOnlyDictionary<string, object?>> BucketRows(
         IReadOnlyList<IReadOnlyDictionary<string, object?>> raw,
         DateTime from, DateTime to, string bucket, bool showZero,
         bool zeroStart, out string accountLabel, out decimal opening,
