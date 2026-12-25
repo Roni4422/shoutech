@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "456c8eba1f2c3afdb5d80d5f48b6fb4657b66175",
+  "generated_from_commit": "5a9ee090a813e7a7b1a54ba271abd59252e2f472",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -565,40 +565,40 @@
     },
     {
       "path": "app/Resources/Lang/Ar.json",
-      "bytes": 418057,
-      "lines": 7543,
-      "sha256": "04f3a254fb78f959748535f57ce91a71ddaf23ea6f7efe46f5596de009385379",
-      "git_blob": "df9869333f40536083dc5accc9caa2c9b9f25317",
+      "bytes": 418243,
+      "lines": 7546,
+      "sha256": "630a9e46b11dd7fb101dc53ca47ce736dfb418330c922057bbbfa8ec9d9423ec",
+      "git_blob": "235284aa76836d9ffd71644a5e27c8d70dbde204",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
     },
     {
       "path": "app/Resources/Lang/En.json",
-      "bytes": 313715,
-      "lines": 7401,
-      "sha256": "4a9f23f4171df01dd637ff955521fc2cf16e053c30993ff46ae466c85f26c048",
-      "git_blob": "7fef8b92cb7355a4b79db0beaf9a3a7e9755ab40",
+      "bytes": 313862,
+      "lines": 7404,
+      "sha256": "36815b28b46990105fa44b9e4ae0dd9e198e6a1a2ec6e561c037595bc9f87b63",
+      "git_blob": "723f0522d4252604795291afe26ab1c8e6907ca7",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
     },
     {
       "path": "app/Resources/Lang/Fr.json",
-      "bytes": 349600,
-      "lines": 7413,
-      "sha256": "c2ac706ab1d3774ca001e41e9ca5b1dcb754a8f3e2ce113543950fcb199d33f7",
-      "git_blob": "91e482ecfcf81651a4c7941aad46d8c67dabcc95",
+      "bytes": 349736,
+      "lines": 7416,
+      "sha256": "e2a1886877d86c77dbbd2015f4dda161748fc903207ac8c89bcdac1df7bc780f",
+      "git_blob": "34d598934c25e96922b5aca5ce3760cbc2abe1a4",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
     },
     {
       "path": "app/Resources/Lang/Tr.json",
-      "bytes": 329699,
-      "lines": 7413,
-      "sha256": "e89a335a0e1248aef07adf255e7eaceb13e1fd6894147a730cb4d04d52d72040",
-      "git_blob": "4c0c3cd755cdf46f6d075093457d4804fc87bd00",
+      "bytes": 329843,
+      "lines": 7416,
+      "sha256": "85181fea37a9e014f0cfdbfdbce9ce4361c7983fd07693bd8101509387c8d5c8",
+      "git_blob": "0caf37bd0701e49418929102c5f863e074215677",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
@@ -955,10 +955,10 @@
     },
     {
       "path": "app/SvcApp/DtExS.cs",
-      "bytes": 162782,
-      "lines": 3219,
-      "sha256": "ddd34e13d3c25f4e4976d415f4dbcf9a108759c5aa2bd39c789a953347a290d5",
-      "git_blob": "1585e000474c30ea0cf9e30f95b13c1d7d50c3cd",
+      "bytes": 163814,
+      "lines": 3236,
+      "sha256": "d157fbfef3503acc87dc4aebcaad74ccad435ac8efa1c911155cb1d2b4c4ba83",
+      "git_blob": "ed17d5757c64a48432dd4ecf3f55d8357066372d",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "A user-facing export item backed by a known business table."
@@ -1095,10 +1095,10 @@
     },
     {
       "path": "app/SvcApp/Inventory.cs",
-      "bytes": 201725,
-      "lines": 4140,
-      "sha256": "e8dbae9db2487b162d96786c9c32b34c8e125258672d85a355c167ceadcc76db",
-      "git_blob": "7efc719e887293dba0a5d1fb69da04cb3d5cc30e",
+      "bytes": 203050,
+      "lines": 4171,
+      "sha256": "ff2c0c8cefd2244c68867ebf786cd8b9f58a57c401bd92825fc601c05191ed30",
+      "git_blob": "2880048c7ef4bc55c034d86cd1e5e00ddfebd79a",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Enterprise Inventory service. Protected by License (CanWrite + Module INV) and Permissions."
@@ -2015,10 +2015,10 @@
     },
     {
       "path": "app/Views/ClsWin.xaml.cs",
-      "bytes": 67902,
-      "lines": 1632,
-      "sha256": "c36eb632efb4632ba68bcfc1b22483593186bda03d8abe89448bddb6e11047f6",
-      "git_blob": "ffbf8d49af66e4f620b468a8d202791856015bec",
+      "bytes": 70416,
+      "lines": 1689,
+      "sha256": "188265589a830c737e702d367804ee68d9b7f6e7fa8ae7d31551e9aee01ccbb5",
+      "git_blob": "06e43391094d56b2784643520f937655f9559317",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Class card window (بطاقة صنف; not the item-group window). Persists to the current company database (AppState.CurrentCompanyCode). Status bar shows user and database name. User-visible strings come from Resources/Lang via Loc (ClsWin.* keys)"
@@ -2615,20 +2615,20 @@
     },
     {
       "path": "app/Views/MatCard.xaml",
-      "bytes": 98729,
-      "lines": 2085,
-      "sha256": "c60f32fe09dc53df93ed20fd8cc7c5a219d012693691d1fee580ed961be307c5",
-      "git_blob": "fc2bdea3bc4f0ebc928cd4db8f1705ca9151b8dd",
+      "bytes": 99200,
+      "lines": 2093,
+      "sha256": "d27c7427796d2a3f102c707364b7ec4c548b36b69870b1c1e6a4d530bd21c140",
+      "git_blob": "6d40deee92e94ed77168dff82a75b4cd9c11ab3f",
       "role": "WPF UI or resource markup",
       "area": "WPF windows, pages and module views",
       "description": "WPF markup for ShouTech.App.Views.MatCard"
     },
     {
       "path": "app/Views/MatCard.xaml.cs",
-      "bytes": 136616,
-      "lines": 3246,
-      "sha256": "f11b746ac161e16ab5c1a021833c1be118e3527843ad47835e0a25994adc2dba",
-      "git_blob": "b04c69fe1ca8e4d101420151f1ab033ab7a9c540",
+      "bytes": 139098,
+      "lines": 3304,
+      "sha256": "9cb662c503a204a045eca10ddcf0bbcd94d1c9ab7c92e05d23e82e310634794b",
+      "git_blob": "6afe44480e52c61e3b19c4a170a54093851a630b",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Phenix basic-unit marker (Man 2026-12-24, superseding the deleted Usage column): the column after Barcode chooses the basic sale/purchase unit shown first in invoices and POS — \"Sale\" (بيع), \"Purchase\" (شراء) or \"Both\" (بيع وشراء). EMPTY is"
@@ -3605,10 +3605,10 @@
     },
     {
       "path": "dba/mig/checksums.json",
-      "bytes": 144032,
-      "lines": 3214,
-      "sha256": "d439e8c3087a726c0ec476a1005f1068ca3b103cbef5cac87cf0a252b94774f3",
-      "git_blob": "f8247d0561cc0b5d0bc1d46e9b4a7fba931d3d50",
+      "bytes": 144734,
+      "lines": 3230,
+      "sha256": "1a473cde9983e7cd0f932b487b9a9d252f90322cf6795854728a0b1cc2865048",
+      "git_blob": "b4ef7a0a5efcc11241632466a4df4fdbe7e322f5",
       "role": "Structured configuration, localization, or data",
       "area": "Canonical database definitions and forward-only migrations",
       "description": "Structured configuration, localization, or data"
@@ -3645,10 +3645,10 @@
     },
     {
       "path": "dba/mig/postgresql/inv.sql",
-      "bytes": 57864,
-      "lines": 1013,
-      "sha256": "8fa5b2e9c6862db6e6b1da3f459080947250962ca05d9dcbbf10e52395bdda21",
-      "git_blob": "ecfbb925792fff3dc1268b60086de1c64000aeb8",
+      "bytes": 58553,
+      "lines": 1020,
+      "sha256": "755ece860a8cf82e16c6faf4a69b11908148ccaa839fd42d10b479cf620236c9",
+      "git_blob": "670039366525ddb01e48804b94770a27effbdfff",
       "role": "Database schema or migration SQL",
       "area": "Canonical database definitions and forward-only migrations",
       "description": "Database schema or migration SQL"
@@ -4525,10 +4525,10 @@
     },
     {
       "path": "dba/mig/sqlite/inv.sql",
-      "bytes": 68057,
-      "lines": 1213,
-      "sha256": "2e87e45c8de7d91740ee016c054dcf1305932eddb89db01c9a827770d417c181",
-      "git_blob": "da0dc3752285f60b05619381cb6d05cfa0850608",
+      "bytes": 68855,
+      "lines": 1224,
+      "sha256": "653b4f4f9460715ca25ca196797fb6f1fcb73a285f20fd15e6aec776adfc898c",
+      "git_blob": "87ca7a19d745823b8e515ed2d7f3d5c1aa6e57d6",
       "role": "Database schema or migration SQL",
       "area": "Canonical database definitions and forward-only migrations",
       "description": "Database schema or migration SQL"
@@ -5295,10 +5295,10 @@
     },
     {
       "path": "docs/FILE_DEPENDENCIES.json",
-      "bytes": 891835,
-      "lines": 20529,
-      "sha256": "320e7c1992fe8ad3143c04efa925651287d8ae0edac208e58e0addd279cead2d",
-      "git_blob": "350d80354d0e1189c49143be208f07cdc77032e6",
+      "bytes": 892314,
+      "lines": 20543,
+      "sha256": "c15eda1452b8aacc37b8d9dfd64f9eb4a9e522e133fbef7277db41ba4656176d",
+      "git_blob": "955ddeb2afdcb10ac043f58e00001cda532baa08",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -5307,8 +5307,8 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2664,
       "lines": 59,
-      "sha256": "85a88de7ef22271acb617c5141954f35970c232f48abd9221870b2b4ed0e7201",
-      "git_blob": "1e3b8fdd2c8a1fabd71943f3525e7d83273becb5",
+      "sha256": "32f6175d003f598cd688eea51662e013eb1e28d4bf15b2853d492de74a97da95",
+      "git_blob": "0d0eb4ffcba37a7017959552ffdc8b0140aec9e5",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
@@ -5317,8 +5317,8 @@
       "path": "docs/FILE_INDEX.md",
       "bytes": 308252,
       "lines": 1177,
-      "sha256": "23c0936cf9699113c4488e687a2ba15d32ba6a668766e01e9511ec74be4e074e",
-      "git_blob": "1234d532cf1d93b1fb254a48f0105d7ad0fc701e",
+      "sha256": "395d3dc57893a757421b272131181d0def767b933e266f320d6edf99a990eb23",
+      "git_blob": "af6935650763f1a6efca6168124f8706b8c5c360",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
@@ -5327,8 +5327,8 @@
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "bytes": 469325,
       "lines": 15165,
-      "sha256": "6785ffc9d338c8e50dcc135caa08093bf6c089badcc352be64009089aa2d8051",
-      "git_blob": "31adac0472e956245c68f482e2e0a5e8b1b9d818",
+      "sha256": "7d841649f0d9aeea37cc024bbbacf1e0d767c7027ea2f6ee699e613041666d5e",
+      "git_blob": "88bfb96bf1783658de02f0147028f820bf58550b",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -8802,6 +8802,16 @@
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "BUILD HR/Payroll (migration 065) — pins, against real migrated SQLite databases: * the pure PayrollCalculator: the design's worked case nets exactly 1213.33, % -of-gross is order-independent, employer components never touch gross/net, per-l"
+    },
+    {
+      "path": "tests/Kern.Tests/ImgBlobT.cs",
+      "bytes": 3210,
+      "lines": 76,
+      "sha256": "289685a66d3f3da01e7206c8a42b9de86602acf362be72f23e12f2578c19c84a",
+      "git_blob": "42dc5f374feada19b615261e3d63be548018aa67",
+      "role": "C# source; inspect declarations and callers for semantic impact",
+      "area": "Automated regression, contract and integration tests",
+      "description": "Item/class picture guards (Man 2026-12-25): clicking the picture place opens the file picker, a Delete Image button sits under the picture, and the picture is stored IN the database as item data (blob, migration 205, both providers), not on"
     },
     {
       "path": "tests/Kern.Tests/InvHdrT.cs",
