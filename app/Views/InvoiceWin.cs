@@ -1766,6 +1766,8 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
         // Six fixed invoice columns: material, first unit, quantity,
         // unit price, calculated line total and line statement.
         _descColumn = TextCol(nameof(LineVm.Description), 180, Tf("Invoice.ColMaterial", "Material"));
+        _descColumn.Width = new DataGridLength(1, DataGridLengthUnitType.Star);
+        _descColumn.MinWidth = 180;
         _grid.Columns.Add(_descColumn);
         _unitColumn = TextCol(nameof(LineVm.Unit), 70, Tf("Invoice.ColUnit", "Unit"));
         _unitColumn.IsReadOnly = true;
