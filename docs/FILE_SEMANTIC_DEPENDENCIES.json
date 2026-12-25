@@ -1,12 +1,12 @@
 {
   "schema_version": 3,
-  "generated_from_commit": "a18222ea2bdbcc8eff7dbd9d08606bbce31b4eb2",
+  "generated_from_commit": "8ebfe029b8b6d39fbfa0089e7e9f889e4abb51d2",
   "analyzer": "Roslyn C# semantic symbol binding, WPF XAML class/resource/source references, and local C/C\u002B\u002B include resolution",
   "scope": {
     "csharp_files": 593,
     "xaml_files": 30,
     "native_files": 25,
-    "resolved_symbol_nodes": 753931,
+    "resolved_symbol_nodes": 754325,
     "csharp_files_included": "All tracked C# source files across the repository, including app/, src/, tests/, tools/, svc/, dev/ and root entry points. Historical archive snapshots and generated build output are excluded.",
     "limitation": "Best-effort cross-project Roslyn binding plus local C/C\u002B\u002B include resolution. Unresolved external/package/WPF symbols, project-specific build constants, conditional includes and compiler include paths may prevent some bindings. Reflection, runtime DI registration, generated code, dynamic resource keys and runtime-composed paths may be absent."
   },
@@ -1170,6 +1170,7 @@
       "app/SvcApp/Data.cs",
       "app/SvcApp/IServices.cs",
       "app/SvcApp/Localization.cs",
+      "app/SvcApp/UiScaleSvc.cs",
       "app/SvcApp/VisuId.cs",
       "app/UsrPref.cs",
       "app/Views/AppState.cs"
@@ -8503,6 +8504,7 @@
       "tools/TaxPrg/Program.cs"
     ],
     "app/SvcApp/UiScaleSvc.cs": [
+      "app/SvcApp/ShellContext.cs",
       "app/SvcApp/VisuId.cs",
       "app/Views/BaseWin.cs",
       "app/Views/OptWin.cs",

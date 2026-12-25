@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "a18222ea2bdbcc8eff7dbd9d08606bbce31b4eb2",
+  "generated_from_commit": "8ebfe029b8b6d39fbfa0089e7e9f889e4abb51d2",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -85,10 +85,10 @@
     },
     {
       "path": "App.xaml",
-      "bytes": 22288,
+      "bytes": 22297,
       "lines": 379,
-      "sha256": "885ac54e07f71e086043e5758cc11da32ee525066b9f5e4b1c7697837e62476a",
-      "git_blob": "5693162357091cf9a66ca042da81c6db0bb8ecba",
+      "sha256": "d37a1a4fafbe384dfb1462b776120c0d2eb399d797043209837e6b407550d098",
+      "git_blob": "ca09de0e5a4199c614d33858738033f3c07cd4cd",
       "role": "WPF UI or resource markup",
       "area": "Repository root and build metadata",
       "description": "WPF markup for ShouTech.App.App"
@@ -1455,10 +1455,10 @@
     },
     {
       "path": "app/SvcApp/ShellContext.cs",
-      "bytes": 20595,
-      "lines": 445,
-      "sha256": "345ead5cdae0718d5f4b5d532fb0f61b973c68d4def629139ba2326a3181e788",
-      "git_blob": "3880d53c7cf7f27493582eac1de1520a826136f2",
+      "bytes": 21228,
+      "lines": 454,
+      "sha256": "9dd9e3bc4bdb4de09408c560bd958cd13d67a89f5ed363d5d830b3117c6fbe2a",
+      "git_blob": "23db4f052c18e8e783ed0580d8fff16175211bcb",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "THE shell-context application point for every window in the application. Professional ERPs propagate the shell's live context to every window: language + direction, company, theme + accent, currency and number/date formats, and the current "
@@ -1545,20 +1545,20 @@
     },
     {
       "path": "app/SvcApp/UiScaleSvc.cs",
-      "bytes": 15762,
-      "lines": 401,
-      "sha256": "1dd46f0b420cb5bb7414f3629cbbd5ec39019306de76245cbb4ce330b13b66a0",
-      "git_blob": "7eb823c5cb4df33f8ec3dff9e3702cf4886a95c5",
+      "bytes": 21649,
+      "lines": 512,
+      "sha256": "366cb8c7b866d78397519c9e3101a148be8fefa93e3f984f1e17c26d4661fdd4",
+      "git_blob": "7628521093a2e529376fb4cc21b11ecbfedfadf9",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
-      "description": "Arabic grid rows/editors are 22 (owner 2026-12-18), never the 20 the 11pt formula yields; a larger user font still grows the row past 22."
+      "description": "Arabic grid rows/editors are 24 (owner 2026-12-25: 22 clipped Arabic glyphs), never the 20 the 11pt formula yields; a larger user font still grows the row past 24."
     },
     {
       "path": "app/SvcApp/VisuId.cs",
-      "bytes": 77823,
-      "lines": 1813,
-      "sha256": "a9a1b33fa188d553a33137382a8c2641c0ce31f6ff51445063c40c64ba577d3c",
-      "git_blob": "ca743d7de7983a8b9e528b0e9f6727d9678b5fa7",
+      "bytes": 78644,
+      "lines": 1823,
+      "sha256": "a34b2f50175d9d621c436b9943ca7acadd7c384687545a7b4b98d2f2ca50cafa",
+      "git_blob": "690f818069633b521d5b0a7feaf182b032e5fae5",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Central ShouTech ERP visual identity and window manager. Normal ShouTech windows: InitializeComponent(); VisuId.ApplyWindow(this); Visual definitions are stored centrally in: Themes/VisuId.xaml This class contains centralized: - visual iden"
@@ -1655,10 +1655,10 @@
     },
     {
       "path": "app/Themes/VisuId.xaml",
-      "bytes": 237822,
-      "lines": 4641,
-      "sha256": "f498dc3bd2a63ee20e24c225d32d5d1a52dc02949a10ebd5077dc2c5e45ab39d",
-      "git_blob": "d77a9da106eb4bc498757aa053b0b6097a37e176",
+      "bytes": 238229,
+      "lines": 4652,
+      "sha256": "5b710b80640c67612532bdf5c101b5ae54f19f595cf82b48549edaf5e056891b",
+      "git_blob": "baf030ad71cff6034e816383289b4ff15f613c6c",
       "role": "WPF UI or resource markup",
       "area": "Shared WPF styles, templates and visual themes",
       "description": "WPF UI or resource markup"
@@ -1685,10 +1685,10 @@
     },
     {
       "path": "app/Views/AccCard.xaml",
-      "bytes": 9291,
+      "bytes": 9292,
       "lines": 144,
-      "sha256": "18b4cfc74047591c12681359ece1d29b8134d80e005443b2cdd05e9b90653a6f",
-      "git_blob": "ff4f84efde60c40315843de4668e418b4b67eb63",
+      "sha256": "7fc60e6425205ba8c548743a6d7d4cac19663f26bcc1d468f20f0c7262555d69",
+      "git_blob": "522cac8ea1ca76c9bc6ab43add80a997dc9cb7b4",
       "role": "WPF UI or resource markup",
       "area": "WPF windows, pages and module views",
       "description": "WPF markup for ShouTech.App.Views.AccCard"
@@ -1705,10 +1705,10 @@
     },
     {
       "path": "app/Views/AccCdP.xaml",
-      "bytes": 12016,
+      "bytes": 12017,
       "lines": 116,
-      "sha256": "acb030a9d060a58a3d16d548bd4e0ec23620eba590e3cdb19fd9f81041a68097",
-      "git_blob": "624daf67a016013d8adfc68bce92efd0d5a2aae4",
+      "sha256": "cca4ef9bdc61cf24c4ea4c105c39b760fe3f6255cd7f522c479f36f8009019ad",
+      "git_blob": "928a8283e05bde06140824ca2f9bb173ec0d53ec",
       "role": "WPF UI or resource markup",
       "area": "WPF windows, pages and module views",
       "description": "WPF markup for ShouTech.App.Views.AccCardPanel"
@@ -1805,10 +1805,10 @@
     },
     {
       "path": "app/Views/BaseWin.cs",
-      "bytes": 182656,
-      "lines": 4156,
-      "sha256": "be75320fb6dc0c3ae880aeda3a499d6e9e5ad009d959e4b069cb374fc40b7046",
-      "git_blob": "0c48d381dea1ae56ee22efbeec62c47caa5fbac1",
+      "bytes": 183241,
+      "lines": 4164,
+      "sha256": "c50201bb4567810eaf07a42864524562149b93e138fe183013a65f7c87f9abe8",
+      "git_blob": "525fd843910d57d4d014779922228272bf4ecca4",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Mandatory abstract base class for every secondary window in ShouTech ERP. Enforces the shell contract automatically for all derived windows: 1. Language - re-localizes live when the shell language changes. 2. Flow direction - RTL/LTR derive"
@@ -2005,10 +2005,10 @@
     },
     {
       "path": "app/Views/ClsWin.xaml",
-      "bytes": 17545,
+      "bytes": 17557,
       "lines": 308,
-      "sha256": "2e830191f63e9481ea76be3315f26896d1e3744ac575a9767cb345d020b90232",
-      "git_blob": "29cfb630bdc8abc4a4b73e71e09ac4f7902eb4ed",
+      "sha256": "23ae485616998f24a27dbd2bce843310eb795ac1c3234c6fa127a0d8a7a9cae5",
+      "git_blob": "034de9a3c0aa7b4140ba3b2e015e928f61e66968",
       "role": "WPF UI or resource markup",
       "area": "WPF windows, pages and module views",
       "description": "WPF markup for ShouTech.App.Views.ClsWin"
@@ -2025,10 +2025,10 @@
     },
     {
       "path": "app/Views/CoaWin.xaml",
-      "bytes": 20139,
+      "bytes": 20141,
       "lines": 265,
-      "sha256": "518993c8c6822c85615e0f7e4c8fe47b60bdf3e7aec21e86d47245e959cf903c",
-      "git_blob": "6aac30f35eabed34c6a2bc58b1988f4e92daec6c",
+      "sha256": "1f5398bc2f51cb2fb81a898400efedae754c3e4dc32f32c4574bfca9f2f93741",
+      "git_blob": "d9e4ffdf66ae7499014fd70a6e3be4c803fe706e",
       "role": "WPF UI or resource markup",
       "area": "WPF windows, pages and module views",
       "description": "WPF markup for ShouTech.App.Views.CoaWin"
@@ -2045,10 +2045,10 @@
     },
     {
       "path": "app/Views/ColChW.xaml",
-      "bytes": 3405,
+      "bytes": 3407,
       "lines": 64,
-      "sha256": "b69db057257e167912e86cca7efe6eadd79795d3fd975ca2ebf4e2cc8acd3891",
-      "git_blob": "572c82272b4bc3ee545d4c2bfcfc899fa2d02c0c",
+      "sha256": "99b7c6a9eee0a743c52982e942e556365f938275092daa3aea76011ed0c7fbdd",
+      "git_blob": "8914102d2801d082ab0b13ac01e16c48266a3e10",
       "role": "WPF UI or resource markup",
       "area": "WPF windows, pages and module views",
       "description": "WPF markup for ShouTech.App.Views.ColChsWin"
@@ -2085,10 +2085,10 @@
     },
     {
       "path": "app/Views/ComWin.xaml",
-      "bytes": 43580,
+      "bytes": 43589,
       "lines": 761,
-      "sha256": "229d490eac435fc89a0e393192c2962c180c93b0fdeb8767d8ab4af9ff3d0ec8",
-      "git_blob": "d28ca6377cc4fd5488dd113990681d698fce1ed1",
+      "sha256": "1f2fa995a380ba727d2dca1f8869f25d00cb12336ec1f28e1839c7c2dd3cc3a8",
+      "git_blob": "2ffeac476bd467bd6ca6a6678f55994ae15477bd",
       "role": "WPF UI or resource markup",
       "area": "WPF windows, pages and module views",
       "description": "WPF markup for ShouTech.App.Views.ComWin"
@@ -2245,10 +2245,10 @@
     },
     {
       "path": "app/Views/DatWin.xaml",
-      "bytes": 16441,
+      "bytes": 16459,
       "lines": 268,
-      "sha256": "90784730a51910d2f58284ddadb11233ebb99f5cd8e5ae110cfbc12180a03931",
-      "git_blob": "b6d0a4b71a98af1d89d0472bdb0373ca897f21a0",
+      "sha256": "7189e56ca61d5d0cc5d261d434379a9f4d2b70c84ad1b10bfab9d18ea390adc5",
+      "git_blob": "1e12e1ac8741c8b8f0e5aa875fa8c3a2b81fa0f4",
       "role": "WPF UI or resource markup",
       "area": "WPF windows, pages and module views",
       "description": "WPF markup for ShouTech.App.Views.DatWin"
@@ -2487,8 +2487,8 @@
       "path": "app/Views/InvoiceWin.cs",
       "bytes": 234281,
       "lines": 4941,
-      "sha256": "21b41eaae48a3218917c376eca08db9aa545a33e5fad4a0325fab2aecec2a42c",
-      "git_blob": "3a5b39c560cd5b5f18c05e8ab83293e46b99aad2",
+      "sha256": "5eba0e80298d0c61f3ddbc575281b5a65263e0d58886228d43182df30981ac81",
+      "git_blob": "7bac249a9d9cd7a27119a5475fdb55eadf7c331e",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Shared editor for sales, purchase, return, and related commercial documents. Header / footer layout follows Phoenix-style invoice windows: right payment & document fields, middle party/rep/warehouse, left cost centre & accounts, footer tota"
@@ -2525,10 +2525,10 @@
     },
     {
       "path": "app/Views/Lang.xaml",
-      "bytes": 11940,
+      "bytes": 11945,
       "lines": 226,
-      "sha256": "887975717834de50c13400f6eeb266ab6471c9f9a1279512cdffb5f966a01332",
-      "git_blob": "b7ab3929d81c9ef7f2dc8205525d602886874271",
+      "sha256": "737d1001d2db7cc8d11bd31d685a516e6b9e67903b688e0564c4abc33a6dc5ed",
+      "git_blob": "30f0295233c5194315c149b2949576e632dc1e36",
       "role": "WPF UI or resource markup",
       "area": "WPF windows, pages and module views",
       "description": "WPF markup for ShouTech.App.Views.Lang"
@@ -2565,10 +2565,10 @@
     },
     {
       "path": "app/Views/LogWin.xaml",
-      "bytes": 17955,
+      "bytes": 17966,
       "lines": 287,
-      "sha256": "f0200648265a008bb65c27beed23ea903832c1ce8b4b387d27c40656cba301f8",
-      "git_blob": "b952c7483627556c68069dafa852d884f124f91d",
+      "sha256": "ae3b3b62ce05c6c806c868530826cd805143e9743ce4bc617e1c902140eb9f2e",
+      "git_blob": "5caefe681fc0474fafa591ae6da501f93dc346c8",
       "role": "WPF UI or resource markup",
       "area": "WPF windows, pages and module views",
       "description": "WPF markup for ShouTech.App.Views.LogWin"
@@ -2615,10 +2615,10 @@
     },
     {
       "path": "app/Views/MatCard.xaml",
-      "bytes": 98699,
+      "bytes": 98729,
       "lines": 2085,
-      "sha256": "753ea8b29a71cc46426a9b7c1e43f079726d724f9682599fb7e7f5a9cfba6235",
-      "git_blob": "699d6140d43affecb163aa1e9b58c6883f6617b8",
+      "sha256": "c60f32fe09dc53df93ed20fd8cc7c5a219d012693691d1fee580ed961be307c5",
+      "git_blob": "fc2bdea3bc4f0ebc928cd4db8f1705ca9151b8dd",
       "role": "WPF UI or resource markup",
       "area": "WPF windows, pages and module views",
       "description": "WPF markup for ShouTech.App.Views.MatCard"
@@ -3295,10 +3295,10 @@
     },
     {
       "path": "app/Views/SetlWin.cs",
-      "bytes": 35103,
-      "lines": 774,
-      "sha256": "16bb540db665bc7dfa28c45102ce7284f8b25a21ac5c195432be4539e1c8097f",
-      "git_blob": "7066fc12d4b637c4272423fe38f222727ba5ff78",
+      "bytes": 35101,
+      "lines": 775,
+      "sha256": "74b3e49db924405367938bd3f95a845e019adaa017761bbf42e99779e9747c73",
+      "git_blob": "f1d7f3c03897b73a21a983b9abf69763decdc191",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Inventory settlement window — تسوية جردية (owner 2026-12-18). Fed by the stock-count window (جرد المواد): counted quantities arrive here, count entry is never duplicated. Table starts with the basic item data — item name, unit, code (الرمز)"
@@ -3325,10 +3325,10 @@
     },
     {
       "path": "app/Views/StpWiz.xaml",
-      "bytes": 31866,
+      "bytes": 31884,
       "lines": 381,
-      "sha256": "3c204c5bf3941638169149485869085c39a52dbe37c89410e3043bf76c5ebf84",
-      "git_blob": "28d630ea48e377ede2228385f558f86333f8fee9",
+      "sha256": "6f86ec556a68271c98aee11853986e8a3fcde80b0484d28089cbd6a8028e5802",
+      "git_blob": "ff8cb7ce08da4990b60be31022d3b9e6fd6292a6",
       "role": "WPF UI or resource markup",
       "area": "WPF windows, pages and module views",
       "description": "WPF markup for ShouTech.App.Views.StpWiz"
@@ -3475,20 +3475,20 @@
     },
     {
       "path": "app/Views/WhsWin.xaml",
-      "bytes": 29092,
+      "bytes": 29093,
       "lines": 502,
-      "sha256": "f23f34b9071b031d022f287ec5d958dfef5555616e9a27fc1249f24dc8ca2bfe",
-      "git_blob": "8a6e05169e07e339130a314476e7d961c9f6c194",
+      "sha256": "17a181240cb3d3b24b447d1c71b11411f9282fa842e97b6b744c0e7a3d794dbf",
+      "git_blob": "fcfe0c627b2e9f24447ad0eb44f075632bac7b55",
       "role": "WPF UI or resource markup",
       "area": "WPF windows, pages and module views",
       "description": "WPF markup for ShouTech.App.Views.WhsWin"
     },
     {
       "path": "app/Views/WhsWin.xaml.cs",
-      "bytes": 142537,
+      "bytes": 142518,
       "lines": 3018,
-      "sha256": "e57528c861ea04e9801891fb2b70366e0ad5d9baa278ab68b1ff00da822ff4d2",
-      "git_blob": "43b062dfbfc5e15f623d133207519a079cae99f4",
+      "sha256": "b1fc8a66966a9f54e87d2ab318c3c89560f5357614169fece59fe736966dbb55",
+      "git_blob": "8378583da1e251780ba9d385804625979a2ae994",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Warehouse card (v2). Inherits for language, RTL/LTR, theme, and geometry persistence. Data contract: and the warehouses table. All user-visible strings come from language resources via T(\"WhsWin.*\")."
@@ -5297,8 +5297,8 @@
       "path": "docs/FILE_DEPENDENCIES.json",
       "bytes": 891809,
       "lines": 20529,
-      "sha256": "b56554310d0db6885803a7c19004eb932e2318ec7492dcbfec9f20b180fc743a",
-      "git_blob": "cc18507e75fb2c84f53831be9ba8e6bf7f0ba947",
+      "sha256": "56240d2c3e11684642c959a9130914b6cb30228bb4bb04794f9b22857733cc82",
+      "git_blob": "8fd9f3d7c51f68de3ea09960e75ad84b9be0bb1b",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -5307,8 +5307,8 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2664,
       "lines": 59,
-      "sha256": "cda27efd81607dd2b91645df8d68952f9c64ac6f7e12a3cd38d1d73fa5df031e",
-      "git_blob": "531159f8f3fc1915ee59ac45fbe3e0bce5c64064",
+      "sha256": "6601a7a4193bdae8ea068824e3325b05f5761a521d0e06214bbb29e39522d0af",
+      "git_blob": "995ea796f66505fb603570821edb59663b00d7c1",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
@@ -5317,8 +5317,8 @@
       "path": "docs/FILE_INDEX.md",
       "bytes": 308226,
       "lines": 1177,
-      "sha256": "99eef327eff5a2e7f2c6299fb0da1e571c7c5e3f5be1e5d3bd4ca657591363fc",
-      "git_blob": "d490a298cfa00913a40d9c9778c739e021761d71",
+      "sha256": "c5348a9d5c7b7f5090775c2850c5e2d449a0b143674f97996b70bf2b38c8b812",
+      "git_blob": "0d603b7ffb9693d66a367fdae577735bb98a4187",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
@@ -5327,8 +5327,8 @@
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "bytes": 469253,
       "lines": 15163,
-      "sha256": "36828d452f2d8cd14c5406abe08eaccf2f60c6d0ca26ba4aa703f4c128c2b60a",
-      "git_blob": "ba4c699041e4d95cbe5eec12c51537cb5edb7794",
+      "sha256": "d1aed56a0ea2e4f97051246bfd0845f961c165e02f33ecd84b8df58cf966713e",
+      "git_blob": "9ef3df736de0d74f5a6908ae55b9ea7fc3fec842",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -6485,10 +6485,10 @@
     },
     {
       "path": "docs/WINDOW_PROPORTIONS.md",
-      "bytes": 18270,
-      "lines": 301,
-      "sha256": "f2fd96796a79264e49c687465481ab2a85b754753c889641e95135ebd3244d93",
-      "git_blob": "b4c1dd6f2406e53cc344dbfcd351dc87c2380e99",
+      "bytes": 18421,
+      "lines": 299,
+      "sha256": "bdffcf90f4210fe555bc2c2d7a8186bad36713d926bbc4d7382df691eb22f68e",
+      "git_blob": "82cd6c253268f0c4866dd339395359627956a866",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: Window Proportions Standard"
@@ -8485,10 +8485,10 @@
     },
     {
       "path": "tests/Kern.Tests/BtnFitT.cs",
-      "bytes": 7250,
-      "lines": 156,
-      "sha256": "98df5d71cb6e83d39f88072061d84ff9c1a12dddb785d88f62114a89bd5a154d",
-      "git_blob": "e978988f151c3db712c9353a172e6f3ffdcc00f1",
+      "bytes": 8534,
+      "lines": 182,
+      "sha256": "2844b287424413bd7ce014f540d4583504bac39b29819745a04ec7308fe5cb17",
+      "git_blob": "afef1e9a20e418911c0a9126dbc15f0899a706fc",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Button-fit guards (owner live defects 2026-12-18): DatWin top three buttons' height was disproportionate to the Arabic text inside and part of the text was clipped. Rule: central button height is a MINIMUM (MinHeight ControlHeight) with ver"
@@ -8915,10 +8915,10 @@
     },
     {
       "path": "tests/Kern.Tests/MatCardT.cs",
-      "bytes": 30500,
+      "bytes": 30507,
       "lines": 576,
-      "sha256": "d2a30665d196dfb9edbc6c127d35ffb5ce3d8854a4e74732c351b8c3b91e3ec5",
-      "git_blob": "a8d57b5c598af709b324aca651090281a581cea1",
+      "sha256": "148b7d3f28cc16a407c07c7ddfd2ec7f0eb65defd0e3d60065366a435febb4f9",
+      "git_blob": "3576595768a347aecd4cb17c6385f4171eac3189",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "MatCard layout + itemsGroup picker guards (owner live defect 2026-12-17): at the capped opening size (684x384 on a 1366x768 screen) the sections panel, form fields, checkbox row and footer buttons clipped/overlapped, labels ghosted during r"
@@ -9585,10 +9585,10 @@
     },
     {
       "path": "tests/Kern.Tests/UiScaleMetricsT.cs",
-      "bytes": 3806,
-      "lines": 108,
-      "sha256": "9907d531f8ca625d8269506857f68e402803e58f867ffa27831c978aa35e9c18",
-      "git_blob": "7e5c07e66ce8021f8827534e7a7d347d730830bf",
+      "bytes": 4258,
+      "lines": 115,
+      "sha256": "ae2c713b50ef8b0a71361c0f1b830b8b05b0b367e63cad5532e5f81fd049a0d8",
+      "git_blob": "c7b68430098546dcf42e0a2a7e65fb606cbc8e4c",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Declares UiScaleMetricsT"
