@@ -4046,6 +4046,7 @@
     "SalesTrend": "Ventes nettes mensuelles",
     "ReceivablesMetricUnavailable": "Le délai clients est masqué jusqu'à ce que les créances moyennes de la période et les ventes à crédit seules soient disponibles.",
     "UnmappedProfitLossWarning": "Les marges brute et nette sont masquées, car des soldes non nuls du résultat ne sont pas associés aux lignes des états financiers.",
+    "UnmappedExpenseWarning": "La rotation des stocks est masquée, car des charges non nulles ne sont pas associées aux lignes du compte de résultat.",
     "UnmappedProfitLoss": "Soldes du résultat non classés",
     "UnmappedRevenue": "Produits non classés",
     "UnmappedExpenses": "Charges non classées"

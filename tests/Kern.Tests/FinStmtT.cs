@@ -59,6 +59,30 @@ public sealed class FinStmtT
     }
 
     [Fact]
+    public void ExpenseClassification_IsIncompleteWhenNonZeroExpenseIsUnmapped()
+    {
+        var totals = RptQuery.CalculateIncomeStatementTotals(new List<IReadOnlyDictionary<string, object?>>
+        {
+            Row("EXPENSE", "UNMAPPED", 12m)
+        });
+
+        Assert.False(RptQuery.HasCompleteExpenseClassification(totals));
+    }
+
+    [Fact]
+    public void ExpenseClassification_IsCompleteWhenUnmappedExpensesAreZero()
+    {
+        var totals = RptQuery.CalculateIncomeStatementTotals(new List<IReadOnlyDictionary<string, object?>>
+        {
+            Row("REVENUE", "REVENUE", 100m),
+            Row("EXPENSE", "OPERATING", 40m),
+            Row("EXPENSE", "UNMAPPED", 0m)
+        });
+
+        Assert.True(RptQuery.HasCompleteExpenseClassification(totals));
+    }
+
+    [Fact]
     public void ProfitLossClassification_IsCompleteWhenUnmappedBalancesAreZero()
     {
         var totals = RptQuery.CalculateIncomeStatementTotals(new List<IReadOnlyDictionary<string, object?>>

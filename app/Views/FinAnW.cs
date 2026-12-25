@@ -149,8 +149,11 @@ public sealed class FinancialAnalysisWin : BaseWin
             var statementTotals = RptQuery.CalculateIncomeStatementTotals(income);
             var hasCompleteProfitLossClassification =
                 RptQuery.HasCompleteProfitAndLossClassification(statementTotals);
+            var hasCompleteExpenseClassification =
+                RptQuery.HasCompleteExpenseClassification(statementTotals);
             _note.Text = T("FinAnalysis.DeterministicNote") + " " + T("FinAnalysis.ReceivablesMetricUnavailable")
-                + (hasCompleteProfitLossClassification ? string.Empty : " " + T("FinAnalysis.UnmappedProfitLossWarning"));
+                + (hasCompleteProfitLossClassification ? string.Empty : " " + T("FinAnalysis.UnmappedProfitLossWarning"))
+                + (hasCompleteExpenseClassification ? string.Empty : " " + T("FinAnalysis.UnmappedExpenseWarning"));
             _trendRows = await RptQuery.SalesByPeriodAsync(from, to, "Month", null, cts.Token);
             DrawSalesTrend();
 
@@ -213,7 +216,7 @@ public sealed class FinancialAnalysisWin : BaseWin
             _rows.Add(new RatioRow
             {
                 Ratio = T("FinAnalysis.InventoryTurnover"),
-                Value = averageInventory == 0 ? "n/a" : F2Ui.Fmt(cogs / averageInventory),
+                Value = !hasCompleteExpenseClassification || averageInventory == 0 ? "n/a" : F2Ui.Fmt(cogs / averageInventory),
                 Inputs = $"{T("FinAnalysis.Cogs")} = {F2Ui.Fmt(cogs)}; {T("FinAnalysis.Inventory")} (average opening/closing) = {F2Ui.Fmt(averageInventory)}"
             });
 

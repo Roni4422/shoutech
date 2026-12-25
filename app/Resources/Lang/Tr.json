@@ -4046,6 +4046,7 @@
     "SalesTrend": "Aylık net satışlar",
     "ReceivablesMetricUnavailable": "Alacak gün sayısı, dönem ortalaması alacaklar ve yalnızca vadeli satış toplamları sağlanana kadar gösterilmez.",
     "UnmappedProfitLossWarning": "Sıfır olmayan gelir tablosu bakiyeleri finansal tablo satırlarına eşlenmediği için brüt ve net marjlar gösterilmez.",
+    "UnmappedExpenseWarning": "Sıfır olmayan gider bakiyeleri gelir tablosu satırlarına eşlenmediği için stok devir hızı gösterilmez.",
     "UnmappedProfitLoss": "Eşlenmemiş gelir tablosu bakiyeleri",
     "UnmappedRevenue": "Eşlenmemiş gelirler",
     "UnmappedExpenses": "Eşlenmemiş giderler"
