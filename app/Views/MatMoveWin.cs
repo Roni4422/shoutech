@@ -573,6 +573,7 @@ public sealed class MatMoveChartWin : RptBase
     private IReadOnlyList<(string Key, string LabelKey, Brush Brush)> _series =
         Array.Empty<(string, string, Brush)>();
     private bool _line;
+    private static readonly string[] LineMarker = { "LINE" };
     private IReadOnlyList<KeyValuePair<string, string>>? _unitChoices;
 
     // Series catalogue: key = row column + filter key suffix.
@@ -730,7 +731,7 @@ public sealed class MatMoveChartWin : RptBase
         var prefs = UsrPref.Load();
         prefs.MatMoveChartOptions = string.Join(",",
             checkedSeries.Select(c => c.Key)
-                .Concat(_line ? new[] { "LINE" } : Array.Empty<string>()));
+                .Concat(_line ? LineMarker : Array.Empty<string>()));
         prefs.Save();
 
         var raw = await RptQuery.ItemMovementChartAsync(
