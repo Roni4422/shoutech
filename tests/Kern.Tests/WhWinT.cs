@@ -901,7 +901,11 @@ public sealed class WhWinT
         Assert.Contains("internal static void SelectItem", behavior);
         Assert.Contains(
             "grid.SelectionUnit == DataGridSelectionUnit.Cell", behavior);
-        var assigns = behavior.Split("grid.SelectedItem =").Length - 1;
+        var assigns = 0;
+        foreach (var line in behavior.Split('\n'))
+            if (line.Contains("grid.SelectedItem =") &&
+                !line.Contains("grid.SelectedItem =="))
+                assigns++;
         Assert.True(assigns <= 2,
             $"SelectedItem assigned {assigns} times outside SelectItem");
         var search = Read("app", "SvcApp", "GridSearchBehavior.cs");
