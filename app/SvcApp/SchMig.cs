@@ -178,6 +178,26 @@ public static class SchemaMigrator
                 };
             }
 
+            // Validate every applied checksum BEFORE applying anything
+            // (or dropping audit triggers): a tampered/foreign ledger
+            // entry late in the chain must not let earlier pending
+            // migrations mutate the company database first.
+            foreach (var migration in migrations)
+            {
+                if (applied.TryGetValue(migration.Id, out var appliedHash) &&
+                    !migration.MatchesHash(appliedHash))
+                {
+                    return new MigrationResult
+                    {
+                        Success = false,
+                        Provider = normalized,
+                        FailedMigrationId = migration.Id,
+                        Message =
+                            $"Migration checksum mismatch: {migration.Id}. Applied migrations must be immutable; add a new migration instead. No migrations were applied."
+                    };
+                }
+            }
+
             var appliedCount = 0;
             var skippedCount = 0;
 

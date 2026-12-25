@@ -13,9 +13,10 @@ internal static class Program
             return 0;
         }
 
-        if (!args.Any(x => x.Equals("--check", StringComparison.OrdinalIgnoreCase)))
+        var copy = args.Any(x => x.Equals("--copy", StringComparison.OrdinalIgnoreCase));
+        if (!copy && !args.Any(x => x.Equals("--check", StringComparison.OrdinalIgnoreCase)))
         {
-            Console.Error.WriteLine("Only the read-only --check stage is available in this build.");
+            Console.Error.WriteLine("Choose --check (read-only preflight) or --copy (atomic SQLite to PostgreSQL copy).");
             Help();
             return 2;
         }
@@ -28,7 +29,23 @@ internal static class Program
             var targetString = Value(args, "--dst");
 
             await using var source = await OpenReadOnlyAsync(sourceProvider, sourceString);
-            await using var target = await OpenReadOnlyAsync(targetProvider, targetString);
+            await using var target = copy
+                ? await OpenTargetAsync(targetProvider, targetString)
+                : await OpenReadOnlyAsync(targetProvider, targetString);
+            if (copy)
+            {
+                if (sourceProvider != "sqlite" || targetProvider != "postgresql")
+                {
+                    Console.Error.WriteLine("Copy is available from SQLite to PostgreSQL only.");
+                    return 2;
+                }
+                var copied = await DbConv.CopySqliteToPostgresAsync(source, target);
+                Console.WriteLine($"Copied {copied.Rows} row(s) across {copied.Tables} table(s).");
+                Console.WriteLine($"Journal debit source={copied.SourceDebit} target={copied.TargetDebit}; credit source={copied.SourceCredit} target={copied.TargetCredit}.");
+                foreach (var warning in copied.Warnings) Console.WriteLine("WARNING: " + warning);
+                Console.WriteLine("Conversion copy committed. Provider settings were not changed; cutover remains an operator decision.");
+                return 0;
+            }
             var report = await DbConv.InspectAsync(source, sourceProvider, target, targetProvider);
 
             Console.WriteLine($"Source: {report.SourceProvider} | migrations={report.SourceMigrationCount} | tables={report.SourceTableCount}");
@@ -41,7 +58,7 @@ internal static class Program
             foreach (var item in report.Blockers) Console.Error.WriteLine("BLOCKER: " + item);
             foreach (var item in report.Warnings) Console.WriteLine("WARNING: " + item);
             Console.WriteLine(report.PreflightPassed
-                ? "Structural preflight passed. No data was copied; row-level conversion validation and full parity gates are still required before any write or cutover."
+                ? "Structural preflight passed. No data was copied; run --copy for the atomic row copy with value validation and balance tie-out."
                 : "Structural preflight failed. Resolve all blockers before conversion.");
             return report.PreflightPassed ? 0 : 4;
         }
@@ -101,6 +118,20 @@ internal static class Program
         }
     }
 
+    private static async Task<DbConnection> OpenTargetAsync(string provider, string connectionString)
+    {
+        if (provider != "postgresql")
+            throw new ArgumentException("Copy target must be PostgreSQL.");
+        var builder = new NpgsqlConnectionStringBuilder(connectionString)
+        {
+            SslMode = SslMode.Prefer,
+            Pooling = false
+        };
+        var postgres = new NpgsqlConnection(builder.ToString());
+        await postgres.OpenAsync();
+        return postgres;
+    }
+
     private static void Help()
     {
         Console.WriteLine("StDbConv - ShouTech database conversion");
@@ -108,6 +139,9 @@ internal static class Program
         Console.WriteLine("  StDbConv --check --src-provider sqlite --src \"Data Source=company.db\"");
         Console.WriteLine("           --dst-provider postgresql --dst \"Host=server;Database=company;Username=...;Password=...\"");
         Console.WriteLine("Exit codes: 0 passed, 4 blockers, 2 invalid arguments or inspection error.");
-        Console.WriteLine("This stage never copies data or changes the active company provider.");
+        Console.WriteLine("Copy (atomic, after the same preflight; target business tables are replaced, its migration ledger kept):");
+        Console.WriteLine("  StDbConv --copy --src-provider sqlite --src \"Data Source=company.db\"");
+        Console.WriteLine("           --dst-provider postgresql --dst \"Host=server;Database=company;Username=...;Password=...\"");
+        Console.WriteLine("Neither stage changes the active company provider.");
     }
 }

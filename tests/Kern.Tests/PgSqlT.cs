@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text.RegularExpressions;
+using ShouTech.Infrastructure;
 using Xunit;
 
 namespace Kern.Tests;
@@ -318,5 +319,49 @@ public sealed class PgSqlT
         var loadCodes = taxSvc.Substring(
             taxSvc.IndexOf("LoadCodes", StringComparison.Ordinal));
         Assert.Contains("ErrorCodes.DatabaseQueryFailed", loadCodes);
+    }
+
+    [Fact]
+    public void ConversionValueConverter_IsStrictAndExplicit()
+    {
+        // Issue 38 copy stage: SQLite storage classes convert to the
+        // PostgreSQL column type explicitly; anything invalid or
+        // lossy is rejected naming table.column, never coerced.
+        Assert.Equal(true, DbConv.ConvertValueForPostgres(
+            1L, "boolean", "bool", "items", "is_deleted"));
+        Assert.Equal(false, DbConv.ConvertValueForPostgres(
+            "0", "boolean", "bool", "items", "is_deleted"));
+        Assert.Equal(1234.56m, DbConv.ConvertValueForPostgres(
+            1234.56d, "numeric", "numeric", "journal_entry_lines", "debit"));
+        Assert.Equal(42L, DbConv.ConvertValueForPostgres(
+            "42", "bigint", "int8", "items", "item_id"));
+        var guid = Guid.NewGuid();
+        Assert.Equal(guid, DbConv.ConvertValueForPostgres(
+            guid.ToString("D"), "uuid", "uuid", "companies", "company_id"));
+        Assert.Equal(new DateOnly(2026, 12, 25),
+            DbConv.ConvertValueForPostgres(
+                "2026-12-25", "date", "date", "journal_entries", "entry_date"));
+        Assert.Null(DbConv.ConvertValueForPostgres(
+            "", "timestamp without time zone", "timestamp",
+            "items", "deleted_at"));
+        Assert.Equal("{\"a\":1}", DbConv.ConvertValueForPostgres(
+            "{\"a\":1}", "jsonb", "jsonb", "items", "units_json"));
+
+        var boolean = Assert.Throws<InvalidDataException>(() =>
+            DbConv.ConvertValueForPostgres(
+                2L, "boolean", "bool", "items", "is_deleted"));
+        Assert.Contains("items.is_deleted", boolean.Message);
+        Assert.Throws<InvalidDataException>(() =>
+            DbConv.ConvertValueForPostgres(
+                1.5d, "bigint", "int8", "items", "item_id"));
+        Assert.Throws<InvalidDataException>(() =>
+            DbConv.ConvertValueForPostgres(
+                "not-a-date", "date", "date", "journal_entries", "entry_date"));
+        Assert.Throws<InvalidDataException>(() =>
+            DbConv.ConvertValueForPostgres(
+                "{broken", "jsonb", "jsonb", "items", "units_json"));
+        Assert.Throws<InvalidDataException>(() =>
+            DbConv.ConvertValueForPostgres(
+                "text", "bytea", "bytea", "items", "image_data"));
     }
 }

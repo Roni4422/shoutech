@@ -109,6 +109,31 @@ internal static class Program
                 return 4;
             }
 
+            // Validate every applied checksum before applying anything:
+            // a mismatch late in the chain must not let earlier pending
+            // migrations mutate the database first.
+            foreach (var migration in migrations)
+            {
+                if (applied.TryGetValue(migration.Id, out var appliedHash) &&
+                    !migration.MatchesHash(appliedHash))
+                {
+                    Console.Error.WriteLine($"Migration checksum mismatch: {migration.Id}. Applied migrations must be immutable; add a new migration instead. No migrations were applied.");
+                    return 3;
+                }
+            }
+
+            // Upgrade-rehearsal support: stop after a named migration so
+            // an old-schema database can be built and then upgraded by a
+            // normal full run. Never a downgrade: migrations already
+            // applied beyond the stop point are left untouched.
+            var stopAfter = options.UpTo;
+            if (stopAfter is not null &&
+                !migrations.Any(m => string.Equals(m.Id, stopAfter, StringComparison.OrdinalIgnoreCase)))
+            {
+                Console.Error.WriteLine($"--up-to migration not found in the {provider} bundle: {stopAfter}");
+                return 2;
+            }
+
             // Keep aligned with SchemaMigrator: the app-generated recycle-bin
             // audit triggers snapshot every column, so drop them before
             // applying pending migrations that may drop columns. The app
@@ -118,6 +143,12 @@ internal static class Program
 
             foreach (var migration in migrations)
             {
+                if (stopAfter is not null &&
+                    string.Compare(migration.Id, stopAfter, StringComparison.OrdinalIgnoreCase) > 0)
+                {
+                    Console.WriteLine($"STOP after {stopAfter} (--up-to rehearsal; {migration.Id} and later not applied).");
+                    break;
+                }
                 if (applied.TryGetValue(migration.Id, out var existingHash))
                 {
                     if (!migration.MatchesHash(existingHash))
@@ -385,12 +416,13 @@ internal static class Program
         _ => throw new ArgumentException($"Unsupported provider '{provider}'. Use sqlite or postgresql.")
     };
 
-    private sealed record Arguments(string? Provider, string? ConnectionString, bool DryRun, bool BaselineExisting);
+    private sealed record Arguments(string? Provider, string? ConnectionString, bool DryRun, bool BaselineExisting, string? UpTo);
 
     private static Arguments ParseArgs(string[] args)
     {
         string? provider = null;
         string? connection = null;
+        string? upTo = null;
         var dryRun = false;
         var baseline = false;
         for (var i = 0; i < args.Length; i++)
@@ -399,15 +431,18 @@ internal static class Program
             {
                 case "--provider" when i + 1 < args.Length: provider = args[++i]; break;
                 case "--connection" when i + 1 < args.Length: connection = args[++i]; break;
+                case "--up-to" when i + 1 < args.Length: upTo = args[++i]; break;
                 case "--dry-run": dryRun = true; break;
                 case "--baseline-existing": baseline = true; break;
                 case "--help":
-                    Console.WriteLine("SqlMigrator --provider sqlite|postgresql --connection <connection-string> [--dry-run] [--baseline-existing]");
+                    Console.WriteLine("SqlMigrator --provider sqlite|postgresql --connection <connection-string> [--dry-run] [--baseline-existing] [--up-to <migration-id>]");
                     Environment.Exit(0);
                     break;
                 default: throw new ArgumentException($"Unknown or incomplete argument: {args[i]}");
             }
         }
-        return new Arguments(provider, connection, dryRun, baseline);
+        if (baseline && upTo is not null)
+            throw new ArgumentException("--baseline-existing cannot be combined with --up-to.");
+        return new Arguments(provider, connection, dryRun, baseline, upTo);
     }
 }

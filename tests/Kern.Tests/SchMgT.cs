@@ -291,6 +291,168 @@ public sealed class SchemaMigratorTests
         }
     }
 
+    [Fact]
+    public async Task DesktopMigrator_ChecksumMismatchLateInChain_AppliesNothing()
+    {
+        // A tampered ledger checksum at the END of the chain must be
+        // detected before any earlier pending migration runs: the
+        // database is left exactly as found.
+        var databaseDirectory = Path.Combine(
+            Path.GetTempPath(),
+            $"shoutech-checksum-prevalidate-{Guid.NewGuid():N}");
+        Directory.CreateDirectory(databaseDirectory);
+        var databasePath = Path.Combine(databaseDirectory, "company.db");
+        var connectionString = new SqliteConnectionStringBuilder
+        {
+            DataSource = databasePath,
+            Mode = SqliteOpenMode.ReadWriteCreate,
+            ForeignKeys = true,
+            Pooling = false
+        }.ToString();
+
+        try
+        {
+            var fresh = await SchemaMigrator.ApplyAllAsync("sqlite", connectionString);
+            Assert.True(fresh.Success, fresh.Message);
+
+            await using (var connection = new SqliteConnection(connectionString))
+            {
+                await connection.OpenAsync();
+                await using var command = connection.CreateCommand();
+                // 210 becomes pending again (its seed row removed);
+                // 212 stays applied but with a foreign checksum.
+                command.CommandText = """
+                    DELETE FROM doc_type_definitions WHERE id = 'seed-vch-jv';
+                    DELETE FROM schema_migrations
+                    WHERE migration_id = '210_voucher_types_seed.sql';
+                    UPDATE schema_migrations
+                    SET checksum = '0000000000000000000000000000000000000000000000000000000000000000'
+                    WHERE migration_id = '212_payment_types_seed.sql';
+                    """;
+                await command.ExecuteNonQueryAsync();
+            }
+
+            var result = await SchemaMigrator.ApplyAllAsync("sqlite", connectionString);
+            Assert.False(result.Success);
+            Assert.Equal("212_payment_types_seed.sql", result.FailedMigrationId);
+            Assert.Equal(0, result.AppliedCount);
+
+            await using var verify = new SqliteConnection(connectionString);
+            await verify.OpenAsync();
+            await using var query = verify.CreateCommand();
+            query.CommandText =
+                "SELECT COUNT(*) FROM doc_type_definitions WHERE id = 'seed-vch-jv';";
+            Assert.Equal(0L, (long)(await query.ExecuteScalarAsync() ?? -1L));
+            query.CommandText =
+                "SELECT COUNT(*) FROM schema_migrations " +
+                "WHERE migration_id = '210_voucher_types_seed.sql';";
+            Assert.Equal(0L, (long)(await query.ExecuteScalarAsync() ?? -1L));
+        }
+        finally
+        {
+            if (Directory.Exists(databaseDirectory))
+                Directory.Delete(databaseDirectory, recursive: true);
+        }
+    }
+
+    [Fact]
+    public async Task DesktopMigrator_FailingMigration_RollsBackAndRetrySucceeds()
+    {
+        // Simulate a pre-211 company database, then sabotage the last
+        // statement of 211 (its schedule table is renamed away). The
+        // earlier ALTERs of the same migration must roll back with
+        // it, the ledger must not record 211, and a retry after the
+        // cause is removed must upgrade cleanly with data intact.
+        var databaseDirectory = Path.Combine(
+            Path.GetTempPath(),
+            $"shoutech-migration-rollback-{Guid.NewGuid():N}");
+        Directory.CreateDirectory(databaseDirectory);
+        var databasePath = Path.Combine(databaseDirectory, "company.db");
+        var connectionString = new SqliteConnectionStringBuilder
+        {
+            DataSource = databasePath,
+            Mode = SqliteOpenMode.ReadWriteCreate,
+            ForeignKeys = true,
+            Pooling = false
+        }.ToString();
+
+        try
+        {
+            var fresh = await SchemaMigrator.ApplyAllAsync("sqlite", connectionString);
+            Assert.True(fresh.Success, fresh.Message);
+
+            await using (var connection = new SqliteConnection(connectionString))
+            {
+                await connection.OpenAsync();
+                await using var command = connection.CreateCommand();
+                command.CommandText = """
+                    DROP INDEX IF EXISTS ix_installment_schedule_due;
+                    ALTER TABLE installments DROP COLUMN party_type;
+                    ALTER TABLE installments DROP COLUMN party_name;
+                    ALTER TABLE installments DROP COLUMN account_code;
+                    ALTER TABLE installments DROP COLUMN currency_code;
+                    ALTER TABLE installments DROP COLUMN frequency;
+                    ALTER TABLE installments DROP COLUMN alert_days_before;
+                    ALTER TABLE installment_schedule DROP COLUMN last_alert_date;
+                    DELETE FROM schema_migrations
+                    WHERE migration_id = '211_installments_party_alert.sql';
+                    ALTER TABLE installment_schedule
+                        RENAME TO installment_schedule_hidden;
+                    """;
+                await command.ExecuteNonQueryAsync();
+            }
+
+            var failed = await SchemaMigrator.ApplyAllAsync("sqlite", connectionString);
+            Assert.False(failed.Success);
+            Assert.Equal("211_installments_party_alert.sql", failed.FailedMigrationId);
+            Assert.Equal(0, failed.AppliedCount);
+
+            await using (var verify = new SqliteConnection(connectionString))
+            {
+                await verify.OpenAsync();
+                await using var query = verify.CreateCommand();
+                // Rolled back: none of 211's columns leaked in.
+                query.CommandText =
+                    "SELECT COUNT(*) FROM pragma_table_info('installments') " +
+                    "WHERE name IN ('party_type','party_name','account_code'," +
+                    "'currency_code','frequency','alert_days_before');";
+                Assert.Equal(0L, (long)(await query.ExecuteScalarAsync() ?? -1L));
+                query.CommandText =
+                    "SELECT COUNT(*) FROM schema_migrations " +
+                    "WHERE migration_id = '211_installments_party_alert.sql';";
+                Assert.Equal(0L, (long)(await query.ExecuteScalarAsync() ?? -1L));
+
+                await using var repair = verify.CreateCommand();
+                repair.CommandText =
+                    "ALTER TABLE installment_schedule_hidden " +
+                    "RENAME TO installment_schedule;";
+                await repair.ExecuteNonQueryAsync();
+            }
+
+            var retry = await SchemaMigrator.ApplyAllAsync("sqlite", connectionString);
+            Assert.True(retry.Success, retry.Message);
+            Assert.Equal(1, retry.AppliedCount);
+
+            await using var check = new SqliteConnection(connectionString);
+            await check.OpenAsync();
+            await using var columns = check.CreateCommand();
+            columns.CommandText =
+                "SELECT COUNT(*) FROM pragma_table_info('installments') " +
+                "WHERE name IN ('party_type','party_name','account_code'," +
+                "'currency_code','frequency','alert_days_before');";
+            Assert.Equal(6L, (long)(await columns.ExecuteScalarAsync() ?? -1L));
+
+            var again = await SchemaMigrator.ApplyAllAsync("sqlite", connectionString);
+            Assert.True(again.Success, again.Message);
+            Assert.Equal(0, again.AppliedCount);
+        }
+        finally
+        {
+            if (Directory.Exists(databaseDirectory))
+                Directory.Delete(databaseDirectory, recursive: true);
+        }
+    }
+
     private static async Task<bool> TableExistsAsync(string connectionString, string table)
     {
         await using var connection = new SqliteConnection(connectionString);

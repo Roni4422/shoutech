@@ -13,8 +13,11 @@ using ShouTech.Domain.Interfaces;
 namespace ShouTech.Infrastructure
 {
 /// <summary>
-/// Read-only readiness checks for a future SQLite/PostgreSQL company conversion.
-/// This service never copies rows, changes provider settings, or mutates either database.
+/// SQLite/PostgreSQL company conversion: a read-only structural
+/// preflight (<see cref="InspectAsync"/>) and, only after it passes,
+/// an atomic SQLite-to-PostgreSQL row copy
+/// (<see cref="CopySqliteToPostgresAsync"/>). Provider settings are
+/// never changed here; cutover stays an operator decision.
 /// </summary>
 public static class DbConv
 {
@@ -105,9 +108,9 @@ public static class DbConv
 
         foreach (var issue in schemaIssues) blockers.Add("Schema mismatch: " + issue);
         foreach (var pair in conversionCounts.OrderBy(x => x.Key, StringComparer.OrdinalIgnoreCase))
-            warnings.Add($"Explicit value conversion required for {pair.Value} column(s): {pair.Key}. The future copy stage must validate every non-null source value and abort atomically on invalid or lossy data.");
+            warnings.Add($"Explicit value conversion required for {pair.Value} column(s): {pair.Key}. The copy stage validates every non-null source value and aborts atomically on invalid or lossy data.");
         warnings.Add("This is a structural preflight only. A passed result does not validate row values or authorize data copy, provider switch, or cutover.");
-        warnings.Add("Schema comparison covers tables, columns, normalized type families, nullability, and primary-key membership. Index, trigger, check-constraint, default-expression, and sequence parity remain later gates.");
+        warnings.Add("Schema comparison covers tables, columns, normalized type families, nullability, and primary-key membership. Index, trigger, check-constraint and default-expression parity are not compared; sequences are reset by the copy stage.");
         warnings.Add("Read-only preflight only: it does not copy data, compare business balances, or authorize cutover.");
 
         return new DbConvReport(sourceKind, targetKind, sourceLedger.Count, targetLedger.Count,
@@ -142,6 +145,427 @@ public static class DbConv
             throw new NotSupportedException($"Unsupported database provider '{provider}'.");
         return value;
     }
+
+    /// <summary>
+    /// Copies a whole SQLite company database into an already-migrated
+    /// PostgreSQL database (issue 38 conversion stage). The structural
+    /// preflight must pass first; the copy then runs in ONE PostgreSQL
+    /// transaction: target business tables are emptied (the target's
+    /// own migration ledger is kept), every source row is inserted
+    /// with explicit per-column value conversion, row counts, foreign
+    /// keys and journal control totals are verified, and sequences
+    /// are reset. Any invalid or lossy value aborts the transaction,
+    /// leaving the target exactly as it was. The source is only read.
+    /// Requires a PostgreSQL role allowed to set
+    /// session_replication_role (the bundled vendor role and CI
+    /// superuser qualify); otherwise it fails closed before deleting.
+    /// </summary>
+    public static async Task<DbConvCopyReport> CopySqliteToPostgresAsync(
+        DbConnection source, DbConnection target,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(source);
+        ArgumentNullException.ThrowIfNull(target);
+        if (ReferenceEquals(source, target))
+            throw new ArgumentException("Source and target connections must be different.");
+
+        var preflight = await InspectAsync(
+            source, "sqlite", target, "postgresql", cancellationToken);
+        if (!preflight.PreflightPassed)
+            throw new InvalidOperationException(
+                "Conversion copy refused: structural preflight failed: " +
+                string.Join("; ", preflight.Blockers));
+
+        var tables = await ReadTableNamesAsync(source, "sqlite", cancellationToken);
+        var targetColumns = await ReadPostgresColumnsAsync(target, cancellationToken);
+        var warnings = new List<string>();
+        long totalRows = 0;
+        var emptyToNull = 0;
+
+        await using var transaction =
+            await target.BeginTransactionAsync(cancellationToken);
+        try
+        {
+            await ExecuteTargetAsync(target, transaction,
+                "SET LOCAL session_replication_role = replica", cancellationToken);
+
+            foreach (var table in tables)
+                await ExecuteTargetAsync(target, transaction,
+                    $"DELETE FROM {Quote(table)}", cancellationToken);
+
+            foreach (var table in tables)
+            {
+                var columns = targetColumns[table]
+                    .Where(c => !c.Generated)
+                    .ToArray();
+                var columnList = string.Join(", ", columns.Select(c => Quote(c.Name)));
+                var placeholders = string.Join(", ",
+                    columns.Select((_, i) => "@p" + i.ToString(
+                        System.Globalization.CultureInfo.InvariantCulture)));
+
+                long sourceRows = 0;
+                await using var read = source.CreateCommand();
+                read.CommandText = $"SELECT {columnList} FROM {Quote(table)}";
+                await using var reader =
+                    await read.ExecuteReaderAsync(cancellationToken);
+                while (await reader.ReadAsync(cancellationToken))
+                {
+                    await using var insert = target.CreateCommand();
+                    insert.Transaction = transaction;
+                    insert.CommandText =
+                        $"INSERT INTO {Quote(table)} ({columnList}) VALUES ({placeholders})";
+                    for (var i = 0; i < columns.Length; i++)
+                    {
+                        var raw = reader.IsDBNull(i) ? null : reader.GetValue(i);
+                        var converted = ConvertValue(
+                            raw, columns[i].DataType, columns[i].UdtName,
+                            table, columns[i].Name, out var emptied);
+                        if (emptied) emptyToNull++;
+                        var parameter = insert.CreateParameter();
+                        parameter.ParameterName = "@p" + i.ToString(
+                            System.Globalization.CultureInfo.InvariantCulture);
+                        parameter.Value = converted ?? DBNull.Value;
+                        insert.Parameters.Add(parameter);
+                    }
+                    await insert.ExecuteNonQueryAsync(cancellationToken);
+                    sourceRows++;
+                }
+
+                var targetRows = await ScalarLongAsync(target, transaction,
+                    $"SELECT COUNT(*) FROM {Quote(table)}", cancellationToken);
+                if (targetRows != sourceRows)
+                    throw new InvalidDataException(
+                        $"Conversion row-count mismatch on '{table}': " +
+                        $"source={sourceRows}, target={targetRows}.");
+                totalRows += sourceRows;
+            }
+
+            var orphans = await CountForeignKeyOrphansAsync(
+                target, transaction, cancellationToken);
+            if (orphans.Count > 0)
+                throw new InvalidDataException(
+                    "Conversion produced foreign-key orphans: " +
+                    string.Join("; ", orphans));
+
+            await ResetPostgresSequencesAsync(
+                target, transaction, targetColumns, cancellationToken);
+
+            var (sourceDebit, sourceCredit) = await JournalTotalsAsync(
+                source, null, cancellationToken);
+            var (targetDebit, targetCredit) = await JournalTotalsAsync(
+                target, transaction, cancellationToken);
+            if (Math.Abs(sourceDebit - targetDebit) > 0.005m ||
+                Math.Abs(sourceCredit - targetCredit) > 0.005m)
+                throw new InvalidDataException(
+                    $"Conversion journal totals do not tie out: source " +
+                    $"debit={sourceDebit} credit={sourceCredit}; target " +
+                    $"debit={targetDebit} credit={targetCredit}.");
+
+            await transaction.CommitAsync(cancellationToken);
+            if (emptyToNull > 0)
+                warnings.Add(
+                    $"{emptyToNull} empty-text value(s) became NULL where " +
+                    "the PostgreSQL column type cannot hold empty text.");
+            return new DbConvCopyReport(
+                tables.Count, totalRows, sourceDebit, targetDebit,
+                sourceCredit, targetCredit, warnings);
+        }
+        catch
+        {
+            try { await transaction.RollbackAsync(cancellationToken); }
+            catch { /* the original failure is the one that matters */ }
+            throw;
+        }
+    }
+
+    /// <summary>Strict SQLite-to-PostgreSQL value conversion. Throws
+    /// <see cref="InvalidDataException"/> naming table.column on any
+    /// invalid or lossy value; empty text for a non-text target
+    /// becomes NULL (a NOT NULL target then aborts the copy).</summary>
+    public static object? ConvertValueForPostgres(
+        object? value, string dataType, string udtName, string table, string column)
+        => ConvertValue(value, dataType, udtName, table, column, out _);
+
+    private static object? ConvertValue(
+        object? value, string dataType, string udtName,
+        string table, string column, out bool emptyToNull)
+    {
+        emptyToNull = false;
+        if (value is null || value is DBNull)
+            return null;
+        var type = (udtName ?? string.Empty).Trim().ToLowerInvariant();
+        var family = (dataType ?? string.Empty).Trim().ToLowerInvariant();
+        var invariant = System.Globalization.CultureInfo.InvariantCulture;
+
+        InvalidDataException Bad(string why) => new(
+            $"Conversion value rejected at {table}.{column}: {why} " +
+            $"(source value '{value}', target type {family}/{type}).");
+
+        if (value is string text && text.Length == 0 &&
+            family is not ("text" or "character varying" or "character"))
+        {
+            emptyToNull = true;
+            return null;
+        }
+
+        switch (family)
+        {
+            case "boolean":
+                return value switch
+                {
+                    bool b => b,
+                    long l when l is 0 or 1 => l == 1,
+                    int i when i is 0 or 1 => i == 1,
+                    string s when bool.TryParse(s, out var parsed) => parsed,
+                    string s when s is "0" or "1" => s == "1",
+                    _ => throw Bad("not a boolean value")
+                };
+            case "smallint" or "integer" or "bigint":
+                return value switch
+                {
+                    long l => l,
+                    int i => (long)i,
+                    double d when d == Math.Truncate(d) &&
+                        d is >= -9.223372036854776E18 and <= 9.223372036854776E18
+                        => (long)d,
+                    string s when long.TryParse(s, System.Globalization.NumberStyles.Integer,
+                        invariant, out var parsed) => parsed,
+                    _ => throw Bad("not an integral value")
+                };
+            case "numeric" or "decimal" or "real" or "double precision":
+                return value switch
+                {
+                    long l => (decimal)l,
+                    int i => (decimal)i,
+                    double d when double.IsFinite(d) => Convert.ToDecimal(d),
+                    float f when float.IsFinite(f) => Convert.ToDecimal(f),
+                    string s when decimal.TryParse(s,
+                        System.Globalization.NumberStyles.Number, invariant,
+                        out var parsed) => parsed,
+                    _ => throw Bad("not a numeric value")
+                };
+            case "uuid":
+                return value is string uuidText &&
+                    Guid.TryParse(uuidText, out var guid)
+                    ? guid
+                    : throw Bad("not a UUID value");
+            case "date":
+                return value is string dateText &&
+                    DateOnly.TryParse(dateText, invariant,
+                        System.Globalization.DateTimeStyles.None, out var date)
+                    ? date
+                    : throw Bad("not a date value");
+            case "timestamp without time zone" or "timestamp with time zone":
+                if (value is string stampText &&
+                    DateTime.TryParse(stampText, invariant,
+                        System.Globalization.DateTimeStyles.RoundtripKind,
+                        out var stamp))
+                    return family == "timestamp with time zone"
+                        ? new DateTimeOffset(DateTime.SpecifyKind(
+                            stamp, DateTimeKind.Utc))
+                        : stamp;
+                throw Bad("not a timestamp value");
+            case "time without time zone" or "time with time zone":
+                return value is string timeText &&
+                    TimeOnly.TryParse(timeText, invariant,
+                        System.Globalization.DateTimeStyles.None, out var time)
+                    ? time
+                    : throw Bad("not a time value");
+            case "json" or "jsonb":
+                if (value is not string json)
+                    throw Bad("not a JSON text value");
+                try
+                {
+                    using var document = System.Text.Json.JsonDocument.Parse(json);
+                }
+                catch (System.Text.Json.JsonException)
+                {
+                    throw Bad("invalid JSON");
+                }
+                return json;
+            case "bytea":
+                return value is byte[] bytes
+                    ? bytes
+                    : throw Bad("not a binary value");
+            case "text" or "character varying" or "character":
+                return value switch
+                {
+                    string s => s,
+                    long l => l.ToString(invariant),
+                    int i => i.ToString(invariant),
+                    double d => d.ToString("R", invariant),
+                    Guid g => g.ToString(),
+                    _ => throw Bad("cannot be represented as text without loss")
+                };
+            default:
+                throw Bad($"unsupported target type family '{family}'");
+        }
+    }
+
+    private sealed record PgColumn(
+        string Name, string DataType, string UdtName, bool Generated);
+
+    private static async Task<Dictionary<string, List<PgColumn>>> ReadPostgresColumnsAsync(
+        DbConnection target, CancellationToken ct)
+    {
+        var result = new Dictionary<string, List<PgColumn>>(
+            StringComparer.OrdinalIgnoreCase);
+        await using var command = target.CreateCommand();
+        command.CommandText = """
+            SELECT table_name, column_name, data_type, udt_name, is_generated
+            FROM information_schema.columns
+            WHERE table_schema = 'public'
+            ORDER BY table_name, ordinal_position;
+            """;
+        await using var reader = await command.ExecuteReaderAsync(ct);
+        while (await reader.ReadAsync(ct))
+        {
+            var table = reader.GetString(0);
+            if (!result.TryGetValue(table, out var list))
+                result[table] = list = new List<PgColumn>();
+            list.Add(new PgColumn(
+                reader.GetString(1), reader.GetString(2), reader.GetString(3),
+                string.Equals(reader.GetString(4), "ALWAYS",
+                    StringComparison.OrdinalIgnoreCase)));
+        }
+        return result;
+    }
+
+    private static async Task<List<string>> CountForeignKeyOrphansAsync(
+        DbConnection target, DbTransaction transaction, CancellationToken ct)
+    {
+        var keys = new Dictionary<string, (string Source, string Dest,
+            List<(string SourceColumn, string DestColumn)> Pairs)>(
+            StringComparer.OrdinalIgnoreCase);
+        await using (var command = target.CreateCommand())
+        {
+            command.Transaction = transaction;
+            command.CommandText = """
+                SELECT con.conname, src.relname, dst.relname,
+                       sa.attname, da.attname
+                FROM pg_constraint con
+                JOIN pg_class src ON src.oid = con.conrelid
+                JOIN pg_class dst ON dst.oid = con.confrelid
+                JOIN LATERAL unnest(con.conkey)
+                     WITH ORDINALITY AS k(attnum, ord) ON true
+                JOIN pg_attribute sa
+                     ON sa.attrelid = src.oid AND sa.attnum = k.attnum
+                JOIN LATERAL unnest(con.confkey)
+                     WITH ORDINALITY AS fk(attnum, ord) ON fk.ord = k.ord
+                JOIN pg_attribute da
+                     ON da.attrelid = dst.oid AND da.attnum = fk.attnum
+                WHERE con.contype = 'f'
+                  AND src.relnamespace = 'public'::regnamespace
+                ORDER BY con.conname, k.ord;
+                """;
+            await using var reader = await command.ExecuteReaderAsync(ct);
+            while (await reader.ReadAsync(ct))
+            {
+                var name = reader.GetString(0);
+                if (!keys.TryGetValue(name, out var entry))
+                    keys[name] = entry = (reader.GetString(1),
+                        reader.GetString(2),
+                        new List<(string, string)>());
+                entry.Pairs.Add((reader.GetString(3), reader.GetString(4)));
+            }
+        }
+
+        var orphans = new List<string>();
+        foreach (var (name, (sourceTable, destTable, pairs)) in keys)
+        {
+            var notNull = string.Join(" AND ",
+                pairs.Select(p => $"s.{Quote(p.SourceColumn)} IS NOT NULL"));
+            var match = string.Join(" AND ",
+                pairs.Select(p =>
+                    $"d.{Quote(p.DestColumn)} = s.{Quote(p.SourceColumn)}"));
+            var count = await ScalarLongAsync(target, transaction,
+                $"SELECT COUNT(*) FROM {Quote(sourceTable)} s WHERE {notNull} " +
+                $"AND NOT EXISTS (SELECT 1 FROM {Quote(destTable)} d WHERE {match})",
+                ct);
+            if (count > 0)
+                orphans.Add($"{name} on {sourceTable}: {count} orphan row(s)");
+        }
+        return orphans;
+    }
+
+    private static async Task ResetPostgresSequencesAsync(
+        DbConnection target, DbTransaction transaction,
+        Dictionary<string, List<PgColumn>> targetColumns, CancellationToken ct)
+    {
+        foreach (var (table, columns) in targetColumns)
+        {
+            if (string.Equals(table, "schema_migrations",
+                    StringComparison.OrdinalIgnoreCase))
+                continue;
+            foreach (var column in columns.Where(c =>
+                         c.DataType is "smallint" or "integer" or "bigint"))
+            {
+                await using var command = target.CreateCommand();
+                command.Transaction = transaction;
+                command.CommandText =
+                    "SELECT pg_get_serial_sequence(@table, @column)";
+                AddTextParameter(command, "@table", "public." + table);
+                AddTextParameter(command, "@column", column.Name);
+                var sequence = await command.ExecuteScalarAsync(ct) as string;
+                if (string.IsNullOrEmpty(sequence))
+                    continue;
+                await ExecuteTargetAsync(target, transaction,
+                    $"SELECT setval('{sequence.Replace("'", "''")}', " +
+                    $"COALESCE((SELECT MAX({Quote(column.Name)}) FROM {Quote(table)}), 1), " +
+                    $"EXISTS (SELECT 1 FROM {Quote(table)}))", ct);
+            }
+        }
+    }
+
+    private static async Task<(decimal Debit, decimal Credit)> JournalTotalsAsync(
+        DbConnection connection, DbTransaction? transaction, CancellationToken ct)
+    {
+        await using var command = connection.CreateCommand();
+        command.Transaction = transaction;
+        command.CommandText =
+            "SELECT COALESCE(SUM(debit),0), COALESCE(SUM(credit),0) " +
+            "FROM journal_entry_lines";
+        await using var reader = await command.ExecuteReaderAsync(ct);
+        if (!await reader.ReadAsync(ct))
+            return (0m, 0m);
+        return (Convert.ToDecimal(reader.GetValue(0),
+                    System.Globalization.CultureInfo.InvariantCulture),
+                Convert.ToDecimal(reader.GetValue(1),
+                    System.Globalization.CultureInfo.InvariantCulture));
+    }
+
+    private static async Task ExecuteTargetAsync(
+        DbConnection target, DbTransaction transaction, string sql,
+        CancellationToken ct)
+    {
+        await using var command = target.CreateCommand();
+        command.Transaction = transaction;
+        command.CommandText = sql;
+        await command.ExecuteNonQueryAsync(ct);
+    }
+
+    private static async Task<long> ScalarLongAsync(
+        DbConnection connection, DbTransaction transaction, string sql,
+        CancellationToken ct)
+    {
+        await using var command = connection.CreateCommand();
+        command.Transaction = transaction;
+        command.CommandText = sql;
+        return Convert.ToInt64(await command.ExecuteScalarAsync(ct) ?? 0L,
+            System.Globalization.CultureInfo.InvariantCulture);
+    }
+
+    private static void AddTextParameter(
+        DbCommand command, string name, string value)
+    {
+        var parameter = command.CreateParameter();
+        parameter.ParameterName = name;
+        parameter.Value = value;
+        command.Parameters.Add(parameter);
+    }
+
+    private static string Quote(string identifier) =>
+        "\"" + identifier.Replace("\"", "\"\"") + "\"";
 
     private static async Task OpenIfNeededAsync(DbConnection connection, CancellationToken ct)
     {
@@ -379,6 +803,13 @@ public sealed record DbConvReport(
 {
     public bool PreflightPassed => Blockers.Count == 0;
 }
+
+/// <summary>Result of a committed SQLite-to-PostgreSQL conversion copy.</summary>
+public sealed record DbConvCopyReport(
+    int Tables, long Rows,
+    decimal SourceDebit, decimal TargetDebit,
+    decimal SourceCredit, decimal TargetCredit,
+    IReadOnlyList<string> Warnings);
 }
 
 // ========== DbHlth.cs ==========
