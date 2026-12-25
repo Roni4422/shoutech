@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "9651dfdbbb967ec172477beeb1f9c97539416088",
+  "generated_from_commit": "ea9c61a4557ff8f4d5a49582a3c8f00e8204dd96",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -2655,10 +2655,10 @@
     },
     {
       "path": "app/Views/MatMoveWin.cs",
-      "bytes": 126307,
-      "lines": 2260,
-      "sha256": "59246a5acf5caead1e6f09f49794cc62c1b83f6b8f70d6add0ae1ed7576d4ef0",
-      "git_blob": "5f090b8dd816a069424c82e4f1bd002bdd57e02d",
+      "bytes": 126427,
+      "lines": 2262,
+      "sha256": "f3c117b5f463fc5f6a2baff082b3392f7c574e232bba44938077faf776d54e1e",
+      "git_blob": "23fcbfa059ec5071e7f18932d673d0e15ee27cc8",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Per currency and month: min/max/average and debit-weighted average exchange rate from journal entries."
@@ -5315,10 +5315,10 @@
     },
     {
       "path": "docs/FILE_DEPENDENCIES.json",
-      "bytes": 896239,
-      "lines": 20617,
-      "sha256": "f6c6ed5991743053a50f745a9ec665c4865535ba6c351249997e71b0c5d04da3",
-      "git_blob": "85be9d55b8260233f6d553ff87a3f541ff00c2d4",
+      "bytes": 895744,
+      "lines": 20607,
+      "sha256": "a0a5be1d66e4e01c4bdf419b311c995e5c93659e50653433f439341536540d00",
+      "git_blob": "322a187eac969a3d829645eebbf42fe7539fba83",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -5327,28 +5327,28 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2664,
       "lines": 59,
-      "sha256": "a636593985a516e552cfab4fe6f361a16f8dfe2e7ff71c29b624b2de67aca2db",
-      "git_blob": "67302d8d38fcf6ad994b6f9f2ef411b0e01943fb",
+      "sha256": "d97767a36fd8cf4522dc7140cf050e176b1ffcef73d92c2cba432c6648f759a2",
+      "git_blob": "b74b4a7b64e4751206d4a197894e5322a9eea4c5",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
     },
     {
       "path": "docs/FILE_INDEX.md",
-      "bytes": 310116,
-      "lines": 1182,
-      "sha256": "0054587deedb443248158cfb2fe72463a62628407521bf002cbb774ba023b0e1",
-      "git_blob": "585bd58b6ac9773a2bd4fd1be861e1cc4c0e27a4",
+      "bytes": 309877,
+      "lines": 1181,
+      "sha256": "4502e5a8eaaa71364b047aa4f38f451e94b9137bea0967d49f1846ff783df6b8",
+      "git_blob": "8bbb7fc0e3a23e2490a0e03fbe21f72c72e00052",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
     },
     {
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
-      "bytes": 471630,
-      "lines": 15239,
-      "sha256": "2bbbdec419f447ece2d618a7964f9b361efca454a5b1f70ec346d9b4b2ed8265",
-      "git_blob": "cde1db3288b1bcaab6e0bdd38669a812995b34f2",
+      "bytes": 471692,
+      "lines": 15241,
+      "sha256": "651e17f42dd9dc9f0ec2a2c99f2cc421aeb55fa41830170808a9f8d38d287dc0",
+      "git_blob": "514b3a0bece491af94a7a11669e69a926b1bb5ae",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
