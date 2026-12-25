@@ -57,6 +57,7 @@ public sealed class ChqWin : BaseWin, IWindowMode
     private readonly TextBox _txtEndorseTo = new();
     private readonly TextBox _txtEndorseParty = new();
     private readonly TextBox _txtBounceFee = new();
+    private readonly TextBox _txtCancelReason = new();
 
     private readonly Button _btnNew = new();
     private readonly Button _btnSave = new();
@@ -64,6 +65,7 @@ public sealed class ChqWin : BaseWin, IWindowMode
     private readonly Button _btnRemChq = new();
     private readonly Button _btnDeposit = new();
     private readonly Button _btnClear = new();
+    private readonly Button _btnReverseClearance = new();
     private readonly Button _btnBounce = new();
     private readonly Button _btnEndorse = new();
     private readonly Button _btnCancelChq = new();
@@ -112,16 +114,19 @@ public sealed class ChqWin : BaseWin, IWindowMode
         AttachSerialSearch(_txtDocNo, FetchTypedBatchNumberAsync, CurrentSerialNumber);
         // CHQ-08: lifecycle buttons are kind-gated — Deposit/Endorse/
         // Bounce exist only for incoming cheques, Cancel only for
-        // outgoing ones; an illegal click can no longer be offered.
+        // outgoing ones. Irrelevant verbs are not shown at all
+        // (Man 2026-12-25: header/button chaos), and the remaining
+        // verbs enable only from a status that legally allows them
+        // (UpdateLifecycleButtons).
         if (_kind == ChqKind.Outgoing)
         {
-            _btnDeposit.IsEnabled = false;
-            _btnBounce.IsEnabled = false;
-            _btnEndorse.IsEnabled = false;
+            _btnDeposit.Visibility = Visibility.Collapsed;
+            _btnBounce.Visibility = Visibility.Collapsed;
+            _btnEndorse.Visibility = Visibility.Collapsed;
         }
         else
         {
-            _btnCancelChq.IsEnabled = false;
+            _btnCancelChq.Visibility = Visibility.Collapsed;
         }
         ApplyLocalizedText();
         ResetBatch();
@@ -161,6 +166,7 @@ public sealed class ChqWin : BaseWin, IWindowMode
         StyleButton(_btnRemChq, "Invoice.RemoveLine");
         StyleButton(_btnDeposit, "Cheques.Deposit");
         StyleButton(_btnClear, "Cheques.Clear");
+        StyleButton(_btnReverseClearance, "Cheques.ReverseClearance");
         StyleButton(_btnBounce, "Cheques.Bounce");
         StyleButton(_btnEndorse, "Cheques.Endorse");
         StyleButton(_btnCancelChq, "Cheques.CancelCheque");
@@ -176,6 +182,7 @@ public sealed class ChqWin : BaseWin, IWindowMode
         _btnClose.Click += (_, _) => Close();
         _btnDeposit.Click += async (_, _) => await LifecycleAsync("Deposit");
         _btnClear.Click += async (_, _) => await LifecycleAsync("Clear");
+        _btnReverseClearance.Click += async (_, _) => await LifecycleAsync("ReverseClearance");
         _btnBounce.Click += async (_, _) => await LifecycleAsync("Bounce");
         _btnEndorse.Click += async (_, _) => await LifecycleAsync("Endorse");
         _btnCancelChq.Click += async (_, _) => await LifecycleAsync("Cancel");
@@ -198,7 +205,7 @@ public sealed class ChqWin : BaseWin, IWindowMode
             }
         };
 
-        foreach (var b in new[] { _btnNew, _btnSave, _btnAddChq, _btnRemChq, _btnDeposit, _btnClear, _btnBounce, _btnEndorse, _btnCancelChq, _btnPrint, _btnClose })
+        foreach (var b in new[] { _btnNew, _btnSave, _btnAddChq, _btnRemChq, _btnDeposit, _btnClear, _btnReverseClearance, _btnBounce, _btnEndorse, _btnCancelChq, _btnPrint, _btnClose })
             toolbar.Children.Add(b);
 
         var actionBar = new Border
@@ -235,20 +242,29 @@ public sealed class ChqWin : BaseWin, IWindowMode
 
         var body = new Grid();
         body.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+        body.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+        body.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
         body.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
 
-        // Header = one shared column grid (4 pairs), side labels, edges
-        // aligned across rows; the memo spans the first two pairs
-        // (Phenix rule).
-        var headerForm = CreateFormGrid(4);
+        // Serial group on its own record bar pinned to the
+        // reading-direction end (the JrnWin pattern), so the header
+        // fields below are not stretched around it.
+        var recordBar = CreateRecordNumberBar(_txtDocNo,
+            offset => _ = NavigateBatchesAsync(offset),
+            FetchTypedBatchNumberAsync, CurrentSerialNumber);
+        Grid.SetRow(recordBar, 0);
+        body.Children.Add(recordBar);
+
+        // Header = one shared proportional column grid (3 pairs):
+        // portfolio/box widest, date medium, currency narrow; memo
+        // spans the full width on its own row. No lifecycle fields
+        // mixed in and no empty pair stretching fields out of
+        // proportion (Man 2026-12-25: cheque header chaos).
+        var headerForm = CreateFormGrid(1.4, 1.0, 0.55);
         headerForm.Margin = new Thickness(0, 0, 0, 2);
         AddFormField(headerForm, 0, 0, "Vouchers.Treasury", _txtBox);
         AddFormField(headerForm, 0, 1, "Vouchers.Date", _dtDate);
-        // Serial group at reading-direction end (central FlowAlign.End).
-        AddFormField(headerForm, 0, 2, "Vouchers.VoucherNo",
-            CreateRecordNumberBar(_txtDocNo, offset => _ = NavigateBatchesAsync(offset),
-                FetchTypedBatchNumberAsync, CurrentSerialNumber, includeLabel: false),
-            spanPairs: 2);
+        AddFormField(headerForm, 0, 2, "Vouchers.Currency", _txtCur);
         _boxAccountSuggest = new LookupSuggest<AccRepo.AccRec>(
             _txtBox,
             query => Task.Run<IReadOnlyList<AccRepo.AccRec>>(() =>
@@ -267,9 +283,30 @@ public sealed class ChqWin : BaseWin, IWindowMode
             AccRepo.FormatAccountDisplay,
             account => _txtBox.Text = account.Code,
             query => ContextSearch.Account(this, query, account => _txtBox.Text = account.Code));
-        AddFormField(headerForm, 2, 1, "Vouchers.Currency", _txtCur);
-        AddFormField(headerForm, 1, 0, "Vouchers.Memo", _txtMemo, spanPairs: 2);
-        AddFormField(headerForm, 1, 2, "Cheques.DepositBankAccount", _txtDepositBank);
+        AddFormField(headerForm, 1, 0, "Vouchers.Memo", _txtMemo, spanPairs: 3);
+        Grid.SetRow(headerForm, 1);
+        body.Children.Add(headerForm);
+
+        // Lifecycle inputs on their own proportional row, only the
+        // fields this kind actually uses: incoming deposit bank /
+        // endorsed-to account / endorsed party / bounce fee;
+        // outgoing paying bank only (clearance credits it).
+        Grid lifecycleForm;
+        if (_kind == ChqKind.Incoming)
+        {
+            lifecycleForm = CreateFormGrid(1.2, 1.2, 0.8, 0.6);
+            AddFormField(lifecycleForm, 0, 0, "Cheques.DepositBankAccount", _txtDepositBank);
+            AddFormField(lifecycleForm, 0, 1, "Cheques.EndorsedToAccount", _txtEndorseTo);
+            AddFormField(lifecycleForm, 0, 2, "Cheques.EndorsedPartyCode", _txtEndorseParty);
+            AddFormField(lifecycleForm, 0, 3, "Cheques.BounceFee", _txtBounceFee);
+        }
+        else
+        {
+            lifecycleForm = CreateFormGrid(1.4, 1.55);
+            AddFormField(lifecycleForm, 0, 0, "Cheques.PayingBankAccount", _txtDepositBank);
+            AddFormField(lifecycleForm, 0, 1, "Cheques.CancelReason", _txtCancelReason);
+        }
+        lifecycleForm.Margin = new Thickness(0, 0, 0, 2);
         _depositBankSuggest = new LookupSuggest<AccRepo.AccRec>(
             _txtDepositBank,
             query => Task.Run<IReadOnlyList<AccRepo.AccRec>>(() =>
@@ -289,11 +326,8 @@ public sealed class ChqWin : BaseWin, IWindowMode
             account => _txtDepositBank.Text = account.Code,
             query => ContextSearch.Account(this, query, account => _txtDepositBank.Text = account.Code));
         _txtDepositBank.LostFocus += (_, _) => ResolveDepositBank();
-        AddFormField(headerForm, 1, 3, "Cheques.EndorsedToAccount", _txtEndorseTo);
-        AddFormField(headerForm, 2, 2, "Cheques.EndorsedPartyCode", _txtEndorseParty);
-        AddFormField(headerForm, 2, 0, "Cheques.BounceFee", _txtBounceFee);
-        Grid.SetRow(headerForm, 0);
-        body.Children.Add(headerForm);
+        Grid.SetRow(lifecycleForm, 2);
+        body.Children.Add(lifecycleForm);
 
         _grid.AutoGenerateColumns = false;
         _grid.CanUserAddRows = false;
@@ -329,7 +363,7 @@ public sealed class ChqWin : BaseWin, IWindowMode
         _drawerColumn = TextCol(nameof(ChqVm.Drawer), 150);
         _accountColumn = TextCol(nameof(ChqVm.AccountCode), 100);
         _partyColumn = TextCol(nameof(ChqVm.PartyCode), 100);
-        _statusColumn = TextCol(nameof(ChqVm.Status), 100, readOnly: true);
+        _statusColumn = TextCol(nameof(ChqVm.StatusText), 110, readOnly: true);
         _memoColumn = TextCol(nameof(ChqVm.Memo), 160);
         _grid.Columns.Add(_chequeNoColumn);
         _grid.Columns.Add(_bankColumn);
@@ -342,8 +376,9 @@ public sealed class ChqWin : BaseWin, IWindowMode
         _grid.Columns.Add(_statusColumn);
         _grid.Columns.Add(_memoColumn);
         _grid.CellEditEnding += OnCellEditEnding;
+        _grid.SelectionChanged += (_, _) => UpdateLifecycleButtons();
         _grid.PreparingCellForEdit += AttachAccountSuggestions;
-        Grid.SetRow(_grid, 1);
+        Grid.SetRow(_grid, 3);
         body.Children.Add(_grid);
 
         root.Children.Add(body);
@@ -482,6 +517,7 @@ public sealed class ChqWin : BaseWin, IWindowMode
         _txtEndorseTo.Text = string.Empty;
         _txtEndorseParty.Text = string.Empty;
         _txtBounceFee.Text = string.Empty;
+        _txtCancelReason.Text = string.Empty;
         _cheques.Clear();
         _cheques.Add(new ChqVm { LineNo = 1, DueDate = DateTime.Today.AddDays(30) });
         _btnSave.IsEnabled = true;
@@ -499,6 +535,27 @@ public sealed class ChqWin : BaseWin, IWindowMode
         _lblTotAmount.Text = $"{T("Invoice.Total")}: {total:N2} {_txtCur.Text}";
         _lblTotAmount.FontWeight = FontWeights.Bold;
         _lblStatus.Text = _saved ? T("Cheques.BatchSaved") : T("Cheques.BatchDraft");
+        UpdateLifecycleButtons();
+    }
+
+    /// <summary>Complete lifecycle gating (Man 2026-12-25): a verb
+    /// is enabled only on a saved cheque whose status legally allows
+    /// it — the same transitions ChequeService enforces — so the
+    /// window never offers Deposit on a cleared cheque or Cancel on
+    /// a collected one. Reverse clearance (mistaken collection) is
+    /// offered from Cleared in both directions.</summary>
+    private void UpdateLifecycleButtons()
+    {
+        var row = _grid.SelectedItem as ChqVm;
+        var status = row is { EntityId: not null } ? row.Status : string.Empty;
+        _btnDeposit.IsEnabled = status == ChequeStatuses.InPortfolio;
+        _btnClear.IsEnabled = status == ChequeStatuses.Deposited
+            || (_kind == ChqKind.Outgoing && status == ChequeStatuses.Issued);
+        _btnReverseClearance.IsEnabled = status == ChequeStatuses.Cleared;
+        _btnBounce.IsEnabled = status is ChequeStatuses.InPortfolio
+            or ChequeStatuses.Deposited or ChequeStatuses.Cleared;
+        _btnEndorse.IsEnabled = status == ChequeStatuses.InPortfolio;
+        _btnCancelChq.IsEnabled = status == ChequeStatuses.Issued;
     }
 
     /// <summary>Exchange rate for a cheque batch: 1 for the base
@@ -645,10 +702,19 @@ public sealed class ChqWin : BaseWin, IWindowMode
                     row.Status = ChequeStatuses.Endorsed;
                     break;
                 case "Cancel":
-                    // The header memo doubles as the stop-payment note.
                     await service.CancelOutgoingAsync(CurrentCompanyCode, row.EntityId.Value, CurrentUserId,
-                        string.IsNullOrWhiteSpace(_txtMemo.Text) ? null : _txtMemo.Text.Trim(), today, transitionAuthorized: AppHost.Permissions.Has(PermCat.Vouchers.SecuritiesManage));
+                        string.IsNullOrWhiteSpace(_txtCancelReason.Text) ? null : _txtCancelReason.Text.Trim(), today, transitionAuthorized: AppHost.Permissions.Has(PermCat.Vouchers.SecuritiesManage));
                     row.Status = ChequeStatuses.Cancelled;
+                    break;
+                case "ReverseClearance":
+                    var reason = DlgSvc.PromptText(this, T("Cheques.ReverseClearance"),
+                        T("Cheques.ReverseClearanceReason"));
+                    if (reason is null) return;
+                    await service.ReverseClearanceAsync(CurrentCompanyCode, row.EntityId.Value, today,
+                        reason, CurrentUserId,
+                        transitionAuthorized: AppHost.Permissions.Has(PermCat.Vouchers.SecuritiesManage));
+                    row.Status = _kind == ChqKind.Incoming
+                        ? ChequeStatuses.Deposited : ChequeStatuses.Issued;
                     break;
             }
             RefreshSummary();
@@ -721,7 +787,7 @@ public sealed class ChqWin : BaseWin, IWindowMode
             table.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
             Cell(rowIndex, 0, c.ChequeNo); Cell(rowIndex, 1, c.BankName); Cell(rowIndex, 2, c.Drawer);
             Cell(rowIndex, 3, c.DueDateText); Cell(rowIndex, 4, c.Amount.ToString("N2", CultureInfo.InvariantCulture));
-            Cell(rowIndex, 5, c.AccountCode); Cell(rowIndex, 6, c.Status);
+            Cell(rowIndex, 5, c.AccountCode); Cell(rowIndex, 6, c.StatusText);
             rowIndex++;
         }
         table.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
@@ -917,7 +983,16 @@ public sealed class ChqWin : BaseWin, IWindowMode
         /// account text the entry matcher already processed.</summary>
         public string? LastAccountText { get; set; }
         public string Memo { get => _memo; set { _memo = value; OnChanged(); } }
-        public string Status { get => _status; set { _status = value; OnChanged(); } }
+        public string Status
+        {
+            get => _status;
+            set { _status = value; OnChanged(); OnChanged(nameof(StatusText)); }
+        }
+
+        /// <summary>Localized lifecycle status for display; the raw
+        /// status code stays the persisted/transition value.</summary>
+        public string StatusText => string.IsNullOrEmpty(_status)
+            ? string.Empty : T("Cheques.Status" + _status);
 
         public DateTime DueDate { get => _dueDate; set { _dueDate = value; OnChanged(); OnChanged(nameof(DueDateText)); } }
         public string DueDateText

@@ -4372,7 +4372,15 @@
     "BounceReason": "سبب الارتجاع",
     "BounceFees": "رسوم الارتجاع",
     "IssueDate": "تاريخ الإصدار",
-    "CancelReason": "ملاحظة إيقاف الدفع"
+    "CancelReason": "ملاحظة إيقاف الدفع",
+    "PayingBankAccount": "حساب البنك المسحوب عليه",
+    "StatusInPortfolio": "في المحفظة",
+    "StatusIssued": "صادر",
+    "StatusDeposited": "مودع بالبنك",
+    "StatusCleared": "محصّل",
+    "StatusBounced": "مرتجع",
+    "StatusEndorsed": "مظهّر",
+    "StatusCancelled": "ملغى"
   },
   "MfgOrders": {
     "PermissionDenied": "ليس لديك صلاحيه لاوامر التصنيع.",

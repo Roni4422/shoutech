@@ -4232,7 +4232,15 @@
     "BounceReason": "Bounce Reason",
     "BounceFees": "Bounce Fees",
     "IssueDate": "Issue Date",
-    "CancelReason": "Stop-Payment Note"
+    "CancelReason": "Stop-Payment Note",
+    "PayingBankAccount": "Paying Bank Account",
+    "StatusInPortfolio": "In Portfolio",
+    "StatusIssued": "Issued",
+    "StatusDeposited": "Deposited",
+    "StatusCleared": "Cleared",
+    "StatusBounced": "Bounced",
+    "StatusEndorsed": "Endorsed",
+    "StatusCancelled": "Cancelled"
   },
   "MfgOrders": {
     "PermissionDenied": "You do not have permission for manufacturing orders.",

@@ -4157,7 +4157,15 @@
     "BounceReason": "Karsiliksiz Nedeni",
     "BounceFees": "Karsiliksiz Ucretleri",
     "IssueDate": "Düzenleme Tarihi",
-    "CancelReason": "Ödeme Durdurma Notu"
+    "CancelReason": "Ödeme Durdurma Notu",
+    "PayingBankAccount": "Ödeme Bankası Hesabı",
+    "StatusInPortfolio": "Portföyde",
+    "StatusIssued": "Düzenlendi",
+    "StatusDeposited": "Bankaya Yatırıldı",
+    "StatusCleared": "Tahsil Edildi",
+    "StatusBounced": "Karşılıksız",
+    "StatusEndorsed": "Ciro Edildi",
+    "StatusCancelled": "İptal Edildi"
   },
   "MfgOrders": {
     "PermissionDenied": "Uretim emirleri icin yetkiniz yok.",

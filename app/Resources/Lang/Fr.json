@@ -4157,7 +4157,15 @@
     "BounceReason": "Motif du rejet",
     "BounceFees": "Frais de rejet",
     "IssueDate": "Date d'émission",
-    "CancelReason": "Note d'opposition"
+    "CancelReason": "Note d'opposition",
+    "PayingBankAccount": "Compte bancaire tiré",
+    "StatusInPortfolio": "En portefeuille",
+    "StatusIssued": "Émis",
+    "StatusDeposited": "Déposé",
+    "StatusCleared": "Encaissé",
+    "StatusBounced": "Rejeté",
+    "StatusEndorsed": "Endossé",
+    "StatusCancelled": "Annulé"
   },
   "MfgOrders": {
     "PermissionDenied": "Vous n'avez pas l'autorisation pour les ordres de fabrication.",
