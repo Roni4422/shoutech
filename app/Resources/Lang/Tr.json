@@ -5720,7 +5720,67 @@
     "EnabledReviewStatus": "{0} için vergi etkin. Düzen: {1}. {2} başlangıç kuralı hâlâ inceleme gerektiriyor; {3} yapılandırılmış kural kayıtlı. Başlangıç kuralları kayıt için kullanılamaz.",
     "EnabledConfiguredStatus": "{0} için vergi etkin. Düzen: {1}. {3} yapılandırılmış kural kayıtlı. Kullanmadan önce geçerli yerel yasal gereklilikleri doğrulayın.",
     "LawProfile": "Ülke yasa profili",
-    "LawProfileNoVat": "KDV yürürlükte değil - KDV oranı uygulanamaz."
+    "LawProfileNoVat": "KDV yürürlükte değil - KDV oranı uygulanamaz.",
+    "Authority": "Yetkili kurum",
+    "Reviewed": "Paket gözden geçirildi",
+    "PackVersion": "Paket sürümü",
+    "OfficialSource": "Resmî kaynak",
+    "FutureVatHint": "KDV yürürlükte değil: hiçbir oran uygulanamaz. Gelecekteki bir KDV kuralı yalnızca resmî yasal kaynağı ve yürürlük tarihiyle hazırlanabilir; ülke paketi güncellenene kadar hesaplanmaz.",
+    "LawVatInForce": "KDV yürürlükte: standart oran %{0} | kayıt {1} {2} üzerinde zorunlu, {1} {3} üzerinde gönüllü (12 aylık vergiye tabi teslimler).",
+    "LawSummaryGeneric": "Kayıt öncesi güncel yasa, oran ve sınıflandırmayı yetkili kurumdan doğrulayın; kurallar yürürlük tarihli ve resmî kaynaklıdır.",
+    "DeleteConfirm": "Seçili vergi kuralı silinsin mi? Kayıtlı vergi geçmişi korunur.",
+    "CheckSources": "Resmî kaynakları şimdi denetle",
+    "CheckingSources": "Resmî devlet kaynakları denetleniyor...",
+    "SourcesUnchanged": "Resmî kaynaklar denetlendi: son denetimden beri değişiklik yok (veya çevrimdışı).",
+    "SourcesChanged": "{0} kaynağında {1} tarihinde değişiklik saptandı. Resmî yasayı inceleyin; hiçbir oran otomatik değişmez.",
+    "Country": {
+          "KW": "Kuveyt",
+          "QA": "Katar",
+          "SA": "Suudi Arabistan",
+          "AE": "Birleşik Arap Emirlikleri",
+          "BH": "Bahreyn",
+          "OM": "Umman",
+          "ZZ": "Diğer / özel yetki alanı"
+    },
+    "Regime": {
+          "Vat": "KDV",
+          "GeneralSalesTax": "Genel satış vergisi",
+          "VatAndScheduleTax": "KDV ve tarife vergileri",
+          "SalesAndUseTax": "Satış ve kullanım vergisi",
+          "EuropeanVat": "Avrupa KDV",
+          "LocalConfigurationRequired": "Yerel yapılandırma gerekli"
+    },
+    "Calc": {
+          "Exclusive": "Vergi hariç (üzerine eklenir)",
+          "Inclusive": "Vergi dahil (fiyatın içinde)"
+    },
+    "WithholdingMode": {
+          "PerDocument": "Belge başına",
+          "Cumulative": "Kümülatif"
+    },
+    "TypeValue": {
+          "VAT": "Katma değer vergisi (KDV)",
+          "GST": "Genel satış vergisi",
+          "EXCISE": "Özel tüketim vergisi",
+          "WITHHOLDING": "Stopaj",
+          "OTHER": "Diğer vergi"
+    },
+    "TreatmentValue": {
+          "Standard": "Standart oran",
+          "Reduced": "İndirimli oran",
+          "ZeroRated": "Sıfır oran",
+          "Exempt": "Muaf",
+          "Schedule": "Tarife oranı",
+          "Special": "Özel oran"
+    },
+    "LawSummary": {
+          "KW": "Kuveyt: yürürlükte KDV yok, resmî oran veya başlangıç tarihi yok. Gelir vergisi yabancı şirketlere uygulanır; Ticaret ve Sanayi Bakanlığına Qayd XBRL bildirimi ayrı bir ticari yükümlülüktür, vergi değildir.",
+          "QA": "Katar: KDV uygulanmıyor. ÖTV, gelir vergisi ve stopaj General Tax Authority (Dhareeba) kapsamındadır.",
+          "SA": "Suudi Arabistan: KDV ve e-fatura (Fatoora) ZATCA kapsamında; zekat ve gelir vergisi ayrı Suudi düzenleridir.",
+          "AE": "Birleşik Arap Emirlikleri: KDV ve kurumlar vergisi Federal Tax Authority kapsamında; e-fatura akredite sağlayıcılarla.",
+          "BH": "Bahreyn: KDV ve ÖTV National Bureau for Revenue kapsamında; genel kurumlar vergisi yok.",
+          "OM": "Umman: KDV, ÖTV ve kurumlar vergisi Oman Tax Authority kapsamında; Fawtara e-fatura aşamalı uygulanıyor."
+    }
   },
   "TaxReport": {
     "Title": "Vergi Dönem Raporu",
@@ -7194,6 +7254,8 @@
   "MainDashboard": {
     "ClockCaption": "YEREL SAAT",
     "FactsHeader": "GÜNLÜK BİLGİLER",
+    "TaxLawNoticeTitle": "Vergi yasası",
+    "TaxLawNotice": "Resmî bir vergi kaynağında ({0}) {1} tarihinde değişiklik saptandı. Resmî yasayı Vergi Yapılandırmasında inceleyin; hiçbir oran otomatik değişmez.",
     "FactsDisclaimer": "Eğitici bilgiler — canlı borsa fiyatı değildir",
     "ReportsHeader": "FAVORİ RAPORLAR",
     "OpenReport": "Aç",

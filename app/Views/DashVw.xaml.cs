@@ -33,6 +33,7 @@ namespace ShouTech.App.Views.Modules
         private bool _clockInitialized;
         private readonly FlipDigit[] _digits = new FlipDigit[4];
         private TextBlock? _ampm;
+        private string? _taxNoticeText;
 
         public DashVw()
         {
@@ -74,6 +75,7 @@ namespace ShouTech.App.Views.Modules
             RefreshLocalizedContent();
             RefreshClock();
             _clockTimer.Start();
+            _ = RefreshTaxNoticeAsync();
         }
 
         private void OnUnloaded(object sender, RoutedEventArgs e)
@@ -214,8 +216,39 @@ namespace ShouTech.App.Views.Modules
                 }
             }
 
+            if (!string.IsNullOrWhiteSpace(_taxNoticeText))
+                facts.Insert(0, new DailyFact("!",
+                    Loc.Get("MainDashboard.TaxLawNoticeTitle", "Tax law"),
+                    _taxNoticeText));
             FactsList.ItemsSource = facts;
             _shownDate = DateTime.Today;
+        }
+
+        // Permanent tax-law watch: once a day the official sources
+        // of the company country's own pack are checked in the
+        // background; a detected change appears here in the day
+        // information. Offline is silent and changes nothing.
+        private async System.Threading.Tasks.Task RefreshTaxNoticeAsync()
+        {
+            try
+            {
+                var settings = TaxSvc.LoadSettings();
+                if (settings is null || string.IsNullOrWhiteSpace(settings.CountryCode))
+                    return;
+                var notice = await TaxSvc.CheckTaxLawUpdatesAsync(settings.CountryCode)
+                    .ConfigureAwait(true);
+                if (notice is null) return;
+                _taxNoticeText = string.Format(
+                    System.Globalization.CultureInfo.CurrentCulture,
+                    Loc.Get("MainDashboard.TaxLawNotice",
+                        "A change was detected on an official tax source ({0}) on {1}. Review the official law in Tax Configuration; no rate changes automatically."),
+                    new Uri(notice.SourceUrl).Host, notice.DetectedOn);
+                RefreshDailyFacts();
+            }
+            catch (Exception ex)
+            {
+                AppHost.Errors.Report(ErrorCodes.NonFatalInternalFailure, ex, "DashVw.RefreshTaxNotice");
+            }
         }
 
         // ------------------------------------------------------------

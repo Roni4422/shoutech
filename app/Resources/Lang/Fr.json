@@ -5720,7 +5720,67 @@
     "EnabledReviewStatus": "La taxe est activée pour {0}. Régime : {1}. {2} règle(s) de démarrage nécessitent encore une révision ; {3} règle(s) configurée(s) sont enregistrées. Les règles de démarrage ne peuvent pas servir à la comptabilisation.",
     "EnabledConfiguredStatus": "La taxe est activée pour {0}. Régime : {1}. {3} règle(s) configurée(s) sont enregistrées. Confirmez les exigences légales locales applicables avant utilisation.",
     "LawProfile": "Profil juridique du pays",
-    "LawProfileNoVat": "TVA non en vigueur - aucun taux de TVA ne peut être appliqué."
+    "LawProfileNoVat": "TVA non en vigueur - aucun taux de TVA ne peut être appliqué.",
+    "Authority": "Autorité compétente",
+    "Reviewed": "Pack révisé le",
+    "PackVersion": "Version du pack",
+    "OfficialSource": "Source officielle",
+    "FutureVatHint": "La TVA n'est pas en vigueur : aucun taux ne peut être appliqué. Une future règle ne peut être préparée qu'avec sa source légale officielle et sa date d'effet, sans effet jusqu'à la mise à jour du pack pays.",
+    "LawVatInForce": "TVA en vigueur : taux normal {0}% | immatriculation obligatoire au-delà de {1} {2}, volontaire au-delà de {1} {3} (livraisons taxables sur 12 mois).",
+    "LawSummaryGeneric": "Vérifiez la loi, les taux et la classification auprès de l’autorité compétente avant comptabilisation ; les règles sont datées et portent leur source officielle.",
+    "DeleteConfirm": "Supprimer la règle fiscale sélectionnée ? L’historique comptabilisé est conservé.",
+    "CheckSources": "Vérifier les sources officielles",
+    "CheckingSources": "Vérification des sources gouvernementales officielles...",
+    "SourcesUnchanged": "Sources officielles vérifiées : aucun changement depuis le dernier contrôle (ou hors ligne).",
+    "SourcesChanged": "Un changement a été détecté sur {0} le {1}. Consultez la loi officielle ; aucun taux ne change automatiquement.",
+    "Country": {
+          "KW": "Koweït",
+          "QA": "Qatar",
+          "SA": "Arabie saoudite",
+          "AE": "Émirats arabes unis",
+          "BH": "Bahreïn",
+          "OM": "Oman",
+          "ZZ": "Autre juridiction / personnalisée"
+    },
+    "Regime": {
+          "Vat": "TVA",
+          "GeneralSalesTax": "Taxe générale sur les ventes",
+          "VatAndScheduleTax": "TVA et taxes de barème",
+          "SalesAndUseTax": "Taxe sur les ventes et l’utilisation",
+          "EuropeanVat": "TVA européenne",
+          "LocalConfigurationRequired": "Configuration locale requise"
+    },
+    "Calc": {
+          "Exclusive": "Hors taxe (ajoutée)",
+          "Inclusive": "Taxe incluse (dans le prix)"
+    },
+    "WithholdingMode": {
+          "PerDocument": "Par document",
+          "Cumulative": "Cumulatif"
+    },
+    "TypeValue": {
+          "VAT": "Taxe sur la valeur ajoutée (TVA)",
+          "GST": "Taxe générale sur les ventes",
+          "EXCISE": "Droits d’accise",
+          "WITHHOLDING": "Retenue à la source",
+          "OTHER": "Autre taxe"
+    },
+    "TreatmentValue": {
+          "Standard": "Taux normal",
+          "Reduced": "Taux réduit",
+          "ZeroRated": "Taux zéro",
+          "Exempt": "Exonéré",
+          "Schedule": "Taux de barème",
+          "Special": "Taux spécial"
+    },
+    "LawSummary": {
+          "KW": "Koweït : aucune TVA en vigueur, ni taux ni date officielle. Impôt sur les sociétés étrangères ; Qayd (dépôt XBRL au ministère du Commerce et de l'Industrie) est un dépôt commercial distinct, pas une taxe.",
+          "QA": "Qatar : TVA non appliquée. Accises, impôt sur le revenu et retenue relèvent de la General Tax Authority (Dhareeba).",
+          "SA": "Arabie saoudite : TVA et facturation électronique (Fatoora) sous ZATCA ; zakat et impôt sur le revenu sont des régimes saoudiens distincts.",
+          "AE": "Émirats arabes unis : TVA et impôt sur les sociétés sous la Federal Tax Authority ; facturation électronique via prestataires accrédités.",
+          "BH": "Bahreïn : TVA et accises sous le National Bureau for Revenue ; pas d’impôt général sur les sociétés.",
+          "OM": "Oman : TVA, accises et impôt sur les sociétés sous l’Oman Tax Authority ; facturation Fawtara en déploiement."
+    }
   },
   "TaxReport": {
     "Title": "Rapport de période fiscale",
@@ -7194,6 +7254,8 @@
   "MainDashboard": {
     "ClockCaption": "HEURE LOCALE",
     "FactsHeader": "INFORMATIONS DU JOUR",
+    "TaxLawNoticeTitle": "Loi fiscale",
+    "TaxLawNotice": "Un changement a été détecté sur une source fiscale officielle ({0}) le {1}. Consultez la loi officielle dans la configuration fiscale ; aucun taux ne change automatiquement.",
     "FactsDisclaimer": "Informations pédagogiques — pas de cours boursiers en direct",
     "ReportsHeader": "RAPPORTS FAVORIS",
     "OpenReport": "Ouvrir",

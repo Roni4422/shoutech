@@ -248,6 +248,28 @@ public sealed class TaxEngineTests
     }
 
     [Fact]
+    public void KuwaitPack_HasNoSaudiZakatOrZatca_AndCarriesOfficialSources()
+    {
+        Assert.True(GulfTaxLawCatalog.TryGet("KW", out var kw));
+        Assert.False(GulfTaxLawCatalog.VatChargeable("KW"));
+        Assert.False(GulfTaxLawCatalog.VatChargeable("QA"));
+        Assert.True(GulfTaxLawCatalog.VatChargeable("SA"));
+        var kwText = string.Join(" ", kw.Authority, kw.NationalSystem, kw.EInvoicing,
+            kw.CorporateTax, kw.Withholding, kw.OtherLevies);
+        Assert.DoesNotContain("ZATCA", kwText);
+        Assert.DoesNotContain("zakat", kwText, System.StringComparison.OrdinalIgnoreCase);
+        Assert.True(TaxCountryPackCatalog.TryGet("KW", out var pack));
+        Assert.DoesNotContain("zakat", pack.RuleDataStatus, System.StringComparison.OrdinalIgnoreCase);
+        Assert.Contains(kw.OfficialSourceUrls, url => url.Contains("mof.gov.kw"));
+        Assert.Contains(kw.OfficialSourceUrls, url => url.Contains("qayd.moci.gov.kw"));
+        Assert.False(string.IsNullOrWhiteSpace(kw.PackVersion));
+        Assert.False(string.IsNullOrWhiteSpace(kw.ReviewedOn));
+        foreach (var law in GulfTaxLawCatalog.All)
+            Assert.All(law.OfficialSourceUrls, url =>
+                Assert.StartsWith("https://", url));
+    }
+
+    [Fact]
     public void QaydXbrl_BalancedStatementsProduceTaggedInstance()
     {
         var bs = new List<IReadOnlyDictionary<string, object?>>

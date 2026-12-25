@@ -5721,7 +5721,67 @@
     "WithholdingThresholdMode": "Threshold mode",
     "Program": "Tax program",
     "LawProfile": "Country law profile",
-    "LawProfileNoVat": "VAT not in force - no VAT rate may be charged."
+    "LawProfileNoVat": "VAT not in force - no VAT rate may be charged.",
+    "Authority": "Competent authority",
+    "Reviewed": "Pack reviewed",
+    "PackVersion": "Pack version",
+    "OfficialSource": "Official source",
+    "FutureVatHint": "VAT is not in force: no VAT rate may be charged. A future VAT rule can only be prepared with its official law source and effective date, and charges nothing until the country pack is updated.",
+    "LawVatInForce": "VAT in force: standard rate {0}% | registration mandatory above {1} {2}, voluntary above {1} {3} (12-month taxable supplies).",
+    "LawSummaryGeneric": "Verify the current law, rates and classification with the competent authority before posting; rules here are effective-dated and carry their official source.",
+    "DeleteConfirm": "Delete the selected tax rule? Posted tax history is retained.",
+    "CheckSources": "Check official sources now",
+    "CheckingSources": "Checking the official government sources...",
+    "SourcesUnchanged": "Official sources checked: no change detected since the last check (or offline).",
+    "SourcesChanged": "A change was detected on {0} on {1}. Review the official law; no rate changes automatically.",
+    "Country": {
+          "KW": "Kuwait",
+          "QA": "Qatar",
+          "SA": "Saudi Arabia",
+          "AE": "United Arab Emirates",
+          "BH": "Bahrain",
+          "OM": "Oman",
+          "ZZ": "Other / Custom jurisdiction"
+    },
+    "Regime": {
+          "Vat": "VAT",
+          "GeneralSalesTax": "General sales tax",
+          "VatAndScheduleTax": "VAT and schedule tax",
+          "SalesAndUseTax": "Sales and use tax",
+          "EuropeanVat": "European VAT",
+          "LocalConfigurationRequired": "Local configuration required"
+    },
+    "Calc": {
+          "Exclusive": "Tax-exclusive (added on top)",
+          "Inclusive": "Tax-inclusive (inside the price)"
+    },
+    "WithholdingMode": {
+          "PerDocument": "Per document",
+          "Cumulative": "Cumulative"
+    },
+    "TypeValue": {
+          "VAT": "Value added tax (VAT)",
+          "GST": "General sales tax (GST)",
+          "EXCISE": "Excise tax",
+          "WITHHOLDING": "Withholding tax",
+          "OTHER": "Other tax"
+    },
+    "TreatmentValue": {
+          "Standard": "Standard rate",
+          "Reduced": "Reduced rate",
+          "ZeroRated": "Zero-rated",
+          "Exempt": "Exempt",
+          "Schedule": "Schedule rate",
+          "Special": "Special rate"
+    },
+    "LawSummary": {
+          "KW": "Kuwait: no VAT in force and no official VAT rate or start date. Income tax applies to foreign corporate bodies; Qayd XBRL filing with the Ministry of Commerce and Industry is a separate commerce filing, not a tax.",
+          "QA": "Qatar: VAT not applied. Excise, income tax and withholding apply under the General Tax Authority (Dhareeba).",
+          "SA": "Saudi Arabia: VAT and e-invoicing (Fatoora) under ZATCA; zakat and income tax are separate Saudi regimes.",
+          "AE": "United Arab Emirates: VAT and corporate tax under the Federal Tax Authority; e-invoicing through accredited service providers.",
+          "BH": "Bahrain: VAT and excise under the National Bureau for Revenue; no general corporate income tax.",
+          "OM": "Oman: VAT, excise and corporate income tax under the Oman Tax Authority; Fawtara e-invoicing is being phased in."
+    }
   },
   "TaxReport": {
     "Title": "Tax Period Report",
@@ -7183,6 +7243,8 @@
   "MainDashboard": {
     "ClockCaption": "LOCAL TIME",
     "FactsHeader": "DAILY INSIGHTS",
+    "TaxLawNoticeTitle": "Tax law",
+    "TaxLawNotice": "A change was detected on an official tax source ({0}) on {1}. Review the official law in Tax Configuration; no rate changes automatically.",
     "FactsDisclaimer": "Educational information — not live market prices",
     "ReportsHeader": "FAVORITE REPORTS",
     "OpenReport": "Open",

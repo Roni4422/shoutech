@@ -2,6 +2,10 @@ using System;
 using System.Collections.Generic;
 using System.Data.Common;
 using System.Globalization;
+using System.Net.Http;
+using System.Security.Cryptography;
+using System.Text;
+using System.Threading.Tasks;
 using Microsoft.Data.Sqlite;
 using Npgsql;
 using ShouTech.App.Views;
@@ -396,6 +400,19 @@ public static class TaxSvc
                     countryCode = programCountry.Trim().ToUpperInvariant();
             }
 
+            // No invented rates: a Gulf country whose own pack has no
+            // VAT in force (Kuwait, Qatar) accepts a future VAT rule
+            // only as preparation - future effective date plus the
+            // official source it rests on - and LoadCodes still will
+            // not charge it until an updated pack says VAT is in force.
+            if (!GulfTaxLawCatalog.VatChargeable(countryCode)
+                && string.Equals(taxType, "VAT", StringComparison.OrdinalIgnoreCase)
+                && rule.Rate > 0m
+                && (rule.EffectiveFrom.Date <= DateTime.Today
+                    || string.IsNullOrWhiteSpace(rule.SourceUrl)))
+                throw new InvalidOperationException(
+                    "VAT is not in force in this jurisdiction: a VAT rate may only be prepared with a future effective date and its official government source, and it charges nothing until the country pack is updated from the official law.");
+
             var dateExpression = DatabaseRuntime.IsPostgreSql() ? "CAST($effectiveFrom AS date)" : "$effectiveFrom";
             var endExpression = rule.EffectiveTo.HasValue
                 ? (DatabaseRuntime.IsPostgreSql() ? "CAST($effectiveTo AS date)" : "$effectiveTo")
@@ -520,6 +537,106 @@ public static class TaxSvc
         var value = command.ExecuteScalar();
         return value is not null and not DBNull &&
             (value is bool flag ? flag : Convert.ToInt32(value, CultureInfo.InvariantCulture) == 1);
+    }
+
+    /// <summary>Deactivates one tax rule (history and posted tax
+    /// snapshots are retained; the rule simply stops resolving).</summary>
+    public static void DeleteRule(string code, DateTime effectiveFrom)
+    {
+        if (!AppHost.Permissions.Has(PermCat.Accounting.TaxManage))
+            throw new UnauthorizedAccessException("The current user is not authorized to manage tax rules.");
+        var companyCode = AppState.CurrentCompanyCode;
+        var cs = DatabaseRuntime.GetConnectionString();
+        if (string.IsNullOrWhiteSpace(companyCode) || string.IsNullOrWhiteSpace(cs))
+            throw new InvalidOperationException("An active company database is required to delete tax rules.");
+        using var connection = Open(cs);
+        using var command = connection.CreateCommand();
+        command.CommandText = "UPDATE company_tax_rules SET is_active = " +
+            (DatabaseRuntime.IsPostgreSql() ? "FALSE" : "0") +
+            " WHERE company_code=$company AND tax_code=$code AND effective_from=" +
+            (DatabaseRuntime.IsPostgreSql() ? "CAST($from AS date)" : "$from") + ";";
+        Add(command, "$company", companyCode);
+        Add(command, "$code", (code ?? string.Empty).Trim().ToUpperInvariant());
+        Add(command, "$from", effectiveFrom.Date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
+        if (command.ExecuteNonQuery() == 0)
+            throw new InvalidOperationException("The selected tax rule no longer exists.");
+        var user = AppState.CurrentUser;
+        SecurityAuditLog.Write(companyCode, user?.Id, user?.Username ?? Environment.UserName,
+            SecurityAuditLog.TaxRuleSaved, $"Deleted code={code}; EffectiveFrom={effectiveFrom:yyyy-MM-dd}");
+    }
+
+    /// <summary>A detected change on an official government tax
+    /// source of the company's country. A change is a prompt to
+    /// review the official law - it never changes a rate by itself.</summary>
+    public sealed record TaxLawNotice(string CountryCode, string SourceUrl, string DetectedOn);
+
+    private static string TaxWatchScope() =>
+        $"{AppState.CurrentCompanyCode ?? "no-company"}/{AppState.CurrentUser?.Username ?? "anonymous"}/TaxWatch";
+
+    /// <summary>The stored, not-yet-superseded tax-law notice for a
+    /// country, or null. Shown in the main window day information.</summary>
+    public static TaxLawNotice? LoadTaxLawNotice(string countryCode)
+    {
+        var code = (countryCode ?? string.Empty).Trim().ToUpperInvariant();
+        var raw = WinPref.LoadValue(TaxWatchScope(), $"Notice.{code}");
+        if (string.IsNullOrWhiteSpace(raw)) return null;
+        var parts = raw.Split('|', 2);
+        return parts.Length == 2 ? new TaxLawNotice(code, parts[1], parts[0]) : null;
+    }
+
+    /// <summary>
+    /// Permanent tax-law watch: at most once a day, fetch the
+    /// official government sources of this country's own pack and
+    /// compare a content fingerprint with the stored baseline.
+    /// First sight only baselines; a later change stores a notice
+    /// for the day information. Offline or unreachable sources are
+    /// graceful: the stored notice (if any) is returned and nothing
+    /// is shown or changed. Rates never change from this check -
+    /// a pack update reviewed against the official law does that.
+    /// </summary>
+    public static async Task<TaxLawNotice?> CheckTaxLawUpdatesAsync(
+        string countryCode, bool force = false)
+    {
+        var code = (countryCode ?? string.Empty).Trim().ToUpperInvariant();
+        if (!GulfTaxLawCatalog.TryGet(code, out var law))
+            return null;
+        var scope = TaxWatchScope();
+        var today = DateTime.Today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+        if (!force && WinPref.LoadValue(scope, $"Checked.{code}") == today)
+            return LoadTaxLawNotice(code);
+        try
+        {
+            using var http = new HttpClient { Timeout = TimeSpan.FromSeconds(10) };
+            http.DefaultRequestHeaders.UserAgent.ParseAdd("ShouTech-ERP tax-law watch");
+            foreach (var url in law.OfficialSourceUrls)
+            {
+                var bytes = await http.GetByteArrayAsync(url).ConfigureAwait(false);
+                var fingerprint = Convert.ToHexString(
+                    SHA256.HashData(bytes.AsSpan(0, Math.Min(bytes.Length, 512 * 1024))));
+                var key = $"Hash.{code}.{Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(url)))[..16]}";
+                var baseline = WinPref.LoadValue(scope, key);
+                WinPref.SaveValue(scope, key, fingerprint);
+                if (baseline is not null && baseline != fingerprint)
+                    WinPref.SaveValue(scope, $"Notice.{code}", $"{today}|{url}");
+            }
+            WinPref.SaveValue(scope, $"Checked.{code}", today);
+            // A pack reviewed after the notice supersedes it.
+            var notice = LoadTaxLawNotice(code);
+            if (notice is not null
+                && string.CompareOrdinal(law.ReviewedOn, notice.DetectedOn) > 0)
+            {
+                WinPref.SaveValue(scope, $"Notice.{code}", string.Empty);
+                return null;
+            }
+            return notice;
+        }
+        catch (Exception ex)
+        {
+            // Offline-first: no dialog, no state change, stored
+            // notice still shows in the day information.
+            AppHost.Errors.Report(ErrorCodes.NonFatalInternalFailure, ex, "TaxSvc.CheckTaxLawUpdates");
+            return LoadTaxLawNotice(code);
+        }
     }
 
     public static TaxSettingsRec? LoadSettings()
@@ -915,7 +1032,7 @@ public static class TaxSvc
             var activeValue = DatabaseRuntime.IsPostgreSql() ? "TRUE" : "1";
             var asOfExpression = DatabaseRuntime.IsPostgreSql() ? "CAST($asOf AS date)" : "$asOf";
             cmd.CommandText = $"""
-                SELECT r.tax_code, COALESCE(r.tax_name, r.tax_code), COALESCE(r.rate, 0), COALESCE(r.country_code, ''), COALESCE(r.calculation_mode, 'Exclusive'), COALESCE(r.program_code, 'DEFAULT')
+                SELECT r.tax_code, COALESCE(r.tax_name, r.tax_code), COALESCE(r.rate, 0), COALESCE(r.country_code, ''), COALESCE(r.calculation_mode, 'Exclusive'), COALESCE(r.program_code, 'DEFAULT'), COALESCE(r.tax_type, '')
                 FROM company_tax_rules r
                 INNER JOIN company_tax_settings s ON s.company_code = r.company_code
                 LEFT JOIN tax_programs p ON p.company_code = r.company_code
@@ -948,11 +1065,19 @@ public static class TaxSvc
             using var reader = cmd.ExecuteReader();
             while (reader.Read())
             {
+                var ruleCountry = Convert.ToString(reader.GetValue(3), CultureInfo.InvariantCulture) ?? "";
+                var ruleType = Convert.ToString(reader.GetValue(6), CultureInfo.InvariantCulture) ?? "";
+                // Pack gate: VAT never charges in a Gulf country whose
+                // own pack has no VAT in force (Kuwait, Qatar), even
+                // for a prepared future-dated rule whose date arrived.
+                if (string.Equals(ruleType, "VAT", StringComparison.OrdinalIgnoreCase)
+                    && !GulfTaxLawCatalog.VatChargeable(ruleCountry))
+                    continue;
                 list.Add(new TaxCodeRec(
                     Convert.ToString(reader.GetValue(0), CultureInfo.InvariantCulture) ?? "",
                     Convert.ToString(reader.GetValue(1), CultureInfo.InvariantCulture) ?? "",
                     Convert.ToDecimal(reader.GetValue(2), CultureInfo.InvariantCulture),
-                    Convert.ToString(reader.GetValue(3), CultureInfo.InvariantCulture) ?? "",
+                    ruleCountry,
                     Convert.ToString(reader.GetValue(4), CultureInfo.InvariantCulture) ?? "Exclusive",
                     Convert.ToString(reader.GetValue(5), CultureInfo.InvariantCulture) ?? "DEFAULT"));
             }

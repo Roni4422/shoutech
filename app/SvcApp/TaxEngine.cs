@@ -241,7 +241,7 @@ public static class TaxCountryPackCatalog
         Add("SA", "Saudi Arabia", TaxRegimeKind.Vat, "Zakat, Tax and Customs Authority (ZATCA)", "Framework identified; detailed rule and e-invoice validation required");
         Add("JO", "Jordan", TaxRegimeKind.GeneralSalesTax, "Income and Sales Tax Department", "Framework identified; detailed rule validation required");
         Add("EG", "Egypt", TaxRegimeKind.VatAndScheduleTax, "Egyptian Tax Authority", "Framework identified; detailed rule and e-invoice validation required");
-        Add("KW", "Kuwait", TaxRegimeKind.LocalConfigurationRequired, "Kuwait Ministry of Finance", "VAT not implemented - no VAT rate may be charged; income tax, zakat and Qayd XBRL filing in the Gulf law profile");
+        Add("KW", "Kuwait", TaxRegimeKind.LocalConfigurationRequired, "Kuwait Ministry of Finance", "VAT not implemented - no VAT rate may be charged; future VAT is configurable only from an official law and effective date; Qayd XBRL is a separate commerce filing");
         Add("AE", "United Arab Emirates", TaxRegimeKind.Vat, "Federal Tax Authority", "Framework identified; VAT and corporate tax are separate modules");
         Add("QA", "Qatar", TaxRegimeKind.LocalConfigurationRequired, "General Tax Authority", "VAT not applied (GTA); excise, income tax and withholding in the Gulf law profile");
         Add("BH", "Bahrain", TaxRegimeKind.Vat, "National Bureau for Revenue", "Framework identified; detailed rule validation required");
@@ -352,7 +352,16 @@ public sealed record GulfTaxLawProfile(
     string RecordRetention,
     string LawReferences,
     string OfficialSources,
-    string ReviewedOn);
+    string ReviewedOn,
+    string PackVersion = "2026.12.17")
+{
+    /// <summary>Official government source URLs of this country's own
+    /// pack, split for display as clickable links. A pack update ships
+    /// with the program update and replaces these values wholesale;
+    /// company rules stay effective-dated and are never rewritten.</summary>
+    public IReadOnlyList<string> OfficialSourceUrls =>
+        OfficialSources.Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+}
 
 public enum VatRegistrationObligation
 {
@@ -403,6 +412,16 @@ public static class GulfTaxLawCatalog
             return VatRegistrationObligation.VoluntaryEligible;
         return VatRegistrationObligation.NotRequired;
     }
+
+    /// <summary>
+    /// True only when this country's own pack says VAT is in force.
+    /// Kuwait and Qatar: false, so no VAT rule - however dated or
+    /// named - may charge VAT there until an updated pack, reviewed
+    /// against the official law, flips VatInForce. Saudi ZATCA/zakat
+    /// concepts therefore can never leak into Kuwait.
+    /// </summary>
+    public static bool VatChargeable(string countryCode) =>
+        !TryGet(countryCode, out var profile) || profile.VatInForce;
 
     private static Dictionary<string, GulfTaxLawProfile> Build()
     {
@@ -468,7 +487,7 @@ public static class GulfTaxLawCatalog
             "No excise tax collected under an implemented Kuwaiti regime was verified in official sources; keep excise configurable and off pending Ministry of Finance implementing rules. Do not activate GCC 100%/50% rates for Kuwait.",
             "Income tax 15% on the net taxable income of foreign corporate bodies (Decree 3/1955 as amended by Law 2/2008). Domestic minimum top-up tax for large multinational groups under Decree-Law 157/2024 (15% minimum per Ministry of Finance budget presentation; scope details to confirm from the decree text).",
             "No general withholding-tax regime verified in official sources. A contract payment retention with a tax-clearance release process exists in MoF e-services; model it as configurable retention, not withholding tax, pending official rate/scope confirmation.",
-            "Zakat 1% of annual net profit for Kuwaiti shareholding companies (Law 46/2006); KFAS contribution 1% of shareholding-company profits; National Labour Support Tax 2.5% of annual net profit for Kuwaiti companies listed on the stock exchange (Law 19/2000). No personal income tax.",
+            "KFAS contribution 1% of shareholding-company profits; National Labour Support Tax 2.5% of annual net profit for Kuwaiti companies listed on the stock exchange (Law 19/2000). No personal income tax.",
             "Record-retention period not verified in an official Kuwaiti text; confirm with the Ministry of Finance before applying a purge rule.",
             "Income Tax Decree 3/1955 as amended; Law 19/2000; Law 46/2006; Decree-Law 157/2024 (MNE/DMTT); Companies Law 1/2016 for Qayd filing penalties.",
             "https://www.mof.gov.kw/ ; https://qayd.moci.gov.kw/",

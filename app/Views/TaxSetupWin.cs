@@ -1,6 +1,7 @@
 using System;
 using System.Collections;
 using System.Globalization;
+using System.Diagnostics;
 using System.Linq;
 using System.Windows;
 using WpfApp = System.Windows.Application;
@@ -24,11 +25,14 @@ public sealed class TaxSetupWin : BaseWin
     private readonly DataGrid _rules = new() { AutoGenerateColumns = true, IsReadOnly = true, CanUserAddRows = false };
     private readonly TextBlock _status = new();
     private readonly TextBlock _law = new();
+    private readonly TextBlock _lawMeta = new();
+    private readonly WrapPanel _lawSources = new();
+    private sealed record Opt(string Value, string Label);
     private readonly TextBox _registrationNumber = new();
     private readonly TextBox _code = new();
     private readonly TextBox _name = new();
-    private readonly TextBox _type = new();
-    private readonly TextBox _treatment = new();
+    private readonly ComboBox _type = new() { IsEditable = true };
+    private readonly ComboBox _treatment = new() { IsEditable = true };
     private readonly TextBox _rate = new();
     private readonly TextBox _outputAccount = new();
     private readonly TextBox _inputAccount = new();
@@ -46,8 +50,10 @@ public sealed class TaxSetupWin : BaseWin
     private readonly CheckBox _compound = new();
     private readonly CheckBox _default = new();
     private readonly Button _new = new();
+    private readonly Button _edit = new();
+    private readonly Button _delete = new();
     private readonly Button _save = new();
-    private readonly Button _refresh = new();
+    private readonly Button _cancel = new();
     private readonly Button _close = new();
     private bool _loadingCountry;
 
@@ -75,6 +81,7 @@ public sealed class TaxSetupWin : BaseWin
         foreach (var column in _rules.Columns)
             if (!string.IsNullOrWhiteSpace(column.SortMemberPath))
                 column.Header = T("TaxSetup.Column." + column.SortMemberPath);
+        FillOptions();
         if (IsLoaded)
             RefreshData();
     }
@@ -102,9 +109,11 @@ public sealed class TaxSetupWin : BaseWin
             return;
         }
 
-        _country.ItemsSource = TaxCountryPackCatalog.All;
-        _country.DisplayMemberPath = nameof(TaxCountryPack.CountryName);
-        _country.SelectedValuePath = nameof(TaxCountryPack.CountryCode);
+        _country.ItemsSource = TaxCountryPackCatalog.All
+            .Select(pack => new Opt(pack.CountryCode, CountryLabel(pack))).ToList();
+        _country.DisplayMemberPath = nameof(Opt.Label);
+        _country.SelectedValuePath = nameof(Opt.Value);
+        FillOptions();
         RefreshData();
     }
 
@@ -144,8 +153,13 @@ public sealed class TaxSetupWin : BaseWin
         _status.Margin = new Thickness(0, 0, 0, 4);
         top.Children.Add(_status);
         _law.TextWrapping = TextWrapping.Wrap;
-        _law.Margin = new Thickness(0, 0, 0, 4);
+        _law.Margin = new Thickness(0, 0, 0, 2);
         top.Children.Add(_law);
+        _lawMeta.TextWrapping = TextWrapping.Wrap;
+        _lawMeta.Margin = new Thickness(0, 0, 0, 2);
+        top.Children.Add(_lawMeta);
+        _lawSources.Margin = new Thickness(0, 0, 0, 4);
+        top.Children.Add(_lawSources);
         DockPanel.SetDock(top, Dock.Top);
         root.Children.Add(top);
 
@@ -163,30 +177,30 @@ public sealed class TaxSetupWin : BaseWin
         };
 
         var editor = new Grid { Margin = new Thickness(0, 2, 0, 2) };
-        for (var i = 0; i < 4; i++)
+        for (var i = 0; i < 2; i++)
             editor.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         for (var i = 0; i < 5; i++)
             editor.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
 
         AddField(editor, 0, 0, "TaxSetup.Code", _code);
-        AddField(editor, 0, 2, "TaxSetup.Name", _name);
+        AddField(editor, 0, 1, "TaxSetup.Name", _name);
         AddField(editor, 1, 0, "TaxSetup.Type", _type);
-        AddField(editor, 1, 2, "TaxSetup.Treatment", _treatment);
+        AddField(editor, 1, 1, "TaxSetup.Treatment", _treatment);
         AddField(editor, 2, 0, "TaxSetup.Rate", _rate);
-        AddField(editor, 2, 2, "TaxSetup.Calculation", _calculation);
+        AddField(editor, 2, 1, "TaxSetup.Calculation", _calculation);
         AddField(editor, 3, 0, "TaxSetup.EffectiveFrom", _effectiveFrom);
-        AddField(editor, 3, 2, "TaxSetup.EffectiveTo", _effectiveTo);
+        AddField(editor, 3, 1, "TaxSetup.EffectiveTo", _effectiveTo);
         AddField(editor, 4, 0, "TaxSetup.SourceUrl", _sourceUrl);
-        AddField(editor, 4, 2, "TaxSetup.SourceReference", _sourceReference);
+        AddField(editor, 4, 1, "TaxSetup.SourceReference", _sourceReference);
 
-        _calculation.ItemsSource = new[] { "Exclusive", "Inclusive" };
-        _calculation.SelectedIndex = 0;
+        _calculation.DisplayMemberPath = nameof(Opt.Label);
+        _calculation.SelectedValuePath = nameof(Opt.Value);
         _outputAccount.Text = "2205";
         _inputAccount.Text = "1205";
 
-        var accountPanel = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 2, 0, 0) };
-        _program.DisplayMemberPath = nameof(TaxSvc.TaxProgramRec.ProgramName);
-        _program.SelectedValuePath = nameof(TaxSvc.TaxProgramRec.ProgramCode);
+        var accountPanel = new WrapPanel { Margin = new Thickness(0, 2, 0, 0) };
+        _program.DisplayMemberPath = nameof(Opt.Label);
+        _program.SelectedValuePath = nameof(Opt.Value);
         _program.MinWidth = 180;
         accountPanel.Children.Add(FieldPanel("TaxSetup.Program", _program));
         accountPanel.Children.Add(FieldPanel("TaxSetup.OutputAccount", _outputAccount));
@@ -198,14 +212,14 @@ public sealed class TaxSetupWin : BaseWin
         // Withholding (W1): marking the rule as a withholding class
         // reveals its payable account + threshold configuration; the
         // values persist on the same tax rule via TaxSvc.SaveRule.
-        var withholdingPanel = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 2, 0, 0) };
+        var withholdingPanel = new WrapPanel { Margin = new Thickness(0, 2, 0, 0) };
         withholdingPanel.Children.Add(CheckPanel("TaxSetup.Withholding", _withholding));
         withholdingPanel.Children.Add(FieldPanel("TaxSetup.WithholdingAccount", _withholdingAccount));
         withholdingPanel.Children.Add(FieldPanel("TaxSetup.WithholdingThreshold", _withholdingThreshold));
         var modePanel = new StackPanel { Margin = new Thickness(2, 0, 2, 0), MinWidth = 130 };
         modePanel.Children.Add(new TextBlock { Text = T("TaxSetup.WithholdingThresholdMode"), Tag = "TaxSetup.WithholdingThresholdMode" });
-        _withholdingMode.ItemsSource = new[] { "PerDocument", "Cumulative" };
-        _withholdingMode.SelectedIndex = 0;
+        _withholdingMode.DisplayMemberPath = nameof(Opt.Label);
+        _withholdingMode.SelectedValuePath = nameof(Opt.Value);
         modePanel.Children.Add(_withholdingMode);
         withholdingPanel.Children.Add(modePanel);
         _withholdingAccount.Text = "2215";
@@ -220,14 +234,18 @@ public sealed class TaxSetupWin : BaseWin
         var actions = new StackPanel { Orientation = Orientation.Horizontal,  Margin = new Thickness(0, 8, 0, 0) };
         FlowAlign.End(actions);
         ConfigureButton(_new, "Common.New");
+        ConfigureButton(_edit, "Common.Edit");
+        ConfigureButton(_delete, "Common.Delete");
         ConfigureButton(_save, "Common.Save");
-        ConfigureButton(_refresh, "Common.Refresh");
+        ConfigureButton(_cancel, "Common.Cancel");
         ConfigureButton(_close, "Common.Close");
         _new.Click += (_, _) => ClearEditor();
+        _edit.Click += (_, _) => { LoadSelectedRule(); _name.Focus(); };
+        _delete.Click += (_, _) => DeleteSelectedRule();
         _save.Click += (_, _) => SaveRule();
-        _refresh.Click += (_, _) => RefreshData();
+        _cancel.Click += (_, _) => { ClearEditor(); RefreshData(); };
         _close.Click += (_, _) => Close();
-        foreach (var button in new[] { _new, _save, _refresh, _close })
+        foreach (var button in new[] { _new, _edit, _delete, _save, _cancel, _close })
             actions.Children.Add(button);
         DockPanel.SetDock(actions, Dock.Bottom);
         root.Children.Add(actions);
@@ -278,7 +296,7 @@ public sealed class TaxSetupWin : BaseWin
 
     private static StackPanel FieldPanel(string key, Control control)
     {
-        var panel = new StackPanel { Margin = new Thickness(2, 0, 2, 0), MinWidth = 130 };
+        var panel = new StackPanel { Margin = new Thickness(2, 0, 8, 0), MinWidth = 120 };
         panel.Children.Add(new TextBlock { Text = T(key), Tag = key, Margin = new Thickness(0, 0, 0, 2) });
         panel.Children.Add(control);
         return panel;
@@ -302,19 +320,130 @@ public sealed class TaxSetupWin : BaseWin
         button.Padding = new Thickness(10, 5, 10, 5);
     }
 
+    private static string CountryLabel(TaxCountryPack pack)
+    {
+        var key = "TaxSetup.Country." + pack.CountryCode;
+        var label = T(key);
+        return label == key ? pack.CountryName : label;
+    }
+
+    private static string RegimeLabel(string scheme)
+    {
+        var key = "TaxSetup.Regime." + scheme;
+        var label = T(key);
+        return label == key ? scheme : label;
+    }
+
+    private void FillOptions()
+    {
+        _calculation.ItemsSource = new[]
+        {
+            new Opt("Exclusive", T("TaxSetup.Calc.Exclusive")),
+            new Opt("Inclusive", T("TaxSetup.Calc.Inclusive"))
+        };
+        if (_calculation.SelectedValue is null) _calculation.SelectedValue = "Exclusive";
+        _withholdingMode.ItemsSource = new[]
+        {
+            new Opt("PerDocument", T("TaxSetup.WithholdingMode.PerDocument")),
+            new Opt("Cumulative", T("TaxSetup.WithholdingMode.Cumulative"))
+        };
+        if (_withholdingMode.SelectedValue is null) _withholdingMode.SelectedValue = "PerDocument";
+        _type.ItemsSource = new[] { "VAT", "GST", "EXCISE", "WITHHOLDING", "OTHER" }
+            .Select(v => new Opt(v, T("TaxSetup.TypeValue." + v))).ToList();
+        _type.DisplayMemberPath = nameof(Opt.Label);
+        _type.SelectedValuePath = nameof(Opt.Value);
+        _treatment.ItemsSource = new[] { "Standard", "Reduced", "ZeroRated", "Exempt", "Schedule", "Special" }
+            .Select(v => new Opt(v, T("TaxSetup.TreatmentValue." + v))).ToList();
+        _treatment.DisplayMemberPath = nameof(Opt.Label);
+        _treatment.SelectedValuePath = nameof(Opt.Value);
+    }
+
+    private static string ComboValue(ComboBox combo, string fallback) =>
+        combo.SelectedValue as string
+        ?? (string.IsNullOrWhiteSpace(combo.Text) ? fallback : combo.Text.Trim());
+
+    private static void SetCombo(ComboBox combo, string value)
+    {
+        combo.SelectedValue = value;
+        if (combo.SelectedValue is null) combo.Text = value;
+    }
+
+    private void DeleteSelectedRule()
+    {
+        if (_rules.SelectedItem is not TaxSvc.TaxRuleRec rule) return;
+        if (!DlgSvc.ConfirmDestructive(this, T("TaxSetup.DeleteConfirm"), Title, "Common.Delete", "Delete")) return;
+        try
+        {
+            TaxSvc.DeleteRule(rule.Code, rule.EffectiveFrom);
+            ClearEditor();
+            RefreshData();
+        }
+        catch (Exception ex)
+        {
+            AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "TaxSetupWin.DeleteRule");
+            MessageBox.Show(this, ex.Message, Title, MessageBoxButton.OK, MessageBoxImage.Error);
+        }
+    }
+
     private void RefreshLawProfile()
     {
         var code = _country.SelectedValue?.ToString() ?? string.Empty;
+        _lawSources.Children.Clear();
         if (!GulfTaxLawCatalog.TryGet(code, out var law))
         {
-            _law.Text = string.Empty;
+            var pack = TaxCountryPackCatalog.FindByNameOrCode(code);
+            _law.Text = pack is null ? string.Empty
+                : $"{T("TaxSetup.LawProfile")}: {CountryLabel(pack)} - {RegimeLabel(pack.Regime.ToString())}. {T("TaxSetup.LawSummaryGeneric")}";
+            _lawMeta.Text = pack is null ? string.Empty
+                : $"{T("TaxSetup.Authority")}: {pack.Authority}";
             return;
         }
 
-        var vat = law.VatInForce
-            ? $"VAT {law.VatStandardRate}% | {law.CurrencyCode} {law.VatMandatoryThreshold:N0} / {law.VatVoluntaryThreshold:N0} | {law.VatReturnPeriod}"
-            : T("TaxSetup.LawProfileNoVat");
-        _law.Text = $"{T("TaxSetup.LawProfile")}: {law.Authority} | {law.NationalSystem}\n{vat}\n{law.EInvoicing}\n{law.CorporateTax} {law.Withholding}";
+        var summaryKey = "TaxSetup.LawSummary." + law.CountryCode;
+        var summary = T(summaryKey);
+        _law.Text = $"{T("TaxSetup.LawProfile")}: {summary}";
+        var vatLine = law.VatInForce
+            ? string.Format(CultureInfo.CurrentCulture, T("TaxSetup.LawVatInForce"),
+                law.VatStandardRate?.ToString(CultureInfo.InvariantCulture),
+                law.CurrencyCode,
+                law.VatMandatoryThreshold?.ToString("N0", CultureInfo.CurrentCulture),
+                law.VatVoluntaryThreshold?.ToString("N0", CultureInfo.CurrentCulture))
+            : T("TaxSetup.FutureVatHint");
+        _lawMeta.Text = vatLine + Environment.NewLine + $"{T("TaxSetup.Authority")}: {law.Authority} | {T("TaxSetup.Reviewed")}: {law.ReviewedOn} | {T("TaxSetup.PackVersion")}: {law.PackVersion}";
+        var check = new Button
+        {
+            Content = T("TaxSetup.CheckSources"),
+            Margin = new Thickness(0, 0, 8, 0),
+            Padding = new Thickness(8, 2, 8, 2)
+        };
+        check.Click += async (_, _) =>
+        {
+            check.IsEnabled = false;
+            _status.Text = T("TaxSetup.CheckingSources");
+            var notice = await TaxSvc.CheckTaxLawUpdatesAsync(law.CountryCode, force: true);
+            _status.Text = notice is null
+                ? T("TaxSetup.SourcesUnchanged")
+                : string.Format(CultureInfo.CurrentCulture, T("TaxSetup.SourcesChanged"),
+                    new Uri(notice.SourceUrl).Host, notice.DetectedOn);
+            check.IsEnabled = true;
+        };
+        _lawSources.Children.Add(check);
+        foreach (var url in law.OfficialSourceUrls)
+        {
+            var link = new Button
+            {
+                Content = $"{T("TaxSetup.OfficialSource")}: {new Uri(url).Host}",
+                Margin = new Thickness(0, 0, 8, 0),
+                Padding = new Thickness(8, 2, 8, 2),
+                Tag = url
+            };
+            link.Click += (_, _) =>
+            {
+                try { Process.Start(new ProcessStartInfo(url) { UseShellExecute = true }); }
+                catch (Exception ex) { AppHost.Errors.Report(ErrorCodes.NonFatalInternalFailure, ex, "TaxSetupWin.OfficialSource"); }
+            };
+            _lawSources.Children.Add(link);
+        }
     }
 
     private void RefreshPermissions()
@@ -323,6 +452,8 @@ public sealed class TaxSetupWin : BaseWin
         var taxEnabled = TaxSvc.IsEnabled;
         _save.IsEnabled = canManage && taxEnabled;
         _new.IsEnabled = canManage && taxEnabled;
+        _edit.IsEnabled = canManage && taxEnabled;
+        _delete.IsEnabled = canManage && taxEnabled;
         _program.IsEnabled = canManage && taxEnabled;
         _jurisdictionAction.IsEnabled = canManage;
         _country.IsEnabled = canManage;
@@ -331,7 +462,9 @@ public sealed class TaxSetupWin : BaseWin
     private void RefreshData()
     {
         var selectedProgram = _program.SelectedValue as string;
-        _program.ItemsSource = TaxSvc.LoadPrograms();
+        _program.ItemsSource = TaxSvc.LoadPrograms()
+            .Select(program => new Opt(program.ProgramCode,
+                string.IsNullOrWhiteSpace(program.ProgramName) ? program.ProgramCode : program.ProgramName)).ToList();
         _program.SelectedValue = string.IsNullOrWhiteSpace(selectedProgram)
             ? TaxSvc.GetDefaultProgramCode()
             : selectedProgram;
@@ -367,7 +500,7 @@ public sealed class TaxSetupWin : BaseWin
                     ? "TaxSetup.EnabledReviewStatus"
                     : "TaxSetup.EnabledConfiguredStatus";
             _status.Text = string.Format(CultureInfo.CurrentCulture,
-                T(statusKey), pack?.CountryName ?? settings.CountryCode, settings.Scheme,
+                T(statusKey), pack is null ? settings.CountryCode : CountryLabel(pack), RegimeLabel(settings.Scheme),
                 pendingReview, configuredRules);
             _jurisdictionAction.Content = T("TaxSetup.Disable");
             _rules.ItemsSource = loadedRules;
@@ -402,7 +535,7 @@ public sealed class TaxSetupWin : BaseWin
         }
 
         var pack = TaxCountryPackCatalog.FindByNameOrCode(countryCode);
-        var prompt = Tf("TaxSetup.EnableConfirm", pack?.CountryName ?? countryCode);
+        var prompt = Tf("TaxSetup.EnableConfirm", pack is null ? countryCode : CountryLabel(pack));
         
         if (!DlgSvc.Confirm(this, prompt, Title)) return;
 
@@ -417,10 +550,10 @@ public sealed class TaxSetupWin : BaseWin
         if (_rules.SelectedItem is not TaxSvc.TaxRuleRec rule) return;
         _code.Text = rule.Code;
         _name.Text = rule.Name;
-        _type.Text = rule.TaxType;
-        _treatment.Text = rule.Treatment;
+        SetCombo(_type, rule.TaxType);
+        SetCombo(_treatment, rule.Treatment);
         _rate.Text = rule.Rate.ToString(CultureInfo.InvariantCulture);
-        _calculation.SelectedItem = rule.CalculationMode;
+        SetCombo(_calculation, rule.CalculationMode);
         _effectiveFrom.SelectedDate = rule.EffectiveFrom;
         _effectiveTo.SelectedDate = rule.EffectiveTo;
         _outputAccount.Text = rule.OutputAccountCode;
@@ -431,7 +564,7 @@ public sealed class TaxSetupWin : BaseWin
         _withholding.IsChecked = rule.IsWithholding;
         _withholdingAccount.Text = rule.WithholdingAccountCode;
         _withholdingThreshold.Text = rule.WithholdingThresholdAmount?.ToString(CultureInfo.InvariantCulture) ?? string.Empty;
-        _withholdingMode.SelectedItem = rule.WithholdingThresholdMode;
+        SetCombo(_withholdingMode, rule.WithholdingThresholdMode);
         _sourceUrl.Text = rule.SourceUrl;
         _sourceReference.Text = rule.SourceReference;
         _program.SelectedValue = rule.ProgramCode;
@@ -442,10 +575,10 @@ public sealed class TaxSetupWin : BaseWin
         _rules.SelectedItem = null;
         _code.Clear();
         _name.Clear();
-        _type.Text = TaxSvc.LoadSettings()?.Scheme ?? "VAT";
-        _treatment.Text = "Standard";
+        SetCombo(_type, "VAT");
+        SetCombo(_treatment, "Standard");
         _rate.Clear();
-        _calculation.SelectedItem = "Exclusive";
+        SetCombo(_calculation, "Exclusive");
         _effectiveFrom.SelectedDate = DateTime.Today;
         _effectiveTo.SelectedDate = null;
         _outputAccount.Text = "2205";
@@ -456,7 +589,7 @@ public sealed class TaxSetupWin : BaseWin
         _withholding.IsChecked = false;
         _withholdingAccount.Text = "2215";
         _withholdingThreshold.Clear();
-        _withholdingMode.SelectedItem = "PerDocument";
+        SetCombo(_withholdingMode, "PerDocument");
         _sourceUrl.Clear();
         _sourceReference.Clear();
         _program.SelectedValue = TaxSvc.GetDefaultProgramCode();
@@ -479,14 +612,14 @@ public sealed class TaxSetupWin : BaseWin
                 withholdingThreshold = parsedThreshold;
             }
             TaxSvc.SaveRule(new TaxSvc.TaxRuleDraft(
-                _code.Text, _name.Text, _type.Text, _treatment.Text, rate,
+                _code.Text, _name.Text, ComboValue(_type, "VAT"), ComboValue(_treatment, "Standard"), rate,
                 from, _effectiveTo.SelectedDate, _recoverable.IsChecked == true,
                 _compound.IsChecked == true, _default.IsChecked == true,
                 _outputAccount.Text, _inputAccount.Text,
-                _calculation.SelectedItem?.ToString() ?? "Exclusive",
+                ComboValue(_calculation, "Exclusive"),
                 _sourceUrl.Text.Trim(), _sourceReference.Text.Trim(),
                 _withholding.IsChecked == true, _withholdingAccount.Text.Trim(),
-                withholdingThreshold, _withholdingMode.SelectedItem?.ToString() ?? "PerDocument",
+                withholdingThreshold, ComboValue(_withholdingMode, "PerDocument"),
                 ProgramCode: _program.SelectedValue as string ?? TaxSvc.GetDefaultProgramCode()));
 
             _status.Text = T("TaxSetup.Saved");
