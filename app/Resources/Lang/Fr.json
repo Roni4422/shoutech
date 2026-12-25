@@ -1854,7 +1854,186 @@
     "Search": "Rechercher",
     "SearchResults": "{0} section(s) correspondent. Recherchez à nouveau pour la suivante.",
     "SearchNoResults": "Aucune section ne correspond.",
-    "TopicPending": "Le sujet d'aide pour {0} est en préparation — le manuel complet est affiché en attendant."
+    "TopicPending": "Le sujet d'aide pour {0} est en préparation — le manuel complet est affiché en attendant.",
+    "Glossary": "Glossaire"
+  },
+  "Glossary": {
+    "Title": "Glossaire",
+    "Search": "Rechercher un terme",
+    "Term": "Terme",
+    "Definition": "Définition",
+    "Count": "{0} terme(s)",
+    "NoMatch": "Aucun terme ne correspond à cette recherche.",
+    "Terms": {
+      "Accrual": {
+        "Term": "Comptabilité d'engagement",
+        "Def": "Produit ou charge reconnu lorsqu'il est acquis ou engagé, et pas seulement lors du mouvement de trésorerie."
+      },
+      "Allocation": {
+        "Term": "Affectation",
+        "Def": "Liaison d'un encaissement ou d'un paiement à une ou plusieurs factures ouvertes."
+      },
+      "Aging": {
+        "Term": "Balance âgée",
+        "Def": "Regroupement des soldes ouverts selon leur ancienneté."
+      },
+      "AverageCost": {
+        "Term": "Coût moyen",
+        "Def": "Coût unitaire du stock recalculé en moyenne pondérée après chaque entrée."
+      },
+      "BalanceSheet": {
+        "Term": "Bilan",
+        "Def": "État des actifs, des passifs et des capitaux propres à une date donnée."
+      },
+      "Batch": {
+        "Term": "Lot",
+        "Def": "Ensemble d'unités reçues ou produites ensemble, suivi comme un seul lot."
+      },
+      "BillOfMaterials": {
+        "Term": "Nomenclature",
+        "Def": "Composants et quantités nécessaires pour fabriquer une unité."
+      },
+      "CashFlow": {
+        "Term": "Flux de trésorerie",
+        "Def": "Entrées et sorties de trésorerie sur une période."
+      },
+      "Class": {
+        "Term": "Classe",
+        "Def": "Regroupement d'articles pour les prix, les rapports et le contrôle ; distinct du groupe d'articles."
+      },
+      "ControlAccount": {
+        "Term": "Compte de contrôle",
+        "Def": "Compte du grand livre rapproché d'un livre auxiliaire détaillé."
+      },
+      "CostCenter": {
+        "Term": "Centre de coûts",
+        "Def": "Unité de l'entreprise à laquelle revenus et coûts sont affectés pour analyse."
+      },
+      "CreditNote": {
+        "Term": "Note de crédit",
+        "Def": "Document qui réduit ou annule un montant déjà facturé à un client."
+      },
+      "DebitNote": {
+        "Term": "Note de débit",
+        "Def": "Document qui augmente un montant déjà facturé ou constate une charge à un fournisseur."
+      },
+      "DeliveryNote": {
+        "Term": "Bon de livraison",
+        "Def": "Document constatant des marchandises expédiées ou livrées, sans les facturer."
+      },
+      "Depreciation": {
+        "Term": "Amortissement",
+        "Def": "Répartition du coût d'une immobilisation sur sa durée d'utilité."
+      },
+      "EquivalentUnit": {
+        "Term": "Équivalent (unité)",
+        "Def": "Facteur convertissant une unité en première unité de l'article ; 250 g valent 0,25 de 1 kg."
+      },
+      "FiscalPeriod": {
+        "Term": "Période fiscale",
+        "Def": "Période comptable pouvant être clôturée pour empêcher toute écriture ultérieure."
+      },
+      "GoodsReceipt": {
+        "Term": "Réception de marchandises",
+        "Def": "Document constatant des marchandises reçues en entrepôt d'un fournisseur."
+      },
+      "Grni": {
+        "Term": "Marchandises reçues non facturées",
+        "Def": "Solde d'attente pour des marchandises reçues mais pas encore facturées."
+      },
+      "GrossProfit": {
+        "Term": "Bénéfice brut",
+        "Def": "Chiffre d'affaires moins le coût des marchandises vendues."
+      },
+      "IncomeStatement": {
+        "Term": "Compte de résultat",
+        "Def": "État des produits, des charges et du résultat sur une période."
+      },
+      "Invoice": {
+        "Term": "Facture",
+        "Def": "Document facturant un client (ou reçu d'un fournisseur) pour des biens ou services."
+      },
+      "Item": {
+        "Term": "Article",
+        "Def": "Matière, produit ou service que l'entreprise achète, vend ou stocke."
+      },
+      "JobCard": {
+        "Term": "Fiche de travail",
+        "Def": "Étape d'opération de fabrication affectée à un centre de travail, avec suivi du temps."
+      },
+      "Journal": {
+        "Term": "Journal",
+        "Def": "Écriture comptable contenant des lignes de débit et de crédit équilibrées."
+      },
+      "Ledger": {
+        "Term": "Grand livre",
+        "Def": "Registre des mouvements et soldes par compte ou par tiers."
+      },
+      "LoyaltyPoints": {
+        "Term": "Points de fidélité",
+        "Def": "Points gagnés par un client sur ses achats et utilisables comme paiement."
+      },
+      "OpeningBalance": {
+        "Term": "Solde d'ouverture",
+        "Def": "Solde reporté au début d'une période ou d'un compte."
+      },
+      "Party": {
+        "Term": "Tiers",
+        "Def": "Client, fournisseur, employé ou autre personne en relation avec l'entreprise."
+      },
+      "Posting": {
+        "Term": "Comptabilisation",
+        "Def": "Enregistrement d'un document approuvé dans les livres comptables, de stock ou des tiers."
+      },
+      "PriceList": {
+        "Term": "Liste de prix",
+        "Def": "Ensemble nommé de prix de vente appliqué à des clients ou canaux."
+      },
+      "PurchaseOrder": {
+        "Term": "Bon de commande",
+        "Def": "Document commandant des biens ou services à un fournisseur avant réception."
+      },
+      "ReorderPoint": {
+        "Term": "Seuil de réapprovisionnement",
+        "Def": "Niveau de stock auquel il faut commander le réassort."
+      },
+      "Reversal": {
+        "Term": "Contre-passation",
+        "Def": "Écriture inverse traçable liée à l'opération comptabilisée d'origine."
+      },
+      "SalesOrder": {
+        "Term": "Commande de vente",
+        "Def": "Document constatant la commande d'un client avant livraison et facturation."
+      },
+      "SerialNumber": {
+        "Term": "Numéro de série",
+        "Def": "Identifiant unique d'une unité, suivi de la réception à la vente."
+      },
+      "ServiceItem": {
+        "Term": "Article de service",
+        "Def": "Article vendable et achetable qui n'est jamais stocké."
+      },
+      "StockCount": {
+        "Term": "Inventaire physique",
+        "Def": "Comptage physique du stock comparé aux quantités enregistrées."
+      },
+      "TrialBalance": {
+        "Term": "Balance de vérification",
+        "Def": "Liste des soldes du grand livre servant aux contrôles arithmétiques et de revue."
+      },
+      "Vat": {
+        "Term": "TVA",
+        "Def": "Taxe sur la valeur ajoutée facturée sur les ventes et récupérable sur les achats selon les règles applicables."
+      },
+      "Warehouse": {
+        "Term": "Entrepôt",
+        "Def": "Lieu de stock dont les quantités sont suivies indépendamment."
+      },
+      "WorkCenter": {
+        "Term": "Centre de travail",
+        "Def": "Machine, ligne ou équipe où les opérations de fabrication sont réalisées."
+      }
+    }
   },
   "Messages": {
     "ConfirmExit": "Êtes-vous sûr de vouloir quitter ?",

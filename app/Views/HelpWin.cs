@@ -82,6 +82,7 @@ public sealed class HelpWin : BaseWin
             ["FinAnW"] = "Financial analysis",
             ["BkpWin"] = "Safe daily checklist",
             ["HelpWin"] = "Help content governance",
+            ["GlossaryWin"] = "Glossary",
             ["InvoiceWin"] = "Sales cycle in detail",
             ["OrdWin"] = "Sales cycle in detail",
             ["SalesDeliveryWin"] = "Sales cycle in detail",

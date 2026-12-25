@@ -1138,7 +1138,7 @@ internal static class ContextualSearchAutoWire
     // Picker/search surfaces themselves never recurse into a picker.
     private static readonly HashSet<string> ExcludedWindows = new(StringComparer.Ordinal)
     {
-        "InfoWin", "HelpWin", "PickWin", "PartySearchWin", "SerWin",
+        "InfoWin", "HelpWin", "GlossaryWin", "PickWin", "PartySearchWin", "SerWin",
         "CoaWin", "DocSearchWin", "ComWin", "StpWiz", "LogWin", "Lang"
     };
 

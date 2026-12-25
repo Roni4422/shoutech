@@ -538,7 +538,186 @@
     "Search": "Search",
     "SearchResults": "{0} section(s) match. Press Search again for the next.",
     "SearchNoResults": "No section matches that search.",
-    "TopicPending": "The help topic for {0} is being prepared — the full manual is shown meanwhile."
+    "TopicPending": "The help topic for {0} is being prepared — the full manual is shown meanwhile.",
+    "Glossary": "Glossary"
+  },
+  "Glossary": {
+    "Title": "Glossary",
+    "Search": "Search terms",
+    "Term": "Term",
+    "Definition": "Definition",
+    "Count": "{0} term(s)",
+    "NoMatch": "No term matches that search.",
+    "Terms": {
+      "Accrual": {
+        "Term": "Accrual",
+        "Def": "Income or expense recognised when earned or incurred, not only when cash moves."
+      },
+      "Allocation": {
+        "Term": "Allocation",
+        "Def": "Linking a receipt or payment to one or more open invoices."
+      },
+      "Aging": {
+        "Term": "Aging",
+        "Def": "Grouping open balances by how long they have been outstanding."
+      },
+      "AverageCost": {
+        "Term": "Average cost",
+        "Def": "Stock unit cost recomputed as a weighted average after each receipt."
+      },
+      "BalanceSheet": {
+        "Term": "Balance sheet",
+        "Def": "Statement of assets, liabilities and equity at a point in time."
+      },
+      "Batch": {
+        "Term": "Batch / lot",
+        "Def": "A group of units received or produced together, tracked as one lot."
+      },
+      "BillOfMaterials": {
+        "Term": "Bill of materials",
+        "Def": "The components and quantities needed to manufacture one unit."
+      },
+      "CashFlow": {
+        "Term": "Cash flow",
+        "Def": "Movement of cash in and out of the business over a period."
+      },
+      "Class": {
+        "Term": "Class",
+        "Def": "A grouping of items for pricing, reporting and control; distinct from an items group."
+      },
+      "ControlAccount": {
+        "Term": "Control account",
+        "Def": "General-ledger account reconciled to a detailed subsidiary ledger."
+      },
+      "CostCenter": {
+        "Term": "Cost center",
+        "Def": "A unit of the business to which income and costs are assigned for analysis."
+      },
+      "CreditNote": {
+        "Term": "Credit note",
+        "Def": "Document that reduces or reverses an amount previously invoiced to a customer."
+      },
+      "DebitNote": {
+        "Term": "Debit note",
+        "Def": "Document that increases an amount previously invoiced, or records a charge to a supplier."
+      },
+      "DeliveryNote": {
+        "Term": "Delivery note",
+        "Def": "Document recording goods dispatched or delivered, without itself invoicing them."
+      },
+      "Depreciation": {
+        "Term": "Depreciation",
+        "Def": "Spreading a fixed asset's cost over its useful life."
+      },
+      "EquivalentUnit": {
+        "Term": "Equivalent (unit)",
+        "Def": "Factor converting a unit to the item's first unit; 250 g equals 0.25 of 1 kg."
+      },
+      "FiscalPeriod": {
+        "Term": "Fiscal period",
+        "Def": "An accounting period that can be closed to prevent further posting into it."
+      },
+      "GoodsReceipt": {
+        "Term": "Goods receipt",
+        "Def": "Document recording goods received into a warehouse from a supplier."
+      },
+      "Grni": {
+        "Term": "GRNI",
+        "Def": "Goods Received Not Invoiced: clearing balance for received goods not yet invoiced."
+      },
+      "GrossProfit": {
+        "Term": "Gross profit",
+        "Def": "Sales revenue minus the cost of the goods sold."
+      },
+      "IncomeStatement": {
+        "Term": "Income statement",
+        "Def": "Statement of revenue, expenses and profit over a period."
+      },
+      "Invoice": {
+        "Term": "Invoice",
+        "Def": "Document charging a customer (or received from a supplier) for goods or services."
+      },
+      "Item": {
+        "Term": "Item",
+        "Def": "A material, product or service the business buys, sells or stocks."
+      },
+      "JobCard": {
+        "Term": "Job card",
+        "Def": "One manufacturing operation step assigned to a work center, with its time tracking."
+      },
+      "Journal": {
+        "Term": "Journal",
+        "Def": "Accounting record containing balanced debit and credit lines."
+      },
+      "Ledger": {
+        "Term": "Ledger",
+        "Def": "The record of movements and balances per account or party."
+      },
+      "LoyaltyPoints": {
+        "Term": "Loyalty points",
+        "Def": "Points a customer earns on purchases and can redeem as payment."
+      },
+      "OpeningBalance": {
+        "Term": "Opening balance",
+        "Def": "The balance carried into a period or account at its start."
+      },
+      "Party": {
+        "Term": "Party",
+        "Def": "A customer, supplier, employee or other person the business deals with."
+      },
+      "Posting": {
+        "Term": "Posting",
+        "Def": "Committing an approved document to its accounting, stock or party ledgers."
+      },
+      "PriceList": {
+        "Term": "Price list",
+        "Def": "A named set of selling prices applied to customers or channels."
+      },
+      "PurchaseOrder": {
+        "Term": "Purchase order",
+        "Def": "Document ordering goods or services from a supplier before receipt."
+      },
+      "ReorderPoint": {
+        "Term": "Reorder point",
+        "Def": "Stock level at which replenishment should be ordered."
+      },
+      "Reversal": {
+        "Term": "Reversal",
+        "Def": "A traceable counter-entry linked to the original posted transaction."
+      },
+      "SalesOrder": {
+        "Term": "Sales order",
+        "Def": "Document recording a customer's order before delivery and invoicing."
+      },
+      "SerialNumber": {
+        "Term": "Serial number",
+        "Def": "Unique identifier of one individual unit, tracked from receipt to sale."
+      },
+      "ServiceItem": {
+        "Term": "Service item",
+        "Def": "A sellable and purchasable item that is never stocked."
+      },
+      "StockCount": {
+        "Term": "Stock count",
+        "Def": "Physical counting of stock compared with the recorded quantities."
+      },
+      "TrialBalance": {
+        "Term": "Trial balance",
+        "Def": "Listing of general-ledger account balances used for arithmetic and review controls."
+      },
+      "Vat": {
+        "Term": "VAT / tax",
+        "Def": "Value-added tax charged on sales and recoverable on purchases under the applicable rules."
+      },
+      "Warehouse": {
+        "Term": "Warehouse",
+        "Def": "A stock location whose quantities are tracked independently."
+      },
+      "WorkCenter": {
+        "Term": "Work center",
+        "Def": "A machine, line or team where manufacturing operations are performed."
+      }
+    }
   },
   "Inventory": {
     "Barcode": "Barcode",

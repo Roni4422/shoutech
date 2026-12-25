@@ -275,6 +275,7 @@ public static class RibbonNav
             case "Help.CheckUpdates": Show(new UpdatesWin(), owner); return true;
             case "Help.UpdateFromFile": Show(new UpdatesWin(), owner); return true;
             case "Help.Instructions": Show(new HelpWin(), owner); return true;
+            case "Help.Glossary": Show(new GlossaryWin(), owner); return true;
             case "Help.TechnicalSupport": Show(new SupportWin(SupportWinMode.Support), owner); return true;
             case "Help.Suggestions": Show(new SupportWin(SupportWinMode.Suggestion), owner); return true;
             case "Help.RenewLicense": Show(new LicenseWin(), owner); return true;

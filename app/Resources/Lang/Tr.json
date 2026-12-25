@@ -1854,7 +1854,186 @@
     "Search": "Ara",
     "SearchResults": "{0} bölüm eşleşiyor. Sonraki için tekrar arayın.",
     "SearchNoResults": "Eşleşen bölüm yok.",
-    "TopicPending": "{0} için yardım konusu hazırlanıyor — bu arada tam kılavuz gösteriliyor."
+    "TopicPending": "{0} için yardım konusu hazırlanıyor — bu arada tam kılavuz gösteriliyor.",
+    "Glossary": "Sözlük"
+  },
+  "Glossary": {
+    "Title": "Sözlük",
+    "Search": "Terim ara",
+    "Term": "Terim",
+    "Definition": "Tanım",
+    "Count": "{0} terim",
+    "NoMatch": "Bu aramayla eşleşen terim yok.",
+    "Terms": {
+      "Accrual": {
+        "Term": "Tahakkuk",
+        "Def": "Gelir veya giderin yalnızca nakit hareketinde değil, gerçekleştiğinde tanınması."
+      },
+      "Allocation": {
+        "Term": "Tahsis",
+        "Def": "Bir tahsilat veya ödemenin bir veya daha fazla açık faturayla eşleştirilmesi."
+      },
+      "Aging": {
+        "Term": "Yaşlandırma",
+        "Def": "Açık bakiyelerin ne kadar süredir beklediğine göre gruplanması."
+      },
+      "AverageCost": {
+        "Term": "Ortalama maliyet",
+        "Def": "Her girişten sonra ağırlıklı ortalama olarak yeniden hesaplanan stok birim maliyeti."
+      },
+      "BalanceSheet": {
+        "Term": "Bilanço",
+        "Def": "Belirli bir tarihte varlık, yükümlülük ve özkaynakların tablosu."
+      },
+      "Batch": {
+        "Term": "Parti / lot",
+        "Def": "Birlikte alınan veya üretilen ve tek parti olarak izlenen birimler."
+      },
+      "BillOfMaterials": {
+        "Term": "Ürün ağacı",
+        "Def": "Bir birim üretmek için gereken bileşenler ve miktarlar."
+      },
+      "CashFlow": {
+        "Term": "Nakit akışı",
+        "Def": "Bir dönemde işletmeye giren ve çıkan nakit hareketi."
+      },
+      "Class": {
+        "Term": "Sınıf",
+        "Def": "Fiyatlandırma, raporlama ve kontrol için ürün gruplaması; ürün grubundan farklıdır."
+      },
+      "ControlAccount": {
+        "Term": "Kontrol hesabı",
+        "Def": "Detaylı yardımcı defterle mutabakatı yapılan büyük defter hesabı."
+      },
+      "CostCenter": {
+        "Term": "Maliyet merkezi",
+        "Def": "Analiz için gelir ve maliyetlerin atandığı işletme birimi."
+      },
+      "CreditNote": {
+        "Term": "Alacak dekontu",
+        "Def": "Müşteriye daha önce faturalanan tutarı azaltan veya iptal eden belge."
+      },
+      "DebitNote": {
+        "Term": "Borç dekontu",
+        "Def": "Daha önce faturalanan tutarı artıran veya tedarikçiye yüklenen belge."
+      },
+      "DeliveryNote": {
+        "Term": "İrsaliye",
+        "Def": "Malların sevk veya teslimini kaydeden, tek başına fatura olmayan belge."
+      },
+      "Depreciation": {
+        "Term": "Amortisman",
+        "Def": "Duran varlığın maliyetinin faydalı ömrüne yayılması."
+      },
+      "EquivalentUnit": {
+        "Term": "Eşdeğer (birim)",
+        "Def": "Birimi ürünün ilk birimine çeviren katsayı; 250 g, 1 kg'ın 0,25'idir."
+      },
+      "FiscalPeriod": {
+        "Term": "Mali dönem",
+        "Def": "Sonradan kayıt girilmesini önlemek için kapatılabilen muhasebe dönemi."
+      },
+      "GoodsReceipt": {
+        "Term": "Mal kabul",
+        "Def": "Tedarikçiden depoya alınan malları kaydeden belge."
+      },
+      "Grni": {
+        "Term": "Faturalanmamış mal kabul",
+        "Def": "Alınmış ancak henüz faturalanmamış mallar için bekleme bakiyesi."
+      },
+      "GrossProfit": {
+        "Term": "Brüt kâr",
+        "Def": "Satış gelirinden satılan malın maliyetinin çıkarılması."
+      },
+      "IncomeStatement": {
+        "Term": "Gelir tablosu",
+        "Def": "Bir dönemde gelir, gider ve kârın tablosu."
+      },
+      "Invoice": {
+        "Term": "Fatura",
+        "Def": "Mal veya hizmet için müşteriye düzenlenen (veya tedarikçiden alınan) belge."
+      },
+      "Item": {
+        "Term": "Ürün",
+        "Def": "İşletmenin aldığı, sattığı veya stokladığı malzeme, ürün veya hizmet."
+      },
+      "JobCard": {
+        "Term": "İş kartı",
+        "Def": "Bir iş merkezine atanan, süresi izlenen tek üretim işlemi adımı."
+      },
+      "Journal": {
+        "Term": "Yevmiye kaydı",
+        "Def": "Dengeli borç ve alacak satırları içeren muhasebe kaydı."
+      },
+      "Ledger": {
+        "Term": "Defter",
+        "Def": "Hesap veya cari bazında hareket ve bakiye kaydı."
+      },
+      "LoyaltyPoints": {
+        "Term": "Sadakat puanları",
+        "Def": "Müşterinin alışverişten kazandığı ve ödeme olarak kullanabildiği puanlar."
+      },
+      "OpeningBalance": {
+        "Term": "Açılış bakiyesi",
+        "Def": "Dönem veya hesabın başlangıcına taşınan bakiye."
+      },
+      "Party": {
+        "Term": "Cari",
+        "Def": "İşletmenin ilişki kurduğu müşteri, tedarikçi, çalışan veya diğer kişi."
+      },
+      "Posting": {
+        "Term": "Kayıt / fişleme",
+        "Def": "Onaylı belgenin muhasebe, stok veya cari defterlerine işlenmesi."
+      },
+      "PriceList": {
+        "Term": "Fiyat listesi",
+        "Def": "Müşterilere veya kanallara uygulanan adlandırılmış satış fiyatları."
+      },
+      "PurchaseOrder": {
+        "Term": "Satın alma siparişi",
+        "Def": "Teslimden önce tedarikçiye mal veya hizmet siparişi belgesi."
+      },
+      "ReorderPoint": {
+        "Term": "Yeniden sipariş noktası",
+        "Def": "İkmal siparişi verilmesi gereken stok seviyesi."
+      },
+      "Reversal": {
+        "Term": "Ters kayıt",
+        "Def": "Özgün kayıtla bağlantılı, izlenebilir karşı kayıt."
+      },
+      "SalesOrder": {
+        "Term": "Satış siparişi",
+        "Def": "Teslim ve faturadan önce müşteri siparişini kaydeden belge."
+      },
+      "SerialNumber": {
+        "Term": "Seri numarası",
+        "Def": "Tek bir birimin kabulden satışa izlenen benzersiz kimliği."
+      },
+      "ServiceItem": {
+        "Term": "Hizmet ürünü",
+        "Def": "Satılabilen ve alınabilen ancak asla stoklanmayan ürün."
+      },
+      "StockCount": {
+        "Term": "Stok sayımı",
+        "Def": "Stokun fiziksel sayımının kayıtlı miktarlarla karşılaştırılması."
+      },
+      "TrialBalance": {
+        "Term": "Mizan",
+        "Def": "Aritmetik ve inceleme kontrolleri için büyük defter bakiyeleri listesi."
+      },
+      "Vat": {
+        "Term": "KDV",
+        "Def": "Satışlarda hesaplanan ve alışlarda kurallara göre indirilebilen katma değer vergisi."
+      },
+      "Warehouse": {
+        "Term": "Depo",
+        "Def": "Miktarları bağımsız izlenen stok konumu."
+      },
+      "WorkCenter": {
+        "Term": "İş merkezi",
+        "Def": "Üretim işlemlerinin yapıldığı makine, hat veya ekip."
+      }
+    }
   },
   "Messages": {
     "ConfirmExit": "Çıkmak istediğinize emin misiniz?",

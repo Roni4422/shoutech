@@ -603,6 +603,7 @@
                     </ribbon:RibbonGroup>
                     <ribbon:RibbonGroup loc:LocProps.Key="RibbonGroups.HelpSupport" Header="Support">
                         <ribbon:RibbonButton x:Name="RibbonHelpDocsButton" loc:LocProps.Key="Help.Instructions" Label="Help documentation" Click="OnRibbonButtonClick"/>
+                        <ribbon:RibbonButton x:Name="RibbonGlossaryButton" loc:LocProps.Key="Help.Glossary" Label="Glossary" Click="OnRibbonButtonClick"/>
                         <ribbon:RibbonButton x:Name="RibbonTechSupportButton" loc:LocProps.Key="Help.TechnicalSupport" Label="Technical support" Click="OnRibbonButtonClick"/>
                         <ribbon:RibbonButton x:Name="RibbonFeedbackButton" loc:LocProps.Key="Help.Suggestions" Label="Feedback" Click="OnRibbonButtonClick"/>
                     </ribbon:RibbonGroup>
