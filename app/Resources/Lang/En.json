@@ -3650,7 +3650,9 @@
     "CollectAmount": "Collection Amount",
     "Search": "Search",
     "Created": "Installment plan created with its schedule.",
-    "Collected": "Collection recorded."
+    "Collected": "Collection recorded.",
+    "Currency": "Currency",
+    "CurrencyHelp": "Three-letter ISO currency code. Leave blank to use the company's base currency."
   },
   "Loyalty": {
     "Title": "Loyalty Points",
