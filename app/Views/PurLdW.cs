@@ -34,6 +34,10 @@ public sealed class PurchaseLandedCostWin : BaseWin
     private readonly ObservableCollection<PayeeOption> _payeeOptions = new();
     private readonly ObservableCollection<LinkedDocOption> _linkableOptions = new();
     private readonly ObservableCollection<VoucherRow> _historyRows = new();
+    private static readonly string[] BasisOptions =
+        { "Value", "Quantity", "Weight", "Volume", "Manual" };
+    private static readonly string[] CreditModeOptions =
+        { LandedCostCreditModes.Payable, LandedCostCreditModes.Linked };
     private readonly HashSet<long> _addedReceipts = new();
     private readonly TextBlock _status = new();
     private readonly Button _add = new(), _remove = new(), _create = new(), _post = new(), _reverse = new(), _refresh = new(), _loadSelected = new(), _close = new(),
@@ -253,7 +257,7 @@ public sealed class PurchaseLandedCostWin : BaseWin
             T("PurchaseLandedCost.Basis"), 110, nameof(ChargeRow.Basis));
         _grid.Columns.Add(basisColumn);
         GridSrchCell.Attach<string>(_grid, basisColumn,
-            () => new[] { "Value", "Quantity", "Weight", "Volume", "Manual" },
+            () => BasisOptions,
             k => k, k => k,
             (row, match) => ((ChargeRow)row).Basis = match);
         _grid.Columns.Add(new DataGridTextColumn
@@ -288,7 +292,7 @@ public sealed class PurchaseLandedCostWin : BaseWin
             T("PurchaseLandedCost.CreditMode"), 110, nameof(ChargeRow.CreditMode));
         _grid.Columns.Add(creditColumn);
         GridSrchCell.Attach<string>(_grid, creditColumn,
-            () => new[] { LandedCostCreditModes.Payable, LandedCostCreditModes.Linked },
+            () => CreditModeOptions,
             k => k, k => k,
             (row, match) => ((ChargeRow)row).CreditMode = match);
         var linkedColumn = GridSrchCell.Column(
