@@ -61,7 +61,9 @@ internal static class F2Ui
         var column = new DataGridTextColumn
         {
             Binding = new Binding(path),
-            Width = new DataGridLength(width)
+            Width = width <= 3
+                ? new DataGridLength(1, DataGridLengthUnitType.Star)
+                : new DataGridLength(width)
         };
         if (numeric || center)
             column.ElementStyle = CenterAlignStyle;
