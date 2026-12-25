@@ -93,6 +93,22 @@ public sealed record CcRptFlt(
     bool ShowZero = false,
     int Top = 0);
 
+/// <summary>Branch account movement filters (Man 2026-12-25):
+/// branch card (code or name part), linked account, period,
+/// unregistered branch names discovered on documents, active only.</summary>
+public sealed record BranchFlt(
+    string? Branch = null, string? Account = null,
+    bool IncludeUnregistered = true, bool OnlyActive = true,
+    bool ShowZero = true);
+
+/// <summary>One company branch card and its linked GL accounts.</summary>
+public sealed record BranchCard(
+    string Id, string Code, string? NameAr, string? NameEn, bool IsMain,
+    string? WarehouseCode, string? CostCenterCode, string? CurrentAccount,
+    string? CashAccount, string? BankAccount, string? ReceivableAccount,
+    string? PayableAccount, string? RevenueAccount, string? ExpenseAccount,
+    string? City, string? Country, string? Phone, bool IsActive, string? Notes);
+
 /// <summary>
 /// General-ledger / account-statement filter set (Man 2026-12-25):
 /// the ledger is the most important accounting report, so its top
@@ -5201,6 +5217,180 @@ public static class RptQuery
         return await QueryAsync(sql, ct, ("$company", Company), ("$from", FmtDate(from)), ("$to", FmtDate(to)));
     }
 
+    /// <summary>Branch account movement (Man 2026-12-25): the program
+    /// knows the branch cards (branches table, migration 209), the
+    /// accounts linked to each branch, and the movements on a branch:
+    /// posted GL debit/credit/balance on every linked account plus
+    /// posted sales/purchase/return document totals carrying the
+    /// branch name/code. Branch names found on documents but with no
+    /// card yet appear as unregistered rows so the gap is visible,
+    /// never silent. Double-click/drill keys ride along.</summary>
+    public static async Task<IReadOnlyList<IReadOnlyDictionary<string, object?>>> BranchMovementAsync(
+        DateTime from, DateTime to, BranchFlt? flt, CancellationToken ct)
+    {
+        DocSchema.Ensure();
+        flt ??= new BranchFlt();
+        const string sql = """
+            WITH docs AS (
+                SELECT COALESCE(NULLIF(d.branch_name,''),'-') AS BranchKey, d.doc_kind AS Kind,
+                       COUNT(*) AS Cnt, COALESCE(SUM(d.grand_total),0) AS Total, MAX(d.doc_date) AS LastDate
+                FROM sales_documents d
+                WHERE EXISTS (SELECT 1 FROM companies co WHERE co.company_code=$company
+                        AND (CAST(co.company_id AS TEXT)=CAST(d.company_id AS TEXT) OR d.company_id=co.company_code))
+                  AND CAST(d.is_deleted AS TEXT) IN ('0','false') AND d.status='Posted'
+                  AND d.doc_date >= $from AND d.doc_date <= $to
+                GROUP BY COALESCE(NULLIF(d.branch_name,''),'-'), d.doc_kind
+                UNION ALL
+                SELECT COALESCE(NULLIF(d.branch_name,''),'-'), d.doc_kind, COUNT(*),
+                       COALESCE(SUM(d.grand_total),0), MAX(d.doc_date)
+                FROM purchase_documents d
+                WHERE EXISTS (SELECT 1 FROM companies co WHERE co.company_code=$company
+                        AND (CAST(co.company_id AS TEXT)=CAST(d.company_id AS TEXT) OR d.company_id=co.company_code))
+                  AND CAST(d.is_deleted AS TEXT) IN ('0','false') AND d.status='Posted'
+                  AND d.doc_date >= $from AND d.doc_date <= $to
+                GROUP BY COALESCE(NULLIF(d.branch_name,''),'-'), d.doc_kind
+            ),
+            docagg AS (
+                SELECT BranchKey,
+                       SUM(Cnt) AS DocCount,
+                       SUM(CASE WHEN Kind IN ('SAL','POS','INV') THEN Total ELSE 0 END) AS Sales,
+                       SUM(CASE WHEN Kind IN ('PUR','RCV') THEN Total ELSE 0 END) AS Purchases,
+                       SUM(CASE WHEN Kind LIKE '%RT%' OR Kind LIKE '%RET%' THEN Total ELSE 0 END) AS Returns,
+                       MAX(LastDate) AS LastMovement
+                FROM docs GROUP BY BranchKey
+            ),
+            cards AS (
+                SELECT b.code AS BranchCode, COALESCE(NULLIF(b.name_ar,''),b.name_en,b.code) AS Branch,
+                       b.name_en AS BranchEn, CAST(b.is_main AS TEXT) AS IsMain,
+                       COALESCE(b.warehouse_code,'') AS Warehouse, COALESCE(b.cost_center_code,'') AS CostCenter,
+                       CAST(b.is_active AS TEXT) AS IsActive, 'Card' AS CardState,
+                       b.current_account_code AS CurrentAcc, b.cash_account_code AS CashAcc,
+                       b.bank_account_code AS BankAcc, b.receivable_account_code AS RecAcc,
+                       b.payable_account_code AS PayAcc, b.revenue_account_code AS RevAcc,
+                       b.expense_account_code AS ExpAcc
+                FROM branches b
+                WHERE b.company_id=$company AND CAST(b.is_deleted AS TEXT) IN ('0','false')
+                UNION ALL
+                SELECT d.BranchKey, d.BranchKey, d.BranchKey, '0', '', '', '1', 'Unregistered',
+                       NULL,NULL,NULL,NULL,NULL,NULL,NULL
+                FROM docagg d
+                WHERE $unreg='1' AND NOT EXISTS (
+                    SELECT 1 FROM branches b WHERE b.company_id=$company
+                      AND CAST(b.is_deleted AS TEXT) IN ('0','false')
+                      AND (b.code=d.BranchKey OR b.name_ar=d.BranchKey OR b.name_en=d.BranchKey))
+            ),
+            linked AS (
+                SELECT BranchCode,Branch,BranchEn,IsMain,Warehouse,CostCenter,IsActive,CardState,'Current' AS Role,CurrentAcc AS AccountCode FROM cards WHERE COALESCE(CurrentAcc,'')<>''
+                UNION ALL SELECT BranchCode,Branch,BranchEn,IsMain,Warehouse,CostCenter,IsActive,CardState,'Cash',CashAcc FROM cards WHERE COALESCE(CashAcc,'')<>''
+                UNION ALL SELECT BranchCode,Branch,BranchEn,IsMain,Warehouse,CostCenter,IsActive,CardState,'Bank',BankAcc FROM cards WHERE COALESCE(BankAcc,'')<>''
+                UNION ALL SELECT BranchCode,Branch,BranchEn,IsMain,Warehouse,CostCenter,IsActive,CardState,'Receivable',RecAcc FROM cards WHERE COALESCE(RecAcc,'')<>''
+                UNION ALL SELECT BranchCode,Branch,BranchEn,IsMain,Warehouse,CostCenter,IsActive,CardState,'Payable',PayAcc FROM cards WHERE COALESCE(PayAcc,'')<>''
+                UNION ALL SELECT BranchCode,Branch,BranchEn,IsMain,Warehouse,CostCenter,IsActive,CardState,'Revenue',RevAcc FROM cards WHERE COALESCE(RevAcc,'')<>''
+                UNION ALL SELECT BranchCode,Branch,BranchEn,IsMain,Warehouse,CostCenter,IsActive,CardState,'Expense',ExpAcc FROM cards WHERE COALESCE(ExpAcc,'')<>''
+                UNION ALL SELECT BranchCode,Branch,BranchEn,IsMain,Warehouse,CostCenter,IsActive,CardState,'None','' FROM cards
+                 WHERE COALESCE(CurrentAcc,'')='' AND COALESCE(CashAcc,'')='' AND COALESCE(BankAcc,'')=''
+                   AND COALESCE(RecAcc,'')='' AND COALESCE(PayAcc,'')='' AND COALESCE(RevAcc,'')='' AND COALESCE(ExpAcc,'')=''
+            )
+            SELECT l.BranchCode AS BranchCode, l.Branch AS Branch, l.CardState AS CardState,
+                   l.IsMain AS IsMain, l.Warehouse AS Warehouse, l.CostCenter AS CostCenter,
+                   l.Role AS AccountRole, l.AccountCode AS AccountCode,
+                   COALESCE(a.name_ar,a.account_name,'') AS AccountName,
+                   COALESCE(gl.Debit,0) AS Debit, COALESCE(gl.Credit,0) AS Credit,
+                   COALESCE(gl.Debit,0)-COALESCE(gl.Credit,0) AS Balance,
+                   COALESCE(gl.LineCount,0) AS LineCount,
+                   COALESCE(da.DocCount,0) AS DocCount, COALESCE(da.Sales,0) AS Sales,
+                   COALESCE(da.Purchases,0) AS Purchases, COALESCE(da.Returns,0) AS Returns,
+                   da.LastMovement AS LastMovement
+            FROM linked l
+            LEFT JOIN companies co ON co.company_code=$company
+            LEFT JOIN chart_of_accounts a ON a.company_id=co.company_id AND a.account_code=l.AccountCode
+            LEFT JOIN (
+                SELECT a2.account_code AS Code,
+                       SUM(COALESCE(le.base_debit,le.debit)) AS Debit,
+                       SUM(COALESCE(le.base_credit,le.credit)) AS Credit, COUNT(*) AS LineCount
+                FROM journal_entry_lines le
+                INNER JOIN journal_entries j ON j.journal_entry_id=le.journal_entry_id
+                INNER JOIN companies co2 ON co2.company_id=j.company_id AND co2.company_code=$company
+                INNER JOIN chart_of_accounts a2 ON a2.account_id=le.account_id AND a2.company_id=j.company_id
+                WHERE j.status IN (1,2) AND j.entry_date >= $from AND j.entry_date <= $to
+                GROUP BY a2.account_code
+            ) gl ON gl.Code=l.AccountCode
+            LEFT JOIN docagg da ON da.BranchKey=l.BranchCode OR da.BranchKey=l.Branch OR da.BranchKey=l.BranchEn
+            WHERE ($branch='' OR LOWER(l.BranchCode) LIKE $branchLike OR LOWER(l.Branch) LIKE $branchLike OR LOWER(COALESCE(l.BranchEn,'')) LIKE $branchLike)
+              AND ($account='' OR l.AccountCode=$account OR LOWER(COALESCE(a.name_ar,'')) LIKE $accountLike)
+              AND ($active='0' OR l.IsActive IN ('1','true'))
+              AND ($zero='1' OR COALESCE(gl.Debit,0)+COALESCE(gl.Credit,0)<>0 OR COALESCE(da.DocCount,0)>0)
+            ORDER BY l.Branch, l.Role, l.AccountCode;
+            """;
+        var branch = (flt.Branch ?? string.Empty).Trim();
+        var account = (flt.Account ?? string.Empty).Trim();
+        return await QueryAsync(sql, ct,
+            ("$company", Company), ("$from", FmtDate(from)), ("$to", FmtDate(to)),
+            ("$branch", branch), ("$branchLike", "%" + branch.ToLowerInvariant() + "%"),
+            ("$account", account), ("$accountLike", "%" + account.ToLowerInvariant() + "%"),
+            ("$unreg", flt.IncludeUnregistered ? "1" : "0"),
+            ("$active", flt.OnlyActive ? "1" : "0"),
+            ("$zero", flt.ShowZero ? "1" : "0"));
+    }
+
+    public static async Task<IReadOnlyList<BranchCard>> BranchCardsAsync(CancellationToken ct)
+    {
+        DocSchema.Ensure();
+        var rows = await QueryAsync("""
+            SELECT id,code,name_ar,name_en,CAST(is_main AS TEXT) AS is_main,warehouse_code,
+                   cost_center_code,current_account_code,cash_account_code,bank_account_code,
+                   receivable_account_code,payable_account_code,revenue_account_code,
+                   expense_account_code,city,country,phone,CAST(is_active AS TEXT) AS is_active,notes
+            FROM branches WHERE company_id=$company AND CAST(is_deleted AS TEXT) IN ('0','false')
+            ORDER BY code;
+            """, ct, ("$company", Company));
+        static string? S(IReadOnlyDictionary<string,object?> r,string k)=>Convert.ToString(r.GetValueOrDefault(k),CultureInfo.InvariantCulture);
+        static bool B(IReadOnlyDictionary<string,object?> r,string k)=>S(r,k) is "1" or "true" or "True";
+        return rows.Select(r=>new BranchCard(S(r,"id")??"",S(r,"code")??"",S(r,"name_ar"),S(r,"name_en"),B(r,"is_main"),
+            S(r,"warehouse_code"),S(r,"cost_center_code"),S(r,"current_account_code"),S(r,"cash_account_code"),
+            S(r,"bank_account_code"),S(r,"receivable_account_code"),S(r,"payable_account_code"),
+            S(r,"revenue_account_code"),S(r,"expense_account_code"),S(r,"city"),S(r,"country"),S(r,"phone"),
+            B(r,"is_active"),S(r,"notes"))).ToList();
+    }
+
+    public static async Task SaveBranchCardAsync(BranchCard c, string user, CancellationToken ct)
+    {
+        DocSchema.Ensure();
+        if (string.IsNullOrWhiteSpace(c.Code)) throw new InvalidOperationException("Branch code is required.");
+        if (string.IsNullOrWhiteSpace(c.NameAr) && string.IsNullOrWhiteSpace(c.NameEn))
+            throw new InvalidOperationException("Branch name is required.");
+        var id = string.IsNullOrWhiteSpace(c.Id) ? Guid.NewGuid().ToString("D") : c.Id;
+        await ExecuteAsync("""
+            INSERT INTO branches (id,company_id,code,name_ar,name_en,is_main,warehouse_code,cost_center_code,
+              current_account_code,cash_account_code,bank_account_code,receivable_account_code,payable_account_code,
+              revenue_account_code,expense_account_code,city,country,phone,is_active,notes,created_by,updated_by)
+            VALUES ($id,$company,$code,$nameAr,$nameEn,$main,$wh,$cc,$cur,$cash,$bank,$rec,$pay,$rev,$exp,$city,$country,$phone,$active,$notes,$user,$user)
+            ON CONFLICT(id) DO UPDATE SET code=EXCLUDED.code,name_ar=EXCLUDED.name_ar,name_en=EXCLUDED.name_en,
+              is_main=EXCLUDED.is_main,warehouse_code=EXCLUDED.warehouse_code,cost_center_code=EXCLUDED.cost_center_code,
+              current_account_code=EXCLUDED.current_account_code,cash_account_code=EXCLUDED.cash_account_code,
+              bank_account_code=EXCLUDED.bank_account_code,receivable_account_code=EXCLUDED.receivable_account_code,
+              payable_account_code=EXCLUDED.payable_account_code,revenue_account_code=EXCLUDED.revenue_account_code,
+              expense_account_code=EXCLUDED.expense_account_code,city=EXCLUDED.city,country=EXCLUDED.country,
+              phone=EXCLUDED.phone,is_active=EXCLUDED.is_active,notes=EXCLUDED.notes,updated_by=EXCLUDED.updated_by;
+            """, ct,
+            ("$id",id),("$company",Company),("$code",c.Code.Trim()),("$nameAr",c.NameAr),("$nameEn",c.NameEn),
+            ("$main",DatabaseRuntime.IsPostgreSql()?(object)c.IsMain:(c.IsMain?1:0)),
+            ("$wh",c.WarehouseCode),("$cc",c.CostCenterCode),("$cur",c.CurrentAccount),("$cash",c.CashAccount),
+            ("$bank",c.BankAccount),("$rec",c.ReceivableAccount),("$pay",c.PayableAccount),("$rev",c.RevenueAccount),
+            ("$exp",c.ExpenseAccount),("$city",c.City),("$country",c.Country),("$phone",c.Phone),
+            ("$active",DatabaseRuntime.IsPostgreSql()?(object)c.IsActive:(c.IsActive?1:0)),
+            ("$notes",c.Notes),("$user",user));
+    }
+
+    public static async Task DeleteBranchCardAsync(string id, string user, CancellationToken ct)
+    {
+        DocSchema.Ensure();
+        await ExecuteAsync("UPDATE branches SET is_deleted=" +
+            (DatabaseRuntime.IsPostgreSql()?"true":"1") +
+            ",updated_by=$user WHERE company_id=$company AND id=$id;", ct,
+            ("$company",Company),("$id",id),("$user",user));
+    }
+
     public static async Task<IReadOnlyList<IReadOnlyDictionary<string, object?>>> CashFlowSectionsAsync(
         DateTime from, DateTime to, CancellationToken ct)
     {
@@ -7284,6 +7474,34 @@ public static class RptQuery
             """;
         return await QueryAsync(sql, ct, WithPur(flt,
             ("$company", Company), ("$from", FmtDate(from)), ("$to", FmtDate(to))));
+    }
+
+    private static async Task ExecuteAsync(string sql, CancellationToken ct,
+        params (string Name, object? Value)[] args)
+    {
+        var cs = DatabaseRuntime.GetConnectionString();
+        if (string.IsNullOrWhiteSpace(cs))
+            throw new AppError(ErrorCodes.DatabaseNotInitialized, "No database connection is configured.");
+        try
+        {
+            await using var connection = Open(cs);
+            await using var command = connection.CreateCommand();
+            command.CommandText = sql;
+            foreach (var (name, value) in args)
+            {
+                var p = command.CreateParameter();
+                p.ParameterName = name;
+                p.Value = value ?? DBNull.Value;
+                command.Parameters.Add(p);
+            }
+            await command.ExecuteNonQueryAsync(ct).ConfigureAwait(false);
+        }
+        catch (OperationCanceledException) { throw; }
+        catch (Exception ex)
+        {
+            AppHost.Errors.Report(ErrorCodes.DatabaseQueryFailed, ex, "RptQuery.ExecuteAsync");
+            throw new AppError(ErrorCodes.DatabaseQueryFailed, "A database operation failed.", ex);
+        }
     }
 
     private static async Task<IReadOnlyList<IReadOnlyDictionary<string, object?>>> QueryAsync(

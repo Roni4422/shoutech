@@ -1647,6 +1647,14 @@
       ],
       "content": "F88DD26C746DA31716A3EEB9A69C558FC1CD068CBA37D5647DB4104E0195FBCA",
       "id": "208_fixed_assets_accounts_schedule.sql"
+    },
+    "209_branch_cards_accounts.sql": {
+      "accepted": [
+        "75ADA9796F188B385FCCCF8D0F29AA6556DDB2A8771786CC9D3171C9D883BD44",
+        "9666E0ECBBC968DD33BC5B9FEFFB9F5B69F074350A9DDA9BF71A019143B6FA9A"
+      ],
+      "content": "75ADA9796F188B385FCCCF8D0F29AA6556DDB2A8771786CC9D3171C9D883BD44",
+      "id": "209_branch_cards_accounts.sql"
     }
   },
   "sqlite": {
@@ -3273,6 +3281,14 @@
       ],
       "content": "35D989E2714C8B812E789E0C0683282AF0DCFE8564D1B22696CBBF520A574731",
       "id": "208_fixed_assets_accounts_schedule.sql"
+    },
+    "209_branch_cards_accounts.sql": {
+      "accepted": [
+        "61ED35DCB546CFD4F0C7D49B8587AC486ADA9A7C87276F06C6DF7FC0E2E82AC9",
+        "7B20DB885F446EB0D1980EEA23AAD5893DBCA7D08BAACA6994EFEBAF9480B7AA"
+      ],
+      "content": "61ED35DCB546CFD4F0C7D49B8587AC486ADA9A7C87276F06C6DF7FC0E2E82AC9",
+      "id": "209_branch_cards_accounts.sql"
     }
   }
 }

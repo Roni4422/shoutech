@@ -1230,41 +1230,299 @@ public sealed class BankEstimateWin : RptBase
     }
 }
 
-// ---- merged from cod/app/src/Views/Reports/BranchAccMoveWin.cs ----
-/// <summary>Posted document totals grouped by branch (branch_name on document headers).</summary>
+// ---- Branch account movement + branch cards (Man 2026-12-25) ----
+/// <summary>Branch account movement: branch cards (branches table),
+/// the GL accounts linked to each branch, posted GL debit/credit/
+/// balance per linked account, and posted sales/purchase/return
+/// document totals carrying the branch. Branch names on documents
+/// with no card yet show as unregistered. Extra action opens the
+/// branch cards editor so cards/accounts are maintained here.</summary>
 public sealed class BranchAccMoveWin : RptBase
 {
+    protected override IReadOnlyList<ReportAction> BuildExtraActions() => new[]
+    {
+        new ReportAction("Reports.Branch.Cards", async () =>
+        {
+            var win = new BranchCardWin { Owner = this };
+            win.ShowDialog();
+            await RefreshReportAsync();
+        })
+    };
+
     protected override RptDef BuildDefinition() => new()
     {
         ReportKey = "Acc.BranchAccountMovement",
         TitleTextKey = "Reports.BranchAccountMovement",
         Columns = new RptCol[]
         {
-            new() { Key = "Branch", HeaderTextKey = "Reports.Col.Branch", Type = RptColType.Text, Width = 180 },
-            new() { Key = "Kind", HeaderTextKey = "Reports.Col.DocKind", Type = RptColType.Text, Width = 80 },
-            new() { Key = "DocCount", HeaderTextKey = "Reports.Col.DocCount", Type = RptColType.WholeNumber, Width = 100 },
-            new() { Key = "Total", HeaderTextKey = "Reports.Col.Total", Type = RptColType.Money, Width = 140 }
+            new() { Key = "BranchCode", HeaderTextKey = "Reports.Branch.Code", Type = RptColType.Text, Width = 110 },
+            new() { Key = "Branch", HeaderTextKey = "Reports.Col.Branch", Type = RptColType.Text, Width = 190 },
+            new() { Key = "CardStateText", HeaderTextKey = "Reports.Branch.CardState", Type = RptColType.Text, Width = 120 },
+            new() { Key = "Warehouse", HeaderTextKey = "Reports.Col.Warehouse", Type = RptColType.Text, Width = 110, VisibleByDefault = false },
+            new() { Key = "CostCenter", HeaderTextKey = "Reports.Col.CostCenter", Type = RptColType.Text, Width = 110, VisibleByDefault = false },
+            new() { Key = "AccountRoleText", HeaderTextKey = "Reports.Branch.Role", Type = RptColType.Text, Width = 140 },
+            new() { Key = "AccountCode", HeaderTextKey = "Reports.Col.AccountCode", Type = RptColType.Text, Width = 110 },
+            new() { Key = "AccountName", HeaderTextKey = "Reports.Col.AccountName", Type = RptColType.Text, Width = 220 },
+            new() { Key = "Debit", HeaderTextKey = "Reports.Col.Debit", Type = RptColType.Money, Width = 120 },
+            new() { Key = "Credit", HeaderTextKey = "Reports.Col.Credit", Type = RptColType.Money, Width = 120 },
+            new() { Key = "Balance", HeaderTextKey = "Reports.Col.Balance", Type = RptColType.Money, Width = 120 },
+            new() { Key = "DocCount", HeaderTextKey = "Reports.Col.DocCount", Type = RptColType.WholeNumber, Width = 90 },
+            new() { Key = "Sales", HeaderTextKey = "Reports.Branch.Sales", Type = RptColType.Money, Width = 120 },
+            new() { Key = "Purchases", HeaderTextKey = "Reports.Branch.Purchases", Type = RptColType.Money, Width = 120 },
+            new() { Key = "Returns", HeaderTextKey = "Reports.Col.Returns", Type = RptColType.Money, Width = 110 },
+            new() { Key = "LastMovement", HeaderTextKey = "Reports.Col.LastMovement", Type = RptColType.Date, Width = 110 }
         },
         Filters = new RptFlt[]
         {
-            new() { Key = "From", LabelTextKey = "Reports.Filter.DateFrom", Kind = RptFltKind.DateFrom, DefaultValue = new DateTime(DateTime.Today.Year, 1, 1) },
-            new() { Key = "To", LabelTextKey = "Reports.Filter.DateTo", Kind = RptFltKind.DateTo, DefaultValue = DateTime.Today }
+            new() { Key = "Branch", LabelTextKey = "Reports.Col.Branch", Kind = RptFltKind.Text, TabTextKey = "Reports.CcRpt.Scope" },
+            new() { Key = "Account", LabelTextKey = "Reports.Col.AccountCode", Kind = RptFltKind.Text, TabTextKey = "Reports.CcRpt.Scope" },
+            new() { Key = "IncludeUnregistered", LabelTextKey = "Reports.Branch.IncludeUnregistered", Kind = RptFltKind.Check, DefaultValue = true, TabTextKey = "Reports.CcRpt.Scope" },
+            new() { Key = "OnlyActive", LabelTextKey = "Reports.CcRpt.OnlyActive", Kind = RptFltKind.Check, DefaultValue = true, TabTextKey = "Reports.CcRpt.Scope" },
+            new() { Key = "From", LabelTextKey = "Reports.Filter.DateFrom", Kind = RptFltKind.DateFrom, DefaultValue = new DateTime(DateTime.Today.Year, 1, 1), TabTextKey = "Reports.CcRpt.Period" },
+            new() { Key = "To", LabelTextKey = "Reports.Filter.DateTo", Kind = RptFltKind.DateTo, DefaultValue = DateTime.Today, TabTextKey = "Reports.CcRpt.Period" },
+            new() { Key = "ShowZero", LabelTextKey = "Reports.CcRpt.ShowZero", Kind = RptFltKind.Check, DefaultValue = true, TabTextKey = "Reports.CcRpt.Display" }
         }
     };
+
+    private static bool Check(RptFltValues f, string key, bool fallback)
+        => f.GetString(key) is { } v ? v == "1" : fallback;
 
     protected override async Task<RptData> LoadDataAsync(RptFltValues filters, CancellationToken ct)
     {
         var from = filters.GetDateOr("From", new DateTime(DateTime.Today.Year, 1, 1));
         var to = filters.GetDateOr("To", DateTime.Today);
-        var raw = await RptQuery.BranchAccountMovementAsync(from, to, ct);
+        var flt = new BranchFlt(filters.GetString("Branch"), filters.GetString("Account"),
+            Check(filters, "IncludeUnregistered", true), Check(filters, "OnlyActive", true),
+            Check(filters, "ShowZero", true));
+        var raw = await RptQuery.BranchMovementAsync(from, to, flt, ct);
         var def = BuildDefinition();
-        var rows = RptWinUtil.Map(raw, def.Columns);
+        var rows = raw.Select(r =>
+        {
+            var row = new Dictionary<string, object?>(r, StringComparer.OrdinalIgnoreCase);
+            row["CardStateText"] = T(Convert.ToString(r.GetValueOrDefault("CardState"), CultureInfo.InvariantCulture) == "Card"
+                ? "Reports.Branch.Registered" : "Reports.Branch.Unregistered");
+            var role = Convert.ToString(r.GetValueOrDefault("AccountRole"), CultureInfo.InvariantCulture) ?? "None";
+            row["AccountRoleText"] = role switch
+            {
+                "Current" => T("Reports.Branch.CurrentAccount"),
+                "Cash" => T("Reports.Branch.CashAccount"),
+                "Bank" => T("Reports.Branch.BankAccount"),
+                "Receivable" => T("Reports.Branch.ReceivableAccount"),
+                "Payable" => T("Reports.Branch.PayableAccount"),
+                "Revenue" => T("Reports.Branch.RevenueAccount"),
+                "Expense" => T("Reports.Branch.ExpenseAccount"),
+                _ => T("Reports.Branch.Unregistered")
+            };
+            return (IReadOnlyDictionary<string, object?>)row;
+        }).ToList();
         return new RptData
         {
             Columns = def.Columns,
             Rows = rows,
             Totals = RptWinUtil.SumTotals(rows, def.Columns, T("Reports.Totals"), "Branch")
         };
+    }
+}
+
+/// <summary>Branch cards: where the branch cards live. Code, names,
+/// main flag, warehouse, cost center and the linked GL accounts
+/// (current/cash/bank/receivable/payable/revenue/expense), persisted
+/// in branches (migration 209). Buttons New/Edit/Delete/Cancel/Close
+/// with Save while editing; no More, no Preview/Print on a card.</summary>
+public sealed class BranchCardWin : BaseWin
+{
+    private readonly ListBox _list = new() { MinWidth = 220 };
+    private readonly Dictionary<string, TextBox> _f = new(StringComparer.Ordinal);
+    private readonly CheckBox _main = new();
+    private readonly CheckBox _active = new() { IsChecked = true };
+    private readonly Button _new = new(), _edit = new(), _delete = new(), _cancel = new(), _close = new();
+    private List<BranchCard> _cards = new();
+    private string _id = string.Empty;
+    private bool _editing;
+
+    public BranchCardWin()
+    {
+        Title = T("Reports.Branch.Cards");
+        Width = 980; Height = 560; MinWidth = 860; MinHeight = 480;
+        WindowStartupLocation = WindowStartupLocation.CenterOwner;
+        BuildUi();
+        Loaded += async (_, _) => await ReloadAsync();
+    }
+
+    protected override void ApplyLocalizedText()
+    {
+        Title = T("Reports.Branch.Cards");
+        _main.Content = T("Reports.Branch.IsMain");
+        _active.Content = T("Reports.Branch.Active");
+        _edit.Content = T(_editing ? "Common.Save" : "Common.Edit");
+    }
+
+    private static void StyleButton(Button btn, string key)
+    {
+        btn.Content = T(key);
+        btn.Margin = new Thickness(0, 0, 8, 0);
+        btn.Tag = key;
+        btn.SetResourceReference(StyleProperty, "VisuButtonStyle");
+    }
+
+    private TextBox Field(string key)
+    {
+        var t = new TextBox();
+        _f[key] = t;
+        return t;
+    }
+
+    private void BuildUi()
+    {
+        var root = new DockPanel { Margin = new Thickness(12) };
+        var bar = new WrapPanel();
+        FlowAlign.End(bar);
+        StyleButton(_new, "Common.New");
+        StyleButton(_edit, "Common.Edit");
+        StyleButton(_delete, "Common.Delete");
+        StyleButton(_cancel, "Common.Cancel");
+        StyleButton(_close, "Common.Close");
+        foreach (var b in new[] { _new, _edit, _delete, _cancel, _close }) bar.Children.Add(b);
+        var barBorder = new Border { Child = bar, BorderThickness = new Thickness(0, 1, 0, 0), Padding = new Thickness(0, 8, 0, 0), Margin = new Thickness(0, 8, 0, 0) };
+        DockPanel.SetDock(barBorder, Dock.Bottom);
+        root.Children.Add(barBorder);
+
+        var split = new Grid();
+        split.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(240) });
+        split.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        Grid.SetColumn(_list, 0);
+        split.Children.Add(_list);
+
+        var form = CreateFormGrid(3);
+        form.Margin = new Thickness(16, 0, 0, 0);
+        AddFormField(form, 0, 0, "Reports.Branch.Code", Field("Code"));
+        AddFormField(form, 0, 1, "Reports.Branch.NameAr", Field("NameAr"));
+        AddFormField(form, 0, 2, "Reports.Branch.NameEn", Field("NameEn"));
+        AddFormField(form, 1, 0, "Reports.Col.Warehouse", Field("Warehouse"));
+        AddFormField(form, 1, 1, "Reports.Col.CostCenter", Field("CostCenter"));
+        AddFormField(form, 1, 2, "Reports.Branch.City", Field("City"));
+        AddFormField(form, 2, 0, "Reports.Branch.CurrentAccount", Field("Current"));
+        AddFormField(form, 2, 1, "Reports.Branch.CashAccount", Field("Cash"));
+        AddFormField(form, 2, 2, "Reports.Branch.BankAccount", Field("Bank"));
+        AddFormField(form, 3, 0, "Reports.Branch.ReceivableAccount", Field("Receivable"));
+        AddFormField(form, 3, 1, "Reports.Branch.PayableAccount", Field("Payable"));
+        AddFormField(form, 3, 2, "Reports.Branch.RevenueAccount", Field("Revenue"));
+        AddFormField(form, 4, 0, "Reports.Branch.ExpenseAccount", Field("Expense"));
+        AddFormField(form, 4, 1, "Reports.Branch.Country", Field("Country"));
+        AddFormField(form, 4, 2, "Reports.Branch.Phone", Field("Phone"));
+        _main.Content = T("Reports.Branch.IsMain");
+        _active.Content = T("Reports.Branch.Active");
+        AddFormElement(form, 5, 0, _main);
+        AddFormElement(form, 5, 1, _active);
+        Grid.SetColumn(form, 1);
+        split.Children.Add(form);
+        root.Children.Add(split);
+        Content = root;
+
+        _list.SelectionChanged += (_, _) =>
+        {
+            if (_list.SelectedIndex >= 0 && _list.SelectedIndex < _cards.Count)
+                Show(_cards[_list.SelectedIndex]);
+        };
+        _new.Click += (_, _) => { _id = string.Empty; Clear(); SetEditing(true); _f["Code"].Focus(); };
+        _edit.Click += async (_, _) =>
+        {
+            if (!_editing) { SetEditing(true); return; }
+            await SaveAsync();
+        };
+        _delete.Click += async (_, _) => await DeleteAsync();
+        _cancel.Click += async (_, _) => { SetEditing(false); await ReloadAsync(); };
+        _close.Click += (_, _) => Close();
+        SetEditing(false);
+    }
+
+    private void SetEditing(bool editing)
+    {
+        _editing = editing;
+        foreach (var t in _f.Values) t.IsReadOnly = !editing;
+        _main.IsEnabled = editing;
+        _active.IsEnabled = editing;
+        _edit.Content = T(editing ? "Common.Save" : "Common.Edit");
+    }
+
+    private void Clear()
+    {
+        foreach (var t in _f.Values) t.Text = string.Empty;
+        _main.IsChecked = false;
+        _active.IsChecked = true;
+    }
+
+    private void Show(BranchCard c)
+    {
+        _id = c.Id;
+        _f["Code"].Text = c.Code;
+        _f["NameAr"].Text = c.NameAr ?? string.Empty;
+        _f["NameEn"].Text = c.NameEn ?? string.Empty;
+        _f["Warehouse"].Text = c.WarehouseCode ?? string.Empty;
+        _f["CostCenter"].Text = c.CostCenterCode ?? string.Empty;
+        _f["City"].Text = c.City ?? string.Empty;
+        _f["Current"].Text = c.CurrentAccount ?? string.Empty;
+        _f["Cash"].Text = c.CashAccount ?? string.Empty;
+        _f["Bank"].Text = c.BankAccount ?? string.Empty;
+        _f["Receivable"].Text = c.ReceivableAccount ?? string.Empty;
+        _f["Payable"].Text = c.PayableAccount ?? string.Empty;
+        _f["Revenue"].Text = c.RevenueAccount ?? string.Empty;
+        _f["Expense"].Text = c.ExpenseAccount ?? string.Empty;
+        _f["Country"].Text = c.Country ?? string.Empty;
+        _f["Phone"].Text = c.Phone ?? string.Empty;
+        _main.IsChecked = c.IsMain;
+        _active.IsChecked = c.IsActive;
+        SetEditing(false);
+    }
+
+    private string? V(string key)
+        => string.IsNullOrWhiteSpace(_f[key].Text) ? null : _f[key].Text.Trim();
+
+    private async Task ReloadAsync()
+    {
+        try
+        {
+            _cards = (await RptQuery.BranchCardsAsync(CancellationToken.None)).ToList();
+            _list.Items.Clear();
+            foreach (var c in _cards)
+                _list.Items.Add($"{c.Code} - {c.NameAr ?? c.NameEn ?? c.Code}");
+            if (_cards.Count > 0) _list.SelectedIndex = 0;
+            else { _id = string.Empty; Clear(); }
+        }
+        catch (Exception ex) { ReportWindowError(ex); }
+    }
+
+    private async Task SaveAsync()
+    {
+        try
+        {
+            var card = new BranchCard(_id, _f["Code"].Text.Trim(), V("NameAr"), V("NameEn"),
+                _main.IsChecked == true, V("Warehouse"), V("CostCenter"), V("Current"), V("Cash"),
+                V("Bank"), V("Receivable"), V("Payable"), V("Revenue"), V("Expense"),
+                V("City"), V("Country"), V("Phone"), _active.IsChecked == true, null);
+            await RptQuery.SaveBranchCardAsync(card, CurrentUserId, CancellationToken.None);
+            MessageBox.Show(this, T("Reports.Branch.Saved"), Title, MessageBoxButton.OK, MessageBoxImage.Information);
+            SetEditing(false);
+            await ReloadAsync();
+        }
+        catch (Exception ex) { ReportWindowError(ex); }
+    }
+
+    private async Task DeleteAsync()
+    {
+        try
+        {
+            if (string.IsNullOrWhiteSpace(_id))
+            {
+                MessageBox.Show(this, T("Reports.Branch.Select"), Title, MessageBoxButton.OK, MessageBoxImage.Information);
+                return;
+            }
+            if (!DlgSvc.ConfirmDestructive(this, T("Common.ConfirmDelete"), Title)) return;
+            await RptQuery.DeleteBranchCardAsync(_id, CurrentUserId, CancellationToken.None);
+            MessageBox.Show(this, T("Reports.Branch.Deleted"), Title, MessageBoxButton.OK, MessageBoxImage.Information);
+            await ReloadAsync();
+        }
+        catch (Exception ex) { ReportWindowError(ex); }
     }
 }
 
