@@ -879,7 +879,8 @@ public sealed class DefinitionRepository : IDefinitionRepository
                 await using (var dup = CreateCommand(connection, transaction,
                     @"SELECT id, schedule_id, amount, journal_entry_id, party_ledger_id
                       FROM installment_collections
-                      WHERE company_id = @company AND idempotency_key = @key"))
+                      WHERE company_id = @company AND idempotency_key = @key
+                        AND status = 'Posted'"))
                 {
                     Add(dup, "@company", companyId.Trim());
                     Add(dup, "@key", idemKey);
@@ -1301,8 +1302,15 @@ public sealed class DefinitionRepository : IDefinitionRepository
                 await reopen.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
             }
 
+            // Free the idempotency key (issue 37): the reversed
+            // collection no longer stands, so collecting again under
+            // the same caller key must post anew, never replay the
+            // reversed row or hit the unique index.
+            var clearKey = PartyLedger.ColumnExists(connection, transaction, _provider,
+                "installment_collections", "idempotency_key")
+                ? ", idempotency_key = NULL" : string.Empty;
             await using (var mark = CreateCommand(connection, transaction,
-                $"UPDATE installment_collections SET status = 'Reversed', reversed_by = @actor, reversed_at = {NowExpr}, reversal_reason = @reason WHERE company_id = @company AND id = @id AND status = 'Posted'"))
+                $"UPDATE installment_collections SET status = 'Reversed', reversed_by = @actor, reversed_at = {NowExpr}, reversal_reason = @reason{clearKey} WHERE company_id = @company AND id = @id AND status = 'Posted'"))
             {
                 Add(mark, "@actor", actor);
                 Add(mark, "@reason", reason.Trim());

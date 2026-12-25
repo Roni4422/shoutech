@@ -6,6 +6,7 @@
     <EnableWindowsTargeting Condition="'$(DatabaseOnly)' != 'true'">true</EnableWindowsTargeting>
     <Nullable>enable</Nullable>
     <IsPackable>false</IsPackable>
+    <DefineConstants Condition="'$(DatabaseOnly)' == 'true'">$(DefineConstants);SHOUTECH_DATABASE_ONLY</DefineConstants>
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.14.1" />
@@ -18,6 +19,11 @@
     <Compile Include="..\..\svc\WebSig.cs" Link="WebhookSigner.cs" Condition="'$(DatabaseOnly)' != 'true'" />
     <Compile Remove="**\*.cs" Condition="'$(DatabaseOnly)' == 'true'" />
     <Compile Include="OpsSvT.cs" Condition="'$(DatabaseOnly)' == 'true'" />
+    <!-- Issue 37: installment cycle (SQLite executed here; the
+         PostgreSQL cycle test inside is env-gated like OpsSvT). -->
+    <Compile Include="DefSvT.cs" Condition="'$(DatabaseOnly)' == 'true'" />
+    <Compile Include="TstMig.cs" Condition="'$(DatabaseOnly)' == 'true'" />
+    <Compile Include="..\..\app\SvcApp\SchMig.cs" Link="SchMig.cs" Condition="'$(DatabaseOnly)' == 'true'" />
     <Compile Include="YrCloseT.cs" Condition="'$(DatabaseOnly)' == 'true'" />
     <Compile Include="PermPoT.cs" Condition="'$(DatabaseOnly)' == 'true'" />
     <Compile Include="DocSrchT.cs" Condition="'$(DatabaseOnly)' == 'true'" />

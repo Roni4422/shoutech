@@ -264,6 +264,12 @@ public sealed class DefinitionService
             throw new InvalidOperationException("Down payment must be at least 0 and less than the total amount.");
         if (installmentCount <= 0)
             throw new InvalidOperationException("Installment count must be positive.");
+        // Money is cent-exact (ERPNext/Odoo currency precision): a
+        // sub-cent total could never sum to collectable rows.
+        if (decimal.Round(totalAmount, 2) != totalAmount
+            || decimal.Round(downPayment, 2) != downPayment)
+            throw new InvalidOperationException(
+                "Installment total and down payment must be exact to the cent.");
         var financed = totalAmount - downPayment;
         // Every row must carry at least one cent: a zero/negative row
         // could never be collected and the plan could never complete.
@@ -364,6 +370,8 @@ public sealed class DefinitionService
             throw new ArgumentException("Schedule row is required.", nameof(scheduleId));
         if (amount <= 0)
             throw new InvalidOperationException("Collection amount must be positive.");
+        if (decimal.Round(amount, 2) != amount)
+            throw new InvalidOperationException("Collection amount must be exact to the cent.");
         if (string.IsNullOrWhiteSpace(cashAccountCode))
             throw new InvalidOperationException("A cash / bank account is required to collect an installment.");
         return _repository.CollectInstallmentAsync(companyId, scheduleId, amount, paidDate, cashAccountCode.Trim(), actor, string.IsNullOrWhiteSpace(idempotencyKey) ? null : idempotencyKey.Trim(), cancellationToken);

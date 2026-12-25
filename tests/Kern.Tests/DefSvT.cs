@@ -5,6 +5,7 @@ using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.Data.Sqlite;
+using Npgsql;
 using ShouTech.Application.Services;
 using ShouTech.Domain.Entities;
 using ShouTech.Infrastructure;
@@ -999,6 +1000,137 @@ public class DefinitionServiceTests
         return value is null or DBNull
             ? 0m
             : Convert.ToDecimal(value, System.Globalization.CultureInfo.InvariantCulture);
+    }
+
+
+    [Fact]
+    public void Schedule_MonthEndAnchor_AndCentExactness()
+    {
+        // Month-end anchor never drifts: Jan 31 -> Feb 28 -> Mar 31
+        // (each date advances from the start, not from the prior row).
+        var rows = DefinitionService.BuildSchedule(300m, 0m, 3, new DateOnly(2026, 1, 31));
+        Assert.Equal(new DateOnly(2026, 1, 31), rows[0].DueDate);
+        Assert.Equal(new DateOnly(2026, 2, 28), rows[1].DueDate);
+        Assert.Equal(new DateOnly(2026, 3, 31), rows[2].DueDate);
+        // Sub-cent money is refused, never silently rounded.
+        Assert.Throws<InvalidOperationException>(() =>
+            DefinitionService.BuildSchedule(100.005m, 0m, 3, new DateOnly(2026, 1, 1)));
+        Assert.Throws<InvalidOperationException>(() =>
+            DefinitionService.BuildSchedule(100m, 0.001m, 3, new DateOnly(2026, 1, 1)));
+    }
+
+    [Fact]
+    public async Task Installment_ReversalFreesIdempotencyKey_RecollectPostsAnew()
+    {
+        var (service, connectionString, cleanup) = await CreateAsync();
+        try
+        {
+            var planId = await service.CreateInstallmentAsync(Company, new InstallmentPlan
+            {
+                PartyCode = "501", TotalAmount = 200m, InstallmentCount = 1,
+                StartDate = new DateOnly(2026, 2, 1)
+            }, "tester");
+            var schedule = await service.ListScheduleAsync(Company, planId);
+            var first = await service.CollectInstallmentAsync(
+                Company, schedule[0].Id, 200m, new DateOnly(2026, 2, 1), "131", "tester", "key-rev-1");
+            await service.ReverseInstallmentCollectionAsync(
+                Company, first.CollectionId, new DateOnly(2026, 2, 2), "wrong account", "tester");
+            // Same caller key after reversal: a NEW posting, not a
+            // replay of the reversed collection and no unique clash.
+            var second = await service.CollectInstallmentAsync(
+                Company, schedule[0].Id, 200m, new DateOnly(2026, 2, 3), "131", "tester", "key-rev-1");
+            Assert.NotEqual(first.CollectionId, second.CollectionId);
+            var collections = await service.ListInstallmentCollectionsAsync(Company, planId);
+            Assert.Equal(2, collections.Count);
+            Assert.Single(collections, c => c.Status == "Posted");
+            // Party-ledger tie-out: net INS credit = plan total, and
+            // GL cash debit (posted INS entries net of reversal)
+            // equals the same 200.
+            Assert.Equal(200m, await ScalarAsync(connectionString,
+                $"SELECT COALESCE(SUM(credit),0)-COALESCE(SUM(debit),0) FROM party_ledger WHERE company_id = '{Company}' AND doc_kind = 'INS'"));
+            Assert.Equal(200m, await ScalarAsync(connectionString,
+                $"SELECT COALESCE(SUM(l.debit),0)-COALESCE(SUM(l.credit),0) FROM journal_entry_lines l JOIN journal_entries e ON e.journal_entry_id = l.journal_entry_id JOIN chart_of_accounts a ON a.account_id = l.account_id WHERE e.source_doc_type = 'INS' AND e.status IN (1, 2) AND a.account_code = '131'"));
+        }
+        finally { cleanup(); }
+    }
+
+    // Issue 37 PostgreSQL cycle: executed by the db-parity workflow
+    // (migrations applied first, SHOUTECH_TEST_POSTGRES set), the
+    // same env gate as OperationsServiceTests. Unique company code
+    // per run so the shared parity database stays collision-free.
+    [Fact]
+    public async Task Installment_PostgreSql_PartialDuplicateAndTieOut()
+    {
+        var provider = Environment.GetEnvironmentVariable("SHOUTECH_DB_PROVIDER");
+        if (!string.Equals(provider, "postgresql", StringComparison.OrdinalIgnoreCase))
+            return;
+        var connectionString = Environment.GetEnvironmentVariable("SHOUTECH_TEST_POSTGRES");
+        Assert.False(string.IsNullOrWhiteSpace(connectionString),
+            "SHOUTECH_TEST_POSTGRES must be set when PostgreSQL provider tests are enabled.");
+        var company = "I37" + Guid.NewGuid().ToString("N")[..8].ToUpperInvariant();
+        var companyId = Guid.NewGuid().ToString("D");
+        var ledgerId = Random.Shared.Next(100000, 900000);
+        await using (var connection = new NpgsqlConnection(connectionString))
+        {
+            await connection.OpenAsync();
+            await using var seed = connection.CreateCommand();
+            seed.CommandText = $"""
+                INSERT INTO companies (company_id, company_code, company_name_ar, company_name_en, currency_code)
+                VALUES ('{companyId}', '{company}', 'Issue 37 PG', 'Issue 37 PG', 'KWD');
+                INSERT INTO parties (id, company_id, kind, code, name_en, ledger_id)
+                VALUES ('{Guid.NewGuid():D}', '{company}', 'C', '501', 'PG installment customer', {ledgerId});
+                INSERT INTO chart_of_accounts
+                    (account_id, company_id, account_code, account_name, account_type, is_postable, is_active, is_deleted)
+                VALUES ('{Guid.NewGuid():D}', '{companyId}', '131', 'Cash', 'ASSET', TRUE, TRUE, FALSE),
+                       ('{Guid.NewGuid():D}', '{companyId}', '1201', 'Receivables', 'ASSET', TRUE, TRUE, FALSE);
+                INSERT INTO fiscal_years (company_id, fiscal_year, database_name, start_date, end_date, is_current, is_closed)
+                VALUES ('{companyId}', 2026, '', '2026-01-01', '2026-12-31', TRUE, FALSE);
+                INSERT INTO fiscal_periods (fiscal_period_id, company_id, fiscal_year_id, period_number, period_name, start_date, end_date, status)
+                SELECT gen_random_uuid()::text, fy.company_id, fy.fiscal_year_id, m,
+                       '2026-' || lpad(m::text, 2, '0'),
+                       make_date(2026, m, 1), (make_date(2026, m, 1) + interval '1 month - 1 day')::date, 'OPEN'
+                FROM fiscal_years fy CROSS JOIN generate_series(1, 12) m
+                WHERE fy.company_id = '{companyId}' AND fy.fiscal_year = 2026;
+                """;
+            await seed.ExecuteNonQueryAsync();
+        }
+        var service = new DefinitionService(
+            new DefinitionRepository("PostgreSQL", connectionString!));
+        var planId = await service.CreateInstallmentAsync(company, new InstallmentPlan
+        {
+            PartyCode = "501", TotalAmount = 600m, InstallmentCount = 2,
+            StartDate = new DateOnly(2026, 2, 1)
+        }, "tester");
+        var schedule = await service.ListScheduleAsync(company, planId);
+        Assert.Equal(600m, schedule.Sum(r => r.Amount));
+        var partial = await service.CollectInstallmentAsync(
+            company, schedule[0].Id, 100m, new DateOnly(2026, 2, 1), "131", "tester", "pg-key-1");
+        Assert.Equal(ScheduleStatuses.Partial, partial.Row.Status);
+        var replay = await service.CollectInstallmentAsync(
+            company, schedule[0].Id, 100m, new DateOnly(2026, 2, 1), "131", "tester", "pg-key-1");
+        Assert.Equal(partial.CollectionId, replay.CollectionId);
+        await service.CollectInstallmentAsync(
+            company, schedule[0].Id, 200m, new DateOnly(2026, 2, 5), "131", "tester");
+        await service.CollectInstallmentAsync(
+            company, schedule[1].Id, 300m, new DateOnly(2026, 3, 1), "131", "tester");
+        Assert.Equal(InstallmentStatuses.Completed,
+            Assert.Single(await service.ListInstallmentsAsync(company, "501", null)).Status);
+        await using var verify = new NpgsqlConnection(connectionString);
+        await verify.OpenAsync();
+        await using var tie = verify.CreateCommand();
+        tie.CommandText = $"""
+            SELECT (SELECT COALESCE(SUM(credit),0) FROM party_ledger
+                    WHERE company_id = '{company}' AND doc_kind = 'INS'),
+                   (SELECT COALESCE(SUM(l.debit),0) FROM journal_entry_lines l
+                    JOIN journal_entries e ON e.journal_entry_id = l.journal_entry_id
+                    JOIN chart_of_accounts a ON a.account_id = l.account_id
+                    WHERE e.source_doc_type = 'INS' AND e.status IN (1, 2)
+                      AND a.account_code = '131' AND a.company_id = '{companyId}')
+            """;
+        await using var reader = await tie.ExecuteReaderAsync();
+        Assert.True(await reader.ReadAsync());
+        Assert.Equal(600m, reader.GetDecimal(0));
+        Assert.Equal(600m, reader.GetDecimal(1));
     }
 
     // ----------------------------------------------------------------- loyalty
