@@ -74,3 +74,52 @@ Still owed: Man's Windows run — maximize a transfer/opening/
 stock window (table fills, numbers continue, empty area
 clickable), and type part of a name in the first cell of
 several entry tables (voucher, requisition, returns).
+
+## Residuals closed centrally (stage 2, same day)
+
+1. **Late-created grids.** One `DataGrid.Loaded` class handler in
+   `BaseWin` routes every grid to its owning window's
+   `AttachTableGrid` exactly once whenever it is created (tab
+   content, late dialogs, rebuilt boards); re-Loaded and late
+   columns (`Columns.CollectionChanged`) refresh entry shape,
+   tint, ancestors and fill column coalesced at Background.
+2. **Real empty active rows.** The painted schedule fill stays
+   visual (one row of drawing per visible band, virtualization
+   untouched), but clicking the empty area — or Enter/Down past
+   the last cell — materializes ONE real blank entry line,
+   numbered sequentially by the service column, and activates
+   its first editable/search cell. It never edits the last
+   filled row. Entry schedules qualify by column semantics
+   (name-search beside its code sibling, editable, writable
+   collection); reports/sourced grids never grow a line, and a
+   still-blank generic line is removed when focus leaves the
+   grid so it can never count or post. Painted bands follow the
+   measured row height (24 Arabic / 22 other at 11pt, dynamic).
+3. **First-cell search on returns.** Sales/purchase/POS returns
+   and POS exchange bind `Code + Description + Unit`; that
+   Description is now inferred as the item name search
+   (`Name + Code + Unit` is not — POS/QC/barcode definition
+   identity), the row fill writes plain `Code`, and POS return
+   is no longer excluded as own-wired (it wires only its header
+   field). Purchase-side fill now keys on real class names
+   (`PurchaseReturnWin` etc., not file names). A sourced line
+   (read-only code column, identity from the source document)
+   is searched and activated, never re-identified; a blank or
+   walk-in line takes the normal search-and-insert fill.
+4. **Unselected tabs measured.** Compact fields, label styles,
+   proportions and `UiScaleSvc` walk logical + visual trees
+   (deduplicated, item containers pruned), so header fields on
+   unselected tabs get the same proportional measurement and
+   24/22 dynamic height before first selection; a tab whose
+   content is created late gets the same pass on selection.
+
+Guards: `StkIoT.LateCreatedGridsGetFullCentralContract`,
+`EmptyAreaMaterializesRealBlankRow`,
+`ReturnsFirstCellSearchesByColumnSemantics`,
+`UnselectedTabsAreMeasuredCentrally`.
+
+Still owed: Man's Windows run (Linux cannot open WPF) —
+late tab grids, empty-area click in returns/orders, first-cell
+name search in sales/purchase/POS returns (walk-in insert and
+sourced-line activation), unselected-tab field proportions in
+Arabic and English.

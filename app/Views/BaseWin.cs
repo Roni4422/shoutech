@@ -1657,6 +1657,33 @@ public abstract class BaseWin : Window
         }
     }
 
+    /// <summary>Children for the central form passes: logical
+    /// AND visual, deduplicated by the caller's seen set. The
+    /// visual tree alone misses every field on an unselected tab
+    /// (a TabControl realizes only the selected tab), so those
+    /// header fields missed compact height/font, label style and
+    /// proportional measurement and appeared in a different size
+    /// when the tab was finally opened (Man 2026-12-25
+    /// residual). Item containers, combo items, menus and the
+    /// ribbon are pruned: their content is template/item data,
+    /// never form fields, and a realized grid can hold thousands
+    /// of rows.</summary>
+    private static IEnumerable<DependencyObject> FormTreeChildren(
+        DependencyObject current)
+    {
+        if (current is DataGrid or TreeView or ListBox or ComboBox
+            or Menu or System.Windows.Controls.ContextMenu
+            or System.Windows.Controls.Ribbon.Ribbon
+            or ToolBar)
+            yield break;
+        foreach (var child in LogicalTreeHelper.GetChildren(current))
+            if (child is DependencyObject dependency)
+                yield return dependency;
+        var visualCount = VisualTreeHelper.GetChildrenCount(current);
+        for (var i = 0; i < visualCount; i++)
+            yield return VisualTreeHelper.GetChild(current, i);
+    }
+
     /// <summary>
     /// Applies the shared RTL-aware form-label style to XAML and code-built
     /// label/field pairs that have not declared a more specific style.
@@ -1666,11 +1693,14 @@ public abstract class BaseWin : Window
     private void ApplyFormLabelStyles()
     {
         var pending = new Stack<DependencyObject>();
+        var seen = new HashSet<DependencyObject>();
         pending.Push(this);
 
         while (pending.Count > 0)
         {
             var current = pending.Pop();
+            if (!seen.Add(current))
+                continue;
             if (current is Grid grid)
             {
                 foreach (UIElement child in grid.Children)
@@ -1693,14 +1723,8 @@ public abstract class BaseWin : Window
                 }
             }
 
-            // Do not descend into item containers: their rows/cells are
-            // template-generated (TemplatedParent != null, never form
-            // labels) and a realized grid can hold thousands of them.
-            if (current is DataGrid or TreeView or ListBox)
-                continue;
-            var childCount = VisualTreeHelper.GetChildrenCount(current);
-            for (var i = childCount - 1; i >= 0; i--)
-                pending.Push(VisualTreeHelper.GetChild(current, i));
+            foreach (var child in FormTreeChildren(current))
+                pending.Push(child);
         }
     }
 
@@ -1723,10 +1747,13 @@ public abstract class BaseWin : Window
             return;
 
         var pending = new Stack<(DependencyObject Node, bool InsideDataGrid)>();
+        var seen = new HashSet<DependencyObject>();
         pending.Push((this, false));
         while (pending.Count > 0)
         {
             var (current, insideDataGrid) = pending.Pop();
+            if (!seen.Add(current))
+                continue;
             var childInsideDataGrid = insideDataGrid || current is DataGrid;
 
             if (!insideDataGrid && current is Panel panel &&
@@ -1817,15 +1844,8 @@ public abstract class BaseWin : Window
                 ApplyTypeScale(label);
             }
 
-            // Prune item containers: everything inside a grid/tree/list
-            // is template-generated and skipped by the checks above, so
-            // walking its realized rows/cells is pure cost (Dec-16
-            // regression: central passes now run in every window).
-            if (current is DataGrid or TreeView or ListBox)
-                continue;
-            var childCount = VisualTreeHelper.GetChildrenCount(current);
-            for (var i = childCount - 1; i >= 0; i--)
-                pending.Push((VisualTreeHelper.GetChild(current, i), childInsideDataGrid));
+            foreach (var child in FormTreeChildren(current))
+                pending.Push((child, childInsideDataGrid));
         }
     }
 
@@ -1883,14 +1903,18 @@ public abstract class BaseWin : Window
             return true;
 
         var pending = new Stack<DependencyObject>();
+        var seen = new HashSet<DependencyObject>();
         pending.Push(node);
         while (pending.Count > 0)
         {
             var current = pending.Pop();
-            var count = VisualTreeHelper.GetChildrenCount(current);
-            for (var i = 0; i < count; i++)
+            if (!seen.Add(current))
+                continue;
+            // Logical children too: a wrapper on an unselected
+            // tab has no visual children yet, but its field is
+            // still a form field for proportion measurement.
+            foreach (var child in FormTreeChildren(current))
             {
-                var child = VisualTreeHelper.GetChild(current, i);
                 if (child is TextBox or ComboBox or DatePicker or PasswordBox or CheckBox or RadioButton)
                     return true;
                 pending.Push(child);
@@ -2557,6 +2581,98 @@ public abstract class BaseWin : Window
         }), System.Windows.Threading.DispatcherPriority.Background);
     }
 
+    // Late-created grids (Man 2026-12-25 residual): a table built
+    // after its window loaded — tab content realized on selection,
+    // a dialog sub-grid, a board rebuilt on refresh — never met
+    // the one-time AttachGridSearch tree walk, so it kept only
+    // the style switches and missed stretch/fill-column, entry
+    // shape, document tint, layout persistence, initial-row
+    // highlight and contextual first-cell search. One class
+    // handler for every DataGrid Loaded in the program routes
+    // each grid to its owning BaseWin exactly once, whenever it
+    // is created; re-Loaded (tab switch back) only refreshes the
+    // shape/fill, which late columns may have disturbed.
+    static BaseWin()
+    {
+        EventManager.RegisterClassHandler(typeof(DataGrid),
+            FrameworkElement.LoadedEvent,
+            new RoutedEventHandler(OnAnyGridLoaded), true);
+        // A tab realized after the central pass (late content)
+        // gets the same field measurement as every other tab;
+        // unselected tabs are already measured through the
+        // logical tree in the central passes themselves.
+        EventManager.RegisterClassHandler(typeof(TabControl),
+            System.Windows.Controls.Primitives.Selector
+                .SelectionChangedEvent,
+            new SelectionChangedEventHandler(OnAnyTabSelected), true);
+    }
+
+    private readonly HashSet<DataGrid> _attachedGrids = new();
+    private readonly HashSet<DataGrid> _gridShapeQueued = new();
+    private readonly HashSet<object> _measuredTabContents = new();
+
+    private static void OnAnyGridLoaded(object sender, RoutedEventArgs e)
+    {
+        if (sender is not DataGrid grid ||
+            Window.GetWindow(grid) is not BaseWin owner)
+            return;
+        try
+        {
+            if (owner._attachedGrids.Contains(grid))
+                owner.QueueGridShape(grid);
+            else
+                owner.AttachTableGrid(grid, owner._attachedGrids.Count);
+        }
+        catch (Exception exLate)
+        {
+            AppHost.Errors.Report(ErrorCodes.WindowOperationFailed,
+                exLate, owner.GetType().Name + ".LateGridAttach");
+        }
+    }
+
+    private static void OnAnyTabSelected(object sender,
+        SelectionChangedEventArgs e)
+    {
+        if (sender is not TabControl tabs ||
+            Window.GetWindow(tabs) is not BaseWin owner ||
+            tabs.SelectedItem is not TabItem { Content: { } content } ||
+            !owner._measuredTabContents.Add(content))
+            return;
+        // Deferred past realization: the newly shown tab's fields
+        // and grids exist in the visual tree only now. Grids also
+        // arrive through OnAnyGridLoaded; fields need this pass
+        // when the tab content itself was created late.
+        owner.Dispatcher.BeginInvoke(new Action(() =>
+        {
+            if (!owner.IsLoaded)
+                return;
+            owner.ApplyFormLabelStyles();
+            owner.ApplyCompactFields();
+            owner.ApplyFormProportions();
+            UiScaleSvc.ApplyWindow(owner);
+            owner.AttachGridSearch(owner);
+        }), System.Windows.Threading.DispatcherPriority.Background);
+    }
+
+    /// <summary>Coalesced shape/fill refresh for a grid whose
+    /// columns arrived or changed after attach (report
+    /// definitions, late tab columns): the name-search column
+    /// first, fill column, and ancestors must hold for the
+    /// columns the grid has NOW, not only at first attach.</summary>
+    private void QueueGridShape(DataGrid grid)
+    {
+        if (!_gridShapeQueued.Add(grid))
+            return;
+        grid.Dispatcher.BeginInvoke(new Action(() =>
+        {
+            _gridShapeQueued.Remove(grid);
+            EnforceEntryTableShape(grid);
+            ApplyCentralDocumentTint(grid);
+            NormalizeGridAncestors(grid);
+            EnsureGridFillColumn(grid);
+        }), System.Windows.Threading.DispatcherPriority.Background);
+    }
+
     private void AttachGridSearch(DependencyObject root)
     {
         // Visual tree alone misses grids on unselected tabs (a
@@ -2582,6 +2698,14 @@ public abstract class BaseWin : Window
     /// board) call this so their tables are not second-class.</summary>
     protected void AttachTableGrid(DataGrid grid, int ordinal)
     {
+            if (!_attachedGrids.Add(grid))
+            {
+                QueueGridShape(grid);
+                return;
+            }
+            // Columns built after attach re-run the shape pass.
+            grid.Columns.CollectionChanged -= OnGridColumnsChanged;
+            grid.Columns.CollectionChanged += OnGridColumnsChanged;
             // Selection contract for grids whose window never called
             // GridEngine.ApplyStandard (audit 2026-12-17: 17 grids).
             if (grid.ReadLocalValue(DataGrid.SelectionUnitProperty) == DependencyProperty.UnsetValue)
@@ -2660,6 +2784,19 @@ public abstract class BaseWin : Window
             grid.PreparingCellForEdit += OnGridPreparingCellForEdit;
     }
 
+    private void OnGridColumnsChanged(object? sender,
+        NotifyCollectionChangedEventArgs e)
+    {
+        // Sender is the column collection, not the grid: find the
+        // attached grid that owns it (few grids per window).
+        foreach (var grid in _attachedGrids)
+            if (ReferenceEquals(grid.Columns, sender))
+            {
+                QueueGridShape(grid);
+                return;
+            }
+    }
+
     private void OnGridLoadedFillColumn(object sender, RoutedEventArgs e)
     {
         if (sender is DataGrid grid)
@@ -2722,10 +2859,24 @@ public abstract class BaseWin : Window
             // fills the code). A lone Name with only a Code
             // sibling is a definition card's identity — it is
             // already writable there and stays as designed.
-            if (name.IsReadOnly && grid.Columns.Any(c =>
-                    ColumnPath(c) is "ItemCode" or "AccountCode"
-                        or "PartyCode" or "CustomerCode"
-                        or "SupplierCode"))
+            var siblings = grid.Columns
+                .Select(ColumnPath)
+                .Where(p => p is not null)
+                .ToHashSet(StringComparer.Ordinal);
+            // Returns/POS-exchange lines bind the item code as
+            // plain Code beside Unit (sales/purchase returns):
+            // Description beside Code+Unit is the item name
+            // search. Name beside Code+Unit is NOT (POS/QC/
+            // barcode definitions keep their identity name).
+            var codeSibling = siblings.Contains("ItemCode")
+                || siblings.Contains("AccountCode")
+                || siblings.Contains("PartyCode")
+                || siblings.Contains("CustomerCode")
+                || siblings.Contains("SupplierCode")
+                || (ColumnPath(name) == "Description"
+                    && siblings.Contains("Code")
+                    && siblings.Contains("Unit"));
+            if (name.IsReadOnly && codeSibling)
                 name.IsReadOnly = false;
             if (name.DisplayIndex != 0)
                 name.DisplayIndex = 0;
@@ -2838,8 +2989,8 @@ public abstract class BaseWin : Window
     {
         var kind = GetType().Name switch
         {
-            "OrdWin" or "PurRqW" or "SupQtW" => "Order",
-            "SalDlW" => "SalesInvoice",
+            "OrdWin" or "PurchaseRequisitionWin"
+                or "SupplierQuotationEntryWin" => "Order",
             "SalesDeliveryWin" => "SalesInvoice",
             "SalesReturnWin" => "SalesReturn",
             "PurchaseReturnWin" or "PurchaseReceiptReturnWin"

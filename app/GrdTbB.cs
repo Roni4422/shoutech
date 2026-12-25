@@ -733,11 +733,16 @@ public static class DataGridTableBehavior
     {
         try
         {
-            var rowHeight = grid.RowHeight > 0
-                ? grid.RowHeight
-                : grid.TryFindResource("TableRowHeight") is double tableRowHeight
-                    ? tableRowHeight
-                    : NormalRowHeight;
+            // Painted bands must match the REAL row height:
+            // 24 Arabic / 22 other at 11pt, growing with the
+            // grid font through MinRowHeight (UiScaleSvc).
+            var rowHeight = Math.Max(
+                grid.RowHeight > 0
+                    ? grid.RowHeight
+                    : grid.TryFindResource("TableRowHeight") is double tableRowHeight
+                        ? tableRowHeight
+                        : NormalRowHeight,
+                grid.MinRowHeight);
             if (rowHeight <= 0)
                 return;
 
@@ -983,7 +988,192 @@ public static class DataGridTableBehavior
     }
 
     private static double GetNormalRowHeight(DataGrid grid) =>
-        grid.TryFindResource("TableRowHeight") is double rowHeight ? rowHeight : NormalRowHeight;
+        Math.Max(grid.TryFindResource("TableRowHeight") is double rowHeight
+            ? rowHeight : NormalRowHeight, grid.MinRowHeight);
+
+    // ------------------------------------------------------------------
+    // Real empty active rows (Man 2026-12-25 residual): below the
+    // entered lines the schedule fill is painted bands, not cells.
+    // Clicking that area used to activate the LAST FILLED row —
+    // the user clicked empty row 10 and edited line 2. Now the
+    // click (or Enter past the last cell) materializes ONE real
+    // blank line, numbered sequentially by the service column,
+    // and activates its first editable/search cell. Only entry
+    // schedules by column semantics qualify (name-search column
+    // beside its code sibling, editable, writable collection);
+    // reports and sourced/read-only grids never grow a line.
+    // One row, never a viewport of fake items: counts, totals
+    // and save paths see no invented lines, large grids keep
+    // virtualization, and a still-blank generic line is removed
+    // when focus leaves the grid so it can never post.
+    // ------------------------------------------------------------------
+
+    private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<
+        DataGrid, HashSet<object>> GenericBlankRows = new();
+
+    private static string? ColumnSegment(DataGridColumn column)
+        => ColumnBindingPath(column)?.Split('.')[^1];
+
+    private static bool IsEntrySchedule(DataGrid grid)
+    {
+        if (grid.IsReadOnly || !grid.IsEnabled
+            || grid.ItemsSource is not IList list
+            || list.IsReadOnly || list.IsFixedSize)
+            return false;
+        var paths = grid.Columns
+            .Select(ColumnSegment)
+            .Where(p => p is not null)
+            .ToHashSet(StringComparer.Ordinal);
+        var name = paths.Contains("Description")
+            || paths.Contains("ItemName") || paths.Contains("AccountName")
+            || paths.Contains("PartyName") || paths.Contains("CustomerName")
+            || paths.Contains("SupplierName");
+        var code = paths.Contains("ItemCode") || paths.Contains("AccountCode")
+            || paths.Contains("PartyCode") || paths.Contains("CustomerCode")
+            || paths.Contains("SupplierCode")
+            || (paths.Contains("Description") && paths.Contains("Code")
+                && paths.Contains("Unit"));
+        return name && code
+            && grid.Columns.Any(c =>
+                c.Visibility == Visibility.Visible && !c.IsReadOnly);
+    }
+
+    private static bool IsGenericBlankRow(DataGrid grid, object item)
+    {
+        // Blank = no identity chosen yet. Quantity/condition
+        // defaults a fresh line carries do not make it a line.
+        foreach (var column in grid.Columns)
+        {
+            if (ColumnSegment(column) is not ("Code" or "ItemCode"
+                    or "Description" or "ItemName" or "AccountCode"
+                    or "AccountName" or "PartyCode" or "PartyName"
+                    or "CustomerCode" or "CustomerName"
+                    or "SupplierCode" or "SupplierName" or "Barcode"))
+                continue;
+            var value = ReadColumnValue(column, item);
+            if (value is string text
+                ? !string.IsNullOrWhiteSpace(text)
+                : value is not null)
+                return false;
+        }
+        return true;
+    }
+
+    private static object? CreateBlankItem(DataGrid grid, IList list)
+    {
+        var type = list.GetType().GetInterfaces()
+                .Concat(new[] { list.GetType() })
+                .Where(i => i.IsGenericType
+                    && i.GetGenericTypeDefinition() == typeof(IList<>))
+                .Select(i => i.GetGenericArguments()[0])
+                .FirstOrDefault()
+            ?? (list.Count > 0 ? list[^1]?.GetType() : null)
+            ?? grid.Items.Cast<object>()
+                .FirstOrDefault(i =>
+                    i != CollectionView.NewItemPlaceholder)?.GetType();
+        if (type is null || type.IsAbstract || type == typeof(object)
+            || type == typeof(string))
+            return null;
+        var ctor = type.GetConstructor(
+            BindingFlags.Instance | BindingFlags.Public
+                | BindingFlags.NonPublic, null, Type.EmptyTypes, null);
+        if (ctor is null)
+            return null;
+        var item = ctor.Invoke(null);
+        // Sourced-return lines key quantities by LineNo: a new
+        // line takes the next sequential number, never 0/a dup.
+        var lineNo = type.GetProperty("LineNo",
+            BindingFlags.Instance | BindingFlags.Public);
+        if (lineNo is { CanWrite: true }
+            && (lineNo.PropertyType == typeof(int)
+                || lineNo.PropertyType == typeof(long)))
+            lineNo.SetValue(item, Convert.ChangeType(
+                list.Count + 1, lineNo.PropertyType,
+                CultureInfo.InvariantCulture));
+        return item;
+    }
+
+    /// <summary>The real next line for an empty-area click /
+    /// Enter past the end: the registered trailing blank, an
+    /// already-blank last line, or one newly materialized blank
+    /// entry line. False when this grid must not grow lines.</summary>
+    private static bool TryMaterializeBlankRow(
+        DataGrid grid, out object? item, out DataGridColumn? column)
+    {
+        item = null;
+        column = VisibleColumns(grid)
+            .Where(c => !c.IsReadOnly)
+            .OrderByDescending(c => ColumnSegment(c) is
+                "Description" or "ItemName" or "AccountName"
+                or "PartyName" or "CustomerName" or "SupplierName")
+            .ThenBy(c => c.DisplayIndex)
+            .FirstOrDefault();
+        if (column is null || grid.IsReadOnly || !grid.IsEnabled)
+            return false;
+        try
+        {
+            if (TrailingBlankStates.TryGetValue(grid, out var state))
+            {
+                EnsureTrailingBlankRow(grid);
+                if (grid.ItemsSource is IList registered
+                    && registered.Count > 0
+                    && state.IsBlank(registered[^1]!))
+                {
+                    item = registered[^1];
+                    return true;
+                }
+                return false;
+            }
+            if (!IsEntrySchedule(grid)
+                || grid.ItemsSource is not IList list)
+                return false;
+            if (list.Count > 0 && list[^1] is { } last
+                && IsGenericBlankRow(grid, last))
+            {
+                item = last;
+                return true;
+            }
+            var created = CreateBlankItem(grid, list);
+            if (created is null)
+                return false;
+            list.Add(created);
+            var blanks = GenericBlankRows.GetOrCreateValue(grid);
+            if (blanks.Count == 0)
+            {
+                grid.LostKeyboardFocus -= Grid_GenericBlankLostFocus;
+                grid.LostKeyboardFocus += Grid_GenericBlankLostFocus;
+            }
+            blanks.Add(created);
+            item = created;
+            return true;
+        }
+        catch (Exception exBlank)
+        {
+            AppHost.Errors.Report(ErrorCodes.WindowOperationFailed,
+                exBlank, "DataGridTableBehavior.TryMaterializeBlankRow");
+            return false;
+        }
+    }
+
+    private static void Grid_GenericBlankLostFocus(
+        object sender, KeyboardFocusChangedEventArgs e)
+    {
+        if (sender is not DataGrid grid
+            || e.NewFocus is DependencyObject focus
+                && FindParent<DataGrid>(focus) == grid
+            || !GenericBlankRows.TryGetValue(grid, out var blanks)
+            || grid.ItemsSource is not IList list
+            || list.IsReadOnly || list.IsFixedSize)
+            return;
+        // A generic blank the user never filled is not a line:
+        // remove it before any Save/Post button can count it.
+        foreach (var blank in blanks.ToList())
+            if (IsGenericBlankRow(grid, blank))
+            {
+                list.Remove(blank);
+                blanks.Remove(blank);
+            }
+    }
 
     private static void OnEnableChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
     {
@@ -1096,7 +1286,10 @@ public static class DataGridTableBehavior
         if (editor is not (TextBox or ComboBox or DatePicker or PasswordBox))
             return;
 
-        editor.SetResourceReference(FrameworkElement.HeightProperty, "TableRowHeight");
+        // Minimum, not fixed: 24 Arabic / 22 other at 11pt,
+        // growing with a larger grid font instead of clipping.
+        editor.ClearValue(FrameworkElement.HeightProperty);
+        editor.SetResourceReference(FrameworkElement.MinHeightProperty, "TableRowHeight");
         editor.SetResourceReference(Control.FontSizeProperty, "TableFontSize");
         editor.Padding = new Thickness(3, 0, 3, 0);
         editor.BorderThickness = new Thickness(0);
@@ -1154,21 +1347,24 @@ public static class DataGridTableBehavior
                     .DataGridColumnHeader>(source) != null ||
                 FindParent<System.Windows.Controls.Primitives.ScrollBar>(source) != null)
                 return;
-            EnsureTrailingBlankRow(grid);
-            var last = grid.Items.Cast<object>()
-                .LastOrDefault(item =>
-                    item != CollectionView.NewItemPlaceholder);
-            var firstEditable = VisibleColumns(grid)
-                .FirstOrDefault(c => !c.IsReadOnly);
-            if (last is null || firstEditable is null)
+            // Materialize the real next line; never edit the
+            // last filled row from an empty-area click. A grid
+            // that must not grow lines (report/sourced) simply
+            // takes focus.
+            if (!TryMaterializeBlankRow(grid, out var blank, out var firstEditable)
+                || blank is null || firstEditable is null)
+            {
+                grid.Focus();
                 return;
-            SelectItem(grid, last, firstEditable);
+            }
+            SelectItem(grid, blank, firstEditable);
+            grid.ScrollIntoView(blank, firstEditable);
             grid.Dispatcher.BeginInvoke(new Action(() =>
             {
                 if (!grid.IsLoaded || grid.IsReadOnly || !grid.IsEnabled)
                     return;
                 grid.CurrentCell =
-                    new DataGridCellInfo(last, firstEditable);
+                    new DataGridCellInfo(blank, firstEditable);
                 grid.Focus();
                 grid.BeginEdit();
             }), System.Windows.Threading.DispatcherPriority.Background);
@@ -1461,7 +1657,27 @@ public static class DataGridTableBehavior
         };
 
         if (target is not { } destination)
+        {
+            // Enter past the last editable cell opens the real
+            // next line (entry schedules only), instead of
+            // wrapping or staying on the filled last row.
+            if ((key == Key.Enter || key == Key.Down)
+                && !shift && !ctrl && edit
+                && TryMaterializeBlankRow(grid, out var blank,
+                    out var blankColumn)
+                && blank is not null && blankColumn is not null)
+            {
+                var row = grid.Items.IndexOf(blank);
+                var col = columns.IndexOf(blankColumn);
+                if (row >= 0 && col >= 0)
+                {
+                    var next = new GridCellNavigator.CellPosition(row, col);
+                    StateOf(grid).SelectionAnchor = next;
+                    MoveCurrent(grid, columns, next, edit: true);
+                }
+            }
             return;
+        }
 
         var state = StateOf(grid);
         if (shift && key != Key.Enter)

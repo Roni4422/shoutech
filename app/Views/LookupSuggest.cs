@@ -815,7 +815,7 @@ internal static class RowFill
     {
         var codeProps = kind switch
         {
-            CtxKind.Item => new[] { "ItemCode", "ItemCode", "ComponentCode" },
+            CtxKind.Item => new[] { "ItemCode", "ComponentCode", "Code" },
             CtxKind.Account => new[] { "AccountCode" },
             CtxKind.WorkCenter => new[] { "WorkCenterCode" },
             CtxKind.Customer => new[] { "CustomerCode", "PartyCode" },
@@ -918,7 +918,7 @@ internal static class RowFill
     {
         var props = kind switch
         {
-            CtxKind.Item => new[] { "ItemId", "ItemId", "ComponentId" },
+            CtxKind.Item => new[] { "ItemId", "ComponentId" },
             CtxKind.Customer or CtxKind.Supplier or CtxKind.Party
                 => new[] { "PartyId", "CustomerId", "SupplierId" },
             _ => Array.Empty<string>()
@@ -946,9 +946,14 @@ internal static class RowFill
                 yield return ("ItemCode", d.Code, true);
                 yield return ("ItemCode", d.Code, true);
                 yield return ("ComponentCode", d.Code, true);
-                yield return ("ItemName", d.Name, true);
+                // Returns/POS-exchange lines bind the item code
+                // as plain Code: without this the search filled
+                // the name and left the code blank, so the line
+                // could not save (sales/purchase returns).
+                yield return ("Code", d.Code, true);
                 yield return ("ItemName", d.Name, true);
                 yield return ("ComponentName", d.Name, true);
+                yield return ("Name", d.Name, false);
                 yield return ("Description", d.Name, false);
                 var unit = purchaseSide && !string.IsNullOrWhiteSpace(d.PurchaseUnit)
                     ? d.PurchaseUnit : d.Unit;
@@ -1272,11 +1277,14 @@ internal static class ContextualSearchAutoWire
     }
 
     // Windows whose entry table wires its own item suggestions
-    // (invoice, orders, POS return, purchase requisition): the
-    // central inference must not double-wire their first cell.
+    // in the grid cells (invoice, orders, purchase
+    // requisition): the central inference must not double-wire
+    // their first cell. PosReturnWin wires only its header
+    // exchange-code field, so its return/exchange grid cells
+    // take the central search like every other entry table.
     private static readonly HashSet<string> OwnItemWiringWindows =
         new(StringComparer.Ordinal)
-        { "InvoiceWin", "OrdWin", "PosReturnWin", "PurRqW" };
+        { "InvoiceWin", "OrdWin", "PurchaseRequisitionWin" };
 
     /// <summary>First-cell inference (Man 2026-12-25, whole-program
     /// grid audit): entry tables whose name column binds a generic
@@ -1311,6 +1319,13 @@ internal static class ContextualSearchAutoWire
             .ToHashSet(StringComparer.Ordinal);
         if (siblings.Contains("ItemCode")
             || (siblings.Contains("Barcode")
+                && siblings.Contains("Unit"))
+            // Sales/purchase/POS returns and POS exchange bind
+            // Code + Description + Unit: that Description is
+            // the item name search. Name + Code + Unit is not
+            // inferred (POS/QC/barcode definition identity).
+            || (segment == "Description"
+                && siblings.Contains("Code")
                 && siblings.Contains("Unit")))
             return new CtxField(CtxKind.Item, CtxValue.Name);
         if (siblings.Contains("AccountCode"))
@@ -1322,6 +1337,62 @@ internal static class ContextualSearchAutoWire
         if (siblings.Contains("SupplierCode"))
             return new CtxField(CtxKind.Supplier, CtxValue.Name);
         return null;
+    }
+
+    // Sourced lines (sales/purchase/POS returns, delivery,
+    // receipt-return, supplier quotation): the name cell is
+    // the first-cell search, but the line's identity belongs
+    // to the source document — its code column is read-only.
+    // Searching there must never re-identify the line (the
+    // return would post a different item against the source
+    // line number); it finds and activates the matching line
+    // already in the table instead. A blank/new line (no code
+    // yet) or an editable code column takes the normal
+    // search-and-insert fill.
+    private static bool IsSourcedLine(
+        DataGrid grid, CtxField ctx, (string Code, long? Id) previous)
+    {
+        if (ctx.Value != CtxValue.Name || previous.Code.Length == 0)
+            return false;
+        var codePaths = ctx.Kind switch
+        {
+            CtxKind.Item => new[] { "ItemCode", "ComponentCode", "Code" },
+            CtxKind.Account => new[] { "AccountCode" },
+            CtxKind.Customer => new[] { "CustomerCode", "PartyCode" },
+            CtxKind.Supplier => new[] { "SupplierCode", "PartyCode" },
+            CtxKind.Party => new[] { "PartyCode", "CustomerCode", "SupplierCode" },
+            _ => Array.Empty<string>()
+        };
+        return grid.Columns.OfType<DataGridBoundColumn>().Any(c =>
+            c.IsReadOnly
+            && (c.Binding as System.Windows.Data.Binding)
+                ?.Path?.Path?.Split('.')[^1] is { } segment
+            && codePaths.Contains(segment));
+    }
+
+    private static void ActivateMatchingLine(
+        DataGrid grid, CtxKind kind, string code)
+    {
+        grid.Dispatcher.BeginInvoke(new Action(() =>
+        {
+            foreach (var candidate in grid.Items)
+            {
+                if (candidate is null
+                    || candidate == System.Windows.Data
+                        .CollectionView.NewItemPlaceholder)
+                    continue;
+                if (string.Equals(
+                        RowFill.IdentityOf(candidate, kind).Code,
+                        code, StringComparison.OrdinalIgnoreCase))
+                {
+                    ShouTech.App.Interaction.DataGridTableBehavior
+                        .SelectItem(grid, candidate);
+                    grid.ScrollIntoView(candidate);
+                    grid.Focus();
+                    return;
+                }
+            }
+        }), System.Windows.Threading.DispatcherPriority.Background);
     }
 
     /// <summary>Schedule-cell wiring: the column's binding path
@@ -1363,10 +1434,13 @@ internal static class ContextualSearchAutoWire
                     || item == System.Windows.Data.CollectionView.NewItemPlaceholder
                     ? (string.Empty, (long?)null)
                     : RowFill.IdentityOf(item, designated.Kind);
+                var sourced = IsSourcedLine(grid, designated, previous);
+                var originalText = editor.Text;
                 if (item is not null
                     && item != System.Windows.Data.CollectionView.NewItemPlaceholder)
                     RememberEdit(grid, item, binding.Path?.Path ?? string.Empty,
-                        designated, previous, window.GetType().Name);
+                        designated, previous, window.GetType().Name,
+                        sourced, originalText);
                 ContextualSearchRegistry.MarkEnterOwned(editor);
                 AttachKind(window, editor, designated, title,
                     value => editor.Text = value,
@@ -1376,10 +1450,21 @@ internal static class ContextualSearchAutoWire
                         System.Windows.Threading.DispatcherPriority.Input),
                     onSelected: data =>
                     {
-                        if (item is not null
-                            && item != System.Windows.Data.CollectionView.NewItemPlaceholder)
-                            RowFill.Apply(item, VisiblePaths(grid), data, previous,
-                                PurchaseWindows.Contains(window.GetType().Name));
+                        if (item is null
+                            || item == System.Windows.Data
+                                .CollectionView.NewItemPlaceholder)
+                            return;
+                        if (sourced && !string.Equals(data.Code,
+                                previous.Item1,
+                                StringComparison.OrdinalIgnoreCase))
+                        {
+                            editor.Text = originalText;
+                            ActivateMatchingLine(grid, designated.Kind,
+                                data.Code);
+                            return;
+                        }
+                        RowFill.Apply(item, VisiblePaths(grid), data, previous,
+                            PurchaseWindows.Contains(window.GetType().Name));
                     });
                 break;
             }
@@ -1390,12 +1475,23 @@ internal static class ContextualSearchAutoWire
                     || item == System.Windows.Data.CollectionView.NewItemPlaceholder
                     ? (string.Empty, (long?)null)
                     : RowFill.IdentityOf(item, designated.Kind);
+                var comboSourced = IsSourcedLine(grid, designated, previous);
                 AttachCombo(window, combo, designated, title, data =>
                 {
-                    if (item is not null
-                        && item != System.Windows.Data.CollectionView.NewItemPlaceholder)
-                        RowFill.Apply(item, VisiblePaths(grid), data, previous,
-                            PurchaseWindows.Contains(window.GetType().Name));
+                    if (item is null
+                        || item == System.Windows.Data
+                            .CollectionView.NewItemPlaceholder)
+                        return;
+                    if (comboSourced && !string.Equals(data.Code,
+                            previous.Item1,
+                            StringComparison.OrdinalIgnoreCase))
+                    {
+                        ActivateMatchingLine(grid, designated.Kind,
+                            data.Code);
+                        return;
+                    }
+                    RowFill.Apply(item, VisiblePaths(grid), data, previous,
+                        PurchaseWindows.Contains(window.GetType().Name));
                 });
                 break;
             }
@@ -1404,9 +1500,13 @@ internal static class ContextualSearchAutoWire
 
     // Purchase-side entry tables fill purchase unit + last
     // purchase price; every other table fills sales unit + price.
+    // Real class names, not file names: the file-name forms
+    // (SupQtW/PurRcR/PurRtW) never matched GetType().Name, so
+    // purchase-side tables filled the sales unit/price.
     private static readonly HashSet<string> PurchaseWindows = new(StringComparer.Ordinal)
     {
-        "SupQtW", "PurRcR", "PurRtW", "PurchaseRequisitionWin"
+        "SupplierQuotationEntryWin", "PurchaseReceiptReturnWin",
+        "PurchaseReturnWin", "PurchaseRequisitionWin"
     };
 
     private static List<string> VisiblePaths(DataGrid grid)
@@ -1424,7 +1524,8 @@ internal static class ContextualSearchAutoWire
     // snapshot is keyed by row item and consumed on commit.
     private sealed record EditSnapshot(
         string Path, CtxField Ctx, (string Code, long? Id) Previous,
-        string WindowName);
+        string WindowName, bool Sourced = false,
+        string OriginalText = "");
 
     private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<
         object, EditSnapshot> PendingEdits = new();
@@ -1433,10 +1534,12 @@ internal static class ContextualSearchAutoWire
 
     private static void RememberEdit(
         DataGrid grid, object item, string path, CtxField ctx,
-        (string Code, long? Id) previous, string windowName)
+        (string Code, long? Id) previous, string windowName,
+        bool sourced = false, string originalText = "")
     {
         PendingEdits.Remove(item);
-        PendingEdits.Add(item, new EditSnapshot(path, ctx, previous, windowName));
+        PendingEdits.Add(item, new EditSnapshot(
+            path, ctx, previous, windowName, sourced, originalText));
         if (!TypedResolveGrids.TryGetValue(grid, out _))
         {
             TypedResolveGrids.Add(grid, new object());
@@ -1467,6 +1570,20 @@ internal static class ContextualSearchAutoWire
         try
         {
             var data = ResolveTyped(snapshot.Ctx, typed);
+            if (snapshot.Sourced
+                && (data is null || !string.Equals(data.Code,
+                    snapshot.Previous.Code,
+                    StringComparison.OrdinalIgnoreCase)))
+            {
+                // Sourced line: typed search text never rewrites
+                // the source description/identity; a resolved
+                // different record activates its own line.
+                editor.Text = snapshot.OriginalText;
+                if (data is not null)
+                    ActivateMatchingLine(grid, snapshot.Ctx.Kind,
+                        data.Code);
+                return;
+            }
             if (data is null)
             {
                 // Typed CODE text that matches nothing (or several)

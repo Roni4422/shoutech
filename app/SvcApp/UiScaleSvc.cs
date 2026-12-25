@@ -204,10 +204,13 @@ public static class UiScaleSvc
                 window.FontFamily = new FontFamily(preferences.FontFamily);
 
             var pending = new Stack<DependencyObject>();
+            var seen = new HashSet<DependencyObject>();
             pending.Push(window);
             while (pending.Count > 0)
             {
                 var node = pending.Pop();
+                if (!seen.Add(node))
+                    continue;
                 var parent = WpfTree.ParentOf(node);
                 if (node is FrameworkElement owner && owner.ContextMenu is ContextMenu contextMenu)
                     ApplyMenuItems(contextMenu.Items, sizes.GetValue(UiFontScope.Menus, global));
@@ -236,9 +239,26 @@ public static class UiScaleSvc
                     ApplyElement(element, parent, sizes, global, arabic);
                 }
 
-                var count = VisualTreeHelper.GetChildrenCount(node);
-                for (var i = count - 1; i >= 0; i--)
-                    pending.Push(VisualTreeHelper.GetChild(node, i));
+                // Logical + visual: fields on unselected tabs
+                // have no visual tree yet, but their measured
+                // height (24 Arabic / 22 other at 11pt, dynamic
+                // with font/language) must be set before the tab
+                // is first shown, not after. Combo/list/tree
+                // items and menus are data, not fields; a grid's
+                // visual children still walk so its column
+                // headers get the same measured height.
+                if (node is not (ComboBox or ListBox or TreeView
+                    or Menu or ContextMenu))
+                {
+                    if (node is not DataGrid)
+                        foreach (var child in
+                            LogicalTreeHelper.GetChildren(node))
+                            if (child is DependencyObject dependency)
+                                pending.Push(dependency);
+                    var count = VisualTreeHelper.GetChildrenCount(node);
+                    for (var i = count - 1; i >= 0; i--)
+                        pending.Push(VisualTreeHelper.GetChild(node, i));
+                }
             }
         }
         catch (Exception ex)

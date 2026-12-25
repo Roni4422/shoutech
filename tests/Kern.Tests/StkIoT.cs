@@ -90,4 +90,75 @@ public sealed class StkIoT
         // out on a narrow declared width.
         Assert.DoesNotContain("fill.ActualWidth < 60", baseWin);
     }
+
+    [Fact]
+    public void LateCreatedGridsGetFullCentralContract()
+    {
+        // Residual 1: grids created after window open (tab
+        // content, late dialogs) missed AttachTableGrid.
+        var baseWin = Read("app", "Views", "BaseWin.cs");
+        Assert.Contains("RegisterClassHandler(typeof(DataGrid)", baseWin);
+        Assert.Contains("OnAnyGridLoaded", baseWin);
+        Assert.Contains("_attachedGrids", baseWin);
+        // Late columns re-run shape/fill, not only first attach.
+        Assert.Contains("OnGridColumnsChanged", baseWin);
+        Assert.Contains("QueueGridShape", baseWin);
+    }
+
+    [Fact]
+    public void EmptyAreaMaterializesRealBlankRow()
+    {
+        // Residual 2: painted empty bands are not cells; the
+        // click must open one real numbered blank line and
+        // never edit the last filled row.
+        var behavior = Read("app", "GrdTbB.cs");
+        Assert.Contains("TryMaterializeBlankRow", behavior);
+        Assert.Contains("IsEntrySchedule", behavior);
+        Assert.Contains("Grid_GenericBlankLostFocus", behavior);
+        Assert.DoesNotContain("SelectItem(grid, last, firstEditable)",
+            behavior);
+        // Painted bands follow the measured row height
+        // (24 Arabic / 22 other at 11pt, dynamic with font).
+        Assert.Contains("grid.MinRowHeight", behavior);
+    }
+
+    [Fact]
+    public void ReturnsFirstCellSearchesByColumnSemantics()
+    {
+        // Residual 3: sales/purchase/POS returns bind
+        // Code + Description + Unit; that Description is the
+        // item name search, and the fill writes plain Code.
+        var lookup = Read("app", "Views", "LookupSuggest.cs");
+        Assert.Contains("siblings.Contains(\"Code\")", lookup);
+        Assert.Contains("yield return (\"Code\", d.Code, true)", lookup);
+        // Real class names, never file names, decide the
+        // purchase-side fill and own-wiring exclusions.
+        Assert.Contains("\"PurchaseReturnWin\"", lookup);
+        Assert.DoesNotContain("\"PurRtW\"", lookup);
+        Assert.DoesNotContain("\"PosReturnWin\"", lookup);
+        // Sourced lines are found, never re-identified.
+        Assert.Contains("IsSourcedLine", lookup);
+        Assert.Contains("ActivateMatchingLine", lookup);
+
+        var baseWin = Read("app", "Views", "BaseWin.cs");
+        Assert.Contains("siblings.Contains(\"Unit\")", baseWin);
+    }
+
+    [Fact]
+    public void UnselectedTabsAreMeasuredCentrally()
+    {
+        // Residual 4: header fields on unselected tabs missed
+        // the visual-only compact/proportion/scale passes.
+        var baseWin = Read("app", "Views", "BaseWin.cs");
+        Assert.Contains("FormTreeChildren", baseWin);
+        Assert.Contains("LogicalTreeHelper.GetChildren(current)",
+            baseWin);
+        Assert.Contains("OnAnyTabSelected", baseWin);
+
+        var scale = Read("app", "SvcApp", "UiScaleSvc.cs");
+        Assert.Contains("LogicalTreeHelper.GetChildren(node)", scale);
+        // 24 Arabic / 22 other at 11pt stays the central metric.
+        Assert.Contains("ArabicFieldHeight = 24", scale);
+        Assert.Contains("NonArabicFieldHeight = 22", scale);
+    }
 }
