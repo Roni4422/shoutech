@@ -1,8 +1,10 @@
 using System;
+using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using System.Threading.Tasks;
 using System.Windows;
+using System.Windows.Controls;
 using ShouTech.App.Localization;
 using ShouTech.App.Services;
 using ShouTech.Domain;
@@ -26,6 +28,18 @@ public partial class AccCard : BaseWin, IInfoContextProvider
 
     public event EventHandler? Saved;
 
+    private bool _syncingDirectory;
+
+    /// <summary>One chart-of-accounts directory row beside the card.</summary>
+    internal sealed class DirItem
+    {
+        public required AccRepo.AccRec Rec { get; init; }
+        public string Code => Rec.Code;
+        public string Name => Rec.Name;
+        public string Display => Rec.Code + "  " + Rec.Name;
+        public Thickness Indent { get; init; }
+    }
+
     public AccCard() : this(null, null) { }
 
     public AccCard(string parentCode) : this(null, parentCode) { }
@@ -40,14 +54,116 @@ public partial class AccCard : BaseWin, IInfoContextProvider
             TxtSerial,
             typed => Task.FromResult(FetchTypedAccountNumber(typed)),
             CurrentSerialNumber);
-        CardPanel.Saved += (_, _) => Saved?.Invoke(this, EventArgs.Empty);
+        CardPanel.Saved += (_, _) =>
+        {
+            Saved?.Invoke(this, EventArgs.Empty);
+            RefreshDirectory();
+        };
+        CardPanel.Deleted += (_, _) => RefreshDirectory();
         CardPanel.RecordChanged += (_, _) =>
         {
             UpdateSerial();
             UpdateNavigationState();
+            UpdateEditSaveButton();
+            SelectCurrentInDirectory();
             PublishInfoSelection();
         };
         CardPanel.LoadAccount(record, parentCode);
+        RefreshDirectory();
+        UpdateEditSaveButton();
+    }
+
+    // ---- Chart-of-accounts directory beside the card (Man) ----
+    // Column 0 is the start side: right in Arabic, left in English.
+    // Clicking an account loads its data into the card; the search
+    // box matches text from several parts in any order.
+    private void RefreshDirectory()
+    {
+        try
+        {
+            var rows = AccRepo.LoadAll();
+            var byCode = rows
+                .GroupBy(x => x.Code, StringComparer.OrdinalIgnoreCase)
+                .ToDictionary(g => g.Key, g => g.First(), StringComparer.OrdinalIgnoreCase);
+            int Depth(AccRepo.AccRec rec)
+            {
+                var depth = 0;
+                var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                var parent = rec.ParentCode;
+                while (!string.IsNullOrWhiteSpace(parent)
+                       && seen.Add(parent)
+                       && byCode.TryGetValue(parent, out var up))
+                {
+                    depth++;
+                    parent = up.ParentCode;
+                }
+                return depth;
+            }
+            var tokens = LangDirSv.WesternDigits(TxtDirSearch.Text ?? "")
+                .Split(new[] { ' ', '\t' }, StringSplitOptions.RemoveEmptyEntries);
+            var items = rows
+                .Where(x => tokens.All(t =>
+                    LangDirSv.WesternDigits(x.Code + " " + x.Name + " " + x.NameEn)
+                        .Contains(t, StringComparison.OrdinalIgnoreCase)))
+                .Select(x => new DirItem
+                {
+                    Rec = x,
+                    Indent = new Thickness(Depth(x) * 14, 2, 2, 2),
+                })
+                .ToList();
+            _syncingDirectory = true;
+            try
+            {
+                LstAccounts.ItemsSource = items;
+                SelectCurrentInDirectory();
+            }
+            finally { _syncingDirectory = false; }
+        }
+        catch (Exception ex)
+        {
+            AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "AccCard.RefreshDirectory");
+        }
+    }
+
+    private void SelectCurrentInDirectory()
+    {
+        if (LstAccounts.ItemsSource is not IEnumerable<DirItem> items) return;
+        var current = CardPanel.Current;
+        var match = current is null
+            ? null
+            : items.FirstOrDefault(x => x.Rec.Id == current.Id);
+        var wasSyncing = _syncingDirectory;
+        _syncingDirectory = true;
+        try
+        {
+            LstAccounts.SelectedItem = match;
+            if (match is not null) LstAccounts.ScrollIntoView(match);
+        }
+        finally { _syncingDirectory = wasSyncing; }
+    }
+
+    private void TxtDirSearch_TextChanged(object sender, TextChangedEventArgs e)
+        => RefreshDirectory();
+
+    private void LstAccounts_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (_syncingDirectory) return;
+        if (LstAccounts.SelectedItem is not DirItem item) return;
+        if (CardPanel.Current?.Id == item.Rec.Id) return;
+        if (!ConfirmDiscard())
+        {
+            SelectCurrentInDirectory();
+            return;
+        }
+        CardPanel.LoadAccount(item.Rec);
+    }
+
+    private void UpdateEditSaveButton()
+    {
+        // Five card buttons only (New/Edit/Delete/Cancel/Close):
+        // Edit becomes Save while the card is being edited or is new.
+        var saving = CardPanel.IsEditing || CardPanel.IsNew;
+        BtnEditSave.Content = T(saving ? "Common.Save" : "Common.Edit");
     }
 
     // Accounts have no stored numeric serial (identity is a Guid and
@@ -130,7 +246,9 @@ public partial class AccCard : BaseWin, IInfoContextProvider
     private void New_Click(object sender, RoutedEventArgs e)
     {
         if (!ConfirmDiscard()) return;
-        CardPanel.NewAccount(null);
+        CardPanel.NewAccount(
+            (LstAccounts.SelectedItem as DirItem)?.Rec.Code);
+        UpdateEditSaveButton();
     }
 
     private void First_Click(object sender, RoutedEventArgs e) => NavigateTo(int.MinValue);
@@ -169,25 +287,46 @@ public partial class AccCard : BaseWin, IInfoContextProvider
         BtnLast.IsEnabled = hasRecords && (CardPanel.Current is null || index < rows.Count - 1);
     }
 
-    private void Save_Click(object sender, RoutedEventArgs e)
+    private void EditSave_Click(object sender, RoutedEventArgs e)
     {
-        // Preserve the standalone card's flow: after a successful save
-        // the card is ready for the next account.
-        if (CardPanel.Save())
-            CardPanel.NewAccount(null);
+        if (CardPanel.IsEditing || CardPanel.IsNew)
+        {
+            if (CardPanel.Save())
+                RefreshDirectory();
+        }
+        else
+        {
+            CardPanel.BeginEdit();
+        }
+        UpdateEditSaveButton();
     }
 
-    private void Edit_Click(object sender, RoutedEventArgs e) => CardPanel.BeginEdit();
-
-    private void Disable_Click(object sender, RoutedEventArgs e) => CardPanel.Disable();
+    private void Cancel_Click(object sender, RoutedEventArgs e)
+    {
+        // Cancel discards unsaved edits and shows the stored account
+        // again (a new unsaved account clears to a fresh card).
+        if (!ConfirmDiscard()) return;
+        var current = CardPanel.Current;
+        if (current is null)
+            CardPanel.NewAccount(null);
+        else
+            CardPanel.LoadAccount(
+                AccRepo.LoadAll().FirstOrDefault(x => x.Id == current.Id) ?? current);
+        UpdateEditSaveButton();
+    }
 
     private void Delete_Click(object sender, RoutedEventArgs e)
     {
-        if (CardPanel.Delete())
-            Close();
+        if (!CardPanel.Delete()) return;
+        RefreshDirectory();
+        var first = (LstAccounts.ItemsSource as IEnumerable<DirItem>)?.FirstOrDefault();
+        if (first is not null)
+            CardPanel.LoadAccount(first.Rec);
+        else
+            CardPanel.NewAccount(null);
+        UpdateEditSaveButton();
     }
 
-    private void Statement_Click(object sender, RoutedEventArgs e) => RptNav.OpenAccountStatement(this);
     private void Close_Click(object sender, RoutedEventArgs e) => Close();
 
     protected override void ApplyLocalizedText()
@@ -198,5 +337,6 @@ public partial class AccCard : BaseWin, IInfoContextProvider
             AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, exLoc, "AccCard.ApplyLocalizedText");
         }
         CardPanel.ApplyLanguage();
+        UpdateEditSaveButton();
     }
 }

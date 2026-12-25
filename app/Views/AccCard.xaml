@@ -5,8 +5,8 @@
         xmlns:loc="clr-namespace:ShouTech.App.Localization"
         loc:LocProps.WindowKey="AccountCard"
         Title="Account card"
-        Width="700" Height="505"
-        MinWidth="660" MinHeight="360"
+        Width="1020" Height="560"
+        MinWidth="860" MinHeight="360"
         WindowStartupLocation="CenterOwner"
         Background="{DynamicResource BackgroundBrush}"
         Foreground="{DynamicResource TextBrush}"
@@ -57,6 +57,11 @@
     </Window.Resources>
 
     <Grid Margin="14">
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="300"/>
+            <ColumnDefinition Width="10"/>
+            <ColumnDefinition Width="*"/>
+        </Grid.ColumnDefinitions>
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="Auto"/>
@@ -64,7 +69,7 @@
             <RowDefinition Height="Auto"/>
         </Grid.RowDefinitions>
 
-        <Grid Grid.Row="0" Margin="0,0,0,7">
+        <Grid Grid.Row="0" Grid.ColumnSpan="3" Margin="0,0,0,7">
             <Grid.RowDefinitions>
                 <RowDefinition Height="Auto"/>
                 <RowDefinition Height="Auto"/>
@@ -123,21 +128,50 @@
                 </Button>
             </StackPanel>
         </Grid>
-        <local:AccCardPanel x:Name="CardPanel" Grid.Row="1" Grid.RowSpan="2"/>
+        <!-- Chart-of-accounts directory beside the card: column 0 is the
+             start side, i.e. the right in Arabic and the left in
+             English. Clicking an account loads its data in the card. -->
+        <Border Grid.Row="1" Grid.RowSpan="2" Grid.Column="0"
+                Background="{DynamicResource SurfaceBrush}"
+                BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="8">
+            <Grid Margin="8">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="*"/>
+                </Grid.RowDefinitions>
+                <TextBlock Grid.Row="0" Text="Accounts tree" FontWeight="SemiBold"
+                           loc:LocProps.Key="CoaWin.TreeHeader" Margin="2,2,2,6"/>
+                <TextBox x:Name="TxtDirSearch" Grid.Row="1" Margin="0,0,0,6"
+                         MinHeight="{DynamicResource FieldHeight}"
+                         VerticalContentAlignment="Center"
+                         TextChanged="TxtDirSearch_TextChanged"
+                         loc:LocProps.ToolTipKey="CoaWin.SearchToolTip"/>
+                <ListBox x:Name="LstAccounts" Grid.Row="2" BorderThickness="0"
+                         Background="Transparent"
+                         SelectionChanged="LstAccounts_SelectionChanged"
+                         ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                    <ListBox.ItemTemplate>
+                        <DataTemplate>
+                            <TextBlock Margin="{Binding Indent}" TextTrimming="CharacterEllipsis"
+                                       ToolTip="{Binding Display}">
+                                <Run Text="{Binding Code, Mode=OneWay}" FontWeight="SemiBold"/><Run Text="  "/><Run Text="{Binding Name, Mode=OneWay}"/>
+                            </TextBlock>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+            </Grid>
+        </Border>
+        <local:AccCardPanel x:Name="CardPanel" Grid.Row="1" Grid.RowSpan="2" Grid.Column="2"/>
 
-        <!-- Step 12 screen-fit: the old single-row DockPanel bar needed
-             ~734 DIP inside a 450-wide card, so New/Save/Edit opened off
-             the card's edge (sweep V3). The card is wider (700) and the
-             bar is a WrapPanel: the same eight buttons in the same order
-             flow on one row when there is room and wrap to a second row
-             at the 660 minimum — every action stays reachable. -->
-        <WrapPanel Grid.Row="3" Margin="0,7,0,0" local:FlowAlign.AlignEnd="True">
+        <!-- Card buttons (Man): New, Edit, Delete, Cancel, Close. No More,
+             no Preview/Print on a card (export covers it). Edit becomes
+             Save while editing so the five-button order never grows. -->
+        <WrapPanel Grid.Row="3" Grid.ColumnSpan="3" Margin="0,7,0,0" local:FlowAlign.AlignEnd="True">
             <Button Content="New" loc:LocProps.Key="Common.New" Click="New_Click" MinWidth="{StaticResource ButtonMinWidth}" Margin="8,0,0,0"/>
-            <Button Content="Save" loc:LocProps.Key="Common.Save" Click="Save_Click" MinWidth="{StaticResource ButtonMinWidth}" Margin="8,0,0,0" FontWeight="SemiBold"/>
-            <Button Content="Edit" loc:LocProps.Key="Common.Edit" Click="Edit_Click" MinWidth="{StaticResource ButtonMinWidth}" Margin="8,0,0,0"/>
-            <Button Content="Disable" loc:LocProps.Key="AccCard.Disable" Click="Disable_Click" MinWidth="{StaticResource ButtonMinWidth}" Margin="8,0,0,0"/>
+            <Button x:Name="BtnEditSave" Content="Edit" loc:LocProps.Key="Common.Edit" Click="EditSave_Click" MinWidth="{StaticResource ButtonMinWidth}" Margin="8,0,0,0" FontWeight="SemiBold"/>
             <Button Content="Delete" loc:LocProps.Key="Common.Delete" Click="Delete_Click" MinWidth="{StaticResource ButtonMinWidth}" Margin="8,0,0,0"/>
-            <Button Content="Statement" loc:LocProps.Key="AccCard.Statement" Click="Statement_Click" MinWidth="{StaticResource ButtonMinWidth}" Margin="8,0,0,0"/>
+            <Button Content="Cancel" loc:LocProps.Key="Common.Cancel" Click="Cancel_Click" MinWidth="{StaticResource ButtonMinWidth}" Margin="8,0,0,0"/>
             <Button Content="Close" loc:LocProps.Key="Common.Close" Click="Close_Click" MinWidth="{StaticResource ButtonMinWidth}" Margin="8,0,0,0"/>
         </WrapPanel>
     </Grid>

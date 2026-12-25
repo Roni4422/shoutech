@@ -147,6 +147,31 @@ public sealed class FinMenuT
         Assert.Contains("_grid.SelectedItem = first", ins);
     }
 
+    [Fact]
+    public void AccountCardHasCoaDirectoryAndFiveButtonsNoMoreNoPrint()
+    {
+        // Man (2026-12-25): chart-of-accounts directory beside the
+        // account card (right in Arabic), click loads the account;
+        // buttons New/Edit/Delete/Cancel/Close, no More, and cards
+        // carry no Preview/Print (export covers them).
+        var root = FindRepoRoot();
+        var xaml = File.ReadAllText(Path.Combine(root, "app", "Views", "AccCard.xaml"));
+        Assert.Contains("x:Name=\"LstAccounts\"", xaml);
+        Assert.Contains("LstAccounts_SelectionChanged", xaml);
+        Assert.Contains("x:Name=\"TxtDirSearch\"", xaml);
+        var order = new[] { "Common.New", "Common.Edit", "Common.Delete", "Common.Cancel", "Common.Close" }
+            .Select(k => xaml.IndexOf(k, StringComparison.Ordinal)).ToArray();
+        Assert.True(order.All(i => i >= 0), "account card button missing");
+        Assert.True(order.SequenceEqual(order.OrderBy(i => i)), "account card buttons out of order");
+        Assert.DoesNotContain("Common.More", xaml);
+        Assert.DoesNotContain("Common.Preview", xaml);
+        Assert.DoesNotContain("Common.Print", xaml);
+        var code = File.ReadAllText(Path.Combine(root, "app", "Views", "AccCard.xaml.cs"));
+        Assert.Contains("CardPanel.LoadAccount(item.Rec)", code);
+        Assert.Contains("EditSave_Click", code);
+        Assert.Contains("Cancel_Click", code);
+    }
+
     private static string FindRepoRoot()
     {
         var dir = new DirectoryInfo(AppContext.BaseDirectory);
