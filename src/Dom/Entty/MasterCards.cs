@@ -35,6 +35,10 @@ public sealed class CostCenter
     public int Level { get; set; } = 1;
     public bool IsActive { get; set; } = true;
     public string? Notes { get; set; }
+    /// <summary>Linked postable expense account created with the center.</summary>
+    public string? ExpenseAccountCode { get; set; }
+    /// <summary>Linked postable revenue account created with the center.</summary>
+    public string? RevenueAccountCode { get; set; }
 }
 
 /// <summary>

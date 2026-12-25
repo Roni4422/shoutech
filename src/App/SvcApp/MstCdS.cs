@@ -32,7 +32,7 @@ public sealed class MasterCardService
         RequireCompany(companyId);
         ArgumentNullException.ThrowIfNull(costCenter);
         RequireCode(costCenter.Code, "Cost center");
-        RequireName(costCenter.NameEn, "Cost center");
+        RequireAnyName(costCenter.NameEn, costCenter.NameAr, "Cost center");
         if (costCenter.ParentId.HasValue)
         {
             if (costCenter.ParentId.Value == costCenter.Id)
@@ -43,7 +43,8 @@ public sealed class MasterCardService
                 throw new InvalidOperationException("Only a group cost center can be a parent.");
         }
         costCenter.Code = costCenter.Code.Trim();
-        costCenter.NameEn = costCenter.NameEn.Trim();
+        costCenter.NameEn = string.IsNullOrWhiteSpace(costCenter.NameEn) ? costCenter.NameAr!.Trim() : costCenter.NameEn.Trim();
+        costCenter.NameAr = string.IsNullOrWhiteSpace(costCenter.NameAr) ? costCenter.NameEn : costCenter.NameAr.Trim();
         await _repository.SaveCostCenterAsync(companyId, costCenter, RequireUser(userId), cancellationToken).ConfigureAwait(false);
         return costCenter.Id;
     }
@@ -515,7 +516,13 @@ public sealed class MasterCardService
     private static void RequireName(string? name, string entity)
     {
         if (string.IsNullOrWhiteSpace(name))
-            throw new InvalidOperationException($"{entity} name (English) is required.");
+            throw new InvalidOperationException($"{entity} name is required.");
+    }
+
+    private static void RequireAnyName(string? nameEn, string? nameAr, string entity)
+    {
+        if (string.IsNullOrWhiteSpace(nameEn) && string.IsNullOrWhiteSpace(nameAr))
+            throw new InvalidOperationException($"{entity} name is required.");
     }
 
     private static string NormalizeKind(string? kind)

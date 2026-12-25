@@ -800,3 +800,11 @@ WHERE units_json IS NOT NULL
   AND COALESCE(units_json::jsonb -> 2 ->> 'DefaultUse', '') IN ('', 'Sale', 'Purchase', 'Both')
   AND COALESCE(units_json::jsonb -> 3 ->> 'DefaultUse', '') IN ('', 'Sale', 'Purchase', 'Both')
   AND COALESCE(units_json::jsonb -> 4 ->> 'DefaultUse', '') IN ('', 'Sale', 'Purchase', 'Both');
+-- @shoutech-migration 206_cost_center_accounts.sql 6F73662E0891B06E60A31837D40FC8D7CCC7EC8DC6C00ADFE23402891C8B6534 77153E858ACFD914C9E84260D34511AD4A2FF3697270CDBB9447D8B7A03E2459 77153E858ACFD914C9E84260D34511AD4A2FF3697270CDBB9447D8B7A03E2459 77153E858ACFD914C9E84260D34511AD4A2FF3697270CDBB9447D8B7A03E2459
+-- 206 - Man 2026-12-25: creating a cost center creates and links
+-- its expense and revenue accounts in the chart of accounts.
+-- The center remains the analytic dimension on journal lines;
+-- these columns store the linked postable account codes.
+
+ALTER TABLE cost_centers ADD COLUMN IF NOT EXISTS expense_account_code TEXT;
+ALTER TABLE cost_centers ADD COLUMN IF NOT EXISTS revenue_account_code TEXT;

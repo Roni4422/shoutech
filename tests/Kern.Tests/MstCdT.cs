@@ -58,6 +58,25 @@ public class MasterCardServiceTests
     }
 
     [Fact]
+    public async Task CostCenter_ArabicNameOnly_SavesAndCreatesLinkedAccounts()
+    {
+        await using var db = await TestDb.CreateAsync();
+        var service = db.Service;
+        var center = new CostCenter { Code = "1001", NameAr = "مركز الشعب" };
+        await service.SaveCostCenterAsync(Company, center, User);
+        Assert.Equal("مركز الشعب", center.NameEn);
+        Assert.Equal("CCEXP-1001", center.ExpenseAccountCode);
+        Assert.Equal("CCREV-1001", center.RevenueAccountCode);
+        var loaded = await service.GetCostCenterByCodeAsync(Company, "1001");
+        Assert.Equal("CCEXP-1001", loaded!.ExpenseAccountCode);
+        Assert.Equal(2, await db.CountLinkedAccountsAsync());
+        // Re-save keeps the same linked accounts, no duplicates.
+        loaded.NameAr = "مركز الشعب المعدل";
+        await service.SaveCostCenterAsync(Company, loaded, User);
+        Assert.Equal(2, await db.CountLinkedAccountsAsync());
+    }
+
+    [Fact]
     public async Task CostCenter_Balance_CountsPostedOnly_AndDeleteGuardBlocksReferenced()
     {
         await using var db = await TestDb.CreateAsync();
@@ -306,7 +325,7 @@ public class MasterCardServiceTests
         await Assert.ThrowsAsync<InvalidOperationException>(() =>
             service.SaveCostCenterAsync(Company, new CostCenter { Code = " ", NameEn = "X" }, User));
         await Assert.ThrowsAsync<InvalidOperationException>(() =>
-            service.SaveCostCenterAsync(Company, new CostCenter { Code = "X", NameEn = " " }, User));
+            service.SaveCostCenterAsync(Company, new CostCenter { Code = "X", NameEn = " ", NameAr = " " }, User));
         Assert.Equal(0, repo.SaveCostCenterCalls);
     }
 
@@ -518,8 +537,17 @@ public class MasterCardServiceTests
                     company_id TEXT NOT NULL,
                     account_code TEXT NOT NULL,
                     account_name TEXT NOT NULL,
+                    name_ar TEXT,
+                    account_type TEXT NOT NULL DEFAULT 'EXPENSE',
+                    parent_account_id TEXT,
+                    is_postable INTEGER NOT NULL DEFAULT 1,
+                    is_active INTEGER NOT NULL DEFAULT 1,
+                    cost_center_mode TEXT,
+                    cost_required INTEGER NOT NULL DEFAULT 0,
                     is_deleted INTEGER NOT NULL DEFAULT 0
                 );
+                ALTER TABLE cost_centers ADD COLUMN expense_account_code TEXT;
+                ALTER TABLE cost_centers ADD COLUMN revenue_account_code TEXT;
                 CREATE TABLE document_number_sequences (
                     company_id TEXT NOT NULL,
                     doc_kind TEXT NOT NULL,
@@ -604,6 +632,15 @@ public class MasterCardServiceTests
             await ExecuteAsync(
                 "INSERT INTO journal_entry_lines (journal_entry_id, line_number, account_id, debit, credit, cost_center) VALUES ($id, 1, $account, $debit, $credit, $cc);",
                 ("$id", entryId), ("$account", accountId), ("$debit", debit), ("$credit", credit), ("$cc", (object?)costCenter ?? DBNull.Value));
+        }
+
+        public async Task<int> CountLinkedAccountsAsync()
+        {
+            await using var connection = new SqliteConnection(ConnectionString);
+            await connection.OpenAsync();
+            await using var command = connection.CreateCommand();
+            command.CommandText = "SELECT COUNT(*) FROM chart_of_accounts WHERE account_code LIKE 'CCEXP-%' OR account_code LIKE 'CCREV-%';";
+            return Convert.ToInt32(await command.ExecuteScalarAsync(), System.Globalization.CultureInfo.InvariantCulture);
         }
 
         public async Task InsertAccountAsync(string accountCode)

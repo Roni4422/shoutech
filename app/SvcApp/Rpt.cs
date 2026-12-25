@@ -3579,6 +3579,8 @@ public static class RptQuery
         DocSchema.Ensure();
         const string sql = """
             SELECT COALESCE(NULLIF(l.cost_center, ''), '-') AS CostCenter,
+                   MAX(cc.expense_account_code) AS ExpenseAccount,
+                   MAX(cc.revenue_account_code) AS RevenueAccount,
                    COALESCE(SUM(COALESCE(l.base_debit, l.debit)), 0) AS Debit,
                    COALESCE(SUM(COALESCE(l.base_credit, l.credit)), 0) AS Credit,
                    COALESCE(SUM(COALESCE(l.base_debit, l.debit) - COALESCE(l.base_credit, l.credit)), 0) AS Balance,
@@ -3586,6 +3588,7 @@ public static class RptQuery
             FROM journal_entry_lines l
             INNER JOIN journal_entries j ON j.journal_entry_id = l.journal_entry_id
             INNER JOIN companies co ON co.company_id = j.company_id
+            LEFT JOIN cost_centers cc ON cc.company_id = co.company_code AND cc.code = l.cost_center
             WHERE co.company_code = $company AND j.status IN (1, 2)
               AND j.entry_date >= $from AND j.entry_date <= $to
             GROUP BY COALESCE(NULLIF(l.cost_center, ''), '-')

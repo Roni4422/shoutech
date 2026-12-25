@@ -34,10 +34,13 @@ public sealed class CcCard : BaseWin
     private readonly TextBlock _lblCr = new();
     private readonly TextBlock _lblBal = new();
 
-    private readonly Button _btnLoad = new();
+    private readonly TextBox _txtExpenseAccount = new() { IsReadOnly = true };
+    private readonly TextBox _txtRevenueAccount = new() { IsReadOnly = true };
     private readonly Button _btnNew = new();
-    private readonly Button _btnSave = new();
+    private readonly Button _btnEdit = new();
     private readonly Button _btnDelete = new();
+    private readonly Button _btnSave = new();
+    private readonly Button _btnCancel = new();
     private readonly Button _btnClose = new();
 
     private readonly List<CostCenter> _parents = new();
@@ -113,19 +116,29 @@ public sealed class CcCard : BaseWin
 
         var toolbar = new WrapPanel();
         FlowAlign.End(toolbar);
-        StyleButton(_btnLoad, "MasterCards.Load");
+        // Program button order (Man 2026-12-25): New, Edit, Delete,
+        // Save, Cancel, Close. Cards have no Preview/Print.
         StyleButton(_btnNew, "Common.New");
-        StyleButton(_btnSave, "Common.Save");
+        StyleButton(_btnEdit, "Common.Edit");
         StyleButton(_btnDelete, "Common.Delete");
+        StyleButton(_btnSave, "Common.Save");
+        StyleButton(_btnCancel, "Common.Cancel");
         StyleButton(_btnClose, "Common.Close");
 
-        _btnLoad.Click += async (_, _) => await LoadByCodeAsync(_txtCode.Text.Trim());
         _btnNew.Click += (_, _) => ResetCard();
-        _btnSave.Click += async (_, _) => await SaveAsync();
+        _btnEdit.Click += (_, _) => SetEditing(true);
         _btnDelete.Click += async (_, _) => await DeleteAsync();
+        _btnSave.Click += async (_, _) => await SaveAsync();
+        _btnCancel.Click += async (_, _) =>
+        {
+            if (_loadedId.HasValue && !string.IsNullOrWhiteSpace(_txtCode.Text))
+                await LoadByCodeAsync(_txtCode.Text.Trim());
+            else
+                ResetCard();
+        };
         _btnClose.Click += (_, _) => Close();
 
-        foreach (var b in new[] { _btnLoad, _btnNew, _btnSave, _btnDelete, _btnClose })
+        foreach (var b in new[] { _btnNew, _btnEdit, _btnDelete, _btnSave, _btnCancel, _btnClose })
             toolbar.Children.Add(b);
 
         var actionBar = new Border
@@ -175,7 +188,9 @@ public sealed class CcCard : BaseWin
         _chkActive.Tag = "MasterCards.Active";
         AddFormElement(form, 2, 0, _chkGroup);
         AddFormElement(form, 2, 1, _chkActive);
-        AddFormField(form, 3, 0, "CostCenter.Notes", _txtNotes, spanPairs: 3);
+        AddFormField(form, 3, 0, "CostCenter.ExpenseAccount", _txtExpenseAccount);
+        AddFormField(form, 3, 1, "CostCenter.RevenueAccount", _txtRevenueAccount, spanPairs: 2);
+        AddFormField(form, 4, 0, "CostCenter.Notes", _txtNotes, spanPairs: 3);
 
         _nav = CreateCardNavigator<CostCenter>(
             async () => AppHost.MasterCards is { } service
@@ -259,6 +274,9 @@ public sealed class CcCard : BaseWin
         _txtNotes.Text = center.Notes ?? string.Empty;
         _chkGroup.IsChecked = center.IsGroup;
         _chkActive.IsChecked = center.IsActive;
+        _txtExpenseAccount.Text = center.ExpenseAccountCode ?? string.Empty;
+        _txtRevenueAccount.Text = center.RevenueAccountCode ?? string.Empty;
+        SetEditing(false);
         _cbParent.SelectedItem = null;
         if (center.ParentId.HasValue)
             SelectParent(center.ParentId.Value);
@@ -296,8 +314,13 @@ public sealed class CcCard : BaseWin
                 IsActive = _chkActive.IsChecked == true,
                 Notes = string.IsNullOrWhiteSpace(_txtNotes.Text) ? null : _txtNotes.Text.Trim()
             };
+            center.ExpenseAccountCode = NullIfBlank(_txtExpenseAccount.Text);
+            center.RevenueAccountCode = NullIfBlank(_txtRevenueAccount.Text);
             await service.SaveCostCenterAsync(CurrentCompanyCode, center, CurrentUserId);
             _loadedId = center.Id;
+            _txtExpenseAccount.Text = center.ExpenseAccountCode ?? string.Empty;
+            _txtRevenueAccount.Text = center.RevenueAccountCode ?? string.Empty;
+            SetEditing(false);
             _txtLevel.Text = center.Level.ToString(CultureInfo.InvariantCulture);
             MessageBox.Show(this, T("CostCenter.Saved"), Title, MessageBoxButton.OK, MessageBoxImage.Information);
             await RefreshParentsAsync();
@@ -343,9 +366,27 @@ public sealed class CcCard : BaseWin
         _txtNotes.Text = string.Empty;
         _chkGroup.IsChecked = false;
         _chkActive.IsChecked = true;
+        _txtExpenseAccount.Text = string.Empty;
+        _txtRevenueAccount.Text = string.Empty;
         _cbParent.SelectedItem = null;
+        SetEditing(true);
         UpdateBalances(0, 0);
         _ = _nav?.RefreshAsync();
+    }
+
+    private static string? NullIfBlank(string? value)
+        => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
+
+    private void SetEditing(bool editing)
+    {
+        foreach (var box in new[] { _txtCode, _txtNameAr, _txtNameEn, _txtNotes })
+            box.IsReadOnly = !editing;
+        _cbParent.IsEnabled = editing;
+        _chkGroup.IsEnabled = editing;
+        _chkActive.IsEnabled = editing;
+        _btnSave.IsEnabled = editing;
+        _btnEdit.IsEnabled = !editing && _loadedId.HasValue;
+        _btnDelete.IsEnabled = _loadedId.HasValue;
     }
 
     private void UpdateBalances(decimal debit, decimal credit)

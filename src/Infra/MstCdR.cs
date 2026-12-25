@@ -64,7 +64,7 @@ public sealed class MasterCardRepository : IMasterCardRepository
         await using var connection = CreateConnection();
         await connection.OpenAsync(cancellationToken).ConfigureAwait(false);
         await using var command = CreateCommand(connection, null,
-            $"SELECT id, code, name_en, name_ar, parent_id, is_group, level, is_active, notes FROM cost_centers WHERE company_id = @company AND {NotDeleted} ORDER BY code LIMIT {ListLimit}");
+            $"SELECT {CostCenterColumns(connection)} FROM cost_centers WHERE company_id = @company AND {NotDeleted} ORDER BY code LIMIT {ListLimit}");
         Add(command, "@company", companyId.Trim());
         var result = new List<CostCenter>();
         await using var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
@@ -81,7 +81,7 @@ public sealed class MasterCardRepository : IMasterCardRepository
         await using var connection = CreateConnection();
         await connection.OpenAsync(cancellationToken).ConfigureAwait(false);
         await using var command = CreateCommand(connection, null,
-            $"SELECT id, code, name_en, name_ar, parent_id, is_group, level, is_active, notes FROM cost_centers WHERE company_id = @company AND code = @code AND {NotDeleted}");
+            $"SELECT {CostCenterColumns(connection)} FROM cost_centers WHERE company_id = @company AND code = @code AND {NotDeleted}");
         Add(command, "@company", companyId.Trim());
         Add(command, "@code", code.Trim());
         await using var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
@@ -94,7 +94,7 @@ public sealed class MasterCardRepository : IMasterCardRepository
         await using var connection = CreateConnection();
         await connection.OpenAsync(cancellationToken).ConfigureAwait(false);
         await using var command = CreateCommand(connection, null,
-            $"SELECT id, code, name_en, name_ar, parent_id, is_group, level, is_active, notes FROM cost_centers WHERE company_id = @company AND id = @id AND {NotDeleted}");
+            $"SELECT {CostCenterColumns(connection)} FROM cost_centers WHERE company_id = @company AND id = @id AND {NotDeleted}");
         Add(command, "@company", companyId.Trim());
         Add(command, "@id", FormatGuid(id));
         await using var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
@@ -115,18 +115,22 @@ public sealed class MasterCardRepository : IMasterCardRepository
             costCenter.Level = level;
 
             var exists = await ExistsByIdAsync(connection, transaction, "cost_centers", companyId, costCenter.Id, cancellationToken).ConfigureAwait(false);
+            await EnsureLinkedAccountsAsync(connection, transaction, companyId, costCenter, exists, cancellationToken).ConfigureAwait(false);
+            var accountCols = HasCostCenterAccountColumns(connection, transaction);
             if (!exists)
             {
-                await using var insert = CreateCommand(connection, transaction,
-                    "INSERT INTO cost_centers (id, company_id, code, name_en, name_ar, parent_id, is_group, level, is_active, notes, created_by) VALUES (@id, @company, @code, @nameEn, @nameAr, @parent, @isGroup, @level, @isActive, @notes, @user)");
-                BindCostCenter(insert, companyId, costCenter, userId);
+                await using var insert = CreateCommand(connection, transaction, accountCols
+                    ? "INSERT INTO cost_centers (id, company_id, code, name_en, name_ar, parent_id, is_group, level, is_active, notes, expense_account_code, revenue_account_code, created_by) VALUES (@id, @company, @code, @nameEn, @nameAr, @parent, @isGroup, @level, @isActive, @notes, @expenseAccount, @revenueAccount, @user)"
+                    : "INSERT INTO cost_centers (id, company_id, code, name_en, name_ar, parent_id, is_group, level, is_active, notes, created_by) VALUES (@id, @company, @code, @nameEn, @nameAr, @parent, @isGroup, @level, @isActive, @notes, @user)");
+                BindCostCenter(insert, companyId, costCenter, userId, accountCols);
                 await insert.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
             }
             else
             {
-                await using var update = CreateCommand(connection, transaction,
-                    $"UPDATE cost_centers SET code = @code, name_en = @nameEn, name_ar = @nameAr, parent_id = @parent, is_group = @isGroup, level = @level, is_active = @isActive, notes = @notes, updated_by = @user, updated_at = {NowExpr} WHERE company_id = @company AND id = @id AND {NotDeleted}");
-                BindCostCenter(update, companyId, costCenter, userId);
+                await using var update = CreateCommand(connection, transaction, accountCols
+                    ? $"UPDATE cost_centers SET code = @code, name_en = @nameEn, name_ar = @nameAr, parent_id = @parent, is_group = @isGroup, level = @level, is_active = @isActive, notes = @notes, expense_account_code = @expenseAccount, revenue_account_code = @revenueAccount, updated_by = @user, updated_at = {NowExpr} WHERE company_id = @company AND id = @id AND {NotDeleted}"
+                    : $"UPDATE cost_centers SET code = @code, name_en = @nameEn, name_ar = @nameAr, parent_id = @parent, is_group = @isGroup, level = @level, is_active = @isActive, notes = @notes, updated_by = @user, updated_at = {NowExpr} WHERE company_id = @company AND id = @id AND {NotDeleted}");
+                BindCostCenter(update, companyId, costCenter, userId, accountCols);
                 if (await update.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false) != 1)
                     throw new InvalidOperationException("Cost center could not be updated (missing or deleted).");
             }
@@ -253,7 +257,7 @@ public sealed class MasterCardRepository : IMasterCardRepository
         return (int)Convert.ToInt64(await command.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false), CultureInfo.InvariantCulture);
     }
 
-    private void BindCostCenter(DbCommand command, string companyId, CostCenter costCenter, string userId)
+    private void BindCostCenter(DbCommand command, string companyId, CostCenter costCenter, string userId, bool accountCols = false)
     {
         Add(command, "@id", FormatGuid(costCenter.Id));
         Add(command, "@company", companyId.Trim());
@@ -265,7 +269,144 @@ public sealed class MasterCardRepository : IMasterCardRepository
         Add(command, "@level", costCenter.Level);
         Add(command, "@isActive", DbBool(costCenter.IsActive));
         Add(command, "@notes", (object?)NullIfBlank(costCenter.Notes) ?? DBNull.Value);
+        if (accountCols)
+        {
+            Add(command, "@expenseAccount", (object?)NullIfBlank(costCenter.ExpenseAccountCode) ?? DBNull.Value);
+            Add(command, "@revenueAccount", (object?)NullIfBlank(costCenter.RevenueAccountCode) ?? DBNull.Value);
+        }
         Add(command, "@user", userId);
+    }
+
+    private bool HasCostCenterAccountColumns(DbConnection connection, DbTransaction? transaction)
+        => PartyLedger.ColumnExists(connection, transaction, _provider, "cost_centers", "expense_account_code")
+           && PartyLedger.ColumnExists(connection, transaction, _provider, "cost_centers", "revenue_account_code");
+
+    private string CostCenterColumns(DbConnection connection)
+        => HasCostCenterAccountColumns(connection, null)
+            ? "id, code, name_en, name_ar, parent_id, is_group, level, is_active, notes, expense_account_code, revenue_account_code"
+            : "id, code, name_en, name_ar, parent_id, is_group, level, is_active, notes, NULL, NULL";
+
+    // Creating a (non-group) cost center creates its expense and revenue
+    // accounts in the chart of accounts and links them (Man 2026-12-25).
+    // The center stays the analytic dimension on journal lines
+    // (Al-Ameen/Odoo/ERPNext model); the linked accounts are postable,
+    // require the center, and follow its name/active state. Existing
+    // links are kept stable across renames; a code collision with an
+    // unrelated account gets a numeric suffix instead of stealing it.
+    private async Task EnsureLinkedAccountsAsync(DbConnection connection, DbTransaction transaction,
+        string companyId, CostCenter center, bool exists, CancellationToken ct)
+    {
+        if (center.IsGroup || !PartyLedger.TableExists(connection, transaction, _provider, "chart_of_accounts"))
+            return;
+        if (exists && HasCostCenterAccountColumns(connection, transaction)
+            && string.IsNullOrWhiteSpace(center.ExpenseAccountCode)
+            && string.IsNullOrWhiteSpace(center.RevenueAccountCode))
+        {
+            await using var load = CreateCommand(connection, transaction,
+                "SELECT expense_account_code, revenue_account_code FROM cost_centers WHERE company_id = @company AND id = @id");
+            Add(load, "@company", companyId.Trim());
+            Add(load, "@id", FormatGuid(center.Id));
+            await using var reader = await load.ExecuteReaderAsync(ct).ConfigureAwait(false);
+            if (await reader.ReadAsync(ct).ConfigureAwait(false))
+            {
+                center.ExpenseAccountCode = ReadString(reader, 0);
+                center.RevenueAccountCode = ReadString(reader, 1);
+            }
+        }
+        var chartCompany = await ResolveChartCompanyAsync(connection, transaction, companyId, ct).ConfigureAwait(false);
+        center.ExpenseAccountCode = await EnsureLinkedAccountAsync(connection, transaction, chartCompany, center,
+            "EXPENSE", "CCEXP-", "Cost center expenses", center.ExpenseAccountCode, ct).ConfigureAwait(false);
+        center.RevenueAccountCode = await EnsureLinkedAccountAsync(connection, transaction, chartCompany, center,
+            "REVENUE", "CCREV-", "Cost center revenue", center.RevenueAccountCode, ct).ConfigureAwait(false);
+    }
+
+    private async Task<string> ResolveChartCompanyAsync(DbConnection connection, DbTransaction transaction, string companyId, CancellationToken ct)
+    {
+        if (!PartyLedger.TableExists(connection, transaction, _provider, "companies"))
+            return companyId.Trim();
+        await using var cmd = CreateCommand(connection, transaction,
+            "SELECT company_id FROM companies WHERE company_code = @code");
+        Add(cmd, "@code", companyId.Trim());
+        var value = await cmd.ExecuteScalarAsync(ct).ConfigureAwait(false);
+        return value is null or DBNull ? companyId.Trim() : Convert.ToString(value, CultureInfo.InvariantCulture)!;
+    }
+
+    private async Task<string> EnsureLinkedAccountAsync(DbConnection connection, DbTransaction transaction,
+        string chartCompany, CostCenter center, string accountType, string prefix, string label,
+        string? existingCode, CancellationToken ct)
+    {
+        var nameEn = $"{label} - {center.NameEn.Trim()}";
+        var nameAr = string.IsNullOrWhiteSpace(center.NameAr) ? nameEn : center.NameAr.Trim();
+        if (!string.IsNullOrWhiteSpace(existingCode))
+        {
+            await using var update = CreateCommand(connection, transaction,
+                $"UPDATE chart_of_accounts SET account_name = @name, is_active = @active WHERE company_id = @company AND account_code = @code AND {NotDeleted}");
+            Add(update, "@name", nameEn);
+            Add(update, "@active", DbBool(center.IsActive));
+            Add(update, "@company", chartCompany);
+            Add(update, "@code", existingCode.Trim());
+            if (await update.ExecuteNonQueryAsync(ct).ConfigureAwait(false) == 1)
+            {
+                await SetLinkedAccountExtrasAsync(connection, transaction, chartCompany, existingCode.Trim(), nameAr, ct).ConfigureAwait(false);
+                return existingCode.Trim();
+            }
+        }
+        var baseCode = prefix + center.Code.Trim();
+        var code = baseCode;
+        for (var suffix = 2; ; suffix++)
+        {
+            await using var probe = CreateCommand(connection, transaction,
+                "SELECT COUNT(*) FROM chart_of_accounts WHERE company_id = @company AND account_code = @code");
+            Add(probe, "@company", chartCompany);
+            Add(probe, "@code", code);
+            if (Convert.ToInt64(await probe.ExecuteScalarAsync(ct).ConfigureAwait(false), CultureInfo.InvariantCulture) == 0)
+                break;
+            code = $"{baseCode}-{suffix}";
+        }
+        string? parentId = null;
+        await using (var parent = CreateCommand(connection, transaction,
+            $"SELECT CAST(account_id AS TEXT) FROM chart_of_accounts WHERE company_id = @company AND account_type = @type AND is_postable = {(_provider == "PostgreSQL" ? "false" : "0")} AND {NotDeleted} ORDER BY LENGTH(account_code), account_code LIMIT 1"))
+        {
+            Add(parent, "@company", chartCompany);
+            Add(parent, "@type", accountType);
+            var value = await parent.ExecuteScalarAsync(ct).ConfigureAwait(false);
+            parentId = value is null or DBNull ? null : Convert.ToString(value, CultureInfo.InvariantCulture);
+        }
+        await using var insert = CreateCommand(connection, transaction,
+            "INSERT INTO chart_of_accounts (account_id, company_id, account_code, account_name, account_type, parent_account_id, is_postable, is_active, is_deleted) VALUES (@id, @company, @code, @name, @type, @parent, @postable, @active, @deleted)");
+        Add(insert, "@id", FormatGuid(Guid.NewGuid()));
+        Add(insert, "@company", chartCompany);
+        Add(insert, "@code", code);
+        Add(insert, "@name", nameEn);
+        Add(insert, "@type", accountType);
+        Add(insert, "@parent", (object?)parentId ?? DBNull.Value);
+        Add(insert, "@postable", DbBool(true));
+        Add(insert, "@active", DbBool(center.IsActive));
+        Add(insert, "@deleted", DbBool(false));
+        await insert.ExecuteNonQueryAsync(ct).ConfigureAwait(false);
+        await SetLinkedAccountExtrasAsync(connection, transaction, chartCompany, code, nameAr, ct).ConfigureAwait(false);
+        return code;
+    }
+
+    private async Task SetLinkedAccountExtrasAsync(DbConnection connection, DbTransaction transaction,
+        string chartCompany, string code, string nameAr, CancellationToken ct)
+    {
+        var sets = new List<string>();
+        if (PartyLedger.ColumnExists(connection, transaction, _provider, "chart_of_accounts", "name_ar"))
+            sets.Add("name_ar = @nameAr");
+        if (PartyLedger.ColumnExists(connection, transaction, _provider, "chart_of_accounts", "cost_center_mode"))
+            sets.Add("cost_center_mode = 'Required'");
+        if (PartyLedger.ColumnExists(connection, transaction, _provider, "chart_of_accounts", "cost_required"))
+            sets.Add($"cost_required = {(_provider == "PostgreSQL" ? "true" : "1")}");
+        if (sets.Count == 0)
+            return;
+        await using var cmd = CreateCommand(connection, transaction,
+            $"UPDATE chart_of_accounts SET {string.Join(", ", sets)} WHERE company_id = @company AND account_code = @code");
+        if (sets[0].StartsWith("name_ar", StringComparison.Ordinal))
+            Add(cmd, "@nameAr", nameAr);
+        Add(cmd, "@company", chartCompany);
+        Add(cmd, "@code", code);
+        await cmd.ExecuteNonQueryAsync(ct).ConfigureAwait(false);
     }
 
     private static CostCenter MapCostCenter(DbDataReader reader) => new()
@@ -278,7 +419,9 @@ public sealed class MasterCardRepository : IMasterCardRepository
         IsGroup = ReadBool(reader, 5),
         Level = ReadInt(reader, 6),
         IsActive = ReadBool(reader, 7),
-        Notes = ReadString(reader, 8)
+        Notes = ReadString(reader, 8),
+        ExpenseAccountCode = ReadString(reader, 9),
+        RevenueAccountCode = ReadString(reader, 10)
     };
 
     // ------------------------------------------------- Cost center allocations
