@@ -76,10 +76,13 @@ public sealed class MsFormT
     }
 
     [Fact]
-    public void GridCell_KeepsFocusRingAndInactiveSelectionColor()
+    public void GridCell_NoFocusBorderAndInactiveSelectionColor()
     {
         var text = Read("app", "Themes", "VisuId.xaml");
-        Assert.DoesNotContain(
+        // Man 2026-12-25: no focus rectangle/border inside a table
+        // (cell grid borders only); row/cell styles null the focus
+        // visual instead of drawing a ring around the cell.
+        Assert.Contains(
             "<Setter Property=\"FocusVisualStyle\" Value=\"{x:Null}\"/>", text);
         // Selected-row paint has no focus condition, so the row
         // stays colored while focus is in the search field.

@@ -334,7 +334,8 @@ namespace Kern.Tests
             while (dir != null && !File.Exists(Path.Combine(dir.FullName, "ShouTech.ERP.csproj")))
                 dir = dir.Parent;
             Assert.NotNull(dir);
-            return File.ReadAllText(Path.Combine(new[] { dir!.FullName }.Concat(parts).ToArray()));
+            return File.ReadAllText(Path.Combine(new[] { dir!.FullName }.Concat(parts).ToArray()))
+                .Replace("\r\n", "\n");
         }
 
         [Fact]

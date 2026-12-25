@@ -937,6 +937,8 @@
       "Value": "Valeur",
       "MoveType": "Type mvt",
       "Note": "Note",
+      "Dataset": "Jeu de données",
+      "Rows": "Lignes",
       "QtyIn": "Entrée",
       "QtyOut": "Sortie",
       "PartyCode": "Code",

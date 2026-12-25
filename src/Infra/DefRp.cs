@@ -1153,7 +1153,7 @@ public sealed class DefinitionRepository : IDefinitionRepository
                FROM installment_schedule s
                JOIN installments i ON i.id = s.installment_id
                WHERE s.company_id = @company AND i.company_id = @company
-                 AND i.{NotDeleted.Replace("is_deleted", "i.is_deleted")}
+                 AND {NotDeleted.Replace("is_deleted", "i.is_deleted")}
                  AND i.status = 'Active' AND s.status <> 'Paid'
                  AND s.amount > s.paid_amount
                  AND (s.last_alert_date IS NULL OR s.last_alert_date < @today)

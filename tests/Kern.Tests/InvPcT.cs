@@ -2091,7 +2091,11 @@ public sealed class InvPostCorrectnessTests
         Assert.False(InvPostingPolicy.For(InvDocKind.StockOut).Gl);
         Assert.True(InvPostingPolicy.For(InvDocKind.StockOut).Stock);
         Assert.False(InvPostingPolicy.For(InvDocKind.StockOut).PartyLedger);
-        Assert.False(InvPostingPolicy.For(InvDocKind.OpeningStock).Gl);
+        // Opening stock is the exception: it posts Dr Inventory /
+        // Cr opening-balance equity (2104), or the balance sheet
+        // would carry stock value with no equity counterpart.
+        // StockIn/StockOut above stay inventory-only, no journal.
+        Assert.True(InvPostingPolicy.For(InvDocKind.OpeningStock).Gl);
         // Step 9: TRN/CNT are routed to their dedicated engines — no
         // generic effects, and no longer blocked.
         Assert.False(InvPostingPolicy.For(InvDocKind.StockTransfer).Blocked);
@@ -2911,7 +2915,8 @@ public sealed class InvPostCorrectnessTests
         {
             ("131", "Cash"), ("132", "Bank"), ("1201", "Receivable"), ("1203", "Inventory"),
             ("1205", "Input VAT"), ("2201", "Payable"), ("2205", "Output VAT"), ("301", "Sales"), ("302", "Sales Returns"), ("401", "COGS"),
-            ("402", "Purchases"), ("403", "Purchase Returns")
+            ("402", "Purchases"), ("403", "Purchase Returns"),
+            ("2104", "Retained Earnings")
         })
         {
             AccRepo.Save(null, new AccRepo.AccRec(

@@ -81,11 +81,14 @@ public sealed class ProtPackTests
 
         var installer = File.ReadAllText(Path.Combine(root, "pkg", "ShouTech.iss"));
         // Upgrades delete legacy plaintext so it cannot survive
-        // beside the encrypted pack.
-        Assert.Contains("[InstallDelete]", installer, StringComparison.Ordinal);
-        Assert.Contains("{app}\\cfg\\appset.json", installer, StringComparison.Ordinal);
-        Assert.Contains("{app}\\Resources\\Lang", installer, StringComparison.Ordinal);
-        Assert.Contains("{app}\\dba", installer, StringComparison.Ordinal);
+        // beside the encrypted pack — post-install only, never an
+        // [InstallDelete] section (that runs before installation
+        // and is not rolled back on a cancelled upgrade).
+        Assert.DoesNotContain("[InstallDelete]", installer, StringComparison.Ordinal);
+        Assert.Contains("ssPostInstall", installer, StringComparison.Ordinal);
+        Assert.Contains("DeleteFile(ExpandConstant('{app}\\cfg\\appset.json'))", installer, StringComparison.Ordinal);
+        Assert.Contains("DelTree(ExpandConstant('{app}\\Resources\\Lang')", installer, StringComparison.Ordinal);
+        Assert.Contains("DelTree(ExpandConstant('{app}\\dba')", installer, StringComparison.Ordinal);
     }
 
     [Fact]

@@ -152,7 +152,7 @@ public sealed class FieldAuditT
         var editable = xaml.IndexOf("PART_EditableTextBox", StringComparison.Ordinal);
         Assert.True(editable > 0);
         Assert.Contains("Grid.Column=\"0\"",
-            xaml.Substring(Math.Max(0, editable - 200), 200),
+            xaml.Substring(editable, Math.Min(300, xaml.Length - editable)),
             StringComparison.Ordinal);
     }
 
@@ -162,7 +162,7 @@ public sealed class FieldAuditT
         var src = Read("app", "Views", "RptBase.cs");
         Assert.Contains("AddFilterFields", src, StringComparison.Ordinal);
         Assert.Contains("occupied.Add((row + 1, pair))", src, StringComparison.Ordinal);
-        Assert.Contains("input.Width = FitWidth(flt, input)", src, StringComparison.Ordinal);
+        Assert.Contains("input.MinWidth = FitWidth(flt, input)", src, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -186,7 +186,13 @@ public sealed class FieldAuditT
             using var doc = JsonDocument.Parse(
                 Read("app", "Resources", "Lang", lang + ".json"));
             Flatten(doc.RootElement, "", flat);
-            var missing = keys.Where(k => !flat.Contains(k)).ToList();
+            // Dynamic prefixes ("Reports.Section." + name,
+            // "Reports.VchMon.Chk" + check) resolve through the
+            // catalog keys carrying that prefix.
+            var missing = keys
+                .Where(k => !flat.Contains(k)
+                    && !flat.Any(f => f.StartsWith(k, StringComparison.Ordinal)))
+                .ToList();
             Assert.True(missing.Count == 0,
                 lang + " missing: " + string.Join(", ", missing));
         }

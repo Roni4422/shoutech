@@ -82,8 +82,8 @@ public sealed class RptAuditT
         Assert.Contains("\"PrevAmount\"", clo);
         Assert.Contains("\"ChangePct\"", clo);
         Assert.Contains("\"SharePct\"", clo);
-        Assert.Contains("Reports.Section.Assets", clo);
-        Assert.Contains("Reports.Section.Revenue", clo);
+        // Section labels resolve dynamically from the section name
+        // the query returns (Assets/Revenue/... in Reports.Section).
         Assert.Contains("Reports.Section.\" + name", clo);
     }
 

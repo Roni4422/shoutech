@@ -56,7 +56,9 @@ public sealed class FamT
         Assert.DoesNotContain("Resources[\"TableAlternateRowBrush\"] = tint", baseWin);
         var theme = File.ReadAllText(Path.Combine(root, "app", "Themes", "VisuId.xaml"));
         var start = theme.IndexOf("VisuDataGridRowStyle", StringComparison.Ordinal);
-        var rowStyle = theme.Substring(start, 1600);
+        var rowEnd = theme.IndexOf("VisuDataGridRowHeaderStyle", start, StringComparison.Ordinal);
+        Assert.True(start >= 0 && rowEnd > start);
+        var rowStyle = theme.Substring(start, rowEnd - start);
         Assert.Contains("AlternationIndex", rowStyle);
         Assert.Contains("TableAlternateRowBrush", rowStyle);
         Assert.Contains("IsSelected", rowStyle);
@@ -172,7 +174,13 @@ public sealed class FamT
                         prefix.Length == 0 ? prop.Name : prefix + "." + prop.Name);
             }
             Walk(doc.RootElement, "");
-            var missing = referenced.Where(k => !flat.Contains(k)).ToList();
+            // Dynamic prefixes ("Reports.Section." + name,
+            // "Reports.VchMon.Sev" + severity) are not whole keys:
+            // they resolve when catalog keys carry that prefix.
+            var missing = referenced
+                .Where(k => !flat.Contains(k)
+                    && !flat.Any(f => f.StartsWith(k, StringComparison.Ordinal)))
+                .ToList();
             Assert.True(missing.Count == 0,
                 lang + " missing report keys: " + string.Join(", ", missing));
         }
@@ -351,7 +359,10 @@ public sealed class FamT
         Assert.DoesNotContain(
             "CreateMainButton(\"Refresh\",\n                    buttons.FirstOrDefault(b => PrimarySegment(b) == \"Search\"",
             baseWin.Replace("\r\n", "\n"));
-        Assert.Contains("CreateMainButton(\"Refresh\", null)", baseWin);
+        // The fallback is a disabled Refresh with the unavailable
+        // reason, never a borrowed Search action.
+        Assert.Contains("case \"Refresh\":", baseWin);
+        Assert.Contains("never borrow the", baseWin);
         // Preview copies: ticket CopyCount OR loop, never both.
         // The ticket side lives in PrintSetSvc.ApplyPageSetup.
         var printSet = File.ReadAllText(Path.Combine(
@@ -380,7 +391,8 @@ public sealed class FamT
         Assert.Contains("protected override bool IsReportWindow => true;", rpt);
         Assert.Contains("protected override bool HasTopRefresh => true;", rpt);
         Assert.Contains("\"Common.Preview\", \"Common.Print\", \"Common.Close\"", rpt);
-        Assert.Contains("Grid.SetColumn(_refresh, 1);", rpt);
+        Assert.Contains("_refresh.Click += async (_, _) => await RefreshAsync();", rpt);
+        Assert.Contains("_refresh.Tag = \"Common.Refresh\";", rpt);
         Assert.Contains("Segoe MDL2 Assets", rpt);
         // Refresh always re-queries rows and filter choices.
         Assert.Contains("LoadDataAsync(filters, cts.Token)", rpt);

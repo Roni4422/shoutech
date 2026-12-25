@@ -2390,18 +2390,27 @@ internal static class MatRepo
     }
 
 
-    private static bool? _attrColumnsExist;
+    private static (string ConnectionString, bool Exists)? _attrColumnsExist;
     /// <summary>Migration 206 columns; older trial databases that have
     /// not migrated yet keep working with the five legacy columns.</summary>
-    private static bool AttrColumnsExist(DbConnection connection)
+    private static bool AttrColumnsExist(DbConnection connection, DbTransaction? tx = null)
     {
-        if (_attrColumnsExist.HasValue) return _attrColumnsExist.Value;
+        // Cached per connection string: companies live in separate
+        // databases, so one company's schema answer must never be
+        // reused for another. Callers inside a transaction pass it:
+        // a command on a connection with a pending local transaction
+        // must carry that transaction or Execute throws.
+        if (_attrColumnsExist is { } cached
+            && string.Equals(cached.ConnectionString, connection.ConnectionString, StringComparison.Ordinal))
+            return cached.Exists;
         using var cmd = connection.CreateCommand();
+        cmd.Transaction = tx;
         cmd.CommandText = DatabaseRuntime.IsPostgreSql()
             ? "SELECT COUNT(*) FROM information_schema.columns WHERE table_schema=current_schema() AND table_name='item_attributes' AND column_name='attr_unit'"
             : "SELECT COUNT(*) FROM pragma_table_info('item_attributes') WHERE name='attr_unit'";
-        _attrColumnsExist = Convert.ToInt32(cmd.ExecuteScalar() ?? 0, CultureInfo.InvariantCulture) > 0;
-        return _attrColumnsExist.Value;
+        var exists = Convert.ToInt32(cmd.ExecuteScalar() ?? 0, CultureInfo.InvariantCulture) > 0;
+        _attrColumnsExist = (connection.ConnectionString, exists);
+        return exists;
     }
 
     private static MatAttrRow MapAttr(System.Data.Common.DbDataReader rd) => new()
@@ -2542,7 +2551,7 @@ internal static class MatRepo
         var actor = AppState.CurrentUser?.Username ?? "system";
         using var connection = Open(cs);
         using var tx = connection.BeginTransaction();
-        var extended = AttrColumnsExist(connection);
+        var extended = AttrColumnsExist(connection, tx);
         foreach (var itemId in itemIds)
         {
             if (standard.Count > 0)
@@ -2659,7 +2668,7 @@ internal static class MatRepo
         foreach (var a in rec.Attributes)
         {
             using var cmd = connection.CreateCommand(); cmd.Transaction = tx;
-            InsertAttr(cmd, AppState.CurrentCompanyCode ?? string.Empty, rec.Id, a, AttrColumnsExist(connection));
+            InsertAttr(cmd, AppState.CurrentCompanyCode ?? string.Empty, rec.Id, a, AttrColumnsExist(connection, tx));
             cmd.ExecuteNonQuery();
         }
         foreach (var b in rec.ExtraBarcodes)

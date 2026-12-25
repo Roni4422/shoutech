@@ -331,15 +331,22 @@ public class AccountingTieOutTests
         {
             docNo++;
             var id = Guid.NewGuid();
+            // Draft first, lines, then post: the journal trigger
+            // refuses a directly-inserted posted entry, and posting
+            // requires the fiscal period matching the entry date.
             Exec($"""
                 INSERT INTO journal_entries
                     (journal_entry_id, company_id, entry_date, description,
                      status, document_number, source_doc_type,
                      source_doc_no, currency_code, exchange_rate,
-                     created_by, posted_by)
+                     created_by, posted_by, fiscal_period_id)
                 VALUES ('{id:D}', '{companyId:D}', '{date}', 'Seed {kind}',
-                        {status}, 'JRN-{docNo}', '{kind}', '{kind}-{docNo}',
-                        'SAR', 1, 'tie', 'tie');
+                        0, 'JRN-{docNo}', '{kind}', '{kind}-{docNo}',
+                        'SAR', 1, 'tie', 'tie',
+                        (SELECT fp.fiscal_period_id FROM fiscal_periods fp
+                         WHERE fp.company_id = '{companyId:D}'
+                           AND '{date}' BETWEEN fp.start_date AND fp.end_date
+                         ORDER BY fp.start_date LIMIT 1));
                 """);
             var n = 0;
             foreach (var (code, debit, credit, center) in lines)
@@ -358,6 +365,11 @@ public class AccountingTieOutTests
                             {centerSql});
                     """);
             }
+            if (status != 0)
+                Exec($"""
+                    UPDATE journal_entries SET status = {status}
+                    WHERE journal_entry_id = '{id:D}';
+                    """);
             return id;
         }
 

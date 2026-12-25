@@ -1222,7 +1222,14 @@ public sealed partial class JournalRepository : IJournalRepository
             // windows (JV/RCV/PAY) only. A voucher created by
             // another window is reversed only there; document
             // cancellations use GlPosting.ReverseInTransaction
-            // directly inside their own transaction.
+            // directly inside their own transaction. Exempt are the
+            // source types whose reversal semantics live in the
+            // shared core itself: ADV_REFUND (reversing the refund
+            // journal flips the refund row and restores the advance
+            // balance — the designed path), and PCL / INS / CHQ-*,
+            // which the core refuses with their domain errors
+            // (POS-1003 / ACC-5037) that must not be masked by the
+            // generic origin refusal.
             await using (var origin = CreateCommand(connection, transaction,
                 "SELECT source_doc_type FROM journal_entries WHERE journal_entry_id = @id"))
             {
@@ -1231,7 +1238,8 @@ public sealed partial class JournalRepository : IJournalRepository
                     await origin.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false),
                     CultureInfo.InvariantCulture);
                 if (!string.IsNullOrWhiteSpace(originType) &&
-                    originType is not ("JV" or "RCV" or "PAY"))
+                    originType is not ("JV" or "RCV" or "PAY" or "ADV_REFUND" or "PCL" or "INS")
+                    && !originType.StartsWith("CHQ-", StringComparison.Ordinal))
                     throw new AppError(ErrorCodes.JournalEntryNotEditable,
                         $"This voucher was created by another window ({originType}); reverse it there.");
             }

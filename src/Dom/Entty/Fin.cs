@@ -640,8 +640,14 @@ public static class AssetDepreciation
     {
         if (to <= from)
             return 0;
-        var months = (to.Year - from.Year) * 12 + (to.Month - from.Month);
-        if (to.Day < from.Day)
+        // Inclusive end: 31 December completes the twelfth month of
+        // an asset bought 1 January (the calendar schedule reads
+        // accumulated at 31 December), and the day before a monthly
+        // anniversary completes that month. Counting to+1 day makes
+        // both true while anniversaries themselves stay exact.
+        var end = to.AddDays(1);
+        var months = (end.Year - from.Year) * 12 + (end.Month - from.Month);
+        if (end.Day < from.Day)
             months--;
         return Math.Max(0, months);
     }

@@ -1592,8 +1592,8 @@ public static class RptQuery
                    OR LOWER(COALESCE(j.source_doc_no, '')) LIKE '%' || LOWER($docNo) || '%'
                    OR LOWER(COALESCE(j.reference_number, '')) LIKE '%' || LOWER($docNo) || '%')
               AND ($createdBy = '' OR LOWER(COALESCE(j.created_by, '')) LIKE '%' || LOWER($createdBy) || '%')
-              AND ($amtFrom < 0 OR COALESCE(l.base_debit, l.debit) + COALESCE(l.base_credit, l.credit) >= $amtFrom)
-              AND ($amtTo < 0 OR COALESCE(l.base_debit, l.debit) + COALESCE(l.base_credit, l.credit) <= $amtTo)
+              AND (CAST($amtFrom AS NUMERIC) < 0 OR COALESCE(l.base_debit, l.debit) + COALESCE(l.base_credit, l.credit) >= CAST($amtFrom AS NUMERIC))
+              AND (CAST($amtTo AS NUMERIC) < 0 OR COALESCE(l.base_debit, l.debit) + COALESCE(l.base_credit, l.credit) <= CAST($amtTo AS NUMERIC))
               AND ($zeroLines = 1 OR COALESCE(l.base_debit, l.debit) + COALESCE(l.base_credit, l.credit) <> 0)
               {{sidePredicate}}
               AND (
@@ -1827,8 +1827,8 @@ public static class RptQuery
                    OR LOWER(COALESCE(j.source_doc_no, '')) LIKE '%' || LOWER($docNo) || '%'
                    OR LOWER(COALESCE(j.reference_number, '')) LIKE '%' || LOWER($docNo) || '%')
               AND ($createdBy = '' OR LOWER(COALESCE(j.created_by, '')) LIKE '%' || LOWER($createdBy) || '%')
-              AND ($amtFrom < 0 OR COALESCE(l.base_debit, l.debit) + COALESCE(l.base_credit, l.credit) >= $amtFrom)
-              AND ($amtTo < 0 OR COALESCE(l.base_debit, l.debit) + COALESCE(l.base_credit, l.credit) <= $amtTo)
+              AND (CAST($amtFrom AS NUMERIC) < 0 OR COALESCE(l.base_debit, l.debit) + COALESCE(l.base_credit, l.credit) >= CAST($amtFrom AS NUMERIC))
+              AND (CAST($amtTo AS NUMERIC) < 0 OR COALESCE(l.base_debit, l.debit) + COALESCE(l.base_credit, l.credit) <= CAST($amtTo AS NUMERIC))
               AND ($zeroLines = 1 OR COALESCE(l.base_debit, l.debit) + COALESCE(l.base_credit, l.credit) <> 0)
               AND ($unbalanced = 0
                    OR ABS(COALESCE(et.entry_debit, 0) - COALESCE(et.entry_credit, 0)) > 0.0001)
@@ -5579,33 +5579,6 @@ public static class RptQuery
             GROUP BY a.account_code, a.name_ar, COALESCE(NULLIF(l.cost_center, ''), '-')
             ORDER BY CostCenter, AccountCode;
             """);
-        return await QueryAsync(sql, ct, ("$company", Company), ("$from", FmtDate(from)), ("$to", FmtDate(to)));
-    }
-
-    public static async Task<IReadOnlyList<IReadOnlyDictionary<string, object?>>> AverageCurrencyRateAsync(
-        DateTime from, DateTime to, CancellationToken ct)
-    {
-        DocSchema.Ensure();
-        const string sql = """
-            SELECT COALESCE(j.currency_code, 'SAR') AS Currency,
-                   substr(CAST(j.entry_date AS TEXT), 1, 7) AS Month,
-                   COUNT(*) AS Entries,
-                   COALESCE(MIN(j.exchange_rate), 0) AS MinRate,
-                   COALESCE(MAX(j.exchange_rate), 0) AS MaxRate,
-                   COALESCE(AVG(j.exchange_rate), 0) AS AvgRate,
-                   CASE WHEN SUM(t.TotalDebit) = 0 THEN COALESCE(AVG(j.exchange_rate), 0)
-                        ELSE SUM(j.exchange_rate * t.TotalDebit) / SUM(t.TotalDebit) END AS WeightedRate
-            FROM journal_entries j
-            INNER JOIN companies co ON co.company_id = j.company_id
-            LEFT JOIN (
-                SELECT journal_entry_id, SUM(COALESCE(base_debit, debit)) AS TotalDebit
-                FROM journal_entry_lines GROUP BY journal_entry_id
-            ) t ON t.journal_entry_id = j.journal_entry_id
-            WHERE co.company_code = $company AND j.status IN (1, 2)
-              AND j.entry_date >= $from AND j.entry_date <= $to
-            GROUP BY COALESCE(j.currency_code, 'SAR'), substr(CAST(j.entry_date AS TEXT), 1, 7)
-            ORDER BY Currency, Month;
-            """;
         return await QueryAsync(sql, ct, ("$company", Company), ("$from", FmtDate(from)), ("$to", FmtDate(to)));
     }
 

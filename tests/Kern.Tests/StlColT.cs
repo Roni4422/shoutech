@@ -87,8 +87,12 @@ public sealed class StlColT
                      })
                 Assert.Contains(column, segment + bundle[
                     bundle.IndexOf("193_purchase_return", StringComparison.Ordinal)..]);
-            Assert.True(File.Exists(Path.Combine(FindRepoRoot(), "dba", "mig",
-                "source", $"193_purchase_return_condition_reason.{provider}.sql")));
+            // dba/mig/source duplicates were removed 2026-12-25;
+            // the shipped bundle segment is the canonical SQL.
+            var migration = ShouTech.Infrastructure.MigrationBundleReader.Load(
+                    Path.Combine(FindRepoRoot(), "dba", "mig", provider))
+                .Single(m => m.Id == "193_purchase_return_condition_reason.sql").Sql;
+            Assert.Contains("return_condition", migration);
         }
         var manifest = Read("dba", "mig", "checksums.json");
         Assert.Contains("193_purchase_return_condition_reason.sql", manifest);

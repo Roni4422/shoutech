@@ -170,7 +170,9 @@ public class DefinitionServiceTests
             Assert.DoesNotContain(await service.ListAsync(DefSets.VoucherTypes, Company),
                 t => (t.Values["code"] as string) == "XYZ");
 
-            // Recreate, post a movement under its series, and both
+            // Recreate, record a movement under its series (draft:
+            // the journal trigger refuses direct posted inserts, and
+            // a movement in any status blocks delete/rename), and both
             // delete and code rename are refused.
             customId = await service.SaveAsync(DefSets.VoucherTypes, Company, null,
                 Values(("code", "XYZ"), ("name_en", "Custom voucher")), "tester");
@@ -181,7 +183,7 @@ public class DefinitionServiceTests
                 insert.CommandText = """
                     INSERT INTO journal_entries
                         (journal_entry_id, company_id, entry_date, description, status, created_by, document_number)
-                    SELECT $id, company_id, '2026-01-15', 'custom voucher movement', 1, 'tester', 'XYZ-1'
+                    SELECT $id, company_id, '2026-01-15', 'custom voucher movement', 0, 'tester', 'XYZ-1'
                     FROM companies WHERE company_code = $company;
                     """;
                 insert.Parameters.AddWithValue("$id", Guid.NewGuid().ToString("D"));
@@ -401,12 +403,13 @@ public class DefinitionServiceTests
             // The public API receives the company code; the repository maps
             // the legacy UOM foreign key to the canonical company_id.
             var id = await service.SaveAsync(DefSets.UnitsOfMeasure, Company, null,
-                Values(("uom_code", "PCS")), "tester");
+                Values(("uom_code", "PCS"), ("name_en", "Piece")), "tester");
             Assert.False(string.IsNullOrWhiteSpace(id));
             var rows = await service.ListAsync(DefSets.UnitsOfMeasure, Company);
             Assert.Contains(rows, r => Convert.ToString(r.Values["uom_code"]) == "PCS");
             await Assert.ThrowsAsync<InvalidOperationException>(() => service.SaveAsync(
-                DefSets.UnitsOfMeasure, Company, null, Values(("uom_code", "PCS")), "tester"));
+                DefSets.UnitsOfMeasure, Company, null,
+                Values(("uom_code", "PCS"), ("name_en", "Piece")), "tester"));
         }
         finally
         {

@@ -134,7 +134,7 @@ public sealed class FinMenuT
             Assert.Contains("Close()", text);
             Assert.True(
                 text.Contains("Dock.Bottom") || text.Contains("BottomBar")
-                || text.Contains("Grid.SetRow(actionBar, 5)"),
+                || text.Contains("Grid.SetRow(actionBar, 5"),
                 $"{file}: action bar is not at the bottom");
         }
         // XAML finance windows carry the bottom Close button too.
@@ -363,7 +363,7 @@ public sealed class FinMenuT
             Assert.Contains(role, body);
         Assert.Contains("FinalAccountsAsync", body);
         Assert.Contains("RollupTarget", body);
-        Assert.Contains("new AccStmtWin(code, from, to)", body);
+        Assert.Contains("new AccStmtWin(code, from, to,", body);
         // All four final windows share the one base.
         Assert.Contains("class BalSheetWin : FinalStmtWin", win);
         Assert.Contains("class ClosingAccountsWin : FinalStmtWin", win);

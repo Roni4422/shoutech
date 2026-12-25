@@ -547,8 +547,21 @@ public class GlPostingTests
         var error = await Assert.ThrowsAsync<AppError>(() => store.PostDocumentAsync(request, Actor));
         Assert.Equal(ErrorCodes.DocumentAlreadyPostedToGl, error.Code);
 
-        // Reversal through the existing Reverse path mirrors symmetrically.
-        var reversalId = await store.ReverseAsync(first.JournalEntryId, Actor);
+        // Origin rule (Man 2026-12-25): the voucher-window Reverse
+        // path refuses a SAL voucher; it reverses only in its origin
+        // window / document cancellation, i.e. the shared core.
+        var origin = await Assert.ThrowsAsync<AppError>(
+            () => store.ReverseAsync(first.JournalEntryId, Actor));
+        Assert.Equal(ErrorCodes.JournalEntryNotEditable, origin.Code);
+        Guid reversalId;
+        await using (var connection = new SqliteConnection(db.ConnectionString))
+        {
+            await connection.OpenAsync();
+            await using var transaction = await connection.BeginTransactionAsync();
+            reversalId = GlPosting.ReverseInTransaction(
+                connection, transaction, "SQLite", first.JournalEntryId, Actor);
+            await transaction.CommitAsync();
+        }
         Assert.NotEqual(Guid.Empty, reversalId);
         var reversal = await store.FindByDocumentNumberAsync(
             db.CompanyId, "JRN-2", new DateOnly(2026, 3, 10));

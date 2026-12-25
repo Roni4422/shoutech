@@ -937,6 +937,8 @@
       "Value": "Değer",
       "MoveType": "Hareket tipi",
       "Note": "Not",
+      "Dataset": "Veri kümesi",
+      "Rows": "Satırlar",
       "QtyIn": "Giriş",
       "QtyOut": "Çıkış",
       "PartyCode": "Kod",

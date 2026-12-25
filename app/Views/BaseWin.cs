@@ -2869,8 +2869,7 @@ public abstract class BaseWin : Window
             DependencyObject? current = grid;
             while (current != null && current is not Window)
             {
-                var parent = VisualTreeHelper.GetParent(current) ??
-                             LogicalTreeHelper.GetParent(current);
+                var parent = WpfTree.ParentOf(current);
                 if (parent == null)
                     break;
                 if (current is FrameworkElement element &&

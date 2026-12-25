@@ -703,9 +703,9 @@ public partial class DatWin : BaseWin, IWindowMode
     {
         var columns = new[]
         {
-            new RptCol { Key = "Dataset", HeaderTextKey = "Dataset", Type = RptColType.Text, Width = 220 },
-            new RptCol { Key = "Rows", HeaderTextKey = "Rows", Type = RptColType.WholeNumber, Width = 120 },
-            new RptCol { Key = "Note", HeaderTextKey = "Note", Type = RptColType.Text, Width = 320 }
+            new RptCol { Key = "Dataset", HeaderTextKey = "Reports.Col.Dataset", Type = RptColType.Text, Width = 220 },
+            new RptCol { Key = "Rows", HeaderTextKey = "Reports.Col.Rows", Type = RptColType.WholeNumber, Width = 120 },
+            new RptCol { Key = "Note", HeaderTextKey = "Reports.Col.Note", Type = RptColType.Text, Width = 320 }
         };
         var row = new Dictionary<string, object?>
         {

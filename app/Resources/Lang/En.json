@@ -1596,6 +1596,8 @@
       "Value": "Value",
       "MoveType": "Move Type",
       "Note": "Note",
+      "Dataset": "Dataset",
+      "Rows": "Rows",
       "QtyIn": "Qty In",
       "QtyOut": "Qty Out",
       "PartyCode": "Code",

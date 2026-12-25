@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Text.Json;
 using ShouTech.App.Services;
 using ShouTech.App.Views;
@@ -121,14 +122,14 @@ public sealed class InvoiceUnitOptionsTests
         var root = Root();
         foreach (var provider in new[] { "sqlite", "postgresql" })
         {
-            var sql = File.ReadAllText(Path.Combine(root, "dba", "mig",
-                "source", $"202_unit_default_use.{provider}.sql"));
+            // dba/mig/source duplicates were removed 2026-12-25;
+            // the shipped bundle segment is the canonical SQL.
+            var sql = ShouTech.Infrastructure.MigrationBundleReader.Load(
+                    Path.Combine(root, "dba", "mig", provider))
+                .Single(m => m.Id == "202_unit_default_use.sql").Sql;
             for (var n = 1; n <= 5; n++)
                 Assert.Contains($"unit{n}_default_use", sql);
             Assert.Contains("'Sale', 'Purchase', 'Both'", sql);
-            var bundle = File.ReadAllText(Path.Combine(root, "dba",
-                "mig", provider, "card.sql"));
-            Assert.Contains("202_unit_default_use.sql", bundle);
         }
         var xaml = File.ReadAllText(Path.Combine(root, "app",
             "Views", "MatCard.xaml"));

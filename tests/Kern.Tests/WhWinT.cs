@@ -673,7 +673,9 @@ public sealed class WhWinT
     {
         // Owner 2026-12-18: items in the whole project, not
         // materials; class for صنف. Legacy import aliases and
-        // "materialize" are the only justified residuals.
+        // "materialize", and the manufacturing accounting term
+        // "raw materials" (not the item entity) are the only
+        // justified residuals.
         foreach (var text in new[]
                  {
                      Read("app", "SvcApp", "DtExS.cs"),
@@ -681,6 +683,7 @@ public sealed class WhWinT
                  })
         {
             var cleaned = text
+                .Replace("raw materials", string.Empty, StringComparison.OrdinalIgnoreCase)
                 .Replace("materialize", string.Empty, StringComparison.OrdinalIgnoreCase)
                 .Replace("materialized", string.Empty, StringComparison.OrdinalIgnoreCase)
                 .Replace("materialid", string.Empty, StringComparison.OrdinalIgnoreCase)

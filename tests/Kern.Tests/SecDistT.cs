@@ -42,7 +42,8 @@ public sealed class SecDistTests
 
     private static string ReadRepo(params string[] parts) =>
         File.ReadAllText(Path.Combine(
-            new[] { RepoRoot() }.Concat(parts).ToArray()));
+            new[] { RepoRoot() }.Concat(parts).ToArray()))
+            .Replace("\r\n", "\n");
 
     [Fact]
     public void BundledPostgres_PinnedVersionAndHash_RefusesMismatch()
@@ -161,7 +162,7 @@ public sealed class SecDistTests
         var doc = ReadRepo("docs", "SECURITY_SALE_CHECKLIST.md");
         foreach (var item in new[]
         {
-            "Authenticode", "obfuscator", "license/backup server",
+            "Authenticode", "obfuscator", "licence/backup server",
             "penetration test", "EULA", "PostgreSQL 17.12",
             "Windows proof", "SmartScreen"
         })
