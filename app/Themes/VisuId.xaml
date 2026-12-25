@@ -260,17 +260,19 @@
          ========================================================= -->
 
     <!-- Double values -->
-    <System:Double x:Key="ControlHeight">22</System:Double>
-    <System:Double x:Key="SmallControlHeight">24</System:Double>
-    <System:Double x:Key="LargeControlHeight">22</System:Double>
-    <!-- Owner direction 2026-12-03: all single-line input fields use
-         one consistent 22px height in every window, including startup
-         dialogs and inline table editors. Buttons keep ControlHeight. -->
-    <!-- Arabic glyphs need vertical room (owner 2026-12-18):
-         25px fields, never clipped, still compact. -->
-    <System:Double x:Key="FieldHeight">22</System:Double>
-    <System:Double x:Key="StartupFieldHeight">22</System:Double>
-    <System:Double x:Key="StartupMultilineFieldHeight">64</System:Double>
+    <System:Double x:Key="ControlHeight">25</System:Double>
+    <System:Double x:Key="SmallControlHeight">28</System:Double>
+    <System:Double x:Key="LargeControlHeight">25</System:Double>
+    <!-- Owner direction 2026-12-25: fields did not contain their
+         text vertically at 24/22 with empty space below the rows.
+         Single-line fields are 28px in Arabic, 25px in other
+         languages, in every window including startup dialogs;
+         ShellContext stamps the language value per window, these
+         defaults are the non-Arabic base. Vertical padding stays
+         zero so the whole height is text room. -->
+    <System:Double x:Key="FieldHeight">25</System:Double>
+    <System:Double x:Key="StartupFieldHeight">25</System:Double>
+    <System:Double x:Key="StartupMultilineFieldHeight">68</System:Double>
     <System:Double x:Key="StartupFormWidth">376</System:Double>
     <System:Double x:Key="StartupListItemHeight">34</System:Double>
     <System:Double x:Key="StartupCompanyWindowWidth">460</System:Double>
@@ -294,18 +296,18 @@
     <CornerRadius x:Key="Win11WindowCornerRadius">8</CornerRadius>
 
     <!-- Shared control metrics. Keep control sizing here, not duplicated in App.xaml.
-         Buttons and fields fit their text only (owner 2026-12-23):
-         Arabic 24, non-Arabic 22, set per window in ShellContext through the field styles below. The AppTextInputHeight and
+         Buttons and fields fit their text only (owner 2026-12-25):
+         Arabic 28, non-Arabic 25, set per window in ShellContext through the field styles below. The AppTextInputHeight and
          AppComboBoxHeight aliases stay pinned to FieldHeight so the
          App.xaml field styles resolve to the same compact height. -->
-    <System:Double x:Key="PrimaryButtonHeight">22</System:Double>
+    <System:Double x:Key="PrimaryButtonHeight">25</System:Double>
     <System:Double x:Key="PrimaryButtonMinWidth">0</System:Double>
-    <System:Double x:Key="SecondaryButtonHeight">22</System:Double>
+    <System:Double x:Key="SecondaryButtonHeight">25</System:Double>
     <System:Double x:Key="SecondaryButtonMinWidth">0</System:Double>
     <System:Double x:Key="ButtonMinWidth">0</System:Double>
-    <System:Double x:Key="IconButtonSize">22</System:Double>
-    <System:Double x:Key="AppTextInputHeight">22</System:Double>
-    <System:Double x:Key="AppComboBoxHeight">22</System:Double>
+    <System:Double x:Key="IconButtonSize">25</System:Double>
+    <System:Double x:Key="AppTextInputHeight">25</System:Double>
+    <System:Double x:Key="AppComboBoxHeight">25</System:Double>
 
     <!-- FORM PROPORTIONS (Phenix layout rule): every form is ONE shared column
          grid — a fixed label column beside each field column, field columns
@@ -326,7 +328,7 @@
     <System:Double x:Key="FieldWidthMedium">128</System:Double>
     <System:Double x:Key="FieldWidthLong">176</System:Double>
     <System:Double x:Key="FieldWidthWide">288</System:Double>
-    <System:Double x:Key="MultilineFieldHeight">36</System:Double>
+    <System:Double x:Key="MultilineFieldHeight">42</System:Double>
     <Thickness x:Key="MarginFormLabel">0,0,0,2</Thickness>
     <Thickness x:Key="MarginFormField">0,0,0,2</Thickness>
     <System:Double x:Key="IconButtonFontSize">14</System:Double>
@@ -1184,6 +1186,10 @@
             Property="VerticalContentAlignment"
             Value="Center"/>
 
+        <Setter
+            Property="MinHeight"
+            Value="{DynamicResource FieldHeight}"/>
+
         <!-- The label fills its fixed column so every label in the
              column shares the same start edge; without Stretch the
              content alignment has no column edge to align to. -->
@@ -1221,6 +1227,10 @@
         <Setter
             Property="VerticalAlignment"
             Value="Center"/>
+
+        <Setter
+            Property="MinHeight"
+            Value="{DynamicResource FieldHeight}"/>
 
         <!-- The label fills its fixed column so every label in the
              column shares the same start edge; TextAlignment alone
@@ -1425,7 +1435,7 @@
         TargetType="{x:Type TextBox}">
 
         <Setter
-            Property="Height"
+            Property="MinHeight"
             Value="{DynamicResource FieldHeight}"/>
 
         <Setter
@@ -1556,7 +1566,7 @@
         TargetType="{x:Type PasswordBox}">
 
         <Setter
-            Property="Height"
+            Property="MinHeight"
             Value="{DynamicResource FieldHeight}"/>
 
         <Setter
@@ -1762,7 +1772,7 @@
         TargetType="{x:Type ComboBox}">
 
         <Setter
-            Property="Height"
+            Property="MinHeight"
             Value="{DynamicResource FieldHeight}"/>
 
         <Setter
@@ -2916,7 +2926,7 @@
     <!-- DATEPICKER (keyed): field chrome matches TextBox; the
          calendar flyout uses the Win11 calendar family above. -->
     <Style x:Key="Win11DatePickerStyle" TargetType="{x:Type DatePicker}">
-        <Setter Property="Height" Value="{DynamicResource FieldHeight}"/>
+        <Setter Property="MinHeight" Value="{DynamicResource FieldHeight}"/>
         <Setter Property="Background" Value="{DynamicResource FieldBackgroundBrush}"/>
         <Setter Property="BorderBrush" Value="{DynamicResource FieldBorderBrush}"/>
         <Setter Property="BorderThickness" Value="1"/>
@@ -2924,6 +2934,7 @@
         <Setter Property="FontFamily" Value="{DynamicResource ApplicationFontFamily}"/>
         <Setter Property="FontSize" Value="{DynamicResource FieldFontSize}"/>
         <Setter Property="Padding" Value="2,0,2,0"/>
+        <Setter Property="VerticalContentAlignment" Value="Center"/>
         <Setter Property="HorizontalContentAlignment" Value="{DynamicResource FieldContentAlignment}"/>
         <Setter Property="CalendarStyle" Value="{StaticResource Win11CalendarStyle}"/>
         <Setter Property="Validation.ErrorTemplate" Value="{StaticResource VisuValidationErrorTemplate}"/>
@@ -4408,7 +4419,7 @@
     <!-- DATEPICKER (implicit): full Win11 field + calendar
          template from the keyed style above. -->
     <Style TargetType="{x:Type DatePicker}" BasedOn="{StaticResource Win11DatePickerStyle}">
-        <Setter Property="Height" Value="{DynamicResource FieldHeight}"/>
+        <Setter Property="MinHeight" Value="{DynamicResource FieldHeight}"/>
         <Setter Property="Foreground" Value="{DynamicResource TextBrush}"/>
         <Setter Property="FontFamily" Value="{DynamicResource ApplicationFontFamily}"/>
         <Setter Property="FontSize" Value="{DynamicResource FieldFontSize}"/>

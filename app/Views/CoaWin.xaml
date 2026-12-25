@@ -257,7 +257,7 @@
                         loc:LocProps.Key="CoaWin.ExportMenu" loc:LocProps.ToolTipKey="CoaWin.ExportToolTip"/>
                 <Button Content="Import ▾" Click="ImportMenu_Click" MinWidth="{StaticResource ButtonMinWidth}" Margin="6,0,0,0"
                         loc:LocProps.Key="CoaWin.ImportMenu" loc:LocProps.ToolTipKey="CoaWin.ImportToolTip"/>
-                <Button Content="↻" Click="Refresh_Click" Width="{StaticResource ControlHeight}" MinWidth="{StaticResource ControlHeight}" Margin="6,0,0,0"
+                <Button Content="↻" Click="Refresh_Click" Width="{DynamicResource ControlHeight}" MinWidth="{DynamicResource ControlHeight}" Margin="6,0,0,0"
                         Padding="8,5" FontSize="{DynamicResource FontSize17}" loc:LocProps.ToolTipKey="CoaWin.RefreshToolTip"/>
             </StackPanel>
         </Grid>

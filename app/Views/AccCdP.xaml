@@ -95,7 +95,7 @@
                     <DatePicker x:Name="DtReconcile" Grid.Row="9" Grid.Column="1" Margin="{StaticResource MarginFormField}"/>
 
                     <TextBlock Style="{StaticResource VisuTextBlockLabelStyle}" Grid.Row="10" Grid.Column="0" Text="Description" loc:LocProps.Key="AccCard.Description" FontWeight="SemiBold" VerticalAlignment="Top" Margin="0,2,0,2"/>
-                    <TextBox x:Name="TxtDescription" Grid.Row="10" Grid.Column="1" Grid.ColumnSpan="3" Height="{StaticResource MultilineFieldHeight}" Margin="{StaticResource MarginFormField}" AcceptsReturn="True" TextWrapping="Wrap"/>
+                    <TextBox x:Name="TxtDescription" Grid.Row="10" Grid.Column="1" Grid.ColumnSpan="3" Height="{DynamicResource MultilineFieldHeight}" Margin="{StaticResource MarginFormField}" AcceptsReturn="True" TextWrapping="Wrap"/>
 
                     <Grid Grid.Row="11" Grid.Column="0" Grid.ColumnSpan="4" Margin="0,3,0,0">
                         <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>

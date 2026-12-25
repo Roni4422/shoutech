@@ -38,7 +38,7 @@
                TargetType="TextBox"
                BasedOn="{StaticResource AppTextBoxStyle}">
 
-            <Setter Property="Height" Value="{StaticResource FieldHeight}"/>
+            <Setter Property="MinHeight" Value="{DynamicResource FieldHeight}"/>
             <Setter Property="Padding" Value="8,0"/>
             <Setter Property="FontSize" Value="{DynamicResource FieldFontSize}"/>
             <Setter Property="VerticalContentAlignment" Value="Center"/>
@@ -70,7 +70,7 @@
                TargetType="ComboBox"
                BasedOn="{StaticResource AppComboBoxStyle}">
 
-            <Setter Property="Height" Value="{StaticResource FieldHeight}"/>
+            <Setter Property="MinHeight" Value="{DynamicResource FieldHeight}"/>
             <Setter Property="FontSize" Value="{DynamicResource FieldFontSize}"/>
 
             <Setter Property="Margin" Value="0,2,0,2"/>
@@ -454,8 +454,8 @@
 
                         <Button Grid.Column="1"
                                 Content="🔎"
-                                Width="{StaticResource FieldHeight}"
-                                Height="{StaticResource FieldHeight}"
+                                Width="{DynamicResource FieldHeight}"
+                                Height="{DynamicResource FieldHeight}"
                                 Click="Goto_Click"
                                 Margin="4,0,0,0"
                                 Background="{DynamicResource FieldBackgroundBrush}"
@@ -496,8 +496,8 @@
 
                         <Button Grid.Column="1"
                                 Content="..."
-                                Width="{StaticResource FieldHeight}"
-                                Height="{StaticResource FieldHeight}"
+                                Width="{DynamicResource FieldHeight}"
+                                Height="{DynamicResource FieldHeight}"
                                 Click="BrowseImage_Click"
                                 Margin="4,0,0,0"
                                 Background="{DynamicResource FieldBackgroundBrush}"
@@ -654,8 +654,8 @@
                             <Button x:Name="BtnNavFirst"
                                     Tag="Common.First"
                                     Content="|◀"
-                                    Width="{StaticResource ControlHeight}"
-                                    Height="{StaticResource ControlHeight}"
+                                    Width="{DynamicResource ControlHeight}"
+                                    Height="{DynamicResource ControlHeight}"
                                     Margin="1"
                                     Click="NavFirst_Click"
                                     Cursor="Hand"
@@ -665,8 +665,8 @@
                             <Button x:Name="BtnNavPrevTen"
                                     Tag="RecordNavigation.PreviousTen"
                                     Content="◀◀"
-                                    Width="{StaticResource ControlHeight}"
-                                    Height="{StaticResource ControlHeight}"
+                                    Width="{DynamicResource ControlHeight}"
+                                    Height="{DynamicResource ControlHeight}"
                                     Margin="1"
                                     Click="NavPrevTen_Click"
                                     Cursor="Hand"
@@ -676,8 +676,8 @@
                             <Button x:Name="BtnNavPrev"
                                     Tag="RecordNavigation.PreviousOne"
                                     Content="◀"
-                                    Width="{StaticResource ControlHeight}"
-                                    Height="{StaticResource ControlHeight}"
+                                    Width="{DynamicResource ControlHeight}"
+                                    Height="{DynamicResource ControlHeight}"
                                     Margin="1"
                                     Click="NavPrev_Click"
                                     Cursor="Hand"
@@ -691,7 +691,7 @@
 
                             <TextBox x:Name="TxtItemNo"
                                      Width="72"
-                                     Height="{StaticResource ControlHeight}"
+                                     Height="{DynamicResource ControlHeight}"
                                      Margin="4,0"
                                      Style="{StaticResource CodeBox}"
                                      TextAlignment="Center"
@@ -701,8 +701,8 @@
                             <Button x:Name="BtnNavNext"
                                     Tag="RecordNavigation.NextOne"
                                     Content="▶"
-                                    Width="{StaticResource ControlHeight}"
-                                    Height="{StaticResource ControlHeight}"
+                                    Width="{DynamicResource ControlHeight}"
+                                    Height="{DynamicResource ControlHeight}"
                                     Margin="1"
                                     Click="NavNext_Click"
                                     Cursor="Hand"
@@ -712,8 +712,8 @@
                             <Button x:Name="BtnNavNextTen"
                                     Tag="RecordNavigation.NextTen"
                                     Content="▶▶"
-                                    Width="{StaticResource ControlHeight}"
-                                    Height="{StaticResource ControlHeight}"
+                                    Width="{DynamicResource ControlHeight}"
+                                    Height="{DynamicResource ControlHeight}"
                                     Margin="1"
                                     Click="NavNextTen_Click"
                                     Cursor="Hand"
@@ -723,8 +723,8 @@
                             <Button x:Name="BtnNavLast"
                                     Tag="Common.Last"
                                     Content="▶|"
-                                    Width="{StaticResource ControlHeight}"
-                                    Height="{StaticResource ControlHeight}"
+                                    Width="{DynamicResource ControlHeight}"
+                                    Height="{DynamicResource ControlHeight}"
                                     Margin="1"
                                     Click="NavLast_Click"
                                     Cursor="Hand"
@@ -1125,7 +1125,7 @@
                                      AcceptsReturn="True"
                                      TextWrapping="Wrap"
                                      VerticalScrollBarVisibility="Auto"
-                                     Height="{StaticResource MultilineFieldHeight}"
+                                     Height="{DynamicResource MultilineFieldHeight}"
                                      Margin="0,2,0,2"
                                      Background="{DynamicResource FieldBackgroundBrush}"
                                      BorderBrush="{DynamicResource FieldBorder}"
@@ -1335,8 +1335,8 @@
                                                 Click="TableProps_Click"/>
                                         <Button x:Name="BtnUnitAdd"
                                                 Content="+"
-                                                Width="{StaticResource ControlHeight}"
-                                                Height="{StaticResource ControlHeight}"
+                                                Width="{DynamicResource ControlHeight}"
+                                                Height="{DynamicResource ControlHeight}"
                                                 Margin="0,0,4,0"
                                                 Style="{StaticResource IconButtonStyle}"
                                                 ToolTip="Add unit row"
@@ -1344,8 +1344,8 @@
                                                 Click="AddUnit_Click"/>
                                         <Button x:Name="BtnUnitRemove"
                                                 Content="−"
-                                                Width="{StaticResource ControlHeight}"
-                                                Height="{StaticResource ControlHeight}"
+                                                Width="{DynamicResource ControlHeight}"
+                                                Height="{DynamicResource ControlHeight}"
                                                 Style="{StaticResource IconButtonStyle}"
                                                 ToolTip="Remove selected unit row"
                                                 loc:LocProps.ToolTipKey="Buttons.Delete"

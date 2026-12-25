@@ -63,7 +63,7 @@ public sealed class BtnFitT
     [Fact]
     public void UiScaleNeverStampsFieldHeightAndTaxSvcHasNoDroppedItemColumns()
     {
-        // Arabic FieldHeight=24 token was defeated by UiScale local
+        // Arabic FieldHeight token was defeated by UiScale local
         // Height=22; TaxSvc.MatchItem queried dropped items columns
         // (name_en/name_print_*) and silently never matched typed
         // item names (acceptance audit 2026-12-18).
@@ -126,19 +126,45 @@ public sealed class BtnFitT
     {
         var shell = Read("app", "SvcApp", "ShellContext.cs");
         Assert.Contains(
-            "window.Resources[\"AppTextInputHeight\"] = arabic ? 24d : 22d;", shell);
+            "window.Resources[\"AppTextInputHeight\"] = arabic ? 28d : 25d;", shell);
         Assert.Contains(
-            "window.Resources[\"AppComboBoxHeight\"] = arabic ? 24d : 22d;", shell);
+            "window.Resources[\"AppComboBoxHeight\"] = arabic ? 28d : 25d;", shell);
         Assert.Contains(
-            "window.Resources[\"FieldHeight\"] = arabic ? 24d : 22d;", shell);
+            "window.Resources[\"FieldHeight\"] = arabic ? 28d : 25d;", shell);
         Assert.Contains(
-            "window.Resources[\"TableRowHeight\"] = arabic ? 22d : 20d;", shell);
-        Assert.Equal(22, UiScaleMetrics.GridRowHeight(11, arabic: true));
+            "window.Resources[\"TableRowHeight\"] = arabic ? 24d : 20d;", shell);
+        Assert.Equal(24, UiScaleMetrics.GridRowHeight(11, arabic: true));
         Assert.Equal(20, UiScaleMetrics.GridRowHeight(11, arabic: false));
-        Assert.True(UiScaleMetrics.GridRowHeight(20, arabic: true) > 22);
+        Assert.True(UiScaleMetrics.GridRowHeight(20, arabic: true) > 24);
         var scale = Read("app", "SvcApp", "UiScaleSvc.cs");
         Assert.Contains("GridRowHeight(gridFont, arabic)", scale);
         Assert.Contains("GridRowHeight(parentGrid.FontSize, arabic)", scale);
+    }
+
+    [Fact]
+    public void FieldHeightIsDynamicMeasuredMinimumNotFixed()
+    {
+        // Owner 2026-12-25: height suits the text inside — measured
+        // from the real font/language, minimum only, never a fixed
+        // Height that clips Arabic glyphs; startup windows must not
+        // pin the static 22 token.
+        var scale = Read("app", "SvcApp", "UiScaleSvc.cs");
+        Assert.Contains("MeasuredTextHeight", scale);
+        Assert.Contains("FormattedText", scale);
+        Assert.Contains("ArabicSample", scale);
+        var shell = Read("app", "SvcApp", "ShellContext.cs");
+        Assert.Contains(
+            "window.Resources[\"StartupFieldHeight\"] = arabic ? 28d : 25d;", shell);
+        Assert.Contains("remeasureFields", shell);
+        foreach (var view in new[] { "ComWin.xaml", "LogWin.xaml", "Lang.xaml",
+                     "MatCard.xaml", "ClsWin.xaml", "StpWiz.xaml" })
+        {
+            var xaml = Read("app", "Views", view);
+            Assert.DoesNotContain("{StaticResource FieldHeight}", xaml);
+            Assert.DoesNotContain("{StaticResource StartupFieldHeight}", xaml);
+        }
+        var visu = Read("app", "SvcApp", "VisuId.cs");
+        Assert.DoesNotContain("new Thickness(10, 2, 10, 2)", visu);
     }
 
     private static string Read(params string[] parts)

@@ -992,7 +992,7 @@ public abstract class BaseWin : Window
 
     /// <summary>
     /// Applies the central input style for the control type, so every field
-    /// in every form carries the compact height (FieldHeight = 24) from
+    /// in every form carries the dynamic minimum height (FieldHeight token) from
     /// the theme instead of a local size.
     /// </summary>
     protected static void ApplyFieldStyle(UIElement control)
@@ -1463,8 +1463,8 @@ public abstract class BaseWin : Window
         button.Tag = key;
         button.Width = 22;
         button.MinWidth = 22;
-        button.Height = 22;
-        button.MinHeight = 22;
+        button.SetResourceReference(FrameworkElement.HeightProperty, "ControlHeight");
+        button.SetResourceReference(FrameworkElement.MinHeightProperty, "ControlHeight");
         button.Padding = new Thickness(0);
         button.Margin = new Thickness(1, 0, 1, 0);
         button.ToolTip = T(key);
@@ -1714,10 +1714,18 @@ public abstract class BaseWin : Window
                     !string.Equals(parentPanel.Tag as string, "SharedFormGrid", StringComparison.Ordinal) &&
                     parentPanel.Children.Count > 1;
                 element.Margin = isCompositeChild ? new Thickness(0) : new Thickness(0, 0, 0, 2);
-                element.ClearValue(FrameworkElement.MinHeightProperty);
                 element.ClearValue(FrameworkElement.MaxHeightProperty);
                 var multiline = element is TextBox textBox && textBox.AcceptsReturn;
-                element.SetResourceReference(FrameworkElement.HeightProperty,
+                // Dynamic height (owner 2026-12-25): the token is a
+                // minimum only; UiScaleSvc then measures the real
+                // font/language and content may grow past it. A
+                // fixed Height clipped Arabic text at 24/22.
+                if (multiline)
+                    element.SetResourceReference(FrameworkElement.HeightProperty,
+                        "MultilineFieldHeight");
+                else
+                    element.ClearValue(FrameworkElement.HeightProperty);
+                element.SetResourceReference(FrameworkElement.MinHeightProperty,
                     multiline ? "MultilineFieldHeight" : "FieldHeight");
                 var grandTotal = element.Style is not null &&
                     ReferenceEquals(element.Style, TryFindResource("VisuGrandTotalStyle"));

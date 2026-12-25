@@ -1,4 +1,5 @@
 using System;
+using System.Globalization;
 using System.Collections.Generic;
 using System.Linq;
 using System.Windows;
@@ -22,11 +23,16 @@ public static class UiScaleMetrics
     public static double GridRowHeight(double fontSize)
         => Math.Clamp(Math.Ceiling(ClampFont(fontSize) * 1.25 + 6.25), 18, 32);
 
-    /// <summary>Arabic grid rows/editors are 22 (owner 2026-12-18),
-    /// never the 20 the 11pt formula yields; a larger user font
-    /// still grows the row past 22.</summary>
+    /// <summary>Arabic grid rows/editors are 24 (owner 2026-12-25:
+    /// 22 clipped Arabic glyphs), never the 20 the 11pt formula
+    /// yields; a larger user font still grows the row past 24.</summary>
     public static double GridRowHeight(double fontSize, bool arabic)
-        => arabic ? Math.Max(22, GridRowHeight(fontSize)) : GridRowHeight(fontSize);
+        => arabic ? Math.Max(24, GridRowHeight(fontSize)) : GridRowHeight(fontSize);
+
+    /// <summary>Arabic table headers are 26, other languages 22, at
+    /// the 11pt base (owner 2026-12-25); larger fonts scale up.</summary>
+    public static double GridHeaderHeight(double fontSize, bool arabic)
+        => Math.Max(arabic ? 26 : 22, GridHeaderHeight(fontSize));
 
     public static double MultilineFieldHeight(double fontSize)
         => Math.Clamp(Math.Max(36, FieldHeight(fontSize) + 14), 36, 80);
@@ -34,21 +40,95 @@ public static class UiScaleMetrics
     public static double GridHeaderHeight(double fontSize)
         => Math.Clamp(Math.Ceiling(ClampFont(fontSize) * 1.35 + 7.15), 20, 35);
 
-    /// <summary>Owner central rule 2026-12-23: fields/buttons
-    /// very close vertically, height only fits the text — Arabic
-    /// 24, non-Arabic 22 at the 11pt base, scaling with a larger
-    /// user font. Never an enlarged fixed height.</summary>
-    public static double ButtonHeight(double fontSize, bool arabic = false)
-        => Math.Clamp((arabic ? 24 : 22) * ClampFont(fontSize) / 11.0, 22, 44);
+    // Owner central rule 2026-12-25 (supersedes 24/22 of
+    // 2026-12-18): fields did not contain their text vertically —
+    // Arabic 28, other languages 25 at the 11pt base, scaling with
+    // a larger user font, vertical padding zero so the whole
+    // height is text room. Still compact, rows stay close.
+    public const double ArabicFieldHeight = 28;
+    public const double NonArabicFieldHeight = 25;
 
+    public static double ButtonHeight(double fontSize, bool arabic = false)
+        => FieldHeight(fontSize, arabic);
+
+    /// <summary>Dynamic field height (owner 2026-12-25): suits the
+    /// text inside, from font size and language — Arabic glyphs
+    /// carry taller ascenders/descenders, so their line factor is
+    /// larger. 28 Arabic / 25 other at 11pt, growing with the font;
+    /// UiScaleSvc additionally measures the real font and takes
+    /// the larger, so a taller font family grows the field too.
+    /// This is a minimum: content may always grow past it.</summary>
     public static double FieldHeight(double fontSize, bool arabic)
-        => arabic
-            ? Math.Max(24, FieldHeight(fontSize))
-            : Math.Max(22, FieldHeight(fontSize));
+    {
+        var font = ClampFont(fontSize);
+        var dynamic = arabic
+            ? Math.Ceiling(font * 2.2 + 3.8)
+            : Math.Ceiling(font * 1.9 + 4.1);
+        return Math.Max(dynamic,
+            arabic ? ArabicFieldHeight : NonArabicFieldHeight);
+    }
 }
 
 public static class UiScaleSvc
 {
+    // Real text measurement (owner 2026-12-25): field height suits
+    // the text inside. A sample carrying the tallest Arabic and
+    // Latin glyphs is measured in the control's own font family,
+    // weight and size; the field minimum is that line height plus
+    // its border, vertical padding and a small breathing room.
+    // Cached per font/language so central passes stay cheap.
+    private static readonly Dictionary<string, double> MeasureCache = new();
+
+    private const string ArabicSample =
+        "\u0623\u0625\u0622\u0627\u0628\u0629\u062C\u062D\u062E\u062F\u0630\u0631\u0632\u0633\u0634\u0635\u0636\u0637\u0638\u0639\u063A\u0641\u0642\u0643\u0644\u0645\u0646\u0647\u0648\u064A\u0629\u0624\u0626\u0621 AgjpqyQ0123456789";
+    private const string LatinSample = "AgjpqyQ\u00C7\u011E\u0130\u015E0123456789";
+
+    public static double MeasuredTextHeight(
+        Control control, double fontSize, bool arabic, double breathing)
+    {
+        var extra = breathing
+            + control.Padding.Top + control.Padding.Bottom
+            + control.BorderThickness.Top + control.BorderThickness.Bottom;
+        return MeasuredTextHeight(control.FontFamily, control.FontStyle,
+            control.FontWeight, control.FontStretch, fontSize, arabic, extra);
+    }
+
+    public static double MeasuredTextHeight(
+        FontFamily? family, FontStyle style, FontWeight weight,
+        FontStretch stretch, double fontSize, bool arabic, double breathing)
+    {
+        var font = UiScaleMetrics.ClampFont(fontSize);
+        var key = string.Join("|", family?.Source ?? "", style, weight,
+            stretch, font, arabic, breathing);
+        lock (MeasureCache)
+        {
+            if (MeasureCache.TryGetValue(key, out var cached))
+                return cached;
+        }
+        double measured;
+        try
+        {
+            var typeface = new Typeface(
+                family ?? new FontFamily("Segoe UI"), style, weight, stretch);
+            var text = new FormattedText(
+                arabic ? ArabicSample : LatinSample,
+                CultureInfo.GetCultureInfo(arabic ? "ar" : "en"),
+                arabic ? FlowDirection.RightToLeft : FlowDirection.LeftToRight,
+                typeface, font, Brushes.Black, 1.0);
+            measured = Math.Ceiling(text.Height + breathing);
+        }
+        catch (Exception ex)
+        {
+            AppHost.Errors.Report(ErrorCodes.NonFatalInternalFailure, ex,
+                "UiScaleSvc.MeasuredTextHeight");
+            measured = UiScaleMetrics.FieldHeight(font, arabic);
+        }
+        var result = Math.Clamp(measured, 20, 72);
+        lock (MeasureCache)
+            MeasureCache[key] = result;
+        return result;
+    }
+
     public static void ApplyToAllOpenWindows(UsrPref preferences)
     {
         var app = System.Windows.Application.Current;
@@ -110,7 +190,9 @@ public static class UiScaleSvc
                     var gridFont = sizes.GetValue(UiFontScope.GridCells, global);
                     grid.FontSize = gridFont;
                     grid.RowHeight = double.NaN;
-                    grid.MinRowHeight = UiScaleMetrics.GridRowHeight(gridFont, arabic);
+                    grid.MinRowHeight = Math.Max(
+                        UiScaleMetrics.GridRowHeight(gridFont, arabic),
+                        MeasuredTextHeight(grid, gridFont, arabic, breathing: 2));
                     grid.ColumnHeaderHeight = double.NaN;
                 }
                 else if (node is DataGridColumnHeader header)
@@ -118,7 +200,9 @@ public static class UiScaleSvc
                     var headerFont = sizes.GetValue(UiFontScope.GridHeaders, global);
                     header.FontSize = headerFont;
                     header.Padding = new Thickness(3, 0, 3, 0);
-                    header.MinHeight = UiScaleMetrics.GridHeaderHeight(headerFont);
+                    header.MinHeight = Math.Max(
+                        UiScaleMetrics.GridHeaderHeight(headerFont, arabic),
+                        MeasuredTextHeight(header, headerFont, arabic, breathing: 4));
                 }
                 else if (node is FrameworkElement element)
                 {
@@ -195,26 +279,38 @@ public static class UiScaleSvc
 
         if (element is TextBox or ComboBox or DatePicker or PasswordBox)
         {
-            var font = sizes.GetValue(UiFontScope.Fields, global);
+            var scopedFont = sizes.GetValue(UiFontScope.Fields, global);
+            // A deliberately larger field font (grand total) keeps
+            // its size and drives a taller dynamic height.
+            var font = element is Control sized
+                && sized.FontWeight.ToOpenTypeWeight()
+                    >= FontWeights.SemiBold.ToOpenTypeWeight()
+                ? Math.Max(scopedFont, UiScaleMetrics.ClampFont(sized.FontSize, scopedFont))
+                : scopedFont;
             if (element is Control field)
             {
                 field.FontSize = font;
                 field.Padding = new Thickness(2, 0, 2, 0);
+                field.VerticalContentAlignment = VerticalAlignment.Center;
             }
             var multiline = element is TextBox textBox && textBox.AcceptsReturn;
             if (multiline)
             {
-                var currentHeight = double.IsFinite(element.Height) ? element.Height : 36;
-                element.Height = Math.Max(currentHeight, UiScaleMetrics.MultilineFieldHeight(font));
+                var floor = UiScaleMetrics.FieldHeight(font, arabic) + 18;
+                var currentHeight = double.IsFinite(element.Height) ? element.Height : floor;
+                element.MinHeight = floor;
+                element.Height = Math.Max(currentHeight, floor);
             }
-            else
+            else if (element is Control measured)
             {
-                // Floor only: stamping local Height=22 defeated the
-                // Arabic FieldHeight=24 window token and clipped
-                // Arabic text (owner 2026-12-18).
+                // Dynamic minimum measured from the real font and
+                // language (owner 2026-12-25), exact so a language
+                // or font change re-suits the height both ways.
+                // No fixed Height: content grows past the minimum.
+                element.ClearValue(FrameworkElement.HeightProperty);
                 element.MinHeight = Math.Max(
-                    double.IsFinite(element.MinHeight) ? element.MinHeight : 0,
-                    UiScaleMetrics.FieldHeight(font, arabic));
+                    UiScaleMetrics.FieldHeight(font, arabic),
+                    MeasuredTextHeight(measured, font, arabic, breathing: 6));
             }
             element.Margin = TightVerticalMargin(element.Margin);
             return;
@@ -223,14 +319,28 @@ public static class UiScaleSvc
         if (element is Label formLabel && IsFieldLabel(formLabel, parent))
         {
             formLabel.FontSize = sizes.GetValue(UiFontScope.FieldLabels, global);
-            formLabel.Margin = new Thickness(2, 1, 2, 1);
+            formLabel.VerticalAlignment = VerticalAlignment.Center;
+            formLabel.VerticalContentAlignment = VerticalAlignment.Center;
+            formLabel.MinHeight = Math.Max(
+                UiScaleMetrics.FieldHeight(
+                    sizes.GetValue(UiFontScope.FieldLabels, global), arabic),
+                MeasuredTextHeight(formLabel,
+                    sizes.GetValue(UiFontScope.FieldLabels, global), arabic, breathing: 4));
+            formLabel.Margin = new Thickness(2, 0, 2, 0);
             return;
         }
 
         if (element is TextBlock label && IsFieldLabel(label, parent))
         {
             label.FontSize = sizes.GetValue(UiFontScope.FieldLabels, global);
-            label.Margin = new Thickness(2, 1, 2, 1);
+            label.VerticalAlignment = VerticalAlignment.Center;
+            label.MinHeight = Math.Max(
+                UiScaleMetrics.FieldHeight(
+                    sizes.GetValue(UiFontScope.FieldLabels, global), arabic),
+                MeasuredTextHeight(label.FontFamily, label.FontStyle,
+                    label.FontWeight, label.FontStretch,
+                    sizes.GetValue(UiFontScope.FieldLabels, global), arabic, breathing: 4));
+            label.Margin = new Thickness(2, 0, 2, 0);
             return;
         }
 
@@ -252,7 +362,8 @@ public static class UiScaleSvc
             button.Margin = TightVerticalMargin(button.Margin);
             button.MinHeight = Math.Max(
                 double.IsFinite(button.MinHeight) ? button.MinHeight : 0,
-                UiScaleMetrics.ButtonHeight(font, arabic));
+                Math.Max(UiScaleMetrics.ButtonHeight(font, arabic),
+                    MeasuredTextHeight(button, font, arabic, breathing: 6)));
             return;
         }
 

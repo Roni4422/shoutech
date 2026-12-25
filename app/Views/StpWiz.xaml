@@ -22,7 +22,7 @@
              local FlowDirection fallback that can keep a control LTR
              inside an RTL window. -->
         <Style x:Key="WizardTextBoxStyle" TargetType="TextBox" BasedOn="{StaticResource AppTextBoxStyle}">
-            <Setter Property="Height" Value="{StaticResource FieldHeight}"/>
+            <Setter Property="MinHeight" Value="{DynamicResource FieldHeight}"/>
             <Setter Property="FontSize" Value="{DynamicResource FieldFontSize}"/>
             <Setter Property="Padding" Value="6,0"/>
             <Setter Property="VerticalContentAlignment" Value="Center"/>
@@ -30,7 +30,7 @@
         </Style>
 
         <Style x:Key="WizardPasswordStyle" TargetType="PasswordBox" BasedOn="{StaticResource AppPasswordBoxStyle}">
-            <Setter Property="Height" Value="{StaticResource FieldHeight}"/>
+            <Setter Property="MinHeight" Value="{DynamicResource FieldHeight}"/>
             <Setter Property="FontSize" Value="{DynamicResource FieldFontSize}"/>
             <Setter Property="Padding" Value="6,0"/>
             <Setter Property="VerticalContentAlignment" Value="Center"/>
@@ -38,7 +38,7 @@
         </Style>
 
         <Style x:Key="WizardComboStyle" TargetType="ComboBox" BasedOn="{StaticResource AppComboBoxStyle}">
-            <Setter Property="Height" Value="{StaticResource FieldHeight}"/>
+            <Setter Property="MinHeight" Value="{DynamicResource FieldHeight}"/>
             <Setter Property="FontSize" Value="{DynamicResource FieldFontSize}"/>
             <Setter Property="Padding" Value="4,0"/>
             <Setter Property="VerticalContentAlignment" Value="Center"/>
@@ -47,7 +47,7 @@
         </Style>
 
         <Style x:Key="WizardDateStyle" TargetType="DatePicker" BasedOn="{StaticResource Win11DatePickerStyle}">
-            <Setter Property="Height" Value="{StaticResource FieldHeight}"/>
+            <Setter Property="MinHeight" Value="{DynamicResource FieldHeight}"/>
             <Setter Property="FontSize" Value="{DynamicResource FieldFontSize}"/>
             <Setter Property="HorizontalContentAlignment" Value="{DynamicResource FieldContentAlignment}"/>
         </Style>
@@ -287,7 +287,7 @@
                             </Grid.ColumnDefinitions>
                             <PasswordBox x:Name="txtPgPassword" Style="{StaticResource WizardPasswordStyle}"/>
                             <TextBox x:Name="txtPgPasswordVisible" Style="{StaticResource WizardTextBoxStyle}" Visibility="Collapsed"/>
-                            <ToggleButton Grid.Column="2" x:Name="btnPgPasswordEye" Width="{StaticResource ControlHeight}" Height="{StaticResource ControlHeight}" Style="{DynamicResource VisuPasswordEyeToggleStyle}" VerticalAlignment="Center" AutomationProperties.Name="Show password"/>
+                            <ToggleButton Grid.Column="2" x:Name="btnPgPasswordEye" Width="{DynamicResource ControlHeight}" Height="{DynamicResource ControlHeight}" Style="{DynamicResource VisuPasswordEyeToggleStyle}" VerticalAlignment="Center" AutomationProperties.Name="Show password"/>
                         </Grid>
                         <TextBlock Grid.Row="14" Grid.Column="2" Grid.ColumnSpan="2" x:Name="lblPgPasswordHint" Text="The password you chose when PostgreSQL was installed. Only you know it." Style="{StaticResource WizardLabelStyle}" TextWrapping="Wrap" Visibility="Collapsed"/>
 

@@ -290,7 +290,7 @@ public static class ShellContext
     /// and BaseWin) remains the styling entry point.
     /// Safe to call repeatedly and on any window class.
     /// </summary>
-    public static void ApplyToWindow(Window window)
+    public static void ApplyToWindow(Window window, bool remeasureFields = false)
     {
         if (window is null)
             return;
@@ -304,22 +304,27 @@ public static class ShellContext
         // Language is application-wide. Never let a stale attached stamp on
         // the main window override the live localization catalog.
         LangDirSv.ApplyToWindow(window, activeLang);
-        // Owner metric 2026-12-18: field height 24 in Arabic,
-        // 22 otherwise; Arabic grid rows 22, otherwise 20.
+        // Owner metric 2026-12-25: field height 28 in Arabic,
+        // 25 otherwise (24/22 clipped the text vertically);
+        // Arabic grid rows 24, otherwise 20; headers 26/22.
         var arabic = activeLang.StartsWith("ar", StringComparison.OrdinalIgnoreCase);
         // Aliases move with FieldHeight: a window resource that
         // only overrode FieldHeight left AppTextInputHeight /
         // AppComboBoxHeight pinned at the theme 22, clipping
         // Arabic text in styles consuming the aliases.
-        window.Resources["FieldHeight"] = arabic ? 24d : 22d;
-        window.Resources["AppTextInputHeight"] = arabic ? 24d : 22d;
-        window.Resources["AppComboBoxHeight"] = arabic ? 24d : 22d;
-        window.Resources["TableRowHeight"] = arabic ? 22d : 20d;
-        // Buttons fit their text only (owner 2026-12-23):
-        // Arabic 24, non-Arabic 22 — same as fields.
-        window.Resources["PrimaryButtonHeight"] = arabic ? 24d : 22d;
-        window.Resources["SecondaryButtonHeight"] = arabic ? 24d : 22d;
-        window.Resources["ControlHeight"] = arabic ? 24d : 22d;
+        window.Resources["FieldHeight"] = arabic ? 28d : 25d;
+        window.Resources["AppTextInputHeight"] = arabic ? 28d : 25d;
+        window.Resources["AppComboBoxHeight"] = arabic ? 28d : 25d;
+        window.Resources["TableRowHeight"] = arabic ? 24d : 20d;
+        window.Resources["TableHeaderHeight"] = arabic ? 26d : 22d;
+        window.Resources["StartupFieldHeight"] = arabic ? 28d : 25d;
+        window.Resources["MultilineFieldHeight"] = arabic ? 46d : 42d;
+        window.Resources["StartupMultilineFieldHeight"] = arabic ? 72d : 68d;
+        // Buttons fit their text only (owner 2026-12-23/25):
+        // Arabic 28, non-Arabic 25 — same as fields.
+        window.Resources["PrimaryButtonHeight"] = arabic ? 28d : 25d;
+        window.Resources["SecondaryButtonHeight"] = arabic ? 28d : 25d;
+        window.Resources["ControlHeight"] = arabic ? 28d : 25d;
 
         // Startup windows (ComWin/LogWin) do not derive from BaseWin,
         // so BaseWin's alignment re-run never reaches them. The shell
@@ -328,6 +333,10 @@ public static class ShellContext
         // so RTL geometry, popups, and text align right consistently.
         LangDirSv.SenseAndFlipWindow(window, "ShellContext.ApplyToWindow");
         VisuId.ApplyTextAlignment(window);
+        // Live language/font change: re-measure field heights so
+        // they suit the new text metrics (owner 2026-12-25).
+        if (remeasureFields && window.IsLoaded)
+            UiScaleSvc.ApplyWindow(window);
 
         Stamp(window);
         EnsureLiveSubscriptions();
@@ -395,7 +404,7 @@ public static class ShellContext
             if (primary is not null && ReferenceEquals(window, primary))
                 continue;
 
-            try { ApplyToWindow(window); }
+            try { ApplyToWindow(window, remeasureFields: true); }
             catch (Exception ex) { AppHost.Logging?.LogError("ShellContext", "Internal window sync failed", ex); }
         }
     }

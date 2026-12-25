@@ -40,7 +40,7 @@
 
 			<Style x:Key="FieldBox" TargetType="TextBox"
 				   BasedOn="{StaticResource AppTextBoxStyle}">
-				<Setter Property="Height" Value="{StaticResource FieldHeight}"/>
+				<Setter Property="MinHeight" Value="{DynamicResource FieldHeight}"/>
 				<Setter Property="Padding" Value="8,0"/>
 				<Setter Property="FontSize" Value="{DynamicResource FontSize11}"/>
 				<Setter Property="VerticalContentAlignment" Value="Center"/>
@@ -61,7 +61,7 @@
 
 			<Style x:Key="FieldCombo" TargetType="ComboBox"
 				   BasedOn="{StaticResource AppComboBoxStyle}">
-				<Setter Property="Height" Value="{StaticResource FieldHeight}"/>
+				<Setter Property="MinHeight" Value="{DynamicResource FieldHeight}"/>
 				<Setter Property="FontSize" Value="{DynamicResource FontSize11}"/>
 				<Setter Property="VerticalContentAlignment" Value="Center"/>
 				<Setter Property="Margin" Value="0,0,0,2"/>
@@ -72,10 +72,10 @@
 			<!-- Search box: alignment follows language; WPF mirrors Leading padding automatically under RTL -->
 			<Style x:Key="SearchBox" TargetType="TextBox"
 				   BasedOn="{StaticResource AppTextBoxStyle}">
-				<Setter Property="Height" Value="{StaticResource FieldHeight}"/>
+				<Setter Property="MinHeight" Value="{DynamicResource FieldHeight}"/>
 				<Setter Property="FontSize" Value="{DynamicResource FontSize11}"/>
 				<Setter Property="VerticalContentAlignment" Value="Center"/>
-				<Setter Property="Padding" Value="8,2,8,2"/>
+				<Setter Property="Padding" Value="8,0,8,0"/>
 				<Setter Property="TextAlignment" Value="{DynamicResource FieldTextAlignment}"/>
 			</Style>
 

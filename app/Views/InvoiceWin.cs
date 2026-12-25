@@ -2010,8 +2010,8 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
             var item = new MenuItem
             {
                 Header = Tf(key, fallback),
-                Padding = new Thickness(8, 2, 8, 2),
-                MinHeight = 21,
+                Padding = new Thickness(8, 3, 8, 3),
+                MinHeight = 28,
                 FontSize = 12
             };
             item.Click += (_, _) => action();
@@ -2033,8 +2033,8 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
         var pastePrices = new MenuItem
         {
             Header = Tf("Invoice.CtxPastePrices", "Paste prices"),
-            Padding = new Thickness(8, 2, 8, 2),
-            MinHeight = 21,
+            Padding = new Thickness(8, 3, 8, 3),
+            MinHeight = 28,
             FontSize = 12,
             IsEnabled = _doc.Status == InvDocStatus.Draft &&
                         _grid.SelectedItem is LineVm &&
@@ -2046,8 +2046,8 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
             {
                 Header = Tf(option.ResourceKey, option.Fallback),
                 Tag = option.Level,
-                Padding = new Thickness(8, 2, 8, 2),
-                MinHeight = 21,
+                Padding = new Thickness(8, 3, 8, 3),
+                MinHeight = 28,
                 FontSize = 12
             };
             child.Click += (_, _) => ApplyInvoicePrice(option.Level, Tf(option.ResourceKey, option.Fallback));
@@ -2267,8 +2267,8 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
                     ? $"{label} - {value.ToString("0.####", CultureInfo.InvariantCulture)}"
                     : label,
                 IsEnabled = price is decimal enabled && enabled > 0m,
-                Padding = new Thickness(8, 2, 8, 2),
-                MinHeight = 21,
+                Padding = new Thickness(8, 3, 8, 3),
+                MinHeight = 28,
                 FontSize = 12
             };
             var level = option.Level;

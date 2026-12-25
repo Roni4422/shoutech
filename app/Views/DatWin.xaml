@@ -153,7 +153,7 @@
                             Click="ImportButton_Click"/>
                     <ComboBox x:Name="ImportFormatBox" Grid.Column="1"
                               Style="{DynamicResource VisuComboBoxStyle}"
-                              Height="{DynamicResource FieldHeight}"
+                              MinHeight="{DynamicResource FieldHeight}"
                               SelectedIndex="0" Margin="4,0,0,0"
                               SelectionChanged="ImportFormatBox_SelectionChanged">
                         <ComboBoxItem Content="Excel (.xlsx)" Tag="xlsx"/>
@@ -174,7 +174,7 @@
                             Click="ExportButton_Click"/>
                     <ComboBox x:Name="ExportFormatBox" Grid.Column="1"
                               Style="{DynamicResource VisuComboBoxStyle}"
-                              Height="{DynamicResource FieldHeight}"
+                              MinHeight="{DynamicResource FieldHeight}"
                               SelectedIndex="0" Margin="4,0,0,0"
                               SelectionChanged="ExportFormatBox_SelectionChanged">
                         <ComboBoxItem Content="Excel (.xlsx)" Tag="xlsx"/>
@@ -194,7 +194,7 @@
                         </Grid.ColumnDefinitions>
                         <TextBox x:Name="ImportPathBox" Grid.Column="0"
                                  Style="{DynamicResource VisuTextBoxStyle}"
-                                 Height="{DynamicResource FieldHeight}" Padding="8,2"
+                                 MinHeight="{DynamicResource FieldHeight}" Padding="8,0"
                                  IsReadOnly="True" VerticalContentAlignment="Center"/>
                         <Button x:Name="ImportBrowseButton" Grid.Column="1"
                                 Style="{DynamicResource VisuSecondaryButtonStyle}"
@@ -216,13 +216,13 @@
                                    Text="Package password" VerticalAlignment="Center" Margin="0,0,8,6"/>
                         <PasswordBox x:Name="PasswordBox" Grid.Row="0" Grid.Column="1"
                                      Style="{DynamicResource VisuPasswordBoxStyle}"
-                                     Height="{DynamicResource FieldHeight}" Padding="7,2" Margin="0,0,0,6"/>
+                                     MinHeight="{DynamicResource FieldHeight}" Padding="7,0" Margin="0,0,0,6"/>
                         <TextBlock x:Name="PasswordConfirmLabel" Grid.Row="1" Grid.Column="0"
                                    Style="{DynamicResource VisuTextBlockLabelStyle}"
                                    Text="Confirm password" VerticalAlignment="Center" Margin="0,0,8,0"/>
                         <PasswordBox x:Name="PasswordConfirmBox" Grid.Row="1" Grid.Column="1"
                                      Style="{DynamicResource VisuPasswordBoxStyle}"
-                                     Height="{DynamicResource FieldHeight}" Padding="7,2"/>
+                                     MinHeight="{DynamicResource FieldHeight}" Padding="7,0"/>
                     </Grid>
                     <StackPanel x:Name="ImportModePanel" Margin="0,8,0,0">
                         <TextBlock x:Name="ImportModeLabel" FontWeight="SemiBold"
@@ -238,7 +238,7 @@
                 <TextBlock x:Name="DatasetLabel" Grid.Row="3" FontWeight="SemiBold"
                            Margin="0,14,0,6" Text="Exportable data"/>
                 <TextBox x:Name="ExportSearchBox" Grid.Row="4" Margin="0,0,0,8"
-                         Height="{DynamicResource FieldHeight}" Padding="8,2"
+                         MinHeight="{DynamicResource FieldHeight}" Padding="8,0"
                          Style="{DynamicResource VisuTextBoxStyle}"
                          TextChanged="ExportSearchBox_TextChanged"/>
                 <TextBlock x:Name="StructuredExportHintText" Grid.Row="5"

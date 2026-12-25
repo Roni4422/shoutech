@@ -2190,10 +2190,10 @@ namespace ShouTech.App.Views
             var style = new Style(
                 typeof(TextBox),
                 System.Windows.Application.Current?.TryFindResource("VisuTextBoxStyle") as Style);
-            // Central FieldHeight: Arabic 24, otherwise 22.
-            var fieldHeight = System.Windows.Application.Current?
-                .TryFindResource("FieldHeight") as double? ?? 24d;
-            style.Setters.Add(new Setter(FrameworkElement.HeightProperty, fieldHeight));
+            // Grid editors follow the dynamic table-row token
+            // (Arabic 24, otherwise 20, re-measured per font).
+            style.Setters.Add(new Setter(FrameworkElement.HeightProperty,
+                new DynamicResourceExtension("TableRowHeight")));
             style.Setters.Add(new Setter(Control.PaddingProperty, new Thickness(1, 0, 1, 0)));
             return style;
         }
@@ -2561,8 +2561,8 @@ namespace ShouTech.App.Views
                         Grid.SetColumn(label, 0);
                         line.Children.Add(label);
                         input.SetResourceReference(StyleProperty, "VisuTextBoxStyle");
-                        // Comfortable field height: Arabic 24 /
-                        // non-Arabic 22 via the central token.
+                        // Dynamic field minimum: Arabic 28 /
+                        // non-Arabic 25 via the central token.
                         input.SetResourceReference(MinHeightProperty, "FieldHeight");
                         Grid.SetColumn(input, 1);
                         line.Children.Add(input);

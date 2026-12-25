@@ -444,7 +444,7 @@
                                        VerticalAlignment="Top" Margin="0,2,2,0"/>
                             <TextBox x:Name="TxtNotes" Grid.Row="6" Grid.Column="1"
                                      Style="{DynamicResource VisuTextBoxStyle}"
-                                     Height="{StaticResource MultilineFieldHeight}"
+                                     Height="{DynamicResource MultilineFieldHeight}"
                                      AcceptsReturn="True"
                                      TextWrapping="Wrap"
                                      VerticalContentAlignment="Top"

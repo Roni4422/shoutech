@@ -97,17 +97,20 @@ namespace ShouTech.App.Services
         // width, or a field width in a window again.
         // ============================================================
 
+        private static bool IsArabic => ShellContext.LanguageCode
+            .StartsWith("ar", StringComparison.OrdinalIgnoreCase);
+
         /// <summary>Resolves a Double size token from the central theme.</summary>
         public static double ResolveMetric(string key, double fallback) =>
             (System.Windows.Application.Current?.TryFindResource(key) is double configured
                 ? configured
                 : fallback) * DensityFactor;
 
-        /// <summary>Standard height for buttons and chrome controls (32).</summary>
-        public static double ControlHeight => ResolveMetric("ControlHeight", 32);
+        /// <summary>Dynamic height for buttons/chrome: suits font + language (25 base, 28 Arabic).</summary>
+        public static double ControlHeight => Math.Max(ResolveMetric("ControlHeight", 25), UiScaleMetrics.FieldHeight(FieldFontSize, IsArabic));
 
-        /// <summary>Standard height for single-line input fields in every window (22).</summary>
-        public static double FieldHeight => ResolveMetric("FieldHeight", 22);
+        /// <summary>Standard height for single-line input fields in every window (25 base, 28 Arabic).</summary>
+        public static double FieldHeight => Math.Max(ResolveMetric("FieldHeight", 25), UiScaleMetrics.FieldHeight(FieldFontSize, IsArabic));
 
         /// <summary>App content font size (11).</summary>
         public static double ContentFontSize => ResolveMetric("ContentFontSize", 11);
@@ -133,8 +136,8 @@ namespace ShouTech.App.Services
         /// <summary>ComWin/LogWin dialog title font size (16).</summary>
         public static double StartupDialogTitleFontSize => ResolveMetric("StartupDialogTitleFontSize", 16);
 
-        /// <summary>Startup input fields share the 22px application field standard.</summary>
-        public static double StartupFieldHeight => ResolveMetric("StartupFieldHeight", 22);
+        /// <summary>Startup input fields share the application field standard (25 base, 28 Arabic).</summary>
+        public static double StartupFieldHeight => Math.Max(ResolveMetric("StartupFieldHeight", 25), UiScaleMetrics.FieldHeight(StartupDialogFontSize, IsArabic));
 
         /// <summary>Standard minimum width of a command-bar button (88).</summary>
         public static double ButtonMinWidth => ResolveMetric("ButtonMinWidth", 0);
@@ -152,8 +155,8 @@ namespace ShouTech.App.Services
         public static double FieldWidthLong => ResolveMetric("FieldWidthLong", 176);
         public static double FieldWidthWide => ResolveMetric("FieldWidthWide", 288);
 
-        /// <summary>Standard height of a multi-line (notes/address) field (36).</summary>
-        public static double MultilineFieldHeight => ResolveMetric("MultilineFieldHeight", 36);
+        /// <summary>Standard height of a multi-line (notes/address) field (42 base, 46 Arabic).</summary>
+        public static double MultilineFieldHeight => Math.Max(ResolveMetric("MultilineFieldHeight", 42), FieldHeight + 18);
 
         private string _accentKey = "slate";
 
@@ -1002,10 +1005,9 @@ namespace ShouTech.App.Services
 
         private static void ApplyCompactFields(Window window)
         {
-            // Scale pass first; the compact-field contract below is
-            // applied after it so startup fields/buttons keep their
-            // exact compact sizes instead of being overwritten.
-            UiScaleSvc.ApplyWindow(window);
+            // Compact-field contract first; the scale pass runs
+            // after it (below) so the measured dynamic minimum
+            // (font + language) is the final word on field height.
             var startupFields = IsStartupDialogWindow(window);
             var pending = new Stack<(DependencyObject Node, bool InsideDataGrid)>();
             pending.Push((window, false));
@@ -1025,10 +1027,16 @@ namespace ShouTech.App.Services
                     element.TemplatedParent == null &&
                     element is TextBox or ComboBox or DatePicker or PasswordBox)
                 {
-                    element.ClearValue(FrameworkElement.MinHeightProperty);
                     element.ClearValue(FrameworkElement.MaxHeightProperty);
                     var multiline = element is TextBox textBox && textBox.AcceptsReturn;
-                    element.SetResourceReference(FrameworkElement.HeightProperty,
+                    // Dynamic minimum only (owner 2026-12-25); the
+                    // scale pass measures the real font/language.
+                    if (multiline)
+                        element.SetResourceReference(FrameworkElement.HeightProperty,
+                            startupFields ? "StartupMultilineFieldHeight" : "MultilineFieldHeight");
+                    else
+                        element.ClearValue(FrameworkElement.HeightProperty);
+                    element.SetResourceReference(FrameworkElement.MinHeightProperty,
                         startupFields
                             ? multiline ? "StartupMultilineFieldHeight" : "StartupFieldHeight"
                             : multiline ? "MultilineFieldHeight" : "FieldHeight");
@@ -1040,7 +1048,7 @@ namespace ShouTech.App.Services
                         control.Padding = startupFields
                             ? element is DatePicker
                                 ? new Thickness(8, 0, 2, 0)
-                                : new Thickness(10, 2, 10, 2)
+                                : new Thickness(8, 0, 8, 0)
                             : element is DatePicker
                                 ? new Thickness(3, 0, 1, 0)
                                 : new Thickness(3, 0, 3, 0);
@@ -1049,6 +1057,8 @@ namespace ShouTech.App.Services
                 for (var i = childCount - 1; i >= 0; i--)
                     pending.Push((VisualTreeHelper.GetChild(current, i), childInsideDataGrid));
             }
+
+            UiScaleSvc.ApplyWindow(window);
 
         }
 

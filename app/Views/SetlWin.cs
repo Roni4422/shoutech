@@ -353,9 +353,10 @@ public sealed class SetlWin : BaseWin
     {
         var style = new Style(typeof(TextBox),
             System.Windows.Application.Current?.TryFindResource("VisuTextBoxStyle") as Style);
-        // Central FieldHeight: Arabic 24, otherwise 22.
-        var fieldHeight = System.Windows.Application.Current?.TryFindResource("FieldHeight") as double? ?? 24d;
-        style.Setters.Add(new Setter(HeightProperty, fieldHeight));
+        // Grid editors follow the dynamic table-row token
+        // (Arabic 24, otherwise 20, re-measured per font).
+        style.Setters.Add(new Setter(HeightProperty,
+            new DynamicResourceExtension("TableRowHeight")));
         style.Setters.Add(new Setter(Control.PaddingProperty, new Thickness(1, 0, 1, 0)));
         return style;
     }

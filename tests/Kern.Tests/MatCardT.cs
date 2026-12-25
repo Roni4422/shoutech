@@ -63,15 +63,15 @@ public sealed class MatCardT
         // Owner defect 2026-12-17: the Type combo rendered taller
         // than the neighbouring itemsGroup field. Cause: MatCard's
         // local FieldBox/FieldCombo styles overrode the central
-        // compact FieldHeight (22) with ControlHeight (32), and the
+        // dynamic FieldHeight minimum with ControlHeight, and the
         // combo template then outgrew the text field. Both local
         // styles must pin the central FieldHeight, and no form
         // field may carry an explicit deviating Height/MinHeight.
         var xaml = Read("app", "Views", "MatCard.xaml");
         Assert.Equal(2, Regex.Matches(xaml,
-            "<Setter Property=\"Height\" Value=\"{StaticResource FieldHeight}\"/>").Count);
+            "<Setter Property=\"MinHeight\" Value=\"{DynamicResource FieldHeight}\"/>").Count);
         Assert.DoesNotContain(
-            "<Setter Property=\"Height\" Value=\"{StaticResource ControlHeight}\"/>",
+            "<Setter Property=\"Height\" Value=\"{DynamicResource ControlHeight}\"/>",
             xaml, StringComparison.Ordinal);
         foreach (Match field in Regex.Matches(xaml,
                      "<(TextBox|ComboBox)[^>]*?(?:/>|>)", RegexOptions.Singleline))
@@ -177,7 +177,7 @@ public sealed class MatCardT
 
         // Fields use the central compact FieldHeight uniformly.
         Assert.True(Regex.Matches(xaml,
-            "<Setter Property=\"Height\" Value=\"\\{StaticResource FieldHeight\\}\"/>").Count >= 3,
+            "<Setter Property=\"MinHeight\" Value=\"\\{DynamicResource FieldHeight\\}\"/>").Count >= 3,
             "ClsWin field styles must pin the central FieldHeight");
 
         // Headings and every grid column carry a localization key.
