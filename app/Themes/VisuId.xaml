@@ -560,10 +560,10 @@
         x:Key="TableSurfaceBrush"
         Color="#FFFFFF"/>
 
-    <!-- New look 2026.5: the schedule header carries the slate
-         identity (accent-dark), and selection/focus use the slate
-         wash instead of the pre-identity orange, so schedules,
-         fields and buttons speak one accent language. -->
+    <!-- Schedule header carries the slate identity (accent-dark);
+         the SELECTED ROW is orange/red (Man 2026-12-25: highlight
+         not gray, orange/red highlight colours), one uniform
+         colour across the whole clicked row. -->
     <SolidColorBrush
         x:Key="TableHeaderBrush"
         Color="{StaticResource AccentDarkColor}"/>
@@ -578,11 +578,11 @@
 
     <SolidColorBrush
         x:Key="TableSelectedBrush"
-        Color="#B9CFE8"/>
+        Color="#F6BE96"/>
 
     <SolidColorBrush
         x:Key="TableSelectedBorderBrush"
-        Color="{StaticResource AccentPrimaryColor}"/>
+        Color="#D95D26"/>
 
     <!-- Semantic document table tints (Man 2026-12-24): each
          document type has ONE distinct contrasting zebra tint
@@ -607,7 +607,7 @@
          are light Win11-harmonized pastels in the same lightness band
          as the default TableAlternateRowBrush (#F1F5F7), so body text
          keeps full contrast and the hover (Neutral150) and selection
-         (slate wash + slate border) states stay clearly
+         (orange/red wash) states stay clearly
          visible on top of every tint.
          ========================================================= -->
 
@@ -1496,9 +1496,13 @@
                         <Trigger Property="IsMouseOver" Value="True">
                             <Setter TargetName="FieldBorder" Property="BorderBrush" Value="{DynamicResource FieldBorderHoverBrush}"/>
                         </Trigger>
+                        <!-- Focus recolours the field's own border only;
+                             it never thickens/invents one, so a
+                             borderless cell editor stays borderless
+                             (Man 2026-12-25: no borders on navigating
+                             a table, cell grid borders only). -->
                         <Trigger Property="IsKeyboardFocusWithin" Value="True">
                             <Setter TargetName="FieldBorder" Property="BorderBrush" Value="{DynamicResource AccentPrimary}"/>
-                            <Setter TargetName="FieldBorder" Property="BorderThickness" Value="1.5"/>
                         </Trigger>
                         <Trigger Property="IsReadOnly" Value="True">
                             <Setter TargetName="FieldBorder" Property="Background" Value="{DynamicResource FieldReadOnlyBrush}"/>
@@ -2335,12 +2339,48 @@
         <Setter Property="BorderBrush" Value="Transparent"/>
         <Setter Property="BorderThickness" Value="0"/>
         <Setter Property="SnapsToDevicePixels" Value="True"/>
+        <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+        <!-- Template without selection triggers: the framework
+             default repainted a selected row with the system
+             highlight, splitting the row into two colours
+             (Man 2026-12-25). The style triggers below - one
+             uniform orange/red brush - are the only paint. -->
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="{x:Type DataGridRow}">
+                    <Border Background="{TemplateBinding Background}"
+                            BorderBrush="{TemplateBinding BorderBrush}"
+                            BorderThickness="{TemplateBinding BorderThickness}"
+                            SnapsToDevicePixels="True">
+                        <SelectiveScrollingGrid>
+                            <SelectiveScrollingGrid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="*"/>
+                            </SelectiveScrollingGrid.ColumnDefinitions>
+                            <SelectiveScrollingGrid.RowDefinitions>
+                                <RowDefinition Height="*"/>
+                                <RowDefinition Height="Auto"/>
+                            </SelectiveScrollingGrid.RowDefinitions>
+                            <DataGridRowHeader Grid.RowSpan="2"
+                                               SelectiveScrollingGrid.SelectiveScrollingOrientation="Vertical"
+                                               Visibility="{Binding HeadersVisibility, Converter={x:Static DataGrid.HeadersVisibilityConverter}, ConverterParameter={x:Static DataGridHeadersVisibility.Row}, RelativeSource={RelativeSource AncestorType={x:Type DataGrid}}}"/>
+                            <DataGridCellsPresenter Grid.Column="1"
+                                                    ItemsPanel="{TemplateBinding ItemsPanel}"
+                                                    SnapsToDevicePixels="{TemplateBinding SnapsToDevicePixels}"/>
+                            <DataGridDetailsPresenter Grid.Column="1" Grid.Row="1"
+                                                      Visibility="{TemplateBinding DetailsVisibility}"/>
+                        </SelectiveScrollingGrid>
+                    </Border>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
         <Style.Triggers>
             <Trigger Property="AlternationIndex" Value="1">
                 <Setter Property="Background" Value="{DynamicResource TableAlternateRowBrush}"/>
             </Trigger>
-            <!-- Selection is carried by the background and the
-                 focused-cell border, not a physical side bar: a
+            <!-- Selection is carried by the uniform orange/red
+                 row background alone (Man 2026-12-25), not a
+                 focused-cell border or a physical side bar: a
                  left border does not mirror in RTL
                  (UI_UPGRADE_STUDY finding 3). Schedules select by
                  cell (CellOrRowHeader), so the row holding the
@@ -2369,25 +2409,30 @@
         <Setter Property="BorderBrush" Value="{DynamicResource DividerBrush}"/>
         <Setter Property="BorderThickness" Value="0,0,1,1"/>
         <Setter Property="SnapsToDevicePixels" Value="True"/>
+        <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
     </Style>
 
     <Style x:Key="VisuDataGridCellStyle" TargetType="{x:Type DataGridCell}">
-        <!-- Excel cell borders ONLY (Man 2026-12-23): the cell
-             carries right+bottom 1px, grid lines are off, and
-             editors inside the cell have no border/background of
-             their own — no inner or double borders. -->
+        <!-- Excel cell borders ONLY (Man 2026-12-23, reaffirmed
+             2026-12-25): the cell carries right+bottom 1px, grid
+             lines are off, editors inside the cell have no border
+             or focus rectangle of their own, and navigating to a
+             cell adds NO border around it. Selection paints the
+             whole clicked row one uniform orange/red colour. -->
         <Style.Resources>
             <Style TargetType="{x:Type TextBox}" BasedOn="{StaticResource VisuTextBoxStyle}">
                 <Setter Property="BorderThickness" Value="0"/>
                 <Setter Property="Background" Value="Transparent"/>
                 <Setter Property="Padding" Value="0"/>
                 <Setter Property="Margin" Value="0"/>
+                <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
             </Style>
             <Style TargetType="{x:Type ComboBox}" BasedOn="{StaticResource VisuComboBoxStyle}">
                 <Setter Property="BorderThickness" Value="0"/>
                 <Setter Property="Background" Value="Transparent"/>
                 <Setter Property="Padding" Value="0"/>
                 <Setter Property="Margin" Value="0"/>
+                <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
             </Style>
         </Style.Resources>
         <Setter Property="Padding" Value="2,0"/>
@@ -2396,32 +2441,50 @@
         <Setter Property="Background" Value="Transparent"/>
         <Setter Property="Foreground" Value="{DynamicResource TextPrimary}"/>
         <Setter Property="VerticalContentAlignment" Value="Center"/>
-        <Setter Property="FocusVisualStyle" Value="{StaticResource Win11FocusVisualStyle}"/>
+        <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
         <Setter Property="TextBlock.TextAlignment" Value="{DynamicResource GridCellTextAlignment}"/>
+        <!-- Custom template with NO selection/focus triggers: the
+             framework default template repainted the selected cell
+             with the system highlight brush/text, so one row showed
+             two colours (Man screenshot 2026-12-25). Here the cell
+             paints exactly its Background/Border - the style
+             triggers below are the only selection paint. -->
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="{x:Type DataGridCell}">
+                    <Border Background="{TemplateBinding Background}"
+                            BorderBrush="{TemplateBinding BorderBrush}"
+                            BorderThickness="{TemplateBinding BorderThickness}"
+                            Padding="{TemplateBinding Padding}"
+                            SnapsToDevicePixels="True">
+                        <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                          VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
+                                          SnapsToDevicePixels="{TemplateBinding SnapsToDevicePixels}"/>
+                    </Border>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
         <Style.Triggers>
-            <!-- Selected cell carries the selected-row color itself:
-                 DataGrid RowBackground/AlternatingRowBackground are
-                 local values that override the row style trigger, so
-                 a transparent selected cell meant NO visible row
-                 color change on selection (owner defect 2026-12-16). -->
+            <!-- Whole clicked row, one uniform orange/red colour:
+                 every cell of the selected row paints the same
+                 brush, not only the selected/focused cell. -->
+            <DataTrigger Binding="{Binding IsSelected, RelativeSource={RelativeSource AncestorType={x:Type DataGridRow}}}"
+                         Value="True">
+                <Setter Property="Background" Value="{DynamicResource TableSelectedBrush}"/>
+                <Setter Property="Foreground" Value="{DynamicResource TextPrimary}"/>
+            </DataTrigger>
             <Trigger Property="IsSelected" Value="True">
                 <Setter Property="Background" Value="{DynamicResource TableSelectedBrush}"/>
+                <Setter Property="Foreground" Value="{DynamicResource TextPrimary}"/>
             </Trigger>
-            <Trigger Property="IsKeyboardFocusWithin" Value="True">
-                <Setter Property="Background" Value="{DynamicResource TableSelectedBrush}"/>
-                <Setter Property="BorderBrush" Value="{DynamicResource TableSelectedBorderBrush}"/>
-                <Setter Property="BorderThickness" Value="2"/>
-            </Trigger>
-            <!-- Focus adds the border only; it must not erase the
-                 selected-cell background above. -->
-            <Trigger Property="IsKeyboardFocusWithin" Value="True">
-                <Setter Property="BorderBrush" Value="{DynamicResource TableSelectedBorderBrush}"/>
-                <Setter Property="BorderThickness" Value="2"/>
-            </Trigger>
+            <!-- Editing keeps the row colour and the cell grid
+                 border only: no white cell, no focus rectangle,
+                 no thickened border (Man 2026-12-25). Keyboard
+                 focus alone paints nothing - only the clicked/
+                 selected row is highlighted. -->
             <Trigger Property="IsEditing" Value="True">
-                <Setter Property="Background" Value="{DynamicResource SurfaceBrush}"/>
-                <Setter Property="BorderBrush" Value="{DynamicResource TableSelectedBorderBrush}"/>
-                <Setter Property="BorderThickness" Value="2"/>
+                <Setter Property="Background" Value="{DynamicResource TableSelectedBrush}"/>
+                <Setter Property="Foreground" Value="{DynamicResource TextPrimary}"/>
             </Trigger>
         </Style.Triggers>
     </Style>
@@ -3056,7 +3119,7 @@
         <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
         <Setter Property="TextBlock.TextAlignment" Value="{DynamicResource FieldTextAlignment}"/>
         <Setter Property="VerticalContentAlignment" Value="Center"/>
-        <Setter Property="FocusVisualStyle" Value="{StaticResource Win11FocusVisualStyle}"/>
+        <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="{x:Type ListBoxItem}">
@@ -3128,7 +3191,7 @@
         <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
         <Setter Property="TextBlock.TextAlignment" Value="{DynamicResource FieldTextAlignment}"/>
         <Setter Property="VerticalContentAlignment" Value="Center"/>
-        <Setter Property="FocusVisualStyle" Value="{StaticResource Win11FocusVisualStyle}"/>
+        <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="{x:Type ListViewItem}">

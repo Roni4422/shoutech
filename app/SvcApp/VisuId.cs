@@ -448,6 +448,7 @@ namespace ShouTech.App.Services
                 ["PosButtonBackgroundBrush"] = "#223241", ["TableAlternateRowBrush"] = "#1D2D3B",
                 ["TableSurfaceBrush"] = "#16232E", ["TableHeaderBrush"] = "#2E4A63",
                 ["TableHeaderBorderBrush"] = "#3A5066", ["TableHoverBrush"] = "#2A3D4F",
+                ["TableSelectedBrush"] = "#7A3E1D", ["TableSelectedBorderBrush"] = "#E07B39",
                 ["ShellBackgroundBrush"] = "#111A22", ["ShellUnifiedLightBrush"] = "#111A22",
                 ["ShellContentBackgroundBrush"] = "#111A22", ["SurfaceLightBrush"] = "#223241",
                 ["TextBrush"] = "#F2F7FA", ["TextSecondaryBrush"] = "#C3D2DE",

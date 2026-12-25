@@ -356,6 +356,55 @@ namespace Kern.Tests
         }
 
         [Fact]
+        public void NoFocusBorderAndUniformOrangeRedRowHighlight()
+        {
+            // Man 2026-12-25 (item-search screenshot): navigating a
+            // table drew an outer border around the cell, and the
+            // selected row showed two colours (system highlight cell
+            // over slate row). Central fix: no focus rectangle or
+            // thickened border anywhere in a table, cell grid
+            // borders only, and the clicked row paints ONE uniform
+            // orange/red colour across every cell.
+            var xaml = Read("app", "Themes", "VisuId.xaml");
+            var cellStart = xaml.IndexOf("x:Key=\"VisuDataGridCellStyle\"", StringComparison.Ordinal);
+            var cellEnd = xaml.IndexOf("VisuDataGridNumericCellStyle", cellStart, StringComparison.Ordinal);
+            Assert.True(cellStart >= 0 && cellEnd > cellStart);
+            var cell = xaml.Substring(cellStart, cellEnd - cellStart);
+            Assert.Contains("FocusVisualStyle\" Value=\"{x:Null}\"", cell, StringComparison.Ordinal);
+            Assert.DoesNotContain("Win11FocusVisualStyle", cell, StringComparison.Ordinal);
+            Assert.DoesNotContain("BorderThickness\" Value=\"2\"", cell, StringComparison.Ordinal);
+            Assert.DoesNotContain("TableSelectedBorderBrush", cell, StringComparison.Ordinal);
+            // Whole-row uniform paint: every cell of the selected
+            // row, via the ancestor row, same brush as the row.
+            Assert.Contains("AncestorType={x:Type DataGridRow}", cell, StringComparison.Ordinal);
+            Assert.Contains("IsSelected, RelativeSource", cell, StringComparison.Ordinal);
+            // Custom cell/row templates: framework defaults repaint
+            // selection with the system highlight (second colour).
+            Assert.Contains("ControlTemplate TargetType=\"{x:Type DataGridCell}\"", cell, StringComparison.Ordinal);
+            var rowStart = xaml.IndexOf("x:Key=\"VisuDataGridRowStyle\"", StringComparison.Ordinal);
+            var row = xaml.Substring(rowStart, cellStart - rowStart);
+            Assert.Contains("ControlTemplate TargetType=\"{x:Type DataGridRow}\"", row, StringComparison.Ordinal);
+            Assert.Contains("FocusVisualStyle\" Value=\"{x:Null}\"", row, StringComparison.Ordinal);
+            // Orange/red family, not slate/gray/blue.
+            Assert.Contains("x:Key=\"TableSelectedBrush\"\n        Color=\"#F6BE96\"", xaml, StringComparison.Ordinal);
+            Assert.DoesNotContain("Color=\"#B9CFE8\"", xaml, StringComparison.Ordinal);
+            var visu = Read("app", "SvcApp", "VisuId.cs");
+            Assert.Contains("[\"TableSelectedBrush\"] = \"#7A3E1D\"", visu, StringComparison.Ordinal);
+            // Framework grid lines would double the cell borders.
+            var app = Read("App.xaml");
+            Assert.DoesNotContain("GridLinesVisibility\" Value=\"All\"", app, StringComparison.Ordinal);
+            Assert.Contains("GridLinesVisibility\" Value=\"None\"", app, StringComparison.Ordinal);
+            // No bare cell style anywhere bypasses the central one.
+            var ser = Read("app", "Views", "SerWin.xaml.cs");
+            Assert.Contains("TryFindResource(\"VisuDataGridCellStyle\")", ser, StringComparison.Ordinal);
+            Assert.DoesNotContain("new Style(typeof(DataGridCell));", ser, StringComparison.Ordinal);
+            // The field template must not invent a focus border
+            // inside a borderless cell editor.
+            Assert.DoesNotContain("TargetName=\"FieldBorder\" Property=\"BorderThickness\" Value=\"1.5\"",
+                xaml, StringComparison.Ordinal);
+        }
+
+        [Fact]
         public void MovingToCellEditsImmediatelyWithoutDoubleClick()
         {
             var code = Read("app", "GrdTbB.cs");

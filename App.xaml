@@ -180,7 +180,9 @@
                  row numbers did not work. Windows that truly want
                  full-row selection set it locally, which still wins. -->
             <Style TargetType="DataGrid" BasedOn="{StaticResource VisuDataGridStyle}">
-                <Setter Property="GridLinesVisibility" Value="All"/>
+                <!-- Cell borders only (Man 2026-12-25): framework grid
+                     lines would double every cell border. -->
+                <Setter Property="GridLinesVisibility" Value="None"/>
                 <Setter Property="RowBackground" Value="{DynamicResource TableSurfaceBrush}"/>
                 <Setter Property="AlternatingRowBackground"
                         Value="{DynamicResource TableAlternateRowBrush}"/>

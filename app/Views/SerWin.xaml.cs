@@ -610,7 +610,11 @@ public partial class SerWin : BaseWin
 
             if (col.Align != HorizontalAlignment.Left)
             {
-                var style = new Style(typeof(DataGridCell));
+                // BasedOn the central cell style: a bare style would
+                // lose the cell borders / uniform row highlight and
+                // restore the framework focus border (Man 2026-12-25).
+                var style = new Style(typeof(DataGridCell),
+                    TryFindResource("VisuDataGridCellStyle") as Style);
                 style.Setters.Add(new Setter(
                     DataGridCell.HorizontalContentAlignmentProperty, col.Align));
                 dgCol.CellStyle = style;
