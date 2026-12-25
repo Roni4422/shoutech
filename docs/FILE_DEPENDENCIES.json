@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "bc536968de32d3963f1ff064488ae4e84397201d",
+  "generated_from_commit": "dd7e14503eca3219bc273245c666f9a766ad69e6",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -595,10 +595,10 @@
     },
     {
       "path": "app/Rptng/FinMetricEngine.cs",
-      "bytes": 7524,
-      "lines": 238,
-      "sha256": "2321a567ce36f5e86edd9e5e9bf2fa9f546b19d63288978851bddc9720620e4d",
-      "git_blob": "4b878840146e5a710860381496118c20dee52d83",
+      "bytes": 8113,
+      "lines": 258,
+      "sha256": "e687d8c8aaaf77a8a8ea529cbc56fb2fe5c5018dec0c427620f659566585ce19",
+      "git_blob": "f31b83bff440b37f714bdff3d577ebfb0cbe31fd",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Evaluates user-authored financial metric expressions without dynamic compilation, reflection, SQL, or access to application objects. Supported operators are +, -, *, /, unary signs, and parentheses."
@@ -4737,8 +4737,8 @@
       "path": "docs/FILE_DEPENDENCIES.json",
       "bytes": 782075,
       "lines": 18181,
-      "sha256": "e33f4a548a8d352e16caa8980b5f7734e4bc50d4f0309eebafb7f45a2d8fcf7d",
-      "git_blob": "21e2d016ce102295965c1f766a269b7e143c307a",
+      "sha256": "d18bec2ba875b8cf82266f750e0fa243503537edd4c2d7ce995c42b72df5308a",
+      "git_blob": "d1f254cb9362e18ce0e3bfc41d27efd0d1991ad9",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4747,8 +4747,8 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2671,
       "lines": 59,
-      "sha256": "b174bcfb061b0e0c42203c35af9ccf6e7942ea56f061c45836d5d7864168aecf",
-      "git_blob": "ab2a3e51abcc66f41b23614daf9ae60b6af8bf86",
+      "sha256": "24d091644a8d832d58d0145123449904da903d428074c462fb7df4b5127488c7",
+      "git_blob": "15148a952e62cb2cb697bb54a64eec6d320e55c2",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
@@ -4757,8 +4757,8 @@
       "path": "docs/FILE_INDEX.md",
       "bytes": 267062,
       "lines": 1051,
-      "sha256": "c22bc1c0ae2d1bbcaf755edbf1736632289112134faff12be3aa8844825f6bc0",
-      "git_blob": "085531ad04a8e56bd88ef098e5b7ad20b873098b",
+      "sha256": "d9ec8c6ee7935fa948a9e1e37883c3dfde78ba4060c240978e461953abd924ee",
+      "git_blob": "754499bd5c622ce63733849859da2f6e25789ed5",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
@@ -4767,8 +4767,8 @@
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "bytes": 439890,
       "lines": 14074,
-      "sha256": "4c241be3a02a3966acec27fd4e282c28cd55e625ff536b121f06e3557cf5ea7c",
-      "git_blob": "1dbcd9b59fa931d306369dac5b0542ec7dd37ff5",
+      "sha256": "716efbc4f9bb61234ac7f2ff4c23dd21db126cefe04650f272bce4236f8991b7",
+      "git_blob": "db01918769d6f3c5b72fc5e3d8bc79ec5fd8cf55",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -7865,10 +7865,10 @@
     },
     {
       "path": "tests/Kern.Tests/FinMetricEngineT.cs",
-      "bytes": 3395,
-      "lines": 94,
-      "sha256": "de1987e9538398e765566ef7355fa36170eb25d5d99b2485bf4ce341b8c18c6e",
-      "git_blob": "d4ecf8821eee5aa08848f067ec47d54fac82e155",
+      "bytes": 4544,
+      "lines": 125,
+      "sha256": "52e62ed52af5c03910ec5864982774d1572704a44690fa1847ccf0ee3c3b57e6",
+      "git_blob": "4cf7af2c7b6ed2171d1ca8680b4d458877daa7c2",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Declares FinMetricEngineT"
