@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "7c66fc457b4d15e064a67cf81f31f3c6e6a7c42b",
+  "generated_from_commit": "16de4790f79cf2381e76c22d6174128556a67268",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -4535,10 +4535,10 @@
     },
     {
       "path": "docs/FILE_DEPENDENCIES.json",
-      "bytes": 831003,
-      "lines": 19143,
-      "sha256": "f2429fadd1b628bcee75e55176cff74c9a75620093babcb287017bf6f6e961b8",
-      "git_blob": "1683a7302c8c301d300ef4e1cb2491893f0c48d6",
+      "bytes": 833208,
+      "lines": 19185,
+      "sha256": "7be2c2e662fb302bb48e7affdf14108e0d2b6d7c08bf9a2edadae0cae917e9ef",
+      "git_blob": "d8f68e782ef2b8ce6bb0b160e1892d16c738239f",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4547,28 +4547,28 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2664,
       "lines": 59,
-      "sha256": "f9c9e61ee43c5864b2cb252a2ddefef3cc1074d5bc7644defd7a3798ae3309ee",
-      "git_blob": "266b6e6c5acc6abc1f24897accefe03f41fd4a68",
+      "sha256": "3abc8eb8d0d481e1e613ba5cd38683de296dc5d8a09e81a7ccb2623675b46cc7",
+      "git_blob": "64dd8410483779c938e732c684e6b4fdb9baace9",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
     },
     {
       "path": "docs/FILE_INDEX.md",
-      "bytes": 291673,
-      "lines": 1092,
-      "sha256": "374dae10a6db7eff37065b6d1d7896e15c35d5da27e603f31fe5deecab166a63",
-      "git_blob": "c67b69992425579c1bc20a7f3c0910c8e2adf27f",
+      "bytes": 292508,
+      "lines": 1094,
+      "sha256": "c4a53e979d67384ce6024606e27227e7cc3eb2a03c2228e75351bae922b53690",
+      "git_blob": "f3bb767b4913262fa2b258a1bb2df887b7a91447",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
     },
     {
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
-      "bytes": 453574,
-      "lines": 14675,
-      "sha256": "ece9b0a73e597c2eac2b93384332fa355b9d8ee624ad51e87cd1a680a6f339da",
-      "git_blob": "8f76c0e9574c7ff1a6b4a0a9c5777da8c8451295",
+      "bytes": 454298,
+      "lines": 14697,
+      "sha256": "b463d0ffe1a6c0ee9378edea503fbac2c3e43a7e55f678d4cb09ec2ebe01f8a7",
+      "git_blob": "2c223ccaa9709418afd7e73c12acaa920b2649e0",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -5185,10 +5185,10 @@
     },
     {
       "path": "docs/PROTECTION.md",
-      "bytes": 8724,
-      "lines": 126,
-      "sha256": "a5f517c74109019223be7d4810120390030351df8f70c5e62c9e26942a2099a7",
-      "git_blob": "dc2d1dffcf53c7d1b4aa53ed661731254a148bad",
+      "bytes": 8885,
+      "lines": 130,
+      "sha256": "5e466241828697607d2e3ed4fa476b118dadb5ca44a2203be94e7d6d0c1ede52",
+      "git_blob": "ae171ee483e405fff5b58f6ae72d90a7f49b0302",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: Installed-file protection"
@@ -5522,6 +5522,16 @@
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Enterprise Security Controls (Phase 4)"
+    },
+    {
+      "path": "docs/SECURITY_SALE_CHECKLIST.md",
+      "bytes": 8667,
+      "lines": 150,
+      "sha256": "5d98e0de398cfc1d3907ec52484d1b4477dc432758cb0e7ddaad009bfc808a8e",
+      "git_blob": "d755232f13caf2cc609c290877c0ba6b946c1867",
+      "role": "Engineering or product documentation",
+      "area": "Architecture, engineering, product and user documentation",
+      "description": "Documentation: Security, licensing & distribution — sale-readiness checklist"
     },
     {
       "path": "docs/SERVICES_GAP_INVENTORY.md",
@@ -5895,10 +5905,10 @@
     },
     {
       "path": "pkg/build-installer.ps1",
-      "bytes": 12161,
-      "lines": 225,
-      "sha256": "9eda28a6b35a9dc950364d67d5dd6209520b9676b04680c72c37250f1208495b",
-      "git_blob": "0efe1ab56b1e7568fff1d0770b87b94036a5b48a",
+      "bytes": 14154,
+      "lines": 253,
+      "sha256": "50f93a488d5c77286c6554d5e3a8914ab143c45a68bb9b3a9885de0bddf213bc",
+      "git_blob": "b1bf91722ad8cc5645e45a0a4e65e438c6837ff4",
       "role": "Repository asset; inspect owning module documentation",
       "area": "Repository root and build metadata",
       "description": "Repository asset; inspect owning module documentation"
@@ -5915,30 +5925,30 @@
     },
     {
       "path": "pkg/README.md",
-      "bytes": 19722,
-      "lines": 355,
-      "sha256": "32d4b578e418156334fb6932171f30a1bc3dc29d908ce8913bddcd17aa9d96c8",
-      "git_blob": "9f2b8e3442e3548d2e0d13a5ee3fa4bde4b50495",
+      "bytes": 21062,
+      "lines": 375,
+      "sha256": "82dfb2e60abe33621bfdb8191f50e8d4597d3b4082abe2ffde32a563122ca71e",
+      "git_blob": "1cacc4ad3f0500c4362dd83fbbc9a2bba3c9afe2",
       "role": "Engineering or product documentation",
       "area": "Repository root and build metadata",
       "description": "Documentation: ShouTech ERP packaging"
     },
     {
       "path": "pkg/ShouTech.iss",
-      "bytes": 60025,
-      "lines": 816,
-      "sha256": "cb5d53313136ae5588e4a707a85009a7d035f11017ce8c773b7e00070bbbdb98",
-      "git_blob": "97f6cf56d4f468dfa3f16dbc711998096dbdeb7a",
+      "bytes": 65161,
+      "lines": 899,
+      "sha256": "2ccad0079371968a952bdad06047e6ca52d0db5ad1790a5961a4e989ed08349e",
+      "git_blob": "737f307ff8c1556ec2f456a814a0aa47eb850902",
       "role": "Repository asset; inspect owning module documentation",
       "area": "Repository root and build metadata",
       "description": "Repository asset; inspect owning module documentation"
     },
     {
       "path": "pkg/THIRD-PARTY-NOTICES.txt",
-      "bytes": 16853,
-      "lines": 319,
-      "sha256": "da684df50a6bb670b437c9b5cd0c02ba28a7d62c6126f66454da2e97e7f12221",
-      "git_blob": "e06fdc9444dd31fa08d013acc51ba5f7c19d25da",
+      "bytes": 17088,
+      "lines": 323,
+      "sha256": "95d2edab70a786f93707e4d1956a9541f91a5f9e91361af06ceb347b199b4063",
+      "git_blob": "9f8a4d69dba44d752d574a04ba16519968d7ac49",
       "role": "Repository asset; inspect owning module documentation",
       "area": "Repository root and build metadata",
       "description": "Repository asset; inspect owning module documentation"
@@ -8634,6 +8644,16 @@
       "description": "Shared-critical slice D: backup key custody (never silently replace an unreadable key; password-protected recovery export/import) and password-only sign-in safety (persisted global throttle, password uniqueness). DPAPI is replaced by an XOR"
     },
     {
+      "path": "tests/Kern.Tests/SecDistT.cs",
+      "bytes": 8414,
+      "lines": 171,
+      "sha256": "f9948e6cc6a8b029cc89565b2ba6041c1ed27de5241ce7bb5cb7fb1f0081d2a8",
+      "git_blob": "677fa60cdcafc9caa16707f7aa1458d3abf35409",
+      "role": "C# source; inspect declarations and callers for semantic impact",
+      "area": "Automated regression, contract and integration tests",
+      "description": "Security/licensing/distribution stage guards (2026-12-25): the bundled PostgreSQL is pinned to one exact version + SHA-256 and the installer build refuses anything else; the installer refuses downgrades, runs one instance at a time, and del"
+    },
+    {
       "path": "tests/Kern.Tests/SpecWinT.cs",
       "bytes": 3802,
       "lines": 79,
@@ -11139,6 +11159,7 @@
       "svc/WebSig.cs",
       "tests/Kern.Tests/AccBalT.cs",
       "tests/Kern.Tests/AcctAnT.cs",
+      "tests/Kern.Tests/AcctTieT.cs",
       "tests/Kern.Tests/AiSvcTests.cs",
       "tests/Kern.Tests/ApprT.cs",
       "tests/Kern.Tests/AstBkpT.cs",
@@ -11284,6 +11305,7 @@
       "tests/Kern.Tests/WpfTmpT.cs",
       "tests/Kern.Tests/WrtGateT.cs",
       "tests/Kern.Tests/WthTxT.cs",
+      "tests/Kern.Tests/YrCloseT.cs",
       "tools/AdvT/AdvHarness.csproj",
       "tools/AdvT/Program.cs",
       "tools/ApprT/ApprHarness.csproj",
@@ -12128,6 +12150,7 @@
       "svc/WebSig.cs",
       "tests/Kern.Tests/AccBalT.cs",
       "tests/Kern.Tests/AcctAnT.cs",
+      "tests/Kern.Tests/AcctTieT.cs",
       "tests/Kern.Tests/AiSvcTests.cs",
       "tests/Kern.Tests/ApprT.cs",
       "tests/Kern.Tests/AstBkpT.cs",
@@ -12273,6 +12296,7 @@
       "tests/Kern.Tests/WpfTmpT.cs",
       "tests/Kern.Tests/WrtGateT.cs",
       "tests/Kern.Tests/WthTxT.cs",
+      "tests/Kern.Tests/YrCloseT.cs",
       "tools/AdvT/AdvHarness.csproj",
       "tools/AdvT/Program.cs",
       "tools/ApprT/ApprHarness.csproj",
@@ -12820,6 +12844,7 @@
       "svc/svc.csproj",
       "svc/SyncApi.cs",
       "svc/WebSig.cs",
+      "tests/Kern.Tests/AcctTieT.cs",
       "tests/Kern.Tests/AiSvcTests.cs",
       "tests/Kern.Tests/ApprT.cs",
       "tests/Kern.Tests/AstBkpT.cs",
@@ -12934,6 +12959,7 @@
       "tests/Kern.Tests/WhBinT.cs",
       "tests/Kern.Tests/WrtGateT.cs",
       "tests/Kern.Tests/WthTxT.cs",
+      "tests/Kern.Tests/YrCloseT.cs",
       "tools/AdvT/AdvHarness.csproj",
       "tools/AdvT/Program.cs",
       "tools/ApprT/ApprHarness.csproj",
@@ -13126,6 +13152,7 @@
     ],
     "docs/PROTECTION.md": [
       "cfg/appset.json",
+      "docs/SECURITY_SALE_CHECKLIST.md",
       "src/Dom/ProtPack.cs"
     ],
     "docs/PURCHASE_CYCLE_COMPLETION.md": [
@@ -13250,6 +13277,13 @@
       "app/SvcApp/Auth.cs",
       "docs/ACCOUNTING_CHART_PERIODS_YEAR_CLOSE.md",
       "docs/usr.md"
+    ],
+    "docs/SECURITY_SALE_CHECKLIST.md": [
+      "docs/PROTECTION.md",
+      "pkg/build-installer.ps1",
+      "pkg/EULA.txt",
+      "pkg/THIRD-PARTY-NOTICES.txt",
+      "tests/Kern.Tests/SecDistT.cs"
     ],
     "docs/SHOUTECH_ERP_EN.md": [
       "cfg/appset.json",
@@ -13500,6 +13534,7 @@
       "docs/STDEVID.md",
       "pkg/EULA.txt",
       "pkg/ShouTech.iss",
+      "pkg/THIRD-PARTY-NOTICES.txt",
       "tools/ProtPack/ProtPack.csproj",
       "tools/StDevId/StDevId.csproj"
     ],
@@ -16658,6 +16693,7 @@
     "docs/PROTECTION.md": [
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md",
+      "docs/SECURITY_SALE_CHECKLIST.md",
       "pkg/build-installer.ps1",
       "pkg/ShouTech.iss",
       "src/Dom/ProtPack.cs",
@@ -16835,6 +16871,9 @@
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md",
       "docs/MSBench.md"
+    ],
+    "docs/SECURITY_SALE_CHECKLIST.md": [
+      "docs/PROTECTION.md"
     ],
     "docs/SERVICES_GAP_INVENTORY.md": [
       "docs/FILE_DEPENDENCIES.json",
@@ -17051,6 +17090,7 @@
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json",
+      "docs/SECURITY_SALE_CHECKLIST.md",
       "pkg/build-installer.ps1",
       "pkg/README.md",
       "tests/Kern.Tests/EulaT.cs",
@@ -17074,11 +17114,14 @@
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json",
+      "docs/SECURITY_SALE_CHECKLIST.md",
+      "pkg/build-installer.ps1",
       "pkg/README.md"
     ],
     "pkg/build-installer.ps1": [
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md",
+      "docs/SECURITY_SALE_CHECKLIST.md",
       "docs/STPWIZ_DB_STUDY.md",
       "pkg/ShouTech.iss",
       "pkg/THIRD-PARTY-NOTICES.txt",
@@ -17895,6 +17938,11 @@
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md"
     ],
+    "tests/Kern.Tests/AcctTieT.cs": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md",
+      "docs/FILE_SEMANTIC_DEPENDENCIES.json"
+    ],
     "tests/Kern.Tests/AiSvcTests.cs": [
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md",
@@ -18547,6 +18595,9 @@
       "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "docs/YT_TECHNIQUES.md"
     ],
+    "tests/Kern.Tests/SecDistT.cs": [
+      "docs/SECURITY_SALE_CHECKLIST.md"
+    ],
     "tests/Kern.Tests/SpecWinT.cs": [
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md",
@@ -18667,6 +18718,11 @@
     ],
     "tests/Kern.Tests/WthTxT.cs": [
       "docs/FILE_ABBR.md",
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md",
+      "docs/FILE_SEMANTIC_DEPENDENCIES.json"
+    ],
+    "tests/Kern.Tests/YrCloseT.cs": [
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"

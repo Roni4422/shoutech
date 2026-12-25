@@ -1,12 +1,12 @@
 {
   "schema_version": 3,
-  "generated_from_commit": "7c66fc457b4d15e064a67cf81f31f3c6e6a7c42b",
+  "generated_from_commit": "16de4790f79cf2381e76c22d6174128556a67268",
   "analyzer": "Roslyn C# semantic symbol binding, WPF XAML class/resource/source references, and local C/C\u002B\u002B include resolution",
   "scope": {
-    "csharp_files": 579,
+    "csharp_files": 580,
     "xaml_files": 30,
     "native_files": 25,
-    "resolved_symbol_nodes": 792951,
+    "resolved_symbol_nodes": 793268,
     "csharp_files_included": "All tracked C# source files across the repository, including app/, src/, tests/, tools/, svc/, dev/ and root entry points. Historical archive snapshots and generated build output are excluded.",
     "limitation": "Best-effort cross-project Roslyn binding plus local C/C\u002B\u002B include resolution. Unresolved external/package/WPF symbols, project-specific build constants, conditional includes and compiler include paths may prevent some bindings. Reflection, runtime DI registration, generated code, dynamic resource keys and runtime-composed paths may be absent."
   },
@@ -5285,6 +5285,10 @@
       "src/Dom/ErrorCodes.cs",
       "src/Infra/GuardedDb.cs"
     ],
+    "tests/Kern.Tests/SecDistT.cs": [
+      "app/SvcApp/DsgFlS.cs",
+      "app/SvcApp/PrnPg.cs"
+    ],
     "tests/Kern.Tests/SpecWinT.cs": [
       "app/SvcApp/Inventory.cs"
     ],
@@ -7189,7 +7193,8 @@
       "app/Views/PrnDesWin.cs",
       "tests/Kern.Tests/BcdT.cs",
       "tests/Kern.Tests/PrnDesT.cs",
-      "tests/Kern.Tests/RptDesT.cs"
+      "tests/Kern.Tests/RptDesT.cs",
+      "tests/Kern.Tests/SecDistT.cs"
     ],
     "app/SvcApp/DtExG.cs": [
       "app/SvcApp/Backup.cs",
@@ -8012,7 +8017,8 @@
       "app/Views/RptBase.cs",
       "tests/Kern.Tests/BcdT.cs",
       "tests/Kern.Tests/PrnDesT.cs",
-      "tests/Kern.Tests/RptDesT.cs"
+      "tests/Kern.Tests/RptDesT.cs",
+      "tests/Kern.Tests/SecDistT.cs"
     ],
     "app/SvcApp/PtyLgS.cs": [
       "app/Views/CshWin.cs",
