@@ -111,11 +111,13 @@ var recvAccount = await journalRepo.ResolveAccountIdAsync(companyId, "1201");
 var cashAccount = await journalRepo.ResolveAccountIdAsync(companyId, "131");
 var j1 = await journalSvc.CreateDraftAsync(companyId, new DateOnly(2026, 3, 1), "Info entry 1", Actor,
     new[] { new JournalLineRequest(recvAccount, 7000m, 0m, "Dr"), new JournalLineRequest(cashAccount, 0m, 7000m, "Cr") },
-    currencyCode: "SAR", exchangeRate: 1m, documentNumber: "JV-I1");
+    currencyCode: "SAR", exchangeRate: 1m, documentNumber: "JV-I1",
+    classificationRequest: new AccountingClassificationRequest(AccountingSourceKind.JournalVoucher, AccountingTransactionNature.Adjustment));
 await journalSvc.PostAsync(j1, Actor);
 var j2 = await journalSvc.CreateDraftAsync(companyId, new DateOnly(2026, 3, 5), "Info entry 2", Actor,
     new[] { new JournalLineRequest(cashAccount, 2000m, 0m, "Dr"), new JournalLineRequest(recvAccount, 0m, 2000m, "Cr") },
-    currencyCode: "SAR", exchangeRate: 1m, documentNumber: "JV-I2");
+    currencyCode: "SAR", exchangeRate: 1m, documentNumber: "JV-I2",
+    classificationRequest: new AccountingClassificationRequest(AccountingSourceKind.JournalVoucher, AccountingTransactionNature.Adjustment));
 await journalSvc.PostAsync(j2, Actor);
 
 // Sales rep: monthly target 100,000 for the current month; commission
