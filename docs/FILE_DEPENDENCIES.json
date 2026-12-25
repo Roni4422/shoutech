@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "aa73866e13b654a2f29e2fea5eb7571c7e837fb7",
+  "generated_from_commit": "07b69a02d15f6459ec54368f1b64268f1658aa88",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -95,10 +95,10 @@
     },
     {
       "path": "App.xaml.cs",
-      "bytes": 68945,
-      "lines": 1637,
-      "sha256": "dc1329fe4d3b4a4f82cad16c1a33bd36727ae157d238bfcc1091c05628361997",
-      "git_blob": "4022fbd4fe6e540105a95c84b82bb552bba90da1",
+      "bytes": 70688,
+      "lines": 1678,
+      "sha256": "2cb2f06bf23bc8336b0120ab4e77379deb31218d35dd7e08ac6500fb89fb1d36",
+      "git_blob": "61bde06f886a5ca22c98b1bc3533aa267ff05d41",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Repository root and build metadata",
       "description": "Applies the canonical provider-specific migration chain to the active database. The same in-process migration engine is used by company creation. The administrative CLI runner remains separate and uses the same migration files and history/c"
@@ -175,10 +175,10 @@
     },
     {
       "path": "app/GrdTbB.cs",
-      "bytes": 139473,
-      "lines": 3317,
-      "sha256": "db7238a18113e5b8ae0a743921d23e7cb48c6f903745e8f4a487cf3deeb65439",
-      "git_blob": "4db172a68faeeed648b41657e9811066ff24c231",
+      "bytes": 140509,
+      "lines": 3345,
+      "sha256": "fd29ffdf0839fd80b1f4ab123a947450d5e9578e357bca9812e0875525d32434",
+      "git_blob": "6303c41a771dc6cffc082e3b1741765720051abe",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Standard Excel-like table behavior used by every DataGrid in the ERP. Provides row selection, a consistent right-click menu, row insertion/deletion, row-height expansion and copy helpers without requiring per-window XAML. Also owns the keyb"
@@ -1045,10 +1045,10 @@
     },
     {
       "path": "app/SvcApp/GridSearchBehavior.cs",
-      "bytes": 25691,
-      "lines": 666,
-      "sha256": "1b796279aaf41cc67a94b6a2cc64d90aa78399f87cbacc36c34febf4989d74c2",
-      "git_blob": "039e1dafcf8a2c192310d0ef68a1dddbad848a05",
+      "bytes": 25836,
+      "lines": 668,
+      "sha256": "140e2c2dc2ea565540b3fdfdf5ea09f247d71456010b68f33eb3a9a072516f0d",
+      "git_blob": "83926df0a78e67730082f1721ceeee5dad0e31aa",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Adds one consistent Ctrl+F table search to every grid using GridEngine. Microsoft-pattern phase (2026-12-09, Excel Find/Filter + Business Central list search, owner priority field/table search): partial/ contains matching over code/barcode/"
@@ -1455,10 +1455,10 @@
     },
     {
       "path": "app/SvcApp/ShellContext.cs",
-      "bytes": 21228,
-      "lines": 454,
-      "sha256": "9dd9e3bc4bdb4de09408c560bd958cd13d67a89f5ed363d5d830b3117c6fbe2a",
-      "git_blob": "23db4f052c18e8e783ed0580d8fff16175211bcb",
+      "bytes": 21431,
+      "lines": 457,
+      "sha256": "bc2c8ffd4d97a37983abddcecf6ff1bfbb33a51d72d271204de1b821de7dbcbd",
+      "git_blob": "e7265fc860c1801e753513f8274007f2e1a6d232",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "THE shell-context application point for every window in the application. Professional ERPs propagate the shell's live context to every window: language + direction, company, theme + accent, currency and number/date formats, and the current "
@@ -1545,20 +1545,20 @@
     },
     {
       "path": "app/SvcApp/UiScaleSvc.cs",
-      "bytes": 22460,
-      "lines": 531,
-      "sha256": "7f682544eff36db7fc9c6fdfb9127ab45826f71511ac67031c488a9d87d97476",
-      "git_blob": "87fa13e71dc5e8b21b1a2c9dc6f5539d7ec1a1dd",
+      "bytes": 24122,
+      "lines": 567,
+      "sha256": "928d485f9e5e320a64dd5e849c25fe0b6489a73da5f9344fcf096a2ee73f3800",
+      "git_blob": "5f41563055526e3b78c074f009e43bd5c1b7f7a1",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Safe ancestor walk (owner defect 2026-12-25, SYS-0002): right-clicking item text makes e.OriginalSource a Documents.Run, which is a ContentElement, not a Visual — VisualTreeHelper.GetParent throws on it. ContentElements climb the logical tr"
     },
     {
       "path": "app/SvcApp/VisuId.cs",
-      "bytes": 78692,
-      "lines": 1824,
-      "sha256": "8e81c7469321a29bb7fa1b5439d788d7bcdec027279425f46df3f6ee7659ff1f",
-      "git_blob": "8328111ecb9212fe1889f6623d55b179a0ae46e9",
+      "bytes": 78772,
+      "lines": 1825,
+      "sha256": "aa003d34896634945ad741d93a876d12c5e3bd265721858239204a67e129cd7c",
+      "git_blob": "912da06d6ae3ca66c83348559c2dd728c56e3326",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Central ShouTech ERP visual identity and window manager. Normal ShouTech windows: InitializeComponent(); VisuId.ApplyWindow(this); Visual definitions are stored centrally in: Themes/VisuId.xaml This class contains centralized: - visual iden"
@@ -1645,20 +1645,20 @@
     },
     {
       "path": "app/Themes/ShRibn.xaml",
-      "bytes": 11351,
-      "lines": 186,
-      "sha256": "4b7c751669b88f8a01ef2785106e32e6c804e9a4132ac6272222d5c266540710",
-      "git_blob": "e18d707527bad276f435c5ae8a9d7f0f73ac1acc",
+      "bytes": 11385,
+      "lines": 187,
+      "sha256": "3133ceebd6e93dfb3806721971ce2d08199ff6c508f2a1a18db839e2ad4662b9",
+      "git_blob": "5c86693a6090dacb2581b03e6f2e34ff9323840e",
       "role": "WPF UI or resource markup",
       "area": "Shared WPF styles, templates and visual themes",
       "description": "WPF UI or resource markup"
     },
     {
       "path": "app/Themes/VisuId.xaml",
-      "bytes": 242359,
-      "lines": 4715,
-      "sha256": "ef3b852c06d1659a725678bf60381c4d9d8e806c51a1b4f44369a7cab8405338",
-      "git_blob": "5f12d5b614998db08c4de11f520b0c10a8c87ac0",
+      "bytes": 242533,
+      "lines": 4718,
+      "sha256": "ddfc6fcb3c14a83b3eeeb0f2cb75d1eb5bc6051fb9d492e5de4e10227b95b8ac",
+      "git_blob": "09f10accd33816f620bc35db2eea1e9de131db9e",
       "role": "WPF UI or resource markup",
       "area": "Shared WPF styles, templates and visual themes",
       "description": "WPF UI or resource markup"
@@ -2335,10 +2335,10 @@
     },
     {
       "path": "app/Views/GridSrchCell.cs",
-      "bytes": 4877,
-      "lines": 136,
-      "sha256": "715a9ffe9e1e93af23155ceb96adda5ee283bc662387783f9eb9c60e2d73aa5d",
-      "git_blob": "acd196840be61931f2ce82ee3598f76ab04c2619",
+      "bytes": 4959,
+      "lines": 138,
+      "sha256": "40789210a1bc1af52db554072730f046e26314c9dc51d171c65ff8db4cafbe87",
+      "git_blob": "f185c59d728ce1e450d1a52a6734566681af7e41",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Search-and-insert table cells (Man 2026-12-25): NO combo columns in any table in the program, without exception. Entry-table cells that choose from a known set are plain text search cells — typing part of a value (multi-part, any order, Ara"
@@ -2765,10 +2765,10 @@
     },
     {
       "path": "app/Views/MWin.xaml",
-      "bytes": 82053,
+      "bytes": 82051,
       "lines": 962,
-      "sha256": "aa515dcd2e44c630f8ed505a529074c5e06e7158da0633293a3c89f2fed2baed",
-      "git_blob": "1e1be8ecb47f71bd03e0cabf2e47820620d7a295",
+      "sha256": "ebca3391a6c31374b6d3763a6ccb31a73a1bf82a39a8ae586b83511de1361f1a",
+      "git_blob": "a09b621cd23271863d797560a8cad14023e3e62e",
       "role": "WPF UI or resource markup",
       "area": "WPF windows, pages and module views",
       "description": "WPF markup for ShouTech.App.Views.MWin"
@@ -3175,20 +3175,20 @@
     },
     {
       "path": "app/Views/RptAnV.cs",
-      "bytes": 37657,
-      "lines": 916,
-      "sha256": "71660a930d03750e337e645776073902450363c2c730158333b8abb3935716c6",
-      "git_blob": "e4587d3731cad1583f29f62d1ecb1dd4fec5f141",
+      "bytes": 40875,
+      "lines": 984,
+      "sha256": "7047f005f78f97bc4e907ed3af6fc235dcf3bcb92d3b830c288eb016508ca88b",
+      "git_blob": "24de4f8f82670d583b2238a5364c9f1cee27853c",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Analysis tab hosted inside the existing report viewers (RptBase filtered dataset and the custom-report designer dataset): pivot matrix with row/column dimensions, measures, date buckets, slicer, sorting, conditional formatting, column/bar/l"
     },
     {
       "path": "app/Views/RptBase.cs",
-      "bytes": 79767,
-      "lines": 1857,
-      "sha256": "857f4fd826c20e640e1b2b06c07e4ecc9da9922c300899f16c4b39ce4cf0f211",
-      "git_blob": "18fb0118ee8f9218c57fff51395ce685877d82c5",
+      "bytes": 80271,
+      "lines": 1867,
+      "sha256": "a0b0ba61e3739b1b06b548a2067461c763b8c5ca336327d97a09e04903dbd6e1",
+      "git_blob": "e0f08c3f2b8843632d893dd63752ee67471d049a",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Base window for every report in ShouTech ERP. Each report is an independent window class (per product decision) that inherits this base and only supplies: - columns + filters - rows for the current filter values The base provides, uniformly"
@@ -5315,10 +5315,10 @@
     },
     {
       "path": "docs/FILE_DEPENDENCIES.json",
-      "bytes": 893062,
-      "lines": 20555,
-      "sha256": "d2c941da84b03f11f2dba7f1c9e717638434f83ace2d7a9b58d391fb81ce5cfc",
-      "git_blob": "bc726635a189aae3c08c8b6a88005d79636187e2",
+      "bytes": 895031,
+      "lines": 20585,
+      "sha256": "d8350e0dd8b53030c13811e9a55b17b43b43d2be9e7b7d3d7a2118b9a3a4d9d9",
+      "git_blob": "245631bacec2ab5b1c3228a0367acaf57d0da247",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -5327,28 +5327,28 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2664,
       "lines": 59,
-      "sha256": "5b79e369a9b6ac06b4ccc084ad4d3fae67fe2519dd44edbb6ed85d68849287f0",
-      "git_blob": "50af0a7a289e85778bd0cc118c4b60d415e329d4",
+      "sha256": "a32bdeeddf905061657d14f1c58a2ea89d0f4730ee2e2eb706d12e6756979e33",
+      "git_blob": "81740acbf04ff168c86b0d791d0b8c14048b70aa",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
     },
     {
       "path": "docs/FILE_INDEX.md",
-      "bytes": 308661,
-      "lines": 1178,
-      "sha256": "b44cac75775817f7431d8e010aebdb461a7c266a1d42cadff9ebb0df4fe033a6",
-      "git_blob": "170acb1c3fb9d8c19570e448911b061fa856ecab",
+      "bytes": 309862,
+      "lines": 1181,
+      "sha256": "299d9f55bd405413dd6745118adf5ece25ce6064cf5274134d86ca360506acd9",
+      "git_blob": "1316d975374f5966eb9555d13cdc2868127a5ce0",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
     },
     {
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
-      "bytes": 469981,
-      "lines": 15185,
-      "sha256": "df6e5bc5ca759ddf3f656fda59ff7c10a851d54a650ea281432a4830adc581b9",
-      "git_blob": "4eb426b48b79b6579372b4eb9954bd62c6e94958",
+      "bytes": 471439,
+      "lines": 15233,
+      "sha256": "e9d8d7cf53517a47eadeeed8e3e5f735b1a1e506b6809fd01288e644be487386",
+      "git_blob": "3c4f71763ae2d48bc65891b22f5ff493438ea3e4",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -6505,10 +6505,10 @@
     },
     {
       "path": "docs/WINDOW_PROPORTIONS.md",
-      "bytes": 18421,
+      "bytes": 18565,
       "lines": 299,
-      "sha256": "bdffcf90f4210fe555bc2c2d7a8186bad36713d926bbc4d7382df691eb22f68e",
-      "git_blob": "82cd6c253268f0c4866dd339395359627956a866",
+      "sha256": "fa00def717647b21b2bc63c590f7b914a91b366a5f8b1d0978280a056ae4bde2",
+      "git_blob": "5fec875682279434d5cafeb3272108546cb026c4",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: Window Proportions Standard"
@@ -8505,10 +8505,10 @@
     },
     {
       "path": "tests/Kern.Tests/BtnFitT.cs",
-      "bytes": 8534,
-      "lines": 182,
-      "sha256": "2844b287424413bd7ce014f540d4583504bac39b29819745a04ec7308fe5cb17",
-      "git_blob": "afef1e9a20e418911c0a9126dbc15f0899a706fc",
+      "bytes": 9161,
+      "lines": 192,
+      "sha256": "1a297c596d8e1ef73282f2dc87f6e1da6c2e5fda9400362c2a584fb810796113",
+      "git_blob": "8b537d72d35adef3aa5742982635bfa9e08f3105",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Button-fit guards (owner live defects 2026-12-18): DatWin top three buttons' height was disproportionate to the Arabic text inside and part of the text was clipped. Rule: central button height is a MINIMUM (MinHeight ControlHeight) with ver"
@@ -9625,10 +9625,10 @@
     },
     {
       "path": "tests/Kern.Tests/UiScaleMetricsT.cs",
-      "bytes": 4258,
-      "lines": 115,
-      "sha256": "ae2c713b50ef8b0a71361c0f1b830b8b05b0b367e63cad5532e5f81fd049a0d8",
-      "git_blob": "c7b68430098546dcf42e0a2a7e65fb606cbc8e4c",
+      "bytes": 5042,
+      "lines": 126,
+      "sha256": "a7e924d258a6cc3ee3095904bc49ce43c4e6cbbf537b90bc60add6bd9671a698",
+      "git_blob": "345fc33bd8fb9510bce6d1001b2f43aeb29bb0ae",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Declares UiScaleMetricsT"
@@ -9695,10 +9695,10 @@
     },
     {
       "path": "tests/Kern.Tests/WhWinT.cs",
-      "bytes": 45135,
-      "lines": 880,
-      "sha256": "76ce96cf6c175a7b6672874644bac8ebb9ca1de7d3fd246aa564c29ed98e2b9d",
-      "git_blob": "31c51df13d326801b1dcfd8b520bac9b068870a6",
+      "bytes": 47193,
+      "lines": 919,
+      "sha256": "d5eba0f2250fc2bf5161c92544a6c294f9081abec49f72760c560fc821968621",
+      "git_blob": "4a137b2c97e5447aedbb89f7ec347245c0ea766c",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Warehouse/inventory window guards (owner defect 2026-12-16: warehouse menu windows almost all did not work, no close/basic buttons; item search Enter must search/open; selection must change the table row color). Source-level guards in the F"
@@ -11490,10 +11490,12 @@
       "app/Views/DatWin.xaml.cs",
       "app/Views/DefMgW.cs",
       "app/Views/DelDsW.cs",
+      "app/Views/DocOpen.cs",
       "app/Views/DocSearchWin.cs",
       "app/Views/EulaWin.cs",
       "app/Views/F2WinUi.cs",
       "app/Views/FinAnW.cs",
+      "app/Views/GridSrchCell.cs",
       "app/Views/GrniWin.cs",
       "app/Views/GroupOfferWin.cs",
       "app/Views/GrpMgW.cs",
@@ -12127,6 +12129,7 @@
       "tests/Kern.Tests/FamT.cs",
       "tests/Kern.Tests/FinMenuT.cs",
       "tests/Kern.Tests/GlPstT.cs",
+      "tests/Kern.Tests/GrdCmbT.cs",
       "tests/Kern.Tests/GrdNvT.cs",
       "tests/Kern.Tests/GridSortBehaviorTests.cs",
       "tests/Kern.Tests/GrnAgT.cs",
@@ -12563,10 +12566,12 @@
       "app/Views/DatWin.xaml.cs",
       "app/Views/DefMgW.cs",
       "app/Views/DelDsW.cs",
+      "app/Views/DocOpen.cs",
       "app/Views/DocSearchWin.cs",
       "app/Views/EulaWin.cs",
       "app/Views/F2WinUi.cs",
       "app/Views/FinAnW.cs",
+      "app/Views/GridSrchCell.cs",
       "app/Views/GrniWin.cs",
       "app/Views/GroupOfferWin.cs",
       "app/Views/GrpMgW.cs",
@@ -13200,6 +13205,7 @@
       "tests/Kern.Tests/FamT.cs",
       "tests/Kern.Tests/FinMenuT.cs",
       "tests/Kern.Tests/GlPstT.cs",
+      "tests/Kern.Tests/GrdCmbT.cs",
       "tests/Kern.Tests/GrdNvT.cs",
       "tests/Kern.Tests/GridSortBehaviorTests.cs",
       "tests/Kern.Tests/GrnAgT.cs",
@@ -13566,10 +13572,12 @@
       "app/Views/DatWin.xaml.cs",
       "app/Views/DefMgW.cs",
       "app/Views/DelDsW.cs",
+      "app/Views/DocOpen.cs",
       "app/Views/DocSearchWin.cs",
       "app/Views/EulaWin.cs",
       "app/Views/F2WinUi.cs",
       "app/Views/FinAnW.cs",
+      "app/Views/GridSrchCell.cs",
       "app/Views/GrniWin.cs",
       "app/Views/GroupOfferWin.cs",
       "app/Views/GrpMgW.cs",
@@ -16062,6 +16070,11 @@
       "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "docs/new_look_coverage.tsv"
     ],
+    "app/Views/DocOpen.cs": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md",
+      "docs/FILE_SEMANTIC_DEPENDENCIES.json"
+    ],
     "app/Views/DocSearchWin.cs": [
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md",
@@ -16086,6 +16099,11 @@
       "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "docs/new_look_coverage.tsv"
+    ],
+    "app/Views/GridSrchCell.cs": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md",
+      "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "app/Views/GrniWin.cs": [
       "docs/FILE_DEPENDENCIES.json",
@@ -19545,6 +19563,10 @@
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
+    ],
+    "tests/Kern.Tests/GrdCmbT.cs": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md"
     ],
     "tests/Kern.Tests/GrdNvT.cs": [
       "docs/FILE_ABBR.md",

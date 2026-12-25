@@ -1,12 +1,12 @@
 {
   "schema_version": 3,
-  "generated_from_commit": "aa73866e13b654a2f29e2fea5eb7571c7e837fb7",
+  "generated_from_commit": "07b69a02d15f6459ec54368f1b64268f1658aa88",
   "analyzer": "Roslyn C# semantic symbol binding, WPF XAML class/resource/source references, and local C/C\u002B\u002B include resolution",
   "scope": {
     "csharp_files": 597,
     "xaml_files": 30,
     "native_files": 25,
-    "resolved_symbol_nodes": 756597,
+    "resolved_symbol_nodes": 757013,
     "csharp_files_included": "All tracked C# source files across the repository, including app/, src/, tests/, tools/, svc/, dev/ and root entry points. Historical archive snapshots and generated build output are excluded.",
     "limitation": "Best-effort cross-project Roslyn binding plus local C/C\u002B\u002B include resolution. Unresolved external/package/WPF symbols, project-specific build constants, conditional includes and compiler include paths may prevent some bindings. Reflection, runtime DI registration, generated code, dynamic resource keys and runtime-composed paths may be absent."
   },
@@ -624,6 +624,7 @@
     ],
     "app/SvcApp/GridSearchBehavior.cs": [
       "app/GrdNav.cs",
+      "app/GrdTbB.cs",
       "app/LocRes/Loc.cs",
       "app/SvcApp/AppHost.cs",
       "app/SvcApp/ErrorCatalog.cs",
@@ -6621,6 +6622,7 @@
     "app/GrdTbB.cs": [
       "app/SvcApp/GridEngine.cs",
       "app/SvcApp/GridLayoutBehavior.cs",
+      "app/SvcApp/GridSearchBehavior.cs",
       "app/Views/BarWin.cs",
       "app/Views/BaseWin.cs",
       "app/Views/ChqWin.cs",
