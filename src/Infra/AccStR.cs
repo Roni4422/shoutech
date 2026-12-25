@@ -156,7 +156,7 @@ public sealed class AccountingStructureRepository
                     "Fiscal period {0} cannot be closed because {1} unposted item(s) are still dated inside it.", period.Value.Name, unposted);
 
             await using (var unbalanced = CreateCommand(connection, transaction,
-                "SELECT COUNT(*) FROM (SELECT e.journal_entry_id FROM journal_entries e JOIN journal_entry_lines l ON l.journal_entry_id=e.journal_entry_id WHERE e.fiscal_period_id=@period AND e.status IN (1,2) GROUP BY e.journal_entry_id HAVING COUNT(l.journal_entry_line_id)<2 OR ABS(COALESCE(SUM(l.debit),0)-COALESCE(SUM(l.credit),0))>0.0001) x"))
+                "SELECT COUNT(*) FROM (SELECT e.journal_entry_id FROM journal_entries e LEFT JOIN journal_entry_lines l ON l.journal_entry_id=e.journal_entry_id WHERE e.fiscal_period_id=@period AND e.status IN (1,2) GROUP BY e.journal_entry_id HAVING COUNT(l.journal_entry_line_id)<2 OR ABS(COALESCE(SUM(COALESCE(l.base_debit,l.debit)),0)-COALESCE(SUM(COALESCE(l.base_credit,l.credit)),0))>0.0001) x"))
             {
                 Add(unbalanced, "@period", periodParam);
                 var bad = Convert.ToInt64(await unbalanced.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false), CultureInfo.InvariantCulture);
@@ -290,8 +290,8 @@ public sealed class AccountingStructureRepository
             if (!await TableExistsAsync(c, t, table, ct).ConfigureAwait(false))
                 continue;
             await using var cmd = CreateCommand(c, t,
-                $"SELECT COUNT(*) FROM {table} WHERE company_id=@company AND status='Draft' AND is_deleted=" + (_provider == "PostgreSQL" ? "false" : "0") + " AND doc_date BETWEEN @start AND @end");
-            Add(cmd, "@company", CompanyValue(period.CompanyId));
+                $"SELECT COUNT(*) FROM {table} d WHERE (CAST(d.company_id AS TEXT)=@company OR d.company_id=(SELECT company_code FROM companies WHERE CAST(company_id AS TEXT)=@company)) AND LOWER(d.status)='draft' AND d.is_deleted=" + (_provider == "PostgreSQL" ? "false" : "0") + " AND d.doc_date BETWEEN @start AND @end");
+            Add(cmd, "@company", period.CompanyId.ToString("D"));
             // doc_date is stored as ISO text in both dialects
             // (CommercialDocumentRepository writes docDateText).
             Add(cmd, "@start", period.StartDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
@@ -335,7 +335,7 @@ public sealed class AccountingStructureRepository
             // accounts are included: deactivating an account must not let its
             // balance escape the close. Balances are judged in base currency.
             await using (var pnl = CreateCommand(connection, transaction,
-                "SELECT COUNT(*) FROM (SELECT a.account_id FROM fiscal_years fy JOIN journal_entries e ON e.company_id=fy.company_id AND e.entry_date BETWEEN fy.start_date AND fy.end_date AND e.status IN (1,2) JOIN journal_entry_lines l ON l.journal_entry_id=e.journal_entry_id JOIN chart_of_accounts a ON a.account_id=l.account_id AND a.company_id=e.company_id WHERE fy.fiscal_year_id=@year AND a.account_type IN ('REVENUE','EXPENSE') GROUP BY a.account_id HAVING ABS(SUM(COALESCE(l.base_debit,l.debit)-COALESCE(l.base_credit,l.credit))) > 0.0001) unclosed"))
+                "SELECT COUNT(*) FROM (SELECT a.account_id FROM fiscal_years fy JOIN journal_entries e ON e.company_id=fy.company_id AND e.entry_date <= fy.end_date AND e.status IN (1,2) JOIN journal_entry_lines l ON l.journal_entry_id=e.journal_entry_id JOIN chart_of_accounts a ON a.account_id=l.account_id AND a.company_id=e.company_id WHERE fy.fiscal_year_id=@year AND a.account_type IN ('REVENUE','EXPENSE') GROUP BY a.account_id HAVING ABS(SUM(COALESCE(l.base_debit,l.debit)-COALESCE(l.base_credit,l.credit))) > 0.0001) unclosed"))
             {
                 Add(pnl, "@year", fiscalYearId);
                 if (Convert.ToInt64(await pnl.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false), CultureInfo.InvariantCulture) > 0)
@@ -443,8 +443,8 @@ public sealed class AccountingStructureRepository
     private async Task EnsurePostedJournalsBalancedAsync(DbConnection c, DbTransaction t, string predicate, object? period, CancellationToken ct, long? year = null)
     {
         var sql = year.HasValue
-            ? "SELECT COUNT(*) FROM (SELECT e.journal_entry_id, SUM(l.debit) d, SUM(l.credit) cr FROM journal_entries e JOIN fiscal_years fy ON " + predicate + " JOIN journal_entry_lines l ON l.journal_entry_id=e.journal_entry_id WHERE fy.fiscal_year_id=@year AND e.status IN (1,2) GROUP BY e.journal_entry_id HAVING COUNT(l.journal_entry_line_id)<2 OR ABS(COALESCE(SUM(l.debit),0)-COALESCE(SUM(l.credit),0))>0.0001) x"
-            : "SELECT COUNT(*) FROM (SELECT e.journal_entry_id FROM journal_entries e JOIN journal_entry_lines l ON l.journal_entry_id=e.journal_entry_id WHERE " + predicate + " AND e.status IN (1,2) GROUP BY e.journal_entry_id HAVING COUNT(l.journal_entry_line_id)<2 OR ABS(COALESCE(SUM(l.debit),0)-COALESCE(SUM(l.credit),0))>0.0001) x";
+            ? "SELECT COUNT(*) FROM (SELECT e.journal_entry_id FROM journal_entries e JOIN fiscal_years fy ON " + predicate + " LEFT JOIN journal_entry_lines l ON l.journal_entry_id=e.journal_entry_id WHERE fy.fiscal_year_id=@year AND e.status IN (1,2) GROUP BY e.journal_entry_id HAVING COUNT(l.journal_entry_line_id)<2 OR ABS(COALESCE(SUM(COALESCE(l.base_debit,l.debit)),0)-COALESCE(SUM(COALESCE(l.base_credit,l.credit)),0))>0.0001) x"
+            : "SELECT COUNT(*) FROM (SELECT e.journal_entry_id FROM journal_entries e LEFT JOIN journal_entry_lines l ON l.journal_entry_id=e.journal_entry_id WHERE " + predicate + " AND e.status IN (1,2) GROUP BY e.journal_entry_id HAVING COUNT(l.journal_entry_line_id)<2 OR ABS(COALESCE(SUM(COALESCE(l.base_debit,l.debit)),0)-COALESCE(SUM(COALESCE(l.base_credit,l.credit)),0))>0.0001) x";
         await using var cmd = CreateCommand(c,t,sql);
         if (year.HasValue) Add(cmd,"@year",year.Value); else Add(cmd,"@period",period ?? DBNull.Value);
         if (Convert.ToInt64(await cmd.ExecuteScalarAsync(ct).ConfigureAwait(false), CultureInfo.InvariantCulture) > 0)

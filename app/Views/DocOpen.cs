@@ -119,13 +119,44 @@ internal static class DocOpen
         string companyCode,
         string userId)
     {
-        var docNo = Text(row, "DocNo", "DocumentNo", "VoucherNo",
-            "JournalNo", "SourceDocNo", "_DocNo");
-        var kind = NormalizeKind(Text(row, "DocKind", "DocumentKind",
-            "Kind", "MoveTypeCode", "SourceKind", "_DocKind"));
-        var docId = Number(row, "DocId", "DocumentId", "SourceDocId", "_DocId");
+        // Explicit drill identity (_Doc*) wins over display
+        // columns: a ledger row's DocNo is the JOURNAL number
+        // while _DocNo is the source document number — preferring
+        // DocNo opened invoices by journal number (or failed).
+        var docNo = Text(row, "_DocNo", "SourceDocNo", "DocNo",
+            "DocumentNo", "VoucherNo", "JournalNo");
+        var rawKind = Text(row, "_DocKind", "SourceKind",
+            "DocKind", "DocumentKind", "Kind", "MoveTypeCode");
+        var kind = NormalizeKind(rawKind);
+        var docId = Number(row, "_DocId", "SourceDocId", "DocId", "DocumentId");
+        var journalNo = Text(row, "_JournalNo", "JournalNo");
+        // RCV is both a purchase-receipt document kind and the
+        // receipt-voucher journal series; a ledger row carrying
+        // its journal number is the voucher.
+        if (string.Equals(rawKind?.Trim(), "RCV",
+                StringComparison.OrdinalIgnoreCase)
+            && !string.IsNullOrWhiteSpace(journalNo))
+            kind = DocSearchService.Kinds.ReceiptVoucher;
         if (kind is not null && (docId > 0 || !string.IsNullOrWhiteSpace(docNo)))
-            return Open(owner, kind, docId, docNo ?? string.Empty);
+        {
+            if (Open(owner, kind, docId, docNo ?? string.Empty))
+                return true;
+            // Source document could not open directly (e.g. an
+            // invoice line whose source id is not numeric): fall
+            // back to the journal voucher that carries the line,
+            // then to exact-number search below.
+            if (!string.IsNullOrWhiteSpace(journalNo)
+                && Open(owner, DocSearchService.Kinds.Journal, 0, journalNo))
+                return true;
+        }
+        else if (!string.IsNullOrWhiteSpace(journalNo))
+        {
+            // Unknown source family (depreciation, manufacturing,
+            // FX, opening...): the voucher itself is the source
+            // operation the user can inspect.
+            if (Open(owner, DocSearchService.Kinds.Journal, 0, journalNo))
+                return true;
+        }
         if (string.IsNullOrWhiteSpace(docNo)
             || AppHost.JournalStore is null)
             return false;
@@ -197,6 +228,10 @@ internal static class DocOpen
             "VCHPAY" or "PAYMENTVOUCHER" => DocSearchService.Kinds.PaymentVoucher,
             "CHQIN" or "CHEQUEIN" => DocSearchService.Kinds.ChequeIn,
             "CHQOUT" or "CHEQUEOUT" => DocSearchService.Kinds.ChequeOut,
+            // Journal source types for vouchers (RCV/PAY) and
+            // cheque lifecycle entries: the owning window is the
+            // voucher/cheque window, loaded by document number.
+            "PAY" => DocSearchService.Kinds.PaymentVoucher,
             _ => null
         };
     }

@@ -528,6 +528,40 @@ public static class RptQuery
     private static string PurRate(string alias)
         => $"COALESCE(NULLIF({alias}.exchange_rate, 0), 1)";
 
+    /// <summary>Account filter semantics (tie-out rule): text that
+    /// is exactly an account code means THAT account — code 13 must
+    /// never pull in 131/213 by substring, or a drilled ledger
+    /// cannot tie to the trial-balance row clicked. Only when no
+    /// account bears the text as its code does it act as a
+    /// code/name search. {alias} is the chart alias, {param} the
+    /// bound parameter name.</summary>
+    private static string AccountMatch(string alias, string param) => $"""
+        ({param} = '' OR {alias}.account_code = {param}
+         OR (NOT EXISTS (SELECT 1 FROM chart_of_accounts ea
+                         INNER JOIN companies eco ON eco.company_id = ea.company_id
+                         WHERE eco.company_code = $company
+                           AND ea.account_code = {param}
+                           AND CAST(ea.is_deleted AS TEXT) IN ('0', 'false'))
+             AND (LOWER({alias}.account_code) LIKE '%' || LOWER({param}) || '%'
+                  OR LOWER(COALESCE({alias}.name_ar, '')) LIKE '%' || LOWER({param}) || '%'
+                  OR LOWER(COALESCE({alias}.account_name, '')) LIKE '%' || LOWER({param}) || '%')))
+        """;
+
+    /// <summary>Seed predicate for the account-tree CTEs, same
+    /// exact-code-first semantics as <see cref="AccountMatch"/>.</summary>
+    private static string AccountSeed(string alias, string param) => $"""
+        {param} <> ''
+        AND ({alias}.account_code = {param}
+             OR (NOT EXISTS (SELECT 1 FROM chart_of_accounts ea
+                             INNER JOIN companies eco ON eco.company_id = ea.company_id
+                             WHERE eco.company_code = $company
+                               AND ea.account_code = {param}
+                               AND CAST(ea.is_deleted AS TEXT) IN ('0', 'false'))
+                 AND (LOWER({alias}.account_code) LIKE '%' || LOWER({param}) || '%'
+                      OR LOWER(COALESCE({alias}.name_ar, '')) LIKE '%' || LOWER({param}) || '%'
+                      OR LOWER(COALESCE({alias}.account_name, '')) LIKE '%' || LOWER({param}) || '%')))
+        """;
+
     public static async Task<IReadOnlyList<IReadOnlyDictionary<string, object?>>> TrialBalanceAsync(
         DateTime from, DateTime to, CancellationToken ct)
     {
@@ -567,6 +601,7 @@ public static class RptQuery
                 INNER JOIN chart_of_accounts ja ON ja.account_id = l.account_id AND ja.company_id = j.company_id
                 INNER JOIN companies jc ON jc.company_id = j.company_id
                 WHERE jc.company_code = $company AND j.status IN (1, 2) AND j.entry_date < $to
+                  AND CAST(COALESCE(j.is_deleted, FALSE) AS TEXT) IN ('0', 'false')
             ) m ON m.aid = a.account_id
             WHERE co.company_code = $company AND CAST(a.is_deleted AS TEXT) IN ('0', 'false')
             GROUP BY a.account_id, a.account_code, a.name_ar, a.account_name
@@ -592,11 +627,15 @@ public static class RptQuery
     /// as the plain overload (status 1 + reversed original 2 by
     /// default; Draft/Reversed/All selectable like the ledger),
     /// base-currency amounts, company-scoped, parameterized.
-    /// Scope filters (account with children from the real parent
-    /// chain, type, level, customer/supplier party account, cost
-    /// center with children, entry currency, active only, search)
-    /// apply to opening and period alike, so the closing balance
-    /// reconciles to the ledger under the same filters.
+    /// Movement-scope filters (cost center with children, entry
+    /// currency, entry status) apply to opening and period alike,
+    /// so the closing balance reconciles to the ledger under the
+    /// same filters. Account/type/level/party/active/search are
+    /// DISPLAY selection: the query returns the whole chart with
+    /// CustomerMatch/SupplierMatch flags and the window selects
+    /// after rolling children into parents — filtering accounts in
+    /// SQL first stripped the children a selected main account
+    /// must carry, so its balance and the totals understated.
     /// </summary>
     public static async Task<IReadOnlyList<IReadOnlyDictionary<string, object?>>> TrialBalanceAsync(
         DateTime from, DateTime to, TbFlt flt, CancellationToken ct)
@@ -610,22 +649,7 @@ public static class RptQuery
             _ => "j.status IN (1, 2)"
         };
         var sql = $$"""
-            WITH RECURSIVE account_tree(account_id) AS (
-                SELECT a.account_id FROM chart_of_accounts a
-                INNER JOIN companies co ON co.company_id = a.company_id
-                WHERE co.company_code = $company
-                  AND CAST(a.is_deleted AS TEXT) IN ('0', 'false')
-                  AND $account <> ''
-                  AND (a.account_code = $account
-                       OR LOWER(a.account_code) LIKE '%' || LOWER($account) || '%'
-                       OR LOWER(COALESCE(a.name_ar, '')) LIKE '%' || LOWER($account) || '%'
-                       OR LOWER(COALESCE(a.account_name, '')) LIKE '%' || LOWER($account) || '%')
-                UNION ALL
-                SELECT c.account_id FROM chart_of_accounts c
-                INNER JOIN account_tree t ON t.account_id = c.parent_account_id
-                WHERE CAST(c.is_deleted AS TEXT) IN ('0', 'false')
-            ),
-            depth(account_id, lvl) AS (
+            WITH RECURSIVE depth(account_id, lvl) AS (
                 SELECT a.account_id, 1 FROM chart_of_accounts a
                 INNER JOIN companies co ON co.company_id = a.company_id
                 WHERE co.company_code = $company AND a.parent_account_id IS NULL
@@ -690,7 +714,17 @@ public static class RptQuery
                    COALESCE(m.opening_debit, 0) - COALESCE(m.opening_credit, 0)
                        + COALESCE(m.debit, 0) - COALESCE(m.credit, 0) AS Balance,
                    COALESCE(m.line_count, 0) AS LineCount,
-                   m.last_movement AS LastMovement
+                   m.last_movement AS LastMovement,
+                   CASE WHEN EXISTS (SELECT 1 FROM parties pc
+                        WHERE pc.company_id = $company AND pc.kind = 'C'
+                          AND pc.code = $customer
+                          AND pc.gl_account_code = a.account_code)
+                        THEN 1 ELSE 0 END AS CustomerMatch,
+                   CASE WHEN EXISTS (SELECT 1 FROM parties ps
+                        WHERE ps.company_id = $company AND ps.kind = 'S'
+                          AND ps.code = $supplier
+                          AND ps.gl_account_code = a.account_code)
+                        THEN 1 ELSE 0 END AS SupplierMatch
             FROM chart_of_accounts a
             INNER JOIN companies co ON co.company_id = a.company_id
             LEFT JOIN chart_of_accounts p ON p.account_id = a.parent_account_id
@@ -698,40 +732,15 @@ public static class RptQuery
             LEFT JOIN movement m ON m.account_id = a.account_id
             WHERE co.company_code = $company
               AND CAST(a.is_deleted AS TEXT) IN ('0', 'false')
-              AND ($account = ''
-                   OR a.account_code = $account
-                   OR LOWER(a.account_code) LIKE '%' || LOWER($account) || '%'
-                   OR LOWER(COALESCE(a.name_ar, '')) LIKE '%' || LOWER($account) || '%'
-                   OR LOWER(COALESCE(a.account_name, '')) LIKE '%' || LOWER($account) || '%'
-                   OR ($children = 1 AND a.account_id IN (SELECT account_id FROM account_tree)))
-              AND ($atype = '' OR a.account_type = $atype)
-              AND ($level < 0 OR COALESCE(d.lvl, 1) = $level)
-              AND ($activeOnly = 0 OR CAST(a.is_active AS TEXT) IN ('1', 'true'))
-              AND ($customer = '' OR EXISTS (SELECT 1 FROM parties pc
-                       WHERE pc.company_id = $company AND pc.kind = 'C'
-                         AND pc.code = $customer AND pc.gl_account_code = a.account_code))
-              AND ($supplier = '' OR EXISTS (SELECT 1 FROM parties ps
-                       WHERE ps.company_id = $company AND ps.kind = 'S'
-                         AND ps.code = $supplier AND ps.gl_account_code = a.account_code))
-              AND ($search = ''
-                   OR LOWER(a.account_code) LIKE '%' || LOWER($search) || '%'
-                   OR LOWER(COALESCE(a.name_ar, '')) LIKE '%' || LOWER($search) || '%'
-                   OR LOWER(COALESCE(a.account_name, '')) LIKE '%' || LOWER($search) || '%')
             ORDER BY a.account_code;
             """;
         return await QueryAsync(sql, ct,
             ("$company", Company),
-            ("$account", flt.Account?.Trim() ?? string.Empty),
-            ("$children", flt.IncludeChildren ? 1 : 0),
-            ("$atype", flt.AccountType?.Trim().ToUpperInvariant() ?? string.Empty),
-            ("$level", flt.Level ?? -1),
             ("$customer", flt.Customer?.Trim() ?? string.Empty),
             ("$supplier", flt.Supplier?.Trim() ?? string.Empty),
             ("$center", flt.CostCenter?.Trim() ?? string.Empty),
             ("$ccChildren", flt.CostCenterChildren ? 1 : 0),
             ("$currency", flt.Currency?.Trim() ?? string.Empty),
-            ("$activeOnly", flt.ActiveOnly ? 1 : 0),
-            ("$search", flt.Search?.Trim() ?? string.Empty),
             ("$from", DateStart(from)),
             ("$to", DateEndExclusive(to)));
     }
@@ -911,7 +920,20 @@ public static class RptQuery
             .Split(AccountSearchSeparators,
                    StringSplitOptions.RemoveEmptyEntries);
         var selected = new HashSet<string>(StringComparer.Ordinal);
-        if (tokens.Length == 0)
+        // An exact account code means THAT account (plus children
+        // when asked), never every code/name containing it as text
+        // (code 13 must not pull in 131's siblings or 213).
+        var exactCode = raw.Select(r => Text(r, "Code")).FirstOrDefault(
+            code => string.Equals(code, flt.Account?.Trim(),
+                StringComparison.OrdinalIgnoreCase));
+        if (exactCode is not null)
+        {
+            selected.Add(exactCode);
+            if (flt.IncludeChildren)
+                foreach (var sub in Subtree(exactCode))
+                    selected.Add(Text(sub, "Code"));
+        }
+        else if (tokens.Length == 0)
         {
             foreach (var row in raw)
                 selected.Add(Text(row, "Code"));
@@ -997,12 +1019,77 @@ public static class RptQuery
                     .OrderByDescending(v => v, StringComparer.Ordinal)
                     .FirstOrDefault() ?? string.Empty,
                 ["EntryCount"] = members.Sum(m => (long)Dec(m, "EntryCount")),
-                // Totals may sum roots only: a displayed parent
-                // already carries its displayed children.
-                ["IsRoot"] = !flt.RollUpParents
-                             || parent.Length == 0
-                             || !selected.Contains(parent) ? 1 : 0,
+                // IsRoot/Tot* are assigned after the loop, once
+                // the DISPLAYED set is known (display filters may
+                // hide a parent or an intermediate account).
+                ["IsRoot"] = 0,
+                ["TotDebitBalance"] = 0m,
+                ["TotCreditBalance"] = 0m,
             });
+        }
+
+        // Totals may sum roots only: a displayed parent already
+        // carries its children. A root is a displayed row with no
+        // DISPLAYED ancestor (walking the whole parent chain, so
+        // a hidden intermediate cannot make both grandparent and
+        // grandchild roots and double-count). The debit/credit
+        // balance split totals come from each account's OWN
+        // balance assigned to its nearest displayed ancestor, so
+        // they tie to the trial-balance leaf split instead of
+        // netting inside a rolled-up parent.
+        var displayed = rows.Select(r => (string)r["Code"]!)
+            .ToHashSet(StringComparer.Ordinal);
+        string? NearestDisplayed(string code)
+        {
+            var current = code;
+            var seen = new HashSet<string>(StringComparer.Ordinal);
+            while (seen.Add(current))
+            {
+                if (displayed.Contains(current))
+                    return current;
+                if (!byCode.TryGetValue(current, out var row))
+                    return null;
+                var parentCode = Text(row, "ParentCode");
+                if (parentCode.Length == 0)
+                    return null;
+                current = parentCode;
+            }
+            return null;
+        }
+        foreach (var row in rows)
+        {
+            var code = (string)row["Code"]!;
+            var parentCode = (string)row["ParentCode"]!;
+            var hasDisplayedAncestor = parentCode.Length > 0
+                && NearestDisplayed(parentCode) is not null;
+            row["IsRoot"] = !flt.RollUpParents || !hasDisplayedAncestor
+                ? 1 : 0;
+        }
+        if (flt.RollUpParents)
+        {
+            foreach (var rawRow in raw)
+            {
+                var owner = NearestDisplayed(Text(rawRow, "Code"));
+                if (owner is null)
+                    continue;
+                var target = rows.First(r => (string)r["Code"]! == owner);
+                var own = Dec(rawRow, "Opening") + Dec(rawRow, "Debit")
+                          - Dec(rawRow, "Credit");
+                if (own > 0m)
+                    target["TotDebitBalance"] =
+                        (decimal)target["TotDebitBalance"]! + own;
+                else if (own < 0m)
+                    target["TotCreditBalance"] =
+                        (decimal)target["TotCreditBalance"]! - own;
+            }
+        }
+        else
+        {
+            foreach (var row in rows)
+            {
+                row["TotDebitBalance"] = row["DebitBalance"];
+                row["TotCreditBalance"] = row["CreditBalance"];
+            }
         }
 
         IEnumerable<Dictionary<string, object?>> ordered = flt.SortBy switch
@@ -1064,9 +1151,9 @@ public static class RptQuery
                 WHERE $branch <> '' AND b.company_id = $company
                   AND CAST(b.is_deleted AS TEXT) IN ('0', 'false')
                   AND COALESCE(b.cost_center_code, '') <> ''
-                  AND (LOWER(b.code) LIKE $branchLike
-                       OR LOWER(COALESCE(b.name_ar, '')) LIKE $branchLike
-                       OR LOWER(COALESCE(b.name_en, '')) LIKE $branchLike)
+                  AND (LOWER(b.code) LIKE $branchLike ESCAPE '\'
+                       OR LOWER(COALESCE(b.name_ar, '')) LIKE $branchLike ESCAPE '\'
+                       OR LOWER(COALESCE(b.name_en, '')) LIKE $branchLike ESCAPE '\')
             ),
             center_tree(code) AS (
                 SELECT code FROM cost_centers
@@ -1139,7 +1226,7 @@ public static class RptQuery
                   AND j.entry_date < $to
                   AND ($currency = '' OR COALESCE(j.currency_code, '') = $currency)
                   AND (($center = '' AND $branch = '')
-                       OR COALESCE(l.cost_center, '') = $center
+                       OR ($center <> '' AND COALESCE(l.cost_center, '') = $center)
                        OR COALESCE(l.cost_center, '') IN (SELECT code FROM branch_center)
                        OR ($ccChildren = 1
                            AND COALESCE(l.cost_center, '') IN (SELECT code FROM center_tree)))
@@ -1155,7 +1242,7 @@ public static class RptQuery
         var raw = await QueryAsync(sql, ct,
             ("$company", Company),
             ("$branch", branch),
-            ("$branchLike", "%" + branch.ToLowerInvariant() + "%"),
+            ("$branchLike", "%" + EscapeLike(branch.ToLowerInvariant()) + "%"),
             ("$center", flt.CostCenter?.Trim() ?? string.Empty),
             ("$ccChildren", flt.CostCenterChildren ? 1 : 0),
             ("$currency", flt.Currency?.Trim() ?? string.Empty),
@@ -1210,6 +1297,7 @@ public static class RptQuery
                 WHERE co.company_code = $company
                   AND a.is_deleted = 0
                   AND j.status IN (1, 2)
+                  AND CAST(COALESCE(j.is_deleted, FALSE) AS TEXT) IN ('0', 'false')
                   AND j.entry_date < $to
                   AND a.account_type IN ('ASSET', 'LIABILITY', 'EQUITY')
                 GROUP BY a.account_id, a.account_code, a.name_ar, a.account_name, a.account_type
@@ -1229,6 +1317,7 @@ public static class RptQuery
                 WHERE co.company_code = $company
                   AND a.is_deleted = 0
                   AND j.status IN (1, 2)
+                  AND CAST(COALESCE(j.is_deleted, FALSE) AS TEXT) IN ('0', 'false')
                   AND j.entry_date < $to
                   AND a.account_type IN ('REVENUE', 'EXPENSE')
                 HAVING ABS(SUM(COALESCE(COALESCE(l.base_credit, l.credit), 0) - COALESCE(COALESCE(l.base_debit, l.debit), 0))) > 0.0001
@@ -1267,23 +1356,16 @@ public static class RptQuery
             WHERE co.company_code = $company
               AND CAST(a.is_deleted AS TEXT) IN ('0', 'false')
               AND j.status IN (1, 2)
+              AND CAST(COALESCE(j.is_deleted, FALSE) AS TEXT) IN ('0', 'false')
               AND j.entry_date >= $from
               AND j.entry_date < $to
               AND a.account_type IN ('REVENUE', 'EXPENSE')
-              AND NOT EXISTS (
-                  SELECT 1
-                  FROM chart_of_accounts child
-                  WHERE child.company_id = a.company_id
-                    AND child.parent_account_id = a.account_id
-                    AND CAST(child.is_deleted AS TEXT) IN ('0', 'false')
-              )
             GROUP BY a.account_id, a.account_code, a.name_ar, a.account_name, a.account_type, p.account_code
             HAVING ABS(SUM(COALESCE(COALESCE(l.base_debit, l.debit), 0) - COALESCE(COALESCE(l.base_credit, l.credit), 0))) > 0.0001
             ORDER BY a.account_code;
             """;
         if (DatabaseRuntime.IsPostgreSql())
-            sql = sql.Replace("CAST(a.is_deleted AS TEXT) IN ('0', 'false')", "a.is_deleted = FALSE", StringComparison.Ordinal)
-                .Replace("CAST(child.is_deleted AS TEXT) IN ('0', 'false')", "child.is_deleted = FALSE", StringComparison.Ordinal);
+            sql = sql.Replace("CAST(a.is_deleted AS TEXT) IN ('0', 'false')", "a.is_deleted = FALSE", StringComparison.Ordinal);
         return await QueryAsync(sql, ct,
             ("$company", Company),
             ("$from", DateStart(from)),
@@ -1323,23 +1405,15 @@ public static class RptQuery
         var pg = DatabaseRuntime.IsPostgreSql();
         // Account text matches code or name (Arabic or English);
         // children come from the real parent chain, not code prefix.
-        var accountMatch = """
-            ($account = '' OR a.account_code = $account
-             OR LOWER(a.account_code) LIKE '%' || LOWER($account) || '%'
-             OR LOWER(COALESCE(a.name_ar, '')) LIKE '%' || LOWER($account) || '%'
-             OR LOWER(COALESCE(a.account_name, '')) LIKE '%' || LOWER($account) || '%')
-            """;
-        var counterMatch = """
+        var accountMatch = AccountMatch("a", "$account");
+        var counterMatch = $"""
             ($counter = '' OR EXISTS (
                 SELECT 1 FROM journal_entry_lines cl
                 INNER JOIN chart_of_accounts ca
                   ON ca.account_id = cl.account_id AND ca.company_id = j.company_id
                 WHERE cl.journal_entry_id = j.journal_entry_id
                   AND cl.journal_entry_line_id <> l.journal_entry_line_id
-                  AND (ca.account_code = $counter
-                       OR LOWER(ca.account_code) LIKE '%' || LOWER($counter) || '%'
-                       OR LOWER(COALESCE(ca.name_ar, '')) LIKE '%' || LOWER($counter) || '%'
-                       OR LOWER(COALESCE(ca.account_name, '')) LIKE '%' || LOWER($counter) || '%'
+                  AND ({AccountMatch("ca", "$counter")}
                        OR ($children = 1 AND ca.account_id IN (SELECT account_id FROM counter_tree)))))
             """;
         var statusPredicate = flt.Status switch
@@ -1375,11 +1449,7 @@ public static class RptQuery
                 INNER JOIN companies co ON co.company_id = a.company_id
                 WHERE co.company_code = $company
                   AND CAST(a.is_deleted AS TEXT) IN ('0', 'false')
-                  AND $account <> ''
-                  AND (a.account_code = $account
-                       OR LOWER(a.account_code) LIKE '%' || LOWER($account) || '%'
-                       OR LOWER(COALESCE(a.name_ar, '')) LIKE '%' || LOWER($account) || '%'
-                       OR LOWER(COALESCE(a.account_name, '')) LIKE '%' || LOWER($account) || '%')
+                  AND {{AccountSeed("a", "$account")}}
                 UNION ALL
                 SELECT c.account_id FROM chart_of_accounts c
                 INNER JOIN account_tree t ON t.account_id = c.parent_account_id
@@ -1390,11 +1460,7 @@ public static class RptQuery
                 INNER JOIN companies co ON co.company_id = a.company_id
                 WHERE co.company_code = $company
                   AND CAST(a.is_deleted AS TEXT) IN ('0', 'false')
-                  AND $counter <> ''
-                  AND (a.account_code = $counter
-                       OR LOWER(a.account_code) LIKE '%' || LOWER($counter) || '%'
-                       OR LOWER(COALESCE(a.name_ar, '')) LIKE '%' || LOWER($counter) || '%'
-                       OR LOWER(COALESCE(a.account_name, '')) LIKE '%' || LOWER($counter) || '%')
+                  AND {{AccountSeed("a", "$counter")}}
                 UNION ALL
                 SELECT c.account_id FROM chart_of_accounts c
                 INNER JOIN counter_tree t ON t.account_id = c.parent_account_id
@@ -1533,11 +1599,11 @@ public static class RptQuery
               AND (
                    ($srcSales = 1 AND COALESCE(j.source_doc_type, '') IN ('SAL', 'SRT', 'POS'))
                 OR ($srcPurchases = 1 AND COALESCE(j.source_doc_type, '') IN ('PUR', 'PRT'))
-                OR ($srcVouchers = 1 AND COALESCE(j.source_doc_type, '') LIKE 'VCH-%')
+                OR ($srcVouchers = 1 AND COALESCE(j.source_doc_type, '') IN ('RCV', 'PAY', 'VCH-RCV', 'VCH-PAY'))
                 OR ($srcCheques = 1 AND COALESCE(j.source_doc_type, '') LIKE 'CHQ-%')
                 OR ($srcManual = 1 AND COALESCE(j.source_doc_type, '') NOT IN
                     ('SAL', 'SRT', 'POS', 'PUR', 'PRT')
-                    AND COALESCE(j.source_doc_type, '') NOT LIKE 'VCH-%'
+                    AND COALESCE(j.source_doc_type, '') NOT IN ('RCV', 'PAY', 'VCH-RCV', 'VCH-PAY')
                     AND COALESCE(j.source_doc_type, '') NOT LIKE 'CHQ-%')
               )
             UNION ALL
@@ -1612,23 +1678,15 @@ public static class RptQuery
     {
         DocSchema.Ensure();
         var pg = DatabaseRuntime.IsPostgreSql();
-        var accountMatch = """
-            ($account = '' OR a.account_code = $account
-             OR LOWER(a.account_code) LIKE '%' || LOWER($account) || '%'
-             OR LOWER(COALESCE(a.name_ar, '')) LIKE '%' || LOWER($account) || '%'
-             OR LOWER(COALESCE(a.account_name, '')) LIKE '%' || LOWER($account) || '%')
-            """;
-        var counterMatch = """
+        var accountMatch = AccountMatch("a", "$account");
+        var counterMatch = $"""
             ($counter = '' OR EXISTS (
                 SELECT 1 FROM journal_entry_lines cl
                 INNER JOIN chart_of_accounts ca
                   ON ca.account_id = cl.account_id AND ca.company_id = j.company_id
                 WHERE cl.journal_entry_id = j.journal_entry_id
                   AND cl.journal_entry_line_id <> l.journal_entry_line_id
-                  AND (ca.account_code = $counter
-                       OR LOWER(ca.account_code) LIKE '%' || LOWER($counter) || '%'
-                       OR LOWER(COALESCE(ca.name_ar, '')) LIKE '%' || LOWER($counter) || '%'
-                       OR LOWER(COALESCE(ca.account_name, '')) LIKE '%' || LOWER($counter) || '%')))
+                  AND {AccountMatch("ca", "$counter")}))
             """;
         var statusPredicate = flt.Status switch
         {
@@ -1674,11 +1732,7 @@ public static class RptQuery
                 INNER JOIN companies co ON co.company_id = a.company_id
                 WHERE co.company_code = $company
                   AND CAST(a.is_deleted AS TEXT) IN ('0', 'false')
-                  AND $account <> ''
-                  AND (a.account_code = $account
-                       OR LOWER(a.account_code) LIKE '%' || LOWER($account) || '%'
-                       OR LOWER(COALESCE(a.name_ar, '')) LIKE '%' || LOWER($account) || '%'
-                       OR LOWER(COALESCE(a.account_name, '')) LIKE '%' || LOWER($account) || '%')
+                  AND {{AccountSeed("a", "$account")}}
                 UNION ALL
                 SELECT c.account_id FROM chart_of_accounts c
                 INNER JOIN account_tree t ON t.account_id = c.parent_account_id
@@ -1783,11 +1837,11 @@ public static class RptQuery
               AND (
                    ($srcSales = 1 AND COALESCE(j.source_doc_type, '') IN ('SAL', 'SRT', 'POS'))
                 OR ($srcPurchases = 1 AND COALESCE(j.source_doc_type, '') IN ('PUR', 'PRT'))
-                OR ($srcVouchers = 1 AND COALESCE(j.source_doc_type, '') LIKE 'VCH-%')
+                OR ($srcVouchers = 1 AND COALESCE(j.source_doc_type, '') IN ('RCV', 'PAY', 'VCH-RCV', 'VCH-PAY'))
                 OR ($srcCheques = 1 AND COALESCE(j.source_doc_type, '') LIKE 'CHQ-%')
                 OR ($srcManual = 1 AND COALESCE(j.source_doc_type, '') NOT IN
                     ('SAL', 'SRT', 'POS', 'PUR', 'PRT')
-                    AND COALESCE(j.source_doc_type, '') NOT LIKE 'VCH-%'
+                    AND COALESCE(j.source_doc_type, '') NOT IN ('RCV', 'PAY', 'VCH-RCV', 'VCH-PAY')
                     AND COALESCE(j.source_doc_type, '') NOT LIKE 'CHQ-%')
               )
             ORDER BY {{order}}{{limit}};
@@ -3090,7 +3144,7 @@ public static class RptQuery
                 WHERE company_id = $company AND party_kind = 'S'
                 GROUP BY party_id
             ) bal ON bal.party_id = s.ledger_id
-            WHERE s.company_id = $company AND s.kind = 'S' AND CAST(s.is_deleted AS TEXT) IN ('0', 'false') AND CAST(s.is_active AS TEXT) IN ('1', 'true')
+            WHERE s.company_id = $company AND s.kind = 'S' AND CAST(s.is_deleted AS TEXT) IN ('0', 'false')
             ORDER BY s.code;
             """;
         return await QueryAsync(sql, ct, ("$company", Company));
@@ -3367,12 +3421,15 @@ public static class RptQuery
         var docKinds = kind == "S" ? "('PUR', 'PRT')" : "('SAL', 'SRT', 'POS')";
         // Orientation: customer sale debit / return credit;
         // supplier purchase credit / return debit.
+        // A missing/zero stored rate means base currency (rate 1),
+        // never a zero-amount movement on the statement.
+        const string rate = "COALESCE(NULLIF(d.exchange_rate, 0), 1)";
         var docDebit = kind == "S"
-            ? "CASE WHEN d.doc_kind = 'PRT' THEN d.grand_total * d.exchange_rate ELSE 0 END"
-            : "CASE WHEN d.doc_kind = 'SRT' THEN 0 ELSE d.grand_total * d.exchange_rate END";
+            ? $"CASE WHEN d.doc_kind = 'PRT' THEN d.grand_total * {rate} ELSE 0 END"
+            : $"CASE WHEN d.doc_kind = 'SRT' THEN 0 ELSE d.grand_total * {rate} END";
         var docCredit = kind == "S"
-            ? "CASE WHEN d.doc_kind = 'PRT' THEN 0 ELSE d.grand_total * d.exchange_rate END"
-            : "CASE WHEN d.doc_kind = 'SRT' THEN d.grand_total * d.exchange_rate ELSE 0 END";
+            ? $"CASE WHEN d.doc_kind = 'PRT' THEN 0 ELSE d.grand_total * {rate} END"
+            : $"CASE WHEN d.doc_kind = 'SRT' THEN d.grand_total * {rate} ELSE 0 END";
         var sql = $$"""
             SELECT $kind AS PartyType, p.code AS PartyCode,
                    COALESCE(NULLIF(p.name_ar, ''), p.name_en, '') AS PartyName,
@@ -3406,9 +3463,9 @@ public static class RptQuery
                    {{docDebit}}, {{docCredit}},
                    COALESCE(d.payment_method, ''),
                    COALESCE(d.due_date, ''),
-                   COALESCE(d.paid_amount, 0) * d.exchange_rate,
+                   COALESCE(d.paid_amount, 0) * COALESCE(NULLIF(d.exchange_rate, 0), 1),
                    CASE WHEN d.grand_total > COALESCE(d.paid_amount, 0)
-                        THEN (d.grand_total - COALESCE(d.paid_amount, 0)) * d.exchange_rate
+                        THEN (d.grand_total - COALESCE(d.paid_amount, 0)) * COALESCE(NULLIF(d.exchange_rate, 0), 1)
                         ELSE 0 END,
                    0,
                    COALESCE(d.branch_name, ''),
@@ -3417,7 +3474,9 @@ public static class RptQuery
             FROM {{docTable}} d
             INNER JOIN parties p
               ON p.company_id = $company AND p.kind = $kind
-             AND (p.ledger_id = d.party_id OR (COALESCE(d.party_code, '') <> '' AND p.code = d.party_code))
+             AND (p.ledger_id = d.party_id
+                  OR (COALESCE(d.party_id, 0) = 0
+                      AND COALESCE(d.party_code, '') <> '' AND p.code = d.party_code))
             WHERE (d.company_id = $company
                    OR CAST(d.company_id AS TEXT) = (SELECT CAST(company_id AS TEXT) FROM companies WHERE company_code = $company))
               AND d.doc_kind IN {{docKinds}}
@@ -5753,7 +5812,7 @@ public static class RptQuery
                  WHEN COALESCE(j.source_doc_type, '') = 'SRT' THEN 'SalesReturns'
                  WHEN COALESCE(j.source_doc_type, '') = 'PUR' THEN 'Purchases'
                  WHEN COALESCE(j.source_doc_type, '') = 'PRT' THEN 'PurchaseReturns'
-                 WHEN COALESCE(j.source_doc_type, '') LIKE 'VCH-%' THEN 'Vouchers'
+                 WHEN COALESCE(j.source_doc_type, '') IN ('RCV', 'PAY', 'VCH-RCV', 'VCH-PAY') THEN 'Vouchers'
                  WHEN COALESCE(j.source_doc_type, '') LIKE 'CHQ-%' THEN 'Cheques'
                  ELSE 'Manual' END
             """;
@@ -5763,11 +5822,7 @@ public static class RptQuery
                 INNER JOIN companies co ON co.company_id = a.company_id
                 WHERE co.company_code = $company
                   AND CAST(a.is_deleted AS TEXT) IN ('0', 'false')
-                  AND $account <> ''
-                  AND (a.account_code = $account
-                       OR LOWER(a.account_code) LIKE '%' || LOWER($account) || '%'
-                       OR LOWER(COALESCE(a.name_ar, '')) LIKE '%' || LOWER($account) || '%'
-                       OR LOWER(COALESCE(a.account_name, '')) LIKE '%' || LOWER($account) || '%')
+                  AND {{AccountSeed("a", "$account")}}
                 UNION ALL
                 SELECT c.account_id FROM chart_of_accounts c
                 INNER JOIN account_tree t ON t.account_id = c.parent_account_id
@@ -5778,11 +5833,7 @@ public static class RptQuery
                 INNER JOIN companies co ON co.company_id = a.company_id
                 WHERE co.company_code = $company
                   AND CAST(a.is_deleted AS TEXT) IN ('0', 'false')
-                  AND $counter <> ''
-                  AND (a.account_code = $counter
-                       OR LOWER(a.account_code) LIKE '%' || LOWER($counter) || '%'
-                       OR LOWER(COALESCE(a.name_ar, '')) LIKE '%' || LOWER($counter) || '%'
-                       OR LOWER(COALESCE(a.account_name, '')) LIKE '%' || LOWER($counter) || '%')
+                  AND {{AccountSeed("a", "$counter")}}
                 UNION ALL
                 SELECT c.account_id FROM chart_of_accounts c
                 INNER JOIN counter_tree t ON t.account_id = c.parent_account_id
@@ -5817,11 +5868,7 @@ public static class RptQuery
                   AND CAST(COALESCE(j.is_deleted, FALSE) AS TEXT) IN ('0', 'false')
                   AND {{statusPredicate}}
                   AND j.entry_date < $to
-                  AND ($account = ''
-                       OR a.account_code = $account
-                       OR LOWER(a.account_code) LIKE '%' || LOWER($account) || '%'
-                       OR LOWER(COALESCE(a.name_ar, '')) LIKE '%' || LOWER($account) || '%'
-                       OR LOWER(COALESCE(a.account_name, '')) LIKE '%' || LOWER($account) || '%'
+                  AND ({{AccountMatch("a", "$account")}}
                        OR ($children = 1 AND a.account_id IN (SELECT account_id FROM account_tree)))
                   AND ($atype = '' OR a.account_type = $atype)
                   AND ($counter = '' OR EXISTS (
@@ -5830,10 +5877,7 @@ public static class RptQuery
                           ON ca.account_id = cl.account_id AND ca.company_id = j.company_id
                         WHERE cl.journal_entry_id = j.journal_entry_id
                           AND cl.journal_entry_line_id <> l.journal_entry_line_id
-                          AND (ca.account_code = $counter
-                               OR LOWER(ca.account_code) LIKE '%' || LOWER($counter) || '%'
-                               OR LOWER(COALESCE(ca.name_ar, '')) LIKE '%' || LOWER($counter) || '%'
-                               OR LOWER(COALESCE(ca.account_name, '')) LIKE '%' || LOWER($counter) || '%'
+                          AND ({{AccountMatch("ca", "$counter")}}
                                OR ($children = 1 AND ca.account_id IN (SELECT account_id FROM counter_tree)))))
                   AND ($customer = '' OR EXISTS (SELECT 1 FROM parties pc
                            WHERE pc.company_id = $company AND pc.kind = 'C'
@@ -5847,11 +5891,11 @@ public static class RptQuery
                   AND (
                        ($srcSales = 1 AND COALESCE(j.source_doc_type, '') IN ('SAL', 'SRT', 'POS'))
                     OR ($srcPurchases = 1 AND COALESCE(j.source_doc_type, '') IN ('PUR', 'PRT'))
-                    OR ($srcVouchers = 1 AND COALESCE(j.source_doc_type, '') LIKE 'VCH-%')
+                    OR ($srcVouchers = 1 AND COALESCE(j.source_doc_type, '') IN ('RCV', 'PAY', 'VCH-RCV', 'VCH-PAY'))
                     OR ($srcCheques = 1 AND COALESCE(j.source_doc_type, '') LIKE 'CHQ-%')
                     OR ($srcManual = 1 AND COALESCE(j.source_doc_type, '') NOT IN
                         ('SAL', 'SRT', 'POS', 'PUR', 'PRT')
-                        AND COALESCE(j.source_doc_type, '') NOT LIKE 'VCH-%'
+                        AND COALESCE(j.source_doc_type, '') NOT IN ('RCV', 'PAY', 'VCH-RCV', 'VCH-PAY')
                         AND COALESCE(j.source_doc_type, '') NOT LIKE 'CHQ-%')
                   )
             )
@@ -7422,7 +7466,7 @@ public static class RptQuery
                    COALESCE(SUM(l.debit), 0) AS Debit,
                    COALESCE(SUM(l.credit), 0) AS Credit,
                    COALESCE(SUM(l.debit - l.credit), 0) AS Balance
-            FROM banks b
+            FROM (SELECT DISTINCT company_id, gl_account_code FROM banks) b
             INNER JOIN companies co ON co.company_code = b.company_id
             INNER JOIN chart_of_accounts a ON a.company_id = co.company_id AND a.account_code = b.gl_account_code
             LEFT JOIN (
@@ -7430,6 +7474,7 @@ public static class RptQuery
                 FROM journal_entry_lines l
                 INNER JOIN journal_entries j ON j.journal_entry_id = l.journal_entry_id
                 WHERE j.status IN (1, 2)
+                  AND CAST(COALESCE(j.is_deleted, FALSE) AS TEXT) IN ('0', 'false')
             ) l ON l.aid = a.account_id
             WHERE co.company_code = $company AND CAST(a.is_deleted AS TEXT) IN ('0', 'false')
             GROUP BY a.account_code, a.name_ar
@@ -7456,6 +7501,7 @@ public static class RptQuery
                 FROM journal_entry_lines l
                 INNER JOIN journal_entries j ON j.journal_entry_id = l.journal_entry_id
                 WHERE j.status IN (1, 2)
+                  AND CAST(COALESCE(j.is_deleted, FALSE) AS TEXT) IN ('0', 'false')
             ) l ON l.aid = a.account_id
             WHERE co.company_code = $company AND CAST(a.is_deleted AS TEXT) IN ('0', 'false') AND {BankAccountSql}
             GROUP BY a.account_code, a.name_ar

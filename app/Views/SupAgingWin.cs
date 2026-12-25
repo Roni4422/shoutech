@@ -176,6 +176,10 @@ public sealed class CustAgingWin : RptBase
 // ---- merged from cod/app/src/Views/Reports/CustBalWin.cs ----
 public sealed class CustBalWin : RptBase
 {
+    private static KeyValuePair<string, string> Choice(string v, string k) => new(v, k);
+    private static bool On(RptFltValues f, string key, bool fb = false)
+        => f.GetString(key) is { } v ? v == "1" : fb;
+
     protected override RptDef BuildDefinition() => new()
     {
         ReportKey = "AR.CustomerBalances",
@@ -187,13 +191,29 @@ public sealed class CustBalWin : RptBase
             new() { Key = "Phone", HeaderTextKey = "Reports.Col.Phone", Type = RptColType.Text, Width = 120 },
             new() { Key = "Balance", HeaderTextKey = "Reports.Col.Balance", Type = RptColType.Money, Width = 130, Format = "N2" },
         },
-        Filters = Array.Empty<RptFlt>()
+        // Customer balances (reports audit 2026-12-25: no own
+        // filters): customer, minimum balance, zero balances,
+        // sort by largest balance for collection work.
+        Filters = new RptFlt[]
+        {
+            new() { Key = "Customer", LabelTextKey = "Reports.Filter.Customer", Kind = RptFltKind.Text, TabTextKey = "Reports.CcRpt.Scope" },
+            new() { Key = "MinBalance", LabelTextKey = "AcctAn.MinBalance", Kind = RptFltKind.Number, TabTextKey = "Reports.CcRpt.Content" },
+            new() { Key = "ShowZero", LabelTextKey = "Reports.CcRpt.ShowZero", Kind = RptFltKind.Check, DefaultValue = true, TabTextKey = "Reports.CcRpt.Content" },
+            new() { Key = "Sort", LabelTextKey = "AcctAn.SortBy", Kind = RptFltKind.Choice, TabTextKey = "Reports.CcRpt.Display",
+                Choices = new[] { Choice("Code", "AcctAn.SortCode"), Choice("Balance", "AcctAn.SortBalanceDesc") } },
+        }
     };
 
     protected override async Task<RptData> LoadDataAsync(RptFltValues filters, CancellationToken ct)
     {
         var lang = App.CurrentLanguageCode ?? "ar";
         var raw = await RptQuery.CustomerBalancesAsync(ct);
+        var minBal = RptWinUtil.Dec(filters.GetString("MinBalance"));
+        raw = raw.Where(r =>
+            RptWinUtil.Matches(r, filters.GetString("Customer"), "Code", "Name", "NameEn", "Phone")
+            && Math.Abs(RptWinUtil.Dec(r.GetValueOrDefault("Balance"))) >= minBal
+            && (On(filters, "ShowZero", true)
+                || RptWinUtil.Dec(r.GetValueOrDefault("Balance")) != 0m)).ToList();
         var rows = raw.Select(r =>
         {
             var name = lang.StartsWith("ar", StringComparison.OrdinalIgnoreCase)
@@ -209,6 +229,8 @@ public sealed class CustBalWin : RptBase
                 ["Balance"] = ToDec(r.GetValueOrDefault("Balance")),
             };
         }).ToList();
+        if (filters.GetString("Sort") == "Balance")
+            rows = rows.OrderByDescending(x => ToDec(x["Balance"])).ToList();
 
         return new RptData
         {
@@ -471,6 +493,8 @@ public sealed class CustStmtWin : RptBase
 /// </summary>
 public sealed class CustomerDueWin : RptBase
 {
+    private static KeyValuePair<string, string> Choice(string v, string k) => new(v, k);
+
     protected override RptDef BuildDefinition() => new()
     {
         ReportKey = "Customers.CustomerDue",
@@ -486,17 +510,37 @@ public sealed class CustomerDueWin : RptBase
             new() { Key = "OldestDate", HeaderTextKey = "Reports.Col.OldestDue", Type = RptColType.Date, Width = 110 },
             new() { Key = "AgeDays", HeaderTextKey = "Reports.Col.AgeDays", Type = RptColType.WholeNumber, Width = 100 },
         },
-        Filters = Array.Empty<RptFlt>()
+        // Customer due (reports audit 2026-12-25: no own
+        // filters): customer, minimum due, minimum age of the
+        // oldest due amount, sort oldest/largest first.
+        Filters = new RptFlt[]
+        {
+            new() { Key = "Customer", LabelTextKey = "Reports.Filter.Customer", Kind = RptFltKind.Text, TabTextKey = "Reports.CcRpt.Scope" },
+            new() { Key = "MinBalance", LabelTextKey = "AcctAn.MinBalance", Kind = RptFltKind.Number, TabTextKey = "Reports.CcRpt.Content" },
+            new() { Key = "MinAgeDays", LabelTextKey = "Reports.Col.AgeDays", Kind = RptFltKind.Number, TabTextKey = "Reports.CcRpt.Content" },
+            new() { Key = "Sort", LabelTextKey = "AcctAn.SortBy", Kind = RptFltKind.Choice, TabTextKey = "Reports.CcRpt.Display",
+                Choices = new[] { Choice("Oldest", "Reports.Col.OldestDue"), Choice("Balance", "AcctAn.SortBalanceDesc"), Choice("Code", "AcctAn.SortCode") } },
+        }
     };
 
     protected override async Task<RptData> LoadDataAsync(RptFltValues filters, CancellationToken ct)
     {
         var raw = await RptQuery.CustomerDueAsync(ct);
+        var minBal = RptWinUtil.Dec(filters.GetString("MinBalance"));
+        var minAge = RptWinUtil.Dec(filters.GetString("MinAgeDays"));
         var def = BuildDefinition();
         var rows = new List<IReadOnlyDictionary<string, object?>>();
         foreach (var r in raw)
         {
+            if (!RptWinUtil.Matches(r, filters.GetString("Customer"),
+                    "PartyCode", "PartyName", "Phone"))
+                continue;
+            if (RptWinUtil.Dec(r.GetValueOrDefault("Balance")) < minBal)
+                continue;
             var oldest = RptWinUtil.ParseDate(r.GetValueOrDefault("OldestDate"));
+            var age = oldest is null ? 0 : Math.Max(0, (DateTime.Today - oldest.Value.Date).Days);
+            if (age < minAge)
+                continue;
             rows.Add(new Dictionary<string, object?>
             {
                 ["PartyCode"] = r.GetValueOrDefault("PartyCode"),
@@ -506,9 +550,18 @@ public sealed class CustomerDueWin : RptBase
                 ["Collected"] = RptWinUtil.Dec(r.GetValueOrDefault("Collected")),
                 ["Balance"] = RptWinUtil.Dec(r.GetValueOrDefault("Balance")),
                 ["OldestDate"] = r.GetValueOrDefault("OldestDate"),
-                ["AgeDays"] = oldest is null ? 0 : Math.Max(0, (DateTime.Today - oldest.Value.Date).Days),
+                ["AgeDays"] = age,
             });
         }
+        rows = (filters.GetString("Sort") ?? "Oldest") switch
+        {
+            "Balance" => rows.OrderByDescending(
+                x => RptWinUtil.Dec(x["Balance"])).ToList(),
+            "Code" => rows.OrderBy(
+                x => Convert.ToString(x["PartyCode"], CultureInfo.InvariantCulture),
+                StringComparer.Ordinal).ToList(),
+            _ => rows,
+        };
         return new RptData
         {
             Columns = def.Columns,

@@ -170,11 +170,15 @@ public class CoaUnificationTests
         // up, so the parent's own movement stays zero here.
         Assert.Equal(0m, Dec(parent["Debit"]));
 
-        // Account scope with children reaches the subtree only.
+        // Display selection (account/type/level/party/search)
+        // happens in the window AFTER roll-up, so the query
+        // returns the whole chart even under an account scope —
+        // filtering in SQL stripped the children a selected main
+        // account must roll up and understated its balance.
         var subtree = await RptQuery.TrialBalanceAsync(
             new DateTime(2026, 1, 1), new DateTime(2026, 12, 31),
             new TbFlt(Account: "13", IncludeChildren: true), CancellationToken.None);
-        Assert.Equal(new[] { "13", "131", "132" },
+        Assert.Equal(new[] { "13", "131", "132", "51", "61" },
             subtree.Select(r => (string)r["Code"]!).ToArray());
 
         // A later period carries the closing balance as opening

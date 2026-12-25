@@ -166,8 +166,11 @@ public sealed class AccBalWin : RptBase
             ["Credit"] = roots.Sum(r => ToDec(r.GetValueOrDefault("Credit"))),
             ["Movement"] = roots.Sum(r => ToDec(r.GetValueOrDefault("Movement"))),
             ["Balance"] = roots.Sum(r => ToDec(r.GetValueOrDefault("Balance"))),
-            ["DebitBalance"] = roots.Sum(r => ToDec(r.GetValueOrDefault("DebitBalance"))),
-            ["CreditBalance"] = roots.Sum(r => ToDec(r.GetValueOrDefault("CreditBalance"))),
+            // Leaf-split totals (Tot*): summing rolled parents'
+            // net balances would net a credit child inside a
+            // debit parent and break the trial-balance tie.
+            ["DebitBalance"] = roots.Sum(r => ToDec(r.GetValueOrDefault("TotDebitBalance"))),
+            ["CreditBalance"] = roots.Sum(r => ToDec(r.GetValueOrDefault("TotCreditBalance"))),
         };
         return new RptData
         {
@@ -770,16 +773,28 @@ public sealed class AccStmtWin : RptBase
     private readonly string? _presetAccount;
     private readonly DateTime? _presetFrom;
     private readonly DateTime? _presetTo;
+    private readonly string? _presetCostCenter;
+    private readonly string? _presetCurrency;
+    private readonly string? _presetStatus;
 
     public AccStmtWin() { }
 
-    /// <summary>Drill-through preset (trial balance double-click):
-    /// the ledger opens on the clicked account and period.</summary>
-    public AccStmtWin(string accountCode, DateTime from, DateTime to)
+    /// <summary>Drill-through preset (trial balance / final
+    /// statement double-click): the ledger opens on the clicked
+    /// account and period UNDER THE SAME cost-center, currency
+    /// and entry-status scope, so its closing balance ties to
+    /// the row that was clicked instead of the whole-company
+    /// ledger.</summary>
+    public AccStmtWin(string accountCode, DateTime from, DateTime to,
+        string? costCenter = null, string? currency = null,
+        string? status = null)
     {
         _presetAccount = accountCode;
         _presetFrom = from;
         _presetTo = to;
+        _presetCostCenter = costCenter;
+        _presetCurrency = currency;
+        _presetStatus = status;
     }
 
     protected override RptDef BuildDefinition() => new()
@@ -829,9 +844,9 @@ public sealed class AccStmtWin : RptBase
             new() { Key = "CounterAccount", LabelTextKey = "Reports.Col.CounterAccount", Kind = RptFltKind.Text, TabTextKey = "Reports.CcRpt.Scope" },
             new() { Key = "Customer", LabelTextKey = "Reports.Filter.Customer", Kind = RptFltKind.Customer, TabTextKey = "Reports.CcRpt.Scope" },
             new() { Key = "Supplier", LabelTextKey = "Reports.Filter.Supplier", Kind = RptFltKind.Supplier, TabTextKey = "Reports.CcRpt.Scope" },
-            new() { Key = "CostCenter", LabelTextKey = "Reports.Filter.CostCenter", Kind = RptFltKind.CostCenter, TabTextKey = "Reports.CcRpt.Scope" },
+            new() { Key = "CostCenter", LabelTextKey = "Reports.Filter.CostCenter", Kind = RptFltKind.CostCenter, DefaultValue = _presetCostCenter, TabTextKey = "Reports.CcRpt.Scope" },
             new() { Key = "CostCenterChildren", LabelTextKey = "Reports.CcRpt.IncludeChildren", Kind = RptFltKind.Check, DefaultValue = true, TabTextKey = "Reports.CcRpt.Scope" },
-            new() { Key = "Currency", LabelTextKey = "Reports.Filter.Currency", Kind = RptFltKind.Currency, TabTextKey = "Reports.CcRpt.Scope" },
+            new() { Key = "Currency", LabelTextKey = "Reports.Filter.Currency", Kind = RptFltKind.Currency, DefaultValue = _presetCurrency, TabTextKey = "Reports.CcRpt.Scope" },
             // Man 2026-12-25: no separate exchange-rate-differences
             // window — the ledger itself shows the recorded currency
             // differences (FX gain/loss accounts), account optional.
@@ -839,7 +854,7 @@ public sealed class AccStmtWin : RptBase
             // Period and status (from/to stacked by RptBase)
             new() { Key = "From", LabelTextKey = "Reports.Filter.DateFrom", Kind = RptFltKind.DateFrom, DefaultValue = _presetFrom ?? new DateTime(DateTime.Today.Year, 1, 1), TabTextKey = "Reports.CcRpt.Period" },
             new() { Key = "To", LabelTextKey = "Reports.Filter.DateTo", Kind = RptFltKind.DateTo, DefaultValue = _presetTo ?? DateTime.Today, TabTextKey = "Reports.CcRpt.Period" },
-            new() { Key = "Status", LabelTextKey = "Reports.Filter.Status", Kind = RptFltKind.Choice, TabTextKey = "Reports.CcRpt.Period",
+            new() { Key = "Status", LabelTextKey = "Reports.Filter.Status", Kind = RptFltKind.Choice, DefaultValue = _presetStatus, TabTextKey = "Reports.CcRpt.Period",
                 Choices = new[] { Choice("Posted", "Reports.DocStatusPosted"), Choice("Draft", "Reports.DocStatusDraft"), Choice("Reversed", "Reports.Gl.Reversed"), Choice("All", "Reports.Filter.All") } },
             new() { Key = "CreatedBy", LabelTextKey = "Reports.Col.CreatedBy", Kind = RptFltKind.Text, TabTextKey = "Reports.CcRpt.Period" },
             // Sources
@@ -929,10 +944,24 @@ public sealed class AccStmtWin : RptBase
             // source kind/id when the entry came from a document,
             // otherwise the journal voucher itself.
             var kind = Text(r, "SourceKind");
-            row["_DocKind"] = kind.Length > 0 && kind != "OPENING" ? kind : "JV";
-            row["_DocNo"] = Text(r, "SourceDocNo").Length > 0 ? Text(r, "SourceDocNo") : Text(r, "DocNo");
-            if (long.TryParse(Text(r, "SourceDocId"), out var docId))
-                row["_DocId"] = docId;
+            if (kind == "OPENING" || Text(r, "EntryId").Length == 0)
+            {
+                // Opening pseudo-row: no source document exists.
+                row["_DocKind"] = string.Empty;
+                row["_DocNo"] = string.Empty;
+                row["DocNo"] = string.Empty;
+            }
+            else
+            {
+                row["_DocKind"] = kind.Length > 0 ? kind : "JV";
+                row["_DocNo"] = Text(r, "SourceDocNo").Length > 0 ? Text(r, "SourceDocNo") : Text(r, "DocNo");
+                // The journal number rides along so DocOpen can
+                // fall back to the voucher itself when the source
+                // document cannot be opened directly.
+                row["_JournalNo"] = Text(r, "DocNo");
+                if (long.TryParse(Text(r, "SourceDocId"), out var docId))
+                    row["_DocId"] = docId;
+            }
             return row;
         }
 
@@ -952,9 +981,16 @@ public sealed class AccStmtWin : RptBase
             ["Description"] = T("Reports.Totals"),
             ["Debit"] = rows.Sum(r => ToDec(r.GetValueOrDefault("Debit"))),
             ["Credit"] = rows.Sum(r => ToDec(r.GetValueOrDefault("Credit"))),
-            ["Balance"] = rows
-                .GroupBy(r => Text(r, "AccountCode"), StringComparer.Ordinal)
-                .Sum(g => ToDec(g.Last().GetValueOrDefault("Balance"))),
+            // Detail/Account: closing balance per account. Entry/
+            // Month/CostCenter rows carry movement balances, so
+            // their total is the summed movement — grouping by
+            // the (blank/shared) account code took only the last
+            // group's balance.
+            ["Balance"] = flt.GroupBy is "Entry" or "Month" or "CostCenter"
+                ? rows.Sum(r => ToDec(r.GetValueOrDefault("Balance")))
+                : rows
+                    .GroupBy(r => Text(r, "AccountCode"), StringComparer.Ordinal)
+                    .Sum(g => ToDec(g.Last().GetValueOrDefault("Balance"))),
         };
         return new RptData
         {
@@ -999,21 +1035,35 @@ public sealed class AccStmtWin : RptBase
     private static List<IReadOnlyDictionary<string, object?>> DetailRows(
         List<Dictionary<string, object?>> mapped, GlFlt flt, DateTime from)
     {
+        // Opening balance is only meaningful unfiltered by line
+        // criteria (amount/document/counter/side/source family):
+        // with such a filter the running balance is the filtered
+        // cumulative movement from zero, exactly as the query's
+        // opening-row suppression intends.
+        var lineFiltered = flt.AmountFrom is not null || flt.AmountTo is not null
+            || !string.IsNullOrWhiteSpace(flt.DocNo)
+            || !string.IsNullOrWhiteSpace(flt.SourceKind)
+            || !string.IsNullOrWhiteSpace(flt.CreatedBy)
+            || !string.IsNullOrWhiteSpace(flt.CounterAccount)
+            || !string.IsNullOrWhiteSpace(flt.Side)
+            || !flt.SrcSales || !flt.SrcPurchases || !flt.SrcVouchers
+            || !flt.SrcCheques || !flt.SrcManual;
         var rows = new List<IReadOnlyDictionary<string, object?>>();
         var running = new Dictionary<string, decimal>(StringComparer.Ordinal);
         var opened = new HashSet<string>(StringComparer.Ordinal);
         foreach (var row in mapped)
         {
             var account = Text(row, "AccountCode");
-            var opening = flt.ZeroStart ? 0m : ToDec(row.GetValueOrDefault("Opening"));
+            var opening = flt.ZeroStart || lineFiltered
+                ? 0m : ToDec(row.GetValueOrDefault("Opening"));
             if (opened.Add(account))
             {
                 running[account] = opening;
                 // Opening row when the query did not already emit
                 // one (line filters suppress the pseudo-row) but
                 // the user asked to see the previous balance.
-                if (flt.ShowOpening && !flt.ZeroStart && opening != 0m
-                    && Text(row, "EntryId").Length > 0)
+                if (flt.ShowOpening && !flt.ZeroStart && !lineFiltered
+                    && opening != 0m && Text(row, "EntryId").Length > 0)
                     rows.Add(OpeningRow(row, from, opening));
             }
             if (Text(row, "EntryId").Length == 0)
@@ -1058,7 +1108,8 @@ public sealed class AccStmtWin : RptBase
         {
             var first = group.First();
             var lines = group.Where(r => Text(r, "EntryId").Length > 0).ToList();
-            var opening = flt.ZeroStart || flt.GroupBy is "Entry" or "Month"
+            var opening = flt.ZeroStart
+                || flt.GroupBy is "Entry" or "Month" or "CostCenter"
                 ? 0m
                 : group.GroupBy(r => Text(r, "AccountCode"), StringComparer.Ordinal)
                     .Sum(g => ToDec(g.First().GetValueOrDefault("Opening")));
@@ -1196,7 +1247,8 @@ public abstract class FinalStmtWin : RptBase
 
     private sealed record Sec(
         string LabelKey, string Side, List<FinAcc> Accounts,
-        Func<FinAcc, decimal> Amount, Func<FinAcc, decimal> Prev);
+        Func<FinAcc, decimal> Amount, Func<FinAcc, decimal> Prev,
+        decimal? TotalOverride = null, decimal? PrevTotalOverride = null);
 
     private static bool Check(RptFltValues f, string key, bool fallback)
         => f.GetString(key) is { } v ? v == "1" : fallback;
@@ -1285,8 +1337,8 @@ public abstract class FinalStmtWin : RptBase
                     "عمالة مباشرة", "أجور مباشرة"));
         bool IsIndustrial(FinAcc a) => a.Type == "EXPENSE"
             && !IsDirectLabor(a)
-            && (Role(a, "APPLIED_OVERHEAD", "MANUFACTURING_VARIANCE")
-                || Code(a, "406", "409", "414", "520", "521", "522", "523")
+            && (Role(a, "APPLIED_OVERHEAD")
+                || Code(a, "409", "414", "520", "521", "522", "523")
                 || Named(a, "factory", "manufacturing overhead",
                     "industrial expense", "مصنع", "صناعية غير مباشرة"));
         bool IsCogs(FinAcc a) => a.Type == "EXPENSE"
@@ -1400,19 +1452,31 @@ public abstract class FinalStmtWin : RptBase
                     productionCost, prevProductionCost));
                 break;
             case "Trading":
-                sections.Add(new("Reports.Final.OpeningInventory", "Debit", finished,
-                    a => a.Opening, a => a.PrevOpening));
-                sections.Add(usePurchasesAccounts
-                    ? new("Reports.Final.PurchasesProduction", "Debit", purchases,
-                        PurchasesAmount, a => a.PrevMove)
-                    : new("Reports.Final.PurchasesProduction", "Debit", inventoryInputs,
-                        a => a.Debit, a => a.PrevDebit));
-                sections.Add(new("Reports.Final.ClosingInventory", "Credit", finished,
-                    a => a.Closing, a => a.PrevClosing));
+                if (cogsNet == 0m && prevCogsNet == 0m)
+                {
+                    // Periodic chart: gross profit is the balancing
+                    // figure of opening + purchases - closing
+                    // against net sales.
+                    sections.Add(new("Reports.Final.OpeningInventory", "Debit", finished,
+                        a => a.Opening, a => a.PrevOpening));
+                    sections.Add(usePurchasesAccounts
+                        ? new("Reports.Final.PurchasesProduction", "Debit", purchases,
+                            PurchasesAmount, a => a.PrevMove)
+                        : new("Reports.Final.PurchasesProduction", "Debit", inventoryInputs,
+                            a => a.Debit, a => a.PrevDebit));
+                    sections.Add(new("Reports.Final.ClosingInventory", "Credit", finished,
+                        a => a.Closing, a => a.PrevClosing));
+                }
+                else
+                {
+                    // Perpetual chart: cost already sits in the
+                    // COGS accounts; opening/purchases/closing
+                    // would present the same cost a second time.
+                    sections.Add(new("Reports.Final.CostOfSales", "Debit", cogs,
+                        a => a.Move, a => a.PrevMove));
+                }
                 sections.Add(new("Reports.Final.NetSales", "Credit", sales,
                     a => -a.Move, a => -a.PrevMove));
-                sections.Add(new("Reports.Final.CostOfSales", "Debit", cogs,
-                    a => a.Move, a => a.PrevMove));
                 summary.Add(("Reports.Final.GrossProfit", "Debit",
                     grossProfit, prevGrossProfit));
                 break;
@@ -1468,7 +1532,9 @@ public abstract class FinalStmtWin : RptBase
                 sections.Add(new("Reports.Final.Revenue", "Credit", sales,
                     a => -a.Move, a => -a.PrevMove));
                 sections.Add(new("Reports.Final.CostOfSales", "Debit", cogs,
-                    a => a.Move, a => a.PrevMove));
+                    a => a.Move, a => a.PrevMove,
+                    cogsNet == 0m ? costOfSales : null,
+                    prevCogsNet == 0m ? prevCostOfSales : null));
                 sections.Add(new("Reports.Final.OtherIncome", "Credit", otherIncome,
                     a => -a.Move, a => -a.PrevMove));
                 sections.Add(new("Reports.Final.OperatingExpenses", "Debit",
@@ -1540,7 +1606,7 @@ public abstract class FinalStmtWin : RptBase
                 .Where(g => showZero || g.Amount != 0m || g.Prev != 0m)
                 .OrderBy(g => g.Target.Code, StringComparer.Ordinal)
                 .ToList();
-            if (groups.Count == 0 && !showZero)
+            if (groups.Count == 0 && !showZero && sec.TotalOverride is null)
                 continue;
             foreach (var g in groups)
                 AddRow(sec.LabelKey, sec.Side, g.Target.Code,
@@ -1548,7 +1614,8 @@ public abstract class FinalStmtWin : RptBase
                         + DisplayName(g.Target),
                     g.Target.Level, g.Amount, g.Prev, g.Role, g.Target.Parent);
             AddRow(sec.LabelKey, sec.Side, string.Empty, T("Reports.Col.Total"),
-                0, sec.Accounts.Sum(sec.Amount), sec.Accounts.Sum(sec.Prev),
+                0, sec.TotalOverride ?? sec.Accounts.Sum(sec.Amount),
+                sec.PrevTotalOverride ?? sec.Accounts.Sum(sec.Prev),
                 string.Empty, string.Empty);
         }
         foreach (var item in summary)
@@ -1577,7 +1644,10 @@ public abstract class FinalStmtWin : RptBase
         var filters = CurrentFilters();
         var from = filters.GetDateOr("From", new DateTime(DateTime.Today.Year, 1, 1));
         var to = filters.GetDateOr("To", DateTime.Today);
-        new AccStmtWin(code, from, to).Show();
+        new AccStmtWin(code, from, to,
+            filters.GetString("CostCenter"),
+            filters.GetString("Currency"),
+            filters.GetString("Status")).Show();
     }
 }
 
@@ -1596,6 +1666,9 @@ public sealed class BalSheetWin : FinalStmtWin
 /// </summary>
 public sealed class BankBalancesWin : RptBase
 {
+    private static bool On(RptFltValues f, string key, bool fb = false)
+        => f.GetString(key) is { } v ? v == "1" : fb;
+
     protected override RptDef BuildDefinition() => new()
     {
         ReportKey = "Banks.BankBalances",
@@ -1608,7 +1681,14 @@ public sealed class BankBalancesWin : RptBase
             new() { Key = "Credit", HeaderTextKey = "Reports.Col.Credit", Type = RptColType.Money, Width = 130, Format = "N2" },
             new() { Key = "Balance", HeaderTextKey = "Reports.Col.Balance", Type = RptColType.Money, Width = 140, Format = "N2" },
         },
-        Filters = Array.Empty<RptFlt>()
+        // Bank balances (reports audit 2026-12-25: no own
+        // filters): bank account, minimum balance, zero rows.
+        Filters = new RptFlt[]
+        {
+            new() { Key = "Account", LabelTextKey = "Reports.Filter.AccountCode", Kind = RptFltKind.Text, TabTextKey = "Reports.CcRpt.Scope" },
+            new() { Key = "MinBalance", LabelTextKey = "AcctAn.MinBalance", Kind = RptFltKind.Number, TabTextKey = "Reports.CcRpt.Content" },
+            new() { Key = "ShowZero", LabelTextKey = "Reports.CcRpt.ShowZero", Kind = RptFltKind.Check, DefaultValue = true, TabTextKey = "Reports.CcRpt.Content" },
+        }
     };
 
     protected override async Task<RptData> LoadDataAsync(RptFltValues filters, CancellationToken ct)
@@ -1616,6 +1696,12 @@ public sealed class BankBalancesWin : RptBase
         var raw = await RptQuery.BankBalancesFromBanksAsync(ct);
         if (raw.Count == 0)
             raw = await RptQuery.BankAccountsGlAsync(ct);
+        var minBal = RptWinUtil.Dec(filters.GetString("MinBalance"));
+        raw = raw.Where(r =>
+            RptWinUtil.Matches(r, filters.GetString("Account"), "AccountCode", "AccountName")
+            && Math.Abs(RptWinUtil.Dec(r.GetValueOrDefault("Balance"))) >= minBal
+            && (On(filters, "ShowZero", true)
+                || RptWinUtil.Dec(r.GetValueOrDefault("Balance")) != 0m)).ToList();
         var def = BuildDefinition();
         var rows = RptWinUtil.Map(raw, def.Columns);
         return new RptData
@@ -2032,12 +2118,27 @@ public sealed class BudgetVarWin : RptBase
             new() { Key = "MonthlyBudget", HeaderTextKey = "Budget.Col.MonthlyBudget", Type = RptColType.Money, Width = 120 },
             new() { Key = "MonthlyActual", HeaderTextKey = "Budget.Col.MonthlyActual", Type = RptColType.Money, Width = 120 }
         },
-        Filters = Array.Empty<RptFlt>()
+        // Budget variance (reports audit 2026-12-25: no own
+        // filters): budget, fiscal year, account, minimum
+        // percent consumed (over-budget lines first concern).
+        Filters = new RptFlt[]
+        {
+            new() { Key = "Budget", LabelTextKey = "Budget.Col.Budget", Kind = RptFltKind.Text, TabTextKey = "Reports.CcRpt.Scope" },
+            new() { Key = "FiscalYear", LabelTextKey = "Budget.FiscalYear", Kind = RptFltKind.Text, TabTextKey = "Reports.CcRpt.Scope" },
+            new() { Key = "Account", LabelTextKey = "Budget.Col.Account", Kind = RptFltKind.Text, TabTextKey = "Reports.CcRpt.Scope" },
+            new() { Key = "MinPercent", LabelTextKey = "Budget.Col.Percent", Kind = RptFltKind.Number, TabTextKey = "Reports.CcRpt.Content" },
+        }
     };
 
     protected override async Task<RptData> LoadDataAsync(RptFltValues filters, CancellationToken ct)
     {
         var raw = await RptQuery.BudgetVarianceAsync(ct);
+        var minPct = RptWinUtil.Dec(filters.GetString("MinPercent"));
+        raw = raw.Where(r =>
+            RptWinUtil.Matches(r, filters.GetString("Budget"), "Budget")
+            && RptWinUtil.Matches(r, filters.GetString("FiscalYear"), "FiscalYear")
+            && RptWinUtil.Matches(r, filters.GetString("Account"), "Account", "Dimension")
+            && RptWinUtil.Dec(r.GetValueOrDefault("Percent")) >= minPct).ToList();
         var def = BuildDefinition();
         var rows = RptWinUtil.Map(raw, def.Columns);
         return new RptData
@@ -2512,6 +2613,7 @@ public sealed class JrnListWin : RptBase
             var kind = Text(r, "SourceKind");
             row["_DocKind"] = kind.Length > 0 ? kind : "JV";
             row["_DocNo"] = Text(r, "SourceDocNo").Length > 0 ? Text(r, "SourceDocNo") : Text(r, "DocNo");
+            row["_JournalNo"] = Text(r, "DocNo");
             if (long.TryParse(Text(r, "SourceDocId"), out var docId))
                 row["_DocId"] = docId;
             return row;
@@ -2721,8 +2823,15 @@ public sealed class TrialBalanceWin : RptBase
             ["ParentCode"] = Text(r, "ParentCode"),
             ["AccountLevel"] = (int)ToDec(r.GetValueOrDefault("AccountLevel")),
             ["HasChildren"] = ToDec(r.GetValueOrDefault("HasChildren")) != 0m,
+            ["IsActive"] = ToDec(r.GetValueOrDefault("IsActive")) != 0m,
+            ["CustomerMatch"] = ToDec(r.GetValueOrDefault("CustomerMatch")) != 0m,
+            ["SupplierMatch"] = ToDec(r.GetValueOrDefault("SupplierMatch")) != 0m,
             ["LineCount"] = (int)ToDec(r.GetValueOrDefault("LineCount")),
             ["LastMovement"] = r.GetValueOrDefault("LastMovement"),
+            ["OwnOpening"] = ToDec(r.GetValueOrDefault("OpeningDebit"))
+                             - ToDec(r.GetValueOrDefault("OpeningCredit")),
+            ["OwnDebit"] = ToDec(r.GetValueOrDefault("Debit")),
+            ["OwnCredit"] = ToDec(r.GetValueOrDefault("Credit")),
         }).ToList();
         var byCode = rows.ToDictionary(r => Text(r, "Code"), StringComparer.Ordinal);
         foreach (var row in rows.OrderByDescending(r => (int)r["AccountLevel"]!))
@@ -2750,26 +2859,112 @@ public sealed class TrialBalanceWin : RptBase
             row["BalanceCheck"] = ToDec(row["DebitBalance"]) - ToDec(row["CreditBalance"]);
         }
 
-        // Totals over last-level accounts only (Al-Ameen rule): a
-        // main account is never added together with its children,
-        // and hiding main/sub/empty/balanced rows never changes
-        // the totals. A row is last-level when no other row in the
-        // result names it as parent.
-        var parentCodes = rows.Select(r => Text(r, "ParentCode"))
-            .Where(c => c.Length > 0).ToHashSet(StringComparer.Ordinal);
-        var leaves = rows.Where(r => !parentCodes.Contains(Text(r, "Code"))).ToList();
+        // Display selection AFTER roll-up (the query returns the
+        // whole chart): account (exact code first, else code/name
+        // search, children from the real parent chain), type,
+        // level, active, party account and search select rows
+        // without stripping the children a main account carries.
+        var childrenOf = rows.Where(r => Text(r, "ParentCode").Length > 0)
+            .GroupBy(r => Text(r, "ParentCode"), StringComparer.Ordinal)
+            .ToDictionary(g => g.Key,
+                g => g.Select(r => Text(r, "Code")).ToList(),
+                StringComparer.Ordinal);
+        IEnumerable<string> SubtreeCodes(string code)
+        {
+            var stack = new Stack<string>();
+            stack.Push(code);
+            var seen = new HashSet<string>(StringComparer.Ordinal);
+            while (stack.Count > 0)
+            {
+                var current = stack.Pop();
+                if (!seen.Add(current))
+                    continue;
+                yield return current;
+                if (childrenOf.TryGetValue(current, out var kids))
+                    foreach (var kid in kids)
+                        stack.Push(kid);
+            }
+        }
+        bool MatchesText(Dictionary<string, object?> r, string term)
+            => Text(r, "Code").Contains(term, StringComparison.OrdinalIgnoreCase)
+               || Text(r, "Name").Contains(term, StringComparison.OrdinalIgnoreCase);
+        var accountTerm = flt.Account?.Trim() ?? string.Empty;
+        var exact = rows.FirstOrDefault(r => string.Equals(
+            Text(r, "Code"), accountTerm, StringComparison.OrdinalIgnoreCase));
+        var accountSelected = new HashSet<string>(StringComparer.Ordinal);
+        if (accountTerm.Length == 0)
+        {
+            foreach (var r in rows)
+                accountSelected.Add(Text(r, "Code"));
+        }
+        else
+        {
+            var seeds = exact is not null
+                ? new[] { exact }
+                : rows.Where(r => MatchesText(r, accountTerm)).ToArray();
+            foreach (var seed in seeds)
+            {
+                accountSelected.Add(Text(seed, "Code"));
+                if (flt.IncludeChildren)
+                    foreach (var code in SubtreeCodes(Text(seed, "Code")))
+                        accountSelected.Add(code);
+            }
+        }
+        var searchTerm = flt.Search?.Trim() ?? string.Empty;
+        var selected = rows.Where(r =>
+            accountSelected.Contains(Text(r, "Code"))
+            && (string.IsNullOrWhiteSpace(flt.AccountType)
+                || string.Equals(Text(r, "AccountType"), flt.AccountType.Trim(),
+                    StringComparison.OrdinalIgnoreCase))
+            && (flt.Level is not { } lvl || (int)r["AccountLevel"]! == lvl)
+            && (!flt.ActiveOnly || (bool)r["IsActive"]!)
+            && (string.IsNullOrWhiteSpace(flt.Customer) || (bool)r["CustomerMatch"]!)
+            && (string.IsNullOrWhiteSpace(flt.Supplier) || (bool)r["SupplierMatch"]!)
+            && (searchTerm.Length == 0 || MatchesText(r, searchTerm)))
+            .ToList();
+        var selectedCodes = selected.Select(r => Text(r, "Code"))
+            .ToHashSet(StringComparer.Ordinal);
+        bool HasSelectedAncestor(Dictionary<string, object?> r)
+        {
+            var parent = Text(r, "ParentCode");
+            var seen = new HashSet<string>(StringComparer.Ordinal);
+            while (parent.Length > 0 && seen.Add(parent))
+            {
+                if (selectedCodes.Contains(parent))
+                    return true;
+                parent = byCode.TryGetValue(parent, out var par)
+                    ? Text(par, "ParentCode") : string.Empty;
+            }
+            return false;
+        }
+        // Totals: movement sums the topmost selected rows (rolled,
+        // so a parent is never added with its children, and a
+        // level/party selection still carries full subtree
+        // movement); debit/credit BALANCE totals split each
+        // account's own balance under those topmost rows, tying
+        // to the leaf split. Hiding main/sub/empty/balanced rows
+        // never changes the totals.
+        var topmost = selected.Where(r => !HasSelectedAncestor(r)).ToList();
+        var covered = topmost
+            .SelectMany(r => SubtreeCodes(Text(r, "Code")))
+            .ToHashSet(StringComparer.Ordinal);
+        var ownBalances = rows
+            .Where(r => covered.Contains(Text(r, "Code")))
+            .Select(r => ToDec(r["OwnOpening"]) + ToDec(r["OwnDebit"])
+                         - ToDec(r["OwnCredit"]))
+            .ToList();
         var totals = new Dictionary<string, object?>
         {
             ["Code"] = "",
             ["Name"] = T("Reports.Totals"),
-            ["OpeningDebit"] = leaves.Sum(r => ToDec(r["OpeningDebit"])),
-            ["OpeningCredit"] = leaves.Sum(r => ToDec(r["OpeningCredit"])),
-            ["Opening"] = leaves.Sum(r => ToDec(r["Opening"])),
-            ["Debit"] = leaves.Sum(r => ToDec(r["Debit"])),
-            ["Credit"] = leaves.Sum(r => ToDec(r["Credit"])),
-            ["DebitBalance"] = leaves.Sum(r => ToDec(r["DebitBalance"])),
-            ["CreditBalance"] = leaves.Sum(r => ToDec(r["CreditBalance"])),
-            ["Balance"] = leaves.Sum(r => ToDec(r["Balance"])),
+            ["OpeningDebit"] = topmost.Sum(r => ToDec(r["OpeningDebit"])),
+            ["OpeningCredit"] = topmost.Sum(r => ToDec(r["OpeningCredit"])),
+            ["Opening"] = topmost.Sum(r => ToDec(r["Opening"])),
+            ["Debit"] = topmost.Sum(r => ToDec(r["Debit"])),
+            ["Credit"] = topmost.Sum(r => ToDec(r["Credit"])),
+            ["DebitBalance"] = ownBalances.Where(b => b > 0m).Sum(),
+            ["CreditBalance"] = -ownBalances.Where(b => b < 0m).Sum(),
+            ["Balance"] = topmost.Sum(r => ToDec(r["Balance"])),
         };
         totals["BalanceCheck"] = ToDec(totals["DebitBalance"]) - ToDec(totals["CreditBalance"]);
 
@@ -2779,7 +2974,7 @@ public sealed class TrialBalanceWin : RptBase
         var showBalanced = Check(filters, "ShowBalanced", true);
         var side = filters.GetString("Side") ?? string.Empty;
         var minBalance = Num(filters, "MinBalance") ?? 0m;
-        var visible = rows.Where(r =>
+        var visible = selected.Where(r =>
         {
             var isMain = (bool)r["HasChildren"]!;
             if (isMain && !showMain) return false;
@@ -2828,7 +3023,10 @@ public sealed class TrialBalanceWin : RptBase
         var filters = CurrentFilters();
         var from = filters.GetDateOr("From", new DateTime(DateTime.Today.Year, 1, 1));
         var to = filters.GetDateOr("To", DateTime.Today);
-        new AccStmtWin(code, from, to).Show();
+        new AccStmtWin(code, from, to,
+            filters.GetString("CostCenter"),
+            filters.GetString("Currency"),
+            filters.GetString("Status")).Show();
     }
 
     private static decimal ToDec(object? v)
