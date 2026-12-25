@@ -135,7 +135,21 @@ public sealed record JournalEntrySnapshot(
     string CurrencyCode,
     decimal ExchangeRate,
     JournalEntryStatus Status,
-    IReadOnlyList<JournalEntryLineSnapshot> Lines);
+    IReadOnlyList<JournalEntryLineSnapshot> Lines,
+    // Origin of the entry: JV = general journal voucher window,
+    // RCV/PAY = cash voucher window, anything else (SAL/PUR/POS/
+    // AST-DEP/...) was created by that document's own window and
+    // may only be edited/deleted/reversed there (Man 2026-12-25).
+    string? SourceDocType = null,
+    string? SourceDocNo = null)
+{
+    /// <summary>True when this entry belongs to the general journal
+    /// voucher window itself (manual JV, or a pre-source-column
+    /// manual draft with no source type).</summary>
+    public bool IsGeneralJournalVoucher =>
+        string.IsNullOrWhiteSpace(SourceDocType) ||
+        string.Equals(SourceDocType, "JV", StringComparison.OrdinalIgnoreCase);
+}
 
 public sealed record JournalEntryLineSnapshot(
     int LineNumber,

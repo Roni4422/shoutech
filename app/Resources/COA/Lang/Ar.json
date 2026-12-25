@@ -120,7 +120,7 @@
     "EntryVoucher": "سند قيد",
     "ReceiptVoucher": "سند قبض",
     "PaymentVoucher": "سند دفع",
-    "JournalVoucher": "سند يومية",
+    "JournalVoucher": "سند قيد عام",
     "CashJournal": "يومية الصندوق",
     "DefineVoucherTypes": "تعريف أنماط السندات",
     "Installment": "تقسيط المبالغ",

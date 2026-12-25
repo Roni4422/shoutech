@@ -120,7 +120,7 @@
     "EntryVoucher": "Entry Voucher",
     "ReceiptVoucher": "Receipt Voucher",
     "PaymentVoucher": "Payment Voucher",
-    "JournalVoucher": "Journal Voucher",
+    "JournalVoucher": "General Journal Voucher",
     "CashJournal": "Cash Journal",
     "DefineVoucherTypes": "Define Voucher Types",
     "Installment": "Installment",

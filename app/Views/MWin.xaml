@@ -252,7 +252,7 @@
 
                 <ribbon:RibbonTab x:Name="TabBonds" Header="Bonds">
                     <ribbon:RibbonGroup loc:LocProps.Key="RibbonGroups.BondsVouchers" Header="Vouchers">
-                        <ribbon:RibbonButton loc:LocProps.Key="Bonds.JournalVoucher" Label="Journal voucher" Click="OnRibbonButtonClick"/>
+                        <ribbon:RibbonButton loc:LocProps.Key="Bonds.JournalVoucher" Label="General journal voucher" Click="OnRibbonButtonClick"/>
                         <ribbon:RibbonButton loc:LocProps.Key="Bonds.ReceiptVoucher" Label="Receipt voucher" Click="OnRibbonButtonClick"/>
                         <ribbon:RibbonButton loc:LocProps.Key="Bonds.PaymentVoucher" Label="Payment voucher" Click="OnRibbonButtonClick"/>
                         <ribbon:RibbonButton loc:LocProps.Key="Bonds.DailyVoucher" Label="Daily voucher" Click="OnRibbonButtonClick"/>
@@ -710,9 +710,9 @@
                             Click="OnQuickAccessClick"/>
                     <Button Style="{StaticResource QuickAccessButtonStyle}"
                             loc:LocProps.Key="Bonds.JournalVoucher"
-                            Content="Journal Voucher"
+                            Content="General Journal Voucher"
                             loc:LocProps.ToolTipKey="Bonds.JournalVoucher"
-                            ToolTip="Journal Voucher"
+                            ToolTip="General Journal Voucher"
                             Tag="Bonds.JournalVoucher"
                             Click="OnQuickAccessClick"/>
                     <Button Style="{StaticResource QuickAccessButtonStyle}"

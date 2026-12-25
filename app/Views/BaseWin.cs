@@ -890,12 +890,22 @@ public abstract class BaseWin : Window
     /// repetitions of (label column = FormLabelWidth, field column = *).
     /// </summary>
     protected static Grid CreateFormGrid(int pairs)
+        => CreateFormGrid(Enumerable.Repeat(1.0, pairs).ToArray());
+
+    /// <summary>Proportional variant: each pair's field column
+    /// carries its own star weight, so a currency/rate field is
+    /// narrow and a memo wide instead of every field stretching
+    /// to the same width (Man 2026-12-25, journal header).</summary>
+    protected static Grid CreateFormGrid(params double[] fieldWeights)
     {
         var grid = new Grid { Tag = "SharedFormGrid" };
-        for (var i = 0; i < pairs; i++)
+        foreach (var weight in fieldWeights)
         {
             grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(VisuId.FormLabelWidth) });
-            grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            grid.ColumnDefinitions.Add(new ColumnDefinition
+            {
+                Width = new GridLength(Math.Max(0.2, weight), GridUnitType.Star)
+            });
         }
         return grid;
     }
@@ -1212,6 +1222,7 @@ public abstract class BaseWin : Window
                 Text = T("RecordNavigation.Number"),
                 Tag = "RecordNavigation.Number",
                 VerticalAlignment = VerticalAlignment.Center,
+                TextWrapping = TextWrapping.NoWrap,
                 Margin = new Thickness(0, 0, 4, 0)
             };
             label.SetResourceReference(TextBlock.ForegroundProperty, "TextSecondaryBrush");
@@ -1460,8 +1471,8 @@ public abstract class BaseWin : Window
     {
         var key = NavArrowKey(offset);
         button.Tag = key;
-        button.Width = 22;
-        button.MinWidth = 22;
+        button.Width = 26;
+        button.MinWidth = 26;
         button.SetResourceReference(FrameworkElement.HeightProperty, "ControlHeight");
         button.SetResourceReference(FrameworkElement.MinHeightProperty, "ControlHeight");
         button.Padding = new Thickness(0);

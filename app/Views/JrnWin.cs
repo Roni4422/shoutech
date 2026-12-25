@@ -88,6 +88,10 @@ public sealed class JrnWin : BaseWin
     private string _editSnapshot = string.Empty;
     private bool _journalPosted;
     private bool _journalReversed;
+    // Origin rule (Man 2026-12-25): a voucher created by another
+    // window (invoice/POS/asset/...) loads here view-only; it is
+    // edited, deleted, or reversed only in its origin window.
+    private bool _foreignOrigin;
 
     /// <summary>
     /// True while the window shows a loaded DRAFT that may still be edited
@@ -238,10 +242,11 @@ public sealed class JrnWin : BaseWin
         body.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
         body.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
 
-        // Header = one shared column grid (4 pairs), side labels, edges
-        // aligned across both rows; the memo spans the last two pairs
-        // (Phenix rule).
-        var headerForm = CreateFormGrid(4);
+        // Header = one shared proportional column grid (3 pairs):
+        // date/ref/cost-center medium, memo widest,
+        // memo widest. No empty fourth pair stretching the fields
+        // out of proportion (Man 2026-12-25 screenshot).
+        var headerForm = CreateFormGrid(1.2, 1.1, 1.4);
         headerForm.Margin = new Thickness(0, 0, 0, 3);
         // Serial group lives in the central record bar above, pinned
         // to the reading-direction end; no duplicate number field here.
@@ -250,7 +255,7 @@ public sealed class JrnWin : BaseWin
         AddFormField(headerForm, 0, 2, "Vouchers.Currency", _txtCur);
         AddFormField(headerForm, 1, 0, "Vouchers.ExchangeRate", _txtRate);
         AddFormField(headerForm, 1, 1, "Vouchers.CostCenter", _txtCc);
-        AddFormField(headerForm, 1, 2, "Vouchers.Memo", _txtMemo, spanPairs: 2);
+        AddFormField(headerForm, 1, 2, "Vouchers.Memo", _txtMemo);
 
         var recordBar = CreateRecordNumberBar(
             _txtDocNo,
@@ -431,6 +436,8 @@ public sealed class JrnWin : BaseWin
         _loadedDraft = false;
         _journalPosted = false;
         _journalReversed = false;
+        _foreignOrigin = false;
+        _lblStatus.Text = string.Empty;
         _dtDate.SelectedDate = DateTime.Today;
         _txtRefNo.Text = string.Empty;
         _txtCc.Text = string.Empty;
@@ -608,12 +615,20 @@ public sealed class JrnWin : BaseWin
             // A loaded draft stays editable and can be saved back; posted
             // and reversed entries are immutable and load read-only.
             var isDraft = snapshot.Status == ShouTech.Domain.Entities.JournalEntryStatus.Draft;
-            _loadedDraft = isDraft;
-            _btnSave.IsEnabled = isDraft;
-            _btnPost.IsEnabled = isDraft;
-            _btnReverse.IsEnabled = snapshot.Status == ShouTech.Domain.Entities.JournalEntryStatus.Posted;
-            _btnDelete.IsEnabled = snapshot.Status != ShouTech.Domain.Entities.JournalEntryStatus.Reversed;
-            SetVoucherReadOnly(!isDraft);
+            _foreignOrigin = !snapshot.IsGeneralJournalVoucher;
+            _loadedDraft = isDraft && !_foreignOrigin;
+            _btnSave.IsEnabled = _loadedDraft;
+            _btnPost.IsEnabled = _loadedDraft;
+            _btnReverse.IsEnabled = !_foreignOrigin &&
+                snapshot.Status == ShouTech.Domain.Entities.JournalEntryStatus.Posted;
+            _btnDelete.IsEnabled = !_foreignOrigin &&
+                snapshot.Status != ShouTech.Domain.Entities.JournalEntryStatus.Reversed;
+            SetVoucherReadOnly(!_loadedDraft);
+            _lblStatus.Text = _foreignOrigin
+                ? FormatLocalized(T("Vouchers.OriginOnly"),
+                    snapshot.SourceDocType ?? string.Empty,
+                    snapshot.SourceDocNo ?? _storedDocNo)
+                : string.Empty;
             RefreshBalances();
 
             WarnDirty = false;
@@ -881,7 +896,7 @@ public sealed class JrnWin : BaseWin
     /// entry no longer exists in working lists.</summary>
     private void DeleteVoucher()
     {
-        if (!_currentJournalId.HasValue || _journalReversed)
+        if (!_currentJournalId.HasValue || _journalReversed || _foreignOrigin)
             return;
         if (!ShouTech.App.Services.AppHost.Permissions.Has(
                 ShouTech.App.Services.PermCat.Accounting.JournalReverse))
@@ -909,7 +924,7 @@ public sealed class JrnWin : BaseWin
 
     private async Task ReverseVoucherAsync()
     {
-        if (_journalReversed || !_currentJournalId.HasValue)
+        if (_journalReversed || _foreignOrigin || !_currentJournalId.HasValue)
             return;
         if (!AskConfirm("Vouchers.ConfirmReverse"))
             return;

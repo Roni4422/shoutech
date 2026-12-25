@@ -149,6 +149,8 @@ public sealed partial class JournalRepository : IJournalRepository
         string currencyCode;
         decimal exchangeRate;
         string? storedDocumentNumber;
+        string? sourceDocType = null;
+        string? sourceDocNo = null;
 
         await using (var header = connection.CreateCommand())
         {
@@ -158,7 +160,7 @@ public sealed partial class JournalRepository : IJournalRepository
             var notDeleted = _provider == "PostgreSQL" ? "is_deleted=false" : "is_deleted=0";
             header.CommandText = $"""
                 SELECT journal_entry_id, company_id, entry_date, description, status,
-                       reference_number, currency_code, exchange_rate, document_number, source_doc_no
+                       reference_number, currency_code, exchange_rate, document_number, source_doc_no, source_doc_type
                 FROM journal_entries
                 WHERE company_id = @company AND (document_number = @documentNumber OR (source_doc_no = @documentNumber AND reversal_of_entry_id IS NULL AND (document_number IS NULL OR document_number NOT LIKE 'BIN-%')))
                   AND (@period IS NULL OR fiscal_period_id = @period) AND {notDeleted}
@@ -187,6 +189,8 @@ public sealed partial class JournalRepository : IJournalRepository
             exchangeRate = Convert.ToDecimal(reader.GetValue(7), CultureInfo.InvariantCulture);
             var centralDocumentNumber = reader.IsDBNull(8) ? null : reader.GetString(8);
             var sourceDocumentNumber = reader.IsDBNull(9) ? null : reader.GetString(9);
+            sourceDocType = reader.IsDBNull(10) ? null : reader.GetString(10);
+            sourceDocNo = sourceDocumentNumber;
             storedDocumentNumber = documentNumber.Trim().StartsWith("JRN-", StringComparison.OrdinalIgnoreCase)
                 ? centralDocumentNumber
                 : sourceDocumentNumber ?? centralDocumentNumber;
@@ -272,7 +276,9 @@ public sealed partial class JournalRepository : IJournalRepository
             currencyCode,
             exchangeRate,
             (JournalEntryStatus)statusValue,
-            linesResult.AsReadOnly());
+            linesResult.AsReadOnly(),
+            sourceDocType,
+            sourceDocNo);
     }
 
     public async Task<string?> FindAdjacentDocumentNumberAsync(
@@ -564,7 +570,7 @@ public sealed partial class JournalRepository : IJournalRepository
             int status;
             string? storedDocNo = null;
             await using (var header = CreateCommand(connection, transaction,
-                "SELECT company_id, status, document_number FROM journal_entries WHERE journal_entry_id = @id"))
+                "SELECT company_id, status, document_number, source_doc_type FROM journal_entries WHERE journal_entry_id = @id"))
             {
                 Add(header, "@id", FormatGuid(journalEntryId));
                 await using var reader = await header.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
@@ -576,6 +582,15 @@ public sealed partial class JournalRepository : IJournalRepository
                 if (!Guid.TryParse(storedCompany, out var storedCompanyId) || storedCompanyId != companyId)
                     throw new InvalidOperationException("The journal entry does not belong to the requested company.");
                 status = Convert.ToInt32(reader.GetValue(1), CultureInfo.InvariantCulture);
+                // Origin rule: a draft created by another window
+                // (invoice, POS, asset depreciation...) is edited
+                // only there, never through the journal voucher.
+                var draftSource = reader.IsDBNull(3) ? null
+                    : Convert.ToString(reader.GetValue(3), CultureInfo.InvariantCulture);
+                if (!string.IsNullOrWhiteSpace(draftSource) &&
+                    draftSource is not ("JV" or "RCV" or "PAY"))
+                    throw new AppError(ErrorCodes.JournalEntryNotEditable,
+                        $"This voucher was created by another window ({draftSource}); edit it there.");
             }
 
             // Drafts only: posted and reversed entries are immutable. The
@@ -1192,6 +1207,23 @@ public sealed partial class JournalRepository : IJournalRepository
         await using var transaction = await connection.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
         try
         {
+            // Origin rule: this entry point serves the voucher
+            // windows (JV/RCV/PAY) only. A voucher created by
+            // another window is reversed only there; document
+            // cancellations use GlPosting.ReverseInTransaction
+            // directly inside their own transaction.
+            await using (var origin = CreateCommand(connection, transaction,
+                "SELECT source_doc_type FROM journal_entries WHERE journal_entry_id = @id"))
+            {
+                Add(origin, "@id", FormatGuid(journalEntryId));
+                var originType = Convert.ToString(
+                    await origin.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false),
+                    CultureInfo.InvariantCulture);
+                if (!string.IsNullOrWhiteSpace(originType) &&
+                    originType is not ("JV" or "RCV" or "PAY"))
+                    throw new AppError(ErrorCodes.JournalEntryNotEditable,
+                        $"This voucher was created by another window ({originType}); reverse it there.");
+            }
             // The reversal core is shared with document cancellations
             // (GlPosting.ReverseInTransaction): identical semantics —
             // mirrored lines, source-period check, source columns copied,

@@ -120,7 +120,7 @@
     "EntryVoucher": "Muhasebe Fişi",
     "ReceiptVoucher": "Tahsilat Fişi",
     "PaymentVoucher": "Ödeme Fişi",
-    "JournalVoucher": "Günlük Fiş",
+    "JournalVoucher": "Genel Yevmiye Fişi",
     "CashJournal": "Kasa Günlüğü",
     "DefineVoucherTypes": "Fiş Türlerini Tanımla",
     "Installment": "Taksitlendirme",
