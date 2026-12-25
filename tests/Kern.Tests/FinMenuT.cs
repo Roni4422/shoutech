@@ -275,6 +275,54 @@ public sealed class FinMenuT
     }
 
     [Fact]
+    public void GeneralJournalShowsEveryVoucherAndAbsorbsDailyReport()
+    {
+        // Man 2026-12-25: the general journal shows all deferred and
+        // non-deferred movements, every voucher in the database and
+        // any movement affecting the accounts; the daily report
+        // merges into it with from/to dates (ByDay grouping).
+        var root = FindRepoRoot();
+        var win = File.ReadAllText(Path.Combine(root, "app", "Views", "CloAcW.cs"));
+        var start = win.IndexOf("public sealed class JrnListWin", StringComparison.Ordinal);
+        var end = win.IndexOf("public sealed class TrialBalanceWin", StringComparison.Ordinal);
+        Assert.True(start >= 0 && end > start);
+        var body = win[start..end];
+        foreach (var tab in new[] { "Reports.CcRpt.Scope", "Reports.CcRpt.Period",
+                     "Reports.Section.Sources", "Reports.Section.Values",
+                     "Reports.Section.Search", "Reports.CcRpt.Display" })
+            Assert.Contains(tab, body);
+        foreach (var key in new[] { "\"Account\"", "\"CounterAccount\"",
+                     "\"Customer\"", "\"Supplier\"", "\"CostCenter\"",
+                     "\"Currency\"", "\"From\"", "\"To\"", "\"Status\"",
+                     "\"SrcSales\"", "\"SrcPurchases\"", "\"SrcVouchers\"",
+                     "\"SrcCheques\"", "\"SrcManual\"", "\"Search\"",
+                     "\"GroupBy\"", "\"UnbalancedOnly\"", "\"NewestFirst\"" })
+            Assert.Contains(key, body);
+        foreach (var col in new[] { "\"EntryDiff\"", "\"CounterAccount\"",
+                     "\"PartyName\"", "\"OrigDebit\"", "\"AuditMark\"" })
+            Assert.Contains(col, body);
+        Assert.Contains("GeneralJournalAsync", body);
+        Assert.Contains("Choice(\"All\"", body);
+        var query = File.ReadAllText(Path.Combine(root, "app", "SvcApp", "Rpt.cs"));
+        Assert.Contains("record JrFlt", query);
+        Assert.Contains("entry_totals(journal_entry_id", query);
+        Assert.Contains("ORDER BY {{order}}", query);
+        // Daily report merged: no ribbon entry, route or label left.
+        foreach (var file in new[] { "app/Views/MWin.xaml", "app/SvcApp/RbRpR.cs",
+                     "app/Resources/Lang/Ar.json", "app/Resources/Lang/En.json",
+                     "app/Resources/Lang/Fr.json", "app/Resources/Lang/Tr.json" })
+            Assert.DoesNotContain("DailyReport",
+                File.ReadAllText(Path.Combine(root, file)));
+        foreach (var lang in new[] { "Ar", "En", "Fr", "Tr" })
+        {
+            var json = File.ReadAllText(Path.Combine(root, "app", "Resources", "Lang", lang + ".json"));
+            Assert.Contains("\"Jr\": {", json);
+            Assert.Contains("\"UnbalancedOnly\"", json);
+            Assert.Contains("\"ByDay\"", json);
+        }
+    }
+
+    [Fact]
     public void CurrencyCardSensesCompanyCurrency()
     {
         // Man 2026-12-25: currency definition showed no currency and

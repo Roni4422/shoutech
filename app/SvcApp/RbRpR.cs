@@ -43,13 +43,6 @@ public static class RibbonReportRouter
                 RptNav.OpenCustomerAging(owner);
                 return true;
 
-            // ADOPTED (R3): the daily report is the journal
-            // register over the day — the register's date
-            // filters scope it; same ledger, same rows.
-            case "Accounts.DailyReport":
-                RptNav.OpenJournalList(owner);
-                return true;
-
             default:
                 return false;
         }
