@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "97da0d82a82b8a827b1efa82c4c925f114bb1649",
+  "generated_from_commit": "ea9c61a4557ff8f4d5a49582a3c8f00e8204dd96",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -565,40 +565,40 @@
     },
     {
       "path": "app/Resources/Lang/Ar.json",
-      "bytes": 420002,
-      "lines": 7587,
-      "sha256": "62db8dd84ce511a3141dafb58c5e0096e3806af706fb4586e3a7f3b2985352ef",
-      "git_blob": "c44f872744f1287e88f2bd70dde0f67ff611b173",
+      "bytes": 421875,
+      "lines": 7624,
+      "sha256": "54472b3c8d1e9177a9f29820ddf4595c12447c067263ef6f594cf12404c6828d",
+      "git_blob": "c1be98acb95ca7b5e575afcc009f7bba97bfa0ce",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
     },
     {
       "path": "app/Resources/Lang/En.json",
-      "bytes": 315212,
-      "lines": 7445,
-      "sha256": "10ef27008f372adf9f16be2b4a0427e8115f56cd034cc30b980f9c6eff7e8538",
-      "git_blob": "4c43062e4cf201f7a99ff7174ca2fabcd31ae113",
+      "bytes": 316637,
+      "lines": 7482,
+      "sha256": "b4eca3c472affca44ac7d4bbfe9cbbda371d2e328ba4ea53e41a4014bebe9b52",
+      "git_blob": "7b658a1638032aaf882b37ab319454337d2b55f8",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
     },
     {
       "path": "app/Resources/Lang/Fr.json",
-      "bytes": 351152,
-      "lines": 7457,
-      "sha256": "de8136e61c188daf7e8063ad3ec485dd518ea5b0df451e4d97835c7d6e6c21d4",
-      "git_blob": "169363b89e6fd9f70af81fd3a5836cc11d7057ae",
+      "bytes": 352707,
+      "lines": 7494,
+      "sha256": "6013bcbd04a9c80ef35c83f72db72168691c86fda5e6861e9464db357ae4281d",
+      "git_blob": "837dae0b77c70a552dfb0afc131217ea2d64c570",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
     },
     {
       "path": "app/Resources/Lang/Tr.json",
-      "bytes": 331315,
-      "lines": 7457,
-      "sha256": "4eb49f753eb4ef24221f50af08cc7d66739055155f7a868bd9735f60a5cfba51",
-      "git_blob": "6652e7080395679d9a4de05c465ca873b259e034",
+      "bytes": 332880,
+      "lines": 7494,
+      "sha256": "d2890686ad5527424cf069066cfd9de877a4e915f96ba2cb2a0034b5c350a95e",
+      "git_blob": "656410f967724a2ce12490d64bc7efd67661c9a8",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
@@ -1355,10 +1355,10 @@
     },
     {
       "path": "app/SvcApp/Rpt.cs",
-      "bytes": 338419,
-      "lines": 5788,
-      "sha256": "f9fa82bad374f75cb67e832bf07c9e9c1870711efd9dececd1d06a47f49ac943",
-      "git_blob": "997b0f527c79851fe479109e1bf5485b0efd8b40",
+      "bytes": 352643,
+      "lines": 6007,
+      "sha256": "e2e44e21950043a8744414383edb37f9c9442957eb3e91ac9979a3667cf768aa",
+      "git_blob": "cb4bd326a9ffb0a4dcbd8e7404d7d16082de618d",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Sales report filter set (S2-R1): master codes collected by the Customer/Rep/CostCenter/Currency filter kinds; null/empty means \"all\". Customer matches sales_documents.party_code, Currency matches currency_code; Rep and CostCenter match the "
@@ -2655,10 +2655,10 @@
     },
     {
       "path": "app/Views/MatMoveWin.cs",
-      "bytes": 107860,
-      "lines": 1991,
-      "sha256": "9c48f2187ec7f3a048d759da531698ad1f4a5b0c9ddffb746abc90558e990550",
-      "git_blob": "c0dea397ba3761f0af68b014cc82648ff3566646",
+      "bytes": 126427,
+      "lines": 2262,
+      "sha256": "f3c117b5f463fc5f6a2baff082b3392f7c574e232bba44938077faf776d54e1e",
+      "git_blob": "23fcbfa059ec5071e7f18932d673d0e15ee27cc8",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Per currency and month: min/max/average and debit-weighted average exchange rate from journal entries."
@@ -3225,10 +3225,10 @@
     },
     {
       "path": "app/Views/RptWinUtil.cs",
-      "bytes": 3062,
-      "lines": 70,
-      "sha256": "59b5e78574f7dfd958724d1aa19ce225932ea1a4649b06ad8117162616cf306a",
-      "git_blob": "5c8fae272ca6921f7cc96f539b7b0e88a1d2b83d",
+      "bytes": 3786,
+      "lines": 86,
+      "sha256": "aa595692dcd37ce0aadf9e6a84a5a89f859c2994a894ab6a832f9df4e5a43c09",
+      "git_blob": "785a2c59d957238a88ba0d5162b696fe84a89a70",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Shared row-mapping helpers for Chunk E report windows."
@@ -3365,10 +3365,10 @@
     },
     {
       "path": "app/Views/SupAgingWin.cs",
-      "bytes": 57686,
-      "lines": 1043,
-      "sha256": "efa9a7d81e77f2073b2f493730866d71435a9ac7c03dae1b15b07c1901b42903",
-      "git_blob": "6afa56de1ad94207c0a4ffa273c8f1ec47853757",
+      "bytes": 59217,
+      "lines": 1064,
+      "sha256": "97249c2c1716ca397b74cd9a29025216e60eaff1934e7be2d2f2910724767980",
+      "git_blob": "ee72fdd185a21b2e7ee20b0bb2ed7bc3f485d5c2",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Per customer: invoiced vs collected from the party ledger, with collection percentage."
@@ -5315,10 +5315,10 @@
     },
     {
       "path": "docs/FILE_DEPENDENCIES.json",
-      "bytes": 896403,
-      "lines": 20617,
-      "sha256": "802f5a9571f3876dbf1231e2492dcd9b37d980d2fd160a8cf048455ead147945",
-      "git_blob": "24f7699ab176d95453bfad2587650648aa7b0aee",
+      "bytes": 895744,
+      "lines": 20607,
+      "sha256": "a0a5be1d66e4e01c4bdf419b311c995e5c93659e50653433f439341536540d00",
+      "git_blob": "322a187eac969a3d829645eebbf42fe7539fba83",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -5327,28 +5327,28 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2664,
       "lines": 59,
-      "sha256": "71dfb135e426ec2f9c4dee090097df0063bbb2b458706d60226aa9fe5c9d6f6b",
-      "git_blob": "123717981d9e787531acde6551a0133c1ed03a66",
+      "sha256": "d97767a36fd8cf4522dc7140cf050e176b1ffcef73d92c2cba432c6648f759a2",
+      "git_blob": "b74b4a7b64e4751206d4a197894e5322a9eea4c5",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
     },
     {
       "path": "docs/FILE_INDEX.md",
-      "bytes": 310280,
-      "lines": 1182,
-      "sha256": "48061984ccc492b9fa8ddda7bd38126c64f695ef2b738f3fd42bae1adc2df01b",
-      "git_blob": "145f326dfb8e4a897ca63430f5c8383cb4856e57",
+      "bytes": 309877,
+      "lines": 1181,
+      "sha256": "4502e5a8eaaa71364b047aa4f38f451e94b9137bea0967d49f1846ff783df6b8",
+      "git_blob": "8bbb7fc0e3a23e2490a0e03fbe21f72c72e00052",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
     },
     {
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
-      "bytes": 471632,
-      "lines": 15239,
-      "sha256": "cffa6b38e7b18fd482e16e843ab13b49d0a289dddd9f776e038dd26d3a5e6ecb",
-      "git_blob": "004dfbdd5aa4e638825da60fde7e214d1a2415aa",
+      "bytes": 471692,
+      "lines": 15241,
+      "sha256": "651e17f42dd9dc9f0ec2a2c99f2cc421aeb55fa41830170808a9f8d38d287dc0",
+      "git_blob": "514b3a0bece491af94a7a11669e69a926b1bb5ae",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -5532,16 +5532,6 @@
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: Item Movement window (حركة مادة) — 2026-12-18"
-    },
-    {
-      "path": "docs/ITEM_MOVEMENT_CHART_2026-12-25.md",
-      "bytes": 1917,
-      "lines": 27,
-      "sha256": "80ad2afffdfebb9f67d7a61201de7450d3da8db3d0b47656f45dd5d70957eb3c",
-      "git_blob": "e343c8823f160419bba633adde929f6853045313",
-      "role": "Engineering or product documentation",
-      "area": "Architecture, engineering, product and user documentation",
-      "description": "Documentation: Item movement chart (مخطط حركة مادة) — 2026-12-25"
     },
     {
       "path": "docs/LICENSING_BUILD.md",
@@ -6505,10 +6495,10 @@
     },
     {
       "path": "docs/WAREHOUSE_WINDOWS_AUDIT.md",
-      "bytes": 11610,
-      "lines": 151,
-      "sha256": "a446e8c86aed418165b77e815558b4e9faffd3d9636421c1f0da471bec1745b6",
-      "git_blob": "ba9b03a81159b6aa830dd1ad447381dbeed13838",
+      "bytes": 17890,
+      "lines": 227,
+      "sha256": "6ffe81c454b69c2760b101248002362d77c4087b6d17fe89476261c854d83829",
+      "git_blob": "e7944ad35f5092fb61f78ea90f7c0a277a641a3d",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: Warehouse / inventory ribbon windows audit (2026-12-16)"
@@ -9705,10 +9695,10 @@
     },
     {
       "path": "tests/Kern.Tests/WhWinT.cs",
-      "bytes": 50250,
-      "lines": 980,
-      "sha256": "bb2314bd13731ae1c4ec9cb40616ff20722d8be8ddc3beea5c37968a167beb91",
-      "git_blob": "8381dd393b78bce5d72dfeb0e18c61a53fb1bec8",
+      "bytes": 53346,
+      "lines": 1040,
+      "sha256": "e554c844b0b050204409a551a19d442fa37f00a5049079a248bbbdf1b6b84ba3",
+      "git_blob": "fa3229db9ff07cdce4ac72596b1b8b686fc95d94",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Warehouse/inventory window guards (owner defect 2026-12-16: warehouse menu windows almost all did not work, no close/basic buttons; item search Enter must search/open; selection must change the table row color). Source-level guards in the F"
@@ -10405,10 +10395,10 @@
     },
     {
       "path": "tools/rtl_audit.py",
-      "bytes": 37552,
-      "lines": 730,
-      "sha256": "ed4966b1a462de912f593dfea2c58deaa64570748d08174868a2bdd89714a327",
-      "git_blob": "052ac9fb77343e5fb0c9e0d08972fafb40c28cb5",
+      "bytes": 37837,
+      "lines": 734,
+      "sha256": "94fd3bb0e5c076fe557f435dc17fc16a6f8b994f4e33f228efc0a722acb303df",
+      "git_blob": "a9dec0f3a8412a9570d453fac29d5179b81a9bfe",
       "role": "Developer automation or verification script",
       "area": "Developer tooling, migration runner and verification harnesses",
       "description": "Developer automation or verification script"
