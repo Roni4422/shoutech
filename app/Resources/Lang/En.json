@@ -1574,6 +1574,9 @@
       "BalanceCheck": "Balance check (must be 0)",
       "AccountCode": "Account Code",
       "AccountName": "Account Name",
+      "OpeningDebit": "Opening debit",
+      "OpeningCredit": "Opening credit",
+      "LineCount": "Lines",
       "Debit": "Debit",
       "Credit": "Credit",
       "Balance": "Balance",
@@ -2012,6 +2015,18 @@
       "ZeroStart": "Zero balance at period start",
       "CombineSameEntry": "Combine repeated account in same entry",
       "ShowZeroLines": "Show zero lines"
+    },
+    "Tb": {
+      "ActiveOnly": "Active accounts only",
+      "ShowMain": "Main accounts",
+      "ShowSub": "Sub accounts",
+      "ShowEmpty": "Empty accounts",
+      "ShowBalanced": "Balanced accounts",
+      "MinBalance": "Minimum balance",
+      "SortBy": "Sort by",
+      "SortCode": "Account code",
+      "Balanced": "Balanced: total debit balances equal total credit balances.",
+      "Unbalanced": "Not balanced: debit balances minus credit balances = {0}."
     },
     "Jr": {
       "EntryDiff": "Entry difference",

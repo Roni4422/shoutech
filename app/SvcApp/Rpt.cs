@@ -229,6 +229,39 @@ public sealed record AccBalFlt(
     string SortBy = "Code");
 
 /// <summary>
+/// Trial-balance filter set (Man 2026-12-25): the trial balance
+/// is a very important report listing EVERY account with the
+/// columns Debit, Credit, Debit balance, Credit balance, and it
+/// needs NO start/options window — it opens directly with rich
+/// integrated top filters. Researched against Al-Ameen ERP 10
+/// trial balance (account with sub-accounts, customer, level,
+/// cost center with children, currency, main/sub accounts,
+/// balanced/empty accounts, posted/unposted, previous balance),
+/// ERPNext trial balance (opening debit/credit, period
+/// debit/credit, closing debit/credit, group accounts, zero
+/// rows) and Odoo trial balance (initial balance, period
+/// movement, ending balance, journals/accounts, posted/draft,
+/// hide zero lines). ShouTech shape: Man's four columns visible,
+/// opening split and audit fields as hidden columns, main
+/// accounts rolled up from their children in the window, totals
+/// over last-level accounts only so a parent is never added
+/// together with its children. Empty text = all.
+/// </summary>
+public sealed record TbFlt(
+    string? Account = null,
+    bool IncludeChildren = true,
+    string? AccountType = null,
+    int? Level = null,
+    string? Customer = null,
+    string? Supplier = null,
+    string? CostCenter = null,
+    bool CostCenterChildren = true,
+    string? Currency = null,
+    bool ActiveOnly = false,
+    string Status = "Posted",
+    string? Search = null);
+
+/// <summary>
 /// Warehouse Inventory (جرد المستودعات) rich top-filter set (owner
 /// 2026-12-18): item, warehouse, class (صنف) and items group as
 /// DISTINCT entities, unit (quantities/prices converted by the
@@ -514,6 +547,162 @@ public static class RptQuery
             sql = sql.Replace("CAST(a.is_deleted AS TEXT) IN ('0', 'false')", "a.is_deleted = FALSE", StringComparison.Ordinal);
         return await QueryAsync(sql, ct,
             ("$company", Company),
+            ("$from", DateStart(from)),
+            ("$to", DateEndExclusive(to)));
+    }
+
+    /// <summary>
+    /// Trial balance, rich form (Man 2026-12-25): EVERY account of
+    /// the chart (empty accounts included — the window's display
+    /// checks hide them only when asked), each with its own
+    /// opening debit/credit (before the period), period debit and
+    /// credit, closing signed balance, parent code, level,
+    /// postable/active flags and whether it has children, so the
+    /// window rolls main accounts up from their children and
+    /// totals last-level accounts only. Same posted-lines basis
+    /// as the plain overload (status 1 + reversed original 2 by
+    /// default; Draft/Reversed/All selectable like the ledger),
+    /// base-currency amounts, company-scoped, parameterized.
+    /// Scope filters (account with children from the real parent
+    /// chain, type, level, customer/supplier party account, cost
+    /// center with children, entry currency, active only, search)
+    /// apply to opening and period alike, so the closing balance
+    /// reconciles to the ledger under the same filters.
+    /// </summary>
+    public static async Task<IReadOnlyList<IReadOnlyDictionary<string, object?>>> TrialBalanceAsync(
+        DateTime from, DateTime to, TbFlt flt, CancellationToken ct)
+    {
+        DocSchema.Ensure();
+        var statusPredicate = flt.Status switch
+        {
+            "Draft" => "j.status = 0",
+            "Reversed" => "j.status = 2",
+            "All" => "j.status IN (0, 1, 2)",
+            _ => "j.status IN (1, 2)"
+        };
+        var sql = $$"""
+            WITH RECURSIVE account_tree(account_id) AS (
+                SELECT a.account_id FROM chart_of_accounts a
+                INNER JOIN companies co ON co.company_id = a.company_id
+                WHERE co.company_code = $company
+                  AND CAST(a.is_deleted AS TEXT) IN ('0', 'false')
+                  AND $account <> ''
+                  AND (a.account_code = $account
+                       OR LOWER(a.account_code) LIKE '%' || LOWER($account) || '%'
+                       OR LOWER(COALESCE(a.name_ar, '')) LIKE '%' || LOWER($account) || '%'
+                       OR LOWER(COALESCE(a.account_name, '')) LIKE '%' || LOWER($account) || '%')
+                UNION ALL
+                SELECT c.account_id FROM chart_of_accounts c
+                INNER JOIN account_tree t ON t.account_id = c.parent_account_id
+                WHERE CAST(c.is_deleted AS TEXT) IN ('0', 'false')
+            ),
+            depth(account_id, lvl) AS (
+                SELECT a.account_id, 1 FROM chart_of_accounts a
+                INNER JOIN companies co ON co.company_id = a.company_id
+                WHERE co.company_code = $company AND a.parent_account_id IS NULL
+                  AND CAST(a.is_deleted AS TEXT) IN ('0', 'false')
+                UNION ALL
+                SELECT c.account_id, d.lvl + 1 FROM chart_of_accounts c
+                INNER JOIN depth d ON d.account_id = c.parent_account_id
+                WHERE CAST(c.is_deleted AS TEXT) IN ('0', 'false')
+            ),
+            center_tree(code) AS (
+                SELECT code FROM cost_centers
+                WHERE company_id = $company AND code = $center
+                  AND CAST(is_deleted AS TEXT) IN ('0', 'false')
+                UNION ALL
+                SELECT c.code FROM cost_centers c
+                INNER JOIN cost_centers p ON p.id = c.parent_id
+                INNER JOIN center_tree s ON s.code = p.code
+                WHERE c.company_id = $company
+                  AND CAST(c.is_deleted AS TEXT) IN ('0', 'false')
+            ),
+            movement(account_id, opening_debit, opening_credit, debit, credit, line_count, last_movement) AS (
+                SELECT l.account_id,
+                       SUM(CASE WHEN j.entry_date < $from
+                                THEN COALESCE(l.base_debit, l.debit) ELSE 0 END),
+                       SUM(CASE WHEN j.entry_date < $from
+                                THEN COALESCE(l.base_credit, l.credit) ELSE 0 END),
+                       SUM(CASE WHEN j.entry_date >= $from
+                                THEN COALESCE(l.base_debit, l.debit) ELSE 0 END),
+                       SUM(CASE WHEN j.entry_date >= $from
+                                THEN COALESCE(l.base_credit, l.credit) ELSE 0 END),
+                       SUM(CASE WHEN j.entry_date >= $from THEN 1 ELSE 0 END),
+                       MAX(CASE WHEN j.entry_date >= $from THEN j.entry_date END)
+                FROM journal_entry_lines l
+                INNER JOIN journal_entries j ON j.journal_entry_id = l.journal_entry_id
+                INNER JOIN companies jc ON jc.company_id = j.company_id
+                WHERE jc.company_code = $company
+                  AND CAST(COALESCE(j.is_deleted, FALSE) AS TEXT) IN ('0', 'false')
+                  AND {{statusPredicate}}
+                  AND j.entry_date < $to
+                  AND ($currency = '' OR COALESCE(j.currency_code, '') = $currency)
+                  AND ($center = '' OR COALESCE(l.cost_center, '') = $center
+                       OR ($ccChildren = 1 AND COALESCE(l.cost_center, '') IN (SELECT code FROM center_tree)))
+                GROUP BY l.account_id
+            )
+            SELECT a.account_code AS Code,
+                   COALESCE(a.name_ar, a.account_name) AS Name,
+                   a.account_name AS NameEn,
+                   COALESCE(a.account_type, '') AS AccountType,
+                   COALESCE(p.account_code, '') AS ParentCode,
+                   COALESCE(d.lvl, 1) AS AccountLevel,
+                   CASE WHEN EXISTS (SELECT 1 FROM chart_of_accounts ch
+                                     WHERE ch.parent_account_id = a.account_id
+                                       AND CAST(ch.is_deleted AS TEXT) IN ('0', 'false'))
+                        THEN 1 ELSE 0 END AS HasChildren,
+                   CASE WHEN CAST(a.is_postable AS TEXT) IN ('1', 'true') THEN 1 ELSE 0 END AS IsPostable,
+                   CASE WHEN CAST(a.is_active AS TEXT) IN ('1', 'true') THEN 1 ELSE 0 END AS IsActive,
+                   COALESCE(m.opening_debit, 0) AS OpeningDebit,
+                   COALESCE(m.opening_credit, 0) AS OpeningCredit,
+                   COALESCE(m.opening_debit, 0) - COALESCE(m.opening_credit, 0) AS Opening,
+                   COALESCE(m.debit, 0) AS Debit,
+                   COALESCE(m.credit, 0) AS Credit,
+                   COALESCE(m.opening_debit, 0) - COALESCE(m.opening_credit, 0)
+                       + COALESCE(m.debit, 0) - COALESCE(m.credit, 0) AS Balance,
+                   COALESCE(m.line_count, 0) AS LineCount,
+                   m.last_movement AS LastMovement
+            FROM chart_of_accounts a
+            INNER JOIN companies co ON co.company_id = a.company_id
+            LEFT JOIN chart_of_accounts p ON p.account_id = a.parent_account_id
+            LEFT JOIN depth d ON d.account_id = a.account_id
+            LEFT JOIN movement m ON m.account_id = a.account_id
+            WHERE co.company_code = $company
+              AND CAST(a.is_deleted AS TEXT) IN ('0', 'false')
+              AND ($account = ''
+                   OR a.account_code = $account
+                   OR LOWER(a.account_code) LIKE '%' || LOWER($account) || '%'
+                   OR LOWER(COALESCE(a.name_ar, '')) LIKE '%' || LOWER($account) || '%'
+                   OR LOWER(COALESCE(a.account_name, '')) LIKE '%' || LOWER($account) || '%'
+                   OR ($children = 1 AND a.account_id IN (SELECT account_id FROM account_tree)))
+              AND ($atype = '' OR a.account_type = $atype)
+              AND ($level < 0 OR COALESCE(d.lvl, 1) = $level)
+              AND ($activeOnly = 0 OR CAST(a.is_active AS TEXT) IN ('1', 'true'))
+              AND ($customer = '' OR EXISTS (SELECT 1 FROM parties pc
+                       WHERE pc.company_id = $company AND pc.kind = 'C'
+                         AND pc.code = $customer AND pc.gl_account_code = a.account_code))
+              AND ($supplier = '' OR EXISTS (SELECT 1 FROM parties ps
+                       WHERE ps.company_id = $company AND ps.kind = 'S'
+                         AND ps.code = $supplier AND ps.gl_account_code = a.account_code))
+              AND ($search = ''
+                   OR LOWER(a.account_code) LIKE '%' || LOWER($search) || '%'
+                   OR LOWER(COALESCE(a.name_ar, '')) LIKE '%' || LOWER($search) || '%'
+                   OR LOWER(COALESCE(a.account_name, '')) LIKE '%' || LOWER($search) || '%')
+            ORDER BY a.account_code;
+            """;
+        return await QueryAsync(sql, ct,
+            ("$company", Company),
+            ("$account", flt.Account?.Trim() ?? string.Empty),
+            ("$children", flt.IncludeChildren ? 1 : 0),
+            ("$atype", flt.AccountType?.Trim().ToUpperInvariant() ?? string.Empty),
+            ("$level", flt.Level ?? -1),
+            ("$customer", flt.Customer?.Trim() ?? string.Empty),
+            ("$supplier", flt.Supplier?.Trim() ?? string.Empty),
+            ("$center", flt.CostCenter?.Trim() ?? string.Empty),
+            ("$ccChildren", flt.CostCenterChildren ? 1 : 0),
+            ("$currency", flt.Currency?.Trim() ?? string.Empty),
+            ("$activeOnly", flt.ActiveOnly ? 1 : 0),
+            ("$search", flt.Search?.Trim() ?? string.Empty),
             ("$from", DateStart(from)),
             ("$to", DateEndExclusive(to)));
     }

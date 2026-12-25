@@ -915,6 +915,9 @@
       "BalanceCheck": "Contrôle d’équilibre (doit être 0)",
       "AccountCode": "N° compte",
       "AccountName": "Nom du compte",
+      "OpeningDebit": "Débit initial",
+      "OpeningCredit": "Crédit initial",
+      "LineCount": "Lignes",
       "Debit": "Débit",
       "Credit": "Crédit",
       "Balance": "Solde",
@@ -1353,6 +1356,18 @@
       "ZeroStart": "Solde nul au début de la période",
       "CombineSameEntry": "Regrouper le compte répété dans la même écriture",
       "ShowZeroLines": "Afficher les lignes à zéro"
+    },
+    "Tb": {
+      "ActiveOnly": "Comptes actifs seulement",
+      "ShowMain": "Comptes principaux",
+      "ShowSub": "Sous-comptes",
+      "ShowEmpty": "Comptes vides",
+      "ShowBalanced": "Comptes équilibrés",
+      "MinBalance": "Solde minimum",
+      "SortBy": "Trier par",
+      "SortCode": "Code du compte",
+      "Balanced": "Équilibré : le total des soldes débiteurs égale celui des soldes créditeurs.",
+      "Unbalanced": "Non équilibré : soldes débiteurs moins soldes créditeurs = {0}."
     },
     "Jr": {
       "EntryDiff": "Écart de l'écriture",

@@ -717,6 +717,21 @@ public sealed class AccStmtWin : RptBase
 {
     private static KeyValuePair<string, string> Choice(string value, string key) => new(value, key);
 
+    private readonly string? _presetAccount;
+    private readonly DateTime? _presetFrom;
+    private readonly DateTime? _presetTo;
+
+    public AccStmtWin() { }
+
+    /// <summary>Drill-through preset (trial balance double-click):
+    /// the ledger opens on the clicked account and period.</summary>
+    public AccStmtWin(string accountCode, DateTime from, DateTime to)
+    {
+        _presetAccount = accountCode;
+        _presetFrom = from;
+        _presetTo = to;
+    }
+
     protected override RptDef BuildDefinition() => new()
     {
         ReportKey = "Fin.AccountStatement",
@@ -756,7 +771,7 @@ public sealed class AccStmtWin : RptBase
         Filters = new RptFlt[]
         {
             // Scope
-            new() { Key = "Account", LabelTextKey = "Reports.Filter.AccountCode", Kind = RptFltKind.Text, TabTextKey = "Reports.CcRpt.Scope" },
+            new() { Key = "Account", LabelTextKey = "Reports.Filter.AccountCode", Kind = RptFltKind.Text, DefaultValue = _presetAccount, TabTextKey = "Reports.CcRpt.Scope" },
             new() { Key = "IncludeChildren", LabelTextKey = "Reports.Gl.IncludeChildren", Kind = RptFltKind.Check, DefaultValue = true, TabTextKey = "Reports.CcRpt.Scope" },
             new() { Key = "AccountType", LabelTextKey = "Reports.CcRpt.AccountType", Kind = RptFltKind.Choice, TabTextKey = "Reports.CcRpt.Scope",
                 Choices = new[] { Choice("", "Reports.Filter.All"), Choice("ASSET", "Reports.CcRpt.TypeAsset"), Choice("LIABILITY", "Reports.CcRpt.TypeLiability"), Choice("EQUITY", "Reports.CcRpt.TypeEquity"), Choice("REVENUE", "Reports.CcRpt.TypeRevenue"), Choice("EXPENSE", "Reports.CcRpt.TypeExpense") } },
@@ -772,8 +787,8 @@ public sealed class AccStmtWin : RptBase
             // differences (FX gain/loss accounts), account optional.
             new() { Key = "FxOnly", LabelTextKey = "Reports.Filter.CurrencyDifferencesOnly", Kind = RptFltKind.Check, DefaultValue = false, TabTextKey = "Reports.CcRpt.Scope" },
             // Period and status (from/to stacked by RptBase)
-            new() { Key = "From", LabelTextKey = "Reports.Filter.DateFrom", Kind = RptFltKind.DateFrom, DefaultValue = new DateTime(DateTime.Today.Year, 1, 1), TabTextKey = "Reports.CcRpt.Period" },
-            new() { Key = "To", LabelTextKey = "Reports.Filter.DateTo", Kind = RptFltKind.DateTo, DefaultValue = DateTime.Today, TabTextKey = "Reports.CcRpt.Period" },
+            new() { Key = "From", LabelTextKey = "Reports.Filter.DateFrom", Kind = RptFltKind.DateFrom, DefaultValue = _presetFrom ?? new DateTime(DateTime.Today.Year, 1, 1), TabTextKey = "Reports.CcRpt.Period" },
+            new() { Key = "To", LabelTextKey = "Reports.Filter.DateTo", Kind = RptFltKind.DateTo, DefaultValue = _presetTo ?? DateTime.Today, TabTextKey = "Reports.CcRpt.Period" },
             new() { Key = "Status", LabelTextKey = "Reports.Filter.Status", Kind = RptFltKind.Choice, TabTextKey = "Reports.CcRpt.Period",
                 Choices = new[] { Choice("Posted", "Reports.DocStatusPosted"), Choice("Draft", "Reports.DocStatusDraft"), Choice("Reversed", "Reports.Gl.Reversed"), Choice("All", "Reports.Filter.All") } },
             new() { Key = "CreatedBy", LabelTextKey = "Reports.Col.CreatedBy", Kind = RptFltKind.Text, TabTextKey = "Reports.CcRpt.Period" },
@@ -1826,7 +1841,7 @@ public sealed class CostCenterRptWin : RptBase
             new() { Key = "Debit", HeaderTextKey = "Reports.Col.Debit", Type = RptColType.Money, Width = 120, VisibleByDefault = false },
             new() { Key = "Credit", HeaderTextKey = "Reports.Col.Credit", Type = RptColType.Money, Width = 120, VisibleByDefault = false },
             new() { Key = "Balance", HeaderTextKey = "Reports.Col.Balance", Type = RptColType.Money, Width = 120 },
-            new() { Key = "EntryCount", HeaderTextKey = "Reports.Col.EntryCount", Type = RptColType.WholeNumber, Width = 90, VisibleByDefault = false },
+            new() { Key = "EntryCount", HeaderTextKey = "Reports.Col.LineCount", Type = RptColType.WholeNumber, Width = 90, VisibleByDefault = false },
             new() { Key = "LineCount", HeaderTextKey = "Reports.Col.Count", Type = RptColType.WholeNumber, Width = 90 }
         },
         Filters = new RptFlt[]
@@ -2278,10 +2293,28 @@ public sealed class JrnListWin : RptBase
 
 // ---- merged from cod/app/src/Views/Reports/TrialBalanceWin.cs ----
 /// <summary>
-/// Debit/credit/balance per account for the active company.
+/// Trial balance (Man 2026-12-25 rebuild): a very important
+/// report listing EVERY account of the chart, columns after the
+/// account exactly Debit, Credit, Debit balance, Credit
+/// balance. NO start/options window — it opens directly with
+/// rich integrated top filters in sections side by side like
+/// the other account reports (Al-Ameen trial balance + ERPNext
+/// trial balance + Odoo trial balance, ShouTech shape; see
+/// docs/TRIAL_BALANCE_RESEARCH_2026-12-25.md). Opening split,
+/// type/level/parent and movement audit fields ride as hidden
+/// columns. Main accounts roll up their children; totals sum
+/// last-level accounts only, so total debit balances must equal
+/// total credit balances when the books balance — the status
+/// line says so, or names the difference. Double-click opens
+/// the ledger of the clicked account for the same period.
 /// </summary>
 public sealed class TrialBalanceWin : RptBase
 {
+    private static KeyValuePair<string, string> Choice(string value, string key) => new(value, key);
+
+    // Man 2026-12-25: no start window for the trial balance.
+    protected override bool ShowOptionsOnOpen => false;
+
     protected override RptDef BuildDefinition() => new()
     {
         ReportKey = "Fin.TrialBalance",
@@ -2289,54 +2322,226 @@ public sealed class TrialBalanceWin : RptBase
         Columns = new RptCol[]
         {
             new() { Key = "Code", HeaderTextKey = "Reports.Col.AccountCode", Type = RptColType.Text, Width = 110 },
-            new() { Key = "Name", HeaderTextKey = "Reports.Col.AccountName", Type = RptColType.Text, Width = 260 },
-            new() { Key = "Opening", HeaderTextKey = "Reports.Col.OpeningBalance", Type = RptColType.Money, Width = 120, Format = "N2" },
-            new() { Key = "Debit", HeaderTextKey = "Reports.Col.Debit", Type = RptColType.Money, Width = 120, Format = "N2" },
-            new() { Key = "Credit", HeaderTextKey = "Reports.Col.Credit", Type = RptColType.Money, Width = 120, Format = "N2" },
-            new() { Key = "Balance", HeaderTextKey = "Reports.Col.Balance", Type = RptColType.Money, Width = 120, Format = "N2" },
+            new() { Key = "Name", HeaderTextKey = "Reports.Col.AccountName", Type = RptColType.Text, Width = 280 },
+            new() { Key = "Debit", HeaderTextKey = "Reports.Col.Debit", Type = RptColType.Money, Width = 130, Format = "N2" },
+            new() { Key = "Credit", HeaderTextKey = "Reports.Col.Credit", Type = RptColType.Money, Width = 130, Format = "N2" },
+            new() { Key = "DebitBalance", HeaderTextKey = "Reports.Col.DebitBalance", Type = RptColType.Money, Width = 140, Format = "N2" },
+            new() { Key = "CreditBalance", HeaderTextKey = "Reports.Col.CreditBalance", Type = RptColType.Money, Width = 140, Format = "N2" },
+            new() { Key = "OpeningDebit", HeaderTextKey = "Reports.Col.OpeningDebit", Type = RptColType.Money, Width = 130, Format = "N2", VisibleByDefault = false },
+            new() { Key = "OpeningCredit", HeaderTextKey = "Reports.Col.OpeningCredit", Type = RptColType.Money, Width = 130, Format = "N2", VisibleByDefault = false },
+            new() { Key = "Opening", HeaderTextKey = "Reports.Col.OpeningBalance", Type = RptColType.Money, Width = 130, Format = "N2", VisibleByDefault = false },
+            new() { Key = "Balance", HeaderTextKey = "Reports.Col.Balance", Type = RptColType.Money, Width = 130, Format = "N2", VisibleByDefault = false },
+            new() { Key = "BalanceCheck", HeaderTextKey = "Reports.Col.BalanceCheck", Type = RptColType.Money, Width = 140, Format = "N2", VisibleByDefault = false },
+            new() { Key = "AccountType", HeaderTextKey = "Reports.CcRpt.AccountType", Type = RptColType.Text, Width = 110, VisibleByDefault = false },
+            new() { Key = "ParentCode", HeaderTextKey = "Reports.Col.ParentAccount", Type = RptColType.Text, Width = 110, VisibleByDefault = false },
+            new() { Key = "AccountLevel", HeaderTextKey = "Reports.Col.Level", Type = RptColType.WholeNumber, Width = 70, VisibleByDefault = false },
+            new() { Key = "LineCount", HeaderTextKey = "Reports.Col.LineCount", Type = RptColType.WholeNumber, Width = 90, VisibleByDefault = false },
+            new() { Key = "LastMovement", HeaderTextKey = "Reports.Col.LastMovement", Type = RptColType.Date, Width = 110, VisibleByDefault = false },
         },
         Filters = new RptFlt[]
         {
-            new() { Key = "From", LabelTextKey = "Reports.Filter.DateFrom", Kind = RptFltKind.DateFrom, DefaultValue = new DateTime(DateTime.Today.Year, 1, 1) },
-            new() { Key = "To", LabelTextKey = "Reports.Filter.DateTo", Kind = RptFltKind.DateTo, DefaultValue = DateTime.Today },
+            // Scope
+            new() { Key = "Account", LabelTextKey = "Reports.Filter.AccountCode", Kind = RptFltKind.Text, TabTextKey = "Reports.CcRpt.Scope" },
+            new() { Key = "IncludeChildren", LabelTextKey = "Reports.Gl.IncludeChildren", Kind = RptFltKind.Check, DefaultValue = true, TabTextKey = "Reports.CcRpt.Scope" },
+            new() { Key = "AccountType", LabelTextKey = "Reports.CcRpt.AccountType", Kind = RptFltKind.Choice, TabTextKey = "Reports.CcRpt.Scope",
+                Choices = new[] { Choice("", "Reports.Filter.All"), Choice("ASSET", "Reports.CcRpt.TypeAsset"), Choice("LIABILITY", "Reports.CcRpt.TypeLiability"), Choice("EQUITY", "Reports.CcRpt.TypeEquity"), Choice("REVENUE", "Reports.CcRpt.TypeRevenue"), Choice("EXPENSE", "Reports.CcRpt.TypeExpense") } },
+            new() { Key = "Level", LabelTextKey = "Reports.Col.Level", Kind = RptFltKind.Number, TabTextKey = "Reports.CcRpt.Scope" },
+            new() { Key = "Customer", LabelTextKey = "Reports.Filter.Customer", Kind = RptFltKind.Customer, TabTextKey = "Reports.CcRpt.Scope" },
+            new() { Key = "Supplier", LabelTextKey = "Reports.Filter.Supplier", Kind = RptFltKind.Supplier, TabTextKey = "Reports.CcRpt.Scope" },
+            new() { Key = "CostCenter", LabelTextKey = "Reports.Filter.CostCenter", Kind = RptFltKind.CostCenter, TabTextKey = "Reports.CcRpt.Scope" },
+            new() { Key = "CostCenterChildren", LabelTextKey = "Reports.CcRpt.IncludeChildren", Kind = RptFltKind.Check, DefaultValue = true, TabTextKey = "Reports.CcRpt.Scope" },
+            new() { Key = "Currency", LabelTextKey = "Reports.Filter.Currency", Kind = RptFltKind.Currency, TabTextKey = "Reports.CcRpt.Scope" },
+            new() { Key = "ActiveOnly", LabelTextKey = "Reports.Tb.ActiveOnly", Kind = RptFltKind.Check, DefaultValue = false, TabTextKey = "Reports.CcRpt.Scope" },
+            // Period and status (from/to stacked by RptBase)
+            new() { Key = "From", LabelTextKey = "Reports.Filter.DateFrom", Kind = RptFltKind.DateFrom, DefaultValue = new DateTime(DateTime.Today.Year, 1, 1), TabTextKey = "Reports.CcRpt.Period" },
+            new() { Key = "To", LabelTextKey = "Reports.Filter.DateTo", Kind = RptFltKind.DateTo, DefaultValue = DateTime.Today, TabTextKey = "Reports.CcRpt.Period" },
+            new() { Key = "Status", LabelTextKey = "Reports.Filter.Status", Kind = RptFltKind.Choice, TabTextKey = "Reports.CcRpt.Period",
+                Choices = new[] { Choice("Posted", "Reports.DocStatusPosted"), Choice("Draft", "Reports.DocStatusDraft"), Choice("Reversed", "Reports.Gl.Reversed"), Choice("All", "Reports.Filter.All") } },
+            // Search
+            new() { Key = "Search", LabelTextKey = "Reports.Filter.SearchText", Kind = RptFltKind.Text, TabTextKey = "Reports.Section.Search" },
+            // Display (Al-Ameen main/sub, balanced/empty accounts)
+            new() { Key = "ShowMain", LabelTextKey = "Reports.Tb.ShowMain", Kind = RptFltKind.Check, DefaultValue = true, TabTextKey = "Reports.CcRpt.Display" },
+            new() { Key = "ShowSub", LabelTextKey = "Reports.Tb.ShowSub", Kind = RptFltKind.Check, DefaultValue = true, TabTextKey = "Reports.CcRpt.Display" },
+            new() { Key = "ShowEmpty", LabelTextKey = "Reports.Tb.ShowEmpty", Kind = RptFltKind.Check, DefaultValue = true, TabTextKey = "Reports.CcRpt.Display" },
+            new() { Key = "ShowBalanced", LabelTextKey = "Reports.Tb.ShowBalanced", Kind = RptFltKind.Check, DefaultValue = true, TabTextKey = "Reports.CcRpt.Display" },
+            new() { Key = "Side", LabelTextKey = "Reports.Gl.Side", Kind = RptFltKind.Choice, TabTextKey = "Reports.CcRpt.Display",
+                Choices = new[] { Choice("", "Reports.Filter.All"), Choice("Debit", "Reports.Col.DebitBalance"), Choice("Credit", "Reports.Col.CreditBalance") } },
+            new() { Key = "MinBalance", LabelTextKey = "Reports.Tb.MinBalance", Kind = RptFltKind.Number, TabTextKey = "Reports.CcRpt.Display" },
+            new() { Key = "SortBy", LabelTextKey = "Reports.Tb.SortBy", Kind = RptFltKind.Choice, TabTextKey = "Reports.CcRpt.Display",
+                Choices = new[] { Choice("Code", "Reports.Tb.SortCode"), Choice("DebitBalance", "Reports.Col.DebitBalance"), Choice("CreditBalance", "Reports.Col.CreditBalance"), Choice("Name", "Reports.Col.AccountName") } },
         }
     };
+
+    private static bool Check(RptFltValues f, string key, bool fallback)
+        => f.GetString(key) is { } v ? v == "1" : fallback;
+
+    private static decimal? Num(RptFltValues f, string key)
+        => decimal.TryParse(f.GetString(key), NumberStyles.Any, CultureInfo.InvariantCulture, out var v) ? v : null;
+
+    private static string Text(IReadOnlyDictionary<string, object?> r, string key)
+        => Convert.ToString(r.GetValueOrDefault(key), CultureInfo.InvariantCulture) ?? string.Empty;
+
+    /// <summary>Western digits only (Man rule): typed Arabic-Indic
+    /// digits in the account/search fields still find the account.</summary>
+    private static string? Western(string? value)
+    {
+        if (string.IsNullOrWhiteSpace(value))
+            return value;
+        var chars = value.Trim().ToCharArray();
+        for (var i = 0; i < chars.Length; i++)
+        {
+            if (chars[i] >= '٠' && chars[i] <= '٩')
+                chars[i] = (char)('0' + chars[i] - '٠');
+            else if (chars[i] >= '۰' && chars[i] <= '۹')
+                chars[i] = (char)('0' + chars[i] - '۰');
+        }
+        return new string(chars);
+    }
 
     protected override async Task<RptData> LoadDataAsync(RptFltValues filters, CancellationToken ct)
     {
         var from = filters.GetDateOr("From", new DateTime(DateTime.Today.Year, 1, 1));
         var to = filters.GetDateOr("To", DateTime.Today);
-        var raw = await RptQuery.TrialBalanceAsync(from, to, ct);
-        var lang = App.CurrentLanguageCode ?? "ar";
-        var rows = raw.Select(r =>
-        {
-            var name = lang.StartsWith("ar", StringComparison.OrdinalIgnoreCase)
-                ? Convert.ToString(r.GetValueOrDefault("Name"), CultureInfo.InvariantCulture)
-                : Convert.ToString(r.GetValueOrDefault("NameEn"), CultureInfo.InvariantCulture);
-            if (string.IsNullOrWhiteSpace(name))
-                name = Convert.ToString(r.GetValueOrDefault("Name"), CultureInfo.InvariantCulture);
-            return (IReadOnlyDictionary<string, object?>)new Dictionary<string, object?>
-            {
-                ["Code"] = r.GetValueOrDefault("Code"),
-                ["Name"] = name,
-                ["Opening"] = ToDec(r.GetValueOrDefault("Opening")),
-                ["Debit"] = ToDec(r.GetValueOrDefault("Debit")),
-                ["Credit"] = ToDec(r.GetValueOrDefault("Credit")),
-                ["Balance"] = ToDec(r.GetValueOrDefault("Balance")),
-            };
-        }).ToList();
+        var flt = new TbFlt(
+            Account: Western(filters.GetString("Account")),
+            IncludeChildren: Check(filters, "IncludeChildren", true),
+            AccountType: filters.GetString("AccountType"),
+            Level: Num(filters, "Level") is { } level ? (int)level : null,
+            Customer: filters.GetString("Customer"),
+            Supplier: filters.GetString("Supplier"),
+            CostCenter: filters.GetString("CostCenter"),
+            CostCenterChildren: Check(filters, "CostCenterChildren", true),
+            Currency: filters.GetString("Currency"),
+            ActiveOnly: Check(filters, "ActiveOnly", false),
+            Status: filters.GetString("Status") ?? "Posted",
+            Search: Western(filters.GetString("Search")));
+        var raw = await RptQuery.TrialBalanceAsync(from, to, flt, ct);
+        var arabic = string.Equals(App.CurrentLanguageCode, "ar", StringComparison.OrdinalIgnoreCase);
 
+        // One mutable row per account with its OWN figures first;
+        // main accounts then roll up their children (deepest level
+        // first), so a parent shows the total of its sub-accounts
+        // exactly like Al-Ameen Main Accounts / ERPNext groups.
+        var rows = raw.Select(r => new Dictionary<string, object?>(StringComparer.OrdinalIgnoreCase)
+        {
+            ["Code"] = Text(r, "Code"),
+            ["Name"] = !arabic && Text(r, "NameEn").Length > 0 ? Text(r, "NameEn") : Text(r, "Name"),
+            ["OpeningDebit"] = ToDec(r.GetValueOrDefault("OpeningDebit")),
+            ["OpeningCredit"] = ToDec(r.GetValueOrDefault("OpeningCredit")),
+            ["Debit"] = ToDec(r.GetValueOrDefault("Debit")),
+            ["Credit"] = ToDec(r.GetValueOrDefault("Credit")),
+            ["AccountType"] = Text(r, "AccountType"),
+            ["ParentCode"] = Text(r, "ParentCode"),
+            ["AccountLevel"] = (int)ToDec(r.GetValueOrDefault("AccountLevel")),
+            ["HasChildren"] = ToDec(r.GetValueOrDefault("HasChildren")) != 0m,
+            ["LineCount"] = (int)ToDec(r.GetValueOrDefault("LineCount")),
+            ["LastMovement"] = r.GetValueOrDefault("LastMovement"),
+        }).ToList();
+        var byCode = rows.ToDictionary(r => Text(r, "Code"), StringComparer.Ordinal);
+        foreach (var row in rows.OrderByDescending(r => (int)r["AccountLevel"]!))
+        {
+            var parentCode = Text(row, "ParentCode");
+            if (parentCode.Length == 0 || !byCode.TryGetValue(parentCode, out var parent))
+                continue;
+            foreach (var key in new[] { "OpeningDebit", "OpeningCredit", "Debit", "Credit" })
+                parent[key] = ToDec(parent[key]) + ToDec(row[key]);
+            parent["LineCount"] = (int)parent["LineCount"]! + (int)row["LineCount"]!;
+            if (row["LastMovement"] is { } last &&
+                (parent["LastMovement"] is not { } parentLast ||
+                 string.CompareOrdinal(Convert.ToString(last, CultureInfo.InvariantCulture),
+                     Convert.ToString(parentLast, CultureInfo.InvariantCulture)) > 0))
+                parent["LastMovement"] = last;
+        }
+        foreach (var row in rows)
+        {
+            var opening = ToDec(row["OpeningDebit"]) - ToDec(row["OpeningCredit"]);
+            var balance = opening + ToDec(row["Debit"]) - ToDec(row["Credit"]);
+            row["Opening"] = opening;
+            row["Balance"] = balance;
+            row["DebitBalance"] = balance > 0m ? balance : 0m;
+            row["CreditBalance"] = balance < 0m ? -balance : 0m;
+            row["BalanceCheck"] = ToDec(row["DebitBalance"]) - ToDec(row["CreditBalance"]);
+        }
+
+        // Totals over last-level accounts only (Al-Ameen rule): a
+        // main account is never added together with its children,
+        // and hiding main/sub/empty/balanced rows never changes
+        // the totals. A row is last-level when no other row in the
+        // result names it as parent.
+        var parentCodes = rows.Select(r => Text(r, "ParentCode"))
+            .Where(c => c.Length > 0).ToHashSet(StringComparer.Ordinal);
+        var leaves = rows.Where(r => !parentCodes.Contains(Text(r, "Code"))).ToList();
         var totals = new Dictionary<string, object?>
         {
             ["Code"] = "",
             ["Name"] = T("Reports.Totals"),
-            ["Opening"] = rows.Sum(x => ToDec(x["Opening"])),
-            ["Debit"] = rows.Sum(x => ToDec(x["Debit"])),
-            ["Credit"] = rows.Sum(x => ToDec(x["Credit"])),
-            ["Balance"] = rows.Sum(x => ToDec(x["Balance"])),
+            ["OpeningDebit"] = leaves.Sum(r => ToDec(r["OpeningDebit"])),
+            ["OpeningCredit"] = leaves.Sum(r => ToDec(r["OpeningCredit"])),
+            ["Opening"] = leaves.Sum(r => ToDec(r["Opening"])),
+            ["Debit"] = leaves.Sum(r => ToDec(r["Debit"])),
+            ["Credit"] = leaves.Sum(r => ToDec(r["Credit"])),
+            ["DebitBalance"] = leaves.Sum(r => ToDec(r["DebitBalance"])),
+            ["CreditBalance"] = leaves.Sum(r => ToDec(r["CreditBalance"])),
+            ["Balance"] = leaves.Sum(r => ToDec(r["Balance"])),
+        };
+        totals["BalanceCheck"] = ToDec(totals["DebitBalance"]) - ToDec(totals["CreditBalance"]);
+
+        var showMain = Check(filters, "ShowMain", true);
+        var showSub = Check(filters, "ShowSub", true);
+        var showEmpty = Check(filters, "ShowEmpty", true);
+        var showBalanced = Check(filters, "ShowBalanced", true);
+        var side = filters.GetString("Side") ?? string.Empty;
+        var minBalance = Num(filters, "MinBalance") ?? 0m;
+        var visible = rows.Where(r =>
+        {
+            var isMain = (bool)r["HasChildren"]!;
+            if (isMain && !showMain) return false;
+            if (!isMain && !showSub) return false;
+            var empty = ToDec(r["Opening"]) == 0m && ToDec(r["Debit"]) == 0m && ToDec(r["Credit"]) == 0m;
+            if (empty && !showEmpty) return false;
+            var balanced = !empty && ToDec(r["Balance"]) == 0m;
+            if (balanced && !showBalanced) return false;
+            if (side == "Debit" && ToDec(r["DebitBalance"]) <= 0m) return false;
+            if (side == "Credit" && ToDec(r["CreditBalance"]) <= 0m) return false;
+            if (minBalance > 0m && Math.Abs(ToDec(r["Balance"])) < minBalance) return false;
+            return true;
+        }).ToList();
+        visible = (filters.GetString("SortBy") ?? "Code") switch
+        {
+            "DebitBalance" => visible.OrderByDescending(r => ToDec(r["DebitBalance"]))
+                .ThenBy(r => Text(r, "Code"), StringComparer.Ordinal).ToList(),
+            "CreditBalance" => visible.OrderByDescending(r => ToDec(r["CreditBalance"]))
+                .ThenBy(r => Text(r, "Code"), StringComparer.Ordinal).ToList(),
+            "Name" => visible.OrderBy(r => Text(r, "Name"), StringComparer.OrdinalIgnoreCase)
+                .ThenBy(r => Text(r, "Code"), StringComparer.Ordinal).ToList(),
+            _ => visible.OrderBy(r => Text(r, "Code"), StringComparer.Ordinal).ToList()
         };
 
-        return new RptData { Columns = BuildDefinition().Columns, Rows = rows, Totals = totals };
+        var check = ToDec(totals["BalanceCheck"]);
+        var note = Math.Abs(check) <= 0.005m
+            ? T("Reports.Tb.Balanced")
+            : Tf("Reports.Tb.Unbalanced", check.ToString("N2", CultureInfo.InvariantCulture));
+        return new RptData
+        {
+            Columns = BuildDefinition().Columns,
+            Rows = visible.Cast<IReadOnlyDictionary<string, object?>>().ToList(),
+            Totals = totals,
+            StatusNote = note
+        };
+    }
+
+    /// <summary>Double-click: the ledger of the clicked account
+    /// for the trial-balance period (aggregated row, no single
+    /// source document).</summary>
+    protected override void OnRowDrill(IReadOnlyDictionary<string, object?> row)
+    {
+        var code = Text(row, "Code");
+        if (code.Length == 0)
+            return;
+        var filters = CurrentFilters();
+        var from = filters.GetDateOr("From", new DateTime(DateTime.Today.Year, 1, 1));
+        var to = filters.GetDateOr("To", DateTime.Today);
+        new AccStmtWin(code, from, to).Show();
     }
 
     private static decimal ToDec(object? v)

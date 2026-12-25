@@ -915,6 +915,9 @@
       "BalanceCheck": "Denge kontrolü (0 olmalı)",
       "AccountCode": "Hesap kodu",
       "AccountName": "Hesap adı",
+      "OpeningDebit": "Açılış borcu",
+      "OpeningCredit": "Açılış alacağı",
+      "LineCount": "Satırlar",
       "Debit": "Borç",
       "Credit": "Alacak",
       "Balance": "Bakiye",
@@ -1353,6 +1356,18 @@
       "ZeroStart": "Dönem başında bakiyeyi sıfırla",
       "CombineSameEntry": "Aynı fişte tekrarlanan hesabı birleştir",
       "ShowZeroLines": "Sıfır satırları göster"
+    },
+    "Tb": {
+      "ActiveOnly": "Yalnızca aktif hesaplar",
+      "ShowMain": "Ana hesaplar",
+      "ShowSub": "Alt hesaplar",
+      "ShowEmpty": "Boş hesaplar",
+      "ShowBalanced": "Dengeli hesaplar",
+      "MinBalance": "Asgari bakiye",
+      "SortBy": "Sıralama",
+      "SortCode": "Hesap kodu",
+      "Balanced": "Dengeli: toplam borç bakiyeleri toplam alacak bakiyelerine eşit.",
+      "Unbalanced": "Dengeli değil: borç bakiyeleri eksi alacak bakiyeleri = {0}."
     },
     "Jr": {
       "EntryDiff": "Fiş farkı",
