@@ -729,6 +729,24 @@ public abstract class RptBase : BaseWin
         return "Reports.Section.Search";
     }
 
+    private static readonly string[] PriceColumns =
+        { "SalePrice", "UnitPrice", "Price", "AvgCost" };
+    private static readonly string[] QtyColumns = { "Qty", "OnHand" };
+    private static readonly string[] SourceColumns =
+        { "MoveType", "DocType", "Source" };
+    private static readonly string[] SourceRowKeys =
+        { "MoveTypeCode", "MoveType", "DocType", "Source" };
+    private static readonly string[] SourceNames =
+        { "Purchases", "Sales", "Returns", "StockIn", "StockOut" };
+    private static readonly (string Key, string Label)[] SourceFilters =
+    {
+        ("CmnSrcPurchases", "Inventory.MoveType.Purchase"),
+        ("CmnSrcSales", "Inventory.MoveType.Sale"),
+        ("CmnSrcReturns", "Reports.Filter.Returns"),
+        ("CmnSrcStockIn", "Inventory.MoveType.StockIn"),
+        ("CmnSrcStockOut", "Inventory.MoveType.StockOut")
+    };
+
     /// <summary>The report's own purpose filters plus the rich
     /// common set its columns support (Man 2026-12-25: pre-report
     /// filters were very poor; each report by name needs search
@@ -737,7 +755,7 @@ public abstract class RptBase : BaseWin
     /// stock in/out). Common filters apply centrally to the
     /// loaded rows (ApplyCommonFilters), so every value has a
     /// real effect and totals are recomputed.</summary>
-    private IReadOnlyList<RptFlt> EffectiveFilters()
+    private List<RptFlt> EffectiveFilters()
     {
         var filters = new List<RptFlt>(_def!.Filters);
         var keys = new HashSet<string>(
@@ -760,7 +778,7 @@ public abstract class RptBase : BaseWin
                 Key = "CmnUnit", LabelTextKey = "Reports.Col.Unit",
                 Kind = RptFltKind.Text
             });
-        if (columns.Overlaps(new[] { "SalePrice", "UnitPrice", "Price", "AvgCost" }) &&
+        if (columns.Overlaps(PriceColumns) &&
             !keys.Contains("PriceFrom"))
         {
             Add(new RptFlt
@@ -774,7 +792,7 @@ public abstract class RptBase : BaseWin
                 Kind = RptFltKind.Number
             });
         }
-        if (columns.Overlaps(new[] { "Qty", "OnHand" }) &&
+        if (columns.Overlaps(QtyColumns) &&
             !keys.Contains("QtyFrom"))
         {
             Add(new RptFlt
@@ -795,17 +813,10 @@ public abstract class RptBase : BaseWin
                 LabelTextKey = "Reports.Filter.StagnantDays",
                 Kind = RptFltKind.Number
             });
-        if (columns.Overlaps(new[] { "MoveType", "DocType", "Source" }) &&
+        if (columns.Overlaps(SourceColumns) &&
             !keys.Any(k => k.StartsWith("Op", StringComparison.Ordinal)))
         {
-            foreach (var (key, label) in new[]
-            {
-                ("CmnSrcPurchases", "Inventory.MoveType.Purchase"),
-                ("CmnSrcSales", "Inventory.MoveType.Sale"),
-                ("CmnSrcReturns", "Reports.Filter.Returns"),
-                ("CmnSrcStockIn", "Inventory.MoveType.StockIn"),
-                ("CmnSrcStockOut", "Inventory.MoveType.StockOut")
-            })
+foreach (var (key, label) in SourceFilters)
                 Add(new RptFlt
                 {
                     Key = key, LabelTextKey = label,
@@ -819,7 +830,7 @@ public abstract class RptBase : BaseWin
     /// multi-part search (any order, Arabic digits normalized),
     /// unit, price/quantity ranges, stagnation days, and source
     /// checkboxes. Totals recompute over the kept rows.</summary>
-    private RptData ApplyCommonFilters(RptData data, RptFltValues filters)
+    private static RptData ApplyCommonFilters(RptData data, RptFltValues filters)
     {
         var search = NormalizeSearch(filters.GetString("CmnSearch"));
         var tokens = search.Split(' ', StringSplitOptions.RemoveEmptyEntries);
@@ -829,7 +840,7 @@ public abstract class RptBase : BaseWin
         var qtyFrom = ParseCommonDec(filters.GetString("CmnQtyFrom"));
         var qtyTo = ParseCommonDec(filters.GetString("CmnQtyTo"));
         var stagnant = ParseCommonDec(filters.GetString("CmnStagnantDays"));
-        var sources = new[] { "Purchases", "Sales", "Returns", "StockIn", "StockOut" }
+        var sources = SourceNames
             .Where(name => filters.GetString("CmnSrc" + name) is not null)
             .ToDictionary(name => name,
                 name => filters.GetString("CmnSrc" + name) == "1",
@@ -870,10 +881,10 @@ public abstract class RptBase : BaseWin
                 !(row.GetValueOrDefault("Unit")?.ToString() ?? string.Empty)
                     .Contains(unit, StringComparison.OrdinalIgnoreCase))
                 return false;
-            if (!InRange(CellDec(row, "SalePrice", "UnitPrice", "Price", "AvgCost"),
+            if (!InRange(CellDec(row, PriceColumns),
                     priceFrom, priceTo))
                 return false;
-            if (!InRange(CellDec(row, "Qty", "OnHand"), qtyFrom, qtyTo))
+            if (!InRange(CellDec(row, QtyColumns), qtyFrom, qtyTo))
                 return false;
             if (stagnant is not null)
             {
@@ -915,7 +926,7 @@ public abstract class RptBase : BaseWin
     private static string? ClassifySource(
         IReadOnlyDictionary<string, object?> row)
     {
-        var text = string.Join(" ", new[] { "MoveTypeCode", "MoveType", "DocType", "Source" }
+        var text = string.Join(" ", SourceRowKeys
             .Select(name => row.GetValueOrDefault(name)?.ToString()))
             .ToUpperInvariant();
         if (text.Contains("SRT") || text.Contains("PRT") ||
