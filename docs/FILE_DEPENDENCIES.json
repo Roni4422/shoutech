@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "85bdd10940017e83b0c79a0df869053e7bd7cf2c",
+  "generated_from_commit": "608b806809550a7f0083d4e27d4faeab8cad84af",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -3185,10 +3185,10 @@
     },
     {
       "path": "app/Views/RptBase.cs",
-      "bytes": 96038,
-      "lines": 2227,
-      "sha256": "fbfffcae8bfd5af77ba70897d7c63fee159709f7b664e653660c4d88a7ef01d3",
-      "git_blob": "f84437156e910045ee09811cb4c535e2606230dd",
+      "bytes": 96355,
+      "lines": 2238,
+      "sha256": "1914ccc23217855acebd2c4bdede7fe8c8b102167ce6649a6f4dde3714e42cc8",
+      "git_blob": "951aab739d0d3bc048e33f8bf41a6c4af3acf004",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Base window for every report in ShouTech ERP. Each report is an independent window class (per product decision) that inherits this base and only supplies: - columns + filters - rows for the current filter values The base provides, uniformly"
@@ -5355,10 +5355,10 @@
     },
     {
       "path": "docs/FILE_DEPENDENCIES.json",
-      "bytes": 899211,
-      "lines": 20685,
-      "sha256": "923634baf9dde3004412ef0e2c984e3be93e8158e59554e061b9e6ba7bb27671",
-      "git_blob": "7e73ca8b23d90a06891d8e59577fcca1c3ab4d39",
+      "bytes": 900534,
+      "lines": 20711,
+      "sha256": "4357a08a2e10da06bbb383971f6e5213e135947473a0eefdf5eb4325de6e09ee",
+      "git_blob": "55a0c0c8ad9139219538a2d96f4300e0e11e342a",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -5367,28 +5367,28 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2664,
       "lines": 59,
-      "sha256": "4fb4e06cc0b45c0334fbf7acc6f935c911ebe5371a780c21d17189d22f054227",
-      "git_blob": "7f0f05bf5d7d7b905700aa596a4ea6f6c9b65682",
+      "sha256": "a82dd06c5259ba297920cf79c85e84d7666abcc55a282e693c56419bbac47f93",
+      "git_blob": "c5b7c9cba0ec941d14c2852c4414c630c77bd5f9",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
     },
     {
       "path": "docs/FILE_INDEX.md",
-      "bytes": 310965,
-      "lines": 1186,
-      "sha256": "32a13b1987ff6b3b751f548eeea883fd5ecfd2f316bda11bcce4de20ebe3a1be",
-      "git_blob": "3d5ff8c4726e7d6ccc16504974c87345b603b1ab",
+      "bytes": 311530,
+      "lines": 1187,
+      "sha256": "f6ee6848a3200173d8bb01f0f41dcb0ff73e93dd7a0678037f95e345e99a1ffb",
+      "git_blob": "b782568257107a7c6448a8c12394ce5e82f7c30a",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
     },
     {
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
-      "bytes": 471625,
-      "lines": 15239,
-      "sha256": "4bad282423af01394f054e20f207e1a6fc77e55e854166186ea232dd6c04784c",
-      "git_blob": "8c35b38117098bfb5f5ec1c2dbad8eadc3dfe935",
+      "bytes": 472331,
+      "lines": 15263,
+      "sha256": "08c8d5f6111007b356ff61e410a45d15302165d3da9b1091a33bc9bb266c789d",
+      "git_blob": "00a6986b08b215b726ed9ac3c14d0a5952560329",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -11926,6 +11926,7 @@
       "docs/REDUCE_PLAN.md",
       "docs/REFACTOR.md",
       "docs/RELEASE_STAGE12_2026-12-08.md",
+      "docs/REPORT_OPTIONS_RESEARCH_2026-12-25.md",
       "docs/REPORTS_CATALOG_2026-12-11.md",
       "docs/REPORTS_STAGE9_2026-12-08.md",
       "docs/RESET_SETTINGS_STUDY.md",
@@ -13007,6 +13008,7 @@
       "docs/REDUCE_PLAN.md",
       "docs/REFACTOR.md",
       "docs/RELEASE_STAGE12_2026-12-08.md",
+      "docs/REPORT_OPTIONS_RESEARCH_2026-12-25.md",
       "docs/REPORTS_CATALOG_2026-12-11.md",
       "docs/REPORTS_STAGE9_2026-12-08.md",
       "docs/RESET_SETTINGS_STUDY.md",
@@ -13746,6 +13748,7 @@
       "app/Views/SerWin.xaml",
       "app/Views/SerWin.xaml.cs",
       "app/Views/SetlWin.cs",
+      "app/Views/SpecWin.cs",
       "app/Views/SplWin.xaml",
       "app/Views/SplWin.xaml.cs",
       "app/Views/StpWiz.xaml",
@@ -14054,6 +14057,7 @@
       "tests/Kern.Tests/ScMonT.cs",
       "tests/Kern.Tests/ScnQtyT.cs",
       "tests/Kern.Tests/ScSecT.cs",
+      "tests/Kern.Tests/SpecWinT.cs",
       "tests/Kern.Tests/StiRtT.cs",
       "tests/Kern.Tests/StlColT.cs",
       "tests/Kern.Tests/StlT.cs",
@@ -16809,7 +16813,8 @@
     ],
     "app/Views/SpecWin.cs": [
       "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md"
+      "docs/FILE_INDEX.md",
+      "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "app/Views/SplWin.xaml": [
       "docs/FILE_DEPENDENCIES.json",
@@ -18167,7 +18172,9 @@
       "docs/FILE_INDEX.md"
     ],
     "docs/REPORT_OPTIONS_RESEARCH_2026-12-25.md": [
-      "app/Views/RptBase.cs"
+      "app/Views/RptBase.cs",
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md"
     ],
     "docs/RESET_SETTINGS_STUDY.md": [
       "docs/FILE_DEPENDENCIES.json",
@@ -20096,7 +20103,8 @@
     ],
     "tests/Kern.Tests/SpecWinT.cs": [
       "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md"
+      "docs/FILE_INDEX.md",
+      "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "tests/Kern.Tests/StiRtT.cs": [
       "docs/FILE_ABBR.md",
