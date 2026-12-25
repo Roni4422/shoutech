@@ -161,4 +161,49 @@ public sealed class StkIoT
         Assert.Contains("ArabicFieldHeight = 24", scale);
         Assert.Contains("NonArabicFieldHeight = 22", scale);
     }
+
+    [Fact]
+    public void HeaderMenuSortsAndAdvanceOpensNextLine()
+    {
+        // Issue 40 re-audit: header right-click had add/remove/
+        // reorder but no Sort ascending/descending, and Tab /
+        // combo Enter / search-cell Enter past the last editable
+        // cell dead-ended instead of opening the next line.
+        var behavior = Read("app", "GrdTbB.cs");
+        Assert.Contains("DataGrid.Context.SortAscending", behavior);
+        Assert.Contains("DataGrid.Context.SortDescending", behavior);
+        Assert.Contains("GridSortBehavior.SortBy", behavior);
+        // Materialize is reachable from MoveToNextEditableCell,
+        // not only from Navigate's Enter/Down.
+        Assert.True(behavior.Split("TryMaterializeBlankRow(grid").Length > 3);
+        // Entry schedules include Code+Description charges and
+        // XxxName+XxxCode stem pairs (payroll component).
+        Assert.Contains("stemPair", behavior);
+        // Painted fill respects item-unit scrolling.
+        Assert.Contains("GetCanContentScroll", behavior);
+
+        var sort = Read("app", "SvcApp", "GridSortBehavior.cs");
+        Assert.Contains("public static void SortBy", sort);
+        Assert.Contains("public static bool CanSort", sort);
+    }
+
+    [Fact]
+    public void GridIdentityStableAndUserOrderSurvives()
+    {
+        // Issue 40 re-audit: a late grid's persisted identity
+        // depended on Loaded order, and the name-first shape
+        // forced itself over the user's saved column order on
+        // every reopen/tab switch.
+        var baseWin = Read("app", "Views", "BaseWin.cs");
+        Assert.Contains("StableGridOrdinal", baseWin);
+        Assert.Contains("OrderedGrids", baseWin);
+        Assert.DoesNotContain(
+            "AttachTableGrid(grid, owner._attachedGrids.Count)", baseWin);
+        Assert.Contains("HasSavedLayout(grid)", baseWin);
+        // Template/combo name columns count centrally.
+        Assert.Contains("GridSearchBehavior.ColumnPath(column)", baseWin);
+
+        var layout = Read("app", "SvcApp", "GridLayoutBehavior.cs");
+        Assert.Contains("public static bool HasSavedLayout", layout);
+    }
 }

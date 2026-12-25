@@ -775,9 +775,17 @@ public static class DataGridTableBehavior
             var height = grid.ActualHeight > 0 ? grid.ActualHeight : 600d;
             var verticalOffset = FindVisualChildren<ScrollViewer>(grid)
                 .FirstOrDefault()?.VerticalOffset ?? 0d;
-            var firstIndex = Math.Max(0,
-                (int)Math.Floor(verticalOffset / rowHeight));
-            var phase = verticalOffset - firstIndex * rowHeight;
+            // Item-unit scrolling (CanContentScroll, the central
+            // contract) reports the offset in ROWS, not pixels:
+            // dividing by rowHeight misnumbered the painted empty
+            // rows and flipped the zebra phase after any scroll.
+            var itemScroll = ScrollViewer.GetCanContentScroll(grid);
+            var firstIndex = itemScroll
+                ? Math.Max(0, (int)Math.Floor(verticalOffset))
+                : Math.Max(0, (int)Math.Floor(verticalOffset / rowHeight));
+            var phase = itemScroll
+                ? 0d
+                : verticalOffset - firstIndex * rowHeight;
             var showNumbers = GetShowRowNumbers(grid) &&
                 grid.HeadersVisibility is DataGridHeadersVisibility.All
                     or DataGridHeadersVisibility.Row &&
@@ -1022,7 +1030,7 @@ public static class DataGridTableBehavior
             return false;
         var paths = grid.Columns
             .Select(ColumnSegment)
-            .Where(p => p is not null)
+            .OfType<string>()
             .ToHashSet(StringComparer.Ordinal);
         var name = paths.Contains("Description")
             || paths.Contains("ItemName") || paths.Contains("AccountName")
@@ -1031,9 +1039,18 @@ public static class DataGridTableBehavior
         var code = paths.Contains("ItemCode") || paths.Contains("AccountCode")
             || paths.Contains("PartyCode") || paths.Contains("CustomerCode")
             || paths.Contains("SupplierCode")
-            || (paths.Contains("Description") && paths.Contains("Code")
-                && paths.Contains("Unit"));
-        return name && code
+            // Landed-cost charges bind Code + Description + Amount
+            // (no Unit): still an entry schedule whose empty area
+            // must open the next charge line (issue 40 census).
+            || (paths.Contains("Description") && paths.Contains("Code"));
+        // Stem pairs beyond the item/account/party families
+        // (payroll ComponentName + ComponentCode, and any future
+        // XxxName + XxxCode entry line) are entry schedules too;
+        // a lone Name/Code definition identity is not.
+        var stemPair = paths.Any(p => p.Length > 4
+            && p.EndsWith("Name", StringComparison.Ordinal)
+            && paths.Contains(p[..^4] + "Code"));
+        return ((name && code) || stemPair)
             && grid.Columns.Any(c =>
                 c.Visibility == Visibility.Visible && !c.IsReadOnly);
     }
@@ -1042,9 +1059,21 @@ public static class DataGridTableBehavior
     {
         // Blank = no identity chosen yet. Quantity/condition
         // defaults a fresh line carries do not make it a line.
+        var segments = grid.Columns.Select(ColumnSegment)
+            .OfType<string>().ToHashSet(StringComparer.Ordinal);
         foreach (var column in grid.Columns)
         {
-            if (ColumnSegment(column) is not ("Code" or "ItemCode"
+            var segment = ColumnSegment(column);
+            // Identity = the known code/name columns, plus any
+            // XxxName/XxxCode stem pair the schedule carries
+            // (payroll component, employee): typing there makes
+            // the line real, so focus loss must never remove it.
+            var stemIdentity = segment is { Length: > 4 }
+                && ((segment.EndsWith("Name", StringComparison.Ordinal)
+                        && segments.Contains(segment[..^4] + "Code"))
+                    || (segment.EndsWith("Code", StringComparison.Ordinal)
+                        && segments.Contains(segment[..^4] + "Name")));
+            if (!stemIdentity && segment is not ("Code" or "ItemCode"
                     or "Description" or "ItemName" or "AccountCode"
                     or "AccountName" or "PartyCode" or "PartyName"
                     or "CustomerCode" or "CustomerName"
@@ -1105,7 +1134,9 @@ public static class DataGridTableBehavior
             .Where(c => !c.IsReadOnly)
             .OrderByDescending(c => ColumnSegment(c) is
                 "Description" or "ItemName" or "AccountName"
-                or "PartyName" or "CustomerName" or "SupplierName")
+                or "PartyName" or "CustomerName" or "SupplierName"
+                || (ColumnSegment(c) is { Length: > 4 } segment
+                    && segment.EndsWith("Name", StringComparison.Ordinal)))
             .ThenBy(c => c.DisplayIndex)
             .FirstOrDefault();
         if (column is null || grid.IsReadOnly || !grid.IsEnabled)
@@ -2357,7 +2388,25 @@ public static class DataGridTableBehavior
         }
 
         var target = GridCellNavigator.Advance(reachable, grid.Items.Count, start, direction);
-        if (target == null) return;
+        if (target == null)
+        {
+            // Tab / combo Enter / search-cell Enter past the last
+            // editable cell opens the real next line exactly like
+            // Enter in Navigate does — before this, those paths
+            // dead-ended on the filled last row (issue 40 audit).
+            if (direction > 0 && edit
+                && TryMaterializeBlankRow(grid, out var blank,
+                    out var blankColumn)
+                && blank is not null && blankColumn is not null)
+            {
+                SelectItem(grid, blank, blankColumn);
+                grid.ScrollIntoView(blank, blankColumn);
+                grid.Dispatcher.BeginInvoke(new Action(() =>
+                    FocusAndBeginEdit(grid, blank, blankColumn)),
+                    System.Windows.Threading.DispatcherPriority.Loaded);
+            }
+            return;
+        }
 
         var targetItem = grid.Items[target.Value.Row];
         var targetColumn = columns[target.Value.Column];
@@ -3076,6 +3125,21 @@ public static class DataGridTableBehavior
         var current = column.ActualWidth > 0
             ? column.ActualWidth
             : column.Width.IsAbsolute ? column.Width.Value : 100;
+        // Sort ascending/descending on the clicked column (Man
+        // 2026-12-24 header contract: add/remove columns AND
+        // sort). Same central mechanism as the header click;
+        // offered only when the column can really sort.
+        var canSort = GridSortBehavior.CanSort(grid, column);
+        Add(menu, "DataGrid.Context.SortAscending", "Sort ascending",
+            (_, _) => GridSortBehavior.SortBy(grid, column,
+                System.ComponentModel.ListSortDirection.Ascending),
+            canSort);
+        Add(menu, "DataGrid.Context.SortDescending", "Sort descending",
+            (_, _) => GridSortBehavior.SortBy(grid, column,
+                System.ComponentModel.ListSortDirection.Descending),
+            canSort);
+        if (canSort)
+            AddSeparator(menu);
         Add(menu, "DataGrid.Context.ExpandColumn", "Expand column",
             (_, _) => ExpandColumn(column), current < 1600);
         var widerThanDefault = state.Expanded ||

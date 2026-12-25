@@ -1311,11 +1311,14 @@ internal static class ContextualSearchAutoWire
         if (segment is not ("Description" or "Name"
                 or "ItemDescription" or "MaterialName"))
             return null;
+        // Every column type counts as a sibling (bound, combo,
+        // template via ClipboardContentBinding/SortMemberPath):
+        // a code column built as a template must not hide the
+        // first-cell search (issue 40 audit).
         var siblings = grid.Columns
-            .OfType<DataGridBoundColumn>()
             .Where(c => !ReferenceEquals(c, column))
-            .Select(c => (c.Binding as System.Windows.Data.Binding)
-                ?.Path?.Path?.Split('.')[^1])
+            .Select(c => ShouTech.App.Services.GridSearchBehavior
+                .ColumnPath(c)?.Split('.')[^1])
             .Where(p => !string.IsNullOrEmpty(p))
             .ToHashSet(StringComparer.Ordinal);
         if (siblings.Contains("ItemCode")

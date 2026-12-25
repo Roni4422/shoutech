@@ -4149,6 +4149,8 @@
       "FitColumns": "ملاءمة الأعمدة",
       "SwapDebitCredit": "تبديل مدين / دائن",
       "ShowAllColumns": "إظهار كل الأعمدة",
+      "SortAscending": "ترتيب تصاعدي",
+      "SortDescending": "ترتيب تنازلي",
       "ExpandColumn": "توسيع العمود",
       "ShrinkColumnDefault": "تصغير العمود إلى الافتراضي",
       "MoveColumnEarlier": "نقل العمود خطوة نحو البداية",

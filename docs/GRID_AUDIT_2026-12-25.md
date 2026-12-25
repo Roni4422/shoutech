@@ -123,3 +123,61 @@ late tab grids, empty-area click in returns/orders, first-cell
 name search in sales/purchase/POS returns (walk-in insert and
 sourced-line activation), unselected-tab field proportions in
 Arabic and English.
+
+## Issue 40 re-audit (same day, verification pass)
+
+The stage-2 commit above was verified, not assumed: census of
+142 BaseWin windows, 158 grids with parsed columns (975 column
+adds), every central mechanism read end to end. The four
+residuals hold in design, but the family still had holes a
+Windows run would have found again:
+
+1. **Header right-click had no Sort ascending/descending**
+   (add/remove/reorder only; sorting was header-click toggle
+   only). Now both directions on the clicked column through
+   the same central sort mechanism, offered only when the
+   column can really sort; strings in all four catalogs.
+2. **Tab / combo Enter / search-cell Enter past the last
+   editable cell dead-ended** on the filled last row; only
+   Navigate's Enter/Down materialized the next line. All
+   advance paths now open the real blank line.
+3. **A late grid's persisted identity depended on Loaded
+   order** (ordinal = count at attach time), so saved layout/
+   search preferences could land on the wrong table between
+   sessions. Ordinal is now the grid's position in one
+   deterministic logical-first order, selected tab or not.
+4. **Name-first shape overrode the user's saved column
+   order** on every reopen/tab switch and re-saved over it,
+   breaking the header-drag reorder contract. Name-first is
+   now the default; a saved user order survives.
+5. **Entry schedules beyond item/account/party semantics**
+   (landed-cost Code+Description charges, payroll
+   ComponentName+ComponentCode stem pairs) got no blank-row
+   materialization. Stem pairs and Code+Description qualify;
+   blank identity detection follows the same stems so a typed
+   line is never removed on focus loss.
+6. **Painted empty-row numbers misaligned after scrolling**:
+   item-unit scroll offset (rows) was divided by row height
+   as if pixels. Fill now respects the scroll unit.
+7. **Template/combo name or code columns were invisible** to
+   entry-shape and first-cell inference (bound columns only);
+   both now use the central column-path resolver.
+
+Benchmark note (functional reference, own identity): Excel
+sets the cell contract (borders only, immediate write,
+horizontal Enter wrap, arrows, sort/filter header menu);
+Al-Ameen/Phenix set the schedule presentation (numbered
+banded empty rows, name search first cell, document tints);
+ERPNext/Odoo/Dynamics confirm header column chooser + sort
+and row-number service column as table chrome. ShouTech keeps
+its slate/orange-red identity and Arabic-first metrics
+(24 Arabic / 22 other, dynamic).
+
+Honest gaps still owed: Man's Windows run is the only visual
+proof (Linux cannot open WPF) — header sort menu, Tab past
+the last cell in returns/orders, saved column order surviving
+reopen, unselected-tab proportions in Arabic/English, POS
+main grid (lines by scan/entry, no blank materialization by
+design), allocation/statement grids that must not grow lines.
+Guards are source-level; no headless test can prove WPF
+focus/edit behaviour.

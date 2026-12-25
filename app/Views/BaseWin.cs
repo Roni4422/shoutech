@@ -2621,7 +2621,7 @@ public abstract class BaseWin : Window
             if (owner._attachedGrids.Contains(grid))
                 owner.QueueGridShape(grid);
             else
-                owner.AttachTableGrid(grid, owner._attachedGrids.Count);
+                owner.AttachTableGrid(grid, owner.StableGridOrdinal(grid));
         }
         catch (Exception exLate)
         {
@@ -2673,6 +2673,30 @@ public abstract class BaseWin : Window
         }), System.Windows.Threading.DispatcherPriority.Background);
     }
 
+    /// <summary>Every grid of this window in ONE deterministic
+    /// order: logical tree first (structure order, unselected
+    /// tabs included, independent of which tab is selected or
+    /// which grid happened to Load first), then any visual-only
+    /// remainder. The ordinal is the grid's persisted identity
+    /// (layout/search preferences), so it must never depend on
+    /// Loaded order — a late tab grid attaching with
+    /// count-at-the-time shifted identities between sessions and
+    /// applied one table's saved layout to another.</summary>
+    private List<DataGrid> OrderedGrids()
+    {
+        var grids = new List<DataGrid>();
+        var seen = new HashSet<DataGrid>();
+        CollectGrids(this, grids, seen, visual: false);
+        CollectGrids(this, grids, seen, visual: true);
+        return grids;
+    }
+
+    private int StableGridOrdinal(DataGrid grid)
+    {
+        var index = OrderedGrids().IndexOf(grid);
+        return index >= 0 ? index : _attachedGrids.Count;
+    }
+
     private void AttachGridSearch(DependencyObject root)
     {
         // Visual tree alone misses grids on unselected tabs (a
@@ -2680,12 +2704,19 @@ public abstract class BaseWin : Window
         // never got Ctrl+F search, layout persistence, or the Excel
         // cell contract. Walk the logical tree as well and attach to
         // every distinct grid exactly once, in encounter order.
-        var grids = new List<DataGrid>();
-        var seen = new HashSet<DataGrid>();
-        CollectGrids(root, grids, seen, visual: true);
-        CollectGrids(root, grids, seen, visual: false);
-        for (var ordinal = 0; ordinal < grids.Count; ordinal++)
-            AttachTableGrid(grids[ordinal], ordinal);
+        if (!ReferenceEquals(root, this))
+        {
+            var grids = new List<DataGrid>();
+            var seen = new HashSet<DataGrid>();
+            CollectGrids(root, grids, seen, visual: false);
+            CollectGrids(root, grids, seen, visual: true);
+            foreach (var grid in grids)
+                AttachTableGrid(grid, StableGridOrdinal(grid));
+            return;
+        }
+        var ordered = OrderedGrids();
+        for (var ordinal = 0; ordinal < ordered.Count; ordinal++)
+            AttachTableGrid(ordered[ordinal], ordinal);
     }
 
     /// <summary>Central table contract for one grid: search, layout
@@ -2812,11 +2843,11 @@ public abstract class BaseWin : Window
                 System.Windows.Threading.DispatcherPriority.Background);
     }
 
+    // Bound, combo and template columns alike (template via
+    // ClipboardContentBinding/SortMemberPath): a name column
+    // built as a template is still the name-search column.
     private static string? ColumnPath(DataGridColumn column)
-        => column is DataGridBoundColumn bound
-            ? (bound.Binding as System.Windows.Data.Binding)
-                ?.Path?.Path?.Split('.')[^1]
-            : null;
+        => GridSearchBehavior.ColumnPath(column)?.Split('.')[^1];
 
     private static bool IsNameSearchColumn(DataGridColumn column)
         => ColumnPath(column) is "Description" or "Name"
@@ -2878,7 +2909,13 @@ public abstract class BaseWin : Window
                     && siblings.Contains("Unit"));
             if (name.IsReadOnly && codeSibling)
                 name.IsReadOnly = false;
-            if (name.DisplayIndex != 0)
+            // Name-first is the default shape, not a cage: once
+            // the user saved their own column order (header drag
+            // / reorder dialog), reopening or switching tabs must
+            // not force the name back to front and re-save over
+            // their choice (issue 40 audit).
+            if (name.DisplayIndex != 0
+                && !GridLayoutBehavior.HasSavedLayout(grid))
                 name.DisplayIndex = 0;
         }
         catch (Exception exShape)

@@ -3497,6 +3497,8 @@
       "FitColumns": "Sütunları sığdır",
       "SwapDebitCredit": "Borç / alacak değiştir",
       "ShowAllColumns": "Tüm sütunları göster",
+      "SortAscending": "Artan sırala",
+      "SortDescending": "Azalan sırala",
       "ExpandColumn": "Sütunu genişlet",
       "ShrinkColumnDefault": "Sütunu varsayılan genişliğe küçült",
       "MoveColumnEarlier": "Sütunu başa doğru taşı",

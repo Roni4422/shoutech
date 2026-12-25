@@ -3497,6 +3497,8 @@
       "FitColumns": "Ajuster les colonnes",
       "SwapDebitCredit": "Inverser débit / crédit",
       "ShowAllColumns": "Afficher toutes les colonnes",
+      "SortAscending": "Trier par ordre croissant",
+      "SortDescending": "Trier par ordre décroissant",
       "ExpandColumn": "Élargir la colonne",
       "ShrinkColumnDefault": "Réduire la colonne à la largeur par défaut",
       "MoveColumnEarlier": "Déplacer la colonne vers le début",

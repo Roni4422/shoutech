@@ -68,6 +68,20 @@ public static class GridLayoutBehavior
         }
     }
 
+    /// <summary>True when the user has a saved column layout for
+    /// this grid. The central entry-table shape (name column
+    /// first) is the DEFAULT order; a saved user order (header
+    /// drag / reorder dialog, Man 2026-12-24) must survive every
+    /// reopen and tab switch instead of being forced back and
+    /// re-saved over the user's choice.</summary>
+    public static bool HasSavedLayout(DataGrid grid)
+    {
+        if (!States.TryGetValue(grid, out var state))
+            return false;
+        var saved = WinPref.LoadReportColumns(state.Scope);
+        return saved is { Count: > 0 };
+    }
+
     // NOTE: no boundary-layout pass here. The previous pass ran on
     // every LayoutUpdated, un-stretched the grid to one physical edge
     // and rewrote every star (fill) column to Auto, which collapsed

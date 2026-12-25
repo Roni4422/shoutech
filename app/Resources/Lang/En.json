@@ -4009,6 +4009,8 @@
       "FitColumns": "Fit columns",
       "SwapDebitCredit": "Swap debit / credit",
       "ShowAllColumns": "Show all columns",
+      "SortAscending": "Sort ascending",
+      "SortDescending": "Sort descending",
       "ExpandColumn": "Expand column",
       "ShrinkColumnDefault": "Shrink column to default",
       "MoveColumnEarlier": "Move column earlier",

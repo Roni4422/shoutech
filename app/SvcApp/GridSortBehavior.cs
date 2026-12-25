@@ -47,11 +47,42 @@ public static class GridSortBehavior
         return ListSortDirection.Ascending;
     }
 
+    /// <summary>True when this column can be sorted now: the grid
+    /// and column allow sorting and a bound path exists. The
+    /// header right-click menu offers Sort ascending/descending
+    /// only then (Man 2026-12-24 header contract).</summary>
+    public static bool CanSort(DataGrid grid, DataGridColumn column)
+        => grid.CanUserSortColumns && column.CanUserSort
+            && grid.ItemsSource is not null
+            && !string.IsNullOrWhiteSpace(
+                string.IsNullOrWhiteSpace(column.SortMemberPath)
+                    ? GetBindingPath(column)
+                    : column.SortMemberPath);
+
+    /// <summary>Sort by one column in an explicit direction — the
+    /// header menu's Sort ascending / Sort descending, sharing
+    /// the exact mechanism (bound value, dictionary comparer,
+    /// sort arrow, toggle state) with the header click.</summary>
+    public static void SortBy(
+        DataGrid grid, DataGridColumn column, ListSortDirection direction)
+    {
+        Attach(grid);
+        if (States.TryGetValue(grid, out var state))
+            Sort(grid, state, column, direction);
+    }
+
     private static void Sort(DataGrid grid, SortState state, DataGridSortingEventArgs args)
     {
         args.Handled = true;
+        var sameColumn = ReferenceEquals(state.Column, args.Column);
+        Sort(grid, state, args.Column,
+            NextDirection(sameColumn, state.Direction));
+    }
 
-        var column = args.Column;
+    private static void Sort(
+        DataGrid grid, SortState state,
+        DataGridColumn column, ListSortDirection direction)
+    {
         var propertyPath = column.SortMemberPath;
         if (string.IsNullOrWhiteSpace(propertyPath))
             propertyPath = GetBindingPath(column);
@@ -62,9 +93,6 @@ public static class GridSortBehavior
         var view = CollectionViewSource.GetDefaultView(grid.ItemsSource);
         if (view is null || !view.CanSort)
             return;
-
-        var sameColumn = ReferenceEquals(state.Column, column);
-        var direction = NextDirection(sameColumn, state.Direction);
 
         try
         {
