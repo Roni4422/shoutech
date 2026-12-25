@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "53941550a6d8c1c1313f22f1de1d848880045d7e",
+  "generated_from_commit": "661b4ef26b2fab93f2439839a7c86c96693458a7",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -1855,10 +1855,10 @@
     },
     {
       "path": "app/Views/BaseWin.cs",
-      "bytes": 96199,
-      "lines": 2300,
-      "sha256": "45728f01e68b84c257a16ec44fa2f5ff54123f720153c704be5c88c5aba98d9e",
-      "git_blob": "65713890bac46d30b26e1cf6c68e57d4d102d60f",
+      "bytes": 96326,
+      "lines": 2302,
+      "sha256": "87bb8b8e74936164c297326f09c7d0678d26e23250e9ad44a72db07359c1f0ea",
+      "git_blob": "87c79a7be22409df712ec430f5ea655ab43e1d05",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "The main ERP shell uses RibbonWindow, so it shares the same shell-context contract through this specialized root while remaining in the BaseWin source."
@@ -2355,10 +2355,10 @@
     },
     {
       "path": "app/Views/F2WinUi.cs",
-      "bytes": 17501,
-      "lines": 387,
-      "sha256": "5d883871a3ddd8050dbfcddd7b5c0e2f027b81cf0405a724bb4fd97302201f19",
-      "git_blob": "ddf768e769f0802e6b1c07f1aa47b995f64867fa",
+      "bytes": 17601,
+      "lines": 389,
+      "sha256": "c4dec97fe0804cf227777da60c12616db4c44c9f8f532b924d2e958ea99328aa",
+      "git_blob": "b0ad00d4d96d186f65d64874f6d16b6a9e77b7fa",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Shared UI construction helpers for the F2 operations/system windows, factored from the ProjWin/PayRecWin pattern (Explorer-style bottom command bar, slim status bar, Al-Ameen schedule grids, labeled editors). Each window keeps its own label"
@@ -2545,10 +2545,10 @@
     },
     {
       "path": "app/Views/InvoiceWin.cs",
-      "bytes": 215551,
-      "lines": 4590,
-      "sha256": "1b094ca1df3e7b1a6307e7f0effb95356a3b0816d12a29f627bb96755bb88796",
-      "git_blob": "d0797a439a8adf5fee06412cc717d2c38694d8c1",
+      "bytes": 215669,
+      "lines": 4592,
+      "sha256": "556c305d783579adb85ab36d12d86d1c23beb93d15206d3a363feb7849816ddf",
+      "git_blob": "a494281f45cc5087626e000f6a2d0d286bcc5feb",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Shared editor for sales, purchase, return, and related commercial documents. Header / footer layout follows Phoenix-style invoice windows: right payment & document fields, middle party/rep/warehouse, left cost centre & accounts, footer tota"
@@ -4425,10 +4425,10 @@
     },
     {
       "path": "docs/BRANCH_REVIEW_AND_EXECUTION_PLAN_2026-12-25.md",
-      "bytes": 12222,
-      "lines": 140,
-      "sha256": "809c388b2d31ee9889ab81cd5cfd9d7688e88d6cf0dafd07dac7176898f52489",
-      "git_blob": "aecfcc9f84e670aa0c671e96c5bfaaa72365361f",
+      "bytes": 15755,
+      "lines": 166,
+      "sha256": "f7202f4c7b57b9689b8229436e3de94a2e13153e2f725919bfd91f4f92b54bcb",
+      "git_blob": "1537a22e1a94a61263cd03eac89d8404d54a0591",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Independent Branch Review and Execution Plan"
@@ -4735,10 +4735,10 @@
     },
     {
       "path": "docs/FILE_DEPENDENCIES.json",
-      "bytes": 781144,
-      "lines": 18161,
-      "sha256": "40a9bb6c53cb1fe579867141b07cad0b62cc126e6ca9b6a83d59c030ff8d9217",
-      "git_blob": "75758ff7f430467d0ec5143731fe9fd90ba45884",
+      "bytes": 781815,
+      "lines": 18175,
+      "sha256": "82039b27cb4dcb97634ba267dae702b460af1fcd6a5cbf3d5a75b3f7bc6d437c",
+      "git_blob": "ab4dd4b672b9dd6f4e6e37dc34b0faf39cd0509c",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4747,28 +4747,28 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2671,
       "lines": 59,
-      "sha256": "39b6b1169c2d2d5eebffed59b3989416bea371b7ddcc087e6489bba9ee793b12",
-      "git_blob": "9c62907bc97c6da65f7bd39596561237282f86b6",
+      "sha256": "2cda3c9eed30b001bd8c3699a5635159ac5da75b3bebc6e7ab537eb197b73441",
+      "git_blob": "161363d988e8e1d65c5fa6c9f0505043463b8562",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
     },
     {
       "path": "docs/FILE_INDEX.md",
-      "bytes": 266809,
-      "lines": 1050,
-      "sha256": "fd89a07445bbec10d5e4d37917e49608bca7d0df1efd51c15b2e4294bec67231",
-      "git_blob": "50692b7a90b5e9f870eca98ea99f479ed765556f",
+      "bytes": 267062,
+      "lines": 1051,
+      "sha256": "0ebddcef913008712f2dd9c2f5ce81d3ce1931db9e3f59dfe00e498d12f0bce9",
+      "git_blob": "508d5443c8996576c3cbea02bc1eb1e192a86128",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
     },
     {
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
-      "bytes": 439807,
-      "lines": 14072,
-      "sha256": "ce158075170be0eb3ad5162b20b13f346d4aa7b0b4ca00e99c1d22d046337e74",
-      "git_blob": "691f2df0f30bb45a1a03a9f41289ded10de96d6c",
+      "bytes": 439890,
+      "lines": 14074,
+      "sha256": "5bce4bb57a956f3f09786b9e4a6e49b7bc68c429e0561f98d67d08093f2b246f",
+      "git_blob": "133689b7bc462a9330d58966f82d9adf2d7b8394",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -10378,6 +10378,7 @@
       "docs/BANK_IMPORT_STUDY.md",
       "docs/BRANCH_ANALYSIS_2026-12-08.md",
       "docs/BRANCH_COST_NET.md",
+      "docs/BRANCH_REVIEW_AND_EXECUTION_PLAN_2026-12-25.md",
       "docs/BUILD_HR_DESIGN.md",
       "docs/BUILD_MANUFACTURING.md",
       "docs/BUILD_PHASEB_054.md",
@@ -11322,6 +11323,7 @@
       "docs/BANK_IMPORT_STUDY.md",
       "docs/BRANCH_ANALYSIS_2026-12-08.md",
       "docs/BRANCH_COST_NET.md",
+      "docs/BRANCH_REVIEW_AND_EXECUTION_PLAN_2026-12-25.md",
       "docs/BUILD_HR_DESIGN.md",
       "docs/BUILD_MANUFACTURING.md",
       "docs/BUILD_PHASEB_054.md",
@@ -15439,6 +15441,10 @@
       "docs/FILE_INDEX.md"
     ],
     "docs/BRANCH_COST_NET.md": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md"
+    ],
+    "docs/BRANCH_REVIEW_AND_EXECUTION_PLAN_2026-12-25.md": [
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md"
     ],
