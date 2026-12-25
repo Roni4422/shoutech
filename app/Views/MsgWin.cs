@@ -61,8 +61,8 @@ public sealed class MsgWin : BaseWin
     {
         Width = 980;
         Height = 720;
-        MinWidth = 680;
-        MinHeight = 420;
+        MinWidth = 660;
+        MinHeight = 380;
         BuildUi();
         Loaded += OnLoaded;
     }
