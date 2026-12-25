@@ -44,6 +44,29 @@ public sealed class WhWinT
     }
 
     [Fact]
+    public void RibbonWindowsOpenActiveHeavyPassDeferred()
+    {
+        // Man 2026-12-25: ribbon windows appeared gray ~1s then
+        // activated. Heavy central tree-walk passes must stay out
+        // of the synchronous Loaded path (first paint/activation
+        // first), queued sliced at Background priority.
+        var baseWin = Read("app", "Views", "BaseWin.cs");
+        var loaded = baseWin.IndexOf("private void OnBaseLoaded",
+            StringComparison.Ordinal);
+        var queue = baseWin.IndexOf("QueueCentralPassSlices();",
+            loaded, StringComparison.Ordinal);
+        Assert.True(loaded >= 0 && queue > loaded);
+        var sync = baseWin[loaded..queue];
+        Assert.DoesNotContain("AttachGridSearch(this);", sync);
+        Assert.DoesNotContain("ApplyCompactFields();", sync);
+        Assert.DoesNotContain("EnsureMainButtons();", sync);
+        Assert.Contains("DispatcherPriority.Background", baseWin);
+        Assert.Contains("WindowOpenTiming", baseWin);
+        var visu = Read("app", "SvcApp", "VisuId.cs");
+        Assert.Contains("DispatcherPriority.Background", visu);
+    }
+
+    [Fact]
     public void ReportWindowsHaveCloseAndEnterSearch()
     {
         var rpt = Read("app", "Views", "RptBase.cs");

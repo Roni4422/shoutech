@@ -994,7 +994,17 @@ namespace ShouTech.App.Services
                 {
                     CompactFieldHookedWindows.Remove(window);
                 }
-                ApplyCompactFields(window);
+                // Man 2026-12-25: ribbon windows appeared gray for
+                // ~1s. This full-tree walk must not run inside
+                // Loaded before first render/activation; queue it
+                // at Background so the window opens active first.
+                window.Dispatcher.BeginInvoke(
+                    System.Windows.Threading.DispatcherPriority.Background,
+                    new Action(() =>
+                    {
+                        if (window.IsLoaded)
+                            ApplyCompactFields(window);
+                    }));
             };
             window.Loaded += handler;
         }

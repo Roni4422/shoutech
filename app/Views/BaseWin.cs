@@ -2055,35 +2055,32 @@ public abstract class BaseWin : Window
         _ => null
     };
 
+    private bool _centralPassQueued;
+
     private void OnBaseLoaded(object sender, RoutedEventArgs e)
     {
+        // Man 2026-12-25: every ribbon window appeared gray /
+        // inactive for about a second, then activated. Cause: the
+        // whole central pass (many full visual+logical tree walks:
+        // compact fields, UI scale, grid attach, automation names,
+        // contextual-search wiring, button passes) ran synchronously
+        // inside Loaded, before first render/activation could be
+        // processed, so Windows showed the frame inactive while the
+        // UI thread was busy. Fix centrally: only what the first
+        // paint needs to be correct runs now (direction, localized
+        // text, geometry, language hook); the heavy tree-walk
+        // passes are queued at Background priority in slices, after
+        // the window has rendered and activated, so it opens active
+        // immediately and each slice yields to input/render.
         // Central pass must never take the window down: a throw in
         // any step is catalog-reported and the window still opens.
+        var started = System.Diagnostics.Stopwatch.GetTimestamp();
         try
         {
             ApplyBehaviorPreferences();
             ApplyBackdropKind();
             ApplyFlowDirection();
-            ApplyFormLabelStyles();
-            ApplyCompactFields();
-            UiScaleSvc.ApplyWindow(this);
-            ApplyScheduleTint();
-            AttachGridSearch(this);
             ApplyLocalizedText();
-            ApplyAutomationNames(this);
-            // Contextual search in EVERY window: designated lookup
-            // fields (customer/item/account/...) that the window
-            // did not wire itself get the central F9/Enter behaviour.
-            ContextualSearchAutoWire.AttachWindow(this);
-            ApplyPrimaryButtonConvention();
-            EnsureMainButtons();
-            EnsureBottomCloseBar();
-            ApplyButtonMinimum();
-            // Sizing/state last: only now do Design, the overflow
-            // More and a central Close exist in their final panels.
-            ApplyButtonSizing();
-            ApplyMainButtonStates(CollectMainButtons());
-            FocusFirstFieldIfUnfocused();
             HookLanguageChanged();
             // Owner rule (2026-11-24): a saved user geometry WINS — the
             // 50% work-area cap is the FIRST-OPEN default only, so the
@@ -2094,13 +2091,104 @@ public abstract class BaseWin : Window
                 FitOwnerBounds();
             else if (!_geometryRestored)
                 ClampToWorkArea();
-    
         }
         catch (Exception ex)
         {
             AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex,
                 GetType().Name + ".OnBaseLoaded");
         }
+        LogOpenTiming("first-paint", started);
+        QueueCentralPassSlices();
+    }
+
+    private void LogOpenTiming(string phase, long started)
+    {
+        try
+        {
+            var ms = System.Diagnostics.Stopwatch
+                .GetElapsedTime(started).TotalMilliseconds;
+            if (ms >= 50)
+                AppHost.Logging?.LogLifecycle("WindowOpenTiming",
+                    $"{GetType().Name} {phase} {ms:0}ms");
+        }
+        catch (Exception exLog)
+        {
+            AppHost.Errors.Report(ErrorCodes.WindowOperationFailed,
+                exLog, GetType().Name + ".LogOpenTiming");
+        }
+    }
+
+    /// <summary>Heavy central tree-walk passes, deferred past first
+    /// render/activation and sliced so no single slice can gray the
+    /// window again. Order matches the old synchronous pass; no
+    /// derived window reads these results inside its own Loaded
+    /// handler (audited 2026-12-25), and Background priority runs
+    /// before idle, so the window is fully wired moments after it
+    /// appears active. A closed window skips remaining slices.</summary>
+    private void QueueCentralPassSlices()
+    {
+        if (_centralPassQueued)
+            return;
+        _centralPassQueued = true;
+        var slices = new Action[]
+        {
+            () =>
+            {
+                ApplyFormLabelStyles();
+                ApplyCompactFields();
+                UiScaleSvc.ApplyWindow(this);
+                ApplyScheduleTint();
+            },
+            () => AttachGridSearch(this),
+            () =>
+            {
+                ApplyAutomationNames(this);
+                // Contextual search in EVERY window: designated
+                // lookup fields (customer/item/account/...) that
+                // the window did not wire itself get the central
+                // F9/Enter behaviour.
+                ContextualSearchAutoWire.AttachWindow(this);
+            },
+            () =>
+            {
+                ApplyPrimaryButtonConvention();
+                EnsureMainButtons();
+                EnsureBottomCloseBar();
+                ApplyButtonMinimum();
+                // Sizing/state last: only now do Design, the
+                // overflow More and a central Close exist in
+                // their final panels.
+                ApplyButtonSizing();
+                ApplyMainButtonStates(CollectMainButtons());
+                FocusFirstFieldIfUnfocused();
+            }
+        };
+        var index = 0;
+        void RunSlice()
+        {
+            if (!IsLoaded || index >= slices.Length)
+                return;
+            var started = System.Diagnostics.Stopwatch.GetTimestamp();
+            try
+            {
+                slices[index]();
+            }
+            catch (Exception ex)
+            {
+                AppHost.Errors.Report(
+                    ErrorCodes.WindowOperationFailed, ex,
+                    GetType().Name + ".OnBaseLoaded.Deferred");
+            }
+            LogOpenTiming($"slice{index}", started);
+            index++;
+            if (index < slices.Length)
+                Dispatcher.BeginInvoke(
+                    System.Windows.Threading.DispatcherPriority.Background,
+                    new Action(RunSlice));
+        }
+        Dispatcher.BeginInvoke(
+            System.Windows.Threading.DispatcherPriority.Background,
+            new Action(RunSlice));
     }
     /// <summary>Places the window exactly over its owner's bounds
     /// (the main window), or over the work area when ownerless.</summary>
