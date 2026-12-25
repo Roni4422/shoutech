@@ -4160,7 +4160,8 @@
     "Synced": "Sent {0} message(s).",
     "Report": "Branch report",
     "Pulled": "Pulled {0} item(s) and {1} customer(s) from the centre.",
-    "NoReceiver": "No central receiver configured (Options POS sync URL + secret)."
+    "NoReceiver": "No central receiver configured (Options POS sync URL + secret).",
+    "SecurityNote": "Branch security: VPN requires MFA/2FA and a strong unique password per branch (Windows/router VPN only, never PPTP); SMB sharing needs encryption + signing, no guest access; each branch keeps its own sync key."
   },
   "BatchSerial": {
     "Title": "Batch / Serial Capture",

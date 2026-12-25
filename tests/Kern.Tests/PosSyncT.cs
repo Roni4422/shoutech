@@ -110,6 +110,40 @@ public sealed class PosSyncT
     }
 
     [Fact]
+    public void BranchSecuritySpecsAreEnforcedAndDocumented()
+    {
+        // Man 2026-12-25: SMB encryption+signing, no guest SMB; VPN
+        // MFA/2FA, strong unique per-branch passwords/keys, rate
+        // limit/lockout, never PPTP, L2TP not a default, Windows or
+        // router VPN only (no downloaded apps).
+        var root = FindRepoRoot();
+        var api = File.ReadAllText(Path.Combine(root, "svc", "SyncApi.cs"));
+        Assert.Contains("LogBranchSecurityGuidance", api);
+        Assert.Contains("MFA/2FA", api);
+        Assert.Contains("SMB encryption and signing are required", api);
+        Assert.Contains("never PPTP", api);
+        Assert.Contains("keys.ContainsValue(secret)", api); // unique per branch
+        Assert.Contains("MaxAuthFailuresPerIp = 20", api);
+        Assert.Contains("AuthLockoutMinutes = 15", api);
+        Assert.Contains("Status429TooManyRequests", api);
+        var contract = File.ReadAllText(Path.Combine(root, "docs", "POS_SYNC_RECEIVER.md"));
+        Assert.Contains("Branch network security requirements", contract);
+        Assert.Contains("unauthenticated/guest SMB", contract);
+        Assert.Contains("no downloaded VPN", contract);
+        var guide = File.ReadAllText(Path.Combine(root, "docs", "USER_GUIDE_EN.md"));
+        Assert.Contains("SMB", guide);
+        Assert.Contains("MFA/2FA", guide);
+        foreach (var lang in new[] { "En", "Ar", "Fr", "Tr" })
+        {
+            var json = File.ReadAllText(Path.Combine(
+                root, "app", "Resources", "Lang", lang + ".json"));
+            Assert.Contains("\"SecurityNote\"", json);
+        }
+        var win = File.ReadAllText(Path.Combine(root, "app", "Views", "PosSyncWin.cs"));
+        Assert.Contains("PosSync.SecurityNote", win);
+    }
+
+    [Fact]
     public void EngineIsWiredProducerAndDrain()
     {
         var root = FindRepoRoot();

@@ -173,6 +173,38 @@ down-sync applied by `PosSyncEngine.PullMasterAsync`), and
 `GET /sync/report` (consolidated per-branch/day/event totals).
 With no URL configured nothing is queued and POS is fully local.
 
+## Branch network security requirements (Man 2026-12-25)
+
+These are setup requirements for any branch deployment, whichever
+route (VPN, public HTTPS, or both) is chosen. The receiver logs them
+as a startup warning and enforces what it can in code; the rest is
+gateway/device configuration the operator must apply and verify.
+
+- **VPN gateway:** MFA/2FA is required — a password alone never opens
+  the tunnel. Each branch gets a strong, unique password/key (never
+  shared between branches, never reused from another system). Enable
+  rate limiting and account lockout on the gateway so stolen-password
+  guessing is throttled and locked. Only Windows built-in VPN or the
+  router's built-in VPN Server may be used — no downloaded VPN
+  applications. PPTP is never used; L2TP is not a default. Prefer
+  IKEv2 with certificates or SSTP with SSL. (Windows Incoming
+  Connections lacks 2FA and defaults to old protocols, so it is not
+  sufficient on its own.)
+- **SMB file sharing:** if the main-branch Windows device shares
+  files, SMB encryption **and** SMB signing are both required, and
+  unauthenticated/guest SMB access is forbidden. Prefer not sharing
+  at all: branches talk to the sync API, never to a shared folder or
+  a remote database. Keep Windows and the router firmware updated.
+- **Sync keys:** per-branch keys (`SHOUTECH_SYNC_BRANCH_KEYS`) are
+  each at least 32 characters and unique per branch — the receiver
+  refuses to start if two branches share one secret. Revoke a branch
+  by removing its pair.
+- **Receiver guards in code:** HTTPS only, HMAC signature with a
+  5-minute freshness window, per-IP rate limit (240 requests/minute),
+  and a failed-authentication lockout (20 bad signatures from one IP
+  lock it out for 15 minutes with HTTP 429). Opening a public port
+  still warns and refuses to start until `SHOUTECH_SYNC_PUBLIC_ACK=1`.
+
 ## Required topology (branches far apart)
 - Each branch: local SQLite (small branch) or local PostgreSQL,
   selling offline at full speed; internet loss never stops a cashier.

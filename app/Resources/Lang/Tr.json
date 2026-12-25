@@ -4154,7 +4154,8 @@
     "Synced": "{0} mesaj gönderildi.",
     "Report": "Şube raporu",
     "Pulled": "Merkezden {0} ürün ve {1} müşteri çekildi.",
-    "NoReceiver": "Merkezi alıcı yapılandırılmadı (POS senkron URL + gizli anahtar)."
+    "NoReceiver": "Merkezi alıcı yapılandırılmadı (POS senkron URL + gizli anahtar).",
+    "SecurityNote": "Şube güvenliği: VPN, MFA/2FA ve şube başına güçlü benzersiz parola gerektirir (yalnızca Windows/yönlendirici VPN'i, asla PPTP); SMB paylaşımı şifreleme + imza gerektirir, misafir erişimi yok; her şubenin kendi senkronizasyon anahtarı vardır."
   },
   "BatchSerial": {
     "Title": "Parti / Seri Girişi",

@@ -4154,7 +4154,8 @@
     "Synced": "{0} message(s) envoyé(s).",
     "Report": "Rapport des succursales",
     "Pulled": "{0} article(s) et {1} client(s) récupérés du centre.",
-    "NoReceiver": "Aucun récepteur central configuré (URL de synchro POS + secret)."
+    "NoReceiver": "Aucun récepteur central configuré (URL de synchro POS + secret).",
+    "SecurityNote": "Sécurité des succursales : le VPN exige MFA/2FA et un mot de passe fort unique par succursale (VPN Windows/routeur uniquement, jamais PPTP) ; le partage SMB exige chiffrement + signature, sans accès invité ; chaque succursale garde sa propre clé de synchronisation."
   },
   "BatchSerial": {
     "Title": "Saisie lot / série",

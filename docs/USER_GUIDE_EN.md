@@ -935,6 +935,15 @@ items below; a item may belong to more than one group.
   sign-in requires unique passwords, because the password alone
   then identifies the user. The last-company option opens the
   previous company directly when enabled.
+- Branch connections follow strict security rules. A VPN gateway
+  requires MFA/2FA with a strong, unique password for each branch,
+  with rate limiting and lockout turned on; only Windows built-in
+  VPN or the router's built-in VPN Server is used, never PPTP, and
+  L2TP is not a default (prefer IKEv2 with certificates or SSTP with
+  SSL). If the main-branch Windows device shares files, SMB
+  encryption and signing are required and guest/unauthenticated SMB
+  is forbidden. Each branch also has its own unique sync key, so one
+  branch can be revoked without touching the others.
 - Activation uses the license file or dongle for the device. When
   neither is found the program offers its trial limits and a way to
   contact the vendor; an activation file is accepted only when its

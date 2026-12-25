@@ -47,8 +47,11 @@ public sealed class SyncApiService(ILogger<SyncApiService> logger) : BackgroundS
     public const int MinSecretLength = 32;
     public const int MaxBodyBytes = 1024 * 1024;
     public const int MaxRequestsPerMinutePerIp = 240;
+    public const int MaxAuthFailuresPerIp = 20;
+    public const int AuthLockoutMinutes = 15;
 
     private readonly ConcurrentDictionary<string, (DateTimeOffset Window, int Count)> _rate = new();
+    private readonly ConcurrentDictionary<string, (DateTimeOffset Window, int Count)> _authFailures = new();
 
     private static readonly Action<ILogger, string, Exception?> LogDisabled =
         LoggerMessage.Define<string>(LogLevel.Information, new EventId(1, nameof(LogDisabled)),
@@ -76,10 +79,13 @@ public sealed class SyncApiService(ILogger<SyncApiService> logger) : BackgroundS
             "Sync receiver refused to start: {Listen} opens a public port. Set SHOUTECH_SYNC_PUBLIC_ACK=1 only after accepting that exposure, or bind the private VPN/LAN address instead.");
     private static readonly Action<ILogger, Exception?> LogBadBranchKeys =
         LoggerMessage.Define(LogLevel.Error, new EventId(10, nameof(LogBadBranchKeys)),
-            "Sync receiver refused to start: SHOUTECH_SYNC_BRANCH_KEYS must be branchId=secret pairs separated by ';', each secret at least 32 characters.");
+            "Sync receiver refused to start: SHOUTECH_SYNC_BRANCH_KEYS must be branchId=secret pairs separated by ';', each secret at least 32 characters and unique per branch.");
     private static readonly Action<ILogger, Exception?> LogRouteMismatch =
         LoggerMessage.Define(LogLevel.Error, new EventId(11, nameof(LogRouteMismatch)),
             "Sync receiver refused to start: SHOUTECH_SYNC_ROUTE must be vpn, public or both, and a vpn route must not bind a public address.");
+    private static readonly Action<ILogger, Exception?> LogBranchSecurityGuidance =
+        LoggerMessage.Define(LogLevel.Warning, new EventId(12, nameof(LogBranchSecurityGuidance)),
+            "Branch security: VPN gateways require MFA/2FA with a strong unique password per branch (Windows built-in or router VPN only, no downloaded apps; never PPTP, L2TP is not a default; prefer IKEv2 with certificates or SSTP with SSL). If the main-branch Windows device shares files, SMB encryption and signing are required and unauthenticated/guest SMB is forbidden. Keep per-branch sync keys unique, firewall rules tight, and rate-limit/lockout enabled on the gateway.");
     private static readonly Action<ILogger, Exception?> LogEnsureTablesFailed =
         LoggerMessage.Define(LogLevel.Error, new EventId(7, nameof(LogEnsureTablesFailed)),
             "Sync receiver could not ensure its tables.");
@@ -129,6 +135,7 @@ public sealed class SyncApiService(ILogger<SyncApiService> logger) : BackgroundS
             }
             uris.Add(parsed);
         }
+        LogBranchSecurityGuidance(logger, null);
         var publicListens = listens.Where((_, i) => IsPublicBind(uris[i])).ToList();
         if (route == "vpn" && publicListens.Count > 0)
         {
@@ -212,7 +219,10 @@ public sealed class SyncApiService(ILogger<SyncApiService> logger) : BackgroundS
             if (split <= 0) return null;
             var branch = pair[..split].Trim();
             var secret = pair[(split + 1)..].Trim();
+            // Each branch gets its own strong key: a secret shared by
+            // two branches defeats per-branch revocation, so refuse it.
             if (branch.Length == 0 || secret.Length < MinSecretLength
+                || keys.ContainsValue(secret)
                 || !keys.TryAdd(branch, secret))
                 return null;
         }
@@ -266,6 +276,38 @@ public sealed class SyncApiService(ILogger<SyncApiService> logger) : BackgroundS
         return entry.Count <= MaxRequestsPerMinutePerIp;
     }
 
+    /// <summary>Authenticate one request: per-IP failed-auth lockout
+    /// (credential-stuffing guard), then the branch key's HMAC.
+    /// Sets 429 while locked out, 401 on a bad signature.</summary>
+    private bool Authorize(
+        HttpContext context, string? secret,
+        IReadOnlyDictionary<string, string> branchKeys, string key, string signedBody)
+    {
+        var ip = context.Connection.RemoteIpAddress?.ToString() ?? "unknown";
+        var now = DateTimeOffset.UtcNow;
+        if (_authFailures.TryGetValue(ip, out var failures)
+            && now - failures.Window < TimeSpan.FromMinutes(AuthLockoutMinutes)
+            && failures.Count >= MaxAuthFailuresPerIp)
+        {
+            context.Response.StatusCode = StatusCodes.Status429TooManyRequests;
+            return false;
+        }
+        if (ResolveSecret(context, secret, branchKeys) is string branchSecret
+            && VerifySignature(branchSecret,
+                context.Request.Headers["X-ShouTech-Timestamp"].ToString(), key, signedBody,
+                context.Request.Headers["X-ShouTech-Signature"].ToString()))
+        {
+            _authFailures.TryRemove(ip, out _);
+            return true;
+        }
+        _authFailures.AddOrUpdate(ip,
+            _ => (now, 1),
+            (_, old) => now - old.Window >= TimeSpan.FromMinutes(AuthLockoutMinutes)
+                ? (now, 1) : (old.Window, old.Count + 1));
+        context.Response.StatusCode = StatusCodes.Status401Unauthorized;
+        return false;
+    }
+
     /// <summary>Verify X-ShouTech-Signature over timestamp.key.body with
     /// a 5-minute freshness window, in constant time.</summary>
     public static bool VerifySignature(
@@ -284,7 +326,7 @@ public sealed class SyncApiService(ILogger<SyncApiService> logger) : BackgroundS
             Encoding.UTF8.GetBytes(expected), Encoding.UTF8.GetBytes(signatureHeader.Trim()));
     }
 
-    private static async Task ReceivePosAsync(
+    private async Task ReceivePosAsync(
         HttpContext context, string? secret, IReadOnlyDictionary<string, string> branchKeys,
         string connectionString, bool postgres)
     {
@@ -306,14 +348,8 @@ public sealed class SyncApiService(ILogger<SyncApiService> logger) : BackgroundS
             context.Response.StatusCode = StatusCodes.Status413PayloadTooLarge;
             return;
         }
-        if (ResolveSecret(context, secret, branchKeys) is not string branchSecret
-            || !VerifySignature(branchSecret,
-                context.Request.Headers["X-ShouTech-Timestamp"].ToString(), key, body,
-                context.Request.Headers["X-ShouTech-Signature"].ToString()))
-        {
-            context.Response.StatusCode = StatusCodes.Status401Unauthorized;
+        if (!Authorize(context, secret, branchKeys, key, body))
             return;
-        }
         JsonDocument document;
         try { document = JsonDocument.Parse(body); }
         catch (JsonException)
@@ -387,19 +423,13 @@ public sealed class SyncApiService(ILogger<SyncApiService> logger) : BackgroundS
         }
     }
 
-    private static async Task MasterAsync(
+    private async Task MasterAsync(
         HttpContext context, string? secret, IReadOnlyDictionary<string, string> branchKeys,
         string connectionString, bool postgres)
     {
         var query = context.Request.QueryString.Value?.TrimStart('?') ?? string.Empty;
-        if (ResolveSecret(context, secret, branchKeys) is not string branchSecret
-            || !VerifySignature(branchSecret,
-                context.Request.Headers["X-ShouTech-Timestamp"].ToString(), "master", query,
-                context.Request.Headers["X-ShouTech-Signature"].ToString()))
-        {
-            context.Response.StatusCode = StatusCodes.Status401Unauthorized;
+        if (!Authorize(context, secret, branchKeys, "master", query))
             return;
-        }
         var company = context.Request.Query["company"].ToString();
         var since = context.Request.Query["since"].ToString();
         await using var connection = Open(connectionString, postgres);
@@ -438,19 +468,13 @@ public sealed class SyncApiService(ILogger<SyncApiService> logger) : BackgroundS
         }, context.RequestAborted);
     }
 
-    private static async Task ReportAsync(
+    private async Task ReportAsync(
         HttpContext context, string? secret, IReadOnlyDictionary<string, string> branchKeys,
         string connectionString, bool postgres)
     {
         var query = context.Request.QueryString.Value?.TrimStart('?') ?? string.Empty;
-        if (ResolveSecret(context, secret, branchKeys) is not string branchSecret
-            || !VerifySignature(branchSecret,
-                context.Request.Headers["X-ShouTech-Timestamp"].ToString(), "report", query,
-                context.Request.Headers["X-ShouTech-Signature"].ToString()))
-        {
-            context.Response.StatusCode = StatusCodes.Status401Unauthorized;
+        if (!Authorize(context, secret, branchKeys, "report", query))
             return;
-        }
         var company = context.Request.Query["company"].ToString();
         await using var connection = Open(connectionString, postgres);
         await connection.OpenAsync(context.RequestAborted);
