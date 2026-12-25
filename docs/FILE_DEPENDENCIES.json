@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "6d9c9130065b6ee84ac88b6e74a57af6be77bd07",
+  "generated_from_commit": "0a90dbdce815f0518d48eb111fc97eb8b228d944",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -835,10 +835,10 @@
     },
     {
       "path": "app/SvcApp/Company.cs",
-      "bytes": 172776,
-      "lines": 3478,
-      "sha256": "17e7303905e56860b774555018a9d9be3211ce241882ce8faed1262e124761b7",
-      "git_blob": "e2d2d82ff984bbab9a1fa3b205025eef2db70dad",
+      "bytes": 175903,
+      "lines": 3515,
+      "sha256": "837c0fea3e52784b69a5c7c664d864829a8db36ca5ba5f4154ac069142408248",
+      "git_blob": "39a3277a2d5ee59427c8a662154d7d5b585cbe25",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Catalog error code (AUTH-2xxx) when creation is refused."
@@ -865,10 +865,10 @@
     },
     {
       "path": "app/SvcApp/Data.cs",
-      "bytes": 76726,
-      "lines": 1780,
-      "sha256": "cb4e355461b1638b5842e01a3590d9cfebe9a366cf07895eab4b59ee898801ec",
-      "git_blob": "66f91c0bf63f85930bc5d3b449763400f96f8887",
+      "bytes": 77499,
+      "lines": 1797,
+      "sha256": "9349f50f486b502c4723e6e841ce406d84b4be46e597f40d87a39452ff96eacc",
+      "git_blob": "d74288acd35ba235c5286ec588c8b4d6ec8d267e",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Dashboard data service. Every figure is queried live from the active company database (the connection string resolved by already targets the selected company). Semantics: customers = customer rows in the canonical `parties` master (migratio"
@@ -1235,10 +1235,10 @@
     },
     {
       "path": "app/SvcApp/Permissions.cs",
-      "bytes": 161912,
+      "bytes": 161945,
       "lines": 3092,
-      "sha256": "f4b61fc13e97ddc8d9dca2ea6e5620389d22f912f451460746569d48b9bd6229",
-      "git_blob": "86268aa8449072a4e156d6131f1a4c12747e3ccd",
+      "sha256": "08c238dfa18ceaf5b68338aa59cb78fddf6690fdf725a1e3b06bfc7d873c7b8c",
+      "git_blob": "bdbe9945228b046e2e693d8b6fa1b88b3f4d816d",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Permission keys used across the system. Keep values stable after release."
@@ -1335,10 +1335,10 @@
     },
     {
       "path": "app/SvcApp/RcyBnS.cs",
-      "bytes": 74627,
-      "lines": 1511,
-      "sha256": "0c9f41fd31a57e5d63e9f0e5944510f191208884f3f297367444054fb5a4d580",
-      "git_blob": "7f55c2de0d05749cdce9860a5966c89e2686ffd1",
+      "bytes": 75481,
+      "lines": 1534,
+      "sha256": "fb5e2ad5ff3041b5c065d039f80c23876f825fd7762118980abe0ac79c6733d3",
+      "git_blob": "6623bb71a1d9a9dde3ad3da0e24b5f65d64190e1",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Soft-deleted master-data row exposed by the company recycle bin. Table and column names are always resolved from a static whitelist — never from user input."
@@ -2085,20 +2085,20 @@
     },
     {
       "path": "app/Views/ComWin.xaml",
-      "bytes": 43245,
-      "lines": 755,
-      "sha256": "846fa38e1f50e9786c2312e6dcb57bb396f02b5d5cb6d5139daddfcc9ca389a5",
-      "git_blob": "7ba7e9b78468bd91676e7a7128a5f80e88a65e81",
+      "bytes": 43580,
+      "lines": 761,
+      "sha256": "229d490eac435fc89a0e393192c2962c180c93b0fdeb8767d8ab4af9ff3d0ec8",
+      "git_blob": "d28ca6377cc4fd5488dd113990681d698fce1ed1",
       "role": "WPF UI or resource markup",
       "area": "WPF windows, pages and module views",
       "description": "WPF markup for ShouTech.App.Views.ComWin"
     },
     {
       "path": "app/Views/ComWin.xaml.cs",
-      "bytes": 63459,
-      "lines": 1408,
-      "sha256": "77d114b0a392c32cf832656f4f4fcd7ba618a7f24cbbd0d534390011dc2a97e9",
-      "git_blob": "64755967501f56acb40740663115ae4b7745790a",
+      "bytes": 64245,
+      "lines": 1423,
+      "sha256": "55038010351162b4f8de2a3b0f6a9f79a428a8bf421eadae1b9c144dc27da7f4",
+      "git_blob": "1743d826160eaba7d7230a6542c518c69a133e76",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "The mode this window was opened in (Step 11 router identity: Startup company picker vs Management — the two are different surfaces and must never reactivate each other)."
@@ -5295,10 +5295,10 @@
     },
     {
       "path": "docs/FILE_DEPENDENCIES.json",
-      "bytes": 891542,
+      "bytes": 891543,
       "lines": 20521,
-      "sha256": "51670827a232dd5e3c1cce34067ac2abd37c672412c5163cd59cd06293c50aed",
-      "git_blob": "b757a184df883add37565802157006017c6ccd5f",
+      "sha256": "192fe52b4b3884257872ca33d9a6050104fe2aa735aa4bced21a21d3b04bdbed",
+      "git_blob": "434d7ba786588469868dbfe3175e3cbf63890cde",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -5307,18 +5307,18 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2664,
       "lines": 59,
-      "sha256": "046b69a878200c04fe5e7456883dc50b55990ef6a6a3017c682627bddbbd0559",
-      "git_blob": "f8570ccddb3fedc2f7fcecb7e95a818dfb0d9464",
+      "sha256": "97067adcae2bdf9e9c2482bf77e6c6af7ea95107e8dc5cbf4bf8f5409fdc32a2",
+      "git_blob": "c339379f7af2cb9d6a47f844931e2c9d1af747ac",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
     },
     {
       "path": "docs/FILE_INDEX.md",
-      "bytes": 308225,
+      "bytes": 308226,
       "lines": 1177,
-      "sha256": "5157fbc5a0a256d89aeb36a616ccaeaf9c54f50a582556033500b06adb71fd05",
-      "git_blob": "0e71d5a7fd73afd9a4823f85b766d3f242f2fe90",
+      "sha256": "405b7bba52d00df41798c603ef32b2c8b13814e5ea797fd550eec110b782964e",
+      "git_blob": "1e7debdbf818124e846ca9a408ff0a338ac1d90a",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
@@ -5327,8 +5327,8 @@
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "bytes": 469184,
       "lines": 15161,
-      "sha256": "1540ecb3f55dfb4da6f575b24b43801b148c67906fda1706dccba115fd931497",
-      "git_blob": "2d915be6dac72e561d92d0a359017022edb9d478",
+      "sha256": "63f47f46262cbddba973a30320068e4332d97250c57bd249111547ef5b0bf78d",
+      "git_blob": "ba49dd73fb86a33ee56b4ecd82950dc2535b3af4",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -8885,10 +8885,10 @@
     },
     {
       "path": "tests/Kern.Tests/LogPerfT.cs",
-      "bytes": 10740,
-      "lines": 221,
-      "sha256": "0a5a67fb659afec43b45d0a0ea81d2e84720f2e2012a214ed406ecb9e778b9db",
-      "git_blob": "1a74e6a842c18a90c705b60ca6107d4a97fd7fd1",
+      "bytes": 12074,
+      "lines": 250,
+      "sha256": "bb5fd08af2efc4899c1e212e13923979635c517e640e15fadfc8da43647ad2e1",
+      "git_blob": "6d52bf39c75e7a9964fc12adf03c3ffbe2b6e0c5",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Login-slowness regression (2026-12-10): permission re-seeding and recycle-bin badge refresh must be read-only when the database is already current, and must self-heal when it is not."
@@ -14613,6 +14613,11 @@
     "tests/Kern.Tests/LicT.cs": [
       "docs/LICENSING_BUILD.md"
     ],
+    "tests/Kern.Tests/LogPerfT.cs": [
+      "app/SvcApp/Company.cs",
+      "app/SvcApp/Permissions.cs",
+      "app/Views/ComWin.xaml.cs"
+    ],
     "tests/Kern.Tests/MfgBdT.cs": [
       "docs/BUILD_MANUFACTURING.md"
     ],
@@ -15165,7 +15170,8 @@
     "app/SvcApp/Company.cs": [
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md",
-      "docs/FILE_SEMANTIC_DEPENDENCIES.json"
+      "docs/FILE_SEMANTIC_DEPENDENCIES.json",
+      "tests/Kern.Tests/LogPerfT.cs"
     ],
     "app/SvcApp/CshDrS.cs": [
       "docs/FILE_DEPENDENCIES.json",
@@ -15381,7 +15387,8 @@
       "docs/FILE_IMPACT_REPORT.md",
       "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json",
-      "tests/Kern.Tests/AudChainT.cs"
+      "tests/Kern.Tests/AudChainT.cs",
+      "tests/Kern.Tests/LogPerfT.cs"
     ],
     "app/SvcApp/PosDraft.cs": [
       "docs/FILE_DEPENDENCIES.json",
@@ -15886,7 +15893,8 @@
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json",
-      "docs/new_look_coverage.tsv"
+      "docs/new_look_coverage.tsv",
+      "tests/Kern.Tests/LogPerfT.cs"
     ],
     "app/Views/CommWin.cs": [
       "docs/FILE_DEPENDENCIES.json",

@@ -1,12 +1,12 @@
 {
   "schema_version": 3,
-  "generated_from_commit": "6d9c9130065b6ee84ac88b6e74a57af6be77bd07",
+  "generated_from_commit": "0a90dbdce815f0518d48eb111fc97eb8b228d944",
   "analyzer": "Roslyn C# semantic symbol binding, WPF XAML class/resource/source references, and local C/C\u002B\u002B include resolution",
   "scope": {
     "csharp_files": 593,
     "xaml_files": 30,
     "native_files": 25,
-    "resolved_symbol_nodes": 753597,
+    "resolved_symbol_nodes": 753811,
     "csharp_files_included": "All tracked C# source files across the repository, including app/, src/, tests/, tools/, svc/, dev/ and root entry points. Historical archive snapshots and generated build output are excluded.",
     "limitation": "Best-effort cross-project Roslyn binding plus local C/C\u002B\u002B include resolution. Unresolved external/package/WPF symbols, project-specific build constants, conditional includes and compiler include paths may prevent some bindings. Reflection, runtime DI registration, generated code, dynamic resource keys and runtime-composed paths may be absent."
   },
@@ -1815,6 +1815,7 @@
       "app/SvcApp/Data.cs",
       "app/SvcApp/DlgSvc.cs",
       "app/SvcApp/ErrorCatalog.cs",
+      "app/SvcApp/IServices.cs",
       "app/SvcApp/LicenseGate.cs",
       "app/SvcApp/Localization.cs",
       "app/SvcApp/Permissions.cs",
@@ -7834,6 +7835,7 @@
       "app/Views/ChgPwW.cs",
       "app/Views/ChqListWin.cs",
       "app/Views/ChqWin.cs",
+      "app/Views/ComWin.xaml.cs",
       "app/Views/CshWin.cs",
       "app/Views/DatWin.xaml.cs",
       "app/Views/JrnWin.cs",
