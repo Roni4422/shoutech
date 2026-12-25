@@ -1132,7 +1132,18 @@
       "Barcode": "الباركود",
       "MaxQty": "الحد الأقصى للمخزون",
       "ReorderQty": "كمية إعادة الطلب",
-      "ShelfBin": "الرف / الخانة"
+      "ShelfBin": "الرف / الخانة",
+      "AbcClass": "تصنيف ABC",
+      "Available": "المتاح",
+      "BaseCredit": "الدائن بالأساسية",
+      "Brand": "العلامة",
+      "DaysCover": "أيام التغطية",
+      "Equivalent": "المعادل",
+      "SalePrice": "سعر البيع",
+      "SaleValue": "قيمة البيع",
+      "SoldValue": "قيمة المباع",
+      "StockValue": "قيمة المخزون",
+      "UnitsCount": "الوحدات"
     },
     "Top": "الأوائل",
     "QtyFrom": "الكمية من",
@@ -1177,7 +1188,15 @@
       "CostCenter": "مركز الكلفة",
       "Currency": "العملة",
       "Item": "المادة",
-      "ItemGroup": "مجموعة المواد"
+      "ItemGroup": "مجموعة المواد",
+      "Ranking": "الترتيب",
+      "Top": "الأوائل",
+      "QtyFrom": "الكمية من",
+      "QtyTo": "الكمية إلى",
+      "PriceBasis": "أساس السعر",
+      "PriceFrom": "السعر من",
+      "PriceTo": "السعر إلى",
+      "PageSize": "عدد الصفوف"
     },
     "CustomerAging": "أعمار ديون العملاء",
     "SupplierAging": "أعمار ديون الموردين",
@@ -1301,7 +1320,17 @@
     "ShowTotals": "إظهار المجاميع",
     "PreviewAfter": "معاينة الطباعة بعد التنفيذ",
     "Run": "تنفيذ",
-    "NoSourceDocument": "لا يوجد مستند مصدر واحد لفتحه لهذا السطر."
+    "NoSourceDocument": "لا يوجد مستند مصدر واحد لفتحه لهذا السطر.",
+    "AccountBalance": "رصيد الحساب",
+    "BalanceSheet": "الميزانية",
+    "IncomeStatement": "قائمة الدخل",
+    "OpeningBalance": "رصيد افتتاحي",
+    "RankingChoice": {
+      "MostSoldQty": "الأكثر مبيعاً (كمية)",
+      "MostSoldValue": "الأكثر مبيعاً (قيمة)",
+      "LeastSold": "الأقل مبيعاً",
+      "Stagnant": "راكد"
+    }
   },
   "Tools": {
     "Title": "أدوات",

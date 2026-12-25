@@ -1979,10 +1979,10 @@ public sealed class StkBalWin : RptBase
                 Choices = new[]
                 {
                     new KeyValuePair<string, string>("", "Reports.Filter.All"),
-                    new KeyValuePair<string, string>("MOST_QTY", "Reports.Ranking.MostSoldQty"),
-                    new KeyValuePair<string, string>("MOST_VALUE", "Reports.Ranking.MostSoldValue"),
-                    new KeyValuePair<string, string>("LEAST_QTY", "Reports.Ranking.LeastSold"),
-                    new KeyValuePair<string, string>("STAGNANT", "Reports.Ranking.Stagnant")
+                    new KeyValuePair<string, string>("MOST_QTY", "Reports.RankingChoice.MostSoldQty"),
+                    new KeyValuePair<string, string>("MOST_VALUE", "Reports.RankingChoice.MostSoldValue"),
+                    new KeyValuePair<string, string>("LEAST_QTY", "Reports.RankingChoice.LeastSold"),
+                    new KeyValuePair<string, string>("STAGNANT", "Reports.RankingChoice.Stagnant")
                 }
             },
             new() { Key = "Top", LabelTextKey = "Reports.Filter.Top", Kind = RptFltKind.Number },

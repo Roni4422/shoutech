@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
+using System.Text.Json;
 using System.Text.RegularExpressions;
 using ShouTech.App.Views;
 using Xunit;
@@ -113,6 +115,56 @@ public sealed class FamT
         Assert.Contains("Reports.ShowTotals", rpt);
         Assert.Contains("Reports.PreviewAfter", rpt);
         Assert.Contains("_options.Tag = \"Reports.Options\"", rpt);
+    }
+
+    [Fact]
+    public void ReportOptionsDialog_PairsRanges_LocalizedKeys_WorkingCombos()
+    {
+        // Man 2026-12-25 (warehouse inventory options): fields
+        // clipped, from-date and to-date in different sections,
+        // most combos dead, raw Reports.Filter.* keys visible.
+        var root = FindRepoRoot();
+        var rpt = File.ReadAllText(Path.Combine(root, "app", "Views", "RptBase.cs"));
+        // From/to pairs stay on one row; dialog sized to the grid.
+        Assert.Contains("IsRangeStart(filters[i], filters[i + 1])", rpt);
+        Assert.Contains("Math.Min(980", rpt);
+        Assert.DoesNotContain("Width = 760", rpt);
+        // Editable combo text must not cover the drop-down toggle.
+        var theme = File.ReadAllText(Path.Combine(root, "app", "Themes", "VisuId.xaml"));
+        var editable = theme.IndexOf("PART_EditableTextBox", StringComparison.Ordinal);
+        Assert.True(editable >= 0);
+        Assert.Contains("Margin=\"2,0,26,0\"",
+            theme.Substring(editable, 300));
+        // Every Reports.*/Inventory.* key referenced by a view
+        // exists in all four catalogs — no raw keys on screen.
+        var referenced = new HashSet<string>();
+        foreach (var file in Directory.GetFiles(
+                     Path.Combine(root, "app", "Views"), "*.cs"))
+            foreach (Match m in Regex.Matches(File.ReadAllText(file),
+                         "\"((?:Reports|Inventory)\\.[A-Za-z0-9_.]+)\""))
+                referenced.Add(m.Groups[1].Value);
+        Assert.NotEmpty(referenced);
+        foreach (var lang in new[] { "En", "Ar", "Fr", "Tr" })
+        {
+            using var doc = JsonDocument.Parse(File.ReadAllText(
+                Path.Combine(root, "app", "Resources", "Lang", lang + ".json")));
+            var flat = new HashSet<string>();
+            void Walk(JsonElement el, string prefix)
+            {
+                if (el.ValueKind != JsonValueKind.Object)
+                {
+                    flat.Add(prefix);
+                    return;
+                }
+                foreach (var prop in el.EnumerateObject())
+                    Walk(prop.Value,
+                        prefix.Length == 0 ? prop.Name : prefix + "." + prop.Name);
+            }
+            Walk(doc.RootElement, "");
+            var missing = referenced.Where(k => !flat.Contains(k)).ToList();
+            Assert.True(missing.Count == 0,
+                lang + " missing report keys: " + string.Join(", ", missing));
+        }
     }
 
     [Fact]

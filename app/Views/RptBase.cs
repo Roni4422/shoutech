@@ -716,10 +716,15 @@ public abstract class RptBase : BaseWin
             var (row, pair) = NextFree();
             AddFilterField(bar, row, pair, flt);
             placed.Add(flt);
-            if (flt.Kind == RptFltKind.DateFrom)
+            if (flt.Kind == RptFltKind.DateFrom ||
+                flt.Key.EndsWith("From", StringComparison.Ordinal))
             {
                 var to = filters.FirstOrDefault(f =>
-                    f.Kind == RptFltKind.DateTo && !placed.Contains(f));
+                    !placed.Contains(f) &&
+                    ((flt.Kind == RptFltKind.DateFrom &&
+                      f.Kind == RptFltKind.DateTo) ||
+                     string.Equals(f.Key,
+                         flt.Key[..^4] + "To", StringComparison.Ordinal)));
                 if (to is not null && occupied.Add((row + 1, pair)))
                 {
                     AddFilterField(bar, row + 1, pair, to);
@@ -774,7 +779,7 @@ public abstract class RptBase : BaseWin
                     FontSize = ShouTech.App.Services.VisuId.ResolveFontSize(10)
                 },
                 RptFltKind.Unit => BuildCombo(LoadUnitChoices()),
-                RptFltKind.Item => new TextBox { MinWidth = ShouTech.App.Services.VisuId.FieldWidthMedium, ToolTip = T("Inventory.ItemFilterHint") },
+                RptFltKind.Item => new TextBox { MinWidth = ShouTech.App.Services.VisuId.FieldWidthShort, ToolTip = T("Inventory.ItemFilterHint") },
                 RptFltKind.Number => new TextBox
                 {
                     MinWidth = ShouTech.App.Services.VisuId.FieldWidthShort,
@@ -848,7 +853,7 @@ public abstract class RptBase : BaseWin
         // typing jumps to / narrows by the typed text, no side button.
         var combo = new ComboBox
         {
-            MinWidth = ShouTech.App.Services.VisuId.FieldWidthMedium,
+            MinWidth = ShouTech.App.Services.VisuId.FieldWidthShort,
             IsEditable = true,
             IsTextSearchEnabled = true,
             StaysOpenOnEdit = true
@@ -1031,12 +1036,23 @@ public abstract class RptBase : BaseWin
             {
                 Title = T("Reports.Options") + " - " + Title,
                 Owner = this,
-                Width = 760,
+                // The dialog hosts the report's 3-pair filter grid,
+                // built for the 1040-wide report window: at 760 the
+                // labels and fields were squeezed/clipped (Man
+                // 2026-12-25). Size to the grid, capped to screen.
+                Width = Math.Min(980,
+                    Math.Max(680, SystemParameters.WorkArea.Width - 32)),
+                MinWidth = 680,
                 SizeToContent = SizeToContent.Height,
                 MaxHeight = 720,
                 WindowStartupLocation = WindowStartupLocation.CenterOwner,
                 FlowDirection = FlowDirection,
-                Content = new ScrollViewer { Content = body }
+                Content = new ScrollViewer
+                {
+                    Content = body,
+                    HorizontalScrollBarVisibility =
+                        ScrollBarVisibility.Disabled
+                }
             };
             ok.Click += (_, _) => dialog.DialogResult = true;
             var accepted = dialog.ShowDialog() == true;

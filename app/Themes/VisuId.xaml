@@ -1859,9 +1859,15 @@
                                       BorderBrush="{TemplateBinding BorderBrush}"
                                       BorderThickness="{TemplateBinding BorderThickness}"
                                       IsChecked="{Binding IsDropDownOpen, Mode=TwoWay, RelativeSource={RelativeSource TemplatedParent}}"/>
+                        <!-- Reserve the trailing chevron strip: the
+                             editable text box must not cover the
+                             toggle, or clicking the arrow only puts
+                             the caret in the text and the drop-down
+                             never opens (Man 2026-12-25: most
+                             report-option combos do not work). -->
                         <ContentPresenter x:Name="ContentSite"
                                           Grid.Column="0"
-                                          Margin="{TemplateBinding Padding}"
+                                          Margin="2,0,26,0"
                                           HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
                                           VerticalAlignment="Center"
                                           Content="{TemplateBinding SelectionBoxItem}"
@@ -1871,7 +1877,7 @@
                         <TextBox x:Name="PART_EditableTextBox"
                                  Grid.Column="0"
                                  Style="{StaticResource Win11EditableTextBoxStyle}"
-                                 Margin="{TemplateBinding Padding}"
+                                 Margin="2,0,26,0"
                                  HorizontalAlignment="Stretch"
                                  VerticalAlignment="Center"
                                  IsReadOnly="{TemplateBinding IsReadOnly}"

@@ -1131,7 +1131,18 @@
       "Barcode": "Code-barres",
       "MaxQty": "Stock maximum",
       "ReorderQty": "Quantité de réapprovisionnement",
-      "ShelfBin": "Étagère / casier"
+      "ShelfBin": "Étagère / casier",
+      "AbcClass": "Classe ABC",
+      "Available": "Disponible",
+      "BaseCredit": "Crédit de base",
+      "Brand": "Marque",
+      "DaysCover": "Jours de couverture",
+      "Equivalent": "Équivalent",
+      "SalePrice": "Prix de vente",
+      "SaleValue": "Valeur de vente",
+      "SoldValue": "Valeur vendue",
+      "StockValue": "Valeur du stock",
+      "UnitsCount": "Unités"
     },
     "Top": "Premiers",
     "QtyFrom": "Quantité de",
@@ -1176,7 +1187,15 @@
       "CostCenter": "Centre de coûts",
       "Currency": "Devise",
       "Item": "Article",
-      "ItemGroup": "Groupe d'articles"
+      "ItemGroup": "Groupe d'articles",
+      "Ranking": "Classement",
+      "Top": "Premiers",
+      "QtyFrom": "Quantité de",
+      "QtyTo": "Quantité à",
+      "PriceBasis": "Base de prix",
+      "PriceFrom": "Prix de",
+      "PriceTo": "Prix à",
+      "PageSize": "Lignes"
     },
     "CustomerAging": "Balance âgée clients",
     "SupplierAging": "Balance âgée fournisseurs",
@@ -1300,7 +1319,17 @@
     "ShowTotals": "Afficher les totaux",
     "PreviewAfter": "Aperçu avant impression après exécution",
     "Run": "Exécuter",
-    "NoSourceDocument": "Cette ligne n'a pas de document source unique à ouvrir."
+    "NoSourceDocument": "Cette ligne n'a pas de document source unique à ouvrir.",
+    "AccountBalance": "Solde du compte",
+    "BalanceSheet": "Bilan",
+    "IncomeStatement": "Compte de résultat",
+    "OpeningBalance": "Solde d’ouverture",
+    "RankingChoice": {
+      "MostSoldQty": "Plus vendus (qté)",
+      "MostSoldValue": "Plus vendus (valeur)",
+      "LeastSold": "Moins vendus",
+      "Stagnant": "Stagnant"
+    }
   },
   "Tools": {
     "Title": "Outils",

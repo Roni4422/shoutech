@@ -1131,7 +1131,18 @@
       "Barcode": "Barkod",
       "MaxQty": "Azami stok",
       "ReorderQty": "Yeniden sipariş miktarı",
-      "ShelfBin": "Raf / göz"
+      "ShelfBin": "Raf / göz",
+      "AbcClass": "ABC sınıfı",
+      "Available": "Kullanılabilir",
+      "BaseCredit": "Baz alacak",
+      "Brand": "Marka",
+      "DaysCover": "Kapsama günü",
+      "Equivalent": "Eşdeğer",
+      "SalePrice": "Satış fiyatı",
+      "SaleValue": "Satış değeri",
+      "SoldValue": "Satılan değer",
+      "StockValue": "Stok değeri",
+      "UnitsCount": "Birimler"
     },
     "Top": "İlk",
     "QtyFrom": "Miktardan",
@@ -1176,7 +1187,15 @@
       "CostCenter": "Maliyet Merkezi",
       "Currency": "Para Birimi",
       "Item": "Ürün",
-      "ItemGroup": "Ürün Grubu"
+      "ItemGroup": "Ürün Grubu",
+      "Ranking": "Sıralama",
+      "Top": "İlk",
+      "QtyFrom": "Miktar (en az)",
+      "QtyTo": "Miktar (en çok)",
+      "PriceBasis": "Fiyat esası",
+      "PriceFrom": "Fiyat (en az)",
+      "PriceTo": "Fiyat (en çok)",
+      "PageSize": "Satır sayısı"
     },
     "CustomerAging": "Müşteri yaşlandırma",
     "SupplierAging": "Tedarikçi yaşlandırma",
@@ -1300,7 +1319,17 @@
     "ShowTotals": "Toplamları göster",
     "PreviewAfter": "Çalıştırdıktan sonra baskı önizleme",
     "Run": "Çalıştır",
-    "NoSourceDocument": "Bu satırın açılacak tek bir kaynak belgesi yok."
+    "NoSourceDocument": "Bu satırın açılacak tek bir kaynak belgesi yok.",
+    "AccountBalance": "Hesap bakiyesi",
+    "BalanceSheet": "Bilanço",
+    "IncomeStatement": "Gelir tablosu",
+    "OpeningBalance": "Açılış bakiyesi",
+    "RankingChoice": {
+      "MostSoldQty": "En çok satan (miktar)",
+      "MostSoldValue": "En çok satan (değer)",
+      "LeastSold": "En az satan",
+      "Stagnant": "Durgun"
+    }
   },
   "Tools": {
     "Title": "Araçlar",

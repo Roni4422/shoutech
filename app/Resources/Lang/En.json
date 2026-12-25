@@ -1790,7 +1790,18 @@
       "Barcode": "Barcode",
       "MaxQty": "Maximum stock",
       "ReorderQty": "Reorder quantity",
-      "ShelfBin": "Shelf / bin"
+      "ShelfBin": "Shelf / bin",
+      "AbcClass": "ABC Class",
+      "Available": "Available",
+      "BaseCredit": "Base Credit",
+      "Brand": "Brand",
+      "DaysCover": "Days Cover",
+      "Equivalent": "Equivalent",
+      "SalePrice": "Sale Price",
+      "SaleValue": "Sale Value",
+      "SoldValue": "Sold Value",
+      "StockValue": "Stock Value",
+      "UnitsCount": "Units"
     },
     "Top": "Top",
     "QtyFrom": "Qty From",
@@ -1835,7 +1846,15 @@
       "CostCenter": "Cost Center",
       "Currency": "Currency",
       "Item": "Item",
-      "ItemGroup": "Items group"
+      "ItemGroup": "Items group",
+      "Ranking": "Ranking",
+      "Top": "Top",
+      "QtyFrom": "Qty From",
+      "QtyTo": "Qty To",
+      "PriceBasis": "Price Basis",
+      "PriceFrom": "Price From",
+      "PriceTo": "Price To",
+      "PageSize": "Rows"
     },
     "CustomerAging": "Customer aging",
     "SupplierAging": "Supplier aging",
@@ -1959,7 +1978,17 @@
     "ShowTotals": "Show totals",
     "PreviewAfter": "Print preview after running",
     "Run": "Run",
-    "NoSourceDocument": "This row has no single source document to open."
+    "NoSourceDocument": "This row has no single source document to open.",
+    "AccountBalance": "Account Balance",
+    "BalanceSheet": "Balance Sheet",
+    "IncomeStatement": "Income Statement",
+    "OpeningBalance": "Opening Balance",
+    "RankingChoice": {
+      "MostSoldQty": "Most Sold (Qty)",
+      "MostSoldValue": "Most Sold (Value)",
+      "LeastSold": "Least Sold",
+      "Stagnant": "Stagnant"
+    }
   },
   "RestoreCompany": {
     "Close": "Close",
