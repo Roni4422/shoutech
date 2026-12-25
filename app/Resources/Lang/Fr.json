@@ -2997,6 +2997,7 @@
     "CustomerAccount": "Compte client",
     "SupplierAccount": "Compte fournisseur",
     "GoodsAccount": "Compte marchandises",
+    "OpeningAccount": "Compte de stock d'ouverture",
     "LinesTotal": "Total lignes",
     "InvoiceValue": "Montant facture",
     "Paid": "Total payé",

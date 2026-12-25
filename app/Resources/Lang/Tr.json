@@ -2997,6 +2997,7 @@
     "CustomerAccount": "Müşteri hesabı",
     "SupplierAccount": "Tedarikçi hesabı",
     "GoodsAccount": "Mal hesabı",
+    "OpeningAccount": "Açılış stok hesabı",
     "LinesTotal": "Satır toplamı",
     "InvoiceValue": "Fatura tutarı",
     "Paid": "Ödenen toplam",

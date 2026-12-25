@@ -3127,6 +3127,7 @@
     "CustomerAccount": "حساب العميل",
     "SupplierAccount": "حساب المورد",
     "GoodsAccount": "حساب البضاعة",
+    "OpeningAccount": "حساب بضاعة أول المدة",
     "LinesTotal": "مجموع الأقلام",
     "InvoiceValue": "قيمة الفاتورة",
     "Paid": "إجمالي المدفوع",

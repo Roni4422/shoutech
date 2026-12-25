@@ -1605,8 +1605,8 @@ public static class InvRepo
         // this transaction. The journal number that used to be fabricated
         // as "JV-" + DocNo is now the REAL entry's document number,
         // returned by the posting engine. Kinds with no GL effect
-        // (quotation, opening stock) build no lines and keep an empty
-        // journal number.
+        // (quotation, stock entry/exit) build no lines and keep an
+        // empty journal number.
         // Withholding tax (W1, migration 114): evaluated ONCE here, on
         // the VAT-excluding base (stored grand total − stored tax), so
         // the GL legs, the party ledger and the tax register all carry
@@ -1668,7 +1668,7 @@ public static class InvRepo
         // journal and document status. A failure rolls back the entire
         // post. Stock-only and quotation kinds have no GL effect, so
         // they must not write tax-register rows either.
-        if (InvPostingPolicy.For(doc.Kind).Gl)
+        if (InvPostingPolicy.For(doc.Kind).Gl && doc.Kind != InvDocKind.OpeningStock)
             WriteTaxTransactions(connection, tx, doc, journalNo, userId, fx.Rate);
 
         // Withholding (W1): persist the evaluated outcome on the header
@@ -5297,6 +5297,63 @@ public static class InvRepo
                         IssueCostAmount: movement.QtyIn > 0m ? movement.Cost : null));
             }
 
+            // Opening inventory carries a journal voucher (treated
+            // like purchases, Man 2026-12-25), so reversing it
+            // reverses the voucher too: debit the opening
+            // counterpart, credit each item's inventory account,
+            // in this same transaction. A legacy opening document
+            // posted before the voucher existed has no journal
+            // number and nothing to reverse in the GL.
+            if (originalKind == InvDocKind.OpeningStock
+                && !string.IsNullOrWhiteSpace(original.JournalDocNo))
+            {
+                var companyGuid = ResolveCompanyGuid(connection, tx);
+                var headerCounterpart = GlPosting.ResolveHeaderAccount(
+                    connection, tx, provider, companyGuid, original.GoodsAccountName);
+                var counterpart = headerCounterpart
+                    ?? GlPosting.ResolveOpeningBalanceEquity(
+                        connection, tx, provider, companyGuid);
+                var glLines = new List<ShouTech.Domain.Entities.GlLineRequest>();
+                var cc = string.IsNullOrWhiteSpace(original.CostCenter)
+                    ? null : original.CostCenter.Trim();
+                foreach (var line in original.Lines)
+                {
+                    var info = LoadItemGl(connection, tx, line, original.WarehouseId);
+                    var amount = decimal.Round(line.LineSubtotal, 4,
+                        MidpointRounding.AwayFromZero);
+                    if (amount != 0m)
+                        glLines.Add(new ShouTech.Domain.Entities.GlLineRequest(
+                            CodeOr(info.AccInventory, GlAccounts.Inventory),
+                            0m, amount, cc));
+                }
+                var total = glLines.Sum(l => l.Credit);
+                if (total != 0m)
+                {
+                    glLines.Add(new ShouTech.Domain.Entities.GlLineRequest(
+                        counterpart, total, 0m, cc));
+                    var fxRate = original.ExchangeRate > 0m ? original.ExchangeRate : 1m;
+                    var glResult = GlPosting.PostInTransaction(connection, tx, provider,
+                        new ShouTech.Domain.Entities.GlDocumentRequest(
+                            companyGuid,
+                            DateOnly.FromDateTime(reversalDate),
+                            $"EXT {reversal.DocNo} - reversal of OPN {original.DocNo}",
+                            reversalCode,
+                            reversalId.ToString(CultureInfo.InvariantCulture),
+                            reversal.DocNo ?? reversalId.ToString(CultureInfo.InvariantCulture),
+                            original.CurrencyCode,
+                            fxRate,
+                            glLines),
+                        actor);
+                    using var upd = connection.CreateCommand();
+                    upd.Transaction = tx;
+                    upd.CommandText =
+                        "UPDATE purchase_documents SET journal_doc_no=$jrn WHERE doc_id=$id;";
+                    Add(upd, "$jrn", glResult.DocumentNumber);
+                    Add(upd, "$id", reversalId);
+                    upd.ExecuteNonQuery();
+                }
+            }
+
             // The compensating TRN/CNT is a posted dedicated-engine
             // document in its own right: record the same durable
             // operation receipt an original posting records, so its
@@ -6190,7 +6247,7 @@ public static class InvRepo
         (decimal ReceiptBase, decimal InvoiceBase) unwoundChain = default)
     {
         var lines = new List<ShouTech.Domain.Entities.GlLineRequest>();
-        if (doc.Kind is InvDocKind.Quotation or InvDocKind.StockTransfer or InvDocKind.OpeningStock or InvDocKind.InventoryCount)
+        if (doc.Kind is InvDocKind.Quotation or InvDocKind.StockTransfer or InvDocKind.InventoryCount)
             return lines; // no GL for these kinds (see Step 3 doc)
 
         var provider = DatabaseRuntime.IsPostgreSql() ? "PostgreSQL" : "SQLite";
@@ -6213,7 +6270,7 @@ public static class InvRepo
         var companyGuid = ResolveCompanyGuid(connection, tx);
         var taxAccountGroups = new List<(string Account, decimal Amount)>();
         var nonRecoverableTaxByLine = new decimal[doc.Lines.Count];
-        var canSplitTax = tax > 0m;
+        var canSplitTax = tax > 0m && doc.Kind != InvDocKind.OpeningStock;
         var taxCountry = string.Empty;
         decimal taxAmountRequiringAccount = 0m;
         if (canSplitTax)
@@ -6351,7 +6408,7 @@ public static class InvRepo
         {
             var bases = doc.Lines
                 .Select((line, index) => decimal.Round(
-                    line.LineSubtotal + (isSalesDocument ? 0m :
+                    line.LineSubtotal + (isSalesDocument || doc.Kind == InvDocKind.OpeningStock ? 0m :
                         (splitTax ? nonRecoverableTaxByLine[index] : line.LineTax)),
                     4, MidpointRounding.AwayFromZero))
                 .ToArray();
@@ -6531,10 +6588,21 @@ public static class InvRepo
             connection, tx, provider, companyGuid, doc.GoodsAccountName);
         // Cash and cheque documents carry a chart account in this field;
         // credit documents carry the selected party name instead.
-        if (usesHeaderSettlement && doc.PaymentAllocations.Count == 0 &&
+        if (doc.Kind != InvDocKind.OpeningStock && usesHeaderSettlement && doc.PaymentAllocations.Count == 0 &&
             !string.IsNullOrWhiteSpace(doc.PartyAccountName) && headerSettleAccount is null)
             throw new InvalidOperationException($"The party account '{doc.PartyAccountName.Trim()}' does not match exactly one postable chart account.");
-        if (!string.IsNullOrWhiteSpace(doc.GoodsAccountName) && headerGoodsAccount is null)
+        // Opening inventory: the header field is the opening
+        // counterpart account. Its legacy default caption
+        // ("Opening Inventory Account") is not a chart account;
+        // it means the default opening equity counterpart, so it
+        // must not refuse posting. Any other unresolved name is
+        // still refused loudly below.
+        var openingLegacyDefault = doc.Kind == InvDocKind.OpeningStock &&
+            string.Equals(doc.GoodsAccountName?.Trim(),
+                InvDoc.DefaultGoodsAccountName(InvDocKind.OpeningStock),
+                StringComparison.OrdinalIgnoreCase);
+        if (!string.IsNullOrWhiteSpace(doc.GoodsAccountName) && headerGoodsAccount is null
+            && !openingLegacyDefault)
             throw new InvalidOperationException($"The goods account '{doc.GoodsAccountName.Trim()}' does not match exactly one postable chart account.");
 
         // Stage 2: the unpaid remainder of a sales invoice / return
@@ -6936,6 +7004,25 @@ public static class InvRepo
                     Add(reversalWithholding.Account, reversalWithholding.Amount, 0);
                     Add(GlAccounts.Payable, 0, reversalWithholding.Amount);
                 }
+                break;
+            }
+            case InvDocKind.OpeningStock:
+            {
+                // Treated like purchases (Man 2026-12-25): debit
+                // each item's inventory account (its acc_inventory,
+                // else Merchandise Inventory 1203) at the entered
+                // opening cost, credit the opening counterpart —
+                // the header opening account when the user chose a
+                // real chart account, else opening equity
+                // (retained earnings 2104, the party-opening
+                // counterpart). The items enter the warehouse with
+                // their classes through the stock posting above.
+                for (var i = 0; i < doc.Lines.Count; i++)
+                    Add(CodeOr(infos[i].AccInventory, GlAccounts.Inventory), leg[i], 0, cc);
+                var counterpart = headerGoodsAccount
+                    ?? GlPosting.ResolveOpeningBalanceEquity(
+                        connection, tx, provider, companyGuid);
+                Add(counterpart, 0, grand, cc);
                 break;
             }
             // StockIn / StockOut have NO case here on purpose: the
@@ -8575,7 +8662,12 @@ internal static class InvDocKindExt
 ///   whatever party text was typed on it (before Step 5 these credited
 ///   a supplier; until the owner rule they also carried a GL mapping —
 ///   Dr Inventory/Cr Purchases and Dr COGS/Cr Inventory — now removed).
-/// - OpeningStock: stock in only (valuation event, Step 6 owns its GL).
+/// - OpeningStock: treated like purchases (Man 2026-12-25) — stock
+///   in to the warehouse AND a journal voucher: debit each item's
+///   inventory account, credit the opening counterpart account
+///   (the header opening account when it resolves, else opening
+///   equity / retained earnings). No party ledger, no settlement,
+///   no tax.
 /// - Quotation: NO effects at all. Posting a quotation only advances
 ///   its status; it must never create a receivable, a GL sales entry,
 ///   a stock deduction or a settlement (sweep I-2). Quotations/orders
@@ -8626,7 +8718,7 @@ public static class InvPostingPolicy
         InvDocKind.PurchaseReturn => new Effects(true, true, true, false, false, false),
         InvDocKind.StockIn => new Effects(false, false, true, false, false, false),
         InvDocKind.StockOut => new Effects(false, false, true, false, false, false),
-        InvDocKind.OpeningStock => new Effects(false, false, true, false, false, false),
+        InvDocKind.OpeningStock => new Effects(true, false, true, false, false, false),
         InvDocKind.Quotation => None,
         // Step 9: routed to the dedicated engines at the top of
         // InvRepo.Post — no generic effects, and NOT blocked.

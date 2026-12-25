@@ -2987,6 +2987,7 @@
     "CustomerAccount": "Customer account",
     "SupplierAccount": "Supplier account",
     "GoodsAccount": "Goods account",
+    "OpeningAccount": "Opening inventory account",
     "LinesTotal": "Lines total",
     "InvoiceValue": "Invoice value",
     "Paid": "Total paid",
