@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "e6c5b497bb1ae0447c151daf1f2473c3d0f406ad",
+  "generated_from_commit": "a04151847c06cc7cc471803ea0bb2a27db12b0c5",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -1555,10 +1555,10 @@
     },
     {
       "path": "app/SvcApp/VisuId.cs",
-      "bytes": 79312,
-      "lines": 1835,
-      "sha256": "3256eed574f6dc5e2e90b9fb7b1f6e787acd9fe051788bcee6da35657ba01df4",
-      "git_blob": "dbb4508261948bc9a9196d738e5450864fd481c0",
+      "bytes": 80374,
+      "lines": 1847,
+      "sha256": "77b8c214ca7248e696bdf0792ddf536618dd67a5f45b0c1af62ac8fc3db695ae",
+      "git_blob": "5ba663556bcbe533b13b24be07122942bfea186f",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Central ShouTech ERP visual identity and window manager. Normal ShouTech windows: InitializeComponent(); VisuId.ApplyWindow(this); Visual definitions are stored centrally in: Themes/VisuId.xaml This class contains centralized: - visual iden"
@@ -1805,10 +1805,10 @@
     },
     {
       "path": "app/Views/BaseWin.cs",
-      "bytes": 193738,
-      "lines": 4406,
-      "sha256": "815330acd39d1dea9e1504a79936bb39bd272106957987a1d8523ddea4afbe83",
-      "git_blob": "67bad64921ed123e2d981a2bab934b6d31f50052",
+      "bytes": 215538,
+      "lines": 4909,
+      "sha256": "9defcacbc80e734787cb6266cd08ab9df1d1b1ac7bcfdacea7bf854ba4ded177",
+      "git_blob": "6c354bc573da5facbdc06d459cd5bc8d8208a6e9",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Mandatory abstract base class for every secondary window in ShouTech ERP. Enforces the shell contract automatically for all derived windows: 1. Language - re-localizes live when the shell language changes. 2. Flow direction - RTL/LTR derive"
@@ -2325,10 +2325,10 @@
     },
     {
       "path": "app/Views/F2WinUi.cs",
-      "bytes": 20180,
-      "lines": 458,
-      "sha256": "cc19e10d56ad45c7879e4fb1de5726b49b109d7c7453fa6d92bc3ec7492f18fd",
-      "git_blob": "c74605056b06cde738f97a9ecdf5bf3d5060f6fb",
+      "bytes": 20610,
+      "lines": 465,
+      "sha256": "5c421ba10aa01511cab3336088fdb1e63709bf79d82cfd9ae9cdf5401d9039c1",
+      "git_blob": "6f83506dcd0edd3d7e678db5c5680147f9afff2b",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Shared UI construction helpers for the F2 operations/system windows, factored from the ProjWin/PayRecWin pattern (Explorer-style bottom command bar, slim status bar, Al-Ameen schedule grids, labeled editors). Each window keeps its own label"
@@ -2615,10 +2615,10 @@
     },
     {
       "path": "app/Views/LookupSuggest.cs",
-      "bytes": 85632,
-      "lines": 1958,
-      "sha256": "24c5e2515c25a020471c162238ec5fa78246c43aac6109067ebc53424598420a",
-      "git_blob": "6907518ed58145cb3fc7b1c59dd31d77b4dd9908",
+      "bytes": 86151,
+      "lines": 1967,
+      "sha256": "013b377317fa62c15a3e66ed6da75782fc05161e8cdaa337ab03f48296c00407",
+      "git_blob": "43c3bbb376e911b68dedb19aa64d84404b867a3f",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Central F9 dispatch: a designated lookup field registers its contextual-search opener here so BaseWin's window-level F9 (Information) routes to the field's search instead of swallowing the key in the preview tunnel."
@@ -3195,10 +3195,10 @@
     },
     {
       "path": "app/Views/RptBase.cs",
-      "bytes": 103143,
-      "lines": 2380,
-      "sha256": "4f6bc2527db42b53607f1cf83185dec40224f0f3f74e06f1266cf1dc8d47c9a6",
-      "git_blob": "61e975fc5bb4d11180c6164b0fab5526baa96c8f",
+      "bytes": 105564,
+      "lines": 2430,
+      "sha256": "13f6d565d1caa2f1f443c1c52c0253d7d8eb4e59f45b0775f3084240621f16bc",
+      "git_blob": "2f627a36f49e48ba3aad8eab6f986a825f270d3a",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Base window for every report in ShouTech ERP. Each report is an independent window class (per product decision) that inherits this base and only supplies: - columns + filters - rows for the current filter values The base provides, uniformly"
@@ -3225,10 +3225,10 @@
     },
     {
       "path": "app/Views/RptSchWin.cs",
-      "bytes": 18485,
-      "lines": 434,
-      "sha256": "50de5b44ed6a8c21753b17daf1b0260385b5697db41efdc41615718301e749e2",
-      "git_blob": "7f48a16f9fb111847df8f4e5876e64856da308ef",
+      "bytes": 18444,
+      "lines": 433,
+      "sha256": "5f6b747c72b420fdba7020e7de6dfc84b3f8e2df18a766bfe47986a0d031f27d",
+      "git_blob": "9dbc5e4b133d5e3d13a1f47bb919f8ac52e820d9",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Scheduled reports window: schedules, run log, and the held outbox. Generation only ever creates a HELD outbox item for preview and approval; nothing is sent externally from this window."
@@ -5155,13 +5155,13 @@
     },
     {
       "path": "docs/BUTTON_MINIMUM_STUDY.md",
-      "bytes": 6243,
-      "lines": 150,
-      "sha256": "54b43480bae1b392c25034abd5d531e94a044b904db18382b5961188cf2c0d49",
-      "git_blob": "3e7e6fc4fad58a17beb5155d4e4b1467f16884a3",
+      "bytes": 6902,
+      "lines": 165,
+      "sha256": "93d6fd785734fdf64b3908b625cc407c4518b3abe45b9f6633fe7f40c53097a7",
+      "git_blob": "1ff2f2b5175bb206559b8cc74c5d4eec430270c7",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
-      "description": "Documentation: Button-minimum study — essential buttons only (owner directive 2026-12-01)"
+      "description": "Documentation: Button contract — current rule (Man 2026-12-25)"
     },
     {
       "path": "docs/CLEANUP_LOG.md",
@@ -5475,10 +5475,10 @@
     },
     {
       "path": "docs/FILE_DEPENDENCIES.json",
-      "bytes": 928839,
-      "lines": 21291,
-      "sha256": "740ef44338eaba6cce4cf54d16955bd3023692af51d66780c4462e20d97bf84b",
-      "git_blob": "2167d97aaae8320fabf65dc7ec9468d5ede0d896",
+      "bytes": 930175,
+      "lines": 21317,
+      "sha256": "3c45441f44f0d3a0437fd1c4636eb5e789cf5ef0b0a60d1422d81e9daab55729",
+      "git_blob": "14d55f25128e4c35967a8bee47ee2150d9924064",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -5487,18 +5487,18 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2664,
       "lines": 59,
-      "sha256": "39843fa0e904bec4611e1635188b8d136637ae02a48691315aa68b3c8739d840",
-      "git_blob": "c2d28e50c9a0c8942cc41c7f5512e8f6fbafcee1",
+      "sha256": "b469272995e8c3d7598e78de6bbf8e6c72c07ce54ae67a22ad069e04c39b46a7",
+      "git_blob": "14dd8e0b29c5cd52b54c715bedf5f1085375e04c",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
     },
     {
       "path": "docs/FILE_INDEX.md",
-      "bytes": 322342,
-      "lines": 1221,
-      "sha256": "80f3cb7729e759c556c6a4c00ad53858fd2cce158f00fa81e4ecfabc9ea9f77a",
-      "git_blob": "eda3267faa5a87644ea251b51cc338829164721a",
+      "bytes": 322978,
+      "lines": 1223,
+      "sha256": "ccdfaba2c5bff866ef99c224735eb5489242f13953f0e5c50e7f2bb90a533999",
+      "git_blob": "c9f5a3f1a8ed2ad09905f2b07ec57397429c1015",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
@@ -5507,8 +5507,8 @@
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "bytes": 476301,
       "lines": 15389,
-      "sha256": "fd0448517650f30d8f5ed9397411886a2466aeb67814f19f2c1dc87d286a6b70",
-      "git_blob": "9abfb5ba8ed64cde8ce8b269783134e9fcf55fca",
+      "sha256": "fd2f51a6d574e73bd0627fb96abda333a45d10d295de14f2b3d3feb5b81060ba",
+      "git_blob": "2e9a814786e5fb665123e8f62a0f1afe2dcd835c",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -6755,10 +6755,10 @@
     },
     {
       "path": "docs/WINDOW_PROPORTIONS.md",
-      "bytes": 18565,
-      "lines": 299,
-      "sha256": "fa00def717647b21b2bc63c590f7b914a91b366a5f8b1d0978280a056ae4bde2",
-      "git_blob": "5fec875682279434d5cafeb3272108546cb026c4",
+      "bytes": 20167,
+      "lines": 328,
+      "sha256": "4bfc6b3a439240f3a2d31da33feaed1d941f4b2c9a4aea8018a1a042c56ee2f6",
+      "git_blob": "f1e09b8b8cb7137509cd3e071f6e27972b4c02f7",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: Window Proportions Standard"
@@ -9025,10 +9025,10 @@
     },
     {
       "path": "tests/Kern.Tests/FamT.cs",
-      "bytes": 32667,
-      "lines": 639,
-      "sha256": "94da010c9db28126586f75abe6281ab9210dce1d089ebc3ed869ad3063bf97f4",
-      "git_blob": "6ef0030e1f1f538158f74ac1a9e37514b093480e",
+      "bytes": 34326,
+      "lines": 673,
+      "sha256": "b00d4b964adc331280374279ade7e34be5df0d661870c12eabe5c7535aa283f6",
+      "git_blob": "bb8b1f2cbf45554863fce3ed25594f49d1ae1a76",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Window-family uniformity guards (docs/FAMILY_CONSISTENCY.md): report windows inherit the family Silver tint from RptBase with no per-report override, and the voucher entry windows declare their essential purpose verbs so overflow never buri"
@@ -12242,6 +12242,7 @@
       "docs/FIX_POSCHECKOUT_MINIMUM.md",
       "docs/FORMULA_UPGRADE_STUDY.md",
       "docs/GL_RESEARCH_2026-12-25.md",
+      "docs/GRID_AUDIT_2026-12-25.md",
       "docs/GRID_PROGRAM.md",
       "docs/GROUP_PROMOTIONS.md",
       "docs/GULF_EINVOICE_STUDY.md",
@@ -12672,6 +12673,7 @@
       "tests/Kern.Tests/ScSecT.cs",
       "tests/Kern.Tests/SpecWinT.cs",
       "tests/Kern.Tests/StiRtT.cs",
+      "tests/Kern.Tests/StkIoT.cs",
       "tests/Kern.Tests/StlColT.cs",
       "tests/Kern.Tests/StlT.cs",
       "tests/Kern.Tests/TaxEgT.cs",
@@ -13358,6 +13360,7 @@
       "docs/FIX_POSCHECKOUT_MINIMUM.md",
       "docs/FORMULA_UPGRADE_STUDY.md",
       "docs/GL_RESEARCH_2026-12-25.md",
+      "docs/GRID_AUDIT_2026-12-25.md",
       "docs/GRID_PROGRAM.md",
       "docs/GROUP_PROMOTIONS.md",
       "docs/GULF_EINVOICE_STUDY.md",
@@ -13788,6 +13791,7 @@
       "tests/Kern.Tests/ScSecT.cs",
       "tests/Kern.Tests/SpecWinT.cs",
       "tests/Kern.Tests/StiRtT.cs",
+      "tests/Kern.Tests/StkIoT.cs",
       "tests/Kern.Tests/StlColT.cs",
       "tests/Kern.Tests/StlT.cs",
       "tests/Kern.Tests/TaxEgT.cs",
@@ -18349,6 +18353,10 @@
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md"
     ],
+    "docs/GRID_AUDIT_2026-12-25.md": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md"
+    ],
     "docs/GRID_PROGRAM.md": [
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md",
@@ -20694,6 +20702,10 @@
       "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "tools/engcheck.py"
+    ],
+    "tests/Kern.Tests/StkIoT.cs": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md"
     ],
     "tests/Kern.Tests/StlColT.cs": [
       "docs/FILE_DEPENDENCIES.json",
