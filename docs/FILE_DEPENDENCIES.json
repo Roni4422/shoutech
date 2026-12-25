@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "1d2609f1145e647990392c14da73e59c57cde9e2",
+  "generated_from_commit": "dd26a781d2dcf1cdf3033f55c0badf7dae262967",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -2075,10 +2075,10 @@
     },
     {
       "path": "app/Views/ComWin.xaml.cs",
-      "bytes": 64916,
+      "bytes": 64907,
       "lines": 1434,
-      "sha256": "33425cafa2bc85cbffaf0f19c3658b64b3daba6b54e3cf706ea926a6c38a09b8",
-      "git_blob": "f8cbffe218c2c6bd2d7f4ad6cef30e0cab4b206e",
+      "sha256": "2086378199dcaea0830d74f70a5a03bf307842668600216cd317ced78b179f4c",
+      "git_blob": "41bb7697b641d66e895a3a26a69dddfa3afa6d89",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "The mode this window was opened in (Step 11 router identity: Startup company picker vs Management — the two are different surfaces and must never reactivate each other)."
@@ -4567,8 +4567,8 @@
       "path": "docs/FILE_DEPENDENCIES.json",
       "bytes": 844638,
       "lines": 19435,
-      "sha256": "740534d4b5370436f7fa67d4358b50545736b4644329b3534ebf41e238b9aeb3",
-      "git_blob": "147c17508335822d93c7bcd982b684f3954535ef",
+      "sha256": "6546e5d0bb02415741253b81ff9d0693f237b936107de0a046202f633b97cf17",
+      "git_blob": "6adcec3e24d2a48a2365f4aeaca6f5786837fe9c",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4577,8 +4577,8 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2665,
       "lines": 59,
-      "sha256": "adf623848a88096de8e76f75a893e8310d59380dab5c603ba550b31d5b82cf32",
-      "git_blob": "7a2acf19e8c69a41e14d2d06f6678bb3cf36c533",
+      "sha256": "fe75d06a7cb03608615dedb2769eef133421b1b2df446c6287952f25ee8a5101",
+      "git_blob": "a618d3951682bb4dda9f254afefbf86296d181c2",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
@@ -4587,8 +4587,8 @@
       "path": "docs/FILE_INDEX.md",
       "bytes": 296550,
       "lines": 1106,
-      "sha256": "1ff42b55096646a00673800d3b7daef0469e6dea6ad256953d56ae63f2972f97",
-      "git_blob": "a13adaff91b99afd439df21dd66b6b9bbb733686",
+      "sha256": "3ba458f201eeb127a9ca62d311dd40655a157c1f7a51cd9582ac16e665a33ad0",
+      "git_blob": "72397bc6630052222d21409c4537a66306f5ff98",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
@@ -4597,8 +4597,8 @@
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "bytes": 468659,
       "lines": 15175,
-      "sha256": "4bf93619c0dc7fddeea95c43713a1d8b4d74f17543f5e31f972a7c095658fdc2",
-      "git_blob": "b95c9e9eb54f5a9226e05943ff3914c5f8f94d70",
+      "sha256": "cc9e30346fa316ea586c818bff76f5e304b4f8ac2bba3413c56310c61df46e42",
+      "git_blob": "e1b381d466ba46f8aaad15b8ce8371da2b3ab802",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
