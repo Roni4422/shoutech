@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "fbe58e49c8563f0589be25e7fe92c6500f39be61",
+  "generated_from_commit": "fc539c8d81991913aa7fdca32da800ae98ce7240",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -565,40 +565,40 @@
     },
     {
       "path": "app/Resources/Lang/Ar.json",
-      "bytes": 432656,
-      "lines": 7815,
-      "sha256": "24511c74e5a94ee4fc06f75f37e5059f5c7e2fa149dca43624a13d38e6eb1836",
-      "git_blob": "08c837d517e478ca435f87ecd6a7e6a30237ccc0",
+      "bytes": 432816,
+      "lines": 7818,
+      "sha256": "a9f077681ef9a803166e799d86afd586855805b4e6d083484a4789013e0b175c",
+      "git_blob": "24225fe3b077eea34aae15754ca20f7cfd262a88",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
     },
     {
       "path": "app/Resources/Lang/En.json",
-      "bytes": 324737,
-      "lines": 7674,
-      "sha256": "da5d6aa6b840cdb99cf202d8e489aa3d05765095b35b44d5671056ec142581a3",
-      "git_blob": "b947568953a589ad8fb7f5b70a2414eafdbcd147",
+      "bytes": 324873,
+      "lines": 7677,
+      "sha256": "f54086b9edf689b84050b78545bc57c1dab822668013ee52bb026e381238008e",
+      "git_blob": "3226fad3994a57f958f80825d6fef71027e767aa",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
     },
     {
       "path": "app/Resources/Lang/Fr.json",
-      "bytes": 361426,
-      "lines": 7685,
-      "sha256": "00bee29d22509622b8dc0eac2008ae06d4520c5e1aca3d2d9486425a2ec7ba5d",
-      "git_blob": "6fb8532e1b454cc8185d80b4b102870aead59579",
+      "bytes": 361575,
+      "lines": 7688,
+      "sha256": "274bfb44a108dc900bfab764288666cebae81305816fec14966ab94628445c0e",
+      "git_blob": "28258db27bb27312747050bec9299da4d7d4f5f3",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
     },
     {
       "path": "app/Resources/Lang/Tr.json",
-      "bytes": 341282,
-      "lines": 7685,
-      "sha256": "d21461a9bdeab40ce332365a18f2a4d2f66c0e735c74f8d11cf732a621027ef6",
-      "git_blob": "970bb885fb61beae662f8ea39be8b6bb1555d660",
+      "bytes": 341421,
+      "lines": 7688,
+      "sha256": "5a655a7b04977e5d438a5c1a6efb60f69664cfeed830681574ba6ea95ecbb73b",
+      "git_blob": "0f53b2c26e13b569b55e09220dbe1cec08132314",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
@@ -2205,10 +2205,10 @@
     },
     {
       "path": "app/Views/CurCard.cs",
-      "bytes": 20224,
-      "lines": 447,
-      "sha256": "12c4461d78b383c5c30143f16773b29d7244638f912c1804933f32be93b81dd0",
-      "git_blob": "c82de1837eb98ba001ac7867a6b04c85c2917482",
+      "bytes": 29415,
+      "lines": 634,
+      "sha256": "3ba3b3f07a5c05f93638f819a75bf1563e8a3fcd166ddc02867d1df304d9aa61",
+      "git_blob": "6fc9201ad64bc8010e6083f65218e33c18f1c29c",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Currency card (ribbon chunk B): the currency master is persisted through , and the rate grid is the real dated history from currency_rates (newest first). Add Rate saves a dated rate row; the company base currency rate is enforced as 1."
@@ -5365,10 +5365,10 @@
     },
     {
       "path": "docs/FILE_DEPENDENCIES.json",
-      "bytes": 901550,
-      "lines": 20733,
-      "sha256": "623ae9984ad1cbe8d4131abfbbc7fefff293c2e8ecbc6447beceafac6169d123",
-      "git_blob": "b04a4f72db6a083510097ce9f135355ff76dec76",
+      "bytes": 900964,
+      "lines": 20721,
+      "sha256": "6641d7f164889c18aa205232ad171dd89b7fa3f7091f3c4c61899d04ba18dcf6",
+      "git_blob": "f063ac319b3d0721e1f56fa14c6f687bdb7dab9c",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -5377,8 +5377,8 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2664,
       "lines": 59,
-      "sha256": "b28d026ba43e483e887c363562021d2f49e6792a9c147812b44d7744a87b9a5f",
-      "git_blob": "f5865e6b5be20d45c44f4a8a693af03a0f50bd9c",
+      "sha256": "9d1407dd07f0d6136a42217de8d52449d169f7adf5b58d80c0d14ac7ac4cee16",
+      "git_blob": "e12d2c29a8048a2d400839a58d6eea429b7df9a5",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
@@ -5387,8 +5387,8 @@
       "path": "docs/FILE_INDEX.md",
       "bytes": 311624,
       "lines": 1188,
-      "sha256": "c409e3be4f57560f63ed25a004018e2c2fe53033f5ffdff596f9efac44b6725a",
-      "git_blob": "4bc6f9197bc6626a32886cb4a4c2461639602d81",
+      "sha256": "d94e8e4d03bde68b929a8af5b7bd4a92fb588a2e101129ba182664bc709fa421",
+      "git_blob": "6f77bbc19a7ed4785e5b575c5d1ad93e8dd130d3",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
@@ -5397,8 +5397,8 @@
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "bytes": 472050,
       "lines": 15253,
-      "sha256": "949e25e502ad51ce1cba8a2fa779fdbdbf83a352480075bf4085c871ffa8d8a1",
-      "git_blob": "3ef7ea421172b28642686d390c118df9edbcb26c",
+      "sha256": "70751788d26139d11c4ae8eefac63f2962e83280bb480f3107c3dc4c2c03289d",
+      "git_blob": "c9a0c74d9a2d59372690c09fff0ad515cd686371",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -8805,10 +8805,10 @@
     },
     {
       "path": "tests/Kern.Tests/FinMenuT.cs",
-      "bytes": 11645,
-      "lines": 236,
-      "sha256": "a447ad135aca0f1ea5a1b48d98bd208697cf26198bba144399d0f334b39fbe70",
-      "git_blob": "ac48378ea4936e32e241c6da934e4c2bb78edfd7",
+      "bytes": 13034,
+      "lines": 264,
+      "sha256": "8e27bded3c547196083831741915273ca0d84e7cef721f03902028536a17d630",
+      "git_blob": "5faa6868610a749cf159dd2964495bdeedf09ba9",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Finance/Accounting + Banks/Cheques menu guards (owner audit 2026-12-16): every ribbon entry in the Accounts, Bonds and Banks tabs has a unique key and a real route, the finance windows carry a bottom Close action, report windows search on E"
@@ -11786,6 +11786,8 @@
       "dba/mig/source/204_branch_sync.sqlite.sql",
       "dba/mig/source/206_cost_center_accounts.postgresql.sql",
       "dba/mig/source/206_cost_center_accounts.sqlite.sql",
+      "dba/mig/source/208_fixed_assets_accounts_schedule.postgresql.sql",
+      "dba/mig/source/208_fixed_assets_accounts_schedule.sqlite.sql",
       "dba/mig/sqlite/acc.sql",
       "dba/mig/sqlite/card.sql",
       "dba/mig/sqlite/hr.sql",
@@ -12867,6 +12869,8 @@
       "dba/mig/source/204_branch_sync.sqlite.sql",
       "dba/mig/source/206_cost_center_accounts.postgresql.sql",
       "dba/mig/source/206_cost_center_accounts.sqlite.sql",
+      "dba/mig/source/208_fixed_assets_accounts_schedule.postgresql.sql",
+      "dba/mig/source/208_fixed_assets_accounts_schedule.sqlite.sql",
       "dba/mig/sqlite/acc.sql",
       "dba/mig/sqlite/card.sql",
       "dba/mig/sqlite/hr.sql",
@@ -17390,6 +17394,14 @@
       "docs/FILE_INDEX.md"
     ],
     "dba/mig/source/206_cost_center_accounts.sqlite.sql": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md"
+    ],
+    "dba/mig/source/208_fixed_assets_accounts_schedule.postgresql.sql": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md"
+    ],
+    "dba/mig/source/208_fixed_assets_accounts_schedule.sqlite.sql": [
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md"
     ],
