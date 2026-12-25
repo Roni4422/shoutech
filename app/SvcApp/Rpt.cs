@@ -5960,8 +5960,18 @@ public static class RptQuery
         var sql = $"""
             SELECT COALESCE(d.party_code, '') AS PartyCode,
                    COALESCE(MAX(d.party_name), '') AS PartyName,
+                   SUM(CASE WHEN d.doc_kind = 'SRT' THEN 0 ELSE 1 END) AS DocCount,
+                   COALESCE(SUM(CASE WHEN d.doc_kind = 'SRT' THEN 0 ELSE d.subtotal END
+                                * {SalRate("d")}), 0) AS Subtotal,
+                   COALESCE(SUM(CASE WHEN d.doc_kind = 'SRT' THEN 0 ELSE d.tax_amount END
+                                * {SalRate("d")}), 0) AS Tax,
+                   COALESCE(SUM(CASE WHEN d.doc_kind = 'SRT' THEN 0 ELSE d.grand_total END
+                                * {SalRate("d")}), 0) AS Invoiced,
+                   COALESCE(SUM(CASE WHEN d.doc_kind = 'SRT' THEN d.grand_total ELSE 0 END
+                                * {SalRate("d")}), 0) AS Returns,
                    COALESCE(SUM(CASE WHEN d.doc_kind = 'SRT' THEN -d.grand_total ELSE d.grand_total END
-                                * {SalRate("d")}), 0) AS Actual
+                                * {SalRate("d")}), 0) AS Actual,
+                   MAX(d.doc_date) AS LastDate
             FROM sales_documents d
             WHERE EXISTS (SELECT 1 FROM companies co WHERE co.company_code = $company AND (CAST(co.company_id AS TEXT) = CAST(d.company_id AS TEXT) OR d.company_id = co.company_code)) AND CAST(d.is_deleted AS TEXT) IN ('0', 'false') AND d.status = 'Posted'
               AND d.doc_kind IN ('SAL', 'POS', 'SRT') AND d.doc_date >= $from AND d.doc_date <= $to
@@ -6564,7 +6574,11 @@ public static class RptQuery
         var sql = $"""
             SELECT COALESCE(NULLIF(d.sales_rep_name, ''), '-') AS Rep,
                    COUNT(*) AS AllocationCount,
-                   COALESCE(SUM(pa.amount), 0) AS Collected
+                   COUNT(DISTINCT d.party_code) AS CustomerCount,
+                   COUNT(DISTINCT pa.doc_id) AS DocCount,
+                   COALESCE(SUM(pa.amount), 0) AS Collected,
+                   COALESCE(AVG(pa.amount), 0) AS AvgAmount,
+                   MAX(pa.allocated_at) AS LastDate
             FROM payment_allocations pa
             INNER JOIN sales_documents d ON d.doc_id = pa.doc_id AND EXISTS (SELECT 1 FROM companies co WHERE co.company_code = $company AND (CAST(co.company_id AS TEXT) = CAST(d.company_id AS TEXT) OR d.company_id = co.company_code))
             WHERE pa.company_id = $company AND pa.doc_table = 'SALES'

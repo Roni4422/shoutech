@@ -43,11 +43,12 @@ public abstract class RptBase : BaseWin
     // from the entry windows they summarize.
     protected override string? ScheduleTintName => "Silver";
 
-    // Report family (owner rule 2026-12-17): only Preview /
-    // Refresh / Print / Close. Refresh (icon + word) sits at the
-    // top inside the window; Preview/Print/Close stay visible in
-    // the bottom bar; Columns/Export/Search and any report extra
-    // overflow into More.
+    // Report family (Man 2026-12-25): visible buttons are only
+    // Preview / Print / Close. No New/Edit/Delete/Cancel/More and
+    // no visible Refresh; refresh runs from Enter in a filter,
+    // from changing a check/choice/date filter, and from the grid
+    // right-click menu, where Columns/Export/Search/Options and
+    // any report-specific action also live.
     protected override bool IsReportWindow => true;
     protected override bool HasTopRefresh => true;
     protected override string[]? EssentialActionKeys => new[]
@@ -72,6 +73,7 @@ public abstract class RptBase : BaseWin
     private readonly Button _close = new();
     private readonly Button _options = new();
     private bool _showTotals = true;
+    private bool _filtersReady;
     private bool _previewAfterRun;
     private readonly Border _filterHost = new();
     private readonly TabControl _tabs = new();
@@ -199,7 +201,7 @@ public abstract class RptBase : BaseWin
     /// Warehouse Inventory): every column header carries a filter
     /// button opening search + distinct values + sort/clear; the
     /// header itself still click-sorts. Opt-in per window.</summary>
-    protected virtual bool HeaderFiltersEnabled => false;
+    protected virtual bool HeaderFiltersEnabled => true;
 
     /// <summary>Load data (and filter choices) off the UI thread so
     /// a large warehouse never freezes the window (owner
@@ -419,18 +421,11 @@ public abstract class RptBase : BaseWin
         heading.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         Grid.SetColumn(_title, 0);
         heading.Children.Add(_title);
-        // Refresh at the top inside the window (owner rule
-        // 2026-12-17): icon + the word Refresh inside the button.
-        Grid.SetColumn(_refresh, 1);
-        heading.Children.Add(_refresh);
+        // Only Preview / Print / Close are visible report buttons
+        // (Man 2026-12-25). The other command objects stay alive
+        // for the grid right-click menu, never as buttons.
         toolbar.Children.Add(_preview);
-        foreach (var (extra, _) in _extraButtons)
-            toolbar.Children.Add(extra);
-        toolbar.Children.Add(_columns);
-        toolbar.Children.Add(_export);
         toolbar.Children.Add(_print);
-        toolbar.Children.Add(_search);
-        toolbar.Children.Add(_options);
         toolbar.Children.Add(_close);
         Grid.SetRow(heading, 0);
         _root.Children.Add(heading);
@@ -586,6 +581,25 @@ public abstract class RptBase : BaseWin
 
     private void OnGridContextMenuOpening(ContextMenu menu)
     {
+        // Report commands live here, not as extra buttons
+        // (Man 2026-12-25: Preview/Print/Close only).
+        menu.Items.Add(new Separator());
+        void Command(string key, Action run)
+        {
+            var item = new MenuItem { Header = T(key) };
+            AutomationProperties.SetName(item, T(key));
+            item.Click += (_, _) => run();
+            menu.Items.Add(item);
+        }
+        Command("Common.Refresh", () => _ = RefreshAsync());
+        Command("Common.Columns", () => OnColumnsClick(this, new RoutedEventArgs()));
+        Command("Common.Export", () => OnExportClick(this, new RoutedEventArgs()));
+        Command("Common.Search", OpenGridSearch);
+        Command("Reports.Options", () => _options.RaiseEvent(
+            new RoutedEventArgs(Button.ClickEvent, _options)));
+        foreach (var (extra, labelKey) in _extraButtons)
+            Command(labelKey, () => extra.RaiseEvent(
+                new RoutedEventArgs(Button.ClickEvent, extra)));
         // The central mechanism already made the clicked cell
         // current, so row commands act on what was clicked.
         if (SelectedRow is not { } row)
@@ -664,6 +678,7 @@ public abstract class RptBase : BaseWin
 
     private void BuildFilters()
     {
+        _filtersReady = false;
         var filters = EffectiveFilters();
         _filterHost.Visibility = filters.Count == 0
             ? Visibility.Collapsed
@@ -698,11 +713,13 @@ public abstract class RptBase : BaseWin
                 });
             }
             _filterHost.Child = tabs;
+            _filtersReady = true;
             return;
         }
 
         _filterHost.Child = _filterBar;
         AddFilterFields(_filterBar, filters.ToList());
+        _filtersReady = true;
     }
 
     private static readonly string[] SectionOrder =
@@ -732,6 +749,11 @@ public abstract class RptBase : BaseWin
     private static readonly string[] PriceColumns =
         { "SalePrice", "UnitPrice", "Price", "AvgCost" };
     private static readonly string[] QtyColumns = { "Qty", "OnHand" };
+    private static readonly string[] AmountColumns =
+    {
+        "Total", "Amount", "Net", "Balance", "GrandTotal",
+        "OpenBase", "OpenAmount", "Remaining", "Debit", "Credit"
+    };
     private static readonly string[] SourceColumns =
         { "MoveType", "DocType", "Source" };
     private static readonly string[] SourceRowKeys =
@@ -813,6 +835,51 @@ public abstract class RptBase : BaseWin
                 LabelTextKey = "Reports.Filter.StagnantDays",
                 Kind = RptFltKind.Number
             });
+        if (columns.Overlaps(AmountColumns) &&
+            !keys.Contains("AmountFrom"))
+        {
+            Add(new RptFlt
+            {
+                Key = "CmnAmountFrom",
+                LabelTextKey = "Reports.Filter.AmountFrom",
+                Kind = RptFltKind.Number
+            });
+            Add(new RptFlt
+            {
+                Key = "CmnAmountTo",
+                LabelTextKey = "Reports.Filter.AmountTo",
+                Kind = RptFltKind.Number
+            });
+        }
+        // A dated report with no period of its own still gets a
+        // real from/to pair (blank = all dates), stacked together.
+        if (!filters.Any(f => f.Kind is RptFltKind.DateFrom or RptFltKind.DateTo) &&
+            _def.Columns.Any(c => c.Type is RptColType.Date or RptColType.DateTime))
+        {
+            Add(new RptFlt
+            {
+                Key = "CmnDateFrom", LabelTextKey = "Reports.Filter.DateFrom",
+                Kind = RptFltKind.DateFrom
+            });
+            Add(new RptFlt
+            {
+                Key = "CmnDateTo", LabelTextKey = "Reports.Filter.DateTo",
+                Kind = RptFltKind.DateTo
+            });
+        }
+        if (_def.Columns.Any(c => RptRend.IsNumeric(c.Type)))
+            Add(new RptFlt
+            {
+                Key = "CmnNonZeroOnly",
+                LabelTextKey = "Reports.Filter.NonZeroOnly",
+                Kind = RptFltKind.Check, DefaultValue = false
+            });
+        Add(new RptFlt
+        {
+            Key = "CmnShowTotals",
+            LabelTextKey = "Reports.Filter.ShowTotals",
+            Kind = RptFltKind.Check, DefaultValue = true
+        });
         if (columns.Overlaps(SourceColumns) &&
             !keys.Any(k => k.StartsWith("Op", StringComparison.Ordinal)))
         {
@@ -840,6 +907,11 @@ foreach (var (key, label) in SourceFilters)
         var qtyFrom = ParseCommonDec(filters.GetString("CmnQtyFrom"));
         var qtyTo = ParseCommonDec(filters.GetString("CmnQtyTo"));
         var stagnant = ParseCommonDec(filters.GetString("CmnStagnantDays"));
+        var amountFrom = ParseCommonDec(filters.GetString("CmnAmountFrom"));
+        var amountTo = ParseCommonDec(filters.GetString("CmnAmountTo"));
+        var dateFrom = filters.GetDate("CmnDateFrom");
+        var dateTo = filters.GetDate("CmnDateTo");
+        var nonZeroOnly = filters.GetString("CmnNonZeroOnly") == "1";
         var sources = SourceNames
             .Where(name => filters.GetString("CmnSrc" + name) is not null)
             .ToDictionary(name => name,
@@ -848,6 +920,8 @@ foreach (var (key, label) in SourceFilters)
         if (tokens.Length == 0 && string.IsNullOrEmpty(unit) &&
             priceFrom is null && priceTo is null && qtyFrom is null &&
             qtyTo is null && stagnant is null &&
+            amountFrom is null && amountTo is null &&
+            dateFrom is null && dateTo is null && !nonZeroOnly &&
             (sources.Count == 0 || sources.Values.All(v => v)))
             return data;
 
@@ -886,6 +960,37 @@ foreach (var (key, label) in SourceFilters)
                 return false;
             if (!InRange(CellDec(row, QtyColumns), qtyFrom, qtyTo))
                 return false;
+            if (!InRange(CellDec(row, AmountColumns), amountFrom, amountTo))
+                return false;
+            if (dateFrom is not null || dateTo is not null)
+            {
+                DateTime? rowDate = null;
+                foreach (var col in data.Columns.Where(c =>
+                             c.Type is RptColType.Date or RptColType.DateTime))
+                {
+                    var value = row.GetValueOrDefault(col.Key);
+                    rowDate = value switch
+                    {
+                        DateTime dt => dt,
+                        DateOnly d => d.ToDateTime(TimeOnly.MinValue),
+                        _ => DateTime.TryParse(
+                            Convert.ToString(value, CultureInfo.InvariantCulture),
+                            CultureInfo.InvariantCulture,
+                            DateTimeStyles.None, out var parsed)
+                            ? parsed : null
+                    };
+                    if (rowDate is not null)
+                        break;
+                }
+                if (rowDate is null ||
+                    (dateFrom is not null && rowDate.Value.Date < dateFrom.Value.Date) ||
+                    (dateTo is not null && rowDate.Value.Date > dateTo.Value.Date))
+                    return false;
+            }
+            if (nonZeroOnly && !data.Columns
+                    .Where(c => RptRend.IsNumeric(c.Type))
+                    .Any(c => (CellDec(row, c.Key) ?? 0m) != 0m))
+                return false;
             if (stagnant is not null)
             {
                 var last = row.GetValueOrDefault("LastMovement");
@@ -910,7 +1015,7 @@ foreach (var (key, label) in SourceFilters)
             {
                 var column = data.Columns.FirstOrDefault(c => c.Key == key);
                 recomputed[key] = column is not null &&
-                    RptRend.IsNumeric(column.Type)
+                    IsSummableColumn(column)
                     ? rows.Sum(row => CellDec(row, key) ?? 0m)
                     : value;
             }
@@ -922,6 +1027,19 @@ foreach (var (key, label) in SourceFilters)
             Totals = totals, StatusNote = data.StatusNote
         };
     }
+
+    /// <summary>Columns a totals line may sum: money/counts, never
+    /// percents, averages, unit prices or rates (summing those
+    /// across rows is a false total).</summary>
+    internal static bool IsSummableColumn(RptCol col) =>
+        RptRend.IsNumeric(col.Type) &&
+        col.Type != RptColType.Percent &&
+        !col.Key.Contains("Avg", StringComparison.OrdinalIgnoreCase) &&
+        !col.Key.Contains("Price", StringComparison.OrdinalIgnoreCase) &&
+        !col.Key.Contains("Rate", StringComparison.OrdinalIgnoreCase) &&
+        !col.Key.Contains("Pct", StringComparison.OrdinalIgnoreCase) &&
+        !col.Key.Contains("Percent", StringComparison.OrdinalIgnoreCase) &&
+        !col.Key.Contains("Ratio", StringComparison.OrdinalIgnoreCase);
 
     private static string? ClassifySource(
         IReadOnlyDictionary<string, object?> row)
@@ -1108,6 +1226,24 @@ foreach (var (key, label) in SourceFilters)
                     FlowDirection == FlowDirection.RightToLeft
                         ? HorizontalAlignment.Right
                         : HorizontalAlignment.Left;
+            }
+            // No visible Refresh button (Man 2026-12-25):
+            // changing a check/choice/date re-queries at once;
+            // text/number filters run on Enter.
+            switch (input)
+            {
+                case CheckBox check:
+                    check.Click += (_, _) =>
+                    { if (_filtersReady) _ = RefreshAsync(); };
+                    break;
+                case ComboBox choice:
+                    choice.SelectionChanged += (_, _) =>
+                    { if (_filtersReady) _ = RefreshAsync(); };
+                    break;
+                case DatePicker picker:
+                    picker.SelectedDateChanged += (_, _) =>
+                    { if (_filtersReady) _ = RefreshAsync(); };
+                    break;
             }
             AddFormField(bar, row, pair, flt.LabelTextKey, filterCell);
             _filterControls[flt.Key] = input;
@@ -1335,6 +1471,9 @@ foreach (var (key, label) in SourceFilters)
             if (accepted)
             {
                 _showTotals = totals.IsChecked == true;
+                if (_filterControls.TryGetValue("CmnShowTotals", out var totalsControl) &&
+                    totalsControl is CheckBox totalsCheck)
+                    totalsCheck.IsChecked = _showTotals;
                 _previewAfterRun = preview.IsChecked == true;
             }
             return accepted;
@@ -1432,6 +1571,8 @@ foreach (var (key, label) in SourceFilters)
             // appear on Refresh. Off-thread windows run the whole
             // query+map on a worker so the UI never blocks.
             var filters = CollectFilters();
+            if (filters.GetString("CmnShowTotals") is { } showTotals)
+                _showTotals = showTotals == "1";
             _data = ApplyCommonFilters(
                 LoadOffUiThread
                     ? await Task.Run(() => LoadDataAsync(filters, cts.Token), cts.Token)
@@ -1887,7 +2028,7 @@ foreach (var (key, label) in SourceFilters)
             foreach (var col in _orderedAll)
             {
                 if (!_visibility.GetValueOrDefault(col.Key) ||
-                    !RptRend.IsNumeric(col.Type) ||
+                    !IsSummableColumn(col) ||
                     _data.Totals?.ContainsKey(col.Key) != true)
                     continue;
                 var sum = visible.Sum(row =>
@@ -1924,7 +2065,7 @@ foreach (var (key, label) in SourceFilters)
                 : _data.Rows.Cast<System.Collections.Generic.IReadOnlyDictionary<string, object?>>().ToList();
             foreach (var col in _orderedAll)
             {
-                if (!_visibility.GetValueOrDefault(col.Key) || !RptRend.IsNumeric(col.Type))
+                if (!_visibility.GetValueOrDefault(col.Key) || !IsSummableColumn(col))
                     continue;
                 decimal sum = 0;
                 var any = false;
@@ -2024,7 +2165,7 @@ foreach (var (key, label) in SourceFilters)
         menu.Items.Add(MenuItem("Export.Txt", (_, _) => XptServ.ExportTxt(this, BuildExportModel())));
         menu.Items.Add(new Separator());
         menu.Items.Add(MenuItem("Export.DataEncrypted", (_, _) => XptServ.ExportEncrypted(this, BuildExportModel())));
-        menu.PlacementTarget = _export;
+        menu.PlacementTarget = _grid;
         menu.Placement = PlacementMode.Bottom;
         menu.IsOpen = true;
     }
@@ -2068,7 +2209,7 @@ foreach (var (key, label) in SourceFilters)
             return string.Empty;
 
         var parts = new List<string>();
-        foreach (var flt in _def.Filters)
+        foreach (var flt in EffectiveFilters())
         {
             if (!_filterControls.TryGetValue(flt.Key, out var control))
                 continue;
@@ -2078,6 +2219,7 @@ foreach (var (key, label) in SourceFilters)
                 DatePicker dp when dp.SelectedDate.HasValue => dp.SelectedDate.Value.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
                 ComboBox cb => (cb.SelectedItem as ComboBoxItem)?.Content?.ToString(),
                 TextBox tb when !string.IsNullOrWhiteSpace(tb.Text) => tb.Text.Trim(),
+                CheckBox check when check.IsChecked != true => "0",
                 _ => null
             };
             if (!string.IsNullOrEmpty(value))

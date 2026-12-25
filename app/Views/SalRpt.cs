@@ -149,7 +149,14 @@ public sealed class SalByCustWin : RptBase
         {
             new() { Key = "PartyCode", HeaderTextKey = "Reports.Col.PartyCode", Type = RptColType.Text, Width = 110 },
             new() { Key = "PartyName", HeaderTextKey = "Reports.Col.PartyName", Type = RptColType.Text, Width = 240 },
+            new() { Key = "DocCount", HeaderTextKey = "Reports.Col.DocCount", Type = RptColType.WholeNumber, Width = 100 },
+            new() { Key = "Subtotal", HeaderTextKey = "Reports.Col.Subtotal", Type = RptColType.Money, Width = 130, Format = "N2" },
+            new() { Key = "Tax", HeaderTextKey = "Reports.Col.Tax", Type = RptColType.Money, Width = 110, Format = "N2" },
+            new() { Key = "Invoiced", HeaderTextKey = "Reports.Col.Invoiced", Type = RptColType.Money, Width = 140, Format = "N2" },
+            new() { Key = "Returns", HeaderTextKey = "Reports.Col.Returns", Type = RptColType.Money, Width = 130, Format = "N2" },
             new() { Key = "Actual", HeaderTextKey = "Reports.Col.Total", Type = RptColType.Money, Width = 150, Format = "N2" },
+            new() { Key = "SharePct", HeaderTextKey = "Reports.Col.SharePct", Type = RptColType.Percent, Width = 100, Format = "N2" },
+            new() { Key = "LastDate", HeaderTextKey = "Reports.Col.LastSaleDate", Type = RptColType.Date, Width = 110 },
         },
         Filters = SalRptUtil.DateAndSalesFilters()
     };
@@ -160,6 +167,12 @@ public sealed class SalByCustWin : RptBase
         var raw = await RptQuery.SalesByPartyAsync(from, to, SalRptUtil.SalFltFrom(filters), ct);
         var def = BuildDefinition();
         var rows = RptWinUtil.Map(raw, def.Columns);
+        var total = rows.Sum(r => RptWinUtil.Dec(r.GetValueOrDefault("Actual")));
+        foreach (var row in rows)
+            if (row is Dictionary<string, object?> mutable)
+                mutable["SharePct"] = total != 0
+                    ? RptWinUtil.Dec(row.GetValueOrDefault("Actual")) / Math.Abs(total) * 100m
+                    : null;
         return new RptData { Columns = def.Columns, Rows = rows, Totals = RptWinUtil.SumTotals(rows, def.Columns, T("Reports.Totals"), "PartyName") };
     }
 }

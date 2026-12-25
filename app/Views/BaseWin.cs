@@ -81,8 +81,8 @@ public abstract class BaseWin : Window
     /// button-minimum overflow cap still apply.</summary>
     protected virtual bool CloseOnlyActionBar => false;
 
-    /// <summary>Report windows carry only Preview / Refresh /
-    /// Print / Close (owner rule 2026-12-17); every other window,
+    /// <summary>Report windows carry only Preview / Print / Close
+    /// as visible buttons (Man 2026-12-25); every other window,
     /// cards included, carries the six main buttons New / Edit /
     /// Delete / Preview / Save / Close. RptBase sets this; a
     /// read-only report/list window outside RptBase overrides it.</summary>
@@ -119,10 +119,9 @@ public abstract class BaseWin : Window
     internal static readonly string[] CardButtonVerbs =
         { "New", "Edit", "Delete", "Save", "Close" };
 
-    /// <summary>True when the window itself already places the
-    /// Refresh button (icon + word) at the top inside the window
-    /// (RptBase); otherwise the central pass adds it there for
-    /// report windows.</summary>
+    /// <summary>Legacy marker: report windows show no visible
+    /// Refresh button (Man 2026-12-25); refresh runs from filter
+    /// Enter/change and the grid right-click menu.</summary>
     protected virtual bool HasTopRefresh => false;
 
     /// <summary>The print-design target bound to this window
@@ -3569,25 +3568,11 @@ public abstract class BaseWin : Window
                 missing.Add(CreateMainButton(verb, synonym));
             }
 
-            // Report Refresh: icon + word at the top inside the
-            // window. RptBase places its own; other report windows
-            // get the central top bar invoking their Refresh/Search.
-            Button? topRefresh = null;
-            if (IsReportWindow && !HasTopRefresh)
-            {
-                var existingRefresh = buttons.FirstOrDefault(b =>
-                    PrimarySegment(b) == "Refresh" && b.Visibility == Visibility.Visible);
-                if (existingRefresh?.Parent is Panel refreshParent)
-                    refreshParent.Children.Remove(existingRefresh);
-                // Refresh fallback is never the Search button:
-                // searching a grid is not re-querying the report.
-                topRefresh = existingRefresh ?? CreateMainButton("Refresh", null);
-                if (existingRefresh != null)
-                {
-                    existingRefresh.Content = MainButtonContent("Common.Refresh");
-                    _centralMainButtons.Add((existingRefresh, "Common.Refresh"));
-                }
-            }
+            // No visible Refresh on reports (Man 2026-12-25:
+            // Preview/Print/Close only). A report's own Refresh
+            // command overflows to the Print right-click menu in
+            // MinimizePanel; RptBase also offers it on grid
+            // right-click and re-queries on filter Enter/change.
 
             // Owner 2026-12-23: More is replaced by Print in most
             // windows and Design lives inside the small
@@ -3620,22 +3605,13 @@ public abstract class BaseWin : Window
             }
 
             ApplyMainButtonStates(buttons.Concat(missing));
-            if ((panel == null && missing.Count > 0) || topRefresh != null)
+            if (panel == null && missing.Count > 0)
             {
                 if (Content is not UIElement content)
                     return;
                 Content = null;
                 var root = new Grid();
                 var row = 0;
-                if (topRefresh != null)
-                {
-                    root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-                    var topBar = new StackPanel { Orientation = Orientation.Horizontal };
-                    FlowAlign.End(topBar);
-                    topBar.Children.Add(topRefresh);
-                    Grid.SetRow(topBar, row++);
-                    root.Children.Add(topBar);
-                }
                 root.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
                 Grid.SetRow(content, row++);
                 root.Children.Add(content);

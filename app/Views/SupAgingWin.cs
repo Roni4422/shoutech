@@ -805,7 +805,12 @@ public sealed class RepCollectionsWin : RptBase
         {
             new() { Key = "Rep", HeaderTextKey = "Reports.Col.Rep", Type = RptColType.Text, Width = 200 },
             new() { Key = "AllocationCount", HeaderTextKey = "Reports.Col.Count", Type = RptColType.WholeNumber, Width = 110 },
-            new() { Key = "Collected", HeaderTextKey = "Reports.Col.Collected", Type = RptColType.Money, Width = 140 }
+            new() { Key = "CustomerCount", HeaderTextKey = "Reports.Col.CustomerCount", Type = RptColType.WholeNumber, Width = 110 },
+            new() { Key = "DocCount", HeaderTextKey = "Reports.Col.DocCount", Type = RptColType.WholeNumber, Width = 100 },
+            new() { Key = "Collected", HeaderTextKey = "Reports.Col.Collected", Type = RptColType.Money, Width = 140 },
+            new() { Key = "AvgAmount", HeaderTextKey = "Reports.Col.AvgAmount", Type = RptColType.Money, Width = 130, Format = "N2" },
+            new() { Key = "SharePct", HeaderTextKey = "Reports.Col.SharePct", Type = RptColType.Percent, Width = 100, Format = "N2" },
+            new() { Key = "LastDate", HeaderTextKey = "Reports.Col.LastDate", Type = RptColType.Date, Width = 110 }
         },
         Filters = SalRptUtil.DateAndSalesFilters()
     };
@@ -817,11 +822,17 @@ public sealed class RepCollectionsWin : RptBase
         var raw = await RptQuery.SalesRepCollectionsAsync(from, to, SalRptUtil.SalFltFrom(filters), ct);
         var def = BuildDefinition();
         var rows = RptWinUtil.Map(raw, def.Columns);
+        var total = rows.Sum(r => RptWinUtil.Dec(r.GetValueOrDefault("Collected")));
+        foreach (var row in rows)
+            if (row is Dictionary<string, object?> mutable)
+                mutable["SharePct"] = total != 0
+                    ? RptWinUtil.Dec(row.GetValueOrDefault("Collected")) / Math.Abs(total) * 100m
+                    : null;
         return new RptData
         {
             Columns = def.Columns,
             Rows = rows,
-            Totals = RptWinUtil.SumTotals(rows, def.Columns, T("Reports.Totals"), "Rep")
+            Totals = RptWinUtil.SumTotals(rows, def.Columns, T("Reports.Totals"), "Rep", "AvgAmount")
         };
     }
 }

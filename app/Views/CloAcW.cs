@@ -1058,19 +1058,26 @@ public sealed class BalSheetWin : RptBase
         TitleTextKey = "Reports.BalanceSheet",
         Columns = new RptCol[]
         {
+            new() { Key = "Section", HeaderTextKey = "Reports.Col.Section", Type = RptColType.Text, Width = 130 },
             new() { Key = "Code", HeaderTextKey = "Reports.Col.AccountCode", Type = RptColType.Text, Width = 110 },
             new() { Key = "Name", HeaderTextKey = "Reports.Col.AccountName", Type = RptColType.Text, Width = 280 },
             new() { Key = "Amount", HeaderTextKey = "Reports.Col.Amount", Type = RptColType.Money, Width = 140, Format = "N2" },
+            new() { Key = "PrevAmount", HeaderTextKey = "Reports.Col.PrevAmount", Type = RptColType.Money, Width = 140, Format = "N2" },
+            new() { Key = "Change", HeaderTextKey = "Reports.Col.Change", Type = RptColType.Money, Width = 130, Format = "N2" },
+            new() { Key = "ChangePct", HeaderTextKey = "Reports.Col.ChangePct", Type = RptColType.Percent, Width = 100, Format = "N2" },
+            new() { Key = "SharePct", HeaderTextKey = "Reports.Col.SharePct", Type = RptColType.Percent, Width = 100, Format = "N2" },
         },
         Filters = new RptFlt[]
         {
             new() { Key = "AsOf", LabelTextKey = "Reports.Filter.DateTo", Kind = RptFltKind.DateTo, DefaultValue = DateTime.Today },
+            new() { Key = "ComparePrevious", LabelTextKey = "Reports.Filter.ComparePrevious", Kind = RptFltKind.Check, DefaultValue = true },
         }
     };
 
     protected override async Task<RptData> LoadDataAsync(RptFltValues filters, CancellationToken ct)
     {
         var asOf = filters.GetDateOr("AsOf", DateTime.Today);
+        var compare = filters.GetString("ComparePrevious") != "0";
         var raw = await RptQuery.BalanceSheetAsync(asOf, ct);
         // The query's EARNINGS row duplicates the period-profit line
         // added below; keep it out of the account sections.
@@ -1092,22 +1099,51 @@ public sealed class BalSheetWin : RptBase
             return string.Equals(type, "REVENUE", StringComparison.OrdinalIgnoreCase) ? amount : -amount;
         });
 
+        var prevByCode = new Dictionary<string, decimal>(StringComparer.OrdinalIgnoreCase);
+        var prevProfit = 0m;
+        if (compare)
+        {
+            var prevAsOf = asOf.AddYears(-1);
+            foreach (var r in await RptQuery.BalanceSheetAsync(prevAsOf, ct))
+                prevByCode[Convert.ToString(r.GetValueOrDefault("Code"), CultureInfo.InvariantCulture) ?? ""]
+                    = ToDec(r.GetValueOrDefault("Amount"));
+            prevProfit = (await RptQuery.IncomeStatementAsync(
+                new DateTime(1900, 1, 1), prevAsOf, ct)).Sum(r =>
+                string.Equals(Convert.ToString(r.GetValueOrDefault("Type"), CultureInfo.InvariantCulture),
+                    "REVENUE", StringComparison.OrdinalIgnoreCase)
+                    ? ToDec(r.GetValueOrDefault("Amount"))
+                    : -ToDec(r.GetValueOrDefault("Amount")));
+        }
+        var totalAssets = accounts
+            .Where(a => string.Equals(a.Type, "ASSET", StringComparison.OrdinalIgnoreCase))
+            .Sum(a => a.Amount);
         var rows = new List<IReadOnlyDictionary<string, object?>>();
-        void Add(string code, string? name, decimal amount)
-            => rows.Add(new Dictionary<string, object?> { ["Code"] = code, ["Name"] = name, ["Amount"] = amount });
-        decimal Section(string type, string totalKey)
+        void Add(string section, string code, string? name, decimal amount, decimal prev)
+            => rows.Add(new Dictionary<string, object?>
+            {
+                ["Section"] = section, ["Code"] = code, ["Name"] = name,
+                ["Amount"] = amount, ["PrevAmount"] = compare ? prev : null,
+                ["Change"] = compare ? amount - prev : null,
+                ["ChangePct"] = compare && prev != 0 ? (amount - prev) / Math.Abs(prev) * 100m : null,
+                ["SharePct"] = totalAssets != 0 ? amount / Math.Abs(totalAssets) * 100m : null
+            });
+        decimal Section(string type, string sectionKey, string totalKey)
         {
             var section = accounts.Where(a => string.Equals(a.Type, type, StringComparison.OrdinalIgnoreCase)).ToList();
-            foreach (var a in section) Add(a.Code, a.Name, a.Amount);
+            foreach (var a in section)
+                Add(T(sectionKey), a.Code, a.Name, a.Amount,
+                    prevByCode.GetValueOrDefault(a.Code));
             var total = section.Sum(a => a.Amount);
-            Add("", T(totalKey), total);
+            Add(T(sectionKey), "", T(totalKey), total,
+                section.Sum(a => prevByCode.GetValueOrDefault(a.Code)));
             return total;
         }
-        var assets = Section("ASSET", "Reports.Col.TotalAssets");
-        var liabilities = Section("LIABILITY", "Reports.Col.TotalLiabilities");
-        var equity = Section("EQUITY", "Reports.Col.TotalEquity");
-        Add("", T("Reports.Col.PeriodProfit"), periodProfit);
-        Add("", T("Reports.Col.BalanceCheck"), assets - liabilities - equity - periodProfit);
+        var assets = Section("ASSET", "Reports.Section.Assets", "Reports.Col.TotalAssets");
+        var liabilities = Section("LIABILITY", "Reports.Section.Liabilities", "Reports.Col.TotalLiabilities");
+        var equity = Section("EQUITY", "Reports.Section.Equity", "Reports.Col.TotalEquity");
+        Add(T("Reports.Section.Equity"), "", T("Reports.Col.PeriodProfit"), periodProfit, prevProfit);
+        Add("", "", T("Reports.Col.BalanceCheck"),
+            assets - liabilities - equity - periodProfit, 0m);
         return new RptData { Columns = BuildDefinition().Columns, Rows = rows, Totals = null };
     }
 
@@ -1606,14 +1642,19 @@ public sealed class CashFlowWin : RptBase
         TitleTextKey = "Reports.CashFlowStatement",
         Columns = new RptCol[]
         {
-            new() { Key = "Section", HeaderTextKey = "Reports.Col.Section", Type = RptColType.Text, Width = 220 },
-            new() { Key = "Item", HeaderTextKey = "Reports.Col.Item", Type = RptColType.Text, Width = 320 },
-            new() { Key = "Amount", HeaderTextKey = "Reports.Col.Amount", Type = RptColType.Money, Width = 160, Format = "N2" },
+            new() { Key = "Section", HeaderTextKey = "Reports.Col.Section", Type = RptColType.Text, Width = 170 },
+            new() { Key = "Item", HeaderTextKey = "Reports.Col.Item", Type = RptColType.Text, Width = 300 },
+            new() { Key = "Amount", HeaderTextKey = "Reports.Col.Amount", Type = RptColType.Money, Width = 150, Format = "N2" },
+            new() { Key = "PrevAmount", HeaderTextKey = "Reports.Col.PrevAmount", Type = RptColType.Money, Width = 150, Format = "N2" },
+            new() { Key = "Change", HeaderTextKey = "Reports.Col.Change", Type = RptColType.Money, Width = 140, Format = "N2" },
+            new() { Key = "ChangePct", HeaderTextKey = "Reports.Col.ChangePct", Type = RptColType.Percent, Width = 100, Format = "N2" },
+            new() { Key = "SharePct", HeaderTextKey = "Reports.Col.SharePct", Type = RptColType.Percent, Width = 100, Format = "N2" },
         },
         Filters = new RptFlt[]
         {
             new() { Key = "From", LabelTextKey = "Reports.Filter.DateFrom", Kind = RptFltKind.DateFrom, DefaultValue = new DateTime(DateTime.Today.Year, 1, 1) },
             new() { Key = "To", LabelTextKey = "Reports.Filter.DateTo", Kind = RptFltKind.DateTo, DefaultValue = DateTime.Today },
+            new() { Key = "ComparePrevious", LabelTextKey = "Reports.Filter.ComparePrevious", Kind = RptFltKind.Check, DefaultValue = true },
         }
     };
 
@@ -1621,27 +1662,48 @@ public sealed class CashFlowWin : RptBase
     {
         var from = filters.GetDateOr("From", new DateTime(DateTime.Today.Year, 1, 1));
         var to = filters.GetDateOr("To", DateTime.Today);
+        var compare = filters.GetString("ComparePrevious") != "0";
         var sections = await RptQuery.CashFlowSectionsAsync(from, to, ct);
+        var prevBySection = new Dictionary<string, decimal>(StringComparer.OrdinalIgnoreCase);
+        var prevNet = 0m;
+        if (compare)
+        {
+            var days = Math.Max(1, (to.Date - from.Date).Days + 1);
+            var prevTo = from.Date.AddDays(-1);
+            foreach (var prev in await RptQuery.CashFlowSectionsAsync(
+                         prevTo.AddDays(-(days - 1)), prevTo, ct))
+            {
+                var prevName = Convert.ToString(prev.GetValueOrDefault("Section"), CultureInfo.InvariantCulture) ?? "";
+                prevBySection[prevName] = RptWinUtil.Dec(prev.GetValueOrDefault("Amount"));
+                prevNet += prevBySection[prevName];
+            }
+        }
         var openingRaw = await RptQuery.CashPositionAsync(from.AddDays(-1), ct);
         var closingRaw = await RptQuery.CashPositionAsync(to, ct);
         var opening = openingRaw.Count > 0 ? RptWinUtil.Dec(openingRaw[0].GetValueOrDefault("Balance")) : 0m;
         var closing = closingRaw.Count > 0 ? RptWinUtil.Dec(closingRaw[0].GetValueOrDefault("Balance")) : 0m;
 
+        decimal net = sections.Sum(s => RptWinUtil.Dec(s.GetValueOrDefault("Amount")));
         var rows = new List<IReadOnlyDictionary<string, object?>>();
-        void Add(string section, string item, decimal amount)
-            => rows.Add(new Dictionary<string, object?> { ["Section"] = section, ["Item"] = item, ["Amount"] = amount });
-
-        decimal net = 0;
+        void Add(string section, string item, decimal amount, decimal prev)
+            => rows.Add(new Dictionary<string, object?>
+            {
+                ["Section"] = section, ["Item"] = item, ["Amount"] = amount,
+                ["PrevAmount"] = compare ? prev : null,
+                ["Change"] = compare ? amount - prev : null,
+                ["ChangePct"] = compare && prev != 0 ? (amount - prev) / Math.Abs(prev) * 100m : null,
+                ["SharePct"] = net != 0 ? amount / Math.Abs(net) * 100m : null
+            });
         foreach (var s in sections)
         {
             var name = Convert.ToString(s.GetValueOrDefault("Section"), CultureInfo.InvariantCulture) ?? "";
             var amount = RptWinUtil.Dec(s.GetValueOrDefault("Amount"));
-            net += amount;
-            Add(name, T("Reports.Col.Total"), amount);
+            Add(T("Reports.Section." + name), T("Reports.Col.Total"), amount,
+                prevBySection.GetValueOrDefault(name));
         }
-        Add("", T("Reports.NetChange"), net);
-        Add("", T("Reports.BeginningBalance"), opening);
-        Add("", T("Reports.EndingBalance"), closing);
+        Add("", T("Reports.NetChange"), net, prevNet);
+        Add("", T("Reports.BeginningBalance"), opening, 0m);
+        Add("", T("Reports.EndingBalance"), closing, opening);
         return new RptData { Columns = BuildDefinition().Columns, Rows = rows, Totals = null };
     }
 }
@@ -2014,14 +2076,20 @@ public sealed class IncStmtWin : RptBase
         TitleTextKey = "Reports.IncomeStatement",
         Columns = new RptCol[]
         {
+            new() { Key = "Section", HeaderTextKey = "Reports.Col.Section", Type = RptColType.Text, Width = 130 },
             new() { Key = "Code", HeaderTextKey = "Reports.Col.AccountCode", Type = RptColType.Text, Width = 110 },
             new() { Key = "Name", HeaderTextKey = "Reports.Col.AccountName", Type = RptColType.Text, Width = 280 },
             new() { Key = "Amount", HeaderTextKey = "Reports.Col.Amount", Type = RptColType.Money, Width = 140, Format = "N2" },
+            new() { Key = "PrevAmount", HeaderTextKey = "Reports.Col.PrevAmount", Type = RptColType.Money, Width = 140, Format = "N2" },
+            new() { Key = "Change", HeaderTextKey = "Reports.Col.Change", Type = RptColType.Money, Width = 130, Format = "N2" },
+            new() { Key = "ChangePct", HeaderTextKey = "Reports.Col.ChangePct", Type = RptColType.Percent, Width = 100, Format = "N2" },
+            new() { Key = "SharePct", HeaderTextKey = "Reports.Col.SharePct", Type = RptColType.Percent, Width = 100, Format = "N2" },
         },
         Filters = new RptFlt[]
         {
             new() { Key = "From", LabelTextKey = "Reports.Filter.DateFrom", Kind = RptFltKind.DateFrom, DefaultValue = new DateTime(DateTime.Today.Year, 1, 1) },
             new() { Key = "To", LabelTextKey = "Reports.Filter.DateTo", Kind = RptFltKind.DateTo, DefaultValue = DateTime.Today },
+            new() { Key = "ComparePrevious", LabelTextKey = "Reports.Filter.ComparePrevious", Kind = RptFltKind.Check, DefaultValue = true },
         }
     };
 
@@ -2029,6 +2097,7 @@ public sealed class IncStmtWin : RptBase
     {
         var from = filters.GetDateOr("From", new DateTime(DateTime.Today.Year, 1, 1));
         var to = filters.GetDateOr("To", DateTime.Today);
+        var compare = filters.GetString("ComparePrevious") != "0";
         var raw = await RptQuery.IncomeStatementAsync(from, to, ct);
         // The query's EARNINGS row duplicates the period-profit line
         // added below; keep it out of the account sections.
@@ -2039,18 +2108,41 @@ public sealed class IncStmtWin : RptBase
             Name = PickName(r),
             Amount = ToDec(r.GetValueOrDefault("Amount")),
         }).ToList();
-        var rows = new List<IReadOnlyDictionary<string, object?>>();
-        void Add(string code, string? name, decimal amount)
-            => rows.Add(new Dictionary<string, object?> { ["Code"] = code, ["Name"] = name, ["Amount"] = amount });
+        var prevByCode = new Dictionary<string, decimal>(StringComparer.OrdinalIgnoreCase);
+        if (compare)
+        {
+            var days = Math.Max(1, (to.Date - from.Date).Days + 1);
+            var prevTo = from.Date.AddDays(-1);
+            var prevFrom = prevTo.AddDays(-(days - 1));
+            foreach (var r in await RptQuery.IncomeStatementAsync(prevFrom, prevTo, ct))
+                prevByCode[Convert.ToString(r.GetValueOrDefault("Code"), CultureInfo.InvariantCulture) ?? ""]
+                    = ToDec(r.GetValueOrDefault("Amount"));
+        }
         var revenue = accounts.Where(a => string.Equals(a.Type, "REVENUE", StringComparison.OrdinalIgnoreCase)).ToList();
         var expenses = accounts.Where(a => string.Equals(a.Type, "EXPENSE", StringComparison.OrdinalIgnoreCase)).ToList();
-        foreach (var a in revenue) Add(a.Code, a.Name, a.Amount);
         var totalRevenue = revenue.Sum(a => a.Amount);
-        Add("", T("Reports.Col.TotalRevenue"), totalRevenue);
-        foreach (var a in expenses) Add(a.Code, a.Name, a.Amount);
+        var rows = new List<IReadOnlyDictionary<string, object?>>();
+        void Add(string section, string code, string? name, decimal amount, decimal prev)
+            => rows.Add(new Dictionary<string, object?>
+            {
+                ["Section"] = section, ["Code"] = code, ["Name"] = name,
+                ["Amount"] = amount, ["PrevAmount"] = compare ? prev : null,
+                ["Change"] = compare ? amount - prev : null,
+                ["ChangePct"] = compare && prev != 0 ? (amount - prev) / Math.Abs(prev) * 100m : null,
+                ["SharePct"] = totalRevenue != 0 ? amount / Math.Abs(totalRevenue) * 100m : null
+            });
+        foreach (var a in revenue)
+            Add(T("Reports.Section.Revenue"), a.Code, a.Name, a.Amount, prevByCode.GetValueOrDefault(a.Code));
+        Add(T("Reports.Section.Revenue"), "", T("Reports.Col.TotalRevenue"), totalRevenue,
+            revenue.Sum(a => prevByCode.GetValueOrDefault(a.Code)));
+        foreach (var a in expenses)
+            Add(T("Reports.Section.Expenses"), a.Code, a.Name, a.Amount, prevByCode.GetValueOrDefault(a.Code));
         var totalExpenses = expenses.Sum(a => a.Amount);
-        Add("", T("Reports.Col.TotalExpenses"), totalExpenses);
-        Add("", T("Reports.Col.NetProfit"), totalRevenue - totalExpenses);
+        Add(T("Reports.Section.Expenses"), "", T("Reports.Col.TotalExpenses"), totalExpenses,
+            expenses.Sum(a => prevByCode.GetValueOrDefault(a.Code)));
+        Add("", "", T("Reports.Col.NetProfit"), totalRevenue - totalExpenses,
+            revenue.Sum(a => prevByCode.GetValueOrDefault(a.Code)) -
+            expenses.Sum(a => prevByCode.GetValueOrDefault(a.Code)));
         return new RptData { Columns = BuildDefinition().Columns, Rows = rows, Totals = null };
     }
 
