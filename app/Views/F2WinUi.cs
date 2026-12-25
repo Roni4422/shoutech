@@ -83,7 +83,9 @@ internal static class F2Ui
     /// <summary>Creates the one shared column grid of a form (label + field pairs).</summary>
     public static Grid CreateFormGrid(int pairs)
     {
-        var grid = new Grid();
+        // Same tag as BaseWin.CreateFormGrid: one form engine,
+        // one measured label column and proportion pass.
+        var grid = new Grid { Tag = "SharedFormGrid" };
         for (var i = 0; i < pairs; i++)
         {
             grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(VisuId.FormLabelWidth) });
@@ -159,7 +161,12 @@ internal static class F2Ui
     public static void StyleButton(Button button, string key)
     {
         button.Tag = key;
-        button.MinWidth = VisuId.ButtonMinWidth;
+        // Width fits the label centrally (average of the row);
+        // only Delete carries the near-red style.
+        button.SetResourceReference(FrameworkElement.StyleProperty,
+            key.EndsWith(".Delete", StringComparison.Ordinal)
+                ? "VisuDangerButtonStyle"
+                : "VisuButtonStyle");
         button.MinHeight = VisuId.ControlHeight;
         button.Margin = new Thickness(8, 0, 0, 0);
     }

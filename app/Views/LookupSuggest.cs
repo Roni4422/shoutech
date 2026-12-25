@@ -170,6 +170,15 @@ internal sealed class LookupSuggest<T> where T : class
         _target.PreviewKeyDown += OnPreviewKeyDown;
         _target.SizeChanged += OnTargetSizeChanged;
         _target.Unloaded += OnTargetUnloaded;
+        // First-cell search (Man 2026-12-25): typing in a grid
+        // cell begins the edit and inserts the first character
+        // BEFORE PreparingCellForEdit wires this suggestion, so
+        // TextChanged for that character was already missed and
+        // the first cell appeared not to search. A focused
+        // editor that already carries text starts searching now.
+        if (_target.IsKeyboardFocused &&
+            !string.IsNullOrWhiteSpace(_target.Text))
+            _debounce.Start();
     }
 
     private void OnTextChanged(object sender, TextChangedEventArgs e)

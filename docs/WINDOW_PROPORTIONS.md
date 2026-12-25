@@ -1,10 +1,39 @@
 # Window Proportions Standard
 
-Branch: `feat/window-proportions` (from main @ `05d9296`). Status: implemented,
-not merged — awaiting owner approval.
+## Current contract (Man 2026-12-25, whole-program improvement)
 
-This document defines the ONE proportion standard for every ShouTech window,
-what the audit found before it, and what changed window by window.
+Benchmarks compared: Microsoft Fluent/DataGrid, SAP Fiori, Odoo,
+ERPNext/Frappe, Al-Ameen, Phenix, Sahli Soft. Chosen pattern:
+one central contract per window kind, consistent form grids,
+visible grouped report filters, sticky bottom actions.
+
+- Header/form fields: one shared label+field grid per form;
+  label column measured from the longest visible label in the
+  window/language (clamped), field columns star-proportional;
+  plain label+field grids and horizontal header panels are
+  normalized centrally; local field colors are cleared to the
+  central theme. Field height 24 Arabic / 22 other at 11pt,
+  dynamic minimum growing with font/language/text.
+- Buttons: entry/cards New/Edit/Delete/Cancel/Close with Save
+  replacing Edit during new/edit; invoices/vouchers add
+  Preview/Print; reports only Preview/Print/Close; tools keep
+  real essential actions + Close. No More button anywhere;
+  secondary actions on right-click. Only Delete is near-red;
+  every other button is the one central button color. Button
+  width fits its text, equal in a row by average label length.
+- Tables: fill their area on resize (ancestor tracks
+  normalized), name/statement column is the fill column,
+  service row-number column first, banded numbered empty
+  rows, document-type zebra tint centrally (dark/high-contrast
+  variants included), clicked row uniform orange/red.
+- Reports: open directly; rich filters grouped by purpose in
+  visible side-by-side section cards (never hiding tabs),
+  period from/to stacked in one column, capped scroll host;
+  final statements keep the start-window exception with the
+  same fields on top afterwards. Title 13, content 11.
+
+Everything below is the earlier study history; where it
+conflicts with the contract above, the contract wins.
 
 ---
 

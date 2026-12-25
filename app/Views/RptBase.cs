@@ -325,7 +325,7 @@ public abstract class RptBase : BaseWin
         var rowShift = chartPanel is null ? 0 : 1;
 
         Grid.SetRow(_title, 0);
-        _title.FontSize = ShouTech.App.Services.VisuId.ResolveFontSize(18);
+        _title.FontSize = ShouTech.App.Services.VisuId.ResolveFontSize(13);
         _title.FontWeight = FontWeights.SemiBold;
         _title.Margin = new Thickness(0);
 
@@ -463,7 +463,7 @@ public abstract class RptBase : BaseWin
         _root.Children.Add(_totalsBar);
 
         _status.Margin = new Thickness(0, 3, 0, 0);
-        _status.FontSize = ShouTech.App.Services.VisuId.ResolveFontSize(10);
+        _status.FontSize = ShouTech.App.Services.VisuId.ResolveFontSize(11);
         _status.Opacity = 0.75;
         Grid.SetRow(_status, 4 + rowShift);
         _root.Children.Add(_status);
@@ -686,38 +686,81 @@ public abstract class RptBase : BaseWin
         _filterBar.Children.Clear();
         _filterControls.Clear();
 
-        // Sections side by side (Man 2026-12-25): rich filters
-        // group by purpose — main / period / values / sources /
-        // search — as small tabs in the top section, Phenix-style.
-        // A report's own TabTextKey grouping wins; small filter
-        // sets stay one flat 3-pair bar.
+        // Sections SIDE BY SIDE and all visible (Man
+        // 2026-12-25): rich filters group by purpose — main /
+        // period / values / sources / search — as section cards
+        // in a wrapping host, never tabs hiding each other.
+        // Period from/to stay stacked in one column inside
+        // their card. The capped scroll host is preserved so
+        // rich filters never push the grid/actions off-screen.
         if (filters.Any(f => f.TabTextKey != null) || filters.Count > 6)
         {
-            var tabs = new TabControl();
-            tabs.SetResourceReference(StyleProperty, "VisuTabControlStyle");
             var groups = filters.Any(f => f.TabTextKey != null)
                 ? filters.GroupBy(f => f.TabTextKey ?? string.Empty)
                     .Select(g => (Key: g.Key, Items: g.ToList()))
+                    .ToList()
                 : SectionOrder
                     .Select(section => (Key: section,
                         Items: filters.Where(f => SectionOf(f) == section).ToList()))
-                    .Where(g => g.Items.Count > 0);
+                    .Where(g => g.Items.Count > 0)
+                    .ToList();
+            var sections = new WrapPanel
+            {
+                Orientation = Orientation.Horizontal
+            };
             foreach (var group in groups)
             {
-                var bar = CreateFormGrid(3);
+                var pairs = group.Items.Count > 5 ? 2 : 1;
+                var bar = CreateFormGrid(pairs);
                 AddFilterFields(bar, group.Items);
-                tabs.Items.Add(new TabItem
+                var card = new StackPanel { Margin = new Thickness(0, 0, 10, 6) };
+                var heading = new TextBlock
                 {
-                    Header = group.Key.Length == 0 ? T("Reports.Filter.All") : T(group.Key),
-                    Content = bar
-                });
+                    Text = group.Key.Length == 0
+                        ? T("Reports.Filter.All")
+                        : T(group.Key),
+                    FontWeight = FontWeights.SemiBold,
+                    FontSize = ShouTech.App.Services.VisuId.ResolveFontSize(11),
+                    Margin = new Thickness(0, 0, 0, 3)
+                };
+                heading.SetResourceReference(
+                    TextBlock.ForegroundProperty, "TextSecondaryBrush");
+                card.Children.Add(heading);
+                card.Children.Add(bar);
+                var host = new Border
+                {
+                    Child = card,
+                    MinWidth = pairs == 2 ? 520 : 300,
+                    MaxWidth = pairs == 2 ? 680 : 430,
+                    Padding = new Thickness(8, 5, 8, 5),
+                    Margin = new Thickness(0, 0, 8, 8),
+                    CornerRadius = new CornerRadius(6),
+                    BorderThickness = new Thickness(1)
+                };
+                host.SetResourceReference(
+                    Border.BackgroundProperty, "SurfaceSecondaryBrush");
+                host.SetResourceReference(
+                    Border.BorderBrushProperty, "BorderBrush");
+                sections.Children.Add(host);
             }
-            _filterHost.Child = tabs;
+            _filterHost.Child = new ScrollViewer
+            {
+                Content = sections,
+                VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
+                HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled,
+                MaxHeight = 230
+            };
             _filtersReady = true;
             return;
         }
 
-        _filterHost.Child = _filterBar;
+        _filterHost.Child = new ScrollViewer
+        {
+            Content = _filterBar,
+            VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
+            HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled,
+            MaxHeight = 190
+        };
         AddFilterFields(_filterBar, filters.ToList());
         _filtersReady = true;
     }
@@ -1087,11 +1130,12 @@ foreach (var (key, label) in SourceFilters)
     // across sections/rows (Man 2026-12-25).
     private void AddFilterFields(Grid bar, List<RptFlt> filters)
     {
+        var pairCount = Math.Max(1, bar.ColumnDefinitions.Count / 2);
         var occupied = new HashSet<(int Row, int Pair)>();
         (int Row, int Pair) NextFree()
         {
             for (var row = 0; ; row++)
-                for (var pair = 0; pair < 3; pair++)
+                for (var pair = 0; pair < pairCount; pair++)
                     if (occupied.Add((row, pair)))
                         return (row, pair);
         }
@@ -1125,21 +1169,29 @@ foreach (var (key, label) in SourceFilters)
     // nor more — a filter field never stretches across its star
     // column (item-movement fields were huge). Width is measured
     // from the longest choice/value text at the field font.
-    private static double FitWidth(RptFlt flt, Control input)
+    private double FitWidth(RptFlt flt, Control input)
     {
-        var longest = flt.Kind switch
+        var sample = flt.Kind switch
         {
-            RptFltKind.DateFrom or RptFltKind.DateTo => 10,
-            RptFltKind.Number => 12,
-            RptFltKind.Item => 34,
+            RptFltKind.DateFrom or RptFltKind.DateTo => "2026-12-25",
+            RptFltKind.Number => "123456789.00",
+            RptFltKind.Item => "123456 - Item name example text",
             _ when input is ComboBox combo => combo.Items
                 .OfType<ComboBoxItem>()
-                .Select(i => i.Content?.ToString()?.Length ?? 0)
-                .DefaultIfEmpty(10).Max(),
-            _ => 22
+                .Select(i => i.Content?.ToString() ?? string.Empty)
+                .OrderByDescending(t => t.Length)
+                .FirstOrDefault() ?? "Choice",
+            _ => "Search text example"
         };
-        var chrome = input is ComboBox ? 40 : 16;
-        return Math.Clamp(longest * 7.2 + chrome, 96, 300);
+        var formatted = new System.Windows.Media.FormattedText(
+            sample, CultureInfo.CurrentUICulture, FlowDirection,
+            new System.Windows.Media.Typeface(
+                input.FontFamily, input.FontStyle,
+                input.FontWeight, input.FontStretch),
+            Math.Max(11, input.FontSize),
+            System.Windows.Media.Brushes.Black, 1.0);
+        var chrome = input is ComboBox ? 42 : input is DatePicker ? 34 : 16;
+        return Math.Clamp(formatted.Width + chrome, 104, 320);
     }
 
     private void AddFilterField(Grid bar, int row, int pair, RptFlt flt)
@@ -1163,7 +1215,7 @@ foreach (var (key, label) in SourceFilters)
                 {
                     IsChecked = flt.DefaultValue is not bool startChecked || startChecked,
                     VerticalAlignment = VerticalAlignment.Center,
-                    FontSize = ShouTech.App.Services.VisuId.ResolveFontSize(10)
+                    FontSize = ShouTech.App.Services.VisuId.ResolveFontSize(11)
                 },
                 RptFltKind.Unit => BuildCombo(LoadUnitChoices()),
                 RptFltKind.Item => new TextBox { MinWidth = ShouTech.App.Services.VisuId.FieldWidthShort, ToolTip = T("Inventory.ItemFilterHint") },
@@ -1221,11 +1273,9 @@ foreach (var (key, label) in SourceFilters)
             // AttachFilterEnter (owner search rule 2026-12-16).
             if (input is not CheckBox)
             {
-                input.Width = FitWidth(flt, input);
-                input.HorizontalAlignment =
-                    FlowDirection == FlowDirection.RightToLeft
-                        ? HorizontalAlignment.Right
-                        : HorizontalAlignment.Left;
+                input.MinWidth = FitWidth(flt, input);
+                input.Width = double.NaN;
+                input.HorizontalAlignment = HorizontalAlignment.Stretch;
             }
             // No visible Refresh button (Man 2026-12-25):
             // changing a check/choice/date re-queries at once;
@@ -1389,7 +1439,7 @@ foreach (var (key, label) in SourceFilters)
         {
             await PrepareFiltersAsync(CancellationToken.None);
             _def ??= BuildDefinition();
-            if (_filterControls.Count == 0 && _def.Filters.Count > 0)
+            if (_filterControls.Count == 0)
                 BuildFilters();
             var totals = new CheckBox
             {
@@ -1432,7 +1482,7 @@ foreach (var (key, label) in SourceFilters)
             // values identical in dialog and report.
             _root.Children.Remove(_filterHost);
             var body = new StackPanel { Margin = new Thickness(12) };
-            if (_def.Filters.Count > 0)
+            if (_filterControls.Count > 0)
                 body.Children.Add(_filterHost);
             body.Children.Add(totals);
             body.Children.Add(preview);
@@ -1446,7 +1496,7 @@ foreach (var (key, label) in SourceFilters)
                 // labels and fields were squeezed/clipped (Man
                 // 2026-12-25). Size to the grid, capped to screen.
                 // Vertical, taller than wide (Man 2026-12-25),
-                // sections side by side as tabs inside.
+                // sections side by side inside.
                 Width = Math.Min(820,
                     Math.Max(680, SystemParameters.WorkArea.Width - 32)),
                 MinWidth = 680,
@@ -1496,7 +1546,7 @@ foreach (var (key, label) in SourceFilters)
         try
         {
             _def ??= BuildDefinition();
-            if (_filterControls.Count == 0 && _def.Filters.Count > 0)
+            if (_filterControls.Count == 0)
                 BuildFilters();
             _data = new RptData
             {
@@ -1543,7 +1593,7 @@ foreach (var (key, label) in SourceFilters)
             // surface through this same path now that RptQuery throws
             // cataloged errors instead of returning empty sets (RC-5).
             _def ??= BuildDefinition();
-            if (_filterControls.Count == 0 && _def.Filters.Count > 0)
+            if (_filterControls.Count == 0)
                 BuildFilters();
             else if (_filterControls.Count > 0 && HasChoiceFilters())
             {

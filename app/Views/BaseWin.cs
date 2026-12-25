@@ -55,12 +55,11 @@ public abstract class BaseWin : Window
     protected virtual string? ScheduleTintName => null;
 
     /// <summary>
-    /// Button-minimum rule (owner directive 2026-12-01): a window's
-    /// bottom action bar carries at most six visible buttons. A
-    /// window may declare its essential action keys here (full
-    /// localization keys); declared keys stay visible ahead of the
-    /// central priority ranking, and the rest move into the bar's
-    /// overflow ("More") menu without losing any function.
+    /// Essential actions of a tool/dialog window (full
+    /// localization keys) stay visible; undeclared extras move
+    /// to the action bar's right-click menu without losing any
+    /// function. Entry/report/card windows follow the contract
+    /// verbs instead (Man 2026-12-25).
     /// </summary>
     protected virtual string[]? EssentialActionKeys => null;
 
@@ -82,11 +81,30 @@ public abstract class BaseWin : Window
     protected virtual bool CloseOnlyActionBar => false;
 
     /// <summary>Report windows carry only Preview / Print / Close
-    /// as visible buttons (Man 2026-12-25); every other window,
-    /// cards included, carries the six main buttons New / Edit /
-    /// Delete / Preview / Save / Close. RptBase sets this; a
-    /// read-only report/list window outside RptBase overrides it.</summary>
+    /// as visible buttons (Man 2026-12-25). Entry windows and
+    /// cards carry New / Edit / Delete / Cancel / Close, with
+    /// Save replacing Edit inside the new/edit flow; invoices,
+    /// vouchers and other printable entry documents add Preview
+    /// and Print. RptBase sets this; a read-only report/list
+    /// window outside RptBase overrides it.</summary>
     protected virtual bool IsReportWindow => false;
+
+    /// <summary>Whole-program button contract (Man 2026-12-25).
+    /// Auto classifies from the window family and the actions it
+    /// really provides, so tool/dialog windows never grow fake
+    /// New/Edit/Delete buttons. A window may state its kind
+    /// explicitly when its name/actions would misclassify it.</summary>
+    protected enum WindowButtonKind
+    {
+        Auto,
+        Entry,
+        PrintableEntry,
+        Card,
+        Report,
+        Tool
+    }
+
+    protected virtual WindowButtonKind ButtonKind => WindowButtonKind.Auto;
 
     /// <summary>Card windows (owner 2026-12-18): item card, class
     /// card, customer card and other cards do NOT print — no
@@ -117,7 +135,7 @@ public abstract class BaseWin : Window
             || segment.StartsWith("Design", StringComparison.Ordinal));
 
     internal static readonly string[] CardButtonVerbs =
-        { "New", "Edit", "Delete", "Save", "Close" };
+        { "New", "Edit", "Delete", "Cancel", "Close" };
 
     /// <summary>Legacy marker: report windows show no visible
     /// Refresh button (Man 2026-12-25); refresh runs from filter
@@ -135,8 +153,17 @@ public abstract class BaseWin : Window
     /// surfaces that are not printable documents.</summary>
     protected virtual bool HasPrintDesign => true;
 
+    /// <summary>The five entry buttons, in Man's order. Save is
+    /// deliberately absent: it replaces Edit while a new/edit
+    /// flow is active instead of expanding the row.</summary>
     internal static readonly string[] MainButtonVerbs =
-        { "New", "Edit", "Delete", "Preview", "Save", "Close" };
+        { "New", "Edit", "Delete", "Cancel", "Close" };
+
+    /// <summary>Invoices/vouchers/printable entry documents:
+    /// the five entry buttons plus Preview and Print, Close last
+    /// as in reports.</summary>
+    internal static readonly string[] PrintableButtonVerbs =
+        { "New", "Edit", "Delete", "Cancel", "Preview", "Print", "Close" };
 
     internal static readonly string[] ReportButtonVerbs =
         { "Preview", "Print", "Close" };
@@ -146,7 +173,8 @@ public abstract class BaseWin : Window
     /// opens a small window asking whether to print, with exactly
     /// three buttons Print / Design / Close. Cards never print
     /// (owner 2026-12-18), and the designer itself has no print
-    /// design, so those keep More. Pure seams for tests.</summary>
+    /// design. Cards and tools never keep a More button either:
+    /// secondary actions move to right-click. Pure seam.</summary>
     internal static readonly string[] PrintDialogButtons =
         { "Print", "Design", "Close" };
 
@@ -175,7 +203,8 @@ public abstract class BaseWin : Window
         // StockCountPost etc. fulfil Save (owner 2026-12-18: the
         // count window grew a duplicate injected Save bar).
         _ when segment is not null && segment.EndsWith("Post", StringComparison.Ordinal) => "Save",
-        "Close" or "Cancel" => "Close",
+        "Close" => "Close",
+        "Cancel" => "Cancel",
         "Print" => "Print",
         "Refresh" => "Refresh",
         _ => null
@@ -1742,9 +1771,25 @@ public abstract class BaseWin : Window
                 element.SetResourceReference(Control.FontSizeProperty,
                     grandTotal ? "TitleFontSize" : "FieldFontSize");
                 if (element is Control control)
+                {
                     control.Padding = element is DatePicker
                         ? new Thickness(3, 0, 1, 0)
                         : new Thickness(3, 0, 3, 0);
+                    // Field colors come only from central theme
+                    // files (Man 2026-12-23/25): a local hard
+                    // background/foreground/border in one window
+                    // is exactly the inconsistency he kept
+                    // meeting. Grand-total emphasis keeps its
+                    // central style; everything else takes the
+                    // central field style for its type.
+                    if (!grandTotal)
+                    {
+                        ApplyFieldStyle(control);
+                        control.ClearValue(Control.BackgroundProperty);
+                        control.ClearValue(Control.ForegroundProperty);
+                        control.ClearValue(Control.BorderBrushProperty);
+                    }
+                }
             }
             else if (!insideDataGrid &&
                 current is FrameworkElement textElement &&
@@ -1863,6 +1908,238 @@ public abstract class BaseWin : Window
         if (node is Decorator decorator && decorator.Child != null)
             return ContainsField(decorator.Child);
         return false;
+    }
+
+    /// <summary>
+    /// Whole-program header/form proportions (Man 2026-12-25:
+    /// fields at the top of every window proportional and
+    /// consistent, never a chaotic mix of large and small).
+    /// Shared form grids get ONE label-column width measured
+    /// from the longest visible label in this window/language
+    /// (clamped, so a short label does not waste a wide column
+    /// and a long Arabic label is not clipped), and their field
+    /// cells stretch to the star column instead of keeping a
+    /// local fixed width. Plain label+field grids that bypassed
+    /// CreateFormGrid are normalized the same way: label columns
+    /// measured, field columns star-sized in proportion to the
+    /// widths the window declared. Horizontal filter/header
+    /// panels keep compact code/rate fields but let name/combo
+    /// fields fit their longest choice. Layouts that are not
+    /// forms (directories beside cards, designers, POS, grids,
+    /// splitters) are deliberately untouched.
+    /// </summary>
+    private void ApplyFormProportions()
+    {
+        if (IsPosTouchSurface())
+            return;
+        try
+        {
+            var grids = new List<Grid>();
+            var panels = new List<Panel>();
+            CollectLayoutNodes(this, grids, panels,
+                new HashSet<DependencyObject>());
+
+            var shared = grids.Where(g =>
+                string.Equals(g.Tag as string, "SharedFormGrid",
+                    StringComparison.Ordinal)).ToList();
+            if (shared.Count > 0)
+            {
+                var labelWidth = Math.Clamp(
+                    shared.SelectMany(g => g.Children.OfType<TextBlock>())
+                        .Where(IsFormLabel)
+                        .Select(MeasureTextWidth)
+                        .DefaultIfEmpty(VisuId.FormLabelWidth - 8)
+                        .Max() + 8,
+                    72, 152);
+                foreach (var grid in shared)
+                {
+                    for (var column = 0;
+                         column < grid.ColumnDefinitions.Count;
+                         column += 2)
+                        grid.ColumnDefinitions[column].Width =
+                            new GridLength(labelWidth);
+                    foreach (UIElement child in grid.Children)
+                    {
+                        if (child is not FrameworkElement element ||
+                            Grid.GetColumn(element) % 2 == 0)
+                            continue;
+                        StretchFormField(element);
+                    }
+                }
+            }
+
+            foreach (var grid in grids.Where(g => !shared.Contains(g)))
+                NormalizePlainFormGrid(grid);
+
+            foreach (var panel in panels)
+                NormalizeHeaderPanel(panel);
+        }
+        catch (Exception exForm)
+        {
+            AppHost.Errors.Report(ErrorCodes.WindowOperationFailed,
+                exForm, GetType().Name + ".ApplyFormProportions");
+        }
+    }
+
+    private static void CollectLayoutNodes(
+        DependencyObject root, List<Grid> grids, List<Panel> panels,
+        HashSet<DependencyObject> seen)
+    {
+        if (!seen.Add(root) || root is DataGrid or TreeView or ListBox)
+            return;
+        if (root is Grid grid && grid.TemplatedParent == null)
+            grids.Add(grid);
+        else if (root is Panel panel && panel.TemplatedParent == null)
+            panels.Add(panel);
+        foreach (var child in LogicalTreeHelper.GetChildren(root))
+            if (child is DependencyObject dependency)
+                CollectLayoutNodes(dependency, grids, panels, seen);
+        // XAML tab contents and template-free visual children are
+        // not always in the logical tree before selection.
+        var visualCount = VisualTreeHelper.GetChildrenCount(root);
+        for (var i = 0; i < visualCount; i++)
+            CollectLayoutNodes(VisualTreeHelper.GetChild(root, i),
+                grids, panels, seen);
+    }
+
+    private static bool IsFormLabel(TextBlock label) =>
+        label.TemplatedParent == null &&
+        !string.IsNullOrWhiteSpace(label.Text) &&
+        !IsSymbolFont(label.FontFamily);
+
+    private double MeasureTextWidth(TextBlock label)
+    {
+        var formatted = new FormattedText(label.Text,
+            CultureInfo.CurrentUICulture, FlowDirection,
+            new Typeface(label.FontFamily, label.FontStyle,
+                label.FontWeight, label.FontStretch),
+            Math.Max(11, label.FontSize), Brushes.Black, 1.0);
+        return formatted.Width;
+    }
+
+    private static void StretchFormField(FrameworkElement element)
+    {
+        if (element is CheckBox or RadioButton or Button)
+            return;
+        element.HorizontalAlignment = HorizontalAlignment.Stretch;
+        if (double.IsFinite(element.Width))
+            element.Width = double.NaN;
+        if (element.MinWidth > 260)
+            element.MinWidth = 260;
+        if (double.IsFinite(element.MaxWidth) && element.MaxWidth < 120)
+            element.MaxWidth = double.PositiveInfinity;
+    }
+
+    private void NormalizePlainFormGrid(Grid grid)
+    {
+        var columns = grid.ColumnDefinitions.Count;
+        if (columns is < 2 or > 8 || grid.Children.Count < 4)
+            return;
+        if (grid.Children.Cast<UIElement>().Any(child =>
+                child is DataGrid or TreeView or ListBox or TabControl
+                    or GridSplitter or Canvas))
+            return;
+        var labels = grid.Children.OfType<TextBlock>()
+            .Where(IsFormLabel).ToList();
+        var fields = grid.Children.Cast<UIElement>()
+            .Where(ContainsInput).ToList();
+        if (labels.Count < 2 || fields.Count < 3)
+            return;
+
+        for (var column = 0; column < columns; column++)
+        {
+            var inColumn = grid.Children.Cast<UIElement>()
+                .Where(child => Grid.GetColumn(child) == column &&
+                                Grid.GetColumnSpan(child) == 1)
+                .ToList();
+            if (inColumn.Count == 0)
+                continue;
+            var definition = grid.ColumnDefinitions[column];
+            var labelCount = inColumn.OfType<TextBlock>()
+                .Count(IsFormLabel);
+            var fieldCount = inColumn.Count(ContainsInput);
+            if (labelCount > 0 && fieldCount == 0)
+            {
+                var width = Math.Clamp(
+                    inColumn.OfType<TextBlock>().Where(IsFormLabel)
+                        .Select(MeasureTextWidth).Max() + 8,
+                    64, 152);
+                definition.Width = new GridLength(width);
+                definition.MinWidth = Math.Min(definition.MinWidth, width);
+            }
+            else if (fieldCount > 0)
+            {
+                var declared = definition.Width.IsAbsolute &&
+                               double.IsFinite(definition.Width.Value)
+                    ? definition.Width.Value
+                    : definition.ActualWidth;
+                // A narrow declared field (currency, rate, code)
+                // stays narrow; a wide one becomes a proportional
+                // star column so the header stretches and shrinks
+                // with the window instead of leaving a void.
+                if (declared > 96)
+                    definition.Width = new GridLength(
+                        Math.Clamp(declared / 140, 0.7, 3),
+                        GridUnitType.Star);
+                foreach (var field in inColumn.OfType<FrameworkElement>())
+                    StretchFormField(field);
+            }
+        }
+    }
+
+    private void NormalizeHeaderPanel(Panel panel)
+    {
+        if (panel is not StackPanel { Orientation: Orientation.Horizontal }
+            and not WrapPanel)
+            return;
+        if (string.Equals(panel.Tag as string, "RecordNavigationBar",
+                StringComparison.Ordinal))
+            return;
+        var fields = panel.Children.Cast<UIElement>()
+            .Where(child => child is TextBox or ComboBox or DatePicker
+                            or PasswordBox)
+            .OfType<FrameworkElement>()
+            .ToList();
+        if (fields.Count < 2)
+            return;
+        foreach (var field in fields)
+        {
+            // Compact declared fields (code, currency, rate,
+            // quantity) keep their fit; wider fields fit their
+            // content/choices instead of a stale fixed width.
+            if (double.IsFinite(field.Width) && field.Width <= 96)
+                continue;
+            var fit = field switch
+            {
+                ComboBox combo => ComboFitWidth(combo),
+                DatePicker => 118,
+                _ => Math.Clamp(field.MinWidth, 96, 220)
+            };
+            field.Width = double.NaN;
+            field.MinWidth = Math.Clamp(fit, 84, 260);
+        }
+    }
+
+    private double ComboFitWidth(ComboBox combo)
+    {
+        var widest = 96d;
+        foreach (var item in combo.Items)
+        {
+            var text = item switch
+            {
+                ComboBoxItem comboItem => comboItem.Content?.ToString(),
+                _ => item?.ToString()
+            };
+            if (string.IsNullOrWhiteSpace(text))
+                continue;
+            var formatted = new FormattedText(text,
+                CultureInfo.CurrentUICulture, FlowDirection,
+                new Typeface(combo.FontFamily, combo.FontStyle,
+                    combo.FontWeight, combo.FontStretch),
+                Math.Max(11, combo.FontSize), Brushes.Black, 1.0);
+            widest = Math.Max(widest, formatted.Width + 34);
+        }
+        return widest;
     }
 
     /// <summary>Options behavior consumers (OptWin control-center
@@ -2146,6 +2423,7 @@ public abstract class BaseWin : Window
             {
                 ApplyFormLabelStyles();
                 ApplyCompactFields();
+                ApplyFormProportions();
                 UiScaleSvc.ApplyWindow(this);
                 ApplyScheduleTint();
             },
@@ -2161,13 +2439,14 @@ public abstract class BaseWin : Window
             },
             () =>
             {
-                ApplyPrimaryButtonConvention();
+                NormalizeButtonColors();
                 EnsureMainButtons();
                 EnsureBottomCloseBar();
                 ApplyButtonMinimum();
-                // Sizing/state last: only now do Design, the
-                // overflow More and a central Close exist in
-                // their final panels.
+                // Sizing/state last: only now do the contract
+                // buttons, right-click overflow and a central
+                // Close exist in their final panels. There is
+                // never a visible More button (Man 2026-12-25).
                 ApplyButtonSizing();
                 ApplyMainButtonStates(CollectMainButtons());
                 FocusFirstFieldIfUnfocused();
@@ -2350,6 +2629,8 @@ public abstract class BaseWin : Window
             ShouTech.App.Interaction.DataGridTableBehavior
                 .SetEnableScheduleFill(grid, true);
             EnforceEntryTableShape(grid);
+            ApplyCentralDocumentTint(grid);
+            NormalizeGridAncestors(grid);
             EnsureGridFillColumn(grid);
             grid.Loaded -= OnGridLoadedFillColumn;
             grid.Loaded += OnGridLoadedFillColumn;
@@ -2490,22 +2771,31 @@ public abstract class BaseWin : Window
                     : 0);
             if (fixedWidth >= available - 2)
                 return;
-            // The name-search column takes the remaining width
-            // first (it is the column the user reads and types
-            // in); otherwise the widest visible column. No
-            // minimum-width bail-out: a name column declared
-            // 2px wide in a generated window is exactly the
-            // table that began mid-window (audit 2026-12-25).
+            // The name-search/statement column takes the
+            // remaining width first (it is the column the user
+            // reads and types in); otherwise the widest visible
+            // column. No minimum-width bail-out: a name column
+            // declared 2px wide in a generated window is exactly
+            // the table that began mid-window (audit 2026-12-25).
             var fill = visible
                 .Where(c => c is not DataGridCheckBoxColumn)
-                .OrderByDescending(c => IsNameSearchColumn(c) ? 1 : 0)
+                .OrderByDescending(c =>
+                    IsNameSearchColumn(c) || IsNameLikeColumn(c))
                 .ThenByDescending(c => Math.Max(c.ActualWidth,
                     c.Width.UnitType == DataGridLengthUnitType.Pixel
                         ? c.Width.Value : 0))
                 .FirstOrDefault();
             if (fill is null)
                 return;
-            var floor = Math.Max(120d, fill.ActualWidth);
+            // Declared width is the floor (clamped 120-180);
+            // never ratchet MinWidth to a maximized ActualWidth,
+            // or shrinking the window later forces scroll.
+            var declared = fill.Width.UnitType ==
+                           DataGridLengthUnitType.Pixel &&
+                           double.IsFinite(fill.Width.Value)
+                ? fill.Width.Value
+                : 120;
+            var floor = Math.Clamp(declared, 120, 180);
             if (fill.MinWidth < floor)
                 fill.MinWidth = floor;
             fill.Width = new DataGridLength(1, DataGridLengthUnitType.Star);
@@ -2514,6 +2804,103 @@ public abstract class BaseWin : Window
         {
             AppHost.Errors.Report(ErrorCodes.WindowOperationFailed,
                 exFill, "BaseWin.EnsureGridFillColumn");
+        }
+    }
+
+    private static bool IsNameLikeColumn(DataGridColumn column)
+    {
+        var identity = (column.SortMemberPath ?? string.Empty) + " " +
+                       (column.Header?.ToString() ?? string.Empty);
+        return identity.Contains("Name", StringComparison.OrdinalIgnoreCase) ||
+               identity.Contains("Statement", StringComparison.OrdinalIgnoreCase) ||
+               identity.Contains("Description", StringComparison.OrdinalIgnoreCase) ||
+               identity.Contains("Item", StringComparison.OrdinalIgnoreCase) ||
+               identity.Contains("Account", StringComparison.OrdinalIgnoreCase) ||
+               identity.Contains("Customer", StringComparison.OrdinalIgnoreCase) ||
+               identity.Contains("Supplier", StringComparison.OrdinalIgnoreCase) ||
+               identity.Contains("Warehouse", StringComparison.OrdinalIgnoreCase) ||
+               identity.Contains("الاسم", StringComparison.Ordinal) ||
+               identity.Contains("البيان", StringComparison.Ordinal) ||
+               identity.Contains("المادة", StringComparison.Ordinal) ||
+               identity.Contains("الحساب", StringComparison.Ordinal);
+    }
+
+    /// <summary>Document-type table color centrally for the
+    /// order/receipt/payment/settlement families that used the
+    /// generic zebra (Man 2026-12-24: each document type its
+    /// own clearly contrasting color). Invoice/journal/cash/
+    /// cheque windows choose their exact kind themselves.</summary>
+    private void ApplyCentralDocumentTint(DataGrid grid)
+    {
+        var kind = GetType().Name switch
+        {
+            "OrdWin" or "PurRqW" or "SupQtW" => "Order",
+            "SalDlW" => "SalesInvoice",
+            "SalesDeliveryWin" => "SalesInvoice",
+            "SalesReturnWin" => "SalesReturn",
+            "PurchaseReturnWin" or "PurchaseReceiptReturnWin"
+                => "PurchaseReturn",
+            "PayRecWin" => "ReceiptVoucher",
+            "InvPayWin" => "PaymentVoucher",
+            "SetlWin" => "Voucher",
+            "JobCardWin" => "Order",
+            _ => null
+        };
+        if (kind != null)
+            grid.SetResourceReference(
+                DataGrid.AlternatingRowBackgroundProperty,
+                GridEngine.DocumentTintKey(kind));
+    }
+
+    /// <summary>A table constrained by its parent (Auto grid
+    /// column/row, fixed-width host) begins mid-window or
+    /// leaves half its area empty. Stretch the ancestor chain
+    /// up to the window; an Auto track whose only occupant
+    /// chain leads to this table becomes a star track.
+    /// Splitter layouts keep their proportions.</summary>
+    private void NormalizeGridAncestors(DataGrid grid)
+    {
+        try
+        {
+            DependencyObject? current = grid;
+            while (current != null && current is not Window)
+            {
+                var parent = VisualTreeHelper.GetParent(current) ??
+                             LogicalTreeHelper.GetParent(current);
+                if (parent == null)
+                    break;
+                if (current is FrameworkElement element &&
+                    element.TemplatedParent == null)
+                {
+                    element.HorizontalAlignment =
+                        HorizontalAlignment.Stretch;
+                    if (parent is Grid host &&
+                        !host.Children.Cast<UIElement>()
+                            .Any(c => c is GridSplitter))
+                    {
+                        var column = Grid.GetColumn(element);
+                        if (column < host.ColumnDefinitions.Count &&
+                            host.ColumnDefinitions[column].Width.IsAuto)
+                            host.ColumnDefinitions[column].Width =
+                                new GridLength(1, GridUnitType.Star);
+                        var row = Grid.GetRow(element);
+                        if (row < host.RowDefinitions.Count &&
+                            host.RowDefinitions[row].Height.IsAuto &&
+                            host.RowDefinitions.Count > 1)
+                            host.RowDefinitions[row].Height =
+                                new GridLength(1, GridUnitType.Star);
+                    }
+                    if (parent is Border or ScrollViewer &&
+                        double.IsFinite(element.Width))
+                        element.Width = double.NaN;
+                }
+                current = parent;
+            }
+        }
+        catch (Exception exAnc)
+        {
+            AppHost.Errors.Report(ErrorCodes.WindowOperationFailed,
+                exAnc, "BaseWin.NormalizeGridAncestors");
         }
     }
 
@@ -2609,63 +2996,110 @@ public abstract class BaseWin : Window
     }
 
     // ================================================================
-    // ACCENTED-PRIMARY CONVENTION (docs/WINDOW_PROPORTIONS.md §2.2)
+    // BUTTON CONTRACT + ONE BUTTON COLOR (Man 2026-12-23/25)
     //
-    // The primary action of a window's bottom command bar carries the
-    // central accent treatment (VisuAccentButtonStyle +
-    // PrimaryButtonMinWidth); every other action stays on the plain
-    // button style. Windows used to apply this by hand, so most bars
-    // shipped with no primary distinction at all (acceptance sweep,
-    // visual audits: "no primary-button distinction anywhere").
-    //
-    // The convention is now applied centrally, here, from the one
-    // signal every button already carries: its localization key
-    // (LocProps.Key in XAML, or the Tag the code-built StyleButton
-    // helpers store the key in). Priority: a Post action outranks a
-    // Save action (posting is the culminating act of a document
-    // window); at most ONE button per window is accented. A window
-    // that already accents a button itself (DatWin's Start, WhsWin's
-    // Post, …) is respected untouched.
+    // Reports: Preview / Print / Close only. Cards and entry
+    // windows: New / Edit / Delete / Cancel / Close, with Save
+    // replacing Edit in the new/edit flow. Invoices, vouchers
+    // and printable entry documents add Preview and Print.
+    // Tool/dialog windows keep their real essential actions and
+    // Close; they never grow fake entry buttons. Secondary
+    // actions live on right-click — there is no More button.
+    // Button colors come only from central theme files: every
+    // button one color, only Delete near-red.
     // ================================================================
 
-    private static readonly string[] PrimaryKeySegments = { "Post", "Save" };
+    /// <summary>Printable entry documents by window type: the
+    /// invoice/voucher/order families Man named for Preview and
+    /// Print. Pure seam for tests.</summary>
+    internal static bool IsPrintableEntryWindowName(string? name) => name is
+        "InvoiceWin" or "JrnWin" or "CashJournalWin" or "CshWin" or
+        "ChqWin" or "OrdWin" or "SetlWin" or "InvPayWin" or
+        "PayRecWin" or "SalesDeliveryWin" or "SalesReturnWin" or
+        "PurchaseReturnWin" or "PurchaseReceiptReturnWin" or
+        "SupplierQuotationEntryWin" or "JobCardWin";
 
-    private void ApplyPrimaryButtonConvention()
+    private WindowButtonKind ResolveButtonKind(List<Button> buttons)
     {
+        if (ButtonKind != WindowButtonKind.Auto)
+            return ButtonKind;
+        if (IsReportWindow)
+            return WindowButtonKind.Report;
+        if (IsCardWindow)
+            return WindowButtonKind.Card;
+        if (IsPrintableEntryWindowName(GetType().Name))
+            return WindowButtonKind.PrintableEntry;
+        var verbs = buttons
+            .Where(b => b.Visibility == Visibility.Visible)
+            .Select(b => MainVerbForSegment(PrimarySegment(b)))
+            .Where(v => v != null)
+            .ToHashSet(StringComparer.Ordinal);
+        var entrySignals = verbs.Count(v =>
+            v is "New" or "Edit" or "Delete" or "Save");
+        var declaredEntry = (EssentialActionKeys ?? Array.Empty<string>())
+            .Select(key => MainVerbForSegment(
+                key[(key.LastIndexOf('.') + 1)..]))
+            .Count(v => v is "New" or "Edit" or "Delete" or "Save");
+        return entrySignals + declaredEntry >= 2
+            ? WindowButtonKind.Entry
+            : WindowButtonKind.Tool;
+    }
+
+    private string[] ContractVerbs(WindowButtonKind kind) => kind switch
+    {
+        WindowButtonKind.Report => ReportButtonVerbs,
+        WindowButtonKind.Card => CardButtonVerbs,
+        WindowButtonKind.PrintableEntry => PrintableButtonVerbs,
+        WindowButtonKind.Entry => MainButtonVerbs,
+        _ => Array.Empty<string>()
+    };
+
+    private void NormalizeButtonColors()
+    {
+        if (ButtonMinimumExempt)
+            return;
         try
         {
             var buttons = new List<Button>();
             CollectButtons(this, buttons);
-            if (buttons.Count == 0)
-                return;
-
-            if (TryFindResource("VisuAccentButtonStyle") is not Style accentStyle)
-                return;
-            var primaryStyle = TryFindResource("PrimaryButtonStyle") as Style;
-
-            // Respect a window's own accent choice.
             foreach (var button in buttons)
             {
-                if (StyleChainContains(button.Style, accentStyle) ||
-                    (primaryStyle != null && StyleChainContains(button.Style, primaryStyle)))
-                    return;
-            }
-
-            foreach (var segment in PrimaryKeySegments)
-            {
-                var candidate = buttons.FirstOrDefault(b => PrimarySegment(b) == segment);
-                if (candidate == null)
+                if (button.TemplatedParent != null ||
+                    IsFixedAffordanceButton(button))
                     continue;
-                candidate.SetResourceReference(StyleProperty, "VisuAccentButtonStyle");
-                if (candidate.MinWidth < VisuId.PrimaryButtonMinWidth)
-                    candidate.MinWidth = VisuId.PrimaryButtonMinWidth;
-                return;
+                var verb = MainVerbForSegment(PrimarySegment(button));
+                button.SetResourceReference(StyleProperty,
+                    verb == "Delete"
+                        ? "VisuDangerButtonStyle"
+                        : "VisuButtonStyle");
+                button.ClearValue(Control.BackgroundProperty);
+                button.ClearValue(Control.ForegroundProperty);
+                button.ClearValue(Control.BorderBrushProperty);
+                if (button.MinWidth > 0 && verb != null)
+                    button.MinWidth = 0;
             }
         }
-        catch (Exception exPrimary)
+        catch (Exception exColor)
         {
-            AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, exPrimary, "BaseWin.ApplyPrimaryButtonConvention");
+            AppHost.Errors.Report(ErrorCodes.WindowOperationFailed,
+                exColor, "BaseWin.NormalizeButtonColors");
         }
+    }
+
+    private static bool IsFixedAffordanceButton(Button button)
+    {
+        if (string.Equals(button.Tag as string, "FixedSizeButton",
+                StringComparison.Ordinal))
+            return true;
+        var key = ActionKey(button);
+        if (key != null && key.StartsWith("RecordNavigation.",
+                StringComparison.Ordinal))
+            return true;
+        // Icon/glyph squares and designer color swatches are the
+        // interface itself, not action-bar buttons.
+        return double.IsFinite(button.Width) && button.Width <= 48 &&
+               !IsSizableButtonText(ButtonLabelText(button),
+                   PrimarySegment(button));
     }
 
     private static string? PrimarySegment(Button button)
@@ -2692,16 +3126,6 @@ public abstract class BaseWin : Window
         }
         var dot = key.LastIndexOf('.');
         return dot >= 0 ? key[(dot + 1)..] : key;
-    }
-
-    private static bool StyleChainContains(Style? style, Style target)
-    {
-        for (var current = style; current != null; current = current.BasedOn)
-        {
-            if (ReferenceEquals(current, target))
-                return true;
-        }
-        return false;
     }
 
     private static void CollectButtons(DependencyObject root, List<Button> into)
@@ -2788,36 +3212,19 @@ public abstract class BaseWin : Window
     }
 
     // ================================================================
-    // BUTTON-MINIMUM CONVENTION (owner directive 2026-12-01,
-    // docs/BUTTON_MINIMUM_STUDY.md)
+    // BUTTON CONTRACT (Man 2026-12-25, docs/BUTTON_MINIMUM_STUDY.md)
     //
-    // A window's action bar carries at most six visible buttons:
-    // the essential verbs stay visible and every secondary action
-    // moves into one overflow ("More") menu in the same bar. No
-    // function is lost — overflow entries invoke the original
+    // The contract buttons stay visible and every secondary
+    // action moves to the bar's right-click menu. No More
+    // button exists. No function is lost — entries invoke the original
     // buttons, so handlers, permissions (enabled state), and
     // visibility rules behave exactly as before. Field and grid
     // affordances (record-navigation arrows, the column chooser,
     // search icons) are not action buttons and never count.
     // ================================================================
 
-    // Six main buttons stay visible; the overflow ("More") button
-    // is the seventh visible slot when secondary actions exist.
-    private const int MaxVisibleActionButtons = 7;
-
-    private static readonly string[] EssentialSegmentPriority =
-    {
-        // Close/Cancel rank directly after Save/Post: the owner
-        // found warehouse windows with no visible close button
-        // because overflow buried it behind More (2026-12-16).
-        // Secondary ranking only: the six main verbs rank first
-        // through MainButtonVerbs in EssentialRank. Close/Cancel
-        // still rank ahead of Delete here so overflow never buries
-        // the way out (owner defect 2026-12-16).
-        "Post", "Save", "Close", "Cancel", "New", "Add", "Create",
-        "Delete", "Preview", "Print", "Collect", "Approve", "OK",
-        "Refresh", "Search", "Edit", "Open"
-    };
+    // Contract buttons stay visible; secondary actions overflow
+    // to right-click. There is never a visible More button.
 
     private readonly List<(Button More, List<(Button Source, MenuItem Item)> Entries)> _overflowMenus = new();
 
@@ -2855,13 +3262,12 @@ public abstract class BaseWin : Window
     // ================================================================
 
     // ================================================================
-    // MAIN BUTTONS GUARANTEE (owner rule 2026-12-17)
+    // MAIN BUTTONS GUARANTEE (Man 2026-12-25)
     //
-    // Every non-report window -- cards and windows without a table
-    // included -- carries the six main buttons New / Edit / Delete /
-    // Preview / Save / Close. Report windows carry only Preview /
-    // Refresh / Print / Close, with Refresh (icon + the word
-    // Refresh inside it) at the top inside the window. A verb the
+    // Entry windows and cards carry New / Edit / Delete / Cancel /
+    // Close, Save replacing Edit in the new/edit flow; invoices
+    // and vouchers add Preview/Print; reports only Preview/Print/
+    // Close; tools keep their real actions. A verb the
     // window already provides under a synonym (Add, Post, Open,
     // Remove) gets a main button invoking that very action, so no
     // function is duplicated or lost; a verb with no underlying
@@ -2871,7 +3277,7 @@ public abstract class BaseWin : Window
     // confirmation, New adds a grid row) and is disabled with an
     // explanatory tooltip where none exists (Save/New on a window
     // with nothing to save or create) -- never a dead-looking
-    // enabled button. Secondary actions overflow into More.
+    // enabled button. Secondary actions overflow to right-click.
     // ================================================================
 
     private readonly List<(Button Button, string Key)> _centralMainButtons = new();
@@ -2907,7 +3313,8 @@ public abstract class BaseWin : Window
             MinHeight = VisuId.ControlHeight,
             Margin = new Thickness(8, 0, 0, 0),
         };
-        button.SetResourceReference(StyleProperty, "VisuButtonStyle");
+        button.SetResourceReference(StyleProperty,
+            verb == "Delete" ? "VisuDangerButtonStyle" : "VisuButtonStyle");
         AutomationProperties.SetName(button, T(key));
         if (synonym != null)
         {
@@ -2942,6 +3349,9 @@ public abstract class BaseWin : Window
                     break;
                 case "Delete":
                     button.Click += (_, _) => DeleteSelectedGridRow();
+                    break;
+                case "Cancel":
+                    button.Click += (_, _) => CancelCentralEdit();
                     break;
                 case "New" when FindAddableGrid() != null:
                     button.Click += (_, _) => AddGridRow();
@@ -3087,6 +3497,121 @@ public abstract class BaseWin : Window
         }
     }
 
+    /// <summary>Central Cancel fallback for an entry window
+    /// with no Cancel action of its own: abandon the grid edit
+    /// in progress, clear the dirty flag and return focus to
+    /// the first field. It never closes the window — Close is
+    /// its own button in the five.</summary>
+    private void CancelCentralEdit()
+    {
+        try
+        {
+            foreach (var grid in AllGrids().Where(g => !g.IsReadOnly))
+            {
+                grid.CancelEdit(DataGridEditingUnit.Cell);
+                grid.CancelEdit(DataGridEditingUnit.Row);
+            }
+            WarnDirty = false;
+            RestoreEditButton();
+            FocusFirstInput();
+        }
+        catch (Exception exCancel)
+        {
+            AppHost.Errors.Report(ErrorCodes.WindowOperationFailed,
+                exCancel, "BaseWin.CancelCentralEdit");
+        }
+    }
+
+    // Save-in-edit-flow (Man 2026-12-25): the window's own
+    // Save/Post button is hidden and the Edit button carries
+    // its label and action while a new/edit flow is active, so
+    // the row stays at five (seven printable) buttons. The
+    // original handlers, permissions and enabled state are the
+    // window's own — only the visible carrier changes.
+    private Button? _editCarrierButton;
+    private Button? _hiddenSaveButton;
+    private object? _editCarrierContent;
+    private bool _editCarrierShowsSave;
+
+    private void WireSaveIntoEditFlow(List<Button> buttons)
+    {
+        var save = buttons.FirstOrDefault(b =>
+            MainVerbForSegment(PrimarySegment(b)) == "Save" &&
+            b.Visibility == Visibility.Visible);
+        var edit = buttons.FirstOrDefault(b =>
+            MainVerbForSegment(PrimarySegment(b)) == "Edit" &&
+            b.Visibility == Visibility.Visible);
+        if (save == null || edit == null || ReferenceEquals(save, edit))
+            return;
+        if (_hiddenSaveButton != null)
+            return;
+        _hiddenSaveButton = save;
+        _editCarrierButton = edit;
+        _editCarrierContent = edit.Content;
+        save.Visibility = Visibility.Collapsed;
+        save.IsEnabledChanged += (_, _) => SyncEditCarrier();
+        edit.AddHandler(PreviewMouseLeftButtonDownEvent,
+            new MouseButtonEventHandler((_, e) =>
+            {
+                if (!_editCarrierShowsSave || !edit.IsEnabled)
+                    return;
+                e.Handled = true;
+                InvokeOverflowAction(save);
+                Dispatcher.BeginInvoke(new Action(SyncEditCarrier),
+                    System.Windows.Threading.DispatcherPriority.Background);
+            }), true);
+        edit.PreviewKeyDown += (_, e) =>
+        {
+            if (!_editCarrierShowsSave || !edit.IsEnabled ||
+                e.Key is not (Key.Enter or Key.Space))
+                return;
+            e.Handled = true;
+            InvokeOverflowAction(save);
+            Dispatcher.BeginInvoke(new Action(SyncEditCarrier),
+                System.Windows.Threading.DispatcherPriority.Background);
+        };
+        // New/Edit start the flow; Cancel ends it. Their own
+        // handlers run first (Click), then the carrier syncs
+        // from the Save button's enabled state.
+        foreach (var starter in buttons.Where(b =>
+                     MainVerbForSegment(PrimarySegment(b)) is
+                         "New" or "Edit" or "Cancel"))
+            starter.Click += (_, _) => Dispatcher.BeginInvoke(
+                new Action(SyncEditCarrier),
+                System.Windows.Threading.DispatcherPriority.Background);
+        SyncEditCarrier();
+    }
+
+    private void SyncEditCarrier()
+    {
+        if (_editCarrierButton == null || _hiddenSaveButton == null)
+            return;
+        var showSave = _hiddenSaveButton.IsEnabled;
+        _editCarrierShowsSave = showSave;
+        if (showSave)
+        {
+            _editCarrierButton.Content = _hiddenSaveButton.Content;
+            AutomationProperties.SetName(_editCarrierButton,
+                ButtonLabelText(_hiddenSaveButton) ?? T("Common.Save"));
+            _editCarrierButton.IsEnabled = true;
+        }
+        else
+        {
+            RestoreEditButton();
+        }
+        ApplyButtonSizing();
+    }
+
+    private void RestoreEditButton()
+    {
+        if (_editCarrierButton == null)
+            return;
+        _editCarrierShowsSave = false;
+        _editCarrierButton.Content = _editCarrierContent;
+        AutomationProperties.SetName(_editCarrierButton,
+            ButtonLabelText(_editCarrierButton) ?? T("Common.Edit"));
+    }
+
     /// <summary>Visual print preview of the window itself: the
     /// current content rendered into a paged preview window with
     /// Print and Close, for windows without their own preview.</summary>
@@ -3193,8 +3718,13 @@ public abstract class BaseWin : Window
 
     private void HookPrintAndMoreButtons(List<Button> buttons)
     {
-        if (!ShouldReplaceMoreWithPrint(IsCardWindow, HasPrintDesign,
-                CloseOnlyActionBar))
+        // Print/Design dialog only where Print belongs:
+        // reports, printable entry documents, and tools that
+        // carry their own Print. Entry windows and cards never
+        // grow a Print button from a former More button.
+        if (CloseOnlyActionBar || !HasPrintDesign ||
+            _resolvedButtonKind is WindowButtonKind.Card or
+                WindowButtonKind.Entry)
             return;
         foreach (var button in buttons.Where(b =>
                      b.Visibility == Visibility.Visible
@@ -3547,14 +4077,15 @@ public abstract class BaseWin : Window
             if (actions.Count == 0)
                 continue;
             var score = actions.Count
-                + (actions.Any(b => MainVerbForSegment(PrimarySegment(b)) is "Close" or "Save") ? 10 : 0);
+                + (actions.Any(b => MainVerbForSegment(PrimarySegment(b))
+                    is "Close" or "Cancel" or "Save") ? 10 : 0);
             if (score >= bestScore)
             {
                 bestScore = score;
                 best = panel;
             }
         }
-        return bestScore >= 3 ? best : null;
+        return bestScore >= 2 ? best : null;
     }
 
     /// <summary>State feedback (owner 2026-12-18): Edit/Save
@@ -3568,24 +4099,22 @@ public abstract class BaseWin : Window
     {
         if (ButtonMinimumExempt)
             return;
-        var list = buttons.ToList();
-        var saveEnabled = list.Any(b =>
-            MainVerbForSegment(PrimarySegment(b)) == "Save" && b.IsEnabled);
-        foreach (var button in list)
+        // Man 2026-12-23/25: only Delete is a different
+        // near-red color; every other button — Save and Edit
+        // included — is the one central button color. State is
+        // carried by the Edit->Save label swap and by enabled
+        // state, never by a second button color.
+        foreach (var button in buttons)
         {
             var verb = MainVerbForSegment(PrimarySegment(button));
             if (verb is null) continue;
             if (_stateHookedButtons.Add(button))
                 button.IsEnabledChanged += (_, _) =>
                     ApplyMainButtonStates(CollectMainButtons());
-            var style = verb switch
-            {
-                "Save" when button.IsEnabled => "VisuAccentButtonStyle",
-                "Edit" when saveEnabled => "VisuAccentButtonStyle",
-                "Delete" when button.IsEnabled => "VisuDangerButtonStyle",
-                _ => "VisuButtonStyle"
-            };
-            button.SetResourceReference(StyleProperty, style);
+            button.SetResourceReference(StyleProperty,
+                verb == "Delete"
+                    ? "VisuDangerButtonStyle"
+                    : "VisuButtonStyle");
         }
     }
 
@@ -3703,6 +4232,8 @@ public abstract class BaseWin : Window
         return label.Length == 0 ? null : label;
     }
 
+    private WindowButtonKind _resolvedButtonKind = WindowButtonKind.Auto;
+
     private void EnsureMainButtons()
     {
         if (_ensuringMainButtons || ButtonMinimumExempt || CloseOnlyActionBar)
@@ -3710,113 +4241,114 @@ public abstract class BaseWin : Window
         try
         {
             _ensuringMainButtons = true;
-            var verbs = IsReportWindow ? ReportButtonVerbs
-                : IsCardWindow ? CardButtonVerbs : MainButtonVerbs;
             var buttons = new List<Button>();
             CollectButtons(this, buttons);
-            if (IsCardWindow)
+            _resolvedButtonKind = ResolveButtonKind(buttons);
+            var kind = _resolvedButtonKind;
+            var verbs = ContractVerbs(kind);
+
+            if (kind == WindowButtonKind.Card)
                 foreach (var cardButton in buttons.Where(b =>
                              IsCardHiddenSegment(PrimarySegment(b))))
                     cardButton.Visibility = Visibility.Collapsed;
-            // Small OK/Cancel dialogs (owner 2026-12-18 نقل حركة
-            // مادة): موافق/إلغاء/إغلاق only — never inject the
-            // six main buttons into a dialog that already carries
-            // OK + Cancel and no main verb of its own.
-            if (!IsReportWindow
-                && buttons.Any(b => PrimarySegment(b) == "OK" && b.Visibility == Visibility.Visible)
-                && buttons.Any(b => PrimarySegment(b) == "Cancel" && b.Visibility == Visibility.Visible)
-                && !buttons.Any(b => MainButtonVerbs.Contains(PrimarySegment(b) ?? string.Empty)
-                    && b.Visibility == Visibility.Visible))
+
+            // Tool/dialog windows keep their real actions. No
+            // fake New/Edit/Delete row is injected into About,
+            // Options, designers or OK/Cancel dialogs; Close is
+            // guaranteed by EnsureBottomCloseBar and secondary
+            // actions overflow to right-click in MinimizePanel.
+            if (kind == WindowButtonKind.Tool)
+            {
+                HookPrintAndMoreButtons(buttons);
                 return;
+            }
+
             var missing = new List<Button>();
             foreach (var verb in verbs)
             {
-                if (buttons.Any(b => PrimarySegment(b) == verb && b.Visibility == Visibility.Visible))
+                if (buttons.Any(b => PrimarySegment(b) == verb &&
+                                     b.Visibility == Visibility.Visible))
                     continue;
                 var synonym = buttons.FirstOrDefault(b =>
-                    MainVerbForSegment(PrimarySegment(b)) == verb
-                    && PrimarySegment(b) != verb
-                    && b.Visibility == Visibility.Visible);
-                // EditItem/DeleteToBin/SaveCard already ARE the verb
-                // under a longer name: reuse that button instead of
-                // adding a twin Edit/Delete/Save beside it.
-                if (synonym != null
-                    && (PrimarySegment(synonym)?.StartsWith(verb, StringComparison.Ordinal) ?? false))
+                    MainVerbForSegment(PrimarySegment(b)) == verb &&
+                    PrimarySegment(b) != verb &&
+                    b.Visibility == Visibility.Visible);
+                // EditItem/DeleteToBin already ARE the verb under
+                // a longer name: reuse that button instead of
+                // adding a twin beside it.
+                if (synonym != null &&
+                    (PrimarySegment(synonym)?.StartsWith(
+                        verb, StringComparison.Ordinal) ?? false))
                     continue;
                 missing.Add(CreateMainButton(verb, synonym));
             }
 
-            // No visible Refresh on reports (Man 2026-12-25:
-            // Preview/Print/Close only). A report's own Refresh
-            // command overflows to the Print right-click menu in
-            // MinimizePanel; RptBase also offers it on grid
-            // right-click and re-queries on filter Enter/change.
-
-            // Owner 2026-12-23: More is replaced by Print in most
-            // windows and Design lives inside the small
-            // Print/Design/Close window, so no standalone Design
-            // button is injected any more. A printable non-card
-            // window without its own Print button gets the central
-            // one; its own Print/More buttons are hooked to the
-            // same dialog. Cards never print.
             HookPrintAndMoreButtons(buttons);
             var panel = FindActionPanel();
-            if (panel != null
-                && ShouldReplaceMoreWithPrint(IsCardWindow, HasPrintDesign,
-                    CloseOnlyActionBar)
-                && !buttons.Any(b => PrimarySegment(b) == "Print"
-                    && b.Visibility == Visibility.Visible))
+            var allButtons = buttons.Concat(missing).ToList();
+            if (panel != null)
             {
-                var print = CreateMainButton("Print", null);
-                panel.Children.Add(print);
-                buttons.Add(print);
-            }
-            if (panel != null && missing.Count > 0)
-            {
-                foreach (var button in missing)
+                // Action buttons at the bottom (Man): contract
+                // buttons a window placed in a header/editor
+                // panel move into the bottom action panel.
+                foreach (var button in allButtons.Where(b =>
+                             b.Visibility == Visibility.Visible &&
+                             verbs.Contains(
+                                 MainVerbForSegment(PrimarySegment(b)) ??
+                                 string.Empty) &&
+                             b.Parent is Panel parent &&
+                             !ReferenceEquals(parent, panel)))
+                {
+                    ((Panel)button.Parent).Children.Remove(button);
+                    panel.Children.Add(button);
+                }
+                foreach (var button in missing.Where(b =>
+                             b.Parent == null))
                     panel.Children.Add(button);
                 ReorderMainButtons(panel, verbs);
             }
-            else if (panel != null)
-            {
-                ReorderMainButtons(panel, verbs);
-            }
-
-            ApplyMainButtonStates(buttons.Concat(missing));
-            if (panel == null && missing.Count > 0)
+            else if (missing.Count > 0)
             {
                 if (Content is not UIElement content)
                     return;
                 Content = null;
                 var root = new Grid();
-                var row = 0;
-                root.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
-                Grid.SetRow(content, row++);
+                root.RowDefinitions.Add(new RowDefinition
+                    { Height = new GridLength(1, GridUnitType.Star) });
+                root.RowDefinitions.Add(new RowDefinition
+                    { Height = GridLength.Auto });
+                Grid.SetRow(content, 0);
                 root.Children.Add(content);
-                if (panel == null && missing.Count > 0)
+                var bar = new WrapPanel
+                    { Orientation = Orientation.Horizontal };
+                FlowAlign.End(bar);
+                foreach (var button in missing)
+                    bar.Children.Add(button);
+                var host = new Border
                 {
-                    root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-                    var bar = new WrapPanel { Orientation = Orientation.Horizontal };
-                    FlowAlign.End(bar);
-                    foreach (var button in missing)
-                        bar.Children.Add(button);
-                    var host = new Border
-                    {
-                        Child = bar,
-                        BorderThickness = new Thickness(0, 1, 0, 0),
-                        Padding = new Thickness(8, 6, 8, 6)
-                    };
-                    host.SetResourceReference(Border.BorderBrushProperty, "BorderBrush");
-                    host.SetResourceReference(Border.BackgroundProperty, "SurfaceBrush");
-                    Grid.SetRow(host, row);
-                    root.Children.Add(host);
-                }
+                    Child = bar,
+                    BorderThickness = new Thickness(0, 1, 0, 0),
+                    Padding = new Thickness(8, 6, 8, 6)
+                };
+                host.SetResourceReference(
+                    Border.BorderBrushProperty, "BorderBrush");
+                host.SetResourceReference(
+                    Border.BackgroundProperty, "SurfaceBrush");
+                Grid.SetRow(host, 1);
+                root.Children.Add(host);
                 Content = root;
             }
+
+            if (kind is WindowButtonKind.Entry or
+                WindowButtonKind.PrintableEntry or
+                WindowButtonKind.Card)
+                WireSaveIntoEditFlow(allButtons);
+            ApplyMainButtonStates(allButtons);
         }
         catch (Exception exMain)
         {
-            AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, exMain, "BaseWin.EnsureMainButtons");
+            AppHost.Errors.Report(ErrorCodes.WindowOperationFailed,
+                exMain, "BaseWin.EnsureMainButtons");
         }
         finally
         {
@@ -3831,25 +4363,13 @@ public abstract class BaseWin : Window
         foreach (var verb in verbs)
         {
             var main = children.OfType<Button>().FirstOrDefault(b =>
-                           PrimarySegment(b) == verb && !ordered.Contains(b))
+                           PrimarySegment(b) == verb &&
+                           !ordered.Contains(b))
                        ?? children.OfType<Button>().FirstOrDefault(b =>
-                           MainVerbForSegment(PrimarySegment(b)) == verb
-                           && !ordered.Contains(b));
+                           MainVerbForSegment(PrimarySegment(b)) == verb &&
+                           !ordered.Contains(b));
             if (main != null)
                 ordered.Add(main);
-        }
-        // Print sits right after Preview (owner 2026-12-23), not
-        // after Close where a plain append would leave it.
-        var printButton = children.OfType<Button>().FirstOrDefault(b =>
-            PrimarySegment(b) == "Print" && !ordered.Contains(b));
-        if (printButton != null)
-        {
-            var previewIndex = ordered.FindIndex(c => c is Button b
-                && PrimarySegment(b) == "Preview");
-            if (previewIndex >= 0)
-                ordered.Insert(previewIndex + 1, printButton);
-            else
-                ordered.Add(printButton);
         }
         ordered.AddRange(children.Where(c => !ordered.Contains(c)));
         panel.Children.Clear();
@@ -3942,71 +4462,81 @@ public abstract class BaseWin : Window
 
     private void MinimizePanel(Panel panel)
     {
-        var actions = new List<Button>();
-        foreach (var child in panel.Children)
-        {
-            if (child is Button button && IsActionButton(button))
-                actions.Add(button);
-        }
-        var declared = EssentialActionKeys;
-        var ranked = actions
-            .OrderBy(b => EssentialRank(b, declared))
-            .ThenBy(b => actions.IndexOf(b))
+        var actions = panel.Children.OfType<Button>()
+            .Where(b => b.Visibility == Visibility.Visible &&
+                        IsActionButton(b))
             .ToList();
-        // Non-report: the six main buttons plus Print stay visible
-        // (owner 2026-12-23: Print replaces More), secondary
-        // actions overflow. Report: only Preview/Print/Close stay
-        // visible in the bottom bar (Refresh is at the top), every
-        // other command (Columns/Export/Search/extras) overflows.
-        var replaceMore = ShouldReplaceMoreWithPrint(IsCardWindow,
-            HasPrintDesign, CloseOnlyActionBar);
-        var keepCount = IsReportWindow
-            ? ranked.Count(b => ReportButtonVerbs.Contains(PrimarySegment(b) ?? string.Empty))
-            : MaxVisibleActionButtons - 1 + (replaceMore ? 1 : 0);
-        if (actions.Count <= keepCount)
+        if (actions.Count == 0)
             return;
-        var keep = new HashSet<Button>(ranked.Take(keepCount));
-        // Print itself never overflows in a printable window.
-        if (replaceMore)
-            foreach (var print in actions.Where(b => PrimarySegment(b) == "Print"))
-                keep.Add(print);
-        var overflow = actions.Where(b => !keep.Contains(b)).ToList();
-        if (overflow.Count == 0)
-            return;
-
-        // Owner 2026-12-23: no More button in a printable window.
-        // The overflow menu hangs on the Print button's right-click
-        // instead, so secondary actions stay reachable and Print
-        // opens the Print/Design/Close window on a normal click.
-        // Cards (no print) keep their More button.
-        var printAnchor = replaceMore
-            ? actions.FirstOrDefault(b => PrimarySegment(b) == "Print"
-                && keep.Contains(b))
-            : null;
-        Button more;
-        if (printAnchor != null)
+        var kind = _resolvedButtonKind == WindowButtonKind.Auto
+            ? ResolveButtonKind(actions)
+            : _resolvedButtonKind;
+        var verbs = ContractVerbs(kind);
+        var declared = EssentialActionKeys ?? Array.Empty<string>();
+        var keep = new HashSet<Button>();
+        if (CloseOnlyActionBar)
         {
-            more = printAnchor;
+            var close = actions.FirstOrDefault(b =>
+                MainVerbForSegment(PrimarySegment(b)) == "Close");
+            if (close != null)
+                keep.Add(close);
+        }
+        else if (kind == WindowButtonKind.Tool)
+        {
+            // A tool/dialog keeps its real essential actions and
+            // Close; only undeclared extras and any More button
+            // overflow to right-click.
+            foreach (var button in actions.Where(b =>
+                         PrimarySegment(b) != "More" &&
+                         (declared.Length == 0 ||
+                          declared.Contains(ActionKey(b) ?? string.Empty) ||
+                          MainVerbForSegment(PrimarySegment(b)) is
+                              "Close" or "Cancel" or "Save" ||
+                          PrimarySegment(b) == "OK")))
+                keep.Add(button);
         }
         else
         {
-            more = new Button
+            foreach (var verb in verbs)
             {
-                Content = T("Common.More"),
-                Tag = "Common.More",
-                MinHeight = VisuId.ControlHeight,
-                Margin = new Thickness(8, 0, 0, 0),
-            };
-            more.SetResourceReference(StyleProperty, "VisuButtonStyle");
+                var main = actions.FirstOrDefault(b =>
+                               PrimarySegment(b) == verb)
+                           ?? actions.FirstOrDefault(b =>
+                               MainVerbForSegment(PrimarySegment(b)) == verb);
+                if (main != null)
+                    keep.Add(main);
+            }
+            // A Save with no Edit carrier (WireSaveIntoEditFlow
+            // could not fold it) stays visible: losing Save is
+            // never an acceptable price for the button count.
+            var save = actions.FirstOrDefault(b =>
+                MainVerbForSegment(PrimarySegment(b)) == "Save");
+            if (save != null && _hiddenSaveButton == null)
+                keep.Add(save);
         }
+        var overflow = actions.Where(b => !keep.Contains(b)).ToList();
+        if (overflow.Count == 0 || keep.Count == 0)
+            return;
 
+        // Man 2026-12-25: always delete the More button.
+        // Secondary actions live on the right-click menu of the
+        // action bar itself (anchored on Close, else the last
+        // kept button), invoking the original buttons so
+        // handlers, permissions and enabled state are unchanged.
+        var anchor = actions.LastOrDefault(b => keep.Contains(b) &&
+                         MainVerbForSegment(PrimarySegment(b)) == "Close")
+                     ?? actions.Last(b => keep.Contains(b));
         var entries = new List<(Button, MenuItem)>();
-        var menu = new ContextMenu { FlowDirection = FlowDirection };
+        var menu = anchor.ContextMenu ??
+                   new ContextMenu { FlowDirection = FlowDirection };
+        if (menu.Items.Count > 0)
+            menu.Items.Add(new Separator());
         foreach (var source in overflow)
         {
             var item = new MenuItem
             {
-                Header = source.Content as string ?? ActionKey(source) ?? string.Empty,
+                Header = ButtonLabelText(source) ??
+                         ActionKey(source) ?? string.Empty,
                 ToolTip = source.ToolTip
             };
             var captured = source;
@@ -4015,19 +4545,10 @@ public abstract class BaseWin : Window
             entries.Add((source, item));
         }
         menu.Opened += (_, _) => RefreshOverflowEntries(entries);
-        more.ContextMenu = menu;
-        if (printAnchor == null)
-            more.Click += (_, _) =>
-            {
-                menu.PlacementTarget = more;
-                menu.IsOpen = true;
-            };
-
+        anchor.ContextMenu = menu;
         foreach (var source in overflow)
             panel.Children.Remove(source);
-        if (printAnchor == null)
-            panel.Children.Add(more);
-        _overflowMenus.Add((more, entries));
+        _overflowMenus.Add((anchor, entries));
     }
 
     private static void InvokeOverflowAction(Button source)
@@ -4047,42 +4568,15 @@ public abstract class BaseWin : Window
         {
             item.IsEnabled = source.IsEnabled;
             item.Visibility = source.Visibility;
-            if (source.Content is string text)
+            if (ButtonLabelText(source) is { } text)
                 item.Header = text;
         }
     }
 
     private void RelocalizeOverflowMenus()
     {
-        foreach (var (more, entries) in _overflowMenus)
-        {
-            // A Print anchor keeps its Print label (owner
-            // 2026-12-23); only a real More button relocalizes.
-            if (PrimarySegment(more) == "More")
-                more.Content = T("Common.More");
+        foreach (var (_, entries) in _overflowMenus)
             RefreshOverflowEntries(entries);
-        }
-    }
-
-    private int EssentialRank(Button button, string[]? declared)
-    {
-        var segment = PrimarySegment(button);
-        var verbs = IsReportWindow ? ReportButtonVerbs
-            : IsCardWindow ? CardButtonVerbs : MainButtonVerbs;
-        var verbIndex = segment == null ? -1 : Array.IndexOf(verbs, segment);
-        if (verbIndex < 0 && MainVerbForSegment(segment) is { } mainVerb)
-            verbIndex = Array.IndexOf(verbs, mainVerb);
-        if (verbIndex >= 0)
-            return verbIndex;
-        var key = ActionKey(button);
-        if (key != null && declared != null)
-        {
-            var declaredIndex = Array.IndexOf(declared, key);
-            if (declaredIndex >= 0)
-                return 100 + declaredIndex;
-        }
-        var index = segment == null ? -1 : Array.IndexOf(EssentialSegmentPriority, segment);
-        return index >= 0 ? 200 + index : 1000;
     }
 
     private static string? ActionKey(Button button)
@@ -4099,7 +4593,7 @@ public abstract class BaseWin : Window
         // Preview/Print/Close/More visible (owner 2026-12-18).
         if (key.StartsWith("RecordNavigation.", StringComparison.Ordinal))
             return false;
-        if (key is "Common.First" or "Common.Last" or "Common.More")
+        if (key is "Common.First" or "Common.Last")
             return false;
         return true;
     }
@@ -4213,10 +4707,16 @@ public abstract class BaseWin : Window
         _langHandler = (_, _) => Dispatcher.BeginInvoke(new Action(() =>
         {
             ApplyFlowDirection();
+            // Localized text FIRST: windows that rebuild their
+            // filters/fields in ApplyLocalizedText (reports)
+            // must not escape the compact/proportion/scale
+            // passes with the newly built controls.
+            ApplyLocalizedText();
             ApplyFormLabelStyles();
             ApplyCompactFields();
+            ApplyFormProportions();
             UiScaleSvc.ApplyWindow(this);
-            ApplyLocalizedText();
+            NormalizeButtonColors();
             ApplyAutomationNames(this);
             RelocalizeOverflowMenus();
             foreach (var (button, key) in _centralMainButtons)
@@ -4229,8 +4729,11 @@ public abstract class BaseWin : Window
                 _centralCloseButton.Content = T("Common.Close");
                 AutomationProperties.SetName(_centralCloseButton, T("Common.Close"));
             }
+            if (_editCarrierButton != null && !_editCarrierShowsSave)
+                _editCarrierContent = _editCarrierButton.Content;
+            SyncEditCarrier();
             // Labels changed length with the language: re-average
-            // row widths and re-apply Edit/Save/Delete state colors.
+            // row widths and re-apply button state colors.
             ApplyButtonSizing();
             ApplyMainButtonStates(CollectMainButtons());
             OnLanguageChanged();

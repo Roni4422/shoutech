@@ -52,7 +52,6 @@ public sealed class RptSchWin : BaseWin
     private readonly Button _runButton = new();
     private readonly Button _approveButton = new();
     private readonly Button _refreshButton = new();
-    private readonly Button _moreButton = new();
     private readonly Button _closeButton = new();
     private string? _editingId;
 
@@ -87,16 +86,14 @@ public sealed class RptSchWin : BaseWin
         F2Ui.StyleButton(_runButton, "RptSch.RunNow");
         F2Ui.StyleButton(_approveButton, "RptSch.Approve");
         F2Ui.StyleButton(_refreshButton, "Common.Refresh");
-        F2Ui.StyleButton(_moreButton, "Common.More");
         F2Ui.StyleButton(_closeButton, "Common.Close");
         _saveButton.Click += async (_, _) => await SaveAsync();
         _runButton.Click += async (_, _) => await RunNowAsync();
         _approveButton.Click += async (_, _) => await ApproveAsync();
         _refreshButton.Click += async (_, _) => await RefreshAsync();
-        _moreButton.Click += (_, _) => ShowMoreMenu();
         _closeButton.Click += (_, _) => Close();
         root.Children.Add(F2Ui.BottomBar(
-            _saveButton, _runButton, _approveButton, _refreshButton, _moreButton, _closeButton));
+            _saveButton, _runButton, _approveButton, _refreshButton, _closeButton));
 
         FillCombo(_source, RptRun.SourceKeys, null);
         FillCombo(_period, PeriodTags, "RptSch.Period.");
@@ -193,7 +190,7 @@ public sealed class RptSchWin : BaseWin
         _runsTab.Header = T("RptSch.Runs");
         _outboxTab.Header = T("RptSch.Outbox");
         F2Ui.ApplyTexts(_labels, _headers,
-            new[] { _saveButton, _runButton, _approveButton, _refreshButton, _moreButton, _closeButton }, T);
+            new[] { _saveButton, _runButton, _approveButton, _refreshButton, _closeButton }, T);
         foreach (var combo in new[] { _period, _format, _recurrence, _status })
             foreach (ComboBoxItem item in combo.Items)
                 if (item.Tag is string tag && item.DataContext is string prefix)
@@ -203,6 +200,9 @@ public sealed class RptSchWin : BaseWin
         _saveButton.IsEnabled = AppHost.Permissions.Has(PermCat.Reporting.ScheduleManage);
         _runButton.IsEnabled = AppHost.Permissions.Has(PermCat.Reporting.ScheduleRun);
         _approveButton.IsEnabled = AppHost.Permissions.Has(PermCat.Reporting.OutboxApprove);
+        // No More button (Man 2026-12-25): New/Delete/Preview/
+        // Reject live on the action bar's right-click menu.
+        _closeButton.ContextMenu = BuildSecondaryMenu();
     }
 
     private static void FillCombo(ComboBox combo, IEnumerable<string> tags, string? prefix)
@@ -408,7 +408,7 @@ public sealed class RptSchWin : BaseWin
         }
     }
 
-    private void ShowMoreMenu()
+    private ContextMenu BuildSecondaryMenu()
     {
         var menu = new ContextMenu { FlowDirection = FlowDirection };
         void Add(string key, Func<Task> action, bool enabled = true)
@@ -424,8 +424,7 @@ public sealed class RptSchWin : BaseWin
         Add("RptSch.Preview", PreviewAsync,
             AppHost.Permissions.Has(PermCat.Reporting.OutboxView));
         Add("RptSch.Reject", RejectAsync, approve);
-        menu.PlacementTarget = _moreButton;
-        menu.IsOpen = true;
+        return menu;
     }
 
     private static int ParseInt(string text, int fallback)

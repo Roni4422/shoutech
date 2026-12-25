@@ -193,12 +193,11 @@ public sealed class FamT
     }
 
 
-    // Owner rule (2026-12-17): every non-report window, cards and
-    // table-less windows included, carries New/Edit/Delete/
-    // Preview/Save/Close; reports carry only Preview/Refresh/
-    // Print/Close with Refresh (icon + word) at the top inside
-    // the window, and Refresh re-queries so another user's
-    // operations appear.
+    // Man 2026-12-25 whole-program button contract: entry and
+    // cards New/Edit/Delete/Cancel/Close (Save replaces Edit in
+    // the flow), invoices/vouchers add Preview/Print, reports
+    // only Preview/Print/Close, tools keep real actions, and
+    // there is never a More button.
     [Fact]
     public void MainButtonsGuaranteedCentrally()
     {
@@ -206,7 +205,7 @@ public sealed class FamT
         var baseWin = File.ReadAllText(Path.Combine(root, "app", "Views", "BaseWin.cs"));
         Assert.Contains("EnsureMainButtons();", baseWin);
         Assert.Contains(
-            "internal static readonly string[] MainButtonVerbs =\n        { \"New\", \"Edit\", \"Delete\", \"Preview\", \"Save\", \"Close\" };",
+            "internal static readonly string[] MainButtonVerbs =\n        { \"New\", \"Edit\", \"Delete\", \"Cancel\", \"Close\" };",
             baseWin.Replace("\r\n", "\n"));
         Assert.Contains("AttachTableGrid(grids[ordinal], ordinal)", baseWin);
         var crm = File.ReadAllText(Path.Combine(root, "app", "Views", "CrmPlW.cs"));
@@ -221,7 +220,7 @@ public sealed class FamT
     [InlineData("EditItem", "Edit")]
     [InlineData("Preview", "Preview")]
     [InlineData("Post", "Save")]
-    [InlineData("Cancel", "Close")]
+    [InlineData("Cancel", "Cancel")]
     [InlineData("Print", "Print")]
     [InlineData("Refresh", "Refresh")]
     [InlineData("Approve", null)]
@@ -249,9 +248,9 @@ public sealed class FamT
     public void CardHiddenSegments(string segment, bool expected)
         => Assert.Equal(expected, BaseWin.IsCardHiddenSegment(segment));
 
-    // Owner 2026-12-23: More replaced by Print in most windows;
-    // Print opens a small Print/Design/Close window; cards no
-    // print. Table properties only adds/removes columns.
+    // Print opens a small Print/Design/Close window where
+    // Print belongs; cards/entry windows never grow Print from
+    // a former More button, and More itself is deleted.
     [Theory]
     [InlineData(false, true, false, true)]
     [InlineData(true, true, false, false)]
@@ -261,6 +260,41 @@ public sealed class FamT
         bool card, bool hasDesign, bool closeOnly, bool expected)
         => Assert.Equal(expected,
             BaseWin.ShouldReplaceMoreWithPrint(card, hasDesign, closeOnly));
+
+    [Fact]
+    public void WholeProgramButtonContractAndNoMore()
+    {
+        Assert.Equal(
+            new[] { "New", "Edit", "Delete", "Cancel", "Close" },
+            BaseWin.MainButtonVerbs);
+        Assert.Equal(
+            new[] { "New", "Edit", "Delete", "Cancel", "Close" },
+            BaseWin.CardButtonVerbs);
+        Assert.Equal(
+            new[] { "New", "Edit", "Delete", "Cancel",
+                    "Preview", "Print", "Close" },
+            BaseWin.PrintableButtonVerbs);
+        Assert.Equal(new[] { "Preview", "Print", "Close" },
+            BaseWin.ReportButtonVerbs);
+        Assert.True(BaseWin.IsPrintableEntryWindowName("InvoiceWin"));
+        Assert.True(BaseWin.IsPrintableEntryWindowName("CashJournalWin"));
+        Assert.False(BaseWin.IsPrintableEntryWindowName("MatCard"));
+        var root = FindRepoRoot();
+        var baseWin = File.ReadAllText(Path.Combine(
+            root, "app", "Views", "BaseWin.cs"));
+        Assert.Contains("WireSaveIntoEditFlow", baseWin);
+        Assert.Contains("NormalizeButtonColors", baseWin);
+        Assert.Contains("ApplyFormProportions", baseWin);
+        Assert.DoesNotContain("Content = T(\"Common.More\")", baseWin);
+        Assert.DoesNotContain("\"Save\" when button.IsEnabled => \"VisuAccentButtonStyle\"", baseWin);
+        var rptSch = File.ReadAllText(Path.Combine(
+            root, "app", "Views", "RptSchWin.cs"));
+        Assert.DoesNotContain("Common.More", rptSch);
+        var rptBase = File.ReadAllText(Path.Combine(
+            root, "app", "Views", "RptBase.cs"));
+        Assert.Contains("Sections SIDE BY SIDE", rptBase);
+        Assert.DoesNotContain("_filterHost.Child = tabs", rptBase);
+    }
 
     [Fact]
     public void PrintDialogThreeButtonsAndTablePropertiesColumnsOnly()
