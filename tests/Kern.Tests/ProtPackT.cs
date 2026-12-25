@@ -83,6 +83,26 @@ public sealed class ProtPackTests
     }
 
     [Fact]
+    public void BackupMutationsFailClosedWithoutPermissionService()
+    {
+        var root = RepoRoot();
+        var backup = File.ReadAllText(Path.Combine(root, "app", "SvcApp", "Backup.cs"));
+        Assert.Contains("ISyncServ sync, IPermServ perm)", backup, StringComparison.Ordinal);
+        Assert.Contains("if (_perm is null || !_perm.Has(PermCat.Backup.Create))", backup, StringComparison.Ordinal);
+        Assert.Contains("if (_perm is null || !_perm.Has(PermCat.Backup.Restore))", backup, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void PasswordHashingUsesVersionedHighWorkFactorPbkdf2()
+    {
+        var root = RepoRoot();
+        var auth = File.ReadAllText(Path.Combine(root, "app", "SvcApp", "Auth.cs"));
+        Assert.Contains("PBKDF2-SHA512", auth, StringComparison.Ordinal);
+        Assert.Contains("DefaultIterations = 600_000", auth, StringComparison.Ordinal);
+        Assert.Contains("MaximumAcceptedIterations = 2_000_000", auth, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void LoadersConsultThePack()
     {
         var root = RepoRoot();
