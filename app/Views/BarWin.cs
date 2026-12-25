@@ -682,7 +682,7 @@ public sealed class BarWin : BaseWin
         if (row.ItemId != null) SyncFormFromRow(row);
     }
 
-    private void ApplyUnit(PrintRow row, MatRepo.MatRec item, string unit)
+    private static void ApplyUnit(PrintRow row, MatRepo.MatRec item, string unit)
     {
         row.Unit = unit;
         var chosen = UnitBarcodes(item).FirstOrDefault(u => u.Unit == unit);
@@ -692,7 +692,7 @@ public sealed class BarWin : BaseWin
             row.Price = price.ToString("0.00", CultureInfo.InvariantCulture);
     }
 
-    private void ApplyBarcode(PrintRow row, MatRepo.MatRec item, string barcode)
+    private static void ApplyBarcode(PrintRow row, MatRepo.MatRec item, string barcode)
     {
         row.Barcode = barcode;
         var chosen = UnitBarcodes(item)
