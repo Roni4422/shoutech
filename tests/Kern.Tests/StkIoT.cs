@@ -66,4 +66,28 @@ public sealed class StkIoT
         var engine = Read("app", "SvcApp", "GridEngine.cs");
         Assert.Contains("HorizontalAlignment.Stretch", engine);
     }
+
+    [Fact]
+    public void FirstCellSearchesInEveryEntryTable()
+    {
+        // Whole-program grid audit (Man 2026-12-25): why the
+        // first cell did not search, answered in code so it
+        // cannot return window by window.
+        var lookup = Read("app", "Views", "LookupSuggest.cs");
+        // ItemName is a name-search cell, never excluded again.
+        Assert.DoesNotContain("Ends(\"ItemName\")", lookup);
+        // Description/Name beside ItemCode/AccountCode/PartyCode
+        // is inferred as that entity's name search centrally.
+        Assert.Contains("InferFirstCellSearch", lookup);
+        Assert.Contains("OwnItemWiringWindows", lookup);
+
+        var baseWin = Read("app", "Views", "BaseWin.cs");
+        // Name search column first, internal LineNo/Id hidden,
+        // read-only name beside a code becomes writable.
+        Assert.Contains("EnforceEntryTableShape", baseWin);
+        Assert.Contains("IsNameSearchColumn", baseWin);
+        // Fill column prefers the name column and never bails
+        // out on a narrow declared width.
+        Assert.DoesNotContain("fill.ActualWidth < 60", baseWin);
+    }
 }

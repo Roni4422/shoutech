@@ -624,9 +624,14 @@ internal static class ContextualFieldClassifier
         // entity.
         if (Ends("Kind") || Ends("Type") || Ends("Scope") || Ends("Group")
             || Ends("Reference") || Ends("AccountNo") || Ends("OnAccount")
-            || Ends("BankName") || Ends("ItemName") || Ends("ConvertedParty")
+            || Ends("BankName") || Ends("ConvertedParty")
             || Ends("CustomerAdvance") || Ends("ShowParty"))
             return null;
+        // ItemName IS the name-search cell of an entry table
+        // (Man 2026-12-25: "why does the first cell of the first
+        // column not search?" — this exclusion was one answer:
+        // every ItemName cell program-wide was refused search
+        // except one window-scoped override).
 
         // Account: *Account / *AccountLink / *AccountCode store the
         // account code (schedule cells bind AccountCode); the
@@ -1257,6 +1262,59 @@ internal static class ContextualSearchAutoWire
         }
     }
 
+    // Windows whose entry table wires its own item suggestions
+    // (invoice, orders, POS return, purchase requisition): the
+    // central inference must not double-wire their first cell.
+    private static readonly HashSet<string> OwnItemWiringWindows =
+        new(StringComparer.Ordinal)
+        { "InvoiceWin", "OrdWin", "PosReturnWin", "PurRqW" };
+
+    /// <summary>First-cell inference (Man 2026-12-25, whole-program
+    /// grid audit): entry tables whose name column binds a generic
+    /// path (Description / Name) got NO search, because the
+    /// classifier only knew designated paths — window after
+    /// window, the first cell did not search. The grid itself says
+    /// what it is: a Description/Name cell beside an ItemCode (or
+    /// Barcode+Unit) column is the item name search; beside
+    /// AccountCode it is the account name search; beside
+    /// PartyCode/CustomerCode/SupplierCode the party name search.
+    /// Free-text Description in a grid with no such sibling stays
+    /// free text, and definition cards (Name beside Code only)
+    /// are never inferred — their name is their identity.</summary>
+    private static CtxField? InferFirstCellSearch(
+        BaseWin window, DataGrid grid, DataGridColumn column,
+        string? path)
+    {
+        if (OwnItemWiringWindows.Contains(window.GetType().Name)
+            || grid.IsReadOnly)
+            return null;
+        var segment = (path ?? string.Empty)
+            .Split('.')[^1];
+        if (segment is not ("Description" or "Name"
+                or "ItemDescription" or "MaterialName"))
+            return null;
+        var siblings = grid.Columns
+            .OfType<DataGridBoundColumn>()
+            .Where(c => !ReferenceEquals(c, column))
+            .Select(c => (c.Binding as System.Windows.Data.Binding)
+                ?.Path?.Path?.Split('.')[^1])
+            .Where(p => !string.IsNullOrEmpty(p))
+            .ToHashSet(StringComparer.Ordinal);
+        if (siblings.Contains("ItemCode")
+            || (siblings.Contains("Barcode")
+                && siblings.Contains("Unit")))
+            return new CtxField(CtxKind.Item, CtxValue.Name);
+        if (siblings.Contains("AccountCode"))
+            return new CtxField(CtxKind.Account, CtxValue.Name);
+        if (siblings.Contains("PartyCode"))
+            return new CtxField(CtxKind.Party, CtxValue.Name);
+        if (siblings.Contains("CustomerCode"))
+            return new CtxField(CtxKind.Customer, CtxValue.Name);
+        if (siblings.Contains("SupplierCode"))
+            return new CtxField(CtxKind.Supplier, CtxValue.Name);
+        return null;
+    }
+
     /// <summary>Schedule-cell wiring: the column's binding path
     /// designates the cell (AccountCode, ItemCode, PartyCode,
     /// Warehouse, ...). The editing text box gets the same
@@ -1275,7 +1333,9 @@ internal static class ContextualSearchAutoWire
             || bound.Binding is not System.Windows.Data.Binding binding)
             return;
         var ctx = ContextualFieldClassifier.Classify(
-            binding.Path?.Path, window.GetType().Name);
+            binding.Path?.Path, window.GetType().Name)
+            ?? InferFirstCellSearch(window, grid, e.Column,
+                binding.Path?.Path);
         if (ctx is not { } designated)
             return;
         var title = e.Column.Header?.ToString() ?? binding.Path?.Path

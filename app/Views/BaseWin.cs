@@ -2349,6 +2349,7 @@ public abstract class BaseWin : Window
                     .SetShowRowNumbers(grid, true);
             ShouTech.App.Interaction.DataGridTableBehavior
                 .SetEnableScheduleFill(grid, true);
+            EnforceEntryTableShape(grid);
             EnsureGridFillColumn(grid);
             grid.Loaded -= OnGridLoadedFillColumn;
             grid.Loaded += OnGridLoadedFillColumn;
@@ -2377,11 +2378,78 @@ public abstract class BaseWin : Window
     private void OnGridLoadedFillColumn(object sender, RoutedEventArgs e)
     {
         if (sender is DataGrid grid)
-            // After layout restore (which rewrites saved widths)
-            // the fill column must still take the remaining width.
+            // After layout restore (which rewrites saved widths
+            // and order) the entry-table shape and the fill
+            // column must still hold.
             grid.Dispatcher.BeginInvoke(
-                new Action(() => EnsureGridFillColumn(grid)),
+                new Action(() =>
+                {
+                    EnforceEntryTableShape(grid);
+                    EnsureGridFillColumn(grid);
+                }),
                 System.Windows.Threading.DispatcherPriority.Background);
+    }
+
+    private static string? ColumnPath(DataGridColumn column)
+        => column is DataGridBoundColumn bound
+            ? (bound.Binding as System.Windows.Data.Binding)
+                ?.Path?.Path?.Split('.')[^1]
+            : null;
+
+    private static bool IsNameSearchColumn(DataGridColumn column)
+        => ColumnPath(column) is "Description" or "Name"
+            or "ItemName" or "ItemDescription" or "MaterialName"
+            or "AccountName" or "PartyName" or "CustomerName"
+            or "SupplierName" or "EmployeeName";
+
+    /// <summary>Entry-table shape, centrally for every window
+    /// (Man 2026-12-25, whole-program grid audit — the same
+    /// defect in window after window for two months): the first
+    /// data column after the service row-number column is the
+    /// Name search column. Generated windows put LineNo / ItemId
+    /// / code first and the name later (sometimes read-only, so
+    /// the first cell could not search at all). In an editable
+    /// grid: internal line-number/id columns hide (the service
+    /// numbering column already numbers the rows), the
+    /// name-search column moves first and becomes editable so
+    /// typing part of a name searches and fills the row.
+    /// Read-only report grids are untouched: their first column
+    /// is whatever the report means.</summary>
+    private static void EnforceEntryTableShape(DataGrid grid)
+    {
+        try
+        {
+            if (grid.IsReadOnly || grid.Columns.Count == 0)
+                return;
+            foreach (var column in grid.Columns)
+                if (ColumnPath(column) is "LineNo" or "LineId"
+                        or "ItemId" or "SourceLineNo")
+                    column.Visibility = Visibility.Collapsed;
+            var name = grid.Columns
+                .Where(c => c.Visibility == Visibility.Visible
+                    && IsNameSearchColumn(c))
+                .OrderBy(c => c.DisplayIndex)
+                .FirstOrDefault();
+            if (name is null)
+                return;
+            // A name column beside a code column is a search
+            // cell, not a display: make it writable (the search
+            // fills the code). A lone Name with only a Code
+            // sibling is a definition card's identity — it is
+            // already writable there and stays as designed.
+            if (name.IsReadOnly && grid.Columns.Any(c =>
+                    ColumnPath(c) is "ItemCode" or "AccountCode"
+                        or "PartyCode" or "CustomerCode"
+                        or "SupplierCode"))
+                name.IsReadOnly = false;
+            if (name.DisplayIndex != 0)
+                name.DisplayIndex = 0;
+        }
+        catch (Exception exShape)
+        {
+            AppHost.Errors.Report(ErrorCodes.WindowOperationFailed,
+                exShape, "BaseWin.EnforceEntryTableShape");
+        }
     }
 
     private void OnGridSizeFillColumn(object sender, SizeChangedEventArgs e)
@@ -2422,14 +2490,24 @@ public abstract class BaseWin : Window
                     : 0);
             if (fixedWidth >= available - 2)
                 return;
+            // The name-search column takes the remaining width
+            // first (it is the column the user reads and types
+            // in); otherwise the widest visible column. No
+            // minimum-width bail-out: a name column declared
+            // 2px wide in a generated window is exactly the
+            // table that began mid-window (audit 2026-12-25).
             var fill = visible
                 .Where(c => c is not DataGridCheckBoxColumn)
-                .OrderByDescending(c => c.ActualWidth)
+                .OrderByDescending(c => IsNameSearchColumn(c) ? 1 : 0)
+                .ThenByDescending(c => Math.Max(c.ActualWidth,
+                    c.Width.UnitType == DataGridLengthUnitType.Pixel
+                        ? c.Width.Value : 0))
                 .FirstOrDefault();
-            if (fill is null || fill.ActualWidth < 60)
+            if (fill is null)
                 return;
-            if (fill.MinWidth < fill.ActualWidth)
-                fill.MinWidth = fill.ActualWidth;
+            var floor = Math.Max(120d, fill.ActualWidth);
+            if (fill.MinWidth < floor)
+                fill.MinWidth = floor;
             fill.Width = new DataGridLength(1, DataGridLengthUnitType.Star);
         }
         catch (Exception exFill)
