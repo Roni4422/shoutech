@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "549d05730d478c27b6268005954cf55e19bda1a0",
+  "generated_from_commit": "fb03fa08ad05a434ba4bc7356268d04da2dbd196",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -5295,10 +5295,10 @@
     },
     {
       "path": "docs/FILE_DEPENDENCIES.json",
-      "bytes": 893068,
-      "lines": 20555,
-      "sha256": "259873e9171f38bd3aad704312105a34b09e2ecd9657085d6acf8d830d357603",
-      "git_blob": "993e2f517fd5af92ed3bd4ccfb1af1c14915bd70",
+      "bytes": 893653,
+      "lines": 20565,
+      "sha256": "72e20397b02a67323b051d6df780721597e892d8e2f10b85e44aae2d683e41a3",
+      "git_blob": "53bc376157e8fb79bb3b04a13842355ecaff088e",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -5307,18 +5307,18 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2664,
       "lines": 59,
-      "sha256": "5cc1424d6f58124214654a91f32480f86e49474b3797f7ac003d6b74bf8262d2",
-      "git_blob": "111003001cea09ce2a716bbf2446c267a9a9eb92",
+      "sha256": "5bf22d963f809ca33521b2ff27be518e1dc5ecf2203ccd25afe6b038c8a167c8",
+      "git_blob": "407137edcb4eebc7c7efe5c798c21f953ba55396",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
     },
     {
       "path": "docs/FILE_INDEX.md",
-      "bytes": 308667,
-      "lines": 1178,
-      "sha256": "b25fb0dc1aa4f320c9dd7a9dfca7cc3df15a9412a8b84da5f7346e5d324e6344",
-      "git_blob": "d85beb65c2b0eee6aee13d7b18beab77ce2d48bb",
+      "bytes": 308996,
+      "lines": 1179,
+      "sha256": "85a5b9fef6476612d8fedac83a170dbdaa2cc6a8783d65c62379b86c1c2a6891",
+      "git_blob": "b809f967e90db3e6aa5da469e8e9cfa124f1daa0",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
@@ -5327,8 +5327,8 @@
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "bytes": 469437,
       "lines": 15169,
-      "sha256": "d175b5c4d88c0482486764ece624d702476832205bfd7a7092bf798bc2d3ead4",
-      "git_blob": "a9bcb606cf7fac3f626a6ae7c0acdbe246436453",
+      "sha256": "9860eddcd64c791694538129ecdb9fbaa797b2676d4dade949b71071a6bb761f",
+      "git_blob": "393cb212582b822341fcc99693b3af78cf279a08",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -8814,16 +8814,6 @@
       "description": "BUILD HR/Payroll (migration 065) — pins, against real migrated SQLite databases: * the pure PayrollCalculator: the design's worked case nets exactly 1213.33, % -of-gross is order-independent, employer components never touch gross/net, per-l"
     },
     {
-      "path": "tests/Kern.Tests/ImgBlobT.cs",
-      "bytes": 3210,
-      "lines": 76,
-      "sha256": "289685a66d3f3da01e7206c8a42b9de86602acf362be72f23e12f2578c19c84a",
-      "git_blob": "42dc5f374feada19b615261e3d63be548018aa67",
-      "role": "C# source; inspect declarations and callers for semantic impact",
-      "area": "Automated regression, contract and integration tests",
-      "description": "Item/class picture guards (Man 2026-12-25): clicking the picture place opens the file picker, a Delete Image button sits under the picture, and the picture is stored IN the database as item data (blob, migration 205, both providers), not on"
-    },
-    {
       "path": "tests/Kern.Tests/InvHdrT.cs",
       "bytes": 2415,
       "lines": 58,
@@ -8935,10 +8925,10 @@
     },
     {
       "path": "tests/Kern.Tests/MatCardT.cs",
-      "bytes": 30507,
-      "lines": 576,
-      "sha256": "148b7d3f28cc16a407c07c7ddfd2ec7f0eb65defd0e3d60065366a435febb4f9",
-      "git_blob": "3576595768a347aecd4cb17c6385f4171eac3189",
+      "bytes": 32717,
+      "lines": 626,
+      "sha256": "7d6041ce6db8a8d5bd49472126ac780015c65f7de1457c7dafc2845470a6efd3",
+      "git_blob": "dfe40ee61b619096eb208468f21a6b471e7d8bdc",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "MatCard layout + itemsGroup picker guards (owner live defect 2026-12-17): at the capped opening size (684x384 on a 1366x768 screen) the sections panel, form fields, checkbox row and footer buttons clipped/overlapped, labels ghosted during r"
@@ -9175,10 +9165,10 @@
     },
     {
       "path": "tests/Kern.Tests/PgSqlT.cs",
-      "bytes": 24319,
+      "bytes": 24367,
       "lines": 322,
-      "sha256": "cd69fba47b297d10d4fb124651493a303320316d25e1fd66143d89f905ce2abc",
-      "git_blob": "aac674e8a33a4c27bd123aeaeb300d3d98d60fa5",
+      "sha256": "b2fb1284a6f0034ecc8a7008f7fe7b0516e8e2deb76ed397a8747a364dc48753",
+      "git_blob": "e963d364ffae1de25bc5e69ee491e471876dba4b",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "PostgreSQL flag-type guard (shared-critical audit 2026-12-23): on PostgreSQL most flag columns are BOOLEAN, but a legacy set (sales/purchase documents, warehouses, item classes/groups, customers, suppliers, ...) keeps INTEGER flags, while S"
@@ -12112,8 +12102,8 @@
       "tests/Kern.Tests/GrnAgT.cs",
       "tests/Kern.Tests/GroupPromotionMathTests.cs",
       "tests/Kern.Tests/GrpColT.cs",
+      "tests/Kern.Tests/GrpOpenT.cs",
       "tests/Kern.Tests/HrPayT.cs",
-      "tests/Kern.Tests/ImgBlobT.cs",
       "tests/Kern.Tests/InvHdrT.cs",
       "tests/Kern.Tests/InvPcT.cs",
       "tests/Kern.Tests/InvUntT.cs",
@@ -13185,8 +13175,8 @@
       "tests/Kern.Tests/GrnAgT.cs",
       "tests/Kern.Tests/GroupPromotionMathTests.cs",
       "tests/Kern.Tests/GrpColT.cs",
+      "tests/Kern.Tests/GrpOpenT.cs",
       "tests/Kern.Tests/HrPayT.cs",
-      "tests/Kern.Tests/ImgBlobT.cs",
       "tests/Kern.Tests/InvHdrT.cs",
       "tests/Kern.Tests/InvPcT.cs",
       "tests/Kern.Tests/InvUntT.cs",
@@ -19552,15 +19542,15 @@
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md"
     ],
+    "tests/Kern.Tests/GrpOpenT.cs": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md"
+    ],
     "tests/Kern.Tests/HrPayT.cs": [
       "docs/FILE_ABBR.md",
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
-    ],
-    "tests/Kern.Tests/ImgBlobT.cs": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md"
     ],
     "tests/Kern.Tests/InvHdrT.cs": [
       "docs/FILE_DEPENDENCIES.json",
