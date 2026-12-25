@@ -75,6 +75,48 @@ public class Phase3ServiceTests
     }
 
     [Fact]
+    public void CalendarSchedule_LastFourYearsShape_AndStopsAtCost()
+    {
+        // Man's lower table: asset bought 2023, cost 10000, 25%
+        // straight-line -> 2500 in each of 2023..2026, accumulated
+        // equals cost in 2026 and depreciation stops there.
+        var asset = new FixedAsset
+        {
+            Code = "A4", Name = "Press", Cost = 10000m, SalvageValue = 0m,
+            UsefulLifeYears = 10, DepreciationRatePercent = 25m,
+            DepreciationMethod = DepreciationMethods.StraightLine,
+            PurchaseDate = new DateOnly(2023, 1, 1)
+        };
+
+        var rows = AssetService.BuildSchedule(asset);
+
+        Assert.Equal(new[] { 2023, 2024, 2025, 2026 }, rows.Select(r => r.Year).ToArray());
+        Assert.All(rows, r => Assert.Equal(2500m, r.Depreciation));
+        Assert.Equal(10000m, rows[^1].Accumulated);
+        Assert.Equal(0m, rows[^1].BookValue);
+        Assert.Equal(10000m, AssetService.AccumulatedDepreciation(asset, new DateOnly(2030, 1, 1)));
+    }
+
+    [Fact]
+    public void DecliningRate_AppliesToOpeningBook_AndLandsOnSalvage()
+    {
+        var asset = new FixedAsset
+        {
+            Code = "A5", Name = "Car", Cost = 10000m, SalvageValue = 0m,
+            UsefulLifeYears = 4, DepreciationRatePercent = 40m,
+            DepreciationMethod = DepreciationMethods.DecliningBalance,
+            PurchaseDate = new DateOnly(2023, 1, 1)
+        };
+
+        var rows = AssetService.BuildSchedule(asset);
+
+        Assert.Equal(4000m, rows[0].Depreciation); // 40% of 10000
+        Assert.Equal(2400m, rows[1].Depreciation); // 40% of 6000
+        Assert.Equal(10000m, rows[^1].Accumulated);
+        Assert.Equal(0m, rows[^1].BookValue);
+    }
+
+    [Fact]
     public async Task AssetService_Save_RejectsInvalidRegisterData()
     {
         var service = new AssetService(new FakeAssetRepository());
@@ -87,6 +129,16 @@ public class Phase3ServiceTests
             service.SaveAsync("C1", new FixedAsset { Code = " ", Name = "Y", Cost = 100m, UsefulLifeYears = 5 }, "u1"));
         await Assert.ThrowsAsync<InvalidOperationException>(() =>
             service.SaveAsync("C1", new FixedAsset { Code = "X", Name = "Y", Cost = -1m, UsefulLifeYears = 5 }, "u1"));
+        await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            service.SaveAsync("C1", new FixedAsset { Code = "X", Name = "Y", Cost = 100m, UsefulLifeYears = 5, DepreciationRatePercent = 0m }, "u1"));
+        await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            service.SaveAsync("C1", new FixedAsset { Code = "X", Name = "Y", Cost = 100m, UsefulLifeYears = 5, DepreciationRatePercent = 101m }, "u1"));
+        await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            service.SaveAsync("C1", new FixedAsset
+            {
+                Code = "X", Name = "Y", Cost = 100m, UsefulLifeYears = 5,
+                AssetAccountCode = "1102", AccumulatedAccountCode = "1102", ExpenseAccountCode = "505"
+            }, "u1"));
     }
 
     [Fact]
@@ -180,6 +232,9 @@ public class Phase3ServiceTests
         public List<FixedAsset> Items { get; } = new();
         public Task<IReadOnlyList<FixedAsset>> GetAllAsync(string companyId, CancellationToken cancellationToken = default)
             => Task.FromResult<IReadOnlyList<FixedAsset>>(Items);
+        public Task<IReadOnlyList<FixedAssetScheduleRow>> GetSchedulesAsync(string companyId, CancellationToken cancellationToken = default)
+            => Task.FromResult<IReadOnlyList<FixedAssetScheduleRow>>(
+                Items.SelectMany(a => AssetDepreciation.BuildCalendarSchedule(a)).ToList());
         public Task SaveAsync(string companyId, FixedAsset asset, string userId, CancellationToken cancellationToken = default)
         {
             Items.RemoveAll(a => a.Id == asset.Id);

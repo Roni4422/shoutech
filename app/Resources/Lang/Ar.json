@@ -4020,7 +4020,20 @@
     "AcquisitionAccount": "حساب الاقتناء",
     "DisposalProceeds": "حصيلة الاستبعاد",
     "DisposalAccount": "حساب الحصيلة",
-    "DisposeConfirm": "استبعاد هذا الأصل؟ سيتم ترحيل الإهلاك حتى اليوم وقيد الاستبعاد."
+    "DisposeConfirm": "استبعاد هذا الأصل؟ سيتم ترحيل الإهلاك حتى اليوم وقيد الاستبعاد.",
+    "RatePercent": "نسبة الإهلاك %",
+    "AssetAccount": "حساب الأصل",
+    "AccumulatedAccount": "حساب متراكم الإهلاك",
+    "ExpenseAccount": "حساب مصروف الإهلاك",
+    "CostAtPurchase": "تكلفة الأصل عند الشراء",
+    "MethodStraightLine": "القسط الثابت",
+    "MethodDecliningBalance": "القسط المتناقص",
+    "StatusActive": "نشط",
+    "StatusFullyDepreciated": "مهلك بالكامل",
+    "StatusDisposed": "مستبعد",
+    "Kind": "الفئة",
+    "KindFixed": "أصل ثابت",
+    "KindIntangible": "أصل غير ملموس"
   },
   "MasterCards": {
     "NameAr": "الاسم (عربي)",

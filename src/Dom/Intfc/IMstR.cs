@@ -165,6 +165,12 @@ public interface IDefinitionRepository
 public interface IAssetRepository
 {
     Task<IReadOnlyList<FixedAsset>> GetAllAsync(string companyId, CancellationToken cancellationToken = default);
+
+    /// <summary>The persisted calendar depreciation schedule of every
+    /// live asset in the company, ordered by asset code then year.
+    /// Missing schedules (assets registered before migration 207)
+    /// are generated and stored on first read.</summary>
+    Task<IReadOnlyList<FixedAssetScheduleRow>> GetSchedulesAsync(string companyId, CancellationToken cancellationToken = default);
     Task SaveAsync(string companyId, FixedAsset asset, string userId, CancellationToken cancellationToken = default);
     Task SoftDeleteAsync(string companyId, Guid assetId, string userId, CancellationToken cancellationToken = default);
 

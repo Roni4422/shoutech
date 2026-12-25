@@ -127,6 +127,51 @@ public class AssetBackupEInvoiceP1Tests : IDisposable
     }
 
     [Fact]
+    public async Task AssetAccountsRate_PersistedSchedule_AndPostingUsesOwnAccounts()
+    {
+        using var db = await SeededAsync();
+        var repo = new AssetRepository("SQLite", db.ConnectionString);
+        var service = new AssetService(repo, _ => true);
+        var asset = new FixedAsset
+        {
+            Code = "FA-CAR", Name = "Car", PurchaseDate = new DateOnly(2023, 1, 1),
+            Cost = 10000m, SalvageValue = 0m, UsefulLifeYears = 10,
+            DepreciationRatePercent = 25m,
+            DepreciationMethod = DepreciationMethods.StraightLine, Status = AssetStatuses.Active,
+            AssetAccountCode = "1103", AccumulatedAccountCode = "1191", ExpenseAccountCode = "506"
+        };
+        await service.SaveAsync(CompanyCode, asset, Actor);
+
+        // Persisted calendar schedule: 2023..2026, 2500 each year,
+        // accumulated equals cost in 2026 (future years stored).
+        var schedule = await service.GetSchedulesAsync(CompanyCode);
+        Assert.Equal(new[] { 2023, 2024, 2025, 2026 },
+            schedule.Select(r => r.CalendarYear).ToArray());
+        Assert.All(schedule, r => Assert.Equal(2500m, r.Depreciation));
+        Assert.Equal(10000m, schedule[^1].Accumulated);
+        Assert.Equal(4m, Scalar(db,
+            "SELECT COUNT(*) FROM fixed_asset_depreciation_schedule"));
+
+        // Acquisition and depreciation post to the asset's own
+        // accounts, not the canonical 1102/1190/505.
+        await service.PostAcquisitionAsync(CompanyCode, asset.Id, "2201", Actor);
+        Assert.Equal(10000m, Line(db, "AST-ACQ", "1103").Debit);
+        await service.PostDepreciationAsync(CompanyCode, asset.Id, new DateOnly(2024, 1, 1), Actor);
+        Assert.Equal(2500m, Line(db, "AST-DEP", "506").Debit);
+        Assert.Equal(2500m, Line(db, "AST-DEP", "1191").Credit);
+
+        // The stored schedule shows the posted allocation per year.
+        var afterPost = await service.GetSchedulesAsync(CompanyCode);
+        Assert.Equal(2500m, afterPost[0].PostedDepreciation);
+        Assert.Equal(0m, afterPost[1].PostedDepreciation);
+
+        // Schedule inputs freeze under live posted depreciation.
+        asset.DepreciationRatePercent = 20m;
+        await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            service.SaveAsync(CompanyCode, asset, Actor));
+    }
+
+    [Fact]
     public async Task BackupExport_CompanyCodeTablesScoped_AndSecretsRedacted()
     {
         var root = Path.Combine(Path.GetTempPath(), "p1-bkp-" + Guid.NewGuid().ToString("N"));
@@ -310,6 +355,8 @@ public class AssetBackupEInvoiceP1Tests : IDisposable
                          ("1190", "Accumulated Depreciation", "ASSET"),
                          ("2201", "Payable", "LIABILITY"), ("307", "Gain on Disposal", "REVENUE"),
                          ("306", "Other Income", "REVENUE"), ("505", "Depreciation Expense", "EXPENSE"),
+                         ("1103", "Vehicles", "ASSET"), ("1191", "Accumulated Depreciation Vehicles", "ASSET"),
+                         ("506", "Vehicle Depreciation Expense", "EXPENSE"),
                          ("518", "Miscellaneous Expenses", "EXPENSE")
                      })
                 Exec(connection,

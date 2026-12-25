@@ -3805,7 +3805,20 @@
     "AcquisitionAccount": "Edinim hesabı",
     "DisposalProceeds": "Elden çıkarma bedeli",
     "DisposalAccount": "Bedel hesabı",
-    "DisposeConfirm": "Bu varlık elden çıkarılsın mı? Bugüne kadar amortisman ve elden çıkarma kaydı işlenecek."
+    "DisposeConfirm": "Bu varlık elden çıkarılsın mı? Bugüne kadar amortisman ve elden çıkarma kaydı işlenecek.",
+    "RatePercent": "Amortisman oranı %",
+    "AssetAccount": "Varlık hesabı",
+    "AccumulatedAccount": "Birikmiş amortisman hesabı",
+    "ExpenseAccount": "Amortisman gider hesabı",
+    "CostAtPurchase": "Satın alma maliyeti",
+    "MethodStraightLine": "Normal amortisman",
+    "MethodDecliningBalance": "Azalan bakiye",
+    "StatusActive": "Aktif",
+    "StatusFullyDepreciated": "Tamamen amorti edilmiş",
+    "StatusDisposed": "Elden çıkarılmış",
+    "Kind": "Kategori",
+    "KindFixed": "Maddi duran varlık",
+    "KindIntangible": "Maddi olmayan duran varlık"
   },
   "MasterCards": {
     "NameAr": "Ad (Arapça)",

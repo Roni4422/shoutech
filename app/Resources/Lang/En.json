@@ -3880,7 +3880,20 @@
     "AcquisitionAccount": "Acquisition account",
     "DisposalProceeds": "Disposal proceeds",
     "DisposalAccount": "Proceeds account",
-    "DisposeConfirm": "Dispose this asset? Depreciation to today and the disposal journal will post."
+    "DisposeConfirm": "Dispose this asset? Depreciation to today and the disposal journal will post.",
+    "RatePercent": "Depreciation rate %",
+    "AssetAccount": "Asset account",
+    "AccumulatedAccount": "Accumulated depreciation account",
+    "ExpenseAccount": "Depreciation expense account",
+    "CostAtPurchase": "Cost at purchase",
+    "MethodStraightLine": "Straight line",
+    "MethodDecliningBalance": "Declining balance",
+    "StatusActive": "Active",
+    "StatusFullyDepreciated": "Fully depreciated",
+    "StatusDisposed": "Disposed",
+    "Kind": "Category",
+    "KindFixed": "Fixed asset",
+    "KindIntangible": "Intangible asset"
   },
   "MasterCards": {
     "NameAr": "Name (Arabic)",

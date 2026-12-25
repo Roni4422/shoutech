@@ -3805,7 +3805,20 @@
     "AcquisitionAccount": "Compte d'acquisition",
     "DisposalProceeds": "Produit de cession",
     "DisposalAccount": "Compte du produit",
-    "DisposeConfirm": "Céder cet actif ? L'amortissement jusqu'à aujourd'hui et l'écriture de cession seront comptabilisés."
+    "DisposeConfirm": "Céder cet actif ? L'amortissement jusqu'à aujourd'hui et l'écriture de cession seront comptabilisés.",
+    "RatePercent": "Taux d'amortissement %",
+    "AssetAccount": "Compte d'actif",
+    "AccumulatedAccount": "Compte d'amortissement cumulé",
+    "ExpenseAccount": "Compte de charge d'amortissement",
+    "CostAtPurchase": "Coût à l'achat",
+    "MethodStraightLine": "Linéaire",
+    "MethodDecliningBalance": "Dégressif",
+    "StatusActive": "Actif",
+    "StatusFullyDepreciated": "Totalement amorti",
+    "StatusDisposed": "Cédé",
+    "Kind": "Catégorie",
+    "KindFixed": "Immobilisation corporelle",
+    "KindIntangible": "Immobilisation incorporelle"
   },
   "MasterCards": {
     "NameAr": "Nom (arabe)",

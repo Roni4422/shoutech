@@ -16,12 +16,16 @@ using ShouTech.Domain;
 namespace ShouTech.App.Views;
 
 /// <summary>
-/// Fixed Assets register (Phase 3): Explorer-style list + editor with the
-/// computed depreciation schedule of the selected asset below (Al-Ameen
-/// schedule pattern: sortable grid + totals in the status bar). Depreciation
-/// is computed by <see cref="AssetService"/> and never stored. Actions live in
-/// the Explorer-style bottom command bar; writes are validated, transactional,
-/// and RBAC-checked.
+/// Fixed Assets register: upper table lists every asset, side fields
+/// insert the asset / accumulated-depreciation / expense accounts and
+/// the annual depreciation percent per asset, and the lower table is
+/// the persisted calendar schedule pivoted per asset — name, cost at
+/// purchase, the last four calendar years (2023, 2024, 2025, 2026)
+/// and accumulated depreciation — exactly Man's 2026-12-25 shape.
+/// Straight-line and declining-balance both stop when accumulated
+/// reaches cost (less salvage). Writes are validated, transactional,
+/// and RBAC-checked; acquisition, depreciation and disposal post to
+/// the asset's own accounts.
 /// </summary>
 public sealed class AssetWin : BaseWin
 {
@@ -29,7 +33,9 @@ public sealed class AssetWin : BaseWin
 
     private readonly AssetService? _service;
     private readonly List<FixedAsset> _assets = new();
-    private readonly List<DepreciationYearRow> _schedule = new();
+    private readonly List<AssetSchedulePivotRow> _schedule = new();
+    private readonly List<LookupSuggest<AccRepo.AccRec>> _accountSuggests = new();
+    private List<AccRepo.AccRec>? _accountCache;
     private readonly List<(TextBlock Label, string Key)> _labels = new();
     private readonly List<(DataGridColumn Column, string Key)> _headers = new();
 
@@ -38,6 +44,7 @@ public sealed class AssetWin : BaseWin
     private readonly TextBox _code = new();
     private readonly TextBox _name = new();
     private readonly TextBox _class = new();
+    private readonly ComboBox _kind = new();
     private readonly DatePicker _purchase = new();
     private readonly TextBox _cost = new();
     private readonly TextBox _salvage = new();
@@ -59,6 +66,10 @@ public sealed class AssetWin : BaseWin
     private readonly Button _acquireButton = new();
     private readonly Button _disposeButton = new();
     private readonly Button _reversePostingButton = new();
+    private readonly TextBox _assetAccount = new();
+    private readonly TextBox _accumulatedAccount = new();
+    private readonly TextBox _expenseAccount = new();
+    private readonly TextBox _rate = new();
     private readonly TextBox _acquisitionAccount = new();
     private readonly TextBox _disposalProceeds = new();
     private readonly TextBox _disposalAccount = new();
@@ -163,6 +174,13 @@ public sealed class AssetWin : BaseWin
         _grid.Columns.Add(TextCol("Assets.Class", nameof(FixedAsset.Class), 110));
         _grid.Columns.Add(TextCol("Assets.PurchaseDate", nameof(FixedAsset.PurchaseDate), 100, center: true));
         _grid.Columns.Add(TextCol("Assets.Cost", nameof(FixedAsset.Cost), 110, numeric: true));
+        _grid.Columns.Add(TextCol("Assets.RatePercent", nameof(FixedAsset.DepreciationRatePercent), 90, numeric: true));
+        _grid.Columns.Add(TextCol("Assets.AssetAccount", nameof(FixedAsset.AssetAccountCode), 100, center: true));
+        _grid.Columns.Add(TextCol("Assets.AccumulatedAccount", nameof(FixedAsset.AccumulatedAccountCode), 110, center: true));
+        _grid.Columns.Add(TextCol("Assets.ExpenseAccount", nameof(FixedAsset.ExpenseAccountCode), 100, center: true));
+        _grid.Columns.Add(TextCol("Assets.Accumulated", nameof(FixedAsset.AccumulatedToday), 150, numeric: true));
+        _grid.Columns.Add(TextCol("Assets.BookValue", nameof(FixedAsset.BookValueToday), 130, numeric: true));
+        _grid.Columns.Add(TextCol("Assets.Kind", nameof(FixedAsset.Kind), 100));
         _grid.Columns.Add(TextCol("Assets.Status", nameof(FixedAsset.Status), 90));
         _grid.SelectionChanged += (_, _) => OnAssetSelected();
         listPanel.Children.Add(_grid);
@@ -177,47 +195,41 @@ public sealed class AssetWin : BaseWin
         AddFormField(_labels, editor, 1, 0, "Assets.Status", _status);
         AddFormField(_labels, editor, 2, 0, "Assets.Name", _name);
         AddFormField(_labels, editor, 3, 0, "Assets.Class", _class);
-        AddFormField(_labels, editor, 4, 0, "Assets.Location", _location);
-        AddFormField(_labels, editor, 5, 0, "Assets.PurchaseDate", _purchase);
-        AddFormField(_labels, editor, 6, 0, "Assets.Cost", _cost);
-        AddFormField(_labels, editor, 7, 0, "Assets.Salvage", _salvage);
-        AddFormField(_labels, editor, 8, 0, "Assets.LifeYears", _life);
-        AddFormField(_labels, editor, 9, 0, "Assets.Method", _method);
-        AddFormField(_labels, editor, 10, 0, "Assets.Accumulated", _accumulated);
-        AddFormField(_labels, editor, 11, 0, "Assets.BookValue", _bookValue);
-        AddFormField(_labels, editor, 12, 0, "Assets.Notes", _notes);
-        AddFormField(_labels, editor, 13, 0, "Assets.AcquisitionAccount", _acquisitionAccount);
-        AddFormField(_labels, editor, 14, 0, "Assets.DisposalProceeds", _disposalProceeds);
-        AddFormField(_labels, editor, 15, 0, "Assets.DisposalAccount", _disposalAccount);
+        AddFormField(_labels, editor, 4, 0, "Assets.Kind", _kind);
+        AddFormField(_labels, editor, 5, 0, "Assets.Location", _location);
+        AddFormField(_labels, editor, 6, 0, "Assets.PurchaseDate", _purchase);
+        AddFormField(_labels, editor, 7, 0, "Assets.Cost", _cost);
+        AddFormField(_labels, editor, 8, 0, "Assets.Salvage", _salvage);
+        AddFormField(_labels, editor, 9, 0, "Assets.LifeYears", _life);
+        AddFormField(_labels, editor, 10, 0, "Assets.Method", _method);
+        AddFormField(_labels, editor, 11, 0, "Assets.RatePercent", _rate);
+        AddFormField(_labels, editor, 12, 0, "Assets.AssetAccount", _assetAccount);
+        AddFormField(_labels, editor, 13, 0, "Assets.AccumulatedAccount", _accumulatedAccount);
+        AddFormField(_labels, editor, 14, 0, "Assets.ExpenseAccount", _expenseAccount);
+        AddFormField(_labels, editor, 15, 0, "Assets.Accumulated", _accumulated);
+        AddFormField(_labels, editor, 16, 0, "Assets.BookValue", _bookValue);
+        AddFormField(_labels, editor, 17, 0, "Assets.Notes", _notes);
+        AddFormField(_labels, editor, 18, 0, "Assets.AcquisitionAccount", _acquisitionAccount);
+        AddFormField(_labels, editor, 19, 0, "Assets.DisposalProceeds", _disposalProceeds);
+        AddFormField(_labels, editor, 20, 0, "Assets.DisposalAccount", _disposalAccount);
+        // Every account side field is a self-searching field (type part
+        // of the code/name, multi-part any order; Enter opens search),
+        // never a bare code box the user must guess into.
+        foreach (var field in new[] { _assetAccount, _accumulatedAccount, _expenseAccount, _acquisitionAccount, _disposalAccount })
+            AttachAccountSearch(field);
         // Enter in the code field searches the register: a matching
         // asset row is selected/highlighted and loaded; no match
         // leaves the typed code for a new asset.
-        _code.PreviewKeyDown += (_, e) =>
-        {
-            if (e.Key is not (Key.Enter or Key.Return))
-                return;
-            var query = _code.Text.Trim();
-            if (query.Length == 0)
-                return;
-            var match = _assets.FirstOrDefault(a =>
-                    string.Equals(a.Code, query, StringComparison.OrdinalIgnoreCase))
-                ?? _assets.FirstOrDefault(a =>
-                    LookupSearch.MatchScore($"{a.Code} {a.Name}", query, a.Code) > 0);
-            if (match == null)
-                return;
-            e.Handled = true;
-            _grid.SelectedItem = match;
-            _grid.ScrollIntoView(match);
-            if (_grid.Columns.Count > 0)
-                _grid.CurrentCell = new DataGridCellInfo(match, _grid.Columns[0]);
-            _grid.Focus();
-        };
+        _code.PreviewKeyDown += (_, e) => SearchAssetField(_code, e);
+        _name.PreviewKeyDown += (_, e) => SearchAssetField(_name, e);
         _accumulated.IsReadOnly = true;
         _bookValue.IsReadOnly = true;
-        _method.ItemsSource = DepreciationMethods.All;
-        _method.SelectedItem = DepreciationMethods.StraightLine;
-        _status.ItemsSource = new[] { AssetStatuses.Active, AssetStatuses.FullyDepreciated };
-        _status.SelectedItem = AssetStatuses.Active;
+        SetMethodItems(DepreciationMethods.StraightLine);
+        SetKindItems(AssetKinds.Fixed);
+        SetStatusItems(AssetStatuses.Active, includeDisposed: false);
+        _assetAccount.Text = AssetDepreciation.DefaultAssetAccount;
+        _accumulatedAccount.Text = AssetDepreciation.DefaultAccumulatedAccount;
+        _expenseAccount.Text = AssetDepreciation.DefaultExpenseAccount;
         _purchase.SelectedDate = DateTime.Today;
         var editorScroll = new ScrollViewer { Content = editor, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
         Grid.SetRow(editorScroll, 0);
@@ -231,10 +243,18 @@ public sealed class AssetWin : BaseWin
         content.Children.Add(_scheduleHeader);
 
         ConfigureGrid(_scheduleGrid);
-        _scheduleGrid.Columns.Add(TextCol("Assets.Year", nameof(DepreciationYearRow.Year), 80, center: true));
-        _scheduleGrid.Columns.Add(TextCol("Assets.Depreciation", nameof(DepreciationYearRow.Depreciation), 150, numeric: true));
-        _scheduleGrid.Columns.Add(TextCol("Assets.Accumulated", nameof(DepreciationYearRow.Accumulated), 170, numeric: true));
-        _scheduleGrid.Columns.Add(TextCol("Assets.BookValue", nameof(DepreciationYearRow.BookValue), 150, numeric: true));
+        // Lower table (Man's shape): one row per asset — name, cost at
+        // purchase, depreciation of the last four calendar years
+        // (2023, 2024, 2025, 2026 in 2026), accumulated, book value.
+        var currentYear = DateTime.Today.Year;
+        _scheduleGrid.Columns.Add(TextCol("Assets.Name", nameof(AssetSchedulePivotRow.Name), 200));
+        _scheduleGrid.Columns.Add(TextCol("Assets.CostAtPurchase", nameof(AssetSchedulePivotRow.Cost), 140, numeric: true));
+        _scheduleGrid.Columns.Add(YearCol(currentYear - 3, nameof(AssetSchedulePivotRow.YearMinus3)));
+        _scheduleGrid.Columns.Add(YearCol(currentYear - 2, nameof(AssetSchedulePivotRow.YearMinus2)));
+        _scheduleGrid.Columns.Add(YearCol(currentYear - 1, nameof(AssetSchedulePivotRow.YearMinus1)));
+        _scheduleGrid.Columns.Add(YearCol(currentYear, nameof(AssetSchedulePivotRow.YearCurrent)));
+        _scheduleGrid.Columns.Add(TextCol("Assets.Accumulated", nameof(AssetSchedulePivotRow.Accumulated), 170, numeric: true));
+        _scheduleGrid.Columns.Add(TextCol("Assets.BookValue", nameof(AssetSchedulePivotRow.BookValue), 140, numeric: true));
         Grid.SetRow(_scheduleGrid, 2);
         Grid.SetColumnSpan(_scheduleGrid, 2);
         content.Children.Add(_scheduleGrid);
@@ -282,6 +302,9 @@ public sealed class AssetWin : BaseWin
         foreach (var b in new[] { _newButton, _saveButton, _deleteButton, _postDepButton, _reverseDepButton, _acquireButton, _disposeButton, _reversePostingButton, _refreshButton, _closeButton })
             if (b.Tag is string key)
                 b.Content = T(key);
+        SetMethodItems(SelectedMethod());
+        SetKindItems(SelectedKind());
+        SetStatusItems(SelectedStatus(), includeDisposed: SelectedStatus() == AssetStatuses.Disposed);
         UpdateStatusBar();
     }
 
@@ -299,6 +322,16 @@ public sealed class AssetWin : BaseWin
             _assets.AddRange(rows.OrderBy(a => a.Code, StringComparer.OrdinalIgnoreCase));
             _grid.ItemsSource = null;
             _grid.ItemsSource = _assets;
+            await RefreshSchedulePivotAsync();
+            if (_selectedId is Guid selected)
+            {
+                var row = _assets.FirstOrDefault(a => a.Id == selected);
+                if (row is not null)
+                {
+                    _grid.SelectedItem = row;
+                    _grid.ScrollIntoView(row);
+                }
+            }
             UpdateStatusBar();
             _ = _nav?.RefreshAsync();
         }
@@ -317,18 +350,20 @@ public sealed class AssetWin : BaseWin
         _code.Text = asset.Code;
         _name.Text = asset.Name;
         _class.Text = asset.Class ?? string.Empty;
+        SetKindItems(asset.Kind);
         _purchase.SelectedDate = asset.PurchaseDate.ToDateTime(TimeOnly.MinValue);
         _cost.Text = asset.Cost.ToString(CultureInfo.InvariantCulture);
         _salvage.Text = asset.SalvageValue.ToString(CultureInfo.InvariantCulture);
         _life.Text = asset.UsefulLifeYears.ToString(CultureInfo.InvariantCulture);
-        _method.SelectedItem = asset.DepreciationMethod;
+        SetMethodItems(asset.DepreciationMethod);
+        _rate.Text = asset.DepreciationRatePercent?.ToString(CultureInfo.InvariantCulture) ?? string.Empty;
+        _assetAccount.Text = AssetDepreciation.AssetAccount(asset);
+        _accumulatedAccount.Text = AssetDepreciation.AccumulatedAccount(asset);
+        _expenseAccount.Text = AssetDepreciation.ExpenseAccount(asset);
         _location.Text = asset.Location ?? string.Empty;
         // A disposed asset shows its status but Disposed is never a
         // save-time choice: it is reached only via Dispose.
-        _status.ItemsSource = asset.Status == AssetStatuses.Disposed
-            ? AssetStatuses.All
-            : new[] { AssetStatuses.Active, AssetStatuses.FullyDepreciated };
-        _status.SelectedItem = asset.Status;
+        SetStatusItems(asset.Status, includeDisposed: asset.Status == AssetStatuses.Disposed);
         _acquisitionAccount.Text = asset.AcquisitionAccountCode ?? string.Empty;
         _disposalProceeds.Text = asset.DisposalProceeds?.ToString(CultureInfo.InvariantCulture) ?? string.Empty;
         _disposalAccount.Text = asset.DisposalAccountCode ?? string.Empty;
@@ -336,10 +371,6 @@ public sealed class AssetWin : BaseWin
         var today = DateOnly.FromDateTime(DateTime.Today);
         _accumulated.Text = AssetService.AccumulatedDepreciation(asset, today).ToString("N2", CultureInfo.CurrentCulture);
         _bookValue.Text = AssetService.BookValue(asset, today).ToString("N2", CultureInfo.CurrentCulture);
-        _schedule.Clear();
-        _schedule.AddRange(AssetService.BuildSchedule(asset));
-        _scheduleGrid.ItemsSource = null;
-        _scheduleGrid.ItemsSource = _schedule;
         UpdateStatusBar();
         _ = _nav?.RefreshAsync();
     }
@@ -359,13 +390,18 @@ public sealed class AssetWin : BaseWin
                 Code = _code.Text.Trim(),
                 Name = _name.Text.Trim(),
                 Class = NullIfBlank(_class.Text),
+                Kind = SelectedKind(),
                 PurchaseDate = _purchase.SelectedDate.HasValue ? DateOnly.FromDateTime(_purchase.SelectedDate.Value) : DateOnly.FromDateTime(DateTime.Today),
                 Cost = ParseDecimal(_cost.Text),
                 SalvageValue = ParseDecimal(_salvage.Text),
                 UsefulLifeYears = ParseInt(_life.Text),
-                DepreciationMethod = _method.SelectedItem as string ?? DepreciationMethods.StraightLine,
+                DepreciationMethod = SelectedMethod(),
+                DepreciationRatePercent = string.IsNullOrWhiteSpace(_rate.Text) ? null : ParseDecimal(_rate.Text),
+                AssetAccountCode = NullIfBlank(_assetAccount.Text),
+                AccumulatedAccountCode = NullIfBlank(_accumulatedAccount.Text),
+                ExpenseAccountCode = NullIfBlank(_expenseAccount.Text),
                 Location = NullIfBlank(_location.Text),
-                Status = _status.SelectedItem as string ?? AssetStatuses.Active,
+                Status = SelectedStatus(),
                 AcquisitionAccountCode = NullIfBlank(_acquisitionAccount.Text),
                 DisposalProceeds = string.IsNullOrWhiteSpace(_disposalProceeds.Text) ? null : ParseDecimal(_disposalProceeds.Text),
                 DisposalAccountCode = NullIfBlank(_disposalAccount.Text),
@@ -587,28 +623,183 @@ public sealed class AssetWin : BaseWin
         _code.Clear();
         _name.Clear();
         _class.Clear();
+        SetKindItems(AssetKinds.Fixed);
         _purchase.SelectedDate = DateTime.Today;
         _cost.Clear();
         _salvage.Clear();
         _life.Clear();
-        _method.SelectedItem = DepreciationMethods.StraightLine;
+        SetMethodItems(DepreciationMethods.StraightLine);
+        _rate.Clear();
+        _assetAccount.Text = AssetDepreciation.DefaultAssetAccount;
+        _accumulatedAccount.Text = AssetDepreciation.DefaultAccumulatedAccount;
+        _expenseAccount.Text = AssetDepreciation.DefaultExpenseAccount;
         _location.Clear();
-        _status.SelectedItem = AssetStatuses.Active;
+        SetStatusItems(AssetStatuses.Active, includeDisposed: false);
         _notes.Clear();
         _accumulated.Clear();
         _bookValue.Clear();
-        _schedule.Clear();
-        _scheduleGrid.ItemsSource = null;
+        _acquisitionAccount.Clear();
+        _disposalProceeds.Clear();
+        _disposalAccount.Clear();
         UpdateStatusBar();
         _ = _nav?.RefreshAsync();
     }
+
+    /// <summary>Code and name fields search the register themselves:
+    /// typing part of the code or name (multi-part, any order) and
+    /// Enter selects/highlights the matching asset row and loads it;
+    /// no match leaves the typed text for a new asset.</summary>
+    private void SearchAssetField(TextBox field, KeyEventArgs e)
+    {
+        if (e.Key is not (Key.Enter or Key.Return))
+            return;
+        var query = field.Text.Trim();
+        if (query.Length == 0)
+            return;
+        var match = _assets.FirstOrDefault(a =>
+                string.Equals(a.Code, query, StringComparison.OrdinalIgnoreCase)
+                || string.Equals(a.Name, query, StringComparison.OrdinalIgnoreCase))
+            ?? _assets
+                .Select(a => (Asset: a, Score: LookupSearch.MatchScore($"{a.Code} {a.Name}", query, a.Code)))
+                .Where(x => x.Score > 0)
+                .OrderByDescending(x => x.Score)
+                .Select(x => x.Asset)
+                .FirstOrDefault();
+        if (match == null)
+            return;
+        e.Handled = true;
+        _grid.SelectedItem = match;
+        _grid.ScrollIntoView(match);
+        if (_grid.Columns.Count > 0)
+            _grid.CurrentCell = new DataGridCellInfo(match, _grid.Columns[0]);
+        _grid.Focus();
+    }
+
+    private string SelectedKind()
+        => (_kind.SelectedItem as ComboBoxItem)?.Tag as string ?? AssetKinds.Fixed;
+
+    private void SetKindItems(string selected)
+    {
+        _kind.ItemsSource = new[]
+        {
+            new ComboBoxItem { Content = T("Assets.KindFixed"), Tag = AssetKinds.Fixed },
+            new ComboBoxItem { Content = T("Assets.KindIntangible"), Tag = AssetKinds.Intangible }
+        };
+        _kind.SelectedItem = _kind.Items.Cast<ComboBoxItem>()
+            .FirstOrDefault(i => (string)i.Tag == selected) ?? _kind.Items[0];
+    }
+
+    private string SelectedMethod()
+        => (_method.SelectedItem as ComboBoxItem)?.Tag as string ?? DepreciationMethods.StraightLine;
+
+    private string SelectedStatus()
+        => (_status.SelectedItem as ComboBoxItem)?.Tag as string ?? AssetStatuses.Active;
+
+    private void SetMethodItems(string selected)
+    {
+        _method.ItemsSource = new[]
+        {
+            new ComboBoxItem { Content = T("Assets.MethodStraightLine"), Tag = DepreciationMethods.StraightLine },
+            new ComboBoxItem { Content = T("Assets.MethodDecliningBalance"), Tag = DepreciationMethods.DecliningBalance }
+        };
+        _method.SelectedItem = _method.Items.Cast<ComboBoxItem>()
+            .FirstOrDefault(i => (string)i.Tag == selected) ?? _method.Items[0];
+    }
+
+    private void SetStatusItems(string selected, bool includeDisposed)
+    {
+        var items = new List<ComboBoxItem>
+        {
+            new() { Content = T("Assets.StatusActive"), Tag = AssetStatuses.Active },
+            new() { Content = T("Assets.StatusFullyDepreciated"), Tag = AssetStatuses.FullyDepreciated }
+        };
+        if (includeDisposed)
+            items.Add(new ComboBoxItem { Content = T("Assets.StatusDisposed"), Tag = AssetStatuses.Disposed });
+        _status.ItemsSource = items;
+        _status.SelectedItem = items.FirstOrDefault(i => (string)i.Tag == selected) ?? items[0];
+    }
+
+    private void AttachAccountSearch(TextBox field)
+    {
+        _accountSuggests.Add(new LookupSuggest<AccRepo.AccRec>(
+            field,
+            query => Task.Run<IReadOnlyList<AccRepo.AccRec>>(() =>
+            {
+                _accountCache ??= AccRepo.LoadAll()
+                    .Where(account => string.Equals(account.PostingMode, "Postable", StringComparison.OrdinalIgnoreCase)
+                        && string.Equals(account.Status, "Active", StringComparison.OrdinalIgnoreCase))
+                    .ToList();
+                return LookupSearch.Rank(
+                    _accountCache, query,
+                    account => $"{account.Code} {account.Name} {account.NameEn}",
+                    account => account.Code, take: 8);
+            }),
+            AccRepo.FormatAccountDisplay,
+            account => field.Text = account.Code,
+            query => ContextSearch.Account(this, query, account => field.Text = account.Code)));
+    }
+
+    /// <summary>Lower pivot from the persisted schedule: every asset,
+    /// cost at purchase, depreciation of current-3..current calendar
+    /// years, accumulated through the current year, book value.</summary>
+    private async Task RefreshSchedulePivotAsync()
+    {
+        _schedule.Clear();
+        if (_service is not null)
+        {
+            var stored = await _service.GetSchedulesAsync(CurrentCompanyCode);
+            var currentYear = DateTime.Today.Year;
+            foreach (var asset in _assets)
+            {
+                var byYear = stored.Where(r => r.AssetId == asset.Id)
+                    .ToDictionary(r => r.CalendarYear);
+                decimal YearDepreciation(int year)
+                    => byYear.TryGetValue(year, out var row) ? row.Depreciation : 0m;
+                var accumulated = byYear
+                    .Where(kv => kv.Key <= currentYear)
+                    .OrderBy(kv => kv.Key)
+                    .Select(kv => kv.Value.Accumulated)
+                    .LastOrDefault();
+                _schedule.Add(new AssetSchedulePivotRow(
+                    asset.Name, asset.Cost,
+                    YearDepreciation(currentYear - 3), YearDepreciation(currentYear - 2),
+                    YearDepreciation(currentYear - 1), YearDepreciation(currentYear),
+                    accumulated, asset.Cost - accumulated));
+            }
+        }
+        _scheduleGrid.ItemsSource = null;
+        _scheduleGrid.ItemsSource = _schedule;
+    }
+
+    private static DataGridTextColumn YearCol(int year, string path)
+    {
+        var column = new DataGridTextColumn
+        {
+            Binding = new Binding(path) { StringFormat = "N2" },
+            Width = new DataGridLength(120),
+            Header = year.ToString(CultureInfo.InvariantCulture),
+            ElementStyle = CenterAlignStyle
+        };
+        return column;
+    }
+
+    private sealed record AssetSchedulePivotRow(
+        string Name, decimal Cost, decimal YearMinus3, decimal YearMinus2,
+        decimal YearMinus1, decimal YearCurrent, decimal Accumulated, decimal BookValue);
 
     private void UpdateStatusBar()
     {
         var today = DateOnly.FromDateTime(DateTime.Today);
         var totalCost = _assets.Sum(a => a.Cost);
         var totalBook = _assets.Sum(a => AssetService.BookValue(a, today));
-        _statusBar.Text = $"{_assets.Count} · {T("Assets.Cost")}: {totalCost:N2} · {T("Assets.BookValue")}: {totalBook:N2}";
+        var totalAccumulated = _assets.Sum(a => a.AccumulatedToday);
+        var perAccount = string.Join(" · ", _assets
+            .GroupBy(a => AssetDepreciation.AccumulatedAccount(a))
+            .OrderBy(g => g.Key, StringComparer.OrdinalIgnoreCase)
+            .Select(g => $"{g.Key}: {g.Sum(a => a.AccumulatedToday):N2}"));
+        _statusBar.Text = $"{_assets.Count} · {T("Assets.Cost")}: {totalCost:N2} · {T("Assets.Accumulated")}: {totalAccumulated:N2}"
+            + (perAccount.Length > 0 ? $" ({perAccount})" : string.Empty)
+            + $" · {T("Assets.BookValue")}: {totalBook:N2}";
     }
 
     private static void ConfigureGrid(DataGrid grid) => F2Ui.ConfigureGrid(grid);
