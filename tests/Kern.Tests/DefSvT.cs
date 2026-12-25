@@ -274,7 +274,6 @@ public class DefinitionServiceTests
                 currencyCommand.Parameters.AddWithValue("$company", Company);
                 Assert.Equal("SAR", (string?)await currencyCommand.ExecuteScalarAsync());
             }
-            }
 
             // Overpayment and double-collection are rejected.
             await Assert.ThrowsAsync<InvalidOperationException>(() =>
