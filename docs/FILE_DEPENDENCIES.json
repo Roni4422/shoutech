@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "5610bd5e7fc1664ffa4056a8e69081bbbbb7002a",
+  "generated_from_commit": "6852354efb90db694e4393280980350508332ce0",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -2717,8 +2717,8 @@
       "path": "app/Views/MsgWin.cs",
       "bytes": 15664,
       "lines": 392,
-      "sha256": "2ded39036d2a8b2760ad292d41ccec4976acacbd30769fd08bcaeb0adde93b3e",
-      "git_blob": "80086fa7f8ffc71fb5f5bb307d1a557f6b958bf8",
+      "sha256": "5d759c8aa7646b9f8ea4a8c12daffcb6a5e8ed597445886a10c12a63f783e430",
+      "git_blob": "016cd412b18a4445af6ec29c45562e6b73d037c9",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Messaging window (migration 213): provider settings for Email (SMTP), SMS and WhatsApp (HTTP adapters), secret storage (DPAPI-protected on this device — the database holds only references), test send, invoice/voucher send-to-party, installm"
@@ -4565,40 +4565,40 @@
     },
     {
       "path": "docs/FILE_DEPENDENCIES.json",
-      "bytes": 844250,
-      "lines": 19423,
-      "sha256": "b3190558fc8c0fa610ac51f6a0359230034a558ca54385607e92497531b2d958",
-      "git_blob": "aaf1b1f110e52906104e610e99baddb888b656f3",
+      "bytes": 844479,
+      "lines": 19431,
+      "sha256": "d832367b6935e473cf20edb847fa62bc6841d4fd065aeea45adb8a90d72f6c14",
+      "git_blob": "6e84d6ae149671e975518b532135b2370ed4fbb3",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
     },
     {
       "path": "docs/FILE_IMPACT_REPORT.md",
-      "bytes": 2664,
+      "bytes": 2665,
       "lines": 59,
-      "sha256": "19fe5ef524c74fceb30944dfdac51c010fbfb4cf3aadd4fc0e82cc23e4fd067a",
-      "git_blob": "d844c1316ef0c67b851bf4b502f927f8a7a54fb7",
+      "sha256": "cc12b3990a7b7b6cc151b8a42c3dff0fa551d53ddf75165ecc039ddb1f00409e",
+      "git_blob": "c810cef4a8f95a0ff7a3bec3205cfe6b59d40d6d",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
     },
     {
       "path": "docs/FILE_INDEX.md",
-      "bytes": 296530,
+      "bytes": 296550,
       "lines": 1106,
-      "sha256": "64467e99e02e9d313093f200b04e5915f4761109308fb7832360c3dae0cb55eb",
-      "git_blob": "bacb796ad41c0858ec264814bd853256a896257a",
+      "sha256": "f308795df23c9e6c3fdc9526d6d94ee6740f87906c187a477b5be8ea8df9492d",
+      "git_blob": "ce1264d8ceeccba22d4ee282f7fcfd7d8b5af905",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
     },
     {
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
-      "bytes": 458735,
-      "lines": 14841,
-      "sha256": "46372b300a282544b1c73cb3bdb41b5d57f555994ee368b7f1c9efe99e5c3d88",
-      "git_blob": "71da36665ab6954bd3325a6b1daf29359e311532",
+      "bytes": 468659,
+      "lines": 15175,
+      "sha256": "55978eaf78af92caebe85cb412fcc8c1ab4a66e91fd77fa52ad5b78cd90035d8",
+      "git_blob": "112aa678cc2b1f15860f8218b7d1a3ff1cc72027",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -11506,7 +11506,6 @@
     "docs/FILE_IMPACT_REPORT.md": [
       "app/AppConfig.cs",
       "app/InvDoc.cs",
-      "app/LocRes/Loc.cs",
       "app/SvcApp/AppHost.cs",
       "app/SvcApp/Auth.cs",
       "app/SvcApp/Data.cs",
@@ -11527,6 +11526,7 @@
       "src/Dom/Entty/MasterCards.cs",
       "src/Dom/ErrorCodes.cs",
       "src/Dom/Intfc/ICommDocRepo.cs",
+      "src/Dom/NumFmt.cs",
       "src/Infra/AccStR.cs",
       "src/Infra/GlPosting.cs",
       "src/Infra/GuardedDb.cs",
@@ -12873,6 +12873,7 @@
       "src/App/SvcApp/PrjCtr.cs",
       "src/App/SvcApp/RecurService.cs",
       "src/App/SvcApp/SalChS.cs",
+      "src/Dom/Acctg/ImutJourEnt.cs",
       "src/Dom/Dom.csproj",
       "src/Dom/Entty/ComDoc.cs",
       "src/Dom/Entty/Comm.cs",
@@ -12900,6 +12901,7 @@
       "src/Dom/InvTotG.cs",
       "src/Dom/ItmRul.cs",
       "src/Dom/NumFmt.cs",
+      "src/Dom/Pref.cs",
       "src/Dom/ProtPack.cs",
       "src/Dom/WarnRules.cs",
       "src/Dom/WriteGate.cs",
@@ -14049,7 +14051,6 @@
     ],
     "app/LocRes/Loc.cs": [
       "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_IMPACT_REPORT.md",
       "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
@@ -17532,7 +17533,8 @@
     ],
     "src/Dom/Acctg/ImutJourEnt.cs": [
       "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md"
+      "docs/FILE_INDEX.md",
+      "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "src/Dom/Dom.csproj": [
       "docs/ARCHITECTURE.md",
@@ -17680,12 +17682,14 @@
     "src/Dom/NumFmt.cs": [
       "docs/DATETIME_AUDIT_2026-12-18.md",
       "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_IMPACT_REPORT.md",
       "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "src/Dom/Pref.cs": [
       "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md"
+      "docs/FILE_INDEX.md",
+      "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "src/Dom/ProtPack.cs": [
       "docs/FILE_DEPENDENCIES.json",
