@@ -1,12 +1,12 @@
 {
   "schema_version": 3,
-  "generated_from_commit": "52f8368b469643ee9524b845a5f1771f26bd95a5",
+  "generated_from_commit": "97da0d82a82b8a827b1efa82c4c925f114bb1649",
   "analyzer": "Roslyn C# semantic symbol binding, WPF XAML class/resource/source references, and local C/C\u002B\u002B include resolution",
   "scope": {
-    "csharp_files": 598,
+    "csharp_files": 597,
     "xaml_files": 30,
     "native_files": 25,
-    "resolved_symbol_nodes": 757470,
+    "resolved_symbol_nodes": 758728,
     "csharp_files_included": "All tracked C# source files across the repository, including app/, src/, tests/, tools/, svc/, dev/ and root entry points. Historical archive snapshots and generated build output are excluded.",
     "limitation": "Best-effort cross-project Roslyn binding plus local C/C\u002B\u002B include resolution. Unresolved external/package/WPF symbols, project-specific build constants, conditional includes and compiler include paths may prevent some bindings. Reflection, runtime DI registration, generated code, dynamic resource keys and runtime-composed paths may be absent."
   },
@@ -2590,6 +2590,8 @@
       "app/SvcApp/InfoSvc.cs",
       "app/SvcApp/Inventory.cs",
       "app/SvcApp/Rpt.cs",
+      "app/SvcApp/VisuId.cs",
+      "app/UsrPref.cs",
       "app/Views/BaseWin.cs",
       "app/Views/InvoiceWin.cs",
       "app/Views/MatCard.xaml.cs",
@@ -4814,9 +4816,6 @@
     ],
     "tests/Kern.Tests/FamT.cs": [
       "app/Views/BaseWin.cs"
-    ],
-    "tests/Kern.Tests/FieldAuditT.cs": [
-      "app/SvcApp/UiScaleSvc.cs"
     ],
     "tests/Kern.Tests/GlPstT.cs": [
       "app/AppConfig.cs",
@@ -8563,7 +8562,6 @@
       "app/Views/RptBase.cs",
       "app/Views/SerWin.xaml.cs",
       "tests/Kern.Tests/BtnFitT.cs",
-      "tests/Kern.Tests/FieldAuditT.cs",
       "tests/Kern.Tests/UiScaleMetricsT.cs"
     ],
     "app/SvcApp/VisuId.cs": [
@@ -8616,6 +8614,7 @@
       "app/Views/LogWin.xaml.cs",
       "app/Views/LoyaltyWin.cs",
       "app/Views/MatCard.xaml.cs",
+      "app/Views/MatMoveWin.cs",
       "app/Views/MfgListWin.cs",
       "app/Views/MfgOpsWin.cs",
       "app/Views/MfgPlanWin.cs",
@@ -8798,6 +8797,7 @@
       "app/Views/JrnWin.cs",
       "app/Views/MaintWin.cs",
       "app/Views/MatCard.xaml.cs",
+      "app/Views/MatMoveWin.cs",
       "app/Views/MWin.xaml.cs",
       "app/Views/OptWin.cs",
       "app/Views/OrdWin.cs",
