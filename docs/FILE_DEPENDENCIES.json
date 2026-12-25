@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "44c2cc732fd1173e8619be57dc49179e70f1ac31",
+  "generated_from_commit": "87595aa0e4d0358621f3e31979792226b8e1a010",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -565,40 +565,40 @@
     },
     {
       "path": "app/Resources/Lang/Ar.json",
-      "bytes": 421818,
-      "lines": 7623,
-      "sha256": "e9a6bb941b3c05c2b28db7583a62df51b6d56df547e1f7197d6a68d89dd846d0",
-      "git_blob": "3239876524a4a50d4ca7225e039f5b3cbaf2045a",
+      "bytes": 421994,
+      "lines": 7626,
+      "sha256": "27ba6dbb17be5f5c19aa8059e7b0e9a99e80c3e4f166491b0c2ae4518b0b70a8",
+      "git_blob": "06788ff63afcd76bfbe01f54cb16cb310150d7ae",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
     },
     {
       "path": "app/Resources/Lang/En.json",
-      "bytes": 316590,
-      "lines": 7481,
-      "sha256": "98b236cf9b6fc9a3788465f22a4a2d6f2bffe8121d389de42371c98340ff03f2",
-      "git_blob": "d3429934e005878a10a2f75a292a1aae097e4797",
+      "bytes": 316720,
+      "lines": 7484,
+      "sha256": "c1dd2984633e9debe714cdbd682d51852325617b921357ffb46f6cd53e0ff50f",
+      "git_blob": "40aa4d0d25f34235b8309e2cb228495c304cfde4",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
     },
     {
       "path": "app/Resources/Lang/Fr.json",
-      "bytes": 352657,
-      "lines": 7493,
-      "sha256": "9fba4aa2adfc41dffa0ba512dc2528ab70598d0ce4b7e62dcc3c3306577ecaa5",
-      "git_blob": "e6cd979183bb7e29d40bd52f6fbb3eec782f623a",
+      "bytes": 352786,
+      "lines": 7496,
+      "sha256": "485bcfef31b88af162e70afbcc4cac8685f65b24130174102face4d1b9a67417",
+      "git_blob": "708e2987fa23da09a5ec30a2ba494437665560cc",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
     },
     {
       "path": "app/Resources/Lang/Tr.json",
-      "bytes": 332830,
-      "lines": 7493,
-      "sha256": "fbb990e2bdcd559168c3d820851f57cfb6290e433ef28073a8bfd9d1be52e50c",
-      "git_blob": "1e4123f82b20dc93a0075cc95982cd830bf5fd15",
+      "bytes": 332957,
+      "lines": 7496,
+      "sha256": "75137a2fa83486d130d9862f9163bc01d9803165df71231af7279791c52db411",
+      "git_blob": "36bfa6fa86c2363ebdb51b8e1163c00d0f1b93c5",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
@@ -1355,10 +1355,10 @@
     },
     {
       "path": "app/SvcApp/Rpt.cs",
-      "bytes": 352643,
-      "lines": 6007,
-      "sha256": "e2e44e21950043a8744414383edb37f9c9442957eb3e91ac9979a3667cf768aa",
-      "git_blob": "cb4bd326a9ffb0a4dcbd8e7404d7d16082de618d",
+      "bytes": 352881,
+      "lines": 6010,
+      "sha256": "3e4c085f01d61e95c21e8bbf46dfcf90ebd58dabbf7348caf12b859076414d97",
+      "git_blob": "2fa7802e199c321cacc1edeb95cd2d46ae91c84b",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Sales report filter set (S2-R1): master codes collected by the Customer/Rep/CostCenter/Currency filter kinds; null/empty means \"all\". Customer matches sales_documents.party_code, Currency matches currency_code; Rep and CostCenter match the "
@@ -1935,10 +1935,10 @@
     },
     {
       "path": "app/Views/CcCard.cs",
-      "bytes": 15667,
-      "lines": 394,
-      "sha256": "e533d29931a5a604c3d058af5ff75689ae208c9bdfb93ea287db1b92f64d1597",
-      "git_blob": "60cb9c97f7bdf9cce5ba20c53b7879d34a53a174",
+      "bytes": 17720,
+      "lines": 435,
+      "sha256": "f9aac7ffe465d51cc8d5d0968746633113e071f88bc8e97481378c7acbb674d6",
+      "git_blob": "f33fc82262dd5b71cc29908658a282ce27fa8ea2",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Cost center card (ribbon chunk B): fully persisted through . Load by code, save (insert/update), guarded delete, parent lookup from the company's cost centers, and live debit/credit/balance from posted journal lines. Actions live in the Exp"
@@ -3625,10 +3625,10 @@
     },
     {
       "path": "dba/mig/checksums.json",
-      "bytes": 144734,
-      "lines": 3230,
-      "sha256": "1a473cde9983e7cd0f932b487b9a9d252f90322cf6795854728a0b1cc2865048",
-      "git_blob": "b4ef7a0a5efcc11241632466a4df4fdbe7e322f5",
+      "bytes": 145456,
+      "lines": 3246,
+      "sha256": "05995b553817fd4cef7d8472cffdcda9660b64027e3ee63a79155835e8c128a1",
+      "git_blob": "803b7806518ea9578763456207d9cd78729b161b",
       "role": "Structured configuration, localization, or data",
       "area": "Canonical database definitions and forward-only migrations",
       "description": "Structured configuration, localization, or data"
@@ -3645,10 +3645,10 @@
     },
     {
       "path": "dba/mig/postgresql/card.sql",
-      "bytes": 36077,
-      "lines": 802,
-      "sha256": "8bab0a917724b63f8f0639d4c300f207b9b2a000b159d18152f5435660fb58f1",
-      "git_blob": "438846ee235d9013d3b88cf586fc44eb5d5dfe56",
+      "bytes": 36793,
+      "lines": 810,
+      "sha256": "102f84889fb3d3e38e98e5211f613973f74bc8d1f1a3619f978e550f16b84384",
+      "git_blob": "d1709e29c2e8adcbe81bfb976a4a852636a456e2",
       "role": "Database schema or migration SQL",
       "area": "Canonical database definitions and forward-only migrations",
       "description": "Database schema or migration SQL"
@@ -4514,6 +4514,26 @@
       "description": "Database schema or migration SQL"
     },
     {
+      "path": "dba/mig/source/206_cost_center_accounts.postgresql.sql",
+      "bytes": 404,
+      "lines": 7,
+      "sha256": "77153e858acfd914c9e84260d34511ad4a2ff3697270cdbb9447d8b7a03e2459",
+      "git_blob": "3aeefe77420457963fb4901e692f62368b6d58f3",
+      "role": "Database schema or migration SQL",
+      "area": "Canonical database definitions and forward-only migrations",
+      "description": "Database schema or migration SQL"
+    },
+    {
+      "path": "dba/mig/source/206_cost_center_accounts.sqlite.sql",
+      "bytes": 489,
+      "lines": 10,
+      "sha256": "c3eaaee8da06d580409f0877c3c5e51a2f484bbcde434c9cce438eaca506dd7d",
+      "git_blob": "065ca91662b1c7d10ad47657ab9f6f6b2316e8ea",
+      "role": "Database schema or migration SQL",
+      "area": "Canonical database definitions and forward-only migrations",
+      "description": "Database schema or migration SQL"
+    },
+    {
       "path": "dba/mig/sqlite/acc.sql",
       "bytes": 133502,
       "lines": 1806,
@@ -4525,10 +4545,10 @@
     },
     {
       "path": "dba/mig/sqlite/card.sql",
-      "bytes": 39440,
-      "lines": 870,
-      "sha256": "bdd44cd6e2c0e1a5dc7b8a4ae4d587a8a11be46feae7de96f59aeb3f2df56eb7",
-      "git_blob": "87f3e3b23dde34ceb600c64fc469feaed4527d16",
+      "bytes": 40241,
+      "lines": 881,
+      "sha256": "82c320a5b4c6db802f81ceb390aa7721dce3751d71abe0ef8d0945d981cb6d4f",
+      "git_blob": "ec8db089f25495b90a948d38e6d05a19d3477307",
       "role": "Database schema or migration SQL",
       "area": "Canonical database definitions and forward-only migrations",
       "description": "Database schema or migration SQL"
@@ -5074,6 +5094,16 @@
       "description": "Documentation: Contextual search — comparison and chosen pattern (2026-12-09)"
     },
     {
+      "path": "docs/COST_CENTERS_2026-12-25.md",
+      "bytes": 2110,
+      "lines": 33,
+      "sha256": "9519753bea49b58214fd020a4284a34fc0305cfc079e8a6a96c894b8df0e9726",
+      "git_blob": "a5b0aebcaa8e572833f470167e3dd4073d4ee27e",
+      "role": "Engineering or product documentation",
+      "area": "Architecture, engineering, product and user documentation",
+      "description": "Documentation: Cost centers — research and design (2026-12-25)"
+    },
+    {
       "path": "docs/CRM_STAGE8_2026-12-08.md",
       "bytes": 8637,
       "lines": 123,
@@ -5315,10 +5345,10 @@
     },
     {
       "path": "docs/FILE_DEPENDENCIES.json",
-      "bytes": 895744,
-      "lines": 20607,
-      "sha256": "3450fbf19ca543a98f2ad8fe53502590ffe1ea8005b34dc38afc2ae803198e56",
-      "git_blob": "fe75668280698277d4b835c59439cf4ee7999277",
+      "bytes": 896117,
+      "lines": 20617,
+      "sha256": "324168aa69fdf922d725e1902ba4bc1cb46efc0fdb6f304e5b8946bf2cebee22",
+      "git_blob": "9f65096b9b5d815fa5e977d84bffbfdad7b2ac66",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -5327,8 +5357,8 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2664,
       "lines": 59,
-      "sha256": "8b78c32344f3c6d705045fa64a41d571f2b56899d8d0b561b5e861521e080e87",
-      "git_blob": "904bcfb958f8edeee691f677ffcca25bb5c56de5",
+      "sha256": "8540d73cbc2415d6a13a745260673e7c8254c380b505fcf18c4284aec7f883f2",
+      "git_blob": "36faf60661e658e5eedc08198cd82a5566982842",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
@@ -5337,8 +5367,8 @@
       "path": "docs/FILE_INDEX.md",
       "bytes": 309877,
       "lines": 1181,
-      "sha256": "f005e79c3c5d5af2c1b9b5a37d47d23f3de8d2971fb457d38bbfebb784cdee7c",
-      "git_blob": "67c773f4ef56777aa1c2ae1ce97c99e09d413433",
+      "sha256": "9122921dc44bdfb8c545148ca2004a237d30726d67ebc2499b66b36402eed6d8",
+      "git_blob": "eaa800619301579c8903af7fc935ae038920c0d1",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
@@ -5347,8 +5377,8 @@
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "bytes": 471692,
       "lines": 15241,
-      "sha256": "806730063a7e76b34692df75595b594065542126d6297c86e193dcfbf14154c0",
-      "git_blob": "6a8496c0ba58a8d118da8f4bfa0c1e0156813cba",
+      "sha256": "232bcdba266bc1125adfde14c80ba9e35bb96393f0ccca728248a5bd5835849c",
+      "git_blob": "563547ae39e6e5bb7e00b0c390dac1494eff2b02",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -7105,10 +7135,10 @@
     },
     {
       "path": "src/App/SvcApp/MstCdS.cs",
-      "bytes": 32808,
-      "lines": 546,
-      "sha256": "fb7e52d6267a28b9b295fa382cd2a4464561ba0bff3cb3e22d6fb6d6f2b732dd",
-      "git_blob": "fed62332fe519a785d656954b8e2d555cc49b1e7",
+      "bytes": 33286,
+      "lines": 553,
+      "sha256": "aef6bc597ae22e37ff56f10175b31a18f750332c8d8f679b4af5dbc31cfd03ab",
+      "git_blob": "b379bc58ab8d01b6d361425f777289602623d8ec",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Application use cases and orchestration contracts",
       "description": "Master-data cards service (cost centers, banks, currencies, parties, sales reps). All invariants are validated here before the repository is touched; the repository re-checks uniqueness, parentage and delete guards inside its transactions a"
@@ -7455,10 +7485,10 @@
     },
     {
       "path": "src/Dom/Entty/MasterCards.cs",
-      "bytes": 10696,
-      "lines": 262,
-      "sha256": "01e3e959a03c79dbda279386022b478216d8edab7b479edfc990088d8ca8d0e2",
-      "git_blob": "872a6096489d5bfd59f0f1b392b48bf0f7264bfc",
+      "bytes": 10972,
+      "lines": 266,
+      "sha256": "eac2a581ff50b581a70b6aa177282586ede4de249a193c1a02a3c6c2c197ea85",
+      "git_blob": "04d4a0f7e049d7491a9606862fb5d0cef776caa2",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Business entities, value objects, enums and domain contracts",
       "description": "Party kinds stored in parties.kind and party_ledger.party_kind ."
@@ -8125,10 +8155,10 @@
     },
     {
       "path": "src/Infra/MstCdR.cs",
-      "bytes": 140168,
-      "lines": 2259,
-      "sha256": "403f0715a599511a257cca4131915a286624292c3152c61e29b6f1fc14870b48",
-      "git_blob": "e8222bc7d4e1e208125b30303c49522afc1169a2",
+      "bytes": 149934,
+      "lines": 2402,
+      "sha256": "c4d3f4f2a1380071020f1180d6661d4b35c4d2a17253154a1bbfc5a4b43ba1c8",
+      "git_blob": "b0b60a5f9cbb0b164d771307d8c9c7f35f939402",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Database providers and infrastructure adapters",
       "description": "Provider-neutral MasterCard persistence (SQLite + PostgreSQL), following the ProjectRepository patterns: parameterized SQL only, company scoping on every statement, soft deletes, and single-transaction writes with an in-transaction uniquene"
@@ -9045,10 +9075,10 @@
     },
     {
       "path": "tests/Kern.Tests/MstCdT.cs",
-      "bytes": 43318,
-      "lines": 713,
-      "sha256": "e55cef13ab3686b6e7a02a460f6b101550e87efaea3b051c90c99c136d5d00c6",
-      "git_blob": "a2cb8909dfc384dab92df768ea4284113f206c9d",
+      "bytes": 45419,
+      "lines": 750,
+      "sha256": "df968650e5fce5f2fae6cc34929e3e160cac833b4920823e238b1449413abf41",
+      "git_blob": "4592808014080bbefd611d27ec62f3a2fef55421",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Chunk B (master cards) coverage: service-layer validation with a fake repository (following Phase3ServiceTests), plus real SQLite repository tests against a temp-file database whose schema comes from migration 031 and the core journal/party"
