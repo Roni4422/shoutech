@@ -246,10 +246,10 @@ public sealed class PosReturnWin : BaseWin
             var qty = F2Ui.ParseDecimal(_newQty.Text);
             if (qty <= 0) { ShowWarn("POS.ExchangeNeedsQty"); return; }
             var taxProgram = TaxSvc.GetDefaultProgramCode();
-            var match = TaxSvc.MatchItem(code, taxProgram, DateTime.Today);
+            var match = TaxSvc.MatchItem(code, taxProgram, AppClock.Today);
             var item = match is { Kind: TaxSvc.ItemMatchKind.Exact or TaxSvc.ItemMatchKind.UniquePartial }
                 ? (match.Id, match.Name, match.Price, match.Unit, match.TaxRate)
-                : TaxSvc.ResolveItem(code, taxProgram, DateTime.Today);
+                : TaxSvc.ResolveItem(code, taxProgram, AppClock.Today);
             if (item is null) { ShowWarn("POS.ExchangeItemNotFound"); return; }
             var existing = _exchangeRows.FirstOrDefault(x => x.ItemId == item.Value.Id
                 && string.Equals(x.Unit, item.Value.Unit, StringComparison.OrdinalIgnoreCase));
@@ -259,7 +259,7 @@ public sealed class PosReturnWin : BaseWin
                 var resolution = TaxSvc.ResolveSalesPrice(_original?.PartyCode, item.Value.Id, code, qty, item.Value.Unit);
                 var tax = match is { Kind: TaxSvc.ItemMatchKind.Exact or TaxSvc.ItemMatchKind.UniquePartial }
                     ? (Rate: match.TaxRate, Code: match.TaxCode, CalculationMode: match.TaxCalculationMode)
-                    : TaxSvc.ResolveRateForItem(item.Value.TaxRate, taxProgram, DateTime.Today);
+                    : TaxSvc.ResolveRateForItem(item.Value.TaxRate, taxProgram, AppClock.Today);
                 _exchangeRows.Add(new ExchangeRow
                 {
                     ItemId = item.Value.Id, Code = match is { Kind: TaxSvc.ItemMatchKind.Exact or TaxSvc.ItemMatchKind.UniquePartial } ? match.Code : code, Description = item.Value.Name,
@@ -316,19 +316,19 @@ public sealed class PosReturnWin : BaseWin
             {
                 Kind = _exchangeKind,
                 DocNo = InvRepo.NextDocNo(_exchangeKind),
-                DocDate = DateTime.Today,
+                DocDate = AppClock.Today,
                 CurrencyCode = _original.CurrencyCode,
                 ExchangeRate = _original.ExchangeRate,
                 WarehouseId = warehouseId,
                 TaxProgramCode = taxProgram,
-                TaxCode = TaxSvc.GetDefaultCode(taxProgram, DateTime.Today),
-                DefaultTaxRate = TaxSvc.GetDefaultRate(taxProgram, DateTime.Today),
+                TaxCode = TaxSvc.GetDefaultCode(taxProgram, AppClock.Today),
+                DefaultTaxRate = TaxSvc.GetDefaultRate(taxProgram, AppClock.Today),
                 Notes = $"POS exchange of {_original.DocNo}. Reason: {_reason.Text.Trim()}".Trim(),
                 Lines = _exchangeRows.Select((r, i) => new InvLine
                 {
                     LineNo = i + 1, ItemId = r.ItemId, ItemCode = r.Code, Description = r.Description,
                     Unit = r.Unit, Qty = r.Qty, UnitPrice = r.Price, TaxRate = r.TaxRate,
-                    TaxCode = !string.IsNullOrWhiteSpace(r.TaxCode) ? r.TaxCode : TaxSvc.GetCodeForRate(r.TaxRate, taxProgram, DateTime.Today),
+                    TaxCode = !string.IsNullOrWhiteSpace(r.TaxCode) ? r.TaxCode : TaxSvc.GetCodeForRate(r.TaxRate, taxProgram, AppClock.Today),
                     TaxCalculationMode = r.TaxCalculationMode,
                     WarehouseId = warehouseId
                 }).ToList()

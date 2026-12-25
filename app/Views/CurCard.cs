@@ -489,7 +489,7 @@ public sealed class CurCard : BaseWin
                 var rate = new CurrencyRate
                 {
                     CurrencyCode = currency.Code,
-                    RateDate = _rateDate.SelectedDate.HasValue ? DateOnly.FromDateTime(_rateDate.SelectedDate.Value) : DateOnly.FromDateTime(DateTime.Today),
+                    RateDate = _rateDate.SelectedDate.HasValue ? DateOnly.FromDateTime(_rateDate.SelectedDate.Value) : DateOnly.FromDateTime(AppClock.Today),
                     Rate = ParseDecimal(_txtRate.Text, "CurrencyCard.Rate"),
                     MinRate = ParseNullableDecimal(_txtMinRate.Text),
                     MaxRate = ParseNullableDecimal(_txtMaxRate.Text)
@@ -546,7 +546,7 @@ public sealed class CurCard : BaseWin
         _txtRate.Text = string.Empty;
         _txtMinRate.Text = string.Empty;
         _txtMaxRate.Text = string.Empty;
-        _rateDate.SelectedDate = DateTime.Today;
+        _rateDate.SelectedDate = AppClock.Today;
         _chkActive.IsChecked = true;
         _rates.Clear();
         _ = _nav?.RefreshAsync();

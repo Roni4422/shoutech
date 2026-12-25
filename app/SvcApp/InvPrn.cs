@@ -607,7 +607,7 @@ public static class InvPrn
                 text += $"  {L("ReceiptCardRef", "Card ref")}: {t.CardRef}";
             return text;
         }));
-        var now = DateTime.Now;
+        var now = AppClock.LocalNow;
         return new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
         {
             ["PrintDate"] = NumFmt.FormatDate(now),
@@ -742,7 +742,7 @@ public static class InvPrn
         {
             Kind = InvDocKind.PosSale,
             DocNo = "POS-1001",
-            DocDate = DateTime.Today,
+            DocDate = AppClock.Today,
             PartyCode = "C-100",
             PartyName = "Sample Customer",
             PartyAccountName = "Cash box",

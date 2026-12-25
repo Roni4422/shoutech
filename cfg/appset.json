@@ -40,7 +40,7 @@
     "FaviconPath": "Assets/favicon.ico",
     "DefaultCurrencyCode": "SYP",
     "DefaultLanguage": "en",
-    "TimeZone": "Asia/Damascus",
+    "TimeZone": "",
     "DateFormat": "dd/MM/yyyy",
     "TimeFormat": "HH:mm:ss",
     "NumberFormat": {

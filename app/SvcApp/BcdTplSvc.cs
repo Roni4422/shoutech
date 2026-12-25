@@ -116,7 +116,7 @@ public static class BcdTplSvc
             AddParam(cmd, "$mode", template.Mode);
             AddParam(cmd, "$check", template.CheckDigit ? 1 : 0);
             AddParam(cmd, "$by", actor);
-            AddParam(cmd, "$at", DateTime.UtcNow.ToString("o", CultureInfo.InvariantCulture));
+            AddParam(cmd, "$at", AppClock.UtcNow.ToString("o", CultureInfo.InvariantCulture));
             cmd.ExecuteNonQuery();
             return true;
         }

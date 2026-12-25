@@ -1122,12 +1122,12 @@ namespace ShouTech.App.Views
                 costCenterFilter.SetResourceReference(StyleProperty, "VisuTextBoxStyle");
                 var dateFrom = new DatePicker
                 {
-                    SelectedDate = new DateTime(DateTime.Today.Year, DateTime.Today.Month, 1),
+                    SelectedDate = new DateTime(AppClock.Today.Year, AppClock.Today.Month, 1),
                     MinWidth = ShouTech.App.Services.VisuId.FieldWidthMedium
                 };
                 var dateTo = new DatePicker
                 {
-                    SelectedDate = DateTime.Today,
+                    SelectedDate = AppClock.Today,
                     MinWidth = ShouTech.App.Services.VisuId.FieldWidthMedium
                 };
                 // Counting unit (owner 2026-12-18): first/second/
@@ -1897,7 +1897,7 @@ namespace ShouTech.App.Views
                             ?? string.Empty;
                         var settlement = new SetlWin(new SetlWin.Input(
                             warehouseId, warehouseName,
-                            dateTo.SelectedDate ?? DateTime.Today,
+                            dateTo.SelectedDate ?? AppClock.Today,
                             dateFrom.SelectedDate, dateTo.SelectedDate,
                             selectedCostCenter, reasonText, inputRows))
                         {
@@ -2933,7 +2933,7 @@ namespace ShouTech.App.Views
                             var documentNo = StkPost.PostTransfer(
                                 source.Id,
                                 target.Id,
-                                DateTime.Today,
+                                AppClock.Today,
                                 _reason.Text,
                                 lines);
                             AppHost.Logging?.LogInfo("InventoryTransfer", $"[INV-TRF-000] Transfer {documentNo} posted for company '{AppState.CurrentCompanyCode}'.");

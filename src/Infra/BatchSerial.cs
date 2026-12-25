@@ -1340,7 +1340,7 @@ public sealed class BatchSerialService
                   AND is_deleted = {(IsPg ? "FALSE" : "0")}
                 """;
             Add(update, "@new", replacement);
-            Add(update, "@now", DateTime.UtcNow.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture));
+            Add(update, "@now", AppClock.UtcNow.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture));
             Add(update, "@actor", (actor ?? string.Empty).Trim());
             Add(update, "@c", companyId.Trim());
             Add(update, "@id", serialId);

@@ -408,7 +408,7 @@ public static class TaxSvc
             if (!GulfTaxLawCatalog.VatChargeable(countryCode)
                 && string.Equals(taxType, "VAT", StringComparison.OrdinalIgnoreCase)
                 && rule.Rate > 0m
-                && (rule.EffectiveFrom.Date <= DateTime.Today
+                && (rule.EffectiveFrom.Date <= AppClock.Today
                     || string.IsNullOrWhiteSpace(rule.SourceUrl)))
                 throw new InvalidOperationException(
                     "VAT is not in force in this jurisdiction: a VAT rate may only be prepared with a future effective date and its official government source, and it charges nothing until the country pack is updated from the official law.");
@@ -601,7 +601,7 @@ public static class TaxSvc
         if (!GulfTaxLawCatalog.TryGet(code, out var law))
             return null;
         var scope = TaxWatchScope();
-        var today = DateTime.Today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+        var today = AppClock.Today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
         if (!force && WinPref.LoadValue(scope, $"Checked.{code}") == today)
             return LoadTaxLawNotice(code);
         try
@@ -1061,7 +1061,7 @@ public static class TaxSvc
                 """;
             Add(cmd, "$company", AppState.CurrentCompanyCode ?? "");
             Add(cmd, "$programCode", NormalizeProgramCode(programCode));
-            Add(cmd, "$asOf", (asOfDate ?? DateTime.Today).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
+            Add(cmd, "$asOf", (asOfDate ?? AppClock.Today).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
             using var reader = cmd.ExecuteReader();
             while (reader.Read())
             {
@@ -1793,7 +1793,7 @@ public static class TaxSvc
             return SalesPriceResolver.Default.Resolve(
                 connection, tx, provider, company, partyCode,
                 itemId ?? 0, itemCode, qty <= 0 ? 1m : qty, unit, currency,
-                (asOfDate ?? DateTime.Today).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+                (asOfDate ?? AppClock.Today).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
                 channel, documentLines);
         }
         catch (Exception ex)
@@ -1824,7 +1824,7 @@ public static class TaxSvc
                 DatabaseRuntime.IsPostgreSql() ? "PostgreSQL" : "SQLite",
                 company, partyCode, itemId ?? 0, itemCode,
                 priceLevel, unit, currency,
-                (asOfDate ?? DateTime.Today).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
+                (asOfDate ?? AppClock.Today).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
         }
         catch (Exception ex)
         {

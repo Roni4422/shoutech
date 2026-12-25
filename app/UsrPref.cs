@@ -105,7 +105,7 @@ public sealed class CompanyDbPreference
 {
  public string CompanyCode { get; set; } = string.Empty;
  public string Provider { get; set; } = "SQLite";
- public DateTime SavedAtUtc { get; set; } = DateTime.UtcNow;
+ public DateTime SavedAtUtc { get; set; } = AppClock.UtcNow;
 }
 
 /// <summary>
@@ -471,7 +471,7 @@ public sealed class UsrPref
      {
          CompanyCode = code,
          Provider = normalized,
-         SavedAtUtc = DateTime.UtcNow
+         SavedAtUtc = AppClock.UtcNow
      });
      NormalizeCompanyDatabasePreferences();
  FontSizes ??= new UiFontSizes();
@@ -499,7 +499,7 @@ public sealed class UsrPref
          {
              CompanyCode = code,
              Provider = provider,
-             SavedAtUtc = item.SavedAtUtc == default ? DateTime.UtcNow : item.SavedAtUtc
+             SavedAtUtc = item.SavedAtUtc == default ? AppClock.UtcNow : item.SavedAtUtc
          });
      }
      CompanyDatabases = safe;

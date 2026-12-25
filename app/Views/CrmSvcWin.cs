@@ -186,8 +186,8 @@ public sealed class CrmSvcWin : BaseWin
         _priority.SelectedItem = CrmServicePriorities.Normal;
         _status.ItemsSource = CrmServiceStatuses.All;
         _status.SelectedItem = CrmServiceStatuses.Open;
-        _opened.SelectedDate = DateTime.Today;
-        _due.SelectedDate = DateTime.Today.AddDays(3);
+        _opened.SelectedDate = AppClock.Today;
+        _due.SelectedDate = AppClock.Today.AddDays(3);
         _description.TextWrapping = TextWrapping.Wrap;
         _description.MinHeight = 44;
         _resolution.TextWrapping = TextWrapping.Wrap;
@@ -223,7 +223,7 @@ public sealed class CrmSvcWin : BaseWin
             var rows = await _service.GetServiceRequestsAsync(CurrentCompanyCode, _openOnly.IsChecked == true);
             _rows.Clear(); _rows.AddRange(rows);
             _grid.ItemsSource = null; _grid.ItemsSource = _rows;
-            var today = DateTime.Today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+            var today = AppClock.Today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
             var summary = await _service.GetServiceSummaryAsync(CurrentCompanyCode, today);
             _statusBar.Text = Tf("Crm.ServiceStatus", summary.Total, summary.Open,
                 summary.Overdue, summary.UrgentOpen, summary.Resolved);
@@ -267,8 +267,8 @@ public sealed class CrmSvcWin : BaseWin
         _contactName.Text = string.Empty;
         _contactPhone.Text = string.Empty;
         _assignedTo.Text = string.Empty;
-        _opened.SelectedDate = DateTime.Today;
-        _due.SelectedDate = DateTime.Today.AddDays(3);
+        _opened.SelectedDate = AppClock.Today;
+        _due.SelectedDate = AppClock.Today.AddDays(3);
         _resolved.SelectedDate = null;
         _resolution.Text = string.Empty;
         _warrantyId.Text = string.Empty;

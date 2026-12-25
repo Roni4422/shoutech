@@ -124,7 +124,7 @@ namespace ShouTech.App.Services
             _fingerprint = fingerprint;
             _securityPath = securityPath ?? Path.Combine(AppPaths.Security, "trial.dat");
             _appDataPath = appDataPath ?? Path.Combine(AppPaths.Cfg, "trial.json");
-            _clock = clock ?? (() => DateTime.UtcNow);
+            _clock = clock ?? (() => AppClock.UtcNow);
         }
 
         public string SecurityPath => _securityPath;
@@ -430,7 +430,7 @@ namespace ShouTech.App.Services
                 command.Parameters.Add(env);
                 var now = command.CreateParameter();
                 now.ParameterName = "@now";
-                now.Value = DateTime.UtcNow.ToString("O", System.Globalization.CultureInfo.InvariantCulture);
+                now.Value = AppClock.UtcNow.ToString("O", System.Globalization.CultureInfo.InvariantCulture);
                 command.Parameters.Add(now);
                 await command.ExecuteNonQueryAsync(ct).ConfigureAwait(false);
             }

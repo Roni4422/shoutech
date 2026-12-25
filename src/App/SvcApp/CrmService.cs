@@ -399,7 +399,7 @@ public sealed class CrmService
                 throw new AppError(ErrorCodes.CrmServiceRequestInvalid,
                     $"Service request '{request.Subject}' cannot be resolved or closed without resolution notes.", request.Subject);
             if (string.IsNullOrWhiteSpace(request.ResolvedDate))
-                request.ResolvedDate = DateOnly.FromDateTime(DateTime.Today).ToString("yyyy-MM-dd");
+                request.ResolvedDate = DateOnly.FromDateTime(AppClock.Today).ToString("yyyy-MM-dd");
             if (!DateOnly.TryParseExact(request.ResolvedDate, "yyyy-MM-dd", out var resolved) || resolved < opened)
                 throw new AppError(ErrorCodes.CrmServiceRequestInvalid,
                     $"Service request '{request.Subject}' has an invalid resolved date.", request.Subject);

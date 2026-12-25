@@ -206,7 +206,7 @@ namespace ShouTech.App.Views.Modules
 
         private void RefreshDailyFacts()
         {
-            var day = ((DateTime.Today.DayOfYear - 1) % 7) + 1;
+            var day = ((AppClock.Today.DayOfYear - 1) % 7) + 1;
             var facts = new List<DailyFact>();
             // FactPrefix is the catalog key prefix, which differs
             // from the filter name for Finance/Markets/Standards
@@ -231,7 +231,7 @@ namespace ShouTech.App.Views.Modules
             var selected = classes.Where(item => LoadFactFilter(item.Key, true)).ToArray();
             if (selected.Length > 0)
             {
-                var startIndex = (DateTime.Today.DayOfYear - 1) % selected.Length;
+                var startIndex = (AppClock.Today.DayOfYear - 1) % selected.Length;
                 var visibleCount = Math.Min(3, selected.Length);
                 for (var i = 0; i < visibleCount; i++)
                 {
@@ -252,7 +252,7 @@ namespace ShouTech.App.Views.Modules
                     Loc.Get("MainDashboard.TaxLawNoticeTitle", "Tax law"),
                     _taxNoticeText));
             FactsList.ItemsSource = facts;
-            _shownDate = DateTime.Today;
+            _shownDate = AppClock.Today;
         }
 
         // Permanent tax-law watch: once a day the official sources
@@ -298,7 +298,7 @@ namespace ShouTech.App.Views.Modules
                 var company = AppState.CurrentCompanyCode;
                 if (service is null || string.IsNullOrWhiteSpace(company))
                     return;
-                var today = DateOnly.FromDateTime(DateTime.Today);
+                var today = DateOnly.FromDateTime(AppClock.Today);
                 var alerts = await service.ListInstallmentDueAlertsAsync(company, today)
                     .ConfigureAwait(true);
                 if (alerts.Count == 0)
@@ -521,7 +521,7 @@ namespace ShouTech.App.Views.Modules
 
         private void RefreshClock()
         {
-            var now = DateTime.Now;
+            var now = AppClock.LocalNow;
             var animate = _clockInitialized;
             var time = now.ToString(
                 "hhmm", System.Globalization.CultureInfo.InvariantCulture);
@@ -531,7 +531,7 @@ namespace ShouTech.App.Views.Modules
             for (var i = 0; i < _digits.Length; i++)
                 SetDigit(_digits[i], time[i].ToString(), animate);
             _clockInitialized = true;
-            if (_shownDate != DateTime.Today)
+            if (_shownDate != AppClock.Today)
                 RefreshDailyFacts();
         }
 

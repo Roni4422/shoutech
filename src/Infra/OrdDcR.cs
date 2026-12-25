@@ -644,7 +644,7 @@ public sealed class OrderDocumentRepository : IOrderDocumentRepository
                 long? partyId = null;
                 string? partyCode = null, docNo = null, companyId = null, currencyCode = null;
                 decimal grandTotal = 0m, exchangeRate = 0m;
-                DateOnly docDate = DateOnly.FromDateTime(DateTime.Today);
+                DateOnly docDate = DateOnly.FromDateTime(AppClock.Today);
                 await using (var read = CreateCommand(connection, transaction,
                     $"SELECT party_id, party_code, doc_no, company_id, grand_total, exchange_rate, currency_code, doc_date FROM {docs} WHERE doc_id = @doc AND is_deleted = 0"))
                 {
@@ -2290,7 +2290,7 @@ public sealed class OrderDocumentRepository : IOrderDocumentRepository
             DocArchive.GuardMutation(connection, transaction, _provider,
                 companyText, DocArchive.PurchaseTable,
                 docId.ToString(CultureInfo.InvariantCulture));
-            var effectiveReversalDate = reversalDate ?? DateOnly.FromDateTime(DateTime.Today);
+            var effectiveReversalDate = reversalDate ?? DateOnly.FromDateTime(AppClock.Today);
             if (effectiveReversalDate < docDate)
                 throw new AppError(ErrorCodes.PurchaseReceiptNotReversible,
                     $"Document '{docNo}' cannot be reversed on {effectiveReversalDate:yyyy-MM-dd}, before its own date {docDate:yyyy-MM-dd}.",
@@ -2630,7 +2630,7 @@ public sealed class OrderDocumentRepository : IOrderDocumentRepository
                 Add(reversal, "@doc", docId);
                 Add(reversal, "@reason", reason);
                 Add(reversal, "@actor", actor);
-                Add(reversal, "@createdAt", DateTime.UtcNow.ToString("O", CultureInfo.InvariantCulture));
+                Add(reversal, "@createdAt", AppClock.UtcNow.ToString("O", CultureInfo.InvariantCulture));
                 await reversal.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
             }
 
@@ -4890,7 +4890,7 @@ public sealed class OrderDocumentRepository : IOrderDocumentRepository
             Add(insertHeader, "@taxProgram", draft.TaxProgramCode);
             var posted = status == CommercialDocumentStatus.Posted;
             Add(insertHeader, "@postedBy", posted ? userId.Trim() : DBNull.Value);
-            Add(insertHeader, "@postedAt", posted ? DateTime.UtcNow.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture) : DBNull.Value);
+            Add(insertHeader, "@postedAt", posted ? AppClock.UtcNow.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture) : DBNull.Value);
             docId = Convert.ToInt64(await insertHeader.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false), CultureInfo.InvariantCulture);
         }
         // W1 (migration 095): a SAL invoice's due date is doc_date + the
@@ -5043,7 +5043,7 @@ public sealed class OrderDocumentRepository : IOrderDocumentRepository
                 Add(insert, "@order", salesOrderId);
                 Add(insert, "@status", SalesPickingStatus.Draft);
                 Add(insert, "@actor", userId.Trim());
-                Add(insert, "@now", DateTime.UtcNow.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture));
+                Add(insert, "@now", AppClock.UtcNow.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture));
                 pickingId = Convert.ToInt64(await insert.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false), CultureInfo.InvariantCulture);
             }
 
@@ -5167,7 +5167,7 @@ public sealed class OrderDocumentRepository : IOrderDocumentRepository
                 Add(update, "@confirmed", SalesPickingStatus.Confirmed);
                 Add(update, "@draft", SalesPickingStatus.Draft);
                 Add(update, "@actor", userId.Trim());
-                Add(update, "@now", DateTime.UtcNow.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture));
+                Add(update, "@now", AppClock.UtcNow.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture));
                 Add(update, "@id", pickingId);
                 if (await update.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false) != 1)
                     throw new InvalidOperationException("Picking could not be confirmed.");

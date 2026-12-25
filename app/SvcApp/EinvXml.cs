@@ -682,7 +682,7 @@ public static class EinvXml
 
         var doc = new XmlDocument { PreserveWhitespace = false };
         doc.LoadXml(xml);
-        var signingTime = DateTime.UtcNow.ToString("yyyy-MM-ddTHH:mm:ssZ", CultureInfo.InvariantCulture);
+        var signingTime = AppClock.UtcNow.ToString("yyyy-MM-ddTHH:mm:ssZ", CultureInfo.InvariantCulture);
         var certDigest = Convert.ToBase64String(SHA256.HashData(certificate.RawData));
         var serial = System.Numerics.BigInteger.Parse(
             "0" + certificate.SerialNumber, NumberStyles.HexNumber, CultureInfo.InvariantCulture)

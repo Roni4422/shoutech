@@ -177,8 +177,8 @@ public static class GroupPromotionRepo
             if (!isUpdate) Add(command, "@deleted", DatabaseRuntime.IsPostgreSql() ? false : 0);
             Add(command, "@actor", AppState.CurrentUser?.Username ?? string.Empty);
             Add(command, "@stamp", DatabaseRuntime.IsPostgreSql()
-                ? DateTimeOffset.UtcNow
-                : DateTime.UtcNow.ToString("O", CultureInfo.InvariantCulture));
+                ? AppClock.UtcNowOffset
+                : AppClock.UtcNow.ToString("O", CultureInfo.InvariantCulture));
             command.ExecuteNonQuery();
             transaction.Commit();
         }
@@ -214,8 +214,8 @@ public static class GroupPromotionRepo
         Add(command, "@deleted", DatabaseRuntime.IsPostgreSql() ? true : 1);
         Add(command, "@actor", AppState.CurrentUser?.Username ?? string.Empty);
         Add(command, "@stamp", DatabaseRuntime.IsPostgreSql()
-            ? DateTimeOffset.UtcNow
-            : DateTime.UtcNow.ToString("O", CultureInfo.InvariantCulture));
+            ? AppClock.UtcNowOffset
+            : AppClock.UtcNow.ToString("O", CultureInfo.InvariantCulture));
         Add(command, "@company", company);
         Add(command, "@group", groupId);
         Add(command, "@id", id.Trim());

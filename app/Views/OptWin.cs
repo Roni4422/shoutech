@@ -1431,7 +1431,7 @@ public sealed class OptWin : BaseWin
             {
                 Kind = InvDocKind.SalesInvoice,
                 DocNo = "TEST-0001",
-                DocDate = DateTime.Today,
+                DocDate = AppClock.Today,
                 CurrencyCode = _pref.CurrencyCode,
                 PartyCode = "TEST",
                 PartyName = T("Options.PrintTestParty"),
@@ -1551,7 +1551,7 @@ public sealed class OptWin : BaseWin
             foreach (var f in files)
                 if (f.LastWriteUtc > newest)
                     newest = f.LastWriteUtc;
-            var days = (int)Math.Floor((DateTime.UtcNow - newest).TotalDays);
+            var days = (int)Math.Floor((AppClock.UtcNow - newest).TotalDays);
             _lblLastBackup.Text = Tf("Options.BackupLastDays",
                 newest.ToLocalTime().ToString("d", CultureInfo.CurrentCulture),
                 days.ToString(CultureInfo.InvariantCulture));

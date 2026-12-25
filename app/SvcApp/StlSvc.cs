@@ -386,7 +386,7 @@ public static class StlSvc
 
         var request = new Request(
             header.WarehouseId, header.WarehouseName,
-            (reversalDate ?? DateTime.Today).Date,
+            (reversalDate ?? AppClock.Today).Date,
             header.DateFrom, header.DateTo, header.CostCenter,
             reason.Trim(), lines);
         Validate(request);

@@ -761,3 +761,182 @@ public sealed class LicensingTests : IDisposable
         public void LogSecurity(string eventType, string message, string? username = null) { }
     }
 }
+
+/// <summary>Clock guard (Man 2026-12-25): date, time and UTC are
+/// the same everywhere and protected from tampering. One central
+/// AppClock; UTC instants; company-zone business dates; effective
+/// time never moves backwards; protected ratchet store.</summary>
+public sealed class ClockGuardT
+{
+    private sealed class FakeTime(DateTimeOffset now) : TimeProvider
+    {
+        public override DateTimeOffset GetUtcNow() => now;
+    }
+
+    [Fact]
+    public void RollbackFloorsEffectiveTime()
+    {
+        var high = new DateTimeOffset(2026, 12, 25, 18, 0, 0, TimeSpan.Zero);
+        var rolled = AppClock.Evaluate(high.AddDays(-30), 1_000_000, high);
+        Assert.True(rolled.RollbackSuspected);
+        Assert.Equal(high, rolled.EffectiveUtc);
+        Assert.Equal(high, rolled.HighWaterUtc);
+
+        // Ordinary correction inside tolerance is not tampering.
+        var corrected = AppClock.Evaluate(high.AddMinutes(-5), 1_000_000, high);
+        Assert.False(corrected.RollbackSuspected);
+        Assert.Equal(high, corrected.EffectiveUtc);
+    }
+
+    [Fact]
+    public void MonotonicElapsedProvesTimeInsideOneBoot()
+    {
+        var anchor = new DateTimeOffset(2026, 12, 25, 18, 0, 0, TimeSpan.Zero);
+        // Wall rolled back an hour, but 30 monotonic minutes passed.
+        var obs = AppClock.Evaluate(
+            anchor.AddHours(-1), 1_800_000, anchor, anchor, 0);
+        Assert.True(obs.RollbackSuspected);
+        Assert.Equal(anchor.AddMinutes(30), obs.EffectiveUtc);
+
+        // Forward jump inside one boot is flagged.
+        var jump = AppClock.Evaluate(
+            anchor.AddDays(2), 60_000, anchor, anchor, 0);
+        Assert.True(jump.ForwardJumpSuspected);
+    }
+
+    [Fact]
+    public void BusinessDateIsCompanyZoneFromSameUtcInstant()
+    {
+        try
+        {
+            // 21:30 UTC = 00:30 next day in Kuwait (+03).
+            var utc = new DateTimeOffset(2026, 12, 25, 21, 30, 0, TimeSpan.Zero);
+            AppClock.ConfigureForTests(new FakeTime(utc));
+            Assert.True(AppClock.ConfigureBusinessZone("KW"));
+            Assert.Equal(new DateOnly(2026, 12, 26), AppClock.BusinessDate);
+            Assert.Equal(utc, AppClock.WallUtcNow);
+            Assert.Equal(0, AppClock.LocalNowOffset.Hour);
+            Assert.Equal(30, AppClock.LocalNowOffset.Minute);
+
+            Assert.NotNull(AppClock.ResolveZone("Kuwait"));
+            Assert.NotNull(AppClock.ResolveZone("Asia/Kuwait"));
+            Assert.Null(AppClock.ResolveZone("Not/AZone"));
+            Assert.Null(AppClock.ResolveZone(""));
+            // Damascus only when Syria is actually the company.
+            Assert.Equal("Asia/Damascus", AppClock.ResolveZone("SY")?.Id
+                ?? AppClock.ResolveZone("Asia/Damascus")?.Id);
+        }
+        finally
+        {
+            AppClock.ConfigureForTests(null, TimeZoneInfo.Local);
+            AppClock.ConfigureBusinessZone(null);
+        }
+    }
+
+    [Fact]
+    public void LastSeenStoreRatchetsAndRejectsPlainForgery()
+    {
+        var dir = Path.Combine(Path.GetTempPath(),
+            "clockguard-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(dir);
+        try
+        {
+            var path = Path.Combine(dir, "lastseen.dat");
+            var store = new LastSeenStore(path);
+            var high = new DateTime(2026, 12, 25, 18, 0, 0, DateTimeKind.Utc);
+            store.Write(high);
+            store.Write(high.AddDays(-30)); // ratchet: never back
+            Assert.Equal(high, store.Read());
+
+            // Plain forged earlier timestamp over the protected
+            // main copy: ignored, tamper flagged, backup wins.
+            File.WriteAllText(path, high.AddDays(-30).ToString("O",
+                System.Globalization.CultureInfo.InvariantCulture));
+            var reread = new LastSeenStore(path);
+            Assert.Equal(high, reread.Read());
+            Assert.True(reread.TamperSuspected);
+
+            // Deleting the main copy does not reset the mark.
+            File.Delete(path);
+            Assert.Equal(high, new LastSeenStore(path).Read());
+        }
+        finally
+        {
+            Directory.Delete(dir, recursive: true);
+        }
+    }
+
+    [Fact]
+    public void LegacyPlainValueUpgradesToProtectedFormat()
+    {
+        var dir = Path.Combine(Path.GetTempPath(),
+            "clockguard-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(dir);
+        try
+        {
+            var path = Path.Combine(dir, "lastseen.dat");
+            var legacy = new DateTime(2026, 12, 20, 10, 0, 0, DateTimeKind.Utc);
+            File.WriteAllText(path, legacy.ToString("O",
+                System.Globalization.CultureInfo.InvariantCulture));
+            var store = new LastSeenStore(path);
+            Assert.Equal(legacy, store.Read());
+            store.Observe();
+            // After upgrade both copies exist and read back at
+            // or after the legacy mark.
+            Assert.True(File.Exists(path + ".bak"));
+            Assert.True(new LastSeenStore(path).Read() >= legacy);
+        }
+        finally
+        {
+            Directory.Delete(dir, recursive: true);
+        }
+    }
+
+    [Fact]
+    public void NoDirectWallClockReadsOutsideAppClock()
+    {
+        var root = FindRepoRoot();
+        var offenders = new List<string>();
+        foreach (var area in new[] { "app", "src", "svc" })
+        foreach (var file in Directory.EnumerateFiles(
+                     Path.Combine(root, area), "*.cs",
+                     SearchOption.AllDirectories))
+        {
+            if (file.EndsWith(Path.Combine("Dom", "NumFmt.cs"),
+                    StringComparison.OrdinalIgnoreCase))
+                continue;
+            var text = File.ReadAllText(file);
+            foreach (var pattern in new[]
+                     {
+                         "DateTime.Today", "DateTime.Now", "DateTime.UtcNow",
+                         "DateTimeOffset.Now", "DateTimeOffset.UtcNow"
+                     })
+                if (text.Contains(pattern, StringComparison.Ordinal))
+                    offenders.Add($"{Path.GetRelativePath(root, file)}: {pattern}");
+        }
+        Assert.True(offenders.Count == 0,
+            "Direct wall-clock reads bypass AppClock:\n" +
+            string.Join("\n", offenders));
+
+        // PostgreSQL sessions pinned to UTC; migration 215 both.
+        Assert.Contains("timezone=UTC",
+            File.ReadAllText(Path.Combine(root, "src", "Infra", "GuardedDb.cs")));
+        Assert.Contains("215_clock_guard.sql",
+            File.ReadAllText(Path.Combine(root, "dba", "mig", "sqlite", "sys.sql")));
+        Assert.Contains("215_clock_guard.sql",
+            File.ReadAllText(Path.Combine(root, "dba", "mig", "postgresql", "sys.sql")));
+        // No silent Damascus default.
+        Assert.DoesNotContain("Asia/Damascus",
+            File.ReadAllText(Path.Combine(root, "cfg", "appset.json")));
+    }
+
+    private static string FindRepoRoot()
+    {
+        var dir = new DirectoryInfo(AppContext.BaseDirectory);
+        while (dir is not null &&
+               !Directory.Exists(Path.Combine(dir.FullName, "dba", "mig")))
+            dir = dir.Parent;
+        Assert.NotNull(dir);
+        return dir!.FullName;
+    }
+}

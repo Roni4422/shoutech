@@ -557,4 +557,298 @@ public static class DateSeg
         return true;
     }
 }
+// ========== AppClock.cs ==========
+/// <summary>One observation of the device wall clock against the
+/// persisted high-water mark. EffectiveUtc never moves backwards:
+/// a rolled-back clock evaluates at the high-water mark (plus
+/// monotonic elapsed time in the same boot), so backdating the
+/// device buys no trial, license, lockout or audit time.</summary>
+public readonly record struct ClockObservation(
+    DateTimeOffset WallUtc,
+    DateTimeOffset EffectiveUtc,
+    DateTimeOffset HighWaterUtc,
+    long MonotonicMs,
+    bool RollbackSuspected,
+    bool ForwardJumpSuspected)
+{
+    public bool Suspicious => RollbackSuspected || ForwardJumpSuspected;
+}
+
+/// <summary>
+/// The one program clock (Man 2026-12-25: date, time and UTC are
+/// the same time everywhere, protected from tampering).
+///
+/// Contract:
+/// - Instants are UTC. Storage, audit, license, trial, lockout,
+///   sync signatures and expiry comparisons use UTC only.
+/// - Business dates are calendar dates in the COMPANY time zone,
+///   derived once from the same UTC instant. Every window therefore
+///   agrees on "today" even when the device zone differs, and a
+///   UTC conversion can never move an invoice to another day.
+/// - Display converts the same instant to the company zone; the
+///   UTC value is shown beside it where the distinction matters.
+/// - Durations and inactivity use the monotonic clock, never the
+///   wall clock, so changing the device time cannot stretch or
+///   shrink a timeout.
+/// - The persisted high-water mark (LastSeenStore) is observed at
+///   startup and on every entitlement refresh. EffectiveUtc is
+///   max(wall, high-water + same-boot monotonic elapsed) once the
+///   rollback exceeds the tolerance for ordinary NTP corrections.
+///
+/// Honest limit: an offline desktop cannot prove true time. This
+/// makes rollback useless and tampering evident; signed server
+/// time (license/check-in/branch receiver) remains the authority
+/// whenever the program is online.
+/// </summary>
+public static class AppClock
+{
+    /// <summary>Ordinary NTP/manual corrections inside this window
+    /// are not treated as tampering.</summary>
+    public static readonly TimeSpan RollbackTolerance = TimeSpan.FromMinutes(10);
+
+    private static readonly object Gate = new();
+    private static TimeProvider _provider = TimeProvider.System;
+    private static TimeZoneInfo _businessZone = TimeZoneInfo.Local;
+    private static string _businessZoneId = TimeZoneInfo.Local.Id;
+    private static DateTimeOffset? _highWaterUtc;
+    private static long _anchorMonotonicMs;
+    private static DateTimeOffset _anchorWallUtc;
+    private static bool _anchored;
+
+    /// <summary>Test seam: replace the wall/monotonic source.
+    /// Production code never calls this.</summary>
+    public static void ConfigureForTests(TimeProvider? provider, TimeZoneInfo? zone = null)
+    {
+        lock (Gate)
+        {
+            _provider = provider ?? TimeProvider.System;
+            if (zone is not null)
+            {
+                _businessZone = zone;
+                _businessZoneId = zone.Id;
+            }
+            _highWaterUtc = null;
+            _anchored = false;
+        }
+    }
+
+    public static TimeZoneInfo BusinessZone { get { lock (Gate) return _businessZone; } }
+    public static string BusinessZoneId { get { lock (Gate) return _businessZoneId; } }
+
+    /// <summary>Sets the company zone from an IANA id
+    /// (Asia/Kuwait), a Windows id (Arab Standard Time), a country
+    /// code (KW) or a country name (Kuwait). Empty/invalid keeps
+    /// the device zone and returns false — never a silent wrong
+    /// zone such as the old decorative Asia/Damascus default.</summary>
+    public static bool ConfigureBusinessZone(string? zoneOrCountry)
+    {
+        var zone = ResolveZone(zoneOrCountry);
+        lock (Gate)
+        {
+            if (zone is null)
+            {
+                _businessZone = TimeZoneInfo.Local;
+                _businessZoneId = TimeZoneInfo.Local.Id;
+                return false;
+            }
+            _businessZone = zone;
+            _businessZoneId = zone.Id;
+            return true;
+        }
+    }
+
+    public static TimeZoneInfo? ResolveZone(string? zoneOrCountry)
+    {
+        if (string.IsNullOrWhiteSpace(zoneOrCountry))
+            return null;
+        var value = zoneOrCountry.Trim();
+        if (CountryZones.TryGetValue(value, out var iana))
+            value = iana;
+        return TimeZoneInfo.TryFindSystemTimeZoneById(value, out var zone)
+            ? zone
+            : null;
+    }
+
+    /// <summary>IANA zone per supported country. Multi-zone
+    /// countries are deliberately absent: their company must name
+    /// a zone explicitly instead of the program guessing.</summary>
+    private static readonly Dictionary<string, string> CountryZones =
+        new(StringComparer.OrdinalIgnoreCase)
+        {
+            ["KW"] = "Asia/Kuwait", ["Kuwait"] = "Asia/Kuwait",
+            ["SA"] = "Asia/Riyadh", ["Saudi Arabia"] = "Asia/Riyadh",
+            ["AE"] = "Asia/Dubai", ["UAE"] = "Asia/Dubai",
+            ["United Arab Emirates"] = "Asia/Dubai",
+            ["QA"] = "Asia/Qatar", ["Qatar"] = "Asia/Qatar",
+            ["BH"] = "Asia/Bahrain", ["Bahrain"] = "Asia/Bahrain",
+            ["OM"] = "Asia/Muscat", ["Oman"] = "Asia/Muscat",
+            ["SY"] = "Asia/Damascus", ["Syria"] = "Asia/Damascus",
+            ["JO"] = "Asia/Amman", ["Jordan"] = "Asia/Amman",
+            ["LB"] = "Asia/Beirut", ["Lebanon"] = "Asia/Beirut",
+            ["IQ"] = "Asia/Baghdad", ["Iraq"] = "Asia/Baghdad",
+            ["EG"] = "Africa/Cairo", ["Egypt"] = "Africa/Cairo",
+            ["YE"] = "Asia/Aden", ["Yemen"] = "Asia/Aden",
+            ["PS"] = "Asia/Hebron", ["Palestine"] = "Asia/Hebron",
+            ["TR"] = "Europe/Istanbul", ["Turkey"] = "Europe/Istanbul",
+            ["MA"] = "Africa/Casablanca", ["Morocco"] = "Africa/Casablanca",
+            ["TN"] = "Africa/Tunis", ["Tunisia"] = "Africa/Tunis",
+            ["DZ"] = "Africa/Algiers", ["Algeria"] = "Africa/Algiers",
+            ["LY"] = "Africa/Tripoli", ["Libya"] = "Africa/Tripoli",
+            ["SD"] = "Africa/Khartoum", ["Sudan"] = "Africa/Khartoum",
+        };
+
+    private static TimeProvider Provider { get { lock (Gate) return _provider; } }
+
+    /// <summary>Raw device wall clock as UTC. Use EffectiveUtc for
+    /// anything an attacker gains by rolling the clock back.</summary>
+    public static DateTimeOffset WallUtcNow => Provider.GetUtcNow();
+
+    /// <summary>Monotonic milliseconds since boot. Never settable
+    /// by the user; resets only on reboot.</summary>
+    public static long MonotonicMs => Environment.TickCount64;
+
+    /// <summary>Observes the wall clock against a persisted
+    /// high-water mark and anchors this process. Call at startup
+    /// and whenever a trusted source (signed server time) arrives.</summary>
+    public static ClockObservation Observe(DateTimeOffset? persistedHighWaterUtc = null)
+    {
+        var wall = WallUtcNow;
+        var mono = MonotonicMs;
+        lock (Gate)
+        {
+            if (persistedHighWaterUtc is { } persisted &&
+                (_highWaterUtc is null || persisted > _highWaterUtc))
+                _highWaterUtc = persisted;
+
+            var observation = Evaluate(wall, mono, _highWaterUtc,
+                _anchored ? _anchorWallUtc : null,
+                _anchored ? _anchorMonotonicMs : null);
+            if (observation.HighWaterUtc > (_highWaterUtc ?? DateTimeOffset.MinValue))
+                _highWaterUtc = observation.HighWaterUtc;
+            _anchorWallUtc = wall;
+            _anchorMonotonicMs = mono;
+            _anchored = true;
+            return observation;
+        }
+    }
+
+    /// <summary>Pure guard evaluation — the testable core.
+    /// Same-boot monotonic elapsed time floors the effective
+    /// instant; after a reboot (monotonic went backwards) only
+    /// the persisted high-water mark floors it.</summary>
+    public static ClockObservation Evaluate(
+        DateTimeOffset wallUtc,
+        long monotonicMs,
+        DateTimeOffset? highWaterUtc,
+        DateTimeOffset? anchorWallUtc = null,
+        long? anchorMonotonicMs = null)
+    {
+        var wall = wallUtc.ToUniversalTime();
+        var high = highWaterUtc?.ToUniversalTime();
+        var rollback = high is { } h && wall < h - RollbackTolerance;
+
+        var floor = high ?? wall;
+        if (anchorWallUtc is { } anchor && anchorMonotonicMs is { } anchorMs &&
+            monotonicMs >= anchorMs)
+        {
+            // Time that provably passed in this boot, whatever the
+            // wall clock now claims.
+            var proven = anchor.ToUniversalTime() +
+                         TimeSpan.FromMilliseconds(monotonicMs - anchorMs);
+            if (proven > floor)
+                floor = proven;
+        }
+
+        var effective = rollback ? floor : (wall > floor ? wall : floor);
+        var newHigh = high is { } old && old > effective ? old : effective;
+
+        // A forward jump inside one boot: wall advanced far beyond
+        // monotonic elapsed. First observation after boot cannot
+        // prove it (the device may simply have been off), so it is
+        // recorded as the new high-water mark, not an accusation.
+        var forward = false;
+        if (anchorWallUtc is { } a && anchorMonotonicMs is { } am &&
+            monotonicMs >= am)
+        {
+            var expected = a.ToUniversalTime() +
+                           TimeSpan.FromMilliseconds(monotonicMs - am);
+            forward = wall > expected + RollbackTolerance;
+        }
+
+        return new ClockObservation(wall, effective, newHigh,
+            monotonicMs, rollback, forward);
+    }
+
+    /// <summary>Trusted now for license/trial/lockout/audit:
+    /// never earlier than the observed high-water mark.</summary>
+    public static DateTimeOffset EffectiveUtcNow
+    {
+        get
+        {
+            var wall = WallUtcNow;
+            lock (Gate)
+            {
+                if (_highWaterUtc is not { } high)
+                    return wall;
+                var floor = high;
+                if (_anchored && MonotonicMs >= _anchorMonotonicMs)
+                {
+                    var proven = _anchorWallUtc +
+                        TimeSpan.FromMilliseconds(MonotonicMs - _anchorMonotonicMs);
+                    if (proven > floor)
+                        floor = proven;
+                }
+                return wall < high - RollbackTolerance ? floor
+                    : wall > floor ? wall : floor;
+            }
+        }
+    }
+
+    public static DateTime UtcNow => EffectiveUtcNow.UtcDateTime;
+    public static DateTimeOffset UtcNowOffset => EffectiveUtcNow;
+
+    /// <summary>The same instant in the company zone.</summary>
+    public static DateTimeOffset LocalNowOffset =>
+        TimeZoneInfo.ConvertTime(EffectiveUtcNow, BusinessZone);
+
+    public static DateTime LocalNow =>
+        DateTime.SpecifyKind(LocalNowOffset.DateTime, DateTimeKind.Local);
+
+    /// <summary>Company calendar date — every window's "today".</summary>
+    public static DateOnly BusinessDate =>
+        DateOnly.FromDateTime(LocalNowOffset.DateTime);
+
+    public static DateTime Today => LocalNow.Date;
+
+    public static DateTimeOffset ToBusiness(DateTimeOffset utc) =>
+        TimeZoneInfo.ConvertTime(utc.ToUniversalTime(), BusinessZone);
+
+    /// <summary>Canonical storage text for an instant: ISO-8601
+    /// UTC with Z, identical in SQLite TEXT and PostgreSQL
+    /// timestamptz round-trips.</summary>
+    public static string FormatUtc(DateTimeOffset utc) =>
+        utc.ToUniversalTime().ToString("yyyy-MM-ddTHH:mm:ss.ffffffZ",
+            CultureInfo.InvariantCulture);
+
+    public static string FormatUtc(DateTime utc) =>
+        FormatUtc(new DateTimeOffset(
+            DateTime.SpecifyKind(utc, DateTimeKind.Utc)));
+
+    /// <summary>Parses a stored instant. Legacy text without an
+    /// offset is UTC by the storage contract — never local.</summary>
+    public static bool TryParseUtc(string? text, out DateTimeOffset utc)
+    {
+        utc = default;
+        if (string.IsNullOrWhiteSpace(text))
+            return false;
+        if (!DateTimeOffset.TryParse(text.Trim(),
+                CultureInfo.InvariantCulture,
+                DateTimeStyles.AssumeUniversal | DateTimeStyles.AdjustToUniversal,
+                out var parsed))
+            return false;
+        utc = parsed.ToUniversalTime();
+        return true;
+    }
+}
+
 }

@@ -443,7 +443,7 @@ public sealed class MasterCardRepository : IMasterCardRepository
                 {
                     Id = ReadGuid(reader, 0),
                     MainCostCenterId = ReadGuid(reader, 1),
-                    ValidFrom = ReadDate(reader, 2) ?? DateOnly.FromDateTime(DateTime.Today),
+                    ValidFrom = ReadDate(reader, 2) ?? DateOnly.FromDateTime(AppClock.Today),
                     IsActive = ReadBool(reader, 3)
                 });
             }
@@ -781,7 +781,7 @@ public sealed class MasterCardRepository : IMasterCardRepository
             {
                 Id = ReadGuid(reader, 0),
                 CurrencyCode = ReadString(reader, 1) ?? string.Empty,
-                RateDate = ReadDate(reader, 2) ?? DateOnly.FromDateTime(DateTime.Today),
+                RateDate = ReadDate(reader, 2) ?? DateOnly.FromDateTime(AppClock.Today),
                 Rate = ReadDecimal(reader, 3),
                 MinRate = ReadNullableDecimal(reader, 4),
                 MaxRate = ReadNullableDecimal(reader, 5)

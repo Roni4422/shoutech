@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 using ShouTech.App.Configuration;
+using ShouTech.Domain;
 
 namespace ShouTech.App.Services
 {
@@ -132,7 +133,7 @@ namespace ShouTech.App.Services
     {
         public string DocumentNumber { get; set; } = "";
         public string DocumentType { get; set; } = "";
-        public DateTime Date { get; set; } = DateTime.Now;
+        public DateTime Date { get; set; } = AppClock.LocalNow;
         public string CustomerName { get; set; } = "";
         public decimal TotalAmount { get; set; }
         public string Status { get; set; } = "";

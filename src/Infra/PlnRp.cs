@@ -149,7 +149,7 @@ public sealed class PlanningRepository : IPlanningRepository
         // ---- Netting + explosion (delta processing per item) ------
         var run = new PlanningRun
         {
-            RunDate = DateOnly.FromDateTime(DateTime.Today).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+            RunDate = DateOnly.FromDateTime(AppClock.Today).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
             Status = "Completed"
         };
         var processedGross = new Dictionary<string, decimal>(StringComparer.OrdinalIgnoreCase);
@@ -469,7 +469,7 @@ public sealed class PlanningRepository : IPlanningRepository
 
         var order = new MfgOrder
         {
-            DocDate = DateOnly.FromDateTime(DateTime.Today),
+            DocDate = DateOnly.FromDateTime(AppClock.Today),
             ItemCode = row.ItemCode,
             ItemName = row.ItemName,
             Qty = row.Qty,
@@ -531,7 +531,7 @@ public sealed class PlanningRepository : IPlanningRepository
         var docNo = await _documents.NextDocNoAsync(CommercialDocSide.Purchase, companyGuid, CommercialDocKinds.PurchaseOrder, cancellationToken).ConfigureAwait(false);
         var draft = new CommercialDocumentDraft(
             companyGuid, CommercialDocKinds.PurchaseOrder, docNo,
-            DateOnly.FromDateTime(DateTime.Today),
+            DateOnly.FromDateTime(AppClock.Today),
             PartyId: null, PartyName: null, WarehouseId: null,
             CurrencyCode: "SAR", ExchangeRate: 1m,
             Notes: $"Planning suggestion {row.Id:D} (planning run {row.RunId:D})",

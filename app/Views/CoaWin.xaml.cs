@@ -909,7 +909,7 @@ public partial class CoaWin : BaseWin, IInfoContextProvider
             {
                 Format = "STCOA",
                 SchemaVersion = 1,
-                ExportedAtUtc = DateTime.UtcNow,
+                ExportedAtUtc = AppClock.UtcNow,
                 Language = App.CurrentLanguageCode ?? "ar",
                 Accounts = _allRoots.SelectMany(Flatten).Select(ToStaAccount).ToList()
             };
@@ -1351,7 +1351,7 @@ public partial class CoaWin : BaseWin, IInfoContextProvider
             FontSize = ShouTech.App.Services.VisuId.ResolveFontSize(11)
         };
         document.Blocks.Add(new Paragraph(new Run(T("CoaWin.Title"))) { FontSize = ShouTech.App.Services.VisuId.ResolveFontSize(20), FontWeight = FontWeights.Bold, TextAlignment = TextAlignment.Center });
-        document.Blocks.Add(new Paragraph(new Run(Tf("CoaWin.ExportDate", DateTime.Now.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture)))) { TextAlignment = TextAlignment.Right });
+        document.Blocks.Add(new Paragraph(new Run(Tf("CoaWin.ExportDate", AppClock.LocalNow.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture)))) { TextAlignment = TextAlignment.Right });
 
         foreach (var node in _allRoots.SelectMany(Flatten))
         {

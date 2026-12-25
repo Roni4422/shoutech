@@ -10,6 +10,7 @@ using System.Threading.Tasks;
 using Microsoft.Data.Sqlite;
 using Npgsql;
 using ShouTech.App.Reporting.Invoices;
+using ShouTech.Domain;
 
 namespace ShouTech.App.Services;
 
@@ -369,7 +370,7 @@ public static class PosSyncEngine
         // when the operator configured the secret.
         if (GetConfiguredSecret() is string secret)
         {
-            var timestamp = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
+            var timestamp = AppClock.UtcNowOffset.ToUnixTimeSeconds();
             request.Headers.TryAddWithoutValidation(TimestampHeaderName,
                 timestamp.ToString(CultureInfo.InvariantCulture));
             request.Headers.TryAddWithoutValidation(SignatureHeaderName,
@@ -387,7 +388,7 @@ public static class PosSyncEngine
         long? nowSeconds = null)
     {
         if (string.IsNullOrWhiteSpace(header)) return false;
-        var now = nowSeconds ?? DateTimeOffset.UtcNow.ToUnixTimeSeconds();
+        var now = nowSeconds ?? AppClock.UtcNowOffset.ToUnixTimeSeconds();
         if (Math.Abs(now - timestampSeconds) > 300) return false;
         var expected = ComputeSignatureHeaderValue(secret, timestampSeconds, key, body);
         return System.Security.Cryptography.CryptographicOperations.FixedTimeEquals(
@@ -574,7 +575,7 @@ public static class PosSyncEngine
     {
         using var http = new HttpClient { Timeout = TimeSpan.FromSeconds(30) };
         using var request = new HttpRequestMessage(HttpMethod.Get, url);
-        var timestamp = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
+        var timestamp = AppClock.UtcNowOffset.ToUnixTimeSeconds();
         request.Headers.TryAddWithoutValidation(TimestampHeaderName,
             timestamp.ToString(CultureInfo.InvariantCulture));
         request.Headers.TryAddWithoutValidation(SignatureHeaderName,

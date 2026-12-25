@@ -3206,7 +3206,7 @@ public static class InvRepo
         }
         if (settings.ReturnsWindowDays > 0 && originalDate is not null &&
             DateTime.TryParse(originalDate, CultureInfo.InvariantCulture, DateTimeStyles.None, out var docDate) &&
-            (DateTime.Today - docDate.Date).Days > settings.ReturnsWindowDays)
+            (AppClock.Today - docDate.Date).Days > settings.ReturnsWindowDays)
             throw new AppError(ErrorCodes.PosReturnWindowExpired,
                 $"The original bill is outside the {settings.ReturnsWindowDays}-day POS returns window.",
                 settings.ReturnsWindowDays.ToString(CultureInfo.InvariantCulture));
@@ -4412,7 +4412,7 @@ public static class InvRepo
             Add(cmd, "$reversalKind", reversalKind.ToString());
             Add(cmd, "$reason", reason);
             Add(cmd, "$actor", string.IsNullOrWhiteSpace(userId) ? Environment.UserName : userId.Trim());
-            Add(cmd, "$createdAt", DateTime.UtcNow.ToString("O", CultureInfo.InvariantCulture));
+            Add(cmd, "$createdAt", AppClock.UtcNow.ToString("O", CultureInfo.InvariantCulture));
 
             cmd.CommandText = """
                 UPDATE document_reversals
@@ -4439,7 +4439,7 @@ public static class InvRepo
                 Add(cmd, "$reversalKind", reversalKind.ToString());
                 Add(cmd, "$reason", reason);
                 Add(cmd, "$actor", string.IsNullOrWhiteSpace(userId) ? Environment.UserName : userId.Trim());
-                Add(cmd, "$createdAt", DateTime.UtcNow.ToString("O", CultureInfo.InvariantCulture));
+                Add(cmd, "$createdAt", AppClock.UtcNow.ToString("O", CultureInfo.InvariantCulture));
                 try { cmd.ExecuteNonQuery(); }
                 catch (DbException ex)
                 {
@@ -4457,7 +4457,7 @@ public static class InvRepo
             {
                 Kind = reversalKind,
                 DocNo = NextDocNo(reversalKind),
-                DocDate = DateTime.Today,
+                DocDate = AppClock.Today,
                 PartyId = original.PartyId,
                 PartyCode = original.PartyCode,
                 PartyName = original.PartyName,
@@ -5061,7 +5061,7 @@ public static class InvRepo
                 }
             }
 
-            var reversalDate = DateTime.Today;
+            var reversalDate = AppClock.Today;
             StkPost.EnsurePeriodOpenForStock(connection, tx, reversalDate);
 
             // Compensating document: same header context and lines,
@@ -5397,7 +5397,7 @@ public static class InvRepo
                 Add(cmd, "$reversalId", reversalId);
                 Add(cmd, "$reason", reason);
                 Add(cmd, "$actor", actor);
-                Add(cmd, "$createdAt", DateTime.UtcNow.ToString("O", CultureInfo.InvariantCulture));
+                Add(cmd, "$createdAt", AppClock.UtcNow.ToString("O", CultureInfo.InvariantCulture));
                 cmd.ExecuteNonQuery();
             }
 
@@ -5842,7 +5842,7 @@ public static class InvRepo
                     connection, tx, provider,
                     Company, partyKind, partyId,
                     reversal.KindCode, reversal.DocId, reversal.DocNo,
-                    DateTime.Today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+                    AppClock.Today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
                     credit, debit, currency,
                     $"Reversal of settlement collected at posting for {original.DocNo}",
                     exchangeRate: rate,
@@ -8100,7 +8100,7 @@ public static class InvRepo
             Add(insert, "$item", allocation.ItemId);
             Add(insert, "$quantity", allocation.Quantity);
             Add(insert, "$actor", string.IsNullOrWhiteSpace(userId) ? Environment.UserName : userId.Trim());
-            Add(insert, "$createdAt", DateTime.UtcNow.ToString("O", CultureInfo.InvariantCulture));
+            Add(insert, "$createdAt", AppClock.UtcNow.ToString("O", CultureInfo.InvariantCulture));
             insert.ExecuteNonQuery();
         }
     }

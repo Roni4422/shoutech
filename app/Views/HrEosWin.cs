@@ -9,6 +9,7 @@ using System.Windows.Data;
 using ShouTech.App.Services;
 using ShouTech.Application.Services;
 using ShouTech.Domain.Entities;
+using ShouTech.Domain;
 
 namespace ShouTech.App.Views;
 
@@ -126,7 +127,7 @@ public sealed class HrEosWin : BaseWin
         AddFormField(_labels, form, 7, 0, "Hr.OtherDeductionAccount", _otherDeductionAccount);
         AddFormField(_labels, form, 8, 0, "Hr.Notes", _notes);
         _employee.DisplayMemberPath = nameof(HrEmployee.DisplayName);
-        _termination.SelectedDate = DateTime.Today;
+        _termination.SelectedDate = AppClock.Today;
         _notes.TextWrapping = TextWrapping.Wrap;
         _notes.MinHeight = 44;
         var formScroll = new ScrollViewer { Content = form, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
@@ -189,7 +190,7 @@ public sealed class HrEosWin : BaseWin
         _selectedId = null; _grid.SelectedItem = null;
         _settlementNo.Text = string.Empty;
         _employee.SelectedItem = null;
-        _termination.SelectedDate = DateTime.Today;
+        _termination.SelectedDate = AppClock.Today;
         _reason.Text = string.Empty;
         _factor.Text = "100";
         _otherEarnings.Text = "0";

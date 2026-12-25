@@ -10,6 +10,7 @@ using ShouTech.App.Configuration;
 using ShouTech.App.Services;
 using ShouTech.Application.Services;
 using ShouTech.Domain.Entities;
+using ShouTech.Domain;
 
 namespace ShouTech.App.Views;
 
@@ -123,8 +124,8 @@ public sealed class HrLoanWin : BaseWin
         _employee.DisplayMemberPath = nameof(HrEmployee.DisplayName);
         _kind.ItemsSource = HrLoanKinds.All;
         _kind.SelectedItem = HrLoanKinds.Loan;
-        _disbursed.SelectedDate = DateTime.Today;
-        _firstRecovery.SelectedDate = DateTime.Today;
+        _disbursed.SelectedDate = AppClock.Today;
+        _firstRecovery.SelectedDate = AppClock.Today;
         _notes.TextWrapping = TextWrapping.Wrap;
         _notes.MinHeight = 44;
         var formScroll = new ScrollViewer { Content = form, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
@@ -188,8 +189,8 @@ public sealed class HrLoanWin : BaseWin
         _kind.SelectedItem = HrLoanKinds.Loan;
         _principal.Text = string.Empty;
         _installment.Text = string.Empty;
-        _disbursed.SelectedDate = DateTime.Today;
-        _firstRecovery.SelectedDate = DateTime.Today;
+        _disbursed.SelectedDate = AppClock.Today;
+        _firstRecovery.SelectedDate = AppClock.Today;
         _receivable.Text = HrGlAccounts.EmployeeAdvances;
         _payment.Text = HrGlAccounts.Cash;
         _currency.Text = ShellContext.CurrencyCode;

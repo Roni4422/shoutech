@@ -239,7 +239,7 @@ public sealed class EulaWin : BaseWin
             var hash = EulaGate.TextHash(_text);
             var pref = UsrPref.Load();
             pref.EulaAcceptedHash = hash;
-            pref.EulaAcceptedAtUtc = DateTime.UtcNow;
+            pref.EulaAcceptedAtUtc = AppClock.UtcNow;
             pref.Save();
             SecurityAuditLog.Write(
                 AppState.CurrentCompanyCode,

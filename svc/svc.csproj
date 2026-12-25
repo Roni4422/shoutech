@@ -38,6 +38,8 @@
     <PackageReference Include="Microsoft.Extensions.Hosting.WindowsServices" Version="10.0.0" />
     <PackageReference Include="Microsoft.Data.Sqlite" Version="10.0.0" />
     <PackageReference Include="Npgsql" Version="10.0.0" />
+    <!-- AppClock: the one program clock lives in Domain. -->
+    <ProjectReference Include="../src/Dom/Dom.csproj" />
   </ItemGroup>
 
 </Project>

@@ -49,7 +49,7 @@ public sealed class ChqWin : BaseWin, IWindowMode
     private readonly ChqKind _kind;
 
     private readonly TextBox _txtDocNo = new();
-    private readonly DatePicker _dtDate = new() { SelectedDate = DateTime.Today };
+    private readonly DatePicker _dtDate = new() { SelectedDate = AppClock.Today };
     private readonly TextBox _txtBox = new();
     private readonly TextBox _txtCur = new() { Text = UsrPref.Load().CurrencyCode };
     private readonly TextBox _txtMemo = new();
@@ -188,7 +188,7 @@ public sealed class ChqWin : BaseWin, IWindowMode
         _btnCancelChq.Click += async (_, _) => await LifecycleAsync("Cancel");
         _btnAddChq.Click += (_, _) =>
         {
-            var c = new ChqVm { LineNo = _cheques.Count + 1, DueDate = DateTime.Today.AddDays(30) };
+            var c = new ChqVm { LineNo = _cheques.Count + 1, DueDate = AppClock.Today.AddDays(30) };
             _cheques.Add(c);
             _grid.SelectedItem = c;
             _grid.ScrollIntoView(c);
@@ -343,7 +343,7 @@ public sealed class ChqWin : BaseWin, IWindowMode
         // row appends a fresh blank one (central behavior).
         DataGridTableBehavior.EnableTrailingBlankRow(
             _grid,
-            () => new ChqVm { LineNo = _cheques.Count + 1, DueDate = DateTime.Today.AddDays(30) },
+            () => new ChqVm { LineNo = _cheques.Count + 1, DueDate = AppClock.Today.AddDays(30) },
             item => item is ChqVm vm
                 && string.IsNullOrWhiteSpace(vm.ChequeNo)
                 && string.IsNullOrWhiteSpace(vm.AccountCode)
@@ -438,7 +438,7 @@ public sealed class ChqWin : BaseWin, IWindowMode
             var first = batch[0];
             _storedDocNo = LangDirSv.WesternDigits(first.BatchDocNo ?? typed);
             _txtDocNo.Text = _storedDocNo;
-            _dtDate.SelectedDate = first.IssueDate?.ToDateTime(TimeOnly.MinValue) ?? DateTime.Today;
+            _dtDate.SelectedDate = first.IssueDate?.ToDateTime(TimeOnly.MinValue) ?? AppClock.Today;
             _txtBox.Text = first.PortfolioAccountCode ?? string.Empty;
             _txtCur.Text = first.CurrencyCode;
             _txtMemo.Text = first.Notes ?? string.Empty;
@@ -508,9 +508,9 @@ public sealed class ChqWin : BaseWin, IWindowMode
     private void ResetBatch()
     {
         _saved = false;
-        _storedDocNo = "CHQ-" + DateTime.Now.ToString("yyyyMMdd-HHmmss", CultureInfo.InvariantCulture) + "-" + Guid.NewGuid().ToString("N")[..4].ToUpperInvariant();
+        _storedDocNo = "CHQ-" + AppClock.LocalNow.ToString("yyyyMMdd-HHmmss", CultureInfo.InvariantCulture) + "-" + Guid.NewGuid().ToString("N")[..4].ToUpperInvariant();
         _txtDocNo.Text = _storedDocNo;
-        _dtDate.SelectedDate = DateTime.Today;
+        _dtDate.SelectedDate = AppClock.Today;
         _txtBox.Text = string.Empty;
         _txtMemo.Text = string.Empty;
         _txtDepositBank.Text = AccRepo.MatchAccount(AccRepo.ResolveBankAccount()).Account?.Code ?? string.Empty;
@@ -519,7 +519,7 @@ public sealed class ChqWin : BaseWin, IWindowMode
         _txtBounceFee.Text = string.Empty;
         _txtCancelReason.Text = string.Empty;
         _cheques.Clear();
-        _cheques.Add(new ChqVm { LineNo = 1, DueDate = DateTime.Today.AddDays(30) });
+        _cheques.Add(new ChqVm { LineNo = 1, DueDate = AppClock.Today.AddDays(30) });
         _btnSave.IsEnabled = true;
         _grid.IsReadOnly = false;
         RefreshSummary();
@@ -666,7 +666,7 @@ public sealed class ChqWin : BaseWin, IWindowMode
         {
             if (AppHost.Cheques is not { } service)
                 throw new InvalidOperationException(T("Cheques.ServiceUnavailable"));
-            var today = DateOnly.FromDateTime(DateTime.Today);
+            var today = DateOnly.FromDateTime(AppClock.Today);
             switch (action)
             {
                 case "Deposit":
@@ -967,7 +967,7 @@ public sealed class ChqWin : BaseWin, IWindowMode
     {
         private int _lineNo;
         private string _chequeNo = "", _bankName = "", _branch = "", _drawer = "", _accCode = "", _partyCode = "", _memo = "", _status = "";
-        private DateTime _dueDate = DateTime.Today;
+        private DateTime _dueDate = AppClock.Today;
         private decimal _amount;
 
         public Guid? EntityId { get; set; }

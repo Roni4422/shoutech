@@ -568,7 +568,7 @@ public sealed class MfgOpsRepository : IMfgOpsRepository
         {
             Id = ReadGuid(reader, 0),
             DocNo = Convert.ToInt32(reader.GetValue(1), CultureInfo.InvariantCulture),
-            DocDate = ReadDate(reader, 2) ?? DateOnly.FromDateTime(DateTime.Today),
+            DocDate = ReadDate(reader, 2) ?? DateOnly.FromDateTime(AppClock.Today),
             ItemCode = ReadString(reader, 3) ?? string.Empty,
             Qty = ReadDecimal(reader, 4),
             Status = ReadString(reader, 5) ?? string.Empty,
@@ -707,7 +707,7 @@ public sealed class MfgOpsRepository : IMfgOpsRepository
         Notes = ReadString(reader, 18)
     };
 
-    private static string NowText() => DateTime.UtcNow.ToString("yyyy-MM-ddTHH:mm:ss", CultureInfo.InvariantCulture);
+    private static string NowText() => AppClock.UtcNow.ToString("yyyy-MM-ddTHH:mm:ss", CultureInfo.InvariantCulture);
 
     private static void RequireCompany(string companyId)
     {

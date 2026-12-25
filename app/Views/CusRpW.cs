@@ -85,8 +85,8 @@ public sealed class CustomReportsWin : BaseWin
     private readonly Button _deleteButton = new();
     private readonly Button _exportButton = new();
     private readonly DatePicker _dateFrom = new()
-        { SelectedDate = new DateTime(DateTime.Today.Year, 1, 1) };
-    private readonly DatePicker _dateTo = new() { SelectedDate = DateTime.Today };
+        { SelectedDate = new DateTime(AppClock.Today.Year, 1, 1) };
+    private readonly DatePicker _dateTo = new() { SelectedDate = AppClock.Today };
     private readonly TextBox _groupBy = new();
     private readonly TextBox _filters = new();
     private readonly Button _exportDesignButton = new();
@@ -1011,8 +1011,8 @@ public sealed class CustomReportsWin : BaseWin
     private Task<IReadOnlyList<IReadOnlyDictionary<string, object?>>?> ExecuteSourceAsync(
         string dataSourceKey, CancellationToken ct)
         => RptRun.ExecuteAsync(dataSourceKey,
-            _dateFrom.SelectedDate ?? new DateTime(DateTime.Today.Year, 1, 1),
-            _dateTo.SelectedDate ?? DateTime.Today, ct);
+            _dateFrom.SelectedDate ?? new DateTime(AppClock.Today.Year, 1, 1),
+            _dateTo.SelectedDate ?? AppClock.Today, ct);
 
     private static async Task<Guid> ResolveCompanyGuidAsync()
     {

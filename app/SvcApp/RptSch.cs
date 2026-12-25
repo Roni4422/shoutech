@@ -45,7 +45,7 @@ public static class RptSch
 
     private static string Company => AppState.CurrentCompanyCode ?? string.Empty;
     private static string User => AppState.CurrentUser?.Username ?? string.Empty;
-    private static string NowUtc() => DateTime.UtcNow.ToString("yyyy-MM-ddTHH:mm:ssZ", CultureInfo.InvariantCulture);
+    private static string NowUtc() => AppClock.UtcNow.ToString("yyyy-MM-ddTHH:mm:ssZ", CultureInfo.InvariantCulture);
 
     // ------------------------------------------------------------------
     // Pure recurrence / period logic (unit-tested)
@@ -260,7 +260,7 @@ public static class RptSch
 
         var scheduleId = string.IsNullOrWhiteSpace(id) ? Guid.NewGuid().ToString("N") : id;
         var nextLocal = NextRun(recurrence, intervalCount, weekdaysMask, monthDay,
-            parsedTime, DateTime.Now);
+            parsedTime, AppClock.LocalNow);
         var nextUtc = status == "ACTIVE"
             ? nextLocal.ToUniversalTime().ToString("yyyy-MM-ddTHH:mm:ssZ", CultureInfo.InvariantCulture)
             : null;
@@ -490,7 +490,7 @@ public static class RptSch
 
         try
         {
-            var (from, to) = PeriodRange(S(schedule, "period_mode"), DateTime.Today);
+            var (from, to) = PeriodRange(S(schedule, "period_mode"), AppClock.Today);
             var rows = await RptRun.ExecuteAsync(S(schedule, "source_key"), from, to, ct)
                 ?? throw new AppError(ErrorCodes.WindowOperationFailed,
                     $"Report source '{S(schedule, "source_key")}' is not runnable.");
@@ -599,7 +599,7 @@ public static class RptSch
                 CultureInfo.InvariantCulture, out var runTime))
             runTime = new TimeSpan(8, 0, 0);
         var next = NextRun(S(schedule, "recurrence"), I(schedule, "interval_count"),
-            I(schedule, "weekdays_mask"), I(schedule, "month_day"), runTime, DateTime.Now);
+            I(schedule, "weekdays_mask"), I(schedule, "month_day"), runTime, AppClock.LocalNow);
         return next.ToUniversalTime().ToString("yyyy-MM-ddTHH:mm:ssZ", CultureInfo.InvariantCulture);
     }
 

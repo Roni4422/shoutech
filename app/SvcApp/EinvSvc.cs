@@ -281,7 +281,7 @@ public static class EinvSvc
         Add(cmd, "$csid", config.CsidStatus);
         Add(cmd, "$cert", config.CertRef);
         Add(cmd, "$user", userId);
-        Add(cmd, "$now", DateTime.UtcNow);
+        Add(cmd, "$now", AppClock.UtcNow);
         cmd.ExecuteNonQuery();
         tx.Commit();
     }
@@ -401,7 +401,7 @@ public static class EinvSvc
         var seller = SellerParty(config);
         var buyer = BuyerParty(doc, country);
         var uuid = Guid.NewGuid().ToString("D");
-        var now = DateTime.Now;
+        var now = AppClock.LocalNow;
 
         using var connection = Open()
             ?? throw new AppError(ErrorCodes.DatabaseConnectionFailed, "Database connection failed.");
@@ -540,7 +540,7 @@ public static class EinvSvc
                     "No e-invoice signing certificate is configured.");
             var signed = EinvXml.SignSaudi(record.XmlText, record.Hash, certificate);
             qr = EinvXml.BuildQrPayload(seller, doc,
-                doc.StoredGrandTotal ?? 0m, doc.StoredTaxAmount ?? 0m, DateTime.Now, record.Hash,
+                doc.StoredGrandTotal ?? 0m, doc.StoredTaxAmount ?? 0m, AppClock.LocalNow, record.Hash,
                 (signed.Signature, signed.PublicKey, signed.CertSignature), simplified: true);
             finalXml = EinvXml.AddQrReference(signed.SignedXml, qr);
         }
@@ -921,7 +921,7 @@ public static class EinvSvc
                     AND other.submission_id <> einvoice_submissions.submission_id
                     AND other.status IN ('submitted', 'cleared', 'reported'));
             """;
-        Add(cmd, "$now", DateTime.UtcNow);
+        Add(cmd, "$now", AppClock.UtcNow);
         Add(cmd, "$user", userId);
         Add(cmd, "$id", submissionId);
         Add(cmd, "$company", CompanyKey(connection));
@@ -960,7 +960,7 @@ public static class EinvSvc
         Add(cmd, "$error", errorCode);
         Add(cmd, "$xml", xml);
         Add(cmd, "$qr", qr);
-        Add(cmd, "$now", DateTime.UtcNow);
+        Add(cmd, "$now", AppClock.UtcNow);
         Add(cmd, "$id", submissionId);
         cmd.ExecuteNonQuery();
     }
@@ -994,7 +994,7 @@ public static class EinvSvc
         Add(cmd, "$company", key);
         Add(cmd, "$icv", icv);
         Add(cmd, "$hash", hash);
-        Add(cmd, "$now", DateTime.UtcNow);
+        Add(cmd, "$now", AppClock.UtcNow);
         cmd.ExecuteNonQuery();
     }
 

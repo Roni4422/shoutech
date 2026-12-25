@@ -92,7 +92,7 @@ public partial class SerWin : BaseWin
             if (!string.IsNullOrEmpty(dir)) Directory.CreateDirectory(dir);
 
             File.AppendAllText(LogFile,
-                $"[{DateTime.Now:yyyy-MM-dd HH:mm:ss}] [SerWin] [{context}] " +
+                $"[{AppClock.LocalNow:yyyy-MM-dd HH:mm:ss}] [SerWin] [{context}] " +
                 $"{ex.GetType().Name}: {ex.Message}\r\n{ex.StackTrace}\r\n\r\n");
         }
         catch (Exception exL95)

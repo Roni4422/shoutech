@@ -48,8 +48,8 @@ public sealed class CashJournalWin : BaseWin
         "Common.Cancel", "Common.Preview", "Common.Print", "Common.Close"
     };
 
-    private readonly DatePicker _from = new() { SelectedDate = DateTime.Today };
-    private readonly DatePicker _to = new() { SelectedDate = DateTime.Today };
+    private readonly DatePicker _from = new() { SelectedDate = AppClock.Today };
+    private readonly DatePicker _to = new() { SelectedDate = AppClock.Today };
     private readonly TextBlock _lblCash = new();
     private readonly TextBlock _lblStatus = new();
     private readonly TextBlock _lblTotals = new();
@@ -233,8 +233,8 @@ public sealed class CashJournalWin : BaseWin
                 .Where(a => string.Equals(a.PostingMode, "Postable", StringComparison.OrdinalIgnoreCase)
                             && string.Equals(a.Status, "Active", StringComparison.OrdinalIgnoreCase))
                 .ToList();
-            var from = _from.SelectedDate ?? DateTime.Today;
-            var to = _to.SelectedDate ?? DateTime.Today;
+            var from = _from.SelectedDate ?? AppClock.Today;
+            var to = _to.SelectedDate ?? AppClock.Today;
             if (to < from) (from, to) = (to, from);
             var raw = string.IsNullOrWhiteSpace(_cashCode)
                 ? Array.Empty<IReadOnlyDictionary<string, object?>>()
@@ -294,7 +294,7 @@ public sealed class CashJournalWin : BaseWin
             SetStatus(T("CashJournal.NoCashAccount"));
             return;
         }
-        var today = DateTime.Today;
+        var today = AppClock.Today;
         var from = _from.SelectedDate ?? today;
         var to = _to.SelectedDate ?? today;
         var date = today < from ? from : today > to ? to : today;
@@ -505,8 +505,8 @@ public sealed class CashJournalWin : BaseWin
             ["Credit"] = _rows.Where(r => r.Status == 1).Sum(r => r.Credit),
             ["Equivalent"] = _rows.Where(r => r.Status == 1).Sum(r => r.Equivalent)
         };
-        var from = (_from.SelectedDate ?? DateTime.Today).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
-        var to = (_to.SelectedDate ?? DateTime.Today).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+        var from = (_from.SelectedDate ?? AppClock.Today).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+        var to = (_to.SelectedDate ?? AppClock.Today).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
         return new XptServ.ExportModel
         {
             ReportKey = "Bonds.CashJournal",
@@ -627,7 +627,7 @@ public sealed class CashJournalWin : BaseWin
             DateTime dt => dt,
             DateOnly d => d.ToDateTime(TimeOnly.MinValue),
             _ => DateTime.TryParse(Str(value), CultureInfo.InvariantCulture,
-                     DateTimeStyles.None, out var parsed) ? parsed : DateTime.Today
+                     DateTimeStyles.None, out var parsed) ? parsed : AppClock.Today
         };
 
     private sealed class RowVm : INotifyPropertyChanged
@@ -642,7 +642,7 @@ public sealed class CashJournalWin : BaseWin
         private string _statement = string.Empty;
 
         public Guid EntryId { get; set; }
-        public DateTime Date { get; set; } = DateTime.Today;
+        public DateTime Date { get; set; } = AppClock.Today;
         public string DateText => Date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
         public string DocNo { get; set; } = string.Empty;
         public int Status { get; set; }

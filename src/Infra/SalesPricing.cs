@@ -89,7 +89,7 @@ public sealed class SalesPriceResolver
         var keys = CompanyKeys(connection, transaction, provider, companyKey);
         var inList = string.Join(", ", keys.Select((_, i) => $"@co{i}"));
         var date = string.IsNullOrWhiteSpace(asOfDate)
-            ? DateTime.Today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)
+            ? AppClock.Today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)
             : asOfDate.Trim();
 
         DbCommand Create(string sql)
@@ -514,7 +514,7 @@ public sealed class SalesPriceResolver
         if (keys.Count == 0) return null;
         var inList = string.Join(", ", keys.Select((_, i) => $"@co{i}"));
         var date = string.IsNullOrWhiteSpace(asOfDate)
-            ? DateTime.Today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)
+            ? AppClock.Today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)
             : asOfDate.Trim();
 
         DbCommand Create(string sql)

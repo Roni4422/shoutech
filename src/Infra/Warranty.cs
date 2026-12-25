@@ -352,7 +352,7 @@ public sealed class WarrantyService
                 docId = Convert.ToInt64(reader.GetValue(0), CultureInfo.InvariantCulture);
                 docKind = Text(reader, 1) ?? string.Empty;
                 docDate = DatePart(Text(reader, 2))
-                    ?? DateOnly.FromDateTime(DateTime.Today).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+                    ?? DateOnly.FromDateTime(AppClock.Today).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
                 partyId = reader.IsDBNull(3) ? null : Convert.ToInt64(reader.GetValue(3), CultureInfo.InvariantCulture);
                 partyName = Text(reader, 4) ?? string.Empty;
             }
@@ -494,7 +494,7 @@ public sealed class WarrantyService
 
             // Sale facts from the serial's last outbound movement.
             var sourceDocNo = string.Empty;
-            var saleDate = DateOnly.FromDateTime(DateTime.Today).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+            var saleDate = DateOnly.FromDateTime(AppClock.Today).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
             using (var cmd = connection.CreateCommand())
             {
                 cmd.Transaction = tx;
@@ -728,7 +728,7 @@ public sealed class WarrantyService
                 || repairCost > 0m || creditAccount is not null || parts.Count > 0)
                 throw InvalidClaim(claimId, "Execution fields apply only to an approved claim.");
         }
-        var effectiveDate = decisionDate ?? DateOnly.FromDateTime(DateTime.Today);
+        var effectiveDate = decisionDate ?? DateOnly.FromDateTime(AppClock.Today);
 
         using var connection = OpenConnection();
         using var tx = connection.BeginTransaction();
@@ -801,7 +801,7 @@ public sealed class WarrantyService
                 Add(cmd, "@note", (object?)NullIfBlank(resolutionNote) ?? DBNull.Value);
                 Add(cmd, "@by", decidedBy.Trim());
                 Add(cmd, "@at", effectiveDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)
-                    + " " + DateTime.Now.ToString("HH:mm:ss", CultureInfo.InvariantCulture));
+                    + " " + AppClock.LocalNow.ToString("HH:mm:ss", CultureInfo.InvariantCulture));
                 Add(cmd, "@rma", approve && action == WarrantyClaimActions.Return ? (object)rmaId!.Value : DBNull.Value);
                 if (hasExecution)
                 {

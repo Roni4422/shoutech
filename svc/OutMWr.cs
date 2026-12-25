@@ -6,6 +6,7 @@ using System.Text.Json;
 using System.Text;
 using Microsoft.Data.Sqlite;
 using Npgsql;
+using ShouTech.Domain;
 
 namespace ShouTech.Svc;
 
@@ -135,7 +136,7 @@ public sealed class OutboundMessageWorker : BackgroundService
             {
                 var exhausted = attempts >= row.MaxAttempts;
                 var delayMinutes = Math.Min(Math.Pow(2, attempts), 360);
-                var nextAttempt = DateTimeOffset.UtcNow.AddMinutes(delayMinutes);
+                var nextAttempt = AppClock.UtcNowOffset.AddMinutes(delayMinutes);
                 update.CommandText = "UPDATE outbound_messages SET status = @status, attempt_count = @attempts, next_attempt_at = @next, last_error = @error, updated_at = CURRENT_TIMESTAMP WHERE outbound_message_id = @id";
                 Add(update, "@status", exhausted ? "FAILED" : "QUEUED");
                 Add(update, "@next", provider == "PostgreSQL" ? nextAttempt : nextAttempt.UtcDateTime.ToString("yyyy-MM-dd HH:mm:ss", System.Globalization.CultureInfo.InvariantCulture));
@@ -198,6 +199,9 @@ public sealed class OutboundMessageWorker : BackgroundService
     private static string ApplyPostgresSslMode(string connectionString)
     {
         var builder = new NpgsqlConnectionStringBuilder(connectionString);
+        var options = builder.Options ?? string.Empty;
+        if (!options.Contains("timezone", StringComparison.OrdinalIgnoreCase))
+            builder.Options = (options + " -c timezone=UTC").Trim();
         builder.SslMode = Environment.GetEnvironmentVariable("SHOUTECH_PG_SSLMODE")?.Trim().ToLowerInvariant() switch
         {
             "disable" => SslMode.Disable,

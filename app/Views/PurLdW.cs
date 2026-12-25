@@ -8,6 +8,7 @@ using System.Windows.Input;
 using ShouTech.App.Services;
 using ShouTech.Domain.Entities;
 using ShouTech.Domain.Interfaces;
+using ShouTech.Domain;
 
 namespace ShouTech.App.Views;
 
@@ -21,8 +22,8 @@ public sealed class PurchaseLandedCostWin : BaseWin
     private Guid _companyId;
     private readonly TextBox _number = new(), _currency = new(),
         _rate = new() { Text = "1" }, _voucherId = new(), _reversalNumber = new(), _reason = new();
-    private readonly DatePicker _date = new() { SelectedDate = DateTime.Today };
-    private readonly DatePicker _reversalDate = new() { SelectedDate = DateTime.Today };
+    private readonly DatePicker _date = new() { SelectedDate = AppClock.Today };
+    private readonly DatePicker _reversalDate = new() { SelectedDate = AppClock.Today };
     private readonly ComboBox _receiptPicker = new();
     private readonly DataGrid _grid = new();
     private readonly DataGrid _linesGrid = new();
@@ -489,7 +490,7 @@ public sealed class PurchaseLandedCostWin : BaseWin
                     row.LinkedDocumentId);
             }).ToArray();
             var id = await AppHost.PurchaseLandedCosts!.CreateDraftAsync(_companyId, selections,
-                _number.Text.Trim(), DateOnly.FromDateTime(_date.SelectedDate ?? DateTime.Today),
+                _number.Text.Trim(), DateOnly.FromDateTime(_date.SelectedDate ?? AppClock.Today),
                 string.IsNullOrWhiteSpace(_currency.Text) ? firstReceipt.CurrencyCode : _currency.Text.Trim(),
                 rate, charges, CurrentUserId);
             _voucherId.Text = id.ToString("D");
@@ -525,7 +526,7 @@ public sealed class PurchaseLandedCostWin : BaseWin
         {
             if (!Guid.TryParse(_voucherId.Text, out var id)) throw new InvalidOperationException(T("PurchaseLandedCost.NoVoucher"));
             var journal = await AppHost.PurchaseLandedCosts!.ReverseAsync(_companyId, id, _reversalNumber.Text.Trim(),
-                DateOnly.FromDateTime(_reversalDate.SelectedDate ?? DateTime.Today), _reason.Text, CurrentUserId);
+                DateOnly.FromDateTime(_reversalDate.SelectedDate ?? AppClock.Today), _reason.Text, CurrentUserId);
             _status.Text = T("PurchaseLandedCost.Reversed") + " " + journal.ToString("D");
             await RefreshHistoryAsync();
         }

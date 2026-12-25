@@ -521,7 +521,7 @@ public sealed class SeqSvc
                 Add(command, "@yearly", 0);
                 Add(command, "@start", row.StartValue);
                 Add(command, "@actor", actor);
-                Add(command, "@at", DateTime.UtcNow.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture));
+                Add(command, "@at", AppClock.UtcNow.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture));
                 command.ExecuteNonQuery();
             }
             transaction.Commit();

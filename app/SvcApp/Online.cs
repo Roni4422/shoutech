@@ -129,7 +129,7 @@ public sealed class SyncCycleResult
         public int PendingRemaining { get; init; }
         public bool BackupUploaded { get; init; }
         public bool BackupCreated { get; init; }
-        public DateTime CompletedUtc { get; init; } = DateTime.UtcNow;
+        public DateTime CompletedUtc { get; init; } = AppClock.UtcNow;
     }
 
     public interface IOnlCoord : IDisposable
@@ -162,7 +162,7 @@ public enum SyncOperationType
         public string Id { get; set; } = Guid.NewGuid().ToString("N");
         public SyncOperationType Type { get; set; }
         public string PayloadPath { get; set; } = string.Empty;
-        public DateTime CreatedUtc { get; set; } = DateTime.UtcNow;
+        public DateTime CreatedUtc { get; set; } = AppClock.UtcNow;
         public int Attempts { get; set; }
     }
 
@@ -233,7 +233,7 @@ public sealed class ConnServ : IConnSvc
             try
             {
                 var next = await ProbeAsync().ConfigureAwait(false);
-                LastCheckedUtc = DateTime.UtcNow;
+                LastCheckedUtc = AppClock.UtcNow;
 
                 if (next == _state)
                     return;
@@ -500,7 +500,7 @@ public sealed class LicenSvc : ILicenSvc
                 return Current.Status;
             }
 
-            if (Current.ExpiryDate.Date < DateTime.Now.Date)
+            if (Current.ExpiryDate.Date < AppClock.LocalNow.Date)
             {
                 Current.Status = LicenseStatus.Expired;
                 Current.IsOfflineMode = true;
@@ -525,7 +525,7 @@ public sealed class LicenSvc : ILicenSvc
                 || string.IsNullOrWhiteSpace(grant.GrantId)
                 || !string.Equals(grant.DeviceId, device.DeviceId, StringComparison.OrdinalIgnoreCase)
                 || !string.Equals(grant.HardwareId, device.HardwareId, StringComparison.OrdinalIgnoreCase)
-                || grant.ExpiresAtUtc <= DateTime.UtcNow)
+                || grant.ExpiresAtUtc <= AppClock.UtcNow)
             {
                 return false;
             }
@@ -589,7 +589,7 @@ public sealed class LicenSvc : ILicenSvc
             {
                 using var content = new StringContent(payload, Encoding.UTF8, "application/json");
                 using var response = await Http.PostAsync(url, content).ConfigureAwait(false);
-                Current.LastOnlineCheck = DateTime.UtcNow;
+                Current.LastOnlineCheck = AppClock.UtcNow;
 
                 if (response.IsSuccessStatusCode)
                 {
@@ -680,7 +680,7 @@ public sealed class LicenSvc : ILicenSvc
                 LicenseKey = licensing?.DongleInfo?.SerialNumber ?? string.Empty,
                 HardwareId = _deviceInfo.Current.HardwareId,
                 ExpiryDate = expiry,
-                ActivatedAt = DateTime.UtcNow,
+                ActivatedAt = AppClock.UtcNow,
                 Status = LicenseStatus.Unknown,
                 IsOfflineMode = true
             };
@@ -972,7 +972,7 @@ public sealed class SyncServ : ISyncServ, ISyncSvc
                 if (!uploaded && _connectivity.IsServerReachable && _backup.IsBackupDue())
                     uploaded = await _backup.TryUploadRotatedBackupsAsync().ConfigureAwait(false);
 
-                LastSuccessfulSyncUtc = DateTime.UtcNow;
+                LastSuccessfulSyncUtc = AppClock.UtcNow;
                 result = new SyncCycleResult
                 {
                     Success = backupResult?.Success != false,

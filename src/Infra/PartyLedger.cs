@@ -152,7 +152,7 @@ public static class PartyLedger
             {
                 var date = DateOnly.TryParse(entryDate, CultureInfo.InvariantCulture, out var parsed)
                     ? parsed
-                    : DateOnly.FromDateTime(DateTime.Today);
+                    : DateOnly.FromDateTime(AppClock.Today);
                 var fx = FxRates.ResolveByCompanyCode(connection, transaction, provider,
                     companyCode, string.IsNullOrWhiteSpace(currencyCode) ? "SAR" : currencyCode,
                     date, exchangeRate);

@@ -1,3 +1,4 @@
+using ShouTech.Domain;
 // Manufacturing entities: BOM, operations, orders, planning, maintenance.
 // Merged 2026-12-25 (architecture/file-budget stage): Bom.cs, MfgOps.cs, MfgOrder.cs, Planning.cs, MaintReport.cs.
 // Types, namespaces and behaviour are unchanged; sections keep their former file names.
@@ -282,7 +283,7 @@ public sealed class MfgOrder
 {
     public Guid Id { get; set; } = Guid.NewGuid();
     public int DocNo { get; set; }
-    public DateOnly DocDate { get; set; } = DateOnly.FromDateTime(DateTime.Today);
+    public DateOnly DocDate { get; set; } = DateOnly.FromDateTime(AppClock.Today);
     public string ItemCode { get; set; } = string.Empty;
     public string? ItemName { get; set; }
     public decimal Qty { get; set; } = 1m;

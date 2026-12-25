@@ -167,8 +167,8 @@ internal sealed class SteiManifest
     public int FormatVersion { get; set; } = 1;
     public int SchemaVersion { get; set; } = 1;
     public string PackageId { get; set; } = Guid.NewGuid().ToString("D");
-    public string ExportedAtUtc { get; set; } = DateTimeOffset.UtcNow.ToString("O");
-    public string ExportedLocal { get; set; } = DateTimeOffset.Now.ToString("O");
+    public string ExportedAtUtc { get; set; } = AppClock.UtcNowOffset.ToString("O");
+    public string ExportedLocal { get; set; } = AppClock.LocalNowOffset.ToString("O");
     public string ExportedByUserId { get; set; } = "";
     public string ExportedByUserName { get; set; } = "";
     public string SourceCompanyId { get; set; } = "";
@@ -738,7 +738,7 @@ internal static class SteiSvc
             ["language_code"] = "en",
             ["is_active"] = 1,
             ["is_deleted"] = 0,
-            ["created_at"] = DateTime.UtcNow.ToString("yyyy-MM-ddTHH:mm:ss", CultureInfo.InvariantCulture)
+            ["created_at"] = AppClock.UtcNow.ToString("yyyy-MM-ddTHH:mm:ss", CultureInfo.InvariantCulture)
         };
         var selected = columns.Where(values.ContainsKey).ToList();
         var prefix = DatabaseRuntime.IsSqlite(provider) ? "INSERT OR IGNORE" : "INSERT";
@@ -1956,11 +1956,11 @@ internal static class SteiSvc
 
     internal static SteiManifest BuildManifest(string provider)
     {
-        var now = DateTimeOffset.Now;
+        var now = AppClock.LocalNowOffset;
         var user = AppState.CurrentUser;
         return new SteiManifest
         {
-            ExportedAtUtc = DateTimeOffset.UtcNow.ToString("O"),
+            ExportedAtUtc = AppClock.UtcNowOffset.ToString("O"),
             ExportedLocal = now.ToString("O"),
             ExportedByUserId = user?.Id ?? "",
             ExportedByUserName = !string.IsNullOrWhiteSpace(user?.FullName) ? user!.FullName : user?.Username ?? Environment.UserName,
@@ -2852,7 +2852,7 @@ internal static class SteiSvc
                 BackupKeyStore.ExportRecoveryKey(password, exportPath, recoveryPassword);
                 Directory.CreateDirectory(AppPaths.Settings);
                 File.WriteAllText(EscrowMarkerPath,
-                    DateTime.UtcNow.ToString("o", CultureInfo.InvariantCulture));
+                    AppClock.UtcNow.ToString("o", CultureInfo.InvariantCulture));
             }
         }
 
@@ -2876,7 +2876,7 @@ internal static class SteiSvc
                 // exists by construction.
                 Directory.CreateDirectory(AppPaths.Settings);
                 File.WriteAllText(EscrowMarkerPath,
-                    DateTime.UtcNow.ToString("o", CultureInfo.InvariantCulture));
+                    AppClock.UtcNow.ToString("o", CultureInfo.InvariantCulture));
                 return true;
             }
         }
@@ -3039,7 +3039,7 @@ internal static class SteiSvc
                         // Corrupt/unreadable: preserve it for recovery
                         // before installing the imported key.
                         var preserved = existingPath + ".corrupt-" +
-                            DateTime.UtcNow.ToString("yyyyMMddHHmmss",
+                            AppClock.UtcNow.ToString("yyyyMMddHHmmss",
                                 CultureInfo.InvariantCulture);
                         File.Copy(existingPath, preserved, overwrite: false);
                     }
@@ -3052,7 +3052,7 @@ internal static class SteiSvc
                             if (!replaceDifferentKey)
                                 return false;
                             var preserved = existingPath + ".replaced-" +
-                                DateTime.UtcNow.ToString("yyyyMMddHHmmss",
+                                AppClock.UtcNow.ToString("yyyyMMddHHmmss",
                                     CultureInfo.InvariantCulture);
                             File.Copy(existingPath, preserved, overwrite: false);
                         }
@@ -3236,7 +3236,7 @@ internal static class SteiSvc
 
         private static string BuildBackupFileName(string companyCode, string notes)
         {
-            var now = DateTime.Now;
+            var now = AppClock.LocalNow;
 
             
             var stamp = now.ToString("dd-MM-yyyy_HH-mm-ss", CultureInfo.InvariantCulture);
@@ -3618,7 +3618,7 @@ internal static class SteiSvc
                     return true;
 
                 var intervalHours = Math.Max(1, settings.BackupIntervalHours);
-                return DateTime.UtcNow - latest.LastWriteTimeUtc >= TimeSpan.FromHours(intervalHours);
+                return AppClock.UtcNow - latest.LastWriteTimeUtc >= TimeSpan.FromHours(intervalHours);
             }
             catch (Exception ex)
             {

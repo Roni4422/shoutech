@@ -6,6 +6,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using ShouTech.App.Reporting;
 using ShouTech.App.Services;
+using ShouTech.Domain;
 
 namespace ShouTech.App.Views.Reports;
 
@@ -17,7 +18,7 @@ internal static class HrRptUtil
     {
         if (string.IsNullOrWhiteSpace(period))
         {
-            var today = DateTime.Today;
+            var today = AppClock.Today;
             return (today.Year, today.Month);
         }
         var text = period.Trim().ToUpperInvariant();
@@ -40,7 +41,7 @@ internal static class HrRptUtil
            || string.Equals(status, "Final", StringComparison.OrdinalIgnoreCase);
 
     public static string CurrentPeriod()
-        => $"PR-{DateTime.Today.Year}-{DateTime.Today.Month:D2}";
+        => $"PR-{AppClock.Today.Year}-{AppClock.Today.Month:D2}";
 }
 
 /// <summary>
@@ -211,8 +212,8 @@ public sealed class HrAttendanceSummaryWin : RptBase
         },
         Filters = new RptFlt[]
         {
-            new() { Key = "Year", LabelTextKey = "Hr.Filter.Year", Kind = RptFltKind.Text, DefaultValue = DateTime.Today.Year.ToString(CultureInfo.InvariantCulture) },
-            new() { Key = "Month", LabelTextKey = "Hr.Filter.Month", Kind = RptFltKind.Text, DefaultValue = DateTime.Today.Month.ToString(CultureInfo.InvariantCulture) }
+            new() { Key = "Year", LabelTextKey = "Hr.Filter.Year", Kind = RptFltKind.Text, DefaultValue = AppClock.Today.Year.ToString(CultureInfo.InvariantCulture) },
+            new() { Key = "Month", LabelTextKey = "Hr.Filter.Month", Kind = RptFltKind.Text, DefaultValue = AppClock.Today.Month.ToString(CultureInfo.InvariantCulture) }
         }
     };
 
@@ -222,8 +223,8 @@ public sealed class HrAttendanceSummaryWin : RptBase
         var rows = new List<IReadOnlyDictionary<string, object?>>();
         var service = AppHost.Hr ?? throw new InvalidOperationException(T("Reports.ServiceUnavailable"));
         {
-            var year = RptWinUtil.ParseInt(filters.GetString("Year"), DateTime.Today.Year);
-            var month = Math.Clamp(RptWinUtil.ParseInt(filters.GetString("Month"), DateTime.Today.Month), 1, 12);
+            var year = RptWinUtil.ParseInt(filters.GetString("Year"), AppClock.Today.Year);
+            var month = Math.Clamp(RptWinUtil.ParseInt(filters.GetString("Month"), AppClock.Today.Month), 1, 12);
             var summary = await service.GetAttendanceSummaryAsync(CurrentCompanyCode, year, month, ct);
             foreach (var r in summary)
                 rows.Add(new Dictionary<string, object?>
@@ -267,7 +268,7 @@ public sealed class HrLeaveBalanceWin : RptBase
         },
         Filters = new RptFlt[]
         {
-            new() { Key = "Year", LabelTextKey = "Hr.Filter.Year", Kind = RptFltKind.Text, DefaultValue = DateTime.Today.Year.ToString(CultureInfo.InvariantCulture) }
+            new() { Key = "Year", LabelTextKey = "Hr.Filter.Year", Kind = RptFltKind.Text, DefaultValue = AppClock.Today.Year.ToString(CultureInfo.InvariantCulture) }
         }
     };
 
@@ -277,7 +278,7 @@ public sealed class HrLeaveBalanceWin : RptBase
         var rows = new List<IReadOnlyDictionary<string, object?>>();
         var service = AppHost.Hr ?? throw new InvalidOperationException(T("Reports.ServiceUnavailable"));
         {
-            var year = RptWinUtil.ParseInt(filters.GetString("Year"), DateTime.Today.Year);
+            var year = RptWinUtil.ParseInt(filters.GetString("Year"), AppClock.Today.Year);
             var balances = await service.GetLeaveBalancesAsync(CurrentCompanyCode, year, ct);
             foreach (var b in balances)
                 rows.Add(new Dictionary<string, object?>

@@ -379,7 +379,7 @@ public sealed class DocSearchWin : BaseWin, IWindowMode, IInfoContextProvider
                 try
                 {
                     await AppHost.Orders.ExpirePostedQuotationsAsync(
-                        _companyId, DateOnly.FromDateTime(DateTime.Today));
+                        _companyId, DateOnly.FromDateTime(AppClock.Today));
                 }
                 catch (Exception sweepEx)
                 {
@@ -637,7 +637,7 @@ public sealed class DocSearchWin : BaseWin, IWindowMode, IInfoContextProvider
         try
         {
             var orderId = await AppHost.Orders.ConvertQuotationToOrderAsync(
-                row.DocId, DateOnly.FromDateTime(DateTime.Today), CurrentUserId,
+                row.DocId, DateOnly.FromDateTime(AppClock.Today), CurrentUserId,
                 AppHost.Permissions.Has);
             _lblStatus.Text = $"{T("DocSearch.ConvertedToOrder")}: {orderId}";
             await SearchAsync();

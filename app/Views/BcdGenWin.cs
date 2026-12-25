@@ -336,9 +336,9 @@ public sealed class BcdGenWin : BaseWin
                         Brand = item.Brand ?? string.Empty,
                         // Production date is the label-printing day;
                         // expiry derives from the card shelf life.
-                        ProductionDate = DateTime.Today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+                        ProductionDate = AppClock.Today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
                         ExpiryDate = item.HasExpiry && item.ShelfLifeDays > 0
-                            ? DateTime.Today.AddDays(item.ShelfLifeDays).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)
+                            ? AppClock.Today.AddDays(item.ShelfLifeDays).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)
                             : string.Empty
                     });
                     _rows[^1].PropertyChanged += (_, e) =>

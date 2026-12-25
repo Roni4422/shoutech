@@ -92,14 +92,14 @@ public static class DateArw
         else if (string.IsNullOrWhiteSpace(text))
         {
             // First arrow on an empty field starts from today.
-            newDate = DateTime.Today;
+            newDate = AppClock.Today;
         }
         else
         {
             var kind = spans.Count == 3 ? spans[index].Kind : DateSegKind.Day;
             var baseDate = DateSeg.TryParseDisplayed(text, pattern, out var parsed)
                 ? parsed
-                : DateSeg.ParseOrClamp(text, pattern, DateTime.Today);
+                : DateSeg.ParseOrClamp(text, pattern, AppClock.Today);
             newDate = DateSeg.Step(baseDate, kind, delta);
         }
 

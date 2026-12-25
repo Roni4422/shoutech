@@ -83,8 +83,8 @@ public sealed class CurBulWin : RptBase
         },
         Filters = new RptFlt[]
         {
-            new() { Key = "From", LabelTextKey = "Reports.Filter.DateFrom", Kind = RptFltKind.DateFrom, DefaultValue = new DateTime(DateTime.Today.Year, 1, 1) },
-            new() { Key = "To", LabelTextKey = "Reports.Filter.DateTo", Kind = RptFltKind.DateTo, DefaultValue = DateTime.Today },
+            new() { Key = "From", LabelTextKey = "Reports.Filter.DateFrom", Kind = RptFltKind.DateFrom, DefaultValue = new DateTime(AppClock.Today.Year, 1, 1) },
+            new() { Key = "To", LabelTextKey = "Reports.Filter.DateTo", Kind = RptFltKind.DateTo, DefaultValue = AppClock.Today },
             new() { Key = "Currency", LabelTextKey = "Reports.Filter.Currency", Kind = RptFltKind.Currency },
             new()
             {
@@ -114,8 +114,8 @@ public sealed class CurBulWin : RptBase
 
     protected override async Task<RptData> LoadDataAsync(RptFltValues filters, CancellationToken ct)
     {
-        var from = filters.GetDateOr("From", new DateTime(DateTime.Today.Year, 1, 1));
-        var to = filters.GetDateOr("To", DateTime.Today);
+        var from = filters.GetDateOr("From", new DateTime(AppClock.Today.Year, 1, 1));
+        var to = filters.GetDateOr("To", AppClock.Today);
         if (to < from) (from, to) = (to, from);
         var mode = filters.GetString("Mode") ?? "bulletin";
         var scope = filters.GetString("Scope") ?? "all";
@@ -388,7 +388,7 @@ public sealed class DormantWin : RptBase
                 ["Credit"] = RptWinUtil.Dec(r.GetValueOrDefault("Credit")),
                 ["Balance"] = bal,
                 ["LastMoveDate"] = last,
-                ["DaysDormant"] = last is null ? 0 : Math.Max(0, (DateTime.Today - last.Value.Date).Days),
+                ["DaysDormant"] = last is null ? 0 : Math.Max(0, (AppClock.Today - last.Value.Date).Days),
                 ["ParentCode"] = r.GetValueOrDefault("ParentCode"),
                 ["MoveCount"] = moves,
                 ["Status"] = T(active ? "AccCard.StatusActive" : "MatCard.StatusInactive"),
@@ -562,8 +562,8 @@ public sealed class MatCompareWin : RptBase
             new() { Key = "Item4", LabelTextKey = "Reports.Compare.Item4", Kind = RptFltKind.Item, TabTextKey = "Reports.Compare.Items" },
             new() { Key = "Item5", LabelTextKey = "Reports.Compare.Item5", Kind = RptFltKind.Item, TabTextKey = "Reports.Compare.Items" },
             new() { Key = "Item6", LabelTextKey = "Reports.Compare.Item6", Kind = RptFltKind.Item, TabTextKey = "Reports.Compare.Items" },
-            new() { Key = "From", LabelTextKey = "Reports.Filter.DateFrom", Kind = RptFltKind.DateFrom, DefaultValue = new DateTime(DateTime.Today.Year, 1, 1), TabTextKey = "Reports.Compare.Period" },
-            new() { Key = "To", LabelTextKey = "Reports.Filter.DateTo", Kind = RptFltKind.DateTo, DefaultValue = DateTime.Today, TabTextKey = "Reports.Compare.Period" },
+            new() { Key = "From", LabelTextKey = "Reports.Filter.DateFrom", Kind = RptFltKind.DateFrom, DefaultValue = new DateTime(AppClock.Today.Year, 1, 1), TabTextKey = "Reports.Compare.Period" },
+            new() { Key = "To", LabelTextKey = "Reports.Filter.DateTo", Kind = RptFltKind.DateTo, DefaultValue = AppClock.Today, TabTextKey = "Reports.Compare.Period" },
             new() { Key = "Warehouse", LabelTextKey = "Reports.Filter.Warehouse", Kind = RptFltKind.Warehouse, TabTextKey = "Reports.Compare.Period" },
             new() { Key = "StaleDays", LabelTextKey = "Reports.Filter.StaleDays", Kind = RptFltKind.Number, DefaultValue = "90", TabTextKey = "Reports.Compare.Period" },
         }
@@ -612,8 +612,8 @@ public sealed class MatCompareWin : RptBase
                 Rows = Array.Empty<IReadOnlyDictionary<string, object?>>(),
                 StatusNote = T("Reports.Compare.NeedTwo")
             };
-        var from = filters.GetDateOr("From", new DateTime(DateTime.Today.Year, 1, 1));
-        var to = filters.GetDateOr("To", DateTime.Today);
+        var from = filters.GetDateOr("From", new DateTime(AppClock.Today.Year, 1, 1));
+        var to = filters.GetDateOr("To", AppClock.Today);
         if (to < from)
             (from, to) = (to, from);
         var staleDays = Math.Max(1, RptWinUtil.ParseInt(filters.GetString("StaleDays"), 90));
@@ -886,10 +886,10 @@ public sealed class MatMoveChartWin : RptBase
                 }
             },
             // From/to stacked under each other (owner rule), unit beside.
-            new() { Key = "From", LabelTextKey = "Reports.Filter.DateFrom", Kind = RptFltKind.DateFrom, DefaultValue = new DateTime(DateTime.Today.Year, 1, 1) },
+            new() { Key = "From", LabelTextKey = "Reports.Filter.DateFrom", Kind = RptFltKind.DateFrom, DefaultValue = new DateTime(AppClock.Today.Year, 1, 1) },
             new() { Key = "Unit", LabelTextKey = "Reports.Col.Unit", Kind = RptFltKind.Unit },
-            new() { Key = "Year", LabelTextKey = "Reports.Filter.Year", Kind = RptFltKind.Text, DefaultValue = DateTime.Today.Year.ToString(CultureInfo.InvariantCulture) },
-            new() { Key = "To", LabelTextKey = "Reports.Filter.DateTo", Kind = RptFltKind.DateTo, DefaultValue = DateTime.Today },
+            new() { Key = "Year", LabelTextKey = "Reports.Filter.Year", Kind = RptFltKind.Text, DefaultValue = AppClock.Today.Year.ToString(CultureInfo.InvariantCulture) },
+            new() { Key = "To", LabelTextKey = "Reports.Filter.DateTo", Kind = RptFltKind.DateTo, DefaultValue = AppClock.Today },
         };
         // Many small check boxes: one per data series.
         foreach (var (key, labelKey, _, _) in Catalogue)
@@ -929,12 +929,12 @@ public sealed class MatMoveChartWin : RptBase
 
     protected override async Task<RptData> LoadDataAsync(RptFltValues filters, CancellationToken ct)
     {
-        var from = filters.GetDateOr("From", new DateTime(DateTime.Today.Year, 1, 1));
-        var to = filters.GetDateOr("To", DateTime.Today);
+        var from = filters.GetDateOr("From", new DateTime(AppClock.Today.Year, 1, 1));
+        var to = filters.GetDateOr("To", AppClock.Today);
         // A typed year with untouched dates means that whole year.
         var year = RptWinUtil.ParseInt(filters.GetString("Year"), 0);
-        if (year is >= 2000 and <= 2100 && from.Year == DateTime.Today.Year
-            && to == DateTime.Today && year != DateTime.Today.Year)
+        if (year is >= 2000 and <= 2100 && from.Year == AppClock.Today.Year
+            && to == AppClock.Today && year != AppClock.Today.Year)
         {
             from = new DateTime(year, 1, 1);
             to = new DateTime(year, 12, 31);
@@ -1298,8 +1298,8 @@ public sealed class MatMoveWin : RptBase
             // Tab 1 — operation: item search, dates, and the
             // operation families, ALL checked by default.
             new() { Key = "Item", LabelTextKey = "Inventory.ItemFilter", Kind = RptFltKind.Item, DefaultValue = _presetItem, TabTextKey = TabOperation },
-            new() { Key = "From", LabelTextKey = "Reports.Filter.DateFrom", Kind = RptFltKind.DateFrom, DefaultValue = _presetFrom ?? new DateTime(DateTime.Today.Year, 1, 1), TabTextKey = TabOperation },
-            new() { Key = "To", LabelTextKey = "Reports.Filter.DateTo", Kind = RptFltKind.DateTo, DefaultValue = _presetTo ?? DateTime.Today, TabTextKey = TabOperation },
+            new() { Key = "From", LabelTextKey = "Reports.Filter.DateFrom", Kind = RptFltKind.DateFrom, DefaultValue = _presetFrom ?? new DateTime(AppClock.Today.Year, 1, 1), TabTextKey = TabOperation },
+            new() { Key = "To", LabelTextKey = "Reports.Filter.DateTo", Kind = RptFltKind.DateTo, DefaultValue = _presetTo ?? AppClock.Today, TabTextKey = TabOperation },
             Check("Sales", "Inventory.MoveType.Sale"),
             Check("Purchases", "Inventory.MoveType.Purchase"),
             Check("SalesReturns", "Inventory.MoveType.SalesReturn"),
@@ -1336,7 +1336,7 @@ public sealed class MatMoveWin : RptBase
                 (filters.GetDate("DocFrom"), filters.GetDate("DocTo")),
                 (filters.GetDate("MatFrom"), filters.GetDate("MatTo")),
             },
-            new DateTime(DateTime.Today.Year, 1, 1), DateTime.Today);
+            new DateTime(AppClock.Today.Year, 1, 1), AppClock.Today);
         var types = MatMoveFlt.TypesFor(family =>
             filters.GetString("Op" + family) switch
             {
@@ -1494,8 +1494,8 @@ public sealed class GroupMoveWin : RptBase
         {
             new() { Key = "Group", LabelTextKey = "Reports.Filter.ItemGroup", Kind = RptFltKind.ItemGroup },
             new() { Key = "Warehouse", LabelTextKey = "Reports.Filter.Warehouse", Kind = RptFltKind.Warehouse },
-            new() { Key = "From", LabelTextKey = "Reports.Filter.DateFrom", Kind = RptFltKind.DateFrom, DefaultValue = new DateTime(DateTime.Today.Year, 1, 1) },
-            new() { Key = "To", LabelTextKey = "Reports.Filter.DateTo", Kind = RptFltKind.DateTo, DefaultValue = DateTime.Today },
+            new() { Key = "From", LabelTextKey = "Reports.Filter.DateFrom", Kind = RptFltKind.DateFrom, DefaultValue = new DateTime(AppClock.Today.Year, 1, 1) },
+            new() { Key = "To", LabelTextKey = "Reports.Filter.DateTo", Kind = RptFltKind.DateTo, DefaultValue = AppClock.Today },
         }
     };
 
@@ -1505,8 +1505,8 @@ public sealed class GroupMoveWin : RptBase
     protected override async Task<RptData> LoadDataAsync(RptFltValues filters, CancellationToken ct)
     {
         var warehouse = filters.GetString("Warehouse");
-        var from = filters.GetDateOr("From", new DateTime(DateTime.Today.Year, 1, 1));
-        var to = filters.GetDateOr("To", DateTime.Today);
+        var from = filters.GetDateOr("From", new DateTime(AppClock.Today.Year, 1, 1));
+        var to = filters.GetDateOr("To", AppClock.Today);
         var group = filters.GetString("Group");
         var raw = (await RptQuery.GroupMovesAsync(warehouse, from, to, ct))
             .Where(r => string.IsNullOrWhiteSpace(group) ||
@@ -1586,15 +1586,15 @@ public sealed class MatStatsWin : RptBase
         {
             new() { Key = "Item", LabelTextKey = "Inventory.ItemFilter", Kind = RptFltKind.Item },
             new() { Key = "Class", LabelTextKey = "Inventory.ClassFilter", Kind = RptFltKind.ItemClass },
-            new() { Key = "From", LabelTextKey = "Reports.Filter.DateFrom", Kind = RptFltKind.DateFrom, DefaultValue = new DateTime(DateTime.Today.Year, 1, 1) },
-            new() { Key = "To", LabelTextKey = "Reports.Filter.DateTo", Kind = RptFltKind.DateTo, DefaultValue = DateTime.Today }
+            new() { Key = "From", LabelTextKey = "Reports.Filter.DateFrom", Kind = RptFltKind.DateFrom, DefaultValue = new DateTime(AppClock.Today.Year, 1, 1) },
+            new() { Key = "To", LabelTextKey = "Reports.Filter.DateTo", Kind = RptFltKind.DateTo, DefaultValue = AppClock.Today }
         }
     };
 
     protected override async Task<RptData> LoadDataAsync(RptFltValues filters, CancellationToken ct)
     {
-        var from = filters.GetDateOr("From", new DateTime(DateTime.Today.Year, 1, 1));
-        var to = filters.GetDateOr("To", DateTime.Today);
+        var from = filters.GetDateOr("From", new DateTime(AppClock.Today.Year, 1, 1));
+        var to = filters.GetDateOr("To", AppClock.Today);
         var cls = filters.GetString("Class");
         var raw = (await RptQuery.ItemStatisticsAsync(from, to, ct)).Where(r =>
             RptWinUtil.Matches(r, filters.GetString("Item"), "ItemCode", "ItemName") &&
@@ -1632,8 +1632,8 @@ public sealed class MostActiveWin : RptBase
         },
         Filters = new RptFlt[]
         {
-            new() { Key = "From", LabelTextKey = "Reports.Filter.DateFrom", Kind = RptFltKind.DateFrom, DefaultValue = new DateTime(DateTime.Today.Year, 1, 1) },
-            new() { Key = "To", LabelTextKey = "Reports.Filter.DateTo", Kind = RptFltKind.DateTo, DefaultValue = DateTime.Today },
+            new() { Key = "From", LabelTextKey = "Reports.Filter.DateFrom", Kind = RptFltKind.DateFrom, DefaultValue = new DateTime(AppClock.Today.Year, 1, 1) },
+            new() { Key = "To", LabelTextKey = "Reports.Filter.DateTo", Kind = RptFltKind.DateTo, DefaultValue = AppClock.Today },
             new() { Key = "Warehouse", LabelTextKey = "Reports.Filter.Warehouse", Kind = RptFltKind.Warehouse },
             new() { Key = "Class", LabelTextKey = "Inventory.ClassFilter", Kind = RptFltKind.ItemClass },
             new() { Key = "Rank", LabelTextKey = "Reports.Col.TotalQty", Kind = RptFltKind.Choice,
@@ -1649,8 +1649,8 @@ public sealed class MostActiveWin : RptBase
 
     protected override async Task<RptData> LoadDataAsync(RptFltValues filters, CancellationToken ct)
     {
-        var from = filters.GetDateOr("From", new DateTime(DateTime.Today.Year, 1, 1));
-        var to = filters.GetDateOr("To", DateTime.Today);
+        var from = filters.GetDateOr("From", new DateTime(AppClock.Today.Year, 1, 1));
+        var to = filters.GetDateOr("To", AppClock.Today);
         var limit = RptWinUtil.ParseInt(filters.GetString("Limit"), 50);
         var raw = await RptQuery.MostActiveItemsAsync(limit, from, to,
             filters.GetString("Warehouse"), filters.GetString("Class"),
@@ -1728,15 +1728,15 @@ public sealed class PackingListWin : RptBase
         },
         Filters = new RptFlt[]
         {
-            new() { Key = "From", LabelTextKey = "Reports.Filter.DateFrom", Kind = RptFltKind.DateFrom, DefaultValue = new DateTime(DateTime.Today.Year, 1, 1) },
-            new() { Key = "To", LabelTextKey = "Reports.Filter.DateTo", Kind = RptFltKind.DateTo, DefaultValue = DateTime.Today }
+            new() { Key = "From", LabelTextKey = "Reports.Filter.DateFrom", Kind = RptFltKind.DateFrom, DefaultValue = new DateTime(AppClock.Today.Year, 1, 1) },
+            new() { Key = "To", LabelTextKey = "Reports.Filter.DateTo", Kind = RptFltKind.DateTo, DefaultValue = AppClock.Today }
         }
     };
 
     protected override async Task<RptData> LoadDataAsync(RptFltValues filters, CancellationToken ct)
     {
-        var from = filters.GetDateOr("From", new DateTime(DateTime.Today.Year, 1, 1));
-        var to = filters.GetDateOr("To", DateTime.Today);
+        var from = filters.GetDateOr("From", new DateTime(AppClock.Today.Year, 1, 1));
+        var to = filters.GetDateOr("To", AppClock.Today);
         var raw = await RptQuery.PackingListAsync(from, to, ct);
         var def = BuildDefinition();
         var rows = RptWinUtil.Map(raw, def.Columns);
@@ -1771,8 +1771,8 @@ public sealed class PriceHistoryWin : RptBase
         },
         Filters = new RptFlt[]
         {
-            new() { Key = "From", LabelTextKey = "Reports.Filter.DateFrom", Kind = RptFltKind.DateFrom, DefaultValue = new DateTime(DateTime.Today.Year, 1, 1) },
-            new() { Key = "To", LabelTextKey = "Reports.Filter.DateTo", Kind = RptFltKind.DateTo, DefaultValue = DateTime.Today },
+            new() { Key = "From", LabelTextKey = "Reports.Filter.DateFrom", Kind = RptFltKind.DateFrom, DefaultValue = new DateTime(AppClock.Today.Year, 1, 1) },
+            new() { Key = "To", LabelTextKey = "Reports.Filter.DateTo", Kind = RptFltKind.DateTo, DefaultValue = AppClock.Today },
             new() { Key = "Item", LabelTextKey = "Inventory.ItemFilter", Kind = RptFltKind.Item },
             new() { Key = "Party", LabelTextKey = "Reports.Col.PartyName", Kind = RptFltKind.Text },
             new() { Key = "Kind", LabelTextKey = "Reports.Col.DocKind", Kind = RptFltKind.Text },
@@ -1781,8 +1781,8 @@ public sealed class PriceHistoryWin : RptBase
 
     protected override async Task<RptData> LoadDataAsync(RptFltValues filters, CancellationToken ct)
     {
-        var from = filters.GetDateOr("From", new DateTime(DateTime.Today.Year, 1, 1));
-        var to = filters.GetDateOr("To", DateTime.Today);
+        var from = filters.GetDateOr("From", new DateTime(AppClock.Today.Year, 1, 1));
+        var to = filters.GetDateOr("To", AppClock.Today);
         var mat = filters.GetString("Item");
         var raw = (await RptQuery.PriceHistoryAsync(mat, from, to, ct)).Where(r =>
             RptWinUtil.Matches(r, filters.GetString("Party"), "PartyName") &&
@@ -1823,15 +1823,15 @@ public sealed class ServiceMatWin : RptBase
         Filters = new RptFlt[]
         {
             new() { Key = "Item", LabelTextKey = "Inventory.ItemFilter", Kind = RptFltKind.Item },
-            new() { Key = "From", LabelTextKey = "Reports.Filter.DateFrom", Kind = RptFltKind.DateFrom, DefaultValue = new DateTime(DateTime.Today.Year, 1, 1) },
-            new() { Key = "To", LabelTextKey = "Reports.Filter.DateTo", Kind = RptFltKind.DateTo, DefaultValue = DateTime.Today },
+            new() { Key = "From", LabelTextKey = "Reports.Filter.DateFrom", Kind = RptFltKind.DateFrom, DefaultValue = new DateTime(AppClock.Today.Year, 1, 1) },
+            new() { Key = "To", LabelTextKey = "Reports.Filter.DateTo", Kind = RptFltKind.DateTo, DefaultValue = AppClock.Today },
         }
     };
 
     protected override async Task<RptData> LoadDataAsync(RptFltValues filters, CancellationToken ct)
     {
-        var from = filters.GetDateOr("From", new DateTime(DateTime.Today.Year, 1, 1));
-        var to = filters.GetDateOr("To", DateTime.Today);
+        var from = filters.GetDateOr("From", new DateTime(AppClock.Today.Year, 1, 1));
+        var to = filters.GetDateOr("To", AppClock.Today);
         var raw = await RptQuery.ServiceItemsAsync(from, to, filters.GetString("Item"), ct);
         var def = BuildDefinition();
         var rows = RptWinUtil.Map(raw, def.Columns);
@@ -1878,8 +1878,8 @@ public sealed class ShortListWin : RptBase
         {
             new() { Key = "Item", LabelTextKey = "Inventory.ItemFilter", Kind = RptFltKind.Item },
             new() { Key = "Class", LabelTextKey = "Inventory.ClassFilter", Kind = RptFltKind.ItemClass },
-            new() { Key = "From", LabelTextKey = "Reports.Filter.DateFrom", Kind = RptFltKind.DateFrom, DefaultValue = new DateTime(DateTime.Today.Year, 1, 1) },
-            new() { Key = "To", LabelTextKey = "Reports.Filter.DateTo", Kind = RptFltKind.DateTo, DefaultValue = DateTime.Today },
+            new() { Key = "From", LabelTextKey = "Reports.Filter.DateFrom", Kind = RptFltKind.DateFrom, DefaultValue = new DateTime(AppClock.Today.Year, 1, 1) },
+            new() { Key = "To", LabelTextKey = "Reports.Filter.DateTo", Kind = RptFltKind.DateTo, DefaultValue = AppClock.Today },
             new() { Key = "Warehouse", LabelTextKey = "Reports.Filter.Warehouse", Kind = RptFltKind.Warehouse },
         }
     };
@@ -1895,8 +1895,8 @@ public sealed class ShortListWin : RptBase
         var wh = filters.GetString("Warehouse");
         var item = filters.GetString("Item");
         var classCode = filters.GetString("Class");
-        var from = filters.GetDateOr("From", new DateTime(DateTime.Today.Year, 1, 1));
-        var to = filters.GetDateOr("To", DateTime.Today);
+        var from = filters.GetDateOr("From", new DateTime(AppClock.Today.Year, 1, 1));
+        var to = filters.GetDateOr("To", AppClock.Today);
 
         // Shortages come from the dedicated query: available quantity
         // only (reserved stock is not available), including items
@@ -1999,7 +1999,7 @@ public sealed class StagnantWin : RptBase
             var last = RptWinUtil.ParseDate(row.GetValueOrDefault("LastOutDate"));
             if (row is Dictionary<string, object?> writable)
                 writable["DaysIdle"] = last is null
-                    ? null : Math.Max(0, (DateTime.Today - last.Value.Date).Days);
+                    ? null : Math.Max(0, (AppClock.Today - last.Value.Date).Days);
         }
         return new RptData
         {
@@ -2036,8 +2036,8 @@ public sealed class StkAdjRptWin : RptBase
             new() { Key = "Item", LabelTextKey = "Inventory.ItemFilter", Kind = RptFltKind.Item },
             new() { Key = "Warehouse", LabelTextKey = "Reports.Filter.Warehouse", Kind = RptFltKind.Warehouse },
             new() { Key = "Document", LabelTextKey = "Reports.Col.DocNo", Kind = RptFltKind.Text },
-            new() { Key = "From", LabelTextKey = "Reports.Filter.DateFrom", Kind = RptFltKind.DateFrom, DefaultValue = new DateTime(DateTime.Today.Year, 1, 1) },
-            new() { Key = "To", LabelTextKey = "Reports.Filter.DateTo", Kind = RptFltKind.DateTo, DefaultValue = DateTime.Today },
+            new() { Key = "From", LabelTextKey = "Reports.Filter.DateFrom", Kind = RptFltKind.DateFrom, DefaultValue = new DateTime(AppClock.Today.Year, 1, 1) },
+            new() { Key = "To", LabelTextKey = "Reports.Filter.DateTo", Kind = RptFltKind.DateTo, DefaultValue = AppClock.Today },
         }
     };
 
@@ -2049,8 +2049,8 @@ public sealed class StkAdjRptWin : RptBase
         var item = filters.GetString("Item");
         var warehouse = filters.GetString("Warehouse");
         var document = filters.GetString("Document");
-        var from = filters.GetDateOr("From", new DateTime(DateTime.Today.Year, 1, 1));
-        var to = filters.GetDateOr("To", DateTime.Today);
+        var from = filters.GetDateOr("From", new DateTime(AppClock.Today.Year, 1, 1));
+        var to = filters.GetDateOr("To", AppClock.Today);
         var raw = await RptQuery.StockAdjustmentsAsync(item, warehouse, document, from, to, ct);
         var rows = raw.Select(r => (IReadOnlyDictionary<string, object?>)new Dictionary<string, object?>
         {
@@ -2192,8 +2192,8 @@ public sealed class StkBalWin : RptBase
                     new KeyValuePair<string, string>("NEGATIVE", "Inventory.StockStatus.Negative")
                 }
             },
-            new() { Key = "From", LabelTextKey = "Reports.Filter.DateFrom", Kind = RptFltKind.DateFrom, DefaultValue = new DateTime(DateTime.Today.Year, 1, 1) },
-            new() { Key = "To", LabelTextKey = "Reports.Filter.DateTo", Kind = RptFltKind.DateTo, DefaultValue = DateTime.Today },
+            new() { Key = "From", LabelTextKey = "Reports.Filter.DateFrom", Kind = RptFltKind.DateFrom, DefaultValue = new DateTime(AppClock.Today.Year, 1, 1) },
+            new() { Key = "To", LabelTextKey = "Reports.Filter.DateTo", Kind = RptFltKind.DateTo, DefaultValue = AppClock.Today },
             new()
             {
                 Key = "Ranking",
@@ -2303,8 +2303,8 @@ public sealed class StkBalWin : RptBase
         var filters = CurrentFilters();
         new MatMoveWin(
             code,
-            filters.GetDateOr("From", new DateTime(DateTime.Today.Year, 1, 1)),
-            filters.GetDateOr("To", DateTime.Today))
+            filters.GetDateOr("From", new DateTime(AppClock.Today.Year, 1, 1)),
+            filters.GetDateOr("To", AppClock.Today))
         { Owner = this }.Show();
     }
 
@@ -2347,8 +2347,8 @@ public sealed class StkBalWin : RptBase
 
     protected override async Task<RptData> LoadDataAsync(RptFltValues filters, CancellationToken ct)
     {
-        var from = filters.GetDateOr("From", new DateTime(DateTime.Today.Year, 1, 1));
-        var to = filters.GetDateOr("To", DateTime.Today);
+        var from = filters.GetDateOr("From", new DateTime(AppClock.Today.Year, 1, 1));
+        var to = filters.GetDateOr("To", AppClock.Today);
         if (to < from)
             (from, to) = (to, from);
         var pageSize = ParseInt(filters.GetString("PageSize"), 1000);
@@ -2464,15 +2464,15 @@ public sealed class SerialMoveWin : RptBase
             new() { Key = "Serial", LabelTextKey = "Reports.Col.SerialNo", Kind = RptFltKind.Text },
             new() { Key = "Warehouse", LabelTextKey = "Reports.Filter.Warehouse", Kind = RptFltKind.Text },
             new() { Key = "Status", LabelTextKey = "Reports.Filter.Status", Kind = RptFltKind.Text },
-            new() { Key = "From", LabelTextKey = "Reports.Filter.DateFrom", Kind = RptFltKind.DateFrom, DefaultValue = new DateTime(DateTime.Today.Year, 1, 1) },
-            new() { Key = "To", LabelTextKey = "Reports.Filter.DateTo", Kind = RptFltKind.DateTo, DefaultValue = DateTime.Today },
+            new() { Key = "From", LabelTextKey = "Reports.Filter.DateFrom", Kind = RptFltKind.DateFrom, DefaultValue = new DateTime(AppClock.Today.Year, 1, 1) },
+            new() { Key = "To", LabelTextKey = "Reports.Filter.DateTo", Kind = RptFltKind.DateTo, DefaultValue = AppClock.Today },
         }
     };
 
     protected override async Task<RptData> LoadDataAsync(RptFltValues filters, CancellationToken ct)
     {
-        var from = filters.GetDateOr("From", new DateTime(DateTime.Today.Year, 1, 1));
-        var to = filters.GetDateOr("To", DateTime.Today);
+        var from = filters.GetDateOr("From", new DateTime(AppClock.Today.Year, 1, 1));
+        var to = filters.GetDateOr("To", AppClock.Today);
         var raw = (await RptQuery.SerialMovesAsync(from, to, ct)).Where(r =>
             RptWinUtil.Matches(r, filters.GetString("Item"), "ItemCode", "ItemName") &&
             RptWinUtil.Matches(r, filters.GetString("Serial"), "SerialNo") &&

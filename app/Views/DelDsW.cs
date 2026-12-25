@@ -195,7 +195,7 @@ public sealed class DeliveryDeskWin : BaseWin
         AddFormField(_labels, editor, 8, 0, "Delivery.LinkedDocument", _linkedDoc);
         AddFormField(_labels, editor, 9, 0, "Delivery.ReceivedBy", _receivedBy);
         AddFormField(_labels, editor, 10, 0, "Delivery.DeliveredAt", _deliveredAt);
-        _requestDate.SelectedDate = DateTime.Today;
+        _requestDate.SelectedDate = AppClock.Today;
         Grid.SetColumn(editor, 1);
         content.Children.Add(editor);
         requestsRoot.Children.Add(content);
@@ -250,7 +250,7 @@ public sealed class DeliveryDeskWin : BaseWin
         AddFormField(_labels, settleEditor, 1, 0, "Delivery.SettleDate", _settleDate);
         AddFormField(_labels, settleEditor, 2, 0, "Delivery.Collected", _collected);
         AddFormField(_labels, settleEditor, 3, 0, "Delivery.Fees", _fees);
-        _settleDate.SelectedDate = DateTime.Today;
+        _settleDate.SelectedDate = AppClock.Today;
         Grid.SetColumn(settleEditor, 1);
         settleContent.Children.Add(settleEditor);
         settleRoot.Children.Add(settleContent);
@@ -342,7 +342,7 @@ public sealed class DeliveryDeskWin : BaseWin
                 DocNo = existing?.DocNo ?? 0,
                 RequestDate = _requestDate.SelectedDate.HasValue
                     ? DateOnly.FromDateTime(_requestDate.SelectedDate.Value)
-                    : DateOnly.FromDateTime(DateTime.Today),
+                    : DateOnly.FromDateTime(AppClock.Today),
                 PartyCode = NullIfBlank(_party.Text),
                 Address = NullIfBlank(_address.Text),
                 AreaCode = NullIfBlank(_area.Text),
@@ -467,7 +467,7 @@ public sealed class DeliveryDeskWin : BaseWin
                 throw new InvalidOperationException(T("Delivery.DeliveryNoteNotPosted"));
             var request = new DeliveryRequest
             {
-                RequestDate = DateOnly.FromDateTime(DateTime.Today),
+                RequestDate = DateOnly.FromDateTime(AppClock.Today),
                 PartyCode = delivery.PartyCode,
                 Amount = delivery.GrandTotal,
                 Status = DeliveryStatuses.Pending,
@@ -549,7 +549,7 @@ public sealed class DeliveryDeskWin : BaseWin
                 throw new InvalidOperationException(T("Delivery.DriverRequired"));
             var settleDate = _settleDate.SelectedDate.HasValue
                 ? DateOnly.FromDateTime(_settleDate.SelectedDate.Value)
-                : DateOnly.FromDateTime(DateTime.Today);
+                : DateOnly.FromDateTime(AppClock.Today);
             await _service.CloseDriverCashAsync(
                 CurrentCompanyCode, driver, settleDate,
                 ParseDecimal(_collected.Text), ParseDecimal(_fees.Text), CurrentUserId);
@@ -572,7 +572,7 @@ public sealed class DeliveryDeskWin : BaseWin
         _address.Clear();
         _area.Clear();
         _driver.Clear();
-        _requestDate.SelectedDate = DateTime.Today;
+        _requestDate.SelectedDate = AppClock.Today;
         _amount.Clear();
         _notes.Clear();
         _vehicle.Clear();

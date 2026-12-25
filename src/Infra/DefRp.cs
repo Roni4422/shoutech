@@ -5,6 +5,7 @@ using Microsoft.Data.Sqlite;
 using Npgsql;
 using ShouTech.Domain.Entities;
 using ShouTech.Domain.Interfaces;
+using ShouTech.Domain;
 
 namespace ShouTech.Infrastructure;
 
@@ -1597,7 +1598,7 @@ public sealed class DefinitionRepository : IDefinitionRepository
                 Add(entry, "@id", Guid.NewGuid().ToString());
                 Add(entry, "@company", companyId.Trim());
                 Add(entry, "@account", accountId);
-                Add(entry, "@date", FormatDate(DateOnly.FromDateTime(DateTime.Now)));
+                Add(entry, "@date", FormatDate(DateOnly.FromDateTime(AppClock.LocalNow)));
                 Add(entry, "@points", pointsDelta);
                 Add(entry, "@ref", (object?)NullIfBlank(docRef) ?? DBNull.Value);
                 Add(entry, "@notes", (object?)NullIfBlank(notes) ?? DBNull.Value);
@@ -1740,7 +1741,7 @@ public sealed class DefinitionRepository : IDefinitionRepository
             Add(update, "@driver", (object?)NullIfBlank(driverCode) ?? DBNull.Value);
             if (newStatus == DeliveryStatuses.Delivered)
             {
-                Add(update, "@deliveredAt", DateTime.UtcNow.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture));
+                Add(update, "@deliveredAt", AppClock.UtcNow.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture));
                 Add(update, "@receivedBy", (object?)NullIfBlank(receivedBy) ?? DBNull.Value);
                 Add(update, "@signature", (object?)signatureImage ?? DBNull.Value);
             }

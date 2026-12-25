@@ -10,6 +10,7 @@ using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Data.Sqlite;
 using Npgsql;
+using ShouTech.Domain;
 
 namespace ShouTech.Svc;
 
@@ -50,8 +51,8 @@ public sealed class SyncApiService(ILogger<SyncApiService> logger) : BackgroundS
     public const int MaxAuthFailuresPerIp = 20;
     public const int AuthLockoutMinutes = 15;
 
-    private readonly ConcurrentDictionary<string, (DateTimeOffset Window, int Count)> _rate = new();
-    private readonly ConcurrentDictionary<string, (DateTimeOffset Window, int Count)> _authFailures = new();
+    private readonly ConcurrentDictionary<string, (long WindowMs, int Count)> _rate = new();
+    private readonly ConcurrentDictionary<string, (long WindowMs, int Count)> _authFailures = new();
 
     private static readonly Action<ILogger, string, Exception?> LogDisabled =
         LoggerMessage.Define<string>(LogLevel.Information, new EventId(1, nameof(LogDisabled)),
@@ -269,10 +270,12 @@ public sealed class SyncApiService(ILogger<SyncApiService> logger) : BackgroundS
 
     private bool AllowRequest(string ip)
     {
-        var now = DateTimeOffset.UtcNow;
+        // Monotonic window: a device-clock change can neither
+        // reset the rate limit nor freeze it forever.
+        var now = AppClock.MonotonicMs;
         var entry = _rate.AddOrUpdate(ip,
             _ => (now, 1),
-            (_, old) => now - old.Window >= TimeSpan.FromMinutes(1) ? (now, 1) : (old.Window, old.Count + 1));
+            (_, old) => now - old.WindowMs >= 60_000 ? (now, 1) : (old.WindowMs, old.Count + 1));
         return entry.Count <= MaxRequestsPerMinutePerIp;
     }
 
@@ -284,9 +287,9 @@ public sealed class SyncApiService(ILogger<SyncApiService> logger) : BackgroundS
         IReadOnlyDictionary<string, string> branchKeys, string key, string signedBody)
     {
         var ip = context.Connection.RemoteIpAddress?.ToString() ?? "unknown";
-        var now = DateTimeOffset.UtcNow;
+        var now = AppClock.MonotonicMs;
         if (_authFailures.TryGetValue(ip, out var failures)
-            && now - failures.Window < TimeSpan.FromMinutes(AuthLockoutMinutes)
+            && now - failures.WindowMs < AuthLockoutMinutes * 60_000L
             && failures.Count >= MaxAuthFailuresPerIp)
         {
             context.Response.StatusCode = StatusCodes.Status429TooManyRequests;
@@ -302,8 +305,8 @@ public sealed class SyncApiService(ILogger<SyncApiService> logger) : BackgroundS
         }
         _authFailures.AddOrUpdate(ip,
             _ => (now, 1),
-            (_, old) => now - old.Window >= TimeSpan.FromMinutes(AuthLockoutMinutes)
-                ? (now, 1) : (old.Window, old.Count + 1));
+            (_, old) => now - old.WindowMs >= AuthLockoutMinutes * 60_000L
+                ? (now, 1) : (old.WindowMs, old.Count + 1));
         context.Response.StatusCode = StatusCodes.Status401Unauthorized;
         return false;
     }
@@ -316,7 +319,7 @@ public sealed class SyncApiService(ILogger<SyncApiService> logger) : BackgroundS
         if (string.IsNullOrWhiteSpace(signatureHeader)
             || !long.TryParse(timestampHeader, NumberStyles.Integer, CultureInfo.InvariantCulture, out var timestamp))
             return false;
-        var now = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
+        var now = AppClock.UtcNowOffset.ToUnixTimeSeconds();
         if (Math.Abs(now - timestamp) > 300) return false;
         var signed = string.Create(CultureInfo.InvariantCulture, $"{timestamp}.{key}.{body}");
         using var hmac = new HMACSHA256(Encoding.UTF8.GetBytes(secret));
@@ -454,7 +457,7 @@ public sealed class SyncApiService(ILogger<SyncApiService> logger) : BackgroundS
             """, company, string.Empty, context.RequestAborted);
         await context.Response.WriteAsJsonAsync(new
         {
-            serverTime = DateTimeOffset.UtcNow.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture),
+            serverTime = AppClock.UtcNowOffset.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture),
             items = items.ConvertAll(r => new
             {
                 code = r[0], name = r[1], shortName = r[2], classCode = r[3],
@@ -571,8 +574,19 @@ public sealed class SyncApiService(ILogger<SyncApiService> logger) : BackgroundS
     }
 
     private static DbConnection Open(string connectionString, bool postgres) => postgres
-        ? new NpgsqlConnection(connectionString)
+        ? new NpgsqlConnection(WithUtcSession(connectionString))
         : new SqliteConnection(connectionString);
+
+    /// <summary>PostgreSQL sessions run in UTC, matching SQLite
+    /// CURRENT_TIMESTAMP text for the same instant.</summary>
+    private static string WithUtcSession(string connectionString)
+    {
+        var builder = new NpgsqlConnectionStringBuilder(connectionString);
+        var options = builder.Options ?? string.Empty;
+        if (!options.Contains("timezone", StringComparison.OrdinalIgnoreCase))
+            builder.Options = (options + " -c timezone=UTC").Trim();
+        return builder.ToString();
+    }
 
     private static void Add(DbCommand command, string name, object? value)
     {

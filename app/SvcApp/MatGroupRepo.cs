@@ -358,8 +358,8 @@ public static class MatGroupRepo
                 Add(insert, "@groupId", groupId);
                 Add(insert, "@itemId", itemId);
                 Add(insert, "@createdAt", DatabaseRuntime.IsPostgreSql()
-                    ? DateTimeOffset.UtcNow
-                    : DateTime.UtcNow.ToString("O", System.Globalization.CultureInfo.InvariantCulture));
+                    ? AppClock.UtcNowOffset
+                    : AppClock.UtcNow.ToString("O", System.Globalization.CultureInfo.InvariantCulture));
                 Add(insert, "@createdBy", AppState.CurrentUser?.Username ?? string.Empty);
 
                 if (insert.ExecuteNonQuery() != 1)

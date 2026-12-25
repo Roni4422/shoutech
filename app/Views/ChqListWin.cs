@@ -11,6 +11,7 @@ using System.Windows.Media;
 using ShouTech.App.Interaction;
 using ShouTech.App.Services;
 using ShouTech.Domain.Entities;
+using ShouTech.Domain;
 
 namespace ShouTech.App.Views;
 
@@ -41,7 +42,7 @@ public sealed class ChqListWin : BaseWin
         public decimal Amount => Cheque.Amount;
         public string DueText => Cheque.DueDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
         public string Status => Cheque.Status;
-        public int DaysToDue => (Cheque.DueDate.ToDateTime(TimeOnly.MinValue) - DateTime.Today).Days;
+        public int DaysToDue => (Cheque.DueDate.ToDateTime(TimeOnly.MinValue) - AppClock.Today).Days;
     }
 
     private readonly List<ChequeRow> _rows = new();
@@ -201,7 +202,7 @@ public sealed class ChqListWin : BaseWin
                 // never "due soon" (CHQ-16).
                 if (_dueSoon.IsChecked == true &&
                     (cheque.Status is ChequeStatuses.Cleared or ChequeStatuses.Bounced or ChequeStatuses.Endorsed or ChequeStatuses.Cancelled
-                     || (cheque.DueDate.ToDateTime(TimeOnly.MinValue) - DateTime.Today).Days > 30))
+                     || (cheque.DueDate.ToDateTime(TimeOnly.MinValue) - AppClock.Today).Days > 30))
                     continue;
                 _rows.Add(new ChequeRow(cheque));
             }
@@ -244,7 +245,7 @@ public sealed class ChqListWin : BaseWin
             var input = PromptDialog.Show(this, T("Cheques.Deposit"),
                 (T("Cheques.DepositBankAccount"), row.Cheque.DepositBankAccountCode ?? string.Empty));
             if (input is null) return;
-            await AppHost.Cheques!.DepositAsync(CurrentCompanyCode, row.Id, input[0], DateOnly.FromDateTime(DateTime.Today), CurrentUserId, transitionAuthorized: AppHost.Permissions.Has(PermCat.Vouchers.SecuritiesManage));
+            await AppHost.Cheques!.DepositAsync(CurrentCompanyCode, row.Id, input[0], DateOnly.FromDateTime(AppClock.Today), CurrentUserId, transitionAuthorized: AppHost.Permissions.Has(PermCat.Vouchers.SecuritiesManage));
             await RefreshAsync();
         }
         catch (Exception ex) { ReportFailure("Lifecycle", ex); }
@@ -265,7 +266,7 @@ public sealed class ChqListWin : BaseWin
                 if (input is null) return;
                 bankCode = input[0];
             }
-            await AppHost.Cheques!.ClearAsync(CurrentCompanyCode, row.Id, DateOnly.FromDateTime(DateTime.Today), CurrentUserId, bankCode, transitionAuthorized: AppHost.Permissions.Has(PermCat.Vouchers.SecuritiesManage));
+            await AppHost.Cheques!.ClearAsync(CurrentCompanyCode, row.Id, DateOnly.FromDateTime(AppClock.Today), CurrentUserId, bankCode, transitionAuthorized: AppHost.Permissions.Has(PermCat.Vouchers.SecuritiesManage));
             await RefreshAsync();
         }
         catch (Exception ex) { ReportFailure("Lifecycle", ex); }
@@ -282,7 +283,7 @@ public sealed class ChqListWin : BaseWin
                 (T("Cheques.BounceFees"), "0"));
             if (input is null) return;
             var fees = decimal.TryParse(input[1], NumberStyles.Any, CultureInfo.InvariantCulture, out var f) ? f : 0m;
-            await AppHost.Cheques!.BounceAsync(CurrentCompanyCode, row.Id, DateOnly.FromDateTime(DateTime.Today),
+            await AppHost.Cheques!.BounceAsync(CurrentCompanyCode, row.Id, DateOnly.FromDateTime(AppClock.Today),
                 string.IsNullOrWhiteSpace(input[0]) ? null : input[0], fees, CurrentUserId,
                 bounceAuthorized: AppHost.Permissions.Has(PermCat.Vouchers.SecuritiesManage));
             await RefreshAsync();
@@ -299,7 +300,7 @@ public sealed class ChqListWin : BaseWin
             var input = PromptDialog.Show(this, T("Cheques.Endorse"),
                 (T("Cheques.EndorsedToAccount"), row.Cheque.EndorsedToAccountCode ?? string.Empty));
             if (input is null) return;
-            await AppHost.Cheques!.EndorseAsync(CurrentCompanyCode, row.Id, input[0], DateOnly.FromDateTime(DateTime.Today), CurrentUserId, transitionAuthorized: AppHost.Permissions.Has(PermCat.Vouchers.SecuritiesManage));
+            await AppHost.Cheques!.EndorseAsync(CurrentCompanyCode, row.Id, input[0], DateOnly.FromDateTime(AppClock.Today), CurrentUserId, transitionAuthorized: AppHost.Permissions.Has(PermCat.Vouchers.SecuritiesManage));
             await RefreshAsync();
         }
         catch (Exception ex) { ReportFailure("Lifecycle", ex); }
@@ -315,7 +316,7 @@ public sealed class ChqListWin : BaseWin
                 (T("Cheques.CancelReason"), string.Empty));
             if (input is null) return;
             await AppHost.Cheques!.CancelOutgoingAsync(CurrentCompanyCode, row.Id, CurrentUserId,
-                string.IsNullOrWhiteSpace(input[0]) ? null : input[0], DateOnly.FromDateTime(DateTime.Today), transitionAuthorized: AppHost.Permissions.Has(PermCat.Vouchers.SecuritiesManage));
+                string.IsNullOrWhiteSpace(input[0]) ? null : input[0], DateOnly.FromDateTime(AppClock.Today), transitionAuthorized: AppHost.Permissions.Has(PermCat.Vouchers.SecuritiesManage));
             await RefreshAsync();
         }
         catch (Exception ex) { ReportFailure("Cancel", ex); }
@@ -331,7 +332,7 @@ public sealed class ChqListWin : BaseWin
                 (T("Cheques.ReverseClearanceReason"), string.Empty));
             if (input is null) return;
             await AppHost.Cheques!.ReverseClearanceAsync(CurrentCompanyCode, row.Id,
-                DateOnly.FromDateTime(DateTime.Today), input[0], CurrentUserId,
+                DateOnly.FromDateTime(AppClock.Today), input[0], CurrentUserId,
                 transitionAuthorized: AppHost.Permissions.Has(PermCat.Vouchers.SecuritiesManage));
             await RefreshAsync();
         }

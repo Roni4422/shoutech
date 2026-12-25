@@ -1,3 +1,4 @@
+using ShouTech.Domain;
 namespace ShouTech.Domain.Entities;
 
 /// <summary>Party kinds stored in <c>parties.kind</c> and <c>party_ledger.party_kind</c>.</summary>
@@ -51,7 +52,7 @@ public sealed class CostCenterAllocation
 {
     public Guid Id { get; set; } = Guid.NewGuid();
     public Guid MainCostCenterId { get; set; }
-    public DateOnly ValidFrom { get; set; } = DateOnly.FromDateTime(DateTime.Today);
+    public DateOnly ValidFrom { get; set; } = DateOnly.FromDateTime(AppClock.Today);
     public bool IsActive { get; set; } = true;
     public List<CostCenterAllocationLine> Lines { get; set; } = new();
 }
@@ -98,7 +99,7 @@ public sealed class CurrencyRate
 {
     public Guid Id { get; set; } = Guid.NewGuid();
     public string CurrencyCode { get; set; } = string.Empty;
-    public DateOnly RateDate { get; set; } = DateOnly.FromDateTime(DateTime.Today);
+    public DateOnly RateDate { get; set; } = DateOnly.FromDateTime(AppClock.Today);
     public decimal Rate { get; set; }
     public decimal? MinRate { get; set; }
     public decimal? MaxRate { get; set; }

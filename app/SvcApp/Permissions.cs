@@ -1416,7 +1416,7 @@ public sealed class PermServ : IPermServ
 
     private async Task LoadPostgresAsync(string connectionString, CancellationToken ct)
     {
-        await using var connection = new NpgsqlConnection(connectionString);
+        await using var connection = new NpgsqlConnection(DatabaseRuntime.ApplyPostgresSslMode(connectionString));
         await connection.OpenAsync(ct).ConfigureAwait(false);
 
         Guid resolvedId;
@@ -1654,7 +1654,7 @@ public sealed class PermServ : IPermServ
 
     private static async Task<PermExplanation> ExplainPostgresAsync(string connectionString, string userId, string key, CancellationToken ct)
     {
-        await using var connection = new NpgsqlConnection(connectionString);
+        await using var connection = new NpgsqlConnection(DatabaseRuntime.ApplyPostgresSslMode(connectionString));
         await connection.OpenAsync(ct).ConfigureAwait(false);
 
         Guid resolvedId;
@@ -1898,7 +1898,7 @@ public sealed class PermAdminSvc
 
     private static async Task<IReadOnlyList<PermissionGroup>> LoadGroupsPostgresAsync(string cs, CancellationToken ct)
     {
-        await using var c = new NpgsqlConnection(cs); await c.OpenAsync(ct);
+        await using var c = new NpgsqlConnection(DatabaseRuntime.ApplyPostgresSslMode(cs)); await c.OpenAsync(ct);
         await using var cmd = new NpgsqlCommand("SELECT group_code,name_ar,name_en,display_order FROM permission_groups WHERE is_active=TRUE ORDER BY display_order,group_code", c);
         await using var r = await cmd.ExecuteReaderAsync(ct);
         var result = new List<PermissionGroup>();
@@ -1964,7 +1964,7 @@ ORDER BY p.display_order,p.permission_code;
 
     private static async Task<IReadOnlyList<PermissionItem>> LoadPostgresAsync(string cs, string userId, CancellationToken ct)
     {
-        await using var c = new NpgsqlConnection(cs); await c.OpenAsync(ct);
+        await using var c = new NpgsqlConnection(DatabaseRuntime.ApplyPostgresSslMode(cs)); await c.OpenAsync(ct);
         var uid = await ResolvePostgresUserIdAsync(c, userId, ct);
         const string sql = @"
 SELECT p.permission_id,p.permission_code,p.feature_code,p.operation_code,p.group_code,p.name_ar,p.name_en,p.is_sensitive,
@@ -2011,7 +2011,7 @@ ORDER BY p.display_order,p.permission_code;
 
     private static async Task SavePostgresAsync(string cs, string userId, IReadOnlyDictionary<long, bool> effective, CancellationToken ct)
     {
-        await using var c = new NpgsqlConnection(cs); await c.OpenAsync(ct);
+        await using var c = new NpgsqlConnection(DatabaseRuntime.ApplyPostgresSslMode(cs)); await c.OpenAsync(ct);
         var uid = await ResolvePostgresUserIdAsync(c, userId, ct);
         await using var tx = c.BeginTransaction();
         await EnsureNotAdministratorPostgres(c, tx, uid, ct);
@@ -2720,7 +2720,7 @@ public sealed class PermTplSvc
     {
         try
         {
-            await using var c = new NpgsqlConnection(cs);
+            await using var c = new NpgsqlConnection(DatabaseRuntime.ApplyPostgresSslMode(cs));
             await c.OpenAsync(ct).ConfigureAwait(false);
             var companyId = await ResolveCompanyPostgresAsync(c, null, ct).ConfigureAwait(false);
             const string sql = """
@@ -2753,7 +2753,7 @@ public sealed class PermTplSvc
     {
         try
         {
-            await using var c = new NpgsqlConnection(cs);
+            await using var c = new NpgsqlConnection(DatabaseRuntime.ApplyPostgresSslMode(cs));
             await c.OpenAsync(ct).ConfigureAwait(false);
             const string sql = """
                 SELECT permission_id, permission_code, group_code, feature_code, operation_code, name_ar, name_en, is_sensitive
@@ -2778,7 +2778,7 @@ public sealed class PermTplSvc
     {
         try
         {
-            await using var c = new NpgsqlConnection(cs);
+            await using var c = new NpgsqlConnection(DatabaseRuntime.ApplyPostgresSslMode(cs));
             await c.OpenAsync(ct).ConfigureAwait(false);
             var companyId = await ResolveCompanyPostgresAsync(c, null, ct).ConfigureAwait(false);
             const string sql = """
@@ -2827,7 +2827,7 @@ public sealed class PermTplSvc
     {
         try
         {
-            await using var c = new NpgsqlConnection(cs);
+            await using var c = new NpgsqlConnection(DatabaseRuntime.ApplyPostgresSslMode(cs));
             await c.OpenAsync(ct).ConfigureAwait(false);
             var companyId = await ResolveCompanyPostgresAsync(c, null, ct).ConfigureAwait(false);
             await LoadTemplateHeaderPostgresAsync(c, null, templateId, companyId, ct).ConfigureAwait(false);
@@ -2860,7 +2860,7 @@ public sealed class PermTplSvc
     {
         try
         {
-            await using var c = new NpgsqlConnection(cs);
+            await using var c = new NpgsqlConnection(DatabaseRuntime.ApplyPostgresSslMode(cs));
             await c.OpenAsync(ct).ConfigureAwait(false);
             await using var tx = await c.BeginTransactionAsync(ct).ConfigureAwait(false);
             var companyId = await ResolveCompanyPostgresAsync(c, tx, ct).ConfigureAwait(false);
@@ -2991,7 +2991,7 @@ public sealed class PermTplSvc
     {
         try
         {
-            await using var c = new NpgsqlConnection(cs);
+            await using var c = new NpgsqlConnection(DatabaseRuntime.ApplyPostgresSslMode(cs));
             await c.OpenAsync(ct).ConfigureAwait(false);
             await using var tx = await c.BeginTransactionAsync(ct).ConfigureAwait(false);
             var companyId = await ResolveCompanyPostgresAsync(c, tx, ct).ConfigureAwait(false);
@@ -3062,7 +3062,7 @@ public sealed class PermTplSvc
     {
         try
         {
-            await using var c = new NpgsqlConnection(cs);
+            await using var c = new NpgsqlConnection(DatabaseRuntime.ApplyPostgresSslMode(cs));
             await c.OpenAsync(ct).ConfigureAwait(false);
             await using var tx = await c.BeginTransactionAsync(ct).ConfigureAwait(false);
             var companyId = await ResolveCompanyPostgresAsync(c, tx, ct).ConfigureAwait(false);

@@ -617,7 +617,7 @@ public abstract class BaseWin : Window
             if (datePicker != null)
             {
                 var editableDate = datePicker.IsEnabled;
-                Add("Common.Today", () => datePicker.SelectedDate = DateTime.Today,
+                Add("Common.Today", () => datePicker.SelectedDate = AppClock.Today,
                     editableDate);
                 Add("Context.Clear", () => datePicker.SelectedDate = null,
                     editableDate && datePicker.SelectedDate != null);

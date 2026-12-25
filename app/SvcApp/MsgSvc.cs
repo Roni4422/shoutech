@@ -434,7 +434,7 @@ public static class MsgSvc
         IStore store, ITransport transport, Settings settings, string company,
         string actor, Func<DateTimeOffset>? clock = null, CancellationToken ct = default)
     {
-        var now = clock ?? (() => DateTimeOffset.UtcNow);
+        var now = clock ?? (() => AppClock.UtcNowOffset);
         var due = await store.DueAsync(company, 50, ct);
         var sent = 0;
         var failed = 0;
@@ -792,7 +792,7 @@ public static class MsgSvc
         if (channel == "NONE" || !IsConfigured(channel, settings, SecretExists))
             throw new AppError(ErrorCodes.MsgNotConfigured,
                 "Installment alerts are off or their channel is not configured in Messaging settings.");
-        var until = DateTime.Today.AddDays(settings.AlertDaysBefore)
+        var until = AppClock.Today.AddDays(settings.AlertDaysBefore)
             .ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
         var rows = await QueryAsync("""
             SELECT s.id AS schedule_id, s.due_date, s.amount, s.paid_amount,

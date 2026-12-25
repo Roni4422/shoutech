@@ -550,7 +550,7 @@ public sealed class SalesReturnWin : BaseWin
             Kind = InvDocKind.SalesReturn,
             DocNo = _pendingDoc?.DocNo ?? string.Empty,
             DocId = _pendingDoc?.DocId ?? 0,
-            DocDate = DateTime.Today,
+            DocDate = AppClock.Today,
             ReturnReasonCode = reason.Code,
             Notes = $"{T("SalesReturn.Reason")}: {reason.DisplayName(App.CurrentLanguageCode)}",
             Lines = _rows.Where(row => row.ReturnQty > 0m).Select(row => new InvLine

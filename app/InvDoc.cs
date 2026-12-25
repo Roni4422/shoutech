@@ -261,7 +261,7 @@ public sealed class InvDoc
     public long DocId { get; set; }
     public InvDocKind Kind { get; set; } = InvDocKind.SalesInvoice;
     public string DocNo { get; set; } = string.Empty;
-    public DateTime DocDate { get; set; } = DateTime.Today;
+    public DateTime DocDate { get; set; } = AppClock.Today;
 
     /// <summary>
     /// Payment due date (purchase invoices only, migration 109). Null at

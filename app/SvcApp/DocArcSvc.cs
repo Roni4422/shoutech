@@ -86,7 +86,7 @@ public static class DocArcSvc
             var policy = DocArchive.LoadPolicyAsync(connection, transaction, provider, company)
                 .GetAwaiter().GetResult();
             return DocArchive.ListArchiveEligibleAsync(connection, transaction, provider,
-                company, keys, policy, DateOnly.FromDateTime(DateTime.UtcNow))
+                company, keys, policy, AppClock.BusinessDate)
                 .GetAwaiter().GetResult();
         });
     }
@@ -99,7 +99,7 @@ public static class DocArcSvc
             var policy = DocArchive.LoadPolicyAsync(connection, transaction, provider, company)
                 .GetAwaiter().GetResult();
             return DocArchive.ListPurgeEligibleAsync(connection, transaction, provider,
-                company, keys, policy, DateOnly.FromDateTime(DateTime.UtcNow))
+                company, keys, policy, AppClock.BusinessDate)
                 .GetAwaiter().GetResult();
         });
     }
@@ -116,7 +116,7 @@ public static class DocArcSvc
             var policy = DocArchive.LoadPolicyAsync(connection, transaction, provider, company)
                 .GetAwaiter().GetResult();
             return DocArchive.ArchiveEligibleAsync(connection, transaction, provider,
-                company, keys, policy, DateOnly.FromDateTime(DateTime.UtcNow), Actor())
+                company, keys, policy, AppClock.BusinessDate, Actor())
                 .GetAwaiter().GetResult();
         });
     }

@@ -9,6 +9,7 @@ using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Threading;
 using ShouTech.App.Services;
+using ShouTech.Domain;
 
 namespace ShouTech.App.Views;
 
@@ -1949,7 +1950,7 @@ internal static class ContextualSearchAutoWire
         lock (CacheLock)
         {
             if (_accountCache is { } cache && cache.Company == company
-                && DateTime.UtcNow - cache.At < TimeSpan.FromMinutes(1))
+                && AppClock.UtcNow - cache.At < TimeSpan.FromMinutes(1))
                 return cache.Rows;
         }
         var rows = ShouTech.App.Services.AccRepo.LoadAll()
@@ -1957,7 +1958,7 @@ internal static class ContextualSearchAutoWire
                 && string.Equals(a.Status, "Active", StringComparison.OrdinalIgnoreCase))
             .ToList();
         lock (CacheLock)
-            _accountCache = (company, DateTime.UtcNow, rows);
+            _accountCache = (company, AppClock.UtcNow, rows);
         return rows;
     }
 
@@ -1977,7 +1978,7 @@ internal static class ContextualSearchAutoWire
         lock (CacheLock)
         {
             if (_lookupCache.TryGetValue(cacheKey, out var cache)
-                && DateTime.UtcNow - cache.At < TimeSpan.FromMinutes(1))
+                && AppClock.UtcNow - cache.At < TimeSpan.FromMinutes(1))
                 return cache.Rows;
         }
         IReadOnlyList<ShouTech.App.Services.CardStore.LookupRec> rows;
@@ -2005,7 +2006,7 @@ internal static class ContextualSearchAutoWire
                 });
         }
         lock (CacheLock)
-            _lookupCache[cacheKey] = (DateTime.UtcNow, rows);
+            _lookupCache[cacheKey] = (AppClock.UtcNow, rows);
         return rows;
     }
 

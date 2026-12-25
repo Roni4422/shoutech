@@ -2901,3 +2901,18 @@ UPDATE permissions SET group_code='SYSTEM',feature_code='MESSAGING',operation_co
 INSERT OR IGNORE INTO role_permissions(role_id,permission_id) SELECT r.role_id,p.permission_id FROM roles r CROSS JOIN permissions p WHERE r.role_code='ROLE_ADMINISTRATOR' AND p.permission_code IN ('MSG.VIEW','MSG.MANAGE','MSG.SEND');
 INSERT OR IGNORE INTO role_permissions(role_id,permission_id) SELECT r.role_id,p.permission_id FROM roles r CROSS JOIN permissions p WHERE r.role_code='ROLE_USER' AND p.permission_code IN ('MSG.VIEW','MSG.SEND');
 INSERT OR IGNORE INTO role_permissions(role_id,permission_id) SELECT r.role_id,p.permission_id FROM roles r CROSS JOIN permissions p WHERE r.role_code='ROLE_VIEWER' AND p.permission_code IN ('MSG.VIEW');
+-- @shoutech-migration 215_clock_guard.sql 59FF4420AE922385E9F60179C6F7A446290AFA103D658F39898B2FA2CE5C6F58 96F0B41E38BD5D50716B96B119719BFBFF3049D4EA2BC9F792E44E6B9177500D 96F0B41E38BD5D50716B96B119719BFBFF3049D4EA2BC9F792E44E6B9177500D 96F0B41E38BD5D50716B96B119719BFBFF3049D4EA2BC9F792E44E6B9177500D
+-- 214 - Company time zone + clock guard (Man 2026-12-25):
+-- date, time and UTC are the same everywhere, protected from
+-- tampering. Instants are stored UTC; business dates are
+-- calendar dates in the company zone. time_zone holds the
+-- company IANA zone (empty derives from country). clock_guard
+-- is the in-database copy of the observed high-water UTC
+-- instant: effective time never moves backwards even if the
+-- device clock is rolled back or the guard files are deleted.
+ALTER TABLE companies ADD COLUMN time_zone TEXT NOT NULL DEFAULT '';
+CREATE TABLE IF NOT EXISTS clock_guard (
+    company_code TEXT PRIMARY KEY,
+    high_water_utc TEXT NOT NULL,
+    updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+);

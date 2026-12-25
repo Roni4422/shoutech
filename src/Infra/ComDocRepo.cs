@@ -1470,7 +1470,7 @@ public sealed class CommercialDocumentRepository : ICommercialDocumentRepository
                     connection, transaction, _provider, companyText);
                 await CommRepository.ClawbackForReversalAsync(connection, transaction, _provider,
                     clawbackCompany, docId, docNo,
-                    DateOnly.FromDateTime(DateTime.Today).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+                    DateOnly.FromDateTime(AppClock.Today).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
                     actor, cancellationToken).ConfigureAwait(false);
             }
 
@@ -1498,7 +1498,7 @@ public sealed class CommercialDocumentRepository : ICommercialDocumentRepository
                 Add(reversal, "@doc", docId);
                 Add(reversal, "@reason", reason);
                 Add(reversal, "@actor", actor);
-                Add(reversal, "@createdAt", DateTime.UtcNow.ToString("O", CultureInfo.InvariantCulture));
+                Add(reversal, "@createdAt", AppClock.UtcNow.ToString("O", CultureInfo.InvariantCulture));
                 await reversal.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
             }
 

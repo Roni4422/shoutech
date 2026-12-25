@@ -226,7 +226,7 @@ public sealed class PurchaseReturnWin : BaseWin
             {
                 Kind = InvDocKind.PurchaseReturn,
                 DocNo = string.Empty,
-                DocDate = DateTime.Today,
+                DocDate = AppClock.Today,
                 PartyId = _original.PartyId,
                 PartyCode = _original.PartyCode,
                 PartyName = _original.PartyName,

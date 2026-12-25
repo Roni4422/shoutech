@@ -650,7 +650,7 @@ public sealed class InvDesWin : BaseWin
                 InvDocKind.StockIn => "ENT",
                 _ => "EXT"
             }}-1001",
-            DocDate = DateTime.Today,
+            DocDate = AppClock.Today,
             PartyCode = purchase ? "S-100" : "C-100",
             PartyName = purchase ? "Sample Supplier" : "Sample Customer",
             WarehouseName = "Main Warehouse",

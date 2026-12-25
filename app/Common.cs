@@ -16,6 +16,7 @@ using System;
 using ShouTech.App.Services;
 using ShouTech.App.ViewModels;
 using ShouTech.Domain.Entities;
+using ShouTech.Domain;
 
 namespace ShouTech.App.Common
 {
@@ -186,7 +187,7 @@ public abstract class EntBase
     public DateTime? DeletedAt { get; protected set; }
     public Guid? DeletedBy { get; protected set; }
 
-    public DateTime CreatedAt { get; protected set; } = DateTime.UtcNow;
+    public DateTime CreatedAt { get; protected set; } = AppClock.UtcNow;
     public Guid? CreatedBy { get; protected set; }
     public DateTime? ModifiedAt { get; protected set; }
     public Guid? ModifiedBy { get; protected set; }
@@ -195,7 +196,7 @@ public abstract class EntBase
     {
         if (IsDeleted) return;
         IsDeleted = true;
-        DeletedAt = DateTime.UtcNow;
+        DeletedAt = AppClock.UtcNow;
         DeletedBy = deletedBy;
         ModifiedAt = DeletedAt;
         ModifiedBy = deletedBy;
@@ -207,13 +208,13 @@ public abstract class EntBase
         IsDeleted = false;
         DeletedAt = null;
         DeletedBy = null;
-        ModifiedAt = DateTime.UtcNow;
+        ModifiedAt = AppClock.UtcNow;
         ModifiedBy = restoredBy;
     }
 
     protected void Touch(Guid modifiedBy)
     {
-        ModifiedAt = DateTime.UtcNow;
+        ModifiedAt = AppClock.UtcNow;
         ModifiedBy = modifiedBy;
     }
 }

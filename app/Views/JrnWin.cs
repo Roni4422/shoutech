@@ -65,7 +65,7 @@ public sealed class JrnWin : BaseWin, IWindowMode
         new(StringComparer.Ordinal);
 
     private readonly TextBox _txtDocNo = new();
-    private readonly DatePicker _dtDate = new() { SelectedDate = DateTime.Today };
+    private readonly DatePicker _dtDate = new() { SelectedDate = AppClock.Today };
     private readonly TextBox _txtRefNo = new();
     private readonly TextBox _txtCur = new() { Text = UsrPref.Load().CurrencyCode };
     private readonly TextBox _txtRate = new() { Text = "1.00" };
@@ -444,7 +444,7 @@ public sealed class JrnWin : BaseWin, IWindowMode
             if (_store is not { } store)
                 throw new InvalidOperationException("The journal store is not initialized.");
             var companyCode = AppState.CurrentCompanyCode ?? string.Empty;
-            return store.PreviewDocumentNumber(companyCode, SeriesKey, DateOnly.FromDateTime(DateTime.Today));
+            return store.PreviewDocumentNumber(companyCode, SeriesKey, DateOnly.FromDateTime(AppClock.Today));
         }
         catch (Exception ex)
         {
@@ -464,7 +464,7 @@ public sealed class JrnWin : BaseWin, IWindowMode
         _journalReversed = false;
         _foreignOrigin = false;
         _lblStatus.Text = string.Empty;
-        _dtDate.SelectedDate = DateTime.Today;
+        _dtDate.SelectedDate = AppClock.Today;
         _txtRefNo.Text = string.Empty;
         _txtCc.Text = string.Empty;
         _txtMemo.Text = string.Empty;
@@ -586,7 +586,7 @@ public sealed class JrnWin : BaseWin, IWindowMode
                 throw new InvalidOperationException("The journal service is not initialized; check the database connection setup.");
 
             var companyId = await store.ResolveCompanyIdAsync(companyCode);
-            var snapshot = await journal.FindByDocumentNumberAsync(companyId, documentNumber, DateOnly.FromDateTime(_dtDate.SelectedDate ?? DateTime.Today));
+            var snapshot = await journal.FindByDocumentNumberAsync(companyId, documentNumber, DateOnly.FromDateTime(_dtDate.SelectedDate ?? AppClock.Today));
             if (snapshot is null)
             {
                 if (suppressNotFound) return false;
@@ -1303,7 +1303,7 @@ public sealed class JrnWin : BaseWin, IWindowMode
         }
 
         Meta("Vouchers.VoucherNo", _storedDocNo);
-        Meta("Vouchers.Date", (_dtDate.SelectedDate ?? DateTime.Today).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
+        Meta("Vouchers.Date", (_dtDate.SelectedDate ?? AppClock.Today).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
         Meta("Vouchers.RefNo", _txtRefNo.Text.Trim());
         Meta("Vouchers.Currency", _txtCur.Text.Trim());
         Meta("Vouchers.Memo", _txtMemo.Text.Trim());

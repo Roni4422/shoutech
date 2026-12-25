@@ -42,7 +42,7 @@ public sealed class MfgWin : BaseWin
         new[] { "Common.New", "Common.Save", "Vouchers.Post", "Common.Close", "Invoice.Print" };
 
     private readonly TextBox _txtDocNo = new();
-    private readonly DatePicker _dtDate = new() { SelectedDate = DateTime.Today };
+    private readonly DatePicker _dtDate = new() { SelectedDate = AppClock.Today };
     private readonly ComboBox _txtItem = new() { IsEditable = true };
     private readonly TextBox _txtItemName = new();
     private readonly TextBox _txtQty = new() { Text = "1" };
@@ -496,7 +496,7 @@ public sealed class MfgWin : BaseWin
         _bomVersion = null;
         _storedDocNo = 0;
         _txtDocNo.Text = CurrentSerialNumber();
-        _dtDate.SelectedDate = DateTime.Today;
+        _dtDate.SelectedDate = AppClock.Today;
         _finishedItemCode = string.Empty;
         _txtItem.Text = string.Empty;
         _txtItemName.Text = string.Empty;
@@ -582,7 +582,7 @@ public sealed class MfgWin : BaseWin
         {
             Id = _currentId ?? Guid.NewGuid(),
             DocNo = _storedDocNo,
-            DocDate = DateOnly.FromDateTime(_dtDate.SelectedDate ?? DateTime.Today),
+            DocDate = DateOnly.FromDateTime(_dtDate.SelectedDate ?? AppClock.Today),
             ItemCode = _txtItem.Text.Trim(),
             ItemName = string.IsNullOrWhiteSpace(_txtItemName.Text) ? null : _txtItemName.Text.Trim(),
             Qty = ParseDecimal(_txtQty),
@@ -978,7 +978,7 @@ public sealed class MfgWin : BaseWin
             stack.Children.Add(row);
         }
         Meta("MfgOrder.OrderNo", CurrentSerialNumber());
-        Meta("MfgOrder.Date", (_dtDate.SelectedDate ?? DateTime.Today).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
+        Meta("MfgOrder.Date", (_dtDate.SelectedDate ?? AppClock.Today).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
         Meta("MfgOrder.TargetItem", $"{_txtItem.Text.Trim()} — {_txtItemName.Text.Trim()} x {_txtQty.Text.Trim()} {_txtUnit.Text.Trim()}");
         Meta("Invoice.Warehouse", _txtWhs.Text.Trim());
         var table = new Grid { Margin = new Thickness(0, 14, 0, 0) };

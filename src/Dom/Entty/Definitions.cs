@@ -1,3 +1,4 @@
+using ShouTech.Domain;
 namespace ShouTech.Domain.Entities;
 
 /// <summary>Value kind of a definition-set column (drives editor control, validation and SQL binding).</summary>
@@ -463,7 +464,7 @@ public sealed class InstallmentScheduleRow
     /// <summary>Grid status: an unpaid row past its due date reads
     /// Overdue instead of Due (display only, never persisted).</summary>
     public string DisplayStatus =>
-        IsOverdue(DateOnly.FromDateTime(DateTime.Today)) ? "Overdue" : Status;
+        IsOverdue(DateOnly.FromDateTime(AppClock.Today)) ? "Overdue" : Status;
 }
 
 /// <summary>One installment collection (migration 196): the money

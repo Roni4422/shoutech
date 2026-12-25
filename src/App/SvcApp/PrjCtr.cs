@@ -4,6 +4,7 @@
 using ShouTech.Domain.Entities;
 using ShouTech.Domain.Interfaces;
 using System.Globalization;
+using ShouTech.Domain;
 
 // ========== PrjSv.cs ==========
 namespace ShouTech.Application.Services
@@ -164,11 +165,11 @@ public sealed class ContractService
 
     public Task<IReadOnlyList<SalesContract>> GetExpiringAsync(string companyId, int withinDays, CancellationToken cancellationToken = default)
         => _repository.GetExpiringAsync(RequireCompany(companyId), withinDays,
-            DateOnly.FromDateTime(DateTime.Today).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture), cancellationToken);
+            DateOnly.FromDateTime(AppClock.Today).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture), cancellationToken);
 
     public Task<int> ExpireOverdueAsync(string companyId, string userId, CancellationToken cancellationToken = default)
         => _repository.ExpireOverdueAsync(RequireCompany(companyId),
-            DateOnly.FromDateTime(DateTime.Today).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+            DateOnly.FromDateTime(AppClock.Today).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
             RequireUser(userId), cancellationToken);
 
     public Task<ContractFulfillment?> GetFulfillmentAsync(string companyId, Guid contractId, CancellationToken cancellationToken = default)
@@ -176,7 +177,7 @@ public sealed class ContractService
 
     public Task<int> GenerateDueDeliveriesAsync(string companyId, string userId, CancellationToken cancellationToken = default)
         => _repository.GenerateDueDeliveriesAsync(RequireCompany(companyId),
-            DateOnly.FromDateTime(DateTime.Today).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+            DateOnly.FromDateTime(AppClock.Today).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
             RequireUser(userId), cancellationToken);
 
     private static void ValidateContract(SalesContract contract)

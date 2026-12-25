@@ -84,7 +84,7 @@ namespace ShouTech.App.Services
         public DateTime? ExpiresAt { get; init; }
         public DateTime? GraceEndsAt { get; init; }
         public EntitlementSource Source { get; init; } = EntitlementSource.None;
-        public DateTime ValidatedAtUtc { get; init; } = DateTime.UtcNow;
+        public DateTime ValidatedAtUtc { get; init; } = AppClock.UtcNow;
 
         /// <summary>The LIC catalog code describing the failure when
         /// the snapshot does not grant; null when usable.</summary>
@@ -125,7 +125,7 @@ namespace ShouTech.App.Services
         {
             Status = EntitlementStatus.NotFound,
             FailureCode = ErrorCodes.LicenseNotFound,
-            ValidatedAtUtc = DateTime.UtcNow
+            ValidatedAtUtc = AppClock.UtcNow
         };
     }
 
@@ -572,50 +572,141 @@ namespace ShouTech.App.Services
 
     // ========== LastSeenStore.cs ==========
     /// <summary>
-    /// Clock-rollback guard (design §4.3): the last UTC instant this
-    /// installation validated at, kept across runs. The value is a
-    /// timestamp, not a secret; it is DPAPI-protected on Windows via
-    /// the codebase pattern, and stored plain where DPAPI does not
-    /// exist (non-Windows test hosts) — integrity there rests on the
-    /// same file-access boundary as the license file itself.
+    /// Clock-rollback guard: the highest UTC instant this
+    /// installation has observed, kept across runs in two copies.
+    /// Rules (Man 2026-12-25, protect date/time from tampering):
+    /// - The stored value is a ratchet: writes never move it back.
+    /// - On Windows the payload is DPAPI-protected and carries a
+    ///   format marker; a plain forged timestamp replacing the
+    ///   protected file is tamper evidence, never silently read.
+    ///   A legacy plain value from before this format is accepted
+    ///   once and immediately rewritten protected.
+    /// - Off Windows (test hosts) the payload carries a checksum
+    ///   so casual edits are detected; determined local tampering
+    ///   there is bounded by file access, as documented.
+    /// - Observe() runs at startup and on every entitlement
+    ///   refresh — trial, online and ordinary use all raise the
+    ///   mark, not only a usable license file — and feeds
+    ///   AppClock so effective time never moves backwards.
+    /// Deleting both copies is indistinguishable from a fresh
+    /// install; the trial's signed redundant copies and signed
+    /// server time remain the other lines of defense.
     /// </summary>
     public sealed class LastSeenStore
     {
+        private const string Marker = "STCK1|";
         private readonly string _path;
+        private readonly string _backupPath;
 
         public LastSeenStore(string? path = null)
-            => _path = path ?? Path.Combine(AppPaths.Cfg, "lastseen.dat");
+        {
+            _path = path ?? Path.Combine(AppPaths.Cfg, "lastseen.dat");
+            _backupPath = _path + ".bak";
+        }
+
+        /// <summary>True when a copy existed but failed integrity
+        /// (forged plain text, bad checksum, unprotectable blob).</summary>
+        public bool TamperSuspected { get; private set; }
 
         public DateTime? Read()
         {
+            var main = ReadOne(_path);
+            var backup = ReadOne(_backupPath);
+            // Once either copy carries the protected format, a
+            // plain copy is a forgery, not a legacy value: only
+            // the protected copies count.
+            if (main.Protected || backup.Protected)
+            {
+                if (main.LegacyPlain || backup.LegacyPlain)
+                    TamperSuspected = true;
+                var values = new[] { main, backup }
+                    .Where(r => r.Protected && r.Value is not null)
+                    .Select(r => r.Value!.Value)
+                    .ToList();
+                return values.Count == 0 ? null : values.Max();
+            }
+            var legacy = new[] { main, backup }
+                .Where(r => r.Value is not null)
+                .Select(r => r.Value!.Value)
+                .ToList();
+            return legacy.Count == 0 ? null : legacy.Max();
+        }
+
+        private readonly record struct CopyRead(
+            DateTime? Value, bool Protected, bool LegacyPlain);
+
+        private CopyRead ReadOne(string path)
+        {
             try
             {
-                if (!File.Exists(_path))
-                    return null;
-                var raw = File.ReadAllBytes(_path);
-                var text = TryUnprotect(raw) ?? Encoding.UTF8.GetString(raw);
-                return DateTime.TryParse(text.Trim(), System.Globalization.CultureInfo.InvariantCulture,
-                    System.Globalization.DateTimeStyles.AssumeUniversal | System.Globalization.DateTimeStyles.AdjustToUniversal,
-                    out var parsed)
-                    ? parsed
-                    : null;
+                if (!File.Exists(path))
+                    return new CopyRead(null, false, false);
+                var raw = File.ReadAllBytes(path);
+                var text = TryUnprotect(raw);
+                if (text is null)
+                {
+                    // Legacy plain timestamp (pre-marker format):
+                    // accepted once; Observe rewrites it protected,
+                    // after which plain text is tamper evidence.
+                    var plain = Encoding.UTF8.GetString(raw).Trim();
+                    if (TryParse(plain, out var legacy) &&
+                        !plain.StartsWith(Marker, StringComparison.Ordinal))
+                        return new CopyRead(legacy, false, true);
+                    TamperSuspected = true;
+                    return new CopyRead(null, false, false);
+                }
+                if (!text.StartsWith(Marker, StringComparison.Ordinal))
+                {
+                    TamperSuspected = true;
+                    return new CopyRead(null, false, false);
+                }
+                var body = text[Marker.Length..];
+                var split = body.LastIndexOf('|');
+                if (split <= 0)
+                {
+                    TamperSuspected = true;
+                    return new CopyRead(null, false, false);
+                }
+                var iso = body[..split];
+                var checksum = body[(split + 1)..];
+                if (!string.Equals(checksum, Checksum(iso), StringComparison.Ordinal) ||
+                    !TryParse(iso, out var parsed))
+                {
+                    TamperSuspected = true;
+                    return new CopyRead(null, false, false);
+                }
+                return new CopyRead(parsed, true, false);
             }
             catch (Exception ex)
             {
                 AppHost.Errors.Report(ErrorCodes.NonFatalInternalFailure, ex, "Entitlements.LastSeenStore.Read");
-                return null;
+                return new CopyRead(null, false, false);
             }
         }
 
+        private static bool TryParse(string text, out DateTime utc)
+            => DateTime.TryParse(text.Trim(), System.Globalization.CultureInfo.InvariantCulture,
+                System.Globalization.DateTimeStyles.AssumeUniversal |
+                System.Globalization.DateTimeStyles.AdjustToUniversal, out utc);
+
+        private static string Checksum(string iso)
+            => Convert.ToHexString(SHA256.HashData(
+                Encoding.UTF8.GetBytes(Marker + iso + "|ShouTechClockGuard")));
+
+        /// <summary>Ratchet write: an earlier value never replaces
+        /// a later one. Both copies are replaced atomically.</summary>
         public void Write(DateTime utc)
         {
             try
             {
-                var dir = Path.GetDirectoryName(_path);
-                if (!string.IsNullOrEmpty(dir))
-                    Directory.CreateDirectory(dir);
-                var bytes = Encoding.UTF8.GetBytes(utc.ToString("O", System.Globalization.CultureInfo.InvariantCulture));
-                File.WriteAllBytes(_path, TryProtect(bytes) ?? bytes);
+                var existing = Read();
+                var value = existing is { } e && e > utc ? e : utc;
+                var iso = DateTime.SpecifyKind(value, DateTimeKind.Utc)
+                    .ToString("O", System.Globalization.CultureInfo.InvariantCulture);
+                var payload = Encoding.UTF8.GetBytes($"{Marker}{iso}|{Checksum(iso)}");
+                var bytes = TryProtect(payload) ?? payload;
+                WriteAtomic(_path, bytes);
+                WriteAtomic(_backupPath, bytes);
             }
             catch (Exception ex)
             {
@@ -623,21 +714,50 @@ namespace ShouTech.App.Services
             }
         }
 
-        /// <summary>True when the system clock is itemly earlier
-        /// than the last validated instant (10-minute tolerance for
-        /// ordinary clock corrections).</summary>
-        public bool IsClockSuspicious(DateTime nowUtc)
+        private static void WriteAtomic(string path, byte[] bytes)
+        {
+            var dir = Path.GetDirectoryName(path);
+            if (!string.IsNullOrEmpty(dir))
+                Directory.CreateDirectory(dir);
+            var temp = path + ".tmp";
+            File.WriteAllBytes(temp, bytes);
+            File.Move(temp, path, overwrite: true);
+        }
+
+        /// <summary>Observe the wall clock against the persisted
+        /// mark, raise the mark to the effective instant, and
+        /// return the observation for logging/audit.</summary>
+        public ClockObservation Observe()
+        {
+            var persisted = Read();
+            var observation = AppClock.Observe(
+                persisted is { } p
+                    ? new DateTimeOffset(DateTime.SpecifyKind(p, DateTimeKind.Utc))
+                    : null);
+            Write(observation.HighWaterUtc.UtcDateTime);
+            return observation;
+        }
+
+        /// <summary>True when the WALL clock is materially earlier
+        /// than the last validated instant (10-minute tolerance
+        /// for ordinary clock corrections), or a copy failed
+        /// integrity. Compare against wall time, never effective
+        /// time — effective time is floored at the mark by design.</summary>
+        public bool IsClockSuspicious(DateTime wallUtc)
         {
             var last = Read();
-            return last is { } seen && nowUtc < seen.AddMinutes(-10);
+            return TamperSuspected ||
+                   (last is { } seen && wallUtc < seen.AddMinutes(-10));
         }
 
         private static byte[]? TryProtect(byte[] data)
         {
+            if (!OperatingSystem.IsWindows())
+                return null;
             try
             {
-                return System.Security.Cryptography.ProtectedData.Protect(
-                    data, null, System.Security.Cryptography.DataProtectionScope.CurrentUser);
+                return ProtectedData.Protect(
+                    data, null, DataProtectionScope.CurrentUser);
             }
             catch (Exception ex) when (ex is PlatformNotSupportedException or CryptographicException)
             {
@@ -647,16 +767,114 @@ namespace ShouTech.App.Services
 
         private static string? TryUnprotect(byte[] data)
         {
+            if (!OperatingSystem.IsWindows())
+            {
+                // Plain marker payload with checksum (see class doc).
+                var text = Encoding.UTF8.GetString(data);
+                return text.StartsWith(Marker, StringComparison.Ordinal) ? text : null;
+            }
             try
             {
-                var plain = System.Security.Cryptography.ProtectedData.Unprotect(
-                    data, null, System.Security.Cryptography.DataProtectionScope.CurrentUser);
+                var plain = ProtectedData.Unprotect(
+                    data, null, DataProtectionScope.CurrentUser);
                 return Encoding.UTF8.GetString(plain);
             }
             catch (Exception ex) when (ex is PlatformNotSupportedException or CryptographicException or FormatException)
             {
                 return null;
             }
+        }
+    }
+
+
+    /// <summary>
+    /// In-database copy of the clock high-water mark (migration
+    /// 214 clock_guard). Observed when a company binds, after its
+    /// schema is ensured: deleting the guard files cannot reset
+    /// effective time while the company database remains, and
+    /// restoring an older database cannot reset it while the
+    /// guard files remain. The ratchet only moves forward.
+    /// </summary>
+    public static class ClockGuardDb
+    {
+        public static void Observe(string? companyCode)
+        {
+            if (string.IsNullOrWhiteSpace(companyCode))
+                return;
+            try
+            {
+                var connectionString = DatabaseRuntime.GetConnectionString();
+                if (string.IsNullOrWhiteSpace(connectionString))
+                    return;
+                var postgres = DatabaseRuntime.IsPostgreSql();
+                using System.Data.Common.DbConnection connection = postgres
+                    ? new ShouTech.Infrastructure.GuardedPgConnection(connectionString)
+                    : new SqliteConnection(connectionString);
+                connection.Open();
+
+                DateTimeOffset? stored = null;
+                using (var select = connection.CreateCommand())
+                {
+                    select.CommandText =
+                        "SELECT high_water_utc FROM clock_guard WHERE company_code = @code";
+                    Add(select, "@code", companyCode.Trim());
+                    var value = select.ExecuteScalar();
+                    if (value is DateTime dt)
+                        stored = new DateTimeOffset(
+                            DateTime.SpecifyKind(dt, DateTimeKind.Utc));
+                    else if (value is DateTimeOffset dto)
+                        stored = dto.ToUniversalTime();
+                    else if (value is string text &&
+                             AppClock.TryParseUtc(text, out var parsed))
+                        stored = parsed;
+                }
+
+                var observation = AppClock.Observe(stored);
+                var high = observation.HighWaterUtc;
+                using var upsert = connection.CreateCommand();
+                upsert.CommandText = postgres
+                    ? """
+                      INSERT INTO clock_guard (company_code, high_water_utc, updated_at)
+                      VALUES (@code, @high, now())
+                      ON CONFLICT (company_code) DO UPDATE
+                      SET high_water_utc = GREATEST(clock_guard.high_water_utc, EXCLUDED.high_water_utc),
+                          updated_at = now()
+                      """
+                    : """
+                      INSERT INTO clock_guard (company_code, high_water_utc, updated_at)
+                      VALUES (@code, @high, datetime('now'))
+                      ON CONFLICT(company_code) DO UPDATE
+                      SET high_water_utc = MAX(clock_guard.high_water_utc, excluded.high_water_utc),
+                          updated_at = datetime('now')
+                      """;
+                Add(upsert, "@code", companyCode.Trim());
+                Add(upsert, "@high", postgres
+                    ? high
+                    : AppClock.FormatUtc(high));
+                upsert.ExecuteNonQuery();
+
+                if (observation.Suspicious)
+                    AppHost.Logging.LogWarning("ClockGuard",
+                        $"Clock tampering suspected at company open: wall={observation.WallUtc:O} " +
+                        $"effective={observation.EffectiveUtc:O} rollback={observation.RollbackSuspected} " +
+                        $"forwardJump={observation.ForwardJumpSuspected}.");
+            }
+            catch (Exception ex)
+            {
+                // Never block opening a company on the guard; the
+                // file copies still floor effective time.
+                AppHost.Errors.Report(
+                    ErrorCodes.NonFatalInternalFailure, ex, "ClockGuardDb.Observe");
+            }
+        }
+
+        private static void Add(
+            System.Data.Common.DbCommand command, string name, object? value)
+        {
+            var parameter = command.CreateParameter();
+            parameter.ParameterName = name;
+            parameter.Value = value ?? DBNull.Value;
+            command.Parameters.Add(parameter);
         }
     }
 
@@ -776,7 +994,7 @@ namespace ShouTech.App.Services
                         Status = EntitlementStatus.SignatureInvalid,
                         Source = EntitlementSource.LicenseFile,
                         FailureCode = ErrorCodes.LicenseSignatureInvalid,
-                        ValidatedAtUtc = DateTime.UtcNow
+                        ValidatedAtUtc = AppClock.UtcNow
                     };
                     if (firstFailure is null ||
                         EntitlementSnapshot.FailureRank(unreadable.Status) > EntitlementSnapshot.FailureRank(firstFailure.Status))
@@ -798,8 +1016,8 @@ namespace ShouTech.App.Services
         /// file that does not verify.</summary>
         public EntitlementSnapshot? Evaluate(string envelopeJson)
         {
-            var now = DateTime.UtcNow;
-            var clockSuspicious = _lastSeen.IsClockSuspicious(now);
+            var now = AppClock.UtcNow;
+            var clockSuspicious = _lastSeen.IsClockSuspicious(AppClock.WallUtcNow.UtcDateTime);
             var snapshot = LicenseEnvelopeEvaluator.Evaluate(
                 envelopeJson,
                 EntitlementSource.LicenseFile,
@@ -928,7 +1146,7 @@ namespace ShouTech.App.Services
                     _fingerprint.Collect(),
                     _probe.SerialEvidence,
                     clockSuspicious: false,
-                    DateTime.UtcNow);
+                    AppClock.UtcNow);
 
                 if (snapshot is null || snapshot.Status == EntitlementStatus.SignatureInvalid)
                 {
@@ -996,7 +1214,7 @@ namespace ShouTech.App.Services
                     LicenseId = "LOCAL-DEV",
                     CustomerName = "Development",
                     Source = EntitlementSource.DevMode,
-                    ValidatedAtUtc = DateTime.UtcNow
+                    ValidatedAtUtc = AppClock.UtcNow
                 });
             }
 #else
@@ -1126,7 +1344,7 @@ namespace ShouTech.App.Services
         public TrialEvaluation EvaluateTrial()
             => _trialStore?.Evaluate(createIfMissing: false,
                    journalVouchersUsed: TrialDbStore.CountJournalVouchers())
-               ?? new TrialEvaluation(TrialState.NotStarted, null, DateTime.UtcNow, null);
+               ?? new TrialEvaluation(TrialState.NotStarted, null, AppClock.UtcNow, null);
 
         public async Task<EntitlementSnapshot> StartTrialAsync(CancellationToken ct = default)
         {
@@ -1146,7 +1364,7 @@ namespace ShouTech.App.Services
         }
 
         public int TrialDaysRemaining => _current.IsTrial && _current.ExpiresAt is { } expiry
-            ? Math.Max(0, (int)Math.Ceiling((expiry - DateTime.UtcNow).TotalDays))
+            ? Math.Max(0, (int)Math.Ceiling((expiry - AppClock.UtcNow).TotalDays))
             : 0;
 
         public EntitlementSnapshot Current => _current;
@@ -1157,6 +1375,16 @@ namespace ShouTech.App.Services
 
         public async Task<EntitlementSnapshot> RefreshAsync(CancellationToken ct = default)
         {
+            // Clock guard on EVERY refresh (startup, trial, online,
+            // license): effective time never moves backwards, and
+            // rollback/forward-jump/tamper evidence is logged.
+            var clock = new LastSeenStore();
+            var observation = clock.Observe();
+            if (observation.Suspicious || clock.TamperSuspected)
+                _log.LogWarning("Entitlements",
+                    $"Clock tampering suspected: wall={observation.WallUtc:O} effective={observation.EffectiveUtc:O} " +
+                    $"rollback={observation.RollbackSuspected} forwardJump={observation.ForwardJumpSuspected} " +
+                    $"storeTamper={clock.TamperSuspected}. Effective time is floored at the high-water mark.");
             EntitlementSnapshot? snapshot = null;
             EntitlementSnapshot? bestFailure = null;
             foreach (var provider in _providers)

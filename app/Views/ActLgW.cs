@@ -61,8 +61,8 @@ public sealed class ActivityLogWin : BaseWin
             Close();
             return;
         }
-        _from.SelectedDate = DateTime.Today.AddDays(-30);
-        _to.SelectedDate = DateTime.Today;
+        _from.SelectedDate = AppClock.Today.AddDays(-30);
+        _to.SelectedDate = AppClock.Today;
         await RefreshAsync();
     }
 

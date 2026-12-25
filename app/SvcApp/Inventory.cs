@@ -2010,7 +2010,7 @@ internal static class MatRepo
         command.CommandText = $"UPDATE items SET is_deleted={deletedValue}, deleted_at=$deletedAt, deleted_by=$deletedBy, updated_at=CURRENT_TIMESTAMP WHERE company_id=$company AND item_id=$id AND COALESCE(is_deleted,{activeValue})={activeValue}";
         Add(command, "$company", companyCode);
         Add(command, "$id", id);
-        Add(command, "$deletedAt", DateTimeOffset.UtcNow);
+        Add(command, "$deletedAt", AppClock.UtcNowOffset);
         Add(command, "$deletedBy", AppState.CurrentUser?.Username);
         var affected = command.ExecuteNonQuery();
         if (affected == 0)
@@ -2850,7 +2850,7 @@ internal static class MatRepo
 			Directory.CreateDirectory(Path.GetDirectoryName(path)!);
 
 			var text =
-				$"[{DateTime.Now:yyyy-MM-dd HH:mm:ss}] " +
+				$"[{AppClock.LocalNow:yyyy-MM-dd HH:mm:ss}] " +
 				$"[Warehouse] [{operation}] " +
 				$"{ex}\r\n";
 
@@ -4133,7 +4133,7 @@ internal static class MatRepo
 						$uat
 					);";
 
-				var now = DateTime.UtcNow.ToString("o", CultureInfo.InvariantCulture);
+				var now = AppClock.UtcNow.ToString("o", CultureInfo.InvariantCulture);
 				var user = AppState.CurrentUser?.Username ?? "";
 
 				Add(cmd, "$co", company);
@@ -4241,7 +4241,7 @@ internal static class MatRepo
 					WHERE company_id = $co
 					  AND group_id = $id;";
 
-				var now = DateTime.UtcNow.ToString("o", CultureInfo.InvariantCulture);
+				var now = AppClock.UtcNow.ToString("o", CultureInfo.InvariantCulture);
 				var user = AppState.CurrentUser?.Username ?? "";
 
 				Add(cmd, "$co", company);
@@ -4435,7 +4435,7 @@ internal static class MatRepo
 
 		Add(cmd, "$co", companyCode);
 		Add(cmd, "$id", id);
-		Add(cmd, "$deletedAt", DateTimeOffset.UtcNow);
+		Add(cmd, "$deletedAt", AppClock.UtcNowOffset);
 		Add(cmd, "$deletedBy", AppState.CurrentUser?.Username);
 
 		var affected = cmd.ExecuteNonQuery();

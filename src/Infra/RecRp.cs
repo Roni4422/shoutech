@@ -233,7 +233,7 @@ public sealed class ReconciliationRepository : IReconciliationRepository
                 DocId: Convert.ToInt64(reader.GetValue(0), CultureInfo.InvariantCulture),
                 DocTable: PartyKindToDocTable(partyKind),
                 DocNo: ReadString(reader, 1) ?? string.Empty,
-                DocDate: ReadDate(reader, 2) ?? DateOnly.FromDateTime(DateTime.Today),
+                DocDate: ReadDate(reader, 2) ?? DateOnly.FromDateTime(AppClock.Today),
                 PartyId: Convert.ToInt64(reader.GetValue(3), CultureInfo.InvariantCulture),
                 PartyName: ReadString(reader, 4),
                 CurrencyCode: ReadString(reader, 5) ?? "SAR",
@@ -323,7 +323,7 @@ public sealed class ReconciliationRepository : IReconciliationRepository
         {
             var row = new UnallocatedPaymentRow(
                 LedgerId: Convert.ToInt64(reader.GetValue(0), CultureInfo.InvariantCulture),
-                EntryDate: ReadDate(reader, 1) ?? DateOnly.FromDateTime(DateTime.Today),
+                EntryDate: ReadDate(reader, 1) ?? DateOnly.FromDateTime(AppClock.Today),
                 DocKind: ReadString(reader, 2),
                 DocNo: ReadString(reader, 3),
                 PartyId: Convert.ToInt64(reader.GetValue(4), CultureInfo.InvariantCulture),
@@ -436,7 +436,7 @@ public sealed class ReconciliationRepository : IReconciliationRepository
             decimal paymentAmount;
             string? paymentDocKind;
             string paymentCurrency;
-            DateOnly paymentDate = DateOnly.FromDateTime(DateTime.Today);
+            DateOnly paymentDate = DateOnly.FromDateTime(AppClock.Today);
             string? paymentJournalId = null;
             decimal paymentRate = 0m;
             // A reversed voucher remains in the append-only party ledger, but it is
@@ -1353,7 +1353,7 @@ public sealed class ReconciliationRepository : IReconciliationRepository
                         payoutCode);
             }
 
-            var date = refundDate ?? DateOnly.FromDateTime(DateTime.Today);
+            var date = refundDate ?? DateOnly.FromDateTime(AppClock.Today);
             var refundId = Guid.NewGuid();
             var journal = GlPosting.PostInTransaction(connection, transaction, _provider,
                 new GlDocumentRequest(
@@ -1535,7 +1535,7 @@ public sealed class ReconciliationRepository : IReconciliationRepository
                         payoutCode);
             }
 
-            var date = refundDate ?? DateOnly.FromDateTime(DateTime.Today);
+            var date = refundDate ?? DateOnly.FromDateTime(AppClock.Today);
             var refundId = Guid.NewGuid();
             var journal = GlPosting.PostInTransaction(connection, transaction, _provider,
                 new GlDocumentRequest(

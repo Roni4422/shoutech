@@ -4,6 +4,7 @@
 using ShouTech.Domain.Entities;
 using System.ComponentModel.DataAnnotations;
 using ShouTech.Domain.Enums;
+using ShouTech.Domain;
 
 // ========== EntBase.cs ==========
 namespace ShouTech.Domain.Entities
@@ -26,7 +27,7 @@ public abstract class EntBase
     public DateTime? DeletedAt { get; protected set; }
     public Guid? DeletedBy { get; protected set; }
 
-    public DateTime CreatedAt { get; protected set; } = DateTime.UtcNow;
+    public DateTime CreatedAt { get; protected set; } = AppClock.UtcNow;
     public Guid? CreatedBy { get; protected set; }
     public DateTime? ModifiedAt { get; protected set; }
     public Guid? ModifiedBy { get; protected set; }
@@ -35,7 +36,7 @@ public abstract class EntBase
     {
         if (IsDeleted) return;
         IsDeleted = true;
-        DeletedAt = DateTime.UtcNow;
+        DeletedAt = AppClock.UtcNow;
         DeletedBy = deletedBy;
         ModifiedAt = DeletedAt;
         ModifiedBy = deletedBy;
@@ -47,13 +48,13 @@ public abstract class EntBase
         IsDeleted = false;
         DeletedAt = null;
         DeletedBy = null;
-        ModifiedAt = DateTime.UtcNow;
+        ModifiedAt = AppClock.UtcNow;
         ModifiedBy = restoredBy;
     }
 
     protected void Touch(Guid modifiedBy)
     {
-        ModifiedAt = DateTime.UtcNow;
+        ModifiedAt = AppClock.UtcNow;
         ModifiedBy = modifiedBy;
     }
 }
@@ -107,7 +108,7 @@ public class Comp : EntBase
             SortOrder = sortOrder,
             Notes = notes?.Trim(),
             IsActive = true,
-            CreatedAt = DateTime.UtcNow,
+            CreatedAt = AppClock.UtcNow,
             CreatedBy = createdBy
         };
     }
@@ -188,7 +189,7 @@ public class Usr : EntBase
             PreferredLanguage = string.IsNullOrWhiteSpace(preferredLanguage) ? "en" : preferredLanguage.Trim().ToLowerInvariant(),
             IsSystem = isSystem,
             IsActive = true,
-            CreatedAt = DateTime.UtcNow,
+            CreatedAt = AppClock.UtcNow,
             CreatedBy = createdBy
         };
     }
@@ -221,7 +222,7 @@ public class Usr : EntBase
         Touch(modifiedBy);
     }
 
-    public void RecordLogin() => LastLoginAt = DateTime.UtcNow;
+    public void RecordLogin() => LastLoginAt = AppClock.UtcNow;
 }
 }
 
@@ -262,7 +263,7 @@ public class Rol : EntBase
             Description = description?.Trim(),
             IsSystem = isSystem,
             IsActive = true,
-            CreatedAt = DateTime.UtcNow,
+            CreatedAt = AppClock.UtcNow,
             CreatedBy = createdBy
         };
     }
@@ -310,7 +311,7 @@ public class RolPerm : EntBase
             Id = Guid.NewGuid(),
             RoleId = roleId,
             PermissionId = permissionId,
-            CreatedAt = DateTime.UtcNow,
+            CreatedAt = AppClock.UtcNow,
             CreatedBy = createdBy
         };
     }
@@ -349,7 +350,7 @@ public class Perm : EntBase
             Module = module.Trim().ToUpperInvariant(),
             Description = description?.Trim(),
             IsSystem = true,
-            CreatedAt = DateTime.UtcNow,
+            CreatedAt = AppClock.UtcNow,
             CreatedBy = createdBy
         };
     }
@@ -399,15 +400,15 @@ public class Device : EntBase
             MachineName = machineName?.Trim(),
             OsVersion = osVersion?.Trim(),
             IsActive = true,
-            LastSeenAt = DateTime.UtcNow,
-            CreatedAt = DateTime.UtcNow,
+            LastSeenAt = AppClock.UtcNow,
+            CreatedAt = AppClock.UtcNow,
             CreatedBy = createdBy
         };
     }
 
     public void UpdateLastSeen()
     {
-        LastSeenAt = DateTime.UtcNow;
+        LastSeenAt = AppClock.UtcNow;
     }
 
     public void SetActive(bool isActive, Guid modifiedBy)
@@ -463,12 +464,12 @@ public class LicInfo : EntBase
             LicenseKey = licenseKey.Trim(),
             Edition = edition,
             Status = LicStat.Valid,
-            IssuedAt = DateTime.UtcNow,
+            IssuedAt = AppClock.UtcNow,
             ExpiresAt = expiresAt,
             MaxDevices = maxDevices,
             CustomerName = customerName?.Trim(),
             CustomerEmail = customerEmail?.Trim(),
-            CreatedAt = DateTime.UtcNow,
+            CreatedAt = AppClock.UtcNow,
             CreatedBy = createdBy
         };
     }
@@ -528,7 +529,7 @@ public class FYear : EntBase
             DatabaseName = databaseName.Trim(),
             IsCurrent = isCurrent,
             IsClosed = false,
-            CreatedAt = DateTime.UtcNow,
+            CreatedAt = AppClock.UtcNow,
             CreatedBy = createdBy
         };
     }

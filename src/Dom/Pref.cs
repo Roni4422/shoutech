@@ -12,6 +12,6 @@ namespace ShouTech.Domain
 
         public string LastCo { get; set; } = "";
 
-        public DateTime Updated { get; set; } = DateTime.Now;
+        public DateTime Updated { get; set; } = AppClock.LocalNow;
     }
 }

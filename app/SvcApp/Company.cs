@@ -44,6 +44,9 @@ public sealed class NewCoReq
         public string City { get; set; } = string.Empty;
         public string Country { get; set; } = string.Empty;
         public string TaxCountryCode { get; set; } = string.Empty;
+        /// <summary>Explicit IANA company zone; empty derives
+        /// from tax country / country at creation.</summary>
+        public string TimeZone { get; set; } = string.Empty;
         public bool EnableTaxSystem { get; set; }
         public string Notes { get; set; } = string.Empty;
         public DateTime FiscalYearStart { get; set; }
@@ -109,6 +112,9 @@ public sealed class NewCoReq
         public string City { get; set; } = string.Empty;
         public string Country { get; set; } = string.Empty;
         public string TaxCountryCode { get; set; } = string.Empty;
+        /// <summary>Company IANA time zone (business dates and
+        /// display); instants are always stored UTC.</summary>
+        public string TimeZone { get; set; } = string.Empty;
         public bool TaxEnabled { get; set; }
         public string License { get; set; } = string.Empty;
         public string Notes { get; set; } = string.Empty;
@@ -150,13 +156,34 @@ public sealed class NewCoReq
         public string BackupSchedule { get; set; } = "Daily";
         public string BackupTime { get; set; } = "02:00";
         public bool Enabled { get; set; } = true;
-        public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+        public DateTime CreatedAt { get; set; } = AppClock.UtcNow;
 		public DateTime? LastOpenedAt { get; set; }
     }
 
     public sealed class StoredCoFile
     {
         public List<StoredCoRec> Companies { get; set; } = new();
+    }
+
+    /// <summary>Company time-zone resolution: explicit zone first,
+    /// then tax country, then country name/code. Empty when none
+    /// resolves — the device zone is the documented fallback,
+    /// never a hardcoded foreign zone.</summary>
+    public static class CoZone
+    {
+        public static string Resolve(StoredCoRec record) =>
+            Resolve(record.TimeZone, record.TaxCountryCode, record.Country);
+
+        public static string Resolve(params string?[] candidates)
+        {
+            foreach (var candidate in candidates)
+            {
+                var zone = AppClock.ResolveZone(candidate);
+                if (zone is not null)
+                    return zone.Id;
+            }
+            return string.Empty;
+        }
     }
 
     /// <summary>
@@ -272,7 +299,7 @@ public sealed class NewCoReq
             var target = BuildConnectionString(host, port, database, username, password);
             try
             {
-                await using var connection = new NpgsqlConnection(target);
+                await using var connection = new NpgsqlConnection(DatabaseRuntime.ApplyPostgresSslMode(target));
                 await connection.OpenAsync();
                 await using var cmd = new NpgsqlCommand("SELECT 1", connection);
                 await cmd.ExecuteScalarAsync();
@@ -285,7 +312,7 @@ public sealed class NewCoReq
                 var maintenance = BuildConnectionString(host, port, "postgres", username, password);
                 try
                 {
-                    await using var connection = new NpgsqlConnection(maintenance);
+                    await using var connection = new NpgsqlConnection(DatabaseRuntime.ApplyPostgresSslMode(maintenance));
                     await connection.OpenAsync();
                     return true;
                 }
@@ -328,7 +355,7 @@ public sealed class NewCoReq
             builder.Database = "postgres";
             try
             {
-                await using var connection = new NpgsqlConnection(builder.ConnectionString);
+                await using var connection = new NpgsqlConnection(DatabaseRuntime.ApplyPostgresSslMode(builder.ConnectionString));
                 await connection.OpenAsync();
                 await using (var check = new NpgsqlCommand(
                                  "SELECT 1 FROM pg_database WHERE datname = @name", connection))
@@ -834,7 +861,7 @@ public sealed class NewCoReq
             try
             {
                 var cs = PgConn.BuildConnectionString(Host, Port, "postgres", Superuser, password);
-                await using var connection = new NpgsqlConnection(cs);
+                await using var connection = new NpgsqlConnection(DatabaseRuntime.ApplyPostgresSslMode(cs));
                 await connection.OpenAsync();
                 return true;
             }
@@ -1000,7 +1027,7 @@ public static class CoLocalStore
 			if (company == null || !company.Enabled)
 				return;
 
-			company.LastOpenedAt = DateTime.UtcNow;
+			company.LastOpenedAt = AppClock.UtcNow;
 
 			await ReplaceIndexAsync(all);
 		}
@@ -1053,7 +1080,7 @@ public static class CoLocalStore
             List<StoredCoRec> companies, StoredCoRec company, string password)
         {
             var state = new LoginLockout.State(company.AdminFailedLoginCount, company.AdminLockedUntilUtc);
-            if (LoginLockout.IsLocked(state, DateTime.UtcNow))
+            if (LoginLockout.IsLocked(state, AppClock.UtcNow))
                 return false;
 
             if (PwdHash.Verify(password, company.AdminPasswordHash, company.AdminPasswordSalt))
@@ -1068,7 +1095,7 @@ public static class CoLocalStore
             }
 
             var (maxAttempts, lockoutMinutes) = LoginLockout.GetConfiguredLimits();
-            var next = LoginLockout.RegisterFailure(state, DateTime.UtcNow, maxAttempts, lockoutMinutes);
+            var next = LoginLockout.RegisterFailure(state, AppClock.UtcNow, maxAttempts, lockoutMinutes);
             company.AdminFailedLoginCount = next.FailedCount;
             company.AdminLockedUntilUtc = next.LockedUntilUtc;
             await PersistLocalAdminStateAsync(companies);
@@ -1548,7 +1575,7 @@ public static class CoLocalStore
 
                 if (DatabaseRuntime.IsPostgreSql(provider))
                 {
-                    await using var connection = new NpgsqlConnection(connectionString);
+                    await using var connection = new NpgsqlConnection(DatabaseRuntime.ApplyPostgresSslMode(connectionString));
                     await connection.OpenAsync();
                     await using var cmd = new NpgsqlCommand("""
                         UPDATE public.companies
@@ -1611,7 +1638,7 @@ public static class CoLocalStore
                     }
                     else if (DatabaseRuntime.IsPostgreSql(provider))
                     {
-                        await using var connection = new NpgsqlConnection(connectionString);
+                        await using var connection = new NpgsqlConnection(DatabaseRuntime.ApplyPostgresSslMode(connectionString));
                         await connection.OpenAsync();
                         await using var command = new NpgsqlCommand("""
                             SELECT company_code, company_name_ar, company_name_en
@@ -1709,7 +1736,7 @@ public static class CoLocalStore
 
                 if (DatabaseRuntime.IsPostgreSql(provider))
                 {
-                    await using var connection = new NpgsqlConnection(connectionString);
+                    await using var connection = new NpgsqlConnection(DatabaseRuntime.ApplyPostgresSslMode(connectionString));
                     await connection.OpenAsync();
                     await using var cmd = new NpgsqlCommand("""
                         UPDATE public.companies
@@ -1880,7 +1907,7 @@ public static class CoLocalStore
 
                 if (provider == "postgresql")
                 {
-                    await using var connection = new NpgsqlConnection(connectionString);
+                    await using var connection = new NpgsqlConnection(DatabaseRuntime.ApplyPostgresSslMode(connectionString));
                     await connection.OpenAsync().ConfigureAwait(false);
                     await using var transaction = await connection.BeginTransactionAsync().ConfigureAwait(false);
                     try
@@ -1938,7 +1965,8 @@ public static class CoLocalStore
                     decimal_places = @decimals,
                     calendar_type = @calendar,
                     number_grouping = @grouping,
-                    coa_template_code = @coa
+                    coa_template_code = @coa,
+                    time_zone = @tz
                 WHERE company_code = @code AND is_deleted = 0
                 """, connection, transaction);
             BindCompanyProfileSqlite(cmd, profile);
@@ -1951,11 +1979,11 @@ public static class CoLocalStore
                      email, phone, mobile, address_line1, address_line2, city, country,
                      commercial_registration, tax_number, website, notes,
                      currency_code, language_code, decimal_places, calendar_type,
-                     number_grouping, coa_template_code)
+                     number_grouping, coa_template_code, time_zone)
                 VALUES
                     (@id, @code, @nameAr, @nameEn, @email, @phone, @mobile,
                      @address, @address2, @city, @country, @license, @tax, @website,
-                     @notes, @currency, @language, @decimals, @calendar, @grouping, @coa)
+                     @notes, @currency, @language, @decimals, @calendar, @grouping, @coa, @tz)
                 ON CONFLICT(company_code) DO NOTHING
                 """, connection, transaction);
             insert.Parameters.AddWithValue("@id", profile.CompanyId.ToString());
@@ -1989,6 +2017,7 @@ public static class CoLocalStore
             cmd.Parameters.AddWithValue("@calendar", OrDefault(profile.CalendarType, "Gregorian"));
             cmd.Parameters.AddWithValue("@grouping", OrDefault(profile.NumberGrouping, "3-3-3"));
             cmd.Parameters.AddWithValue("@coa", OrDefault(profile.CoaTemplateCode, "SIMPLE"));
+            cmd.Parameters.AddWithValue("@tz", CoZone.Resolve(profile));
             cmd.Parameters.AddWithValue("@code", profile.Code);
         }
 
@@ -2015,7 +2044,8 @@ public static class CoLocalStore
                     decimal_places = @decimals,
                     calendar_type = @calendar,
                     number_grouping = @grouping,
-                    coa_template_code = @coa
+                    coa_template_code = @coa,
+                    time_zone = @tz
                 WHERE company_code = @code AND COALESCE(is_deleted, FALSE) = FALSE
                 """, connection, transaction);
             BindCompanyProfilePostgreSql(cmd, profile);
@@ -2028,11 +2058,11 @@ public static class CoLocalStore
                      email, phone, mobile, address_line1, address_line2, city, country,
                      commercial_registration, tax_number, website, notes,
                      currency_code, language_code, decimal_places, calendar_type,
-                     number_grouping, coa_template_code)
+                     number_grouping, coa_template_code, time_zone)
                 VALUES
                     (@id, @code, @nameAr, @nameEn, @email, @phone, @mobile,
                      @address, @address2, @city, @country, @license, @tax, @website,
-                     @notes, @currency, @language, @decimals, @calendar, @grouping, @coa)
+                     @notes, @currency, @language, @decimals, @calendar, @grouping, @coa, @tz)
                 ON CONFLICT(company_code) DO NOTHING
                 """, connection, transaction);
             insert.Parameters.AddWithValue("id", profile.CompanyId);
@@ -2066,6 +2096,7 @@ public static class CoLocalStore
             cmd.Parameters.AddWithValue("calendar", OrDefault(profile.CalendarType, "Gregorian"));
             cmd.Parameters.AddWithValue("grouping", OrDefault(profile.NumberGrouping, "3-3-3"));
             cmd.Parameters.AddWithValue("coa", OrDefault(profile.CoaTemplateCode, "SIMPLE"));
+            cmd.Parameters.AddWithValue("tz", CoZone.Resolve(profile));
             cmd.Parameters.AddWithValue("code", profile.Code);
         }
 
@@ -2242,7 +2273,7 @@ private static string? ResolveConnectionString()
             var result = new List<CompanyInfo>();
             try
             {
-                await using var connection = new NpgsqlConnection(connectionString);
+                await using var connection = new NpgsqlConnection(DatabaseRuntime.ApplyPostgresSslMode(connectionString));
                 await connection.OpenAsync();
                 await using var command = new NpgsqlCommand("""
                     SELECT company_code, company_name_ar, company_name_en
@@ -2532,6 +2563,8 @@ public sealed class CoCreateSvc : ICoCreateSvc
                     ? (request.TaxCountryCode ?? string.Empty).Trim().ToUpperInvariant()
                     : string.Empty,
                 TaxEnabled = request.EnableTaxSystem,
+                TimeZone = CoZone.Resolve(request.TimeZone,
+                    request.TaxCountryCode, request.Country),
                 Website = request.Website.Trim(),
                 Email = request.Email.Trim(),
                 Phone = request.Phone.Trim(),
@@ -2767,7 +2800,7 @@ public sealed class CoCreateSvc : ICoCreateSvc
                 if (DatabaseRuntime.IsSqlite(provider))
                     return await TryGenerateSqliteCodeAsync(connectionString);
 
-                await using var connection = new NpgsqlConnection(connectionString);
+                await using var connection = new NpgsqlConnection(DatabaseRuntime.ApplyPostgresSslMode(connectionString));
                 await connection.OpenAsync();
 
                 const string sql = """
@@ -2808,7 +2841,7 @@ public sealed class CoCreateSvc : ICoCreateSvc
                 if (provider == "sqlite")
                     return await TrySaveToSqliteAsync(record, connectionString, template);
 
-                await using var connection = new NpgsqlConnection(connectionString);
+                await using var connection = new NpgsqlConnection(DatabaseRuntime.ApplyPostgresSslMode(connectionString));
                 await connection.OpenAsync();
                 await using var transaction = await connection.BeginTransactionAsync();
 
@@ -2821,7 +2854,7 @@ public sealed class CoCreateSvc : ICoCreateSvc
                             email, phone, mobile, address_line1, address_line2, city, country,
                             commercial_registration, tax_number, website, notes,
                             currency_code, language_code, decimal_places, calendar_type,
-                            number_grouping, coa_template_code, is_active, is_deleted
+                            number_grouping, coa_template_code, time_zone, is_active, is_deleted
                         )
                         VALUES
                         (
@@ -2829,7 +2862,7 @@ public sealed class CoCreateSvc : ICoCreateSvc
                             @Email, @Phone, @Mobile, @Address, @Address2, @City, @Country,
                             @License, @TaxNumber, @Website, @Notes,
                             @Currency, @Language, @DecimalPlaces, @CalendarType,
-                            @NumberGrouping, @CoaTemplateCode, TRUE, FALSE
+                            @NumberGrouping, @CoaTemplateCode, @TimeZone, TRUE, FALSE
                         );
                         """;
 
@@ -2860,6 +2893,7 @@ public sealed class CoCreateSvc : ICoCreateSvc
                             string.IsNullOrWhiteSpace(record.NumberGrouping) ? "3-3-3" : record.NumberGrouping.Trim();
                         cmd.Parameters.Add("@CoaTemplateCode", NpgsqlDbType.Varchar).Value =
                             string.IsNullOrWhiteSpace(record.CoaTemplateCode) ? "SIMPLE" : record.CoaTemplateCode.Trim();
+                        cmd.Parameters.Add("@TimeZone", NpgsqlDbType.Varchar).Value = CoZone.Resolve(record);
                         await cmd.ExecuteNonQueryAsync();
                     }
 
@@ -3079,10 +3113,10 @@ public sealed class CoCreateSvc : ICoCreateSvc
                     INSERT INTO companies
                         (company_id, company_code, company_name_ar, company_name_en, email, phone, mobile, address_line1,
                          address_line2, city, country, commercial_registration, tax_number, website, notes,
-                         currency_code, language_code, decimal_places, calendar_type, number_grouping, coa_template_code)
+                         currency_code, language_code, decimal_places, calendar_type, number_grouping, coa_template_code, time_zone)
                     VALUES (@id, @code, @name, @nameEn, @email, @phone, @mobile, @address,
                             @address2, @city, @country, @license, @tax, @website, @notes,
-                            @currency, @lang, @decimals, @calendar, @grouping, @coa)
+                            @currency, @lang, @decimals, @calendar, @grouping, @coa, @tz)
                     """, ("id", record.CompanyId.ToString()), ("code", record.Code), ("name", record.Name),
                     ("nameEn", record.NameEn), ("email", NullIfEmpty(record.Email)), ("phone", NullIfEmpty(record.Phone)),
                     ("mobile", NullIfEmpty(record.Mobile)), ("address", NullIfEmpty(record.AddressLine1)),
@@ -3094,7 +3128,8 @@ public sealed class CoCreateSvc : ICoCreateSvc
                     ("decimals", record.DecimalPlaces),
                     ("calendar", string.IsNullOrWhiteSpace(record.CalendarType) ? "Gregorian" : record.CalendarType.Trim()),
                     ("grouping", string.IsNullOrWhiteSpace(record.NumberGrouping) ? "3-3-3" : record.NumberGrouping.Trim()),
-                    ("coa", string.IsNullOrWhiteSpace(record.CoaTemplateCode) ? "SIMPLE" : record.CoaTemplateCode.Trim()));
+                    ("coa", string.IsNullOrWhiteSpace(record.CoaTemplateCode) ? "SIMPLE" : record.CoaTemplateCode.Trim()),
+                    ("tz", CoZone.Resolve(record)));
 
                 if (record.TaxEnabled)
                 {

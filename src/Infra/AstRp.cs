@@ -4,6 +4,7 @@ using Microsoft.Data.Sqlite;
 using Npgsql;
 using ShouTech.Domain.Entities;
 using ShouTech.Domain.Interfaces;
+using ShouTech.Domain;
 
 namespace ShouTech.Infrastructure;
 
@@ -1042,7 +1043,7 @@ public sealed class AssetRepository : IAssetRepository
         Code = ReadString(reader, 1) ?? string.Empty,
         Name = ReadString(reader, 2) ?? string.Empty,
         Class = ReadString(reader, 3),
-        PurchaseDate = ReadDate(reader, 4) ?? DateOnly.FromDateTime(DateTime.Today),
+        PurchaseDate = ReadDate(reader, 4) ?? DateOnly.FromDateTime(AppClock.Today),
         Cost = ReadDecimal(reader, 5),
         SalvageValue = ReadDecimal(reader, 6),
         UsefulLifeYears = Convert.ToInt32(reader.GetValue(7), CultureInfo.InvariantCulture),

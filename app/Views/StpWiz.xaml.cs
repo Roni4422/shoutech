@@ -247,7 +247,7 @@ namespace ShouTech.App.Views
                 txtDefaultWarehouse.Text = W("Fields.DefaultWarehouseName", "Main Warehouse");
             }
 
-            var currentYear = DateTime.Today.Year;
+            var currentYear = AppClock.Today.Year;
 
             dpFiscalStart.SelectedDate =
                 new DateTime(currentYear, 1, 1);
@@ -1760,7 +1760,7 @@ namespace ShouTech.App.Views
                 {
                     CompanyCode = companyCode.Trim(),
                     Provider = provider,
-                    SavedAtUtc = DateTime.UtcNow
+                    SavedAtUtc = AppClock.UtcNow
                 });
                 if (prefs.CompanyDatabases.Count > 100)
                     prefs.CompanyDatabases = prefs.CompanyDatabases
@@ -1865,14 +1865,14 @@ namespace ShouTech.App.Views
                 FiscalYearStart =
                     dpFiscalStart.SelectedDate ??
                     new DateTime(
-                        DateTime.Today.Year,
+                        AppClock.Today.Year,
                         1,
                         1),
 
                 FiscalYearEnd =
                     dpFiscalEnd.SelectedDate ??
                     new DateTime(
-                        DateTime.Today.Year,
+                        AppClock.Today.Year,
                         12,
                         31),
 

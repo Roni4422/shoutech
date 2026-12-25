@@ -644,7 +644,7 @@ public static class InfoSvc
 
         // Movement summary: this month and all-time buy/sell
         // totals plus the last movement date, from posted lines.
-        var monthStart = new DateTime(DateTime.Today.Year, DateTime.Today.Month, 1)
+        var monthStart = new DateTime(AppClock.Today.Year, AppClock.Today.Month, 1)
             .ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
         void MovementTotals(string lineTable, string docTable, string kinds,
             string monthQtyKey, string monthAmountKey, string totalQtyKey, string totalAmountKey)
@@ -749,7 +749,7 @@ public static class InfoSvc
         if (Dec(childCount[0][0]) > 0m)
             props.Add(new InfoProperty("ChildAccountsCount", InfoFormat.Count, Dec(childCount[0][0])));
 
-        var monthStart = new DateTime(DateTime.Today.Year, DateTime.Today.Month, 1)
+        var monthStart = new DateTime(AppClock.Today.Year, AppClock.Today.Month, 1)
             .ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
         var month = Query(connection,
             """
@@ -855,7 +855,7 @@ public static class InfoSvc
 
         // Movement totals + this month + recent movements, from
         // the party ledger itself (base amounts).
-        var monthStart = new DateTime(DateTime.Today.Year, DateTime.Today.Month, 1)
+        var monthStart = new DateTime(AppClock.Today.Year, AppClock.Today.Month, 1)
             .ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
         var totals = Query(connection,
             """
@@ -1011,7 +1011,7 @@ public static class InfoSvc
         if (!string.IsNullOrWhiteSpace(Str(row[3]))) props.Add(Text("Phone", Str(row[3])));
         props.Add(new InfoProperty("CommissionPct", InfoFormat.Percent, Dec(row[4])));
 
-        var today = DateTime.Today;
+        var today = AppClock.Today;
         var monthStart = new DateTime(today.Year, today.Month, 1);
         var nextMonth = monthStart.AddMonths(1);
         string Fmt(DateTime d) => d.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);

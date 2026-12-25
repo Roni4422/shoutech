@@ -6,6 +6,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using ShouTech.App.Reporting;
 using ShouTech.App.Services;
+using ShouTech.Domain;
 
 namespace ShouTech.App.Views.Reports;
 
@@ -68,8 +69,8 @@ public sealed class CrmFunnelWin : RptBase
                 },
                 DefaultValue = "Pipeline"
             },
-            new() { Key = "From", LabelTextKey = "Reports.Filter.DateFrom", Kind = RptFltKind.DateFrom, DefaultValue = new DateTime(DateTime.Today.Year, 1, 1) },
-            new() { Key = "To", LabelTextKey = "Reports.Filter.DateTo", Kind = RptFltKind.DateTo, DefaultValue = DateTime.Today },
+            new() { Key = "From", LabelTextKey = "Reports.Filter.DateFrom", Kind = RptFltKind.DateFrom, DefaultValue = new DateTime(AppClock.Today.Year, 1, 1) },
+            new() { Key = "To", LabelTextKey = "Reports.Filter.DateTo", Kind = RptFltKind.DateTo, DefaultValue = AppClock.Today },
             new() { Key = "StaleDays", LabelTextKey = "Reports.Filter.StaleDays", Kind = RptFltKind.Text, DefaultValue = "30" },
         }
     };
@@ -89,7 +90,7 @@ public sealed class CrmFunnelWin : RptBase
 
     private async Task<RptData> LoadForecastAsync(RptFltValues filters, CancellationToken ct)
     {
-        var raw = await RptQuery.CrmForecastByMonthAsync(filters.GetDateOr("From", new DateTime(DateTime.Today.Year, 1, 1)), filters.GetDateOr("To", DateTime.Today), ct);
+        var raw = await RptQuery.CrmForecastByMonthAsync(filters.GetDateOr("From", new DateTime(AppClock.Today.Year, 1, 1)), filters.GetDateOr("To", AppClock.Today), ct);
         var rows = raw.Select(r => (IReadOnlyDictionary<string, object?>)new Dictionary<string, object?>
         {
             ["Section"] = T("Reports.SectionForecast"),
@@ -115,7 +116,7 @@ public sealed class CrmFunnelWin : RptBase
 
     private async Task<RptData> LoadPipelineAsync(RptFltValues filters, CancellationToken ct)
     {
-        var raw = await RptQuery.CrmPipelineByStageAsync(filters.GetDateOr("From", new DateTime(DateTime.Today.Year, 1, 1)), filters.GetDateOr("To", DateTime.Today), ct);
+        var raw = await RptQuery.CrmPipelineByStageAsync(filters.GetDateOr("From", new DateTime(AppClock.Today.Year, 1, 1)), filters.GetDateOr("To", AppClock.Today), ct);
         var rows = raw.Select(r => (IReadOnlyDictionary<string, object?>)new Dictionary<string, object?>
         {
             ["Section"] = T("Reports.SectionPipeline"),
@@ -140,8 +141,8 @@ public sealed class CrmFunnelWin : RptBase
 
     private async Task<RptData> LoadWinRateAsync(RptFltValues filters, CancellationToken ct)
     {
-        var from = filters.GetDateOr("From", new DateTime(DateTime.Today.Year, 1, 1)).Date;
-        var to = filters.GetDateOr("To", DateTime.Today).Date;
+        var from = filters.GetDateOr("From", new DateTime(AppClock.Today.Year, 1, 1)).Date;
+        var to = filters.GetDateOr("To", AppClock.Today).Date;
         var raw = await RptQuery.CrmWinRateByRepAsync(from, to, ct);
         var rows = new List<IReadOnlyDictionary<string, object?>>();
         foreach (var r in raw)
@@ -183,9 +184,9 @@ public sealed class CrmFunnelWin : RptBase
     private async Task<RptData> LoadStaleAsync(RptFltValues filters, CancellationToken ct)
     {
         var staleDays = Math.Max(0, RptWinUtil.ParseInt(filters.GetString("StaleDays"), 30));
-        var from = filters.GetDateOr("From", new DateTime(DateTime.Today.Year, 1, 1)).Date;
-        var to = filters.GetDateOr("To", DateTime.Today).Date;
-        var today = DateTime.Today;
+        var from = filters.GetDateOr("From", new DateTime(AppClock.Today.Year, 1, 1)).Date;
+        var to = filters.GetDateOr("To", AppClock.Today).Date;
+        var today = AppClock.Today;
         var raw = await RptQuery.CrmOpenOpportunitiesAsync(ct);
         var rows = new List<IReadOnlyDictionary<string, object?>>();
         foreach (var r in raw)
@@ -233,9 +234,9 @@ public sealed class CrmFunnelWin : RptBase
 
     private async Task<RptData> LoadLostQuotesAsync(RptFltValues filters, CancellationToken ct)
     {
-        var from = filters.GetDateOr("From", new DateTime(DateTime.Today.Year, 1, 1)).Date;
-        var to = filters.GetDateOr("To", DateTime.Today).Date;
-        var raw = await RptQuery.CrmLostExpiredQuotationsAsync(from, to, DateTime.Today, ct);
+        var from = filters.GetDateOr("From", new DateTime(AppClock.Today.Year, 1, 1)).Date;
+        var to = filters.GetDateOr("To", AppClock.Today).Date;
+        var raw = await RptQuery.CrmLostExpiredQuotationsAsync(from, to, AppClock.Today, ct);
         var rows = raw.Select(r => (IReadOnlyDictionary<string, object?>)new Dictionary<string, object?>
         {
             ["Section"] = string.Equals(

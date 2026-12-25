@@ -420,8 +420,8 @@ public sealed class LabelDesignSurface : UserControl
         "UNIT" => "Piece",
         "CLASS" => "General",
         "BRAND" => "Brand",
-        "EXPIRY_DATE" => DateTime.Today.AddYears(1).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
-        "PRODUCTION_DATE" => DateTime.Today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+        "EXPIRY_DATE" => AppClock.Today.AddYears(1).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+        "PRODUCTION_DATE" => AppClock.Today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
         "ITEMS_GROUP" => "Promotion group",
         "COMPANY_NAME" => "Company",
         "COMPANY_ADDRESS" => "Company address",
@@ -429,7 +429,7 @@ public sealed class LabelDesignSurface : UserControl
         "CURRENCY" => "KWD",
         "TAX_RATE" => "0%",
         "BRANCH" => "Main branch",
-        "PRINT_DATE" => DateTime.Now.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+        "PRINT_DATE" => AppClock.LocalNow.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
         _ => key
         };
     }

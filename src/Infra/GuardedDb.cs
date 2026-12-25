@@ -126,7 +126,26 @@ public sealed class GuardedPgConnection : DbConnection
         => _inner = new Npgsql.NpgsqlConnection();
 
     public GuardedPgConnection(string? connectionString)
-        => _inner = new Npgsql.NpgsqlConnection(connectionString);
+        => _inner = new Npgsql.NpgsqlConnection(WithUtcSession(connectionString));
+
+    /// <summary>Every PostgreSQL session runs in UTC (Man
+    /// 2026-12-25: date/time/UTC are the same everywhere).
+    /// timestamptz stores an instant, but text conversion and
+    /// now()::text defaults follow the session zone; pinning it
+    /// to UTC makes PostgreSQL produce the same stored/displayed
+    /// text as SQLite CURRENT_TIMESTAMP for the same instant,
+    /// whatever the server or device zone is. Business dates stay
+    /// calendar dates in the company zone (AppClock).</summary>
+    public static string? WithUtcSession(string? connectionString)
+    {
+        if (string.IsNullOrWhiteSpace(connectionString))
+            return connectionString;
+        var builder = new Npgsql.NpgsqlConnectionStringBuilder(connectionString);
+        var options = builder.Options ?? string.Empty;
+        if (!options.Contains("timezone", StringComparison.OrdinalIgnoreCase))
+            builder.Options = (options + " -c timezone=UTC").Trim();
+        return builder.ToString();
+    }
 
     internal Npgsql.NpgsqlConnection Inner => _inner;
 
@@ -134,7 +153,7 @@ public sealed class GuardedPgConnection : DbConnection
     public override string ConnectionString
     {
         get => _inner.ConnectionString;
-        set => _inner.ConnectionString = value ?? string.Empty;
+        set => _inner.ConnectionString = WithUtcSession(value) ?? string.Empty;
     }
 
     public override string Database => _inner.Database;

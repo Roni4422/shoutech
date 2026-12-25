@@ -5,6 +5,7 @@
 
 using System.Text.Json;
 using ShouTech.Svc;
+using ShouTech.Domain;
 
 var builder = Host.CreateApplicationBuilder(args);
 
@@ -35,8 +36,8 @@ public sealed class ServiceHealth
     private long _syncBatches;
     private long _licenseViolations;
 
-    public DateTimeOffset StartedAtUtc { get; } = DateTimeOffset.UtcNow;
-    public DateTimeOffset LastHeartbeatUtc { get; private set; } = DateTimeOffset.UtcNow;
+    public DateTimeOffset StartedAtUtc { get; } = AppClock.UtcNowOffset;
+    public DateTimeOffset LastHeartbeatUtc { get; private set; } = AppClock.UtcNowOffset;
 
     public long MessagesSent => Interlocked.Read(ref _messagesSent);
     public long MessagesFailed => Interlocked.Read(ref _messagesFailed);
@@ -52,7 +53,7 @@ public sealed class ServiceHealth
     {
         try
         {
-            LastHeartbeatUtc = DateTimeOffset.UtcNow;
+            LastHeartbeatUtc = AppClock.UtcNowOffset;
             var dir = Path.Combine(
                 Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData),
                 "ShouTech", "svc");

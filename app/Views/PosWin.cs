@@ -134,7 +134,9 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
     private bool _protectionEnabled = true;
     private int _protectionAutoLockMinutes;
     private bool _protectionRaised;
-    private DateTime _lastActivity = DateTime.Now;
+    // Monotonic idle tracking: changing the device clock
+    // can neither trigger nor defeat the protection screen.
+    private long _lastActivityMs = AppClock.MonotonicMs;
     private Button? _protectionButton;
     private Grid? _customerRow;
     private DockPanel? _discountRow;
@@ -180,13 +182,13 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
             _draftReady = true;
             _scan.Focus();
         };
-        PreviewKeyDown += (_, _) => _lastActivity = DateTime.Now;
-        PreviewMouseDown += (_, _) => _lastActivity = DateTime.Now;
+        PreviewKeyDown += (_, _) => _lastActivityMs = AppClock.MonotonicMs;
+        PreviewMouseDown += (_, _) => _lastActivityMs = AppClock.MonotonicMs;
         _clockTimer.Tick += (_, _) =>
         {
-            _statusClock.Text = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.CurrentCulture);
+            _statusClock.Text = AppClock.LocalNow.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.CurrentCulture);
             if (_protectionEnabled && _protectionAutoLockMinutes > 0 && !_protectionRaised
-                && DateTime.Now - _lastActivity >= TimeSpan.FromMinutes(_protectionAutoLockMinutes))
+                && AppClock.MonotonicMs - _lastActivityMs >= _protectionAutoLockMinutes * 60_000L)
                 ProtectionScreenCmd();
         };
         _clockTimer.Start();
@@ -953,7 +955,7 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
             try
             {
                 var (code, _, _) = TaxSvc.ParseScan(query);
-                var item = TaxSvc.ResolveItem(code, TaxSvc.GetDefaultProgramCode(), DateTime.Today);
+                var item = TaxSvc.ResolveItem(code, TaxSvc.GetDefaultProgramCode(), AppClock.Today);
                 if (item is null)
                 {
                     result.Text = Local("PriceCheckNotFound", "Item not found.");
@@ -1090,7 +1092,7 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
         if (!_protectionEnabled || _protectionRaised) return;
         _protectionRaised = true;
         try { ProtectionScreenCore(); }
-        finally { _protectionRaised = false; _lastActivity = DateTime.Now; }
+        finally { _protectionRaised = false; _lastActivityMs = AppClock.MonotonicMs; }
     }
 
     private void ProtectionScreenCore()
@@ -1313,7 +1315,7 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
             if (picked.Count == 0) return;
             var item = picked[0];
             var resolved = TaxSvc.ResolveItem(item.Code,
-                TaxSvc.GetDefaultProgramCode(), DateTime.Today);
+                TaxSvc.GetDefaultProgramCode(), AppClock.Today);
             if (resolved is null)
             {
                 SetStatus(Local("PriceCheckNotFound", "Item not found."), true);
@@ -1330,7 +1332,7 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
             line.ManualDiscountPct = 0m;
             line.AutoPromotionDiscountPct = 0m;
             var tax = TaxSvc.ResolveRateForItem(resolved.Value.TaxRate,
-                TaxSvc.GetDefaultProgramCode(), DateTime.Today);
+                TaxSvc.GetDefaultProgramCode(), AppClock.Today);
             line.TaxRate = tax.Rate; line.TaxCode = tax.Code;
             line.TaxCalculationMode = tax.CalculationMode;
             line.AvailableQty = null;
@@ -1659,13 +1661,13 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
         var (code, scanQty, embeddedTotal) = TaxSvc.ParseScan(rawCode);
         var qtyDelta = scanQty ?? 1m;
         var taxProgram = TaxSvc.GetDefaultProgramCode();
-        var match = TaxSvc.MatchItem(code, taxProgram, DateTime.Today);
+        var match = TaxSvc.MatchItem(code, taxProgram, AppClock.Today);
         (long? Id, string Name, decimal Price, string Unit, decimal TaxRate)? item;
         try
         {
             item = match is { Kind: TaxSvc.ItemMatchKind.Exact or TaxSvc.ItemMatchKind.UniquePartial }
                 ? (match.Id, match.Name, match.Price, match.Unit, match.TaxRate)
-                : TaxSvc.ResolveItem(code, taxProgram, DateTime.Today);
+                : TaxSvc.ResolveItem(code, taxProgram, AppClock.Today);
         }
         catch (Exception ex)
         {
@@ -1716,7 +1718,7 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
             var resolution = TaxSvc.ResolveSalesPrice(_partyCode, item.Value.Id, code, qtyDelta, item.Value.Unit);
             var tax = match is { Kind: TaxSvc.ItemMatchKind.Exact or TaxSvc.ItemMatchKind.UniquePartial }
                 ? (Rate: match.TaxRate, Code: match.TaxCode, CalculationMode: match.TaxCalculationMode)
-                : TaxSvc.ResolveRateForItem(item.Value.TaxRate, taxProgram, DateTime.Today);
+                : TaxSvc.ResolveRateForItem(item.Value.TaxRate, taxProgram, AppClock.Today);
             existing = new PosLine { ItemId = item.Value.Id, Code = match is { Kind: TaxSvc.ItemMatchKind.Exact or TaxSvc.ItemMatchKind.UniquePartial } ? match.Code : code, Name = item.Value.Name, Unit = item.Value.Unit, Price = embeddedTotal ?? (resolution is not null && resolution.Price > 0 ? resolution.Price : item.Value.Price), DiscountPct = resolution?.DiscountPct ?? 0m, AutoPromotionDiscountPct = resolution?.DiscountPct ?? 0m, TaxRate = tax.Rate, TaxCode = tax.Code, TaxCalculationMode = tax.CalculationMode, Qty = qtyDelta };
             _cart.Add(existing);
             ApplyResolvedPricing(existing);
@@ -2032,7 +2034,7 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
             _protectionAutoLockMinutes = terminalDef?.ProtectionAutoLockMinutes ?? 0;
             if (_protectionButton is not null)
                 _protectionButton.Visibility = _protectionEnabled ? Visibility.Visible : Visibility.Collapsed;
-            _lastActivity = DateTime.Now;
+            _lastActivityMs = AppClock.MonotonicMs;
         }
         catch (Exception ex)
         {
@@ -2373,7 +2375,7 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
         {
             // W7a: same resolver consultation as the scan path.
             var resolution = TaxSvc.ResolveSalesPrice(_partyCode, product.ItemId, product.Code, 1, product.Unit);
-            var tax = TaxSvc.ResolveRateForItem(product.TaxRate, TaxSvc.GetDefaultProgramCode(), DateTime.Today);
+            var tax = TaxSvc.ResolveRateForItem(product.TaxRate, TaxSvc.GetDefaultProgramCode(), AppClock.Today);
             existing = new PosLine { ItemId = product.ItemId, Code = product.Code, Name = product.Name, Unit = product.Unit, Price = resolution is not null && resolution.Price > 0 ? resolution.Price : product.Price, DiscountPct = resolution?.DiscountPct ?? 0m, AutoPromotionDiscountPct = resolution?.DiscountPct ?? 0m, TaxRate = tax.Rate, TaxCode = tax.Code, TaxCalculationMode = tax.CalculationMode, Qty = 1, AvailableQty = product.SellableQty };
             _cart.Add(existing);
             ApplyResolvedPricing(existing);
@@ -2455,7 +2457,7 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
                     _cartKey = PosPosting.NewIdempotencyKey();
                     foreach (var line in recalled.Lines)
                     {
-                        var tax = TaxSvc.ResolveRateForItem(line.TaxRate, TaxSvc.GetDefaultProgramCode(), DateTime.Today);
+                        var tax = TaxSvc.ResolveRateForItem(line.TaxRate, TaxSvc.GetDefaultProgramCode(), AppClock.Today);
                         _cart.Add(new PosLine { ItemId = line.ItemId, Code = line.ItemCode ?? string.Empty, Name = line.Description, Unit = line.Unit ?? string.Empty, Qty = line.Qty, Price = line.UnitPrice, DiscountPct = line.DiscountPct, ManualDiscountPct = line.DiscountPct, TaxRate = tax.Rate, TaxCode = tax.Code, TaxCalculationMode = tax.CalculationMode });
                     }
                     ResetBillDiscount();
@@ -2646,7 +2648,7 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
                     LogServ.ResolveLogDirectory(),
                     LogServ.OperationalLogFileName);
             Directory.CreateDirectory(Path.GetDirectoryName(logFile)!);
-            File.AppendAllText(logFile, $"[{DateTime.Now:yyyy-MM-dd HH:mm:ss.fff}] [POS] {message}{Environment.NewLine}");
+            File.AppendAllText(logFile, $"[{AppClock.LocalNow:yyyy-MM-dd HH:mm:ss.fff}] [POS] {message}{Environment.NewLine}");
         }
         catch (Exception exL466)
         {
@@ -2722,7 +2724,7 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
         _statusUser.Text = $"{Local("StatusUser", "User")}: {CurrentUserDisplay}";
         _statusCompany.Text = $"{Local("StatusCompany", "Company")}: {CurrentCompanyDisplay} ({AppState.CurrentCompanyCode ?? "-"})";
         _statusDatabase.Text = $"{Local("StatusDatabase", "Database")}: {GetDatabaseDisplayName()}";
-        _statusClock.Text = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.CurrentCulture);
+        _statusClock.Text = AppClock.LocalNow.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.CurrentCulture);
     }
 
     private static string GetDatabaseDisplayName()
@@ -2908,7 +2910,7 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
         {
             Kind = saleKind,
             DocNo = docNo,
-            DocDate = DateTime.Today,
+            DocDate = AppClock.Today,
             PartyId = _partyId,
             PartyCode = _partyCode,
             PartyName = _partyName,
@@ -2918,17 +2920,17 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
                 ?? PosTermRepo.FindByCode(_terminal)?.CurrencyCode
                 ?? UsrPref.Load().CurrencyCode,
             TaxProgramCode = taxProgram,
-            TaxCode = TaxSvc.GetDefaultCode(taxProgram, DateTime.Today),
-            DefaultTaxRate = TaxSvc.GetDefaultRate(taxProgram, DateTime.Today),
+            TaxCode = TaxSvc.GetDefaultCode(taxProgram, AppClock.Today),
+            DefaultTaxRate = TaxSvc.GetDefaultRate(taxProgram, AppClock.Today),
             LinesDiscountAmount = BillDiscountValue(),
             PosIdempotencyKey = _cartKey,
-            Notes = $"POS sale {DateTime.Now:yyyy-MM-dd HH:mm:ss}; user: {CurrentUserDisplay}; company: {CurrentCompanyDisplay} ({AppState.CurrentCompanyCode ?? ""}); session: {sessionNo ?? _session?.SessionNo ?? "session-less"}; terminal: {_terminal}.",
+            Notes = $"POS sale {AppClock.LocalNow:yyyy-MM-dd HH:mm:ss}; user: {CurrentUserDisplay}; company: {CurrentCompanyDisplay} ({AppState.CurrentCompanyCode ?? ""}); session: {sessionNo ?? _session?.SessionNo ?? "session-less"}; terminal: {_terminal}.",
             Lines = _cart.Select((x, i) => new InvLine
             {
                 LineNo = i + 1, ItemId = x.ItemId, ItemCode = x.Code, Description = x.Name,
                 Unit = x.Unit, Qty = x.Qty, UnitPrice = x.Price, DiscountPct = x.DiscountPct,
                 TaxRate = x.TaxRate,
-                TaxCode = !string.IsNullOrWhiteSpace(x.TaxCode) ? x.TaxCode : TaxSvc.GetCodeForRate(x.TaxRate, taxProgram, DateTime.Today),
+                TaxCode = !string.IsNullOrWhiteSpace(x.TaxCode) ? x.TaxCode : TaxSvc.GetCodeForRate(x.TaxRate, taxProgram, AppClock.Today),
                 TaxCalculationMode = x.TaxCalculationMode,
                 WarehouseId = warehouseId ?? _activeWarehouseId ?? 0
             }).ToList()

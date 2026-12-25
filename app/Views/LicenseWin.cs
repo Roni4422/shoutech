@@ -183,7 +183,7 @@ public sealed class LicenseWin : BaseWin
             if (snapshot.Source == EntitlementSource.Trial)
             {
                 var days = snapshot.ExpiresAt is { } end
-                    ? Math.Max(0, (int)Math.Ceiling((end - DateTime.UtcNow).TotalDays))
+                    ? Math.Max(0, (int)Math.Ceiling((end - AppClock.UtcNow).TotalDays))
                     : 0;
                 _info.Items.Add(T("License.TrialDaysLeft").Replace("{0}", days.ToString(CultureInfo.CurrentCulture), StringComparison.Ordinal));
                 _info.Items.Add($"{T("License.TrialStarted")}: {(snapshot.ExpiresAt?.AddDays(-TrialStore.TrialDays).ToString("yyyy-MM-dd", CultureInfo.CurrentCulture) ?? "-")}");
@@ -359,7 +359,7 @@ public sealed class LicenseWin : BaseWin
             var companyCode = AppState.CurrentCompanyCode;
             if (string.IsNullOrWhiteSpace(companyCode))
                 return;
-            var today = DateTime.Now.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+            var today = AppClock.LocalNow.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
             await CheckInSvc.Shared.Uploads.UploadTodaysBackupAsync(companyCode, today);
         }
         catch (Exception ex)

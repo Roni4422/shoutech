@@ -447,7 +447,7 @@ public static class XptServ
                 report = model.ReportKey,
                 company = model.CompanyName,
                 generatedBy = model.GeneratedBy,
-                generatedAt = DateTime.UtcNow,
+                generatedAt = AppClock.UtcNow,
                 filters = model.FilterSummary,
                 columns = model.Columns.Select(c => new
                 {
@@ -702,7 +702,7 @@ public static class XptServ
             ReportTitle = model.Title,
             FilterSummary = model.FilterSummary,
             GeneratedBy = model.GeneratedBy,
-            GeneratedAt = DateTime.Now,
+            GeneratedAt = AppClock.LocalNow,
             Columns = model.Columns,
             Rows = rows,
             PageIndex = pageIndex,
@@ -740,7 +740,7 @@ public static class XptServ
             DefaultExt = ext,
             AddExtension = true,
             OverwritePrompt = true,
-            FileName = $"{Sanitize(string.IsNullOrWhiteSpace(model.FileName) ? model.Title : model.FileName)}_{DateTime.Now:yyyyMMdd_HHmm}.{ext}"
+            FileName = $"{Sanitize(string.IsNullOrWhiteSpace(model.FileName) ? model.Title : model.FileName)}_{AppClock.LocalNow:yyyyMMdd_HHmm}.{ext}"
         };
         return dialog.ShowDialog(owner) == true ? dialog.FileName : null;
     }

@@ -828,7 +828,7 @@ namespace ShouTech.App.Views
                 if (pref.ShowHijriDate)
                 {
                     var hijri = new System.Globalization.UmAlQuraCalendar();
-                    var today = DateTime.Today;
+                    var today = AppClock.Today;
                     HijriDateText.Text =
                         $"{hijri.GetDayOfMonth(today)} {hijri.GetMonth(today)} {hijri.GetYear(today)} AH";
                 }
@@ -854,16 +854,16 @@ namespace ShouTech.App.Views
                     : Visibility.Collapsed;
             if (pref.AutoLockMinutes <= 0)
                 return;
-            var lastInput = DateTime.UtcNow;
-            PreviewMouseMove += (_, _) => lastInput = DateTime.UtcNow;
-            PreviewKeyDown += (_, _) => lastInput = DateTime.UtcNow;
+            var lastInputMs = AppClock.MonotonicMs;
+            PreviewMouseMove += (_, _) => lastInputMs = AppClock.MonotonicMs;
+            PreviewKeyDown += (_, _) => lastInputMs = AppClock.MonotonicMs;
             var timer = new System.Windows.Threading.DispatcherTimer
             {
                 Interval = TimeSpan.FromSeconds(30)
             };
             timer.Tick += async (_, _) =>
             {
-                if (DateTime.UtcNow - lastInput < TimeSpan.FromMinutes(pref.AutoLockMinutes))
+                if (AppClock.MonotonicMs - lastInputMs < pref.AutoLockMinutes * 60_000L)
                     return;
                 timer.Stop();
                 try
@@ -874,7 +874,7 @@ namespace ShouTech.App.Views
                 {
                     AppHost.Errors.Report(ErrorCodes.ShellOperationFailed, ex, "MWin.AutoLock");
                 }
-                lastInput = DateTime.UtcNow;
+                lastInputMs = AppClock.MonotonicMs;
                 timer.Start();
             };
             timer.Start();
@@ -1436,7 +1436,7 @@ namespace ShouTech.App.Views
                     if (file.LastWriteUtc > newest)
                         newest = file.LastWriteUtc;
 
-                var days = (int)Math.Floor((DateTime.UtcNow - newest).TotalDays);
+                var days = (int)Math.Floor((AppClock.UtcNow - newest).TotalDays);
                 BackupAlertText.Text = Loc.Get("Options.BackupStale", "Warning: the last backup is more than 7 days old.");
                 BackupAlertStatusItem.Visibility = days > 7 ? Visibility.Visible : Visibility.Collapsed;
             }
@@ -1527,9 +1527,9 @@ namespace ShouTech.App.Views
             // At most one automatic refresh per 30 s (delete/restore
             // paths queue through the running flag above and the
             // count is never stale by more than that window).
-            if (DateTime.UtcNow - _recycleBinBadgeAt < TimeSpan.FromSeconds(30))
+            if (AppClock.UtcNow - _recycleBinBadgeAt < TimeSpan.FromSeconds(30))
                 return;
-            _recycleBinBadgeAt = DateTime.UtcNow;
+            _recycleBinBadgeAt = AppClock.UtcNow;
 
             _recycleBinRefreshRunning = true;
             try

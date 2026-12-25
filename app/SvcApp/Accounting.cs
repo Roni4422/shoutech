@@ -101,7 +101,7 @@ namespace ShouTech.App.Services
                 EntryDate = entryDate,
                 Description = description.Trim(),
                 CreatedBy = userId,
-                CreatedAtUtc = DateTimeOffset.UtcNow
+                CreatedAtUtc = AppClock.UtcNowOffset
             };
 
             lock (_sync)
@@ -182,7 +182,7 @@ namespace ShouTech.App.Services
 
                 journal.Status = JournalStatus.Posted;
                 journal.PostedBy = userId;
-                journal.PostedAtUtc = DateTimeOffset.UtcNow;
+                journal.PostedAtUtc = AppClock.UtcNowOffset;
             }
         }
 

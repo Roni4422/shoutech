@@ -18,8 +18,8 @@ public sealed class TaxReportWin : BaseWin
 {
     protected override bool IsReportWindow => true;
     protected override string? ScheduleTintName => "Vervain";
-    private readonly DatePicker _from = new() { SelectedDate = new DateTime(DateTime.Today.Year, DateTime.Today.Month, 1) };
-    private readonly DatePicker _to = new() { SelectedDate = DateTime.Today };
+    private readonly DatePicker _from = new() { SelectedDate = new DateTime(AppClock.Today.Year, AppClock.Today.Month, 1) };
+    private readonly DatePicker _to = new() { SelectedDate = AppClock.Today };
     private readonly DataGrid _grid = new() { AutoGenerateColumns = true, IsReadOnly = true, CanUserAddRows = false };
     private readonly DataGrid _registerGrid = new() { AutoGenerateColumns = true, IsReadOnly = true, CanUserAddRows = false };
     private readonly DataGrid _withholdingGrid = new() { AutoGenerateColumns = true, IsReadOnly = true, CanUserAddRows = false };

@@ -192,7 +192,7 @@ namespace ShouTech.App.Configuration
                 {
                     DefaultCurrencyCode = "SYP",
                     DefaultLanguage = "en",
-                    TimeZone = "Asia/Damascus"
+                    TimeZone = ""
                 },
                 MultiCompany = new MultiCompanySettings { Enabled = true }
             };
@@ -298,7 +298,9 @@ namespace ShouTech.App.Configuration
         public string FaviconPath { get; set; } = "Assets/favicon.ico";
         public string DefaultCurrencyCode { get; set; } = "SYP";
         public string DefaultLanguage { get; set; } = "en";
-        public string TimeZone { get; set; } = "Asia/Damascus";
+        /// <summary>Explicit company IANA zone; empty derives
+        /// from the company country, never a silent default.</summary>
+        public string TimeZone { get; set; } = "";
         public string DateFormat { get; set; } = "dd/MM/yyyy";
         public string TimeFormat { get; set; } = "HH:mm:ss";
         public NumberFormatSettings NumberFormat { get; set; } = new();

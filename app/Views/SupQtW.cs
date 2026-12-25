@@ -30,8 +30,8 @@ public sealed class SupplierQuotationEntryWin : BaseWin
     private readonly TextBox _currency = new() { Text = UsrPref.Load().CurrencyCode };
     private readonly TextBox _exchangeRate = new() { Text = "1" };
     private readonly TextBox _terms = new();
-    private readonly DatePicker _quotationDate = new() { SelectedDate = DateTime.Today };
-    private readonly DatePicker _validTill = new() { SelectedDate = DateTime.Today.AddDays(14) };
+    private readonly DatePicker _quotationDate = new() { SelectedDate = AppClock.Today };
+    private readonly DatePicker _validTill = new() { SelectedDate = AppClock.Today.AddDays(14) };
     private readonly DatePicker _deliveryDate = new();
     private readonly DataGrid _linesGrid = new();
     private readonly ObservableCollection<QuotationLineVm> _lines = new();

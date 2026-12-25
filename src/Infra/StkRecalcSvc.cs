@@ -83,7 +83,7 @@ public sealed class StockRecalculationService
             var (replayed, delta) = await ReplayAsync(company, warehouseId, itemId, fromDate, fromText, jobId, cancellationToken)
                 .ConfigureAwait(false);
             await WriteJobAsync(jobId, company, warehouseId, itemId, fromText, reason,
-                "Done", userId, DateTime.UtcNow, replayed, delta, cancellationToken).ConfigureAwait(false);
+                "Done", userId, AppClock.UtcNow, replayed, delta, cancellationToken).ConfigureAwait(false);
             return new RecalculationResult(jobId, replayed, delta);
         }
         catch (AppError ex)
@@ -248,7 +248,7 @@ public sealed class StockRecalculationService
         string companyId, CancellationToken cancellationToken = default)
     {
         var company = RequireCompany(companyId);
-        var today = DateOnly.FromDateTime(DateTime.Today);
+        var today = DateOnly.FromDateTime(AppClock.Today);
         var fallback = (new DateOnly(today.Year, 1, 1), today);
         await using var connection = CreateConnection();
         await connection.OpenAsync(cancellationToken).ConfigureAwait(false);

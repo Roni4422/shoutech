@@ -33,7 +33,7 @@ public sealed class SalesDeliveryWin : BaseWin
     protected override string? ScheduleTintName => "Rattan";
     private readonly TextBox _txtOrderNo = new();
     private readonly TextBox _txtDeliveryNo = new() { IsReadOnly = true };
-    private readonly DatePicker _dtDelivery = new() { SelectedDate = DateTime.Today };
+    private readonly DatePicker _dtDelivery = new() { SelectedDate = AppClock.Today };
     private readonly TextBox _txtDeliveryCost = new();
     private readonly Button _btnNew = new();
     private readonly Button _btnLoad = new();
@@ -284,7 +284,7 @@ public sealed class SalesDeliveryWin : BaseWin
         _txtOrderNo.Clear();
         _txtDeliveryNo.Clear();
         _txtDeliveryCost.Clear();
-        _dtDelivery.SelectedDate = DateTime.Today;
+        _dtDelivery.SelectedDate = AppClock.Today;
         _lines.Clear();
         _lblStatus.Text = T("SalesDelivery.SelectOrder");
         UpdateState();
@@ -431,7 +431,7 @@ public sealed class SalesDeliveryWin : BaseWin
 
             var result = await AppHost.Orders.CreateSalesDeliveryAsync(
                 _orderId.Value,
-                DateOnly.FromDateTime(_dtDelivery.SelectedDate ?? DateTime.Today),
+                DateOnly.FromDateTime(_dtDelivery.SelectedDate ?? AppClock.Today),
                 CurrentUserId,
                 AppHost.Permissions.Has,
                 quantities,
@@ -517,7 +517,7 @@ public sealed class SalesDeliveryWin : BaseWin
             UpdateState();
             var result = await AppHost.Orders.CreateSalesInvoiceFromDeliveryAsync(
                 _deliveryId.Value,
-                DateOnly.FromDateTime(DateTime.Today),
+                DateOnly.FromDateTime(AppClock.Today),
                 CurrentUserId,
                 AppHost.Permissions.Has);
             _lblStatus.Text = $"{T("SalesDelivery.InvoiceCreated")}: {result.InvoiceDocNo}";
@@ -576,7 +576,7 @@ public sealed class SalesDeliveryWin : BaseWin
 
             var result = await AppHost.Orders.CreateConsolidatedInvoiceAsync(
                 selectedIds,
-                DateOnly.FromDateTime(DateTime.Today),
+                DateOnly.FromDateTime(AppClock.Today),
                 CurrentUserId,
                 AppHost.Permissions.Has);
             _lblStatus.Text = $"{T("SalesDelivery.ConsolidatedCreated")}: {result.InvoiceDocNo}";

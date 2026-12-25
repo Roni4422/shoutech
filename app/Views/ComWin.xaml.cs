@@ -636,6 +636,7 @@ namespace ShouTech.App.Views
                     AppHost.RebindDatabaseContext();
                     AppHost.RequireCompanyScope();
                     AppState.SetCompany(record.Code, record.Name, record.NameEn);
+                    ClockGuardDb.Observe(record.Code);
                     var app = WpfApp.Current;
                     if (app != null)
                         app.Properties["SelectedCompany"] = BuildCompanyItem(record);
@@ -674,6 +675,7 @@ namespace ShouTech.App.Views
                 AppHost.RebindDatabaseContext();
                     AppHost.RequireCompanyScope();
                 AppState.SetCompany(record.Code, record.Name, record.NameEn);
+                    ClockGuardDb.Observe(record.Code);
                 var app = WpfApp.Current;
                 if (app != null)
                     app.Properties["SelectedCompany"] = BuildCompanyItem(record);
@@ -701,6 +703,7 @@ namespace ShouTech.App.Views
                     AppHost.RequireCompanyScope();
                     AppState.SetCompany(
                         previousRecord.Code, previousRecord.Name, previousRecord.NameEn);
+                    ClockGuardDb.Observe(previousRecord.Code);
                     var app = WpfApp.Current;
                     if (app != null)
                         app.Properties["SelectedCompany"] = BuildCompanyItem(previousRecord);
@@ -749,12 +752,19 @@ namespace ShouTech.App.Views
 
         private static (string Provider, string ConnectionString) ConfigureRuntimeDatabase(StoredCoRec record)
         {
+            // One company clock: business dates/display follow the
+            // company zone from the moment the company binds, on
+            // every window, whatever the device zone is.
+            if (!AppClock.ConfigureBusinessZone(CoZone.Resolve(record)))
+                AppClock.ConfigureBusinessZone(AppCfgSvc.Current?.Company?.TimeZone);
             var settings = AppCfgSvc.Current;
-            settings.ConnectionStrings ??= new Dictionary<string, ConnectionStringSettings>(StringComparer.OrdinalIgnoreCase);
-            if (!settings.ConnectionStrings.TryGetValue("Default", out var defaultConnection) || defaultConnection == null)
+            var connectionStrings = settings.ConnectionStrings
+                ?? new Dictionary<string, ConnectionStringSettings>(StringComparer.OrdinalIgnoreCase);
+            settings.ConnectionStrings = connectionStrings;
+            if (!connectionStrings.TryGetValue("Default", out var defaultConnection) || defaultConnection == null)
             {
                 defaultConnection = new ConnectionStringSettings();
-                settings.ConnectionStrings["Default"] = defaultConnection;
+                connectionStrings["Default"] = defaultConnection;
             }
 
             var provider = string.IsNullOrWhiteSpace(record.DatabaseProvider)
@@ -1245,6 +1255,7 @@ namespace ShouTech.App.Views
 
                 WpfApp.Current.Properties["SelectedCompany"] = SelectedCompany;
                 AppState.SetCompany(record.Code, record.Name, record.NameEn);
+                    ClockGuardDb.Observe(record.Code);
                 WpfApp.Current.ShutdownMode = ShutdownMode.OnMainWindowClose;
 
                 var loginWindow = new LogWin();

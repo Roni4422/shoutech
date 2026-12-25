@@ -52,8 +52,8 @@ public sealed class OrdWin : BaseWin, IWindowMode
     public string ModeKey => _kind.ToString();
 
     private readonly TextBox _txtDocNo = new();
-    private readonly DatePicker _dtDate = new() { SelectedDate = DateTime.Today };
-    private readonly DatePicker _dtDeliveryDate = new() { SelectedDate = DateTime.Today.AddDays(7) };
+    private readonly DatePicker _dtDate = new() { SelectedDate = AppClock.Today };
+    private readonly DatePicker _dtDeliveryDate = new() { SelectedDate = AppClock.Today.AddDays(7) };
     private readonly TextBox _txtPartyCode = new();
     private readonly TextBox _txtPartyName = new();
     private LookupSuggest<Party>? _partyCodeSuggest;
@@ -541,7 +541,7 @@ public sealed class OrdWin : BaseWin, IWindowMode
         if (typed.Length == 0)
             return;
         var match = TaxSvc.MatchItem(
-            typed, _taxProgramCode, _dtDate.SelectedDate ?? DateTime.Today);
+            typed, _taxProgramCode, _dtDate.SelectedDate ?? AppClock.Today);
         if (match is { Kind: TaxSvc.ItemMatchKind.Exact
                 or TaxSvc.ItemMatchKind.UniquePartial })
         {
@@ -613,7 +613,7 @@ public sealed class OrdWin : BaseWin, IWindowMode
 
     private void ResolveItem(OrderLineVm line)
     {
-        var docDate = _dtDate.SelectedDate ?? DateTime.Today;
+        var docDate = _dtDate.SelectedDate ?? AppClock.Today;
         var match = TaxSvc.MatchItem(line.ItemCode.Trim(), _taxProgramCode, docDate);
         (long? Id, string Name, decimal Price, string Unit, decimal TaxRate)? found =
             match is { Kind: TaxSvc.ItemMatchKind.Exact or TaxSvc.ItemMatchKind.UniquePartial }
@@ -775,10 +775,10 @@ public sealed class OrdWin : BaseWin, IWindowMode
             _storedDocNo = LangDirSv.WesternDigits(
                 AppHost.Orders is not null && _companyId != Guid.Empty
                     ? await AppHost.Orders.NextDocNoAsync(Side, _companyId, DocKindCode)
-                    : (IsRfq ? "RFQ-" : _kind == OrdKind.Sales ? "SO-" : "PO-") + DateTime.Now.ToString("yyyyMMdd-HHmm", CultureInfo.InvariantCulture));
+                    : (IsRfq ? "RFQ-" : _kind == OrdKind.Sales ? "SO-" : "PO-") + AppClock.LocalNow.ToString("yyyyMMdd-HHmm", CultureInfo.InvariantCulture));
             _txtDocNo.Text = _storedDocNo;
-            _dtDate.SelectedDate = DateTime.Today;
-            _dtDeliveryDate.SelectedDate = DateTime.Today.AddDays(7);
+            _dtDate.SelectedDate = AppClock.Today;
+            _dtDeliveryDate.SelectedDate = AppClock.Today.AddDays(7);
             _txtPartyCode.Text = string.Empty;
             _txtPartyName.Text = string.Empty;
             _txtNotes.Text = string.Empty;
@@ -1030,7 +1030,7 @@ public sealed class OrdWin : BaseWin, IWindowMode
                 warehouseId,
                 TaxCode: !string.IsNullOrWhiteSpace(l.TaxCode)
                     ? l.TaxCode
-                    : TaxSvc.GetCodeForRate(l.TaxRate, _taxProgramCode, _dtDate.SelectedDate ?? DateTime.Today)))
+                    : TaxSvc.GetCodeForRate(l.TaxRate, _taxProgramCode, _dtDate.SelectedDate ?? AppClock.Today)))
             .ToList();
         if (lines.Count == 0)
             throw new InvalidOperationException(T("OrderDoc.LinesRequired"));
@@ -1050,7 +1050,7 @@ public sealed class OrdWin : BaseWin, IWindowMode
             _companyId,
             DocKindCode,
             _storedDocNo,
-            DateOnly.FromDateTime(_dtDate.SelectedDate ?? DateTime.Today),
+            DateOnly.FromDateTime(_dtDate.SelectedDate ?? AppClock.Today),
             _partyId,
             string.IsNullOrWhiteSpace(_txtPartyName.Text) ? null : _txtPartyName.Text.Trim(),
             warehouseId,
@@ -1192,14 +1192,14 @@ public sealed class OrdWin : BaseWin, IWindowMode
                 if (captured is null) return;
                 var (supplierInvoiceLines, supplierBillNo, billDate) = captured.Value;
                 var result = await AppHost.Orders.CreatePurchaseInvoiceAsync(
-                    _companyId, _docId.Value, DateOnly.FromDateTime(DateTime.Today),
+                    _companyId, _docId.Value, DateOnly.FromDateTime(AppClock.Today),
                     supplierInvoiceLines, CurrentUserId, supplierBillNo, billDate);
                 invoiceDocNo = result.InvoiceDocNo;
             }
             else
             {
                 var result = await AppHost.Orders.ConvertToInvoiceAsync(
-                    Side, _docId.Value, DateOnly.FromDateTime(DateTime.Today), CurrentUserId,
+                    Side, _docId.Value, DateOnly.FromDateTime(AppClock.Today), CurrentUserId,
                     AppHost.Permissions.Has);
                 invoiceDocNo = result.InvoiceDocNo;
             }
@@ -1466,7 +1466,7 @@ public sealed class OrdWin : BaseWin, IWindowMode
             // Q3: the receipt date is user-settable (default today) and
             // the supplier delivery-note number is captured here and
             // persisted on the receipt header.
-            var receiptDatePicker = new DatePicker { SelectedDate = DateTime.Today, MinWidth = 130, Margin = new Thickness(0, 0, 12, 0) };
+            var receiptDatePicker = new DatePicker { SelectedDate = AppClock.Today, MinWidth = 130, Margin = new Thickness(0, 0, 12, 0) };
             var deliveryNoteBox = new TextBox { MinWidth = 170 };
             var receiptHeader = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 0, 0, 8) };
             receiptHeader.Children.Add(new TextBlock { Text = T("OrderDoc.ReceiptDate"), VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 6, 0) });
@@ -1513,7 +1513,7 @@ public sealed class OrdWin : BaseWin, IWindowMode
 
             // Q3: the receipt posts on the date the user picked in the
             // dialog (default today), not a forced today.
-            var captureDate = DateOnly.FromDateTime(receiptDatePicker.SelectedDate ?? DateTime.Today);
+            var captureDate = DateOnly.FromDateTime(receiptDatePicker.SelectedDate ?? AppClock.Today);
             var deliveryNoteNo = string.IsNullOrWhiteSpace(deliveryNoteBox.Text) ? null : deliveryNoteBox.Text.Trim();
             var captureDoc = new InvDoc
             {
@@ -1719,7 +1719,7 @@ public sealed class OrdWin : BaseWin, IWindowMode
         // here and persisted on the chain invoice (uniqueness enforced
         // with PUR-1011 in the repository).
         var billNoBox = new TextBox { MinWidth = 160, Margin = new Thickness(0, 0, 12, 0) };
-        var billDatePicker = new DatePicker { SelectedDate = DateTime.Today, MinWidth = 130 };
+        var billDatePicker = new DatePicker { SelectedDate = AppClock.Today, MinWidth = 130 };
         var billHeader = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 0, 0, 8) };
         billHeader.Children.Add(new TextBlock { Text = T("OrderDoc.BillNo"), VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 6, 0) });
         billHeader.Children.Add(billNoBox);
@@ -1754,7 +1754,7 @@ public sealed class OrdWin : BaseWin, IWindowMode
             .Select(line => new CommercialLineDraft(
                 line.ItemId, line.ItemCode, line.Description, line.Unit,
                 line.Quantity, line.UnitPrice, line.DiscountPct, line.TaxRate, warehouseId, line.LineNo,
-                TaxCode: TaxSvc.GetCodeForRate(line.TaxRate, _taxProgramCode, DateTime.Today) is { Length: > 0 } resolved
+                TaxCode: TaxSvc.GetCodeForRate(line.TaxRate, _taxProgramCode, AppClock.Today) is { Length: > 0 } resolved
                     ? resolved
                     : line.TaxCode))
             .ToList();
@@ -1869,7 +1869,7 @@ public sealed class OrdWin : BaseWin, IWindowMode
         try
         {
             var (newId, newNo) = await AppHost.Orders.AmendPurchaseOrderAsync(
-                _companyId, _docId.Value, DateOnly.FromDateTime(DateTime.Today), CurrentUserId);
+                _companyId, _docId.Value, DateOnly.FromDateTime(AppClock.Today), CurrentUserId);
             _lblStatus.Text = $"{T("OrderDoc.AmendedCreated")}: {newNo}";
             await LoadOrderAsync(newId);
         }

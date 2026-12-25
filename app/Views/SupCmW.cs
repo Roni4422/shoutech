@@ -233,7 +233,7 @@ public sealed class SupplierQuotationCompareWin : BaseWin
             IReadOnlyCollection<int>? awardedLineNos =
                 chosen.Length > 0 && chosen.Length < selected.Lines.Count ? chosen : null;
             var result = await AppHost.Orders.CreatePurchaseOrderFromSupplierQuotationAsync(
-                selected.DocId, DateOnly.FromDateTime(DateTime.Today), CurrentUserId, awardedLineNos);
+                selected.DocId, DateOnly.FromDateTime(AppClock.Today), CurrentUserId, awardedLineNos);
             MessageBox.Show(this,
                 Tf("Purchasing.SupplierQuotationComparison.AwardCreated", result.PurchaseOrderNo),
                 Title, MessageBoxButton.OK, MessageBoxImage.Information);

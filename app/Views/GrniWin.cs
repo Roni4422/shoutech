@@ -79,7 +79,7 @@ public sealed class GrniWin : RptBase
                 DefaultValue = "Detail"
             },
             new() { Key = "From", LabelTextKey = "Reports.Filter.DateFrom", Kind = RptFltKind.DateFrom },
-            new() { Key = "AsOf", LabelTextKey = "Reports.Filter.PeriodEndAsOf", Kind = RptFltKind.DateTo, DefaultValue = DateTime.Today },
+            new() { Key = "AsOf", LabelTextKey = "Reports.Filter.PeriodEndAsOf", Kind = RptFltKind.DateTo, DefaultValue = AppClock.Today },
             new() { Key = "AgeThresholdDays", LabelTextKey = "Reports.Filter.AgeThresholdDays", Kind = RptFltKind.Text, DefaultValue = "90" },
             new() { Key = "Search", LabelTextKey = "Reports.Filter.Search", Kind = RptFltKind.Text },
         }
@@ -87,7 +87,7 @@ public sealed class GrniWin : RptBase
 
     protected override async Task<RptData> LoadDataAsync(RptFltValues filters, CancellationToken ct)
     {
-        var asOf = filters.GetDateOr("AsOf", DateTime.Today).Date;
+        var asOf = filters.GetDateOr("AsOf", AppClock.Today).Date;
         // Defect fix (Y2): no silent −1 year cutoff. An empty From means
         // "all open receipts, however old"; a set From bounds the detail
         // rows AND the reconciliation identically (see RptQuery).
@@ -295,14 +295,14 @@ public sealed class GrniCloseWin : RptBase
         Filters = new RptFlt[]
         {
             new() { Key = "From", LabelTextKey = "Reports.Filter.DateFrom", Kind = RptFltKind.DateFrom },
-            new() { Key = "AsOf", LabelTextKey = "Reports.Filter.PeriodEndAsOf", Kind = RptFltKind.DateTo, DefaultValue = DateTime.Today },
+            new() { Key = "AsOf", LabelTextKey = "Reports.Filter.PeriodEndAsOf", Kind = RptFltKind.DateTo, DefaultValue = AppClock.Today },
             new() { Key = "Note", LabelTextKey = "Reports.Col.Note", Kind = RptFltKind.Text },
         }
     };
 
     protected override async Task<RptData> LoadDataAsync(RptFltValues filters, CancellationToken ct)
     {
-        var asOf = filters.GetDateOr("AsOf", DateTime.Today).Date;
+        var asOf = filters.GetDateOr("AsOf", AppClock.Today).Date;
         // The list shows every closing up to the period-end boundary;
         // the From filter bounds the boundary a Save will freeze, not
         // the list, so earlier closings stay visible for approval.
@@ -326,7 +326,7 @@ public sealed class GrniCloseWin : RptBase
             return;
         }
         var filters = CurrentFilters();
-        var asOf = filters.GetDateOr("AsOf", DateTime.Today).Date;
+        var asOf = filters.GetDateOr("AsOf", AppClock.Today).Date;
         var from = filters.GetDate("From")?.Date;
         try
         {

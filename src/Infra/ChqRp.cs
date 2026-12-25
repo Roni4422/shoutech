@@ -157,7 +157,7 @@ public sealed class ChequeRepository : IChequeRepository
                     var ledgerId = PartyLedger.WriteEntry(
                         connection, transaction, _provider, companyId.Trim(), kind, partyId,
                         "CHQ", null, cheque.ChequeNo,
-                        FormatDate(cheque.IssueDate ?? DateOnly.FromDateTime(DateTime.Today)),
+                        FormatDate(cheque.IssueDate ?? DateOnly.FromDateTime(AppClock.Today)),
                         debit, credit, currency,
                         $"Cheque {cheque.ChequeNo} ({cheque.Direction})",
                         journalId.ToString("D"), cheque.ExchangeRate);
@@ -711,7 +711,7 @@ public sealed class ChequeRepository : IChequeRepository
         CurrencyCode = ReadString(reader, 9) ?? string.Empty,
         ExchangeRate = ReadDecimal(reader, 10),
         IssueDate = ReadDate(reader, 11),
-        DueDate = ReadDate(reader, 12) ?? DateOnly.FromDateTime(DateTime.Today),
+        DueDate = ReadDate(reader, 12) ?? DateOnly.FromDateTime(AppClock.Today),
         Status = ReadString(reader, 13) ?? ChequeStatuses.InPortfolio,
         PortfolioAccountCode = ReadString(reader, 14),
         DepositBankAccountCode = ReadString(reader, 15),

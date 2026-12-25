@@ -458,7 +458,7 @@ public sealed class MfgOrderRepository : IMfgOrderRepository
             if (order.Status is MfgOrderStatuses.Confirmed or MfgOrderStatuses.InProcess or MfgOrderStatuses.Completed)
             {
                 var cancelDocNo = $"MO-{order.DocNo}";
-                var cancelDate = DateOnly.FromDateTime(DateTime.Today).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+                var cancelDate = DateOnly.FromDateTime(AppClock.Today).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
                 var targetWarehouseId = await ResolveWarehouseIdAsync(connection, transaction, companyId, order.EffectiveTargetWarehouse, cancellationToken).ConfigureAwait(false);
 
                 // Scrap first, with its original batches/serials, so a
@@ -547,7 +547,7 @@ public sealed class MfgOrderRepository : IMfgOrderRepository
                     Add(zeroWip, "@id", FormatGuid(order.Id));
                     await zeroWip.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
                 }
-                await InsertEventAsync(connection, transaction, companyId, order, "Cancel", DateOnly.FromDateTime(DateTime.Today), order.ProducedQty, 0m, null,
+                await InsertEventAsync(connection, transaction, companyId, order, "Cancel", DateOnly.FromDateTime(AppClock.Today), order.ProducedQty, 0m, null,
                     "Staged cancel: stock (incl. scrap receipts) + GL reversed.", userId, cancellationToken).ConfigureAwait(false);
             }
 
@@ -555,7 +555,7 @@ public sealed class MfgOrderRepository : IMfgOrderRepository
             {
                 var warehouseId = await ResolveWarehouseIdAsync(connection, transaction, companyId, order.WarehouseCode, cancellationToken).ConfigureAwait(false);
                 var documentNo = $"MO-{order.DocNo}";
-                var dateText = DateOnly.FromDateTime(DateTime.Today).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+                var dateText = DateOnly.FromDateTime(AppClock.Today).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
 
                 // The produced quantity must still be on hand to reverse out.
                 // Non-stockable items (services) were never moved by Post,
@@ -2037,7 +2037,7 @@ public sealed class MfgOrderRepository : IMfgOrderRepository
     {
         Id = ReadGuid(reader, 0),
         DocNo = Convert.ToInt32(reader.GetValue(1), CultureInfo.InvariantCulture),
-        DocDate = ReadDate(reader, 2) ?? DateOnly.FromDateTime(DateTime.Today),
+        DocDate = ReadDate(reader, 2) ?? DateOnly.FromDateTime(AppClock.Today),
         ItemCode = ReadString(reader, 3) ?? string.Empty,
         ItemName = ReadString(reader, 4),
         Qty = ReadDecimal(reader, 5),

@@ -1,3 +1,4 @@
+using ShouTech.Domain;
 // Finance entities: budgets, cheques, reconciliation, GL posting, fixed assets.
 // Merged 2026-12-25 (architecture/file-budget stage): Budget.cs, Cheque.cs, Recon.cs, GlPosting.cs, FixedAsset.cs.
 // Types, namespaces and behaviour are unchanged; sections keep their former file names.
@@ -220,7 +221,7 @@ public sealed class Cheque
     public string CurrencyCode { get; set; } = string.Empty;
     public decimal ExchangeRate { get; set; } = 1m;
     public DateOnly? IssueDate { get; set; }
-    public DateOnly DueDate { get; set; } = DateOnly.FromDateTime(DateTime.Today);
+    public DateOnly DueDate { get; set; } = DateOnly.FromDateTime(AppClock.Today);
     public string Status { get; set; } = ChequeStatuses.InPortfolio;
     public string? PortfolioAccountCode { get; set; }
     public string? DepositBankAccountCode { get; set; }
@@ -468,7 +469,7 @@ public sealed class FixedAsset
     public string Name { get; set; } = string.Empty;
     public string? Class { get; set; }
     public string Kind { get; set; } = AssetKinds.Fixed;
-    public DateOnly PurchaseDate { get; set; } = DateOnly.FromDateTime(DateTime.Today);
+    public DateOnly PurchaseDate { get; set; } = DateOnly.FromDateTime(AppClock.Today);
     public decimal Cost { get; set; }
     public decimal SalvageValue { get; set; }
     public int UsefulLifeYears { get; set; } = 5;
@@ -494,7 +495,7 @@ public sealed class FixedAsset
     /// <summary>Accumulated depreciation of this asset today (capped
     /// at disposal), for the register row display.</summary>
     public decimal AccumulatedToday => AssetDepreciation.Accumulated(
-        this, DisposalDate ?? DateOnly.FromDateTime(DateTime.Today));
+        this, DisposalDate ?? DateOnly.FromDateTime(AppClock.Today));
 
     /// <summary>Book value of this asset today, for the register row.</summary>
     public decimal BookValueToday => Cost - AccumulatedToday;

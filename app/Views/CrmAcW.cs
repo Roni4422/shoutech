@@ -169,7 +169,7 @@ public sealed class CrmActivitiesWin : BaseWin
         _targetKind.ItemsSource = new[] { "Lead", "Opportunity", "Party" };
         _targetKind.SelectedItem = "Opportunity";
         _targetKind.SelectionChanged += (_, _) => PopulateTargets();
-        _dueDate.SelectedDate = DateTime.Today;
+        _dueDate.SelectedDate = AppClock.Today;
         _dueTime.Text = "09:00";
         _resultNotes.TextWrapping = TextWrapping.Wrap;
         _resultNotes.MinHeight = 44;
@@ -220,7 +220,7 @@ public sealed class CrmActivitiesWin : BaseWin
             IReadOnlyList<CrmActivity> rows;
             if (_overdueOnly.IsChecked == true)
             {
-                var now = DateTime.Now.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture);
+                var now = AppClock.LocalNow.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture);
                 rows = await _service.GetOverdueActivitiesAsync(CurrentCompanyCode, now);
             }
             else
@@ -231,7 +231,7 @@ public sealed class CrmActivitiesWin : BaseWin
             _activities.AddRange(rows);
             _grid.ItemsSource = null;
             _grid.ItemsSource = _activities;
-            var nowText = DateTime.Now.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture);
+            var nowText = AppClock.LocalNow.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture);
             _statusBar.Text = Tf("Crm.ActivitiesStatus", _activities.Count,
                 _activities.Count(a => a.IsOverdue(nowText)));
         }
@@ -289,7 +289,7 @@ public sealed class CrmActivitiesWin : BaseWin
         _grid.SelectedItem = null;
         _subject.Text = string.Empty;
         _type.SelectedItem = CrmActivityTypes.Task;
-        _dueDate.SelectedDate = DateTime.Today;
+        _dueDate.SelectedDate = AppClock.Today;
         _dueTime.Text = "09:00";
         _status.SelectedItem = CrmActivityStatuses.Planned;
         _assignedTo.Text = string.Empty;
@@ -309,7 +309,7 @@ public sealed class CrmActivitiesWin : BaseWin
             var activity = existing ?? new CrmActivity();
             activity.Subject = _subject.Text.Trim();
             activity.ActivityType = _type.SelectedItem as string ?? CrmActivityTypes.Task;
-            var date = _dueDate.SelectedDate ?? DateTime.Today;
+            var date = _dueDate.SelectedDate ?? AppClock.Today;
             var time = TimeSpan.TryParse(_dueTime.Text.Trim(), CultureInfo.InvariantCulture, out var parsed) ? parsed : new TimeSpan(9, 0, 0);
             activity.DueAt = date.Add(time).ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture);
             activity.Status = _status.SelectedItem as string ?? CrmActivityStatuses.Planned;

@@ -551,8 +551,8 @@ public partial class DatWin : BaseWin, IWindowMode
                 $"{L("DeletedRows", "Removed rows")}: {importResult.DeletedRows.ToString("N0", CultureInfo.CurrentCulture)}",
                 $"{L("User", "User")}: {GetCurrentUserName()}",
                 $"{L("Company", "Company")}: {GetCurrentCompanyCode()}",
-                $"{L("Date", "Date")}: {DateTime.Now:yyyy-MM-dd}",
-                $"{L("Time", "Time")}: {DateTime.Now:HH:mm:ss}");
+                $"{L("Date", "Date")}: {AppClock.LocalNow:yyyy-MM-dd}",
+                $"{L("Time", "Time")}: {AppClock.LocalNow:HH:mm:ss}");
             LogOp("Import", $"{ext} | {option.Key} | upserted={importResult.UpsertedRows} | file={path}");
         }
         catch (Exception ex)
@@ -613,7 +613,7 @@ public partial class DatWin : BaseWin, IWindowMode
             if (FullPackageSelected)
             {
                 var dialog = SaveDialog("stei",
-                    $"ShouTech_{SanitizeFilePart(GetCurrentCompanyCode())}_{DateTime.Now:yyyyMMdd_HHmmss}.stei");
+                    $"ShouTech_{SanitizeFilePart(GetCurrentCompanyCode())}_{AppClock.LocalNow:yyyyMMdd_HHmmss}.stei");
                 if (dialog.ShowDialog(this) != true) return;
                 var result = await SteiSvc.ExportAsync(dialog.FileName, password,
                     progress: Progress(), ct: CancellationToken.None);
@@ -636,7 +636,7 @@ public partial class DatWin : BaseWin, IWindowMode
             }
             else if (format == "pdf")
             {
-                var dialog = SaveDialog("pdf", $"ShouTech_{option.Key}_{DateTime.Now:yyyyMMdd_HHmm}.pdf");
+                var dialog = SaveDialog("pdf", $"ShouTech_{option.Key}_{AppClock.LocalNow:yyyyMMdd_HHmm}.pdf");
                 if (dialog.ShowDialog(this) != true) return;
                 outputPath = dialog.FileName;
                 var payload = DataExportSvc.CreatePdfPayload(
@@ -670,8 +670,8 @@ public partial class DatWin : BaseWin, IWindowMode
                     outputPath,
                     $"{L("User", "User")}: {GetCurrentUserName()}",
                     $"{L("Company", "Company")}: {GetCurrentCompanyCode()}",
-                    $"{L("Date", "Date")}: {DateTime.Now:yyyy-MM-dd}",
-                    $"{L("Time", "Time")}: {DateTime.Now:HH:mm:ss}");
+                    $"{L("Date", "Date")}: {AppClock.LocalNow:yyyy-MM-dd}",
+                    $"{L("Time", "Time")}: {AppClock.LocalNow:HH:mm:ss}");
                 LogOp("Export", $"{format} | {option.Key} | rows={model.Rows.Count}");
                 await SecurityAuditLog.WriteAsync(
                     GetCurrentCompanyCode(), null, GetCurrentUserName(),
@@ -806,8 +806,8 @@ public partial class DatWin : BaseWin, IWindowMode
             $"{L("SkippedDuplicates", "Skipped duplicates")}: {result.SkippedDuplicates.ToString("N0", CultureInfo.InvariantCulture)}",
             $"{L("Tables", "Tables")}: {result.Tables.ToString(CultureInfo.InvariantCulture)}",
             $"{L("FailedTables", "Failed tables")}: {result.FailedTables.ToString(CultureInfo.InvariantCulture)}",
-            $"{L("Date", "Date")}: {DateTime.Now:yyyy-MM-dd}",
-            $"{L("Time", "Time")}: {DateTime.Now:HH:mm:ss}",
+            $"{L("Date", "Date")}: {AppClock.LocalNow:yyyy-MM-dd}",
+            $"{L("Time", "Time")}: {AppClock.LocalNow:HH:mm:ss}",
             $"{L("User", "User")}: {GetCurrentUserName()}",
             $"{L("Company", "Company")}: {GetCurrentCompanyCode()}",
             $"{(export ? L("OutputFile", "Output file") : L("InputFile", "Input file"))}: {path}"

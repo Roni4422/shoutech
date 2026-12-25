@@ -9,6 +9,7 @@ using System.Windows.Data;
 using ShouTech.App.Services;
 using ShouTech.Application.Services;
 using ShouTech.Domain.Entities;
+using ShouTech.Domain;
 
 namespace ShouTech.App.Views;
 
@@ -107,8 +108,8 @@ public sealed class BankRecWin : BaseWin
             Close();
             return;
         }
-        _statementDate.SelectedDate = DateTime.Today;
-        _lineDate.SelectedDate = DateTime.Today;
+        _statementDate.SelectedDate = AppClock.Today;
+        _lineDate.SelectedDate = AppClock.Today;
         await LoadAccountsAsync();
         await RefreshAsync();
     }

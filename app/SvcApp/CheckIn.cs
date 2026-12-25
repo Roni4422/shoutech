@@ -259,8 +259,8 @@ namespace ShouTech.App.Services
                     installationPublicKey = keyStore.PublicKeyPem,
                     installationPublicKeyFingerprint = keyStore.PublicKeyFingerprint
                 },
-                reportLocalDate = DateTime.Now.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture),
-                sentAtUtc = DateTime.UtcNow
+                reportLocalDate = AppClock.LocalNow.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture),
+                sentAtUtc = AppClock.UtcNow
             };
         }
 
@@ -594,7 +594,7 @@ namespace ShouTech.App.Services
             {
                 var state = Read();
                 mutate(state);
-                state.UpdatedUtc = DateTime.UtcNow;
+                state.UpdatedUtc = AppClock.UtcNow;
                 try
                 {
                     var dir = Path.GetDirectoryName(_path);
@@ -667,7 +667,7 @@ namespace ShouTech.App.Services
 
             var path = "/" + endpoint.TrimStart('/');
             var url = baseUrl.TrimEnd('/') + path;
-            var timestamp = DateTimeOffset.UtcNow.ToUnixTimeSeconds().ToString(System.Globalization.CultureInfo.InvariantCulture);
+            var timestamp = AppClock.UtcNowOffset.ToUnixTimeSeconds().ToString(System.Globalization.CultureInfo.InvariantCulture);
             var nonce = Guid.NewGuid().ToString("N");
             var bodyHash = Convert.ToHexString(SHA256.HashData(body ?? Array.Empty<byte>())).ToLowerInvariant();
             var canonical = $"{method.Method}\n{path}\n{bodyHash}\n{timestamp}\n{nonce}";
@@ -769,7 +769,7 @@ namespace ShouTech.App.Services
                 if (string.IsNullOrWhiteSpace(companyCode))
                     return;
 
-                var today = DateTime.Now.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
+                var today = AppClock.LocalNow.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
                 var state = _state.Read();
                 var marker = CheckInStateStore.MarkerFor(state, companyCode);
 
@@ -838,7 +838,7 @@ namespace ShouTech.App.Services
 
             _state.Update(s =>
             {
-                s.LastReportUtc = DateTime.UtcNow;
+                s.LastReportUtc = AppClock.UtcNow;
                 s.LastErrorCode = null;
                 CheckInStateStore.MarkerFor(s, companyCode).LastReportLocalDate = today;
             });
@@ -1017,7 +1017,7 @@ namespace ShouTech.App.Services
                         var m = CheckInStateStore.MarkerFor(s, companyCode);
                         m.LastUploadLocalDate = todayLocalDate;
                         m.LastUploadedPackageId = descriptor.PackageId;
-                        s.LastUploadUtc = DateTime.UtcNow;
+                        s.LastUploadUtc = AppClock.UtcNow;
                     });
                 }
                 return uploaded;
@@ -1055,7 +1055,7 @@ namespace ShouTech.App.Services
                     _state.Update(s =>
                     {
                         CheckInStateStore.MarkerFor(s, companyCode).LastUploadedPackageId = descriptor.PackageId;
-                        s.LastUploadUtc = DateTime.UtcNow;
+                        s.LastUploadUtc = AppClock.UtcNow;
                     });
                 }
                 return uploaded;

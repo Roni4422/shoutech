@@ -1146,7 +1146,7 @@ private void Print_Click(object sender, RoutedEventArgs e)
         TextAlignment = TextAlignment.Center
     });
     document.Blocks.Add(new Paragraph(new Run(
-        DateTime.Now.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture)))
+        AppClock.LocalNow.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture)))
     {
         TextAlignment = TextAlignment.Right
     });

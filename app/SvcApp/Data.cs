@@ -364,6 +364,12 @@ internal static class DatabaseRuntime
     {
         var builder = new NpgsqlConnectionStringBuilder(connectionString);
         builder.SslMode = GetPostgresSslMode();
+        // Session timezone pinned to UTC centrally: timestamptz
+        // text and now() defaults then match SQLite UTC text for
+        // the same instant on any server/device zone.
+        var options = builder.Options ?? string.Empty;
+        if (!options.Contains("timezone", StringComparison.OrdinalIgnoreCase))
+            builder.Options = (options + " -c timezone=UTC").Trim();
         return builder.ToString();
     }
 
@@ -803,7 +809,7 @@ private readonly ILogServ _logger;
                 Environment.NewLine +
                 $"ShouTech ERP - {title}" +
                 Environment.NewLine +
-                $"Started at: {DateTime.Now:yyyy-MM-dd HH:mm:ss.fff}" +
+                $"Started at: {AppClock.LocalNow:yyyy-MM-dd HH:mm:ss.fff}" +
                 Environment.NewLine +
                 $"Machine: {Environment.MachineName}" +
                 Environment.NewLine +
@@ -900,7 +906,7 @@ private readonly ILogServ _logger;
                 exception?.Message ?? requestedCode ?? "UnknownError");
             var fingerprint = Convert.ToHexString(
                 SHA256.HashData(Encoding.UTF8.GetBytes(fingerprintInput)));
-            var now = DateTime.UtcNow.ToString("O", CultureInfo.InvariantCulture);
+            var now = AppClock.UtcNow.ToString("O", CultureInfo.InvariantCulture);
 
             try
             {
@@ -1001,7 +1007,7 @@ private readonly ILogServ _logger;
             catch (JsonException corruptIndex)
             {
                 var quarantinePath = _errorIndexPath + ".corrupt-" +
-                    DateTime.UtcNow.ToString("yyyyMMddHHmmssfff", CultureInfo.InvariantCulture);
+                    AppClock.UtcNow.ToString("yyyyMMddHHmmssfff", CultureInfo.InvariantCulture);
                 File.Move(_errorIndexPath, quarantinePath, overwrite: false);
                 Debug.WriteLine($"Corrupt error index preserved at {quarantinePath}: {corruptIndex.Message}");
             }
@@ -1012,7 +1018,7 @@ private readonly ILogServ _logger;
         {
             var document = new ErrorIndexDocument
             {
-                GeneratedUtc = DateTime.UtcNow.ToString("O", CultureInfo.InvariantCulture),
+                GeneratedUtc = AppClock.UtcNow.ToString("O", CultureInfo.InvariantCulture),
                 Catalog = new Dictionary<string, ErrorCatalogSvc.CatalogIndexEntry>(
                     ErrorCatalogSvc.BuildCatalogIndex(), StringComparer.OrdinalIgnoreCase),
                 AutoRegistered = entries
@@ -1281,7 +1287,7 @@ private readonly ILogServ _logger;
                 }
 
                 var line =
-                    $"[{DateTime.Now:yyyy-MM-dd HH:mm:ss.fff}] " +
+                    $"[{AppClock.LocalNow:yyyy-MM-dd HH:mm:ss.fff}] " +
                     $"[{level}] " +
                     $"[{logClass}] " +
                     $"[Company={company}] " +
@@ -1383,7 +1389,7 @@ private readonly ILogServ _logger;
                     lines.Skip(dropCount);
 
                 var marker =
-                    $"[{DateTime.Now:yyyy-MM-dd HH:mm:ss.fff}] " +
+                    $"[{AppClock.LocalNow:yyyy-MM-dd HH:mm:ss.fff}] " +
                     "[SYSTEM] " +
                     "[LogRotation] " +
                     "[Company=-] " +

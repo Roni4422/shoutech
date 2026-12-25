@@ -59,7 +59,7 @@ public sealed class CshWin : BaseWin, IWindowMode
     public string ModeKey => _kind.ToString();
 
     private readonly TextBox _txtDocNo = new();
-    private readonly DatePicker _dtDate = new() { SelectedDate = DateTime.Today };
+    private readonly DatePicker _dtDate = new() { SelectedDate = AppClock.Today };
     private readonly TextBox _txtBox = new();
     private readonly TextBox _txtParty = new();
     private readonly TextBox _txtPartyCode = new();
@@ -467,7 +467,7 @@ public sealed class CshWin : BaseWin, IWindowMode
                 throw new InvalidOperationException("The journal store is not initialized.");
             return store.PreviewDocumentNumber(
                 CurrentCompanyCode, _kind == CshKind.Receipt ? "RCV" : "PAY",
-                DateOnly.FromDateTime(DateTime.Today));
+                DateOnly.FromDateTime(AppClock.Today));
         }
         catch (Exception ex)
         {
@@ -483,7 +483,7 @@ public sealed class CshWin : BaseWin, IWindowMode
         _storedDocNo = LangDirSv.WesternDigits(AllocateVoucherNumber());
         _txtDocNo.Text = _storedDocNo;
         _txtDocNo.IsReadOnly = false;
-        _dtDate.SelectedDate = DateTime.Today;
+        _dtDate.SelectedDate = AppClock.Today;
         var cashDisplay = AccRepo.ResolveCashAccount();
         _txtBox.Text = AccRepo.MatchAccount(cashDisplay).Account?.Code ?? string.Empty;
         _txtParty.Text = string.Empty;
@@ -878,7 +878,7 @@ public sealed class CshWin : BaseWin, IWindowMode
         {
             var (journal, store, _, _) = RequireJournalContext();
             var companyId = await store.ResolveCompanyIdAsync(CurrentCompanyCode);
-            var snapshot = await journal.FindByDocumentNumberAsync(companyId, documentNumber, DateOnly.FromDateTime(_dtDate.SelectedDate ?? DateTime.Today));
+            var snapshot = await journal.FindByDocumentNumberAsync(companyId, documentNumber, DateOnly.FromDateTime(_dtDate.SelectedDate ?? AppClock.Today));
             if (snapshot is null)
             {
                 if (suppressNotFound) return false;
@@ -1044,7 +1044,7 @@ public sealed class CshWin : BaseWin, IWindowMode
             stack.Children.Add(row);
         }
         Meta("Vouchers.VoucherNo", _storedDocNo);
-        Meta("Vouchers.Date", (_dtDate.SelectedDate ?? DateTime.Today).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
+        Meta("Vouchers.Date", (_dtDate.SelectedDate ?? AppClock.Today).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
         Meta("Vouchers.Treasury", _txtBox.Text.Trim());
         Meta(_kind == CshKind.Receipt ? "Vouchers.ReceivedFrom" : "Vouchers.PaidTo", _txtParty.Text.Trim());
         Meta("Vouchers.RefNo", _txtRefNo.Text.Trim());

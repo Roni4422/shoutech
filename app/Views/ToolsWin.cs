@@ -638,7 +638,7 @@ public sealed class ToolsWin : BaseWin
             foreach (var f in files)
                 if (f.LastWriteUtc > newest)
                     newest = f.LastWriteUtc;
-            var days = (int)Math.Floor((DateTime.UtcNow - newest).TotalDays);
+            var days = (int)Math.Floor((AppClock.UtcNow - newest).TotalDays);
             _lblLastBackup.Text = Tf("ToolsWin.BackupValue",
                 files.Count.ToString(CultureInfo.InvariantCulture),
                 newest.ToLocalTime().ToString("g", CultureInfo.CurrentCulture),
@@ -651,7 +651,7 @@ public sealed class ToolsWin : BaseWin
             // inspects the legacy "001" folder only).
             var cfg = AppCfgSvc.Current;
             var due = cfg is not null && cfg.Database.Backup.Enabled && cfg.Database.Backup.AutoBackup &&
-                      (DateTime.UtcNow - newest).TotalHours >= cfg.Database.Backup.BackupIntervalHours;
+                      (AppClock.UtcNow - newest).TotalHours >= cfg.Database.Backup.BackupIntervalHours;
             _lblBackupDue.Text = T(due ? "ToolsWin.BackupDue" : "ToolsWin.BackupNotDue");
         }
         catch (Exception ex)

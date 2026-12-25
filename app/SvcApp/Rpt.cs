@@ -2038,7 +2038,7 @@ public static class RptQuery
             .ToHashSet(StringComparer.OrdinalIgnoreCase);
         var linesByEntry = lines.GroupBy(r => S(r, "EntryId"), StringComparer.OrdinalIgnoreCase)
             .ToDictionary(g => g.Key, g => g.ToList(), StringComparer.OrdinalIgnoreCase);
-        var today = DateTime.Today;
+        var today = AppClock.Today;
 
         foreach (var e in entries)
         {
@@ -2291,8 +2291,8 @@ public static class RptQuery
             ("$wh", warehouse ?? string.Empty),
             ("$mat", itemSearch ?? string.Empty),
             ("$class", classCode ?? string.Empty),
-            ("$from", DateStart(from ?? new DateTime(DateTime.Today.Year, 1, 1))),
-            ("$toEx", DateEndExclusive(to ?? DateTime.Today)));
+            ("$from", DateStart(from ?? new DateTime(AppClock.Today.Year, 1, 1))),
+            ("$toEx", DateEndExclusive(to ?? AppClock.Today)));
     }
 
     /// <summary>Item search / item list (owner 2026-12-18):
@@ -4119,7 +4119,7 @@ public static class RptQuery
 
     public static async Task<IReadOnlyList<IReadOnlyDictionary<string, object?>>> PartyAgingAsync(
         bool customers, CancellationToken ct)
-        => await PartyAgingAsync(customers, DateTime.Today, ct);
+        => await PartyAgingAsync(customers, AppClock.Today, ct);
 
     /// <summary>
     /// Y3: the entry-date aging gains an as-of date — entries after the
@@ -4767,7 +4767,7 @@ public static class RptQuery
             ORDER BY b.expiry_date, m.code, b.batch_no;
             """);
         var rows = await QueryAsync(sql, ct, ("$company", Company));
-        var today = DateTime.Today;
+        var today = AppClock.Today;
         var kept = new List<IReadOnlyDictionary<string, object?>>();
         foreach (var row in rows)
         {
@@ -4962,7 +4962,7 @@ public static class RptQuery
 
     public static Task<IReadOnlyList<IReadOnlyDictionary<string, object?>>> ServiceItemsAsync(
         CancellationToken ct)
-        => ServiceItemsAsync(new DateTime(DateTime.Today.Year, 1, 1), DateTime.Today, null, ct);
+        => ServiceItemsAsync(new DateTime(AppClock.Today.Year, 1, 1), AppClock.Today, null, ct);
 
     /// <summary>Service items in a period: sold/purchased quantities
     /// and values only — a service item is never stock, so no
@@ -5093,7 +5093,7 @@ public static class RptQuery
         int days, string? warehouseId, string? classCode, decimal minValue, CancellationToken ct)
     {
         DocSchema.Ensure(); MatRepo.EnsureSchema();
-        var cutoff = FmtDate(DateTime.Today.AddDays(-Math.Max(0, days)));
+        var cutoff = FmtDate(AppClock.Today.AddDays(-Math.Max(0, days)));
         var sql = PgBoolFix($"""
             SELECT COALESCE(w.warehouse_code, CAST(b.warehouse_id AS TEXT)) AS Warehouse,
                    COALESCE(m.code, '') AS ItemCode,
@@ -6186,7 +6186,7 @@ public static class RptQuery
         int days, CancellationToken ct)
     {
         DocSchema.Ensure();
-        var cutoff = FmtDate(DateTime.Today.AddDays(-Math.Max(0, days)));
+        var cutoff = FmtDate(AppClock.Today.AddDays(-Math.Max(0, days)));
         var sql = PgBoolFix("""
             SELECT a.account_code AS AccountCode,
                    COALESCE(a.name_ar, a.account_name) AS AccountName,
@@ -6219,7 +6219,7 @@ public static class RptQuery
 
     public static Task<IReadOnlyList<IReadOnlyDictionary<string, object?>>> CollectionRatesAsync(
         CancellationToken ct)
-        => CollectionRatesAsync(new DateTime(1900, 1, 1), DateTime.Today, ct);
+        => CollectionRatesAsync(new DateTime(1900, 1, 1), AppClock.Today, ct);
 
     /// <summary>Collection analysis for a period (Man 2026-12-25,
     /// Accounts Analysis): invoiced vs collected per customer inside
@@ -7488,8 +7488,8 @@ public static class RptQuery
     {
         // cheques (migration 033, parallel chunk): direction IN/OUT, amount,
         // due_date, status. Cancelled/void cheques are excluded.
-        var from = FmtDate(DateTime.Today);
-        var to = FmtDate(DateTime.Today.AddDays(Math.Max(0, days)));
+        var from = FmtDate(AppClock.Today);
+        var to = FmtDate(AppClock.Today.AddDays(Math.Max(0, days)));
         const string sql = """
             SELECT c.direction AS Direction,
                    COUNT(*) AS ChequeCount,
@@ -8073,7 +8073,7 @@ public static class RptQuery
             """;
         return await QueryAsync(sql, ct, WithSal(flt,
             ("$company", Company), ("$from", FmtDate(from)), ("$to", FmtDate(to)),
-            ("$state", state ?? string.Empty), ("$today", FmtDate(DateTime.Today))));
+            ("$state", state ?? string.Empty), ("$today", FmtDate(AppClock.Today))));
     }
 
     public static Task<IReadOnlyList<IReadOnlyDictionary<string, object?>>> SalesDeliveriesOpenAsync(
@@ -8203,7 +8203,7 @@ public static class RptQuery
             """;
         return await QueryAsync(sql, ct, WithPur(flt,
             ("$company", Company), ("$from", FmtDate(from)), ("$to", FmtDate(to)),
-            ("$state", state ?? string.Empty), ("$today", FmtDate(DateTime.Today))));
+            ("$state", state ?? string.Empty), ("$today", FmtDate(AppClock.Today))));
     }
 
     public static Task<IReadOnlyList<IReadOnlyDictionary<string, object?>>> CustomerCollectionsAsync(

@@ -32,8 +32,8 @@ namespace ShouTech.App.ViewModels
 
         private object? _currentContent;
         private string _statusMessage = string.Empty;
-        private string _currentTime = AppFormat.FormatTime(DateTime.Now);
-        private string _currentDate = AppFormat.FormatDate(DateTime.Now);
+        private string _currentTime = AppFormat.FormatTime(AppClock.LocalNow);
+        private string _currentDate = AppFormat.FormatDate(AppClock.LocalNow);
         private string _currentUser = string.Empty;
         private string _currentUsername = string.Empty;
         private string _userRoleLabel = string.Empty;
@@ -289,7 +289,7 @@ namespace ShouTech.App.ViewModels
 
             _clockTimer.Tick += (_, _) =>
             {
-                var now = DateTime.Now;
+                var now = AppClock.LocalNow;
                 CurrentTime = AppFormat.FormatTime(now);
                 CurrentDate = AppFormat.FormatDate(now);
             };
@@ -551,8 +551,8 @@ namespace ShouTech.App.ViewModels
                 "sqlite" => "SQLite",
                 _ => string.Empty
             };
-            CurrentDate = AppFormat.FormatDate(DateTime.Now);
-            CurrentTime = AppFormat.FormatTime(DateTime.Now);
+            CurrentDate = AppFormat.FormatDate(AppClock.LocalNow);
+            CurrentTime = AppFormat.FormatTime(AppClock.LocalNow);
 
 			if (!string.IsNullOrWhiteSpace(CurrentUsername))
 			{

@@ -34,7 +34,7 @@ public static class WarnGate
         var s = Settings;
         var hits = new List<WarnHit>();
         hits.AddRange(WarnEval.DateWarnings(s,
-            DateOnly.FromDateTime(doc.DocDate), DateOnly.FromDateTime(DateTime.Today)));
+            DateOnly.FromDateTime(doc.DocDate), DateOnly.FromDateTime(AppClock.Today)));
         hits.AddRange(WarnEval.DuplicateItemWarnings(s,
             doc.Lines.Select(l => l.ItemCode)));
         if (IsStockOut(doc.Kind) || IsStockIn(doc.Kind))
@@ -77,7 +77,7 @@ public static class WarnGate
     {
         var s = Settings;
         var hits = new List<WarnHit>();
-        hits.AddRange(WarnEval.DateWarnings(s, docDate, DateOnly.FromDateTime(DateTime.Today)));
+        hits.AddRange(WarnEval.DateWarnings(s, docDate, DateOnly.FromDateTime(AppClock.Today)));
         hits.AddRange(WarnEval.JournalWarnings(s, lines));
         return hits;
     }

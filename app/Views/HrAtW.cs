@@ -74,8 +74,8 @@ public sealed class HrAttendanceWin : BaseWin
     {
         _service = AppHost.Hr;
         Width = 1180; Height = 640; MinWidth = 660; MinHeight = 360;
-        _year.Text = DateTime.Today.Year.ToString(CultureInfo.InvariantCulture);
-        _month.Text = DateTime.Today.Month.ToString(CultureInfo.InvariantCulture);
+        _year.Text = AppClock.Today.Year.ToString(CultureInfo.InvariantCulture);
+        _month.Text = AppClock.Today.Month.ToString(CultureInfo.InvariantCulture);
         BuildUi();
         Loaded += OnLoaded;
     }
@@ -151,8 +151,8 @@ public sealed class HrAttendanceWin : BaseWin
 
     private (int Year, int Month) ReadPeriod()
     {
-        var year = int.TryParse(_year.Text, out var y) ? y : DateTime.Today.Year;
-        var month = int.TryParse(_month.Text, out var m) ? Math.Clamp(m, 1, 12) : DateTime.Today.Month;
+        var year = int.TryParse(_year.Text, out var y) ? y : AppClock.Today.Year;
+        var month = int.TryParse(_month.Text, out var m) ? Math.Clamp(m, 1, 12) : AppClock.Today.Month;
         return (year, month);
     }
 

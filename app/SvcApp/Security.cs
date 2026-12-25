@@ -284,7 +284,7 @@ internal static class Stbk2Envelope
         WriteAsciiFixed(header.AsSpan(OffProvider, 32), string.IsNullOrWhiteSpace(provider) ? "local" : provider!);
         BinaryPrimitives.WriteUInt64LittleEndian(
             header.AsSpan(OffCreatedAt),
-            (ulong)DateTimeOffset.UtcNow.ToUnixTimeSeconds());
+            (ulong)AppClock.UtcNowOffset.ToUnixTimeSeconds());
         BinaryPrimitives.WriteUInt16LittleEndian(header.AsSpan(OffAlgorithm), AlgorithmAes256Gcm);
         WriteAsciiFixed(header.AsSpan(OffKeyId, 48), string.IsNullOrWhiteSpace(keyId) ? "local-backup" : keyId!);
 

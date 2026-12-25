@@ -44,7 +44,7 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
     private readonly TextBox _txtDocNo = new();
     private string _previewDocNo = string.Empty;
     private string _editSnapshot = string.Empty;
-    private readonly DatePicker _dtDate = new() { SelectedDate = DateTime.Today };
+    private readonly DatePicker _dtDate = new() { SelectedDate = AppClock.Today };
     /// <summary>Y3: payment due date — purchase invoices only (migration
     /// 094). Left empty, SaveDraft derives it from the supplier's payment
     /// terms; the picked value is persisted on purchase_documents.due_date
@@ -316,7 +316,7 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
             SalesRepName = companyDefaults.DefaultSalesRepName?.Trim() ?? string.Empty,
             CostCenter = companyDefaults.DefaultCostCenter?.Trim() ?? string.Empty,
             DueDate = companyDefaults.DefaultDueDays > 0
-                ? DateTime.Today.AddDays(companyDefaults.DefaultDueDays)
+                ? AppClock.Today.AddDays(companyDefaults.DefaultDueDays)
                 : null
         };
         _doc.DefaultTaxRate = TaxSvc.GetDefaultRate(_doc.TaxProgramCode, _doc.DocDate);
@@ -577,7 +577,7 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
         {
             if (_syncingDocumentDate || _doc.Status != InvDocStatus.Draft)
                 return;
-            _doc.DocDate = _dtDate.SelectedDate ?? DateTime.Today;
+            _doc.DocDate = _dtDate.SelectedDate ?? AppClock.Today;
             RefreshTaxCodes(_doc.DocDate);
             RefreshEquivalence();
             RefreshTotals();
@@ -3646,7 +3646,7 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
         // loaded document, never from typed search text. New documents
         // receive their allocated number inside the save transaction.
         _doc.DocNo = _doc.DocId > 0 ? _doc.DocNo : string.Empty;
-        _doc.DocDate = _dtDate.SelectedDate ?? DateTime.Today;
+        _doc.DocDate = _dtDate.SelectedDate ?? AppClock.Today;
         _doc.DueDate = _doc.Kind == InvDocKind.PurchaseInvoice ? _dtDueDate.SelectedDate?.Date : null;
         // Party code/name/id are maintained by the lookup resolution;
         // typed-but-unresolved text is captured as the name so a draft

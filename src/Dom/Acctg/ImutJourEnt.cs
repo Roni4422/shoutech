@@ -2,6 +2,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using ShouTech.Domain;
 
 namespace ShouTech.Dom.Accounting
 {
@@ -21,7 +22,7 @@ namespace ShouTech.Dom.Accounting
         public string DocumentReference { get; private set; } = string.Empty;
         public bool IsReversal { get; private set; }
         public Guid? ReversesEntryId { get; private set; }
-        public DateTime CreatedAtUtc { get; private set; } = DateTime.UtcNow;
+        public DateTime CreatedAtUtc { get; private set; } = AppClock.UtcNow;
         
         private readonly List<JournalEntryLine> _lines = new();
         public IReadOnlyList<JournalEntryLine> Lines => _lines.AsReadOnly();

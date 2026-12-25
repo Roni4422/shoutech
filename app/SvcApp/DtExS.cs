@@ -551,7 +551,7 @@ public static class DataExportSvc
             CompanyName = companyName,
             GeneratedBy = generatedBy,
             FilterSummary =
-                $"{rows.Count.ToString("N0", CultureInfo.CurrentCulture)} records | User: {generatedBy} | Company: {companyCode} | At: {DateTime.Now:yyyy-MM-dd HH:mm:ss}",
+                $"{rows.Count.ToString("N0", CultureInfo.CurrentCulture)} records | User: {generatedBy} | Company: {companyCode} | At: {AppClock.LocalNow:yyyy-MM-dd HH:mm:ss}",
             Columns = columns,
             Rows = rows,
             Rtl = false,
@@ -1873,7 +1873,7 @@ public static class DataExportSvc
                 {
                     var pAt = cmd.CreateParameter();
                     pAt.ParameterName = "@deletedAt";
-                    pAt.Value = DateTime.UtcNow.ToString("o", CultureInfo.InvariantCulture);
+                    pAt.Value = AppClock.UtcNow.ToString("o", CultureInfo.InvariantCulture);
                     cmd.Parameters.Add(pAt);
                 }
                 if (deletedByCol != null)
@@ -2014,7 +2014,7 @@ public static class DataExportSvc
             DatabaseRuntime.GetProvider(),
             backupCount,
             Environment.UserName,
-            DateTime.Now
+            AppClock.LocalNow
         };
         var fields = new[] { "CompanyCode", "CompanyName", "DatabaseName", "Provider", "BackupCount", "User", "GeneratedAt" };
         var columns = fields.Select((field, index) => new RptCol
@@ -2824,9 +2824,9 @@ public static class DataExportSvc
             ["is_deleted"] = 0,
             ["is_sales_class"] = 0,
             ["created_by"] = AppState.CurrentUser?.Username ?? "import",
-            ["created_at"] = DateTime.UtcNow.ToString("o", CultureInfo.InvariantCulture),
+            ["created_at"] = AppClock.UtcNow.ToString("o", CultureInfo.InvariantCulture),
             ["updated_by"] = AppState.CurrentUser?.Username ?? "import",
-            ["updated_at"] = DateTime.UtcNow.ToString("o", CultureInfo.InvariantCulture)
+            ["updated_at"] = AppClock.UtcNow.ToString("o", CultureInfo.InvariantCulture)
         };
         var insertColumns = groupColumns
             .Where(values.ContainsKey)

@@ -61,7 +61,7 @@ public sealed class PosRepository : IPosRepository
             var isPg = _provider == "PostgreSQL";
             var sesConfig = await SequenceAllocator.ReadConfigAsync(connection, transaction, isPg, companyId.Trim(), "SES",
                 SequenceAllocator.DefaultConfig("SES"), cancellationToken).ConfigureAwait(false);
-            var year = DateTime.Today.Year;
+            var year = AppClock.Today.Year;
             var sesSegment = sesConfig.YearlySegment ? year : 0;
             var sesPrefix = sesConfig.YearlySegment ? $"SES-{year}-" : "SES-";
             var sesSeed = await CountAsync(connection, transaction,
@@ -289,7 +289,7 @@ public sealed class PosRepository : IPosRepository
                         {(hasClosingSession ? ", @session" : string.Empty)}{(hasClosingJournal ? ", @journal" : string.Empty)})
                 """,
                 ("@id", (object)FormatGuid(Guid.NewGuid())), ("@company", companyId.Trim()),
-                ("@terminal", session.TerminalCode), ("@date", DateTime.Today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)),
+                ("@terminal", session.TerminalCode), ("@date", AppClock.Today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)),
                 ("@opened", (object?)NullIfBlank(session.OpenedBy) ?? DBNull.Value), ("@closed", userId),
                 ("@opening", session.OpeningCash), ("@expected", z.ExpectedCash),
                 ("@counted", countedCash), ("@diff", variance),
@@ -388,7 +388,7 @@ public sealed class PosRepository : IPosRepository
         var companyGuid = await RequireCompanyGuidAsync(connection, transaction, companyId).ConfigureAwait(false);
         var (currency, rate) = SessionCurrencyRate(connection, transaction, companyGuid, session.CurrencyCode);
         var gl = GlPosting.PostInTransaction(connection, transaction, _provider,
-            new GlDocumentRequest(companyGuid, DateOnly.FromDateTime(DateTime.Today),
+            new GlDocumentRequest(companyGuid, DateOnly.FromDateTime(AppClock.Today),
                 $"POS shift close {session.SessionNo}: counted {counted} expected {expected} variance {variance}",
                 GlAccounts.PosSessionCloseSource, session.Id.ToString("D"), session.SessionNo,
                 currency, rate, lines),
@@ -434,7 +434,7 @@ public sealed class PosRepository : IPosRepository
             if (closeEntry is Guid entryId)
                 GlPosting.ReverseInTransaction(connection, transaction, _provider, entryId, userId,
                     $"POS session {session.SessionNo} reopened. Reason: {reason.Trim()}",
-                    DateOnly.FromDateTime(DateTime.Today), allowPosSessionCloseReversal: true);
+                    DateOnly.FromDateTime(AppClock.Today), allowPosSessionCloseReversal: true);
 
             var hasJournal = PartyLedger.ColumnExists(connection, transaction, _provider, "pos_sessions", "journal_ref");
             var flipped = await ExecAsync(connection, transaction, $"""
@@ -848,7 +848,7 @@ public sealed class PosRepository : IPosRepository
                         $"The held-bills limit of {settings.HeldBillsLimit} has been reached; recall or cancel a held bill before holding another.",
                         settings.HeldBillsLimit.ToString(CultureInfo.InvariantCulture));
             }
-            var year = DateTime.Today.Year;
+            var year = AppClock.Today.Year;
             var count = await CountAsync(connection, transaction,
                 "SELECT COUNT(*) FROM pos_held_bills WHERE company_id = @company AND held_no LIKE @pattern",
                 ("@company", companyId.Trim()), ("@pattern", $"HLD-{year}-%")).ConfigureAwait(false);
@@ -1046,7 +1046,7 @@ public sealed class PosRepository : IPosRepository
         var settings = await ReadSettingsAsync(connection, null, companyId).ConfigureAwait(false);
         if (settings.ReturnsWindowDays > 0 &&
             DateTime.TryParse(bill.DocDate, CultureInfo.InvariantCulture, DateTimeStyles.None, out var docDate) &&
-            (DateTime.Today - docDate.Date).Days > settings.ReturnsWindowDays)
+            (AppClock.Today - docDate.Date).Days > settings.ReturnsWindowDays)
             throw new AppError(ErrorCodes.PosReturnWindowExpired,
                 $"Bill {bill.DocNo} is outside the {settings.ReturnsWindowDays}-day POS returns window.",
                 bill.DocNo, settings.ReturnsWindowDays.ToString(CultureInfo.InvariantCulture));
@@ -1533,7 +1533,7 @@ public sealed class PosRepository : IPosRepository
             }
             if (!string.Equals(status, PosSessionStatuses.Open, StringComparison.Ordinal))
                 throw new AppError(ErrorCodes.PosSessionStateInvalid, "Drawer movements can only be recorded against an open session.", status);
-            var year = DateTime.Today.Year;
+            var year = AppClock.Today.Year;
             var prefix = kind == PosDrawerMovementKinds.In ? "PIN" : "EXP";
             var count = await CountAsync(connection, transaction,
                 "SELECT COUNT(*) FROM pos_session_expenses WHERE company_id = @company AND expense_no LIKE @pattern",
@@ -1585,7 +1585,7 @@ public sealed class PosRepository : IPosRepository
             // resolves its rate from the master, never silently at 1.
             var (drawerCurrency, drawerRate) = SessionCurrencyRate(connection, transaction, companyGuid, sessionCurrency);
             var gl = GlPosting.PostInTransaction(connection, transaction, _provider,
-                new GlDocumentRequest(companyGuid, DateOnly.FromDateTime(DateTime.Today),
+                new GlDocumentRequest(companyGuid, DateOnly.FromDateTime(AppClock.Today),
                     $"POS drawer {(kind == PosDrawerMovementKinds.In ? "paid-in" : "paid-out")} {expense.ExpenseNo}: {expense.Reason}",
                     "PDR", expense.Id.ToString("D"), expense.ExpenseNo,
                     drawerCurrency, drawerRate, glLines),

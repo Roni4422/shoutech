@@ -6,6 +6,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using ShouTech.App.Reporting;
 using ShouTech.App.Services;
+using ShouTech.Domain;
 
 namespace ShouTech.App.Views.Reports;
 
@@ -94,8 +95,8 @@ public sealed class SalExceptWin : RptBase
                 },
                 DefaultValue = "OrderedNotDelivered"
             },
-            new() { Key = "From", LabelTextKey = "Reports.Filter.DateFrom", Kind = RptFltKind.DateFrom, DefaultValue = new DateTime(DateTime.Today.Year, 1, 1) },
-            new() { Key = "To", LabelTextKey = "Reports.Filter.DateTo", Kind = RptFltKind.DateTo, DefaultValue = DateTime.Today },
+            new() { Key = "From", LabelTextKey = "Reports.Filter.DateFrom", Kind = RptFltKind.DateFrom, DefaultValue = new DateTime(AppClock.Today.Year, 1, 1) },
+            new() { Key = "To", LabelTextKey = "Reports.Filter.DateTo", Kind = RptFltKind.DateTo, DefaultValue = AppClock.Today },
             new() { Key = "Search", LabelTextKey = "Reports.Filter.Search", Kind = RptFltKind.Text },
         }
     };
@@ -107,7 +108,7 @@ public sealed class SalExceptWin : RptBase
             string.Equals(section, "ApReconciliation", StringComparison.Ordinal) ||
             string.Equals(section, "InventoryReconciliation", StringComparison.Ordinal))
         {
-            var asOf = filters.GetDateOr("To", DateTime.Today);
+            var asOf = filters.GetDateOr("To", AppClock.Today);
             var recon = section switch
             {
                 "ArReconciliation" => await RptQuery.AccountsReceivableReconciliationAsync(asOf, ct),
@@ -189,8 +190,8 @@ public sealed class SalExceptWin : RptBase
             ? await LoadDeliveredNotInvoicedAsync(ct)
             : await LoadOrderedNotDeliveredAsync(ct);
 
-        var from = filters.GetDateOr("From", new DateTime(DateTime.Today.Year, 1, 1));
-        var to = filters.GetDateOr("To", DateTime.Today);
+        var from = filters.GetDateOr("From", new DateTime(AppClock.Today.Year, 1, 1));
+        var to = filters.GetDateOr("To", AppClock.Today);
         rows = rows.Where(row =>
         {
             var docDate = row.GetValueOrDefault("DocDate") switch
@@ -228,8 +229,8 @@ public sealed class SalExceptWin : RptBase
 
     private static async Task<List<IReadOnlyDictionary<string, object?>>> LoadDeliveryPerformanceAsync(RptFltValues filters, CancellationToken ct)
     {
-        var from = filters.GetDateOr("From", new DateTime(DateTime.Today.Year, 1, 1));
-        var to = filters.GetDateOr("To", DateTime.Today);
+        var from = filters.GetDateOr("From", new DateTime(AppClock.Today.Year, 1, 1));
+        var to = filters.GetDateOr("To", AppClock.Today);
         var requests = await RptQuery.DeliveryPerformanceAsync(from, to, ct);
         var rows = new List<IReadOnlyDictionary<string, object?>>();
 
@@ -270,7 +271,7 @@ public sealed class SalExceptWin : RptBase
         var lines = await RptQuery.SalesOrderLinesAsync(ct);
         var delivered = await RptQuery.SalesLinkedQuantitiesAsync("SO", "DLV", ct);
         var available = BuildAvailable(delivered);
-        var today = DateTime.Today;
+        var today = AppClock.Today;
         var rows = new List<IReadOnlyDictionary<string, object?>>();
 
         foreach (var doc in GroupLines(lines))

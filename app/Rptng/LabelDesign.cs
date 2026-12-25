@@ -158,7 +158,7 @@ public sealed class LabelDesign
                     return pair.Value ?? string.Empty;
         }
         return normalized == "PRINT_DATE"
-            ? DateTime.Today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)
+            ? AppClock.Today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)
             : string.Empty;
     }
 

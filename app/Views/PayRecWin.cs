@@ -330,7 +330,7 @@ public sealed class PayRecWin : BaseWin
         var docs = _docRows.Where(r =>
             PartyOk(r.PartyName, r.DocNo) &&
             (cur.Length == 0 || string.Equals(r.CurrencyCode, cur, StringComparison.OrdinalIgnoreCase)) &&
-            (_overdueOnly.IsChecked != true || r.DueDate < DateOnly.FromDateTime(DateTime.Today)) &&
+            (_overdueOnly.IsChecked != true || r.DueDate < DateOnly.FromDateTime(AppClock.Today)) &&
             r.OpenAmount >= minOpen).ToList();
         var pays = _payments.Where(r =>
             PartyOk(r.PartyName, r.DocNo) &&

@@ -418,7 +418,7 @@ public static class RecycleBinSvc
             provider, item.CompanyCode, cancellationToken).ConfigureAwait(false);
         await DocArchive.GuardPurgeAsync(connection, transaction, provider,
             item.CompanyCode, new[] { item.CompanyCode }, item.TableName,
-            item.PrimaryKeyValue, policy, DateOnly.FromDateTime(DateTime.UtcNow),
+            item.PrimaryKeyValue, policy, AppClock.BusinessDate,
             cancellationToken).ConfigureAwait(false);
     }
 
@@ -768,7 +768,7 @@ public static class RecycleBinSvc
         AddParameter(command, "@table", tableName);
         AddParameter(command, "@recordKey", recordKey);
         AddParameter(command, "@actor", string.IsNullOrWhiteSpace(actor) ? "unknown" : actor);
-        AddParameter(command, "@occurredAt", DateTimeOffset.UtcNow.ToString("O", CultureInfo.InvariantCulture));
+        AddParameter(command, "@occurredAt", AppClock.UtcNowOffset.ToString("O", CultureInfo.InvariantCulture));
         AddParameter(command, "@method", string.IsNullOrWhiteSpace(method) ? "SOFT_DELETE" : method);
         AddParameter(command, "@reason", (object?)reason ?? DBNull.Value);
         AddParameter(command, "@snapshot", (object?)recordSnapshot ?? DBNull.Value);
@@ -1212,7 +1212,7 @@ public static class RecycleBinSvc
         AddParameter(command, "@recordKey", item.PrimaryKeyValue);
         AddParameter(command, "@action", action);
         AddParameter(command, "@actor", string.IsNullOrWhiteSpace(actor) ? "unknown" : actor);
-        AddParameter(command, "@occurredAt", DateTimeOffset.UtcNow.ToString("O", CultureInfo.InvariantCulture));
+        AddParameter(command, "@occurredAt", AppClock.UtcNowOffset.ToString("O", CultureInfo.InvariantCulture));
         AddParameter(command, "@method", action);
         AddParameter(command, "@reason", details);
         AddParameter(command, "@snapshot", JsonSerializer.Serialize(new

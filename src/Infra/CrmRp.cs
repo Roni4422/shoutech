@@ -803,7 +803,7 @@ public sealed class CrmRepository : ICrmRepository
             if (string.Equals(opp.StageType, CrmStageTypes.Lost, StringComparison.OrdinalIgnoreCase))
                 throw new AppError(ErrorCodes.CrmOpportunityStageInvalid,
                     $"Opportunity '{opp.Title}' is Lost and cannot be quoted; reopen it first.", opp.Title);
-            if (validTill is { } till && till < DateOnly.FromDateTime(DateTime.Today))
+            if (validTill is { } till && till < DateOnly.FromDateTime(AppClock.Today))
                 throw new AppError(ErrorCodes.CrmQuotationInvalid,
                     $"The quotation validity date {till.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)} is before today.",
                     till.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
@@ -886,7 +886,7 @@ public sealed class CrmRepository : ICrmRepository
                         """);
                     Add(codesCommand, "@c", companyId.Trim());
                     Add(codesCommand, "@program", taxProgram);
-                    Add(codesCommand, "@date", DateTime.Today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
+                    Add(codesCommand, "@date", AppClock.Today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
                     await using var codesReader = await codesCommand.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
                     while (await codesReader.ReadAsync(cancellationToken).ConfigureAwait(false))
                     {
@@ -933,7 +933,7 @@ public sealed class CrmRepository : ICrmRepository
             try
             {
                 exchangeRate = FxRates.ResolveByCompanyCode(connection, transaction, _provider,
-                    companyId.Trim(), currency, DateOnly.FromDateTime(DateTime.Today), 0m).Rate;
+                    companyId.Trim(), currency, DateOnly.FromDateTime(AppClock.Today), 0m).Rate;
             }
             catch (AppError ex) when (ex.Code == ErrorCodes.ExchangeRateMissing)
             {
@@ -960,7 +960,7 @@ public sealed class CrmRepository : ICrmRepository
             {
                 Add(insert, "@guid", companyGuid.ToString("D"));
                 Add(insert, "@no", docNo);
-                Add(insert, "@date", DateTime.Today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
+                Add(insert, "@date", AppClock.Today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
                 Add(insert, "@party", opp.PartyLedgerId.Value);
                 Add(insert, "@pname", (object?)opp.PartyName ?? DBNull.Value);
                 Add(insert, "@cur", currency);
@@ -1730,7 +1730,7 @@ public sealed class CrmRepository : ICrmRepository
     private async Task<string> AllocateServiceRequestNoAsync(DbConnection connection, DbTransaction transaction,
         string companyId, CancellationToken cancellationToken)
     {
-        var year = DateTime.Today.Year;
+        var year = AppClock.Today.Year;
         var prefix = $"SR-{year}-";
         var suffixStart = prefix.Length + 1;
         var numericPredicate = IsPg
@@ -2198,7 +2198,7 @@ public sealed class CrmRepository : ICrmRepository
     private async Task<string> AllocateQuotationDocNoAsync(DbConnection connection, DbTransaction transaction,
         string companyId, Guid companyGuid, CancellationToken cancellationToken)
     {
-        var year = DateTime.Today.Year;
+        var year = AppClock.Today.Year;
         var documentPrefix = $"QUO-{year}-";
         var suffixStart = documentPrefix.Length + 1;
         var numericSuffixPredicate = IsPg

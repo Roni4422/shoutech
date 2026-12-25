@@ -2582,3 +2582,14 @@ INSERT INTO permissions(permission_code,permission_name,group_code,feature_code,
 INSERT INTO role_permissions(role_id,permission_id) SELECT r.role_id,p.permission_id FROM roles r CROSS JOIN permissions p WHERE r.role_code='ROLE_ADMINISTRATOR' AND p.permission_code IN ('MSG.VIEW','MSG.MANAGE','MSG.SEND') ON CONFLICT DO NOTHING;
 INSERT INTO role_permissions(role_id,permission_id) SELECT r.role_id,p.permission_id FROM roles r CROSS JOIN permissions p WHERE r.role_code='ROLE_USER' AND p.permission_code IN ('MSG.VIEW','MSG.SEND') ON CONFLICT DO NOTHING;
 INSERT INTO role_permissions(role_id,permission_id) SELECT r.role_id,p.permission_id FROM roles r CROSS JOIN permissions p WHERE r.role_code='ROLE_VIEWER' AND p.permission_code IN ('MSG.VIEW') ON CONFLICT DO NOTHING;
+-- @shoutech-migration 215_clock_guard.sql 7B7C1A4EEB5586673BC7C710D9A222713D8936A749A23D364707D1D616188F63 329ED724383D37AB296020D099A177E22A04C916EB0881C9454C250F28572CC7 329ED724383D37AB296020D099A177E22A04C916EB0881C9454C250F28572CC7 329ED724383D37AB296020D099A177E22A04C916EB0881C9454C250F28572CC7
+-- 214 - Company time zone + clock guard (Man 2026-12-25):
+-- date, time and UTC are the same everywhere, protected from
+-- tampering. Instants are stored UTC (sessions pinned to UTC);
+-- business dates are calendar dates in the company zone.
+ALTER TABLE companies ADD COLUMN IF NOT EXISTS time_zone TEXT NOT NULL DEFAULT '';
+CREATE TABLE IF NOT EXISTS clock_guard (
+    company_code TEXT PRIMARY KEY,
+    high_water_utc TIMESTAMPTZ NOT NULL,
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);

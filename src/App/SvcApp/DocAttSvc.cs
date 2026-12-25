@@ -133,7 +133,7 @@ public sealed class PurchaseDocumentAttachmentService
         var bytes=memory.ToArray();ValidateSignature(Path.GetExtension(safeName),bytes);
         var id=Guid.NewGuid();var storageKey=id.ToString("N");var companyFolder=Path.Combine(_root,companyId.ToString("N"));Directory.CreateDirectory(companyFolder);
         var fullPath=SafePath(companyFolder,storageKey);await File.WriteAllBytesAsync(fullPath,bytes,ct).ConfigureAwait(false);
-        var item=new PurchaseDocumentAttachment(id,companyId,documentId,storageKey,safeName,NormalizeMediaType(mediaType,Path.GetExtension(safeName)),length,Convert.ToHexString(SHA256.HashData(bytes)).ToLowerInvariant(),actor.Trim(),DateTime.UtcNow,ownerKind,ownerRef);
+        var item=new PurchaseDocumentAttachment(id,companyId,documentId,storageKey,safeName,NormalizeMediaType(mediaType,Path.GetExtension(safeName)),length,Convert.ToHexString(SHA256.HashData(bytes)).ToLowerInvariant(),actor.Trim(),AppClock.UtcNow,ownerKind,ownerRef);
         try
         {
             await _repository.AddAsync(item,ct).ConfigureAwait(false);
@@ -617,7 +617,7 @@ public sealed class PurchaseRequisitionWorkflowService
         var number=await _orders.NextDocNoAsync(CommercialDocSide.Purchase,companyId,CommercialDocKinds.PurchaseOrder,ct).ConfigureAwait(false);
         var lines=requisition.Lines.Where(x=>wanted.ContainsKey(x.LineNo))
             .Select(x=>new CommercialLineDraft(x.ItemId,x.ItemCode,x.Description,x.Unit,wanted[x.LineNo],x.UnitPrice,x.DiscountPct,0m,x.WarehouseId??warehouseId,x.LineNo)).ToArray();
-        var draft=new CommercialDocumentDraft(companyId,CommercialDocKinds.PurchaseOrder,number,DateOnly.FromDateTime(DateTime.Today),supplierId,supplierName.Trim(),warehouseId,currencyCode.Trim().ToUpperInvariant(),exchangeRate,$"Created from requisition {requisition.DocNo}",lines);
+        var draft=new CommercialDocumentDraft(companyId,CommercialDocKinds.PurchaseOrder,number,DateOnly.FromDateTime(AppClock.Today),supplierId,supplierName.Trim(),warehouseId,currencyCode.Trim().ToUpperInvariant(),exchangeRate,$"Created from requisition {requisition.DocNo}",lines);
         var conversionActor=RequireActor(actor);
         await _repository.BeginConversionAsync(companyId,requisitionId,conversionActor,ct).ConfigureAwait(false);
         try
@@ -676,7 +676,7 @@ public sealed class PurchaseRequisitionWorkflowService
         if(requisition.DocKind!=CommercialDocKinds.PurchaseRequisition)throw new InvalidOperationException("Source document is not a purchase requisition.");
         var number=await _orders.NextDocNoAsync(CommercialDocSide.Purchase,companyId,CommercialDocKinds.RequestForQuotation,ct).ConfigureAwait(false);
         var lines=requisition.Lines.Select(x=>new CommercialLineDraft(x.ItemId,x.ItemCode,x.Description,x.Unit,x.Qty,x.UnitPrice,x.DiscountPct,0m,x.WarehouseId??warehouseId,x.LineNo)).ToArray();
-        var draft=new CommercialDocumentDraft(companyId,CommercialDocKinds.RequestForQuotation,number,DateOnly.FromDateTime(DateTime.Today),null,null,warehouseId,requisition.CurrencyCode,requisition.ExchangeRate,$"Created from requisition {requisition.DocNo}",lines);
+        var draft=new CommercialDocumentDraft(companyId,CommercialDocKinds.RequestForQuotation,number,DateOnly.FromDateTime(AppClock.Today),null,null,warehouseId,requisition.CurrencyCode,requisition.ExchangeRate,$"Created from requisition {requisition.DocNo}",lines);
         var conversionActor=RequireActor(actor);
         await _repository.BeginConversionAsync(companyId,requisitionId,conversionActor,ct).ConfigureAwait(false);
         try

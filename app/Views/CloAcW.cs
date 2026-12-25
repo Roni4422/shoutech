@@ -11,6 +11,7 @@ using System.Windows.Shapes;
 using ShouTech.App.Configuration;
 using ShouTech.App.Reporting;
 using ShouTech.App.Services;
+using ShouTech.Domain;
 
 namespace ShouTech.App.Views.Reports;
 
@@ -70,8 +71,8 @@ public sealed class AccBalWin : RptBase
             new() { Key = "Currency", LabelTextKey = "Reports.Filter.Currency", Kind = RptFltKind.Currency, TabTextKey = "Reports.CcRpt.Scope" },
             // Period: from the start of the period to today by
             // default (Man 2026-12-25), from/to stacked by RptBase.
-            new() { Key = "From", LabelTextKey = "Reports.Filter.DateFrom", Kind = RptFltKind.DateFrom, DefaultValue = new DateTime(DateTime.Today.Year, 1, 1), TabTextKey = "Reports.CcRpt.Period" },
-            new() { Key = "To", LabelTextKey = "Reports.Filter.DateTo", Kind = RptFltKind.DateTo, DefaultValue = DateTime.Today, TabTextKey = "Reports.CcRpt.Period" },
+            new() { Key = "From", LabelTextKey = "Reports.Filter.DateFrom", Kind = RptFltKind.DateFrom, DefaultValue = new DateTime(AppClock.Today.Year, 1, 1), TabTextKey = "Reports.CcRpt.Period" },
+            new() { Key = "To", LabelTextKey = "Reports.Filter.DateTo", Kind = RptFltKind.DateTo, DefaultValue = AppClock.Today, TabTextKey = "Reports.CcRpt.Period" },
             new() { Key = "Status", LabelTextKey = "Reports.Filter.Status", Kind = RptFltKind.Choice, TabTextKey = "Reports.CcRpt.Period",
                 Choices = new[] { Choice("Posted", "Reports.DocStatusPosted"), Choice("Draft", "Reports.DocStatusDraft"), Choice("Reversed", "Reports.Gl.Reversed"), Choice("All", "Reports.Filter.All") } },
             // Values
@@ -98,8 +99,8 @@ public sealed class AccBalWin : RptBase
 
     protected override async Task<RptData> LoadDataAsync(RptFltValues filters, CancellationToken ct)
     {
-        var from = filters.GetDateOr("From", new DateTime(DateTime.Today.Year, 1, 1));
-        var to = filters.GetDateOr("To", DateTime.Today);
+        var from = filters.GetDateOr("From", new DateTime(AppClock.Today.Year, 1, 1));
+        var to = filters.GetDateOr("To", AppClock.Today);
         var flt = new AccBalFlt(
             Account: filters.GetString("Account"),
             IncludeChildren: Check(filters, "IncludeChildren", true),
@@ -221,10 +222,10 @@ public sealed class AccCompareWin : RptBase
                 Choices = new[] { Choice("", "Reports.Filter.All"), Choice("ASSET", "Reports.CcRpt.TypeAsset"),
                     Choice("LIABILITY", "Reports.CcRpt.TypeLiability"), Choice("EQUITY", "Reports.CcRpt.TypeEquity"),
                     Choice("REVENUE", "Reports.CcRpt.TypeRevenue"), Choice("EXPENSE", "Reports.CcRpt.TypeExpense") } },
-            new() { Key = "From", LabelTextKey = "Reports.Filter.DateFrom", Kind = RptFltKind.DateFrom, DefaultValue = new DateTime(DateTime.Today.Year, 1, 1), TabTextKey = "Reports.CcRpt.Period" },
-            new() { Key = "To", LabelTextKey = "Reports.Filter.DateTo", Kind = RptFltKind.DateTo, DefaultValue = DateTime.Today, TabTextKey = "Reports.CcRpt.Period" },
-            new() { Key = "From2", LabelTextKey = "Reports.Filter.P2From", Kind = RptFltKind.DateFrom, DefaultValue = new DateTime(DateTime.Today.Year - 1, 1, 1), TabTextKey = "Reports.CcRpt.Period" },
-            new() { Key = "To2", LabelTextKey = "Reports.Filter.P2To", Kind = RptFltKind.DateTo, DefaultValue = new DateTime(DateTime.Today.Year - 1, 12, 31), TabTextKey = "Reports.CcRpt.Period" },
+            new() { Key = "From", LabelTextKey = "Reports.Filter.DateFrom", Kind = RptFltKind.DateFrom, DefaultValue = new DateTime(AppClock.Today.Year, 1, 1), TabTextKey = "Reports.CcRpt.Period" },
+            new() { Key = "To", LabelTextKey = "Reports.Filter.DateTo", Kind = RptFltKind.DateTo, DefaultValue = AppClock.Today, TabTextKey = "Reports.CcRpt.Period" },
+            new() { Key = "From2", LabelTextKey = "Reports.Filter.P2From", Kind = RptFltKind.DateFrom, DefaultValue = new DateTime(AppClock.Today.Year - 1, 1, 1), TabTextKey = "Reports.CcRpt.Period" },
+            new() { Key = "To2", LabelTextKey = "Reports.Filter.P2To", Kind = RptFltKind.DateTo, DefaultValue = new DateTime(AppClock.Today.Year - 1, 12, 31), TabTextKey = "Reports.CcRpt.Period" },
             new() { Key = "ChangedOnly", LabelTextKey = "AcctAn.ChangedOnly", Kind = RptFltKind.Check, DefaultValue = false, TabTextKey = "Reports.CcRpt.Content" },
             new() { Key = "MinDiff", LabelTextKey = "AcctAn.MinDiff", Kind = RptFltKind.Number, TabTextKey = "Reports.CcRpt.Content" },
             new() { Key = "Sort", LabelTextKey = "AcctAn.SortBy", Kind = RptFltKind.Choice, TabTextKey = "Reports.CcRpt.Display",
@@ -234,10 +235,10 @@ public sealed class AccCompareWin : RptBase
 
     protected override async Task<RptData> LoadDataAsync(RptFltValues filters, CancellationToken ct)
     {
-        var from = filters.GetDateOr("From", new DateTime(DateTime.Today.Year, 1, 1));
-        var to = filters.GetDateOr("To", DateTime.Today);
-        var from2 = filters.GetDateOr("From2", new DateTime(DateTime.Today.Year - 1, 1, 1));
-        var to2 = filters.GetDateOr("To2", new DateTime(DateTime.Today.Year - 1, 12, 31));
+        var from = filters.GetDateOr("From", new DateTime(AppClock.Today.Year, 1, 1));
+        var to = filters.GetDateOr("To", AppClock.Today);
+        var from2 = filters.GetDateOr("From2", new DateTime(AppClock.Today.Year - 1, 1, 1));
+        var to2 = filters.GetDateOr("To2", new DateTime(AppClock.Today.Year - 1, 12, 31));
         var raw = await RptQuery.AccountComparisonAsync(from, to, from2, to2, ct);
         var type = filters.GetString("Type") ?? "";
         var minDiff = RptWinUtil.Dec(filters.GetString("MinDiff"));
@@ -387,9 +388,9 @@ public sealed class AccMoveChartWin : RptBase
             new() { Key = "CostCenterChildren", LabelTextKey = "Reports.CcRpt.IncludeChildren", Kind = RptFltKind.Check, DefaultValue = true, TabTextKey = "Reports.CcRpt.Scope" },
             new() { Key = "Currency", LabelTextKey = "Reports.Filter.Currency", Kind = RptFltKind.Currency, TabTextKey = "Reports.CcRpt.Scope" },
             // Period (from/to stacked by RptBase)
-            new() { Key = "From", LabelTextKey = "Reports.Filter.DateFrom", Kind = RptFltKind.DateFrom, DefaultValue = new DateTime(DateTime.Today.Year, 1, 1), TabTextKey = "Reports.CcRpt.Period" },
-            new() { Key = "To", LabelTextKey = "Reports.Filter.DateTo", Kind = RptFltKind.DateTo, DefaultValue = DateTime.Today, TabTextKey = "Reports.CcRpt.Period" },
-            new() { Key = "Year", LabelTextKey = "Reports.Filter.Year", Kind = RptFltKind.Text, DefaultValue = DateTime.Today.Year.ToString(CultureInfo.InvariantCulture), TabTextKey = "Reports.CcRpt.Period" },
+            new() { Key = "From", LabelTextKey = "Reports.Filter.DateFrom", Kind = RptFltKind.DateFrom, DefaultValue = new DateTime(AppClock.Today.Year, 1, 1), TabTextKey = "Reports.CcRpt.Period" },
+            new() { Key = "To", LabelTextKey = "Reports.Filter.DateTo", Kind = RptFltKind.DateTo, DefaultValue = AppClock.Today, TabTextKey = "Reports.CcRpt.Period" },
+            new() { Key = "Year", LabelTextKey = "Reports.Filter.Year", Kind = RptFltKind.Text, DefaultValue = AppClock.Today.Year.ToString(CultureInfo.InvariantCulture), TabTextKey = "Reports.CcRpt.Period" },
             new() { Key = "Bucket", LabelTextKey = "Reports.AccChart.Bucket", Kind = RptFltKind.Choice, DefaultValue = "Month", TabTextKey = "Reports.CcRpt.Period",
                 Choices = new[] { Choice("Day", "Reports.AccChart.Day"), Choice("Week", "Reports.AccChart.Week"), Choice("Month", "Reports.Col.Month"), Choice("Quarter", "Reports.AccChart.Quarter"), Choice("Year", "Reports.Filter.Year") } },
             new() { Key = "Status", LabelTextKey = "Reports.Filter.Status", Kind = RptFltKind.Choice, DefaultValue = "Posted", TabTextKey = "Reports.CcRpt.Period",
@@ -446,12 +447,12 @@ public sealed class AccMoveChartWin : RptBase
 
     protected override async Task<RptData> LoadDataAsync(RptFltValues filters, CancellationToken ct)
     {
-        var from = filters.GetDateOr("From", new DateTime(DateTime.Today.Year, 1, 1)).Date;
-        var to = filters.GetDateOr("To", DateTime.Today).Date;
+        var from = filters.GetDateOr("From", new DateTime(AppClock.Today.Year, 1, 1)).Date;
+        var to = filters.GetDateOr("To", AppClock.Today).Date;
         // A typed year with untouched dates means that whole year.
         var year = RptWinUtil.ParseInt(filters.GetString("Year"), 0);
-        if (year is >= 2000 and <= 2100 && from.Year == DateTime.Today.Year
-            && to == DateTime.Today && year != DateTime.Today.Year)
+        if (year is >= 2000 and <= 2100 && from.Year == AppClock.Today.Year
+            && to == AppClock.Today && year != AppClock.Today.Year)
         {
             from = new DateTime(year, 1, 1);
             to = new DateTime(year, 12, 31);
@@ -852,8 +853,8 @@ public sealed class AccStmtWin : RptBase
             // differences (FX gain/loss accounts), account optional.
             new() { Key = "FxOnly", LabelTextKey = "Reports.Filter.CurrencyDifferencesOnly", Kind = RptFltKind.Check, DefaultValue = false, TabTextKey = "Reports.CcRpt.Scope" },
             // Period and status (from/to stacked by RptBase)
-            new() { Key = "From", LabelTextKey = "Reports.Filter.DateFrom", Kind = RptFltKind.DateFrom, DefaultValue = _presetFrom ?? new DateTime(DateTime.Today.Year, 1, 1), TabTextKey = "Reports.CcRpt.Period" },
-            new() { Key = "To", LabelTextKey = "Reports.Filter.DateTo", Kind = RptFltKind.DateTo, DefaultValue = _presetTo ?? DateTime.Today, TabTextKey = "Reports.CcRpt.Period" },
+            new() { Key = "From", LabelTextKey = "Reports.Filter.DateFrom", Kind = RptFltKind.DateFrom, DefaultValue = _presetFrom ?? new DateTime(AppClock.Today.Year, 1, 1), TabTextKey = "Reports.CcRpt.Period" },
+            new() { Key = "To", LabelTextKey = "Reports.Filter.DateTo", Kind = RptFltKind.DateTo, DefaultValue = _presetTo ?? AppClock.Today, TabTextKey = "Reports.CcRpt.Period" },
             new() { Key = "Status", LabelTextKey = "Reports.Filter.Status", Kind = RptFltKind.Choice, DefaultValue = _presetStatus, TabTextKey = "Reports.CcRpt.Period",
                 Choices = new[] { Choice("Posted", "Reports.DocStatusPosted"), Choice("Draft", "Reports.DocStatusDraft"), Choice("Reversed", "Reports.Gl.Reversed"), Choice("All", "Reports.Filter.All") } },
             new() { Key = "CreatedBy", LabelTextKey = "Reports.Col.CreatedBy", Kind = RptFltKind.Text, TabTextKey = "Reports.CcRpt.Period" },
@@ -891,8 +892,8 @@ public sealed class AccStmtWin : RptBase
 
     protected override async Task<RptData> LoadDataAsync(RptFltValues filters, CancellationToken ct)
     {
-        var from = filters.GetDateOr("From", new DateTime(DateTime.Today.Year, 1, 1));
-        var to = filters.GetDateOr("To", DateTime.Today);
+        var from = filters.GetDateOr("From", new DateTime(AppClock.Today.Year, 1, 1));
+        var to = filters.GetDateOr("To", AppClock.Today);
         var limit = (int)(Num(filters, "Limit") ?? 5000m);
         var flt = new GlFlt(
             Account: filters.GetString("Account"),
@@ -1216,8 +1217,8 @@ public abstract class FinalStmtWin : RptBase
         {
             // Period: from/to stacked by RptBase, default start
             // of the period to today (Man 2026-12-25).
-            new() { Key = "From", LabelTextKey = "Reports.Filter.DateFrom", Kind = RptFltKind.DateFrom, DefaultValue = new DateTime(DateTime.Today.Year, 1, 1), TabTextKey = "Reports.CcRpt.Period" },
-            new() { Key = "To", LabelTextKey = "Reports.Filter.DateTo", Kind = RptFltKind.DateTo, DefaultValue = DateTime.Today, TabTextKey = "Reports.CcRpt.Period" },
+            new() { Key = "From", LabelTextKey = "Reports.Filter.DateFrom", Kind = RptFltKind.DateFrom, DefaultValue = new DateTime(AppClock.Today.Year, 1, 1), TabTextKey = "Reports.CcRpt.Period" },
+            new() { Key = "To", LabelTextKey = "Reports.Filter.DateTo", Kind = RptFltKind.DateTo, DefaultValue = AppClock.Today, TabTextKey = "Reports.CcRpt.Period" },
             new() { Key = "Status", LabelTextKey = "Reports.Filter.Status", Kind = RptFltKind.Choice, DefaultValue = "Posted", TabTextKey = "Reports.CcRpt.Period",
                 Choices = new[] { Choice("Posted", "Reports.DocStatusPosted"), Choice("Draft", "Reports.DocStatusDraft"), Choice("Reversed", "Reports.Gl.Reversed"), Choice("All", "Reports.Filter.All") } },
             new() { Key = "ComparePrevious", LabelTextKey = "Reports.Final.ComparePrevious", Kind = RptFltKind.Check, DefaultValue = true, TabTextKey = "Reports.CcRpt.Period" },
@@ -1262,8 +1263,8 @@ public abstract class FinalStmtWin : RptBase
 
     protected override async Task<RptData> LoadDataAsync(RptFltValues filters, CancellationToken ct)
     {
-        var from = filters.GetDateOr("From", new DateTime(DateTime.Today.Year, 1, 1));
-        var to = filters.GetDateOr("To", DateTime.Today);
+        var from = filters.GetDateOr("From", new DateTime(AppClock.Today.Year, 1, 1));
+        var to = filters.GetDateOr("To", AppClock.Today);
         var level = int.TryParse(filters.GetString("Level"), out var lv)
             ? Math.Clamp(lv, 1, 4) : 4;
         var compare = Check(filters, "ComparePrevious", true);
@@ -1642,8 +1643,8 @@ public abstract class FinalStmtWin : RptBase
         if (code.Length == 0)
             return;
         var filters = CurrentFilters();
-        var from = filters.GetDateOr("From", new DateTime(DateTime.Today.Year, 1, 1));
-        var to = filters.GetDateOr("To", DateTime.Today);
+        var from = filters.GetDateOr("From", new DateTime(AppClock.Today.Year, 1, 1));
+        var to = filters.GetDateOr("To", AppClock.Today);
         new AccStmtWin(code, from, to,
             filters.GetString("CostCenter"),
             filters.GetString("Currency"),
@@ -1841,8 +1842,8 @@ public sealed class BranchAccMoveWin : RptBase
             new() { Key = "Account", LabelTextKey = "Reports.Col.AccountCode", Kind = RptFltKind.Text, TabTextKey = "Reports.CcRpt.Scope" },
             new() { Key = "IncludeUnregistered", LabelTextKey = "Reports.Branch.IncludeUnregistered", Kind = RptFltKind.Check, DefaultValue = true, TabTextKey = "Reports.CcRpt.Scope" },
             new() { Key = "OnlyActive", LabelTextKey = "Reports.CcRpt.OnlyActive", Kind = RptFltKind.Check, DefaultValue = true, TabTextKey = "Reports.CcRpt.Scope" },
-            new() { Key = "From", LabelTextKey = "Reports.Filter.DateFrom", Kind = RptFltKind.DateFrom, DefaultValue = new DateTime(DateTime.Today.Year, 1, 1), TabTextKey = "Reports.CcRpt.Period" },
-            new() { Key = "To", LabelTextKey = "Reports.Filter.DateTo", Kind = RptFltKind.DateTo, DefaultValue = DateTime.Today, TabTextKey = "Reports.CcRpt.Period" },
+            new() { Key = "From", LabelTextKey = "Reports.Filter.DateFrom", Kind = RptFltKind.DateFrom, DefaultValue = new DateTime(AppClock.Today.Year, 1, 1), TabTextKey = "Reports.CcRpt.Period" },
+            new() { Key = "To", LabelTextKey = "Reports.Filter.DateTo", Kind = RptFltKind.DateTo, DefaultValue = AppClock.Today, TabTextKey = "Reports.CcRpt.Period" },
             new() { Key = "ShowZero", LabelTextKey = "Reports.CcRpt.ShowZero", Kind = RptFltKind.Check, DefaultValue = true, TabTextKey = "Reports.CcRpt.Display" }
         }
     };
@@ -1852,8 +1853,8 @@ public sealed class BranchAccMoveWin : RptBase
 
     protected override async Task<RptData> LoadDataAsync(RptFltValues filters, CancellationToken ct)
     {
-        var from = filters.GetDateOr("From", new DateTime(DateTime.Today.Year, 1, 1));
-        var to = filters.GetDateOr("To", DateTime.Today);
+        var from = filters.GetDateOr("From", new DateTime(AppClock.Today.Year, 1, 1));
+        var to = filters.GetDateOr("To", AppClock.Today);
         var flt = new BranchFlt(filters.GetString("Branch"), filters.GetString("Account"),
             Check(filters, "IncludeUnregistered", true), Check(filters, "OnlyActive", true),
             Check(filters, "ShowZero", true));
@@ -2179,16 +2180,16 @@ public sealed class CashFlowWin : RptBase
         },
         Filters = new RptFlt[]
         {
-            new() { Key = "From", LabelTextKey = "Reports.Filter.DateFrom", Kind = RptFltKind.DateFrom, DefaultValue = new DateTime(DateTime.Today.Year, 1, 1) },
-            new() { Key = "To", LabelTextKey = "Reports.Filter.DateTo", Kind = RptFltKind.DateTo, DefaultValue = DateTime.Today },
+            new() { Key = "From", LabelTextKey = "Reports.Filter.DateFrom", Kind = RptFltKind.DateFrom, DefaultValue = new DateTime(AppClock.Today.Year, 1, 1) },
+            new() { Key = "To", LabelTextKey = "Reports.Filter.DateTo", Kind = RptFltKind.DateTo, DefaultValue = AppClock.Today },
             new() { Key = "ComparePrevious", LabelTextKey = "Reports.Filter.ComparePrevious", Kind = RptFltKind.Check, DefaultValue = true },
         }
     };
 
     protected override async Task<RptData> LoadDataAsync(RptFltValues filters, CancellationToken ct)
     {
-        var from = filters.GetDateOr("From", new DateTime(DateTime.Today.Year, 1, 1));
-        var to = filters.GetDateOr("To", DateTime.Today);
+        var from = filters.GetDateOr("From", new DateTime(AppClock.Today.Year, 1, 1));
+        var to = filters.GetDateOr("To", AppClock.Today);
         var compare = filters.GetString("ComparePrevious") != "0";
         var sections = await RptQuery.CashFlowSectionsAsync(from, to, ct);
         var prevBySection = new Dictionary<string, decimal>(StringComparer.OrdinalIgnoreCase);
@@ -2303,8 +2304,8 @@ public sealed class CostCenterRptWin : RptBase
             new() { Key = "IncludeChildren", LabelTextKey = "Reports.CcRpt.IncludeChildren", Kind = RptFltKind.Check, DefaultValue = true, TabTextKey = "Reports.CcRpt.Scope" },
             new() { Key = "OnlyActive", LabelTextKey = "Reports.CcRpt.OnlyActive", Kind = RptFltKind.Check, DefaultValue = true, TabTextKey = "Reports.CcRpt.Scope" },
             // Period section (from/to stacked by RptBase)
-            new() { Key = "From", LabelTextKey = "Reports.Filter.DateFrom", Kind = RptFltKind.DateFrom, DefaultValue = new DateTime(DateTime.Today.Year, 1, 1), TabTextKey = "Reports.CcRpt.Period" },
-            new() { Key = "To", LabelTextKey = "Reports.Filter.DateTo", Kind = RptFltKind.DateTo, DefaultValue = DateTime.Today, TabTextKey = "Reports.CcRpt.Period" },
+            new() { Key = "From", LabelTextKey = "Reports.Filter.DateFrom", Kind = RptFltKind.DateFrom, DefaultValue = new DateTime(AppClock.Today.Year, 1, 1), TabTextKey = "Reports.CcRpt.Period" },
+            new() { Key = "To", LabelTextKey = "Reports.Filter.DateTo", Kind = RptFltKind.DateTo, DefaultValue = AppClock.Today, TabTextKey = "Reports.CcRpt.Period" },
             // Content section: which account families feed the report
             new() { Key = "ShowRevenue", LabelTextKey = "Reports.Col.Revenue", Kind = RptFltKind.Check, DefaultValue = true, TabTextKey = "Reports.CcRpt.Content" },
             new() { Key = "ShowExpenses", LabelTextKey = "Reports.Col.TotalExpenses", Kind = RptFltKind.Check, DefaultValue = true, TabTextKey = "Reports.CcRpt.Content" },
@@ -2329,8 +2330,8 @@ public sealed class CostCenterRptWin : RptBase
 
     protected override async Task<RptData> LoadDataAsync(RptFltValues filters, CancellationToken ct)
     {
-        var from = filters.GetDateOr("From", new DateTime(DateTime.Today.Year, 1, 1));
-        var to = filters.GetDateOr("To", DateTime.Today);
+        var from = filters.GetDateOr("From", new DateTime(AppClock.Today.Year, 1, 1));
+        var to = filters.GetDateOr("To", AppClock.Today);
         var flt = new CcRptFlt(
             Center: filters.GetString("Center"),
             IncludeChildren: Check(filters, "IncludeChildren", true),
@@ -2388,15 +2389,15 @@ public sealed class CostCenterTrialWin : RptBase
         },
         Filters = new RptFlt[]
         {
-            new() { Key = "From", LabelTextKey = "Reports.Filter.DateFrom", Kind = RptFltKind.DateFrom, DefaultValue = new DateTime(DateTime.Today.Year, 1, 1) },
-            new() { Key = "To", LabelTextKey = "Reports.Filter.DateTo", Kind = RptFltKind.DateTo, DefaultValue = DateTime.Today }
+            new() { Key = "From", LabelTextKey = "Reports.Filter.DateFrom", Kind = RptFltKind.DateFrom, DefaultValue = new DateTime(AppClock.Today.Year, 1, 1) },
+            new() { Key = "To", LabelTextKey = "Reports.Filter.DateTo", Kind = RptFltKind.DateTo, DefaultValue = AppClock.Today }
         }
     };
 
     protected override async Task<RptData> LoadDataAsync(RptFltValues filters, CancellationToken ct)
     {
-        var from = filters.GetDateOr("From", new DateTime(DateTime.Today.Year, 1, 1));
-        var to = filters.GetDateOr("To", DateTime.Today);
+        var from = filters.GetDateOr("From", new DateTime(AppClock.Today.Year, 1, 1));
+        var to = filters.GetDateOr("To", AppClock.Today);
         var raw = await RptQuery.CostCenterTrialAsync(from, to, ct);
         var def = BuildDefinition();
         var rows = RptWinUtil.Map(raw, def.Columns);
@@ -2431,13 +2432,13 @@ public sealed class EndOfPeriodWin : RptBase
         },
         Filters = new RptFlt[]
         {
-            new() { Key = "AsOf", LabelTextKey = "Reports.Filter.AsOf", Kind = RptFltKind.DateTo, DefaultValue = DateTime.Today }
+            new() { Key = "AsOf", LabelTextKey = "Reports.Filter.AsOf", Kind = RptFltKind.DateTo, DefaultValue = AppClock.Today }
         }
     };
 
     protected override async Task<RptData> LoadDataAsync(RptFltValues filters, CancellationToken ct)
     {
-        var asOf = filters.GetDateOr("AsOf", DateTime.Today);
+        var asOf = filters.GetDateOr("AsOf", AppClock.Today);
         var raw = await RptQuery.EndOfPeriodAsync(asOf, ct);
         var def = BuildDefinition();
         var rows = RptWinUtil.Map(raw, def.Columns);
@@ -2520,8 +2521,8 @@ public sealed class JrnListWin : RptBase
             new() { Key = "Currency", LabelTextKey = "Reports.Filter.Currency", Kind = RptFltKind.Currency, TabTextKey = "Reports.CcRpt.Scope" },
             // Period and status (from/to stacked by RptBase). Default
             // All: every voucher in the database shows, draft included.
-            new() { Key = "From", LabelTextKey = "Reports.Filter.DateFrom", Kind = RptFltKind.DateFrom, DefaultValue = new DateTime(DateTime.Today.Year, 1, 1), TabTextKey = "Reports.CcRpt.Period" },
-            new() { Key = "To", LabelTextKey = "Reports.Filter.DateTo", Kind = RptFltKind.DateTo, DefaultValue = DateTime.Today, TabTextKey = "Reports.CcRpt.Period" },
+            new() { Key = "From", LabelTextKey = "Reports.Filter.DateFrom", Kind = RptFltKind.DateFrom, DefaultValue = new DateTime(AppClock.Today.Year, 1, 1), TabTextKey = "Reports.CcRpt.Period" },
+            new() { Key = "To", LabelTextKey = "Reports.Filter.DateTo", Kind = RptFltKind.DateTo, DefaultValue = AppClock.Today, TabTextKey = "Reports.CcRpt.Period" },
             new() { Key = "Status", LabelTextKey = "Reports.Filter.Status", Kind = RptFltKind.Choice, TabTextKey = "Reports.CcRpt.Period",
                 Choices = new[] { Choice("All", "Reports.Filter.All"), Choice("Posted", "Reports.DocStatusPosted"), Choice("Draft", "Reports.DocStatusDraft"), Choice("Reversed", "Reports.Gl.Reversed") } },
             new() { Key = "CreatedBy", LabelTextKey = "Reports.Col.CreatedBy", Kind = RptFltKind.Text, TabTextKey = "Reports.CcRpt.Period" },
@@ -2560,8 +2561,8 @@ public sealed class JrnListWin : RptBase
 
     protected override async Task<RptData> LoadDataAsync(RptFltValues filters, CancellationToken ct)
     {
-        var from = filters.GetDateOr("From", new DateTime(DateTime.Today.Year, 1, 1));
-        var to = filters.GetDateOr("To", DateTime.Today);
+        var from = filters.GetDateOr("From", new DateTime(AppClock.Today.Year, 1, 1));
+        var to = filters.GetDateOr("To", AppClock.Today);
         var limit = (int)(Num(filters, "Limit") ?? 5000m);
         var flt = new JrFlt(
             Account: filters.GetString("Account"),
@@ -2742,8 +2743,8 @@ public sealed class TrialBalanceWin : RptBase
             new() { Key = "Currency", LabelTextKey = "Reports.Filter.Currency", Kind = RptFltKind.Currency, TabTextKey = "Reports.CcRpt.Scope" },
             new() { Key = "ActiveOnly", LabelTextKey = "Reports.Tb.ActiveOnly", Kind = RptFltKind.Check, DefaultValue = false, TabTextKey = "Reports.CcRpt.Scope" },
             // Period and status (from/to stacked by RptBase)
-            new() { Key = "From", LabelTextKey = "Reports.Filter.DateFrom", Kind = RptFltKind.DateFrom, DefaultValue = new DateTime(DateTime.Today.Year, 1, 1), TabTextKey = "Reports.CcRpt.Period" },
-            new() { Key = "To", LabelTextKey = "Reports.Filter.DateTo", Kind = RptFltKind.DateTo, DefaultValue = DateTime.Today, TabTextKey = "Reports.CcRpt.Period" },
+            new() { Key = "From", LabelTextKey = "Reports.Filter.DateFrom", Kind = RptFltKind.DateFrom, DefaultValue = new DateTime(AppClock.Today.Year, 1, 1), TabTextKey = "Reports.CcRpt.Period" },
+            new() { Key = "To", LabelTextKey = "Reports.Filter.DateTo", Kind = RptFltKind.DateTo, DefaultValue = AppClock.Today, TabTextKey = "Reports.CcRpt.Period" },
             new() { Key = "Status", LabelTextKey = "Reports.Filter.Status", Kind = RptFltKind.Choice, TabTextKey = "Reports.CcRpt.Period",
                 Choices = new[] { Choice("Posted", "Reports.DocStatusPosted"), Choice("Draft", "Reports.DocStatusDraft"), Choice("Reversed", "Reports.Gl.Reversed"), Choice("All", "Reports.Filter.All") } },
             // Search
@@ -2789,8 +2790,8 @@ public sealed class TrialBalanceWin : RptBase
 
     protected override async Task<RptData> LoadDataAsync(RptFltValues filters, CancellationToken ct)
     {
-        var from = filters.GetDateOr("From", new DateTime(DateTime.Today.Year, 1, 1));
-        var to = filters.GetDateOr("To", DateTime.Today);
+        var from = filters.GetDateOr("From", new DateTime(AppClock.Today.Year, 1, 1));
+        var to = filters.GetDateOr("To", AppClock.Today);
         var flt = new TbFlt(
             Account: Western(filters.GetString("Account")),
             IncludeChildren: Check(filters, "IncludeChildren", true),
@@ -3021,8 +3022,8 @@ public sealed class TrialBalanceWin : RptBase
         if (code.Length == 0)
             return;
         var filters = CurrentFilters();
-        var from = filters.GetDateOr("From", new DateTime(DateTime.Today.Year, 1, 1));
-        var to = filters.GetDateOr("To", DateTime.Today);
+        var from = filters.GetDateOr("From", new DateTime(AppClock.Today.Year, 1, 1));
+        var to = filters.GetDateOr("To", AppClock.Today);
         new AccStmtWin(code, from, to,
             filters.GetString("CostCenter"),
             filters.GetString("Currency"),
@@ -3053,15 +3054,15 @@ public sealed class CurrencyBalWin : RptBase
         },
         Filters = new RptFlt[]
         {
-            new() { Key = "From", LabelTextKey = "Reports.Filter.DateFrom", Kind = RptFltKind.DateFrom, DefaultValue = new DateTime(DateTime.Today.Year, 1, 1) },
-            new() { Key = "To", LabelTextKey = "Reports.Filter.DateTo", Kind = RptFltKind.DateTo, DefaultValue = DateTime.Today },
+            new() { Key = "From", LabelTextKey = "Reports.Filter.DateFrom", Kind = RptFltKind.DateFrom, DefaultValue = new DateTime(AppClock.Today.Year, 1, 1) },
+            new() { Key = "To", LabelTextKey = "Reports.Filter.DateTo", Kind = RptFltKind.DateTo, DefaultValue = AppClock.Today },
         }
     };
 
     protected override async Task<RptData> LoadDataAsync(RptFltValues filters, CancellationToken ct)
     {
-        var from = filters.GetDateOr("From", new DateTime(DateTime.Today.Year, 1, 1));
-        var to = filters.GetDateOr("To", DateTime.Today);
+        var from = filters.GetDateOr("From", new DateTime(AppClock.Today.Year, 1, 1));
+        var to = filters.GetDateOr("To", AppClock.Today);
         var raw = await RptQuery.CurrencyBalancesAsync(from, to, ct);
         var def = BuildDefinition();
         var rows = RptWinUtil.Map(raw, def.Columns);

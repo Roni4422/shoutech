@@ -11,6 +11,7 @@ using ShouTech.App.Interaction;
 using ShouTech.App.Services;
 using ShouTech.Application.Services;
 using ShouTech.Domain.Entities;
+using ShouTech.Domain;
 
 namespace ShouTech.App.Views;
 
@@ -231,7 +232,7 @@ public sealed class InstallmentsWin : BaseWin
                 await ResolvePartyNameAsync();
             }
         };
-        _startDate.SelectedDate = DateTime.Today;
+        _startDate.SelectedDate = AppClock.Today;
         var editorScroll = new ScrollViewer { Content = editor, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
         Grid.SetRow(editorScroll, 0);
         Grid.SetColumn(editorScroll, 1);
@@ -266,7 +267,7 @@ public sealed class InstallmentsWin : BaseWin
         // Default to the company cash account; the user may type any
         // postable cash/bank account code instead.
         _collectAccount.Text = AccRepo.MatchAccount(AccRepo.ResolveCashAccount()).Account?.Code ?? string.Empty;
-        _collectDate.SelectedDate = DateTime.Today;
+        _collectDate.SelectedDate = AppClock.Today;
         Grid.SetColumn(collectEditor, 1);
         schedulePanel.Children.Add(collectEditor);
         Grid.SetRow(schedulePanel, 2);
@@ -441,7 +442,7 @@ public sealed class InstallmentsWin : BaseWin
                 InstallmentCount = ParseInt(_count.Text),
                 StartDate = _startDate.SelectedDate.HasValue
                     ? DateOnly.FromDateTime(_startDate.SelectedDate.Value)
-                    : DateOnly.FromDateTime(DateTime.Today),
+                    : DateOnly.FromDateTime(AppClock.Today),
                 Notes = NullIfBlank(_notes.Text),
                 Status = InstallmentStatuses.Active
             };
@@ -501,7 +502,7 @@ public sealed class InstallmentsWin : BaseWin
             var amount = ParseDecimal(_collectAmount.Text, "Installments.CollectAmount");
             var paidDate = _collectDate.SelectedDate.HasValue
                 ? DateOnly.FromDateTime(_collectDate.SelectedDate.Value)
-                : DateOnly.FromDateTime(DateTime.Today);
+                : DateOnly.FromDateTime(AppClock.Today);
             var accountText = _collectAccount.Text.Trim();
             var cashAccount = AccRepo.MatchAccount(accountText).Account?.Code ?? accountText;
             if (_collecting)
@@ -555,7 +556,7 @@ public sealed class InstallmentsWin : BaseWin
                 return;
             await _service.ReverseInstallmentCollectionAsync(
                 CurrentCompanyCode, latest.Id,
-                DateOnly.FromDateTime(DateTime.Today),
+                DateOnly.FromDateTime(AppClock.Today),
                 "Reversed from Installments window", CurrentUserId);
             MessageBox.Show(this, T("Installments.CollectionReversed"), Title, MessageBoxButton.OK, MessageBoxImage.Information);
             await RefreshAsync();
@@ -585,7 +586,7 @@ public sealed class InstallmentsWin : BaseWin
         _total.Clear();
         _downPayment.Clear();
         _count.Clear();
-        _startDate.SelectedDate = DateTime.Today;
+        _startDate.SelectedDate = AppClock.Today;
         _notes.Clear();
         _schedule.Clear();
         _scheduleGrid.ItemsSource = null;

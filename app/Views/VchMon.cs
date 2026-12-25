@@ -6,6 +6,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using ShouTech.App.Reporting;
 using ShouTech.App.Services;
+using ShouTech.Domain;
 
 namespace ShouTech.App.Views;
 
@@ -63,8 +64,8 @@ public sealed class VchMonWin : RptBase
         },
         Filters = new RptFlt[]
         {
-            new() { Key = "From", LabelTextKey = "Reports.Filter.DateFrom", Kind = RptFltKind.DateFrom, DefaultValue = new DateTime(DateTime.Today.Year, 1, 1), TabTextKey = "Reports.CcRpt.Period" },
-            new() { Key = "To", LabelTextKey = "Reports.Filter.DateTo", Kind = RptFltKind.DateTo, DefaultValue = DateTime.Today, TabTextKey = "Reports.CcRpt.Period" },
+            new() { Key = "From", LabelTextKey = "Reports.Filter.DateFrom", Kind = RptFltKind.DateFrom, DefaultValue = new DateTime(AppClock.Today.Year, 1, 1), TabTextKey = "Reports.CcRpt.Period" },
+            new() { Key = "To", LabelTextKey = "Reports.Filter.DateTo", Kind = RptFltKind.DateTo, DefaultValue = AppClock.Today, TabTextKey = "Reports.CcRpt.Period" },
             new() { Key = "Severity", LabelTextKey = "Reports.VchMon.Severity", Kind = RptFltKind.Choice, TabTextKey = "Reports.VchMon.Checks",
                 Choices = new[] { Choice("", "Reports.Filter.All"), Choice("Error", "Reports.VchMon.SevError"), Choice("Warning", "Reports.VchMon.SevWarning"), Choice("Info", "Reports.VchMon.SevInfo") } },
             new() { Key = "FxThreshold", LabelTextKey = "Reports.VchMon.FxThreshold", Kind = RptFltKind.Number, DefaultValue = "0.5", TabTextKey = "Reports.VchMon.Checks" },
@@ -87,8 +88,8 @@ public sealed class VchMonWin : RptBase
                 StatusNote = T("Reports.VchMon.AdminOnly")
             };
         }
-        var from = filters.GetDateOr("From", new DateTime(DateTime.Today.Year, 1, 1));
-        var to = filters.GetDateOr("To", DateTime.Today);
+        var from = filters.GetDateOr("From", new DateTime(AppClock.Today.Year, 1, 1));
+        var to = filters.GetDateOr("To", AppClock.Today);
         var threshold = decimal.TryParse(filters.GetString("FxThreshold"),
             NumberStyles.Any, CultureInfo.InvariantCulture, out var th) ? th : 0.5m;
         var raw = await RptQuery.VoucherMonitorAsync(from, to, threshold, ct);

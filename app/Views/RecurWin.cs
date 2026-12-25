@@ -157,7 +157,7 @@ public sealed class RecurWin : BaseWin
         _intervalType.ItemsSource = RecurIntervalTypes.All;
         _intervalType.SelectedItem = RecurIntervalTypes.Monthly;
         _intervalCount.Text = "1";
-        _startDate.SelectedDate = DateTime.Today;
+        _startDate.SelectedDate = AppClock.Today;
         var formScroll = new ScrollViewer { Content = form, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
         Grid.SetColumn(formScroll, 1);
         content.Children.Add(formScroll);
@@ -214,7 +214,7 @@ public sealed class RecurWin : BaseWin
             if (docNo.Length == 0) throw new InvalidOperationException(T("Recur.TemplateRequired"));
             var template = await AppHost.Orders.FindByNumberAsync(CommercialDocSide.Sales, _companyId, kind, docNo)
                 ?? throw new InvalidOperationException(Tf("Recur.TemplateNotFound", docNo));
-            var start = _startDate.SelectedDate is { } s ? DateOnly.FromDateTime(s) : DateOnly.FromDateTime(DateTime.Today);
+            var start = _startDate.SelectedDate is { } s ? DateOnly.FromDateTime(s) : DateOnly.FromDateTime(AppClock.Today);
             var end = _endDate.SelectedDate is { } e ? DateOnly.FromDateTime(e) : (DateOnly?)null;
             var schedule = await _service.CreateScheduleAsync(CurrentCompanyCode, template.DocId,
                 _intervalType.SelectedItem as string ?? RecurIntervalTypes.Monthly,
@@ -263,7 +263,7 @@ public sealed class RecurWin : BaseWin
             RequireManage();
             var schedule = Selected() ?? throw new InvalidOperationException(T("Recur.SelectSchedule"));
             var summary = await _service.RunScheduleNowAsync(CurrentCompanyCode, schedule.Id,
-                DateOnly.FromDateTime(DateTime.Today), CurrentUserId);
+                DateOnly.FromDateTime(AppClock.Today), CurrentUserId);
             _statusBar.Text = Tf("Recur.GeneratedStatus", summary.DocumentsCreated, summary.DocumentsPosted, summary.Failures);
             await RefreshAsync();
         }
@@ -276,7 +276,7 @@ public sealed class RecurWin : BaseWin
         {
             if (_service is null) throw new InvalidOperationException(T("Recur.ServiceUnavailable"));
             RequireManage();
-            var summary = await _service.GenerateDueAsync(DateOnly.FromDateTime(DateTime.Today), CurrentUserId);
+            var summary = await _service.GenerateDueAsync(DateOnly.FromDateTime(AppClock.Today), CurrentUserId);
             _statusBar.Text = Tf("Recur.GeneratedStatus", summary.DocumentsCreated, summary.DocumentsPosted, summary.Failures);
             await RefreshAsync();
         }

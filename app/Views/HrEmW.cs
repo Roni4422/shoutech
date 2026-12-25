@@ -235,8 +235,8 @@ public sealed class HrEmployeeWin : BaseWin
         _department.DisplayMemberPath = nameof(HrDepartment.DisplayName);
         _designation.DisplayMemberPath = nameof(HrDesignation.DisplayName);
         _reportsTo.DisplayMemberPath = nameof(HrEmployee.DisplayName);
-        _hireDate.SelectedDate = DateTime.Today;
-        _assignFrom.SelectedDate = DateTime.Today;
+        _hireDate.SelectedDate = AppClock.Today;
+        _assignFrom.SelectedDate = AppClock.Today;
         _currency.Text = ShellContext.CurrencyCode;
         F2Ui.OnEnter(_code, () => F2Ui.JumpToMatch(_grid, _employees, _code.Text,
             e => $"{e.EmployeeCode} {e.FullName}"));
@@ -374,7 +374,7 @@ public sealed class HrEmployeeWin : BaseWin
         _salaryMode.SelectedItem = HrSalaryModes.Bank;
         _department.SelectedItem = null; _designation.SelectedItem = null; _reportsTo.SelectedItem = null;
         _dateOfBirth.SelectedDate = null; _terminationDate.SelectedDate = null;
-        _hireDate.SelectedDate = DateTime.Today;
+        _hireDate.SelectedDate = AppClock.Today;
         _assignmentInfo.Text = string.Empty;
         _ = _nav?.RefreshAsync();
         _ = PrefillNextCodeAsync();
@@ -471,7 +471,7 @@ public sealed class HrEmployeeWin : BaseWin
             if (_selectedId is null) throw new InvalidOperationException(T("Hr.SelectEmployee"));
             _status.SelectedItem = status;
             if (status == HrEmployeeStatuses.Terminated && _terminationDate.SelectedDate is null)
-                _terminationDate.SelectedDate = DateTime.Today;
+                _terminationDate.SelectedDate = AppClock.Today;
             await SaveAsync();
         }
         catch (Exception ex) { HrWinUtil.ReportError(this, ex, "HrEmployeeWin.SetStatusAsync"); }
@@ -503,7 +503,7 @@ public sealed class HrEmployeeWin : BaseWin
             {
                 EmployeeId = employeeId, StructureId = structure.Id, BaseSalary = baseSalary,
                 CurrencyCode = string.IsNullOrWhiteSpace(_currency.Text) ? ShellContext.CurrencyCode : _currency.Text.Trim(),
-                FromDate = GetDate(_assignFrom) ?? DateTime.Today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+                FromDate = GetDate(_assignFrom) ?? AppClock.Today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
                 IsActive = true
             };
             await _service.SaveAssignmentAsync(CurrentCompanyCode, assignment, CurrentUserId);

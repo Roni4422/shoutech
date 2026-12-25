@@ -8,6 +8,7 @@ using System.Windows;
 using System.Windows.Controls;
 using ShouTech.App.Reporting;
 using ShouTech.App.Services;
+using ShouTech.Domain;
 
 namespace ShouTech.App.Views;
 
@@ -70,8 +71,8 @@ public sealed class FinancialAnalysisWin : BaseWin
             Close();
             return;
         }
-        _from.SelectedDate = new DateTime(DateTime.Today.Year, 1, 1);
-        _to.SelectedDate = DateTime.Today;
+        _from.SelectedDate = new DateTime(AppClock.Today.Year, 1, 1);
+        _to.SelectedDate = AppClock.Today;
         await RefreshAsync();
     }
 
@@ -136,8 +137,8 @@ public sealed class FinancialAnalysisWin : BaseWin
     {
         try
         {
-            var from = _from.SelectedDate ?? new DateTime(DateTime.Today.Year, 1, 1);
-            var to = _to.SelectedDate ?? DateTime.Today;
+            var from = _from.SelectedDate ?? new DateTime(AppClock.Today.Year, 1, 1);
+            var to = _to.SelectedDate ?? AppClock.Today;
             using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(60));
             var rows = await ComputeAsync(from, to, cts.Token);
             if (_comparePrev.IsChecked == true)

@@ -304,7 +304,7 @@ namespace ShouTech.App.Services
                 RequestedMaxDevices = snapshot?.MaxDevices,
                 AppVersion = AppHost.DeviceInfo?.Current.AppVersion ?? string.Empty,
                 TrialId = snapshot is { IsTrial: true } ? snapshot.LicenseId : null,
-                RequestedAtUtc = DateTime.UtcNow
+                RequestedAtUtc = AppClock.UtcNow
             };
 
             return ActivationCore.CreateRequest(payload, _keyStore.Key);

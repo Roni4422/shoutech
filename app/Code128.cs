@@ -492,7 +492,7 @@ namespace ShouTech.App.Common
             Line(style.ShowExpiryDate, style.ExpiryDateText);
             Line(style.ShowProductionDate, style.ProductionDateText);
             Line(style.ShowPrintDate,
-                DateTime.Today.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture));
+                AppClock.Today.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture));
 
             return layout;
         }

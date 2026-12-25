@@ -230,7 +230,7 @@ public sealed class AssetWin : BaseWin
         _assetAccount.Text = AssetDepreciation.DefaultAssetAccount;
         _accumulatedAccount.Text = AssetDepreciation.DefaultAccumulatedAccount;
         _expenseAccount.Text = AssetDepreciation.DefaultExpenseAccount;
-        _purchase.SelectedDate = DateTime.Today;
+        _purchase.SelectedDate = AppClock.Today;
         var editorScroll = new ScrollViewer { Content = editor, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
         Grid.SetRow(editorScroll, 0);
         Grid.SetColumn(editorScroll, 1);
@@ -246,7 +246,7 @@ public sealed class AssetWin : BaseWin
         // Lower table (Man's shape): one row per asset — name, cost at
         // purchase, depreciation of the last four calendar years
         // (2023, 2024, 2025, 2026 in 2026), accumulated, book value.
-        var currentYear = DateTime.Today.Year;
+        var currentYear = AppClock.Today.Year;
         _scheduleGrid.Columns.Add(TextCol("Assets.Name", nameof(AssetSchedulePivotRow.Name), 200));
         _scheduleGrid.Columns.Add(TextCol("Assets.CostAtPurchase", nameof(AssetSchedulePivotRow.Cost), 140, numeric: true));
         _scheduleGrid.Columns.Add(YearCol(currentYear - 3, nameof(AssetSchedulePivotRow.YearMinus3)));
@@ -368,7 +368,7 @@ public sealed class AssetWin : BaseWin
         _disposalProceeds.Text = asset.DisposalProceeds?.ToString(CultureInfo.InvariantCulture) ?? string.Empty;
         _disposalAccount.Text = asset.DisposalAccountCode ?? string.Empty;
         _notes.Text = asset.Notes ?? string.Empty;
-        var today = DateOnly.FromDateTime(DateTime.Today);
+        var today = DateOnly.FromDateTime(AppClock.Today);
         _accumulated.Text = AssetService.AccumulatedDepreciation(asset, today).ToString("N2", CultureInfo.CurrentCulture);
         _bookValue.Text = AssetService.BookValue(asset, today).ToString("N2", CultureInfo.CurrentCulture);
         UpdateStatusBar();
@@ -391,7 +391,7 @@ public sealed class AssetWin : BaseWin
                 Name = _name.Text.Trim(),
                 Class = NullIfBlank(_class.Text),
                 Kind = SelectedKind(),
-                PurchaseDate = _purchase.SelectedDate.HasValue ? DateOnly.FromDateTime(_purchase.SelectedDate.Value) : DateOnly.FromDateTime(DateTime.Today),
+                PurchaseDate = _purchase.SelectedDate.HasValue ? DateOnly.FromDateTime(_purchase.SelectedDate.Value) : DateOnly.FromDateTime(AppClock.Today),
                 Cost = ParseDecimal(_cost.Text),
                 SalvageValue = ParseDecimal(_salvage.Text),
                 UsefulLifeYears = ParseInt(_life.Text),
@@ -432,7 +432,7 @@ public sealed class AssetWin : BaseWin
             if (!AppHost.Permissions.Has(PermCat.Assets.Update))
                 throw new InvalidOperationException(T("Assets.PermissionDenied"));
             var journalNo = await _service.PostDepreciationAsync(
-                CurrentCompanyCode, _selectedId.Value, DateOnly.FromDateTime(DateTime.Today), CurrentUserId);
+                CurrentCompanyCode, _selectedId.Value, DateOnly.FromDateTime(AppClock.Today), CurrentUserId);
             MessageBox.Show(this,
                 journalNo is null ? T("Assets.DepreciationNone") : T("Assets.DepreciationPosted").Replace("{0}", journalNo, StringComparison.Ordinal),
                 Title, MessageBoxButton.OK, MessageBoxImage.Information);
@@ -515,7 +515,7 @@ public sealed class AssetWin : BaseWin
                     MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes)
                 return;
             var journalNo = await _service.DisposeAsync(
-                CurrentCompanyCode, _selectedId.Value, DateOnly.FromDateTime(DateTime.Today),
+                CurrentCompanyCode, _selectedId.Value, DateOnly.FromDateTime(AppClock.Today),
                 ParseDecimal(_disposalProceeds.Text), _disposalAccount.Text.Trim(), CurrentUserId);
             MessageBox.Show(this,
                 T("Assets.DisposalPosted").Replace("{0}", journalNo, StringComparison.Ordinal),
@@ -624,7 +624,7 @@ public sealed class AssetWin : BaseWin
         _name.Clear();
         _class.Clear();
         SetKindItems(AssetKinds.Fixed);
-        _purchase.SelectedDate = DateTime.Today;
+        _purchase.SelectedDate = AppClock.Today;
         _cost.Clear();
         _salvage.Clear();
         _life.Clear();
@@ -748,7 +748,7 @@ public sealed class AssetWin : BaseWin
         if (_service is not null)
         {
             var stored = await _service.GetSchedulesAsync(CurrentCompanyCode);
-            var currentYear = DateTime.Today.Year;
+            var currentYear = AppClock.Today.Year;
             foreach (var asset in _assets)
             {
                 var byYear = stored.Where(r => r.AssetId == asset.Id)
@@ -789,7 +789,7 @@ public sealed class AssetWin : BaseWin
 
     private void UpdateStatusBar()
     {
-        var today = DateOnly.FromDateTime(DateTime.Today);
+        var today = DateOnly.FromDateTime(AppClock.Today);
         var totalCost = _assets.Sum(a => a.Cost);
         var totalBook = _assets.Sum(a => AssetService.BookValue(a, today));
         var totalAccumulated = _assets.Sum(a => a.AccumulatedToday);

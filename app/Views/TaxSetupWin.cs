@@ -74,7 +74,7 @@ public sealed class TaxSetupWin : BaseWin
     private readonly TextBox _sourceReference = new();
     private readonly ComboBox _calculation = new();
     private readonly ComboBox _program = new();
-    private readonly DatePicker _effectiveFrom = new() { SelectedDate = DateTime.Today };
+    private readonly DatePicker _effectiveFrom = new() { SelectedDate = AppClock.Today };
     private readonly DatePicker _effectiveTo = new();
     private readonly CheckBox _recoverable = new() { IsChecked = true };
     private readonly CheckBox _withholding = new();
@@ -659,7 +659,7 @@ public sealed class TaxSetupWin : BaseWin
         SetCombo(_treatment, "Standard");
         _rate.Clear();
         SetCombo(_calculation, "Exclusive");
-        _effectiveFrom.SelectedDate = DateTime.Today;
+        _effectiveFrom.SelectedDate = AppClock.Today;
         _effectiveTo.SelectedDate = null;
         _outputAccount.Text = "2205";
         _inputAccount.Text = "1205";

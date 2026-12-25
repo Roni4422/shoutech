@@ -1040,7 +1040,7 @@ foreach (var (key, label) in SourceFilters)
             {
                 var last = row.GetValueOrDefault("LastMovement");
                 if (last is DateTime moved &&
-                    moved.Date > DateTime.Today.AddDays(-(double)stagnant.Value))
+                    moved.Date > AppClock.Today.AddDays(-(double)stagnant.Value))
                     return false;
             }
             if (sources.Count > 0 && !sources.Values.All(v => v))
@@ -1693,7 +1693,7 @@ foreach (var (key, label) in SourceFilters)
                     };
                     presets.Children.Add(button);
                 }
-                var today = DateTime.Today;
+                var today = AppClock.Today;
                 Preset("Reports.PeriodToday", today, today);
                 Preset("Reports.PeriodThisMonth",
                     new DateTime(today.Year, today.Month, 1), today);

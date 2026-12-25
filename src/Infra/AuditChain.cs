@@ -328,7 +328,7 @@ public static class AuditChain
         }
     }
 
-    private static DateTimeOffset NowMicro() => TruncateMicro(DateTimeOffset.UtcNow);
+    private static DateTimeOffset NowMicro() => TruncateMicro(AppClock.UtcNowOffset);
 
     private static DateTimeOffset TruncateMicro(DateTimeOffset at)
         => new(at.Ticks - at.Ticks % 10, TimeSpan.Zero);
