@@ -1,5 +1,7 @@
 using System;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
+using System.Text;
 using System.Collections.ObjectModel;
 using System.Globalization;
 using System.Linq;
@@ -66,6 +68,7 @@ public sealed class DocSearchWin : BaseWin, IWindowMode, IInfoContextProvider
     private readonly Button _btnConvertOrder = new();
     private readonly Button _btnReverse = new();
     private readonly Button _btnEvents = new();
+    private readonly Button _btnSend = new();
     private readonly Button _btnClose = new();
     private readonly DataGrid _grid = new();
     private readonly DataGrid _eventsGrid = new();
@@ -101,6 +104,7 @@ public sealed class DocSearchWin : BaseWin, IWindowMode, IInfoContextProvider
         StyleButton(_btnConvertOrder, "DocSearch.ConvertToOrder");
         StyleButton(_btnReverse, "DocSearch.Reverse");
         StyleButton(_btnEvents, "DocSearch.Events");
+        StyleButton(_btnSend, "DocSearch.SendToCustomer");
         StyleButton(_btnClose, "Common.Close");
         _btnSearch.Click += async (_, _) => { _offset = 0; await SearchAsync(); };
         _btnPrev.Click += async (_, _) =>
@@ -119,8 +123,9 @@ public sealed class DocSearchWin : BaseWin, IWindowMode, IInfoContextProvider
         _btnConvertOrder.Click += async (_, _) => await ConvertToOrderAsync();
         _btnReverse.Click += async (_, _) => await ReverseAsync();
         _btnEvents.Click += async (_, _) => await ShowEventsAsync();
+        _btnSend.Click += async (_, _) => await SendSelectedAsync();
         _btnClose.Click += (_, _) => Close();
-        foreach (var b in new[] { _btnSearch, _btnPrev, _btnNext, _btnOpen, _btnSetLost, _btnConvertOrder, _btnReverse, _btnEvents, _btnClose })
+        foreach (var b in new[] { _btnSearch, _btnPrev, _btnNext, _btnOpen, _btnSetLost, _btnConvertOrder, _btnReverse, _btnEvents, _btnSend, _btnClose })
             toolbar.Children.Add(b);
         _btnSetLost.Visibility = _mode == DocSearchMode.Quotations ? Visibility.Visible : Visibility.Collapsed;
         _btnConvertOrder.Visibility = _mode == DocSearchMode.Quotations ? Visibility.Visible : Visibility.Collapsed;
@@ -462,6 +467,31 @@ public sealed class DocSearchWin : BaseWin, IWindowMode, IInfoContextProvider
             : null;
 
     public InfoContext? CurrentInfoContext => null;
+
+    /// <summary>Invoice/voucher send-to-party (migration 213):
+    /// queues the selected document to the party on the first
+    /// configured channel that can reach them; refuses clearly
+    /// when no provider/contact exists.</summary>
+    private async Task SendSelectedAsync()
+    {
+        if (_grid.SelectedItem is not DocRow row) return;
+        try
+        {
+            var (channel, recipient) = await MsgSvc.QueueDocumentAsync(row.Kind, row.DocNo);
+            _lblStatus.Text = Fmt("Messaging.Queued", row.DocNo, channel, recipient);
+        }
+        catch (Exception ex)
+        {
+            ReportWindowError(ex, MessageBoxImage.Warning);
+        }
+    }
+
+    private static readonly ConcurrentDictionary<string, CompositeFormat> Formats =
+        new(StringComparer.Ordinal);
+
+    private static string Fmt(string key, params object?[] args)
+        => string.Format(CultureInfo.CurrentCulture,
+            Formats.GetOrAdd(T(key), static v => CompositeFormat.Parse(v)), args);
 
     private void OpenSelected()
     {

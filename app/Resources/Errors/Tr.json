@@ -1785,5 +1785,47 @@
     "name": "HrLoanOverRecovery",
     "message": "'{0}' kredi kesintisi kalan anaparayı aşar.",
     "hint": "Kesintilerin yeniden hesaplanması için bordroyu yeniden oluşturun."
+  },
+  "MSG-8801": {
+    "code": "MSG-8801",
+    "name": "MsgNotConfigured",
+    "message": "Bu mesajlaşma kanalı yapılandırılmamış; hiçbir şey gönderilmedi.",
+    "hint": "Önce sağlayıcıyı Mesajlaşma ayarlarında yapılandırın."
+  },
+  "MSG-8802": {
+    "code": "MSG-8802",
+    "name": "MsgRecipientInvalid",
+    "message": "Mesaj alıcısı geçersiz.",
+    "hint": "Taraf kartındaki e-posta/telefonu kontrol edin."
+  },
+  "MSG-8803": {
+    "code": "MSG-8803",
+    "name": "MsgSettingsInvalid",
+    "message": "Mesajlaşma ayarları geçersiz.",
+    "hint": "Sağlayıcı ayarlarını düzeltin."
+  },
+  "MSG-8804": {
+    "code": "MSG-8804",
+    "name": "MsgSendFailed",
+    "message": "Gönderim başarısız; mesaj yeniden denenecek.",
+    "hint": "Bağlantıyı ve sağlayıcı ayarlarını kontrol edin; giden kuyruğu izleyin."
+  },
+  "MSG-8805": {
+    "code": "MSG-8805",
+    "name": "MsgProviderRejected",
+    "message": "Mesajlaşma sağlayıcısı mesajı reddetti.",
+    "hint": "Sağlayıcı hesabını, adresi ve yük şablonunu kontrol edin."
+  },
+  "MSG-8806": {
+    "code": "MSG-8806",
+    "name": "MsgSecretUnreadable",
+    "message": "Gizli değer başvurusu bu cihazda çözülemiyor.",
+    "hint": "Gizli değeri bu cihazda Mesajlaşma ayarlarında yeniden saklayın."
+  },
+  "MSG-8807": {
+    "code": "MSG-8807",
+    "name": "MsgChannelInvalid",
+    "message": "Bilinmeyen mesajlaşma kanalı.",
+    "hint": "EMAIL, SMS veya WHATSAPP kullanın."
   }
 }

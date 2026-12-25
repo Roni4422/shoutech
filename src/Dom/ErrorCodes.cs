@@ -561,6 +561,24 @@ public static class ErrorCodes
     public const string ApprovalPolicyInvalid = "APR-8707";
     // Request state does not allow the operation.
     public const string ApprovalRequestStateInvalid = "APR-8708";
+
+    // ---- MSG 8801-8899 (messaging infrastructure, migration 213) --
+    // No provider configured for the channel: enqueue refuses instead
+    // of pretending a send happened.
+    public const string MsgNotConfigured = "MSG-8801";
+    // Recipient address/phone invalid or body empty.
+    public const string MsgRecipientInvalid = "MSG-8802";
+    // Provider settings invalid (endpoint, payload template, port).
+    public const string MsgSettingsInvalid = "MSG-8803";
+    // Transport failed (offline, SMTP/HTTP error); message requeues
+    // with backoff until max attempts.
+    public const string MsgSendFailed = "MSG-8804";
+    // Provider answered with a non-success HTTP status.
+    public const string MsgProviderRejected = "MSG-8805";
+    // Secret reference cannot be resolved on this device.
+    public const string MsgSecretUnreadable = "MSG-8806";
+    // Unknown messaging channel.
+    public const string MsgChannelInvalid = "MSG-8807";
 }
 }
 

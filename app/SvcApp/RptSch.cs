@@ -14,16 +14,14 @@ using ShouTech.Domain;
 namespace ShouTech.App.Services;
 
 /// <summary>
-/// Scheduled reports with a held outbox (migration 158).
-///
-/// Boundary for this phase, by design: schedule -> generate -> HELD
-/// outbox with preview/approve/reject -> audit. Nothing is sent
-/// externally, no SMTP/SMS credentials exist, and no row is ever
-/// inserted into outbound_messages (whose worker would claim and fail
-/// an EMAIL row). Recipients are stored for the future send phase and
-/// are never contacted here. The scheduler runs while the app runs;
-/// missed occurrences are caught up once and the rest are skipped,
-/// visibly, through the run log.
+/// Scheduled reports with a held outbox (migration 158), delivered
+/// through messaging (migration 213): schedule -> generate -> HELD
+/// outbox with preview/approve/reject -> on approve, one queued
+/// email per recipient with the generated file attached (MsgSvc).
+/// Approval refuses when email is not configured, so a report is
+/// never marked approved-and-sent when nothing can send. The
+/// scheduler runs while the app runs; missed occurrences are caught
+/// up once and the rest are skipped, visibly, through the run log.
 /// </summary>
 public static class RptSch
 {
@@ -399,6 +397,24 @@ public static class RptSch
     public static async Task ApproveOutboxAsync(string id, CancellationToken ct = default)
     {
         Require(PermCat.Reporting.OutboxApprove);
+        var items = await QueryAsync("""
+            SELECT o.subject, o.schedule_id FROM report_outbox o
+            WHERE o.id = $id AND o.company_id = $company AND o.status = 'HELD';
+            """, ct, ("$id", id), ("$company", Company));
+        if (items.Count != 1)
+            throw new AppError(ErrorCodes.WindowOperationFailed,
+                "Only a HELD outbox item in the current company can be approved.");
+        var recipients = await QueryAsync(
+            "SELECT address FROM report_schedule_recipients WHERE schedule_id = $id ORDER BY address;",
+            ct, ("$id", S(items[0], "schedule_id")));
+        var file = await FirstOutboxFileAsync(id, ct);
+        // Queue delivery first (deduped per outbox item + recipient):
+        // an unconfigured mail provider refuses here and the item
+        // stays HELD instead of faking a send.
+        await MsgSvc.QueueReportDeliveryAsync(
+            S(items[0], "subject"),
+            recipients.Select(r => S(r, "address")).ToList(),
+            file?.FileName, file?.Content, id, ct);
         var rows = await ExecuteAsync("""
             UPDATE report_outbox SET status = 'APPROVED', approved_by = $user, approved_at = $now
             WHERE id = $id AND company_id = $company AND status = 'HELD';

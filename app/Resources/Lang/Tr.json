@@ -1647,7 +1647,8 @@
     "ActivityLog": "Etkinlik Günlüğü",
     "Addons": "Program Eklentileri",
     "AI": "Yapay Zeka Asistanı (ücretsiz, yerel)",
-    "RoleCenter": "Rol Merkezi"
+    "RoleCenter": "Rol Merkezi",
+    "Messaging": "Mesajlaşma"
   },
   "ToolsWin": {
     "CardSelfCheck": "Uygulamayı denetle",
@@ -4462,7 +4463,8 @@
     "KindPaymentVoucher": "Ödeme fişi",
     "KindChequeIn": "Gelen çek",
     "KindChequeOut": "Giden çek",
-    "KindAttachment": "Ek"
+    "KindAttachment": "Ek",
+    "SendToCustomer": "Tarafa gönder"
   },
   "OrderDoc": {
     "CreditOverrideConfirm": "Kredi aşımı ile yine de kaydedilsin mi? Aşım kayıt altına alınacak.",
@@ -5484,7 +5486,9 @@
     "Saved": "{0} numaralı bilet yerel deftere kaydedildi.",
     "TicketNo": "No",
     "Status": "Durum",
-    "Created": "Oluşturulma"
+    "Created": "Oluşturulma",
+    "Queued": "#{0} numaralı talep kaydedildi ve destek birimine kuyruğa alındı.",
+    "QueuedNote": "Talepler yerel kaydedilir ve yapılandırılmış destek e-postasına kuyruğa alınır."
   },
   "License": {
     "OnlineUnavailable": "çevrimiçi denetim kullanılamıyor; çevrimdışı sonuç gösteriliyor",
@@ -8244,5 +8248,83 @@
       "PartySearch": "Taraf ara",
       "CurrencyFilter": "Para birimi",
       "MinOpen": "En düşük açık"
+  },
+  "Messaging": {
+    "Title": "Mesajlaşma",
+    "PermissionDenied": "Mesajlaşmayı kullanma yetkiniz yok.",
+    "NotConfigured": "Yapılandırılmadı: {0} henüz gönderemiyor. Sağlayıcıyı aşağıda yapılandırın; hiçbir şey gönderilmedi.",
+    "Configured": "Yapılandırıldı: {0} gönderebilir.",
+    "Settings": "Sağlayıcı ayarları (gizli değerler bu cihazda korumalı saklanır, asla veritabanında değil)",
+    "SmtpHost": "SMTP sunucusu",
+    "SmtpPort": "SMTP bağlantı noktası",
+    "SmtpTls": "SMTP TLS (None/StartTls/Ssl)",
+    "SmtpUser": "SMTP kullanıcı adı",
+    "SmtpFrom": "Gönderen e-postası",
+    "SmtpSecretRef": "SMTP gizli değer başvurusu",
+    "SmsEndpoint": "SMS sağlayıcı adresi (HTTPS)",
+    "SmsSecretRef": "SMS gizli değer başvurusu",
+    "SmsAuthHeader": "SMS kimlik doğrulama başlığı",
+    "SmsPayload": "SMS yük şablonu",
+    "WaEndpoint": "WhatsApp sağlayıcı adresi (HTTPS)",
+    "WaSecretRef": "WhatsApp gizli değer başvurusu",
+    "WaAuthHeader": "WhatsApp kimlik doğrulama başlığı",
+    "WaPayload": "WhatsApp yük şablonu",
+    "SupportEmail": "Destek e-postası",
+    "AlertChannel": "Taksit uyarı kanalı (NONE/EMAIL/SMS/WHATSAPP)",
+    "AlertDays": "Vadeden önce uyarı günü",
+    "MaxAttempts": "En fazla gönderim denemesi",
+    "SecretRef": "Saklanacak gizli değer başvurusu",
+    "SecretValue": "Gizli değer (korumalı saklanır, tekrar gösterilmez)",
+    "PayloadHint": "Yük şablonları {{to}} ve {{body}} içermelidir; {{subject}} da kullanılabilir. Gizli değer kimlik doğrulama başlığında gönderilir.",
+    "SaveSettings": "Ayarları kaydet",
+    "SettingsSaved": "Mesajlaşma ayarları kaydedildi.",
+    "SecretSaved": "Gizli değer bu cihazda korumalı saklandı.",
+    "TestRecipient": "Test alıcısı (e-posta veya telefon)",
+    "TestChannel": "Test kanalı (EMAIL/SMS/WHATSAPP)",
+    "TestSend": "Test mesajını kuyruğa al",
+    "Queued": "#{0} numaralı mesaj kuyruğa alındı ({1} -> {2}). Çevrimiçi olunca gönderilir; aşağıdaki kuyruğu izleyin.",
+    "Queue": "Giden kuyruğu",
+    "SendNow": "Vadesi gelenleri gönder",
+    "RetryFailed": "Başarısızları yeniden dene",
+    "SendDueAlerts": "Taksit vade uyarılarını kuyruğa al",
+    "AlertsQueued": "{0} taksit uyarısı kuyruğa alındı (yinelenenler atlanır).",
+    "SendResult": "Gönderilen {0}, başarısız/kuyruğa dönen {1}.",
+    "Channel": "Kanal",
+    "Recipient": "Alıcı",
+    "Subject": "Konu",
+    "Status": "Durum",
+    "Attempts": "Deneme",
+    "Created": "Oluşturuldu",
+    "LastError": "Son hata",
+    "Source": "Kaynak",
+    "DocKind": "Belge türü (SAL/PUR/RCV/PAY)",
+    "DocNo": "Belge numarası",
+    "SendDocument": "Belgeyi tarafa gönder",
+    "Templates": {
+      "Invoice": {
+        "Subject": "{company} faturası {doc}",
+        "Body": "Sayın {party},\n{date} tarihli {doc} faturası toplamı {total} {currency}.\nBizi tercih ettiğiniz için teşekkürler.\n{company}"
+      },
+      "Voucher": {
+        "Subject": "{company} fişi {doc}",
+        "Body": "Sayın {party},\n{date} tarihli {doc} fişi {total} {currency} olarak kaydedildi.\n{company}"
+      },
+      "InstallmentDue": {
+        "Subject": "Taksit vadesi {due} - {company}",
+        "Body": "Sayın {party},\n{amount} tutarındaki taksit {due} tarihinde vadesi doluyor. Lütfen ödemeyi düzenleyin.\n{company}"
+      },
+      "ReportReady": {
+        "Subject": "Rapor {report} - {company}",
+        "Body": "Merhaba,\n{company} zamanlanmış raporu {report} ektedir."
+      },
+      "SupportTicket": {
+        "Subject": "Destek talebi {ticket}: {subject}",
+        "Body": "Şirket: {company}\nTalep: {ticket}\nİletişim: {contact}\n\n{body}"
+      },
+      "Test": {
+        "Subject": "{company} test mesajı",
+        "Body": "Bu, {company} test mesajıdır. Mesajlaşma doğru yapılandırılmış."
+      }
+    }
   }
 }

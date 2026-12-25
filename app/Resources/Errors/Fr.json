@@ -1785,5 +1785,47 @@
     "name": "HrLoanOverRecovery",
     "message": "La retenue du prêt de '{0}' dépasserait le capital restant dû.",
     "hint": "Régénérez la paie pour recalculer les retenues."
+  },
+  "MSG-8801": {
+    "code": "MSG-8801",
+    "name": "MsgNotConfigured",
+    "message": "Ce canal de messagerie n'est pas configuré ; rien n'a été envoyé.",
+    "hint": "Configurez d'abord le fournisseur dans les paramètres de messagerie."
+  },
+  "MSG-8802": {
+    "code": "MSG-8802",
+    "name": "MsgRecipientInvalid",
+    "message": "Le destinataire du message est invalide.",
+    "hint": "Vérifiez l'e-mail/téléphone de la fiche du tiers."
+  },
+  "MSG-8803": {
+    "code": "MSG-8803",
+    "name": "MsgSettingsInvalid",
+    "message": "Les paramètres de messagerie sont invalides.",
+    "hint": "Corrigez les paramètres du fournisseur."
+  },
+  "MSG-8804": {
+    "code": "MSG-8804",
+    "name": "MsgSendFailed",
+    "message": "L'envoi a échoué ; le message sera réessayé.",
+    "hint": "Vérifiez la connexion et le fournisseur ; suivez la file d'envoi."
+  },
+  "MSG-8805": {
+    "code": "MSG-8805",
+    "name": "MsgProviderRejected",
+    "message": "Le fournisseur de messagerie a rejeté le message.",
+    "hint": "Vérifiez le compte fournisseur, le point de terminaison et le modèle."
+  },
+  "MSG-8806": {
+    "code": "MSG-8806",
+    "name": "MsgSecretUnreadable",
+    "message": "La référence du secret est introuvable sur cet appareil.",
+    "hint": "Stockez à nouveau le secret dans les paramètres de messagerie."
+  },
+  "MSG-8807": {
+    "code": "MSG-8807",
+    "name": "MsgChannelInvalid",
+    "message": "Canal de messagerie inconnu.",
+    "hint": "Utilisez EMAIL, SMS ou WHATSAPP."
   }
 }

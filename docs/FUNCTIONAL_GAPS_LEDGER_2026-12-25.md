@@ -19,6 +19,7 @@ block only that vertical's sale, not the general ERP.
 | Gap | Status | Evidence |
 |---|---|---|
 | Glossary (Phenix terminology dictionary) | **Done now** | New `GlossaryWin` (`app/Views/GlossWin.cs`): 42 accounting/inventory/sales/purchase/POS/manufacturing terms with plain definitions, multi-part any-order search, Close-only reference window like Help. Term text lives only in the four catalogs (`Glossary.Terms.*` in En/Ar/Fr/Tr.json; Arabic only in Ar.json), re-rendered live on language switch. Ribbon: Help tab → Glossary (`Help.Glossary`, routed in `RibbonNav`), permission `HELP.VIEW`, F1 opens the manual Glossary section. Guard: `tests/Kern.Tests/GlossT.cs` proves window ids == catalog ids in all four languages, non-empty, Western digits, routed. Not a sale blocker; closes a named Phenix gap cheaply and completely. |
+| Email/SMS/WhatsApp sending | **Done now** | Migration 213 (SQLite+PostgreSQL): `msg_settings` (SMTP host/port/TLS/user/from, SMS/WhatsApp provider endpoint + auth header + payload template, support email, installment alert channel/days, max attempts — every field consumed in `MsgSvc`), secret **references** only (values DPAPI-protected on device or `SHOUTECH_MSG_SECRET_<REF>` env for svc; never in DB/logs), `msg_audit`, WHATSAPP channel + template/source/attachment columns on the existing `outbound_messages` queue. `MsgWin` (Tools ribbon): settings, secret storage, per-channel configured/not-configured state, test send, send document, installment alerts, queue with retry/send-now; permissions `MSG.VIEW/MANAGE/SEND` seeded. Dispatcher with claim, exponential backoff, numbered localized errors MSG-8801..8807, offline queueing; app loop + svc worker (`svc/OutMWr.cs`) so sending continues with the app closed. Templates Invoice/Voucher/InstallmentDue/ReportReady/SupportTicket/Test in en/ar/fr/tr catalogs. Consumers wired: scheduled-report approve queues delivery with attachment (refuses when unconfigured), support tickets queue to the support desk when configured (local register otherwise, stated in-window), installment due alerts (optional channel, deduped), invoice/voucher send-to-party from DocSearchWin/MsgWin. Proof: `MsgT` fake-transport queue/retry/template/permission/catalog guards. **Not yet proven live**: no real SMTP/SMS/WhatsApp provider has been configured and tested on Windows — Man must configure a real provider and send a test message before claiming live sending. |
 
 ## Already present (review lagged parallel work)
 
@@ -29,8 +30,8 @@ block only that vertical's sale, not the general ERP.
 | Loyalty points as payment (Phenix, "not proven linked") | Already present and proven | Points is a real POS tender (`PosTenderTypes.Points`, migration 136): redeem/earn inside the sale transaction (`InvRepo` loyalty entries `PosRedeem`/`PosEarn`, balance update, insufficient-balance block), points refund on returns, Z-report earned/redeemed totals. Proof: `PosBdT.SplitSale_PointsRedeemAndEarn_InsideSplit`, `PointsTenderSettlesLikeCollectedMoney`, `DefSvT.Loyalty_EarnRedeem_AndInsufficientBalanceBlocked`. |
 | Delivery/driver family + driver cash closing (Phenix) | Already present | Drivers definition set + card, delivery requests with assign/status/proof-of-delivery (received-by, signature, vehicle defaulted from driver card), `DeliveryDeskWin`, `CloseDriverCashAsync` settlement (collected − fees = net, Closed) in `DefRp`; ribbon Driver Card / Delivery Prices / Pickup Requests / Close Driver Cash. |
 | Manufacturing reposting (Phenix) | Already present | `RepostWin` covers sales, purchase **and manufacturing orders** (ribbon Manufacturing → Repost opens on mfg): stored vs recomputed totals, apply in one transaction with audit record, no-op detection. |
-| Automatic report options (Phenix) | Already present, send phase held | `RptSch` + `RptSchWin` (migration 158): recurring schedules, period modes, formats, run log with missed-run catch-up, generated files into a held outbox with preview/approve/reject and audit. Deliberate boundary: nothing is emailed until a mail connector exists (see messaging below). |
-| In-app support | Already present, outbound held | `SupportWin` (Support + Suggestions modes) persists real `support_tickets` rows with numbers/status via OperationsService and lists them. Honest scope stated in-window: tickets stay in the local register until outbound mail exists. |
+| Automatic report options (Phenix) | Already present; send phase built now | `RptSch` + `RptSchWin` (migration 158): recurring schedules, period modes, formats, run log with missed-run catch-up, generated files into a held outbox with preview/approve/reject and audit. Approving now queues email delivery with the file attached via messaging (migration 213); approval refuses when email is unconfigured. |
+| In-app support | Already present; outbound built now | `SupportWin` (Support + Suggestions modes) persists real `support_tickets` rows with numbers/status via OperationsService and lists them. With messaging email + support address configured, tickets also queue to the support desk; otherwise they stay in the local register and the window says so. |
 | Data replication | Present; operational proof still owed | Branch sync client + central receiver on the main-branch device (`svc/SyncApi.cs`: `/sync/pos`, `/sync/master`, `/sync/report`, per-branch keys, HMAC/idempotency migration 204, VPN + public-HTTPS routes with public-port warning), down-sync, consolidated report; tests `PosSyncT`, `ReplT`. Remaining proof is operational, not code: real-certificate two-branch run on Windows (already on the readiness list). Not a code gap; do not claim proven until that run. |
 | Manufacturing cost/capability reports | Mostly present | `Rpt` queries: order costs, variance (actual vs standard), operations (job cards/work centers), feasibility; windows `MfgOpsRptWin`, `MfgFeasibilityWin`, job cards + work centers. Remaining partial: no capacity-load-over-time (finite scheduling) report — see Remaining. |
 
@@ -38,7 +39,7 @@ block only that vertical's sale, not the general ERP.
 
 | # | Gap | Priority | Sale blocker for a general ERP? | Why / next step |
 |---|---|---|---|---|
-| 1 | Email/SMS/WhatsApp sending | High | **Yes, for buyers expecting document sending** | Outbox exists (`svc/OutMWr.cs`) but only WEBHOOK dispatch is implemented; EMAIL/SMS rows stay queued, WhatsApp absent, scheduled-report outbox is held, support tickets cannot leave the machine. One connector stage (SMTP first, then SMS/WhatsApp provider) unblocks four features at once. Needs provider/credential decisions from Man. |
+| 1 | Email/SMS/WhatsApp sending | — | Was yes; **closed in this stage** (see Built) | Remaining proof is operational only: configure a real SMTP/SMS/WhatsApp provider on Windows and send live test messages. No code gap remains for the general case; provider-specific quirks (e.g. WhatsApp template-message approval rules of a chosen provider) belong to provider onboarding. |
 | 2 | Remote approvals outside LAN | Medium-high | No for LAN/on-prem buyers; yes for multi-branch owners who approve from home | Approval engine is complete locally (`ApprWin`/`ApprSvc`: policies, tiers, delegation, expiry). Remote needs the sync receiver or a small approval API with the same per-branch keys — design exists in branch-sync work; build after messaging or with it. |
 | 3 | Server job scheduling | Medium | No | Pieces exist (svc outbox + sync workers, in-app `RptSch`, recurring documents `RecurService`) but no general server-side scheduler running while the desktop app is closed. Move report/recurring generation into `svc` as hosted jobs. |
 | 4 | Workshop / maintenance orders | Medium | No (vertical: workshops, service centers) | Adjacent pieces exist (CRM service requests, warranty claims, manufacturing job cards) but no repair-order document with device intake, parts+labor lines, technician assignment and invoicing. A real vertical module; build as its own stage. |
@@ -51,11 +52,11 @@ block only that vertical's sale, not the general ERP.
 
 ## Judgement for the end-of-2026 deadline
 
-None of the remaining items blocks selling ShouTech as a general
-accounting/inventory/POS ERP to its core buyers, except messaging
-(#1) for buyers who expect invoices/statements by email or WhatsApp —
-that is the single highest-value next stage because it also releases
-scheduled reports and in-app support. The vertical modules
+Messaging (#1) is now built, which also releases scheduled-report
+delivery and in-app support sending; its remaining proof is a live
+provider test on Windows, not code. None of the other remaining
+items blocks selling ShouTech as a general accounting/inventory/POS
+ERP to its core buyers. The vertical modules
 (restaurant, distribution, workshop, mobile-shop) should be sold as
 later add-ons, not allowed to delay the general release or the
 27 December testing end. This ledger is the traceable list: future

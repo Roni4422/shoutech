@@ -922,6 +922,15 @@ namespace ShouTech.App.Services
         // SYSTEM HELP
         // =====================================================================
 
+        // Messaging (migration 213): view queue/settings, manage
+        // providers + secret references, send to parties.
+        public static class Messaging
+        {
+            public const string View = "MSG.VIEW";
+            public const string Manage = "MSG.MANAGE";
+            public const string Send = "MSG.SEND";
+        }
+
         public static class Help
         {
             public const string View = "HELP.VIEW";

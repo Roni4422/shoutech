@@ -2800,3 +2800,104 @@ CREATE TABLE IF NOT EXISTS sync_master_state (
     state_value TEXT NOT NULL DEFAULT '',
     updated_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
+-- @shoutech-migration 213_messaging.sql E6266A886C6775054DEFCB2B393D29FF861A1CAB7FEAE09BE976D7F788514324 360737D8057B0C42C598714909BE8E3CD92B488FC1CB63F172268C27810A0B6B 360737D8057B0C42C598714909BE8E3CD92B488FC1CB63F172268C27810A0B6B 360737D8057B0C42C598714909BE8E3CD92B488FC1CB63F172268C27810A0B6B
+-- 213 - Messaging infrastructure (functional-gaps stage 2026-12-25):
+-- Email/SMS/WhatsApp sending on the existing outbound_messages queue.
+-- Settings hold NO secret values: only secret REFERENCES (names whose
+-- values live in DPAPI-protected files on the device, or in
+-- SHOUTECH_MSG_SECRET_<REF> environment variables for the svc worker).
+-- The channel CHECK gains WHATSAPP, so the queue table is rebuilt
+-- once, preserving every queued/sent row and id.
+CREATE TABLE outbound_messages_new (
+    outbound_message_id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
+    company_id TEXT,
+    channel TEXT NOT NULL CHECK (channel IN ('WEBHOOK', 'EMAIL', 'SMS', 'WHATSAPP')),
+    recipient_address TEXT NOT NULL,
+    subject TEXT,
+    body TEXT NOT NULL,
+    body_format TEXT NOT NULL DEFAULT 'TEXT',
+    status TEXT NOT NULL DEFAULT 'QUEUED' CHECK (status IN ('QUEUED', 'SENDING', 'SENT', 'FAILED')),
+    attempt_count INTEGER NOT NULL DEFAULT 0 CHECK (attempt_count >= 0),
+    max_attempts INTEGER NOT NULL DEFAULT 6 CHECK (max_attempts > 0),
+    next_attempt_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    last_error TEXT,
+    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    sent_at TEXT,
+    dedupe_key TEXT,
+    template_key TEXT,
+    language_code TEXT,
+    source_kind TEXT,
+    source_ref TEXT,
+    created_by TEXT,
+    error_code TEXT,
+    provider_ref TEXT,
+    attachment_name TEXT,
+    attachment_mime TEXT,
+    attachment_data BLOB
+);
+INSERT INTO outbound_messages_new
+    (outbound_message_id, company_id, channel, recipient_address, subject,
+     body, body_format, status, attempt_count, max_attempts, next_attempt_at,
+     last_error, created_at, updated_at, sent_at, dedupe_key)
+SELECT outbound_message_id, company_id, channel, recipient_address, subject,
+     body, body_format, status, attempt_count, max_attempts, next_attempt_at,
+     last_error, created_at, updated_at, sent_at, dedupe_key
+FROM outbound_messages;
+DROP TABLE outbound_messages;
+ALTER TABLE outbound_messages_new RENAME TO outbound_messages;
+CREATE INDEX IF NOT EXISTS ix_outbound_messages_due
+    ON outbound_messages(status, next_attempt_at, outbound_message_id);
+CREATE UNIQUE INDEX IF NOT EXISTS ux_outbound_messages_dedupe
+    ON outbound_messages(dedupe_key) WHERE dedupe_key IS NOT NULL;
+CREATE INDEX IF NOT EXISTS ix_outbound_messages_company
+    ON outbound_messages(company_id, status, created_at);
+
+CREATE TABLE IF NOT EXISTS msg_settings (
+    company_id TEXT PRIMARY KEY,
+    smtp_host TEXT,
+    smtp_port INTEGER NOT NULL DEFAULT 587,
+    smtp_tls TEXT NOT NULL DEFAULT 'StartTls',
+    smtp_user TEXT,
+    smtp_from TEXT,
+    smtp_secret_ref TEXT,
+    sms_endpoint TEXT,
+    sms_secret_ref TEXT,
+    sms_auth_header TEXT NOT NULL DEFAULT 'Authorization',
+    sms_payload TEXT,
+    wa_endpoint TEXT,
+    wa_secret_ref TEXT,
+    wa_auth_header TEXT NOT NULL DEFAULT 'Authorization',
+    wa_payload TEXT,
+    support_email TEXT,
+    alert_channel TEXT NOT NULL DEFAULT 'NONE',
+    alert_days_before INTEGER NOT NULL DEFAULT 3,
+    max_attempts INTEGER NOT NULL DEFAULT 6,
+    updated_by TEXT,
+    updated_at TEXT
+);
+
+CREATE TABLE IF NOT EXISTS msg_audit (
+    id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
+    company_id TEXT,
+    message_id INTEGER,
+    event TEXT NOT NULL,
+    error_code TEXT,
+    detail TEXT,
+    actor TEXT,
+    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+CREATE INDEX IF NOT EXISTS ix_msg_audit_message
+    ON msg_audit(message_id, id);
+CREATE INDEX IF NOT EXISTS ix_msg_audit_company
+    ON msg_audit(company_id, created_at);
+
+INSERT OR IGNORE INTO permissions(permission_code,permission_name,group_code,feature_code,operation_code,name_ar,name_en,description,display_order,is_sensitive) VALUES ('MSG.VIEW','Messaging - View','SYSTEM','MESSAGING','VIEW','Messaging - View','Messaging - View','View messaging settings and the outbound queue (migration 213)',380,0);
+UPDATE permissions SET group_code='SYSTEM',feature_code='MESSAGING',operation_code='VIEW',name_ar='Messaging - View',name_en='Messaging - View',display_order=380,is_sensitive=0 WHERE permission_code='MSG.VIEW';
+INSERT OR IGNORE INTO permissions(permission_code,permission_name,group_code,feature_code,operation_code,name_ar,name_en,description,display_order,is_sensitive) VALUES ('MSG.MANAGE','Messaging - Manage','SYSTEM','MESSAGING','MANAGE','Messaging - Manage','Messaging - Manage','Configure email/SMS/WhatsApp providers and secret references (migration 213)',381,1);
+UPDATE permissions SET group_code='SYSTEM',feature_code='MESSAGING',operation_code='MANAGE',name_ar='Messaging - Manage',name_en='Messaging - Manage',display_order=381,is_sensitive=1 WHERE permission_code='MSG.MANAGE';
+INSERT OR IGNORE INTO permissions(permission_code,permission_name,group_code,feature_code,operation_code,name_ar,name_en,description,display_order,is_sensitive) VALUES ('MSG.SEND','Messaging - Send','SYSTEM','MESSAGING','SEND','Messaging - Send','Messaging - Send','Queue and send email/SMS/WhatsApp messages to customers (migration 213)',382,0);
+UPDATE permissions SET group_code='SYSTEM',feature_code='MESSAGING',operation_code='SEND',name_ar='Messaging - Send',name_en='Messaging - Send',display_order=382,is_sensitive=0 WHERE permission_code='MSG.SEND';
+INSERT OR IGNORE INTO role_permissions(role_id,permission_id) SELECT r.role_id,p.permission_id FROM roles r CROSS JOIN permissions p WHERE r.role_code='ROLE_ADMINISTRATOR' AND p.permission_code IN ('MSG.VIEW','MSG.MANAGE','MSG.SEND');
+INSERT OR IGNORE INTO role_permissions(role_id,permission_id) SELECT r.role_id,p.permission_id FROM roles r CROSS JOIN permissions p WHERE r.role_code='ROLE_USER' AND p.permission_code IN ('MSG.VIEW','MSG.SEND');
+INSERT OR IGNORE INTO role_permissions(role_id,permission_id) SELECT r.role_id,p.permission_id FROM roles r CROSS JOIN permissions p WHERE r.role_code='ROLE_VIEWER' AND p.permission_code IN ('MSG.VIEW');

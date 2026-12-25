@@ -2667,7 +2667,8 @@
     "Options": "Options",
     "Title": "Tools",
     "Turkish": "Turkish",
-    "RoleCenter": "Role Center"
+    "RoleCenter": "Role Center",
+    "Messaging": "Messaging"
   },
   "ToolsWin": {
     "CardSelfCheck": "Check the app",
@@ -4537,7 +4538,8 @@
     "KindPaymentVoucher": "Payment voucher",
     "KindChequeIn": "Incoming cheque",
     "KindChequeOut": "Outgoing cheque",
-    "KindAttachment": "Attachment"
+    "KindAttachment": "Attachment",
+    "SendToCustomer": "Send to party"
   },
   "Definitions": {
     "Title": "Definitions",
@@ -5491,7 +5493,9 @@
     "Saved": "Ticket #{0} saved to the local register.",
     "TicketNo": "No.",
     "Status": "Status",
-    "Created": "Created"
+    "Created": "Created",
+    "Queued": "Ticket #{0} saved and queued to the support desk.",
+    "QueuedNote": "Tickets are saved locally and queued to the configured support desk email."
   },
   "License": {
     "OnlineUnavailable": "online check unavailable; offline result shown",
@@ -8233,5 +8237,83 @@
       "PartySearch": "Party search",
       "CurrencyFilter": "Currency",
       "MinOpen": "Minimum open"
+  },
+  "Messaging": {
+    "Title": "Messaging",
+    "PermissionDenied": "You do not have permission to use messaging.",
+    "NotConfigured": "Not configured: {0} cannot send yet. Configure the provider below; nothing was sent.",
+    "Configured": "Configured: {0} can send.",
+    "Settings": "Provider settings (secrets are stored protected on this device, never in the database)",
+    "SmtpHost": "SMTP host",
+    "SmtpPort": "SMTP port",
+    "SmtpTls": "SMTP TLS (None/StartTls/Ssl)",
+    "SmtpUser": "SMTP username",
+    "SmtpFrom": "From email",
+    "SmtpSecretRef": "SMTP secret reference",
+    "SmsEndpoint": "SMS provider endpoint (HTTPS)",
+    "SmsSecretRef": "SMS secret reference",
+    "SmsAuthHeader": "SMS auth header",
+    "SmsPayload": "SMS payload template",
+    "WaEndpoint": "WhatsApp provider endpoint (HTTPS)",
+    "WaSecretRef": "WhatsApp secret reference",
+    "WaAuthHeader": "WhatsApp auth header",
+    "WaPayload": "WhatsApp payload template",
+    "SupportEmail": "Support desk email",
+    "AlertChannel": "Installment alert channel (NONE/EMAIL/SMS/WHATSAPP)",
+    "AlertDays": "Alert days before due",
+    "MaxAttempts": "Max send attempts",
+    "SecretRef": "Secret reference to store",
+    "SecretValue": "Secret value (stored protected, not shown again)",
+    "PayloadHint": "Payload templates must contain {{to}} and {{body}}; {{subject}} is also available. The secret is sent in the auth header.",
+    "SaveSettings": "Save settings",
+    "SettingsSaved": "Messaging settings saved.",
+    "SecretSaved": "Secret stored protected on this device.",
+    "TestRecipient": "Test recipient (email or phone)",
+    "TestChannel": "Test channel (EMAIL/SMS/WHATSAPP)",
+    "TestSend": "Queue test message",
+    "Queued": "Queued message #{0} ({1} to {2}). It sends when online; watch the queue below.",
+    "Queue": "Outbound queue",
+    "SendNow": "Send due now",
+    "RetryFailed": "Retry failed",
+    "SendDueAlerts": "Queue installment due alerts",
+    "AlertsQueued": "{0} installment alert(s) queued (duplicates are skipped).",
+    "SendResult": "Sent {0}, failed/requeued {1}.",
+    "Channel": "Channel",
+    "Recipient": "Recipient",
+    "Subject": "Subject",
+    "Status": "Status",
+    "Attempts": "Attempts",
+    "Created": "Created",
+    "LastError": "Last error",
+    "Source": "Source",
+    "DocKind": "Document kind (SAL/PUR/RCV/PAY)",
+    "DocNo": "Document number",
+    "SendDocument": "Send document to party",
+    "Templates": {
+      "Invoice": {
+        "Subject": "Invoice {doc} from {company}",
+        "Body": "Dear {party},\nInvoice {doc} dated {date} totals {total} {currency}.\nThank you for your business.\n{company}"
+      },
+      "Voucher": {
+        "Subject": "Voucher {doc} from {company}",
+        "Body": "Dear {party},\nVoucher {doc} dated {date} for {total} {currency} has been recorded.\n{company}"
+      },
+      "InstallmentDue": {
+        "Subject": "Installment due {due} - {company}",
+        "Body": "Dear {party},\nAn installment of {amount} is due on {due}. Please arrange payment.\n{company}"
+      },
+      "ReportReady": {
+        "Subject": "Report {report} - {company}",
+        "Body": "Hello,\nThe scheduled report {report} from {company} is attached."
+      },
+      "SupportTicket": {
+        "Subject": "Support ticket {ticket}: {subject}",
+        "Body": "Company: {company}\nTicket: {ticket}\nContact: {contact}\n\n{body}"
+      },
+      "Test": {
+        "Subject": "Test message from {company}",
+        "Body": "This is a test message from {company}. Messaging is configured correctly."
+      }
+    }
   }
 }

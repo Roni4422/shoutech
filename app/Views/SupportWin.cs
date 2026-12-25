@@ -24,10 +24,10 @@ public enum SupportWinMode
 /// Support / Suggestions window: subject, details and contact e-mail are
 /// saved as a real support_tickets row (migration 037) through
 /// OperationsService, and the window lists the company's tickets of the
-/// same kind with their numbers and status. Honest scope: tickets are
-/// persisted in the local ticket register on this installation — outbound
-/// sending needs a configured mail server, which this window does not
-/// pretend to have.
+/// same kind with their numbers and status. When messaging email and a
+/// support desk address are configured (migration 213), the ticket is
+/// also queued to the support desk; otherwise it stays in the local
+/// register and the window says so — no fake sending.
 /// </summary>
 public sealed class SupportWin : BaseWin, IWindowMode
 {
@@ -160,6 +160,10 @@ public sealed class SupportWin : BaseWin, IWindowMode
                 _statusBar.Text = T("Support.ServiceUnavailable");
                 return;
             }
+            var settings = await MsgSvc.LoadSettingsAsync();
+            _note.Text = T(MsgSvc.IsValidEmail(settings.SupportEmail)
+                && MsgSvc.IsConfigured(MsgSvc.ChannelEmail, settings, MsgSvc.SecretExists)
+                ? "Support.QueuedNote" : "Support.LocalRegisterNote");
             var rows = await _service.GetTicketsAsync(CurrentCompanyCode);
             _tickets.Clear();
             _tickets.AddRange(rows.Where(t => t.Kind == Kind));
@@ -187,8 +191,11 @@ public sealed class SupportWin : BaseWin, IWindowMode
                 ContactEmail = F2Ui.NullIfBlank(_email.Text)
             };
             var saved = await _service.CreateTicketAsync(CurrentCompanyCode, ticket, CurrentUserId);
+            var queued = await MsgSvc.QueueSupportTicketAsync(
+                saved.TicketNo.ToString(CultureInfo.InvariantCulture),
+                ticket.Subject, ticket.Body, ticket.ContactEmail);
             MessageBox.Show(this,
-                FormatLocalized(T("Support.Saved"), saved.TicketNo),
+                FormatLocalized(T(queued ? "Support.Queued" : "Support.Saved"), saved.TicketNo),
                 Title, MessageBoxButton.OK, MessageBoxImage.Information);
             _subject.Clear();
             _body.Clear();

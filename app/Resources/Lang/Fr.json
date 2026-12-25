@@ -1647,7 +1647,8 @@
     "Addons": "Extensions du Programme",
     "AI": "Assistant IA (gratuit, local)",
     "Turkish": "Turc",
-    "RoleCenter": "Centre de rôle"
+    "RoleCenter": "Centre de rôle",
+    "Messaging": "Messagerie"
   },
   "ToolsWin": {
     "CardSelfCheck": "Vérifier l'application",
@@ -4462,7 +4463,8 @@
     "KindPaymentVoucher": "Bon de paiement",
     "KindChequeIn": "Chèque entrant",
     "KindChequeOut": "Chèque sortant",
-    "KindAttachment": "Pièce jointe"
+    "KindAttachment": "Pièce jointe",
+    "SendToCustomer": "Envoyer au tiers"
   },
   "OrderDoc": {
     "CreditOverrideConfirm": "Comptabiliser quand même avec une dérogation de crédit ? La dérogation sera enregistrée.",
@@ -5484,7 +5486,9 @@
     "Saved": "Ticket n° {0} enregistré dans le registre local.",
     "TicketNo": "N°",
     "Status": "Statut",
-    "Created": "Créé le"
+    "Created": "Créé le",
+    "Queued": "Ticket #{0} enregistré et mis en file vers le support.",
+    "QueuedNote": "Les tickets sont enregistrés localement et mis en file vers l'e-mail du support configuré."
   },
   "License": {
     "OnlineUnavailable": "vérification en ligne indisponible ; résultat hors ligne affiché",
@@ -8244,5 +8248,83 @@
       "PartySearch": "Recherche du tiers",
       "CurrencyFilter": "Devise",
       "MinOpen": "Minimum ouvert"
+  },
+  "Messaging": {
+    "Title": "Messagerie",
+    "PermissionDenied": "Vous n'avez pas l'autorisation d'utiliser la messagerie.",
+    "NotConfigured": "Non configuré : {0} ne peut pas encore envoyer. Configurez le fournisseur ci-dessous ; rien n'a été envoyé.",
+    "Configured": "Configuré : {0} peut envoyer.",
+    "Settings": "Paramètres des fournisseurs (les secrets sont protégés sur cet appareil, jamais dans la base de données)",
+    "SmtpHost": "Hôte SMTP",
+    "SmtpPort": "Port SMTP",
+    "SmtpTls": "TLS SMTP (None/StartTls/Ssl)",
+    "SmtpUser": "Utilisateur SMTP",
+    "SmtpFrom": "E-mail expéditeur",
+    "SmtpSecretRef": "Référence du secret SMTP",
+    "SmsEndpoint": "Point de terminaison SMS (HTTPS)",
+    "SmsSecretRef": "Référence du secret SMS",
+    "SmsAuthHeader": "En-tête d'authentification SMS",
+    "SmsPayload": "Modèle de charge SMS",
+    "WaEndpoint": "Point de terminaison WhatsApp (HTTPS)",
+    "WaSecretRef": "Référence du secret WhatsApp",
+    "WaAuthHeader": "En-tête d'authentification WhatsApp",
+    "WaPayload": "Modèle de charge WhatsApp",
+    "SupportEmail": "E-mail du support",
+    "AlertChannel": "Canal d'alerte des échéances (NONE/EMAIL/SMS/WHATSAPP)",
+    "AlertDays": "Jours d'alerte avant échéance",
+    "MaxAttempts": "Tentatives d'envoi max.",
+    "SecretRef": "Référence du secret à stocker",
+    "SecretValue": "Valeur du secret (protégée, non réaffichée)",
+    "PayloadHint": "Les modèles doivent contenir {{to}} et {{body}} ; {{subject}} est aussi disponible. Le secret est envoyé dans l'en-tête d'authentification.",
+    "SaveSettings": "Enregistrer",
+    "SettingsSaved": "Paramètres de messagerie enregistrés.",
+    "SecretSaved": "Secret stocké de façon protégée sur cet appareil.",
+    "TestRecipient": "Destinataire de test (e-mail ou téléphone)",
+    "TestChannel": "Canal de test (EMAIL/SMS/WHATSAPP)",
+    "TestSend": "Mettre le test en file",
+    "Queued": "Message #{0} en file ({1} vers {2}). Envoi dès la connexion ; suivez la file ci-dessous.",
+    "Queue": "File d'envoi",
+    "SendNow": "Envoyer les dus",
+    "RetryFailed": "Réessayer les échecs",
+    "SendDueAlerts": "Mettre les alertes d'échéance en file",
+    "AlertsQueued": "{0} alerte(s) d'échéance en file (doublons ignorés).",
+    "SendResult": "Envoyés {0}, échoués/remis en file {1}.",
+    "Channel": "Canal",
+    "Recipient": "Destinataire",
+    "Subject": "Objet",
+    "Status": "Statut",
+    "Attempts": "Tentatives",
+    "Created": "Créé",
+    "LastError": "Dernière erreur",
+    "Source": "Source",
+    "DocKind": "Type de document (SAL/PUR/RCV/PAY)",
+    "DocNo": "Numéro de document",
+    "SendDocument": "Envoyer le document au tiers",
+    "Templates": {
+      "Invoice": {
+        "Subject": "Facture {doc} de {company}",
+        "Body": "Bonjour {party},\nLa facture {doc} du {date} totalise {total} {currency}.\nMerci de votre confiance.\n{company}"
+      },
+      "Voucher": {
+        "Subject": "Pièce {doc} de {company}",
+        "Body": "Bonjour {party},\nLa pièce {doc} du {date} de {total} {currency} a été enregistrée.\n{company}"
+      },
+      "InstallmentDue": {
+        "Subject": "Échéance le {due} - {company}",
+        "Body": "Bonjour {party},\nUne échéance de {amount} est due le {due}. Merci d'organiser le paiement.\n{company}"
+      },
+      "ReportReady": {
+        "Subject": "Rapport {report} - {company}",
+        "Body": "Bonjour,\nLe rapport planifié {report} de {company} est joint."
+      },
+      "SupportTicket": {
+        "Subject": "Ticket support {ticket} : {subject}",
+        "Body": "Entreprise : {company}\nTicket : {ticket}\nContact : {contact}\n\n{body}"
+      },
+      "Test": {
+        "Subject": "Message de test de {company}",
+        "Body": "Ceci est un message de test de {company}. La messagerie est correctement configurée."
+      }
+    }
   }
 }

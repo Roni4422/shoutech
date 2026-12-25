@@ -85,6 +85,7 @@ namespace ShouTech.App.Views
                 Loaded += async (_, _) => await RefreshCompanyShellStateAsync();
                 Activated += async (_, _) => await RefreshCompanyShellStateAsync();
                 Loaded += (_, _) => RptSch.StartLoop();
+                Loaded += (_, _) => MsgSvc.StartLoop();
                 if (RibbonControl != null)
                 {
                     RibbonControl.Loaded += (_, _) => CollapseRibbonCaptionRow();

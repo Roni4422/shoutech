@@ -1648,7 +1648,8 @@
     "Addons": "إضافات البرنامج",
     "AI": "المساعد الذكي (مجاني، محلي)",
     "Turkish": "التركية",
-    "RoleCenter": "مركز الدور"
+    "RoleCenter": "مركز الدور",
+    "Messaging": "المراسلات"
   },
   "ToolsWin": {
     "CardSelfCheck": "فحص التطبيق",
@@ -4677,7 +4678,8 @@
     "KindPaymentVoucher": "سند صرف",
     "KindChequeIn": "شيك وارد",
     "KindChequeOut": "شيك صادر",
-    "KindAttachment": "مرفق"
+    "KindAttachment": "مرفق",
+    "SendToCustomer": "إرسال إلى الطرف"
   },
   "Definitions": {
     "Title": "التعريفات",
@@ -5631,7 +5633,9 @@
     "Saved": "تم حفظ التذكرة رقم {0} في السجل المحلي.",
     "TicketNo": "الرقم",
     "Status": "الحالة",
-    "Created": "أُنشئت في"
+    "Created": "أُنشئت في",
+    "Queued": "حُفظت التذكرة #{0} وأُدرجت للإرسال إلى مكتب الدعم.",
+    "QueuedNote": "تُحفظ التذاكر محلياً وتُدرج للإرسال إلى بريد مكتب الدعم المهيأ."
   },
   "License": {
     "OnlineUnavailable": "التحقق عبر الإنترنت غير متاح؛ تُعرض نتيجة التحقق دون اتصال",
@@ -8374,5 +8378,83 @@
       "PartySearch": "بحث الطرف",
       "CurrencyFilter": "العملة",
       "MinOpen": "أدنى مفتوح"
+  },
+  "Messaging": {
+    "Title": "المراسلات",
+    "PermissionDenied": "ليس لديك صلاحية استخدام المراسلات.",
+    "NotConfigured": "غير مهيأ: لا يمكن لـ {0} الإرسال بعد. هيئ المزود أدناه؛ لم يُرسل شيء.",
+    "Configured": "مهيأ: يمكن لـ {0} الإرسال.",
+    "Settings": "إعدادات المزودين (تُحفظ الأسرار محمية على هذا الجهاز، لا في قاعدة البيانات أبداً)",
+    "SmtpHost": "خادم SMTP",
+    "SmtpPort": "منفذ SMTP",
+    "SmtpTls": "تشفير SMTP ‏(None/StartTls/Ssl)",
+    "SmtpUser": "اسم مستخدم SMTP",
+    "SmtpFrom": "بريد المرسل",
+    "SmtpSecretRef": "مرجع سر SMTP",
+    "SmsEndpoint": "نقطة مزود SMS ‏(HTTPS)",
+    "SmsSecretRef": "مرجع سر SMS",
+    "SmsAuthHeader": "ترويسة مصادقة SMS",
+    "SmsPayload": "قالب حمولة SMS",
+    "WaEndpoint": "نقطة مزود واتساب ‏(HTTPS)",
+    "WaSecretRef": "مرجع سر واتساب",
+    "WaAuthHeader": "ترويسة مصادقة واتساب",
+    "WaPayload": "قالب حمولة واتساب",
+    "SupportEmail": "بريد مكتب الدعم",
+    "AlertChannel": "قناة تنبيه الأقساط ‏(NONE/EMAIL/SMS/WHATSAPP)",
+    "AlertDays": "أيام التنبيه قبل الاستحقاق",
+    "MaxAttempts": "أقصى محاولات إرسال",
+    "SecretRef": "مرجع السر المراد حفظه",
+    "SecretValue": "قيمة السر (تُحفظ محمية ولا تُعرض مجدداً)",
+    "PayloadHint": "يجب أن تحتوي قوالب الحمولة على {{to}} و{{body}}؛ و{{subject}} متاح أيضاً. يُرسل السر في ترويسة المصادقة.",
+    "SaveSettings": "حفظ الإعدادات",
+    "SettingsSaved": "حُفظت إعدادات المراسلات.",
+    "SecretSaved": "حُفظ السر محمياً على هذا الجهاز.",
+    "TestRecipient": "مستلم الاختبار (بريد أو هاتف)",
+    "TestChannel": "قناة الاختبار ‏(EMAIL/SMS/WHATSAPP)",
+    "TestSend": "إدراج رسالة اختبار",
+    "Queued": "أُدرجت الرسالة #{0} ‏({1} إلى {2}). تُرسل عند توفر الاتصال؛ راقب القائمة أدناه.",
+    "Queue": "قائمة الإرسال",
+    "SendNow": "إرسال المستحق الآن",
+    "RetryFailed": "إعادة محاولة الفاشلة",
+    "SendDueAlerts": "إدراج تنبيهات الأقساط المستحقة",
+    "AlertsQueued": "أُدرج {0} تنبيه قسط (تُتخطى المكررات).",
+    "SendResult": "أُرسل {0}، وفشل/أعيدت جدولة {1}.",
+    "Channel": "القناة",
+    "Recipient": "المستلم",
+    "Subject": "الموضوع",
+    "Status": "الحالة",
+    "Attempts": "المحاولات",
+    "Created": "أُنشئت",
+    "LastError": "آخر خطأ",
+    "Source": "المصدر",
+    "DocKind": "نوع المستند ‏(SAL/PUR/RCV/PAY)",
+    "DocNo": "رقم المستند",
+    "SendDocument": "إرسال المستند إلى الطرف",
+    "Templates": {
+      "Invoice": {
+        "Subject": "فاتورة {doc} من {company}",
+        "Body": "عزيزي {party}،\nالفاتورة {doc} بتاريخ {date} مجموعها {total} {currency}.\nشكراً لتعاملكم معنا.\n{company}"
+      },
+      "Voucher": {
+        "Subject": "سند {doc} من {company}",
+        "Body": "عزيزي {party}،\nسُجل السند {doc} بتاريخ {date} بمبلغ {total} {currency}.\n{company}"
+      },
+      "InstallmentDue": {
+        "Subject": "قسط مستحق {due} - {company}",
+        "Body": "عزيزي {party}،\nقسط بمبلغ {amount} يستحق في {due}. يرجى ترتيب الدفع.\n{company}"
+      },
+      "ReportReady": {
+        "Subject": "تقرير {report} - {company}",
+        "Body": "مرحباً،\nالتقرير المجدول {report} من {company} مرفق."
+      },
+      "SupportTicket": {
+        "Subject": "تذكرة دعم {ticket}: {subject}",
+        "Body": "الشركة: {company}\nالتذكرة: {ticket}\nجهة الاتصال: {contact}\n\n{body}"
+      },
+      "Test": {
+        "Subject": "رسالة اختبار من {company}",
+        "Body": "هذه رسالة اختبار من {company}. المراسلات مهيأة بشكل صحيح."
+      }
+    }
   }
 }

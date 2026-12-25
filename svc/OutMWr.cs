@@ -1,13 +1,21 @@
 using System.Data.Common;
 using System.Globalization;
 using System.Net;
+using System.Net.Mail;
+using System.Text.Json;
 using System.Text;
 using Microsoft.Data.Sqlite;
 using Npgsql;
 
 namespace ShouTech.Svc;
 
-/// <summary>Provider-neutral outbox dispatcher. Webhooks are supported; email/SMS remain queued for configured connectors.</summary>
+/// <summary>Provider-neutral outbox dispatcher: webhooks, plus
+/// Email (SMTP), SMS and WhatsApp (provider-agnostic HTTP adapters)
+/// from msg_settings (migration 213), so queued messages send while
+/// the desktop app is closed. Secrets resolve ONLY from
+/// SHOUTECH_MSG_SECRET_&lt;REF&gt; environment variables here (the
+/// database holds references, never values); an unconfigured
+/// channel fails with a clear error and retries/backoff applies.</summary>
 public sealed class OutboundMessageWorker : BackgroundService
 {
     private static readonly TimeSpan PollInterval = TimeSpan.FromSeconds(30);
@@ -88,7 +96,7 @@ public sealed class OutboundMessageWorker : BackgroundService
         var rows = new List<OutboundRow>();
         await using (var command = db.CreateCommand())
         {
-            command.CommandText = $"SELECT outbound_message_id, channel, recipient_address, subject, body, body_format, attempt_count, max_attempts FROM outbound_messages WHERE status = 'QUEUED' AND next_attempt_at <= {CurrentTimestamp(provider)} ORDER BY next_attempt_at, outbound_message_id LIMIT @limit";
+            command.CommandText = $"SELECT outbound_message_id, channel, recipient_address, subject, body, body_format, attempt_count, max_attempts, CAST(company_id AS TEXT), attachment_name, attachment_mime, attachment_data FROM outbound_messages WHERE status = 'QUEUED' AND next_attempt_at <= {CurrentTimestamp(provider)} ORDER BY next_attempt_at, outbound_message_id LIMIT @limit";
             Add(command, "@limit", BatchSize);
             await using var reader = await command.ExecuteReaderAsync(ct).ConfigureAwait(false);
             while (await reader.ReadAsync(ct).ConfigureAwait(false))
@@ -97,7 +105,11 @@ public sealed class OutboundMessageWorker : BackgroundService
                     Convert.ToInt64(reader.GetValue(0), CultureInfo.InvariantCulture), reader.GetString(1), reader.GetString(2),
                     reader.IsDBNull(3) ? null : reader.GetString(3), reader.GetString(4), reader.GetString(5),
                     Convert.ToInt32(reader.GetValue(6), CultureInfo.InvariantCulture),
-                    Convert.ToInt32(reader.GetValue(7), CultureInfo.InvariantCulture)));
+                    Convert.ToInt32(reader.GetValue(7), CultureInfo.InvariantCulture),
+                    reader.IsDBNull(8) ? null : reader.GetString(8),
+                    reader.IsDBNull(9) ? null : reader.GetString(9),
+                    reader.IsDBNull(10) ? null : reader.GetString(10),
+                    reader.IsDBNull(11) ? null : (byte[])reader.GetValue(11)));
             }
         }
 
@@ -111,7 +123,7 @@ public sealed class OutboundMessageWorker : BackgroundService
                 if (await claim.ExecuteNonQueryAsync(ct).ConfigureAwait(false) != 1) continue;
             }
 
-            var (ok, error) = await DispatchAsync(row, ct).ConfigureAwait(false);
+            var (ok, error) = await DispatchAsync(db, row, ct).ConfigureAwait(false);
             var attempts = row.AttemptCount + 1;
             await using var update = db.CreateCommand();
             if (ok)
@@ -137,10 +149,13 @@ public sealed class OutboundMessageWorker : BackgroundService
         }
     }
 
-    private async Task<(bool Ok, string? Error)> DispatchAsync(OutboundRow row, CancellationToken ct)
+    private async Task<(bool Ok, string? Error)> DispatchAsync(
+        DbConnection db, OutboundRow row, CancellationToken ct)
     {
+        if (row.Channel.ToUpperInvariant() is "EMAIL" or "SMS" or "WHATSAPP")
+            return await DispatchMessagingAsync(db, row, ct).ConfigureAwait(false);
         if (!string.Equals(row.Channel, "WEBHOOK", StringComparison.OrdinalIgnoreCase))
-            return (false, $"{row.Channel} connector is not configured.");
+            return (false, $"MSG-8807 unknown channel {row.Channel}.");
         if (!Uri.TryCreate(row.RecipientAddress, UriKind.Absolute, out var uri) ||
             (uri.Scheme != Uri.UriSchemeHttps && uri.Scheme != Uri.UriSchemeHttp))
             return (false, "Webhook destination must be an absolute HTTP or HTTPS URL.");
@@ -202,5 +217,135 @@ public sealed class OutboundMessageWorker : BackgroundService
     {
         var parameter = command.CreateParameter(); parameter.ParameterName = name; parameter.Value = value; command.Parameters.Add(parameter);
     }
-    private sealed record OutboundRow(long Id, string Channel, string RecipientAddress, string? Subject, string Body, string BodyFormat, int AttemptCount, int MaxAttempts);
+    private sealed record OutboundRow(long Id, string Channel, string RecipientAddress, string? Subject, string Body, string BodyFormat, int AttemptCount, int MaxAttempts, string? CompanyId, string? AttachmentName, string? AttachmentMime, byte[]? AttachmentData);
+    private sealed record MsgSettings(
+        string? SmtpHost, int SmtpPort, string SmtpTls, string? SmtpUser, string? SmtpFrom,
+        string? SmtpSecretRef, string? SmsEndpoint, string? SmsSecretRef, string SmsAuthHeader,
+        string? SmsPayload, string? WaEndpoint, string? WaSecretRef, string WaAuthHeader,
+        string? WaPayload);
+
+    private static async Task<(bool Ok, string? Error)> DispatchMessagingAsync(
+        DbConnection db, OutboundRow row, CancellationToken ct)
+    {
+        MsgSettings? settings;
+        await using (var command = db.CreateCommand())
+        {
+            command.CommandText = "SELECT smtp_host, smtp_port, smtp_tls, smtp_user, smtp_from, smtp_secret_ref, sms_endpoint, sms_secret_ref, sms_auth_header, sms_payload, wa_endpoint, wa_secret_ref, wa_auth_header, wa_payload FROM msg_settings WHERE company_id = @company";
+            Add(command, "@company", row.CompanyId ?? string.Empty);
+            await using var reader = await command.ExecuteReaderAsync(ct).ConfigureAwait(false);
+            if (!await reader.ReadAsync(ct).ConfigureAwait(false))
+                return (false, $"MSG-8801 {row.Channel} is not configured for this company.");
+            string? Text(int i) => reader.IsDBNull(i) ? null : reader.GetString(i);
+            settings = new MsgSettings(
+                Text(0), Convert.ToInt32(reader.GetValue(1), CultureInfo.InvariantCulture),
+                Text(2) ?? "StartTls", Text(3), Text(4), Text(5),
+                Text(6), Text(7), Text(8) ?? "Authorization", Text(9),
+                Text(10), Text(11), Text(12) ?? "Authorization", Text(13));
+        }
+        try
+        {
+            if (row.Channel.Equals("EMAIL", StringComparison.OrdinalIgnoreCase))
+                await SendEmailAsync(settings, row, ct).ConfigureAwait(false);
+            else if (row.Channel.Equals("SMS", StringComparison.OrdinalIgnoreCase))
+                await SendHttpAsync(settings.SmsEndpoint, settings.SmsSecretRef,
+                    settings.SmsAuthHeader, settings.SmsPayload, row, ct).ConfigureAwait(false);
+            else
+                await SendHttpAsync(settings.WaEndpoint, settings.WaSecretRef,
+                    settings.WaAuthHeader, settings.WaPayload, row, ct).ConfigureAwait(false);
+            return (true, null);
+        }
+        catch (OperationCanceledException) when (!ct.IsCancellationRequested)
+        {
+            return (false, "MSG-8804 messaging request timed out.");
+        }
+        catch (Exception ex) when (ex is HttpRequestException or SmtpException
+            or InvalidOperationException or FormatException)
+        {
+            return (false, ex.Message);
+        }
+    }
+
+    private static string? ResolveSecret(string? secretRef)
+    {
+        if (string.IsNullOrWhiteSpace(secretRef)) return null;
+        var name = "SHOUTECH_MSG_SECRET_" + new string(secretRef
+            .Select(c => char.IsLetterOrDigit(c) ? char.ToUpperInvariant(c) : '_').ToArray());
+        var value = Environment.GetEnvironmentVariable(name);
+        return string.IsNullOrEmpty(value) ? null : value;
+    }
+
+    private static async Task SendEmailAsync(MsgSettings settings, OutboundRow row, CancellationToken ct)
+    {
+        if (string.IsNullOrWhiteSpace(settings.SmtpHost)
+            || string.IsNullOrWhiteSpace(settings.SmtpFrom))
+            throw new InvalidOperationException("MSG-8801 Email (SMTP) is not configured.");
+        using var mail = new MailMessage(settings.SmtpFrom, row.RecipientAddress)
+        {
+            Subject = row.Subject ?? string.Empty,
+            Body = row.Body,
+            IsBodyHtml = false,
+            SubjectEncoding = Encoding.UTF8,
+            BodyEncoding = Encoding.UTF8
+        };
+        if (row.AttachmentData is { Length: > 0 })
+        {
+            mail.Attachments.Add(new Attachment(
+                new MemoryStream(row.AttachmentData),
+                row.AttachmentName ?? "attachment",
+                row.AttachmentMime ?? "application/octet-stream"));
+        }
+        using var smtp = new SmtpClient(settings.SmtpHost, settings.SmtpPort)
+        {
+            EnableSsl = settings.SmtpTls is "StartTls" or "Ssl",
+            DeliveryMethod = SmtpDeliveryMethod.Network,
+            Timeout = 30000
+        };
+        if (!string.IsNullOrWhiteSpace(settings.SmtpUser))
+        {
+            var secret = ResolveSecret(settings.SmtpSecretRef)
+                ?? throw new InvalidOperationException(
+                    "MSG-8806 SMTP secret reference cannot be resolved: set SHOUTECH_MSG_SECRET_<REF> for the service.");
+            smtp.Credentials = new NetworkCredential(settings.SmtpUser, secret);
+        }
+        await smtp.SendMailAsync(mail, ct).ConfigureAwait(false);
+    }
+
+    private static async Task SendHttpAsync(
+        string? endpoint, string? secretRef, string authHeader, string? payloadTemplate,
+        OutboundRow row, CancellationToken ct)
+    {
+        if (!Uri.TryCreate(endpoint?.Trim(), UriKind.Absolute, out var uri)
+            || (uri.Scheme != Uri.UriSchemeHttps
+                && !(uri.Scheme == Uri.UriSchemeHttp && uri.IsLoopback)))
+            throw new InvalidOperationException(
+                $"MSG-8801 {row.Channel} provider endpoint is not configured (HTTPS required).");
+        static string Esc(string value) => JsonEncodedText.Encode(value).ToString();
+        var payload = (string.IsNullOrWhiteSpace(payloadTemplate)
+                ? "{\"to\":\"{{to}}\",\"body\":\"{{body}}\"}" : payloadTemplate)
+            .Replace("{{to}}", Esc(row.RecipientAddress), StringComparison.Ordinal)
+            .Replace("{{subject}}", Esc(row.Subject ?? string.Empty), StringComparison.Ordinal)
+            .Replace("{{body}}", Esc(row.Body), StringComparison.Ordinal);
+        using var client = new HttpClient { Timeout = HttpTimeout };
+        using var content = new StringContent(payload, Encoding.UTF8, "application/json");
+        using var request = new HttpRequestMessage(HttpMethod.Post, uri) { Content = content };
+        if (!string.IsNullOrWhiteSpace(secretRef))
+        {
+            var secret = ResolveSecret(secretRef)
+                ?? throw new InvalidOperationException(
+                    $"MSG-8806 {row.Channel} secret reference cannot be resolved: set SHOUTECH_MSG_SECRET_<REF> for the service.");
+            var header = string.IsNullOrWhiteSpace(authHeader) ? "Authorization" : authHeader.Trim();
+            var value = header.Equals("Authorization", StringComparison.OrdinalIgnoreCase)
+                && !secret.StartsWith("Bearer ", StringComparison.OrdinalIgnoreCase)
+                && !secret.StartsWith("Basic ", StringComparison.OrdinalIgnoreCase)
+                ? "Bearer " + secret : secret;
+            request.Headers.TryAddWithoutValidation(header, value);
+        }
+        using var response = await client.SendAsync(request, ct).ConfigureAwait(false);
+        if (!response.IsSuccessStatusCode)
+        {
+            var text = await response.Content.ReadAsStringAsync(ct).ConfigureAwait(false);
+            throw new InvalidOperationException(
+                $"MSG-8805 {row.Channel} provider returned HTTP {(int)response.StatusCode}: {(text.Length > 300 ? text[..300] : text)}");
+        }
+    }
 }

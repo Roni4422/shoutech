@@ -534,6 +534,7 @@
                         <ribbon:RibbonButton loc:LocProps.Key="Tools.Calculator" Label="Calculator" Click="OnRibbonButtonClick"/>
                         <ribbon:RibbonButton loc:LocProps.Key="Tools.Keyboard" Label="Keyboard" Click="OnRibbonButtonClick"/>
                         <ribbon:RibbonButton loc:LocProps.Key="Tools.Options" Label="Options" Click="OnRibbonButtonClick"/>
+                        <ribbon:RibbonButton loc:LocProps.Key="Tools.Messaging" Label="Messaging" Click="OnRibbonButtonClick"/>
                         <ribbon:RibbonButton loc:LocProps.Key="Tools.MaintenanceWizard" Label="Maintenance wizard" Click="OnRibbonButtonClick"/>
                         <ribbon:RibbonButton loc:LocProps.Key="Tools.Backup" Label="Backup" Click="OnRibbonButtonClick"/>
                     </ribbon:RibbonGroup>

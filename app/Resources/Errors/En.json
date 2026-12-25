@@ -1785,5 +1785,47 @@
     "name": "HrLoanOverRecovery",
     "message": "Loan recovery for '{0}' would exceed the outstanding principal.",
     "hint": "Regenerate the payroll run so recoveries are recalculated."
+  },
+  "MSG-8801": {
+    "code": "MSG-8801",
+    "name": "MsgNotConfigured",
+    "message": "This messaging channel is not configured; nothing was sent.",
+    "hint": "Configure the provider in Messaging settings first."
+  },
+  "MSG-8802": {
+    "code": "MSG-8802",
+    "name": "MsgRecipientInvalid",
+    "message": "The message recipient is invalid.",
+    "hint": "Check the party card email/phone."
+  },
+  "MSG-8803": {
+    "code": "MSG-8803",
+    "name": "MsgSettingsInvalid",
+    "message": "Messaging settings are invalid.",
+    "hint": "Fix the highlighted provider settings."
+  },
+  "MSG-8804": {
+    "code": "MSG-8804",
+    "name": "MsgSendFailed",
+    "message": "Sending failed; the message will retry.",
+    "hint": "Check connectivity and provider settings; watch the outbound queue."
+  },
+  "MSG-8805": {
+    "code": "MSG-8805",
+    "name": "MsgProviderRejected",
+    "message": "The messaging provider rejected the message.",
+    "hint": "Check the provider account, endpoint and payload template."
+  },
+  "MSG-8806": {
+    "code": "MSG-8806",
+    "name": "MsgSecretUnreadable",
+    "message": "The secret reference cannot be resolved on this device.",
+    "hint": "Store the secret again in Messaging settings on this device."
+  },
+  "MSG-8807": {
+    "code": "MSG-8807",
+    "name": "MsgChannelInvalid",
+    "message": "Unknown messaging channel.",
+    "hint": "Use EMAIL, SMS or WHATSAPP."
   }
 }
