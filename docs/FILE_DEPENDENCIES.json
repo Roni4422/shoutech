@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "92595baafaa40b6cd6147b186097299f89b9eba6",
+  "generated_from_commit": "39cbf602c35ad9f86571c4f8079c832acc363fa8",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -1805,10 +1805,10 @@
     },
     {
       "path": "app/Views/BaseWin.cs",
-      "bytes": 215552,
-      "lines": 4909,
-      "sha256": "d16e36089d31c1373bfe5f2b6fc51ea417844f3c19f88c17fc7c9ce30707ea9f",
-      "git_blob": "e4b169cbc561a4f7e5f43c48bac0c7ef1938fb28",
+      "bytes": 215686,
+      "lines": 4913,
+      "sha256": "efba46976162d1770d714095b0d0adf77c24f2f3c4c4885fd426b919ffcaa5ac",
+      "git_blob": "638b75c4dc585fe63816e6dfc524d2e687bf336f",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Mandatory abstract base class for every secondary window in ShouTech ERP. Enforces the shell contract automatically for all derived windows: 1. Language - re-localizes live when the shell language changes. 2. Flow direction - RTL/LTR derive"
@@ -2325,10 +2325,10 @@
     },
     {
       "path": "app/Views/F2WinUi.cs",
-      "bytes": 20610,
-      "lines": 465,
-      "sha256": "5c421ba10aa01511cab3336088fdb1e63709bf79d82cfd9ae9cdf5401d9039c1",
-      "git_blob": "6f83506dcd0edd3d7e678db5c5680147f9afff2b",
+      "bytes": 20894,
+      "lines": 470,
+      "sha256": "68f08449a4412a6bfbcb119447fe48c8bc8eb8df93cecc5908b7a386e6c346a9",
+      "git_blob": "c2feaba1ad8c9e282787d36d65779ead3708f037",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Shared UI construction helpers for the F2 operations/system windows, factored from the ProjWin/PayRecWin pattern (Explorer-style bottom command bar, slim status bar, Al-Ameen schedule grids, labeled editors). Each window keeps its own label"
@@ -5477,8 +5477,8 @@
       "path": "docs/FILE_DEPENDENCIES.json",
       "bytes": 930527,
       "lines": 21329,
-      "sha256": "47d5d1e62667b8351924820f5c68f5f25805421dcc2695d8a5e5a420c4c961e5",
-      "git_blob": "9a1e1034af354a3f5f3c12729840487542770abe",
+      "sha256": "19e142263afe3e0fc323199c21c2a007d7c144ef326f26850493b9a6ae8697d8",
+      "git_blob": "bf923e3ea9631f50b98e30218889da969497e986",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -5487,8 +5487,8 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2664,
       "lines": 59,
-      "sha256": "9a929f74937269e103c19877baaaa03824d80e6a39b45f4d011df6b726db9d05",
-      "git_blob": "e62c872a25536b9d2741f9359be8a3bfa60c81ca",
+      "sha256": "9775e684a2ca808b7bddb83b7b07093360e56de037ce6e89dd8169e68d149469",
+      "git_blob": "542d6afe442cae2e664a397c23d4400026e3a52f",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
@@ -5497,8 +5497,8 @@
       "path": "docs/FILE_INDEX.md",
       "bytes": 322951,
       "lines": 1223,
-      "sha256": "65dff3c03e8e0b0fde2cef9c39c786dff13ec86bc7b1909abdb7ea093ab88f40",
-      "git_blob": "59778b936c007da1d950f7947b4fe7f09abc22b6",
+      "sha256": "02b87bf098e717325428e65aa7844c719be5089e3d7fea88b3e1a40fba5f9735",
+      "git_blob": "7312d12b3cab4addfa606b08444f43db6cf033f5",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
@@ -5507,8 +5507,8 @@
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "bytes": 476367,
       "lines": 15391,
-      "sha256": "7f874385302697e9efe6062fdcc2e2cd32c98e484e81b1432dabe117923aac2e",
-      "git_blob": "8a5ae4927f2690a6fc90c858f1619657ec50db42",
+      "sha256": "97ba0a2efa0a5fc97271313c3307ae189799c94c745a1fb7460e369db7c72377",
+      "git_blob": "833a678367124b718de7a92ad3346b7bff9162e9",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -9025,10 +9025,10 @@
     },
     {
       "path": "tests/Kern.Tests/FamT.cs",
-      "bytes": 34326,
-      "lines": 673,
-      "sha256": "b00d4b964adc331280374279ade7e34be5df0d661870c12eabe5c7535aa283f6",
-      "git_blob": "bb8b1f2cbf45554863fce3ed25594f49d1ae1a76",
+      "bytes": 34392,
+      "lines": 675,
+      "sha256": "5341e3da0fc6bc991b60efdc4c7d0baef6c07f56faaea7ef98d6580df592f6af",
+      "git_blob": "1557c26644946d07258beeed52bf2e08db7c1b68",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Window-family uniformity guards (docs/FAMILY_CONSISTENCY.md): report windows inherit the family Silver tint from RptBase with no per-report override, and the voucher entry windows declare their essential purpose verbs so overflow never buri"
