@@ -1606,6 +1606,19 @@ namespace ShouTech.App.Views
             }
         }
 
+        /// <summary>Ribbon routing by stable localization key,
+        /// not object identity alone: an overflow/quick-access
+        /// copy of a ribbon button is a different object with
+        /// the same key, and reference-only routing silently
+        /// dropped its click into the generic module handler
+        /// (window never opens). Every named ribbon button
+        /// routes through here.</summary>
+        private static bool IsRibbonButton(
+            RibbonButton button, RibbonButton named, string key) =>
+            ReferenceEquals(button, named)
+            || string.Equals(LocProps.GetKey(button), key,
+                StringComparison.Ordinal);
+
         private void OnRibbonButtonClick(
             object sender,
             RoutedEventArgs e)
@@ -1701,9 +1714,7 @@ namespace ShouTech.App.Views
             // Restore Backup
             // =====================================================
 
-            if (ReferenceEquals(
-                    button,
-                    RibbonRestoreBackupButton))
+            if (IsRibbonButton(button, RibbonRestoreBackupButton, "Menu.RestoreBackup"))
             {
                 OpenBackupWindow();
                 return;
@@ -1713,9 +1724,7 @@ namespace ShouTech.App.Views
             // Class Card (Inventory)
             // =====================================================
 
-            if (ReferenceEquals(
-                    button,
-                    RibbonClassCardButton))
+            if (IsRibbonButton(button, RibbonClassCardButton, "Inventory.ClassCard"))
             {
                 OpenClassCard();
                 return;
@@ -1725,9 +1734,7 @@ namespace ShouTech.App.Views
             // Warehouse card(Inventory)
             // =====================================================
 			
-			if (ReferenceEquals(
-					button,
-					RibbonWarehouseCardButton))
+			if (IsRibbonButton(button, RibbonWarehouseCardButton, "Inventory.WarehouseCard"))
 			{
 				OpenWarehouseCard();
 				return;
@@ -1738,9 +1745,7 @@ namespace ShouTech.App.Views
             // Chart of Accounts
             // =====================================================
 
-            if (ReferenceEquals(
-                    button,
-                    RibbonChartOfAccountsButton))
+            if (IsRibbonButton(button, RibbonChartOfAccountsButton, "Accounts.ChartOfAccounts"))
             {
                 OpenChartOfAccounts();
                 return;
@@ -1750,9 +1755,7 @@ namespace ShouTech.App.Views
             // Account Card
             // =====================================================
 
-            if (ReferenceEquals(
-                    button,
-                    RibbonAccountCardButton))
+            if (IsRibbonButton(button, RibbonAccountCardButton, "AccountCard"))
             {
                 OpenAccountCard();
                 return;
@@ -1762,9 +1765,7 @@ namespace ShouTech.App.Views
             // Item Card (Inventory)
             // =====================================================
 
-            if (ReferenceEquals(
-                    button,
-                    RibbonItemCardButton))
+            if (IsRibbonButton(button, RibbonItemCardButton, "Inventory.ItemCard"))
             {
                 OpenItemCard();
                 return;
@@ -1774,17 +1775,13 @@ namespace ShouTech.App.Views
             // Items groups (Inventory)
             // =====================================================
 
-            if (ReferenceEquals(
-                    button,
-                    RibbonItemGroupsButton))
+            if (IsRibbonButton(button, RibbonItemGroupsButton, "Inventory.ItemGroups"))
             {
                 OpenItemGroups();
                 return;
             }
 
-            if (ReferenceEquals(
-                    button,
-                    RibbonItemTreeButton))
+            if (IsRibbonButton(button, RibbonItemTreeButton, "Inventory.ItemTree"))
             {
                 OpenItemDirectory();
                 return;
@@ -1812,9 +1809,7 @@ namespace ShouTech.App.Views
             // Import
             // =====================================================
 
-            if (ReferenceEquals(
-                    button,
-                    RibbonImportDataButton))
+            if (IsRibbonButton(button, RibbonImportDataButton, "Menu.Import"))
             {
                 OpenDataWindow(
                     exportMode: false);
@@ -1826,9 +1821,7 @@ namespace ShouTech.App.Views
             // Export
             // =====================================================
 
-            if (ReferenceEquals(
-                    button,
-                    RibbonExportDataButton))
+            if (IsRibbonButton(button, RibbonExportDataButton, "Menu.Export"))
             {
                 OpenDataWindow(
                     exportMode: true);

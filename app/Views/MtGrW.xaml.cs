@@ -98,18 +98,17 @@ public partial class MatGroupWin : BaseWin
             var memberCounts = MatGroupRepo.LoadMembership()
                 .GroupBy(item => item.GroupId)
                 .ToDictionary(item => item.Key, item => item.Count());
-            var groups = MatRepo.LoadItemsGroups()
-                .Where(group => !group.IsDeleted)
+            var groups = MatGroupRepo.LoadWindowGroups()
                 .Select(group => new GroupOption
                 {
                     Id = group.Id,
                     Code = group.Code,
                     DisplayName = ResolveGroupName(group),
-                    Name = group.Name ?? string.Empty,
-                    NameEn = group.NameEn ?? string.Empty,
+                    Name = group.Name,
+                    NameEn = group.NameEn,
                     ParentCode = group.ParentCode,
                     Warehouse = group.Warehouse,
-                    Notes = group.Notes ?? string.Empty,
+                    Notes = group.Notes,
                     IsActive = string.Equals(group.Status, "Active", StringComparison.OrdinalIgnoreCase),
                     MemberCount = memberCounts.GetValueOrDefault(group.Id)
                 })
@@ -137,7 +136,12 @@ public partial class MatGroupWin : BaseWin
         {
             AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "MatGroupWin.xaml.ReloadGroups");
             ReportError("MGR-001", "Loading items groups failed.", ex);
-            ShowError(L("LoadFailed", "Items groups could not be loaded."));
+            // Opening must never be blocked by a modal error
+            // (owner 2026-12-25: error window, groups window
+            // never opened): the window stays open and usable,
+            // the failure shows in the status line, Refresh
+            // retries after the cause is fixed.
+            TxtStatus.Text = L("LoadFailed", "Items groups could not be loaded.");
         }
         finally
         {
@@ -148,7 +152,7 @@ public partial class MatGroupWin : BaseWin
             LoadGroupItems(option.Id);
     }
 
-    private static string ResolveGroupName(MatRepo.MatGroupRec group)
+    private static string ResolveGroupName(MatGroupRepo.WindowGroup group)
     {
         var language = App.CurrentLanguageCode ?? "en";
         var name = language.StartsWith("ar", StringComparison.OrdinalIgnoreCase)
@@ -168,7 +172,7 @@ public partial class MatGroupWin : BaseWin
         try
         {
             var assigned = groupId > 0 ? MatGroupRepo.LoadMemberIds(groupId) : new System.Collections.Generic.HashSet<long>();
-            var items = MatRepo.LoadAll();
+            var items = MatGroupRepo.LoadItemChoices();
             _rows.Clear();
 
             foreach (var item in items.OrderBy(item => item.Code, StringComparer.Ordinal))
@@ -205,7 +209,7 @@ public partial class MatGroupWin : BaseWin
         {
             AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "MatGroupWin.xaml.LoadGroupItems");
             ReportError("MGR-002", "Loading group membership failed.", ex);
-            ShowError(L("LoadFailed", "Items group membership could not be loaded."));
+            TxtStatus.Text = L("LoadFailed", "Items group membership could not be loaded.");
         }
         finally
         {

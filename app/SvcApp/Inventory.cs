@@ -2023,10 +2023,15 @@ internal static class MatRepo
         return Convert.ToInt64(command.ExecuteScalar(), CultureInfo.InvariantCulture) > 0;
     }
 
+    // Imported/legacy rows may carry numbers as text (or
+    // blanks): mapping must never throw on one bad cell and
+    // take down every window that lists items (groups,
+    // directory, barcode, serials, price list). SafeDecimal/
+    // SafeLong/SafeBool read text numbers and default blanks.
     private static MatRec Map(DbDataReader r)
     {
         var m = new MatRec();
-        m.Id = Convert.ToInt64(r.GetValue(0), CultureInfo.InvariantCulture);
+        m.Id = SafeLong(r.GetValue(0));
         m.Code = r.IsDBNull(1) ? "" : (r.GetValue(1)?.ToString() ?? "");
         m.Name = r.IsDBNull(2) ? "" : (r.GetValue(2)?.ToString() ?? "");
         m.ShortName = r.IsDBNull(3) ? "" : (r.GetValue(3)?.ToString() ?? "");
@@ -2066,84 +2071,84 @@ internal static class MatRepo
         m.IsSold = ReadBool(r, 37);
         m.IsProduced = ReadBool(r, 38);
         m.IsService = ReadBool(r, 39);
-        m.WeightNet = r.IsDBNull(40) ? 0m : Convert.ToDecimal(r.GetValue(40), CultureInfo.InvariantCulture);
-        m.WeightGross = r.IsDBNull(41) ? 0m : Convert.ToDecimal(r.GetValue(41), CultureInfo.InvariantCulture);
+        m.WeightNet = r.IsDBNull(40) ? 0m : SafeDecimal(r.GetValue(40));
+        m.WeightGross = r.IsDBNull(41) ? 0m : SafeDecimal(r.GetValue(41));
         m.WeightUnit = r.IsDBNull(42) ? null : r.GetValue(42)?.ToString();
-        m.Volume = r.IsDBNull(43) ? 0m : Convert.ToDecimal(r.GetValue(43), CultureInfo.InvariantCulture);
+        m.Volume = r.IsDBNull(43) ? 0m : SafeDecimal(r.GetValue(43));
         m.VolumeUnit = r.IsDBNull(44) ? null : r.GetValue(44)?.ToString();
-        m.Length = r.IsDBNull(45) ? 0m : Convert.ToDecimal(r.GetValue(45), CultureInfo.InvariantCulture);
-        m.Width = r.IsDBNull(46) ? 0m : Convert.ToDecimal(r.GetValue(46), CultureInfo.InvariantCulture);
-        m.Height = r.IsDBNull(47) ? 0m : Convert.ToDecimal(r.GetValue(47), CultureInfo.InvariantCulture);
+        m.Length = r.IsDBNull(45) ? 0m : SafeDecimal(r.GetValue(45));
+        m.Width = r.IsDBNull(46) ? 0m : SafeDecimal(r.GetValue(46));
+        m.Height = r.IsDBNull(47) ? 0m : SafeDecimal(r.GetValue(47));
         m.DimUnit = r.IsDBNull(48) ? null : r.GetValue(48)?.ToString();
-        m.Area = r.IsDBNull(49) ? 0m : Convert.ToDecimal(r.GetValue(49), CultureInfo.InvariantCulture);
+        m.Area = r.IsDBNull(49) ? 0m : SafeDecimal(r.GetValue(49));
         m.AreaUnit = r.IsDBNull(50) ? null : r.GetValue(50)?.ToString();
-        m.PackQty = r.IsDBNull(51) ? 0m : Convert.ToDecimal(r.GetValue(51), CultureInfo.InvariantCulture);
-        m.UnitsPerParcel = r.IsDBNull(52) ? 0m : Convert.ToDecimal(r.GetValue(52), CultureInfo.InvariantCulture);
+        m.PackQty = r.IsDBNull(51) ? 0m : SafeDecimal(r.GetValue(51));
+        m.UnitsPerParcel = r.IsDBNull(52) ? 0m : SafeDecimal(r.GetValue(52));
         m.OriginCountry = r.IsDBNull(53) ? null : r.GetValue(53)?.ToString();
         m.Manufacturer = r.IsDBNull(54) ? null : r.GetValue(54)?.ToString();
         m.BrandOwner = r.IsDBNull(55) ? null : r.GetValue(55)?.ToString();
         m.Source = r.IsDBNull(56) ? null : r.GetValue(56)?.ToString();
-        m.WarrantyMonths = r.IsDBNull(57) ? 0 : Convert.ToInt32(r.GetValue(57), CultureInfo.InvariantCulture);
+        m.WarrantyMonths = r.IsDBNull(57) ? 0 : (int)SafeLong(r.GetValue(57));
         m.CatalogueRef = r.IsDBNull(58) ? null : r.GetValue(58)?.ToString();
         m.WebUrl = r.IsDBNull(59) ? null : r.GetValue(59)?.ToString();
         m.Tags = r.IsDBNull(60) ? "" : (r.GetValue(60)?.ToString() ?? "");
         m.Unit1 = r.IsDBNull(61) ? null : r.GetValue(61)?.ToString();
-        m.Unit1Factor = r.IsDBNull(62) ? 0m : Convert.ToDecimal(r.GetValue(62), CultureInfo.InvariantCulture);
+        m.Unit1Factor = r.IsDBNull(62) ? 0m : SafeDecimal(r.GetValue(62));
         m.Unit1Barcode = r.IsDBNull(63) ? null : r.GetValue(63)?.ToString();
         m.Unit2 = r.IsDBNull(64) ? null : r.GetValue(64)?.ToString();
-        m.Unit2Factor = r.IsDBNull(65) ? 0m : Convert.ToDecimal(r.GetValue(65), CultureInfo.InvariantCulture);
+        m.Unit2Factor = r.IsDBNull(65) ? 0m : SafeDecimal(r.GetValue(65));
         m.Unit2Barcode = r.IsDBNull(66) ? null : r.GetValue(66)?.ToString();
         m.Unit3 = r.IsDBNull(67) ? null : r.GetValue(67)?.ToString();
-        m.Unit3Factor = r.IsDBNull(68) ? 0m : Convert.ToDecimal(r.GetValue(68), CultureInfo.InvariantCulture);
+        m.Unit3Factor = r.IsDBNull(68) ? 0m : SafeDecimal(r.GetValue(68));
         m.Unit3Barcode = r.IsDBNull(69) ? null : r.GetValue(69)?.ToString();
         m.Unit4 = r.IsDBNull(70) ? null : r.GetValue(70)?.ToString();
-        m.Unit4Factor = r.IsDBNull(71) ? 0m : Convert.ToDecimal(r.GetValue(71), CultureInfo.InvariantCulture);
+        m.Unit4Factor = r.IsDBNull(71) ? 0m : SafeDecimal(r.GetValue(71));
         m.Unit4Barcode = r.IsDBNull(72) ? null : r.GetValue(72)?.ToString();
         m.Unit5 = r.IsDBNull(73) ? null : r.GetValue(73)?.ToString();
-        m.Unit5Factor = r.IsDBNull(74) ? 0m : Convert.ToDecimal(r.GetValue(74), CultureInfo.InvariantCulture);
+        m.Unit5Factor = r.IsDBNull(74) ? 0m : SafeDecimal(r.GetValue(74));
         m.Unit5Barcode = r.IsDBNull(75) ? null : r.GetValue(75)?.ToString();
         m.DefaultUnit = r.IsDBNull(76) ? null : r.GetValue(76)?.ToString();
         m.PurchaseUnit = r.IsDBNull(77) ? null : r.GetValue(77)?.ToString();
         m.SalesUnit = r.IsDBNull(78) ? null : r.GetValue(78)?.ToString();
         m.CostMethod = r.IsDBNull(79) ? "" : (r.GetValue(79)?.ToString() ?? "");
-        m.Cost = r.IsDBNull(80) ? 0m : Convert.ToDecimal(r.GetValue(80), CultureInfo.InvariantCulture);
-        m.StandardCost = r.IsDBNull(81) ? 0m : Convert.ToDecimal(r.GetValue(81), CultureInfo.InvariantCulture);
-        m.LastPurchaseCost = r.IsDBNull(82) ? 0m : Convert.ToDecimal(r.GetValue(82), CultureInfo.InvariantCulture);
-        m.AvgCost = r.IsDBNull(83) ? 0m : Convert.ToDecimal(r.GetValue(83), CultureInfo.InvariantCulture);
+        m.Cost = r.IsDBNull(80) ? 0m : SafeDecimal(r.GetValue(80));
+        m.StandardCost = r.IsDBNull(81) ? 0m : SafeDecimal(r.GetValue(81));
+        m.LastPurchaseCost = r.IsDBNull(82) ? 0m : SafeDecimal(r.GetValue(82));
+        m.AvgCost = r.IsDBNull(83) ? 0m : SafeDecimal(r.GetValue(83));
         m.CostCurrency = r.IsDBNull(84) ? "" : (r.GetValue(84)?.ToString() ?? "");
-        m.OverheadPct = r.IsDBNull(85) ? 0m : Convert.ToDecimal(r.GetValue(85), CultureInfo.InvariantCulture);
-        m.LandedCost = r.IsDBNull(86) ? 0m : Convert.ToDecimal(r.GetValue(86), CultureInfo.InvariantCulture);
+        m.OverheadPct = r.IsDBNull(85) ? 0m : SafeDecimal(r.GetValue(85));
+        m.LandedCost = r.IsDBNull(86) ? 0m : SafeDecimal(r.GetValue(86));
         m.LastPurchaseDate = r.IsDBNull(87) ? null : r.GetValue(87)?.ToString();
-        m.PriceWholesale = r.IsDBNull(88) ? 0m : Convert.ToDecimal(r.GetValue(88), CultureInfo.InvariantCulture);
-        m.PriceSpecial = r.IsDBNull(89) ? 0m : Convert.ToDecimal(r.GetValue(89), CultureInfo.InvariantCulture);
-        m.PriceList = r.IsDBNull(90) ? 0m : Convert.ToDecimal(r.GetValue(90), CultureInfo.InvariantCulture);
+        m.PriceWholesale = r.IsDBNull(88) ? 0m : SafeDecimal(r.GetValue(88));
+        m.PriceSpecial = r.IsDBNull(89) ? 0m : SafeDecimal(r.GetValue(89));
+        m.PriceList = r.IsDBNull(90) ? 0m : SafeDecimal(r.GetValue(90));
         m.PriceCurrency = r.IsDBNull(91) ? "" : (r.GetValue(91)?.ToString() ?? "");
-        m.MarginTargetPct = r.IsDBNull(92) ? 0m : Convert.ToDecimal(r.GetValue(92), CultureInfo.InvariantCulture);
-        m.DiscountMaxPct = r.IsDBNull(93) ? 0m : Convert.ToDecimal(r.GetValue(93), CultureInfo.InvariantCulture);
+        m.MarginTargetPct = r.IsDBNull(92) ? 0m : SafeDecimal(r.GetValue(92));
+        m.DiscountMaxPct = r.IsDBNull(93) ? 0m : SafeDecimal(r.GetValue(93));
         m.AllowInvoiceDisc = ReadBool(r, 94);
         m.PriceIncludesTax = ReadBool(r, 95);
-        m.QtyOnHand = r.IsDBNull(96) ? 0m : Convert.ToDecimal(r.GetValue(96), CultureInfo.InvariantCulture);
-        m.MinQty = r.IsDBNull(97) ? 0m : Convert.ToDecimal(r.GetValue(97), CultureInfo.InvariantCulture);
-        m.MaxQty = r.IsDBNull(98) ? 0m : Convert.ToDecimal(r.GetValue(98), CultureInfo.InvariantCulture);
-        m.ReorderQty = r.IsDBNull(99) ? 0m : Convert.ToDecimal(r.GetValue(99), CultureInfo.InvariantCulture);
-        m.SafetyStock = r.IsDBNull(100) ? 0m : Convert.ToDecimal(r.GetValue(100), CultureInfo.InvariantCulture);
+        m.QtyOnHand = r.IsDBNull(96) ? 0m : SafeDecimal(r.GetValue(96));
+        m.MinQty = r.IsDBNull(97) ? 0m : SafeDecimal(r.GetValue(97));
+        m.MaxQty = r.IsDBNull(98) ? 0m : SafeDecimal(r.GetValue(98));
+        m.ReorderQty = r.IsDBNull(99) ? 0m : SafeDecimal(r.GetValue(99));
+        m.SafetyStock = r.IsDBNull(100) ? 0m : SafeDecimal(r.GetValue(100));
         m.DefaultWarehouse = r.IsDBNull(101) ? null : r.GetValue(101)?.ToString();
         m.ShelfBin = r.IsDBNull(102) ? null : r.GetValue(102)?.ToString();
-        m.LeadTimeDays = r.IsDBNull(103) ? 0 : Convert.ToInt32(r.GetValue(103), CultureInfo.InvariantCulture);
-        m.LotSize = r.IsDBNull(104) ? 0m : Convert.ToDecimal(r.GetValue(104), CultureInfo.InvariantCulture);
-        m.OrderMultiple = r.IsDBNull(105) ? 0m : Convert.ToDecimal(r.GetValue(105), CultureInfo.InvariantCulture);
-        m.EconomicOrderQty = r.IsDBNull(106) ? 0m : Convert.ToDecimal(r.GetValue(106), CultureInfo.InvariantCulture);
+        m.LeadTimeDays = r.IsDBNull(103) ? 0 : (int)SafeLong(r.GetValue(103));
+        m.LotSize = r.IsDBNull(104) ? 0m : SafeDecimal(r.GetValue(104));
+        m.OrderMultiple = r.IsDBNull(105) ? 0m : SafeDecimal(r.GetValue(105));
+        m.EconomicOrderQty = r.IsDBNull(106) ? 0m : SafeDecimal(r.GetValue(106));
         m.ReplenishmentMethod = r.IsDBNull(107) ? "" : (r.GetValue(107)?.ToString() ?? "");
         m.HasExpiry = ReadBool(r, 108);
-        m.ShelfLifeDays = r.IsDBNull(109) ? 0 : Convert.ToInt32(r.GetValue(109), CultureInfo.InvariantCulture);
-        m.AlertBeforeExpiryDays = r.IsDBNull(110) ? 0 : Convert.ToInt32(r.GetValue(110), CultureInfo.InvariantCulture);
+        m.ShelfLifeDays = r.IsDBNull(109) ? 0 : (int)SafeLong(r.GetValue(109));
+        m.AlertBeforeExpiryDays = r.IsDBNull(110) ? 0 : (int)SafeLong(r.GetValue(110));
         m.HasSerial = ReadBool(r, 111);
         m.HasBatch = ReadBool(r, 112);
         m.HasLot = ReadBool(r, 113);
         m.TrackLocation = ReadBool(r, 114);
         m.QualityCheckRequired = ReadBool(r, 115);
         m.IsTaxable = ReadBool(r, 116);
-        m.TaxRate = r.IsDBNull(117) ? 0m : Convert.ToDecimal(r.GetValue(117), CultureInfo.InvariantCulture);
+        m.TaxRate = r.IsDBNull(117) ? 0m : SafeDecimal(r.GetValue(117));
         m.TaxCode = r.IsDBNull(118) ? null : r.GetValue(118)?.ToString();
         m.TaxAccount = r.IsDBNull(119) ? null : r.GetValue(119)?.ToString();
         m.TaxType = r.IsDBNull(120) ? null : r.GetValue(120)?.ToString();
@@ -2160,11 +2165,11 @@ internal static class MatRepo
         m.AllowPurchase = ReadBool(r, 131);
         m.AllowReturn = ReadBool(r, 132);
         m.AllowNegative = ReadBool(r, 133);
-        m.CommissionPct = r.IsDBNull(134) ? 0m : Convert.ToDecimal(r.GetValue(134), CultureInfo.InvariantCulture);
-        m.BonusQty = r.IsDBNull(135) ? 0m : Convert.ToDecimal(r.GetValue(135), CultureInfo.InvariantCulture);
+        m.CommissionPct = r.IsDBNull(134) ? 0m : SafeDecimal(r.GetValue(134));
+        m.BonusQty = r.IsDBNull(135) ? 0m : SafeDecimal(r.GetValue(135));
         m.BonusItemCode = r.IsDBNull(136) ? null : r.GetValue(136)?.ToString();
-        m.MinSaleQty = r.IsDBNull(137) ? 0m : Convert.ToDecimal(r.GetValue(137), CultureInfo.InvariantCulture);
-        m.MaxSaleQty = r.IsDBNull(138) ? 0m : Convert.ToDecimal(r.GetValue(138), CultureInfo.InvariantCulture);
+        m.MinSaleQty = r.IsDBNull(137) ? 0m : SafeDecimal(r.GetValue(137));
+        m.MaxSaleQty = r.IsDBNull(138) ? 0m : SafeDecimal(r.GetValue(138));
         m.SalesBlocked = ReadBool(r, 139);
         m.ImagePath = r.IsDBNull(140) ? null : r.GetValue(140)?.ToString();
         m.ImagePath2 = r.IsDBNull(141) ? null : r.GetValue(141)?.ToString();
@@ -2183,7 +2188,7 @@ internal static class MatRepo
         m.UpdatedBy = r.IsDBNull(155) ? null : r.GetValue(155)?.ToString();
         if (r.FieldCount > 156)
         {
-            m.PriceCost = r.IsDBNull(156) ? 0m : Convert.ToDecimal(r.GetValue(156), CultureInfo.InvariantCulture);
+            m.PriceCost = r.IsDBNull(156) ? 0m : SafeDecimal(r.GetValue(156));
         }
         if (r.FieldCount > 163)
         {
@@ -2208,7 +2213,7 @@ internal static class MatRepo
         if (v is bool b) return b;
         if (v is long l) return l != 0;
         if (v is int n) return n != 0;
-        return Convert.ToInt32(v, CultureInfo.InvariantCulture) != 0;
+        return SafeBool(v);
     }
 
     private static void Bind(DbCommand command, MatRec v)

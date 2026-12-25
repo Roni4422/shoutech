@@ -16,6 +16,149 @@ public static class MatGroupRepo
 
     public sealed record MatGroupMember(long GroupId, long ItemId);
 
+    /// <summary>One items group as the groups window edits it:
+    /// only the columns that window shows, never the class-card
+    /// payload (specs/image) the full group record carries.</summary>
+    public sealed record WindowGroup(
+        long Id, string Code, string Name, string NameEn,
+        string? ParentCode, string? Warehouse, string Notes, string Status);
+
+    /// <summary>One item as the groups window lists it. The
+    /// window needs id/code/name/status only; loading every item
+    /// through the full 160-column item mapper made opening the
+    /// window fail on any unrelated item column (owner defect
+    /// 2026-12-25: error window instead of Items Groups).</summary>
+    public sealed record ItemChoice(long Id, string Code, string Name, string Status);
+
+    /// <summary>Items groups for MatGroupWin, schema-adaptive:
+    /// a company database that has not applied a later column
+    /// migration yet (kind/warehouse/notes/status) still opens
+    /// the window with defaults instead of an error dialog —
+    /// the same retained-database drift that produced
+    /// 'no such column: company_name_ar' in the owner log.</summary>
+    public static List<WindowGroup> LoadWindowGroups()
+    {
+        var company = RequireCompany();
+        using var connection = OpenConnection();
+        string Col(string name, string fallback) =>
+            ColumnExists(connection, "item_groups", name) ? name : fallback;
+        var kindFilter = ColumnExists(connection, "item_groups", "kind")
+            ? "AND kind = 'itemsGroup'" : string.Empty;
+        var deletedFilter = ColumnExists(connection, "item_groups", "is_deleted")
+            ? "AND COALESCE(is_deleted, 0) = 0" : string.Empty;
+        using var command = connection.CreateCommand();
+        command.CommandText = $"""
+            SELECT group_id, group_code, group_name,
+                   {Col("group_name_en", "''")},
+                   {Col("parent_code", "NULL")},
+                   {Col("warehouse", "NULL")},
+                   {Col("notes", "''")},
+                   {Col("status", "'Active'")}
+            FROM item_groups
+            WHERE company_id = @company
+              {kindFilter}
+              {deletedFilter}
+            ORDER BY group_code;
+            """;
+        Add(command, "@company", company);
+        var result = new List<WindowGroup>();
+        using var reader = command.ExecuteReader();
+        while (reader.Read())
+        {
+            result.Add(new WindowGroup(
+                SafeLong(reader.GetValue(0)),
+                Text(reader, 1), Text(reader, 2), Text(reader, 3),
+                reader.IsDBNull(4) ? null : reader.GetValue(4)?.ToString(),
+                reader.IsDBNull(5) ? null : reader.GetValue(5)?.ToString(),
+                Text(reader, 6),
+                reader.IsDBNull(7) ? "Active" : Text(reader, 7)));
+        }
+        return result;
+    }
+
+    /// <summary>Items for MatGroupWin's membership table:
+    /// id/code/name/status only, name column adaptive
+    /// (name, or name_ar on a pre-rename database).</summary>
+    public static List<ItemChoice> LoadItemChoices()
+    {
+        var company = RequireCompany();
+        using var connection = OpenConnection();
+        var nameColumn = ColumnExists(connection, "items", "name") ? "name"
+            : ColumnExists(connection, "items", "name_ar") ? "name_ar" : "code";
+        var statusColumn = ColumnExists(connection, "items", "status")
+            ? "status" : "'Active'";
+        var deletedFilter = ColumnExists(connection, "items", "is_deleted")
+            ? "AND (is_deleted IS NULL OR CAST(is_deleted AS TEXT) IN ('0', 'false'))"
+            : string.Empty;
+        using var command = connection.CreateCommand();
+        command.CommandText = $"""
+            SELECT item_id, code, {nameColumn}, {statusColumn}
+            FROM items
+            WHERE company_id = @company
+              {deletedFilter}
+            ORDER BY code;
+            """;
+        Add(command, "@company", company);
+        var result = new List<ItemChoice>();
+        using var reader = command.ExecuteReader();
+        while (reader.Read())
+            result.Add(new ItemChoice(
+                SafeLong(reader.GetValue(0)),
+                Text(reader, 1), Text(reader, 2), Text(reader, 3)));
+        return result;
+    }
+
+    private static string Text(DbDataReader reader, int index) =>
+        reader.IsDBNull(index) ? string.Empty
+            : reader.GetValue(index)?.ToString() ?? string.Empty;
+
+    private static long SafeLong(object? value) =>
+        value is null or DBNull ? 0L
+        : long.TryParse(Convert.ToString(value,
+              System.Globalization.CultureInfo.InvariantCulture),
+              System.Globalization.NumberStyles.Integer,
+              System.Globalization.CultureInfo.InvariantCulture, out var parsed)
+            ? parsed : 0L;
+
+    private static bool TableExists(DbConnection connection, string table)
+    {
+        using var command = connection.CreateCommand();
+        command.CommandText = DatabaseRuntime.IsPostgreSql()
+            ? "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = current_schema() AND table_name = @name"
+            : "SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name = @name";
+        Add(command, "@name", table);
+        return SafeLong(command.ExecuteScalar()) > 0;
+    }
+
+    private static bool ColumnExists(DbConnection connection, string table, string column)
+    {
+        if (!TableExists(connection, table))
+            return false;
+        using var command = connection.CreateCommand();
+        command.CommandText = DatabaseRuntime.IsPostgreSql()
+            ? "SELECT COUNT(*) FROM information_schema.columns WHERE table_schema = current_schema() AND table_name = @table AND column_name = @column"
+            : "SELECT COUNT(*) FROM pragma_table_info(@table) WHERE name = @column";
+        Add(command, "@table", table);
+        Add(command, "@column", column);
+        return SafeLong(command.ExecuteScalar()) > 0;
+    }
+
+    /// <summary>Membership reads never block a window opening:
+    /// a database missing item_group_items (migration 018 not
+    /// applied yet) reads as no memberships, catalog-logged,
+    /// instead of an error dialog over a window that never
+    /// opened. Writes still fail loudly in SaveMembers.</summary>
+    private static bool MembershipTableReady(DbConnection connection, string operation)
+    {
+        if (TableExists(connection, "item_group_items"))
+            return true;
+        AppHost.Errors.Report(ErrorCodes.InventoryOperationFailed,
+            new InvalidOperationException(
+                "item_group_items table is missing; apply the provider migrations under dba/mig."),
+            operation);
+        return false;
+    }
+
     /// <summary>
     /// All items groups of the current company. This is the
     /// method MatDirWin's group loading always expected — it did
@@ -27,12 +170,14 @@ public static class MatGroupRepo
     {
         var company = RequireCompany();
         using var connection = OpenConnection();
+        var kindFilter = ColumnExists(connection, "item_groups", "kind")
+            ? "AND kind = 'itemsGroup'" : string.Empty;
         using var command = connection.CreateCommand();
-        command.CommandText = """
+        command.CommandText = $"""
             SELECT group_id, group_code, group_name, group_name_en, parent_code, status
             FROM item_groups
             WHERE company_id = @company
-              AND kind = 'itemsGroup'
+              {kindFilter}
               AND COALESCE(is_deleted, 0) = 0
             ORDER BY group_code;
             """;
@@ -59,6 +204,8 @@ public static class MatGroupRepo
     {
         var company = RequireCompany();
         using var connection = OpenConnection();
+        if (!MembershipTableReady(connection, "MatGroupRepo.LoadMembership"))
+            return new List<MatGroupMember>();
         using var command = connection.CreateCommand();
         command.CommandText = """
             SELECT group_id, item_id
@@ -90,6 +237,8 @@ public static class MatGroupRepo
     {
         var company = RequireCompany();
         using var connection = OpenConnection();
+        if (!MembershipTableReady(connection, "MatGroupRepo.LoadMemberIdsByCode"))
+            return new Dictionary<string, HashSet<long>>(StringComparer.OrdinalIgnoreCase);
         using var command = connection.CreateCommand();
         command.CommandText = """
             SELECT g.group_code, gi.item_id
@@ -121,6 +270,8 @@ public static class MatGroupRepo
 
         var company = RequireCompany();
         using var connection = OpenConnection();
+        if (!MembershipTableReady(connection, "MatGroupRepo.LoadMemberIds"))
+            return new HashSet<long>();
         using var command = connection.CreateCommand();
         command.CommandText = """
             SELECT item_id
