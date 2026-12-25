@@ -36,36 +36,44 @@ public static class UiScaleMetrics
     public static double ClampFont(double value, double fallback = 11)
         => double.IsFinite(value) ? Math.Clamp(value, 10, 20) : fallback;
 
+    // Owner central rule 2026-12-25 (final correction, supersedes
+    // the brief 28/25): single-line fields AND table rows/headers
+    // are 24 in Arabic and 22 in other languages at the 11pt base,
+    // growing dynamically with a larger font; UiScaleSvc also
+    // measures the real text/font/language and takes the larger,
+    // so taller glyphs grow the field instead of clipping.
+    // Vertical padding stays zero so the whole height is text room.
+    public const double ArabicFieldHeight = 24;
+    public const double NonArabicFieldHeight = 22;
+
     public static double FieldHeight(double fontSize)
-        => Math.Clamp(Math.Ceiling(ClampFont(fontSize) * 1.35 + 7.15), 20, 35);
+        => FieldHeight(fontSize, arabic: false);
 
+    /// <summary>Table row height: same central 24 Arabic / 22 other
+    /// base at 11pt as fields (owner 2026-12-25), scaling with font.</summary>
     public static double GridRowHeight(double fontSize)
-        => Math.Clamp(Math.Ceiling(ClampFont(fontSize) * 1.25 + 6.25), 18, 32);
+        => FieldHeight(fontSize, arabic: false);
 
-    /// <summary>Arabic grid rows/editors are 24 (owner 2026-12-25:
-    /// 22 clipped Arabic glyphs), never the 20 the 11pt formula
-    /// yields; a larger user font still grows the row past 24.</summary>
     public static double GridRowHeight(double fontSize, bool arabic)
-        => arabic ? Math.Max(24, GridRowHeight(fontSize)) : GridRowHeight(fontSize);
+        => FieldHeight(fontSize, arabic);
 
-    /// <summary>Arabic table headers are 26, other languages 22, at
-    /// the 11pt base (owner 2026-12-25); larger fonts scale up.</summary>
+    /// <summary>Table header height: same central 24 Arabic / 22
+    /// other base at 11pt as rows (owner 2026-12-25).</summary>
     public static double GridHeaderHeight(double fontSize, bool arabic)
-        => Math.Max(arabic ? 26 : 22, GridHeaderHeight(fontSize));
+        => FieldHeight(fontSize, arabic);
 
     public static double MultilineFieldHeight(double fontSize)
         => Math.Clamp(Math.Max(36, FieldHeight(fontSize) + 14), 36, 80);
 
     public static double GridHeaderHeight(double fontSize)
-        => Math.Clamp(Math.Ceiling(ClampFont(fontSize) * 1.35 + 7.15), 20, 35);
+        => FieldHeight(fontSize, arabic: false);
 
-    // Owner central rule 2026-12-25 (supersedes 24/22 of
-    // 2026-12-18): fields did not contain their text vertically —
-    // Arabic 28, other languages 25 at the 11pt base, scaling with
-    // a larger user font, vertical padding zero so the whole
-    // height is text room. Still compact, rows stay close.
-    public const double ArabicFieldHeight = 28;
-    public const double NonArabicFieldHeight = 25;
+    /// <summary>Menu-bar (ribbon tab caption) font: always larger
+    /// than the ribbon command font (owner 2026-12-25 — the menu
+    /// bar read smaller than the ribbon). Default 14 over an 11pt
+    /// ribbon; an explicit larger Menus preference still wins.</summary>
+    public static double MenuBarFontSize(double ribbonFont, double menuFont)
+        => Math.Clamp(Math.Max(ClampFont(menuFont), ClampFont(ribbonFont) + 3), 10, 20);
 
     public static double ButtonHeight(double fontSize, bool arabic = false)
         => FieldHeight(fontSize, arabic);
@@ -73,7 +81,7 @@ public static class UiScaleMetrics
     /// <summary>Dynamic field height (owner 2026-12-25): suits the
     /// text inside, from font size and language — Arabic glyphs
     /// carry taller ascenders/descenders, so their line factor is
-    /// larger. 28 Arabic / 25 other at 11pt, growing with the font;
+    /// larger. 24 Arabic / 22 other at 11pt, growing with the font;
     /// UiScaleSvc additionally measures the real font and takes
     /// the larger, so a taller font family grows the field too.
     /// This is a minimum: content may always grow past it.</summary>
@@ -81,8 +89,8 @@ public static class UiScaleMetrics
     {
         var font = ClampFont(fontSize);
         var dynamic = arabic
-            ? Math.Ceiling(font * 2.2 + 3.8)
-            : Math.Ceiling(font * 1.9 + 4.1);
+            ? Math.Ceiling(ArabicFieldHeight + (font - 11) * 1.6)
+            : Math.Ceiling(NonArabicFieldHeight + (font - 11) * 1.35);
         return Math.Max(dynamic,
             arabic ? ArabicFieldHeight : NonArabicFieldHeight);
     }
@@ -209,9 +217,10 @@ public static class UiScaleSvc
                     var gridFont = sizes.GetValue(UiFontScope.GridCells, global);
                     grid.FontSize = gridFont;
                     grid.RowHeight = double.NaN;
-                    grid.MinRowHeight = Math.Max(
-                        UiScaleMetrics.GridRowHeight(gridFont, arabic),
-                        MeasuredTextHeight(grid, gridFont, arabic, breathing: 2));
+                    // Exact central table metric: 24 Arabic / 22
+                    // other at 11pt, scaling with the grid font.
+                    grid.MinRowHeight =
+                        UiScaleMetrics.GridRowHeight(gridFont, arabic);
                     grid.ColumnHeaderHeight = double.NaN;
                 }
                 else if (node is DataGridColumnHeader header)
@@ -219,9 +228,8 @@ public static class UiScaleSvc
                     var headerFont = sizes.GetValue(UiFontScope.GridHeaders, global);
                     header.FontSize = headerFont;
                     header.Padding = new Thickness(3, 0, 3, 0);
-                    header.MinHeight = Math.Max(
-                        UiScaleMetrics.GridHeaderHeight(headerFont, arabic),
-                        MeasuredTextHeight(header, headerFont, arabic, breathing: 4));
+                    header.MinHeight =
+                        UiScaleMetrics.GridHeaderHeight(headerFont, arabic);
                 }
                 else if (node is FrameworkElement element)
                 {
@@ -258,6 +266,21 @@ public static class UiScaleSvc
         if (IsInsideRibbon(element) || IsInsideToolBar(element))
         {
             var ribbonFont = sizes.GetValue(UiFontScope.Ribbon, global);
+            // Menu-bar captions (ribbon tab headers and their text)
+            // keep the larger menu font; flattening every ribbon
+            // element to the command font made the menu bar smaller
+            // than the ribbon (owner 2026-12-25).
+            if (element is RibbonTabHeader or RibbonTab
+                || FindAncestorRibbonTabHeader(element) != null)
+            {
+                var menuFont = UiScaleMetrics.MenuBarFontSize(
+                    ribbonFont, sizes.GetValue(UiFontScope.Menus, global));
+                if (element is Control menuControl)
+                    menuControl.FontSize = menuFont;
+                else if (element is TextBlock menuText)
+                    menuText.FontSize = menuFont;
+                return;
+            }
             if (element is ButtonBase ribbonButton &&
                 element is not CheckBox && element is not RadioButton)
             {
@@ -329,7 +352,7 @@ public static class UiScaleSvc
                 element.ClearValue(FrameworkElement.HeightProperty);
                 element.MinHeight = Math.Max(
                     UiScaleMetrics.FieldHeight(font, arabic),
-                    MeasuredTextHeight(measured, font, arabic, breathing: 6));
+                    MeasuredTextHeight(measured, font, arabic, breathing: 2));
             }
             element.Margin = TightVerticalMargin(element.Margin);
             return;
@@ -344,7 +367,7 @@ public static class UiScaleSvc
                 UiScaleMetrics.FieldHeight(
                     sizes.GetValue(UiFontScope.FieldLabels, global), arabic),
                 MeasuredTextHeight(formLabel,
-                    sizes.GetValue(UiFontScope.FieldLabels, global), arabic, breathing: 4));
+                    sizes.GetValue(UiFontScope.FieldLabels, global), arabic, breathing: 2));
             formLabel.Margin = new Thickness(2, 0, 2, 0);
             return;
         }
@@ -358,7 +381,7 @@ public static class UiScaleSvc
                     sizes.GetValue(UiFontScope.FieldLabels, global), arabic),
                 MeasuredTextHeight(label.FontFamily, label.FontStyle,
                     label.FontWeight, label.FontStretch,
-                    sizes.GetValue(UiFontScope.FieldLabels, global), arabic, breathing: 4));
+                    sizes.GetValue(UiFontScope.FieldLabels, global), arabic, breathing: 2));
             label.Margin = new Thickness(2, 0, 2, 0);
             return;
         }
@@ -382,7 +405,7 @@ public static class UiScaleSvc
             button.MinHeight = Math.Max(
                 double.IsFinite(button.MinHeight) ? button.MinHeight : 0,
                 Math.Max(UiScaleMetrics.ButtonHeight(font, arabic),
-                    MeasuredTextHeight(button, font, arabic, breathing: 6)));
+                    MeasuredTextHeight(button, font, arabic, breathing: 2)));
             return;
         }
 
@@ -496,10 +519,23 @@ public static class UiScaleSvc
         return null;
     }
 
+    private static RibbonTabHeader? FindAncestorRibbonTabHeader(DependencyObject node)
+    {
+        static DependencyObject? ParentOf(DependencyObject n) =>
+            n is Visual
+                ? VisualTreeHelper.GetParent(n) ?? LogicalTreeHelper.GetParent(n)
+                : LogicalTreeHelper.GetParent(n);
+        for (var current = ParentOf(node); current != null;
+             current = ParentOf(current))
+            if (current is RibbonTabHeader header)
+                return header;
+        return null;
+    }
+
     private static bool IsInsideRibbon(DependencyObject node)
     {
-        for (var current = VisualTreeHelper.GetParent(node); current != null;
-             current = VisualTreeHelper.GetParent(current))
+        for (var current = WpfTree.ParentOf(node); current != null;
+             current = WpfTree.ParentOf(current))
             if (current is Ribbon)
                 return true;
         return false;

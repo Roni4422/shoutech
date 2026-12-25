@@ -71,6 +71,11 @@ public sealed class RptAnV : UserControl
     private List<AnalysisView> _views = new();
     private string _viewsScope = string.Empty;
     private bool _binding;
+    private Grid? _rootGrid;
+    private Grid? _splitGrid;
+    private Border? _chartHost;
+    private readonly List<(Control Control, double Preferred)> _fieldWidths = new();
+    private bool _narrowLayout;
 
     private static string T(string key) => Loc.Get(key, key);
 
@@ -78,6 +83,7 @@ public sealed class RptAnV : UserControl
     {
         BuildUi();
         _chart.SizeChanged += (_, _) => DrawChart();
+        SizeChanged += (_, e) => ApplyResponsive(e.NewSize.Width, e.NewSize.Height);
     }
 
     // ------------------------------------------------------------------
@@ -137,6 +143,7 @@ public sealed class RptAnV : UserControl
     private void BuildUi()
     {
         var root = new Grid { Margin = new Thickness(4) };
+        _rootGrid = root;
         root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
         root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
         root.RowDefinitions.Add(new RowDefinition
@@ -161,14 +168,11 @@ public sealed class RptAnV : UserControl
         StyleButton(_flip, "Analysis.FlipAxes");
         _flip.Click += (_, _) => FlipAxes();
         controls.Children.Add(_flip);
-        var controlsScroll = new ScrollViewer
-        {
-            Content = controls,
-            HorizontalScrollBarVisibility = ScrollBarVisibility.Auto,
-            VerticalScrollBarVisibility = ScrollBarVisibility.Disabled
-        };
-        Grid.SetRow(controlsScroll, 0);
-        root.Children.Add(controlsScroll);
+        // Wrap, never horizontal-scroll: shrinking the window must
+        // reflow the fields to the next line, not slide them off
+        // the edge where they disappear (Man 2026-12-25).
+        Grid.SetRow(controls, 0);
+        root.Children.Add(controls);
 
         var views = new WrapPanel { Margin = new Thickness(0, 4, 0, 4) };
         AddLabeled(views, "Analysis.SavedView", _savedViews, 180);
@@ -192,13 +196,23 @@ public sealed class RptAnV : UserControl
         root.Children.Add(views);
 
         var split = new Grid();
+        _splitGrid = split;
         split.ColumnDefinitions.Add(new ColumnDefinition
             { Width = new GridLength(3, GridUnitType.Star) });
         split.ColumnDefinitions.Add(new ColumnDefinition
             { Width = new GridLength(2, GridUnitType.Star), MinWidth = 220 });
         F2Ui.ConfigureGrid(_pivotGrid);
-        _pivotGrid.SelectionUnit = DataGridSelectionUnit.Cell;
+        // CellOrRowHeader, never Cell: central table behavior
+        // selects the row on click/right-click/keyboard, and
+        // SelectionUnit.Cell throws on row selection — the
+        // SYS-0002 dialog cascade on invoice aging / service
+        // items Analysis (Man 2026-12-25). Cell clicks still
+        // select the cell for drillthrough; the row highlights
+        // full-width in one color.
+        _pivotGrid.SelectionUnit = DataGridSelectionUnit.CellOrRowHeader;
         _pivotGrid.SelectionMode = DataGridSelectionMode.Single;
+        _drillGrid.SelectionUnit = DataGridSelectionUnit.FullRow;
+        _drillGrid.SelectionMode = DataGridSelectionMode.Single;
         _pivotGrid.SelectedCellsChanged += (_, _) => DrillSelected();
         split.Children.Add(_pivotGrid);
         var chartHost = new Border
@@ -210,6 +224,7 @@ public sealed class RptAnV : UserControl
         };
         chartHost.SetResourceReference(Border.BackgroundProperty, "SurfaceBrush");
         chartHost.SetResourceReference(Border.BorderBrushProperty, "BorderBrush");
+        _chartHost = chartHost;
         Grid.SetColumn(chartHost, 1);
         split.Children.Add(chartHost);
         Grid.SetRow(split, 2);
@@ -269,6 +284,56 @@ public sealed class RptAnV : UserControl
         RefreshLocalization();
     }
 
+
+    /// <summary>Responsive contract (Man 2026-12-25): fields wrap
+    /// and shrink with the window instead of disappearing; below
+    /// ~760px the chart stacks under the pivot instead of
+    /// squeezing it, and short windows shrink the drill area
+    /// before the controls.</summary>
+    private void ApplyResponsive(double width, double height)
+    {
+        if (width <= 0 || _splitGrid is null || _chartHost is null ||
+            _rootGrid is null)
+            return;
+        var fieldCap = Math.Max(84, Math.Min(180, width - 24));
+        foreach (var (control, preferred) in _fieldWidths)
+            control.Width = Math.Min(preferred, fieldCap);
+        _slicerValues.Height = height < 560 ? 40 : 58;
+        _rootGrid.RowDefinitions[4].Height =
+            new GridLength(height < 560 ? 90 : 150);
+        var narrow = width < 760;
+        if (narrow == _narrowLayout)
+            return;
+        _narrowLayout = narrow;
+        _splitGrid.ColumnDefinitions.Clear();
+        _splitGrid.RowDefinitions.Clear();
+        if (narrow)
+        {
+            _splitGrid.RowDefinitions.Add(new RowDefinition
+                { Height = new GridLength(3, GridUnitType.Star), MinHeight = 90 });
+            _splitGrid.RowDefinitions.Add(new RowDefinition
+                { Height = new GridLength(2, GridUnitType.Star), MinHeight = 80 });
+            Grid.SetRow(_pivotGrid, 0);
+            Grid.SetColumn(_pivotGrid, 0);
+            Grid.SetRow(_chartHost, 1);
+            Grid.SetColumn(_chartHost, 0);
+            _chartHost.Margin = new Thickness(0, 6, 0, 0);
+        }
+        else
+        {
+            _splitGrid.ColumnDefinitions.Add(new ColumnDefinition
+                { Width = new GridLength(3, GridUnitType.Star) });
+            _splitGrid.ColumnDefinitions.Add(new ColumnDefinition
+                { Width = new GridLength(2, GridUnitType.Star), MinWidth = 220 });
+            Grid.SetRow(_pivotGrid, 0);
+            Grid.SetColumn(_pivotGrid, 0);
+            Grid.SetRow(_chartHost, 0);
+            Grid.SetColumn(_chartHost, 1);
+            _chartHost.Margin = new Thickness(6, 0, 0, 0);
+        }
+        DrawChart();
+    }
+
     private void AddLabeled(Panel host, string key, Control control, double width)
     {
         var stack = new StackPanel { Margin = new Thickness(0, 0, 8, 2) };
@@ -280,6 +345,9 @@ public sealed class RptAnV : UserControl
         _labels.Add((label, key));
         stack.Children.Add(label);
         control.Width = width;
+        control.MinWidth = Math.Min(84, width);
+        control.MaxWidth = width;
+        _fieldWidths.Add((control, width));
         F2Ui.ApplyFieldStyle(control);
         stack.Children.Add(control);
         host.Children.Add(stack);

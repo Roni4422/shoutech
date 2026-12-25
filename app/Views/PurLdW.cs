@@ -34,6 +34,10 @@ public sealed class PurchaseLandedCostWin : BaseWin
     private readonly ObservableCollection<PayeeOption> _payeeOptions = new();
     private readonly ObservableCollection<LinkedDocOption> _linkableOptions = new();
     private readonly ObservableCollection<VoucherRow> _historyRows = new();
+    private static readonly string[] BasisOptions =
+        { "Value", "Quantity", "Weight", "Volume", "Manual" };
+    private static readonly string[] CreditModeOptions =
+        { LandedCostCreditModes.Payable, LandedCostCreditModes.Linked };
     private readonly HashSet<long> _addedReceipts = new();
     private readonly TextBlock _status = new();
     private readonly Button _add = new(), _remove = new(), _create = new(), _post = new(), _reverse = new(), _refresh = new(), _loadSelected = new(), _close = new(),
@@ -247,14 +251,15 @@ public sealed class PurchaseLandedCostWin : BaseWin
         _grid.Columns.Add(new DataGridTextColumn { Header = T("PurchaseLandedCost.ChargeCode"), Binding = new Binding(nameof(ChargeRow.Code)), Width = 100 });
         _grid.Columns.Add(new DataGridTextColumn { Header = T("PurchaseLandedCost.Description"), Binding = new Binding(nameof(ChargeRow.Description)), Width = new DataGridLength(2, DataGridLengthUnitType.Star) });
         _grid.Columns.Add(new DataGridTextColumn { Header = T("PurchaseLandedCost.Amount"), Binding = new Binding(nameof(ChargeRow.Amount)), Width = 100 });
-        var basisColumn = new DataGridComboBoxColumn
-        {
-            Header = T("PurchaseLandedCost.Basis"),
-            ItemsSource = new[] { "Value", "Quantity", "Weight", "Volume", "Manual" },
-            SelectedItemBinding = new Binding(nameof(ChargeRow.Basis)),
-            Width = 110
-        };
+        // Search cells, never combo columns (Man 2026-12-25):
+        // typing part of a value inserts the unique match.
+        var basisColumn = GridSrchCell.Column(
+            T("PurchaseLandedCost.Basis"), 110, nameof(ChargeRow.Basis));
         _grid.Columns.Add(basisColumn);
+        GridSrchCell.Attach<string>(_grid, basisColumn,
+            () => BasisOptions,
+            k => k, k => k,
+            (row, match) => ((ChargeRow)row).Basis = match);
         _grid.Columns.Add(new DataGridTextColumn
         {
             Header = T("PurchaseLandedCost.ManualAmounts"),
@@ -267,31 +272,46 @@ public sealed class PurchaseLandedCostWin : BaseWin
             Binding = new Binding(nameof(ChargeRow.ExpenseAccountCode)),
             Width = 110
         });
-        _grid.Columns.Add(new DataGridComboBoxColumn
-        {
-            Header = T("PurchaseLandedCost.Payee"),
-            ItemsSource = _payeeOptions,
-            DisplayMemberPath = nameof(PayeeOption.Name),
-            SelectedValuePath = nameof(PayeeOption.PartyId),
-            SelectedValueBinding = new Binding(nameof(ChargeRow.PayeeId)),
-            Width = 150
-        });
-        _grid.Columns.Add(new DataGridComboBoxColumn
-        {
-            Header = T("PurchaseLandedCost.CreditMode"),
-            ItemsSource = new[] { LandedCostCreditModes.Payable, LandedCostCreditModes.Linked },
-            SelectedItemBinding = new Binding(nameof(ChargeRow.CreditMode)),
-            Width = 110
-        });
-        _grid.Columns.Add(new DataGridComboBoxColumn
-        {
-            Header = T("PurchaseLandedCost.LinkedDocument"),
-            ItemsSource = _linkableOptions,
-            DisplayMemberPath = nameof(LinkedDocOption.Name),
-            SelectedValuePath = nameof(LinkedDocOption.DocumentId),
-            SelectedValueBinding = new Binding(nameof(ChargeRow.LinkedDocumentId)),
-            Width = 200
-        });
+        var payeeColumn = GridSrchCell.Column(
+            T("PurchaseLandedCost.Payee"), 150, nameof(ChargeRow.PayeeName));
+        _grid.Columns.Add(payeeColumn);
+        GridSrchCell.Attach<PayeeOption>(_grid, payeeColumn,
+            () => _payeeOptions, o => o.Name,
+            o => o.PartyId?.ToString(System.Globalization.CultureInfo.InvariantCulture),
+            (row, match) =>
+            {
+                ((ChargeRow)row).PayeeId = match.PartyId;
+                ((ChargeRow)row).PayeeName = match.Name;
+            },
+            row =>
+            {
+                ((ChargeRow)row).PayeeId = null;
+                ((ChargeRow)row).PayeeName = string.Empty;
+            });
+        var creditColumn = GridSrchCell.Column(
+            T("PurchaseLandedCost.CreditMode"), 110, nameof(ChargeRow.CreditMode));
+        _grid.Columns.Add(creditColumn);
+        GridSrchCell.Attach<string>(_grid, creditColumn,
+            () => CreditModeOptions,
+            k => k, k => k,
+            (row, match) => ((ChargeRow)row).CreditMode = match);
+        var linkedColumn = GridSrchCell.Column(
+            T("PurchaseLandedCost.LinkedDocument"), 200,
+            nameof(ChargeRow.LinkedDocumentName));
+        _grid.Columns.Add(linkedColumn);
+        GridSrchCell.Attach<LinkedDocOption>(_grid, linkedColumn,
+            () => _linkableOptions, o => o.Name,
+            o => o.DocumentId?.ToString(System.Globalization.CultureInfo.InvariantCulture),
+            (row, match) =>
+            {
+                ((ChargeRow)row).LinkedDocumentId = match.DocumentId;
+                ((ChargeRow)row).LinkedDocumentName = match.Name;
+            },
+            row =>
+            {
+                ((ChargeRow)row).LinkedDocumentId = null;
+                ((ChargeRow)row).LinkedDocumentName = string.Empty;
+            });
         Grid.SetRow(_grid, 3);
         body.Children.Add(_grid);
 
@@ -567,7 +587,9 @@ public sealed class PurchaseLandedCostWin : BaseWin
         public string ManualAmounts { get; set; } = "";
         public string ExpenseAccountCode { get; set; } = "";
         public long? PayeeId { get; set; }
+        public string PayeeName { get; set; } = "";
         public string CreditMode { get; set; } = LandedCostCreditModes.Payable;
         public long? LinkedDocumentId { get; set; }
+        public string LinkedDocumentName { get; set; } = "";
     }
 }

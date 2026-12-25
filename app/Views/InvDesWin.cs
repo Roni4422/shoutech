@@ -310,13 +310,13 @@ public sealed class InvDesWin : BaseWin
         F2Ui.ApplyTexts(_labels, _headers, buttons, T);
 
         _columnsGrid.Columns.Clear();
-        _columnsGrid.Columns.Add(new DataGridComboBoxColumn
-        {
-            Header = T("InvDesigner.Field"),
-            Width = new DataGridLength(140),
-            ItemsSource = DocDesign.LineFieldKeys,
-            SelectedItemBinding = new Binding(nameof(DocDesignColumn.FieldKey))
-        });
+        // Search cell, never a combo column (Man 2026-12-25).
+        var fieldColumn = GridSrchCell.Column(
+            T("InvDesigner.Field"), 140, nameof(DocDesignColumn.FieldKey));
+        _columnsGrid.Columns.Add(fieldColumn);
+        GridSrchCell.Attach<string>(_columnsGrid, fieldColumn,
+            () => DocDesign.LineFieldKeys, k => k, k => k,
+            (row, match) => ((DocDesignColumn)row).FieldKey = match);
         _columnsGrid.Columns.Add(new DataGridTextColumn
         {
             Header = T("InvDesigner.Caption"),

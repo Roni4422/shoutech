@@ -183,8 +183,6 @@ public static class GridSortBehavior
         return column switch
         {
             DataGridBoundColumn bound when bound.Binding is Binding binding => binding.Path?.Path,
-            DataGridComboBoxColumn combo => (combo.SelectedValueBinding as Binding)?.Path?.Path
-                ?? (combo.SelectedItemBinding as Binding)?.Path?.Path,
             _ => null
         };
     }

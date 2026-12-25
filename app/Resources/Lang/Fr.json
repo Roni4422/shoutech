@@ -1264,7 +1264,8 @@
     "Options": "Options du rapport",
     "ShowTotals": "Afficher les totaux",
     "PreviewAfter": "Aperçu avant impression après exécution",
-    "Run": "Exécuter"
+    "Run": "Exécuter",
+    "NoSourceDocument": "Cette ligne n'a pas de document source unique à ouvrir."
   },
   "Tools": {
     "Title": "Outils",

@@ -1194,12 +1194,53 @@ namespace ShouTech.App
                 classified == ErrorCodes.Unknown ? fallbackCode : classified);
         }
 
+        // One global error dialog at a time, and the same code is
+        // not re-shown in a burst: a repeating dispatcher fault
+        // (Analysis SYS-0002 cascade, Man 2026-12-25) queued a
+        // dialog per retry and buried the window. Repeats are
+        // still logged by the caller; only the dialog dedupes.
+        private static int _errorDialogOpen;
+        private static string _lastErrorDialogCode = string.Empty;
+        private static DateTime _lastErrorDialogAt = DateTime.MinValue;
+        private static int _suppressedErrorDialogs;
+
         private static void ShowErrorDialog(ErrorInfo info, string titlePrefix)
+        {
+            if (Interlocked.Exchange(ref _errorDialogOpen, 1) == 1)
+            {
+                Interlocked.Increment(ref _suppressedErrorDialogs);
+                return;
+            }
+            try
+            {
+                var now = DateTime.UtcNow;
+                if (info.Code == _lastErrorDialogCode &&
+                    now - _lastErrorDialogAt < TimeSpan.FromSeconds(15))
+                {
+                    Interlocked.Increment(ref _suppressedErrorDialogs);
+                    return;
+                }
+                _lastErrorDialogCode = info.Code;
+                _lastErrorDialogAt = now;
+                ShowErrorDialogCore(info, titlePrefix);
+            }
+            finally
+            {
+                Interlocked.Exchange(ref _errorDialogOpen, 0);
+            }
+        }
+
+        private static void ShowErrorDialogCore(ErrorInfo info, string titlePrefix)
         {
             var body = info.Message;
 
             if (!string.IsNullOrWhiteSpace(info.Hint))
                 body += $"{Environment.NewLine}{Environment.NewLine}{info.Hint}";
+
+            var suppressed = Interlocked.Exchange(ref _suppressedErrorDialogs, 0);
+            if (suppressed > 0)
+                body += $"{Environment.NewLine}{Environment.NewLine}" +
+                    $"(+{suppressed} repeated)";
 
             body += $"{Environment.NewLine}{Environment.NewLine}(Error {info.Code})";
 

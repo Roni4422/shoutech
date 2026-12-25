@@ -126,15 +126,19 @@ public sealed class BtnFitT
     {
         var shell = Read("app", "SvcApp", "ShellContext.cs");
         Assert.Contains(
-            "window.Resources[\"AppTextInputHeight\"] = arabic ? 28d : 25d;", shell);
+            "window.Resources[\"AppTextInputHeight\"] = arabic ? 24d : 22d;", shell);
         Assert.Contains(
-            "window.Resources[\"AppComboBoxHeight\"] = arabic ? 28d : 25d;", shell);
+            "window.Resources[\"AppComboBoxHeight\"] = arabic ? 24d : 22d;", shell);
         Assert.Contains(
-            "window.Resources[\"FieldHeight\"] = arabic ? 28d : 25d;", shell);
+            "window.Resources[\"FieldHeight\"] = arabic ? 24d : 22d;", shell);
         Assert.Contains(
-            "window.Resources[\"TableRowHeight\"] = arabic ? 24d : 20d;", shell);
+            "window.Resources[\"TableRowHeight\"] = arabic ? 24d : 22d;", shell);
+        Assert.Contains(
+            "window.Resources[\"TableHeaderHeight\"] = arabic ? 24d : 22d;", shell);
         Assert.Equal(24, UiScaleMetrics.GridRowHeight(11, arabic: true));
-        Assert.Equal(20, UiScaleMetrics.GridRowHeight(11, arabic: false));
+        Assert.Equal(22, UiScaleMetrics.GridRowHeight(11, arabic: false));
+        Assert.Equal(24, UiScaleMetrics.GridHeaderHeight(11, arabic: true));
+        Assert.Equal(22, UiScaleMetrics.GridHeaderHeight(11, arabic: false));
         Assert.True(UiScaleMetrics.GridRowHeight(20, arabic: true) > 24);
         var scale = Read("app", "SvcApp", "UiScaleSvc.cs");
         Assert.Contains("GridRowHeight(gridFont, arabic)", scale);
@@ -154,7 +158,7 @@ public sealed class BtnFitT
         Assert.Contains("ArabicSample", scale);
         var shell = Read("app", "SvcApp", "ShellContext.cs");
         Assert.Contains(
-            "window.Resources[\"StartupFieldHeight\"] = arabic ? 28d : 25d;", shell);
+            "window.Resources[\"StartupFieldHeight\"] = arabic ? 24d : 22d;", shell);
         Assert.Contains("remeasureFields", shell);
         foreach (var view in new[] { "ComWin.xaml", "LogWin.xaml", "Lang.xaml",
                      "MatCard.xaml", "ClsWin.xaml", "StpWiz.xaml" })
@@ -163,6 +167,12 @@ public sealed class BtnFitT
             Assert.DoesNotContain("{StaticResource FieldHeight}", xaml);
             Assert.DoesNotContain("{StaticResource StartupFieldHeight}", xaml);
         }
+        // Menu bar larger than ribbon: UiScale must not flatten
+        // ribbon tab captions to the ribbon command font.
+        Assert.Contains("RibbonTabHeader", scale);
+        Assert.Contains("MenuBarFontSize", scale);
+        var shRibn = Read("app", "Themes", "ShRibn.xaml");
+        Assert.Contains("{DynamicResource MenuFontSize}", shRibn);
         var visu = Read("app", "SvcApp", "VisuId.cs");
         Assert.DoesNotContain("new Thickness(10, 2, 10, 2)", visu);
     }

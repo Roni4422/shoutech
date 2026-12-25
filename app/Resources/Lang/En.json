@@ -1924,7 +1924,8 @@
     "Options": "Report options",
     "ShowTotals": "Show totals",
     "PreviewAfter": "Print preview after running",
-    "Run": "Run"
+    "Run": "Run",
+    "NoSourceDocument": "This row has no single source document to open."
   },
   "RestoreCompany": {
     "Close": "Close",

@@ -144,6 +144,7 @@ public sealed class MatUnitRow : INotifyPropertyChanged
             if (_defaultUse == v) return;
             _defaultUse = v;
             Notify(nameof(DefaultUse));
+            Notify(nameof(DefaultUseDisplay));
         }
     }
 
@@ -165,11 +166,48 @@ public sealed class MatUnitRow : INotifyPropertyChanged
             _ => ""
         };
 
+    /// <summary>Search-cell display for the basic-unit marker
+    /// (Man 2026-12-25, no combo in tables): shows the localized
+    /// label; typing part of Sale/Purchase/Sale and Purchase
+    /// (or the Arabic labels) resolves to the stored key.
+    /// Partial text while typing never clears the marker.</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public string DefaultUseDisplay
+    {
+        get => _defaultUseOptions
+            .FirstOrDefault(o => o.Key == _defaultUse)?.Display ?? _defaultUse;
+        set
+        {
+            var typed = (value ?? "").Trim();
+            if (typed.Length == 0)
+            {
+                DefaultUse = "";
+                return;
+            }
+            var exact = NormalizeDefaultUse(typed);
+            if (exact.Length > 0)
+            {
+                DefaultUse = exact;
+                return;
+            }
+            var resolution = LookupSearch.Resolve(
+                _defaultUseOptions.Where(o => o.Key.Length > 0),
+                typed, o => o.Display, o => o.Key);
+            if (resolution.Match is { } match)
+                DefaultUse = match.Key;
+        }
+    }
+
     [System.Text.Json.Serialization.JsonIgnore]
     public List<MatComboOption> DefaultUseOptions
     {
         get => _defaultUseOptions;
-        set { _defaultUseOptions = value; Notify(nameof(DefaultUseOptions)); }
+        set
+        {
+            _defaultUseOptions = value;
+            Notify(nameof(DefaultUseOptions));
+            Notify(nameof(DefaultUseDisplay));
+        }
     }
 
     public static List<MatComboOption> DefaultUseOptionList() => new()
@@ -467,6 +505,14 @@ public partial class MatCard : BaseWin, IInfoContextProvider
             }
             ApplyDefaultUnitColumnLayout();
             ApplySavedUnitColumns();
+            if (DgUnits.Columns.Count > 9)
+                GridSrchCell.Attach<MatComboOption>(
+                    DgUnits, DgUnits.Columns[9],
+                    () => LocalizedDefaultUseOptions()
+                        .Where(o => o.Key.Length > 0),
+                    o => o.Display, o => o.Key,
+                    (row, match) => ((MatUnitRow)row).DefaultUse = match.Key,
+                    row => ((MatUnitRow)row).DefaultUse = "");
             DgUnits.PreparingCellForEdit += DgUnits_PreparingCellForEdit;
             DgUnits.BeginningEdit += (_, e) =>
             {

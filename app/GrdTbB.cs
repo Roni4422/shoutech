@@ -1078,8 +1078,7 @@ public static class DataGridTableBehavior
         if (row?.Item == null)
             return;
 
-        grid.SelectedItem = row.Item;
-        grid.CurrentCell = new DataGridCellInfo(row.Item, cell.Column);
+        SelectItem(grid, row.Item, cell.Column);
 
         var state = StateOf(grid);
         var columns = VisibleColumns(grid);
@@ -1133,6 +1132,42 @@ public static class DataGridTableBehavior
         }), System.Windows.Threading.DispatcherPriority.Background);
     }
 
+
+    /// <summary>Selects an item without ever violating the grid's
+    /// SelectionUnit contract. Under SelectionUnit.Cell, assigning
+    /// SelectedItem (or row IsSelected) throws "SelectionUnit
+    /// prevents rows from being selected" — the Analysis-tab
+    /// SYS-0002 cascade (Man 2026-12-25, invoice aging + service
+    /// items). Cell grids select the cell; row grids select the
+    /// row and keep the current cell for keyboard navigation.</summary>
+    internal static void SelectItem(DataGrid grid, object? item,
+        DataGridColumn? column = null)
+    {
+        if (item is null)
+        {
+            if (grid.SelectionUnit != DataGridSelectionUnit.Cell)
+                grid.SelectedItem = null;
+            else
+                grid.SelectedCells.Clear();
+            return;
+        }
+        column ??= grid.Columns.FirstOrDefault(
+            c => c.Visibility == Visibility.Visible);
+        if (grid.SelectionUnit == DataGridSelectionUnit.Cell)
+        {
+            if (column is not null)
+            {
+                grid.CurrentCell = new DataGridCellInfo(item, column);
+                grid.SelectedCells.Clear();
+                grid.SelectedCells.Add(new DataGridCellInfo(item, column));
+            }
+            return;
+        }
+        grid.SelectedItem = item;
+        if (column is not null)
+            grid.CurrentCell = new DataGridCellInfo(item, column);
+    }
+
     private static void Grid_PreviewMouseRightButtonDown(object sender, MouseButtonEventArgs e)
     {
         if (sender is not DataGrid grid) return;
@@ -1143,11 +1178,10 @@ public static class DataGridTableBehavior
         // Right-clicking a cell makes THAT cell current before the
         // menu opens, so Copy Cell / Clear Cell / Paste act on the
         // clicked cell, never a stale one (Man 2026-12-24).
-        if (!grid.SelectedItems.Contains(row.Item))
-            grid.SelectedItem = row.Item;
         var cell = FindParent<DataGridCell>(e.OriginalSource as DependencyObject);
-        if (cell != null)
-            grid.CurrentCell = new DataGridCellInfo(row.Item, cell.Column);
+        if (grid.SelectionUnit == DataGridSelectionUnit.Cell ||
+            !grid.SelectedItems.Contains(row.Item))
+            SelectItem(grid, row.Item, cell?.Column);
     }
 
     private sealed class GridSheetState
@@ -1235,8 +1269,7 @@ public static class DataGridTableBehavior
     {
         var item = grid.Items[target.Row];
         var column = columns[target.Column];
-        grid.SelectedItem = item;
-        grid.CurrentCell = new DataGridCellInfo(item, column);
+        SelectItem(grid, item, column);
         grid.ScrollIntoView(item, column);
         grid.Dispatcher.BeginInvoke(
             new Action(() =>
@@ -2005,8 +2038,7 @@ public static class DataGridTableBehavior
         var targetItem = grid.Items[target.Value.Row];
         var targetColumn = columns[target.Value.Column];
 
-        grid.SelectedItem = targetItem;
-        grid.CurrentCell = new DataGridCellInfo(targetItem, targetColumn);
+        SelectItem(grid, targetItem, targetColumn);
         grid.ScrollIntoView(targetItem, targetColumn);
 
         grid.Dispatcher.BeginInvoke(
@@ -2269,7 +2301,7 @@ public static class DataGridTableBehavior
                 foreach (var (target, value) in entry.values)
                     target.Set(value);
 
-                grid.SelectedItem = entry.item;
+                SelectItem(grid, entry.item);
             }
         }
         else
@@ -3036,7 +3068,7 @@ public static class DataGridTableBehavior
             var index = grid.SelectedIndex >= 0 ? grid.SelectedIndex + offset : list.Count;
             index = Math.Clamp(index, 0, list.Count);
             list.Insert(index, item);
-            grid.SelectedItem = item;
+            SelectItem(grid, item);
             grid.ScrollIntoView(item);
             return;
         }
@@ -3045,7 +3077,7 @@ public static class DataGridTableBehavior
         {
             var item = editable.AddNew();
             editable.CommitNew();
-            grid.SelectedItem = item;
+            SelectItem(grid, item);
             grid.ScrollIntoView(item);
         }
     }
@@ -3092,9 +3124,7 @@ public static class DataGridTableBehavior
         }
         var index = list.IndexOf(source);
         list.Insert(index + 1, copy);
-        grid.SelectedItem = copy;
-        if (grid.CurrentCell.Column is { } column)
-            grid.CurrentCell = new DataGridCellInfo(copy, column);
+        SelectItem(grid, copy, grid.CurrentCell.Column);
         grid.ScrollIntoView(copy);
     }
 
@@ -3112,9 +3142,7 @@ public static class DataGridTableBehavior
             return;
         list.RemoveAt(index);
         list.Insert(target, item);
-        grid.SelectedItem = item;
-        if (grid.CurrentCell.Column is { } column)
-            grid.CurrentCell = new DataGridCellInfo(item, column);
+        SelectItem(grid, item, grid.CurrentCell.Column);
         grid.ScrollIntoView(item);
     }
 

@@ -68,7 +68,7 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
     /// filtered by the chosen system.</summary>
     private readonly ComboBox _cmbTaxSystem = new();
     private IReadOnlyList<TaxSvc.TaxProgramRec> _taxPrograms = Array.Empty<TaxSvc.TaxProgramRec>();
-    private readonly DataGridComboBoxColumn _taxCodeColumn = new();
+    private readonly DataGridTextColumn _taxCodeColumn = new();
 
     // Grid-spec columns (owner spec 2026-11-24 15:07): the five core
     // columns are fixed in spec order (name, qty, unit, price, total);
@@ -614,7 +614,6 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
             }
         }
 
-        _taxCodeColumn.ItemsSource = _taxCodes;
         var hasCurrentRules = TaxSvc.IsEnabled && codes.Count > 0 && codes.Any(x => !x.Name.EndsWith(" (historical)", StringComparison.Ordinal));
         _taxCodeColumn.IsReadOnly = !hasCurrentRules;
         _txtTax.IsReadOnly = !hasCurrentRules;
@@ -1871,12 +1870,17 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
         _grid.Columns.Add(_codeColumn);
         _discountColumn = NumericTextCol(nameof(LineVm.DiscountPctText), 60, Tf("Invoice.ColDiscount", "Disc %"));
         _grid.Columns.Add(_discountColumn);
+        // Search cell, never a combo column (Man 2026-12-25):
+        // typing part of the tax code or its name inserts the
+        // unique code; blank clears the line tax.
         _taxCodeColumn.Header = Tf("Invoice.ColTaxCode", "Tax system");
-        _taxCodeColumn.SelectedValueBinding = new Binding(nameof(LineVm.TaxCode)) { Mode = BindingMode.TwoWay, UpdateSourceTrigger = UpdateSourceTrigger.PropertyChanged };
-        _taxCodeColumn.SelectedValuePath = nameof(TaxSvc.TaxCodeRec.Code);
-        _taxCodeColumn.DisplayMemberPath = nameof(TaxSvc.TaxCodeRec.Name);
-        _taxCodeColumn.ItemsSource = _taxCodes;
+        _taxCodeColumn.Binding = new Binding(nameof(LineVm.TaxCode)) { Mode = BindingMode.TwoWay, UpdateSourceTrigger = UpdateSourceTrigger.PropertyChanged };
         _taxCodeColumn.Width = 125;
+        GridSrchCell.Attach<TaxSvc.TaxCodeRec>(_grid, _taxCodeColumn,
+            () => _taxCodes, x => x.Code, x => x.Code,
+            (row, match) => ((LineVm)row).TaxCode = match.Code,
+            row => ((LineVm)row).TaxCode = string.Empty,
+            searchable: x => x.Code + " " + x.Name);
         _taxCodeColumn.IsReadOnly = !TaxSvc.IsEnabled || _taxCodes.Count == 0;
         /* Keep the tax-code column identity stable: DisplayIndex changes
            when users reorder columns, so event logic must not depend on it. */

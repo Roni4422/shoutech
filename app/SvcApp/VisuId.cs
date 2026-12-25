@@ -106,11 +106,11 @@ namespace ShouTech.App.Services
                 ? configured
                 : fallback) * DensityFactor;
 
-        /// <summary>Dynamic height for buttons/chrome: suits font + language (25 base, 28 Arabic).</summary>
-        public static double ControlHeight => Math.Max(ResolveMetric("ControlHeight", 25), UiScaleMetrics.FieldHeight(FieldFontSize, IsArabic));
+        /// <summary>Dynamic height for buttons/chrome: suits font + language (22 base, 24 Arabic at 11pt, dynamic).</summary>
+        public static double ControlHeight => Math.Max(ResolveMetric("ControlHeight", 22), UiScaleMetrics.FieldHeight(FieldFontSize, IsArabic));
 
-        /// <summary>Standard height for single-line input fields in every window (25 base, 28 Arabic).</summary>
-        public static double FieldHeight => Math.Max(ResolveMetric("FieldHeight", 25), UiScaleMetrics.FieldHeight(FieldFontSize, IsArabic));
+        /// <summary>Standard height for single-line input fields in every window (22 base, 24 Arabic at 11pt, dynamic).</summary>
+        public static double FieldHeight => Math.Max(ResolveMetric("FieldHeight", 22), UiScaleMetrics.FieldHeight(FieldFontSize, IsArabic));
 
         /// <summary>App content font size (11).</summary>
         public static double ContentFontSize => ResolveMetric("ContentFontSize", 11);
@@ -127,17 +127,18 @@ namespace ShouTech.App.Services
         /// <summary>MWin shell title font size (13).</summary>
         public static double StartupShellTitleFontSize => ResolveMetric("StartupShellTitleFontSize", 13);
 
-        /// <summary>Main menu title font size (14.5, owner 2026-12-17).</summary>
-        public static double MenuFontSize => ResolveMetric("MenuFontSize", 14.5);
+        /// <summary>Menu-bar title font size (14 over the 11pt
+        /// ribbon, owner 2026-12-25).</summary>
+        public static double MenuFontSize => ResolveMetric("MenuFontSize", 14);
 
-        /// <summary>ComWin/LogWin dialog base font size (13).</summary>
-        public static double StartupDialogFontSize => ResolveMetric("StartupDialogFontSize", 13);
+        /// <summary>ComWin/LogWin dialog base font size (11).</summary>
+        public static double StartupDialogFontSize => ResolveMetric("StartupDialogFontSize", 11);
 
         /// <summary>ComWin/LogWin dialog title font size (16).</summary>
         public static double StartupDialogTitleFontSize => ResolveMetric("StartupDialogTitleFontSize", 16);
 
-        /// <summary>Startup input fields share the application field standard (25 base, 28 Arabic).</summary>
-        public static double StartupFieldHeight => Math.Max(ResolveMetric("StartupFieldHeight", 25), UiScaleMetrics.FieldHeight(StartupDialogFontSize, IsArabic));
+        /// <summary>Startup input fields share the application field standard (22 base, 24 Arabic at 11pt, dynamic).</summary>
+        public static double StartupFieldHeight => Math.Max(ResolveMetric("StartupFieldHeight", 22), UiScaleMetrics.FieldHeight(StartupDialogFontSize, IsArabic));
 
         /// <summary>Standard minimum width of a command-bar button (88).</summary>
         public static double ButtonMinWidth => ResolveMetric("ButtonMinWidth", 0);

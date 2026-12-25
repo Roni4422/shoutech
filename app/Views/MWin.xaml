@@ -70,7 +70,7 @@
                        Foreground="{DynamicResource ShellRibbonForegroundBrush}"/>
         </DataTemplate>
 
-        <!-- Menu titles 14.5px (owner 2026-12-17, slightly larger than ribbon). Gap metric (owner
+        <!-- Menu titles 14px (owner 2026-12-25, larger than the 11pt ribbon). Gap metric (owner
              2026-12-10): 4px header padding each side + 0 margin
              + 0 border + 0 min-width + 0 presenter margin = 8px
              between menu texts, within the 9px maximum. The

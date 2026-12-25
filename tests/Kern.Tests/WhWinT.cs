@@ -936,4 +936,47 @@ public sealed class WhWinT
             dir = dir.Parent;
         return dir?.FullName ?? throw new InvalidOperationException("repo root not found");
     }
+    [Fact]
+    public void AnalysisTabNeverUsesCellSelectionUnitOrDialogCascade()
+    {
+        // Man 2026-12-25: invoice-aging / service-items Analysis
+        // queued repeated SYS-0002 dialogs then crashed. Root:
+        // pivot SelectionUnit.Cell + central row selection throws.
+        var analysis = Read("app", "Views", "RptAnV.cs");
+        Assert.DoesNotContain(
+            "SelectionUnit = DataGridSelectionUnit.Cell;", analysis);
+        Assert.Contains(
+            "_pivotGrid.SelectionUnit = DataGridSelectionUnit.CellOrRowHeader;",
+            analysis);
+        // Responsive: controls wrap (no horizontal scroll hiding
+        // fields), chart stacks under the pivot when narrow.
+        Assert.DoesNotContain("HorizontalScrollBarVisibility = ScrollBarVisibility.Auto",
+            analysis);
+        Assert.Contains("ApplyResponsive", analysis);
+        Assert.Contains("_narrowLayout", analysis);
+        // Central selection never assigns SelectedItem outside the
+        // SelectionUnit-aware helper.
+        var behavior = Read("app", "GrdTbB.cs");
+        Assert.Contains("internal static void SelectItem", behavior);
+        Assert.Contains(
+            "grid.SelectionUnit == DataGridSelectionUnit.Cell", behavior);
+        var assigns = 0;
+        foreach (var line in behavior.Split('\n'))
+            if (line.Contains("grid.SelectedItem =") &&
+                !line.Contains("grid.SelectedItem =="))
+                assigns++;
+        Assert.True(assigns <= 2,
+            $"SelectedItem assigned {assigns} times outside SelectItem");
+        var search = Read("app", "SvcApp", "GridSearchBehavior.cs");
+        Assert.Contains("DataGridTableBehavior.SelectItem(_grid, item)", search);
+        // Global error dialog: single + same-code burst dedupe.
+        var app = Read("App.xaml.cs");
+        Assert.Contains("_errorDialogOpen", app);
+        Assert.Contains("_lastErrorDialogCode", app);
+        Assert.Contains("TimeSpan.FromSeconds(15)", app);
+        // Report filters scroll inside a capped host on shrink.
+        var rpt = Read("app", "Views", "RptBase.cs");
+        Assert.Contains("MaxHeight = 190", rpt);
+    }
+
 }

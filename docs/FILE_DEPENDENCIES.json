@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "5ec94e99fac47788494f351404ccf8e9e317e8e9",
+  "generated_from_commit": "82a48513f316b152ee221776fb97483b61dad4cb",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -95,10 +95,10 @@
     },
     {
       "path": "App.xaml.cs",
-      "bytes": 68945,
-      "lines": 1637,
-      "sha256": "dc1329fe4d3b4a4f82cad16c1a33bd36727ae157d238bfcc1091c05628361997",
-      "git_blob": "4022fbd4fe6e540105a95c84b82bb552bba90da1",
+      "bytes": 70688,
+      "lines": 1678,
+      "sha256": "2cb2f06bf23bc8336b0120ab4e77379deb31218d35dd7e08ac6500fb89fb1d36",
+      "git_blob": "61bde06f886a5ca22c98b1bc3533aa267ff05d41",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Repository root and build metadata",
       "description": "Applies the canonical provider-specific migration chain to the active database. The same in-process migration engine is used by company creation. The administrative CLI runner remains separate and uses the same migration files and history/c"
@@ -155,10 +155,10 @@
     },
     {
       "path": "app/DocDesign.cs",
-      "bytes": 22946,
-      "lines": 505,
-      "sha256": "dd996c657ccf4229ceee9224b2a4eb7925abbe2e519f7a47bda023535c69ab78",
-      "git_blob": "f190c4651fa7ba32117721538cac01fcc1b52f97",
+      "bytes": 23512,
+      "lines": 519,
+      "sha256": "8763fad73f6a4849177559f3afd57fd847b8760af0f9f4ceedc606759649644b",
+      "git_blob": "2be2e8226121697051cb7dfac0e1b86bfaa084df",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "The six document kinds that carry print designs."
@@ -175,10 +175,10 @@
     },
     {
       "path": "app/GrdTbB.cs",
-      "bytes": 139493,
-      "lines": 3317,
-      "sha256": "3e205a0bcd119921e1885056cea0c444d6967a2e8f10e76db51f2c8e7acaeb84",
-      "git_blob": "cb3e07138c68d5fec7b23341b52e2dd4c41e59af",
+      "bytes": 140509,
+      "lines": 3345,
+      "sha256": "fd29ffdf0839fd80b1f4ab123a947450d5e9578e357bca9812e0875525d32434",
+      "git_blob": "6303c41a771dc6cffc082e3b1741765720051abe",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Standard Excel-like table behavior used by every DataGrid in the ERP. Provides row selection, a consistent right-click menu, row insertion/deletion, row-height expansion and copy helpers without requiring per-window XAML. Also owns the keyb"
@@ -565,40 +565,40 @@
     },
     {
       "path": "app/Resources/Lang/Ar.json",
-      "bytes": 418243,
-      "lines": 7546,
-      "sha256": "630a9e46b11dd7fb101dc53ca47ce736dfb418330c922057bbbfa8ec9d9423ec",
-      "git_blob": "235284aa76836d9ffd71644a5e27c8d70dbde204",
+      "bytes": 418346,
+      "lines": 7547,
+      "sha256": "d4e3bc6e37c7add8f0ad985231b74f2bda7916c4f13e6afd05bd73725af67ddd",
+      "git_blob": "65ac0cd6ff75fa39afe0f2b6667f54ed225e81dd",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
     },
     {
       "path": "app/Resources/Lang/En.json",
-      "bytes": 313862,
-      "lines": 7404,
-      "sha256": "36815b28b46990105fa44b9e4ae0dd9e198e6a1a2ec6e561c037595bc9f87b63",
-      "git_blob": "723f0522d4252604795291afe26ab1c8e6907ca7",
+      "bytes": 313938,
+      "lines": 7405,
+      "sha256": "c33b92b1adfe07ae0ee9adb0ef17492cfc3c9014b3bd6606d81e73019c8e7621",
+      "git_blob": "3ad81622469c1317bd271ea5ec3ffca57bcdf2e6",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
     },
     {
       "path": "app/Resources/Lang/Fr.json",
-      "bytes": 349736,
-      "lines": 7416,
-      "sha256": "e2a1886877d86c77dbbd2015f4dda161748fc903207ac8c89bcdac1df7bc780f",
-      "git_blob": "34d598934c25e96922b5aca5ce3760cbc2abe1a4",
+      "bytes": 349821,
+      "lines": 7417,
+      "sha256": "96266fcfa9a8ccc448a93d3a80ba1b05fa9484c10c9dc9578fbd6033d4e7c3cf",
+      "git_blob": "efa603511302a908f4705783f510da248ee793cc",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
     },
     {
       "path": "app/Resources/Lang/Tr.json",
-      "bytes": 329843,
-      "lines": 7416,
-      "sha256": "85181fea37a9e014f0cfdbfdbce9ce4361c7983fd07693bd8101509387c8d5c8",
-      "git_blob": "0caf37bd0701e49418929102c5f863e074215677",
+      "bytes": 329923,
+      "lines": 7417,
+      "sha256": "6a238437ad0a398ac869cd52a711abc2cb9c6f5b635e4da411792581e3461f4c",
+      "git_blob": "0bc604b9a3c7d6ac1767d3618342d5d0b85170a0",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
@@ -635,10 +635,10 @@
     },
     {
       "path": "app/Rptng/LabelDesign.cs",
-      "bytes": 35631,
-      "lines": 769,
-      "sha256": "3ac5f540cd42d49cedfca6a128d52b4a06219ba66aa3b4eaa94d7e577e9b93f5",
-      "git_blob": "53144441d695c2c9ed8f7e2da5c8ab35f87c9bc9",
+      "bytes": 36197,
+      "lines": 783,
+      "sha256": "85e6941e72c5c08e68d92a1434379d3486acf8c2f9a66fa99f141a2316d8d835",
+      "git_blob": "128fdefd5d1553ee3a2dc2e20d846a33bcd86ba2",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "One barcode-label design (the BcdDesWin design surface, persisted). Color fields carry the designer's palette names."
@@ -1035,30 +1035,30 @@
     },
     {
       "path": "app/SvcApp/GridLayoutBehavior.cs",
-      "bytes": 7676,
-      "lines": 189,
-      "sha256": "13fb07c46336b454e59fdbdc625a80cfb82525104dfef9e5a94f74f763c41e0c",
-      "git_blob": "d1756148e4bdd5f9bb3eb6f0dcf44f64f795f734",
+      "bytes": 7507,
+      "lines": 187,
+      "sha256": "95ab8e306ce579f7c59dfdd4f45b3eaa5f8a7cd9b78afce6e912c3cfe312e063",
+      "git_blob": "f1a6a98b2d2e6640ce454a3c8f9765d8066c1d1e",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Persists every table's column order, visibility, and user-resized width in the current company/user preference bag. The owner window supplies a stable per-window grid ordinal when no explicit grid name exists."
     },
     {
       "path": "app/SvcApp/GridSearchBehavior.cs",
-      "bytes": 25946,
-      "lines": 670,
-      "sha256": "bae419f937b9a8bf0798bc0dfa613b3bf625c879aca1a2eb9f3a091390811247",
-      "git_blob": "52c7177f0a98f224f4382c938a26d0e644839053",
+      "bytes": 25836,
+      "lines": 668,
+      "sha256": "140e2c2dc2ea565540b3fdfdf5ea09f247d71456010b68f33eb3a9a072516f0d",
+      "git_blob": "83926df0a78e67730082f1721ceeee5dad0e31aa",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Adds one consistent Ctrl+F table search to every grid using GridEngine. Microsoft-pattern phase (2026-12-09, Excel Find/Filter + Business Central list search, owner priority field/table search): partial/ contains matching over code/barcode/"
     },
     {
       "path": "app/SvcApp/GridSortBehavior.cs",
-      "bytes": 6606,
-      "lines": 191,
-      "sha256": "303eccf0d9864946ced0f9b593126dcc9cfd16554e3a3397b4010f577399e1b0",
-      "git_blob": "c966f4a5c9b99a58ccafc103a90c3f1bd28f1125",
+      "bytes": 6437,
+      "lines": 189,
+      "sha256": "dd7cbacd5c3b84fd9c555b6497f6d9480d023be784e50feadbba85456b5dbd74",
+      "git_blob": "8a0b5fca486fd76b445423bb9908b85beaa9c19b",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Applies one predictable sort contract to every standard ERP grid: first click descending, second click on the same header ascending. Sorting is performed by the bound value, not its formatted cell text."
@@ -1095,10 +1095,10 @@
     },
     {
       "path": "app/SvcApp/Inventory.cs",
-      "bytes": 201744,
-      "lines": 4176,
-      "sha256": "f37331f143ef8db9b2ca2aab6283fef26eacf237eaeeb508e0958f2ca51437e1",
-      "git_blob": "ca4f18e8f7aa2c01e28ae72b01515f2ec10d39ca",
+      "bytes": 202772,
+      "lines": 4198,
+      "sha256": "11a85bbafe08885f0d2c498700e82c52f1aa37020e2fc222f30b7ff753c2a729",
+      "git_blob": "efc7143a5fa0e4649c9ab9d8e477389cfcfe0ebe",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Enterprise Inventory service. Protected by License (CanWrite + Module INV) and Permissions."
@@ -1455,10 +1455,10 @@
     },
     {
       "path": "app/SvcApp/ShellContext.cs",
-      "bytes": 21228,
-      "lines": 454,
-      "sha256": "9dd9e3bc4bdb4de09408c560bd958cd13d67a89f5ed363d5d830b3117c6fbe2a",
-      "git_blob": "23db4f052c18e8e783ed0580d8fff16175211bcb",
+      "bytes": 21431,
+      "lines": 457,
+      "sha256": "bc2c8ffd4d97a37983abddcecf6ff1bfbb33a51d72d271204de1b821de7dbcbd",
+      "git_blob": "e7265fc860c1801e753513f8274007f2e1a6d232",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "THE shell-context application point for every window in the application. Professional ERPs propagate the shell's live context to every window: language + direction, company, theme + accent, currency and number/date formats, and the current "
@@ -1545,20 +1545,20 @@
     },
     {
       "path": "app/SvcApp/UiScaleSvc.cs",
-      "bytes": 21649,
-      "lines": 512,
-      "sha256": "366cb8c7b866d78397519c9e3101a148be8fefa93e3f984f1e17c26d4661fdd4",
-      "git_blob": "7628521093a2e529376fb4cc21b11ecbfedfadf9",
+      "bytes": 24122,
+      "lines": 567,
+      "sha256": "928d485f9e5e320a64dd5e849c25fe0b6489a73da5f9344fcf096a2ee73f3800",
+      "git_blob": "5f41563055526e3b78c074f009e43bd5c1b7f7a1",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
-      "description": "Arabic grid rows/editors are 24 (owner 2026-12-25: 22 clipped Arabic glyphs), never the 20 the 11pt formula yields; a larger user font still grows the row past 24."
+      "description": "Safe ancestor walk (owner defect 2026-12-25, SYS-0002): right-clicking item text makes e.OriginalSource a Documents.Run, which is a ContentElement, not a Visual — VisualTreeHelper.GetParent throws on it. ContentElements climb the logical tr"
     },
     {
       "path": "app/SvcApp/VisuId.cs",
-      "bytes": 78739,
-      "lines": 1824,
-      "sha256": "ec556c48a7ca54062b561f84ec27e4ba80f0e69a30b38ab66cc0680d7ea28d2f",
-      "git_blob": "9d66033f10c358a2d33f1bcfd7ca04d485055ff9",
+      "bytes": 78772,
+      "lines": 1825,
+      "sha256": "aa003d34896634945ad741d93a876d12c5e3bd265721858239204a67e129cd7c",
+      "git_blob": "912da06d6ae3ca66c83348559c2dd728c56e3326",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Central ShouTech ERP visual identity and window manager. Normal ShouTech windows: InitializeComponent(); VisuId.ApplyWindow(this); Visual definitions are stored centrally in: Themes/VisuId.xaml This class contains centralized: - visual iden"
@@ -1645,20 +1645,20 @@
     },
     {
       "path": "app/Themes/ShRibn.xaml",
-      "bytes": 11351,
-      "lines": 186,
-      "sha256": "4b7c751669b88f8a01ef2785106e32e6c804e9a4132ac6272222d5c266540710",
-      "git_blob": "e18d707527bad276f435c5ae8a9d7f0f73ac1acc",
+      "bytes": 11385,
+      "lines": 187,
+      "sha256": "3133ceebd6e93dfb3806721971ce2d08199ff6c508f2a1a18db839e2ad4662b9",
+      "git_blob": "5c86693a6090dacb2581b03e6f2e34ff9323840e",
       "role": "WPF UI or resource markup",
       "area": "Shared WPF styles, templates and visual themes",
       "description": "WPF UI or resource markup"
     },
     {
       "path": "app/Themes/VisuId.xaml",
-      "bytes": 242359,
-      "lines": 4715,
-      "sha256": "ef3b852c06d1659a725678bf60381c4d9d8e806c51a1b4f44369a7cab8405338",
-      "git_blob": "5f12d5b614998db08c4de11f520b0c10a8c87ac0",
+      "bytes": 242533,
+      "lines": 4718,
+      "sha256": "ddfc6fcb3c14a83b3eeeb0f2cb75d1eb5bc6051fb9d492e5de4e10227b95b8ac",
+      "git_blob": "09f10accd33816f620bc35db2eea1e9de131db9e",
       "role": "WPF UI or resource markup",
       "area": "Shared WPF styles, templates and visual themes",
       "description": "WPF UI or resource markup"
@@ -1805,10 +1805,10 @@
     },
     {
       "path": "app/Views/BaseWin.cs",
-      "bytes": 183241,
+      "bytes": 183087,
       "lines": 4164,
-      "sha256": "c50201bb4567810eaf07a42864524562149b93e138fe183013a65f7c87f9abe8",
-      "git_blob": "525fd843910d57d4d014779922228272bf4ecca4",
+      "sha256": "c98777f1ececed9a454b2b2c50739efc701c44df708b1ed5eb9b1798d1f5e60a",
+      "git_blob": "62fa552befda10bd732c4e4e7f7b79dfa569d27a",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Mandatory abstract base class for every secondary window in ShouTech ERP. Enforces the shell contract automatically for all derived windows: 1. Language - re-localizes live when the shell language changes. 2. Flow direction - RTL/LTR derive"
@@ -2284,6 +2284,16 @@
       "description": "Delivery desk (ribbon completion F1): one window, two tabs. Requests tab: delivery_requests manager — new request (auto doc number), assign driver, and the status flow Pending → Assigned → Delivered / Cancelled enforced by the service/repos"
     },
     {
+      "path": "app/Views/DocOpen.cs",
+      "bytes": 10527,
+      "lines": 228,
+      "sha256": "2ba0602041b4b5337eff0095ad3662a02ade868bebf3444881a018feb21c41d5",
+      "git_blob": "4d0c37b87eb7c732a2f77f422cdeddb6212a8568",
+      "role": "C# source; inspect declarations and callers for semantic impact",
+      "area": "WPF windows, pages and module views",
+      "description": "Opens a source document/operation in its owning window (Man 2026-12-25): report tables are fixed display only and double-clicking a row opens the operation that created it. One central opener shared by document search and every report, so a"
+    },
+    {
       "path": "app/Views/DocSearchWin.cs",
       "bytes": 41810,
       "lines": 887,
@@ -2322,6 +2332,16 @@
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Financial analysis window: ratios are computed live and deterministically from the same RptQuery data the standard reports use — trial balance (accounts table balances), income statement (journal lines by account-code prefix: 1 assets, 2 li"
+    },
+    {
+      "path": "app/Views/GridSrchCell.cs",
+      "bytes": 4959,
+      "lines": 138,
+      "sha256": "40789210a1bc1af52db554072730f046e26314c9dc51d171c65ff8db4cafbe87",
+      "git_blob": "f185c59d728ce1e450d1a52a6734566681af7e41",
+      "role": "C# source; inspect declarations and callers for semantic impact",
+      "area": "WPF windows, pages and module views",
+      "description": "Search-and-insert table cells (Man 2026-12-25): NO combo columns in any table in the program, without exception. Entry-table cells that choose from a known set are plain text search cells — typing part of a value (multi-part, any order, Ara"
     },
     {
       "path": "app/Views/GrniWin.cs",
@@ -2475,20 +2495,20 @@
     },
     {
       "path": "app/Views/InvDesWin.cs",
-      "bytes": 32609,
+      "bytes": 32731,
       "lines": 744,
-      "sha256": "3cc661b30c02c69faebf9dfb6282d2652e05e6076d4625c1dee326d716971652",
-      "git_blob": "531602b68c7d6371b51db18aebe0b5fb4404630e",
+      "sha256": "2a2bab2ea38dc81c98d7bbca3b88263bb9bfd31bd1d30ed02da3c37161bdeb65",
+      "git_blob": "7d9b93be86835ed4e9cc9d97b37923b85143b809",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Invoice Designer (services phase B3): banded print designs for the six printable document kinds, stored per company in doc_designs (migration 116) and applied by InvPrn on the real print/PDF path. The design surface edits the band toggles, "
     },
     {
       "path": "app/Views/InvoiceWin.cs",
-      "bytes": 234281,
-      "lines": 4941,
-      "sha256": "5eba0e80298d0c61f3ddbc575281b5a65263e0d58886228d43182df30981ac81",
-      "git_blob": "7bac249a9d9cd7a27119a5475fdb55eadf7c331e",
+      "bytes": 234478,
+      "lines": 4945,
+      "sha256": "36c38e616c896f3c0a1079d4baa9db2ea78581bdc5c05eedec7fd3697d665906",
+      "git_blob": "0c81f81b41a3c08671ce0796a323c2cba9e9c87f",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Shared editor for sales, purchase, return, and related commercial documents. Header / footer layout follows Phoenix-style invoice windows: right payment & document fields, middle party/rep/warehouse, left cost centre & accounts, footer tota"
@@ -2585,10 +2605,10 @@
     },
     {
       "path": "app/Views/LookupSuggest.cs",
-      "bytes": 82557,
-      "lines": 1897,
-      "sha256": "375af0d3490e24fb7c7d3154ffd9d7833c093afa3ce71f8ab5e4d3cf6bb99701",
-      "git_blob": "4638c867db85b1566f6b27330cc9d746fe3d86d3",
+      "bytes": 82567,
+      "lines": 1898,
+      "sha256": "967562badb91e44bebb57b16dc73af1b8ade5f00121f2da762f9158ba5b0a8e8",
+      "git_blob": "e2830f4e6eda8513db7df9a5d884af505312044a",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Central F9 dispatch: a designated lookup field registers its contextual-search opener here so BaseWin's window-level F9 (Information) routes to the field's search instead of swallowing the key in the preview tunnel."
@@ -2615,20 +2635,20 @@
     },
     {
       "path": "app/Views/MatCard.xaml",
-      "bytes": 99200,
-      "lines": 2093,
-      "sha256": "d27c7427796d2a3f102c707364b7ec4c548b36b69870b1c1e6a4d530bd21c140",
-      "git_blob": "6d40deee92e94ed77168dff82a75b4cd9c11ab3f",
+      "bytes": 98426,
+      "lines": 2085,
+      "sha256": "cf293470038cdab8531f4ef2b3f7ab0b08039435df2a09fd81776e33400339a8",
+      "git_blob": "be3b5f68c429c70f3a21355288e781a7b1e94259",
       "role": "WPF UI or resource markup",
       "area": "WPF windows, pages and module views",
       "description": "WPF markup for ShouTech.App.Views.MatCard"
     },
     {
       "path": "app/Views/MatCard.xaml.cs",
-      "bytes": 139098,
-      "lines": 3304,
-      "sha256": "9cb662c503a204a045eca10ddcf0bbcd94d1c9ab7c92e05d23e82e310634794b",
-      "git_blob": "6afe44480e52c61e3b19c4a170a54093851a630b",
+      "bytes": 140869,
+      "lines": 3350,
+      "sha256": "9c33d7ff56da2a7c5adc4cedb717cd5f6e67b505876e29c2cab74c50bb79d48f",
+      "git_blob": "81ad227fbd124c9c8abae59155f3f2e1b16cd276",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Phenix basic-unit marker (Man 2026-12-24, superseding the deleted Usage column): the column after Barcode chooses the basic sale/purchase unit shown first in invoices and POS — \"Sale\" (بيع), \"Purchase\" (شراء) or \"Both\" (بيع وشراء). EMPTY is"
@@ -2715,10 +2735,10 @@
     },
     {
       "path": "app/Views/MtDrW.xaml.cs",
-      "bytes": 43057,
+      "bytes": 43047,
       "lines": 1253,
-      "sha256": "b2a884c2c4fb8409feb665b6fb87bc3649ba37acc7959b43a3df585231a9813d",
-      "git_blob": "adc2c60711eb7b6ec0dfba98f29a3b6e8f512ffd",
+      "sha256": "ad273649380dfc8ccede88c9b7fcaa1116e4841a6049719ceb728e6c702abdec",
+      "git_blob": "38577590e1dc7750f6acd5fdd373a69ef9ffb2ba",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "One node of the item directory tree (owner grid spec item 6): a group (class) node carries child groups and items; a item node is a leaf. IsExpanded binds two-way to the TreeViewItem so the template can swap the folder glyph (closed / open)"
@@ -2745,20 +2765,20 @@
     },
     {
       "path": "app/Views/MWin.xaml",
-      "bytes": 82053,
+      "bytes": 82051,
       "lines": 962,
-      "sha256": "aa515dcd2e44c630f8ed505a529074c5e06e7158da0633293a3c89f2fed2baed",
-      "git_blob": "1e1be8ecb47f71bd03e0cabf2e47820620d7a295",
+      "sha256": "ebca3391a6c31374b6d3763a6ccb31a73a1bf82a39a8ae586b83511de1361f1a",
+      "git_blob": "a09b621cd23271863d797560a8cad14023e3e62e",
       "role": "WPF UI or resource markup",
       "area": "WPF windows, pages and module views",
       "description": "WPF markup for ShouTech.App.Views.MWin"
     },
     {
       "path": "app/Views/MWin.xaml.cs",
-      "bytes": 110001,
+      "bytes": 109981,
       "lines": 2828,
-      "sha256": "a1db7c7e55815bde0d1b4929e90414111e506175e35e4a9316d1321a1e2eb781",
-      "git_blob": "de730eb4bf56e0844b5b1e35ab41e356ce1cb9b0",
+      "sha256": "c0c69c133ce25a44a29d6015f285444bf75a655b6b72774d113c2460800d05ab",
+      "git_blob": "1ef58f80e08eda30ed63c8ef7372528637898161",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Shell Options consumers: toolbar/status-bar visibility and the idle auto-lock follow the saved user preferences. Auto-lock re-opens the login dialog after the configured idle minutes (0 = never)."
@@ -2955,10 +2975,10 @@
     },
     {
       "path": "app/Views/PrnDesWin.cs",
-      "bytes": 46672,
-      "lines": 1027,
-      "sha256": "9f0847709091ceb84a51f63147246be193761c30cd0b956e34f8af91b32faafd",
-      "git_blob": "018dfd356c92821d5e94f7e38d9082457e02a19b",
+      "bytes": 46980,
+      "lines": 1029,
+      "sha256": "fafa9252c94286343e716741d49f83d5562d94f89a14f7474f6c73b5f33d42e5",
+      "git_blob": "85787c214a523ccb5f0013715056bbe849ef87bd",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Unified Print Designer: one professional entry for every printable window/document kind. The window owns the shared page setup (sheet, thermal roll and adhesive label roll), routes to the band/column design surface for the selected target ("
@@ -3005,10 +3025,10 @@
     },
     {
       "path": "app/Views/PurLdW.cs",
-      "bytes": 31659,
-      "lines": 573,
-      "sha256": "917e01e940af8ab390287cf1c79bfa9d12e920200a7d6881c2915ab6aeaa475a",
-      "git_blob": "0c6bd392ea4cb53088431ff5e4a04ac25e1477b3",
+      "bytes": 32840,
+      "lines": 595,
+      "sha256": "58e5ca63eabdb9f87e55b4e0511b8a933a806f5ec6760fbbb7fba51c66a97e4f",
+      "git_blob": "d55ee9a2347ad2e6ccbdf1357d0bf6345dc1ea9e",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Creates, posts and reverses supplier landed-cost vouchers. Completion (migration 108): receipts are picked from the posted-receipt list (several receipts per voucher, per-line inclusion), and each charge carries a payee and a credit mode (P"
@@ -3155,20 +3175,20 @@
     },
     {
       "path": "app/Views/RptAnV.cs",
-      "bytes": 37657,
-      "lines": 916,
-      "sha256": "71660a930d03750e337e645776073902450363c2c730158333b8abb3935716c6",
-      "git_blob": "e4587d3731cad1583f29f62d1ecb1dd4fec5f141",
+      "bytes": 40875,
+      "lines": 984,
+      "sha256": "7047f005f78f97bc4e907ed3af6fc235dcf3bcb92d3b830c288eb016508ca88b",
+      "git_blob": "24de4f8f82670d583b2238a5364c9f1cee27853c",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Analysis tab hosted inside the existing report viewers (RptBase filtered dataset and the custom-report designer dataset): pivot matrix with row/column dimensions, measures, date buckets, slicer, sorting, conditional formatting, column/bar/l"
     },
     {
       "path": "app/Views/RptBase.cs",
-      "bytes": 78719,
-      "lines": 1830,
-      "sha256": "aa99677bb4c0b7174c25d3bc480768e3781d31628266bcdfc6862902e98e0273",
-      "git_blob": "ba2af24528c262fe915ffa539ff13dae4ad1e433",
+      "bytes": 80271,
+      "lines": 1867,
+      "sha256": "a0b0ba61e3739b1b06b548a2067461c763b8c5ca336327d97a09e04903dbd6e1",
+      "git_blob": "e0f08c3f2b8843632d893dd63752ee67471d049a",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Base window for every report in ShouTech ERP. Each report is an independent window class (per product decision) that inherits this base and only supplies: - columns + filters - rows for the current filter values The base provides, uniformly"
@@ -3205,10 +3225,10 @@
     },
     {
       "path": "app/Views/RptWinUtil.cs",
-      "bytes": 2519,
-      "lines": 60,
-      "sha256": "6e97df13f3d94fba0b44f4235a6904fce775c3f9ef6da3e95b46568c61804c8a",
-      "git_blob": "7c0ef4ed7cd41992408742b8c5bf2671d582f78d",
+      "bytes": 3062,
+      "lines": 70,
+      "sha256": "59b5e78574f7dfd958724d1aa19ce225932ea1a4649b06ad8117162616cf306a",
+      "git_blob": "5c8fae272ca6921f7cc96f539b7b0e88a1d2b83d",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Shared row-mapping helpers for Chunk E report windows."
@@ -3285,10 +3305,10 @@
     },
     {
       "path": "app/Views/SerWin.xaml.cs",
-      "bytes": 37920,
+      "bytes": 37900,
       "lines": 1055,
-      "sha256": "428aa82b31887b976b02dfe42627d8ffef11da98e584f54fa6fe980e19ccad78",
-      "git_blob": "865ed339ab119e2735e433a811dad4391e5ba5ef",
+      "sha256": "37f58967e4f3b0a26afb8d78ba8e31cb7d30a1d65e8b36cae172afdc7e81b78f",
+      "git_blob": "cb937e961c8f35a51718ae2c567b13a2c4306f4c",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Column definition for the search dialog."
@@ -5295,10 +5315,10 @@
     },
     {
       "path": "docs/FILE_DEPENDENCIES.json",
-      "bytes": 893655,
-      "lines": 20565,
-      "sha256": "bf87db72b2cfbedf919e7cbcce0e40d417b8479360b71db89778ba2b8d1c7cc0",
-      "git_blob": "a628eaa44a8e0f2a9c0de673c96bb8a6e959d179",
+      "bytes": 895729,
+      "lines": 20607,
+      "sha256": "c0c0957ce53e02bc2958dce44336f5b7aa18d9bd109b1c8a7dd8ad60449270e5",
+      "git_blob": "713e1b8a07dfe070dbfa226639797c1980aaa7e2",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -5307,28 +5327,28 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2664,
       "lines": 59,
-      "sha256": "8dc3315f89902e3e90b2f829490cdd853a2d5c2b081d279e2d5aa44d87819195",
-      "git_blob": "981171a4e793c5111bc475b5935c0096fbb2f6e6",
+      "sha256": "1b2f70dda44b5ee234d83ef0c8bb5c49fefc096966c267489cc70cbacf2f919a",
+      "git_blob": "7a66129d03924c2ffd2dde30887315ade83494f9",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
     },
     {
       "path": "docs/FILE_INDEX.md",
-      "bytes": 308996,
-      "lines": 1179,
-      "sha256": "2969f02735243c47432ad79b540f6cc867c3c0354f2e361a8be75d729ace18aa",
-      "git_blob": "3b072ba8c4f589d397a624b2b0bfc61b72a11fa1",
+      "bytes": 309862,
+      "lines": 1181,
+      "sha256": "ebf8a122c6a4c2fd8ed10309d04bff67cdfb8b5ecb034fd23662a92cfe78afa9",
+      "git_blob": "6077a804fb0cb8472eb3e91d6e7926c3c78bb9db",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
     },
     {
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
-      "bytes": 469437,
-      "lines": 15169,
-      "sha256": "4b94d3989b72e88421d6cabe765d71f9a7841352af83045e302687768eb5a6cb",
-      "git_blob": "bf5f646aab91d18a70f7123b4f641e4d3bd0a7d1",
+      "bytes": 471506,
+      "lines": 15235,
+      "sha256": "3f0c53261fd53f8d3d860da1d072373c374b41140e683c11c37c85af56b29267",
+      "git_blob": "362ebd4e9a0908e47eea2b5494989493e43267c8",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -6485,10 +6505,10 @@
     },
     {
       "path": "docs/WINDOW_PROPORTIONS.md",
-      "bytes": 18421,
+      "bytes": 18565,
       "lines": 299,
-      "sha256": "bdffcf90f4210fe555bc2c2d7a8186bad36713d926bbc4d7382df691eb22f68e",
-      "git_blob": "82cd6c253268f0c4866dd339395359627956a866",
+      "sha256": "fa00def717647b21b2bc63c590f7b914a91b366a5f8b1d0978280a056ae4bde2",
+      "git_blob": "5fec875682279434d5cafeb3272108546cb026c4",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: Window Proportions Standard"
@@ -8455,10 +8475,10 @@
     },
     {
       "path": "tests/Kern.Tests/BcdT.cs",
-      "bytes": 23603,
-      "lines": 515,
-      "sha256": "075440a2b9fe83d284ea963a491836d7b94c13a461376d04978175ceed4d5607",
-      "git_blob": "ecbff5df51fead5dc05fa71a39add551a9179563",
+      "bytes": 24741,
+      "lines": 538,
+      "sha256": "7aaaf58e05207156b91195c3f2f2b90bcc48cf9947d0d67ce666c864c1582116",
+      "git_blob": "31446b373aae92492b2f15b63b70e8eaf838cc7e",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Barcode designer roll sizes are millimetres, never screen pixels. Presets cover the common adhesive rolls, custom sizes round-trip through the saved design, and a design saved before the millimetre fields existed keeps its physical size ins"
@@ -8485,10 +8505,10 @@
     },
     {
       "path": "tests/Kern.Tests/BtnFitT.cs",
-      "bytes": 8534,
-      "lines": 182,
-      "sha256": "2844b287424413bd7ce014f540d4583504bac39b29819745a04ec7308fe5cb17",
-      "git_blob": "afef1e9a20e418911c0a9126dbc15f0899a706fc",
+      "bytes": 9161,
+      "lines": 192,
+      "sha256": "1a297c596d8e1ef73282f2dc87f6e1da6c2e5fda9400362c2a584fb810796113",
+      "git_blob": "8b537d72d35adef3aa5742982635bfa9e08f3105",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Button-fit guards (owner live defects 2026-12-18): DatWin top three buttons' height was disproportionate to the Arabic text inside and part of the text was clipped. Rule: central button height is a MINIMUM (MinHeight ControlHeight) with ver"
@@ -8742,6 +8762,16 @@
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Fix Phase Step 3 — real GL posting for operational documents (sweep J-2 + J-3). Pins, against real migrated SQLite databases: * posting a sales / purchase invoice, sales / purchase return or POS sale through InvRepo creates a REAL, balanced"
+    },
+    {
+      "path": "tests/Kern.Tests/GrdCmbT.cs",
+      "bytes": 4052,
+      "lines": 99,
+      "sha256": "eb53d021432bbfe4bf05c308c26d8adf40e199ba405283cac448cedbeda017ea",
+      "git_blob": "c7aaeec91ed3a41320db0b53fd180c1292343dda",
+      "role": "C# source; inspect declarations and callers for semantic impact",
+      "area": "Automated regression, contract and integration tests",
+      "description": "Table combo rule (Man 2026-12-25): no combo in any table in the program, without exception. Entry tables use search cells (GridSrchCell); report tables are fixed display only and double-click opens the source operation (DocOpen via RptBase "
     },
     {
       "path": "tests/Kern.Tests/GrdNvT.cs",
@@ -9035,10 +9065,10 @@
     },
     {
       "path": "tests/Kern.Tests/MtDirTreeT.cs",
-      "bytes": 19112,
-      "lines": 398,
-      "sha256": "08744103515f006b1f24365ce10cc4a9e0847769049b5c8805e96b596ca17e22",
-      "git_blob": "939e898bcf6e4966b329bd7d4d68e08dc6da0000",
+      "bytes": 20990,
+      "lines": 434,
+      "sha256": "2cfe0920876576072f96e8a5057f18adf09c633f6a1fa6356c4d34ec84e09e5a",
+      "git_blob": "684604decab1c1fd027a70363b064efed4114b10",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Declares ItemDirectoryTreeTests"
@@ -9595,10 +9625,10 @@
     },
     {
       "path": "tests/Kern.Tests/UiScaleMetricsT.cs",
-      "bytes": 4258,
-      "lines": 115,
-      "sha256": "ae2c713b50ef8b0a71361c0f1b830b8b05b0b367e63cad5532e5f81fd049a0d8",
-      "git_blob": "c7b68430098546dcf42e0a2a7e65fb606cbc8e4c",
+      "bytes": 5042,
+      "lines": 126,
+      "sha256": "a7e924d258a6cc3ee3095904bc49ce43c4e6cbbf537b90bc60add6bd9671a698",
+      "git_blob": "345fc33bd8fb9510bce6d1001b2f43aeb29bb0ae",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Declares UiScaleMetricsT"
@@ -9665,10 +9695,10 @@
     },
     {
       "path": "tests/Kern.Tests/WhWinT.cs",
-      "bytes": 45135,
-      "lines": 880,
-      "sha256": "76ce96cf6c175a7b6672874644bac8ebb9ca1de7d3fd246aa564c29ed98e2b9d",
-      "git_blob": "31c51df13d326801b1dcfd8b520bac9b068870a6",
+      "bytes": 47340,
+      "lines": 923,
+      "sha256": "4d4f013c6c1df7168833c115a72a6c58e966fc408e45d1bbadd6ab5ff351f1fe",
+      "git_blob": "cf0265be31bcec78133efc70e2b0a640fe1eb726",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Warehouse/inventory window guards (owner defect 2026-12-16: warehouse menu windows almost all did not work, no close/basic buttons; item search Enter must search/open; selection must change the table row color). Source-level guards in the F"
@@ -9745,10 +9775,10 @@
     },
     {
       "path": "tools/audit_new_look.py",
-      "bytes": 12996,
-      "lines": 288,
-      "sha256": "15c88907d9831f9134dff6eae72869fabc029c75538038b7e31810e3b2408905",
-      "git_blob": "2122c8bda443b00a0fa5e728e0e90c327ac82a7d",
+      "bytes": 13185,
+      "lines": 291,
+      "sha256": "36f80a27be9c66f56b98461f6633b0c155c9e76ba3d38365e882d88dcd128e3b",
+      "git_blob": "b0373ac7d747a0d7e5b4997025a7d0013f6c10a6",
       "role": "Developer automation or verification script",
       "area": "Developer tooling, migration runner and verification harnesses",
       "description": "Developer automation or verification script"
@@ -11460,10 +11490,12 @@
       "app/Views/DatWin.xaml.cs",
       "app/Views/DefMgW.cs",
       "app/Views/DelDsW.cs",
+      "app/Views/DocOpen.cs",
       "app/Views/DocSearchWin.cs",
       "app/Views/EulaWin.cs",
       "app/Views/F2WinUi.cs",
       "app/Views/FinAnW.cs",
+      "app/Views/GridSrchCell.cs",
       "app/Views/GrniWin.cs",
       "app/Views/GroupOfferWin.cs",
       "app/Views/GrpMgW.cs",
@@ -12097,6 +12129,7 @@
       "tests/Kern.Tests/FamT.cs",
       "tests/Kern.Tests/FinMenuT.cs",
       "tests/Kern.Tests/GlPstT.cs",
+      "tests/Kern.Tests/GrdCmbT.cs",
       "tests/Kern.Tests/GrdNvT.cs",
       "tests/Kern.Tests/GridSortBehaviorTests.cs",
       "tests/Kern.Tests/GrnAgT.cs",
@@ -12533,10 +12566,12 @@
       "app/Views/DatWin.xaml.cs",
       "app/Views/DefMgW.cs",
       "app/Views/DelDsW.cs",
+      "app/Views/DocOpen.cs",
       "app/Views/DocSearchWin.cs",
       "app/Views/EulaWin.cs",
       "app/Views/F2WinUi.cs",
       "app/Views/FinAnW.cs",
+      "app/Views/GridSrchCell.cs",
       "app/Views/GrniWin.cs",
       "app/Views/GroupOfferWin.cs",
       "app/Views/GrpMgW.cs",
@@ -13170,6 +13205,7 @@
       "tests/Kern.Tests/FamT.cs",
       "tests/Kern.Tests/FinMenuT.cs",
       "tests/Kern.Tests/GlPstT.cs",
+      "tests/Kern.Tests/GrdCmbT.cs",
       "tests/Kern.Tests/GrdNvT.cs",
       "tests/Kern.Tests/GridSortBehaviorTests.cs",
       "tests/Kern.Tests/GrnAgT.cs",
@@ -13536,10 +13572,12 @@
       "app/Views/DatWin.xaml.cs",
       "app/Views/DefMgW.cs",
       "app/Views/DelDsW.cs",
+      "app/Views/DocOpen.cs",
       "app/Views/DocSearchWin.cs",
       "app/Views/EulaWin.cs",
       "app/Views/F2WinUi.cs",
       "app/Views/FinAnW.cs",
+      "app/Views/GridSrchCell.cs",
       "app/Views/GrniWin.cs",
       "app/Views/GroupOfferWin.cs",
       "app/Views/GrpMgW.cs",
@@ -16032,6 +16070,11 @@
       "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "docs/new_look_coverage.tsv"
     ],
+    "app/Views/DocOpen.cs": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md",
+      "docs/FILE_SEMANTIC_DEPENDENCIES.json"
+    ],
     "app/Views/DocSearchWin.cs": [
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md",
@@ -16056,6 +16099,11 @@
       "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "docs/new_look_coverage.tsv"
+    ],
+    "app/Views/GridSrchCell.cs": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md",
+      "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "app/Views/GrniWin.cs": [
       "docs/FILE_DEPENDENCIES.json",
@@ -19515,6 +19563,10 @@
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
+    ],
+    "tests/Kern.Tests/GrdCmbT.cs": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md"
     ],
     "tests/Kern.Tests/GrdNvT.cs": [
       "docs/FILE_ABBR.md",
