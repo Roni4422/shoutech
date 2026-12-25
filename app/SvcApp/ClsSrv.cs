@@ -9,7 +9,7 @@ using Dapper;
 using Microsoft.Data.Sqlite;
 using Npgsql;
 using ShouTech.Application.Services;
-using ShouTech.Domain;
+using ShouTech.Domain.Entities;
 using ShouTech.Infrastructure;
 
 namespace ShouTech.App.Services;
