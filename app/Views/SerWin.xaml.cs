@@ -629,7 +629,10 @@ public partial class SerWin : BaseWin
     // ================================================================
     private void TxtSearch_TextChanged(object sender, TextChangedEventArgs e)
     {
-        ApplyFilter();
+        // Typing must never reach the dispatcher unhandled
+        // (SYS-0002 in the serial editor, Man 2026-12-25).
+        try { ApplyFilter(); }
+        catch (Exception ex) { LogError(nameof(TxtSearch_TextChanged), ex); }
     }
 
     private void ApplyFilter()
@@ -645,7 +648,7 @@ public partial class SerWin : BaseWin
         _suppressSelectionTracking = true;
         try
         {
-            DgResults.SelectedItems.Clear();
+            ClearRowSelection();
             _view.Clear();
 
             // Do not pre-filter SearchText with literal Contains here.
@@ -676,12 +679,12 @@ public partial class SerWin : BaseWin
                 foreach (var it in _view)
                 {
                     if (_multiSelection.Contains(it))
-                        DgResults.SelectedItems.Add(it);
+                        SelectRowItem(it);
                 }
             }
             else if (_currentIndex >= 0)
             {
-                DgResults.SelectedIndex = _currentIndex;
+                SelectRowItem(_view[_currentIndex]);
             }
             if (_currentIndex >= 0 && DgResults.Columns.Count > 0)
                 DgResults.CurrentCell = new DataGridCellInfo(
@@ -691,6 +694,35 @@ public partial class SerWin : BaseWin
         {
             _suppressSelectionTracking = false;
         }
+    }
+
+    // Row selection respecting SelectionUnit: under Cell, touching
+    // SelectedItems/IsSelected throws SYS-0002 (analysis cascade
+    // family); select the cell instead. Picker grids are FullRow
+    // locally, but a central style must never be able to crash them.
+    private void SelectRowItem(SerWinItem item)
+    {
+        if (DgResults.SelectionUnit == DataGridSelectionUnit.Cell)
+        {
+            if (DgResults.Columns.Count > 0)
+            {
+                var cell = new DataGridCellInfo(item, DgResults.Columns[0]);
+                DgResults.CurrentCell = cell;
+                DgResults.SelectedCells.Clear();
+                DgResults.SelectedCells.Add(cell);
+            }
+            return;
+        }
+        if (!DgResults.SelectedItems.Contains(item))
+            DgResults.SelectedItems.Add(item);
+    }
+
+    private void ClearRowSelection()
+    {
+        if (DgResults.SelectionUnit == DataGridSelectionUnit.Cell)
+            DgResults.SelectedCells.Clear();
+        else
+            ClearRowSelection();
     }
 
     private void DgResults_SelectionChanged(object sender, SelectionChangedEventArgs e)
@@ -717,7 +749,8 @@ public partial class SerWin : BaseWin
             return;
 
         _currentIndex = DgResults.Items.IndexOf(row.Item);
-        row.IsSelected = !row.IsSelected;
+        if (DgResults.SelectionUnit != DataGridSelectionUnit.Cell)
+            row.IsSelected = !row.IsSelected;
         DgResults.Focus();
         e.Handled = true;
     }
@@ -751,7 +784,7 @@ public partial class SerWin : BaseWin
 
             case Key.F5:
                 e.Handled = true;
-                DgResults.SelectedIndex = 0;
+                if (_view.Count > 0) SelectRowItem(_view[0]);
                 break;
         }
     }
@@ -785,10 +818,10 @@ public partial class SerWin : BaseWin
         _suppressSelectionTracking = true;
         try
         {
-            DgResults.SelectedItems.Clear();
+            ClearRowSelection();
             foreach (var it in _view)
                 if (_multiSelection.Contains(it))
-                    DgResults.SelectedItems.Add(it);
+                    SelectRowItem(it);
         }
         finally
         {
@@ -827,7 +860,8 @@ public partial class SerWin : BaseWin
 
         if (!_allowMultiple)
         {
-            DgResults.SelectedIndex = idx;
+            ClearRowSelection();
+            SelectRowItem(_view[idx]);
             return;
         }
         // Multi-pick: arrowing moves the current row only. Setting
@@ -836,10 +870,10 @@ public partial class SerWin : BaseWin
         _suppressSelectionTracking = true;
         try
         {
-            DgResults.SelectedItems.Clear();
+            ClearRowSelection();
             foreach (var it in _view)
                 if (_multiSelection.Contains(it))
-                    DgResults.SelectedItems.Add(it);
+                    SelectRowItem(it);
         }
         finally
         {
@@ -850,8 +884,17 @@ public partial class SerWin : BaseWin
     // ================================================================
     //  Accept / Cancel
     // ================================================================
-    private void BtnOk_Click(object sender, RoutedEventArgs e)     => Accept();
-    private void BtnCancel_Click(object sender, RoutedEventArgs e) => Cancel();
+    private void BtnOk_Click(object sender, RoutedEventArgs e)
+    {
+        try { Accept(); }
+        catch (Exception ex) { ReportWindowError(ex); }
+    }
+
+    private void BtnCancel_Click(object sender, RoutedEventArgs e)
+    {
+        try { Cancel(); }
+        catch (Exception ex) { ReportWindowError(ex); }
+    }
 
     private void Accept()
     {
@@ -897,6 +940,8 @@ public partial class SerWin : BaseWin
 
     private void EditSelectedSerial()
     {
+      try
+      {
         if (DgResults.SelectedItem is not SerWinItem item
             || item.Payload is not MatRepo.SerialRec serial)
             return;
@@ -961,6 +1006,11 @@ public partial class SerWin : BaseWin
         {
             ReportWindowError(ex);
         }
+      }
+      catch (Exception ex)
+      {
+        ReportWindowError(ex);
+      }
     }
     protected override void ApplyLocalizedText()
     {

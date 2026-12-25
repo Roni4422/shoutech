@@ -162,6 +162,16 @@ public abstract class RptBase : BaseWin
     /// List): no Analysis tab, the table is the whole window.</summary>
     protected virtual bool HideAnalysisTab => false;
 
+    /// <summary>Optional chart panel shown ABOVE the data table
+    /// (owner 2026-12-25, item movement chart: the window is a
+    /// graph first, table under it). Null = table only, the
+    /// default for every other report.</summary>
+    protected virtual FrameworkElement? BuildChartPanel() => null;
+
+    /// <summary>Called on the UI thread after fresh rows bind, so a
+    /// chart panel redraws from the same dataset the table shows.</summary>
+    protected virtual void OnDataLoaded(RptData data) { }
+
     /// <summary>Search windows (owner 2026-12-18 item
     /// search): open with every field and the table EMPTY and
     /// load only when the user asks — never pull the whole
@@ -301,10 +311,14 @@ public abstract class RptBase : BaseWin
         _root.Margin = new Thickness(8);
         _root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto }); // title and actions
         _root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto }); // filters
+        var chartPanel = BuildChartPanel();
+        if (chartPanel is not null)
+            _root.RowDefinitions.Add(new RowDefinition { Height = new GridLength(240) }); // chart
         _root.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star), MinHeight = 120 }); // grid
         _root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto }); // totals
         _root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto }); // status
         _root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto }); // actions (bottom, layout rule)
+        var rowShift = chartPanel is null ? 0 : 1;
 
         Grid.SetRow(_title, 0);
         _title.FontSize = ShouTech.App.Services.VisuId.ResolveFontSize(18);
@@ -431,7 +445,12 @@ public abstract class RptBase : BaseWin
         _tabs.Items.Add(_reportTab);
         _tabs.Items.Add(_analysisTab);
         _tabs.SetResourceReference(StyleProperty, "VisuTabControlStyle");
-        Grid.SetRow(_tabs, 2);
+        if (chartPanel is not null)
+        {
+            Grid.SetRow(chartPanel, 2);
+            _root.Children.Add(chartPanel);
+        }
+        Grid.SetRow(_tabs, 2 + rowShift);
         _root.Children.Add(_tabs);
 
         _totalsBar.Padding = new Thickness(6, 3, 6, 3);
@@ -443,13 +462,13 @@ public abstract class RptBase : BaseWin
         _totalsBar.Visibility = Visibility.Collapsed;
         _totals.FontWeight = FontWeights.Bold;
         _totalsBar.Child = _totals;
-        Grid.SetRow(_totalsBar, 3);
+        Grid.SetRow(_totalsBar, 3 + rowShift);
         _root.Children.Add(_totalsBar);
 
         _status.Margin = new Thickness(0, 3, 0, 0);
         _status.FontSize = ShouTech.App.Services.VisuId.ResolveFontSize(10);
         _status.Opacity = 0.75;
-        Grid.SetRow(_status, 4);
+        Grid.SetRow(_status, 4 + rowShift);
         _root.Children.Add(_status);
 
         // Action bar at the BOTTOM of the window (layout rule): the report
@@ -464,7 +483,7 @@ public abstract class RptBase : BaseWin
             Margin = new Thickness(0, 6, 0, 0)
         };
         actionBar.SetResourceReference(Border.BorderBrushProperty, "BorderBrush");
-        Grid.SetRow(actionBar, 5);
+        Grid.SetRow(actionBar, 5 + rowShift);
         _root.Children.Add(actionBar);
 
         Content = _root;
@@ -661,9 +680,7 @@ public abstract class RptBase : BaseWin
             foreach (var group in _def.Filters.GroupBy(f => f.TabTextKey ?? string.Empty))
             {
                 var bar = CreateFormGrid(3);
-                var index = 0;
-                foreach (var flt in group)
-                    AddFilterField(bar, index++, flt);
+                AddFilterFields(bar, group.ToList());
                 tabs.Items.Add(new TabItem
                 {
                     Header = group.Key.Length == 0 ? T("Reports.Filter.All") : T(group.Key),
@@ -675,12 +692,65 @@ public abstract class RptBase : BaseWin
         }
 
         _filterHost.Child = _filterBar;
-        var flatIndex = 0;
-        foreach (var flt in _def.Filters)
-            AddFilterField(_filterBar, flatIndex++, flt);
+        AddFilterFields(_filterBar, _def.Filters.ToList());
     }
 
-    private void AddFilterField(Grid bar, int index, RptFlt flt)
+    // Owner 2026-12-25: from-date and to-date always stacked
+    // under each other in the same pair column, never split
+    // across sections/rows; other fields fill the free slots.
+    private void AddFilterFields(Grid bar, List<RptFlt> filters)
+    {
+        var occupied = new HashSet<(int Row, int Pair)>();
+        (int Row, int Pair) NextFree()
+        {
+            for (var row = 0; ; row++)
+                for (var pair = 0; pair < 3; pair++)
+                    if (occupied.Add((row, pair)))
+                        return (row, pair);
+        }
+        var placed = new HashSet<RptFlt>();
+        foreach (var flt in filters)
+        {
+            if (placed.Contains(flt))
+                continue;
+            var (row, pair) = NextFree();
+            AddFilterField(bar, row, pair, flt);
+            placed.Add(flt);
+            if (flt.Kind == RptFltKind.DateFrom)
+            {
+                var to = filters.FirstOrDefault(f =>
+                    f.Kind == RptFltKind.DateTo && !placed.Contains(f));
+                if (to is not null && occupied.Add((row + 1, pair)))
+                {
+                    AddFilterField(bar, row + 1, pair, to);
+                    placed.Add(to);
+                }
+            }
+        }
+    }
+
+    // Owner 2026-12-25: field width suits its text, neither less
+    // nor more — a filter field never stretches across its star
+    // column (item-movement fields were huge). Width is measured
+    // from the longest choice/value text at the field font.
+    private static double FitWidth(RptFlt flt, Control input)
+    {
+        var longest = flt.Kind switch
+        {
+            RptFltKind.DateFrom or RptFltKind.DateTo => 10,
+            RptFltKind.Number => 12,
+            RptFltKind.Item => 34,
+            _ when input is ComboBox combo => combo.Items
+                .OfType<ComboBoxItem>()
+                .Select(i => i.Content?.ToString()?.Length ?? 0)
+                .DefaultIfEmpty(10).Max(),
+            _ => 22
+        };
+        var chrome = input is ComboBox ? 40 : 16;
+        return Math.Clamp(longest * 7.2 + chrome, 96, 300);
+    }
+
+    private void AddFilterField(Grid bar, int row, int pair, RptFlt flt)
     {
             Control input = flt.Kind switch
             {
@@ -700,7 +770,8 @@ public abstract class RptBase : BaseWin
                 RptFltKind.Check => new CheckBox
                 {
                     IsChecked = flt.DefaultValue is not bool startChecked || startChecked,
-                    VerticalAlignment = VerticalAlignment.Center
+                    VerticalAlignment = VerticalAlignment.Center,
+                    FontSize = ShouTech.App.Services.VisuId.ResolveFontSize(10)
                 },
                 RptFltKind.Unit => BuildCombo(LoadUnitChoices()),
                 RptFltKind.Item => new TextBox { MinWidth = ShouTech.App.Services.VisuId.FieldWidthMedium, ToolTip = T("Inventory.ItemFilterHint") },
@@ -756,7 +827,15 @@ public abstract class RptBase : BaseWin
 
             // Enter in any filter is wired once, centrally, by
             // AttachFilterEnter (owner search rule 2026-12-16).
-            AddFormField(bar, index / 3, index % 3, flt.LabelTextKey, filterCell);
+            if (input is not CheckBox)
+            {
+                input.Width = FitWidth(flt, input);
+                input.HorizontalAlignment =
+                    FlowDirection == FlowDirection.RightToLeft
+                        ? HorizontalAlignment.Right
+                        : HorizontalAlignment.Left;
+            }
+            AddFormField(bar, row, pair, flt.LabelTextKey, filterCell);
             _filterControls[flt.Key] = input;
             AttachFilterEnter(input, flt.Kind == RptFltKind.Item);
     }
@@ -1073,6 +1152,7 @@ public abstract class RptBase : BaseWin
             BindGrid();
             RenderTotals();
             BindAnalysis();
+            OnDataLoaded(_data);
         }
         catch (OperationCanceledException) when (seq != _refreshSeq)
         {

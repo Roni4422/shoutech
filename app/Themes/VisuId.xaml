@@ -1848,13 +1848,19 @@
             <Setter.Value>
                 <ControlTemplate TargetType="{x:Type ComboBox}">
                     <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="28"/>
+                        </Grid.ColumnDefinitions>
                         <ToggleButton x:Name="ToggleButton"
+                                      Grid.ColumnSpan="2"
                                       Style="{StaticResource Win11ComboBoxToggleButtonStyle}"
                                       Background="{TemplateBinding Background}"
                                       BorderBrush="{TemplateBinding BorderBrush}"
                                       BorderThickness="{TemplateBinding BorderThickness}"
                                       IsChecked="{Binding IsDropDownOpen, Mode=TwoWay, RelativeSource={RelativeSource TemplatedParent}}"/>
                         <ContentPresenter x:Name="ContentSite"
+                                          Grid.Column="0"
                                           Margin="{TemplateBinding Padding}"
                                           HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
                                           VerticalAlignment="Center"
@@ -1863,6 +1869,7 @@
                                           ContentTemplate="{TemplateBinding SelectionBoxItemTemplate}"
                                           IsHitTestVisible="False"/>
                         <TextBox x:Name="PART_EditableTextBox"
+                                 Grid.Column="0"
                                  Style="{StaticResource Win11EditableTextBoxStyle}"
                                  Margin="{TemplateBinding Padding}"
                                  HorizontalAlignment="Stretch"

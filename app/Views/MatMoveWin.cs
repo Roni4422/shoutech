@@ -4,6 +4,11 @@ using System.Globalization;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Media;
+using System.Windows.Shapes;
+using ShouTech.App.Configuration;
 using ShouTech.App.Reporting;
 using ShouTech.App.Services;
 using ShouTech.Domain;
@@ -548,41 +553,322 @@ public sealed class MatListWin : RptBase
 }
 
 // ---- merged from cod/app/src/Views/Reports/MatMoveChartWin.cs ----
-/// <summary>Per-item monthly movement schedule (qty in/out) for a chosen year.</summary>
+/// <summary>
+/// Item movement CHART (owner 2026-12-25): a graph, not a table.
+/// Item search (multi-part, self-searching field), from/to dates
+/// stacked, warehouse and unit, and many small check boxes for the
+/// item's data series — sale, purchase, sale+purchase together,
+/// returns, stock in/out, transfers, adjustments, offers, sales
+/// and purchase orders, stock balance, average price and value.
+/// Checked series draw as grouped bars or lines above the monthly
+/// data table; options persist per user; print/export ride the
+/// central report family. Researched against Al-Ameen item
+/// movement conditions and Odoo's graph+table forecast pattern.
+/// </summary>
 public sealed class MatMoveChartWin : RptBase
 {
-    protected override RptDef BuildDefinition() => new()
+    private readonly Canvas _chart = new() { ClipToBounds = true };
+    private IReadOnlyList<IReadOnlyDictionary<string, object?>> _rows =
+        Array.Empty<IReadOnlyDictionary<string, object?>>();
+    private IReadOnlyList<(string Key, string LabelKey, Brush Brush)> _series =
+        Array.Empty<(string, string, Brush)>();
+    private bool _line;
+    private IReadOnlyList<KeyValuePair<string, string>>? _unitChoices;
+
+    // Series catalogue: key = row column + filter key suffix.
+    private static readonly (string Key, string LabelKey, string Hex, bool Default)[] Catalogue =
     {
-        ReportKey = "Inv.ItemMovementChart",
-        TitleTextKey = "Reports.ItemMovementChart",
-        Columns = new RptCol[]
-        {
-            new() { Key = "ItemCode", HeaderTextKey = "Reports.Col.ItemCode", Type = RptColType.Text, Width = 110 },
-            new() { Key = "ItemName", HeaderTextKey = "Reports.Col.ItemName", Type = RptColType.Text, Width = 220 },
-            new() { Key = "Month", HeaderTextKey = "Reports.Col.Month", Type = RptColType.Text, Width = 90 },
-            new() { Key = "QtyIn", HeaderTextKey = "Reports.Col.QtyIn", Type = RptColType.FractionalNumber, Width = 90, Format = "N3" },
-            new() { Key = "QtyOut", HeaderTextKey = "Reports.Col.QtyOut", Type = RptColType.FractionalNumber, Width = 90, Format = "N3" },
-            new() { Key = "NetQty", HeaderTextKey = "Reports.Col.NetQty", Type = RptColType.FractionalNumber, Width = 100, Format = "N3" },
-            new() { Key = "MoveCount", HeaderTextKey = "Reports.Col.MoveCount", Type = RptColType.WholeNumber, Width = 100 }
-        },
-        Filters = new RptFlt[]
-        {
-            new() { Key = "Year", LabelTextKey = "Reports.Filter.Year", Kind = RptFltKind.Text, DefaultValue = DateTime.Today.Year.ToString(CultureInfo.InvariantCulture) }
-        }
+        ("Sales", "Inventory.MoveType.Sale", "#2E7D32", true),
+        ("Purchases", "Inventory.MoveType.Purchase", "#1565C0", true),
+        ("SalesReturns", "Inventory.MoveType.SalesReturn", "#66BB6A", false),
+        ("PurchaseReturns", "Inventory.MoveType.PurchaseReturn", "#42A5F5", false),
+        ("StockIn", "Inventory.MoveType.StockIn", "#00838F", false),
+        ("StockOut", "Inventory.MoveType.StockOut", "#AD1457", false),
+        ("Transfers", "Inventory.MoveType.Transfer", "#6A1B9A", false),
+        ("Adjustments", "Inventory.MoveType.Adjustment", "#EF6C00", false),
+        ("Offers", "Reports.Chart.Offers", "#F9A825", false),
+        ("SalesOrders", "Reports.Chart.SalesOrders", "#558B2F", false),
+        ("PurchaseOrders", "Reports.Chart.PurchaseOrders", "#283593", false),
+        ("Balance", "Reports.Col.Balance", "#37474F", true),
+        ("AvgPrice", "Reports.Col.AvgPrice", "#8E24AA", false),
+        ("Value", "Reports.Col.Value", "#C62828", false),
     };
+
+    private static HashSet<string> SavedSeries()
+    {
+        var saved = UsrPref.Load().MatMoveChartOptions;
+        if (string.IsNullOrWhiteSpace(saved))
+            return Catalogue.Where(c => c.Default).Select(c => c.Key)
+                .ToHashSet(StringComparer.Ordinal);
+        return saved.Split(',', StringSplitOptions.RemoveEmptyEntries)
+            .Select(part => part.Trim())
+            .ToHashSet(StringComparer.Ordinal);
+    }
+
+    protected override FrameworkElement? BuildChartPanel()
+    {
+        var host = new Border
+        {
+            Margin = new Thickness(0, 6, 0, 0),
+            CornerRadius = new CornerRadius(6),
+            BorderThickness = new Thickness(1),
+            Child = _chart
+        };
+        host.SetResourceReference(Border.BackgroundProperty, "SurfaceBrush");
+        host.SetResourceReference(Border.BorderBrushProperty, "BorderBrush");
+        _chart.SizeChanged += (_, _) => DrawChart();
+        return host;
+    }
+
+    protected override void OnDataLoaded(RptData data)
+    {
+        _rows = data.Rows;
+        DrawChart();
+    }
+
+    protected override async Task PrepareFiltersAsync(CancellationToken ct)
+    {
+        await Task.Run(() =>
+        {
+            _unitChoices = new[]
+                { new KeyValuePair<string, string>("", T("Reports.Filter.All")) }
+                .Concat(MatRepo.LoadUnitNameSuggestions()
+                    .Select(unit => new KeyValuePair<string, string>(unit, unit)))
+                .ToList();
+        }, ct);
+    }
+
+    protected override IReadOnlyList<KeyValuePair<string, string>> LoadUnitChoices()
+        => _unitChoices ?? base.LoadUnitChoices();
+
+    protected override RptDef BuildDefinition()
+    {
+        var saved = SavedSeries();
+        var filters = new List<RptFlt>
+        {
+            // Row 1: item search, warehouse, chart type.
+            new() { Key = "Item", LabelTextKey = "Inventory.ItemFilter", Kind = RptFltKind.Item },
+            new() { Key = "Warehouse", LabelTextKey = "Reports.Filter.Warehouse", Kind = RptFltKind.Warehouse },
+            new()
+            {
+                Key = "ChartType", LabelTextKey = "Reports.Chart.Type",
+                Kind = RptFltKind.Choice,
+                DefaultValue = UsrPref.Load().MatMoveChartOptions
+                    .Contains("LINE", StringComparison.Ordinal) ? "LINE" : "BAR",
+                Choices = new[]
+                {
+                    new KeyValuePair<string, string>("BAR", "Analysis.BarChart"),
+                    new KeyValuePair<string, string>("LINE", "Analysis.LineChart")
+                }
+            },
+            // From/to stacked under each other (owner rule), unit beside.
+            new() { Key = "From", LabelTextKey = "Reports.Filter.DateFrom", Kind = RptFltKind.DateFrom, DefaultValue = new DateTime(DateTime.Today.Year, 1, 1) },
+            new() { Key = "Unit", LabelTextKey = "Reports.Col.Unit", Kind = RptFltKind.Unit },
+            new() { Key = "Year", LabelTextKey = "Reports.Filter.Year", Kind = RptFltKind.Text, DefaultValue = DateTime.Today.Year.ToString(CultureInfo.InvariantCulture) },
+            new() { Key = "To", LabelTextKey = "Reports.Filter.DateTo", Kind = RptFltKind.DateTo, DefaultValue = DateTime.Today },
+        };
+        // Many small check boxes: one per data series.
+        foreach (var (key, labelKey, _, _) in Catalogue)
+            filters.Add(new RptFlt
+            {
+                Key = "S" + key, LabelTextKey = labelKey,
+                Kind = RptFltKind.Check, DefaultValue = saved.Contains(key)
+            });
+        return new RptDef
+        {
+            ReportKey = "Inv.ItemMovementChart",
+            TitleTextKey = "Reports.ItemMovementChart",
+            Columns = new RptCol[]
+            {
+                new() { Key = "Month", HeaderTextKey = "Reports.Col.Month", Type = RptColType.Text, Width = 90 },
+                new() { Key = "ItemCode", HeaderTextKey = "Reports.Col.ItemCode", Type = RptColType.Text, Width = 110 },
+                new() { Key = "ItemName", HeaderTextKey = "Reports.Col.ItemName", Type = RptColType.Text, Width = 200 },
+                new() { Key = "Sales", HeaderTextKey = "Inventory.MoveType.Sale", Type = RptColType.FractionalNumber, Width = 90, Format = "N3" },
+                new() { Key = "Purchases", HeaderTextKey = "Inventory.MoveType.Purchase", Type = RptColType.FractionalNumber, Width = 90, Format = "N3" },
+                new() { Key = "SalesReturns", HeaderTextKey = "Inventory.MoveType.SalesReturn", Type = RptColType.FractionalNumber, Width = 100, Format = "N3" },
+                new() { Key = "PurchaseReturns", HeaderTextKey = "Inventory.MoveType.PurchaseReturn", Type = RptColType.FractionalNumber, Width = 110, Format = "N3" },
+                new() { Key = "StockIn", HeaderTextKey = "Inventory.MoveType.StockIn", Type = RptColType.FractionalNumber, Width = 90, Format = "N3" },
+                new() { Key = "StockOut", HeaderTextKey = "Inventory.MoveType.StockOut", Type = RptColType.FractionalNumber, Width = 90, Format = "N3" },
+                new() { Key = "Transfers", HeaderTextKey = "Inventory.MoveType.Transfer", Type = RptColType.FractionalNumber, Width = 90, Format = "N3" },
+                new() { Key = "Adjustments", HeaderTextKey = "Inventory.MoveType.Adjustment", Type = RptColType.FractionalNumber, Width = 100, Format = "N3" },
+                new() { Key = "Offers", HeaderTextKey = "Reports.Chart.Offers", Type = RptColType.FractionalNumber, Width = 90, Format = "N3" },
+                new() { Key = "SalesOrders", HeaderTextKey = "Reports.Chart.SalesOrders", Type = RptColType.FractionalNumber, Width = 100, Format = "N3" },
+                new() { Key = "PurchaseOrders", HeaderTextKey = "Reports.Chart.PurchaseOrders", Type = RptColType.FractionalNumber, Width = 110, Format = "N3" },
+                new() { Key = "Balance", HeaderTextKey = "Reports.Col.Balance", Type = RptColType.FractionalNumber, Width = 100, Format = "N3" },
+                new() { Key = "AvgPrice", HeaderTextKey = "Reports.Col.AvgPrice", Type = RptColType.Money, Width = 100, Format = "N4" },
+                new() { Key = "Value", HeaderTextKey = "Reports.Col.Value", Type = RptColType.Money, Width = 110, Format = "N2" },
+                new() { Key = "MoveCount", HeaderTextKey = "Reports.Col.MoveCount", Type = RptColType.WholeNumber, Width = 100 }
+            },
+            Filters = filters
+        };
+    }
 
     protected override async Task<RptData> LoadDataAsync(RptFltValues filters, CancellationToken ct)
     {
-        var year = RptWinUtil.ParseInt(filters.GetString("Year"), DateTime.Today.Year);
-        var raw = await RptQuery.ItemMovementChartAsync(year, ct);
+        var from = filters.GetDateOr("From", new DateTime(DateTime.Today.Year, 1, 1));
+        var to = filters.GetDateOr("To", DateTime.Today);
+        // A typed year with untouched dates means that whole year.
+        var year = RptWinUtil.ParseInt(filters.GetString("Year"), 0);
+        if (year is >= 2000 and <= 2100 && from.Year == DateTime.Today.Year
+            && to == DateTime.Today && year != DateTime.Today.Year)
+        {
+            from = new DateTime(year, 1, 1);
+            to = new DateTime(year, 12, 31);
+        }
+        if (to < from) (from, to) = (to, from);
+        _line = string.Equals(filters.GetString("ChartType"), "LINE",
+            StringComparison.Ordinal);
+        var checkedSeries = Catalogue
+            .Where(c => filters.GetString("S" + c.Key) != "0")
+            .ToList();
+        _series = checkedSeries
+            .Select(c => (c.Key, c.LabelKey,
+                (Brush)new SolidColorBrush(
+                    (Color)ColorConverter.ConvertFromString(c.Hex))))
+            .ToList();
+        // Persist the options for the next opening.
+        var prefs = UsrPref.Load();
+        prefs.MatMoveChartOptions = string.Join(",",
+            checkedSeries.Select(c => c.Key)
+                .Concat(_line ? new[] { "LINE" } : Array.Empty<string>()));
+        prefs.Save();
+
+        var raw = await RptQuery.ItemMovementChartAsync(
+            filters.GetString("Item"), filters.GetString("Warehouse"),
+            from, to, ct);
+        // Unit conversion by the item's equivalent (المعادل):
+        // quantities divide, average price multiplies, value stands.
+        var unit = filters.GetString("Unit");
+        var equivalent = 1m;
+        if (!string.IsNullOrWhiteSpace(unit)
+            && !string.IsNullOrWhiteSpace(filters.GetString("Item")))
+        {
+            var found = MatRepo.SearchLookup(filters.GetString("Item")!.Trim(), 1)
+                .FirstOrDefault();
+            var item = found is null ? null
+                : MatRepo.LoadById(found.Id, includeChildren: false);
+            var match = item is null ? null : MatRepo.UnitsOf(item)
+                .FirstOrDefault(u => string.Equals(
+                    u.UnitName, unit.Trim(), StringComparison.OrdinalIgnoreCase));
+            if (match is { Factor: > 0 })
+                equivalent = match.Factor.Value;
+        }
         var def = BuildDefinition();
         var rows = RptWinUtil.Map(raw, def.Columns);
+        if (equivalent != 1m)
+            foreach (var row in rows)
+            {
+                if (row is not Dictionary<string, object?> mutable) continue;
+                foreach (var key in Catalogue.Select(c => c.Key)
+                             .Where(k => k is not ("AvgPrice" or "Value")))
+                    mutable[key] = RptWinUtil.Dec(mutable.GetValueOrDefault(key)) / equivalent;
+                mutable["AvgPrice"] =
+                    RptWinUtil.Dec(mutable.GetValueOrDefault("AvgPrice")) * equivalent;
+            }
         return new RptData
         {
             Columns = def.Columns,
             Rows = rows,
-            Totals = RptWinUtil.SumTotals(rows, def.Columns, T("Reports.Totals"), "ItemName")
+            Totals = RptWinUtil.SumTotals(rows, def.Columns, T("Reports.Totals"),
+                "ItemName", "Balance", "AvgPrice")
         };
+    }
+
+    private void DrawChart()
+    {
+        _chart.Children.Clear();
+        var width = _chart.ActualWidth;
+        var height = _chart.ActualHeight;
+        if (width < 80 || height < 60 || _rows.Count == 0 || _series.Count == 0)
+            return;
+        const double padLeft = 56, padRight = 12, padTop = 26, padBottom = 22;
+        var plotW = width - padLeft - padRight;
+        var plotH = height - padTop - padBottom;
+        decimal Value(IReadOnlyDictionary<string, object?> row, string key)
+            => RptWinUtil.Dec(row.GetValueOrDefault(key));
+        var max = _rows.SelectMany(r => _series.Select(s => Value(r, s.Key)))
+            .DefaultIfEmpty(0m).Max();
+        var min = Math.Min(0m, _rows
+            .SelectMany(r => _series.Select(s => Value(r, s.Key)))
+            .DefaultIfEmpty(0m).Min());
+        if (max == min) max = min + 1;
+        double Y(decimal v) => padTop + plotH
+            - (double)((v - min) / (max - min)) * plotH;
+        var axisBrush = VisuId.ResolveBrushResource("BorderBrush", "#B0BEC5");
+        var textBrush = VisuId.ResolveBrushResource("TextBrush", "#263238");
+        // Zero line + max/min labels (Western digits always).
+        var zero = new Line
+        {
+            X1 = padLeft, X2 = padLeft + plotW, Y1 = Y(0), Y2 = Y(0),
+            Stroke = axisBrush, StrokeThickness = 1
+        };
+        _chart.Children.Add(zero);
+        void Label(string text, double x, double y, Brush brush, double size = 10)
+        {
+            var block = new TextBlock
+            {
+                Text = text, Foreground = brush,
+                FontSize = VisuId.ResolveFontSize(size)
+            };
+            Canvas.SetLeft(block, x);
+            Canvas.SetTop(block, y);
+            _chart.Children.Add(block);
+        }
+        Label(max.ToString("N0", CultureInfo.InvariantCulture), 4, padTop - 6, textBrush);
+        Label(min.ToString("N0", CultureInfo.InvariantCulture), 4, padTop + plotH - 8, textBrush);
+        // Legend across the top.
+        var legendX = padLeft;
+        foreach (var (_, labelKey, brush) in _series)
+        {
+            var swatch = new Rectangle { Width = 10, Height = 10, Fill = brush };
+            Canvas.SetLeft(swatch, legendX);
+            Canvas.SetTop(swatch, 6);
+            _chart.Children.Add(swatch);
+            var label = T(labelKey);
+            Label(label, legendX + 13, 4, textBrush);
+            legendX += 20 + label.Length * 7;
+            if (legendX > width - 80) break;
+        }
+        var slotW = plotW / Math.Max(1, _rows.Count);
+        for (var i = 0; i < _rows.Count; i++)
+        {
+            var month = Convert.ToString(_rows[i].GetValueOrDefault("Month"),
+                CultureInfo.InvariantCulture) ?? string.Empty;
+            Label(month.Length >= 7 ? month[5..] : month,
+                padLeft + slotW * i + 2, padTop + plotH + 4, textBrush, 9);
+        }
+        if (_line)
+        {
+            foreach (var (key, _, brush) in _series)
+            {
+                var line = new Polyline
+                {
+                    Stroke = brush, StrokeThickness = 2,
+                    Points = new PointCollection(_rows.Select((row, i) =>
+                        new Point(padLeft + slotW * (i + 0.5), Y(Value(row, key)))))
+                };
+                _chart.Children.Add(line);
+            }
+        }
+        else
+        {
+            var barW = Math.Max(2, slotW * 0.8 / _series.Count);
+            for (var i = 0; i < _rows.Count; i++)
+                for (var j = 0; j < _series.Count; j++)
+                {
+                    var v = Value(_rows[i], _series[j].Key);
+                    var top = Y(Math.Max(v, 0m));
+                    var bottom = Y(Math.Min(v, 0m));
+                    var bar = new Rectangle
+                    {
+                        Width = barW, Height = Math.Max(1, bottom - top),
+                        Fill = _series[j].Brush
+                    };
+                    Canvas.SetLeft(bar, padLeft + slotW * i + slotW * 0.1 + barW * j);
+                    Canvas.SetTop(bar, top);
+                    _chart.Children.Add(bar);
+                }
+        }
     }
 }
 

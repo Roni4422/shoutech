@@ -2558,7 +2558,7 @@ namespace ShouTech.App.Views
                         Grid.SetColumn(label, 0);
                         line.Children.Add(label);
                         input.SetResourceReference(StyleProperty, "VisuTextBoxStyle");
-                        // Dynamic field minimum: Arabic 28 /
+                        // Dynamic field minimum: Arabic 24 /
                         // non-Arabic 25 via the central token.
                         input.SetResourceReference(MinHeightProperty, "FieldHeight");
                         Grid.SetColumn(input, 1);

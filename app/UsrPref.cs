@@ -424,6 +424,10 @@ public sealed class UsrPref
 
  public string LastTab { get; set; } = "File";
 
+ /// <summary>Item movement chart saved options (owner
+ /// 2026-12-25): chart type + checked series, comma separated.</summary>
+ public string MatMoveChartOptions { get; set; } = string.Empty;
+
  // ================================================================
  // Recent Items
  // ================================================================

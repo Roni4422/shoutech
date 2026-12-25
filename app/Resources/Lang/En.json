@@ -1443,6 +1443,12 @@
     "PermissionDenied": "You do not have permission to manage user permissions."
   },
   "Reports": {
+    "Chart": {
+      "Type": "Chart type",
+      "Offers": "Offers",
+      "SalesOrders": "Sales orders",
+      "PurchaseOrders": "Purchase orders"
+    },
     "MfgOperations": "Manufacturing Operations",
     "ServiceUnavailable": "The report service is not initialized; check the database connection.",
     "TrialBalance": "Trial Balance",
@@ -1452,7 +1458,6 @@
     "ShowMore": "Show More",
     "ClearFilters": "Clear Filters",
     "TruncatedNote": "First {0} rows — Show More loads more",
-    "Ranking": "Ranking",
     "HeaderFilter": {
       "Title": "Filter",
       "Blank": "(Blank)",
@@ -1465,6 +1470,18 @@
       "OnlyClass": "Show Only This Class"
     },
     "ItemMoves": "Item Movements",
+    "AccountBalance": "Account Balance",
+    "BalanceSheet": "Balance Sheet",
+    "IncomeStatement": "Income Statement",
+    "OpeningBalance": "Opening Balance",
+    "CustomerOverview": "Customer Overview",
+    "ItemOverview": "Item Overview",
+    "Ranking": {
+      "MostSoldQty": "Most Sold (Qty)",
+      "MostSoldValue": "Most Sold (Value)",
+      "LeastSold": "Least Sold",
+      "Stagnant": "Stagnant"
+    },
     "MatMove": {
       "Tab": {
         "Operation": "Operation",
@@ -1519,6 +1536,17 @@
     "AbcClass": "ABC Class",
     "Brand": "Brand",
     "Col": {
+      "AbcClass": "ABC Class",
+      "Available": "Available",
+      "BaseCredit": "Base Credit",
+      "Brand": "Brand",
+      "DaysCover": "Days Cover",
+      "Equivalent": "Equivalent",
+      "SalePrice": "Sale Price",
+      "SaleValue": "Sale Value",
+      "SoldValue": "Sold Value",
+      "StockValue": "Stock Value",
+      "UnitsCount": "Units",
       "Step": "Step",
       "WorkCenter": "Work Center",
       "Operation": "Operation",
@@ -1774,6 +1802,14 @@
     "PriceTo": "Price To",
     "PageSize": "Rows",
     "Filter": {
+      "PageSize": "Page Size",
+      "PriceBasis": "Price Basis",
+      "PriceFrom": "Price From",
+      "PriceTo": "Price To",
+      "QtyFrom": "Qty From",
+      "QtyTo": "Qty To",
+      "Ranking": "Ranking",
+      "Top": "Top",
       "All": "All",
       "DateFrom": "From",
       "Granularity": "Period",
@@ -2547,6 +2583,7 @@
     "Txt": "Export to Text"
   },
   "Invoice": {
+    "Reverse": "Reverse",
     "ExportInvoice": "Export invoice",
     "Incoterm": "Incoterm",
     "PortOfLoading": "Port of loading",
@@ -2723,6 +2760,7 @@
     "CtxFitColumns": "Fit columns"
   },
   "Vouchers": {
+    "Amount": "Amount",
     "PermissionDenied": "You do not have permission for this action.",
     "PartyCode": "Party Code",
     "PartyKind": "Party Kind",
@@ -3776,6 +3814,7 @@
     "DisposeConfirm": "Dispose this asset? Depreciation to today and the disposal journal will post."
   },
   "MasterCards": {
+    "NameAr": "Name (Arabic)",
     "Active": "Active",
     "AddRate": "Add Rate",
     "All": "All",
@@ -5888,6 +5927,7 @@
     "MatchPolicy": "Three-way match policy"
   },
   "PurchaseMatch": {
+    "Released": "Released",
     "Title": "Purchase Three-Way Match Controls",
     "ServiceUnavailable": "Purchase match controls are unavailable for the active company.",
     "PermissionDenied": "You do not have permission to view purchase match controls.",
