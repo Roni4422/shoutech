@@ -44,8 +44,12 @@ public static class MatGroupRepo
             ColumnExists(connection, "item_groups", name) ? name : fallback;
         var kindFilter = ColumnExists(connection, "item_groups", "kind")
             ? "AND kind = 'itemsGroup'" : string.Empty;
+        // CAST form (as LoadItemChoices): correct whether the
+        // flag column is INTEGER (SQLite / item_groups on PG)
+        // or BOOLEAN, so no provider literal can mismatch.
         var deletedFilter = ColumnExists(connection, "item_groups", "is_deleted")
-            ? "AND COALESCE(is_deleted, 0) = 0" : string.Empty;
+            ? "AND (is_deleted IS NULL OR CAST(is_deleted AS TEXT) IN ('0', 'false'))"
+            : string.Empty;
         using var command = connection.CreateCommand();
         command.CommandText = $"""
             SELECT group_id, group_code, group_name,

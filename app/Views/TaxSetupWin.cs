@@ -1,8 +1,10 @@
 using System;
 using System.Collections;
+using System.Collections.Concurrent;
 using System.Globalization;
 using System.Diagnostics;
 using System.Linq;
+using System.Text;
 using System.Windows;
 using WpfApp = System.Windows.Application;
 using System.Windows.Controls;
@@ -32,6 +34,34 @@ public sealed class TaxSetupWin : BaseWin
     private readonly TextBlock _lawMeta = new();
     private readonly WrapPanel _lawSources = new();
     private sealed record Opt(string Value, string Label);
+
+    // CA1861: constant value lists allocated once, not per call.
+    private static readonly string[] TaxTypeValues =
+        { "VAT", "GST", "EXCISE", "WITHHOLDING", "OTHER" };
+    private static readonly string[] TaxTreatmentValues =
+        { "Standard", "Reduced", "ZeroRated", "Exempt", "Schedule", "Special" };
+
+    // CA1863: cache CompositeFormat instances for repeatedly used format strings.
+    private static readonly ConcurrentDictionary<string, CompositeFormat> CompositeFormats =
+        new(StringComparer.Ordinal);
+
+    /// <summary>
+    /// Formats a localized pattern using a cached CompositeFormat
+    /// to avoid re-parsing the format string on every call (CA1863),
+    /// with the current UI culture applied explicitly (CA1305).
+    /// </summary>
+    private static string FormatLocalized(string pattern, params object?[] args)
+    {
+        if (string.IsNullOrEmpty(pattern))
+            return string.Empty;
+
+        var compositeFormat = CompositeFormats.GetOrAdd(
+            pattern,
+            static value => CompositeFormat.Parse(value));
+
+        return string.Format(CultureInfo.CurrentCulture, compositeFormat, args);
+    }
+
     private readonly TextBox _registrationNumber = new();
     private readonly TextBox _code = new();
     private readonly TextBox _name = new();
@@ -393,11 +423,11 @@ public sealed class TaxSetupWin : BaseWin
             new Opt("Cumulative", T("TaxSetup.WithholdingMode.Cumulative"))
         };
         if (_withholdingMode.SelectedValue is null) _withholdingMode.SelectedValue = "PerDocument";
-        _type.ItemsSource = new[] { "VAT", "GST", "EXCISE", "WITHHOLDING", "OTHER" }
+        _type.ItemsSource = TaxTypeValues
             .Select(v => new Opt(v, T("TaxSetup.TypeValue." + v))).ToList();
         _type.DisplayMemberPath = nameof(Opt.Label);
         _type.SelectedValuePath = nameof(Opt.Value);
-        _treatment.ItemsSource = new[] { "Standard", "Reduced", "ZeroRated", "Exempt", "Schedule", "Special" }
+        _treatment.ItemsSource = TaxTreatmentValues
             .Select(v => new Opt(v, T("TaxSetup.TreatmentValue." + v))).ToList();
         _treatment.DisplayMemberPath = nameof(Opt.Label);
         _treatment.SelectedValuePath = nameof(Opt.Value);
@@ -448,7 +478,7 @@ public sealed class TaxSetupWin : BaseWin
         var summary = T(summaryKey);
         _law.Text = $"{T("TaxSetup.LawProfile")}: {summary}";
         var vatLine = law.VatInForce
-            ? string.Format(CultureInfo.CurrentCulture, T("TaxSetup.LawVatInForce"),
+            ? FormatLocalized(T("TaxSetup.LawVatInForce"),
                 law.VatStandardRate?.ToString(CultureInfo.InvariantCulture),
                 law.CurrencyCode,
                 law.VatMandatoryThreshold?.ToString("N0", CultureInfo.CurrentCulture),
@@ -468,7 +498,7 @@ public sealed class TaxSetupWin : BaseWin
             var notice = await TaxSvc.CheckTaxLawUpdatesAsync(law.CountryCode, force: true);
             _status.Text = notice is null
                 ? T("TaxSetup.SourcesUnchanged")
-                : string.Format(CultureInfo.CurrentCulture, T("TaxSetup.SourcesChanged"),
+                : FormatLocalized(T("TaxSetup.SourcesChanged"),
                     new Uri(notice.SourceUrl).Host, notice.DetectedOn);
             check.IsEnabled = true;
         };

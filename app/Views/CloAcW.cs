@@ -242,7 +242,7 @@ public sealed class AccCompareWin : RptBase
         foreach (var r in raw)
         {
             if (!RptWinUtil.Matches(r, filters.GetString("Account"), "AccountCode", "AccountName", "ParentCode")) continue;
-            if (type.Length > 0 && Convert.ToString(r.GetValueOrDefault("AccountType")) != type) continue;
+            if (type.Length > 0 && Convert.ToString(r.GetValueOrDefault("AccountType"), CultureInfo.InvariantCulture) != type) continue;
             var b1 = RptWinUtil.Dec(r.GetValueOrDefault("Balance1"));
             var b2 = RptWinUtil.Dec(r.GetValueOrDefault("Balance2"));
             // Difference is period 1 minus period 2 (current minus
@@ -1033,7 +1033,7 @@ public sealed class AccStmtWin : RptBase
         return rows;
     }
 
-    private Dictionary<string, object?> OpeningRow(
+    private static Dictionary<string, object?> OpeningRow(
         Dictionary<string, object?> sample, DateTime from, decimal opening)
         => new(StringComparer.OrdinalIgnoreCase)
         {
@@ -1048,7 +1048,7 @@ public sealed class AccStmtWin : RptBase
             ["Balance"] = opening,
         };
 
-    private List<IReadOnlyDictionary<string, object?>> GroupRows(
+    private static List<IReadOnlyDictionary<string, object?>> GroupRows(
         List<Dictionary<string, object?>> mapped,
         Func<IReadOnlyDictionary<string, object?>, string> keyOf,
         GlFlt flt, DateTime from)
@@ -2548,7 +2548,7 @@ public sealed class JrnListWin : RptBase
             ? d.ToString(format, CultureInfo.InvariantCulture)
             : Text(r, "EntryDate")[..Math.Min(format.Length, Text(r, "EntryDate").Length)];
 
-    private List<IReadOnlyDictionary<string, object?>> GroupRows(
+    private static List<IReadOnlyDictionary<string, object?>> GroupRows(
         List<Dictionary<string, object?>> mapped,
         Func<IReadOnlyDictionary<string, object?>, string> keyOf)
     {

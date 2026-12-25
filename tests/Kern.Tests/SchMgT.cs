@@ -137,6 +137,160 @@ public sealed class SchemaMigratorTests
         }
     }
 
+    [Fact]
+    public async Task LegacyPriceArchive_UpgradePreservesDeletedPrices()
+    {
+        // Man 2026-12-24 deleted the Usage/Customer-price unit
+        // fields (199) and the Retail/Work/Export/Online/Minimum/
+        // Approved (200) and Distributor/Supplier (203) price
+        // types from the database. Applied migrations are
+        // immutable, so 198z_item_legacy_price_archive sorts
+        // before 199 and archives every non-empty deleted value
+        // into legacy_price_archive first. This simulates a
+        // not-yet-upgraded company database: full chain, then
+        // the pre-199 columns/values are restored and the four
+        // ledger rows removed, then the real migrator upgrades.
+        var databaseDirectory = Path.Combine(
+            Path.GetTempPath(),
+            $"shoutech-legacy-price-archive-{Guid.NewGuid():N}");
+        Directory.CreateDirectory(databaseDirectory);
+        var databasePath = Path.Combine(databaseDirectory, "company.db");
+        var connectionString = new SqliteConnectionStringBuilder
+        {
+            DataSource = databasePath,
+            Mode = SqliteOpenMode.ReadWriteCreate,
+            ForeignKeys = true,
+            Pooling = false
+        }.ToString();
+
+        try
+        {
+            var fresh = await SchemaMigrator.ApplyAllAsync("sqlite", connectionString);
+            Assert.True(fresh.Success, fresh.Message);
+
+            await using (var connection = new SqliteConnection(connectionString))
+            {
+                await connection.OpenAsync();
+                await using var command = connection.CreateCommand();
+                command.CommandText = """
+                    DROP TABLE legacy_price_archive;
+                    ALTER TABLE items ADD COLUMN unit1_usage TEXT NOT NULL DEFAULT '';
+                    ALTER TABLE items ADD COLUMN unit2_usage TEXT NOT NULL DEFAULT '';
+                    ALTER TABLE items ADD COLUMN unit3_usage TEXT NOT NULL DEFAULT '';
+                    ALTER TABLE items ADD COLUMN unit4_usage TEXT NOT NULL DEFAULT '';
+                    ALTER TABLE items ADD COLUMN unit5_usage TEXT NOT NULL DEFAULT '';
+                    ALTER TABLE items ADD COLUMN price_retail NUMERIC NOT NULL DEFAULT 0;
+                    ALTER TABLE items ADD COLUMN price_work NUMERIC NOT NULL DEFAULT 0;
+                    ALTER TABLE items ADD COLUMN price_export NUMERIC NOT NULL DEFAULT 0;
+                    ALTER TABLE items ADD COLUMN price_online NUMERIC NOT NULL DEFAULT 0;
+                    ALTER TABLE items ADD COLUMN price_min NUMERIC NOT NULL DEFAULT 0;
+                    ALTER TABLE items ADD COLUMN price_approved NUMERIC NOT NULL DEFAULT 0;
+                    ALTER TABLE items ADD COLUMN price_distributor NUMERIC NOT NULL DEFAULT 0;
+                    ALTER TABLE items ADD COLUMN price_supplier NUMERIC NOT NULL DEFAULT 0;
+                    INSERT INTO items (item_id, company_id, code, name, unit1, unit2,
+                        price_list, price_wholesale, price_special, price_cost,
+                        price_retail, price_work, price_export, price_online,
+                        price_min, price_approved, price_distributor, price_supplier,
+                        unit1_usage, unit2_usage, units_json)
+                    VALUES (42, 'CO1', 'MAT-42', 'Widget', 'PCS', 'BOX',
+                        100, 80, 90, 50, 11, 12, 13, 14, 15, 16, 17, 18,
+                        'Sale', 'Purchase',
+                        '[{"UnitName":"PCS","Factor":1,"PriceSale":100,"Usage":"Sale","PriceCustomer":21,"PriceRetail":22,"PriceWork":23,"PriceExport":24,"PriceOnline":25,"PriceMin":26,"PriceApproved":27,"PriceDistributor":28,"PriceSupplier":29},{"UnitName":"BOX","Factor":12,"PriceSale":1100,"Usage":"Both","PriceCustomer":0,"PriceRetail":220}]');
+                    INSERT INTO parties (id, company_id, kind, code, name_en, price_tier)
+                    VALUES ('p1', 'CO1', 'C', 'CUST1', 'Customer', 'Retail'),
+                           ('p2', 'CO1', 'S', 'SUP1', 'Supplier', 'Distributor'),
+                           ('p3', 'CO1', 'C', 'CUST2', 'Customer 2', 'Wholesale');
+                    INSERT INTO item_price_list (price_id, company_id, item_id,
+                        price_level, price, currency, unit_name, valid_from)
+                    VALUES (1, 'CO1', 42, 'RETAIL', 31, 'KWD', 'PCS', '2026-01-01'),
+                           (2, 'CO1', 42, 'Distributor', 32, 'KWD', 'BOX', NULL),
+                           (3, 'CO1', 42, 'SPECIAL', 95, 'KWD', 'PCS', NULL),
+                           (4, 'CO1', 42, 'minimum', 0, 'KWD', 'PCS', NULL);
+                    DELETE FROM schema_migrations WHERE migration_id IN (
+                        '198z_item_legacy_price_archive.sql',
+                        '199_drop_unit_usage_customer_price.sql',
+                        '200_customer_price_history.sql',
+                        '203_last_sale_purchase_prices.sql');
+                    """;
+                await command.ExecuteNonQueryAsync();
+            }
+
+            var upgrade = await SchemaMigrator.ApplyAllAsync("sqlite", connectionString);
+            Assert.True(upgrade.Success, upgrade.Message);
+            Assert.Equal(4, upgrade.AppliedCount);
+
+            await using var verify = new SqliteConnection(connectionString);
+            await verify.OpenAsync();
+            async Task<object?> ScalarAsync(string sql)
+            {
+                await using var query = verify.CreateCommand();
+                query.CommandText = sql;
+                return await query.ExecuteScalarAsync();
+            }
+
+            // Every deleted value survived: 8 item price
+            // columns + 2 usage columns + 12 units_json values
+            // (the zero PriceCustomer is "not set", excluded) +
+            // 3 deleted price-list rows + 2 remapped party
+            // tiers = 27 rows in total.
+            Assert.Equal(27L, (long)(await ScalarAsync(
+                "SELECT COUNT(*) FROM legacy_price_archive") ?? -1L));
+            Assert.Equal(11m, Convert.ToDecimal(await ScalarAsync(
+                "SELECT value FROM legacy_price_archive WHERE price_kind='Retail' AND detail='column=price_retail'")));
+            Assert.Equal(28m, Convert.ToDecimal(await ScalarAsync(
+                "SELECT value FROM legacy_price_archive WHERE price_kind='Distributor' AND detail='unit_index=0|key=PriceDistributor'")));
+            Assert.Equal(220m, Convert.ToDecimal(await ScalarAsync(
+                "SELECT value FROM legacy_price_archive WHERE price_kind='Retail' AND unit='BOX' AND source_table='items.units_json'")));
+            Assert.Equal("Both", await ScalarAsync(
+                "SELECT value_text FROM legacy_price_archive WHERE price_kind='Usage' AND unit='BOX'"));
+            Assert.Equal("Retail", await ScalarAsync(
+                "SELECT value_text FROM legacy_price_archive WHERE entity_kind='party' AND entity_code='CUST1'"));
+            Assert.Equal(0m, Convert.ToDecimal(await ScalarAsync(
+                "SELECT value FROM legacy_price_archive WHERE entity_kind='item_price_list' AND price_kind='minimum'")));
+
+            // Live schema keeps only the surviving prices.
+            Assert.Equal(0L, (long)(await ScalarAsync(
+                "SELECT COUNT(*) FROM pragma_table_info('items') WHERE name IN " +
+                "('price_retail','price_work','price_export','price_online','price_min'," +
+                "'price_approved','price_distributor','price_supplier'," +
+                "'unit1_usage','unit2_usage','unit3_usage','unit4_usage','unit5_usage')") ?? -1L));
+            Assert.Equal(4L, (long)(await ScalarAsync(
+                "SELECT COUNT(*) FROM pragma_table_info('items') WHERE name IN " +
+                "('price_list','price_wholesale','price_special','price_cost')") ?? -1L));
+            var unitsJson = Convert.ToString(await ScalarAsync(
+                "SELECT units_json FROM items WHERE item_id=42")) ?? "";
+            Assert.Contains("PriceSale", unitsJson);
+            foreach (var deleted in new[]
+                     {
+                         "PriceCustomer", "PriceRetail", "PriceWork", "PriceExport",
+                         "PriceOnline", "PriceMin", "PriceApproved",
+                         "PriceDistributor", "PriceSupplier", "Usage"
+                     })
+                Assert.DoesNotContain(deleted, unitsJson);
+            Assert.Equal("Sale", await ScalarAsync(
+                "SELECT price_tier FROM parties WHERE code='CUST1'"));
+            Assert.Equal("Wholesale", await ScalarAsync(
+                "SELECT price_tier FROM parties WHERE code='CUST2'"));
+            Assert.Equal(1L, (long)(await ScalarAsync(
+                "SELECT COUNT(*) FROM item_price_list WHERE price_level='SPECIAL'") ?? -1L));
+            Assert.Equal(1L, (long)(await ScalarAsync(
+                "SELECT COUNT(*) FROM item_price_list") ?? -1L));
+
+            // Idempotent: a second migrator run applies nothing
+            // and the archive does not grow or duplicate.
+            var again = await SchemaMigrator.ApplyAllAsync("sqlite", connectionString);
+            Assert.True(again.Success, again.Message);
+            Assert.Equal(0, again.AppliedCount);
+            Assert.Equal(27L, (long)(await ScalarAsync(
+                "SELECT COUNT(*) FROM legacy_price_archive") ?? -1L));
+        }
+        finally
+        {
+            if (Directory.Exists(databaseDirectory))
+                Directory.Delete(databaseDirectory, recursive: true);
+        }
+    }
+
     private static async Task<bool> TableExistsAsync(string connectionString, string table)
     {
         await using var connection = new SqliteConnection(connectionString);

@@ -414,6 +414,10 @@ public class ScMoneySettlementTests : IDisposable
                 withholding_amount NUMERIC DEFAULT 0,
                 status TEXT DEFAULT 'Posted', is_deleted INTEGER DEFAULT 0);
             CREATE TABLE installments (id TEXT PRIMARY KEY, company_id TEXT, party_code TEXT,
+                party_type TEXT NOT NULL DEFAULT 'Customer', party_name TEXT,
+                account_code TEXT, currency_code TEXT,
+                frequency TEXT NOT NULL DEFAULT 'Monthly',
+                alert_days_before INTEGER NOT NULL DEFAULT 1,
                 doc_ref TEXT, total_amount NUMERIC, down_payment NUMERIC DEFAULT 0,
                 installment_count INTEGER, start_date TEXT, status TEXT DEFAULT 'Active',
                 notes TEXT, is_deleted INTEGER DEFAULT 0, created_by TEXT,
@@ -421,6 +425,7 @@ public class ScMoneySettlementTests : IDisposable
             CREATE TABLE installment_schedule (id TEXT PRIMARY KEY, company_id TEXT,
                 installment_id TEXT, seq INTEGER, due_date TEXT, amount NUMERIC,
                 paid_amount NUMERIC DEFAULT 0, paid_date TEXT, status TEXT DEFAULT 'Due',
+                last_alert_date TEXT,
                 created_by TEXT, created_at TEXT DEFAULT CURRENT_TIMESTAMP,
                 updated_by TEXT, updated_at TEXT);
             CREATE TABLE installment_collections (id TEXT PRIMARY KEY, company_id TEXT,

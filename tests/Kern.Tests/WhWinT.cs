@@ -34,13 +34,20 @@ public sealed class WhWinT
         var baseWin = Read("app", "Views", "BaseWin.cs");
         Assert.Contains("EnsureBottomCloseBar();", baseWin);
         Assert.Contains("IsCancel = true", baseWin);
-        // Close/Cancel outrank Delete/Print in overflow ranking, so
-        // the More menu can never bury the close button.
-        var rank = baseWin.IndexOf("EssentialSegmentPriority", StringComparison.Ordinal);
-        var close = baseWin.IndexOf("\"Close\"", rank, StringComparison.Ordinal);
-        var delete = baseWin.IndexOf("\"Delete\"", rank, StringComparison.Ordinal);
-        Assert.True(close >= 0 && delete > close,
-            "Close must rank ahead of Delete in EssentialSegmentPriority");
+        // Button contract (2026-12-25, no More): Close is a
+        // contract verb kept visible by MinimizePanel; only
+        // undeclared extras overflow to the right-click menu
+        // anchored on Close, so Close can never be buried.
+        Assert.Contains(
+            "MainButtonVerbs =\n        { \"New\", \"Edit\", \"Delete\", \"Cancel\", \"Close\" }",
+            baseWin);
+        var minimize = baseWin.IndexOf("private void MinimizePanel",
+            StringComparison.Ordinal);
+        Assert.True(minimize >= 0, "MinimizePanel not found");
+        var panel = baseWin[minimize..];
+        Assert.Contains(
+            "MainVerbForSegment(PrimarySegment(b)) == \"Close\"", panel);
+        Assert.Contains("anchored on Close", panel);
     }
 
     [Fact]
@@ -171,8 +178,12 @@ public sealed class WhWinT
         var rpt = Read("app", "Views", "RptBase.cs");
         Assert.Contains("BuildChartPanel() => null", rpt);
         Assert.Contains("OnDataLoaded(_data)", rpt);
-        // Series check boxes a little smaller (owner 2026-12-25).
-        Assert.Contains("ResolveFontSize(10)", rpt);
+        // Series check boxes use the central check-filter size:
+        // the 2026-12-25 whole-program proportions pass normalized
+        // it to the app font 11 (titles 13), superseding the
+        // earlier a-little-smaller 10.
+        Assert.Contains("RptFltKind.Check => new CheckBox", rpt);
+        Assert.Contains("ResolveFontSize(11)", rpt);
 
         var q = Read("app", "SvcApp", "Rpt.cs");
         Assert.Contains("\"QUO\"", q);
@@ -287,11 +298,17 @@ public sealed class WhWinT
             && count < color && color < size && size < barcode,
             "Print Barcode columns must be name, unit, count, color, size, barcode");
         Assert.Contains("SearchRowItem(row, query)", bar);
-        Assert.Contains("ScheduleGrid_PreviewMouseLeftButtonDown", bar);
-        Assert.Contains("combo.IsDropDownOpen = true", bar);
-        Assert.Contains("ComboBox.IsEditableProperty", bar);
+        // 2026-12-25: unit/color/size/barcode are search-and-insert
+        // text cells, no combos — Enter/cell-commit searches the
+        // typed part within the item's values and inserts it.
+        Assert.Contains("SearchColumn(\"Invoice.Col.Unit\"", bar);
+        Assert.Contains("SearchColumn(\"Inventory.Barcode\"", bar);
+        Assert.Contains(
+            "_scheduleGrid.PreviewKeyDown += ScheduleGrid_PreviewKeyDown", bar);
+        Assert.Contains("SearchInsertCell(row, columnIndex, query)", bar);
+        Assert.DoesNotContain("combo.IsDropDownOpen", bar);
         Assert.Contains("SwitchVariant(row)", bar);
-        Assert.Contains("row.Barcodes", bar);
+        Assert.Contains("UnitBarcodes(item)", bar);
     }
 
     [Fact]

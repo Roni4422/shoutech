@@ -193,7 +193,7 @@ public sealed class FinancialAnalysisWin : BaseWin
     /// <summary>Ratios grouped liquidity / solvency / profitability /
     /// efficiency (Odoo Executive Summary + standard ratio set, Man
     /// 2026-12-25), each with its inputs shown.</summary>
-    private async Task<List<RatioRow>> ComputeAsync(DateTime from, DateTime to, CancellationToken ct)
+    private static async Task<List<RatioRow>> ComputeAsync(DateTime from, DateTime to, CancellationToken ct)
     {
         var trial = await RptQuery.TrialBalanceAsync(from, to, ct);
         var income = await RptQuery.IncomeStatementAsync(from, to, ct);

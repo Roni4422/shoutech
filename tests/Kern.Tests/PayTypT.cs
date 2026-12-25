@@ -1,5 +1,7 @@
 using System;
 using System.IO;
+using System.Linq;
+using ShouTech.Infrastructure;
 using Xunit;
 
 namespace Kern.Tests;
@@ -44,7 +46,9 @@ public sealed class PayTypT
         var sys = Read("dba", "mig", "sqlite", "sys.sql");
         foreach (var code in new[] { "CASH", "BANK", "CHEQUE", "VISA", "MC", "MADA", "AMEX" })
             Assert.Contains($"'{code}'", sys, StringComparison.Ordinal);
-        var seed212 = Read("dba", "mig", "source", "212_payment_types_seed.sqlite.sql");
+        var seed212 = MigrationBundleReader.Load(
+                Path.Combine(FindRepoRoot(), "dba", "mig", "sqlite"))
+            .Single(m => m.Id == "212_payment_types_seed.sql").Sql;
         Assert.Contains("'OFFSET'", seed212, StringComparison.Ordinal);
         Assert.Contains("مقاصة", seed212, StringComparison.Ordinal);
         var bundle = Read("dba", "mig", "sqlite", "vch.sql");

@@ -1568,6 +1568,14 @@
       "content": "B2FA5EDA0F8076BE7A65CA4F0FEA71C2F9E103C83E57D6E974AE5AC7F31DC438",
       "id": "198_passcode_login_throttle.sql"
     },
+    "198z_item_legacy_price_archive.sql": {
+      "accepted": [
+        "4FA9BD3027C77C7FAEFBC2DFA6513DD651D7346B3DCCA3FD67B40C2E325EEF92",
+        "807A83ECA1CFFB3B1A4CCDDB8164862D8BC6EE06692BE8712FFB135F830FD670"
+      ],
+      "content": "4FA9BD3027C77C7FAEFBC2DFA6513DD651D7346B3DCCA3FD67B40C2E325EEF92",
+      "id": "198z_item_legacy_price_archive.sql"
+    },
     "199_drop_unit_usage_customer_price.sql": {
       "accepted": [
         "3503067002F60F8282142C3811DC88CDB99136840697BD302F53542121896690",
@@ -3225,6 +3233,14 @@
       ],
       "content": "B2FA5EDA0F8076BE7A65CA4F0FEA71C2F9E103C83E57D6E974AE5AC7F31DC438",
       "id": "198_passcode_login_throttle.sql"
+    },
+    "198z_item_legacy_price_archive.sql": {
+      "accepted": [
+        "465143753BE67A62C08CC98433946C0C82EFDB05FA2742379A432990737B14CD",
+        "82F656BA0B7DE22AE4705241347842A8443767F65DEB551207D2DBB0FECC0B10"
+      ],
+      "content": "465143753BE67A62C08CC98433946C0C82EFDB05FA2742379A432990737B14CD",
+      "id": "198z_item_legacy_price_archive.sql"
     },
     "199_drop_unit_usage_customer_price.sql": {
       "accepted": [

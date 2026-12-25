@@ -348,6 +348,10 @@ public sealed record WhInvPage(
 /// </summary>
 public static class RptQuery
 {
+    // CA1861: constant separator arrays allocated once, not per call.
+    private static readonly char[] AccountSearchSeparators = { ' ', '\t', '-', '_' };
+    private static readonly char[] SearchSeparators = { ' ', '\t' };
+
     private static string Company => AppState.CurrentCompanyCode ?? string.Empty;
     private static object DateStart(DateTime value)
         => DatabaseRuntime.IsPostgreSql()
@@ -904,7 +908,7 @@ public static class RptQuery
         // are included (a parent therefore shows itself and every
         // subordinate account, as Man specified).
         var tokens = Norm(flt.Account?.Trim() ?? string.Empty)
-            .Split(new[] { ' ', '\t', '-', '_' },
+            .Split(AccountSearchSeparators,
                    StringSplitOptions.RemoveEmptyEntries);
         var selected = new HashSet<string>(StringComparer.Ordinal);
         if (tokens.Length == 0)
@@ -1648,7 +1652,7 @@ public static class RptQuery
             .Select(ch => ch is >= '٠' and <= '٩' ? (char)('0' + ch - '٠') : ch)
             .Aggregate(new System.Text.StringBuilder(), (sb, ch) => sb.Append(ch))
             .ToString()
-            .Split(new[] { ' ', '\t' }, StringSplitOptions.RemoveEmptyEntries)
+            .Split(SearchSeparators, StringSplitOptions.RemoveEmptyEntries)
             .Take(6).ToList();
         var searchPredicate = string.Concat(tokens.Select((_, i) => $"""
               AND (LOWER(COALESCE(j.description, '')) LIKE '%' || LOWER($srch{i}) || '%'

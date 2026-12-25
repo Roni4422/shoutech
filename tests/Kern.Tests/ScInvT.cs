@@ -1,6 +1,8 @@
 using System;
 using System.IO;
+using System.Linq;
 using ShouTech.Domain;
+using ShouTech.Infrastructure;
 using Xunit;
 
 namespace Kern.Tests;
@@ -98,10 +100,11 @@ public sealed class ScInvT
             Assert.Contains("ItemStockRule.", Read(parts));
         }
         // Migration 195 guard exists for both providers.
-        Assert.Contains("trg_items_nonstock_guard",
-            Read("dba", "mig", "source", "197_nonstock_item_guard.sqlite.sql"));
-        Assert.Contains("trg_items_nonstock_guard",
-            Read("dba", "mig", "source", "197_nonstock_item_guard.postgresql.sql"));
+        foreach (var provider in new[] { "sqlite", "postgresql" })
+            Assert.Contains("trg_items_nonstock_guard",
+                MigrationBundleReader.Load(Path.Combine(
+                        FindRepoRoot(), "dba", "mig", provider))
+                    .Single(m => m.Id == "197_nonstock_item_guard.sql").Sql);
     }
 
     [Fact]

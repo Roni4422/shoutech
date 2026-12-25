@@ -917,3 +917,369 @@ CREATE UNIQUE INDEX IF NOT EXISTS ux_branches_company_code
     ON branches(company_id, code) WHERE is_deleted = 0;
 CREATE INDEX IF NOT EXISTS ix_branches_company_name
     ON branches(company_id, name_ar, name_en);
+-- @shoutech-migration 198z_item_legacy_price_archive.sql 82F656BA0B7DE22AE4705241347842A8443767F65DEB551207D2DBB0FECC0B10 465143753BE67A62C08CC98433946C0C82EFDB05FA2742379A432990737B14CD 465143753BE67A62C08CC98433946C0C82EFDB05FA2742379A432990737B14CD 465143753BE67A62C08CC98433946C0C82EFDB05FA2742379A432990737B14CD
+-- 198z - Legacy price archive (Man 2026-12-24 price deletions,
+-- data-safety review 2026-12-25). Migrations 199/200/203 delete
+-- the Usage and Customer-price unit fields and the Retail, Work,
+-- Export, Online, Minimum, Approved, Distributor and Supplier
+-- price types program-wide, including from the database. Applied
+-- migrations are immutable, so this segment is named to sort
+-- after 198 and before 199: on any database that has not yet
+-- applied 199 it runs first and archives every non-empty deleted
+-- value (item columns, units_json keys, deleted item_price_list
+-- rows, remapped party price tiers) into legacy_price_archive
+-- before 199/200/203 drop or rewrite them. Every insert is
+-- column-guarded, so a database that already applied part of
+-- 199/200/203 archives whatever still exists and skips the rest;
+-- a fresh database archives nothing. The natural-key unique
+-- index plus ON CONFLICT DO NOTHING makes a re-run a no-op.
+-- Zero item-column/unit prices mean "not set" and are not
+-- archived; deleted price-list rows are archived whole.
+
+CREATE TABLE IF NOT EXISTS legacy_price_archive (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    company_id TEXT NOT NULL DEFAULT '',
+    entity_kind TEXT NOT NULL,
+    entity_code TEXT NOT NULL DEFAULT '',
+    item_id INTEGER,
+    unit TEXT NOT NULL DEFAULT '',
+    price_kind TEXT NOT NULL,
+    value NUMERIC,
+    value_text TEXT,
+    source_table TEXT NOT NULL DEFAULT '',
+    source_migration TEXT NOT NULL,
+    detail TEXT NOT NULL DEFAULT '',
+    archived_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+CREATE UNIQUE INDEX IF NOT EXISTS ux_legacy_price_archive_natural
+    ON legacy_price_archive(company_id, entity_kind, entity_code, unit,
+                            price_kind, source_migration, detail);
+
+INSERT INTO legacy_price_archive (company_id, entity_kind, entity_code, item_id, unit, price_kind,
+     value, value_text, source_table, source_migration, detail)
+SELECT i.company_id, 'item', i.code, i.item_id,
+       COALESCE(NULLIF(json_extract(u.value, '$.UnitName'), ''),
+                'unit' || (u.key + 1)),
+       'Customer', CAST(json_extract(u.value, '$.PriceCustomer') AS NUMERIC), NULL,
+       'items.units_json', '199_drop_unit_usage_customer_price.sql',
+       'unit_index=' || u.key || '|key=PriceCustomer'
+FROM items i, json_each(CASE WHEN i.units_json IS NOT NULL
+        AND json_valid(i.units_json) AND json_type(i.units_json) = 'array'
+        THEN i.units_json ELSE '[]' END) u
+WHERE json_extract(u.value, '$.PriceCustomer') IS NOT NULL
+  AND CAST(json_extract(u.value, '$.PriceCustomer') AS NUMERIC) <> 0
+ON CONFLICT DO NOTHING;
+
+INSERT INTO legacy_price_archive (company_id, entity_kind, entity_code, item_id, unit, price_kind,
+     value, value_text, source_table, source_migration, detail)
+SELECT i.company_id, 'item', i.code, i.item_id,
+       COALESCE(NULLIF(json_extract(u.value, '$.UnitName'), ''),
+                'unit' || (u.key + 1)),
+       'Retail', CAST(json_extract(u.value, '$.PriceRetail') AS NUMERIC), NULL,
+       'items.units_json', '200_customer_price_history.sql',
+       'unit_index=' || u.key || '|key=PriceRetail'
+FROM items i, json_each(CASE WHEN i.units_json IS NOT NULL
+        AND json_valid(i.units_json) AND json_type(i.units_json) = 'array'
+        THEN i.units_json ELSE '[]' END) u
+WHERE json_extract(u.value, '$.PriceRetail') IS NOT NULL
+  AND CAST(json_extract(u.value, '$.PriceRetail') AS NUMERIC) <> 0
+ON CONFLICT DO NOTHING;
+
+INSERT INTO legacy_price_archive (company_id, entity_kind, entity_code, item_id, unit, price_kind,
+     value, value_text, source_table, source_migration, detail)
+SELECT i.company_id, 'item', i.code, i.item_id,
+       COALESCE(NULLIF(json_extract(u.value, '$.UnitName'), ''),
+                'unit' || (u.key + 1)),
+       'Work', CAST(json_extract(u.value, '$.PriceWork') AS NUMERIC), NULL,
+       'items.units_json', '200_customer_price_history.sql',
+       'unit_index=' || u.key || '|key=PriceWork'
+FROM items i, json_each(CASE WHEN i.units_json IS NOT NULL
+        AND json_valid(i.units_json) AND json_type(i.units_json) = 'array'
+        THEN i.units_json ELSE '[]' END) u
+WHERE json_extract(u.value, '$.PriceWork') IS NOT NULL
+  AND CAST(json_extract(u.value, '$.PriceWork') AS NUMERIC) <> 0
+ON CONFLICT DO NOTHING;
+
+INSERT INTO legacy_price_archive (company_id, entity_kind, entity_code, item_id, unit, price_kind,
+     value, value_text, source_table, source_migration, detail)
+SELECT i.company_id, 'item', i.code, i.item_id,
+       COALESCE(NULLIF(json_extract(u.value, '$.UnitName'), ''),
+                'unit' || (u.key + 1)),
+       'Export', CAST(json_extract(u.value, '$.PriceExport') AS NUMERIC), NULL,
+       'items.units_json', '200_customer_price_history.sql',
+       'unit_index=' || u.key || '|key=PriceExport'
+FROM items i, json_each(CASE WHEN i.units_json IS NOT NULL
+        AND json_valid(i.units_json) AND json_type(i.units_json) = 'array'
+        THEN i.units_json ELSE '[]' END) u
+WHERE json_extract(u.value, '$.PriceExport') IS NOT NULL
+  AND CAST(json_extract(u.value, '$.PriceExport') AS NUMERIC) <> 0
+ON CONFLICT DO NOTHING;
+
+INSERT INTO legacy_price_archive (company_id, entity_kind, entity_code, item_id, unit, price_kind,
+     value, value_text, source_table, source_migration, detail)
+SELECT i.company_id, 'item', i.code, i.item_id,
+       COALESCE(NULLIF(json_extract(u.value, '$.UnitName'), ''),
+                'unit' || (u.key + 1)),
+       'Online', CAST(json_extract(u.value, '$.PriceOnline') AS NUMERIC), NULL,
+       'items.units_json', '200_customer_price_history.sql',
+       'unit_index=' || u.key || '|key=PriceOnline'
+FROM items i, json_each(CASE WHEN i.units_json IS NOT NULL
+        AND json_valid(i.units_json) AND json_type(i.units_json) = 'array'
+        THEN i.units_json ELSE '[]' END) u
+WHERE json_extract(u.value, '$.PriceOnline') IS NOT NULL
+  AND CAST(json_extract(u.value, '$.PriceOnline') AS NUMERIC) <> 0
+ON CONFLICT DO NOTHING;
+
+INSERT INTO legacy_price_archive (company_id, entity_kind, entity_code, item_id, unit, price_kind,
+     value, value_text, source_table, source_migration, detail)
+SELECT i.company_id, 'item', i.code, i.item_id,
+       COALESCE(NULLIF(json_extract(u.value, '$.UnitName'), ''),
+                'unit' || (u.key + 1)),
+       'Minimum', CAST(json_extract(u.value, '$.PriceMin') AS NUMERIC), NULL,
+       'items.units_json', '200_customer_price_history.sql',
+       'unit_index=' || u.key || '|key=PriceMin'
+FROM items i, json_each(CASE WHEN i.units_json IS NOT NULL
+        AND json_valid(i.units_json) AND json_type(i.units_json) = 'array'
+        THEN i.units_json ELSE '[]' END) u
+WHERE json_extract(u.value, '$.PriceMin') IS NOT NULL
+  AND CAST(json_extract(u.value, '$.PriceMin') AS NUMERIC) <> 0
+ON CONFLICT DO NOTHING;
+
+INSERT INTO legacy_price_archive (company_id, entity_kind, entity_code, item_id, unit, price_kind,
+     value, value_text, source_table, source_migration, detail)
+SELECT i.company_id, 'item', i.code, i.item_id,
+       COALESCE(NULLIF(json_extract(u.value, '$.UnitName'), ''),
+                'unit' || (u.key + 1)),
+       'Approved', CAST(json_extract(u.value, '$.PriceApproved') AS NUMERIC), NULL,
+       'items.units_json', '200_customer_price_history.sql',
+       'unit_index=' || u.key || '|key=PriceApproved'
+FROM items i, json_each(CASE WHEN i.units_json IS NOT NULL
+        AND json_valid(i.units_json) AND json_type(i.units_json) = 'array'
+        THEN i.units_json ELSE '[]' END) u
+WHERE json_extract(u.value, '$.PriceApproved') IS NOT NULL
+  AND CAST(json_extract(u.value, '$.PriceApproved') AS NUMERIC) <> 0
+ON CONFLICT DO NOTHING;
+
+INSERT INTO legacy_price_archive (company_id, entity_kind, entity_code, item_id, unit, price_kind,
+     value, value_text, source_table, source_migration, detail)
+SELECT i.company_id, 'item', i.code, i.item_id,
+       COALESCE(NULLIF(json_extract(u.value, '$.UnitName'), ''),
+                'unit' || (u.key + 1)),
+       'Distributor', CAST(json_extract(u.value, '$.PriceDistributor') AS NUMERIC), NULL,
+       'items.units_json', '203_last_sale_purchase_prices.sql',
+       'unit_index=' || u.key || '|key=PriceDistributor'
+FROM items i, json_each(CASE WHEN i.units_json IS NOT NULL
+        AND json_valid(i.units_json) AND json_type(i.units_json) = 'array'
+        THEN i.units_json ELSE '[]' END) u
+WHERE json_extract(u.value, '$.PriceDistributor') IS NOT NULL
+  AND CAST(json_extract(u.value, '$.PriceDistributor') AS NUMERIC) <> 0
+ON CONFLICT DO NOTHING;
+
+INSERT INTO legacy_price_archive (company_id, entity_kind, entity_code, item_id, unit, price_kind,
+     value, value_text, source_table, source_migration, detail)
+SELECT i.company_id, 'item', i.code, i.item_id,
+       COALESCE(NULLIF(json_extract(u.value, '$.UnitName'), ''),
+                'unit' || (u.key + 1)),
+       'Supplier', CAST(json_extract(u.value, '$.PriceSupplier') AS NUMERIC), NULL,
+       'items.units_json', '203_last_sale_purchase_prices.sql',
+       'unit_index=' || u.key || '|key=PriceSupplier'
+FROM items i, json_each(CASE WHEN i.units_json IS NOT NULL
+        AND json_valid(i.units_json) AND json_type(i.units_json) = 'array'
+        THEN i.units_json ELSE '[]' END) u
+WHERE json_extract(u.value, '$.PriceSupplier') IS NOT NULL
+  AND CAST(json_extract(u.value, '$.PriceSupplier') AS NUMERIC) <> 0
+ON CONFLICT DO NOTHING;
+
+INSERT INTO legacy_price_archive (company_id, entity_kind, entity_code, item_id, unit, price_kind,
+     value, value_text, source_table, source_migration, detail)
+SELECT i.company_id, 'item', i.code, i.item_id,
+       COALESCE(NULLIF(json_extract(u.value, '$.UnitName'), ''),
+                'unit' || (u.key + 1)),
+       'Usage', NULL, CAST(json_extract(u.value, '$.Usage') AS TEXT),
+       'items.units_json', '199_drop_unit_usage_customer_price.sql',
+       'unit_index=' || u.key || '|key=Usage'
+FROM items i, json_each(CASE WHEN i.units_json IS NOT NULL
+        AND json_valid(i.units_json) AND json_type(i.units_json) = 'array'
+        THEN i.units_json ELSE '[]' END) u
+WHERE TRIM(COALESCE(CAST(json_extract(u.value, '$.Usage') AS TEXT), '')) <> ''
+ON CONFLICT DO NOTHING;
+
+-- @if-column-exists items.price_retail
+INSERT INTO legacy_price_archive (company_id, entity_kind, entity_code, item_id, unit, price_kind,
+     value, value_text, source_table, source_migration, detail)
+SELECT company_id, 'item', code, item_id,
+       COALESCE(NULLIF(unit1, ''), 'unit1'), 'Retail', price_retail, NULL,
+       'items', '200_customer_price_history.sql', 'column=price_retail'
+FROM items
+WHERE price_retail IS NOT NULL AND price_retail <> 0
+ON CONFLICT DO NOTHING;
+
+-- @if-column-exists items.price_work
+INSERT INTO legacy_price_archive (company_id, entity_kind, entity_code, item_id, unit, price_kind,
+     value, value_text, source_table, source_migration, detail)
+SELECT company_id, 'item', code, item_id,
+       COALESCE(NULLIF(unit1, ''), 'unit1'), 'Work', price_work, NULL,
+       'items', '200_customer_price_history.sql', 'column=price_work'
+FROM items
+WHERE price_work IS NOT NULL AND price_work <> 0
+ON CONFLICT DO NOTHING;
+
+-- @if-column-exists items.price_export
+INSERT INTO legacy_price_archive (company_id, entity_kind, entity_code, item_id, unit, price_kind,
+     value, value_text, source_table, source_migration, detail)
+SELECT company_id, 'item', code, item_id,
+       COALESCE(NULLIF(unit1, ''), 'unit1'), 'Export', price_export, NULL,
+       'items', '200_customer_price_history.sql', 'column=price_export'
+FROM items
+WHERE price_export IS NOT NULL AND price_export <> 0
+ON CONFLICT DO NOTHING;
+
+-- @if-column-exists items.price_online
+INSERT INTO legacy_price_archive (company_id, entity_kind, entity_code, item_id, unit, price_kind,
+     value, value_text, source_table, source_migration, detail)
+SELECT company_id, 'item', code, item_id,
+       COALESCE(NULLIF(unit1, ''), 'unit1'), 'Online', price_online, NULL,
+       'items', '200_customer_price_history.sql', 'column=price_online'
+FROM items
+WHERE price_online IS NOT NULL AND price_online <> 0
+ON CONFLICT DO NOTHING;
+
+-- @if-column-exists items.price_min
+INSERT INTO legacy_price_archive (company_id, entity_kind, entity_code, item_id, unit, price_kind,
+     value, value_text, source_table, source_migration, detail)
+SELECT company_id, 'item', code, item_id,
+       COALESCE(NULLIF(unit1, ''), 'unit1'), 'Minimum', price_min, NULL,
+       'items', '200_customer_price_history.sql', 'column=price_min'
+FROM items
+WHERE price_min IS NOT NULL AND price_min <> 0
+ON CONFLICT DO NOTHING;
+
+-- @if-column-exists items.price_approved
+INSERT INTO legacy_price_archive (company_id, entity_kind, entity_code, item_id, unit, price_kind,
+     value, value_text, source_table, source_migration, detail)
+SELECT company_id, 'item', code, item_id,
+       COALESCE(NULLIF(unit1, ''), 'unit1'), 'Approved', price_approved, NULL,
+       'items', '200_customer_price_history.sql', 'column=price_approved'
+FROM items
+WHERE price_approved IS NOT NULL AND price_approved <> 0
+ON CONFLICT DO NOTHING;
+
+-- @if-column-exists items.price_distributor
+INSERT INTO legacy_price_archive (company_id, entity_kind, entity_code, item_id, unit, price_kind,
+     value, value_text, source_table, source_migration, detail)
+SELECT company_id, 'item', code, item_id,
+       COALESCE(NULLIF(unit1, ''), 'unit1'), 'Distributor', price_distributor, NULL,
+       'items', '203_last_sale_purchase_prices.sql', 'column=price_distributor'
+FROM items
+WHERE price_distributor IS NOT NULL AND price_distributor <> 0
+ON CONFLICT DO NOTHING;
+
+-- @if-column-exists items.price_supplier
+INSERT INTO legacy_price_archive (company_id, entity_kind, entity_code, item_id, unit, price_kind,
+     value, value_text, source_table, source_migration, detail)
+SELECT company_id, 'item', code, item_id,
+       COALESCE(NULLIF(unit1, ''), 'unit1'), 'Supplier', price_supplier, NULL,
+       'items', '203_last_sale_purchase_prices.sql', 'column=price_supplier'
+FROM items
+WHERE price_supplier IS NOT NULL AND price_supplier <> 0
+ON CONFLICT DO NOTHING;
+
+-- @if-column-exists items.unit1_usage
+INSERT INTO legacy_price_archive (company_id, entity_kind, entity_code, item_id, unit, price_kind,
+     value, value_text, source_table, source_migration, detail)
+SELECT company_id, 'item', code, item_id,
+       COALESCE(NULLIF(unit1, ''), 'unit1'), 'Usage', NULL,
+       unit1_usage, 'items',
+       '199_drop_unit_usage_customer_price.sql', 'column=unit1_usage'
+FROM items
+WHERE TRIM(COALESCE(unit1_usage, '')) <> ''
+ON CONFLICT DO NOTHING;
+
+-- @if-column-exists items.unit2_usage
+INSERT INTO legacy_price_archive (company_id, entity_kind, entity_code, item_id, unit, price_kind,
+     value, value_text, source_table, source_migration, detail)
+SELECT company_id, 'item', code, item_id,
+       COALESCE(NULLIF(unit2, ''), 'unit2'), 'Usage', NULL,
+       unit2_usage, 'items',
+       '199_drop_unit_usage_customer_price.sql', 'column=unit2_usage'
+FROM items
+WHERE TRIM(COALESCE(unit2_usage, '')) <> ''
+ON CONFLICT DO NOTHING;
+
+-- @if-column-exists items.unit3_usage
+INSERT INTO legacy_price_archive (company_id, entity_kind, entity_code, item_id, unit, price_kind,
+     value, value_text, source_table, source_migration, detail)
+SELECT company_id, 'item', code, item_id,
+       COALESCE(NULLIF(unit3, ''), 'unit3'), 'Usage', NULL,
+       unit3_usage, 'items',
+       '199_drop_unit_usage_customer_price.sql', 'column=unit3_usage'
+FROM items
+WHERE TRIM(COALESCE(unit3_usage, '')) <> ''
+ON CONFLICT DO NOTHING;
+
+-- @if-column-exists items.unit4_usage
+INSERT INTO legacy_price_archive (company_id, entity_kind, entity_code, item_id, unit, price_kind,
+     value, value_text, source_table, source_migration, detail)
+SELECT company_id, 'item', code, item_id,
+       COALESCE(NULLIF(unit4, ''), 'unit4'), 'Usage', NULL,
+       unit4_usage, 'items',
+       '199_drop_unit_usage_customer_price.sql', 'column=unit4_usage'
+FROM items
+WHERE TRIM(COALESCE(unit4_usage, '')) <> ''
+ON CONFLICT DO NOTHING;
+
+-- @if-column-exists items.unit5_usage
+INSERT INTO legacy_price_archive (company_id, entity_kind, entity_code, item_id, unit, price_kind,
+     value, value_text, source_table, source_migration, detail)
+SELECT company_id, 'item', code, item_id,
+       COALESCE(NULLIF(unit5, ''), 'unit5'), 'Usage', NULL,
+       unit5_usage, 'items',
+       '199_drop_unit_usage_customer_price.sql', 'column=unit5_usage'
+FROM items
+WHERE TRIM(COALESCE(unit5_usage, '')) <> ''
+ON CONFLICT DO NOTHING;
+
+INSERT INTO legacy_price_archive (company_id, entity_kind, entity_code, item_id, unit, price_kind,
+     value, value_text, source_table, source_migration, detail)
+SELECT company_id, 'party', code, NULL, '', 'PriceTier', NULL,
+       price_tier, 'parties', '200_customer_price_history.sql',
+       'kind=' || kind || '|party_id=' || id
+FROM parties
+WHERE UPPER(TRIM(COALESCE(price_tier, ''))) IN ('RETAIL', 'EXPORT', 'ONLINE', 'LIST', 'WORK', 'APPROVED', 'MINIMUM', 'MIN')
+ON CONFLICT DO NOTHING;
+
+INSERT INTO legacy_price_archive (company_id, entity_kind, entity_code, item_id, unit, price_kind,
+     value, value_text, source_table, source_migration, detail)
+SELECT p.company_id, 'item_price_list', COALESCE(i.code, ''), p.item_id,
+       COALESCE(p.unit_name, ''), p.price_level, p.price, NULL,
+       'item_price_list', '200_customer_price_history.sql',
+       'price_id=' || p.price_id || '|currency=' || COALESCE(p.currency, '')
+           || '|valid_from=' || COALESCE(p.valid_from, '')
+           || '|valid_to=' || COALESCE(p.valid_to, '')
+FROM item_price_list p
+LEFT JOIN items i ON i.item_id = p.item_id
+WHERE UPPER(REPLACE(REPLACE(p.price_level, '-', ''), ' ', '')) IN ('RETAIL', 'WORK', 'EXPORT', 'ONLINE', 'MINIMUM', 'MIN', 'APPROVED')
+ON CONFLICT DO NOTHING;
+
+INSERT INTO legacy_price_archive (company_id, entity_kind, entity_code, item_id, unit, price_kind,
+     value, value_text, source_table, source_migration, detail)
+SELECT company_id, 'party', code, NULL, '', 'PriceTier', NULL,
+       price_tier, 'parties', '203_last_sale_purchase_prices.sql',
+       'kind=' || kind || '|party_id=' || id
+FROM parties
+WHERE UPPER(TRIM(COALESCE(price_tier, ''))) IN ('DISTRIBUTOR', 'SUPPLIER')
+ON CONFLICT DO NOTHING;
+
+INSERT INTO legacy_price_archive (company_id, entity_kind, entity_code, item_id, unit, price_kind,
+     value, value_text, source_table, source_migration, detail)
+SELECT p.company_id, 'item_price_list', COALESCE(i.code, ''), p.item_id,
+       COALESCE(p.unit_name, ''), p.price_level, p.price, NULL,
+       'item_price_list', '203_last_sale_purchase_prices.sql',
+       'price_id=' || p.price_id || '|currency=' || COALESCE(p.currency, '')
+           || '|valid_from=' || COALESCE(p.valid_from, '')
+           || '|valid_to=' || COALESCE(p.valid_to, '')
+FROM item_price_list p
+LEFT JOIN items i ON i.item_id = p.item_id
+WHERE UPPER(REPLACE(REPLACE(p.price_level, '-', ''), ' ', '')) IN ('DISTRIBUTOR', 'SUPPLIER')
+ON CONFLICT DO NOTHING;

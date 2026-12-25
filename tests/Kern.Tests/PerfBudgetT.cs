@@ -59,6 +59,14 @@ public sealed class PerfBudgetT
     // distributor/supplier prices (Man 2026-12-24).
     // 2026-12-24: +3 multi-branch sync (svc/SyncApi.cs central
     // receiver + migration 204 sources SQLite+PG, Man 2026-12-24).
+    // 2026-12-25 review fix: count had reached 1104 > 1070.
+    // dba/mig/source held 90 files byte-identical to the shipped
+    // bundle segments (verified segment-by-segment); deleting
+    // those duplicates (tests now read the bundle segment via
+    // MigrationBundleReader, the canonical SQL) brings the tree
+    // to 1014 with the budget unchanged at 1070. The new 198z
+    // legacy-price-archive migration appends to the existing
+    // card bundles, adding no file.
     // 2026-12-25: base had already reached 1062 tracked files from
     // parallel batches without raising this budget; +2 migration 207
     // sources (SQLite+PG, fixed-asset accounts/schedule, Man

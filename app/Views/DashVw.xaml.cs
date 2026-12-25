@@ -1,6 +1,9 @@
 using System;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
+using System.Text;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Threading;
@@ -36,6 +39,27 @@ namespace ShouTech.App.Views.Modules
         private string? _taxNoticeText;
         private readonly List<string> _installmentAlertLines = new();
         private bool _installmentAlertsChecked;
+
+        // CA1863: cache CompositeFormat instances for repeatedly used format strings.
+        private static readonly ConcurrentDictionary<string, CompositeFormat> CompositeFormats =
+            new(StringComparer.Ordinal);
+
+        /// <summary>
+        /// Formats a localized pattern using a cached CompositeFormat
+        /// to avoid re-parsing the format string on every call (CA1863),
+        /// with the current UI culture applied explicitly (CA1305).
+        /// </summary>
+        private static string FormatLocalized(string pattern, params object?[] args)
+        {
+            if (string.IsNullOrEmpty(pattern))
+                return string.Empty;
+
+            var compositeFormat = CompositeFormats.GetOrAdd(
+                pattern,
+                static value => CompositeFormat.Parse(value));
+
+            return string.Format(CultureInfo.CurrentCulture, compositeFormat, args);
+        }
 
         public DashVw()
         {
@@ -245,8 +269,7 @@ namespace ShouTech.App.Views.Modules
                 var notice = await TaxSvc.CheckTaxLawUpdatesAsync(settings.CountryCode)
                     .ConfigureAwait(true);
                 if (notice is null) return;
-                _taxNoticeText = string.Format(
-                    System.Globalization.CultureInfo.CurrentCulture,
+                _taxNoticeText = FormatLocalized(
                     Loc.Get("MainDashboard.TaxLawNotice",
                         "A change was detected on an official tax source ({0}) on {1}. Review the official law in Tax Configuration; no rate changes automatically."),
                     new Uri(notice.SourceUrl).Host, notice.DetectedOn);

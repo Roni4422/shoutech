@@ -1,9 +1,11 @@
 using System;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Globalization;
 using System.Linq;
+using System.Text;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Data;
@@ -262,7 +264,28 @@ public sealed class SpecWin : BaseWin
         _attrsGrid.Columns.Add(column);
     }
 
-    private void StyleButton(Button button, string key)
+    // CA1863: cache CompositeFormat instances for repeatedly used format strings.
+    private static readonly ConcurrentDictionary<string, CompositeFormat> CompositeFormats =
+        new(StringComparer.Ordinal);
+
+    /// <summary>
+    /// Formats a localized pattern using a cached CompositeFormat
+    /// to avoid re-parsing the format string on every call (CA1863),
+    /// with the current UI culture applied explicitly (CA1305).
+    /// </summary>
+    private static string FormatLocalized(string pattern, params object?[] args)
+    {
+        if (string.IsNullOrEmpty(pattern))
+            return string.Empty;
+
+        var compositeFormat = CompositeFormats.GetOrAdd(
+            pattern,
+            static value => CompositeFormat.Parse(value));
+
+        return string.Format(CultureInfo.CurrentCulture, compositeFormat, args);
+    }
+
+    private static void StyleButton(Button button, string key)
     {
         button.Tag = key;
         button.MinWidth = VisuId.ButtonMinWidth;
@@ -361,7 +384,7 @@ public sealed class SpecWin : BaseWin
         if (selected.Count == 1)
         {
             var item = selected[0].Item;
-            _editorTitle.Text = string.Format(CultureInfo.CurrentCulture,
+            _editorTitle.Text = FormatLocalized(
                 T("Specs.EditingOne"), item.Code, item.Name);
             SetField("brand", item.Brand); SetField("model", item.Model);
             SetField("color", item.Color); SetField("size_spec", item.SizeSpec);
@@ -385,7 +408,7 @@ public sealed class SpecWin : BaseWin
         {
             _editorTitle.Text = selected.Count == 0
                 ? T("Specs.SelectHint")
-                : string.Format(CultureInfo.CurrentCulture, T("Specs.EditingMany"), selected.Count);
+                : FormatLocalized(T("Specs.EditingMany"), selected.Count);
             foreach (var box in _fields.Values) box.Text = "";
             _attrs.Clear();
         }
@@ -397,7 +420,7 @@ public sealed class SpecWin : BaseWin
         value == 0m ? "0" : value.ToString(CultureInfo.InvariantCulture);
 
     private void UpdateStatus() =>
-        _status.Text = string.Format(CultureInfo.CurrentCulture,
+        _status.Text = FormatLocalized(
             T("Specs.Status"), _shown.Count, _all.Count, Checked.Count);
 
     private void Save()

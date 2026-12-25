@@ -92,7 +92,7 @@ public sealed class CurCard : BaseWin
             var baseCode = CompanyCurrencyCode();
             var existing = _all.FirstOrDefault(c =>
                 string.Equals(c.Code, baseCode, StringComparison.OrdinalIgnoreCase))
-                ?? _all.FirstOrDefault();
+                ?? (_all.Count > 0 ? _all[0] : null);
             if (existing is not null && string.Equals(existing.Code, baseCode, StringComparison.OrdinalIgnoreCase))
             {
                 ShowCurrency(existing);

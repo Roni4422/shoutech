@@ -367,10 +367,10 @@ public sealed class DormantWin : RptBase
         {
             var bal = RptWinUtil.Dec(r.GetValueOrDefault("Balance"));
             var moves = (int)RptWinUtil.Dec(r.GetValueOrDefault("MoveCount"));
-            var active = Convert.ToString(r.GetValueOrDefault("IsActive")) is "1" or "true";
-            var postable = Convert.ToString(r.GetValueOrDefault("IsPostable")) is "1" or "true";
+            var active = Convert.ToString(r.GetValueOrDefault("IsActive"), CultureInfo.InvariantCulture) is "1" or "true";
+            var postable = Convert.ToString(r.GetValueOrDefault("IsPostable"), CultureInfo.InvariantCulture) is "1" or "true";
             if (!RptWinUtil.Matches(r, filters.GetString("Account"), "AccountCode", "AccountName", "ParentCode")) continue;
-            if (type.Length > 0 && Convert.ToString(r.GetValueOrDefault("AccountType")) != type) continue;
+            if (type.Length > 0 && Convert.ToString(r.GetValueOrDefault("AccountType"), CultureInfo.InvariantCulture) != type) continue;
             if (On(filters, "ActiveOnly", true) && !active) continue;
             if (On(filters, "PostableOnly") && !postable) continue;
             if (moves == 0 && !On(filters, "Empty")) continue;
@@ -398,7 +398,7 @@ public sealed class DormantWin : RptBase
         {
             "Balance" => rows.OrderByDescending(x => Math.Abs(RptWinUtil.Dec(x["Balance"]))).ToList(),
             "Oldest" => rows.OrderByDescending(x => RptWinUtil.Dec(x["DaysDormant"])).ToList(),
-            _ => rows.OrderBy(x => Convert.ToString(x["AccountCode"]), StringComparer.Ordinal).ToList(),
+            _ => rows.OrderBy(x => Convert.ToString(x["AccountCode"], CultureInfo.InvariantCulture), StringComparer.Ordinal).ToList(),
         };
         var def = BuildDefinition();
         return new RptData

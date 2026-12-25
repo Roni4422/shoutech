@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using System.Linq;
 using Microsoft.Data.Sqlite;
 using ShouTech.Infrastructure;
 using Xunit;
@@ -160,8 +161,9 @@ public sealed class CustPriceT
             // Migration 200 itself creates cust_price_hist, maps
             // the deleted Retail tier onto Sale, deletes the six
             // deleted price columns and their price-list rows.
-            Exec(File.ReadAllText(Path.Combine(root, "dba", "mig", "source",
-                "200_customer_price_history.sqlite.sql")));
+            Exec(MigrationBundleReader.Load(
+                    Path.Combine(root, "dba", "mig", "sqlite"))
+                .Single(m => m.Id == "200_customer_price_history.sql").Sql);
             Assert.Equal("Sale", Scalar("SELECT price_tier FROM parties WHERE code='CUST1'"));
             Assert.Equal(0L, Convert.ToInt64(Scalar(
                 "SELECT COUNT(*) FROM pragma_table_info('items') WHERE name IN " +

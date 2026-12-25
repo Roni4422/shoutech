@@ -35,6 +35,9 @@ public sealed class VchMonWin : RptBase
 {
     private static KeyValuePair<string, string> Choice(string value, string key) => new(value, key);
 
+    // CA1861: constant separator array allocated once, not per call.
+    private static readonly char[] SearchSeparators = { ' ', '\t' };
+
     protected override RptDef BuildDefinition() => new()
     {
         ReportKey = "Fin.VoucherMonitor",
@@ -94,7 +97,7 @@ public sealed class VchMonWin : RptBase
             .Select(ch => ch is >= '٠' and <= '٩' ? (char)('0' + ch - '٠') : ch)
             .Aggregate(new System.Text.StringBuilder(), (sb, ch) => sb.Append(ch))
             .ToString()
-            .Split(new[] { ' ', '\t' }, StringSplitOptions.RemoveEmptyEntries);
+            .Split(SearchSeparators, StringSplitOptions.RemoveEmptyEntries);
 
         var rows = new List<IReadOnlyDictionary<string, object?>>();
         var errors = 0;

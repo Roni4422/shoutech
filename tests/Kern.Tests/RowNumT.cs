@@ -1,5 +1,7 @@
 using System;
 using System.IO;
+using System.Linq;
+using ShouTech.Infrastructure;
 using Xunit;
 
 namespace Kern.Tests;
@@ -93,10 +95,12 @@ public sealed class RowNumT
     [Fact]
     public void MarkPersistsOnDocumentAndJournalLines()
     {
-        var sqlite = Read("dba", "mig", "source",
-            "201_line_audit_mark.sqlite.sql");
-        var pg = Read("dba", "mig", "source",
-            "201_line_audit_mark.postgresql.sql");
+        var sqlite = MigrationBundleReader.Load(
+                Path.Combine(Root(), "dba", "mig", "sqlite"))
+            .Single(m => m.Id == "201_line_audit_mark.sql").Sql;
+        var pg = MigrationBundleReader.Load(
+                Path.Combine(Root(), "dba", "mig", "postgresql"))
+            .Single(m => m.Id == "201_line_audit_mark.sql").Sql;
         foreach (var table in new[]
                  {
                      "sales_document_lines", "purchase_document_lines",

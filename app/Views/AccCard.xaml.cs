@@ -30,6 +30,9 @@ public partial class AccCard : BaseWin, IInfoContextProvider
 
     private bool _syncingDirectory;
 
+    // CA1861: constant separator array allocated once, not per call.
+    private static readonly char[] SearchSeparators = { ' ', '\t' };
+
     /// <summary>One chart-of-accounts directory row beside the card.</summary>
     internal sealed class DirItem
     {
@@ -100,7 +103,7 @@ public partial class AccCard : BaseWin, IInfoContextProvider
                 return depth;
             }
             var tokens = LangDirSv.WesternDigits(TxtDirSearch.Text ?? "")
-                .Split(new[] { ' ', '\t' }, StringSplitOptions.RemoveEmptyEntries);
+                .Split(SearchSeparators, StringSplitOptions.RemoveEmptyEntries);
             var items = rows
                 .Where(x => tokens.All(t =>
                     LangDirSv.WesternDigits(x.Code + " " + x.Name + " " + x.NameEn)

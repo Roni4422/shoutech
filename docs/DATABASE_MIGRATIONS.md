@@ -30,6 +30,10 @@ python tools/bundle_migrations.py append --provider postgresql --bundle inv --id
 python tools/bundle_migrations.py verify
 ```
 
+The append source is a scratch file: do not keep a copy in the repository. Until 2026-12-25 `dba/mig/source/` held 90 such copies, byte-identical to the shipped bundle segments; they were deleted as duplicates and the bundle segment is the canonical, checksum-pinned SQL (tests read segments through `MigrationBundleReader`).
+
+One deliberate exception to sequential numbering: `198z_item_legacy_price_archive.sql` sorts after 198 and before 199 so that, on a database that has not yet applied the 199/200/203 price-type deletions, it first archives every non-empty deleted value (item columns, `units_json` keys, deleted `item_price_list` rows, remapped party price tiers) into `legacy_price_archive`. Its inserts are column-guarded, so partially upgraded databases archive whatever still exists; values already dropped by an earlier 199/200/203 run cannot be recovered.
+
 Choose the bundle by business domain. Use the same migration ID for the equivalent SQLite and PostgreSQL change. Keep provider-specific SQL in the respective source files.
 
 ## Run migrations
