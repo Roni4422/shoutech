@@ -648,6 +648,12 @@ public static class RptQuery
             unmappedRevenue, unmappedExpenses);
     }
 
+    public static bool HasCompleteProfitAndLossClassification(IncomeStatementTotals totals)
+    {
+        ArgumentNullException.ThrowIfNull(totals);
+        return totals.UnmappedRevenue == 0m && totals.UnmappedExpenses == 0m;
+    }
+
     public static async Task<IReadOnlyList<IReadOnlyDictionary<string, object?>>> AccountStatementAsync(
         string accountCode, DateTime from, DateTime to, CancellationToken ct, string? currency = null)
     {

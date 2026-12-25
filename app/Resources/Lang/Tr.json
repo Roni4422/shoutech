@@ -4044,7 +4044,9 @@
     "CurrentAssets": "Dönen varlıklar",
     "CurrentLiabilities": "Kısa vadeli yükümlülükler",
     "SalesTrend": "Aylık net satışlar",
-    "ReceivablesMetricUnavailable": "Alacak gün sayısı, dönem ortalaması alacaklar ve yalnızca vadeli satış toplamları sağlanana kadar gösterilmez."
+    "ReceivablesMetricUnavailable": "Alacak gün sayısı, dönem ortalaması alacaklar ve yalnızca vadeli satış toplamları sağlanana kadar gösterilmez.",
+    "UnmappedProfitLossWarning": "Sıfır olmayan gelir tablosu bakiyeleri finansal tablo satırlarına eşlenmediği için brüt ve net marjlar gösterilmez.",
+    "UnmappedProfitLoss": "Eşlenmemiş gelir tablosu bakiyeleri"
   },
   "Analysis": {
     "Title": "Analiz",

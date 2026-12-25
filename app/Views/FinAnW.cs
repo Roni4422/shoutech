@@ -147,6 +147,10 @@ public sealed class FinancialAnalysisWin : BaseWin
             var trial = await RptQuery.TrialBalanceAsync(from, to, cts.Token);
             var income = await RptQuery.IncomeStatementAsync(from, to, cts.Token);
             var statementTotals = RptQuery.CalculateIncomeStatementTotals(income);
+            var hasCompleteProfitLossClassification =
+                RptQuery.HasCompleteProfitAndLossClassification(statementTotals);
+            _note.Text = T("FinAnalysis.DeterministicNote") + " " + T("FinAnalysis.ReceivablesMetricUnavailable")
+                + (hasCompleteProfitLossClassification ? string.Empty : " " + T("FinAnalysis.UnmappedProfitLossWarning"));
             _trendRows = await RptQuery.SalesByPeriodAsync(from, to, "Month", null, cts.Token);
             DrawSalesTrend();
 
@@ -197,14 +201,14 @@ public sealed class FinancialAnalysisWin : BaseWin
             _rows.Add(new RatioRow
             {
                 Ratio = T("FinAnalysis.GrossMargin"),
-                Value = revenue == 0 ? "n/a" : Percent(statementTotals.GrossProfit / revenue),
-                Inputs = $"{T("FinAnalysis.Revenue")} (5*) = {F2Ui.Fmt(revenue)}; {T("FinAnalysis.Cogs")} (4*) = {F2Ui.Fmt(cogs)}"
+                Value = !hasCompleteProfitLossClassification || revenue == 0 ? "n/a" : Percent(statementTotals.GrossProfit / revenue),
+                Inputs = $"{T("FinAnalysis.Revenue")} (5*) = {F2Ui.Fmt(revenue)}; {T("FinAnalysis.Cogs")} (4*) = {F2Ui.Fmt(cogs)}; {T("FinAnalysis.UnmappedProfitLoss")} = {F2Ui.Fmt(statementTotals.UnmappedRevenue + statementTotals.UnmappedExpenses)}"
             });
             _rows.Add(new RatioRow
             {
                 Ratio = T("FinAnalysis.NetMargin"),
-                Value = revenue == 0 ? "n/a" : Percent(netIncome / revenue),
-                Inputs = $"{T("FinAnalysis.NetIncome")} = {F2Ui.Fmt(netIncome)}; {T("FinAnalysis.Revenue")} = {F2Ui.Fmt(revenue)}; {T("FinAnalysis.OtherExpenses")} (6*) = {F2Ui.Fmt(otherExpenses)}"
+                Value = !hasCompleteProfitLossClassification || revenue == 0 ? "n/a" : Percent(netIncome / revenue),
+                Inputs = $"{T("FinAnalysis.NetIncome")} = {F2Ui.Fmt(netIncome)}; {T("FinAnalysis.Revenue")} = {F2Ui.Fmt(revenue)}; {T("FinAnalysis.OtherExpenses")} (6*) = {F2Ui.Fmt(otherExpenses)}; {T("FinAnalysis.UnmappedProfitLoss")} = {F2Ui.Fmt(statementTotals.UnmappedRevenue + statementTotals.UnmappedExpenses)}"
             });
             _rows.Add(new RatioRow
             {

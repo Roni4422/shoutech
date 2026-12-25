@@ -43,6 +43,35 @@ public sealed class FinStmtT
     }
 
     [Fact]
+    public void ProfitLossClassification_IsIncompleteWhenRevenueOrExpensesAreUnmapped()
+    {
+        var unmappedRevenue = RptQuery.CalculateIncomeStatementTotals(new List<IReadOnlyDictionary<string, object?>>
+        {
+            Row("REVENUE", "UNMAPPED", 25m)
+        });
+        var unmappedExpenses = RptQuery.CalculateIncomeStatementTotals(new List<IReadOnlyDictionary<string, object?>>
+        {
+            Row("EXPENSE", "UNMAPPED", 15m)
+        });
+
+        Assert.False(RptQuery.HasCompleteProfitAndLossClassification(unmappedRevenue));
+        Assert.False(RptQuery.HasCompleteProfitAndLossClassification(unmappedExpenses));
+    }
+
+    [Fact]
+    public void ProfitLossClassification_IsCompleteWhenUnmappedBalancesAreZero()
+    {
+        var totals = RptQuery.CalculateIncomeStatementTotals(new List<IReadOnlyDictionary<string, object?>>
+        {
+            Row("REVENUE", "REVENUE", 100m),
+            Row("EXPENSE", "OPERATING", 40m),
+            Row("EXPENSE", "UNMAPPED", 0m)
+        });
+
+        Assert.True(RptQuery.HasCompleteProfitAndLossClassification(totals));
+    }
+
+    [Fact]
     public void FixedAssetDisposalGain_IsOperatingCategoryButNeverRevenue()
     {
         var rows = new List<IReadOnlyDictionary<string, object?>>
