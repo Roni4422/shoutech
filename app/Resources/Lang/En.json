@@ -29,7 +29,6 @@
     "DailyReport": "Daily Report",
     "DefineCurrency": "Define Currency",
     "DormantAccounts": "Dormant Accounts",
-    "ExchangeRateDifferences": "Exchange Rate Differences",
     "FinancialAnalysis": "Financial Analysis",
     "FinancialStatements": "Financial Statements",
     "GeneralJournal": "General Journal",
@@ -1880,7 +1879,8 @@
       "PageSize": "Rows",
       "SearchText": "Search",
       "StagnantDays": "Stagnant (days)",
-      "Returns": "Returns"
+      "Returns": "Returns",
+      "CurrencyDifferencesOnly": "Currency differences only"
     },
     "CustomerAging": "Customer aging",
     "SupplierAging": "Supplier aging",
@@ -1941,7 +1941,6 @@
     },
     "CostCenterBalance": "Cost Center Balance",
     "AverageCurrencyRate": "Average Currency Rate",
-    "ExchangeRateDifferences": "Exchange Rate Differences",
     "AccountMovementChart": "Account Movement Chart",
     "BranchAccountMovement": "Branch Account Movement",
     "TradingAccount": "Trading Account",

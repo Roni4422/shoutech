@@ -314,7 +314,6 @@
     "DefineCurrency": "Définir une Devise",
     "CurrencyRates": "Taux de Change",
     "AverageCurrencyRate": "Taux de Change Moyen",
-    "ExchangeRateDifferences": "Différences de Change",
     "Ledger": "Grand Livre",
     "CustomerStatement": "Relevé Client",
     "GeneralJournal": "Journal Général",
@@ -1221,7 +1220,8 @@
       "PageSize": "Lignes",
       "SearchText": "Recherche",
       "StagnantDays": "Stagnant (jours)",
-      "Returns": "Retours"
+      "Returns": "Retours",
+      "CurrencyDifferencesOnly": "Écarts de change uniquement"
     },
     "CustomerAging": "Balance âgée clients",
     "SupplierAging": "Balance âgée fournisseurs",
@@ -1282,7 +1282,6 @@
     },
     "CostCenterBalance": "Balance des centres de coûts",
     "AverageCurrencyRate": "Taux de change moyen",
-    "ExchangeRateDifferences": "Écarts de taux de change",
     "AccountMovementChart": "Graphique des mouvements de comptes",
     "BranchAccountMovement": "Mouvements de comptes par succursale",
     "TradingAccount": "Compte de négoce",

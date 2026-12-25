@@ -315,7 +315,6 @@
     "DefineCurrency": "تعريف عملة",
     "CurrencyRates": "نشرة أسعار العملات",
     "AverageCurrencyRate": "متوسط سعر العملات",
-    "ExchangeRateDifferences": "فروق أسعار الصرف",
     "Ledger": "دفتر الأستاذ",
     "CustomerStatement": "كشف حساب عميل",
     "GeneralJournal": "دفتر اليومية العامة",
@@ -1222,7 +1221,8 @@
       "PageSize": "عدد الصفوف",
       "SearchText": "بحث",
       "StagnantDays": "راكد منذ (يوم)",
-      "Returns": "المرتجعات"
+      "Returns": "المرتجعات",
+      "CurrencyDifferencesOnly": "فروق العملات فقط"
     },
     "CustomerAging": "أعمار ديون العملاء",
     "SupplierAging": "أعمار ديون الموردين",
@@ -1283,7 +1283,6 @@
     },
     "CostCenterBalance": "ميزان مراكز التكلفة",
     "AverageCurrencyRate": "متوسط سعر العملة",
-    "ExchangeRateDifferences": "فروقات أسعار الصرف",
     "AccountMovementChart": "مخطط حركة الحسابات",
     "BranchAccountMovement": "حركة حسابات الفروع",
     "TradingAccount": "حساب المتاجرة",

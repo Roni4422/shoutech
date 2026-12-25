@@ -87,7 +87,6 @@ public static class RibbonNav
             case "Accounts.CostCenterReport": Show(new CostCenterRptWin(), owner); return true;
             case "Accounts.CostCenterBalance": Show(new CostCenterTrialWin(), owner); return true;
             case "Accounts.AverageCurrencyRate": Show(new CurBulWin(), owner); return true; // merged into bulletin, ribbon button deleted
-            case "Accounts.ExchangeRateDifferences": Show(new ExchangeDiffWin(), owner); return true;
             case "Accounts.AccountMovementChart": Show(new AccMoveChartWin(), owner); return true;
             case "Accounts.BranchAccountMovement": Show(new BranchAccMoveWin(), owner); return true;
             case "Accounts.Operations": Show(new ClosingAccountsWin("Operations"), owner); return true;

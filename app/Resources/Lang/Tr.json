@@ -314,7 +314,6 @@
     "DefineCurrency": "Para Birimi Tanımla",
     "CurrencyRates": "Döviz Kurları",
     "AverageCurrencyRate": "Ortalama Döviz Kuru",
-    "ExchangeRateDifferences": "Kur Farkları",
     "Ledger": "Genel Muhasebe",
     "CustomerStatement": "Müşteri Hesap Özeti",
     "GeneralJournal": "Genel Günlük",
@@ -1221,7 +1220,8 @@
       "PageSize": "Satır sayısı",
       "SearchText": "Arama",
       "StagnantDays": "Durgun (gün)",
-      "Returns": "İadeler"
+      "Returns": "İadeler",
+      "CurrencyDifferencesOnly": "Yalnızca kur farkları"
     },
     "CustomerAging": "Müşteri yaşlandırma",
     "SupplierAging": "Tedarikçi yaşlandırma",
@@ -1282,7 +1282,6 @@
     },
     "CostCenterBalance": "Maliyet Merkezi Bakiyesi",
     "AverageCurrencyRate": "Ortalama Döviz Kuru",
-    "ExchangeRateDifferences": "Kur Farkları",
     "AccountMovementChart": "Hesap Hareket Çizelgesi",
     "BranchAccountMovement": "Şube Hesap Hareketi",
     "TradingAccount": "Ticaret Hesabı",

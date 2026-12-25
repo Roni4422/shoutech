@@ -497,7 +497,8 @@ public static class RptQuery
     }
 
     public static async Task<IReadOnlyList<IReadOnlyDictionary<string, object?>>> AccountStatementAsync(
-        string accountCode, DateTime from, DateTime to, CancellationToken ct, string? currency = null)
+        string accountCode, DateTime from, DateTime to, CancellationToken ct, string? currency = null,
+        bool currencyDifferencesOnly = false)
     {
         DocSchema.Ensure();
         const string sql = """
@@ -512,7 +513,9 @@ public static class RptQuery
                              INNER JOIN journal_entries jx ON jx.journal_entry_id = x.journal_entry_id
                              INNER JOIN chart_of_accounts ax ON ax.account_id = x.account_id AND ax.company_id = jx.company_id
                              INNER JOIN companies cx ON cx.company_id = jx.company_id
-                             WHERE cx.company_code = $company AND ax.account_code = $account
+                             WHERE cx.company_code = $company
+                               AND (($fx = 1 AND $account = '') OR ax.account_code = $account)
+                               AND ($fx = 0 OR COALESCE(ax.account_role, '') IN ('FX_LOSSES', 'FX_GAINS'))
                                AND ($currency = '' OR COALESCE(jx.currency_code, 'SAR') = $currency)
                                AND jx.status IN (1, 2) AND jx.entry_date < $from), 0) AS Opening
             FROM journal_entry_lines l
@@ -520,7 +523,8 @@ public static class RptQuery
             INNER JOIN chart_of_accounts a ON a.account_id = l.account_id AND a.company_id = j.company_id
             INNER JOIN companies co ON co.company_id = j.company_id
             WHERE co.company_code = $company
-              AND a.account_code = $account
+              AND (($fx = 1 AND $account = '') OR a.account_code = $account)
+              AND ($fx = 0 OR COALESCE(a.account_role, '') IN ('FX_LOSSES', 'FX_GAINS'))
               AND ($currency = '' OR COALESCE(j.currency_code, 'SAR') = $currency)
               AND j.entry_date >= $from
               AND j.entry_date < $to
@@ -531,6 +535,7 @@ public static class RptQuery
             ("$company", Company),
             ("$account", accountCode ?? string.Empty),
             ("$currency", currency ?? string.Empty),
+            ("$fx", currencyDifferencesOnly ? 1 : 0),
             ("$from", DateStart(from)),
             ("$to", DateEndExclusive(to)));
     }
@@ -3904,37 +3909,6 @@ public static class RptQuery
             ("$company", Company), ("$from", FmtDate(from)), ("$to", FmtDate(to)),
             ("$currency", (currency ?? string.Empty).Trim().ToUpperInvariant()),
             ("$mode", string.Equals(mode, "history", StringComparison.OrdinalIgnoreCase) ? "history" : "bulletin"));
-    }
-
-    public static async Task<IReadOnlyList<IReadOnlyDictionary<string, object?>>> ExchangeRateDifferencesAsync(
-        DateTime from, DateTime to, CancellationToken ct)
-    {
-        // Step 7: BaseDebit is the lines' STORED base amount (migration
-        // 062 — converted at posting at the effective rate), and
-        // Difference is base minus transaction. Before, both were
-        // derived by multiplying the unconverted sums by the header
-        // rate at report time, which disagreed with the posted lines
-        // whenever a line's effective rate came from the master table.
-        DocSchema.Ensure();
-        const string sql = """
-            SELECT j.entry_date AS DocDate,
-                   COALESCE(j.document_number, j.journal_entry_id) AS DocNo,
-                   COALESCE(j.currency_code, 'SAR') AS Currency,
-                   COALESCE(j.exchange_rate, 1) AS Rate,
-                   COALESCE(SUM(l.debit), 0) AS Debit,
-                   COALESCE(SUM(l.credit), 0) AS Credit,
-                   COALESCE(SUM(COALESCE(l.base_debit, l.debit)), 0) AS BaseDebit,
-                   COALESCE(SUM(COALESCE(l.base_debit, l.debit)), 0) - COALESCE(SUM(l.debit), 0) AS Difference
-            FROM journal_entries j
-            INNER JOIN companies co ON co.company_id = j.company_id
-            INNER JOIN journal_entry_lines l ON l.journal_entry_id = j.journal_entry_id
-            WHERE co.company_code = $company AND j.status IN (1, 2)
-              AND COALESCE(j.exchange_rate, 1) <> 1
-              AND j.entry_date >= $from AND j.entry_date <= $to
-            GROUP BY j.journal_entry_id, j.entry_date, j.document_number, j.currency_code, j.exchange_rate
-            ORDER BY j.entry_date;
-            """;
-        return await QueryAsync(sql, ct, ("$company", Company), ("$from", FmtDate(from)), ("$to", FmtDate(to)));
     }
 
     /// <summary>Currency balance (Al-Ameen currency-balance report): posted GL
