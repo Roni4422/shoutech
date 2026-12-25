@@ -202,13 +202,13 @@ public sealed class FinancialAnalysisWin : BaseWin
             {
                 Ratio = T("FinAnalysis.GrossMargin"),
                 Value = !hasCompleteProfitLossClassification || revenue == 0 ? "n/a" : Percent(statementTotals.GrossProfit / revenue),
-                Inputs = $"{T("FinAnalysis.Revenue")} (5*) = {F2Ui.Fmt(revenue)}; {T("FinAnalysis.Cogs")} (4*) = {F2Ui.Fmt(cogs)}; {T("FinAnalysis.UnmappedProfitLoss")} = {F2Ui.Fmt(statementTotals.UnmappedRevenue + statementTotals.UnmappedExpenses)}"
+                Inputs = $"{T("FinAnalysis.Revenue")} (5*) = {F2Ui.Fmt(revenue)}; {T("FinAnalysis.Cogs")} (4*) = {F2Ui.Fmt(cogs)}; {T("FinAnalysis.UnmappedRevenue")} = {F2Ui.Fmt(statementTotals.UnmappedRevenue)}; {T("FinAnalysis.UnmappedExpenses")} = {F2Ui.Fmt(statementTotals.UnmappedExpenses)}"
             });
             _rows.Add(new RatioRow
             {
                 Ratio = T("FinAnalysis.NetMargin"),
                 Value = !hasCompleteProfitLossClassification || revenue == 0 ? "n/a" : Percent(netIncome / revenue),
-                Inputs = $"{T("FinAnalysis.NetIncome")} = {F2Ui.Fmt(netIncome)}; {T("FinAnalysis.Revenue")} = {F2Ui.Fmt(revenue)}; {T("FinAnalysis.OtherExpenses")} (6*) = {F2Ui.Fmt(otherExpenses)}; {T("FinAnalysis.UnmappedProfitLoss")} = {F2Ui.Fmt(statementTotals.UnmappedRevenue + statementTotals.UnmappedExpenses)}"
+                Inputs = $"{T("FinAnalysis.NetIncome")} = {F2Ui.Fmt(netIncome)}; {T("FinAnalysis.Revenue")} = {F2Ui.Fmt(revenue)}; {T("FinAnalysis.OtherExpenses")} (6*) = {F2Ui.Fmt(otherExpenses)}; {T("FinAnalysis.UnmappedRevenue")} = {F2Ui.Fmt(statementTotals.UnmappedRevenue)}; {T("FinAnalysis.UnmappedExpenses")} = {F2Ui.Fmt(statementTotals.UnmappedExpenses)}"
             });
             _rows.Add(new RatioRow
             {

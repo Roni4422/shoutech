@@ -4045,7 +4045,9 @@
     "SalesTrend": "Monthly net sales",
     "ReceivablesMetricUnavailable": "Receivables days are withheld until period-average receivables and credit-sales-only totals are available.",
     "UnmappedProfitLossWarning": "Gross and net margins are withheld because non-zero profit-and-loss balances are not mapped to financial statement lines.",
-    "UnmappedProfitLoss": "Unmapped P&L balances"
+    "UnmappedProfitLoss": "Unmapped P&L balances",
+    "UnmappedRevenue": "Unmapped revenue",
+    "UnmappedExpenses": "Unmapped expenses"
   },
   "Analysis": {
     "Title": "Analysis",
