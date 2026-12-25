@@ -109,11 +109,13 @@ def check_tokens_and_mechanisms():
     checks = [
         ('<System:String x:Key="VisualIdentityVersion">2026.5</System:String>', "VisualIdentityVersion 2026.5"),
         ('<Color x:Key="AccentPrimaryColor">#51708E</Color>', "slate accent primary"),
-        # Dynamic field height (owner 2026-12-25): 25 non-Arabic
-        # base token, 28 Arabic stamped per window, measured from
-        # the real font/language; minimum only, never fixed.
-        ('<System:Double x:Key="FieldHeight">25</System:Double>', "FieldHeight 25 base"),
-        ('<System:Double x:Key="StartupFieldHeight">25</System:Double>', "StartupFieldHeight 25 base"),
+        # Dynamic field height (owner 2026-12-25 final): 22
+        # non-Arabic base token, 24 Arabic stamped per window at
+        # 11pt, measured from real font/language/text and growing
+        # with it; minimum only, never fixed. Table rows/headers
+        # share the 24/22 base; menu bar 14 over the 11pt ribbon.
+        ('<System:Double x:Key="FieldHeight">22</System:Double>', "FieldHeight 22 base (24 Arabic)"),
+        ('<System:Double x:Key="StartupFieldHeight">22</System:Double>', "StartupFieldHeight 22 base (24 Arabic)"),
         ('<System:Double x:Key="StartupCompanyWindowWidth">460</System:Double>', "startup company width"),
         ('<System:Double x:Key="StartupCompanyWindowHeight">320</System:Double>', "startup company height"),
         ('<System:Double x:Key="StartupLoginWindowWidth">460</System:Double>', "startup login width"),
@@ -133,8 +135,9 @@ def check_tokens_and_mechanisms():
         ('<System:Double x:Key="StartupShellTitleFontSize">13</System:Double>', "StartupShellTitleFontSize 13"),
         ('<System:Double x:Key="FormLabelWidth">108</System:Double>', "FormLabelWidth 108"),
         ('<GridLength x:Key="FormLabelColumnWidth">108</GridLength>', "FormLabelColumnWidth 108"),
-        ('<System:Double x:Key="TableRowHeight">20</System:Double>', "TableRowHeight 20"),
-        ('<System:Double x:Key="TableHeaderHeight">22</System:Double>', "TableHeaderHeight 22"),
+        ('<System:Double x:Key="TableRowHeight">22</System:Double>', "TableRowHeight 22 (24 Arabic)"),
+        ('<System:Double x:Key="TableHeaderHeight">22</System:Double>', "TableHeaderHeight 22 (24 Arabic)"),
+        ('<System:Double x:Key="MenuFontSize">14</System:Double>', "MenuFontSize 14 over ribbon 11"),
         ('x:Key="HeaderBandBrush"', "HeaderBandBrush token"),
         ('x:Key="ActionBarBrush"', "ActionBarBrush token"),
         ('x:Key="ScheduleFrameBrush"', "ScheduleFrameBrush token"),
