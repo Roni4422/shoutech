@@ -783,6 +783,12 @@
     "BankBalances": "Soldes Bancaires"
   },
   "Reports": {
+    "Chart": {
+      "Type": "Type de graphique",
+      "Offers": "Offres",
+      "SalesOrders": "Commandes de vente",
+      "PurchaseOrders": "Commandes d'achat"
+    },
     "MfgOperations": "Operations de fabrication",
     "ServiceUnavailable": "Le service de rapports n’est pas initialisé ; vérifiez la connexion à la base de données.",
     "TrialBalance": "Balance de vérification",

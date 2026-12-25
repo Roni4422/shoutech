@@ -162,6 +162,16 @@ public abstract class RptBase : BaseWin
     /// List): no Analysis tab, the table is the whole window.</summary>
     protected virtual bool HideAnalysisTab => false;
 
+    /// <summary>Optional chart panel shown ABOVE the data table
+    /// (owner 2026-12-25, item movement chart: the window is a
+    /// graph first, table under it). Null = table only, the
+    /// default for every other report.</summary>
+    protected virtual FrameworkElement? BuildChartPanel() => null;
+
+    /// <summary>Called on the UI thread after fresh rows bind, so a
+    /// chart panel redraws from the same dataset the table shows.</summary>
+    protected virtual void OnDataLoaded(RptData data) { }
+
     /// <summary>Search windows (owner 2026-12-18 item
     /// search): open with every field and the table EMPTY and
     /// load only when the user asks — never pull the whole
@@ -301,10 +311,14 @@ public abstract class RptBase : BaseWin
         _root.Margin = new Thickness(8);
         _root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto }); // title and actions
         _root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto }); // filters
+        var chartPanel = BuildChartPanel();
+        if (chartPanel is not null)
+            _root.RowDefinitions.Add(new RowDefinition { Height = new GridLength(240) }); // chart
         _root.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star), MinHeight = 120 }); // grid
         _root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto }); // totals
         _root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto }); // status
         _root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto }); // actions (bottom, layout rule)
+        var rowShift = chartPanel is null ? 0 : 1;
 
         Grid.SetRow(_title, 0);
         _title.FontSize = ShouTech.App.Services.VisuId.ResolveFontSize(18);
@@ -431,7 +445,12 @@ public abstract class RptBase : BaseWin
         _tabs.Items.Add(_reportTab);
         _tabs.Items.Add(_analysisTab);
         _tabs.SetResourceReference(StyleProperty, "VisuTabControlStyle");
-        Grid.SetRow(_tabs, 2);
+        if (chartPanel is not null)
+        {
+            Grid.SetRow(chartPanel, 2);
+            _root.Children.Add(chartPanel);
+        }
+        Grid.SetRow(_tabs, 2 + rowShift);
         _root.Children.Add(_tabs);
 
         _totalsBar.Padding = new Thickness(6, 3, 6, 3);
@@ -443,13 +462,13 @@ public abstract class RptBase : BaseWin
         _totalsBar.Visibility = Visibility.Collapsed;
         _totals.FontWeight = FontWeights.Bold;
         _totalsBar.Child = _totals;
-        Grid.SetRow(_totalsBar, 3);
+        Grid.SetRow(_totalsBar, 3 + rowShift);
         _root.Children.Add(_totalsBar);
 
         _status.Margin = new Thickness(0, 3, 0, 0);
         _status.FontSize = ShouTech.App.Services.VisuId.ResolveFontSize(10);
         _status.Opacity = 0.75;
-        Grid.SetRow(_status, 4);
+        Grid.SetRow(_status, 4 + rowShift);
         _root.Children.Add(_status);
 
         // Action bar at the BOTTOM of the window (layout rule): the report
@@ -464,7 +483,7 @@ public abstract class RptBase : BaseWin
             Margin = new Thickness(0, 6, 0, 0)
         };
         actionBar.SetResourceReference(Border.BorderBrushProperty, "BorderBrush");
-        Grid.SetRow(actionBar, 5);
+        Grid.SetRow(actionBar, 5 + rowShift);
         _root.Children.Add(actionBar);
 
         Content = _root;
@@ -751,7 +770,8 @@ public abstract class RptBase : BaseWin
                 RptFltKind.Check => new CheckBox
                 {
                     IsChecked = flt.DefaultValue is not bool startChecked || startChecked,
-                    VerticalAlignment = VerticalAlignment.Center
+                    VerticalAlignment = VerticalAlignment.Center,
+                    FontSize = ShouTech.App.Services.VisuId.ResolveFontSize(10)
                 },
                 RptFltKind.Unit => BuildCombo(LoadUnitChoices()),
                 RptFltKind.Item => new TextBox { MinWidth = ShouTech.App.Services.VisuId.FieldWidthMedium, ToolTip = T("Inventory.ItemFilterHint") },
@@ -1132,6 +1152,7 @@ public abstract class RptBase : BaseWin
             BindGrid();
             RenderTotals();
             BindAnalysis();
+            OnDataLoaded(_data);
         }
         catch (OperationCanceledException) when (seq != _refreshSeq)
         {

@@ -110,6 +110,55 @@ public sealed class WhWinT
     }
 
     [Fact]
+    public void ItemMovementChartIsGraphWithSeriesChecks()
+    {
+        // Owner 2026-12-25: مخطط حركة مادة is a graph, not a
+        // table with a lone year field. Item search, stacked
+        // from/to, warehouse/unit, many small series check boxes
+        // (sale/purchase/returns/offers/orders/balance/avg/value),
+        // chart above the monthly table, options persisted.
+        var win = Read("app", "Views", "MatMoveWin.cs");
+        var start = win.IndexOf("class MatMoveChartWin", StringComparison.Ordinal);
+        var end = win.IndexOf("class MatMoveFlt", StringComparison.Ordinal);
+        Assert.True(start >= 0 && end > start);
+        var chart = win[start..end];
+        Assert.Contains("BuildChartPanel", chart);
+        Assert.Contains("DrawChart", chart);
+        Assert.Contains("Polyline", chart);
+        Assert.Contains("Key = \"Item\"", chart);
+        Assert.Contains("RptFltKind.Item", chart);
+        Assert.Contains("Key = \"Warehouse\"", chart);
+        Assert.Contains("Key = \"Unit\"", chart);
+        foreach (var series in new[]
+        {
+            "Sales", "Purchases", "SalesReturns", "PurchaseReturns",
+            "StockIn", "StockOut", "Transfers", "Adjustments",
+            "Offers", "SalesOrders", "PurchaseOrders", "Balance",
+            "AvgPrice", "Value"
+        })
+            Assert.Contains($"\"{series}\"", chart);
+        Assert.Contains("RptFltKind.Check", chart);
+        Assert.Contains("MatMoveChartOptions", chart);
+        Assert.Contains("ItemMovementChartAsync(", chart);
+        // From above To in filter order (stacked, owner rule):
+        // From is filter 3, To filter 6 in the 3-pair grid.
+        Assert.True(chart.IndexOf("Key = \"From\"", StringComparison.Ordinal)
+            < chart.IndexOf("Key = \"To\"", StringComparison.Ordinal));
+
+        var rpt = Read("app", "Views", "RptBase.cs");
+        Assert.Contains("BuildChartPanel() => null", rpt);
+        Assert.Contains("OnDataLoaded(_data)", rpt);
+        // Series check boxes a little smaller (owner 2026-12-25).
+        Assert.Contains("ResolveFontSize(10)", rpt);
+
+        var q = Read("app", "SvcApp", "Rpt.cs");
+        Assert.Contains("\"QUO\"", q);
+        Assert.Contains("\"SO\"", q);
+        Assert.Contains("\"PO\"", q);
+        Assert.Contains("Opening", q);
+    }
+
+    [Fact]
     public void ReadOnlyGridsSelectWholeRowAndCellPaintsSelected()
     {
         var engine = Read("app", "SvcApp", "GridEngine.cs");

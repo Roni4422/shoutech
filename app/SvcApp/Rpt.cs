@@ -2726,30 +2726,173 @@ public static class RptQuery
         return await QueryAsync(sql, ct, ("$company", Company), ("$asof", DateEndExclusive(asOf)));
     }
 
+    /// <summary>Item movement chart series (owner 2026-12-25):
+    /// monthly quantities per operation family for ONE searched
+    /// item (or all when blank), warehouse-scoped, with running
+    /// stock balance (opening balance before the period included),
+    /// weighted average price/cost and movement value. Offers
+    /// (QUO), sales orders (SO) and purchase orders (PO) come from
+    /// document lines — they never move stock, so they are their
+    /// own series, never mixed into the balance. Service items
+    /// have no stock movements; their sales/purchases still chart
+    /// from posted document lines via the movement ledger union in
+    /// ItemMovesAsync, so here the ledger is the source and a
+    /// service item honestly shows only document series.</summary>
     public static async Task<IReadOnlyList<IReadOnlyDictionary<string, object?>>> ItemMovementChartAsync(
-        int year, CancellationToken ct)
+        string? itemSearch, string? warehouseId,
+        DateTime from, DateTime to, CancellationToken ct)
     {
         DocSchema.Ensure(); MatRepo.EnsureSchema();
+        var pg = DatabaseRuntime.IsPostgreSql();
+        var notDeleted = pg ? "FALSE" : "0";
+        string Fam(string codes, string qty) =>
+            $"COALESCE(SUM(CASE WHEN sm.movement_type IN ({codes}) THEN {qty} ELSE 0 END), 0)";
         var sql = PgBoolFix($"""
             SELECT COALESCE(m.code, '') AS ItemCode,
                    COALESCE(m.name, '') AS ItemName,
                    substr(CAST(sm.movement_date AS TEXT), 1, 7) AS Month,
-                   COALESCE(SUM(sm.qty_in), 0) AS QtyIn,
-                   COALESCE(SUM(sm.qty_out), 0) AS QtyOut,
+                   {Fam("'SAL','POS'", "sm.qty_out")} AS Sales,
+                   {Fam("'PUR'", "sm.qty_in")} AS Purchases,
+                   {Fam("'SRT'", "sm.qty_in")} AS SalesReturns,
+                   {Fam("'PRT'", "sm.qty_out")} AS PurchaseReturns,
+                   {Fam("'ENT','OPN'", "sm.qty_in")} AS StockIn,
+                   {Fam("'EXT'", "sm.qty_out")} AS StockOut,
+                   {Fam("'TRANSFER_IN','TRANSFER_OUT','TRN'", "sm.qty_in + sm.qty_out")} AS Transfers,
+                   {Fam("'ADJ','COUNT_CLOSE','CNT'", "sm.qty_in - sm.qty_out")} AS Adjustments,
                    COALESCE(SUM(sm.qty_in - sm.qty_out), 0) AS NetQty,
+                   COALESCE(SUM(ABS(COALESCE(sm.cost_amount,
+                       (sm.qty_in - sm.qty_out) * sm.unit_cost))), 0) AS Value,
+                   CASE WHEN SUM(sm.qty_in + sm.qty_out) = 0 THEN 0
+                        ELSE SUM((sm.qty_in + sm.qty_out) * COALESCE(sm.valuation_rate, sm.unit_cost, 0))
+                             / SUM(sm.qty_in + sm.qty_out) END AS AvgPrice,
                    COUNT(*) AS MoveCount
             FROM item_stock_movements sm
             LEFT JOIN items m ON m.company_id = sm.company_id AND m.item_id = sm.item_id
-            WHERE sm.company_id = $company AND CAST(sm.is_deleted AS TEXT) IN ('0', 'false')
-              AND {StockedOnly()} AND {ItemNotDeleted()}
+            WHERE sm.company_id = $company AND sm.is_deleted = {notDeleted}
+              AND {ItemNotDeleted()}
               AND sm.movement_date >= $from AND sm.movement_date < $toEx
+              AND ($mat = '' OR LOWER(COALESCE(m.code,'')) = LOWER($mat)
+                   OR LOWER(COALESCE(m.name,'')) LIKE '%' || LOWER($mat) || '%')
+              AND ($wh = '' OR CAST(sm.warehouse_id AS TEXT) = $wh)
             GROUP BY m.code, m.name, substr(CAST(sm.movement_date AS TEXT), 1, 7)
-            ORDER BY ItemCode, Month;
+            ORDER BY Month;
             """);
-        return await QueryAsync(sql, ct, ("$company", Company),
-            ("$from", DateStart(new DateTime(year, 1, 1))),
-            ("$toEx", DateEndExclusive(new DateTime(year, 12, 31))));
+        var rows = await QueryAsync(sql, ct, ("$company", Company),
+            ("$from", DateStart(from)), ("$toEx", DateEndExclusive(to)),
+            ("$mat", itemSearch ?? string.Empty),
+            ("$wh", warehouseId ?? string.Empty));
+
+        // Opening balance before the period, same scope.
+        var openSql = PgBoolFix($"""
+            SELECT COALESCE(SUM(sm.qty_in - sm.qty_out), 0) AS Opening
+            FROM item_stock_movements sm
+            LEFT JOIN items m ON m.company_id = sm.company_id AND m.item_id = sm.item_id
+            WHERE sm.company_id = $company AND sm.is_deleted = {notDeleted}
+              AND {ItemNotDeleted()} AND sm.movement_date < $from
+              AND ($mat = '' OR LOWER(COALESCE(m.code,'')) = LOWER($mat)
+                   OR LOWER(COALESCE(m.name,'')) LIKE '%' || LOWER($mat) || '%')
+              AND ($wh = '' OR CAST(sm.warehouse_id AS TEXT) = $wh);
+            """);
+        var openingRows = await QueryAsync(openSql, ct, ("$company", Company),
+            ("$from", DateStart(from)),
+            ("$mat", itemSearch ?? string.Empty),
+            ("$wh", warehouseId ?? string.Empty));
+        var balance = openingRows.Count > 0
+            ? Convert.ToDecimal(openingRows[0].GetValueOrDefault("Opening") ?? 0,
+                CultureInfo.InvariantCulture)
+            : 0m;
+
+        // Document series: offers / sales orders / purchase orders.
+        async Task<Dictionary<string, decimal>> DocSeries(
+            string table, string lines, string kind)
+        {
+            var docSql = $"""
+                SELECT substr(CAST(d.doc_date AS TEXT), 1, 7) AS Month,
+                       COALESCE(SUM(l.qty), 0) AS Qty
+                FROM {lines} l
+                JOIN {table} d ON d.doc_id = l.doc_id
+                LEFT JOIN items m ON m.company_id = d.company_id AND m.item_id = l.item_id
+                WHERE d.company_id = $company AND d.is_deleted = 0
+                  AND d.doc_kind = $kind
+                  AND d.doc_date >= $from AND d.doc_date < $toEx
+                  AND ($mat = '' OR LOWER(COALESCE(m.code, l.item_code, '')) = LOWER($mat)
+                       OR LOWER(COALESCE(m.name, l.description, '')) LIKE '%' || LOWER($mat) || '%')
+                  AND ($wh = '' OR CAST(COALESCE(l.warehouse_id, d.warehouse_id) AS TEXT) = $wh)
+                GROUP BY substr(CAST(d.doc_date AS TEXT), 1, 7);
+                """;
+            var docRows = await QueryAsync(docSql, ct, ("$company", Company),
+                ("$kind", kind), ("$from", DateStart(from)),
+                ("$toEx", DateEndExclusive(to)),
+                ("$mat", itemSearch ?? string.Empty),
+                ("$wh", warehouseId ?? string.Empty));
+            return docRows.ToDictionary(
+                r => Convert.ToString(r.GetValueOrDefault("Month"),
+                    CultureInfo.InvariantCulture) ?? string.Empty,
+                r => Convert.ToDecimal(r.GetValueOrDefault("Qty") ?? 0,
+                    CultureInfo.InvariantCulture),
+                StringComparer.Ordinal);
+        }
+        var offers = await DocSeries("sales_documents", "sales_document_lines", "QUO");
+        var salesOrders = await DocSeries("sales_documents", "sales_document_lines", "SO");
+        var purchaseOrders = await DocSeries(
+            "purchase_documents", "purchase_document_lines", "PO");
+
+        // Merge into one row per month across the whole period so
+        // the graph axis is continuous even in quiet months.
+        var byMonth = new Dictionary<string, Dictionary<string, object?>>(
+            StringComparer.Ordinal);
+        foreach (var row in rows)
+        {
+            var month = Convert.ToString(row.GetValueOrDefault("Month"),
+                CultureInfo.InvariantCulture) ?? string.Empty;
+            if (!byMonth.TryGetValue(month, out var merged))
+            {
+                merged = new Dictionary<string, object?>(row);
+                byMonth[month] = merged;
+                continue;
+            }
+            foreach (var key in new[]
+            {
+                "Sales", "Purchases", "SalesReturns", "PurchaseReturns",
+                "StockIn", "StockOut", "Transfers", "Adjustments",
+                "NetQty", "Value", "MoveCount"
+            })
+                merged[key] = Convert.ToDecimal(merged.GetValueOrDefault(key) ?? 0,
+                        CultureInfo.InvariantCulture)
+                    + Convert.ToDecimal(row.GetValueOrDefault(key) ?? 0,
+                        CultureInfo.InvariantCulture);
+        }
+        var result = new List<IReadOnlyDictionary<string, object?>>();
+        for (var cursor = new DateTime(from.Year, from.Month, 1);
+             cursor <= new DateTime(to.Year, to.Month, 1);
+             cursor = cursor.AddMonths(1))
+        {
+            var month = cursor.ToString("yyyy-MM", CultureInfo.InvariantCulture);
+            var row = byMonth.GetValueOrDefault(month)
+                ?? new Dictionary<string, object?>
+                {
+                    ["ItemCode"] = itemSearch ?? string.Empty,
+                    ["ItemName"] = string.Empty, ["Month"] = month,
+                    ["Sales"] = 0m, ["Purchases"] = 0m, ["SalesReturns"] = 0m,
+                    ["PurchaseReturns"] = 0m, ["StockIn"] = 0m, ["StockOut"] = 0m,
+                    ["Transfers"] = 0m, ["Adjustments"] = 0m, ["NetQty"] = 0m,
+                    ["Value"] = 0m, ["AvgPrice"] = 0m, ["MoveCount"] = 0
+                };
+            balance += Convert.ToDecimal(row.GetValueOrDefault("NetQty") ?? 0,
+                CultureInfo.InvariantCulture);
+            row["Balance"] = balance;
+            row["Offers"] = offers.GetValueOrDefault(month);
+            row["SalesOrders"] = salesOrders.GetValueOrDefault(month);
+            row["PurchaseOrders"] = purchaseOrders.GetValueOrDefault(month);
+            result.Add(row);
+        }
+        return result;
     }
+
+    public static Task<IReadOnlyList<IReadOnlyDictionary<string, object?>>> ItemMovementChartAsync(
+        int year, CancellationToken ct)
+        => ItemMovementChartAsync(null, null,
+            new DateTime(year, 1, 1), new DateTime(year, 12, 31), ct);
 
     public static async Task<IReadOnlyList<IReadOnlyDictionary<string, object?>>> ExpiredItemsAsync(
         CancellationToken ct)

@@ -1443,6 +1443,12 @@
     "PermissionDenied": "You do not have permission to manage user permissions."
   },
   "Reports": {
+    "Chart": {
+      "Type": "Chart type",
+      "Offers": "Offers",
+      "SalesOrders": "Sales orders",
+      "PurchaseOrders": "Purchase orders"
+    },
     "MfgOperations": "Manufacturing Operations",
     "ServiceUnavailable": "The report service is not initialized; check the database connection.",
     "TrialBalance": "Trial Balance",

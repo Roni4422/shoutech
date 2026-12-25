@@ -784,6 +784,12 @@
     "BankBalances": "أرصدة البنوك"
   },
   "Reports": {
+    "Chart": {
+      "Type": "نوع المخطط",
+      "Offers": "العروض",
+      "SalesOrders": "طلبات البيع",
+      "PurchaseOrders": "طلبات الشراء"
+    },
     "MfgOperations": "عمليات التصنيع",
     "ServiceUnavailable": "خدمة التقارير غير مهيأة؛ تحقق من اتصال قاعدة البيانات.",
     "TrialBalance": "ميزان المراجعة",

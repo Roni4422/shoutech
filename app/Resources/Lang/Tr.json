@@ -783,6 +783,12 @@
     "BankBalances": "Banka Bakiyeleri"
   },
   "Reports": {
+    "Chart": {
+      "Type": "Grafik türü",
+      "Offers": "Teklifler",
+      "SalesOrders": "Satış siparişleri",
+      "PurchaseOrders": "Satın alma siparişleri"
+    },
     "MfgOperations": "Uretim Operasyonlari",
     "ServiceUnavailable": "Rapor hizmeti başlatılmamış; veritabanı bağlantısını kontrol edin.",
     "TrialBalance": "Mizan",
