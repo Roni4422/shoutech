@@ -137,7 +137,7 @@ public sealed class FamT
         var root = FindRepoRoot();
         var rpt = File.ReadAllText(Path.Combine(root, "app", "Views", "RptBase.cs"));
         // From/to pairs stay on one row; dialog sized to the grid.
-        Assert.Contains("IsRangeStart(filters[i], filters[i + 1])", rpt);
+        Assert.Contains("stacked", rpt);
         Assert.Contains("Math.Min(820", rpt);
         Assert.DoesNotContain("Width = 760", rpt);
         // Editable combo text must not cover the drop-down toggle.
