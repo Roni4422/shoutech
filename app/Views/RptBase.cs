@@ -661,9 +661,7 @@ public abstract class RptBase : BaseWin
             foreach (var group in _def.Filters.GroupBy(f => f.TabTextKey ?? string.Empty))
             {
                 var bar = CreateFormGrid(3);
-                var index = 0;
-                foreach (var flt in group)
-                    AddFilterField(bar, index++, flt);
+                AddFilterFields(bar, group.ToList());
                 tabs.Items.Add(new TabItem
                 {
                     Header = group.Key.Length == 0 ? T("Reports.Filter.All") : T(group.Key),
@@ -675,12 +673,65 @@ public abstract class RptBase : BaseWin
         }
 
         _filterHost.Child = _filterBar;
-        var flatIndex = 0;
-        foreach (var flt in _def.Filters)
-            AddFilterField(_filterBar, flatIndex++, flt);
+        AddFilterFields(_filterBar, _def.Filters.ToList());
     }
 
-    private void AddFilterField(Grid bar, int index, RptFlt flt)
+    // Owner 2026-12-25: from-date and to-date always stacked
+    // under each other in the same pair column, never split
+    // across sections/rows; other fields fill the free slots.
+    private void AddFilterFields(Grid bar, List<RptFlt> filters)
+    {
+        var occupied = new HashSet<(int Row, int Pair)>();
+        (int Row, int Pair) NextFree()
+        {
+            for (var row = 0; ; row++)
+                for (var pair = 0; pair < 3; pair++)
+                    if (occupied.Add((row, pair)))
+                        return (row, pair);
+        }
+        var placed = new HashSet<RptFlt>();
+        foreach (var flt in filters)
+        {
+            if (placed.Contains(flt))
+                continue;
+            var (row, pair) = NextFree();
+            AddFilterField(bar, row, pair, flt);
+            placed.Add(flt);
+            if (flt.Kind == RptFltKind.DateFrom)
+            {
+                var to = filters.FirstOrDefault(f =>
+                    f.Kind == RptFltKind.DateTo && !placed.Contains(f));
+                if (to is not null && occupied.Add((row + 1, pair)))
+                {
+                    AddFilterField(bar, row + 1, pair, to);
+                    placed.Add(to);
+                }
+            }
+        }
+    }
+
+    // Owner 2026-12-25: field width suits its text, neither less
+    // nor more — a filter field never stretches across its star
+    // column (item-movement fields were huge). Width is measured
+    // from the longest choice/value text at the field font.
+    private static double FitWidth(RptFlt flt, Control input)
+    {
+        var longest = flt.Kind switch
+        {
+            RptFltKind.DateFrom or RptFltKind.DateTo => 10,
+            RptFltKind.Number => 12,
+            RptFltKind.Item => 34,
+            _ when input is ComboBox combo => combo.Items
+                .OfType<ComboBoxItem>()
+                .Select(i => i.Content?.ToString()?.Length ?? 0)
+                .DefaultIfEmpty(10).Max(),
+            _ => 22
+        };
+        var chrome = input is ComboBox ? 40 : 16;
+        return Math.Clamp(longest * 7.2 + chrome, 96, 300);
+    }
+
+    private void AddFilterField(Grid bar, int row, int pair, RptFlt flt)
     {
             Control input = flt.Kind switch
             {
@@ -756,7 +807,15 @@ public abstract class RptBase : BaseWin
 
             // Enter in any filter is wired once, centrally, by
             // AttachFilterEnter (owner search rule 2026-12-16).
-            AddFormField(bar, index / 3, index % 3, flt.LabelTextKey, filterCell);
+            if (input is not CheckBox)
+            {
+                input.Width = FitWidth(flt, input);
+                input.HorizontalAlignment =
+                    FlowDirection == FlowDirection.RightToLeft
+                        ? HorizontalAlignment.Right
+                        : HorizontalAlignment.Left;
+            }
+            AddFormField(bar, row, pair, flt.LabelTextKey, filterCell);
             _filterControls[flt.Key] = input;
             AttachFilterEnter(input, flt.Kind == RptFltKind.Item);
     }

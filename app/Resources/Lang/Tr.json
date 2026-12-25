@@ -792,7 +792,6 @@
     "ShowMore": "Daha fazla göster",
     "ClearFilters": "Filtreleri temizle",
     "TruncatedNote": "İlk {0} satır — Daha fazla göster ile devamı yüklenir",
-    "Ranking": "Sıralama",
     "HeaderFilter": {
       "Title": "Filtrele",
       "Blank": "(Boş)",
@@ -805,6 +804,18 @@
       "OnlyClass": "Yalnızca bu sınıfı göster"
     },
     "ItemMoves": "Ürün hareketleri",
+    "AccountBalance": "Hesap Bakiyesi",
+    "BalanceSheet": "Bilanço",
+    "IncomeStatement": "Gelir Tablosu",
+    "OpeningBalance": "Açılış Bakiyesi",
+    "CustomerOverview": "Müşteri Özeti",
+    "ItemOverview": "Ürün Özeti",
+    "Ranking": {
+      "MostSoldQty": "En Çok Satan (Miktar)",
+      "MostSoldValue": "En Çok Satan (Değer)",
+      "LeastSold": "En Az Satan",
+      "Stagnant": "Hareketsiz"
+    },
     "MatMove": {
       "Tab": {
         "Operation": "İşlem",
@@ -859,6 +870,17 @@
     "AbcClass": "ABC sınıfı",
     "Brand": "Marka",
     "Col": {
+      "AbcClass": "ABC Sınıfı",
+      "Available": "Kullanılabilir",
+      "BaseCredit": "Ana Alacak",
+      "Brand": "Marka",
+      "DaysCover": "Kapsama Günü",
+      "Equivalent": "Eşdeğer",
+      "SalePrice": "Satış Fiyatı",
+      "SaleValue": "Satış Değeri",
+      "SoldValue": "Satılan Değer",
+      "StockValue": "Stok Değeri",
+      "UnitsCount": "Birim Sayısı",
       "Step": "Adim",
       "WorkCenter": "Is Merkezi",
       "Operation": "Operasyon",
@@ -1092,6 +1114,14 @@
     "PriceTo": "Fiyata",
     "PageSize": "Satır sayısı",
     "Filter": {
+      "PageSize": "Sayfa Boyutu",
+      "PriceBasis": "Fiyat Esası",
+      "PriceFrom": "Fiyat Başlangıç",
+      "PriceTo": "Fiyat Bitiş",
+      "QtyFrom": "Miktar Başlangıç",
+      "QtyTo": "Miktar Bitiş",
+      "Ranking": "Sıralama",
+      "Top": "İlk",
       "All": "Tümü",
       "DateFrom": "Başlangıç",
       "Granularity": "Dönem",
@@ -2521,6 +2551,7 @@
     "Txt": "Metne Aktar"
   },
   "Invoice": {
+    "Reverse": "Ters Kayıt",
     "ExportInvoice": "İhracat faturası",
     "Incoterm": "Incoterm",
     "PortOfLoading": "Yükleme limanı",
@@ -3190,6 +3221,7 @@
     "SelectedSummary": "Seçilen: {0}."
   },
   "Vouchers": {
+    "Amount": "Tutar",
     "PermissionDenied": "Bu işlem için yetkiniz yok.",
     "PartyCode": "Taraf Kodu",
     "PartyKind": "Taraf Türü",
@@ -3665,6 +3697,7 @@
     "DisposeConfirm": "Bu varlık elden çıkarılsın mı? Bugüne kadar amortisman ve elden çıkarma kaydı işlenecek."
   },
   "MasterCards": {
+    "NameAr": "Ad (Arapça)",
     "Active": "Aktif",
     "AddRate": "Kur Ekle",
     "All": "Tümü",
@@ -5851,6 +5884,7 @@
     "MatchPolicy": "Üçlü eşleştirme ilkesi"
   },
   "PurchaseMatch": {
+    "Released": "Serbest Bırakıldı",
     "Title": "Satın Alma Üçlü Eşleştirme Kontrolleri",
     "ServiceUnavailable": "Etkin şirket için satın alma eşleştirme denetimleri kullanılamıyor.",
     "PermissionDenied": "Satın alma eşleştirme denetimlerini görüntüleme izniniz yok.",

@@ -792,7 +792,6 @@
     "ShowMore": "Afficher plus",
     "ClearFilters": "Effacer les filtres",
     "TruncatedNote": "Premières {0} lignes — Afficher plus en charge davantage",
-    "Ranking": "Classement",
     "HeaderFilter": {
       "Title": "Filtrer",
       "Blank": "(Vide)",
@@ -805,6 +804,18 @@
       "OnlyClass": "Afficher uniquement cette classe"
     },
     "ItemMoves": "Mouvements articles",
+    "AccountBalance": "Solde du compte",
+    "BalanceSheet": "Bilan",
+    "IncomeStatement": "Compte de résultat",
+    "OpeningBalance": "Solde d'ouverture",
+    "CustomerOverview": "Aperçu client",
+    "ItemOverview": "Aperçu article",
+    "Ranking": {
+      "MostSoldQty": "Plus vendus (qté)",
+      "MostSoldValue": "Plus vendus (valeur)",
+      "LeastSold": "Moins vendus",
+      "Stagnant": "Stagnants"
+    },
     "MatMove": {
       "Tab": {
         "Operation": "Opération",
@@ -859,6 +870,17 @@
     "AbcClass": "Classe ABC",
     "Brand": "Marque",
     "Col": {
+      "AbcClass": "Classe ABC",
+      "Available": "Disponible",
+      "BaseCredit": "Crédit de base",
+      "Brand": "Marque",
+      "DaysCover": "Jours de couverture",
+      "Equivalent": "Équivalent",
+      "SalePrice": "Prix de vente",
+      "SaleValue": "Valeur de vente",
+      "SoldValue": "Valeur vendue",
+      "StockValue": "Valeur du stock",
+      "UnitsCount": "Unités",
       "Step": "Etape",
       "WorkCenter": "Poste de travail",
       "Operation": "Operation",
@@ -1092,6 +1114,14 @@
     "PriceTo": "Prix à",
     "PageSize": "Lignes",
     "Filter": {
+      "PageSize": "Taille de page",
+      "PriceBasis": "Base de prix",
+      "PriceFrom": "Prix de",
+      "PriceTo": "Prix à",
+      "QtyFrom": "Qté de",
+      "QtyTo": "Qté à",
+      "Ranking": "Classement",
+      "Top": "Top",
       "All": "Tous",
       "DateFrom": "Du",
       "Granularity": "Période",
@@ -2521,6 +2551,7 @@
     "Txt": "Exporter en texte"
   },
   "Invoice": {
+    "Reverse": "Extourner",
     "ExportInvoice": "Facture d'exportation",
     "Incoterm": "Incoterm",
     "PortOfLoading": "Port d'embarquement",
@@ -3190,6 +3221,7 @@
     "SelectedSummary": "Sélectionnés : {0}."
   },
   "Vouchers": {
+    "Amount": "Montant",
     "PermissionDenied": "Vous n’avez pas la permission pour cette action.",
     "PartyCode": "Code du tiers",
     "PartyKind": "Type de tiers",
@@ -3665,6 +3697,7 @@
     "DisposeConfirm": "Céder cet actif ? L'amortissement jusqu'à aujourd'hui et l'écriture de cession seront comptabilisés."
   },
   "MasterCards": {
+    "NameAr": "Nom (arabe)",
     "Active": "Actif",
     "AddRate": "Ajouter un taux",
     "All": "Tous",
@@ -5851,6 +5884,7 @@
     "MatchPolicy": "Règle de rapprochement à trois voies"
   },
   "PurchaseMatch": {
+    "Released": "Libéré",
     "Title": "Contrôle de rapprochement à trois voies des achats",
     "ServiceUnavailable": "Le contrôle des achats est indisponible pour l’entreprise active.",
     "PermissionDenied": "Vous n’avez pas l’autorisation d’afficher ces contrôles.",

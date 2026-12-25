@@ -793,7 +793,6 @@
     "ShowMore": "إظهار المزيد",
     "ClearFilters": "إلغاء الفلاتر",
     "TruncatedNote": "أول {0} صف — «إظهار المزيد» يحمل المزيد",
-    "Ranking": "الترتيب",
     "HeaderFilter": {
       "Title": "فلترة",
       "Blank": "(فارغ)",
@@ -806,6 +805,18 @@
       "OnlyClass": "إظهار هذا الصنف فقط"
     },
     "ItemMoves": "حركة المواد",
+    "AccountBalance": "رصيد الحساب",
+    "BalanceSheet": "الميزانية العمومية",
+    "IncomeStatement": "قائمة الدخل",
+    "OpeningBalance": "الرصيد الافتتاحي",
+    "CustomerOverview": "نظرة عامة على العميل",
+    "ItemOverview": "نظرة عامة على المادة",
+    "Ranking": {
+      "MostSoldQty": "الأكثر مبيعاً (كمية)",
+      "MostSoldValue": "الأكثر مبيعاً (قيمة)",
+      "LeastSold": "الأقل مبيعاً",
+      "Stagnant": "الراكدة"
+    },
     "MatMove": {
       "Tab": {
         "Operation": "العملية",
@@ -860,6 +871,17 @@
     "AbcClass": "تصنيف ABC",
     "Brand": "العلامة",
     "Col": {
+      "AbcClass": "تصنيف ABC",
+      "Available": "المتاح",
+      "BaseCredit": "الدائن الأساسي",
+      "Brand": "العلامة",
+      "DaysCover": "أيام التغطية",
+      "Equivalent": "المعادل",
+      "SalePrice": "سعر البيع",
+      "SaleValue": "قيمة البيع",
+      "SoldValue": "قيمة المبيعات",
+      "StockValue": "قيمة المخزون",
+      "UnitsCount": "عدد الوحدات",
       "Step": "الخطوة",
       "WorkCenter": "مركز العمل",
       "Operation": "العملية",
@@ -1093,6 +1115,14 @@
     "PriceTo": "السعر إلى",
     "PageSize": "عدد الصفوف",
     "Filter": {
+      "PageSize": "حجم الصفحة",
+      "PriceBasis": "أساس السعر",
+      "PriceFrom": "السعر من",
+      "PriceTo": "السعر إلى",
+      "QtyFrom": "الكمية من",
+      "QtyTo": "الكمية إلى",
+      "Ranking": "الترتيب",
+      "Top": "الأوائل",
       "All": "الكل",
       "DateFrom": "من تاريخ",
       "Granularity": "الفترة",
@@ -2651,6 +2681,7 @@
     "Txt": "تصدير نص"
   },
   "Invoice": {
+    "Reverse": "عكس",
     "ExportInvoice": "فاتورة تصدير",
     "Incoterm": "مصطلح التسليم",
     "PortOfLoading": "ميناء التحميل",
@@ -2827,6 +2858,7 @@
     "CtxFitColumns": "ملاءمة الأعمدة"
   },
   "Vouchers": {
+    "Amount": "المبلغ",
     "PermissionDenied": "ليس لديك صلاحية لهذا الإجراء.",
     "PartyCode": "رمز الطرف",
     "PartyKind": "نوع الطرف",
@@ -3880,6 +3912,7 @@
     "DisposeConfirm": "استبعاد هذا الأصل؟ سيتم ترحيل الإهلاك حتى اليوم وقيد الاستبعاد."
   },
   "MasterCards": {
+    "NameAr": "الاسم (عربي)",
     "Active": "نشط",
     "AddRate": "إضافة سعر صرف",
     "All": "الكل",
@@ -5993,6 +6026,7 @@
     "MatchPolicy": "سياسة المطابقة الثلاثية"
   },
   "PurchaseMatch": {
+    "Released": "تم التحرير",
     "Title": "ضوابط المطابقة الثلاثية للمشتريات",
     "ServiceUnavailable": "خدمة ضوابط مطابقة المشتريات غير متاحة للشركة الحالية.",
     "PermissionDenied": "ليست لديك صلاحية عرض ضوابط مطابقة المشتريات.",
