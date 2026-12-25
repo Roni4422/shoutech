@@ -3651,7 +3651,9 @@
     "CollectAmount": "Tahsilat Tutarı",
     "Search": "Ara",
     "Created": "Taksit planı çizelgesiyle oluşturuldu.",
-    "Collected": "Tahsilat kaydedildi."
+    "Collected": "Tahsilat kaydedildi.",
+    "Currency": "Para Birimi",
+    "CurrencyHelp": "Üç harfli ISO para birimi kodu. Şirketin temel para birimini kullanmak için boş bırakın."
   },
   "Loyalty": {
     "Title": "Sadakat Puanları",

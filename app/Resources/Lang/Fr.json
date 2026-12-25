@@ -3651,7 +3651,9 @@
     "CollectAmount": "Montant encaissé",
     "Search": "Rechercher",
     "Created": "Plan d'échéances créé avec son échéancier.",
-    "Collected": "Encaissement enregistré."
+    "Collected": "Encaissement enregistré.",
+    "Currency": "Devise",
+    "CurrencyHelp": "Code de devise ISO à trois lettres. Laisser vide pour utiliser la devise de base de la société."
   },
   "Loyalty": {
     "Title": "Points de fidélité",
