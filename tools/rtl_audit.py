@@ -71,6 +71,8 @@ ALLOW = {
     # graph axis (months left-to-right, values bottom-to-top),
     # not window layout; labels follow the window language.
     ("MatMoveWin.cs", "Canvas.SetLeft"): "chart axis coordinates keep chronological order",
+    # Account movement chart: same chronological graph axis.
+    ("CloAcW.cs", "Canvas.SetLeft"): "chart axis coordinates keep chronological order",
     ("MWin.xaml.cs", "Canvas.GetLeft"): "draggable recycle-bin bounds check",
     ("DashVw.xaml", 'FlowDirection="LeftToRight"'): "digital clock digits keep chronological order in RTL layouts",
     ("DashVw.xaml", 'HorizontalAlignment="Left"'): "flip clock initial side; ApplyClockSide mirrors opposite language direction (owner correction 2026-12-10)",

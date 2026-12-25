@@ -10,7 +10,6 @@ AddonsWin	BaseWin	central
 AiWin	BaseWin	central	
 ApprWin	BaseWin	central	
 AssetWin	BaseWin	central	
-AvgRateWin	RptBase	central	
 BalSheetWin	RptBase	central	
 BankBalancesWin	RptBase	central	
 BankEstimateWin	RptBase	central	
@@ -63,6 +62,7 @@ CrmPipelineWin	BaseWin	central
 CrmSvcWin	BaseWin	central	
 CshWin	BaseWin	central	
 CstCard	BaseWin	central	
+CurBulWin	RptBase	central	
 CurCard	BaseWin	central	
 CurrencyBalWin	RptBase	central	
 CustAgingWin	RptBase	central	
@@ -78,7 +78,6 @@ DocSearchWin	BaseWin	central
 DormantWin	RptBase	central	
 EndOfPeriodWin	RptBase	central	
 EulaWin	BaseWin	central	
-ExchangeDiffWin	RptBase	central	
 ExpiredWin	RptBase	central	
 FinancialAnalysisWin	BaseWin	central	
 GrniCloseWin	RptBase	central	
@@ -217,6 +216,7 @@ SerialMoveWin	RptBase	central
 ServiceMatWin	RptBase	central	
 SetlWin	BaseWin	central	
 ShortListWin	RptBase	central	
+SpecWin	BaseWin	central	
 SplWin	Window	manual	
 StagnantWin	RptBase	central	
 StatisticsWin	RptBase	central	
@@ -232,7 +232,6 @@ SupplierQuotationCompareWin	BaseWin	central
 SupplierQuotationEntryWin	BaseWin	central	
 SupportWin	BaseWin	central	
 TargetsRptWin	RptBase	central	
-TaxProgWin	BaseWin	central	
 TaxReportWin	BaseWin	central	
 TaxSetupWin	BaseWin	central	
 ToolsWin	BaseWin	central	
