@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "033064a9e1228a6535585fafbf4c52e8b1e46da7",
+  "generated_from_commit": "9a1e028ffbdbf75569a34c1467c9f68b2f64c257",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -775,10 +775,10 @@
     },
     {
       "path": "app/SvcApp/Backup.cs",
-      "bytes": 106463,
-      "lines": 2175,
-      "sha256": "33a78e75734c3018826c3d9d6184da25d10464fe3fed25cb4d2798f8d8a83ae0",
-      "git_blob": "09a743eb0a43fd7b0e0671239f98d0e2c3119efb",
+      "bytes": 106337,
+      "lines": 2170,
+      "sha256": "284c30275e1c4c01d831cb8081efe4c504ef2451ecaa0dba246d1a45fe4564ee",
+      "git_blob": "e9da74fe401cce978fc607952e31780c71bdf98d",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Presentation-neutral information about a local ShouTech backup package."
@@ -3205,10 +3205,10 @@
     },
     {
       "path": "app/Views/RptBase.cs",
-      "bytes": 66213,
-      "lines": 1650,
-      "sha256": "7aa377318a62ab5f9429d3f3991925ab1f257afbb4a30f776361c531ef008767",
-      "git_blob": "efbc42bae20c82d81685ecc4496839033d59484f",
+      "bytes": 66379,
+      "lines": 1654,
+      "sha256": "38a16c489aeaaa1384bf18d0b303c65e1307ec2370452e1cc83e8dbe23f3799a",
+      "git_blob": "332087d68b2c177c872d8040c5a21e29764cef05",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Base window for every report in ShouTech ERP. Each report is an independent window class (per product decision) that inherits this base and only supplies: - columns + filters - rows for the current filter values The base provides, uniformly"
@@ -4737,8 +4737,8 @@
       "path": "docs/FILE_DEPENDENCIES.json",
       "bytes": 782077,
       "lines": 18181,
-      "sha256": "f2bf46e9d1403221c2c7e8d5e737aeb9fa89249685e79281702308619e15e26f",
-      "git_blob": "33f64c9ac9da42c7359eab7b206936f264310804",
+      "sha256": "3ffb7c27b0348baf1f6d580766f61835290d26ca536951a1fd08f2c4f961beb3",
+      "git_blob": "0d199f506fe28d80fbc209bcac3a1f1a4e01a165",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4747,8 +4747,8 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2671,
       "lines": 59,
-      "sha256": "da881fa1900687cc539d8b9966992ae6dd795dab85b6b18ee01fbf56a2ce5e90",
-      "git_blob": "50e5bf32bb3132d3c369eba9b05276668b872fb6",
+      "sha256": "42ded28bfec893530faa3382653736b8062e7c24230fc964f0508ed6fa96f914",
+      "git_blob": "72eb9e1611b51dde89154dffeb48a20eed24d529",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
@@ -4757,18 +4757,18 @@
       "path": "docs/FILE_INDEX.md",
       "bytes": 267064,
       "lines": 1051,
-      "sha256": "8a94748ff46a87807a1a28f0a107f205f4bcd26605b770d7545483382913b6f1",
-      "git_blob": "280143a6db419cd557dd03e877dbc888c7c1b7fd",
+      "sha256": "57a8653575f46d54a1de33f1555aa3763bff586dfa795263cfdb9779ea33c07d",
+      "git_blob": "024ffc3e93b3a113d2665c39f844cbb22d70213c",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
     },
     {
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
-      "bytes": 439890,
-      "lines": 14074,
-      "sha256": "e6686f8493c0247d19f2d00cea5596721d84be7e10a102243db4b9fa29acfdc8",
-      "git_blob": "0ad7385e8ff47a9b20e46d7ef04bd35cbd6b7aaa",
+      "bytes": 439974,
+      "lines": 14076,
+      "sha256": "58d519566047d813aa0d35b40c6c8df7fcc4fd5f46b714580eacb167266e3f4b",
+      "git_blob": "3b20f29b69afa5e1018d699649cc2e95c4a47d6a",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -7215,10 +7215,10 @@
     },
     {
       "path": "src/Infra/DefRp.cs",
-      "bytes": 70533,
-      "lines": 1257,
-      "sha256": "08bb7e3683d27f45b49ade0e670a91c203466f6e6593def3f714dbb2d739f605",
-      "git_blob": "3cbcea18d0b1df0f5e530dbbb7e901d908331f98",
+      "bytes": 70724,
+      "lines": 1259,
+      "sha256": "42dea9c95d9869213a19248f2945c747116d70188fa68efab876b7874b6dbe44",
+      "git_blob": "b1e0f97705faaec63aa1e9dfc66c66bf54663fb4",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Database providers and infrastructure adapters",
       "description": "Provider-neutral Definition persistence (SQLite + PostgreSQL): parameterized SQL only, company scoping on every statement, single-transaction writes. Identifier safety (Phase 4 SqlIdentifier pattern): table/column names are interpolated ONL"
@@ -7795,10 +7795,10 @@
     },
     {
       "path": "tests/Kern.Tests/DefSvT.cs",
-      "bytes": 26084,
-      "lines": 533,
-      "sha256": "cfec88fd66d40703b164d1ec44a51ffbe99ccc8693351871b07d454789009402",
-      "git_blob": "54e4927c33fd3e9396ca74d34d8b07a22f8c09b4",
+      "bytes": 28425,
+      "lines": 589,
+      "sha256": "e9f6b45088e52a216399de39274071ffaa85d21b6ac46fe44293cf8f9a42bb16",
+      "git_blob": "189e88ad1ffe22b9e18c39409fa13a3a2fbfb5e3",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Ribbon completion F1 coverage: generic definition-set CRUD against a real migrated SQLite database (two sets + uniqueness guard + global payment method seeds), installment schedule math, installment collection posting a party_ledger credit,"
