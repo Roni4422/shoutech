@@ -1,6 +1,6 @@
 {
   "schema_version": 3,
-  "generated_from_commit": "626f3325c1221b13fda49503aafe788006622bca",
+  "generated_from_commit": "f3eba846386e748834ed38ee0ff5c42c6f43ecb8",
   "analyzer": "Roslyn C# semantic symbol binding, WPF XAML class/resource/source references, and local C/C\u002B\u002B include resolution",
   "scope": {
     "csharp_files": 539,
@@ -4822,6 +4822,8 @@
     ],
     "tests/Kern.Tests/Ph4ScT.cs": [
       "app/AppConfig.cs",
+      "app/SvcApp/AppHost.cs",
+      "app/SvcApp/AppHost.Registration.cs",
       "app/SvcApp/Auth.cs",
       "app/SvcApp/Backup.cs",
       "app/SvcApp/Security.cs",
@@ -6466,6 +6468,7 @@
       "app/VwMdl/MainShVM.cs",
       "tests/Kern.Tests/AppHostDiRegistrationTests.cs",
       "tests/Kern.Tests/DtExT.cs",
+      "tests/Kern.Tests/Ph4ScT.cs",
       "tests/Kern.Tests/RbcPmT.cs",
       "tests/Kern.Tests/StiRtT.cs",
       "tools/EinvT/Program.cs",
@@ -6695,6 +6698,7 @@
       "app/VwMdl/MainShVM.cs",
       "tests/Kern.Tests/AppHostDiRegistrationTests.cs",
       "tests/Kern.Tests/DtExT.cs",
+      "tests/Kern.Tests/Ph4ScT.cs",
       "tests/Kern.Tests/RbcPmT.cs",
       "tests/Kern.Tests/StiRtT.cs",
       "tools/EinvT/Program.cs",

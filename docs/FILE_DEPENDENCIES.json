@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "626f3325c1221b13fda49503aafe788006622bca",
+  "generated_from_commit": "f3eba846386e748834ed38ee0ff5c42c6f43ecb8",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -4755,10 +4755,10 @@
     },
     {
       "path": "docs/FILE_DEPENDENCIES.json",
-      "bytes": 782997,
-      "lines": 18201,
-      "sha256": "de664b09eadf78d5e4251185a697f5fe7c25be6930fc6add7afe8af6befdc21e",
-      "git_blob": "a5f887a55e6950cdc1e41d16cdb6fca0480816fb",
+      "bytes": 783523,
+      "lines": 18213,
+      "sha256": "2298c21ca269d4839915e7f9a11692867ee69248ad76d5938bc859bf0b2fd17f",
+      "git_blob": "3b84103f444cd8d74fd723aa560bcdc969c2e66b",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4767,8 +4767,8 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2671,
       "lines": 59,
-      "sha256": "becc7d906a556eb240addb73c78d09b40f637258696cf3cd062aaccfd655ab8e",
-      "git_blob": "bc5704efa08fae05d38d0c633b28bbd8edec163d",
+      "sha256": "4b4fc0ebca908aab32e2b979360c3a58e7b83d3fadfaf3548f2bbee391d14988",
+      "git_blob": "4f50f626467768b3e71a604149b236dea0a300d2",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
@@ -4777,18 +4777,18 @@
       "path": "docs/FILE_INDEX.md",
       "bytes": 267472,
       "lines": 1053,
-      "sha256": "5524ad7d088f1e6a89001c3c80991fbe5498f807c8b6d285fde32ec789da81fe",
-      "git_blob": "1232cf743c6ea3948a5a84e97b697d0fb921fe02",
+      "sha256": "a58502dda32569785d754e3df1edbe7debbe3f44c9106e763c3ea1f0e7b68256",
+      "git_blob": "76f9c0085f7d2b13ab1977320ba9a00be8e4287b",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
     },
     {
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
-      "bytes": 440118,
-      "lines": 14080,
-      "sha256": "13a0ac1dd96a51dd626ebaa4a2934a057e7d0a90a65315815d6617694a260772",
-      "git_blob": "0c6cf2d56b96cc4a27e711fdda7ffd6d33c3c503",
+      "bytes": 439974,
+      "lines": 14076,
+      "sha256": "10463b5b045b5aef78b20eb78d918f53893708ff12741906cee67ba388643500",
+      "git_blob": "313aba1b86f00f7b599b42b64c618943d0eddcd5",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -7815,10 +7815,10 @@
     },
     {
       "path": "tests/Kern.Tests/DefSvT.cs",
-      "bytes": 29134,
+      "bytes": 29128,
       "lines": 598,
-      "sha256": "1a5268c73730ab1bbad3d74323288b2bbb1f8e9f342fe5409f470bf0f9d2b3e6",
-      "git_blob": "56d5830c9784391f2b76805a28d262afe57f54d5",
+      "sha256": "09cd1fc835c53a11ec714488c00c142382dc771399444c9d236694b1bc00f355",
+      "git_blob": "276bd3824591e0c84cb738477967d368796cca1c",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Ribbon completion F1 coverage: generic definition-set CRUD against a real migrated SQLite database (two sets + uniqueness guard + global payment method seeds), installment schedule math, installment collection posting a party_ledger credit,"
@@ -8205,10 +8205,10 @@
     },
     {
       "path": "tests/Kern.Tests/Ph4ScT.cs",
-      "bytes": 10983,
+      "bytes": 10998,
       "lines": 284,
-      "sha256": "bb301e43372af4f4979dd28080ce1ec4ab14520239f314d82f50702fb08b5beb",
-      "git_blob": "56eeb53f0f3db65f323a6995ca342a194d44e78e",
+      "sha256": "4abf45c32d7ac06b2c797aad277c27f7ea53bedac1ecf25af7c70b0c25f12609",
+      "git_blob": "d24fad9a7a00a738209f7bcfc6afb4032410416d",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Phase 4 enterprise security tests: password policy, login lockout state machine, SQL identifier safety, and webhook HMAC-SHA256 signing. (Database-backed lockout enforcement is covered by the runtime smoke harness against a migrated SQLite "
