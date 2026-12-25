@@ -1,12 +1,12 @@
 {
   "schema_version": 3,
-  "generated_from_commit": "6176f03e4e56a64eb538fc9c1cc7a245826827e1",
+  "generated_from_commit": "aa73866e13b654a2f29e2fea5eb7571c7e837fb7",
   "analyzer": "Roslyn C# semantic symbol binding, WPF XAML class/resource/source references, and local C/C\u002B\u002B include resolution",
   "scope": {
-    "csharp_files": 594,
+    "csharp_files": 597,
     "xaml_files": 30,
     "native_files": 25,
-    "resolved_symbol_nodes": 755426,
+    "resolved_symbol_nodes": 756597,
     "csharp_files_included": "All tracked C# source files across the repository, including app/, src/, tests/, tools/, svc/, dev/ and root entry points. Historical archive snapshots and generated build output are excluded.",
     "limitation": "Best-effort cross-project Roslyn binding plus local C/C\u002B\u002B include resolution. Unresolved external/package/WPF symbols, project-specific build constants, conditional includes and compiler include paths may prevent some bindings. Reflection, runtime DI registration, generated code, dynamic resource keys and runtime-composed paths may be absent."
   },
@@ -2090,6 +2090,20 @@
       "src/Dom/Intfc/ICommDocRepo.cs",
       "src/Infra/JrnRp.cs"
     ],
+    "app/Views/DocOpen.cs": [
+      "app/InvDoc.cs",
+      "app/SvcApp/AppHost.cs",
+      "app/SvcApp/Data.cs",
+      "app/SvcApp/Permissions.cs",
+      "app/Views/ChqWin.cs",
+      "app/Views/CshWin.cs",
+      "app/Views/InvoiceWin.cs",
+      "app/Views/JrnWin.cs",
+      "app/Views/OrdWin.cs",
+      "app/Views/PosSalesWin.cs",
+      "src/Infra/DocSrch.cs",
+      "src/Infra/JrnRp.cs"
+    ],
     "app/Views/DocSearchWin.cs": [
       "app/InvDoc.cs",
       "app/SvcApp/AppHost.cs",
@@ -2149,6 +2163,9 @@
       "app/SvcApp/Rpt.cs",
       "app/Views/BaseWin.cs",
       "app/Views/F2WinUi.cs"
+    ],
+    "app/Views/GridSrchCell.cs": [
+      "app/SvcApp/LookupSearch.cs"
     ],
     "app/Views/GrniWin.cs": [
       "app/Rptng/ReportModels.cs",
@@ -2318,6 +2335,7 @@
       "app/Views/AppState.cs",
       "app/Views/BaseWin.cs",
       "app/Views/F2WinUi.cs",
+      "app/Views/GridSrchCell.cs",
       "src/Dom/ErrorCodes.cs"
     ],
     "app/Views/InvoiceWin.cs": [
@@ -2360,6 +2378,7 @@
       "app/Views/CoaWin.xaml.cs",
       "app/Views/ColChW.xaml.cs",
       "app/Views/F2WinUi.cs",
+      "app/Views/GridSrchCell.cs",
       "app/Views/InfoWin.cs",
       "app/Views/InvPayWin.cs",
       "app/Views/JrnWin.cs",
@@ -2549,6 +2568,7 @@
       "app/SvcApp/InfoSvc.cs",
       "app/SvcApp/Inventory.cs",
       "app/SvcApp/Localization.cs",
+      "app/SvcApp/LookupSearch.cs",
       "app/SvcApp/UiScaleSvc.cs",
       "app/SvcApp/VisuId.cs",
       "app/SvcApp/WinPref.cs",
@@ -2556,6 +2576,7 @@
       "app/Views/AppState.cs",
       "app/Views/BaseWin.cs",
       "app/Views/ColChW.xaml.cs",
+      "app/Views/GridSrchCell.cs",
       "app/Views/LookupSuggest.cs",
       "app/Views/SerWin.xaml.cs",
       "src/Dom/ErrorCodes.cs",
@@ -3062,6 +3083,7 @@
       "app/Views/BcdDesWin.cs",
       "app/Views/CusRpW.cs",
       "app/Views/F2WinUi.cs",
+      "app/Views/GridSrchCell.cs",
       "app/Views/InvDesWin.cs",
       "app/Views/PosSalesWin.cs",
       "app/Views/PriceListWin.cs"
@@ -3116,6 +3138,7 @@
       "app/SvcApp/Permissions.cs",
       "app/Views/BaseWin.cs",
       "app/Views/F2WinUi.cs",
+      "app/Views/GridSrchCell.cs",
       "src/App/SvcApp/DocAttSvc.cs",
       "src/Dom/Entty/PurLdC.cs",
       "src/Infra/JrnRp.cs"
@@ -3336,6 +3359,7 @@
       "app/Views/AppState.cs",
       "app/Views/BaseWin.cs",
       "app/Views/ColChW.xaml.cs",
+      "app/Views/DocOpen.cs",
       "app/Views/F2WinUi.cs",
       "app/Views/LookupSuggest.cs",
       "app/Views/RptAnV.cs",
@@ -6632,6 +6656,7 @@
       "app/SvcApp/StlSvc.cs",
       "app/SvcApp/WarnGate.cs",
       "app/Views/CrmOppWin.cs",
+      "app/Views/DocOpen.cs",
       "app/Views/DocSearchWin.cs",
       "app/Views/InvDesWin.cs",
       "app/Views/InvoiceWin.cs",
@@ -6966,6 +6991,7 @@
       "app/Views/DatWin.xaml.cs",
       "app/Views/DefMgW.cs",
       "app/Views/DelDsW.cs",
+      "app/Views/DocOpen.cs",
       "app/Views/DocSearchWin.cs",
       "app/Views/EulaWin.cs",
       "app/Views/F2WinUi.cs",
@@ -7326,6 +7352,7 @@
       "app/Views/ComWin.xaml.cs",
       "app/Views/CusRpW.cs",
       "app/Views/DatWin.xaml.cs",
+      "app/Views/DocOpen.cs",
       "app/Views/DocSearchWin.cs",
       "app/Views/MaintWin.cs",
       "app/Views/PosSalesWin.cs",
@@ -7958,9 +7985,11 @@
       "app/Views/ChqWin.cs",
       "app/Views/CoaWin.xaml.cs",
       "app/Views/CshWin.cs",
+      "app/Views/GridSrchCell.cs",
       "app/Views/InvoiceWin.cs",
       "app/Views/JrnWin.cs",
       "app/Views/LookupSuggest.cs",
+      "app/Views/MatCard.xaml.cs",
       "app/Views/MtDrW.xaml.cs",
       "app/Views/PickWin.cs",
       "app/Views/PriceListWin.cs",
@@ -8069,6 +8098,7 @@
       "app/Views/DatWin.xaml.cs",
       "app/Views/DefMgW.cs",
       "app/Views/DelDsW.cs",
+      "app/Views/DocOpen.cs",
       "app/Views/DocSearchWin.cs",
       "app/Views/FinAnW.cs",
       "app/Views/GrniWin.cs",
@@ -9155,6 +9185,7 @@
     ],
     "app/Views/ChqWin.cs": [
       "app/SvcApp/RptNav.cs",
+      "app/Views/DocOpen.cs",
       "app/Views/DocSearchWin.cs"
     ],
     "app/Views/CloAcW.cs": [
@@ -9238,6 +9269,7 @@
     "app/Views/CshWin.cs": [
       "app/SvcApp/AppHost.cs",
       "app/SvcApp/RptNav.cs",
+      "app/Views/DocOpen.cs",
       "app/Views/DocSearchWin.cs"
     ],
     "app/Views/CstCard.cs": [
@@ -9269,6 +9301,9 @@
     ],
     "app/Views/DelDsW.cs": [
       "app/SvcApp/RibbonNav.cs"
+    ],
+    "app/Views/DocOpen.cs": [
+      "app/Views/RptBase.cs"
     ],
     "app/Views/DocSearchWin.cs": [
       "app/SvcApp/RibbonNav.cs"
@@ -9402,6 +9437,13 @@
     "app/Views/FinAnW.cs": [
       "app/SvcApp/RibbonNav.cs"
     ],
+    "app/Views/GridSrchCell.cs": [
+      "app/Views/InvDesWin.cs",
+      "app/Views/InvoiceWin.cs",
+      "app/Views/MatCard.xaml.cs",
+      "app/Views/PrnDesWin.cs",
+      "app/Views/PurLdW.cs"
+    ],
     "app/Views/GrniWin.cs": [
       "app/SvcApp/RptNav.cs"
     ],
@@ -9479,6 +9521,7 @@
     "app/Views/InvoiceWin.cs": [
       "app/SvcApp/RptNav.cs",
       "app/Views/CrmOppWin.cs",
+      "app/Views/DocOpen.cs",
       "app/Views/DocSearchWin.cs",
       "app/Views/MatMoveWin.cs",
       "app/Views/PosSalesWin.cs",
@@ -9494,6 +9537,7 @@
       "app/SvcApp/AppHost.cs",
       "app/SvcApp/RptNav.cs",
       "app/Views/BaseWin.cs",
+      "app/Views/DocOpen.cs",
       "app/Views/DocSearchWin.cs",
       "app/Views/InvoiceWin.cs"
     ],
@@ -9627,6 +9671,7 @@
     ],
     "app/Views/OrdWin.cs": [
       "app/SvcApp/RptNav.cs",
+      "app/Views/DocOpen.cs",
       "app/Views/DocSearchWin.cs",
       "app/Views/OrdTrW.cs"
     ],
@@ -9664,6 +9709,7 @@
     ],
     "app/Views/PosSalesWin.cs": [
       "app/SvcApp/RibbonNav.cs",
+      "app/Views/DocOpen.cs",
       "app/Views/DocSearchWin.cs",
       "app/Views/PosWin.cs",
       "app/Views/PrnDesWin.cs"
@@ -11804,6 +11850,7 @@
       "tools/AudT/Program.cs"
     ],
     "src/Infra/DocSrch.cs": [
+      "app/Views/DocOpen.cs",
       "app/Views/DocSearchWin.cs",
       "tests/Kern.Tests/DocSrchT.cs",
       "tests/Kern.Tests/PosPermT.cs"
@@ -12101,6 +12148,7 @@
       "app/Views/CshWin.cs",
       "app/Views/CstCard.cs",
       "app/Views/DelDsW.cs",
+      "app/Views/DocOpen.cs",
       "app/Views/DocSearchWin.cs",
       "app/Views/InvoiceWin.cs",
       "app/Views/JrnWin.cs",
