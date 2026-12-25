@@ -191,12 +191,16 @@ public abstract class BaseWin : Window
         // EditItem / EditCard etc. are the Edit verb
         // (owner 2026-12-18: MatCard Edit looked dead because the
         // central pass injected a second, unwired Edit).
-        "Edit" or "Open" or "Modify" => "Edit",
+        // Open is NOT Edit: PurchaseAttachments.Open became the
+        // invoice Edit button under the old synonym (audit
+        // 2026-12-25). AddLine/AddRow are secondary row actions,
+        // not the window's New.
+        "Edit" or "Modify" => "Edit",
         _ when segment is not null && segment.StartsWith("Edit", StringComparison.Ordinal) => "Edit",
-        _ when segment is not null && segment.StartsWith("Add", StringComparison.Ordinal) => "New",
+        "AddNew" => "New",
         "Delete" or "DeleteToBin" or "Remove" or "Purge" => "Delete",
         "Preview" or "PrintPreview" => "Preview",
-        "Save" or "Post" or "Apply" => "Save",
+        "Save" or "Post" => "Save",
         // SaveDesign / SaveCard etc. are the Save verb (same
         // duplicate-injection defect as EditItem above).
         _ when segment is not null && segment.StartsWith("Save", StringComparison.Ordinal) => "Save",

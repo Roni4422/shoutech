@@ -214,7 +214,9 @@ public sealed class FamT
 
     [Theory]
     [InlineData("Add", "New")]
-    [InlineData("Open", "Edit")]
+    [InlineData("Open", null)]
+    [InlineData("AddLine", null)]
+    [InlineData("Apply", null)]
     [InlineData("Remove", "Delete")]
     [InlineData("DeleteToBin", "Delete")]
     [InlineData("EditItem", "Edit")]
