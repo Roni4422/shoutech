@@ -2858,7 +2858,7 @@ public abstract class BaseWin : Window
     /// up to the window; an Auto track whose only occupant
     /// chain leads to this table becomes a star track.
     /// Splitter layouts keep their proportions.</summary>
-    private void NormalizeGridAncestors(DataGrid grid)
+    private static void NormalizeGridAncestors(DataGrid grid)
     {
         try
         {
@@ -3045,7 +3045,7 @@ public abstract class BaseWin : Window
             : WindowButtonKind.Tool;
     }
 
-    private string[] ContractVerbs(WindowButtonKind kind) => kind switch
+    private static string[] ContractVerbs(WindowButtonKind kind) => kind switch
     {
         WindowButtonKind.Report => ReportButtonVerbs,
         WindowButtonKind.Card => CardButtonVerbs,
