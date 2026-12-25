@@ -32,7 +32,7 @@ public class Phase4SecurityTests
             AppState.CurrentCompanyCode = companyCode;
             Assert.Null(BkpServ.ResolveActiveCompanyCode());
 
-            var backup = new BkpServ(null!, null!, null!, null);
+            var backup = new BkpServ(null!, null!, null!, AppHost.Permissions);
             Assert.False(backup.IsBackupDue());
             Assert.False((await backup.RunOnlineBackupCycleAsync()).Success);
 

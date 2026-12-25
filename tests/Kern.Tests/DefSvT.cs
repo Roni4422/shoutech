@@ -339,7 +339,7 @@ public class DefinitionServiceTests
             }
 
             var outcomes = await Task.WhenAll(TryCollectAsync(), TryCollectAsync());
-            Assert.Single(outcomes.Where(x => x));
+            Assert.Single(outcomes, x => x);
             var stored = Assert.Single(await service.ListScheduleAsync(Company, planId));
             Assert.Equal(200m, stored.PaidAmount);
             Assert.Equal(ScheduleStatuses.Partial, stored.Status);
