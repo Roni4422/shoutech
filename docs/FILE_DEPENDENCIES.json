@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "07b69a02d15f6459ec54368f1b64268f1658aa88",
+  "generated_from_commit": "82a48513f316b152ee221776fb97483b61dad4cb",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -3025,10 +3025,10 @@
     },
     {
       "path": "app/Views/PurLdW.cs",
-      "bytes": 32690,
-      "lines": 591,
-      "sha256": "c7f7bc1108b5cee2392fb7c317af2c5d0fbdb96d7b2a18fb067e77e6ba5f9d9d",
-      "git_blob": "63f84c1ad2ec686e22e95282a70cfc6df658b053",
+      "bytes": 32840,
+      "lines": 595,
+      "sha256": "58e5ca63eabdb9f87e55b4e0511b8a933a806f5ec6760fbbb7fba51c66a97e4f",
+      "git_blob": "d55ee9a2347ad2e6ccbdf1357d0bf6345dc1ea9e",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Creates, posts and reverses supplier landed-cost vouchers. Completion (migration 108): receipts are picked from the posted-receipt list (several receipts per voucher, per-line inclusion), and each charge carries a payee and a credit mode (P"
@@ -5315,10 +5315,10 @@
     },
     {
       "path": "docs/FILE_DEPENDENCIES.json",
-      "bytes": 895031,
-      "lines": 20585,
-      "sha256": "d8350e0dd8b53030c13811e9a55b17b43b43d2be9e7b7d3d7a2118b9a3a4d9d9",
-      "git_blob": "245631bacec2ab5b1c3228a0367acaf57d0da247",
+      "bytes": 895729,
+      "lines": 20607,
+      "sha256": "c0c0957ce53e02bc2958dce44336f5b7aa18d9bd109b1c8a7dd8ad60449270e5",
+      "git_blob": "713e1b8a07dfe070dbfa226639797c1980aaa7e2",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -5327,8 +5327,8 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2664,
       "lines": 59,
-      "sha256": "a32bdeeddf905061657d14f1c58a2ea89d0f4730ee2e2eb706d12e6756979e33",
-      "git_blob": "81740acbf04ff168c86b0d791d0b8c14048b70aa",
+      "sha256": "1b2f70dda44b5ee234d83ef0c8bb5c49fefc096966c267489cc70cbacf2f919a",
+      "git_blob": "7a66129d03924c2ffd2dde30887315ade83494f9",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
@@ -5337,18 +5337,18 @@
       "path": "docs/FILE_INDEX.md",
       "bytes": 309862,
       "lines": 1181,
-      "sha256": "299d9f55bd405413dd6745118adf5ece25ce6064cf5274134d86ca360506acd9",
-      "git_blob": "1316d975374f5966eb9555d13cdc2868127a5ce0",
+      "sha256": "ebf8a122c6a4c2fd8ed10309d04bff67cdfb8b5ecb034fd23662a92cfe78afa9",
+      "git_blob": "6077a804fb0cb8472eb3e91d6e7926c3c78bb9db",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
     },
     {
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
-      "bytes": 471439,
-      "lines": 15233,
-      "sha256": "e9d8d7cf53517a47eadeeed8e3e5f735b1a1e506b6809fd01288e644be487386",
-      "git_blob": "3c4f71763ae2d48bc65891b22f5ff493438ea3e4",
+      "bytes": 471506,
+      "lines": 15235,
+      "sha256": "3f0c53261fd53f8d3d860da1d072373c374b41140e683c11c37c85af56b29267",
+      "git_blob": "362ebd4e9a0908e47eea2b5494989493e43267c8",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -9695,10 +9695,10 @@
     },
     {
       "path": "tests/Kern.Tests/WhWinT.cs",
-      "bytes": 47193,
-      "lines": 919,
-      "sha256": "d5eba0f2250fc2bf5161c92544a6c294f9081abec49f72760c560fc821968621",
-      "git_blob": "4a137b2c97e5447aedbb89f7ec347245c0ea766c",
+      "bytes": 47340,
+      "lines": 923,
+      "sha256": "4d4f013c6c1df7168833c115a72a6c58e966fc408e45d1bbadd6ab5ff351f1fe",
+      "git_blob": "cf0265be31bcec78133efc70e2b0a640fe1eb726",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Warehouse/inventory window guards (owner defect 2026-12-16: warehouse menu windows almost all did not work, no close/basic buttons; item search Enter must search/open; selection must change the table row color). Source-level guards in the F"
