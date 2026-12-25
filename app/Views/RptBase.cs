@@ -5,6 +5,7 @@ using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Text;
+using System.Text.Json;
 using System.Collections.Concurrent;
 using System.ComponentModel;
 using System.Windows;
@@ -75,6 +76,9 @@ public abstract class RptBase : BaseWin
     private bool _showTotals = true;
     private bool _filtersReady;
     private bool _previewAfterRun;
+    private bool _printAfterRun;
+    private bool _optionsDialogOpen;
+    private Action? _optionsAccept;
     private readonly Border _filterHost = new();
     private readonly TabControl _tabs = new();
     private readonly TabItem _reportTab = new();
@@ -301,8 +305,7 @@ public abstract class RptBase : BaseWin
                 return;
             }
             await RefreshAsync();
-            if (_previewAfterRun)
-                OnPreviewClick(this, new RoutedEventArgs());
+            RunAfterOptions();
         };
     }
 
@@ -381,8 +384,7 @@ public abstract class RptBase : BaseWin
             if (await ShowReportOptionsAsync(firstRequest: false))
             {
                 await RefreshAsync();
-                if (_previewAfterRun)
-                    OnPreviewClick(this, new RoutedEventArgs());
+                RunAfterOptions();
             }
         };
         _close.Tag = "Common.Close";
@@ -1284,15 +1286,15 @@ foreach (var (key, label) in SourceFilters)
             {
                 case CheckBox check:
                     check.Click += (_, _) =>
-                    { if (_filtersReady) _ = RefreshAsync(); };
+                    { if (_filtersReady && !_optionsDialogOpen) _ = RefreshAsync(); };
                     break;
                 case ComboBox choice:
                     choice.SelectionChanged += (_, _) =>
-                    { if (_filtersReady) _ = RefreshAsync(); };
+                    { if (_filtersReady && !_optionsDialogOpen) _ = RefreshAsync(); };
                     break;
                 case DatePicker picker:
                     picker.SelectedDateChanged += (_, _) =>
-                    { if (_filtersReady) _ = RefreshAsync(); };
+                    { if (_filtersReady && !_optionsDialogOpen) _ = RefreshAsync(); };
                     break;
             }
             AddFormField(bar, row, pair, flt.LabelTextKey, filterCell);
@@ -1373,6 +1375,11 @@ foreach (var (key, label) in SourceFilters)
             if (input is ComboBox combo && combo.IsDropDownOpen)
                 return; // Enter picks the highlighted choice first.
             e.Handled = true;
+            if (_optionsDialogOpen)
+            {
+                _optionsAccept?.Invoke();
+                return;
+            }
             if (isItem && ItemFilterPicker && input is TextBox itemBox && itemBox.Tag is null
                 && !string.IsNullOrWhiteSpace(itemBox.Text))
             {
@@ -1429,10 +1436,164 @@ foreach (var (key, label) in SourceFilters)
         GridSearchBehavior.OpenSearch(_grid);
     }
 
-    /// <summary>Central report parameter dialog (Al-Ameen
-    /// pattern, Man 2026-12-24): the report's own options
-    /// (dates, warehouse, class, party, currency, checks...)
-    /// plus common output options; OK runs per the options.</summary>
+    /// <summary>Central report START / options window (Man
+    /// 2026-12-25, compared with Al-Ameen conditions window,
+    /// Dynamics request page, Odoo/ERPNext top filters — see
+    /// docs/REPORT_OPTIONS_RESEARCH_2026-12-25.md). Reports that
+    /// need a start window (final statements) open it first;
+    /// every other report opens directly and reaches the same
+    /// professional window from Options. One set of real fields,
+    /// grouped in purpose sections side by side; period presets;
+    /// range validation before running; Reset to the report's
+    /// defaults; last accepted options remembered per company/
+    /// user/report (Dynamics SaveValues, Al-Ameen saved options);
+    /// Cancel restores exactly what was there before — editing
+    /// in the dialog never re-queries behind it. Buttons follow
+    /// the report contract: Run / Preview / Print / Close.</summary>
+    private void RunAfterOptions()
+    {
+        if (_previewAfterRun)
+            OnPreviewClick(this, new RoutedEventArgs());
+        else if (_printAfterRun)
+            OnPrintClick(this, new RoutedEventArgs());
+        _previewAfterRun = false;
+        _printAfterRun = false;
+    }
+
+    private Dictionary<string, object?> SnapshotFilters()
+        => _filterControls.ToDictionary(
+            entry => entry.Key,
+            entry => CaptureFilterValue(entry.Value),
+            StringComparer.Ordinal);
+
+    private void RestoreSnapshot(Dictionary<string, object?> snapshot)
+    {
+        foreach (var (key, value) in snapshot)
+            if (_filterControls.TryGetValue(key, out var control))
+                RestoreFilterValue(control, value);
+    }
+
+    private void SaveStartOptions()
+    {
+        try
+        {
+            var values = new Dictionary<string, string?>(StringComparer.Ordinal);
+            foreach (var (key, control) in _filterControls)
+                values[key] = control switch
+                {
+                    DatePicker picker => picker.SelectedDate?.ToString(
+                        "yyyy-MM-dd", CultureInfo.InvariantCulture),
+                    CheckBox check => check.IsChecked == true ? "1" : "0",
+                    ComboBox combo => ComboValue(combo),
+                    TextBox text => text.Tag as string ?? text.Text,
+                    _ => null
+                };
+            WinPref.SaveValue(ColumnScope(), "StartOptions",
+                JsonSerializer.Serialize(values));
+        }
+        catch (Exception exSave)
+        {
+            AppHost.Errors.Report(ErrorCodes.SettingsSaveFailed,
+                exSave, "RptBase.SaveStartOptions");
+        }
+    }
+
+    private void LoadStartOptions()
+    {
+        try
+        {
+            var json = WinPref.LoadValue(ColumnScope(), "StartOptions");
+            if (string.IsNullOrWhiteSpace(json))
+                return;
+            var values = JsonSerializer.Deserialize<Dictionary<string, string?>>(json);
+            if (values is null)
+                return;
+            foreach (var (key, value) in values)
+            {
+                if (!_filterControls.TryGetValue(key, out var control))
+                    continue;
+                switch (control)
+                {
+                    case DatePicker picker:
+                        picker.SelectedDate = DateTime.TryParseExact(value,
+                            "yyyy-MM-dd", CultureInfo.InvariantCulture,
+                            DateTimeStyles.None, out var date) ? date : null;
+                        break;
+                    case CheckBox check:
+                        check.IsChecked = value == "1";
+                        break;
+                    case ComboBox combo:
+                        RestoreFilterValue(combo, value ?? string.Empty);
+                        break;
+                    case TextBox text:
+                        text.Text = value ?? string.Empty;
+                        text.Tag = null;
+                        break;
+                }
+            }
+        }
+        catch (Exception exLoad)
+        {
+            AppHost.Errors.Report(ErrorCodes.SettingsLoadFailed,
+                exLoad, "RptBase.LoadStartOptions");
+        }
+    }
+
+    /// <summary>Range validation before running (Dynamics request
+    /// page validates From &lt;= To in its contract): every
+    /// date pair and numeric from/to pair, and every numeric
+    /// field must hold a number. Returns the offending control
+    /// so the dialog can focus it; null means valid.</summary>
+    private Control? ValidateStartOptions(out string errorKey)
+    {
+        errorKey = string.Empty;
+        var filters = EffectiveFilters();
+        foreach (var flt in filters)
+        {
+            if (!_filterControls.TryGetValue(flt.Key, out var control))
+                continue;
+            if (flt.Kind == RptFltKind.Number &&
+                control is TextBox number &&
+                !string.IsNullOrWhiteSpace(number.Text) &&
+                ParseCommonDec(number.Text) is null)
+            {
+                errorKey = "Reports.StartInvalidNumber";
+                return control;
+            }
+            if (flt.Kind == RptFltKind.DateFrom &&
+                control is DatePicker fromPicker)
+            {
+                var toFlt = filters.FirstOrDefault(f =>
+                    f.Kind == RptFltKind.DateTo);
+                if (toFlt is not null &&
+                    _filterControls.TryGetValue(toFlt.Key, out var toControl) &&
+                    toControl is DatePicker toPicker &&
+                    fromPicker.SelectedDate is { } fromDate &&
+                    toPicker.SelectedDate is { } toDate &&
+                    fromDate.Date > toDate.Date)
+                {
+                    errorKey = "Reports.StartInvalidRange";
+                    return toControl;
+                }
+            }
+            if (flt.Key.EndsWith("From", StringComparison.Ordinal) &&
+                control is TextBox fromBox)
+            {
+                var toKey = flt.Key[..^4] + "To";
+                if (_filterControls.TryGetValue(toKey, out var toControl) &&
+                    toControl is TextBox toBox &&
+                    ParseCommonDec(fromBox.Text) is { } fromValue &&
+                    ParseCommonDec(toBox.Text) is { } toValue &&
+                    fromValue > toValue)
+                {
+                    errorKey = "Reports.StartInvalidRange";
+                    return toControl;
+                }
+            }
+        }
+        return null;
+    }
+
     private async Task<bool> ShowReportOptionsAsync(bool firstRequest)
     {
         try
@@ -1441,95 +1602,217 @@ foreach (var (key, label) in SourceFilters)
             _def ??= BuildDefinition();
             if (_filterControls.Count == 0)
                 BuildFilters();
-            var totals = new CheckBox
+            if (firstRequest)
+                LoadStartOptions();
+            var snapshot = SnapshotFilters();
+            var error = new TextBlock
             {
-                Content = T("Reports.ShowTotals"),
-                IsChecked = _showTotals,
-                Margin = new Thickness(0, 8, 0, 0)
+                TextWrapping = TextWrapping.Wrap,
+                Margin = new Thickness(0, 8, 0, 0),
+                Visibility = Visibility.Collapsed
             };
-            var preview = new CheckBox
+            error.SetResourceReference(
+                TextBlock.ForegroundProperty, "ErrorBrush");
+            Button MakeButton(string key, bool isDefault = false,
+                bool isCancel = false)
             {
-                Content = T("Reports.PreviewAfter"),
-                IsChecked = _previewAfterRun,
-                Margin = new Thickness(0, 4, 0, 0)
-            };
-            var ok = new Button
-            {
-                Content = T("Reports.Run"),
-                IsDefault = true,
-                MinWidth = ShouTech.App.Services.VisuId.ButtonMinWidth,
-                Margin = new Thickness(8, 0, 0, 0)
-            };
-            var cancel = new Button
-            {
-                Content = T("Common.Cancel"),
-                IsCancel = true,
-                MinWidth = ShouTech.App.Services.VisuId.ButtonMinWidth,
-                Margin = new Thickness(8, 0, 0, 0)
-            };
-            ok.SetResourceReference(StyleProperty, "VisuButtonStyle");
-            cancel.SetResourceReference(StyleProperty, "VisuButtonStyle");
+                var button = new Button
+                {
+                    Content = T(key),
+                    IsDefault = isDefault,
+                    IsCancel = isCancel,
+                    MinWidth = ShouTech.App.Services.VisuId.ButtonMinWidth,
+                    Margin = new Thickness(8, 0, 0, 0)
+                };
+                button.SetResourceReference(StyleProperty, "VisuButtonStyle");
+                return button;
+            }
+            var run = MakeButton("Reports.Run", isDefault: true);
+            var preview = MakeButton("Common.Preview");
+            var print = MakeButton("Common.Print");
+            var close = MakeButton("Common.Close", isCancel: true);
+            var reset = MakeButton("Reports.ResetDefaults");
+            reset.Margin = new Thickness(0);
             var buttons = new StackPanel
             {
-                Orientation = Orientation.Horizontal,
-                Margin = new Thickness(0, 12, 0, 0)
+                Orientation = Orientation.Horizontal
             };
             FlowAlign.End(buttons);
-            buttons.Children.Add(ok);
-            buttons.Children.Add(cancel);
+            buttons.Children.Add(run);
+            buttons.Children.Add(preview);
+            buttons.Children.Add(print);
+            buttons.Children.Add(close);
+            var footer = new Grid { Margin = new Thickness(0, 12, 0, 0) };
+            footer.ColumnDefinitions.Add(
+                new ColumnDefinition { Width = GridLength.Auto });
+            footer.ColumnDefinitions.Add(
+                new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            Grid.SetColumn(reset, 0);
+            Grid.SetColumn(buttons, 1);
+            footer.Children.Add(reset);
+            footer.Children.Add(buttons);
+            // Header expresses the report's purpose, like every
+            // report's first window must (Man 2026-12-25).
+            var heading = new TextBlock
+            {
+                Text = T(_def.TitleTextKey),
+                FontWeight = FontWeights.SemiBold,
+                FontSize = ShouTech.App.Services.VisuId.ResolveFontSize(13),
+                TextWrapping = TextWrapping.Wrap
+            };
+            var hint = new TextBlock
+            {
+                Text = T("Reports.StartHint"),
+                TextWrapping = TextWrapping.Wrap,
+                Margin = new Thickness(0, 2, 0, 8)
+            };
+            hint.SetResourceReference(
+                TextBlock.ForegroundProperty, "TextSecondaryBrush");
+            // Period presets (Odoo/Dynamics): one click sets the
+            // from/to pair; the fields stay editable after.
+            var presets = new WrapPanel
+            {
+                Orientation = Orientation.Horizontal,
+                Margin = new Thickness(0, 0, 0, 8)
+            };
+            var datePickers = EffectiveFilters()
+                .Where(f => f.Kind is RptFltKind.DateFrom or RptFltKind.DateTo)
+                .Select(f => _filterControls.GetValueOrDefault(f.Key) as DatePicker)
+                .OfType<DatePicker>().ToList();
+            if (datePickers.Count >= 2)
+            {
+                void Preset(string key, DateTime? from, DateTime? to)
+                {
+                    var button = MakeButton(key);
+                    button.Margin = new Thickness(0, 0, 8, 0);
+                    button.Click += (_, _) =>
+                    {
+                        datePickers[0].SelectedDate = from;
+                        datePickers[1].SelectedDate = to;
+                        error.Visibility = Visibility.Collapsed;
+                    };
+                    presets.Children.Add(button);
+                }
+                var today = DateTime.Today;
+                Preset("Reports.PeriodToday", today, today);
+                Preset("Reports.PeriodThisMonth",
+                    new DateTime(today.Year, today.Month, 1), today);
+                Preset("Reports.PeriodThisYear",
+                    new DateTime(today.Year, 1, 1), today);
+                Preset("Reports.PeriodAll", null, null);
+            }
             // Host the report's real filter controls in the dialog,
             // then return them to the window: one set of fields,
             // values identical in dialog and report.
             _root.Children.Remove(_filterHost);
-            var body = new StackPanel { Margin = new Thickness(12) };
+            var body = new StackPanel { Margin = new Thickness(14) };
+            body.Children.Add(heading);
+            body.Children.Add(hint);
+            if (presets.Children.Count > 0)
+                body.Children.Add(presets);
             if (_filterControls.Count > 0)
                 body.Children.Add(_filterHost);
-            body.Children.Add(totals);
-            body.Children.Add(preview);
-            body.Children.Add(buttons);
+            body.Children.Add(error);
+            body.Children.Add(footer);
+            // Size to the report's own fields: a small report gets
+            // a small start window, a rich one the vertical
+            // taller-than-wide window (Man 2026-12-25), always
+            // inside the work area.
+            var filterCount = Math.Max(1, _filterControls.Count);
+            var work = SystemParameters.WorkArea;
+            var width = Math.Min(820,
+                Math.Min(Math.Max(560, filterCount > 8 ? 820 : 640),
+                    Math.Max(360, work.Width - 32)));
+            var height = Math.Min(920,
+                Math.Min(Math.Max(420, 300 + filterCount * 34),
+                    Math.Max(360, work.Height - 32)));
             var dialog = new Window
             {
-                Title = T("Reports.Options") + " - " + Title,
+                Title = T("Reports.Options") + " - " + T(_def.TitleTextKey),
                 Owner = this,
-                // The dialog hosts the report's 3-pair filter grid,
-                // built for the 1040-wide report window: at 760 the
-                // labels and fields were squeezed/clipped (Man
-                // 2026-12-25). Size to the grid, capped to screen.
-                // Vertical, taller than wide (Man 2026-12-25),
-                // sections side by side inside.
-                Width = Math.Min(820,
-                    Math.Max(680, SystemParameters.WorkArea.Width - 32)),
-                MinWidth = 680,
-                Height = Math.Min(920,
-                    Math.Max(560, SystemParameters.WorkArea.Height - 32)),
-                MaxHeight = Math.Min(920,
-                    Math.Max(560, SystemParameters.WorkArea.Height - 32)),
+                Width = width,
+                MinWidth = Math.Min(560, width),
+                Height = height,
+                MaxHeight = Math.Min(920, Math.Max(360, work.Height - 32)),
                 WindowStartupLocation = WindowStartupLocation.CenterOwner,
                 FlowDirection = FlowDirection,
+                FontFamily = FontFamily,
+                FontSize = FontSize,
+                ShowInTaskbar = false,
+                ResizeMode = ResizeMode.CanResizeWithGrip,
                 Content = new ScrollViewer
                 {
                     Content = body,
                     HorizontalScrollBarVisibility =
-                        ScrollBarVisibility.Disabled
+                        ScrollBarVisibility.Disabled,
+                    VerticalScrollBarVisibility =
+                        ScrollBarVisibility.Auto
                 }
             };
-            ok.Click += (_, _) => dialog.DialogResult = true;
-            var accepted = dialog.ShowDialog() == true;
-            body.Children.Remove(_filterHost);
-            Grid.SetRow(_filterHost, 1);
-            _root.Children.Add(_filterHost);
+            dialog.SetResourceReference(
+                Window.BackgroundProperty, "DialogSurfaceBrush");
+            dialog.SetResourceReference(
+                Window.ForegroundProperty, "TextBrush");
+            void Accept(bool previewAfter, bool printAfter)
+            {
+                if (ValidateStartOptions(out var errorKey) is { } bad)
+                {
+                    error.Text = T(errorKey);
+                    error.Visibility = Visibility.Visible;
+                    bad.Focus();
+                    return;
+                }
+                _previewAfterRun = previewAfter;
+                _printAfterRun = printAfter;
+                dialog.DialogResult = true;
+            }
+            run.Click += (_, _) => Accept(false, false);
+            preview.Click += (_, _) => Accept(true, false);
+            print.Click += (_, _) => Accept(false, true);
+            reset.Click += (_, _) =>
+            {
+                // Back to the definition's defaults; Cancel still
+                // restores the pre-dialog values from the snapshot.
+                BuildFilters();
+                error.Visibility = Visibility.Collapsed;
+            };
+            _optionsAccept = () => Accept(false, false);
+            _optionsDialogOpen = true;
+            dialog.Loaded += (_, _) =>
+                _filterControls.Values.FirstOrDefault()?.Focus();
+            bool accepted;
+            try
+            {
+                accepted = dialog.ShowDialog() == true;
+            }
+            finally
+            {
+                _optionsDialogOpen = false;
+                _optionsAccept = null;
+                body.Children.Remove(_filterHost);
+                Grid.SetRow(_filterHost, 1);
+                _root.Children.Add(_filterHost);
+            }
             if (accepted)
             {
-                _showTotals = totals.IsChecked == true;
-                if (_filterControls.TryGetValue("CmnShowTotals", out var totalsControl) &&
-                    totalsControl is CheckBox totalsCheck)
-                    totalsCheck.IsChecked = _showTotals;
-                _previewAfterRun = preview.IsChecked == true;
+                _showTotals =
+                    !_filterControls.TryGetValue("CmnShowTotals", out var totalsControl) ||
+                    totalsControl is not CheckBox totalsCheck ||
+                    totalsCheck.IsChecked == true;
+                SaveStartOptions();
+            }
+            else
+            {
+                RestoreSnapshot(snapshot);
+                _previewAfterRun = false;
+                _printAfterRun = false;
             }
             return accepted;
         }
         catch (Exception exOptions)
         {
+            _optionsDialogOpen = false;
+            _optionsAccept = null;
             if (exOptions is not ShouTech.Domain.AppError)
                 AppHost.Errors.Report(ErrorCodes.WindowOperationFailed,
                     exOptions, "RptBase.ShowReportOptions");

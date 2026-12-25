@@ -32,3 +32,36 @@ report pages, docs.alameensoft.com), Odoo search/filter/group docs.
    taller than wide, sections side by side — advanced path only.
 5. From/to pairs always on one row; labels localized in 4
    languages, no raw keys; header filter combos work.
+
+## Start-window professional pass (Man, later 2026-12-25)
+
+Man: fix the start windows of the reports that need start
+windows; every report that has a start window must have a
+professional one, compared with the global programs.
+
+Audit: only the final statements (operating, trading, income
+statement, balance sheet) open options-first; all 95 RptBase
+reports share the same central options/start window, so fixing
+that one window fixes every report that has one. Direct-open
+reports keep the hybrid above — no new first window was added
+where Man removed it.
+
+Compared and adopted, in ShouTech's own form:
+- Al-Ameen conditions window: purpose header, rich grouped
+  conditions, Preview/Print from the conditions window, saved
+  options reopened next time.
+- Dynamics request page: SaveValues (last options remembered
+  per company/user/report), From <= To validation in the
+  dialog before running, defaults reset.
+- Odoo/ERPNext: period presets (today / this month / this
+  year / all dates), filters stay visible and editable.
+- Cancel restores the exact pre-dialog values and editing in
+  the dialog never re-queries behind it (both were defects:
+  check/choice/date changes refreshed the hidden report and
+  Cancel kept the edits).
+- Size fits the report's own fields inside the work area
+  instead of a fixed 820x920 for every report; central theme
+  brushes, report title + hint, first field focused, Enter
+  runs, inline localized validation error.
+- Buttons: Run / Preview / Print / Close, Reset defaults at
+  the start side. No More, no New/Edit/Delete/Cancel row.

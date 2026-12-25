@@ -187,6 +187,32 @@ public sealed class FamT
     }
 
     [Fact]
+    public void ReportStartWindow_ProfessionalContract()
+    {
+        // Man 2026-12-25: every report that has a start window
+        // must have a professional one (Al-Ameen conditions,
+        // Dynamics request page, Odoo/ERPNext presets). One
+        // central window serves the final statements first and
+        // every report's Options.
+        var root = FindRepoRoot();
+        var rpt = File.ReadAllText(Path.Combine(root, "app", "Views", "RptBase.cs"));
+        Assert.Contains("SnapshotFilters()", rpt);
+        Assert.Contains("RestoreSnapshot(snapshot)", rpt);
+        Assert.Contains("!_optionsDialogOpen", rpt);
+        Assert.Contains("ValidateStartOptions", rpt);
+        Assert.Contains("Reports.StartInvalidRange", rpt);
+        Assert.Contains("Reports.PeriodThisMonth", rpt);
+        Assert.Contains("Reports.ResetDefaults", rpt);
+        Assert.Contains("SaveStartOptions()", rpt);
+        Assert.Contains("LoadStartOptions()", rpt);
+        Assert.Contains("DialogSurfaceBrush", rpt);
+        Assert.Contains("RunAfterOptions()", rpt);
+        // No duplicate totals/preview checkboxes: totals is a
+        // real filter, Preview/Print are buttons.
+        Assert.DoesNotContain("Reports.PreviewAfter\",", rpt);
+    }
+
+    [Fact]
     public void VoucherWindowsDeclareEssentialActions()
     {
         var root = FindRepoRoot();
