@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "a519f6a0f00ffe17de84cbdc3be73359c4680c43",
+  "generated_from_commit": "9efa38d635a53cd73a43358b2915cd8a8cd3fbad",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -3305,10 +3305,10 @@
     },
     {
       "path": "app/Views/SerWin.xaml.cs",
-      "bytes": 37900,
-      "lines": 1055,
-      "sha256": "37f58967e4f3b0a26afb8d78ba8e31cb7d30a1d65e8b36cae172afdc7e81b78f",
-      "git_blob": "cb937e961c8f35a51718ae2c567b13a2c4306f4c",
+      "bytes": 39492,
+      "lines": 1105,
+      "sha256": "f83a3cc881b120a8764a49e520544c18a5999cd5478f5189ac5d28d1dae696f7",
+      "git_blob": "4963924d19acb9229f4291d2e5849cadf1ef0f15",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Column definition for the search dialog."
@@ -5317,8 +5317,8 @@
       "path": "docs/FILE_DEPENDENCIES.json",
       "bytes": 895729,
       "lines": 20607,
-      "sha256": "7fdbf05afcde6ce13e86906854037ae9896496b50b24089b7b2b8da93d33d0f0",
-      "git_blob": "9a812802cc19c8cad9ba6bddebc349f299d414bd",
+      "sha256": "650f02d1f9c9a4ab563eb33bc7e445931de77832a702522c0ea02c4d614c9daa",
+      "git_blob": "ce5ecab66a4aa771549fd9f99c0ab59ddca24397",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -5327,8 +5327,8 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2664,
       "lines": 59,
-      "sha256": "0afee36b10a833791a4792bcc42d5b7a693ff9ed110fcc0861802038ddcec75a",
-      "git_blob": "6d5cf06e9c383e05c86c4476b5fec216d981e9a8",
+      "sha256": "8bf44407414e11dfde7a4d739ee992aef1b06aee882631c9caf6df272e625c23",
+      "git_blob": "db7d4559aa1b058fa21f276230123ba920e8e44c",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
@@ -5337,8 +5337,8 @@
       "path": "docs/FILE_INDEX.md",
       "bytes": 309862,
       "lines": 1181,
-      "sha256": "8d6790254f5100de9490f8ad3be486f1a0be704aa67546d7f956dfcaf4769c0c",
-      "git_blob": "921a9bcc5d1d49aa1f8bf179e033d86d284659a7",
+      "sha256": "65e77120ca054abfee7e4f54e2e7a6fedb1718702314295d10fcc5395bc9434e",
+      "git_blob": "0c980fdf5a3a3a11b399199d2080b0648ad411c4",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
@@ -5347,8 +5347,8 @@
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "bytes": 471506,
       "lines": 15235,
-      "sha256": "9113484ec17f3cfb903985b5c28863eca67289c62a46ace961b4df84011a6afa",
-      "git_blob": "d777616902d58a3458472ca7ca914a4fdbfc9fc6",
+      "sha256": "fa86c4a81a0c1f0bcb002231741c3925049172d7b7b9696eaa61347effe643ed",
+      "git_blob": "85c11b33dce4ef038f55712c54da851e9b8998d5",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -9695,10 +9695,10 @@
     },
     {
       "path": "tests/Kern.Tests/WhWinT.cs",
-      "bytes": 47340,
-      "lines": 923,
-      "sha256": "4d4f013c6c1df7168833c115a72a6c58e966fc408e45d1bbadd6ab5ff351f1fe",
-      "git_blob": "cf0265be31bcec78133efc70e2b0a640fe1eb726",
+      "bytes": 47865,
+      "lines": 931,
+      "sha256": "212254f90d113708a079dd61936553d448e6f4522869aff13896d66c7e30699e",
+      "git_blob": "564f75137ff3b8b13d2218b1b16e7d23472ff70a",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Warehouse/inventory window guards (owner defect 2026-12-16: warehouse menu windows almost all did not work, no close/basic buttons; item search Enter must search/open; selection must change the table row color). Source-level guards in the F"
