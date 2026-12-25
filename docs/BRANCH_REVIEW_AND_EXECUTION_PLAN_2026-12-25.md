@@ -91,7 +91,7 @@ Required work:
 Current security documentation reports PBKDF2-HMAC-SHA512 with 600,000 iterations, versioned hashes, rehash-on-login, login lockout, security audit events, and parameterized SQL/allow-listed identifiers. These are positive foundations, not a substitute for a complete security review.
 
 Priority improvements:
-1. Review password policy. The documented 4-character minimum is a deliberate usability setting but is below a modern enterprise baseline. Raise the default to a stronger minimum (at least 12 characters for new passwords), allow long passphrases, and provide a controlled migration path without silently invalidating existing credentials. Do not impose arbitrary character-class rules.
+1. Review password policy. The documented 4-character minimum is a deliberate owner-approved usability setting, but it is below a modern enterprise baseline. Do not silently override that product decision. Present a stricter configurable policy (recommended 12-character minimum for new/changed passwords, long passphrases allowed, no arbitrary character-class rules) for explicit owner approval; retain existing hashes and avoid forced resets unless an approved migration policy is adopted.
 2. Enforce MFA for privileged/remote access where supported; keep local/offline operation available with appropriate local controls.
 3. Audit session lifecycle, privilege escalation, role changes, exports, backups/restores, company switching, and sensitive configuration changes.
 4. Review file import/upload surfaces, archive extraction, path traversal, oversized files, formula injection in exports, and untrusted document handling.
