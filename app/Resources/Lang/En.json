@@ -3891,7 +3891,7 @@
     "StatusActive": "Active",
     "StatusFullyDepreciated": "Fully depreciated",
     "StatusDisposed": "Disposed",
-    "Kind": "Category",
+    "Kind": "Type",
     "KindFixed": "Fixed asset",
     "KindIntangible": "Intangible asset"
   },

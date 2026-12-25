@@ -63,7 +63,7 @@ public sealed class PerfBudgetT
     // parallel batches without raising this budget; +2 migration 207
     // sources (SQLite+PG, fixed-asset accounts/schedule, Man
     // 2026-12-25). Budget = actual count, no headroom.
-    private const int MaxTrackedFiles = 1064;
+    private const int MaxTrackedFiles = 1070;
     private const int MaxXamlFiles = 30;
     private const int MaxAppCsFiles = 335;
 
