@@ -241,6 +241,7 @@ public class DefinitionServiceTests
                 StartDate = new DateOnly(2026, 2, 1)
             };
             var planId = await service.CreateInstallmentAsync(Company, plan, "tester");
+            Assert.Equal("SAR", plan.CurrencyCode);
 
             var schedule = await service.ListScheduleAsync(Company, planId);
             Assert.Equal(3, schedule.Count);
@@ -264,6 +265,15 @@ public class DefinitionServiceTests
                 Assert.Equal(1L, reader.GetInt64(0));
                 Assert.Equal(300m, reader.GetDecimal(1));
                 Assert.Equal(0m, reader.GetDecimal(2));
+            }
+            await using (var currencyConnection = new SqliteConnection(connectionString))
+            {
+                await currencyConnection.OpenAsync();
+                await using var currencyCommand = currencyConnection.CreateCommand();
+                currencyCommand.CommandText = "SELECT currency_code FROM party_ledger WHERE company_id = $company AND party_kind = 'C' AND party_id = 501 AND doc_kind = 'INS' AND doc_no = 'INV-900'";
+                currencyCommand.Parameters.AddWithValue("$company", Company);
+                Assert.Equal("SAR", (string?)await currencyCommand.ExecuteScalarAsync());
+            }
             }
 
             // Overpayment and double-collection are rejected.
@@ -514,8 +524,8 @@ public class DefinitionServiceTests
             await connection.OpenAsync();
             await using var seed = connection.CreateCommand();
             seed.CommandText = """
-                INSERT INTO companies (company_id, company_code, company_name, company_name_en)
-                VALUES ($companyId, $companyCode, 'Definition test company', 'Definition test company');
+                INSERT INTO companies (company_id, company_code, company_name, company_name_en, currency_code)
+                VALUES ($companyId, $companyCode, 'Definition test company', 'Definition test company', 'SAR');
 
                 INSERT INTO parties (id, company_id, kind, code, name_en, ledger_id)
                 VALUES ($partyId, $companyCode, 'C', '501', 'Installment customer', 501);

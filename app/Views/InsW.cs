@@ -37,6 +37,7 @@ public sealed class InstallmentsWin : BaseWin
     private readonly ComboBox _filterStatus = new();
     private readonly TextBox _party = new();
     private readonly TextBox _docRef = new();
+    private readonly TextBox _currency = new();
     private readonly TextBox _total = new();
     private readonly TextBox _downPayment = new();
     private readonly TextBox _count = new();
@@ -158,6 +159,7 @@ public sealed class InstallmentsWin : BaseWin
         ConfigureGrid(_grid);
         _grid.Columns.Add(TextCol("Installments.PartyCode", nameof(InstallmentPlan.PartyCode), 110));
         _grid.Columns.Add(TextCol("Installments.DocRef", nameof(InstallmentPlan.DocRef), 110));
+        _grid.Columns.Add(TextCol("Installments.Currency", nameof(InstallmentPlan.CurrencyCode), 70, center: true));
         _grid.Columns.Add(TextCol("Installments.Total", nameof(InstallmentPlan.TotalAmount), 110, numeric: true));
         _grid.Columns.Add(TextCol("Installments.DownPayment", nameof(InstallmentPlan.DownPayment), 110, numeric: true));
         _grid.Columns.Add(TextCol("Installments.Count", nameof(InstallmentPlan.InstallmentCount), 70, center: true));
@@ -175,11 +177,14 @@ public sealed class InstallmentsWin : BaseWin
         var editor = CreateFormGrid(1);
         AddFormField(_labels, editor, 0, 0, "Installments.PartyCode", _party);
         AddFormField(_labels, editor, 1, 0, "Installments.DocRef", _docRef);
-        AddFormField(_labels, editor, 2, 0, "Installments.Total", _total);
-        AddFormField(_labels, editor, 3, 0, "Installments.DownPayment", _downPayment);
-        AddFormField(_labels, editor, 4, 0, "Installments.Count", _count);
-        AddFormField(_labels, editor, 5, 0, "Installments.StartDate", _startDate);
-        AddFormField(_labels, editor, 6, 0, "Installments.Notes", _notes);
+        AddFormField(_labels, editor, 2, 0, "Installments.Currency", _currency);
+        AddFormField(_labels, editor, 3, 0, "Installments.Total", _total);
+        AddFormField(_labels, editor, 4, 0, "Installments.DownPayment", _downPayment);
+        AddFormField(_labels, editor, 5, 0, "Installments.Count", _count);
+        AddFormField(_labels, editor, 6, 0, "Installments.StartDate", _startDate);
+        AddFormField(_labels, editor, 7, 0, "Installments.Notes", _notes);
+        _currency.MaxLength = 3;
+        _currency.ToolTip = T("Installments.CurrencyHelp");
         _startDate.SelectedDate = DateTime.Today;
         var editorScroll = new ScrollViewer { Content = editor, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
         Grid.SetRow(editorScroll, 0);
@@ -271,6 +276,7 @@ public sealed class InstallmentsWin : BaseWin
         _selectedPlanId = plan.Id;
         _party.Text = plan.PartyCode;
         _docRef.Text = plan.DocRef ?? string.Empty;
+        _currency.Text = plan.CurrencyCode;
         _total.Text = plan.TotalAmount.ToString("0.##", CultureInfo.CurrentCulture);
         _downPayment.Text = plan.DownPayment.ToString("0.##", CultureInfo.CurrentCulture);
         _count.Text = plan.InstallmentCount.ToString(CultureInfo.InvariantCulture);
@@ -319,6 +325,7 @@ public sealed class InstallmentsWin : BaseWin
             {
                 PartyCode = _party.Text.Trim(),
                 DocRef = NullIfBlank(_docRef.Text),
+                CurrencyCode = _currency.Text.Trim().ToUpperInvariant(),
                 TotalAmount = ParseDecimal(_total.Text, "Installments.Total"),
                 DownPayment = ParseDecimal(_downPayment.Text, "Installments.DownPayment"),
                 InstallmentCount = ParseInt(_count.Text),
@@ -391,6 +398,7 @@ public sealed class InstallmentsWin : BaseWin
         _grid.SelectedItem = null;
         _party.Clear();
         _docRef.Clear();
+        _currency.Clear();
         _total.Clear();
         _downPayment.Clear();
         _count.Clear();
