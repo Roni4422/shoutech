@@ -1,12 +1,12 @@
 {
   "schema_version": 3,
-  "generated_from_commit": "16de4790f79cf2381e76c22d6174128556a67268",
+  "generated_from_commit": "f7cce5d0861fa5a6de128b76f7bd30d7456f8917",
   "analyzer": "Roslyn C# semantic symbol binding, WPF XAML class/resource/source references, and local C/C\u002B\u002B include resolution",
   "scope": {
-    "csharp_files": 580,
+    "csharp_files": 582,
     "xaml_files": 30,
     "native_files": 25,
-    "resolved_symbol_nodes": 793268,
+    "resolved_symbol_nodes": 794334,
     "csharp_files_included": "All tracked C# source files across the repository, including app/, src/, tests/, tools/, svc/, dev/ and root entry points. Historical archive snapshots and generated build output are excluded.",
     "limitation": "Best-effort cross-project Roslyn binding plus local C/C\u002B\u002B include resolution. Unresolved external/package/WPF symbols, project-specific build constants, conditional includes and compiler include paths may prevent some bindings. Reflection, runtime DI registration, generated code, dynamic resource keys and runtime-composed paths may be absent."
   },
@@ -5499,6 +5499,33 @@
       "tools/SqlMig/Program.cs",
       "tools/StDbConv/Program.cs"
     ],
+    "tools/CycMx/Program.cs": [
+      "app/AppConfig.cs",
+      "app/InvDoc.cs",
+      "app/SvcApp/CheckIn.cs",
+      "app/SvcApp/CoOptSvc.cs",
+      "app/SvcApp/Fingerprint.cs",
+      "app/SvcApp/InvRepo.cs",
+      "app/SvcApp/PosSync.cs",
+      "app/SvcApp/SchMig.cs",
+      "app/SvcApp/Trial.cs",
+      "app/Views/AppState.cs",
+      "src/App/SvcApp/FinSv.cs",
+      "src/App/SvcApp/MfgSv.cs",
+      "src/App/SvcApp/OpsSv.cs",
+      "src/Dom/Entty/JournalEntry.cs",
+      "src/Dom/Entty/Mfg.cs",
+      "src/Dom/ErrorCodes.cs",
+      "src/Dom/WarnRules.cs",
+      "src/Infra/AccStR.cs",
+      "src/Infra/GuardedDb.cs",
+      "src/Infra/JrnRp.cs",
+      "src/Infra/MfgOdR.cs",
+      "src/Infra/OpsRp.cs",
+      "src/Infra/PurMatchRepo.cs",
+      "tools/SqlMig/Program.cs",
+      "tools/StDbConv/Program.cs"
+    ],
     "tools/DateT/Program.cs": [
       "src/Dom/NumFmt.cs",
       "tools/SqlMig/Program.cs",
@@ -6272,6 +6299,7 @@
       "tests/Kern.Tests/WthTxT.cs",
       "tools/AdvT/Program.cs",
       "tools/BinT/Program.cs",
+      "tools/CycMx/Program.cs",
       "tools/EinvT/Program.cs",
       "tools/FinT/Program.cs",
       "tools/FmtT/BarCdT.cs",
@@ -6410,6 +6438,7 @@
       "tests/Kern.Tests/WhBinT.cs",
       "tests/Kern.Tests/WthTxT.cs",
       "tools/BinT/Program.cs",
+      "tools/CycMx/Program.cs",
       "tools/EinvT/Program.cs",
       "tools/FinT/Program.cs",
       "tools/FmtT/PrtCsT.cs",
@@ -6967,6 +6996,7 @@
       "app/SvcApp/Trial.cs",
       "app/Views/LicenseWin.cs",
       "tests/Kern.Tests/LicT.cs",
+      "tools/CycMx/Program.cs",
       "tools/LicT/Program.cs"
     ],
     "app/SvcApp/Company.cs": [
@@ -7005,6 +7035,7 @@
       "app/Views/DocSearchWin.cs",
       "app/Views/InvoiceWin.cs",
       "app/Views/OptWin.cs",
+      "tools/CycMx/Program.cs",
       "tools/FmtT/WarnChecks.cs"
     ],
     "app/SvcApp/CshDrS.cs": [
@@ -7421,6 +7452,7 @@
       "app/SvcApp/Trial.cs",
       "app/Views/LicenseWin.cs",
       "tests/Kern.Tests/LicT.cs",
+      "tools/CycMx/Program.cs",
       "tools/LicT/Program.cs"
     ],
     "app/SvcApp/GridEngine.cs": [
@@ -7563,6 +7595,7 @@
       "tests/Kern.Tests/PtyUnT.cs",
       "tests/Kern.Tests/WthTxT.cs",
       "tools/BinT/Program.cs",
+      "tools/CycMx/Program.cs",
       "tools/EinvT/Program.cs",
       "tools/FinT/Program.cs",
       "tools/NumT/Program.cs",
@@ -7952,7 +7985,8 @@
     "app/SvcApp/PosSync.cs": [
       "app/SvcApp/PosPosting.cs",
       "app/Views/PosSyncWin.cs",
-      "tests/Kern.Tests/PosSyncT.cs"
+      "tests/Kern.Tests/PosSyncT.cs",
+      "tools/CycMx/Program.cs"
     ],
     "app/SvcApp/PosTermRepo.cs": [
       "app/SvcApp/Auth.cs",
@@ -8147,6 +8181,7 @@
       "tools/BankT/Program.cs",
       "tools/BinT/Program.cs",
       "tools/CrmT/Program.cs",
+      "tools/CycMx/Program.cs",
       "tools/EinvT/Program.cs",
       "tools/FinT/Program.cs",
       "tools/FmtT/BarCdT.cs",
@@ -8272,6 +8307,7 @@
       "app/Views/AbtWin.cs",
       "app/Views/LicenseWin.cs",
       "tests/Kern.Tests/LicT.cs",
+      "tools/CycMx/Program.cs",
       "tools/LicT/Program.cs"
     ],
     "app/SvcApp/TxRpS.cs": [
@@ -8701,6 +8737,7 @@
       "tests/Kern.Tests/WthTxT.cs",
       "tools/AdvT/Program.cs",
       "tools/BinT/Program.cs",
+      "tools/CycMx/Program.cs",
       "tools/EinvT/Program.cs",
       "tools/FinT/Program.cs",
       "tools/FmtT/BarCdT.cs",
@@ -10005,6 +10042,7 @@
       "tests/Kern.Tests/SchMgT.cs",
       "tests/Kern.Tests/Unt1.cs",
       "tools/AdvT/Program.cs",
+      "tools/CycMx/Program.cs",
       "tools/FinT/Program.cs",
       "tools/Info/Program.cs",
       "tools/W1Tst/Program.cs"
@@ -10046,6 +10084,7 @@
       "tests/Kern.Tests/QltGtT.cs",
       "tests/Kern.Tests/RbcPmT.cs",
       "tests/Kern.Tests/RtrMfT.cs",
+      "tools/CycMx/Program.cs",
       "tools/MfgOp/Program.cs"
     ],
     "src/App/SvcApp/MstCdS.cs": [
@@ -10088,6 +10127,7 @@
       "tests/Kern.Tests/P1BkT.cs",
       "tests/Kern.Tests/RbcPmT.cs",
       "tools/BankT/Program.cs",
+      "tools/CycMx/Program.cs",
       "tools/Period/Program.cs",
       "tools/Reset/Program.cs",
       "tools/Tools/Program.cs"
@@ -10369,7 +10409,8 @@
       "tests/Kern.Tests/PstCmT.cs",
       "tests/Kern.Tests/PtyUnT.cs",
       "tests/Kern.Tests/Unt1.cs",
-      "tools/AdvT/Program.cs"
+      "tools/AdvT/Program.cs",
+      "tools/CycMx/Program.cs"
     ],
     "src/Dom/Entty/MasterCards.cs": [
       "app/Views/BnkCard.cs",
@@ -10430,6 +10471,7 @@
       "tests/Kern.Tests/MfgOpT.cs",
       "tests/Kern.Tests/PermPoT.cs",
       "tests/Kern.Tests/RtrMfT.cs",
+      "tools/CycMx/Program.cs",
       "tools/MfgOp/Program.cs"
     ],
     "src/Dom/Entty/NavMod.cs": [
@@ -10825,6 +10867,7 @@
       "tools/BankT/Program.cs",
       "tools/BinT/Program.cs",
       "tools/CrmT/Program.cs",
+      "tools/CycMx/Program.cs",
       "tools/EinvT/Program.cs",
       "tools/FmtT/WarnChecks.cs",
       "tools/HrForm/Program.cs",
@@ -11017,6 +11060,7 @@
       "src/Infra/GlPosting.cs",
       "tests/Kern.Tests/OptCustT.cs",
       "tests/Kern.Tests/ReplT.cs",
+      "tools/CycMx/Program.cs",
       "tools/FmtT/WarnChecks.cs"
     ],
     "src/Dom/WriteGate.cs": [
@@ -11060,6 +11104,7 @@
       "tools/ApprT/Program.cs",
       "tools/BankT/Program.cs",
       "tools/BinT/Program.cs",
+      "tools/CycMx/Program.cs",
       "tools/EinvT/Program.cs",
       "tools/FinT/Program.cs",
       "tools/Info/Program.cs",
@@ -11502,6 +11547,7 @@
       "tools/BankT/Program.cs",
       "tools/BinT/Program.cs",
       "tools/CrmT/Program.cs",
+      "tools/CycMx/Program.cs",
       "tools/EinvT/Program.cs",
       "tools/FinT/Program.cs",
       "tools/FmtT/BarCdT.cs",
@@ -11577,6 +11623,7 @@
       "tools/ApprT/Program.cs",
       "tools/BankT/Program.cs",
       "tools/BinT/Program.cs",
+      "tools/CycMx/Program.cs",
       "tools/FinT/Program.cs",
       "tools/Info/Program.cs",
       "tools/NumT/Program.cs",
@@ -11598,6 +11645,7 @@
       "tests/Kern.Tests/MfgBdT.cs",
       "tests/Kern.Tests/PermPoT.cs",
       "tests/Kern.Tests/RtrMfT.cs",
+      "tools/CycMx/Program.cs",
       "tools/MfgOp/Program.cs",
       "tools/NumT/Program.cs"
     ],
@@ -11648,6 +11696,7 @@
       "tests/Kern.Tests/OpsSvT.cs",
       "tests/Kern.Tests/P1BkT.cs",
       "tools/BankT/Program.cs",
+      "tools/CycMx/Program.cs",
       "tools/FinT/Program.cs",
       "tools/Period/Program.cs",
       "tools/Reset/Program.cs",
@@ -11755,7 +11804,8 @@
     "src/Infra/PurMatchRepo.cs": [
       "app/SvcApp/AppHost.cs",
       "tests/Kern.Tests/InvPcT.cs",
-      "tests/Kern.Tests/OrdChT.cs"
+      "tests/Kern.Tests/OrdChT.cs",
+      "tools/CycMx/Program.cs"
     ],
     "src/Infra/PurReqWfRepo.cs": [
       "app/SvcApp/AppHost.cs",
@@ -11965,6 +12015,7 @@
       "tools/BankT/Program.cs",
       "tools/BinT/Program.cs",
       "tools/CrmT/Program.cs",
+      "tools/CycMx/Program.cs",
       "tools/DateT/Program.cs",
       "tools/EinvT/Program.cs",
       "tools/FinT/Program.cs",
@@ -12000,6 +12051,7 @@
       "tools/BankT/Program.cs",
       "tools/BinT/Program.cs",
       "tools/CrmT/Program.cs",
+      "tools/CycMx/Program.cs",
       "tools/DateT/Program.cs",
       "tools/EinvT/Program.cs",
       "tools/FinT/Program.cs",
@@ -12038,8 +12090,8 @@
     "include_edges": 52
   },
   "project_graph": {
-    "project_files": 45,
-    "project_reference_count": 40,
+    "project_files": 46,
+    "project_reference_count": 41,
     "import_count": 0,
     "project_references": {
       "ShouTech.ERP.csproj": [
@@ -12075,6 +12127,9 @@
         "ShouTech.ERP.csproj"
       ],
       "tools/CrmT/CrmServiceHarness.csproj": [
+        "ShouTech.ERP.csproj"
+      ],
+      "tools/CycMx/CycMxHarness.csproj": [
         "ShouTech.ERP.csproj"
       ],
       "tools/DateT/DateHarness.csproj": [
@@ -12218,6 +12273,7 @@
         "tools/BankT/BankHarness.csproj",
         "tools/BinT/BinHarness.csproj",
         "tools/CrmT/CrmServiceHarness.csproj",
+        "tools/CycMx/CycMxHarness.csproj",
         "tools/DateT/DateHarness.csproj",
         "tools/EinvT/EinvHarness.csproj",
         "tools/FinT/FinHarness.csproj",
@@ -12311,6 +12367,10 @@
         "Directory.Build.targets"
       ],
       "tools/CrmT/CrmServiceHarness.csproj": [
+        "Directory.Build.props",
+        "Directory.Build.targets"
+      ],
+      "tools/CycMx/CycMxHarness.csproj": [
         "Directory.Build.props",
         "Directory.Build.targets"
       ],

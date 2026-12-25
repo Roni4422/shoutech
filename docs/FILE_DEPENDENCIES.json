@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "16de4790f79cf2381e76c22d6174128556a67268",
+  "generated_from_commit": "f7cce5d0861fa5a6de128b76f7bd30d7456f8917",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -4535,10 +4535,10 @@
     },
     {
       "path": "docs/FILE_DEPENDENCIES.json",
-      "bytes": 833208,
-      "lines": 19185,
-      "sha256": "7be2c2e662fb302bb48e7affdf14108e0d2b6d7c08bf9a2edadae0cae917e9ef",
-      "git_blob": "d8f68e782ef2b8ce6bb0b160e1892d16c738239f",
+      "bytes": 835583,
+      "lines": 19241,
+      "sha256": "6ec113f5ab5429204f7a54488ec827973586b4b164339c8139447088362a59e2",
+      "git_blob": "47596f382585f5d929aaa39fb2f854e870c03e79",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4547,28 +4547,28 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2664,
       "lines": 59,
-      "sha256": "3abc8eb8d0d481e1e613ba5cd38683de296dc5d8a09e81a7ccb2623675b46cc7",
-      "git_blob": "64dd8410483779c938e732c684e6b4fdb9baace9",
+      "sha256": "81bbe3b046d7a7f9ac88ae0fe60cf083fc643403d36693cbd902dc155a01ff49",
+      "git_blob": "e6730a016c29cb1c7fe3457ce557589a258e1c39",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
     },
     {
       "path": "docs/FILE_INDEX.md",
-      "bytes": 292508,
-      "lines": 1094,
-      "sha256": "c4a53e979d67384ce6024606e27227e7cc3eb2a03c2228e75351bae922b53690",
-      "git_blob": "f3bb767b4913262fa2b258a1bb2df887b7a91447",
+      "bytes": 293157,
+      "lines": 1096,
+      "sha256": "bd4171abb5cf0de7eb499b98aed0fbf921932f8d1ab43ce2639a19d62356061e",
+      "git_blob": "85263094352305a89919327665fb35908cf049d7",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
     },
     {
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
-      "bytes": 454298,
-      "lines": 14697,
-      "sha256": "b463d0ffe1a6c0ee9378edea503fbac2c3e43a7e55f678d4cb09ec2ebe01f8a7",
-      "git_blob": "2c223ccaa9709418afd7e73c12acaa920b2649e0",
+      "bytes": 454483,
+      "lines": 14703,
+      "sha256": "9b7c11f98ae18ac10f662509cb1a51d9421997258ddc015244e43b8c81d1ff84",
+      "git_blob": "99b3b9b41141226d3a12e81f653d6319c83aad71",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -5455,10 +5455,10 @@
     },
     {
       "path": "docs/SALE_READINESS.md",
-      "bytes": 6443,
-      "lines": 116,
-      "sha256": "92464051a2fd68c71990d485a3259dea743ccfd59233b0820799a78ff494b330",
-      "git_blob": "e841c169f8619d8499662469b1c04843da74d909",
+      "bytes": 11114,
+      "lines": 208,
+      "sha256": "22ccaf3b16c4573acb520e03f9d7ca35a5a004dd9d58c8e1395284cb287b9fd1",
+      "git_blob": "1be4312b5ffaa4ec04ecb8fa959155f53402c607",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Sale Readiness"
@@ -7654,6 +7654,16 @@
       "description": "Customer price model (Man 2026-12-24): recorded from the posted invoice when the customer pays a price different from the sale price, never typed; nine price types + stored last purchase; the Information window carries the comprehensive she"
     },
     {
+      "path": "tests/Kern.Tests/CycMxT.cs",
+      "bytes": 2871,
+      "lines": 69,
+      "sha256": "78449b63612e9de366f084a3f6f28c1aeaf226d54c56f371dc0df7a6dcceeb39",
+      "git_blob": "82990b4eeb83af4c96e874a21e622f6284ed337c",
+      "role": "C# source; inspect declarations and callers for semantic impact",
+      "area": "Automated regression, contract and integration tests",
+      "description": "Issue 42 release gate guards: the cycle-integration matrix harness and the commercial release gate must stay in the tree with every scenario and evidence tier named, so the gate cannot silently shrink back to a claim. Execution evidence liv"
+    },
+    {
       "path": "tests/Kern.Tests/CycVerT.cs",
       "bytes": 2888,
       "lines": 62,
@@ -9069,6 +9079,26 @@
       "lines": 138,
       "sha256": "d630a9d275be1744f0b34433b3885008c8e9a4826ac0dcad2994b362a2f913df",
       "git_blob": "30426990e4605520d018892baae1019731bd32bb",
+      "role": "C# source; inspect declarations and callers for semantic impact",
+      "area": "Developer tooling, migration runner and verification harnesses",
+      "description": "C# implementation; no XML summary or top-level type declaration detected"
+    },
+    {
+      "path": "tools/CycMx/CycMxHarness.csproj",
+      "bytes": 1086,
+      "lines": 25,
+      "sha256": "bc0659b7c9ba628fc04440fcc18f3e70f2eda8367b87d77072751459f438eef9",
+      "git_blob": "f3fd8225bd3d3bbc2aa1c3d4cbb27ebf09532094",
+      "role": ".NET project/build configuration",
+      "area": "Developer tooling, migration runner and verification harnesses",
+      "description": ".NET build configuration for assembly CycMxHarness, target net10.0-windows"
+    },
+    {
+      "path": "tools/CycMx/Program.cs",
+      "bytes": 22884,
+      "lines": 429,
+      "sha256": "6d9f902893294b64f65bc7c73538bd33ccf9039c902a6e5a409e9a170760649e",
+      "git_blob": "86a6345e7f3db692c7e8db8e77aebff5f96107bc",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Developer tooling, migration runner and verification harnesses",
       "description": "C# implementation; no XML summary or top-level type declaration detected"
@@ -10974,6 +11004,7 @@
       "docs/SCHEDULES_STUDY.md",
       "docs/SCHEMA_AUDIT_PHASE1.md",
       "docs/SECURITY_ENTERPRISE.md",
+      "docs/SECURITY_SALE_CHECKLIST.md",
       "docs/SERVICES_GAP_INVENTORY.md",
       "docs/SHOUTECH_ERP_EN.md",
       "docs/SOFT_DELETE_STUDY.md",
@@ -11281,6 +11312,7 @@
       "tests/Kern.Tests/ScMonT.cs",
       "tests/Kern.Tests/ScnQtyT.cs",
       "tests/Kern.Tests/ScSecT.cs",
+      "tests/Kern.Tests/SecDistT.cs",
       "tests/Kern.Tests/SpecWinT.cs",
       "tests/Kern.Tests/StiRtT.cs",
       "tests/Kern.Tests/StkIoT.cs",
@@ -11965,6 +11997,7 @@
       "docs/SCHEDULES_STUDY.md",
       "docs/SCHEMA_AUDIT_PHASE1.md",
       "docs/SECURITY_ENTERPRISE.md",
+      "docs/SECURITY_SALE_CHECKLIST.md",
       "docs/SERVICES_GAP_INVENTORY.md",
       "docs/SHOUTECH_ERP_EN.md",
       "docs/SOFT_DELETE_STUDY.md",
@@ -12272,6 +12305,7 @@
       "tests/Kern.Tests/ScMonT.cs",
       "tests/Kern.Tests/ScnQtyT.cs",
       "tests/Kern.Tests/ScSecT.cs",
+      "tests/Kern.Tests/SecDistT.cs",
       "tests/Kern.Tests/SpecWinT.cs",
       "tests/Kern.Tests/StiRtT.cs",
       "tests/Kern.Tests/StkIoT.cs",
@@ -12944,6 +12978,7 @@
       "tests/Kern.Tests/ScMonT.cs",
       "tests/Kern.Tests/ScnQtyT.cs",
       "tests/Kern.Tests/ScSecT.cs",
+      "tests/Kern.Tests/SecDistT.cs",
       "tests/Kern.Tests/SpecWinT.cs",
       "tests/Kern.Tests/StiRtT.cs",
       "tests/Kern.Tests/StlColT.cs",
@@ -13263,7 +13298,8 @@
       "app/SvcApp/Entitlements.cs",
       "docs/QUICK_START.md",
       "docs/SALE_PHASE_2026-12-09.md",
-      "pkg/README.md"
+      "pkg/README.md",
+      "tools/CycMx/CycMxHarness.csproj"
     ],
     "docs/SCHEDULES_STUDY.md": [
       "tools/audit_schedules.py"
@@ -16873,6 +16909,8 @@
       "docs/MSBench.md"
     ],
     "docs/SECURITY_SALE_CHECKLIST.md": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md",
       "docs/PROTECTION.md"
     ],
     "docs/SERVICES_GAP_INVENTORY.md": [
@@ -18596,6 +18634,9 @@
       "docs/YT_TECHNIQUES.md"
     ],
     "tests/Kern.Tests/SecDistT.cs": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md",
+      "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "docs/SECURITY_SALE_CHECKLIST.md"
     ],
     "tests/Kern.Tests/SpecWinT.cs": [
@@ -18786,6 +18827,9 @@
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
+    ],
+    "tools/CycMx/CycMxHarness.csproj": [
+      "docs/SALE_READINESS.md"
     ],
     "tools/DateT/DateHarness.csproj": [
       "docs/FILE_DEPENDENCIES.json",
