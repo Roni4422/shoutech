@@ -227,6 +227,10 @@ public sealed class DefinitionService
         ArgumentNullException.ThrowIfNull(plan);
         if (string.IsNullOrWhiteSpace(plan.PartyCode))
             throw new InvalidOperationException("Party code is required for an installment plan.");
+        if (!string.IsNullOrWhiteSpace(plan.CurrencyCode)
+            && (plan.CurrencyCode.Trim().Length != 3 || !plan.CurrencyCode.Trim().All(char.IsLetter)))
+            throw new InvalidOperationException("Installment currency must be a valid three-letter ISO currency code.");
+        plan.CurrencyCode = plan.CurrencyCode.Trim().ToUpperInvariant();
         var schedule = BuildSchedule(plan.TotalAmount, plan.DownPayment, plan.InstallmentCount, plan.StartDate);
         plan.PartyCode = plan.PartyCode.Trim();
         if (string.IsNullOrWhiteSpace(plan.Id))

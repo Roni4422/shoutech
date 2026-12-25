@@ -417,8 +417,14 @@ public sealed class DefinitionRepository : IDefinitionRepository
         await using var transaction = await connection.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
         try
         {
+            var currencyCode = string.IsNullOrWhiteSpace(plan.CurrencyCode)
+                ? FxRates.ResolveBaseCurrencyByCode(connection, transaction, _provider, companyId)
+                : plan.CurrencyCode.Trim().ToUpperInvariant();
+            if (string.IsNullOrWhiteSpace(currencyCode) || currencyCode.Length != 3)
+                throw new InvalidOperationException("A valid company or plan currency is required before creating an installment plan.");
+            plan.CurrencyCode = currencyCode;
             await using (var insert = CreateCommand(connection, transaction,
-                "INSERT INTO installments (id, company_id, party_code, doc_ref, total_amount, down_payment, installment_count, start_date, status, notes, created_by) VALUES (@id, @company, @party, @ref, @total, @down, @count, @start, @status, @notes, @actor)"))
+                "INSERT INTO installments (id, company_id, party_code, doc_ref, total_amount, down_payment, installment_count, start_date, status, notes, currency_code, created_by) VALUES (@id, @company, @party, @ref, @total, @down, @count, @start, @status, @notes, @currency, @actor)"))
             {
                 Add(insert, "@id", plan.Id);
                 Add(insert, "@company", companyId.Trim());
@@ -430,6 +436,7 @@ public sealed class DefinitionRepository : IDefinitionRepository
                 Add(insert, "@start", FormatDate(plan.StartDate));
                 Add(insert, "@status", plan.Status);
                 Add(insert, "@notes", (object?)NullIfBlank(plan.Notes) ?? DBNull.Value);
+                Add(insert, "@currency", currencyCode);
                 Add(insert, "@actor", actor);
                 await insert.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
             }
@@ -471,7 +478,7 @@ public sealed class DefinitionRepository : IDefinitionRepository
         if (!string.IsNullOrWhiteSpace(status))
             filters.Add("i.status = @status");
         await using var command = CreateCommand(connection, null,
-            $@"SELECT i.id, i.party_code, i.doc_ref, i.total_amount, i.down_payment, i.installment_count, i.start_date, i.status, i.notes,
+            $@"SELECT i.id, i.party_code, i.doc_ref, i.total_amount, i.down_payment, i.installment_count, i.start_date, i.status, i.notes, i.currency_code,
                       COALESCE((SELECT SUM(paid_amount) FROM installment_schedule s WHERE s.installment_id = i.id), 0) AS paid_total
                FROM installments i
                WHERE {string.Join(" AND ", filters)}
@@ -496,7 +503,8 @@ public sealed class DefinitionRepository : IDefinitionRepository
                 StartDate = ReadDate(reader, 6) ?? DateOnly.MinValue,
                 Status = ReadString(reader, 7) ?? InstallmentStatuses.Active,
                 Notes = ReadString(reader, 8),
-                PaidTotal = ReadDecimal(reader, 9)
+                CurrencyCode = ReadString(reader, 9) ?? string.Empty,
+                PaidTotal = ReadDecimal(reader, 10)
             });
         }
         return result;
@@ -543,10 +551,10 @@ public sealed class DefinitionRepository : IDefinitionRepository
         try
         {
             InstallmentScheduleRow row;
-            string partyCode, installmentId;
+            string partyCode, installmentId, currencyCode;
             string? docRef;
             await using (var load = CreateCommand(connection, transaction,
-                $@"SELECT s.id, s.installment_id, s.seq, s.due_date, s.amount, s.paid_amount, s.paid_date, s.status, i.party_code, i.doc_ref
+                $@"SELECT s.id, s.installment_id, s.seq, s.due_date, s.amount, s.paid_amount, s.paid_date, s.status, i.party_code, i.doc_ref, i.currency_code
                    FROM installment_schedule s
                    JOIN installments i ON i.id = s.installment_id
                    WHERE s.company_id = @company AND s.id = @id AND i.company_id = @company AND i.{NotDeleted}"))
@@ -559,11 +567,14 @@ public sealed class DefinitionRepository : IDefinitionRepository
                 row = ReadScheduleRow(reader);
                 partyCode = ReadString(reader, 8) ?? string.Empty;
                 docRef = ReadString(reader, 9);
+                currencyCode = (ReadString(reader, 10) ?? string.Empty).Trim().ToUpperInvariant();
                 installmentId = row.InstallmentId;
             }
 
             if (row.Status == ScheduleStatuses.Paid)
                 throw new InvalidOperationException("This installment is already fully paid.");
+            if (currencyCode.Length != 3)
+                throw new InvalidOperationException("The installment plan has no valid currency. Update the plan currency before collecting.");
             var newPaid = row.PaidAmount + amount;
             if (newPaid > row.Amount)
                 throw new InvalidOperationException($"Collection {amount} exceeds the remaining {row.Remaining} on this installment.");
@@ -607,27 +618,24 @@ public sealed class DefinitionRepository : IDefinitionRepository
                     throw new InvalidOperationException("Installment schedule row changed during collection; reload it and retry.");
             }
 
-            // Step 7: installment collections are SAR-denominated plan
-            // amounts (the plan's own currency); the row carries base
-            // amounts at the SAR effective rate resolved through FxRates
-            // (1 when SAR is the base currency), like every other
-            // party_ledger writer.
+            // Resolve the plan's stored currency at the collection date.
+            // Foreign-currency collections require an explicit dated rate;
+            // FxRates never silently treats a missing rate as 1.0.
             var insHasBase = PartyLedger.ColumnExists(connection, transaction, _provider, "party_ledger", "base_debit");
-            var insRate = insHasBase
-                ? FxRates.ResolveByCompanyCode(connection, transaction, _provider, companyId, "SAR", paidDate, 1m).Rate
-                : 1m;
+            var insRate = FxRates.ResolveByCompanyCode(connection, transaction, _provider, companyId, currencyCode, paidDate, 0m).Rate;
             await using (var ledger = CreateCommand(connection, transaction,
                 insHasBase
                     ? @"INSERT INTO party_ledger (company_id, party_kind, party_id, doc_kind, doc_id, doc_no, entry_date, debit, credit, currency_code, note, base_debit, base_credit, exchange_rate)
-                        VALUES (@company, 'C', @party, 'INS', NULL, @docNo, @date, 0, @credit, 'SAR', @note, 0, @baseCredit, @rate)"
+                        VALUES (@company, 'C', @party, 'INS', NULL, @docNo, @date, 0, @credit, @currency, @note, 0, @baseCredit, @rate)"
                     : @"INSERT INTO party_ledger (company_id, party_kind, party_id, doc_kind, doc_id, doc_no, entry_date, debit, credit, currency_code, note)
-                        VALUES (@company, 'C', @party, 'INS', NULL, @docNo, @date, 0, @credit, 'SAR', @note)"))
+                        VALUES (@company, 'C', @party, 'INS', NULL, @docNo, @date, 0, @credit, @currency, @note)"))
             {
                 Add(ledger, "@company", companyId.Trim());
                 Add(ledger, "@party", partyId);
                 Add(ledger, "@docNo", (object?)NullIfBlank(docRef) ?? installmentId);
                 Add(ledger, "@date", FormatDate(paidDate));
                 Add(ledger, "@credit", amount);
+                Add(ledger, "@currency", currencyCode);
                 Add(ledger, "@note", $"Installment collection seq {row.Seq} for plan {installmentId}");
                 if (insHasBase)
                 {
