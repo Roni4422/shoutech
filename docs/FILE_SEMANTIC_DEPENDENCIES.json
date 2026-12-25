@@ -1,12 +1,12 @@
 {
   "schema_version": 3,
-  "generated_from_commit": "0b28dd5280c1ac4536df95d7fdab0424100521e3",
+  "generated_from_commit": "7c66fc457b4d15e064a67cf81f31f3c6e6a7c42b",
   "analyzer": "Roslyn C# semantic symbol binding, WPF XAML class/resource/source references, and local C/C\u002B\u002B include resolution",
   "scope": {
-    "csharp_files": 577,
+    "csharp_files": 579,
     "xaml_files": 30,
     "native_files": 25,
-    "resolved_symbol_nodes": 790932,
+    "resolved_symbol_nodes": 792951,
     "csharp_files_included": "All tracked C# source files across the repository, including app/, src/, tests/, tools/, svc/, dev/ and root entry points. Historical archive snapshots and generated build output are excluded.",
     "limitation": "Best-effort cross-project Roslyn binding plus local C/C\u002B\u002B include resolution. Unresolved external/package/WPF symbols, project-specific build constants, conditional includes and compiler include paths may prevent some bindings. Reflection, runtime DI registration, generated code, dynamic resource keys and runtime-composed paths may be absent."
   },
@@ -4337,6 +4337,15 @@
     "svc/SyncApi.cs": [
       "src/Infra/GuardedDb.cs"
     ],
+    "tests/Kern.Tests/AcctTieT.cs": [
+      "app/AppConfig.cs",
+      "app/SvcApp/Rpt.cs",
+      "app/SvcApp/SchMig.cs",
+      "app/Views/AppState.cs",
+      "src/Infra/AccStR.cs",
+      "src/Infra/GuardedDb.cs",
+      "tests/Kern.Tests/TstMig.cs"
+    ],
     "tests/Kern.Tests/AiSvcTests.cs": [
       "app/SvcApp/AiSvc.cs"
     ],
@@ -5405,6 +5414,10 @@
       "src/Infra/RecRp.cs",
       "tests/Kern.Tests/TstMig.cs"
     ],
+    "tests/Kern.Tests/YrCloseT.cs": [
+      "src/Infra/AccStR.cs",
+      "src/Infra/GuardedDb.cs"
+    ],
     "tools/AdvT/Program.cs": [
       "app/AppConfig.cs",
       "app/SvcApp/SchMig.cs",
@@ -6217,6 +6230,7 @@
       "app/Views/StpWiz.xaml.cs",
       "app/Views/ToolsWin.cs",
       "app/Views/UpdatesWin.cs",
+      "tests/Kern.Tests/AcctTieT.cs",
       "tests/Kern.Tests/AstBkpT.cs",
       "tests/Kern.Tests/BdGdT.cs",
       "tests/Kern.Tests/BsCcyT.cs",
@@ -8042,6 +8056,7 @@
       "app/Views/SalRpt.cs",
       "app/Views/SupAgingWin.cs",
       "app/Views/VchMon.cs",
+      "tests/Kern.Tests/AcctTieT.cs",
       "tests/Kern.Tests/CoaUnT.cs",
       "tests/Kern.Tests/GrnAgT.cs",
       "tests/Kern.Tests/PtyUnT.cs",
@@ -8080,6 +8095,7 @@
       "App.xaml.cs",
       "app/SvcApp/Backup.cs",
       "app/SvcApp/Company.cs",
+      "tests/Kern.Tests/AcctTieT.cs",
       "tests/Kern.Tests/ApprT.cs",
       "tests/Kern.Tests/AstBkpT.cs",
       "tests/Kern.Tests/AudChainT.cs",
@@ -8646,6 +8662,7 @@
       "app/Views/ToolsWin.cs",
       "app/Views/WhsWin.xaml.cs",
       "app/VwMdl/MainShVM.cs",
+      "tests/Kern.Tests/AcctTieT.cs",
       "tests/Kern.Tests/AstBkpT.cs",
       "tests/Kern.Tests/BdGdT.cs",
       "tests/Kern.Tests/BsCcyT.cs",
@@ -11010,6 +11027,7 @@
     "src/Infra/AccStR.cs": [
       "app/SvcApp/AppHost.cs",
       "src/Infra/OpsRp.cs",
+      "tests/Kern.Tests/AcctTieT.cs",
       "tests/Kern.Tests/AstBkpT.cs",
       "tests/Kern.Tests/BdGdT.cs",
       "tests/Kern.Tests/BsCcyT.cs",
@@ -11031,6 +11049,7 @@
       "tests/Kern.Tests/RtrMfT.cs",
       "tests/Kern.Tests/Unt1.cs",
       "tests/Kern.Tests/WthTxT.cs",
+      "tests/Kern.Tests/YrCloseT.cs",
       "tools/AdvT/Program.cs",
       "tools/ApprT/Program.cs",
       "tools/BankT/Program.cs",
@@ -11406,6 +11425,7 @@
       "src/Infra/Warranty.cs",
       "svc/OutMWr.cs",
       "svc/SyncApi.cs",
+      "tests/Kern.Tests/AcctTieT.cs",
       "tests/Kern.Tests/ApprT.cs",
       "tests/Kern.Tests/AstBkpT.cs",
       "tests/Kern.Tests/AudChainT.cs",
@@ -11469,6 +11489,7 @@
       "tests/Kern.Tests/WhBinT.cs",
       "tests/Kern.Tests/WrtGateT.cs",
       "tests/Kern.Tests/WthTxT.cs",
+      "tests/Kern.Tests/YrCloseT.cs",
       "tools/AdvT/Program.cs",
       "tools/ApprT/Program.cs",
       "tools/AudT/Program.cs",
@@ -11868,6 +11889,7 @@
       "tests/Kern.Tests/SalSt2T.cs"
     ],
     "tests/Kern.Tests/TstMig.cs": [
+      "tests/Kern.Tests/AcctTieT.cs",
       "tests/Kern.Tests/ApprT.cs",
       "tests/Kern.Tests/AstBkpT.cs",
       "tests/Kern.Tests/AudChainT.cs",

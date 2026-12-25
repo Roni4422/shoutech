@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "0b28dd5280c1ac4536df95d7fdab0424100521e3",
+  "generated_from_commit": "7c66fc457b4d15e064a67cf81f31f3c6e6a7c42b",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -1335,10 +1335,10 @@
     },
     {
       "path": "app/SvcApp/Rpt.cs",
-      "bytes": 497247,
-      "lines": 8471,
-      "sha256": "e771696502976fd3b8703392408d78b8328295e58cba9473b4a69ab0e79981db",
-      "git_blob": "9bc30ab41f7ff38c464b82da96b99a26a5ef7c32",
+      "bytes": 498305,
+      "lines": 8517,
+      "sha256": "f854046485b72af581eef35c8470ad2ca34683a8e02f5e04f1553a95df67028d",
+      "git_blob": "2e76ff039609682085ff016d94675e18a432ca46",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Sales report filter set (S2-R1): master codes collected by the Customer/Rep/CostCenter/Currency filter kinds; null/empty means \"all\". Customer matches sales_documents.party_code, Currency matches currency_code; Rep and CostCenter match the "
@@ -1965,10 +1965,10 @@
     },
     {
       "path": "app/Views/CloAcW.cs",
-      "bytes": 180301,
-      "lines": 2872,
-      "sha256": "1d3bb719db8016fb12278dd64190a1cd14cd64d0bfbc66a57eb07008deefd783",
-      "git_blob": "b55cbce0963d90aae501aeeddf0087d7aa7d6251",
+      "bytes": 191219,
+      "lines": 3070,
+      "sha256": "7da43b80179b089d2ef609f29801186f01da3e32fbac26d22f86f6d1e9621bce",
+      "git_blob": "de83155fec453c75f8678af773efab4021be72d8",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Account Balance report (Man 2026-12-25 rebuild): blank account shows the balances of all accounts in the chart of accounts, a named account shows its balance, and a parent account shows its rolled-up balance plus every subordinate account u"
@@ -2255,10 +2255,10 @@
     },
     {
       "path": "app/Views/DocOpen.cs",
-      "bytes": 10527,
-      "lines": 228,
-      "sha256": "2ba0602041b4b5337eff0095ad3662a02ade868bebf3444881a018feb21c41d5",
-      "git_blob": "4d0c37b87eb7c732a2f77f422cdeddb6212a8568",
+      "bytes": 12367,
+      "lines": 263,
+      "sha256": "bd46daceda3f479d0e09523c30a79334e0030e4faca2d0979e260ce48c6632e8",
+      "git_blob": "c6bcd61e12cda9b746dfe5b67fb7bc3abdf35b31",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Opens a source document/operation in its owning window (Man 2026-12-25): report tables are fixed display only and double-clicking a row opens the operation that created it. One central opener shared by document search and every report, so a"
@@ -3345,10 +3345,10 @@
     },
     {
       "path": "app/Views/SupAgingWin.cs",
-      "bytes": 76966,
-      "lines": 1305,
-      "sha256": "481b6e973240c1212fa27050d3ebc20a50dc12cf9c75884c1129c45f8e06061a",
-      "git_blob": "cd9aea33444355a1a905316087c2f7e15779247a",
+      "bytes": 80525,
+      "lines": 1358,
+      "sha256": "06634cd5d1165cf7cf0bf9e408505216dee78c3ee769168e8e10332b8f1d1ff4",
+      "git_blob": "c5125639d187aa17462c7d93ded723ce7543351c",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Per customer: invoiced vs collected from the party ledger, with collection percentage."
@@ -4535,10 +4535,10 @@
     },
     {
       "path": "docs/FILE_DEPENDENCIES.json",
-      "bytes": 830994,
+      "bytes": 831003,
       "lines": 19143,
-      "sha256": "8ff492caf853c0d2849fe8218ae98f45b58cb146a795e2db2d7cb4218c5a0639",
-      "git_blob": "a7f92ce95a1b14dbe321b70317e4f5437e3b3d4d",
+      "sha256": "f2429fadd1b628bcee75e55176cff74c9a75620093babcb287017bf6f6e961b8",
+      "git_blob": "1683a7302c8c301d300ef4e1cb2491893f0c48d6",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4547,28 +4547,28 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2664,
       "lines": 59,
-      "sha256": "434ee0ee7a4c6aa9f9bdcbddf69cca230ee6f6e497e6de3a86a3e51076b4668f",
-      "git_blob": "dc07ae95ffe97229c141a0c3b0dd46aaa79c972f",
+      "sha256": "f9c9e61ee43c5864b2cb252a2ddefef3cc1074d5bc7644defd7a3798ae3309ee",
+      "git_blob": "266b6e6c5acc6abc1f24897accefe03f41fd4a68",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
     },
     {
       "path": "docs/FILE_INDEX.md",
-      "bytes": 291664,
+      "bytes": 291673,
       "lines": 1092,
-      "sha256": "25658fe4a471e9a491fbc8e65ec9caf90293b6b03af6d940e2799e3aa28efe40",
-      "git_blob": "1ea604a0b99e1337fcdfe6bbed68c84a266998f4",
+      "sha256": "374dae10a6db7eff37065b6d1d7896e15c35d5da27e603f31fe5deecab166a63",
+      "git_blob": "c67b69992425579c1bc20a7f3c0910c8e2adf27f",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
     },
     {
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
-      "bytes": 476801,
-      "lines": 15405,
-      "sha256": "c3fa61b9dc287e8f7c88118d710e565580364acf33e1c1873c14dd296583b722",
-      "git_blob": "59378acfb98f01028a9130702f0afff41c8793ba",
+      "bytes": 453574,
+      "lines": 14675,
+      "sha256": "ece9b0a73e597c2eac2b93384332fa355b9d8ee624ad51e87cd1a680a6f339da",
+      "git_blob": "8f76c0e9574c7ff1a6b4a0a9c5777da8c8451295",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -6765,10 +6765,10 @@
     },
     {
       "path": "src/Infra/AccStR.cs",
-      "bytes": 34077,
+      "bytes": 34302,
       "lines": 462,
-      "sha256": "70ad1adf911bef693c4f805824419a70077f890d493bf402da12529b0acdfe4d",
-      "git_blob": "0d8fab716bbe57901559163ad073801d041133cb",
+      "sha256": "36069781195de2b818be7fd6d57d896a2669e7ce756b4a6906966fe7aeab535f",
+      "git_blob": "8f52c205cd6f6a596623bd9cb5f607c7701d41d0",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Database providers and infrastructure adapters",
       "description": "Creates and closes accounting structures with checks shared by SQLite and PostgreSQL."
@@ -7414,6 +7414,16 @@
       "description": "Accounts Analysis guards (Man 2026-12-25): every analysis window in the Accounts tab carries rich purpose filters in side-by-side sections, full columns, and Preview/Print/Close; no More, no New/Edit/Delete/Cancel on reports. Dormant follow"
     },
     {
+      "path": "tests/Kern.Tests/AcctTieT.cs",
+      "bytes": 19267,
+      "lines": 421,
+      "sha256": "fd07001bcb4fa8f3b15a062356d0384c235e309b7c45153f502f772785b65f18",
+      "git_blob": "9ab7c2c87cc4ef5e84f1ae58b37a6eb4aecd22ff",
+      "role": "C# source; inspect declarations and callers for semantic impact",
+      "area": "Automated regression, contract and integration tests",
+      "description": "Accounting tie-outs on a realistic seeded database (stage: accounting &amp; reports, 2026-12-25). One chart with parents, postable parents carrying direct postings, opening balances, credit/cash sales, COGS, purchases, vouchers (RCV/PAY ser"
+    },
+    {
       "path": "tests/Kern.Tests/AiSvcTests.cs",
       "bytes": 2352,
       "lines": 59,
@@ -7585,10 +7595,10 @@
     },
     {
       "path": "tests/Kern.Tests/CoaUnT.cs",
-      "bytes": 24298,
-      "lines": 517,
-      "sha256": "5d4fc0297abceb8ec0edc36afb09ded214b3c1dfab211b7eeddc52bf10094282",
-      "git_blob": "d5de7d49536b8d53a9281c02e9cf16cbedee5fce",
+      "bytes": 24567,
+      "lines": 521,
+      "sha256": "e89f101d1db8d7e6e3d7f82aa9854d5984ff3e6eef353c104934090bb932069d",
+      "git_blob": "2c000b8aefd8e89783b3fa48b1f13994121d16fb",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Fix Phase Step 2 — chart-of-accounts unification regression coverage (sweep journal-coa.md J-1/C-1, C-2, C-3, R-1, R-2, R-3). Pins: * the chart the UI maintains (AccRepo over chart_of_accounts) is the chart the journal resolves against — a "
@@ -7905,10 +7915,10 @@
     },
     {
       "path": "tests/Kern.Tests/Kern.Tests.csproj",
-      "bytes": 4053,
-      "lines": 62,
-      "sha256": "41df64425871e6b8176f4e27af42a11661ef16df4796e23ae2cf2bbad0654576",
-      "git_blob": "15af6ac043f7453f27a22f09719b0800da1328b9",
+      "bytes": 4132,
+      "lines": 63,
+      "sha256": "3a103d5368dfb3ae3f4fc2a778743e6b3de04f56c91eff19ed1b3dc5441625ec",
+      "git_blob": "550224d0854ca379219c53b372fdd1380f070e16",
       "role": ".NET project/build configuration",
       "area": "Automated regression, contract and integration tests",
       "description": ".NET project/build configuration"
@@ -8862,6 +8872,16 @@
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "W1 — Withholding tax / TDS (migration 114). The same scenarios are EXECUTED headlessly on Linux by tools/W1Harness (36/36 PASS, see docs/PURCHASE_CYCLE_COMPLETION.md §4 W1); these facts are the Windows-suite mirror (execution owed on Window"
+    },
+    {
+      "path": "tests/Kern.Tests/YrCloseT.cs",
+      "bytes": 7722,
+      "lines": 179,
+      "sha256": "a01628efc27cc0fcfeaacb4e7ba5183444fa9cb6822451feac49ba360671539d",
+      "git_blob": "7dfd2a3422445656b9bb9f97c2935cd25c174953",
+      "role": "C# source; inspect declarations and callers for semantic impact",
+      "area": "Automated regression, contract and integration tests",
+      "description": "Year-end closing integrity (accounting tie-out stage, 2026-12-25): revenue/expense must be cleared CUMULATIVELY to the year end — an unclosed prior year must not slip through a current-year close whose own P&amp;L is zero — and the posted j"
     },
     {
       "path": "tools/AdvT/AdvHarness.csproj",
@@ -11374,6 +11394,7 @@
       "app/Views/BaseWin.cs",
       "app/Views/F2WinUi.cs",
       "src/Dom/Entty/ComDoc.cs",
+      "src/Dom/Entty/Fin.cs",
       "src/Dom/Entty/MasterCards.cs",
       "src/Dom/ErrorCodes.cs",
       "src/Dom/Intfc/ICommDocRepo.cs",
@@ -12697,11 +12718,14 @@
       "src/App/SvcApp/DefSv.cs",
       "src/App/SvcApp/DocAttSvc.cs",
       "src/App/SvcApp/ErpSvc.cs",
+      "src/App/SvcApp/FinSv.cs",
       "src/App/SvcApp/HrService.cs",
+      "src/App/SvcApp/MfgSv.cs",
       "src/App/SvcApp/MstCdS.cs",
       "src/App/SvcApp/OpsSv.cs",
       "src/App/SvcApp/OrderService.cs",
       "src/App/SvcApp/PosService.cs",
+      "src/App/SvcApp/PrjCtr.cs",
       "src/App/SvcApp/RecurService.cs",
       "src/App/SvcApp/SalChS.cs",
       "src/Dom/Dom.csproj",
@@ -12710,19 +12734,26 @@
       "src/Dom/Entty/Crm.cs",
       "src/Dom/Entty/Definitions.cs",
       "src/Dom/Entty/ErpMod.cs",
+      "src/Dom/Entty/Fin.cs",
+      "src/Dom/Entty/Gov.cs",
       "src/Dom/Entty/Hr.cs",
       "src/Dom/Entty/JournalEntry.cs",
       "src/Dom/Entty/MasterCards.cs",
+      "src/Dom/Entty/Mfg.cs",
       "src/Dom/Entty/NavMod.cs",
       "src/Dom/Entty/Operations.cs",
+      "src/Dom/Entty/Org.cs",
       "src/Dom/Entty/Pos.cs",
       "src/Dom/Entty/Project.cs",
+      "src/Dom/Entty/Pur.cs",
       "src/Dom/Entty/Quality.cs",
       "src/Dom/ErrorCodes.cs",
       "src/Dom/Intfc/ICommDocRepo.cs",
       "src/Dom/Intfc/IMstR.cs",
       "src/Dom/Intfc/IOpsR.cs",
+      "src/Dom/Intfc/IRepos.cs",
       "src/Dom/InvTotG.cs",
+      "src/Dom/ItmRul.cs",
       "src/Dom/NumFmt.cs",
       "src/Dom/ProtPack.cs",
       "src/Dom/WarnRules.cs",
@@ -17246,7 +17277,8 @@
     "src/App/SvcApp/FinSv.cs": [
       "docs/FILE_ABBR.md",
       "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md"
+      "docs/FILE_INDEX.md",
+      "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "src/App/SvcApp/HrService.cs": [
       "docs/FILE_DEPENDENCIES.json",
@@ -17256,7 +17288,8 @@
     "src/App/SvcApp/MfgSv.cs": [
       "docs/FILE_ABBR.md",
       "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md"
+      "docs/FILE_INDEX.md",
+      "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "src/App/SvcApp/MstCdS.cs": [
       "docs/FILE_ABBR.md",
@@ -17283,7 +17316,8 @@
     "src/App/SvcApp/PrjCtr.cs": [
       "docs/FILE_ABBR.md",
       "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md"
+      "docs/FILE_INDEX.md",
+      "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "src/App/SvcApp/RecurService.cs": [
       "docs/FILE_DEPENDENCIES.json",
@@ -17337,11 +17371,14 @@
     "src/Dom/Entty/Fin.cs": [
       "docs/FILE_ABBR.md",
       "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md"
+      "docs/FILE_IMPACT_REPORT.md",
+      "docs/FILE_INDEX.md",
+      "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "src/Dom/Entty/Gov.cs": [
       "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md"
+      "docs/FILE_INDEX.md",
+      "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "src/Dom/Entty/Hr.cs": [
       "docs/FILE_DEPENDENCIES.json",
@@ -17361,7 +17398,8 @@
     ],
     "src/Dom/Entty/Mfg.cs": [
       "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md"
+      "docs/FILE_INDEX.md",
+      "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "src/Dom/Entty/NavMod.cs": [
       "docs/FILE_ABBR.md",
@@ -17376,7 +17414,8 @@
     ],
     "src/Dom/Entty/Org.cs": [
       "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md"
+      "docs/FILE_INDEX.md",
+      "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "src/Dom/Entty/Pos.cs": [
       "docs/FILE_DEPENDENCIES.json",
@@ -17391,7 +17430,8 @@
     "src/Dom/Entty/Pur.cs": [
       "docs/FILE_ABBR.md",
       "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md"
+      "docs/FILE_INDEX.md",
+      "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "src/Dom/Entty/Quality.cs": [
       "docs/FILE_DEPENDENCIES.json",
@@ -17423,7 +17463,8 @@
     "src/Dom/Intfc/IRepos.cs": [
       "docs/FILE_ABBR.md",
       "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md"
+      "docs/FILE_INDEX.md",
+      "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "src/Dom/InvTotG.cs": [
       "docs/FILE_DEPENDENCIES.json",
@@ -17432,7 +17473,8 @@
     ],
     "src/Dom/ItmRul.cs": [
       "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md"
+      "docs/FILE_INDEX.md",
+      "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "src/Dom/NumFmt.cs": [
       "docs/FILE_DEPENDENCIES.json",
