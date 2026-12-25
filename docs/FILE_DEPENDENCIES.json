@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "5a96d3841ec4295e58f8ed04861d6be33ca4b716",
+  "generated_from_commit": "b3621fe834c61fb715fa190e736a69356c82e48e",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -565,40 +565,40 @@
     },
     {
       "path": "app/Resources/Lang/Ar.json",
-      "bytes": 448966,
-      "lines": 8151,
-      "sha256": "8be94dd55e264ab186ac3167f44f75d1707d9e9a0943ce5187d683e2b3707a75",
-      "git_blob": "130f0936a59023ce595d263fc6fa0ec684e4abbd",
+      "bytes": 451263,
+      "lines": 8193,
+      "sha256": "ecb64010deb800951f5f77b6589153ac946cd3275b372fc5c902afa020a31c5f",
+      "git_blob": "d4a235697366639f2020fe2fb381e14365896ad2",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
     },
     {
       "path": "app/Resources/Lang/En.json",
-      "bytes": 337687,
-      "lines": 8010,
-      "sha256": "70619de62cb212a40a95dd44736f7dffdb21c4ccac2e821549d3b0e5ff5fc66d",
-      "git_blob": "ab1319b0f4dccec2ed0867baf5a794b3b538b546",
+      "bytes": 339661,
+      "lines": 8052,
+      "sha256": "001c341a8392082a15cb1bcb1fcad0ba753855fe9448527725a1d0b7ef5eb398",
+      "git_blob": "ef619e025b9c5ebabecf110ce5fa647f467f4b5e",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
     },
     {
       "path": "app/Resources/Lang/Fr.json",
-      "bytes": 375529,
-      "lines": 8021,
-      "sha256": "e23c9eb900461e46ce12453241b1e3ca41e3da7e03f0d272d66730c152af0e95",
-      "git_blob": "bc0ab98767b255f29bc3d6b928487ac2eebef0d8",
+      "bytes": 377655,
+      "lines": 8063,
+      "sha256": "2f9f46f4fe38cb3ce603874c873ee81932adba8c2866c3c72e2cff27e823b5fd",
+      "git_blob": "1bd1732eadee540e3225e9d8b393b7c5ad6a9d75",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
     },
     {
       "path": "app/Resources/Lang/Tr.json",
-      "bytes": 354890,
-      "lines": 8021,
-      "sha256": "852f478fd51e9bc11af8b1ad3a9bb689bf9391b8a4ff8f3caa1c825203fc831f",
-      "git_blob": "22dab23eadace53c66ff5dcc90f55e104d8a99e0",
+      "bytes": 356854,
+      "lines": 8063,
+      "sha256": "19c16afd4d3e8c1b7e0d47c539228ab6486f76bc7689bcb7006165662bf88499",
+      "git_blob": "96e9ad56ee8b03226bd909a8c1c0a4e63e0ebad2",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
@@ -1345,20 +1345,20 @@
     },
     {
       "path": "app/SvcApp/RibbonNav.cs",
-      "bytes": 24377,
-      "lines": 379,
-      "sha256": "5ff5d760352dce91226e4e278df1fe1d847d8ce76a2bbb5e766b16b429b05e1b",
-      "git_blob": "42614d809b818677e28bcf9893341dd2c0301015",
+      "bytes": 25038,
+      "lines": 391,
+      "sha256": "16e25e4e835d1072b77d4e2ee5fc762957e3dab97dd0dcefedd3a6de5d703746",
+      "git_blob": "09b19d02878f00dbe42b1464f4650b5293610b6b",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Second-chance ribbon router (ribbon completion pass). MWin consults this after its named-button cases and before RptNav / the module fallback: every key listed here opens a real, data-backed window, so no ribbon button can fall through to t"
     },
     {
       "path": "app/SvcApp/Rpt.cs",
-      "bytes": 478029,
-      "lines": 8138,
-      "sha256": "bc68453a62216a0ba9214ce92ca3136b5f9501b09b5a5f78c9946a9cb60a85bb",
-      "git_blob": "0f3a5150d882112db695c2aa47da4bf70b21e777",
+      "bytes": 497011,
+      "lines": 8467,
+      "sha256": "8e4f74e7dba6c5f62bdf2d6fd01e9fa7ce4ec5f2ec3c5268a1e044903cbb04ac",
+      "git_blob": "e60a6852f96b24786def10204621697141006c06",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Sales report filter set (S2-R1): master codes collected by the Customer/Rep/CostCenter/Currency filter kinds; null/empty means \"all\". Customer matches sales_documents.party_code, Currency matches currency_code; Rep and CostCenter match the "
@@ -2775,20 +2775,20 @@
     },
     {
       "path": "app/Views/MWin.xaml",
-      "bytes": 81171,
+      "bytes": 81201,
       "lines": 956,
-      "sha256": "7edd03aa19db298c487aba40ffaa2aafda03f8a9a4e4bb2c4a39e3c4627de3ea",
-      "git_blob": "60d3a73140d47f3670222b1ee92bfaa4272f5c97",
+      "sha256": "cf2fd1097a862c962e1df738dbaa17c417375a2a4b5f20e25ac02b560a65c836",
+      "git_blob": "e6ffa49c131660714c1007c31e901f04d0582f49",
       "role": "WPF UI or resource markup",
       "area": "WPF windows, pages and module views",
       "description": "WPF markup for ShouTech.App.Views.MWin"
     },
     {
       "path": "app/Views/MWin.xaml.cs",
-      "bytes": 109981,
-      "lines": 2828,
-      "sha256": "c0c69c133ce25a44a29d6015f285444bf75a655b6b72774d113c2460800d05ab",
-      "git_blob": "1ef58f80e08eda30ed63c8ef7372528637898161",
+      "bytes": 110747,
+      "lines": 2841,
+      "sha256": "af0d215d70d5ad65a61771b5f5d404f520b0865d72646ffe2a5e5ec8d483d1f5",
+      "git_blob": "a13737b8ec54c64c624dda8d23267a9ee847fcaa",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Shell Options consumers: toolbar/status-bar visibility and the idle auto-lock follow the saved user preferences. Auto-lock re-opens the login dialog after the configured idle minutes (0 = never)."
@@ -3472,6 +3472,16 @@
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Updates window — deliberately honest. It shows the installed version (DeviceInfo + application configuration). The update source is the configured activation/update server (Licensing.ActivationServer); the shipped configuration leaves it em"
+    },
+    {
+      "path": "app/Views/VchMon.cs",
+      "bytes": 8221,
+      "lines": 141,
+      "sha256": "05978adecb7be335549499c486291893c2dc35532088f5f6d77882a9e222ec53",
+      "git_blob": "b11b89fed74a9c54a30696962bac4df66666125c",
+      "role": "C# source; inspect declarations and callers for semantic impact",
+      "area": "WPF windows, pages and module views",
+      "description": "Voucher monitor (Man 2026-12-25): the last vouchers window and a dangerous one, so it never appears except for the admin — the ribbon group is hidden for non-admins, RibbonNav refuses the route, and this window itself returns nothing for a "
     },
     {
       "path": "app/Views/VendorPgWin.cs",
@@ -5465,10 +5475,10 @@
     },
     {
       "path": "docs/FILE_DEPENDENCIES.json",
-      "bytes": 925034,
-      "lines": 21215,
-      "sha256": "f5121c035dac116657ffbbde8059c07c20b724bf2e2c913bb8d30f3f1af2d062",
-      "git_blob": "c10d4cbf3c6db8b214768eff1fcdddccc2ad3e56",
+      "bytes": 924084,
+      "lines": 21199,
+      "sha256": "df1080dcd71675bfcd3f93f9bcdb8e03c884cb78e44138cb6f2e6f10655ae251",
+      "git_blob": "f52e1c4ec64f886dab914500b0c13a0e0849e24a",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -5477,18 +5487,18 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2664,
       "lines": 59,
-      "sha256": "11231e38ebc663c5c39d91ce130c762dd35d6073adf1b8df8beb982012e42586",
-      "git_blob": "5cf7e7f7122496ea985e5b99c72989f2e687f6a2",
+      "sha256": "e9823c484958f1bf53460f51e3ed610547e4db2e7ce6c8b2aa1ce86aa05492ba",
+      "git_blob": "a04e108abdb50c4b376dafda31cd25cf6bf106a0",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
     },
     {
       "path": "docs/FILE_INDEX.md",
-      "bytes": 320985,
-      "lines": 1219,
-      "sha256": "d12d66f3cec9fca36f47d5ce2eed3b98b9bcaf94f6a756ed88c027c834cac825",
-      "git_blob": "76cafd9d27724b6300199315e6797d4a003435bf",
+      "bytes": 320164,
+      "lines": 1215,
+      "sha256": "02417b0efee69025f51dce9c7a5627faa034c0cd82f9d74115e0a0c95cf4fc57",
+      "git_blob": "d65f83389683c40af11c0cc64c9439629daa336a",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
@@ -5497,8 +5507,8 @@
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "bytes": 475728,
       "lines": 15369,
-      "sha256": "d640120b4aa0f9a68c7da53b6f6772f6109e15ab8aa724e9929257a06d612a16",
-      "git_blob": "a7a91c7766639f4ca5d43b137d7894d32761ab03",
+      "sha256": "ad4148402baa92beb81d436f19ebeaeeecebbbf121fbe1da8f632173eb05be37",
+      "git_blob": "caeb5ffa012c515befe6fe3520f23813da08002d",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -6682,6 +6692,16 @@
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: Visual Pass — reduce branch (Windows 11 identity, Phenix/Sahli models, Explorer shell)"
+    },
+    {
+      "path": "docs/VOUCHER_MONITOR_RESEARCH_2026-12-25.md",
+      "bytes": 1849,
+      "lines": 37,
+      "sha256": "12487e6ec6c01a724d0191afe0d5749f4be2ed501752eb1ed01e2e934352652e",
+      "git_blob": "7157165490fb7d73316237ff286013b0b2f51245",
+      "role": "Engineering or product documentation",
+      "area": "Architecture, engineering, product and user documentation",
+      "description": "Documentation: Voucher Monitor — research (2026-12-25)"
     },
     {
       "path": "docs/VOUCHER_STANDARDS.md",
@@ -10012,6 +10032,16 @@
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Voucher family (Man 2026-12-25): سند قيد عام first, then سند قيد يومية (renamed from سند يومي) right after it, then receipt and payment. Each window its own table tint; receipt/payment header account is cash/bank only; the daily voucher car"
+    },
+    {
+      "path": "tests/Kern.Tests/VchMonT.cs",
+      "bytes": 3216,
+      "lines": 74,
+      "sha256": "d4b32c13414b15950ff64ed4285f1a7b82dc31f57b9f67a1dfdcc72024936649",
+      "git_blob": "f2ecb0189912e95d6558d00af3437fac5fc17b91",
+      "role": "C# source; inspect declarations and callers for semantic impact",
+      "area": "Automated regression, contract and integration tests",
+      "description": "Voucher monitor (Man 2026-12-25): dangerous, admin only, and automatic — it shows voucher errors (numbering, FX deviation, balance, accounts, periods) instead of hand-editing vouchers. Source guards, no WPF."
     },
     {
       "path": "tests/Kern.Tests/WhBinT.cs",

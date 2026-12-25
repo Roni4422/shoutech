@@ -1,12 +1,12 @@
 {
   "schema_version": 3,
-  "generated_from_commit": "5a96d3841ec4295e58f8ed04861d6be33ca4b716",
+  "generated_from_commit": "b3621fe834c61fb715fa190e736a69356c82e48e",
   "analyzer": "Roslyn C# semantic symbol binding, WPF XAML class/resource/source references, and local C/C\u002B\u002B include resolution",
   "scope": {
-    "csharp_files": 610,
+    "csharp_files": 612,
     "xaml_files": 30,
     "native_files": 25,
-    "resolved_symbol_nodes": 783955,
+    "resolved_symbol_nodes": 785533,
     "csharp_files_included": "All tracked C# source files across the repository, including app/, src/, tests/, tools/, svc/, dev/ and root entry points. Historical archive snapshots and generated build output are excluded.",
     "limitation": "Best-effort cross-project Roslyn binding plus local C/C\u002B\u002B include resolution. Unresolved external/package/WPF symbols, project-specific build constants, conditional includes and compiler include paths may prevent some bindings. Reflection, runtime DI registration, generated code, dynamic resource keys and runtime-composed paths may be absent."
   },
@@ -1022,6 +1022,7 @@
       "app/Views/TaxSetupWin.cs",
       "app/Views/ToolsWin.cs",
       "app/Views/UpdatesWin.cs",
+      "app/Views/VchMon.cs",
       "app/Views/WarrantyWin.cs",
       "app/Views/WhsWin.xaml.cs",
       "src/Dom/Entty/Definitions.cs",
@@ -3696,6 +3697,13 @@
       "app/SvcApp/Permissions.cs",
       "app/Views/BaseWin.cs",
       "app/Views/F2WinUi.cs"
+    ],
+    "app/Views/VchMon.cs": [
+      "app/Rptng/ReportModels.cs",
+      "app/SvcApp/Auth.cs",
+      "app/SvcApp/Rpt.cs",
+      "app/Views/BaseWin.cs",
+      "app/Views/RptBase.cs"
     ],
     "app/Views/VendorPgWin.cs": [
       "app/SvcApp/AppHost.cs",
@@ -6860,6 +6868,7 @@
       "app/Views/SalRpt.cs",
       "app/Views/SetlWin.cs",
       "app/Views/SupAgingWin.cs",
+      "app/Views/VchMon.cs",
       "app/Views/WhsWin.xaml.cs",
       "tests/Kern.Tests/RptDesT.cs",
       "tests/Kern.Tests/RptFrmT.cs"
@@ -7229,6 +7238,7 @@
       "app/Views/RptBase.cs",
       "app/Views/SetlWin.cs",
       "app/Views/UpdatesWin.cs",
+      "app/Views/VchMon.cs",
       "app/Views/WhsWin.xaml.cs",
       "app/VwMdl/MainShVM.cs",
       "tests/Kern.Tests/AstBkpT.cs",
@@ -8393,6 +8403,7 @@
       "app/Views/SalExceptWin.cs",
       "app/Views/SalRpt.cs",
       "app/Views/SupAgingWin.cs",
+      "app/Views/VchMon.cs",
       "tests/Kern.Tests/CoaUnT.cs",
       "tests/Kern.Tests/GrnAgT.cs",
       "tests/Kern.Tests/PtyUnT.cs",
@@ -9212,6 +9223,7 @@
       "app/Views/TaxSetupWin.cs",
       "app/Views/ToolsWin.cs",
       "app/Views/UpdatesWin.cs",
+      "app/Views/VchMon.cs",
       "app/Views/WarrantyWin.cs",
       "app/Views/WhBinWin.cs",
       "app/Views/WhsWin.xaml.cs",
@@ -9929,7 +9941,8 @@
       "app/Views/PurRpt.cs",
       "app/Views/SalExceptWin.cs",
       "app/Views/SalRpt.cs",
-      "app/Views/SupAgingWin.cs"
+      "app/Views/SupAgingWin.cs",
+      "app/Views/VchMon.cs"
     ],
     "app/Views/RptGrV.xaml": [
       "app/Views/LogWin.xaml"
@@ -10031,6 +10044,9 @@
       "app/SvcApp/LicenseGate.cs"
     ],
     "app/Views/UpdatesWin.cs": [
+      "app/SvcApp/RibbonNav.cs"
+    ],
+    "app/Views/VchMon.cs": [
       "app/SvcApp/RibbonNav.cs"
     ],
     "app/Views/VendorPgWin.cs": [
