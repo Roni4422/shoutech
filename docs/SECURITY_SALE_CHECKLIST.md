@@ -82,7 +82,21 @@ only by ShouTech employees, never the end user.
    silent uninstall never deletes data); a `-Sale` build refuses
    to proceed without Authenticode signing and the licensed
    obfuscator, and the template EULA blocks customer builds.
-7. **Licensing shape**: offline signed local licence, trial 15 days
+7. **Issue 41 audit/RBAC/export hardening** (see
+   docs/SECURITY_THREAT_MODEL.md): LOGOUT, backup
+   created/failed/restored/denied, PERMISSION_CHANGED (same
+   transaction, changed codes named) and voucher-monitor
+   ACCESS_DENIED now land in the hash-chained security log;
+   the admin-only voucher monitor is refused at the query
+   service, not only hidden in the ribbon; reading a permission
+   matrix is privileged at the service; CSV/TXT formula
+   injection is neutralized; workbook import refuses
+   oversized/malformed files within stated bounds, localized
+   in four languages. MFA/remote approval is an identified
+   need awaiting the owner's channel decision (TOTP-local,
+   server/branch approval, or Windows Hello) — not built, not
+   claimed.
+8. **Licensing shape**: offline signed local licence, trial 15 days
    or 100 journal vouchers, no heartbeat/time lock, developer
    artifacts (dev folder, licence creator, developer licence)
    fail the packaging audit if they reach the publish output.

@@ -200,6 +200,22 @@ public sealed class RptDesT
     }
 
     [Fact]
+    public void CsvExport_FormulaCellsNeutralized_NumbersUntouched()
+    {
+        // Issue 41: a name starting with = + - @ must not execute as
+        // a spreadsheet formula; genuine numbers stay exact.
+        Assert.Equal("'=2+5", XptServ.NeutralizeFormulaCell("=2+5"));
+        Assert.Equal("'+cmd", XptServ.NeutralizeFormulaCell("+cmd"));
+        Assert.Equal("'-cmd", XptServ.NeutralizeFormulaCell("-cmd"));
+        Assert.Equal("'@SUM(A1)", XptServ.NeutralizeFormulaCell("@SUM(A1)"));
+        Assert.Equal("'  =2+5", XptServ.NeutralizeFormulaCell("  =2+5"));
+        Assert.Equal("-5", XptServ.NeutralizeFormulaCell("-5"));
+        Assert.Equal("+3.25", XptServ.NeutralizeFormulaCell("+3.25"));
+        Assert.Equal("Acme", XptServ.NeutralizeFormulaCell("Acme"));
+        Assert.Equal("", XptServ.NeutralizeFormulaCell(""));
+    }
+
+    [Fact]
     public void TxtAndWordExports_CarrySameEnglishShape()
     {
         var txt = Encoding.UTF8.GetString(XptServ.RenderTxtBytes(Model()));

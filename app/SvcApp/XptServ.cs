@@ -273,6 +273,27 @@ public static class XptServ
     private static readonly SearchValues<char> CsvSpecialChars =
         SearchValues.Create(",\"\n\r");
 
+    /// <summary>Issue 41 — spreadsheet formula injection (OWASP):
+    /// a text cell whose first non-space character is =, +, - or @
+    /// is executed as a formula when the CSV/TXT is opened in Excel
+    /// or LibreOffice (a customer/item name is attacker-controlled
+    /// text in a shared company file). Prefixing an apostrophe keeps
+    /// it inert text. Genuinely numeric text (-5, +3.25) is data,
+    /// not a formula, and stays untouched so exact decimals and
+    /// negative amounts round-trip. XLSX needs none of this: the
+    /// writer emits inlineStr cells, never formulas.</summary>
+    internal static string NeutralizeFormulaCell(string text)
+    {
+        var trimmed = text.AsSpan().TrimStart(" \t");
+        if (trimmed.IsEmpty || trimmed[0] is not ('=' or '+' or '-' or '@'))
+            return text;
+        if (trimmed[0] is '+' or '-'
+            && decimal.TryParse(trimmed, NumberStyles.Number,
+                CultureInfo.InvariantCulture, out _))
+            return text;
+        return "'" + text;
+    }
+
     public static byte[] RenderCsvBytes(ExportModel model)
     {
         var sb = new StringBuilder();
@@ -280,10 +301,13 @@ public static class XptServ
             sb.AppendLine(string.Join(",", row.Select(CsvCell)));
         return new UTF8Encoding(true).GetBytes(sb.ToString());
 
-        static string CsvCell(string text) =>
-            text.AsSpan().IndexOfAny(CsvSpecialChars) < 0
+        static string CsvCell(string raw)
+        {
+            var text = NeutralizeFormulaCell(raw);
+            return text.AsSpan().IndexOfAny(CsvSpecialChars) < 0
                 ? text
                 : "\"" + text.Replace("\"", "\"\"") + "\"";
+        }
     }
 
     public static byte[] RenderTxtBytes(ExportModel model)
@@ -291,7 +315,8 @@ public static class XptServ
         var sb = new StringBuilder();
         foreach (var row in DataExportTextRows(model))
             sb.AppendLine(string.Join("\t",
-                row.Select(t => t.Replace('\t', ' ').Replace('\r', ' ').Replace('\n', ' '))));
+                row.Select(t => NeutralizeFormulaCell(t)
+                    .Replace('\t', ' ').Replace('\r', ' ').Replace('\n', ' '))));
         return new UTF8Encoding(true).GetBytes(sb.ToString());
     }
 

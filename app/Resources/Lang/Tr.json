@@ -2455,6 +2455,7 @@
   },
   "AccountCard": "Hesap Kartı",
   "DataExchange": {
+    "ImportTooLarge": "Çalışma kitabı güvenli içe aktarma için çok büyük veya bozuk. Daha küçük dosyalara bölüp yeniden deneyin.",
     "ChooseDataset": "Excel, PDF veya şifreli bir STEI paketi olarak dışa aktarılacak veri türünü seçin. Excel dosyaları gizli şifreli bir tür işareti içerir; sütun başlıklarını değil, veri hücrelerini düzenleyin.",
     "DatasetCardDesc": "Tek bir veri kümesini Excel, PDF veya şifreli .stei paketi olarak dışa aktarın.",
     "DatasetType": "Veri kümesi türü",

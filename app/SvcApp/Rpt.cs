@@ -2114,6 +2114,22 @@ public static class RptQuery
     public static async Task<IReadOnlyList<IReadOnlyDictionary<string, object?>>> VoucherMonitorAsync(
         DateTime from, DateTime to, decimal fxThresholdPct, CancellationToken ct)
     {
+        // Issue 41: admin-only at the SERVICE boundary too (Man
+        // 2026-12-25) — the ribbon group, route and window already
+        // refuse non-admins, but no caller of this query may bypass
+        // them. Denial is audited; the window keeps its localized
+        // message and never reaches here for a non-admin.
+        if (!UsrSession.IsAdministrator)
+        {
+            await SecurityAuditLog.WriteAsync(
+                AppState.CurrentCompanyCode ?? string.Empty,
+                AppState.CurrentUser?.Id,
+                AppState.CurrentUser?.Username ?? "(unknown)",
+                SecurityAuditLog.AccessDenied,
+                "operation=voucher-monitor | admin-only");
+            throw new UnauthorizedAccessException(
+                "Voucher monitoring is for the administrator only.");
+        }
         DocSchema.Ensure();
         const string entrySql = """
             SELECT CAST(j.journal_entry_id AS TEXT) AS EntryId,

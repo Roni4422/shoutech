@@ -399,6 +399,7 @@
     "Welcome": "Welcome"
   },
   "DataExchange": {
+    "ImportTooLarge": "The workbook is too large or malformed to import safely. Split it into smaller files and try again.",
     "ChooseDataset": "Select the data, then Export. A PDF exported with a password is an encrypted PDF; without a password it is a plain PDF.",
     "DatasetCardDesc": "Export a single dataset as Excel, PDF or an encrypted .stei package.",
     "DatasetType": "Dataset type",

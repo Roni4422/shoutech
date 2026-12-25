@@ -293,6 +293,16 @@ public class RbacPermissionTests
     public async Task PermAdmin_LoadByUsername_ResolvesRoleBaseline()
     {
         using var db = await SeededDbAsync();
+        // Issue 41: reading a permission matrix is privileged at the
+        // service boundary — sign in as the seeded administrator.
+        try
+        {
+        UsrSession.Apply(new UserInfo
+        {
+            Id = "U-ADMIN", Username = "boss",
+            AccessLevel = UsrAccLvl.Administrator, IsAuthenticated = true
+        });
+        await AppHost.Permissions.LoadForUserAsync("boss");
         var items = await PermAdminSvc.LoadForUserAsync("limited");
         var view = items.Single(i => i.Code == JournalView);
         var post = items.Single(i => i.Code == JournalPost);
@@ -303,6 +313,12 @@ public class RbacPermissionTests
         Assert.True(view.EffectiveAllowed);
         Assert.False(post.BaselineAllowed);
         Assert.False(post.EffectiveAllowed);
+        }
+        finally
+        {
+            AppHost.Permissions.Clear();
+            UsrSession.Clear();
+        }
     }
 
     [Fact]
@@ -331,6 +347,12 @@ public class RbacPermissionTests
                 "SELECT COUNT(*) FROM user_permissions WHERE user_id='U-LIMITED' AND effect=1"));
             Assert.Equal(0, db.ScalarLong(
                 "SELECT COUNT(*) FROM user_permissions WHERE user_id='limited'"));
+            // Issue 41: the change is in the chained security log,
+            // naming actor, target and the changed code.
+            Assert.Equal(1, db.ScalarLong(
+                "SELECT COUNT(*) FROM security_audit_log WHERE event_type='PERMISSION_CHANGED' " +
+                "AND username='boss' AND details LIKE '%target=limited%' " +
+                $"AND details LIKE '%{JournalPost}=allow%'"));
         }
         finally
         {

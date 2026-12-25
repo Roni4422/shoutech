@@ -2047,20 +2047,45 @@ public static class DataExportSvc
         };
     }
 
+    // Issue 41 — malformed/oversized workbook refusal. An .xlsx is a
+    // zip of XML: without bounds a crafted file (zip bomb, a cell
+    // reference at column ZZZZZZ allocating a giant row array, a
+    // million-row sheet) hangs or OOMs the import on the user's
+    // machine. Limits are far above any real dataset export (items
+    // with twenty units are ~150 columns) and refuse with a clear
+    // localized message instead of a freeze.
+    internal const long MaxWorkbookFileBytes = 128L * 1024 * 1024;
+    internal const long MaxWorkbookEntryBytes = 256L * 1024 * 1024;
+    internal const int MaxWorkbookRows = 1_000_000;
+    internal const int MaxWorkbookColumns = 1024;
+    internal const int MaxWorkbookCellChars = 100_000;
+
+    private static InvalidDataException WorkbookTooLarge(string detail)
+        => new(AppHost.Localization.GetString(
+            "DataExchange.ImportTooLarge",
+            "The workbook is too large or malformed to import safely.")
+            + " (" + detail + ")");
+
     private static ExcelSheet ReadExcelSheet(string path)
     {
         if (!string.Equals(Path.GetExtension(path), ".xlsx", StringComparison.OrdinalIgnoreCase))
             throw new InvalidDataException("Only .xlsx workbooks can be imported as editable datasets.");
+        if (new FileInfo(path).Length > MaxWorkbookFileBytes)
+            throw WorkbookTooLarge("file");
 
         using var archive = ZipFile.OpenRead(path);
         var sheetEntry = archive.GetEntry("xl/worksheets/sheet1.xml")
             ?? throw new InvalidDataException("The workbook does not contain a first worksheet.");
+        if (sheetEntry.Length > MaxWorkbookEntryBytes)
+            throw WorkbookTooLarge("worksheet");
         var sharedStrings = ReadSharedStrings(archive);
         using var stream = sheetEntry.Open();
         var document = XDocument.Load(stream);
         XNamespace ns = "http://schemas.openxmlformats.org/spreadsheetml/2006/main";
         var rows = document.Root?.Element(ns + "sheetData")?.Elements(ns + "row").ToArray()
             ?? throw new InvalidDataException("The workbook worksheet is empty.");
+        if (rows.Length > MaxWorkbookRows)
+            throw WorkbookTooLarge("rows");
         var matrix = new List<IReadOnlyList<string?>>();
         foreach (var row in rows)
         {
@@ -2070,6 +2095,8 @@ public static class DataExportSvc
                 var reference = (string?)cell.Attribute("r")
                     ?? throw new InvalidDataException("A workbook cell has no column reference.");
                 var index = ExcelColumnIndex(reference);
+                if (index >= MaxWorkbookColumns)
+                    throw WorkbookTooLarge("columns");
                 var type = (string?)cell.Attribute("t");
                 var value = type switch
                 {
@@ -2078,6 +2105,8 @@ public static class DataExportSvc
                     "b" => cell.Element(ns + "v")?.Value == "1" ? "true" : "false",
                     _ => cell.Element(ns + "v")?.Value
                 };
+                if (value is { Length: > MaxWorkbookCellChars })
+                    throw WorkbookTooLarge("cell");
                 cells[index] = value;
             }
 
@@ -2116,6 +2145,8 @@ public static class DataExportSvc
         var entry = archive.GetEntry("xl/sharedStrings.xml");
         if (entry == null)
             return Array.Empty<string>();
+        if (entry.Length > MaxWorkbookEntryBytes)
+            throw WorkbookTooLarge("shared strings");
 
         using var stream = entry.Open();
         var document = XDocument.Load(stream);

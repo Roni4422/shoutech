@@ -602,6 +602,19 @@ public static class SecurityAuditLog
     public const string DataImport = "DATA_IMPORT";
     public const string DataImportDenied = "DATA_IMPORT_DENIED";
     public const string BackupRestoreDrill = "BACKUP_RESTORE_DRILL";
+    // Issue 41 audit-completeness additions: session end, backup
+    // lifecycle and per-user permission changes were previously only
+    // in the file log (or nowhere), so the chained security log could
+    // not answer who logged out, who took/restored a backup, or who
+    // changed a user's permissions.
+    public const string Logout = "LOGOUT";
+    public const string BackupCreated = "BACKUP_CREATED";
+    public const string BackupCreateFailed = "BACKUP_CREATE_FAILED";
+    public const string BackupRestored = "BACKUP_RESTORED";
+    public const string BackupRestoreFailed = "BACKUP_RESTORE_FAILED";
+    public const string BackupDenied = "BACKUP_DENIED";
+    public const string PermissionChanged = "PERMISSION_CHANGED";
+    public const string AccessDenied = "ACCESS_DENIED";
     public const string TaxSettingsEnabled = "TAX_SETTINGS_ENABLED";
     public const string TaxSettingsDisabled = "TAX_SETTINGS_DISABLED";
     public const string TaxRuleSaved = "TAX_RULE_SAVED";
@@ -1112,8 +1125,17 @@ public sealed class AuthServ : IAuthSvc
             }
     }
 
-    public Task LogoutAsync()
+    public async Task LogoutAsync()
     {
+        // Issue 41: the session end belongs in the chained security
+        // log next to LOGIN_SUCCESS — captured BEFORE the session is
+        // cleared. Best-effort inside SecurityAuditLog; logout itself
+        // must never fail because the audit write could not land.
+        var leaving = _currentUser ?? AppState.CurrentUser;
+        if (leaving is not null)
+            await SecurityAuditLog.WriteAsync(
+                AppState.CurrentCompanyCode ?? string.Empty, leaving.Id,
+                leaving.Username, SecurityAuditLog.Logout, "Session ended.");
         _currentUser = null;
         UsrSession.Clear();
         AppState.CurrentUser = null;
@@ -1122,7 +1144,6 @@ public sealed class AuthServ : IAuthSvc
         // the previous company's grants (company switch routes through
         // this method via ComWin).
         AppHost.Permissions.Clear();
-        return Task.CompletedTask;
     }
 
     public Task<UserInfo?> GetCurrentUserAsync() => Task.FromResult(_currentUser);

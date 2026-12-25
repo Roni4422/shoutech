@@ -3129,6 +3129,21 @@ internal static class SteiSvc
             _perm = perm;
         }
 
+
+        // Issue 41: backup lifecycle in the chained security log —
+        // who created/restored (or was refused, or failed), not only
+        // the file log. Best-effort inside SecurityAuditLog; the
+        // backup outcome never depends on the audit write. A restore
+        // audit row lands in the restored database (the import
+        // replaces company data, audit tables included by design of
+        // the package), which is exactly where the next reader looks.
+        private static Task AuditBackupAsync(string companyCode, string eventType, string details)
+            => SecurityAuditLog.WriteAsync(
+                string.IsNullOrWhiteSpace(companyCode)
+                    ? AppState.CurrentCompanyCode ?? string.Empty : companyCode,
+                AppState.CurrentUser?.Id,
+                DataExchangeGuard.CurrentUserName(), eventType, details);
+
         public Task<string> CreateBackupAsync(string companyCode, string notes)
             => CreateBackupCoreAsync(companyCode, notes, CancellationToken.None);
 
@@ -3147,7 +3162,11 @@ internal static class SteiSvc
                 await _lic.EnsureCanExportExistingDataAsync(ct);
 
             if (_perm != null && !_perm.Has(PermCat.Backup.Create))
+            {
+                await AuditBackupAsync(companyCode, SecurityAuditLog.BackupDenied,
+                    "operation=create | missing=BACKUP.CREATE");
                 throw new UnauthorizedAccessException("You do not have permission to create backups (BACKUP.CREATE).");
+            }
 
             if (string.IsNullOrWhiteSpace(companyCode))
                 throw new ArgumentException("Company code is required.");
@@ -3173,6 +3192,8 @@ internal static class SteiSvc
                 if (!result.Success)
                 {
                     _log.LogError("Backup", $"Export failed: {result.Message}");
+                    await AuditBackupAsync(companyCode, SecurityAuditLog.BackupCreateFailed,
+                        $"file={fileName} | {result.Message}");
                     throw new InvalidOperationException($"Backup export failed: {result.Message}");
                 }
 
@@ -3199,6 +3220,8 @@ internal static class SteiSvc
                         _log.LogError("Backup",
                             $"Created backup failed the restore drill: {drill.Message} " +
                             string.Join(" ; ", drill.Errors));
+                        await AuditBackupAsync(companyCode, SecurityAuditLog.BackupCreateFailed,
+                            $"file={fileName} | restore drill: {drill.Message}");
                         throw new InvalidOperationException(
                             $"Backup restore drill failed: {drill.Message}");
                     }
@@ -3214,6 +3237,8 @@ internal static class SteiSvc
                     if (!validation.Success)
                     {
                         _log.LogError("Backup", $"Created backup failed validation: {validation.Message}");
+                        await AuditBackupAsync(companyCode, SecurityAuditLog.BackupCreateFailed,
+                            $"file={fileName} | validation: {validation.Message}");
                         throw new InvalidOperationException(
                             $"Backup validation failed: {validation.Message}");
                     }
@@ -3225,6 +3250,8 @@ internal static class SteiSvc
                 _log.LogInfo("Backup",
                     $"Encrypted backup created: {fullPath} " +
                     $"({result.Tables} tables, {result.Rows} rows, AES-256-GCM, signed)");
+                await AuditBackupAsync(companyCode, SecurityAuditLog.BackupCreated,
+                    $"file={Path.GetFileName(fullPath)} | tables={result.Tables} | rows={result.Rows}");
                 return fullPath;
             }
             finally
@@ -3302,7 +3329,11 @@ internal static class SteiSvc
                 await _lic.EnsureCanWriteAsync(ct);
 
             if (_perm != null && !_perm.Has(PermCat.Backup.Restore))
+            {
+                await AuditBackupAsync(string.Empty, SecurityAuditLog.BackupDenied,
+                    $"operation=restore | missing=BACKUP.RESTORE | file={Path.GetFileName(backupFilePath)}");
                 throw new UnauthorizedAccessException("You do not have permission to restore backups (BACKUP.RESTORE).");
+            }
 
             if (!File.Exists(backupFilePath))
                 throw new FileNotFoundException("Backup file not found.", backupFilePath);
@@ -3317,11 +3348,15 @@ internal static class SteiSvc
             {
                 _log.LogError("Backup",
                     $"Restore failed: {result.Message} ({result.FailedTables} tables, {result.FailedRows} rows)");
+                await AuditBackupAsync(string.Empty, SecurityAuditLog.BackupRestoreFailed,
+                    $"file={Path.GetFileName(backupFilePath)} | {result.Message}");
                 throw new InvalidOperationException($"Backup restore failed: {result.Message}");
             }
 
             _log.LogInfo("Backup",
                 $"Backup restored: {backupFilePath} ({result.Tables} tables, {result.Rows} rows)");
+            await AuditBackupAsync(string.Empty, SecurityAuditLog.BackupRestored,
+                $"file={Path.GetFileName(backupFilePath)} | tables={result.Tables} | rows={result.Rows}");
         }
 
         public async Task<bool> ValidateBackupAsync(string backupFilePath, CancellationToken ct = default)
@@ -3348,8 +3383,12 @@ internal static class SteiSvc
             string backupFilePath, CancellationToken ct = default)
         {
             if (_perm != null && !_perm.Has(PermCat.Backup.Verify))
+            {
+                await AuditBackupAsync(string.Empty, SecurityAuditLog.BackupDenied,
+                    $"operation=verify | missing=BACKUP.VERIFY | file={Path.GetFileName(backupFilePath)}");
                 throw new UnauthorizedAccessException(
                     "You do not have permission to verify backups (BACKUP.VERIFY).");
+            }
             if (!File.Exists(backupFilePath))
                 throw new FileNotFoundException("Backup file not found.", backupFilePath);
 

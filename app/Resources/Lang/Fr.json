@@ -2436,6 +2436,7 @@
   },
   "AccountCard": "Fiche de compte",
   "DataExchange": {
+    "ImportTooLarge": "Le classeur est trop volumineux ou malformé pour être importé en sécurité. Divisez-le en fichiers plus petits et réessayez.",
     "ChooseDataset": "Sélectionnez un type de données à exporter au format Excel, PDF ou paquet STEI chiffré. Les fichiers Excel contiennent un marqueur de type chiffré masqué ; modifiez les cellules de données, pas les en-têtes de colonnes.",
     "DatasetCardDesc": "Exporter un seul jeu de données au format Excel, PDF ou paquet .stei chiffré.",
     "DatasetType": "Type de données",
