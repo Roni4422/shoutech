@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "3d741a4ab81dd1a57ac7d23dac47c70a4a72cf61",
+  "generated_from_commit": "a8efb16b553f0b395a921372c06a0318e23f4220",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -565,40 +565,40 @@
     },
     {
       "path": "app/Resources/Lang/Ar.json",
-      "bytes": 433771,
-      "lines": 7836,
-      "sha256": "883f6e02436b6095c422392fac5ba4d7a4e2571b1830c9246c3e9f0928492a89",
-      "git_blob": "1fe359cf2ce7b07e526fe28d49705253f071b636",
+      "bytes": 435035,
+      "lines": 7862,
+      "sha256": "bcc8ef324836e36c2316ce21b4e29e8bfb14e8f0c3d2948efc43930665fa7c59",
+      "git_blob": "352f5c52bf10a8f6a325f7fcfccd9a584babd98e",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
     },
     {
       "path": "app/Resources/Lang/En.json",
-      "bytes": 325596,
-      "lines": 7695,
-      "sha256": "25e8bfdcef9508390ce2e43ee6ee80d8db96a8acb76c1c1c939a0b09b1353e06",
-      "git_blob": "e32cb1c3a847ab389ca95af9ef65700a5a51f9c5",
+      "bytes": 326575,
+      "lines": 7721,
+      "sha256": "cca9d764c75c779a30f540f25fac5e754951c8a42718e9d19f35255ccb41f99f",
+      "git_blob": "0190869061b20bcce243ae0beaf9386e3b4b5950",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
     },
     {
       "path": "app/Resources/Lang/Fr.json",
-      "bytes": 362363,
-      "lines": 7706,
-      "sha256": "833adf7015f64e1e5ab9829453c83d85be791e7430b2ede5a5a5ce5cca24fe2a",
-      "git_blob": "d72bdea0f3a38e0df2f448cedd80b8b96f0b85cc",
+      "bytes": 363443,
+      "lines": 7732,
+      "sha256": "6b5b2e93060f7ea7770e74de520b790ff38914f6e356759011abfddb70c356f0",
+      "git_blob": "f9cb8964089d36d180bc026d911254ae2ee7814c",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
     },
     {
       "path": "app/Resources/Lang/Tr.json",
-      "bytes": 342215,
-      "lines": 7706,
-      "sha256": "8a4302456f0fbd1493bc43e7f68451ca390f9b3d728843f3503c11edf53bd932",
-      "git_blob": "d4f1b37e11e63f1e459b2e3404f79c4fbf816fd7",
+      "bytes": 343284,
+      "lines": 7732,
+      "sha256": "648ba6e9ab473a325d8d5b41d8831a2a5f8e1c2eabc6f5c4d8db16952f93a76a",
+      "git_blob": "e83303836aaec757fbedf36ac56c63b7b6786e73",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
@@ -1355,10 +1355,10 @@
     },
     {
       "path": "app/SvcApp/Rpt.cs",
-      "bytes": 366463,
-      "lines": 6243,
-      "sha256": "2decde6bea95d45f96c3f4650733c97c82b3694c15daff94701328b924a2439f",
-      "git_blob": "7751cefcdabdb252bc131b5641388d56783f9806",
+      "bytes": 385681,
+      "lines": 6570,
+      "sha256": "ae1913ab24121e1c5c1193adccdbba9c19794d753c56c5bb92ac5a53ab7f858c",
+      "git_blob": "fa2b6941df836033d4caa3f899ded0cccaaba408",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Sales report filter set (S2-R1): master codes collected by the Customer/Rep/CostCenter/Currency filter kinds; null/empty means \"all\". Customer matches sales_documents.party_code, Currency matches currency_code; Rep and CostCenter match the "
@@ -1995,10 +1995,10 @@
     },
     {
       "path": "app/Views/CloAcW.cs",
-      "bytes": 67087,
-      "lines": 1166,
-      "sha256": "3a0b7a4e8aa2ab0b9972913dbd4bf5c61d68fb22ba16e96420071d391248b8f1",
-      "git_blob": "e9fe247a63877ee75bdbc424174dc50c6b282046",
+      "bytes": 85645,
+      "lines": 1417,
+      "sha256": "90625341893a4fb5b29cc4254279e0f36fdad7111dbe6de4205d8259c809abc1",
+      "git_blob": "5dc729bdf4ee8759c1a6a796988bb6a1bfa49d48",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Account Balance report."
@@ -5365,10 +5365,10 @@
     },
     {
       "path": "docs/FILE_DEPENDENCIES.json",
-      "bytes": 901550,
-      "lines": 20733,
-      "sha256": "8980710220dbb401a5a1860256205c5b72b50c714fc97a04a9da24a32d358067",
-      "git_blob": "4628a83a760dae2a8f5c03677d5f5d63a5fd68aa",
+      "bytes": 902361,
+      "lines": 20743,
+      "sha256": "965b04bab3216f35376ae1c5251909c86c3e6a1b3a51f9f40005a4d585ab8ced",
+      "git_blob": "84b78f165e43b486b7ae968e8b6a63b80da67061",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -5377,18 +5377,18 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2664,
       "lines": 59,
-      "sha256": "32f7a7c6c0213ca133f243a353fa8dc331f1b54c3d69f6bdf62a9efd87d1ea82",
-      "git_blob": "9c41f3fac578f27669ac0ddd479b1451b33f1e20",
+      "sha256": "8e91fc3d48bc70e974a7e686767ae00db1380aae60cbf7a60576b8f6415f3628",
+      "git_blob": "c5ca887a8243ee4e274b07de5ee02455d7e39e5c",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
     },
     {
       "path": "docs/FILE_INDEX.md",
-      "bytes": 311624,
-      "lines": 1188,
-      "sha256": "f6fdc9816cc4ec80d6ec3d3d3c307720eb730feff380de781e8185043239190e",
-      "git_blob": "57910a473ea3c3eac00c37e7a116bd79ba5e3560",
+      "bytes": 312179,
+      "lines": 1189,
+      "sha256": "b894e55a2bda5d20bcb9bac9c00126f89fe7a9d3f952ed5f0a4ea0c67cbbeb93",
+      "git_blob": "83d2fe0aceb3a0eab67fb9242bd5cc9f13e351ab",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
@@ -5397,8 +5397,8 @@
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "bytes": 472300,
       "lines": 15261,
-      "sha256": "73e621d560e4c2f22eaa12a2bb3a3c8cdd6e2f33cc58f1cefdd2b36f961cd07b",
-      "git_blob": "9022e784a2ffe56c7658c73acddc20cc53ed41b3",
+      "sha256": "0cc98bdac7f8e0f278e7d33126e0cf5a1ee5b28694fdf0b7bc5b178dc00126e7",
+      "git_blob": "adeca3373f28f5b1dc1c7fec3893b50b44b5ef55",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -5452,6 +5452,16 @@
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: Formula upgrade study — power (Al-Ameen) + completeness (Phenix) + flexibility (Sahli Soft)"
+    },
+    {
+      "path": "docs/GL_RESEARCH_2026-12-25.md",
+      "bytes": 3461,
+      "lines": 66,
+      "sha256": "fb7b942fe3f1d77433c4888eaad91bf2b616fc9a70941c21af4d8050a51f1d14",
+      "git_blob": "21e892cdc6cbe32e49a42e95d4f69e98a9fd1702",
+      "role": "Engineering or product documentation",
+      "area": "Architecture, engineering, product and user documentation",
+      "description": "Documentation: General Ledger Rebuild — Research and Comparison (2026-12-25)"
     },
     {
       "path": "docs/GRID_PROGRAM.md",
@@ -8645,10 +8655,10 @@
     },
     {
       "path": "tests/Kern.Tests/CoaUnT.cs",
-      "bytes": 17543,
-      "lines": 385,
-      "sha256": "bf30aa7f75a87cc647fd38940cb6b4b79deaee083704baa7b05a15e028912309",
-      "git_blob": "79bada87b84c9a01281e6de325165ab0a32bbbbf",
+      "bytes": 19448,
+      "lines": 422,
+      "sha256": "49f32227f03896118f78e2735a51be8c8130cc8e1f4301faad5d1b143dadc71a",
+      "git_blob": "eaffda53fa9b6e7045971a79680f3552d8e0bc7d",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Fix Phase Step 2 — chart-of-accounts unification regression coverage (sweep journal-coa.md J-1/C-1, C-2, C-3, R-1, R-2, R-3). Pins: * the chart the UI maintains (AccRepo over chart_of_accounts) is the chart the journal resolves against — a "
@@ -8805,10 +8815,10 @@
     },
     {
       "path": "tests/Kern.Tests/FinMenuT.cs",
-      "bytes": 13034,
-      "lines": 264,
-      "sha256": "8e27bded3c547196083831741915273ca0d84e7cef721f03902028536a17d630",
-      "git_blob": "5faa6868610a749cf159dd2964495bdeedf09ba9",
+      "bytes": 15722,
+      "lines": 311,
+      "sha256": "b850ebf1b87aec385c871c243dfb00a0f9c7573de407ac6d856391987fa0b23d",
+      "git_blob": "eb1f9e3ca47d110c930fb90d8b2a3a239022a284",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Finance/Accounting + Banks/Cheques menu guards (owner audit 2026-12-16): every ribbon entry in the Accounts, Bonds and Banks tabs has a unique key and a real route, the finance windows carry a bottom Close action, report windows search on E"
@@ -12215,6 +12225,7 @@
       "tests/Kern.Tests/EulaT.cs",
       "tests/Kern.Tests/FamT.cs",
       "tests/Kern.Tests/FinMenuT.cs",
+      "tests/Kern.Tests/FxDiffT.cs",
       "tests/Kern.Tests/GlPstT.cs",
       "tests/Kern.Tests/GrdCmbT.cs",
       "tests/Kern.Tests/GrdNvT.cs",
@@ -13298,6 +13309,7 @@
       "tests/Kern.Tests/EulaT.cs",
       "tests/Kern.Tests/FamT.cs",
       "tests/Kern.Tests/FinMenuT.cs",
+      "tests/Kern.Tests/FxDiffT.cs",
       "tests/Kern.Tests/GlPstT.cs",
       "tests/Kern.Tests/GrdCmbT.cs",
       "tests/Kern.Tests/GrdNvT.cs",
@@ -19688,6 +19700,10 @@
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md",
       "docs/MENU_FINANCE_AUDIT.md"
+    ],
+    "tests/Kern.Tests/FxDiffT.cs": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md"
     ],
     "tests/Kern.Tests/GlPstT.cs": [
       "docs/FILE_ABBR.md",
