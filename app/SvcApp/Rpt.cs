@@ -1825,6 +1825,335 @@ public static class RptQuery
         DateTime from, DateTime to, CancellationToken ct)
         => GeneralJournalAsync(from, to, new JrFlt(Limit: 0), ct);
 
+
+    /// <summary>
+    /// Voucher monitor (Man 2026-12-25): automatic audit of every
+    /// journal voucher in the period for the admin-only monitor
+    /// window. One issue row per finding: unbalanced, no/single
+    /// line, missing/duplicate/gapped/out-of-order numbering,
+    /// exchange-rate deviation from the currency bulletin (latest
+    /// rate on or before the entry date, Al-Ameen audit pattern),
+    /// foreign rate 1, base-currency rate not 1, base amount not
+    /// original x rate, inactive/non-postable/deleted/missing
+    /// account, zero/both-side/negative line, closed or
+    /// mismatched fiscal period, future date, old draft, missing
+    /// poster/description/source number, broken reversal link and
+    /// suspected duplicate. Read-only: fixing belongs to the
+    /// originating window or a compensating reversal.
+    /// </summary>
+    public static async Task<IReadOnlyList<IReadOnlyDictionary<string, object?>>> VoucherMonitorAsync(
+        DateTime from, DateTime to, decimal fxThresholdPct, CancellationToken ct)
+    {
+        DocSchema.Ensure();
+        const string entrySql = """
+            SELECT CAST(j.journal_entry_id AS TEXT) AS EntryId,
+                   j.entry_date AS EntryDate,
+                   COALESCE(j.document_number, '') AS DocNo,
+                   COALESCE(j.source_doc_type, '') AS SourceKind,
+                   COALESCE(j.source_doc_no, '') AS SourceDocNo,
+                   COALESCE(j.source_doc_id, '') AS SourceDocId,
+                   COALESCE(j.description, '') AS Description,
+                   COALESCE(NULLIF(j.currency_code, ''), COALESCE(co.currency_code, '')) AS Currency,
+                   COALESCE(co.currency_code, '') AS BaseCurrency,
+                   COALESCE(j.exchange_rate, 1) AS Rate,
+                   CASE j.status WHEN 0 THEN 'Draft' WHEN 1 THEN 'Posted' ELSE 'Reversed' END AS Status,
+                   COALESCE(j.created_by, '') AS CreatedBy,
+                   COALESCE(j.posted_by, '') AS PostedBy,
+                   COALESCE(CAST(j.reversal_of_entry_id AS TEXT), '') AS ReversalOf,
+                   COALESCE(fp.status, '') AS PeriodStatus,
+                   COALESCE(CAST(fp.start_date AS TEXT), '') AS PeriodStart,
+                   COALESCE(CAST(fp.end_date AS TEXT), '') AS PeriodEnd,
+                   COUNT(l.journal_entry_line_id) AS LineCount,
+                   COALESCE(SUM(COALESCE(l.base_debit, l.debit)), 0) AS Debit,
+                   COALESCE(SUM(COALESCE(l.base_credit, l.credit)), 0) AS Credit
+            FROM journal_entries j
+            INNER JOIN companies co ON co.company_id = j.company_id
+            LEFT JOIN journal_entry_lines l ON l.journal_entry_id = j.journal_entry_id
+            LEFT JOIN fiscal_periods fp ON fp.fiscal_period_id = j.fiscal_period_id
+            WHERE co.company_code = $company
+              AND CAST(COALESCE(j.is_deleted, FALSE) AS TEXT) IN ('0', 'false')
+              AND j.entry_date >= $from AND j.entry_date < $to
+            GROUP BY j.journal_entry_id, j.entry_date, j.document_number,
+                     j.source_doc_type, j.source_doc_no, j.source_doc_id,
+                     j.description, j.currency_code, co.currency_code,
+                     j.exchange_rate, j.status, j.created_by, j.posted_by,
+                     j.reversal_of_entry_id, fp.status, fp.start_date, fp.end_date
+            ORDER BY j.entry_date, j.document_number;
+            """;
+        var entries = await QueryAsync(entrySql, ct,
+            ("$company", Company), ("$from", DateStart(from)), ("$to", DateEndExclusive(to)));
+        const string lineSql = """
+            SELECT CAST(l.journal_entry_id AS TEXT) AS EntryId,
+                   COALESCE(a.account_code, '') AS AccountCode,
+                   COALESCE(a.name_ar, a.account_name, '') AS AccountName,
+                   CASE WHEN a.account_id IS NULL THEN 'Missing'
+                        WHEN CAST(a.is_deleted AS TEXT) NOT IN ('0', 'false') THEN 'Deleted'
+                        WHEN CAST(a.is_active AS TEXT) NOT IN ('1', 'true') THEN 'Inactive'
+                        WHEN CAST(a.is_postable AS TEXT) NOT IN ('1', 'true') THEN 'Group'
+                        ELSE '' END AS AccountBad,
+                   COALESCE(l.debit, 0) AS Debit,
+                   COALESCE(l.credit, 0) AS Credit,
+                   l.base_debit AS BaseDebit,
+                   l.base_credit AS BaseCredit,
+                   COALESCE(l.exchange_rate, j.exchange_rate, 1) AS Rate
+            FROM journal_entry_lines l
+            INNER JOIN journal_entries j ON j.journal_entry_id = l.journal_entry_id
+            INNER JOIN companies co ON co.company_id = j.company_id
+            LEFT JOIN chart_of_accounts a
+              ON a.account_id = l.account_id AND a.company_id = j.company_id
+            WHERE co.company_code = $company
+              AND CAST(COALESCE(j.is_deleted, FALSE) AS TEXT) IN ('0', 'false')
+              AND j.entry_date >= $from AND j.entry_date < $to;
+            """;
+        var lines = await QueryAsync(lineSql, ct,
+            ("$company", Company), ("$from", DateStart(from)), ("$to", DateEndExclusive(to)));
+        const string rateSql = """
+            SELECT r.currency_code AS Currency,
+                   substr(CAST(r.rate_date AS TEXT), 1, 10) AS RateDate,
+                   r.rate AS Rate
+            FROM currency_rates r
+            WHERE r.company_id IN ($company,
+                  (SELECT CAST(company_id AS TEXT) FROM companies WHERE company_code = $company))
+            ORDER BY r.currency_code, r.rate_date;
+            """;
+        var rates = await QueryAsync(rateSql, ct, ("$company", Company));
+        const string reversalSql = """
+            SELECT CAST(j.journal_entry_id AS TEXT) AS EntryId,
+                   COALESCE(CAST(j.reversal_of_entry_id AS TEXT), '') AS ReversalOf
+            FROM journal_entries j
+            INNER JOIN companies co ON co.company_id = j.company_id
+            WHERE co.company_code = $company
+              AND CAST(COALESCE(j.is_deleted, FALSE) AS TEXT) IN ('0', 'false');
+            """;
+        var allLinks = await QueryAsync(reversalSql, ct, ("$company", Company));
+
+        static string S(IReadOnlyDictionary<string, object?> r, string k)
+            => Convert.ToString(r.GetValueOrDefault(k), CultureInfo.InvariantCulture) ?? string.Empty;
+        static decimal D(IReadOnlyDictionary<string, object?> r, string k)
+            => r.GetValueOrDefault(k) is null ? 0m
+               : Convert.ToDecimal(r.GetValueOrDefault(k), CultureInfo.InvariantCulture);
+        static DateTime Dt(IReadOnlyDictionary<string, object?> r, string k)
+            => r.GetValueOrDefault(k) is DateTime d ? d
+               : DateTime.TryParse(S(r, k), CultureInfo.InvariantCulture,
+                     DateTimeStyles.None, out var p) ? p : DateTime.MinValue;
+
+        var issues = new List<Dictionary<string, object?>>();
+        void Add(IReadOnlyDictionary<string, object?> e, string severity, string check,
+                 string detail, string account = "", decimal? bulletin = null, decimal? deviation = null)
+        {
+            var kind = S(e, "SourceKind");
+            var row = new Dictionary<string, object?>(StringComparer.OrdinalIgnoreCase)
+            {
+                ["Severity"] = severity,
+                ["Check"] = check,
+                ["EntryDate"] = Dt(e, "EntryDate"),
+                ["DocNo"] = S(e, "DocNo"),
+                ["SourceKind"] = kind,
+                ["Account"] = account,
+                ["Debit"] = D(e, "Debit"),
+                ["Credit"] = D(e, "Credit"),
+                ["Diff"] = D(e, "Debit") - D(e, "Credit"),
+                ["Currency"] = S(e, "Currency"),
+                ["Rate"] = D(e, "Rate"),
+                ["BulletinRate"] = bulletin,
+                ["DeviationPct"] = deviation,
+                ["Detail"] = detail,
+                ["Status"] = S(e, "Status"),
+                ["CreatedBy"] = S(e, "CreatedBy"),
+                ["_DocKind"] = kind.Length > 0 ? kind : "JV",
+                ["_DocNo"] = S(e, "SourceDocNo").Length > 0 ? S(e, "SourceDocNo") : S(e, "DocNo"),
+            };
+            if (long.TryParse(S(e, "SourceDocId"), out var docId))
+                row["_DocId"] = docId;
+            issues.Add(row);
+        }
+
+        var bulletin = rates
+            .GroupBy(r => S(r, "Currency"), StringComparer.OrdinalIgnoreCase)
+            .ToDictionary(g => g.Key,
+                g => g.Select(r => (Date: S(r, "RateDate"), Rate: D(r, "Rate")))
+                      .OrderBy(x => x.Date, StringComparer.Ordinal).ToList(),
+                StringComparer.OrdinalIgnoreCase);
+        var reversedIds = allLinks.Select(r => S(r, "ReversalOf"))
+            .Where(x => x.Length > 0).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var allIds = allLinks.Select(r => S(r, "EntryId"))
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var linesByEntry = lines.GroupBy(r => S(r, "EntryId"), StringComparer.OrdinalIgnoreCase)
+            .ToDictionary(g => g.Key, g => g.ToList(), StringComparer.OrdinalIgnoreCase);
+        var today = DateTime.Today;
+
+        foreach (var e in entries)
+        {
+            var id = S(e, "EntryId");
+            var date = Dt(e, "EntryDate");
+            var diff = D(e, "Debit") - D(e, "Credit");
+            var lineCount = (int)D(e, "LineCount");
+            if (Math.Abs(diff) > 0.005m)
+                Add(e, "Error", "Unbalanced", diff.ToString("N2", CultureInfo.InvariantCulture));
+            if (lineCount == 0)
+                Add(e, "Error", "NoLines", string.Empty);
+            else if (lineCount == 1)
+                Add(e, "Warning", "SingleLine", string.Empty);
+            if (S(e, "DocNo").Trim().Length == 0)
+                Add(e, "Warning", "MissingNumber", string.Empty);
+            if (S(e, "Description").Trim().Length == 0)
+                Add(e, "Warning", "MissingDescription", string.Empty);
+            if (S(e, "SourceKind").Length > 0 && S(e, "SourceDocNo").Trim().Length == 0
+                && !S(e, "SourceKind").StartsWith("VCH-", StringComparison.OrdinalIgnoreCase))
+                Add(e, "Warning", "MissingSource", S(e, "SourceKind"));
+            if (date.Date > today)
+                Add(e, "Warning", "FutureDate", date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
+            if (S(e, "Status") == "Draft" && (today - date.Date).Days > 30)
+                Add(e, "Warning", "OldDraft", (today - date.Date).Days.ToString(CultureInfo.InvariantCulture));
+            if (S(e, "Status") != "Draft" && S(e, "PostedBy").Trim().Length == 0)
+                Add(e, "Warning", "MissingPoster", string.Empty);
+            if (S(e, "Status") == "Reversed" && !reversedIds.Contains(id))
+                Add(e, "Warning", "ReversedNoLink", string.Empty);
+            var reversalOf = S(e, "ReversalOf");
+            if (reversalOf.Length > 0 && !allIds.Contains(reversalOf))
+                Add(e, "Error", "OrphanReversal", reversalOf);
+            var periodStatus = S(e, "PeriodStatus");
+            if (periodStatus.Length == 0)
+                Add(e, "Warning", "NoPeriod", string.Empty);
+            else if (periodStatus != "OPEN" && S(e, "Status") != "Draft")
+                Add(e, "Warning", "ClosedPeriod", periodStatus);
+            else if (S(e, "PeriodStart").Length >= 10 && S(e, "PeriodEnd").Length >= 10
+                     && (string.CompareOrdinal(date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture), S(e, "PeriodStart")[..10]) < 0
+                         || string.CompareOrdinal(date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture), S(e, "PeriodEnd")[..10]) > 0))
+                Add(e, "Error", "PeriodMismatch",
+                    S(e, "PeriodStart")[..10] + " .. " + S(e, "PeriodEnd")[..10]);
+
+            var currency = S(e, "Currency");
+            var baseCurrency = S(e, "BaseCurrency");
+            var rate = D(e, "Rate");
+            if (currency.Length > 0 && baseCurrency.Length > 0
+                && string.Equals(currency, baseCurrency, StringComparison.OrdinalIgnoreCase))
+            {
+                if (Math.Abs(rate - 1m) > 0.0000001m)
+                    Add(e, "Error", "BaseRateNotOne", rate.ToString("N6", CultureInfo.InvariantCulture));
+            }
+            else if (currency.Length > 0)
+            {
+                if (Math.Abs(rate - 1m) <= 0.0000001m)
+                    Add(e, "Warning", "FxRateOne", currency);
+                var dateKey = date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+                var eff = bulletin.TryGetValue(currency, out var list)
+                    ? list.LastOrDefault(x => string.CompareOrdinal(x.Date, dateKey) <= 0)
+                    : default;
+                if (eff.Rate <= 0)
+                    Add(e, "Info", "FxNoBulletin", currency);
+                else
+                {
+                    var deviation = Math.Abs(rate - eff.Rate) * 100m / eff.Rate;
+                    if (deviation > fxThresholdPct)
+                        Add(e, "Warning", "FxDeviation",
+                            eff.Date, bulletin: eff.Rate, deviation: deviation);
+                }
+            }
+
+            if (linesByEntry.TryGetValue(id, out var entryLines))
+            {
+                foreach (var l in entryLines)
+                {
+                    var account = (S(l, "AccountCode") + " " + S(l, "AccountName")).Trim();
+                    var bad = S(l, "AccountBad");
+                    if (bad.Length > 0)
+                        Add(e, "Error", "BadAccount", bad, account);
+                    var debit = D(l, "Debit");
+                    var credit = D(l, "Credit");
+                    if (debit == 0m && credit == 0m)
+                        Add(e, "Warning", "ZeroLine", string.Empty, account);
+                    if (debit > 0m && credit > 0m)
+                        Add(e, "Error", "BothSides", string.Empty, account);
+                    if (debit < 0m || credit < 0m)
+                        Add(e, "Error", "NegativeLine", string.Empty, account);
+                    var lineRate = D(l, "Rate");
+                    if (l.GetValueOrDefault("BaseDebit") is not null
+                        && Math.Abs(D(l, "BaseDebit") - debit * lineRate) > 0.01m)
+                        Add(e, "Error", "BaseMismatch",
+                            D(l, "BaseDebit").ToString("N2", CultureInfo.InvariantCulture)
+                            + " <> " + (debit * lineRate).ToString("N2", CultureInfo.InvariantCulture),
+                            account);
+                    if (l.GetValueOrDefault("BaseCredit") is not null
+                        && Math.Abs(D(l, "BaseCredit") - credit * lineRate) > 0.01m)
+                        Add(e, "Error", "BaseMismatch",
+                            D(l, "BaseCredit").ToString("N2", CultureInfo.InvariantCulture)
+                            + " <> " + (credit * lineRate).ToString("N2", CultureInfo.InvariantCulture),
+                            account);
+                }
+            }
+        }
+
+        // Numbering: duplicates, gaps and date order per series
+        // (prefix before the trailing number of the document number).
+        static (string Series, long Number)? ParseNumber(string docNo)
+        {
+            var i = docNo.Length;
+            while (i > 0 && char.IsDigit(docNo[i - 1]))
+                i--;
+            if (i == docNo.Length
+                || !long.TryParse(docNo[i..], out var number))
+                return null;
+            return (docNo[..i], number);
+        }
+        foreach (var dup in entries
+                     .Where(e => S(e, "DocNo").Trim().Length > 0)
+                     .GroupBy(e => S(e, "DocNo"), StringComparer.OrdinalIgnoreCase)
+                     .Where(g => g.Count() > 1))
+            foreach (var e in dup)
+                Add(e, "Error", "DuplicateNumber",
+                    dup.Count().ToString(CultureInfo.InvariantCulture));
+        var numbered = entries
+            .Select(e => (Entry: e, Parsed: ParseNumber(S(e, "DocNo").Trim())))
+            .Where(x => x.Parsed is not null)
+            .Select(x => (x.Entry, x.Parsed!.Value.Series, x.Parsed!.Value.Number))
+            .ToList();
+        foreach (var series in numbered.GroupBy(x => x.Series, StringComparer.OrdinalIgnoreCase))
+        {
+            var numbers = series.Select(x => x.Number).Distinct().OrderBy(n => n).ToList();
+            if (numbers.Count > 1)
+            {
+                var missing = new List<long>();
+                var present = numbers.ToHashSet();
+                for (var n = numbers[0]; n <= numbers[^1] && missing.Count <= 500; n++)
+                    if (!present.Contains(n))
+                        missing.Add(n);
+                if (missing.Count > 0)
+                {
+                    var first = series.OrderBy(x => x.Number).First().Entry;
+                    Add(first, "Warning", "NumberGap",
+                        series.Key + string.Join(", ", missing.Take(20).Select(n =>
+                            n.ToString(CultureInfo.InvariantCulture)))
+                        + (missing.Count > 20
+                            ? " +" + (missing.Count - 20).ToString(CultureInfo.InvariantCulture)
+                            : string.Empty));
+                }
+            }
+            var byNumber = series.OrderBy(x => x.Number).ToList();
+            for (var i = 1; i < byNumber.Count; i++)
+                if (Dt(byNumber[i].Entry, "EntryDate") < Dt(byNumber[i - 1].Entry, "EntryDate"))
+                    Add(byNumber[i].Entry, "Info", "NumberOutOfOrder",
+                        S(byNumber[i - 1].Entry, "DocNo"));
+        }
+        foreach (var dup in entries
+                     .Where(e => S(e, "Description").Trim().Length > 0 && D(e, "Debit") > 0m)
+                     .GroupBy(e => Dt(e, "EntryDate").ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)
+                                   + "|" + S(e, "Description").Trim().ToLowerInvariant()
+                                   + "|" + D(e, "Debit").ToString("N2", CultureInfo.InvariantCulture)
+                                   + "|" + S(e, "SourceKind"))
+                     .Where(g => g.Count() > 1))
+            foreach (var e in dup)
+                Add(e, "Info", "DuplicateSuspect",
+                    dup.Count().ToString(CultureInfo.InvariantCulture));
+
+        return issues
+            .OrderBy(r => S(r, "Severity") switch { "Error" => 0, "Warning" => 1, _ => 2 })
+            .ThenBy(r => Dt(r, "EntryDate"))
+            .ThenBy(r => S(r, "DocNo"), StringComparer.OrdinalIgnoreCase)
+            .Cast<IReadOnlyDictionary<string, object?>>()
+            .ToList();
+    }
+
     /// <summary>Shortage lines: free quantity (available minus
     /// reserved, never counting reserved stock) against the
     /// item's effective reorder level max(min, reorder point,

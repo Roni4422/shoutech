@@ -111,7 +111,19 @@ public static class RibbonNav
             case "Bonds.PaymentTypes": Show(new PayMethWin(), owner); return true;
             case "Bonds.Installment":
             case "Bonds.SearchInstallment": Show(new InstallmentsWin(), owner); return true;
-            case "Bonds.MonitorVouchers": RptNav.OpenJournalList(owner); return true;
+            // Voucher monitor (Man 2026-12-25): dangerous, admin
+            // only — the ribbon group is hidden for non-admins and
+            // this route refuses them too, so no search/palette path
+            // can open it. Automatic error audit, never hand edit.
+            case "Bonds.MonitorVouchers":
+                if (!UsrSession.IsAdministrator)
+                {
+                    MessageBox.Show(owner,
+                        AppHost.Localization.GetString("Reports.VchMon.AdminOnly", "Reports.VchMon.AdminOnly"),
+                        "ShouTech ERP", MessageBoxButton.OK, MessageBoxImage.Warning);
+                    return true;
+                }
+                Show(new VchMonWin(), owner); return true;
 
             // ------------------------------------------------ Invoices
             case "Invoices.DefineInvoices": ShowDef(DefSets.InvoiceDefinitions, owner); return true;

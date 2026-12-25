@@ -272,7 +272,7 @@
                     <ribbon:RibbonGroup loc:LocProps.Key="RibbonGroups.BondsPayments" Header="Payments">
                         <ribbon:RibbonButton loc:LocProps.Key="Bonds.PaymentTypes" Label="Payment types" Click="OnRibbonButtonClick"/>
                     </ribbon:RibbonGroup>
-                    <ribbon:RibbonGroup loc:LocProps.Key="RibbonGroups.BondsMonitoring" Header="Monitoring">
+                    <ribbon:RibbonGroup x:Name="BondsMonitoringGroup" loc:LocProps.Key="RibbonGroups.BondsMonitoring" Header="Monitoring">
                         <ribbon:RibbonButton loc:LocProps.Key="Bonds.MonitorVouchers" Label="Monitor and edit vouchers" Click="OnRibbonButtonClick"/>
                     </ribbon:RibbonGroup>
                 </ribbon:RibbonTab>

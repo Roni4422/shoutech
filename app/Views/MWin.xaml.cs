@@ -304,6 +304,12 @@ namespace ShouTech.App.Views
 
                 void Collect(DependencyObject current, string tab, string group)
                 {
+                    // Hidden groups (admin-only voucher monitor)
+                    // never reach the command palette either.
+                    if (current is FrameworkElement hidden
+                        && hidden.Visibility == Visibility.Collapsed
+                        && current is not Ribbon)
+                        return;
                     if (current is RibbonTab ribbonTab)
                         tab = ribbonTab.Header?.ToString() ?? tab;
                     if (current is RibbonGroup ribbonGroup)
@@ -314,7 +320,7 @@ namespace ShouTech.App.Views
                             : ribbonGroup.Header?.ToString() ?? group;
                     }
 
-                    if (current is RibbonButton button && button.IsEnabled)
+                    if (current is RibbonButton button && button.IsEnabled && button.Visibility == Visibility.Visible)
                     {
                         var key = LocProps.GetKey(button);
                         if (!string.IsNullOrWhiteSpace(key) && seen.Add(key))
@@ -838,6 +844,13 @@ namespace ShouTech.App.Views
                         .Replace("{0}", entitlements!.TrialDaysRemaining.ToString(System.Globalization.CultureInfo.CurrentCulture), StringComparison.Ordinal);
             }
             RefreshBackupAlert();
+            // Voucher monitor is dangerous and admin-only (Man
+            // 2026-12-25): its ribbon group never appears for a
+            // non-admin session.
+            if (BondsMonitoringGroup != null)
+                BondsMonitoringGroup.Visibility = UsrSession.IsAdministrator
+                    ? Visibility.Visible
+                    : Visibility.Collapsed;
             if (pref.AutoLockMinutes <= 0)
                 return;
             var lastInput = DateTime.UtcNow;
