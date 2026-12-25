@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "d95ed27616f14f3ad423ddd2f56d57abc8c1b28c",
+  "generated_from_commit": "6512fbe7258430a17a94e9f14e562847f2f2923d",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -565,40 +565,40 @@
     },
     {
       "path": "app/Resources/Lang/Ar.json",
-      "bytes": 427501,
-      "lines": 7753,
-      "sha256": "f53c3076cc8c49da7aff9b20b0d6ad2c22781ad3836e31dc072d64a97eb5ef4d",
-      "git_blob": "fd042effe7d72cb6716fdccb76ebc9e140fab9c3",
+      "bytes": 432653,
+      "lines": 7815,
+      "sha256": "51e71272d19d114c4cdd0c27ada729b5be980eebc54db0b64e7ca2bb97d45a12",
+      "git_blob": "127dff65f8468edf197dc9dc1e2a3586f55c0f11",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
     },
     {
       "path": "app/Resources/Lang/En.json",
-      "bytes": 321179,
-      "lines": 7612,
-      "sha256": "9186f914c955c5d2607568e1a0c3a7bcafa9cd6718464756e0d1c1096809e2fa",
-      "git_blob": "141b22bd2a83006c110ca50f01fdcabd39ef5cdd",
+      "bytes": 324743,
+      "lines": 7674,
+      "sha256": "3348569e011837f4215fb34cc7d8c8b152082bfdbce09b8da0beab7f7e442fc3",
+      "git_blob": "144e8d39e83efe4e3f47951461d612131e9b47b1",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
     },
     {
       "path": "app/Resources/Lang/Fr.json",
-      "bytes": 357505,
-      "lines": 7623,
-      "sha256": "7c40ff05b4a7a5ed2bafda2638fb502bcdac87aab7b1b6ccb67d68e2dcaf41d2",
-      "git_blob": "f424c0877255907cb99b76f28049ca2d5c11409b",
+      "bytes": 361431,
+      "lines": 7685,
+      "sha256": "f61e748ed7332097400efae0583612c954082ed21a56adebece2682106804d15",
+      "git_blob": "e6bb0b7a06d6502b60d96bd61fd16e1bac4ebbea",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
     },
     {
       "path": "app/Resources/Lang/Tr.json",
-      "bytes": 337591,
-      "lines": 7623,
-      "sha256": "a3fe631be3ae5453e017c756761fd2a18c7f5fb9cd84d99f21466ca643100574",
-      "git_blob": "1ef827901384745dd70623048d8747a33ca48760",
+      "bytes": 341287,
+      "lines": 7685,
+      "sha256": "d7cc0070f7ea3347cb7f10b9439acc99a4e70b479def014563a439806bcedb73",
+      "git_blob": "f9500dc501b917d7e18c08d01f54048cb3071d61",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
@@ -1495,20 +1495,20 @@
     },
     {
       "path": "app/SvcApp/TaxEngine.cs",
-      "bytes": 44869,
-      "lines": 582,
-      "sha256": "e21745a4e0c737203f01eeae1f3b0d7eb5999e639e99532dcf67cf28627497ed",
-      "git_blob": "c90fc25ef01f09e56d1974ef8fdcf0d84bf57eb9",
+      "bytes": 45850,
+      "lines": 601,
+      "sha256": "8794d7b04675aa8da219e836213f44b1d069355c039fdbcad48e3ae931f43841",
+      "git_blob": "6d2257810e33b03c9819218acff5224a3d04aab3",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Returns the jurisdiction's safe starter rules. These are baseline standard-rate rules only; they do not classify products or replace reduced-rate, exemption, place-of-supply, or filing rules. Jurisdictions without a single general indirect-"
     },
     {
       "path": "app/SvcApp/TaxSvc.cs",
-      "bytes": 99947,
-      "lines": 1758,
-      "sha256": "69610a3a95a8749686cebd700f0a8ec083aca278b02fbdb25a0de2e7922d4c95",
-      "git_blob": "461d63cbfbbd6868d65b0a3c4e85298e34cf9c81",
+      "bytes": 107255,
+      "lines": 1883,
+      "sha256": "63eb555c9c610d64283275b2356c9a5a22d2fbc6daacba974ce23c4d77ebdad0",
+      "git_blob": "b52e35c9d88ce7b5b21e8db047df51f7e2c8ae9c",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Resolves tax settings and effective-dated rules for the active company."
@@ -2235,10 +2235,10 @@
     },
     {
       "path": "app/Views/DashVw.xaml.cs",
-      "bytes": 23462,
-      "lines": 533,
-      "sha256": "b216a69a4af63328a4353cd78ce67c45d6d2e5b87499edb34b501f9ed028ab79",
-      "git_blob": "85eae55672273426b7cb7a9fedaf418cba84fb9c",
+      "bytes": 25163,
+      "lines": 566,
+      "sha256": "71852438ddb7f7296cba4bdc49176b6805f5b13849305f29d1b215e3032d15ab",
+      "git_blob": "8ec27bb1fc355026501a1c79e515936eab0e3716",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Owner rule 2026-12-10: an opened ribbon menu must not cover the clock. While the minimized ribbon drop-down is open, MWin shifts only the clock below that drop-down (a render transform, so layout, the clock's side and the daily-information "
@@ -3435,10 +3435,10 @@
     },
     {
       "path": "app/Views/TaxSetupWin.cs",
-      "bytes": 23513,
-      "lines": 501,
-      "sha256": "01a67d50d80daa665528a93e419c227b7965add901ade0f7b6b645d24850efca",
-      "git_blob": "9abb3e82f43050d6785b9fee2bd82cf227a13ccc",
+      "bytes": 29644,
+      "lines": 634,
+      "sha256": "cea40ef1e0f0188ec0ef5920817daac2f66ab8dbd09a9ee24004a352dd08db2a",
+      "git_blob": "bf49ec71548e7afbc71eb46418cb5fa3176e5092",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Company tax administration: jurisdiction opt-in, effective-dated tax rules, recoverability, calculation mode, and GL account mapping. Posted documents retain their immutable tax snapshots."
@@ -5375,10 +5375,10 @@
     },
     {
       "path": "docs/FILE_DEPENDENCIES.json",
-      "bytes": 900871,
-      "lines": 20719,
-      "sha256": "e50e7422d15b6faf142bd676f9d97394d5e4bab76cd51e673a04c892d97f9d60",
-      "git_blob": "0149fe3bf05d05abd015f9d24fdff0e51dcdd040",
+      "bytes": 901817,
+      "lines": 20739,
+      "sha256": "a56f4534507c8fcdc7dbd013e362bc33f6a3a5d4b6386e791c26e4ba1e3789e3",
+      "git_blob": "b10d94cb89ac2c0fb38f20503ed404a48a1c4b6b",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -5387,28 +5387,28 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2664,
       "lines": 59,
-      "sha256": "dbd5388e201b1bd0028d00d65b8a4c5a1ae955478cc69d5167ab038cc16989b7",
-      "git_blob": "372be2837a999ef9af4eacf3a38189c276469ad9",
+      "sha256": "223657302f277c50ecb45f2164d67b04821e2758cce6a8b5e5f69177d599a4c7",
+      "git_blob": "10a0614d6356127aec59e506d1963ed5b8e66474",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
     },
     {
       "path": "docs/FILE_INDEX.md",
-      "bytes": 311530,
-      "lines": 1187,
-      "sha256": "ab19ac5b8ea59af2d1ac7e724bbcbffba6853184088cb0f9afe142bf54831167",
-      "git_blob": "f8920721a8053be0e5002084ed3af111c6e429cb",
+      "bytes": 311964,
+      "lines": 1189,
+      "sha256": "dc2e0118c8de289286156f1f523be1f8d563e3c138aac6009da3d31edc09a375",
+      "git_blob": "fbecc61bd31874968e226895f266f74c0265e708",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
     },
     {
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
-      "bytes": 472331,
-      "lines": 15263,
-      "sha256": "d75fb70ad8404f0646d885b0e482cdb9b31c48c67cc384e1063329e38be6da1a",
-      "git_blob": "ceadd9ca69767ac4d793a7066f9e44f956a18d4d",
+      "bytes": 472467,
+      "lines": 15267,
+      "sha256": "3621ddf841e7c3b9fd642486aded0c6959d9e39745208d8168008aa500e5c7bb",
+      "git_blob": "ff3f2baffe50738a4aafffecf516b7264c06137f",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -5495,10 +5495,10 @@
     },
     {
       "path": "docs/GULF_TAX_LAW.md",
-      "bytes": 9208,
-      "lines": 161,
-      "sha256": "7dde3208a8b05a3ecb38b36ce2a26a921e601ff28006bf79529cf65cecad7aa9",
-      "git_blob": "dade71d26c26add24a6a21a5bf09eca7159f725b",
+      "bytes": 9997,
+      "lines": 177,
+      "sha256": "7485f4aea316670d469f5bf4acd0fe019bf56ae37149e140a9cebbd3e56d04d4",
+      "git_blob": "ae32815e1174df46a25f28023846d9fe7382b546",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: Gulf tax law packs — six independent countries"
@@ -8525,10 +8525,10 @@
     },
     {
       "path": "tests/Kern.Tests/AstBkpT.cs",
-      "bytes": 25602,
-      "lines": 483,
-      "sha256": "1cfa61bdd42c92ae048033038da00f0216b72b8479df4465f453d0884c58d3b0",
-      "git_blob": "e7cd4763d7a4077e6af4d11d4efa35631419faab",
+      "bytes": 25622,
+      "lines": 484,
+      "sha256": "a22dad258c2a50fa8c4e2e8487ec2b09f6211455a554bd7a9c7c407749ad1687",
+      "git_blob": "d9d44563c9cf999e7b92f1eaa609bee068101c42",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "P1 (migration 179): fixed-asset acquisition/disposal GL posting with reversal guards, backup company_code scoping + secret redaction, and the ZATCA submission claim that makes duplicate clearance impossible. Real migrated SQLite databases t"
@@ -9237,8 +9237,8 @@
       "path": "tests/Kern.Tests/PerfBudgetT.cs",
       "bytes": 15418,
       "lines": 299,
-      "sha256": "f48c4af3d69c5440812d711f6f203c87c700c958c1084f24fc1864e42b26dbea",
-      "git_blob": "a45b867412082537701db11b069cbbbfc2baf699",
+      "sha256": "15b885bba05490ec6378628842a13b61c7135aa995bd07eba3615fb9885efc7a",
+      "git_blob": "96b2187162babffd7d842b4fba0598558f197ebf",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Performance budgets (owner regression 2026-12-16: build 524 s, startup 109 s after the Dec-16 central-grid/ms-form merges). These guards make the regression class impossible to reintroduce silently: file/XAML counts are capped, the startup "
@@ -9665,10 +9665,10 @@
     },
     {
       "path": "tests/Kern.Tests/TaxEgT.cs",
-      "bytes": 9883,
-      "lines": 287,
-      "sha256": "5b6129e16aab60bf198454fb7baf02de3c8dccec6eccf556b04e298cd99071cc",
-      "git_blob": "d605738e5bf8973b68b8f4d7e42bb05a936a364c",
+      "bytes": 11175,
+      "lines": 309,
+      "sha256": "078e65a52acdd414007a540c82821b19c891fe2cb8ae9378ba143d5218078869",
+      "git_blob": "b1ea10c6ae1ef69e190123432dcf41496121d519",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Declares TaxEngineTests"
@@ -11797,6 +11797,8 @@
       "dba/mig/source/204_branch_sync.sqlite.sql",
       "dba/mig/source/206_cost_center_accounts.postgresql.sql",
       "dba/mig/source/206_cost_center_accounts.sqlite.sql",
+      "dba/mig/source/207_fixed_assets_accounts_schedule.postgresql.sql",
+      "dba/mig/source/207_fixed_assets_accounts_schedule.sqlite.sql",
       "dba/mig/sqlite/acc.sql",
       "dba/mig/sqlite/card.sql",
       "dba/mig/sqlite/hr.sql",
@@ -12879,6 +12881,8 @@
       "dba/mig/source/204_branch_sync.sqlite.sql",
       "dba/mig/source/206_cost_center_accounts.postgresql.sql",
       "dba/mig/source/206_cost_center_accounts.sqlite.sql",
+      "dba/mig/source/207_fixed_assets_accounts_schedule.postgresql.sql",
+      "dba/mig/source/207_fixed_assets_accounts_schedule.sqlite.sql",
       "dba/mig/sqlite/acc.sql",
       "dba/mig/sqlite/card.sql",
       "dba/mig/sqlite/hr.sql",
@@ -17408,6 +17412,14 @@
       "docs/FILE_INDEX.md"
     ],
     "dba/mig/source/206_cost_center_accounts.sqlite.sql": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md"
+    ],
+    "dba/mig/source/207_fixed_assets_accounts_schedule.postgresql.sql": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md"
+    ],
+    "dba/mig/source/207_fixed_assets_accounts_schedule.sqlite.sql": [
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md"
     ],
