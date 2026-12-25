@@ -223,9 +223,11 @@
          them explicitly. -->
     <System:Double x:Key="StartupShellFontSize">11</System:Double>
     <System:Double x:Key="StartupShellTitleFontSize">13</System:Double>
-    <!-- Main menu titles slightly larger than ribbon text for
-         visual balance (owner 2026-12-17); gap metric unchanged. -->
-    <System:Double x:Key="MenuFontSize">16</System:Double>
+    <!-- Menu-bar titles larger than ribbon command text
+         (owner 2026-12-25: menu bar read smaller than the
+         ribbon): 14 over the 11pt ribbon base; UiScaleSvc keeps
+         menu captions at ribbon+3 or the larger Menus setting. -->
+    <System:Double x:Key="MenuFontSize">14</System:Double>
     <System:Double x:Key="StartupDialogFontSize">11</System:Double>
     <System:Double x:Key="StartupDialogTitleFontSize">13</System:Double>
     <System:Double x:Key="FontSize9">9</System:Double>
@@ -260,18 +262,19 @@
          ========================================================= -->
 
     <!-- Double values -->
-    <System:Double x:Key="ControlHeight">25</System:Double>
-    <System:Double x:Key="SmallControlHeight">28</System:Double>
-    <System:Double x:Key="LargeControlHeight">25</System:Double>
-    <!-- Owner direction 2026-12-25: fields did not contain their
-         text vertically at 24/22 with empty space below the rows.
-         Single-line fields are 28px in Arabic, 25px in other
-         languages, in every window including startup dialogs;
+    <System:Double x:Key="ControlHeight">22</System:Double>
+    <System:Double x:Key="SmallControlHeight">22</System:Double>
+    <System:Double x:Key="LargeControlHeight">22</System:Double>
+    <!-- Owner direction 2026-12-25 (final): single-line fields
+         are 24px in Arabic, 22px in other languages at 11pt in
+         every window including startup dialogs, growing
+         dynamically with font/language/text (UiScaleSvc measures
+         the real glyphs; this token is the minimum).
          ShellContext stamps the language value per window, these
          defaults are the non-Arabic base. Vertical padding stays
          zero so the whole height is text room. -->
-    <System:Double x:Key="FieldHeight">25</System:Double>
-    <System:Double x:Key="StartupFieldHeight">25</System:Double>
+    <System:Double x:Key="FieldHeight">22</System:Double>
+    <System:Double x:Key="StartupFieldHeight">22</System:Double>
     <System:Double x:Key="StartupMultilineFieldHeight">68</System:Double>
     <System:Double x:Key="StartupFormWidth">376</System:Double>
     <System:Double x:Key="StartupListItemHeight">34</System:Double>
@@ -297,17 +300,17 @@
 
     <!-- Shared control metrics. Keep control sizing here, not duplicated in App.xaml.
          Buttons and fields fit their text only (owner 2026-12-25):
-         Arabic 28, non-Arabic 25, set per window in ShellContext through the field styles below. The AppTextInputHeight and
+         Arabic 24, non-Arabic 22 at 11pt, set per window in ShellContext through the field styles below. The AppTextInputHeight and
          AppComboBoxHeight aliases stay pinned to FieldHeight so the
          App.xaml field styles resolve to the same compact height. -->
-    <System:Double x:Key="PrimaryButtonHeight">25</System:Double>
+    <System:Double x:Key="PrimaryButtonHeight">22</System:Double>
     <System:Double x:Key="PrimaryButtonMinWidth">0</System:Double>
-    <System:Double x:Key="SecondaryButtonHeight">25</System:Double>
+    <System:Double x:Key="SecondaryButtonHeight">22</System:Double>
     <System:Double x:Key="SecondaryButtonMinWidth">0</System:Double>
     <System:Double x:Key="ButtonMinWidth">0</System:Double>
-    <System:Double x:Key="IconButtonSize">25</System:Double>
-    <System:Double x:Key="AppTextInputHeight">25</System:Double>
-    <System:Double x:Key="AppComboBoxHeight">25</System:Double>
+    <System:Double x:Key="IconButtonSize">22</System:Double>
+    <System:Double x:Key="AppTextInputHeight">22</System:Double>
+    <System:Double x:Key="AppComboBoxHeight">22</System:Double>
 
     <!-- FORM PROPORTIONS (Phenix layout rule): every form is ONE shared column
          grid — a fixed label column beside each field column, field columns
@@ -333,7 +336,7 @@
     <Thickness x:Key="MarginFormField">0,0,0,2</Thickness>
     <System:Double x:Key="IconButtonFontSize">14</System:Double>
     <System:Double x:Key="TableHeaderHeight">22</System:Double>
-    <System:Double x:Key="TableRowHeight">20</System:Double>
+    <System:Double x:Key="TableRowHeight">22</System:Double>
     <System:Double x:Key="TableFontSize">11</System:Double>
     <System:Double x:Key="CompactFontSize">11</System:Double>
     <System:Double x:Key="WindowChromeFontSize">11</System:Double>

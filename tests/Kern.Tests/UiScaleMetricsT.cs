@@ -9,12 +9,12 @@ namespace Kern.Tests;
 public sealed class UiScaleMetricsT
 {
     [Theory]
-    [InlineData(10, 21, 19, 21, 25)]
-    [InlineData(11, 22, 20, 22, 25)]
-    [InlineData(13, 25, 23, 25, 29)]
-    [InlineData(16, 29, 27, 29, 35)]
-    [InlineData(18, 32, 29, 32, 39)]
-    [InlineData(20, 35, 32, 35, 43)]
+    [InlineData(10, 22, 22, 22, 22)]
+    [InlineData(11, 22, 22, 22, 22)]
+    [InlineData(13, 25, 25, 25, 25)]
+    [InlineData(16, 29, 29, 29, 29)]
+    [InlineData(18, 32, 32, 32, 32)]
+    [InlineData(20, 35, 35, 35, 35)]
     public void Compact_metrics_scale_with_font_without_large_padding(
         double font,
         double field,
@@ -26,12 +26,23 @@ public sealed class UiScaleMetricsT
         Assert.Equal(row, UiScaleMetrics.GridRowHeight(font));
         Assert.Equal(header, UiScaleMetrics.GridHeaderHeight(font));
         Assert.Equal(button, UiScaleMetrics.ButtonHeight(font));
-        // Owner 2026-12-25: dynamic height suits the text —
-        // Arabic 28 / non-Arabic 25 at 11pt, growing with font.
-        Assert.Equal(28, UiScaleMetrics.ButtonHeight(11, arabic: true));
-        Assert.Equal(25, UiScaleMetrics.ButtonHeight(11, arabic: false));
-        Assert.Equal(28, UiScaleMetrics.FieldHeight(11, arabic: true));
-        Assert.Equal(25, UiScaleMetrics.FieldHeight(11, arabic: false));
+        // Owner 2026-12-25 (final): fields, buttons and table
+        // rows/headers share the dynamic base — Arabic 24 /
+        // non-Arabic 22 at 11pt, growing with font/language.
+        Assert.Equal(24, UiScaleMetrics.ButtonHeight(11, arabic: true));
+        Assert.Equal(22, UiScaleMetrics.ButtonHeight(11, arabic: false));
+        Assert.Equal(24, UiScaleMetrics.FieldHeight(11, arabic: true));
+        Assert.Equal(22, UiScaleMetrics.FieldHeight(11, arabic: false));
+        Assert.Equal(24, UiScaleMetrics.GridRowHeight(11, arabic: true));
+        Assert.Equal(22, UiScaleMetrics.GridRowHeight(11, arabic: false));
+        Assert.Equal(24, UiScaleMetrics.GridHeaderHeight(11, arabic: true));
+        Assert.Equal(22, UiScaleMetrics.GridHeaderHeight(11, arabic: false));
+        Assert.True(UiScaleMetrics.GridRowHeight(13, arabic: true) > 24);
+        Assert.True(UiScaleMetrics.GridHeaderHeight(13, arabic: false) > 22);
+        // Menu bar larger than ribbon (owner 2026-12-25).
+        Assert.Equal(14, UiScaleMetrics.MenuBarFontSize(11, 11));
+        Assert.True(UiScaleMetrics.MenuBarFontSize(13, 11) > 13);
+        Assert.Equal(16, UiScaleMetrics.MenuBarFontSize(11, 16));
         Assert.True(UiScaleMetrics.FieldHeight(13, arabic: true)
             > UiScaleMetrics.FieldHeight(11, arabic: true));
         Assert.True(UiScaleMetrics.FieldHeight(16, arabic: false)

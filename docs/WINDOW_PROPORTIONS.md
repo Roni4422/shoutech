@@ -48,13 +48,13 @@ theme system.
 
 | Token | Value | Meaning |
 |---|---|---|
-| `FieldHeight` | **28 Arabic / 25 other (minimum)** | Dynamic minimum height of every single-line TextBox, ComboBox, DatePicker and PasswordBox; measured from font + language (owner 2026-12-25), content may grow past it |\n| `ControlHeight` | **28 Arabic / 25 other** | Height of standard buttons and chrome controls |
+| `FieldHeight` | **24 Arabic / 22 other at 11pt (minimum)** | Dynamic minimum height of every single-line TextBox, ComboBox, DatePicker and PasswordBox; measured from font + language (owner 2026-12-25), content may grow past it |\n| `ControlHeight` | **24 Arabic / 22 other at 11pt** | Height of standard buttons and chrome controls |
 | `SmallControlHeight` | 24 | Compact button variant — grid pager buttons and dense toolbars |
 | `TouchControlHeight` | 40 | POS touch surfaces only |
 
 Before this pass the central styles disagreed with themselves: the `Visu*`
 styles used 32 while the `App*` styles used `AppTextInputHeight` 36,
-`PrimaryButtonHeight` 38 and `SecondaryButtonHeight` 34. Single-line inputs carry the dynamic `FieldHeight` minimum (28 Arabic / 25 other at 11pt, measured from the real font) throughout all windows, including startup dialogs; table rows are 24px Arabic / 20px other so inline editors fit without clipping.
+`PrimaryButtonHeight` 38 and `SecondaryButtonHeight` 34. Single-line inputs carry the dynamic `FieldHeight` minimum (24 Arabic / 22 other at 11pt, measured from the real font/language/text and growing with it) throughout all windows, including startup dialogs; table rows and headers are 24px Arabic / 22px other at 11pt, scaling with the grid font; the menu bar font is 14 over the 11pt ribbon so inline editors fit without clipping.
 
 ### 2.2 Buttons
 
