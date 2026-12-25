@@ -1457,8 +1457,9 @@ namespace ShouTech.App.Views
                     Margin = new Thickness(12, 0, 8, 0)
                 };
 
-                Grid.SetRow(warehouseRow, 0);
-                layout.Children.Add(warehouseRow);
+                // warehouseRow joins headerGrid below; never add
+                // it to layout first (reparenting a logical child
+                // throws INV-CNT-002, owner run 2026-12-25).
 
                 var instruction = new TextBlock
                 {
@@ -1479,8 +1480,6 @@ namespace ShouTech.App.Views
                 Grid.SetColumn(itemFilter, 1);
                 itemSearchRow.Children.Add(itemSearchLabel);
                 itemSearchRow.Children.Add(itemFilter);
-                Grid.SetRow(itemSearchRow, 1);
-                layout.Children.Add(itemSearchRow);
 
                 var classSearchRow = new Grid { Margin = new Thickness(0, 4, 0, 0) };
                 classSearchRow.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
@@ -1521,11 +1520,13 @@ namespace ShouTech.App.Views
                 dateRow.Children.Add(dateToLabel);
                 dateRow.Children.Add(dateTo);
                 advPanel.Children.Add(dateRow);
-                advPanel.Children.Add(costCenterRow);
+                // costCenterRow joins searchStack below, not
+                // Advanced: adding it here then to searchStack
+                // threw 'already the logical child of another
+                // element' (INV-CNT-002, owner run 2026-12-25).
                 advPanel.Children.Add(instruction);
                 advanced.Content = advPanel;
                 var information = new StackPanel();
-                information.Children.Add(classSearchRow);
                 information.Children.Add(advanced);
                 information.Children.Add(summary);
                 Grid.SetRow(information, 2);
@@ -2078,13 +2079,9 @@ namespace ShouTech.App.Views
                 headerGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
                 headerGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
                 var searchStack = new StackPanel { Margin = new Thickness(16, 0, 0, 0) };
-                layout.Children.Remove(itemSearchRow);
-                information.Children.Remove(classSearchRow);
-                information.Children.Remove(costCenterRow);
                 searchStack.Children.Add(itemSearchRow);
                 searchStack.Children.Add(classSearchRow);
                 searchStack.Children.Add(costCenterRow);
-                layout.Children.Remove(warehouseRow);
                 Grid.SetColumn(warehouseRow, 0);
                 Grid.SetColumn(searchStack, 1);
                 headerGrid.Children.Add(warehouseRow);
