@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "6797465d04ada925fd7b9a4dbc41d1f47af6987c",
+  "generated_from_commit": "7461eaa600d0c837bbd201fa76688e7a54913dff",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -565,40 +565,40 @@
     },
     {
       "path": "app/Resources/Lang/Ar.json",
-      "bytes": 440211,
-      "lines": 7979,
-      "sha256": "aeb6137467afedfe67d92f733c61eda64b30b6b7579cadfe098de9f58411ba26",
-      "git_blob": "0e85e4b98cee0cfe52726a94738faa561a384047",
+      "bytes": 445299,
+      "lines": 8085,
+      "sha256": "05514ccdc6c1ee104c5e6bf3e3d51d5f511f5a6f272c4e892e20e9411f2ecb23",
+      "git_blob": "85397bc49c35a9e471f5ad50f403412323b43c61",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
     },
     {
       "path": "app/Resources/Lang/En.json",
-      "bytes": 330644,
-      "lines": 7838,
-      "sha256": "271b9bdcd28a74f3c18842182c94cbb5c3c8308202a8e38b543c26d1dfaea7ec",
-      "git_blob": "0193f3bf0d099ffce4945cbd35792a8e201e3989",
+      "bytes": 334626,
+      "lines": 7944,
+      "sha256": "801f13b944ef4bd72170dac19a95f3a79789c7bc463c92b9743be8c55e48e21e",
+      "git_blob": "5bc033c2c960355bfd4b3d8cadec0a98e198e904",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
     },
     {
       "path": "app/Resources/Lang/Fr.json",
-      "bytes": 367820,
-      "lines": 7849,
-      "sha256": "f86b684618b7eef49dc1a9d26fe068467544001bf07fec4d1c660a038be12b39",
-      "git_blob": "8a5d6639af5812ac5d79beb0990966b61502cfc9",
+      "bytes": 372166,
+      "lines": 7955,
+      "sha256": "5b1ebece9c0f2aeb0360cb6f98d1b753a090f0094ddf77b12f9f5a5dd7ca080f",
+      "git_blob": "6c57c4af9da107b92ab925ac8daffeee0231c104",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
     },
     {
       "path": "app/Resources/Lang/Tr.json",
-      "bytes": 347470,
-      "lines": 7849,
-      "sha256": "3da0b60542366cfb7406860f06a47e7469cce71ebb12b5e78968938fb4c38a97",
-      "git_blob": "0e66b9ba4243765b33c497a17d6d478987e18f96",
+      "bytes": 351737,
+      "lines": 7955,
+      "sha256": "5b97e306d38cf65e95634e42569d3b516596d9f6a0cd8ebdca3d2a413236cdfa",
+      "git_blob": "7ec4a16809927e76c82f43e9206f1e8b4491c011",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
@@ -1355,10 +1355,10 @@
     },
     {
       "path": "app/SvcApp/Rpt.cs",
-      "bytes": 461944,
-      "lines": 7864,
-      "sha256": "e3fe64b290728bbe95960b751059c772bd519602322710876eefb904069079e4",
-      "git_blob": "17f720ddc212890dc5452681dc683932096d68b4",
+      "bytes": 475143,
+      "lines": 8088,
+      "sha256": "71dc1171753d21288717e0abfec3ff6d2e748997ad62dd93aaae5485633cc874",
+      "git_blob": "5dae0b1d6a0a6741ed7a5203d77be33d0ab60f35",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Sales report filter set (S2-R1): master codes collected by the Customer/Rep/CostCenter/Currency filter kinds; null/empty means \"all\". Customer matches sales_documents.party_code, Currency matches currency_code; Rep and CostCenter match the "
@@ -1745,10 +1745,10 @@
     },
     {
       "path": "app/Views/AiWin.cs",
-      "bytes": 6378,
-      "lines": 155,
-      "sha256": "17587b6836a1fe742805fd9e7ee32194725a0bb169091d7cf5bec476c4eb3e65",
-      "git_blob": "57cc552657c11a17768a5d740169341bfa4c916a",
+      "bytes": 7806,
+      "lines": 184,
+      "sha256": "b7a3301900786a36836779c475240a22e92fc45085e98fb28b1073d6b2484ad6",
+      "git_blob": "90970fefd20a0187e3c0a9e93a3e8c3f8c881d62",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Free local AI assistant window: natural-language question, computed answer from current-company data, interactive bar dashboard with drill-down values, and Approve/Reject for proposals. Approval only stamps the audit trace; posting stays in"
@@ -1805,10 +1805,10 @@
     },
     {
       "path": "app/Views/BaseWin.cs",
-      "bytes": 186618,
-      "lines": 4252,
-      "sha256": "db839ce7efec5fcd74c07ea525978c2f6c10721243fa215f12e6d17e85cd9ab0",
-      "git_blob": "bfd16a7d7d485b75ec969bc70ec5240c8fa4d016",
+      "bytes": 185332,
+      "lines": 4228,
+      "sha256": "dfb10bbd5856019de9bb9c73342baae7b800b7d22afc83545e972367d1ee1c6a",
+      "git_blob": "5d7711613dee5976906c1402b91e45c2ab2f5e8e",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Mandatory abstract base class for every secondary window in ShouTech ERP. Enforces the shell contract automatically for all derived windows: 1. Language - re-localizes live when the shell language changes. 2. Flow direction - RTL/LTR derive"
@@ -1995,10 +1995,10 @@
     },
     {
       "path": "app/Views/CloAcW.cs",
-      "bytes": 162019,
-      "lines": 2585,
-      "sha256": "7e3e0231457fde17cb37a33c395dcbc537f2b118be46bf1120a03178c5e6154c",
-      "git_blob": "3bd052c31943d019ef69652710ce13906ce87481",
+      "bytes": 182513,
+      "lines": 2913,
+      "sha256": "c65de0db8e9571a9bb229b6242206bf5f7d2ca79cdc0bcee16c44fb93e109ea6",
+      "git_blob": "45bae849d5efafd3c72fe67b6bb51c30f6b58580",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Account Balance report (Man 2026-12-25 rebuild): blank account shows the balances of all accounts in the chart of accounts, a named account shows its balance, and a parent account shows its rolled-up balance plus every subordinate account u"
@@ -2325,10 +2325,10 @@
     },
     {
       "path": "app/Views/FinAnW.cs",
-      "bytes": 9454,
-      "lines": 209,
-      "sha256": "94a2df8ebdf570452961e402cbf84d7b041bd41918311605fb5eb75d046a4c81",
-      "git_blob": "fa916b98f8d346a20ada6787efd3b30033024259",
+      "bytes": 15184,
+      "lines": 283,
+      "sha256": "c6020a4c6c82d0fc6a58531971bf47102918f060876346f69d340fee843c2862",
+      "git_blob": "bd2841fd41a6e66b25c1b8ba110a35f2bf0b2666",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Financial analysis window: ratios are computed live and deterministically from the same RptQuery data the standard reports use — trial balance (accounts table balances), income statement (journal lines by account-code prefix: 1 assets, 2 li"
@@ -2655,10 +2655,10 @@
     },
     {
       "path": "app/Views/MatMoveWin.cs",
-      "bytes": 135749,
-      "lines": 2418,
-      "sha256": "f50e03bf36c952e6b6dc88a24b79554e35697588da61810079fbf6f840f93ec2",
-      "git_blob": "d7d345fcaec123fb1c593df006d19c9ed4eb5ace",
+      "bytes": 141597,
+      "lines": 2485,
+      "sha256": "752ed8c154f4278a1738df7bfd68b5767ef7251f3700791a159ba763923220f2",
+      "git_blob": "98f5c17160ef2b665c87f0b3cd054682a11b5c52",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Currency rates bulletin: follows every currency from the database over a from/to period, compares the company (local) currency with USD, EUR and the currencies of the countries neighbouring the company country, shows each dated rate change,"
@@ -2825,10 +2825,10 @@
     },
     {
       "path": "app/Views/PayRecWin.cs",
-      "bytes": 30730,
-      "lines": 615,
-      "sha256": "8810298ce68221bc5114beda86c31183b0eeb4f7a95925b3c22a2bc7342c863b",
-      "git_blob": "f9de2e3948d3c611a2a39a69216d2c11efddcf27",
+      "bytes": 35179,
+      "lines": 689,
+      "sha256": "7cedc98ef911d04aab1485535c21d5b0f735d1d178b35471f6df94264c2618ee",
+      "git_blob": "06eaae369c4f53e566f266337d5b891fcd809541",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Payment Reconciliation window (Phase 3): matches posted payment entries from the party ledger against open sales/purchase documents. Two schedule grids side by side (Explorer list logic), the allocation amount in the content area, Allocate "
@@ -3185,10 +3185,10 @@
     },
     {
       "path": "app/Views/RptBase.cs",
-      "bytes": 96355,
-      "lines": 2238,
-      "sha256": "1914ccc23217855acebd2c4bdede7fe8c8b102167ce6649a6f4dde3714e42cc8",
-      "git_blob": "951aab739d0d3bc048e33f8bf41a6c4af3acf004",
+      "bytes": 103143,
+      "lines": 2380,
+      "sha256": "4f6bc2527db42b53607f1cf83185dec40224f0f3f74e06f1266cf1dc8d47c9a6",
+      "git_blob": "61e975fc5bb4d11180c6164b0fab5526baa96c8f",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Base window for every report in ShouTech ERP. Each report is an independent window class (per product decision) that inherits this base and only supplies: - columns + filters - rows for the current filter values The base provides, uniformly"
@@ -3275,10 +3275,10 @@
     },
     {
       "path": "app/Views/SalRpt.cs",
-      "bytes": 32928,
-      "lines": 550,
-      "sha256": "58a5540f1e6bade2d1ee521b2435808891878e3b2138d2d9ca4d0189eb781b46",
-      "git_blob": "39969698c2f648c5911a105a4e8870100b9572f0",
+      "bytes": 34189,
+      "lines": 563,
+      "sha256": "ebd8dd6f4a79e2c9d3b599bc7134babcfbcd8741754c806a03c502a4f5cc5982",
+      "git_blob": "c2f83c38d6bf2a221ac26ffa15bca81c6022750f",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Contract rows carry no rep/cost-center columns, so that window offers only the two filters it can honour."
@@ -3375,10 +3375,10 @@
     },
     {
       "path": "app/Views/SupAgingWin.cs",
-      "bytes": 69945,
-      "lines": 1216,
-      "sha256": "6d30879ffaa473f9fed03750e33e76866ab4e97b242462cba237f10c126bb885",
-      "git_blob": "0727b04fe32662a87c8935bee4a4593445d0a339",
+      "bytes": 76966,
+      "lines": 1305,
+      "sha256": "481b6e973240c1212fa27050d3ebc20a50dc12cf9c75884c1129c45f8e06061a",
+      "git_blob": "cd9aea33444355a1a905316087c2f7e15779247a",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Per customer: invoiced vs collected from the party ledger, with collection percentage."
@@ -4904,6 +4904,16 @@
       "description": "Documentation: Chart of Accounts, Fiscal Periods, and Year-End Controls"
     },
     {
+      "path": "docs/ACCT_ANALYSIS_2026-12-25.md",
+      "bytes": 4139,
+      "lines": 81,
+      "sha256": "98533d2663277af3ef7bea7beaade2f29fdf93e59b0ee295ed8671f05a3bce72",
+      "git_blob": "ec424d080fb8a9dc128a92305e36a4b16e256cd6",
+      "role": "Engineering or product documentation",
+      "area": "Architecture, engineering, product and user documentation",
+      "description": "Documentation: Accounts Analysis windows (Man 2026-12-25)"
+    },
+    {
       "path": "docs/AI_ASSISTANT_2026-12-09.md",
       "bytes": 3224,
       "lines": 46,
@@ -5385,10 +5395,10 @@
     },
     {
       "path": "docs/FILE_DEPENDENCIES.json",
-      "bytes": 905931,
-      "lines": 20817,
-      "sha256": "f0b18a2029e5c91ddb69c3c16bf9adbd8366a3b29e109d14be4d1ee44230c79b",
-      "git_blob": "5406ce8451675c2e49ec573e1b5fc703ca9562f4",
+      "bytes": 907992,
+      "lines": 20861,
+      "sha256": "345072ff802e539f2e7c57a8243b0b820f0cb886d3a199a35866c152a58bc015",
+      "git_blob": "9587b104a6d3636a5e54c84c1f9f745b063ecf95",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -5397,18 +5407,18 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2664,
       "lines": 59,
-      "sha256": "3e40a6eeb0560733395ba71d8954b13c646e9dc846d98153ea3507be68b7c1f4",
-      "git_blob": "26dd07604cc8c36690e6f9b1c2c50d71929ab206",
+      "sha256": "b6db32fbd6a7cc47cd4e8ec8e318545a019e70ba16d50c98cd61ca3ba8f49c4c",
+      "git_blob": "2fe16e8f0b95557b10415d7721ae275cecd915dd",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
     },
     {
       "path": "docs/FILE_INDEX.md",
-      "bytes": 314239,
+      "bytes": 314332,
       "lines": 1196,
-      "sha256": "273827a761ffe41cd6958e4825eba4a1f758be72147e66c2d3a61392578b8e3c",
-      "git_blob": "942a84385277a34574d8b897fddb9101676d178c",
+      "sha256": "fc0f15b2b7c12afe725c3e4decf3aa4b9e86acbfc0c335c7b73d862fdf4e90f8",
+      "git_blob": "cafa9813d942d44c1bf403e6be6e27d90970370c",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
@@ -5417,11 +5427,21 @@
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "bytes": 472538,
       "lines": 15269,
-      "sha256": "ed94c6d2c4c6b5f3283e01ad6cb73b9f3d0ba7890870e61a3cbc2fdc3a416cad",
-      "git_blob": "9f780035f1596bd7dce60cafd68bcfe75b658946",
+      "sha256": "cbf7718d534ffe89737abf526695b10f16bb762bc1902dbe5621ca8917d59c59",
+      "git_blob": "a5471c8f4039736e966993827340175f7ba07986",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
+    },
+    {
+      "path": "docs/FINAL_REPORTS_RESEARCH_2026-12-25.md",
+      "bytes": 4728,
+      "lines": 96,
+      "sha256": "1270b4ba9e7d0cd35cc6b1d9a16b81d8e38c7af7ec0fee03bce38d5a33703bd6",
+      "git_blob": "3bad05e4c0451cdf3e19f6840018cadeae11397a",
+      "role": "Engineering or product documentation",
+      "area": "Architecture, engineering, product and user documentation",
+      "description": "Documentation: Final reports research — 2026-12-25"
     },
     {
       "path": "docs/FINANCE_STAGE3_2026-12-08.md",
@@ -6142,6 +6162,16 @@
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: Report options research — 2026-12-25"
+    },
+    {
+      "path": "docs/REPORTS_AUDIT_2026-12-25.md",
+      "bytes": 11976,
+      "lines": 129,
+      "sha256": "58c9beb393981f393408945656d63ecc51e3a4df4fac81aa6912d7f7e76d5f12",
+      "git_blob": "020027015f667ede1dcee9ed1f7a577c2b69bfff",
+      "role": "Engineering or product documentation",
+      "area": "Architecture, engineering, product and user documentation",
+      "description": "Documentation: Reports audit — 2026-12-25"
     },
     {
       "path": "docs/REPORTS_CATALOG_2026-12-11.md",
@@ -8554,6 +8584,16 @@
       "description": "Account-balance guards (Man 2026-12-25): blank account shows every chart-of-accounts balance, a named account its balance, a parent its rolled-up balance plus every subordinate account. First-window fields are account name/code and from/to "
     },
     {
+      "path": "tests/Kern.Tests/AcctAnT.cs",
+      "bytes": 4387,
+      "lines": 104,
+      "sha256": "5a28abdf0ef751e6ef901001dc4d0deed4c24023d30a49f66c18a72e4bce3f80",
+      "git_blob": "e854a6bcb657d03708af4f390678d54166561b56",
+      "role": "C# source; inspect declarations and callers for semantic impact",
+      "area": "Automated regression, contract and integration tests",
+      "description": "Accounts Analysis guards (Man 2026-12-25): every analysis window in the Accounts tab carries rich purpose filters in side-by-side sections, full columns, and Preview/Print/Close; no More, no New/Edit/Delete/Cancel on reports. Dormant follow"
+    },
+    {
       "path": "tests/Kern.Tests/AiSvcTests.cs",
       "bytes": 2352,
       "lines": 59,
@@ -8705,10 +8745,10 @@
     },
     {
       "path": "tests/Kern.Tests/CoaUnT.cs",
-      "bytes": 22293,
-      "lines": 476,
-      "sha256": "a3fa488a23cbd58476ec0a33cce4906d391fb9e9ee7a2335e41110d98267b3f7",
-      "git_blob": "1cea28f3bc1f034765bb05d06c053afc892256c8",
+      "bytes": 24304,
+      "lines": 517,
+      "sha256": "cbb01cc41fe085605e7415b76378ebc211e6ad28ffb05427444cf5695b93516e",
+      "git_blob": "e189c27c26439602cf816f962adeb4eb95287df0",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Fix Phase Step 2 — chart-of-accounts unification regression coverage (sweep journal-coa.md J-1/C-1, C-2, C-3, R-1, R-2, R-3). Pins: * the chart the UI maintains (AccRepo over chart_of_accounts) is the chart the journal resolves against — a "
@@ -8865,10 +8905,10 @@
     },
     {
       "path": "tests/Kern.Tests/FinMenuT.cs",
-      "bytes": 21727,
-      "lines": 414,
-      "sha256": "20d71b811e9de16d2333027819f64c01e05bdcb69b3e78d3de83dc90f36d1750",
-      "git_blob": "529a35189385e17edd35051fbc5f761020b5e00e",
+      "bytes": 25233,
+      "lines": 474,
+      "sha256": "7ceddf48d7071ef1879f6da7a028e02c8beb21615432b2cd6a7abd20c4f842c8",
+      "git_blob": "25aac5983bf5f3cfe0980d9f01dbbf34f5be73fa",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Finance/Accounting + Banks/Cheques menu guards (owner audit 2026-12-16): every ribbon entry in the Accounts, Bonds and Banks tabs has a unique key and a real route, the finance windows carry a bottom Close action, report windows search on E"
@@ -9542,6 +9582,16 @@
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Service row-number column + audit line marks (Man 2026-12-24, docs/ROW_NUMBERS_2026-12-24.md). Source guards in the FamT style: WPF rows cannot instantiate headless here, so the central contracts are pinned in source and proven live on Man'"
+    },
+    {
+      "path": "tests/Kern.Tests/RptAuditT.cs",
+      "bytes": 4954,
+      "lines": 116,
+      "sha256": "3bebf879ebb554e1e68488859cd7e356ef11b335061e4b6cb7674bbb1cd61922",
+      "git_blob": "3fa352b9981a1708f8a0879d960d76fea1ff9e51",
+      "role": "C# source; inspect declarations and callers for semantic impact",
+      "area": "Automated regression, contract and integration tests",
+      "description": "All-reports audit guards (Man 2026-12-25): every report shows only Preview/Print/Close, rich common filters really filter, header filtering is family-wide, and totals never sum percents/averages/prices. Source-level guards: WPF cannot run o"
     },
     {
       "path": "tests/Kern.Tests/RptCatT.cs",
@@ -11103,6 +11153,9 @@
       "docs/BANK_IMPORT_STUDY.md",
       "docs/OPTWIN_SECTIONS.md"
     ],
+    "docs/ACCT_ANALYSIS_2026-12-25.md": [
+      "tests/Kern.Tests/AcctAnT.cs"
+    ],
     "docs/ALAMEEN10_BENCHMARK_2026-12-08.md": [
       "docs/FIELD_AUDIT_2026-12-08.md",
       "tools/fldcheck.py"
@@ -12060,6 +12113,7 @@
       "docs/TaxStatus.md",
       "docs/TELEMETRY_BACKUP_STUDY.md",
       "docs/TOOLS_WINDOW_STUDY.md",
+      "docs/TRIAL_BALANCE_RESEARCH_2026-12-25.md",
       "docs/UI_2030_AI_REPORT_ASSISTANT.md",
       "docs/UI_STAGE11_2026-12-08.md",
       "docs/UI_UPGRADE_STUDY.md",
@@ -12379,6 +12433,7 @@
       "tests/Kern.Tests/StlColT.cs",
       "tests/Kern.Tests/StlT.cs",
       "tests/Kern.Tests/TaxEgT.cs",
+      "tests/Kern.Tests/TbWinT.cs",
       "tests/Kern.Tests/TreeHierarchyTests.cs",
       "tests/Kern.Tests/TstAsm.cs",
       "tests/Kern.Tests/TstMig.cs",
@@ -14410,6 +14465,19 @@
       "tools/devfence.py",
       "tools/engcheck.py"
     ],
+    "docs/REPORTS_AUDIT_2026-12-25.md": [
+      "app/Views/CloAcW.cs",
+      "app/Views/CrmFunnelWin.cs",
+      "app/Views/GrniWin.cs",
+      "app/Views/HrReports.cs",
+      "app/Views/MatMoveWin.cs",
+      "app/Views/MfgOpsWin.cs",
+      "app/Views/PriceListWin.cs",
+      "app/Views/PurRpt.cs",
+      "app/Views/SalExceptWin.cs",
+      "app/Views/SalRpt.cs",
+      "app/Views/SupAgingWin.cs"
+    ],
     "docs/REPORTS_CATALOG_2026-12-11.md": [
       "tests/Kern.Tests/RptCatT.cs",
       "tools/errcheck.py"
@@ -16086,7 +16154,8 @@
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json",
-      "docs/new_look_coverage.tsv"
+      "docs/new_look_coverage.tsv",
+      "docs/REPORTS_AUDIT_2026-12-25.md"
     ],
     "app/Views/ClsWin.xaml": [
       "docs/FILE_DEPENDENCIES.json",
@@ -16174,7 +16243,8 @@
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json",
-      "docs/new_look_coverage.tsv"
+      "docs/new_look_coverage.tsv",
+      "docs/REPORTS_AUDIT_2026-12-25.md"
     ],
     "app/Views/CrmLeadWin.cs": [
       "docs/FILE_DEPENDENCIES.json",
@@ -16301,7 +16371,8 @@
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json",
-      "docs/new_look_coverage.tsv"
+      "docs/new_look_coverage.tsv",
+      "docs/REPORTS_AUDIT_2026-12-25.md"
     ],
     "app/Views/GroupOfferWin.cs": [
       "docs/FILE_DEPENDENCIES.json",
@@ -16372,7 +16443,8 @@
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json",
-      "docs/new_look_coverage.tsv"
+      "docs/new_look_coverage.tsv",
+      "docs/REPORTS_AUDIT_2026-12-25.md"
     ],
     "app/Views/HrStW.cs": [
       "docs/FILE_ABBR.md",
@@ -16513,7 +16585,8 @@
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json",
-      "docs/new_look_coverage.tsv"
+      "docs/new_look_coverage.tsv",
+      "docs/REPORTS_AUDIT_2026-12-25.md"
     ],
     "app/Views/MfgListWin.cs": [
       "docs/FILE_DEPENDENCIES.json",
@@ -16525,7 +16598,8 @@
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json",
-      "docs/new_look_coverage.tsv"
+      "docs/new_look_coverage.tsv",
+      "docs/REPORTS_AUDIT_2026-12-25.md"
     ],
     "app/Views/MfgPlanWin.cs": [
       "docs/FILE_DEPENDENCIES.json",
@@ -16684,7 +16758,8 @@
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json",
-      "docs/new_look_coverage.tsv"
+      "docs/new_look_coverage.tsv",
+      "docs/REPORTS_AUDIT_2026-12-25.md"
     ],
     "app/Views/PrmWin.xaml": [
       "docs/FILE_DEPENDENCIES.json",
@@ -16755,7 +16830,8 @@
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json",
-      "docs/new_look_coverage.tsv"
+      "docs/new_look_coverage.tsv",
+      "docs/REPORTS_AUDIT_2026-12-25.md"
     ],
     "app/Views/PurRqW.cs": [
       "docs/FILE_ABBR.md",
@@ -16886,13 +16962,15 @@
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json",
-      "docs/new_look_coverage.tsv"
+      "docs/new_look_coverage.tsv",
+      "docs/REPORTS_AUDIT_2026-12-25.md"
     ],
     "app/Views/SalRpt.cs": [
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json",
-      "docs/new_look_coverage.tsv"
+      "docs/new_look_coverage.tsv",
+      "docs/REPORTS_AUDIT_2026-12-25.md"
     ],
     "app/Views/SalRtW.cs": [
       "docs/FILE_ABBR.md",
@@ -16950,7 +17028,8 @@
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json",
-      "docs/new_look_coverage.tsv"
+      "docs/new_look_coverage.tsv",
+      "docs/REPORTS_AUDIT_2026-12-25.md"
     ],
     "app/Views/SupCmW.cs": [
       "docs/FILE_ABBR.md",
@@ -18469,6 +18548,7 @@
     ],
     "docs/TRIAL_BALANCE_RESEARCH_2026-12-25.md": [
       "app/Views/CloAcW.cs",
+      "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md"
     ],
     "docs/TaxRoadmap.md": [
@@ -19622,6 +19702,9 @@
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md"
     ],
+    "tests/Kern.Tests/AcctAnT.cs": [
+      "docs/ACCT_ANALYSIS_2026-12-25.md"
+    ],
     "tests/Kern.Tests/AiSvcTests.cs": [
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md",
@@ -20270,6 +20353,7 @@
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "tests/Kern.Tests/TbWinT.cs": [
+      "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md"
     ],
     "tests/Kern.Tests/TreeHierarchyTests.cs": [

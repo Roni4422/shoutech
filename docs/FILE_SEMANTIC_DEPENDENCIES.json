@@ -1,12 +1,12 @@
 {
   "schema_version": 3,
-  "generated_from_commit": "6797465d04ada925fd7b9a4dbc41d1f47af6987c",
+  "generated_from_commit": "7461eaa600d0c837bbd201fa76688e7a54913dff",
   "analyzer": "Roslyn C# semantic symbol binding, WPF XAML class/resource/source references, and local C/C\u002B\u002B include resolution",
   "scope": {
-    "csharp_files": 601,
+    "csharp_files": 603,
     "xaml_files": 30,
     "native_files": 25,
-    "resolved_symbol_nodes": 776144,
+    "resolved_symbol_nodes": 779663,
     "csharp_files_included": "All tracked C# source files across the repository, including app/, src/, tests/, tools/, svc/, dev/ and root entry points. Historical archive snapshots and generated build output are excluded.",
     "limitation": "Best-effort cross-project Roslyn binding plus local C/C\u002B\u002B include resolution. Unresolved external/package/WPF symbols, project-specific build constants, conditional includes and compiler include paths may prevent some bindings. Reflection, runtime DI registration, generated code, dynamic resource keys and runtime-composed paths may be absent."
   },
@@ -1424,9 +1424,11 @@
       "app/Views/F2WinUi.cs"
     ],
     "app/Views/AiWin.cs": [
+      "app/Rptng/ReportModels.cs",
       "app/SvcApp/AiSvc.cs",
       "app/SvcApp/AppHost.cs",
       "app/SvcApp/ErrorCatalog.cs",
+      "app/SvcApp/XptServ.cs",
       "app/Views/BaseWin.cs",
       "app/Views/F2WinUi.cs",
       "src/Dom/ErrorCodes.cs"
@@ -2173,9 +2175,11 @@
       "src/Dom/NumFmt.cs"
     ],
     "app/Views/FinAnW.cs": [
+      "app/Rptng/ReportModels.cs",
       "app/SvcApp/AppHost.cs",
       "app/SvcApp/Permissions.cs",
       "app/SvcApp/Rpt.cs",
+      "app/SvcApp/XptServ.cs",
       "app/Views/BaseWin.cs",
       "app/Views/F2WinUi.cs"
     ],
@@ -2860,18 +2864,21 @@
       "src/Dom/Entty/Definitions.cs"
     ],
     "app/Views/PayRecWin.cs": [
+      "app/Rptng/ReportModels.cs",
       "app/SvcApp/AppHost.cs",
       "app/SvcApp/ErrorCatalog.cs",
       "app/SvcApp/GridEngine.cs",
       "app/SvcApp/Permissions.cs",
       "app/SvcApp/VisuId.cs",
       "app/SvcApp/WarnGate.cs",
+      "app/SvcApp/XptServ.cs",
       "app/Views/BaseWin.cs",
       "app/Views/F2WinUi.cs",
       "src/App/SvcApp/RecSv.cs",
       "src/Dom/AppError.cs",
       "src/Dom/Entty/Recon.cs",
-      "src/Dom/ErrorCodes.cs"
+      "src/Dom/ErrorCodes.cs",
+      "src/Dom/NumFmt.cs"
     ],
     "app/Views/PerClW.cs": [
       "app/SvcApp/AppHost.cs",
@@ -6801,14 +6808,17 @@
       "app/SvcApp/DtExS.cs",
       "app/SvcApp/RptRun.cs",
       "app/SvcApp/XptServ.cs",
+      "app/Views/AiWin.cs",
       "app/Views/CloAcW.cs",
       "app/Views/CrmFunnelWin.cs",
       "app/Views/CusRpW.cs",
       "app/Views/DatWin.xaml.cs",
+      "app/Views/FinAnW.cs",
       "app/Views/GrniWin.cs",
       "app/Views/HrReports.cs",
       "app/Views/MatMoveWin.cs",
       "app/Views/MfgOpsWin.cs",
+      "app/Views/PayRecWin.cs",
       "app/Views/PriceListWin.cs",
       "app/Views/PurRpt.cs",
       "app/Views/RptAnV.cs",
@@ -8745,8 +8755,11 @@
       "app/SvcApp/DtExS.cs",
       "app/SvcApp/RptRun.cs",
       "app/SvcApp/RptSch.cs",
+      "app/Views/AiWin.cs",
       "app/Views/CusRpW.cs",
       "app/Views/DatWin.xaml.cs",
+      "app/Views/FinAnW.cs",
+      "app/Views/PayRecWin.cs",
       "app/Views/RptAnV.cs",
       "app/Views/RptBase.cs",
       "app/Views/SetlWin.cs",
@@ -11581,6 +11594,7 @@
       "app/Views/BarWin.cs",
       "app/Views/F2WinUi.cs",
       "app/Views/OptWin.cs",
+      "app/Views/PayRecWin.cs",
       "app/Views/RptWinUtil.cs",
       "src/Infra/DocSrch.cs",
       "src/Infra/MstCdR.cs",
