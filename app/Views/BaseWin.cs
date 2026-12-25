@@ -1719,12 +1719,14 @@ public abstract class BaseWin : Window
     private static string? MainVerbForSegment(string? segment) => segment switch
     {
         "New" or "Add" or "Create" => "New",
-        "Edit" or "Open" or "Modify" => "Edit",
-        "Delete" or "Remove" or "Purge" => "Delete",
+        "Edit" or "Modify" => "Edit",
+        "AddNew" => "New",
+        "Delete" or "DeleteToBin" or "Remove" or "Purge" => "Delete",
         "Preview" or "PrintPreview" => "Preview",
-        "Save" or "Post" or "Apply" => "Save",
+        "Save" or "Post" => "Save",
         _ when segment is not null && segment.StartsWith("Edit", StringComparison.Ordinal) => "Edit",
-        _ when segment is not null && segment.StartsWith("Add", StringComparison.Ordinal) => "New",
+        _ when segment is not null && segment.StartsWith("Save", StringComparison.Ordinal) => "Save",
+        _ when segment is not null && segment.EndsWith("Post", StringComparison.Ordinal) => "Save",
         _ => null
     };
 
