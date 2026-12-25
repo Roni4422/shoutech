@@ -123,6 +123,7 @@ public static class RptNav
             case "Sales.Quotation":
                 OpenQuotation(owner); return true;
             case "Bonds.DailyVoucher":
+                OpenDailyJournalVoucher(owner); return true;
             case "Bonds.JournalVoucher":
             case "Accounts.JournalVoucher":
             case "Vouchers.JournalTitle":
@@ -304,7 +305,9 @@ public static class RptNav
     public static void OpenQuotation(Window? owner = null) => Show(new InvoiceWin(InvDocKind.Quotation), owner);
 
     public static void OpenJournalVoucher(Window? owner = null) =>
-        Show(AppHost.ResolveCompanyService<JrnWin>(), owner);
+        Show(AppHost.ResolveCompanyService<JrnWin>(JrnKind.General), owner);
+    public static void OpenDailyJournalVoucher(Window? owner = null) =>
+        Show(AppHost.ResolveCompanyService<JrnWin>(JrnKind.Daily), owner);
     public static void OpenReceiptVoucher(Window? owner = null) =>
         Show(AppHost.ResolveCompanyService<CshWin>(CshKind.Receipt), owner);
     public static void OpenPaymentVoucher(Window? owner = null) =>

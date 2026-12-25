@@ -350,7 +350,7 @@ public sealed partial class JournalRepository : IJournalRepository
         return ordered[targetIndex];
     }
 
-    public async Task SaveDraftAsync(Guid companyId, JournalEntry entry, string userId, CancellationToken cancellationToken = default, VoucherPartyLinkRequest? partyLink = null)
+    public async Task SaveDraftAsync(Guid companyId, JournalEntry entry, string userId, CancellationToken cancellationToken = default, VoucherPartyLinkRequest? partyLink = null, string? sourceSeries = null)
     {
         ArgumentNullException.ThrowIfNull(entry);
         if (partyLink is not null)
@@ -417,7 +417,9 @@ public sealed partial class JournalRepository : IJournalRepository
             // Allocate the source voucher number only when the draft is
             // actually saved. Opening/resetting a window uses a read-only
             // preview and never reserves a sequence value.
-            var sourceSeries = partyLink?.DocKind ?? "JV";
+            var series = partyLink?.DocKind ?? sourceSeries?.Trim().ToUpperInvariant() ?? "JV";
+            if (series is not ("JV" or "DJV" or "RCV" or "PAY"))
+                throw new ArgumentOutOfRangeException(nameof(sourceSeries), "Source series must be JV, DJV, RCV or PAY.");
             var sourceDocumentNumber = entry.DocumentNumber;
             if (string.IsNullOrWhiteSpace(sourceDocumentNumber))
             {
@@ -430,7 +432,7 @@ public sealed partial class JournalRepository : IJournalRepository
                 if (string.IsNullOrWhiteSpace(companyCode))
                     throw new InvalidOperationException("The company code is required to allocate the source voucher number.");
                 sourceDocumentNumber = SequenceAllocator.AllocateSeriesNumber(
-                    connection, transaction, _provider == "PostgreSQL", companyCode, sourceSeries);
+                    connection, transaction, _provider == "PostgreSQL", companyCode, series);
             }
 
             // Step 7 (J-5): resolve the effective rate ONCE (the entry's
@@ -877,8 +879,8 @@ public sealed partial class JournalRepository : IJournalRepository
             }
             var dash = sourceDocumentNumber.IndexOf('-');
             sourceSeries = dash > 0 ? sourceDocumentNumber[..dash] : null;
-            if (sourceSeries is not ("JV" or "RCV" or "PAY"))
-                throw new InvalidOperationException("A manual journal or cash voucher must have a valid JV, RCV, or PAY source number before posting.");
+            if (sourceSeries is not ("JV" or "DJV" or "RCV" or "PAY"))
+                throw new InvalidOperationException("A manual journal or cash voucher must have a valid JV, DJV, RCV, or PAY source number before posting.");
             // Unified approval gate (migration 176): JRN for manual
             // journals, PAY for payment vouchers, RCV for receipt
             // vouchers. No enabled policy tier = posting unchanged.
@@ -1352,8 +1354,8 @@ public sealed partial class JournalRepository : IJournalRepository
         if (string.IsNullOrWhiteSpace(companyCode))
             throw new ArgumentException("Company code is required.", nameof(companyCode));
         var key = seriesKey.Trim().ToUpperInvariant();
-        if (key is not ("JV" or "RCV" or "PAY"))
-            throw new ArgumentOutOfRangeException(nameof(seriesKey), "Only JV, RCV and PAY previews are supported.");
+        if (key is not ("JV" or "DJV" or "RCV" or "PAY"))
+            throw new ArgumentOutOfRangeException(nameof(seriesKey), "Only JV, DJV, RCV and PAY previews are supported.");
         using var connection = CreateConnection();
         connection.Open();
         using var transaction = connection.BeginTransaction();

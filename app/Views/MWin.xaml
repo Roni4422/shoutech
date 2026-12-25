@@ -253,9 +253,9 @@
                 <ribbon:RibbonTab x:Name="TabBonds" Header="Bonds">
                     <ribbon:RibbonGroup loc:LocProps.Key="RibbonGroups.BondsVouchers" Header="Vouchers">
                         <ribbon:RibbonButton loc:LocProps.Key="Bonds.JournalVoucher" Label="General journal voucher" Click="OnRibbonButtonClick"/>
+                        <ribbon:RibbonButton loc:LocProps.Key="Bonds.DailyVoucher" Label="Daily journal voucher" Click="OnRibbonButtonClick"/>
                         <ribbon:RibbonButton loc:LocProps.Key="Bonds.ReceiptVoucher" Label="Receipt voucher" Click="OnRibbonButtonClick"/>
                         <ribbon:RibbonButton loc:LocProps.Key="Bonds.PaymentVoucher" Label="Payment voucher" Click="OnRibbonButtonClick"/>
-                        <ribbon:RibbonButton loc:LocProps.Key="Bonds.DailyVoucher" Label="Daily voucher" Click="OnRibbonButtonClick"/>
                         <ribbon:RibbonButton loc:LocProps.Key="Bonds.CashJournal" Label="Cash journal" Click="OnRibbonButtonClick"/>
                         <ribbon:RibbonButton loc:LocProps.Key="Bonds.DefineVoucherTypes" Label="Define voucher patterns" Click="OnRibbonButtonClick"/>
                     </ribbon:RibbonGroup>

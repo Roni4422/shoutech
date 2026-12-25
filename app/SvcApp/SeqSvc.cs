@@ -52,6 +52,7 @@ public static class SeqSvc
         // receipt vouchers (both print RCV- numbers; sharing the
         // counter keeps the printed numbers unique across families).
         new SeriesDef("JV", "Numbering.Series.JV", "JV", false),
+        new SeriesDef("DJV", "Numbering.Series.DJV", "DJV", false),
         new SeriesDef("RCV", "Numbering.Series.RCV", "RCV", false),
         new SeriesDef("PAY", "Numbering.Series.PAY", "PAY", false),
         new SeriesDef("SES", "Numbering.Series.SES", "SES", false),

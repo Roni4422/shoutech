@@ -23,9 +23,31 @@ namespace ShouTech.App.Views;
 /// <summary>
 /// Centralized styling, live balancing badge, and two-tone alternating row DataGrid (#FFFFFF / #E4F4F8).
 /// </summary>
-public sealed class JrnWin : BaseWin
+public enum JrnKind
 {
-    protected override string? ScheduleTintName => "Blue";
+    General,
+    Daily
+}
+
+/// <summary>
+/// General journal voucher: the main entry every
+/// financial/accounting operation posts to and every report reads.
+/// Daily journal voucher: the same balanced entry
+/// for one day's movements, its own DJV series and table tint,
+/// sitting right after the general voucher in the ribbon (Man
+/// 2026-12-25).
+/// </summary>
+public sealed class JrnWin : BaseWin, IWindowMode
+{
+    private readonly JrnKind _kind;
+    public JrnKind Kind => _kind;
+    public string ModeKey => _kind.ToString();
+    private string SeriesKey => _kind == JrnKind.Daily ? "DJV" : "JV";
+    private string TitleKey => _kind == JrnKind.Daily
+        ? "Vouchers.DailyJournalTitle" : "Vouchers.JournalTitle";
+
+    protected override string? ScheduleTintName =>
+        _kind == JrnKind.Daily ? "Green" : "Blue";
 
     // Voucher family: purpose verbs stay visible, the rest overflow.
     protected override string[]? EssentialActionKeys => new[]
@@ -101,7 +123,11 @@ public sealed class JrnWin : BaseWin
     private bool _loadedDraft;
 
     public JrnWin(JournalService journal, JournalRepository store)
+        : this(JrnKind.General, journal, store) { }
+
+    public JrnWin(JrnKind kind, JournalService journal, JournalRepository store)
     {
+        _kind = kind;
         _journal = journal ?? throw new ArgumentNullException(nameof(journal));
         _store = store ?? throw new ArgumentNullException(nameof(store));
         Width = 920;
@@ -292,7 +318,7 @@ public sealed class JrnWin : BaseWin
         // maintained in code and persisted exactly as before).
         // Account first (item 5), then amounts, then the optional
         // columns managed by the chooser (item 4).
-        GridEngine.ApplyDocumentTint(_grid, "Journal");
+        GridEngine.ApplyDocumentTint(_grid, _kind == JrnKind.Daily ? "DailyJournal" : "Journal");
         // Audit mark on a SAVED line writes straight to the stored
         // line (posted included); an unsaved line's mark rides the
         // model and persists on Save. Central row actions change
@@ -380,14 +406,14 @@ public sealed class JrnWin : BaseWin
                this, T("RecordNavigation.DiscardChanges"),
                T("RecordNavigation.Title"), "Common.Discard", "Discard");
 
-    private static IEnumerable<string> TypedNumberCandidates(string typed)
+    private IEnumerable<string> TypedNumberCandidates(string typed)
     {
         yield return typed;
         if (long.TryParse(typed, NumberStyles.Integer,
                 CultureInfo.InvariantCulture, out var number))
         {
-            yield return $"JV-{number.ToString(CultureInfo.InvariantCulture)}";
-            yield return $"JV-{number.ToString("D4", CultureInfo.InvariantCulture)}";
+            yield return $"{SeriesKey}-{number.ToString(CultureInfo.InvariantCulture)}";
+            yield return $"{SeriesKey}-{number.ToString("D4", CultureInfo.InvariantCulture)}";
         }
     }
 
@@ -418,7 +444,7 @@ public sealed class JrnWin : BaseWin
             if (_store is not { } store)
                 throw new InvalidOperationException("The journal store is not initialized.");
             var companyCode = AppState.CurrentCompanyCode ?? string.Empty;
-            return store.PreviewDocumentNumber(companyCode, "JV", DateOnly.FromDateTime(DateTime.Today));
+            return store.PreviewDocumentNumber(companyCode, SeriesKey, DateOnly.FromDateTime(DateTime.Today));
         }
         catch (Exception ex)
         {
@@ -472,7 +498,7 @@ public sealed class JrnWin : BaseWin
         else
         {
             _badgeDiff.Background = ShouTech.App.Services.VisuId.ResolveBrushResource("ErrorBrush", "#C0392B");
-            _lblDiff.Text = $"{T("Vouchers.Difference")}: {Math.Abs(diff):N2} {_txtCur.Text}";
+            _lblDiff.Text = $"{T("Vouchers.NotBalanced")}: {Math.Abs(diff):N2} {_txtCur.Text}";
         }
     }
 
@@ -517,7 +543,7 @@ public sealed class JrnWin : BaseWin
 
             var companyId = await store.ResolveCompanyIdAsync(companyCode);
             var target = await journal.FindAdjacentDocumentNumberAsync(
-                companyId, _storedDocNo, "JV", offset);
+                companyId, _storedDocNo, SeriesKey, offset);
             if (string.IsNullOrWhiteSpace(target)
                 || string.Equals(target, _storedDocNo, StringComparison.OrdinalIgnoreCase))
             {
@@ -806,7 +832,8 @@ public sealed class JrnWin : BaseWin
                 referenceNumber: _txtRefNo.Text,
                 currencyCode: currency,
                 exchangeRate: rate,
-                documentNumber: null);
+                documentNumber: null,
+                sourceSeries: SeriesKey);
             WarnDirty = false;
             _currentJournalId = id;
             // Show the number the allocator actually assigned.
@@ -999,7 +1026,7 @@ public sealed class JrnWin : BaseWin
 
     protected override void ApplyLocalizedText()
     {
-        Title = T("Vouchers.JournalTitle");
+        Title = T(TitleKey);
         // Headers bind by column identity — index-based assignment
         // would mislabel columns after a chooser reorder.
         _accountCodeColumn.Header = T("Vouchers.AccountCode");
@@ -1237,7 +1264,7 @@ public sealed class JrnWin : BaseWin
         PrintSetSvc.ApplyDialogSettings(dlg, UsrPref.Load().PrintVoucherCopies);
         PrintSetSvc.ApplyTargetPageSetup(dlg, PrnTgts.JournalVoucher.Key);
         if (dlg.ShowDialog() == true)
-            dlg.PrintDocument(paginator, string.IsNullOrWhiteSpace(_storedDocNo) ? T("Vouchers.JournalTitle") : _storedDocNo);
+            dlg.PrintDocument(paginator, string.IsNullOrWhiteSpace(_storedDocNo) ? T(TitleKey) : _storedDocNo);
     }
 
     private Border BuildPrintPage()
@@ -1261,7 +1288,7 @@ public sealed class JrnWin : BaseWin
         });
         stack.Children.Add(new TextBlock
         {
-            Text = T("Vouchers.JournalTitle"),
+            Text = T(TitleKey),
             FontSize = 15,
             FontWeight = FontWeights.SemiBold,
             Margin = new Thickness(0, 4, 0, 10)

@@ -230,8 +230,8 @@ public static class SequenceAllocator
         if (string.IsNullOrWhiteSpace(companyCode))
             throw new ArgumentException("Company code is required.", nameof(companyCode));
         var key = seriesKey.Trim().ToUpperInvariant();
-        if (key is not ("JV" or "RCV" or "PAY"))
-            throw new ArgumentOutOfRangeException(nameof(seriesKey), "Only source voucher series JV, RCV and PAY are allocated here.");
+        if (key is not ("JV" or "DJV" or "RCV" or "PAY"))
+            throw new ArgumentOutOfRangeException(nameof(seriesKey), "Only source voucher series JV, DJV, RCV and PAY are allocated here.");
 
         using var company = connection.CreateCommand();
         company.Transaction = transaction;

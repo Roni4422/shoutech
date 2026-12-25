@@ -38,7 +38,10 @@ public enum CshKind
 /// </summary>
 public sealed class CshWin : BaseWin, IWindowMode
 {
-    protected override string? ScheduleTintName => "Teal";
+    // Each voucher window its own table color (Man 2026-12-25):
+    // receipt green family, payment rose family.
+    protected override string? ScheduleTintName =>
+        _kind == CshKind.Receipt ? "Mint" : "Peach";
 
     // Voucher family: purpose verbs stay visible, the rest overflow.
     protected override string[]? EssentialActionKeys => new[]
@@ -246,7 +249,8 @@ public sealed class CshWin : BaseWin, IWindowMode
             {
                 _accountLookupCache ??= AccRepo.LoadAll()
                     .Where(account => string.Equals(account.PostingMode, "Postable", StringComparison.OrdinalIgnoreCase)
-                        && string.Equals(account.Status, "Active", StringComparison.OrdinalIgnoreCase))
+                        && string.Equals(account.Status, "Active", StringComparison.OrdinalIgnoreCase)
+                        && AccRepo.IsCashOrBank(account))
                     .ToList();
                 return LookupSearch.Rank(
                     _accountLookupCache,
@@ -264,15 +268,15 @@ public sealed class CshWin : BaseWin, IWindowMode
         AddFormField(headerForm, 1, 1, "Vouchers.ExchangeRate", _txtRate);
         AddFormField(headerForm, 1, 2, "Vouchers.RefNo", _txtRefNo);
         AddFormField(headerForm, 1, 3, "Vouchers.CostCenter", _txtCc);
-        AddFormField(headerForm, 2, 1, "Vouchers.Memo", _txtMemo, spanPairs: 3);
+        AddFormField(headerForm, 2, 2, "Vouchers.Memo", _txtMemo, spanPairs: 2);
         // Step 4: the party is a real lookup against the canonical party
         // master (code + kind), not free text — a resolved party makes the
         // voucher settle party_ledger at posting (see PartyLedgerSvc).
         _cbPartyKind.Items.Add(new ComboBoxItem { Tag = "C" });
         _cbPartyKind.Items.Add(new ComboBoxItem { Tag = "S" });
         _cbPartyKind.SelectedIndex = _kind == CshKind.Receipt ? 0 : 1;
-        AddFormField(headerForm, 3, 0, "Vouchers.PartyCode", _txtPartyCode);
-        AddFormField(headerForm, 3, 1, "Vouchers.PartyKind", _cbPartyKind);
+        AddFormField(headerForm, 2, 0, "Vouchers.PartyCode", _txtPartyCode);
+        AddFormField(headerForm, 2, 1, "Vouchers.PartyKind", _cbPartyKind);
 
         async Task<IReadOnlyList<Party>> SearchVoucherPartiesAsync(string query)
         {
@@ -319,14 +323,14 @@ public sealed class CshWin : BaseWin, IWindowMode
         WireVoucherPartySuggestions();
         if (_kind == CshKind.Payment)
         {
-            AddFormField(headerForm, 4, 0, "Vouchers.AdvanceForPo", _chkAdvance);
-            AddFormField(headerForm, 4, 1, "Vouchers.PurchaseOrderNo", _txtPoNo);
+            AddFormField(headerForm, 3, 0, "Vouchers.AdvanceForPo", _chkAdvance);
+            AddFormField(headerForm, 3, 1, "Vouchers.PurchaseOrderNo", _txtPoNo);
         }
         else
         {
             // Same row/place as the payment advance flag (voucher
             // family uniformity); a customer advance names no order.
-            AddFormField(headerForm, 4, 0, "Vouchers.CustomerAdvance", _chkAdvance);
+            AddFormField(headerForm, 3, 0, "Vouchers.CustomerAdvance", _chkAdvance);
         }
         var recordBar = CreateRecordNumberBar(
             _txtDocNo,
@@ -360,7 +364,7 @@ public sealed class CshWin : BaseWin, IWindowMode
         // dropped from the grid (LineNo is still maintained in code
         // and persisted as before). Account first (item 5), then the
         // amount, then the optional chooser columns (item 4).
-        GridEngine.ApplyDocumentTint(_grid, "Voucher");
+        GridEngine.ApplyDocumentTint(_grid, _kind == CshKind.Receipt ? "ReceiptVoucher" : "PaymentVoucher");
         _accountCodeColumn = TextCol(nameof(CshLineVm.AccountCode), 120);
         _accountNameColumn = TextCol(nameof(CshLineVm.AccountName), 220);
         _amountColumn = TextCol(nameof(CshLineVm.AmountText), 110);
@@ -537,7 +541,7 @@ public sealed class CshWin : BaseWin, IWindowMode
         _lblTotCalc.Text = $"{T("Invoice.Total")}: {sum:N2} {_txtCur.Text}";
         _lblDiff.Text = Math.Abs(diff) <= 0.005m
             ? $"{T("Vouchers.Balanced")} (0.00)"
-            : $"{T("Vouchers.Difference")}: {diff:N2} {_txtCur.Text}";
+            : $"{T("Vouchers.NotBalanced")}: {diff:N2} {_txtCur.Text}";
         _lblDiff.FontWeight = Math.Abs(diff) <= 0.005m ? FontWeights.Normal : FontWeights.SemiBold;
         _lblStatus.Text = $"{T("Invoice.Status")}: {(_isPosted ? T("Invoice.StatusPosted") : T("Invoice.StatusDraft"))} · {T("CashVoucher.DeleteUnavailable")}";
     }
@@ -609,7 +613,10 @@ public sealed class CshWin : BaseWin, IWindowMode
                 return;
 
             var companyId = await store.ResolveCompanyIdAsync(CurrentCompanyCode);
-            var boxId = await store.ResolveAccountIdAsync(companyId, _txtBox.Text.Trim());
+            var boxAccount = AccRepo.MatchAccount(_txtBox.Text.Trim()).Account;
+            if (boxAccount is null || !AccRepo.IsCashOrBank(boxAccount))
+                throw new InvalidOperationException(T("CashVoucher.BoxCashBankOnly"));
+            var boxId = await store.ResolveAccountIdAsync(companyId, boxAccount.Code);
             var requests = new List<JournalLineRequest>();
             var total = 0m;
             foreach (var line in validLines)
@@ -700,7 +707,8 @@ public sealed class CshWin : BaseWin, IWindowMode
                 referenceNumber: string.IsNullOrWhiteSpace(_txtRefNo.Text) ? null : _txtRefNo.Text.Trim(),
                 currencyCode: currency, exchangeRate: rate,
                 documentNumber: null,
-                partyLink: partyLink?.ToRequest(CurrentCompanyCode));
+                partyLink: partyLink?.ToRequest(CurrentCompanyCode),
+                sourceSeries: _kind == CshKind.Receipt ? "RCV" : "PAY");
             WarnDirty = false;
             _currentJournalId = id;
             var saved = await journal.FindByIdAsync(companyId, id);

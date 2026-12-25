@@ -315,6 +315,12 @@ namespace ShouTech.App.Services
             services.AddTransient<BudgetWin>();
             services.AddTransient<MaintenanceWin>();
             services.AddTransient<JrnWin>();
+            services.AddKeyedTransient<JrnWin>(JrnKind.General, (sp, key) =>
+                new JrnWin((JrnKind)key!, sp.GetRequiredService<JournalService>(),
+                    sp.GetRequiredService<JournalRepository>()));
+            services.AddKeyedTransient<JrnWin>(JrnKind.Daily, (sp, key) =>
+                new JrnWin((JrnKind)key!, sp.GetRequiredService<JournalService>(),
+                    sp.GetRequiredService<JournalRepository>()));
             services.AddKeyedTransient<CshWin>(CshKind.Receipt, (sp, key) =>
                 new CshWin((CshKind)key!, sp.GetRequiredService<JournalService>(),
                     sp.GetRequiredService<JournalRepository>()));

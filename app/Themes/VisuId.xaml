@@ -598,6 +598,9 @@
     <SolidColorBrush x:Key="DocPurchaseReturnRowBrush" Color="#F7ECD2"/>
     <SolidColorBrush x:Key="DocVoucherRowBrush" Color="#E6DFF5"/>
     <SolidColorBrush x:Key="DocJournalRowBrush" Color="#E2E8F0"/>
+    <SolidColorBrush x:Key="DocDailyJournalRowBrush" Color="#D9EAD3"/>
+    <SolidColorBrush x:Key="DocReceiptRowBrush" Color="#D5E8D4"/>
+    <SolidColorBrush x:Key="DocPaymentRowBrush" Color="#F8CECC"/>
     <SolidColorBrush x:Key="DocChequeRowBrush" Color="#D5F0EE"/>
     <SolidColorBrush x:Key="DocStockRowBrush" Color="#F0E6D2"/>
     <SolidColorBrush x:Key="DocOrderRowBrush" Color="#F5E0EC"/>

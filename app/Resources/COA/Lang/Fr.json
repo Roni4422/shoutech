@@ -120,7 +120,7 @@
     "EntryVoucher": "Bordereau d'Écriture",
     "ReceiptVoucher": "Bordereau de Réception",
     "PaymentVoucher": "Bordereau de Paiement",
-    "JournalVoucher": "Pièce de journal général",
+    "JournalVoucher": "Bordereau de journal général",
     "CashJournal": "Journal de Caisse",
     "DefineVoucherTypes": "Définir Types de Bordereaux",
     "Installment": "Échelonnement",

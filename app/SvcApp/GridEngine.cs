@@ -20,7 +20,10 @@ public static class GridEngine
         "SalesReturn" => "DocSalesReturnRowBrush",
         "PurchaseReturn" => "DocPurchaseReturnRowBrush",
         "Voucher" or "CashVoucher" => "DocVoucherRowBrush",
+        "ReceiptVoucher" => "DocReceiptRowBrush",
+        "PaymentVoucher" => "DocPaymentRowBrush",
         "Journal" => "DocJournalRowBrush",
+        "DailyJournal" => "DocDailyJournalRowBrush",
         "Cheque" => "DocChequeRowBrush",
         "StockIn" or "StockOut" or "StockTransfer" or "OpeningStock"
             or "InventoryCount" => "DocStockRowBrush",

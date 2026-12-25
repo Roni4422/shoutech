@@ -518,6 +518,24 @@ internal static class AccRepo
             : $"{account.Code.Trim()} - {name}";
     }
 
+    /// <summary>Cash/bank settlement account (receipt/payment vouchers
+    /// are non-deferred: the header account is cash box or bank only).
+    /// Template 131 cash / 132 bank and their descendants, or a
+    /// postable account named cash/bank in either language.</summary>
+    public static bool IsCashOrBank(AccRec account)
+    {
+        var code = account.Code.Trim();
+        if (code.StartsWith("131", StringComparison.Ordinal) ||
+            code.StartsWith("132", StringComparison.Ordinal))
+            return true;
+        string[] terms = { "cash", "bank", "\u0635\u0646\u062F\u0648\u0642",
+            "\u0646\u0642\u062F\u064A\u0629", "\u0628\u0646\u0643",
+            "\u0645\u0635\u0631\u0641" };
+        return terms.Any(term =>
+            account.Name.Contains(term, StringComparison.OrdinalIgnoreCase) ||
+            account.NameEn.Contains(term, StringComparison.OrdinalIgnoreCase));
+    }
+
     /// <summary>Resolves the company cash account, preferring template code 131.</summary>
     public static string ResolveCashAccount()
         => ResolveSettlementAccount("131",
