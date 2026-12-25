@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "3d447e4ec7397c9854adc81b99aa7bde84761e4a",
+  "generated_from_commit": "bf0d8f0e10e1c7d98b1ce427fcb982f0a81f48c3",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -565,40 +565,40 @@
     },
     {
       "path": "app/Resources/Lang/Ar.json",
-      "bytes": 449075,
+      "bytes": 448984,
       "lines": 8152,
-      "sha256": "d31a1e5ad6cf535edfe2786bedb7b0435b3508fbd00ecda7dcb2117c389c0988",
-      "git_blob": "ffa4c811139c8d827339176e4d0f4120bfcf4280",
+      "sha256": "94e9ad30611d1e8bb6588cb58b4882b42aebf0a32535849a53f94094a48d638e",
+      "git_blob": "f9e5afb75e48a03f68e36afd1cde288c44c3f656",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
     },
     {
       "path": "app/Resources/Lang/En.json",
-      "bytes": 337841,
+      "bytes": 337760,
       "lines": 8011,
-      "sha256": "2a88b7bcefc2aeaea598a72f20ce0a16d9727a6e9cdc7385fa3fbd71a013de51",
-      "git_blob": "f1e749866c53a5ab991996ea9e86e331c07441ae",
+      "sha256": "b15f930100dc9c9c9ff11126db53539a694368e12f77b003b080de8439900551",
+      "git_blob": "4730d6318903acd9a1bdbb2fd506a00b7357a22e",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
     },
     {
       "path": "app/Resources/Lang/Fr.json",
-      "bytes": 375668,
+      "bytes": 375594,
       "lines": 8022,
-      "sha256": "bb594690b5a960b3c16692bbd5487188e885fb6f38867f298c577fa722446668",
-      "git_blob": "ab1205726bd8bf274ab250e233c2c120cf572879",
+      "sha256": "8654fa7e605507569bf399fb38a104b1c74b3eca150c2705fab02c52994db998",
+      "git_blob": "fae53eb6b549054cdee4b62b2a826de41c9cf0c2",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
     },
     {
       "path": "app/Resources/Lang/Tr.json",
-      "bytes": 355050,
+      "bytes": 354959,
       "lines": 8022,
-      "sha256": "d5f152347f7281c42834995e17259dfc02ca04a8fb92ed1a66cac9e89d315ac8",
-      "git_blob": "5ccc93340a476c6fd5d6b579ceee5c3f59198748",
+      "sha256": "c3d1dc403f47ce3155b284ef0bdd2d7199fa34e3fc5132503b34828db613c7d4",
+      "git_blob": "ce4d29682bee522fb6a3c26f4d0fe68be756f780",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
@@ -2205,10 +2205,10 @@
     },
     {
       "path": "app/Views/CstCard.cs",
-      "bytes": 47122,
+      "bytes": 47120,
       "lines": 977,
-      "sha256": "f0c7f711b2e1f802410e896ec642de7099c35c425e34d1c591f320d7e68e570f",
-      "git_blob": "9ee1fdfbe5b827a1571206f46af8f33ab7e3c070",
+      "sha256": "7b81aaad06ec6833534a1bd38e2e56b4427069be86219de3fc9bad24be6aa029",
+      "git_blob": "fdfcf20bdf5f851542ab4fda392a7ce66e4d0b5a",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Customer/supplier card (ribbon chunk B): fully persisted to the parties table through . The parameterless constructor defaults to Customer (the existing RptNav routing for both cards); or selects Supplier. Group lookup comes from party_grou"
@@ -2405,10 +2405,10 @@
     },
     {
       "path": "app/Views/HrEmW.cs",
-      "bytes": 29167,
+      "bytes": 29165,
       "lines": 541,
-      "sha256": "a44da59d11e56ff0b766935d963b86f25bc8eeddbd70c53ba86babbd93a5b0ce",
-      "git_blob": "7140c295a439e3b700770a3e7537c9ee0030cee0",
+      "sha256": "0a84d629f6ec7d1e4644a236d29551a61e09a5c587e50b9871490550cd14c731",
+      "git_blob": "ed1a55082d033f2227afd95ee5abbeaf8c07496a",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "The employee card (Build HR 065, design section 3.2 — the comparison's CORE field set, MatCard standard): record list + navigator, full persistence for every field, the status lifecycle (Active / Suspended / Terminated) and the salary-assig"
@@ -2445,10 +2445,10 @@
     },
     {
       "path": "app/Views/HrOrgWins.cs",
-      "bytes": 21809,
+      "bytes": 21805,
       "lines": 472,
-      "sha256": "b93071d70503386c9cf5f43f1ba513c4831c2704dbde2874f1c77e7fb77f3061",
-      "git_blob": "54b2498c4ce07d26e7ec6e22adaa330c0f16e319",
+      "sha256": "dda800e1746e9ecae58e36cadf3d529422fb27eaa5e1cc5054b9331939ebd378",
+      "git_blob": "02d691aa7178086b156c1f56bc037cbfed5f89b9",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Shared scaffolding for the two HR organisation masters (list + card on the CrmLeadWin pattern, bottom command bar)."
@@ -2855,10 +2855,10 @@
     },
     {
       "path": "app/Views/PermTplWin.cs",
-      "bytes": 32500,
+      "bytes": 32489,
       "lines": 731,
-      "sha256": "23a703fe5d69f0d379b446cf1bb8a8802b91fabbe5c238b39f91da760c228df0",
-      "git_blob": "f975af879df17edd159ab0111434534938f0e362",
+      "sha256": "eaac68c19483066eeca6e7fbb7e764a6d7a25719b4d6fcd08b0d7b3bde579475",
+      "git_blob": "1817aac36c905cc0cba0286470af17bec84ee123",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Permission Templates window (PERMISSIONS_STUDY sections 2.2/2.5): the Phenix template window's FUNCTIONAL scope — a template rail, the template's grant set edited per catalog family (the DOCUMENTS family as a document-kind × operation matri"
@@ -3115,10 +3115,10 @@
     },
     {
       "path": "app/Views/QcTmW.cs",
-      "bytes": 29232,
+      "bytes": 29228,
       "lines": 612,
-      "sha256": "91c14131d16a0a09b25caaa496573fd6fa9b12a2b706c157a7a9aeb459865d84",
-      "git_blob": "10a7e01dfd5565a9866d133c7f4c8db8e35927ab",
+      "sha256": "7598c6305ad94d619a613b227def18726e83cf2626827fc23f9abd948d91882f",
+      "git_blob": "508726abb9e9b5b7b7b75c7b8916362bcd30b541",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Quality definitions window (Phase B 056, design section 5's QcParamWin + QcTemplateWin combined): inspection parameters (measurable characteristics), templates (parameters + acceptance criteria per line), and the item assignment that wires "
@@ -5445,10 +5445,10 @@
     },
     {
       "path": "docs/FILE_DEPENDENCIES.json",
-      "bytes": 917877,
-      "lines": 21071,
-      "sha256": "e415ee1f3908023e06f9a98c482093048f1e5a8644713e487022419056bcc134",
-      "git_blob": "17b329f0801a3cc27b4abc4e545a27901ffe9c8b",
+      "bytes": 919957,
+      "lines": 21111,
+      "sha256": "d0de23718f3a31b10e8b09792636adab0daaf1be0d150e8f4ab52e9538443e1e",
+      "git_blob": "113826ac529d8abcbe970aa2cf54a0bba7d82586",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -5457,28 +5457,28 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2664,
       "lines": 59,
-      "sha256": "0daccfbee113128bb47108b5e23c8fcb2d0829d9049a1f84437c29eff34853f6",
-      "git_blob": "ab7bfa98de41e174f01565062c81ca0136ba2f7f",
+      "sha256": "04187d12b13d4ca22c8ff47ad20cee887a5d8e14a97c16e520765a184cab73eb",
+      "git_blob": "b2d80b5c9fb08eca5aa4bfbc8e94c7531493ac30",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
     },
     {
       "path": "docs/FILE_INDEX.md",
-      "bytes": 317871,
-      "lines": 1207,
-      "sha256": "13768f096db5d96499da6dcdd546fe7fe3ce6e5743c180b906c786d04aaaffa3",
-      "git_blob": "f2d258347f0d3a08b9f24287e4856fd508cb1645",
+      "bytes": 318927,
+      "lines": 1211,
+      "sha256": "5ee274da732b8bb5d6cc38e984016a2becb191df49bce7a4bf380276e5163b3f",
+      "git_blob": "10f24c052892f37f32535693b1bbe1052e55a876",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
     },
     {
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
-      "bytes": 475659,
-      "lines": 15367,
-      "sha256": "c135f422c5e7f6b683c4844c55b51ea42297694639683520e01eb9c4a4ff887b",
-      "git_blob": "7782c9c429fb21822a122f2939cfbbab40fc694a",
+      "bytes": 475728,
+      "lines": 15369,
+      "sha256": "4ddc9898860138aa0a66ae3fb4789869097564ce829d9af01bdbcf8f6ce2d2f4",
+      "git_blob": "1b3b025bcb66489a335d62e7661593ce24d41bca",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -9354,6 +9354,16 @@
       "description": "Regression for the 2026-12-10 Windows crash after a successful login: opening the main window threw \"Set property 'System.Windows.Setter.Value' threw an exception. Line number '54' and line position '37'\" because the ribbon tab-header templ"
     },
     {
+      "path": "tests/Kern.Tests/NameLblT.cs",
+      "bytes": 2090,
+      "lines": 52,
+      "sha256": "63ed9a5faddf8663e55201a1b2536eb05fb736404522adeaf0c2aaf8e397c9da",
+      "git_blob": "adfc061ece51f7562c8f6c77133f66b61d7ee70c",
+      "role": "C# source; inspect declarations and callers for semantic impact",
+      "area": "Automated regression, contract and integration tests",
+      "description": "Name-label guards (Man 2026-12-25): definition windows (voucher type, currency, cost center, master cards and the rest) label the primary name field simply \"Name\" — never \"Name (Arabic)\" — in all four languages. The internal name_ar storage"
+    },
+    {
       "path": "tests/Kern.Tests/OpsSvT.cs",
       "bytes": 30137,
       "lines": 558,
@@ -12029,6 +12039,8 @@
       "dba/mig/source/209_branch_cards_accounts.sqlite.sql",
       "dba/mig/source/210_voucher_types_seed.postgresql.sql",
       "dba/mig/source/210_voucher_types_seed.sqlite.sql",
+      "dba/mig/source/211_installments_party_alert.postgresql.sql",
+      "dba/mig/source/211_installments_party_alert.sqlite.sql",
       "dba/mig/sqlite/acc.sql",
       "dba/mig/sqlite/card.sql",
       "dba/mig/sqlite/hr.sql",
@@ -12125,6 +12137,7 @@
       "docs/HR_FORMULA_STUDY.md",
       "docs/HR_STAGE7_2026-12-08.md",
       "docs/INFO_WINDOW_STUDY.md",
+      "docs/INSTALLMENTS_RESEARCH_2026-12-25.md",
       "docs/IntlStd.md",
       "docs/INV_SCHEDULE_STUDY.md",
       "docs/INVENTORY_STAGE4_2026-12-08.md",
@@ -12435,6 +12448,7 @@
       "tests/Kern.Tests/CfgNotT.cs",
       "tests/Kern.Tests/ChBkT.cs",
       "tests/Kern.Tests/ChMfT.cs",
+      "tests/Kern.Tests/ChqWinT.cs",
       "tests/Kern.Tests/CmbDispT.cs",
       "tests/Kern.Tests/CmbSrchRtrT.cs",
       "tests/Kern.Tests/CoaFxT.cs",
@@ -13131,6 +13145,8 @@
       "dba/mig/source/209_branch_cards_accounts.sqlite.sql",
       "dba/mig/source/210_voucher_types_seed.postgresql.sql",
       "dba/mig/source/210_voucher_types_seed.sqlite.sql",
+      "dba/mig/source/211_installments_party_alert.postgresql.sql",
+      "dba/mig/source/211_installments_party_alert.sqlite.sql",
       "dba/mig/sqlite/acc.sql",
       "dba/mig/sqlite/card.sql",
       "dba/mig/sqlite/hr.sql",
@@ -13227,6 +13243,7 @@
       "docs/HR_FORMULA_STUDY.md",
       "docs/HR_STAGE7_2026-12-08.md",
       "docs/INFO_WINDOW_STUDY.md",
+      "docs/INSTALLMENTS_RESEARCH_2026-12-25.md",
       "docs/IntlStd.md",
       "docs/INV_SCHEDULE_STUDY.md",
       "docs/INVENTORY_STAGE4_2026-12-08.md",
@@ -13537,6 +13554,7 @@
       "tests/Kern.Tests/CfgNotT.cs",
       "tests/Kern.Tests/ChBkT.cs",
       "tests/Kern.Tests/ChMfT.cs",
+      "tests/Kern.Tests/ChqWinT.cs",
       "tests/Kern.Tests/CmbDispT.cs",
       "tests/Kern.Tests/CmbSrchRtrT.cs",
       "tests/Kern.Tests/CoaFxT.cs",
@@ -17725,6 +17743,14 @@
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md"
     ],
+    "dba/mig/source/211_installments_party_alert.postgresql.sql": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md"
+    ],
+    "dba/mig/source/211_installments_party_alert.sqlite.sql": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md"
+    ],
     "dba/mig/sqlite/acc.sql": [
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md"
@@ -18216,6 +18242,10 @@
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md",
       "docs/REDUCE_PLAN.md"
+    ],
+    "docs/INSTALLMENTS_RESEARCH_2026-12-25.md": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md"
     ],
     "docs/INVENTORY_STAGE4_2026-12-08.md": [
       "docs/FILE_DEPENDENCIES.json",
@@ -19926,6 +19956,10 @@
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
+    ],
+    "tests/Kern.Tests/ChqWinT.cs": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md"
     ],
     "tests/Kern.Tests/CmbDispT.cs": [
       "docs/FILE_DEPENDENCIES.json",
