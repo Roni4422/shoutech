@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "dd26a781d2dcf1cdf3033f55c0badf7dae262967",
+  "generated_from_commit": "61c42a9ddb681ee1b5a94a9b037546d2860af8a4",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -185,10 +185,10 @@
     },
     {
       "path": "app/InvDoc.cs",
-      "bytes": 29790,
-      "lines": 607,
-      "sha256": "02bf47d884002fec0e4c568edb76f4f4d6214056c00bee280645f38453cc1873",
-      "git_blob": "bacd52faf8a50d33858dd94f678b625849fe40b9",
+      "bytes": 30026,
+      "lines": 611,
+      "sha256": "6ca4904ca165c2a476c87b565ed91bbc233dc0c32d3d35046d7746a184b0a48b",
+      "git_blob": "7bd0239e9107a148af4c9d3f5c06b0e1bafb4358",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Commercial document kinds used across sales and purchases."
@@ -565,40 +565,40 @@
     },
     {
       "path": "app/Resources/Lang/Ar.json",
-      "bytes": 465269,
+      "bytes": 465267,
       "lines": 8468,
-      "sha256": "746d689455e936730bef7f551b9dc2dcd8d0826199ae94627d54f12040f3f6d0",
-      "git_blob": "80dd04218272585868c5ee5b158df305caacc163",
+      "sha256": "27478e08610dd6df9c103f37880219de046fa03c99254e6085674d294b1b5fb3",
+      "git_blob": "37495fa00ec6ab1723fa7032f6f36a18029f78be",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
     },
     {
       "path": "app/Resources/Lang/En.json",
-      "bytes": 350867,
+      "bytes": 350866,
       "lines": 8327,
-      "sha256": "e7bb207ab1efb39c21f26eb6c82f7ee0095686978fb7d9c168f50a057aff5c15",
-      "git_blob": "891fbc64bbf78cd62579cfbfab0ae9fdde7833cc",
+      "sha256": "aac812db7612ef8cc185133bc8e67f4d9f9b99be4f87b51b5b531282f84e6e52",
+      "git_blob": "abfcbc01519dcda719b2031430524afdb3750c89",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
     },
     {
       "path": "app/Resources/Lang/Fr.json",
-      "bytes": 389773,
+      "bytes": 389767,
       "lines": 8338,
-      "sha256": "b5556397a75e59c25cbfd1d04b55ddbd84d1118e9dceeeac08bdad52fcc4ef50",
-      "git_blob": "2a96685129d59560007e45335733a2c3e4818ed9",
+      "sha256": "801fb94c74f1e7b88d55c22f91a8828c38cab0cfb9ad90ca2b9ecb28aa736cee",
+      "git_blob": "483a8d0e17efd281fa87521dfac0c871d0bd6809",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
     },
     {
       "path": "app/Resources/Lang/Tr.json",
-      "bytes": 368508,
+      "bytes": 368496,
       "lines": 8338,
-      "sha256": "5577c40bec4b5eb5715fdf6fe37268150d78bdac7ac0424b88d05fb718e195e3",
-      "git_blob": "6cbbbecd72eae9ae69b79a8be1167ab2e7d55b3d",
+      "sha256": "359c5f70c9851ead933333eedaf690976afbc7ec9f60643cd3ce5e05d67b9970",
+      "git_blob": "b224b59e8accd6c5f587a9beed2a8a139da4d34e",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
@@ -2495,10 +2495,10 @@
     },
     {
       "path": "app/Views/InvoiceWin.cs",
-      "bytes": 257191,
-      "lines": 5369,
-      "sha256": "83a2b9722fc6129a7c30b5423c18ac7085d16de98cbbf99c6da11a9a2b960247",
-      "git_blob": "2f3faf1bed188fbe6956e87dacc4edda193a2c78",
+      "bytes": 256984,
+      "lines": 5364,
+      "sha256": "10158ae145567523284c55f49e2945e6fa0a55ead12f1991a8485bc6eed32bec",
+      "git_blob": "11d7a868d246d34e132344b70fa93e2072302bad",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Shared editor for sales, purchase, return, and related commercial documents. Header / footer layout follows Phoenix-style invoice windows: right payment & document fields, middle party/rep/warehouse, left cost centre & accounts, footer tota"
@@ -4567,8 +4567,8 @@
       "path": "docs/FILE_DEPENDENCIES.json",
       "bytes": 844638,
       "lines": 19435,
-      "sha256": "6546e5d0bb02415741253b81ff9d0693f237b936107de0a046202f633b97cf17",
-      "git_blob": "6adcec3e24d2a48a2365f4aeaca6f5786837fe9c",
+      "sha256": "8b1f0f6b30e407b5dab3d48b485514130bd5fe689de2f4e0bed160ad7000d21d",
+      "git_blob": "793b4530cd8f7f4816498203753dc0b16222233e",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4577,8 +4577,8 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2665,
       "lines": 59,
-      "sha256": "fe75d06a7cb03608615dedb2769eef133421b1b2df446c6287952f25ee8a5101",
-      "git_blob": "a618d3951682bb4dda9f254afefbf86296d181c2",
+      "sha256": "cd46926a1f4959d89b8d3861206fb0ec3cda87f9201cdd27ab18025b077d231d",
+      "git_blob": "c3630c9c49b2cfc96e3e7fa5c50e6d8748857db6",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
@@ -4587,8 +4587,8 @@
       "path": "docs/FILE_INDEX.md",
       "bytes": 296550,
       "lines": 1106,
-      "sha256": "3ba458f201eeb127a9ca62d311dd40655a157c1f7a51cd9582ac16e665a33ad0",
-      "git_blob": "72397bc6630052222d21409c4537a66306f5ff98",
+      "sha256": "869e2df38b3f985ef4a6b3a1d93b2d38a6726adb31618813f7aa01f49f636c78",
+      "git_blob": "e904a9b300897a461d56f25bbd779c6a83e59937",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
@@ -4597,8 +4597,8 @@
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "bytes": 468659,
       "lines": 15175,
-      "sha256": "cc9e30346fa316ea586c818bff76f5e304b4f8ac2bba3413c56310c61df46e42",
-      "git_blob": "e1b381d466ba46f8aaad15b8ce8371da2b3ab802",
+      "sha256": "9e0cefdc62e6e861ede176cfc59123c3650e815675a496e1be26be125f8dcef4",
+      "git_blob": "69f1278d5aaeaae190ddc25c01e939f7241f7006",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -7935,10 +7935,10 @@
     },
     {
       "path": "tests/Kern.Tests/InvHdrT.cs",
-      "bytes": 2415,
-      "lines": 58,
-      "sha256": "4317d72ce310181683bb9c428f6ed22da1bfd15c2e650b2393b4c07d24b77a71",
-      "git_blob": "00137646c296740942f19bc57b76993d06a32374",
+      "bytes": 5269,
+      "lines": 111,
+      "sha256": "1eb8df04c37073275da08ee4f6dc6fe475244d57cbe819339faa448a479048af",
+      "git_blob": "b985a2ff8275495acda693c723c0f273462c02d4",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Owner rule (2026-12-11): every invoice kind shares the sales invoice header as the visual reference — same field order, sizes, spacing and header height. Kind-conditional fields use the empty groups of the shared rows; no kind adds a solo r"
