@@ -400,13 +400,8 @@ public sealed class MatCardT
     public void NoUserVisibleCategoryForClassAndItemsGroupNamed()
     {
         var en = Read("app", "Resources", "Lang", "En.json");
-        // The single "Category" is AcctAn.Category, the financial
-        // ratio grouping (Liquidity/Solvency/...), not the item
-        // class (صنف) this guard protects. Pin it to exactly one
-        // occurrence, then forbid "Category" anywhere else.
-        Assert.Equal(1, en.Split("\"Category\": \"Category\"").Length - 1);
-        en = en.Replace("\"Category\": \"Category\",", "",
-            StringComparison.Ordinal);
+        // No user-visible "Category" anywhere: the financial-ratio
+        // grouping column is AcctAn.Group, the item صنف is Class.
         Assert.DoesNotContain("\"Category\"", en, StringComparison.Ordinal);
         Assert.DoesNotContain("Item Group", en, StringComparison.Ordinal);
         Assert.Contains("Items group", en, StringComparison.Ordinal);
@@ -501,21 +496,9 @@ public sealed class MatCardT
         foreach (var f in new[] { "Rpt.cs", "Inventory.cs" })
         {
             var code = Read("app", "SvcApp", f);
-            if (f == "Rpt.cs")
-            {
-                // The one m.name_ar/m.name_en pair is the currency
-                // report, where m aliases currencies — whose live
-                // columns ARE name_ar/name_en (card.sql). Pin that
-                // join, then forbid the columns everywhere else so
-                // an items query can never regress to them.
-                Assert.Contains("LEFT JOIN currencies m", code,
-                    StringComparison.Ordinal);
-                code = code
-                    .Replace("COALESCE(m.name_ar, '') AS NameAr", "NameAr",
-                        StringComparison.Ordinal)
-                    .Replace("COALESCE(m.name_en, '') AS NameEn", "NameEn",
-                        StringComparison.Ordinal);
-            }
+            // The currency report aliases currencies as cur (its
+            // live columns are name_ar/name_en), so m.* can only
+            // mean items here and must never regress.
             Assert.DoesNotContain("m.name_ar", code, StringComparison.Ordinal);
             Assert.DoesNotContain("m.name_en", code, StringComparison.Ordinal);
         }

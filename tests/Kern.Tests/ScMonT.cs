@@ -413,6 +413,11 @@ public class ScMoneySettlementTests : IDisposable
                 grand_total NUMERIC DEFAULT 0, paid_amount NUMERIC DEFAULT 0,
                 withholding_amount NUMERIC DEFAULT 0,
                 status TEXT DEFAULT 'Posted', is_deleted INTEGER DEFAULT 0);
+            -- Mirrors the migrated schema incl. migration 211
+            -- (party_type/party_name/account_code/currency_code/
+            -- frequency/alert_days_before + schedule last_alert_date);
+            -- the repository inserts/selects those columns, so a
+            -- fixture without them fails every collection test.
             CREATE TABLE installments (id TEXT PRIMARY KEY, company_id TEXT, party_code TEXT,
                 party_type TEXT NOT NULL DEFAULT 'Customer', party_name TEXT,
                 account_code TEXT, currency_code TEXT,

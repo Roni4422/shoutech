@@ -112,7 +112,7 @@ public sealed class FinancialAnalysisWin : BaseWin
         content.Children.Add(_note);
 
         F2Ui.ConfigureGrid(_grid);
-        _grid.Columns.Add(F2Ui.TextCol(_headers, "AcctAn.Category", nameof(RatioRow.Category), 130));
+        _grid.Columns.Add(F2Ui.TextCol(_headers, "AcctAn.Group", nameof(RatioRow.Category), 130));
         _grid.Columns.Add(F2Ui.TextCol(_headers, "FinAnalysis.Ratio", nameof(RatioRow.Ratio), 210));
         _grid.Columns.Add(F2Ui.TextCol(_headers, "FinAnalysis.Value", nameof(RatioRow.Value), 120, numeric: true));
         _grid.Columns.Add(F2Ui.TextCol(_headers, "AcctAn.PrevValue", nameof(RatioRow.PrevValue), 130, numeric: true));
@@ -174,7 +174,7 @@ public sealed class FinancialAnalysisWin : BaseWin
         FilterSummary = _statusBar.Text,
         Columns = new RptCol[]
         {
-            new() { Key = "Category", HeaderTextKey = "AcctAn.Category", Width = 130 },
+            new() { Key = "Category", HeaderTextKey = "AcctAn.Group", Width = 130 },
             new() { Key = "Ratio", HeaderTextKey = "FinAnalysis.Ratio", Width = 210 },
             new() { Key = "Value", HeaderTextKey = "FinAnalysis.Value", Width = 120 },
             new() { Key = "PrevValue", HeaderTextKey = "AcctAn.PrevValue", Width = 130 },

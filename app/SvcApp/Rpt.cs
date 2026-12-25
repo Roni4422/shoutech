@@ -5648,9 +5648,9 @@ public static class RptQuery
                 WHERE ($mode <> 'history' OR r.code IS NOT NULL)
             )
             SELECT ro.code AS Currency,
-                   COALESCE(m.name_ar, '') AS NameAr,
-                   COALESCE(m.name_en, '') AS NameEn,
-                   COALESCE(m.symbol, '') AS Symbol,
+                   COALESCE(cur.name_ar, '') AS NameAr,
+                   COALESCE(cur.name_en, '') AS NameEn,
+                   COALESCE(cur.symbol, '') AS Symbol,
                    (SELECT base_code FROM co) AS BaseCurrency,
                    (SELECT country FROM co) AS Country,
                    ro.rate_date AS RateDate,
@@ -5673,10 +5673,10 @@ public static class RptQuery
                    COALESCE(v.base_debit, 0) AS BaseDebit,
                    v.last_date AS LastVoucherDate
             FROM rows_out ro
-            LEFT JOIN currencies m
-              ON m.code = ro.code
-             AND m.company_id IN ($company, (SELECT CAST(company_id AS TEXT) FROM co))
-             AND CAST(m.is_deleted AS TEXT) IN ('0', 'false')
+            LEFT JOIN currencies cur
+              ON cur.code = ro.code
+             AND cur.company_id IN ($company, (SELECT CAST(company_id AS TEXT) FROM co))
+             AND CAST(cur.is_deleted AS TEXT) IN ('0', 'false')
             LEFT JOIN period p ON p.code = ro.code
             LEFT JOIN vch v ON v.code = ro.code
             WHERE ($currency = '' OR ro.code = $currency)
