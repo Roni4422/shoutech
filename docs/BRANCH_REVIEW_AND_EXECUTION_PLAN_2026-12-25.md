@@ -138,3 +138,29 @@ A release candidate is not accepted until all of the following are attached to t
 6. Complete UI/runtime verification, installer, signing, licensing, and support readiness.
 
 **Working rule:** Make focused, testable changes on `v3`; do not wholesale-merge `reduce-latest-2026-12-04`, create new branches, or open pull requests without owner approval. Update this document with commit references and test evidence as work progresses.
+
+
+## 8. Selective synchronization from reduce-latest into v3
+
+**Comparison snapshot (2026-12-25):** `v3` head `23d2257c6342197c1e36598f4bb2924d623a0800`; `reduce-latest-2026-12-04` head `071a614203427b87e6821bf75b2a55e747483464`. GitHub reports the branches as diverged (`reduce-latest` is 954 commits ahead of the merge base; `v3` is 2520 commits ahead). This is not a safe whole-branch merge.
+
+### Ported to v3 in focused changes
+- Source commit `39cbf602c35ad9f86571c4f8079c832acc363fa8`: adopted the safer central main-button verb mapping in `BaseWin.cs` (Open is not Edit; AddLine/AddRow are not New; Apply is not Save; Save* and *Post actions remain recognized). Also adopted the generated-grid convention where widths <= 3 mean star/fill, not 2–3 pixels, in `F2WinUi.cs`.
+- Source commit `a2a16de336fda3a9ca43afb8d98c4ec687620352`: v3 already contains StockIn, StockOut, StockTransfer, and OpeningStock workflows in its document model, repository, and invoice window. Therefore the feature was not copied a second time; only the safe invoice name-column star-width improvement was adopted in `InvoiceWin.cs`.
+
+### Reviewed but not wholesale-copied
+- `e6c5b497bb1ae0447c151daf1f2473c3d0f406ad` — central first-column/name-search enforcement. v3 has a different BaseWin/lookup pipeline. Port only after proving it preserves material_id vs cls_id, existing lookup handlers, and report read-only behavior.
+- `a04151847c06cc7cc471803ea0bb2a27db12b0c5` and `d4beab24457bbbcbee4170f06d7176dedfa7c967` — whole-program button/window proportions and report contract. v3's RptBase has a different layout and toolbar lifecycle; port behavior by focused adaptation, not by replacing the base class.
+- `3d447e4ec7397c9854adc81b99aa7bde84761e4a` — installment party types and due alerts. reduce-latest contains `party_type`, `party_name`, `account_code`, `currency_code`, frequency and alert-day fields; the v3 installment window does not yet expose the same fields. This needs coordinated domain/service/schema/migration/provider tests before copying.
+- `57e84e52c65d6a6efb8626fdb255c7aa6a11b55a` — cash journal entry/report workflow; no equivalent `CashJrn.cs` exists in v3. This is a candidate feature, but must be designed against v3's cashbox/account rules and reversal model.
+- `b3621fe834c61fb715fa190e736a69356c82e48e` — administrator voucher monitor; v3 has no equivalent `VchMon.cs`. Candidate for a later domain-safe port.
+- `04bff1f6fbc41d562b45dfe2922f35a7db00796` and `7461eaa600d0c837bbd201fa76688e7a54913dff` — expanded financial analysis/final statements. v3 already has `FinAnW.cs` and `CloAcW.cs`, but lacks some of the additional filters/statement views. Compare formulas and GL source semantics before transplant.
+- Voucher type/payment type seeds and cheque lifecycle updates also need migration/checksum and v3-specific tests; do not copy SQL files in isolation.
+
+### v3 commits created during synchronization
+- `a9b2e9b97adf9cce541b64b5837a15ffcda6f39f` — central button action mapping correction.
+- `41146a93c5aa2532761d12cc46d1c6ffcdb8a631` — small generated column widths treated as fill.
+- `7769a80e00303c4616e199bfb5731a6246e0f75c` — invoice material/name column fills available width.
+
+### Verification
+Windows CI triggered for the latest synchronization commit: run `51812469573`. It was queued at the time this note was written; no pass is claimed until the workflow and tests finish. The changes above are source-level ports, not yet a Windows runtime sign-off.
