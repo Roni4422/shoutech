@@ -755,9 +755,9 @@ namespace ShouTech.App.Views
             // One company clock: business dates/display follow the
             // company zone from the moment the company binds, on
             // every window, whatever the device zone is.
+            var settings = AppCfgSvc.Current!;
             if (!AppClock.ConfigureBusinessZone(CoZone.Resolve(record)))
-                AppClock.ConfigureBusinessZone(AppCfgSvc.Current?.Company?.TimeZone);
-            var settings = AppCfgSvc.Current;
+                AppClock.ConfigureBusinessZone(settings.Company?.TimeZone);
             var connectionStrings = settings.ConnectionStrings
                 ?? new Dictionary<string, ConnectionStringSettings>(StringComparer.OrdinalIgnoreCase);
             settings.ConnectionStrings = connectionStrings;
