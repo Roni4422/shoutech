@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "31dddde7876c952c93220d2c37c11459a9134a07",
+  "generated_from_commit": "5df17f067373ffed005400cd21d22e0e648ee550",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -4375,10 +4375,10 @@
     },
     {
       "path": "docs/DATABASE_MIGRATIONS.md",
-      "bytes": 14519,
-      "lines": 112,
-      "sha256": "500c8e21fbcc629b93dbb36d4f905696ecd130d504dc616f24b02fdb156e10c7",
-      "git_blob": "32327cc102ac7ca44a39185e6cee10d82ba1ef9a",
+      "bytes": 16328,
+      "lines": 143,
+      "sha256": "536f15a9db408aadbcaf245b9f59006afe9cdbf93d42332ea8c7d9964c91de88",
+      "git_blob": "c68f67fd0a2520bd71a72996716637b82e1f477e",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: Database Migrations"
@@ -4565,10 +4565,10 @@
     },
     {
       "path": "docs/FILE_DEPENDENCIES.json",
-      "bytes": 837752,
-      "lines": 19285,
-      "sha256": "34427635d8a990f9053d7a3fdf4b6d87147e46fbf61681eef007de8f1e0a5da4",
-      "git_blob": "5c46e7200fa716a8c11009275cda613561145c4a",
+      "bytes": 842921,
+      "lines": 19383,
+      "sha256": "fb145df0a4dc1854ab5cae30f1cd4c594399dfd75fd6baa8412bc1b0add7ee51",
+      "git_blob": "9a9d3d3d992ac13bc44f623f53c53c42ed350c24",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4577,28 +4577,28 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2664,
       "lines": 59,
-      "sha256": "f1eef1d34a7add119c7253e3da81be61f65537de034a8cad88b6f16407ff6dbf",
-      "git_blob": "954811f0e1333cd7b0cbe6f4d6bdda012ce2d376",
+      "sha256": "f3fd69a61c5ce8e207ff2ea3c968c2fe6ffd8fea806c05262ae635aae403ed79",
+      "git_blob": "123110cfb02ce12919679bc8680ea0e9b4def80a",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
     },
     {
       "path": "docs/FILE_INDEX.md",
-      "bytes": 294135,
-      "lines": 1100,
-      "sha256": "64c5b5d04657fa1e5839de9c16b0d43545b74a96206478ca466befc49ddd37b2",
-      "git_blob": "fb4b330fc81138c53e5b1a42250bf87b0a129f16",
+      "bytes": 296529,
+      "lines": 1106,
+      "sha256": "a5031ab751adc603667deb797562de156753ef11a3f88685190e71ca274ebcf7",
+      "git_blob": "ec805b9113cf27e2b0a144f903855ccb670acb2a",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
     },
     {
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
-      "bytes": 456402,
-      "lines": 14763,
-      "sha256": "d1990ab1cce1df6b662fde1967be06e624838b83e88905cba59c5ea436f25bd7",
-      "git_blob": "8d8955912e7f1d72028d0fa60fae4153e9fc51ae",
+      "bytes": 458735,
+      "lines": 14841,
+      "sha256": "26c78643a41eec50708fbf703eb4ed6dc3caeaf66e5965c2366e573e84d89301",
+      "git_blob": "12262c4785528955847c5a5acb23feb458707c3c",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -8067,8 +8067,8 @@
       "path": "tests/Kern.Tests/MenuCrmRptToolsT.cs",
       "bytes": 5918,
       "lines": 138,
-      "sha256": "789d2be7bece9a6e8b654ff4f983b48e37803d25504752b4096050d1ff227cc3",
-      "git_blob": "967b3320d558d1136c8a2765b9556d97c21a2be1",
+      "sha256": "00e0faa58bb36acaf09381eeee0617dd5e3bcaef8e6676ac00a3e79e780551ac",
+      "git_blob": "23f4fd70fe2853fba8833c61af346a8baeb5d23b",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Menu audit (CRM/Services + Reports + Tools/Options tabs, 2026-12-16): every ribbon entry in scope dispatches to a real window/action, report windows carry a bottom Close button and Enter-to-search filters, and grid search reads dictionary-b"
@@ -10637,6 +10637,7 @@
       "app/SvcApp/LookupSearch.cs",
       "app/SvcApp/MatGroupRepo.cs",
       "app/SvcApp/ModuleMap.cs",
+      "app/SvcApp/MsgSvc.cs",
       "app/SvcApp/NumWords.cs",
       "app/SvcApp/Online.cs",
       "app/SvcApp/Passcode.cs",
@@ -10750,6 +10751,7 @@
       "app/Views/EulaWin.cs",
       "app/Views/F2WinUi.cs",
       "app/Views/FinAnW.cs",
+      "app/Views/GlossWin.cs",
       "app/Views/GridSrchCell.cs",
       "app/Views/GrniWin.cs",
       "app/Views/GroupOfferWin.cs",
@@ -10789,6 +10791,7 @@
       "app/Views/MfgWin.cs",
       "app/Views/ModWsp.xaml",
       "app/Views/ModWsp.xaml.cs",
+      "app/Views/MsgWin.cs",
       "app/Views/MtDrW.xaml",
       "app/Views/MtDrW.xaml.cs",
       "app/Views/MtGrW.xaml",
@@ -10978,6 +10981,7 @@
       "docs/FIX_PHASE_STEP1.md",
       "docs/FIX_POSCHECKOUT_MINIMUM.md",
       "docs/FORMULA_UPGRADE_STUDY.md",
+      "docs/FUNCTIONAL_GAPS_LEDGER_2026-12-25.md",
       "docs/GL_RESEARCH_2026-12-25.md",
       "docs/GRID_AUDIT_2026-12-25.md",
       "docs/GRID_PROGRAM.md",
@@ -11290,6 +11294,7 @@
       "tests/Kern.Tests/FamT.cs",
       "tests/Kern.Tests/FinMenuT.cs",
       "tests/Kern.Tests/FxDiffT.cs",
+      "tests/Kern.Tests/GlossT.cs",
       "tests/Kern.Tests/GlPstT.cs",
       "tests/Kern.Tests/GrdCmbT.cs",
       "tests/Kern.Tests/GrdNvT.cs",
@@ -11320,6 +11325,7 @@
       "tests/Kern.Tests/MfgOpT.cs",
       "tests/Kern.Tests/MntT.cs",
       "tests/Kern.Tests/MsFormT.cs",
+      "tests/Kern.Tests/MsgT.cs",
       "tests/Kern.Tests/MstCdT.cs",
       "tests/Kern.Tests/MtCdTt.cs",
       "tests/Kern.Tests/MtDirTreeT.cs",
@@ -11633,6 +11639,7 @@
       "app/SvcApp/LookupSearch.cs",
       "app/SvcApp/MatGroupRepo.cs",
       "app/SvcApp/ModuleMap.cs",
+      "app/SvcApp/MsgSvc.cs",
       "app/SvcApp/NumWords.cs",
       "app/SvcApp/Online.cs",
       "app/SvcApp/Passcode.cs",
@@ -11746,6 +11753,7 @@
       "app/Views/EulaWin.cs",
       "app/Views/F2WinUi.cs",
       "app/Views/FinAnW.cs",
+      "app/Views/GlossWin.cs",
       "app/Views/GridSrchCell.cs",
       "app/Views/GrniWin.cs",
       "app/Views/GroupOfferWin.cs",
@@ -11785,6 +11793,7 @@
       "app/Views/MfgWin.cs",
       "app/Views/ModWsp.xaml",
       "app/Views/ModWsp.xaml.cs",
+      "app/Views/MsgWin.cs",
       "app/Views/MtDrW.xaml",
       "app/Views/MtDrW.xaml.cs",
       "app/Views/MtGrW.xaml",
@@ -11974,6 +11983,7 @@
       "docs/FIX_PHASE_STEP1.md",
       "docs/FIX_POSCHECKOUT_MINIMUM.md",
       "docs/FORMULA_UPGRADE_STUDY.md",
+      "docs/FUNCTIONAL_GAPS_LEDGER_2026-12-25.md",
       "docs/GL_RESEARCH_2026-12-25.md",
       "docs/GRID_AUDIT_2026-12-25.md",
       "docs/GRID_PROGRAM.md",
@@ -12286,6 +12296,7 @@
       "tests/Kern.Tests/FamT.cs",
       "tests/Kern.Tests/FinMenuT.cs",
       "tests/Kern.Tests/FxDiffT.cs",
+      "tests/Kern.Tests/GlossT.cs",
       "tests/Kern.Tests/GlPstT.cs",
       "tests/Kern.Tests/GrdCmbT.cs",
       "tests/Kern.Tests/GrdNvT.cs",
@@ -12316,6 +12327,7 @@
       "tests/Kern.Tests/MfgOpT.cs",
       "tests/Kern.Tests/MntT.cs",
       "tests/Kern.Tests/MsFormT.cs",
+      "tests/Kern.Tests/MsgT.cs",
       "tests/Kern.Tests/MstCdT.cs",
       "tests/Kern.Tests/MtCdTt.cs",
       "tests/Kern.Tests/MtDirTreeT.cs",
@@ -12559,6 +12571,7 @@
       "app/SvcApp/LookupSearch.cs",
       "app/SvcApp/MatGroupRepo.cs",
       "app/SvcApp/ModuleMap.cs",
+      "app/SvcApp/MsgSvc.cs",
       "app/SvcApp/NumWords.cs",
       "app/SvcApp/Online.cs",
       "app/SvcApp/Passcode.cs",
@@ -12672,6 +12685,7 @@
       "app/Views/EulaWin.cs",
       "app/Views/F2WinUi.cs",
       "app/Views/FinAnW.cs",
+      "app/Views/GlossWin.cs",
       "app/Views/GridSrchCell.cs",
       "app/Views/GrniWin.cs",
       "app/Views/GroupOfferWin.cs",
@@ -12710,6 +12724,7 @@
       "app/Views/MfgWin.cs",
       "app/Views/ModWsp.xaml",
       "app/Views/ModWsp.xaml.cs",
+      "app/Views/MsgWin.cs",
       "app/Views/MtDrW.xaml",
       "app/Views/MtDrW.xaml.cs",
       "app/Views/MtGrW.xaml",
@@ -12999,6 +13014,7 @@
       "tests/Kern.Tests/MfgOpT.cs",
       "tests/Kern.Tests/MntT.cs",
       "tests/Kern.Tests/MsFormT.cs",
+      "tests/Kern.Tests/MsgT.cs",
       "tests/Kern.Tests/MstCdT.cs",
       "tests/Kern.Tests/MtCdTt.cs",
       "tests/Kern.Tests/MtDirTreeT.cs",
@@ -14509,6 +14525,11 @@
       "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
+    "app/SvcApp/MsgSvc.cs": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md",
+      "docs/FILE_SEMANTIC_DEPENDENCIES.json"
+    ],
     "app/SvcApp/NumWords.cs": [
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md",
@@ -15191,6 +15212,9 @@
       "docs/new_look_coverage.tsv"
     ],
     "app/Views/GlossWin.cs": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md",
+      "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "docs/FUNCTIONAL_GAPS_LEDGER_2026-12-25.md"
     ],
     "app/Views/GridSrchCell.cs": [
@@ -15452,6 +15476,11 @@
     ],
     "app/Views/ModWsp.xaml.cs": [
       "docs/FILE_ABBR.md",
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md",
+      "docs/FILE_SEMANTIC_DEPENDENCIES.json"
+    ],
+    "app/Views/MsgWin.cs": [
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
@@ -16538,6 +16567,10 @@
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md",
       "docs/MFG_OPS_STUDY.md"
+    ],
+    "docs/FUNCTIONAL_GAPS_LEDGER_2026-12-25.md": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md"
     ],
     "docs/GL_RESEARCH_2026-12-25.md": [
       "docs/FILE_DEPENDENCIES.json",
@@ -18265,6 +18298,8 @@
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "tests/Kern.Tests/GlossT.cs": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md",
       "docs/FUNCTIONAL_GAPS_LEDGER_2026-12-25.md"
     ],
     "tests/Kern.Tests/GrdCmbT.cs": [
@@ -18428,6 +18463,11 @@
       "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "docs/MS_FORM_ALL_MENUS_AUDIT.md"
+    ],
+    "tests/Kern.Tests/MsgT.cs": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md",
+      "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "tests/Kern.Tests/MstCdT.cs": [
       "docs/FILE_ABBR.md",
