@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "82a48513f316b152ee221776fb97483b61dad4cb",
+  "generated_from_commit": "a519f6a0f00ffe17de84cbdc3be73359c4680c43",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -5317,8 +5317,8 @@
       "path": "docs/FILE_DEPENDENCIES.json",
       "bytes": 895729,
       "lines": 20607,
-      "sha256": "c0c0957ce53e02bc2958dce44336f5b7aa18d9bd109b1c8a7dd8ad60449270e5",
-      "git_blob": "713e1b8a07dfe070dbfa226639797c1980aaa7e2",
+      "sha256": "7fdbf05afcde6ce13e86906854037ae9896496b50b24089b7b2b8da93d33d0f0",
+      "git_blob": "9a812802cc19c8cad9ba6bddebc349f299d414bd",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -5327,8 +5327,8 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2664,
       "lines": 59,
-      "sha256": "1b2f70dda44b5ee234d83ef0c8bb5c49fefc096966c267489cc70cbacf2f919a",
-      "git_blob": "7a66129d03924c2ffd2dde30887315ade83494f9",
+      "sha256": "0afee36b10a833791a4792bcc42d5b7a693ff9ed110fcc0861802038ddcec75a",
+      "git_blob": "6d5cf06e9c383e05c86c4476b5fec216d981e9a8",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
@@ -5337,8 +5337,8 @@
       "path": "docs/FILE_INDEX.md",
       "bytes": 309862,
       "lines": 1181,
-      "sha256": "ebf8a122c6a4c2fd8ed10309d04bff67cdfb8b5ecb034fd23662a92cfe78afa9",
-      "git_blob": "6077a804fb0cb8472eb3e91d6e7926c3c78bb9db",
+      "sha256": "8d6790254f5100de9490f8ad3be486f1a0be704aa67546d7f956dfcaf4769c0c",
+      "git_blob": "921a9bcc5d1d49aa1f8bf179e033d86d284659a7",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
@@ -5347,8 +5347,8 @@
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "bytes": 471506,
       "lines": 15235,
-      "sha256": "3f0c53261fd53f8d3d860da1d072373c374b41140e683c11c37c85af56b29267",
-      "git_blob": "362ebd4e9a0908e47eea2b5494989493e43267c8",
+      "sha256": "9113484ec17f3cfb903985b5c28863eca67289c62a46ace961b4df84011a6afa",
+      "git_blob": "d777616902d58a3458472ca7ca914a4fdbfc9fc6",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -8885,10 +8885,10 @@
     },
     {
       "path": "tests/Kern.Tests/Kern.Tests.csproj",
-      "bytes": 3975,
-      "lines": 61,
-      "sha256": "000e00722c4279a909caf1a485f24c347cd6935ab31cc9d7cd5f74ed8d62b7cc",
-      "git_blob": "af7ec54a5aab704b6b57a51838db62a8e3cf47fe",
+      "bytes": 4053,
+      "lines": 62,
+      "sha256": "41df64425871e6b8176f4e27af42a11661ef16df4796e23ae2cf2bbad0654576",
+      "git_blob": "15af6ac043f7453f27a22f09719b0800da1328b9",
       "role": ".NET project/build configuration",
       "area": "Automated regression, contract and integration tests",
       "description": ".NET project/build configuration"
@@ -9775,10 +9775,10 @@
     },
     {
       "path": "tools/audit_new_look.py",
-      "bytes": 13185,
-      "lines": 291,
-      "sha256": "36f80a27be9c66f56b98461f6633b0c155c9e76ba3d38365e882d88dcd128e3b",
-      "git_blob": "b0373ac7d747a0d7e5b4997025a7d0013f6c10a6",
+      "bytes": 13468,
+      "lines": 294,
+      "sha256": "51c8c5a712241720f79c6f43d43e7ebc17e7b44753a785c55b972e8193eee2d1",
+      "git_blob": "dcb6e1b03b3b6790c63bb6b66fa34fa7c99282da",
       "role": "Developer automation or verification script",
       "area": "Developer tooling, migration runner and verification harnesses",
       "description": "Developer automation or verification script"
