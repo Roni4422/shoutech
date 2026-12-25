@@ -69,15 +69,26 @@ server remains choosable in the wizard; that choice connects to a
 server the customer already runs, so it asks for that server's
 existing password instead of setting one.
 
-Staging (Windows build machine): download the official PostgreSQL
-Windows x64 binaries zip (EDB portable build) and pass it to the build
-script: `-PostgresZip <path>` (or place it at `pkg\pgsql.zip`).
-The script stages only `bin`, `lib`, `share`, and the PostgreSQL
-license file into `publish\pgsql` — PostgreSQL's license permits
-bundling, and its license file ships inside the `pgsql` folder. The
-build fails if `postgres.exe`, `initdb.exe`, or `pg_ctl.exe` is
-missing, so an installer without the bundled server cannot ship
-silently.
+Staging (Windows build machine): the bundled version is **pinned to
+PostgreSQL 17.12 (EDB build 17.12-1)**. Download exactly
+`postgresql-17.12-1-windows-x64-binaries.zip` from the official EDB
+binaries host (`https://get.enterprisedb.com/postgresql/`) and pass it
+to the build script: `-PostgresZip <path>` (or place it at
+`pkg\pgsql.zip`). The script verifies the zip's SHA-256 against the
+pinned value read from the official `.sha256` sidecar beside the zip
+(`a2cd8a774389347b70be7748ac4a37ef43cb6ee539c5fc3e85ae264b15e4a04c`),
+refuses any other version or a hash mismatch, never reuses a
+previously staged `pkg\pgsql` folder unverified, stages only `bin`,
+`lib`, `share`, and the PostgreSQL license file into `publish\pgsql`,
+and runs the staged `postgres.exe --version` to prove it reports
+17.12 before packaging. PostgreSQL's license permits bundling, and
+its license file ships inside the `pgsql` folder. The build fails if
+`postgres.exe`, `initdb.exe`, or `pg_ctl.exe` is missing, so an
+installer without the bundled server cannot ship silently. Moving to
+a newer minor means updating the four pinned values in
+`build-installer.ps1` and the version in `THIRD-PARTY-NOTICES.txt`
+together from the new official sidecar, then re-proving employee
+activation and bundled company creation on Windows.
 
 ## Installer wizard flow
 
@@ -177,8 +188,17 @@ Windows after any wizard change.
   (checksum-verified) at first launch.
 - **Install rollback**: cancelling or an error during setup rolls
   back the program files setup changed; company data is never
-  touched by setup. Re-running the same setup repairs.
-- **Downgrade is not a rollback path.** Once a newer version has
+  touched by setup. Legacy plaintext program files from an older
+  installation are deleted only after a successful install
+  (`ssPostInstall`), never before it, so a cancelled or rolled-back
+  upgrade leaves the previous installation intact and runnable.
+  Re-running the same setup repairs. Only one Setup instance can
+  run at a time (`SetupMutex`).
+- **Downgrade is refused by Setup itself**: running an older setup
+  over a newer installed version stops before anything is touched
+  (message in the setup language, always logged, silent runs
+  refused too). Same-version repair and upgrades are unaffected.
+  **Downgrade is not a rollback path.** Once a newer version has
   migrated a company database, an older program must not open it:
   migrations are forward-only and the older build does not know the
   newer schema. The supported way back is: reinstall the older

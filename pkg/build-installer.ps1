@@ -40,10 +40,11 @@ param(
     # server, enrollment, privacy notice, and key-rotation procedure
     # are deployed and verified (docs/STDEVID.md release gate).
     [switch]$IncludeDeviceIdentity,
-    # Official PostgreSQL Windows x64 binaries zip (EDB portable build),
-    # e.g. postgresql-17.x-windows-x64-binaries.zip. Staged minimally
-    # into the publish folder as pgsql\ so the installer bundles the
-    # mini PostgreSQL the setup wizard's bundled choice runs.
+    # Official PostgreSQL Windows x64 binaries zip (EDB portable
+    # build), pinned below to exactly one version + SHA-256. Staged
+    # minimally into the publish folder as pgsql\ so the installer
+    # bundles the mini PostgreSQL the setup wizard's bundled choice
+    # runs. Any other version or a hash mismatch refuses the build.
     [string]$PostgresZip
 )
 
@@ -118,35 +119,62 @@ if ($devLeak) { throw "Developer-only artifact found in publish output: $($devLe
 # share files + license only; no pgAdmin, StackBuilder, docs, or
 # headers). PostgreSQL's license permits bundling; its license file
 # ships inside the pgsql folder.
+#
+# PINNED VERSION (2026-12-25): PostgreSQL 17.12, EDB build 17.12-1,
+# file postgresql-17.12-1-windows-x64-binaries.zip from the official
+# EDB binaries host. The SHA-256 below was read from the official
+# sidecar file published beside the zip:
+#   https://get.enterprisedb.com/postgresql/postgresql-17.12-1-windows-x64-binaries.zip.sha256
+# To move to a newer minor: download the new zip AND its .sha256
+# sidecar from that same official host, update all four values here
+# and the version in pkg/THIRD-PARTY-NOTICES.txt together, then
+# re-prove bundled activation/company creation on Windows. Never
+# accept a zip whose hash was not read from the official sidecar.
+$PgVersion = '17.12'
+$PgZipName = 'postgresql-17.12-1-windows-x64-binaries.zip'
+$PgZipSha256 = 'a2cd8a774389347b70be7748ac4a37ef43cb6ee539c5fc3e85ae264b15e4a04c'
+$PgZipUrl = "https://get.enterprisedb.com/postgresql/$PgZipName"
 $pgStage = Join-Path $PSScriptRoot 'pgsql'
 if (-not $PostgresZip) {
     $defaultZip = Join-Path $PSScriptRoot 'pgsql.zip'
     if (Test-Path $defaultZip) { $PostgresZip = $defaultZip }
 }
-if ($PostgresZip) {
-    if (-not (Test-Path $PostgresZip)) { throw "PostgreSQL zip not found: $PostgresZip" }
-    $pgTemp = Join-Path $PSScriptRoot 'pgsql-temp'
-    if (Test-Path $pgTemp) { Remove-Item $pgTemp -Recurse -Force }
-    Expand-Archive -Path $PostgresZip -DestinationPath $pgTemp -Force
-    $pgRoot = Get-ChildItem $pgTemp -Directory | Select-Object -First 1
-    if (-not $pgRoot) { throw 'PostgreSQL zip did not contain a root folder.' }
-    if (Test-Path $pgStage) { Remove-Item $pgStage -Recurse -Force }
-    New-Item -ItemType Directory -Path $pgStage | Out-Null
-    foreach ($part in @('bin', 'lib', 'share')) {
-        Copy-Item (Join-Path $pgRoot.FullName $part) (Join-Path $pgStage $part) -Recurse
-    }
-    $license = Get-ChildItem $pgRoot.FullName -File |
-        Where-Object { $_.Name -match '^(LICENSE|COPYING)' } | Select-Object -First 1
-    if (-not $license) { throw 'PostgreSQL license file not found in the zip; bundling requires it.' }
-    Copy-Item $license.FullName (Join-Path $pgStage $license.Name)
-    Remove-Item $pgTemp -Recurse -Force
-    Write-Host 'Bundled PostgreSQL staged from zip.'
+if (-not $PostgresZip) {
+    throw "Bundled PostgreSQL $PgVersion zip is required: download $PgZipName from $PgZipUrl (verify its .sha256 sidecar) and pass -PostgresZip <path> or place it at pkg\pgsql.zip. A previously staged pkg\pgsql folder is never reused unverified."
 }
+if (-not (Test-Path $PostgresZip)) { throw "PostgreSQL zip not found: $PostgresZip" }
+$actualSha256 = (Get-FileHash -LiteralPath $PostgresZip -Algorithm SHA256).Hash.ToLowerInvariant()
+if ($actualSha256 -ne $PgZipSha256) {
+    throw "PostgreSQL zip SHA-256 mismatch: expected $PgZipSha256 for pinned $PgZipName (PostgreSQL $PgVersion), got $actualSha256. Refusing to bundle an unverified or unpinned PostgreSQL. Download the pinned file from $PgZipUrl."
+}
+Write-Host "Bundled PostgreSQL $PgVersion zip SHA-256 verified ($PgZipName)."
+$pgTemp = Join-Path $PSScriptRoot 'pgsql-temp'
+if (Test-Path $pgTemp) { Remove-Item $pgTemp -Recurse -Force }
+Expand-Archive -Path $PostgresZip -DestinationPath $pgTemp -Force
+$pgRoot = Get-ChildItem $pgTemp -Directory | Select-Object -First 1
+if (-not $pgRoot) { throw 'PostgreSQL zip did not contain a root folder.' }
+if (Test-Path $pgStage) { Remove-Item $pgStage -Recurse -Force }
+New-Item -ItemType Directory -Path $pgStage | Out-Null
+foreach ($part in @('bin', 'lib', 'share')) {
+    Copy-Item (Join-Path $pgRoot.FullName $part) (Join-Path $pgStage $part) -Recurse
+}
+$license = Get-ChildItem $pgRoot.FullName -File |
+    Where-Object { $_.Name -match '^(LICENSE|COPYING)' } | Select-Object -First 1
+if (-not $license) { throw 'PostgreSQL license file not found in the zip; bundling requires it.' }
+Copy-Item $license.FullName (Join-Path $pgStage $license.Name)
+Remove-Item $pgTemp -Recurse -Force
 foreach ($exe in @('postgres.exe', 'initdb.exe', 'pg_ctl.exe')) {
     if (-not (Test-Path (Join-Path $pgStage "bin\$exe"))) {
-        throw "Bundled PostgreSQL is incomplete: pgsql\bin\$exe missing. Pass -PostgresZip with the official PostgreSQL Windows binaries zip."
+        throw "Bundled PostgreSQL is incomplete: pgsql\bin\$exe missing after staging the pinned zip."
     }
 }
+# Prove the staged binaries really are the pinned version (the build
+# machine is Windows, so postgres.exe runs there).
+$pgVersionOut = & (Join-Path $pgStage 'bin\postgres.exe') --version
+if ($LASTEXITCODE -ne 0 -or $pgVersionOut -notmatch [regex]::Escape($PgVersion)) {
+    throw "Staged postgres.exe does not report pinned version $PgVersion (got: $pgVersionOut). Refusing to bundle."
+}
+Write-Host "Bundled PostgreSQL staged and version-verified: $pgVersionOut"
 $pgDest = Join-Path $publishDir 'pgsql'
 Copy-Item $pgStage $pgDest -Recurse
 Write-Host 'Bundled PostgreSQL copied into the publish folder.'

@@ -17,7 +17,7 @@ Nothing here is decorative: every claim is enforced by
 | Bundled database server | `pgsql/**` (bin/lib/share + license) | Third-party server that reads its own share files; encrypting them would break it. Its license file ships readable, as required. Symbols stripped. |
 | .NET host manifests | `ShouTech.ERP.deps.json`, `ShouTech.ERP.runtimeconfig.json` | Read by the native host before any app code runs; they contain no secrets (audited) and cannot be encrypted without a custom host. |
 | Legal text | `EULA.txt`, `THIRD-PARTY-NOTICES.txt` | Must stay readable as legal text. |
-| License / design / data-exchange files | license envelopes, `.strd/.stid/.stld` designs, branch data exchange, backups | Already encrypted by their own services (AES-256-GCM envelopes/containers; backups password-encrypted). Unchanged by this phase. |
+| License / design / data-exchange files | license envelopes, three-letter-extension designs, branch data exchange, backups | Already encrypted by their own services (AES-256-GCM envelopes/containers; backups password-encrypted). Unchanged by this phase. |
 | Runtime state (not installed) | company databases, preferences, DPAPI-protected secret blobs, logs, `installer-language.txt` (language code only) | Live under the per-user app-data folder, outside the program folder. Secrets there are DPAPI-protected, never plaintext. Upgrade/uninstall rules for company data are unchanged. |
 | Never ships | `*.pdb`, source (`*.cs`, `*.xaml`, project files), source maps, `dev/**`, `developer-license.dat`, license-creator binaries, `secrets*`, key files (`*.pfx/*.key/*.pem/*.snk`) | Stripped by the pack step; the audit fails the build if any remain. A real secret value in any shipped text file also fails the build — secrets never ship, not even inside the encrypted pack. |
 
@@ -103,6 +103,10 @@ powershell -ExecutionPolicy Bypass -File pkg\build-installer.ps1 -Sign -Sale
 `pack <publishDir>`, `verify <publishDir>`, `audit <publishDir>`.
 
 ## Owed / not proven here
+
+The full prioritized sale-readiness list (certificate, EULA,
+obfuscator, servers, penetration test, Windows proof) is
+`docs/SECURITY_SALE_CHECKLIST.md`.
 
 - **Signing certificate**: purchase/identity validation is an owner
   decision; until then builds are unsigned and SmartScreen will warn.

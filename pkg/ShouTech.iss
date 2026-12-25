@@ -75,6 +75,10 @@ CreateUninstallRegKey=yes
 UninstallDisplayName={#MyAppName} {#MyAppVersion}
 UninstallDisplayIcon={app}\{#MyAppExeName}
 SetupLogging=yes
+; Only one Setup instance at a time: two concurrent setups replacing
+; the same program files could leave a mixed, un-runnable install
+; that neither rollback can repair.
+SetupMutex=ShouTechERPSetupMutex
 LicenseFile=EULA.txt
 #ifdef SignSetup
 SignTool=shoutechsign
@@ -116,6 +120,7 @@ english.DbReadyPrefix=Database guidance:
 english.ReadyExtra=Company data under %LOCALAPPDATA%\ShouTech\ERP is kept during installation, upgrade, and repair. Nothing is installed until you click Install. If an error occurs or you cancel, let Setup finish rolling back the program files, note the exact message, and keep the setup log from the Windows temporary folder. Then run this same setup again to repair, or give the message and the log to whoever supports your installation. Do not delete company data to fix an installation error.
 english.VendorActivate=Activate bundled PostgreSQL (ShouTech employees only)
 english.UninstallKeepDataPrompt=Do you also want to delete the ShouTech company data of the current Windows user?%n%nThis removes company databases, backups, and settings under %LOCALAPPDATA%\ShouTech\ERP.%n%nChoose No to keep the data (recommended). Keeping the data lets a later installation use the same companies again.
+english.DowngradeRefused=ShouTech ERP %1 is already installed on this computer. This setup is the older version %2, and installing it over the newer version is refused: the newer version may have upgraded company databases that the older program cannot open. Nothing was changed. To go back, uninstall first, install the older version, and restore the company backup taken before the upgrade.
 english.UninstallDeleteConfirm=Company data will be deleted for the current Windows user and cannot be recovered by reinstalling. Delete it anyway?
 english.UninstallTaskRemoveFailed=The ShouTech device identity scheduled task could not be removed automatically. Remove the task "ShouTech Device Identity" from Windows Task Scheduler.
 arabic.EulaScrollHint=مرّر إلى نهاية الاتفاقية لتفعيل خيار القبول.
@@ -143,6 +148,7 @@ arabic.DbReadyPrefix=إرشادات قاعدة البيانات:
 arabic.ReadyExtra=تبقى بيانات الشركات في %LOCALAPPDATA%\ShouTech\ERP محفوظة أثناء التثبيت والترقية والإصلاح. ولا يُثبَّت أي شيء حتى تنقر «تثبيت». وإذا حدث خطأ أو ألغيت العملية، فدع المعالج ينهي التراجع عن ملفات البرنامج، ودوّن نص الرسالة بدقة، واحتفظ بسجل التثبيت من مجلد Windows المؤقت. ثم شغّل هذا المعالج نفسه مرة أخرى للإصلاح، أو أعطِ الرسالة والسجل لمن يدعم تثبيتك. ولا تحذف بيانات الشركات لإصلاح خطأ في التثبيت.
 arabic.VendorActivate=تفعيل PostgreSQL المدمجة (لموظفي ShouTech فقط)
 arabic.UninstallKeepDataPrompt=هل تريد أيضًا حذف بيانات شركات ShouTech الخاصة بمستخدم Windows الحالي؟%n%nسيؤدي هذا إلى إزالة قواعد بيانات الشركات والنسخ الاحتياطية والإعدادات من %LOCALAPPDATA%\ShouTech\ERP.%n%nاختر «لا» للاحتفاظ بالبيانات (موصى به). فالاحتفاظ بالبيانات يتيح لتثبيت لاحق استخدام الشركات نفسها مرة أخرى.
+arabic.DowngradeRefused=ShouTech ERP %1 مثبّت بالفعل على هذا الحاسوب. هذا المثبّت هو الإصدار الأقدم %2، وتثبيته فوق الإصدار الأحدث مرفوض: فقد يكون الإصدار الأحدث قد رقّى قواعد بيانات الشركات بحيث لا يستطيع البرنامج الأقدم فتحها. لم يتغيّر شيء. للعودة إلى الإصدار الأقدم: ألغِ التثبيت أولًا، ثم ثبّت الإصدار الأقدم، واستعد نسخة الشركات الاحتياطية المأخوذة قبل الترقية.
 arabic.UninstallDeleteConfirm=ستُحذف بيانات الشركات لمستخدم Windows الحالي ولن يمكن استعادتها بإعادة التثبيت. هل تريد حذفها رغم ذلك؟
 arabic.UninstallTaskRemoveFailed=تعذّرت إزالة مهمة هوية جهاز ShouTech المجدولة تلقائيًا. أزل المهمة "ShouTech Device Identity" من مجدول مهام Windows.
 french.EulaScrollHint=Faites défiler jusqu'à la fin du contrat pour activer l'option d'acceptation.
@@ -170,6 +176,7 @@ french.DbReadyPrefix=Conseils sur la base de données :
 french.ReadyExtra=Les données des sociétés dans %LOCALAPPDATA%\ShouTech\ERP sont conservées pendant l'installation, la mise à niveau et la réparation. Rien n'est installé avant le clic sur Installer. En cas d'erreur ou d'annulation, laissez l'assistant terminer l'annulation des fichiers du programme, notez le message exact et conservez le journal d'installation du dossier temporaire de Windows. Relancez ensuite ce même assistant pour réparer, ou transmettez le message et le journal à la personne qui assure le support de votre installation. Ne supprimez pas les données des sociétés pour corriger une erreur d'installation.
 french.VendorActivate=Activer PostgreSQL intégré (employés ShouTech uniquement)
 french.UninstallKeepDataPrompt=Voulez-vous également supprimer les données des sociétés ShouTech de l'utilisateur Windows actuel ?%n%nCela supprime les bases de données des sociétés, les sauvegardes et les paramètres dans %LOCALAPPDATA%\ShouTech\ERP.%n%nChoisissez Non pour conserver les données (recommandé). Conserver les données permet à une installation ultérieure de réutiliser les mêmes sociétés.
+french.DowngradeRefused=ShouTech ERP %1 est déjà installé sur cet ordinateur. Ce programme d'installation est l'ancienne version %2, et son installation par-dessus la version plus récente est refusée : la version plus récente a pu mettre à niveau des bases de données de sociétés que l'ancien programme ne peut pas ouvrir. Rien n'a été modifié. Pour revenir en arrière, désinstallez d'abord, installez l'ancienne version, puis restaurez la sauvegarde des sociétés prise avant la mise à niveau.
 french.UninstallDeleteConfirm=Les données des sociétés seront supprimées pour l'utilisateur Windows actuel et ne pourront pas être récupérées par une réinstallation. Les supprimer quand même ?
 french.UninstallTaskRemoveFailed=La tâche planifiée d'identité de l'appareil ShouTech n'a pas pu être supprimée automatiquement. Supprimez la tâche "ShouTech Device Identity" dans le Planificateur de tâches de Windows.
 turkish.EulaScrollHint=Kabul seçeneğini etkinleştirmek için sözleşmenin sonuna kaydırın.
@@ -197,6 +204,7 @@ turkish.DbReadyPrefix=Veritabanı bilgisi:
 turkish.ReadyExtra=%LOCALAPPDATA%\ShouTech\ERP altındaki şirket verileri kurulum, yükseltme ve onarım sırasında korunur. Kur düğmesine tıklayana kadar hiçbir şey kurulmaz. Bir hata oluşursa veya iptal ederseniz sihirbazın program dosyalarını geri almayı bitirmesine izin verin, iletinin tam metnini not edin ve Windows geçici klasöründeki kurulum günlüğünü saklayın. Ardından onarmak için aynı sihirbazı yeniden çalıştırın veya iletiyi ve günlüğü kurulumunuza destek veren kişiye iletin. Kurulum hatasını düzeltmek için şirket verilerini silmeyin.
 turkish.VendorActivate=Yerleşik PostgreSQL sunucusunu etkinleştir (yalnızca ShouTech çalışanları)
 turkish.UninstallKeepDataPrompt=Geçerli Windows kullanıcısının ShouTech şirket verilerini de silmek istiyor musunuz?%n%nBu, %LOCALAPPDATA%\ShouTech\ERP altındaki şirket veritabanlarını, yedekleri ve ayarları kaldırır.%n%nVerileri korumak için Hayır seçeneğini seçin (önerilen). Verileri korumak, sonraki bir kurulumun aynı şirketleri yeniden kullanmasını sağlar.
+turkish.DowngradeRefused=ShouTech ERP %1 bu bilgisayarda zaten kurulu. Bu kurulum daha eski %2 sürümüdür ve daha yeni sürümün üzerine kurulması reddedilir: daha yeni sürüm, eski programın açamayacağı şirket veritabanlarını yükseltmiş olabilir. Hiçbir şey değişmedi. Geri dönmek için önce kaldırın, eski sürümü kurun ve yükseltmeden önce alınan şirket yedeğini geri yükleyin.
 turkish.UninstallDeleteConfirm=Şirket verileri geçerli Windows kullanıcısı için silinecek ve yeniden kurulumla geri getirilemeyecek. Yine de silinsin mi?
 turkish.UninstallTaskRemoveFailed=ShouTech cihaz kimliği zamanlanmış görevi otomatik olarak kaldırılamadı. "ShouTech Device Identity" görevini Windows Görev Zamanlayıcısı içinden kaldırın.
 
@@ -329,17 +337,13 @@ Filename: "{app}\{#MyAppExeName}"; Description: "{cm:LaunchProgram,{#MyAppName}}
 ; Protection upgrade rule (docs/PROTECTION.md): program data now
 ; ships encrypted in ShouTech.stpk. An upgrade over an older
 ; plaintext installation must remove the old loose files, or they
-; would remain readable beside the pack. Company data lives outside
-; {app} and is never touched here.
-[InstallDelete]
-Type: files; Name: "{app}\cfg\appset.json"
-Type: filesandordirs; Name: "{app}\Resources\Lang"
-Type: filesandordirs; Name: "{app}\Resources\Errors"
-Type: filesandordirs; Name: "{app}\Resources\COA"
-Type: filesandordirs; Name: "{app}\Resources\Currencies"
-Type: filesandordirs; Name: "{app}\dba"
-Type: filesandordirs; Name: "{app}\docs"
-Type: files; Name: "{app}\*.pdb"
+; would remain readable beside the pack. That deletion runs in
+; CurStepChanged at ssPostInstall, NOT in an InstallDelete section:
+; InstallDelete entries are processed before installation and are
+; not rolled back, so a cancelled or failed upgrade would have
+; deleted the previous installation's files and left it broken.
+; After a successful install the deletion is safe; company data
+; lives outside {app} and is never touched here.
 
 [UninstallDelete]
 Type: files; Name: "{app}\installer-language.txt"
@@ -540,6 +544,51 @@ begin
   end;
 end;
 
+{ Numeric dotted-version compare: >0 when A is newer than B,
+  <0 when older, 0 when equal. Non-numeric or missing parts count
+  as 0, so an unreadable registered version never blocks repair. }
+function CompareVersions(const A, B: String): Integer;
+var
+  RestA, RestB, PartA, PartB: String;
+  NumA, NumB, Code: Integer;
+begin
+  Result := 0;
+  RestA := A;
+  RestB := B;
+  while (RestA <> '') or (RestB <> '') do
+  begin
+    if Pos('.', RestA) > 0 then
+    begin
+      PartA := Copy(RestA, 1, Pos('.', RestA) - 1);
+      RestA := Copy(RestA, Pos('.', RestA) + 1, Length(RestA));
+    end
+    else
+    begin
+      PartA := RestA;
+      RestA := '';
+    end;
+    if Pos('.', RestB) > 0 then
+    begin
+      PartB := Copy(RestB, 1, Pos('.', RestB) - 1);
+      RestB := Copy(RestB, Pos('.', RestB) + 1, Length(RestB));
+    end
+    else
+    begin
+      PartB := RestB;
+      RestB := '';
+    end;
+    Val(PartA, NumA, Code);
+    if Code <> 0 then NumA := 0;
+    Val(PartB, NumB, Code);
+    if Code <> 0 then NumB := 0;
+    if NumA <> NumB then
+    begin
+      if NumA > NumB then Result := 1 else Result := -1;
+      Exit;
+    end;
+  end;
+end;
+
 { Silent installation must not imply acceptance: refuse it unless
   the authorized deployer passes the explicit /ACCEPTEULA switch,
   which records the deployer's assertion of authority to accept
@@ -569,10 +618,28 @@ begin
   end;
   DetectExistingInstall;
   if ExistingInstall then
+  begin
     Log('Existing installation detected: version ' + PreviousVersion +
       ' at ' + PreviousLocation +
       '. Program files will be replaced (upgrade or repair) and ' +
-      'company data outside the program folder will be kept.')
+      'company data outside the program folder will be kept.');
+    { Downgrade refusal: an older setup over a newer installation
+      would replace the program with one that cannot open company
+      databases the newer version already migrated (forward-only
+      migrations). Refuse before anything is touched, silent runs
+      included; same-version repair stays allowed. }
+    if CompareVersions(PreviousVersion, '{#MyAppVersion}') > 0 then
+    begin
+      Log('Downgrade refused: installed version ' + PreviousVersion +
+        ' is newer than this setup ({#MyAppVersion}). Nothing was ' +
+        'changed.');
+      if not WizardSilent then
+        MsgBox(FmtMessage(CustomMessage('DowngradeRefused'),
+          [PreviousVersion, '{#MyAppVersion}']),
+          mbError, MB_OK);
+      Result := False;
+    end;
+  end
   else
     Log('No existing installation detected. New installation.');
 end;
@@ -731,6 +798,22 @@ begin
   if CurStep = ssPostInstall then
   begin
     Log('Stage: finishing installation.');
+    { Legacy plaintext cleanup (see the note where the InstallDelete section
+      used to be): only now, after the new program files are fully
+      installed, remove an older installation's loose plaintext
+      program data so it does not stay readable beside
+      ShouTech.stpk. A cancelled/rolled-back install never reaches
+      here, so the previous installation stays intact. }
+    DeleteFile(ExpandConstant('{app}\cfg\appset.json'));
+    DelTree(ExpandConstant('{app}\Resources\Lang'), True, True, True);
+    DelTree(ExpandConstant('{app}\Resources\Errors'), True, True, True);
+    DelTree(ExpandConstant('{app}\Resources\COA'), True, True, True);
+    DelTree(ExpandConstant('{app}\Resources\Currencies'), True, True, True);
+    DelTree(ExpandConstant('{app}\dba'), True, True, True);
+    DelTree(ExpandConstant('{app}\docs'), True, True, True);
+    DelTree(ExpandConstant('{app}\*.pdb'), False, True, False);
+    Log('Legacy plaintext program files removed after successful ' +
+      'installation (company data untouched).');
     if SaveStringToFile(
          ExpandConstant('{app}\installer-language.txt'),
          InstallerLanguageCode + #13#10, False) then
