@@ -1639,6 +1639,14 @@
       ],
       "content": "0EECE79F4C5FFFD86005309DD47A4A1C4F04744AEFA539B562F06152C0A15C88",
       "id": "207_item_spec_fields.sql"
+    },
+    "208_fixed_assets_accounts_schedule.sql": {
+      "accepted": [
+        "06000CD64B4B7276D215E08A93A92815FA8D4D97014E487EBD57D7D5661ACF1B",
+        "F88DD26C746DA31716A3EEB9A69C558FC1CD068CBA37D5647DB4104E0195FBCA"
+      ],
+      "content": "F88DD26C746DA31716A3EEB9A69C558FC1CD068CBA37D5647DB4104E0195FBCA",
+      "id": "208_fixed_assets_accounts_schedule.sql"
     }
   },
   "sqlite": {
@@ -3257,6 +3265,14 @@
       ],
       "content": "33B4EB2AF0F69C39305CAFC9344F8F5F374216B3EC5F07BBEC47FCAEAC4323A9",
       "id": "207_item_spec_fields.sql"
+    },
+    "208_fixed_assets_accounts_schedule.sql": {
+      "accepted": [
+        "35D989E2714C8B812E789E0C0683282AF0DCFE8564D1B22696CBBF520A574731",
+        "B90313F24390E1068A420A55B07B0F252F0935E461A8A3A23E68D0E3DAA6D03D"
+      ],
+      "content": "35D989E2714C8B812E789E0C0683282AF0DCFE8564D1B22696CBBF520A574731",
+      "id": "208_fixed_assets_accounts_schedule.sql"
     }
   }
 }
