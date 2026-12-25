@@ -195,7 +195,7 @@ public sealed class HrEmployeeWin : BaseWin
         AddFormField(_labels, form, 1, 0, "Hr.FirstName", _firstName);
         AddFormField(_labels, form, 1, 1, "Hr.MiddleName", _middleName);
         AddFormField(_labels, form, 2, 0, "Hr.LastName", _lastName);
-        AddFormField(_labels, form, 2, 1, "Hr.NameAr", _nameAr);
+        AddFormField(_labels, form, 2, 1, "Hr.Name", _nameAr);
         AddFormField(_labels, form, 3, 0, "Hr.Gender", _gender);
         AddFormField(_labels, form, 3, 1, "Hr.DateOfBirth", _dateOfBirth);
         AddFormField(_labels, form, 4, 0, "Hr.NationalId", _nationalId);

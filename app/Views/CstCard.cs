@@ -248,7 +248,7 @@ public sealed class CstCard : BaseWin, IInfoContextProvider
 
         // Top wide rows.
         var top = CreateFormGrid(2);
-        AddFormField(top, 0, 0, "CustCard.NameAr", _txtNameAr, spanPairs: 2);
+        AddFormField(top, 0, 0, "CustCard.Name", _txtNameAr, spanPairs: 2);
         AddFormField(top, 1, 0, "CustCard.NameEn", _txtNameEn, spanPairs: 2);
         AddFormField(top, 2, 0, "CustCard.Type", _cbType);
         AddFormField(top, 2, 1, "CustCard.RiskClass", _cbRisk);
