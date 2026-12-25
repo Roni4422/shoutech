@@ -164,3 +164,27 @@ A release candidate is not accepted until all of the following are attached to t
 
 ### Verification
 Windows CI triggered for the latest synchronization commit: run `51812469573`. It was queued at the time this note was written; no pass is claimed until the workflow and tests finish. The changes above are source-level ports, not yet a Windows runtime sign-off.
+
+
+## 9. Deeper v3 validation — installment and financial-analysis decisions (2026-12-25)
+
+### Financial analysis: do not transplant the reduce-latest window
+A direct source comparison shows that the reduce-latest FinAnW.cs computes broad ratios using account-code prefixes (1* assets, 2* liabilities, etc.) and name matching for cash/inventory. The current v3 implementation instead uses the chart-of-accounts Type and inherited SystemRole classifications, calculates current assets/current liabilities only when those roles exist, uses opening/closing average inventory, and deliberately withholds receivables-days without historical average balances and credit-sales-only totals. Replacing the v3 implementation with the reduce-latest version would regress classification correctness and could present misleading liquidity/efficiency ratios. Keep the v3 calculation model; adapt only safe presentation/report-export features after matching the existing report data contracts.
+
+### Installments: critical accounting gap; full coordinated port required
+The deeper comparison found that v3's DefRp.CollectInstallmentAsync currently:
+- writes a customer-only party-ledger credit;
+- hardcodes SAR and resolves its exchange rate rather than using the company's configured base currency / plan currency;
+- does not post the collection/payment through the general ledger;
+- has no supplier payout, employee-advance recovery, or named-GL-account direction;
+- has no collection identity with linked journal/party-ledger IDs and no safe per-collection reversal workflow;
+- updates the schedule without the reduce-latest optimistic concurrency guard.
+
+The reduce-latest implementation addresses these through a single transaction containing GL posting, party-ledger/FIFO allocation where applicable, collection identity, and schedule update, plus compensating-journal reversal. It also adds party types, currency/frequency/alert configuration, party search, and due-alert stamping. This is a high-priority accounting correctness feature, not a UI-only enhancement.
+
+Do not copy only the reduce-latest InsW.cs or DefRp.cs. The v3 migration chain currently ends at migration 173, while reduce-latest includes later installment dependencies (including collection persistence and migration 211 party/alert fields). A safe v3 implementation must allocate the next v3 migration number(s), inspect the existing v3 schema and GlPosting/PartyLedger contracts, add SQLite and PostgreSQL migrations, extend domain contracts and service/repository interfaces, update the window and main-window due-alert lifecycle, and add tests for customer collection, supplier payment, employee advance, generic GL account, foreign currency, partial payment, concurrency, reversal, alert no-repeat, and both database providers.
+
+### Verification status update
+- v3 branch head after the engineering-index refresh: 0234858516241b056e87819918c7676749a79b39 (parent 661b4ef26b2fab93f2439839a7c86c96693458a7).
+- The Windows CI run for synchronization commit 7769a80e00303c4616e199bfb5731a6246e0f75c (51812469573) completed with conclusion cancelled. It is not a passing build/test result.
+- Next engineering priority: fix and test the installment posting/reversal path as one complete accounting unit; do not accept a partial UI/schema port. Then re-run the full Windows build/test and SQLite/PostgreSQL migration/parity workflows.
