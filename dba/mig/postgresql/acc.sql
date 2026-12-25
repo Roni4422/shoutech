@@ -1285,3 +1285,17 @@ WHERE source_doc_type = 'AST-DEP'
   AND status IN (1, 2)
   AND is_deleted = FALSE
 ON CONFLICT (journal_entry_id) DO NOTHING;
+-- @shoutech-migration 174_installment_currency.sql 5BE3232EA1744DBAE9416C009B737DD66AFD83C725F4C9877DA3F86F0C0C61AB 2DF733968414411960D6847C43B9DAF37CDD739B38A8D3C885F37570152BCC13 2DF733968414411960D6847C43B9DAF37CDD739B38A8D3C885F37570152BCC13 2DF733968414411960D6847C43B9DAF37CDD739B38A8D3C885F37570152BCC13
+-- 174 - Persist the currency used by each installment plan.
+-- Existing plans inherit their company's configured base currency. When no
+-- company currency is configured, the empty value is preserved and collection
+-- is blocked until the company/plan currency is explicitly configured.
+-- @if-column-missing installments.currency_code
+ALTER TABLE public.installments ADD COLUMN currency_code VARCHAR(3) NOT NULL DEFAULT '';
+UPDATE public.installments AS i
+SET currency_code = COALESCE((
+    SELECT NULLIF(UPPER(BTRIM(c.currency_code)), '')
+    FROM public.companies AS c
+    WHERE c.company_code = i.company_id
+), '')
+WHERE i.currency_code = '';
