@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "5a9ee090a813e7a7b1a54ba271abd59252e2f472",
+  "generated_from_commit": "5a886808d80dcb374e0fd2291e7642fa769ba155",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -1795,10 +1795,10 @@
     },
     {
       "path": "app/Views/BarWin.cs",
-      "bytes": 42961,
-      "lines": 994,
-      "sha256": "f7b658ae0c48cc6d8d48357e50179054a9c70661d4ee112c98fd6f420db8f9dc",
-      "git_blob": "d83a9e1a94037c18bea19381e0024f737ef56ab7",
+      "bytes": 43559,
+      "lines": 1017,
+      "sha256": "f0e91fb05da0fdeb926bbe484c1cc77d5f468a61074423391fc235d8734c182e",
+      "git_blob": "e9a75c9209adc01c26966f333098c23b01d36569",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "\"Print Barcode\" (Inventory > Barcode) — Phase 7B role 3. Creates a barcode label for ONE item (picked from the items card or entered manually) and prints the requested number of copies. The preview and print output use the real Code-128 enc"
@@ -5295,10 +5295,10 @@
     },
     {
       "path": "docs/FILE_DEPENDENCIES.json",
-      "bytes": 892314,
-      "lines": 20543,
-      "sha256": "c15eda1452b8aacc37b8d9dfd64f9eb4a9e522e133fbef7277db41ba4656176d",
-      "git_blob": "955ddeb2afdcb10ac043f58e00001cda532baa08",
+      "bytes": 892984,
+      "lines": 20553,
+      "sha256": "2abf6cc66064db6976a612aeb6284dc21a64ba25274b6a93fc3a603dcd14e6b5",
+      "git_blob": "10e3295ddaf0d0953c0533bafb812ea5a276c84f",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -5307,18 +5307,18 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2664,
       "lines": 59,
-      "sha256": "32f6175d003f598cd688eea51662e013eb1e28d4bf15b2853d492de74a97da95",
-      "git_blob": "0d0eb4ffcba37a7017959552ffdc8b0140aec9e5",
+      "sha256": "fc2cd9cadd2e8adb975e1f435b752fea7e825d8a2c2a25661f63fafc6f268c9a",
+      "git_blob": "fc7f773aadd408ae4e2d0645fdc17b6f27cadc3f",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
     },
     {
       "path": "docs/FILE_INDEX.md",
-      "bytes": 308252,
-      "lines": 1177,
-      "sha256": "395d3dc57893a757421b272131181d0def767b933e266f320d6edf99a990eb23",
-      "git_blob": "af6935650763f1a6efca6168124f8706b8c5c360",
+      "bytes": 308666,
+      "lines": 1178,
+      "sha256": "bb221b94761156e3735e8ba3fc203e7d695b264e09c374385bd035aa059f16dd",
+      "git_blob": "55a2f83757d2da7d8c0f6fef69144d461dde8d95",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
@@ -5327,8 +5327,8 @@
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "bytes": 469325,
       "lines": 15165,
-      "sha256": "7d841649f0d9aeea37cc024bbbacf1e0d767c7027ea2f6ee699e613041666d5e",
-      "git_blob": "88bfb96bf1783658de02f0147028f820bf58550b",
+      "sha256": "f46dd8caaaa3656e8ea2eb9afb95142123b184e9226eb70fcb720bff21e14eb7",
+      "git_blob": "b344e0df9cf5b1f1caa62169e40e431491741516",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -8455,10 +8455,10 @@
     },
     {
       "path": "tests/Kern.Tests/BcdT.cs",
-      "bytes": 22217,
-      "lines": 488,
-      "sha256": "601fdb3d7f57c2dbbb67914b507ffc4e53bdcdf731b0dc2f0567814ac0fb5a65",
-      "git_blob": "80b3dcb235692484a02b2fb02c55da0bce71fa7a",
+      "bytes": 23603,
+      "lines": 515,
+      "sha256": "075440a2b9fe83d284ea963a491836d7b94c13a461376d04978175ceed4d5607",
+      "git_blob": "ecbff5df51fead5dc05fa71a39add551a9179563",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Barcode designer roll sizes are millimetres, never screen pixels. Presets cover the common adhesive rolls, custom sizes round-trip through the saved design, and a design saved before the millimetre fields existed keeps its physical size ins"
@@ -10805,9 +10805,6 @@
     "app/Views/AccCdP.xaml.cs": [
       "docs/COA_ONE_WINDOW_STUDY.md"
     ],
-    "app/Views/BarWin.cs": [
-      "docs/NAME_SEARCH_2026-12-23.md"
-    ],
     "app/Views/BaseWin.cs": [
       "docs/BUTTON_MINIMUM_STUDY.md",
       "docs/WINDOW_PROPORTIONS.md"
@@ -12106,6 +12103,7 @@
       "tests/Kern.Tests/GroupPromotionMathTests.cs",
       "tests/Kern.Tests/GrpColT.cs",
       "tests/Kern.Tests/HrPayT.cs",
+      "tests/Kern.Tests/ImgBlobT.cs",
       "tests/Kern.Tests/InvHdrT.cs",
       "tests/Kern.Tests/InvPcT.cs",
       "tests/Kern.Tests/InvUntT.cs",
@@ -13178,6 +13176,7 @@
       "tests/Kern.Tests/GroupPromotionMathTests.cs",
       "tests/Kern.Tests/GrpColT.cs",
       "tests/Kern.Tests/HrPayT.cs",
+      "tests/Kern.Tests/ImgBlobT.cs",
       "tests/Kern.Tests/InvHdrT.cs",
       "tests/Kern.Tests/InvPcT.cs",
       "tests/Kern.Tests/InvUntT.cs",
@@ -17828,7 +17827,6 @@
       "docs/FILE_INDEX.md"
     ],
     "docs/NAME_SEARCH_2026-12-23.md": [
-      "app/Views/BarWin.cs",
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md"
     ],
@@ -19549,6 +19547,10 @@
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
+    ],
+    "tests/Kern.Tests/ImgBlobT.cs": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md"
     ],
     "tests/Kern.Tests/InvHdrT.cs": [
       "docs/FILE_DEPENDENCIES.json",
