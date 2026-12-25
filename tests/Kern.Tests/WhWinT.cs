@@ -970,8 +970,9 @@ public sealed class WhWinT
 
         var serviceStart = mat.IndexOf("public sealed class ServiceMatWin",
             StringComparison.Ordinal);
-        var service = mat.Substring(serviceStart,
-            Math.Min(6000, mat.Length - serviceStart));
+        var serviceEnd = mat.IndexOf("public sealed class ShortListWin",
+            serviceStart, StringComparison.Ordinal);
+        var service = mat.Substring(serviceStart, serviceEnd - serviceStart);
         Assert.DoesNotContain("\"QtyIn\"", service, StringComparison.Ordinal);
         Assert.DoesNotContain("\"QtyOut\"", service, StringComparison.Ordinal);
         Assert.Contains("\"QtySold\"", service, StringComparison.Ordinal);

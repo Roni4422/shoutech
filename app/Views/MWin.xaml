@@ -207,7 +207,6 @@
                         <ribbon:RibbonButton x:Name="RibbonAccountCardButton" loc:LocProps.Key="AccountCard" Label="Account card" Click="OnRibbonButtonClick"/>
                         <ribbon:RibbonButton loc:LocProps.Key="Accounts.CostCenter" Label="Cost center" Click="OnRibbonButtonClick"/>
                         <ribbon:RibbonButton loc:LocProps.Key="Accounts.CostCenterCard" Label="Cost center card" Click="OnRibbonButtonClick"/>
-                        <ribbon:RibbonButton loc:LocProps.Key="Accounts.LinkWithAccounts" Label="Link to accounts" Click="OnRibbonButtonClick"/>
                         <ribbon:RibbonButton loc:LocProps.Key="Assets.Assets" Label="Fixed assets" Click="OnRibbonButtonClick"/>
                         <ribbon:RibbonButton loc:LocProps.Key="Accounts.CostCenterReport" Label="Cost center report" Click="OnRibbonButtonClick"/>
                         <ribbon:RibbonButton loc:LocProps.Key="Accounts.CostCenterItemMovement" Label="Cost center item movement" Click="OnRibbonButtonClick"/>

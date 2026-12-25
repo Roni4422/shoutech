@@ -61,6 +61,33 @@ public sealed class FinMenuT
     }
 
     [Fact]
+    public void LinkWithAccountsDuplicateIsRemoved()
+    {
+        // Owner 2026-12-25: "Link with accounts" had no function of its
+        // own - it opened the same cost-center tree as Cost Center.
+        // Accounts and their parents/links are known from the chart of
+        // accounts tree + account card parent field; posting mappings
+        // stay internal. The duplicate entry must not return.
+        var root = FindRepoRoot();
+        foreach (var file in new[]
+        {
+            "app/Views/MWin.xaml", "app/SvcApp/RibbonNav.cs",
+            "app/Resources/Lang/Ar.json", "app/Resources/Lang/En.json",
+            "app/Resources/Lang/Fr.json", "app/Resources/Lang/Tr.json"
+        })
+            Assert.DoesNotContain("LinkWithAccounts",
+                File.ReadAllText(Path.Combine(root, file)));
+        // The real entries remain: cost centers and the COA tree/card.
+        var xaml = File.ReadAllText(Path.Combine(root, "app", "Views", "MWin.xaml"));
+        Assert.Contains("Accounts.CostCenter\"", xaml);
+        Assert.Contains("Accounts.ChartOfAccounts\"", xaml);
+        var coa = File.ReadAllText(Path.Combine(root, "app", "Views", "CoaWin.xaml.cs"));
+        Assert.Contains("ParentCode", coa);
+        var card = File.ReadAllText(Path.Combine(root, "app", "Views", "AccCdP.xaml"));
+        Assert.Contains("AccCard.ParentAccount", card);
+    }
+
+    [Fact]
     public void FinanceWindowsHaveBottomClose()
     {
         var root = FindRepoRoot();

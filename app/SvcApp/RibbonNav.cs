@@ -80,7 +80,6 @@ public static class RibbonNav
 
             // ------------------------------------------------ Accounts reports & cards
             case "Accounts.CostCenter":
-            case "Accounts.LinkWithAccounts": Show(new CcListWin(), owner); return true;
             case "Accounts.Budgets": Show(AppHost.ResolveCompanyService<BudgetWin>(), owner); return true;
             case "Accounts.TaxConfiguration": Show(new TaxSetupWin(), owner); return true;
             case "Accounts.TaxReport": Show(new TaxReportWin(), owner); return true;

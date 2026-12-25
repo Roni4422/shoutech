@@ -2812,7 +2812,7 @@ public static class RptQuery
                 FROM {lines} l
                 JOIN {table} d ON d.doc_id = l.doc_id
                 LEFT JOIN items m ON m.company_id = d.company_id AND m.item_id = l.item_id
-                WHERE d.company_id = $company AND d.is_deleted = 0
+                WHERE d.company_id = $company AND CAST(d.is_deleted AS TEXT) IN ('0', 'false')
                   AND d.doc_kind = $kind
                   AND d.doc_date >= $from AND d.doc_date < $toEx
                   AND ($mat = '' OR LOWER(COALESCE(m.code, l.item_code, '')) = LOWER($mat)
