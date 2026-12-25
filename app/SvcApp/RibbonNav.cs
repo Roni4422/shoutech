@@ -89,14 +89,14 @@ public static class RibbonNav
             case "Accounts.AverageCurrencyRate": Show(new CurBulWin(), owner); return true; // merged into bulletin, ribbon button deleted
             case "Accounts.AccountMovementChart": Show(new AccMoveChartWin(), owner); return true;
             case "Accounts.BranchAccountMovement": Show(new BranchAccMoveWin(), owner); return true;
-            case "Accounts.Operations": Show(new ClosingAccountsWin("Operations"), owner); return true;
-            case "Accounts.Trading": Show(new ClosingAccountsWin("Trading"), owner); return true;
+            case "Accounts.Operations": RptNav.OpenFinalStatement("Operations", owner); return true;
+            case "Accounts.Trading": RptNav.OpenFinalStatement("Trading", owner); return true;
             case "Accounts.ProfitLoss": RptNav.OpenIncomeStatement(owner); return true;
             case "Accounts.CashFlowStatement": Show(new CashFlowWin(), owner); return true;
             case "Accounts.DormantAccounts": Show(new DormantWin(), owner); return true;
             case "Accounts.CollectionRates": Show(new CollectionRatesWin(), owner); return true;
             case "Accounts.AccountComparison": Show(new AccCompareWin(), owner); return true;
-            case "Accounts.FinancialAnalysis": Show(new FinancialAnalysisWin(), owner); return true;
+            case "Accounts.FinancialAnalysis": RptNav.OpenFinancialAnalysis(owner); return true;
 
             // ------------------------------------------------ Bonds / vouchers
             case "Bonds.CashJournal": Show(new CashJournalWin(), owner); return true;

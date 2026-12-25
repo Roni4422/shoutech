@@ -3229,14 +3229,17 @@ public sealed class CoCreateSvc : ICoCreateSvc
                         INSERT INTO chart_of_accounts
                             (account_id, company_id, account_code, account_name, name_ar, account_type,
                              parent_account_id, is_postable, is_active, is_deleted,
-                             risk, cost_center_mode)
+                             risk, cost_center_mode, account_role, system_role)
                         VALUES (@id, @company, @code, @nameEn, @nameAr, @type,
-                                NULL, @postable, 1, 0, 'Low', 'Unspecified')
+                                NULL, @postable, 1, 0, 'Low', 'Unspecified',
+                                @role, @systemRole)
                         ON CONFLICT(company_id, account_code) DO NOTHING
                         """, ("id", seedIdByCode[row.Code]), ("company", record.CompanyId.ToString()),
                         ("code", row.Code), ("nameAr", row.NameAr), ("nameEn", row.NameEn),
                         ("type", row.AccountType),
-                        ("postable", string.Equals(row.PostingMode, "Summary", StringComparison.OrdinalIgnoreCase) ? 0 : 1));
+                        ("postable", string.Equals(row.PostingMode, "Summary", StringComparison.OrdinalIgnoreCase) ? 0 : 1),
+                        ("role", (object?)row.Role ?? DBNull.Value),
+                        ("systemRole", (object?)row.SystemRole ?? DBNull.Value));
                 }
                 foreach (var row in seedRows)
                 {
@@ -3266,7 +3269,7 @@ public sealed class CoCreateSvc : ICoCreateSvc
         /// template's own type normalized to the canonical vocabulary.
         /// Duplicate template codes are seeded once.
         /// </summary>
-        private static List<(string Code, string? ParentCode, string NameAr, string NameEn, string PostingMode, string AccountType)>
+        private static List<(string Code, string? ParentCode, string NameAr, string NameEn, string PostingMode, string AccountType, string? Role, string? SystemRole)>
             BuildCoaSeedRows(CoaTemplateV5 template)
         {
             var codeById = new Dictionary<int, string>();
@@ -3293,7 +3296,22 @@ public sealed class CoCreateSvc : ICoCreateSvc
                     typeByCode[code] = type;
             }
 
-            var rows = new List<(string Code, string? ParentCode, string NameAr, string NameEn, string PostingMode, string AccountType)>();
+            // Parent map first, so ancestry (system_role) resolves
+            // whatever order the template lists accounts in.
+            var parentByCode = new Dictionary<string, string?>(
+                StringComparer.OrdinalIgnoreCase);
+            foreach (var account in template.Accounts)
+            {
+                var code = (account.Code ?? string.Empty).Trim();
+                if (code.Length == 0 || parentByCode.ContainsKey(code))
+                    continue;
+                parentByCode[code] = account.ParentId.HasValue
+                    && codeById.TryGetValue(account.ParentId.Value, out var up)
+                    && !string.Equals(up, code, StringComparison.OrdinalIgnoreCase)
+                    ? up : null;
+            }
+
+            var rows = new List<(string Code, string? ParentCode, string NameAr, string NameEn, string PostingMode, string AccountType, string? Role, string? SystemRole)>();
             var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             foreach (var account in template.Accounts)
             {
@@ -3316,8 +3334,19 @@ public sealed class CoCreateSvc : ICoCreateSvc
                     ?? (parentCode is not null && typeByCode.TryGetValue(parentCode, out var parentType)
                         ? parentType
                         : AccRepo.AccountTypeForCode(code));
+                var ancestry = new List<string> { code };
+                var cursor = parentCode;
+                var guard = 0;
+                while (cursor is not null && guard++ < 32)
+                {
+                    ancestry.Add(cursor);
+                    cursor = parentByCode.TryGetValue(cursor, out var up)
+                        ? up : null;
+                }
                 rows.Add((code, parentCode, nameAr, nameEn,
-                    account.Posting ? "Postable" : "Summary", accountType));
+                    account.Posting ? "Postable" : "Summary", accountType,
+                    AccRepo.CanonicalAccountRole(code, accountType),
+                    AccRepo.CanonicalSystemRole(ancestry)));
             }
 
             // Retained Earnings (2104) is the opening-balance equity
@@ -3331,7 +3360,7 @@ public sealed class CoCreateSvc : ICoCreateSvc
                     AppHost.Localization.GetString(
                         "CoaWin.AccountNames.2104", "ar", "Retained Earnings"),
                     "Retained Earnings",
-                    "Postable", "EQUITY"));
+                    "Postable", "EQUITY", "RETAINED_EARNINGS", null));
 
             return rows;
         }
@@ -3363,9 +3392,10 @@ public sealed class CoCreateSvc : ICoCreateSvc
                 INSERT INTO public.chart_of_accounts
                     (account_id, company_id, account_code, account_name, name_ar, account_type,
                      parent_account_id, is_postable, is_active, is_deleted,
-                     risk, cost_center_mode)
+                     risk, cost_center_mode, account_role, system_role)
                 VALUES (@Id, @Company, @Code, @NameEn, @NameAr, @Type,
-                        NULL, @Postable, TRUE, FALSE, 'Low', 'Unspecified')
+                        NULL, @Postable, TRUE, FALSE, 'Low', 'Unspecified',
+                        @Role, @SystemRole)
                 ON CONFLICT (company_id, account_code) DO NOTHING;
                 """;
 
@@ -3380,6 +3410,10 @@ public sealed class CoCreateSvc : ICoCreateSvc
                 cmd.Parameters.Add("@Type", NpgsqlDbType.Varchar).Value = row.AccountType;
                 cmd.Parameters.Add("@Postable", NpgsqlDbType.Boolean).Value =
                     !string.Equals(row.PostingMode, "Summary", StringComparison.OrdinalIgnoreCase);
+                cmd.Parameters.Add("@Role", NpgsqlDbType.Varchar).Value =
+                    (object?)row.Role ?? DBNull.Value;
+                cmd.Parameters.Add("@SystemRole", NpgsqlDbType.Varchar).Value =
+                    (object?)row.SystemRole ?? DBNull.Value;
                 await cmd.ExecuteNonQueryAsync();
             }
 

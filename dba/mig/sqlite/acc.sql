@@ -1853,3 +1853,105 @@ CREATE TABLE IF NOT EXISTS fixed_asset_depreciation_schedule (
 
 CREATE INDEX IF NOT EXISTS ix_fa_dep_schedule_company_year
     ON fixed_asset_depreciation_schedule (company_id, calendar_year);
+-- @shoutech-migration 216_financial_classification_backfill.sql E2F01E490A37014E9799A03656C937A1A59C6ACBFE213CA3139DD7AD1BADA0FB 339873CA115AA8D4132D7937181D9434B01EA73EE6022EABD094A7EBE3DC5892 339873CA115AA8D4132D7937181D9434B01EA73EE6022EABD094A7EBE3DC5892 339873CA115AA8D4132D7937181D9434B01EA73EE6022EABD094A7EBE3DC5892
+-- 216 - Issue 39: complete the stable account classification for
+-- EXISTING companies (new companies are seeded with it). Financial
+-- statements and Financial Analysis classify by account_type +
+-- account_role + system_role only; migration 183 backfilled the
+-- first account_role set but left system_role empty and missed the
+-- final-statement families (direct labor, industrial, finance/tax,
+-- fixed assets, long-term liabilities, raw inventory). This fills
+-- ONLY empty roles, keyed by shipped template code + type, so a
+-- user-assigned role is never overwritten and reports never guess
+-- from codes or names at run time.
+UPDATE chart_of_accounts SET account_role = CASE account_code
+    WHEN '1210' THEN 'RAW_INVENTORY'
+    WHEN '1101' THEN 'FIXED_ASSETS' WHEN '1103' THEN 'FIXED_ASSETS'
+    WHEN '1104' THEN 'FIXED_ASSETS' WHEN '1105' THEN 'FIXED_ASSETS'
+    WHEN '1106' THEN 'FIXED_ASSETS' WHEN '1107' THEN 'FIXED_ASSETS'
+    WHEN '1108' THEN 'FIXED_ASSETS'
+    WHEN '408' THEN 'DIRECT_LABOR'
+    WHEN '508' THEN 'BANK_CHARGES' WHEN '515' THEN 'FINANCE_COST'
+    WHEN '516' THEN 'INCOME_TAX' WHEN '517' THEN 'ZAKAT_EXPENSE'
+    WHEN '520' THEN 'INDUSTRIAL_EXPENSE'
+    WHEN '521' THEN 'INDUSTRIAL_EXPENSE'
+    WHEN '522' THEN 'INDUSTRIAL_EXPENSE'
+    WHEN '523' THEN 'INDUSTRIAL_EXPENSE'
+    ELSE account_role END
+WHERE (account_role IS NULL OR account_role = '')
+  AND ((account_code IN ('1210','1101','1103','1104','1105','1106','1107','1108') AND account_type = 'ASSET')
+    OR (account_code IN ('408','508','515','516','517','520','521','522','523') AND account_type = 'EXPENSE'));
+UPDATE chart_of_accounts SET account_role = 'LONG_TERM_LIABILITY'
+WHERE (account_role IS NULL OR account_role = '')
+  AND account_code IN ('2301','2302','2303')
+  AND account_type = 'LIABILITY';
+-- Current / non-current structural class from the shipped template
+-- ancestry (11 non-current assets, 12/13 current assets, 22 current
+-- liabilities, 23 non-current liabilities), persisted on the class
+-- account and propagated down the real parent chain, empty only.
+UPDATE chart_of_accounts SET system_role = CASE account_code
+    WHEN '11' THEN 'SYSTEM_CLASS_NON_CURRENT_ASSET'
+    WHEN '12' THEN 'SYSTEM_CLASS_CURRENT_ASSET'
+    WHEN '13' THEN 'SYSTEM_CLASS_CURRENT_ASSET'
+    WHEN '22' THEN 'SYSTEM_CLASS_CURRENT_LIABILITY'
+    WHEN '23' THEN 'SYSTEM_CLASS_NON_CURRENT_LIABILITY'
+    ELSE system_role END
+WHERE (system_role IS NULL OR system_role = '')
+  AND ((account_code IN ('11','12','13') AND account_type = 'ASSET')
+    OR (account_code IN ('22','23') AND account_type = 'LIABILITY'));
+UPDATE chart_of_accounts SET system_role = (
+    SELECT p.system_role FROM chart_of_accounts p
+    WHERE p.account_id = chart_of_accounts.parent_account_id)
+WHERE (system_role IS NULL OR system_role = '')
+  AND EXISTS (SELECT 1 FROM chart_of_accounts p
+              WHERE p.account_id = chart_of_accounts.parent_account_id
+                AND p.system_role IS NOT NULL AND p.system_role <> '');
+UPDATE chart_of_accounts SET system_role = (
+    SELECT p.system_role FROM chart_of_accounts p
+    WHERE p.account_id = chart_of_accounts.parent_account_id)
+WHERE (system_role IS NULL OR system_role = '')
+  AND EXISTS (SELECT 1 FROM chart_of_accounts p
+              WHERE p.account_id = chart_of_accounts.parent_account_id
+                AND p.system_role IS NOT NULL AND p.system_role <> '');
+UPDATE chart_of_accounts SET system_role = (
+    SELECT p.system_role FROM chart_of_accounts p
+    WHERE p.account_id = chart_of_accounts.parent_account_id)
+WHERE (system_role IS NULL OR system_role = '')
+  AND EXISTS (SELECT 1 FROM chart_of_accounts p
+              WHERE p.account_id = chart_of_accounts.parent_account_id
+                AND p.system_role IS NOT NULL AND p.system_role <> '');
+UPDATE chart_of_accounts SET system_role = (
+    SELECT p.system_role FROM chart_of_accounts p
+    WHERE p.account_id = chart_of_accounts.parent_account_id)
+WHERE (system_role IS NULL OR system_role = '')
+  AND EXISTS (SELECT 1 FROM chart_of_accounts p
+              WHERE p.account_id = chart_of_accounts.parent_account_id
+                AND p.system_role IS NOT NULL AND p.system_role <> '');
+UPDATE chart_of_accounts SET system_role = (
+    SELECT p.system_role FROM chart_of_accounts p
+    WHERE p.account_id = chart_of_accounts.parent_account_id)
+WHERE (system_role IS NULL OR system_role = '')
+  AND EXISTS (SELECT 1 FROM chart_of_accounts p
+              WHERE p.account_id = chart_of_accounts.parent_account_id
+                AND p.system_role IS NOT NULL AND p.system_role <> '');
+UPDATE chart_of_accounts SET system_role = (
+    SELECT p.system_role FROM chart_of_accounts p
+    WHERE p.account_id = chart_of_accounts.parent_account_id)
+WHERE (system_role IS NULL OR system_role = '')
+  AND EXISTS (SELECT 1 FROM chart_of_accounts p
+              WHERE p.account_id = chart_of_accounts.parent_account_id
+                AND p.system_role IS NOT NULL AND p.system_role <> '');
+UPDATE chart_of_accounts SET system_role = (
+    SELECT p.system_role FROM chart_of_accounts p
+    WHERE p.account_id = chart_of_accounts.parent_account_id)
+WHERE (system_role IS NULL OR system_role = '')
+  AND EXISTS (SELECT 1 FROM chart_of_accounts p
+              WHERE p.account_id = chart_of_accounts.parent_account_id
+                AND p.system_role IS NOT NULL AND p.system_role <> '');
+UPDATE chart_of_accounts SET system_role = (
+    SELECT p.system_role FROM chart_of_accounts p
+    WHERE p.account_id = chart_of_accounts.parent_account_id)
+WHERE (system_role IS NULL OR system_role = '')
+  AND EXISTS (SELECT 1 FROM chart_of_accounts p
+              WHERE p.account_id = chart_of_accounts.parent_account_id
+                AND p.system_role IS NOT NULL AND p.system_role <> '');

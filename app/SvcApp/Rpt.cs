@@ -253,6 +253,218 @@ public sealed record FinalFlt(
     string Shape = "List");
 
 /// <summary>
+/// Financial-statement aggregates (issue 39): the ONE formula-to-
+/// account mapping shared by the final statements and Financial
+/// Analysis. Classification is stable data only — account_type,
+/// account_role and system_role (own or inherited through the real
+/// parent chain). Code prefixes and account names are NEVER used:
+/// on the shipped templates 21xx is equity, 3xx revenue and 4xx/5xx
+/// expense, so the old prefix rule (1 assets, 2 liabilities,
+/// 3 equity, 4 COGS, 5 revenue, 6 expenses) put revenue in equity
+/// and rent in revenue. Amounts are each account's OWN movement /
+/// closing from FinalAccountsAsync, so summing a family counts
+/// every journal line once — a postable parent is included for its
+/// own lines and never double-counted with its children. Signs are
+/// natural: assets/expenses debit-positive, liabilities/equity/
+/// revenue credit-positive. Equity includes unclosed cumulative
+/// earnings to the report date (provisional profit), so
+/// Assets = Liabilities + Equity exactly when the trial balance
+/// balances (BalanceCheck). Current/non-current splits are null
+/// when any nonzero balance carries no stable split marker —
+/// ratios needing the split then show n/a instead of a guess
+/// (ERPNext/Odoo show a ratio only from mapped accounts).
+/// </summary>
+public sealed record FinAgg(
+    decimal Assets, decimal Liabilities, decimal Equity,
+    decimal EquityBook, decimal EarningsCum, decimal BalanceCheck,
+    decimal? CurrentAssets, decimal? CurrentLiabilities,
+    decimal FixedAssets, decimal NonCurrentLiabilities,
+    decimal Cash, decimal Receivables, decimal Payables,
+    decimal Inventory, decimal Sales, decimal OtherIncome,
+    decimal Revenue, decimal Cogs, decimal CostOfSales,
+    decimal Purchases, decimal OperatingExpenses,
+    decimal FinanceTax, decimal DirectLabor, decimal Industrial,
+    decimal GrossProfit, decimal NetIncome,
+    bool HasCash, bool HasReceivables, bool HasPayables,
+    bool HasInventory, bool HasCogs);
+
+public static class FinClass
+{
+    public static readonly string[] SalesRoles =
+        { "SALES_REVENUE", "SALES_RETURNS", "SALES_DISCOUNTS" };
+    public static readonly string[] OtherIncomeRoles =
+        { "OTHER_INCOME", "GAIN_ON_DISPOSAL", "FX_GAINS" };
+    public static readonly string[] CogsRoles =
+        { "COGS", "MANUFACTURING_VARIANCE" };
+    public static readonly string[] PurchaseRoles =
+        { "PURCHASES", "PURCHASE_RETURNS", "PURCHASE_DISCOUNTS",
+          "PURCHASE_PRICE_VARIANCE" };
+    public static readonly string[] DirectLaborRoles = { "DIRECT_LABOR" };
+    public static readonly string[] IndustrialRoles =
+        { "INDUSTRIAL_EXPENSE", "APPLIED_OVERHEAD" };
+    public static readonly string[] FinanceTaxRoles =
+        { "FINANCE_COST", "INCOME_TAX", "ZAKAT_EXPENSE" };
+    public static readonly string[] FixedRoles =
+        { "FIXED_ASSETS", "ACCUMULATED_DEPRECIATION" };
+    public static readonly string[] NonCurrentLiabilityRoles =
+        { "LONG_TERM_LIABILITY", "LEASE_LIABILITY",
+          "NON_CURRENT_LIABILITY" };
+    public static readonly string[] InventoryRoles =
+        { "INVENTORY", "FINISHED_GOODS", "WORK_IN_PROGRESS",
+          "RAW_INVENTORY" };
+    public static readonly string[] CashRoles = { "CASH", "BANK" };
+    public static readonly string[] ReceivableRoles = { "RECEIVABLE" };
+    public static readonly string[] PayableRoles = { "PAYABLE" };
+    private static readonly string[] FinishedRoles =
+        { "FINISHED_GOODS", "INVENTORY" };
+    private static readonly string[] InventoryOnlyRoles = { "INVENTORY" };
+
+    public static FinAgg Aggregate(
+        IReadOnlyList<IReadOnlyDictionary<string, object?>> rows,
+        bool previous = false)
+    {
+        static string Text(IReadOnlyDictionary<string, object?> r, string k)
+            => Convert.ToString(r.GetValueOrDefault(k),
+                   CultureInfo.InvariantCulture) ?? string.Empty;
+        static decimal Dec(IReadOnlyDictionary<string, object?> r, string k)
+            => r.GetValueOrDefault(k) is { } v
+                ? Convert.ToDecimal(v, CultureInfo.InvariantCulture) : 0m;
+
+        var byCode = rows.GroupBy(r => Text(r, "Code"), StringComparer.Ordinal)
+            .ToDictionary(g => g.Key, g => g.First(), StringComparer.Ordinal);
+        string Type(IReadOnlyDictionary<string, object?> r)
+            => Text(r, "AccountType").ToUpperInvariant();
+        string Role(IReadOnlyDictionary<string, object?> r)
+            => Text(r, "AccountRole").ToUpperInvariant();
+        bool HasRole(IReadOnlyDictionary<string, object?> r, string[] roles)
+            => roles.Contains(Role(r));
+        string SystemRole(IReadOnlyDictionary<string, object?> r)
+        {
+            var seen = new HashSet<string>(StringComparer.Ordinal);
+            var current = r;
+            while (seen.Add(Text(current, "Code")))
+            {
+                var role = Text(current, "SystemRole").ToUpperInvariant();
+                if (role.Length > 0)
+                    return role;
+                var parent = Text(current, "ParentCode");
+                if (parent.Length == 0
+                    || !byCode.TryGetValue(parent, out var next))
+                    return string.Empty;
+                current = next;
+            }
+            return string.Empty;
+        }
+        decimal Closing(IReadOnlyDictionary<string, object?> r)
+            => Dec(r, previous ? "PrevClosing" : "Closing");
+        decimal Opening(IReadOnlyDictionary<string, object?> r)
+            => Dec(r, previous ? "PrevOpening" : "Opening");
+        decimal Move(IReadOnlyDictionary<string, object?> r)
+            => previous
+                ? Dec(r, "PrevDebit") - Dec(r, "PrevCredit")
+                : Dec(r, "Debit") - Dec(r, "Credit");
+        decimal Debit(IReadOnlyDictionary<string, object?> r)
+            => Dec(r, previous ? "PrevDebit" : "Debit");
+        decimal SumClosing(Func<IReadOnlyDictionary<string, object?>, bool> f)
+            => rows.Where(f).Sum(Closing);
+        decimal SumMove(Func<IReadOnlyDictionary<string, object?>, bool> f)
+            => rows.Where(f).Sum(Move);
+
+        var assets = SumClosing(r => Type(r) == "ASSET");
+        var liabilities = -SumClosing(r => Type(r) == "LIABILITY");
+        var equityBook = -SumClosing(r => Type(r) == "EQUITY");
+        var earnings = -rows
+            .Where(r => Type(r) is "REVENUE" or "EXPENSE")
+            .Sum(r => Dec(r, previous ? "PrevCumBalance" : "CumBalance"));
+        var equity = equityBook + earnings;
+
+        bool? Split(IReadOnlyDictionary<string, object?> r)
+        {
+            // true = current, false = non-current, null = unmapped.
+            var sys = SystemRole(r);
+            if (sys is "SYSTEM_CLASS_CURRENT_ASSET"
+                    or "SYSTEM_CLASS_CURRENT_LIABILITY")
+                return true;
+            if (sys is "SYSTEM_CLASS_NON_CURRENT_ASSET"
+                    or "SYSTEM_CLASS_NON_CURRENT_LIABILITY")
+                return false;
+            if (Type(r) == "ASSET" && HasRole(r, FixedRoles))
+                return false;
+            if (Type(r) == "LIABILITY"
+                && HasRole(r, NonCurrentLiabilityRoles))
+                return false;
+            return null;
+        }
+        decimal? Current(string type, decimal total)
+        {
+            var family = rows.Where(r => Type(r) == type).ToList();
+            if (family.Any(r => Closing(r) != 0m && Split(r) is null))
+                return null;
+            var nonCurrent = family.Where(r => Split(r) == false)
+                .Sum(Closing);
+            return type == "ASSET" ? total - nonCurrent
+                : total + nonCurrent;
+        }
+        var fixedAssets = SumClosing(r => Type(r) == "ASSET"
+            && Split(r) == false);
+        var nonCurrentLiabilities = -SumClosing(r =>
+            Type(r) == "LIABILITY" && Split(r) == false);
+
+        var hasSalesRoles = rows.Any(r => HasRole(r, SalesRoles));
+        var sales = -SumMove(r => Type(r) == "REVENUE"
+            && (hasSalesRoles ? HasRole(r, SalesRoles)
+                              : !HasRole(r, OtherIncomeRoles)));
+        var revenue = -SumMove(r => Type(r) == "REVENUE");
+        var otherIncome = revenue - sales;
+        var cogs = SumMove(r => Type(r) == "EXPENSE"
+            && HasRole(r, CogsRoles));
+        var purchases = SumMove(r => HasRole(r, PurchaseRoles));
+        var finished = rows.Where(r =>
+            HasRole(r, FinishedRoles)).ToList();
+        var inputs = purchases != 0m ? purchases
+            : rows.Where(r => HasRole(r, InventoryOnlyRoles))
+                  .Sum(Debit);
+        var traditional = finished.Sum(Opening) + inputs
+            - finished.Sum(Closing);
+        var costOfSales = cogs != 0m ? cogs : traditional;
+        var directLabor = SumMove(r => Type(r) == "EXPENSE"
+            && HasRole(r, DirectLaborRoles));
+        var industrial = SumMove(r => Type(r) == "EXPENSE"
+            && HasRole(r, IndustrialRoles));
+        var financeTax = SumMove(r => Type(r) == "EXPENSE"
+            && HasRole(r, FinanceTaxRoles));
+        var operating = SumMove(r => Type(r) == "EXPENSE"
+            && !HasRole(r, CogsRoles) && !HasRole(r, PurchaseRoles)
+            && !HasRole(r, DirectLaborRoles)
+            && !HasRole(r, IndustrialRoles)
+            && !HasRole(r, FinanceTaxRoles));
+        var gross = sales - costOfSales;
+        // Same net-profit formula as the final P&L: direct labor and
+        // industrial cost reach profit through production cost /
+        // COGS, never a second time as operating expense.
+        var net = gross + otherIncome - operating - financeTax;
+
+        return new FinAgg(
+            assets, liabilities, equity, equityBook, earnings,
+            assets - liabilities - equity,
+            Current("ASSET", assets), Current("LIABILITY", liabilities),
+            fixedAssets, nonCurrentLiabilities,
+            SumClosing(r => HasRole(r, CashRoles)),
+            SumClosing(r => HasRole(r, ReceivableRoles)),
+            -SumClosing(r => HasRole(r, PayableRoles)),
+            SumClosing(r => HasRole(r, InventoryRoles)),
+            sales, otherIncome, revenue, cogs, costOfSales, purchases,
+            operating, financeTax, directLabor, industrial,
+            gross, net,
+            rows.Any(r => HasRole(r, CashRoles)),
+            rows.Any(r => HasRole(r, ReceivableRoles)),
+            rows.Any(r => HasRole(r, PayableRoles)),
+            rows.Any(r => HasRole(r, InventoryRoles)),
+            rows.Any(r => HasRole(r, CogsRoles)));
+    }
+}
+
+/// <summary>
 /// Trial-balance filter set (Man 2026-12-25): the trial balance
 /// is a very important report listing EVERY account with the
 /// columns Debit, Credit, Debit balance, Credit balance, and it
@@ -4514,13 +4726,15 @@ public static class RptQuery
                  .Replace("CAST(is_active AS TEXT) IN ('1', 'true')", "is_active = TRUE", StringComparison.Ordinal)
             : sql;
 
-    // Cash/bank GL accounts carry no flag column in the schema; the rest of
-    // the app identifies them by account name. Same heuristic everywhere in
-    // Chunk E: English account name contains cash / bank / box.
+    // Cash/bank GL accounts are the stable account_role CASH/BANK
+    // (migration 183 backfill; template seeding sets it for new
+    // companies). The previous English-name guess (cash/bank/box)
+    // broke on renamed or non-English charts and matched unrelated
+    // accounts (issue 39).
     private const string CashAccountSql =
-        "(LOWER(COALESCE(a.account_name, '')) LIKE '%cash%' OR LOWER(COALESCE(a.account_name, '')) LIKE '%bank%' OR LOWER(COALESCE(a.account_name, '')) LIKE '%box%')";
+        "(COALESCE(a.account_role, '') IN ('CASH', 'BANK'))";
     private const string BankAccountSql =
-        "(LOWER(COALESCE(a.account_name, '')) LIKE '%bank%')";
+        "(COALESCE(a.account_role, '') = 'BANK')";
 
     // ---------------- Inventory ----------------
 
@@ -6117,23 +6331,23 @@ public static class RptQuery
     public static async Task<IReadOnlyList<IReadOnlyDictionary<string, object?>>> CashFlowSectionsAsync(
         DateTime from, DateTime to, CancellationToken ct)
     {
-        // Indirect approximation (documented method): every posted journal
-        // line that touches a cash/bank account is classified by the
-        // account TYPE of the entry's first non-cash counterpart line —
-        // EQUITY counterparts and long-term liability family (23x in the
-        // shipped templates) are Financing, non-current ASSET
-        // counterparts (outside the 11x/12x/13x current families) are
-        // Investing, everything else (revenue, expense, receivables,
-        // payables, inventory) is Operating. Classification follows
-        // account_type, never bare code prefixes: on the shipped
-        // templates 3xx is Revenue, so the old prefix rule put revenue
-        // counterparts in Financing.
+        // Indirect approximation (documented method): every posted
+        // journal line that touches a CASH/BANK-role account is
+        // classified by the first non-cash counterpart line's stable
+        // classification — EQUITY or non-current LIABILITY (role /
+        // system_role) is Financing, non-current ASSET is Investing,
+        // everything else (revenue, expense, receivables, payables,
+        // inventory) is Operating. No code prefixes, no name
+        // guesses (issue 39): 23x/11x families and cash/bank/box
+        // name matching are gone.
         DocSchema.Ensure();
         var sql = PgBoolFix($"""
             SELECT CASE
                      WHEN cp.Type = 'EQUITY' THEN 'Financing'
-                     WHEN cp.Type = 'LIABILITY' AND cp.Code LIKE '23%' THEN 'Financing'
-                     WHEN cp.Type = 'ASSET' AND NOT (cp.Code LIKE '11%' OR cp.Code LIKE '12%' OR cp.Code LIKE '13%') THEN 'Investing'
+                     WHEN cp.Type = 'LIABILITY' AND cp.NonCurrent = 1
+                         THEN 'Financing'
+                     WHEN cp.Type = 'ASSET' AND cp.NonCurrent = 1
+                         THEN 'Investing'
                      ELSE 'Operating' END AS Section,
                    COALESCE(SUM(COALESCE(l.base_debit, l.debit) - COALESCE(l.base_credit, l.credit)), 0) AS Amount
             FROM journal_entry_lines l
@@ -6146,14 +6360,24 @@ public static class RptQuery
                         INNER JOIN journal_entries jx ON jx.journal_entry_id = lx.journal_entry_id
                         INNER JOIN chart_of_accounts a2 ON a2.account_id = lx.account_id AND a2.company_id = jx.company_id
                         WHERE lx.journal_entry_id = l2.journal_entry_id
-                          AND NOT (LOWER(COALESCE(a2.account_name, '')) LIKE '%cash%' OR LOWER(COALESCE(a2.account_name, '')) LIKE '%bank%' OR LOWER(COALESCE(a2.account_name, '')) LIKE '%box%')
+                          AND COALESCE(a2.account_role, '') NOT IN ('CASH', 'BANK')
                         ORDER BY lx.line_number LIMIT 1) AS Type,
-                       (SELECT a2.account_code FROM journal_entry_lines lx
+                       (SELECT CASE WHEN COALESCE(a2.account_role, '') IN
+                                ('FIXED_ASSETS', 'ACCUMULATED_DEPRECIATION',
+                                 'LONG_TERM_LIABILITY', 'LEASE_LIABILITY',
+                                 'NON_CURRENT_LIABILITY')
+                            OR COALESCE(NULLIF(a2.system_role, ''),
+                                        p2.system_role, '') IN
+                                ('SYSTEM_CLASS_NON_CURRENT_ASSET',
+                                 'SYSTEM_CLASS_NON_CURRENT_LIABILITY')
+                            THEN 1 ELSE 0 END
+                        FROM journal_entry_lines lx
                         INNER JOIN journal_entries jx ON jx.journal_entry_id = lx.journal_entry_id
                         INNER JOIN chart_of_accounts a2 ON a2.account_id = lx.account_id AND a2.company_id = jx.company_id
+                        LEFT JOIN chart_of_accounts p2 ON p2.account_id = a2.parent_account_id
                         WHERE lx.journal_entry_id = l2.journal_entry_id
-                          AND NOT (LOWER(COALESCE(a2.account_name, '')) LIKE '%cash%' OR LOWER(COALESCE(a2.account_name, '')) LIKE '%bank%' OR LOWER(COALESCE(a2.account_name, '')) LIKE '%box%')
-                        ORDER BY lx.line_number LIMIT 1) AS Code
+                          AND COALESCE(a2.account_role, '') NOT IN ('CASH', 'BANK')
+                        ORDER BY lx.line_number LIMIT 1) AS NonCurrent
                 FROM journal_entry_lines l2 GROUP BY l2.journal_entry_id
             ) cp ON cp.EntryId = j.journal_entry_id
             WHERE co.company_code = $company AND j.status IN (1, 2) AND CAST(a.is_deleted AS TEXT) IN ('0', 'false')

@@ -1458,6 +1458,7 @@
     "TradingAccount": "Ticaret Hesabı",
     "OperationsAccount": "Faaliyet Hesabı",
     "Final": {
+      "PermissionDenied": "Finansal tabloları görüntüleme yetkiniz yok.",
       "Side": "Taraf",
       "SideDebit": "Borç",
       "SideCredit": "Alacak",
@@ -1611,6 +1612,7 @@
     "PeriodThisMonth": "Bu ay",
     "PeriodThisYear": "Bu yıl",
     "PeriodAll": "Tüm tarihler",
+    "PermissionDenied": "Bu raporu görüntüleme yetkiniz yok.",
     "NoSourceDocument": "Bu satırın açılacak tek bir kaynak belgesi yok.",
     "AccountBalance": "Hesap bakiyesi",
     "BalanceSheet": "Bilanço",
@@ -5069,7 +5071,7 @@
     "Ratio": "Oran",
     "Value": "Değer",
     "Inputs": "Girdiler (değerin hesaplanışı)",
-    "DeterministicNote": "Deneme bakiyesi, gelir tablosu ve müşteri bakiyelerinden canlı hesaplanan deterministik analiz. Kural tabanlıdır, makine öğrenmesi modeli değildir. Hesap sınıfları kod önekine göredir: 1 varlıklar, 2 yükümlülükler, 3 özkaynak, 4 satış maliyeti, 5 gelir, 6 giderler.",
+    "DeterministicNote": "Nihai tablolarla aynı sınıflandırılmış hesaplardan (hesap türü, hesap rolü ve sistem rolü) canlı hesaplanan deterministik analiz. Kural tabanlıdır, makine öğrenimi modeli değildir. Eşlenmiş hesabı olmayan oran n/a görünür.",
     "CurrentRatio": "Cari oran",
     "DebtEquity": "Borç / özkaynak",
     "GrossMargin": "Brüt kâr marjı",
@@ -5086,7 +5088,12 @@
     "Receivables": "Alacaklar",
     "Inventory": "Stok",
     "PeriodDays": "Dönem gün sayısı",
-    "NoCurrentSplit": "Hesap planında cari/cari olmayan ayrımı yoktur; toplam varlık ve yükümlülük hesapları kullanılır."
+    "NoCurrentSplit": "Dönen/duran ayrımı her bakiye için sınıflandırılmamış (sistem rolü), bu oran gösterilmiyor.",
+    "CurrentAssets": "Dönen varlıklar",
+    "CurrentLiabilities": "Kısa vadeli yükümlülükler",
+    "Sales": "Net satışlar",
+    "BalanceCheck": "Denge kontrolü (varlıklar - yükümlülükler - özkaynak)",
+    "MissingClassification": "Eksik hesap sınıflandırması"
   },
   "Analysis": {
     "Title": "Analiz",

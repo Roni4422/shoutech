@@ -2296,6 +2296,7 @@
     "TradingAccount": "Trading Account",
     "OperationsAccount": "Operations Account",
     "Final": {
+      "PermissionDenied": "You do not have permission to view financial statements.",
       "Side": "Side",
       "SideDebit": "Debit",
       "SideCredit": "Credit",
@@ -2449,6 +2450,7 @@
     "PeriodThisMonth": "This month",
     "PeriodThisYear": "This year",
     "PeriodAll": "All dates",
+    "PermissionDenied": "You do not have permission to view this report.",
     "NoSourceDocument": "This row has no single source document to open.",
     "AccountBalance": "Account Balance",
     "BalanceSheet": "Balance Sheet",
@@ -5076,7 +5078,7 @@
     "Ratio": "Ratio",
     "Value": "Value",
     "Inputs": "Inputs (how the value is computed)",
-    "DeterministicNote": "Deterministic analysis computed live from the trial balance, income statement and customer balances. This is rule-based analysis, not a machine-learning model. Account classes follow the code prefix: 1 assets, 2 liabilities, 3 equity, 4 cost of sales, 5 revenue, 6 expenses.",
+    "DeterministicNote": "Deterministic analysis computed live from the same classified accounts as the final statements (account type, account role and system role). This is rule-based analysis, not a machine-learning model. A ratio whose mapped accounts do not exist shows n/a.",
     "CurrentRatio": "Current ratio",
     "DebtEquity": "Debt / equity",
     "GrossMargin": "Gross margin",
@@ -5093,7 +5095,12 @@
     "Receivables": "Receivables",
     "Inventory": "Inventory",
     "PeriodDays": "Period days",
-    "NoCurrentSplit": "The chart has no current/non-current split, so total asset and liability accounts are used."
+    "NoCurrentSplit": "Current/non-current split is not classified for every balance (system role), so this ratio is not shown.",
+    "CurrentAssets": "Current assets",
+    "CurrentLiabilities": "Current liabilities",
+    "Sales": "Net sales",
+    "BalanceCheck": "Balance check (assets - liabilities - equity)",
+    "MissingClassification": "Missing account classification"
   },
   "Analysis": {
     "Title": "Analysis",

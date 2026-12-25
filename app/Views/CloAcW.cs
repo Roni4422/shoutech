@@ -99,6 +99,11 @@ public sealed class AccBalWin : RptBase
 
     protected override async Task<RptData> LoadDataAsync(RptFltValues filters, CancellationToken ct)
     {
+        // Account balances are trial-balance data (issue 39).
+        if (DeniedIfNoPermission(
+                PermCat.Accounting.TrialBalanceView,
+                "Reports.PermissionDenied") is { } denied)
+            return denied;
         var from = filters.GetDateOr("From", new DateTime(AppClock.Today.Year, 1, 1));
         var to = filters.GetDateOr("To", AppClock.Today);
         var flt = new AccBalFlt(
@@ -892,6 +897,11 @@ public sealed class AccStmtWin : RptBase
 
     protected override async Task<RptData> LoadDataAsync(RptFltValues filters, CancellationToken ct)
     {
+        // General ledger / account statement gate (issue 39).
+        if (DeniedIfNoPermission(
+                PermCat.Accounting.LedgerView,
+                "Reports.PermissionDenied") is { } denied)
+            return denied;
         var from = filters.GetDateOr("From", new DateTime(AppClock.Today.Year, 1, 1));
         var to = filters.GetDateOr("To", AppClock.Today);
         var limit = (int)(Num(filters, "Limit") ?? 5000m);
@@ -1157,8 +1167,8 @@ public sealed class AccStmtWin : RptBase
 /// previous-period comparison, zero rows and list/T shape, in
 /// side-by-side sections (period / scope / display) — and the
 /// same fields stay in the report top section. Each statement
-/// shows its linked accounts (semantic account_role first, then
-/// the shipped industrial codes/names), rolled up to the chosen
+/// shows its linked accounts (account_type + account_role +
+/// system_role only, never code/name guesses), rolled up to the chosen
 /// tree level without ever adding a parent together with its
 /// children in a total, with comparison/change columns and
 /// double-click drill to the account ledger. Researched:
@@ -1238,7 +1248,7 @@ public abstract class FinalStmtWin : RptBase
 
     private sealed record FinAcc(
         string Code, string Name, string NameEn, string Type, string Parent,
-        int Level, string Role, decimal Opening, decimal Debit, decimal Credit,
+        int Level, string Role, string SystemRole, decimal Opening, decimal Debit, decimal Credit,
         decimal Closing, decimal PrevOpening, decimal PrevDebit, decimal PrevCredit,
         decimal PrevClosing, decimal Cum, decimal PrevCum)
     {
@@ -1263,6 +1273,12 @@ public abstract class FinalStmtWin : RptBase
 
     protected override async Task<RptData> LoadDataAsync(RptFltValues filters, CancellationToken ct)
     {
+        // Final statements gate (issue 39): balance sheet, income
+        // statement, trading and operations accounts.
+        if (DeniedIfNoPermission(
+                PermCat.Accounting.FinancialStatementsView,
+                "Reports.Final.PermissionDenied") is { } denied)
+            return denied;
         var from = filters.GetDateOr("From", new DateTime(AppClock.Today.Year, 1, 1));
         var to = filters.GetDateOr("To", AppClock.Today);
         var level = int.TryParse(filters.GetString("Level"), out var lv)
@@ -1289,6 +1305,7 @@ public abstract class FinalStmtWin : RptBase
             Text(r, "Code"), Text(r, "Name"), Text(r, "NameEn"),
             Text(r, "AccountType").ToUpperInvariant(), Text(r, "ParentCode"),
             (int)Dec(r, "AccountLevel"), Text(r, "AccountRole").ToUpperInvariant(),
+            Text(r, "SystemRole").ToUpperInvariant(),
             Dec(r, "Opening"), Dec(r, "Debit"), Dec(r, "Credit"),
             Dec(r, "Closing"), Dec(r, "PrevOpening"), Dec(r, "PrevDebit"),
             Dec(r, "PrevCredit"), Dec(r, "PrevClosing"),
@@ -1299,12 +1316,6 @@ public abstract class FinalStmtWin : RptBase
         string DisplayName(FinAcc a)
             => !arabic && a.NameEn.Length > 0 ? a.NameEn : a.Name;
         bool Role(FinAcc a, params string[] roles) => roles.Contains(a.Role);
-        bool Code(FinAcc a, params string[] codes) => codes.Contains(a.Code);
-        bool Named(FinAcc a, params string[] parts)
-        {
-            var hay = (a.Name + " " + a.NameEn).ToLowerInvariant();
-            return parts.Any(p => hay.Contains(p, StringComparison.Ordinal));
-        }
         List<FinAcc> Ancestors(FinAcc a)
         {
             var list = new List<FinAcc>();
@@ -1318,55 +1329,52 @@ public abstract class FinalStmtWin : RptBase
             }
             return list;
         }
-        bool AncestorNamed(FinAcc a, params string[] parts)
-            => Ancestors(a).Any(p => Named(p, parts) || parts.Contains(p.Code));
+        string InheritedSystemRole(FinAcc a)
+        {
+            if (a.SystemRole.Length > 0)
+                return a.SystemRole;
+            foreach (var ancestor in Ancestors(a))
+                if (ancestor.SystemRole.Length > 0)
+                    return ancestor.SystemRole;
+            return string.Empty;
+        }
 
-        // ---- linked-account classification (role first) ----
-        bool IsRawWip(FinAcc a) => Role(a, "INVENTORY", "WORK_IN_PROGRESS")
-            || Code(a, "1203", "1211", "1214");
-        bool IsFinished(FinAcc a) => Role(a, "FINISHED_GOODS", "INVENTORY")
-            || Code(a, "1203", "1212");
-        bool IsPurchases(FinAcc a) => Role(a, "PURCHASES", "PURCHASE_RETURNS",
-                "PURCHASE_DISCOUNTS", "PURCHASE_PRICE_VARIANCE")
-            || Code(a, "402", "403", "405", "415");
+        // ---- linked-account classification (issue 39) ----
+        // Stable data only: account_type + account_role +
+        // system_role (own or inherited). The previous code/name
+        // fallbacks (408 = direct labor, "factory" in the name,
+        // ancestor code 11/23, ...) are removed: a renumbered or
+        // renamed chart silently changed statement sections.
+        // Accounts without a role fall into the residual section
+        // of their type, so totals always tie to the GL.
+        bool IsRawWip(FinAcc a) => Role(a, "RAW_INVENTORY",
+            "WORK_IN_PROGRESS", "INVENTORY");
+        bool IsFinished(FinAcc a) => Role(a, "FINISHED_GOODS",
+            "INVENTORY");
+        bool IsPurchases(FinAcc a) => Role(a, FinClass.PurchaseRoles);
         // Returns/discounts already carry the opposite sign.
         decimal PurchasesAmount(FinAcc a) => a.Move;
         bool IsDirectLabor(FinAcc a) => a.Type == "EXPENSE"
-            && (Code(a, "408", "412")
-                || Named(a, "direct labor", "direct labour",
-                    "direct manufacturing", "عمالة صناعية مباشرة",
-                    "عمالة مباشرة", "أجور مباشرة"));
+            && Role(a, FinClass.DirectLaborRoles);
         bool IsIndustrial(FinAcc a) => a.Type == "EXPENSE"
-            && !IsDirectLabor(a)
-            && (Role(a, "APPLIED_OVERHEAD")
-                || Code(a, "409", "414", "520", "521", "522", "523")
-                || Named(a, "factory", "manufacturing overhead",
-                    "industrial expense", "مصنع", "صناعية غير مباشرة"));
+            && !IsDirectLabor(a) && Role(a, FinClass.IndustrialRoles);
         bool IsCogs(FinAcc a) => a.Type == "EXPENSE"
-            && (Role(a, "COGS", "MANUFACTURING_VARIANCE")
-                || Code(a, "401", "406", "410"));
+            && Role(a, FinClass.CogsRoles);
+        bool HasSalesRoles() => accs.Any(a => Role(a, FinClass.SalesRoles));
         bool IsSales(FinAcc a) => a.Type == "REVENUE"
-            && (Role(a, "SALES_REVENUE", "SALES_RETURNS", "SALES_DISCOUNTS")
-                || Code(a, "301", "302", "305")
-                || (a.Role.Length == 0
-                    && !Named(a, "other income", "gain on", "إيرادات أخرى", "أرباح بيع")));
+            && (HasSalesRoles()
+                ? Role(a, FinClass.SalesRoles)
+                : !Role(a, FinClass.OtherIncomeRoles));
         bool IsFinanceTax(FinAcc a) => a.Type == "EXPENSE"
-            && (Code(a, "515", "516", "517")
-                || Named(a, "finance cost", "interest expense", "income tax",
-                    "zakat expense", "تكاليف التمويل", "ضريبة الدخل",
-                    "مصروف الزكاة"));
+            && Role(a, FinClass.FinanceTaxRoles);
         bool IsFixed(FinAcc a) => a.Type == "ASSET"
-            && (Role(a, "FIXED_ASSETS", "ACCUMULATED_DEPRECIATION")
-                || AncestorNamed(a, "11", "non-current", "fixed asset",
-                    "أصول غير متداولة", "أصول ثابتة")
-                || Named(a, "land", "building", "machinery", "vehicle",
-                    "furniture", "equipment", "accumulated depreciation",
-                    "أراض", "مبان", "آلات", "مركبات", "أثاث", "معدات",
-                    "مجمع الإهلاك", "متراكم الإهلاك"));
+            && (Role(a, FinClass.FixedRoles)
+                || InheritedSystemRole(a)
+                    == "SYSTEM_CLASS_NON_CURRENT_ASSET");
         bool IsCurrentLiability(FinAcc a) => a.Type == "LIABILITY"
-            && !AncestorNamed(a, "23", "non-current", "long-term", "long term",
-                "غير متداولة", "طويلة الأجل")
-            && !Named(a, "long-term loan", "long term loan", "قروض طويلة");
+            && !Role(a, FinClass.NonCurrentLiabilityRoles)
+            && InheritedSystemRole(a)
+                != "SYSTEM_CLASS_NON_CURRENT_LIABILITY";
 
         var rawWip = accs.Where(IsRawWip).ToList();
         var finished = accs.Where(IsFinished).ToList();
@@ -1387,8 +1395,7 @@ public abstract class FinalStmtWin : RptBase
         var purchasesNet = purchases.Sum(PurchasesAmount);
         var purchasesPrevNet = purchases.Sum(a => a.PrevMove);
         var usePurchasesAccounts = purchasesNet != 0m || purchasesPrevNet != 0m;
-        var inventoryInputs = accs.Where(a => Role(a, "INVENTORY")
-            || Code(a, "1203")).ToList();
+        var inventoryInputs = accs.Where(a => Role(a, "INVENTORY")).ToList();
         decimal InputsAmount() => usePurchasesAccounts
             ? purchasesNet : inventoryInputs.Sum(a => a.Debit);
         decimal InputsPrevAmount() => usePurchasesAccounts
@@ -2188,6 +2195,10 @@ public sealed class CashFlowWin : RptBase
 
     protected override async Task<RptData> LoadDataAsync(RptFltValues filters, CancellationToken ct)
     {
+        if (DeniedIfNoPermission(
+                PermCat.Accounting.FinancialStatementsView,
+                "Reports.Final.PermissionDenied") is { } denied)
+            return denied;
         var from = filters.GetDateOr("From", new DateTime(AppClock.Today.Year, 1, 1));
         var to = filters.GetDateOr("To", AppClock.Today);
         var compare = filters.GetString("ComparePrevious") != "0";
@@ -2790,6 +2801,10 @@ public sealed class TrialBalanceWin : RptBase
 
     protected override async Task<RptData> LoadDataAsync(RptFltValues filters, CancellationToken ct)
     {
+        if (DeniedIfNoPermission(
+                PermCat.Accounting.TrialBalanceView,
+                "Reports.PermissionDenied") is { } denied)
+            return denied;
         var from = filters.GetDateOr("From", new DateTime(AppClock.Today.Year, 1, 1));
         var to = filters.GetDateOr("To", AppClock.Today);
         var flt = new TbFlt(

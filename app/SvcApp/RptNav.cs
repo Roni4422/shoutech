@@ -281,8 +281,51 @@ public static class RptNav
     public static void OpenProjects(Window? owner = null) => Show(new ProjWin(), owner);
     public static void OpenAssets(Window? owner = null) => Show(new AssetWin(), owner);
     public static void OpenAccountBalance(Window? owner = null) => Show(new AccBalWin(), owner);
-    public static void OpenBalanceSheet(Window? owner = null) => Show(new BalSheetWin(), owner);
-    public static void OpenIncomeStatement(Window? owner = null) => Show(new IncStmtWin(), owner);
+    // Final statements + financial analysis gate on their catalog
+    // permissions here so a denied user never sees the window
+    // (issue 39; the windows re-check on load/print/export).
+    private static bool FinancialAllowed(Window? owner, string permission,
+        string messageKey)
+    {
+        if (AppHost.Permissions.Has(permission))
+            return true;
+        MessageBox.Show(owner,
+            AppServiceHost.Localization.GetString(messageKey) ?? messageKey,
+            "ShouTech ERP", MessageBoxButton.OK, MessageBoxImage.Warning);
+        return false;
+    }
+
+    public static void OpenFinalStatement(string mode, Window? owner = null)
+    {
+        if (FinancialAllowed(owner,
+                PermCat.Accounting.FinancialStatementsView,
+                "Reports.Final.PermissionDenied"))
+            Show(new ClosingAccountsWin(mode), owner);
+    }
+
+    public static void OpenFinancialAnalysis(Window? owner = null)
+    {
+        if (FinancialAllowed(owner,
+                PermCat.Accounting.FinancialAnalysisView,
+                "FinAnalysis.PermissionDenied"))
+            Show(new FinancialAnalysisWin(), owner);
+    }
+
+    public static void OpenBalanceSheet(Window? owner = null)
+    {
+        if (FinancialAllowed(owner,
+                PermCat.Accounting.FinancialStatementsView,
+                "Reports.Final.PermissionDenied"))
+            Show(new BalSheetWin(), owner);
+    }
+
+    public static void OpenIncomeStatement(Window? owner = null)
+    {
+        if (FinancialAllowed(owner,
+                PermCat.Accounting.FinancialStatementsView,
+                "Reports.Final.PermissionDenied"))
+            Show(new IncStmtWin(), owner);
+    }
     public static void OpenAccountStatement(Window? owner = null) => Show(new AccStmtWin(), owner);
     public static void OpenJournalList(Window? owner = null) => Show(new JrnListWin(), owner);
     public static void OpenStockBalances(Window? owner = null) => Show(new StkBalWin(), owner);

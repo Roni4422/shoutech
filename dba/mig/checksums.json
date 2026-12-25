@@ -1713,6 +1713,14 @@
       ],
       "content": "329ED724383D37AB296020D099A177E22A04C916EB0881C9454C250F28572CC7",
       "id": "215_clock_guard.sql"
+    },
+    "216_financial_classification_backfill.sql": {
+      "accepted": [
+        "339873CA115AA8D4132D7937181D9434B01EA73EE6022EABD094A7EBE3DC5892",
+        "E2F01E490A37014E9799A03656C937A1A59C6ACBFE213CA3139DD7AD1BADA0FB"
+      ],
+      "content": "339873CA115AA8D4132D7937181D9434B01EA73EE6022EABD094A7EBE3DC5892",
+      "id": "216_financial_classification_backfill.sql"
     }
   },
   "sqlite": {
@@ -3403,6 +3411,14 @@
       ],
       "content": "96F0B41E38BD5D50716B96B119719BFBFF3049D4EA2BC9F792E44E6B9177500D",
       "id": "215_clock_guard.sql"
+    },
+    "216_financial_classification_backfill.sql": {
+      "accepted": [
+        "339873CA115AA8D4132D7937181D9434B01EA73EE6022EABD094A7EBE3DC5892",
+        "E2F01E490A37014E9799A03656C937A1A59C6ACBFE213CA3139DD7AD1BADA0FB"
+      ],
+      "content": "339873CA115AA8D4132D7937181D9434B01EA73EE6022EABD094A7EBE3DC5892",
+      "id": "216_financial_classification_backfill.sql"
     }
   }
 }

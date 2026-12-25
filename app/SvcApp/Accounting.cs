@@ -328,6 +328,95 @@ internal static class AccRepo
         };
     }
 
+    /// <summary>
+    /// Canonical semantic account_role for a SHIPPED template account,
+    /// keyed by code AND type (migration 183's map, extended with the
+    /// final-statement families 183 missed: direct labor, industrial,
+    /// finance/tax, fixed assets, long-term liabilities, raw/finished
+    /// inventory). Used only when seeding a new company from a
+    /// template, so the persisted role — never a report-time code or
+    /// name guess — drives classification (issue 39). A user-created
+    /// or renumbered account keeps whatever role it carries; reports
+    /// never re-derive it. Null = no operational role.
+    /// </summary>
+    internal static string? CanonicalAccountRole(string code, string type)
+        => (code.Trim(), type.ToUpperInvariant()) switch
+        {
+            ("131", "ASSET") => "CASH",
+            ("132", "ASSET") => "BANK",
+            ("1201", "ASSET") => "RECEIVABLE",
+            ("1203", "ASSET") => "INVENTORY",
+            ("1210", "ASSET") => "RAW_INVENTORY",
+            ("1211", "ASSET") => "WORK_IN_PROGRESS",
+            ("1212", "ASSET") => "FINISHED_GOODS",
+            ("1215", "ASSET") => "DELIVERED_NOT_BILLED",
+            ("1216", "ASSET") => "SUPPLIER_ADVANCES",
+            ("1217", "ASSET") => "POS_DRAWER_CLEARING",
+            ("1205", "ASSET") => "INPUT_VAT",
+            ("1101" or "1102" or "1103" or "1104" or "1105" or "1106"
+                or "1107" or "1108", "ASSET") => "FIXED_ASSETS",
+            ("1190", "ASSET") => "ACCUMULATED_DEPRECIATION",
+            ("2201", "LIABILITY") => "PAYABLE",
+            ("2203", "LIABILITY") => "GRNI",
+            ("2205", "LIABILITY") => "OUTPUT_VAT",
+            ("2206", "LIABILITY") => "CUSTOMER_ADVANCES",
+            ("2215", "LIABILITY") => "WITHHOLDING_PAYABLE",
+            ("2301" or "2302" or "2303", "LIABILITY")
+                => "LONG_TERM_LIABILITY",
+            ("2104", "EQUITY") => "RETAINED_EARNINGS",
+            ("301", "REVENUE") => "SALES_REVENUE",
+            ("302", "REVENUE") => "SALES_RETURNS",
+            ("305", "REVENUE") => "SALES_DISCOUNTS",
+            ("306", "REVENUE") => "OTHER_INCOME",
+            ("307", "REVENUE") => "GAIN_ON_DISPOSAL",
+            ("401", "EXPENSE") => "COGS",
+            ("402", "EXPENSE") => "PURCHASES",
+            ("403", "EXPENSE") => "PURCHASE_RETURNS",
+            ("405", "EXPENSE") => "PURCHASE_DISCOUNTS",
+            ("406", "EXPENSE") => "MANUFACTURING_VARIANCE",
+            ("408", "EXPENSE") => "DIRECT_LABOR",
+            ("409", "EXPENSE") => "APPLIED_OVERHEAD",
+            ("415", "EXPENSE") => "PURCHASE_PRICE_VARIANCE",
+            ("505", "EXPENSE") => "DEPRECIATION_EXPENSE",
+            ("508", "EXPENSE") => "BANK_CHARGES",
+            ("509", "EXPENSE") => "FX_LOSSES",
+            ("515", "EXPENSE") => "FINANCE_COST",
+            ("516", "EXPENSE") => "INCOME_TAX",
+            ("517", "EXPENSE") => "ZAKAT_EXPENSE",
+            ("518", "EXPENSE") => "MISC_EXPENSES",
+            ("520" or "521" or "522" or "523", "EXPENSE")
+                => "INDUSTRIAL_EXPENSE",
+            _ => null
+        };
+
+    /// <summary>
+    /// Canonical system_role for a shipped template account from its
+    /// template ancestry: the 11/12/13 asset classes and 22/23
+    /// liability classes are the template's own current/non-current
+    /// structure, persisted at seed time so statements and ratios
+    /// read a stable field instead of guessing from codes or names
+    /// at report time (issue 39). Ancestors are template codes,
+    /// nearest first; the account's own code is included by callers.
+    /// </summary>
+    internal static string? CanonicalSystemRole(
+        IEnumerable<string> ancestorCodesNearestFirst)
+    {
+        foreach (var code in ancestorCodesNearestFirst)
+        {
+            var role = code.Trim() switch
+            {
+                "11" => "SYSTEM_CLASS_NON_CURRENT_ASSET",
+                "12" or "13" => "SYSTEM_CLASS_CURRENT_ASSET",
+                "22" => "SYSTEM_CLASS_CURRENT_LIABILITY",
+                "23" => "SYSTEM_CLASS_NON_CURRENT_LIABILITY",
+                _ => null
+            };
+            if (role is not null)
+                return role;
+        }
+        return null;
+    }
+
     private static bool IsPg => DatabaseRuntime.IsPostgreSql();
     private static string FalseLiteral => IsPg ? "FALSE" : "0";
     private static string TrueLiteral => IsPg ? "TRUE" : "1";

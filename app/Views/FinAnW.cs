@@ -13,14 +13,23 @@ using ShouTech.Domain;
 namespace ShouTech.App.Views;
 
 /// <summary>
-/// Financial analysis window: ratios are
-/// computed live and deterministically from the same RptQuery data the
-/// standard reports use — trial balance (accounts table balances),
-/// income statement (journal lines by account-code prefix: 1 assets,
-/// 2 liabilities, 3 equity, 4 cost of sales, 5 revenue, 6 expenses) and
-/// customer balances (receivables). Every ratio row shows its inputs, so
-/// no number is a black box. This is deterministic analysis, labeled as
-/// such — it is not a machine-learning model.
+/// Financial analysis (issue 39): ratios computed live and
+/// deterministically from the SAME FinalAccountsAsync data and
+/// FinClass formula-to-account mapping as the final statements, so
+/// every input ties to the balance sheet / P&amp;L under the same
+/// scope filters (branch, cost center, currency, entry status).
+/// Classification is account_type + account_role + system_role
+/// only — the previous code-prefix rule (1 assets, 2 liabilities,
+/// 3 equity, 4 COGS, 5 revenue, 6 expenses) and name guesses
+/// ("cash"/"bank"/"stock" in the English name) put shipped-chart
+/// revenue (3xx) in equity and rent (501) in revenue. A ratio
+/// whose mapped source accounts do not exist shows n/a with the
+/// missing classification named, never a guessed number
+/// (Al-Ameen/Phenix mapped accounts; ERPNext/Odoo ratios from
+/// mapped report rows; Dynamics financial reporting dimensions).
+/// Read-only report: Preview / Print / Close (+ Refresh re-query),
+/// export of exactly the shown rows from the grid menu.
+/// Permission-gated on open, refresh, preview, print and export.
 /// </summary>
 public sealed class FinancialAnalysisWin : BaseWin
 {
@@ -44,6 +53,10 @@ public sealed class FinancialAnalysisWin : BaseWin
 
     private readonly DatePicker _from = new();
     private readonly DatePicker _to = new();
+    private readonly TextBox _branch = new();
+    private readonly TextBox _costCenter = new();
+    private readonly TextBox _currency = new();
+    private readonly ComboBox _status = new();
     private readonly DataGrid _grid = new();
     private readonly TextBlock _note = new();
     private readonly TextBlock _statusBar = new();
@@ -53,21 +66,25 @@ public sealed class FinancialAnalysisWin : BaseWin
     private readonly Button _refreshButton = new();
     private readonly Button _closeButton = new();
 
+    private static bool Allowed => AppHost.Permissions.Has(
+        PermCat.Accounting.FinancialAnalysisView);
+
     public FinancialAnalysisWin()
     {
-        Width = 1060;
-        Height = 620;
-        MinWidth = 660;
-        MinHeight = 360;
+        Width = 1180;
+        Height = 640;
+        MinWidth = 700;
+        MinHeight = 380;
         BuildUi();
         Loaded += OnLoaded;
     }
 
     private async void OnLoaded(object sender, RoutedEventArgs e)
     {
-        if (!AppHost.Permissions.Has(PermCat.Accounting.FinancialAnalysisView))
+        if (!Allowed)
         {
-            MessageBox.Show(this, T("FinAnalysis.PermissionDenied"), Title, MessageBoxButton.OK, MessageBoxImage.Warning);
+            MessageBox.Show(this, T("FinAnalysis.PermissionDenied"), Title,
+                MessageBoxButton.OK, MessageBoxImage.Warning);
             Close();
             return;
         }
@@ -89,13 +106,23 @@ public sealed class FinancialAnalysisWin : BaseWin
         F2Ui.StyleButton(_printButton, "Common.Print");
         F2Ui.StyleButton(_refreshButton, "Common.Refresh");
         F2Ui.StyleButton(_closeButton, "Common.Close");
-        _previewButton.Click += (_, _) => XptServ.Preview(this, BuildExportModel());
-        _printButton.Click += (_, _) => XptServ.Print(this, BuildExportModel());
+        _previewButton.Click += (_, _) =>
+        {
+            if (Allowed) XptServ.Preview(this, BuildExportModel());
+        };
+        _printButton.Click += (_, _) =>
+        {
+            if (Allowed) XptServ.Print(this, BuildExportModel());
+        };
         _refreshButton.Click += async (_, _) => await RefreshAsync();
         _closeButton.Click += (_, _) => Close();
-        root.Children.Add(F2Ui.BottomBar(_previewButton, _printButton, _refreshButton, _closeButton));
+        root.Children.Add(F2Ui.BottomBar(_previewButton, _printButton,
+            _refreshButton, _closeButton));
 
         var content = new DockPanel();
+        // Rich top filters side-by-side, same scope as the final
+        // statements: period / branch / cost center / currency /
+        // entry status / previous-period comparison.
         var filter = F2Ui.CreateFormGrid(3);
         filter.Margin = new Thickness(0, 0, 0, 8);
         F2Ui.AddField(_labels, filter, 0, 0, "FinAnalysis.From", _from);
@@ -103,7 +130,21 @@ public sealed class FinancialAnalysisWin : BaseWin
         _comparePrev.IsChecked = true;
         _comparePrev.Checked += async (_, _) => await RefreshAsync();
         _comparePrev.Unchecked += async (_, _) => await RefreshAsync();
-        F2Ui.AddField(_labels, filter, 0, 2, "AcctAn.ComparePrev", _comparePrev);
+        F2Ui.AddField(_labels, filter, 0, 2, "AcctAn.ComparePrev",
+            _comparePrev);
+        F2Ui.AddField(_labels, filter, 1, 0, "Reports.Final.Branch",
+            _branch);
+        F2Ui.AddField(_labels, filter, 1, 1, "Reports.Filter.CostCenter",
+            _costCenter);
+        F2Ui.AddField(_labels, filter, 1, 2, "Reports.Filter.Currency",
+            _currency);
+        foreach (var value in new[] { "Posted", "Draft", "Reversed", "All" })
+            _status.Items.Add(new ComboBoxItem { Tag = value });
+        _status.SelectedIndex = 0;
+        F2Ui.AddField(_labels, filter, 2, 0, "Reports.Filter.Status",
+            _status);
+        foreach (var box in new[] { _branch, _costCenter, _currency })
+            F2Ui.OnEnter(box, () => _ = RefreshAsync());
         DockPanel.SetDock(filter, Dock.Top);
         content.Children.Add(filter);
 
@@ -113,12 +154,39 @@ public sealed class FinancialAnalysisWin : BaseWin
         content.Children.Add(_note);
 
         F2Ui.ConfigureGrid(_grid);
-        _grid.Columns.Add(F2Ui.TextCol(_headers, "AcctAn.Group", nameof(RatioRow.Category), 130));
-        _grid.Columns.Add(F2Ui.TextCol(_headers, "FinAnalysis.Ratio", nameof(RatioRow.Ratio), 210));
-        _grid.Columns.Add(F2Ui.TextCol(_headers, "FinAnalysis.Value", nameof(RatioRow.Value), 120, numeric: true));
-        _grid.Columns.Add(F2Ui.TextCol(_headers, "AcctAn.PrevValue", nameof(RatioRow.PrevValue), 130, numeric: true));
-        _grid.Columns.Add(F2Ui.TextCol(_headers, "AcctAn.Change", nameof(RatioRow.Change), 110, numeric: true));
-        _grid.Columns.Add(F2Ui.TextCol(_headers, "FinAnalysis.Inputs", nameof(RatioRow.Inputs), 520));
+        _grid.IsReadOnly = true;
+        _grid.Columns.Add(F2Ui.TextCol(_headers, "AcctAn.Group",
+            nameof(RatioRow.Category), 130));
+        _grid.Columns.Add(F2Ui.TextCol(_headers, "FinAnalysis.Ratio",
+            nameof(RatioRow.Ratio), 210));
+        _grid.Columns.Add(F2Ui.TextCol(_headers, "FinAnalysis.Value",
+            nameof(RatioRow.Value), 120, numeric: true));
+        _grid.Columns.Add(F2Ui.TextCol(_headers, "AcctAn.PrevValue",
+            nameof(RatioRow.PrevValue), 130, numeric: true));
+        _grid.Columns.Add(F2Ui.TextCol(_headers, "AcctAn.Change",
+            nameof(RatioRow.Change), 110, numeric: true));
+        _grid.Columns.Add(F2Ui.TextCol(_headers, "FinAnalysis.Inputs",
+            nameof(RatioRow.Inputs), 560));
+        // Filtered export: exactly the shown (scoped) rows.
+        var menu = new ContextMenu();
+        var excel = new MenuItem();
+        excel.Click += (_, _) =>
+        {
+            if (Allowed) XptServ.ExportExcel(this, BuildExportModel());
+        };
+        var csv = new MenuItem();
+        csv.Click += (_, _) =>
+        {
+            if (Allowed) XptServ.ExportCsv(this, BuildExportModel());
+        };
+        menu.Items.Add(excel);
+        menu.Items.Add(csv);
+        menu.Opened += (_, _) =>
+        {
+            excel.Header = T("Export.Excel");
+            csv.Header = T("Export.Csv");
+        };
+        _grid.ContextMenu = menu;
         content.Children.Add(_grid);
 
         root.Children.Add(content);
@@ -130,25 +198,53 @@ public sealed class FinancialAnalysisWin : BaseWin
     {
         Title = T("FinAnalysis.Title");
         _note.Text = T("FinAnalysis.DeterministicNote");
-        F2Ui.ApplyTexts(_labels, _headers, new[] { _previewButton, _printButton, _refreshButton, _closeButton }, T);
+        F2Ui.ApplyTexts(_labels, _headers,
+            new[] { _previewButton, _printButton, _refreshButton,
+                    _closeButton }, T);
+        var keys = new[]
+        {
+            "Reports.DocStatusPosted", "Reports.DocStatusDraft",
+            "Reports.Gl.Reversed", "Reports.Filter.All"
+        };
+        for (var i = 0; i < _status.Items.Count && i < keys.Length; i++)
+            ((ComboBoxItem)_status.Items[i]).Content = T(keys[i]);
     }
+
+    private string StatusValue()
+        => (_status.SelectedItem as ComboBoxItem)?.Tag as string ?? "Posted";
 
     private async Task RefreshAsync()
     {
+        if (!Allowed)
+            return;
         try
         {
-            var from = _from.SelectedDate ?? new DateTime(AppClock.Today.Year, 1, 1);
+            var from = _from.SelectedDate
+                ?? new DateTime(AppClock.Today.Year, 1, 1);
             var to = _to.SelectedDate ?? AppClock.Today;
-            using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(60));
-            var rows = await ComputeAsync(from, to, cts.Token);
+            if (to.Date < from.Date) (from, to) = (to, from);
+            using var cts = new CancellationTokenSource(
+                TimeSpan.FromSeconds(60));
+            var flt = new FinalFlt(
+                Branch: F2Ui.NullIfBlank(_branch.Text),
+                CostCenter: F2Ui.NullIfBlank(_costCenter.Text),
+                CostCenterChildren: true,
+                Currency: F2Ui.NullIfBlank(_currency.Text),
+                Status: StatusValue(),
+                ComparePrevious: _comparePrev.IsChecked == true);
+            var raw = await RptQuery.FinalAccountsAsync(from, to, flt,
+                cts.Token);
+            var days = Math.Max(1, (to.Date - from.Date).Days + 1);
+            var rows = Compute(FinClass.Aggregate(raw), days);
             if (_comparePrev.IsChecked == true)
             {
-                var days = Math.Max(1, (to.Date - from.Date).Days + 1);
-                var prev = await ComputeAsync(from.AddDays(-days), from.AddDays(-1), cts.Token);
+                var prev = Compute(FinClass.Aggregate(raw, previous: true),
+                    days);
                 for (var i = 0; i < rows.Count && i < prev.Count; i++)
                 {
                     rows[i].PrevValue = prev[i].Value;
-                    rows[i].Change = rows[i].Numeric is { } cur && prev[i].Numeric is { } old
+                    rows[i].Change = rows[i].Numeric is { } cur
+                        && prev[i].Numeric is { } old
                         ? (cur - old >= 0 ? "+" : "") + (rows[i].IsPercent
                             ? Percent(cur - old) : F2Ui.Fmt(cur - old))
                         : "n/a";
@@ -158,12 +254,28 @@ public sealed class FinancialAnalysisWin : BaseWin
             _rows.AddRange(rows);
             _grid.ItemsSource = null;
             _grid.ItemsSource = _rows;
-            _statusBar.Text = $"{from:yyyy-MM-dd} - {to:yyyy-MM-dd}";
+            _statusBar.Text = $"{from:yyyy-MM-dd} - {to:yyyy-MM-dd}"
+                + ScopeText();
         }
         catch (Exception ex)
         {
             ReportWindowError(ex);
         }
+    }
+
+    private string ScopeText()
+    {
+        var parts = new List<string>();
+        if (!string.IsNullOrWhiteSpace(_branch.Text))
+            parts.Add($"{T("Reports.Final.Branch")}: {_branch.Text.Trim()}");
+        if (!string.IsNullOrWhiteSpace(_costCenter.Text))
+            parts.Add($"{T("Reports.Filter.CostCenter")}: "
+                + _costCenter.Text.Trim());
+        if (!string.IsNullOrWhiteSpace(_currency.Text))
+            parts.Add($"{T("Reports.Filter.Currency")}: "
+                + _currency.Text.Trim());
+        parts.Add($"{T("Reports.Filter.Status")}: {StatusValue()}");
+        return " | " + string.Join(" | ", parts);
     }
 
     private XptServ.ExportModel BuildExportModel() => new()
@@ -180,104 +292,135 @@ public sealed class FinancialAnalysisWin : BaseWin
             new() { Key = "Value", HeaderTextKey = "FinAnalysis.Value", Width = 120 },
             new() { Key = "PrevValue", HeaderTextKey = "AcctAn.PrevValue", Width = 130 },
             new() { Key = "Change", HeaderTextKey = "AcctAn.Change", Width = 110 },
-            new() { Key = "Inputs", HeaderTextKey = "FinAnalysis.Inputs", Width = 520 },
+            new() { Key = "Inputs", HeaderTextKey = "FinAnalysis.Inputs", Width = 560 },
         },
-        Rows = _rows.Select(r => (IReadOnlyDictionary<string, object?>)new Dictionary<string, object?>
-        {
-            ["Category"] = r.Category, ["Ratio"] = r.Ratio, ["Value"] = r.Value,
-            ["PrevValue"] = r.PrevValue, ["Change"] = r.Change, ["Inputs"] = r.Inputs,
-        }).ToList(),
+        Rows = _rows.Select(r => (IReadOnlyDictionary<string, object?>)
+            new Dictionary<string, object?>
+            {
+                ["Category"] = r.Category, ["Ratio"] = r.Ratio,
+                ["Value"] = r.Value, ["PrevValue"] = r.PrevValue,
+                ["Change"] = r.Change, ["Inputs"] = r.Inputs,
+            }).ToList(),
         Rtl = FlowDirection == FlowDirection.RightToLeft,
         Translate = T,
     };
 
     /// <summary>Ratios grouped liquidity / solvency / profitability /
-    /// efficiency (Odoo Executive Summary + standard ratio set, Man
-    /// 2026-12-25), each with its inputs shown.</summary>
-    private static async Task<List<RatioRow>> ComputeAsync(DateTime from, DateTime to, CancellationToken ct)
+    /// efficiency, each with its mapped inputs shown. Balance-sheet
+    /// inputs are closing balances at To (previous column: closing
+    /// at the previous period end); flow inputs are the period
+    /// movement. Equity includes unclosed earnings, matching the
+    /// balance sheet.</summary>
+    private static List<RatioRow> Compute(FinAgg a, int periodDays)
     {
-        var trial = await RptQuery.TrialBalanceAsync(from, to, ct);
-        var income = await RptQuery.IncomeStatementAsync(from, to, ct);
-        var customers = await RptQuery.CustomerBalancesAsync(ct);
-        var suppliers = await RptQuery.SupplierBalancesAsync(ct);
-
-        decimal SumTrial(char prefix) => trial
-            .Where(r => Code(r).StartsWith(prefix)).Sum(r => Dec(r, "Balance"));
-        decimal SumIncome(char prefix) => income
-            .Where(r => Code(r).StartsWith(prefix)).Sum(r => Dec(r, "Amount"));
-
-        var assets = SumTrial('1');
-        var liabilities = Math.Abs(SumTrial('2'));
-        var equity = Math.Abs(SumTrial('3'));
-        var revenue = SumIncome('5');
-        var cogs = SumIncome('4');
-        var otherExpenses = SumIncome('6');
-        var receivables = customers.Sum(r => Math.Max(0m, Dec(r, "Balance")));
-        var payables = suppliers.Sum(r => Math.Max(0m, Dec(r, "Balance")));
-        var inventory = trial
-            .Where(r => Code(r).StartsWith("13", StringComparison.Ordinal) ||
-                        NameEn(r).Contains("invent", StringComparison.OrdinalIgnoreCase) ||
-                        NameEn(r).Contains("stock", StringComparison.OrdinalIgnoreCase))
-            .Sum(r => Dec(r, "Balance"));
-        var cash = trial
-            .Where(r => Code(r).StartsWith("11", StringComparison.Ordinal) ||
-                        NameEn(r).Contains("cash", StringComparison.OrdinalIgnoreCase) ||
-                        NameEn(r).Contains("bank", StringComparison.OrdinalIgnoreCase))
-            .Sum(r => Dec(r, "Balance"));
-        var periodDays = Math.Max(1, (to.Date - from.Date).Days + 1);
-        var netIncome = revenue - cogs - otherExpenses;
-
-        RatioRow Row(string cat, string ratio, decimal? value, bool pct, string inputs) => new()
-        {
-            Category = T(cat), Ratio = T(ratio), Numeric = value, IsPercent = pct,
-            Value = value is null ? "n/a" : pct ? Percent(value.Value) : F2Ui.Fmt(value.Value),
-            Inputs = inputs,
-        };
-        decimal? Div(decimal a, decimal b) => b == 0 ? null : a / b;
+        RatioRow Row(string cat, string ratio, decimal? value, bool pct,
+            string inputs) => new()
+            {
+                Category = T(cat), Ratio = T(ratio), Numeric = value,
+                IsPercent = pct,
+                Value = value is null ? "n/a"
+                    : pct ? Percent(value.Value) : F2Ui.Fmt(value.Value),
+                Inputs = inputs,
+            };
+        static decimal? Div(decimal x, decimal y) => y == 0 ? null : x / y;
+        string Missing(string role) =>
+            $"{T("FinAnalysis.MissingClassification")}: {role}";
+        var currentRatio = a.CurrentAssets is { } ca
+            && a.CurrentLiabilities is { } cl ? Div(ca, cl) : null;
 
         return new List<RatioRow>
         {
-            Row("AcctAn.Liquidity", "FinAnalysis.CurrentRatio", Div(assets, liabilities), false,
-                $"{T("FinAnalysis.Assets")} (1*) = {F2Ui.Fmt(assets)}; {T("FinAnalysis.Liabilities")} (2*) = {F2Ui.Fmt(liabilities)}; {T("FinAnalysis.NoCurrentSplit")}"),
-            Row("AcctAn.Liquidity", "AcctAn.QuickRatio", Div(cash + receivables, liabilities), false,
-                $"{T("AcctAn.Cash")} = {F2Ui.Fmt(cash)}; {T("FinAnalysis.Receivables")} = {F2Ui.Fmt(receivables)}; {T("FinAnalysis.Liabilities")} = {F2Ui.Fmt(liabilities)}"),
-            Row("AcctAn.Liquidity", "AcctAn.CashRatio", Div(cash, liabilities), false,
-                $"{T("AcctAn.Cash")} = {F2Ui.Fmt(cash)}; {T("FinAnalysis.Liabilities")} = {F2Ui.Fmt(liabilities)}"),
-            Row("AcctAn.Liquidity", "AcctAn.WorkingCapital", assets - liabilities, false,
-                $"{T("FinAnalysis.Assets")} = {F2Ui.Fmt(assets)}; {T("FinAnalysis.Liabilities")} = {F2Ui.Fmt(liabilities)}"),
-            Row("AcctAn.Solvency", "FinAnalysis.DebtEquity", Div(liabilities, equity), false,
-                $"{T("FinAnalysis.Liabilities")} = {F2Ui.Fmt(liabilities)}; {T("FinAnalysis.Equity")} (3*) = {F2Ui.Fmt(equity)}"),
-            Row("AcctAn.Solvency", "AcctAn.DebtRatio", Div(liabilities, assets), true,
-                $"{T("FinAnalysis.Liabilities")} = {F2Ui.Fmt(liabilities)}; {T("FinAnalysis.Assets")} = {F2Ui.Fmt(assets)}"),
-            Row("AcctAn.Profitability", "FinAnalysis.GrossMargin", Div(revenue - cogs, revenue), true,
-                $"{T("FinAnalysis.Revenue")} (5*) = {F2Ui.Fmt(revenue)}; {T("FinAnalysis.Cogs")} (4*) = {F2Ui.Fmt(cogs)}"),
-            Row("AcctAn.Profitability", "FinAnalysis.NetMargin", Div(netIncome, revenue), true,
-                $"{T("FinAnalysis.NetIncome")} = {F2Ui.Fmt(netIncome)}; {T("FinAnalysis.Revenue")} = {F2Ui.Fmt(revenue)}; {T("FinAnalysis.OtherExpenses")} (6*) = {F2Ui.Fmt(otherExpenses)}"),
-            Row("AcctAn.Profitability", "AcctAn.Roa", Div(netIncome, assets), true,
-                $"{T("FinAnalysis.NetIncome")} = {F2Ui.Fmt(netIncome)}; {T("FinAnalysis.Assets")} = {F2Ui.Fmt(assets)}"),
-            Row("AcctAn.Profitability", "AcctAn.Roe", Div(netIncome, equity), true,
-                $"{T("FinAnalysis.NetIncome")} = {F2Ui.Fmt(netIncome)}; {T("FinAnalysis.Equity")} = {F2Ui.Fmt(equity)}"),
+            Row("AcctAn.Liquidity", "FinAnalysis.CurrentRatio",
+                currentRatio, false,
+                a.CurrentAssets is { } ca2 && a.CurrentLiabilities is { } cl2
+                    ? $"{T("FinAnalysis.CurrentAssets")} = {F2Ui.Fmt(ca2)}; "
+                      + $"{T("FinAnalysis.CurrentLiabilities")} = {F2Ui.Fmt(cl2)}"
+                    : T("FinAnalysis.NoCurrentSplit")),
+            Row("AcctAn.Liquidity", "AcctAn.QuickRatio",
+                a.HasCash && a.HasReceivables
+                    && a.CurrentLiabilities is { } ql
+                    ? Div(a.Cash + a.Receivables, ql) : null, false,
+                !a.HasCash ? Missing("CASH/BANK")
+                    : !a.HasReceivables ? Missing("RECEIVABLE")
+                    : a.CurrentLiabilities is null
+                        ? T("FinAnalysis.NoCurrentSplit")
+                        : $"{T("AcctAn.Cash")} = {F2Ui.Fmt(a.Cash)}; "
+                          + $"{T("FinAnalysis.Receivables")} = {F2Ui.Fmt(a.Receivables)}; "
+                          + $"{T("FinAnalysis.CurrentLiabilities")} = {F2Ui.Fmt(a.CurrentLiabilities.Value)}"),
+            Row("AcctAn.Liquidity", "AcctAn.CashRatio",
+                a.HasCash && a.CurrentLiabilities is { } kl
+                    ? Div(a.Cash, kl) : null, false,
+                !a.HasCash ? Missing("CASH/BANK")
+                    : a.CurrentLiabilities is null
+                        ? T("FinAnalysis.NoCurrentSplit")
+                        : $"{T("AcctAn.Cash")} = {F2Ui.Fmt(a.Cash)}; "
+                          + $"{T("FinAnalysis.CurrentLiabilities")} = {F2Ui.Fmt(a.CurrentLiabilities.Value)}"),
+            Row("AcctAn.Liquidity", "AcctAn.WorkingCapital",
+                a.CurrentAssets is { } wa && a.CurrentLiabilities is { } wl
+                    ? wa - wl : null, false,
+                a.CurrentAssets is { } wa2
+                    && a.CurrentLiabilities is { } wl2
+                    ? $"{T("FinAnalysis.CurrentAssets")} = {F2Ui.Fmt(wa2)}; "
+                      + $"{T("FinAnalysis.CurrentLiabilities")} = {F2Ui.Fmt(wl2)}"
+                    : T("FinAnalysis.NoCurrentSplit")),
+            Row("AcctAn.Solvency", "FinAnalysis.DebtEquity",
+                Div(a.Liabilities, a.Equity), false,
+                $"{T("FinAnalysis.Liabilities")} = {F2Ui.Fmt(a.Liabilities)}; "
+                + $"{T("FinAnalysis.Equity")} = {F2Ui.Fmt(a.Equity)}"),
+            Row("AcctAn.Solvency", "AcctAn.DebtRatio",
+                Div(a.Liabilities, a.Assets), true,
+                $"{T("FinAnalysis.Liabilities")} = {F2Ui.Fmt(a.Liabilities)}; "
+                + $"{T("FinAnalysis.Assets")} = {F2Ui.Fmt(a.Assets)}"),
+            Row("AcctAn.Solvency", "FinAnalysis.BalanceCheck",
+                a.BalanceCheck, false,
+                $"{T("FinAnalysis.Assets")} = {F2Ui.Fmt(a.Assets)}; "
+                + $"{T("FinAnalysis.Liabilities")} = {F2Ui.Fmt(a.Liabilities)}; "
+                + $"{T("FinAnalysis.Equity")} = {F2Ui.Fmt(a.Equity)}"),
+            Row("AcctAn.Profitability", "FinAnalysis.GrossMargin",
+                Div(a.GrossProfit, a.Sales), true,
+                $"{T("FinAnalysis.Sales")} = {F2Ui.Fmt(a.Sales)}; "
+                + $"{T("FinAnalysis.Cogs")} = {F2Ui.Fmt(a.CostOfSales)}"),
+            Row("AcctAn.Profitability", "FinAnalysis.NetMargin",
+                Div(a.NetIncome, a.Revenue), true,
+                $"{T("FinAnalysis.NetIncome")} = {F2Ui.Fmt(a.NetIncome)}; "
+                + $"{T("FinAnalysis.Revenue")} = {F2Ui.Fmt(a.Revenue)}; "
+                + $"{T("FinAnalysis.OtherExpenses")} = {F2Ui.Fmt(a.OperatingExpenses + a.FinanceTax)}"),
+            Row("AcctAn.Profitability", "AcctAn.Roa",
+                Div(a.NetIncome, a.Assets), true,
+                $"{T("FinAnalysis.NetIncome")} = {F2Ui.Fmt(a.NetIncome)}; "
+                + $"{T("FinAnalysis.Assets")} = {F2Ui.Fmt(a.Assets)}"),
+            Row("AcctAn.Profitability", "AcctAn.Roe",
+                Div(a.NetIncome, a.Equity), true,
+                $"{T("FinAnalysis.NetIncome")} = {F2Ui.Fmt(a.NetIncome)}; "
+                + $"{T("FinAnalysis.Equity")} = {F2Ui.Fmt(a.Equity)}"),
             Row("AcctAn.Efficiency", "FinAnalysis.ReceivablesDays",
-                revenue == 0 ? null : receivables / revenue * periodDays, false,
-                $"{T("FinAnalysis.Receivables")} = {F2Ui.Fmt(receivables)}; {T("FinAnalysis.Revenue")} = {F2Ui.Fmt(revenue)}; {T("FinAnalysis.PeriodDays")} = {periodDays}"),
-            Row("AcctAn.Efficiency", "AcctAn.ReceivablesTurnover", Div(revenue, receivables), false,
-                $"{T("FinAnalysis.Revenue")} = {F2Ui.Fmt(revenue)}; {T("FinAnalysis.Receivables")} = {F2Ui.Fmt(receivables)}"),
+                a.HasReceivables && a.Sales != 0
+                    ? a.Receivables / a.Sales * periodDays : null, false,
+                !a.HasReceivables ? Missing("RECEIVABLE")
+                    : $"{T("FinAnalysis.Receivables")} = {F2Ui.Fmt(a.Receivables)}; "
+                      + $"{T("FinAnalysis.Sales")} = {F2Ui.Fmt(a.Sales)}; "
+                      + $"{T("FinAnalysis.PeriodDays")} = {periodDays}"),
+            Row("AcctAn.Efficiency", "AcctAn.ReceivablesTurnover",
+                a.HasReceivables ? Div(a.Sales, a.Receivables) : null,
+                false,
+                !a.HasReceivables ? Missing("RECEIVABLE")
+                    : $"{T("FinAnalysis.Sales")} = {F2Ui.Fmt(a.Sales)}; "
+                      + $"{T("FinAnalysis.Receivables")} = {F2Ui.Fmt(a.Receivables)}"),
             Row("AcctAn.Efficiency", "AcctAn.PayablesDays",
-                cogs == 0 ? null : payables / cogs * periodDays, false,
-                $"{T("AcctAn.Payables")} = {F2Ui.Fmt(payables)}; {T("FinAnalysis.Cogs")} = {F2Ui.Fmt(cogs)}; {T("FinAnalysis.PeriodDays")} = {periodDays}"),
-            Row("AcctAn.Efficiency", "FinAnalysis.InventoryTurnover", Div(cogs, inventory), false,
-                $"{T("FinAnalysis.Cogs")} = {F2Ui.Fmt(cogs)}; {T("FinAnalysis.Inventory")} = {F2Ui.Fmt(inventory)}"),
+                a.HasPayables && a.CostOfSales != 0
+                    ? a.Payables / a.CostOfSales * periodDays : null, false,
+                !a.HasPayables ? Missing("PAYABLE")
+                    : $"{T("AcctAn.Payables")} = {F2Ui.Fmt(a.Payables)}; "
+                      + $"{T("FinAnalysis.Cogs")} = {F2Ui.Fmt(a.CostOfSales)}; "
+                      + $"{T("FinAnalysis.PeriodDays")} = {periodDays}"),
+            Row("AcctAn.Efficiency", "FinAnalysis.InventoryTurnover",
+                a.HasInventory ? Div(a.CostOfSales, a.Inventory) : null,
+                false,
+                !a.HasInventory ? Missing("INVENTORY")
+                    : $"{T("FinAnalysis.Cogs")} = {F2Ui.Fmt(a.CostOfSales)}; "
+                      + $"{T("FinAnalysis.Inventory")} = {F2Ui.Fmt(a.Inventory)}"),
         };
     }
-
-    private static string Code(IReadOnlyDictionary<string, object?> row)
-        => Convert.ToString(row.GetValueOrDefault("Code"), CultureInfo.InvariantCulture) ?? string.Empty;
-
-    private static string NameEn(IReadOnlyDictionary<string, object?> row)
-        => Convert.ToString(row.GetValueOrDefault("NameEn"), CultureInfo.InvariantCulture) ?? string.Empty;
-
-    private static decimal Dec(IReadOnlyDictionary<string, object?> row, string key)
-        => row.GetValueOrDefault(key) is { } v ? Convert.ToDecimal(v, CultureInfo.InvariantCulture) : 0m;
 
     private static string Percent(decimal value)
         => (value * 100m).ToString("N2", CultureInfo.CurrentCulture) + " %";

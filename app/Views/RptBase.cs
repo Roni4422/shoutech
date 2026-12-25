@@ -98,6 +98,20 @@ public abstract class RptBase : BaseWin
     /// <summary>Loads report rows for the collected filter values.</summary>
     protected abstract Task<RptData> LoadDataAsync(RptFltValues filters, CancellationToken ct);
 
+    /// <summary>Permission gate for sensitive reports (issue 39):
+    /// returns an empty, note-only result when the signed-in user
+    /// lacks the catalog permission, so the grid, preview, print
+    /// and filtered export all stay empty; null when allowed.</summary>
+    protected RptData? DeniedIfNoPermission(string permission,
+        string messageKey)
+        => AppHost.Permissions.Has(permission) ? null : new RptData
+        {
+            Columns = BuildDefinition().Columns,
+            Rows = Array.Empty<IReadOnlyDictionary<string, object?>>(),
+            Totals = null,
+            StatusNote = T(messageKey)
+        };
+
     /// <summary>One extra bottom-bar command a report may add beside
     /// Refresh/Columns/Export/Print (P1: GRNI closing save/approve).
     /// LabelKey is localized; the handler runs with the window's

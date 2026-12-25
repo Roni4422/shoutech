@@ -1458,6 +1458,7 @@
     "TradingAccount": "Compte de négoce",
     "OperationsAccount": "Compte d'exploitation",
     "Final": {
+      "PermissionDenied": "Vous n'avez pas l'autorisation d'afficher les états financiers.",
       "Side": "Côté",
       "SideDebit": "Débit",
       "SideCredit": "Crédit",
@@ -1611,6 +1612,7 @@
     "PeriodThisMonth": "Ce mois",
     "PeriodThisYear": "Cette année",
     "PeriodAll": "Toutes les dates",
+    "PermissionDenied": "Vous n'avez pas l'autorisation d'afficher ce rapport.",
     "NoSourceDocument": "Cette ligne n'a pas de document source unique à ouvrir.",
     "AccountBalance": "Solde du compte",
     "BalanceSheet": "Bilan",
@@ -5069,7 +5071,7 @@
     "Ratio": "Ratio",
     "Value": "Valeur",
     "Inputs": "Entrées (calcul de la valeur)",
-    "DeterministicNote": "Analyse déterministe calculée en direct depuis la balance, le compte de résultat et les soldes clients. Analyse par règles, pas un modèle d'apprentissage. Classes par préfixe : 1 actifs, 2 passifs, 3 capitaux, 4 coût des ventes, 5 revenus, 6 charges.",
+    "DeterministicNote": "Analyse déterministe calculée en direct à partir des mêmes comptes classés que les états finaux (type, rôle et rôle système). Analyse par règles, pas un modèle d'apprentissage automatique. Un ratio sans comptes classés affiche n/a.",
     "CurrentRatio": "Ratio de liquidité",
     "DebtEquity": "Dette / capitaux",
     "GrossMargin": "Marge brute",
@@ -5086,7 +5088,12 @@
     "Receivables": "Créances clients",
     "Inventory": "Stock",
     "PeriodDays": "Jours de la période",
-    "NoCurrentSplit": "Le plan comptable ne distingue pas courant/non-courant ; les totaux sont utilisés."
+    "NoCurrentSplit": "La répartition courant/non courant n'est pas classée pour chaque solde (rôle système), ce ratio n'est donc pas affiché.",
+    "CurrentAssets": "Actifs courants",
+    "CurrentLiabilities": "Passifs courants",
+    "Sales": "Ventes nettes",
+    "BalanceCheck": "Contrôle d'équilibre (actifs - passifs - capitaux propres)",
+    "MissingClassification": "Classification de compte manquante"
   },
   "Analysis": {
     "Title": "Analyse",
