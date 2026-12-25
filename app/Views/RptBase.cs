@@ -262,7 +262,7 @@ public abstract class RptBase : BaseWin, IDisposable
             await FindNextInGridAsync();
         };
 
-        foreach (var button in new[] { _columns, _preview, _exportExcel, _exportPdf, _refresh, _close })
+        foreach (var button in new[] { _columns, _preview, _print, _exportExcel, _exportPdf, _refresh, _close })
         {
             button.Width = 34;
             button.Height = ShouTech.App.Services.VisuId.FieldHeight;
@@ -274,6 +274,8 @@ public abstract class RptBase : BaseWin, IDisposable
         _columns.Click += OnColumnsClick;
         _preview.Content = "▣";
         _preview.Click += OnPreviewClick;
+        _print.Content = "⎙";
+        _print.Click += OnPrintClick;
         _exportExcel.Content = "X";
         _exportExcel.Click += async (_, _) =>
         {
@@ -324,6 +326,7 @@ public abstract class RptBase : BaseWin, IDisposable
         commands.Children.Add(_columns);
         commands.Children.Add(_gridLines);
         commands.Children.Add(_preview);
+        commands.Children.Add(_print);
         commands.Children.Add(_exportExcel);
         commands.Children.Add(_exportPdf);
         commands.Children.Add(_refresh);
@@ -1580,6 +1583,7 @@ public abstract class RptBase : BaseWin, IDisposable
         _columns.ToolTip = T("Buttons.Columns");
         _gridLines.ToolTip = "Grid lines";
         _preview.ToolTip = T("Buttons.Preview");
+        _print.ToolTip = T("Buttons.Print");
         _exportExcel.ToolTip = T("Buttons.Export") + " Excel";
         _exportPdf.ToolTip = T("Buttons.Export") + " PDF";
         _refresh.ToolTip = T("Buttons.Refresh");
