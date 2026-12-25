@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "2279d465166ff1af285e5fe560a6febdb6f06205",
+  "generated_from_commit": "5ec94e99fac47788494f351404ccf8e9e317e8e9",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -5295,10 +5295,10 @@
     },
     {
       "path": "docs/FILE_DEPENDENCIES.json",
-      "bytes": 892983,
-      "lines": 20555,
-      "sha256": "4a12f76f63ed4084534e8ea114a8876d63b8c57f348370fa57da87504c234d6a",
-      "git_blob": "5336128e9e6fe38dfdab224c25fc65467753d83f",
+      "bytes": 893655,
+      "lines": 20565,
+      "sha256": "bf87db72b2cfbedf919e7cbcce0e40d417b8479360b71db89778ba2b8d1c7cc0",
+      "git_blob": "a628eaa44a8e0f2a9c0de673c96bb8a6e959d179",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -5307,18 +5307,18 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2664,
       "lines": 59,
-      "sha256": "d8b34be3012855cdf580611c8ec727f6dc4123858ef27bfe67ca0fdb32315abd",
-      "git_blob": "e0f287adf10a98dad5587b642439cf9e8203b22a",
+      "sha256": "8dc3315f89902e3e90b2f829490cdd853a2d5c2b081d279e2d5aa44d87819195",
+      "git_blob": "981171a4e793c5111bc475b5935c0096fbb2f6e6",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
     },
     {
       "path": "docs/FILE_INDEX.md",
-      "bytes": 308582,
-      "lines": 1178,
-      "sha256": "aa2b99d0292062e6b66c329c67b66f16cc4de326f24c50fa6a2a74685d55c917",
-      "git_blob": "a5ed4b5d1c1cdd902bc859e74847c65936da03ee",
+      "bytes": 308996,
+      "lines": 1179,
+      "sha256": "2969f02735243c47432ad79b540f6cc867c3c0354f2e361a8be75d729ace18aa",
+      "git_blob": "3b072ba8c4f589d397a624b2b0bfc61b72a11fa1",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
@@ -5327,8 +5327,8 @@
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "bytes": 469437,
       "lines": 15169,
-      "sha256": "9aeabb279a987633297a9db3c88c0ff8f39f095c01f86d355ea97281bcb5f679",
-      "git_blob": "789dd28e8596a86cf1679a17513775d1605db9a3",
+      "sha256": "4b94d3989b72e88421d6cabe765d71f9a7841352af83045e302687768eb5a6cb",
+      "git_blob": "bf5f646aab91d18a70f7123b4f641e4d3bd0a7d1",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -8554,16 +8554,6 @@
       "description": "Combo/search/router guards (2026-12-18 sweep): code-only combos show code + localized name; CRM stage/lost and group-manager parent rows follow the UI language instead of one fixed language; Enter on an empty LookupSuggest field opens the s"
     },
     {
-      "path": "tests/Kern.Tests/CntOpenT.cs",
-      "bytes": 2486,
-      "lines": 64,
-      "sha256": "03a17775dfc7a4478cd727109bf65d6ace4fb5bc78078dbefc029b20f3d3343d",
-      "git_blob": "5657dc9942fff2425890732a06d4436161076a3b",
-      "role": "C# source; inspect declarations and callers for semantic impact",
-      "area": "Automated regression, contract and integration tests",
-      "description": "Stock-count open guard (owner live error 2026-12-25): INV-CNT-002 \"Specified element is already the logical child of another element\" - costCenterRow was added to the Advanced panel, removed from the wrong parent (information), then added t"
-    },
-    {
       "path": "tests/Kern.Tests/CoaFxT.cs",
       "bytes": 17286,
       "lines": 361,
@@ -9675,10 +9665,10 @@
     },
     {
       "path": "tests/Kern.Tests/WhWinT.cs",
-      "bytes": 43425,
-      "lines": 839,
-      "sha256": "dc961e3242428462dacec5ab8da84d04041d8660f98b1883c42a11ec7b9c7feb",
-      "git_blob": "3d8338e6ffc6085b3226cb32cfc070b8c0c28a94",
+      "bytes": 45135,
+      "lines": 880,
+      "sha256": "76ce96cf6c175a7b6672874644bac8ebb9ca1de7d3fd246aa564c29ed98e2b9d",
+      "git_blob": "31c51df13d326801b1dcfd8b520bac9b068870a6",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Warehouse/inventory window guards (owner defect 2026-12-16: warehouse menu windows almost all did not work, no close/basic buttons; item search Enter must search/open; selection must change the table row color). Source-level guards in the F"
