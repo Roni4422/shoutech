@@ -4077,6 +4077,25 @@
     "ConfirmDelete": "Supprimer ce groupe ?",
     "NameEn": "Nom (EN)"
   },
+  "CashJournal": {
+    "Equivalent": "Équivalent",
+    "Statement": "Libellé",
+    "CashAccount": "Compte caisse",
+    "CashIn": "Entrées caisse",
+    "CashOut": "Sorties caisse",
+    "Net": "Net",
+    "Rows": "Lignes",
+    "AccountRequired": "Choisissez le compte en tapant une partie de son nom.",
+    "AmountRequired": "Saisissez un montant au débit ou au crédit.",
+    "OneSideOnly": "Saisissez débit ou crédit, pas les deux.",
+    "CashAccountItself": "La contrepartie ne peut pas être le compte caisse lui-même.",
+    "OriginOnly": "Ce bon a été créé dans une autre fenêtre ; il ne peut y être modifié ou supprimé que là.",
+    "ConfirmDelete": "Supprimer cette ligne du journal de caisse ? Un bon d'extourne sera comptabilisé.",
+    "ConfirmEditPosted": "Cette ligne est comptabilisée. L'enregistrement extournera l'original et comptabilisera la correction. Continuer ?",
+    "Saved": "Ligne du journal de caisse enregistrée et comptabilisée.",
+    "SelectRow": "Sélectionnez d'abord une ligne.",
+    "NoCashAccount": "Aucun compte caisse n'est défini pour cette société."
+  },
   "CashVoucher": {
     "PartyNotFound": "Aucun tiers actif avec ce code et ce type dans la société actuelle",
     "PermissionDenied": "Vous n'avez pas l'autorisation pour les bons de caisse.",

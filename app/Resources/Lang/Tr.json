@@ -4077,6 +4077,25 @@
     "ConfirmDelete": "Bu grup silinsin mi?",
     "NameEn": "Ad (EN)"
   },
+  "CashJournal": {
+    "Equivalent": "Karşılık",
+    "Statement": "Açıklama",
+    "CashAccount": "Kasa hesabı",
+    "CashIn": "Kasa girişi",
+    "CashOut": "Kasa çıkışı",
+    "Net": "Net",
+    "Rows": "Satır",
+    "AccountRequired": "Hesabı adının bir kısmını yazarak seçin.",
+    "AmountRequired": "Borç veya alacak tutarı girin.",
+    "OneSideOnly": "Borç veya alacak girin, ikisini birden değil.",
+    "CashAccountItself": "Karşı taraf kasa hesabının kendisi olamaz.",
+    "OriginOnly": "Bu fiş başka bir pencerede oluşturuldu; yalnızca orada düzenlenebilir veya silinebilir.",
+    "ConfirmDelete": "Bu kasa yevmiye satırı silinsin mi? Telafi edici ters fiş kaydedilecek.",
+    "ConfirmEditPosted": "Bu satır kaydedildi. Kaydetmek aslı ters çevirip düzeltilmişi kaydedecek. Devam?",
+    "Saved": "Kasa yevmiye satırı kaydedildi ve işlendi.",
+    "SelectRow": "Önce bir satır seçin.",
+    "NoCashAccount": "Bu şirket için kasa hesabı tanımlı değil."
+  },
   "CashVoucher": {
     "PartyNotFound": "Geçerli şirkette bu kod ve türde aktif taraf bulunamadı",
     "PermissionDenied": "Nakit makbuzlar icin yetkiniz yok.",

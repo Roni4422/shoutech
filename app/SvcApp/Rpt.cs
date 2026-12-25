@@ -5962,6 +5962,56 @@ public static class RptQuery
         return await QueryAsync(sql, ct, ("$company", Company), ("$from", FmtDate(from)), ("$to", FmtDate(to)));
     }
 
+    /// <summary>
+    /// Cash journal lines (Man 2026-12-25): the cash day-book is a
+    /// report AND the main entry window. Every row is one journal
+    /// voucher whose one side is the cash account; the row shows
+    /// the counterpart account line (name, debit, credit, currency,
+    /// base-currency equivalent, statement). Entries touching the
+    /// cash account from any window appear; only CSH-series rows
+    /// created here may be edited/deleted here.
+    /// </summary>
+    public static async Task<IReadOnlyList<IReadOnlyDictionary<string, object?>>> CashJournalLinesAsync(
+        DateTime from, DateTime to, string cashAccountCode, CancellationToken ct)
+    {
+        DocSchema.Ensure();
+        var sql = PgBoolFix("""
+            SELECT CAST(j.journal_entry_id AS TEXT) AS EntryId,
+                   j.entry_date AS EntryDate,
+                   COALESCE(j.document_number, CAST(j.journal_entry_id AS TEXT)) AS DocNo,
+                   j.status AS Status,
+                   a.account_code AS AccountCode,
+                   COALESCE(NULLIF(a.name_ar, ''), a.account_name) AS AccountNameAr,
+                   COALESCE(NULLIF(a.name_en, ''), a.account_name) AS AccountNameEn,
+                   COALESCE(l.debit, 0) AS Debit,
+                   COALESCE(l.credit, 0) AS Credit,
+                   COALESCE(j.currency_code, '') AS Currency,
+                   COALESCE(j.exchange_rate, 1) AS Rate,
+                   COALESCE(COALESCE(l.base_debit, l.debit), 0)
+                     + COALESCE(COALESCE(l.base_credit, l.credit), 0) AS Equivalent,
+                   COALESCE(NULLIF(l.note, ''), COALESCE(j.description, '')) AS Statement,
+                   l.line_number AS LineNo
+            FROM journal_entry_lines l
+            INNER JOIN journal_entries j ON j.journal_entry_id = l.journal_entry_id
+            INNER JOIN chart_of_accounts a ON a.account_id = l.account_id AND a.company_id = j.company_id
+            INNER JOIN companies co ON co.company_id = j.company_id
+            WHERE co.company_code = $company
+              AND CAST(a.is_deleted AS TEXT) IN ('0', 'false')
+              AND a.account_code <> $cash
+              AND j.entry_date >= $from AND j.entry_date <= $to
+              AND EXISTS (
+                    SELECT 1 FROM journal_entry_lines cl
+                    INNER JOIN chart_of_accounts ca
+                        ON ca.account_id = cl.account_id AND ca.company_id = j.company_id
+                    WHERE cl.journal_entry_id = j.journal_entry_id
+                      AND ca.account_code = $cash)
+            ORDER BY j.entry_date, j.document_number, l.line_number;
+            """);
+        return await QueryAsync(sql, ct, ("$company", Company),
+            ("$from", FmtDate(from)), ("$to", FmtDate(to)),
+            ("$cash", cashAccountCode ?? string.Empty));
+    }
+
     // ---------------- Invoices ----------------
 
     public static async Task<IReadOnlyList<IReadOnlyDictionary<string, object?>>> InvoiceProfitsAsync(

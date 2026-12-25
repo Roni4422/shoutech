@@ -4152,6 +4152,25 @@
     "ParentGroup": "Parent group",
     "NoParent": "(none)"
   },
+  "CashJournal": {
+    "Equivalent": "Equivalent",
+    "Statement": "Statement",
+    "CashAccount": "Cash account",
+    "CashIn": "Cash in",
+    "CashOut": "Cash out",
+    "Net": "Net",
+    "Rows": "Rows",
+    "AccountRequired": "Choose the account by typing part of its name.",
+    "AmountRequired": "Enter a debit or a credit amount.",
+    "OneSideOnly": "Enter debit or credit, not both.",
+    "CashAccountItself": "The counterpart cannot be the cash account itself.",
+    "OriginOnly": "This voucher was created in another window; it can only be edited or deleted there.",
+    "ConfirmDelete": "Delete this cash-journal line? A compensating reversal voucher will be posted.",
+    "ConfirmEditPosted": "This line is posted. Saving will reverse the original voucher and post the corrected one. Continue?",
+    "Saved": "Cash-journal line saved and posted.",
+    "SelectRow": "Select a line first.",
+    "NoCashAccount": "No cash account is defined for this company."
+  },
   "CashVoucher": {
     "PartyNotFound": "No active party was found with this code and kind in the current company",
     "PermissionDenied": "You do not have permission for cash vouchers.",
