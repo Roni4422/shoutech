@@ -146,3 +146,21 @@ The current v3 source was inspected directly (not inferred from the older `reduc
 - Source edits were committed to the temporary branch.
 - Automated tests and the full solution build have **not** been executed in this environment; the new test is therefore pending execution.
 - No issue has been closed and no changes have been merged to `v3`.
+
+
+## Owner scope clarification and latest CI record — 2026-12-26
+
+### Installment workflow scope
+
+The owner clarified that the installment plans in this workflow represent **customer receivables only**. Selecting a due installment opens a **receipt voucher only**. Do not introduce payment vouchers or general journals into this installment UI route. The receipt draft must carry the resolved customer identity independently from its receivables GL account; the customer party code must never be interpreted as an account code. Broader party/direction cases in the original issue description are not part of this owner-approved installment workflow unless the owner explicitly changes the scope.
+
+The current candidate prefill correction resolves the customer in the active company, resolves the configured customer settlement account (or receivables control account) through the same provider-neutral rule used during journal posting, and pre-populates the receipt's party code/kind and counterpart account. The receipt still must not update the installment's paid amount merely by opening or saving a draft. The remaining lifecycle gate is a durable schedule-to-voucher link and an atomic schedule update on successful voucher posting, with the corresponding reversal, duplicate/concurrency protection, partial-collection, period-lock, and provider tests.
+
+### Latest evidence
+
+- Target v3 Windows CI run 51932947591, attempt 2: screen-fit/RTL audits, root build, dotnet run smoke, full solution/test-project build, SecEng staging, finance harness, period-close harness, information-window harness, performance harness, license issuer/device identity builds and checks, native SecEng rejection, and focused regression tests have passed. The full Kern.Tests run is still in progress; no full-suite pass is claimed.
+- Candidate commit 6a7feec0: SQLite and PostgreSQL migration smoke jobs passed; SQLite and PostgreSQL database-parity jobs passed. Migration files are unchanged in later candidate commits.
+- Candidate commit 6a7feec0 Windows CI found CA1512 analyzer errors in the installment receipt/account-resolver argument guards. These were corrected with the prescribed .NET guard helpers in candidate commit e487c060b621f48470818b43968bcb0f9a4b4c7e. Fresh Windows CI, migration smoke, and database parity runs for that commit are queued/in progress.
+- Draft review remains PR #43 from work/quality-gate-37-42 to v3. It is not merged. The branch remains substantially divergent from v3 and requires a complete review; no issue is closed by these results.
+
+**Release verdict remains FAIL / NOT YET VERIFIED** until the outstanding issue acceptance gates and the full test/release evidence are complete.
