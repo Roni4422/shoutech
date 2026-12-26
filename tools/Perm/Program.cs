@@ -77,7 +77,7 @@ settings.Database ??= new DatabaseSettings();
 settings.Database.DefaultProvider = "SQLite";
 AppState.SetCompany(CompanyCode, "Perm Harness Co", "Perm Harness Co");
 
-Check("catalog: 489 active permissions", ScalarLong("SELECT COUNT(*) FROM permissions WHERE is_active = 1") == 489,
+Check("catalog: 508 active permissions", ScalarLong("SELECT COUNT(*) FROM permissions WHERE is_active = 1") == 508,
     $"{ScalarLong("SELECT COUNT(*) FROM permissions WHERE is_active = 1")}");
 Check("catalog: 104 DOC permissions", ScalarLong("SELECT COUNT(*) FROM permissions WHERE permission_code LIKE 'DOC.%'") == 104);
 Check("catalog: 26 permission groups", ScalarLong("SELECT COUNT(*) FROM permission_groups") == 26);
@@ -254,6 +254,7 @@ Check("inspector: deny named for admin too", !explainAdminDeny.Allowed && explai
 
 // ------------------------------------------------------- backup service boundary
 UsrSession.Apply(new UserInfo { Id = minId.ToString(), Username = "pmin", AccessLevel = UsrAccLvl.User, IsAuthenticated = true });
+await perms.LoadForUserAsync("pmin");
 var backupService = new BkpServ(null!, perms, AppHost.Logging);
 var backupAuditBefore = ScalarLong("SELECT COUNT(*) FROM security_audit_log WHERE event_type IN ('BACKUP_CREATE_DENIED', 'BACKUP_RESTORE_DENIED')");
 var backupCreateDenied = await CatchCode(() => backupService.CreateBackupAsync(CompanyCode));
@@ -271,6 +272,8 @@ var ghostCode = await CatchCode(() => perms.ExplainAsync("ghost-user", PermCat.S
 Check("inspector: unknown user rejected", ghostCode == "UNAUTH", ghostCode);
 
 // ------------------------------------------------------- template lifecycle
+UsrSession.Apply(new UserInfo { Id = adminId.ToString(), Username = "padmin", AccessLevel = UsrAccLvl.Administrator, IsAuthenticated = true });
+await perms.LoadForUserAsync("padmin");
 var sysId = ScalarLong("SELECT template_id FROM permission_templates WHERE template_code = 'SYS_READ_ONLY'");
 var immCode = await CatchCode(() => PermTplSvc.SaveTemplateAsync(sysId, "SYS_READ_ONLY", "X", "X", null, true, Array.Empty<long>(), Array.Empty<string>()));
 Check("system template: save refused PRM-8504", immCode == ErrorCodes.PermissionTemplateSystemImmutable, immCode);
