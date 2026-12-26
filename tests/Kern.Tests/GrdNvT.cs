@@ -419,7 +419,7 @@ namespace Kern.Tests
             // Typing on a landed cell replaces/enters, any column kind.
             Assert.DoesNotContain("column is not DataGridTextColumn", code, StringComparison.Ordinal);
             // Read-only stays non-editable.
-            Assert.Contains("if (grid.IsReadOnly || !grid.IsEnabled || column.IsReadOnly)", code, StringComparison.Ordinal);
+            Assert.Contains("if (!IsEditableColumn(grid, column, item))", code, StringComparison.Ordinal);
         }
         [Fact]
         public void EnterHorizontalArrowsAllDirectionsRtlMirrored()
@@ -430,6 +430,33 @@ namespace Kern.Tests
             Assert.Contains("rtl ? 1 : -1", code, StringComparison.Ordinal);
             Assert.Contains("rtl ? -1 : 1", code, StringComparison.Ordinal);
             Assert.DoesNotContain("effectiveKey is Key.Left or Key.Right or Key.Home or Key.End", code, StringComparison.Ordinal);
+        }
+
+        [Fact]
+        public void EnterAfterTypingMovesToNextEntryCellInEveryEntryGrid()
+        {
+            // Man 2026-12-26: in all entry grids, typing text or a
+            // number in a cell and pressing Enter moves to the next
+            // cell in the row. Centrally: Enter commits first, a
+            // cancelled commit (unresolved search / bad number) does
+            // not advance, and "next" skips computed/one-way/
+            // getter-only columns even when IsReadOnly was never set.
+            var code = Read("app", "GrdTbB.cs");
+            Assert.Contains("private static bool IsEditableColumn(", code, StringComparison.Ordinal);
+            Assert.Contains("binding.Mode is BindingMode.OneWay or BindingMode.OneTime", code, StringComparison.Ordinal);
+            Assert.Contains("ResolveTarget(column, item) is not null", code, StringComparison.Ordinal);
+            Assert.Contains("private static bool TryCommitEdit(DataGrid grid)", code, StringComparison.Ordinal);
+            Assert.Contains("if (!TryCommitEdit(grid))", code, StringComparison.Ordinal);
+            Assert.Contains("key != Key.Enter || !edit || IsEditableColumn(grid, c, sample)", code, StringComparison.Ordinal);
+            Assert.Contains("!edit || IsEditableColumn(grid, c, originItem)", code, StringComparison.Ordinal);
+            // The contract rides the implicit + keyed grid styles, so
+            // no entry window can opt out by style alone; read-only
+            // report/picker grids keep Enter for opening the record.
+            var app = Read("App.xaml");
+            Assert.Contains("EnableCellInteraction\" Value=\"True\"", app, StringComparison.Ordinal);
+            var xaml = Read("app", "Themes", "VisuId.xaml");
+            Assert.Contains("EnableCellInteraction\" Value=\"True\"", xaml, StringComparison.Ordinal);
+            Assert.Contains("Enter in a read-only grid belongs to the window", code, StringComparison.Ordinal);
         }
 
         [Fact]

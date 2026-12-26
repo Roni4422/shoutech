@@ -1052,7 +1052,8 @@ public static class DataGridTableBehavior
             && paths.Contains(p[..^4] + "Code"));
         return ((name && code) || stemPair)
             && grid.Columns.Any(c =>
-                c.Visibility == Visibility.Visible && !c.IsReadOnly);
+                c.Visibility == Visibility.Visible
+                && IsEditableColumn(grid, c));
     }
 
     private static bool IsGenericBlankRow(DataGrid grid, object item)
@@ -1131,7 +1132,7 @@ public static class DataGridTableBehavior
     {
         item = null;
         column = VisibleColumns(grid)
-            .Where(c => !c.IsReadOnly)
+            .Where(c => IsEditableColumn(grid, c))
             .OrderByDescending(c => ColumnSegment(c) is
                 "Description" or "ItemName" or "AccountName"
                 or "PartyName" or "CustomerName" or "SupplierName"
@@ -1401,7 +1402,8 @@ public static class DataGridTableBehavior
             }), System.Windows.Threading.DispatcherPriority.Background);
             return;
         }
-        if (cell.IsReadOnly || cell.Column.IsReadOnly)
+        if (cell.IsReadOnly || !IsEditableColumn(grid, cell.Column,
+                FindParent<DataGridRow>(cell)?.Item))
             return;
 
         if (FindParent<ComboBox>(source) != null ||
@@ -1539,6 +1541,52 @@ public static class DataGridTableBehavior
             .OrderBy(c => c.DisplayIndex)
             .ToList();
 
+    /// <summary>Man 2026-12-26: in EVERY entry grid, typing text or a
+    /// number and pressing Enter commits and moves to the next cell in
+    /// the row. "Next" must be a cell the user can actually type in:
+    /// a computed/one-way/getter-only column whose IsReadOnly flag was
+    /// never set is not an entry cell, and landing there (BeginEdit
+    /// silently failing) broke the Enter walk in that family. The
+    /// binding target decides, centrally, for every window.</summary>
+    private static bool IsEditableColumn(
+        DataGrid grid, DataGridColumn column, object? sampleItem = null)
+    {
+        if (grid.IsReadOnly || !grid.IsEnabled || column.IsReadOnly)
+            return false;
+        if (column is DataGridTemplateColumn template)
+            return template.CellEditingTemplate is not null
+                || template.CellEditingTemplateSelector is not null
+                || template.CellTemplate is not null
+                || template.CellTemplateSelector is not null;
+        if (column is not DataGridBoundColumn bound)
+            return true;
+        if (bound.Binding is Binding binding)
+        {
+            if (binding.Mode is BindingMode.OneWay or BindingMode.OneTime)
+                return false;
+            if (string.IsNullOrWhiteSpace(binding.Path?.Path))
+                return true;
+        }
+        var item = sampleItem
+            ?? grid.Items.Cast<object?>().FirstOrDefault(i =>
+                i is not null
+                && i != CollectionView.NewItemPlaceholder);
+        // No row yet to judge the target against: the column flag and
+        // binding mode above are all that can be known.
+        return item is null || ResolveTarget(column, item) is not null;
+    }
+
+    /// <summary>Commit gate for the Enter/Tab walk: a cancelled commit
+    /// (unresolved search cell, unconvertible number) keeps the user
+    /// in the cell they typed in instead of advancing and abandoning
+    /// the invalid text. Returns false when the walk must not move.</summary>
+    private static bool TryCommitEdit(DataGrid grid)
+    {
+        if (!grid.CommitEdit(DataGridEditingUnit.Cell, true))
+            return false;
+        return grid.CommitEdit(DataGridEditingUnit.Row, true);
+    }
+
     private static bool IsEditing(DataGrid grid)
     {
         if (Keyboard.FocusedElement is not DependencyObject focused)
@@ -1609,7 +1657,7 @@ public static class DataGridTableBehavior
         grid.Dispatcher.BeginInvoke(
             new Action(() =>
             {
-                if (edit)
+                if (edit && IsEditableColumn(grid, column, item))
                     FocusAndBeginEdit(grid, item, column);
                 else
                     FocusCurrentCell(grid, item, column);
@@ -1641,7 +1689,9 @@ public static class DataGridTableBehavior
 
         // Enter/Tab advance to the next editable cell; arrows land on
         // every cell like Excel and edit only where editable.
-        var reachable = columns.Select(c => key != Key.Enter || !edit || !c.IsReadOnly).ToArray();
+        var sample = originItem ?? grid.CurrentCell.Item ?? grid.SelectedItem;
+        var reachable = columns.Select(c =>
+            key != Key.Enter || !edit || IsEditableColumn(grid, c, sample)).ToArray();
         var current = CurrentPosition(grid, columns, originItem, originColumn);
         if (current is not { } pos)
         {
@@ -1742,7 +1792,7 @@ public static class DataGridTableBehavior
             return;
 
         var column = columns[pos.Column];
-        if (column.IsReadOnly)
+        if (!IsEditableColumn(grid, column, grid.Items[pos.Row]))
             return;
 
         var item = grid.Items[pos.Row];
@@ -2011,9 +2061,8 @@ public static class DataGridTableBehavior
                 grid.Dispatcher.BeginInvoke(
                     new Action(() =>
                     {
-                        grid.CommitEdit(DataGridEditingUnit.Cell, true);
-                        grid.CommitEdit(DataGridEditingUnit.Row, true);
-                        MoveToNextEditableCell(grid, comboItem, comboColumn, edit: true, comboDirection);
+                        if (TryCommitEdit(grid))
+                            MoveToNextEditableCell(grid, comboItem, comboColumn, edit: true, comboDirection);
                     }),
                     System.Windows.Threading.DispatcherPriority.Input);
             }
@@ -2172,7 +2221,8 @@ public static class DataGridTableBehavior
         {
             var columns = VisibleColumns(grid);
             var current = CurrentPosition(grid, columns, null, null);
-            if (current is { } pos && pos.Column >= 0 && !columns[pos.Column].IsReadOnly)
+            if (current is { } pos && pos.Column >= 0
+                && IsEditableColumn(grid, columns[pos.Column], grid.Items[pos.Row]))
                 FocusAndBeginEdit(grid, grid.Items[pos.Row], columns[pos.Column]);
             e.Handled = true;
             return;
@@ -2186,10 +2236,9 @@ public static class DataGridTableBehavior
             e.Handled = true;
             grid.Dispatcher.BeginInvoke(new Action(() =>
             {
-                grid.CommitEdit(DataGridEditingUnit.Cell, true);
-                grid.CommitEdit(DataGridEditingUnit.Row, true);
-                MoveToNextEditableCell(grid, tabOriginItem, tabOriginColumn,
-                    edit: true, tabDirection);
+                if (TryCommitEdit(grid))
+                    MoveToNextEditableCell(grid, tabOriginItem, tabOriginColumn,
+                        edit: true, tabDirection);
             }), System.Windows.Threading.DispatcherPriority.Input);
             return;
         }
@@ -2225,8 +2274,8 @@ public static class DataGridTableBehavior
         grid.Dispatcher.BeginInvoke(
             new Action(() =>
             {
-                grid.CommitEdit(DataGridEditingUnit.Cell, true);
-                grid.CommitEdit(DataGridEditingUnit.Row, true);
+                if (!TryCommitEdit(grid))
+                    return;
                 Navigate(grid, effectiveKey, ctrl, shift, originItem, originColumn, edit: editOnMove);
                 if (effectiveKey == Key.Enter)
                 {
@@ -2329,9 +2378,8 @@ public static class DataGridTableBehavior
     public static void CommitAndAdvance(
         DataGrid grid, object? originItem, DataGridColumn? originColumn, int direction = 1)
     {
-        grid.CommitEdit(DataGridEditingUnit.Cell, true);
-        grid.CommitEdit(DataGridEditingUnit.Row, true);
-        MoveToNextEditableCell(grid, originItem, originColumn, edit: true, direction);
+        if (TryCommitEdit(grid))
+            MoveToNextEditableCell(grid, originItem, originColumn, edit: true, direction);
     }
 
     /// <summary>
@@ -2360,7 +2408,7 @@ public static class DataGridTableBehavior
         if (columns.Count == 0 || grid.Items.Count == 0) return;
 
         var reachable = columns
-            .Select(c => !edit || !c.IsReadOnly)
+            .Select(c => !edit || IsEditableColumn(grid, c, originItem))
             .ToArray();
 
         var currentItem = originItem ?? grid.CurrentCell.Item ?? grid.SelectedItem;
@@ -2417,7 +2465,7 @@ public static class DataGridTableBehavior
         grid.Dispatcher.BeginInvoke(
             new Action(() =>
             {
-                if (edit)
+                if (edit && IsEditableColumn(grid, targetColumn, targetItem))
                     FocusAndBeginEdit(grid, targetItem, targetColumn);
                 else
                     FocusCurrentCell(grid, targetItem, targetColumn);
@@ -2427,7 +2475,7 @@ public static class DataGridTableBehavior
 
     private static void FocusAndBeginEdit(DataGrid grid, object item, DataGridColumn column)
     {
-        if (grid.IsReadOnly || !grid.IsEnabled || column.IsReadOnly)
+        if (!IsEditableColumn(grid, column, item))
             return;
 
         try
