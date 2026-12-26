@@ -772,7 +772,8 @@
       "Committed": "Transfer committed successfully."
     },
     "MaterialMoveRowsAffected": "Rows affected: {0}",
-    "MaterialMoveCloseBlocked": "The transfer is still running. The window cannot close until it completes or rolls back."
+    "MaterialMoveCloseBlocked": "The transfer is still running. The window cannot close until it completes or rolls back.",
+    "MaterialMoveRolledBack": "Transfer failed. All changes were rolled back."
   },
   "Invoices": {
     "CashSales": "Cash Sales Invoices",
