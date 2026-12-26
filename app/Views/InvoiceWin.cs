@@ -1417,7 +1417,7 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
         if (_docNoHost is not null)
         {
             _docNoHost.FlowDirection = FlowDirection;
-            _docNoHost.HorizontalAlignment = HorizontalAlignment.Left;
+            FlowAlign.Start(_docNoHost);
         }
     }
 
