@@ -1809,10 +1809,22 @@ namespace ShouTech.App.Views
                     private readonly TextBox _targetMaterial = new();
                     private readonly TextBlock _sourceMaterialLabel = new();
                     private readonly TextBlock _targetMaterialLabel = new();
-                    private readonly Button _sourceLookup = new();
-                    private readonly Button _targetLookup = new();
                     private long? _sourceMaterialId;
                     private long? _targetMaterialId;
+                    private readonly ProgressBar _moveProgress = new()
+                    {
+                        Minimum = 0,
+                        Maximum = 100,
+                        Height = 7,
+                        VerticalAlignment = VerticalAlignment.Center
+                    };
+                    private readonly TextBlock _moveProgressText = new()
+                    {
+                        Text = "0%",
+                        MinWidth = 38,
+                        TextAlignment = TextAlignment.Right,
+                        VerticalAlignment = VerticalAlignment.Center
+                    };
                     private bool _isMovingHistory;
 
                     protected override string PrefKey => "MaterialHistoryMoveWin";
@@ -1821,10 +1833,10 @@ namespace ShouTech.App.Views
                     {
                         Owner = owner ?? System.Windows.Application.Current?.MainWindow;
                         WindowStartupLocation = WindowStartupLocation.CenterOwner;
-                        Width = 900;
-                        Height = 620;
-                        MinWidth = 684;
-                        MinHeight = 384;
+                        Width = 620;
+                        Height = 250;
+                        MinWidth = 480;
+                        MinHeight = 210;
                         ResizeMode = ResizeMode.CanResizeWithGrip;
                         SetResourceReference(FontFamilyProperty, "ApplicationFontFamily");
                         SetResourceReference(FontSizeProperty, "ApplicationFontSize");
@@ -1840,11 +1852,8 @@ namespace ShouTech.App.Views
                         _targetMaterialLabel.Text = T("Inventory.MaterialMoveTo");
                         _sourceMaterial.ToolTip = T("Inventory.MaterialFilterHint");
                         _targetMaterial.ToolTip = T("Inventory.MaterialFilterHint");
-                        _sourceLookup.ToolTip = T("Inventory.SearchMaterial");
-                        _targetLookup.ToolTip = T("Inventory.SearchMaterial");
                         _post.Content = T("Inventory.MaterialMoveAction");
                         _post.IsEnabled = AppHost.Permissions.Has(PermCat.Inventory.ItemUpdate);
-                        _cancel.Content = T("Common.Cancel");
                     }
 
                     public static void Open(Window? owner)
@@ -1859,33 +1868,40 @@ namespace ShouTech.App.Views
                         root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
                         root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
                         root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+                        root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
 
-                        AddMaterialPickerRow(root, 0, _sourceMaterialLabel, _sourceMaterial, _sourceLookup,
-                            (_, _) => PickMaterial(_sourceMaterial, true));
-                        AddMaterialPickerRow(root, 1, _targetMaterialLabel, _targetMaterial, _targetLookup,
-                            (_, _) => PickMaterial(_targetMaterial, false));
+                        AddMaterialPickerRow(root, 0, _sourceMaterialLabel, _sourceMaterial);
+                        AddMaterialPickerRow(root, 1, _targetMaterialLabel, _targetMaterial);
                         _sourceMaterial.Margin = new Thickness(0, 0, 0, 6);
 
-                        var buttons = new UniformGrid
-                        {
-                            Columns = 2,
-                            Margin = new Thickness(0, 4, 0, 0)
-                        };
-                        FlowAlign.End(buttons);
-                        _post.Margin = new Thickness(0, 0, 4, 0);
+                        var actionPanel = new DockPanel { Margin = new Thickness(0, 5, 0, 9) };
                         _post.SetResourceReference(StyleProperty, "VisuAccentButtonStyle");
                         _post.IsDefault = true;
+                        _post.MinWidth = 96;
+                        _post.HorizontalAlignment = HorizontalAlignment.Right;
                         _post.Click += MoveHistory_Click;
-                        _cancel.SetResourceReference(StyleProperty, "VisuButtonStyle");
-                        _cancel.IsCancel = true;
-                        _cancel.Click += (_, _) => Close();
-                        buttons.Children.Add(_post);
-                        buttons.Children.Add(_cancel);
-                        Grid.SetRow(buttons, 2);
-                        root.Children.Add(buttons);
+                        actionPanel.Children.Add(_post);
+                        Grid.SetRow(actionPanel, 2);
+                        root.Children.Add(actionPanel);
+
+                        var progressPanel = new Grid { Margin = new Thickness(0, 2, 0, 0) };
+                        progressPanel.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+                        progressPanel.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+                        Grid.SetColumn(_moveProgress, 0);
+                        Grid.SetColumn(_moveProgressText, 1);
+                        _moveProgressText.Margin = new Thickness(8, 0, 0, 0);
+                        progressPanel.Children.Add(_moveProgress);
+                        progressPanel.Children.Add(_moveProgressText);
+                        Grid.SetRow(progressPanel, 3);
+                        root.Children.Add(progressPanel);
 
                         _sourceMaterial.TextChanged += (_, _) => _sourceMaterialId = null;
                         _targetMaterial.TextChanged += (_, _) => _targetMaterialId = null;
+                        Closing += (_, e) =>
+                        {
+                            if (_isMovingHistory)
+                                e.Cancel = true;
+                        };
                         Content = root;
                     }
 
@@ -1893,14 +1909,11 @@ namespace ShouTech.App.Views
                         Grid root,
                         int row,
                         TextBlock label,
-                        TextBox input,
-                        Button lookup,
-                        RoutedEventHandler pick)
+                        TextBox input)
                     {
                         var line = new Grid { Margin = new Thickness(0, 0, 0, 6) };
                         line.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(90) });
                         line.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-                        line.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(34) });
                         label.VerticalAlignment = VerticalAlignment.Center;
                         label.Margin = new Thickness(0, 0, 7, 0);
                         Grid.SetColumn(label, 0);
@@ -1908,14 +1921,6 @@ namespace ShouTech.App.Views
                         input.SetResourceReference(StyleProperty, "VisuTextBoxStyle");
                         Grid.SetColumn(input, 1);
                         line.Children.Add(input);
-
-                        lookup.Content = "...";
-                        lookup.Width = ShouTech.App.Services.VisuId.ControlHeight;
-                        lookup.Margin = new Thickness(4, 0, 0, 0);
-                        lookup.SetResourceReference(StyleProperty, "VisuButtonStyle");
-                        lookup.Click += pick;
-                        Grid.SetColumn(lookup, 2);
-                        line.Children.Add(lookup);
                         Grid.SetRow(line, row);
                         root.Children.Add(line);
                     }
@@ -1945,7 +1950,7 @@ namespace ShouTech.App.Views
                             : displayName;
                     }
 
-                    private void MoveHistory_Click(object sender, RoutedEventArgs e)
+                    private async void MoveHistory_Click(object sender, RoutedEventArgs e)
                     {
                         if (_isMovingHistory)
                             return;
@@ -1981,9 +1986,19 @@ namespace ShouTech.App.Views
 
                         _isMovingHistory = true;
                         _post.IsEnabled = false;
+                        _sourceMaterial.IsEnabled = false;
+                        _targetMaterial.IsEnabled = false;
+                        _moveProgress.Value = 0;
+                        _moveProgressText.Text = "0%";
+                        var progress = new Progress<StkPost.MaterialHistoryMoveProgress>(update =>
+                        {
+                            _moveProgress.Value = update.Percent;
+                            _moveProgressText.Text = $"{update.Percent}%";
+                        });
                         try
                         {
-                            var result = StkPost.MoveMaterialHistory(sourceId.Value, targetId.Value);
+                            var result = await Task.Run(() =>
+                                StkPost.MoveMaterialHistory(sourceId.Value, targetId.Value, progress));
                             AppHost.Logging?.LogInfo(
                                 "MaterialHistoryMove",
                                 $"[INV-MRG-000] Moved {result.DocumentLines} document lines and {result.Movements} stock movements from material {sourceId} to {targetId} for company '{AppState.CurrentCompanyCode}'.");
@@ -2011,7 +2026,9 @@ namespace ShouTech.App.Views
                         finally
                         {
                             _isMovingHistory = false;
-                            _post.IsEnabled = true;
+                            _post.IsEnabled = AppHost.Permissions.Has(PermCat.Inventory.ItemUpdate);
+                            _sourceMaterial.IsEnabled = true;
+                            _targetMaterial.IsEnabled = true;
                         }
                     }
 
