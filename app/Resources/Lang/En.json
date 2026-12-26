@@ -755,6 +755,8 @@
     "MaterialMoveCompleted": "Material history moved successfully. Records: {0}",
     "MaterialMoveConfirm": "Move all transaction and stock history from '{0}' to '{1}' for the current company? This changes historical document references.",
     "MaterialMoveAction": "Move history",
+    "MaterialMoveValuationMismatch": "The materials must use the same valuation method and cost currency.",
+    "MaterialMoveTrackingMismatch": "Stock tracking settings and material classifications must match.",
     "MaterialMoveStageReady": "Ready",
     "MaterialMoveStageValidating": "Validating materials",
     "MaterialMoveStageConnected": "Database connected",
