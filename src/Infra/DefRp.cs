@@ -517,14 +517,16 @@ public sealed class DefinitionRepository : IDefinitionRepository
         await connection.OpenAsync(cancellationToken).ConfigureAwait(false);
         await using var command = CreateCommand(connection, null,
             @"SELECT s.id, s.installment_id, s.seq, s.due_date, s.amount, s.paid_amount, s.paid_date, s.status,
-                      e.source_doc_no
+                      (SELECT e.source_doc_no
+                       FROM journal_entries e
+                       WHERE CAST(e.company_id AS TEXT) = CAST(c.company_id AS TEXT)
+                         AND e.reference_number = ('INS:' || s.id)
+                         AND e.source_doc_type = 'RCV'
+                         AND e.status = 1
+                       ORDER BY e.posted_at DESC, e.journal_entry_id DESC
+                       LIMIT 1) AS receipt_no
                FROM installment_schedule s
                INNER JOIN companies c ON c.company_code = s.company_id
-               LEFT JOIN journal_entries e
-                 ON CAST(e.company_id AS TEXT) = CAST(c.company_id AS TEXT)
-                AND e.reference_number = ('INS:' || s.id)
-                AND e.source_doc_type = 'RCV'
-                AND e.status = 1
                WHERE s.company_id = @company AND s.installment_id = @plan
                ORDER BY s.seq");
         Add(command, "@company", companyId.Trim());
