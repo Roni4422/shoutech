@@ -36,6 +36,7 @@ public sealed class WcWin : BaseWin
 
     private readonly DataGrid _grid = new();
     private readonly TextBlock _statusBar = new();
+    private readonly TextBox _serial = new();
     private readonly TextBox _code = new();
     private readonly TextBox _name = new();
     private readonly TextBox _rate = new() { Text = "0" };
@@ -73,6 +74,14 @@ public sealed class WcWin : BaseWin
     private void BuildUi()
     {
         var root = new DockPanel { Margin = new Thickness(12) };
+
+        var serialBar = CreateRecordNumberBar(
+            _serial,
+            offset => _ = NavigateCentersAsync(offset),
+            FetchTypedCenterNumberAsync,
+            CurrentSerialNumber);
+        DockPanel.SetDock(serialBar, Dock.Top);
+        root.Children.Add(serialBar);
 
         var statusBorder = new Border
         {
@@ -162,6 +171,7 @@ public sealed class WcWin : BaseWin
             _centers.AddRange(rows);
             _grid.ItemsSource = null;
             _grid.ItemsSource = _centers;
+            UpdateSerial();
             _statusBar.Text = Tf("MfgOps.StatusLine", _centers.Count);
         }
         catch (Exception ex)
@@ -170,11 +180,64 @@ public sealed class WcWin : BaseWin
         }
     }
 
+    private string CurrentSerialNumber()
+    {
+        if (_selectedId.HasValue)
+        {
+            var index = _centers.FindIndex(item => item.Id == _selectedId.Value);
+            if (index >= 0) return (index + 1).ToString(CultureInfo.InvariantCulture);
+        }
+        return (_centers.Count + 1).ToString(CultureInfo.InvariantCulture);
+    }
+
+    private void UpdateSerial() => _serial.Text = CurrentSerialNumber();
+
+    private Task<bool> FetchTypedCenterNumberAsync(string typed)
+    {
+        var value = typed.Trim();
+        WorkCenter? center = null;
+        if (int.TryParse(value, NumberStyles.Integer, CultureInfo.InvariantCulture, out var serial))
+        {
+            if (serial > 0 && serial <= _centers.Count)
+                center = _centers[serial - 1];
+        }
+        else
+        {
+            center = _centers.FirstOrDefault(item =>
+                string.Equals(item.Code, value, StringComparison.OrdinalIgnoreCase));
+        }
+        if (center is null) return Task.FromResult(false);
+        SelectCenter(center);
+        return Task.FromResult(_selectedId == center.Id);
+    }
+
+    private Task NavigateCentersAsync(int offset)
+    {
+        if (_centers.Count == 0) return Task.CompletedTask;
+        var currentIndex = _selectedId.HasValue ? _centers.FindIndex(item => item.Id == _selectedId.Value) : _centers.Count;
+        var target = ResolveSerialNavigationTarget(currentIndex, _centers.Count, offset);
+        if (target >= 0 && target < _centers.Count)
+            SelectCenter(_centers[target]);
+        else
+            UpdateSerial();
+        return Task.CompletedTask;
+    }
+
+    private void SelectCenter(WorkCenter center)
+    {
+        var alreadySelected = _selectedId == center.Id;
+        _grid.SelectedItem = center;
+        _grid.ScrollIntoView(center);
+        if (alreadySelected)
+            OnSelected();
+    }
+
     private void OnSelected()
     {
         if (_grid.SelectedItem is not WorkCenter center)
             return;
         _selectedId = center.Id;
+        UpdateSerial();
         _code.Text = center.Code;
         _name.Text = center.Name;
         _rate.Text = center.HourlyRate.ToString("0.####", CultureInfo.InvariantCulture);
@@ -185,6 +248,7 @@ public sealed class WcWin : BaseWin
     {
         _selectedId = null;
         _grid.SelectedItem = null;
+        UpdateSerial();
         _code.Text = string.Empty;
         _name.Text = string.Empty;
         _rate.Text = "0";
