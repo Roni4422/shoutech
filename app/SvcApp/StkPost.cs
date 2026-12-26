@@ -900,7 +900,6 @@ public static class StkPost
         var sourceBalances = balances.Values
             .Where(x => x.MaterialId == sourceMaterialId && !x.IsDeleted)
             .ToList();
-        var completedBalances = 0;
         foreach (var sourceBalance in sourceBalances)
         {
             balances.TryGetValue((sourceBalance.WarehouseId, targetMaterialId), out var targetBalance);
@@ -970,7 +969,6 @@ public static class StkPost
                 """;
             Add(clearSource, "$id", sourceBalance.Id);
             clearSource.ExecuteNonQuery();
-            completedBalances++;
             balanceProgress?.Invoke(1);
         }
     }
