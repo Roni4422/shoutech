@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "4e2b7c0105e0d9654482d17f6d5a51fc89e95b2a",
+  "generated_from_commit": "788d21397d5ff802ad62f4f4ea8dccf7b6efec03",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -177,8 +177,8 @@
       "path": "app/GrdTbB.cs",
       "bytes": 161301,
       "lines": 3782,
-      "sha256": "28772098afd25084445d3d23f92a306d1ba64f786262bf6ee4be0d06085e4f62",
-      "git_blob": "6bf44353f1cfdb756212f25360975ca6f2600ac8",
+      "sha256": "b8d5c1cc480e49834ae4c49cabc419a2f7c29d667f43edcafb7ed8440a51ae13",
+      "git_blob": "1a5f7f13a3c9863bf6c6bad997501955c057f756",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Standard Excel-like table behavior used by every DataGrid in the ERP. Provides row selection, a consistent right-click menu, row insertion/deletion, row-height expansion and copy helpers without requiring per-window XAML. Also owns the keyb"
@@ -1435,10 +1435,10 @@
     },
     {
       "path": "app/SvcApp/ShellContext.cs",
-      "bytes": 21431,
+      "bytes": 21415,
       "lines": 457,
-      "sha256": "bc2c8ffd4d97a37983abddcecf6ff1bfbb33a51d72d271204de1b821de7dbcbd",
-      "git_blob": "e7265fc860c1801e753513f8274007f2e1a6d232",
+      "sha256": "7f9a6d4f82f93fb8711db7679c7955731805c0de46a3039f0258ca5b56b13e47",
+      "git_blob": "8f262b7be0106a9c34bf949a30df8218c51da71a",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "THE shell-context application point for every window in the application. Professional ERPs propagate the shell's live context to every window: language + direction, company, theme + accent, currency and number/date formats, and the current "
@@ -1515,10 +1515,10 @@
     },
     {
       "path": "app/SvcApp/UiScaleSvc.cs",
-      "bytes": 25967,
-      "lines": 601,
-      "sha256": "1ea041117b78d4e58c153e8777638df8b36900755e721eba264570a5bb76c3d1",
-      "git_blob": "0cf01dbc34d01031094a8192b03f0e2eda3c9f3e",
+      "bytes": 26310,
+      "lines": 611,
+      "sha256": "8514a415b7283fa7e8fd4bf6f23dac13c156a220b48260eb07eb45ed6d469370",
+      "git_blob": "91634de4113795356fa05ebb5e150568cf7f7091",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Safe ancestor walk (owner defect 2026-12-25, SYS-0002): right-clicking item text makes e.OriginalSource a Documents.Run, which is a ContentElement, not a Visual — VisualTreeHelper.GetParent throws on it. ContentElements climb the logical tr"
@@ -1625,10 +1625,10 @@
     },
     {
       "path": "app/Themes/VisuId.xaml",
-      "bytes": 244002,
-      "lines": 4742,
-      "sha256": "4f0b0fa0d1a8bf72ab9d67df85cf169d2ed6493eb32ddf8e335da7e52d498063",
-      "git_blob": "ce70414d83a8cf0af3bd9882ab17c39df723a44d",
+      "bytes": 244059,
+      "lines": 4746,
+      "sha256": "83797763bbdc3742eec1aec497ec0e89bb88011572425c88e30fa7b3d1f5c9d1",
+      "git_blob": "5a163312b14d1dfa4fb853ffdc8998a57a31e0ee",
       "role": "WPF UI or resource markup",
       "area": "Shared WPF styles, templates and visual themes",
       "description": "WPF UI or resource markup"
@@ -4575,10 +4575,10 @@
     },
     {
       "path": "docs/FILE_DEPENDENCIES.json",
-      "bytes": 850590,
-      "lines": 19565,
-      "sha256": "041901f7f5db0adf977f9f1edb6a615293a9890a4dab41fc06237a16c0ffc2c6",
-      "git_blob": "9459aa99bda20bc28ac1d4512cd3f696666c2b4a",
+      "bytes": 850829,
+      "lines": 19571,
+      "sha256": "6b4ddbc3b2c7fb81d77a883e9a7b75a5db109676cc17c4958472cc0fd8b9b4f5",
+      "git_blob": "ab0ec53132093aba0b56209fbffb318c88df22e0",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4587,8 +4587,8 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2665,
       "lines": 59,
-      "sha256": "bca92ce8d3c5c0819844c537a325ff37b18fd1cc56b2947db5b4b4947fcc9054",
-      "git_blob": "1d40d298bb2e19dde4fdd46ef0e11309c2557b2d",
+      "sha256": "cfb5f2ae9524aed1cb2b3829f5e5c27c6c829a813c9c87ff3426c9c2d3fdd284",
+      "git_blob": "7e8b6e4c00bc4b4487a269ea99ebb8ab8db05757",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
@@ -4597,18 +4597,18 @@
       "path": "docs/FILE_INDEX.md",
       "bytes": 298595,
       "lines": 1112,
-      "sha256": "8c607b781a5f3148fb32186ace1c6c5d0f7461f0ce32e01e30f0c50bef0fc01d",
-      "git_blob": "314190c1d8a3819b1ea0a5645ca66926ac3f4a4a",
+      "sha256": "cd9f43d4d78864bc392882c89565e7b8e41df325567138e80968a49e95ab7edf",
+      "git_blob": "7dfc01f23d98607e3d0f9aa21a991d15fee890b0",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
     },
     {
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
-      "bytes": 470007,
-      "lines": 15219,
-      "sha256": "f9a635e997fd6846f078fb7a4bca00a257c28033d1b9091c83e33723ccba0cf0",
-      "git_blob": "9c8e7c6c6e202117ecdd92c41e14e4a1f9d91238",
+      "bytes": 470199,
+      "lines": 15225,
+      "sha256": "378268cb858d511e12e3e54060f4fb7653153654f5cdf8c001ce8c9835f08953",
+      "git_blob": "01e6406c5b8d41f9b46ce30ca685e8a46c1029bb",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -7575,10 +7575,10 @@
     },
     {
       "path": "tests/Kern.Tests/BtnFitT.cs",
-      "bytes": 9629,
+      "bytes": 9599,
       "lines": 200,
-      "sha256": "5ae4adae1352f0873df4d18832489154d2ee20681087e18ec40cd9ce217aeb46",
-      "git_blob": "81b3429a102005fa36e57dd973bd7b8ab61b59cd",
+      "sha256": "28c846c41e0b21884145c7670357372a224be6e6d39052c80490e808fbab5ae4",
+      "git_blob": "b5d183c782376d24f342c7a0256524da6e685ffb",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Button-fit guards (owner live defects 2026-12-18): DatWin top three buttons' height was disproportionate to the Arabic text inside and part of the text was clipped. Rule: central button height is a MINIMUM (MinHeight ControlHeight) with ver"
@@ -7905,10 +7905,10 @@
     },
     {
       "path": "tests/Kern.Tests/GrdNvT.cs",
-      "bytes": 23785,
-      "lines": 477,
-      "sha256": "ad64f8a59c98bdcdb46d0b045b446e0665896947f0e7237513145b55d08188a2",
-      "git_blob": "8b3a9793c58372baeef718663048615e31c3a5fb",
+      "bytes": 24926,
+      "lines": 490,
+      "sha256": "d16d3a12cd78e7b14a2bef820cd77800dc46ca775d1a864d2627b1281b6c7432",
+      "git_blob": "7d9838cc5212e5292d2583c69c31f3a90557be5e",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Excel-style Enter navigation: the pure advance computation behind DataGridTableBehavior (Enter = next editable cell in reading order, Shift+Enter = previous, wrapping across rows, read-only columns skipped, focus stays at the ends). The col"
@@ -8897,8 +8897,8 @@
       "path": "tests/Kern.Tests/UiScaleMetricsT.cs",
       "bytes": 9712,
       "lines": 233,
-      "sha256": "2c7326b24b1d75a882aa65540f5e358a9e05fc6cef8b7732c0a1a6394e421a4a",
-      "git_blob": "4cee9a360efc457fb15f8d8ef3c20562affe9cd1",
+      "sha256": "2130886fbd0991ff7912622a61263bc0fc83e1431d5907aa2be205ad2a8b280c",
+      "git_blob": "d6d868b0f8e905587001603e440617903cb55eb7",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Declares UiScaleMetricsT, FieldAuditT"
@@ -8985,10 +8985,10 @@
     },
     {
       "path": "tests/Kern.Tests/WhWinT.cs",
-      "bytes": 55709,
-      "lines": 1085,
-      "sha256": "4f969e03381a01077de4dc826bc06bbea934c700a87f89af2a4b7524be28ab63",
-      "git_blob": "82ebf4973d5ba3a00f1da3be2e1bfc643db478ef",
+      "bytes": 55911,
+      "lines": 1088,
+      "sha256": "76df80bfb9a67f467fe6c1801da720143787f1766a280c662b551724f915ab2b",
+      "git_blob": "685afd0a43108b14c8f8a9889e8c6d5350e0fdb0",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Warehouse/inventory window guards (owner defect 2026-12-16: warehouse menu windows almost all did not work, no close/basic buttons; item search Enter must search/open; selection must change the table row color). Source-level guards in the F"
