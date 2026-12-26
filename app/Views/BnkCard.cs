@@ -57,7 +57,7 @@ public sealed class BnkCard : BaseWin
         Loaded += OnLoaded;
     }
 
-    private void OnLoaded(object sender, RoutedEventArgs e)
+    private async void OnLoaded(object sender, RoutedEventArgs e)
     {
         if (!AppHost.Permissions.Has(PermCat.Banking.BankView))
         {
