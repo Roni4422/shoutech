@@ -892,11 +892,11 @@ public abstract class BaseWin : Window
         ArgumentNullException.ThrowIfNull(numberBox);
         ArgumentNullException.ThrowIfNull(navigate);
 
-        numberBox.Width = 84;
-        numberBox.MinWidth = 84;
-        numberBox.Height = 24;
-        numberBox.MinHeight = 24;
-        numberBox.MaxHeight = 24;
+        numberBox.SetResourceReference(WidthProperty, "RecordNumberFieldWidth");
+        numberBox.SetResourceReference(MinWidthProperty, "RecordNumberFieldWidth");
+        numberBox.SetResourceReference(HeightProperty, "RecordNumberFieldHeight");
+        numberBox.SetResourceReference(MinHeightProperty, "RecordNumberFieldHeight");
+        numberBox.SetResourceReference(MaxHeightProperty, "RecordNumberFieldHeight");
         numberBox.Margin = new Thickness(0, 1, 0, 1);
         numberBox.TextAlignment = TextAlignment.Center;
         ApplyFieldStyle(numberBox);
