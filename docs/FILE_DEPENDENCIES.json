@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "741812dc30a49c36c1dbd4ef35a0dbfb86ee94a3",
+  "generated_from_commit": "84357c6d5fd84eb850341fd17aee516aff9177e3",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -1535,10 +1535,10 @@
     },
     {
       "path": "app/SvcApp/StkPost.cs",
-      "bytes": 68439,
-      "lines": 1382,
-      "sha256": "5a5814d1a82c3c1f7331748f77f04f692e177f4d7b34ae6c8f311168ef851c5a",
-      "git_blob": "b51cff23957e4a82fd48e616c7e6710ba8101c2f",
+      "bytes": 81458,
+      "lines": 1674,
+      "sha256": "5bcb1c02d3b92ba52aec659c1006c6a218d59a1056b9365afb9d159084ecce07",
+      "git_blob": "30849fbe12e96299f6facde280c9a8e2ec34c4f0",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Posts inventory effects for commercial documents. Sales: qty out; Sales return: qty in; Purchase: qty in; Purchase return: qty out. Updates the material stock ledger and appends movement audit rows."
@@ -3505,10 +3505,10 @@
     },
     {
       "path": "app/Views/WhsWin.xaml.cs",
-      "bytes": 106860,
+      "bytes": 107061,
       "lines": 2375,
-      "sha256": "cd02c415125b04e66f3bab9a88a3e7eab339137f2d70d5ae11dd8b0889b679ce",
-      "git_blob": "862b55c8a05e85623791c0015fc01ad2d0c3061f",
+      "sha256": "c85a8744e626ffbb73e57e4566f354bad98e0137118a050b9d5f8c62be002938",
+      "git_blob": "8d5c8111ddf0adcaf67a93dc887cfb70a94a6001",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Warehouse card (v2). Inherits for language, RTL/LTR, theme, and geometry persistence. Data contract: and the warehouses table. All user-visible strings come from language resources via T(\"WhsWin.*\")."
@@ -4765,10 +4765,10 @@
     },
     {
       "path": "docs/FILE_DEPENDENCIES.json",
-      "bytes": 783999,
-      "lines": 18223,
-      "sha256": "e1a290f8f16715046ba25d0dcb4a8d4ee25912aab1450ac0b6becf047bff5435",
-      "git_blob": "49f086391a1a7e08c0d7c34eb857c26bb0b9fe00",
+      "bytes": 784217,
+      "lines": 18229,
+      "sha256": "e0d66e32998e3dd00fa1feccef5d8d6941a64b7b9cf3f75ad01489cd1951cfa7",
+      "git_blob": "8a27e0a4c274da2d27b4cd7c091b35aced17bc18",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4777,8 +4777,8 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2671,
       "lines": 59,
-      "sha256": "ae39a81dbcb2a50efdcea7e2d5d33f1f55dd8c612dadc1e933c6ca05f25ab394",
-      "git_blob": "7b72383d916fcefac80a700f9661392fd2171973",
+      "sha256": "e84019037a9c98bb77615ba07f5030573bb0b05a8440f4f440d3c6682e941075",
+      "git_blob": "fbc463971aa783b1e2c0e5bc8c6adb3f607d576c",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
@@ -4787,8 +4787,8 @@
       "path": "docs/FILE_INDEX.md",
       "bytes": 267692,
       "lines": 1054,
-      "sha256": "2234d9e79cfdd60ce2c268ccd1d9f44c99e1dd02a78b0a1557b5dc0369c93469",
-      "git_blob": "d5a2fc4877a53d6af2d47f5a34131853d54451b1",
+      "sha256": "973c58d9a08ffc90f34e6d05ec770c12e4ec490e2a86f730aa8c48c7c0bab81b",
+      "git_blob": "7ecbbbfd8b143a923a0a758f256c0fed276ef996",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
@@ -4797,8 +4797,8 @@
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "bytes": 440125,
       "lines": 14080,
-      "sha256": "98b379b8ff7a12e87005c9ff6a7777ca4a4391ae9c1fdf4502ab5884a5213695",
-      "git_blob": "b622781f1b716969a0c33e74f92c9d040606c75d",
+      "sha256": "acfed0b8bd767994fafb93cba1692a60633179d05a67b87ec948811aa503ada6",
+      "git_blob": "a4b5888bdfbea685d8c175ff9546c349446b5313",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
