@@ -263,6 +263,8 @@
     "MaterialMoveCompleted": "Historique transféré. Enregistrements : {0}",
     "MaterialMoveConfirm": "Transférer tout l'historique des transactions et du stock de '{0}' vers '{1}' pour la société actuelle ? Les références historiques des documents seront modifiées.",
     "MaterialMoveAction": "Transférer l'historique",
+    "MaterialMoveValuationMismatch": "Les matières doivent utiliser la même méthode de valorisation et la même devise de coût.",
+    "MaterialMoveTrackingMismatch": "Les paramètres de suivi du stock et les classifications des matières doivent correspondre.",
     "MaterialMoveStageReady": "Prêt",
     "MaterialMoveStageValidating": "Validation des matières",
     "MaterialMoveStageConnected": "Base de données connectée",
