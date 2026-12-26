@@ -319,7 +319,7 @@ public class DefinitionServiceTests
                 StartDate = new DateOnly(2026, 2, 1)
             }, "tester");
             var schedule = await service.ListScheduleAsync(Company, planId);
-            var first = Assert.Single(schedule.Where(row => row.Seq == 1));
+            var first = Assert.Single(schedule, row => row.Seq == 1);
             await service.CollectInstallmentAsync(
                 Company, first.Id, 50m, new DateOnly(2026, 2, 1), "tester");
 
