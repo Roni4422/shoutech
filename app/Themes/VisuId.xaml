@@ -264,6 +264,7 @@
     <System:Double x:Key="RecordNumberFieldHeight">24</System:Double>
     <System:Double x:Key="RecordNavigationButtonSize">24</System:Double>
     <System:Double x:Key="RecordNavigationButtonFontSize">16</System:Double>
+    <System:Double x:Key="RecordNavigationStripWidth">240</System:Double>
     <System:Double x:Key="StartupFieldHeight">22</System:Double>
     <System:Double x:Key="StartupMultilineFieldHeight">64</System:Double>
     <System:Double x:Key="StartupFormWidth">376</System:Double>
