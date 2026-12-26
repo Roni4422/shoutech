@@ -8,7 +8,6 @@ on:
       - reduce
       - reduce-latest-2026-12-04
       - v3
-      - work/quality-gate-37-42
   pull_request:
     branches: [main, reduce, reduce-latest-2026-12-04, v3 ]
   workflow_dispatch:
