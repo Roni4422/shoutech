@@ -692,7 +692,43 @@ public static class StkPost
                 !string.Equals(source.Unit.Trim(), target.Unit.Trim(), StringComparison.OrdinalIgnoreCase))
                 throw new MaterialHistoryMoveException("INV-MRG-003", "The materials must use the same unit.");
 
-            Report(10, "Inventory.MaterialMovePhase.Validated");
+            Report(0, "Inventory.MaterialMovePhase.Validated");
+            long CountRows(string sql)
+            {
+                using var count = connection.CreateCommand();
+                count.Transaction = tx;
+                count.CommandText = sql;
+                Add(count, "$c", company);
+                Add(count, "$source", sourceMaterialId);
+                return Convert.ToInt64(count.ExecuteScalar(), CultureInfo.InvariantCulture);
+            }
+
+            var activeBalancePredicate = DatabaseRuntime.IsPostgreSql() ? "is_deleted=FALSE" : "is_deleted=0";
+            var totalWork = CountRows("""
+                SELECT COUNT(*) FROM sales_document_lines
+                WHERE material_id=$source AND doc_id IN (SELECT doc_id FROM sales_documents WHERE company_id=$c)
+                """)
+                + CountRows("""
+                SELECT COUNT(*) FROM purchase_document_lines
+                WHERE material_id=$source AND doc_id IN (SELECT doc_id FROM purchase_documents WHERE company_id=$c)
+                """)
+                + CountRows("SELECT COUNT(*) FROM cls_stock_movements WHERE company_id=$c AND material_id=$source")
+                + CountRows("SELECT COUNT(*) FROM stock_reservations WHERE company_code=$c AND material_id=$source")
+                + CountRows("SELECT COUNT(*) FROM stock_cost_layers WHERE company_id=$c AND material_id=$source")
+                + CountRows($"SELECT COUNT(*) FROM cls_stock_balances WHERE company_id=$c AND material_id=$source AND {activeBalancePredicate}");
+            long completedWork = 0;
+            void ReportWork(string phaseKey, int rowsAffected)
+            {
+                completedWork += Math.Max(rowsAffected, 0);
+                var percent = totalWork <= 0
+                    ? 0
+                    : (int)Math.Clamp(
+                        Math.Round(100m * completedWork / totalWork, MidpointRounding.AwayFromZero),
+                        0m,
+                        99m);
+                Report(percent, phaseKey, rowsAffected);
+            }
+
             var documentLines = 0;
             var lineTables = new[] { "sales_document_lines", "purchase_document_lines" };
             for (var index = 0; index < lineTables.Length; index++)
@@ -723,7 +759,7 @@ public static class StkPost
                 Add(command, "$c", company);
                 var changed = command.ExecuteNonQuery();
                 documentLines += changed;
-                Report(index == 0 ? 25 : 40,
+                ReportWork(
                     index == 0 ? "Inventory.MaterialMovePhase.Sales" : "Inventory.MaterialMovePhase.Purchases",
                     changed);
             }
@@ -743,7 +779,7 @@ public static class StkPost
                 Add(command, "$c", company);
                 movements = command.ExecuteNonQuery();
             }
-            Report(60, "Inventory.MaterialMovePhase.Movements", movements);
+            ReportWork("Inventory.MaterialMovePhase.Movements", movements);
 
             cancellationToken.ThrowIfCancellationRequested();
             // Stock reservations (migration 139) follow the material:
@@ -761,24 +797,18 @@ public static class StkPost
                 Add(command, "$source", sourceMaterialId);
                 Add(command, "$c", company);
                 var changed = command.ExecuteNonQuery();
-                Report(75, "Inventory.MaterialMovePhase.Reservations", changed);
+                ReportWork("Inventory.MaterialMovePhase.Reservations", changed);
             }
 
             if (documentLines == 0 && movements == 0)
                 throw new MaterialHistoryMoveException("INV-MRG-004", "No material history was found to move.");
 
             cancellationToken.ThrowIfCancellationRequested();
-            Report(80, "Inventory.MaterialMovePhase.Balances");
+            Report(completedWork >= totalWork && totalWork > 0 ? 99 : 0, "Inventory.MaterialMovePhase.Balances");
             MoveMaterialBalances(
                 connection, tx, company, sourceMaterialId, targetMaterialId,
-                (completed, total) =>
-                {
-                    var percent = total <= 0
-                        ? 95
-                        : 80 + (int)Math.Round(15m * completed / total, MidpointRounding.AwayFromZero);
-                    Report(percent, "Inventory.MaterialMovePhase.Balances", completed);
-                });
-            Report(95, "Inventory.MaterialMovePhase.Commit");
+                rowsAffected => ReportWork("Inventory.MaterialMovePhase.Balances", rowsAffected));
+            Report(99, "Inventory.MaterialMovePhase.Commit");
             cancellationToken.ThrowIfCancellationRequested();
             tx.Commit();
             Report(100, "Inventory.MaterialMovePhase.Committed");
@@ -807,7 +837,7 @@ public static class StkPost
         string company,
         long sourceMaterialId,
         long targetMaterialId,
-        Action<int, int>? balanceProgress = null)
+        Action<int>? balanceProgress = null)
     {
         var balances = new Dictionary<(long WarehouseId, long MaterialId), MaterialBalance>();
         using (var command = connection.CreateCommand())
@@ -863,7 +893,8 @@ public static class StkPost
             Add(layers, "$target", targetMaterialId);
             Add(layers, "$source", sourceMaterialId);
             Add(layers, "$c", company);
-            layers.ExecuteNonQuery();
+            var changedLayers = layers.ExecuteNonQuery();
+            balanceProgress?.Invoke(changedLayers);
         }
 
         var sourceBalances = balances.Values
@@ -940,7 +971,7 @@ public static class StkPost
             Add(clearSource, "$id", sourceBalance.Id);
             clearSource.ExecuteNonQuery();
             completedBalances++;
-            balanceProgress?.Invoke(completedBalances, sourceBalances.Count);
+            balanceProgress?.Invoke(1);
         }
     }
 
