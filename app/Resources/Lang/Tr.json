@@ -278,7 +278,8 @@
       "Committed": "Aktarım başarıyla kaydedildi."
     },
     "MaterialMoveRowsAffected": "Etkilenen kayıt: {0}",
-    "MaterialMoveCloseBlocked": "Aktarım devam ediyor. İşlem tamamlanmadan veya geri alınmadan pencere kapatılamaz."
+    "MaterialMoveCloseBlocked": "Aktarım devam ediyor. İşlem tamamlanmadan veya geri alınmadan pencere kapatılamaz.",
+    "MaterialMoveRolledBack": "Aktarım başarısız oldu. Tüm değişiklikler geri alındı."
   },
   "Accounts": {
     "Title": "Hesaplar",
