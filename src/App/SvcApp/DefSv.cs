@@ -293,17 +293,16 @@ public sealed class DefinitionService
         return _repository.SoftDeleteInstallmentAsync(RequireCompany(companyId), installmentId, actor, cancellationToken);
     }
 
-    /// <summary>Collects against one schedule row; the repository posts the party_ledger credit in the same transaction.</summary>
-    public Task<InstallmentScheduleRow> CollectInstallmentAsync(string companyId, string scheduleId, decimal amount, DateOnly paidDate, string actor, CancellationToken cancellationToken = default)
-    {
-        RequireCompany(companyId);
-        RequireActor(actor);
-        if (string.IsNullOrWhiteSpace(scheduleId))
-            throw new ArgumentException("Schedule row is required.", nameof(scheduleId));
-        if (amount <= 0)
-            throw new InvalidOperationException("Collection amount must be positive.");
-        return _repository.CollectInstallmentAsync(companyId, scheduleId, amount, paidDate, actor, cancellationToken);
-    }
+    /// <summary>
+    /// Direct installment collection is intentionally disabled. Collections must be
+    /// saved and posted through a customer receipt voucher so the GL, party ledger,
+    /// schedule balance, and reversal remain atomic.
+    /// </summary>
+    public Task<InstallmentScheduleRow> CollectInstallmentAsync(
+        string companyId, string scheduleId, decimal amount, DateOnly paidDate,
+        string actor, CancellationToken cancellationToken = default)
+        => Task.FromException<InstallmentScheduleRow>(
+            new NotSupportedException("Installment collections must be completed through a customer receipt voucher."));
 
     // ----------------------------------------------------------------- loyalty
 
