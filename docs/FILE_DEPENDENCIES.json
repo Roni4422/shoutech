@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "64f8311abe0a4500d0032abb3d1493bd03a8f722",
+  "generated_from_commit": "4a1ebe75e773c799c66f842f4c1c4e21b7729a08",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -1345,10 +1345,10 @@
     },
     {
       "path": "app/SvcApp/Rpt.cs",
-      "bytes": 508751,
-      "lines": 8730,
-      "sha256": "42efdfabe0a277276a0918a6595287d686ed0c375064b2e2fde229713e4c0d58",
-      "git_blob": "b4ebfec0a4ec601dded6b149e56d733e9e36843c",
+      "bytes": 509868,
+      "lines": 8751,
+      "sha256": "2f79e6e1fa4043202e0e8a7ea4c70d57224b976f980c61f6e67df4be5ab332f2",
+      "git_blob": "c39614ada6a5c6bafa88be840b65f50feb310eb7",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Sales report filter set (S2-R1): master codes collected by the Customer/Rep/CostCenter/Currency filter kinds; null/empty means \"all\". Customer matches sales_documents.party_code, Currency matches currency_code; Rep and CostCenter match the "
@@ -2645,10 +2645,10 @@
     },
     {
       "path": "app/Views/MatMoveWin.cs",
-      "bytes": 141717,
-      "lines": 2485,
-      "sha256": "74bd7f81eda36a66f14dc8c9e55c011c8d3ca178dcdfeac0bfeb5dd37af08f43",
-      "git_blob": "0b884f5310b7b9b98fc393a96d5247439ee8f7bb",
+      "bytes": 143790,
+      "lines": 2518,
+      "sha256": "fda8d90866a8328b0b632245ee4cd0f7c57204e27b322f213eabc44745067142",
+      "git_blob": "136a46f19f8a4060e787bc482cb53f9db0ae64ae",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Currency rates bulletin: follows every currency from the database over a from/to period, compares the company (local) currency with USD, EUR and the currencies of the countries neighbouring the company country, shows each dated rate change,"
@@ -3185,10 +3185,10 @@
     },
     {
       "path": "app/Views/RptBase.cs",
-      "bytes": 118207,
-      "lines": 2727,
-      "sha256": "8a81635aa277e1e290ab9f65b748b6aecc4b93668dbc6f204e4bb6395239bc36",
-      "git_blob": "cbe01645a37dd2abd5ad8e32a9adf8338bd466d2",
+      "bytes": 120195,
+      "lines": 2767,
+      "sha256": "15c716f62a086eb48903d9dd25f8257dbf621096781d9e74505df41b0d1b71d6",
+      "git_blob": "b8f3539cd508974ffeee1c141821cdea20dfb9c0",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Base window for every report in ShouTech ERP. Each report is an independent window class (per product decision) that inherits this base and only supplies: - columns + filters - rows for the current filter values The base provides, uniformly"
@@ -4577,8 +4577,8 @@
       "path": "docs/FILE_DEPENDENCIES.json",
       "bytes": 850829,
       "lines": 19571,
-      "sha256": "57b218335841b92fe08ade6e93108da1f6df40545cb039c53be503c6a14d1763",
-      "git_blob": "fc835c0faf74f554cb9cad292a95638f551be46e",
+      "sha256": "f444899c9096b20ddd0ca49c4837952dd9886d7471ea1dc38f81b71449c96516",
+      "git_blob": "02683bc9fa98dbc0b831086bf18b476dba7be5f9",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4587,8 +4587,8 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2665,
       "lines": 59,
-      "sha256": "72e17dd9dd009b053fddb1df001587e204cf512dbb6c9f35820d2290ba346446",
-      "git_blob": "aeb89340b4eb9f3faacb3ad83ae32a145b31f5a3",
+      "sha256": "af961f838978bd79917f6ba239f3de97c1385ccbb3efa851f8282ab4ec3948c5",
+      "git_blob": "70abe87e80bafc26f6ad54a08e4da5719a475632",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
@@ -4597,8 +4597,8 @@
       "path": "docs/FILE_INDEX.md",
       "bytes": 298595,
       "lines": 1112,
-      "sha256": "0b91900bbdb6ec48db07a4e678fd18998ffbcf7b5fcd4926e3189d01b7acd1d4",
-      "git_blob": "ffd38b177c77a1ef0b4506a296d49ab99c41da9f",
+      "sha256": "4ecbab4320880ff24d13732c56c140d7c29f345287c230f4495a71744ff54165",
+      "git_blob": "ce82cae2a5919c248c0222dd108d657f3e800708",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
@@ -4607,8 +4607,8 @@
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "bytes": 470199,
       "lines": 15225,
-      "sha256": "7ba043cf9f9de799be5257d112fa7a007a68fd261e7a93d258519b0dbb13fd9a",
-      "git_blob": "084b349b6c2889a6b8535d3f766f09928867d3a5",
+      "sha256": "7b4cbb0f26ca7a2084055f22df2d7a3a93d1014461652fd980698c31cf6dc105",
+      "git_blob": "52f48c57ba32760f31772f0128df5f9702ef03f2",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -8095,10 +8095,10 @@
     },
     {
       "path": "tests/Kern.Tests/MatCardT.cs",
-      "bytes": 33047,
-      "lines": 631,
-      "sha256": "0fae05e9e05c1009c62bcddbafda2cc270a96fac4442e14970319f3185a0a141",
-      "git_blob": "c937889695811548a09075764bc162f05df4a202",
+      "bytes": 34587,
+      "lines": 661,
+      "sha256": "7658be327d6ee8453678cc5c6bf35149b377037dd98c4a84fc3bd35760a5aa8e",
+      "git_blob": "57d26b6d048a092d9a5e8e6b06f98d0dfff88911",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "MatCard layout + itemsGroup picker guards (owner live defect 2026-12-17): at the capped opening size (684x384 on a 1366x768 screen) the sections panel, form fields, checkbox row and footer buttons clipped/overlapped, labels ghosted during r"
