@@ -272,9 +272,15 @@ public abstract class RptBase : BaseWin, IDisposable
         }
         _columns.Content = "☷";
         _columns.Click += OnColumnsClick;
-        _preview.Content = "▣";
+        _preview.Content = T("Common.Preview");
+        _preview.MinWidth = 82;
+        _preview.Width = double.NaN;
+        _preview.Padding = new Thickness(10, 2, 10, 2);
         _preview.Click += OnPreviewClick;
-        _print.Content = "⎙";
+        _print.Content = T("Common.Print");
+        _print.MinWidth = 82;
+        _print.Width = double.NaN;
+        _print.Padding = new Thickness(10, 2, 10, 2);
         _print.Click += OnPrintClick;
         _exportExcel.Content = "X";
         _exportExcel.Click += async (_, _) =>
@@ -299,7 +305,10 @@ public abstract class RptBase : BaseWin, IDisposable
             }
             await RefreshAsync();
         };
-        _close.Content = "×";
+        _close.Content = T("Common.Close");
+        _close.MinWidth = 82;
+        _close.Width = double.NaN;
+        _close.Padding = new Thickness(10, 2, 10, 2);
         _close.Click += (_, _) => Close();
         _gridLines.Content = "▦";
         _gridLines.VerticalAlignment = VerticalAlignment.Center;
@@ -325,11 +334,11 @@ public abstract class RptBase : BaseWin, IDisposable
         FlowAlign.End(commands);
         commands.Children.Add(_columns);
         commands.Children.Add(_gridLines);
-        commands.Children.Add(_preview);
-        commands.Children.Add(_print);
         commands.Children.Add(_exportExcel);
         commands.Children.Add(_exportPdf);
         commands.Children.Add(_refresh);
+        commands.Children.Add(_preview);
+        commands.Children.Add(_print);
         commands.Children.Add(_close);
         Grid.SetColumn(commands, 1);
         commandRow.Children.Add(commands);
@@ -1582,6 +1591,9 @@ public abstract class RptBase : BaseWin, IDisposable
         _title.Text = T(_def.TitleTextKey);
         _columns.ToolTip = T("Buttons.Columns");
         _gridLines.ToolTip = "Grid lines";
+        _preview.Content = T("Common.Preview");
+        _print.Content = T("Common.Print");
+        _close.Content = T("Common.Close");
         _preview.ToolTip = T("Buttons.Preview");
         _print.ToolTip = T("Buttons.Print");
         _exportExcel.ToolTip = T("Buttons.Export") + " Excel";
