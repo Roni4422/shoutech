@@ -50,6 +50,7 @@ internal sealed class GridSearchBehavior
     private ICollectionView? _view;
     private Predicate<object>? _previousFilter;
     private string _query = string.Empty;
+    private bool _findOnly;
 
     private GridSearchBehavior(DataGrid grid, string? scope)
     {
@@ -217,8 +218,55 @@ internal sealed class GridSearchBehavior
         return true;
     }
 
+    /// <summary>Visible search field above a grid header (Man
+    /// 2026-12-26, invoice table): find-only search of the data
+    /// in the table — first Enter selects the first matching
+    /// row, Enter again with the same text the next, wrapping.
+    /// Rows are never filtered away, so an entry grid's totals
+    /// and saving always see every line. Returns false when no
+    /// row matches.</summary>
+    public static bool FindInGrid(DataGrid grid, string query, bool next = false)
+    {
+        Attach(grid);
+        if (!Instances.TryGetValue(grid, out var behavior))
+            return false;
+        var text = (query ?? string.Empty).Trim();
+        if (text.Length == 0)
+            return false;
+        behavior._findOnly = true;
+        if (next && string.Equals(text, behavior._query, StringComparison.Ordinal)
+            && behavior._matches.Count > 0)
+        {
+            behavior.Navigate(1);
+            return true;
+        }
+        behavior._query = text;
+        behavior._queryBox.Text = text;
+        behavior._matchIndex = -1;
+        behavior.ApplyFilter();
+        if (behavior._matches.Count == 0)
+            return false;
+        behavior.Navigate(1);
+        return true;
+    }
+
+    /// <summary>Clears a grid search completely: query, match
+    /// highlight and any row filter, restoring every row.</summary>
+    public static void ClearSearch(DataGrid grid)
+    {
+        if (!Instances.TryGetValue(grid, out var behavior))
+            return;
+        behavior._debounce.Stop();
+        behavior._findOnly = false;
+        behavior._queryBox.Clear();
+        behavior._query = string.Empty;
+        behavior._matchIndex = -1;
+        behavior.ApplyFilter();
+    }
+
     private void OpenPopup()
     {
+        _findOnly = false;
         BindView();
         RefreshColumns();
         // Language/direction may have changed since construction.
@@ -361,7 +409,7 @@ internal sealed class GridSearchBehavior
     {
         if (_previousFilter is not null && !_previousFilter(item))
             return false;
-        if (string.IsNullOrWhiteSpace(_query) || _filterCheck.IsChecked != true)
+        if (_findOnly || string.IsNullOrWhiteSpace(_query) || _filterCheck.IsChecked != true)
             return true;
 
         var searchable = GetSearchText(item);

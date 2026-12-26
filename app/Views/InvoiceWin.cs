@@ -95,6 +95,8 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
     private readonly Button _btnColumns = new();
     private readonly Button _btnCollect = new();
     private readonly TextBox _txtQuickSearch = new();
+    private string _lastGridSearch = string.Empty;
+    private Expander? _extraFields;
     private readonly TextBlock _lblAudit = new() { Margin = new Thickness(8, 4, 0, 0), VerticalAlignment = VerticalAlignment.Center };
     private IReadOnlyList<TaxSvc.TaxCodeRec> _taxCodes = Array.Empty<TaxSvc.TaxCodeRec>();
     private readonly TextBox _txtReceiptNo = new();
@@ -993,8 +995,8 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
         // A transfer has a three-row header and no totals band, so
         // its schedule takes the space the commercial header and
         // totals would have used.
-        root.RowDefinitions.Add(new RowDefinition { Height = new GridLength(IsCalmDoc ? 1.1 : 2.2, GridUnitType.Star) }); // header band (scrollable)
-        root.RowDefinitions.Add(new RowDefinition { Height = new GridLength(IsCalmDoc ? 6.0 : 4.6, GridUnitType.Star) }); // lines schedule (dominant)
+        root.RowDefinitions.Add(new RowDefinition { Height = new GridLength(IsCalmDoc ? 1.1 : 1.5, GridUnitType.Star) }); // header band (scrollable)
+        root.RowDefinitions.Add(new RowDefinition { Height = new GridLength(IsCalmDoc ? 6.0 : 5.3, GridUnitType.Star) }); // lines schedule (dominant)
         root.RowDefinitions.Add(new RowDefinition { Height = IsCalmDoc ? GridLength.Auto : new GridLength(1.7, GridUnitType.Star) }); // totals band (scrollable)
         root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto }); // action bar
 
@@ -1114,7 +1116,7 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
         searchPanel.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(220) });
         var lblSearch = new TextBlock
         {
-            Text = Tf("Invoice.QuickSearch", "Quick search (F3)"),
+            Text = Tf("Invoice.GridSearch", "Search in table (F3)"),
             MinWidth = 128,
             TextWrapping = TextWrapping.NoWrap,
             TextTrimming = TextTrimming.None,
@@ -1125,7 +1127,18 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
         };
         _txtQuickSearch.Width = 220;
         _txtQuickSearch.Margin = new Thickness(2, 0, 2, 0);
+        _txtQuickSearch.ToolTip = Tf("Invoice.GridSearch", "Search in table (F3)");
         _txtQuickSearch.KeyDown += QuickSearch_KeyDown;
+        _txtQuickSearch.TextChanged += (_, _) =>
+        {
+            // Clearing the search text restores every line at once;
+            // no hidden filter may make lines look deleted.
+            if (_txtQuickSearch.Text.Trim().Length == 0)
+            {
+                _lastGridSearch = string.Empty;
+                GridSearchBehavior.ClearSearch(_grid);
+            }
+        };
         Grid.SetColumn(_txtQuickSearch, 1);
         searchPanel.Children.Add(lblSearch);
         searchPanel.Children.Add(_txtQuickSearch);
@@ -1241,23 +1254,13 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
     }
 
     /// <summary>
-    /// Owner header spec (2026-12-01; unified across every invoice
-    /// kind 2026-12-11 with the sales header as the visual
-    /// reference), one shared column grid of label/field pairs in
-    /// three groups and six rows for every kind, so field order,
-    /// sizes, spacing and header height match. In Arabic (RTL) the
-    /// start group is on the right; the whole window mirrors
-    /// centrally in LTR languages. Row 1: date at the start side,
-    /// invoice number at the end side; the kind-conditional date
-    /// (purchase due date, quotation valid-till) sits beside the
-    /// invoice date in the middle group instead of a solo seventh
-    /// row. Row 2: payment combo (Cash/Credit/Checks), the party
-    /// lookup, and the stock-transfer destination warehouse at the
-    /// end side. Row 3: currency with its equivalence, sales rep,
-    /// warehouse. Row 4: tax lookup with search icon, cost center,
-    /// account. Row 5: statement spanning the start+middle fields,
-    /// goods account. Row 6: receipt, reference, branch. Field
-    /// functions, links and invoice logic are unchanged.
+    /// Man 2026-12-26: the commercial invoice header is eight
+    /// fields only — four large and equal, four small and equal,
+    /// power in simplicity as in the Al-Ameen invoice he showed.
+    /// The remaining fields fold into a collapsed additional
+    /// section with their persistence and posting unchanged.
+    /// Transfer, stock entry/exit and opening keep their own
+    /// calm headers from 2026-12-25.
     /// </summary>
     private DockPanel BuildHeaderPanel()
     {
@@ -1299,63 +1302,110 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
 
         BuildPaymentCombo();
 
-        // Central shared form grid: same label/field columns as
-        // every other family window; BaseWin's pass keeps margins
-        // on the inner edge in both directions.
-        var grid = CreateFormGrid(3);
-        for (var i = 0; i < 6; i++)
+        // Man 2026-12-26, from the Al-Ameen sales invoice: power
+        // in simplicity — the commercial header shows exactly
+        // eight fields, four large and equal, four small and
+        // equal. Large (start column, weight 2): party,
+        // warehouse, party account, statement. Small (end
+        // column, weight 1): date, payment, currency,
+        // equivalence. The document number rides its navigator
+        // strip above them, as in Al-Ameen. Every other header
+        // field (goods account, tax, cost center, sales rep,
+        // due/valid date, receipt, reference, branch, export)
+        // keeps its value, persistence and posting, folded into
+        // the collapsed additional-fields section below — folded,
+        // never deleted — and that section opens by itself when
+        // a loaded document carries any of them.
+        var grid = CreateFormGrid(2.0, 1.0);
+        for (var i = 0; i < 4; i++)
             grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
 
-        // Row 1: date (start) — kind-conditional date beside it in
-        // the middle group — invoice number (end).
-        AddHeaderCell(grid, 0, 0, Tf("Invoice.Date", "Date"), _dtDate);
-        if (_doc.Kind == InvDocKind.PurchaseInvoice)
-            AddHeaderCell(grid, 0, 2, Tf("Invoice.DueDate", "Due date"), _dtDueDate);
-        if (_doc.Kind == InvDocKind.Quotation)
-            AddHeaderCell(grid, 0, 2, Tf("Invoice.ValidTill", "Valid till"), _dtValidTill);
-        AddHeaderCell(grid, 0, 4, Tf("Invoice.AutoNumber", "Auto No."), BuildDocNoField());
+        AddHeaderCell(grid, 0, 0, Tf(PartyNameKey(), "Supplier"), LookupField(_txtParty, OpenPartyPicker));
+        AddHeaderCell(grid, 0, 2, Tf("Invoice.Date", "Date"), _dtDate);
 
-        // Row 2: payment situation — party lookup — transfer target.
-        AddHeaderCell(grid, 1, 0, Tf("Invoice.PaymentMethod", "Payment method"), _cmbPayment);
-        AddHeaderCell(grid, 1, 2, Tf(PartyNameKey(), "Supplier"), LookupField(_txtParty, OpenPartyPicker));
-        if (_doc.Kind == InvDocKind.StockTransfer)
-            AddHeaderCell(grid, 1, 4, Tf("Invoice.TargetWarehouse", "Destination Warehouse"), _txtTargetWarehouse);
-
-        // Row 3: currency + equivalence — sales rep — warehouse.
-        AddHeaderCell(grid, 2, 0, Tf("Invoice.Currency", "Currency"), BuildCurrencyField());
-        AddHeaderCell(grid, 2, 2, Tf("Invoice.SalesRep", "Sales rep"),
-            LookupField(_txtSalesRep, () => ResolveLookupField(_txtSalesRep, CardStore.LoadSalesReps(), useCode: false, fromSearch: true)));
-        AddHeaderCell(grid, 2, 4, Tf(_doc.Kind == InvDocKind.StockTransfer ? "Invoice.SourceWarehouse" : "Invoice.Warehouse", "Warehouse"),
+        AddHeaderCell(grid, 1, 0, Tf("Invoice.Warehouse", "Warehouse"),
             LookupField(_txtWarehouse, () => ResolveLookupField(_txtWarehouse, CardStore.LoadWarehouseLookup(), useCode: false, fromSearch: true)));
+        AddHeaderCell(grid, 1, 2, Tf("Invoice.PaymentMethod", "Payment method"), _cmbPayment);
 
-        // Row 4: tax lookup (search icon) — cost center — account.
-        AddHeaderCell(grid, 3, 0, Tf("Invoice.Tax", "Tax"), BuildTaxField());
-        AddHeaderCell(grid, 3, 2, Tf("Invoice.CostCenter", "Cost center"),
-            LookupField(_txtCostCenter, () => ResolveLookupField(_txtCostCenter, CardStore.LoadCostCenters(), useCode: true, fromSearch: true)));
-        AddHeaderCell(grid, 3, 4, Tf(PartyAccountLabelKey(), "Supplier account"),
+        AddHeaderCell(grid, 2, 0, Tf(PartyAccountLabelKey(), "Supplier account"),
             LookupField(_txtPartyAccount, () => ResolveAccountField(_txtPartyAccount, fromSearch: true)));
+        AddHeaderCell(grid, 2, 2, Tf("Invoice.Currency", "Currency"),
+            LookupField(_txtCurrency, () => ResolveCurrencyField(fromSearch: true)));
 
-        // Row 5: statement spanning start+middle fields — goods account.
-        _txtNotes.Height = VisuId.MultilineFieldHeight;
+        // Statement is one of the four large fields, same height
+        // as its row neighbours; a multi-line note still scrolls
+        // inside it instead of stretching the header.
+        _txtNotes.Height = double.NaN;
         _txtNotes.AcceptsReturn = true;
         _txtNotes.VerticalScrollBarVisibility = ScrollBarVisibility.Auto;
-        AddHeaderCell(grid, 4, 0, Tf("Invoice.Statement", "Statement"), _txtNotes, fieldSpan: 3);
-        AddHeaderCell(grid, 4, 4, Tf("Invoice.GoodsAccount", "Goods account"),
-            LookupField(_txtGoodsAccount, () => ResolveAccountField(_txtGoodsAccount, fromSearch: true)));
+        AddHeaderCell(grid, 3, 0, Tf("Invoice.Statement", "Statement"), _txtNotes);
+        AddHeaderCell(grid, 3, 2, Tf("Invoice.Equivalence", "Equivalence"), _txtEquivalence);
 
-        // Row 6: receipt — reference — branch.
-        AddHeaderCell(grid, 5, 0, Tf("Invoice.ReceiptNo", "Receipt no."), _txtReceiptNo);
-        AddHeaderCell(grid, 5, 2, Tf("Invoice.Reference", "Reference"), _txtReference);
-        AddHeaderCell(grid, 5, 4, Tf("Invoice.Branch", "Branch"), _txtBranch);
-
-        var panel = new DockPanel { LastChildFill = true };
-        // The export section rides under the header inside the same
-        // scrollable header band (sales invoices only).
         var headerStack = new StackPanel();
+        headerStack.Children.Add(BuildDocNoStrip());
         headerStack.Children.Add(grid);
-        headerStack.Children.Add(BuildExportSection());
+        headerStack.Children.Add(BuildExtraFieldsSection());
+        var panel = new DockPanel { LastChildFill = true };
         panel.Children.Add(headerStack);
         return panel;
+    }
+
+    /// <summary>The document-number navigator strip above the
+    /// eight header fields, number at the end side with its
+    /// record arrows — the Al-Ameen arrangement Man pointed to
+    /// (2026-12-26); the number is the record strip, not one of
+    /// the eight fields.</summary>
+    private Grid BuildDocNoStrip()
+    {
+        // The navigator host is wider than a small field, so the
+        // strip's end pair takes the large weight.
+        var strip = CreateFormGrid(1.0, 2.0);
+        strip.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+        AddHeaderCell(strip, 0, 2, Tf("Invoice.AutoNumber", "Auto No."), BuildDocNoField());
+        return strip;
+    }
+
+    /// <summary>Every commercial header field beyond Man's eight,
+    /// folded collapsed under them: goods account (defaults to
+    /// sales/purchases), tax, cost center, sales rep, the
+    /// kind-conditional due/valid date, receipt, reference,
+    /// branch, and the export section. Nothing is deleted: each
+    /// field keeps loading, saving and posting exactly as
+    /// before, and ApplyDoc opens this section when a loaded
+    /// document carries any of them.</summary>
+    private Expander BuildExtraFieldsSection()
+    {
+        var grid = CreateFormGrid(3);
+        for (var i = 0; i < 3; i++)
+            grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+
+        AddHeaderCell(grid, 0, 0, Tf("Invoice.GoodsAccount", "Goods account"),
+            LookupField(_txtGoodsAccount, () => ResolveAccountField(_txtGoodsAccount, fromSearch: true)));
+        AddHeaderCell(grid, 0, 2, Tf("Invoice.Tax", "Tax"), BuildTaxField());
+        AddHeaderCell(grid, 0, 4, Tf("Invoice.CostCenter", "Cost center"),
+            LookupField(_txtCostCenter, () => ResolveLookupField(_txtCostCenter, CardStore.LoadCostCenters(), useCode: true, fromSearch: true)));
+
+        AddHeaderCell(grid, 1, 0, Tf("Invoice.SalesRep", "Sales rep"),
+            LookupField(_txtSalesRep, () => ResolveLookupField(_txtSalesRep, CardStore.LoadSalesReps(), useCode: false, fromSearch: true)));
+        if (_doc.Kind == InvDocKind.PurchaseInvoice)
+            AddHeaderCell(grid, 1, 2, Tf("Invoice.DueDate", "Due date"), _dtDueDate);
+        if (_doc.Kind == InvDocKind.Quotation)
+            AddHeaderCell(grid, 1, 2, Tf("Invoice.ValidTill", "Valid till"), _dtValidTill);
+        AddHeaderCell(grid, 1, 4, Tf("Invoice.Branch", "Branch"), _txtBranch);
+
+        AddHeaderCell(grid, 2, 0, Tf("Invoice.ReceiptNo", "Receipt no."), _txtReceiptNo);
+        AddHeaderCell(grid, 2, 2, Tf("Invoice.Reference", "Reference"), _txtReference);
+
+        var stack = new StackPanel();
+        stack.Children.Add(grid);
+        stack.Children.Add(BuildExportSection());
+        _extraFields = new Expander
+        {
+            Header = Tf("Invoice.AdditionalFields", "Additional fields"),
+            IsExpanded = false,
+            Content = stack
+        };
+        return _extraFields;
     }
 
     /// <summary>Transfer header (Man 2026-12-25): only what a
@@ -3885,6 +3935,22 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
         _txtPartyAccount.Text = doc.PartyAccountName;
         _txtGoodsAccount.Text = _doc.GoodsAccountName;
         ApplyAccountGate();
+        // The eight-field header folds the rest; a document that
+        // carries any folded field opens the section so nothing
+        // it holds is silently hidden (Man 2026-12-26).
+        if (_extraFields is not null)
+            _extraFields.IsExpanded =
+                doc.IsExport
+                || doc.DueDate is not null
+                || doc.ValidTill is not null
+                || !string.IsNullOrWhiteSpace(doc.SalesRepName)
+                || !string.IsNullOrWhiteSpace(doc.CostCenter)
+                || !string.IsNullOrWhiteSpace(doc.Reference)
+                || !string.IsNullOrWhiteSpace(doc.ReceiptNo)
+                || !string.IsNullOrWhiteSpace(doc.BranchName)
+                || !string.Equals(_doc.GoodsAccountName,
+                    InvDoc.DefaultGoodsAccountName(doc.Kind),
+                    StringComparison.OrdinalIgnoreCase);
         _txtLinesDiscount.Text = FormatAmt(doc.LinesDiscountAmount);
         _txtLinesExtra.Text = FormatAmt(doc.LinesExtraAmount);
         _txtPaid.Text = FormatAmt(doc.PaidAmount);
@@ -4742,32 +4808,45 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
     // typed text. The Find Item button runs the same search.
     // ------------------------------------------------------------------
 
+    /// <summary>Man 2026-12-26: the search field above the grid
+    /// header searches the data IN the table. Enter jumps to the
+    /// first line matching the typed text in any visible column
+    /// (multi-part, any order, Arabic-Indic digits converted by
+    /// the central matcher) and selects its row; Enter again
+    /// with the same text moves to the next match, wrapping.
+    /// Escape — or clearing the text — restores every line.
+    /// Find-only: lines are never filtered away, so totals and
+    /// saving always see the whole document. Adding an item by
+    /// search stays where it belongs: typing in the line's name
+    /// cell or the Find Item button.</summary>
     private void QuickSearch_KeyDown(object sender, KeyEventArgs e)
     {
+        if (e.Key == Key.Escape)
+        {
+            e.Handled = true;
+            _txtQuickSearch.Clear();
+            _lastGridSearch = string.Empty;
+            GridSearchBehavior.ClearSearch(_grid);
+            _grid.Focus();
+            return;
+        }
         if (e.Key != Key.Enter)
             return;
         e.Handled = true;
         var text = _txtQuickSearch.Text.Trim();
         if (text.Length == 0)
             return;
-        // Same entry pipeline as typing in the grid (spec item 3):
-        // a unique/partial match fills the new line at once; no
-        // match opens the item directory search.
-        var line = new LineVm
+        var next = string.Equals(text, _lastGridSearch, StringComparison.Ordinal);
+        if (GridSearchBehavior.FindInGrid(_grid, text, next))
         {
-            TaxCode = _doc.TaxCode ?? string.Empty,
-            TaxRate = _doc.DefaultTaxRate,
-            TaxCalculationMode = _taxCodes.FirstOrDefault(x =>
-                string.Equals(x.Code, _doc.TaxCode, StringComparison.OrdinalIgnoreCase))?.CalculationMode ?? "Exclusive",
-            WarehouseName = _txtWarehouse.Text.Trim()
-        };
-        _lines.Add(line);
-        ResolveItemEntry(line, text);
-        if (line.ItemId is > 0)
+            _lastGridSearch = text;
+            _lblStatus.Text = string.Empty;
+        }
+        else
         {
-            _txtQuickSearch.Clear();
-            _grid.SelectedItem = line;
-            RefreshTotals();
+            _lastGridSearch = string.Empty;
+            _lblStatus.Text = Tf("Invoice.GridSearchNotFound",
+                "No line in the table matches: {0}", text);
         }
     }
 

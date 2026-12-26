@@ -6,15 +6,21 @@ using Xunit;
 namespace Kern.Tests;
 
 /// <summary>
-/// Owner rule (2026-12-11): every invoice kind shares the sales
-/// invoice header as the visual reference — same field order,
-/// sizes, spacing and header height. Kind-conditional fields use
-/// the empty groups of the shared rows; no kind adds a solo row.
+/// Man 2026-12-26, from the Al-Ameen sales invoice: power in
+/// simplicity — the commercial invoice header shows exactly
+/// eight fields, four large and equal (party, warehouse, party
+/// account, statement), four small and equal (date, payment,
+/// currency, equivalence), the document number on its navigator
+/// strip above them. Every other header field folds into a
+/// collapsed additional-fields section with its persistence
+/// unchanged, opening by itself when a loaded document carries
+/// any of them. The search field above the grid header searches
+/// the data in the table.
 /// </summary>
 public sealed class InvHdrT
 {
     [Fact]
-    public void Header_SixSharedRows_ConditionalFieldsInEmptyGroups()
+    public void Header_EightFields_FourLargeFourSmall_RestFolded()
     {
         var dir = new DirectoryInfo(AppContext.BaseDirectory);
         while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "ShouTech.ERP.csproj")))
@@ -25,35 +31,45 @@ public sealed class InvHdrT
             .Replace("\r\n", "\n");
 
         var start = code.IndexOf("private DockPanel BuildHeaderPanel()", StringComparison.Ordinal);
-        var end = code.IndexOf("private StackPanel BuildTaxField()", StringComparison.Ordinal);
+        var end = code.IndexOf("private Grid BuildDocNoStrip()", StringComparison.Ordinal);
         Assert.True(start >= 0 && end > start);
         var header = code[start..end];
 
-        // Six shared rows for every kind; no seventh solo row.
-        Assert.Contains("for (var i = 0; i < 6; i++)", header);
-        Assert.DoesNotContain("AddHeaderCell(grid, 6,", header);
+        // Four rows, large column twice the small column: the
+        // four large fields are equal, the four small are equal.
+        Assert.Contains("var grid = CreateFormGrid(2.0, 1.0);", header);
+        Assert.Contains("for (var i = 0; i < 4; i++)", header);
+        Assert.DoesNotContain("AddHeaderCell(grid, 4,", header);
 
-        // Purchase due date and quotation valid-till sit beside the
-        // invoice date in row 1's middle group.
-        Assert.Contains(
-            "AddHeaderCell(grid, 0, 2, Tf(\"Invoice.DueDate\", \"Due date\"), _dtDueDate)",
-            header);
-        Assert.Contains(
-            "AddHeaderCell(grid, 0, 2, Tf(\"Invoice.ValidTill\", \"Valid till\"), _dtValidTill)",
-            header);
+        // The eight fields, large at label column 0, small at 2.
+        Assert.Contains("AddHeaderCell(grid, 0, 0, Tf(PartyNameKey()", header);
+        Assert.Contains("AddHeaderCell(grid, 0, 2, Tf(\"Invoice.Date\"", header);
+        Assert.Contains("AddHeaderCell(grid, 1, 0, Tf(\"Invoice.Warehouse\"", header);
+        Assert.Contains("AddHeaderCell(grid, 1, 2, Tf(\"Invoice.PaymentMethod\"", header);
+        Assert.Contains("AddHeaderCell(grid, 2, 0, Tf(PartyAccountLabelKey()", header);
+        Assert.Contains("AddHeaderCell(grid, 2, 2, Tf(\"Invoice.Currency\"", header);
+        Assert.Contains("AddHeaderCell(grid, 3, 0, Tf(\"Invoice.Statement\"", header);
+        Assert.Contains("AddHeaderCell(grid, 3, 2, Tf(\"Invoice.Equivalence\"", header);
 
-        // Stock-transfer destination uses row 2's empty end group.
-        Assert.Contains(
-            "AddHeaderCell(grid, 1, 4, Tf(\"Invoice.TargetWarehouse\", \"Destination Warehouse\"), _txtTargetWarehouse)",
-            header);
+        // Nothing beyond the eight in the visible header: the
+        // rest folds, collapsed, and opens for a loaded document
+        // that carries any folded field.
+        Assert.DoesNotContain("Invoice.GoodsAccount", header);
+        Assert.DoesNotContain("Invoice.SalesRep", header);
+        Assert.DoesNotContain("Invoice.Reference", header);
+        Assert.DoesNotContain("Invoice.Tax\"", header);
+        Assert.Contains("BuildExtraFieldsSection()", header);
+        Assert.Contains("IsExpanded = false", code);
+        Assert.Contains("_extraFields.IsExpanded =", code);
+        Assert.Contains("Invoice.GoodsAccount", code);
+        Assert.Contains("Invoice.DueDate", code);
+        Assert.Contains("Invoice.ValidTill", code);
 
-        // Sales reference anchors stay put: date start, number end.
-        Assert.Contains(
-            "AddHeaderCell(grid, 0, 0, Tf(\"Invoice.Date\", \"Date\"), _dtDate)",
-            header);
-        Assert.Contains(
-            "AddHeaderCell(grid, 0, 4, Tf(\"Invoice.AutoNumber\", \"Auto No.\"), BuildDocNoField())",
-            header);
+        // Search field above the grid header searches the data
+        // in the table, find-only, Enter again for the next match.
+        Assert.Contains("Tf(\"Invoice.GridSearch\"", code);
+        Assert.Contains("GridSearchBehavior.FindInGrid(_grid, text, next)", code);
+        Assert.Contains("GridSearchBehavior.ClearSearch(_grid)", code);
     }
 
     /// <summary>
