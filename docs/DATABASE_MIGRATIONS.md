@@ -16,7 +16,7 @@ A bundle is a compact container, not one indivisible migration. Every embedded m
 - Applied migrations are recorded individually in `schema_migrations`; each migration runs in its own transaction.
 - Checksum validation accepts the historical Windows CRLF checksum, Linux LF checksum, and exact original-byte checksum. This preserves compatibility with databases that were migrated from either operating system before bundling.
 - A marker may also carry historical variant checksums (between the raw checksum and the segment content checksum). A database that applied an earlier shipped variant of a migration records that variant's checksum; accepting it keeps such databases startable without editing the segment. Migration `140_migration_variant_convergence.sql` brings the schema of those older databases to the canonical shape.
-- `dba/mig/checksums.json` pins every migration's segment content checksum and accepted checksum set. `python3 tools/audit_migration_checksums.py` fails when a segment or marker changes without a deliberate manifest regeneration (`--write`), which is only for appending a new migration or adding a historical variant checksum.
+- `dba/mig/checksums.json` pins every migration's segment content checksum and accepted checksum set. `python3 tools/migcheck.py` fails when a segment or marker changes without a deliberate manifest regeneration (`--write`), which is only for appending a new migration or adding a historical variant checksum.
 - New migrations are append-only. Never edit an already-applied migration or rewrite a bundle by hand.
 - Existing databases without migration history are not modified automatically. Take a backup, inspect the schema and migration list, then use `--baseline-existing` only when the existing schema is verified to match the baseline.
 
@@ -46,7 +46,7 @@ dotnet run --project tools/SqlMigrator -- --provider postgresql --connection "Ho
 
 Connection strings can be passed through `SHOUTECH_CONNECTION_STRING` or `SHOUTECH_DB_CONNECTION`; select the provider with `SHOUTECH_DB_PROVIDER`.
 
-The desktop startup migrator and administrative `SqlMigrator` use the same bundle reader and migration identity/checksum rules. CI verifies the twenty bundles and runs fresh-database plus repeat-run smoke tests for both providers.
+The desktop startup migrator and administrative `SqlMigrator` use the same bundle reader and migration identity/checksum rules. CI (`.github/workflows/db-parity.yml`, PostgreSQL 17 matching the bundled 17.12 major) verifies the twenty bundles and runs fresh-database plus repeat-run smoke tests for both providers, a pre-199 upgrade rehearsal on both providers, checksum-tamper refusal (nothing applied), a failed-migration rollback with retry, the SQLite to PostgreSQL conversion copy, and native PostgreSQL `pg_dump`/`pg_restore` of both the converted and the upgraded database into new databases whose migration ledger, archived values and journal totals are asserted and on which the migrator then applies nothing. The application STEI backup package restore into PostgreSQL is not covered by that Linux CI proof: its restore drill currently targets a throwaway SQLite database and the package tests run on Windows, so a live Windows drill against the bundled PostgreSQL 17.12 remains owed before sale.
 
 ## Background outbox
 
