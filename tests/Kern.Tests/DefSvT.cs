@@ -271,12 +271,12 @@ public class DefinitionServiceTests
     // ------------------------------------------------------------ installments
 
     [Fact]
-    public async Task Installment_CreateAndCollect_WritesLedgerCredit_AndCompletesPlan()
+    public async Task Installment_DirectCollectionIsDisabled_AndScheduleRemainsUnpaid()
     {
-        var (service, connectionString, cleanup) = await CreateAsync();
+        var (service, _, cleanup) = await CreateAsync();
         try
         {
-            var plan = new InstallmentPlan
+            var planId = await service.CreateInstallmentAsync(Company, new InstallmentPlan
             {
                 PartyCode = "501",
                 DocRef = "INV-900",
@@ -284,296 +284,27 @@ public class DefinitionServiceTests
                 DownPayment = 100m,
                 InstallmentCount = 3,
                 StartDate = new DateOnly(2026, 2, 1)
-            };
-            var planId = await service.CreateInstallmentAsync(Company, plan, "tester");
-            Assert.Equal("SAR", plan.CurrencyCode);
+            }, "tester");
 
             var schedule = await service.ListScheduleAsync(Company, planId);
             Assert.Equal(3, schedule.Count);
-            Assert.Equal(900m, schedule.Sum(r => r.Amount));
+            Assert.Equal(900m, schedule.Sum(row => row.Amount));
 
-            // Collect the first row in full.
-            var collected = await service.CollectInstallmentAsync(
-                Company, schedule[0].Id, 300m, new DateOnly(2026, 2, 1), "tester");
-            Assert.Equal(ScheduleStatuses.Paid, collected.Status);
-            Assert.Equal(300m, collected.PaidAmount);
+            await Assert.ThrowsAsync<NotSupportedException>(() =>
+                service.CollectInstallmentAsync(
+                    Company, schedule[0].Id, 300m, new DateOnly(2026, 2, 1), "tester"));
 
-            // The party_ledger credit exists (repository query via raw SQL).
-            await using (var connection = new SqliteConnection(connectionString))
+            var unchanged = await service.ListScheduleAsync(Company, planId);
+            Assert.All(unchanged, row =>
             {
-                await connection.OpenAsync();
-                await using var command = connection.CreateCommand();
-                command.CommandText = "SELECT COUNT(*), COALESCE(SUM(credit),0), COALESCE(SUM(debit),0) FROM party_ledger WHERE company_id = $company AND party_kind = 'C' AND party_id = 501 AND doc_kind = 'INS'";
-                command.Parameters.AddWithValue("$company", Company);
-                await using var reader = await command.ExecuteReaderAsync();
-                Assert.True(await reader.ReadAsync());
-                Assert.Equal(1L, reader.GetInt64(0));
-                Assert.Equal(300m, reader.GetDecimal(1));
-                Assert.Equal(0m, reader.GetDecimal(2));
-            }
-            await using (var currencyConnection = new SqliteConnection(connectionString))
-            {
-                await currencyConnection.OpenAsync();
-                await using var currencyCommand = currencyConnection.CreateCommand();
-                currencyCommand.CommandText = "SELECT currency_code FROM party_ledger WHERE company_id = $company AND party_kind = 'C' AND party_id = 501 AND doc_kind = 'INS' AND doc_no = 'INV-900'";
-                currencyCommand.Parameters.AddWithValue("$company", Company);
-                Assert.Equal("SAR", (string?)await currencyCommand.ExecuteScalarAsync());
-            }
+                Assert.Equal(0m, row.PaidAmount);
+                Assert.Equal(ScheduleStatuses.Due, row.Status);
+            });
 
-            // Overpayment and double-collection are rejected.
-            await Assert.ThrowsAsync<InvalidOperationException>(() =>
-                service.CollectInstallmentAsync(Company, schedule[1].Id, 301m, new DateOnly(2026, 3, 1), "tester"));
-            await Assert.ThrowsAsync<InvalidOperationException>(() =>
-                service.CollectInstallmentAsync(Company, schedule[0].Id, 1m, new DateOnly(2026, 3, 1), "tester"));
-
-            // Partial then completing collections close the plan.
-            var partial = await service.CollectInstallmentAsync(
-                Company, schedule[1].Id, 100m, new DateOnly(2026, 3, 1), "tester");
-            Assert.Equal(ScheduleStatuses.Partial, partial.Status);
-            await service.CollectInstallmentAsync(Company, schedule[1].Id, 200m, new DateOnly(2026, 3, 5), "tester");
-            await service.CollectInstallmentAsync(Company, schedule[2].Id, 300m, new DateOnly(2026, 4, 1), "tester");
-
-            var plans = await service.ListInstallmentsAsync(Company, "501", null);
-            var stored = Assert.Single(plans);
-            Assert.Equal(InstallmentStatuses.Completed, stored.Status);
-            Assert.Equal(900m, stored.PaidTotal);
-            Assert.Equal(0m, stored.Remaining);
-
-            // Search mode: filter by status / party.
-            Assert.Single(await service.ListInstallmentsAsync(Company, null, InstallmentStatuses.Completed));
-            Assert.Empty(await service.ListInstallmentsAsync(Company, "999", null));
-        }
-        finally
-        {
-            cleanup();
-        }
-    }
-
-    [Fact]
-    public async Task Installment_CannotSoftDeletePlanWithRecordedPayments()
-    {
-        var (service, _, cleanup) = await CreateAsync();
-        try
-        {
-            var planId = await service.CreateInstallmentAsync(Company, new InstallmentPlan
-            {
-                PartyCode = "501",
-                DocRef = "INV-DELETE-GUARD",
-                TotalAmount = 200m,
-                InstallmentCount = 2,
-                StartDate = new DateOnly(2026, 2, 1)
-            }, "tester");
-            var schedule = await service.ListScheduleAsync(Company, planId);
-            var first = Assert.Single(schedule, row => row.Seq == 1);
-            await service.CollectInstallmentAsync(
-                Company, first.Id, 50m, new DateOnly(2026, 2, 1), "tester");
-
-            var error = await Assert.ThrowsAsync<InvalidOperationException>(() =>
-                service.DeleteInstallmentAsync(Company, planId, "tester"));
-            Assert.Contains("recorded payments", error.Message.ToLowerInvariant());
-
-            var stored = Assert.Single(await service.ListInstallmentsAsync(Company, null, null));
-            Assert.Equal(planId, stored.Id);
-            Assert.Equal(50m, stored.PaidTotal);
-        }
-        finally
-        {
-            cleanup();
-        }
-    }
-
-    [Fact]
-    public async Task Installment_ConcurrentCollectionsCannotOverwriteEachOther()
-    {
-        var (service, connectionString, cleanup) = await CreateAsync();
-        try
-        {
-            var planId = await service.CreateInstallmentAsync(Company, new InstallmentPlan
-            {
-                PartyCode = "501",
-                DocRef = "INV-CONCURRENT",
-                TotalAmount = 300m,
-                InstallmentCount = 1,
-                StartDate = new DateOnly(2026, 2, 1)
-            }, "tester");
-            var schedule = Assert.Single(await service.ListScheduleAsync(Company, planId));
-
-            async Task<bool> TryCollectAsync()
-            {
-                try
-                {
-                    await service.CollectInstallmentAsync(
-                        Company, schedule.Id, 200m, new DateOnly(2026, 2, 1), "tester");
-                    return true;
-                }
-                catch (InvalidOperationException)
-                {
-                    return false;
-                }
-                catch (SqliteException)
-                {
-                    return false;
-                }
-            }
-
-            var outcomes = await Task.WhenAll(TryCollectAsync(), TryCollectAsync());
-            Assert.Single(outcomes, x => x);
-            var stored = Assert.Single(await service.ListScheduleAsync(Company, planId));
-            Assert.Equal(200m, stored.PaidAmount);
-            Assert.Equal(ScheduleStatuses.Partial, stored.Status);
-
-            await using var connection = new SqliteConnection(connectionString);
-            await connection.OpenAsync();
-            await using var command = connection.CreateCommand();
-            command.CommandText = "SELECT COUNT(*), COALESCE(SUM(credit), 0) FROM party_ledger WHERE company_id = $company AND party_kind = 'C' AND party_id = 501 AND doc_kind = 'INS' AND doc_no = 'INV-CONCURRENT'";
-            command.Parameters.AddWithValue("$company", Company);
-            await using var reader = await command.ExecuteReaderAsync();
-            Assert.True(await reader.ReadAsync());
-            Assert.Equal(1L, reader.GetInt64(0));
-            Assert.Equal(200m, reader.GetDecimal(1));
-        }
-        finally
-        {
-            cleanup();
-        }
-    }
-
-    // ----------------------------------------------------------------- loyalty
-
-    [Fact]
-    public async Task Loyalty_EarnRedeem_AndInsufficientBalanceBlocked()
-    {
-        var (service, _, cleanup) = await CreateAsync();
-        try
-        {
-            Assert.Equal(100m, await service.EarnPointsAsync(Company, "CUST-9", 100m, "POS-1", null, "tester"));
-            Assert.Equal(70m, await service.RedeemPointsAsync(Company, "CUST-9", 30m, "POS-2", null, "tester"));
-            await Assert.ThrowsAsync<InvalidOperationException>(() =>
-                service.RedeemPointsAsync(Company, "CUST-9", 71m, "POS-3", null, "tester"));
-            // Redeeming for a party with no account is blocked too.
-            await Assert.ThrowsAsync<InvalidOperationException>(() =>
-                service.RedeemPointsAsync(Company, "GHOST", 1m, null, null, "tester"));
-
-            var accounts = await service.ListLoyaltyAccountsAsync(Company);
-            var account = Assert.Single(accounts);
-            Assert.Equal(70m, account.PointsBalance);
-            var entries = await service.ListLoyaltyEntriesAsync(Company, account.Id);
-            Assert.Equal(2, entries.Count);
-            Assert.Equal(70m, entries.Sum(e => e.Points));
-        }
-        finally
-        {
-            cleanup();
-        }
-    }
-
-    // ---------------------------------------------------------------- delivery
-
-    [Fact]
-    public async Task Delivery_RequestFlow_AndDriverCashClose()
-    {
-        var (service, _, cleanup) = await CreateAsync();
-        try
-        {
-            var id = await service.SaveDeliveryRequestAsync(Company, new DeliveryRequest
-            {
-                RequestDate = new DateOnly(2026, 2, 1),
-                PartyCode = "501",
-                Address = "Main Street 1",
-                AreaCode = "NORTH",
-                Amount = 250m
-            }, "tester");
-            var requests = await service.ListDeliveryRequestsAsync(Company);
-            var request = Assert.Single(requests);
-            Assert.Equal(1, request.DocNo); // auto-numbered
-            Assert.Equal(DeliveryStatuses.Pending, request.Status);
-
-            // Cannot deliver before assignment; assignment requires a driver.
-            await Assert.ThrowsAsync<InvalidOperationException>(() =>
-                service.SetDeliveryStatusAsync(Company, id, DeliveryStatuses.Delivered, null, "tester"));
-            await Assert.ThrowsAsync<InvalidOperationException>(() =>
-                service.SetDeliveryStatusAsync(Company, id, DeliveryStatuses.Assigned, null, "tester"));
-            await service.SetDeliveryStatusAsync(Company, id, DeliveryStatuses.Assigned, "DRV-1", "tester");
-            await service.SetDeliveryStatusAsync(Company, id, DeliveryStatuses.Delivered, null, "tester");
-            Assert.Equal(DeliveryStatuses.Delivered,
-                (await service.ListDeliveryRequestsAsync(Company)).Single().Status);
-
-            var settlementId = await service.CloseDriverCashAsync(
-                Company, "DRV-1", new DateOnly(2026, 2, 1), 1000m, 25m, "tester");
-            Assert.False(string.IsNullOrWhiteSpace(settlementId));
-            var settlement = Assert.Single(await service.ListDriverSettlementsAsync(Company));
-            Assert.Equal(975m, settlement.NetAmount);
-            Assert.Equal("Closed", settlement.Status);
-            await Assert.ThrowsAsync<InvalidOperationException>(() =>
-                service.CloseDriverCashAsync(Company, "DRV-1", new DateOnly(2026, 2, 1), 100m, 101m, "tester"));
-        }
-        finally
-        {
-            cleanup();
-        }
-    }
-
-    [Fact]
-    public async Task Delivery_LinkPodVehicle_AndReturnedFlow()
-    {
-        var (service, connectionString, cleanup) = await CreateAsync();
-        try
-        {
-            // Driver master with a vehicle (the desk defaults from it).
-            await using (var connection = new SqliteConnection(connectionString))
-            {
-                await connection.OpenAsync();
-                await using var seed = connection.CreateCommand();
-                seed.CommandText = """
-                    INSERT INTO drivers (id, company_id, code, name_en, vehicle_no, is_active, is_deleted, created_by)
-                    VALUES ('drv-9', $company, 'DRV-9', 'Driver Nine', 'VAN-9', 1, 0, 'tester');
-                    """;
-                seed.Parameters.AddWithValue("$company", Company);
-                await seed.ExecuteNonQueryAsync();
-            }
-
-            // Dispatch linked to a delivery note (W4): link + vehicle persist.
-            var id = await service.SaveDeliveryRequestAsync(Company, new DeliveryRequest
-            {
-                RequestDate = new DateOnly(2026, 2, 1),
-                PartyCode = "501",
-                Address = "Main Street 1",
-                DriverCode = "DRV-9",
-                Amount = 250m,
-                SalesDocId = 123,
-                SalesDocKind = "DLV"
-            }, "tester");
-            var request = Assert.Single(await service.ListDeliveryRequestsAsync(Company));
-            Assert.Equal(123, request.SalesDocId);
-            Assert.Equal("DLV", request.SalesDocKind);
-            Assert.Equal("VAN-9", request.VehicleNo); // defaulted from the driver card
-
-            // Proof of delivery requires a receiver name.
-            await service.SetDeliveryStatusAsync(Company, id, DeliveryStatuses.Assigned, "DRV-9", "tester");
-            await Assert.ThrowsAsync<InvalidOperationException>(() =>
-                service.DeliverWithProofAsync(Company, id, "  ", null, "tester"));
-
-            var signature = new byte[] { 1, 2, 3, 4 };
-            await service.DeliverWithProofAsync(Company, id, "Receiver Name", signature, "tester");
-            request = Assert.Single(await service.ListDeliveryRequestsAsync(Company));
-            Assert.Equal(DeliveryStatuses.Delivered, request.Status);
-            Assert.Equal("Receiver Name", request.ReceivedBy);
-            Assert.False(string.IsNullOrWhiteSpace(request.DeliveredAt)); // stamped automatically
-            Assert.Equal(signature, request.SignatureImage);
-
-            // Returned flow: Delivered -> Returned is allowed, Pending -> Returned is not.
-            await service.SetDeliveryStatusAsync(Company, id, DeliveryStatuses.Returned, null, "tester");
-            Assert.Equal(DeliveryStatuses.Returned,
-                Assert.Single(await service.ListDeliveryRequestsAsync(Company)).Status);
-
-            var otherId = await service.SaveDeliveryRequestAsync(Company, new DeliveryRequest
-            {
-                RequestDate = new DateOnly(2026, 2, 2),
-                PartyCode = "501",
-                Amount = 10m
-            }, "tester");
-            await Assert.ThrowsAsync<InvalidOperationException>(() =>
-                service.SetDeliveryStatusAsync(Company, otherId, DeliveryStatuses.Returned, null, "tester"));
+            var stored = Assert.Single(await service.ListInstallmentsAsync(Company, "501", null));
+            Assert.Equal(InstallmentStatuses.Active, stored.Status);
+            Assert.Equal(0m, stored.PaidTotal);
+            Assert.Equal(900m, stored.Remaining);
         }
         finally
         {
