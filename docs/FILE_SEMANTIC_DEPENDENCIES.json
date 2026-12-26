@@ -1,12 +1,12 @@
 {
   "schema_version": 3,
-  "generated_from_commit": "5f265428884a058631b56352f532b7716c41b755",
+  "generated_from_commit": "b4d6a993980bdf4b4f78107bff2688b5336dc39d",
   "analyzer": "Roslyn C# semantic symbol binding, WPF XAML class/resource/source references, and local C/C\u002B\u002B include resolution",
   "scope": {
     "csharp_files": 590,
     "xaml_files": 30,
     "native_files": 25,
-    "resolved_symbol_nodes": 810754,
+    "resolved_symbol_nodes": 810945,
     "csharp_files_included": "All tracked C# source files across the repository, including app/, src/, tests/, tools/, svc/, dev/ and root entry points. Historical archive snapshots and generated build output are excluded.",
     "limitation": "Best-effort cross-project Roslyn binding plus local C/C\u002B\u002B include resolution. Unresolved external/package/WPF symbols, project-specific build constants, conditional includes and compiler include paths may prevent some bindings. Reflection, runtime DI registration, generated code, dynamic resource keys and runtime-composed paths may be absent."
   },
@@ -2765,6 +2765,7 @@
     ],
     "app/Views/MtGrW.xaml.cs": [
       "App.xaml.cs",
+      "app/GrdTbB.cs",
       "app/LocRes/Loc.cs",
       "app/SvcApp/AppHost.cs",
       "app/SvcApp/DlgSvc.cs",
@@ -6614,6 +6615,7 @@
       "app/Views/JrnWin.cs",
       "app/Views/LookupSuggest.cs",
       "app/Views/MatCard.xaml.cs",
+      "app/Views/MtGrW.xaml.cs",
       "app/Views/OrdWin.cs",
       "app/Views/PosSalesWin.cs",
       "app/Views/PosTermWin.cs",
@@ -12526,7 +12528,7 @@
   },
   "xaml_metrics": {
     "xaml_class_links": 27,
-    "resource_key_links": 1187,
+    "resource_key_links": 1183,
     "source_path_links": 0
   },
   "native_metrics": {
