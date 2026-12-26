@@ -1976,7 +1976,7 @@ public sealed class InvPostCorrectnessTests
             VALUES
                 (9001, '{CompanyCode}', 'SAL', 'SAL-MRG-1', '2026-04-15', 'Posted');
             INSERT INTO sales_document_lines
-                (line_id, doc_id, line_no, material_id, material_code, description, unit,
+                (line_id, doc_id, line_no, material_id, cls_code, description, unit,
                  qty, unit_price, discount_pct, tax_rate, line_subtotal, line_tax, line_total, warehouse_id)
             VALUES
                 (9001, 9001, 1, 42, 'MAT-42', 'Original source description', 'EA',
@@ -2002,7 +2002,7 @@ public sealed class InvPostCorrectnessTests
                 (9005, '{CompanyCode}', 42, 'SERIAL-42', 9004);
             INSERT INTO stock_reservations
                 (reservation_id, company_id, company_code, sales_order_id, sales_order_no,
-                 source_line_no, source_line_id, warehouse_id, material_id, material_code,
+                 source_line_no, source_line_id, warehouse_id, material_id, cls_code,
                  ordered_qty, reserved_qty, status)
             VALUES
                 ('MR-RES-1', '{CompanyCode}', '{CompanyCode}', 9200, 'SO-9200',
@@ -2035,7 +2035,7 @@ public sealed class InvPostCorrectnessTests
         Assert.Equal(1m, Scalar(db, "SELECT COUNT(*) FROM stock_batches WHERE company_id='IP5' AND material_id=43;"));
         Assert.Equal(1m, Scalar(db, "SELECT COUNT(*) FROM stock_serials WHERE company_id='IP5' AND material_id=43;"));
         Assert.Equal(1m, Scalar(db, "SELECT COUNT(*) FROM stock_reservations WHERE company_code='IP5' AND material_id=43;"));
-        Assert.Equal("MAT-42", ReadText("SELECT material_code FROM sales_document_lines WHERE doc_id=9001 AND line_no=1;"));
+        Assert.Equal("MAT-42", ReadText("SELECT cls_code FROM sales_document_lines WHERE doc_id=9001 AND line_no=1;"));
         Assert.Equal("Original source description", ReadText("SELECT description FROM sales_document_lines WHERE doc_id=9001 AND line_no=1;"));
         Assert.Equal(2m, Scalar(db, "SELECT qty FROM sales_document_lines WHERE doc_id=9001 AND line_no=1;"));
         Assert.Equal(12.5m, Scalar(db, "SELECT unit_price FROM sales_document_lines WHERE doc_id=9001 AND line_no=1;"));
