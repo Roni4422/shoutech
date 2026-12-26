@@ -278,7 +278,8 @@
       "Committed": "Transfert validé avec succès."
     },
     "MaterialMoveRowsAffected": "Lignes traitées : {0}",
-    "MaterialMoveCloseBlocked": "Le transfert est en cours. La fenêtre ne peut pas être fermée avant sa validation ou son annulation."
+    "MaterialMoveCloseBlocked": "Le transfert est en cours. La fenêtre ne peut pas être fermée avant sa validation ou son annulation.",
+    "MaterialMoveRolledBack": "Échec du transfert. Toutes les modifications ont été annulées."
   },
   "Accounts": {
     "Title": "Comptes",
