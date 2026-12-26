@@ -192,7 +192,12 @@ public sealed class PurchaseLandedCostWin : BaseWin
         var header = new Grid { Margin = new Thickness(0, 0, 0, 6) };
         for (var i = 0; i < 4; i++) header.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         for (var i = 0; i < 2; i++) header.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-        AddField(header, 0, 0, "PurchaseLandedCost.Number", _number);
+        var recordNumberBar = CreateRecordNumberBar(
+            _number,
+            offset => _ = NavigateVouchersAsync(offset),
+            FetchTypedNumberAsync,
+            CurrentSerialNumber);
+        AddField(header, 0, 0, "PurchaseLandedCost.Number", recordNumberBar);
         AddField(header, 1, 0, "PurchaseLandedCost.Date", _date);
         AddField(header, 2, 0, "PurchaseLandedCost.Currency", _currency);
         AddField(header, 3, 0, "PurchaseLandedCost.ExchangeRate", _rate);
@@ -382,11 +387,49 @@ public sealed class PurchaseLandedCostWin : BaseWin
                 _historyRows.Add(new VoucherRow(row.Id, row.DocumentNumber, row.ReceiptDocumentNumber,
                     row.DocumentDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
                     row.TotalAmount.ToString("N4", CultureInfo.InvariantCulture), row.Status));
+            var current = _historyRows.FirstOrDefault(row =>
+                string.Equals(row.Number, _number.Text.Trim(), StringComparison.OrdinalIgnoreCase));
+            if (current is not null)
+                SelectVoucher(current);
         }
         catch (Exception ex)
         {
             _status.Text = ex.Message;
         }
+    }
+
+    private string CurrentSerialNumber()
+        => LangDirSv.WesternDigits(_number.Text.Trim());
+
+    private Task<bool> FetchTypedNumberAsync(string typed)
+    {
+        var value = LangDirSv.WesternDigits(typed.Trim());
+        var row = _historyRows.FirstOrDefault(item =>
+            string.Equals(item.Number, value, StringComparison.OrdinalIgnoreCase));
+        if (row is null)
+            return Task.FromResult(false);
+        SelectVoucher(row);
+        return Task.FromResult(true);
+    }
+
+    private Task NavigateVouchersAsync(int offset)
+    {
+        if (_historyRows.Count == 0)
+            return Task.CompletedTask;
+        var currentIndex = _historyGrid.SelectedItem is VoucherRow selected
+            ? _historyRows.IndexOf(selected)
+            : _historyRows.Count;
+        var target = ResolveSerialNavigationTarget(currentIndex, _historyRows.Count, offset);
+        if (target >= 0 && target < _historyRows.Count)
+            SelectVoucher(_historyRows[target]);
+        return Task.CompletedTask;
+    }
+
+    private void SelectVoucher(VoucherRow row)
+    {
+        _historyGrid.SelectedItem = row;
+        _historyGrid.ScrollIntoView(row);
+        LoadSelectedVoucher(this, new RoutedEventArgs());
     }
 
     private void LoadSelectedVoucher(object? sender, RoutedEventArgs e)
