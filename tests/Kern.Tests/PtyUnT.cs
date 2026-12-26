@@ -121,7 +121,8 @@ public sealed class PartyUnificationTests
                     new JournalLineRequest(cashId, amount, 0m),
                     new JournalLineRequest(receivableId, 0m, amount)
                 },
-                documentNumber: docNo);
+                documentNumber: docNo,
+                classificationRequest: new AccountingClassificationRequest(AccountingSourceKind.CashReceipt, AccountingTransactionNature.CustomerSettlement));
             Exec(db, $"INSERT INTO voucher_party_links (journal_entry_id, company_id, party_kind, party_id, party_code, doc_kind, doc_no, amount, currency_code, created_by) VALUES ('{id:D}', '{CompanyCode}', 'C', {party.LedgerId}, 'CUST-1', 'RCV', '{docNo}', {amount.ToString(CultureInfo.InvariantCulture)}, 'SAR', '{Actor}');");
             await journal.PostAsync(id, Actor);
             return id;
@@ -270,7 +271,8 @@ public sealed class PartyUnificationTests
                 new JournalLineRequest(debitId, amount, 0m),
                 new JournalLineRequest(cashId, 0m, amount)
             },
-            documentNumber: docNo);
+            documentNumber: docNo,
+            classificationRequest: new AccountingClassificationRequest(AccountingSourceKind.SupplierPayment, AccountingTransactionNature.SupplierSettlement));
         Exec(db,
             $"INSERT INTO voucher_party_links (journal_entry_id, company_id, party_kind, party_id, party_code, doc_kind, doc_no, amount, currency_code, created_by, po_doc_id, is_advance) VALUES ('{id:D}', '{CompanyCode}', 'S', {supplier.LedgerId}, '{supplier.Code}', 'PAY', '{docNo}', {amount.ToString(CultureInfo.InvariantCulture)}, 'SAR', '{Actor}', {poId}, 1);");
         await journal.PostAsync(id, Actor);
