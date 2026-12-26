@@ -35,9 +35,16 @@ public static class StkPost
         IReadOnlyList<BatchAllocationRequest>? BatchAllocations = null,
         IReadOnlyList<SerialSelection>? Serials = null);
 
-    public sealed record MaterialHistoryMoveResult(int DocumentLines, int Movements)
+    public sealed record MaterialHistoryMoveResult(
+        int DocumentLines,
+        int Movements,
+        int RelatedRows,
+        string FirstMovementDate,
+        string LastMovementDate,
+        int ReferencesBefore,
+        int ReferencesAfter)
     {
-        public int Total => DocumentLines + Movements;
+        public int Total => DocumentLines + Movements + RelatedRows;
     }
 
     public sealed record MaterialHistoryMoveProgress(int Percent, string Stage);
@@ -998,9 +1005,8 @@ public static class StkPost
                 CultureInfo.InvariantCulture);
         }
 
-        if (tables.Any(x => x.Name.Equals("manufacturing_orders", StringComparison.OrdinalIgnoreCase)))
+        using (var command = connection.CreateCommand())
         {
-            using var command = connection.CreateCommand();
             command.Transaction = tx;
             command.CommandText = """
                 SELECT COUNT(*) FROM manufacturing_orders
@@ -1023,6 +1029,10 @@ public static class StkPost
 
         return table.Name switch
         {
+            "sales_document_lines" =>
+                "EXISTS (SELECT 1 FROM sales_documents h WHERE h.doc_id=sales_document_lines.doc_id AND h.company_id=$c)",
+            "purchase_document_lines" =>
+                "EXISTS (SELECT 1 FROM purchase_documents h WHERE h.doc_id=purchase_document_lines.doc_id AND h.company_id=$c)",
             "sales_picking_lines" =>
                 "EXISTS (SELECT 1 FROM sales_picking p WHERE p.picking_id=sales_picking_lines.picking_id AND p.company_id=$c)",
             "pos_held_bill_lines" =>
@@ -1109,8 +1119,18 @@ public static class StkPost
         }
 
         foreach (var sourceBalance in balances.Values
-                     .Where(x => x.MaterialId == sourceMaterialId && !x.IsDeleted))
+                     .Where(x => x.MaterialId == sourceMaterialId))
         {
+            if (sourceBalance.IsDeleted)
+            {
+                using var deleteDeleted = connection.CreateCommand();
+                deleteDeleted.Transaction = tx;
+                deleteDeleted.CommandText = "DELETE FROM cls_stock_balances WHERE stock_balance_id=$id;";
+                Add(deleteDeleted, "$id", sourceBalance.Id);
+                deleteDeleted.ExecuteNonQuery();
+                continue;
+            }
+
             balances.TryGetValue((sourceBalance.WarehouseId, targetMaterialId), out var targetBalance);
             var targetActive = targetBalance is not null && !targetBalance.IsDeleted;
             var available = sourceBalance.Available + (targetActive ? targetBalance!.Available : 0m);
@@ -1170,10 +1190,8 @@ public static class StkPost
 
             using var clearSource = connection.CreateCommand();
             clearSource.Transaction = tx;
-            clearSource.CommandText = $"""
-                UPDATE cls_stock_balances
-                SET available_qty=0, reserved_qty=0, stock_value=0, last_updated={now},
-                    is_deleted={(DatabaseRuntime.IsPostgreSql() ? "TRUE" : "1")}
+            clearSource.CommandText = """
+                DELETE FROM cls_stock_balances
                 WHERE stock_balance_id=$id;
                 """;
             Add(clearSource, "$id", sourceBalance.Id);
@@ -1194,7 +1212,7 @@ public static class StkPost
         public decimal StockValue { get; init; }
     }
 
-    private sealed record MaterialIdentity(string Code, string Name, string Unit);
+    private sealed record MaterialIdentity(string Code, string Name, string UnitSignature);
 
     public static string PostTransfer(
         long sourceWarehouseId,
