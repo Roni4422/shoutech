@@ -309,7 +309,7 @@ public partial class ItemsGroupWin : BaseWin
         {
             match = _groups.FirstOrDefault(item =>
                 string.Equals(item.Code, value, StringComparison.OrdinalIgnoreCase)
-                || string.Equals(item.Name, value, StringComparison.CurrentCultureIgnoreCase));
+                || string.Equals(item.Name, value, StringComparison.OrdinalIgnoreCase));
         }
         if (match is null) return Task.FromResult(false);
         SelectGroupOption(match);
