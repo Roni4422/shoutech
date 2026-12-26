@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "b4d6a993980bdf4b4f78107bff2688b5336dc39d",
+  "generated_from_commit": "e38946d0bf28e850f0f945963ac5dc107a56ce37",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -125,10 +125,10 @@
     },
     {
       "path": "app/Code128.cs",
-      "bytes": 35953,
-      "lines": 877,
-      "sha256": "06a2f0ad4861f4f3cb2a49ad865c9abec927f7bc3dbfbcb59918352643e44975",
-      "git_blob": "8a8fca84f4b1ce4c7d8b2579eda99d585b93d8ed",
+      "bytes": 39473,
+      "lines": 951,
+      "sha256": "e1520e2850206685dceb0d37ab894f3664e96342edf7a21cbe079f8c36f2d123",
+      "git_blob": "b77f73935b21e1c4efd0dc3971b46df259c9ccbb",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Code-128 barcode encoder (symbol sets B and C with automatic switching). Produces the symbol sequence (start, data, checksum, stop) for any printable-ASCII payload. Non-encodable characters are sanitized to '?'."
@@ -565,40 +565,40 @@
     },
     {
       "path": "app/Resources/Lang/Ar.json",
-      "bytes": 467970,
-      "lines": 8492,
-      "sha256": "5fc72e2f7b9e81bef744ef8c83b6e3b41359da494412fa677f2d5c34888007fb",
-      "git_blob": "094f3009199a4b7af0807db0ba5a693805bfd702",
+      "bytes": 468752,
+      "lines": 8503,
+      "sha256": "f86b7cdd0418741942e43afbefa3218ac5b34d467724a31555894f894fcb575b",
+      "git_blob": "22b44700e9b997219eec8289d4a517685c9f5157",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
     },
     {
       "path": "app/Resources/Lang/En.json",
-      "bytes": 352768,
-      "lines": 8351,
-      "sha256": "99cc42657c9f1dba675ec7093ed94aec3e0532abd1ea263e7c77bd7c65ddc679",
-      "git_blob": "346cae0c71a0fcadbe5e00348e879f105771af0a",
+      "bytes": 353315,
+      "lines": 8362,
+      "sha256": "9624e24ec80100ea94c600065fc74fde5e67827c6269a2d988f1a00651024846",
+      "git_blob": "0344762b45b29ea152c19f0f6338b1c3e008fc1b",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
     },
     {
       "path": "app/Resources/Lang/Fr.json",
-      "bytes": 392026,
-      "lines": 8362,
-      "sha256": "592d91f81a01885adee7bd98d4044af6a21f97ae7df66ffdbb95eb91f9d5dcdf",
-      "git_blob": "45a93eb2db93688f27e93a0af606a7f970ef8daa",
+      "bytes": 392645,
+      "lines": 8373,
+      "sha256": "ce20149323b0c1b86dc15629f0921546ed4f00306630e02c7844c2a0921259b9",
+      "git_blob": "303f4f7428b0fb057eeb49c0e9be7b7c2ccb5446",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
     },
     {
       "path": "app/Resources/Lang/Tr.json",
-      "bytes": 370481,
-      "lines": 8362,
-      "sha256": "682892311d95c5782f8458deba1d58d86b8afcf5fcb012df244294a2a019d414",
-      "git_blob": "e68a43ce5799b6636907a81915e9df3f0defc302",
+      "bytes": 371091,
+      "lines": 8373,
+      "sha256": "34edc7cc78d426f2fa60a456ff7813c86a0822c1094e6d05b7ef77a792ddefeb",
+      "git_blob": "0d4128d74218a46accd801fd0bb5ad3395ac3ab4",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
@@ -635,10 +635,10 @@
     },
     {
       "path": "app/Rptng/LabelDesign.cs",
-      "bytes": 36197,
-      "lines": 783,
-      "sha256": "db81c1494a64b1013a33f68ee7137d3e16424b3ba67c5a98db095bac84eec369",
-      "git_blob": "6324ad21aa5fcc4337a4a9aee880d37dc817df59",
+      "bytes": 37488,
+      "lines": 807,
+      "sha256": "8e5a2a06b939117ff66ec4cec5f199954e59968e2e01612e7e6060c4c9424f36",
+      "git_blob": "a9c3630e3f0a70f5b9c106dc63c874ee171719a2",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "One barcode-label design (the BcdDesWin design surface, persisted). Color fields carry the designer's palette names."
@@ -1765,10 +1765,10 @@
     },
     {
       "path": "app/Views/BarWin.cs",
-      "bytes": 42934,
-      "lines": 1000,
-      "sha256": "c3c07408dca059154ee421e0045ef9565162ed8aa3cf52665b2e1721487f6fa0",
-      "git_blob": "e8f1ce5c3c474ead4d0ef6f8a9b9e9cc3e838161",
+      "bytes": 46859,
+      "lines": 1077,
+      "sha256": "a8cc1218c46408fad04810278ef53a050bf12aef96dce5c3a8a434d3763f819a",
+      "git_blob": "b5565a57a6843709d48b3dd91a3f8857b0c9178c",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "\"Print Barcode\" (Inventory > Barcode) — Phase 7B role 3. Creates a barcode label for ONE item (picked from the items card or entered manually) and prints the requested number of copies. The preview and print output use the real Code-128 enc"
@@ -1795,10 +1795,10 @@
     },
     {
       "path": "app/Views/BcdDesWin.cs",
-      "bytes": 69515,
-      "lines": 1455,
-      "sha256": "cc4c9364cd63237f79c7c8d636e2c90d08a1875acb1df98ebf58b317d63a3675",
-      "git_blob": "949256742792c1aedbae61f4fd25651c8abe974f",
+      "bytes": 73881,
+      "lines": 1529,
+      "sha256": "a7ba2e006bdec355f673a6e456e2ea7cd10233f2ed94bddabf38fab1f9bff90f",
+      "git_blob": "1d65d8601b1883d08ad79417932b9df31e7ccaa3",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Phase 7B - \"Design barcode\" (Inventory > Barcode). A mini label-design page: a style toolbar at the top controls label size, fonts, colors, and visible elements, with a live preview of the barcode label rendered with the real Code-128 encod"
@@ -4184,6 +4184,16 @@
       "description": "Documentation: Bank Statement Import Study"
     },
     {
+      "path": "docs/BARCODE_DESIGNER_RESEARCH_2026-12-26.md",
+      "bytes": 4454,
+      "lines": 79,
+      "sha256": "dcc00e7b26a8818f1cbae57b9147b37f3df8b0dd5e7a1cc9302651d438038136",
+      "git_blob": "9c5ded14b85aa74e0ff7477be22943d629e77bb3",
+      "role": "Engineering or product documentation",
+      "area": "Architecture, engineering, product and user documentation",
+      "description": "Documentation: Barcode designer — research and template contract (2026-12-26)"
+    },
+    {
       "path": "docs/BRANCH_ANALYSIS_2026-12-08.md",
       "bytes": 3628,
       "lines": 26,
@@ -4565,10 +4575,10 @@
     },
     {
       "path": "docs/FILE_DEPENDENCIES.json",
-      "bytes": 850086,
+      "bytes": 850087,
       "lines": 19555,
-      "sha256": "8ac43e4a9058d5503143cc139f58f76f4175e66ed9cbc4113fce5eb03c69eaa3",
-      "git_blob": "d1a1591397dfc850cbc75282a21404e6bbe93a51",
+      "sha256": "7ac35badc8ae81c01ba53ae69ed0f3500069df88ecd3370c4cf0a7cc12b9e043",
+      "git_blob": "210a52dd7aa5abdc62b7f6b35b9f2a293a26aa52",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4577,28 +4587,28 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2665,
       "lines": 59,
-      "sha256": "79f6480ced9ecd59b3288ea771a0988970e4e29786d92ac37922ededc438dde6",
-      "git_blob": "8b6737b4cd5eb5cd6be89792cd37f3be021a6256",
+      "sha256": "6e347b8d3ffe4894a86b4ecd88a86545e2131b3a1c60de2750701f4ebc09230b",
+      "git_blob": "a08a490cfdda2dceb4c023b04656481cb5bf66e7",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
     },
     {
       "path": "docs/FILE_INDEX.md",
-      "bytes": 298347,
+      "bytes": 298348,
       "lines": 1111,
-      "sha256": "6c70f0e848f8f8f704a6ffb30f8c63a874073360561d30886e4edc19a5fbdc99",
-      "git_blob": "6ef96535afc34ae83292763d1d040d9971e03c9d",
+      "sha256": "2ef4ec6629161b5b8c91a597ef5c845d20c04b7e47ae48286d5b40f9a44c030d",
+      "git_blob": "7b570f3564d8c284f4c3adfd2f76388ca8aed609",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
     },
     {
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
-      "bytes": 469774,
-      "lines": 15211,
-      "sha256": "5a6298948a37c6fbdc9930713d8c1632fec08c72651750c0a6c666acf3f389f3",
-      "git_blob": "f93c88717243b53028f2affb0c0b1824006536a5",
+      "bytes": 469832,
+      "lines": 15213,
+      "sha256": "2d2b0ddbfed43e0204e9361b7c22d86becba76b29e327218fffab7f14200dd20",
+      "git_blob": "bfc28cadf23570819c652e7e757a01cdf8fbd977",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -7535,10 +7545,10 @@
     },
     {
       "path": "tests/Kern.Tests/BcdT.cs",
-      "bytes": 24864,
-      "lines": 540,
-      "sha256": "6ad252b42b1fd93501561fd157bbc841b9d2e4f1c3166901b83784e4898e515c",
-      "git_blob": "fc8849fc6fb21c57baced2b79637f72085e40cb8",
+      "bytes": 27519,
+      "lines": 593,
+      "sha256": "63346484266f6fa121d4b85d265d718e8fdc259156d5b2609323fb906793c812",
+      "git_blob": "0608427f8b0050bb59f3ae45857e022160ca9e32",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Barcode designer roll sizes are millimetres, never screen pixels. Presets cover the common adhesive rolls, custom sizes round-trip through the saved design, and a design saved before the millimetre fields existed keeps its physical size ins"
