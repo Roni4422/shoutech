@@ -621,29 +621,18 @@ public sealed class DefinitionRepository : IDefinitionRepository
             // Resolve the plan's stored currency at the collection date.
             // Foreign-currency collections require an explicit dated rate;
             // FxRates never silently treats a missing rate as 1.0.
-            var insHasBase = PartyLedger.ColumnExists(connection, transaction, _provider, "party_ledger", "base_debit");
-            var insRate = FxRates.ResolveByCompanyCode(connection, transaction, _provider, companyId, currencyCode, paidDate, 0m).Rate;
-            await using (var ledger = CreateCommand(connection, transaction,
-                insHasBase
-                    ? @"INSERT INTO party_ledger (company_id, party_kind, party_id, doc_kind, doc_id, doc_no, entry_date, debit, credit, currency_code, note, base_debit, base_credit, exchange_rate)
-                        VALUES (@company, 'C', @party, 'INS', NULL, @docNo, @date, 0, @credit, @currency, @note, 0, @baseCredit, @rate)"
-                    : @"INSERT INTO party_ledger (company_id, party_kind, party_id, doc_kind, doc_id, doc_no, entry_date, debit, credit, currency_code, note)
-                        VALUES (@company, 'C', @party, 'INS', NULL, @docNo, @date, 0, @credit, @currency, @note)"))
-            {
-                Add(ledger, "@company", companyId.Trim());
-                Add(ledger, "@party", partyId);
-                Add(ledger, "@docNo", (object?)NullIfBlank(docRef) ?? installmentId);
-                Add(ledger, "@date", FormatDate(paidDate));
-                Add(ledger, "@credit", amount);
-                Add(ledger, "@currency", currencyCode);
-                Add(ledger, "@note", $"Installment collection seq {row.Seq} for plan {installmentId}");
-                if (insHasBase)
-                {
-                    Add(ledger, "@baseCredit", FxRates.ToBase(amount, insRate));
-                    Add(ledger, "@rate", insRate);
-                }
-                await ledger.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
-            }
+            var insRate = FxRates.ResolveByCompanyCode(
+                connection, transaction, _provider, companyId, currencyCode, paidDate, 0m).Rate;
+            var partyLedgerId = PartyLedger.WriteEntry(
+                connection, transaction, _provider,
+                companyId, "C", partyId,
+                "INS", null, NullIfBlank(docRef) ?? installmentId,
+                FormatDate(paidDate), 0m, amount, currencyCode,
+                $"Installment collection seq {row.Seq} for plan {installmentId}",
+                journalEntryId: null,
+                exchangeRate: insRate,
+                baseDebit: 0m,
+                baseCredit: FxRates.ToBase(amount, insRate));
 
             // Close the plan when every schedule row is fully paid.
             await using (var remaining = CreateCommand(connection, transaction,
