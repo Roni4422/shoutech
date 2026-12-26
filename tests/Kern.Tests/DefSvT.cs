@@ -305,6 +305,39 @@ public class DefinitionServiceTests
     }
 
     [Fact]
+    public async Task Installment_CannotSoftDeletePlanWithRecordedPayments()
+    {
+        var (service, _, cleanup) = await CreateAsync();
+        try
+        {
+            var planId = await service.CreateInstallmentAsync(Company, new InstallmentPlan
+            {
+                PartyCode = "501",
+                DocRef = "INV-DELETE-GUARD",
+                TotalAmount = 200m,
+                InstallmentCount = 2,
+                StartDate = new DateOnly(2026, 2, 1)
+            }, "tester");
+            var first = Assert.Single(await service.ListScheduleAsync(Company, planId).ContinueWith(
+                task => task.Result.Where(row => row.Seq == 1).ToList()));
+            await service.CollectInstallmentAsync(
+                Company, first.Id, 50m, new DateOnly(2026, 2, 1), "tester");
+
+            var error = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+                service.DeleteInstallmentAsync(Company, planId, "tester"));
+            Assert.Contains("recorded payments", error.Message, StringComparison.OrdinalIgnoreCase);
+
+            var stored = Assert.Single(await service.ListInstallmentsAsync(Company, null, null));
+            Assert.Equal(planId, stored.Id);
+            Assert.Equal(50m, stored.PaidTotal);
+        }
+        finally
+        {
+            cleanup();
+        }
+    }
+
+    [Fact]
     public async Task Installment_ConcurrentCollectionsCannotOverwriteEachOther()
     {
         var (service, connectionString, cleanup) = await CreateAsync();
