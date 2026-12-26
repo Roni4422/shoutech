@@ -31,6 +31,7 @@ public sealed class InstallmentsWin : BaseWin
     private readonly DataGrid _scheduleGrid = new();
     private readonly TextBox _filterParty = new();
     private readonly ComboBox _filterStatus = new();
+    private readonly TextBox _planSerial = new();
     private readonly TextBox _party = new();
     private readonly TextBox _docRef = new();
     private readonly TextBox _currency = new();
@@ -83,6 +84,14 @@ public sealed class InstallmentsWin : BaseWin
     private void BuildUi()
     {
         var root = new DockPanel { Margin = new Thickness(12) };
+
+        var serialBar = CreateRecordNumberBar(
+            _planSerial,
+            offset => _ = NavigatePlansAsync(offset),
+            FetchTypedPlanNumberAsync,
+            CurrentPlanSerialNumber);
+        DockPanel.SetDock(serialBar, Dock.Top);
+        root.Children.Add(serialBar);
 
         var statusBorder = new Border
         {
@@ -257,6 +266,7 @@ public sealed class InstallmentsWin : BaseWin
             _plans.AddRange(rows);
             _grid.ItemsSource = null;
             _grid.ItemsSource = _plans;
+            UpdatePlanSerial();
             UpdateStatusBar();
         }
         catch (Exception ex)
@@ -265,11 +275,66 @@ public sealed class InstallmentsWin : BaseWin
         }
     }
 
+    private string CurrentPlanSerialNumber()
+    {
+        if (!string.IsNullOrWhiteSpace(_selectedPlanId))
+        {
+            var index = _plans.FindIndex(item => string.Equals(item.Id, _selectedPlanId, StringComparison.Ordinal));
+            if (index >= 0) return (index + 1).ToString(CultureInfo.InvariantCulture);
+        }
+        return (_plans.Count + 1).ToString(CultureInfo.InvariantCulture);
+    }
+
+    private void UpdatePlanSerial() => _planSerial.Text = CurrentPlanSerialNumber();
+
+    private Task<bool> FetchTypedPlanNumberAsync(string typed)
+    {
+        var value = typed.Trim();
+        InstallmentPlan? plan = null;
+        if (int.TryParse(value, NumberStyles.Integer, CultureInfo.InvariantCulture, out var serial))
+        {
+            if (serial > 0 && serial <= _plans.Count)
+                plan = _plans[serial - 1];
+        }
+        else
+        {
+            plan = _plans.FirstOrDefault(item =>
+                string.Equals(item.DocRef, value, StringComparison.OrdinalIgnoreCase)
+                || string.Equals(item.PartyCode, value, StringComparison.OrdinalIgnoreCase));
+        }
+        if (plan is null) return Task.FromResult(false);
+        SelectPlan(plan);
+        return Task.FromResult(string.Equals(_selectedPlanId, plan.Id, StringComparison.Ordinal));
+    }
+
+    private Task NavigatePlansAsync(int offset)
+    {
+        if (_plans.Count == 0) return Task.CompletedTask;
+        var currentIndex = !string.IsNullOrWhiteSpace(_selectedPlanId)
+            ? _plans.FindIndex(item => string.Equals(item.Id, _selectedPlanId, StringComparison.Ordinal))
+            : _plans.Count;
+        var target = ResolveSerialNavigationTarget(currentIndex, _plans.Count, offset);
+        if (target >= 0 && target < _plans.Count)
+            SelectPlan(_plans[target]);
+        else
+            UpdatePlanSerial();
+        return Task.CompletedTask;
+    }
+
+    private void SelectPlan(InstallmentPlan plan)
+    {
+        _grid.SelectedItem = plan;
+        _grid.ScrollIntoView(plan);
+        if (string.Equals(_selectedPlanId, plan.Id, StringComparison.Ordinal))
+            _ = OnPlanSelectedAsync();
+    }
+
     private async Task OnPlanSelectedAsync()
     {
         if (_grid.SelectedItem is not InstallmentPlan plan)
             return;
         _selectedPlanId = plan.Id;
+        UpdatePlanSerial();
         _party.Text = plan.PartyCode;
         _docRef.Text = plan.DocRef ?? string.Empty;
         _currency.Text = plan.CurrencyCode;
@@ -335,7 +400,16 @@ public sealed class InstallmentsWin : BaseWin
             _selectedPlanId = id;
             MessageBox.Show(this, T("Installments.Created"), Title, MessageBoxButton.OK, MessageBoxImage.Information);
             await RefreshAsync();
-            await LoadScheduleAsync();
+            var createdPlan = _plans.FirstOrDefault(item => string.Equals(item.Id, id, StringComparison.Ordinal));
+            if (createdPlan is not null)
+            {
+                _grid.SelectedItem = createdPlan;
+                await OnPlanSelectedAsync();
+            }
+            else
+            {
+                await LoadScheduleAsync();
+            }
         }
         catch (Exception ex)
         {
@@ -414,6 +488,7 @@ public sealed class InstallmentsWin : BaseWin
         _notes.Clear();
         _schedule.Clear();
         _scheduleGrid.ItemsSource = null;
+        UpdatePlanSerial();
         UpdateStatusBar();
     }
 
