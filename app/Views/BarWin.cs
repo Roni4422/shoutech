@@ -835,28 +835,105 @@ public sealed class BarWin : BaseWin
         menu.IsOpen = true;
     }
 
+    private Dictionary<string, string> _companyValues = new(StringComparer.OrdinalIgnoreCase);
+
+    private async System.Threading.Tasks.Task LoadCompanyValuesAsync()
+    {
+        try
+        {
+            var companies = await CoLocalStore.LoadAsync();
+            var rec = companies.FirstOrDefault(c =>
+                string.Equals(c.Code, CurrentCompanyCode, StringComparison.OrdinalIgnoreCase));
+            if (rec is null) return;
+            var arabic = (App.CurrentLanguageCode ?? string.Empty)
+                .StartsWith("ar", StringComparison.OrdinalIgnoreCase);
+            _companyValues = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+            {
+                ["COMPANY_NAME"] = arabic
+                    ? (string.IsNullOrWhiteSpace(rec.Name) ? rec.NameEn : rec.Name)
+                    : (string.IsNullOrWhiteSpace(rec.NameEn) ? rec.Name : rec.NameEn),
+                ["COMPANY_ADDRESS"] = string.Join(", ",
+                    new[] { rec.AddressLine1, rec.AddressLine2, rec.City, rec.Country }
+                        .Where(part => !string.IsNullOrWhiteSpace(part))),
+                ["COMPANY_PHONE"] = string.IsNullOrWhiteSpace(rec.Phone) ? rec.Mobile : rec.Phone,
+                ["COMPANY_TAX_NUMBER"] = rec.TaxNumber,
+                ["COMPANY_EMAIL"] = rec.Email,
+                ["COMPANY_WEBSITE"] = rec.Website,
+                ["CURRENCY"] = rec.CurrencyCode
+            };
+        }
+        catch (Exception ex)
+        {
+            AppHost.Logging?.LogError("BarWin", "Company label values failed", ex);
+        }
+    }
+
+    private static string Money(decimal? value, decimal fallback = 0m)
+    {
+        var amount = value ?? fallback;
+        return amount == 0m ? string.Empty
+            : amount.ToString("0.00", CultureInfo.InvariantCulture);
+    }
+
     private Dictionary<string, string> LabelValues(PrintRow row)
     {
         var item = row.ItemId != null
             ? Items().FirstOrDefault(m => m.Id == row.ItemId)
             : null;
-        return new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+        MatUnitRow? unit = null;
+        if (item is not null && !string.IsNullOrWhiteSpace(item.UnitsJson))
+        {
+            try
+            {
+                unit = System.Text.Json.JsonSerializer
+                    .Deserialize<List<MatUnitRow>>(item.UnitsJson)?
+                    .FirstOrDefault(u => string.Equals(
+                        u.UnitName?.Trim(), row.Unit?.Trim(),
+                        StringComparison.OrdinalIgnoreCase));
+            }
+            catch (System.Text.Json.JsonException ex)
+            {
+                AppHost.Logging?.LogError("BarWin", "Units JSON parse failed", ex);
+            }
+        }
+        var values = new Dictionary<string, string>(_companyValues, StringComparer.OrdinalIgnoreCase)
         {
             ["ITEM_NAME"] = row.Name,
             ["ITEM_CODE"] = row.Code,
             ["BARCODE"] = row.Barcode.Trim(),
             ["SALE_PRICE"] = row.Price,
+            ["HALF_WHOLESALE_PRICE"] = Money(unit?.PriceHalfWholesale),
+            ["WHOLESALE_PRICE"] = Money(unit?.PriceWholesale, item?.PriceWholesale ?? 0m),
+            ["PURCHASE_PRICE"] = Money(unit?.PricePurchase),
+            ["COST_PRICE"] = Money(unit?.PriceCost,
+                item is null ? 0m : item.PriceCost != 0m ? item.PriceCost : item.AvgCost),
+            ["SPECIAL_PRICE"] = Money(unit?.PriceSpecial, item?.PriceSpecial ?? 0m),
             ["UNIT"] = row.Unit,
+            ["DESCRIPTION"] = item?.Description ?? string.Empty,
             ["CLASS"] = item?.Class ?? string.Empty,
             ["ITEMS_GROUP"] = item?.GroupCode ?? string.Empty,
             ["BRAND"] = item?.Brand ?? string.Empty,
-            ["COMPANY_NAME"] = AppState.CurrentCompanyDisplayName ?? string.Empty
+            ["COLOR"] = string.IsNullOrWhiteSpace(row.Color) ? ColorDisplay(item?.Color) : row.Color,
+            ["SIZE"] = string.IsNullOrWhiteSpace(row.Size) ? (item?.SizeSpec ?? string.Empty) : row.Size,
+            ["MODEL"] = item?.Model ?? string.Empty,
+            ["TAX_RATE"] = item is null || item.TaxRate == 0m
+                ? string.Empty
+                : item.TaxRate.ToString("0.##", CultureInfo.InvariantCulture),
+            ["BRANCH"] = string.Empty,
+            ["EXPIRY_DATE"] = string.Empty,
+            ["PRODUCTION_DATE"] = string.Empty,
+            ["PRINT_DATE"] = AppClock.Today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)
         };
+        if (!values.TryGetValue("COMPANY_NAME", out var company)
+            || string.IsNullOrWhiteSpace(company))
+            values["COMPANY_NAME"] = AppState.CurrentCompanyDisplayName ?? string.Empty;
+        return values;
     }
 
     private async System.Threading.Tasks.Task PrintCopiesAsync()
     {
         CommitGridEdits();
+        await LoadCompanyValuesAsync();
         // The company's default barcode design (Barcode Designer)
         // styles these labels too — previously Print Barcode
         // ignored it and always printed the historic layout.

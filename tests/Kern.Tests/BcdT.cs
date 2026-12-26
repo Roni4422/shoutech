@@ -4,6 +4,7 @@ using System.IO;
 using System.Linq;
 using System.Text;
 using System.Threading;
+using ShouTech.App.Common;
 using ShouTech.App.Reporting;
 using ShouTech.App.Services;
 using ShouTech.Domain;
@@ -181,6 +182,58 @@ namespace Kern.Tests
             Assert.Equal("CLASS", element.FieldKey);
             Assert.Equal("Juice", LabelDesign.ResolveVariable("CATEGORY",
                 new Dictionary<string, string> { ["CLASS"] = "Juice" }));
+        }
+
+        [Fact]
+        public void TemplateVariables_CompanyItemAndAllPrices()
+        {
+            var keys = LabelDesign.Variables.Select(v => v.Key).ToList();
+            foreach (var required in new[]
+                     {
+                         "COMPANY_NAME", "COMPANY_ADDRESS", "COMPANY_PHONE",
+                         "COMPANY_TAX_NUMBER", "COMPANY_EMAIL", "COMPANY_WEBSITE",
+                         "ITEM_NAME", "BARCODE", "UNIT", "COLOR", "SIZE", "MODEL",
+                         "SALE_PRICE", "HALF_WHOLESALE_PRICE", "WHOLESALE_PRICE",
+                         "PURCHASE_PRICE", "COST_PRICE", "SPECIAL_PRICE"
+                     })
+                Assert.Contains(required, keys);
+
+            var design = new LabelDesign
+            {
+                Name = "Prices", WidthMm = 58, HeightMm = 80,
+                ShowHalfWholesalePrice = true, ShowPurchasePrice = true,
+                ShowCostPrice = true, ShowSpecialPrice = true,
+                ShowColor = true, ShowSize = true, ShowModel = true
+            };
+            design.EnsureStarterElements();
+            var fields = design.Elements.Select(e => e.FieldKey).ToList();
+            foreach (var key in new[]
+                     {
+                         "HALF_WHOLESALE_PRICE", "PURCHASE_PRICE", "COST_PRICE",
+                         "SPECIAL_PRICE", "COLOR", "SIZE", "MODEL"
+                     })
+                Assert.Contains(key, fields);
+            var loaded = LabelDesign.FromJson(design.ToJson());
+            Assert.True(loaded!.ShowHalfWholesalePrice);
+            Assert.True(loaded.ShowModel);
+        }
+
+        [Fact]
+        public void Ean13_CheckDigitAndModulesAreStandard()
+        {
+            // 5901234123457 is the canonical GS1 example.
+            Assert.Equal("5901234123457", Ean13.Normalize("590123412345"));
+            Assert.Equal("5901234123457", Ean13.Normalize("5901234123457"));
+            var modules = Ean13.EncodeToModules("5901234123457");
+            Assert.Equal(95, modules.Length);
+            Assert.StartsWith("101", modules);
+            Assert.EndsWith("101", modules);
+            Assert.Equal("01010", modules.Substring(45, 5));
+            Assert.Throws<ArgumentException>(() => Ean13.Normalize("5901234123458"));
+            Assert.Throws<ArgumentException>(() => Ean13.Normalize("12345"));
+            var design = LabelDesign.FromJson(
+                "{\"Version\":4,\"Name\":\"EAN\",\"Symbology\":\"EAN13\",\"WidthMm\":38,\"HeightMm\":25}");
+            Assert.Equal(LabelDesign.SymbologyEan13, design!.Symbology);
         }
 
         [Fact]

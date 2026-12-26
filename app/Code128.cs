@@ -326,7 +326,9 @@ namespace ShouTech.App.Common
             double quietZone, Brush barBrush, Brush? backgroundBrush = null)
             => string.Equals(symbology, "CODE39", StringComparison.OrdinalIgnoreCase)
                 ? Code39.BuildVisual(code, moduleWidth, barHeight, quietZone, barBrush, backgroundBrush)
-                : Code128.BuildVisual(code, moduleWidth, barHeight, quietZone, barBrush, backgroundBrush);
+                : string.Equals(symbology, "EAN13", StringComparison.OrdinalIgnoreCase)
+                    ? Ean13.BuildVisual(code, moduleWidth, barHeight, quietZone, barBrush, backgroundBrush)
+                    : Code128.BuildVisual(code, moduleWidth, barHeight, quietZone, barBrush, backgroundBrush);
 
         /// <summary>
         /// Builds a printable label visual containing the item name,
@@ -870,6 +872,78 @@ namespace ShouTech.App.Common
                 x += gap;
             }
 
+            return canvas;
+        }
+    }
+
+    /// <summary>EAN-13 (GS1) encoder/renderer: 12 digits gain the
+    /// standard check digit, 13 digits must already carry a valid
+    /// one; anything else is refused so a label never prints a
+    /// symbol scanners reject.</summary>
+    public static class Ean13
+    {
+        private static readonly string[] L =
+            { "0001101","0011001","0010011","0111101","0100011","0110001","0101111","0111011","0110111","0001011" };
+        private static readonly string[] G =
+            { "0100111","0110011","0011011","0100001","0011101","0111001","0000101","0010001","0001001","0010111" };
+        private static readonly string[] R =
+            { "1110010","1100110","1101100","1000010","1011100","1001110","1010000","1000100","1001000","1110100" };
+        private static readonly string[] Parity =
+            { "LLLLLL","LLGLGG","LLGGLG","LLGGGL","LGLLGG","LGGLLG","LGGGLL","LGLGLG","LGLGGL","LGGLGL" };
+
+        public static string Normalize(string data)
+        {
+            var digits = new string((data ?? string.Empty).Where(char.IsDigit).ToArray());
+            if (digits.Length == 12)
+                return Code128.BuildEan13(digits, 0)[..13];
+            if (digits.Length != 13)
+                throw new ArgumentException("EAN-13 needs 12 or 13 digits.", nameof(data));
+            var body = digits[..12];
+            if (Code128.BuildEan13(body, 0) != digits)
+                throw new ArgumentException("EAN-13 check digit is invalid.", nameof(data));
+            return digits;
+        }
+
+        /// <summary>95-module bit pattern (1 = bar).</summary>
+        public static string EncodeToModules(string data)
+        {
+            var code = Normalize(data);
+            var parity = Parity[code[0] - '0'];
+            var bits = new System.Text.StringBuilder("101");
+            for (var i = 0; i < 6; i++)
+                bits.Append(parity[i] == 'L' ? L[code[1 + i] - '0'] : G[code[1 + i] - '0']);
+            bits.Append("01010");
+            for (var i = 0; i < 6; i++)
+                bits.Append(R[code[7 + i] - '0']);
+            bits.Append("101");
+            return bits.ToString();
+        }
+
+        public static FrameworkElement BuildVisual(
+            string data, double moduleWidth = 2, double barHeight = 56,
+            double quietZone = 12, Brush? barBrush = null, Brush? backgroundBrush = null)
+        {
+            var modules = EncodeToModules(data);
+            var canvas = new Canvas
+            {
+                Width = quietZone * 2 + modules.Length * moduleWidth,
+                Height = barHeight,
+                Background = backgroundBrush ?? Brushes.White
+            };
+            var bars = barBrush ?? Brushes.Black;
+            bars.Freeze();
+            for (var i = 0; i < modules.Length; i++)
+            {
+                if (modules[i] != '1') continue;
+                var rect = new Rectangle
+                {
+                    Width = moduleWidth, Height = barHeight, Fill = bars,
+                    SnapsToDevicePixels = true
+                };
+                canvas.Children.Add(rect);
+                Canvas.SetLeft(rect, quietZone + i * moduleWidth);
+                Canvas.SetTop(rect, 0);
+            }
             return canvas;
         }
     }

@@ -37,6 +37,7 @@ public sealed class LabelDesign
 
     public const string SymbologyCode128 = "CODE128";
     public const string SymbologyCode39 = "CODE39";
+    public const string SymbologyEan13 = "EAN13";
 
     public int Version { get; set; } = CurrentVersion;
     public string Name { get; set; } = string.Empty;
@@ -88,6 +89,13 @@ public sealed class LabelDesign
     public bool ShowExpiryDate { get; set; }
     public bool ShowProductionDate { get; set; }
     public bool ShowPrintDate { get; set; }
+    public bool ShowHalfWholesalePrice { get; set; }
+    public bool ShowPurchasePrice { get; set; }
+    public bool ShowCostPrice { get; set; }
+    public bool ShowSpecialPrice { get; set; }
+    public bool ShowColor { get; set; }
+    public bool ShowSize { get; set; }
+    public bool ShowModel { get; set; }
 
     /// <summary>Adhesive-roll layout (unified print designer):
     /// labels across the roll, gap between labels, and whether
@@ -122,6 +130,13 @@ public sealed class LabelDesign
         ("BARCODE", "BarcodeDesign.Var.Barcode"),
         ("SALE_PRICE", "BarcodeDesign.Var.SalePrice"),
         ("WHOLESALE_PRICE", "BarcodeDesign.Var.WholesalePrice"),
+        ("HALF_WHOLESALE_PRICE", "BarcodeDesign.Var.HalfWholesalePrice"),
+        ("PURCHASE_PRICE", "BarcodeDesign.Var.PurchasePrice"),
+        ("COST_PRICE", "BarcodeDesign.Var.CostPrice"),
+        ("SPECIAL_PRICE", "BarcodeDesign.Var.SpecialPrice"),
+        ("COLOR", "BarcodeDesign.Var.Color"),
+        ("SIZE", "BarcodeDesign.Var.Size"),
+        ("MODEL", "BarcodeDesign.Var.Model"),
         ("DESCRIPTION", "BarcodeDesign.Var.Description"),
         ("UNIT", "BarcodeDesign.Var.Unit"),
         ("CLASS", "BarcodeDesign.Var.Class"),
@@ -206,6 +221,13 @@ public sealed class LabelDesign
         if (ShowExpiryDate) Field("EXPIRY_DATE", 4, 8);
         if (ShowProductionDate) Field("PRODUCTION_DATE", 4, 8);
         if (ShowPrintDate) Field("PRINT_DATE", 4, 8);
+        if (ShowHalfWholesalePrice) Field("HALF_WHOLESALE_PRICE", 4, 8);
+        if (ShowPurchasePrice) Field("PURCHASE_PRICE", 4, 8);
+        if (ShowCostPrice) Field("COST_PRICE", 4, 8);
+        if (ShowSpecialPrice) Field("SPECIAL_PRICE", 4, 8);
+        if (ShowColor) Field("COLOR", 4, 8);
+        if (ShowSize) Field("SIZE", 4, 8);
+        if (ShowModel) Field("MODEL", 4, 8);
         Normalized();
     }
 
@@ -331,7 +353,9 @@ public sealed class LabelDesign
             element.Normalize();
         design.Symbology = string.Equals(design.Symbology, SymbologyCode39, StringComparison.OrdinalIgnoreCase)
             ? SymbologyCode39
-            : SymbologyCode128;
+            : string.Equals(design.Symbology, SymbologyEan13, StringComparison.OrdinalIgnoreCase)
+                ? SymbologyEan13
+                : SymbologyCode128;
         design.Normalized();
         design.RollColumns = Math.Clamp(design.RollColumns, 1, 12);
         design.GapMm = double.IsFinite(design.GapMm) ? Math.Clamp(design.GapMm, 0, 50) : 0;
