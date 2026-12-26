@@ -86,6 +86,11 @@ Work is being performed on `work/quality-gate-37-42`, branched from `v3`.
 - **#41 security CI coverage:** added the existing real-service permission/Inspector harness (`tools/Perm/PermHarness.csproj`) to Windows CI, with explicit build and execution steps. This exercises role/template/user grants, explicit deny precedence, DOC permission semantics, audit rows, and company scoping. It does not by itself prove the full security/backup gate.
 - **#41 backup authorization regression:** extended that harness to invoke the real `BkpServ` with a minimal user and assert both backup creation and restore are denied without their respective permissions, with two denial audit events recorded. Full backup encryption/restore/cross-provider drills remain outstanding.
 
+### Existing implementation evidence reviewed on the temporary branch
+
+- **#39 reports:** `RptQuery.TrialBalanceAsync` and `BalanceSheetAsync` use company-scoped posted journal lines with statuses 1/2 and base amounts; the trial balance includes opening/period/closing movements, and the balance sheet includes current earnings. `TaxReportingSvc` joins tax snapshots to posted journals and tax-account lines, with reversal signs. The existing `tools/FinT` headless harness exercises the journal/report/tax reconciliation and is already included in Windows CI. The previous Windows CI run failed during test compilation before this harness ran, so this implementation is not yet release-proven.
+- **#40 reports:** `RptBase` already provides the shared read-only report action path; the standalone tax report was the identified exception missing Print and has now been brought onto the shared grid-print path.
+
 ### Explicitly not yet proven / still blocking
 
 - The existing `CollectInstallmentAsync` path still updates the schedule and writes a standalone `party_ledger` entry. It has **not** yet been replaced by the required voucher-first lifecycle. The required design must attach the schedule row to a receipt/payment/journal draft, update the schedule only in the successful posting transaction, and release/reverse the allocation in the corresponding reversal transaction. Do not close #37 until this is implemented and tested.
