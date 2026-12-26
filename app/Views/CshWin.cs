@@ -150,12 +150,15 @@ public sealed class CshWin : BaseWin, IWindowMode
         decimal installmentAmount,
         int installmentNumber,
         string installmentReference,
-        string currencyCode)
+        string currencyCode,
+        string scheduleId)
     {
         if (_kind != CshKind.Receipt)
             throw new InvalidOperationException("Installment collection must open a receipt voucher.");
         if (string.IsNullOrWhiteSpace(customerPartyCode))
             throw new ArgumentException("The installment customer code is required.", nameof(customerPartyCode));
+        if (string.IsNullOrWhiteSpace(scheduleId))
+            throw new ArgumentException("The installment schedule identity is required.", nameof(scheduleId));
         ArgumentOutOfRangeException.ThrowIfLessThanOrEqual(installmentAmount, 0m);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(installmentNumber);
         var currency = (currencyCode ?? string.Empty).Trim().ToUpperInvariant();
@@ -178,9 +181,7 @@ public sealed class CshWin : BaseWin, IWindowMode
         _txtPartyCode.Text = customerPartyCode.Trim();
         _cbPartyKind.SelectedIndex = 0;
         _txtCur.Text = currency;
-        _txtRefNo.Text = string.IsNullOrWhiteSpace(installmentReference)
-            ? $"INSTALLMENT-{installmentNumber}"
-            : installmentReference.Trim();
+        _txtRefNo.Text = $"INS:{scheduleId.Trim()}";
         _txtMemo.Text = $"Payment from {payerName.Trim()} for installment {installmentNumber}";
         _txtAmount.Text = CompanyNumberFormat.FormatMoney(installmentAmount, CultureInfo.CurrentCulture);
 
