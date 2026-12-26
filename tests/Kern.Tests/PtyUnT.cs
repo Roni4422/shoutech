@@ -188,7 +188,8 @@ public sealed class PartyUnificationTests
                 new JournalLineRequest(cashId, 0m, 600m)
             },
             documentNumber: "PAY-SUP-BAD",
-            partyLink: new VoucherPartyLinkRequest(CompanyCode, "S", supplier.LedgerId, "SUP-1", "PAY", "PAY-SUP-BAD", 600m, "SAR"));
+            partyLink: new VoucherPartyLinkRequest(CompanyCode, "S", supplier.LedgerId, "SUP-1", "PAY", "PAY-SUP-BAD", 600m, "SAR"),
+            classificationRequest: new AccountingClassificationRequest(AccountingSourceKind.SupplierPayment, AccountingTransactionNature.SupplierSettlement));
         Assert.NotEqual(payableId, wrongExpenseId);
         Assert.Equal(1m, ExecScalar(db,
             $"SELECT COUNT(*) FROM voucher_party_links WHERE journal_entry_id = '{badPaymentId:D}'"));
@@ -204,7 +205,8 @@ public sealed class PartyUnificationTests
                 new JournalLineRequest(cashId, 0m, 600m)
             },
             documentNumber: "PAY-SUP-1",
-            partyLink: new VoucherPartyLinkRequest(CompanyCode, "S", supplier.LedgerId, "SUP-1", "PAY", "PAY-SUP-1", 600m, "SAR"));
+            partyLink: new VoucherPartyLinkRequest(CompanyCode, "S", supplier.LedgerId, "SUP-1", "PAY", "PAY-SUP-1", 600m, "SAR"),
+            classificationRequest: new AccountingClassificationRequest(AccountingSourceKind.SupplierPayment, AccountingTransactionNature.SupplierSettlement));
         await journal.PostAsync(paymentId, Actor);
 
         var recon = new ReconciliationRepository("SQLite", db.ConnectionString);
