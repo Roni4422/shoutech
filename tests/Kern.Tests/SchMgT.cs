@@ -316,8 +316,8 @@ public sealed class SchemaMigratorTests
             var categoryColumns = new System.Collections.Generic.HashSet<string>(StringComparer.OrdinalIgnoreCase);
             while (await categoryReader.ReadAsync())
                 categoryColumns.Add(categoryReader.GetString(1));
-            Assert.Contains("cls_cat_id", categoryColumns);
-            Assert.Contains("parent_cls_cat_id", categoryColumns);
+            Assert.Contains("cls_id", categoryColumns);
+            Assert.Contains("parent_cls_id", categoryColumns);
             Assert.Contains("name", categoryColumns);
             Assert.DoesNotContain("category_name", categoryColumns);
             Assert.DoesNotContain("category_name_en", categoryColumns);
