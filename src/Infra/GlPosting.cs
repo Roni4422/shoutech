@@ -1124,11 +1124,14 @@ public static class GlPosting
             // company_options is keyed by company CODE (the
             // CoOptSvc/PrintSetSvc convention); resolve it from
             // the posting company id.
-            var companyKey = FormatGuid(prov, companyId)?.ToString() ?? string.Empty;
+            var companyKey = companyId.ToString("D");
             using (var codeCmd = CreateCommand(connection, transaction,
                        "SELECT company_code FROM companies WHERE company_id=@guid"))
             {
-                Add(codeCmd, "@guid", companyKey);
+                // Typed Guid on PostgreSQL: a text parameter against
+                // the uuid column errors, and the catch below would
+                // leave the caller's transaction aborted (25P02).
+                Add(codeCmd, "@guid", FormatGuid(prov, companyId));
                 var code = codeCmd.ExecuteScalar();
                 if (code is not null and not DBNull)
                     companyKey = Convert.ToString(code, CultureInfo.InvariantCulture) ?? companyKey;
