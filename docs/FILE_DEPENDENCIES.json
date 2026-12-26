@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "cecd73169e4cf9292c953f7e6cee6af77eb5c92b",
+  "generated_from_commit": "bad92c9b8b311e6863d0092a0e81bc40cba7fc47",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -175,10 +175,10 @@
     },
     {
       "path": "app/GrdTbB.cs",
-      "bytes": 158851,
-      "lines": 3733,
-      "sha256": "c980ff5d05324d0bcd90778069e8210ce4035337e9bccd9884edcb5d8db1a75e",
-      "git_blob": "cd2f64c7be9acf702baf935adc2650a7f2713a92",
+      "bytes": 161236,
+      "lines": 3781,
+      "sha256": "f522c946dd67d0b5d2ec28237f52e63c60386bdff2531162d7b91f9488464f89",
+      "git_blob": "de36d9f10362efe89ce507bd8479aaf047765c20",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Standard Excel-like table behavior used by every DataGrid in the ERP. Provides row selection, a consistent right-click menu, row insertion/deletion, row-height expansion and copy helpers without requiring per-window XAML. Also owns the keyb"
@@ -565,40 +565,40 @@
     },
     {
       "path": "app/Resources/Lang/Ar.json",
-      "bytes": 466216,
-      "lines": 8481,
-      "sha256": "8fc5e5b14651a804d0623c4f6c7b0685e530ec1f100cbfef861187045bea5b40",
-      "git_blob": "db760126eb6c88ec1b54fa32c5baf3e5cd37f9af",
+      "bytes": 467623,
+      "lines": 8489,
+      "sha256": "11e2031a3e05d3e91414ee3786845d400abf91d6cb118f8db690869af896860a",
+      "git_blob": "9d4b7102eed20f95adf668344782126969095651",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
     },
     {
       "path": "app/Resources/Lang/En.json",
-      "bytes": 351624,
-      "lines": 8340,
-      "sha256": "6d5f6a3d7565f359493c1a893f5282921cd6b8569bf5bf6ee8c99366605c62ef",
-      "git_blob": "0dcf55ccc73e05865c3f58624152a789acc8e759",
+      "bytes": 352530,
+      "lines": 8348,
+      "sha256": "013428aa6a6125f84393a94f69443551ea451c6bffb40e09a67e294d8b36a28b",
+      "git_blob": "34f28dbda33284cd02242e836809f3fd6fb092ca",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
     },
     {
       "path": "app/Resources/Lang/Fr.json",
-      "bytes": 390684,
-      "lines": 8351,
-      "sha256": "2924d03036a8814a24d9764afbd1adb085cede54191f97437382753b8085a4d9",
-      "git_blob": "55cd912b08dba82f5827538c40677a89a87557f9",
+      "bytes": 391741,
+      "lines": 8359,
+      "sha256": "51f95206a0a28f8fec3ef3cd9496f0943a13b5525f7f37c2d34681cc1136a7c6",
+      "git_blob": "2963c1326d5b251a5b704b6d85d91415b562fca1",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
     },
     {
       "path": "app/Resources/Lang/Tr.json",
-      "bytes": 369242,
-      "lines": 8351,
-      "sha256": "e9fb24807e8b9ee003ecd6fa19db05760c0dc2da42e79d0597a694272129e797",
-      "git_blob": "49b3b766788e0267ea2735a28b1895d949fe42b1",
+      "bytes": 370227,
+      "lines": 8359,
+      "sha256": "8e13950e92a1fbe4cd19b4b5820b294a8323efc23dba747e205f83d10baef359",
+      "git_blob": "855586ee80b7137a7d0b8b8febfdd4e05338bc43",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
@@ -1095,10 +1095,10 @@
     },
     {
       "path": "app/SvcApp/InvRepo.cs",
-      "bytes": 504157,
-      "lines": 8729,
-      "sha256": "c8f8b58fc6d6582205d5796b41f2841417dc39ca1a76fcd87f7e70bfa9803be1",
-      "git_blob": "d91bc7a64c0d9f5d3c29e7c7475a915399b3c3bb",
+      "bytes": 503502,
+      "lines": 8716,
+      "sha256": "8233570b59a4841d17ed899ef6b39f149b3d9d780aa05c8c420146cf0655f0f4",
+      "git_blob": "4884017ec3ccd55c98783c75045fb8d0c84f402b",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Persistence for commercial invoices (sales / purchase). Posted documents are immutable; corrections use returns (accounting standard)."
@@ -2495,10 +2495,10 @@
     },
     {
       "path": "app/Views/InvoiceWin.cs",
-      "bytes": 261214,
-      "lines": 5457,
-      "sha256": "e177c7aa7ddfac5e47cc7b421d0c71af6ca097897337f4906bd575c0a30cdaa7",
-      "git_blob": "df81d140f91d38a4a196021caff10d13ef953b93",
+      "bytes": 261587,
+      "lines": 5467,
+      "sha256": "fcb20540895a69cd6877c40a94e9152f1495db9f71467be01f3e03c813bdd3f4",
+      "git_blob": "66ab7ca9fcad81070aaf219311000116ef626cd7",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Shared editor for sales, purchase, return, and related commercial documents. Header / footer layout follows Phoenix-style invoice windows: right payment & document fields, middle party/rep/warehouse, left cost centre & accounts, footer tota"
@@ -3165,13 +3165,13 @@
     },
     {
       "path": "app/Views/RolloverWin.cs",
-      "bytes": 8469,
-      "lines": 194,
-      "sha256": "445e17e4859d8823bb221a22c7cd673276c03ece3b7e63e9fd925a728e7d6a86",
-      "git_blob": "c1c7e42d1460269e286ad1559edf4b5b886ef3a4",
+      "bytes": 13767,
+      "lines": 302,
+      "sha256": "09411760d4fc5b1a3f4dfee92048abc5e43e6068e1258a1be3855c0b05c96d75",
+      "git_blob": "0509ffef042214e28ef3522bf7047b9ffc5bdca8",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
-      "description": "Fiscal roll-over window over the fiscal_years table. The src/ FYearSvc exists but has no repository implementation and is not wired in AppHost, so the real operations run through OperationsService over the same fiscal_years table the app it"
+      "description": "Data rollover window (Man 2026-12-26): roll over to a NEW database — every card with its full data, account cards without balances, one opening journal voucher with every account balance, opening-goods invoices at cost, source database unch"
     },
     {
       "path": "app/Views/RptAnV.cs",
@@ -4567,8 +4567,8 @@
       "path": "docs/FILE_DEPENDENCIES.json",
       "bytes": 848186,
       "lines": 19515,
-      "sha256": "f544d265fdf77a96d6fa85a11473c101d49abfa50779c187d0d037dee179fcae",
-      "git_blob": "dd71d423d3607628f877ad9297963f6dfeff0043",
+      "sha256": "bd14928ba63af902b6c6048dae75aa1668ce4516bd3b0349591e4324191ce5c8",
+      "git_blob": "778d95f80582e3a841142fdb1409ce2f6910eb6f",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4577,8 +4577,8 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2665,
       "lines": 59,
-      "sha256": "9a59f83c3f60da7780784df891a1eea0ef1efc2c5b5a84bc252b2411d4d85fcb",
-      "git_blob": "5000656ed88f62d6e7b17a2e1019835159140e77",
+      "sha256": "3c00b2c565810b26656b7c308177f38e18a29119d20d815e264d7a2b61f4d22f",
+      "git_blob": "7dc7e2e51240c945b090341e853423d4d2019c5c",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
@@ -4587,8 +4587,8 @@
       "path": "docs/FILE_INDEX.md",
       "bytes": 297675,
       "lines": 1109,
-      "sha256": "50f2c874c201f9f309ddf2f9057048fad4e6f8527e49f3c3b4d1d0f6ab8f548e",
-      "git_blob": "e73f92230f42a7fb5e652c50b5274d4b8df28f05",
+      "sha256": "55904b23a4c235a83d727760cb5a99377cccb2951c922288c059e06b18541a26",
+      "git_blob": "4b97415d86d156d0b90ff6ef1e680bf537106698",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
@@ -4597,8 +4597,8 @@
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "bytes": 469287,
       "lines": 15195,
-      "sha256": "e5e76dad68578455211bb74c93d8c998426a56cf4323e66806c56fbf3eabb4c9",
-      "git_blob": "2c76988167c15c98d62296a2b5c12d582e1c3516",
+      "sha256": "ed64e417a6673273c688191b5c33469f9fff43b7a52be4eebe56edf0d8717528",
+      "git_blob": "bf02396c1ea0598b0194c9e875e5985d14ed243a",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -5062,6 +5062,16 @@
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: NUMBERING_STUDY — Automatic sequential numbering (phase-gate study)"
+    },
+    {
+      "path": "docs/OPENING_ROLLOVER_RESEARCH_2026-12-26.md",
+      "bytes": 4807,
+      "lines": 56,
+      "sha256": "24b73a5d976967abe645fdd2013cda52bcc901b3e04e050da2501555cd8e54ab",
+      "git_blob": "50aeeb54cfa1c750fab821ab60023ae11f4bf9fc",
+      "role": "Engineering or product documentation",
+      "area": "Architecture, engineering, product and user documentation",
+      "description": "Documentation: Opening inventory and rollover to a new database — research and decision"
     },
     {
       "path": "docs/OPS_BENCH_2026-12-16.md",
@@ -6445,10 +6455,10 @@
     },
     {
       "path": "src/App/SvcApp/OpsSv.cs",
-      "bytes": 44905,
-      "lines": 760,
-      "sha256": "a4a9c84b525f36015490bd28059b83151afe2bc5e139a91c24c094787c609239",
-      "git_blob": "7223e6e7ea17c9cd20dde33fd992e731b7992e71",
+      "bytes": 45902,
+      "lines": 777,
+      "sha256": "d09c824d17d1bb1c0829c3c8757f38f5d9f5422067521561fedc93a0ce58ad3c",
+      "git_blob": "23d64109aa73afa3157c8de03b27a1170ed8b9c9",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Application use cases and orchestration contracts",
       "description": "Operations service: bank reconciliation marks, POS cash closings, outbox retry, audit viewers, fiscal roll-over, invoice compression, document repost and support tickets. All invariants are validated here before the repository is touched; m"
@@ -6645,10 +6655,10 @@
     },
     {
       "path": "src/Dom/Entty/Operations.cs",
-      "bytes": 23828,
-      "lines": 532,
-      "sha256": "1a370d5caefbb6c1f65800a393d0ecd35304974b26207073bfcdb7cb96eb8011",
-      "git_blob": "3603115763415c35199bdae1429385b413f47ed1",
+      "bytes": 24871,
+      "lines": 553,
+      "sha256": "90dcd8cee953ba6999a3165386fb2af9f5ba9f76420bcf08d6598799466d67b1",
+      "git_blob": "1e2989d52f45e6e1419571a53ec0da7e7a756d84",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Business entities, value objects, enums and domain contracts",
       "description": "Ticket kinds stored in support_tickets.kind."
@@ -6735,10 +6745,10 @@
     },
     {
       "path": "src/Dom/Intfc/IOpsR.cs",
-      "bytes": 42188,
-      "lines": 583,
-      "sha256": "45f66f1499ee323bd021dce2de72ffc712e490a42f3c6555ba6e381fc2060e05",
-      "git_blob": "4c1a2bb26de8146f01805a7c9ca38f0d90992769",
+      "bytes": 42939,
+      "lines": 595,
+      "sha256": "fcd4239404089ed06917ddca46439278db91e7a0531d62e8204ab13ccc12a102",
+      "git_blob": "7253bb4e0bf54a367b00e7870cbb127903ebe58a",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Business entities, value objects, enums and domain contracts",
       "description": "Persistence contract for the Operations module (ribbon completion pass): bank reconciliation marks, POS cash closings, outbox viewer, audit viewers, fiscal roll-over, invoice compression, document repost and support tickets. Implemented pro"
@@ -7155,10 +7165,10 @@
     },
     {
       "path": "src/Infra/OpsRp.cs",
-      "bytes": 136780,
-      "lines": 2356,
-      "sha256": "3e01311efe8b4d86bbc9d9c94bd867f8ae8ae4161ac306f35ae7431bd829d131",
-      "git_blob": "7ee7063ac2bd6770e6bea70eeb496dcdc931aea6",
+      "bytes": 179999,
+      "lines": 3114,
+      "sha256": "19886224239e77101e7ca84e5722ad1b28baa6291b3eef3e18c07dafb196824d",
+      "git_blob": "9c6ec16831615f456bcf6cd5a8185c8770cc206a",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Database providers and infrastructure adapters",
       "description": "Provider-neutral Operations persistence (SQLite + PostgreSQL): parameterized SQL only, company scoping on every statement, single-transaction writes. Covers bank reconciliation marks (035), POS cash closings + support tickets (037), the out"
@@ -7345,10 +7355,10 @@
     },
     {
       "path": "src/Infra/StkVlE.cs",
-      "bytes": 57381,
-      "lines": 1018,
-      "sha256": "bce8d360b8d7f655ab33187a688763744292e816461d51d42cb6253a4b4acf0d",
-      "git_blob": "b28ce5b5877e006efe7689c9f834159c01d6b371",
+      "bytes": 57686,
+      "lines": 1023,
+      "sha256": "bcdc379fc393a8d0d2a91162d87a760a5a51afd2266c0650f21b14b4830272cf",
+      "git_blob": "a1119302fbfbdd667715cdf4e374cb22fbc348e8",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Database providers and infrastructure adapters",
       "description": "One movement to value and record. Exactly one of QtyIn / QtyOut is positive. Receipt pricing is resolved by the caller into at most one of: ReceiptCostAmount (exact value — transfers in), LinkedRate (the original movement's rate — linked re"
@@ -7885,10 +7895,10 @@
     },
     {
       "path": "tests/Kern.Tests/GrdNvT.cs",
-      "bytes": 21812,
-      "lines": 450,
-      "sha256": "ca9fc549ba8708203151678851f5e6bb0d2a477e2f2f57f94244eff3d2ce8294",
-      "git_blob": "ab7c2a037a155fbf641441327deaa9d87738e3b5",
+      "bytes": 23785,
+      "lines": 477,
+      "sha256": "ad64f8a59c98bdcdb46d0b045b446e0665896947f0e7237513145b55d08188a2",
+      "git_blob": "8b3a9793c58372baeef718663048615e31c3a5fb",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Excel-style Enter navigation: the pure advance computation behind DataGridTableBehavior (Enter = next editable cell in reading order, Shift+Enter = previous, wrapping across rows, read-only columns skipped, focus stays at the ends). The col"
@@ -7965,10 +7975,10 @@
     },
     {
       "path": "tests/Kern.Tests/InvPcT.cs",
-      "bytes": 158341,
-      "lines": 3014,
-      "sha256": "3d7029ed3702703494b6c37bbe4f33063581a1c26482b19930887cd88dc89aa1",
-      "git_blob": "1528bb74763184b9e3876b5b3f63f63641c724a4",
+      "bytes": 158430,
+      "lines": 3015,
+      "sha256": "94aaf02ff27c00f9dcc704be76f58a809bf59e3ce473fc666dd5fcd15857f4af",
+      "git_blob": "fb03c6c8e933b53fab0af52ac9d927dbb61c6618",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Fix Phase Step 5 — InvRepo.Post correctness (sweep I-1 / I-2 and the §2 reversal defects, plus Step 4 owner flag 3): * (a) the sweep's exact case — lines 1,000 + tax 150 − header discount 100 stores 1,050 and posts EXACTLY 1,050 to the GL a"
@@ -8235,13 +8245,13 @@
     },
     {
       "path": "tests/Kern.Tests/OpnWinT.cs",
-      "bytes": 3028,
-      "lines": 68,
-      "sha256": "42f5dd8376cb6af7fac6aeaa91b64e1f800b9bd377fb8f125f86cbe71c7820e3",
-      "git_blob": "f27f98694e041459867ceb10e3c863def6fe59d4",
+      "bytes": 3983,
+      "lines": 85,
+      "sha256": "bcc88de3e4fa48d94a08aec5d7fa11c870dfb972aa1efda07101e9bc3324fcbb",
+      "git_blob": "32d3166250e600ef39a673e3272c09ff09f24fbc",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
-      "description": "Opening inventory window (Man 2026-12-25): entering items treated like purchases — a journal voucher is issued and the items post into the warehouse with their classes. Calm header (warehouse, date, number, company currency, opening account"
+      "description": "Opening inventory window (Man 2026-12-26): opening goods at COST, stock only, NO journal voucher and no account field — the inventory balance sits in the opening journal among every account balance. Calm header (warehouse, date, number, com"
     },
     {
       "path": "tests/Kern.Tests/OpsSvT.cs",
@@ -8562,6 +8572,16 @@
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Invoices ribbon group order (Man 2026-12-25): Sales first, then Purchases, then the former Invoices group renamed Service invoices, then the remaining groups (General, Other tools)."
+    },
+    {
+      "path": "tests/Kern.Tests/RolT.cs",
+      "bytes": 15052,
+      "lines": 275,
+      "sha256": "6477081498aa4c0b42e094f7cf45ac90562ccbf49e6b875f72e2866240e1c0ad",
+      "git_blob": "e7587995c4740cf4feb2b6241dbaabc1178727a2",
+      "role": "C# source; inspect declarations and callers for semantic impact",
+      "area": "Automated regression, contract and integration tests",
+      "description": "Data rollover to a NEW database (Man 2026-12-26) against a real SQLite source: cards travel in full (item prices/units, customer), account cards without balances, one opening journal voucher with every account balance (P&amp;L closed to ret"
     },
     {
       "path": "tests/Kern.Tests/RowFillT.cs",
@@ -10166,6 +10186,9 @@
     ],
     "app/Views/PosWin.cs": [
       "docs/BUTTON_MINIMUM_STUDY.md"
+    ],
+    "app/Views/RolloverWin.cs": [
+      "docs/OPENING_ROLLOVER_RESEARCH_2026-12-26.md"
     ],
     "app/Views/RptBase.cs": [
       "docs/REPORT_OPTIONS_RESEARCH_2026-12-25.md",
@@ -13775,6 +13798,7 @@
       "dba/mig/checksums.json"
     ],
     "src/Infra/OpsRp.cs": [
+      "docs/OPENING_ROLLOVER_RESEARCH_2026-12-26.md",
       "docs/PERIOD_CLOSE_STUDY.md"
     ],
     "src/Infra/PosRp.cs": [
@@ -16810,6 +16834,10 @@
     "docs/NUMBERING_STUDY.md": [
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md"
+    ],
+    "docs/OPENING_ROLLOVER_RESEARCH_2026-12-26.md": [
+      "app/Views/RolloverWin.cs",
+      "src/Infra/OpsRp.cs"
     ],
     "docs/OPS_BENCH_2026-12-16.md": [
       "docs/FILE_DEPENDENCIES.json",

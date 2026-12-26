@@ -1,12 +1,12 @@
 {
   "schema_version": 3,
-  "generated_from_commit": "cecd73169e4cf9292c953f7e6cee6af77eb5c92b",
+  "generated_from_commit": "bad92c9b8b311e6863d0092a0e81bc40cba7fc47",
   "analyzer": "Roslyn C# semantic symbol binding, WPF XAML class/resource/source references, and local C/C\u002B\u002B include resolution",
   "scope": {
-    "csharp_files": 589,
+    "csharp_files": 590,
     "xaml_files": 30,
     "native_files": 25,
-    "resolved_symbol_nodes": 808543,
+    "resolved_symbol_nodes": 810616,
     "csharp_files_included": "All tracked C# source files across the repository, including app/, src/, tests/, tools/, svc/, dev/ and root entry points. Historical archive snapshots and generated build output are excluded.",
     "limitation": "Best-effort cross-project Roslyn binding plus local C/C\u002B\u002B include resolution. Unresolved external/package/WPF symbols, project-specific build constants, conditional includes and compiler include paths may prevent some bindings. Reflection, runtime DI registration, generated code, dynamic resource keys and runtime-composed paths may be absent."
   },
@@ -3409,13 +3409,16 @@
       "app/Views/RptSchWin.cs"
     ],
     "app/Views/RolloverWin.cs": [
+      "app/AppConfig.cs",
       "app/SvcApp/AppHost.cs",
+      "app/SvcApp/Company.cs",
       "app/SvcApp/DlgSvc.cs",
       "app/SvcApp/Permissions.cs",
       "app/Views/BaseWin.cs",
       "app/Views/F2WinUi.cs",
       "src/App/SvcApp/OpsSv.cs",
-      "src/Dom/Entty/Operations.cs"
+      "src/Dom/Entty/Operations.cs",
+      "src/Dom/NumFmt.cs"
     ],
     "app/Views/RptAnV.cs": [
       "app/LocRes/Loc.cs",
@@ -4318,7 +4321,9 @@
       "src/Dom/InvTotG.cs",
       "src/Infra/AccStR.cs",
       "src/Infra/AuditTx.cs",
-      "src/Infra/GuardedDb.cs"
+      "src/Infra/GlPosting.cs",
+      "src/Infra/GuardedDb.cs",
+      "src/Infra/StkVlE.cs"
     ],
     "src/Infra/OrdDcR.cs": [
       "src/Dom/Entty/ComDoc.cs",
@@ -5364,6 +5369,10 @@
     "tests/Kern.Tests/ReplT.cs": [
       "src/Dom/ItmRul.cs",
       "src/Dom/WarnRules.cs"
+    ],
+    "tests/Kern.Tests/RolT.cs": [
+      "src/Infra/GuardedDb.cs",
+      "src/Infra/OpsRp.cs"
     ],
     "tests/Kern.Tests/RowFillT.cs": [
       "app/Views/LookupSuggest.cs"
@@ -6480,6 +6489,7 @@
       "app/Views/BcdDesWin.cs",
       "app/Views/ComWin.xaml.cs",
       "app/Views/CurCard.cs",
+      "app/Views/RolloverWin.cs",
       "app/Views/RstCoW.xaml.cs",
       "app/Views/SerWin.xaml.cs",
       "app/Views/SplWin.xaml.cs",
@@ -7249,6 +7259,7 @@
       "app/Views/LogWin.xaml.cs",
       "app/Views/MWin.xaml.cs",
       "app/Views/PrnDesWin.cs",
+      "app/Views/RolloverWin.cs",
       "app/Views/RstCoW.xaml.cs",
       "app/Views/SplWin.xaml.cs",
       "app/Views/StpWiz.xaml.cs",
@@ -11380,6 +11391,7 @@
       "app/Views/PurRtW.cs",
       "app/Views/QcInspectWin.cs",
       "app/Views/RecurWin.cs",
+      "app/Views/RolloverWin.cs",
       "app/Views/RptBase.cs",
       "app/Views/RptWinUtil.cs",
       "app/Views/SalDlW.cs",
@@ -11785,6 +11797,7 @@
       "src/Infra/MfgOdR.cs",
       "src/Infra/MfgOpR.cs",
       "src/Infra/MstCdR.cs",
+      "src/Infra/OpsRp.cs",
       "src/Infra/OrdDcR.cs",
       "src/Infra/PartyLedger.cs",
       "src/Infra/PayGrd.cs",
@@ -11945,6 +11958,7 @@
       "tests/Kern.Tests/PurRqT.cs",
       "tests/Kern.Tests/QltGtT.cs",
       "tests/Kern.Tests/RbcPmT.cs",
+      "tests/Kern.Tests/RolT.cs",
       "tests/Kern.Tests/RptCatT.cs",
       "tests/Kern.Tests/RptFxT.cs",
       "tests/Kern.Tests/RtrMfT.cs",
@@ -12122,6 +12136,7 @@
       "tests/Kern.Tests/MntT.cs",
       "tests/Kern.Tests/OpsSvT.cs",
       "tests/Kern.Tests/P1BkT.cs",
+      "tests/Kern.Tests/RolT.cs",
       "tools/BankT/Program.cs",
       "tools/CycMx/Program.cs",
       "tools/FinT/Program.cs",
@@ -12317,6 +12332,7 @@
       "src/Infra/BatchSerial.cs",
       "src/Infra/ComDocRepo.cs",
       "src/Infra/MfgOdR.cs",
+      "src/Infra/OpsRp.cs",
       "src/Infra/OrdDcR.cs",
       "src/Infra/PurLcR.cs",
       "src/Infra/QualityGate.cs",
