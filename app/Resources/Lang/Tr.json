@@ -263,6 +263,8 @@
     "MaterialMoveCompleted": "Malzeme hareketleri aktarıldı. Kayıt: {0}",
     "MaterialMoveConfirm": "Geçerli şirket için '{0}' malzemesinin tüm işlem ve stok geçmişi '{1}' malzemesine aktarılacak. Geçmiş belge referansları değiştirilecek. Devam edilsin mi?",
     "MaterialMoveAction": "Hareket geçmişini aktar",
+    "MaterialMoveValuationMismatch": "Malzemeler aynı değerleme yöntemini ve maliyet para birimini kullanmalıdır.",
+    "MaterialMoveTrackingMismatch": "Stok izleme ayarları ve malzeme sınıflandırmaları eşleşmelidir.",
     "MaterialMoveStageReady": "Hazır",
     "MaterialMoveStageValidating": "Malzemeler doğrulanıyor",
     "MaterialMoveStageConnected": "Veritabanına bağlandı",
