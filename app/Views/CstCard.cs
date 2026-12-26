@@ -30,6 +30,7 @@ public sealed class CstCard : BaseWin, IInfoContextProvider
     // Field sizes are NOT set here: height comes from the central styles
     // (ControlHeight 32) and width from the form-grid column the field sits
     // in (see BuildUi / docs/WINDOW_PROPORTIONS.md).
+    private readonly TextBox _txtSerial = new();
     private readonly TextBox _txtCode = new();
     private readonly TextBox _txtNameAr = new();
     private readonly TextBox _txtNameEn = new();
@@ -87,6 +88,7 @@ public sealed class CstCard : BaseWin, IInfoContextProvider
     private readonly Button _btnAttachments = new();
 
     private readonly List<PartyGroup> _groups = new();
+    private readonly List<Party> _parties = new();
     private Guid? _loadedId;
     private bool _childrenLoaded;
     private string _loadedCode = string.Empty;
@@ -143,6 +145,7 @@ public sealed class CstCard : BaseWin, IInfoContextProvider
             return;
         }
         await RefreshGroupsAsync();
+        await RefreshPartiesAsync();
     }
 
     /// <summary>Loads a party by kind + code into the card (used by PartyManagerWin).</summary>
@@ -157,6 +160,7 @@ public sealed class CstCard : BaseWin, IInfoContextProvider
                 return;
             }
             PartyKind = kind;
+            await RefreshPartiesAsync();
             var party = await service.GetPartyByCodeAsync(CurrentCompanyCode, PartyKind, code);
             if (party is null)
             {
@@ -195,6 +199,14 @@ public sealed class CstCard : BaseWin, IInfoContextProvider
 
         var actionBar = CreateStandardActionBar(_btnLoad, _btnNew, _btnSave, _btnDelete, _btnStmt, _btnOpening, _btnAttachments);
         DockPanel.SetDock(actionBar, Dock.Bottom);
+
+        var serialBar = CreateRecordNumberBar(
+            _txtSerial,
+            offset => _ = NavigatePartiesAsync(offset),
+            FetchTypedPartyNumberAsync,
+            CurrentSerialNumber);
+        DockPanel.SetDock(serialBar, Dock.Top);
+        root.Children.Add(serialBar);
 
         var metricsBorder = new Border
         {
@@ -314,6 +326,7 @@ public sealed class CstCard : BaseWin, IInfoContextProvider
             if (_applyingKind)
                 return;
             _partyKind = _cbType.SelectedIndex == 1 ? PartyKinds.Supplier : PartyKinds.Customer;
+            await RefreshPartiesAsync();
             // Switching kind starts a NEW card of that kind: carrying
             // the loaded party's fields/grids across would silently
             // insert a copy as the other kind on save.
@@ -375,9 +388,58 @@ public sealed class CstCard : BaseWin, IInfoContextProvider
         }
     }
 
+    private async Task RefreshPartiesAsync()
+    {
+        var service = AppHost.MasterCards;
+        if (service is null) return;
+        _parties.Clear();
+        _parties.AddRange(await service.GetPartiesAsync(CurrentCompanyCode, PartyKind));
+        UpdateSerial();
+    }
+
+    private string CurrentSerialNumber()
+    {
+        if (_loadedId.HasValue)
+        {
+            var index = _parties.FindIndex(item => item.Id == _loadedId.Value);
+            if (index >= 0) return (index + 1).ToString(CultureInfo.InvariantCulture);
+        }
+        return (_parties.Count + 1).ToString(CultureInfo.InvariantCulture);
+    }
+
+    private void UpdateSerial() => _txtSerial.Text = CurrentSerialNumber();
+
+    private async Task<bool> FetchTypedPartyNumberAsync(string typed)
+    {
+        var value = typed.Trim();
+        if (long.TryParse(value, NumberStyles.Integer, CultureInfo.InvariantCulture, out var serial))
+        {
+            if (serial <= 0 || serial > _parties.Count) return false;
+            var party = _parties[(int)serial - 1];
+            await LoadParty(PartyKind, party.Code);
+            return _loadedId == party.Id;
+        }
+        var match = _parties.FirstOrDefault(item => string.Equals(item.Code, value, StringComparison.OrdinalIgnoreCase));
+        if (match is null) return false;
+        await LoadParty(PartyKind, match.Code);
+        return _loadedId == match.Id;
+    }
+
+    private async Task NavigatePartiesAsync(int offset)
+    {
+        if (_parties.Count == 0) return;
+        var currentIndex = _loadedId.HasValue ? _parties.FindIndex(item => item.Id == _loadedId.Value) : _parties.Count;
+        var target = ResolveSerialNavigationTarget(currentIndex, _parties.Count, offset);
+        if (target >= 0 && target < _parties.Count)
+            await LoadParty(PartyKind, _parties[target].Code);
+        else
+            UpdateSerial();
+    }
+
     private void ShowParty(Party party)
     {
         _loadedId = party.Id;
+        UpdateSerial();
         _partyKind = party.Kind;
         SyncTypeCombo();
         _txtCode.Text = party.Code;
@@ -566,6 +628,7 @@ public sealed class CstCard : BaseWin, IInfoContextProvider
             // saves first; always display the number actually committed.
             _txtCode.Text = party.Code;
             _loadedId = party.Id;
+            await RefreshPartiesAsync();
             if (_chkBlacklisted.IsChecked == true)
             {
                 _loadedBlacklistedAt = party.BlacklistedAt;
@@ -607,6 +670,7 @@ public sealed class CstCard : BaseWin, IInfoContextProvider
             if (!DlgSvc.ConfirmDestructive(this, T("Common.ConfirmDelete"), Title))
                 return;
             await service.DeletePartyAsync(CurrentCompanyCode, _loadedId.Value, PartyKind, _loadedCode, CurrentUserId);
+            await RefreshPartiesAsync();
             MessageBox.Show(this, T("CustCard.Deleted"), Title, MessageBoxButton.OK, MessageBoxImage.Information);
             ResetCard();
         }
@@ -761,6 +825,7 @@ public sealed class CstCard : BaseWin, IInfoContextProvider
         _loadedBlacklistedAt = null;
         _loadedBlacklistedBy = null;
         _lblOpening.Text = string.Empty;
+        UpdateSerial();
         _contacts.Clear();
         _addresses.Clear();
         _branches.Clear();
