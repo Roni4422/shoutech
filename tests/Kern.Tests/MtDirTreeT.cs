@@ -272,13 +272,35 @@ public sealed class ItemDirectoryTreeTests
         Assert.Contains("ChkActive", fields);
         Assert.Contains("GridGroups", fields);
         var items = xaml[xaml.IndexOf("GrpItems", StringComparison.Ordinal)..];
-        Assert.Contains("TxtSearch", items);
+        // Man 2026-12-26: no separate search field and no
+        // all-items list. The items grid itself is the entry
+        // table: numbering first, then the editable ItemName
+        // search column (typing part of a name adds the item),
+        // then read-only code/status filled by the search.
+        Assert.DoesNotContain("TxtSearch", xaml);
+        Assert.DoesNotContain("TxtSearch", code);
         Assert.Contains("GridItems", items);
+        var numberColumn = items.IndexOf("Binding=\"{Binding Number}\"",
+            StringComparison.Ordinal);
+        var nameColumn = items.IndexOf(
+            "Binding=\"{Binding ItemName, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}\"",
+            StringComparison.Ordinal);
+        var codeColumn = items.IndexOf(
+            "Binding=\"{Binding ItemCode}\" IsReadOnly=\"True\"",
+            StringComparison.Ordinal);
+        var statusColumn = items.IndexOf(
+            "Binding=\"{Binding Status}\" IsReadOnly=\"True\"",
+            StringComparison.Ordinal);
+        Assert.True(numberColumn >= 0 && numberColumn < nameColumn);
+        Assert.True(nameColumn < codeColumn && codeColumn < statusColumn);
         Assert.True(xaml.Split("HorizontalAlignment=\"Stretch\" VerticalAlignment=\"Stretch\"").Length - 1 >= 4);
-        // Each group loads and saves only its own linked items.
+        // Each group loads and saves only its own linked items,
+        // with one trailing blank search line and nothing else
+        // brought in on New.
         Assert.Contains("LoadMemberIds(groupId)", code);
         Assert.Contains("SaveMembers(groupId", code);
         Assert.Contains("SectionItems", code);
+        Assert.Contains("One trailing blank search line, nothing else on New.", code);
     }
 
     // Owner 2026-12-18: directory opens tall, bottom bar is Close

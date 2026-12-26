@@ -343,12 +343,20 @@ namespace Kern.Tests
         {
             var xaml = Read("app", "Themes", "VisuId.xaml");
             var start = xaml.IndexOf("x:Key=\"VisuDataGridStyle\"", StringComparison.Ordinal);
-            Assert.True(start >= 0);
-            var segment = xaml.Substring(start, Math.Min(2600, xaml.Length - start));
-            Assert.Contains("Property=\"BorderThickness\"", segment, StringComparison.Ordinal);
-            Assert.Contains("Value=\"0\"", segment, StringComparison.Ordinal);
-            Assert.Contains("GridLinesVisibility", segment, StringComparison.Ordinal);
-            Assert.Contains("Value=\"None\"", segment, StringComparison.Ordinal);
+            var end = xaml.IndexOf("x:Key=\"VisuDataGridHeaderGripperStyle\"",
+                start, StringComparison.Ordinal);
+            Assert.True(start >= 0 && end > start);
+            // Bound the segment by the next style, not a fixed
+            // character count: the nested editor styles pushed
+            // GridLinesVisibility past the old 2600-char window
+            // although the setter itself never left the style.
+            var segment = xaml[start..end];
+            Assert.Contains("Property=\"BorderBrush\"\n            Value=\"Transparent\"",
+                segment, StringComparison.Ordinal);
+            Assert.Contains("Property=\"BorderThickness\"\n            Value=\"0\"",
+                segment, StringComparison.Ordinal);
+            Assert.Contains("Property=\"GridLinesVisibility\"\n            Value=\"None\"",
+                segment, StringComparison.Ordinal);
             // Cell borders only, editors borderless: no double lines.
             Assert.Contains("BorderThickness\" Value=\"0,0,1,1\"", xaml, StringComparison.Ordinal);
             var bar = Read("app", "Views", "BarWin.cs");

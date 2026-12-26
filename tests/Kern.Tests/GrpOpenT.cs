@@ -53,17 +53,27 @@ public sealed class GrpOpenT
         var code = Read("app", "Views", "MtGrW.xaml.cs");
         var reload = Section(code, "private void ReloadGroups",
             "private static string ResolveGroupName");
+        // FilterRow left with the separate search field (Man
+        // 2026-12-26: add by typing in the ItemName column);
+        // CreateRow is the next member after LoadGroupItems.
         var items = Section(code, "private void LoadGroupItems",
-            "private bool FilterRow");
+            "private GroupItemRow CreateRow");
         // Opening failures land in the status line and the
         // catalog log; the window stays open and Refresh
         // retries. User-action errors (save/delete) keep
         // their dialogs outside these sections.
         Assert.DoesNotContain("ShowError", reload);
         Assert.DoesNotContain("ShowError", items);
+        Assert.DoesNotContain("ShowWarn", reload);
+        Assert.DoesNotContain("ShowWarn", items);
+        Assert.DoesNotContain("ShowDialog", reload);
+        Assert.DoesNotContain("ShowDialog", items);
+        Assert.DoesNotContain("MessageBox", reload);
+        Assert.DoesNotContain("MessageBox", items);
         Assert.Contains("TxtStatus.Text = L(\"LoadFailed\"", reload);
         Assert.Contains("TxtStatus.Text = L(\"LoadFailed\"", items);
         Assert.Contains("AppHost.Errors.Report", reload);
+        Assert.Contains("AppHost.Errors.Report", items);
     }
 
     [Fact]
