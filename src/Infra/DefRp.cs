@@ -593,6 +593,363 @@ public sealed class DefinitionRepository : IDefinitionRepository
         => Task.FromException<InstallmentScheduleRow>(
             new NotSupportedException("Installment collections must be completed through a customer receipt voucher."));
 
+    // ----------------------------------------------------------------- loyalty
+
+    public async Task<IReadOnlyList<LoyaltyAccount>> ListLoyaltyAccountsAsync(string companyId, CancellationToken cancellationToken = default)
+    {
+        RequireCompany(companyId);
+        await using var connection = CreateConnection();
+        await connection.OpenAsync(cancellationToken).ConfigureAwait(false);
+        await using var command = CreateCommand(connection, null,
+            $"SELECT id, party_code, points_balance FROM loyalty_accounts WHERE company_id = @company AND {NotDeleted} ORDER BY party_code LIMIT {ListLimit}");
+        Add(command, "@company", companyId.Trim());
+        var result = new List<LoyaltyAccount>();
+        await using var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
+        while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
+        {
+            result.Add(new LoyaltyAccount
+            {
+                Id = ReadString(reader, 0) ?? string.Empty,
+                PartyCode = ReadString(reader, 1) ?? string.Empty,
+                PointsBalance = ReadDecimal(reader, 2)
+            });
+        }
+        return result;
+    }
+
+    public async Task<IReadOnlyList<LoyaltyEntry>> ListLoyaltyEntriesAsync(string companyId, string accountId, CancellationToken cancellationToken = default)
+    {
+        RequireCompany(companyId);
+        await using var connection = CreateConnection();
+        await connection.OpenAsync(cancellationToken).ConfigureAwait(false);
+        await using var command = CreateCommand(connection, null,
+            "SELECT id, account_id, entry_date, points, doc_ref, notes FROM loyalty_entries WHERE company_id = @company AND account_id = @account ORDER BY entry_date, created_at");
+        Add(command, "@company", companyId.Trim());
+        Add(command, "@account", accountId);
+        var result = new List<LoyaltyEntry>();
+        await using var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
+        while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
+        {
+            result.Add(new LoyaltyEntry
+            {
+                Id = ReadString(reader, 0) ?? string.Empty,
+                AccountId = ReadString(reader, 1) ?? string.Empty,
+                EntryDate = ReadDate(reader, 2) ?? DateOnly.MinValue,
+                Points = ReadDecimal(reader, 3),
+                DocRef = ReadString(reader, 4),
+                Notes = ReadString(reader, 5)
+            });
+        }
+        return result;
+    }
+
+    public async Task<decimal> AdjustLoyaltyAsync(string companyId, string partyCode, decimal pointsDelta, string? docRef, string? notes, string actor, CancellationToken cancellationToken = default)
+    {
+        RequireCompany(companyId);
+        if (string.IsNullOrWhiteSpace(partyCode))
+            throw new InvalidOperationException("Party code is required for a loyalty adjustment.");
+        if (pointsDelta == 0)
+            throw new InvalidOperationException("Points adjustment cannot be zero.");
+        await using var connection = CreateConnection();
+        await connection.OpenAsync(cancellationToken).ConfigureAwait(false);
+        await using var transaction = await connection.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
+        try
+        {
+            string accountId;
+            decimal balance;
+            await using (var load = CreateCommand(connection, transaction,
+                $"SELECT id, points_balance FROM loyalty_accounts WHERE company_id = @company AND party_code = @party AND {NotDeleted}"))
+            {
+                Add(load, "@company", companyId.Trim());
+                Add(load, "@party", partyCode.Trim());
+                await using var reader = await load.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
+                if (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
+                {
+                    accountId = ReadString(reader, 0) ?? string.Empty;
+                    balance = ReadDecimal(reader, 1);
+                }
+                else
+                {
+                    if (pointsDelta < 0)
+                        throw new InvalidOperationException($"No loyalty account exists for party '{partyCode.Trim()}'; points cannot be redeemed.");
+                    accountId = Guid.NewGuid().ToString();
+                    balance = 0m;
+                    await using var insertAccount = CreateCommand(connection, transaction,
+                        "INSERT INTO loyalty_accounts (id, company_id, party_code, points_balance, created_by) VALUES (@id, @company, @party, 0, @actor)");
+                    Add(insertAccount, "@id", accountId);
+                    Add(insertAccount, "@company", companyId.Trim());
+                    Add(insertAccount, "@party", partyCode.Trim());
+                    Add(insertAccount, "@actor", actor);
+                    await insertAccount.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
+                }
+            }
+
+            var newBalance = balance + pointsDelta;
+            if (newBalance < 0)
+                throw new InvalidOperationException($"Insufficient loyalty points for party '{partyCode.Trim()}': balance {balance}, requested {Math.Abs(pointsDelta)}.");
+
+            await using (var update = CreateCommand(connection, transaction,
+                $"UPDATE loyalty_accounts SET points_balance = @balance, updated_by = @actor, updated_at = {NowExpr} WHERE company_id = @company AND id = @id"))
+            {
+                Add(update, "@balance", newBalance);
+                Add(update, "@actor", actor);
+                Add(update, "@company", companyId.Trim());
+                Add(update, "@id", accountId);
+                await update.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
+            }
+
+            await using (var entry = CreateCommand(connection, transaction,
+                "INSERT INTO loyalty_entries (id, company_id, account_id, entry_date, points, doc_ref, notes, created_by) VALUES (@id, @company, @account, @date, @points, @ref, @notes, @actor)"))
+            {
+                Add(entry, "@id", Guid.NewGuid().ToString());
+                Add(entry, "@company", companyId.Trim());
+                Add(entry, "@account", accountId);
+                Add(entry, "@date", FormatDate(DateOnly.FromDateTime(DateTime.Now)));
+                Add(entry, "@points", pointsDelta);
+                Add(entry, "@ref", (object?)NullIfBlank(docRef) ?? DBNull.Value);
+                Add(entry, "@notes", (object?)NullIfBlank(notes) ?? DBNull.Value);
+                Add(entry, "@actor", actor);
+                await entry.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
+            }
+
+            await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
+            return newBalance;
+        }
+        catch
+        {
+            await transaction.RollbackAsync(CancellationToken.None).ConfigureAwait(false);
+            throw;
+        }
+    }
+
+    // ---------------------------------------------------------------- delivery
+
+    public async Task<IReadOnlyList<DeliveryRequest>> ListDeliveryRequestsAsync(string companyId, CancellationToken cancellationToken = default)
+    {
+        RequireCompany(companyId);
+        await using var connection = CreateConnection();
+        await connection.OpenAsync(cancellationToken).ConfigureAwait(false);
+        await using var command = CreateCommand(connection, null,
+            $"SELECT id, doc_no, request_date, party_code, address, area_code, driver_code, status, amount, notes, sales_doc_id, sales_doc_kind, vehicle_no, delivered_at, received_by, signature_image FROM delivery_requests WHERE company_id = @company AND {NotDeleted} ORDER BY doc_no DESC LIMIT {ListLimit}");
+        Add(command, "@company", companyId.Trim());
+        var result = new List<DeliveryRequest>();
+        await using var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
+        while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
+            result.Add(ReadDeliveryRequest(reader));
+        return result;
+    }
+
+    public async Task<string> SaveDeliveryRequestAsync(string companyId, DeliveryRequest request, string actor, CancellationToken cancellationToken = default)
+    {
+        RequireCompany(companyId);
+        ArgumentNullException.ThrowIfNull(request);
+        await using var connection = CreateConnection();
+        await connection.OpenAsync(cancellationToken).ConfigureAwait(false);
+        await using var transaction = await connection.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
+        try
+        {
+            // Vehicle (W4): default from the assigned driver's card when
+            // the desk did not enter one explicitly.
+            if (string.IsNullOrWhiteSpace(request.VehicleNo) && !string.IsNullOrWhiteSpace(request.DriverCode))
+            {
+                await using var vehicle = CreateCommand(connection, transaction,
+                    $"SELECT vehicle_no FROM drivers WHERE company_id = @company AND code = @driver AND {NotDeleted}");
+                Add(vehicle, "@company", companyId.Trim());
+                Add(vehicle, "@driver", request.DriverCode.Trim());
+                var value = await vehicle.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false);
+                if (value is not null and not DBNull)
+                    request.VehicleNo = Convert.ToString(value, CultureInfo.InvariantCulture);
+            }
+            var isNew = string.IsNullOrWhiteSpace(request.Id);
+            if (isNew)
+            {
+                request.Id = Guid.NewGuid().ToString();
+                if (request.DocNo <= 0)
+                {
+                    await using var next = CreateCommand(connection, transaction,
+                        $"SELECT COALESCE(MAX(doc_no), 0) + 1 FROM delivery_requests WHERE company_id = @company AND {NotDeleted}");
+                    Add(next, "@company", companyId.Trim());
+                    request.DocNo = (int)Convert.ToInt64(await next.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false), CultureInfo.InvariantCulture);
+                }
+                else
+                {
+                    await using var dup = CreateCommand(connection, transaction,
+                        $"SELECT COUNT(*) FROM delivery_requests WHERE company_id = @company AND doc_no = @doc AND {NotDeleted}");
+                    Add(dup, "@company", companyId.Trim());
+                    Add(dup, "@doc", (long)request.DocNo);
+                    if (Convert.ToInt64(await dup.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false), CultureInfo.InvariantCulture) > 0)
+                        throw new InvalidOperationException($"Delivery request number {request.DocNo} already exists for this company.");
+                }
+                await using var insert = CreateCommand(connection, transaction,
+                    @"INSERT INTO delivery_requests (id, company_id, doc_no, request_date, party_code, address, area_code, driver_code, status, amount, notes, sales_doc_id, sales_doc_kind, vehicle_no, delivered_at, received_by, signature_image, created_by)
+                      VALUES (@id, @company, @doc, @date, @party, @address, @area, @driver, @status, @amount, @notes, @salesDoc, @salesKind, @vehicle, @deliveredAt, @receivedBy, @signature, @actor)");
+                BindDelivery(insert, companyId, request, actor);
+                await insert.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
+            }
+            else
+            {
+                await using var update = CreateCommand(connection, transaction,
+                    $@"UPDATE delivery_requests SET request_date = @date, party_code = @party, address = @address, area_code = @area, driver_code = @driver, amount = @amount, notes = @notes, sales_doc_id = @salesDoc, sales_doc_kind = @salesKind, vehicle_no = @vehicle, delivered_at = @deliveredAt, received_by = @receivedBy, signature_image = @signature, updated_by = @actor, updated_at = {NowExpr}
+                       WHERE company_id = @company AND id = @id AND {NotDeleted}");
+                BindDelivery(update, companyId, request, actor);
+                if (await update.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false) != 1)
+                    throw new InvalidOperationException("Delivery request could not be updated (missing or deleted).");
+            }
+            await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
+            return request.Id;
+        }
+        catch
+        {
+            await transaction.RollbackAsync(CancellationToken.None).ConfigureAwait(false);
+            throw;
+        }
+    }
+
+    public async Task SetDeliveryStatusAsync(string companyId, string requestId, string newStatus, string? driverCode, string actor, CancellationToken cancellationToken = default, string? receivedBy = null, byte[]? signatureImage = null)
+    {
+        RequireCompany(companyId);
+        await using var connection = CreateConnection();
+        await connection.OpenAsync(cancellationToken).ConfigureAwait(false);
+        await using var transaction = await connection.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
+        try
+        {
+            string current;
+            await using (var load = CreateCommand(connection, transaction,
+                $"SELECT status FROM delivery_requests WHERE company_id = @company AND id = @id AND {NotDeleted}"))
+            {
+                Add(load, "@company", companyId.Trim());
+                Add(load, "@id", requestId);
+                var value = await load.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false);
+                if (value is null or DBNull)
+                    throw new InvalidOperationException("Delivery request was not found for this company.");
+                current = Convert.ToString(value, CultureInfo.InvariantCulture)!;
+            }
+            if (!DeliveryStatuses.CanTransition(current, newStatus))
+                throw new InvalidOperationException($"Delivery request cannot move from '{current}' to '{newStatus}'.");
+            if (newStatus == DeliveryStatuses.Assigned && string.IsNullOrWhiteSpace(driverCode))
+                throw new InvalidOperationException("A driver is required to assign a delivery request.");
+
+            // Proof of delivery (W4): the Delivered transition stamps
+            // delivered_at automatically and stores the receiver name /
+            // signature when the caller captured them (the desk's POD
+            // flow requires the name — DefinitionService.DeliverWithProof).
+            // Assigning a driver defaults the vehicle from the driver's
+            // card when the request has none yet.
+            var podSet = newStatus == DeliveryStatuses.Delivered
+                ? ", delivered_at = @deliveredAt, received_by = COALESCE(@receivedBy, received_by), signature_image = COALESCE(@signature, signature_image)"
+                : string.Empty;
+            var vehicleSet = newStatus == DeliveryStatuses.Assigned
+                ? $", vehicle_no = COALESCE(NULLIF(vehicle_no, ''), (SELECT vehicle_no FROM drivers WHERE company_id = @company AND code = @driver AND {NotDeleted}))"
+                : string.Empty;
+            await using var update = CreateCommand(connection, transaction,
+                $"UPDATE delivery_requests SET status = @status, driver_code = COALESCE(@driver, driver_code){podSet}{vehicleSet}, updated_by = @actor, updated_at = {NowExpr} WHERE company_id = @company AND id = @id AND {NotDeleted}");
+            Add(update, "@status", newStatus);
+            Add(update, "@driver", (object?)NullIfBlank(driverCode) ?? DBNull.Value);
+            if (newStatus == DeliveryStatuses.Delivered)
+            {
+                Add(update, "@deliveredAt", DateTime.UtcNow.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture));
+                Add(update, "@receivedBy", (object?)NullIfBlank(receivedBy) ?? DBNull.Value);
+                Add(update, "@signature", (object?)signatureImage ?? DBNull.Value);
+            }
+            Add(update, "@actor", actor);
+            Add(update, "@company", companyId.Trim());
+            Add(update, "@id", requestId);
+            if (await update.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false) != 1)
+                throw new InvalidOperationException("Delivery request could not be updated.");
+            await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
+        }
+        catch
+        {
+            await transaction.RollbackAsync(CancellationToken.None).ConfigureAwait(false);
+            throw;
+        }
+    }
+
+    public async Task SoftDeleteDeliveryRequestAsync(string companyId, string requestId, string actor, CancellationToken cancellationToken = default)
+    {
+        RequireCompany(companyId);
+        await using var connection = CreateConnection();
+        await connection.OpenAsync(cancellationToken).ConfigureAwait(false);
+        await using var command = CreateCommand(connection, null,
+            $"UPDATE delivery_requests SET is_deleted = {DeletedValue}, updated_by = @actor, updated_at = {NowExpr} WHERE company_id = @company AND id = @id AND {NotDeleted}");
+        Add(command, "@company", companyId.Trim());
+        Add(command, "@id", requestId);
+        Add(command, "@actor", actor);
+        if (await command.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false) != 1)
+            throw new InvalidOperationException("Delivery request was not found or is already deleted.");
+    }
+
+    public async Task<IReadOnlyList<DriverSettlement>> ListDriverSettlementsAsync(string companyId, CancellationToken cancellationToken = default)
+    {
+        RequireCompany(companyId);
+        await using var connection = CreateConnection();
+        await connection.OpenAsync(cancellationToken).ConfigureAwait(false);
+        await using var command = CreateCommand(connection, null,
+            $"SELECT id, driver_code, settle_date, collected_amount, fees_amount, net_amount, status FROM driver_settlements WHERE company_id = @company AND {NotDeleted} ORDER BY settle_date DESC, driver_code LIMIT {ListLimit}");
+        Add(command, "@company", companyId.Trim());
+        var result = new List<DriverSettlement>();
+        await using var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
+        while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
+        {
+            result.Add(new DriverSettlement
+            {
+                Id = ReadString(reader, 0) ?? string.Empty,
+                DriverCode = ReadString(reader, 1) ?? string.Empty,
+                SettleDate = ReadDate(reader, 2) ?? DateOnly.MinValue,
+                CollectedAmount = ReadDecimal(reader, 3),
+                FeesAmount = ReadDecimal(reader, 4),
+                NetAmount = ReadDecimal(reader, 5),
+                Status = ReadString(reader, 6) ?? "Open"
+            });
+        }
+        return result;
+    }
+
+    public async Task<string> CloseDriverCashAsync(string companyId, string driverCode, DateOnly settleDate, decimal collectedAmount, decimal feesAmount, string actor, CancellationToken cancellationToken = default)
+    {
+        RequireCompany(companyId);
+        var id = Guid.NewGuid().ToString();
+        await using var connection = CreateConnection();
+        await connection.OpenAsync(cancellationToken).ConfigureAwait(false);
+        await using var command = CreateCommand(connection, null,
+            @"INSERT INTO driver_settlements (id, company_id, driver_code, settle_date, collected_amount, fees_amount, net_amount, status, created_by)
+              VALUES (@id, @company, @driver, @date, @collected, @fees, @net, 'Closed', @actor)");
+        Add(command, "@id", id);
+        Add(command, "@company", companyId.Trim());
+        Add(command, "@driver", driverCode.Trim());
+        Add(command, "@date", FormatDate(settleDate));
+        Add(command, "@collected", collectedAmount);
+        Add(command, "@fees", feesAmount);
+        Add(command, "@net", collectedAmount - feesAmount);
+        Add(command, "@actor", actor);
+        await command.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
+        return id;
+    }
+
+    // ------------------------------------------------------------------ helpers
+
+    private void BindDelivery(DbCommand command, string companyId, DeliveryRequest request, string actor)
+    {
+        Add(command, "@id", request.Id);
+        Add(command, "@company", companyId.Trim());
+        Add(command, "@doc", (long)request.DocNo);
+        Add(command, "@date", FormatDate(request.RequestDate));
+        Add(command, "@party", (object?)NullIfBlank(request.PartyCode) ?? DBNull.Value);
+        Add(command, "@address", (object?)NullIfBlank(request.Address) ?? DBNull.Value);
+        Add(command, "@area", (object?)NullIfBlank(request.AreaCode) ?? DBNull.Value);
+        Add(command, "@driver", (object?)NullIfBlank(request.DriverCode) ?? DBNull.Value);
+        Add(command, "@status", request.Status);
+        Add(command, "@amount", request.Amount);
+        Add(command, "@notes", (object?)NullIfBlank(request.Notes) ?? DBNull.Value);
+        Add(command, "@salesDoc", (object?)request.SalesDocId ?? DBNull.Value);
+        Add(command, "@salesKind", (object?)NullIfBlank(request.SalesDocKind) ?? DBNull.Value);
+        Add(command, "@vehicle", (object?)NullIfBlank(request.VehicleNo) ?? DBNull.Value);
+        Add(command, "@deliveredAt", (object?)NullIfBlank(request.DeliveredAt) ?? DBNull.Value);
+        Add(command, "@receivedBy", (object?)NullIfBlank(request.ReceivedBy) ?? DBNull.Value);
+        Add(command, "@signature", (object?)request.SignatureImage ?? DBNull.Value);
+        Add(command, "@actor", actor);
+    }
+
     private static InstallmentScheduleRow ReadScheduleRow(DbDataReader reader) => new()
     {
         Id = ReadString(reader, 0) ?? string.Empty,
