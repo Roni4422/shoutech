@@ -260,7 +260,20 @@
     "MaterialMoveAction": "نقل الحركات",
     "MaterialDiscounts": "حسومات المواد",
     "PurchaseRequisitions": "طلبات الشراء",
-    "LandedCosts": "التكاليف الإضافية"
+    "LandedCosts": "التكاليف الإضافية",
+    "MaterialMovePhase": {
+      "Starting": "جارٍ تجهيز النقل...",
+      "Validated": "تم التحقق من المادتين.",
+      "Sales": "جارٍ تحديث تفاصيل فواتير البيع...",
+      "Purchases": "جارٍ تحديث تفاصيل فواتير الشراء...",
+      "Movements": "جارٍ تحديث حركات المخزون...",
+      "Reservations": "جارٍ تحديث حجوزات المخزون...",
+      "Balances": "جارٍ دمج أرصدة المستودعات...",
+      "Commit": "جارٍ إنهاء معاملة قاعدة البيانات...",
+      "Committed": "تم تثبيت عملية النقل بنجاح."
+    },
+    "MaterialMoveRowsAffected": "عدد السجلات المتأثرة: {0}",
+    "MaterialMoveCloseBlocked": "عملية النقل ما زالت جارية. لا يمكن إغلاق النافذة قبل اكتمالها أو التراجع عنها."
   },
   "Accounts": {
     "Title": "الحسابات",
