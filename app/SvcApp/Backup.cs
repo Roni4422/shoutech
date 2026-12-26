@@ -1816,7 +1816,19 @@ internal static class SteiSvc
                 _log.LogInfo("Backup",
                     $"Encrypted backup created: {fullPath} " +
                     $"({result.Tables} tables, {result.Rows} rows, AES-256-GCM, signed)");
+                var session = UsrSession.Current;
+                await SecurityAuditLog.WriteAsync(companyCode, session?.Id, session?.Username ?? "(backup-service)",
+                    SecurityAuditLog.BackupCreated,
+                    $"Encrypted backup package created: {Path.GetFileName(fullPath)}; tables={result.Tables}; rows={result.Rows}.");
                 return fullPath;
+            }
+            catch (Exception ex)
+            {
+                var session = UsrSession.Current;
+                await SecurityAuditLog.WriteAsync(companyCode, session?.Id, session?.Username ?? "(backup-service)",
+                    SecurityAuditLog.BackupCreateFailed,
+                    $"Backup creation failed: {ex.GetType().Name}.");
+                throw;
             }
             finally
             {
@@ -1908,11 +1920,19 @@ internal static class SteiSvc
             {
                 _log.LogError("Backup",
                     $"Restore failed: {result.Message} ({result.FailedTables} tables, {result.FailedRows} rows)");
+                var failedSession = UsrSession.Current;
+                await SecurityAuditLog.WriteAsync(ResolveActiveCompanyCode(), failedSession?.Id, failedSession?.Username ?? "(backup-service)",
+                    SecurityAuditLog.BackupRestoreFailed,
+                    $"Restore rejected for package {Path.GetFileName(backupFilePath)}: {result.FailedTables} tables and {result.FailedRows} rows failed.");
                 throw new InvalidOperationException($"Backup restore failed: {result.Message}");
             }
 
             _log.LogInfo("Backup",
-                $"Backup restored: {backupFilePath} ({result.Tables} tables, {result.Rows} rows)");
+                $"Backup restored: {Path.GetFileName(backupFilePath)} ({result.Tables} tables, {result.Rows} rows)");
+            var session = UsrSession.Current;
+            await SecurityAuditLog.WriteAsync(ResolveActiveCompanyCode(), session?.Id, session?.Username ?? "(backup-service)",
+                SecurityAuditLog.BackupRestored,
+                $"Backup restored from {Path.GetFileName(backupFilePath)}; tables={result.Tables}; rows={result.Rows}.");
         }
 
         public async Task<bool> ValidateBackupAsync(string backupFilePath, CancellationToken ct = default)

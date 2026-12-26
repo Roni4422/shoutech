@@ -618,6 +618,10 @@ public static class SecurityAuditLog
     public const string PosEntryPasswordCleared = "POS_ENTRY_PASSWORD_CLEARED";
     public const string PosDirectLogin = "POS_DIRECT_LOGIN";
     public const string EulaAccepted = "EULA_ACCEPTED";
+    public const string BackupCreated = "BACKUP_CREATED";
+    public const string BackupCreateFailed = "BACKUP_CREATE_FAILED";
+    public const string BackupRestored = "BACKUP_RESTORED";
+    public const string BackupRestoreFailed = "BACKUP_RESTORE_FAILED";
 
     /// <summary>
     /// Synchronous best-effort audit entry for synchronous business services.
