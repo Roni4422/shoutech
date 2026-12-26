@@ -42,7 +42,8 @@ public static class StkPost
         string FirstMovementDate,
         string LastMovementDate,
         int ReferencesBefore,
-        int ReferencesAfter)
+        int ReferencesAfter,
+        string ReferenceSummary)
     {
         public int Total => DocumentLines + Movements + RelatedRows;
     }
@@ -707,7 +708,9 @@ public static class StkPost
                 .ToList();
             var beforeCounts = CountMaterialReferences(
                 connection, tx, company, sourceMaterialId, referenceTables);
-            var beforeTotal = beforeCounts.Values.Sum();
+            var codeReferenceCounts = CountMaterialCodeReferences(
+                connection, tx, company, source.Code);
+            var beforeTotal = beforeCounts.Values.Sum() + codeReferenceCounts.Values.Sum();
 
             progress?.Report(new MaterialHistoryMoveProgress(18, "History scope inspected"));
             var documentLines = 0;
@@ -796,21 +799,36 @@ public static class StkPost
 
             progress?.Report(new MaterialHistoryMoveProgress(84, "Stock balances consolidated"));
             MoveMaterialBalances(connection, tx, company, sourceMaterialId, targetMaterialId);
+            if (beforeCounts.TryGetValue("cls_stock_balances", out var balanceRowsMoved))
+                relatedRows += balanceRowsMoved;
+            relatedRows += UpdateMaterialCodeReferences(
+                connection, tx, company, source.Code, target.Code);
 
+            var afterTables = ReadMaterialReferenceTables(connection, tx)
+                .Where(x => !string.Equals(x.Name, "cls", StringComparison.OrdinalIgnoreCase))
+                .ToList();
             var afterCounts = CountMaterialReferences(
-                connection, tx, company, sourceMaterialId, ReadMaterialReferenceTables(connection, tx)
-                    .Where(x => !string.Equals(x.Name, "cls", StringComparison.OrdinalIgnoreCase))
-                    .ToList());
-            var residuals = afterCounts.Where(x => x.Value > 0).ToList();
+                connection, tx, company, sourceMaterialId, afterTables);
+            var afterCodeReferences = CountMaterialCodeReferences(
+                connection, tx, company, source.Code);
+            var residuals = afterCounts.Where(x => x.Value > 0)
+                .Select(x => $"{x.Key}: {x.Value}")
+                .Concat(afterCodeReferences.Where(x => x.Value > 0)
+                    .Select(x => $"{x.Key}: {x.Value}"))
+                .ToList();
             if (residuals.Count > 0)
             {
-                var detail = string.Join(", ", residuals.Select(x => $"{x.Key}: {x.Value}"));
+                var detail = string.Join(", ", residuals);
                 throw new MaterialHistoryMoveException(
                     "INV-MRG-006",
                     $"The transfer was rolled back because source references remain: {detail}.");
             }
 
-            var afterTotal = afterCounts.Values.Sum();
+            var afterTotal = afterCounts.Values.Sum() + afterCodeReferences.Values.Sum();
+            var referenceSummary = string.Join(", ",
+                beforeCounts.Where(x => x.Value > 0).Select(x => $"{x.Key}={x.Value}")
+                    .Concat(codeReferenceCounts.Where(x => x.Value > 0)
+                        .Select(x => $"{x.Key}={x.Value}")));
             if (beforeTotal == 0 || (documentLines == 0 && movements == 0 && relatedRows == 0))
                 throw new MaterialHistoryMoveException("INV-MRG-004", "No material history or linked records were found to move.");
 
@@ -825,7 +843,8 @@ public static class StkPost
                 movementRange.First,
                 movementRange.Last,
                 beforeTotal,
-                afterTotal);
+                afterTotal,
+                referenceSummary);
         }
         catch (MaterialHistoryMoveException)
         {
@@ -884,21 +903,21 @@ public static class StkPost
                 SELECT h.doc_date
                 FROM sales_document_lines l
                 INNER JOIN sales_documents h ON h.doc_id=l.doc_id
-                WHERE h.company_id=$c AND l.material_id=$material
+                WHERE h.company_id=$c AND h.status='Posted' AND l.material_id=$material
                 UNION ALL
                 SELECT h.doc_date
                 FROM purchase_document_lines l
                 INNER JOIN purchase_documents h ON h.doc_id=l.doc_id
-                WHERE h.company_id=$c AND l.material_id=$material
+                WHERE h.company_id=$c AND h.status='Posted' AND l.material_id=$material
                 UNION ALL
                 SELECT order_date
                 FROM manufacturing_orders
-                WHERE company_id=$c AND finished_material_id=$material
+                WHERE company_id=$c AND status='Posted' AND finished_material_id=$material
                 UNION ALL
                 SELECT h.order_date
                 FROM manufacturing_order_lines l
                 INNER JOIN manufacturing_orders h ON h.order_id=l.order_id
-                WHERE h.company_id=$c AND l.material_id=$material
+                WHERE h.company_id=$c AND h.status='Posted' AND l.material_id=$material
             ) history_dates;
             """;
         Add(command, "$c", company);
@@ -1026,6 +1045,65 @@ public static class StkPost
         return counts;
     }
 
+    private static readonly (string Table, string Column)[] MaterialCodeReferenceColumns =
+    {
+        ("cls", "bonus_item_code"),
+        ("customer_prices", "cls_code"),
+        ("mfg_boms", "cls_code"),
+        ("mfg_planned_orders", "cls_code"),
+        ("mfg_purchase_suggestions", "cls_code"),
+        ("itm_grp_promo_rule", "gift_cls_code")
+    };
+
+    private static Dictionary<string, int> CountMaterialCodeReferences(
+        DbConnection connection,
+        DbTransaction tx,
+        string company,
+        string materialCode)
+    {
+        var counts = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+        foreach (var (table, column) in MaterialCodeReferenceColumns)
+        {
+            using var command = connection.CreateCommand();
+            command.Transaction = tx;
+            command.CommandText = $"""
+                SELECT COUNT(*) FROM "{table}"
+                WHERE company_id=$c AND "{column}"=$sourceCode;
+                """;
+            Add(command, "$c", company);
+            Add(command, "$sourceCode", materialCode);
+            counts[$"{table}.{column}"] = Convert.ToInt32(
+                command.ExecuteScalar() ?? 0,
+                CultureInfo.InvariantCulture);
+        }
+        return counts;
+    }
+
+    private static int UpdateMaterialCodeReferences(
+        DbConnection connection,
+        DbTransaction tx,
+        string company,
+        string sourceCode,
+        string targetCode)
+    {
+        var updated = 0;
+        foreach (var (table, column) in MaterialCodeReferenceColumns)
+        {
+            using var command = connection.CreateCommand();
+            command.Transaction = tx;
+            command.CommandText = $"""
+                UPDATE "{table}"
+                SET "{column}"=$targetCode
+                WHERE company_id=$c AND "{column}"=$sourceCode;
+                """;
+            Add(command, "$targetCode", targetCode);
+            Add(command, "$sourceCode", sourceCode);
+            Add(command, "$c", company);
+            updated += command.ExecuteNonQuery();
+        }
+        return updated;
+    }
+
     private static string MaterialReferenceScope(MaterialReferenceTable table)
     {
         if (table.Name.Equals("stock_reservations", StringComparison.OrdinalIgnoreCase))
@@ -1144,7 +1222,15 @@ public static class StkPost
             // Step 6: merge the engine-maintained stock_value, not a
             // re-derived qty x average (the two are the same only while
             // every writer was the engine).
-            var value = sourceBalance.StockValue + (targetActive ? targetBalance!.StockValue : 0m);
+            var sourceValue = sourceBalance.StockValue != 0m
+                ? sourceBalance.StockValue
+                : sourceBalance.Available * sourceBalance.AverageCost;
+            var targetValue = !targetActive
+                ? 0m
+                : targetBalance!.StockValue != 0m
+                    ? targetBalance.StockValue
+                    : targetBalance.Available * targetBalance.AverageCost;
+            var value = sourceValue + targetValue;
             var averageCost = available == 0
                 ? (targetActive ? targetBalance!.AverageCost : sourceBalance.AverageCost)
                 : decimal.Round(value / available, 6, MidpointRounding.AwayFromZero);
