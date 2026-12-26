@@ -450,6 +450,119 @@ public class GlPostingTests
     }
 
     [Fact]
+    public async Task InstallmentReceipt_PostPartialAndReverse_UpdatesScheduleAndReceiptNumberAtomically()
+    {
+        using var db = await SeededAsync();
+        var planId = Guid.NewGuid().ToString("D");
+        var scheduleId = Guid.NewGuid().ToString("D");
+        using (var connection = new SqliteConnection(db.ConnectionString))
+        {
+            connection.Open();
+            using var seed = connection.CreateCommand();
+            seed.CommandText = """
+                INSERT INTO parties (id, company_id, kind, code, name_en, ledger_id, is_deleted)
+                VALUES ($partyId, 'GL1', 'C', 'CUST-INS', 'Installment Customer', 501, 0);
+
+                INSERT INTO installments
+                    (id, company_id, party_code, doc_ref, total_amount, down_payment,
+                     installment_count, start_date, status, currency_code, created_by)
+                VALUES ($planId, 'GL1', 'CUST-INS', 'INV-INS-1', 100, 0,
+                        1, '2026-03-10', 'Active', 'SAR', 'gl-test');
+
+                INSERT INTO installment_schedule
+                    (id, company_id, installment_id, seq, due_date, amount, paid_amount, status, created_by)
+                VALUES ($scheduleId, 'GL1', $planId, 1, '2026-03-10', 100, 0, 'Due', 'gl-test');
+                """;
+            seed.Parameters.AddWithValue("$partyId", Guid.NewGuid().ToString("D"));
+            seed.Parameters.AddWithValue("$planId", planId);
+            seed.Parameters.AddWithValue("$scheduleId", scheduleId);
+            seed.ExecuteNonQuery();
+        }
+
+        var store = new JournalRepository("SQLite", db.ConnectionString);
+        var journal = new JournalService(store);
+        var cash = await store.ResolveAccountIdAsync(db.CompanyId, "131");
+        var receivable = await store.ResolveAccountIdAsync(db.CompanyId, "1201");
+
+        async Task<Guid> CreateReceiptDraft(decimal amount)
+            => await journal.CreateDraftAsync(
+                db.CompanyId,
+                new DateOnly(2026, 3, 10),
+                "Installment customer receipt",
+                Actor,
+                new[]
+                {
+                    new JournalLineRequest(cash, amount, 0m),
+                    new JournalLineRequest(receivable, 0m, amount)
+                },
+                referenceNumber: $"INS:{scheduleId}",
+                currencyCode: "SAR",
+                exchangeRate: 1m,
+                partyLink: new VoucherPartyLinkRequest(
+                    CompanyCode, "C", 501, "CUST-INS", "RCV", "RCV-INS", amount, "SAR"),
+                sourceDocType: "RCV",
+                classificationRequest: new AccountingClassificationRequest(
+                    AccountingSourceKind.CustomerReceipt,
+                    AccountingTransactionNature.CustomerSettlement));
+
+        var firstReceipt = await CreateReceiptDraft(40m);
+        await journal.PostAsync(firstReceipt, Actor);
+
+        var definitions = new DefinitionRepository("SQLite", db.ConnectionString);
+        var firstSchedule = Assert.Single(await definitions.ListScheduleAsync(CompanyCode, planId));
+        Assert.Equal(40m, firstSchedule.PaidAmount);
+        Assert.Equal(ScheduleStatuses.Partial, firstSchedule.Status);
+        Assert.False(string.IsNullOrWhiteSpace(firstSchedule.ReceiptNo));
+
+        var planAfterPartial = Assert.Single(await definitions.ListInstallmentsAsync(CompanyCode, "CUST-INS", null));
+        Assert.Equal(InstallmentStatuses.Active, planAfterPartial.Status);
+        Assert.Equal(40m, planAfterPartial.PaidTotal);
+
+        var definitionService = new DefinitionService(definitions);
+        await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            definitionService.DeleteInstallmentAsync(CompanyCode, planId, Actor));
+
+        var secondReceipt = await CreateReceiptDraft(60m);
+        await journal.PostAsync(secondReceipt, Actor);
+        var fullyPaid = Assert.Single(await definitions.ListScheduleAsync(CompanyCode, planId));
+        Assert.Equal(100m, fullyPaid.PaidAmount);
+        Assert.Equal(ScheduleStatuses.Paid, fullyPaid.Status);
+        Assert.False(string.IsNullOrWhiteSpace(fullyPaid.ReceiptNo));
+
+        var completedPlan = Assert.Single(await definitions.ListInstallmentsAsync(CompanyCode, "CUST-INS", null));
+        Assert.Equal(InstallmentStatuses.Completed, completedPlan.Status);
+        Assert.Equal(100m, completedPlan.PaidTotal);
+
+        await journal.ReverseAsync(secondReceipt, Actor, "Reverse installment receipt");
+        var afterSecondReversal = Assert.Single(await definitions.ListScheduleAsync(CompanyCode, planId));
+        Assert.Equal(40m, afterSecondReversal.PaidAmount);
+        Assert.Equal(ScheduleStatuses.Partial, afterSecondReversal.Status);
+        Assert.False(string.IsNullOrWhiteSpace(afterSecondReversal.ReceiptNo));
+
+        await journal.ReverseAsync(firstReceipt, Actor, "Reverse first installment receipt");
+        var restored = Assert.Single(await definitions.ListScheduleAsync(CompanyCode, planId));
+        Assert.Equal(0m, restored.PaidAmount);
+        Assert.Equal(ScheduleStatuses.Due, restored.Status);
+        Assert.Null(restored.PaidDate);
+        Assert.Null(restored.ReceiptNo);
+
+        var reopenedPlan = Assert.Single(await definitions.ListInstallmentsAsync(CompanyCode, "CUST-INS", null));
+        Assert.Equal(InstallmentStatuses.Active, reopenedPlan.Status);
+        Assert.Equal(0m, reopenedPlan.PaidTotal);
+
+        using var verify = new SqliteConnection(db.ConnectionString);
+        verify.Open();
+        using var ledger = verify.CreateCommand();
+        ledger.CommandText = """
+            SELECT COALESCE(SUM(credit), 0) - COALESCE(SUM(debit), 0)
+            FROM party_ledger
+            WHERE company_id = 'GL1' AND party_kind = 'C' AND party_id = 501
+              AND doc_kind = 'RCV';
+            """;
+        Assert.Equal(0m, Convert.ToDecimal(ledger.ExecuteScalar(), CultureInfo.InvariantCulture));
+    }
+
+    [Fact]
     public async Task DocumentPosting_DuplicateSource_IsBlockedWithAcc5012()
     {
         using var db = await SeededAsync();
