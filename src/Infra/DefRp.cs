@@ -516,7 +516,16 @@ public sealed class DefinitionRepository : IDefinitionRepository
         await using var connection = CreateConnection();
         await connection.OpenAsync(cancellationToken).ConfigureAwait(false);
         await using var command = CreateCommand(connection, null,
-            "SELECT id, installment_id, seq, due_date, amount, paid_amount, paid_date, status FROM installment_schedule WHERE company_id = @company AND installment_id = @plan ORDER BY seq");
+            @"SELECT s.id, s.installment_id, s.seq, s.due_date, s.amount, s.paid_amount, s.paid_date, s.status,
+                      e.document_number
+               FROM installment_schedule s
+               LEFT JOIN journal_entries e
+                 ON e.company_id = s.company_id
+                AND e.reference_number = ('INS:' || s.id)
+                AND e.source_doc_type = 'RCV'
+                AND e.status = 'Posted'
+               WHERE s.company_id = @company AND s.installment_id = @plan
+               ORDER BY s.seq");
         Add(command, "@company", companyId.Trim());
         Add(command, "@plan", installmentId);
         var result = new List<InstallmentScheduleRow>();
@@ -1061,7 +1070,8 @@ public sealed class DefinitionRepository : IDefinitionRepository
         Amount = ReadDecimal(reader, 4),
         PaidAmount = ReadDecimal(reader, 5),
         PaidDate = ReadDate(reader, 6),
-        Status = ReadString(reader, 7) ?? ScheduleStatuses.Due
+        Status = ReadString(reader, 7) ?? ScheduleStatuses.Due,
+        ReceiptNo = reader.FieldCount > 8 ? ReadString(reader, 8) : null
     };
 
     private static DeliveryRequest ReadDeliveryRequest(DbDataReader reader) => new()
