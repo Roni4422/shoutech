@@ -1825,6 +1825,11 @@ namespace ShouTech.App.Views
                         TextAlignment = TextAlignment.Right,
                         VerticalAlignment = VerticalAlignment.Center
                     };
+                    private readonly TextBlock _moveProgressStage = new()
+                    {
+                        VerticalAlignment = VerticalAlignment.Center,
+                        TextTrimming = TextTrimming.CharacterEllipsis
+                    };
                     private bool _isMovingHistory;
 
                     protected override string PrefKey => "MaterialHistoryMoveWin";
@@ -1853,6 +1858,7 @@ namespace ShouTech.App.Views
                         _sourceMaterial.ToolTip = T("Inventory.MaterialFilterHint");
                         _targetMaterial.ToolTip = T("Inventory.MaterialFilterHint");
                         _post.Content = T("Inventory.MaterialMoveAction");
+                        _moveProgressStage.Text = T("Inventory.MaterialMoveStageReady");
                         _post.IsEnabled = AppHost.Permissions.Has(PermCat.Inventory.ItemUpdate);
                     }
 
@@ -1885,12 +1891,16 @@ namespace ShouTech.App.Views
                         root.Children.Add(actionPanel);
 
                         var progressPanel = new Grid { Margin = new Thickness(0, 2, 0, 0) };
-                        progressPanel.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+                        progressPanel.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(3, GridUnitType.Star) });
+                        progressPanel.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(2, GridUnitType.Star) });
                         progressPanel.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
                         Grid.SetColumn(_moveProgress, 0);
-                        Grid.SetColumn(_moveProgressText, 1);
-                        _moveProgressText.Margin = new Thickness(8, 0, 0, 0);
+                        Grid.SetColumn(_moveProgressStage, 1);
+                        Grid.SetColumn(_moveProgressText, 2);
+                        _moveProgressStage.Margin = new Thickness(10, 0, 6, 0);
+                        _moveProgressText.Margin = new Thickness(6, 0, 0, 0);
                         progressPanel.Children.Add(_moveProgress);
+                        progressPanel.Children.Add(_moveProgressStage);
                         progressPanel.Children.Add(_moveProgressText);
                         Grid.SetRow(progressPanel, 3);
                         root.Children.Add(progressPanel);
@@ -1965,6 +1975,7 @@ namespace ShouTech.App.Views
                         }
                         catch (Exception ex)
                         {
+                            _moveProgressStage.Text = T("Inventory.MaterialMoveStageFailed");
                             AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "WhsWin.xaml.MoveHistory_Click");
                             ShowFailure("INV-MRG-005", ex, "Loading materials for history transfer failed.");
                             return;
@@ -1990,10 +2001,12 @@ namespace ShouTech.App.Views
                         _targetMaterial.IsEnabled = false;
                         _moveProgress.Value = 0;
                         _moveProgressText.Text = "0%";
+                        _moveProgressStage.Text = T("Inventory.MaterialMoveStageValidating");
                         var progress = new Progress<StkPost.MaterialHistoryMoveProgress>(update =>
                         {
                             _moveProgress.Value = update.Percent;
                             _moveProgressText.Text = $"{update.Percent}%";
+                            _moveProgressStage.Text = LocalizeMoveProgressStage(update.Stage);
                         });
                         try
                         {
@@ -2015,6 +2028,7 @@ namespace ShouTech.App.Views
                         }
                         catch (StkPost.MaterialHistoryMoveException ex)
                         {
+                            _moveProgressStage.Text = T("Inventory.MaterialMoveStageFailed");
                             AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "WhsWin.xaml.MoveHistory_Click");
                             ShowFailure(ex.ErrorCode, ex, ex.Message);
                         }
@@ -2030,6 +2044,24 @@ namespace ShouTech.App.Views
                             _sourceMaterial.IsEnabled = true;
                             _targetMaterial.IsEnabled = true;
                         }
+                    }
+
+                    private string LocalizeMoveProgressStage(string stage)
+                    {
+                        var key = stage switch
+                        {
+                            "Validating" => "Inventory.MaterialMoveStageValidating",
+                            "Database connected" => "Inventory.MaterialMoveStageConnected",
+                            "Material units validated" => "Inventory.MaterialMoveStageUnits",
+                            "History scope inspected" => "Inventory.MaterialMoveStageScope",
+                            "Stock balances consolidated" => "Inventory.MaterialMoveStageBalances",
+                            "Validating final balances and references" => "Inventory.MaterialMoveStageFinal",
+                            "Completed" => "Inventory.MaterialMoveStageCompleted",
+                            _ when stage.StartsWith("Related history moved:", StringComparison.Ordinal) =>
+                                "Inventory.MaterialMoveStageRelated",
+                            _ => "Inventory.MaterialMoveStageProcessing"
+                        };
+                        return T(key);
                     }
 
                     private long? ResolveMaterialId(TextBox input, bool source)
