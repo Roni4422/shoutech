@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "788d21397d5ff802ad62f4f4ea8dccf7b6efec03",
+  "generated_from_commit": "64f8311abe0a4500d0032abb3d1493bd03a8f722",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -175,10 +175,10 @@
     },
     {
       "path": "app/GrdTbB.cs",
-      "bytes": 161301,
-      "lines": 3782,
-      "sha256": "b8d5c1cc480e49834ae4c49cabc419a2f7c29d667f43edcafb7ed8440a51ae13",
-      "git_blob": "1a5f7f13a3c9863bf6c6bad997501955c057f756",
+      "bytes": 162918,
+      "lines": 3817,
+      "sha256": "b295ddc1bb8010cc8cb8382406f6701e8235d49fdc325ffa5d689049656b89a3",
+      "git_blob": "abcd35583bcdfaed460417e1b35d5afa711ea764",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Standard Excel-like table behavior used by every DataGrid in the ERP. Provides row selection, a consistent right-click menu, row insertion/deletion, row-height expansion and copy helpers without requiring per-window XAML. Also owns the keyb"
@@ -1765,20 +1765,20 @@
     },
     {
       "path": "app/Views/BarWin.cs",
-      "bytes": 60932,
-      "lines": 1412,
-      "sha256": "ba251e477bbf34fc870e38e1bf7ecf0e882e5f51d0cfa82275e07db7cb5affb8",
-      "git_blob": "a6683a3c437a6ca4162c0f5156ffc72cff09bf34",
+      "bytes": 63095,
+      "lines": 1469,
+      "sha256": "d62d790567e2484a1cbff5100731cfb64ccbe40e8dc348415003b36451adc77d",
+      "git_blob": "7c0f07bf100c97d729b405ccfcfbd5074391c507",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "\"Print Barcode\" (Inventory > Barcode) — Phase 7B role 3. Creates a barcode label for ONE item (picked from the items card or entered manually) and prints the requested number of copies. The preview and print output use the real Code-128 enc"
     },
     {
       "path": "app/Views/BaseWin.cs",
-      "bytes": 226902,
-      "lines": 5157,
-      "sha256": "8e213f1ae343d9ddfdb2de69b50a014ff74465b6551a357842337579e0c0a83c",
-      "git_blob": "82e64e61af7fd2aff0b62b60d2ce7174364e028e",
+      "bytes": 228580,
+      "lines": 5193,
+      "sha256": "c5b9ec32bccc5d3d1696afb3e5b21fd8b1352f99c2fda3b9bae8aed95cec05c5",
+      "git_blob": "62146a97ceb486c3bdd7a5f926a5adc76c807f3c",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Mandatory abstract base class for every secondary window in ShouTech ERP. Enforces the shell contract automatically for all derived windows: 1. Language - re-localizes live when the shell language changes. 2. Flow direction - RTL/LTR derive"
@@ -4577,8 +4577,8 @@
       "path": "docs/FILE_DEPENDENCIES.json",
       "bytes": 850829,
       "lines": 19571,
-      "sha256": "6b4ddbc3b2c7fb81d77a883e9a7b75a5db109676cc17c4958472cc0fd8b9b4f5",
-      "git_blob": "ab0ec53132093aba0b56209fbffb318c88df22e0",
+      "sha256": "57b218335841b92fe08ade6e93108da1f6df40545cb039c53be503c6a14d1763",
+      "git_blob": "fc835c0faf74f554cb9cad292a95638f551be46e",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4587,8 +4587,8 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2665,
       "lines": 59,
-      "sha256": "cfb5f2ae9524aed1cb2b3829f5e5c27c6c829a813c9c87ff3426c9c2d3fdd284",
-      "git_blob": "7e8b6e4c00bc4b4487a269ea99ebb8ab8db05757",
+      "sha256": "72e17dd9dd009b053fddb1df001587e204cf512dbb6c9f35820d2290ba346446",
+      "git_blob": "aeb89340b4eb9f3faacb3ad83ae32a145b31f5a3",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
@@ -4597,8 +4597,8 @@
       "path": "docs/FILE_INDEX.md",
       "bytes": 298595,
       "lines": 1112,
-      "sha256": "cd9f43d4d78864bc392882c89565e7b8e41df325567138e80968a49e95ab7edf",
-      "git_blob": "7dfc01f23d98607e3d0f9aa21a991d15fee890b0",
+      "sha256": "0b91900bbdb6ec48db07a4e678fd18998ffbcf7b5fcd4926e3189d01b7acd1d4",
+      "git_blob": "ffd38b177c77a1ef0b4506a296d49ab99c41da9f",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
@@ -4607,8 +4607,8 @@
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "bytes": 470199,
       "lines": 15225,
-      "sha256": "378268cb858d511e12e3e54060f4fb7653153654f5cdf8c001ce8c9835f08953",
-      "git_blob": "01e6406c5b8d41f9b46ce30ca685e8a46c1029bb",
+      "sha256": "7ba043cf9f9de799be5257d112fa7a007a68fd261e7a93d258519b0dbb13fd9a",
+      "git_blob": "084b349b6c2889a6b8535d3f766f09928867d3a5",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -8605,10 +8605,10 @@
     },
     {
       "path": "tests/Kern.Tests/RowNumT.cs",
-      "bytes": 6078,
-      "lines": 146,
-      "sha256": "15e9f488fae69fbc35c62e7a09dfdce64702f77228056b9d2524d3e8ee6f9d29",
-      "git_blob": "5533e0bb8cb0231f7b7d5d2b3c8feeedbae0a7ba",
+      "bytes": 7762,
+      "lines": 176,
+      "sha256": "0b7b657f25937128aa43d1845ef77da397ef71569a7db4609cfba2e40251f73d",
+      "git_blob": "c0f6780894b69ae9c643d1293a76159b26b38fe2",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Service row-number column + audit line marks (Man 2026-12-24, docs/ROW_NUMBERS_2026-12-24.md). Source guards in the FamT style: WPF rows cannot instantiate headless here, so the central contracts are pinned in source and proven live on Man'"
