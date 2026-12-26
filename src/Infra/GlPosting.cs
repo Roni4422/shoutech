@@ -1469,6 +1469,18 @@ public static class GlPosting
 
     internal static object FormatGuid(string prov, Guid value) => prov == "PostgreSQL" ? value : value.ToString("D");
 
+    private static object? ExecuteScalar(
+        DbConnection connection,
+        DbTransaction transaction,
+        string sql,
+        params (string Name, object Value)[] parameters)
+    {
+        using var command = CreateCommand(connection, transaction, sql);
+        foreach (var (name, value) in parameters)
+            Add(command, name, value);
+        return command.ExecuteScalar();
+    }
+
     internal static DbCommand CreateCommand(DbConnection connection, DbTransaction? transaction, string sql)
     {
         var command = connection.CreateCommand();
