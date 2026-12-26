@@ -768,7 +768,7 @@ public sealed class BcdGenWin : BaseWin
 
     /// <summary>Modal label preview: the same page the printer
     /// receives, with Print and Close in the bottom bar.</summary>
-    private sealed class BcdPreviewWin : BaseWin
+    internal sealed class BcdPreviewWin : BaseWin
     {
         protected override bool PersistGeometry => false;
         public override string HelpTopicKey => "BcdGenWin";

@@ -5690,7 +5690,9 @@
     "PrintSuccess": "Tâche d'impression envoyée avec succès",
     "SaveToItem": "Enregistrer dans la fiche article",
     "SavedToItem": "Code-barres et prix enregistrés dans la fiche article.",
-    "ItemNotFound": "Choisissez un article ou saisissez le code d'un article existant."
+    "ItemNotFound": "Choisissez un article ou saisissez le code d'un article existant.",
+    "DefaultDesign": "Design par défaut",
+    "ScheduleStatus": "Planning : {0} article(s), {1} étiquette(s) à imprimer"
   },
   "Budget": {
     "Title": "Budgets",

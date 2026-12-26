@@ -24,6 +24,15 @@ namespace ShouTech.App.Views;
 /// </summary>
 public sealed class BarWin : BaseWin
 {
+    // Printable entry schedule (Man 2026-12-26: the window was
+    // a bare table with only Close — no header fields, no basic
+    // buttons). The contract row is New / Edit / Delete /
+    // Cancel / Preview / Print / Close; secondary actions
+    // (find item, add to schedule, save to item, designs) move
+    // to the bar's right-click, losing nothing.
+    protected override WindowButtonKind ButtonKind =>
+        WindowButtonKind.PrintableEntry;
+
     private readonly TextBox _txtItemCode = new();
     private readonly TextBox _txtItemName = new();
     private readonly TextBox _txtBarcode = new();
@@ -34,7 +43,14 @@ public sealed class BarWin : BaseWin
     private readonly TextBox _txtCopies = new() { Text = "1" };
 
     private readonly Button _btnGen = new();
+    private readonly Button _btnEdit = new();
+    private readonly Button _btnDelete = new();
+    private readonly Button _btnCancel = new();
+    private readonly Button _btnPreview = new();
     private readonly Button _btnPrint = new();
+    private readonly ComboBox _cbDesign = new();
+    private readonly List<int?> _designIds = new();
+    private readonly TextBlock _status = new();
     private readonly Button _btnPrintDesigns = new();
     private int? _selectedDesignId;
     private readonly Button _btnPick = new();
@@ -116,6 +132,10 @@ public sealed class BarWin : BaseWin
         // buttons in the language the window first opened in).
         StyleButton(_btnPick, "Invoice.FindItem");
         StyleButton(_btnGen, "Common.New");
+        StyleButton(_btnEdit, "Common.Edit");
+        StyleButton(_btnDelete, "Common.Delete");
+        StyleButton(_btnCancel, "Common.Cancel");
+        StyleButton(_btnPreview, "Common.Preview");
         StyleButton(_btnSave, "BarcodeTool.SaveToItem");
         StyleButton(_btnPrint, "BarcodeTool.Print");
         // Print-button dropdown: saved barcode designs by name
@@ -148,11 +168,17 @@ public sealed class BarWin : BaseWin
             }
         };
         _btnSave.Click += (_, _) => SaveToItem();
+        _btnAddSchedule.Click += (_, _) => AddToSchedule();
+        _btnEdit.Click += (_, _) => EditSelectedRow();
+        _btnDelete.Click += (_, _) => DeleteSelectedRow();
+        _btnCancel.Click += (_, _) => CancelRowEdit();
+        _btnPreview.Click += async (_, _) => await PreviewLabelsAsync();
         _btnPrint.Click += async (_, _) => await PrintCopiesAsync();
         _btnGen.Click += (_, _) =>
         {
             _schedule.Clear();
             _schedule.Add(new PrintRow());
+            ClearHeader();
             _scheduleGrid.SelectedItem = _schedule[0];
             _scheduleGrid.CurrentCell = new DataGridCellInfo(
                 _schedule[0], _scheduleGrid.Columns[0]);
@@ -160,12 +186,19 @@ public sealed class BarWin : BaseWin
             _scheduleGrid.BeginEdit();
         };
 
-        // Table-only window (owner 2026-12-18): no header fields,
-        // no preview image — the whole window is the table, with
-        // the main buttons at the bottom.
+        // Basic buttons in Man's order (2026-12-26), secondary
+        // actions after them (central pass overflows those to
+        // the bar's right-click).
         toolbar.Children.Add(_btnGen);
+        toolbar.Children.Add(_btnEdit);
+        toolbar.Children.Add(_btnDelete);
+        toolbar.Children.Add(_btnCancel);
+        toolbar.Children.Add(_btnPreview);
         toolbar.Children.Add(_btnPrint);
         toolbar.Children.Add(_btnPrintDesigns);
+        toolbar.Children.Add(_btnPick);
+        toolbar.Children.Add(_btnAddSchedule);
+        toolbar.Children.Add(_btnSave);
         toolbar.Children.Add(_btnClose);
         // Explorer-style bottom command bar: flat, transparent, subtle 1px top divider.
         var actionBar = new Border
@@ -177,7 +210,6 @@ public sealed class BarWin : BaseWin
         };
         actionBar.SetResourceReference(Border.BorderBrushProperty, "BorderBrush");
         DockPanel.SetDock(actionBar, Dock.Bottom);
-        root.Children.Add(actionBar);
 
         // Print schedule table: owner column order — item
         // name, unit, count, color, size, barcode last. Docked
@@ -240,9 +272,286 @@ public sealed class BarWin : BaseWin
                 SyncFormFromRow(row);
         };
         _schedule.Add(new PrintRow());
+        _schedule.CollectionChanged += (_, _) => UpdateStatus();
 
+        // Header fields + live label preview on top (Man
+        // 2026-12-26), status above the bottom bar, table fills
+        // the rest. Docked panels are added before the filling
+        // grid so the bar can never swallow the window.
+        var header = BuildHeader();
+        DockPanel.SetDock(header, Dock.Top);
+        root.Children.Add(header);
+        _status.Margin = new Thickness(0, 8, 0, 0);
+        _status.FontWeight = FontWeights.SemiBold;
+        _status.SetResourceReference(TextBlock.ForegroundProperty, "TextPrimary");
+        DockPanel.SetDock(_status, Dock.Bottom);
+        root.Children.Add(_status);
+        root.Children.Add(actionBar);
         root.Children.Add(_scheduleGrid);
         Content = root;
+        UpdateStatus();
+        Loaded += async (_, _) => await LoadDesignsAsync();
+    }
+
+
+    // ------------------------------------------------------------------
+    // Header fields + live preview (Man 2026-12-26)
+    // ------------------------------------------------------------------
+
+    private static TextBlock HeaderLabel(string key)
+    {
+        var label = new TextBlock
+        {
+            Text = T(key),
+            Tag = key,
+            VerticalAlignment = VerticalAlignment.Center,
+            Margin = new Thickness(0, 0, 6, 0)
+        };
+        label.SetResourceReference(TextBlock.ForegroundProperty, "TextPrimary");
+        return label;
+    }
+
+    private static void StyleField(Control field)
+    {
+        field.SetResourceReference(StyleProperty,
+            field is ComboBox ? "VisuComboBoxStyle" : "VisuTextBoxStyle");
+        field.Margin = new Thickness(0, 2, 8, 2);
+    }
+
+    private Border BuildHeader()
+    {
+        foreach (var field in new Control[]
+                 {
+                     _txtItemCode, _txtItemName, _txtBarcode,
+                     _txtPrice, _txtCopies, _cbType, _cbDesign
+                 })
+            StyleField(field);
+        _cbDesign.SelectionChanged += (_, _) =>
+        {
+            var index = _cbDesign.SelectedIndex;
+            _selectedDesignId = index >= 0 && index < _designIds.Count
+                ? _designIds[index] : null;
+        };
+        foreach (var box in new[] { _txtBarcode, _txtPrice, _txtCopies })
+            box.TextChanged += (_, _) => UpdatePreview();
+        _chkIncludeName.Checked += (_, _) => UpdatePreview();
+        _chkIncludeName.Unchecked += (_, _) => UpdatePreview();
+        _chkIncludePrice.Checked += (_, _) => UpdatePreview();
+        _chkIncludePrice.Unchecked += (_, _) => UpdatePreview();
+
+        // Proportional field pairs, one arrangement like every
+        // window: code small, name wide; barcode wide, price and
+        // copies small; design wide with the include toggles.
+        var fields = new Grid();
+        fields.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        fields.ColumnDefinitions.Add(new ColumnDefinition
+            { Width = new GridLength(1, GridUnitType.Star) });
+        fields.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        fields.ColumnDefinitions.Add(new ColumnDefinition
+            { Width = new GridLength(2, GridUnitType.Star) });
+        for (var r = 0; r < 3; r++)
+            fields.RowDefinitions.Add(new RowDefinition
+                { Height = GridLength.Auto });
+
+        void Place(UIElement element, int row, int column, int span = 1)
+        {
+            Grid.SetRow(element, row);
+            Grid.SetColumn(element, column);
+            if (span > 1) Grid.SetColumnSpan(element, span);
+            fields.Children.Add(element);
+        }
+
+        Place(HeaderLabel("MatCard.Code"), 0, 0);
+        Place(_txtItemCode, 0, 1);
+        Place(HeaderLabel("MatCard.Name"), 0, 2);
+        Place(_txtItemName, 0, 3);
+        Place(HeaderLabel("Inventory.Barcode"), 1, 0);
+        Place(_txtBarcode, 1, 1);
+        Place(HeaderLabel("Invoice.Col.SalePrice"), 1, 2);
+        var priceCopies = new Grid();
+        priceCopies.ColumnDefinitions.Add(new ColumnDefinition
+            { Width = new GridLength(1, GridUnitType.Star) });
+        priceCopies.ColumnDefinitions.Add(new ColumnDefinition
+            { Width = GridLength.Auto });
+        priceCopies.ColumnDefinitions.Add(new ColumnDefinition
+            { Width = new GridLength(1, GridUnitType.Star) });
+        Grid.SetColumn(_txtPrice, 0);
+        priceCopies.Children.Add(_txtPrice);
+        var copiesLabel = HeaderLabel("BarcodeTool.Copies");
+        Grid.SetColumn(copiesLabel, 1);
+        priceCopies.Children.Add(copiesLabel);
+        Grid.SetColumn(_txtCopies, 2);
+        priceCopies.Children.Add(_txtCopies);
+        Place(priceCopies, 1, 3);
+        Place(HeaderLabel("BarcodeDesign.Design"), 2, 0);
+        Place(_cbDesign, 2, 1);
+        var toggles = new WrapPanel { VerticalAlignment = VerticalAlignment.Center };
+        toggles.Children.Add(_chkIncludeName);
+        toggles.Children.Add(_chkIncludePrice);
+        Place(toggles, 2, 2, span: 2);
+
+        // Live label preview beside the fields: the same name /
+        // bars / code / price the historic label prints.
+        _prevName.FontWeight = FontWeights.SemiBold;
+        _prevName.HorizontalAlignment = HorizontalAlignment.Center;
+        _prevName.TextTrimming = TextTrimming.CharacterEllipsis;
+        _prevCode.HorizontalAlignment = HorizontalAlignment.Center;
+        _prevCode.FontFamily = new FontFamily("Consolas");
+        _prevPrice.HorizontalAlignment = HorizontalAlignment.Center;
+        _prevPrice.FontWeight = FontWeights.SemiBold;
+        _prevBarcodeBars.HorizontalAlignment = HorizontalAlignment.Center;
+        var previewStack = new StackPanel { Margin = new Thickness(10, 6, 10, 6) };
+        previewStack.Children.Add(_prevName);
+        previewStack.Children.Add(_prevBarcodeBars);
+        previewStack.Children.Add(_prevCode);
+        previewStack.Children.Add(_prevPrice);
+        _previewCard.Child = previewStack;
+        _previewCard.BorderThickness = new Thickness(1);
+        _previewCard.CornerRadius = new CornerRadius(6);
+        _previewCard.Margin = new Thickness(8, 0, 0, 0);
+        _previewCard.MinWidth = 240;
+        _previewCard.SetResourceReference(Border.BorderBrushProperty, "BorderBrush");
+        _previewCard.SetResourceReference(Border.BackgroundProperty, "SurfaceBrush");
+
+        var header = new Grid { Margin = new Thickness(0, 0, 0, 4) };
+        header.ColumnDefinitions.Add(new ColumnDefinition
+            { Width = new GridLength(1, GridUnitType.Star) });
+        header.ColumnDefinitions.Add(new ColumnDefinition
+            { Width = GridLength.Auto });
+        Grid.SetColumn(fields, 0);
+        header.Children.Add(fields);
+        Grid.SetColumn(_previewCard, 1);
+        header.Children.Add(_previewCard);
+        return new Border { Child = header };
+    }
+
+    private void ClearHeader()
+    {
+        _itemId = null;
+        _pickedCode = string.Empty;
+        _txtItemCode.Text = string.Empty;
+        _txtItemName.Text = string.Empty;
+        _txtBarcode.Text = string.Empty;
+        _txtPrice.Text = "0.00";
+        _txtCopies.Text = "1";
+        UpdatePreview();
+        UpdateStatus();
+    }
+
+    private async System.Threading.Tasks.Task LoadDesignsAsync()
+    {
+        try
+        {
+            var designs = await LabelDesignRepo.ListCurrentAsync(CurrentCompanyCode);
+            _designIds.Clear();
+            _cbDesign.Items.Clear();
+            _designIds.Add(null);
+            _cbDesign.Items.Add(T("BarcodeTool.DefaultDesign"));
+            foreach (var design in designs)
+            {
+                _designIds.Add(design.DesignID);
+                _cbDesign.Items.Add(design.DesignName + (design.IsDefault
+                    ? " " + T("BarcodeDesign.DefaultSuffix") : string.Empty));
+            }
+            _cbDesign.SelectedIndex = 0;
+        }
+        catch (Exception ex)
+        {
+            AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex,
+                "BarWin.LoadDesigns");
+        }
+    }
+
+    private void UpdateStatus()
+    {
+        var rows = _schedule.Count(r => !string.IsNullOrWhiteSpace(r.Barcode));
+        var copies = _schedule
+            .Where(r => !string.IsNullOrWhiteSpace(r.Barcode))
+            .Sum(r => Math.Clamp(r.Copies, 1, 500));
+        _status.Text = Tf("BarcodeTool.ScheduleStatus", rows, copies);
+    }
+
+    private PrintRow? SelectedRow() =>
+        _scheduleGrid.SelectedItem as PrintRow
+        ?? _scheduleGrid.CurrentItem as PrintRow
+        ?? _schedule.FirstOrDefault();
+
+    private void EditSelectedRow()
+    {
+        if (SelectedRow() is { } row)
+            FocusCell(row, 0);
+    }
+
+    private void DeleteSelectedRow()
+    {
+        CommitGridEdits();
+        if (SelectedRow() is not { } row)
+            return;
+        _schedule.Remove(row);
+        EnsureTrailingEmptyRow();
+        if (SelectedRow() is { } next)
+            _scheduleGrid.SelectedItem = next;
+        UpdateStatus();
+    }
+
+    private void CancelRowEdit()
+    {
+        _scheduleGrid.CancelEdit(DataGridEditingUnit.Cell);
+        _scheduleGrid.CancelEdit(DataGridEditingUnit.Row);
+        if (SelectedRow() is { } row && row.ItemId != null)
+            SyncFormFromRow(row);
+    }
+
+    /// <summary>Preview: the labels as they will print, with the
+    /// chosen/default design applied to every schedule row and
+    /// its copies (capped on screen, never in print).</summary>
+    private async System.Threading.Tasks.Task PreviewLabelsAsync()
+    {
+        try
+        {
+            CommitGridEdits();
+            var rows = _schedule
+                .Where(r => !string.IsNullOrWhiteSpace(r.Barcode))
+                .ToList();
+            if (rows.Count == 0)
+            {
+                ShowWarn("Messages.NoData");
+                return;
+            }
+            var labelDesign = _selectedDesignId is int chosenId
+                ? await LabelDesignRepo.LoadDesignAsync(chosenId)
+                  ?? await LabelDesignRepo.ResolveDefaultAsync(CurrentCompanyCode)
+                : await LabelDesignRepo.ResolveDefaultAsync(CurrentCompanyCode);
+            var style = labelDesign?.ToStyle();
+            var page = new WrapPanel
+            {
+                Background = Brushes.White,
+                Margin = new Thickness(16)
+            };
+            var shown = 0;
+            foreach (var row in rows)
+            {
+                var copies = Math.Min(Math.Clamp(row.Copies, 1, 500), 12);
+                for (var i = 0; i < copies && shown < 48; i++, shown++)
+                    page.Children.Add(BarcodeLabelPrinter.BuildLabel(
+                        string.Join(" ", new[] { row.Name, row.Color, row.Size }
+                            .Where(x => !string.IsNullOrWhiteSpace(x))),
+                        row.Barcode.Trim(),
+                        string.IsNullOrWhiteSpace(row.Price) ? null : row.Price,
+                        style, LabelValues(row)));
+            }
+            page.Measure(new Size(760, double.PositiveInfinity));
+            page.Arrange(new Rect(new Point(0, 0), page.DesiredSize));
+            var preview = new BcdGenWin.BcdPreviewWin(page, PrintCopiesAsync)
+                { Owner = this };
+            preview.ShowDialog();
+        }
+        catch (Exception ex)
+        {
+            AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex,
+                "BarWin.PreviewLabels");
+            ShowWarn("Common.OperationUnavailable");
+        }
     }
 
     // ------------------------------------------------------------------
@@ -494,6 +803,7 @@ public sealed class BarWin : BaseWin
         if (row.Copies < 1) row.Copies = 1;
         EnsureTrailingEmptyRow();
         SyncFormFromRow(row);
+        UpdateStatus();
     }
 
     private void EnsureTrailingEmptyRow()
@@ -687,6 +997,22 @@ public sealed class BarWin : BaseWin
 
     private void ScheduleGrid_PreviewKeyDown(object sender, KeyEventArgs e)
     {
+        try
+        {
+            ScheduleGridEnter(e);
+        }
+        catch (Exception ex)
+        {
+            // Entering an item must never collapse the program
+            // (Man 2026-12-26): report numbered, keep the window.
+            AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex,
+                "BarWin.ScheduleGridEnter");
+            ShowWarn("Common.OperationUnavailable");
+        }
+    }
+
+    private void ScheduleGridEnter(KeyEventArgs e)
+    {
         if (e.Key != Key.Enter) return;
         var columnIndex = _scheduleGrid.CurrentColumn == null
             ? -1 : _scheduleGrid.Columns.IndexOf(_scheduleGrid.CurrentColumn);
@@ -723,6 +1049,8 @@ public sealed class BarWin : BaseWin
         var text = ((e.EditingElement as TextBox)?.Text ?? string.Empty).Trim();
         Dispatcher.BeginInvoke(new Action(() =>
         {
+          try
+          {
             switch (columnIndex)
             {
                 case 0:
@@ -740,6 +1068,13 @@ public sealed class BarWin : BaseWin
                     break;
             }
             if (row.ItemId != null) SyncFormFromRow(row);
+            UpdateStatus();
+          }
+          catch (Exception ex)
+          {
+            AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex,
+                "BarWin.ScheduleCellEditEnding");
+          }
         }), System.Windows.Threading.DispatcherPriority.Background);
     }
 

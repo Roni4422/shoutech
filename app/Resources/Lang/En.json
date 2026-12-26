@@ -3814,7 +3814,9 @@
     "PrintSuccess": "Print job dispatched successfully",
     "SaveToItem": "Save to Item",
     "SavedToItem": "Barcode and price saved to the item card.",
-    "ItemNotFound": "Pick a item or enter the code of an existing item first."
+    "ItemNotFound": "Pick a item or enter the code of an existing item first.",
+    "DefaultDesign": "Default design",
+    "ScheduleStatus": "Schedule: {0} item(s), {1} label(s) to print"
   },
   "CompanyWizard": {
     "Title": {

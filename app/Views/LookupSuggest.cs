@@ -1285,7 +1285,18 @@ internal static class ContextualSearchAutoWire
     // take the central search like every other entry table.
     private static readonly HashSet<string> OwnItemWiringWindows =
         new(StringComparer.Ordinal)
-        { "InvoiceWin", "OrdWin", "PurchaseRequisitionWin" };
+        {
+            "InvoiceWin", "OrdWin", "PurchaseRequisitionWin",
+            // Print Barcode wires its own search-and-insert for
+            // every column (name fills unit/color/size/price/
+            // barcode, unit and barcode re-derive each other).
+            // It was missing here, so the central inference
+            // (Name beside Barcode+Unit) double-wired the name
+            // cell: two Enter searches, a modal picker opened
+            // inside the grid tunnel, and the program collapsed
+            // when Man entered an item (2026-12-26).
+            "BarWin"
+        };
 
     /// <summary>First-cell inference (Man 2026-12-25, whole-program
     /// grid audit): entry tables whose name column binds a generic

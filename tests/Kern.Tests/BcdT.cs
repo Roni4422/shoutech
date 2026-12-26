@@ -533,6 +533,28 @@ namespace Kern.Tests
             Assert.Contains("SearchInsertCell", bar);
             Assert.Contains("SrchTok.MatchScore", bar);
             Assert.Contains("SetShowRowNumbers(_scheduleGrid, true)", bar);
+            // Man 2026-12-26: header fields + basic buttons, not
+            // a bare table with only Close; entering an item in
+            // the name cell collapsed the program because the
+            // central inference double-wired BarWin's own
+            // search-and-insert — BarWin is own-wiring now and
+            // its Enter handler is guarded.
+            Assert.Contains("WindowButtonKind.PrintableEntry", bar);
+            foreach (var key in new[]
+                     {
+                         "Common.New", "Common.Edit", "Common.Delete",
+                         "Common.Cancel", "Common.Preview",
+                         "BarcodeTool.Print", "Common.Close"
+                     })
+                Assert.Contains($"\"{key}\"", bar);
+            Assert.Contains("BuildHeader()", bar);
+            Assert.Contains("_txtItemName", bar);
+            Assert.Contains("_cbDesign", bar);
+            Assert.Contains("PreviewLabelsAsync", bar);
+            Assert.Contains("BarWin.ScheduleGridEnter", bar);
+            var lookup = File.ReadAllText(Path.Combine(FindRepoRoot(),
+                "app", "Views", "LookupSuggest.cs"));
+            Assert.Contains("\"BarWin\"", lookup);
             // FillRow writes every visible column.
             foreach (var field in new[]
                      {
