@@ -507,10 +507,13 @@ public sealed class ChqWin : BaseWin, IWindowMode
 
     private void ResetBatch()
     {
+        // Opening starts on today (the picker's initial value);
+        // New/Save keep the user's chosen working date.
+        var workingDate = PreservedDocumentDate(_dtDate);
         _saved = false;
         _storedDocNo = "CHQ-" + AppClock.LocalNow.ToString("yyyyMMdd-HHmmss", CultureInfo.InvariantCulture) + "-" + Guid.NewGuid().ToString("N")[..4].ToUpperInvariant();
         _txtDocNo.Text = _storedDocNo;
-        _dtDate.SelectedDate = AppClock.Today;
+        _dtDate.SelectedDate = workingDate;
         _txtBox.Text = string.Empty;
         _txtMemo.Text = string.Empty;
         _txtDepositBank.Text = AccRepo.MatchAccount(AccRepo.ResolveBankAccount()).Account?.Code ?? string.Empty;
@@ -519,7 +522,7 @@ public sealed class ChqWin : BaseWin, IWindowMode
         _txtBounceFee.Text = string.Empty;
         _txtCancelReason.Text = string.Empty;
         _cheques.Clear();
-        _cheques.Add(new ChqVm { LineNo = 1, DueDate = AppClock.Today.AddDays(30) });
+        _cheques.Add(new ChqVm { LineNo = 1, DueDate = workingDate.AddDays(30) });
         _btnSave.IsEnabled = true;
         _grid.IsReadOnly = false;
         RefreshSummary();
@@ -643,6 +646,9 @@ public sealed class ChqWin : BaseWin, IWindowMode
             WarnDirty = false;
             _editSnapshot = CaptureEditState();
             MessageBox.Show(this, T("Cheques.BatchSaved"), Title, MessageBoxButton.OK, MessageBoxImage.Information);
+            // Save opens the next cheque voucher on the same working
+            // date, as if New were pressed after saving.
+            ResetBatch();
         }
         catch (Exception ex)
         {

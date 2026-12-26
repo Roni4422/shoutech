@@ -437,14 +437,14 @@ public sealed class JrnWin : BaseWin, IWindowMode
     /// independent of the central GL journal sequence. A failure is reported through the
     /// error catalog and leaves the field empty rather than falling
     /// back to a fabricated timestamp number.</summary>
-    private string AllocateVoucherNumber()
+    private string AllocateVoucherNumber(DateTime workingDate)
     {
         try
         {
             if (_store is not { } store)
                 throw new InvalidOperationException("The journal store is not initialized.");
             var companyCode = AppState.CurrentCompanyCode ?? string.Empty;
-            return store.PreviewDocumentNumber(companyCode, SeriesKey, DateOnly.FromDateTime(AppClock.Today));
+            return store.PreviewDocumentNumber(companyCode, SeriesKey, DateOnly.FromDateTime(workingDate));
         }
         catch (Exception ex)
         {
@@ -455,7 +455,10 @@ public sealed class JrnWin : BaseWin, IWindowMode
 
     private void ResetVoucher()
     {
-        _storedDocNo = LangDirSv.WesternDigits(AllocateVoucherNumber());
+        // Opening starts on today (the picker's initial value);
+        // New/Save keep the user's chosen working date.
+        var workingDate = PreservedDocumentDate(_dtDate);
+        _storedDocNo = LangDirSv.WesternDigits(AllocateVoucherNumber(workingDate));
         _txtDocNo.Text = _storedDocNo;
         _currentJournalId = null;
         _btnDelete.IsEnabled = false;
@@ -464,7 +467,7 @@ public sealed class JrnWin : BaseWin, IWindowMode
         _journalReversed = false;
         _foreignOrigin = false;
         _lblStatus.Text = string.Empty;
-        _dtDate.SelectedDate = AppClock.Today;
+        _dtDate.SelectedDate = workingDate;
         _txtRefNo.Text = string.Empty;
         _txtCc.Text = string.Empty;
         _txtMemo.Text = string.Empty;
@@ -713,7 +716,7 @@ public sealed class JrnWin : BaseWin, IWindowMode
         return string.Format(CultureInfo.CurrentCulture, compositeFormat, args);
     }
 
-    private async Task SaveVoucherAsync()
+    private async Task SaveVoucherAsync(bool openNewAfterSave = true)
     {
         if (!ShouTech.App.Services.AppHost.Permissions.Has(
                 _currentJournalId.HasValue
@@ -820,6 +823,7 @@ public sealed class JrnWin : BaseWin, IWindowMode
                 _btnReverse.IsEnabled = false;
                 SetVoucherReadOnly(true);
                 MessageBox.Show(this, FormatLocalized(T("Vouchers.EntryDraftUpdated"), _currentJournalId.Value.ToString("D")), T("Vouchers.Saved"), MessageBoxButton.OK, MessageBoxImage.Information);
+                if (openNewAfterSave) ResetVoucher();
                 return;
             }
 
@@ -849,6 +853,10 @@ public sealed class JrnWin : BaseWin, IWindowMode
             _btnReverse.IsEnabled = false;
             SetVoucherReadOnly(true);
             MessageBox.Show(this, FormatLocalized(T("Vouchers.EntryDraftSaved"), id.ToString("D")), T("Vouchers.Saved"), MessageBoxButton.OK, MessageBoxImage.Information);
+            // Save opens the next voucher on the same working date,
+            // as if New were pressed after saving (Man 2026-12-26).
+            // Posting passes false: it must act on this saved draft.
+            if (openNewAfterSave) ResetVoucher();
         }
         catch (Exception ex)
         {
@@ -875,7 +883,7 @@ public sealed class JrnWin : BaseWin, IWindowMode
             {
                 // New entry, or a loaded draft with unsaved edits: persist
                 // first so posting always acts on what the user sees.
-                await SaveVoucherAsync();
+                await SaveVoucherAsync(openNewAfterSave: false);
                 if (!_currentJournalId.HasValue || _loadedDraft)
                     return;
             }

@@ -65,6 +65,45 @@ public sealed class VchFamT
             csh, StringComparison.Ordinal);
     }
 
+    /// <summary>Man 2026-12-26: invoice/voucher windows open on
+    /// today; a user-changed date stays on New, and Save opens the
+    /// next document on that same date as if New followed Save.
+    /// Posting's internal save must not reset away from its draft.</summary>
+    [Fact]
+    public void WorkingDateSurvivesNewAndSave()
+    {
+        var baseWin = Read("app", "Views", "BaseWin.cs");
+        Assert.Contains("PreservedDocumentDate(DatePicker datePicker)", baseWin, StringComparison.Ordinal);
+        Assert.Contains("datePicker.SelectedDate ?? AppClock.Today", baseWin, StringComparison.Ordinal);
+
+        var invoice = Read("app", "Views", "InvoiceWin.cs");
+        Assert.Contains("DocDate = initialDate?.Date ?? AppClock.Today", invoice, StringComparison.Ordinal);
+        Assert.Contains("OpenNewDocument(PreservedDocumentDate(_dtDate), confirmDiscard: true)", invoice, StringComparison.Ordinal);
+        Assert.Contains("OpenNewDocument(doc.DocDate, confirmDiscard: false)", invoice, StringComparison.Ordinal);
+
+        foreach (var file in new[] { "JrnWin.cs", "CshWin.cs", "ChqWin.cs" })
+        {
+            var win = Read("app", "Views", file);
+            Assert.Contains("var workingDate = PreservedDocumentDate(_dtDate);", win, StringComparison.Ordinal);
+            Assert.Contains("_dtDate.SelectedDate = workingDate;", win, StringComparison.Ordinal);
+            Assert.DoesNotContain("_dtDate.SelectedDate = AppClock.Today;", win, StringComparison.Ordinal);
+        }
+        foreach (var file in new[] { "JrnWin.cs", "CshWin.cs" })
+        {
+            var win = Read("app", "Views", file);
+            Assert.Contains("SaveVoucherAsync(bool openNewAfterSave = true)", win, StringComparison.Ordinal);
+            Assert.Contains("if (openNewAfterSave) ResetVoucher();", win, StringComparison.Ordinal);
+            Assert.Contains("SaveVoucherAsync(openNewAfterSave: false)", win, StringComparison.Ordinal);
+        }
+        var cheque = Read("app", "Views", "ChqWin.cs");
+        Assert.Contains("ResetBatch();", cheque[(cheque.IndexOf("private async Task SaveBatchAsync", StringComparison.Ordinal))..], StringComparison.Ordinal);
+
+        var cash = Read("app", "Views", "CashJrn.cs");
+        Assert.Contains("private DateTime _entryDate = AppClock.Today;", cash, StringComparison.Ordinal);
+        Assert.Contains("_entryDate = row.Date.Date;", cash, StringComparison.Ordinal);
+        Assert.Contains("var date = _entryDate.Date;", cash, StringComparison.Ordinal);
+    }
+
     private static string Read(params string[] parts)
         => File.ReadAllText(Path.Combine(FindRepoRoot(), Path.Combine(parts)));
 

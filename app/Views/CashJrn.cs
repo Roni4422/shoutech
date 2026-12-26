@@ -75,6 +75,11 @@ public sealed class CashJournalWin : BaseWin
     private DataGridTextColumn _colRate = null!;
     private DataGridTextColumn _colStatus = null!;
 
+    // Working entry date (Man 2026-12-26): today on opening; a
+    // one-day from/to choice or a saved row's edited date becomes
+    // the date of the next New row instead of jumping to today.
+    private DateTime _entryDate = AppClock.Today;
+    private bool _syncingRange;
     private string _cashCode = string.Empty;
     private string _cashDisplay = string.Empty;
     private RowVm? _editing;
@@ -103,8 +108,8 @@ public sealed class CashJournalWin : BaseWin
         AddFormField(header, 0, 0, "Reports.Filter.DateFrom", _from);
         AddFormField(header, 0, 1, "Reports.Filter.DateTo", _to);
         AddFormField(header, 0, 2, "CashJournal.CashAccount", _lblCash);
-        _from.SelectedDateChanged += async (_, _) => await ReloadAsync();
-        _to.SelectedDateChanged += async (_, _) => await ReloadAsync();
+        _from.SelectedDateChanged += async (_, _) => await OnRangeChangedAsync();
+        _to.SelectedDateChanged += async (_, _) => await OnRangeChangedAsync();
         DockPanel.SetDock(header, Dock.Top);
         root.Children.Add(header);
 
@@ -280,6 +285,29 @@ public sealed class CashJournalWin : BaseWin
         }
     }
 
+    private async Task OnRangeChangedAsync()
+    {
+        if (_syncingRange) return;
+        if (_from.SelectedDate is { } from && _to.SelectedDate is { } to
+            && from.Date == to.Date)
+            _entryDate = from.Date;
+        await ReloadAsync();
+    }
+
+    private void EnsureRangeIncludes(DateTime date)
+    {
+        var from = _from.SelectedDate ?? date;
+        var to = _to.SelectedDate ?? date;
+        if (date >= from.Date && date <= to.Date) return;
+        _syncingRange = true;
+        try
+        {
+            _from.SelectedDate = date < from.Date ? date : from;
+            _to.SelectedDate = date > to.Date ? date : to;
+        }
+        finally { _syncingRange = false; }
+    }
+
     private void NewRow()
     {
         if (_editing is not null)
@@ -294,10 +322,8 @@ public sealed class CashJournalWin : BaseWin
             SetStatus(T("CashJournal.NoCashAccount"));
             return;
         }
-        var today = AppClock.Today;
-        var from = _from.SelectedDate ?? today;
-        var to = _to.SelectedDate ?? today;
-        var date = today < from ? from : today > to ? to : today;
+        var date = _entryDate.Date;
+        EnsureRangeIncludes(date);
         var currency = UsrPref.Load().CurrencyCode;
         var row = new RowVm
         {
@@ -419,8 +445,14 @@ public sealed class CashJournalWin : BaseWin
             // after the corrected voucher exists.
             if (!row.IsNew && row.EntryId != Guid.Empty && row.Status == 1)
                 await journal.ReverseAsync(row.EntryId, CurrentUserId, statement);
+            // Save opens the next entry row on the saved row's date,
+            // as if New were pressed after saving (Man 2026-12-26).
+            _entryDate = row.Date.Date;
+            EnsureRangeIncludes(_entryDate);
             EndEdit();
             await ReloadAsync();
+            if (AppHost.Permissions.Has(PermCat.Vouchers.Create))
+                NewRow();
             SetStatus(T("CashJournal.Saved"));
         }
         catch (Exception ex)

@@ -21,8 +21,8 @@ public sealed class CashJrnT
         Assert.Contains("public sealed class CashJournalWin : BaseWin", win);
         Assert.DoesNotContain("CashJournalWin : RptBase", win);
         // From/to default to today-today, loaded directly on open.
-        Assert.Contains("_from = new() { SelectedDate = DateTime.Today }", win);
-        Assert.Contains("_to = new() { SelectedDate = DateTime.Today }", win);
+        Assert.Contains("_from = new() { SelectedDate = AppClock.Today }", win);
+        Assert.Contains("_to = new() { SelectedDate = AppClock.Today }", win);
         Assert.Contains("Loaded += async (_, _) => await ReloadAsync();", win);
         // Five buttons plus Preview/Print; no More.
         foreach (var key in new[]

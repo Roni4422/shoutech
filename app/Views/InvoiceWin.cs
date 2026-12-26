@@ -278,7 +278,9 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
 
     public InvoiceWin() : this(InvDocKind.SalesInvoice) { }
 
-    public InvoiceWin(InvDocKind kind)
+    public InvoiceWin(InvDocKind kind) : this(kind, null) { }
+
+    private InvoiceWin(InvDocKind kind, DateTime? initialDate)
     {
         if (kind == InvDocKind.PosSale)
             throw new ArgumentException("Point-of-sale documents must use the POS checkout workflow.", nameof(kind));
@@ -295,6 +297,11 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
         _doc = new InvDoc
         {
             Kind = kind,
+            // Opening a window starts on today; New/Save carry the
+            // user's chosen working date into the fresh document
+            // (Man 2026-12-26), so a backdated entry session stays
+            // on that day until the user changes it again.
+            DocDate = initialDate?.Date ?? AppClock.Today,
             TaxProgramCode = TaxSvc.GetDefaultProgramCode(),
             // The company currency is the posting truth (Man
             // 2026-12-25: SAR showed while the company currency is
@@ -318,13 +325,14 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
             SalesRepName = companyDefaults.DefaultSalesRepName?.Trim() ?? string.Empty,
             CostCenter = companyDefaults.DefaultCostCenter?.Trim() ?? string.Empty,
             DueDate = companyDefaults.DefaultDueDays > 0
-                ? AppClock.Today.AddDays(companyDefaults.DefaultDueDays)
+                ? (initialDate?.Date ?? AppClock.Today).AddDays(companyDefaults.DefaultDueDays)
                 : null
         };
         _doc.DefaultTaxRate = TaxSvc.GetDefaultRate(_doc.TaxProgramCode, _doc.DocDate);
         _taxPrograms = TaxSvc.LoadPrograms();
         _taxCodes = TaxSvc.LoadCodes(_doc.DocDate, _doc.TaxProgramCode);
 
+        _dtDate.SelectedDate = _doc.DocDate;
         Width = 1100;
         Height = 700;
         MinWidth = 660;
@@ -4245,10 +4253,13 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
     /// a fresh document of the same kind replaces this window,
     /// after the same discard-edits confirmation navigation uses.</summary>
     private void OpenNewDocument()
+        => OpenNewDocument(PreservedDocumentDate(_dtDate), confirmDiscard: true);
+
+    private void OpenNewDocument(DateTime workingDate, bool confirmDiscard)
     {
-        if (!ConfirmDiscardEdits())
+        if (confirmDiscard && !ConfirmDiscardEdits())
             return;
-        var win = new InvoiceWin(_doc.Kind) { Owner = Owner };
+        var win = new InvoiceWin(_doc.Kind, workingDate) { Owner = Owner };
         win.Show();
         Close();
     }
@@ -4556,7 +4567,10 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
             }
             WarnDirty = false;
             ShowInfo("Invoice.Saved");
-            RefreshTotals();
+            // Save opens a fresh document of the same kind, exactly
+            // as if New were pressed after saving, on the date the
+            // user set on the saved document (Man 2026-12-26).
+            OpenNewDocument(doc.DocDate, confirmDiscard: false);
         }
         catch (Exception ex)
         {

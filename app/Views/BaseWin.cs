@@ -63,6 +63,14 @@ public abstract class BaseWin : Window
     /// </summary>
     protected virtual string[]? EssentialActionKeys => null;
 
+    /// <summary>Document working date (Man 2026-12-26): an invoice or
+    /// voucher window opens on today; once the user changes its date,
+    /// New — and the fresh document opened after Save — keeps that
+    /// chosen date instead of jumping back to today. A cleared field
+    /// falls back to today, the opening default.</summary>
+    protected static DateTime PreservedDocumentDate(DatePicker datePicker)
+        => (datePicker.SelectedDate ?? AppClock.Today).Date;
+
     /// <summary>
     /// Exempts the window from the button-minimum pass. Reserved for
     /// surfaces whose buttons ARE the interface (the POS touch
