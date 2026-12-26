@@ -258,6 +258,8 @@
     "MaterialMoveCompleted": "تم نقل حركات المادة بنجاح. عدد السجلات: {0}",
     "MaterialMoveConfirm": "سيتم نقل جميع الحركات والسجلات المخزنية من '{0}' إلى '{1}' في الشركة الحالية، مع تغيير مراجع المستندات التاريخية. هل تريد المتابعة؟",
     "MaterialMoveAction": "نقل الحركات",
+    "MaterialMoveValuationMismatch": "يجب أن تتطابق طريقة تقييم المخزون وعملة التكلفة للمادتين.",
+    "MaterialMoveTrackingMismatch": "يجب أن تتطابق إعدادات تتبع المخزون وتصنيفات المادتين.",
     "MaterialMoveStageReady": "جاهز",
     "MaterialMoveStageValidating": "التحقق من المواد",
     "MaterialMoveStageConnected": "تم الاتصال بقاعدة البيانات",
