@@ -780,8 +780,8 @@
                                  the record carrying it. -->
 
                             <TextBox x:Name="TxtItemNo"
-                                     Width="84"
-                                     Height="24"
+                                     Width="{DynamicResource RecordNumberFieldWidth}"
+                                     Height="{DynamicResource RecordNumberFieldHeight}"
                                      Margin="0"
                                      Style="{DynamicResource VisuTextBoxStyle}"
                                      TextAlignment="Center"
