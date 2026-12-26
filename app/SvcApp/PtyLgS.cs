@@ -138,7 +138,7 @@ public static class PartyLedgerSvc
     /// </summary>
     public static string ResolveCustomerSettlementAccount(long partyLedgerId, string partyCode)
     {
-        if (partyLedgerId <= 0) throw new ArgumentOutOfRangeException(nameof(partyLedgerId));
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(partyLedgerId);
         if (string.IsNullOrWhiteSpace(partyCode)) throw new ArgumentException("Customer code is required.", nameof(partyCode));
         var connectionString = DatabaseRuntime.GetConnectionString()
             ?? throw new InvalidOperationException("No company database connection is available.");
