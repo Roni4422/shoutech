@@ -2024,6 +2024,7 @@ namespace ShouTech.App.Views
                                 T("Application.Success"),
                                 MessageBoxButton.OK,
                                 MessageBoxImage.Information);
+                            _isMovingHistory = false;
                             DialogResult = true;
                         }
                         catch (StkPost.MaterialHistoryMoveException ex)
