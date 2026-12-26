@@ -4,8 +4,8 @@ using System.Globalization;
 using Microsoft.Data.Sqlite;
 using Npgsql;
 using ShouTech.App.Views;
-
 using ShouTech.Domain;
+using ShouTech.Infrastructure;
 namespace ShouTech.App.Services;
 
 /// <summary>
@@ -129,6 +129,41 @@ public static class PartyLedgerSvc
             AppHost.Errors.Report(ErrorCodes.NonFatalInternalFailure, ex, "PartyLedgerSvc.GetPoAdvanceSummary");
             return (0m, 0m, 0m);
         }
+    }
+
+    /// <summary>
+    /// Resolves the customer's configured settlement account through the same
+    /// provider-neutral posting rule used by the journal posting transaction.
+    /// The party code remains a party identity and is never treated as a GL code.
+    /// </summary>
+    public static string ResolveCustomerSettlementAccount(long partyLedgerId, string partyCode)
+    {
+        if (partyLedgerId <= 0) throw new ArgumentOutOfRangeException(nameof(partyLedgerId));
+        if (string.IsNullOrWhiteSpace(partyCode)) throw new ArgumentException("Customer code is required.", nameof(partyCode));
+        var connectionString = DatabaseRuntime.GetConnectionString()
+            ?? throw new InvalidOperationException("No company database connection is available.");
+        var companyCode = AppState.CurrentCompanyCode ?? string.Empty;
+        if (string.IsNullOrWhiteSpace(companyCode))
+            throw new InvalidOperationException("An active company is required.");
+
+        using var connection = Open(connectionString);
+        using var transaction = connection.BeginTransaction();
+        using var companyCommand = connection.CreateCommand();
+        companyCommand.Transaction = transaction;
+        companyCommand.CommandText = "SELECT company_id FROM companies WHERE company_code = $company";
+        Add(companyCommand, "$company", companyCode.Trim());
+        var companyValue = companyCommand.ExecuteScalar();
+        if (companyValue is null or DBNull
+            || !Guid.TryParse(Convert.ToString(companyValue, CultureInfo.InvariantCulture), out var companyId)
+            || companyId == Guid.Empty)
+            throw new InvalidOperationException("The active company could not be resolved to its database identity.");
+
+        var accountCode = GlPosting.ResolveCustomerAccount(
+            connection, transaction,
+            DatabaseRuntime.IsPostgreSql() ? "PostgreSQL" : "SQLite",
+            companyId, companyCode, partyLedgerId, partyCode.Trim());
+        transaction.Commit();
+        return accountCode;
     }
 
     public static (long LedgerId, string Name)? ResolveParty(string code, string kind)
