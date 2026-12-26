@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Data.Common;
 using System.Globalization;
+using System.Threading;
 using Microsoft.Data.Sqlite;
 using Npgsql;
 using ShouTech.App.Reporting.Invoices;
@@ -39,6 +40,8 @@ public static class StkPost
     {
         public int Total => DocumentLines + Movements;
     }
+
+    public sealed record MaterialHistoryMoveProgress(int Percent, string PhaseKey, int RowsAffected);
 
     public sealed class MaterialHistoryMoveException : InvalidOperationException
     {
@@ -610,8 +613,17 @@ public static class StkPost
         return posted;
     }
 
-    public static MaterialHistoryMoveResult MoveMaterialHistory(long sourceMaterialId, long targetMaterialId)
+    public static MaterialHistoryMoveResult MoveMaterialHistory(
+        long sourceMaterialId,
+        long targetMaterialId,
+        IProgress<MaterialHistoryMoveProgress>? progress = null,
+        CancellationToken cancellationToken = default)
     {
+        void Report(int percent, string phaseKey, int rowsAffected = 0)
+            => progress?.Report(new MaterialHistoryMoveProgress(percent, phaseKey, rowsAffected));
+
+        cancellationToken.ThrowIfCancellationRequested();
+        Report(0, "Inventory.MaterialMovePhase.Starting");
         if (sourceMaterialId <= 0 || targetMaterialId <= 0 || sourceMaterialId == targetMaterialId)
             throw new MaterialHistoryMoveException("INV-MRG-001", "Choose two different valid materials.");
 
@@ -680,9 +692,13 @@ public static class StkPost
                 !string.Equals(source.Unit.Trim(), target.Unit.Trim(), StringComparison.OrdinalIgnoreCase))
                 throw new MaterialHistoryMoveException("INV-MRG-003", "The materials must use the same unit.");
 
+            Report(10, "Inventory.MaterialMovePhase.Validated");
             var documentLines = 0;
-            foreach (var lineTable in new[] { "sales_document_lines", "purchase_document_lines" })
+            var lineTables = new[] { "sales_document_lines", "purchase_document_lines" };
+            for (var index = 0; index < lineTables.Length; index++)
             {
+                cancellationToken.ThrowIfCancellationRequested();
+                var lineTable = lineTables[index];
                 using var command = connection.CreateCommand();
                 command.Transaction = tx;
                 command.CommandText = $"""
@@ -705,9 +721,14 @@ public static class StkPost
                 Add(command, "$sourceCode", source.Code);
                 Add(command, "$source", sourceMaterialId);
                 Add(command, "$c", company);
-                documentLines += command.ExecuteNonQuery();
+                var changed = command.ExecuteNonQuery();
+                documentLines += changed;
+                Report(index == 0 ? 25 : 40,
+                    index == 0 ? "Inventory.MaterialMovePhase.Sales" : "Inventory.MaterialMovePhase.Purchases",
+                    changed);
             }
 
+            cancellationToken.ThrowIfCancellationRequested();
             int movements;
             using (var command = connection.CreateCommand())
             {
@@ -722,7 +743,9 @@ public static class StkPost
                 Add(command, "$c", company);
                 movements = command.ExecuteNonQuery();
             }
+            Report(60, "Inventory.MaterialMovePhase.Movements", movements);
 
+            cancellationToken.ThrowIfCancellationRequested();
             // Stock reservations (migration 139) follow the material:
             // order lines now name the target, so their holds must too.
             using (var command = connection.CreateCommand())
@@ -737,15 +760,33 @@ public static class StkPost
                 Add(command, "$targetCode", target.Code);
                 Add(command, "$source", sourceMaterialId);
                 Add(command, "$c", company);
-                command.ExecuteNonQuery();
+                var changed = command.ExecuteNonQuery();
+                Report(75, "Inventory.MaterialMovePhase.Reservations", changed);
             }
 
             if (documentLines == 0 && movements == 0)
                 throw new MaterialHistoryMoveException("INV-MRG-004", "No material history was found to move.");
 
-            MoveMaterialBalances(connection, tx, company, sourceMaterialId, targetMaterialId);
+            cancellationToken.ThrowIfCancellationRequested();
+            Report(80, "Inventory.MaterialMovePhase.Balances");
+            MoveMaterialBalances(
+                connection, tx, company, sourceMaterialId, targetMaterialId,
+                (completed, total) =>
+                {
+                    var percent = total <= 0
+                        ? 95
+                        : 80 + (int)Math.Round(15m * completed / total, MidpointRounding.AwayFromZero);
+                    Report(percent, "Inventory.MaterialMovePhase.Balances", completed);
+                });
+            Report(95, "Inventory.MaterialMovePhase.Commit");
+            cancellationToken.ThrowIfCancellationRequested();
             tx.Commit();
+            Report(100, "Inventory.MaterialMovePhase.Committed");
             return new MaterialHistoryMoveResult(documentLines, movements);
+        }
+        catch (OperationCanceledException)
+        {
+            throw;
         }
         catch (MaterialHistoryMoveException)
         {
@@ -765,7 +806,8 @@ public static class StkPost
         DbTransaction tx,
         string company,
         long sourceMaterialId,
-        long targetMaterialId)
+        long targetMaterialId,
+        Action<int, int>? balanceProgress = null)
     {
         var balances = new Dictionary<(long WarehouseId, long MaterialId), MaterialBalance>();
         using (var command = connection.CreateCommand())
@@ -824,8 +866,11 @@ public static class StkPost
             layers.ExecuteNonQuery();
         }
 
-        foreach (var sourceBalance in balances.Values
-                     .Where(x => x.MaterialId == sourceMaterialId && !x.IsDeleted))
+        var sourceBalances = balances.Values
+            .Where(x => x.MaterialId == sourceMaterialId && !x.IsDeleted)
+            .ToList();
+        var completedBalances = 0;
+        foreach (var sourceBalance in sourceBalances)
         {
             balances.TryGetValue((sourceBalance.WarehouseId, targetMaterialId), out var targetBalance);
             var targetActive = targetBalance is not null && !targetBalance.IsDeleted;
@@ -894,6 +939,8 @@ public static class StkPost
                 """;
             Add(clearSource, "$id", sourceBalance.Id);
             clearSource.ExecuteNonQuery();
+            completedBalances++;
+            balanceProgress?.Invoke(completedBalances, sourceBalances.Count);
         }
     }
 
