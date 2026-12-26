@@ -656,7 +656,7 @@ public static class StkPost
                       SELECT material_id, code, name,
                              unit1, unit1_factor, unit2, unit2_factor,
                              unit3, unit3_factor, unit4, unit4_factor,
-                             unit5, unit5_factor, default_unit, purchase_unit, sales_unit
+                             unit5, unit5_factor, default_unit, purchase_unit, sales_unit, units_json
                       FROM cls
                       WHERE company_id=$c AND is_deleted=FALSE AND material_id IN ($source, $target)
                       ORDER BY material_id
@@ -848,7 +848,9 @@ public static class StkPost
             var unit = Convert.ToString(reader.GetValue(index), CultureInfo.InvariantCulture)?.Trim() ?? string.Empty;
             if (unit.Length == 0)
                 continue;
-            var factor = Convert.ToDecimal(reader.GetValue(index + 1), CultureInfo.InvariantCulture);
+            var factor = reader.IsDBNull(index + 1)
+                ? 1m
+                : Convert.ToDecimal(reader.GetValue(index + 1), CultureInfo.InvariantCulture);
             units.Add($"{unit.ToUpperInvariant()}={factor.ToString("G29", CultureInfo.InvariantCulture)}");
         }
         units.Sort(StringComparer.Ordinal);
@@ -858,8 +860,10 @@ public static class StkPost
             Convert.ToString(reader.GetValue(14), CultureInfo.InvariantCulture)?.Trim() ?? string.Empty,
             Convert.ToString(reader.GetValue(15), CultureInfo.InvariantCulture)?.Trim() ?? string.Empty
         };
+        var extendedUnits = Convert.ToString(reader.GetValue(16), CultureInfo.InvariantCulture) ?? "[]";
         return string.Join("|", units) + "::" +
-               string.Join("|", defaults.Select(x => x.ToUpperInvariant()));
+               string.Join("|", defaults.Select(x => x.ToUpperInvariant())) +
+               "::" + extendedUnits.Trim();
     }
 
     private static (string? First, string? Last) ReadMaterialMovementRange(
@@ -1024,6 +1028,8 @@ public static class StkPost
 
     private static string MaterialReferenceScope(MaterialReferenceTable table)
     {
+        if (table.Name.Equals("stock_reservations", StringComparison.OrdinalIgnoreCase))
+            return "company_code=$c";
         if (table.HasCompanyId)
             return "company_id=$c";
 
