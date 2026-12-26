@@ -4137,9 +4137,9 @@
     "Item": "Ürün",
     "EnglishName": "İngilizce ad",
     "Status": "Durum",
-    "NoGroups": "Henüz ürün grubu yok. Yeni’yi seçin, ad girin, ürünleri seçin, sonra kaydedin.",
+    "NoGroups": "Henüz ürün grubu yok. Yeni’yi seçin, ad girin, ürünleri adlarını yazarak ekleyin, sonra kaydedin.",
     "LoadFailed": "Ürün grupları yüklenemedi.",
-    "Loaded": "Ürün listesi yüklendi. Değişiklikler, Üyeliği Kaydet seçilene kadar kaydedilmez.",
+    "Loaded": "Eklemek için Ürün sütununa ürün adının bir kısmını yazın. Değişiklikler, Üyeliği Kaydet seçilene kadar kaydedilmez.",
     "SelectGroup": "Önce bir ürün grubu seçin.",
     "Delete": "Sil",
     "DeleteConfirm": "Ürün grubu silinsin mi {0} - {1}?",
@@ -4147,7 +4147,7 @@
     "DeleteFailed": "Ürün grubu silinemedi.",
     "Saved": "Ürün grubu üyeliği kaydedildi.",
     "SaveFailed": "Ürün grubu üyeliği kaydedilemedi.",
-    "Count": "{0} atandı / {1} ürün",
+    "Count": "Grupta {0} ürün",
     "ConfirmDiscard": "Kaydedilmemiş ürün grubu üyelik değişiklikleri atılsın mı?",
     "Unsaved": "Kaydedilmemiş üyelik değişiklikleriniz var.",
     "New": "Yeni",
@@ -4162,7 +4162,8 @@
     "SaveBeforeOffers": "Tekliflerini tanımlamadan önce ürün grubunu kaydedin.",
     "Items": "Ürünler",
     "EnterName": "Önce grup adını girin.",
-    "NewHint": "Grup adını girin, ürünlerini seçin, sonra kaydedin."
+    "NewHint": "Grup adını girin, Ürün sütununa ürün adının bir kısmını yazarak ürünleri ekleyin, sonra kaydedin.",
+    "DuplicateItem": "Bu ürün zaten grupta."
   },
   "PaymentReconciliation": {
     "Currency": "Para Birimi",

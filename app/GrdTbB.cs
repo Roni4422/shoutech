@@ -412,6 +412,7 @@ public static class DataGridTableBehavior
             Background = MarkBrush(mark, strong: true),
             Child = new TextBlock
             {
+                FlowDirection = FlowDirection.LeftToRight,
                 Text = number,
                 TextAlignment = TextAlignment.Center,
                 VerticalAlignment = VerticalAlignment.Center,
@@ -816,10 +817,12 @@ public static class DataGridTableBehavior
                         grid.FontSize > 0 ? grid.FontSize : 11d,
                         numberBrush,
                         VisualTreeHelper.GetDpi(grid).PixelsPerDip);
-                    var gutterX = grid.FlowDirection ==
-                            FlowDirection.RightToLeft
-                        ? Math.Max(0, width - grid.RowHeaderWidth)
-                        : 0d;
+                    // The real row-header strip stays at the
+                    // physical left even in RTL (Man 2026-12-26
+                    // screenshot); painted empty-row numbers must
+                    // align under it, not form a second strip at
+                    // the reading-start side.
+                    var gutterX = 0d;
                     var origin = new Point(
                         gutterX + Math.Max(0,
                             (grid.RowHeaderWidth - text.Width) / 2),
@@ -830,9 +833,7 @@ public static class DataGridTableBehavior
             }
             if (showNumbers)
             {
-                var gutterX = grid.FlowDirection == FlowDirection.RightToLeft
-                    ? Math.Max(0, width - grid.RowHeaderWidth)
-                    : grid.RowHeaderWidth - 1;
+                var gutterX = grid.RowHeaderWidth - 1;
                 drawing.Children.Add(new GeometryDrawing(divider, null,
                     new RectangleGeometry(
                         new Rect(gutterX, headerHeight, 1,

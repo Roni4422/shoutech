@@ -4137,9 +4137,9 @@
     "Item": "Article",
     "EnglishName": "Nom anglais",
     "Status": "Statut",
-    "NoGroups": "Aucun groupe d’articles. Choisissez Nouveau, saisissez un nom, sélectionnez les articles, puis enregistrez.",
+    "NoGroups": "Aucun groupe d’articles. Choisissez Nouveau, saisissez un nom, ajoutez les articles en tapant leurs noms, puis enregistrez.",
     "LoadFailed": "Impossible de charger les groupes d'articles.",
-    "Loaded": "Liste des articles chargée. Les modifications ne sont enregistrées que lorsque vous sélectionnez Enregistrer les appartenances.",
+    "Loaded": "Tapez une partie du nom d'un article dans la colonne Article pour l'ajouter. Les modifications ne sont enregistrées que lorsque vous sélectionnez Enregistrer les appartenances.",
     "SelectGroup": "Sélectionnez d'abord un groupe d'articles.",
     "Delete": "Supprimer",
     "DeleteConfirm": "Supprimer le groupe d'articles {0} - {1} ?",
@@ -4147,7 +4147,7 @@
     "DeleteFailed": "Le groupe d'articles n'a pas été supprimé.",
     "Saved": "Appartenance au groupe d'articles enregistrée.",
     "SaveFailed": "Impossible d'enregistrer l'appartenance au groupe d'articles.",
-    "Count": "{0} attribué(s) / {1} articles",
+    "Count": "{0} article(s) dans le groupe",
     "ConfirmDiscard": "Ignorer les modifications d'appartenance non enregistrées ?",
     "Unsaved": "Vous avez des modifications d'appartenance non enregistrées.",
     "New": "Nouveau",
@@ -4162,7 +4162,8 @@
     "SaveBeforeOffers": "Enregistrez le groupe d'articles avant de définir ses offres.",
     "Items": "Articles",
     "EnterName": "Saisissez d’abord le nom du groupe.",
-    "NewHint": "Saisissez le nom du groupe, sélectionnez ses articles, puis enregistrez."
+    "NewHint": "Saisissez le nom du groupe, ajoutez les articles en tapant une partie de leur nom dans la colonne Article, puis enregistrez.",
+    "DuplicateItem": "Cet article est déjà dans le groupe."
   },
   "PaymentReconciliation": {
     "Currency": "Devise",

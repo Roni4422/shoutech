@@ -9,8 +9,14 @@
          Arabic RTL, left in LTR languages; WPF Grid mirrors with
          FlowDirection) and carries the group fields/info plus the
          groups table. Column 1 carries the selected group's linked
-         items table. Both columns are tight to the window edges
-         and full height. -->
+         items table. The two sections are separated by a visible
+         gap (Margin 4 each, MinWidth 0 so neither section can
+         overflow its column over the other — Man 2026-12-26).
+         Numbering is the first data column (reading-start side,
+         right in Arabic), never the mirrored row-header strip.
+         The items table is an entry table: it shows only the
+         group's members (empty on New) and the user adds an item
+         by typing part of its name in the ItemName search column. -->
     <Grid Margin="0" HorizontalAlignment="Stretch" VerticalAlignment="Stretch">
         <Grid.ColumnDefinitions>
             <ColumnDefinition Width="2*"/>
@@ -21,7 +27,7 @@
             <RowDefinition Height="Auto"/>
         </Grid.RowDefinitions>
 
-        <GroupBox x:Name="GrpGroups" Grid.Column="0" Grid.Row="0" Margin="0" Padding="0"
+        <GroupBox x:Name="GrpGroups" Grid.Column="0" Grid.Row="0" Margin="4" Padding="0" MinWidth="0" ClipToBounds="True"
                   HorizontalAlignment="Stretch" VerticalAlignment="Stretch"
                   HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch"
                   Style="{DynamicResource Win11GroupBoxStyle}">
@@ -79,7 +85,7 @@
                     </Grid>
                 </StackPanel>
                 <DataGrid x:Name="GridGroups" Grid.Row="1" AutoGenerateColumns="False" CanUserAddRows="False" CanUserDeleteRows="False"
-                          IsReadOnly="True" SelectionMode="Single" SelectionUnit="FullRow" HeadersVisibility="All"
+                          IsReadOnly="True" SelectionMode="Single" SelectionUnit="FullRow" HeadersVisibility="Column" RowHeaderWidth="0" MinWidth="0"
                           AlternationCount="2" Margin="0"
                           HorizontalAlignment="Stretch" VerticalAlignment="Stretch"
                           HorizontalContentAlignment="Stretch"
@@ -87,6 +93,7 @@
                           Style="{DynamicResource VisuDataGridStyle}" ColumnHeaderStyle="{DynamicResource VisuDataGridHeaderStyle}"
                           RowStyle="{DynamicResource VisuDataGridRowStyle}" CellStyle="{DynamicResource VisuDataGridCellStyle}">
                     <DataGrid.Columns>
+                        <DataGridTextColumn Width="44" Binding="{Binding Number}" IsReadOnly="True"/>
                         <DataGridTextColumn Width="80" Binding="{Binding Code}"/>
                         <DataGridTextColumn Width="*" Binding="{Binding DisplayName}"/>
                         <DataGridTextColumn Width="80" Binding="{Binding MemberCount}"/>
@@ -95,36 +102,29 @@
             </Grid>
         </GroupBox>
 
-        <GroupBox x:Name="GrpItems" Grid.Column="1" Grid.Row="0" Margin="0" Padding="0"
+        <GroupBox x:Name="GrpItems" Grid.Column="1" Grid.Row="0" Margin="4" Padding="0" MinWidth="0" ClipToBounds="True"
                   HorizontalAlignment="Stretch" VerticalAlignment="Stretch"
                   HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch"
                   Style="{DynamicResource Win11GroupBoxStyle}">
             <Grid HorizontalAlignment="Stretch" VerticalAlignment="Stretch">
                 <Grid.RowDefinitions>
-                    <RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/>
+                    <RowDefinition Height="*"/><RowDefinition Height="Auto"/>
                 </Grid.RowDefinitions>
-                <Grid Grid.Row="0" Margin="0,0,0,4" HorizontalAlignment="Stretch">
-                    <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-                    <TextBlock Style="{DynamicResource VisuTextBlockLabelStyle}" x:Name="LblSearch" VerticalAlignment="Center" Margin="0,0,8,0"/>
-                    <TextBox x:Name="TxtSearch" Grid.Column="1" HorizontalAlignment="Stretch" VerticalContentAlignment="Center" TextChanged="TxtSearch_TextChanged" PreviewKeyDown="TxtSearch_PreviewKeyDown" Style="{DynamicResource VisuTextBoxStyle}"/>
-                    <Button x:Name="BtnSelectVisible" Grid.Column="2" Tag="MatGroupWin.SelectVisible" Margin="6,0,0,0" Click="BtnSelectVisible_Click" Style="{DynamicResource VisuButtonStyle}"/>
-                    <Button x:Name="BtnClearVisible" Grid.Column="3" Tag="MatGroupWin.ClearVisible" Margin="6,0,0,0" Click="BtnClearVisible_Click" Style="{DynamicResource VisuButtonStyle}"/>
-                </Grid>
-                <DataGrid x:Name="GridItems" Grid.Row="1" AutoGenerateColumns="False" CanUserAddRows="False" CanUserDeleteRows="False"
-                          IsReadOnly="False" SelectionMode="Extended" SelectionUnit="FullRow" HeadersVisibility="All"
+                <DataGrid x:Name="GridItems" Grid.Row="0" AutoGenerateColumns="False" CanUserAddRows="False" CanUserDeleteRows="False"
+                          IsReadOnly="False" SelectionMode="Extended" SelectionUnit="CellOrRowHeader" HeadersVisibility="Column" RowHeaderWidth="0" MinWidth="0"
                           AlternationCount="2" Margin="0"
                           HorizontalAlignment="Stretch" VerticalAlignment="Stretch"
                           HorizontalContentAlignment="Stretch"
                           Style="{DynamicResource VisuDataGridStyle}" ColumnHeaderStyle="{DynamicResource VisuDataGridHeaderStyle}"
                           RowStyle="{DynamicResource VisuDataGridRowStyle}" CellStyle="{DynamicResource VisuDataGridCellStyle}">
                     <DataGrid.Columns>
-                        <DataGridCheckBoxColumn Width="80" Binding="{Binding IsAssigned, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
-                        <DataGridTextColumn Width="130" Binding="{Binding Code}" IsReadOnly="True"/>
-                        <DataGridTextColumn Width="*" Binding="{Binding DisplayName}" IsReadOnly="True"/>
+                        <DataGridTextColumn Width="44" Binding="{Binding Number}" IsReadOnly="True"/>
+                        <DataGridTextColumn Width="*" Binding="{Binding ItemName, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
+                        <DataGridTextColumn Width="130" Binding="{Binding ItemCode}" IsReadOnly="True"/>
                         <DataGridTextColumn Width="100" Binding="{Binding Status}" IsReadOnly="True"/>
                     </DataGrid.Columns>
                 </DataGrid>
-                <StackPanel Grid.Row="2" Margin="0,4,0,0" HorizontalAlignment="Stretch">
+                <StackPanel Grid.Row="1" Margin="0,4,0,0" HorizontalAlignment="Stretch">
                     <TextBlock x:Name="TxtSelectionCount" FontWeight="SemiBold"/>
                     <TextBlock x:Name="TxtStatus" Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap"/>
                 </StackPanel>

@@ -4212,9 +4212,9 @@
     "Item": "Item",
     "EnglishName": "English name",
     "Status": "Status",
-    "NoGroups": "No items groups yet. Choose New, enter a name such as Today offer, select items, then Save.",
+    "NoGroups": "No items groups yet. Choose New, enter a name such as Today offer, add items by typing their names, then Save.",
     "LoadFailed": "Items groups could not be loaded.",
-    "Loaded": "Item list loaded. Changes are not saved until you select Save membership.",
+    "Loaded": "Type part of an item name in the Item column to add it. Changes are not saved until you select Save membership.",
     "SelectGroup": "Select a items group first.",
     "Delete": "Delete",
     "DeleteConfirm": "Delete items group {0} - {1}?",
@@ -4222,7 +4222,7 @@
     "DeleteFailed": "The items group was not deleted.",
     "Saved": "Items group membership saved.",
     "SaveFailed": "Items group membership could not be saved.",
-    "Count": "{0} assigned / {1} items",
+    "Count": "{0} items in the group",
     "ConfirmDiscard": "Discard unsaved items group membership changes?",
     "Unsaved": "You have unsaved membership changes.",
     "New": "New",
@@ -4237,7 +4237,8 @@
     "SaveBeforeOffers": "Save the items group before defining its offers.",
     "Items": "Items",
     "EnterName": "Enter the group name first.",
-    "NewHint": "Enter the group name, select its items, then Save."
+    "NewHint": "Enter the group name, add items by typing part of an item name in the Item column, then Save.",
+    "DuplicateItem": "This item is already in the group."
   },
   "PaymentReconciliation": {
     "Currency": "Currency",

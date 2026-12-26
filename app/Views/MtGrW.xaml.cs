@@ -21,7 +21,7 @@ public partial class MatGroupWin : BaseWin
     private readonly ObservableCollection<GroupItemRow> _rows = new();
     private readonly ObservableCollection<GroupOption> _groups = new();
     private bool _isNewGroup;
-    private ICollectionView? _view;
+    private System.Collections.Generic.Dictionary<long, MatGroupRepo.ItemChoice> _choicesById = new();
     // True until the first load finishes: XAML field handlers
     // (ChkActive Checked, text changes) fire during
     // InitializeComponent, before TxtStatus exists, and
@@ -40,8 +40,20 @@ public partial class MatGroupWin : BaseWin
         VisuId.ApplyWindow(this);
         GridItems.ItemsSource = _rows;
         GridGroups.ItemsSource = _groups;
-        _view = CollectionViewSource.GetDefaultView(_rows);
-        _view.Filter = FilterRow;
+        // Numbering is the first data column at the reading-start
+        // side (right in Arabic), never the WPF row-header strip:
+        // in RTL that strip stays at the far side with mirrored,
+        // reversed digits (Man 2026-12-26 screenshot).
+        ShouTech.App.Interaction.DataGridTableBehavior.SetShowRowNumbers(GridGroups, false);
+        ShouTech.App.Interaction.DataGridTableBehavior.SetShowRowNumbers(GridItems, false);
+        _rows.CollectionChanged += (_, _) => RenumberRows();
+        _groups.CollectionChanged += (_, _) => RenumberGroups();
+        // Entry table: one trailing blank line whose ItemName cell
+        // is the item search; typing part of a name adds the item.
+        ShouTech.App.Interaction.DataGridTableBehavior.EnableTrailingBlankRow(
+            GridItems, CreateRow,
+            row => row is GroupItemRow r && r.ItemId is null
+                   && string.IsNullOrWhiteSpace(r.ItemName));
         Loaded += OnWindowLoaded;
     }
 
@@ -58,20 +70,18 @@ public partial class MatGroupWin : BaseWin
         LblActive.Text = L("Active", "Active");
         LblNotes.Text = L("Notes", "Notes");
         BtnOffers.Content = L("Offers", "Offers");
-        LblSearch.Text = L("Search", "Search");
-        BtnSelectVisible.Content = L("SelectVisible", "Select visible");
-        BtnClearVisible.Content = L("ClearVisible", "Clear visible");
         BtnNew.Content = L("New", "New");
         BtnDelete.Content = L("Delete", "Delete");
         BtnRefresh.Content = L("Refresh", "Refresh");
         BtnSave.Content = L("Save", "Save");
         BtnClose.Content = L("Close", "Close");
-        GridGroups.Columns[0].Header = L("Code", "Code");
-        GridGroups.Columns[1].Header = L("Group", "Items group");
-        GridGroups.Columns[2].Header = L("Items", "Items");
-        GridItems.Columns[0].Header = L("Assigned", "Assigned");
-        GridItems.Columns[1].Header = L("Code", "Code");
-        GridItems.Columns[2].Header = L("Item", "Item");
+        GridGroups.Columns[0].Header = "#";
+        GridGroups.Columns[1].Header = L("Code", "Code");
+        GridGroups.Columns[2].Header = L("Group", "Items group");
+        GridGroups.Columns[3].Header = L("Items", "Items");
+        GridItems.Columns[0].Header = "#";
+        GridItems.Columns[1].Header = L("Item", "Item");
+        GridItems.Columns[2].Header = L("Code", "Code");
         GridItems.Columns[3].Header = L("Status", "Status");
         UpdateSelectionCount();
     }
@@ -169,6 +179,10 @@ public partial class MatGroupWin : BaseWin
         return string.IsNullOrWhiteSpace(name) ? group.Code : name;
     }
 
+    // Members only (Man 2026-12-26): the table never loads every
+    // item as a checkbox list. A new group starts empty; the user
+    // adds each item by typing part of its name in the ItemName
+    // search column, and clearing a name removes the membership.
     private void LoadGroupItems(long groupId)
     {
         if (_loading)
@@ -177,38 +191,30 @@ public partial class MatGroupWin : BaseWin
         _loading = true;
         try
         {
-            var assigned = groupId > 0 ? MatGroupRepo.LoadMemberIds(groupId) : new System.Collections.Generic.HashSet<long>();
-            var items = MatGroupRepo.LoadItemChoices();
+            _choicesById = MatGroupRepo.LoadItemChoices()
+                .ToDictionary(item => item.Id);
+            var assigned = groupId > 0
+                ? MatGroupRepo.LoadMemberIds(groupId)
+                : new System.Collections.Generic.HashSet<long>();
             _rows.Clear();
-
-            foreach (var item in items.OrderBy(item => item.Code, StringComparer.Ordinal))
+            foreach (var item in assigned
+                         .Select(id => _choicesById.GetValueOrDefault(id))
+                         .Where(item => item is not null)
+                         .OrderBy(item => item!.Code, StringComparer.Ordinal))
             {
-                var displayName = item.Name;
-
-                var row = new GroupItemRow
-                {
-                    Id = item.Id,
-                    Code = item.Code,
-                    DisplayName = displayName,
-                    Status = item.Status,
-                    IsAssigned = assigned.Contains(item.Id)
-                };
-                row.PropertyChanged += (_, args) =>
-                {
-                    if (args.PropertyName == nameof(GroupItemRow.IsAssigned) && !_loading)
-                    {
-                        _isDirty = true;
-                        TxtStatus.Text = L("Unsaved", "You have unsaved membership changes.");
-                        UpdateSelectionCount();
-                    }
-                };
+                var row = CreateRow();
+                row.ItemId = item!.Id;
+                row.ItemCode = item.Code;
+                row.ItemName = item.Name;
+                row.Status = item.Status;
                 _rows.Add(row);
             }
-
-            _view?.Refresh();
-            _loadedGroupId = groupId;
+            // One trailing blank search line, nothing else on New.
+            _rows.Add(CreateRow());
+            RenumberRows();
+            _loadedGroupId = groupId > 0 ? groupId : null;
             _isDirty = false;
-            TxtStatus.Text = L("Loaded", "Item list loaded. Changes are not saved until you select Save membership.");
+            TxtStatus.Text = L("Loaded", "Type part of an item name in the Item column to add it. Changes are not saved until you select Save membership.");
             UpdateSelectionCount();
         }
         catch (Exception ex)
@@ -223,18 +229,51 @@ public partial class MatGroupWin : BaseWin
         }
     }
 
-    private bool FilterRow(object value)
+    private GroupItemRow CreateRow()
     {
-        if (value is not GroupItemRow row)
-            return false;
+        var row = new GroupItemRow();
+        row.PropertyChanged += (_, args) => OnRowChanged(row, args.PropertyName);
+        return row;
+    }
 
-        var query = TxtSearch?.Text?.Trim();
-        if (string.IsNullOrWhiteSpace(query))
-            return true;
+    private void OnRowChanged(GroupItemRow row, string? property)
+    {
+        if (_loading || property is not (nameof(GroupItemRow.ItemId)
+                or nameof(GroupItemRow.ItemName)))
+            return;
+        if (property == nameof(GroupItemRow.ItemId) && row.ItemId is long id)
+        {
+            // The same item twice in one group is one membership.
+            if (_rows.Any(other => !ReferenceEquals(other, row)
+                                   && other.ItemId == id))
+            {
+                _loading = true;
+                row.ItemId = null;
+                row.ItemCode = string.Empty;
+                row.ItemName = string.Empty;
+                row.Status = string.Empty;
+                _loading = false;
+                TxtStatus.Text = L("DuplicateItem", "This item is already in the group.");
+                return;
+            }
+            if (_choicesById.TryGetValue(id, out var choice))
+                row.Status = choice.Status;
+        }
+        _isDirty = true;
+        TxtStatus.Text = L("Unsaved", "You have unsaved membership changes.");
+        UpdateSelectionCount();
+    }
 
-        return row.Code.Contains(query, StringComparison.OrdinalIgnoreCase)
-            || row.DisplayName.Contains(query, StringComparison.OrdinalIgnoreCase)
-;
+    private void RenumberRows()
+    {
+        for (var i = 0; i < _rows.Count; i++)
+            _rows[i].Number = i + 1;
+    }
+
+    private void RenumberGroups()
+    {
+        for (var i = 0; i < _groups.Count; i++)
+            _groups[i].Number = i + 1;
     }
 
     private void GridGroups_SelectionChanged(object sender, SelectionChangedEventArgs e)
@@ -264,46 +303,9 @@ public partial class MatGroupWin : BaseWin
         _loadedGroupId = null;
         LoadGroupFields(null);
         TxtGroupName.Clear();
-        TxtSearch.Clear();
         LoadGroupItems(0);
         TxtStatus.Text = L("NewHint", "Enter the group name, select its items, then Save.");
         TxtGroupName.Focus();
-    }
-
-    private void TxtSearch_TextChanged(object sender, TextChangedEventArgs e)
-    {
-        _view?.Refresh();
-        UpdateSelectionCount();
-    }
-
-    // Enter in item search searches and selects/highlights
-    // the first matching row (owner directive 2026-12-16).
-    private void TxtSearch_PreviewKeyDown(object sender, System.Windows.Input.KeyEventArgs e)
-    {
-        if (e.Key != System.Windows.Input.Key.Enter)
-            return;
-        e.Handled = true;
-        _view?.Refresh();
-        var first = _rows.FirstOrDefault(FilterRow);
-        if (first is null)
-            return;
-        GridItems.SelectedItem = first;
-        GridItems.ScrollIntoView(first);
-        GridItems.Focus();
-    }
-
-    private void BtnSelectVisible_Click(object sender, RoutedEventArgs e)
-    {
-        foreach (var row in _rows.Where(FilterRow))
-            row.IsAssigned = true;
-        UpdateSelectionCount();
-    }
-
-    private void BtnClearVisible_Click(object sender, RoutedEventArgs e)
-    {
-        foreach (var row in _rows.Where(FilterRow))
-            row.IsAssigned = false;
-        UpdateSelectionCount();
     }
 
     // Delete the selected ITEMS GROUP (owner 2026-12-17: items
@@ -346,7 +348,6 @@ public partial class MatGroupWin : BaseWin
         if (_isDirty && !ConfirmDiscard())
             return;
 
-        TxtSearch.Clear();
         ReloadGroups((GridGroups.SelectedItem as GroupOption)?.Id);
     }
 
@@ -410,7 +411,7 @@ public partial class MatGroupWin : BaseWin
                     MatRepo.SaveGroup(record, false);
                 }
             }
-            MatGroupRepo.SaveMembers(groupId, _rows.Where(row => row.IsAssigned).Select(row => row.Id));
+            MatGroupRepo.SaveMembers(groupId, _rows.Where(row => row.ItemId is > 0).Select(row => row.ItemId!.Value));
             _isNewGroup = false;
             ReloadGroups(groupId);
             _isDirty = false;
@@ -605,14 +606,12 @@ public partial class MatGroupWin : BaseWin
         if (TxtSelectionCount is null)
             return;
 
-        var total = _rows.Count;
-        var assigned = _rows.Count(row => row.IsAssigned);
-        var format = CompositeFormat.Parse(L("Count", "{0} assigned / {1} items"));
+        var assigned = _rows.Count(row => row.ItemId is > 0);
+        var format = CompositeFormat.Parse(L("Count", "{0} items in the group"));
         TxtSelectionCount.Text = string.Format(
             System.Globalization.CultureInfo.CurrentCulture,
             format,
-            assigned,
-            total);
+            assigned);
     }
 
     private bool ConfirmDiscard()
@@ -634,8 +633,15 @@ public partial class MatGroupWin : BaseWin
 
     private void BtnClose_Click(object sender, RoutedEventArgs e) => Close();
 
-    private sealed class GroupOption
+    private sealed class GroupOption : INotifyPropertyChanged
     {
+        private int _number;
+        public int Number
+        {
+            get => _number;
+            set { if (_number != value) { _number = value; PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(Number))); } }
+        }
+        public event PropertyChangedEventHandler? PropertyChanged;
         public long Id { get; init; }
         public string Code { get; init; } = string.Empty;
         public string DisplayName { get; init; } = string.Empty;
@@ -650,23 +656,47 @@ public partial class MatGroupWin : BaseWin
 
     private sealed class GroupItemRow : INotifyPropertyChanged
     {
-        private bool _isAssigned;
+        private int _number;
+        private long? _itemId;
+        private string _itemCode = string.Empty;
+        private string _itemName = string.Empty;
+        private string _status = string.Empty;
 
-        public long Id { get; init; }
-        public string Code { get; init; } = string.Empty;
-        public string DisplayName { get; init; } = string.Empty;
-        public string Status { get; init; } = string.Empty;
-
-        public bool IsAssigned
+        public int Number
         {
-            get => _isAssigned;
-            set
-            {
-                if (_isAssigned == value)
-                    return;
-                _isAssigned = value;
-                PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(IsAssigned)));
-            }
+            get => _number;
+            set => Set(ref _number, value, nameof(Number));
+        }
+        // ItemId/ItemCode/ItemName are the central item-search
+        // fill targets: typing part of a name in ItemName searches
+        // and fills all three (LookupSuggest RowFill).
+        public long? ItemId
+        {
+            get => _itemId;
+            set => Set(ref _itemId, value, nameof(ItemId));
+        }
+        public string ItemCode
+        {
+            get => _itemCode;
+            set => Set(ref _itemCode, value, nameof(ItemCode));
+        }
+        public string ItemName
+        {
+            get => _itemName;
+            set => Set(ref _itemName, value, nameof(ItemName));
+        }
+        public string Status
+        {
+            get => _status;
+            set => Set(ref _status, value, nameof(Status));
+        }
+
+        private void Set<T>(ref T field, T value, string name)
+        {
+            if (System.Collections.Generic.EqualityComparer<T>.Default.Equals(field, value))
+                return;
+            field = value;
+            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(name));
         }
 
         public event PropertyChangedEventHandler? PropertyChanged;

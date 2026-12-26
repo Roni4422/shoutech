@@ -216,7 +216,9 @@ public sealed class WhWinT
         Assert.Contains("TxtSearch_PreviewKeyDown", Read("app", "Views", "MtDrW.xaml.cs"));
         Assert.Contains("BtnClose", Read("app", "Views", "MtDrW.xaml"));
         Assert.Contains("_txtSearch.PreviewKeyDown", Read("app", "Views", "BcdGenWin.cs"));
-        Assert.Contains("TxtSearch_PreviewKeyDown", Read("app", "Views", "MtGrW.xaml.cs"));
+        // Items Groups: no separate search field; the ItemName
+        // column itself is the item search (Man 2026-12-26).
+        Assert.Contains("Binding=\"{Binding ItemName", Read("app", "Views", "MtGrW.xaml"));
         var whs = Read("app", "Views", "WhsWin.xaml.cs");
         Assert.Contains("itemFilter.PreviewKeyDown", whs);
         Assert.Contains("_sourceItem.PreviewKeyDown", whs);

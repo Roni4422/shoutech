@@ -1931,6 +1931,16 @@ public abstract class BaseWin : Window
         return false;
     }
 
+    private static bool ContainsTable(DependencyObject node)
+    {
+        if (node is DataGrid or TreeView or ListBox)
+            return true;
+        foreach (var child in LogicalTreeHelper.GetChildren(node))
+            if (child is DependencyObject dependency && ContainsTable(dependency))
+                return true;
+        return false;
+    }
+
     private static bool ContainsField(DependencyObject node)
     {
         if (node is DataGrid)
@@ -2073,7 +2083,15 @@ public abstract class BaseWin : Window
             return;
         if (grid.Children.Cast<UIElement>().Any(child =>
                 child is DataGrid or TreeView or ListBox or TabControl
-                    or GridSplitter or Canvas))
+                    or GridSplitter or Canvas or GroupBox))
+            return;
+        // A layout grid whose sections contain tables is not a
+        // form grid (Man 2026-12-26, Items Groups): treating its
+        // two section columns as label/field columns rewrote the
+        // star proportions from ActualWidth, shrank the items
+        // section below its content minimum, and the fields
+        // section painted over it. Sections keep declared sizes.
+        if (grid.Children.Cast<UIElement>().Any(ContainsTable))
             return;
         var labels = grid.Children.OfType<TextBlock>()
             .Where(IsFormLabel).ToList();
@@ -2922,9 +2940,17 @@ public abstract class BaseWin : Window
             // / reorder dialog), reopening or switching tabs must
             // not force the name back to front and re-save over
             // their choice (issue 40 audit).
-            if (name.DisplayIndex != 0
+            // A declared numbering column stays before the name
+            // column (reading-start strip, Man 2026-12-26 Items
+            // Groups): name-first means first DATA column.
+            var firstDataIndex = grid.Columns
+                .OrderBy(c => c.DisplayIndex)
+                .FirstOrDefault() is { } first
+                && ColumnPath(first) is "Number" or "RowNumber"
+                ? 1 : 0;
+            if (name.DisplayIndex != firstDataIndex
                 && !GridLayoutBehavior.HasSavedLayout(grid))
-                name.DisplayIndex = 0;
+                name.DisplayIndex = firstDataIndex;
         }
         catch (Exception exShape)
         {

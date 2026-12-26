@@ -191,4 +191,37 @@ public sealed class GrpColT
         Assert.Contains("Reports.Col.GroupName",
             Read("app", "Views", "PurRpt.cs"));
     }
+
+    // Man 2026-12-26 (screenshot): the two sections overlapped,
+    // numbering was mirrored/reversed at the far side, and New
+    // loaded every item. Sections are separated and cannot
+    // overflow their column; numbering is the first data column
+    // (reading-start, right in Arabic); the items table is an
+    // entry table showing members only, empty on New, added by
+    // typing part of the item name in the ItemName search column.
+    [Fact]
+    public void SectionsSeparatedNumberingFirstMembersOnlyEntryGrid()
+    {
+        var xaml = Read("app", "Views", "MtGrW.xaml");
+        var code = Read("app", "Views", "MtGrW.xaml.cs");
+        Assert.Contains("Margin=\"4\" Padding=\"0\" MinWidth=\"0\" ClipToBounds=\"True\"", xaml);
+        Assert.DoesNotContain("DataGridCheckBoxColumn", xaml);
+        Assert.DoesNotContain("TxtSearch", xaml);
+        Assert.Contains("Binding=\"{Binding Number}\"", xaml);
+        Assert.Contains("Binding=\"{Binding ItemName", xaml);
+        Assert.Contains("Binding=\"{Binding ItemCode}\"", xaml);
+        Assert.Contains("HeadersVisibility=\"Column\" RowHeaderWidth=\"0\"", xaml);
+        Assert.Contains("SetShowRowNumbers(GridItems, false)", code);
+        Assert.Contains("EnableTrailingBlankRow", code);
+        // Members only: rows come from assigned ids, never from
+        // listing every item choice into the table.
+        Assert.Contains("assigned", code);
+        Assert.DoesNotContain("foreach (var item in items.OrderBy", code);
+        Assert.DoesNotContain("IsAssigned", code);
+        // Central causes: section layout grids are not form
+        // grids, and row-header digits are never mirrored.
+        Assert.Contains("ContainsTable", Read("app", "Views", "BaseWin.cs"));
+        Assert.Contains("VisuDataGridRowHeaderStyle",
+            Read("app", "Themes", "VisuId.xaml"));
+    }
 }

@@ -2422,6 +2422,10 @@
          same metrics as the column headers. A marked line paints
          its audit colour over this surface centrally. -->
     <Style x:Key="VisuDataGridRowHeaderStyle" TargetType="{x:Type DataGridRowHeader}">
+        <!-- Western row numbers read left-to-right in every
+             language: inheriting RTL mirrored the digits and
+             reversed their order (Man 2026-12-26). -->
+        <Setter Property="FlowDirection" Value="LeftToRight"/>
         <Setter Property="Background" Value="{DynamicResource TableHeaderBrush}"/>
         <Setter Property="Foreground" Value="{DynamicResource TextOnDarkBrush}"/>
         <Setter Property="FontFamily" Value="{DynamicResource ApplicationFontFamily}"/>
