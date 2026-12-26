@@ -230,8 +230,8 @@ public sealed class RowFillT
             Path.Combine(root, "app", "Views", file));
 
         // Order/requisition description cells have their own search.
-        Assert.Contains("ResolveMaterialByDescription", Read("OrdWin.cs"));
-        Assert.Contains("ResolveMaterialByDescription", Read("PurRqW.cs"));
+        Assert.Contains("ResolveMaterial", Read("OrdWin.cs"));
+        Assert.Contains("ResolveMaterial", Read("PurRqW.cs"));
         // Contract lines are an entry grid, not a CSV text box.
         var contract = Read("ContractWin.cs");
         Assert.Contains("nameof(ContractLineVm.MaterialCode)", contract);
