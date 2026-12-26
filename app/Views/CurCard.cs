@@ -23,6 +23,7 @@ namespace ShouTech.App.Views;
 public sealed class CurCard : BaseWin
 {
     protected override string? ScheduleTintName => "Peridot";
+    private readonly TextBox _txtSerial = new();
     private readonly TextBox _txtCode = new();
     private readonly TextBox _txtNameAr = new();
     private readonly TextBox _txtNameEn = new();
@@ -43,6 +44,7 @@ public sealed class CurCard : BaseWin
     private readonly DataGrid _grid = new();
     private readonly ObservableCollection<RateRow> _rates = new();
     private readonly List<(DataGridColumn Column, string Key)> _headers = new();
+    private readonly List<Currency> _currencies = new();
 
     private Guid? _loadedId;
 
@@ -60,13 +62,15 @@ public sealed class CurCard : BaseWin
         Loaded += OnLoaded;
     }
 
-    private void OnLoaded(object sender, RoutedEventArgs e)
+    private async void OnLoaded(object sender, RoutedEventArgs e)
     {
         if (!AppHost.Permissions.Has(PermCat.Accounting.CurrencyView))
         {
             MessageBox.Show(this, T("MasterCards.PermissionDenied"), Title, MessageBoxButton.OK, MessageBoxImage.Warning);
             Close();
+            return;
         }
+        await RefreshCurrenciesAsync();
     }
 
     /// <summary>Loads the currency with the given code, including its rate history.</summary>
@@ -113,6 +117,14 @@ public sealed class CurCard : BaseWin
         var actionBar = CreateStandardActionBar(_btnLoad, _btnNew, _btnSave, _btnDelete, _btnAddRate);
         DockPanel.SetDock(actionBar, Dock.Bottom);
         root.Children.Add(actionBar);
+
+        var serialBar = CreateRecordNumberBar(
+            _txtSerial,
+            offset => _ = NavigateCurrenciesAsync(offset),
+            FetchTypedCurrencyNumberAsync,
+            CurrentSerialNumber);
+        DockPanel.SetDock(serialBar, Dock.Top);
+        root.Children.Add(serialBar);
 
         var gridRoot = new Grid();
         // Step 12 screen-fit: star-proportioned split (was a fixed
@@ -176,9 +188,58 @@ public sealed class CurCard : BaseWin
         Content = root;
     }
 
+    private async Task RefreshCurrenciesAsync()
+    {
+        var service = AppHost.MasterCards;
+        if (service is null) return;
+        _currencies.Clear();
+        _currencies.AddRange(await service.GetCurrenciesAsync(CurrentCompanyCode));
+        UpdateSerial();
+    }
+
+    private string CurrentSerialNumber()
+    {
+        if (_loadedId.HasValue)
+        {
+            var index = _currencies.FindIndex(item => item.Id == _loadedId.Value);
+            if (index >= 0) return (index + 1).ToString(CultureInfo.InvariantCulture);
+        }
+        return (_currencies.Count + 1).ToString(CultureInfo.InvariantCulture);
+    }
+
+    private void UpdateSerial() => _txtSerial.Text = CurrentSerialNumber();
+
+    private async Task<bool> FetchTypedCurrencyNumberAsync(string typed)
+    {
+        var value = typed.Trim();
+        if (long.TryParse(value, NumberStyles.Integer, CultureInfo.InvariantCulture, out var serial))
+        {
+            if (serial <= 0 || serial > _currencies.Count) return false;
+            var currency = _currencies[(int)serial - 1];
+            await LoadByCodeAsync(currency.Code);
+            return _loadedId == currency.Id;
+        }
+        var match = _currencies.FirstOrDefault(item => string.Equals(item.Code, value, StringComparison.OrdinalIgnoreCase));
+        if (match is null) return false;
+        await LoadByCodeAsync(match.Code);
+        return _loadedId == match.Id;
+    }
+
+    private async Task NavigateCurrenciesAsync(int offset)
+    {
+        if (_currencies.Count == 0) return;
+        var currentIndex = _loadedId.HasValue ? _currencies.FindIndex(item => item.Id == _loadedId.Value) : _currencies.Count;
+        var target = ResolveSerialNavigationTarget(currentIndex, _currencies.Count, offset);
+        if (target >= 0 && target < _currencies.Count)
+            await LoadByCodeAsync(_currencies[target].Code);
+        else
+            UpdateSerial();
+    }
+
     private void ShowCurrency(Currency currency)
     {
         _loadedId = currency.Id;
+        UpdateSerial();
         _txtCode.Text = currency.Code;
         _txtNameEn.Text = currency.NameEn;
         _txtNameAr.Text = currency.NameAr ?? string.Empty;
@@ -233,6 +294,7 @@ public sealed class CurCard : BaseWin
             await service.SaveCurrencyAsync(CurrentCompanyCode, currency, CurrentUserId);
             _loadedId = currency.Id;
             _txtCode.Text = currency.Code;
+            await RefreshCurrenciesAsync();
             // The rate fields are part of this card: Save must persist
             // them too, not silently drop them behind a "Saved" toast.
             if (!string.IsNullOrWhiteSpace(_txtRate.Text))
@@ -274,6 +336,7 @@ public sealed class CurCard : BaseWin
             if (!DlgSvc.ConfirmDestructive(this, T("Common.ConfirmDelete"), Title))
                 return;
             await service.DeleteCurrencyAsync(CurrentCompanyCode, _loadedId.Value, CurrentUserId);
+            await RefreshCurrenciesAsync();
             MessageBox.Show(this, T("MasterCards.Deleted"), Title, MessageBoxButton.OK, MessageBoxImage.Information);
             ResetCard();
         }
@@ -333,6 +396,7 @@ public sealed class CurCard : BaseWin
         _rateDate.SelectedDate = DateTime.Today;
         _chkActive.IsChecked = true;
         _rates.Clear();
+        UpdateSerial();
     }
 
     protected override void ApplyLocalizedText()
