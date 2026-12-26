@@ -94,7 +94,7 @@
                 <Button x:Name="BtnPrevious" Tag="RecordNavigation.PreviousOne" Style="{StaticResource RecordNavButtonStyle}" Click="Previous_Click" loc:LocProps.ToolTipKey="Common.Prev"/>
                 
 
-                <TextBox x:Name="TxtSerial" Width="84" Height="24"
+                <TextBox x:Name="TxtSerial" Width="{DynamicResource RecordNumberFieldWidth}" Height="{DynamicResource RecordNumberFieldHeight}"
                          Style="{DynamicResource VisuTextBoxStyle}"
                          TextAlignment="Center" VerticalContentAlignment="Center"
                          loc:LocProps.ToolTipKey="AccCard.SerialToolTip"/>
