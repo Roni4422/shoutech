@@ -1400,7 +1400,13 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
                 host.Children.Add(button);
             }
         }
+        _txtDocNo.Width = 84;
+        _txtDocNo.MinWidth = 84;
+        _txtDocNo.Height = 24;
+        _txtDocNo.MinHeight = 24;
+        _txtDocNo.MaxHeight = 24;
         _txtDocNo.TextAlignment = TextAlignment.Center;
+        ApplyFieldStyle(_txtDocNo);
         Grid.SetColumn(_txtDocNo, 3);
         host.Children.Add(_txtDocNo);
         ApplyDocNoDirection();
