@@ -1,12 +1,12 @@
 {
   "schema_version": 3,
-  "generated_from_commit": "e38946d0bf28e850f0f945963ac5dc107a56ce37",
+  "generated_from_commit": "4e2b7c0105e0d9654482d17f6d5a51fc89e95b2a",
   "analyzer": "Roslyn C# semantic symbol binding, WPF XAML class/resource/source references, and local C/C\u002B\u002B include resolution",
   "scope": {
     "csharp_files": 590,
     "xaml_files": 30,
     "native_files": 25,
-    "resolved_symbol_nodes": 811645,
+    "resolved_symbol_nodes": 812547,
     "csharp_files_included": "All tracked C# source files across the repository, including app/, src/, tests/, tools/, svc/, dev/ and root entry points. Historical archive snapshots and generated build output are excluded.",
     "limitation": "Best-effort cross-project Roslyn binding plus local C/C\u002B\u002B include resolution. Unresolved external/package/WPF symbols, project-specific build constants, conditional includes and compiler include paths may prevent some bindings. Reflection, runtime DI registration, generated code, dynamic resource keys and runtime-composed paths may be absent."
   },
@@ -1495,16 +1495,19 @@
       "app/SvcApp/AppHost.cs",
       "app/SvcApp/CardStore.cs",
       "app/SvcApp/Company.cs",
+      "app/SvcApp/ErrorCatalog.cs",
       "app/SvcApp/Inventory.cs",
       "app/SvcApp/IServices.cs",
       "app/SvcApp/Permissions.cs",
       "app/SvcApp/VisuId.cs",
       "app/Views/AppState.cs",
       "app/Views/BaseWin.cs",
+      "app/Views/BcdGenWin.cs",
       "app/Views/F2WinUi.cs",
       "app/Views/LookupSuggest.cs",
       "app/Views/MatCard.xaml.cs",
       "app/Views/SerWin.xaml.cs",
+      "src/Dom/ErrorCodes.cs",
       "src/Dom/NumFmt.cs"
     ],
     "app/Views/BaseWin.cs": [
@@ -7597,6 +7600,7 @@
       "app/Views/AiWin.cs",
       "app/Views/ApprWin.cs",
       "app/Views/AssetWin.cs",
+      "app/Views/BarWin.cs",
       "app/Views/BaseWin.cs",
       "app/Views/BatSrW.cs",
       "app/Views/BcdDesWin.cs",
@@ -9199,7 +9203,8 @@
       "app/Views/PrnDesWin.cs"
     ],
     "app/Views/BcdGenWin.cs": [
-      "app/SvcApp/RptNav.cs"
+      "app/SvcApp/RptNav.cs",
+      "app/Views/BarWin.cs"
     ],
     "app/Views/BinWin.xaml.cs": [
       "app/Views/BinWin.xaml",
@@ -10947,6 +10952,7 @@
       "app/Views/AiWin.cs",
       "app/Views/ApprWin.cs",
       "app/Views/AssetWin.cs",
+      "app/Views/BarWin.cs",
       "app/Views/BaseWin.cs",
       "app/Views/BatSrW.cs",
       "app/Views/BcdDesWin.cs",
