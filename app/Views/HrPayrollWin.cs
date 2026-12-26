@@ -41,6 +41,7 @@ public sealed class HrPayrollWin : BaseWin
     private readonly DataGrid _linesGrid = new();
     private readonly TextBlock _statusBar = new();
     private readonly TextBlock _hint = new();
+    private readonly TextBox _serial = new();
     private readonly TextBox _year = new();
     private readonly TextBox _month = new();
     private readonly TextBox _lineCode = new();
@@ -111,6 +112,13 @@ public sealed class HrPayrollWin : BaseWin
         _refreshButton.Click += async (_, _) => await RefreshAsync();
         _closeButton.Click += (_, _) => Close();
         root.Children.Add(HrWinUtil.BottomBar(_generateButton, _postButton, _reverseButton, _payButton, _printButton, _bankButton, _refreshButton, _closeButton));
+        var serialBar = CreateRecordNumberBar(
+            _serial,
+            offset => _ = NavigateRunsAsync(offset),
+            FetchTypedRunNumberAsync,
+            CurrentSerialNumber);
+        DockPanel.SetDock(serialBar, Dock.Top);
+        root.Children.Add(serialBar);
 
         var sections = new Grid();
         sections.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
@@ -219,12 +227,68 @@ public sealed class HrPayrollWin : BaseWin
         try
         {
             if (_service is null) { _statusBar.Text = T("Hr.ServiceUnavailable"); return; }
+            var selectedId = _selectedRun?.Id;
             var runs = await _service.GetRunsAsync(CurrentCompanyCode);
             _runs.Clear(); _runs.AddRange(runs);
             _runsGrid.ItemsSource = null; _runsGrid.ItemsSource = _runs;
+            UpdateSerial();
+            if (selectedId.HasValue)
+                _runsGrid.SelectedItem = _runs.FirstOrDefault(run => run.Id == selectedId.Value);
             _statusBar.Text = Tf("Hr.StatusLine", _runs.Count);
         }
         catch (Exception ex) { HrWinUtil.ReportError(this, ex, "HrPayrollWin.RefreshAsync"); }
+    }
+
+    private string CurrentSerialNumber()
+    {
+        if (_selectedRun is not null)
+        {
+            var index = _runs.FindIndex(item => item.Id == _selectedRun.Id);
+            if (index >= 0) return (index + 1).ToString(CultureInfo.InvariantCulture);
+        }
+        return (_runs.Count + 1).ToString(CultureInfo.InvariantCulture);
+    }
+
+    private void UpdateSerial() => _serial.Text = CurrentSerialNumber();
+
+    private Task<bool> FetchTypedRunNumberAsync(string typed)
+    {
+        var value = typed.Trim();
+        HrPayrollRun? run = null;
+        if (int.TryParse(value, NumberStyles.Integer, CultureInfo.InvariantCulture, out var serial))
+        {
+            if (serial > 0 && serial <= _runs.Count)
+                run = _runs[serial - 1];
+        }
+        else
+        {
+            run = _runs.FirstOrDefault(item =>
+                string.Equals(item.RunNo, value, StringComparison.OrdinalIgnoreCase));
+        }
+        if (run is null) return Task.FromResult(false);
+        SelectRun(run);
+        return Task.FromResult(_selectedRun?.Id == run.Id);
+    }
+
+    private Task NavigateRunsAsync(int offset)
+    {
+        if (_runs.Count == 0) return Task.CompletedTask;
+        var currentIndex = _selectedRun is not null ? _runs.FindIndex(item => item.Id == _selectedRun.Id) : _runs.Count;
+        var target = ResolveSerialNavigationTarget(currentIndex, _runs.Count, offset);
+        if (target >= 0 && target < _runs.Count)
+            SelectRun(_runs[target]);
+        else
+            UpdateSerial();
+        return Task.CompletedTask;
+    }
+
+    private void SelectRun(HrPayrollRun run)
+    {
+        var alreadySelected = _selectedRun?.Id == run.Id;
+        _runsGrid.SelectedItem = run;
+        _runsGrid.ScrollIntoView(run);
+        if (alreadySelected)
+            _ = OnRunSelectedAsync();
     }
 
     private async Task OnRunSelectedAsync()
@@ -242,6 +306,7 @@ public sealed class HrPayrollWin : BaseWin
             }
             var run = await _service.GetRunAsync(CurrentCompanyCode, header.Id);
             _selectedRun = run;
+            UpdateSerial();
             _slipsGrid.ItemsSource = null;
             _slipsGrid.ItemsSource = run?.Payslips;
             if (run is not null)
