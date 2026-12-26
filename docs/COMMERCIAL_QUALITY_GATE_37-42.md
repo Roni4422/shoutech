@@ -83,6 +83,7 @@ Work is being performed on `work/quality-gate-37-42`, branched from `v3`.
 - **#38 migration smoke assertions extended:** clean-install CI now explicitly checks `valid_from` and `valid_to` are NOT NULL in both SQLite and PostgreSQL, in addition to checking promotion columns and indexes.
 - **#37 test analyzer correction:** changed the new schedule-row assertion to xUnit's predicate overload after Windows CI identified analyzer rule xUnit2031. The earlier Windows CI run also showed the full solution build itself succeeded before this test analyzer error.
 - **#40 read-only tax report actions:** added a shared `XptServ.PrintGrid` path and a Print action to `TaxReportWin`, alongside Preview and Close. The selected summary/register/withholding grid is printed with its active columns, company, period, and RTL direction.
+- **#41 security CI coverage:** added the existing real-service permission/Inspector harness (`tools/Perm/PermHarness.csproj`) to Windows CI, with explicit build and execution steps. This exercises role/template/user grants, explicit deny precedence, DOC permission semantics, audit rows, and company scoping. It does not by itself prove the full security/backup gate.
 
 ### Explicitly not yet proven / still blocking
 
