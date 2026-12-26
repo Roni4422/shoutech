@@ -6,6 +6,7 @@ using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Linq;
 using System.Text;
+using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Data;
 using System.Windows.Controls;
@@ -26,6 +27,7 @@ public partial class ItemsGroupWin : BaseWin
     private readonly List<GroupMaterialOption> _materialOptions = new();
     private readonly Dictionary<long, GroupMaterialOption> _materialOptionsById = new();
     private bool _loading;
+    private readonly TextBox _serial = new();
     private long? _preferredGroupId;
     private bool _saving;
     private bool _isDirty;
@@ -36,6 +38,19 @@ public partial class ItemsGroupWin : BaseWin
     {
         InitializeComponent();
         VisuId.ApplyWindow(this);
+        var serialBar = CreateRecordNumberBar(
+            _serial,
+            offset => _ = NavigateGroupsAsync(offset),
+            FetchTypedGroupNumberAsync,
+            CurrentSerialNumber);
+        if (Content is Grid rootGrid)
+        {
+            rootGrid.RowDefinitions.Insert(0, new RowDefinition { Height = GridLength.Auto });
+            foreach (UIElement child in rootGrid.Children)
+                Grid.SetRow(child, Grid.GetRow(child) + 1);
+            Grid.SetRow(serialBar, 0);
+            rootGrid.Children.Add(serialBar);
+        }
         // Both tables use the shared Excel-like row-header and cell interaction contract.
         GridEngine.ApplyStandard(GridGroups, showRowNumbers: true);
         GridEngine.ApplyStandard(GridMaterials, showRowNumbers: true);
@@ -167,6 +182,7 @@ public partial class ItemsGroupWin : BaseWin
             LoadGroupMaterials(option.Id);
         }
         ApplyGroupEditPermissions();
+        UpdateSerial();
     }
 
     private static string ResolveGroupName(MatRepo.MatGroupRec group)
@@ -265,6 +281,65 @@ public partial class ItemsGroupWin : BaseWin
             || row.Status.Contains(query, StringComparison.OrdinalIgnoreCase);
     }
 
+    private string CurrentSerialNumber()
+    {
+        if (_loadedGroupId.HasValue)
+        {
+            var index = _groups.ToList().FindIndex(item => item.Id == _loadedGroupId.Value);
+            if (index >= 0) return (index + 1).ToString(System.Globalization.CultureInfo.InvariantCulture);
+        }
+        return (_groups.Count + 1).ToString(System.Globalization.CultureInfo.InvariantCulture);
+    }
+
+    private void UpdateSerial() => _serial.Text = CurrentSerialNumber();
+
+    private Task<bool> FetchTypedGroupNumberAsync(string typed)
+    {
+        var value = typed.Trim();
+        GroupOption? match = null;
+        if (int.TryParse(value, out var serial))
+        {
+            if (serial > 0 && serial <= _groups.Count)
+                match = _groups[serial - 1];
+        }
+        else
+        {
+            match = _groups.FirstOrDefault(item =>
+                string.Equals(item.Code, value, StringComparison.OrdinalIgnoreCase)
+                || string.Equals(item.Name, value, StringComparison.CurrentCultureIgnoreCase));
+        }
+        if (match is null) return Task.FromResult(false);
+        SelectGroupOption(match);
+        return Task.FromResult(_loadedGroupId == match.Id);
+    }
+
+    private Task NavigateGroupsAsync(int offset)
+    {
+        if (_groups.Count == 0) return Task.CompletedTask;
+        var currentIndex = _loadedGroupId.HasValue
+            ? _groups.ToList().FindIndex(item => item.Id == _loadedGroupId.Value)
+            : _groups.Count;
+        var target = ResolveSerialNavigationTarget(currentIndex, _groups.Count, offset);
+        if (target >= 0 && target < _groups.Count)
+            SelectGroupOption(_groups[target]);
+        else
+            UpdateSerial();
+        return Task.CompletedTask;
+    }
+
+    private void SelectGroupOption(GroupOption group)
+    {
+        var alreadySelected = (GridGroups.SelectedItem as GroupOption)?.Id == group.Id;
+        GridGroups.SelectedItem = group;
+        GridGroups.ScrollIntoView(group);
+        if (alreadySelected)
+        {
+            _loadedGroupId = group.Id;
+            LoadGroupMaterials(group.Id);
+            UpdateSerial();
+        }
+    }
+
     private void GridGroups_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
         if (_loading || GridGroups.SelectedItem is not GroupOption group)
@@ -281,6 +356,7 @@ public partial class ItemsGroupWin : BaseWin
         TxtGroupName.Text = group.Name;
         _loading = false;
         LoadGroupMaterials(group.Id);
+        UpdateSerial();
         ApplyGroupEditPermissions();
     }
 
@@ -295,6 +371,7 @@ public partial class ItemsGroupWin : BaseWin
         _loading = false;
         _isNewGroup = true;
         _loadedGroupId = null;
+        UpdateSerial();
         TxtGroupName.Clear();
         TxtSearch.Clear();
         LoadGroupMaterials(0);
