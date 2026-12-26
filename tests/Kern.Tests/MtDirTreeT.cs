@@ -419,9 +419,24 @@ public sealed class ItemDirectoryTreeTests
         Assert.Contains("LogicalTreeHelper.GetParent(node)", helper);
         // FK guard: units_of_measure.company_id is companies.company_id,
         // never the company_code the app addresses companies by.
+        // Scoped to the units paths: item_group_items.company_id is
+        // TEXT in the code family (FK to items/item_groups), so its
+        // insert correctly binds the company code and must not be
+        // converted to the internal id (group C 2026-12-26).
         var inv = File.ReadAllText(Path.Combine(root, "app", "SvcApp", "Inventory.cs"));
         Assert.Contains("ResolveUnitsCompanyId(conn, company)", inv);
-        Assert.DoesNotContain("Add(insert, \"$company\", company)", inv);
+        var ensureStart = inv.IndexOf("public static void EnsureUnitNames", StringComparison.Ordinal);
+        var ensureEnd = inv.IndexOf("public static List<MatGroupRec> LoadClasses", StringComparison.Ordinal);
+        Assert.True(ensureStart >= 0 && ensureEnd > ensureStart);
+        var ensure = inv.Substring(ensureStart, ensureEnd - ensureStart);
+        Assert.Contains("INSERT INTO units_of_measure", ensure);
+        Assert.Contains("Add(insert, \"$company\", unitsCompany)", ensure);
+        Assert.DoesNotContain("Add(insert, \"$company\", company)", ensure);
+        Assert.DoesNotContain("Add(check, \"$company\", company)", ensure);
+        // Missing company row: skip the master quietly, never bind
+        // the code as a fallback (errors on PostgreSQL).
+        Assert.Contains("if (unitsCompany == null) return;", ensure);
+        Assert.DoesNotContain("unitsCompany ?? company", inv);
     }
 
     private static string FindRepoRoot()

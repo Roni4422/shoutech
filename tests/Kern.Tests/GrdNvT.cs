@@ -399,9 +399,12 @@ namespace Kern.Tests
             var ser = Read("app", "Views", "SerWin.xaml.cs");
             Assert.Contains("TryFindResource(\"VisuDataGridCellStyle\")", ser, StringComparison.Ordinal);
             Assert.DoesNotContain("new Style(typeof(DataGridCell));", ser, StringComparison.Ordinal);
-            // The field template must not invent a focus border
-            // inside a borderless cell editor.
-            Assert.DoesNotContain("TargetName=\"FieldBorder\" Property=\"BorderThickness\" Value=\"1.5\"",
+            // No field template may invent/thicken a focus border
+            // inside a borderless cell editor: focus recolours the
+            // field's own border only, at any thickness (the
+            // PasswordBox template still thickened to 1.5 after
+            // TextBox was fixed; group C 2026-12-26).
+            Assert.DoesNotContain("TargetName=\"FieldBorder\" Property=\"BorderThickness\"",
                 xaml, StringComparison.Ordinal);
         }
 

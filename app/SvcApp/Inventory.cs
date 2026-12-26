@@ -3574,7 +3574,11 @@ internal static class MatRepo
 		using var conn = Open(cs);
 		var unitsCompany = ResolveUnitsCompanyId(conn, company);
 
-		// Source 1: the units master.
+		// Source 1: the units master. Skipped quietly when the
+		// company row is absent: units_of_measure.company_id is
+		// the internal companies.company_id, so binding the
+		// company code instead would error on PostgreSQL.
+		if (unitsCompany != null)
 		try
 		{
 			using var cmd = conn.CreateCommand();
@@ -3586,7 +3590,7 @@ internal static class MatRepo
 				WHERE company_id = $company
 				  AND is_active = {activeValue}
 				  AND is_deleted = {notDeletedValue};";
-			Add(cmd, "$company", unitsCompany ?? company);
+			Add(cmd, "$company", unitsCompany);
 			using var reader = cmd.ExecuteReader();
 			while (reader.Read())
 			{

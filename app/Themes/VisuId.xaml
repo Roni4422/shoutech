@@ -1637,9 +1637,13 @@
                         <Trigger Property="IsMouseOver" Value="True">
                             <Setter TargetName="FieldBorder" Property="BorderBrush" Value="{DynamicResource FieldBorderHoverBrush}"/>
                         </Trigger>
+                        <!-- Focus recolours the field's own border only;
+                             it never thickens/invents one, same rule as
+                             VisuTextBoxStyle, so no field template can
+                             draw a focus border inside a borderless
+                             cell editor (Man 2026-12-25). -->
                         <Trigger Property="IsKeyboardFocusWithin" Value="True">
                             <Setter TargetName="FieldBorder" Property="BorderBrush" Value="{DynamicResource AccentPrimary}"/>
-                            <Setter TargetName="FieldBorder" Property="BorderThickness" Value="1.5"/>
                         </Trigger>
                         <Trigger Property="IsEnabled" Value="False">
                             <Setter TargetName="FieldBorder" Property="Opacity" Value="0.65"/>
