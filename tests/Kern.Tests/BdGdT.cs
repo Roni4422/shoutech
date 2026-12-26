@@ -241,7 +241,8 @@ public class BudgetGuardTests
             {
                 new JournalLineRequest(expense, amount, 0m, null, costCenter),
                 new JournalLineRequest(cash, 0m, amount)
-            }, documentNumber: documentNumber);
+            }, documentNumber: documentNumber,
+            classificationRequest: new AccountingClassificationRequest(AccountingSourceKind.JournalVoucher, AccountingTransactionNature.OtherExpense));
     }
 
     private static async Task<IReadOnlyList<BudgetWarning>> PostJournalAsync(TestDb db, decimal amount,
