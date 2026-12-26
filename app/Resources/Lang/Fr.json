@@ -265,7 +265,20 @@
     "MaterialMoveAction": "Transférer l'historique",
     "MaterialDiscounts": "Remises sur les Matières",
     "PurchaseRequisitions": "Demandes d’achat",
-    "LandedCosts": "Coûts d’approche"
+    "LandedCosts": "Coûts d’approche",
+    "MaterialMovePhase": {
+      "Starting": "Préparation du transfert...",
+      "Validated": "Les deux articles sont validés.",
+      "Sales": "Mise à jour des lignes de vente...",
+      "Purchases": "Mise à jour des lignes d'achat...",
+      "Movements": "Mise à jour des mouvements de stock...",
+      "Reservations": "Mise à jour des réservations de stock...",
+      "Balances": "Fusion des soldes des entrepôts...",
+      "Commit": "Finalisation de la transaction...",
+      "Committed": "Transfert validé avec succès."
+    },
+    "MaterialMoveRowsAffected": "Lignes traitées : {0}",
+    "MaterialMoveCloseBlocked": "Le transfert est en cours. La fenêtre ne peut pas être fermée avant sa validation ou son annulation."
   },
   "Accounts": {
     "Title": "Comptes",
