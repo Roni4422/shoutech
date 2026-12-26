@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "4a1ebe75e773c799c66f842f4c1c4e21b7729a08",
+  "generated_from_commit": "eacd4ff3fd09430a6c314fe53104ae5a32fdbcec",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -4577,8 +4577,8 @@
       "path": "docs/FILE_DEPENDENCIES.json",
       "bytes": 850829,
       "lines": 19571,
-      "sha256": "f444899c9096b20ddd0ca49c4837952dd9886d7471ea1dc38f81b71449c96516",
-      "git_blob": "02683bc9fa98dbc0b831086bf18b476dba7be5f9",
+      "sha256": "5ad6ac5855a998ca83b3fb5934e7a31481e340f188bd76a046cabaf58c5046bc",
+      "git_blob": "9814602e7419216aed34ff2c89547fd172ac7511",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4587,8 +4587,8 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2665,
       "lines": 59,
-      "sha256": "af961f838978bd79917f6ba239f3de97c1385ccbb3efa851f8282ab4ec3948c5",
-      "git_blob": "70abe87e80bafc26f6ad54a08e4da5719a475632",
+      "sha256": "b48cad886272b3afd06908261dc8eaf46380b0b32a1e8f6239b8693d68929546",
+      "git_blob": "996bbc77f8aff81b1455469e19e639e63d8c3a8d",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
@@ -4597,8 +4597,8 @@
       "path": "docs/FILE_INDEX.md",
       "bytes": 298595,
       "lines": 1112,
-      "sha256": "4ecbab4320880ff24d13732c56c140d7c29f345287c230f4495a71744ff54165",
-      "git_blob": "ce82cae2a5919c248c0222dd108d657f3e800708",
+      "sha256": "908c8b19885609408e876e778d626b685df26b3bcacd8e8d522d7fa3264db1ed",
+      "git_blob": "80cc854dcafd80f65555d83605d7279868b481d4",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
@@ -4607,8 +4607,8 @@
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "bytes": 470199,
       "lines": 15225,
-      "sha256": "7b4cbb0f26ca7a2084055f22df2d7a3a93d1014461652fd980698c31cf6dc105",
-      "git_blob": "52f48c57ba32760f31772f0128df5f9702ef03f2",
+      "sha256": "b926b1c5f00ca1311039e9d801d98aeaf350e0ca5905617fc031017b41dadb06",
+      "git_blob": "e4ddb0058b2f2d76679727ea9922e32eb7262019",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -7905,10 +7905,10 @@
     },
     {
       "path": "tests/Kern.Tests/GrdNvT.cs",
-      "bytes": 24926,
-      "lines": 490,
-      "sha256": "d16d3a12cd78e7b14a2bef820cd77800dc46ca775d1a864d2627b1281b6c7432",
-      "git_blob": "7d9838cc5212e5292d2583c69c31f3a90557be5e",
+      "bytes": 25373,
+      "lines": 498,
+      "sha256": "7cbb2f62078a7a4a7aa71514a2697dcd5f42891cd0dcc6788ce4dcd7de71bf9d",
+      "git_blob": "5cd0a6b50c61e80a0bfe6e4752a50e7262cd151c",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Excel-style Enter navigation: the pure advance computation behind DataGridTableBehavior (Enter = next editable cell in reading order, Shift+Enter = previous, wrapping across rows, read-only columns skipped, focus stays at the ends). The col"
@@ -7955,10 +7955,10 @@
     },
     {
       "path": "tests/Kern.Tests/GrpOpenT.cs",
-      "bytes": 5615,
-      "lines": 125,
-      "sha256": "496d9af7fd42a6b458a74c8a64954e4c323cb5656c577b10f1b75e12ba0d3e5e",
-      "git_blob": "be5fc26dd670fd9e7634f9b50bb85c6fdb9c8c66",
+      "bytes": 6187,
+      "lines": 135,
+      "sha256": "f0e90a37b24c7a28afde208f9d9860c580bc0328ad01a774faeeb105edb58083",
+      "git_blob": "99b00b04fe91bd1ff6628c704d0d61b8d90cda61",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Items Groups opening guards (owner defect 2026-12-25: the window did not open, an error window appeared). The WPF window cannot run on this host, so the opening contract is pinned at source level, in the FamT style: narrow schema-adaptive l"
@@ -8215,10 +8215,10 @@
     },
     {
       "path": "tests/Kern.Tests/MtDirTreeT.cs",
-      "bytes": 22104,
-      "lines": 449,
-      "sha256": "6700918a3ede345e890f7441a5a4aee85fccb9e08cc07ab268c710b37bae4fc4",
-      "git_blob": "6f3311f7c479827b1f845008fde054ae8bb39db0",
+      "bytes": 23390,
+      "lines": 471,
+      "sha256": "9b64cfc7702633e347d3ce802d5dd5bd8368b87cd6dd71bdd2d538953e57fb12",
+      "git_blob": "7a6d374c62bb507ba4c3e3fbbcf137a80b13adae",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Declares ItemDirectoryTreeTests"
