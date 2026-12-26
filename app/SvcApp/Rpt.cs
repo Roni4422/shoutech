@@ -520,7 +520,7 @@ public static class RptQuery
               AND j.entry_date >= $from
               AND j.entry_date < $to
               AND a.account_type IN ('REVENUE', 'EXPENSE')
-            GROUP BY a.account_id, a.account_code, a.name, a.account_name, a.account_type, p.account_code, m.line_code
+            GROUP BY a.account_id, a.account_code, a.name, a.account_name, a.account_type, p.account_code, m.line_code, m.sign_multiplier
             HAVING SUM(COALESCE(l.base_debit, l.debit) - COALESCE(l.base_credit, l.credit)) <> 0
             ORDER BY LineCode, a.account_code;
             """;
