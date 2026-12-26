@@ -40,6 +40,8 @@ public static class StkPost
         public int Total => DocumentLines + Movements;
     }
 
+    public sealed record MaterialHistoryMoveProgress(int Percent, string Stage);
+
     public sealed class MaterialHistoryMoveException : InvalidOperationException
     {
         public string ErrorCode { get; }
@@ -610,8 +612,12 @@ public static class StkPost
         return posted;
     }
 
-    public static MaterialHistoryMoveResult MoveMaterialHistory(long sourceMaterialId, long targetMaterialId)
+    public static MaterialHistoryMoveResult MoveMaterialHistory(
+        long sourceMaterialId,
+        long targetMaterialId,
+        IProgress<MaterialHistoryMoveProgress>? progress = null)
     {
+        progress?.Report(new MaterialHistoryMoveProgress(0, "Validating"));
         if (sourceMaterialId <= 0 || targetMaterialId <= 0 || sourceMaterialId == targetMaterialId)
             throw new MaterialHistoryMoveException("INV-MRG-001", "Choose two different valid materials.");
 
@@ -631,6 +637,7 @@ public static class StkPost
                 ? new NpgsqlConnection(connectionString)
                 : new SqliteConnection(DatabaseRuntime.NormalizeSqliteConnectionString(connectionString));
             connection.Open();
+            progress?.Report(new MaterialHistoryMoveProgress(10, "Database connected"));
             using DbTransaction tx = DatabaseRuntime.IsPostgreSql()
                 ? connection.BeginTransaction(System.Data.IsolationLevel.Serializable)
                 : connection.BeginTransaction();
@@ -680,6 +687,7 @@ public static class StkPost
                 !string.Equals(source.Unit.Trim(), target.Unit.Trim(), StringComparison.OrdinalIgnoreCase))
                 throw new MaterialHistoryMoveException("INV-MRG-003", "The materials must use the same unit.");
 
+            progress?.Report(new MaterialHistoryMoveProgress(25, "Materials validated"));
             var documentLines = 0;
             foreach (var lineTable in new[] { "sales_document_lines", "purchase_document_lines" })
             {
@@ -706,6 +714,9 @@ public static class StkPost
                 Add(command, "$source", sourceMaterialId);
                 Add(command, "$c", company);
                 documentLines += command.ExecuteNonQuery();
+                progress?.Report(new MaterialHistoryMoveProgress(
+                    lineTable == "sales_document_lines" ? 35 : 50,
+                    lineTable == "sales_document_lines" ? "Sales history moved" : "Document history moved"));
             }
 
             int movements;
@@ -722,6 +733,7 @@ public static class StkPost
                 Add(command, "$c", company);
                 movements = command.ExecuteNonQuery();
             }
+            progress?.Report(new MaterialHistoryMoveProgress(65, "Stock movements moved"));
 
             // Stock reservations (migration 139) follow the material:
             // order lines now name the target, so their holds must too.
@@ -737,14 +749,18 @@ public static class StkPost
                 Add(command, "$targetCode", target.Code);
                 Add(command, "$source", sourceMaterialId);
                 Add(command, "$c", company);
-                command.ExecuteNonQuery();
+                var reservations = command.ExecuteNonQuery();
+                progress?.Report(new MaterialHistoryMoveProgress(75, $"Reservations moved: {reservations}"));
             }
 
             if (documentLines == 0 && movements == 0)
                 throw new MaterialHistoryMoveException("INV-MRG-004", "No material history was found to move.");
 
+            progress?.Report(new MaterialHistoryMoveProgress(85, "Updating stock balances"));
             MoveMaterialBalances(connection, tx, company, sourceMaterialId, targetMaterialId);
+            progress?.Report(new MaterialHistoryMoveProgress(95, "Committing transaction"));
             tx.Commit();
+            progress?.Report(new MaterialHistoryMoveProgress(100, "Completed"));
             return new MaterialHistoryMoveResult(documentLines, movements);
         }
         catch (MaterialHistoryMoveException)
