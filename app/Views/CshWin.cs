@@ -146,7 +146,7 @@ public sealed class CshWin : BaseWin, IWindowMode
     /// No journal is created or posted until the user saves/posts the voucher.
     /// </summary>
     public void PrepareInstallmentReceipt(
-        string targetAccountCode,
+        string customerPartyCode,
         decimal installmentAmount,
         int installmentNumber,
         string installmentReference,
@@ -154,8 +154,8 @@ public sealed class CshWin : BaseWin, IWindowMode
     {
         if (_kind != CshKind.Receipt)
             throw new InvalidOperationException("Installment collection must open a receipt voucher.");
-        if (string.IsNullOrWhiteSpace(targetAccountCode))
-            throw new ArgumentException("The installment target account is required.", nameof(targetAccountCode));
+        if (string.IsNullOrWhiteSpace(customerPartyCode))
+            throw new ArgumentException("The installment customer code is required.", nameof(customerPartyCode));
         if (installmentAmount <= 0m)
             throw new ArgumentOutOfRangeException(nameof(installmentAmount));
         if (installmentNumber <= 0)
@@ -164,16 +164,21 @@ public sealed class CshWin : BaseWin, IWindowMode
         if (currency.Length != 3 || !currency.All(char.IsAsciiLetter))
             throw new ArgumentException("A valid three-letter currency code is required.", nameof(currencyCode));
 
-        var match = AccRepo.MatchAccount(targetAccountCode.Trim());
+        var customer = PartyLedgerSvc.ResolveParty(customerPartyCode.Trim(), "C")
+            ?? throw new InvalidOperationException($"Customer '{customerPartyCode.Trim()}' could not be resolved in the current company.");
+        var settlementCode = PartyLedgerSvc.ResolveCustomerSettlementAccount(customer.LedgerId, customerPartyCode.Trim());
+        var match = AccRepo.MatchAccount(settlementCode);
         if (match.Account is null
             || match.Kind is not (AccRepo.AccountMatchKind.Exact or AccRepo.AccountMatchKind.UniquePartial)
             || !string.Equals(match.Account.PostingMode, "Postable", StringComparison.OrdinalIgnoreCase)
             || !string.Equals(match.Account.Status, "Active", StringComparison.OrdinalIgnoreCase))
-            throw new InvalidOperationException("The installment target must resolve to an active postable account.");
+            throw new InvalidOperationException("The customer's settlement account must resolve to an active postable account.");
 
         ResetVoucher();
-        var payerName = AccountDisplayName(match.Account);
+        var payerName = customer.Name;
         _txtParty.Text = payerName;
+        _txtPartyCode.Text = customerPartyCode.Trim();
+        _cbPartyKind.SelectedIndex = 0;
         _txtCur.Text = currency;
         _txtRefNo.Text = string.IsNullOrWhiteSpace(installmentReference)
             ? $"INSTALLMENT-{installmentNumber}"
