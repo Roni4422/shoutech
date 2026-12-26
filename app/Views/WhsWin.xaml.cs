@@ -1878,8 +1878,8 @@ namespace ShouTech.App.Views
                         _post.SetResourceReference(StyleProperty, "VisuAccentButtonStyle");
                         _post.IsDefault = true;
                         _post.MinWidth = 96;
-                        _post.HorizontalAlignment = HorizontalAlignment.Right;
                         _post.Click += MoveHistory_Click;
+                        FlowAlign.End(actionPanel);
                         actionPanel.Children.Add(_post);
                         Grid.SetRow(actionPanel, 2);
                         root.Children.Add(actionPanel);
