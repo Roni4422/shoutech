@@ -1814,6 +1814,8 @@ namespace ShouTech.App.Views
                     private long? _sourceMaterialId;
                     private long? _targetMaterialId;
                     private bool _isMovingHistory;
+                    private readonly ProgressBar _historyProgress = new() { Minimum = 0, Maximum = 100, Height = 14, Visibility = Visibility.Collapsed };
+                    private readonly TextBlock _historyProgressText = new() { Visibility = Visibility.Collapsed };
 
                     protected override string PrefKey => "MaterialHistoryMoveWin";
 
@@ -1829,6 +1831,13 @@ namespace ShouTech.App.Views
                         SetResourceReference(FontFamilyProperty, "ApplicationFontFamily");
                         SetResourceReference(FontSizeProperty, "ApplicationFontSize");
                         VisuId.ApplyWindow(this);
+                        Closing += (_, args) =>
+                        {
+                            if (!_isMovingHistory)
+                                return;
+                            args.Cancel = true;
+                            _historyProgressText.Text = T("Inventory.MaterialMoveCloseBlocked");
+                        };
                         BuildMaterialMoveLayout();
                         ApplyLocalizedText();
                     }
@@ -1859,6 +1868,7 @@ namespace ShouTech.App.Views
                         root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
                         root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
                         root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+                        root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
 
                         AddMaterialPickerRow(root, 0, _sourceMaterialLabel, _sourceMaterial, _sourceLookup,
                             (_, _) => PickMaterial(_sourceMaterial, true));
@@ -1883,6 +1893,19 @@ namespace ShouTech.App.Views
                         buttons.Children.Add(_cancel);
                         Grid.SetRow(buttons, 2);
                         root.Children.Add(buttons);
+
+                        var progressPanel = new StackPanel
+                        {
+                            Orientation = Orientation.Vertical,
+                            Margin = new Thickness(0, 8, 0, 0)
+                        };
+                        _historyProgressText.Margin = new Thickness(0, 0, 0, 4);
+                        _historyProgressText.TextTrimming = TextTrimming.CharacterEllipsis;
+                        _historyProgress.SetResourceReference(StyleProperty, "VisuProgressBarStyle");
+                        progressPanel.Children.Add(_historyProgressText);
+                        progressPanel.Children.Add(_historyProgress);
+                        Grid.SetRow(progressPanel, 3);
+                        root.Children.Add(progressPanel);
 
                         _sourceMaterial.TextChanged += (_, _) => _sourceMaterialId = null;
                         _targetMaterial.TextChanged += (_, _) => _targetMaterialId = null;
@@ -1945,7 +1968,7 @@ namespace ShouTech.App.Views
                             : displayName;
                     }
 
-                    private void MoveHistory_Click(object sender, RoutedEventArgs e)
+                    private async void MoveHistory_Click(object sender, RoutedEventArgs e)
                     {
                         if (_isMovingHistory)
                             return;
@@ -1981,38 +2004,72 @@ namespace ShouTech.App.Views
 
                         _isMovingHistory = true;
                         _post.IsEnabled = false;
+                        _cancel.IsEnabled = false;
+                        _historyProgress.Value = 0;
+                        _historyProgress.Visibility = Visibility.Visible;
+                        _historyProgressText.Visibility = Visibility.Visible;
+                        _historyProgressText.Text = T("Inventory.MaterialMovePhase.Starting");
+
+                        StkPost.MaterialHistoryMoveResult? result = null;
+                        Exception? failure = null;
+                        var progress = new Progress<StkPost.MaterialHistoryMoveProgress>(update =>
+                        {
+                            _historyProgress.Value = update.Percent;
+                            var phase = T(update.PhaseKey);
+                            if (update.RowsAffected > 0)
+                                phase += " · " + T("Inventory.MaterialMoveRowsAffected").Replace(
+                                    "{0}", update.RowsAffected.ToString(CultureInfo.InvariantCulture), StringComparison.Ordinal);
+                            _historyProgressText.Text = $"{update.Percent}% — {phase}";
+                        });
+
                         try
                         {
-                            var result = StkPost.MoveMaterialHistory(sourceId.Value, targetId.Value);
-                            AppHost.Logging?.LogInfo(
-                                "MaterialHistoryMove",
-                                $"[INV-MRG-000] Moved {result.DocumentLines} document lines and {result.Movements} stock movements from material {sourceId} to {targetId} for company '{AppState.CurrentCompanyCode}'.");
-                            MessageBox.Show(
-                                this,
-                                T("Inventory.MaterialMoveCompleted").Replace(
-                                    "{0}",
-                                    result.Total.ToString(CultureInfo.InvariantCulture),
-                                    StringComparison.Ordinal),
-                                T("Application.Success"),
-                                MessageBoxButton.OK,
-                                MessageBoxImage.Information);
-                            DialogResult = true;
+                            result = await Task.Run(() =>
+                                StkPost.MoveMaterialHistory(sourceId.Value, targetId.Value, progress));
                         }
                         catch (StkPost.MaterialHistoryMoveException ex)
                         {
-                            AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "WhsWin.xaml.MoveHistory_Click");
-                            ShowFailure(ex.ErrorCode, ex, ex.Message);
+                            failure = ex;
                         }
                         catch (Exception ex)
                         {
-                            AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "WhsWin.xaml.MoveHistory_Click");
-                            ShowFailure("INV-MRG-005", ex, "Moving material history failed.");
+                            failure = ex;
                         }
                         finally
                         {
                             _isMovingHistory = false;
-                            _post.IsEnabled = true;
+                            _post.IsEnabled = AppHost.Permissions.Has(PermCat.Inventory.ItemUpdate);
+                            _cancel.IsEnabled = true;
                         }
+
+                        if (failure is StkPost.MaterialHistoryMoveException moveError)
+                        {
+                            AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, moveError, "WhsWin.xaml.MoveHistory_Click");
+                            ShowFailure(moveError.ErrorCode, moveError, moveError.Message);
+                            return;
+                        }
+                        if (failure is not null)
+                        {
+                            AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, failure, "WhsWin.xaml.MoveHistory_Click");
+                            ShowFailure("INV-MRG-005", failure, "Moving material history failed.");
+                            return;
+                        }
+                        if (result is null)
+                            return;
+
+                        AppHost.Logging?.LogInfo(
+                            "MaterialHistoryMove",
+                            $"[INV-MRG-000] Moved {result.DocumentLines} document lines and {result.Movements} stock movements from material {sourceId} to {targetId} for company '{AppState.CurrentCompanyCode}'.");
+                        MessageBox.Show(
+                            this,
+                            T("Inventory.MaterialMoveCompleted").Replace(
+                                "{0}",
+                                result.Total.ToString(CultureInfo.InvariantCulture),
+                                StringComparison.Ordinal),
+                            T("Application.Success"),
+                            MessageBoxButton.OK,
+                            MessageBoxImage.Information);
+                        DialogResult = true;
                     }
 
                     private long? ResolveMaterialId(TextBox input, bool source)
