@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "f526277fe46eb487c97e33fd0cc4e61412c434c6",
+  "generated_from_commit": "2e05bceeab2cd8ddbe62ced22ec71c14e7282a7d",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -1775,10 +1775,10 @@
     },
     {
       "path": "app/Views/BaseWin.cs",
-      "bytes": 225108,
-      "lines": 5123,
-      "sha256": "57ed6d4c8ba0bfa19073bbc92bab3b72950fdc8ede772ef99dd2225ebd0e2d49",
-      "git_blob": "b6c313ae7a283e630757bdcce76bfa6e530e9056",
+      "bytes": 225597,
+      "lines": 5131,
+      "sha256": "576952e0b75b497035451d4c6ff5705a3b8fbfec8776104d6eb9db6962fd4734",
+      "git_blob": "5e7b11d46e3890b034a3bbb83f3b18d6e8e40efa",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Mandatory abstract base class for every secondary window in ShouTech ERP. Enforces the shell contract automatically for all derived windows: 1. Language - re-localizes live when the shell language changes. 2. Flow direction - RTL/LTR derive"
@@ -1905,10 +1905,10 @@
     },
     {
       "path": "app/Views/CashJrn.cs",
-      "bytes": 30178,
-      "lines": 742,
-      "sha256": "9d719ac7f2c8b94c5446f0c1b6b1a7d6f9e22976a29d4dd9c0f66ecfd92bb1f3",
-      "git_blob": "88d776090523111e241c4cf7f03f3de2302e23eb",
+      "bytes": 31407,
+      "lines": 774,
+      "sha256": "d5b358e3e7bf41520bf4a90326c47bebc5bc1e91f8617d1ca5fde499fd3bceb4",
+      "git_blob": "471a6acaee0f31f45d274fa2487ccf352603b7c6",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Cash journal (Man 2026-12-25). No start/options window: it opens directly as a report AND the main entry window at the same time. From date / to date default to today–today. It never accepts deferred entry: every line is one journal voucher"
@@ -1965,10 +1965,10 @@
     },
     {
       "path": "app/Views/ChqWin.cs",
-      "bytes": 49225,
-      "lines": 1015,
-      "sha256": "39f462c9abb5443c2a60dde81cce6dc153d7e3565b818def3a3ce628531ee71e",
-      "git_blob": "6e6ce69ecb746ca67bc5911936a2588c98a92be1",
+      "bytes": 49559,
+      "lines": 1021,
+      "sha256": "2d5280e3a927eaf3ec8697124abc721d0fb1db1f0cc7cfea8f04c9ad748169f0",
+      "git_blob": "a0ec4bc559f8431dfdfa06ff423acaa0589c42ec",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Cheque batch window (RS-4): each grid row is an individual cheque sharing the header context (date, portfolio/box account, currency). Save inserts the batch and posts ONE receipt/payment journal entry PER CHEQUE through ChequeService (Step "
@@ -2165,10 +2165,10 @@
     },
     {
       "path": "app/Views/CshWin.cs",
-      "bytes": 66033,
-      "lines": 1360,
-      "sha256": "d55fc9a5d9ddce5640b29c3013c2bd97dc97be51e12e346c7ab8894b4132eb23",
-      "git_blob": "7a51348e85cfb3794c5423d7ff9d84c3248dd533",
+      "bytes": 66554,
+      "lines": 1367,
+      "sha256": "875e009a361ac9d3575294f5a65e3d68e4ae49666a42a51d1e56fb1a7ef6b3f0",
+      "git_blob": "c43b8e86a59fb8ef4e052a8af00c67be31afbd7f",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Cash voucher (RS-3): Receipt / Payment over the journal engine. Save creates a balanced draft through JournalService (Receipt: Dr Box, Cr lines; Payment mirrored). Posting is blocked while the header Amount differs from the sum of lines (ER"
@@ -2495,10 +2495,10 @@
     },
     {
       "path": "app/Views/InvoiceWin.cs",
-      "bytes": 260297,
-      "lines": 5443,
-      "sha256": "4bee2768f2c1500b67fa1836b22e68a462cffcb0d5bfd488f8946fd5af87e224",
-      "git_blob": "6b2a8b52d09942a2aee852285c491d26b434b031",
+      "bytes": 261214,
+      "lines": 5457,
+      "sha256": "e177c7aa7ddfac5e47cc7b421d0c71af6ca097897337f4906bd575c0a30cdaa7",
+      "git_blob": "df81d140f91d38a4a196021caff10d13ef953b93",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Shared editor for sales, purchase, return, and related commercial documents. Header / footer layout follows Phoenix-style invoice windows: right payment & document fields, middle party/rep/warehouse, left cost centre & accounts, footer tota"
@@ -2515,10 +2515,10 @@
     },
     {
       "path": "app/Views/JrnWin.cs",
-      "bytes": 65078,
-      "lines": 1418,
-      "sha256": "a6a18b0e2bf75ffd8164f4e40f499ed9116f74b160242d2a817a54e49bed4b4f",
-      "git_blob": "0f1b4d88b782333b36ba1de6731bb2d677e13f7a",
+      "bytes": 65654,
+      "lines": 1426,
+      "sha256": "b501f6992308023f6d2c94dc45cf47859d7ef80a12ba2bd0a21680c983742933",
+      "git_blob": "ea87806e2a0a1e0139472805d0fb6f1d74e5c9e5",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Centralized styling, live balancing badge, and two-tone alternating row DataGrid (#FFFFFF / #E4F4F8)."
@@ -4567,8 +4567,8 @@
       "path": "docs/FILE_DEPENDENCIES.json",
       "bytes": 848185,
       "lines": 19515,
-      "sha256": "17dea235149f48c6c267a4b865b7289d337cc991dccd30839d2e1426079e8060",
-      "git_blob": "ed5cbeb90508d50483431b32c2f17cd856e5f035",
+      "sha256": "e1e9a102e043bb5bb3cdbe3a427171b2c4896125b85cb7173db5c3abc53a81e9",
+      "git_blob": "8aebbade492829d57a700a67cc43338b7b07f51e",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4577,8 +4577,8 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2665,
       "lines": 59,
-      "sha256": "bef76c62ad84dcc6138d3c53d6bcdfcae761c8ad86254a3c87fa0a58e9e88194",
-      "git_blob": "b87da8f8a87b3a4fe7051974a93963412e9678b7",
+      "sha256": "02feccdd4d7d910420592e8b5aa5aa2bdf2bc44c232744196b4c97a2cadc98c2",
+      "git_blob": "9f5ad2da9feaf84af2c8dbe9b5f6c8decf3d836d",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
@@ -4587,8 +4587,8 @@
       "path": "docs/FILE_INDEX.md",
       "bytes": 297674,
       "lines": 1109,
-      "sha256": "bb7378c633d6ac266fd9f78833d9cfc408798c97f4b84d5ca927551d432e2918",
-      "git_blob": "b96f682c10aed73c607495bfc341e2853f20809a",
+      "sha256": "94ea428f844b1253cec56ef9d6d86b35a1856940dbe38a6270ab9ce930b5b150",
+      "git_blob": "59ef95864e86a4cef9aaa5fc3360a8771a0fba9f",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
@@ -4597,8 +4597,8 @@
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "bytes": 469287,
       "lines": 15195,
-      "sha256": "bbeabe2eb16025bb7a95837bfb6bbf4d82eba2de46fd359de05c55d1cdfbcfad",
-      "git_blob": "87dc16831ed2a6dda834cfc31cf484c20cb4a1e6",
+      "sha256": "0efdd34e4c49a7b4b7091efde44d83ce8d443b4ca430da5fccdc752f5d1ef93d",
+      "git_blob": "b81fe02cc484600aad26ecab41c92be8962a4ed1",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -7577,8 +7577,8 @@
       "path": "tests/Kern.Tests/CashJrnT.cs",
       "bytes": 4319,
       "lines": 95,
-      "sha256": "c49e6136b0e7eda8d930257760e36ffcbfc98167a014b87d66ea2eec28a9d2e8",
-      "git_blob": "2e8403a340c96f000216d2126ff56686ff44b204",
+      "sha256": "3e459ed5a468e70dbb7a3a60e1ad40d9c46889f5e20712dfa5e8c48e92ec621a",
+      "git_blob": "d73abf5b8e950445c816e36e9f2fc2af3547f8c9",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Cash journal guards (Man 2026-12-25): no start window, today-today default, report and entry in one window, five buttons plus Preview/Print, one-row entry whose one side is the cash account, no deferred entry, origin-only edit/delete."
@@ -8915,10 +8915,10 @@
     },
     {
       "path": "tests/Kern.Tests/VchFamT.cs",
-      "bytes": 3919,
-      "lines": 80,
-      "sha256": "816258e958e56c22ad66fc0912a0ac7a4ce0741bf0a1666f1f9b1ef474bff3bc",
-      "git_blob": "ef79370cf85d5940040b925e2ced42f295bf79f3",
+      "bytes": 6469,
+      "lines": 119,
+      "sha256": "01f379d43e6a12568589af38d432b6a26449bab1e7d1f70e1dc4ef57a09993c9",
+      "git_blob": "d11c048e58933f3a37a064e66b56f2f4b7169385",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Voucher family (Man 2026-12-25): سند قيد عام first, then سند قيد يومية (renamed from سند يومي) right after it, then receipt and payment. Each window its own table tint; receipt/payment header account is cash/bank only; the daily voucher car"
