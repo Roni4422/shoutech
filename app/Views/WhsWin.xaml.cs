@@ -1901,7 +1901,7 @@ namespace ShouTech.App.Views
                         };
                         _historyProgressText.Margin = new Thickness(0, 0, 0, 4);
                         _historyProgressText.TextTrimming = TextTrimming.CharacterEllipsis;
-                        _historyProgress.SetResourceReference(StyleProperty, "VisuProgressBarStyle");
+                        _historyProgress.SetResourceReference(StyleProperty, "Win11ProgressBarStyle");
                         progressPanel.Children.Add(_historyProgressText);
                         progressPanel.Children.Add(_historyProgress);
                         Grid.SetRow(progressPanel, 3);
