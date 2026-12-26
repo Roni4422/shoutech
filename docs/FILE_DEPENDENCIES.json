@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "d1f5cb29b8a70c0d3c289fa303872e1170588114",
+  "generated_from_commit": "83f49862ee777e0e387aaf37ce76c62a3b48418e",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -4534,6 +4534,16 @@
       "description": "Documentation: Chart of accounts + account card in one window — study"
     },
     {
+      "path": "docs/COMMERCIAL_QUALITY_GATE_37-42.md",
+      "bytes": 8989,
+      "lines": 93,
+      "sha256": "3039473c281cf7a56e20f22be113bdb443daf71683f33526cbca710b23f800dd",
+      "git_blob": "294ad929bbddca8e8fe2a700018533be1dc2226d",
+      "role": "Engineering or product documentation",
+      "area": "Architecture, engineering, product and user documentation",
+      "description": "Documentation: Commercial Quality Gate — Issues #37–#42"
+    },
+    {
       "path": "docs/COMPETITIVE_GAP_ASSESSMENT_2026-11-21.md",
       "bytes": 145526,
       "lines": 1600,
@@ -4757,8 +4767,8 @@
       "path": "docs/FILE_DEPENDENCIES.json",
       "bytes": 783523,
       "lines": 18213,
-      "sha256": "681d2a70e642814138881bc7eab7b54ae489a5ef33f5ba15f4b59c4a9832acce",
-      "git_blob": "6c38432f4cc6cf2eb4019b057ad02c6107781bbf",
+      "sha256": "aeb1850c3e3a382f406b1469d5c07662beda483e67b0cdb4fcc69abc3d52e3fa",
+      "git_blob": "a38778dc8ce4a70cf8ec4d282bad3f8fc3639ced",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4767,8 +4777,8 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2671,
       "lines": 59,
-      "sha256": "ff0bafe5f75c9699b7e5a51686dd100a5a6c5a28c06127582e57f38fe11c0251",
-      "git_blob": "96905998cb571de52204c4550f60f1353c2469ab",
+      "sha256": "f71092f4db3c6c769aebb46d2154b54f27b2b51a019e7869cdafbea29cc926d3",
+      "git_blob": "4325a1c06aba933a005faf896f3ff9228886a857",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
@@ -4777,8 +4787,8 @@
       "path": "docs/FILE_INDEX.md",
       "bytes": 267472,
       "lines": 1053,
-      "sha256": "550d46a06cb1b4578062d0aa7245d317a7e2ecc5bd80f2d79015e91128b68c5e",
-      "git_blob": "c8661a946d126ee8526555b19df47c1b5b9373f7",
+      "sha256": "f7b13839bb5a79703cbf97d28e05dc7f519adfa30c87b436d3d186714dcb3c7e",
+      "git_blob": "30c52b84eb5051a6ef1f3f58c06ba3d8eddd0cb1",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
@@ -4787,8 +4797,8 @@
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "bytes": 440125,
       "lines": 14080,
-      "sha256": "754c4421e117f0deeda5df5177dcdb2475a3c105fa2488c91a9651aab9fe1b4b",
-      "git_blob": "cdaf94a18ccca2cf29fa7bedacf516619d610379",
+      "sha256": "c3e71c428652c93ea3547215d99f31d46ea09ad30c62aa1f6f0dae55238bbc6d",
+      "git_blob": "d05f78e95f485f3fb4d73ec39d5f9bc65eff57cb",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
