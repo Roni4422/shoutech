@@ -156,10 +156,8 @@ public sealed class CshWin : BaseWin, IWindowMode
             throw new InvalidOperationException("Installment collection must open a receipt voucher.");
         if (string.IsNullOrWhiteSpace(customerPartyCode))
             throw new ArgumentException("The installment customer code is required.", nameof(customerPartyCode));
-        if (installmentAmount <= 0m)
-            throw new ArgumentOutOfRangeException(nameof(installmentAmount));
-        if (installmentNumber <= 0)
-            throw new ArgumentOutOfRangeException(nameof(installmentNumber));
+        ArgumentOutOfRangeException.ThrowIfLessThanOrEqual(installmentAmount, 0m);
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(installmentNumber);
         var currency = (currencyCode ?? string.Empty).Trim().ToUpperInvariant();
         if (currency.Length != 3 || !currency.All(char.IsAsciiLetter))
             throw new ArgumentException("A valid three-letter currency code is required.", nameof(currencyCode));
