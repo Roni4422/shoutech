@@ -140,6 +140,73 @@ public sealed class CshWin : BaseWin, IWindowMode
         return await LoadVoucherAsync(sourceNumber, suppressNotFound: true, confirmDiscard: false);
     }
 
+    /// <summary>
+    /// Prepares a new receipt draft from an installment schedule row.
+    /// The cash/bank account is debited and the target account is credited.
+    /// No journal is created or posted until the user saves/posts the voucher.
+    /// </summary>
+    public void PrepareInstallmentReceipt(
+        string targetAccountCode,
+        decimal installmentAmount,
+        string payerName,
+        int installmentNumber,
+        string installmentReference,
+        string currencyCode)
+    {
+        if (_kind != CshKind.Receipt)
+            throw new InvalidOperationException("Installment collection must open a receipt voucher.");
+        if (string.IsNullOrWhiteSpace(targetAccountCode))
+            throw new ArgumentException("The installment target account is required.", nameof(targetAccountCode));
+        if (installmentAmount <= 0m)
+            throw new ArgumentOutOfRangeException(nameof(installmentAmount));
+        if (installmentNumber <= 0)
+            throw new ArgumentOutOfRangeException(nameof(installmentNumber));
+        if (string.IsNullOrWhiteSpace(payerName))
+            throw new ArgumentException("The payer name is required.", nameof(payerName));
+        var currency = (currencyCode ?? string.Empty).Trim().ToUpperInvariant();
+        if (currency.Length != 3 || !currency.All(char.IsAsciiLetter))
+            throw new ArgumentException("A valid three-letter currency code is required.", nameof(currencyCode));
+
+        var match = AccRepo.MatchAccount(targetAccountCode.Trim());
+        if (match.Account is null
+            || match.Kind is not (AccRepo.AccountMatchKind.Exact or AccRepo.AccountMatchKind.UniquePartial)
+            || !string.Equals(match.Account.PostingMode, "Postable", StringComparison.OrdinalIgnoreCase)
+            || !string.Equals(match.Account.Status, "Active", StringComparison.OrdinalIgnoreCase))
+            throw new InvalidOperationException("The installment target must resolve to an active postable account.");
+
+        ResetVoucher();
+        _txtParty.Text = payerName.Trim();
+        _txtCur.Text = currency;
+        _txtRefNo.Text = string.IsNullOrWhiteSpace(installmentReference)
+            ? $"INSTALLMENT-{installmentNumber}"
+            : installmentReference.Trim();
+        _txtMemo.Text = $"Payment from {payerName.Trim()} for installment {installmentNumber}";
+        _txtAmount.Text = CompanyNumberFormat.FormatMoney(installmentAmount, CultureInfo.CurrentCulture);
+
+        var line = _lines[0];
+        line.AccountCode = match.Account.Code;
+        line.AccountName = AccountDisplayName(match.Account);
+        line.LastAccountText = line.AccountName;
+        line.Amount = installmentAmount;
+        line.Memo = _txtMemo.Text;
+
+        for (var i = 0; i < _cbNature.Items.Count; i++)
+        {
+            if (_cbNature.Items[i] is ComboBoxItem item
+                && item.Tag is AccountingTransactionNature nature
+                && nature == AccountingTransactionNature.CustomerSettlement)
+            {
+                _cbNature.SelectedIndex = i;
+                break;
+            }
+        }
+
+        SetReadOnly(false);
+        RefreshCalculations();
+        WarnDirty = true;
+        _editSnapshot = CaptureEditState();
+    }
+
     private void PopulateNatureOptions()
     {
         _cbNature.Items.Clear();
