@@ -370,6 +370,7 @@ public sealed class InstallmentScheduleRow
     public decimal PaidAmount { get; set; }
     public DateOnly? PaidDate { get; set; }
     public string Status { get; set; } = ScheduleStatuses.Due;
+    public string? ReceiptNo { get; set; }
     public decimal Remaining => Amount - PaidAmount;
 }
 
