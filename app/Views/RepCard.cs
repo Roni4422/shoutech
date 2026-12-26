@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.Linq;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
@@ -19,6 +20,7 @@ namespace ShouTech.App.Views;
 public sealed class RepCard : BaseWin, IInfoContextProvider
 {
     protected override string? ScheduleTintName => "Grove";
+    private readonly TextBox _txtSerial = new();
     private readonly TextBox _txtCode = new();
     private readonly TextBox _txtNameEn = new();
     private readonly TextBox _txtNameAr = new();
@@ -36,6 +38,7 @@ public sealed class RepCard : BaseWin, IInfoContextProvider
     private readonly TextBlock _lblSummary = new();
 
     private readonly List<SalesRepGroup> _groups = new();
+    private readonly List<SalesRep> _reps = new();
     private Guid? _loadedId;
 
     // Global Information Window provider (INFO_WINDOW_STUDY): the
@@ -70,6 +73,7 @@ public sealed class RepCard : BaseWin, IInfoContextProvider
             return;
         }
         await RefreshGroupsAsync();
+        await RefreshRepsAsync();
     }
 
     /// <summary>Loads the sales rep with the given code into the card.</summary>
@@ -113,6 +117,14 @@ public sealed class RepCard : BaseWin, IInfoContextProvider
 
         var actionBar = CreateStandardActionBar(_btnLoad, _btnNew, _btnSave, _btnDelete);
         DockPanel.SetDock(actionBar, Dock.Bottom);
+
+        var serialBar = CreateRecordNumberBar(
+            _txtSerial,
+            offset => _ = NavigateRepsAsync(offset),
+            FetchTypedRepNumberAsync,
+            CurrentSerialNumber);
+        DockPanel.SetDock(serialBar, Dock.Top);
+        root.Children.Add(serialBar);
 
         var metricsBorder = new Border
         {
@@ -169,9 +181,58 @@ public sealed class RepCard : BaseWin, IInfoContextProvider
         }
     }
 
+    private async Task RefreshRepsAsync()
+    {
+        var service = AppHost.MasterCards;
+        if (service is null) return;
+        _reps.Clear();
+        _reps.AddRange(await service.GetSalesRepsAsync(CurrentCompanyCode));
+        UpdateSerial();
+    }
+
+    private string CurrentSerialNumber()
+    {
+        if (_loadedId.HasValue)
+        {
+            var index = _reps.FindIndex(item => item.Id == _loadedId.Value);
+            if (index >= 0) return (index + 1).ToString(CultureInfo.InvariantCulture);
+        }
+        return (_reps.Count + 1).ToString(CultureInfo.InvariantCulture);
+    }
+
+    private void UpdateSerial() => _txtSerial.Text = CurrentSerialNumber();
+
+    private async Task<bool> FetchTypedRepNumberAsync(string typed)
+    {
+        var value = typed.Trim();
+        if (long.TryParse(value, NumberStyles.Integer, CultureInfo.InvariantCulture, out var serial))
+        {
+            if (serial <= 0 || serial > _reps.Count) return false;
+            var rep = _reps[(int)serial - 1];
+            await LoadByCodeAsync(rep.Code);
+            return _loadedId == rep.Id;
+        }
+        var match = _reps.FirstOrDefault(item => string.Equals(item.Code, value, StringComparison.OrdinalIgnoreCase));
+        if (match is null) return false;
+        await LoadByCodeAsync(match.Code);
+        return _loadedId == match.Id;
+    }
+
+    private async Task NavigateRepsAsync(int offset)
+    {
+        if (_reps.Count == 0) return;
+        var currentIndex = _loadedId.HasValue ? _reps.FindIndex(item => item.Id == _loadedId.Value) : _reps.Count;
+        var target = ResolveSerialNavigationTarget(currentIndex, _reps.Count, offset);
+        if (target >= 0 && target < _reps.Count)
+            await LoadByCodeAsync(_reps[target].Code);
+        else
+            UpdateSerial();
+    }
+
     private void ShowRep(SalesRep rep)
     {
         _loadedId = rep.Id;
+        UpdateSerial();
         _txtCode.Text = rep.Code;
         PublishInfoSelection();
         _txtNameEn.Text = rep.NameEn;
@@ -213,6 +274,7 @@ public sealed class RepCard : BaseWin, IInfoContextProvider
             };
             await service.SaveSalesRepAsync(CurrentCompanyCode, rep, CurrentUserId);
             _loadedId = rep.Id;
+            await RefreshRepsAsync();
             UpdateSummary(rep.TargetAmount, rep.CommissionPct);
             MessageBox.Show(this, T("SalesRepCard.Saved"), Title, MessageBoxButton.OK, MessageBoxImage.Information);
         }
@@ -235,6 +297,7 @@ public sealed class RepCard : BaseWin, IInfoContextProvider
             if (!DlgSvc.ConfirmDestructive(this, T("Common.ConfirmDelete"), Title))
                 return;
             await service.DeleteSalesRepAsync(CurrentCompanyCode, _loadedId.Value, CurrentUserId);
+            await RefreshRepsAsync();
             MessageBox.Show(this, T("MasterCards.Deleted"), Title, MessageBoxButton.OK, MessageBoxImage.Information);
             ResetCard();
         }
@@ -256,6 +319,7 @@ public sealed class RepCard : BaseWin, IInfoContextProvider
         _cbGroup.SelectedItem = null;
         _chkActive.IsChecked = true;
         UpdateSummary(0, 0);
+        UpdateSerial();
     }
 
     private void UpdateSummary(decimal target, decimal commissionPct)
