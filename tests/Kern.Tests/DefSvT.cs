@@ -1086,7 +1086,7 @@ public class DefinitionServiceTests
                 INSERT INTO fiscal_years (company_id, fiscal_year, database_name, start_date, end_date, is_current, is_closed)
                 VALUES ('{companyId}', 2026, '', '2026-01-01', '2026-12-31', TRUE, FALSE);
                 INSERT INTO fiscal_periods (fiscal_period_id, company_id, fiscal_year_id, period_number, period_name, start_date, end_date, status)
-                SELECT gen_random_uuid()::text, fy.company_id, fy.fiscal_year_id, m,
+                SELECT gen_random_uuid(), fy.company_id, fy.fiscal_year_id, m,
                        '2026-' || lpad(m::text, 2, '0'),
                        make_date(2026, m, 1), (make_date(2026, m, 1) + interval '1 month - 1 day')::date, 'OPEN'
                 FROM fiscal_years fy CROSS JOIN generate_series(1, 12) m
