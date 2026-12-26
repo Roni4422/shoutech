@@ -90,6 +90,7 @@ Work is being performed on `work/quality-gate-37-42`, branched from `v3`.
 
 - **#39 reports:** `RptQuery.TrialBalanceAsync` and `BalanceSheetAsync` use company-scoped posted journal lines with statuses 1/2 and base amounts; the trial balance includes opening/period/closing movements, and the balance sheet includes current earnings. `TaxReportingSvc` joins tax snapshots to posted journals and tax-account lines, with reversal signs. The existing `tools/FinT` headless harness exercises the journal/report/tax reconciliation and is already included in Windows CI. The previous Windows CI run failed during test compilation before this harness ran, so this implementation is not yet release-proven.
 - **#40 reports:** `RptBase` already provides the shared read-only report action path; the standalone tax report was the identified exception missing Print and has now been brought onto the shared grid-print path.
+- **#39 period validation:** both standard and classified trial-balance query services now reject an inverted date range, with matching headless finance-harness regression checks.
 
 ### Explicitly not yet proven / still blocking
 
