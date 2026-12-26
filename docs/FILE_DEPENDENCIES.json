@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "bad92c9b8b311e6863d0092a0e81bc40cba7fc47",
+  "generated_from_commit": "5f265428884a058631b56352f532b7716c41b755",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -565,40 +565,40 @@
     },
     {
       "path": "app/Resources/Lang/Ar.json",
-      "bytes": 467623,
-      "lines": 8489,
-      "sha256": "11e2031a3e05d3e91414ee3786845d400abf91d6cb118f8db690869af896860a",
-      "git_blob": "9d4b7102eed20f95adf668344782126969095651",
+      "bytes": 467727,
+      "lines": 8491,
+      "sha256": "203a0f5233bbca3c4ce3673c9b3fdb0358ee294b9ca8c6554b36a13bbc5bd4c5",
+      "git_blob": "784af201b2ca30bf9e42388da56b8f8ccb8ffcd3",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
     },
     {
       "path": "app/Resources/Lang/En.json",
-      "bytes": 352530,
-      "lines": 8348,
-      "sha256": "013428aa6a6125f84393a94f69443551ea451c6bffb40e09a67e294d8b36a28b",
-      "git_blob": "34f28dbda33284cd02242e836809f3fd6fb092ca",
+      "bytes": 352610,
+      "lines": 8350,
+      "sha256": "4ff81f046045f662d099aecf30b11112aa42ca60765ca9f8b145151ba915b735",
+      "git_blob": "c5e06acf578cc1749f19e29d79dfb54d39fbe5c0",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
     },
     {
       "path": "app/Resources/Lang/Fr.json",
-      "bytes": 391741,
-      "lines": 8359,
-      "sha256": "51f95206a0a28f8fec3ef3cd9496f0943a13b5525f7f37c2d34681cc1136a7c6",
-      "git_blob": "2963c1326d5b251a5b704b6d85d91415b562fca1",
+      "bytes": 391850,
+      "lines": 8361,
+      "sha256": "d1e277635573c629b74d69699dfaf1fe2de70d59601d32d80cb5278fb6593efa",
+      "git_blob": "09a4839f6a88d7244c850c9527f326e494b8a1b6",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
     },
     {
       "path": "app/Resources/Lang/Tr.json",
-      "bytes": 370227,
-      "lines": 8359,
-      "sha256": "8e13950e92a1fbe4cd19b4b5820b294a8323efc23dba747e205f83d10baef359",
-      "git_blob": "855586ee80b7137a7d0b8b8febfdd4e05338bc43",
+      "bytes": 370320,
+      "lines": 8361,
+      "sha256": "1c7b463f90dc8445f7040fbc5322e2c4f101ca9d69ee2c10abc23675264fa1dd",
+      "git_blob": "5637bc0fdbe066e7be7cacbb6df6f3b0ea07d846",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
@@ -1515,10 +1515,10 @@
     },
     {
       "path": "app/SvcApp/UiScaleSvc.cs",
-      "bytes": 25210,
-      "lines": 587,
-      "sha256": "47d6f285d153e9571ed87e240efd295370607eefe96418010bb2c20057dfcea3",
-      "git_blob": "538502b03191948d2ede22d2a4578979a5942246",
+      "bytes": 25967,
+      "lines": 601,
+      "sha256": "1ea041117b78d4e58c153e8777638df8b36900755e721eba264570a5bb76c3d1",
+      "git_blob": "0cf01dbc34d01031094a8192b03f0e2eda3c9f3e",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Safe ancestor walk (owner defect 2026-12-25, SYS-0002): right-clicking item text makes e.OriginalSource a Documents.Run, which is a ContentElement, not a Visual — VisualTreeHelper.GetParent throws on it. ContentElements climb the logical tr"
@@ -2785,10 +2785,10 @@
     },
     {
       "path": "app/Views/OptWin.cs",
-      "bytes": 102426,
-      "lines": 2041,
-      "sha256": "bf0c2c807006abea4762c549e3369f2459eaef84e30eca3a153d4c13dda77431",
-      "git_blob": "bf5b4390205742715bac65fa21f937274e696724",
+      "bytes": 104742,
+      "lines": 2082,
+      "sha256": "1c06e6f52f5cc1ec4ce4e30f96ed60da7ba4df4392ec5d4980d5b87bd0fc7fa7",
+      "git_blob": "4e842e0261386811114d7ea14c41575a5f02702d",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Options window (services phase B1): the Al-Ameen-style single options surface over the per-user preferences (UsrPref) that were previously scattered across the shell menus and startup dialogs. Every field edits the stored preference and per"
@@ -4565,10 +4565,10 @@
     },
     {
       "path": "docs/FILE_DEPENDENCIES.json",
-      "bytes": 848186,
-      "lines": 19515,
-      "sha256": "bd14928ba63af902b6c6048dae75aa1668ce4516bd3b0349591e4324191ce5c8",
-      "git_blob": "778d95f80582e3a841142fdb1409ce2f6910eb6f",
+      "bytes": 849648,
+      "lines": 19543,
+      "sha256": "605125bcf3fdd0979e0eb7e457f3f3e2acacdb43ad05f447c8a17fe4fdf148da",
+      "git_blob": "c0fb17fa47620894fd40b1b810c1260b174e45a8",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4577,28 +4577,28 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2665,
       "lines": 59,
-      "sha256": "3c00b2c565810b26656b7c308177f38e18a29119d20d815e264d7a2b61f4d22f",
-      "git_blob": "7dc7e2e51240c945b090341e853423d4d2019c5c",
+      "sha256": "a5d9b3892e86f547b817d9dbb80867d4c0da8d1f963b3f6d6a35604f388a8941",
+      "git_blob": "f319e9dfc530300a9d6c9ea859f683396b79bf79",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
     },
     {
       "path": "docs/FILE_INDEX.md",
-      "bytes": 297675,
-      "lines": 1109,
-      "sha256": "55904b23a4c235a83d727760cb5a99377cccb2951c922288c059e06b18541a26",
-      "git_blob": "4b97415d86d156d0b90ff6ef1e680bf537106698",
+      "bytes": 298347,
+      "lines": 1111,
+      "sha256": "642389ed8a340c1956d6741d7d3dd34a3e2751495fcc175e0e1fedfd8ec3a315",
+      "git_blob": "e72266b680313eacdb4038319fa42794508aa9d6",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
     },
     {
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
-      "bytes": 469287,
-      "lines": 15195,
-      "sha256": "ed64e417a6673273c688191b5c33469f9fff43b7a52be4eebe56edf0d8717528",
-      "git_blob": "bf02396c1ea0598b0194c9e875e5985d14ed243a",
+      "bytes": 469774,
+      "lines": 15211,
+      "sha256": "e262c0e3087f0e6d7b0744615cb62ebc12cf2bfe03a0dfdac5e4f8fb3d680cfc",
+      "git_blob": "243ab2d8db71f6394f359540e74a1ac18fbea051",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -7565,10 +7565,10 @@
     },
     {
       "path": "tests/Kern.Tests/BtnFitT.cs",
-      "bytes": 9161,
-      "lines": 192,
-      "sha256": "1a297c596d8e1ef73282f2dc87f6e1da6c2e5fda9400362c2a584fb810796113",
-      "git_blob": "8b537d72d35adef3aa5742982635bfa9e08f3105",
+      "bytes": 9629,
+      "lines": 200,
+      "sha256": "5ae4adae1352f0873df4d18832489154d2ee20681087e18ec40cd9ce217aeb46",
+      "git_blob": "81b3429a102005fa36e57dd973bd7b8ab61b59cd",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Button-fit guards (owner live defects 2026-12-18): DatWin top three buttons' height was disproportionate to the Arabic text inside and part of the text was clipped. Rule: central button height is a MINIMUM (MinHeight ControlHeight) with ver"
@@ -8885,10 +8885,10 @@
     },
     {
       "path": "tests/Kern.Tests/UiScaleMetricsT.cs",
-      "bytes": 9204,
-      "lines": 225,
-      "sha256": "a158fc74413cf51e8613ac251f0dbc3fb1ab27776cb5709ecb8a1aac207399ba",
-      "git_blob": "2b4abda7e4d24daca09924c27416acf43e119ace",
+      "bytes": 9712,
+      "lines": 233,
+      "sha256": "2c7326b24b1d75a882aa65540f5e358a9e05fc6cef8b7732c0a1a6394e421a4a",
+      "git_blob": "4cee9a360efc457fb15f8d8ef3c20562affe9cd1",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Declares UiScaleMetricsT, FieldAuditT"
@@ -11079,6 +11079,7 @@
       "docs/new_look_coverage.tsv",
       "docs/NEW_LOOK_STUDY.md",
       "docs/NUMBERING_STUDY.md",
+      "docs/OPENING_ROLLOVER_RESEARCH_2026-12-26.md",
       "docs/OPS_BENCH_2026-12-16.md",
       "docs/OPTIONS_STAGE10_2026-12-08.md",
       "docs/OPTWIN_SECTIONS.md",
@@ -11425,6 +11426,7 @@
       "tests/Kern.Tests/RbcPmT.cs",
       "tests/Kern.Tests/ReplT.cs",
       "tests/Kern.Tests/RibOrdT.cs",
+      "tests/Kern.Tests/RolT.cs",
       "tests/Kern.Tests/RowFillT.cs",
       "tests/Kern.Tests/RowNumT.cs",
       "tests/Kern.Tests/RptAuditT.cs",
@@ -12084,6 +12086,7 @@
       "docs/new_look_coverage.tsv",
       "docs/NEW_LOOK_STUDY.md",
       "docs/NUMBERING_STUDY.md",
+      "docs/OPENING_ROLLOVER_RESEARCH_2026-12-26.md",
       "docs/OPS_BENCH_2026-12-16.md",
       "docs/OPTIONS_STAGE10_2026-12-08.md",
       "docs/OPTWIN_SECTIONS.md",
@@ -12430,6 +12433,7 @@
       "tests/Kern.Tests/RbcPmT.cs",
       "tests/Kern.Tests/ReplT.cs",
       "tests/Kern.Tests/RibOrdT.cs",
+      "tests/Kern.Tests/RolT.cs",
       "tests/Kern.Tests/RowFillT.cs",
       "tests/Kern.Tests/RowNumT.cs",
       "tests/Kern.Tests/RptAuditT.cs",
@@ -13115,6 +13119,7 @@
       "tests/Kern.Tests/QltGtT.cs",
       "tests/Kern.Tests/RbcPmT.cs",
       "tests/Kern.Tests/ReplT.cs",
+      "tests/Kern.Tests/RolT.cs",
       "tests/Kern.Tests/RowFillT.cs",
       "tests/Kern.Tests/RowNumT.cs",
       "tests/Kern.Tests/RptCatT.cs",
@@ -16837,6 +16842,8 @@
     ],
     "docs/OPENING_ROLLOVER_RESEARCH_2026-12-26.md": [
       "app/Views/RolloverWin.cs",
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md",
       "src/Infra/OpsRp.cs"
     ],
     "docs/OPS_BENCH_2026-12-16.md": [
@@ -18784,6 +18791,11 @@
     "tests/Kern.Tests/RibOrdT.cs": [
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md"
+    ],
+    "tests/Kern.Tests/RolT.cs": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md",
+      "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "tests/Kern.Tests/RowFillT.cs": [
       "docs/FILE_DEPENDENCIES.json",
