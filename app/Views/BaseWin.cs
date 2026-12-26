@@ -908,7 +908,7 @@ public abstract class BaseWin : Window
             Margin = new Thickness(0),
             Tag = "RecordNavigationBar"
         };
-        FlowAlign.End(bar);
+        FlowAlign.Start(bar);
 
         var label = new TextBlock
         {
