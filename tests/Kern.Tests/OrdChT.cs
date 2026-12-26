@@ -779,7 +779,8 @@ namespace Kern.Tests
                         new JournalLineRequest(payableAccount, 60m, 0m, "Settle supplier invoice"),
                         new JournalLineRequest(cashAccount, 0m, 60m, "Cash payment")
                     },
-                    currencyCode: "SAR", exchangeRate: 1m, documentNumber: "PAY-9103");
+                    currencyCode: "SAR", exchangeRate: 1m, documentNumber: "PAY-9103",
+                    classificationRequest: new AccountingClassificationRequest(AccountingSourceKind.SupplierPayment, AccountingTransactionNature.SupplierSettlement));
 
                 using (var connection = new SqliteConnection(connectionString))
                 {
