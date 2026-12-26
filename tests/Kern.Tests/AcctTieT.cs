@@ -23,6 +23,10 @@ namespace Kern.Tests;
 /// queries:
 ///   Cash 111: opening 10000 +2000 cash sale -600 rent (PAY)
 ///             +3000 receipt (RCV) -100 operating = 14300.
+///             Gross period debit 5400 (2000+3000+400 reversed
+///             original), credit 1100 (600+100+400 reversal):
+///             posted basis is status 1+2, so the reversed pair
+///             shows gross on both sides and nets to zero.
 ///   Receivables 113: 5000 credit sale -3000 receipt = 2000.
 ///   Inventory 121: 4000 purchase -2800 COGS = 1200.
 ///   Current Assets 11 (postable parent, own 500) rolled:
@@ -50,9 +54,15 @@ public class AccountingTieOutTests
         var lines = ledger
             .Where(r => ((string)r["EntryId"]!).Length > 0).ToList();
         Assert.All(lines, r => Assert.Equal("111", (string)r["AccountCode"]!));
+        // Cash sale, PAY, RCV, operating, reversed original and
+        // its compensating reversal; the 999 draft is excluded.
+        Assert.Equal(6, lines.Count);
         Assert.Equal(10000m, Dec(lines[0]["Opening"]));
-        Assert.Equal(5000m, lines.Sum(r => Dec(r["Debit"])));
-        Assert.Equal(700m, lines.Sum(r => Dec(r["Credit"])));
+        // Gross includes BOTH legs of the reversed 400 pair
+        // (status 1 Posted + 2 Reversed original): debit
+        // 2000+3000+400, credit 600+100+400, net +4300.
+        Assert.Equal(5400m, lines.Sum(r => Dec(r["Debit"])));
+        Assert.Equal(1100m, lines.Sum(r => Dec(r["Credit"])));
         var closing = Dec(lines[0]["Opening"])
             + lines.Sum(r => Dec(r["Debit"]) - Dec(r["Credit"]));
         Assert.Equal(14300m, closing);
@@ -61,8 +71,8 @@ public class AccountingTieOutTests
             new TbFlt(), CancellationToken.None);
         var cash = tb.Single(r => (string)r["Code"]! == "111");
         Assert.Equal(10000m, Dec(cash["Opening"]));
-        Assert.Equal(5000m, Dec(cash["Debit"]));
-        Assert.Equal(700m, Dec(cash["Credit"]));
+        Assert.Equal(5400m, Dec(cash["Debit"]));
+        Assert.Equal(1100m, Dec(cash["Credit"]));
         Assert.Equal(closing, Dec(cash["Balance"]));
         Assert.Equal(3m, Dec(cash["AccountLevel"]));
 

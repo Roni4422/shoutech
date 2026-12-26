@@ -356,11 +356,32 @@ public sealed class FinMenuT
                      "FixedAssets", "CurrentAssets", "CurrentLiabilities",
                      "NonCurrentLiabilities", "Equity", "BalanceCheck" })
             Assert.Contains(section, body);
-        foreach (var role in new[] { "INVENTORY", "WORK_IN_PROGRESS",
-                     "FINISHED_GOODS", "SALES_REVENUE", "COGS", "PURCHASES",
-                     "APPLIED_OVERHEAD", "FIXED_ASSETS",
-                     "ACCUMULATED_DEPRECIATION" })
+        // Issue 39 classification: the window classifies by
+        // account_type + account_role + system_role only, with
+        // the role families centralized in FinClass (Rpt.cs) —
+        // assert the real mechanism, not role literals copied
+        // into the window.
+        foreach (var role in new[] { "\"INVENTORY\"",
+                     "\"WORK_IN_PROGRESS\"", "\"FINISHED_GOODS\"" })
             Assert.Contains(role, body);
+        foreach (var family in new[] { "FinClass.SalesRoles",
+                     "FinClass.OtherIncomeRoles", "FinClass.CogsRoles",
+                     "FinClass.PurchaseRoles",
+                     "FinClass.DirectLaborRoles",
+                     "FinClass.IndustrialRoles",
+                     "FinClass.FinanceTaxRoles", "FinClass.FixedRoles",
+                     "FinClass.NonCurrentLiabilityRoles" })
+            Assert.Contains(family, body);
+        // Sales = REVENUE type carrying a sales role (residual
+        // revenue only when no sales role exists in the chart);
+        // fixed/current splits also read inherited system_role.
+        Assert.Contains("bool IsSales(FinAcc a) => a.Type == \"REVENUE\"", body);
+        Assert.Contains("Role(a, FinClass.SalesRoles)", body);
+        Assert.Contains("InheritedSystemRole(a)", body);
+        Assert.Contains("SYSTEM_CLASS_NON_CURRENT_ASSET", body);
+        Assert.Contains("SYSTEM_CLASS_NON_CURRENT_LIABILITY", body);
+        Assert.Contains("Text(r, \"AccountRole\")", body);
+        Assert.Contains("Text(r, \"SystemRole\")", body);
         Assert.Contains("FinalAccountsAsync", body);
         Assert.Contains("RollupTarget", body);
         Assert.Contains("new AccStmtWin(code, from, to,", body);
@@ -369,6 +390,20 @@ public sealed class FinMenuT
         Assert.Contains("class ClosingAccountsWin : FinalStmtWin", win);
         Assert.Contains("class IncStmtWin : FinalStmtWin", win);
         var query = File.ReadAllText(Path.Combine(root, "app", "SvcApp", "Rpt.cs"));
+        // The centralized families carry the actual linked
+        // roles, and the query feeds account_role/system_role.
+        var finClass = query.IndexOf("public static class FinClass",
+            StringComparison.Ordinal);
+        Assert.True(finClass >= 0);
+        var finBody = query[finClass..];
+        foreach (var role in new[] { "\"SALES_REVENUE\"",
+                     "\"SALES_RETURNS\"", "\"COGS\"", "\"PURCHASES\"",
+                     "\"APPLIED_OVERHEAD\"", "\"FIXED_ASSETS\"",
+                     "\"ACCUMULATED_DEPRECIATION\"", "\"INVENTORY\"",
+                     "\"WORK_IN_PROGRESS\"", "\"FINISHED_GOODS\"" })
+            Assert.Contains(role, finBody);
+        Assert.Contains("COALESCE(a.account_role, '') AS AccountRole", query);
+        Assert.Contains("COALESCE(a.system_role, '') AS SystemRole", query);
         Assert.Contains("record FinalFlt", query);
         Assert.Contains("FinalAccountsAsync", query);
         Assert.Contains("PrevCumBalance", query);

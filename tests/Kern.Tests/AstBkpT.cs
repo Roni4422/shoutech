@@ -131,6 +131,15 @@ public class AssetBackupEInvoiceP1Tests : IDisposable
     public async Task AssetAccountsRate_PersistedSchedule_AndPostingUsesOwnAccounts()
     {
         using var db = await SeededAsync();
+        // Acquisition posts on the 2023-01-01 purchase date and
+        // depreciation as of 2024-01-01; the shared seed defines
+        // only fiscal 2026, and GL posting rightly refuses a date
+        // with no open fiscal period, so this fixture must define
+        // the years it posts into.
+        var structure = new AccountingStructureRepository(
+            "SQLite", db.ConnectionString);
+        await structure.CreateFiscalYearAsync(db.CompanyId, 2023, Actor);
+        await structure.CreateFiscalYearAsync(db.CompanyId, 2024, Actor);
         var repo = new AssetRepository("SQLite", db.ConnectionString);
         var service = new AssetService(repo, _ => true);
         var asset = new FixedAsset
