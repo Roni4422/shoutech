@@ -3653,7 +3653,8 @@
     "Created": "Plan d'échéances créé avec son échéancier.",
     "Collected": "Encaissement enregistré.",
     "Currency": "Devise",
-    "CurrencyHelp": "Code de devise ISO à trois lettres. Laisser vide pour utiliser la devise de base de la société."
+    "CurrencyHelp": "Code de devise ISO à trois lettres. Laisser vide pour utiliser la devise de base de la société.",
+    "ReceiptNo": "N° du reçu"
   },
   "Loyalty": {
     "Title": "Points de fidélité",
