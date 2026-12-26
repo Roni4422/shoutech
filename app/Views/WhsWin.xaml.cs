@@ -2044,12 +2044,14 @@ namespace ShouTech.App.Views
 
                         if (failure is StkPost.MaterialHistoryMoveException moveError)
                         {
+                            _historyProgressText.Text = T("Inventory.MaterialMoveRolledBack");
                             AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, moveError, "WhsWin.xaml.MoveHistory_Click");
                             ShowFailure(moveError.ErrorCode, moveError, moveError.Message);
                             return;
                         }
                         if (failure is not null)
                         {
+                            _historyProgressText.Text = T("Inventory.MaterialMoveRolledBack");
                             AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, failure, "WhsWin.xaml.MoveHistory_Click");
                             ShowFailure("INV-MRG-005", failure, "Moving material history failed.");
                             return;
