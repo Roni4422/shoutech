@@ -323,9 +323,10 @@ public sealed class InstallmentsWin : BaseWin
 
     private void SelectPlan(InstallmentPlan plan)
     {
+        var alreadySelected = string.Equals(_selectedPlanId, plan.Id, StringComparison.Ordinal);
         _grid.SelectedItem = plan;
         _grid.ScrollIntoView(plan);
-        if (string.Equals(_selectedPlanId, plan.Id, StringComparison.Ordinal))
+        if (alreadySelected)
             _ = OnPlanSelectedAsync();
     }
 
@@ -402,14 +403,9 @@ public sealed class InstallmentsWin : BaseWin
             await RefreshAsync();
             var createdPlan = _plans.FirstOrDefault(item => string.Equals(item.Id, id, StringComparison.Ordinal));
             if (createdPlan is not null)
-            {
                 _grid.SelectedItem = createdPlan;
-                await OnPlanSelectedAsync();
-            }
             else
-            {
                 await LoadScheduleAsync();
-            }
         }
         catch (Exception ex)
         {
