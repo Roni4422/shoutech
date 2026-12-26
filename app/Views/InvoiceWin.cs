@@ -1356,7 +1356,8 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
     {
         // Six shared navigation buttons and the document number occupy
         // the header's end side; the width accounts for the shared button size.
-        var host = new Grid { Width = 272 };
+        var host = new Grid();
+        host.SetResourceReference(WidthProperty, "RecordNavigationStripWidth");
         _docNoHost = host;
         host.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         host.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
