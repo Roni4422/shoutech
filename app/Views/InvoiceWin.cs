@@ -1468,15 +1468,14 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
         return panel;
     }
 
-    /// <summary>Opening inventory header (Man 2026-12-25): only
+    /// <summary>Opening inventory header (Man 2026-12-26): only
     /// what entering opening items needs, proportional and calm —
     /// warehouse wide beside the document number, date, the
-    /// company currency with its equivalence, the opening
-    /// counterpart account the voucher credits, reference and
-    /// branch, and the statement full width. No payment method,
-    /// supplier, sales rep or tax fields: it is treated like
-    /// purchases for posting, but nobody is paid and nothing is
-    /// taxed.</summary>
+    /// company currency with its equivalence, reference, branch,
+    /// and the statement full width. No account field: opening
+    /// goods have no account and no journal voucher; the
+    /// inventory balance sits in the opening journal among every
+    /// account balance. No payment, supplier or tax fields.</summary>
     private DockPanel BuildOpeningHeaderPanel()
     {
         var grid = CreateFormGrid(1.5, 1.0, 1.0);
@@ -1489,11 +1488,9 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
         AddHeaderCell(grid, 0, 4, Tf("Invoice.AutoNumber", "Auto No."), BuildDocNoField());
 
         AddHeaderCell(grid, 1, 0, Tf("Invoice.Currency", "Currency"), BuildCurrencyField());
-        AddHeaderCell(grid, 1, 2, Tf("Invoice.OpeningAccount", "Opening inventory account"),
-            LookupField(_txtGoodsAccount, () => ResolveAccountField(_txtGoodsAccount, fromSearch: true)));
-        AddHeaderCell(grid, 1, 4, Tf("Invoice.Reference", "Reference"), _txtReference);
+        AddHeaderCell(grid, 1, 2, Tf("Invoice.Reference", "Reference"), _txtReference);
+        AddHeaderCell(grid, 1, 4, Tf("Invoice.Branch", "Branch"), _txtBranch);
 
-        AddHeaderCell(grid, 2, 0, Tf("Invoice.Branch", "Branch"), _txtBranch);
         _txtNotes.Height = VisuId.MultilineFieldHeight;
         _txtNotes.AcceptsReturn = true;
         _txtNotes.VerticalScrollBarVisibility = ScrollBarVisibility.Auto;
@@ -3042,9 +3039,13 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
 
     private decimal FindUnitPrice(MatRepo.MatRec item, string unit, MatUnitRow? unitRow = null)
     {
-        var levels = _doc.IsSalesSide
-            ? new[] { "Customer", "Sale", "HalfWholesale", "Wholesale", "Special" }
-            : new[] { "Purchase", "LastPurchase" };
+        // Opening goods price is COST (Man 2026-12-26), never a
+        // sale or purchase price.
+        var levels = IsOpening
+            ? new[] { "Cost" }
+            : _doc.IsSalesSide
+                ? new[] { "Customer", "Sale", "HalfWholesale", "Wholesale", "Special" }
+                : new[] { "Purchase", "LastPurchase" };
         var candidates = item.PriceLines
             .Where(item => item.Price > 0
                 && string.Equals(item.UnitName, unit, StringComparison.OrdinalIgnoreCase)
@@ -3059,6 +3060,15 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
         if (listedPrice > 0m)
             return listedPrice;
 
+        if (IsOpening)
+        {
+            if (unitRow?.PriceCost is > 0m)
+                return unitRow.PriceCost.Value;
+            var factor = unitRow?.Factor is > 0m ? unitRow.Factor.Value : 1m;
+            var cardCost = item.PriceCost > 0m ? item.PriceCost
+                : item.AvgCost > 0m ? item.AvgCost : item.Cost;
+            return cardCost > 0m ? cardCost * factor : 0m;
+        }
         if (unitRow is null)
             return 0m;
         if (!_doc.IsSalesSide)
@@ -5070,7 +5080,7 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
             if (!string.IsNullOrWhiteSpace(groupWarehouse))
                 line.WarehouseName = groupWarehouse;
         }
-        if (!_doc.IsSalesSide && ParseDec(line.UnitPriceText, 0) == 0 && match.Price > 0)
+        if (!IsOpening && !_doc.IsSalesSide && ParseDec(line.UnitPriceText, 0) == 0 && match.Price > 0)
             line.UnitPriceText = WarnGate.PurchaseDefaultPrice(match.Id, match.Price)
                 .ToString("0.####", CultureInfo.InvariantCulture);
         // Fresh item entry: the basic unit marked on the card

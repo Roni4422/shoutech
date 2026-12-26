@@ -122,6 +122,18 @@ public interface IOperationsRepository
     // ------------------------------------------------------------ Fiscal roll-over
     Task<IReadOnlyList<FiscalYearRow>> GetFiscalYearsAsync(string companyId, CancellationToken cancellationToken = default);
     Task CreateNextFiscalYearAsync(string companyId, string userId, CancellationToken cancellationToken = default);
+    /// <summary>Rolls the company into a NEW database at
+    /// <paramref name="targetConnectionString"/> (which must not
+    /// exist yet): cards/settings copied in full, transactional
+    /// history left in the source, account cards without balances,
+    /// one opening journal voucher with every nonzero balance
+    /// (revenue/expense closed to retained earnings) and
+    /// opening-goods invoices at cost, all dated
+    /// <paramref name="openingDate"/>.</summary>
+    Task<RolloverNewDbResult> RolloverToNewDatabaseAsync(string companyId, string userId,
+        string targetConnectionString, DateOnly openingDate,
+        string newCompanyCode, string newCompanyName,
+        CancellationToken cancellationToken = default);
     Task CloseFiscalYearAsync(string companyId, long fiscalYearId, string userId, CancellationToken cancellationToken = default);
     Task ReopenFiscalYearAsync(string companyId, long fiscalYearId, string userId, string reason, CancellationToken cancellationToken = default);
     Task<IReadOnlyList<FiscalPeriodRow>> GetFiscalPeriodsAsync(string companyId, long fiscalYearId, CancellationToken cancellationToken = default);

@@ -2091,11 +2091,12 @@ public sealed class InvPostCorrectnessTests
         Assert.False(InvPostingPolicy.For(InvDocKind.StockOut).Gl);
         Assert.True(InvPostingPolicy.For(InvDocKind.StockOut).Stock);
         Assert.False(InvPostingPolicy.For(InvDocKind.StockOut).PartyLedger);
-        // Opening stock is the exception: it posts Dr Inventory /
-        // Cr opening-balance equity (2104), or the balance sheet
-        // would carry stock value with no equity counterpart.
-        // StockIn/StockOut above stay inventory-only, no journal.
-        Assert.True(InvPostingPolicy.For(InvDocKind.OpeningStock).Gl);
+        // Opening goods (Man 2026-12-26): stock ONLY at cost, no
+        // journal voucher — the inventory balance already sits in
+        // the opening journal among every account balance.
+        Assert.False(InvPostingPolicy.For(InvDocKind.OpeningStock).Gl);
+        Assert.True(InvPostingPolicy.For(InvDocKind.OpeningStock).Stock);
+        Assert.False(InvPostingPolicy.For(InvDocKind.OpeningStock).PartyLedger);
         // Step 9: TRN/CNT are routed to their dedicated engines — no
         // generic effects, and no longer blocked.
         Assert.False(InvPostingPolicy.For(InvDocKind.StockTransfer).Blocked);

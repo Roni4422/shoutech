@@ -5003,7 +5003,7 @@
     "BackupVerified": "Sauvegarde créée et intégrité vérifiée."
   },
   "Rollover": {
-    "Title": "Report d'exercice",
+    "Title": "Report des données vers une nouvelle base",
     "PermissionDenied": "Vous n'avez pas l'autorisation de reporter les exercices.",
     "ServiceUnavailable": "Le service des opérations est indisponible (base de données non configurée).",
     "CreateNext": "Créer l'exercice suivant",
@@ -5015,7 +5015,7 @@
     "Closed": "Clôturé",
     "ClosedBy": "Clôturé par",
     "ClosedAt": "Clôturé le",
-    "BalancesNote": "Le grand livre est continu : les soldes sont reportés automatiquement. Clôturer un exercice le verrouille seulement ; aucune écriture de report n'est comptabilisée.",
+    "BalancesNote": "Le report crée une NOUVELLE base : chaque fiche voyage avec toutes ses données (articles avec prix et unités, comptes, clients), les fiches comptes sans soldes, une écriture d'ouverture porte chaque solde, et les factures de stock d'ouverture portent le stock au coût. La base source reste inchangée.",
     "Created": "L'exercice suivant a été créé.",
     "ClosedOk": "L'exercice a été clôturé.",
     "SelectYear": "Sélectionnez d'abord un exercice.",
@@ -5025,7 +5025,15 @@
     "ReopenedOk": "L'exercice a ete rouvert. Ses periodes restent fermees ; rouvrez une periode separement avant de comptabiliser des corrections.",
     "NotClosed": "Cet exercice n'est pas ferme.",
     "ConfirmReopen": "Rouvrir l'exercice selectionne ? Un motif est enregistre ; ses periodes restent fermees.",
-    "ReopenReason": "Motif de reouverture"
+    "ReopenReason": "Motif de reouverture",
+    "NewDb": "Reporter vers une nouvelle base",
+    "NewCode": "Code de la nouvelle société",
+    "NewName": "Nom de la nouvelle société",
+    "OpeningDate": "Date d'ouverture (yyyy-MM-dd)",
+    "ConfirmNewDb": "Créer la nouvelle base maintenant ? Comptabilisez d'abord toutes les écritures et factures ; les brouillons, le stock négatif et l'activité à partir de la date d'ouverture refusent le report. La base source n'est pas modifiée.",
+    "DoneNewDb": "Report terminé. Nouvelle société {0} dès {1} : écriture d'ouverture {2} lignes (débit {3}, crédit {4}), factures de stock d'ouverture {5} avec {6} lignes, valeur du stock {7}, compte de stock {8}, différence {9}. Ouvrez la nouvelle société depuis la fenêtre des sociétés.",
+    "CodeExists": "Une société avec ce code existe déjà.",
+    "BadDate": "Entrez la date d'ouverture au format yyyy-MM-dd."
   },
   "Compress": {
     "Title": "Compression des factures",

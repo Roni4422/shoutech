@@ -5003,7 +5003,7 @@
     "BackupVerified": "Yedek oluşturuldu ve bütünlüğü doğrulandı."
   },
   "Rollover": {
-    "Title": "Mali Yıl Devri",
+    "Title": "Verileri Yeni Veritabanına Devretme",
     "PermissionDenied": "Mali yılları devretme yetkiniz yok.",
     "ServiceUnavailable": "İşlem hizmeti kullanılamıyor (veritabanı yapılandırılmadı).",
     "CreateNext": "Sonraki yılı oluştur",
@@ -5015,7 +5015,7 @@
     "Closed": "Kapalı",
     "ClosedBy": "Kapatan",
     "ClosedAt": "Kapanış zamanı",
-    "BalancesNote": "Defter süreklidir: hesap bakiyeleri otomatik devredilir. Yıl kapatma yalnızca yılı kilitler; devir kaydı oluşturulmaz.",
+    "BalancesNote": "Devir YENİ bir veritabanı oluşturur: her kart tüm verileriyle taşınır (fiyat ve birimleriyle malzemeler, hesaplar, müşteriler), hesap kartları bakiyesiz, tek açılış fişi her hesap bakiyesini taşır ve açılış malı faturaları stoğu maliyetle taşır. Kaynak veritabanı değişmez.",
     "Created": "Sonraki mali yıl oluşturuldu.",
     "ClosedOk": "Mali yıl kapatıldı.",
     "SelectYear": "Önce bir mali yıl seçin.",
@@ -5025,7 +5025,15 @@
     "ReopenedOk": "Mali yil yeniden acildi. Donemleri kapali kalir; duzeltme kaydetmeden once donemi ayrica acin.",
     "NotClosed": "Bu mali yil kapali degil.",
     "ConfirmReopen": "Secili mali yil yeniden acilsin mi? Bir neden kaydedilir; donemleri kapali kalir.",
-    "ReopenReason": "Yeniden acma nedeni"
+    "ReopenReason": "Yeniden acma nedeni",
+    "NewDb": "Yeni veritabanına devret",
+    "NewCode": "Yeni şirket kodu",
+    "NewName": "Yeni şirket adı",
+    "OpeningDate": "Açılış tarihi (yyyy-MM-dd)",
+    "ConfirmNewDb": "Yeni veritabanı şimdi oluşturulsun mu? Önce tüm fiş ve faturaları kaydedin; taslaklar, negatif stok ve açılış tarihinden sonraki hareketler devri reddeder. Kaynak veritabanı değişmez.",
+    "DoneNewDb": "Devir tamamlandı. Yeni şirket {0}, {1} tarihinden: açılış fişi {2} satır (borç {3}, alacak {4}), açılış malı faturaları {5} adet {6} satır, stok değeri {7}, stok hesabı {8}, fark {9}. Yeni şirketi şirket penceresinden açın.",
+    "CodeExists": "Bu koda sahip bir şirket zaten var.",
+    "BadDate": "Açılış tarihini yyyy-MM-dd biçiminde girin."
   },
   "Compress": {
     "Title": "Faturaları Sıkıştır",

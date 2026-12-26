@@ -6,11 +6,12 @@ using Xunit;
 namespace Kern.Tests;
 
 /// <summary>
-/// Opening inventory window (Man 2026-12-25): entering items
-/// treated like purchases — a journal voucher is issued and the
-/// items post into the warehouse with their classes. Calm header
-/// (warehouse, date, number, company currency, opening account,
-/// reference, branch, statement), default columns item name,
+/// Opening inventory window (Man 2026-12-26): opening goods at
+/// COST, stock only, NO journal voucher and no account field —
+/// the inventory balance sits in the opening journal among every
+/// account balance. Calm header (warehouse, date, number,
+/// company currency, reference, branch, statement), default
+/// columns item name,
 /// unit, quantity, unit price, line total, code, barcode, class,
 /// and the table fills the whole window width.
 /// </summary>
@@ -30,7 +31,7 @@ public sealed class OpnWinT
     {
         var win = Read("app", "Views", "InvoiceWin.cs");
         Assert.Contains("BuildOpeningHeaderPanel", win);
-        Assert.Contains("Invoice.OpeningAccount", win);
+        Assert.DoesNotContain("Invoice.OpeningAccount", win);
         // Company currency first: SAR must not show when the
         // company currency is KWD.
         Assert.Contains("SELECT currency_code FROM companies", win);
@@ -45,24 +46,40 @@ public sealed class OpnWinT
         Assert.Contains("_codeColumn.DisplayIndex = 5", win);
         Assert.Contains("_barcodeColumn.DisplayIndex = 6", win);
         Assert.Contains("_infoColumns[0].Visibility = Visibility.Visible", win);
-        foreach (var lang in new[] { "En", "Ar", "Fr", "Tr" })
-            Assert.Contains("\"OpeningAccount\"",
-                Read("app", "Resources", "Lang", lang + ".json"));
-        Assert.Contains("حساب بضاعة أول المدة",
-            Read("app", "Resources", "Lang", "Ar.json"));
+        // Price default is cost, never purchase/sale price.
+        Assert.Contains("unitRow?.PriceCost", win);
+        Assert.Contains("item.AvgCost", win);
     }
 
     [Fact]
-    public void OpeningPostsLikePurchasesWithVoucher()
+    public void OpeningPostsStockOnlyAtCost()
     {
         var repo = Read("app", "SvcApp", "InvRepo.cs");
-        // GL effect on, party ledger / settlement / tax off.
+        // Stock only: no GL, no party ledger, no settlement.
         Assert.Contains(
-            "InvDocKind.OpeningStock => new Effects(true, false, true, false, false, false)",
+            "InvDocKind.OpeningStock => new Effects(false, false, true, false, false, false)",
             repo);
-        Assert.Contains("case InvDocKind.OpeningStock:", repo);
-        Assert.Contains("ResolveOpeningBalanceEquity", repo);
-        // Reversal reverses the voucher too.
+        Assert.DoesNotContain("case InvDocKind.OpeningStock:", repo);
+        // Legacy documents that carried a voucher still reverse it.
         Assert.Contains("reversal of OPN", repo);
+        // Opening movement never rewrites the item card.
+        var engine = Read("src", "Infra", "StkVlE.cs");
+        Assert.Contains("\"OPN\"", engine);
+        Assert.Contains("never rewrite any card price", engine);
+        // Rollover: cards full, account cards without balances,
+        // opening journal + opening goods in the new database.
+        var ops = Read("src", "Infra", "OpsRp.cs");
+        Assert.Contains("RolloverToNewDatabaseAsync", ops);
+        Assert.Contains("RolloverKeepTables", ops);
+        Assert.Contains("VACUUM INTO", ops);
+        Assert.Contains("Opening journal voucher", ops);
+        var win = Read("app", "Views", "RolloverWin.cs");
+        Assert.Contains("Rollover.NewDb", win);
+        Assert.Contains("SaveCompanyAsync", win);
+        foreach (var lang in new[] { "En", "Ar", "Fr", "Tr" })
+            Assert.Contains("\"NewDb\"",
+                Read("app", "Resources", "Lang", lang + ".json"));
+        Assert.Contains("تدوير البيانات إلى قاعدة بيانات جديدة",
+            Read("app", "Resources", "Lang", "Ar.json"));
     }
 }

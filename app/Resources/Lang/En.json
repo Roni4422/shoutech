@@ -5010,7 +5010,7 @@
     "TbEntryLine": "Unbalanced entry {0} ({1}): Dr {2}, Cr {3}"
   },
   "Rollover": {
-    "Title": "Fiscal Year Roll-over",
+    "Title": "Data Rollover to a New Database",
     "PermissionDenied": "You do not have permission to roll fiscal years forward.",
     "ServiceUnavailable": "Operations service is unavailable (database not configured).",
     "CreateNext": "Create next year",
@@ -5022,7 +5022,7 @@
     "Closed": "Closed",
     "ClosedBy": "Closed by",
     "ClosedAt": "Closed at",
-    "BalancesNote": "The ledger is continuous: account balances carry forward automatically. Closing a year only locks it against further posting; no carry-forward journal is posted.",
+    "BalancesNote": "Rollover creates a NEW database: every card travels with its full data (items with prices and units, accounts, customers), account cards without balances, one opening journal voucher carries every account balance, and opening-goods invoices carry stock at cost. The source database stays unchanged.",
     "Created": "The next fiscal year was created.",
     "ClosedOk": "The fiscal year was closed.",
     "SelectYear": "Select a fiscal year first.",
@@ -5032,7 +5032,15 @@
     "ReopenedOk": "The fiscal year was reopened. Its periods remain closed; reopen a period separately before posting corrections.",
     "NotClosed": "This fiscal year is not closed.",
     "ConfirmReopen": "Reopen the selected fiscal year? A reason is recorded; its periods remain closed.",
-    "ReopenReason": "Reopen reason"
+    "ReopenReason": "Reopen reason",
+    "NewDb": "Roll over to new database",
+    "NewCode": "New company code",
+    "NewName": "New company name",
+    "OpeningDate": "Opening date (yyyy-MM-dd)",
+    "ConfirmNewDb": "Create the new database now? Post all vouchers and invoices first; drafts, negative stock and activity on or after the opening date refuse the rollover. The source database is not changed.",
+    "DoneNewDb": "Rollover complete. New company {0} from {1}: opening journal {2} lines (debit {3}, credit {4}), opening-goods invoices {5} with {6} lines, stock value {7}, inventory account {8}, difference {9}. Open the new company from the company window.",
+    "CodeExists": "A company with this code already exists.",
+    "BadDate": "Enter the opening date as yyyy-MM-dd."
   },
   "Compress": {
     "Title": "Compress Invoices",

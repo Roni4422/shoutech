@@ -1536,6 +1536,764 @@ public sealed class OperationsRepository : IOperationsRepository
         }
     }
 
+    // ------------------------------------------------------------ Rollover to a new database
+    // Man 2026-12-26: opening goods at cost (card prices untouched),
+    // every card rolls with its full data, account cards roll
+    // WITHOUT balances, and one opening journal voucher carries
+    // every account that has a debit or credit amount, saved with
+    // the opening goods in the NEW database. Research/decision:
+    // docs/OPENING_ROLLOVER_RESEARCH_2026-12-26.md (Al-Ameen new
+    // file + opening entry + opening-goods invoices; ERPNext/Odoo
+    // opening stock at valuation cost entered once; Dynamics
+    // balance-sheet carry with P&L closed to retained earnings).
+
+    /// <summary>Tables that travel to the new database: cards,
+    /// settings, templates and definitions. Everything else is
+    /// transactional history and stays in the source database;
+    /// an unknown future table is purged rather than silently
+    /// carrying balances into the new year.</summary>
+    private static readonly HashSet<string> RolloverKeepTables = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "companies", "schema_migrations", "clock_guard", "trial_state",
+        "chart_of_accounts", "cost_centers", "cost_center_allocations",
+        "cost_center_allocation_lines", "currencies", "currency_rates",
+        "banks", "bank_accounts", "branches", "areas",
+        "items", "products", "item_classes", "item_groups",
+        "item_group_items", "item_attributes", "item_extra_barcodes",
+        "item_price_list", "item_suppliers", "brands",
+        "units_of_measure", "customer_prices", "discount_rules",
+        "group_promotion_rules", "delivery_prices",
+        "parties", "party_groups", "party_addresses", "party_branches",
+        "party_contacts", "customers", "suppliers", "sales_reps",
+        "sales_rep_groups", "sales_rep_targets", "targets",
+        "warehouses", "warehouse_bins", "bin_stock_balances",
+        "bin_stock_lots", "stock_batches", "stock_batch_balances",
+        "stock_serials",
+        "fixed_assets", "fixed_asset_depreciation_schedule",
+        "hr_departments", "hr_designations", "hr_employees",
+        "hr_leave_types", "hr_salary_components", "hr_salary_structures",
+        "hr_salary_structure_lines", "hr_employee_salary",
+        "hr_payroll_settings", "hr_eos_tiers", "hr_tax_slab_tables",
+        "hr_tax_slab_bands",
+        "users", "roles", "permissions", "role_permissions",
+        "user_roles", "user_permissions", "permission_groups",
+        "permission_templates", "permission_template_grants",
+        "user_permission_templates", "role_center_profiles",
+        "user_role_center",
+        "company_options", "company_tax_settings", "company_tax_rules",
+        "tax_programs", "einvoice_config", "payment_methods",
+        "doc_type_definitions", "number_series_config",
+        "print_settings", "doc_designs", "label_designs",
+        "barcode_templates", "CustomReportDefinitions",
+        "CustomReportColumns", "CustomReportFilters",
+        "CustomReportGroupings", "report_analysis_views",
+        "report_schedules", "report_schedule_recipients",
+        "pos_settings", "pos_terminals", "pos_terminal_items",
+        "pos_terminal_touch", "pos_terminal_tasks", "handheld_devices",
+        "mfg_work_centers", "mfg_boms", "mfg_bom_lines",
+        "mfg_bom_operations", "quality_templates",
+        "quality_template_lines", "quality_parameters",
+        "crm_stages", "sau_sales_settings", "srt_return_reasons",
+        "srt_return_settings", "sct_contracts", "sct_contract_lines",
+        "sco_commission_policies", "sco_commission_policy_tiers",
+        "custom_field_definitions", "custom_field_values",
+        "msg_settings", "budgets", "budget_lines",
+        "budget_period_amounts", "projects", "loyalty_accounts",
+        "legacy_price_archive"
+    };
+
+    private sealed record RolloverAccount(
+        string Id, string Code, string Type, decimal Balance, string? Role);
+    private sealed record RolloverStock(
+        long WarehouseId, long ItemId, string ItemCode, string ItemName,
+        string Unit, decimal Qty, decimal Cost);
+
+    public async Task<RolloverNewDbResult> RolloverToNewDatabaseAsync(
+        string companyId, string userId, string targetConnectionString,
+        DateOnly openingDate, string newCompanyCode, string newCompanyName,
+        CancellationToken cancellationToken = default)
+    {
+        RequireCompany(companyId);
+        if (string.IsNullOrWhiteSpace(userId))
+            throw new ArgumentException("A user is required.", nameof(userId));
+        if (string.IsNullOrWhiteSpace(targetConnectionString))
+            throw new ArgumentException("A target database is required.", nameof(targetConnectionString));
+        if (string.IsNullOrWhiteSpace(newCompanyCode))
+            throw new ArgumentException("A new company code is required.", nameof(newCompanyCode));
+        if (string.IsNullOrWhiteSpace(newCompanyName))
+            throw new ArgumentException("A new company name is required.", nameof(newCompanyName));
+
+        var created = false;
+        try
+        {
+            await CopyDatabaseAsync(targetConnectionString.Trim(), cancellationToken).ConfigureAwait(false);
+            created = true;
+            return await TransformRolloverCopyAsync(
+                companyId.Trim(), userId.Trim(), targetConnectionString.Trim(),
+                openingDate, newCompanyCode.Trim(), newCompanyName.Trim(),
+                cancellationToken).ConfigureAwait(false);
+        }
+        catch
+        {
+            // A half-rolled database must never be mistaken for the
+            // new year: remove only the target this call created.
+            if (created)
+                await TryRemoveRolloverTargetAsync(targetConnectionString.Trim()).ConfigureAwait(false);
+            throw;
+        }
+    }
+
+    private async Task CopyDatabaseAsync(string targetConnectionString, CancellationToken ct)
+    {
+        if (!IsPg)
+        {
+            var targetPath = new SqliteConnectionStringBuilder(targetConnectionString).DataSource;
+            if (string.IsNullOrWhiteSpace(targetPath) || targetPath == ":memory:")
+                throw new InvalidOperationException("Rollover needs a new SQLite database file path.");
+            if (File.Exists(targetPath))
+                throw new InvalidOperationException($"The target database '{targetPath}' already exists; rollover never overwrites a database.");
+            var dir = Path.GetDirectoryName(Path.GetFullPath(targetPath));
+            if (!string.IsNullOrWhiteSpace(dir))
+                Directory.CreateDirectory(dir);
+            await using var source = CreateConnection();
+            await source.OpenAsync(ct).ConfigureAwait(false);
+            await using var cmd = CreateCommand(source, null, "VACUUM INTO @target");
+            Add(cmd, "@target", targetPath);
+            await cmd.ExecuteNonQueryAsync(ct).ConfigureAwait(false);
+            return;
+        }
+
+        var sourceDb = new NpgsqlConnectionStringBuilder(_connectionString).Database ?? string.Empty;
+        var targetBuilder = new NpgsqlConnectionStringBuilder(targetConnectionString);
+        var targetDb = targetBuilder.Database ?? string.Empty;
+        foreach (var name in new[] { sourceDb, targetDb })
+            if (!System.Text.RegularExpressions.Regex.IsMatch(name, "^[A-Za-z_][A-Za-z0-9_]{0,62}$"))
+                throw new InvalidOperationException($"Database name '{name}' is not a safe PostgreSQL identifier.");
+        if (string.Equals(sourceDb, targetDb, StringComparison.OrdinalIgnoreCase))
+            throw new InvalidOperationException("The new database must differ from the source database.");
+        var maintenance = new NpgsqlConnectionStringBuilder(_connectionString) { Database = "postgres" };
+        await using var connection = new GuardedPgConnection(maintenance.ConnectionString);
+        await connection.OpenAsync(ct).ConfigureAwait(false);
+        await using (var exists = CreateCommand(connection, null,
+            "SELECT COUNT(*) FROM pg_database WHERE datname = @name"))
+        {
+            Add(exists, "@name", targetDb);
+            if (Convert.ToInt64(await exists.ExecuteScalarAsync(ct).ConfigureAwait(false), CultureInfo.InvariantCulture) > 0)
+                throw new InvalidOperationException($"The target database '{targetDb}' already exists; rollover never overwrites a database.");
+        }
+        await using (var busy = CreateCommand(connection, null,
+            "SELECT COUNT(*) FROM pg_stat_activity WHERE datname = @name AND pid <> pg_backend_pid()"))
+        {
+            Add(busy, "@name", sourceDb);
+            if (Convert.ToInt64(await busy.ExecuteScalarAsync(ct).ConfigureAwait(false), CultureInfo.InvariantCulture) > 0)
+                throw new InvalidOperationException(
+                    "Other connections are open on the source database. Close the other users/windows, then roll over.");
+        }
+        await using var create = CreateCommand(connection, null,
+            $"CREATE DATABASE \"{targetDb}\" TEMPLATE \"{sourceDb}\"");
+        await create.ExecuteNonQueryAsync(ct).ConfigureAwait(false);
+    }
+
+    private async Task TryRemoveRolloverTargetAsync(string targetConnectionString)
+    {
+        try
+        {
+            if (!IsPg)
+            {
+                var path = new SqliteConnectionStringBuilder(targetConnectionString).DataSource;
+                SqliteConnection.ClearAllPools();
+                if (!string.IsNullOrWhiteSpace(path) && File.Exists(path))
+                    File.Delete(path);
+                return;
+            }
+            var targetDb = new NpgsqlConnectionStringBuilder(targetConnectionString).Database ?? string.Empty;
+            if (!System.Text.RegularExpressions.Regex.IsMatch(targetDb, "^[A-Za-z_][A-Za-z0-9_]{0,62}$"))
+                return;
+            NpgsqlConnection.ClearAllPools();
+            var maintenance = new NpgsqlConnectionStringBuilder(_connectionString) { Database = "postgres" };
+            await using var connection = new GuardedPgConnection(maintenance.ConnectionString);
+            await connection.OpenAsync().ConfigureAwait(false);
+            await using var drop = CreateCommand(connection, null,
+                $"DROP DATABASE IF EXISTS \"{targetDb}\" WITH (FORCE)");
+            await drop.ExecuteNonQueryAsync().ConfigureAwait(false);
+        }
+        catch
+        {
+            // Best effort only; the original failure is the one reported.
+        }
+    }
+
+    private DbConnection CreateTargetConnection(string connectionString) => IsPg
+        ? new GuardedPgConnection(connectionString)
+        : new SqliteConnection(connectionString);
+
+    private async Task<RolloverNewDbResult> TransformRolloverCopyAsync(
+        string companyCode, string userId, string targetConnectionString,
+        DateOnly openingDate, string newCompanyCode, string newCompanyName,
+        CancellationToken ct)
+    {
+        var opening = openingDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+        await using var connection = CreateTargetConnection(targetConnectionString);
+        await connection.OpenAsync(ct).ConfigureAwait(false);
+        if (!IsPg)
+        {
+            await using var pragma = CreateCommand(connection, null, "PRAGMA foreign_keys = OFF");
+            await pragma.ExecuteNonQueryAsync(ct).ConfigureAwait(false);
+        }
+        await using var tx = await connection.BeginTransactionAsync(ct).ConfigureAwait(false);
+        try
+        {
+            if (IsPg)
+            {
+                await using var replica = CreateCommand(connection, tx,
+                    "SET LOCAL session_replication_role = replica");
+                await replica.ExecuteNonQueryAsync(ct).ConfigureAwait(false);
+            }
+
+            var companyGuidText = await ResolveCompanyIdAsync(connection, companyCode, ct, tx).ConfigureAwait(false);
+            if (!Guid.TryParse(companyGuidText, out var companyGuid))
+                throw new InvalidOperationException($"Company '{companyCode}' was not found in the source database.");
+
+            await EnsureRolloverReadyAsync(connection, tx, companyCode, companyGuid, opening, ct).ConfigureAwait(false);
+            var accounts = await ReadRolloverBalancesAsync(connection, tx, companyGuid, opening, ct).ConfigureAwait(false);
+            var stock = await ReadRolloverStockAsync(connection, tx, companyCode, ct).ConfigureAwait(false);
+
+            // Revenue/expense close into retained earnings; every
+            // other nonzero balance travels as itself.
+            var pnl = accounts.Where(a => a.Type is "REVENUE" or "EXPENSE").Sum(a => a.Balance);
+            var lines = accounts
+                .Where(a => a.Type is not ("REVENUE" or "EXPENSE") && a.Balance != 0m)
+                .ToDictionary(a => a.Id, a => a);
+            if (pnl != 0m)
+            {
+                var retained = accounts.FirstOrDefault(a => a.Role == "RETAINED_EARNINGS")
+                    ?? accounts.FirstOrDefault(a => a.Code == GlAccounts.RetainedEarnings)
+                    ?? accounts.FirstOrDefault(a => a.Code == GlAccounts.LegacyOpeningBalanceEquity)
+                    ?? await FindAccountAsync(connection, tx, companyGuid,
+                        GlAccounts.RetainedEarnings, ct).ConfigureAwait(false)
+                    ?? throw new InvalidOperationException(
+                        $"Retained earnings account '{GlAccounts.RetainedEarnings}' is missing; profit/loss cannot close into the opening journal.");
+                var existing = lines.TryGetValue(retained.Id, out var kept) ? kept.Balance : 0m;
+                lines[retained.Id] = retained with { Balance = existing + pnl };
+            }
+            var openingLines = lines.Values.Where(a => a.Balance != 0m)
+                .OrderBy(a => a.Code, StringComparer.Ordinal).ToList();
+            var debit = openingLines.Where(a => a.Balance > 0m).Sum(a => a.Balance);
+            var credit = -openingLines.Where(a => a.Balance < 0m).Sum(a => a.Balance);
+            if (Math.Abs(debit - credit) > 0.0001m)
+                throw new InvalidOperationException(
+                    $"The source ledger does not balance before {opening}: debit {debit} against credit {credit}. Correct it before rollover.");
+
+            var inventoryBalance = accounts
+                .Where(a => a.Role == "INVENTORY" || a.Code == GlAccounts.Inventory)
+                .Sum(a => a.Balance);
+            var stockValue = stock.Sum(s => s.Qty * s.Cost);
+
+            await PurgeRolloverHistoryAsync(connection, tx, ct).ConfigureAwait(false);
+            await RenameRolloverCompanyAsync(connection, tx, companyCode,
+                newCompanyCode, newCompanyName, openingDate, ct).ConfigureAwait(false);
+            await ClearCardBalancesAsync(connection, tx, ct).ConfigureAwait(false);
+
+            var yearEnd = openingDate.AddYears(1).AddDays(-1);
+            var yearId = await InsertFiscalYearAsync(connection, tx,
+                companyGuidText, openingDate, yearEnd, newCompanyCode, ct).ConfigureAwait(false);
+            await InsertYearPeriodsAsync(connection, tx, companyGuidText,
+                yearId, openingDate, yearEnd, ct).ConfigureAwait(false);
+            await using (var current = CreateCommand(connection, tx,
+                $"UPDATE fiscal_years SET is_current = {(IsPg ? "true" : "1")} WHERE fiscal_year_id = @id"))
+            {
+                Add(current, "@id", yearId);
+                await current.ExecuteNonQueryAsync(ct).ConfigureAwait(false);
+            }
+
+            var currency = await ReadCompanyCurrencyAsync(connection, tx, companyGuid, ct).ConfigureAwait(false);
+            await InsertOpeningJournalAsync(connection, tx, companyGuid, userId,
+                openingDate, currency, openingLines, ct).ConfigureAwait(false);
+            var (docCount, lineCount) = await InsertOpeningStockAsync(
+                connection, tx, newCompanyCode, userId, openingDate, currency, stock, ct).ConfigureAwait(false);
+
+            if (await ColumnExistsAsync(connection, "items", "qty_on_hand", tx).ConfigureAwait(false))
+            {
+                await using var qty = CreateCommand(connection, tx, """
+                    UPDATE items SET qty_on_hand = COALESCE((
+                        SELECT SUM(b.available_qty) FROM item_stock_balances b
+                        WHERE b.company_id = items.company_id AND b.item_id = items.item_id), 0)
+                    """);
+                await qty.ExecuteNonQueryAsync(ct).ConfigureAwait(false);
+            }
+
+            await AuditTx.WriteAsync(connection, tx, _provider, companyGuidText,
+                userId, "FISCAL_ROLLOVER_NEW_DB",
+                $"Rolled {companyCode} into new database {newCompanyCode} at {opening}: " +
+                $"{openingLines.Count} opening journal lines, {docCount} opening-goods invoices, " +
+                $"stock value {stockValue}, inventory account {inventoryBalance}.",
+                ct).ConfigureAwait(false);
+
+            await tx.CommitAsync(ct).ConfigureAwait(false);
+            return new RolloverNewDbResult
+            {
+                NewCompanyCode = newCompanyCode,
+                OpeningDate = opening,
+                OpeningJournalLines = openingLines.Count,
+                OpeningDebit = debit,
+                OpeningCredit = credit,
+                OpeningStockDocuments = docCount,
+                OpeningStockLines = lineCount,
+                StockValue = stockValue,
+                InventoryAccountBalance = inventoryBalance,
+                ClosedProfitLoss = -pnl
+            };
+        }
+        catch
+        {
+            await tx.RollbackAsync(CancellationToken.None).ConfigureAwait(false);
+            throw;
+        }
+    }
+
+    private async Task EnsureRolloverReadyAsync(DbConnection connection, DbTransaction tx,
+        string companyCode, Guid companyGuid, string opening, CancellationToken ct)
+    {
+        async Task<long> Count(string sql, params (string, object)[] ps)
+        {
+            await using var cmd = CreateCommand(connection, tx, sql);
+            foreach (var (name, value) in ps) Add(cmd, name, value);
+            return Convert.ToInt64(await cmd.ExecuteScalarAsync(ct).ConfigureAwait(false),
+                CultureInfo.InvariantCulture);
+        }
+        object guid = IsPg ? companyGuid : companyGuid.ToString("D");
+
+        if (await Count("SELECT COUNT(*) FROM journal_entries WHERE company_id = @g AND status = 0 AND CAST(entry_date AS TEXT) < @d",
+                ("@g", guid), ("@d", opening)).ConfigureAwait(false) > 0)
+            throw new InvalidOperationException("Draft journal vouchers exist before the opening date. Post or delete them before rollover.");
+        if (await Count("SELECT COUNT(*) FROM journal_entries WHERE company_id = @g AND CAST(entry_date AS TEXT) >= @d",
+                ("@g", guid), ("@d", opening)).ConfigureAwait(false) > 0)
+            throw new InvalidOperationException("Journal vouchers exist on or after the opening date. Choose a later opening date.");
+        foreach (var table in new[] { "sales_documents", "purchase_documents" })
+        {
+            if (!await TableExistsAsync(connection, table, tx).ConfigureAwait(false)) continue;
+            if (await Count($"SELECT COUNT(*) FROM {table} WHERE company_id = @c AND status = 'Draft' AND CAST(doc_date AS TEXT) < @d",
+                    ("@c", companyCode), ("@d", opening)).ConfigureAwait(false) > 0)
+                throw new InvalidOperationException($"Draft documents exist in {table} before the opening date. Post or delete them before rollover.");
+            if (await Count($"SELECT COUNT(*) FROM {table} WHERE company_id = @c AND CAST(doc_date AS TEXT) >= @d",
+                    ("@c", companyCode), ("@d", opening)).ConfigureAwait(false) > 0)
+                throw new InvalidOperationException($"Documents exist in {table} on or after the opening date. Choose a later opening date.");
+        }
+        if (await TableExistsAsync(connection, "item_stock_balances", tx).ConfigureAwait(false)
+            && await Count("SELECT COUNT(*) FROM item_stock_balances WHERE company_id = @c AND available_qty < 0",
+                ("@c", companyCode)).ConfigureAwait(false) > 0)
+            throw new InvalidOperationException("Negative stock exists. Correct the stock before rollover.");
+    }
+
+    private async Task<List<RolloverAccount>> ReadRolloverBalancesAsync(
+        DbConnection connection, DbTransaction tx, Guid companyGuid, string opening, CancellationToken ct)
+    {
+        var hasRole = await ColumnExistsAsync(connection, "chart_of_accounts", "account_role", tx).ConfigureAwait(false);
+        var roleCol = hasRole ? "a.account_role" : "NULL";
+        var hasBase = await ColumnExistsAsync(connection, "journal_entry_lines", "base_debit", tx).ConfigureAwait(false);
+        var debitExpr = hasBase ? "COALESCE(l.base_debit, l.debit)" : "l.debit";
+        var creditExpr = hasBase ? "COALESCE(l.base_credit, l.credit)" : "l.credit";
+        await using var cmd = CreateCommand(connection, tx, $"""
+            SELECT CAST(a.account_id AS TEXT), a.account_code, a.account_type, {roleCol},
+                   COALESCE(SUM({debitExpr} - {creditExpr}), 0)
+            FROM chart_of_accounts a
+            LEFT JOIN journal_entry_lines l
+              ON CAST(l.account_id AS TEXT) = CAST(a.account_id AS TEXT)
+            LEFT JOIN journal_entries e
+              ON CAST(e.journal_entry_id AS TEXT) = CAST(l.journal_entry_id AS TEXT)
+             AND e.company_id = a.company_id AND e.status IN (1, 2)
+             AND CAST(e.entry_date AS TEXT) < @opening
+            WHERE a.company_id = @company
+            GROUP BY a.account_id, a.account_code, a.account_type, {roleCol}
+            """);
+        Add(cmd, "@company", IsPg ? (object)companyGuid : companyGuid.ToString("D"));
+        Add(cmd, "@opening", opening);
+        var result = new List<RolloverAccount>();
+        await using var reader = await cmd.ExecuteReaderAsync(ct).ConfigureAwait(false);
+        while (await reader.ReadAsync(ct).ConfigureAwait(false))
+            result.Add(new RolloverAccount(
+                ReadString(reader, 0) ?? string.Empty,
+                ReadString(reader, 1) ?? string.Empty,
+                (ReadString(reader, 2) ?? string.Empty).Trim().ToUpperInvariant(),
+                ReadDecimal(reader, 4),
+                ReadString(reader, 3)));
+        return result;
+    }
+
+    private async Task<RolloverAccount?> FindAccountAsync(DbConnection connection,
+        DbTransaction tx, Guid companyGuid, string code, CancellationToken ct)
+    {
+        await using var cmd = CreateCommand(connection, tx,
+            "SELECT CAST(account_id AS TEXT), account_type FROM chart_of_accounts WHERE company_id = @g AND account_code = @code LIMIT 1");
+        Add(cmd, "@g", IsPg ? (object)companyGuid : companyGuid.ToString("D"));
+        Add(cmd, "@code", code);
+        await using var reader = await cmd.ExecuteReaderAsync(ct).ConfigureAwait(false);
+        return await reader.ReadAsync(ct).ConfigureAwait(false)
+            ? new RolloverAccount(ReadString(reader, 0) ?? string.Empty, code,
+                (ReadString(reader, 1) ?? "EQUITY").Trim().ToUpperInvariant(), 0m, null)
+            : null;
+    }
+
+    private async Task<List<RolloverStock>> ReadRolloverStockAsync(
+        DbConnection connection, DbTransaction tx, string companyCode, CancellationToken ct)
+    {
+        var result = new List<RolloverStock>();
+        if (!await TableExistsAsync(connection, "item_stock_balances", tx).ConfigureAwait(false))
+            return result;
+        var hasValue = await ColumnExistsAsync(connection, "item_stock_balances", "stock_value", tx).ConfigureAwait(false);
+        var valueCol = hasValue ? "b.stock_value" : "NULL";
+        await using var cmd = CreateCommand(connection, tx, $"""
+            SELECT b.warehouse_id, b.item_id, i.code,
+                   COALESCE(NULLIF(i.name_ar, ''), i.name_en, i.code),
+                   COALESCE(NULLIF(i.default_unit, ''), i.unit1, ''),
+                   b.available_qty, b.average_cost, {valueCol},
+                   i.is_service, i.is_stocked
+            FROM item_stock_balances b
+            JOIN items i ON i.item_id = b.item_id AND i.company_id = b.company_id
+            WHERE b.company_id = @company AND b.available_qty <> 0
+            ORDER BY b.warehouse_id, i.code
+            """);
+        Add(cmd, "@company", companyCode);
+        await using var reader = await cmd.ExecuteReaderAsync(ct).ConfigureAwait(false);
+        while (await reader.ReadAsync(ct).ConfigureAwait(false))
+        {
+            var qty = ReadDecimal(reader, 5);
+            var value = reader.IsDBNull(7) ? (decimal?)null : ReadDecimal(reader, 7);
+            var cost = value is not null && qty != 0m ? value.Value / qty : ReadDecimal(reader, 6);
+            var service = ReadBool(reader, 8) || !ReadBool(reader, 9);
+            if (service)
+                throw new InvalidOperationException(
+                    $"Service/non-stock item '{ReadString(reader, 2)}' holds stock quantity {qty}; correct it before rollover.");
+            if (qty > 0m && cost < 0m)
+                throw new InvalidOperationException(
+                    $"Item '{ReadString(reader, 2)}' has a negative stock cost; correct it before rollover.");
+            result.Add(new RolloverStock(
+                Convert.ToInt64(reader.GetValue(0), CultureInfo.InvariantCulture),
+                Convert.ToInt64(reader.GetValue(1), CultureInfo.InvariantCulture),
+                ReadString(reader, 2) ?? string.Empty,
+                ReadString(reader, 3) ?? string.Empty,
+                ReadString(reader, 4) ?? string.Empty,
+                qty, cost));
+        }
+        return result;
+    }
+
+    private async Task<List<string>> ListTablesAsync(DbConnection connection, DbTransaction tx, CancellationToken ct)
+    {
+        await using var cmd = CreateCommand(connection, tx, IsPg
+            ? "SELECT table_name FROM information_schema.tables WHERE table_schema = 'public' AND table_type = 'BASE TABLE'"
+            : "SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%'");
+        var tables = new List<string>();
+        await using var reader = await cmd.ExecuteReaderAsync(ct).ConfigureAwait(false);
+        while (await reader.ReadAsync(ct).ConfigureAwait(false))
+        {
+            var name = ReadString(reader, 0);
+            if (!string.IsNullOrWhiteSpace(name)
+                && System.Text.RegularExpressions.Regex.IsMatch(name, "^[A-Za-z_][A-Za-z0-9_]*$"))
+                tables.Add(name);
+        }
+        return tables;
+    }
+
+    private async Task<List<string>> ListColumnsAsync(DbConnection connection, DbTransaction tx,
+        string table, CancellationToken ct)
+    {
+        await using var cmd = CreateCommand(connection, tx, IsPg
+            ? "SELECT column_name FROM information_schema.columns WHERE table_schema = 'public' AND table_name = @t"
+            : "SELECT name FROM pragma_table_info(@t)");
+        Add(cmd, "@t", table);
+        var columns = new List<string>();
+        await using var reader = await cmd.ExecuteReaderAsync(ct).ConfigureAwait(false);
+        while (await reader.ReadAsync(ct).ConfigureAwait(false))
+        {
+            var name = ReadString(reader, 0);
+            if (!string.IsNullOrWhiteSpace(name)) columns.Add(name);
+        }
+        return columns;
+    }
+
+    private async Task PurgeRolloverHistoryAsync(DbConnection connection, DbTransaction tx, CancellationToken ct)
+    {
+        // No-delete guard triggers (tax register, purchase matching)
+        // protect the SOURCE books; in the copy they would block the
+        // purge, so they are dropped and recreated verbatim.
+        var triggerSql = new List<string>();
+        if (!IsPg)
+        {
+            await using var read = CreateCommand(connection, tx,
+                "SELECT name, sql FROM sqlite_master WHERE type = 'trigger' AND sql IS NOT NULL");
+            var names = new List<string>();
+            await using (var reader = await read.ExecuteReaderAsync(ct).ConfigureAwait(false))
+                while (await reader.ReadAsync(ct).ConfigureAwait(false))
+                {
+                    names.Add(ReadString(reader, 0) ?? string.Empty);
+                    triggerSql.Add(ReadString(reader, 1) ?? string.Empty);
+                }
+            foreach (var name in names.Where(n => n.Length > 0))
+            {
+                await using var drop = CreateCommand(connection, tx, $"DROP TRIGGER IF EXISTS \"{name}\"");
+                await drop.ExecuteNonQueryAsync(ct).ConfigureAwait(false);
+            }
+        }
+
+        foreach (var table in await ListTablesAsync(connection, tx, ct).ConfigureAwait(false))
+        {
+            if (RolloverKeepTables.Contains(table)) continue;
+            await using var delete = CreateCommand(connection, tx, $"DELETE FROM \"{table}\"");
+            await delete.ExecuteNonQueryAsync(ct).ConfigureAwait(false);
+        }
+
+        foreach (var sql in triggerSql.Where(s => s.Length > 0))
+        {
+            await using var recreate = CreateCommand(connection, tx, sql);
+            await recreate.ExecuteNonQueryAsync(ct).ConfigureAwait(false);
+        }
+    }
+
+    private async Task RenameRolloverCompanyAsync(DbConnection connection, DbTransaction tx,
+        string oldCode, string newCode, string newName, DateOnly openingDate, CancellationToken ct)
+    {
+        if (!string.Equals(oldCode, newCode, StringComparison.Ordinal))
+        {
+            foreach (var table in await ListTablesAsync(connection, tx, ct).ConfigureAwait(false))
+            {
+                foreach (var column in await ListColumnsAsync(connection, tx, table, ct).ConfigureAwait(false))
+                {
+                    if (column is not ("company_id" or "company_code")) continue;
+                    await using var update = CreateCommand(connection, tx,
+                        $"UPDATE \"{table}\" SET \"{column}\" = @new WHERE CAST(\"{column}\" AS TEXT) = @old");
+                    Add(update, "@new", newCode);
+                    Add(update, "@old", oldCode);
+                    await update.ExecuteNonQueryAsync(ct).ConfigureAwait(false);
+                }
+            }
+        }
+        var companyColumns = await ListColumnsAsync(connection, tx, "companies", ct).ConfigureAwait(false);
+        var sets = new List<string>();
+        if (companyColumns.Contains("company_name_ar")) sets.Add("company_name_ar = @name");
+        if (companyColumns.Contains("fiscal_year_start")) sets.Add("fiscal_year_start = @start");
+        if (companyColumns.Contains("fiscal_year_end")) sets.Add("fiscal_year_end = @end");
+        if (sets.Count == 0) return;
+        await using var cmd = CreateCommand(connection, tx,
+            $"UPDATE companies SET {string.Join(", ", sets)} WHERE company_code = @code");
+        if (companyColumns.Contains("company_name_ar")) Add(cmd, "@name", newName);
+        if (companyColumns.Contains("fiscal_year_start"))
+            Add(cmd, "@start", DateValue(openingDate));
+        if (companyColumns.Contains("fiscal_year_end"))
+            Add(cmd, "@end", DateValue(openingDate.AddYears(1).AddDays(-1)));
+        Add(cmd, "@code", newCode);
+        await cmd.ExecuteNonQueryAsync(ct).ConfigureAwait(false);
+    }
+
+    private async Task ClearCardBalancesAsync(DbConnection connection, DbTransaction tx, CancellationToken ct)
+    {
+        // Account/party cards roll WITHOUT amounts: the opening
+        // journal is the one place balances live in the new year.
+        var resets = new Dictionary<string, string[]>(StringComparer.OrdinalIgnoreCase)
+        {
+            ["parties"] = ["opening_balance_amount", "opening_balance_date", "opening_journal_id"],
+            ["customers"] = ["opening_balance", "opening_balance_amount", "opening_balance_date"],
+            ["suppliers"] = ["opening_balance", "opening_balance_amount", "opening_balance_date"],
+            ["bank_accounts"] = ["current_balance", "balance", "opening_balance"],
+            ["hr_employees"] = ["opening_balance", "advance_balance"],
+            ["items"] = ["qty_on_hand"]
+        };
+        foreach (var (table, columns) in resets)
+        {
+            if (!await TableExistsAsync(connection, table, tx).ConfigureAwait(false)) continue;
+            var existing = await ListColumnsAsync(connection, tx, table, ct).ConfigureAwait(false);
+            foreach (var column in columns.Where(existing.Contains))
+            {
+                var value = column.EndsWith("_date", StringComparison.Ordinal)
+                    || column.EndsWith("_id", StringComparison.Ordinal) ? "NULL" : "0";
+                await using var cmd = CreateCommand(connection, tx,
+                    $"UPDATE \"{table}\" SET \"{column}\" = {value}");
+                await cmd.ExecuteNonQueryAsync(ct).ConfigureAwait(false);
+            }
+        }
+    }
+
+    private object DateValue(DateOnly date) => IsPg
+        ? date.ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc)
+        : date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+
+    private async Task<string> ReadCompanyCurrencyAsync(DbConnection connection,
+        DbTransaction tx, Guid companyGuid, CancellationToken ct)
+    {
+        if (!await ColumnExistsAsync(connection, "companies", "currency_code", tx).ConfigureAwait(false))
+            return string.Empty;
+        await using var cmd = CreateCommand(connection, tx,
+            "SELECT currency_code FROM companies WHERE company_id = @g LIMIT 1");
+        Add(cmd, "@g", IsPg ? (object)companyGuid : companyGuid.ToString("D"));
+        var value = Convert.ToString(await cmd.ExecuteScalarAsync(ct).ConfigureAwait(false),
+            CultureInfo.InvariantCulture);
+        return string.IsNullOrWhiteSpace(value) ? string.Empty : value.Trim();
+    }
+
+    private async Task InsertOpeningJournalAsync(DbConnection connection, DbTransaction tx,
+        Guid companyGuid, string userId, DateOnly openingDate, string currency,
+        IReadOnlyList<RolloverAccount> lines, CancellationToken ct)
+    {
+        if (lines.Count == 0) return;
+        var entryId = Guid.NewGuid();
+        var headerColumns = await ListColumnsAsync(connection, tx, "journal_entries", ct).ConfigureAwait(false);
+        var values = new Dictionary<string, object>(StringComparer.OrdinalIgnoreCase)
+        {
+            ["journal_entry_id"] = IsPg ? entryId : entryId.ToString("D"),
+            ["company_id"] = IsPg ? companyGuid : companyGuid.ToString("D"),
+            ["entry_date"] = DateValue(openingDate),
+            ["description"] = "Opening journal voucher",
+            ["status"] = 0,
+            ["created_by"] = userId,
+            ["document_number"] = "JV-1",
+            ["source_doc_type"] = "OPN",
+            ["currency_code"] = currency,
+            ["exchange_rate"] = 1m
+        };
+        await InsertDynamicAsync(connection, tx, "journal_entries", headerColumns, values, ct).ConfigureAwait(false);
+
+        var lineColumns = await ListColumnsAsync(connection, tx, "journal_entry_lines", ct).ConfigureAwait(false);
+        var number = 0;
+        foreach (var line in lines)
+        {
+            number++;
+            var debit = line.Balance > 0m ? line.Balance : 0m;
+            var credit = line.Balance < 0m ? -line.Balance : 0m;
+            await InsertDynamicAsync(connection, tx, "journal_entry_lines", lineColumns,
+                new Dictionary<string, object>(StringComparer.OrdinalIgnoreCase)
+                {
+                    ["journal_entry_id"] = IsPg ? entryId : entryId.ToString("D"),
+                    ["line_number"] = number,
+                    ["account_id"] = IsPg && Guid.TryParse(line.Id, out var accountGuid)
+                        ? accountGuid : line.Id,
+                    ["debit"] = debit,
+                    ["credit"] = credit,
+                    ["base_debit"] = debit,
+                    ["base_credit"] = credit,
+                    ["currency_code"] = currency,
+                    ["exchange_rate"] = 1m,
+                    ["note"] = "Opening balance"
+                }, ct).ConfigureAwait(false);
+        }
+
+        var sets = new List<string> { "status = 1" };
+        if (headerColumns.Contains("posted_by")) sets.Add("posted_by = @user");
+        if (headerColumns.Contains("posted_at")) sets.Add($"posted_at = {NowExpr}");
+        await using var post = CreateCommand(connection, tx,
+            $"UPDATE journal_entries SET {string.Join(", ", sets)} WHERE journal_entry_id = @id");
+        if (headerColumns.Contains("posted_by")) Add(post, "@user", userId);
+        Add(post, "@id", IsPg ? (object)entryId : entryId.ToString("D"));
+        await post.ExecuteNonQueryAsync(ct).ConfigureAwait(false);
+    }
+
+    private async Task<(int Docs, int Lines)> InsertOpeningStockAsync(
+        DbConnection connection, DbTransaction tx, string companyCode, string userId,
+        DateOnly openingDate, string currency, IReadOnlyList<RolloverStock> stock,
+        CancellationToken ct)
+    {
+        if (stock.Count == 0) return (0, 0);
+        var headerColumns = await ListColumnsAsync(connection, tx, "purchase_documents", ct).ConfigureAwait(false);
+        var lineColumns = await ListColumnsAsync(connection, tx, "purchase_document_lines", ct).ConfigureAwait(false);
+        var docs = 0;
+        var lines = 0;
+        foreach (var group in stock.GroupBy(s => s.WarehouseId).OrderBy(g => g.Key))
+        {
+            docs++;
+            var docNo = $"OPN-{docs}";
+            var total = group.Sum(s => s.Qty * s.Cost);
+            var docId = await InsertDynamicAsync(connection, tx, "purchase_documents", headerColumns,
+                new Dictionary<string, object>(StringComparer.OrdinalIgnoreCase)
+                {
+                    ["company_id"] = companyCode,
+                    ["doc_kind"] = "OPN",
+                    ["doc_no"] = docNo,
+                    ["doc_date"] = DateValue(openingDate),
+                    ["warehouse_id"] = group.Key,
+                    ["currency_code"] = currency,
+                    ["exchange_rate"] = 1m,
+                    ["subtotal"] = total,
+                    ["discount_amount"] = 0m,
+                    ["tax_amount"] = 0m,
+                    ["grand_total"] = total,
+                    ["paid_amount"] = 0m,
+                    ["status"] = "Draft",
+                    ["notes"] = "Opening goods",
+                    ["created_by"] = userId,
+                    ["journal_doc_no"] = string.Empty,
+                    ["is_deleted"] = Bool(false)
+                }, ct, returnId: true).ConfigureAwait(false);
+
+            var number = 0;
+            foreach (var line in group)
+            {
+                number++;
+                lines++;
+                var lineId = await InsertDynamicAsync(connection, tx, "purchase_document_lines", lineColumns,
+                    new Dictionary<string, object>(StringComparer.OrdinalIgnoreCase)
+                    {
+                        ["doc_id"] = docId,
+                        ["line_no"] = number,
+                        ["item_id"] = line.ItemId,
+                        ["item_code"] = line.ItemCode,
+                        ["description"] = line.ItemName,
+                        ["unit"] = line.Unit,
+                        ["qty"] = line.Qty,
+                        ["unit_price"] = line.Cost,
+                        ["discount_pct"] = 0m,
+                        ["tax_rate"] = 0m,
+                        ["line_subtotal"] = line.Qty * line.Cost,
+                        ["line_tax"] = 0m,
+                        ["line_total"] = line.Qty * line.Cost,
+                        ["warehouse_id"] = line.WarehouseId
+                    }, ct, returnId: true).ConfigureAwait(false);
+
+                // Stock only, at cost, through the one valuation
+                // engine. No journal voucher: the inventory value
+                // is already a line of the opening journal.
+                StockValuationEngine.Apply(connection, tx, _provider,
+                    new StockMovementRequest(
+                        companyCode, line.WarehouseId, line.ItemId,
+                        openingDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+                        "OPN", docNo, QtyIn: line.Qty, QtyOut: 0m,
+                        ReceiptUnitCost: line.Cost, Note: "Opening goods",
+                        Actor: userId, SourceDocumentLineId: lineId));
+            }
+
+            var sets = new List<string> { "status = 'Posted'" };
+            if (headerColumns.Contains("posted_by")) sets.Add("posted_by = @user");
+            if (headerColumns.Contains("posted_at")) sets.Add($"posted_at = {NowExpr}");
+            await using var post = CreateCommand(connection, tx,
+                $"UPDATE purchase_documents SET {string.Join(", ", sets)} WHERE doc_id = @id");
+            if (headerColumns.Contains("posted_by")) Add(post, "@user", userId);
+            Add(post, "@id", docId);
+            await post.ExecuteNonQueryAsync(ct).ConfigureAwait(false);
+        }
+        return (docs, lines);
+    }
+
+    private async Task<long> InsertDynamicAsync(DbConnection connection, DbTransaction tx,
+        string table, IReadOnlyList<string> existingColumns,
+        IReadOnlyDictionary<string, object> values, CancellationToken ct,
+        bool returnId = false)
+    {
+        var columns = values.Keys.Where(existingColumns.Contains).ToList();
+        var sql = $"INSERT INTO \"{table}\" ({string.Join(", ", columns.Select(c => $"\"{c}\""))}) " +
+                  $"VALUES ({string.Join(", ", columns.Select(c => "@" + c))})" +
+                  (returnId ? (IsPg ? " RETURNING doc_id" : "; SELECT last_insert_rowid()") : string.Empty);
+        if (returnId && table == "purchase_document_lines")
+            sql = sql.Replace("RETURNING doc_id", "RETURNING line_id", StringComparison.Ordinal);
+        await using var cmd = CreateCommand(connection, tx, sql);
+        foreach (var column in columns)
+            Add(cmd, "@" + column, values[column]);
+        if (!returnId)
+        {
+            await cmd.ExecuteNonQueryAsync(ct).ConfigureAwait(false);
+            return 0;
+        }
+        return Convert.ToInt64(await cmd.ExecuteScalarAsync(ct).ConfigureAwait(false),
+            CultureInfo.InvariantCulture);
+    }
+
     private async Task<long> InsertFiscalYearAsync(DbConnection connection, DbTransaction transaction, string resolvedCompany, DateOnly newStart, DateOnly newEnd, string dbName, CancellationToken ct)
     {
         await using var insert = CreateCommand(connection, transaction, """
@@ -2224,11 +2982,11 @@ public sealed class OperationsRepository : IOperationsRepository
 
     // ------------------------------------------------------------ Helpers
 
-    private async Task<string> ResolveCompanyIdAsync(DbConnection connection, string companyCode, CancellationToken ct)
+    private async Task<string> ResolveCompanyIdAsync(DbConnection connection, string companyCode, CancellationToken ct, DbTransaction? transaction = null)
     {
         try
         {
-            await using var cmd = CreateCommand(connection, null,
+            await using var cmd = CreateCommand(connection, transaction,
                 "SELECT CAST(company_id AS TEXT) FROM companies WHERE company_code = @code LIMIT 1");
             Add(cmd, "@code", companyCode.Trim());
             var value = await cmd.ExecuteScalarAsync(ct).ConfigureAwait(false);
@@ -2241,9 +2999,9 @@ public sealed class OperationsRepository : IOperationsRepository
         }
     }
 
-    private async Task<bool> TableExistsAsync(DbConnection connection, string table)
+    private async Task<bool> TableExistsAsync(DbConnection connection, string table, DbTransaction? transaction = null)
     {
-        await using var cmd = CreateCommand(connection, null, IsPg
+        await using var cmd = CreateCommand(connection, transaction, IsPg
             ? "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = 'public' AND table_name = @t"
             : "SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name = @t");
         Add(cmd, "@t", table);
@@ -2251,9 +3009,9 @@ public sealed class OperationsRepository : IOperationsRepository
         return Convert.ToInt64(value, CultureInfo.InvariantCulture) > 0;
     }
 
-    private async Task<bool> ColumnExistsAsync(DbConnection connection, string table, string column)
+    private async Task<bool> ColumnExistsAsync(DbConnection connection, string table, string column, DbTransaction? transaction = null)
     {
-        await using var cmd = CreateCommand(connection, null, IsPg
+        await using var cmd = CreateCommand(connection, transaction, IsPg
             ? "SELECT COUNT(*) FROM information_schema.columns WHERE table_schema = 'public' AND table_name = @t AND column_name = @c"
             : "SELECT COUNT(*) FROM pragma_table_info(@t) WHERE name = @c");
         Add(cmd, "@t", table);

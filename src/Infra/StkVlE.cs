@@ -955,6 +955,11 @@ public static class StockValuationEngine
         DbConnection connection, DbTransaction transaction, bool isPg,
         ItemInfo item, StockMovementRequest request, bool isReceipt, decimal valuationRate)
     {
+        // Opening goods (Man 2026-12-26): the card rolls with its
+        // full data, prices and units; an opening invoice at cost
+        // must never rewrite any card price or cost.
+        if (string.Equals(request.MovementType, "OPN", StringComparison.OrdinalIgnoreCase))
+            return;
         decimal totalQty = 0m, totalValue = 0m;
         using (var cmd = CreateCommand(connection, transaction, $"""
             SELECT COALESCE(SUM(available_qty), 0), COALESCE(SUM(stock_value), 0)

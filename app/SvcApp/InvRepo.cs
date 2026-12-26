@@ -5297,9 +5297,9 @@ public static class InvRepo
                         IssueCostAmount: movement.QtyIn > 0m ? movement.Cost : null));
             }
 
-            // Opening inventory carries a journal voucher (treated
-            // like purchases, Man 2026-12-25), so reversing it
-            // reverses the voucher too: debit the opening
+            // Legacy opening inventory posted before 2026-12-26
+            // carried a journal voucher, so reversing such a
+            // document reverses that voucher too: debit the opening
             // counterpart, credit each item's inventory account,
             // in this same transaction. A legacy opening document
             // posted before the voucher existed has no journal
@@ -6591,8 +6591,8 @@ public static class InvRepo
         if (doc.Kind != InvDocKind.OpeningStock && usesHeaderSettlement && doc.PaymentAllocations.Count == 0 &&
             !string.IsNullOrWhiteSpace(doc.PartyAccountName) && headerSettleAccount is null)
             throw new InvalidOperationException($"The party account '{doc.PartyAccountName.Trim()}' does not match exactly one postable chart account.");
-        // Opening inventory: the header field is the opening
-        // counterpart account. Its legacy default caption
+        // Legacy opening inventory: the header field was the
+        // opening counterpart account. Its legacy default caption
         // ("Opening Inventory Account") is not a chart account;
         // it means the default opening equity counterpart, so it
         // must not refuse posting. Any other unresolved name is
@@ -7006,25 +7006,13 @@ public static class InvRepo
                 }
                 break;
             }
-            case InvDocKind.OpeningStock:
-            {
-                // Treated like purchases (Man 2026-12-25): debit
-                // each item's inventory account (its acc_inventory,
-                // else Merchandise Inventory 1203) at the entered
-                // opening cost, credit the opening counterpart —
-                // the header opening account when the user chose a
-                // real chart account, else opening equity
-                // (retained earnings 2104, the party-opening
-                // counterpart). The items enter the warehouse with
-                // their classes through the stock posting above.
-                for (var i = 0; i < doc.Lines.Count; i++)
-                    Add(CodeOr(infos[i].AccInventory, GlAccounts.Inventory), leg[i], 0, cc);
-                var counterpart = headerGoodsAccount
-                    ?? GlPosting.ResolveOpeningBalanceEquity(
-                        connection, tx, provider, companyGuid);
-                Add(counterpart, 0, grand, cc);
-                break;
-            }
+            // OpeningStock has NO case here on purpose (Man
+            // 2026-12-26): opening goods are a stock document at
+            // cost; inventory has no account of its own in the
+            // opening journal, where the inventory balance already
+            // sits among every account balance. A voucher here
+            // would double-count it. InvPostingPolicy withholds
+            // the GL effect, so this builder is never called.
             // StockIn / StockOut have NO case here on purpose: the
             // owner rule (2026-11-24) makes them inventory-only, and
             // InvPostingPolicy already withholds the GL effect, so this
@@ -8662,12 +8650,11 @@ internal static class InvDocKindExt
 ///   whatever party text was typed on it (before Step 5 these credited
 ///   a supplier; until the owner rule they also carried a GL mapping —
 ///   Dr Inventory/Cr Purchases and Dr COGS/Cr Inventory — now removed).
-/// - OpeningStock: treated like purchases (Man 2026-12-25) — stock
-///   in to the warehouse AND a journal voucher: debit each item's
-///   inventory account, credit the opening counterpart account
-///   (the header opening account when it resolves, else opening
-///   equity / retained earnings). No party ledger, no settlement,
-///   no tax.
+/// - OpeningStock: stock ONLY at cost (Man 2026-12-26) — NO
+///   journal voucher. The inventory value already sits in the
+///   opening journal among every account balance; a second
+///   voucher would double-count it. No party ledger, no
+///   settlement, no tax, and item-card prices never change.
 /// - Quotation: NO effects at all. Posting a quotation only advances
 ///   its status; it must never create a receivable, a GL sales entry,
 ///   a stock deduction or a settlement (sweep I-2). Quotations/orders
@@ -8718,7 +8705,7 @@ public static class InvPostingPolicy
         InvDocKind.PurchaseReturn => new Effects(true, true, true, false, false, false),
         InvDocKind.StockIn => new Effects(false, false, true, false, false, false),
         InvDocKind.StockOut => new Effects(false, false, true, false, false, false),
-        InvDocKind.OpeningStock => new Effects(true, false, true, false, false, false),
+        InvDocKind.OpeningStock => new Effects(false, false, true, false, false, false),
         InvDocKind.Quotation => None,
         // Step 9: routed to the dedicated engines at the top of
         // InvRepo.Post — no generic effects, and NOT blocked.
