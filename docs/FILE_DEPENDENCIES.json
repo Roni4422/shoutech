@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "2e05bceeab2cd8ddbe62ced22ec71c14e7282a7d",
+  "generated_from_commit": "cecd73169e4cf9292c953f7e6cee6af77eb5c92b",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -565,40 +565,40 @@
     },
     {
       "path": "app/Resources/Lang/Ar.json",
-      "bytes": 466220,
+      "bytes": 466216,
       "lines": 8481,
-      "sha256": "d792833c4e7a02c2efc42024e4b353e8cf409e99d00034736a973c4d29f6ffa1",
-      "git_blob": "d271092abc8cc440ea75f6735480a405363c6f0c",
+      "sha256": "8fc5e5b14651a804d0623c4f6c7b0685e530ec1f100cbfef861187045bea5b40",
+      "git_blob": "db760126eb6c88ec1b54fa32c5baf3e5cd37f9af",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
     },
     {
       "path": "app/Resources/Lang/En.json",
-      "bytes": 351637,
+      "bytes": 351624,
       "lines": 8340,
-      "sha256": "cb4b206ff482e1d02fc7dd370e7a77d80624a5b4a9ff9ca308ef6266e52351bc",
-      "git_blob": "429caf4f13ade5b0b4e491340055273f9246bdac",
+      "sha256": "6d5f6a3d7565f359493c1a893f5282921cd6b8569bf5bf6ee8c99366605c62ef",
+      "git_blob": "0dcf55ccc73e05865c3f58624152a789acc8e759",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
     },
     {
       "path": "app/Resources/Lang/Fr.json",
-      "bytes": 390689,
+      "bytes": 390684,
       "lines": 8351,
-      "sha256": "9c39e8ec388181fc26130f9d281b7618af16813c78a07d0927c65a7416019c3d",
-      "git_blob": "50c3389ae52a1c3be275e2d742e6247941be6eb2",
+      "sha256": "2924d03036a8814a24d9764afbd1adb085cede54191f97437382753b8085a4d9",
+      "git_blob": "55cd912b08dba82f5827538c40677a89a87557f9",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
     },
     {
       "path": "app/Resources/Lang/Tr.json",
-      "bytes": 369255,
+      "bytes": 369242,
       "lines": 8351,
-      "sha256": "9e93bc9f931c9447748c8a6e390a50c76c4f593edb408b0aef029ab47c97d9ab",
-      "git_blob": "35ef2e3da51a8232dd860c914db56d886ce87958",
+      "sha256": "e9fb24807e8b9ee003ecd6fa19db05760c0dc2da42e79d0597a694272129e797",
+      "git_blob": "49b3b766788e0267ea2735a28b1895d949fe42b1",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
@@ -1075,10 +1075,10 @@
     },
     {
       "path": "app/SvcApp/Inventory.cs",
-      "bytes": 216006,
-      "lines": 4446,
-      "sha256": "d3353a5f6f64d9c44babbc729537b7383a62e000b7e7f0bd9040b015165cb925",
-      "git_blob": "16bf78b6cd77c1e91e501e2368bffa188c79ef24",
+      "bytes": 216219,
+      "lines": 4450,
+      "sha256": "74cd4353f63f56f57d32c8300088e9d13d9ec0eb3d6c781122222baf9e866155",
+      "git_blob": "bb4e9c376456d7685eaaad611f15dce05f0a3240",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Enterprise Inventory service. Protected by License (CanWrite + Module INV) and Permissions."
@@ -1625,10 +1625,10 @@
     },
     {
       "path": "app/Themes/VisuId.xaml",
-      "bytes": 243503,
-      "lines": 4734,
-      "sha256": "ae8febf7d8a4dd4345de0e0ebed212edb74e7ca2dd0cc442b02e4b1601df319a",
-      "git_blob": "3aab702de57484a8b646320a64d82b68a29ab86c",
+      "bytes": 243756,
+      "lines": 4738,
+      "sha256": "e30ee22adeb69dc7773440ec4359eda76ec1b7e07520ff0a10909ea69073668e",
+      "git_blob": "06bed88c29a5b123ab860e7ef522f15b53e9305b",
       "role": "WPF UI or resource markup",
       "area": "Shared WPF styles, templates and visual themes",
       "description": "WPF UI or resource markup"
@@ -2315,10 +2315,10 @@
     },
     {
       "path": "app/Views/GlossWin.cs",
-      "bytes": 5948,
+      "bytes": 5944,
       "lines": 149,
-      "sha256": "02e15ffa1939c65b053e1dea410d56fd41f841c3ad64145d61b1b7386fd0f7fb",
-      "git_blob": "aad1c12391a06c6c4d4c7ce14454d0d109e1dfba",
+      "sha256": "30c88d28502ef37a26261a1e019d2ba72b29a7f41487d5dc317aed183740b9b2",
+      "git_blob": "fafbc1994afc7d80e5ae5a7d37607185bc52461f",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Glossary window (Phenix v10 terminology gap, stage 2026-12-25): the program's accounting / inventory / sales / purchase / POS / manufacturing terms with a plain definition each, in the live UI language. Term text lives ONLY in the language "
@@ -4565,10 +4565,10 @@
     },
     {
       "path": "docs/FILE_DEPENDENCIES.json",
-      "bytes": 848185,
+      "bytes": 848186,
       "lines": 19515,
-      "sha256": "e1e9a102e043bb5bb3cdbe3a427171b2c4896125b85cb7173db5c3abc53a81e9",
-      "git_blob": "8aebbade492829d57a700a67cc43338b7b07f51e",
+      "sha256": "f544d265fdf77a96d6fa85a11473c101d49abfa50779c187d0d037dee179fcae",
+      "git_blob": "dd71d423d3607628f877ad9297963f6dfeff0043",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4577,18 +4577,18 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2665,
       "lines": 59,
-      "sha256": "02feccdd4d7d910420592e8b5aa5aa2bdf2bc44c232744196b4c97a2cadc98c2",
-      "git_blob": "9f5ad2da9feaf84af2c8dbe9b5f6c8decf3d836d",
+      "sha256": "9a59f83c3f60da7780784df891a1eea0ef1efc2c5b5a84bc252b2411d4d85fcb",
+      "git_blob": "5000656ed88f62d6e7b17a2e1019835159140e77",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
     },
     {
       "path": "docs/FILE_INDEX.md",
-      "bytes": 297674,
+      "bytes": 297675,
       "lines": 1109,
-      "sha256": "94ea428f844b1253cec56ef9d6d86b35a1856940dbe38a6270ab9ce930b5b150",
-      "git_blob": "59ef95864e86a4cef9aaa5fc3360a8771a0fba9f",
+      "sha256": "50f2c874c201f9f309ddf2f9057048fad4e6f8527e49f3c3b4d1d0f6ab8f548e",
+      "git_blob": "e73f92230f42a7fb5e652c50b5274d4b8df28f05",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
@@ -4597,8 +4597,8 @@
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "bytes": 469287,
       "lines": 15195,
-      "sha256": "0efdd34e4c49a7b4b7091efde44d83ce8d443b4ca430da5fccdc752f5d1ef93d",
-      "git_blob": "b81fe02cc484600aad26ecab41c92be8962a4ed1",
+      "sha256": "e5e76dad68578455211bb74c93d8c998426a56cf4323e66806c56fbf3eabb4c9",
+      "git_blob": "2c76988167c15c98d62296a2b5c12d582e1c3516",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -5565,10 +5565,10 @@
     },
     {
       "path": "docs/SECURITY_SALE_CHECKLIST.md",
-      "bytes": 9443,
+      "bytes": 9439,
       "lines": 164,
-      "sha256": "3b23f68074edf71dbbf0b6e6bb25b92c85fac552f4c57b373bf1ba0f216228c7",
-      "git_blob": "832110f6f4dfb94d1790a805c0ceb7e74c3ed402",
+      "sha256": "2d872b1186df15256d1b6e970b5c865bf757831fb60b379f154505a5da3d0b5a",
+      "git_blob": "36d37f85468256576f3a5afdf00bd49df9712c28",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: Security, licensing & distribution — sale-readiness checklist"
@@ -7457,8 +7457,8 @@
       "path": "tests/Kern.Tests/AccBalT.cs",
       "bytes": 3122,
       "lines": 74,
-      "sha256": "cc163497aeeee97c1b53a3a2929cf8cfa14e013914557dec1058e9718dc371e4",
-      "git_blob": "e943d7c79138dc75183fc9d48d57ac9332024641",
+      "sha256": "6bbe2051105f91210969e210f2b1a5c916cad8c9ead48223211d3d86eef189cd",
+      "git_blob": "fead8b5b13b59ab42d9d9a14a14a1f39596f818a",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Account-balance guards (Man 2026-12-25): blank account shows every chart-of-accounts balance, a named account its balance, a parent its rolled-up balance plus every subordinate account. First-window fields are account name/code and from/to "
@@ -7475,10 +7475,10 @@
     },
     {
       "path": "tests/Kern.Tests/AcctTieT.cs",
-      "bytes": 19967,
-      "lines": 433,
-      "sha256": "d1c6a9af46fbc4be42d0627ccfdff5d8676fda9a7a6741bc52cff837dc0ab9f8",
-      "git_blob": "262e0ecb704ee3e8136ad347697a6ef9bea91dcb",
+      "bytes": 20575,
+      "lines": 443,
+      "sha256": "b827f286de04edeb36ccf5fcfa52faa19530bd2383f94ab038674d3cd18557ce",
+      "git_blob": "a6f4433a209a4325013b601556d58056652c5b04",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Accounting tie-outs on a realistic seeded database (stage: accounting &amp; reports, 2026-12-25). One chart with parents, postable parents carrying direct postings, opening balances, credit/cash sales, COGS, purchases, vouchers (RCV/PAY ser"
@@ -7505,10 +7505,10 @@
     },
     {
       "path": "tests/Kern.Tests/AstBkpT.cs",
-      "bytes": 25622,
-      "lines": 484,
-      "sha256": "a22dad258c2a50fa8c4e2e8487ec2b09f6211455a554bd7a9c7c407749ad1687",
-      "git_blob": "d9d44563c9cf999e7b92f1eaa609bee068101c42",
+      "bytes": 26183,
+      "lines": 493,
+      "sha256": "6addb99cb6393356a93e2118071c730adb60332eba548b5e2d1c34ebbb29b4b7",
+      "git_blob": "369fcf6c8fd2af817dd36823976a35a204b86cff",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "P1 (migration 179): fixed-asset acquisition/disposal GL posting with reversal guards, backup company_code scoping + secret redaction, and the ZATCA submission claim that makes duplicate clearance impossible. Real migrated SQLite databases t"
@@ -7815,20 +7815,20 @@
     },
     {
       "path": "tests/Kern.Tests/FamT.cs",
-      "bytes": 36407,
-      "lines": 713,
-      "sha256": "90980627ecb6cc7f53b0a6a3f0f3cf66d3bcebff51259cab08e0b90a8a4d2a90",
-      "git_blob": "386dcae50e7ae7715707ed19562f03ecb238f557",
+      "bytes": 36602,
+      "lines": 717,
+      "sha256": "63a7d4a6bf5a67e08b88dde6991b2f5d8ee2e0c8bcf2ddc45dd282c50879377f",
+      "git_blob": "d93fef94349ade643dd5a527255aa53f3e4e6383",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Window-family uniformity guards (docs/FAMILY_CONSISTENCY.md): report windows inherit the family Silver tint from RptBase with no per-report override, and the voucher entry windows declare their essential purpose verbs so overflow never buri"
     },
     {
       "path": "tests/Kern.Tests/FinMenuT.cs",
-      "bytes": 25232,
-      "lines": 474,
-      "sha256": "53f4d7e89bcc34d61e9bf69d8265cf5284485eabc5c0247f107f229a72afc2b2",
-      "git_blob": "a9ca6cad30dacebb7a95938df292a8b65778b0fa",
+      "bytes": 27361,
+      "lines": 509,
+      "sha256": "e0a9f37c46c0edbd6c8ea60460e5c3622337bd3d63aba8cb602b97cf1354e9d8",
+      "git_blob": "7f667c65cbc7864398c6e416defcbf49e0771168",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Finance/Accounting + Banks/Cheques menu guards (owner audit 2026-12-16): every ribbon entry in the Accounts, Bonds and Banks tabs has a unique key and a real route, the finance windows carry a bottom Close action, report windows search on E"
@@ -7885,10 +7885,10 @@
     },
     {
       "path": "tests/Kern.Tests/GrdNvT.cs",
-      "bytes": 21619,
-      "lines": 447,
-      "sha256": "6749d10c0eb06b35b76e93e8a330b4e102601bda7d743275ded34562b3de9bae",
-      "git_blob": "ceec104378e598b24457f379ea1b2648e5b213a5",
+      "bytes": 21812,
+      "lines": 450,
+      "sha256": "ca9fc549ba8708203151678851f5e6bb0d2a477e2f2f57f94244eff3d2ce8294",
+      "git_blob": "ab7c2a037a155fbf641441327deaa9d87738e3b5",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Excel-style Enter navigation: the pure advance computation behind DataGridTableBehavior (Enter = next editable cell in reading order, Shift+Enter = previous, wrapping across rows, read-only columns skipped, focus stays at the ends). The col"
@@ -8025,10 +8025,10 @@
     },
     {
       "path": "tests/Kern.Tests/LicT.cs",
-      "bytes": 39698,
-      "lines": 942,
-      "sha256": "76fa9d866ab9e3a15d618115b5022c362859b94684137c368faacc360af038da",
-      "git_blob": "9caa6359152ac4f357ba6aeb1460d9db79662034",
+      "bytes": 40086,
+      "lines": 949,
+      "sha256": "88bc03796be003800e7385681e2c15682f2d59b0dd6422b81df1c72f42bc5db0",
+      "git_blob": "730a301cdd7c20a6386e82fc33be4594dedb5164",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Licensing &amp; protection build (docs/LICENSING_BUILD.md). Pins, against the REAL injectable seams (no host composition): * the fingerprint matcher: identical → Match, one substantive component changed → Drift, two or more (or MachineGuid "
@@ -8195,10 +8195,10 @@
     },
     {
       "path": "tests/Kern.Tests/MtDirTreeT.cs",
-      "bytes": 20990,
-      "lines": 434,
-      "sha256": "2cfe0920876576072f96e8a5057f18adf09c633f6a1fa6356c4d34ec84e09e5a",
-      "git_blob": "684604decab1c1fd027a70363b064efed4114b10",
+      "bytes": 22104,
+      "lines": 449,
+      "sha256": "6700918a3ede345e890f7441a5a4aee85fccb9e08cc07ab268c710b37bae4fc4",
+      "git_blob": "6f3311f7c479827b1f845008fde054ae8bb39db0",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Declares ItemDirectoryTreeTests"
