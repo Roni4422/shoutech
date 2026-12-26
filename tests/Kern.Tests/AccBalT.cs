@@ -33,8 +33,8 @@ public sealed class AccBalT
         Assert.Contains("Key = \"From\"", win);
         Assert.Contains("Key = \"To\"", win);
         // Default: start of the period to today.
-        Assert.Contains("new DateTime(DateTime.Today.Year, 1, 1)", win);
-        Assert.Contains("DefaultValue = DateTime.Today", win);
+        Assert.Contains("new DateTime(AppClock.Today.Year, 1, 1)", win);
+        Assert.Contains("DefaultValue = AppClock.Today", win);
         foreach (var key in new[]
                  {
                      "IncludeChildren", "RollUpParents", "AccountType",

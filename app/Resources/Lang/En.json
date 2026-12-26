@@ -574,9 +574,9 @@
         "Term": "Batch / lot",
         "Def": "A group of units received or produced together, tracked as one lot."
       },
-      "BillOfMaterials": {
-        "Term": "Bill of materials",
-        "Def": "The components and quantities needed to manufacture one unit."
+      "BillOfItems": {
+        "Term": "Bill of items",
+        "Def": "The component items and quantities needed to manufacture one unit."
       },
       "CashFlow": {
         "Term": "Cash flow",
@@ -640,7 +640,7 @@
       },
       "Item": {
         "Term": "Item",
-        "Def": "A material, product or service the business buys, sells or stocks."
+        "Def": "A product or service the business buys, sells or stocks."
       },
       "JobCard": {
         "Term": "Job card",

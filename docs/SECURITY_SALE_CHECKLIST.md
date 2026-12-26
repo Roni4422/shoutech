@@ -19,7 +19,7 @@ only by ShouTech employees, never the end user.
 
 ## Done in code (guard-tested; see tests/Kern.Tests/SecDistT.cs)
 
-1. **Bundled PostgreSQL pinned**: PostgreSQL **17.12** (EDB Windows
+1. **Bundled PostgreSQL pinned**: PostgreSQL 17.12 (EDB Windows
    x64 build 17.12-1, `postgresql-17.12-1-windows-x64-binaries.zip`,
    SHA-256
    `a2cd8a774389347b70be7748ac4a37ef43cb6ee539c5fc3e85ae264b15e4a04c`,

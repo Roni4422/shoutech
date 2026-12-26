@@ -1900,7 +1900,7 @@
         "Term": "Parti / lot",
         "Def": "Birlikte alınan veya üretilen ve tek parti olarak izlenen birimler."
       },
-      "BillOfMaterials": {
+      "BillOfItems": {
         "Term": "Ürün ağacı",
         "Def": "Bir birim üretmek için gereken bileşenler ve miktarlar."
       },
@@ -1966,7 +1966,7 @@
       },
       "Item": {
         "Term": "Ürün",
-        "Def": "İşletmenin aldığı, sattığı veya stokladığı malzeme, ürün veya hizmet."
+        "Def": "İşletmenin aldığı, sattığı veya stokladığı ürün veya hizmet."
       },
       "JobCard": {
         "Term": "İş kartı",

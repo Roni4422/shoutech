@@ -1900,7 +1900,7 @@
         "Term": "Lot",
         "Def": "Ensemble d'unités reçues ou produites ensemble, suivi comme un seul lot."
       },
-      "BillOfMaterials": {
+      "BillOfItems": {
         "Term": "Nomenclature",
         "Def": "Composants et quantités nécessaires pour fabriquer une unité."
       },
@@ -1966,7 +1966,7 @@
       },
       "Item": {
         "Term": "Article",
-        "Def": "Matière, produit ou service que l'entreprise achète, vend ou stocke."
+        "Def": "Article, produit ou service que l'entreprise achète, vend ou stocke."
       },
       "JobCard": {
         "Term": "Fiche de travail",

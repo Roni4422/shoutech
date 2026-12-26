@@ -30,7 +30,7 @@ public sealed class GlossaryWin : BaseWin
     internal static readonly string[] TermIds =
     {
         "Accrual", "Allocation", "Aging", "AverageCost", "BalanceSheet",
-        "Batch", "BillOfMaterials", "CashFlow", "Class", "ControlAccount",
+        "Batch", "BillOfItems", "CashFlow", "Class", "ControlAccount",
         "CostCenter", "CreditNote", "DebitNote", "DeliveryNote",
         "Depreciation", "EquivalentUnit", "FiscalPeriod", "GoodsReceipt",
         "Grni", "GrossProfit", "IncomeStatement", "Invoice", "Item",

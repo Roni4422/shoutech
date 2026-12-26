@@ -124,7 +124,8 @@ public sealed class FamT
         Assert.Contains("CmnStagnantDays", rpt);
         Assert.Contains("Reports.Section.Sources", rpt);
         Assert.Contains("Math.Min(920", rpt);
-        Assert.Contains("Reports.ShowTotals", rpt);
+        Assert.Contains("\"Reports.Filter.ShowTotals\"", rpt);
+        Assert.Contains("Key = \"CmnShowTotals\"", rpt);
         Assert.Contains("_options.Tag = \"Reports.Options\"", rpt);
         Assert.True(File.Exists(Path.Combine(root, "docs",
             "REPORT_OPTIONS_RESEARCH_2026-12-25.md")));
@@ -241,7 +242,10 @@ public sealed class FamT
         Assert.Contains(
             "internal static readonly string[] MainButtonVerbs =\n        { \"New\", \"Edit\", \"Delete\", \"Cancel\", \"Close\" };",
             baseWin.Replace("\r\n", "\n"));
-        Assert.Contains("AttachTableGrid(grids[ordinal], ordinal)", baseWin);
+        Assert.Contains("AttachTableGrid(ordered[ordinal], ordinal)", baseWin);
+        Assert.Contains(
+            "owner.AttachTableGrid(grid, owner.StableGridOrdinal(grid))",
+            baseWin);
         var crm = File.ReadAllText(Path.Combine(root, "app", "Views", "CrmPlW.cs"));
         Assert.Contains("AttachTableGrid(grid, 10 + _boardGrids.Count)", crm);
     }

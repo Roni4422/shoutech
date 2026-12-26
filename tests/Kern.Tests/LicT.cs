@@ -932,9 +932,16 @@ public sealed class ClockGuardT
 
     private static string FindRepoRoot()
     {
+        // dba/mig alone is not the repo marker: the migrations
+        // are copied into the test bin output, so that check
+        // matched the bin folder itself in CI and root/app did
+        // not exist. The project file only exists at the root.
         var dir = new DirectoryInfo(AppContext.BaseDirectory);
         while (dir is not null &&
-               !Directory.Exists(Path.Combine(dir.FullName, "dba", "mig")))
+               !(File.Exists(Path.Combine(dir.FullName,
+                     "ShouTech.ERP.csproj")) &&
+                 Directory.Exists(Path.Combine(dir.FullName,
+                     "dba", "mig"))))
             dir = dir.Parent;
         Assert.NotNull(dir);
         return dir!.FullName;
