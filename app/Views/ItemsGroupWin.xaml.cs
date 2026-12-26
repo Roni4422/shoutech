@@ -28,6 +28,7 @@ public partial class ItemsGroupWin : BaseWin
     private readonly Dictionary<long, GroupMaterialOption> _materialOptionsById = new();
     private bool _loading;
     private readonly TextBox _serial = new();
+    private StackPanel? _serialBar;
     private long? _preferredGroupId;
     private bool _saving;
     private bool _isDirty;
@@ -38,7 +39,7 @@ public partial class ItemsGroupWin : BaseWin
     {
         InitializeComponent();
         VisuId.ApplyWindow(this);
-        var serialBar = CreateRecordNumberBar(
+        _serialBar = CreateRecordNumberBar(
             _serial,
             offset => _ = NavigateGroupsAsync(offset),
             FetchTypedGroupNumberAsync,
@@ -48,8 +49,8 @@ public partial class ItemsGroupWin : BaseWin
             rootGrid.RowDefinitions.Insert(0, new RowDefinition { Height = GridLength.Auto });
             foreach (UIElement child in rootGrid.Children)
                 Grid.SetRow(child, Grid.GetRow(child) + 1);
-            Grid.SetRow(serialBar, 0);
-            rootGrid.Children.Add(serialBar);
+            Grid.SetRow(_serialBar, 0);
+            rootGrid.Children.Add(_serialBar);
         }
         // Both tables use the shared Excel-like row-header and cell interaction contract.
         GridEngine.ApplyStandard(GridGroups, showRowNumbers: true);
@@ -80,6 +81,8 @@ public partial class ItemsGroupWin : BaseWin
         GridMaterials.Columns[2].Header = L("Assigned", "Assigned");
         GridMaterials.Columns[3].Header = L("Status", "Status");
         UpdateSelectionCount();
+        if (_serialBar?.Children.OfType<TextBlock>().FirstOrDefault() is TextBlock serialLabel)
+            serialLabel.Text = T("RecordNavigation.Number");
     }
 
     private static string L(string key, string fallback)
