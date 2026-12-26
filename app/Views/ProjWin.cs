@@ -33,6 +33,7 @@ public sealed class ProjWin : BaseWin
 
     private readonly DataGrid _grid = new();
     private readonly DataGrid _taskGrid = new();
+    private readonly TextBox _serial = new();
     private readonly TextBox _code = new();
     private readonly TextBox _name = new();
     private readonly TextBox _customerId = new();
@@ -88,6 +89,14 @@ public sealed class ProjWin : BaseWin
         var root = new DockPanel { Margin = new Thickness(12) };
 
         // Slim status bar at the very bottom (Explorer style).
+        var serialBar = CreateRecordNumberBar(
+            _serial,
+            offset => _ = NavigateProjectsAsync(offset),
+            FetchTypedProjectNumberAsync,
+            CurrentSerialNumber);
+        DockPanel.SetDock(serialBar, Dock.Top);
+        root.Children.Add(serialBar);
+
         var statusBorder = new Border
         {
             Child = _statusBar,
@@ -252,6 +261,9 @@ public sealed class ProjWin : BaseWin
             _projects.AddRange(rows);
             _grid.ItemsSource = null;
             _grid.ItemsSource = _projects;
+            UpdateSerial();
+            if (_selectedId is Guid selectedId)
+                _grid.SelectedItem = _projects.FirstOrDefault(project => project.Id == selectedId);
             UpdateStatusBar();
         }
         catch (Exception ex)
@@ -261,11 +273,64 @@ public sealed class ProjWin : BaseWin
         }
     }
 
+    private string CurrentSerialNumber()
+    {
+        if (_selectedId.HasValue)
+        {
+            var index = _projects.FindIndex(item => item.Id == _selectedId.Value);
+            if (index >= 0) return (index + 1).ToString(CultureInfo.InvariantCulture);
+        }
+        return (_projects.Count + 1).ToString(CultureInfo.InvariantCulture);
+    }
+
+    private void UpdateSerial() => _serial.Text = CurrentSerialNumber();
+
+    private Task<bool> FetchTypedProjectNumberAsync(string typed)
+    {
+        var value = typed.Trim();
+        Project? project = null;
+        if (int.TryParse(value, NumberStyles.Integer, CultureInfo.InvariantCulture, out var serial))
+        {
+            if (serial > 0 && serial <= _projects.Count)
+                project = _projects[serial - 1];
+        }
+        else
+        {
+            project = _projects.FirstOrDefault(item =>
+                string.Equals(item.Code, value, StringComparison.OrdinalIgnoreCase));
+        }
+        if (project is null) return Task.FromResult(false);
+        SelectProject(project);
+        return Task.FromResult(_selectedId == project.Id);
+    }
+
+    private Task NavigateProjectsAsync(int offset)
+    {
+        if (_projects.Count == 0) return Task.CompletedTask;
+        var currentIndex = _selectedId.HasValue ? _projects.FindIndex(item => item.Id == _selectedId.Value) : _projects.Count;
+        var target = ResolveSerialNavigationTarget(currentIndex, _projects.Count, offset);
+        if (target >= 0 && target < _projects.Count)
+            SelectProject(_projects[target]);
+        else
+            UpdateSerial();
+        return Task.CompletedTask;
+    }
+
+    private void SelectProject(Project project)
+    {
+        var alreadySelected = _selectedId == project.Id;
+        _grid.SelectedItem = project;
+        _grid.ScrollIntoView(project);
+        if (alreadySelected)
+            _ = OnProjectSelectedAsync();
+    }
+
     private async Task OnProjectSelectedAsync()
     {
         if (_grid.SelectedItem is not Project project)
             return;
         _selectedId = project.Id;
+        UpdateSerial();
         _code.Text = project.Code;
         _name.Text = project.Name;
         _customerId.Text = project.CustomerId?.ToString(CultureInfo.InvariantCulture) ?? string.Empty;
@@ -337,6 +402,7 @@ public sealed class ProjWin : BaseWin
             _selectedId = project.Id;
             MessageBox.Show(this, T("Projects.Saved"), Title, MessageBoxButton.OK, MessageBoxImage.Information);
             await RefreshAsync();
+            _grid.SelectedItem = _projects.FirstOrDefault(item => item.Id == project.Id);
         }
         catch (Exception ex)
         {
@@ -422,6 +488,7 @@ public sealed class ProjWin : BaseWin
     {
         _selectedId = null;
         _grid.SelectedItem = null;
+        UpdateSerial();
         _code.Clear();
         _name.Clear();
         _customerId.Clear();
