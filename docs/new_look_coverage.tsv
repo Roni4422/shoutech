@@ -10,8 +10,6 @@ AddonsWin	BaseWin	app/Views/AddonsWin.cs	BaseWin central pass + VisuId.ApplyWind
 AiWin	BaseWin	app/Views/AiWin.cs	BaseWin central pass + VisuId.ApplyWindow
 ApprWin	BaseWin	app/Views/ApprWin.cs	BaseWin central pass + VisuId.ApplyWindow
 AssetWin	BaseWin	app/Views/AssetWin.cs	BaseWin central pass + VisuId.ApplyWindow
-AvgRateWin	RptBase	app/Views/MatMoveWin.cs	BaseWin central pass + VisuId.ApplyWindow
-BalSheetWin	RptBase	app/Views/CloAcW.cs	BaseWin central pass + VisuId.ApplyWindow
 BankBalancesWin	RptBase	app/Views/CloAcW.cs	BaseWin central pass + VisuId.ApplyWindow
 BankEstimateWin	RptBase	app/Views/CloAcW.cs	BaseWin central pass + VisuId.ApplyWindow
 BankImportWin	BaseWin	app/Views/BankRecWin.cs	BaseWin central pass + VisuId.ApplyWindow
@@ -28,20 +26,20 @@ BkpWin	BaseWin	app/Views/BkpWin.xaml.cs	BaseWin central pass + VisuId.ApplyWindo
 BnkCard	BaseWin	app/Views/BnkCard.cs	BaseWin central pass + VisuId.ApplyWindow
 BomWin	BaseWin	app/Views/BomWin.cs	BaseWin central pass + VisuId.ApplyWindow
 BranchAccMoveWin	RptBase	app/Views/CloAcW.cs	BaseWin central pass + VisuId.ApplyWindow
+BranchCardWin	BaseWin	app/Views/CloAcW.cs	BaseWin central pass + VisuId.ApplyWindow
 BranchMatWin	RptBase	app/Views/MatMoveWin.cs	BaseWin central pass + VisuId.ApplyWindow
 BudgetVarWin	RptBase	app/Views/CloAcW.cs	BaseWin central pass + VisuId.ApplyWindow
 BudgetWin	BaseWin	app/Views/BudgetWin.cs	BaseWin central pass + VisuId.ApplyWindow
 CalculatorWin	BaseWin	app/Views/CalcW.cs	BaseWin central pass + VisuId.ApplyWindow
 CashDrawerOptionsWin	BaseWin	app/Views/CashDrawer.cs	BaseWin central pass + VisuId.ApplyWindow
 CashFlowWin	RptBase	app/Views/CloAcW.cs	BaseWin central pass + VisuId.ApplyWindow
-CashJournalWin	RptBase	app/Views/CloAcW.cs	BaseWin central pass + VisuId.ApplyWindow
+CashJournalWin	BaseWin	app/Views/CashJrn.cs	BaseWin central pass + VisuId.ApplyWindow
 CcCard	BaseWin	app/Views/CcCard.cs	BaseWin central pass + VisuId.ApplyWindow
 CcListWin	BaseWin	app/Views/CcListWin.cs	BaseWin central pass + VisuId.ApplyWindow
 ChangePasswordWin	BaseWin	app/Views/ChgPwW.cs	BaseWin central pass + VisuId.ApplyWindow
 ChkWin	BaseWin	app/Views/ChkWin.cs	BaseWin central pass + VisuId.ApplyWindow
 ChqListWin	BaseWin	app/Views/ChqListWin.cs	BaseWin central pass + VisuId.ApplyWindow
 ChqWin	BaseWin	app/Views/ChqWin.cs	BaseWin central pass + VisuId.ApplyWindow
-ClosingAccountsWin	RptBase	app/Views/CloAcW.cs	BaseWin central pass + VisuId.ApplyWindow
 ClsWin	BaseWin	app/Views/ClsWin.xaml.cs	BaseWin central pass + VisuId.ApplyWindow
 CoaWin	BaseWin	app/Views/CoaWin.xaml.cs	BaseWin central pass + VisuId.ApplyWindow
 ColChsWin	BaseWin	app/Views/ColChW.xaml.cs	BaseWin central pass + VisuId.ApplyWindow
@@ -62,6 +60,7 @@ CrmPipelineWin	BaseWin	app/Views/CrmPlW.cs	BaseWin central pass + VisuId.ApplyWi
 CrmSvcWin	BaseWin	app/Views/CrmSvcWin.cs	BaseWin central pass + VisuId.ApplyWindow
 CshWin	BaseWin	app/Views/CshWin.cs	BaseWin central pass + VisuId.ApplyWindow
 CstCard	BaseWin	app/Views/CstCard.cs	BaseWin central pass + VisuId.ApplyWindow
+CurBulWin	RptBase	app/Views/MatMoveWin.cs	BaseWin central pass + VisuId.ApplyWindow
 CurCard	BaseWin	app/Views/CurCard.cs	BaseWin central pass + VisuId.ApplyWindow
 CurrencyBalWin	RptBase	app/Views/CloAcW.cs	BaseWin central pass + VisuId.ApplyWindow
 CustAgingWin	RptBase	app/Views/SupAgingWin.cs	BaseWin central pass + VisuId.ApplyWindow
@@ -77,9 +76,9 @@ DocSearchWin	BaseWin	app/Views/DocSearchWin.cs	BaseWin central pass + VisuId.App
 DormantWin	RptBase	app/Views/MatMoveWin.cs	BaseWin central pass + VisuId.ApplyWindow
 EndOfPeriodWin	RptBase	app/Views/CloAcW.cs	BaseWin central pass + VisuId.ApplyWindow
 EulaWin	BaseWin	app/Views/EulaWin.cs	BaseWin central pass + VisuId.ApplyWindow
-ExchangeDiffWin	RptBase	app/Views/CloAcW.cs	BaseWin central pass + VisuId.ApplyWindow
 ExpiredWin	RptBase	app/Views/MatMoveWin.cs	BaseWin central pass + VisuId.ApplyWindow
 FinancialAnalysisWin	BaseWin	app/Views/FinAnW.cs	BaseWin central pass + VisuId.ApplyWindow
+GlossaryWin	BaseWin	app/Views/GlossWin.cs	BaseWin central pass + VisuId.ApplyWindow
 GrniCloseWin	RptBase	app/Views/GrniWin.cs	BaseWin central pass + VisuId.ApplyWindow
 GrniWin	RptBase	app/Views/GrniWin.cs	BaseWin central pass + VisuId.ApplyWindow
 GroupManagerWin	BaseWin	app/Views/GrpMgW.cs	BaseWin central pass + VisuId.ApplyWindow
@@ -99,7 +98,6 @@ HrPayrollSummaryWin	RptBase	app/Views/HrReports.cs	BaseWin central pass + VisuId
 HrPayrollWin	BaseWin	app/Views/HrPayrollWin.cs	BaseWin central pass + VisuId.ApplyWindow
 HrPayslipWin	RptBase	app/Views/HrReports.cs	BaseWin central pass + VisuId.ApplyWindow
 HrStructureWin	BaseWin	app/Views/HrStW.cs	BaseWin central pass + VisuId.ApplyWindow
-IncStmtWin	RptBase	app/Views/CloAcW.cs	BaseWin central pass + VisuId.ApplyWindow
 InfoWin	BaseWin	app/Views/InfoWin.cs	BaseWin central pass + VisuId.ApplyWindow
 InstallmentsWin	BaseWin	app/Views/InsW.cs	BaseWin central pass + VisuId.ApplyWindow
 InvCustomersWin	RptBase	app/Views/SupAgingWin.cs	BaseWin central pass + VisuId.ApplyWindow
@@ -137,6 +135,7 @@ MfgPlanWin	BaseWin	app/Views/MfgPlanWin.cs	BaseWin central pass + VisuId.ApplyWi
 MfgVarianceWin	RptBase	app/Views/PriceListWin.cs	BaseWin central pass + VisuId.ApplyWindow
 MfgWin	BaseWin	app/Views/MfgWin.cs	BaseWin central pass + VisuId.ApplyWindow
 MostActiveWin	RptBase	app/Views/MatMoveWin.cs	BaseWin central pass + VisuId.ApplyWindow
+MsgWin	BaseWin	app/Views/MsgWin.cs	BaseWin central pass + VisuId.ApplyWindow
 MWin	RibbonWindow	app/Views/MWin.xaml.cs	Shell: VisuId.ApplyWindow shell properties + central shell tokens
 NegativeStockWin	RptBase	app/Views/MatMoveWin.cs	BaseWin central pass + VisuId.ApplyWindow
 NewCustWin	RptBase	app/Views/SalRpt.cs	BaseWin central pass + VisuId.ApplyWindow
@@ -152,25 +151,25 @@ PayRecWin	BaseWin	app/Views/PayRecWin.cs	BaseWin central pass + VisuId.ApplyWind
 PeriodCloseWin	BaseWin	app/Views/PerClW.cs	BaseWin central pass + VisuId.ApplyWindow
 PermTplWin	BaseWin	app/Views/PermTplWin.cs	BaseWin central pass + VisuId.ApplyWindow
 PickWin	BaseWin	app/Views/PickWin.cs	BaseWin central pass + VisuId.ApplyWindow
-plain Window dialog AssetWin.cs:530	Window	app/Views/AssetWin.cs	Global VisuId Loaded coverage
-plain Window dialog BankRecWin.cs:645	Window	app/Views/BankRecWin.cs	Global VisuId Loaded coverage
-plain Window dialog BaseWin.cs:2858	Window	app/Views/BaseWin.cs	Global VisuId Loaded coverage
-plain Window dialog BaseWin.cs:3252	Window	app/Views/BaseWin.cs	Global VisuId Loaded coverage
+plain Window dialog AssetWin.cs:566	Window	app/Views/AssetWin.cs	Global VisuId Loaded coverage
+plain Window dialog BankRecWin.cs:646	Window	app/Views/BankRecWin.cs	Global VisuId Loaded coverage
+plain Window dialog BaseWin.cs:3839	Window	app/Views/BaseWin.cs	Global VisuId Loaded coverage
+plain Window dialog BaseWin.cs:4238	Window	app/Views/BaseWin.cs	Global VisuId Loaded coverage
 plain Window dialog BkpWin.xaml.cs:927	Window	app/Views/BkpWin.xaml.cs	Global VisuId Loaded coverage
-plain Window dialog ChqListWin.cs:433	Window	app/Views/ChqListWin.cs	Global VisuId Loaded coverage
-plain Window dialog ClsWin.xaml.cs:1473	Window	app/Views/ClsWin.xaml.cs	Transparent toast exception (central tokens)
+plain Window dialog ChqListWin.cs:434	Window	app/Views/ChqListWin.cs	Global VisuId Loaded coverage
+plain Window dialog ClsWin.xaml.cs:1530	Window	app/Views/ClsWin.xaml.cs	Transparent toast exception (central tokens)
 plain Window dialog CoaWin.xaml.cs:1284	Window	app/Views/CoaWin.xaml.cs	Global VisuId Loaded coverage
 plain Window dialog CstCard.cs:811	Window	app/Views/CstCard.cs	Global VisuId Loaded coverage
 plain Window dialog DelDsW.cs:639	Window	app/Views/DelDsW.cs	Global VisuId Loaded coverage
 plain Window dialog DelDsW.cs:682	Window	app/Views/DelDsW.cs	Global VisuId Loaded coverage
 plain Window dialog DlgSvc.cs:149	Window	app/SvcApp/DlgSvc.cs	Global VisuId Loaded coverage
 plain Window dialog DlgSvc.cs:97	Window	app/SvcApp/DlgSvc.cs	Global VisuId Loaded coverage
-plain Window dialog DocSearchWin.cs:756	Window	app/Views/DocSearchWin.cs	Global VisuId Loaded coverage
-plain Window dialog InvoiceWin.cs:2684	Window	app/Views/InvoiceWin.cs	Global VisuId Loaded coverage
-plain Window dialog InvoiceWin.cs:4107	Window	app/Views/InvoiceWin.cs	Global VisuId Loaded coverage
-plain Window dialog MatCard.xaml.cs:1181	Window	app/Views/MatCard.xaml.cs	Global VisuId Loaded coverage
-plain Window dialog MWin.xaml.cs:1150	Window	app/Views/MWin.xaml.cs	Global VisuId Loaded coverage
-plain Window dialog MWin.xaml.cs:404	Window	app/Views/MWin.xaml.cs	Global VisuId Loaded coverage
+plain Window dialog DocSearchWin.cs:786	Window	app/Views/DocSearchWin.cs	Global VisuId Loaded coverage
+plain Window dialog InvoiceWin.cs:3053	Window	app/Views/InvoiceWin.cs	Global VisuId Loaded coverage
+plain Window dialog InvoiceWin.cs:4508	Window	app/Views/InvoiceWin.cs	Global VisuId Loaded coverage
+plain Window dialog MatCard.xaml.cs:1236	Window	app/Views/MatCard.xaml.cs	Global VisuId Loaded coverage
+plain Window dialog MWin.xaml.cs:1164	Window	app/Views/MWin.xaml.cs	Global VisuId Loaded coverage
+plain Window dialog MWin.xaml.cs:411	Window	app/Views/MWin.xaml.cs	Global VisuId Loaded coverage
 plain Window dialog OrdWin.cs:1453	Window	app/Views/OrdWin.cs	Global VisuId Loaded coverage
 plain Window dialog OrdWin.cs:1702	Window	app/Views/OrdWin.cs	Global VisuId Loaded coverage
 plain Window dialog OrdWin.cs:1823	Window	app/Views/OrdWin.cs	Global VisuId Loaded coverage
@@ -179,17 +178,17 @@ plain Window dialog PayMethW.cs:429	Window	app/Views/PayMethW.cs	Global VisuId L
 plain Window dialog PayMethW.cs:520	Window	app/Views/PayMethW.cs	Global VisuId Loaded coverage
 plain Window dialog PosSeW.cs:387	Window	app/Views/PosSeW.cs	Global VisuId Loaded coverage
 plain Window dialog PosTermWin.cs:330	Window	app/Views/PosTermWin.cs	Global VisuId Loaded coverage
-plain Window dialog PosWin.cs:1100	Window	app/Views/PosWin.cs	Global VisuId Loaded coverage
-plain Window dialog PosWin.cs:2203	Window	app/Views/PosWin.cs	Global VisuId Loaded coverage
-plain Window dialog PosWin.cs:2430	Window	app/Views/PosWin.cs	Global VisuId Loaded coverage
-plain Window dialog PosWin.cs:2598	Window	app/Views/PosWin.cs	Global VisuId Loaded coverage
-plain Window dialog PosWin.cs:919	Window	app/Views/PosWin.cs	Global VisuId Loaded coverage
-plain Window dialog RptBase.cs:914	Window	app/Views/RptBase.cs	Global VisuId Loaded coverage
+plain Window dialog PosWin.cs:1102	Window	app/Views/PosWin.cs	Global VisuId Loaded coverage
+plain Window dialog PosWin.cs:2205	Window	app/Views/PosWin.cs	Global VisuId Loaded coverage
+plain Window dialog PosWin.cs:2432	Window	app/Views/PosWin.cs	Global VisuId Loaded coverage
+plain Window dialog PosWin.cs:2600	Window	app/Views/PosWin.cs	Global VisuId Loaded coverage
+plain Window dialog PosWin.cs:921	Window	app/Views/PosWin.cs	Global VisuId Loaded coverage
+plain Window dialog RptBase.cs:1743	Window	app/Views/RptBase.cs	Global VisuId Loaded coverage
 plain Window dialog SalDlW.cs:610	Window	app/Views/SalDlW.cs	Global VisuId Loaded coverage
 plain Window dialog SalDlW.cs:907	Window	app/Views/SalDlW.cs	Global VisuId Loaded coverage
-plain Window dialog SerWin.xaml.cs:928	Window	app/Views/SerWin.xaml.cs	Global VisuId Loaded coverage
-plain Window dialog WhsWin.xaml.cs:2310	Window	app/Views/WhsWin.xaml.cs	Transparent toast exception (central tokens)
-plain Window dialog XptServ.cs:581	Window	app/SvcApp/XptServ.cs	Global VisuId Loaded coverage
+plain Window dialog SerWin.xaml.cs:977	Window	app/Views/SerWin.xaml.cs	Global VisuId Loaded coverage
+plain Window dialog WhsWin.xaml.cs:2307	Window	app/Views/WhsWin.xaml.cs	Transparent toast exception (central tokens)
+plain Window dialog XptServ.cs:606	Window	app/SvcApp/XptServ.cs	Global VisuId Loaded coverage
 PosCashRptWin	RptBase	app/Views/PriceListWin.cs	BaseWin central pass + VisuId.ApplyWindow
 PosCdW	BaseWin	app/Views/PosCdW.cs	BaseWin central pass + VisuId.ApplyWindow
 PosCheckoutWin	BaseWin	app/Views/PosCoW.cs	BaseWin central pass + VisuId.ApplyWindow
@@ -253,6 +252,7 @@ ServiceMatWin	RptBase	app/Views/MatMoveWin.cs	BaseWin central pass + VisuId.Appl
 SerWin	BaseWin	app/Views/SerWin.xaml.cs	BaseWin central pass + VisuId.ApplyWindow
 SetlWin	BaseWin	app/Views/SetlWin.cs	BaseWin central pass + VisuId.ApplyWindow
 ShortListWin	RptBase	app/Views/MatMoveWin.cs	BaseWin central pass + VisuId.ApplyWindow
+SpecWin	BaseWin	app/Views/SpecWin.cs	BaseWin central pass + VisuId.ApplyWindow
 SplWin	Window	app/Views/SplWin.xaml.cs	Splash exception (transparent; central tokens)
 StagnantWin	RptBase	app/Views/MatMoveWin.cs	BaseWin central pass + VisuId.ApplyWindow
 StatisticsWin	RptBase	app/Views/SalRpt.cs	BaseWin central pass + VisuId.ApplyWindow
@@ -268,13 +268,13 @@ SupplierQuotationEntryWin	BaseWin	app/Views/SupQtW.cs	BaseWin central pass + Vis
 SupportWin	BaseWin	app/Views/SupportWin.cs	BaseWin central pass + VisuId.ApplyWindow
 SupStatementWin	RptBase	app/Views/SupAgingWin.cs	BaseWin central pass + VisuId.ApplyWindow
 TargetsRptWin	RptBase	app/Views/PriceListWin.cs	BaseWin central pass + VisuId.ApplyWindow
-TaxProgWin	BaseWin	app/Views/TaxProgWin.cs	BaseWin central pass + VisuId.ApplyWindow
 TaxReportWin	BaseWin	app/Views/TaxReportWin.cs	BaseWin central pass + VisuId.ApplyWindow
 TaxSetupWin	BaseWin	app/Views/TaxSetupWin.cs	BaseWin central pass + VisuId.ApplyWindow
 ToolsWin	BaseWin	app/Views/ToolsWin.cs	BaseWin central pass + VisuId.ApplyWindow
 TrialBalanceWin	RptBase	app/Views/CloAcW.cs	BaseWin central pass + VisuId.ApplyWindow
 UnlicensedWin	Window	app/Views/UnlW.cs	VisuId.ApplyWindow
 UpdatesWin	BaseWin	app/Views/UpdatesWin.cs	BaseWin central pass + VisuId.ApplyWindow
+VchMonWin	RptBase	app/Views/VchMon.cs	BaseWin central pass + VisuId.ApplyWindow
 VendorPgWin	Window	app/Views/VendorPgWin.cs	VisuId.ApplyWindow
 WarrantyWin	BaseWin	app/Views/WarrantyWin.cs	BaseWin central pass + VisuId.ApplyWindow
 WcWin	BaseWin	app/Views/MfgOpsWin.cs	BaseWin central pass + VisuId.ApplyWindow

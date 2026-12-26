@@ -168,7 +168,7 @@ public sealed class FinancialAnalysisWin : BaseWin
         _grid.Columns.Add(F2Ui.TextCol(_headers, "FinAnalysis.Inputs",
             nameof(RatioRow.Inputs), 560));
         // Filtered export: exactly the shown (scoped) rows.
-        var menu = new ContextMenu();
+        var menu = new ContextMenu { FlowDirection = FlowDirection };
         var excel = new MenuItem();
         excel.Click += (_, _) =>
         {

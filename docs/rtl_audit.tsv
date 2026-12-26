@@ -10,7 +10,6 @@ AddonsWin	BaseWin	central
 AiWin	BaseWin	central	
 ApprWin	BaseWin	central	
 AssetWin	BaseWin	central	
-BalSheetWin	RptBase	central	
 BankBalancesWin	RptBase	central	
 BankEstimateWin	RptBase	central	
 BankImportWin	BaseWin	central	
@@ -28,20 +27,20 @@ BkpWin	BaseWin	central
 BnkCard	BaseWin	central	
 BomWin	BaseWin	central	
 BranchAccMoveWin	RptBase	central	
+BranchCardWin	BaseWin	central	
 BranchMatWin	RptBase	central	
 BudgetVarWin	RptBase	central	
 BudgetWin	BaseWin	central	
 CalculatorWin	BaseWin	central	
 CashDrawerOptionsWin	BaseWin	central	
 CashFlowWin	RptBase	central	
-CashJournalWin	RptBase	central	
+CashJournalWin	BaseWin	central	
 CcCard	BaseWin	central	
 CcListWin	BaseWin	central	
 ChangePasswordWin	BaseWin	central	
 ChkWin	BaseWin	central	
 ChqListWin	BaseWin	central	
 ChqWin	BaseWin	central	
-ClosingAccountsWin	RptBase	central	
 ClsWin	BaseWin	central	
 CoaWin	BaseWin	central	
 ColChsWin	BaseWin	central	
@@ -79,7 +78,9 @@ DormantWin	RptBase	central
 EndOfPeriodWin	RptBase	central	
 EulaWin	BaseWin	central	
 ExpiredWin	RptBase	central	
+FinalStmtWin	RptBase	central	
 FinancialAnalysisWin	BaseWin	central	
+GlossaryWin	BaseWin	central	
 GrniCloseWin	RptBase	central	
 GrniWin	RptBase	central	
 GroupManagerWin	BaseWin	central	
@@ -99,7 +100,6 @@ HrPayrollSummaryWin	RptBase	central
 HrPayrollWin	BaseWin	central	
 HrPayslipWin	RptBase	central	
 HrStructureWin	BaseWin	central	
-IncStmtWin	RptBase	central	
 InfoWin	BaseWin	central	
 InstallmentsWin	BaseWin	central	
 InvCustomersWin	RptBase	central	
@@ -138,6 +138,7 @@ MfgPlanWin	BaseWin	central
 MfgVarianceWin	RptBase	central	
 MfgWin	BaseWin	central	
 MostActiveWin	RptBase	central	
+MsgWin	BaseWin	central	
 NegativeStockWin	RptBase	central	
 NewCustWin	RptBase	central	
 OptWin	BaseWin	central	
@@ -238,6 +239,7 @@ ToolsWin	BaseWin	central
 TrialBalanceWin	RptBase	central	
 UnlicensedWin	Window	manual	
 UpdatesWin	BaseWin	central	
+VchMonWin	RptBase	central	
 VendorPgWin	Window	manual	
 WarrantyWin	BaseWin	central	
 WcWin	BaseWin	central	
