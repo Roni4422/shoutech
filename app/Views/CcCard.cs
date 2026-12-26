@@ -21,6 +21,7 @@ namespace ShouTech.App.Views;
 public sealed class CcCard : BaseWin
 {
     protected override string? ScheduleTintName => "Flint";
+    private readonly TextBox _txtSerial = new();
     private readonly TextBox _txtCode = new();
     private readonly ComboBox _cbParent = new();
     private readonly TextBox _txtNameAr = new();
@@ -40,6 +41,7 @@ public sealed class CcCard : BaseWin
     private readonly Button _btnDelete = new();
 
     private readonly List<CostCenter> _parents = new();
+    private readonly List<CostCenter> _centers = new();
     private Guid? _loadedId;
     private Guid? _presetParentId;
 
@@ -73,6 +75,7 @@ public sealed class CcCard : BaseWin
             return;
         }
         await RefreshParentsAsync();
+        await RefreshCentersAsync();
         if (_presetParentId.HasValue)
             SelectParent(_presetParentId.Value);
     }
@@ -119,6 +122,14 @@ public sealed class CcCard : BaseWin
 
         var actionBar = CreateStandardActionBar(_btnLoad, _btnNew, _btnSave, _btnDelete);
         DockPanel.SetDock(actionBar, Dock.Bottom);
+
+        var serialBar = CreateRecordNumberBar(
+            _txtSerial,
+            offset => _ = NavigateCentersAsync(offset),
+            FetchTypedCenterNumberAsync,
+            CurrentSerialNumber);
+        DockPanel.SetDock(serialBar, Dock.Top);
+        root.Children.Add(serialBar);
 
         var metricsBorder = new Border
         {
@@ -191,9 +202,58 @@ public sealed class CcCard : BaseWin
         }
     }
 
+    private async Task RefreshCentersAsync()
+    {
+        var service = AppHost.MasterCards;
+        if (service is null) return;
+        _centers.Clear();
+        _centers.AddRange(await service.GetCostCentersAsync(CurrentCompanyCode));
+        UpdateSerial();
+    }
+
+    private string CurrentSerialNumber()
+    {
+        if (_loadedId.HasValue)
+        {
+            var index = _centers.FindIndex(item => item.Id == _loadedId.Value);
+            if (index >= 0) return (index + 1).ToString(CultureInfo.InvariantCulture);
+        }
+        return (_centers.Count + 1).ToString(CultureInfo.InvariantCulture);
+    }
+
+    private void UpdateSerial() => _txtSerial.Text = CurrentSerialNumber();
+
+    private async Task<bool> FetchTypedCenterNumberAsync(string typed)
+    {
+        var value = typed.Trim();
+        if (long.TryParse(value, NumberStyles.Integer, CultureInfo.InvariantCulture, out var serial))
+        {
+            if (serial <= 0 || serial > _centers.Count) return false;
+            var center = _centers[(int)serial - 1];
+            await LoadByCodeAsync(center.Code);
+            return _loadedId == center.Id;
+        }
+        var match = _centers.FirstOrDefault(item => string.Equals(item.Code, value, StringComparison.OrdinalIgnoreCase));
+        if (match is null) return false;
+        await LoadByCodeAsync(match.Code);
+        return _loadedId == match.Id;
+    }
+
+    private async Task NavigateCentersAsync(int offset)
+    {
+        if (_centers.Count == 0) return;
+        var currentIndex = _loadedId.HasValue ? _centers.FindIndex(item => item.Id == _loadedId.Value) : _centers.Count;
+        var target = ResolveSerialNavigationTarget(currentIndex, _centers.Count, offset);
+        if (target >= 0 && target < _centers.Count)
+            await LoadByCodeAsync(_centers[target].Code);
+        else
+            UpdateSerial();
+    }
+
     private void ShowCenter(CostCenter center)
     {
         _loadedId = center.Id;
+        UpdateSerial();
         _txtCode.Text = center.Code;
         _txtNameEn.Text = center.NameEn;
         _txtNameAr.Text = center.NameAr ?? string.Empty;
@@ -240,6 +300,7 @@ public sealed class CcCard : BaseWin
             await service.SaveCostCenterAsync(CurrentCompanyCode, center, CurrentUserId);
             _loadedId = center.Id;
             _txtLevel.Text = center.Level.ToString(CultureInfo.InvariantCulture);
+            await RefreshCentersAsync();
             MessageBox.Show(this, T("CostCenter.Saved"), Title, MessageBoxButton.OK, MessageBoxImage.Information);
             await RefreshParentsAsync();
             await RefreshBalanceAsync();
@@ -263,6 +324,7 @@ public sealed class CcCard : BaseWin
             if (!DlgSvc.ConfirmDestructive(this, T("Common.ConfirmDelete"), Title))
                 return;
             await service.DeleteCostCenterAsync(CurrentCompanyCode, _loadedId.Value, CurrentUserId);
+            await RefreshCentersAsync();
             MessageBox.Show(this, T("MasterCards.Deleted"), Title, MessageBoxButton.OK, MessageBoxImage.Information);
             ResetCard();
             await RefreshParentsAsync();
@@ -285,6 +347,7 @@ public sealed class CcCard : BaseWin
         _chkActive.IsChecked = true;
         _cbParent.SelectedItem = null;
         UpdateBalances(0, 0);
+        UpdateSerial();
     }
 
     private void UpdateBalances(decimal debit, decimal credit)
