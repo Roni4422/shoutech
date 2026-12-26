@@ -251,7 +251,11 @@ public sealed class DefinitionService
         return rows;
     }
 
-    public async Task<string> CreateInstallmentAsync(string companyId, InstallmentPlan plan, string actor, CancellationToken cancellationToken = default)
+    public Task<string> CreateInstallmentAsync(string companyId, InstallmentPlan plan, string actor, CancellationToken cancellationToken = default)
+        => CreateInstallmentAsync(companyId, plan, actor, "MONTHLY", cancellationToken);
+
+    public async Task<string> CreateInstallmentAsync(
+        string companyId, InstallmentPlan plan, string actor, string frequency, CancellationToken cancellationToken = default)
     {
         RequireCompany(companyId);
         RequireActor(actor);
@@ -262,7 +266,7 @@ public sealed class DefinitionService
             && (plan.CurrencyCode.Trim().Length != 3 || !plan.CurrencyCode.Trim().All(char.IsLetter)))
             throw new InvalidOperationException("Installment currency must be a valid three-letter ISO currency code.");
         plan.CurrencyCode = plan.CurrencyCode.Trim().ToUpperInvariant();
-        var schedule = BuildSchedule(plan.TotalAmount, plan.DownPayment, plan.InstallmentCount, plan.StartDate, plan.Frequency);
+        var schedule = BuildSchedule(plan.TotalAmount, plan.DownPayment, plan.InstallmentCount, plan.StartDate, frequency);
         plan.PartyCode = plan.PartyCode.Trim();
         if (string.IsNullOrWhiteSpace(plan.Id))
             plan.Id = Guid.NewGuid().ToString();
