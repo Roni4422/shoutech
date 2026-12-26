@@ -148,7 +148,6 @@ public sealed class CshWin : BaseWin, IWindowMode
     public void PrepareInstallmentReceipt(
         string targetAccountCode,
         decimal installmentAmount,
-        string payerName,
         int installmentNumber,
         string installmentReference,
         string currencyCode)
@@ -161,8 +160,6 @@ public sealed class CshWin : BaseWin, IWindowMode
             throw new ArgumentOutOfRangeException(nameof(installmentAmount));
         if (installmentNumber <= 0)
             throw new ArgumentOutOfRangeException(nameof(installmentNumber));
-        if (string.IsNullOrWhiteSpace(payerName))
-            throw new ArgumentException("The payer name is required.", nameof(payerName));
         var currency = (currencyCode ?? string.Empty).Trim().ToUpperInvariant();
         if (currency.Length != 3 || !currency.All(char.IsAsciiLetter))
             throw new ArgumentException("A valid three-letter currency code is required.", nameof(currencyCode));
@@ -175,7 +172,8 @@ public sealed class CshWin : BaseWin, IWindowMode
             throw new InvalidOperationException("The installment target must resolve to an active postable account.");
 
         ResetVoucher();
-        _txtParty.Text = payerName.Trim();
+        var payerName = AccountDisplayName(match.Account);
+        _txtParty.Text = payerName;
         _txtCur.Text = currency;
         _txtRefNo.Text = string.IsNullOrWhiteSpace(installmentReference)
             ? $"INSTALLMENT-{installmentNumber}"
