@@ -782,8 +782,8 @@
                             <TextBox x:Name="TxtItemNo"
                                      Width="84"
                                      Height="24"
-                                     Margin="4,0"
-                                     Style="{StaticResource CodeBox}"
+                                     Margin="0"
+                                     Style="{DynamicResource VisuTextBoxStyle}"
                                      TextAlignment="Center"
                                      VerticalContentAlignment="Center"
                                      loc:LocProps.ToolTipKey="MatCard.ItemNo"/>
