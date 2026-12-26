@@ -1772,7 +1772,12 @@ internal static class SteiSvc
                 await _lic.EnsureCanExportExistingDataAsync(ct);
 
             if (_perm is null || !_perm.Has(PermCat.Backup.Create))
+            {
+                var deniedSession = UsrSession.Current;
+                await SecurityAuditLog.WriteAsync(companyCode, deniedSession?.Id, deniedSession?.Username ?? "(backup-service)",
+                    SecurityAuditLog.BackupCreateDenied, "Backup creation denied because BACKUP.CREATE is unavailable.");
                 throw new UnauthorizedAccessException("Backup creation requires an active permission service and BACKUP.CREATE.");
+            }
 
             if (string.IsNullOrWhiteSpace(companyCode))
                 throw new ArgumentException("Company code is required.");
@@ -1905,7 +1910,12 @@ internal static class SteiSvc
                 await _lic.EnsureCanWriteAsync(ct);
 
             if (_perm is null || !_perm.Has(PermCat.Backup.Restore))
+            {
+                var deniedSession = UsrSession.Current;
+                await SecurityAuditLog.WriteAsync(ResolveActiveCompanyCode(), deniedSession?.Id, deniedSession?.Username ?? "(backup-service)",
+                    SecurityAuditLog.BackupRestoreDenied, "Backup restore denied because BACKUP.RESTORE is unavailable.");
                 throw new UnauthorizedAccessException("Backup restore requires an active permission service and BACKUP.RESTORE.");
+            }
 
             if (!File.Exists(backupFilePath))
                 throw new FileNotFoundException("Backup file not found.", backupFilePath);

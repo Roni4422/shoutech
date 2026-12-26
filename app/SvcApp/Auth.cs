@@ -622,6 +622,8 @@ public static class SecurityAuditLog
     public const string BackupCreateFailed = "BACKUP_CREATE_FAILED";
     public const string BackupRestored = "BACKUP_RESTORED";
     public const string BackupRestoreFailed = "BACKUP_RESTORE_FAILED";
+    public const string BackupCreateDenied = "BACKUP_CREATE_DENIED";
+    public const string BackupRestoreDenied = "BACKUP_RESTORE_DENIED";
 
     /// <summary>
     /// Synchronous best-effort audit entry for synchronous business services.
