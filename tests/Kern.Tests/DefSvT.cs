@@ -60,6 +60,51 @@ public class DefinitionServiceTests
         Assert.Equal(100m, rows.Sum(r => r.Amount));
     }
 
+    [Theory]
+    [InlineData("DAILY", 1, 2)]
+    [InlineData("WEEKLY", 7, 14)]
+    [InlineData("MONTHLY", 28, 59)]
+    [InlineData("YEARLY", 365, 730)]
+    public void Schedule_SupportsAllFrequencies(string frequency, int secondOffset, int thirdOffset)
+    {
+        var start = new DateOnly(2026, 1, 1);
+        var rows = DefinitionService.BuildSchedule(90m, 0m, 3, start, frequency);
+        Assert.Equal(start, rows[0].DueDate);
+        Assert.Equal(start.AddDays(secondOffset), rows[1].DueDate);
+        if (frequency == "MONTHLY")
+            Assert.Equal(new DateOnly(2026, 3, 1), rows[2].DueDate);
+        else if (frequency == "YEARLY")
+            Assert.Equal(new DateOnly(2028, 1, 1), rows[2].DueDate);
+        else
+            Assert.Equal(start.AddDays(thirdOffset), rows[2].DueDate);
+        Assert.Equal(90m, rows.Sum(row => row.Amount));
+    }
+
+    [Fact]
+    public void Schedule_RejectsUnknownFrequency()
+    {
+        Assert.Throws<InvalidOperationException>(() =>
+            DefinitionService.BuildSchedule(100m, 0m, 2, new DateOnly(2026, 1, 1), "HOURLY"));
+    }
+
+    [Theory]
+    [InlineData(1000, 25, 250)]
+    [InlineData(1250, 12.5, 156.25)]
+    [InlineData(100, 100, 100)]
+    public void CollectionAmount_UsesBalancePercentage(decimal balance, decimal percent, decimal expected)
+    {
+        Assert.Equal(expected, DefinitionService.CalculateCollectionAmount(balance, percent));
+    }
+
+    [Fact]
+    public void CollectionAmount_RejectsInvalidBalanceAndPercentage()
+    {
+        Assert.Throws<InvalidOperationException>(() => DefinitionService.CalculateCollectionAmount(0m, 50m));
+        Assert.Throws<InvalidOperationException>(() => DefinitionService.CalculateCollectionAmount(-10m, 50m));
+        Assert.Throws<InvalidOperationException>(() => DefinitionService.CalculateCollectionAmount(100m, 0m));
+        Assert.Throws<InvalidOperationException>(() => DefinitionService.CalculateCollectionAmount(100m, 100.01m));
+    }
+
     [Fact]
     public void Schedule_RejectsInvalidInputs()
     {
