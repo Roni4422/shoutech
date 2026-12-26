@@ -255,12 +255,12 @@ Check("inspector: deny named for admin too", !explainAdminDeny.Allowed && explai
 // ------------------------------------------------------- backup service boundary
 UsrSession.Apply(new UserInfo { Id = minId.ToString(), Username = "pmin", AccessLevel = UsrAccLvl.User, IsAuthenticated = true });
 var backupService = new BkpServ(null!, perms, AppHost.Logging);
-var backupAuditBefore = ScalarLong("SELECT COUNT(*) FROM security_audit_log");
+var backupAuditBefore = ScalarLong("SELECT COUNT(*) FROM security_audit_log WHERE event_type IN ('BACKUP_CREATE_DENIED', 'BACKUP_RESTORE_DENIED')");
 var backupCreateDenied = await CatchCode(() => backupService.CreateBackupAsync(CompanyCode));
 Check("backup service: create denied without BACKUP.CREATE", backupCreateDenied == "UNAUTH", backupCreateDenied);
 var backupRestoreDenied = await CatchCode(() => backupService.RestoreBackupAsync(Path.Combine(root, "missing-backup.stb")));
 Check("backup service: restore denied without BACKUP.RESTORE", backupRestoreDenied == "UNAUTH", backupRestoreDenied);
-var backupAuditAfter = ScalarLong("SELECT COUNT(*) FROM security_audit_log");
+var backupAuditAfter = ScalarLong("SELECT COUNT(*) FROM security_audit_log WHERE event_type IN ('BACKUP_CREATE_DENIED', 'BACKUP_RESTORE_DENIED')");
 Check("backup service: both denials write audit events", backupAuditAfter >= backupAuditBefore + 2,
     $"{backupAuditBefore} -> {backupAuditAfter}");
 
