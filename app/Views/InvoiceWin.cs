@@ -1408,13 +1408,12 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
     }
 
     /// <summary>
-    /// Anchors the invoice-number strip to the form edge opposite the
-    /// active reading direction. Button glyphs are supplied by the shared
-    /// RecordNavButtonStyle and follow the ancestor window direction.
+    /// Anchors the invoice-number strip to logical start: physical right
+    /// in RTL and physical left in LTR. The child strip inherits the window
+    /// direction so a live language switch updates its order and glyphs.
     /// </summary>
     private void ApplyDocNoDirection()
     {
-        var rtl = FlowDirection == FlowDirection.RightToLeft;
         if (_docNoHost is not null)
         {
             _docNoHost.FlowDirection = FlowDirection;
