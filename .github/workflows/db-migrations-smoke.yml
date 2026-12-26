@@ -120,6 +120,9 @@ jobs:
           missing_promotion = sorted(required_promotion - promotion_columns)
           if missing_promotion:
               raise SystemExit(f"SQLite itm_grp_promo_rule is missing columns: {missing_promotion}")
+          promotion_info = {row[1]: row[3] for row in con.execute("PRAGMA table_info('itm_grp_promo_rule')")}
+          if promotion_info.get("valid_from") != 1 or promotion_info.get("valid_to") != 1:
+              raise SystemExit(f"SQLite group promotion bounds must be NOT NULL: {promotion_info}")
           promotion_indexes = {row[1] for row in con.execute("PRAGMA index_list('itm_grp_promo_rule')")}
           if not {"ix_itm_grp_promo_rule_match", "ix_itm_grp_promo_rule_customer"}.issubset(promotion_indexes):
               raise SystemExit("SQLite group promotion indexes are incomplete")
@@ -253,6 +256,8 @@ jobs:
           test "$promotion_table_count" = "1" || { echo "PostgreSQL itm_grp_promo_rule table is missing"; exit 1; }
           promotion_column_count=$(psql -h localhost -U shoutest -d shoutest -Atc "SELECT count(*) FROM information_schema.columns WHERE table_schema='public' AND table_name='itm_grp_promo_rule' AND column_name IN ('id','company_id','itm_grp_id','title','offer_type','discount_pct','min_qty','gift_cls_code','gift_qty','customer_code','valid_from','valid_to','priority','is_active','is_deleted')")
           test "$promotion_column_count" = "15" || { echo "PostgreSQL group promotion columns are incomplete"; exit 1; }
+          promotion_required_bounds=$(psql -h localhost -U shoutest -d shoutest -Atc "SELECT count(*) FROM information_schema.columns WHERE table_schema='public' AND table_name='itm_grp_promo_rule' AND column_name IN ('valid_from','valid_to') AND is_nullable='NO'")
+          test "$promotion_required_bounds" = "2" || { echo "PostgreSQL group promotion valid_from/valid_to must be NOT NULL"; exit 1; }
           promotion_index_count=$(psql -h localhost -U shoutest -d shoutest -Atc "SELECT count(*) FROM pg_indexes WHERE schemaname='public' AND tablename='itm_grp_promo_rule' AND indexname IN ('ix_itm_grp_promo_rule_match','ix_itm_grp_promo_rule_customer')")
           test "$promotion_index_count" = "2" || { echo "PostgreSQL group promotion indexes are incomplete"; exit 1; }
           promotion_permission_count=$(psql -h localhost -U shoutest -d shoutest -Atc "SELECT count(*) FROM permissions WHERE permission_code='SALES.PROMOTION.MANAGE'")
