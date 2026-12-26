@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "f3eba846386e748834ed38ee0ff5c42c6f43ecb8",
+  "generated_from_commit": "d1f5cb29b8a70c0d3c289fa303872e1170588114",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -765,20 +765,20 @@
     },
     {
       "path": "app/SvcApp/Auth.cs",
-      "bytes": 74275,
-      "lines": 1627,
-      "sha256": "5208c011110798702f087322d5d15a7452c84888f4c2ddb02dac75c0f0fa8ee4",
-      "git_blob": "1888541457f77fa2ab8e1e692f8d1ed47e081ade",
+      "bytes": 74679,
+      "lines": 1633,
+      "sha256": "babb6783476fe1cc76efefdb735f608552001f70e7bcce55353a39921f7cb4c4",
+      "git_blob": "0c71751e6fcf05e5cac97d81fe1e8dfa1797beb2",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Catalog error code for a failed sign-in (AUTH-2xxx). Carried for coded logging only: the user-facing message deliberately stays the generic invalid-credentials text for every failure, so the code never leaks whether an account exists or is "
     },
     {
       "path": "app/SvcApp/Backup.cs",
-      "bytes": 106337,
-      "lines": 2170,
-      "sha256": "284c30275e1c4c01d831cb8081efe4c504ef2451ecaa0dba246d1a45fe4564ee",
-      "git_blob": "e9da74fe401cce978fc607952e31780c71bdf98d",
+      "bytes": 108560,
+      "lines": 2200,
+      "sha256": "982e9644edc846ce9b7d5d20356f07c234c69bba7fb042acf10c5f8ef75a16ea",
+      "git_blob": "68cfa037ebdf1de379cb5b63a1c51ddab10cb7b2",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Presentation-neutral information about a local ShouTech backup package."
@@ -1415,10 +1415,10 @@
     },
     {
       "path": "app/SvcApp/Rpt.cs",
-      "bytes": 263186,
+      "bytes": 263205,
       "lines": 4643,
-      "sha256": "5fc421dc28d5b7e643ec77fba9d1142e24a6677b8116861d830556f6444b838c",
-      "git_blob": "fe35d4b17b79b539c4fb143c99f8cf7027300bc6",
+      "sha256": "5a88d584406dc0457f54c058e640098ea421a19c37f565aa4001adddcf44c0fc",
+      "git_blob": "f221c0d8baa84ee87dacd05d5802198b8b0e0e5c",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Sales report filter set (S2-R1): master codes collected by the Customer/Rep/CostCenter/Currency filter kinds; null/empty means \"all\". Customer matches sales_documents.party_code, Currency matches currency_code; Rep and CostCenter match the "
@@ -3205,10 +3205,10 @@
     },
     {
       "path": "app/Views/RptBase.cs",
-      "bytes": 66379,
-      "lines": 1654,
-      "sha256": "38a16c489aeaaa1384bf18d0b303c65e1307ec2370452e1cc83e8dbe23f3799a",
-      "git_blob": "332087d68b2c177c872d8040c5a21e29764cef05",
+      "bytes": 66929,
+      "lines": 1666,
+      "sha256": "d93dde6f3592f50f2ab9d96ddde6c173879a996fa3a05283e10e13a493a19865",
+      "git_blob": "d1c559c4ee7eede3984d961b9075705464c34cc5",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Base window for every report in ShouTech ERP. Each report is an independent window class (per product decision) that inherits this base and only supplies: - columns + filters - rows for the current filter values The base provides, uniformly"
@@ -4757,8 +4757,8 @@
       "path": "docs/FILE_DEPENDENCIES.json",
       "bytes": 783523,
       "lines": 18213,
-      "sha256": "2298c21ca269d4839915e7f9a11692867ee69248ad76d5938bc859bf0b2fd17f",
-      "git_blob": "3b84103f444cd8d74fd723aa560bcdc969c2e66b",
+      "sha256": "681d2a70e642814138881bc7eab7b54ae489a5ef33f5ba15f4b59c4a9832acce",
+      "git_blob": "6c38432f4cc6cf2eb4019b057ad02c6107781bbf",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4767,8 +4767,8 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2671,
       "lines": 59,
-      "sha256": "4b4fc0ebca908aab32e2b979360c3a58e7b83d3fadfaf3548f2bbee391d14988",
-      "git_blob": "4f50f626467768b3e71a604149b236dea0a300d2",
+      "sha256": "ff0bafe5f75c9699b7e5a51686dd100a5a6c5a28c06127582e57f38fe11c0251",
+      "git_blob": "96905998cb571de52204c4550f60f1353c2469ab",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
@@ -4777,18 +4777,18 @@
       "path": "docs/FILE_INDEX.md",
       "bytes": 267472,
       "lines": 1053,
-      "sha256": "a58502dda32569785d754e3df1edbe7debbe3f44c9106e763c3ea1f0e7b68256",
-      "git_blob": "76f9c0085f7d2b13ab1977320ba9a00be8e4287b",
+      "sha256": "550d46a06cb1b4578062d0aa7245d317a7e2ecc5bd80f2d79015e91128b68c5e",
+      "git_blob": "c8661a946d126ee8526555b19df47c1b5b9373f7",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
     },
     {
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
-      "bytes": 439974,
-      "lines": 14076,
-      "sha256": "10463b5b045b5aef78b20eb78d918f53893708ff12741906cee67ba388643500",
-      "git_blob": "313aba1b86f00f7b599b42b64c618943d0eddcd5",
+      "bytes": 440125,
+      "lines": 14080,
+      "sha256": "754c4421e117f0deeda5df5177dcdb2475a3c105fa2488c91a9651aab9fe1b4b",
+      "git_blob": "cdaf94a18ccca2cf29fa7bedacf516619d610379",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -7235,10 +7235,10 @@
     },
     {
       "path": "src/Infra/DefRp.cs",
-      "bytes": 71644,
-      "lines": 1267,
-      "sha256": "2c593d1b9a9ddb338d23af709f23f875456d5e9ab35dbebd8c2dbfdc62f00d1b",
-      "git_blob": "5c73d44f4c0977c6b04838a5d82f28198d764514",
+      "bytes": 70567,
+      "lines": 1256,
+      "sha256": "734db93330e63570363c7cdae481c29a1a2833ace9a929e1960b7bf0b0cda1a2",
+      "git_blob": "8ec5211d7cc5a78bef360f20041e926db428ae69",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Database providers and infrastructure adapters",
       "description": "Provider-neutral Definition persistence (SQLite + PostgreSQL): parameterized SQL only, company scoping on every statement, single-transaction writes. Identifier safety (Phase 4 SqlIdentifier pattern): table/column names are interpolated ONL"
