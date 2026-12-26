@@ -347,7 +347,7 @@ public class RbacPermissionTests
         using var db = await SeededDbAsync();
         var limited = new PermServ();
         await limited.LoadForUserAsync("limited");
-        var backup = new BkpServ(null!, null!, null!, limited);
+        var backup = new BkpServ(null!, limited, AppHost.Logging);
 
         await Assert.ThrowsAsync<UnauthorizedAccessException>(
             () => backup.CreateBackupAsync("C1", "test"));
@@ -361,7 +361,7 @@ public class RbacPermissionTests
         using var db = await SeededDbAsync();
         var admin = new PermServ();
         await admin.LoadForUserAsync("boss");
-        var backup = new BkpServ(null!, null!, null!, admin);
+        var backup = new BkpServ(null!, admin, AppHost.Logging);
 
         // The gate passes, so restore reaches the file check and fails
         // there instead of with UnauthorizedAccessException.
