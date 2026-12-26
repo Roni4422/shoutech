@@ -69,6 +69,22 @@ The same comment explicitly records **FAIL — not sale-ready**: Windows CI test
 
 **Acceptance before closing:** reproducible end-to-end scenarios with expected/actual stock, party, cash, tax, journal, and GL balances; Windows build and tests; SQLite/PostgreSQL parity; offline and company-switch tests; backup/restore; installer upgrade preserving company data; licensing and signing checks; print/PDF verification; security and support documentation; explicit pass/fail release decision with residual risks.
 
+## Temporary-branch implementation log — 2026-12-26
+
+Work is being performed on `work/quality-gate-37-42`, branched from `v3`.
+
+### Proven code changes committed to the temporary branch
+
+- **#37 deletion safety:** `SoftDeleteInstallmentAsync` now checks schedule history inside the same transaction and refuses to soft-delete a plan if any schedule row has a positive `paid_amount`. This prevents paid financial history from disappearing through the plan-delete path.
+- **#37 regression coverage added:** `Installment_CannotSoftDeletePlanWithRecordedPayments` verifies that a partially paid plan remains present and retains its paid total when deletion is attempted.
+- **#38 CI coverage correction:** the database-parity workflow now includes `v3` in its push and pull-request branch filters. Previously, that workflow did not run for `v3`.
+
+### Explicitly not yet proven / still blocking
+
+- The existing `CollectInstallmentAsync` path still updates the schedule and writes a standalone `party_ledger` entry. It has **not** yet been replaced by the required voucher-first lifecycle. The required design must attach the schedule row to a receipt/payment/journal draft, update the schedule only in the successful posting transaction, and release/reverse the allocation in the corresponding reversal transaction. Do not close #37 until this is implemented and tested.
+- Current installment UI/model paths do not yet establish complete coverage for customers, suppliers, employee advances, and general-ledger accounts.
+- No Windows build, full automated test run, live PostgreSQL collection/reversal, or WPF manual acceptance has been executed for this temporary branch. No green CI result is claimed.
+
 ## Integrated execution order
 
 1. Freeze the current v3 baseline and inventory existing tests, migrations, CI failures, and issue-linked commits. Do not merge branches based only on commit counts.
