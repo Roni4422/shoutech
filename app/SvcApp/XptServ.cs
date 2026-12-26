@@ -388,7 +388,26 @@ public static class XptServ
         string title,
         string companyName,
         string filterSummary)
+        => Preview(owner, BuildGridExportModel(owner, grid, reportKey, title, companyName, filterSummary));
+
+    public static void PrintGrid(
+        Window owner,
+        DataGrid grid,
+        string reportKey,
+        string title,
+        string companyName,
+        string filterSummary)
+        => Print(owner, BuildGridExportModel(owner, grid, reportKey, title, companyName, filterSummary));
+
+    private static ExportModel BuildGridExportModel(
+        Window owner,
+        DataGrid grid,
+        string reportKey,
+        string title,
+        string companyName,
+        string filterSummary)
     {
+        ArgumentNullException.ThrowIfNull(owner);
         ArgumentNullException.ThrowIfNull(grid);
         var visibleColumns = grid.Columns
             .Where(column => column.Visibility == Visibility.Visible)
@@ -399,7 +418,7 @@ public static class XptServ
         var firstRow = grid.Items.Cast<object>()
             .FirstOrDefault(item => item != CollectionView.NewItemPlaceholder);
         if (firstRow == null)
-            throw new InvalidOperationException("There are no rows to preview.");
+            throw new InvalidOperationException("There are no rows to print or preview.");
 
         var definitions = visibleColumns.Select((column, index) =>
         {
@@ -427,7 +446,7 @@ public static class XptServ
                 StringComparer.Ordinal))
             .ToList();
 
-        var model = new ExportModel
+        return new ExportModel
         {
             ReportKey = string.IsNullOrWhiteSpace(reportKey) ? "GRID_PREVIEW" : reportKey,
             Title = title,
@@ -445,7 +464,6 @@ public static class XptServ
             Rtl = owner.FlowDirection == FlowDirection.RightToLeft,
             Translate = key => key
         };
-        Preview(owner, model);
     }
 
     private static Type? ResolvePropertyType(object row, string path)
