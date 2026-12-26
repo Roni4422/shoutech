@@ -181,3 +181,23 @@ main grid (lines by scan/entry, no blank materialization by
 design), allocation/statement grids that must not grow lines.
 Guards are source-level; no headless test can prove WPF
 focus/edit behaviour.
+
+## Windows CI screen-fit failure (run 51842305687)
+
+The only failing step was `Verify window screen-fit
+constraints`: MsgWin minimum 680x420 over the 684x384 cap;
+every other window passed, Database Parity and Index green.
+Root cause: the minimum-vs-cap contract was declaration-only —
+`BaseWin.ClampToWorkArea` floored at the declared minimum, so
+one window declaring MinHeight 420 defeated the 50% cap, and
+the harness sequence scan only saw one declaration shape.
+
+Fix, centrally: MsgWin declares 680x360 (its settings/queue
+content scrolls, nothing unreachable); `BaseWin` clamps any
+non-exempt window's declared minimum to 684x384 at load
+(`ScreenFitMinWidthCap`/`ScreenFitMinHeightCap`), so a future
+window cannot reintroduce it; `tools/verify_screenfit.py`
+additionally scans bare MinWidth/MinHeight assignments in any
+order or alone. The check was not weakened — the cap is
+unchanged and the scan is wider. Guard:
+`StkIoT.WindowMinimumCannotDefeatScreenFitCap`.

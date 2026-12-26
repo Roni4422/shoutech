@@ -206,4 +206,27 @@ public sealed class StkIoT
         var layout = Read("app", "SvcApp", "GridLayoutBehavior.cs");
         Assert.Contains("public static bool HasSavedLayout", layout);
     }
+
+    [Fact]
+    public void WindowMinimumCannotDefeatScreenFitCap()
+    {
+        // Windows CI run 51842305687: the only failure was
+        // MsgWin minimum 680x420 over the 684x384 cap. Root
+        // cause fixed centrally, not by weakening the check:
+        // BaseWin clamps declared minimums to the caps, MsgWin
+        // declares a compliant minimum (its content scrolls),
+        // and the harness scans bare assignments in any shape.
+        var baseWin = Read("app", "Views", "BaseWin.cs");
+        Assert.Contains("ScreenFitMinWidthCap = 684", baseWin);
+        Assert.Contains("ScreenFitMinHeightCap = 384", baseWin);
+        Assert.Contains("MinHeight = ScreenFitMinHeightCap", baseWin);
+
+        var msgWin = Read("app", "Views", "MsgWin.cs");
+        Assert.Contains("MinHeight = 380", msgWin);
+        Assert.DoesNotContain("MinHeight = 420", msgWin);
+
+        var harness = Read("tools", "verify_screenfit.py");
+        Assert.Contains("bare_re", harness);
+        Assert.Contains("CAP_W, CAP_H = 684, 384", harness);
+    }
 }

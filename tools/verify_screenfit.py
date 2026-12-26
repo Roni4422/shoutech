@@ -12,6 +12,12 @@ verifies, from the XAML/code in app/Views:
      (Windows that declare no minimum cannot defeat the cap and are
      listed as compliant-by-construction; MWin, the maximized main
      window, is exempt by the owner's rule and listed separately.)
+     A second scan catches bare MinWidth/MinHeight assignments in
+     any order or alone (the sequence scan above only sees the
+     Width/Height/MinWidth/MinHeight ctor shape), so a minimum
+     cannot escape by declaration shape — MsgWin's 680x420 was
+     the one failure of Windows CI run 51842305687. BaseWin also
+     clamps declared minimums to the caps at runtime.
   2. BinWin derives from BaseWin (XAML root + code-behind base class)
      and keeps its SYS.ADMIN purge gate.
   3. The three sweep clip regions are structurally fixed:
@@ -224,6 +230,28 @@ def main():
         print(f"{name:28s} {bs:>11s} {as_:>11s}  {verdict}")
     print(f"\nNo declared minimum (cannot defeat the cap): "
           f"{', '.join(sorted(nomins)) or '-'}")
+
+    # --- Bare-assignment minimum scan (any declaration shape) -----
+    # `MinWidth = 700;` alone, reordered, or in an object
+    # initializer escapes SEQ_RE; scan every bare assignment in
+    # app/Views. Element minimums are `element.MinWidth` (dot
+    # before) and are not window minimums. MWin (main window,
+    # maximized by rule) is exempt as above.
+    bare_re = re.compile(r"(?<![\w.])Min(Width|Height)\s*=\s*(\d+)")
+    bare_failures = []
+    for f in sorted(VIEWS.glob("*.cs")):
+        if f.name.startswith("MWin"):
+            continue
+        for line_no, line in enumerate(read(f).splitlines(), 1):
+            for m in bare_re.finditer(line):
+                limit = CAP_W if m.group(1) == "Width" else CAP_H
+                if int(m.group(2)) > limit:
+                    bare_failures.append(
+                        f"{f.name}:{line_no}: Min{m.group(1)}="
+                        f"{m.group(2)} exceeds screen-fit cap {limit}")
+    failures.extend(bare_failures)
+    print("Bare minimum assignments: all <= cap"
+          if not bare_failures else "Bare minimum assignments: FAIL")
 
     # --- BinWin under BaseWin -------------------------------------------
     bx = read(VIEWS / "BinWin.xaml")

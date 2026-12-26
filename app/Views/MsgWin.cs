@@ -61,6 +61,9 @@ public sealed class MsgWin : BaseWin
     {
         Width = 980;
         Height = 720;
+        // Screen-fit cap (verify_screenfit.py): minimum <= 684x384;
+        // settings/queue content scrolls (was 680x420, the one
+        // Windows CI screen-fit failure, run 51842305687).
         MinWidth = 660;
         MinHeight = 380;
         BuildUi();

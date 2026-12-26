@@ -73,7 +73,7 @@ public sealed class FinancialAnalysisWin : BaseWin
     {
         Width = 1180;
         Height = 640;
-        MinWidth = 700;
+        MinWidth = 660; // screen-fit cap 684x384
         MinHeight = 380;
         BuildUi();
         Loaded += OnLoaded;

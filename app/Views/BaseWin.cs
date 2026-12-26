@@ -4816,6 +4816,18 @@ public abstract class BaseWin : Window
     /// </summary>
     private const double WorkAreaSizeCapFraction = 0.5;
 
+    /// <summary>Declared-minimum caps (screen-fit contract,
+    /// tools/verify_screenfit.py): at 1366x768 the 50% cap is
+    /// 684x384, so no child window may declare a minimum above
+    /// it — a larger minimum floors the clamp and defeats the
+    /// cap. Enforced centrally in ClampToWorkArea so a future
+    /// window cannot reintroduce the MsgWin 680x420 failure
+    /// (Windows CI run 51842305687) even if the static harness
+    /// misses its declaration shape; content taller than the
+    /// minimum scrolls, per the program-wide layout rule.</summary>
+    internal const double ScreenFitMinWidthCap = 684;
+    internal const double ScreenFitMinHeightCap = 384;
+
     /// <summary>
     /// Window sizing policy (owner rule, 2026-11-17 — supersedes the
     /// earlier comfort-margin cap): only the main shell window is meant
@@ -4830,11 +4842,10 @@ public abstract class BaseWin : Window
     /// afterwards, geometry persistence keeps whatever size they leave
     /// the window at, and the same trim applies again on the next load
     /// only if that size still exceeds the cap. Never grows a window and
-    /// never touches a maximized/minimized window. One exception: a
-    /// window is never shrunk below its declared MinWidth/MinHeight, so
-    /// a window whose minimum size exceeds the cap opens at its minimum
-    /// instead (the acceptance sweep catalogues those windows; reducing
-    /// their minimums is a separate layout pass).
+    /// never touches a maximized/minimized window. The declared
+    /// minimum itself is first clamped to the screen-fit caps
+    /// (684x384) for non-exempt windows, so a minimum can never
+    /// defeat the cap; exempt/full-owner windows keep theirs.
     /// </summary>
     private void ClampToWorkArea()
     {
@@ -4849,6 +4860,18 @@ public abstract class BaseWin : Window
             // the 50% cap but are still trimmed to the work area
             // itself and pulled inside it, so a tall opening size
             // can never push the bottom Close bar off a small screen.
+            // Minimum-vs-cap contract, enforced centrally: a
+            // declared minimum above 684x384 would floor every
+            // clamp below and open the window past the cap
+            // (MsgWin 680x420, CI run 51842305687). Clamp the
+            // minimum itself; taller content scrolls.
+            if (!WorkAreaCapExempt && !OpenFullOwnerBounds)
+            {
+                if (MinWidth > ScreenFitMinWidthCap)
+                    MinWidth = ScreenFitMinWidthCap;
+                if (MinHeight > ScreenFitMinHeightCap)
+                    MinHeight = ScreenFitMinHeightCap;
+            }
             var fraction = WorkAreaCapExempt ? 1.0 : WorkAreaSizeCapFraction;
             var maxWidth = Math.Max(MinWidth, area.Width * fraction);
             if (Width > maxWidth)
