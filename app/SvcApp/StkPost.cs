@@ -657,7 +657,9 @@ public static class StkPost
                       SELECT material_id, code, name,
                              unit1, unit1_factor, unit2, unit2_factor,
                              unit3, unit3_factor, unit4, unit4_factor,
-                             unit5, unit5_factor, default_unit, purchase_unit, sales_unit, units_json
+                             unit5, unit5_factor, default_unit, purchase_unit, sales_unit, units_json,
+                             cost_method, cost_currency, avg_cost, last_purchase_cost, last_purchase_date,
+                             has_batch, has_serial, has_lot, has_expiry, is_stocked, is_service, item_type
                       FROM cls
                       WHERE company_id=$c AND is_deleted=FALSE AND material_id IN ($source, $target)
                       ORDER BY material_id
@@ -681,7 +683,19 @@ public static class StkPost
                     var material = new MaterialIdentity(
                         Convert.ToString(reader.GetValue(1), CultureInfo.InvariantCulture) ?? string.Empty,
                         Convert.ToString(reader.GetValue(2), CultureInfo.InvariantCulture) ?? string.Empty,
-                        ReadUnitSignature(reader));
+                        ReadUnitSignature(reader),
+                        Convert.ToString(reader.GetValue(17), CultureInfo.InvariantCulture) ?? "WeightedAvg",
+                        Convert.ToString(reader.GetValue(18), CultureInfo.InvariantCulture) ?? string.Empty,
+                        Convert.ToDecimal(reader.GetValue(19), CultureInfo.InvariantCulture),
+                        Convert.ToDecimal(reader.GetValue(20), CultureInfo.InvariantCulture),
+                        reader.IsDBNull(21) ? null : Convert.ToString(reader.GetValue(21), CultureInfo.InvariantCulture),
+                        Convert.ToBoolean(reader.GetValue(22), CultureInfo.InvariantCulture),
+                        Convert.ToBoolean(reader.GetValue(23), CultureInfo.InvariantCulture),
+                        Convert.ToBoolean(reader.GetValue(24), CultureInfo.InvariantCulture),
+                        Convert.ToBoolean(reader.GetValue(25), CultureInfo.InvariantCulture),
+                        Convert.ToBoolean(reader.GetValue(26), CultureInfo.InvariantCulture),
+                        Convert.ToBoolean(reader.GetValue(27), CultureInfo.InvariantCulture),
+                        Convert.ToString(reader.GetValue(28), CultureInfo.InvariantCulture) ?? string.Empty);
                     materials[Convert.ToInt64(reader.GetValue(0), CultureInfo.InvariantCulture)] = material;
                 }
             }
@@ -694,6 +708,23 @@ public static class StkPost
                 throw new MaterialHistoryMoveException(
                     "INV-MRG-003",
                     "The materials have different unit definitions or conversion factors. Align all five units and their factors before moving history.");
+
+            if (!string.Equals(source.CostMethod, target.CostMethod, StringComparison.OrdinalIgnoreCase) ||
+                !string.Equals(source.CostCurrency, target.CostCurrency, StringComparison.OrdinalIgnoreCase))
+                throw new MaterialHistoryMoveException(
+                    "INV-MRG-008",
+                    "The materials must use the same inventory valuation method and cost currency.");
+
+            if (source.HasBatch != target.HasBatch ||
+                source.HasSerial != target.HasSerial ||
+                source.HasLot != target.HasLot ||
+                source.HasExpiry != target.HasExpiry ||
+                source.IsStocked != target.IsStocked ||
+                source.IsService != target.IsService ||
+                !string.Equals(source.ItemType, target.ItemType, StringComparison.OrdinalIgnoreCase))
+                throw new MaterialHistoryMoveException(
+                    "INV-MRG-009",
+                    "The materials must have compatible stock tracking and material classifications.");
 
             progress?.Report(new MaterialHistoryMoveProgress(12, "Material units validated"));
             var movementRange = ReadMaterialMovementRange(
@@ -799,6 +830,8 @@ public static class StkPost
 
             progress?.Report(new MaterialHistoryMoveProgress(84, "Stock balances consolidated"));
             MoveMaterialBalances(connection, tx, company, sourceMaterialId, targetMaterialId);
+            UpdateTargetMaterialCostSnapshots(
+                connection, tx, company, targetMaterialId, source, target);
             if (beforeCounts.TryGetValue("cls_stock_balances", out var balanceRowsMoved))
                 relatedRows += balanceRowsMoved;
             relatedRows += UpdateMaterialCodeReferences(
@@ -857,6 +890,82 @@ public static class StkPost
                 "The material history move failed and was rolled back.",
                 ex);
         }
+    }
+
+    private static void UpdateTargetMaterialCostSnapshots(
+        DbConnection connection,
+        DbTransaction tx,
+        string company,
+        long targetMaterialId,
+        MaterialIdentity source,
+        MaterialIdentity target)
+    {
+        decimal totalQuantity;
+        decimal totalValue;
+        using (var command = connection.CreateCommand())
+        {
+            command.Transaction = tx;
+            command.CommandText = $"""
+                SELECT COALESCE(SUM(available_qty), 0),
+                       COALESCE(SUM(CASE WHEN stock_value=0
+                                         THEN available_qty * average_cost
+                                         ELSE stock_value END), 0)
+                FROM cls_stock_balances
+                WHERE company_id=$c AND material_id=$target
+                  AND is_deleted={(DatabaseRuntime.IsPostgreSql() ? "FALSE" : "0")};
+                """;
+            Add(command, "$c", company);
+            Add(command, "$target", targetMaterialId);
+            using var reader = command.ExecuteReader();
+            if (!reader.Read())
+                throw new MaterialHistoryMoveException(
+                    "INV-MRG-005",
+                    "The target material balance could not be summarized after transfer.");
+            totalQuantity = Convert.ToDecimal(reader.GetValue(0), CultureInfo.InvariantCulture);
+            totalValue = Convert.ToDecimal(reader.GetValue(1), CultureInfo.InvariantCulture);
+        }
+
+        var averageCost = totalQuantity > 0m
+            ? decimal.Round(totalValue / totalQuantity, 6, MidpointRounding.AwayFromZero)
+            : target.AverageCost;
+        var useSourcePurchase = IsLaterPurchaseDate(source.LastPurchaseDate, target.LastPurchaseDate);
+        var lastPurchaseCost = useSourcePurchase ? source.LastPurchaseCost : target.LastPurchaseCost;
+        var lastPurchaseDate = useSourcePurchase ? source.LastPurchaseDate : target.LastPurchaseDate;
+
+        using var update = connection.CreateCommand();
+        update.Transaction = tx;
+        update.CommandText = """
+            UPDATE cls
+            SET avg_cost=$averageCost,
+                last_purchase_cost=$lastPurchaseCost,
+                last_purchase_date=$lastPurchaseDate
+            WHERE company_id=$c AND material_id=$target;
+            """;
+        Add(update, "$averageCost", averageCost);
+        Add(update, "$lastPurchaseCost", lastPurchaseCost);
+        Add(update, "$lastPurchaseDate", lastPurchaseDate);
+        Add(update, "$c", company);
+        Add(update, "$target", targetMaterialId);
+        if (update.ExecuteNonQuery() != 1)
+            throw new MaterialHistoryMoveException(
+                "INV-MRG-005",
+                "The target material cost summary could not be updated.");
+    }
+
+    private static bool IsLaterPurchaseDate(string? sourceDate, string? targetDate)
+    {
+        if (string.IsNullOrWhiteSpace(sourceDate))
+            return false;
+        if (string.IsNullOrWhiteSpace(targetDate))
+            return true;
+
+        if (DateTime.TryParse(sourceDate, CultureInfo.InvariantCulture,
+                DateTimeStyles.AssumeUniversal, out var sourceValue) &&
+            DateTime.TryParse(targetDate, CultureInfo.InvariantCulture,
+                DateTimeStyles.AssumeUniversal, out var targetValue))
+            return sourceValue > targetValue;
+
+        return string.CompareOrdinal(sourceDate, targetDate) > 0;
     }
 
     private static string ReadUnitSignature(DbDataReader reader)
@@ -1304,7 +1413,22 @@ public static class StkPost
         public decimal StockValue { get; init; }
     }
 
-    private sealed record MaterialIdentity(string Code, string Name, string UnitSignature);
+    private sealed record MaterialIdentity(
+        string Code,
+        string Name,
+        string UnitSignature,
+        string CostMethod,
+        string CostCurrency,
+        decimal AverageCost,
+        decimal LastPurchaseCost,
+        string? LastPurchaseDate,
+        bool HasBatch,
+        bool HasSerial,
+        bool HasLot,
+        bool HasExpiry,
+        bool IsStocked,
+        bool IsService,
+        string ItemType);
 
     public static string PostTransfer(
         long sourceWarehouseId,
