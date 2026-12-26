@@ -78,6 +78,7 @@ Work is being performed on `work/quality-gate-37-42`, branched from `v3`.
 - **#37 deletion safety:** `SoftDeleteInstallmentAsync` now checks schedule history inside the same transaction and refuses to soft-delete a plan if any schedule row has a positive `paid_amount`. This prevents paid financial history from disappearing through the plan-delete path.
 - **#37 regression coverage added:** `Installment_CannotSoftDeletePlanWithRecordedPayments` verifies that a partially paid plan remains present and retains its paid total when deletion is attempted.
 - **#38 CI coverage correction:** the database-parity workflow now includes `v3` in its push and pull-request branch filters. Previously, that workflow did not run for `v3`.
+- **#38 schema-parity blocker addressed in code:** the recorded PostgreSQL conversion preflight found `itm_grp_promo_rule.valid_from` and `valid_to` nullable on SQLite but NOT NULL on PostgreSQL. Added migration 175 for both providers: normalize legacy date-only/NULL bounds, rebuild SQLite with the NOT NULL/check contract, and enforce the same NOT NULL/check contract on PostgreSQL; appended both provider bundle segments and checksum entries. This remains pending a fresh migration/parity CI pass.
 - **#40 read-only tax report actions:** added a shared `XptServ.PrintGrid` path and a Print action to `TaxReportWin`, alongside Preview and Close. The selected summary/register/withholding grid is printed with its active columns, company, period, and RTL direction.
 
 ### Explicitly not yet proven / still blocking
