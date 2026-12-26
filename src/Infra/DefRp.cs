@@ -529,17 +529,48 @@ public sealed class DefinitionRepository : IDefinitionRepository
     public async Task SoftDeleteInstallmentAsync(string companyId, string installmentId, string actor, CancellationToken cancellationToken = default)
     {
         RequireCompany(companyId);
+        if (string.IsNullOrWhiteSpace(installmentId))
+            throw new ArgumentException("Installment plan is required.", nameof(installmentId));
+        if (string.IsNullOrWhiteSpace(actor))
+            throw new ArgumentException("Actor is required.", nameof(actor));
+
         await using var connection = CreateConnection();
         await connection.OpenAsync(cancellationToken).ConfigureAwait(false);
-        await using var command = CreateCommand(connection, null,
-            $"UPDATE installments SET is_deleted = {DeletedValue}, updated_by = @actor, updated_at = {NowExpr} WHERE company_id = @company AND id = @id AND {NotDeleted}");
-        Add(command, "@company", companyId.Trim());
-        Add(command, "@id", installmentId);
-        Add(command, "@actor", actor);
-        if (await command.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false) != 1)
-            throw new InvalidOperationException("Installment plan was not found or is already deleted.");
-    }
+        await using var transaction = await connection.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
+        try
+        {
+            // A plan with any recorded payment is accounting history, not a
+            // disposable setup row. It must be reversed through the linked
+            // accounting document before it can be removed from active lists.
+            await using (var paid = CreateCommand(connection, transaction,
+                "SELECT COUNT(*) FROM installment_schedule WHERE company_id = @company AND installment_id = @id AND paid_amount > 0"))
+            {
+                Add(paid, "@company", companyId.Trim());
+                Add(paid, "@id", installmentId.Trim());
+                var paidRows = Convert.ToInt64(
+                    await paid.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false),
+                    CultureInfo.InvariantCulture);
+                if (paidRows > 0)
+                    throw new InvalidOperationException(
+                        "An installment plan with recorded payments cannot be deleted. Reverse its linked accounting documents first.");
+            }
 
+            await using var command = CreateCommand(connection, transaction,
+                $"UPDATE installments SET is_deleted = {DeletedValue}, updated_by = @actor, updated_at = {NowExpr} WHERE company_id = @company AND id = @id AND {NotDeleted}");
+            Add(command, "@company", companyId.Trim());
+            Add(command, "@id", installmentId.Trim());
+            Add(command, "@actor", actor.Trim());
+            if (await command.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false) != 1)
+                throw new InvalidOperationException("Installment plan was not found or is already deleted.");
+
+            await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
+        }
+        catch
+        {
+            await transaction.RollbackAsync(CancellationToken.None).ConfigureAwait(false);
+            throw;
+        }
+    }
     public async Task<InstallmentScheduleRow> CollectInstallmentAsync(string companyId, string scheduleId, decimal amount, DateOnly paidDate, string actor, CancellationToken cancellationToken = default)
     {
         RequireCompany(companyId);
