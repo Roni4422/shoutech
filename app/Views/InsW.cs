@@ -203,6 +203,8 @@ public sealed class InstallmentsWin : BaseWin
         _scheduleGrid.Columns.Add(TextCol("Installments.PaidDate", nameof(InstallmentScheduleRow.PaidDate), 100, center: true));
         _scheduleGrid.Columns.Add(TextCol("Installments.Status", nameof(InstallmentScheduleRow.Status), 90));
         _scheduleGrid.Columns.Add(TextCol("Installments.Remaining", nameof(InstallmentScheduleRow.Remaining), 110, numeric: true));
+        _scheduleGrid.Columns.Add(TextCol("Installments.ReceiptNo", nameof(InstallmentScheduleRow.ReceiptNo), 125, center: true));
+        ApplyPaidScheduleHighlight();
         _scheduleGrid.SelectionChanged += (_, _) => OnScheduleSelected();
         _scheduleGrid.MouseDoubleClick += async (_, _) => await OpenReceiptAsync();
         var scheduleHost = new DockPanel { Margin = new Thickness(0, 0, 12, 0) };
@@ -386,7 +388,8 @@ public sealed class InstallmentsWin : BaseWin
                 amount,
                 row.Seq,
                 string.IsNullOrWhiteSpace(plan.DocRef) ? $"INSTALLMENT-{row.Seq}" : $"{plan.DocRef}-INST-{row.Seq}",
-                plan.CurrencyCode);
+                plan.CurrencyCode,
+                row.Id);
             receipt.Show();
             receipt.Activate();
         }
@@ -418,6 +421,24 @@ public sealed class InstallmentsWin : BaseWin
     {
         var remaining = _plans.Sum(p => p.Remaining);
         _statusBar.Text = $"{_plans.Count} · {T("Installments.Remaining")}: {remaining:N2} · {_schedule.Count} {T("Installments.Schedule")}";
+    }
+
+    private void ApplyPaidScheduleHighlight()
+    {
+        var style = new Style(typeof(DataGridRow));
+        var paid = new DataTrigger
+        {
+            Binding = new Binding(nameof(InstallmentScheduleRow.Status)),
+            Value = ScheduleStatuses.Paid
+        };
+        paid.Setters.Add(new Setter(
+            Control.BackgroundProperty,
+            new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(220, 245, 224))));
+        paid.Setters.Add(new Setter(
+            Control.ForegroundProperty,
+            new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(24, 78, 39))));
+        style.Triggers.Add(paid);
+        _scheduleGrid.RowStyle = style;
     }
 
     private static void ConfigureGrid(DataGrid grid) => F2Ui.ConfigureGrid(grid);
