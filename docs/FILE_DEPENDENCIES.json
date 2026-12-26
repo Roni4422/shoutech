@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "84357c6d5fd84eb850341fd17aee516aff9177e3",
+  "generated_from_commit": "ab2c4de47d4bf6e8dc7da65debc53b162d336a1b",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -545,40 +545,40 @@
     },
     {
       "path": "app/Resources/Lang/Ar.json",
-      "bytes": 389058,
-      "lines": 6924,
-      "sha256": "2e19a71fcbf8fab7299ea194372a278d76a2124472e64dedba5eeb78bd6b3672",
-      "git_blob": "40006cd6ae925c7a0bb77ac135cd911b2fc46edc",
+      "bytes": 389856,
+      "lines": 6935,
+      "sha256": "c6d350e2aa264ebfee5be602c70b790d35829b0bcd7afdffba0d879cdf76840a",
+      "git_blob": "f45d5a12a4f2d3cf80913345aab8c21191261b96",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
     },
     {
       "path": "app/Resources/Lang/En.json",
-      "bytes": 293473,
-      "lines": 6822,
-      "sha256": "776b10d3b8bdab03d56f1ad59403ba4ef62b67286275bc3b5e22390d98ccdc50",
-      "git_blob": "60acc02f8629ed9b648289b19a4592981bc8f3ec",
+      "bytes": 294147,
+      "lines": 6833,
+      "sha256": "4ff50788320499a3d2dc6edf5c1e8523195807fa4132c8bcdc59b1e72ad486ec",
+      "git_blob": "5741dc792d8db54fd62456de1688be3fb311c8a9",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
     },
     {
       "path": "app/Resources/Lang/Fr.json",
-      "bytes": 326755,
-      "lines": 6839,
-      "sha256": "b178304c18305125f5fe88bbe717e73339de3041b35e3af3a2084147490d0d6f",
-      "git_blob": "cb49217184afc8b8430fdbf273c2087cef3e4b13",
+      "bytes": 327506,
+      "lines": 6850,
+      "sha256": "f41b861879f30fe6aba2131439179247dbceba99c2a683c510ca741530f3267c",
+      "git_blob": "dcad3bf913529b528984d381b47308263eac3197",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
     },
     {
       "path": "app/Resources/Lang/Tr.json",
-      "bytes": 308338,
-      "lines": 6839,
-      "sha256": "76c476be63166401befcd93463b8877a3d76d06d46c1fc1537de07b1df0efec7",
-      "git_blob": "f00d3d8c7233d61bccbd8970b0a6276960ad663c",
+      "bytes": 309079,
+      "lines": 6850,
+      "sha256": "328d478dff35808e3a7c2e594c2f440c5e32c6ed56a0116106e6d775cfbf56a7",
+      "git_blob": "158400e361c36bea85e2b8b30df5f26ace8d8e90",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
@@ -1535,10 +1535,10 @@
     },
     {
       "path": "app/SvcApp/StkPost.cs",
-      "bytes": 81458,
-      "lines": 1674,
-      "sha256": "5bcb1c02d3b92ba52aec659c1006c6a218d59a1056b9365afb9d159084ecce07",
-      "git_blob": "30849fbe12e96299f6facde280c9a8e2ec34c4f0",
+      "bytes": 85212,
+      "lines": 1760,
+      "sha256": "152c59008b068dd572afc99ba3682a6b4f9ed6dcaf37e6ce8422c4f2b535e11a",
+      "git_blob": "04e7e19d6d3271dfc558ebc816830cd992bb9186",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Posts inventory effects for commercial documents. Sales: qty out; Sales return: qty in; Purchase: qty in; Purchase return: qty out. Updates the material stock ledger and appends movement audit rows."
@@ -3505,10 +3505,10 @@
     },
     {
       "path": "app/Views/WhsWin.xaml.cs",
-      "bytes": 107061,
-      "lines": 2375,
-      "sha256": "c85a8744e626ffbb73e57e4566f354bad98e0137118a050b9d5f8c62be002938",
-      "git_blob": "8d5c8111ddf0adcaf67a93dc887cfb70a94a6001",
+      "bytes": 109331,
+      "lines": 2407,
+      "sha256": "8c1163b79988678adb7017e8630af0857b02f0e2b278c982da0b8346104f2d1a",
+      "git_blob": "03bcd7d36fdec4ac07d933b163df33efac267024",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Warehouse card (v2). Inherits for language, RTL/LTR, theme, and geometry persistence. Data contract: and the warehouses table. All user-visible strings come from language resources via T(\"WhsWin.*\")."
@@ -4767,8 +4767,8 @@
       "path": "docs/FILE_DEPENDENCIES.json",
       "bytes": 784217,
       "lines": 18229,
-      "sha256": "e0d66e32998e3dd00fa1feccef5d8d6941a64b7b9cf3f75ad01489cd1951cfa7",
-      "git_blob": "8a27e0a4c274da2d27b4cd7c091b35aced17bc18",
+      "sha256": "3e4bf0efcf45aef43ca87416cd80a0a74d62b85603eb60243c48c22d861c0f33",
+      "git_blob": "21112fd1bb20b04fadf0cfcb290dd3f35e222141",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4777,8 +4777,8 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2671,
       "lines": 59,
-      "sha256": "e84019037a9c98bb77615ba07f5030573bb0b05a8440f4f440d3c6682e941075",
-      "git_blob": "fbc463971aa783b1e2c0e5bc8c6adb3f607d576c",
+      "sha256": "4d1467f19646b7e374ce60e6e4d83c4e489102ac26bbc38130e2a6ed3c097ee9",
+      "git_blob": "cf2430c353c9940503ff0f52827f00182ab54a14",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
@@ -4787,8 +4787,8 @@
       "path": "docs/FILE_INDEX.md",
       "bytes": 267692,
       "lines": 1054,
-      "sha256": "973c58d9a08ffc90f34e6d05ec770c12e4ec490e2a86f730aa8c48c7c0bab81b",
-      "git_blob": "7ecbbbfd8b143a923a0a758f256c0fed276ef996",
+      "sha256": "d462b5b4eb6745841132febb9bd8a4ab2b4712761c736c5a9bacaa1aaeb41fdb",
+      "git_blob": "32d50107039ac958fd1abd0ab9b15756bd47af22",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
@@ -4797,8 +4797,8 @@
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "bytes": 440125,
       "lines": 14080,
-      "sha256": "acfed0b8bd767994fafb93cba1692a60633179d05a67b87ec948811aa503ada6",
-      "git_blob": "a4b5888bdfbea685d8c175ff9546c349446b5313",
+      "sha256": "25ed89cc423f93ffdcb6cfdff34e08ed212657eb0b1250ee494a8392b773c64a",
+      "git_blob": "6e27fda4ba0504f3867f84610efdc0e66f16554d",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -7985,10 +7985,10 @@
     },
     {
       "path": "tests/Kern.Tests/InvPcT.cs",
-      "bytes": 103403,
-      "lines": 2044,
-      "sha256": "ef09ad37d912d704db211215815b3edce503d8cab2d946fd32bdcc1fc1f73368",
-      "git_blob": "5e7b294f6bfba0aef3461fee7a0a5df458db09c3",
+      "bytes": 115054,
+      "lines": 2246,
+      "sha256": "38221068245661511363fa00a6964c147601f21bc93f8a9ec5aaf2bfbccd0db8",
+      "git_blob": "a742252e3d298185113b0ce45aa446e578e96ea9",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Fix Phase Step 5 — InvRepo.Post correctness (sweep I-1 / I-2 and the §2 reversal defects, plus Step 4 owner flag 3): * (a) the sweep's exact case — lines 1,000 + tax 150 − header discount 100 stores 1,050 and posts EXACTLY 1,050 to the GL a"
