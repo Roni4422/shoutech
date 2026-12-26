@@ -2018,13 +2018,13 @@
         x:Key="RecordNavButtonStyle"
         TargetType="{x:Type Button}"
         BasedOn="{StaticResource VisuButtonStyle}">
-        <Setter Property="Width" Value="30"/>
-        <Setter Property="MinWidth" Value="30"/>
-        <Setter Property="Height" Value="30"/>
+        <Setter Property="Width" Value="24"/>
+        <Setter Property="MinWidth" Value="24"/>
+        <Setter Property="Height" Value="24"/>
         <Setter Property="Padding" Value="0"/>
         <Setter Property="Margin" Value="1"/>
         <Setter Property="FontFamily" Value="Segoe UI Symbol"/>
-        <Setter Property="FontSize" Value="18"/>
+        <Setter Property="FontSize" Value="16"/>
         <Setter Property="FontWeight" Value="Bold"/>
         <Setter Property="HorizontalContentAlignment" Value="Center"/>
         <Setter Property="VerticalContentAlignment" Value="Center"/>
