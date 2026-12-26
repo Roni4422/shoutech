@@ -2001,7 +2001,7 @@ namespace ShouTech.App.Views
                                 StkPost.MoveMaterialHistory(sourceId.Value, targetId.Value, progress));
                             AppHost.Logging?.LogInfo(
                                 "MaterialHistoryMove",
-                                $"[INV-MRG-000] Moved {result.DocumentLines} document lines and {result.Movements} stock movements from material {sourceId} to {targetId} for company '{AppState.CurrentCompanyCode}'.");
+                                $"[INV-MRG-000] Moved {result.DocumentLines} document lines, {result.Movements} stock movements, and {result.RelatedRows} related rows from material {sourceId} to {targetId} for company '{AppState.CurrentCompanyCode}'. Movement range: {result.FirstMovementDate} through {result.LastMovementDate}. Material references: {result.ReferencesBefore} before, {result.ReferencesAfter} after.");
                             MessageBox.Show(
                                 this,
                                 T("Inventory.MaterialMoveCompleted").Replace(
