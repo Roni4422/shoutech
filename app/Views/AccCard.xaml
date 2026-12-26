@@ -84,8 +84,8 @@
                  numeric text and needs no direction pin. -->
             <StackPanel Grid.Row="1" Grid.Column="0" Grid.ColumnSpan="3" Orientation="Horizontal"
                         VerticalAlignment="Center" Margin="0,5,0,0"
-                        Tag="RecordNavigationBar">
-                local:FlowAlign.AlignStart="True"/>
+                        Tag="RecordNavigationBar"
+                        local:FlowAlign.AlignStart="True">
                 <Button x:Name="BtnFirst" Tag="Common.First" Style="{StaticResource RecordNavButtonStyle}" Click="First_Click" loc:LocProps.ToolTipKey="Common.First"/>
                 
 
