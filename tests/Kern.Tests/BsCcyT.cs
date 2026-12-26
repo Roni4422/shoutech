@@ -60,7 +60,7 @@ public class BaseCurrencyTests
                 new JournalLineRequest(cash, 100m, 0m),
                 new JournalLineRequest(sales, 0m, 100m)
             },
-            currencyCode: "USD", exchangeRate: 3.75m, documentNumber: "JV-FX-1");
+            currencyCode: "USD", exchangeRate: 3.75m, documentNumber: "JV-FX-1", classificationRequest: new AccountingClassificationRequest(AccountingSourceKind.JournalVoucher, AccountingTransactionNature.Sale));
         await journal.PostAsync(entryId, Actor);
 
         var snapshot = await store.FindByDocumentNumberAsync(db.CompanyId, "JV-FX-1");
@@ -103,10 +103,10 @@ public class BaseCurrencyTests
 
         var usd = await journal.CreateDraftAsync(db.CompanyId, new DateOnly(2026, 3, 10), "USD", Actor,
             new[] { new JournalLineRequest(cash, 100m, 0m), new JournalLineRequest(sales, 0m, 100m) },
-            currencyCode: "USD", exchangeRate: 3.75m, documentNumber: "JV-FX-M1");
+            currencyCode: "USD", exchangeRate: 3.75m, documentNumber: "JV-FX-M1", classificationRequest: new AccountingClassificationRequest(AccountingSourceKind.JournalVoucher, AccountingTransactionNature.Sale));
         var eur = await journal.CreateDraftAsync(db.CompanyId, new DateOnly(2026, 3, 11), "EUR", Actor,
             new[] { new JournalLineRequest(cash, 50m, 0m), new JournalLineRequest(sales, 0m, 50m) },
-            currencyCode: "EUR", exchangeRate: 4.2m, documentNumber: "JV-FX-M2");
+            currencyCode: "EUR", exchangeRate: 4.2m, documentNumber: "JV-FX-M2", classificationRequest: new AccountingClassificationRequest(AccountingSourceKind.JournalVoucher, AccountingTransactionNature.Sale));
         await journal.PostAsync(usd, Actor);
         await journal.PostAsync(eur, Actor);
         Assert.Equal(375m + 210m, Convert.ToDecimal(Scalar(db,
@@ -116,7 +116,7 @@ public class BaseCurrencyTests
         // transaction currency but NOT in base: posting must refuse.
         var bad = await journal.CreateDraftAsync(db.CompanyId, new DateOnly(2026, 3, 12), "Bad base", Actor,
             new[] { new JournalLineRequest(cash, 10m, 0m), new JournalLineRequest(sales, 0m, 10m) },
-            currencyCode: "USD", exchangeRate: 3.75m, documentNumber: "JV-FX-M3");
+            currencyCode: "USD", exchangeRate: 3.75m, documentNumber: "JV-FX-M3", classificationRequest: new AccountingClassificationRequest(AccountingSourceKind.JournalVoucher, AccountingTransactionNature.Sale));
         Exec(db, $"UPDATE journal_entry_lines SET base_credit = 1 WHERE journal_entry_id = '{bad:D}' AND base_credit > 0;");
         var error = await Assert.ThrowsAsync<AppError>(() => journal.PostAsync(bad, Actor));
         Assert.Equal(ErrorCodes.JournalNotBalanced, error.Code);
@@ -193,7 +193,7 @@ public class BaseCurrencyTests
         var sales = await store.ResolveAccountIdAsync(db.CompanyId, "301");
         var entryId = await journal.CreateDraftAsync(db.CompanyId, new DateOnly(2026, 3, 10), "Legacy", Actor,
             new[] { new JournalLineRequest(cash, 100m, 0m), new JournalLineRequest(sales, 0m, 100m) },
-            currencyCode: "USD", exchangeRate: 3.75m, documentNumber: "JV-FX-LEG");
+            currencyCode: "USD", exchangeRate: 3.75m, documentNumber: "JV-FX-LEG", classificationRequest: new AccountingClassificationRequest(AccountingSourceKind.JournalVoucher, AccountingTransactionNature.Sale));
         // Simulate a pre-062 draft: base amounts absent.
         Exec(db, $"UPDATE journal_entry_lines SET base_debit = NULL, base_credit = NULL, exchange_rate = NULL WHERE journal_entry_id = '{entryId:D}';");
         await journal.PostAsync(entryId, Actor);
