@@ -1072,7 +1072,7 @@ public sealed class DefinitionRepository : IDefinitionRepository
         PaidAmount = ReadDecimal(reader, 5),
         PaidDate = ReadDate(reader, 6),
         Status = ReadString(reader, 7) ?? ScheduleStatuses.Due,
-        ReceiptNo = reader.FieldCount > 8 ? ReadString(reader, 8) : null
+        ReceiptNo = reader.FieldCount == 9 ? ReadString(reader, 8) : null
     };
 
     private static DeliveryRequest ReadDeliveryRequest(DbDataReader reader) => new()
