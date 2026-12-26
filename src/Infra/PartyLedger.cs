@@ -550,7 +550,7 @@ public static class PartyLedger
               AND {kindFilter}
               AND UPPER(COALESCE(d.currency_code, @currency)) = @currency
               AND d.grand_total - {withholdingExpr} - d.paid_amount > 0.005
-            ORDER BY CASE WHEN @preferred IS NOT NULL AND d.doc_no = @preferred THEN 0 ELSE 1 END,
+            ORDER BY CASE WHEN CAST(@preferred AS TEXT) IS NOT NULL AND d.doc_no = CAST(@preferred AS TEXT) THEN 0 ELSE 1 END,
                      {dueExpr}, d.doc_id
             """ + (IsPostgres(provider) ? " FOR UPDATE" : "")))
         {
