@@ -7101,6 +7101,8 @@
     "NumberingSection": "Numérotation",
     "FontSection": "Police",
     "FontFamily": "Famille de police",
+    "MenuFontSize": "Taille de police de la barre de menus",
+    "FontScopeLabel": "Portée de la police",
     "FontThemeDefault": "Par défaut du thème",
     "FontPreviewText": "ShouTech ERP — Facture de vente 0123456789",
     "NumbersSection": "Nombres, date et heure",

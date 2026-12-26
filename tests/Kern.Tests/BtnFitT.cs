@@ -171,6 +171,14 @@ public sealed class BtnFitT
         // ribbon tab captions to the ribbon command font.
         Assert.Contains("RibbonTabHeader", scale);
         Assert.Contains("MenuBarFontSize", scale);
+        // Options -> Font carries a dedicated menu-bar size field
+        // (owner 2026-12-26) and the central pass publishes the
+        // effective size to the MenuFontSize resource the ribbon
+        // tab captions bind.
+        var optWin = Read("app", "Views", "OptWin.cs");
+        Assert.Contains("Options.MenuFontSize", optWin);
+        Assert.Contains("_txtMenuFontSize", optWin);
+        Assert.Contains("appResources[\"MenuFontSize\"]", scale);
         var shRibn = Read("app", "Themes", "ShRibn.xaml");
         Assert.Contains("{DynamicResource MenuFontSize}", shRibn);
         var visu = Read("app", "SvcApp", "VisuId.cs");

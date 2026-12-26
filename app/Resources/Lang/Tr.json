@@ -7101,6 +7101,8 @@
     "NumberingSection": "Numaralandırma",
     "FontSection": "Yazı tipi",
     "FontFamily": "Yazı tipi ailesi",
+    "MenuFontSize": "Menü çubuğu yazı boyutu",
+    "FontScopeLabel": "Yazı kapsamı",
     "FontThemeDefault": "Tema varsayılanı",
     "FontPreviewText": "ShouTech ERP — Satış faturası 0123456789",
     "NumbersSection": "Sayılar, tarih ve saat",

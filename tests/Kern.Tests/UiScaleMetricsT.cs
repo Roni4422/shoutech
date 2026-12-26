@@ -43,10 +43,18 @@ public sealed class UiScaleMetricsT
         Assert.Equal(22, UiScaleMetrics.GridHeaderHeight(11, arabic: false));
         Assert.True(UiScaleMetrics.GridRowHeight(13, arabic: true) > 24);
         Assert.True(UiScaleMetrics.GridHeaderHeight(13, arabic: false) > 22);
-        // Menu bar larger than ribbon (owner 2026-12-25).
-        Assert.Equal(14, UiScaleMetrics.MenuBarFontSize(11, 11));
-        Assert.True(UiScaleMetrics.MenuBarFontSize(13, 11) > 13);
+        // Menu bar default larger than ribbon (owner 2026-12-25):
+        // unset preference means ribbon + 3.
+        Assert.Equal(14, UiScaleMetrics.MenuBarFontSize(11, null));
+        Assert.True(UiScaleMetrics.MenuBarFontSize(13, null) > 13);
+        // An explicit Options -> Font menu-bar size wins exactly,
+        // smaller or larger (owner 2026-12-26: 14 too large, must
+        // be reducible alone from Options).
+        Assert.Equal(12, UiScaleMetrics.MenuBarFontSize(11, 12));
+        Assert.Equal(11, UiScaleMetrics.MenuBarFontSize(11, 11));
         Assert.Equal(16, UiScaleMetrics.MenuBarFontSize(11, 16));
+        Assert.Equal(10, UiScaleMetrics.MenuBarFontSize(11, 8));
+        Assert.Equal(20, UiScaleMetrics.MenuBarFontSize(11, 24));
         Assert.True(UiScaleMetrics.FieldHeight(13, arabic: true)
             > UiScaleMetrics.FieldHeight(11, arabic: true));
         Assert.True(UiScaleMetrics.FieldHeight(16, arabic: false)

@@ -7243,6 +7243,8 @@
     "NumberingSection": "الترقيم",
     "FontSection": "الخط",
     "FontFamily": "نوع الخط",
+    "MenuFontSize": "حجم خط شريط القوائم",
+    "FontScopeLabel": "نطاق الخط",
     "FontThemeDefault": "الافتراضي للسمة",
     "FontPreviewText": "شوتك — فاتورة مبيعات 0123456789",
     "NumbersSection": "الأرقام والتاريخ والوقت",

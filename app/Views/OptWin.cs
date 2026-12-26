@@ -81,6 +81,13 @@ public sealed class OptWin : BaseWin
     // live preview rendered in the chosen typography.
     private readonly ComboBox _cmbFontFamily = new();
     private readonly ComboBox _cmbFontScope = new();
+    // Dedicated menu-bar size (owner 2026-12-26): the ribbon tab
+    // captions alone, reducible below the 14 default. Stored in
+    // FontSizes.Menus; unset means the ribbon+3 default.
+    private readonly TextBox _txtMenuFontSize = new();
+    private double _loadedMenuFontSize;
+    private bool _menuFontExplicit;
+    private readonly TextBlock _fontPreviewMenu = new();
     private UiFontScope _activeFontScope = UiFontScope.Application;
     private bool _loadingFontScope;
     private readonly ComboBoxItem _fontDefaultItem = new();
@@ -346,10 +353,15 @@ public sealed class OptWin : BaseWin
                      .OrderBy(n => n, StringComparer.CurrentCultureIgnoreCase))
             _cmbFontFamily.Items.Add(new ComboBoxItem { Content = family, Tag = family });
         AddField(font, "Options.FontFamily", _cmbFontFamily);
+        // Menus is excluded from the scope list: it has its own
+        // dedicated menu-bar field below, so one value never has
+        // two competing controls.
         foreach (var scope in Enum.GetValues<UiFontScope>())
-            _cmbFontScope.Items.Add(new ComboBoxItem { Tag = scope.ToString() });
-        AddField(font, "Options.FontScope", _cmbFontScope);
+            if (scope != UiFontScope.Menus)
+                _cmbFontScope.Items.Add(new ComboBoxItem { Tag = scope.ToString() });
+        AddField(font, "Options.FontScopeLabel", _cmbFontScope);
         AddField(font, "Options.FontSize", _txtFontSize);
+        AddField(font, "Options.MenuFontSize", _txtMenuFontSize);
         _cmbFontScope.SelectionChanged += (_, _) => OnFontScopeChanged();
         var fontPreview = new Border
         {
@@ -364,6 +376,9 @@ public sealed class OptWin : BaseWin
         _fontPreviewBody.Margin = new Thickness(0, 4, 0, 0);
         _fontPreviewSmall.Margin = new Thickness(0, 2, 0, 0);
         _fontPreviewSmall.Opacity = 0.75;
+        _fontPreviewMenu.FontWeight = FontWeights.SemiBold;
+        _fontPreviewMenu.Margin = new Thickness(0);
+        fontPreviewStack.Children.Add(_fontPreviewMenu);
         fontPreviewStack.Children.Add(_fontPreviewHead);
         fontPreviewStack.Children.Add(_fontPreviewBody);
         fontPreviewStack.Children.Add(_fontPreviewSmall);
@@ -375,6 +390,7 @@ public sealed class OptWin : BaseWin
         font.Children.Add(fontPreview);
         _cmbFontFamily.SelectionChanged += (_, _) => RefreshFontPreview();
         _txtFontSize.TextChanged += (_, _) => RefreshFontPreview();
+        _txtMenuFontSize.TextChanged += (_, _) => RefreshFontPreview();
 
         // ---- Numbers, date & time (§3.2) ------------------------------
         var numbers = BeginSection("Options.NumbersSection", "Options.ScopePersonal");
@@ -1660,6 +1676,13 @@ public sealed class OptWin : BaseWin
         _activeFontScope = UiFontScope.Application;
         _txtFontSize.Text = _pref.FontSize.ToString("0", CultureInfo.InvariantCulture);
         _loadingFontScope = false;
+        _menuFontExplicit = _pref.FontSizes?.Menus.HasValue == true;
+        _loadedMenuFontSize = UiScaleMetrics.MenuBarFontSize(
+            _pref.FontSizes?.GetValue(UiFontScope.Ribbon, _pref.FontSize)
+                ?? _pref.FontSize,
+            _pref.FontSizes?.Menus);
+        _txtMenuFontSize.Text =
+            _loadedMenuFontSize.ToString("0", CultureInfo.InvariantCulture);
         _txtQtyDecimals.Text = _pref.QtyDecimalPlaces.ToString(CultureInfo.InvariantCulture);
         _txtPriceDecimals.Text = _pref.PriceDecimalPlaces.ToString(CultureInfo.InvariantCulture);
         _chkGroupThousands.IsChecked = _pref.GroupThousands;
@@ -1777,8 +1800,13 @@ public sealed class OptWin : BaseWin
             CultureInfo.InvariantCulture, out var parsed)
             ? Math.Clamp(parsed, 10, 20)
             : _pref.FontSize;
-        foreach (var block in new[] { _fontPreviewHead, _fontPreviewBody, _fontPreviewSmall })
+        foreach (var block in new[] { _fontPreviewMenu, _fontPreviewHead, _fontPreviewBody, _fontPreviewSmall })
             block.FontFamily = family;
+        _fontPreviewMenu.FontSize =
+            double.TryParse(_txtMenuFontSize.Text, NumberStyles.Float,
+                CultureInfo.InvariantCulture, out var menuParsed)
+                ? Math.Clamp(menuParsed, 10, 20)
+                : _loadedMenuFontSize;
         _fontPreviewHead.FontSize = size + 5;
         _fontPreviewBody.FontSize = size;
         _fontPreviewSmall.FontSize = Math.Max(size - 2, 8);
@@ -1837,6 +1865,7 @@ public sealed class OptWin : BaseWin
     private async void Save()
     {
         if (!TryInt(_txtFontSize, "Options.FontSize", out var fontSize) ||
+            !TryInt(_txtMenuFontSize, "Options.MenuFontSize", out var menuFontSize) ||
             !TryInt(_txtQtyDecimals, "Options.QtyDecimals", out var qtyDecimals) ||
             !TryInt(_txtPriceDecimals, "Options.PriceDecimals", out var priceDecimals) ||
             !TryInt(_txtAutoSave, "Options.AutoSaveInterval", out var autoSave) ||
@@ -1890,6 +1919,17 @@ public sealed class OptWin : BaseWin
         }
         else
             _pref.FontSizes.SetValue(_activeFontScope, fontSize);
+        // Menu-bar size: persist when the user changed it or had
+        // already chosen one explicitly (an application-size reset
+        // above must not silently drop that choice); untouched
+        // default stays unset so it keeps following ribbon + 3.
+        if (_menuFontExplicit ||
+            Math.Abs(menuFontSize - _loadedMenuFontSize) > 0.01)
+        {
+            _pref.FontSizes.SetValue(UiFontScope.Menus, menuFontSize);
+            _menuFontExplicit = true;
+            _loadedMenuFontSize = Math.Clamp(menuFontSize, 10, 20);
+        }
         _pref.QtyDecimalPlaces = Math.Clamp(qtyDecimals, 0, 4);
         _pref.PriceDecimalPlaces = Math.Clamp(priceDecimals, 0, 4);
         _pref.GroupThousands = _chkGroupThousands.IsChecked == true;
@@ -2021,6 +2061,7 @@ public sealed class OptWin : BaseWin
             item.Content = T("Options.Theme." + item.Tag);
         foreach (var item in _cmbFontScope.Items.OfType<ComboBoxItem>())
             item.Content = T("Options.FontScope." + item.Tag);
+        _fontPreviewMenu.Text = T("Options.FontPreviewText");
         _fontPreviewHead.Text = T("Options.FontPreviewText");
         _fontPreviewBody.Text = T("Options.FontPreviewText");
         _fontPreviewSmall.Text = T("Options.FontPreviewText");

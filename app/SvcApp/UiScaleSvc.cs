@@ -68,12 +68,16 @@ public static class UiScaleMetrics
     public static double GridHeaderHeight(double fontSize)
         => FieldHeight(fontSize, arabic: false);
 
-    /// <summary>Menu-bar (ribbon tab caption) font: always larger
-    /// than the ribbon command font (owner 2026-12-25 — the menu
-    /// bar read smaller than the ribbon). Default 14 over an 11pt
-    /// ribbon; an explicit larger Menus preference still wins.</summary>
-    public static double MenuBarFontSize(double ribbonFont, double menuFont)
-        => Math.Clamp(Math.Max(ClampFont(menuFont), ClampFont(ribbonFont) + 3), 10, 20);
+    /// <summary>Menu-bar (ribbon tab caption) font. Default is
+    /// ribbon + 3 (14 over an 11pt ribbon, owner 2026-12-25 — the
+    /// menu bar read smaller than the ribbon), but an explicit
+    /// Options -> Font menu-bar size wins exactly, smaller or
+    /// larger (owner 2026-12-26: 14 read too large and could not
+    /// be reduced alone from Options).</summary>
+    public static double MenuBarFontSize(double ribbonFont, double? menuFont)
+        => menuFont.HasValue
+            ? ClampFont(menuFont.Value)
+            : Math.Clamp(ClampFont(ribbonFont) + 3, 10, 20);
 
     public static double ButtonHeight(double fontSize, bool arabic = false)
         => FieldHeight(fontSize, arabic);
@@ -193,6 +197,16 @@ public static class UiScaleSvc
             var arabic = ShellContext.LanguageCode.StartsWith(
                 "ar", StringComparison.OrdinalIgnoreCase);
             var global = UiScaleMetrics.ClampFont(preferences.FontSize);
+            // The menu-bar captions bind DynamicResource
+            // MenuFontSize (ShRibn/MWin styles); publish the
+            // effective preference centrally so every caption —
+            // including tabs created after this pass — follows
+            // Options -> Font at once, not the theme default 14.
+            var menuBarFont = UiScaleMetrics.MenuBarFontSize(
+                sizes.GetValue(UiFontScope.Ribbon, global), sizes.Menus);
+            var appResources = System.Windows.Application.Current?.Resources;
+            if (appResources != null)
+                appResources["MenuFontSize"] = menuBarFont;
             // Stage 11: startup dialogs (company/login/language) stay
             // compact Al-Ameen-like at the 11pt base scale so fields
             // and buttons are fully visible on small screens/scaling;
@@ -294,7 +308,7 @@ public static class UiScaleSvc
                 || FindAncestorRibbonTabHeader(element) != null)
             {
                 var menuFont = UiScaleMetrics.MenuBarFontSize(
-                    ribbonFont, sizes.GetValue(UiFontScope.Menus, global));
+                    ribbonFont, sizes.Menus);
                 if (element is Control menuControl)
                     menuControl.FontSize = menuFont;
                 else if (element is TextBlock menuText)

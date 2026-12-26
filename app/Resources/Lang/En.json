@@ -7102,6 +7102,8 @@
     "NumberingSection": "Numbering",
     "FontSection": "Font",
     "FontFamily": "Font family",
+    "MenuFontSize": "Menu bar font size",
+    "FontScopeLabel": "Font scope",
     "FontThemeDefault": "Theme default",
     "FontPreviewText": "ShouTech ERP — Sales invoice 0123456789",
     "NumbersSection": "Numbers, date & time",
