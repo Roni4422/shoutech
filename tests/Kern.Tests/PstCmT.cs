@@ -43,7 +43,7 @@ namespace Kern.Tests
                         new JournalLineRequest(context.DebitAccount, 25m, 0m),
                         new JournalLineRequest(context.CreditAccount, 0m, 25m)
                     },
-                    documentNumber: "JV-PC-001");
+                    documentNumber: "JV-PC-001", classificationRequest: new AccountingClassificationRequest(AccountingSourceKind.JournalVoucher, AccountingTransactionNature.Adjustment));
 
                 await context.Service.UpdateDraftAsync(
                     context.CompanyId, journalId, new DateOnly(2026, 10, 17), "Edited description", Actor,
@@ -90,7 +90,7 @@ namespace Kern.Tests
                         new JournalLineRequest(context.DebitAccount, 25m, 0m),
                         new JournalLineRequest(context.CreditAccount, 0m, 25m)
                     },
-                    documentNumber: "JV-PC-002");
+                    documentNumber: "JV-PC-002", classificationRequest: new AccountingClassificationRequest(AccountingSourceKind.JournalVoucher, AccountingTransactionNature.Adjustment));
                 await context.Service.PostAsync(journalId, Actor);
 
                 var error = await Assert.ThrowsAsync<AppError>(() => context.Service.UpdateDraftAsync(
@@ -127,7 +127,7 @@ namespace Kern.Tests
                         new JournalLineRequest(context.DebitAccount, 25m, 0m),
                         new JournalLineRequest(context.CreditAccount, 0m, 25m)
                     },
-                    documentNumber: "JV-PC-003");
+                    documentNumber: "JV-PC-003", classificationRequest: new AccountingClassificationRequest(AccountingSourceKind.JournalVoucher, AccountingTransactionNature.Adjustment));
 
                 var error = await Assert.ThrowsAsync<AppError>(() => context.Service.UpdateDraftAsync(
                     context.CompanyId, journalId, new DateOnly(2026, 10, 16), "Unbalanced edit", Actor,
@@ -244,7 +244,7 @@ namespace Kern.Tests
                         new JournalLineRequest(context.DebitAccount, 100m, 0m, null, "CC-MAIN"),
                         new JournalLineRequest(context.CreditAccount, 0m, 100m)
                     },
-                    documentNumber: "JV-PC-010");
+                    documentNumber: "JV-PC-010", classificationRequest: new AccountingClassificationRequest(AccountingSourceKind.JournalVoucher, AccountingTransactionNature.Adjustment));
                 await context.Service.PostAsync(allocatedId, Actor);
 
                 var directId = await context.Service.CreateDraftAsync(
@@ -254,7 +254,7 @@ namespace Kern.Tests
                         new JournalLineRequest(context.DebitAccount, 50m, 0m, null, "CC-A"),
                         new JournalLineRequest(context.CreditAccount, 0m, 50m)
                     },
-                    documentNumber: "JV-PC-011");
+                    documentNumber: "JV-PC-011", classificationRequest: new AccountingClassificationRequest(AccountingSourceKind.JournalVoucher, AccountingTransactionNature.Adjustment));
                 await context.Service.PostAsync(directId, Actor);
 
                 await using var connection = new SqliteConnection(context.ConnectionString);
@@ -299,7 +299,7 @@ namespace Kern.Tests
                         new JournalLineRequest(context.DebitAccount, 100m, 0m, null, "CC-GRP"),
                         new JournalLineRequest(context.CreditAccount, 0m, 100m)
                     },
-                    documentNumber: "JV-PC-012");
+                    documentNumber: "JV-PC-012", classificationRequest: new AccountingClassificationRequest(AccountingSourceKind.JournalVoucher, AccountingTransactionNature.Adjustment));
 
                 var error = await Assert.ThrowsAsync<AppError>(() => context.Service.PostAsync(journalId, Actor));
                 Assert.Equal(ErrorCodes.CostCenterNotLeaf, error.Code);
@@ -333,7 +333,7 @@ namespace Kern.Tests
                         new JournalLineRequest(context.DebitAccount, 100m, 0m, null, "CC-BAD"),
                         new JournalLineRequest(context.CreditAccount, 0m, 100m)
                     },
-                    documentNumber: "JV-PC-013");
+                    documentNumber: "JV-PC-013", classificationRequest: new AccountingClassificationRequest(AccountingSourceKind.JournalVoucher, AccountingTransactionNature.Adjustment));
 
                 var error = await Assert.ThrowsAsync<AppError>(() => context.Service.PostAsync(journalId, Actor));
                 Assert.Equal(ErrorCodes.CostCenterAllocationInvalid, error.Code);
