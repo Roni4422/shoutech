@@ -337,6 +337,202 @@ public static class GlPosting
     /// are recorded without re-validating master data that may have
     /// changed since the original posting.
     /// </summary>
+    /// <summary>
+    /// Recalculates a customer installment from its posted receipt vouchers.
+    /// The receipt journal's INS:<schedule-id> reference is the durable link.
+    /// This method must run in the same transaction as posting or reversal.
+    /// </summary>
+    internal static void SyncInstallmentScheduleFromReceipt(
+        DbConnection connection,
+        DbTransaction transaction,
+        string provider,
+        Guid journalEntryId,
+        string actor,
+        bool reversing)
+    {
+        var prov = NormalizeProvider(provider);
+        string companyIdText;
+        string? referenceNumber;
+        string? sourceType;
+        string currencyCode;
+        int status;
+        using (var header = CreateCommand(connection, transaction,
+            "SELECT company_id, reference_number, source_doc_type, currency_code, status FROM journal_entries WHERE journal_entry_id = @id"))
+        {
+            Add(header, "@id", FormatGuid(prov, journalEntryId));
+            using var reader = header.ExecuteReader();
+            if (!reader.Read())
+                throw new InvalidOperationException("The installment receipt journal could not be found.");
+            companyIdText = Convert.ToString(reader.GetValue(0), CultureInfo.InvariantCulture) ?? string.Empty;
+            referenceNumber = reader.IsDBNull(1) ? null : reader.GetString(1);
+            sourceType = reader.IsDBNull(2) ? null : reader.GetString(2);
+            currencyCode = reader.IsDBNull(3) ? string.Empty : reader.GetString(3).Trim().ToUpperInvariant();
+            status = Convert.ToInt32(reader.GetValue(4), CultureInfo.InvariantCulture);
+        }
+
+        if (string.IsNullOrWhiteSpace(referenceNumber)
+            || !referenceNumber.StartsWith("INS:", StringComparison.Ordinal))
+            return;
+        if (!string.Equals(sourceType, "RCV", StringComparison.OrdinalIgnoreCase))
+            throw new InvalidOperationException("Installment schedules can only be settled by customer receipt vouchers.");
+        if ((!reversing && status != (int)JournalEntryStatus.Posted)
+            || (reversing && status != (int)JournalEntryStatus.Reversed))
+            throw new InvalidOperationException("The installment receipt is not in the expected posted or reversed state.");
+
+        var scheduleId = referenceNumber["INS:".Length..].Trim();
+        if (scheduleId.Length == 0)
+            throw new InvalidOperationException("The installment receipt reference does not contain a schedule identity.");
+        var companyId = Guid.Parse(companyIdText);
+        string companyCode;
+        using (var company = CreateCommand(connection, transaction,
+            "SELECT company_code FROM companies WHERE CAST(company_id AS TEXT) = @company"))
+        {
+            Add(company, "@company", FormatGuid(prov, companyId));
+            companyCode = Convert.ToString(company.ExecuteScalar(), CultureInfo.InvariantCulture) ?? string.Empty;
+        }
+        if (string.IsNullOrWhiteSpace(companyCode))
+            throw new InvalidOperationException("The installment receipt company could not be resolved.");
+
+        decimal scheduleAmount;
+        decimal previousPaid;
+        string previousStatus;
+        string planId;
+        string partyCode;
+        string planCurrency;
+        string planStatus;
+        var deletedValue = prov == "PostgreSQL" ? "FALSE" : "0";
+        using (var schedule = CreateCommand(connection, transaction,
+            $@"SELECT s.amount, s.paid_amount, s.status, i.id, i.party_code, i.currency_code, i.status
+               FROM installment_schedule s
+               INNER JOIN installments i ON i.id = s.installment_id AND i.company_id = s.company_id
+               WHERE s.company_id = @company AND s.id = @schedule
+                 AND i.is_deleted = {deletedValue}"))
+        {
+            Add(schedule, "@company", companyCode);
+            Add(schedule, "@schedule", scheduleId);
+            using var reader = schedule.ExecuteReader();
+            if (!reader.Read())
+                throw new InvalidOperationException("The installment schedule row was not found in the receipt's company.");
+            scheduleAmount = Convert.ToDecimal(reader.GetValue(0), CultureInfo.InvariantCulture);
+            previousPaid = Convert.ToDecimal(reader.GetValue(1), CultureInfo.InvariantCulture);
+            previousStatus = Convert.ToString(reader.GetValue(2), CultureInfo.InvariantCulture) ?? ScheduleStatuses.Due;
+            planId = Convert.ToString(reader.GetValue(3), CultureInfo.InvariantCulture) ?? string.Empty;
+            partyCode = Convert.ToString(reader.GetValue(4), CultureInfo.InvariantCulture) ?? string.Empty;
+            planCurrency = Convert.ToString(reader.GetValue(5), CultureInfo.InvariantCulture)?.Trim().ToUpperInvariant() ?? string.Empty;
+            planStatus = Convert.ToString(reader.GetValue(6), CultureInfo.InvariantCulture) ?? string.Empty;
+        }
+        if (string.Equals(planStatus, InstallmentStatuses.Cancelled, StringComparison.OrdinalIgnoreCase))
+            throw new InvalidOperationException("A cancelled installment plan cannot receive or retain posted collections.");
+        if (planCurrency.Length != 3 || !string.Equals(planCurrency, currencyCode, StringComparison.OrdinalIgnoreCase))
+            throw new InvalidOperationException("The receipt currency must match the installment plan currency.");
+
+        string linkCompany;
+        string linkKind;
+        string linkDocKind;
+        long linkParty;
+        decimal linkAmount;
+        string linkCurrency;
+        using (var link = CreateCommand(connection, transaction,
+            "SELECT company_id, party_kind, party_id, doc_kind, amount, currency_code FROM voucher_party_links WHERE journal_entry_id = @id"))
+        {
+            Add(link, "@id", FormatGuid(prov, journalEntryId));
+            using var reader = link.ExecuteReader();
+            if (!reader.Read())
+                throw new InvalidOperationException("An installment receipt must retain its customer party link.");
+            linkCompany = Convert.ToString(reader.GetValue(0), CultureInfo.InvariantCulture) ?? string.Empty;
+            linkKind = Convert.ToString(reader.GetValue(1), CultureInfo.InvariantCulture) ?? string.Empty;
+            linkParty = Convert.ToInt64(reader.GetValue(2), CultureInfo.InvariantCulture);
+            linkDocKind = Convert.ToString(reader.GetValue(3), CultureInfo.InvariantCulture) ?? string.Empty;
+            linkAmount = Convert.ToDecimal(reader.GetValue(4), CultureInfo.InvariantCulture);
+            linkCurrency = reader.IsDBNull(5) ? string.Empty : Convert.ToString(reader.GetValue(5), CultureInfo.InvariantCulture)?.Trim().ToUpperInvariant() ?? string.Empty;
+        }
+        if (!string.Equals(linkCompany, companyCode, StringComparison.OrdinalIgnoreCase)
+            || !string.Equals(linkKind, "C", StringComparison.OrdinalIgnoreCase)
+            || !string.Equals(linkDocKind, "RCV", StringComparison.OrdinalIgnoreCase)
+            || linkAmount <= 0m
+            || !string.Equals(linkCurrency, planCurrency, StringComparison.OrdinalIgnoreCase))
+            throw new InvalidOperationException("The installment receipt must be a positive customer receipt for the plan currency and company.");
+
+        var expectedParty = PartyLedger.ResolveLedgerId(connection, transaction, prov, companyCode, "C", partyCode);
+        if (expectedParty is null || expectedParty.Value != linkParty)
+            throw new InvalidOperationException("The receipt customer does not match the customer assigned to this installment plan.");
+
+        decimal paidTotal;
+        DateOnly? paidDate = null;
+        using (var totals = CreateCommand(connection, transaction,
+            @"SELECT COALESCE(SUM(v.amount), 0), MAX(j.entry_date)
+              FROM journal_entries j
+              INNER JOIN voucher_party_links v ON v.journal_entry_id = j.journal_entry_id
+              WHERE j.company_id = @company AND j.reference_number = @reference
+                AND j.source_doc_type = 'RCV' AND j.status = @posted
+                AND v.company_id = @companyCode AND v.party_kind = 'C'
+                AND v.doc_kind = 'RCV' AND v.party_id = @party
+                AND v.currency_code = @currency"))
+        {
+            Add(totals, "@company", FormatGuid(prov, companyId));
+            Add(totals, "@reference", referenceNumber);
+            Add(totals, "@posted", (int)JournalEntryStatus.Posted);
+            Add(totals, "@companyCode", companyCode);
+            Add(totals, "@party", linkParty);
+            Add(totals, "@currency", planCurrency);
+            using var reader = totals.ExecuteReader();
+            if (!reader.Read())
+                throw new InvalidOperationException("Unable to calculate the installment's posted receipt total.");
+            paidTotal = Convert.ToDecimal(reader.GetValue(0), CultureInfo.InvariantCulture);
+            if (!reader.IsDBNull(1))
+            {
+                var dateText = Convert.ToString(reader.GetValue(1), CultureInfo.InvariantCulture);
+                if (!string.IsNullOrWhiteSpace(dateText))
+                    paidDate = DateOnly.Parse(dateText, CultureInfo.InvariantCulture);
+            }
+        }
+
+        if (paidTotal < 0m || paidTotal > scheduleAmount + 0.005m)
+            throw new InvalidOperationException("Posted receipts exceed the installment amount; the receipt transaction has been rolled back.");
+        if (!reversing && previousPaid > paidTotal + 0.005m)
+            throw new InvalidOperationException("This installment contains a legacy collection without a linked posted receipt. Reconcile it before posting another receipt.");
+
+        var normalizedPaid = Math.Min(paidTotal, scheduleAmount);
+        var newStatus = normalizedPaid <= 0m
+            ? ScheduleStatuses.Due
+            : normalizedPaid + 0.005m >= scheduleAmount
+                ? ScheduleStatuses.Paid
+                : ScheduleStatuses.Partial;
+        using (var update = CreateCommand(connection, transaction,
+            @"UPDATE installment_schedule
+              SET paid_amount = @paid, paid_date = @date, status = @status,
+                  updated_by = @actor, updated_at = CURRENT_TIMESTAMP
+              WHERE company_id = @company AND id = @schedule
+                AND paid_amount = @oldPaid AND status = @oldStatus"))
+        {
+            Add(update, "@paid", normalizedPaid);
+            Add(update, "@date", (object?)(prov == "PostgreSQL" ? paidDate : paidDate?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)) ?? DBNull.Value);
+            Add(update, "@status", newStatus);
+            Add(update, "@actor", actor.Trim());
+            Add(update, "@company", companyCode);
+            Add(update, "@schedule", scheduleId);
+            Add(update, "@oldPaid", previousPaid);
+            Add(update, "@oldStatus", previousStatus);
+            if (update.ExecuteNonQuery() != 1)
+                throw new InvalidOperationException("The installment changed during receipt posting or reversal. Reload and retry; the voucher transaction was rolled back.");
+        }
+
+        var remainingRows = Convert.ToInt64(
+            ExecuteScalar(connection, transaction,
+                "SELECT COUNT(*) FROM installment_schedule WHERE company_id = @company AND installment_id = @plan AND status <> 'Paid'",
+                ("@company", companyCode), ("@plan", planId)),
+            CultureInfo.InvariantCulture);
+        using var planUpdate = CreateCommand(connection, transaction,
+            $@"UPDATE installments
+               SET status = @status, updated_by = @actor, updated_at = CURRENT_TIMESTAMP
+               WHERE company_id = @company AND id = @plan AND status <> 'Cancelled' AND is_deleted = {deletedValue}");
+        Add(planUpdate, "@status", remainingRows == 0 ? InstallmentStatuses.Completed : InstallmentStatuses.Active);
+        Add(planUpdate, "@actor", actor.Trim());
+        Add(planUpdate, "@company", companyCode);
+        Add(planUpdate, "@plan", planId);
+        planUpdate.ExecuteNonQuery();
+    }
+
     public static Guid ReverseInTransaction(
         DbConnection connection, DbTransaction transaction, string provider,
         Guid journalEntryId, string userId, string? details = null)
@@ -539,6 +735,7 @@ public static class GlPosting
         PartyLedger.MirrorForJournalReversal(connection, transaction, prov,
             companyId, journalEntryId, reversalId,
             entryDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture), userId);
+        SyncInstallmentScheduleFromReceipt(connection, transaction, prov, journalEntryId, userId, reversing: true);
         return reversalId;
     }
 
