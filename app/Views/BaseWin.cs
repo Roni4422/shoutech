@@ -892,10 +892,12 @@ public abstract class BaseWin : Window
         ArgumentNullException.ThrowIfNull(numberBox);
         ArgumentNullException.ThrowIfNull(navigate);
 
-        numberBox.Width = 80;
-        numberBox.MinWidth = 80;
-        numberBox.SetResourceReference(HeightProperty, "FieldHeight");
-        numberBox.Margin = new Thickness(0);
+        numberBox.Width = 84;
+        numberBox.MinWidth = 84;
+        numberBox.Height = 24;
+        numberBox.MinHeight = 24;
+        numberBox.MaxHeight = 24;
+        numberBox.Margin = new Thickness(0, 1, 0, 1);
         numberBox.TextAlignment = TextAlignment.Center;
         ApplyFieldStyle(numberBox);
         AttachSerialSearch(numberBox, fetchByNumber, currentNumber);
@@ -914,7 +916,7 @@ public abstract class BaseWin : Window
             Text = T("RecordNavigation.Number"),
             Tag = "RecordNavigation.Number",
             VerticalAlignment = VerticalAlignment.Center,
-            Margin = new Thickness(0)
+            Margin = new Thickness(0, 0, 4, 0)
         };
         label.SetResourceReference(TextBlock.ForegroundProperty, "TextSecondaryBrush");
         bar.Children.Add(label);
