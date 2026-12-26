@@ -325,7 +325,7 @@ public class DefinitionServiceTests
 
             var error = await Assert.ThrowsAsync<InvalidOperationException>(() =>
                 service.DeleteInstallmentAsync(Company, planId, "tester"));
-            Assert.Contains("recorded payments", error.Message, StringComparison.OrdinalIgnoreCase);
+            Assert.Contains("recorded payments", error.Message.ToLowerInvariant());
 
             var stored = Assert.Single(await service.ListInstallmentsAsync(Company, null, null));
             Assert.Equal(planId, stored.Id);
