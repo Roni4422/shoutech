@@ -109,6 +109,12 @@ jobs:
       - name: Run finance integration harness
         run: dotnet run --project tools/FinT/FinHarness.csproj --configuration Release --no-build
 
+      - name: Build permission and security integration harness
+        run: dotnet build tools/Perm/PermHarness.csproj --configuration Release -warnaserror
+
+      - name: Run permission and security integration harness
+        run: dotnet run --project tools/Perm/PermHarness.csproj --configuration Release --no-build
+
       - name: Build period close integration harness
         run: dotnet build tools/Period/PeriodHarness.csproj --configuration Release -warnaserror
 
