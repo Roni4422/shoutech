@@ -91,3 +91,29 @@ For every acceptance item, record:
 - **Residual risk / owner:** what remains and who must supply the missing proof.
 
 **Current overall release verdict: FAIL / NOT YET VERIFIED.** This is intentional fail-closed reporting, not a claim that the six workstreams contain no implementation.
+
+## Direct v3 branch audit — first implementation pass
+
+Branch under work: `work/quality-gate-37-42` (created from `v3`; all writes in this pass are isolated here).
+
+### #37 — confirmed source-level gaps
+
+The current v3 source was inspected directly (not inferred from the older `reduce-latest` progress comment):
+
+- `src/Infra/DefRp.cs` currently implements `CollectInstallmentAsync` by updating `installment_schedule` and writing an `INS` row directly to `party_ledger`. It does **not** create a GL journal or durable collection-to-journal link. This also conflicts with the later owner-approved workflow: creating a plan/schedule must not post accounting; a due schedule row must open the appropriate receipt/payment/journal document, and only that document's posting may create the accounting effect.
+- The current collection path resolves party kind `C` only. `app/Views/CshWin.cs` supports receipt/customer and payment/supplier links through `voucher_party_links`, but the posting validation accepts only customer receipts and supplier payments. Employee-advance and general-ledger-account schedule directions are not implemented in this v3 path.
+- `src/App/SvcApp/DefSv.cs` exposes a direct `CollectInstallmentAsync` operation; `app/Views/InsW.cs` exposes a Collect button and calls it directly. This is the wrong user workflow and must be replaced by schedule-row drill-through to a voucher/journal editor.
+- The checked v3 tree contains migration 174 for plan currency, but not the migration-214 idempotent collection schema described by the older branch comment. The older commit is therefore not evidence that v3 already has those changes.
+- The inspected v3 installment window has no verified due-today/tomorrow notification integration. Notification behavior still needs to be implemented and tested against company language, timezone, settings, and permissions.
+
+### First defensive code change in this branch
+
+- `src/Infra/DefRp.cs`: soft deletion now runs transactionally and refuses to hide an installment plan once any schedule row has a recorded payment. This protects accounting history from being removed before the linked accounting document is reversed.
+- `tests/Kern.Tests/DefSvT.cs`: added `Installment_CannotSoftDeletePlanWithRecordedPayments` to verify the guard and confirm the plan and paid amount remain visible.
+- This is a targeted integrity safeguard only. It does **not** close #37 and does not resolve the direct-collection workflow gap above.
+
+### Validation status for this pass
+
+- Source edits were committed to the temporary branch.
+- Automated tests and the full solution build have **not** been executed in this environment; the new test is therefore pending execution.
+- No issue has been closed and no changes have been merged to `v3`.
