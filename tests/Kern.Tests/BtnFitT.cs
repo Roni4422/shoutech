@@ -132,14 +132,14 @@ public sealed class BtnFitT
         Assert.Contains(
             "window.Resources[\"FieldHeight\"] = arabic ? 24d : 22d;", shell);
         Assert.Contains(
-            "window.Resources[\"TableRowHeight\"] = arabic ? 24d : 22d;", shell);
+            "window.Resources[\"TableRowHeight\"] = 22d;", shell);
         Assert.Contains(
-            "window.Resources[\"TableHeaderHeight\"] = arabic ? 24d : 22d;", shell);
-        Assert.Equal(24, UiScaleMetrics.GridRowHeight(11, arabic: true));
+            "window.Resources[\"TableHeaderHeight\"] = 22d;", shell);
+        Assert.Equal(22, UiScaleMetrics.GridRowHeight(11, arabic: true));
         Assert.Equal(22, UiScaleMetrics.GridRowHeight(11, arabic: false));
-        Assert.Equal(24, UiScaleMetrics.GridHeaderHeight(11, arabic: true));
+        Assert.Equal(22, UiScaleMetrics.GridHeaderHeight(11, arabic: true));
         Assert.Equal(22, UiScaleMetrics.GridHeaderHeight(11, arabic: false));
-        Assert.True(UiScaleMetrics.GridRowHeight(20, arabic: true) > 24);
+        Assert.True(UiScaleMetrics.GridRowHeight(20, arabic: true) > 22);
         var scale = Read("app", "SvcApp", "UiScaleSvc.cs");
         Assert.Contains("GridRowHeight(gridFont, arabic)", scale);
         Assert.Contains("GridRowHeight(parentGrid.FontSize, arabic)", scale);

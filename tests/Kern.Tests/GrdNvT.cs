@@ -379,6 +379,19 @@ namespace Kern.Tests
             // row, via the ancestor row, same brush as the row.
             Assert.Contains("AncestorType={x:Type DataGridRow}", cell, StringComparison.Ordinal);
             Assert.Contains("IsSelected, RelativeSource", cell, StringComparison.Ordinal);
+            // Man 2026-12-26 (barcode print): the cell being
+            // written in must not be coloured - no selected/
+            // editing cell paint, only the whole selected row.
+            // Grid rows 22, grid font bold 11.
+            Assert.DoesNotContain("<Trigger Property=\"IsSelected\"", cell, StringComparison.Ordinal);
+            Assert.DoesNotContain("<Trigger Property=\"IsEditing\"", cell, StringComparison.Ordinal);
+            Assert.Contains("Property=\"FontWeight\" Value=\"Bold\"", cell, StringComparison.Ordinal);
+            var headerStart = xaml.IndexOf("x:Key=\"VisuDataGridHeaderStyle\"", StringComparison.Ordinal);
+            var header = xaml.Substring(headerStart, cellStart - headerStart);
+            Assert.Contains("Value=\"{DynamicResource TableFontSize}\"", header, StringComparison.Ordinal);
+            Assert.Contains("Property=\"FontWeight\" Value=\"Bold\"", header, StringComparison.Ordinal);
+            Assert.Contains("x:Key=\"TableRowHeight\">22<", xaml, StringComparison.Ordinal);
+            Assert.Contains("x:Key=\"TableFontSize\">11<", xaml, StringComparison.Ordinal);
             // Custom cell/row templates: framework defaults repaint
             // selection with the system highlight (second colour).
             Assert.Contains("ControlTemplate TargetType=\"{x:Type DataGridCell}\"", cell, StringComparison.Ordinal);

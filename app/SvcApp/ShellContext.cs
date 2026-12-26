@@ -304,9 +304,9 @@ public static class ShellContext
         // Language is application-wide. Never let a stale attached stamp on
         // the main window override the live localization catalog.
         LangDirSv.ApplyToWindow(window, activeLang);
-        // Owner metric 2026-12-25 (final): fields and table
-        // rows/headers 24 in Arabic, 22 otherwise at 11pt,
-        // growing dynamically with font/language/text.
+        // Owner metric 2026-12-25/26: fields 24 in Arabic, 22
+        // otherwise at 11pt; table rows/headers 22 at the 11pt
+        // bold base in every language, growing with font/text.
         var arabic = activeLang.StartsWith("ar", StringComparison.OrdinalIgnoreCase);
         // Aliases move with FieldHeight: a window resource that
         // only overrode FieldHeight left AppTextInputHeight /
@@ -315,8 +315,8 @@ public static class ShellContext
         window.Resources["FieldHeight"] = arabic ? 24d : 22d;
         window.Resources["AppTextInputHeight"] = arabic ? 24d : 22d;
         window.Resources["AppComboBoxHeight"] = arabic ? 24d : 22d;
-        window.Resources["TableRowHeight"] = arabic ? 24d : 22d;
-        window.Resources["TableHeaderHeight"] = arabic ? 24d : 22d;
+        window.Resources["TableRowHeight"] = 22d;
+        window.Resources["TableHeaderHeight"] = 22d;
         window.Resources["StartupFieldHeight"] = arabic ? 24d : 22d;
         window.Resources["MultilineFieldHeight"] = arabic ? 46d : 42d;
         window.Resources["StartupMultilineFieldHeight"] = arabic ? 72d : 68d;

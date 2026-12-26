@@ -37,8 +37,10 @@ public static class UiScaleMetrics
         => double.IsFinite(value) ? Math.Clamp(value, 10, 20) : fallback;
 
     // Owner central rule 2026-12-25 (final correction, supersedes
-    // the brief 28/25): single-line fields AND table rows/headers
-    // are 24 in Arabic and 22 in other languages at the 11pt base,
+    // the brief 28/25): single-line fields are 24 in Arabic and
+    // 22 in other languages at the 11pt base; table rows/headers
+    // are 22 at the 11pt bold base in every language (owner
+    // 2026-12-26, barcode-print grid),
     // growing dynamically with a larger font; UiScaleSvc also
     // measures the real text/font/language and takes the larger,
     // so taller glyphs grow the field instead of clipping.
@@ -49,24 +51,32 @@ public static class UiScaleMetrics
     public static double FieldHeight(double fontSize)
         => FieldHeight(fontSize, arabic: false);
 
-    /// <summary>Table row height: same central 24 Arabic / 22 other
-    /// base at 11pt as fields (owner 2026-12-25), scaling with font.</summary>
+    /// <summary>Table row height: 22 at the 11pt bold base in
+    /// every language (owner 2026-12-26), growing with a larger
+    /// grid font so text is never clipped.</summary>
+    public const double GridRowBaseHeight = 22;
+
     public static double GridRowHeight(double fontSize)
-        => FieldHeight(fontSize, arabic: false);
+        => GridRowHeight(fontSize, arabic: false);
 
     public static double GridRowHeight(double fontSize, bool arabic)
-        => FieldHeight(fontSize, arabic);
+    {
+        var font = ClampFont(fontSize);
+        var dynamic = Math.Ceiling(GridRowBaseHeight
+            + (font - 11) * (arabic ? 1.6 : 1.35));
+        return Math.Max(dynamic, GridRowBaseHeight);
+    }
 
-    /// <summary>Table header height: same central 24 Arabic / 22
-    /// other base at 11pt as rows (owner 2026-12-25).</summary>
+    /// <summary>Table header height: same 22 base at 11pt bold
+    /// as rows (owner 2026-12-26).</summary>
     public static double GridHeaderHeight(double fontSize, bool arabic)
-        => FieldHeight(fontSize, arabic);
+        => GridRowHeight(fontSize, arabic);
 
     public static double MultilineFieldHeight(double fontSize)
         => Math.Clamp(Math.Max(36, FieldHeight(fontSize) + 14), 36, 80);
 
     public static double GridHeaderHeight(double fontSize)
-        => FieldHeight(fontSize, arabic: false);
+        => GridRowHeight(fontSize, arabic: false);
 
     /// <summary>Menu-bar (ribbon tab caption) font. Default is
     /// ribbon + 3 (14 over an 11pt ribbon, owner 2026-12-25 — the
@@ -234,8 +244,8 @@ public static class UiScaleSvc
                     var gridFont = sizes.GetValue(UiFontScope.GridCells, global);
                     grid.FontSize = gridFont;
                     grid.RowHeight = double.NaN;
-                    // Exact central table metric: 24 Arabic / 22
-                    // other at 11pt, scaling with the grid font.
+                    // Exact central table metric: rows 22 at the
+                    // 11pt bold base, scaling with the grid font.
                     grid.MinRowHeight =
                         UiScaleMetrics.GridRowHeight(gridFont, arabic);
                     grid.ColumnHeaderHeight = double.NaN;

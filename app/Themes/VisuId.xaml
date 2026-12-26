@@ -2193,6 +2193,12 @@
             <Style TargetType="{x:Type TextBox}" BasedOn="{StaticResource VisuTextBoxStyle}">
                 <Setter Property="Height" Value="{DynamicResource TableRowHeight}"/>
                 <Setter Property="FontSize" Value="{DynamicResource TableFontSize}"/>
+                <Setter Property="FontWeight" Value="Bold"/>
+
+        <!-- Grid font bold 11 (owner 2026-12-26). -->
+        <Setter
+            Property="FontWeight"
+            Value="Bold"/>
                 <Setter Property="Padding" Value="1,0"/>
                 <Setter Property="BorderThickness" Value="0"/>
                 <Setter Property="VerticalContentAlignment" Value="Center"/>
@@ -2200,6 +2206,7 @@
             <Style TargetType="{x:Type ComboBox}" BasedOn="{StaticResource VisuComboBoxStyle}">
                 <Setter Property="Height" Value="{DynamicResource TableRowHeight}"/>
                 <Setter Property="FontSize" Value="{DynamicResource TableFontSize}"/>
+                <Setter Property="FontWeight" Value="Bold"/>
                 <Setter Property="Padding" Value="1,0"/>
                 <Setter Property="BorderThickness" Value="0"/>
                 <Setter Property="VerticalContentAlignment" Value="Center"/>
@@ -2297,9 +2304,9 @@
     <Style x:Key="VisuDataGridHeaderStyle" TargetType="{x:Type DataGridColumnHeader}">
         <Setter Property="Background" Value="{DynamicResource TableHeaderBrush}"/>
         <Setter Property="Foreground" Value="{DynamicResource TextOnDarkBrush}"/>
-        <Setter Property="FontFamily" Value="{DynamicResource ApplicationFontFamilyStrong}"/>
-        <Setter Property="FontSize" Value="{DynamicResource TitleFontSize}"/>
-        <Setter Property="FontWeight" Value="SemiBold"/>
+        <Setter Property="FontFamily" Value="{DynamicResource ApplicationFontFamily}"/>
+        <Setter Property="FontSize" Value="{DynamicResource TableFontSize}"/>
+        <Setter Property="FontWeight" Value="Bold"/>
         <Setter Property="Padding" Value="3,0"/>
         <Setter Property="BorderBrush" Value="{DynamicResource TableHeaderBorderBrush}"/>
         <Setter Property="BorderThickness" Value="0,0,1,1"/>
@@ -2430,6 +2437,7 @@
         <Setter Property="Foreground" Value="{DynamicResource TextOnDarkBrush}"/>
         <Setter Property="FontFamily" Value="{DynamicResource ApplicationFontFamily}"/>
         <Setter Property="FontSize" Value="{DynamicResource TableFontSize}"/>
+        <Setter Property="FontWeight" Value="Bold"/>
         <Setter Property="HorizontalContentAlignment" Value="Center"/>
         <Setter Property="VerticalContentAlignment" Value="Center"/>
         <Setter Property="Padding" Value="0"/>
@@ -2467,6 +2475,8 @@
         <Setter Property="BorderBrush" Value="{DynamicResource DividerBrush}"/>
         <Setter Property="Background" Value="Transparent"/>
         <Setter Property="Foreground" Value="{DynamicResource TextPrimary}"/>
+        <Setter Property="FontSize" Value="{DynamicResource TableFontSize}"/>
+        <Setter Property="FontWeight" Value="Bold"/>
         <Setter Property="VerticalContentAlignment" Value="Center"/>
         <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
         <Setter Property="TextBlock.TextAlignment" Value="{DynamicResource GridCellTextAlignment}"/>
@@ -2500,19 +2510,13 @@
                 <Setter Property="Background" Value="{DynamicResource TableSelectedBrush}"/>
                 <Setter Property="Foreground" Value="{DynamicResource TextPrimary}"/>
             </DataTrigger>
-            <Trigger Property="IsSelected" Value="True">
-                <Setter Property="Background" Value="{DynamicResource TableSelectedBrush}"/>
-                <Setter Property="Foreground" Value="{DynamicResource TextPrimary}"/>
-            </Trigger>
-            <!-- Editing keeps the row colour and the cell grid
-                 border only: no white cell, no focus rectangle,
-                 no thickened border (Man 2026-12-25). Keyboard
-                 focus alone paints nothing - only the clicked/
-                 selected row is highlighted. -->
-            <Trigger Property="IsEditing" Value="True">
-                <Setter Property="Background" Value="{DynamicResource TableSelectedBrush}"/>
-                <Setter Property="Foreground" Value="{DynamicResource TextPrimary}"/>
-            </Trigger>
+            <!-- The cell being written in is NEVER coloured
+                 (Man 2026-12-26, barcode-print screenshot: the
+                 name cell alone painted peach is a defect). No
+                 IsSelected/IsEditing cell paint: selection shows
+                 only as the whole selected row above (FullRow
+                 reports / row-header click), one uniform colour,
+                 and keyboard focus/editing paints nothing. -->
         </Style.Triggers>
     </Style>
 

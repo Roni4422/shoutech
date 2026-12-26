@@ -193,7 +193,7 @@ public sealed class WhWinT
     }
 
     [Fact]
-    public void ReadOnlyGridsSelectWholeRowAndCellPaintsSelected()
+    public void ReadOnlyGridsSelectWholeRowAndCellNeverPaints()
     {
         var engine = Read("app", "SvcApp", "GridEngine.cs");
         // Merged GridEngine form: read-only grids get FullRow,
@@ -203,10 +203,13 @@ public sealed class WhWinT
         Assert.Contains(": DataGridSelectionUnit.CellOrRowHeader;", engine);
         var theme = Read("app", "Themes", "VisuId.xaml");
         var cell = theme.IndexOf("VisuDataGridCellStyle", StringComparison.Ordinal);
-        var selected = theme.IndexOf("IsSelected", cell, StringComparison.Ordinal);
-        var brush = theme.IndexOf("TableSelectedBrush", selected, StringComparison.Ordinal);
-        Assert.True(selected >= 0 && brush > selected,
-            "selected cell must paint TableSelectedBrush, not Transparent");
+        var cellEnd = theme.IndexOf("VisuDataGridNumericCellStyle", cell, StringComparison.Ordinal);
+        var cellStyle = theme.Substring(cell, cellEnd - cell);
+        // Man 2026-12-26: the cell being written in is never
+        // coloured; only the whole selected row paints.
+        Assert.DoesNotContain("<Trigger Property=\"IsSelected\"", cellStyle);
+        Assert.DoesNotContain("<Trigger Property=\"IsEditing\"", cellStyle);
+        Assert.Contains("AncestorType={x:Type DataGridRow}", cellStyle);
     }
 
     [Fact]

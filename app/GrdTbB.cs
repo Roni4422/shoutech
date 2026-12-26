@@ -34,7 +34,7 @@ public static class DataGridTableBehavior
             typeof(DataGridTableBehavior),
             new PropertyMetadata(false, OnEnableChanged));
 
-    private const double NormalRowHeight = 30d;
+    private const double NormalRowHeight = 22d;
     private const double ExpandedRowHeight = 38d;
 
     public static void SetEnableStandardContextMenu(DependencyObject element, bool value) =>

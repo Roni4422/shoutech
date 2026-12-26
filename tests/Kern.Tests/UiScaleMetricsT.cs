@@ -37,11 +37,11 @@ public sealed class UiScaleMetricsT
         Assert.Equal(22, UiScaleMetrics.ButtonHeight(11, arabic: false));
         Assert.Equal(24, UiScaleMetrics.FieldHeight(11, arabic: true));
         Assert.Equal(22, UiScaleMetrics.FieldHeight(11, arabic: false));
-        Assert.Equal(24, UiScaleMetrics.GridRowHeight(11, arabic: true));
+        Assert.Equal(22, UiScaleMetrics.GridRowHeight(11, arabic: true));
         Assert.Equal(22, UiScaleMetrics.GridRowHeight(11, arabic: false));
-        Assert.Equal(24, UiScaleMetrics.GridHeaderHeight(11, arabic: true));
+        Assert.Equal(22, UiScaleMetrics.GridHeaderHeight(11, arabic: true));
         Assert.Equal(22, UiScaleMetrics.GridHeaderHeight(11, arabic: false));
-        Assert.True(UiScaleMetrics.GridRowHeight(13, arabic: true) > 24);
+        Assert.True(UiScaleMetrics.GridRowHeight(13, arabic: true) > 22);
         Assert.True(UiScaleMetrics.GridHeaderHeight(13, arabic: false) > 22);
         // Menu bar default larger than ribbon (owner 2026-12-25):
         // unset preference means ribbon + 3.
@@ -144,9 +144,9 @@ public sealed class FieldAuditT
     {
         Assert.Equal(24, UiScaleMetrics.FieldHeight(11, arabic: true));
         Assert.Equal(22, UiScaleMetrics.FieldHeight(11, arabic: false));
-        Assert.Equal(24, UiScaleMetrics.GridRowHeight(11, arabic: true));
+        Assert.Equal(22, UiScaleMetrics.GridRowHeight(11, arabic: true));
         Assert.Equal(22, UiScaleMetrics.GridRowHeight(11, arabic: false));
-        Assert.Equal(24, UiScaleMetrics.GridHeaderHeight(11, arabic: true));
+        Assert.Equal(22, UiScaleMetrics.GridHeaderHeight(11, arabic: true));
         Assert.Equal(22, UiScaleMetrics.GridHeaderHeight(11, arabic: false));
         Assert.True(UiScaleMetrics.FieldHeight(16, arabic: true)
             > UiScaleMetrics.FieldHeight(11, arabic: true));
