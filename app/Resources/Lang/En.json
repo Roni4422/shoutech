@@ -759,7 +759,20 @@
     "Title": "Inventory",
     "TransferMaterial": "Material Transfer",
     "WarehouseCard": "Warehouse Card",
-    "WarehouseInventory": "Warehouse Inventory"
+    "WarehouseInventory": "Warehouse Inventory",
+    "MaterialMovePhase": {
+      "Starting": "Preparing transfer...",
+      "Validated": "Both materials validated.",
+      "Sales": "Updating sales document lines...",
+      "Purchases": "Updating purchase document lines...",
+      "Movements": "Updating stock movements...",
+      "Reservations": "Updating stock reservations...",
+      "Balances": "Merging warehouse stock balances...",
+      "Commit": "Finalizing the database transaction...",
+      "Committed": "Transfer committed successfully."
+    },
+    "MaterialMoveRowsAffected": "Rows affected: {0}",
+    "MaterialMoveCloseBlocked": "The transfer is still running. The window cannot close until it completes or rolls back."
   },
   "Invoices": {
     "CashSales": "Cash Sales Invoices",
