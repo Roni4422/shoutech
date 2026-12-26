@@ -87,18 +87,20 @@
                 </Grid.RowDefinitions>
                 <Grid Margin="0,0,0,12">
                     <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="*"/>
                         <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="*"/>
                         <ColumnDefinition Width="Auto"/>
                     </Grid.ColumnDefinitions>
                     <TextBlock x:Name="LblCardTitle"
+                               Grid.Column="1"
                                Text="Class Details"
                                FontWeight="SemiBold"
                                FontSize="{DynamicResource FontSize14}"
                                Foreground="{DynamicResource AccentDarkBrush}"
                                VerticalAlignment="Center"/>
-                    <StackPanel Grid.Column="1" Orientation="Horizontal"
-                                VerticalAlignment="Center" Margin="8,0">
+                    <StackPanel Grid.Column="0" Orientation="Horizontal"
+                                VerticalAlignment="Center" Margin="8,0"
+                                local:FlowAlign.AlignStart="True">
                         <Button x:Name="BtnFirst" Tag="Common.First"
                                 Style="{DynamicResource RecordNavButtonStyle}" Click="BtnFirst_Click"
                                 ToolTip="First category"/>
