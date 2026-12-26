@@ -780,8 +780,8 @@
                                  the record carrying it. -->
 
                             <TextBox x:Name="TxtItemNo"
-                                     Width="72"
-                                     Height="{StaticResource ControlHeight}"
+                                     Width="84"
+                                     Height="24"
                                      Margin="4,0"
                                      Style="{StaticResource CodeBox}"
                                      TextAlignment="Center"
