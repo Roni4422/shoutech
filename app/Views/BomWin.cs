@@ -58,6 +58,7 @@ public sealed class BomWin : BaseWin
     private readonly CheckBox _isActive = new() { IsChecked = true };
     private readonly CheckBox _isDefault = new();
     private readonly TextBox _notes = new();
+    private readonly TextBox _serial = new();
     private readonly TextBox _explodeQty = new() { Text = "1" };
     private readonly Button _newButton = new();
     private readonly Button _saveButton = new();
@@ -100,6 +101,14 @@ public sealed class BomWin : BaseWin
     private void BuildUi()
     {
         var root = new DockPanel { Margin = new Thickness(12) };
+
+        var serialBar = CreateRecordNumberBar(
+            _serial,
+            offset => _ = NavigateBomsAsync(offset),
+            FetchTypedBomNumberAsync,
+            CurrentSerialNumber);
+        DockPanel.SetDock(serialBar, Dock.Top);
+        root.Children.Add(serialBar);
 
         var statusBorder = new Border
         {
@@ -290,6 +299,7 @@ public sealed class BomWin : BaseWin
             _boms.AddRange(rows);
             _grid.ItemsSource = null;
             _grid.ItemsSource = _boms;
+            UpdateSerial();
             _statusBar.Text = Tf("Bom.StatusLine", _boms.Count);
         }
         catch (Exception ex)
@@ -298,11 +308,63 @@ public sealed class BomWin : BaseWin
         }
     }
 
+    private string CurrentSerialNumber()
+    {
+        if (_selectedId.HasValue)
+        {
+            var index = _boms.FindIndex(item => item.Id == _selectedId.Value);
+            if (index >= 0) return (index + 1).ToString(CultureInfo.InvariantCulture);
+        }
+        return (_boms.Count + 1).ToString(CultureInfo.InvariantCulture);
+    }
+
+    private void UpdateSerial() => _serial.Text = CurrentSerialNumber();
+
+    private Task<bool> FetchTypedBomNumberAsync(string typed)
+    {
+        var value = typed.Trim();
+        Bom? match = null;
+        if (int.TryParse(value, NumberStyles.Integer, CultureInfo.InvariantCulture, out var serial))
+        {
+            if (serial > 0 && serial <= _boms.Count)
+                match = _boms[serial - 1];
+        }
+        else
+        {
+            match = _boms.FirstOrDefault(item =>
+                string.Equals(item.MaterialCode, value, StringComparison.OrdinalIgnoreCase));
+        }
+        if (match is null) return Task.FromResult(false);
+        SelectBom(match);
+        return Task.FromResult(_selectedId == match.Id);
+    }
+
+    private Task NavigateBomsAsync(int offset)
+    {
+        if (_boms.Count == 0) return Task.CompletedTask;
+        var currentIndex = _selectedId.HasValue ? _boms.FindIndex(item => item.Id == _selectedId.Value) : _boms.Count;
+        var target = ResolveSerialNavigationTarget(currentIndex, _boms.Count, offset);
+        if (target >= 0 && target < _boms.Count)
+            SelectBom(_boms[target]);
+        else
+            UpdateSerial();
+        return Task.CompletedTask;
+    }
+
+    private void SelectBom(Bom bom)
+    {
+        _grid.SelectedItem = bom;
+        _grid.ScrollIntoView(bom);
+        if (_grid.SelectedItem is not Bom)
+            OnBomSelected();
+    }
+
     private void OnBomSelected()
     {
         if (_grid.SelectedItem is not Bom bom)
             return;
         _selectedId = bom.Id;
+        UpdateSerial();
         _material.Text = bom.MaterialCode;
         _materialName.Text = bom.MaterialName ?? string.Empty;
         _version.Text = bom.Version.ToString(CultureInfo.InvariantCulture);
@@ -324,6 +386,7 @@ public sealed class BomWin : BaseWin
     {
         _selectedId = null;
         _grid.SelectedItem = null;
+        UpdateSerial();
         _material.Text = string.Empty;
         _materialName.Text = string.Empty;
         _version.Text = "1";
