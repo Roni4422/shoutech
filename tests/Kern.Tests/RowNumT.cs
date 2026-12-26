@@ -66,6 +66,12 @@ public sealed class RowNumT
                 !file.EndsWith(".xaml", StringComparison.OrdinalIgnoreCase))
                 continue;
             var text = File.ReadAllText(file);
+            // Sole exception: Items Groups carries its own first
+            // "#" data column at the reading-start side and opts
+            // out of the strip (Man 2026-12-26) — pinned in
+            // GrpColT. Every other window keeps the strip.
+            if (Path.GetFileName(file) == "MtGrW.xaml")
+                continue;
             Assert.DoesNotContain(
                 "HeadersVisibility = DataGridHeadersVisibility.Column", text);
             Assert.DoesNotContain("HeadersVisibility=\"Column\"", text);
@@ -73,6 +79,30 @@ public sealed class RowNumT
         }
         var matCard = Read("app", "Views", "MatCard.xaml.cs");
         Assert.DoesNotContain("showRowNumbers: false", matCard);
+    }
+
+    [Fact]
+    public void PaintedEmptyRowNumbersReadableInRtlAndGuarded()
+    {
+        // Man 2026-12-26 (Print Barcode screenshot): empty-row
+        // numbers painted in the schedule-fill background arrived
+        // mirrored/reversed at the far side, so numbering read
+        // as missing, and the real gutter was clipped to a
+        // sliver by an over-wide star column. The brush mirror
+        // is pre-compensated, the star minimum is capped to the
+        // room that fits, and numbering chrome reports numbered
+        // instead of surfacing as dispatcher SYS-0002.
+        var grd = Read("app", "GrdTbB.cs");
+        Assert.Contains("numberGeometry.Transform = new MatrixTransform(", grd);
+        Assert.Contains("FlowDirection.RightToLeft", grd);
+        Assert.Contains("DataGridTableBehavior.PaintRowNumberAndMark", grd);
+        Assert.Contains("DataGridTableBehavior.RefreshRowNumbers", grd);
+        var baseWin = Read("app", "Views", "BaseWin.cs");
+        Assert.Contains("star.MinWidth = share;", baseWin);
+        var bar = Read("app", "Views", "BarWin.cs");
+        Assert.Contains("GuardedAsync(\"PrintCopies\", PrintCopiesAsync)", bar);
+        Assert.Contains("Guarded(\"AddToSchedule\", AddToSchedule)", bar);
+        Assert.Contains("Barcode preview render failed", bar);
     }
 
     [Fact]

@@ -145,7 +145,8 @@ public sealed class BarWin : BaseWin
         _btnPrintDesigns.MinWidth = 28;
         _btnPrintDesigns.Margin = new Thickness(0, 0, 8, 0);
         _btnPrintDesigns.SetResourceReference(StyleProperty, "VisuButtonStyle");
-        _btnPrintDesigns.Click += async (_, _) => await ShowPrintDesignsAsync();
+        _btnPrintDesigns.Click += async (_, _) =>
+            await GuardedAsync("ShowPrintDesigns", ShowPrintDesignsAsync);
         StyleButton(_btnAddSchedule, "BarcodeTool.AddToSchedule");
         StyleButton(_btnClose, "Common.Close");
         _btnClose.Click += (_, _) => Close();
@@ -167,14 +168,24 @@ public sealed class BarWin : BaseWin
                 PickItem();
             }
         };
-        _btnSave.Click += (_, _) => SaveToItem();
-        _btnAddSchedule.Click += (_, _) => AddToSchedule();
-        _btnEdit.Click += (_, _) => EditSelectedRow();
-        _btnDelete.Click += (_, _) => DeleteSelectedRow();
-        _btnCancel.Click += (_, _) => CancelRowEdit();
-        _btnPreview.Click += async (_, _) => await PreviewLabelsAsync();
-        _btnPrint.Click += async (_, _) => await PrintCopiesAsync();
-        _btnGen.Click += (_, _) =>
+        // Every handler guarded (Man 2026-12-26 SYS-0002):
+        // an unguarded async/sync handler surfaces as the
+        // generic dispatcher error and collapses entry; these
+        // report the numbered window error instead.
+        _btnSave.Click += (_, _) => Guarded("SaveToItem", SaveToItem);
+        _btnAddSchedule.Click += (_, _) =>
+            Guarded("AddToSchedule", AddToSchedule);
+        _btnEdit.Click += (_, _) =>
+            Guarded("EditSelectedRow", EditSelectedRow);
+        _btnDelete.Click += (_, _) =>
+            Guarded("DeleteSelectedRow", DeleteSelectedRow);
+        _btnCancel.Click += (_, _) =>
+            Guarded("CancelRowEdit", CancelRowEdit);
+        _btnPreview.Click += async (_, _) =>
+            await GuardedAsync("PreviewLabels", PreviewLabelsAsync);
+        _btnPrint.Click += async (_, _) =>
+            await GuardedAsync("PrintCopies", PrintCopiesAsync);
+        _btnGen.Click += (_, _) => Guarded("NewSchedule", () =>
         {
             _schedule.Clear();
             _schedule.Add(new PrintRow());
@@ -184,7 +195,7 @@ public sealed class BarWin : BaseWin
                 _schedule[0], _scheduleGrid.Columns[0]);
             _scheduleGrid.Focus();
             _scheduleGrid.BeginEdit();
-        };
+        });
 
         // Basic buttons in Man's order (2026-12-26), secondary
         // actions after them (central pass overflows those to
@@ -267,12 +278,14 @@ public sealed class BarWin : BaseWin
         _scheduleGrid.PreviewKeyDown += ScheduleGrid_PreviewKeyDown;
         _scheduleGrid.CellEditEnding += ScheduleGrid_CellEditEnding;
         _scheduleGrid.CurrentCellChanged += (_, _) =>
-        {
-            if (_scheduleGrid.CurrentItem is PrintRow row && row.ItemId != null)
-                SyncFormFromRow(row);
-        };
+            Guarded("CurrentCellChanged", () =>
+            {
+                if (_scheduleGrid.CurrentItem is PrintRow row && row.ItemId != null)
+                    SyncFormFromRow(row);
+            });
         _schedule.Add(new PrintRow());
-        _schedule.CollectionChanged += (_, _) => UpdateStatus();
+        _schedule.CollectionChanged += (_, _) =>
+            Guarded("UpdateStatus", UpdateStatus);
 
         // Header fields + live label preview on top (Man
         // 2026-12-26), status above the bottom bar, table fills
@@ -459,6 +472,37 @@ public sealed class BarWin : BaseWin
         {
             AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex,
                 "BarWin.LoadDesigns");
+        }
+    }
+
+    // Numbered reporting for every window handler: nothing in
+    // Print Barcode may reach the dispatcher as SYS-0002.
+    private void Guarded(string operation, Action action)
+    {
+        try
+        {
+            action();
+        }
+        catch (Exception exGuarded)
+        {
+            AppHost.Errors.Report(ErrorCodes.WindowOperationFailed,
+                exGuarded, "BarWin." + operation);
+            ShowWarn("Common.OperationUnavailable");
+        }
+    }
+
+    private async System.Threading.Tasks.Task GuardedAsync(
+        string operation, Func<System.Threading.Tasks.Task> action)
+    {
+        try
+        {
+            await action();
+        }
+        catch (Exception exGuarded)
+        {
+            AppHost.Errors.Report(ErrorCodes.WindowOperationFailed,
+                exGuarded, "BarWin." + operation);
+            ShowWarn("Common.OperationUnavailable");
         }
     }
 
@@ -662,11 +706,23 @@ public sealed class BarWin : BaseWin
         if (string.IsNullOrWhiteSpace(code)) code = "12345678";
 
         // Real Code-128 render, compact module width to fit the 240pt card.
-        _prevBarcodeBars.Children.Add(Code128.BuildVisual(
-            code,
-            moduleWidth: 0.9,
-            barHeight: 44,
-            quietZone: 4));
+        // Typed text the encoder cannot represent (Arabic, control
+        // characters) must blank the preview, never throw out of
+        // TextChanged as SYS-0002 while the user is typing.
+        try
+        {
+            _prevBarcodeBars.Children.Add(Code128.BuildVisual(
+                code,
+                moduleWidth: 0.9,
+                barHeight: 44,
+                quietZone: 4));
+        }
+        catch (Exception exPreview)
+        {
+            AppHost.Logging?.LogError("BarWin",
+                "Barcode preview render failed", exPreview);
+            _prevBarcodeBars.Children.Clear();
+        }
     }
 
     // ------------------------------------------------------------------
@@ -1160,10 +1216,11 @@ public sealed class BarWin : BaseWin
             };
             var designId = design.DesignID;
             item.Click += async (_, _) =>
-            {
-                _selectedDesignId = designId;
-                await PrintCopiesAsync();
-            };
+                await GuardedAsync("PrintWithDesign", async () =>
+                {
+                    _selectedDesignId = designId;
+                    await PrintCopiesAsync();
+                });
             menu.Items.Add(item);
         }
         menu.PlacementTarget = _btnPrintDesigns;

@@ -360,8 +360,19 @@ public static class DataGridTableBehavior
     {
         grid.Dispatcher.BeginInvoke(new Action(() =>
         {
-            foreach (var row in FindVisualChildren<DataGridRow>(grid))
-                PaintRowNumberAndMark(grid, row);
+            try
+            {
+                foreach (var row in FindVisualChildren<DataGridRow>(grid))
+                    PaintRowNumberAndMark(grid, row);
+            }
+            catch (Exception exNumbers)
+            {
+                // Numbering chrome must never surface as the
+                // generic dispatcher SYS-0002 (Man 2026-12-26,
+                // Print Barcode): report numbered, keep the grid.
+                AppHost.Errors.Report(ErrorCodes.WindowOperationFailed,
+                    exNumbers, "DataGridTableBehavior.RefreshRowNumbers");
+            }
         }), System.Windows.Threading.DispatcherPriority.Background);
     }
 
@@ -394,6 +405,8 @@ public static class DataGridTableBehavior
     /// across the line) on one realized row.</summary>
     private static void PaintRowNumberAndMark(DataGrid grid, DataGridRow row)
     {
+      try
+      {
         var index = row.GetIndex();
         if (index < 0)
             return;
@@ -423,6 +436,12 @@ public static class DataGridTableBehavior
             row.ClearValue(DataGridRow.BackgroundProperty);
         else
             row.Background = MarkBrush(mark, strong: false);
+      }
+      catch (Exception exPaint)
+      {
+        AppHost.Errors.Report(ErrorCodes.WindowOperationFailed,
+            exPaint, "DataGridTableBehavior.PaintRowNumberAndMark");
+      }
     }
 
     // ------------------------------------------------------------------
@@ -817,18 +836,34 @@ public static class DataGridTableBehavior
                         grid.FontSize > 0 ? grid.FontSize : 11d,
                         numberBrush,
                         VisualTreeHelper.GetDpi(grid).PixelsPerDip);
-                    // The real row-header strip stays at the
-                    // physical left even in RTL (Man 2026-12-26
-                    // screenshot); painted empty-row numbers must
-                    // align under it, not form a second strip at
-                    // the reading-start side.
+                    // Painted numbers sit in the row-header
+                    // gutter at the reading-start side (right in
+                    // Arabic, left otherwise), under the real
+                    // header strip. The background DrawingBrush
+                    // is mirrored with the grid's FlowDirection:
+                    // logical x=0 lands on the physical start
+                    // side, but the glyphs themselves arrive
+                    // mirrored/reversed (Man 2026-12-26, Print
+                    // Barcode: empty-row numbers at the far side
+                    // with reversed digits, so numbering read as
+                    // missing). Pre-mirror the text geometry in
+                    // RTL so the brush mirror restores readable
+                    // Western digits in the gutter.
                     var gutterX = 0d;
                     var origin = new Point(
                         gutterX + Math.Max(0,
                             (grid.RowHeaderWidth - text.Width) / 2),
                         y + Math.Max(0, (rowHeight - text.Height) / 2));
+                    var numberGeometry = text.BuildGeometry(origin);
+                    if (grid.FlowDirection ==
+                            FlowDirection.RightToLeft)
+                    {
+                        var centerX = origin.X + text.Width / 2;
+                        numberGeometry.Transform = new MatrixTransform(
+                            -1, 0, 0, 1, 2 * centerX, 0);
+                    }
                     drawing.Children.Add(new GeometryDrawing(
-                        numberBrush, null, text.BuildGeometry(origin)));
+                        numberBrush, null, numberGeometry));
                 }
             }
             if (showNumbers)

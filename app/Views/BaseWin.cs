@@ -2981,10 +2981,46 @@ public abstract class BaseWin : Window
             var visible = grid.Columns
                 .Where(c => c.Visibility == Visibility.Visible)
                 .ToList();
-            if (visible.Count == 0 ||
-                visible.Any(c => c.Width.UnitType ==
-                    DataGridLengthUnitType.Star))
+            if (visible.Count == 0)
                 return;
+            var starColumns = visible
+                .Where(c => c.Width.UnitType ==
+                    DataGridLengthUnitType.Star)
+                .ToList();
+            if (starColumns.Count > 0)
+            {
+                // A star column whose MinWidth plus the fixed
+                // columns and the row-number gutter exceeds the
+                // grid width pushes the gutter off the window
+                // edge — the numbering strip showed as a clipped
+                // sliver (Man 2026-12-26, Print Barcode). Cap the
+                // star minimum to what actually fits; it grows
+                // back when the window widens (SizeChanged
+                // re-runs this pass).
+                var headerWidth = grid.HeadersVisibility is
+                        DataGridHeadersVisibility.All
+                        or DataGridHeadersVisibility.Row
+                    ? grid.RowHeaderWidth
+                    : 0;
+                var fixedOnly = visible
+                    .Where(c => c.Width.UnitType !=
+                        DataGridLengthUnitType.Star)
+                    .Sum(c => c.Width.UnitType ==
+                                DataGridLengthUnitType.Pixel &&
+                            double.IsFinite(c.Width.Value)
+                        ? c.Width.Value
+                        : c.ActualWidth);
+                var room = grid.ActualWidth - headerWidth -
+                    fixedOnly;
+                foreach (var star in starColumns)
+                {
+                    var share = Math.Max(60,
+                        room / starColumns.Count);
+                    if (star.MinWidth > share)
+                        star.MinWidth = share;
+                }
+                return;
+            }
             var fixedWidth = visible.Sum(c =>
                 c.Width.UnitType == DataGridLengthUnitType.Pixel &&
                 double.IsFinite(c.Width.Value)
