@@ -1414,6 +1414,38 @@ public sealed class InvPostCorrectnessTests
     // Step 9 (F-1 closure): TRN/CNT are no longer blocked with
     // ACC-5014 — they post through their dedicated engines.
     [Fact]
+    public async Task MaterialHistoryMove_ReportsActualPhases_AndDoesNotReportCompletionWhenRolledBack()
+    {
+        using var db = await SeededAsync();
+        using (var connection = new SqliteConnection(db.ConnectionString))
+        {
+            connection.Open();
+            using var command = connection.CreateCommand();
+            command.CommandText = """
+                UPDATE cls SET default_unit='EA' WHERE company_id='IP5' AND material_id=42;
+                INSERT INTO cls (material_id, company_id, code, name, default_unit, is_stocked, avg_cost, is_deleted)
+                VALUES (43, 'IP5', 'MAT-43', 'Merged Item', 'EA', 1, 0, 0);
+                """;
+            command.ExecuteNonQuery();
+        }
+
+        var updates = new List<StkPost.MaterialHistoryMoveProgress>();
+        var progress = new InlineProgress<StkPost.MaterialHistoryMoveProgress>(updates.Add);
+        var error = Assert.Throws<StkPost.MaterialHistoryMoveException>(
+            () => StkPost.MoveMaterialHistory(42, 43, progress));
+
+        Assert.Equal("INV-MRG-004", error.ErrorCode);
+        Assert.Contains(updates, item => item.PhaseKey == "Inventory.MaterialMovePhase.Validated");
+        Assert.Contains(updates, item => item.PhaseKey == "Inventory.MaterialMovePhase.Movements");
+        Assert.DoesNotContain(updates, item => item.PhaseKey == "Inventory.MaterialMovePhase.Committed");
+        Assert.All(updates, item => Assert.InRange(item.Percent, 0, 99));
+        Assert.Equal(0m, Scalar(db,
+            "SELECT COUNT(*) FROM cls_stock_balances WHERE company_id='IP5' AND material_id=43;"));
+        Assert.Equal(0m, Scalar(db,
+            "SELECT COUNT(*) FROM cls_stock_movements WHERE company_id='IP5' AND material_id=43;"));
+    }
+
+    [Fact]
     public async Task StockTransfer_PostsTwoSided_AndConservesValue()
     {
         using var db = await SeededAsync();
@@ -1933,6 +1965,11 @@ public sealed class InvPostCorrectnessTests
         using var cmd = connection.CreateCommand();
         cmd.CommandText = sql;
         return Convert.ToDecimal(cmd.ExecuteScalar(), CultureInfo.InvariantCulture);
+    }
+
+    private sealed class InlineProgress<T>(Action<T> report) : IProgress<T>
+    {
+        public void Report(T value) => report(value);
     }
 
     private sealed class TestDb : IDisposable
