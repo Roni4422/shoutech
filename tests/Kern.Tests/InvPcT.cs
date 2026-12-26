@@ -1935,6 +1935,208 @@ public sealed class InvPostCorrectnessTests
         return Convert.ToDecimal(cmd.ExecuteScalar(), CultureInfo.InvariantCulture);
     }
 
+    [Fact]
+    public async Task MaterialHistoryMove_ReassignsLinkedRowsAndPreservesPostedSnapshots()
+    {
+        using var db = await SeededAsync();
+        using var connection = new SqliteConnection(db.ConnectionString);
+        connection.Open();
+
+        void Exec(string sql)
+        {
+            using var command = connection.CreateCommand();
+            command.CommandText = sql;
+            command.ExecuteNonQuery();
+        }
+
+        string ReadText(string sql)
+        {
+            using var command = connection.CreateCommand();
+            command.CommandText = sql;
+            return Convert.ToString(command.ExecuteScalar(), CultureInfo.InvariantCulture) ?? string.Empty;
+        }
+
+        Exec($"""
+            UPDATE cls
+            SET unit1='EA', unit1_factor=1, default_unit='EA',
+                purchase_unit='EA', sales_unit='EA'
+            WHERE company_id='{CompanyCode}' AND material_id=42;
+            INSERT INTO cls
+                (material_id, company_id, code, name, is_stocked, avg_cost, is_deleted,
+                 unit1, unit1_factor, default_unit, purchase_unit, sales_unit, units_json)
+            VALUES
+                (43, '{CompanyCode}', 'MAT-43', 'Target material', 1, 0, 0,
+                 'EA', 1, 'EA', 'EA', 'EA', '[]');
+            INSERT INTO cls
+                (material_id, company_id, code, name, is_stocked, avg_cost, is_deleted, bonus_item_code)
+            VALUES
+                (44, '{CompanyCode}', 'MAT-44', 'Bonus owner', 1, 0, 0, 'MAT-42');
+            INSERT INTO sales_documents
+                (doc_id, company_id, doc_kind, doc_no, doc_date, status)
+            VALUES
+                (9001, '{CompanyCode}', 'SAL', 'SAL-MRG-1', '2026-04-15', 'Posted');
+            INSERT INTO sales_document_lines
+                (line_id, doc_id, line_no, material_id, material_code, description, unit,
+                 qty, unit_price, discount_pct, tax_rate, line_subtotal, line_tax, line_total, warehouse_id)
+            VALUES
+                (9001, 9001, 1, 42, 'MAT-42', 'Original source description', 'EA',
+                 2, 12.5, 3, 5, 24.25, 1.2125, 25.4625, 1);
+            INSERT INTO cls_stock_movements
+                (stock_movement_id, company_id, warehouse_id, material_id, movement_date,
+                 movement_type, document_no, qty_in, qty_out, unit_cost, note)
+            VALUES
+                (9002, '{CompanyCode}', 1, 42, '2026-01-02', 'OPN', 'OPEN-42', 100, 0, 40, 'Opening movement'),
+                (9003, '{CompanyCode}', 1, 42, '2026-12-20', 'PUR', 'PUR-42', 20, 0, 40, 'Latest movement');
+            INSERT INTO stock_cost_layers
+                (company_id, warehouse_id, material_id, source_movement_id, layer_date,
+                 qty_in, qty_remaining, unit_cost, is_open)
+            VALUES
+                ('{CompanyCode}', 1, 42, 9002, '2026-01-02', 100, 80, 40, 1);
+            INSERT INTO stock_batches
+                (batch_id, company_id, material_id, batch_no)
+            VALUES
+                (9004, '{CompanyCode}', 42, 'BATCH-42');
+            INSERT INTO stock_serials
+                (serial_id, company_id, material_id, serial_no, batch_id)
+            VALUES
+                (9005, '{CompanyCode}', 42, 'SERIAL-42', 9004);
+            INSERT INTO stock_reservations
+                (reservation_id, company_id, company_code, sales_order_id, sales_order_no,
+                 source_line_no, source_line_id, warehouse_id, material_id, material_code,
+                 ordered_qty, reserved_qty, status)
+            VALUES
+                ('MR-RES-1', '{CompanyCode}', '{CompanyCode}', 9200, 'SO-9200',
+                 1, 9001, 1, 42, 'MAT-42', 2, 1, 'Active');
+            INSERT INTO stock_revaluation_jobs
+                (job_id, company_id, warehouse_id, material_id, from_date, reason)
+            VALUES
+                ('MR-JOB-1', '{CompanyCode}', 1, 42, '2026-01-01', 'History move test');
+            INSERT INTO stock_revaluation_job_lines
+                (job_id, company_id, warehouse_id, material_id, qty_on_hand, old_avg_cost, old_value)
+            VALUES
+                ('MR-JOB-1', '{CompanyCode}', 1, 42, 100, 40, 4000);
+            """);
+
+        var result = StkPost.MoveMaterialHistory(42, 43);
+
+        Assert.Equal("2026-01-02", result.FirstMovementDate);
+        Assert.Equal("2026-12-20", result.LastMovementDate);
+        Assert.Equal(1, result.DocumentLines);
+        Assert.Equal(2, result.Movements);
+        Assert.Equal(0, result.ReferencesAfter);
+        Assert.True(result.ReferencesBefore >= 10);
+        Assert.Contains("sales_document_lines=1", result.ReferenceSummary);
+        Assert.Equal(0m, Scalar(db, "SELECT COUNT(*) FROM cls_stock_balances WHERE company_id='IP5' AND material_id=42;"));
+        Assert.Equal(1000m, Scalar(db, "SELECT available_qty FROM cls_stock_balances WHERE company_id='IP5' AND warehouse_id=1 AND material_id=43;"));
+        Assert.Equal(40m, Scalar(db, "SELECT average_cost FROM cls_stock_balances WHERE company_id='IP5' AND warehouse_id=1 AND material_id=43;"));
+        Assert.Equal(40000m, Scalar(db, "SELECT stock_value FROM cls_stock_balances WHERE company_id='IP5' AND warehouse_id=1 AND material_id=43;"));
+        Assert.Equal(2m, Scalar(db, "SELECT COUNT(*) FROM cls_stock_movements WHERE company_id='IP5' AND material_id=43;"));
+        Assert.Equal(0m, Scalar(db, "SELECT COUNT(*) FROM cls_stock_movements WHERE company_id='IP5' AND material_id=42;"));
+        Assert.Equal(1m, Scalar(db, "SELECT COUNT(*) FROM stock_batches WHERE company_id='IP5' AND material_id=43;"));
+        Assert.Equal(1m, Scalar(db, "SELECT COUNT(*) FROM stock_serials WHERE company_id='IP5' AND material_id=43;"));
+        Assert.Equal(1m, Scalar(db, "SELECT COUNT(*) FROM stock_reservations WHERE company_code='IP5' AND material_id=43;"));
+        Assert.Equal("MAT-42", ReadText("SELECT material_code FROM sales_document_lines WHERE doc_id=9001 AND line_no=1;"));
+        Assert.Equal("Original source description", ReadText("SELECT description FROM sales_document_lines WHERE doc_id=9001 AND line_no=1;"));
+        Assert.Equal(2m, Scalar(db, "SELECT qty FROM sales_document_lines WHERE doc_id=9001 AND line_no=1;"));
+        Assert.Equal(12.5m, Scalar(db, "SELECT unit_price FROM sales_document_lines WHERE doc_id=9001 AND line_no=1;"));
+        Assert.Equal("MAT-43", ReadText("SELECT bonus_item_code FROM cls WHERE company_id='IP5' AND material_id=44;"));
+        Assert.Equal(43m, Scalar(db, "SELECT material_id FROM stock_revaluation_jobs WHERE job_id='MR-JOB-1';"));
+        Assert.Equal(43m, Scalar(db, "SELECT material_id FROM stock_revaluation_job_lines WHERE job_id='MR-JOB-1';"));
+    }
+
+    [Fact]
+    public async Task MaterialHistoryMove_RejectsDifferentUnitConversionsBeforeAnyChange()
+    {
+        using var db = await SeededAsync();
+        using (var connection = new SqliteConnection(db.ConnectionString))
+        {
+            connection.Open();
+            using var command = connection.CreateCommand();
+            command.CommandText = $"""
+                UPDATE cls
+                SET unit1='EA', unit1_factor=1, default_unit='EA',
+                    purchase_unit='EA', sales_unit='EA'
+                WHERE company_id='{CompanyCode}' AND material_id=42;
+                INSERT INTO cls
+                    (material_id, company_id, code, name, is_stocked, avg_cost, is_deleted,
+                     unit1, unit1_factor, default_unit, purchase_unit, sales_unit, units_json)
+                VALUES
+                    (43, '{CompanyCode}', 'MAT-43', 'Target material', 1, 0, 0,
+                     'EA', 12, 'EA', 'EA', 'EA', '[]');
+                """;
+            command.ExecuteNonQuery();
+        }
+
+        var error = Assert.Throws<StkPost.MaterialHistoryMoveException>(
+            () => StkPost.MoveMaterialHistory(42, 43));
+
+        Assert.Equal("INV-MRG-003", error.ErrorCode);
+        Assert.Equal(1000m, Scalar(db,
+            "SELECT available_qty FROM cls_stock_balances WHERE company_id='IP5' AND warehouse_id=1 AND material_id=42;"));
+        Assert.Equal(0m, Scalar(db,
+            "SELECT COUNT(*) FROM cls_stock_balances WHERE company_id='IP5' AND material_id=43;"));
+    }
+
+    [Fact]
+    public async Task MaterialHistoryMove_UniqueConflictRollsBackEveryEarlierUpdate()
+    {
+        using var db = await SeededAsync();
+        using (var connection = new SqliteConnection(db.ConnectionString))
+        {
+            connection.Open();
+            using var command = connection.CreateCommand();
+            command.CommandText = $"""
+                UPDATE cls
+                SET unit1='EA', unit1_factor=1, default_unit='EA',
+                    purchase_unit='EA', sales_unit='EA'
+                WHERE company_id='{CompanyCode}' AND material_id=42;
+                INSERT INTO cls
+                    (material_id, company_id, code, name, is_stocked, avg_cost, is_deleted,
+                     unit1, unit1_factor, default_unit, purchase_unit, sales_unit, units_json)
+                VALUES
+                    (43, '{CompanyCode}', 'MAT-43', 'Target material', 1, 0, 0,
+                     'EA', 1, 'EA', 'EA', 'EA', '[]');
+                INSERT INTO cls_stock_movements
+                    (company_id, warehouse_id, material_id, movement_date, movement_type,
+                     document_no, qty_in, qty_out, unit_cost)
+                VALUES
+                    ('{CompanyCode}', 1, 42, '2026-03-01', 'OPN', 'OPEN-ROLLBACK', 10, 0, 40);
+                INSERT INTO sales_documents
+                    (doc_id, company_id, doc_kind, doc_no, doc_date, status)
+                VALUES
+                    (9101, '{CompanyCode}', 'SAL', 'SAL-ROLLBACK', '2026-03-02', 'Posted');
+                INSERT INTO sales_document_lines
+                    (doc_id, line_no, material_id, material_code, description, unit, qty, unit_price)
+                VALUES
+                    (9101, 1, 42, 'MAT-42', 'Rollback snapshot', 'EA', 1, 40);
+                INSERT INTO stock_reservations
+                    (reservation_id, company_id, company_code, sales_order_id, sales_order_no,
+                     source_line_no, warehouse_id, material_id, ordered_qty, reserved_qty)
+                VALUES
+                    ('MR-RES-SOURCE', '{CompanyCode}', '{CompanyCode}', 9300, 'SO-9300',
+                     1, 1, 42, 1, 1),
+                    ('MR-RES-TARGET', '{CompanyCode}', '{CompanyCode}', 9300, 'SO-9300',
+                     1, 1, 43, 1, 1);
+                """;
+            command.ExecuteNonQuery();
+        }
+
+        var error = Assert.Throws<StkPost.MaterialHistoryMoveException>(
+            () => StkPost.MoveMaterialHistory(42, 43));
+
+        Assert.Equal("INV-MRG-005", error.ErrorCode);
+        Assert.Equal(1m, Scalar(db,
+            "SELECT COUNT(*) FROM cls_stock_movements WHERE company_id='IP5' AND material_id=42;"));
+        Assert.Equal(0m, Scalar(db,
+            "SELECT COUNT(*) FROM cls_stock_movements WHERE company_id='IP5' AND material_id=43;"));
+        Assert.Equal(42m, Scalar(db,
+            "SELECT material_id FROM sales_document_lines WHERE doc_id=9101 AND line_no=1;"));
+        Assert.Equal(1000m, Scalar(db,
+            "SELECT available_qty FROM cls_stock_balances WHERE company_id='IP5' AND warehouse_id=1 AND material_id=42;"));
+        Assert.Equal(0m, Scalar(db,
+            "SELECT COUNT(*) FROM cls_stock_balances WHERE company_id='IP5' AND material_id=43;"));
+    }
+
     private sealed class TestDb : IDisposable
     {
         public required string Root { get; init; }
