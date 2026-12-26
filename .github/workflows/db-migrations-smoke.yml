@@ -2,7 +2,7 @@ name: Database migration smoke tests
 
 on:
   push:
-    branches: [main, v3, work/full-app-stabilization-2026-11-18, reduce-2-upgrade]
+    branches: [main, v3, work/full-app-stabilization-2026-11-18, reduce-2-upgrade, work/quality-gate-37-42]
     paths:
       - 'dba/mig/**'
       - 'tools/SqlMig/**'
