@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "83f49862ee777e0e387aaf37ce76c62a3b48418e",
+  "generated_from_commit": "741812dc30a49c36c1dbd4ef35a0dbfb86ee94a3",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -1535,10 +1535,10 @@
     },
     {
       "path": "app/SvcApp/StkPost.cs",
-      "bytes": 67272,
-      "lines": 1366,
-      "sha256": "00940f7d3d411c3c5553513c1aaf7beb3ce9078fcdd6c82766847c99d780b9c8",
-      "git_blob": "3ae04efaf8f7102fd6d960c718f73ccfea331b96",
+      "bytes": 68439,
+      "lines": 1382,
+      "sha256": "5a5814d1a82c3c1f7331748f77f04f692e177f4d7b34ae6c8f311168ef851c5a",
+      "git_blob": "b51cff23957e4a82fd48e616c7e6710ba8101c2f",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Posts inventory effects for commercial documents. Sales: qty out; Sales return: qty in; Purchase: qty in; Purchase return: qty out. Updates the material stock ledger and appends movement audit rows."
@@ -3505,10 +3505,10 @@
     },
     {
       "path": "app/Views/WhsWin.xaml.cs",
-      "bytes": 105917,
-      "lines": 2358,
-      "sha256": "de88e4e94bcaab7088a82adddba60a96889fbe25747bd5b217c8e5a6097dc1a5",
-      "git_blob": "0caef9a4e2bd3acb7d961291c38afe5e5dd72f6f",
+      "bytes": 106860,
+      "lines": 2375,
+      "sha256": "cd02c415125b04e66f3bab9a88a3e7eab339137f2d70d5ae11dd8b0889b679ce",
+      "git_blob": "862b55c8a05e85623791c0015fc01ad2d0c3061f",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Warehouse card (v2). Inherits for language, RTL/LTR, theme, and geometry persistence. Data contract: and the warehouses table. All user-visible strings come from language resources via T(\"WhsWin.*\")."
@@ -4765,10 +4765,10 @@
     },
     {
       "path": "docs/FILE_DEPENDENCIES.json",
-      "bytes": 783523,
-      "lines": 18213,
-      "sha256": "aeb1850c3e3a382f406b1469d5c07662beda483e67b0cdb4fcc69abc3d52e3fa",
-      "git_blob": "a38778dc8ce4a70cf8ec4d282bad3f8fc3639ced",
+      "bytes": 783999,
+      "lines": 18223,
+      "sha256": "e1a290f8f16715046ba25d0dcb4a8d4ee25912aab1450ac0b6becf047bff5435",
+      "git_blob": "49f086391a1a7e08c0d7c34eb857c26bb0b9fe00",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4777,18 +4777,18 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2671,
       "lines": 59,
-      "sha256": "f71092f4db3c6c769aebb46d2154b54f27b2b51a019e7869cdafbea29cc926d3",
-      "git_blob": "4325a1c06aba933a005faf896f3ff9228886a857",
+      "sha256": "ae39a81dbcb2a50efdcea7e2d5d33f1f55dd8c612dadc1e933c6ca05f25ab394",
+      "git_blob": "7b72383d916fcefac80a700f9661392fd2171973",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
     },
     {
       "path": "docs/FILE_INDEX.md",
-      "bytes": 267472,
-      "lines": 1053,
-      "sha256": "f7b13839bb5a79703cbf97d28e05dc7f519adfa30c87b436d3d186714dcb3c7e",
-      "git_blob": "30c52b84eb5051a6ef1f3f58c06ba3d8eddd0cb1",
+      "bytes": 267692,
+      "lines": 1054,
+      "sha256": "2234d9e79cfdd60ce2c268ccd1d9f44c99e1dd02a78b0a1557b5dc0369c93469",
+      "git_blob": "d5a2fc4877a53d6af2d47f5a34131853d54451b1",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
@@ -4797,8 +4797,8 @@
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "bytes": 440125,
       "lines": 14080,
-      "sha256": "c3e71c428652c93ea3547215d99f31d46ea09ad30c62aa1f6f0dae55238bbc6d",
-      "git_blob": "d05f78e95f485f3fb4d73ec39d5f9bc65eff57cb",
+      "sha256": "98b379b8ff7a12e87005c9ff6a7777ca4a4391ae9c1fdf4502ab5884a5213695",
+      "git_blob": "b622781f1b716969a0c33e74f92c9d040606c75d",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -10419,6 +10419,7 @@
       "docs/CLEANUP_LOG.md",
       "docs/COA_IFRS_STANDARDS_REVIEW.md",
       "docs/COA_ONE_WINDOW_STUDY.md",
+      "docs/COMMERCIAL_QUALITY_GATE_37-42.md",
       "docs/COMPETITIVE_GAP_ASSESSMENT_2026-11-21.md",
       "docs/COMWIN_STARTUP_STUDY.md",
       "docs/CONTEXT_SEARCH_2026-12-09.md",
@@ -11366,6 +11367,7 @@
       "docs/CLEANUP_LOG.md",
       "docs/COA_IFRS_STANDARDS_REVIEW.md",
       "docs/COA_ONE_WINDOW_STUDY.md",
+      "docs/COMMERCIAL_QUALITY_GATE_37-42.md",
       "docs/COMPETITIVE_GAP_ASSESSMENT_2026-11-21.md",
       "docs/COMWIN_STARTUP_STUDY.md",
       "docs/CONTEXT_SEARCH_2026-12-09.md",
@@ -15547,6 +15549,10 @@
     "docs/COA_ONE_WINDOW_STUDY.md": [
       "app/Views/AccCard.xaml.cs",
       "app/Views/AccCdP.xaml.cs",
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md"
+    ],
+    "docs/COMMERCIAL_QUALITY_GATE_37-42.md": [
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md"
     ],
