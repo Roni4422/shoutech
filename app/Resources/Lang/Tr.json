@@ -265,7 +265,20 @@
     "MaterialMoveAction": "Hareket geçmişini aktar",
     "MaterialDiscounts": "Malzeme İndirimleri",
     "PurchaseRequisitions": "Satın alma talepleri",
-    "LandedCosts": "Ek maliyetler"
+    "LandedCosts": "Ek maliyetler",
+    "MaterialMovePhase": {
+      "Starting": "Aktarım hazırlanıyor...",
+      "Validated": "Her iki malzeme doğrulandı.",
+      "Sales": "Satış belge satırları güncelleniyor...",
+      "Purchases": "Satın alma belge satırları güncelleniyor...",
+      "Movements": "Stok hareketleri güncelleniyor...",
+      "Reservations": "Stok rezervasyonları güncelleniyor...",
+      "Balances": "Depo stok bakiyeleri birleştiriliyor...",
+      "Commit": "Veritabanı işlemi tamamlanıyor...",
+      "Committed": "Aktarım başarıyla kaydedildi."
+    },
+    "MaterialMoveRowsAffected": "Etkilenen kayıt: {0}",
+    "MaterialMoveCloseBlocked": "Aktarım devam ediyor. İşlem tamamlanmadan veya geri alınmadan pencere kapatılamaz."
   },
   "Accounts": {
     "Title": "Hesaplar",
