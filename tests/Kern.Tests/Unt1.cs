@@ -625,7 +625,8 @@ namespace Kern.Tests
                     referenceNumber: "REF-001",
                     currencyCode: "JOD",
                     exchangeRate: 0.7095m,
-                    documentNumber: "JV-ROUNDTRIP-001");
+                    documentNumber: "JV-ROUNDTRIP-001",
+                    classificationRequest: new AccountingClassificationRequest(AccountingSourceKind.JournalVoucher, AccountingTransactionNature.Adjustment));
 
                 var loadedSnapshot = await service.FindByDocumentNumberAsync(companyId, "JV-ROUNDTRIP-001");
                 Assert.NotNull(loadedSnapshot);
