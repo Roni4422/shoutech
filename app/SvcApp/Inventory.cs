@@ -922,9 +922,37 @@ internal static class MatRepo
                 var rows = System.Text.Json.JsonSerializer
                     .Deserialize<List<MatUnitRow>>(item.UnitsJson);
                 if (rows is { Count: > 0 })
-                    return rows
+                {
+                    var units = rows
                         .Where(r => !string.IsNullOrWhiteSpace(r.UnitName))
                         .ToList();
+                    // The unit1..unit5 columns mirror the first
+                    // five units_json rows, and narrow writes
+                    // (SaveBarcode) update the mirror. A blank
+                    // barcode in units_json must never hide the
+                    // barcode the mirror carries — owner defect
+                    // 2026-12-26: barcode generation showed only
+                    // the first item's barcode and counted the
+                    // rest missing although every card had one.
+                    var mirrors = new[]
+                    {
+                        (item.Unit1Barcode, item.Unit1DefaultUse),
+                        (item.Unit2Barcode, item.Unit2DefaultUse),
+                        (item.Unit3Barcode, item.Unit3DefaultUse),
+                        (item.Unit4Barcode, item.Unit4DefaultUse),
+                        (item.Unit5Barcode, item.Unit5DefaultUse)
+                    };
+                    for (var i = 0; i < units.Count && i < mirrors.Length; i++)
+                    {
+                        if (string.IsNullOrWhiteSpace(units[i].Barcode)
+                            && !string.IsNullOrWhiteSpace(mirrors[i].Item1))
+                            units[i].Barcode = mirrors[i].Item1!.Trim();
+                        if (string.IsNullOrWhiteSpace(units[i].DefaultUse)
+                            && !string.IsNullOrWhiteSpace(mirrors[i].Item2))
+                            units[i].DefaultUse = mirrors[i].Item2!;
+                    }
+                    return units;
+                }
             }
             catch (System.Text.Json.JsonException ex)
             {
@@ -1236,16 +1264,56 @@ internal static class MatRepo
         EnsureSchema();
         using var connection = Open(cs);
         using var tx = connection.BeginTransaction();
+        // units_json is authoritative for the unit list, so the
+        // first unit's barcode (and sale price) inside it must
+        // move with the unit1_barcode/price_list mirrors in the
+        // same transaction; updating the mirror alone left a
+        // stale blank in units_json that hid the saved barcode
+        // on reopen (owner defect 2026-12-26).
+        string? unitsJson = null;
+        using (var readUnits = connection.CreateCommand())
+        {
+            readUnits.Transaction = tx;
+            readUnits.CommandText = "SELECT units_json FROM items WHERE company_id=$company AND item_id=$id";
+            Add(readUnits, "$company", AppState.CurrentCompanyCode ?? string.Empty);
+            Add(readUnits, "$id", itemId);
+            var storedUnits = readUnits.ExecuteScalar();
+            var unitsText = storedUnits is null or DBNull
+                ? string.Empty
+                : Convert.ToString(storedUnits, CultureInfo.InvariantCulture) ?? string.Empty;
+            if (!string.IsNullOrWhiteSpace(unitsText))
+            {
+                try
+                {
+                    var units = System.Text.Json.JsonSerializer
+                        .Deserialize<List<MatUnitRow>>(unitsText);
+                    if (units is { Count: > 0 })
+                    {
+                        units[0].Barcode = string.IsNullOrWhiteSpace(barcode)
+                            ? string.Empty : barcode.Trim();
+                        if (priceSale is not null)
+                            units[0].PriceSale = priceSale.Value;
+                        unitsJson = System.Text.Json.JsonSerializer.Serialize(units);
+                    }
+                }
+                catch (System.Text.Json.JsonException ex)
+                {
+                    AppHost.Errors.Report(
+                        ErrorCodes.InventoryOperationFailed, ex, "MatRepo.SaveBarcode.UnitsJson");
+                }
+            }
+        }
         using (var update = connection.CreateCommand())
         {
             update.Transaction = tx;
             update.CommandText = priceSale is null
-                ? "UPDATE items SET unit1_barcode=$barcode, updated_by=$user, updated_at=CURRENT_TIMESTAMP WHERE company_id=$company AND item_id=$id AND CAST(is_deleted AS TEXT) IN ('0','false')"
-                : "UPDATE items SET unit1_barcode=$barcode, price_list=$price, updated_by=$user, updated_at=CURRENT_TIMESTAMP WHERE company_id=$company AND item_id=$id AND CAST(is_deleted AS TEXT) IN ('0','false')";
+                ? "UPDATE items SET unit1_barcode=$barcode, units_json=COALESCE(CAST($units_json AS TEXT), units_json), updated_by=$user, updated_at=CURRENT_TIMESTAMP WHERE company_id=$company AND item_id=$id AND CAST(is_deleted AS TEXT) IN ('0','false')"
+                : "UPDATE items SET unit1_barcode=$barcode, price_list=$price, units_json=COALESCE(CAST($units_json AS TEXT), units_json), updated_by=$user, updated_at=CURRENT_TIMESTAMP WHERE company_id=$company AND item_id=$id AND CAST(is_deleted AS TEXT) IN ('0','false')";
             if (DatabaseRuntime.IsPostgreSql())
                 update.CommandText = update.CommandText.Replace(
                     "CAST(is_deleted AS TEXT) IN ('0','false')", "is_deleted = FALSE", StringComparison.Ordinal);
             Add(update, "$barcode", string.IsNullOrWhiteSpace(barcode) ? null : barcode.Trim());
+            Add(update, "$units_json", unitsJson);
             if (priceSale is not null) Add(update, "$price", priceSale.Value);
             Add(update, "$user", AppState.CurrentUser?.Username ?? string.Empty);
             Add(update, "$company", AppState.CurrentCompanyCode ?? string.Empty);

@@ -390,11 +390,13 @@ namespace Kern.Tests
             var gen = Read("app", "Views", "BcdGenWin.cs");
             Assert.Contains("Elements = labelStyle.Elements", gen);
             // Unlimited units: both barcode windows read every
-            // unit from units_json with per-unit barcode/price.
+            // unit through the central merged unit list
+            // (units_json + barcode mirrors, owner 2026-12-26)
+            // with per-unit barcode/price.
             var bar = Read("app", "Views", "BarWin.cs");
-            Assert.Contains("UnitsJson", bar);
+            Assert.Contains("MatRepo.UnitsOf(m)", bar);
             Assert.Contains("u.PriceSale", bar);
-            Assert.Contains("UnitsJson", gen);
+            Assert.Contains("MatRepo.UnitsOf(item)", gen);
             Assert.Contains("ItemUnits(item)", gen);
             // Designs folder scheme alignment.
             var repo = Read("app", "Rptng", "LabelDesign.cs");

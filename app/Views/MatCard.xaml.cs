@@ -1776,21 +1776,17 @@ public partial class MatCard : BaseWin, IInfoContextProvider
         var restoredUnits = false;
         if (!string.IsNullOrWhiteSpace(m.UnitsJson))
         {
-            try
+            // Central unit list merges the unit1..unit5 barcode
+            // mirrors into units_json rows, so a barcode saved
+            // by barcode generation shows on the card instead
+            // of a stale blank (owner defect 2026-12-26).
+            var savedUnits = MatRepo.UnitsOf(m);
+            if (savedUnits.Count > 0)
             {
-                var savedUnits = JsonSerializer.Deserialize<List<MatUnitRow>>(m.UnitsJson);
-                if (savedUnits is { Count: > 0 })
-                {
-                    foreach (var unit in savedUnits)
-                        _units.Add(unit);
-                    RenumberUnits();
-                    restoredUnits = true;
-                }
-            }
-            catch (JsonException exL960)
-            {
-                AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, exL960, "MatCard.xaml.BindToUi");
-                // Unrecognized payloads fall back to the legacy unit columns below.
+                foreach (var unit in savedUnits)
+                    _units.Add(unit);
+                RenumberUnits();
+                restoredUnits = true;
             }
         }
 

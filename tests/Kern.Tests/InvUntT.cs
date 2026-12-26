@@ -38,6 +38,36 @@ public sealed class InvoiceUnitOptionsTests
     }
 
     [Fact]
+    public void UnitsOf_BlankJsonBarcodeFallsBackToMirrorColumn()
+    {
+        // Owner defect 2026-12-26: barcode generation showed
+        // only the first item's barcode. SaveBarcode wrote the
+        // unit1_barcode mirror while units_json kept a stale
+        // blank that hid it; UnitsOf must merge the mirror.
+        var rows = new List<MatUnitRow>
+        {
+            new() { UnitName = "PCS", Factor = 1m, Barcode = "" },
+            new() { UnitName = "BOX", Factor = 24m, Barcode = "" },
+            new() { UnitName = "CASE", Factor = 48m, Barcode = "CASE-9" }
+        };
+        var item = new MatRepo.MatRec
+        {
+            UnitsJson = JsonSerializer.Serialize(rows),
+            Unit1Barcode = "628100000001",
+            Unit2Barcode = "628100000002",
+            Unit3Barcode = "628100000003"
+        };
+
+        var units = MatRepo.UnitsOf(item);
+
+        Assert.Equal("628100000001", units[0].Barcode);
+        Assert.Equal("628100000002", units[1].Barcode);
+        // A barcode already in units_json wins over the mirror.
+        Assert.Equal("CASE-9", units[2].Barcode);
+        Assert.Equal("628100000001", MatRepo.FirstUnitBarcode(item));
+    }
+
+    [Fact]
     public void UnitsTable_HasNoUsageOrCustomerPriceColumn()
     {
         // Man 2026-12-24: both columns deleted from the units

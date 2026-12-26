@@ -409,36 +409,19 @@ public sealed class BarWin : BaseWin
     private static List<(string Unit, string Barcode, decimal? Price)>
         UnitBarcodes(MatRepo.MatRec m)
     {
-        var rows = new List<(string, string, decimal?)>();
-        if (!string.IsNullOrWhiteSpace(m.UnitsJson))
-        {
-            try
-            {
-                var saved = System.Text.Json.JsonSerializer
-                    .Deserialize<List<MatUnitRow>>(m.UnitsJson) ?? new();
-                rows.AddRange(saved
-                    .Where(u => !string.IsNullOrWhiteSpace(u.UnitName))
-                    .Select(u => (u.UnitName.Trim(),
-                        (u.Barcode ?? string.Empty).Trim(),
-                        u.PriceSale)));
-            }
-            catch (System.Text.Json.JsonException ex)
-            {
-                AppHost.Logging?.LogError("BarWin", "Units JSON parse failed", ex);
-            }
-        }
-        if (rows.Count == 0)
-            rows.AddRange(new[]
-            {
-                (m.Unit1, m.Unit1Barcode),
-                (m.Unit2, m.Unit2Barcode),
-                (m.Unit3, m.Unit3Barcode),
-                (m.Unit4, m.Unit4Barcode),
-                (m.Unit5, m.Unit5Barcode)
-            }
-            .Where(u => !string.IsNullOrWhiteSpace(u.Item1))
-            .Select(u => (u.Item1!.Trim(), (u.Item2 ?? string.Empty).Trim(),
-                (decimal?)null)));
+        // Central unit list: units_json merged with the
+        // unit1..unit5 barcode mirrors (owner defect
+        // 2026-12-26: saved barcodes hidden by a stale blank
+        // in units_json).
+        var rows = MatRepo.UnitsOf(m)
+            .Select(u => (u.UnitName.Trim(),
+                (u.Barcode ?? string.Empty).Trim(),
+                u.PriceSale))
+            .ToList();
+        if (rows.Count > 0
+            && string.IsNullOrWhiteSpace(rows[0].Item2)
+            && !string.IsNullOrWhiteSpace(m.Gtin))
+            rows[0] = (rows[0].Item1, m.Gtin.Trim(), rows[0].Item3);
         return rows;
     }
 
