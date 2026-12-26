@@ -956,7 +956,7 @@ public static class StkPost
             """;
         Add(update, "$averageCost", averageCost);
         Add(update, "$lastPurchaseCost", lastPurchaseCost);
-        Add(update, "$lastPurchaseDate", lastPurchaseDate);
+        Add(update, "$lastPurchaseDate", (object?)lastPurchaseDate ?? DBNull.Value);
         Add(update, "$c", company);
         Add(update, "$target", targetMaterialId);
         if (update.ExecuteNonQuery() != 1)
