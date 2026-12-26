@@ -63,7 +63,7 @@ public class DefinitionServiceTests
     [Theory]
     [InlineData("DAILY", 1, 2)]
     [InlineData("WEEKLY", 7, 14)]
-    [InlineData("MONTHLY", 28, 59)]
+    [InlineData("MONTHLY", 31, 59)]
     [InlineData("YEARLY", 365, 730)]
     public void Schedule_SupportsAllFrequencies(string frequency, int secondOffset, int thirdOffset)
     {
