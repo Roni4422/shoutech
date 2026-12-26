@@ -107,7 +107,7 @@
                         <Button x:Name="BtnPrevious" Tag="RecordNavigation.PreviousOne"
                                 Style="{DynamicResource RecordNavButtonStyle}" Click="BtnPrevious_Click"
                                 ToolTip="Previous category"/>
-                        <TextBox x:Name="TxtSerialNo" Width="84" Height="24"
+                        <TextBox x:Name="TxtSerialNo" Width="{DynamicResource RecordNumberFieldWidth}" Height="{DynamicResource RecordNumberFieldHeight}"
                                  Margin="3,0" IsReadOnly="True" TextAlignment="Center"
                                  Style="{DynamicResource VisuTextBoxStyle}" VerticalContentAlignment="Center"
                                  AutomationProperties.Name="Category serial number"/>
