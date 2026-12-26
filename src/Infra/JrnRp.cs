@@ -1100,6 +1100,8 @@ public sealed partial class JournalRepository : IJournalRepository
                 }
             }
 
+            GlPosting.SyncInstallmentScheduleFromReceipt(
+                connection, transaction, _provider, journalEntryId, userId, reversing: false);
             await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
             return budgetWarnings;
         }

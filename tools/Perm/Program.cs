@@ -77,7 +77,7 @@ settings.Database ??= new DatabaseSettings();
 settings.Database.DefaultProvider = "SQLite";
 AppState.SetCompany(CompanyCode, "Perm Harness Co", "Perm Harness Co");
 
-Check("catalog: 489 active permissions", ScalarLong("SELECT COUNT(*) FROM permissions WHERE is_active = 1") == 489,
+Check("catalog: 508 active permissions", ScalarLong("SELECT COUNT(*) FROM permissions WHERE is_active = 1") == 508,
     $"{ScalarLong("SELECT COUNT(*) FROM permissions WHERE is_active = 1")}");
 Check("catalog: 104 DOC permissions", ScalarLong("SELECT COUNT(*) FROM permissions WHERE permission_code LIKE 'DOC.%'") == 104);
 Check("catalog: 26 permission groups", ScalarLong("SELECT COUNT(*) FROM permission_groups") == 26);
@@ -252,6 +252,19 @@ Check("deny wins over the administrator role", !perms.Has("ACC.JOURNAL.VIEW"));
 var explainAdminDeny = await perms.ExplainAsync("padmin", "ACC.JOURNAL.VIEW");
 Check("inspector: deny named for admin too", !explainAdminDeny.Allowed && explainAdminDeny.Source == PermSourceKind.UserDeny, $"{explainAdminDeny.Source}");
 
+// ------------------------------------------------------- backup service boundary
+UsrSession.Apply(new UserInfo { Id = minId.ToString(), Username = "pmin", AccessLevel = UsrAccLvl.User, IsAuthenticated = true });
+await perms.LoadForUserAsync("pmin");
+var backupService = new BkpServ(null!, perms, AppHost.Logging);
+var backupAuditBefore = ScalarLong("SELECT COUNT(*) FROM security_audit_log WHERE event_type IN ('BACKUP_CREATE_DENIED', 'BACKUP_RESTORE_DENIED')");
+var backupCreateDenied = await CatchCode(() => backupService.CreateBackupAsync(CompanyCode));
+Check("backup service: create denied without BACKUP.CREATE", backupCreateDenied == "UNAUTH", backupCreateDenied);
+var backupRestoreDenied = await CatchCode(() => backupService.RestoreBackupAsync(Path.Combine(root, "missing-backup.stb")));
+Check("backup service: restore denied without BACKUP.RESTORE", backupRestoreDenied == "UNAUTH", backupRestoreDenied);
+var backupAuditAfter = ScalarLong("SELECT COUNT(*) FROM security_audit_log WHERE event_type IN ('BACKUP_CREATE_DENIED', 'BACKUP_RESTORE_DENIED')");
+Check("backup service: both denials write audit events", backupAuditAfter >= backupAuditBefore + 2,
+    $"{backupAuditBefore} -> {backupAuditAfter}");
+
 // ------------------------------------------------------- inspector edges
 var explainUnknown = await perms.ExplainAsync("pmin", "NOPE.KEY.X");
 Check("inspector: unknown key is granted nowhere", !explainUnknown.Allowed && explainUnknown.Source == PermSourceKind.None);
@@ -259,6 +272,8 @@ var ghostCode = await CatchCode(() => perms.ExplainAsync("ghost-user", PermCat.S
 Check("inspector: unknown user rejected", ghostCode == "UNAUTH", ghostCode);
 
 // ------------------------------------------------------- template lifecycle
+UsrSession.Apply(new UserInfo { Id = adminId.ToString(), Username = "padmin", AccessLevel = UsrAccLvl.Administrator, IsAuthenticated = true });
+await perms.LoadForUserAsync("padmin");
 var sysId = ScalarLong("SELECT template_id FROM permission_templates WHERE template_code = 'SYS_READ_ONLY'");
 var immCode = await CatchCode(() => PermTplSvc.SaveTemplateAsync(sysId, "SYS_READ_ONLY", "X", "X", null, true, Array.Empty<long>(), Array.Empty<string>()));
 Check("system template: save refused PRM-8504", immCode == ErrorCodes.PermissionTemplateSystemImmutable, immCode);

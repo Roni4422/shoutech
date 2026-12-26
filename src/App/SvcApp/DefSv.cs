@@ -185,13 +185,32 @@ public sealed class DefinitionService
     // ------------------------------------------------------------ installments
 
     /// <summary>
-    /// Builds the schedule for a plan: the financed amount (total - down
-    /// payment) is split into equal monthly installments rounded to cents,
-    /// with the rounding remainder carried by the LAST row, so the schedule
-    /// always sums exactly to the financed amount. Due dates advance monthly
-    /// from the start date.
+    /// Converts a positive account balance and collection percentage into
+    /// the editable amount proposed for an installment plan.
+    /// </summary>
+    public static decimal CalculateCollectionAmount(decimal availableBalance, decimal collectionPercent)
+    {
+        if (availableBalance <= 0m)
+            throw new InvalidOperationException("The available balance must be positive.");
+        if (collectionPercent <= 0m || collectionPercent > 100m)
+            throw new InvalidOperationException("Collection percentage must be greater than zero and no more than 100.");
+        var amount = Math.Round(availableBalance * collectionPercent / 100m, 2, MidpointRounding.AwayFromZero);
+        if (amount <= 0m)
+            throw new InvalidOperationException("The collection percentage produces an amount below the supported currency precision.");
+        return amount;
+    }
+
+    /// <summary>
+    /// Builds an equal-value schedule and assigns daily, weekly, monthly or
+    /// yearly due dates. The final row absorbs rounding so the schedule sum
+    /// exactly equals the financed amount. The four-argument overload remains
+    /// monthly for existing callers.
     /// </summary>
     public static IReadOnlyList<InstallmentScheduleRow> BuildSchedule(decimal totalAmount, decimal downPayment, int installmentCount, DateOnly startDate)
+        => BuildSchedule(totalAmount, downPayment, installmentCount, startDate, "MONTHLY");
+
+    public static IReadOnlyList<InstallmentScheduleRow> BuildSchedule(
+        decimal totalAmount, decimal downPayment, int installmentCount, DateOnly startDate, string frequency)
     {
         if (totalAmount <= 0)
             throw new InvalidOperationException("Installment total must be positive.");
@@ -199,6 +218,10 @@ public sealed class DefinitionService
             throw new InvalidOperationException("Down payment must be at least 0 and less than the total amount.");
         if (installmentCount <= 0)
             throw new InvalidOperationException("Installment count must be positive.");
+        var normalizedFrequency = (frequency ?? string.Empty).Trim().ToUpperInvariant();
+        if (normalizedFrequency is not ("DAILY" or "WEEKLY" or "MONTHLY" or "YEARLY"))
+            throw new InvalidOperationException("Installment frequency must be DAILY, WEEKLY, MONTHLY or YEARLY.");
+
         var financed = totalAmount - downPayment;
         var baseAmount = Math.Round(financed / installmentCount, 2, MidpointRounding.AwayFromZero);
         var rows = new List<InstallmentScheduleRow>(installmentCount);
@@ -207,11 +230,19 @@ public sealed class DefinitionService
             var amount = i == installmentCount - 1
                 ? financed - baseAmount * (installmentCount - 1)
                 : baseAmount;
+            var dueDate = normalizedFrequency switch
+            {
+                "DAILY" => startDate.AddDays(i),
+                "WEEKLY" => startDate.AddDays(checked(i * 7)),
+                "MONTHLY" => startDate.AddMonths(i),
+                "YEARLY" => startDate.AddYears(i),
+                _ => throw new InvalidOperationException("Unsupported installment frequency.")
+            };
             rows.Add(new InstallmentScheduleRow
             {
                 Id = Guid.NewGuid().ToString(),
                 Seq = i + 1,
-                DueDate = startDate.AddMonths(i),
+                DueDate = dueDate,
                 Amount = amount,
                 PaidAmount = 0m,
                 Status = ScheduleStatuses.Due
@@ -220,7 +251,11 @@ public sealed class DefinitionService
         return rows;
     }
 
-    public async Task<string> CreateInstallmentAsync(string companyId, InstallmentPlan plan, string actor, CancellationToken cancellationToken = default)
+    public Task<string> CreateInstallmentAsync(string companyId, InstallmentPlan plan, string actor, CancellationToken cancellationToken = default)
+        => CreateInstallmentAsync(companyId, plan, actor, "MONTHLY", cancellationToken);
+
+    public async Task<string> CreateInstallmentAsync(
+        string companyId, InstallmentPlan plan, string actor, string frequency, CancellationToken cancellationToken = default)
     {
         RequireCompany(companyId);
         RequireActor(actor);
@@ -231,7 +266,7 @@ public sealed class DefinitionService
             && (plan.CurrencyCode.Trim().Length != 3 || !plan.CurrencyCode.Trim().All(char.IsLetter)))
             throw new InvalidOperationException("Installment currency must be a valid three-letter ISO currency code.");
         plan.CurrencyCode = plan.CurrencyCode.Trim().ToUpperInvariant();
-        var schedule = BuildSchedule(plan.TotalAmount, plan.DownPayment, plan.InstallmentCount, plan.StartDate);
+        var schedule = BuildSchedule(plan.TotalAmount, plan.DownPayment, plan.InstallmentCount, plan.StartDate, frequency);
         plan.PartyCode = plan.PartyCode.Trim();
         if (string.IsNullOrWhiteSpace(plan.Id))
             plan.Id = Guid.NewGuid().ToString();
@@ -258,17 +293,16 @@ public sealed class DefinitionService
         return _repository.SoftDeleteInstallmentAsync(RequireCompany(companyId), installmentId, actor, cancellationToken);
     }
 
-    /// <summary>Collects against one schedule row; the repository posts the party_ledger credit in the same transaction.</summary>
-    public Task<InstallmentScheduleRow> CollectInstallmentAsync(string companyId, string scheduleId, decimal amount, DateOnly paidDate, string actor, CancellationToken cancellationToken = default)
-    {
-        RequireCompany(companyId);
-        RequireActor(actor);
-        if (string.IsNullOrWhiteSpace(scheduleId))
-            throw new ArgumentException("Schedule row is required.", nameof(scheduleId));
-        if (amount <= 0)
-            throw new InvalidOperationException("Collection amount must be positive.");
-        return _repository.CollectInstallmentAsync(companyId, scheduleId, amount, paidDate, actor, cancellationToken);
-    }
+    /// <summary>
+    /// Direct installment collection is intentionally disabled. Collections must be
+    /// saved and posted through a customer receipt voucher so the GL, party ledger,
+    /// schedule balance, and reversal remain atomic.
+    /// </summary>
+    public Task<InstallmentScheduleRow> CollectInstallmentAsync(
+        string companyId, string scheduleId, decimal amount, DateOnly paidDate,
+        string actor, CancellationToken cancellationToken = default)
+        => Task.FromException<InstallmentScheduleRow>(
+            new NotSupportedException("Installment collections must be completed through a customer receipt voucher."));
 
     // ----------------------------------------------------------------- loyalty
 

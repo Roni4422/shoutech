@@ -37,6 +37,7 @@ public sealed class AssetWin : BaseWin
 
     private readonly DataGrid _grid = new();
     private readonly DataGrid _scheduleGrid = new();
+    private readonly TextBox _serial = new();
     private readonly TextBox _code = new();
     private readonly TextBox _name = new();
     private readonly TextBox _category = new();
@@ -143,6 +144,14 @@ public sealed class AssetWin : BaseWin
     private void BuildUi()
     {
         var root = new DockPanel { Margin = new Thickness(12) };
+
+        var serialBar = CreateRecordNumberBar(
+            _serial,
+            offset => _ = NavigateAssetsAsync(offset),
+            FetchTypedAssetNumberAsync,
+            CurrentSerialNumber);
+        DockPanel.SetDock(serialBar, Dock.Top);
+        root.Children.Add(serialBar);
 
         var statusBorder = new Border
         {
@@ -1175,6 +1184,9 @@ public sealed class AssetWin : BaseWin
             _assets.AddRange(rows);
             _grid.ItemsSource = null;
             _grid.ItemsSource = _assets;
+            UpdateSerial();
+            if (_selectedId is Guid selectedId)
+                _grid.SelectedItem = _assets.FirstOrDefault(asset => asset.Id == selectedId);
             UpdateStatusBar();
         }
         catch (Exception ex)
@@ -1184,11 +1196,64 @@ public sealed class AssetWin : BaseWin
         }
     }
 
+    private string CurrentSerialNumber()
+    {
+        if (_selectedId.HasValue)
+        {
+            var index = _assets.FindIndex(item => item.Id == _selectedId.Value);
+            if (index >= 0) return (index + 1).ToString(CultureInfo.InvariantCulture);
+        }
+        return (_assets.Count + 1).ToString(CultureInfo.InvariantCulture);
+    }
+
+    private void UpdateSerial() => _serial.Text = CurrentSerialNumber();
+
+    private Task<bool> FetchTypedAssetNumberAsync(string typed)
+    {
+        var value = typed.Trim();
+        FixedAsset? asset = null;
+        if (int.TryParse(value, NumberStyles.Integer, CultureInfo.InvariantCulture, out var serial))
+        {
+            if (serial > 0 && serial <= _assets.Count)
+                asset = _assets[serial - 1];
+        }
+        else
+        {
+            asset = _assets.FirstOrDefault(item =>
+                string.Equals(item.Code, value, StringComparison.OrdinalIgnoreCase));
+        }
+        if (asset is null) return Task.FromResult(false);
+        SelectAsset(asset);
+        return Task.FromResult(_selectedId == asset.Id);
+    }
+
+    private Task NavigateAssetsAsync(int offset)
+    {
+        if (_assets.Count == 0) return Task.CompletedTask;
+        var currentIndex = _selectedId.HasValue ? _assets.FindIndex(item => item.Id == _selectedId.Value) : _assets.Count;
+        var target = ResolveSerialNavigationTarget(currentIndex, _assets.Count, offset);
+        if (target >= 0 && target < _assets.Count)
+            SelectAsset(_assets[target]);
+        else
+            UpdateSerial();
+        return Task.CompletedTask;
+    }
+
+    private void SelectAsset(FixedAsset asset)
+    {
+        var alreadySelected = _selectedId == asset.Id;
+        _grid.SelectedItem = asset;
+        _grid.ScrollIntoView(asset);
+        if (alreadySelected)
+            OnAssetSelected();
+    }
+
     private void OnAssetSelected()
     {
         if (_grid.SelectedItem is not FixedAsset asset)
             return;
         _selectedId = asset.Id;
+        UpdateSerial();
         _code.Text = asset.Code;
         _name.Text = asset.Name;
         _category.Text = asset.Category ?? string.Empty;
@@ -1239,6 +1304,7 @@ public sealed class AssetWin : BaseWin
             _selectedId = asset.Id;
             MessageBox.Show(this, T("Assets.Saved"), Title, MessageBoxButton.OK, MessageBoxImage.Information);
             await RefreshAsync();
+            _grid.SelectedItem = _assets.FirstOrDefault(item => item.Id == asset.Id);
         }
         catch (Exception ex)
         {
@@ -1300,6 +1366,7 @@ public sealed class AssetWin : BaseWin
     {
         _selectedId = null;
         _grid.SelectedItem = null;
+        UpdateSerial();
         _code.Clear();
         _name.Clear();
         _category.Clear();

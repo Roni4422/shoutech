@@ -763,6 +763,7 @@
 
                         <StackPanel Grid.Column="1"
                                     Orientation="Horizontal"
+                                    local:FlowAlign.AlignStart="True"
                                     VerticalAlignment="Top"
                                     Tag="RecordNavigationBar"
                                     Margin="9,1,0,0">
@@ -779,10 +780,10 @@
                                  the record carrying it. -->
 
                             <TextBox x:Name="TxtItemNo"
-                                     Width="72"
-                                     Height="{StaticResource ControlHeight}"
-                                     Margin="4,0"
-                                     Style="{StaticResource CodeBox}"
+                                     Width="{DynamicResource RecordNumberFieldWidth}"
+                                     Height="{DynamicResource RecordNumberFieldHeight}"
+                                     Margin="0"
+                                     Style="{DynamicResource VisuTextBoxStyle}"
                                      TextAlignment="Center"
                                      VerticalContentAlignment="Center"
                                      loc:LocProps.ToolTipKey="MatCard.ItemNo"/>

@@ -516,7 +516,19 @@ public sealed class DefinitionRepository : IDefinitionRepository
         await using var connection = CreateConnection();
         await connection.OpenAsync(cancellationToken).ConfigureAwait(false);
         await using var command = CreateCommand(connection, null,
-            "SELECT id, installment_id, seq, due_date, amount, paid_amount, paid_date, status FROM installment_schedule WHERE company_id = @company AND installment_id = @plan ORDER BY seq");
+            @"SELECT s.id, s.installment_id, s.seq, s.due_date, s.amount, s.paid_amount, s.paid_date, s.status,
+                      (SELECT e.source_doc_no
+                       FROM journal_entries e
+                       WHERE CAST(e.company_id AS TEXT) = CAST(c.company_id AS TEXT)
+                         AND e.reference_number = ('INS:' || s.id)
+                         AND e.source_doc_type = 'RCV'
+                         AND e.status = 1
+                       ORDER BY e.posted_at DESC, e.journal_entry_id DESC
+                       LIMIT 1) AS receipt_no
+               FROM installment_schedule s
+               INNER JOIN companies c ON c.company_code = s.company_id
+               WHERE s.company_id = @company AND s.installment_id = @plan
+               ORDER BY s.seq");
         Add(command, "@company", companyId.Trim());
         Add(command, "@plan", installmentId);
         var result = new List<InstallmentScheduleRow>();
@@ -529,133 +541,41 @@ public sealed class DefinitionRepository : IDefinitionRepository
     public async Task SoftDeleteInstallmentAsync(string companyId, string installmentId, string actor, CancellationToken cancellationToken = default)
     {
         RequireCompany(companyId);
-        await using var connection = CreateConnection();
-        await connection.OpenAsync(cancellationToken).ConfigureAwait(false);
-        await using var command = CreateCommand(connection, null,
-            $"UPDATE installments SET is_deleted = {DeletedValue}, updated_by = @actor, updated_at = {NowExpr} WHERE company_id = @company AND id = @id AND {NotDeleted}");
-        Add(command, "@company", companyId.Trim());
-        Add(command, "@id", installmentId);
-        Add(command, "@actor", actor);
-        if (await command.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false) != 1)
-            throw new InvalidOperationException("Installment plan was not found or is already deleted.");
-    }
+        if (string.IsNullOrWhiteSpace(installmentId))
+            throw new ArgumentException("Installment plan is required.", nameof(installmentId));
+        if (string.IsNullOrWhiteSpace(actor))
+            throw new ArgumentException("Actor is required.", nameof(actor));
 
-    public async Task<InstallmentScheduleRow> CollectInstallmentAsync(string companyId, string scheduleId, decimal amount, DateOnly paidDate, string actor, CancellationToken cancellationToken = default)
-    {
-        RequireCompany(companyId);
-        if (amount <= 0)
-            throw new InvalidOperationException("Collection amount must be positive.");
         await using var connection = CreateConnection();
         await connection.OpenAsync(cancellationToken).ConfigureAwait(false);
         await using var transaction = await connection.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
         try
         {
-            InstallmentScheduleRow row;
-            string partyCode, installmentId, currencyCode;
-            string? docRef;
-            await using (var load = CreateCommand(connection, transaction,
-                $@"SELECT s.id, s.installment_id, s.seq, s.due_date, s.amount, s.paid_amount, s.paid_date, s.status, i.party_code, i.doc_ref, i.currency_code
-                   FROM installment_schedule s
-                   JOIN installments i ON i.id = s.installment_id
-                   WHERE s.company_id = @company AND s.id = @id AND i.company_id = @company AND i.{NotDeleted}"))
+            // A plan with any recorded payment is accounting history, not a
+            // disposable setup row. It must be reversed through the linked
+            // accounting document before it can be removed from active lists.
+            await using (var paid = CreateCommand(connection, transaction,
+                "SELECT COUNT(*) FROM installment_schedule WHERE company_id = @company AND installment_id = @id AND paid_amount > 0"))
             {
-                Add(load, "@company", companyId.Trim());
-                Add(load, "@id", scheduleId);
-                await using var reader = await load.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
-                if (!await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
-                    throw new InvalidOperationException("Installment schedule row was not found for this company.");
-                row = ReadScheduleRow(reader);
-                partyCode = ReadString(reader, 8) ?? string.Empty;
-                docRef = ReadString(reader, 9);
-                currencyCode = (ReadString(reader, 10) ?? string.Empty).Trim().ToUpperInvariant();
-                installmentId = row.InstallmentId;
+                Add(paid, "@company", companyId.Trim());
+                Add(paid, "@id", installmentId.Trim());
+                var paidRows = Convert.ToInt64(
+                    await paid.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false),
+                    CultureInfo.InvariantCulture);
+                if (paidRows > 0)
+                    throw new InvalidOperationException(
+                        "An installment plan with recorded payments cannot be deleted. Reverse its linked accounting documents first.");
             }
 
-            if (row.Status == ScheduleStatuses.Paid)
-                throw new InvalidOperationException("This installment is already fully paid.");
-            if (currencyCode.Length != 3)
-                throw new InvalidOperationException("The installment plan has no valid currency. Update the plan currency before collecting.");
-            var newPaid = row.PaidAmount + amount;
-            if (newPaid > row.Amount)
-                throw new InvalidOperationException($"Collection {amount} exceeds the remaining {row.Remaining} on this installment.");
-            var newStatus = newPaid >= row.Amount ? ScheduleStatuses.Paid : ScheduleStatuses.Partial;
-
-            // Step 4 (sweep L-11): the installment party_code is a real
-            // party CODE (the only kind CstCard produces, e.g. CUST-100).
-            // Resolve it against the canonical parties store in this
-            // company; legacy plans that stored the numeric ledger id as
-            // the "code" keep working through the ledger_id fallback —
-            // matched by identity, never by parsing a code into an id.
-            long partyId;
-            var resolved = await PartyLedger.ResolveLedgerIdAsync(
-                connection, transaction, _provider, companyId, "C", partyCode, cancellationToken).ConfigureAwait(false);
-            if (resolved is not null)
-            {
-                partyId = resolved.Value;
-            }
-            else if (long.TryParse(partyCode.Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, out var legacyId)
-                     && await PartyExistsByLedgerIdAsync(connection, transaction, companyId, legacyId, cancellationToken).ConfigureAwait(false))
-            {
-                partyId = legacyId;
-            }
-            else
-            {
-                throw new InvalidOperationException($"Party code '{partyCode}' does not resolve to a party in this company; a party_ledger credit cannot be posted for it.");
-            }
-
-            await using (var update = CreateCommand(connection, transaction,
-                $"UPDATE installment_schedule SET paid_amount = @paid, paid_date = @date, status = @status, updated_by = @actor, updated_at = {NowExpr} WHERE company_id = @company AND id = @id AND paid_amount = @oldPaid AND status = @oldStatus"))
-            {
-                Add(update, "@paid", newPaid);
-                Add(update, "@date", FormatDate(paidDate));
-                Add(update, "@status", newStatus);
-                Add(update, "@actor", actor);
-                Add(update, "@company", companyId.Trim());
-                Add(update, "@id", scheduleId);
-                Add(update, "@oldPaid", row.PaidAmount);
-                Add(update, "@oldStatus", row.Status);
-                if (await update.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false) != 1)
-                    throw new InvalidOperationException("Installment schedule row changed during collection; reload it and retry.");
-            }
-
-            // Resolve the plan's stored currency at the collection date.
-            // Foreign-currency collections require an explicit dated rate;
-            // FxRates never silently treats a missing rate as 1.0.
-            var insRate = FxRates.ResolveByCompanyCode(
-                connection, transaction, _provider, companyId, currencyCode, paidDate, 0m).Rate;
-            var partyLedgerId = PartyLedger.WriteEntry(
-                connection, transaction, _provider,
-                companyId, "C", partyId,
-                "INS", null, NullIfBlank(docRef) ?? installmentId,
-                FormatDate(paidDate), 0m, amount, currencyCode,
-                $"Installment collection seq {row.Seq} for plan {installmentId}",
-                journalEntryId: null,
-                exchangeRate: insRate,
-                baseDebit: 0m,
-                baseCredit: FxRates.ToBase(amount, insRate));
-
-            // Close the plan when every schedule row is fully paid.
-            await using (var remaining = CreateCommand(connection, transaction,
-                "SELECT COUNT(*) FROM installment_schedule WHERE company_id = @company AND installment_id = @plan AND status <> 'Paid'"))
-            {
-                Add(remaining, "@company", companyId.Trim());
-                Add(remaining, "@plan", installmentId);
-                if (Convert.ToInt64(await remaining.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false), CultureInfo.InvariantCulture) == 0)
-                {
-                    await using var close = CreateCommand(connection, transaction,
-                        $"UPDATE installments SET status = 'Completed', updated_by = @actor, updated_at = {NowExpr} WHERE company_id = @company AND id = @plan");
-                    Add(close, "@actor", actor);
-                    Add(close, "@company", companyId.Trim());
-                    Add(close, "@plan", installmentId);
-                    await close.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
-                }
-            }
+            await using var command = CreateCommand(connection, transaction,
+                $"UPDATE installments SET is_deleted = {DeletedValue}, updated_by = @actor, updated_at = {NowExpr} WHERE company_id = @company AND id = @id AND {NotDeleted}");
+            Add(command, "@company", companyId.Trim());
+            Add(command, "@id", installmentId.Trim());
+            Add(command, "@actor", actor.Trim());
+            if (await command.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false) != 1)
+                throw new InvalidOperationException("Installment plan was not found or is already deleted.");
 
             await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
-            row.PaidAmount = newPaid;
-            row.PaidDate = paidDate;
-            row.Status = newStatus;
-            return row;
         }
         catch
         {
@@ -663,6 +583,15 @@ public sealed class DefinitionRepository : IDefinitionRepository
             throw;
         }
     }
+    /// <summary>
+    /// Direct schedule mutation is disabled. Only the posted customer receipt
+    /// transaction may update installment paid amounts and status.
+    /// </summary>
+    public Task<InstallmentScheduleRow> CollectInstallmentAsync(
+        string companyId, string scheduleId, decimal amount, DateOnly paidDate,
+        string actor, CancellationToken cancellationToken = default)
+        => Task.FromException<InstallmentScheduleRow>(
+            new NotSupportedException("Installment collections must be completed through a customer receipt voucher."));
 
     // ----------------------------------------------------------------- loyalty
 
@@ -1030,7 +959,8 @@ public sealed class DefinitionRepository : IDefinitionRepository
         Amount = ReadDecimal(reader, 4),
         PaidAmount = ReadDecimal(reader, 5),
         PaidDate = ReadDate(reader, 6),
-        Status = ReadString(reader, 7) ?? ScheduleStatuses.Due
+        Status = ReadString(reader, 7) ?? ScheduleStatuses.Due,
+        ReceiptNo = reader.FieldCount == 9 ? ReadString(reader, 8) : null
     };
 
     private static DeliveryRequest ReadDeliveryRequest(DbDataReader reader) => new()

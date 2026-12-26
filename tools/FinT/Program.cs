@@ -183,6 +183,28 @@ var feb = await journal.CreateDraftAsync(companyId, new DateOnly(2026, 2, 5), "F
 await journal.PostAsync(feb, Actor);
 await journal.ReverseAsync(feb, Actor);
 
+var invertedTrialBalanceRejected = false;
+try
+{
+    await RptQuery.TrialBalanceAsync(new DateTime(2026, 2, 1), new DateTime(2026, 1, 31), CancellationToken.None);
+}
+catch (ArgumentException)
+{
+    invertedTrialBalanceRejected = true;
+}
+Check("TB rejects an inverted date range", invertedTrialBalanceRejected);
+
+var invertedClassifiedTrialBalanceRejected = false;
+try
+{
+    await RptQuery.ClassifiedTrialBalanceAsync(new DateTime(2026, 2, 1), new DateTime(2026, 1, 31), CancellationToken.None);
+}
+catch (ArgumentException)
+{
+    invertedClassifiedTrialBalanceRejected = true;
+}
+Check("classified TB rejects an inverted date range", invertedClassifiedTrialBalanceRejected);
+
 // ------------------------------------------------------------ trial balance
 var jan = await RptQuery.TrialBalanceAsync(new DateTime(2026, 1, 1), new DateTime(2026, 1, 31), CancellationToken.None);
 Check("TB Jan debits == credits (1,250)", jan.Sum(r => Dec(r["Debit"])) == 1250m && jan.Sum(r => Dec(r["Credit"])) == 1250m,

@@ -892,10 +892,12 @@ public abstract class BaseWin : Window
         ArgumentNullException.ThrowIfNull(numberBox);
         ArgumentNullException.ThrowIfNull(navigate);
 
-        numberBox.Width = 80;
-        numberBox.MinWidth = 80;
-        numberBox.SetResourceReference(HeightProperty, "FieldHeight");
-        numberBox.Margin = new Thickness(0);
+        numberBox.SetResourceReference(WidthProperty, "RecordNumberFieldWidth");
+        numberBox.SetResourceReference(MinWidthProperty, "RecordNumberFieldWidth");
+        numberBox.SetResourceReference(HeightProperty, "RecordNumberFieldHeight");
+        numberBox.SetResourceReference(MinHeightProperty, "RecordNumberFieldHeight");
+        numberBox.SetResourceReference(MaxHeightProperty, "RecordNumberFieldHeight");
+        numberBox.Margin = new Thickness(0, 1, 0, 1);
         numberBox.TextAlignment = TextAlignment.Center;
         ApplyFieldStyle(numberBox);
         AttachSerialSearch(numberBox, fetchByNumber, currentNumber);
@@ -903,19 +905,18 @@ public abstract class BaseWin : Window
         var bar = new StackPanel
         {
             Orientation = Orientation.Horizontal,
-            FlowDirection = this.FlowDirection,
             VerticalAlignment = VerticalAlignment.Center,
             Margin = new Thickness(0),
             Tag = "RecordNavigationBar"
         };
-        FlowAlign.End(bar);
+        FlowAlign.Start(bar);
 
         var label = new TextBlock
         {
             Text = T("RecordNavigation.Number"),
             Tag = "RecordNavigation.Number",
             VerticalAlignment = VerticalAlignment.Center,
-            Margin = new Thickness(0)
+            Margin = new Thickness(0, 0, 4, 0)
         };
         label.SetResourceReference(TextBlock.ForegroundProperty, "TextSecondaryBrush");
         bar.Children.Add(label);
@@ -1021,13 +1022,17 @@ public abstract class BaseWin : Window
     private void ApplyRecordNavigationBar(StackPanel panel)
     {
         panel.FlowDirection = FlowDirection;
-        FlowAlign.End(panel);
+        FlowAlign.Start(panel);
 
         foreach (UIElement child in panel.Children)
         {
             if (child is TextBlock label &&
                 string.Equals(label.Tag as string, "RecordNavigation.Number", StringComparison.Ordinal))
-                label.Margin = new Thickness(0);
+            {
+                label.Margin = FlowDirection == FlowDirection.RightToLeft
+                    ? new Thickness(4, 0, 0, 0)
+                    : new Thickness(0, 0, 4, 0);
+            }
         }
     }
 

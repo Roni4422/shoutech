@@ -69,6 +69,35 @@ The same comment explicitly records **FAIL — not sale-ready**: Windows CI test
 
 **Acceptance before closing:** reproducible end-to-end scenarios with expected/actual stock, party, cash, tax, journal, and GL balances; Windows build and tests; SQLite/PostgreSQL parity; offline and company-switch tests; backup/restore; installer upgrade preserving company data; licensing and signing checks; print/PDF verification; security and support documentation; explicit pass/fail release decision with residual risks.
 
+## Temporary-branch implementation log — 2026-12-26
+
+Work is being performed on `work/quality-gate-37-42`, branched from `v3`.
+
+### Proven code changes committed to the temporary branch
+
+- **#37 deletion safety:** `SoftDeleteInstallmentAsync` now checks schedule history inside the same transaction and refuses to soft-delete a plan if any schedule row has a positive `paid_amount`. This prevents paid financial history from disappearing through the plan-delete path.
+- **#37 regression coverage added:** `Installment_CannotSoftDeletePlanWithRecordedPayments` verifies that a partially paid plan remains present and retains its paid total when deletion is attempted.
+- **#38 CI coverage correction:** the database-parity workflow now includes `v3` in its push and pull-request branch filters. Previously, that workflow did not run for `v3`.
+- **#38 schema-parity blocker addressed in code:** the recorded PostgreSQL conversion preflight found `itm_grp_promo_rule.valid_from` and `valid_to` nullable on SQLite but NOT NULL on PostgreSQL. Added migration 175 for both providers: normalize legacy date-only/NULL bounds, rebuild SQLite with the NOT NULL/check contract, and enforce the same NOT NULL/check contract on PostgreSQL; appended both provider bundle segments and checksum entries. This remains pending a fresh migration/parity CI pass.
+- **#38 targeted SQLite migration check:** executed migration 175 against a legacy SQLite table containing NULL bounds, date-only bounds, and full timestamps. All three rows were preserved, legacy values were normalized to explicit start/end times, both columns became NOT NULL, and both lookup indexes were recreated. This is a focused SQL check, not the final CI/provider-parity proof.
+- **#38 migration smoke assertions extended:** clean-install CI now explicitly checks `valid_from` and `valid_to` are NOT NULL in both SQLite and PostgreSQL, in addition to checking promotion columns and indexes.
+- **#37 test analyzer correction:** changed the new schedule-row assertion to xUnit's predicate overload after Windows CI identified analyzer rule xUnit2031. The earlier Windows CI run also showed the full solution build itself succeeded before this test analyzer error.
+- **#40 read-only tax report actions:** added a shared `XptServ.PrintGrid` path and a Print action to `TaxReportWin`, alongside Preview and Close. The selected summary/register/withholding grid is printed with its active columns, company, period, and RTL direction.
+- **#41 security CI coverage:** added the existing real-service permission/Inspector harness (`tools/Perm/PermHarness.csproj`) to Windows CI, with explicit build and execution steps. This exercises role/template/user grants, explicit deny precedence, DOC permission semantics, audit rows, and company scoping. It does not by itself prove the full security/backup gate.
+- **#41 backup authorization regression:** extended that harness to invoke the real `BkpServ` with a minimal user and assert both backup creation and restore are denied without their respective permissions, with two denial audit events recorded. Full backup encryption/restore/cross-provider drills remain outstanding.
+
+### Existing implementation evidence reviewed on the temporary branch
+
+- **#39 reports:** `RptQuery.TrialBalanceAsync` and `BalanceSheetAsync` use company-scoped posted journal lines with statuses 1/2 and base amounts; the trial balance includes opening/period/closing movements, and the balance sheet includes current earnings. `TaxReportingSvc` joins tax snapshots to posted journals and tax-account lines, with reversal signs. The existing `tools/FinT` headless harness exercises the journal/report/tax reconciliation and is already included in Windows CI. The previous Windows CI run failed during test compilation before this harness ran, so this implementation is not yet release-proven.
+- **#40 reports:** `RptBase` already provides the shared read-only report action path; the standalone tax report was the identified exception missing Print and has now been brought onto the shared grid-print path.
+- **#39 period validation:** both standard and classified trial-balance query services now reject an inverted date range, with matching headless finance-harness regression checks.
+
+### Explicitly not yet proven / still blocking
+
+- The existing `CollectInstallmentAsync` path still updates the schedule and writes a standalone `party_ledger` entry. It has **not** yet been replaced by the required voucher-first lifecycle. The required design must attach the schedule row to a receipt/payment/journal draft, update the schedule only in the successful posting transaction, and release/reverse the allocation in the corresponding reversal transaction. Do not close #37 until this is implemented and tested.
+- Current installment UI/model paths do not yet establish complete coverage for customers, suppliers, employee advances, and general-ledger accounts.
+- No Windows build, full automated test run, live PostgreSQL collection/reversal, or WPF manual acceptance has been executed for this temporary branch. No green CI result is claimed.
+
 ## Integrated execution order
 
 1. Freeze the current v3 baseline and inventory existing tests, migrations, CI failures, and issue-linked commits. Do not merge branches based only on commit counts.
@@ -91,3 +120,47 @@ For every acceptance item, record:
 - **Residual risk / owner:** what remains and who must supply the missing proof.
 
 **Current overall release verdict: FAIL / NOT YET VERIFIED.** This is intentional fail-closed reporting, not a claim that the six workstreams contain no implementation.
+
+## Direct v3 branch audit — first implementation pass
+
+Branch under work: `work/quality-gate-37-42` (created from `v3`; all writes in this pass are isolated here).
+
+### #37 — confirmed source-level gaps
+
+The current v3 source was inspected directly (not inferred from the older `reduce-latest` progress comment):
+
+- `src/Infra/DefRp.cs` currently implements `CollectInstallmentAsync` by updating `installment_schedule` and writing an `INS` row directly to `party_ledger`. It does **not** create a GL journal or durable collection-to-journal link. This also conflicts with the later owner-approved workflow: creating a plan/schedule must not post accounting; a due schedule row must open the appropriate receipt/payment/journal document, and only that document's posting may create the accounting effect.
+- The current collection path resolves party kind `C` only. `app/Views/CshWin.cs` supports receipt/customer and payment/supplier links through `voucher_party_links`, but the posting validation accepts only customer receipts and supplier payments. Employee-advance and general-ledger-account schedule directions are not implemented in this v3 path.
+- `src/App/SvcApp/DefSv.cs` exposes a direct `CollectInstallmentAsync` operation; `app/Views/InsW.cs` exposes a Collect button and calls it directly. This is the wrong user workflow and must be replaced by schedule-row drill-through to a voucher/journal editor.
+- The checked v3 tree contains migration 174 for plan currency, but not the migration-214 idempotent collection schema described by the older branch comment. The older commit is therefore not evidence that v3 already has those changes.
+- The inspected v3 installment window has no verified due-today/tomorrow notification integration. Notification behavior still needs to be implemented and tested against company language, timezone, settings, and permissions.
+
+### First defensive code change in this branch
+
+- `src/Infra/DefRp.cs`: soft deletion now runs transactionally and refuses to hide an installment plan once any schedule row has a recorded payment. This protects accounting history from being removed before the linked accounting document is reversed.
+- `tests/Kern.Tests/DefSvT.cs`: added `Installment_CannotSoftDeletePlanWithRecordedPayments` to verify the guard and confirm the plan and paid amount remain visible.
+- This is a targeted integrity safeguard only. It does **not** close #37 and does not resolve the direct-collection workflow gap above.
+
+### Validation status for this pass
+
+- Source edits were committed to the temporary branch.
+- Automated tests and the full solution build have **not** been executed in this environment; the new test is therefore pending execution.
+- No issue has been closed and no changes have been merged to `v3`.
+
+
+## Owner scope clarification and latest CI record — 2026-12-26
+
+### Installment workflow scope
+
+The owner clarified that the installment plans in this workflow represent **customer receivables only**. Selecting a due installment opens a **receipt voucher only**. Do not introduce payment vouchers or general journals into this installment UI route. The receipt draft must carry the resolved customer identity independently from its receivables GL account; the customer party code must never be interpreted as an account code. Broader party/direction cases in the original issue description are not part of this owner-approved installment workflow unless the owner explicitly changes the scope.
+
+The current candidate prefill correction resolves the customer in the active company, resolves the configured customer settlement account (or receivables control account) through the same provider-neutral rule used during journal posting, and pre-populates the receipt's party code/kind and counterpart account. The receipt still must not update the installment's paid amount merely by opening or saving a draft. The remaining lifecycle gate is a durable schedule-to-voucher link and an atomic schedule update on successful voucher posting, with the corresponding reversal, duplicate/concurrency protection, partial-collection, period-lock, and provider tests.
+
+### Latest evidence
+
+- Target v3 Windows CI run 51932947591, attempt 2: screen-fit/RTL audits, root build, dotnet run smoke, full solution/test-project build, SecEng staging, finance harness, period-close harness, information-window harness, performance harness, license issuer/device identity builds and checks, native SecEng rejection, and focused regression tests have passed. The full Kern.Tests run is still in progress; no full-suite pass is claimed.
+- Candidate commit 6a7feec0: SQLite and PostgreSQL migration smoke jobs passed; SQLite and PostgreSQL database-parity jobs passed. Migration files are unchanged in later candidate commits.
+- Candidate commit 6a7feec0 Windows CI found CA1512 analyzer errors in the installment receipt/account-resolver argument guards. These were corrected with the prescribed .NET guard helpers in candidate commit e487c060b621f48470818b43968bcb0f9a4b4c7e. Fresh Windows CI, migration smoke, and database parity runs for that commit are queued/in progress.
+- Draft review remains PR #43 from work/quality-gate-37-42 to v3. It is not merged. The branch remains substantially divergent from v3 and requires a complete review; no issue is closed by these results.
+
+**Release verdict remains FAIL / NOT YET VERIFIED** until the outstanding issue acceptance gates and the full test/release evidence are complete.

@@ -1411,6 +1411,14 @@
       ],
       "content": "2DF733968414411960D6847C43B9DAF37CDD739B38A8D3C885F37570152BCC13",
       "id": "174_installment_currency.sql"
+    },
+    "175_sales_group_promotion_parity.sql": {
+      "accepted": [
+        "ED8FC2C27124765C8B93D4E6397357D999750FF681A6AD49A0342A5A25ABFE5A",
+        "68DE908AD2BD70D0F7710C2F2DDD91EC731C725C416E898657EF3692853C94AB"
+      ],
+      "content": "68DE908AD2BD70D0F7710C2F2DDD91EC731C725C416E898657EF3692853C94AB",
+      "id": "175_sales_group_promotion_parity.sql"
     }
   },
   "sqlite": {
@@ -2789,6 +2797,14 @@
       ],
       "content": "585EB68F59781DAFC3924B53F7D9CA79F59D045DD16594D080ECF2CE32557F50",
       "id": "174_installment_currency.sql"
+    },
+    "175_sales_group_promotion_parity.sql": {
+      "accepted": [
+        "AD3C24AB900F7A1B33A6609C9F6CE45B8CAE0B0E5F3391543135CFF56DFC0500",
+        "901AD32B838179722446B01CF2B5D264E083532110019A8FB625CB96C0E81058"
+      ],
+      "content": "901AD32B838179722446B01CF2B5D264E083532110019A8FB625CB96C0E81058",
+      "id": "175_sales_group_promotion_parity.sql"
     }
   }
 }

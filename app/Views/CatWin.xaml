@@ -87,25 +87,27 @@
                 </Grid.RowDefinitions>
                 <Grid Margin="0,0,0,12">
                     <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="*"/>
                         <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="*"/>
                         <ColumnDefinition Width="Auto"/>
                     </Grid.ColumnDefinitions>
                     <TextBlock x:Name="LblCardTitle"
+                               Grid.Column="1"
                                Text="Class Details"
                                FontWeight="SemiBold"
                                FontSize="{DynamicResource FontSize14}"
                                Foreground="{DynamicResource AccentDarkBrush}"
                                VerticalAlignment="Center"/>
-                    <StackPanel Grid.Column="1" Orientation="Horizontal"
-                                VerticalAlignment="Center" Margin="8,0">
+                    <StackPanel Grid.Column="0" Orientation="Horizontal"
+                                VerticalAlignment="Center" Margin="8,0"
+                                local:FlowAlign.AlignStart="True">
                         <Button x:Name="BtnFirst" Tag="Common.First"
                                 Style="{DynamicResource RecordNavButtonStyle}" Click="BtnFirst_Click"
                                 ToolTip="First category"/>
                         <Button x:Name="BtnPrevious" Tag="RecordNavigation.PreviousOne"
                                 Style="{DynamicResource RecordNavButtonStyle}" Click="BtnPrevious_Click"
                                 ToolTip="Previous category"/>
-                        <TextBox x:Name="TxtSerialNo" Width="58" Height="{StaticResource ControlHeight}"
+                        <TextBox x:Name="TxtSerialNo" Width="{DynamicResource RecordNumberFieldWidth}" Height="{DynamicResource RecordNumberFieldHeight}"
                                  Margin="3,0" IsReadOnly="True" TextAlignment="Center"
                                  Style="{DynamicResource VisuTextBoxStyle}" VerticalContentAlignment="Center"
                                  AutomationProperties.Name="Category serial number"/>

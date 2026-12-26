@@ -3665,7 +3665,8 @@
     "Created": "Installment plan created with its schedule.",
     "Collected": "Collection recorded.",
     "Currency": "Currency",
-    "CurrencyHelp": "Three-letter ISO currency code. Leave blank to use the company's base currency."
+    "CurrencyHelp": "Three-letter ISO currency code. Leave blank to use the company's base currency.",
+    "ReceiptNo": "Receipt No."
   },
   "Loyalty": {
     "Title": "Loyalty Points",

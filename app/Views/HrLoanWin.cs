@@ -32,6 +32,7 @@ public sealed class HrLoanWin : BaseWin
 
     private readonly DataGrid _grid = new();
     private readonly TextBlock _statusBar = new();
+    private readonly TextBox _serial = new();
     private readonly TextBox _loanNo = new();
     private readonly ComboBox _employee = new();
     private readonly ComboBox _kind = new();
@@ -84,6 +85,13 @@ public sealed class HrLoanWin : BaseWin
         _refreshButton.Click += async (_, _) => await RefreshAsync();
         _closeButton.Click += (_, _) => Close();
         root.Children.Add(HrWinUtil.BottomBar(_newButton, _disburseButton, _cancelButton, _refreshButton, _closeButton));
+        var serialBar = CreateRecordNumberBar(
+            _serial,
+            offset => _ = NavigateLoansAsync(offset),
+            FetchTypedLoanNumberAsync,
+            CurrentSerialNumber);
+        DockPanel.SetDock(serialBar, Dock.Top);
+        root.Children.Add(serialBar);
 
         var content = new Grid();
         content.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(3, GridUnitType.Star) });
@@ -147,6 +155,9 @@ public sealed class HrLoanWin : BaseWin
             var rows = await _service.GetLoansAsync(CurrentCompanyCode);
             _rows.Clear(); _rows.AddRange(rows);
             _grid.ItemsSource = null; _grid.ItemsSource = _rows;
+            UpdateSerial();
+            if (_selectedId is Guid selectedId)
+                _grid.SelectedItem = _rows.FirstOrDefault(row => row.Id == selectedId);
             var employees = await _service.GetEmployeesAsync(CurrentCompanyCode, HrEmployeeStatuses.Active);
             _employees.Clear(); _employees.AddRange(employees);
             _employee.ItemsSource = null; _employee.ItemsSource = _employees;
@@ -155,10 +166,63 @@ public sealed class HrLoanWin : BaseWin
         catch (Exception ex) { HrWinUtil.ReportError(this, ex, "HrLoanWin.RefreshAsync"); }
     }
 
+    private string CurrentSerialNumber()
+    {
+        if (_selectedId.HasValue)
+        {
+            var index = _rows.FindIndex(item => item.Id == _selectedId.Value);
+            if (index >= 0) return (index + 1).ToString(CultureInfo.InvariantCulture);
+        }
+        return (_rows.Count + 1).ToString(CultureInfo.InvariantCulture);
+    }
+
+    private void UpdateSerial() => _serial.Text = CurrentSerialNumber();
+
+    private Task<bool> FetchTypedLoanNumberAsync(string typed)
+    {
+        var value = typed.Trim();
+        HrEmployeeLoan? loan = null;
+        if (int.TryParse(value, NumberStyles.Integer, CultureInfo.InvariantCulture, out var serial))
+        {
+            if (serial > 0 && serial <= _rows.Count)
+                loan = _rows[serial - 1];
+        }
+        else
+        {
+            loan = _rows.FirstOrDefault(item =>
+                string.Equals(item.LoanNo, value, StringComparison.OrdinalIgnoreCase));
+        }
+        if (loan is null) return Task.FromResult(false);
+        SelectLoan(loan);
+        return Task.FromResult(_selectedId == loan.Id);
+    }
+
+    private Task NavigateLoansAsync(int offset)
+    {
+        if (_rows.Count == 0) return Task.CompletedTask;
+        var currentIndex = _selectedId.HasValue ? _rows.FindIndex(item => item.Id == _selectedId.Value) : _rows.Count;
+        var target = ResolveSerialNavigationTarget(currentIndex, _rows.Count, offset);
+        if (target >= 0 && target < _rows.Count)
+            SelectLoan(_rows[target]);
+        else
+            UpdateSerial();
+        return Task.CompletedTask;
+    }
+
+    private void SelectLoan(HrEmployeeLoan loan)
+    {
+        var alreadySelected = _selectedId == loan.Id;
+        _grid.SelectedItem = loan;
+        _grid.ScrollIntoView(loan);
+        if (alreadySelected)
+            OnSelected();
+    }
+
     private void OnSelected()
     {
         if (_grid.SelectedItem is not HrEmployeeLoan row) return;
         _selectedId = row.Id;
+        UpdateSerial();
         _loanNo.Text = row.LoanNo;
         _employee.SelectedItem = _employees.FirstOrDefault(e => e.Id == row.EmployeeId);
         _kind.SelectedItem = row.Kind;
@@ -178,6 +242,7 @@ public sealed class HrLoanWin : BaseWin
     private void ClearEditor()
     {
         _selectedId = null; _grid.SelectedItem = null;
+        UpdateSerial();
         _loanNo.Text = string.Empty;
         _employee.SelectedItem = null;
         _kind.SelectedItem = HrLoanKinds.Loan;

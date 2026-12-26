@@ -3666,7 +3666,8 @@
     "Created": "Taksit planı çizelgesiyle oluşturuldu.",
     "Collected": "Tahsilat kaydedildi.",
     "Currency": "Para Birimi",
-    "CurrencyHelp": "Üç harfli ISO para birimi kodu. Şirketin temel para birimini kullanmak için boş bırakın."
+    "CurrencyHelp": "Üç harfli ISO para birimi kodu. Şirketin temel para birimini kullanmak için boş bırakın.",
+    "ReceiptNo": "Makbuz No."
   },
   "Loyalty": {
     "Title": "Sadakat Puanları",

@@ -1356,7 +1356,8 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
     {
         // Six shared navigation buttons and the document number occupy
         // the header's end side; the width accounts for the shared button size.
-        var host = new Grid { Width = 272 };
+        var host = new Grid();
+        host.SetResourceReference(WidthProperty, "RecordNavigationStripWidth");
         _docNoHost = host;
         host.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         host.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
@@ -1400,7 +1401,13 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
                 host.Children.Add(button);
             }
         }
+        _txtDocNo.SetResourceReference(WidthProperty, "RecordNumberFieldWidth");
+        _txtDocNo.SetResourceReference(MinWidthProperty, "RecordNumberFieldWidth");
+        _txtDocNo.SetResourceReference(HeightProperty, "RecordNumberFieldHeight");
+        _txtDocNo.SetResourceReference(MinHeightProperty, "RecordNumberFieldHeight");
+        _txtDocNo.SetResourceReference(MaxHeightProperty, "RecordNumberFieldHeight");
         _txtDocNo.TextAlignment = TextAlignment.Center;
+        ApplyFieldStyle(_txtDocNo);
         Grid.SetColumn(_txtDocNo, 3);
         host.Children.Add(_txtDocNo);
         ApplyDocNoDirection();
@@ -1408,17 +1415,16 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
     }
 
     /// <summary>
-    /// Anchors the invoice-number strip to the form edge opposite the
-    /// active reading direction. Button glyphs are supplied by the shared
-    /// RecordNavButtonStyle and follow the ancestor window direction.
+    /// Anchors the invoice-number strip to logical start: physical right
+    /// in RTL and physical left in LTR. The child strip inherits the window
+    /// direction so a live language switch updates its order and glyphs.
     /// </summary>
     private void ApplyDocNoDirection()
     {
-        var rtl = FlowDirection == FlowDirection.RightToLeft;
         if (_docNoHost is not null)
         {
             _docNoHost.FlowDirection = FlowDirection;
-            _docNoHost.HorizontalAlignment = rtl ? HorizontalAlignment.Left : HorizontalAlignment.Right;
+            FlowAlign.Start(_docNoHost);
         }
     }
 

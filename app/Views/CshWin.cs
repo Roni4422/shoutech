@@ -140,6 +140,75 @@ public sealed class CshWin : BaseWin, IWindowMode
         return await LoadVoucherAsync(sourceNumber, suppressNotFound: true, confirmDiscard: false);
     }
 
+    /// <summary>
+    /// Prepares a new receipt draft from an installment schedule row.
+    /// The cash/bank account is debited and the target account is credited.
+    /// No journal is created or posted until the user saves/posts the voucher.
+    /// </summary>
+    public void PrepareInstallmentReceipt(
+        string customerPartyCode,
+        decimal installmentAmount,
+        int installmentNumber,
+        string installmentReference,
+        string currencyCode,
+        string scheduleId)
+    {
+        if (_kind != CshKind.Receipt)
+            throw new InvalidOperationException("Installment collection must open a receipt voucher.");
+        if (string.IsNullOrWhiteSpace(customerPartyCode))
+            throw new ArgumentException("The installment customer code is required.", nameof(customerPartyCode));
+        if (string.IsNullOrWhiteSpace(scheduleId))
+            throw new ArgumentException("The installment schedule identity is required.", nameof(scheduleId));
+        ArgumentOutOfRangeException.ThrowIfLessThanOrEqual(installmentAmount, 0m);
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(installmentNumber);
+        var currency = (currencyCode ?? string.Empty).Trim().ToUpperInvariant();
+        if (currency.Length != 3 || !currency.All(char.IsAsciiLetter))
+            throw new ArgumentException("A valid three-letter currency code is required.", nameof(currencyCode));
+
+        var customer = PartyLedgerSvc.ResolveParty(customerPartyCode.Trim(), "C")
+            ?? throw new InvalidOperationException($"Customer '{customerPartyCode.Trim()}' could not be resolved in the current company.");
+        var settlementCode = PartyLedgerSvc.ResolveCustomerSettlementAccount(customer.LedgerId, customerPartyCode.Trim());
+        var match = AccRepo.MatchAccount(settlementCode);
+        if (match.Account is null
+            || match.Kind is not (AccRepo.AccountMatchKind.Exact or AccRepo.AccountMatchKind.UniquePartial)
+            || !string.Equals(match.Account.PostingMode, "Postable", StringComparison.OrdinalIgnoreCase)
+            || !string.Equals(match.Account.Status, "Active", StringComparison.OrdinalIgnoreCase))
+            throw new InvalidOperationException("The customer's settlement account must resolve to an active postable account.");
+
+        ResetVoucher();
+        var payerName = customer.Name;
+        _txtParty.Text = payerName;
+        _txtPartyCode.Text = customerPartyCode.Trim();
+        _cbPartyKind.SelectedIndex = 0;
+        _txtCur.Text = currency;
+        _txtRefNo.Text = $"INS:{scheduleId.Trim()}";
+        _txtMemo.Text = $"Payment from {payerName.Trim()} for installment {installmentNumber}";
+        _txtAmount.Text = CompanyNumberFormat.FormatMoney(installmentAmount, CultureInfo.CurrentCulture);
+
+        var line = _lines[0];
+        line.AccountCode = match.Account.Code;
+        line.AccountName = AccountDisplayName(match.Account);
+        line.LastAccountText = line.AccountName;
+        line.Amount = installmentAmount;
+        line.Memo = _txtMemo.Text;
+
+        for (var i = 0; i < _cbNature.Items.Count; i++)
+        {
+            if (_cbNature.Items[i] is ComboBoxItem item
+                && item.Tag is AccountingTransactionNature nature
+                && nature == AccountingTransactionNature.CustomerSettlement)
+            {
+                _cbNature.SelectedIndex = i;
+                break;
+            }
+        }
+
+        SetReadOnly(false);
+        RefreshCalculations();
+        WarnDirty = true;
+        _editSnapshot = CaptureEditState();
+    }
+
     private void PopulateNatureOptions()
     {
         _cbNature.Items.Clear();

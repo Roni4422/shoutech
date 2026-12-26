@@ -181,6 +181,8 @@ public static class RptQuery
     public static async Task<IReadOnlyList<IReadOnlyDictionary<string, object?>>> TrialBalanceAsync(
         DateTime from, DateTime to, CancellationToken ct)
     {
+        if (from.Date > to.Date)
+            throw new ArgumentException("Trial balance period start date cannot be after its end date.");
         AccRepo.EnsureSchema();
         // Computed from POSTED journal lines — the pre-059 version
         // selected the never-maintained cached accounts columns and
@@ -243,6 +245,8 @@ public static class RptQuery
     public static async Task<IReadOnlyList<IReadOnlyDictionary<string, object?>>> ClassifiedTrialBalanceAsync(
         DateTime from, DateTime to, CancellationToken ct)
     {
+        if (from.Date > to.Date)
+            throw new ArgumentException("Trial balance period start date cannot be after its end date.");
         AccRepo.EnsureSchema();
         DocSchema.Ensure();
         var sql = PgBoolFix("""

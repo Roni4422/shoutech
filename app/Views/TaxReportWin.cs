@@ -29,6 +29,7 @@ public sealed class TaxReportWin : BaseWin
     private readonly TextBlock _totals = new();
     private readonly Button _refresh = new();
     private readonly Button _preview = new();
+    private readonly Button _print = new();
     private readonly Button _close = new();
 
     public TaxReportWin()
@@ -110,6 +111,12 @@ public sealed class TaxReportWin : BaseWin
         _preview.SetResourceReference(StyleProperty, "VisuButtonStyle");
         _preview.Click += (_, _) => PreviewSelectedTable();
         filters.Children.Add(_preview);
+        _print.Content = T("Common.Print");
+        _print.Tag = "Common.Print";
+        _print.Margin = new Thickness(6, 0, 0, 0);
+        _print.SetResourceReference(StyleProperty, "VisuButtonStyle");
+        _print.Click += (_, _) => PrintSelectedTable();
+        filters.Children.Add(_print);
         DockPanel.SetDock(filters, Dock.Top);
         root.Children.Add(filters);
 
@@ -168,6 +175,26 @@ public sealed class TaxReportWin : BaseWin
         {
             AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "TaxReportWin.PreviewSelectedTable");
             MessageBox.Show(this, ex.Message, Title, MessageBoxButton.OK, MessageBoxImage.Information);
+        }
+    }
+
+    private void PrintSelectedTable()
+    {
+        var selected = _tabs.SelectedItem as TabItem;
+        var grid = selected?.Content as DataGrid ?? _grid;
+        var tabKey = ReferenceEquals(grid, _registerGrid) ? "Register"
+            : ReferenceEquals(grid, _withholdingGrid) ? "Withholding" : "Summary";
+        var period = $"{_from.SelectedDate?.ToString("d", CultureInfo.CurrentCulture)} - {_to.SelectedDate?.ToString("d", CultureInfo.CurrentCulture)}";
+        try
+        {
+            XptServ.PrintGrid(this, grid, "TaxReport." + tabKey,
+                $"{T("TaxReport.Title")} - {selected?.Header ?? _summaryTab.Header}",
+                CurrentCompanyDisplay, period);
+        }
+        catch (Exception ex)
+        {
+            AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "TaxReportWin.PrintSelectedTable");
+            MessageBox.Show(this, ex.Message, Title, MessageBoxButton.OK, MessageBoxImage.Error);
         }
     }
 

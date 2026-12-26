@@ -1,5 +1,7 @@
 using System;
+using System.Collections.Generic;
 using System.Globalization;
+using System.Linq;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
@@ -19,6 +21,7 @@ namespace ShouTech.App.Views;
 public sealed class BnkCard : BaseWin
 {
     protected override string? ScheduleTintName => "Elder";
+    private readonly TextBox _txtSerial = new();
     private readonly TextBox _txtCode = new();
     private readonly TextBox _txtNameEn = new();
     private readonly TextBox _txtNameAr = new();
@@ -38,6 +41,7 @@ public sealed class BnkCard : BaseWin
     private readonly Button _btnDelete = new();
 
     private Guid? _loadedId;
+    private readonly List<Bank> _banks = new();
 
     public BnkCard()
     {
@@ -53,13 +57,15 @@ public sealed class BnkCard : BaseWin
         Loaded += OnLoaded;
     }
 
-    private void OnLoaded(object sender, RoutedEventArgs e)
+    private async void OnLoaded(object sender, RoutedEventArgs e)
     {
         if (!AppHost.Permissions.Has(PermCat.Banking.BankView))
         {
             MessageBox.Show(this, T("MasterCards.PermissionDenied"), Title, MessageBoxButton.OK, MessageBoxImage.Warning);
             Close();
+            return;
         }
+        await RefreshBanksAsync();
     }
 
     /// <summary>Loads the bank with the given code into the card.</summary>
@@ -104,6 +110,14 @@ public sealed class BnkCard : BaseWin
         var actionBar = CreateStandardActionBar(_btnLoad, _btnNew, _btnSave, _btnDelete);
         DockPanel.SetDock(actionBar, Dock.Bottom);
 
+        var serialBar = CreateRecordNumberBar(
+            _txtSerial,
+            offset => _ = NavigateBanksAsync(offset),
+            FetchTypedBankNumberAsync,
+            CurrentSerialNumber);
+        DockPanel.SetDock(serialBar, Dock.Top);
+        root.Children.Add(serialBar);
+
         var metricsBorder = new Border
         {
             Margin = new Thickness(0, 10, 0, 0),
@@ -142,9 +156,57 @@ public sealed class BnkCard : BaseWin
         Content = root;
     }
 
+    private async Task RefreshBanksAsync()
+    {
+        var service = AppHost.MasterCards;
+        if (service is null) return;
+        _banks.Clear();
+        _banks.AddRange(await service.GetBanksAsync(CurrentCompanyCode));
+        UpdateSerial();
+    }
+
+    private string CurrentSerialNumber()
+    {
+        if (_loadedId.HasValue)
+        {
+            var index = _banks.FindIndex(item => item.Id == _loadedId.Value);
+            if (index >= 0) return (index + 1).ToString(CultureInfo.InvariantCulture);
+        }
+        return (_banks.Count + 1).ToString(CultureInfo.InvariantCulture);
+    }
+
+    private void UpdateSerial() => _txtSerial.Text = CurrentSerialNumber();
+
+    private async Task<bool> FetchTypedBankNumberAsync(string typed)
+    {
+        var value = typed.Trim();
+        if (long.TryParse(value, NumberStyles.Integer, CultureInfo.InvariantCulture, out var serial))
+        {
+            if (serial <= 0 || serial > _banks.Count) return false;
+            await LoadByCodeAsync(_banks[(int)serial - 1].Code);
+            return _loadedId == _banks[(int)serial - 1].Id;
+        }
+        var bank = _banks.FirstOrDefault(item => string.Equals(item.Code, value, StringComparison.OrdinalIgnoreCase));
+        if (bank is null) return false;
+        await LoadByCodeAsync(bank.Code);
+        return _loadedId == bank.Id;
+    }
+
+    private async Task NavigateBanksAsync(int offset)
+    {
+        if (_banks.Count == 0) return;
+        var currentIndex = _loadedId.HasValue ? _banks.FindIndex(item => item.Id == _loadedId.Value) : _banks.Count;
+        var target = ResolveSerialNavigationTarget(currentIndex, _banks.Count, offset);
+        if (target >= 0 && target < _banks.Count)
+            await LoadByCodeAsync(_banks[target].Code);
+        else
+            UpdateSerial();
+    }
+
     private void ShowBank(Bank bank)
     {
         _loadedId = bank.Id;
+        UpdateSerial();
         _txtCode.Text = bank.Code;
         _txtNameEn.Text = bank.NameEn;
         _txtNameAr.Text = bank.NameAr ?? string.Empty;
@@ -193,6 +255,7 @@ public sealed class BnkCard : BaseWin
             };
             await service.SaveBankAsync(CurrentCompanyCode, bank, CurrentUserId);
             _loadedId = bank.Id;
+            await RefreshBanksAsync();
             MessageBox.Show(this, T("BankCard.Saved"), Title, MessageBoxButton.OK, MessageBoxImage.Information);
             await RefreshBalanceAsync();
         }
@@ -215,6 +278,7 @@ public sealed class BnkCard : BaseWin
             if (!DlgSvc.ConfirmDestructive(this, T("Common.ConfirmDelete"), Title))
                 return;
             await service.DeleteBankAsync(CurrentCompanyCode, _loadedId.Value, CurrentUserId);
+            await RefreshBanksAsync();
             MessageBox.Show(this, T("MasterCards.Deleted"), Title, MessageBoxButton.OK, MessageBoxImage.Information);
             ResetCard();
         }
@@ -238,6 +302,7 @@ public sealed class BnkCard : BaseWin
         _txtNotes.Text = string.Empty;
         _chkActive.IsChecked = true;
         _lblBal.Text = $"{T("BankCard.Balance")}: 0.00 {UsrPref.Load().CurrencyCode}";
+        UpdateSerial();
     }
 
     protected override void ApplyLocalizedText()

@@ -37,6 +37,7 @@ public sealed class HrEmployeeWin : BaseWin
     private readonly TextBlock _statusBar = new();
     private readonly TextBlock _assignmentInfo = new();
 
+    private readonly TextBox _serial = new();
     private readonly TextBox _code = new();
     private readonly ComboBox _status = new();
     private readonly TextBox _firstName = new();
@@ -81,8 +82,6 @@ public sealed class HrEmployeeWin : BaseWin
     private readonly Button _newButton = new();
     private readonly Button _saveButton = new();
     private readonly Button _deleteButton = new();
-    private readonly Button _prevButton = new();
-    private readonly Button _nextButton = new();
     private readonly Button _activateButton = new();
     private readonly Button _suspendButton = new();
     private readonly Button _terminateButton = new();
@@ -118,7 +117,7 @@ public sealed class HrEmployeeWin : BaseWin
         foreach (var (button, key) in new[]
         {
             (_newButton, "Common.New"), (_saveButton, "Common.Save"), (_deleteButton, "Common.Delete"),
-            (_prevButton, "Hr.Previous"), (_nextButton, "Hr.Next"), (_activateButton, "Hr.Activate"),
+            (_activateButton, "Hr.Activate"),
             (_suspendButton, "Hr.Suspend"), (_terminateButton, "Hr.Terminate"), (_assignButton, "Hr.Assign"),
             (_refreshButton, "Common.Refresh"), (_closeButton, "Common.Close")
         })
@@ -126,16 +125,21 @@ public sealed class HrEmployeeWin : BaseWin
         _newButton.Click += (_, _) => ClearEditor();
         _saveButton.Click += async (_, _) => await SaveAsync();
         _deleteButton.Click += async (_, _) => await DeleteAsync();
-        _prevButton.Click += (_, _) => MoveSelection(-1);
-        _nextButton.Click += (_, _) => MoveSelection(1);
         _activateButton.Click += async (_, _) => await SetStatusAsync(HrEmployeeStatuses.Active);
         _suspendButton.Click += async (_, _) => await SetStatusAsync(HrEmployeeStatuses.Suspended);
         _terminateButton.Click += async (_, _) => await SetStatusAsync(HrEmployeeStatuses.Terminated);
         _assignButton.Click += async (_, _) => await AssignAsync();
         _refreshButton.Click += async (_, _) => await RefreshAsync();
         _closeButton.Click += (_, _) => Close();
-        root.Children.Add(HrWinUtil.BottomBar(_newButton, _saveButton, _deleteButton, _prevButton, _nextButton,
+        root.Children.Add(HrWinUtil.BottomBar(_newButton, _saveButton, _deleteButton,
             _activateButton, _suspendButton, _terminateButton, _refreshButton, _closeButton));
+        var serialBar = CreateRecordNumberBar(
+            _serial,
+            offset => _ = NavigateEmployeesAsync(offset),
+            FetchTypedEmployeeNumberAsync,
+            CurrentSerialNumber);
+        DockPanel.SetDock(serialBar, Dock.Top);
+        root.Children.Add(serialBar);
 
         var content = new Grid();
         content.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(2, GridUnitType.Star), MinWidth = 260 });
@@ -231,7 +235,7 @@ public sealed class HrEmployeeWin : BaseWin
         Title = T("Hr.EmployeeCardTitle");
         foreach (var (label, key) in _labels) label.Text = T(key);
         foreach (var (column, key) in _headers) column.Header = T(key);
-        foreach (var b in new[] { _newButton, _saveButton, _deleteButton, _prevButton, _nextButton, _activateButton, _suspendButton, _terminateButton, _assignButton, _refreshButton, _closeButton })
+        foreach (var b in new[] { _newButton, _saveButton, _deleteButton, _activateButton, _suspendButton, _terminateButton, _assignButton, _refreshButton, _closeButton })
             if (b.Tag is string key) b.Content = T(key);
     }
 
@@ -244,6 +248,9 @@ public sealed class HrEmployeeWin : BaseWin
             _employees.Clear(); _employees.AddRange(rows);
             _grid.ItemsSource = null; _grid.ItemsSource = _employees;
             _reportsTo.ItemsSource = _employees;
+            UpdateSerial();
+            if (_selectedId is Guid selectedId)
+                _grid.SelectedItem = _employees.FirstOrDefault(e => e.Id == selectedId);
             var departments = await _service.GetDepartmentsAsync(CurrentCompanyCode);
             _departments.Clear(); _departments.AddRange(departments);
             _department.ItemsSource = _departments;
@@ -279,6 +286,7 @@ public sealed class HrEmployeeWin : BaseWin
     {
         if (_grid.SelectedItem is not HrEmployee e) return;
         _selectedId = e.Id;
+        UpdateSerial();
         _code.Text = e.EmployeeCode;
         _status.SelectedItem = e.Status;
         _firstName.Text = e.FirstName; _middleName.Text = e.MiddleName ?? string.Empty;
@@ -312,6 +320,7 @@ public sealed class HrEmployeeWin : BaseWin
     private void ClearEditor()
     {
         _selectedId = null; _grid.SelectedItem = null;
+        UpdateSerial();
         foreach (var box in new[] { _code, _firstName, _middleName, _lastName, _nameAr, _gender, _nationalId, _passportNo, _socialNo, _taxId, _phone, _mobile, _personalEmail, _workEmail, _addressPresent, _addressPermanent, _emergencyName, _emergencyPhone, _branch, _costCenter, _terminationReason, _bankName, _bankAccount, _userId, _notes })
             box.Text = string.Empty;
         _baseSalary.Text = "0"; _currency.Text = "SAR";
@@ -454,13 +463,56 @@ public sealed class HrEmployeeWin : BaseWin
         catch (Exception ex) { HrWinUtil.ReportError(this, ex, "HrEmployeeWin.AssignAsync"); }
     }
 
-    private void MoveSelection(int delta)
+    private string CurrentSerialNumber()
     {
-        if (_employees.Count == 0) return;
-        var index = _selectedId is Guid id ? _employees.FindIndex(e => e.Id == id) : -1;
-        index = Math.Clamp(index + delta, 0, _employees.Count - 1);
-        _grid.SelectedItem = _employees[index];
-        _grid.ScrollIntoView(_employees[index]);
+        if (_selectedId is Guid id)
+        {
+            var index = _employees.FindIndex(e => e.Id == id);
+            if (index >= 0) return (index + 1).ToString(CultureInfo.InvariantCulture);
+        }
+        return (_employees.Count + 1).ToString(CultureInfo.InvariantCulture);
+    }
+
+    private void UpdateSerial() => _serial.Text = CurrentSerialNumber();
+
+    private Task<bool> FetchTypedEmployeeNumberAsync(string typed)
+    {
+        var value = typed.Trim();
+        HrEmployee? employee = null;
+        if (int.TryParse(value, NumberStyles.Integer, CultureInfo.InvariantCulture, out var serial))
+        {
+            if (serial > 0 && serial <= _employees.Count)
+                employee = _employees[serial - 1];
+        }
+        else
+        {
+            employee = _employees.FirstOrDefault(e =>
+                string.Equals(e.EmployeeCode, value, StringComparison.OrdinalIgnoreCase));
+        }
+        if (employee is null) return Task.FromResult(false);
+        SelectEmployee(employee);
+        return Task.FromResult(_selectedId == employee.Id);
+    }
+
+    private Task NavigateEmployeesAsync(int offset)
+    {
+        if (_employees.Count == 0) return Task.CompletedTask;
+        var currentIndex = _selectedId is Guid id ? _employees.FindIndex(e => e.Id == id) : _employees.Count;
+        var target = ResolveSerialNavigationTarget(currentIndex, _employees.Count, offset);
+        if (target >= 0 && target < _employees.Count)
+            SelectEmployee(_employees[target]);
+        else
+            UpdateSerial();
+        return Task.CompletedTask;
+    }
+
+    private void SelectEmployee(HrEmployee employee)
+    {
+        var alreadySelected = _selectedId == employee.Id;
+        _grid.SelectedItem = employee;
+        _grid.ScrollIntoView(employee);
+        if (alreadySelected)
+            OnSelected();
     }
 
     private static string? GetDate(DatePicker picker)
