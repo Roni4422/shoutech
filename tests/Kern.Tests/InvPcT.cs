@@ -2078,6 +2078,47 @@ public sealed class InvPostCorrectnessTests
     }
 
     [Fact]
+    public async Task MaterialHistoryMove_RejectsIncompatibleValuationAndTrackingProfiles()
+    {
+        using var db = await SeededAsync();
+        using var connection = new SqliteConnection(db.ConnectionString);
+        connection.Open();
+
+        void Exec(string sql)
+        {
+            using var command = connection.CreateCommand();
+            command.CommandText = sql;
+            command.ExecuteNonQuery();
+        }
+
+        Exec($"""
+            UPDATE cls
+            SET unit1='EA', unit1_factor=1, default_unit='EA',
+                purchase_unit='EA', sales_unit='EA'
+            WHERE company_id='{CompanyCode}' AND material_id=42;
+            INSERT INTO cls
+                (material_id, company_id, code, name, is_stocked, is_service, item_type,
+                 cost_method, cost_currency, has_serial, is_deleted,
+                 unit1, unit1_factor, default_unit, purchase_unit, sales_unit, units_json)
+            VALUES
+                (43, '{CompanyCode}', 'MAT-43', 'Target material', 1, 0, 'Stock',
+                 'FIFO', '', 0, 0, 'EA', 1, 'EA', 'EA', 'EA', '[]');
+            """);
+
+        var valuationError = Assert.Throws<StkPost.MaterialHistoryMoveException>(
+            () => StkPost.MoveMaterialHistory(42, 43));
+        Assert.Equal("INV-MRG-008", valuationError.ErrorCode);
+
+        Exec("UPDATE cls SET cost_method='WeightedAvg', has_serial=1 WHERE company_id='IP5' AND material_id=43;");
+
+        var trackingError = Assert.Throws<StkPost.MaterialHistoryMoveException>(
+            () => StkPost.MoveMaterialHistory(42, 43));
+        Assert.Equal("INV-MRG-009", trackingError.ErrorCode);
+        Assert.Equal(1000m, Scalar(db,
+            "SELECT available_qty FROM cls_stock_balances WHERE company_id='IP5' AND warehouse_id=1 AND material_id=42;"));
+    }
+
+    [Fact]
     public async Task MaterialHistoryMove_UniqueConflictRollsBackEveryEarlierUpdate()
     {
         using var db = await SeededAsync();
