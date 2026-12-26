@@ -742,6 +742,8 @@ public static class StkPost
             var codeReferenceCounts = CountMaterialCodeReferences(
                 connection, tx, company, source.Code);
             var beforeTotal = beforeCounts.Values.Sum() + codeReferenceCounts.Values.Sum();
+            if (beforeTotal == 0)
+                throw new MaterialHistoryMoveException("INV-MRG-004", "No material history or linked records were found to move.");
 
             progress?.Report(new MaterialHistoryMoveProgress(18, "History scope inspected"));
             var documentLines = 0;
@@ -781,6 +783,11 @@ public static class StkPost
             }
 
             var relatedRows = 0;
+            var processedRows = documentLines + movements;
+            progress?.Report(new MaterialHistoryMoveProgress(
+                MaterialMoveProgressPercent(processedRows, beforeTotal),
+                "Document history reassigned"));
+
             var transferableTables = referenceTables
                 .Where(x => x.Name is not "cls_stock_balances"
                     and not "cls_stock_movements"
@@ -804,11 +811,9 @@ public static class StkPost
                 Add(command, "$c", company);
                 relatedRows += command.ExecuteNonQuery();
 
-                var percent = 25 + (int)Math.Round(
-                    55d * (index + 1) / Math.Max(1, transferableTables.Count),
-                    MidpointRounding.AwayFromZero);
+                processedRows = documentLines + movements + relatedRows;
                 progress?.Report(new MaterialHistoryMoveProgress(
-                    percent,
+                    MaterialMoveProgressPercent(processedRows, beforeTotal),
                     $"Related history moved: {table.Name}"));
             }
 
@@ -828,7 +833,11 @@ public static class StkPost
                 relatedRows += command.ExecuteNonQuery();
             }
 
-            progress?.Report(new MaterialHistoryMoveProgress(84, "Stock balances consolidated"));
+            processedRows = documentLines + movements + relatedRows;
+            progress?.Report(new MaterialHistoryMoveProgress(
+                MaterialMoveProgressPercent(processedRows, beforeTotal),
+                "Manufacturing references reassigned"));
+
             MoveMaterialBalances(connection, tx, company, sourceMaterialId, targetMaterialId);
             UpdateTargetMaterialCostSnapshots(
                 connection, tx, company, targetMaterialId, source, target);
@@ -836,6 +845,10 @@ public static class StkPost
                 relatedRows += balanceRowsMoved;
             relatedRows += UpdateMaterialCodeReferences(
                 connection, tx, company, source.Code, target.Code);
+            processedRows = documentLines + movements + relatedRows;
+            progress?.Report(new MaterialHistoryMoveProgress(
+                MaterialMoveProgressPercent(processedRows, beforeTotal),
+                "Stock balances and master references consolidated"));
 
             var afterTables = ReadMaterialReferenceTables(connection, tx)
                 .Where(x => !string.Equals(x.Name, "cls", StringComparison.OrdinalIgnoreCase))
@@ -862,7 +875,7 @@ public static class StkPost
                 beforeCounts.Where(x => x.Value > 0).Select(x => $"{x.Key}={x.Value}")
                     .Concat(codeReferenceCounts.Where(x => x.Value > 0)
                         .Select(x => $"{x.Key}={x.Value}")));
-            if (beforeTotal == 0 || (documentLines == 0 && movements == 0 && relatedRows == 0))
+            if (documentLines == 0 && movements == 0 && relatedRows == 0)
                 throw new MaterialHistoryMoveException("INV-MRG-004", "No material history or linked records were found to move.");
 
             progress?.Report(new MaterialHistoryMoveProgress(94, "Validating final balances and references"));
@@ -966,6 +979,16 @@ public static class StkPost
             return sourceValue > targetValue;
 
         return string.CompareOrdinal(sourceDate, targetDate) > 0;
+    }
+
+    private static int MaterialMoveProgressPercent(int processedRows, int totalRows)
+    {
+        if (totalRows <= 0)
+            return 18;
+        var completed = Math.Clamp(processedRows, 0, totalRows);
+        return 18 + (int)Math.Round(
+            62d * completed / totalRows,
+            MidpointRounding.AwayFromZero);
     }
 
     private static string ReadUnitSignature(DbDataReader reader)
