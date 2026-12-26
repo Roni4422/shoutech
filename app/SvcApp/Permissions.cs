@@ -1635,6 +1635,13 @@ public sealed class PermServ : IPermServ
 
     public async Task<PermExplanation> ExplainAsync(string userId, string permissionKey, CancellationToken ct = default)
     {
+        // Issue 41: explaining another user's grants is a permission-
+        // matrix read; same service-boundary gate as PermAdminSvc.
+        if (!UsrSession.IsAdministrator
+            || !(AppHost.Permissions.Has(PermCat.System.PermissionsView)
+                 || AppHost.Permissions.Has(PermCat.System.PermissionsManage)
+                 || AppHost.Permissions.Has(PermCat.System.PermissionTemplatesManage)))
+            throw new UnauthorizedAccessException("Only an Administrator with permission-view rights can inspect user permissions.");
         if (string.IsNullOrWhiteSpace(userId))
             throw new ArgumentException("User ID is required.", nameof(userId));
         if (string.IsNullOrWhiteSpace(permissionKey))
@@ -2065,13 +2072,17 @@ ORDER BY p.display_order,p.permission_code;
             }
         }
         var actor = UsrSession.Current?.Username ?? AppState.CurrentUser?.Username ?? "system";
-        string? actorId = null;
+        // Session id first: a bare username lookup is unscoped and
+        // could name another company's user with the same username.
+        string? actorId = UsrSession.Current?.Id ?? AppState.CurrentUser?.Id;
+        if (string.IsNullOrWhiteSpace(actorId)) actorId = null;
         await using (var a = new SqliteCommand(
-            "SELECT user_id FROM users WHERE username=@u LIMIT 1", c, tx))
+            "SELECT user_id FROM users WHERE username=@u AND company_id=@cid LIMIT 1", c, tx))
         {
             a.Parameters.AddWithValue("@u", actor);
+            a.Parameters.AddWithValue("@cid", (object?)companyId ?? DBNull.Value);
             var raw = await a.ExecuteScalarAsync(ct);
-            if (raw is not null and not DBNull)
+            if (string.IsNullOrWhiteSpace(actorId) && raw is not null and not DBNull)
                 actorId = Convert.ToString(raw, System.Globalization.CultureInfo.InvariantCulture);
         }
         var details = $"target={targetName} | changes={string.Join(",", changes)}";
@@ -2161,13 +2172,16 @@ ORDER BY p.display_order,p.permission_code;
             }
         }
         var actor = UsrSession.Current?.Username ?? AppState.CurrentUser?.Username ?? "system";
-        Guid? actorId = null;
+        Guid? actorId = Guid.TryParse(
+            UsrSession.Current?.Id ?? AppState.CurrentUser?.Id, out var sessionId)
+            ? sessionId : null;
         await using (var a = new NpgsqlCommand(
-            "SELECT user_id FROM public.users WHERE username=@u LIMIT 1", c, tx))
+            "SELECT user_id FROM public.users WHERE username=@u AND company_id=@cid LIMIT 1", c, tx))
         {
             a.Parameters.Add("@u", NpgsqlDbType.Text).Value = actor;
+            a.Parameters.Add("@cid", NpgsqlDbType.Uuid).Value = (object?)companyId ?? DBNull.Value;
             var raw = await a.ExecuteScalarAsync(ct);
-            if (raw is Guid g) actorId = g;
+            if (actorId is null && raw is Guid g) actorId = g;
         }
         var details = $"target={targetName} | changes={string.Join(",", changes)}";
         var stamp = await AuditChain.BeginAsync(c, tx, "PostgreSQL", AuditChain.StreamSecurity, ct).ConfigureAwait(false);
@@ -2244,6 +2258,9 @@ public sealed class PermTplSvc
     /// (system) templates plus this company's own, deleted excluded.</summary>
     public static async Task<IReadOnlyList<TemplateRow>> ListTemplatesAsync(CancellationToken ct = default)
     {
+        // Issue 41: template/catalog/user reads are privileged at
+        // the service boundary, same gate as template mutations.
+        EnsureTemplateManager();
         var (provider, cs) = RequireConnection();
         if (DatabaseRuntime.IsSqlite(provider))
             return await ListTemplatesSqliteAsync(cs, ct).ConfigureAwait(false);
@@ -2257,6 +2274,9 @@ public sealed class PermTplSvc
     /// baseline: the grant editor's universe.</summary>
     public static async Task<IReadOnlyList<CatalogItem>> LoadCatalogAsync(CancellationToken ct = default)
     {
+        // Issue 41: template/catalog/user reads are privileged at
+        // the service boundary, same gate as template mutations.
+        EnsureTemplateManager();
         var (provider, cs) = RequireConnection();
         if (DatabaseRuntime.IsSqlite(provider))
             return await LoadCatalogSqliteAsync(cs, ct).ConfigureAwait(false);
@@ -2269,6 +2289,9 @@ public sealed class PermTplSvc
     /// inspector picker).</summary>
     public static async Task<IReadOnlyList<UserRow>> ListCompanyUsersAsync(CancellationToken ct = default)
     {
+        // Issue 41: template/catalog/user reads are privileged at
+        // the service boundary, same gate as template mutations.
+        EnsureTemplateManager();
         var (provider, cs) = RequireConnection();
         if (DatabaseRuntime.IsSqlite(provider))
             return await ListUsersSqliteAsync(cs, ct).ConfigureAwait(false);
@@ -2282,6 +2305,9 @@ public sealed class PermTplSvc
     /// company's, or deleted) raises PRM-8506.</summary>
     public static async Task<(IReadOnlyList<long> Grants, IReadOnlyList<string> UserIds)> LoadTemplateDetailAsync(long templateId, CancellationToken ct = default)
     {
+        // Issue 41: template/catalog/user reads are privileged at
+        // the service boundary, same gate as template mutations.
+        EnsureTemplateManager();
         var (provider, cs) = RequireConnection();
         if (DatabaseRuntime.IsSqlite(provider))
             return await LoadDetailSqliteAsync(cs, templateId, ct).ConfigureAwait(false);

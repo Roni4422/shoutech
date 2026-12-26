@@ -284,7 +284,7 @@ public static class XptServ
     /// writer emits inlineStr cells, never formulas.</summary>
     internal static string NeutralizeFormulaCell(string text)
     {
-        var trimmed = text.AsSpan().TrimStart(" \t");
+        var trimmed = text.AsSpan().TrimStart(" \t\r\n");
         if (trimmed.IsEmpty || trimmed[0] is not ('=' or '+' or '-' or '@'))
             return text;
         if (trimmed[0] is '+' or '-'

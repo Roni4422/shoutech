@@ -361,6 +361,54 @@ public class RbacPermissionTests
         }
     }
 
+    [Fact]
+    public async Task ServiceBoundary_NonAdminDenied_PermissionReadsTemplatesVoucherMonitor()
+    {
+        // Issue 41: denial is proven at the service, not inferred
+        // from a hidden ribbon button. A signed-in limited user is
+        // refused by every privileged read, and the voucher-monitor
+        // refusal lands in the chained security log.
+        using var db = await SeededDbAsync();
+        var limited = new UserInfo
+        {
+            Id = "U-LIMITED", Username = "limited",
+            AccessLevel = UsrAccLvl.User, IsAuthenticated = true
+        };
+        var previousUser = AppState.CurrentUser;
+        var previousCompany = AppState.CurrentCompanyCode;
+        try
+        {
+            UsrSession.Apply(limited);
+            AppState.CurrentUser = limited;
+            AppState.CurrentCompanyCode = "C1";
+            await AppHost.Permissions.LoadForUserAsync("limited");
+
+            await Assert.ThrowsAsync<UnauthorizedAccessException>(
+                () => PermAdminSvc.LoadForUserAsync("boss"));
+            await Assert.ThrowsAsync<UnauthorizedAccessException>(
+                () => PermAdminSvc.LoadGroupsAsync());
+            await Assert.ThrowsAsync<UnauthorizedAccessException>(
+                () => PermTplSvc.ListTemplatesAsync());
+            await Assert.ThrowsAsync<UnauthorizedAccessException>(
+                () => PermTplSvc.ListCompanyUsersAsync());
+            await Assert.ThrowsAsync<UnauthorizedAccessException>(
+                () => AppHost.Permissions.ExplainAsync("boss", JournalView));
+            await Assert.ThrowsAsync<UnauthorizedAccessException>(
+                () => RptQuery.VoucherMonitorAsync(
+                    new DateTime(2026, 1, 1), new DateTime(2026, 12, 31), 0m, default));
+            Assert.Equal(1, db.ScalarLong(
+                "SELECT COUNT(*) FROM security_audit_log WHERE event_type='ACCESS_DENIED' " +
+                "AND username='limited' AND details LIKE '%voucher-monitor%'"));
+        }
+        finally
+        {
+            AppHost.Permissions.Clear();
+            UsrSession.Clear();
+            AppState.CurrentUser = previousUser;
+            AppState.CurrentCompanyCode = previousCompany;
+        }
+    }
+
     // ------------------------------------------------- destructive gating
 
     [Fact]
@@ -375,6 +423,9 @@ public class RbacPermissionTests
             () => backup.CreateBackupAsync("C1", "test"));
         await Assert.ThrowsAsync<UnauthorizedAccessException>(
             () => backup.RestoreBackupAsync(Path.Combine(db.Root, "missing.stb")));
+        // Issue 41: both refusals are in the chained security log.
+        Assert.Equal(2, db.ScalarLong(
+            "SELECT COUNT(*) FROM security_audit_log WHERE event_type='BACKUP_DENIED'"));
     }
 
     [Fact]

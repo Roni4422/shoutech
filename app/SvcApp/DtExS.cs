@@ -2060,6 +2060,21 @@ public static class DataExportSvc
     internal const int MaxWorkbookColumns = 1024;
     internal const int MaxWorkbookCellChars = 100_000;
 
+    // Issue 41: imported workbook XML is untrusted — DTDs (entity
+    // expansion / external entities) are prohibited and no resolver
+    // may reach the filesystem or network.
+    private static XDocument LoadWorkbookXml(Stream stream)
+    {
+        var settings = new System.Xml.XmlReaderSettings
+        {
+            DtdProcessing = System.Xml.DtdProcessing.Prohibit,
+            XmlResolver = null,
+            MaxCharactersInDocument = MaxWorkbookEntryBytes
+        };
+        using var reader = System.Xml.XmlReader.Create(stream, settings);
+        return XDocument.Load(reader);
+    }
+
     private static InvalidDataException WorkbookTooLarge(string detail)
         => new(AppHost.Localization.GetString(
             "DataExchange.ImportTooLarge",
@@ -2080,7 +2095,7 @@ public static class DataExportSvc
             throw WorkbookTooLarge("worksheet");
         var sharedStrings = ReadSharedStrings(archive);
         using var stream = sheetEntry.Open();
-        var document = XDocument.Load(stream);
+        var document = LoadWorkbookXml(stream);
         XNamespace ns = "http://schemas.openxmlformats.org/spreadsheetml/2006/main";
         var rows = document.Root?.Element(ns + "sheetData")?.Elements(ns + "row").ToArray()
             ?? throw new InvalidDataException("The workbook worksheet is empty.");
@@ -2149,11 +2164,14 @@ public static class DataExportSvc
             throw WorkbookTooLarge("shared strings");
 
         using var stream = entry.Open();
-        var document = XDocument.Load(stream);
+        var document = LoadWorkbookXml(stream);
         XNamespace ns = "http://schemas.openxmlformats.org/spreadsheetml/2006/main";
-        return document.Root?.Elements(ns + "si")
+        var strings = document.Root?.Elements(ns + "si")
             .Select(si => string.Concat(si.Descendants(ns + "t").Select(t => t.Value)))
             .ToArray() ?? [];
+        if (strings.Any(s => s.Length > MaxWorkbookCellChars))
+            throw WorkbookTooLarge("cell");
+        return strings;
     }
 
     private static string? SharedStringValue(string? indexText, string[] sharedStrings)
@@ -2170,10 +2188,15 @@ public static class DataExportSvc
         var foundColumn = false;
         foreach (var character in cellReference)
         {
-            if (!char.IsLetter(character))
+            var upper = char.ToUpperInvariant(character);
+            if (upper is < 'A' or > 'Z')
                 break;
             foundColumn = true;
-            value = checked(value * 26 + (char.ToUpperInvariant(character) - 'A' + 1));
+            value = value * 26 + (upper - 'A' + 1);
+            // Refuse far-out columns before the accumulator can
+            // overflow on a crafted reference like ZZZZZZZZZZ1.
+            if (value > MaxWorkbookColumns)
+                throw WorkbookTooLarge("columns");
         }
         if (!foundColumn)
             throw new InvalidDataException($"Invalid Excel cell reference: {cellReference}.");
