@@ -182,6 +182,15 @@ public abstract class RptBase : BaseWin
     /// List): no Analysis tab, the table is the whole window.</summary>
     protected virtual bool HideAnalysisTab => false;
 
+    /// <summary>Simple report (Man 2026-12-26, Shortage List):
+    /// only the report's own few filters, grouped side by side
+    /// WITHOUT coloured section cards/backgrounds, and none of
+    /// the rich common filters (search/unit/price/qty/non-zero/
+    /// totals) other reports gain centrally. Strength in
+    /// simplicity: item/class/warehouse beside the from/to
+    /// dates beside the source checkboxes, nothing more.</summary>
+    protected virtual bool PlainSimpleFilters => false;
+
     /// <summary>Optional chart panel shown ABOVE the data table
     /// (owner 2026-12-25, item movement chart: the window is a
     /// graph first, table under it). Null = table only, the
@@ -709,7 +718,8 @@ public abstract class RptBase : BaseWin
         // Period from/to stay stacked in one column inside
         // their card. The capped scroll host is preserved so
         // rich filters never push the grid/actions off-screen.
-        if (filters.Any(f => f.TabTextKey != null) || filters.Count > 6)
+        if (PlainSimpleFilters ||
+            filters.Any(f => f.TabTextKey != null) || filters.Count > 6)
         {
             var groups = filters.Any(f => f.TabTextKey != null)
                 ? filters.GroupBy(f => f.TabTextKey ?? string.Empty)
@@ -730,33 +740,60 @@ public abstract class RptBase : BaseWin
                 var bar = CreateFormGrid(pairs);
                 AddFilterFields(bar, group.Items);
                 var card = new StackPanel { Margin = new Thickness(0, 0, 10, 6) };
-                var heading = new TextBlock
+                // Plain simple report: no section headings except
+                // Sources (the checkboxes need their name), and no
+                // coloured card background/border at all.
+                if (!PlainSimpleFilters ||
+                    group.Key == "Reports.Section.Sources")
                 {
-                    Text = group.Key.Length == 0
-                        ? T("Reports.Filter.All")
-                        : T(group.Key),
-                    FontWeight = FontWeights.SemiBold,
-                    FontSize = ShouTech.App.Services.VisuId.ResolveFontSize(11),
-                    Margin = new Thickness(0, 0, 0, 3)
-                };
-                heading.SetResourceReference(
-                    TextBlock.ForegroundProperty, "TextSecondaryBrush");
-                card.Children.Add(heading);
+                    var heading = new TextBlock
+                    {
+                        Text = group.Key.Length == 0
+                            ? T("Reports.Filter.All")
+                            : T(group.Key),
+                        FontWeight = FontWeights.SemiBold,
+                        FontSize = ShouTech.App.Services.VisuId.ResolveFontSize(11),
+                        Margin = new Thickness(0, 0, 0, 3)
+                    };
+                    heading.SetResourceReference(
+                        TextBlock.ForegroundProperty, "TextSecondaryBrush");
+                    card.Children.Add(heading);
+                }
                 card.Children.Add(bar);
+                // Plain widths fit their text: the date pair is
+                // only as wide as a date beside its label, the
+                // main fields a little wider, sources two check
+                // columns. Rich reports keep the card widths.
+                var plainWidth = group.Key switch
+                {
+                    "Reports.Section.Period" => 252.0,
+                    "Reports.Section.Sources" => 316.0,
+                    _ => 344.0
+                };
                 var host = new Border
                 {
                     Child = card,
-                    MinWidth = pairs == 2 ? 520 : 300,
-                    MaxWidth = pairs == 2 ? 680 : 430,
-                    Padding = new Thickness(8, 5, 8, 5),
+                    MinWidth = PlainSimpleFilters
+                        ? plainWidth
+                        : pairs == 2 ? 520 : 300,
+                    MaxWidth = PlainSimpleFilters
+                        ? plainWidth
+                        : pairs == 2 ? 680 : 430,
+                    Padding = PlainSimpleFilters
+                        ? new Thickness(0)
+                        : new Thickness(8, 5, 8, 5),
                     Margin = new Thickness(0, 0, 8, 8),
                     CornerRadius = new CornerRadius(6),
-                    BorderThickness = new Thickness(1)
+                    BorderThickness = new Thickness(
+                        PlainSimpleFilters ? 0 : 1)
                 };
-                host.SetResourceReference(
-                    Border.BackgroundProperty, "SurfaceSecondaryBrush");
-                host.SetResourceReference(
-                    Border.BorderBrushProperty, "BorderBrush");
+                if (!PlainSimpleFilters)
+                {
+                    host.SetResourceReference(
+                        Border.BackgroundProperty, "SurfaceSecondaryBrush");
+                    host.SetResourceReference(
+                        Border.BorderBrushProperty, "BorderBrush");
+                }
                 sections.Children.Add(host);
             }
             _filterHost.Child = new ScrollViewer
@@ -838,6 +875,9 @@ public abstract class RptBase : BaseWin
     /// real effect and totals are recomputed.</summary>
     private List<RptFlt> EffectiveFilters()
     {
+        // Simple report: its own filters only, no rich common set.
+        if (PlainSimpleFilters)
+            return new List<RptFlt>(_def!.Filters);
         var filters = new List<RptFlt>(_def!.Filters);
         var keys = new HashSet<string>(
             filters.Select(f => f.Key), StringComparer.Ordinal);

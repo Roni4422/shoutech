@@ -1872,15 +1872,24 @@ public sealed class ShortListWin : RptBase
             new() { Key = "AvgCost", HeaderTextKey = "Reports.Col.AvgCost", Type = RptColType.Money, Width = 100, Format = "N4" },
             new() { Key = "NeededValue", HeaderTextKey = "Reports.Col.Value", Type = RptColType.Money, Width = 120, Format = "N2" },
         },
-        // Owner design 2026-12-18: item, CLASS (صنف — not
-        // items group), from date, to date, warehouse.
+        // Man 2026-12-26: simple report — item (blank = every
+        // item below its minimum), CLASS (صنف — not items
+        // group) and warehouse beside small from/to dates
+        // beside the seven movement sources. Nothing else.
         Filters = new RptFlt[]
         {
             new() { Key = "Item", LabelTextKey = "Inventory.ItemFilter", Kind = RptFltKind.Item },
             new() { Key = "Class", LabelTextKey = "Inventory.ClassFilter", Kind = RptFltKind.ItemClass },
+            new() { Key = "Warehouse", LabelTextKey = "Reports.Filter.Warehouse", Kind = RptFltKind.Warehouse },
             new() { Key = "From", LabelTextKey = "Reports.Filter.DateFrom", Kind = RptFltKind.DateFrom, DefaultValue = new DateTime(AppClock.Today.Year, 1, 1) },
             new() { Key = "To", LabelTextKey = "Reports.Filter.DateTo", Kind = RptFltKind.DateTo, DefaultValue = AppClock.Today },
-            new() { Key = "Warehouse", LabelTextKey = "Reports.Filter.Warehouse", Kind = RptFltKind.Warehouse },
+            new() { Key = "SrcSales", LabelTextKey = "Inventory.MoveType.Sale", Kind = RptFltKind.Check, DefaultValue = true },
+            new() { Key = "SrcPurchases", LabelTextKey = "Inventory.MoveType.Purchase", Kind = RptFltKind.Check, DefaultValue = true },
+            new() { Key = "SrcSalesReturn", LabelTextKey = "Inventory.MoveType.SalesReturn", Kind = RptFltKind.Check, DefaultValue = true },
+            new() { Key = "SrcPurchaseReturn", LabelTextKey = "Inventory.MoveType.PurchaseReturn", Kind = RptFltKind.Check, DefaultValue = true },
+            new() { Key = "SrcStockIn", LabelTextKey = "Inventory.MoveType.StockIn", Kind = RptFltKind.Check, DefaultValue = true },
+            new() { Key = "SrcStockOut", LabelTextKey = "Inventory.MoveType.StockOut", Kind = RptFltKind.Check, DefaultValue = true },
+            new() { Key = "SrcOpening", LabelTextKey = "Inventory.MoveType.OpeningStock", Kind = RptFltKind.Check, DefaultValue = true },
         }
     };
 
@@ -1890,6 +1899,10 @@ public sealed class ShortListWin : RptBase
     // One table, no tabs (owner 2026-12-18).
     protected override bool HideAnalysisTab => true;
 
+    // Simple top section, no coloured cards, no rich common
+    // filters (Man 2026-12-26).
+    protected override bool PlainSimpleFilters => true;
+
     protected override async Task<RptData> LoadDataAsync(RptFltValues filters, CancellationToken ct)
     {
         var wh = filters.GetString("Warehouse");
@@ -1898,10 +1911,30 @@ public sealed class ShortListWin : RptBase
         var from = filters.GetDateOr("From", new DateTime(AppClock.Today.Year, 1, 1));
         var to = filters.GetDateOr("To", AppClock.Today);
 
+        // The seven sources beside the dates: which movement
+        // families count in the period in/out columns. On-hand
+        // itself always counts every movement, so unchecking a
+        // source never invents a false shortage.
+        var sources = new List<string>();
+        void Source(string key, params string[] codes)
+        {
+            if (filters.GetString(key) != "0")
+                sources.AddRange(codes);
+        }
+        Source("SrcSales", "SAL", "POS");
+        Source("SrcPurchases", "PUR");
+        Source("SrcSalesReturn", "SRT");
+        Source("SrcPurchaseReturn", "PRT");
+        Source("SrcStockIn", "ENT");
+        Source("SrcStockOut", "EXT");
+        Source("SrcOpening", "OPN");
+
         // Shortages come from the dedicated query: available quantity
         // only (reserved stock is not available), including items
-        // with a minimum but no balance row.
-        var raw = await RptQuery.ShortagesAsync(wh, item, classCode, ct, from, to);
+        // with a minimum but no balance row. Blank item = every
+        // item at/below its minimum.
+        var raw = await RptQuery.ShortagesAsync(
+            wh, item, classCode, ct, from, to, sources);
 
         // Needed quantity comes from the one replenishment evaluator
         // (effective level, max target, EOQ, lot/multiple rounding),

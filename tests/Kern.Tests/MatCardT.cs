@@ -527,6 +527,36 @@ public sealed class MatCardT
         var q = Read("app", "SvcApp", "Rpt.cs");
         Assert.Contains("kind = 'class'", q, StringComparison.Ordinal);
         Assert.Contains("m.class_code", q, StringComparison.Ordinal);
+
+        // Man 2026-12-26: simple report — item/class/warehouse
+        // beside small from/to dates beside the seven sources,
+        // no coloured section cards, no rich common filters.
+        // Blank item searches every item below its minimum.
+        var start = win.IndexOf("public sealed class ShortListWin",
+            StringComparison.Ordinal);
+        var segment = win.Substring(start,
+            Math.Min(9000, win.Length - start));
+        Assert.Contains("PlainSimpleFilters => true", segment,
+            StringComparison.Ordinal);
+        foreach (var key in new[]
+                 {
+                     "SrcSales", "SrcPurchases", "SrcSalesReturn",
+                     "SrcPurchaseReturn", "SrcStockIn", "SrcStockOut",
+                     "SrcOpening"
+                 })
+            Assert.Contains($"Key = \"{key}\"", segment,
+                StringComparison.Ordinal);
+        var rptBase = Read("app", "Views", "RptBase.cs");
+        Assert.Contains("if (PlainSimpleFilters)", rptBase,
+            StringComparison.Ordinal);
+        Assert.Contains("Reports.Section.Period\" => 252.0", rptBase,
+            StringComparison.Ordinal);
+        // Sources gate the period in/out columns in the query,
+        // from a fixed movement-code whitelist.
+        Assert.Contains("sm.movement_type IN (", q,
+            StringComparison.Ordinal);
+        Assert.Contains("\"SAL\", \"POS\", \"PUR\", \"SRT\", \"PRT\", \"ENT\", \"EXT\", \"OPN\"",
+            q, StringComparison.Ordinal);
     }
     [Fact]
     public void OkCancelDialogsGetNoSixButtonBar()

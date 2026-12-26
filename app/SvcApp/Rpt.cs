@@ -563,6 +563,9 @@ public static class RptQuery
     // CA1861: constant separator arrays allocated once, not per call.
     private static readonly char[] AccountSearchSeparators = { ' ', '\t', '-', '_' };
     private static readonly char[] SearchSeparators = { ' ', '\t' };
+    // Shortage-report movement sources (Man 2026-12-26).
+    private static readonly string[] ShortageSourceCodes =
+        { "SAL", "POS", "PUR", "SRT", "PRT", "ENT", "EXT", "OPN" };
 
     private static string Company => AppState.CurrentCompanyCode ?? string.Empty;
     private static object DateStart(DateTime value)
@@ -2452,13 +2455,31 @@ public static class RptQuery
     /// Items with a level but no balance row are included.</summary>
     public static async Task<IReadOnlyList<IReadOnlyDictionary<string, object?>>> ShortagesAsync(
         string? warehouse, string? itemSearch, string? classCode, CancellationToken ct,
-        DateTime? from = null, DateTime? to = null)
+        DateTime? from = null, DateTime? to = null,
+        IReadOnlyCollection<string>? sources = null)
     {
         DocSchema.Ensure();
         MatRepo.EnsureSchema();
         var pg = DatabaseRuntime.IsPostgreSql();
         var greatest = pg ? "GREATEST" : "MAX";
         var stocked = StockedOnly();
+        // Man 2026-12-26 sources beside the dates: sales,
+        // purchases, sales/purchase returns, stock in/out and
+        // opening invoice gate the period QtyIn/QtyOut columns
+        // only. The on-hand balance always counts EVERY
+        // movement — excluding a source from the balance would
+        // invent shortages that do not exist. Codes come from
+        // a fixed whitelist, never from user text.
+        var sourceCodes = ShortageSourceCodes
+            .Where(code => sources is null || sources.Contains(code))
+            .ToList();
+        var sourceGate = sources is null
+            ? string.Empty
+            : " AND sm.movement_type IN (" +
+              (sourceCodes.Count == 0
+                  ? "''"
+                  : string.Join(", ", sourceCodes.Select(c => $"'{c}'"))) +
+              ")";
         // Owner redesign 2026-12-18: filter by ONE item, by
         // CLASS (صنف, never items group), warehouse, and a date
         // range. On hand is the movement balance as of the To
@@ -2493,9 +2514,9 @@ public static class RptQuery
                 SELECT sm.company_id, sm.item_id,
                        SUM(CASE WHEN sm.movement_date < $toEx
                                 THEN sm.qty_in - sm.qty_out ELSE 0 END) AS balance,
-                       SUM(CASE WHEN sm.movement_date >= $from AND sm.movement_date < $toEx
+                       SUM(CASE WHEN sm.movement_date >= $from AND sm.movement_date < $toEx{sourceGate}
                                 THEN sm.qty_in ELSE 0 END) AS qty_in,
-                       SUM(CASE WHEN sm.movement_date >= $from AND sm.movement_date < $toEx
+                       SUM(CASE WHEN sm.movement_date >= $from AND sm.movement_date < $toEx{sourceGate}
                                 THEN sm.qty_out ELSE 0 END) AS qty_out
                 FROM item_stock_movements sm
                 LEFT JOIN warehouses w
