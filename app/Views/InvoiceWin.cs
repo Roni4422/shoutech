@@ -1400,11 +1400,11 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
                 host.Children.Add(button);
             }
         }
-        _txtDocNo.Width = 84;
-        _txtDocNo.MinWidth = 84;
-        _txtDocNo.Height = 24;
-        _txtDocNo.MinHeight = 24;
-        _txtDocNo.MaxHeight = 24;
+        _txtDocNo.SetResourceReference(WidthProperty, "RecordNumberFieldWidth");
+        _txtDocNo.SetResourceReference(MinWidthProperty, "RecordNumberFieldWidth");
+        _txtDocNo.SetResourceReference(HeightProperty, "RecordNumberFieldHeight");
+        _txtDocNo.SetResourceReference(MinHeightProperty, "RecordNumberFieldHeight");
+        _txtDocNo.SetResourceReference(MaxHeightProperty, "RecordNumberFieldHeight");
         _txtDocNo.TextAlignment = TextAlignment.Center;
         ApplyFieldStyle(_txtDocNo);
         Grid.SetColumn(_txtDocNo, 3);
