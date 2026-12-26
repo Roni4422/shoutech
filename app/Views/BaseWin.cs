@@ -1022,13 +1022,17 @@ public abstract class BaseWin : Window
     private void ApplyRecordNavigationBar(StackPanel panel)
     {
         panel.FlowDirection = FlowDirection;
-        FlowAlign.End(panel);
+        FlowAlign.Start(panel);
 
         foreach (UIElement child in panel.Children)
         {
             if (child is TextBlock label &&
                 string.Equals(label.Tag as string, "RecordNavigation.Number", StringComparison.Ordinal))
-                label.Margin = new Thickness(0);
+            {
+                label.Margin = FlowDirection == FlowDirection.RightToLeft
+                    ? new Thickness(4, 0, 0, 0)
+                    : new Thickness(0, 0, 4, 0);
+            }
         }
     }
 
