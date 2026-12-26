@@ -252,6 +252,18 @@ Check("deny wins over the administrator role", !perms.Has("ACC.JOURNAL.VIEW"));
 var explainAdminDeny = await perms.ExplainAsync("padmin", "ACC.JOURNAL.VIEW");
 Check("inspector: deny named for admin too", !explainAdminDeny.Allowed && explainAdminDeny.Source == PermSourceKind.UserDeny, $"{explainAdminDeny.Source}");
 
+// ------------------------------------------------------- backup service boundary
+UsrSession.Apply(new UserInfo { Id = minId.ToString(), Username = "pmin", AccessLevel = UsrAccLvl.User, IsAuthenticated = true });
+var backupService = new BkpServ(null!, perms, AppHost.Logging);
+var backupAuditBefore = ScalarLong("SELECT COUNT(*) FROM security_audit_log");
+var backupCreateDenied = await CatchCode(() => backupService.CreateBackupAsync(CompanyCode));
+Check("backup service: create denied without BACKUP.CREATE", backupCreateDenied == "UNAUTH", backupCreateDenied);
+var backupRestoreDenied = await CatchCode(() => backupService.RestoreBackupAsync(Path.Combine(root, "missing-backup.stb")));
+Check("backup service: restore denied without BACKUP.RESTORE", backupRestoreDenied == "UNAUTH", backupRestoreDenied);
+var backupAuditAfter = ScalarLong("SELECT COUNT(*) FROM security_audit_log");
+Check("backup service: both denials write audit events", backupAuditAfter >= backupAuditBefore + 2,
+    $"{backupAuditBefore} -> {backupAuditAfter}");
+
 // ------------------------------------------------------- inspector edges
 var explainUnknown = await perms.ExplainAsync("pmin", "NOPE.KEY.X");
 Check("inspector: unknown key is granted nowhere", !explainUnknown.Allowed && explainUnknown.Source == PermSourceKind.None);
