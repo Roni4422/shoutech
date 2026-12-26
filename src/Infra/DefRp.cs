@@ -519,8 +519,9 @@ public sealed class DefinitionRepository : IDefinitionRepository
             @"SELECT s.id, s.installment_id, s.seq, s.due_date, s.amount, s.paid_amount, s.paid_date, s.status,
                       e.source_doc_no
                FROM installment_schedule s
+               INNER JOIN companies c ON c.company_code = s.company_id
                LEFT JOIN journal_entries e
-                 ON e.company_id = s.company_id
+                 ON CAST(e.company_id AS TEXT) = CAST(c.company_id AS TEXT)
                 AND e.reference_number = ('INS:' || s.id)
                 AND e.source_doc_type = 'RCV'
                 AND e.status = 1
