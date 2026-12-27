@@ -25,6 +25,20 @@ using ShouTech.Domain;
 
 var pass = 0;
 var fail = 0;
+Check("license discovery accepts the ShouTech service identity",
+    LicenseNetworkDiscovery.IsShouTechServiceMetadata(new Dictionary<string, string>
+    {
+        ["product"] = LicenseNetworkDiscovery.ProductIdentity,
+        ["service"] = LicenseNetworkDiscovery.ServiceIdentity,
+        ["protocol"] = LicenseNetworkDiscovery.ProtocolVersion
+    }));
+Check("license discovery rejects an unrelated local service",
+    !LicenseNetworkDiscovery.IsShouTechServiceMetadata(new Dictionary<string, string>
+    {
+        ["product"] = "unrelated-device",
+        ["service"] = LicenseNetworkDiscovery.ServiceIdentity,
+        ["protocol"] = LicenseNetworkDiscovery.ProtocolVersion
+    }));
 void Check(string name, bool condition, string detail = "")
 {
     Console.WriteLine($"{(condition ? "PASS" : "FAIL")} - {name}{(condition || detail.Length == 0 ? "" : " | " + detail)}");
@@ -192,13 +206,14 @@ var licenseAll = IssueLicense(new LicensePayload
 // Leg 3b: hardware-bound file license
 // ------------------------------------------------------------------
 {
-    LicensePayload HardwarePayload() => new()
+    LicensePayload HardwarePayload(string licenseScope = "ThisDevice") => new()
     {
         LicenseId = "LIC-HARDWARE-1",
         Customer = "Hardware Customer",
         Edition = "Core",
         Modules = new List<string> { "ACC", "INV" },
         BindingMode = "Hardware",
+        LicenseScope = licenseScope,
         Fingerprint = new Dictionary<string, string>(fpA.Components),
         IssuedAtUtc = DateTime.UtcNow.AddDays(-1),
         ExpiresAtUtc = DateTime.UtcNow.AddYears(1),
@@ -228,6 +243,14 @@ var licenseAll = IssueLicense(new LicensePayload
         HardwarePayload(), EntitlementSource.LicenseFile, sparse, null, false, DateTime.UtcNow);
     Check("leg3b hardware binding refuses insufficient fingerprint evidence",
         insufficient.Status == EntitlementStatus.BindingMismatch);
+
+    foreach (var scope in new[] { "LocalNetwork", "Server", "UnknownScope" })
+    {
+        var scoped = LicenseEnvelopeEvaluator.EvaluatePayload(
+            HardwarePayload(scope), EntitlementSource.LicenseFile, fpA, null, false, DateTime.UtcNow);
+        Check($"leg3b signed {scope} scope is rejected until its verifier is implemented",
+            scoped.Status == EntitlementStatus.BindingMismatch && !scoped.IsUsable);
+    }
 }
 
 // ------------------------------------------------------------------
