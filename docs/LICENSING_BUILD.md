@@ -359,6 +359,16 @@ CurrentUser protection used for PostgreSQL passwords; plaintext values
 are transient request data and are not written into the company registry.
 The network endpoint remains separate from PostgreSQL fields.
 
+A separate TLS probe now tests discovered and manually configured license
+endpoints using `SslStream`, TLS 1.2/1.3, platform certificate-chain and
+hostname validation, and online revocation checking. It does not install a
+custom certificate-validation callback. The result reports the negotiated
+protocol and SHA-256 certificate fingerprint. A successful probe is only a
+transport check: it does not authenticate the license account, acquire a
+seat, or grant an entitlement. LicHarness now includes a self-signed
+certificate rejection test.
+
+
 Not implemented yet:
 - ShouTech license-server host/Windows service and its signed discovery
   advertisement.
