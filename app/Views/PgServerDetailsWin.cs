@@ -265,7 +265,7 @@ public sealed class PgServerDetailsWin : BaseWin
             : Visibility.Collapsed;
     }
 
-    private void AddField(Panel root, int row, string label, Control field, string? hint)
+    private static void AddField(Panel root, int row, string label, Control field, string? hint)
     {
         var panel = new StackPanel { Margin = new Thickness(0, 0, 0, 8) };
         panel.Children.Add(new TextBlock { Text = label, Margin = new Thickness(0, 0, 0, 3) });
@@ -396,7 +396,7 @@ public sealed class PgServerDetailsWin : BaseWin
             return string.Empty;
 
         var normalized = host.Trim();
-        if (normalized.Contains(':') && !normalized.StartsWith("[", StringComparison.Ordinal))
+        if (normalized.Contains(':') && !normalized.StartsWith('['))
             normalized = $"[{normalized}]";
 
         return $"{normalized}:{(port is >= 1 and <= 65535 ? port : 443)}";
