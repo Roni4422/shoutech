@@ -20,7 +20,13 @@ public sealed record PgServerDetails(
     string Database,
     string Username,
     string Password,
-    LicenseLocation LicenseLocation);
+    LicenseLocation LicenseLocation,
+    string LicenseNetworkName = "",
+    string LicenseNetworkPassword = "",
+    string LicenseServerHost = "",
+    int LicenseServerPort = 443,
+    string LicenseServerUsername = "",
+    string LicenseServerPassword = "");
 
 /// <summary>
 /// Compact external PostgreSQL connection editor. The common path has
@@ -40,6 +46,13 @@ public sealed class PgServerDetailsWin : BaseWin
     private readonly CheckBox _licenseThisDevice = new();
     private readonly CheckBox _licenseLocalNetwork = new();
     private readonly CheckBox _licenseServer = new();
+    private readonly TextBox _licenseNetworkName = new();
+    private readonly PasswordBox _licenseNetworkPassword = new();
+    private readonly TextBox _licenseServerAddress = new();
+    private readonly TextBox _licenseServerUsername = new();
+    private readonly PasswordBox _licenseServerPassword = new();
+    private readonly StackPanel _licenseNetworkFields = new();
+    private readonly StackPanel _licenseServerFields = new();
 
     public PgServerDetails? Details { get; private set; }
 
@@ -67,7 +80,7 @@ public sealed class PgServerDetailsWin : BaseWin
         _username.Text = string.IsNullOrWhiteSpace(username) ? "postgres" : username;
 
         var root = new Grid { Margin = new Thickness(16) };
-        for (var row = 0; row < 7; row++)
+        for (var row = 0; row < 8; row++)
             root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
 
         AddField(root, 0, W("Fields.lblPgHost", "Server address *"), _address,
@@ -105,6 +118,37 @@ public sealed class PgServerDetailsWin : BaseWin
         Grid.SetRow(licensePanel, 3);
         root.Children.Add(licensePanel);
 
+        _licenseNetworkFields.Margin = new Thickness(0, 2, 0, 8);
+        AddField(_licenseNetworkFields, 0,
+            W("Messages.LicenseNetworkName", "License network / service name *"),
+            _licenseNetworkName,
+            W("Messages.LicenseNetworkNameHint", "The ShouTech license service name, not the Wi-Fi network name."));
+        AddField(_licenseNetworkFields, 1,
+            W("Messages.LicenseServicePassword", "License service password"),
+            _licenseNetworkPassword,
+            W("Messages.LicenseServicePasswordHint", "Use the credential issued for the ShouTech license service. Never enter a Wi-Fi password."));
+        _licenseNetworkFields.Visibility = Visibility.Collapsed;
+        Grid.SetRow(_licenseNetworkFields, 4);
+        root.Children.Add(_licenseNetworkFields);
+
+        _licenseServerFields.Margin = new Thickness(0, 2, 0, 8);
+        AddField(_licenseServerFields, 0,
+            W("Messages.LicenseServerAddress", "License server address *"),
+            _licenseServerAddress,
+            W("Messages.LicenseServerAddressHint", "Enter the license service DNS name or IP address, optionally followed by :port. The default port is 443."));
+        AddField(_licenseServerFields, 1,
+            W("Messages.LicenseServerUsername", "Authentication user"),
+            _licenseServerUsername,
+            null);
+        AddField(_licenseServerFields, 2,
+            W("Messages.LicenseServerPassword", "Authentication password"),
+            _licenseServerPassword,
+            W("Messages.LicenseServerTlsHint", "Server identity and TLS certificate must be verified before a license can be accepted."));
+        _licenseServerFields.Visibility = Visibility.Collapsed;
+        Grid.SetRow(_licenseServerFields, 4);
+        root.Children.Add(_licenseServerFields);
+        UpdateLicenseFieldsVisibility();
+
         var advanced = new Expander
         {
             Header = W("Messages.PgAdvancedLogin", "Advanced login settings"),
@@ -121,13 +165,13 @@ public sealed class PgServerDetailsWin : BaseWin
         advancedPanel.Children.Add(usernameLabel);
         advancedPanel.Children.Add(_username);
         advanced.Content = advancedPanel;
-        Grid.SetRow(advanced, 4);
+        Grid.SetRow(advanced, 5);
         root.Children.Add(advanced);
 
         _status.TextWrapping = TextWrapping.Wrap;
         _status.Margin = new Thickness(0, 8, 0, 8);
         _status.Foreground = SystemColors.GrayTextBrush;
-        Grid.SetRow(_status, 5);
+        Grid.SetRow(_status, 6);
         root.Children.Add(_status);
 
         var buttons = new Grid { Margin = new Thickness(0, 4, 0, 0) };
@@ -160,7 +204,7 @@ public sealed class PgServerDetailsWin : BaseWin
         };
         Grid.SetColumn(cancel, 3);
         buttons.Children.Add(cancel);
-        Grid.SetRow(buttons, 6);
+        Grid.SetRow(buttons, 7);
         root.Children.Add(buttons);
 
         Content = root;
@@ -180,6 +224,7 @@ public sealed class PgServerDetailsWin : BaseWin
             if (!ReferenceEquals(control, _licenseThisDevice)) _licenseThisDevice.IsChecked = false;
             if (!ReferenceEquals(control, _licenseLocalNetwork)) _licenseLocalNetwork.IsChecked = false;
             if (!ReferenceEquals(control, _licenseServer)) _licenseServer.IsChecked = false;
+            UpdateLicenseFieldsVisibility();
         };
         control.Unchecked += (_, _) =>
         {
@@ -187,6 +232,7 @@ public sealed class PgServerDetailsWin : BaseWin
                 _licenseLocalNetwork.IsChecked != true &&
                 _licenseServer.IsChecked != true)
                 control.IsChecked = true;
+            UpdateLicenseFieldsVisibility();
         };
         control.Tag = location;
     }
@@ -197,6 +243,16 @@ public sealed class PgServerDetailsWin : BaseWin
             : _licenseServer.IsChecked == true
                 ? LicenseLocation.Server
                 : LicenseLocation.ThisDevice;
+
+    private void UpdateLicenseFieldsVisibility()
+    {
+        _licenseNetworkFields.Visibility = SelectedLicenseLocation == LicenseLocation.LocalNetwork
+            ? Visibility.Visible
+            : Visibility.Collapsed;
+        _licenseServerFields.Visibility = SelectedLicenseLocation == LicenseLocation.Server
+            ? Visibility.Visible
+            : Visibility.Collapsed;
+    }
 
     private void AddField(Grid root, int row, string label, Control field, string? hint)
     {
@@ -287,8 +343,63 @@ public sealed class PgServerDetailsWin : BaseWin
             return false;
         }
 
-        details = new PgServerDetails(host, port, database, username, _password.Password, SelectedLicenseLocation);
+        var networkName = _licenseNetworkName.Text.Trim();
+        var licenseNetworkPassword = _licenseNetworkPassword.Password;
+        var licenseServerHost = string.Empty;
+        var licenseServerPort = 443;
+        var licenseServerUsername = _licenseServerUsername.Text.Trim();
+        var licenseServerPassword = _licenseServerPassword.Password;
+
+        if (SelectedLicenseLocation == LicenseLocation.LocalNetwork &&
+            string.IsNullOrWhiteSpace(networkName))
+        {
+            error = W("Messages.LicenseNetworkNameRequired", "Enter the ShouTech license service name. This is not your Wi-Fi network name.");
+            return false;
+        }
+
+        if (SelectedLicenseLocation == LicenseLocation.Server)
+        {
+            if (!TryParseLicenseServerAddress(_licenseServerAddress.Text, out licenseServerHost, out licenseServerPort))
+            {
+                error = W("Messages.LicenseServerAddressInvalid", "Enter a valid license server address and port.");
+                return false;
+            }
+
+            if ((licenseServerUsername.Length == 0) != (licenseServerPassword.Length == 0))
+            {
+                error = W("Messages.LicenseServerCredentialsIncomplete", "Enter both the authentication user and password, or leave both empty.");
+                return false;
+            }
+        }
+
+        details = new PgServerDetails(
+            host, port, database, username, _password.Password, SelectedLicenseLocation,
+            networkName, licenseNetworkPassword, licenseServerHost, licenseServerPort,
+            licenseServerUsername, licenseServerPassword);
         return true;
+    }
+
+    internal static bool TryParseLicenseServerAddress(string value, out string host, out int port)
+    {
+        var normalized = (value ?? string.Empty).Trim();
+        if (normalized.Length == 0)
+        {
+            host = string.Empty;
+            port = 443;
+            return false;
+        }
+
+        if (!normalized.Contains(':'))
+        {
+            host = normalized;
+            port = 443;
+            return !host.Any(char.IsWhiteSpace);
+        }
+
+        if (!TryParseAddress(normalized, out host, out port))
+            return false;
+
+        return !host.Any(char.IsWhiteSpace);
     }
 
     internal static bool TryParseAddress(string value, out string host, out int port)
