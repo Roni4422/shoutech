@@ -56,7 +56,6 @@ public sealed class PgServerDetailsWin : BaseWin
         root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
         root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
         root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-        root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
 
         AddField(root, 0, W("Fields.lblPgHost", "Server address *"), _address,
             W("Messages.PgServerAddressHint", "Enter a host name or IP address. You may include :port; the default is 5432."));
@@ -92,6 +91,7 @@ public sealed class PgServerDetailsWin : BaseWin
         buttons.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         buttons.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         buttons.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        buttons.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
 
         _test.Content = W("Buttons.TestConnection", "Test connection");
         _test.MinWidth = 112;
@@ -115,10 +115,10 @@ public sealed class PgServerDetailsWin : BaseWin
             Margin = new Thickness(4, 0, 4, 0),
             IsCancel = true
         };
+        Grid.SetColumn(cancel, 3);
+        buttons.Children.Add(cancel);
         Grid.SetRow(buttons, 5);
         root.Children.Add(buttons);
-        Grid.SetRow(cancel, 6);
-        root.Children.Add(cancel);
 
         Content = root;
         Loaded += (_, _) => _address.Focus();
