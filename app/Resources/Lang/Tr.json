@@ -2673,6 +2673,11 @@
       "VendorPgMismatch": "Parolalar eşleşmiyor.",
       "VendorPgSaved": "Paket PostgreSQL parolası belirlendi.",
       "VendorPgSave": "Parolayı belirle",
+      "PgServerDetailsTitle": "PostgreSQL sunucu bilgileri",
+      "PgServerAddressHint": "Sunucu adını veya IP adresini girin. :port ekleyebilirsiniz; varsayılan bağlantı noktası 5432'dir.",
+      "PgAdvancedLogin": "Gelişmiş oturum açma ayarları",
+      "PgServerAddressInvalid": "Geçerli bir sunucu adresi ve bağlantı noktası girin.",
+      "PgDetailsNotEntered": "Sunucu adresini ve veritabanı adını girin.",
       "ValidationTitle": "Uyarı"
     },
     "FiscalHint": {
