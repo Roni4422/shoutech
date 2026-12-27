@@ -1092,8 +1092,8 @@ namespace ShouTech.App.Views
             // only the database name is asked. Its password is set only
             // by ShouTech employees during activation — the customer
             // never sets, sees, or changes it, so no password field is
-            // shown for the bundled choice. The password field belongs
-            // to the server choice, whose password already exists.
+            // shown for the bundled choice. External server credentials
+            // are entered in the compact server-details dialog.
             var serverFields = IsPostgreSqlSelected && !IsBundledPgSelected
                 ? Visibility.Visible
                 : Visibility.Collapsed;
@@ -1159,11 +1159,11 @@ namespace ShouTech.App.Views
             txtPgPort.Text = details.Port.ToString(CultureInfo.InvariantCulture);
             txtPgDatabase.Text = details.Database;
             txtPgUsername.Text = details.Username;
+            btnPgPasswordEye.IsChecked = false;
             txtPgPassword.Password = details.Password;
             txtPgPasswordVisible.Text = string.Empty;
             txtPgPasswordVisible.Visibility = Visibility.Collapsed;
             txtPgPassword.Visibility = Visibility.Visible;
-            btnPgPasswordEye.IsChecked = false;
             txtDbPath.Text = details.Database;
             txtPgTestStatus.Text = string.Empty;
             UpdatePgServerSummary();
