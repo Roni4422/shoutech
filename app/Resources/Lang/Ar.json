@@ -3198,7 +3198,19 @@
       "LicenseLocationQuestion": "أين سيتم استخدام هذا الترخيص؟",
       "LicenseThisDevice": "هذا الجهاز",
       "LicenseLocalNetwork": "الشبكة المحلية",
-      "LicenseServer": "الخادم"
+      "LicenseServer": "الخادم",
+      "LicenseNetworkName": "اسم شبكة / خدمة الترخيص *",
+      "LicenseNetworkNameHint": "أدخل اسم خدمة ترخيص ShouTech، وليس اسم شبكة Wi-Fi.",
+      "LicenseServicePassword": "كلمة مرور خدمة الترخيص",
+      "LicenseServicePasswordHint": "استخدم بيانات الاعتماد الصادرة لخدمة ترخيص ShouTech. لا تدخل كلمة مرور Wi-Fi.",
+      "LicenseServerAddress": "عنوان خادم الترخيص *",
+      "LicenseServerAddressHint": "أدخل اسم DNS أو عنوان IP لخدمة الترخيص، ويمكن إضافة :port. المنفذ الافتراضي 443.",
+      "LicenseServerUsername": "مستخدم المصادقة",
+      "LicenseServerPassword": "كلمة مرور المصادقة",
+      "LicenseServerTlsHint": "يجب التحقق من هوية الخادم وشهادة TLS قبل قبول أي ترخيص.",
+      "LicenseNetworkNameRequired": "أدخل اسم خدمة ترخيص ShouTech. هذا ليس اسم شبكة Wi-Fi.",
+      "LicenseServerAddressInvalid": "أدخل عنوان خادم ترخيص ومنفذاً صالحين.",
+      "LicenseServerCredentialsIncomplete": "أدخل اسم المستخدم وكلمة المرور معاً، أو اتركهما فارغين معاً."
     },
     "FiscalHint": {
       "Invalid": "تنبيه: يجب أن يكون تاريخ النهاية بعد تاريخ البداية.",
