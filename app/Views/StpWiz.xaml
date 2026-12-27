@@ -300,6 +300,9 @@
 
                         <Button Grid.Row="16" Grid.Column="1" x:Name="btnTestPg" Content="Test connection" Margin="{StaticResource MarginFormField}" Style="{DynamicResource SecondaryButtonStyle}" Visibility="Collapsed"/>
                         <TextBlock Grid.Row="16" Grid.Column="2" Grid.ColumnSpan="2" x:Name="txtPgTestStatus" TextWrapping="Wrap" FontSize="{DynamicResource FontSize11}" Foreground="{DynamicResource PrimaryBrush}" VerticalAlignment="Center" Visibility="Collapsed"/>
+                        <TextBlock Grid.Row="17" Grid.Column="0" x:Name="lblLicenseSetup" Text="License scope *" Style="{StaticResource WizardLabelStyle}"/>
+                        <Button Grid.Row="17" Grid.Column="1" x:Name="btnLicenseSetup" Content="Configure license..." Margin="{StaticResource MarginFormField}" Style="{DynamicResource SecondaryButtonStyle}"/>
+                        <TextBlock Grid.Row="17" Grid.Column="2" Grid.ColumnSpan="2" x:Name="txtLicenseSetupSummary" Text="This device — local license discovery" TextWrapping="Wrap" VerticalAlignment="Center" Style="{StaticResource WizardLabelStyle}"/>
                     </Grid>
 
                     <Grid x:Name="PageAdmin" Visibility="Collapsed">
