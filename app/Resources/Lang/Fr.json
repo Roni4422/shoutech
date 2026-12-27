@@ -6376,6 +6376,7 @@
     "Save": "Enregistrer la clôture",
     "Saved": "Clôture de caisse enregistrée."
   },
+  "LicenseScope": "Portée de la licence",
   "LicenseBinding": "Mode de liaison",
   "CommandPalette": {
     "Title": "Rechercher des commandes",
