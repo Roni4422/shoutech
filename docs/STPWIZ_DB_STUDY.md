@@ -54,6 +54,33 @@ installation. ShouTech adopts that shape with its own design:
   in plaintext (DPAPI-protected on the company record, the same
   CurrentUser protection the backup keys use).
 
+### External server entry window
+
+The company wizard keeps its main page compact. Choosing **PostgreSQL
+(server)** opens a small dedicated dialog with three primary inputs:
+
+1. **Server address** — host name or IP; the port may be appended as
+   `:5432`. If omitted, port 5432 is used.
+2. **Database name**.
+3. **Password** — entered in a password control and never displayed in
+   the wizard summary.
+
+The database user defaults to `postgres`; a collapsed **Advanced
+login settings** section allows the operator to enter a different
+username when the server administrator has configured one. The dialog
+offers a real connection test and a separate Save action. Saving the
+details does not claim that an offline server is reachable; the wizard
+can test again when the server is available. The credentials continue
+through the existing company-record protection path (DPAPI), not a
+new plaintext settings file.
+
+The compact interaction groups server address, database and
+authentication in one focused step, similar to the connection
+workflows used by Microsoft database tools. It preserves ShouTech's
+four-language direction and existing PostgreSQL provider rules. The
+bundled PostgreSQL choice remains separate and never exposes
+customer-editable server credentials.
+
 ## Vendor rule: employees set the bundled password
 
 A customer-set database password is dangerous: customers pick weak
