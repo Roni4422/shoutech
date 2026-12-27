@@ -2624,7 +2624,9 @@
       "TestConnection": "Bağlantıyı test et",
       "Save": "Kaydet",
       "EnterServerDetails": "Sunucu bilgilerini gir...",
-      "Cancel": "İptal"
+      "Cancel": "İptal",
+      "ConfigureLicense": "Lisansı yapılandır...",
+      "SaveLicenseSettings": "Lisans ayarlarını kaydet"
     },
     "Steps": {
       "AdministratorAccount": "Yönetici hesabı",
@@ -2696,7 +2698,9 @@
       "LicenseServerTlsHint": "Lisans kabul edilmeden önce sunucu kimliği ve TLS sertifikası doğrulanmalıdır.",
       "LicenseNetworkNameRequired": "ShouTech lisans hizmetinin adını girin. Bu, Wi-Fi ağ adı değildir.",
       "LicenseServerAddressInvalid": "Geçerli bir lisans sunucusu adresi ve bağlantı noktası girin.",
-      "LicenseServerCredentialsIncomplete": "Kimlik doğrulama kullanıcısı ile parolasını birlikte girin veya ikisini de boş bırakın."
+      "LicenseServerCredentialsIncomplete": "Kimlik doğrulama kullanıcısı ile parolasını birlikte girin veya ikisini de boş bırakın.",
+      "LicenseSetupLabel": "Lisans kapsamı *",
+      "LicenseLocalDiscovery": "yerel lisans araması"
     },
     "FiscalHint": {
       "Invalid": "Uyarı: bitiş tarihi başlangıç tarihinden sonra olmalıdır.",
