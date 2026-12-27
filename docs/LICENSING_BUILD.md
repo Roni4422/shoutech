@@ -1,10 +1,6 @@
 # Licensing & protection build (feat/licensing)
 
-Status: **ready to merge** into `reduce` (central merge; full gate
-suite to be re-run on the integrated tree). Base: reduce tip
-`4eafea21`. Migrations used: **none** (client-side licensing needs
-no schema; the check-in/backup state lives in local files under
-AppPaths, exactly as the telemetry study designed).
+Status: **in development**. Device-local licensing has an implemented signed-entitlement path; LocalNetwork and Server remain fail-closed until the authenticated lease service and its full acceptance suite exist. This document is a living implementation record, not a release or merge approval.
 
 Governing documents: `~/workspace/research/dongle-module-licensing-design.md`
 and `docs/TELEMETRY_BACKUP_STUDY.md` (feat/telemetry-backup).
@@ -330,3 +326,75 @@ Remaining implementation gates for LocalNetwork / Server:
 No network/server license should be issued or advertised as operational
 before those gates are implemented and tested. The device-local entitlement
 path remains independent of internet availability.
+
+
+## License scope, discovery, and connection settings — 2026-12-27
+
+The signed `LicensePayload` now includes `LicenseScope`. Older signed
+payloads without the field default to `ThisDevice` for compatibility.
+The common evaluator recognizes `ThisDevice`, `LocalNetwork`, and
+`Server`, rejects unknown values, and currently rejects the two network
+scopes fail-closed. Scope is included in entitlement snapshot change
+detection and shown in LicenseWin. The setup selection itself never grants
+a license.
+
+The company setup dialog has three scope choices, independent of SQLite
+or PostgreSQL:
+- This device: no network fields.
+- Local network: service discovery action, service name, and optional
+  service credential (not a Wi-Fi password).
+- Server: DNS/IP and port, plus an optional username/password pair.
+
+Local discovery now uses Haukcode.Mdns 1.1.24 (MIT) and the
+`_shoutech-license._tcp` DNS-SD service type. Candidate advertisements
+must include TXT values `product=shoutech-erp`, `service=license`,
+and `protocol=1`. The client filters unusable addresses and shows the
+discovered name and endpoint. mDNS/TXT metadata is untrusted discovery
+input only: it does not authenticate the server and cannot grant a seat.
+The setup dialog reports that the service identity remains unverified.
+
+The company registry now carries the selected scope and endpoint fields.
+Network service passwords are protected with the same Windows DPAPI
+CurrentUser protection used for PostgreSQL passwords; plaintext values
+are transient request data and are not written into the company registry.
+The network endpoint remains separate from PostgreSQL fields.
+
+Not implemented yet:
+- ShouTech license-server host/Windows service and its signed discovery
+  advertisement.
+- TLS certificate identity pinning or vendor-signed server identity
+  handshake; default certificate validation must never be bypassed.
+- Lease claim/renew/release protocol, transactional seat concurrency,
+  crash recovery, revocation, anti-replay, and offline borrow/grace.
+- Runtime connection from EntitlementService to a verified network lease.
+- Real dongle enumeration and authenticated serial/challenge response.
+- End-to-end tests against a real or deterministic local TLS license server.
+
+Until those items and tests are complete, only device-local entitlement
+scope can grant access. LocalNetwork and Server licenses must not be issued
+or represented as operational.
+
+## Benchmark notes for licensing and network architecture
+
+These notes are limited to public vendor documentation and source
+repositories; they do not claim undocumented internal behavior.
+
+| Product / platform | Publicly documented behavior | ShouTech acceptance implication |
+|---|---|---|
+| Microsoft Windows | Recommends Credential Manager first, then DPAPI for locally persisted secrets; TLS certificate validation remains mandatory. | Use OS-protected credentials, no plaintext config/logs, and no certificate bypass. |
+| Thales Sentinel LDK | Local and remote license managers search for keys; network concurrency is expressed as floating seats and the license manager tracks availability. | Implement a central seat authority, heartbeat/release, and seat exhaustion handling. |
+| Wibu CodeMeter | Supports device-bound, dongle, and network/floating license models, including offline-capable containers and borrow/grace options. | Keep device/network/server scope explicit and define bounded offline borrowing. |
+| Al Ameen ERP 10 | Public docs describe simultaneous-user license counts, cloud/database hosting, and branch replication through SQL Server Merge Replication and SQL Server Agent. | Distinguish user concurrency from database connectivity and branch replication; test seat limits and replication separately. |
+| Phenix 10 | Public docs describe server/client database access, HL and legacy Sentinel drivers, and PTP branch transfer that can continue during direct-link outages. | Separate license hardware support from data-server access; document offline branch queues and recovery. |
+| ERPNext / Frappe | Each Frappe site is a tenant with its own database; deployment config separates web, database, cache, and background services. | Keep tenant/company identity and database routing explicit; do not reuse the license endpoint as the DB endpoint. |
+| Odoo | Uses a multi-tier application architecture with PostgreSQL; database selection and dbfilter are security-sensitive in multi-database deployments. | Keep presentation, application services, data store, and tenant selection isolated and validated. |
+
+Public references:
+- Microsoft credential guidance: https://learn.microsoft.com/en-gb/windows/win32/secbp/handling-passwords
+- Microsoft CredWrite: https://learn.microsoft.com/en-us/windows/desktop/api/WinCred/nf-wincred-credwritea
+- Sentinel network license manager: https://docs.sentinel.thalesgroup.com/softwareandservices/ldk/LDKdocs/SPNL/LDK_SLnP_Guide/Distributing/License_Manager/060-Managing_access_to_lm.htm
+- CodeMeter license models: https://www.wibu.systems/smart-licensing/license-models/
+- Al Ameen license and replication docs: https://blogs.alameensoft.com/blogs/alameensoft/faq and https://docs.alameensoft.com/en/amn10/replication/
+- Phenix server/client, PTP, and drivers: https://helpdesk.phenixsoft.com/kb/faq.php?id=3 and https://helpdesk.phenixsoft.com/kb/faq.php?id=6 and https://phenixsoft.com/en/download
+- Frappe sites: https://docs.frappe.io/framework/user/en/basics/sites
+- Odoo architecture: https://www.odoo.com/documentation/18.0/developer/tutorials/server_framework_101/01_architecture.html
