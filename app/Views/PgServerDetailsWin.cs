@@ -26,7 +26,9 @@ public sealed record PgServerDetails(
     string LicenseServerHost = "",
     int LicenseServerPort = 443,
     string LicenseServerUsername = "",
-    string LicenseServerPassword = "");
+    string LicenseServerPassword = "",
+    string LicenseNetworkHost = "",
+    int LicenseNetworkPort = 443);
 
 /// <summary>
 /// Compact external PostgreSQL connection editor. The common path has
@@ -52,6 +54,9 @@ public sealed class PgServerDetailsWin : BaseWin
     private readonly TextBox _licenseServerUsername = new();
     private readonly PasswordBox _licenseServerPassword = new();
     private readonly StackPanel _licenseNetworkFields = new();
+    private readonly Button _discoverLicenseNetwork = new();
+    private readonly ComboBox _licenseNetworkServices = new();
+    private LicenseNetworkEndpoint? _selectedDiscoveredLicenseService;
     private readonly StackPanel _licenseServerFields = new();
     private readonly bool _licenseOnly;
     private readonly PgServerDetails? _existingLicenseSettings;
@@ -92,6 +97,8 @@ public sealed class PgServerDetailsWin : BaseWin
         {
             _licenseNetworkName.Text = existingLicenseSettings.LicenseNetworkName;
             _licenseNetworkPassword.Password = existingLicenseSettings.LicenseNetworkPassword;
+            if (!string.IsNullOrWhiteSpace(existingLicenseSettings.LicenseNetworkHost))
+                _status.Text = $"{existingLicenseSettings.LicenseNetworkHost}:{existingLicenseSettings.LicenseNetworkPort}";
             _licenseServerAddress.Text = FormatLicenseServerAddress(
                 existingLicenseSettings.LicenseServerHost,
                 existingLicenseSettings.LicenseServerPort);
@@ -143,6 +150,17 @@ public sealed class PgServerDetailsWin : BaseWin
         root.Children.Add(licensePanel);
 
         _licenseNetworkFields.Margin = new Thickness(0, 2, 0, 8);
+        var discoveryRow = new DockPanel { LastChildFill = true, Margin = new Thickness(0, 0, 0, 8) };
+        _discoverLicenseNetwork.Content = W("Messages.LicenseDiscover", "Find license services");
+        _discoverLicenseNetwork.MinHeight = 28;
+        _discoverLicenseNetwork.Margin = new Thickness(0, 0, 8, 0);
+        _discoverLicenseNetwork.Click += async (_, _) => await DiscoverLicenseServicesAsync();
+        DockPanel.SetDock(_discoverLicenseNetwork, Dock.Left);
+        discoveryRow.Children.Add(_discoverLicenseNetwork);
+        _licenseNetworkServices.MinHeight = 28;
+        _licenseNetworkServices.SelectionChanged += (_, _) => SelectDiscoveredLicenseService();
+        discoveryRow.Children.Add(_licenseNetworkServices);
+        _licenseNetworkFields.Children.Add(discoveryRow);
         AddField(_licenseNetworkFields, 0,
             W("Messages.LicenseNetworkName", "License network / service name *"),
             _licenseNetworkName,
@@ -278,6 +296,63 @@ public sealed class PgServerDetailsWin : BaseWin
                 ? LicenseLocation.Server
                 : LicenseLocation.ThisDevice;
 
+    private async System.Threading.Tasks.Task DiscoverLicenseServicesAsync()
+    {
+        _discoverLicenseNetwork.IsEnabled = false;
+        _licenseNetworkServices.IsEnabled = false;
+        _licenseNetworkServices.Items.Clear();
+        _selectedDiscoveredLicenseService = null;
+        _status.Text = W("Messages.LicenseDiscovering", "Searching this local network for ShouTech license services...");
+
+        try
+        {
+            var services = await LicenseNetworkDiscovery.DiscoverAsync();
+            foreach (var service in services)
+            {
+                _licenseNetworkServices.Items.Add(new ComboBoxItem
+                {
+                    Content = $"{service.InstanceName} — {service.DisplayEndpoint}",
+                    Tag = service
+                });
+            }
+
+            if (_licenseNetworkServices.Items.Count == 0)
+            {
+                _status.Text = W("Messages.LicenseDiscoveryNone", "No ShouTech license service was discovered. Check that the license server is running and local network discovery is allowed.");
+                return;
+            }
+
+            _licenseNetworkServices.SelectedIndex = 0;
+            _status.Text = W("Messages.LicenseDiscoveryUnverified", "Service discovered. Its identity is not verified yet; no license is granted by discovery alone.");
+        }
+        catch (OperationCanceledException)
+        {
+            _status.Text = W("Messages.LicenseDiscoveryCancelled", "Network discovery was cancelled.");
+        }
+        catch (Exception ex)
+        {
+            AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "PgServerDetailsWin.DiscoverLicenseServices");
+            _status.Text = W("Messages.LicenseDiscoveryFailed", "Could not search the local network for license services.");
+        }
+        finally
+        {
+            _discoverLicenseNetwork.IsEnabled = true;
+            _licenseNetworkServices.IsEnabled = true;
+        }
+    }
+
+    private void SelectDiscoveredLicenseService()
+    {
+        _selectedDiscoveredLicenseService =
+            (_licenseNetworkServices.SelectedItem as ComboBoxItem)?.Tag as LicenseNetworkEndpoint;
+
+        if (_selectedDiscoveredLicenseService is { } service)
+        {
+            _licenseNetworkName.Text = service.InstanceName;
+            _status.Text = W("Messages.LicenseDiscoveryUnverified", "Service discovered. Its identity is not verified yet; no license is granted by discovery alone.");
+        }
+    }
+
     private void UpdateLicenseFieldsVisibility()
     {
         _licenseNetworkFields.Visibility = _licenseOnly && SelectedLicenseLocation == LicenseLocation.LocalNetwork
@@ -393,6 +468,12 @@ public sealed class PgServerDetailsWin : BaseWin
         var networkName = _licenseOnly
             ? _licenseNetworkName.Text.Trim()
             : _existingLicenseSettings?.LicenseNetworkName ?? string.Empty;
+        var networkHost = _licenseOnly
+            ? _selectedDiscoveredLicenseService?.Address.ToString() ?? _existingLicenseSettings?.LicenseNetworkHost ?? string.Empty
+            : _existingLicenseSettings?.LicenseNetworkHost ?? string.Empty;
+        var networkPort = _licenseOnly
+            ? _selectedDiscoveredLicenseService?.Port ?? _existingLicenseSettings?.LicenseNetworkPort ?? 443
+            : _existingLicenseSettings?.LicenseNetworkPort ?? 443;
         var licenseNetworkPassword = _licenseOnly
             ? _licenseNetworkPassword.Password
             : _existingLicenseSettings?.LicenseNetworkPassword ?? string.Empty;
@@ -430,7 +511,7 @@ public sealed class PgServerDetailsWin : BaseWin
         details = new PgServerDetails(
             host, port, database, username, _password.Password, licenseLocation,
             networkName, licenseNetworkPassword, licenseServerHost, licenseServerPort,
-            licenseServerUsername, licenseServerPassword);
+            licenseServerUsername, licenseServerPassword, networkHost, networkPort);
         return true;
     }
 
