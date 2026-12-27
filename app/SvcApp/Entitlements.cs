@@ -79,6 +79,7 @@ namespace ShouTech.App.Services
         public string? CustomerName { get; init; }
         public string? DongleSerial { get; init; }
         public string BindingMode { get; init; } = "Legacy";
+        public string LicenseScope { get; init; } = "ThisDevice";
         public int? MaxUsers { get; init; }
         public int? MaxCompanies { get; init; }
         public int? MaxDevices { get; init; }
@@ -281,6 +282,7 @@ namespace ShouTech.App.Services
         public int? MaxDevices { get; set; }
         public string? DongleSerial { get; set; }
         public string BindingMode { get; set; } = "Legacy";
+        public string LicenseScope { get; set; } = "ThisDevice";
         /// <summary>Component type → component hash (study §4.4).
         /// Hardware mode requires a strong multi-component match.</summary>
         public Dictionary<string, string>? Fingerprint { get; set; }
@@ -392,6 +394,7 @@ namespace ShouTech.App.Services
                 CustomerName = payload.Customer,
                 DongleSerial = payload.DongleSerial,
                 BindingMode = string.IsNullOrWhiteSpace(payload.BindingMode) ? "Legacy" : payload.BindingMode.Trim(),
+                LicenseScope = string.IsNullOrWhiteSpace(payload.LicenseScope) ? "ThisDevice" : payload.LicenseScope.Trim(),
                 MaxUsers = payload.MaxUsers,
                 MaxCompanies = payload.MaxCompanies,
                 MaxDevices = payload.MaxDevices,
@@ -400,6 +403,19 @@ namespace ShouTech.App.Services
                 Source = source,
                 ValidatedAtUtc = nowUtc
             };
+
+            // License scope is part of the signed payload, never a client-side preference.
+            // Device scope is currently the only scope with a complete verifier.
+            // Network and server scopes must not grant until an authenticated,
+            // identity-verified lease service is available.
+            var licenseScope = snapshot.LicenseScope;
+            if (!licenseScope.Equals("ThisDevice", StringComparison.OrdinalIgnoreCase) &&
+                !licenseScope.Equals("LocalNetwork", StringComparison.OrdinalIgnoreCase) &&
+                !licenseScope.Equals("Server", StringComparison.OrdinalIgnoreCase))
+                return BindingFailure(snapshot);
+
+            if (!licenseScope.Equals("ThisDevice", StringComparison.OrdinalIgnoreCase))
+                return BindingFailure(snapshot);
 
             // Binding is explicit in newly issued licenses. Legacy files retain
             // their historical behavior; new commercial files must use Dongle
