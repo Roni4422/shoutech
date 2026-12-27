@@ -2622,6 +2622,8 @@
       "Back": "Geri",
       "Finish": "Bitir",
       "TestConnection": "Bağlantıyı test et",
+      "Save": "Kaydet",
+      "EnterServerDetails": "Sunucu bilgilerini gir...",
       "Cancel": "İptal"
     },
     "Steps": {
