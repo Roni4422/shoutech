@@ -4,6 +4,7 @@ using System.Linq;
 using System.Text.Json;
 using ShouTech.App.Configuration;
 using ShouTech.App.Services;
+using ShouTech.App.Views;
 using ShouTech.Domain;
 using Xunit;
 
@@ -488,4 +489,27 @@ public class PgChoiceTests
         Assert.False(PgConn.HasSettings("localhost", 5432, "bad name", "postgres"));
         Assert.False(PgConn.HasSettings("localhost", 5432, "db1", ""));
     }
+    [Theory]
+    [InlineData("db01", "db01", 5432, true)]
+    [InlineData("db01:5433", "db01", 5433, true)]
+    [InlineData("10.0.0.12:5432", "10.0.0.12", 5432, true)]
+    [InlineData("[2001:db8::10]:5434", "2001:db8::10", 5434, true)]
+    [InlineData("2001:db8::10", "2001:db8::10", 5432, true)]
+    [InlineData("db01:0", "", 0, false)]
+    [InlineData("db01:65536", "", 0, false)]
+    [InlineData("db01:abc", "", 0, false)]
+    [InlineData("", "", 0, false)]
+    [InlineData("db host", "", 0, false)]
+    public void PgServerAddress_ParsesHostAndOptionalPort(
+        string input, string expectedHost, int expectedPort, bool expected)
+    {
+        var parsed = PgServerDetailsWin.TryParseAddress(input, out var host, out var port);
+        Assert.Equal(expected, parsed);
+        if (expected)
+        {
+            Assert.Equal(expectedHost, host);
+            Assert.Equal(expectedPort, port);
+        }
+    }
+
 }
