@@ -64,6 +64,8 @@ namespace ShouTech.App.Views
 
         public LicenseLocation SelectedLicenseLocation { get; private set; } = LicenseLocation.ThisDevice;
 
+        public PgServerDetails? SelectedPgServerDetails { get; private set; }
+
         #endregion
 
         #region Constructors
@@ -1160,6 +1162,7 @@ namespace ShouTech.App.Views
                 return;
 
             SelectedLicenseLocation = details.LicenseLocation;
+            SelectedPgServerDetails = details;
             txtPgHost.Text = details.Host;
             txtPgPort.Text = details.Port.ToString(CultureInfo.InvariantCulture);
             txtPgDatabase.Text = details.Database;
