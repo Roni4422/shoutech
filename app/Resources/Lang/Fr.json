@@ -2700,7 +2700,8 @@
       "LicenseServerAddressInvalid": "Saisissez une adresse et un port de serveur de licences valides.",
       "LicenseServerCredentialsIncomplete": "Saisissez l'utilisateur et le mot de passe ensemble, ou laissez les deux vides.",
       "LicenseSetupLabel": "Portée de la licence *",
-      "LicenseLocalDiscovery": "recherche locale de licence"
+      "LicenseLocalDiscovery": "recherche locale de licence",
+      "LicenseSetupTitle": "Configuration de la licence"
     },
     "FiscalHint": {
       "Invalid": "Attention : la date de fin doit être postérieure à la date de début.",
