@@ -3194,7 +3194,11 @@
       "PgAdvancedLogin": "إعدادات تسجيل الدخول المتقدمة",
       "PgServerAddressInvalid": "أدخل عنوان خادم ومنفذاً صالحين.",
       "PgDetailsNotEntered": "أدخل عنوان الخادم واسم قاعدة البيانات.",
-      "ValidationTitle": "تنبيه"
+      "ValidationTitle": "تنبيه",
+      "LicenseLocationQuestion": "أين سيتم استخدام هذا الترخيص؟",
+      "LicenseThisDevice": "هذا الجهاز",
+      "LicenseLocalNetwork": "الشبكة المحلية",
+      "LicenseServer": "الخادم"
     },
     "FiscalHint": {
       "Invalid": "تنبيه: يجب أن يكون تاريخ النهاية بعد تاريخ البداية.",
