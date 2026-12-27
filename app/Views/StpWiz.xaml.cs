@@ -401,6 +401,9 @@ namespace ShouTech.App.Views
             btnTestPg.Click +=
                 async (_, _) => await TestPgConnectionAsync();
 
+            btnPgServerDetails.Click +=
+                (_, _) => EditPgServerDetails();
+
             btnPgPasswordEye.Checked +=
                 (_, _) => SetPgPasswordVisible(true);
 
@@ -1091,20 +1094,28 @@ namespace ShouTech.App.Views
             var serverFields = IsPostgreSqlSelected && !IsBundledPgSelected
                 ? Visibility.Visible
                 : Visibility.Collapsed;
+            var bundledFields = IsBundledPgSelected
+                ? Visibility.Visible
+                : Visibility.Collapsed;
 
-            lblPgHost.Visibility = serverFields;
-            txtPgHost.Visibility = serverFields;
-            lblPgPort.Visibility = serverFields;
-            txtPgPort.Visibility = serverFields;
-            lblPgDatabase.Visibility = pg;
-            txtPgDatabase.Visibility = pg;
-            lblPgUsername.Visibility = serverFields;
-            txtPgUsername.Visibility = serverFields;
-            lblPgPassword.Visibility = serverFields;
-            gridPgPassword.Visibility = serverFields;
+            // External server details are entered in a focused three-field dialog.
+            // The underlying values remain in the wizard model for validation and persistence.
+            lblPgHost.Visibility = Visibility.Collapsed;
+            txtPgHost.Visibility = Visibility.Collapsed;
+            lblPgPort.Visibility = Visibility.Collapsed;
+            txtPgPort.Visibility = Visibility.Collapsed;
+            lblPgDatabase.Visibility = bundledFields;
+            txtPgDatabase.Visibility = bundledFields;
+            lblPgUsername.Visibility = Visibility.Collapsed;
+            txtPgUsername.Visibility = Visibility.Collapsed;
+            lblPgPassword.Visibility = Visibility.Collapsed;
+            gridPgPassword.Visibility = Visibility.Collapsed;
+            btnPgServerDetails.Visibility = serverFields;
+            txtPgServerSummary.Visibility = serverFields;
             lblPgPasswordHint.Visibility = pg;
             btnTestPg.Visibility = pg;
             txtPgTestStatus.Visibility = pg;
+            UpdatePgServerSummary();
 
             lblPgPasswordHint.Text = IsBundledPgSelected
                 ? W("Fields.lblPgBundledHint", "The bundled PostgreSQL password is set by ShouTech employees during activation. You do not need to enter it.")
@@ -1122,6 +1133,50 @@ namespace ShouTech.App.Views
                 // The storage page names the PostgreSQL database, not a file.
                 txtDbPath.Text = txtPgDatabase.Text.Trim();
             }
+        }
+
+        private void EditPgServerDetails()
+        {
+            var port = TryReadPgPort(out var parsedPort) ? parsedPort : 5432;
+            var dialog = new PgServerDetailsWin(
+                ResolveWizardLanguage(),
+                txtPgHost.Text,
+                port,
+                txtPgDatabase.Text,
+                txtPgUsername.Text,
+                PgPasswordValue)
+            {
+                Owner = this
+            };
+
+            if (dialog.ShowDialog() != true || dialog.Details is not { } details)
+                return;
+
+            txtPgHost.Text = details.Host;
+            txtPgPort.Text = details.Port.ToString(CultureInfo.InvariantCulture);
+            txtPgDatabase.Text = details.Database;
+            txtPgUsername.Text = details.Username;
+            txtPgPassword.Password = details.Password;
+            txtPgPasswordVisible.Text = string.Empty;
+            txtPgPasswordVisible.Visibility = Visibility.Collapsed;
+            txtPgPassword.Visibility = Visibility.Visible;
+            btnPgPasswordEye.IsChecked = false;
+            txtDbPath.Text = details.Database;
+            txtPgTestStatus.Text = string.Empty;
+            UpdatePgServerSummary();
+        }
+
+        private void UpdatePgServerSummary()
+        {
+            if (txtPgServerSummary is null)
+                return;
+
+            var host = txtPgHost.Text.Trim();
+            var database = txtPgDatabase.Text.Trim();
+            var port = txtPgPort.Text.Trim();
+            txtPgServerSummary.Text = string.IsNullOrWhiteSpace(host) || string.IsNullOrWhiteSpace(database)
+                ? W("Messages.PgDetailsNotEntered", "Enter the server address and database details.")
+                : $"{host}:{port}  |  {database}";
         }
 
         private bool TryReadPgPort(out int port)
