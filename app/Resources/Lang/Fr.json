@@ -2622,6 +2622,8 @@
       "Back": "Précédent",
       "Finish": "Terminer",
       "TestConnection": "Tester la connexion",
+      "Save": "Enregistrer",
+      "EnterServerDetails": "Saisir les paramètres du serveur...",
       "Cancel": "Annuler"
     },
     "Steps": {
