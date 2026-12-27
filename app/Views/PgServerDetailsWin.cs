@@ -63,7 +63,8 @@ public sealed class PgServerDetailsWin : BaseWin
         string database,
         string username,
         string password,
-        LicenseLocation licenseLocation = LicenseLocation.ThisDevice) : base(false)
+        LicenseLocation licenseLocation = LicenseLocation.ThisDevice,
+        PgServerDetails? existingLicenseSettings = null) : base(false)
     {
         _languageCode = string.IsNullOrWhiteSpace(languageCode) ? "en" : languageCode;
         Title = W("Messages.PgServerDetailsTitle", "PostgreSQL server details");
@@ -78,6 +79,16 @@ public sealed class PgServerDetailsWin : BaseWin
         _database.Text = database ?? string.Empty;
         _password.Password = password ?? string.Empty;
         _username.Text = string.IsNullOrWhiteSpace(username) ? "postgres" : username;
+        if (existingLicenseSettings is not null)
+        {
+            _licenseNetworkName.Text = existingLicenseSettings.LicenseNetworkName;
+            _licenseNetworkPassword.Password = existingLicenseSettings.LicenseNetworkPassword;
+            _licenseServerAddress.Text = FormatLicenseServerAddress(
+                existingLicenseSettings.LicenseServerHost,
+                existingLicenseSettings.LicenseServerPort);
+            _licenseServerUsername.Text = existingLicenseSettings.LicenseServerUsername;
+            _licenseServerPassword.Password = existingLicenseSettings.LicenseServerPassword;
+        }
 
         var root = new Grid { Margin = new Thickness(16) };
         for (var row = 0; row < 8; row++)
@@ -377,6 +388,18 @@ public sealed class PgServerDetailsWin : BaseWin
             networkName, licenseNetworkPassword, licenseServerHost, licenseServerPort,
             licenseServerUsername, licenseServerPassword);
         return true;
+    }
+
+    internal static string FormatLicenseServerAddress(string host, int port)
+    {
+        if (string.IsNullOrWhiteSpace(host))
+            return string.Empty;
+
+        var normalized = host.Trim();
+        if (normalized.Contains(':') && !normalized.StartsWith("[", StringComparison.Ordinal))
+            normalized = $"[{normalized}]";
+
+        return $"{normalized}:{(port is >= 1 and <= 65535 ? port : 443)}";
     }
 
     internal static bool TryParseLicenseServerAddress(string value, out string host, out int port)
