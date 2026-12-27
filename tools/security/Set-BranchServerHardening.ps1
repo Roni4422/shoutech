@@ -65,7 +65,24 @@ function Get-EnabledInboundTcpRulesForPort {
                     $matchedPort = $true
                     continue
                 }
-                if ($portSpec -match '^(\d+)-(\d+)
+                if ($portSpec -match '^(\d+)-(\d+)$') {
+                    $rangeStart = [int]$Matches[1]
+                    $rangeEnd = [int]$Matches[2]
+                    if ($Port -ge $rangeStart -and $Port -le $rangeEnd) {
+                        throw "Enabled inbound rule '$($rule.DisplayName)' includes TCP $Port inside a port range. Split the rule manually before applying this baseline."
+                    }
+                }
+            }
+            if ($matchedPort) {
+                if ($ports.Count -ne 1) {
+                    throw "Enabled inbound rule '$($rule.DisplayName)' combines TCP $Port with other ports. Split the rule manually before applying this baseline."
+                }
+                [pscustomobject]@{ Rule = $rule; Filter = $filter }
+                break
+            }
+        }
+    }
+}
 
 Assert-RemoteAddressList -Addresses $AllowedSmbRemoteAddress -Name "AllowedSmbRemoteAddress"
 if ($AllowedPostgresRemoteAddress.Count -gt 0) {
