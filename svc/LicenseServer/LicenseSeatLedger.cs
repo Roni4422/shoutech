@@ -226,6 +226,19 @@ public sealed class LicenseSeatLedger
             await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
             return new SeatOperationResult(SeatOperationStatus.AlreadyReleased, current);
         }
+        if (current.Status == "Expired" || current.ExpiresAtUtc <= nowUtc)
+        {
+            await using var expire = connection.CreateCommand();
+            expire.Transaction = transaction;
+            expire.CommandText = """
+                UPDATE license_seat_leases SET status = 'Expired'
+                WHERE lease_id = $lease AND status = 'Active';
+                """;
+            expire.Parameters.AddWithValue("$lease", leaseId);
+            await expire.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
+            await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
+            return new SeatOperationResult(SeatOperationStatus.Expired, current);
+        }
 
         await using var update = connection.CreateCommand();
         update.Transaction = transaction;
