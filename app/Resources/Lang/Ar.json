@@ -3187,6 +3187,11 @@
       "VendorPgMismatch": "كلمتا المرور غير متطابقتين.",
       "VendorPgSaved": "تم ضبط كلمة مرور PostgreSQL المدمج.",
       "VendorPgSave": "ضبط كلمة المرور",
+      "PgServerDetailsTitle": "بيانات خادم PostgreSQL",
+      "PgServerAddressHint": "أدخل اسم الخادم أو عنوان IP. يمكنك إضافة المنفذ بعد النقطتين؛ المنفذ الافتراضي 5432.",
+      "PgAdvancedLogin": "إعدادات تسجيل الدخول المتقدمة",
+      "PgServerAddressInvalid": "أدخل عنوان خادم ومنفذاً صالحين.",
+      "PgDetailsNotEntered": "أدخل عنوان الخادم واسم قاعدة البيانات.",
       "ValidationTitle": "تنبيه"
     },
     "FiscalHint": {
