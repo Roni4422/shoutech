@@ -77,7 +77,9 @@ settings.Database ??= new DatabaseSettings();
 settings.Database.DefaultProvider = "SQLite";
 AppState.SetCompany(CompanyCode, "Perm Harness Co", "Perm Harness Co");
 
-Check("catalog: 489 active permissions", ScalarLong("SELECT COUNT(*) FROM permissions WHERE is_active = 1") == 489,
+Check("catalog: 489 registered permission keys", PermCat.All.Count == 489,
+    $"{PermCat.All.Count}");
+Check("catalog: 508 active database permission rows", ScalarLong("SELECT COUNT(*) FROM permissions WHERE is_active = 1") == 508,
     $"{ScalarLong("SELECT COUNT(*) FROM permissions WHERE is_active = 1")}");
 Check("catalog: 104 DOC permissions", ScalarLong("SELECT COUNT(*) FROM permissions WHERE permission_code LIKE 'DOC.%'") == 104);
 Check("catalog: 26 permission groups", ScalarLong("SELECT COUNT(*) FROM permission_groups") == 26);
