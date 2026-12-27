@@ -66,9 +66,10 @@ public static class LicenseLeaseVerifier
         {
             using var rsa = RSA.Create();
             rsa.ImportFromPem(trustedServerPublicKeyPem);
-            if (rsa.KeySize < MinimumRsaKeySizeBits ||
-                signature.Length != rsa.KeySize / 8)
+            if (rsa.KeySize < MinimumRsaKeySizeBits)
                 return LicenseLeaseValidation.Reject("InvalidTrustKey");
+            if (signature.Length != rsa.KeySize / 8)
+                return LicenseLeaseValidation.Reject("MalformedSignature");
 
             signatureValid = rsa.VerifyData(
                 Encoding.UTF8.GetBytes(envelope.PayloadJson),
