@@ -219,7 +219,7 @@ public sealed class PgServerDetailsWin : BaseWin
         return true;
     }
 
-    private static bool TryParseAddress(string value, out string host, out int port)
+    internal static bool TryParseAddress(string value, out string host, out int port)
     {
         host = string.Empty;
         port = 5432;
