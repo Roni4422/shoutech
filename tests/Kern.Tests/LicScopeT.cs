@@ -28,6 +28,7 @@ public sealed class LicScopeT
     [InlineData("license.example:65536")]
     [InlineData("[2001:db8::8")]
     [InlineData("license.example:abc")]
+    [InlineData("license.example:1:2")]
     public void LicenseServerAddress_RejectsInvalidValues(string value)
     {
         var parsed = Parse(value);
