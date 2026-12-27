@@ -410,7 +410,7 @@ public sealed class PgServerDetailsWin : BaseWin
         if (address.Length == 0 || address.Any(char.IsWhiteSpace))
             return false;
 
-        if (address.StartsWith("[", StringComparison.Ordinal))
+        if (address.StartsWith('['))
         {
             var close = address.IndexOf(']');
             if (close <= 1)
@@ -453,7 +453,7 @@ public sealed class PgServerDetailsWin : BaseWin
         if (address.Length == 0 || address.Any(char.IsWhiteSpace))
             return false;
 
-        if (address.StartsWith("[", StringComparison.Ordinal))
+        if (address.StartsWith('['))
         {
             var close = address.IndexOf(']');
             if (close <= 1)
@@ -490,7 +490,7 @@ public sealed class PgServerDetailsWin : BaseWin
     private static string FormatAddress(string host, int port)
     {
         var value = string.IsNullOrWhiteSpace(host) ? "localhost" : host.Trim();
-        if (value.Contains(':') && !value.StartsWith("[", StringComparison.Ordinal))
+        if (value.Contains(':') && !value.StartsWith('['))
             value = $"[{value}]";
         return $"{value}:{(port is >= 1 and <= 65535 ? port : 5432)}";
     }
