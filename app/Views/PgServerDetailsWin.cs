@@ -7,7 +7,20 @@ using ShouTech.Domain;
 
 namespace ShouTech.App.Views;
 
-public sealed record PgServerDetails(string Host, int Port, string Database, string Username, string Password);
+public enum LicenseLocation
+{
+    ThisDevice,
+    LocalNetwork,
+    Server
+}
+
+public sealed record PgServerDetails(
+    string Host,
+    int Port,
+    string Database,
+    string Username,
+    string Password,
+    LicenseLocation LicenseLocation);
 
 /// <summary>
 /// Compact external PostgreSQL connection editor. The common path has
@@ -24,6 +37,9 @@ public sealed class PgServerDetailsWin : BaseWin
     private readonly TextBlock _status = new();
     private readonly Button _test = new();
     private readonly Button _save = new();
+    private readonly CheckBox _licenseThisDevice = new();
+    private readonly CheckBox _licenseLocalNetwork = new();
+    private readonly CheckBox _licenseServer = new();
 
     public PgServerDetails? Details { get; private set; }
 
@@ -50,17 +66,32 @@ public sealed class PgServerDetailsWin : BaseWin
         _username.Text = string.IsNullOrWhiteSpace(username) ? "postgres" : username;
 
         var root = new Grid { Margin = new Thickness(16) };
-        root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-        root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-        root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-        root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-        root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-        root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+        for (var row = 0; row < 7; row++)
+            root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
 
         AddField(root, 0, W("Fields.lblPgHost", "Server address *"), _address,
             W("Messages.PgServerAddressHint", "Enter a host name or IP address. You may include :port; the default is 5432."));
         AddField(root, 1, W("Fields.lblPgDatabase", "Database name *"), _database, null);
         AddField(root, 2, W("Fields.lblPgPassword", "Password"), _password, null);
+
+        var licensePanel = new StackPanel { Margin = new Thickness(0, 4, 0, 8) };
+        licensePanel.Children.Add(new TextBlock
+        {
+            Text = W("Messages.LicenseLocationQuestion", "Where should this license be used?"),
+            Margin = new Thickness(0, 0, 0, 6),
+            FontWeight = FontWeights.SemiBold
+        });
+        var licenseChoices = new WrapPanel();
+        ConfigureLicenseChoice(_licenseThisDevice, "Messages.LicenseThisDevice", "This device", LicenseLocation.ThisDevice);
+        ConfigureLicenseChoice(_licenseLocalNetwork, "Messages.LicenseLocalNetwork", "Local network", LicenseLocation.LocalNetwork);
+        ConfigureLicenseChoice(_licenseServer, "Messages.LicenseServer", "Server", LicenseLocation.Server);
+        licenseChoices.Children.Add(_licenseThisDevice);
+        licenseChoices.Children.Add(_licenseLocalNetwork);
+        licenseChoices.Children.Add(_licenseServer);
+        licensePanel.Children.Add(licenseChoices);
+        _licenseThisDevice.IsChecked = true;
+        Grid.SetRow(licensePanel, 3);
+        root.Children.Add(licensePanel);
 
         var advanced = new Expander
         {
@@ -78,13 +109,13 @@ public sealed class PgServerDetailsWin : BaseWin
         advancedPanel.Children.Add(usernameLabel);
         advancedPanel.Children.Add(_username);
         advanced.Content = advancedPanel;
-        Grid.SetRow(advanced, 3);
+        Grid.SetRow(advanced, 4);
         root.Children.Add(advanced);
 
         _status.TextWrapping = TextWrapping.Wrap;
         _status.Margin = new Thickness(0, 8, 0, 8);
         _status.Foreground = SystemColors.GrayTextBrush;
-        Grid.SetRow(_status, 4);
+        Grid.SetRow(_status, 5);
         root.Children.Add(_status);
 
         var buttons = new Grid { Margin = new Thickness(0, 4, 0, 0) };
@@ -117,12 +148,43 @@ public sealed class PgServerDetailsWin : BaseWin
         };
         Grid.SetColumn(cancel, 3);
         buttons.Children.Add(cancel);
-        Grid.SetRow(buttons, 5);
+        Grid.SetRow(buttons, 6);
         root.Children.Add(buttons);
 
         Content = root;
         Loaded += (_, _) => _address.Focus();
     }
+
+    private void ConfigureLicenseChoice(CheckBox control, string key, string fallback, LicenseLocation location)
+    {
+        control.Content = W(key, fallback);
+        control.Margin = new Thickness(0, 0, 18, 4);
+        control.VerticalAlignment = VerticalAlignment.Center;
+        control.Checked += (_, _) =>
+        {
+            if (!control.IsChecked.GetValueOrDefault())
+                return;
+
+            if (!ReferenceEquals(control, _licenseThisDevice)) _licenseThisDevice.IsChecked = false;
+            if (!ReferenceEquals(control, _licenseLocalNetwork)) _licenseLocalNetwork.IsChecked = false;
+            if (!ReferenceEquals(control, _licenseServer)) _licenseServer.IsChecked = false;
+        };
+        control.Unchecked += (_, _) =>
+        {
+            if (_licenseThisDevice.IsChecked != true &&
+                _licenseLocalNetwork.IsChecked != true &&
+                _licenseServer.IsChecked != true)
+                control.IsChecked = true;
+        };
+        control.Tag = location;
+    }
+
+    private LicenseLocation SelectedLicenseLocation =>
+        _licenseLocalNetwork.IsChecked == true
+            ? LicenseLocation.LocalNetwork
+            : _licenseServer.IsChecked == true
+                ? LicenseLocation.Server
+                : LicenseLocation.ThisDevice;
 
     private void AddField(Grid root, int row, string label, Control field, string? hint)
     {
@@ -213,7 +275,7 @@ public sealed class PgServerDetailsWin : BaseWin
             return false;
         }
 
-        details = new PgServerDetails(host, port, database, username, _password.Password);
+        details = new PgServerDetails(host, port, database, username, _password.Password, SelectedLicenseLocation);
         return true;
     }
 
