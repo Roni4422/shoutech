@@ -2090,6 +2090,7 @@ namespace ShouTech.App.Views
                 },
                 LicenseNetworkName = SelectedPgServerDetails?.LicenseNetworkName ?? string.Empty,
                 LicenseNetworkHost = SelectedPgServerDetails?.LicenseNetworkHost ?? string.Empty,
+                LicenseNetworkAddress = SelectedPgServerDetails?.LicenseNetworkAddress ?? string.Empty,
                 LicenseNetworkPort = SelectedPgServerDetails?.LicenseNetworkPort ?? 443,
                 LicenseNetworkPassword = SelectedPgServerDetails?.LicenseNetworkPassword ?? string.Empty,
                 LicenseServerHost = SelectedPgServerDetails?.LicenseServerHost ?? string.Empty,
