@@ -56,6 +56,8 @@ public sealed class PgServerDetailsWin : BaseWin
     private readonly PasswordBox _licenseServerPassword = new();
     private readonly StackPanel _licenseNetworkFields = new();
     private readonly Button _discoverLicenseNetwork = new();
+    private readonly Button _verifyLicenseNetwork = new();
+    private readonly Button _verifyLicenseServer = new();
     private readonly ComboBox _licenseNetworkServices = new();
     private LicenseNetworkEndpoint? _selectedDiscoveredLicenseService;
     private readonly StackPanel _licenseServerFields = new();
@@ -158,6 +160,12 @@ public sealed class PgServerDetailsWin : BaseWin
         _discoverLicenseNetwork.Click += async (_, _) => await DiscoverLicenseServicesAsync();
         DockPanel.SetDock(_discoverLicenseNetwork, Dock.Left);
         discoveryRow.Children.Add(_discoverLicenseNetwork);
+        _verifyLicenseNetwork.Content = W("Messages.LicenseVerifyTls", "Verify TLS");
+        _verifyLicenseNetwork.MinHeight = 28;
+        _verifyLicenseNetwork.Margin = new Thickness(0, 0, 8, 0);
+        _verifyLicenseNetwork.Click += async (_, _) => await VerifyDiscoveredLicenseServiceAsync();
+        DockPanel.SetDock(_verifyLicenseNetwork, Dock.Left);
+        discoveryRow.Children.Add(_verifyLicenseNetwork);
         _licenseNetworkServices.MinHeight = 28;
         _licenseNetworkServices.SelectionChanged += (_, _) => SelectDiscoveredLicenseService();
         discoveryRow.Children.Add(_licenseNetworkServices);
@@ -175,6 +183,11 @@ public sealed class PgServerDetailsWin : BaseWin
         root.Children.Add(_licenseNetworkFields);
 
         _licenseServerFields.Margin = new Thickness(0, 2, 0, 8);
+        _verifyLicenseServer.Content = W("Messages.LicenseVerifyTls", "Verify TLS");
+        _verifyLicenseServer.MinHeight = 28;
+        _verifyLicenseServer.Margin = new Thickness(0, 0, 0, 8);
+        _verifyLicenseServer.Click += async (_, _) => await VerifyConfiguredLicenseServerAsync();
+        _licenseServerFields.Children.Add(_verifyLicenseServer);
         AddField(_licenseServerFields, 0,
             W("Messages.LicenseServerAddress", "License server address *"),
             _licenseServerAddress,
@@ -339,6 +352,63 @@ public sealed class PgServerDetailsWin : BaseWin
         {
             _discoverLicenseNetwork.IsEnabled = true;
             _licenseNetworkServices.IsEnabled = true;
+        }
+    }
+
+    private async System.Threading.Tasks.Task VerifyDiscoveredLicenseServiceAsync()
+    {
+        if (_selectedDiscoveredLicenseService is not { } service)
+        {
+            _status.Text = W("Messages.LicenseTlsNoEndpoint", "Discover and select a license service first.");
+            return;
+        }
+
+        _verifyLicenseNetwork.IsEnabled = false;
+        _status.Text = W("Messages.LicenseTlsVerifying", "Verifying the server TLS certificate...");
+        try
+        {
+            using var timeout = new System.Threading.CancellationTokenSource(TimeSpan.FromSeconds(8));
+            var result = await LicenseServerTransportProbe.VerifyTlsAsync(
+                service.Address.ToString(), service.Port, service.Hostname, timeout.Token);
+            _status.Text = W("Messages.LicenseTlsVerifiedNoLease", "TLS certificate verified. The license protocol is not enabled; no seat was acquired.")
+                + $" ({result.Protocol}, SHA-256 {result.CertificateThumbprint})";
+        }
+        catch (Exception ex)
+        {
+            AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "PgServerDetailsWin.VerifyDiscoveredLicenseService");
+            _status.Text = W("Messages.LicenseTlsFailed", "TLS identity verification failed. No license was granted.");
+        }
+        finally
+        {
+            _verifyLicenseNetwork.IsEnabled = true;
+        }
+    }
+
+    private async System.Threading.Tasks.Task VerifyConfiguredLicenseServerAsync()
+    {
+        if (!TryParseLicenseServerAddress(_licenseServerAddress.Text, out var host, out var port))
+        {
+            _status.Text = W("Messages.LicenseServerAddressInvalid", "Enter a valid license server address and port.");
+            return;
+        }
+
+        _verifyLicenseServer.IsEnabled = false;
+        _status.Text = W("Messages.LicenseTlsVerifying", "Verifying the server TLS certificate...");
+        try
+        {
+            using var timeout = new System.Threading.CancellationTokenSource(TimeSpan.FromSeconds(8));
+            var result = await LicenseServerTransportProbe.VerifyTlsAsync(host, port, host, timeout.Token);
+            _status.Text = W("Messages.LicenseTlsVerifiedNoLease", "TLS certificate verified. The license protocol is not enabled; no seat was acquired.")
+                + $" ({result.Protocol}, SHA-256 {result.CertificateThumbprint})";
+        }
+        catch (Exception ex)
+        {
+            AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "PgServerDetailsWin.VerifyConfiguredLicenseServer");
+            _status.Text = W("Messages.LicenseTlsFailed", "TLS identity verification failed. No license was granted.");
+        }
+        finally
+        {
+            _verifyLicenseServer.IsEnabled = true;
         }
     }
 
