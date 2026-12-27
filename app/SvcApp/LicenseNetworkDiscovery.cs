@@ -77,12 +77,14 @@ public static class LicenseNetworkDiscovery
         }
     }
 
-    private static bool IsUsableAddress(IPAddress address)
+    internal static bool IsUsableAddress(IPAddress address)
         => !IPAddress.IsLoopback(address)
            && !address.Equals(IPAddress.Any)
            && !address.Equals(IPAddress.IPv6Any)
            && !address.IsIPv6Multicast
-           && !address.IsIPv6LinkLocal;
+           // IPv6 link-local is valid on a LAN only when its interface
+           // scope is retained; an unscoped address is ambiguous.
+           && (!address.IsIPv6LinkLocal || address.ScopeId > 0);
 
     private static bool TryGet(
         IReadOnlyDictionary<string, string> properties,
