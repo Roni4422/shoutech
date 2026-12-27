@@ -3086,6 +3086,11 @@
       "VendorPgMismatch": "The passwords do not match.",
       "VendorPgSaved": "The bundled PostgreSQL password has been set.",
       "VendorPgSave": "Set password",
+      "PgServerDetailsTitle": "PostgreSQL server details",
+      "PgServerAddressHint": "Enter a host name or IP address. You may include :port; the default is 5432.",
+      "PgAdvancedLogin": "Advanced login settings",
+      "PgServerAddressInvalid": "Enter a valid server address and port.",
+      "PgDetailsNotEntered": "Enter the server address and database details.",
       "ValidationTitle": "Notice"
     },
     "FiscalHint": {
