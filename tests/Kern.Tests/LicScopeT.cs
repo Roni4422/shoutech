@@ -1,4 +1,6 @@
+using System.Net;
 using System.Reflection;
+using ShouTech.App.Services;
 using ShouTech.App.Views;
 using Xunit;
 
@@ -49,6 +51,60 @@ public sealed class LicScopeT
         Assert.True(parsed.Valid);
         Assert.Equal(host, parsed.Host);
         Assert.Equal(port, parsed.Port);
+    }
+
+    [Fact]
+    public void Discovery_AcceptsOnlyExactShouTechServiceIdentity()
+    {
+        var metadata = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+        {
+            ["product"] = "SHOUTECH-ERP",
+            ["service"] = "license",
+            ["protocol"] = "1"
+        };
+
+        Assert.True(LicenseNetworkDiscovery.IsShouTechServiceMetadata(metadata));
+        Assert.False(LicenseNetworkDiscovery.IsShouTechServiceMetadata(null));
+        Assert.False(LicenseNetworkDiscovery.IsShouTechServiceMetadata(new Dictionary<string, string>
+        {
+            ["product"] = "other-product",
+            ["service"] = "license",
+            ["protocol"] = "1"
+        }));
+        Assert.False(LicenseNetworkDiscovery.IsShouTechServiceMetadata(new Dictionary<string, string>
+        {
+            ["product"] = "shoutech-erp",
+            ["service"] = "license",
+            ["protocol"] = "2"
+        }));
+    }
+
+    [Fact]
+    public void Discovery_RejectsUnscopedLinkLocalAndAcceptsScopedLinkLocalIpv6()
+    {
+        var unscoped = IPAddress.Parse("fe80::10");
+        var scoped = IPAddress.Parse("fe80::10%3");
+
+        Assert.False(LicenseNetworkDiscovery.IsUsableAddress(unscoped));
+        Assert.True(LicenseNetworkDiscovery.IsUsableAddress(scoped));
+    }
+
+    [Theory]
+    [InlineData("127.0.0.1")]
+    [InlineData("0.0.0.0")]
+    [InlineData("224.0.0.251")]
+    [InlineData("::")]
+    [InlineData("ff02::fb")]
+    public void Discovery_RejectsLoopbackWildcardAndMulticastAddresses(string value)
+    {
+        Assert.False(LicenseNetworkDiscovery.IsUsableAddress(IPAddress.Parse(value)));
+    }
+
+    [Fact]
+    public void Discovery_AcceptsPrivateIpv4AndGlobalIpv6()
+    {
+        Assert.True(LicenseNetworkDiscovery.IsUsableAddress(IPAddress.Parse("10.40.0.8")));
+        Assert.True(LicenseNetworkDiscovery.IsUsableAddress(IPAddress.Parse("2001:db8::8")));
     }
 
     private static string Format(string host, int port)
