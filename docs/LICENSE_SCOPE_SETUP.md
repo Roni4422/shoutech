@@ -12,7 +12,7 @@ The PostgreSQL host, database, and database credentials remain independent of th
 
 ## Current implementation boundary
 
-The setup dialog now presents only the fields relevant to the selected scope, validates the required network/service name or server endpoint, and returns the entered values in its setup result. The wizard retains that result for the current setup flow.
+The company wizard exposes license setup independently of the database-provider choice, including when SQLite is selected. Its dedicated license-only dialog presents only the fields relevant to the selected scope. The PostgreSQL details dialog is limited to database connection settings and preserves the separately selected license scope. The license-only dialog validates the required network/service name or server endpoint, and the wizard retains the result for the current setup flow.
 
 This UI change does **not** activate network or server licensing. The current entitlement payload has no signed license-scope claim, and the repository does not yet contain a production license-server protocol, DNS-SD/mDNS discovery client, authenticated server identity handshake, concurrent-seat lease manager, or secure credential persistence for these new fields. Do not interpret a selected Local network or Server option as a granted license.
 
@@ -29,6 +29,8 @@ The native dongle path also remains hardware-dependent: a real dongle model, aut
 
 ## Acceptance coverage
 
+- License setup is reachable with SQLite, bundled PostgreSQL, and external PostgreSQL selected.
+- PostgreSQL connection editing does not expose or overwrite license scope fields.
 - Each scope displays only its own fields and preserves the selected choice when the setup dialog is reopened.
 - This device requires no network values.
 - Local network requires a service name; its password is never described as a Wi-Fi password.
