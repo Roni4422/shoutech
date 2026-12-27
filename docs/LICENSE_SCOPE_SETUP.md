@@ -15,7 +15,7 @@ The PostgreSQL host, database, and database credentials are independent of the l
 - The wizard exposes license setup independently of the database-provider choice, including when SQLite is selected.
 - The license-only dialog shows only the fields for the selected scope. The PostgreSQL editor remains separate.
 - `LicensePayload.LicenseScope` is included in the signed entitlement payload and surfaced in the license status window. Older payloads without the claim default to `ThisDevice` for compatibility.
-- The common entitlement evaluator accepts only `ThisDevice` today. Signed `LocalNetwork` and `Server` claims fail closed until their authenticated lease verifiers are implemented. Changing the setup selection cannot grant or broaden an entitlement.
+- The common entitlement evaluator accepts only `ThisDevice` today. Signed `LocalNetwork` and `Server` claims still fail closed. A standalone signed-lease verifier now validates the server signature using a public key carried inside the vendor-signed entitlement, exact license/server/challenge binding, UTC issue/expiry bounds, maximum 15-minute lease duration, and seat count. It is not yet wired into the entitlement provider chain or a server transport client, so it cannot grant access by itself. Changing the setup selection cannot grant or broaden an entitlement.
 - Local network discovery uses DNS-SD/mDNS service type `_shoutech-license._tcp` through Haukcode.Mdns. It accepts only candidate advertisements carrying the ShouTech product, license service, and protocol-version TXT identity. TXT records and discovered endpoints are untrusted hints; discovery does not authenticate the host and never grants a license.
 - Discovery results are filtered to usable unicast addresses. IPv6 link-local addresses are accepted only when their interface scope identifier is retained; an unscoped link-local address is ambiguous and rejected. The UI explicitly reports that a discovered service identity is not yet verified. No license seat is acquired by discovery.
 - The dialog retains the discovered service hostname, selected network address, and port separately so a future TLS client can connect to the address while validating the certificate against the advertised host name.
@@ -27,7 +27,7 @@ The PostgreSQL host, database, and database credentials are independent of the l
 
 1. Implement a ShouTech license-server host service that advertises the DNS-SD service with a documented TXT contract and a stable server identity.
 2. Authenticate the server with TLS certificate validation and a vendor-trusted identity pin or equivalent signed challenge. Never trust the mDNS TXT record, IP address, hostname, or user-entered name as identity proof.
-3. Implement authenticated seat leases, heartbeat/renewal, idempotent release, crash recovery, server-side concurrency transactions, replay protection, revocation, and clock rollback handling.
+3. Complete the lease protocol around the new verifier: request a cryptographically random single-use challenge; implement the license-server service and atomic seat ledger; add authenticated acquire/renew/release endpoints; persist lease state safely; and handle heartbeat, idempotent release, crash recovery, revocation, and clock rollback. The client verifier requires the lease signature key and stable server identity to be included in the vendor-signed license payload.
 4. Define and implement offline borrow/grace semantics. A lease must have bounded expiry and cannot be extended locally by changing the system clock.
 5. Store credentials using a Windows OS-protected credential store (or DPAPI-protected secret store with strict ACLs); never write plaintext secrets to company databases, logs, telemetry, or ordinary application configuration.
 6. Keep database and licensing connectivity as separate services, health states, credentials, error messages, and test cases.
@@ -46,4 +46,4 @@ The PostgreSQL host, database, and database credentials are independent of the l
 - IPv4, DNS names, bracketed IPv6, default port 443, and explicit valid ports are parsed correctly.
 - A remote database endpoint does not alter license scope.
 - Unknown scopes, LocalNetwork, and Server claims fail closed in the current evaluator; unsigned or tampered envelopes never grant entitlements.
-- Network lease and TLS integration cases listed above pass before LocalNetwork or Server licensing can be enabled.
+- Lease verifier tests cover valid signatures, foreign/replayed challenges, untrusted signing keys, expired/overlong leases, and seat-limit violations. These are unit-level checks only; server integration, durable concurrency, renewal/release, and provider-chain enforcement must pass before LocalNetwork or Server licensing can be enabled.
