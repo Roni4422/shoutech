@@ -1,0 +1,115 @@
+using System.Security.Cryptography;
+using System.Text;
+using System.Text.Json;
+using ShouTech.App.Services;
+using Xunit;
+
+namespace Kern.Tests;
+
+public sealed class LicenseLeaseVerifierTests
+{
+    [Fact]
+    public void ValidVendorBoundServerLease_IsAccepted()
+    {
+        using var rsa = RSA.Create(3072);
+        var now = DateTime.UtcNow;
+        var envelope = CreateEnvelope(rsa, now, "nonce-123", "license-1", "server-1", "lease-1", 2);
+
+        var result = LicenseLeaseVerifier.Validate(
+            envelope, rsa.ExportSubjectPublicKeyInfoPem(), "license-1",
+            "server-1", "nonce-123", now, 5);
+
+        Assert.True(result.IsValid);
+        Assert.Equal("lease-1", result.LeaseId);
+        Assert.Equal(2, result.SeatCount);
+    }
+
+    [Fact]
+    public void LeaseWithReplayedOrForeignChallenge_IsRejected()
+    {
+        using var rsa = RSA.Create(3072);
+        var now = DateTime.UtcNow;
+        var envelope = CreateEnvelope(rsa, now, "nonce-original", "license-1", "server-1", "lease-1", 1);
+
+        var replay = LicenseLeaseVerifier.Validate(
+            envelope, rsa.ExportSubjectPublicKeyInfoPem(), "license-1",
+            "server-1", "nonce-new-request", now, 5);
+
+        Assert.False(replay.IsValid);
+        Assert.Equal("BindingMismatch", replay.FailureCode);
+    }
+
+    [Fact]
+    public void LeaseSignedByUntrustedKey_IsRejected()
+    {
+        using var signer = RSA.Create(3072);
+        using var attacker = RSA.Create(3072);
+        var now = DateTime.UtcNow;
+        var envelope = CreateEnvelope(signer, now, "nonce", "license-1", "server-1", "lease-1", 1);
+
+        var result = LicenseLeaseVerifier.Validate(
+            envelope, attacker.ExportSubjectPublicKeyInfoPem(), "license-1",
+            "server-1", "nonce", now, 5);
+
+        Assert.False(result.IsValid);
+        Assert.Equal("SignatureInvalid", result.FailureCode);
+    }
+
+    [Fact]
+    public void ExpiredOrOverlongLease_IsRejected()
+    {
+        using var rsa = RSA.Create(3072);
+        var now = DateTime.UtcNow;
+        var expired = CreateEnvelope(rsa, now.AddMinutes(-20), "nonce", "license-1", "server-1", "lease-1", 1, -1);
+        var overlong = CreateEnvelope(rsa, now, "nonce", "license-1", "server-1", "lease-2", 1, 16);
+
+        Assert.Equal("LeaseTimeInvalid", Validate(expired, rsa, now).FailureCode);
+        Assert.Equal("LeaseTimeInvalid", Validate(overlong, rsa, now).FailureCode);
+    }
+
+    [Fact]
+    public void SeatCountAboveEntitlementLimit_IsRejected()
+    {
+        using var rsa = RSA.Create(3072);
+        var now = DateTime.UtcNow;
+        var envelope = CreateEnvelope(rsa, now, "nonce", "license-1", "server-1", "lease-1", 6);
+
+        var result = LicenseLeaseVerifier.Validate(
+            envelope, rsa.ExportSubjectPublicKeyInfoPem(), "license-1",
+            "server-1", "nonce", now, 5);
+
+        Assert.False(result.IsValid);
+        Assert.Equal("SeatLimitExceeded", result.FailureCode);
+    }
+
+    private static LicenseLeaseValidation Validate(string envelope, RSA rsa, DateTime now)
+        => LicenseLeaseVerifier.Validate(
+            envelope, rsa.ExportSubjectPublicKeyInfoPem(), "license-1",
+            "server-1", "nonce", now, 5);
+
+    private static string CreateEnvelope(
+        RSA rsa, DateTime issuedAt, string nonce, string licenseId,
+        string serverIdentity, string leaseId, int seats, int durationMinutes = 10)
+    {
+        var payload = new LicenseLeasePayload
+        {
+            LicenseId = licenseId,
+            ServerIdentity = serverIdentity,
+            LeaseId = leaseId,
+            ChallengeNonce = nonce,
+            IssuedAtUtc = issuedAt,
+            ExpiresAtUtc = issuedAt.AddMinutes(durationMinutes),
+            SeatCount = seats
+        };
+        var payloadJson = JsonSerializer.Serialize(payload);
+        var signature = rsa.SignData(
+            Encoding.UTF8.GetBytes(payloadJson),
+            HashAlgorithmName.SHA256,
+            RSASignaturePadding.Pss);
+        return JsonSerializer.Serialize(new LicenseLeaseEnvelope
+        {
+            PayloadJson = payloadJson,
+            Signature = Convert.ToBase64String(signature)
+        });
+    }
+}
