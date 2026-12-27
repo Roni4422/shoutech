@@ -3097,7 +3097,19 @@
       "LicenseLocationQuestion": "Where should this license be used?",
       "LicenseThisDevice": "This device",
       "LicenseLocalNetwork": "Local network",
-      "LicenseServer": "Server"
+      "LicenseServer": "Server",
+      "LicenseNetworkName": "License network / service name *",
+      "LicenseNetworkNameHint": "The ShouTech license service name, not the Wi-Fi network name.",
+      "LicenseServicePassword": "License service password",
+      "LicenseServicePasswordHint": "Use the credential issued for the ShouTech license service. Never enter a Wi-Fi password.",
+      "LicenseServerAddress": "License server address *",
+      "LicenseServerAddressHint": "Enter the license service DNS name or IP address, optionally followed by :port. The default port is 443.",
+      "LicenseServerUsername": "Authentication user",
+      "LicenseServerPassword": "Authentication password",
+      "LicenseServerTlsHint": "Server identity and TLS certificate must be verified before a license can be accepted.",
+      "LicenseNetworkNameRequired": "Enter the ShouTech license service name. This is not your Wi-Fi network name.",
+      "LicenseServerAddressInvalid": "Enter a valid license server address and port.",
+      "LicenseServerCredentialsIncomplete": "Enter both the authentication user and password, or leave both empty."
     },
     "FiscalHint": {
       "Invalid": "Warning: end date must be after start date.",
