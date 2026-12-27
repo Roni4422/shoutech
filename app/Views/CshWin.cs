@@ -182,7 +182,10 @@ public sealed class CshWin : BaseWin, IWindowMode
         _cbPartyKind.SelectedIndex = 0;
         _txtCur.Text = currency;
         _txtRefNo.Text = $"INS:{scheduleId.Trim()}";
-        _txtMemo.Text = $"Payment from {payerName.Trim()} for installment {installmentNumber}";
+        var sourceReference = (installmentReference ?? string.Empty).Trim();
+        _txtMemo.Text = string.IsNullOrWhiteSpace(sourceReference)
+            ? $"Payment from {payerName.Trim()} for installment {installmentNumber}"
+            : $"Payment from {payerName.Trim()} for installment {installmentNumber} ({sourceReference})";
         _txtAmount.Text = CompanyNumberFormat.FormatMoney(installmentAmount, CultureInfo.CurrentCulture);
 
         var line = _lines[0];
