@@ -15,7 +15,11 @@
 //   9. DevMode fencing: config default off; disabled -> no grant;
 //      shipped config carries DevMode=false
 using System.Net;
+using System.Net.Security;
+using System.Net.Sockets;
+using System.Security.Authentication;
 using System.Security.Cryptography;
+using System.Security.Cryptography.X509Certificates;
 using System.Text;
 using System.Text.Json;
 using ShouTech.App;
@@ -45,6 +49,57 @@ var protectedLicenseServiceSecret = PgConn.ProtectPassword(licenseServiceSecret)
 Check("license service credential is protected at rest",
     !string.Equals(protectedLicenseServiceSecret, licenseServiceSecret, StringComparison.Ordinal)
     && PgConn.UnprotectPassword(protectedLicenseServiceSecret) == licenseServiceSecret);
+
+async Task<bool> RejectsUntrustedLicenseServerCertificateAsync()
+{
+    using var rsa = RSA.Create(2048);
+    var certificateRequest = new CertificateRequest(
+        "CN=localhost", rsa, HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1);
+    using var certificate = certificateRequest.CreateSelfSigned(
+        DateTimeOffset.UtcNow.AddMinutes(-1), DateTimeOffset.UtcNow.AddHours(1));
+    using var listener = new TcpListener(IPAddress.Loopback, 0);
+    listener.Start();
+    var port = ((IPEndPoint)listener.LocalEndpoint).Port;
+
+    var serverTask = Task.Run(async () =>
+    {
+        try
+        {
+            using var client = await listener.AcceptTcpClientAsync();
+            using var tls = new SslStream(client.GetStream());
+            await tls.AuthenticateAsServerAsync(new SslServerAuthenticationOptions
+            {
+                ServerCertificate = certificate,
+                EnabledSslProtocols = SslProtocols.Tls12 | SslProtocols.Tls13
+            });
+        }
+        catch (Exception ex) when (ex is AuthenticationException or IOException or SocketException)
+        {
+        }
+    });
+
+    var rejected = false;
+    using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(8));
+    try
+    {
+        await LicenseServerTransportProbe.VerifyTlsAsync(
+            IPAddress.Loopback.ToString(), port, "localhost", timeout.Token);
+    }
+    catch (AuthenticationException)
+    {
+        rejected = true;
+    }
+    finally
+    {
+        listener.Stop();
+    }
+
+    await serverTask.WaitAsync(TimeSpan.FromSeconds(8));
+    return rejected;
+}
+
+Check("license TLS probe rejects an untrusted self-signed server",
+    await RejectsUntrustedLicenseServerCertificateAsync());
 void Check(string name, bool condition, string detail = "")
 {
     Console.WriteLine($"{(condition ? "PASS" : "FAIL")} - {name}{(condition || detail.Length == 0 ? "" : " | " + detail)}");
