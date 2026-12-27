@@ -43,7 +43,7 @@ function Assert-RemoteAddressList {
                 throw "$Name contains an invalid CIDR prefix: '$address'."
             }
             $maxPrefix = if ($ip.AddressFamily -eq [System.Net.Sockets.AddressFamily]::InterNetwork) { 32 } else { 128 }
-            if ($prefix -lt 0 -or $prefix -gt $maxPrefix) {
+            if ($prefix -le 0 -or $prefix -gt $maxPrefix) {
                 throw "$Name contains an out-of-range CIDR prefix: '$address'."
             }
         }
@@ -98,7 +98,7 @@ if ($PSCmdlet.ShouldProcess($env:COMPUTERNAME, "Back up current firewall and SMB
 }
 
 if ($PSCmdlet.ShouldProcess($env:COMPUTERNAME, "Disable SMBv1, require SMB signing, and enable SMB encryption")) {
-    Set-SmbServerConfiguration -EnableSMB1Protocol $false -EnableSMB2Protocol $true -RequireSecuritySignature $true -EncryptData $true -Force
+    Set-SmbServerConfiguration -EnableSMB1Protocol $false -RequireSecuritySignature $true -EncryptData $true -Force
     Set-SmbClientConfiguration -EnableSecuritySignature $true -RequireSecuritySignature $true -Force
     foreach ($share in Get-SmbShare | Where-Object { -not $_.Special -and $_.Name -ne "IPC$" }) {
         Set-SmbShare -Name $share.Name -EncryptData $true -Force
