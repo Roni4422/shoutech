@@ -28,7 +28,8 @@ public sealed record PgServerDetails(
     string LicenseServerUsername = "",
     string LicenseServerPassword = "",
     string LicenseNetworkHost = "",
-    int LicenseNetworkPort = 443);
+    int LicenseNetworkPort = 443,
+    string LicenseNetworkAddress = "");
 
 /// <summary>
 /// Compact external PostgreSQL connection editor. The common path has
@@ -98,7 +99,7 @@ public sealed class PgServerDetailsWin : BaseWin
             _licenseNetworkName.Text = existingLicenseSettings.LicenseNetworkName;
             _licenseNetworkPassword.Password = existingLicenseSettings.LicenseNetworkPassword;
             if (!string.IsNullOrWhiteSpace(existingLicenseSettings.LicenseNetworkHost))
-                _status.Text = $"{existingLicenseSettings.LicenseNetworkHost}:{existingLicenseSettings.LicenseNetworkPort}";
+                _status.Text = $"{existingLicenseSettings.LicenseNetworkHost} ({existingLicenseSettings.LicenseNetworkAddress}:{existingLicenseSettings.LicenseNetworkPort})";
             _licenseServerAddress.Text = FormatLicenseServerAddress(
                 existingLicenseSettings.LicenseServerHost,
                 existingLicenseSettings.LicenseServerPort);
@@ -469,11 +470,14 @@ public sealed class PgServerDetailsWin : BaseWin
             ? _licenseNetworkName.Text.Trim()
             : _existingLicenseSettings?.LicenseNetworkName ?? string.Empty;
         var networkHost = _licenseOnly
-            ? _selectedDiscoveredLicenseService?.Address.ToString() ?? _existingLicenseSettings?.LicenseNetworkHost ?? string.Empty
+            ? _selectedDiscoveredLicenseService?.Hostname ?? _existingLicenseSettings?.LicenseNetworkHost ?? string.Empty
             : _existingLicenseSettings?.LicenseNetworkHost ?? string.Empty;
         var networkPort = _licenseOnly
             ? _selectedDiscoveredLicenseService?.Port ?? _existingLicenseSettings?.LicenseNetworkPort ?? 443
             : _existingLicenseSettings?.LicenseNetworkPort ?? 443;
+        var networkAddress = _licenseOnly
+            ? _selectedDiscoveredLicenseService?.Address.ToString() ?? _existingLicenseSettings?.LicenseNetworkAddress ?? string.Empty
+            : _existingLicenseSettings?.LicenseNetworkAddress ?? string.Empty;
         var licenseNetworkPassword = _licenseOnly
             ? _licenseNetworkPassword.Password
             : _existingLicenseSettings?.LicenseNetworkPassword ?? string.Empty;
@@ -511,7 +515,7 @@ public sealed class PgServerDetailsWin : BaseWin
         details = new PgServerDetails(
             host, port, database, username, _password.Password, licenseLocation,
             networkName, licenseNetworkPassword, licenseServerHost, licenseServerPort,
-            licenseServerUsername, licenseServerPassword, networkHost, networkPort);
+            licenseServerUsername, licenseServerPassword, networkHost, networkPort, networkAddress);
         return true;
     }
 
