@@ -39,6 +39,12 @@ Check("license discovery rejects an unrelated local service",
         ["service"] = LicenseNetworkDiscovery.ServiceIdentity,
         ["protocol"] = LicenseNetworkDiscovery.ProtocolVersion
     }));
+
+const string licenseServiceSecret = "harness-license-service-secret";
+var protectedLicenseServiceSecret = PgConn.ProtectPassword(licenseServiceSecret);
+Check("license service credential is protected at rest",
+    !string.Equals(protectedLicenseServiceSecret, licenseServiceSecret, StringComparison.Ordinal)
+    && PgConn.UnprotectPassword(protectedLicenseServiceSecret) == licenseServiceSecret);
 void Check(string name, bool condition, string detail = "")
 {
     Console.WriteLine($"{(condition ? "PASS" : "FAIL")} - {name}{(condition || detail.Length == 0 ? "" : " | " + detail)}");
