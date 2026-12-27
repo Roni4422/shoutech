@@ -69,6 +69,15 @@ public sealed class NewCoReq
         public string PgDatabase { get; set; } = string.Empty;
         public string PgUsername { get; set; } = string.Empty;
         public string PgPassword { get; set; } = string.Empty;
+        public string LicenseScope { get; set; } = "ThisDevice";
+        public string LicenseNetworkName { get; set; } = string.Empty;
+        public string LicenseNetworkHost { get; set; } = string.Empty;
+        public int LicenseNetworkPort { get; set; } = 443;
+        public string LicenseNetworkPassword { get; set; } = string.Empty;
+        public string LicenseServerHost { get; set; } = string.Empty;
+        public int LicenseServerPort { get; set; } = 443;
+        public string LicenseServerUsername { get; set; } = string.Empty;
+        public string LicenseServerPassword { get; set; } = string.Empty;
         // True when the wizard's bundled local PostgreSQL was chosen
         // instead of an external server.
         public bool PgBundled { get; set; }
@@ -142,6 +151,15 @@ public sealed class NewCoReq
         public string PgDatabase { get; set; } = string.Empty;
         public string PgUsername { get; set; } = string.Empty;
         public string PgPasswordProtected { get; set; } = string.Empty;
+        public string LicenseScope { get; set; } = "ThisDevice";
+        public string LicenseNetworkName { get; set; } = string.Empty;
+        public string LicenseNetworkHost { get; set; } = string.Empty;
+        public int LicenseNetworkPort { get; set; } = 443;
+        public string LicenseNetworkPasswordProtected { get; set; } = string.Empty;
+        public string LicenseServerHost { get; set; } = string.Empty;
+        public int LicenseServerPort { get; set; } = 443;
+        public string LicenseServerUsername { get; set; } = string.Empty;
+        public string LicenseServerPasswordProtected { get; set; } = string.Empty;
         // True for companies on the bundled local PostgreSQL: opening
         // the company starts the bundled server first.
         public bool PgBundled { get; set; }
@@ -1580,6 +1598,15 @@ public static class CoLocalStore
                 existing.PgDatabase = profile.PgDatabase;
                 existing.PgUsername = profile.PgUsername;
                 existing.PgPasswordProtected = profile.PgPasswordProtected;
+                existing.LicenseScope = profile.LicenseScope;
+                existing.LicenseNetworkName = profile.LicenseNetworkName;
+                existing.LicenseNetworkHost = profile.LicenseNetworkHost;
+                existing.LicenseNetworkPort = profile.LicenseNetworkPort;
+                existing.LicenseNetworkPasswordProtected = profile.LicenseNetworkPasswordProtected;
+                existing.LicenseServerHost = profile.LicenseServerHost;
+                existing.LicenseServerPort = profile.LicenseServerPort;
+                existing.LicenseServerUsername = profile.LicenseServerUsername;
+                existing.LicenseServerPasswordProtected = profile.LicenseServerPasswordProtected;
                 existing.PgBundled = profile.PgBundled;
                 existing.BackupPath = profile.BackupPath;
                 existing.AltBackupPath = profile.AltBackupPath;
@@ -2326,6 +2353,20 @@ public sealed class CoCreateSvc : ICoCreateSvc
                 PgDatabase = provider == "postgresql" ? request.PgDatabase.Trim() : string.Empty,
                 PgUsername = provider == "postgresql" ? request.PgUsername.Trim() : string.Empty,
                 PgPasswordProtected = pgProtected,
+                LicenseScope = request.LicenseScope?.Trim().ToLowerInvariant() switch
+                {
+                    "localnetwork" => "LocalNetwork",
+                    "server" => "Server",
+                    _ => "ThisDevice"
+                },
+                LicenseNetworkName = request.LicenseNetworkName.Trim(),
+                LicenseNetworkHost = request.LicenseNetworkHost.Trim(),
+                LicenseNetworkPort = request.LicenseNetworkPort is >= 1 and <= 65535 ? request.LicenseNetworkPort : 443,
+                LicenseNetworkPasswordProtected = PgConn.ProtectPassword(request.LicenseNetworkPassword),
+                LicenseServerHost = request.LicenseServerHost.Trim(),
+                LicenseServerPort = request.LicenseServerPort is >= 1 and <= 65535 ? request.LicenseServerPort : 443,
+                LicenseServerUsername = request.LicenseServerUsername.Trim(),
+                LicenseServerPasswordProtected = PgConn.ProtectPassword(request.LicenseServerPassword),
                 PgBundled = provider == "postgresql" && request.PgBundled,
                 BackupPath = request.BackupPath.Trim(),
                 AltDbPath = provider == "sqlite" ? request.AltDbPath.Trim() : string.Empty,
