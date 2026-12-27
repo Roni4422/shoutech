@@ -2700,7 +2700,8 @@
       "LicenseServerAddressInvalid": "Geçerli bir lisans sunucusu adresi ve bağlantı noktası girin.",
       "LicenseServerCredentialsIncomplete": "Kimlik doğrulama kullanıcısı ile parolasını birlikte girin veya ikisini de boş bırakın.",
       "LicenseSetupLabel": "Lisans kapsamı *",
-      "LicenseLocalDiscovery": "yerel lisans araması"
+      "LicenseLocalDiscovery": "yerel lisans araması",
+      "LicenseSetupTitle": "Lisans kurulumu"
     },
     "FiscalHint": {
       "Invalid": "Uyarı: bitiş tarihi başlangıç tarihinden sonra olmalıdır.",
