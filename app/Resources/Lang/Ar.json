@@ -3136,6 +3136,8 @@
       "Back": "السابق",
       "Finish": "إنهاء",
       "TestConnection": "اختبار الاتصال",
+      "Save": "حفظ",
+      "EnterServerDetails": "إدخال بيانات الخادم...",
       "Cancel": "إلغاء"
     },
     "Steps": {
