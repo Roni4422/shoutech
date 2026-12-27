@@ -49,7 +49,8 @@ public sealed class PgServerDetailsWin : BaseWin
         int port,
         string database,
         string username,
-        string password) : base(false)
+        string password,
+        LicenseLocation licenseLocation = LicenseLocation.ThisDevice) : base(false)
     {
         _languageCode = string.IsNullOrWhiteSpace(languageCode) ? "en" : languageCode;
         Title = W("Messages.PgServerDetailsTitle", "PostgreSQL server details");
@@ -89,7 +90,18 @@ public sealed class PgServerDetailsWin : BaseWin
         licenseChoices.Children.Add(_licenseLocalNetwork);
         licenseChoices.Children.Add(_licenseServer);
         licensePanel.Children.Add(licenseChoices);
-        _licenseThisDevice.IsChecked = true;
+        switch (licenseLocation)
+        {
+            case LicenseLocation.LocalNetwork:
+                _licenseLocalNetwork.IsChecked = true;
+                break;
+            case LicenseLocation.Server:
+                _licenseServer.IsChecked = true;
+                break;
+            default:
+                _licenseThisDevice.IsChecked = true;
+                break;
+        }
         Grid.SetRow(licensePanel, 3);
         root.Children.Add(licensePanel);
 
