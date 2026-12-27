@@ -174,6 +174,7 @@ public sealed class LicenseWin : BaseWin
             _info.Items.Add($"{T("License.Modules")}: {(snapshot.Modules.Count == 0 ? "-" : string.Join(", ", snapshot.Modules.OrderBy(m => m, StringComparer.Ordinal)))}");
             _info.Items.Add($"{T("License.Dongle")}: {snapshot.DongleSerial ?? "-"}");
             _info.Items.Add($"{T("LicenseBinding")}: {snapshot.BindingMode}");
+            _info.Items.Add($"{T("LicenseScope")}: {snapshot.LicenseScope}");
             _info.Items.Add($"{T("License.Fingerprint")}: {CollectFingerprintShortId()}");
             _info.Items.Add($"{T("License.Expiry")}: {(snapshot.ExpiresAt?.ToString("yyyy-MM-dd", CultureInfo.CurrentCulture) ?? "-")}");
             _info.Items.Add($"{T("License.GraceEnds")}: {(snapshot.GraceEndsAt?.ToString("yyyy-MM-dd", CultureInfo.CurrentCulture) ?? "-")}");
