@@ -19,6 +19,7 @@ Copyright (c) .NET Foundation and Contributors (CommunityToolkit.Mvvm);
 All rights reserved.
 
   - CommunityToolkit.Mvvm 8.2.2
+  - Haukcode.Mdns 1.1.24 (Copyright (c) Hakan Lindestaf; MIT License)
   - Microsoft.Data.Sqlite.Core 10.0.0
   - Microsoft.Data.Sqlite 10.0.0
   - Microsoft.Extensions.Configuration.Abstractions 10.0.0
