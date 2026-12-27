@@ -193,7 +193,6 @@ public sealed class PgServerDetailsWin : BaseWin
 
         Details = details;
         DialogResult = true;
-        Close();
     }
 
     private bool TryReadDetails(out PgServerDetails details, out string error)
