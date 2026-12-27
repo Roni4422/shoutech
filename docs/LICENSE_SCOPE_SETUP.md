@@ -23,6 +23,14 @@ The PostgreSQL host, database, and database credentials are independent of the l
 - The dialog provides a TLS verification action for discovered and manually configured servers. It uses the platform certificate chain/name validation and online revocation checking; it never accepts all certificates. A successful TLS probe is transport verification only and does not acquire a license seat or grant an entitlement.
 - The native dongle path remains hardware-dependent: a real dongle model, authenticated serial/challenge protocol, and physical-device tests are required before commercial dongle issuance.
 
+## Seat ledger foundation added
+
+- A standalone `svc/LicenseServer` library now provides a durable SQLite seat ledger, separate from every company database.
+- Claims run inside an immediate SQLite write transaction: expired leases are reclaimed, active seats are counted, and the new lease is inserted before the transaction commits. Competing claims therefore serialize at the ledger rather than racing on a client-side count.
+- Each claim is bound to a license, feature, client installation identity, and idempotency key. Replaying the same key from the same client returns the original active lease; reusing it from another client or after the lease is no longer active is rejected.
+- Renewal and release require the same client identity. Leases are capped at 15 minutes; expired leases no longer consume capacity. The ledger persists across process restarts and retains released/expired rows for idempotency and audit history.
+- The ledger deliberately accepts a seat limit from its caller; it does not authenticate the entitlement. A future host must derive this limit only from a vendor-verified grant, never from an untrusted client request. The HTTP host, TLS listener, API authentication, signed response integration, revocation and offline borrowing are not yet implemented.
+
 ## Remaining backend gates before enabling network/server licensing
 
 1. Implement a ShouTech license-server host service that advertises the DNS-SD service with a documented TXT contract and a stable server identity.
@@ -46,4 +54,4 @@ The PostgreSQL host, database, and database credentials are independent of the l
 - IPv4, DNS names, bracketed IPv6, default port 443, and explicit valid ports are parsed correctly.
 - A remote database endpoint does not alter license scope.
 - Unknown scopes, LocalNetwork, and Server claims fail closed in the current evaluator; unsigned or tampered envelopes never grant entitlements.
-- Lease verifier tests cover valid signatures, foreign/replayed challenges, untrusted signing keys, expired/overlong leases, and seat-limit violations. These are unit-level checks only; server integration, durable concurrency, renewal/release, and provider-chain enforcement must pass before LocalNetwork or Server licensing can be enabled.
+- Lease verifier tests cover valid signatures, foreign/replayed challenges, untrusted signing keys, weak RSA keys, non-UTC timestamps, oversized envelopes, expired/overlong leases, and seat-limit violations. Seat-ledger tests cover last-seat contention, idempotency, identity binding, persistence across restart, renewal, release, expiry reclamation, and lease-duration limits. These tests have been added but have not yet been confirmed by a successful CI run; server integration, vendor-grant enforcement, TLS/API authentication, and provider-chain enforcement must pass before LocalNetwork or Server licensing can be enabled.
