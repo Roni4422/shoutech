@@ -254,7 +254,7 @@ public sealed class PgServerDetailsWin : BaseWin
             : Visibility.Collapsed;
     }
 
-    private void AddField(Grid root, int row, string label, Control field, string? hint)
+    private void AddField(Panel root, int row, string label, Control field, string? hint)
     {
         var panel = new StackPanel { Margin = new Thickness(0, 0, 0, 8) };
         panel.Children.Add(new TextBlock { Text = label, Margin = new Thickness(0, 0, 0, 3) });
