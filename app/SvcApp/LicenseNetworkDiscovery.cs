@@ -63,15 +63,15 @@ public static class LicenseNetworkDiscovery
             .Distinct()
             .ToArray();
 
-        if (addresses.Length == 0 && profile.Address is { } address && IsUsableAddress(address))
-            addresses = [address];
+        if (addresses.Length == 0 && profile.Address is { } fallbackAddress && IsUsableAddress(fallbackAddress))
+            addresses = [fallbackAddress];
 
-        foreach (var address in addresses)
+        foreach (var endpointAddress in addresses)
         {
             yield return new LicenseNetworkEndpoint(
                 profile.InstanceName,
                 profile.Hostname.TrimEnd('.'),
-                address,
+                endpointAddress,
                 profile.Port,
                 ProtocolVersion);
         }
