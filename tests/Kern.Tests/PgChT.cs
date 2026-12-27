@@ -499,6 +499,7 @@ public class PgChoiceTests
     [InlineData("db01:65536", "", 0, false)]
     [InlineData("db01:abc", "", 0, false)]
     [InlineData("", "", 0, false)]
+    [InlineData(":5432", "", 0, false)]
     [InlineData("db host", "", 0, false)]
     public void PgServerAddress_ParsesHostAndOptionalPort(
         string input, string expectedHost, int expectedPort, bool expected)
