@@ -12,7 +12,7 @@ public sealed class LicenseLeaseVerifierTests
     public void ValidVendorBoundServerLease_IsAccepted()
     {
         using var rsa = RSA.Create(3072);
-        var now = DateTime.UtcNow;
+        var now = DateTimeOffset.UtcNow;
         var envelope = CreateEnvelope(rsa, now, "nonce-123", "license-1", "server-1", "lease-1", 2);
 
         var result = LicenseLeaseVerifier.Validate(
@@ -28,7 +28,7 @@ public sealed class LicenseLeaseVerifierTests
     public void LeaseWithReplayedOrForeignChallenge_IsRejected()
     {
         using var rsa = RSA.Create(3072);
-        var now = DateTime.UtcNow;
+        var now = DateTimeOffset.UtcNow;
         var envelope = CreateEnvelope(rsa, now, "nonce-original", "license-1", "server-1", "lease-1", 1);
 
         var replay = LicenseLeaseVerifier.Validate(
@@ -44,7 +44,7 @@ public sealed class LicenseLeaseVerifierTests
     {
         using var signer = RSA.Create(3072);
         using var attacker = RSA.Create(3072);
-        var now = DateTime.UtcNow;
+        var now = DateTimeOffset.UtcNow;
         var envelope = CreateEnvelope(signer, now, "nonce", "license-1", "server-1", "lease-1", 1);
 
         var result = LicenseLeaseVerifier.Validate(
@@ -56,10 +56,54 @@ public sealed class LicenseLeaseVerifierTests
     }
 
     [Fact]
+    public void RsaKeyBelowMinimumStrength_IsRejected()
+    {
+        using var rsa = RSA.Create(2048);
+        var now = DateTimeOffset.UtcNow;
+        var envelope = CreateEnvelope(rsa, now, "nonce", "license-1", "server-1", "lease-1", 1);
+
+        var result = LicenseLeaseVerifier.Validate(
+            envelope, rsa.ExportSubjectPublicKeyInfoPem(), "license-1",
+            "server-1", "nonce", now, 5);
+
+        Assert.False(result.IsValid);
+        Assert.Equal("InvalidTrustKey", result.FailureCode);
+    }
+
+    [Fact]
+    public void NonUtcLeaseTimestamps_AreRejected()
+    {
+        using var rsa = RSA.Create(3072);
+        var now = DateTimeOffset.UtcNow;
+        var envelope = CreateEnvelope(
+            rsa, now.ToOffset(TimeSpan.FromHours(3)), "nonce",
+            "license-1", "server-1", "lease-1", 1);
+
+        var result = LicenseLeaseVerifier.Validate(
+            envelope, rsa.ExportSubjectPublicKeyInfoPem(), "license-1",
+            "server-1", "nonce", now, 5);
+
+        Assert.False(result.IsValid);
+        Assert.Equal("LeaseTimeInvalid", result.FailureCode);
+    }
+
+    [Fact]
+    public void OversizedEnvelope_IsRejectedBeforeParsing()
+    {
+        using var rsa = RSA.Create(3072);
+        var result = LicenseLeaseVerifier.Validate(
+            new string('x', 100 * 1024), rsa.ExportSubjectPublicKeyInfoPem(),
+            "license-1", "server-1", "nonce", DateTimeOffset.UtcNow, 5);
+
+        Assert.False(result.IsValid);
+        Assert.Equal("InvalidRequest", result.FailureCode);
+    }
+
+    [Fact]
     public void ExpiredOrOverlongLease_IsRejected()
     {
         using var rsa = RSA.Create(3072);
-        var now = DateTime.UtcNow;
+        var now = DateTimeOffset.UtcNow;
         var expired = CreateEnvelope(rsa, now.AddMinutes(-20), "nonce", "license-1", "server-1", "lease-1", 1, -1);
         var overlong = CreateEnvelope(rsa, now, "nonce", "license-1", "server-1", "lease-2", 1, 16);
 
@@ -71,7 +115,7 @@ public sealed class LicenseLeaseVerifierTests
     public void SeatCountAboveEntitlementLimit_IsRejected()
     {
         using var rsa = RSA.Create(3072);
-        var now = DateTime.UtcNow;
+        var now = DateTimeOffset.UtcNow;
         var envelope = CreateEnvelope(rsa, now, "nonce", "license-1", "server-1", "lease-1", 6);
 
         var result = LicenseLeaseVerifier.Validate(
@@ -82,13 +126,13 @@ public sealed class LicenseLeaseVerifierTests
         Assert.Equal("SeatLimitExceeded", result.FailureCode);
     }
 
-    private static LicenseLeaseValidation Validate(string envelope, RSA rsa, DateTime now)
+    private static LicenseLeaseValidation Validate(string envelope, RSA rsa, DateTimeOffset now)
         => LicenseLeaseVerifier.Validate(
             envelope, rsa.ExportSubjectPublicKeyInfoPem(), "license-1",
             "server-1", "nonce", now, 5);
 
     private static string CreateEnvelope(
-        RSA rsa, DateTime issuedAt, string nonce, string licenseId,
+        RSA rsa, DateTimeOffset issuedAt, string nonce, string licenseId,
         string serverIdentity, string leaseId, int seats, int durationMinutes = 10)
     {
         var payload = new LicenseLeasePayload
