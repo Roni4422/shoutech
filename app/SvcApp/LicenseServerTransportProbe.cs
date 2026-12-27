@@ -1,7 +1,6 @@
 using System.Net.Security;
 using System.Net.Sockets;
 using System.Security.Authentication;
-using System.Security.Cryptography.X509Certificates;
 
 namespace ShouTech.App.Services;
 
@@ -39,14 +38,12 @@ public static class LicenseServerTransportProbe
             },
             cancellationToken).ConfigureAwait(false);
 
-        var certificate = tls.RemoteCertificate is null
-            ? null
-            : new X509Certificate2(tls.RemoteCertificate);
+        var certificate = tls.RemoteCertificate;
 
         return new LicenseTlsProbeResult(
             tls.SslProtocol.ToString(),
             certificate?.Subject ?? string.Empty,
-            certificate?.Thumbprint ?? string.Empty);
+            certificate?.GetCertHashString(System.Security.Cryptography.HashAlgorithmName.SHA256) ?? string.Empty);
     }
 }
 
