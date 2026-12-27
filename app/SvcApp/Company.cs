@@ -155,6 +155,7 @@ public sealed class NewCoReq
         public string LicenseScope { get; set; } = "ThisDevice";
         public string LicenseNetworkName { get; set; } = string.Empty;
         public string LicenseNetworkHost { get; set; } = string.Empty;
+        public string LicenseNetworkAddress { get; set; } = string.Empty;
         public int LicenseNetworkPort { get; set; } = 443;
         public string LicenseNetworkPasswordProtected { get; set; } = string.Empty;
         public string LicenseServerHost { get; set; } = string.Empty;
