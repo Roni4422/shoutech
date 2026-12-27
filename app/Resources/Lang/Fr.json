@@ -2624,7 +2624,9 @@
       "TestConnection": "Tester la connexion",
       "Save": "Enregistrer",
       "EnterServerDetails": "Saisir les paramètres du serveur...",
-      "Cancel": "Annuler"
+      "Cancel": "Annuler",
+      "ConfigureLicense": "Configurer la licence...",
+      "SaveLicenseSettings": "Enregistrer les paramètres de licence"
     },
     "Steps": {
       "AdministratorAccount": "Compte administrateur",
@@ -2696,7 +2698,9 @@
       "LicenseServerTlsHint": "L'identité du serveur et le certificat TLS doivent être vérifiés avant toute acceptation de licence.",
       "LicenseNetworkNameRequired": "Saisissez le nom du service de licences ShouTech. Ce n'est pas le nom du réseau Wi-Fi.",
       "LicenseServerAddressInvalid": "Saisissez une adresse et un port de serveur de licences valides.",
-      "LicenseServerCredentialsIncomplete": "Saisissez l'utilisateur et le mot de passe ensemble, ou laissez les deux vides."
+      "LicenseServerCredentialsIncomplete": "Saisissez l'utilisateur et le mot de passe ensemble, ou laissez les deux vides.",
+      "LicenseSetupLabel": "Portée de la licence *",
+      "LicenseLocalDiscovery": "recherche locale de licence"
     },
     "FiscalHint": {
       "Invalid": "Attention : la date de fin doit être postérieure à la date de début.",
