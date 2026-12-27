@@ -197,7 +197,7 @@ public sealed class PurchaseLandedCostWin : BaseWin
             offset => _ = NavigateVouchersAsync(offset),
             FetchTypedNumberAsync,
             CurrentSerialNumber);
-        AddField(header, 0, 0, "PurchaseLandedCost.Number", recordNumberBar);
+        AddField(header, 0, 0, "PurchaseLandedCost.Number", new ContentControl { Content = recordNumberBar });
         AddField(header, 1, 0, "PurchaseLandedCost.Date", _date);
         AddField(header, 2, 0, "PurchaseLandedCost.Currency", _currency);
         AddField(header, 3, 0, "PurchaseLandedCost.ExchangeRate", _rate);
