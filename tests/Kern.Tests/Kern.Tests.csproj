@@ -24,6 +24,7 @@
     <ProjectReference Include="..\..\ShouTech.ERP.csproj" Condition="'$(DatabaseOnly)' != 'true'" />
     <ProjectReference Include="..\..\src\App\App.csproj" Condition="'$(DatabaseOnly)' == 'true'" />
     <ProjectReference Include="..\..\src\Infra\Infra.csproj" />
+    <ProjectReference Include="..\..\svc\LicenseServer\LicenseServer.csproj" Condition="'$(DatabaseOnly)' != 'true'" />
     <ProjectReference Include="..\..\tools\SqlMig\SqlMigrator.csproj" ReferenceOutputAssembly="false" Condition="'$(DatabaseOnly)' != 'true'" />
   </ItemGroup>
 
