@@ -381,25 +381,43 @@ public sealed class PgServerDetailsWin : BaseWin
 
     internal static bool TryParseLicenseServerAddress(string value, out string host, out int port)
     {
-        var normalized = (value ?? string.Empty).Trim();
-        if (normalized.Length == 0)
-        {
-            host = string.Empty;
-            port = 443;
-            return false;
-        }
-
-        if (!normalized.Contains(':'))
-        {
-            host = normalized;
-            port = 443;
-            return !host.Any(char.IsWhiteSpace);
-        }
-
-        if (!TryParseAddress(normalized, out host, out port))
+        host = string.Empty;
+        port = 443;
+        var address = (value ?? string.Empty).Trim();
+        if (address.Length == 0 || address.Any(char.IsWhiteSpace))
             return false;
 
-        return !host.Any(char.IsWhiteSpace);
+        if (address.StartsWith("[", StringComparison.Ordinal))
+        {
+            var close = address.IndexOf(']');
+            if (close <= 1)
+                return false;
+
+            host = address[1..close];
+            if (close + 1 < address.Length)
+            {
+                if (address[close + 1] != ':' ||
+                    !int.TryParse(address[(close + 2)..], NumberStyles.None, CultureInfo.InvariantCulture, out port))
+                    return false;
+            }
+        }
+        else
+        {
+            var firstColon = address.IndexOf(':');
+            var lastColon = address.LastIndexOf(':');
+            if (firstColon > 0 && firstColon == lastColon)
+            {
+                host = address[..lastColon];
+                if (!int.TryParse(address[(lastColon + 1)..], NumberStyles.None, CultureInfo.InvariantCulture, out port))
+                    return false;
+            }
+            else
+            {
+                host = address;
+            }
+        }
+
+        return !string.IsNullOrWhiteSpace(host) && port is >= 1 and <= 65535;
     }
 
     internal static bool TryParseAddress(string value, out string host, out int port)
