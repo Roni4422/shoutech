@@ -1435,6 +1435,7 @@ namespace ShouTech.App.Services
                && a.Source == b.Source
                && string.Equals(a.LicenseId, b.LicenseId, StringComparison.Ordinal)
                && string.Equals(a.BindingMode, b.BindingMode, StringComparison.OrdinalIgnoreCase)
+               && string.Equals(a.LicenseScope, b.LicenseScope, StringComparison.OrdinalIgnoreCase)
                && string.Equals(a.DongleSerial, b.DongleSerial, StringComparison.OrdinalIgnoreCase)
                && a.Modules.SetEquals(b.Modules);
 
