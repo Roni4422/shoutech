@@ -440,7 +440,9 @@ public sealed class PgServerDetailsWin : BaseWin
             }
         }
 
-        return !string.IsNullOrWhiteSpace(host) && port is >= 1 and <= 65535;
+        return !string.IsNullOrWhiteSpace(host) &&
+               Uri.CheckHostName(host) != UriHostNameType.Unknown &&
+               port is >= 1 and <= 65535;
     }
 
     internal static bool TryParseAddress(string value, out string host, out int port)
