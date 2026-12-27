@@ -2680,7 +2680,11 @@
       "PgAdvancedLogin": "Paramètres de connexion avancés",
       "PgServerAddressInvalid": "Saisissez une adresse de serveur et un port valides.",
       "PgDetailsNotEntered": "Saisissez l’adresse du serveur et le nom de la base.",
-      "ValidationTitle": "Avis"
+      "ValidationTitle": "Avis",
+      "LicenseLocationQuestion": "Où cette licence sera-t-elle utilisée ?",
+      "LicenseThisDevice": "Cet appareil",
+      "LicenseLocalNetwork": "Réseau local",
+      "LicenseServer": "Serveur"
     },
     "FiscalHint": {
       "Invalid": "Attention : la date de fin doit être postérieure à la date de début.",
