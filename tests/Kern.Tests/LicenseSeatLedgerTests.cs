@@ -1,0 +1,127 @@
+using ShouTech.LicenseServer;
+using Xunit;
+
+namespace Kern.Tests;
+
+public sealed class LicenseSeatLedgerTests
+{
+    [Fact]
+    public async Task ConcurrentClaims_NeverExceedSingleSeat()
+    {
+        var path = NewDatabasePath();
+        var ledger = new LicenseSeatLedger(path);
+        await ledger.InitializeAsync();
+        var now = DateTimeOffset.UtcNow;
+
+        var attempts = Enumerable.Range(0, 24).Select(index =>
+            ledger.ClaimAsync(
+                "lic-001", "ERP_CORE", $"client-{index}", $"request-{index}",
+                1, now, cancellationToken: CancellationToken.None));
+
+        var results = await Task.WhenAll(attempts);
+
+        Assert.Single(results.Where(result => result.Status == SeatOperationStatus.Granted));
+        Assert.Equal(23, results.Count(result => result.Status == SeatOperationStatus.CapacityReached));
+        Assert.Equal(1, await ledger.GetActiveSeatCountAsync("lic-001", "ERP_CORE", now));
+    }
+
+    [Fact]
+    public async Task ClaimIsIdempotentForSameClientAndRequestKey()
+    {
+        var ledger = new LicenseSeatLedger(NewDatabasePath());
+        await ledger.InitializeAsync();
+        var now = DateTimeOffset.UtcNow;
+
+        var first = await ledger.ClaimAsync("lic-001", "POS", "install-1", "req-1", 2, now);
+        var retry = await ledger.ClaimAsync("lic-001", "POS", "install-1", "req-1", 2, now.AddSeconds(1));
+
+        Assert.Equal(SeatOperationStatus.Granted, first.Status);
+        Assert.Equal(SeatOperationStatus.Granted, retry.Status);
+        Assert.Equal(first.Lease!.LeaseId, retry.Lease!.LeaseId);
+        Assert.Equal(1, await ledger.GetActiveSeatCountAsync("lic-001", "POS", now));
+    }
+
+    [Fact]
+    public async Task IdempotencyKeyCannotBeReusedByAnotherClient()
+    {
+        var ledger = new LicenseSeatLedger(NewDatabasePath());
+        await ledger.InitializeAsync();
+        var now = DateTimeOffset.UtcNow;
+
+        await ledger.ClaimAsync("lic-001", "POS", "install-1", "req-1", 2, now);
+        var result = await ledger.ClaimAsync("lic-001", "POS", "install-2", "req-1", 2, now);
+
+        Assert.Equal(SeatOperationStatus.DuplicateRequest, result.Status);
+    }
+
+    [Fact]
+    public async Task LeaseSurvivesLedgerRestartAndCanRenewAndRelease()
+    {
+        var path = NewDatabasePath();
+        var now = DateTimeOffset.UtcNow;
+        var firstLedger = new LicenseSeatLedger(path);
+        await firstLedger.InitializeAsync();
+        var claimed = await firstLedger.ClaimAsync("lic-001", "MFG", "install-1", "req-1", 1, now);
+        Assert.NotNull(claimed.Lease);
+
+        var restartedLedger = new LicenseSeatLedger(path);
+        await restartedLedger.InitializeAsync();
+        var renewed = await restartedLedger.RenewAsync(
+            claimed.Lease!.LeaseId, "install-1", now.AddMinutes(1));
+        Assert.Equal(SeatOperationStatus.Renewed, renewed.Status);
+        Assert.True(renewed.Lease!.ExpiresAtUtc > claimed.Lease.ExpiresAtUtc);
+
+        var released = await restartedLedger.ReleaseAsync(
+            claimed.Lease.LeaseId, "install-1", now.AddMinutes(2));
+        Assert.Equal(SeatOperationStatus.Released, released.Status);
+        Assert.Equal(0, await restartedLedger.GetActiveSeatCountAsync("lic-001", "MFG", now.AddMinutes(2)));
+    }
+
+    [Fact]
+    public async Task ExpiredLeaseDoesNotOccupyCapacity()
+    {
+        var ledger = new LicenseSeatLedger(NewDatabasePath());
+        await ledger.InitializeAsync();
+        var now = DateTimeOffset.UtcNow;
+        var first = await ledger.ClaimAsync(
+            "lic-001", "ERP_CORE", "install-1", "req-1", 1, now,
+            TimeSpan.FromMinutes(2));
+        Assert.Equal(SeatOperationStatus.Granted, first.Status);
+
+        var second = await ledger.ClaimAsync(
+            "lic-001", "ERP_CORE", "install-2", "req-2", 1,
+            now.AddMinutes(3));
+
+        Assert.Equal(SeatOperationStatus.Granted, second.Status);
+        Assert.Equal(1, second.ActiveSeats);
+    }
+
+    [Fact]
+    public async Task RenewalCannotBeUsedByDifferentClient()
+    {
+        var ledger = new LicenseSeatLedger(NewDatabasePath());
+        await ledger.InitializeAsync();
+        var now = DateTimeOffset.UtcNow;
+        var claimed = await ledger.ClaimAsync("lic-001", "POS", "install-1", "req-1", 1, now);
+
+        var result = await ledger.RenewAsync(claimed.Lease!.LeaseId, "install-2", now);
+
+        Assert.Equal(SeatOperationStatus.NotFound, result.Status);
+    }
+
+    [Fact]
+    public async Task LeaseDurationCannotExceedFifteenMinutes()
+    {
+        var ledger = new LicenseSeatLedger(NewDatabasePath());
+        await ledger.InitializeAsync();
+
+        var result = await ledger.ClaimAsync(
+            "lic-001", "POS", "install-1", "req-1", 1,
+            DateTimeOffset.UtcNow, TimeSpan.FromMinutes(16));
+
+        Assert.Equal(SeatOperationStatus.InvalidRequest, result.Status);
+    }
+
+    private static string NewDatabasePath()
+        => Path.Combine(Path.GetTempPath(), $"shoutech-license-ledger-{Guid.NewGuid():N}.db");
+}
