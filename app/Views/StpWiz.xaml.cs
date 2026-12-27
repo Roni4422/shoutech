@@ -883,6 +883,7 @@ namespace ShouTech.App.Views
 
             UpdateStepTitle(lang);
             UpdateFiscalHint();
+            UpdatePgServerSummary();
 
             // Navigation strip: no local direction handling. The strip
             // inherits the window FlowDirection (central LangDirSv), so under
