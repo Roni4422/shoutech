@@ -1153,7 +1153,8 @@ namespace ShouTech.App.Views
                 txtPgDatabase.Text,
                 txtPgUsername.Text,
                 PgPasswordValue,
-                SelectedLicenseLocation)
+                SelectedLicenseLocation,
+                SelectedPgServerDetails)
             {
                 Owner = this
             };
