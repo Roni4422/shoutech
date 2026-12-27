@@ -1236,6 +1236,8 @@ namespace ShouTech.App.Views
             {
                 var endpoint = SelectedLicenseLocation switch
                 {
+                    LicenseLocation.LocalNetwork when !string.IsNullOrWhiteSpace(details.LicenseNetworkHost)
+                        => $"{details.LicenseNetworkName} — {details.LicenseNetworkHost}:{details.LicenseNetworkPort}",
                     LicenseLocation.LocalNetwork => details.LicenseNetworkName,
                     LicenseLocation.Server => PgServerDetailsWin.FormatLicenseServerAddress(
                         details.LicenseServerHost, details.LicenseServerPort),
@@ -2079,6 +2081,21 @@ namespace ShouTech.App.Views
                 // Bundled: no customer password exists; the service
                 // resolves the employee-set vendor password itself.
                 PgPassword = IsBundledPgSelected ? string.Empty : PgPasswordValue,
+
+                LicenseScope = SelectedLicenseLocation switch
+                {
+                    LicenseLocation.LocalNetwork => "LocalNetwork",
+                    LicenseLocation.Server => "Server",
+                    _ => "ThisDevice"
+                },
+                LicenseNetworkName = SelectedPgServerDetails?.LicenseNetworkName ?? string.Empty,
+                LicenseNetworkHost = SelectedPgServerDetails?.LicenseNetworkHost ?? string.Empty,
+                LicenseNetworkPort = SelectedPgServerDetails?.LicenseNetworkPort ?? 443,
+                LicenseNetworkPassword = SelectedPgServerDetails?.LicenseNetworkPassword ?? string.Empty,
+                LicenseServerHost = SelectedPgServerDetails?.LicenseServerHost ?? string.Empty,
+                LicenseServerPort = SelectedPgServerDetails?.LicenseServerPort ?? 443,
+                LicenseServerUsername = SelectedPgServerDetails?.LicenseServerUsername ?? string.Empty,
+                LicenseServerPassword = SelectedPgServerDetails?.LicenseServerPassword ?? string.Empty,
 
                 DbPath =
                     IsPostgreSqlSelected
