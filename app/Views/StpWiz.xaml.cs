@@ -840,6 +840,9 @@ namespace ShouTech.App.Views
             if (btnTestPg != null)
                 btnTestPg.Content = W("Buttons.TestConnection", "Test connection");
 
+            if (btnPgServerDetails != null)
+                btnPgServerDetails.Content = W("Buttons.EnterServerDetails", "Enter server details...");
+
             if (txtDefaultWarehouse != null)
             {
                 txtDefaultWarehouse.ToolTip = W("Fields.DefaultWarehouseHint", "Created automatically with the company");
