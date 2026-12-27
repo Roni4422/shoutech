@@ -3093,7 +3093,11 @@
       "PgAdvancedLogin": "Advanced login settings",
       "PgServerAddressInvalid": "Enter a valid server address and port.",
       "PgDetailsNotEntered": "Enter the server address and database details.",
-      "ValidationTitle": "Notice"
+      "ValidationTitle": "Notice",
+      "LicenseLocationQuestion": "Where should this license be used?",
+      "LicenseThisDevice": "This device",
+      "LicenseLocalNetwork": "Local network",
+      "LicenseServer": "Server"
     },
     "FiscalHint": {
       "Invalid": "Warning: end date must be after start date.",
