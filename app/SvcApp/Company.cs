@@ -2143,6 +2143,52 @@ public sealed class CoCreateSvc : ICoCreateSvc
             request.EnableTaxSystem = selectedPack is not null;
             request.TaxCountryCode = selectedPack?.CountryCode ?? string.Empty;
 
+            var licenseScope = request.LicenseScope?.Trim().ToLowerInvariant() switch
+            {
+                "localnetwork" => "LocalNetwork",
+                "server" => "Server",
+                "thisdevice" or "" or null => "ThisDevice",
+                _ => string.Empty
+            };
+            if (licenseScope.Length == 0)
+                return new CoCreateResult
+                {
+                    Success = false,
+                    Message = "The selected license scope is not supported.",
+                    CompanyCode = string.Empty,
+                    SavedToDatabase = false,
+                    SavedLocally = false
+                };
+
+            if (licenseScope == "LocalNetwork" && string.IsNullOrWhiteSpace(request.LicenseNetworkName))
+                return new CoCreateResult
+                {
+                    Success = false,
+                    Message = "A ShouTech license service name is required for local-network licensing.",
+                    CompanyCode = string.Empty,
+                    SavedToDatabase = false,
+                    SavedLocally = false
+                };
+
+            if (licenseScope == "Server")
+            {
+                var host = request.LicenseServerHost?.Trim() ?? string.Empty;
+                var hostType = Uri.CheckHostName(host);
+                var validHost = hostType is UriHostNameType.Dns or UriHostNameType.IPv4 or UriHostNameType.IPv6;
+                var validPort = request.LicenseServerPort is >= 1 and <= 65535;
+                var credentialsPaired =
+                    string.IsNullOrEmpty(request.LicenseServerUsername) == string.IsNullOrEmpty(request.LicenseServerPassword);
+                if (!validHost || !validPort || !credentialsPaired)
+                    return new CoCreateResult
+                    {
+                        Success = false,
+                        Message = "A valid license server host and port are required. Authentication user and password must be supplied together.",
+                        CompanyCode = string.Empty,
+                        SavedToDatabase = false,
+                        SavedLocally = false
+                    };
+            }
+
             var companyId = Guid.NewGuid();
             var code = await ResolveCompanyCodeAsync();
             var pwdHashResult = PwdHash.Create(request.AdminPassword);
@@ -2360,21 +2406,16 @@ public sealed class CoCreateSvc : ICoCreateSvc
                 PgDatabase = provider == "postgresql" ? request.PgDatabase.Trim() : string.Empty,
                 PgUsername = provider == "postgresql" ? request.PgUsername.Trim() : string.Empty,
                 PgPasswordProtected = pgProtected,
-                LicenseScope = request.LicenseScope?.Trim().ToLowerInvariant() switch
-                {
-                    "localnetwork" => "LocalNetwork",
-                    "server" => "Server",
-                    _ => "ThisDevice"
-                },
-                LicenseNetworkName = request.LicenseNetworkName.Trim(),
-                LicenseNetworkHost = request.LicenseNetworkHost.Trim(),
-                LicenseNetworkAddress = request.LicenseNetworkAddress.Trim(),
-                LicenseNetworkPort = request.LicenseNetworkPort is >= 1 and <= 65535 ? request.LicenseNetworkPort : 443,
-                LicenseNetworkPasswordProtected = licenseNetworkPasswordProtected,
-                LicenseServerHost = request.LicenseServerHost.Trim(),
-                LicenseServerPort = request.LicenseServerPort is >= 1 and <= 65535 ? request.LicenseServerPort : 443,
-                LicenseServerUsername = request.LicenseServerUsername.Trim(),
-                LicenseServerPasswordProtected = licenseServerPasswordProtected,
+                LicenseScope = licenseScope,
+                LicenseNetworkName = licenseScope == "LocalNetwork" ? request.LicenseNetworkName.Trim() : string.Empty,
+                LicenseNetworkHost = licenseScope == "LocalNetwork" ? request.LicenseNetworkHost.Trim() : string.Empty,
+                LicenseNetworkAddress = licenseScope == "LocalNetwork" ? request.LicenseNetworkAddress.Trim() : string.Empty,
+                LicenseNetworkPort = licenseScope == "LocalNetwork" && request.LicenseNetworkPort is >= 1 and <= 65535 ? request.LicenseNetworkPort : 443,
+                LicenseNetworkPasswordProtected = licenseScope == "LocalNetwork" ? licenseNetworkPasswordProtected : string.Empty,
+                LicenseServerHost = licenseScope == "Server" ? request.LicenseServerHost.Trim() : string.Empty,
+                LicenseServerPort = licenseScope == "Server" ? request.LicenseServerPort : 443,
+                LicenseServerUsername = licenseScope == "Server" ? request.LicenseServerUsername.Trim() : string.Empty,
+                LicenseServerPasswordProtected = licenseScope == "Server" ? licenseServerPasswordProtected : string.Empty,
                 PgBundled = provider == "postgresql" && request.PgBundled,
                 BackupPath = request.BackupPath.Trim(),
                 AltDbPath = provider == "sqlite" ? request.AltDbPath.Trim() : string.Empty,
