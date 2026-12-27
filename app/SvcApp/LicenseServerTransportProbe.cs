@@ -40,11 +40,14 @@ public static class LicenseServerTransportProbe
             cancellationToken).ConfigureAwait(false);
 
         var certificate = tls.RemoteCertificate;
+        var fingerprint = certificate is null
+            ? string.Empty
+            : Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(certificate.GetRawCertData()));
 
         return new LicenseTlsProbeResult(
             tls.SslProtocol.ToString(),
             certificate?.Subject ?? string.Empty,
-            certificate?.GetCertHashString(System.Security.Cryptography.HashAlgorithmName.SHA256) ?? string.Empty);
+            fingerprint);
     }
 }
 
