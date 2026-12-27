@@ -41,13 +41,23 @@ public sealed class LicScopeT
     [InlineData("10.40.0.8", 9443, "10.40.0.8:9443")]
     public void LicenseServerAddress_FormatRoundTrips(string host, int port, string expected)
     {
-        var formatted = PgServerDetailsWin.FormatLicenseServerAddress(host, port);
+        var formatted = Format(host, port);
         var parsed = Parse(formatted);
 
         Assert.Equal(expected, formatted);
         Assert.True(parsed.Valid);
         Assert.Equal(host, parsed.Host);
         Assert.Equal(port, parsed.Port);
+    }
+
+    private static string Format(string host, int port)
+    {
+        var method = typeof(PgServerDetailsWin).GetMethod(
+            "FormatLicenseServerAddress",
+            BindingFlags.Static | BindingFlags.NonPublic);
+
+        Assert.NotNull(method);
+        return (string)method!.Invoke(null, [host, port])!;
     }
 
     private static (bool Valid, string Host, int Port) Parse(string value)
