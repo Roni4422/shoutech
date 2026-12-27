@@ -18,7 +18,9 @@ The PostgreSQL host, database, and database credentials are independent of the l
 - The common entitlement evaluator accepts only `ThisDevice` today. Signed `LocalNetwork` and `Server` claims fail closed until their authenticated lease verifiers are implemented. Changing the setup selection cannot grant or broaden an entitlement.
 - Local network discovery uses DNS-SD/mDNS service type `_shoutech-license._tcp` through Haukcode.Mdns. It accepts only candidate advertisements carrying the ShouTech product, license service, and protocol-version TXT identity. TXT records and discovered endpoints are untrusted hints; discovery does not authenticate the host and never grants a license.
 - Discovery results are filtered to usable unicast addresses. The UI explicitly reports that a discovered service identity is not yet verified. No license seat is acquired by discovery.
-- The dialog retains the selected discovery endpoint in its in-memory setup result. Persistent storage of license service settings and OS-protected credential storage remain release gates; the service password must not be persisted in plaintext.
+- The dialog retains the discovered service hostname, selected network address, and port separately so a future TLS client can connect to the address while validating the certificate against the advertised host name.
+- Company setup persists the selected scope and endpoints in the local company registry. Service passwords are protected with Windows DPAPI CurrentUser protection and are not written in plaintext. The secure settings reader unprotects them only for a caller that needs them.
+- The dialog provides a TLS verification action for discovered and manually configured servers. It uses the platform certificate chain/name validation and online revocation checking; it never accepts all certificates. A successful TLS probe is transport verification only and does not acquire a license seat or grant an entitlement.
 - The native dongle path remains hardware-dependent: a real dongle model, authenticated serial/challenge protocol, and physical-device tests are required before commercial dongle issuance.
 
 ## Remaining backend gates before enabling network/server licensing
@@ -29,7 +31,7 @@ The PostgreSQL host, database, and database credentials are independent of the l
 4. Define and implement offline borrow/grace semantics. A lease must have bounded expiry and cannot be extended locally by changing the system clock.
 5. Store credentials using a Windows OS-protected credential store (or DPAPI-protected secret store with strict ACLs); never write plaintext secrets to company databases, logs, telemetry, or ordinary application configuration.
 6. Keep database and licensing connectivity as separate services, health states, credentials, error messages, and test cases.
-7. Add integration tests with a local test server for valid/invalid TLS identity, signed lease tampering, seat exhaustion, duplicate claims, lease expiry, restart recovery, network loss, and offline grace.
+7. Add integration tests with a local test server for trusted/untrusted TLS identity, signed lease tampering, seat exhaustion, duplicate claims, lease expiry, restart recovery, network loss, and offline grace.
 
 ## Acceptance coverage
 
@@ -38,6 +40,7 @@ The PostgreSQL host, database, and database credentials are independent of the l
 - Each scope displays only its own fields and preserves the selected choice when the setup dialog is reopened.
 - This device requires no network values.
 - Local network discovery finds only advertisements with the ShouTech product/service/protocol metadata; no result is treated as authenticated.
+- TLS probe rejects an untrusted self-signed certificate and reports success only when the OS validates the chain and host name.
 - Local network can be configured manually when mDNS is blocked; service password is never described as a Wi-Fi password.
 - Server requires a valid host and port; credentials must be supplied as a pair.
 - IPv4, DNS names, bracketed IPv6, default port 443, and explicit valid ports are parsed correctly.
