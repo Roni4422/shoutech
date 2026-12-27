@@ -3037,7 +3037,9 @@
       "TestConnection": "Test connection",
       "Save": "Save",
       "EnterServerDetails": "Enter server details...",
-      "Cancel": "Cancel"
+      "Cancel": "Cancel",
+      "ConfigureLicense": "Configure license...",
+      "SaveLicenseSettings": "Save license settings"
     },
     "Steps": {
       "AdministratorAccount": "Administrator account",
@@ -3109,7 +3111,9 @@
       "LicenseServerTlsHint": "Server identity and TLS certificate must be verified before a license can be accepted.",
       "LicenseNetworkNameRequired": "Enter the ShouTech license service name. This is not your Wi-Fi network name.",
       "LicenseServerAddressInvalid": "Enter a valid license server address and port.",
-      "LicenseServerCredentialsIncomplete": "Enter both the authentication user and password, or leave both empty."
+      "LicenseServerCredentialsIncomplete": "Enter both the authentication user and password, or leave both empty.",
+      "LicenseSetupLabel": "License scope *",
+      "LicenseLocalDiscovery": "local license discovery"
     },
     "FiscalHint": {
       "Invalid": "Warning: end date must be after start date.",
