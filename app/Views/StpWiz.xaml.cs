@@ -1244,11 +1244,6 @@ namespace ShouTech.App.Views
                 if (!string.IsNullOrWhiteSpace(endpoint))
                     summary = $"{summary} — {endpoint}";
             }
-            else if (SelectedLicenseLocation == LicenseLocation.ThisDevice)
-            {
-                summary = $"{summary} — {W("Messages.LicenseLocalDiscovery", "local license discovery")}";
-            }
-
             txtLicenseSetupSummary.Text = summary;
         }
 
