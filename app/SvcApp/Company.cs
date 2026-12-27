@@ -72,6 +72,7 @@ public sealed class NewCoReq
         public string LicenseScope { get; set; } = "ThisDevice";
         public string LicenseNetworkName { get; set; } = string.Empty;
         public string LicenseNetworkHost { get; set; } = string.Empty;
+        public string LicenseNetworkAddress { get; set; } = string.Empty;
         public int LicenseNetworkPort { get; set; } = 443;
         public string LicenseNetworkPassword { get; set; } = string.Empty;
         public string LicenseServerHost { get; set; } = string.Empty;
@@ -1601,6 +1602,7 @@ public static class CoLocalStore
                 existing.LicenseScope = profile.LicenseScope;
                 existing.LicenseNetworkName = profile.LicenseNetworkName;
                 existing.LicenseNetworkHost = profile.LicenseNetworkHost;
+                existing.LicenseNetworkAddress = profile.LicenseNetworkAddress;
                 existing.LicenseNetworkPort = profile.LicenseNetworkPort;
                 existing.LicenseNetworkPasswordProtected = profile.LicenseNetworkPasswordProtected;
                 existing.LicenseServerHost = profile.LicenseServerHost;
@@ -2361,6 +2363,7 @@ public sealed class CoCreateSvc : ICoCreateSvc
                 },
                 LicenseNetworkName = request.LicenseNetworkName.Trim(),
                 LicenseNetworkHost = request.LicenseNetworkHost.Trim(),
+                LicenseNetworkAddress = request.LicenseNetworkAddress.Trim(),
                 LicenseNetworkPort = request.LicenseNetworkPort is >= 1 and <= 65535 ? request.LicenseNetworkPort : 443,
                 LicenseNetworkPasswordProtected = PgConn.ProtectPassword(request.LicenseNetworkPassword),
                 LicenseServerHost = request.LicenseServerHost.Trim(),
