@@ -273,7 +273,11 @@ public sealed class LicenseSeatLedger
         var connection = new SqliteConnection(_connectionString);
         await connection.OpenAsync(cancellationToken).ConfigureAwait(false);
         await using var command = connection.CreateCommand();
-        command.CommandText = "PRAGMA busy_timeout = 15000;";
+        command.CommandText = """
+            PRAGMA busy_timeout = 15000;
+            PRAGMA synchronous = FULL;
+            PRAGMA foreign_keys = ON;
+            """;
         await command.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
         return connection;
     }
