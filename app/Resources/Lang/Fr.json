@@ -2673,6 +2673,11 @@
       "VendorPgMismatch": "Les mots de passe ne correspondent pas.",
       "VendorPgSaved": "Le mot de passe du PostgreSQL intégré a été défini.",
       "VendorPgSave": "Définir le mot de passe",
+      "PgServerDetailsTitle": "Paramètres du serveur PostgreSQL",
+      "PgServerAddressHint": "Saisissez le nom d’hôte ou l’adresse IP. Vous pouvez ajouter :port ; le port par défaut est 5432.",
+      "PgAdvancedLogin": "Paramètres de connexion avancés",
+      "PgServerAddressInvalid": "Saisissez une adresse de serveur et un port valides.",
+      "PgDetailsNotEntered": "Saisissez l’adresse du serveur et le nom de la base.",
       "ValidationTitle": "Avis"
     },
     "FiscalHint": {
