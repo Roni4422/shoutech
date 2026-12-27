@@ -2291,11 +2291,15 @@ public sealed class CoCreateSvc : ICoCreateSvc
                 $"Code=APP-3011; Operation=ApplySchemaMigrations; Provider={provider}; {migration.Message}");
 
             string pgProtected;
+            string licenseNetworkPasswordProtected;
+            string licenseServerPasswordProtected;
             try
             {
                 pgProtected = provider == "postgresql"
                     ? PgConn.ProtectPassword(request.PgPassword)
                     : string.Empty;
+                licenseNetworkPasswordProtected = PgConn.ProtectPassword(request.LicenseNetworkPassword);
+                licenseServerPasswordProtected = PgConn.ProtectPassword(request.LicenseServerPassword);
             }
             catch (AppError credEx)
             {
@@ -2366,11 +2370,11 @@ public sealed class CoCreateSvc : ICoCreateSvc
                 LicenseNetworkHost = request.LicenseNetworkHost.Trim(),
                 LicenseNetworkAddress = request.LicenseNetworkAddress.Trim(),
                 LicenseNetworkPort = request.LicenseNetworkPort is >= 1 and <= 65535 ? request.LicenseNetworkPort : 443,
-                LicenseNetworkPasswordProtected = PgConn.ProtectPassword(request.LicenseNetworkPassword),
+                LicenseNetworkPasswordProtected = licenseNetworkPasswordProtected,
                 LicenseServerHost = request.LicenseServerHost.Trim(),
                 LicenseServerPort = request.LicenseServerPort is >= 1 and <= 65535 ? request.LicenseServerPort : 443,
                 LicenseServerUsername = request.LicenseServerUsername.Trim(),
-                LicenseServerPasswordProtected = PgConn.ProtectPassword(request.LicenseServerPassword),
+                LicenseServerPasswordProtected = licenseServerPasswordProtected,
                 PgBundled = provider == "postgresql" && request.PgBundled,
                 BackupPath = request.BackupPath.Trim(),
                 AltDbPath = provider == "sqlite" ? request.AltDbPath.Trim() : string.Empty,
