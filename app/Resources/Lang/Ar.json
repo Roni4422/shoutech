@@ -3214,7 +3214,8 @@
       "LicenseServerAddressInvalid": "أدخل عنوان خادم ترخيص ومنفذاً صالحين.",
       "LicenseServerCredentialsIncomplete": "أدخل اسم المستخدم وكلمة المرور معاً، أو اتركهما فارغين معاً.",
       "LicenseSetupLabel": "نطاق الترخيص *",
-      "LicenseLocalDiscovery": "البحث المحلي عن الترخيص"
+      "LicenseLocalDiscovery": "البحث المحلي عن الترخيص",
+      "LicenseSetupTitle": "إعداد الترخيص"
     },
     "FiscalHint": {
       "Invalid": "تنبيه: يجب أن يكون تاريخ النهاية بعد تاريخ البداية.",
