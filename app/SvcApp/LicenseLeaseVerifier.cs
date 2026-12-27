@@ -13,6 +13,9 @@ public static class LicenseLeaseVerifier
 {
     private static readonly TimeSpan AllowedClockSkew = TimeSpan.FromMinutes(2);
     public static readonly TimeSpan MaximumLeaseDuration = TimeSpan.FromMinutes(15);
+    private const int MinimumRsaKeySizeBits = 3072;
+    private const int MaximumEnvelopeLength = 96 * 1024;
+    private const int MaximumPayloadLength = 64 * 1024;
 
     public static LicenseLeaseValidation Validate(
         string envelopeJson,
@@ -20,10 +23,11 @@ public static class LicenseLeaseVerifier
         string expectedLicenseId,
         string expectedServerIdentity,
         string expectedChallengeNonce,
-        DateTime nowUtc,
+        DateTimeOffset nowUtc,
         int maximumSeats)
     {
         if (string.IsNullOrWhiteSpace(envelopeJson) ||
+            envelopeJson.Length > MaximumEnvelopeLength ||
             string.IsNullOrWhiteSpace(trustedServerPublicKeyPem) ||
             string.IsNullOrWhiteSpace(expectedLicenseId) ||
             string.IsNullOrWhiteSpace(expectedServerIdentity) ||
@@ -41,7 +45,9 @@ public static class LicenseLeaseVerifier
             return LicenseLeaseValidation.Reject("MalformedEnvelope");
         }
 
-        if (envelope is null || string.IsNullOrWhiteSpace(envelope.PayloadJson) ||
+        if (envelope is null ||
+            string.IsNullOrWhiteSpace(envelope.PayloadJson) ||
+            envelope.PayloadJson.Length > MaximumPayloadLength ||
             string.IsNullOrWhiteSpace(envelope.Signature))
             return LicenseLeaseValidation.Reject("MalformedEnvelope");
 
@@ -60,13 +66,17 @@ public static class LicenseLeaseVerifier
         {
             using var rsa = RSA.Create();
             rsa.ImportFromPem(trustedServerPublicKeyPem);
+            if (rsa.KeySize < MinimumRsaKeySizeBits ||
+                signature.Length != rsa.KeySize / 8)
+                return LicenseLeaseValidation.Reject("InvalidTrustKey");
+
             signatureValid = rsa.VerifyData(
                 Encoding.UTF8.GetBytes(envelope.PayloadJson),
                 signature,
                 HashAlgorithmName.SHA256,
                 RSASignaturePadding.Pss);
         }
-        catch (CryptographicException)
+        catch (Exception ex) when (ex is CryptographicException or ArgumentException)
         {
             return LicenseLeaseValidation.Reject("InvalidTrustKey");
         }
@@ -89,10 +99,15 @@ public static class LicenseLeaseVerifier
             !FixedEquals(payload.ChallengeNonce, expectedChallengeNonce))
             return LicenseLeaseValidation.Reject("BindingMismatch");
 
-        var issued = DateTime.SpecifyKind(payload.IssuedAtUtc, DateTimeKind.Utc);
-        var expires = DateTime.SpecifyKind(payload.ExpiresAtUtc, DateTimeKind.Utc);
-        if (issued > nowUtc + AllowedClockSkew ||
-            expires <= nowUtc ||
+        if (payload.IssuedAtUtc.Offset != TimeSpan.Zero ||
+            payload.ExpiresAtUtc.Offset != TimeSpan.Zero)
+            return LicenseLeaseValidation.Reject("LeaseTimeInvalid");
+
+        var now = nowUtc.ToUniversalTime();
+        var issued = payload.IssuedAtUtc;
+        var expires = payload.ExpiresAtUtc;
+        if (issued > now + AllowedClockSkew ||
+            expires <= now ||
             expires <= issued ||
             expires - issued > MaximumLeaseDuration)
             return LicenseLeaseValidation.Reject("LeaseTimeInvalid");
@@ -104,7 +119,7 @@ public static class LicenseLeaseVerifier
 
         return new LicenseLeaseValidation(
             true, "Valid", payload.LeaseId, payload.ServerIdentity,
-            payload.IssuedAtUtc, payload.ExpiresAtUtc, payload.SeatCount);
+            issued, expires, payload.SeatCount);
     }
 
     private static bool FixedEquals(string? actual, string expected)
@@ -131,8 +146,8 @@ public sealed class LicenseLeasePayload
     public string ServerIdentity { get; set; } = string.Empty;
     public string LeaseId { get; set; } = string.Empty;
     public string ChallengeNonce { get; set; } = string.Empty;
-    public DateTime IssuedAtUtc { get; set; }
-    public DateTime ExpiresAtUtc { get; set; }
+    public DateTimeOffset IssuedAtUtc { get; set; }
+    public DateTimeOffset ExpiresAtUtc { get; set; }
     public int SeatCount { get; set; }
 }
 
@@ -141,8 +156,8 @@ public sealed record LicenseLeaseValidation(
     string FailureCode,
     string? LeaseId = null,
     string? ServerIdentity = null,
-    DateTime? IssuedAtUtc = null,
-    DateTime? ExpiresAtUtc = null,
+    DateTimeOffset? IssuedAtUtc = null,
+    DateTimeOffset? ExpiresAtUtc = null,
     int SeatCount = 0)
 {
     public static LicenseLeaseValidation Reject(string code) => new(false, code);
