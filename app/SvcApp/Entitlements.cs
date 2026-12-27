@@ -1442,6 +1442,8 @@ namespace ShouTech.App.Services
                && string.Equals(a.LicenseId, b.LicenseId, StringComparison.Ordinal)
                && string.Equals(a.BindingMode, b.BindingMode, StringComparison.OrdinalIgnoreCase)
                && string.Equals(a.LicenseScope, b.LicenseScope, StringComparison.OrdinalIgnoreCase)
+               && string.Equals(a.LicenseServerIdentity, b.LicenseServerIdentity, StringComparison.Ordinal)
+               && string.Equals(a.LicenseServerSigningPublicKeyPem, b.LicenseServerSigningPublicKeyPem, StringComparison.Ordinal)
                && string.Equals(a.DongleSerial, b.DongleSerial, StringComparison.OrdinalIgnoreCase)
                && a.Modules.SetEquals(b.Modules);
 
