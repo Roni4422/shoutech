@@ -236,7 +236,13 @@ public sealed class PgServerDetailsWin : BaseWin
         root.Children.Add(buttons);
 
         Content = root;
-        Loaded += (_, _) => (_licenseOnly ? _licenseThisDevice : _address).Focus();
+        Loaded += (_, _) =>
+        {
+            if (_licenseOnly)
+                _licenseThisDevice.Focus();
+            else
+                _address.Focus();
+        };
     }
 
     private void ConfigureLicenseChoice(CheckBox control, string key, string fallback, LicenseLocation location)
