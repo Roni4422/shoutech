@@ -85,7 +85,7 @@ public sealed class PgServerDetailsWin : BaseWin
 
         _status.TextWrapping = TextWrapping.Wrap;
         _status.Margin = new Thickness(0, 8, 0, 8);
-        _status.Foreground = (Brush?)FindResource("TextSecondaryBrush") ?? SystemColors.GrayTextBrush;
+        _status.Foreground = SystemColors.GrayTextBrush;
         Grid.SetRow(_status, 4);
         root.Children.Add(_status);
 
@@ -244,6 +244,8 @@ public sealed class PgServerDetailsWin : BaseWin
         {
             var firstColon = address.IndexOf(':');
             var lastColon = address.LastIndexOf(':');
+            if (firstColon == 0)
+                return false;
             if (firstColon > 0 && firstColon == lastColon)
             {
                 host = address[..lastColon];
