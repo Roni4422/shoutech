@@ -408,6 +408,9 @@ namespace ShouTech.App.Views
             btnPgServerDetails.Click +=
                 (_, _) => EditPgServerDetails();
 
+            btnLicenseSetup.Click +=
+                (_, _) => EditLicenseDetails();
+
             btnPgPasswordEye.Checked +=
                 (_, _) => SetPgPasswordVisible(true);
 
@@ -847,6 +850,14 @@ namespace ShouTech.App.Views
             if (btnPgServerDetails != null)
                 btnPgServerDetails.Content = W("Buttons.EnterServerDetails", "Enter server details...");
 
+            if (lblLicenseSetup != null)
+                lblLicenseSetup.Text = W("Messages.LicenseSetupLabel", "License scope *");
+
+            if (btnLicenseSetup != null)
+                btnLicenseSetup.Content = W("Buttons.ConfigureLicense", "Configure license...");
+
+            UpdateLicenseSetupSummary();
+
             if (txtDefaultWarehouse != null)
             {
                 txtDefaultWarehouse.ToolTip = W("Fields.DefaultWarehouseHint", "Created automatically with the company");
@@ -1178,14 +1189,36 @@ namespace ShouTech.App.Views
             UpdatePgServerSummary();
         }
 
-        private void UpdatePgServerSummary()
+        private void EditLicenseDetails()
         {
-            if (txtPgServerSummary is null)
+            var port = TryReadPgPort(out var parsedPort) ? parsedPort : 5432;
+            var dialog = new PgServerDetailsWin(
+                ResolveWizardLanguage(),
+                txtPgHost.Text,
+                port,
+                txtPgDatabase.Text,
+                txtPgUsername.Text,
+                PgPasswordValue,
+                SelectedLicenseLocation,
+                SelectedPgServerDetails,
+                licenseOnly: true)
+            {
+                Owner = this
+            };
+
+            if (dialog.ShowDialog() != true || dialog.Details is not { } details)
                 return;
 
-            var host = txtPgHost.Text.Trim();
-            var database = txtPgDatabase.Text.Trim();
-            var port = txtPgPort.Text.Trim();
+            SelectedLicenseLocation = details.LicenseLocation;
+            SelectedPgServerDetails = details;
+            UpdateLicenseSetupSummary();
+        }
+
+        private void UpdateLicenseSetupSummary()
+        {
+            if (txtLicenseSetupSummary is null)
+                return;
+
             var locationKey = SelectedLicenseLocation switch
             {
                 LicenseLocation.LocalNetwork => "Messages.LicenseLocalNetwork",
@@ -1198,10 +1231,38 @@ namespace ShouTech.App.Views
                 LicenseLocation.Server => "Server",
                 _ => "This device"
             };
-            var licenseLocation = W(locationKey, locationFallback);
+            var summary = W(locationKey, locationFallback);
+            if (SelectedPgServerDetails is { } details)
+            {
+                var endpoint = SelectedLicenseLocation switch
+                {
+                    LicenseLocation.LocalNetwork => details.LicenseNetworkName,
+                    LicenseLocation.Server => PgServerDetailsWin.FormatLicenseServerAddress(
+                        details.LicenseServerHost, details.LicenseServerPort),
+                    _ => string.Empty
+                };
+                if (!string.IsNullOrWhiteSpace(endpoint))
+                    summary = $"{summary} — {endpoint}";
+            }
+            else if (SelectedLicenseLocation == LicenseLocation.ThisDevice)
+            {
+                summary = $"{summary} — {W("Messages.LicenseLocalDiscovery", "local license discovery")}";
+            }
+
+            txtLicenseSetupSummary.Text = summary;
+        }
+
+        private void UpdatePgServerSummary()
+        {
+            if (txtPgServerSummary is null)
+                return;
+
+            var host = txtPgHost.Text.Trim();
+            var database = txtPgDatabase.Text.Trim();
+            var port = txtPgPort.Text.Trim();
             txtPgServerSummary.Text = string.IsNullOrWhiteSpace(host) || string.IsNullOrWhiteSpace(database)
                 ? W("Messages.PgDetailsNotEntered", "Enter the server address and database details.")
-                : $"{host}:{port}  |  {database}  |  {licenseLocation}";
+                : $"{host}:{port}  |  {database}";
         }
 
         private bool TryReadPgPort(out int port)
