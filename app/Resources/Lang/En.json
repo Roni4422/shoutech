@@ -3035,6 +3035,8 @@
       "Back": "Back",
       "Finish": "Finish",
       "TestConnection": "Test connection",
+      "Save": "Save",
+      "EnterServerDetails": "Enter server details...",
       "Cancel": "Cancel"
     },
     "Steps": {
