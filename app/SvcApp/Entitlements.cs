@@ -80,6 +80,7 @@ namespace ShouTech.App.Services
         public string? DongleSerial { get; init; }
         public string BindingMode { get; init; } = "Legacy";
         public string LicenseScope { get; init; } = "ThisDevice";
+        public string LicenseServerSigningPublicKeyPem { get; init; } = string.Empty;
         public int? MaxUsers { get; init; }
         public int? MaxCompanies { get; init; }
         public int? MaxDevices { get; init; }
@@ -283,6 +284,7 @@ namespace ShouTech.App.Services
         public string? DongleSerial { get; set; }
         public string BindingMode { get; set; } = "Legacy";
         public string LicenseScope { get; set; } = "ThisDevice";
+        public string LicenseServerSigningPublicKeyPem { get; set; } = string.Empty;
         /// <summary>Component type → component hash (study §4.4).
         /// Hardware mode requires a strong multi-component match.</summary>
         public Dictionary<string, string>? Fingerprint { get; set; }
@@ -395,6 +397,7 @@ namespace ShouTech.App.Services
                 DongleSerial = payload.DongleSerial,
                 BindingMode = string.IsNullOrWhiteSpace(payload.BindingMode) ? "Legacy" : payload.BindingMode.Trim(),
                 LicenseScope = string.IsNullOrWhiteSpace(payload.LicenseScope) ? "ThisDevice" : payload.LicenseScope.Trim(),
+                LicenseServerSigningPublicKeyPem = payload.LicenseServerSigningPublicKeyPem?.Trim() ?? string.Empty,
                 MaxUsers = payload.MaxUsers,
                 MaxCompanies = payload.MaxCompanies,
                 MaxDevices = payload.MaxDevices,
