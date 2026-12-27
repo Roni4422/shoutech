@@ -56,6 +56,26 @@ jobs:
       - name: Audit main dashboard layout and personalization
         run: python tools/main_dashboard_audit.py
 
+      - name: Validate branch server hardening script (parse and safe dry run)
+        shell: pwsh
+        run: |
+          $scriptPath = (Resolve-Path "tools/security/Set-BranchServerHardening.ps1").Path
+          $tokens = $null
+          $parseErrors = $null
+          [System.Management.Automation.Language.Parser]::ParseFile($scriptPath, [ref]$tokens, [ref]$parseErrors) | Out-Null
+          if ($parseErrors.Count -gt 0) {
+            $parseErrors | ForEach-Object { Write-Error $_.Message }
+            exit 1
+          }
+          & $scriptPath -AllowedSmbRemoteAddress @("10.40.0.0/24")
+          $rejected = $false
+          try {
+            & $scriptPath -AllowedSmbRemoteAddress @("Any")
+          } catch {
+            $rejected = $true
+          }
+          if (-not $rejected) { throw "The hardening script accepted an unsafe broad SMB remote address." }
+
       - name: Build SecEng runtime library
         shell: pwsh
         run: |
