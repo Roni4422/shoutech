@@ -62,6 +62,8 @@ namespace ShouTech.App.Views
 
         public string? CreatedCompanyCode { get; private set; }
 
+        public LicenseLocation SelectedLicenseLocation { get; private set; } = LicenseLocation.ThisDevice;
+
         #endregion
 
         #region Constructors
@@ -1156,6 +1158,7 @@ namespace ShouTech.App.Views
             if (dialog.ShowDialog() != true || dialog.Details is not { } details)
                 return;
 
+            SelectedLicenseLocation = details.LicenseLocation;
             txtPgHost.Text = details.Host;
             txtPgPort.Text = details.Port.ToString(CultureInfo.InvariantCulture);
             txtPgDatabase.Text = details.Database;
@@ -1178,9 +1181,22 @@ namespace ShouTech.App.Views
             var host = txtPgHost.Text.Trim();
             var database = txtPgDatabase.Text.Trim();
             var port = txtPgPort.Text.Trim();
+            var locationKey = SelectedLicenseLocation switch
+            {
+                LicenseLocation.LocalNetwork => "Messages.LicenseLocalNetwork",
+                LicenseLocation.Server => "Messages.LicenseServer",
+                _ => "Messages.LicenseThisDevice"
+            };
+            var locationFallback = SelectedLicenseLocation switch
+            {
+                LicenseLocation.LocalNetwork => "Local network",
+                LicenseLocation.Server => "Server",
+                _ => "This device"
+            };
+            var licenseLocation = W(locationKey, locationFallback);
             txtPgServerSummary.Text = string.IsNullOrWhiteSpace(host) || string.IsNullOrWhiteSpace(database)
                 ? W("Messages.PgDetailsNotEntered", "Enter the server address and database details.")
-                : $"{host}:{port}  |  {database}";
+                : $"{host}:{port}  |  {database}  |  {licenseLocation}";
         }
 
         private bool TryReadPgPort(out int port)
