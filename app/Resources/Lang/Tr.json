@@ -2684,7 +2684,19 @@
       "LicenseLocationQuestion": "Bu lisans nerede kullanılacak?",
       "LicenseThisDevice": "Bu cihaz",
       "LicenseLocalNetwork": "Yerel ağ",
-      "LicenseServer": "Sunucu"
+      "LicenseServer": "Sunucu",
+      "LicenseNetworkName": "Lisans ağı / hizmet adı *",
+      "LicenseNetworkNameHint": "Wi-Fi ağ adını değil, ShouTech lisans hizmetinin adını girin.",
+      "LicenseServicePassword": "Lisans hizmeti parolası",
+      "LicenseServicePasswordHint": "ShouTech lisans hizmeti için verilen kimlik bilgisini kullanın. Wi-Fi parolasını girmeyin.",
+      "LicenseServerAddress": "Lisans sunucusu adresi *",
+      "LicenseServerAddressHint": "Lisans hizmetinin DNS adını veya IP adresini girin; gerekirse :port ekleyin. Varsayılan bağlantı noktası 443'tür.",
+      "LicenseServerUsername": "Kimlik doğrulama kullanıcısı",
+      "LicenseServerPassword": "Kimlik doğrulama parolası",
+      "LicenseServerTlsHint": "Lisans kabul edilmeden önce sunucu kimliği ve TLS sertifikası doğrulanmalıdır.",
+      "LicenseNetworkNameRequired": "ShouTech lisans hizmetinin adını girin. Bu, Wi-Fi ağ adı değildir.",
+      "LicenseServerAddressInvalid": "Geçerli bir lisans sunucusu adresi ve bağlantı noktası girin.",
+      "LicenseServerCredentialsIncomplete": "Kimlik doğrulama kullanıcısı ile parolasını birlikte girin veya ikisini de boş bırakın."
     },
     "FiscalHint": {
       "Invalid": "Uyarı: bitiş tarihi başlangıç tarihinden sonra olmalıdır.",
