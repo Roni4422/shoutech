@@ -75,6 +75,13 @@ jobs:
             $rejected = $true
           }
           if (-not $rejected) { throw "The hardening script accepted an unsafe broad SMB remote address." }
+          $broadCidrRejected = $false
+          try {
+            & $scriptPath -AllowedSmbRemoteAddress @("0.0.0.0/0")
+          } catch {
+            $broadCidrRejected = $true
+          }
+          if (-not $broadCidrRejected) { throw "The hardening script accepted an unrestricted CIDR range." }
 
       - name: Build SecEng runtime library
         shell: pwsh
