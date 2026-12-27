@@ -17,7 +17,7 @@ The PostgreSQL host, database, and database credentials are independent of the l
 - `LicensePayload.LicenseScope` is included in the signed entitlement payload and surfaced in the license status window. Older payloads without the claim default to `ThisDevice` for compatibility.
 - The common entitlement evaluator accepts only `ThisDevice` today. Signed `LocalNetwork` and `Server` claims fail closed until their authenticated lease verifiers are implemented. Changing the setup selection cannot grant or broaden an entitlement.
 - Local network discovery uses DNS-SD/mDNS service type `_shoutech-license._tcp` through Haukcode.Mdns. It accepts only candidate advertisements carrying the ShouTech product, license service, and protocol-version TXT identity. TXT records and discovered endpoints are untrusted hints; discovery does not authenticate the host and never grants a license.
-- Discovery results are filtered to usable unicast addresses. The UI explicitly reports that a discovered service identity is not yet verified. No license seat is acquired by discovery.
+- Discovery results are filtered to usable unicast addresses. IPv6 link-local addresses are accepted only when their interface scope identifier is retained; an unscoped link-local address is ambiguous and rejected. The UI explicitly reports that a discovered service identity is not yet verified. No license seat is acquired by discovery.
 - The dialog retains the discovered service hostname, selected network address, and port separately so a future TLS client can connect to the address while validating the certificate against the advertised host name.
 - Company setup persists the selected scope and endpoints in the local company registry. Service passwords are protected with Windows DPAPI CurrentUser protection and are not written in plaintext. The secure settings reader unprotects them only for a caller that needs them. The company-creation service independently validates scope values, requires a service name for LocalNetwork, validates the Server host/port and paired authentication fields, and stores only the connection fields relevant to the selected scope.
 - The dialog provides a TLS verification action for discovered and manually configured servers. It uses the platform certificate chain/name validation and online revocation checking; it never accepts all certificates. A successful TLS probe is transport verification only and does not acquire a license seat or grant an entitlement.
@@ -39,7 +39,7 @@ The PostgreSQL host, database, and database credentials are independent of the l
 - PostgreSQL connection editing does not expose or overwrite license scope fields.
 - Each scope displays only its own fields and preserves the selected choice when the setup dialog is reopened.
 - This device requires no network values.
-- Local network discovery finds only advertisements with the ShouTech product/service/protocol metadata; no result is treated as authenticated.
+- Local network discovery finds only advertisements with the ShouTech product/service/protocol metadata; no result is treated as authenticated. It rejects loopback, wildcard, multicast, and unscoped IPv6 link-local addresses while retaining scoped link-local addresses.
 - TLS probe rejects an untrusted self-signed certificate and reports success only when the OS validates the chain and host name.
 - Local network can be configured manually when mDNS is blocked; service password is never described as a Wi-Fi password.
 - Server requires a valid host and port; credentials must be supplied as a pair.
