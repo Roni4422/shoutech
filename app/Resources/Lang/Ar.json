@@ -3138,7 +3138,9 @@
       "TestConnection": "اختبار الاتصال",
       "Save": "حفظ",
       "EnterServerDetails": "إدخال بيانات الخادم...",
-      "Cancel": "إلغاء"
+      "Cancel": "إلغاء",
+      "ConfigureLicense": "إعداد الترخيص...",
+      "SaveLicenseSettings": "حفظ إعدادات الترخيص"
     },
     "Steps": {
       "AdministratorAccount": "حساب مدير النظام",
@@ -3210,7 +3212,9 @@
       "LicenseServerTlsHint": "يجب التحقق من هوية الخادم وشهادة TLS قبل قبول أي ترخيص.",
       "LicenseNetworkNameRequired": "أدخل اسم خدمة ترخيص ShouTech. هذا ليس اسم شبكة Wi-Fi.",
       "LicenseServerAddressInvalid": "أدخل عنوان خادم ترخيص ومنفذاً صالحين.",
-      "LicenseServerCredentialsIncomplete": "أدخل اسم المستخدم وكلمة المرور معاً، أو اتركهما فارغين معاً."
+      "LicenseServerCredentialsIncomplete": "أدخل اسم المستخدم وكلمة المرور معاً، أو اتركهما فارغين معاً.",
+      "LicenseSetupLabel": "نطاق الترخيص *",
+      "LicenseLocalDiscovery": "البحث المحلي عن الترخيص"
     },
     "FiscalHint": {
       "Invalid": "تنبيه: يجب أن يكون تاريخ النهاية بعد تاريخ البداية.",
