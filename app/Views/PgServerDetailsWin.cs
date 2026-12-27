@@ -74,7 +74,9 @@ public sealed class PgServerDetailsWin : BaseWin
         _licenseOnly = licenseOnly;
         _existingLicenseSettings = existingLicenseSettings;
         _initialLicenseLocation = licenseLocation;
-        Title = W("Messages.PgServerDetailsTitle", "PostgreSQL server details");
+        Title = _licenseOnly
+            ? W("Messages.LicenseSetupTitle", "License setup")
+            : W("Messages.PgServerDetailsTitle", "PostgreSQL server details");
         Width = 440;
         SizeToContent = SizeToContent.Height;
         ResizeMode = ResizeMode.NoResize;
@@ -272,10 +274,10 @@ public sealed class PgServerDetailsWin : BaseWin
 
     private void UpdateLicenseFieldsVisibility()
     {
-        _licenseNetworkFields.Visibility = SelectedLicenseLocation == LicenseLocation.LocalNetwork
+        _licenseNetworkFields.Visibility = _licenseOnly && SelectedLicenseLocation == LicenseLocation.LocalNetwork
             ? Visibility.Visible
             : Visibility.Collapsed;
-        _licenseServerFields.Visibility = SelectedLicenseLocation == LicenseLocation.Server
+        _licenseServerFields.Visibility = _licenseOnly && SelectedLicenseLocation == LicenseLocation.Server
             ? Visibility.Visible
             : Visibility.Collapsed;
     }
