@@ -299,3 +299,34 @@ No migration numbers were taken; nothing to renumber.
 - The vendor License Creator verifies the request signature before preloading company, modules and limits. The issuance CLI verifies the request again before creating a vendor-signed license.
 - The customer imports the signed license through the existing verification path. A request alone never activates modules.
 - Direct payment, live pricing, quote approval and order management are not included in this offline request flow.
+
+
+## License scope enforcement — 2026-12-27
+
+The setup window's three choices are configuration intent, not proof that a
+license server exists. The signed entitlement payload now carries
+`LicenseScope` (`ThisDevice`, `LocalNetwork`, or `Server`). Missing
+scope on older signed payloads defaults to `ThisDevice` for compatibility.
+
+The runtime evaluator currently grants only `ThisDevice`. A signed
+`LocalNetwork` or `Server` payload is rejected fail-closed until the
+corresponding authenticated lease protocol is implemented and verified.
+This prevents a UI selection, a configured endpoint, or a signed scope
+string by itself from granting seats.
+
+The License status window displays the scope read from the verified payload.
+It is not inferred from PostgreSQL settings: the database server and the
+license server remain independent services.
+
+Remaining implementation gates for LocalNetwork / Server:
+- DNS-SD/mDNS discovery for the ShouTech license service, with discovery
+  results treated as untrusted until the server identity is verified.
+- TLS identity pinning or an equivalent vendor-trusted server identity.
+- Authenticated seat leases, heartbeat, safe release, concurrent-seat limits,
+  replay protection, and offline borrow/grace policy.
+- Vendor issuance support and automated tests for scope mismatch, invalid
+  server identity, lease expiry, seat exhaustion, and network interruption.
+
+No network/server license should be issued or advertised as operational
+before those gates are implemented and tested. The device-local entitlement
+path remains independent of internet availability.
