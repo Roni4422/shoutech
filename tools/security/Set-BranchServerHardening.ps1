@@ -91,6 +91,7 @@ function Get-EnabledInboundAllowRulesForPort {
     }
 }
 
+if ($PostgresPort -eq 445) { throw "PostgresPort cannot be the SMB port 445." }
 Assert-RemoteAddressList -Addresses $AllowedSmbRemoteAddress -Name "AllowedSmbRemoteAddress"
 if ($AllowedPostgresRemoteAddress.Count -gt 0) {
     Assert-RemoteAddressList -Addresses $AllowedPostgresRemoteAddress -Name "AllowedPostgresRemoteAddress"
@@ -112,6 +113,8 @@ if (-not $Apply) {
 }
 
 Assert-Administrator
+$smbFirewallRules = @(Get-EnabledInboundAllowRulesForPort -Port 445)
+$postgresFirewallRules = @(Get-EnabledInboundAllowRulesForPort -Port $PostgresPort)
 if (-not (Test-Path -LiteralPath $BackupDirectory)) {
     New-Item -ItemType Directory -Path $BackupDirectory -Force | Out-Null
 }
@@ -135,7 +138,7 @@ if ($PSCmdlet.ShouldProcess($env:COMPUTERNAME, "Disable SMBv1, require SMB signi
 }
 
 if ($PSCmdlet.ShouldProcess("Inbound TCP 445", "Restrict SMB firewall rules to approved remote ranges")) {
-    foreach ($entry in @(Get-EnabledInboundAllowRulesForPort -Port 445)) {
+    foreach ($entry in $smbFirewallRules) {
         $entry.Rule | Get-NetFirewallAddressFilter | Set-NetFirewallAddressFilter -RemoteAddress $AllowedSmbRemoteAddress
     }
     $customSmbRule = Get-NetFirewallRule -DisplayName "ShouTech SMB 445 - Approved Branch Networks" -ErrorAction SilentlyContinue
@@ -148,7 +151,7 @@ if ($PSCmdlet.ShouldProcess("Inbound TCP 445", "Restrict SMB firewall rules to a
 }
 
 if ($PSCmdlet.ShouldProcess("Inbound TCP $PostgresPort", "Restrict PostgreSQL to approved private/VPN ranges or local-only")) {
-    $postgresRules = @(Get-EnabledInboundAllowRulesForPort -Port $PostgresPort)
+    $postgresRules = $postgresFirewallRules
     if ($AllowedPostgresRemoteAddress.Count -eq 0) {
         foreach ($entry in $postgresRules) {
             $entry.Rule | Disable-NetFirewallRule
