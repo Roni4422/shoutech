@@ -2680,7 +2680,11 @@
       "PgAdvancedLogin": "Gelişmiş oturum açma ayarları",
       "PgServerAddressInvalid": "Geçerli bir sunucu adresi ve bağlantı noktası girin.",
       "PgDetailsNotEntered": "Sunucu adresini ve veritabanı adını girin.",
-      "ValidationTitle": "Uyarı"
+      "ValidationTitle": "Uyarı",
+      "LicenseLocationQuestion": "Bu lisans nerede kullanılacak?",
+      "LicenseThisDevice": "Bu cihaz",
+      "LicenseLocalNetwork": "Yerel ağ",
+      "LicenseServer": "Sunucu"
     },
     "FiscalHint": {
       "Invalid": "Uyarı: bitiş tarihi başlangıç tarihinden sonra olmalıdır.",
