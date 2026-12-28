@@ -40,6 +40,48 @@ public sealed partial class JournalRepository : IJournalRepository
         return companyId;
     }
 
+    /// <summary>
+    /// Resolves an installment receipt rate from a master row dated on or before
+    /// the receipt date. Future rates are never used for installment collection.
+    /// </summary>
+    public async Task<decimal> ResolveDatedExchangeRateAsync(
+        Guid companyId, string currencyCode, DateOnly entryDate,
+        CancellationToken cancellationToken = default)
+    {
+        if (companyId == Guid.Empty)
+            throw new ArgumentException("Company is required.", nameof(companyId));
+        if (string.IsNullOrWhiteSpace(currencyCode) || currencyCode.Trim().Length != 3)
+            throw new ArgumentException("A three-letter currency code is required.", nameof(currencyCode));
+
+        var currency = currencyCode.Trim().ToUpperInvariant();
+        await using var connection = CreateConnection();
+        await connection.OpenAsync(cancellationToken).ConfigureAwait(false);
+
+        var baseCurrency = FxRates.ResolveBaseCurrency(connection, null, _provider, companyId);
+        if (string.Equals(currency, baseCurrency, StringComparison.OrdinalIgnoreCase))
+            return 1m;
+
+        var companyKeys = new List<string> { companyId.ToString("D") };
+        await using (var company = CreateCommand(connection, null,
+            "SELECT company_code FROM companies WHERE CAST(company_id AS TEXT) = @company"))
+        {
+            Add(company, "@company", FormatGuid(companyId));
+            var companyCode = Convert.ToString(
+                await company.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false),
+                CultureInfo.InvariantCulture);
+            if (!string.IsNullOrWhiteSpace(companyCode))
+                companyKeys.Insert(0, companyCode.Trim());
+        }
+
+        var rate = FxRates.LookupDatedMasterRate(
+            connection, null, _provider, companyKeys, currency, entryDate);
+        if (rate is not decimal resolvedRate)
+            throw new AppError(ErrorCodes.ExchangeRateMissing,
+                $"No exchange rate for '{currency}' exists on or before {entryDate:yyyy-MM-dd}.",
+                currency, entryDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
+        return resolvedRate;
+    }
+
     public async Task<Guid> ResolveAccountIdAsync(Guid companyId, string accountCode, CancellationToken cancellationToken = default)
     {
         if (companyId == Guid.Empty) throw new ArgumentException("Company is required.", nameof(companyId));
