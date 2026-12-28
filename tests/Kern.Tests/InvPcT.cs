@@ -2218,7 +2218,14 @@ public sealed class InvPostCorrectnessTests
         Assert.Equal(0m, Scalar(db, "SELECT COUNT(*) FROM cls_stock_movements WHERE company_id='IP5' AND material_id=42;"));
         Assert.Equal(1m, Scalar(db, "SELECT COUNT(*) FROM stock_batches WHERE company_id='IP5' AND material_id=43;"));
         Assert.Equal(1m, Scalar(db, "SELECT COUNT(*) FROM stock_serials WHERE company_id='IP5' AND material_id=43;"));
+        Assert.Equal(1m, Scalar(db, "SELECT COUNT(*) FROM stock_cost_layers WHERE company_id='IP5' AND material_id=43;"));
         Assert.Equal(1m, Scalar(db, "SELECT COUNT(*) FROM stock_reservations WHERE company_code='IP5' AND material_id=43;"));
+        Assert.Equal(43m, Scalar(db, "SELECT material_id FROM crm_opportunity_items WHERE item_id='MR-OPP-L1';"));
+        Assert.Equal(43m, Scalar(db, "SELECT material_id FROM pos_held_bill_lines WHERE id='MR-HELD-L1';"));
+        Assert.Equal(43m, Scalar(db, "SELECT material_id FROM pos_cart_draft_lines WHERE id='MR-DRAFT-L1';"));
+        Assert.Equal(43m, Scalar(db, "SELECT material_id FROM spr_price_overrides WHERE id='MR-OVERRIDE-1';"));
+        Assert.Equal(43m, Scalar(db, "SELECT material_id FROM sct_contract_lines WHERE line_id='MR-CONTRACT-L1';"));
+        Assert.Equal(43m, Scalar(db, "SELECT material_id FROM swa_warranties WHERE serial_id=9005;"));
         Assert.Equal("MAT-43", ReadText("SELECT cls_code FROM stock_reservations WHERE reservation_id='MR-RES-1';"));
         Assert.Equal("MAT-43", ReadText("SELECT cls_code FROM crm_opportunity_items WHERE item_id='MR-OPP-L1';"));
         Assert.Equal("MAT-43", ReadText("SELECT cls_code FROM pos_held_bill_lines WHERE id='MR-HELD-L1';"));
