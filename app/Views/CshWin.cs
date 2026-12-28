@@ -102,6 +102,7 @@ public sealed class CshWin : BaseWin, IWindowMode
 
     private readonly ObservableCollection<CshLineVm> _lines = new();
     private Guid? _currentJournalId;
+    private string? _installmentScheduleId;
     private bool _isPosted;
     private string _storedDocNo = string.Empty;
     private string _editSnapshot = string.Empty;
@@ -118,6 +119,7 @@ public sealed class CshWin : BaseWin, IWindowMode
         WindowStartupLocation = WindowStartupLocation.CenterScreen;
 
         BuildUi();
+        _dtDate.SelectedDateChanged += async (_, _) => await RefreshInstallmentRateAsync();
         ApplyLocalizedText();
         ResetVoucher();
         Loaded += OnLoaded;
@@ -176,15 +178,13 @@ public sealed class CshWin : BaseWin, IWindowMode
             throw new InvalidOperationException("The customer's settlement account must resolve to an active postable account.");
 
         ResetVoucher();
+        _installmentScheduleId = scheduleId.Trim();
         var payerName = customer.Name;
         _txtParty.Text = payerName;
         _txtPartyCode.Text = customerPartyCode.Trim();
         _cbPartyKind.SelectedIndex = 0;
         _txtCur.Text = currency;
-        var companyId = await _store.ResolveCompanyIdAsync(CurrentCompanyCode);
-        var datedRate = await _store.ResolveDatedExchangeRateAsync(
-            companyId, currency, DateOnly.FromDateTime(_dtDate.SelectedDate ?? DateTime.Today));
-        _txtRate.Text = datedRate.ToString("0.########", CultureInfo.InvariantCulture);
+        await RefreshInstallmentRateAsync();
         _txtRefNo.Text = $"INS:{scheduleId.Trim()}";
         var sourceReference = (installmentReference ?? string.Empty).Trim();
         _txtMemo.Text = string.IsNullOrWhiteSpace(sourceReference)
@@ -214,6 +214,32 @@ public sealed class CshWin : BaseWin, IWindowMode
         RefreshCalculations();
         WarnDirty = true;
         _editSnapshot = CaptureEditState();
+    }
+
+    private async Task RefreshInstallmentRateAsync()
+    {
+        if (string.IsNullOrWhiteSpace(_installmentScheduleId) || _store is null)
+            return;
+        if (!_dtDate.SelectedDate.HasValue)
+        {
+            _txtRate.Text = "0";
+            return;
+        }
+
+        try
+        {
+            var companyId = await _store.ResolveCompanyIdAsync(CurrentCompanyCode);
+            var rate = await _store.ResolveDatedExchangeRateAsync(
+                companyId,
+                _txtCur.Text.Trim(),
+                DateOnly.FromDateTime(_dtDate.SelectedDate.Value));
+            _txtRate.Text = rate.ToString("0.########", CultureInfo.InvariantCulture);
+        }
+        catch (Exception ex)
+        {
+            _txtRate.Text = "0";
+            ReportWindowError(ex, MessageBoxImage.Warning);
+        }
     }
 
     private void PopulateNatureOptions()
@@ -580,6 +606,7 @@ public sealed class CshWin : BaseWin, IWindowMode
 
     private void ResetVoucher()
     {
+        _installmentScheduleId = null;
         _currentJournalId = null;
         _isPosted = false;
         _storedDocNo = LangDirSv.WesternDigits(AllocateVoucherNumber());
