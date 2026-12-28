@@ -239,6 +239,16 @@ app.MapPost("/v1/leases/claim", async (
             _ => Results.BadRequest(new { code = result.Status.ToString() })
         };
 
+    var currentGrant = await registry.GetActiveAsync(
+        request.LicenseId, server.VendorPublicKeyPem, server.ServerIdentity,
+        DateTimeOffset.UtcNow, context.RequestAborted);
+    if (currentGrant is null || currentGrant.IssuedAtUtc != grant.IssuedAtUtc)
+    {
+        await seatLedger.ReleaseAsync(
+            result.Lease.LeaseId, clientId, DateTimeOffset.UtcNow, context.RequestAborted);
+        return Results.StatusCode(StatusCodes.Status403Forbidden);
+    }
+
     var signed = LicenseLeaseResponseSigner.Sign(
         result.Lease, server.ServerIdentity, request.ChallengeNonce, server.SigningKey);
     return Results.Ok(signed);
@@ -271,7 +281,16 @@ app.MapPost("/v1/leases/renew", async (
         return result.Status == SeatOperationStatus.Expired
             ? Results.Conflict(new { code = "LeaseExpired" })
             : Results.NotFound(new { code = "LeaseNotFound" });
-    if (!server.MatchesSigningPublicKey(grant.ServerSigningPublicKeyPem))
+    var currentGrant = await registry.GetActiveAsync(
+        request.LicenseId, server.VendorPublicKeyPem, server.ServerIdentity,
+        DateTimeOffset.UtcNow, context.RequestAborted);
+    if (currentGrant is null || currentGrant.IssuedAtUtc != grant.IssuedAtUtc)
+    {
+        await seatLedger.ReleaseAsync(
+            result.Lease.LeaseId, clientId, DateTimeOffset.UtcNow, context.RequestAborted);
+        return Results.StatusCode(StatusCodes.Status403Forbidden);
+    }
+    if (!server.MatchesSigningPublicKey(currentGrant.ServerSigningPublicKeyPem))
         return Results.Problem(statusCode: StatusCodes.Status503ServiceUnavailable, title: "License signing key mismatch.");
 
     return Results.Ok(LicenseLeaseResponseSigner.Sign(
