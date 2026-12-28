@@ -41,9 +41,9 @@ The PostgreSQL host, database, and database credentials are independent of the l
 
 ## Remaining backend gates before enabling network/server licensing
 
-1. Implement a ShouTech license-server host service that advertises the DNS-SD service with a documented TXT contract and a stable server identity.
-2. Authenticate the server with TLS certificate validation and a vendor-trusted identity pin or equivalent signed challenge. Never trust the mDNS TXT record, IP address, hostname, or user-entered name as identity proof.
-3. Complete the lease protocol around the new verifier: request a cryptographically random single-use challenge; implement the license-server service and atomic seat ledger; add authenticated acquire/renew/release endpoints; persist lease state safely; and handle heartbeat, idempotent release, crash recovery, revocation, and clock rollback. The client verifier requires the lease signature key and stable server identity to be included in the vendor-signed license payload.
+1. The separate Windows Service now advertises the DNS-SD service using the documented product/service/protocol TXT contract and stable server identity. Validate advertisement behavior on supported LAN adapters; mDNS remains discovery only.
+2. The host requires TLS 1.2/1.3, trusted server certificates, mTLS client certificates, and a vendor-signed lease-signing public key. The ERP client still needs to enforce TLS hostname/chain validation and verify every signed lease response; never trust mDNS TXT records, IP addresses, or user-entered names as identity proof.
+3. The host now provides authenticated grant registration/revocation and acquire/renew/release endpoints over the atomic seat ledger. The ERP client still needs secure certificate provisioning, persistent lease state, heartbeat/recovery, and clock-rollback defenses. The host re-verifies the vendor-signed grant before each claim/renew operation.
 4. Define and implement offline borrow/grace semantics. A lease must have bounded expiry and cannot be extended locally by changing the system clock.
 5. Store credentials using a Windows OS-protected credential store (or DPAPI-protected secret store with strict ACLs); never write plaintext secrets to company databases, logs, telemetry, or ordinary application configuration.
 6. Keep database and licensing connectivity as separate services, health states, credentials, error messages, and test cases.
