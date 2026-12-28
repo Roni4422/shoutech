@@ -83,6 +83,21 @@ public sealed class VendorLicenseGrantVerifierTests
     }
 
     [Fact]
+    public void PayloadFingerprintDifferentFromSignedEnvelope_IsRejected()
+    {
+        using var vendor = RSA.Create(3072);
+        using var server = RSA.Create(3072);
+        var envelope = CreateEnvelope(
+            vendor, server, DateTimeOffset.UtcNow, "Server", 5, mismatchedPayloadFingerprint: true);
+
+        var result = VendorLicenseGrantVerifier.Validate(
+            envelope, vendor.ExportSubjectPublicKeyInfoPem(), DateTimeOffset.UtcNow);
+
+        Assert.False(result.IsValid);
+        Assert.Equal("GrantNotEligibleForServer", result.FailureCode);
+    }
+
+    [Fact]
     public void WeakServerSigningKey_IsRejectedEvenWhenVendorSignatureIsValid()
     {
         using var vendor = RSA.Create(3072);
@@ -98,7 +113,8 @@ public sealed class VendorLicenseGrantVerifierTests
 
     private static string CreateEnvelope(
         RSA vendor, RSA server, DateTimeOffset issuedAt, string scope,
-        int maxUsers, DateTimeOffset? expiresAt = null)
+        int maxUsers, DateTimeOffset? expiresAt = null,
+        bool mismatchedPayloadFingerprint = false)
     {
         var installationId = new string('a', 64);
         var fingerprint = new Dictionary<string, string>
@@ -120,7 +136,10 @@ public sealed class VendorLicenseGrantVerifierTests
             licenseScope = scope,
             licenseServerSigningPublicKeyPem = server.ExportSubjectPublicKeyInfoPem(),
             licenseServerIdentity = "server-east-1",
-            fingerprint,
+            fingerprint = mismatchedPayloadFingerprint
+                ? new Dictionary<string, string>(fingerprint, StringComparer.OrdinalIgnoreCase)
+                    { ["MachineGuid"] = new string('e', 64) }
+                : fingerprint,
             issuedAtUtc = issuedAt,
             expiresAtUtc = expiresAt ?? issuedAt.AddDays(90)
         });
