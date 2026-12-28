@@ -453,7 +453,7 @@ public sealed class InstallmentsWin : BaseWin
 
             var receipt = AppHost.ResolveCompanyService<CshWin>(CshKind.Receipt);
             receipt.Owner = this;
-            receipt.PrepareInstallmentReceipt(
+            await receipt.PrepareInstallmentReceiptAsync(
                 plan.PartyCode,
                 amount,
                 row.Seq,
