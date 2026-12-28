@@ -1868,7 +1868,7 @@ namespace ShouTech.App.Views
                         root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
                         root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
                         root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-                        root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+                        root.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
 
                         AddMaterialPickerRow(root, 0, _sourceMaterialLabel, _sourceMaterial, _sourceLookup,
                             (_, _) => PickMaterial(_sourceMaterial, true));
@@ -1897,6 +1897,7 @@ namespace ShouTech.App.Views
                         var progressPanel = new StackPanel
                         {
                             Orientation = Orientation.Vertical,
+                            VerticalAlignment = VerticalAlignment.Bottom,
                             Margin = new Thickness(0, 8, 0, 0)
                         };
                         _historyProgressText.Margin = new Thickness(0, 0, 0, 4);
