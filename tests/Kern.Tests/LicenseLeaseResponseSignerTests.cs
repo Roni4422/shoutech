@@ -2,6 +2,7 @@ using System;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
+using System.Text.Json;
 using ShouTech.LicenseServer;
 using Xunit;
 
@@ -20,6 +21,11 @@ public sealed class LicenseLeaseResponseSignerTests
 
         var envelope = LicenseLeaseResponseSigner.Sign(
             lease, "server-east-1", "random-client-challenge", rsa);
+
+        var wireJson = JsonSerializer.Serialize(envelope);
+        using var wireDocument = JsonDocument.Parse(wireJson);
+        Assert.True(wireDocument.RootElement.TryGetProperty("PayloadJson", out _));
+        Assert.True(wireDocument.RootElement.TryGetProperty("Signature", out _));
 
         var signature = Convert.FromBase64String(envelope.Signature);
         Assert.True(rsa.VerifyData(
