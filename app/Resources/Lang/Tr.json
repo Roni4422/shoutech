@@ -281,7 +281,7 @@
     "MaterialMoveCloseBlocked": "Aktarım devam ediyor. İşlem tamamlanmadan veya geri alınmadan pencere kapatılamaz.",
     "MaterialMoveRolledBack": "Aktarım başarısız oldu. Tüm değişiklikler geri alındı.",
     "MaterialMoveValuationMismatch": "Malzemeler aynı değerleme yöntemini ve maliyet para birimini kullanmalıdır.",
-    "MaterialMoveTrackingMismatch": "Stok izleme ayarları ve malzeme sınıflandırmaları eşleşmelidir.",
+    "MaterialMoveTrackingMismatch": "Malzemelerin parti, seri numarası, lot, son kullanma tarihi, stok, hizmet ve ürün türü ayarları uyumlu olmalıdır.",
     "MaterialMoveStageReady": "Hazır",
     "MaterialMoveStageValidating": "Malzemeler doğrulanıyor",
     "MaterialMoveStageConnected": "Veritabanına bağlandı",
@@ -292,7 +292,8 @@
     "MaterialMoveStageFinal": "Bakiyeler ve referanslar doğrulanıyor",
     "MaterialMoveStageCompleted": "Aktarım tamamlandı",
     "MaterialMoveStageFailed": "Aktarım başarısız",
-    "MaterialMoveStageProcessing": "Malzeme geçmişi işleniyor"
+    "MaterialMoveStageProcessing": "Malzeme geçmişi işleniyor",
+    "MaterialMoveCostMismatch": "Malzemeler aynı stok değerleme yöntemini ve maliyet para birimini kullanmalıdır."
   },
   "Accounts": {
     "Title": "Hesaplar",
