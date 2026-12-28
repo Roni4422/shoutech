@@ -75,9 +75,9 @@ public sealed class FinancialAnalysisWin : BaseWin
     public FinancialAnalysisWin()
     {
         Width = 1180;
-        Height = 900;
-        MinWidth = 760;
-        MinHeight = 520;
+        Height = 820;
+        MinWidth = 660;
+        MinHeight = 360;
         BuildUi();
         Loaded += OnLoaded;
     }
@@ -108,7 +108,7 @@ public sealed class FinancialAnalysisWin : BaseWin
         _closeButton.Click += (_, _) => Close();
         root.Children.Add(F2Ui.BottomBar(_refreshButton, _closeButton));
 
-        var content = new DockPanel();
+        var content = new StackPanel();
         var filter = F2Ui.CreateFormGrid(2);
         filter.Margin = new Thickness(0, 0, 0, 8);
         F2Ui.AddField(_labels, filter, 0, 0, "FinAnalysis.From", _from);
@@ -155,17 +155,18 @@ public sealed class FinancialAnalysisWin : BaseWin
         _grid.Columns.Add(F2Ui.TextCol(_headers, "FinAnalysis.Ratio", nameof(RatioRow.Ratio), 210));
         _grid.Columns.Add(F2Ui.TextCol(_headers, "FinAnalysis.Value", nameof(RatioRow.Value), 120, numeric: true));
         _grid.Columns.Add(F2Ui.TextCol(_headers, "FinAnalysis.Inputs", nameof(RatioRow.Inputs), 640));
+        _grid.Height = 220;
 
-        var analysisTables = new Grid { Height = 232, Margin = new Thickness(0, 0, 0, 8) };
+        var analysisTables = new Grid { Height = 252, Margin = new Thickness(0, 0, 0, 8) };
         analysisTables.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         analysisTables.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         F2Ui.ConfigureGrid(_cashFlowGrid);
         _cashFlowGrid.Columns.Add(F2Ui.TextCol(_headers, "FinAnalysis.Section", nameof(CashFlowSummaryRow.Section), 180));
         _cashFlowGrid.Columns.Add(F2Ui.TextCol(_headers, "FinAnalysis.Amount", nameof(CashFlowSummaryRow.Amount), 130, numeric: true));
         F2Ui.ConfigureGrid(_agingGrid);
-        _agingGrid.Columns.Add(F2Ui.TextCol(_headers, "FinAnalysis.AgingBucket", nameof(AgingSummaryRow.Bucket), 130));
-        _agingGrid.Columns.Add(F2Ui.TextCol(_headers, "FinAnalysis.Receivables", nameof(AgingSummaryRow.Receivables), 130, numeric: true));
-        _agingGrid.Columns.Add(F2Ui.TextCol(_headers, "FinAnalysis.Payables", nameof(AgingSummaryRow.Payables), 130, numeric: true));
+        _agingGrid.Columns.Add(F2Ui.TextCol(_headers, "FinAnalysis.AgingBucket", nameof(AgingSummaryRow.Bucket), 100));
+        _agingGrid.Columns.Add(F2Ui.TextCol(_headers, "FinAnalysis.Receivables", nameof(AgingSummaryRow.Receivables), 100, numeric: true));
+        _agingGrid.Columns.Add(F2Ui.TextCol(_headers, "FinAnalysis.Payables", nameof(AgingSummaryRow.Payables), 100, numeric: true));
         _cashFlowGrid.Height = 128;
         _agingGrid.Height = 128;
         _cashFlowTitle.FontWeight = FontWeights.SemiBold;
@@ -191,7 +192,13 @@ public sealed class FinancialAnalysisWin : BaseWin
         content.Children.Add(analysisTables);
         content.Children.Add(_grid);
 
-        root.Children.Add(content);
+        var scroll = new ScrollViewer
+        {
+            VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
+            HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled,
+            Content = content
+        };
+        root.Children.Add(scroll);
         Content = root;
         ApplyLocalizedText();
     }
