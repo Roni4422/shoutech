@@ -183,15 +183,19 @@ public static class VendorLicenseGrantVerifier
             return null;
 
         var issuedAt = ReadDate(payload, "issuedAtUtc");
-        var expiresAt = ReadNullableDate(payload, "expiresAtUtc");
+        if (!TryReadNullableDate(payload, "expiresAtUtc", out var expiresAt))
+            return null;
+        var maxCompanies = ReadInt(payload, "maxCompanies");
+        var maxDevices = ReadInt(payload, "maxDevices");
         if (issuedAt is null || issuedAt > nowUtc.AddMinutes(2) ||
             (expiresAt is not null && expiresAt <= issuedAt) ||
-            (expiresAt is not null && expiresAt <= nowUtc))
+            (expiresAt is not null && expiresAt <= nowUtc) ||
+            maxCompanies is <= 0 || maxDevices is <= 0)
             return null;
 
         return new VendorLicenseGrant(
             licenseId, customer, edition, modules, maxUsers.Value,
-            ReadInt(payload, "maxCompanies"), ReadInt(payload, "maxDevices"),
+            maxCompanies, maxDevices,
             issuedAt.Value, expiresAt, scope, serverKey, serverIdentity);
     }
 
@@ -210,11 +214,18 @@ public static class VendorLicenseGrantVerifier
                System.Globalization.DateTimeStyles.AssumeUniversal | System.Globalization.DateTimeStyles.AdjustToUniversal,
                out var result) ? result : null;
 
-    private static DateTimeOffset? ReadNullableDate(JsonElement element, string name)
+    private static bool TryReadNullableDate(JsonElement element, string name, out DateTimeOffset? result)
     {
+        result = null;
         if (!element.TryGetProperty(name, out var value) || value.ValueKind == JsonValueKind.Null)
-            return null;
-        return ReadDate(element, name);
+            return true;
+        if (value.ValueKind != JsonValueKind.String ||
+            !DateTimeOffset.TryParse(value.GetString(), System.Globalization.CultureInfo.InvariantCulture,
+                System.Globalization.DateTimeStyles.AssumeUniversal | System.Globalization.DateTimeStyles.AdjustToUniversal,
+                out var parsed))
+            return false;
+        result = parsed;
+        return true;
     }
 
     private static string FingerprintCanonical(Dictionary<string, string>? fingerprint)
