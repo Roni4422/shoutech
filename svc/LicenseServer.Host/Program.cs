@@ -211,7 +211,7 @@ app.MapPost("/v1/leases/claim", async (
         return Results.BadRequest(new { code = "InvalidRequest" });
 
     var featureCode = request.FeatureCode.Trim().ToUpperInvariant();
-    var grant = await registry.GetActiveAsync(request.LicenseId, DateTimeOffset.UtcNow, context.RequestAborted);
+    var grant = await registry.GetActiveAsync(request.LicenseId, server.VendorPublicKeyPem, server.ServerIdentity, DateTimeOffset.UtcNow, context.RequestAborted);
     if (grant is null)
         return Results.StatusCode(StatusCodes.Status403Forbidden);
     if (!grant.Modules.Contains(featureCode))
@@ -245,8 +245,8 @@ app.MapPost("/v1/leases/renew", async (
 {
     var clientId = GetClientId(context);
     if (clientId is null || !ValidChallenge(request.ChallengeNonce) ||
-        string.IsNullOrWhiteSpace(request.LicenseId) ||
-        string.IsNullOrWhiteSpace(request.LeaseId))
+        string.IsNullOrWhiteSpace(request.LicenseId) || request.LicenseId.Length > 80 ||
+        string.IsNullOrWhiteSpace(request.LeaseId) || request.LeaseId.Length > 64)
         return Results.BadRequest(new { code = "InvalidRequest" });
 
     var grant = await registry.GetActiveAsync(request.LicenseId, DateTimeOffset.UtcNow, context.RequestAborted);
@@ -276,8 +276,8 @@ app.MapPost("/v1/leases/release", async (
     LicenseSeatLedger seatLedger) =>
 {
     var clientId = GetClientId(context);
-    if (clientId is null || string.IsNullOrWhiteSpace(request.LeaseId) ||
-        string.IsNullOrWhiteSpace(request.LicenseId))
+    if (clientId is null || string.IsNullOrWhiteSpace(request.LeaseId) || request.LeaseId.Length > 64 ||
+        string.IsNullOrWhiteSpace(request.LicenseId) || request.LicenseId.Length > 80)
         return Results.BadRequest(new { code = "InvalidRequest" });
 
     var result = await seatLedger.ReleaseAsync(
