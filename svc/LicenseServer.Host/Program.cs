@@ -10,6 +10,8 @@ builder.Host.UseWindowsService(options => options.ServiceName = "ShouTech Licens
 
 var configuration = builder.Configuration;
 var serverIdentity = Required(configuration["LicenseServer:ServerIdentity"], "LicenseServer:ServerIdentity");
+if (serverIdentity.Length > 160 || serverIdentity.Any(char.IsControl))
+    throw new InvalidOperationException("LicenseServer:ServerIdentity must be a stable identifier of at most 160 printable characters.");
 var vendorPublicKeyPath = Required(configuration["LicenseServer:VendorPublicKeyPath"], "LicenseServer:VendorPublicKeyPath");
 var vendorPublicKeyPem = await File.ReadAllTextAsync(vendorPublicKeyPath);
 var tlsThumbprint = NormalizeThumbprint(Required(configuration["LicenseServer:TlsCertificateThumbprint"], "LicenseServer:TlsCertificateThumbprint"));
@@ -28,6 +30,12 @@ var tlsCertificate = FindMachineCertificate(tlsThumbprint);
 var signingCertificate = FindMachineCertificate(signingThumbprint);
 if (!tlsCertificate.HasPrivateKey || !signingCertificate.HasPrivateKey)
     throw new InvalidOperationException("The configured LocalMachine certificates must have accessible private keys.");
+if (!HasEndEntityCertificate(tlsCertificate) ||
+    !HasEnhancedKeyUsage(tlsCertificate, "1.3.6.1.5.5.7.3.1"))
+    throw new InvalidOperationException("The TLS certificate must be a trusted end-entity certificate with Server Authentication EKU.");
+if (!HasEndEntityCertificate(signingCertificate) ||
+    !HasDigitalSignatureKeyUsage(signingCertificate))
+    throw new InvalidOperationException("The lease-signing certificate must be a trusted end-entity certificate with Digital Signature key usage.");
 
 using (var vendorRsa = RSA.Create())
 {
@@ -325,6 +333,19 @@ static X509Certificate2 FindMachineCertificate(string thumbprint)
     return certificate ?? throw new InvalidOperationException(
         $"A valid LocalMachine\\My certificate with an accessible private key was not found for SHA-256 thumbprint {thumbprint}.");
 }
+
+static bool HasEndEntityCertificate(X509Certificate2 certificate)
+    => certificate.Extensions.OfType<X509BasicConstraintsExtension>()
+        .Any(extension => !extension.CertificateAuthority);
+
+static bool HasEnhancedKeyUsage(X509Certificate2 certificate, string oid)
+    => certificate.Extensions.OfType<X509EnhancedKeyUsageExtension>()
+        .Any(extension => extension.EnhancedKeyUsages.Cast<Oid>()
+            .Any(usage => string.Equals(usage.Value, oid, StringComparison.Ordinal)));
+
+static bool HasDigitalSignatureKeyUsage(X509Certificate2 certificate)
+    => certificate.Extensions.OfType<X509KeyUsageExtension>()
+        .Any(extension => extension.KeyUsages.HasFlag(X509KeyUsageFlags.DigitalSignature));
 
 static string CertificateSha256Thumbprint(X509Certificate2 certificate)
     => NormalizeThumbprint(certificate.GetCertHashString(HashAlgorithmName.SHA256));
