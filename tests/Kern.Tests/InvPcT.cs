@@ -2093,7 +2093,7 @@ public sealed class InvPostCorrectnessTests
             VALUES
                 (44, '{CompanyCode}', 'MAT-44', 'Bonus owner', 1, 0, 0, 'MAT-42');
             INSERT INTO cls_cat (cls_id, company_id, category_code, name)
-            VALUES (4200, '{CompanyCode}', 'CLASS-42', 'Class 42');
+            VALUES (4200, '{db.CompanyId:D}', 'CLASS-42', 'Class 42');
             INSERT INTO customer_prices
                 (id, company_id, party_code, cls_code, price, is_active, is_deleted)
             VALUES
@@ -2262,7 +2262,7 @@ public sealed class InvPostCorrectnessTests
         Assert.Equal("MAT-43", ReadText("SELECT cls_code FROM sct_contract_lines WHERE line_id='MR-CONTRACT-L1';"));
         Assert.Equal("MAT-43", ReadText("SELECT cls_code FROM swa_warranties WHERE serial_id=9005;"));
         Assert.Equal("MAT-43", ReadText("SELECT bonus_item_code FROM cls WHERE company_id='IP5' AND material_id=44;"));
-        Assert.Equal("42", ReadText("SELECT cls_id FROM cls_cat WHERE company_id='IP5' AND category_code='CLASS-42';"));
+        Assert.Equal("4200", ReadText("SELECT cls_id FROM cls_cat WHERE company_id='{db.CompanyId:D}' AND category_code='CLASS-42';"));
         Assert.Equal(43m, Scalar(db, "SELECT material_id FROM stock_revaluation_jobs WHERE job_id='MR-JOB-1';"));
         Assert.Equal(43m, Scalar(db, "SELECT material_id FROM stock_revaluation_job_lines WHERE job_id='MR-JOB-1';"));
     }
