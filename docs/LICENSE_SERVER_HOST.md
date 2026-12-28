@@ -47,7 +47,7 @@ The application has not been installed or hardened on a live host by this change
 
 ## Current integration boundary
 
-The host and API are now present as a backend foundation, but ShouTech ERP's entitlement provider does not yet call these endpoints. LocalNetwork and Server must remain fail-closed in the ERP until a production client transport is implemented and verified for TLS name validation, mTLS certificate provisioning, challenge generation, signed lease verification, persistent lease storage, heartbeat recovery, revocation, and offline behavior.
+The host and API are now present as a backend foundation. The ERP also has a client transport in `app/SvcApp/LicenseServerLeaseClient.cs`: it requires an explicit client-authentication certificate, uses the operating-system TLS trust chain and revocation checking, enforces HTTPS-only endpoint parsing, bounds response size, and verifies the signed lease against the license ID, server identity, feature code, and one-time challenge. Claim, renew, and release calls are available through this transport. The transport is not yet wired into the entitlement refresh/provider lifecycle. LocalNetwork and Server must remain fail-closed in the ERP until client-certificate provisioning, durable lease persistence, heartbeat/recovery, safe release on shutdown, revocation handling, and offline behavior are integrated and tested.
 
 The current v2 license envelope also does not provide confidentiality: its AES key is derivable from public envelope metadata and the vendor public key. The payload must contain no secrets. A future envelope version is required if confidentiality is needed.
 
