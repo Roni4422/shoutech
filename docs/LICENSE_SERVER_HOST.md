@@ -22,6 +22,7 @@ The Windows Service host is a separate ASP.NET Core process and uses the standal
 | GET | /healthz | Any allowed certificate at TLS handshake | Process health |
 | POST | /v1/admin/grants | Admin | Register a vendor-signed license envelope |
 | POST | /v1/admin/grants/{licenseId}/revoke | Admin | Revoke a registered grant |
+| GET | /v1/admin/grants/{licenseId}/seats | Admin | Inspect active leases grouped by feature |
 | POST | /v1/leases/claim | Client | Atomically claim one feature seat |
 | POST | /v1/leases/renew | Client | Renew a lease owned by that certificate |
 | POST | /v1/leases/release | Client | Release a lease owned by that certificate |
@@ -51,4 +52,4 @@ The current v2 license envelope also does not provide confidentiality: its AES k
 
 ## Test gates
 
-The library now has tests for grant persistence, wrong-server rejection, idempotent registration, revocation replay rejection, and signed lease response generation. The host project is included in build/ShouTech.sln, so the Windows CI solution build compiles it. No host integration test or successful CI result is claimed until the current workflow finishes. The next tests must exercise the actual Kestrel host with trusted and untrusted client certificates, wrong host identities, bad vendor grants, capacity exhaustion, renew/release ownership, revocation, and process restart.
+The library now has tests for grant persistence, wrong-server rejection, idempotent registration, revocation replay rejection, signed lease response generation, and active lease inventory. The host exposes an admin-only seat inventory endpoint grouped by feature. The host project is included in build/ShouTech.sln, so the Windows CI solution build compiles it. No host integration test or successful CI result is claimed until the current workflow finishes. The next tests must exercise the actual Kestrel host with trusted and untrusted client certificates, wrong host identities, bad vendor grants, capacity exhaustion, renew/release ownership, revocation, and process restart.
