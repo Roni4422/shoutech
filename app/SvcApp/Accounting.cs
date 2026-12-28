@@ -996,6 +996,30 @@ internal static class AccRepo
                 _ => null
             };
         }
+        if (string.IsNullOrWhiteSpace(finalCode))
+            return null;
+
+        // Parent-based inference is a convenience, not an explicit mapping.
+        // Small/custom charts may not define the standard closing accounts;
+        // in that case leave the account unmapped and let SaveCore enforce
+        // the requirement only when the company actually has closing accounts.
+        using (var candidate = connection.CreateCommand())
+        {
+            candidate.Transaction = transaction;
+            candidate.CommandText = $"""
+                SELECT 1
+                FROM chart_of_accounts
+                WHERE company_id=$company AND account_code=$code
+                  AND system_role LIKE 'SYSTEM_CLOSING_%'
+                  AND is_postable={FalseLiteral} AND is_deleted={FalseLiteral}
+                LIMIT 1;
+                """;
+            Add(candidate, "$company", CompanyValue(companyGuid));
+            Add(candidate, "$code", finalCode);
+            if (candidate.ExecuteScalar() is null)
+                return null;
+        }
+
         return ResolveFinalAccountId(connection, transaction, companyGuid, finalCode, null);
     }
 
