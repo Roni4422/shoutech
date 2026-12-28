@@ -152,3 +152,50 @@ The first Financial Intelligence presentation increment is now being built on th
 - Added localized labels for English, Arabic, French and Turkish.
 
 This is a code increment, not a visual-acceptance or release claim. Windows CI and database parity checks must pass, and the window still requires screenshot-based review at multiple DPI scales, themes and language directions. DSO remains withheld from the visible dashboard until a trustworthy credit-sales-only source and period-opening/closing receivables provenance are wired into the live view.
+
+## 10. Owner-approved dashboard composition — 2026-12-28
+
+The uploaded chart-gallery reference is a layout inspiration only. ShouTech must use its own native WPF visual language and real company data; do not copy the reference product's branding, chart skins, or decorative colors.
+
+### 10.1 Fixed analytical workspace
+
+- Keep the existing main landing page (clock and daily information) unchanged.
+- The Intelligence Center is a separate management workspace.
+- Reserve a dedicated source-navigation rail on the physical right edge of the workspace. Its direction and text follow the active language; in Arabic the shell is RTL and in English/French/Turkish it is LTR, while the source rail remains on the intended physical right edge.
+- The remaining workspace is a responsive 2-by-2 grid: exactly four chart panels visible in the main view. Each panel has the same visual weight, title area, plotting area, legend/summary region and hover behavior. On narrow windows the grid may reflow to one column rather than compressing chart labels.
+- Do not turn the workspace into a gallery of many small chart thumbnails. Each of the four charts must be large enough to read and compare.
+
+### 10.2 Source rail
+
+Group selectable sources by management domain, with clear expandable groups and source labels rather than database table names:
+
+- Sales: sales invoices, returns, customers, sales representatives and margins.
+- Purchasing: purchase invoices, returns and suppliers.
+- Finance: chart of accounts, general ledger, cashboxes, banks, receipts, payments, expenses, income, receivables and payables.
+- Inventory: materials, warehouses, stock movement, valuation and slow-moving stock.
+- Operations: POS, manufacturing, production cost and work in progress.
+- Management: employees, payroll, branches, budgets and performance indicators.
+
+A source may appear as selectable only when its live provider, company scope, permission check and drill-through route are implemented. Unavailable sources must be visibly disabled or marked as not yet connected; never populate a chart with illustrative or fabricated figures.
+
+### 10.3 Four chart slots and behavior
+
+- The four slots are role-configurable, but their default composition is selected from the current user's authorized sources.
+- The general manager receives cross-company/branch summaries only within granted scope; the financial manager receives liquidity, cash/bank, income/expense, receivables/payables and ledger analysis; sales, purchasing, inventory, HR and production managers receive their own operational views.
+- Selecting a source updates the active chart configuration or opens its permitted source view; it must not bypass document-level or company-level authorization.
+- Hover on every data mark (bar, line point, pie/doughnut segment, label where meaningful) shows the exact metric, period/category, formatted value and comparison context. Clicking a mark drills into the exact authorized source rows.
+- Shared date range, comparison period, branch and currency filters apply consistently to all four panels.
+- Persist personal layouts by company and user; shared role layouts require the appropriate management permission.
+
+### 10.4 Visual and operational acceptance
+
+- Use the main shell's theme resources, font family, title bar, language catalog and company database context.
+- Keep chart text at 11 pt or larger, with consistent axes, plot margins, zero baselines where applicable, legend placement and tooltip typography.
+- Four panels resize with the window and support 100%, 125% and 150% display scaling.
+- Include distinct loading, no-data, stale-data, error and access-denied states.
+- Query work is asynchronous and cancellable; no UI freeze and no synthetic progress.
+- Offline operation is mandatory. All displayed amounts must identify their currency and reporting period.
+- The right source rail and four chart slots must be checked in Arabic RTL and English/French/Turkish LTR, light/dark themes and multiple window sizes before acceptance.
+
+This composition supersedes the earlier idea of a single financial page with a long vertical sequence of charts and tables. The financial analysis window remains available for detailed ratios and supporting tables; the Intelligence Center is the four-panel, source-driven management workspace.
+
