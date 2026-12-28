@@ -49,8 +49,8 @@ public sealed class ToolsWin : BaseWin
         Ribbon("ToolsWin.CardRollover", "ToolsWin.CardRolloverDesc", "rollover fiscal year close open year", "OtherTools.Rotation"),
         new("ToolsWin.CardPeriodClose", "ToolsWin.CardPeriodCloseDesc", "fiscal period monthly close reopen year-end accounting", self => self.LaunchWindow(new FiscalPeriodCloseWin())),
         // Data
-        new("ToolsWin.CardExport", "ToolsWin.CardExportDesc", "export data exchange files", self => self.LaunchWindow(new DatWin(true))),
-        new("ToolsWin.CardImport", "ToolsWin.CardImportDesc", "import data exchange files", self => self.LaunchWindow(new DatWin(false))),
+        new("ToolsWin.CardExport", "ToolsWin.CardExportDesc", "export data exchange files", self => self.LaunchWindow(() => new DatWin(true))),
+        new("ToolsWin.CardImport", "ToolsWin.CardImportDesc", "import data exchange files", self => self.LaunchWindow(() => new DatWin(false))),
         new("ToolsWin.CardBin", "ToolsWin.CardBinDesc", "recycle bin restore delete purged documents", self => self.LaunchWindow(new BinWin())),
         Ribbon("ToolsWin.CardRestoreCompany", "ToolsWin.CardRestoreCompanyDesc", "restore deleted company", "OtherTools.RestoreCompany.Restore"),
         Ribbon("ToolsWin.CardSync", "ToolsWin.CardSyncDesc", "pos outbox sync messages retry failed", "POS.SyncPOS"),
@@ -477,16 +477,35 @@ public sealed class ToolsWin : BaseWin
     }
 
     private void LaunchWindow(Window window)
+        => LaunchWindow(() => window);
+
+    private void LaunchWindow(Func<Window> createWindow)
     {
+        Window? window = null;
         try
         {
+            window = createWindow();
             window.Owner = this;
             window.Show();
+            window.Activate();
         }
         catch (Exception ex)
         {
-            AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "ToolsWin.LaunchWindow");
-            _statusBar.Text = T("ToolsWin.LaunchFailed");
+            AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex,
+                "ToolsWin.LaunchWindow");
+            _statusBar.Text = $"{T("ToolsWin.LaunchFailed")}: {ex.GetBaseException().Message}";
+            MessageBox.Show(this, ex.GetBaseException().Message,
+                T("ToolsWin.LaunchFailed"), MessageBoxButton.OK,
+                MessageBoxImage.Error);
+            if (window != null)
+            {
+                try { window.Close(); }
+                catch (Exception closeEx)
+                {
+                    AppHost.Errors.Report(ErrorCodes.WindowOperationFailed,
+                        closeEx, "ToolsWin.LaunchWindow.Cleanup");
+                }
+            }
         }
     }
 
