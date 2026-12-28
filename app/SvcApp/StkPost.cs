@@ -1175,7 +1175,7 @@ private static void UpdateTargetMaterialCostSnapshots(
         // These legacy text columns store material codes, not Class IDs.
         // All numeric material references use material_id; cls_id is never used.
         new("cls", "bonus_item_code", true),
-        new("customer_prices", "material_code", true),
+        new("customer_prices", "cls_code", true),
         new("mfg_boms", "cls_code", true),
         new("mfg_planned_orders", "cls_code", true),
         new("mfg_purchase_suggestions", "cls_code", true),
