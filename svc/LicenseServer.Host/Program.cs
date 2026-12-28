@@ -89,6 +89,8 @@ builder.WebHost.ConfigureKestrel(options =>
         https.ClientCertificateValidation = (certificate, _, errors) =>
             certificate is not null &&
             errors == System.Net.Security.SslPolicyErrors.None &&
+            HasEndEntityCertificate(certificate) &&
+            HasEnhancedKeyUsage(certificate, "1.3.6.1.5.5.7.3.2") &&
             allowedThumbprints.Contains(CertificateSha256Thumbprint(certificate));
     }));
 });
