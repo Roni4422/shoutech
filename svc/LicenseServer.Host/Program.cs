@@ -340,12 +340,13 @@ if (configuration.GetValue("LicenseServer:EnableMdnsAdvertisement", true))
         checked((ushort)port),
         properties,
         Dns.GetHostName());
-    mdnsAdvertiser = new MdnsAdvertiser(profile);
+    var advertiser = new MdnsAdvertiser(profile);
+    mdnsAdvertiser = advertiser;
     app.Lifetime.ApplicationStarted.Register(() =>
     {
         try
         {
-            mdnsAdvertiser.Start();
+            advertiser.Start();
             app.Logger.LogInformation("ShouTech license discovery advertisement started.");
         }
         catch (Exception exception)
@@ -354,7 +355,7 @@ if (configuration.GetValue("LicenseServer:EnableMdnsAdvertisement", true))
                 "mDNS advertisement could not start; manually configured DNS endpoints remain available.");
         }
     });
-    app.Lifetime.ApplicationStopped.Register(mdnsAdvertiser.Dispose);
+    app.Lifetime.ApplicationStopped.Register(advertiser.Dispose);
 }
 
 await app.RunAsync();
