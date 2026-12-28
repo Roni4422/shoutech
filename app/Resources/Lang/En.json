@@ -773,7 +773,20 @@
     },
     "MaterialMoveRowsAffected": "Rows affected: {0}",
     "MaterialMoveCloseBlocked": "The transfer is still running. The window cannot close until it completes or rolls back.",
-    "MaterialMoveRolledBack": "Transfer failed. All changes were rolled back."
+    "MaterialMoveRolledBack": "Transfer failed. All changes were rolled back.",
+    "MaterialMoveValuationMismatch": "The materials must use the same valuation method and cost currency.",
+    "MaterialMoveTrackingMismatch": "Stock tracking settings and material classifications must match.",
+    "MaterialMoveStageReady": "Ready",
+    "MaterialMoveStageValidating": "Validating materials",
+    "MaterialMoveStageConnected": "Database connected",
+    "MaterialMoveStageUnits": "Checking units and conversion factors",
+    "MaterialMoveStageScope": "Inspecting material history",
+    "MaterialMoveStageRelated": "Moving related records",
+    "MaterialMoveStageBalances": "Consolidating stock balances",
+    "MaterialMoveStageFinal": "Verifying balances and references",
+    "MaterialMoveStageCompleted": "Transfer completed",
+    "MaterialMoveStageFailed": "Transfer failed",
+    "MaterialMoveStageProcessing": "Processing material history"
   },
   "Invoices": {
     "CashSales": "Cash Sales Invoices",
