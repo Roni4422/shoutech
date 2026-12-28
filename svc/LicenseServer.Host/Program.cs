@@ -3,7 +3,6 @@ using System.Security.Authentication;
 using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
 using Microsoft.AspNetCore.Server.Kestrel.Https;
-using Microsoft.Extensions.Hosting.WindowsServices;
 using ShouTech.LicenseServer;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -45,7 +44,9 @@ if (signingKey.KeySize < 3072)
     throw new InvalidOperationException("The lease-signing private key must be RSA-3072 or stronger.");
 }
 
-var signingPublicKeyPem = signingCertificate.GetRSAPublicKey()!.ExportSubjectPublicKeyInfoPem();
+using var signingPublicKey = signingCertificate.GetRSAPublicKey()
+    ?? throw new InvalidOperationException("The lease-signing certificate must expose an RSA public key.");
+var signingPublicKeyPem = signingPublicKey.ExportSubjectPublicKeyInfoPem();
 var databasePath = configuration["LicenseServer:DatabasePath"];
 if (string.IsNullOrWhiteSpace(databasePath))
 {
@@ -175,22 +176,22 @@ app.MapPost("/v1/leases/claim", async (
 {
     var clientId = GetClientId(context);
     if (clientId is null || !ValidChallenge(request.ChallengeNonce) ||
-        string.IsNullOrWhiteSpace(request.IdempotencyKey) ||
-        request.IdempotencyKey.Length > 160 ||
+        !ValidChallenge(request.IdempotencyKey) ||
         string.IsNullOrWhiteSpace(request.LicenseId) ||
         string.IsNullOrWhiteSpace(request.FeatureCode))
         return Results.BadRequest(new { code = "InvalidRequest" });
 
+    var featureCode = request.FeatureCode.Trim().ToUpperInvariant();
     var grant = await registry.GetActiveAsync(request.LicenseId, DateTimeOffset.UtcNow, context.RequestAborted);
     if (grant is null)
-        return Results.Forbidden();
-    if (!grant.Modules.Contains(request.FeatureCode))
+        return Results.Forbid();
+    if (!grant.Modules.Contains(featureCode))
         return Results.StatusCode(StatusCodes.Status403Forbidden);
     if (!server.MatchesSigningPublicKey(grant.ServerSigningPublicKeyPem))
         return Results.Problem(statusCode: StatusCodes.Status503ServiceUnavailable, title: "License signing key mismatch.");
 
     var result = await seatLedger.ClaimAsync(
-        grant.LicenseId, request.FeatureCode, clientId, request.IdempotencyKey,
+        grant.LicenseId, featureCode, clientId, request.IdempotencyKey,
         grant.MaxUsers, DateTimeOffset.UtcNow,
         cancellationToken: context.RequestAborted);
     if (result.Status != SeatOperationStatus.Granted || result.Lease is null)
