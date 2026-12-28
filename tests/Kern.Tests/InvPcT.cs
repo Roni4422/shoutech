@@ -2156,8 +2156,18 @@ public sealed class InvPostCorrectnessTests
             VALUES ('MR-DRAFT-L1', 'MR-DRAFT-1', 1, 42, 'MAT-42', 'Draft cart line');
             """);
 
-        var result = StkPost.MoveMaterialHistory(42, 43);
+        var progressUpdates = new List<StkPost.MaterialHistoryMoveProgress>();
+        var progress = new InlineProgress<StkPost.MaterialHistoryMoveProgress>(progressUpdates.Add);
+        var result = StkPost.MoveMaterialHistory(42, 43, progress);
 
+        Assert.NotEmpty(progressUpdates);
+        Assert.Equal(100, progressUpdates[^1].Percent);
+        Assert.Equal("Inventory.MaterialMovePhase.Completed", progressUpdates[^1].PhaseKey);
+        Assert.All(progressUpdates.Zip(progressUpdates.Skip(1)),
+            pair => Assert.True(pair.First.Percent <= pair.Second.Percent,
+                "Material history progress must never move backwards."));
+        Assert.Contains(progressUpdates, item =>
+            item.PhaseKey == "Inventory.MaterialMovePhase.Balances" && item.RowsAffected > 0);
         Assert.Equal("2026-01-02", result.FirstMovementDate);
         Assert.Equal("2026-12-20", result.LastMovementDate);
         Assert.Equal(1, result.DocumentLines);
