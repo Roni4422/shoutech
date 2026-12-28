@@ -2151,6 +2151,8 @@ public sealed class InvPostCorrectnessTests
         Assert.Equal(1m, Scalar(db, "SELECT COUNT(*) FROM stock_batches WHERE company_id='IP5' AND material_id=43;"));
         Assert.Equal(1m, Scalar(db, "SELECT COUNT(*) FROM stock_serials WHERE company_id='IP5' AND material_id=43;"));
         Assert.Equal(1m, Scalar(db, "SELECT COUNT(*) FROM stock_reservations WHERE company_code='IP5' AND material_id=43;"));
+        Assert.Equal("MAT-43", TextScalar(db,
+            "SELECT cls_code FROM stock_reservations WHERE reservation_id='MR-RES-1';"));
         Assert.Equal("MAT-42", ReadText("SELECT cls_code FROM sales_document_lines WHERE doc_id=9001 AND line_no=1;"));
         Assert.Equal("Original source description", ReadText("SELECT description FROM sales_document_lines WHERE doc_id=9001 AND line_no=1;"));
         Assert.Equal(2m, Scalar(db, "SELECT qty FROM sales_document_lines WHERE doc_id=9001 AND line_no=1;"));
