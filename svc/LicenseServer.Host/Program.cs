@@ -129,7 +129,7 @@ app.MapPost("/v1/admin/grants", async (
     LicenseServerRuntime server) =>
 {
     if (!IsAdmin(context))
-        return Results.Forbid();
+        return Results.StatusCode(StatusCodes.Status403Forbidden);
 
     var validation = VendorLicenseGrantVerifier.Validate(
         request.VendorEnvelopeJson, server.VendorPublicKeyPem, DateTimeOffset.UtcNow);
@@ -184,7 +184,7 @@ app.MapPost("/v1/leases/claim", async (
     var featureCode = request.FeatureCode.Trim().ToUpperInvariant();
     var grant = await registry.GetActiveAsync(request.LicenseId, DateTimeOffset.UtcNow, context.RequestAborted);
     if (grant is null)
-        return Results.Forbid();
+        return Results.StatusCode(StatusCodes.Status403Forbidden);
     if (!grant.Modules.Contains(featureCode))
         return Results.StatusCode(StatusCodes.Status403Forbidden);
     if (!server.MatchesSigningPublicKey(grant.ServerSigningPublicKeyPem))
