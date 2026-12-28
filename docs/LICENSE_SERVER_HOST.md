@@ -5,11 +5,11 @@
 The Windows Service host is a separate ASP.NET Core process and uses the standalone svc/LicenseServer library. It does not connect to or modify a company database.
 
 - HTTPS only, TLS 1.2 or TLS 1.3, with a server certificate loaded from LocalMachine\\My.
-- Mutual TLS is mandatory. Client certificates must chain to a Windows-trusted CA, pass revocation validation, and match an explicit thumbprint allowlist.
+- Mutual TLS is mandatory. Client certificates must chain to a Windows-trusted CA, pass revocation validation, and match an explicit SHA-256 certificate-SHA-256 certificate thumbprint allowlist.
 - Admin client certificates and normal ERP client certificates have separate allowlists. Grant registration and revocation require an admin certificate.
 - The lease-signing private key is loaded from a separate RSA-3072-or-stronger certificate in LocalMachine\\My. Its private key must be ACL-restricted to the Windows service identity. The TLS and lease-signing certificates must be different.
 - The vendor public key is loaded from a public PEM file. The vendor-signed grant is validated before registration; its server identity and public signing key must match this host.
-- Claim requests derive the client identity from the authenticated client certificate thumbprint. The API does not accept a client identity or seat limit from the request.
+- Claim requests derive the client identity from the authenticated client certificate SHA-256 certificate thumbprint. The API does not accept a client identity or seat limit from the request.
 - Feature codes must be present in the signed grant. The seat limit is read from signed maxUsers; the seat ledger atomically enforces it for each feature code.
 - Claim and renew responses are signed using RSA-PSS/SHA-256 and include the client challenge nonce. Challenges and idempotency keys must each be 32 random bytes encoded as Base64.
 - Replayed identical vendor envelopes are idempotent. A revoked grant cannot be reactivated by replaying the same envelope; a later vendor-issued grant is required.
