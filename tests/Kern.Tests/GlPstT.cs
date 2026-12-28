@@ -478,6 +478,101 @@ public class GlPostingTests
     }
 
     [Fact]
+    public async Task InstallmentReceipt_ForeignCurrencyUsesDatedRateAndPostsBalancedVoucher()
+    {
+        using var db = await SeededAsync();
+        var planId = Guid.NewGuid().ToString("D");
+        var scheduleId = Guid.NewGuid().ToString("D");
+        using (var connection = new SqliteConnection(db.ConnectionString))
+        {
+            connection.Open();
+            using var seed = connection.CreateCommand();
+            seed.CommandText = """
+                INSERT INTO parties (id, company_id, kind, code, name_en, ledger_id, is_deleted)
+                VALUES ($partyId, 'GL1', 'C', 'CUST-INS-KWD', 'KWD Installment Customer', 503, 0);
+
+                INSERT INTO currency_rates (id, company_id, currency_code, rate_date, rate, created_by)
+                VALUES ('FX-INS-KWD-2026', 'GL1', 'KWD', '2026-03-10', 0.30, 'gl-test');
+
+                INSERT INTO installments
+                    (id, company_id, party_code, doc_ref, total_amount, down_payment,
+                     installment_count, start_date, status, currency_code, created_by)
+                VALUES ($planId, 'GL1', 'CUST-INS-KWD', 'INV-INS-KWD', 100, 0,
+                        1, '2026-03-10', 'Active', 'KWD', 'gl-test');
+
+                INSERT INTO installment_schedule
+                    (id, company_id, installment_id, seq, due_date, amount, paid_amount, status, created_by)
+                VALUES ($scheduleId, 'GL1', $planId, 1, '2026-03-10', 100, 0, 'Due', 'gl-test');
+                """;
+            seed.Parameters.AddWithValue("$partyId", Guid.NewGuid().ToString("D"));
+            seed.Parameters.AddWithValue("$planId", planId);
+            seed.Parameters.AddWithValue("$scheduleId", scheduleId);
+            seed.ExecuteNonQuery();
+        }
+
+        var store = new JournalRepository("SQLite", db.ConnectionString);
+        var journal = new JournalService(store);
+        var cash = await store.ResolveAccountIdAsync(db.CompanyId, "131");
+        var receivable = await store.ResolveAccountIdAsync(db.CompanyId, "1201");
+        var receipt = await journal.CreateDraftAsync(
+            db.CompanyId,
+            new DateOnly(2026, 3, 10),
+            "Foreign-currency installment receipt",
+            Actor,
+            new[]
+            {
+                new JournalLineRequest(cash, 100m, 0m),
+                new JournalLineRequest(receivable, 0m, 100m)
+            },
+            referenceNumber: $"INS:{scheduleId}",
+            currencyCode: "KWD",
+            exchangeRate: 0.30m,
+            partyLink: new VoucherPartyLinkRequest(
+                CompanyCode, "C", 503, "CUST-INS-KWD", "RCV", "RCV-INS-KWD", 100m, "KWD"),
+            sourceDocType: "RCV",
+            classificationRequest: new AccountingClassificationRequest(
+                AccountingSourceKind.CustomerReceipt,
+                AccountingTransactionNature.CustomerSettlement));
+
+        await journal.PostAsync(receipt, Actor);
+
+        using var verify = new SqliteConnection(db.ConnectionString);
+        verify.Open();
+        using (var header = verify.CreateCommand())
+        {
+            header.CommandText = """
+                SELECT currency_code, exchange_rate
+                FROM journal_entries
+                WHERE journal_entry_id = $id;
+                """;
+            header.Parameters.AddWithValue("$id", receipt.ToString("D"));
+            using var reader = header.ExecuteReader();
+            Assert.True(reader.Read());
+            Assert.Equal("KWD", reader.GetString(0));
+            Assert.Equal(0.30m, Convert.ToDecimal(reader.GetValue(1), CultureInfo.InvariantCulture));
+        }
+
+        using (var balance = verify.CreateCommand())
+        {
+            balance.CommandText = """
+                SELECT COALESCE(SUM(debit), 0), COALESCE(SUM(credit), 0)
+                FROM journal_entry_lines
+                WHERE journal_entry_id = $id;
+                """;
+            balance.Parameters.AddWithValue("$id", receipt.ToString("D"));
+            using var reader = balance.ExecuteReader();
+            Assert.True(reader.Read());
+            Assert.Equal(100m, Convert.ToDecimal(reader.GetValue(0), CultureInfo.InvariantCulture));
+            Assert.Equal(100m, Convert.ToDecimal(reader.GetValue(1), CultureInfo.InvariantCulture));
+        }
+
+        var definitions = new DefinitionRepository("SQLite", db.ConnectionString);
+        var schedule = Assert.Single(await definitions.ListScheduleAsync(CompanyCode, planId));
+        Assert.Equal(100m, schedule.PaidAmount);
+        Assert.Equal(ScheduleStatuses.Paid, schedule.Status);
+    }
+
+    [Fact]
     public async Task InstallmentReceipt_PostPartialAndReverse_UpdatesScheduleAndReceiptNumberAtomically()
     {
         using var db = await SeededAsync();
