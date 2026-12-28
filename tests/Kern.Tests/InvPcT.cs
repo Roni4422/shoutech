@@ -2223,6 +2223,7 @@ public sealed class InvPostCorrectnessTests
         Assert.Equal("MAT-43", ReadText("SELECT cls_code FROM crm_opportunity_items WHERE item_id='MR-OPP-L1';"));
         Assert.Equal("MAT-43", ReadText("SELECT cls_code FROM pos_held_bill_lines WHERE id='MR-HELD-L1';"));
         Assert.Equal("MAT-43", ReadText("SELECT cls_code FROM pos_cart_draft_lines WHERE id='MR-DRAFT-L1';"));
+        Assert.Equal(43m, Scalar(db, "SELECT material_id FROM sales_document_lines WHERE doc_id=9001 AND line_no=1;"));
         Assert.Equal("MAT-42", ReadText("SELECT cls_code FROM sales_document_lines WHERE doc_id=9001 AND line_no=1;"));
         Assert.Equal("Original source description", ReadText("SELECT description FROM sales_document_lines WHERE doc_id=9001 AND line_no=1;"));
         Assert.Equal(2m, Scalar(db, "SELECT qty FROM sales_document_lines WHERE doc_id=9001 AND line_no=1;"));
