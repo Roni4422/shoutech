@@ -46,7 +46,7 @@ Version note: the public Phenix material reviewed did not establish a current bu
 ### Material gaps identified in code review
 1. No comprehensive executive center with KPI cards and multi-page finance, sales, inventory and operational views.
 2. Existing financial analysis is limited compared with a commercial finance BI suite; DSO/average collection days is absent from the reviewed `FinAnW` implementation.
-3. Missing or not demonstrated as integrated: receivables/payables aging, cash-flow analysis, multi-period financial statements, horizontal/vertical analysis, actual-vs-budget, forecasts, customer/item profitability and unified cross-module filters.
+3. The repository already contains standalone customer/supplier aging, invoice-age, cash-flow and financial-statement report/query paths. The missing capability is their integration into a coherent, multi-period, multi-page dashboard with shared filters, comparison views and consistent drill-through. Horizontal/vertical statement analysis, actual-vs-budget, forecasts, customer/item profitability and unified cross-module dashboard filters are not yet demonstrated as an integrated experience.
 4. Existing pivot analysis is report-oriented; it is not yet a complete multi-source, multi-page dashboard designer.
 5. Chart-to-source navigation should be consistent across KPI cards, charts, pivot cells and statement lines.
 6. Role-specific dashboard layouts, saved personal/shared workspaces and controlled customization need a coherent experience.
@@ -104,7 +104,7 @@ Minimum first-wave analysis:
 ### P1 — Financial Intelligence Center
 1. Introduce a shared dashboard shell and responsive tile layout.
 2. Deliver finance KPI cards and period comparisons.
-3. Deliver income statement, balance sheet, cash-flow and aging visualizations.
+3. Integrate the existing income statement, balance sheet, cash-flow and aging query/report paths into dashboard visualizations; do not duplicate their data-access logic.
 4. Reuse `Pivot` for interactive breakdowns and saved analytical views.
 5. Add chart/KPI/statement drill-through to source documents.
 6. Add saved user and shared role layouts with permission enforcement.
@@ -132,7 +132,7 @@ Do not call this feature or the product commercially ready until:
 
 1. Keep branch `v3` as the development target; do not merge or delete the temporary `work` branch as part of this work.
 2. Map existing financial providers, navigation/ribbon entry points, permission keys, resource localization and shared window styles.
-3. Close the first measurable P0 gap (DSO/aging data contracts and tests) before building UI that could display unverified numbers.
+3. Close the first measurable P0 gap (DSO input provenance and calculation tests, plus typed aggregation over existing aging results) before building UI that could display unverified numbers.
 4. Build the Financial Intelligence shell using existing shared styles and the existing Pivot engine.
 5. Add the first KPI and chart panels with real source data and drill-through.
 6. Continue through the P1/P2 list, running CI as changes accumulate. Do not claim tests passed until actual workflow results are green.
