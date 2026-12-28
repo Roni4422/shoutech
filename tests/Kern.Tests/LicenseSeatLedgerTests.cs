@@ -25,7 +25,7 @@ public sealed class LicenseSeatLedgerTests
 
         var results = await Task.WhenAll(attempts);
 
-        Assert.Single(results.Where(result => result.Status == SeatOperationStatus.Granted));
+        Assert.Single(results, result => result.Status == SeatOperationStatus.Granted);
         Assert.Equal(23, results.Count(result => result.Status == SeatOperationStatus.CapacityReached));
         Assert.Equal(1, await ledger.GetActiveSeatCountAsync("lic-001", "ERP_CORE", now));
     }
