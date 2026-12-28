@@ -601,6 +601,9 @@ public sealed class FinancialAnalysisWin : BaseWin
 
     private void OpenAgingReport(bool customers)
     {
+        if (!AppHost.Permissions.Has(PermCat.Accounting.FinancialAnalysisView))
+            return;
+
         var report = customers ? (Window)new CustAgingWin() : new SupAgingWin();
         report.Owner = this;
         report.Show();
