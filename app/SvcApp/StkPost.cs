@@ -628,7 +628,7 @@ public static class StkPost
         CancellationToken cancellationToken = default)
     {
         void Report(int percent, string phaseKey, int rowsAffected = 0)
-            => Report(percent, "Inventory.MaterialMovePhase.Processing", 0);
+            => progress?.Report(new MaterialHistoryMoveProgress(percent, phaseKey, rowsAffected));
 
         cancellationToken.ThrowIfCancellationRequested();
         Report(0, "Inventory.MaterialMovePhase.Starting");
@@ -989,6 +989,16 @@ private static void UpdateTargetMaterialCostSnapshots(
             return sourceValue > targetValue;
 
         return string.CompareOrdinal(sourceDate, targetDate) > 0;
+    }
+
+    private static int MaterialMoveProgressPercent(int processedRows, int totalRows)
+    {
+        if (totalRows <= 0)
+            return 18;
+        var completed = Math.Clamp(processedRows, 0, totalRows);
+        return 18 + (int)Math.Round(
+            62d * completed / totalRows,
+            MidpointRounding.AwayFromZero);
     }
 
     private static (string? First, string? Last) ReadMaterialMovementRange(
