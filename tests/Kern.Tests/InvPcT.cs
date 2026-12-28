@@ -2088,11 +2088,11 @@ public sealed class InvPostCorrectnessTests
             VALUES
                 (44, '{CompanyCode}', 'MAT-44', 'Bonus owner', 1, 0, 0, 'MAT-42');
             INSERT INTO customer_prices
-                (id, company_id, party_code, material_code, price, is_active, is_deleted)
+                (id, company_id, party_code, cls_code, price, is_active, is_deleted)
             VALUES
                 ('MR-PRICE-1', '{CompanyCode}', 'CUST-1', 'MAT-42', 12.5, 1, 0);
             INSERT INTO mfg_boms
-                (id, company_id, material_code, material_name, version, is_active, is_default, output_qty, output_unit, is_deleted)
+                (id, company_id, cls_code, cls_name, version, is_active, is_default, output_qty, output_unit, is_deleted)
             VALUES
                 ('MR-BOM-1', '{CompanyCode}', 'MAT-42', 'Source material', 1, 1, 1, 1, 'EA', 0);
             INSERT INTO sales_documents
@@ -2100,7 +2100,7 @@ public sealed class InvPostCorrectnessTests
             VALUES
                 (9001, '{CompanyCode}', 'SAL', 'SAL-MRG-1', '2026-04-15', 'Posted');
             INSERT INTO sales_document_lines
-                (line_id, doc_id, line_no, material_id, material_code, description, unit,
+                (line_id, doc_id, line_no, material_id, cls_code, description, unit,
                  qty, unit_price, discount_pct, tax_rate, line_subtotal, line_tax, line_total, warehouse_id)
             VALUES
                 (9001, 9001, 1, 42, 'MAT-42', 'Original source description', 'EA',
@@ -2126,7 +2126,7 @@ public sealed class InvPostCorrectnessTests
                 (9005, '{CompanyCode}', 42, 'SERIAL-42', 9004);
             INSERT INTO stock_reservations
                 (reservation_id, company_id, company_code, sales_order_id, sales_order_no,
-                 source_line_no, source_line_id, warehouse_id, material_id, material_code,
+                 source_line_no, source_line_id, warehouse_id, material_id, cls_code,
                  ordered_qty, reserved_qty, status)
             VALUES
                 ('MR-RES-1', '{CompanyCode}', '{CompanyCode}', 9200, 'SO-9200',
@@ -2142,38 +2142,38 @@ public sealed class InvPostCorrectnessTests
             INSERT INTO crm_opportunities (opp_id, company_id, title)
             VALUES ('MR-OPP-1', '{CompanyCode}', 'History move opportunity');
             INSERT INTO crm_opportunity_items
-                (item_id, company_id, opportunity_id, line_no, material_id, material_code, description)
+                (item_id, company_id, opportunity_id, line_no, material_id, cls_code, description)
             VALUES ('MR-OPP-L1', '{CompanyCode}', 'MR-OPP-1', 1, 42, 'MAT-42', 'Open opportunity line');
             INSERT INTO pos_held_bills (id, company_id, held_no, cashier)
             VALUES ('MR-HELD-1', '{CompanyCode}', 'HB-MRG-1', 'tester');
             INSERT INTO pos_held_bill_lines
-                (id, held_id, line_no, material_id, material_code, description)
+                (id, held_id, line_no, material_id, cls_code, description)
             VALUES ('MR-HELD-L1', 'MR-HELD-1', 1, 42, 'MAT-42', 'Held bill line');
             INSERT INTO pos_cart_drafts (id, company_id, terminal_code, idempotency_key)
             VALUES ('MR-DRAFT-1', '{CompanyCode}', 'TERM-MRG', 'KEY-MRG-1');
             INSERT INTO pos_cart_draft_lines
-                (id, draft_id, line_no, material_id, material_code, description)
+                (id, draft_id, line_no, material_id, cls_code, description)
             VALUES ('MR-DRAFT-L1', 'MR-DRAFT-1', 1, 42, 'MAT-42', 'Draft cart line');
             INSERT INTO manufacturing_orders
-                (order_id, company_id, order_no, order_date, finished_material_id, finished_material_code, finished_material_name, quantity, status)
+                (order_id, company_id, order_no, order_date, finished_material_id, finished_cls_code, finished_cls_name, quantity, status)
             VALUES (9006, '{CompanyCode}', 'MO-MRG-1', '2026-04-16', 42, 'MAT-42', 'Source material', 3, 'Posted');
             INSERT INTO manufacturing_order_lines
-                (line_id, company_id, order_id, line_no, material_id, material_code, material_name, unit_code, quantity)
+                (line_id, company_id, order_id, line_no, material_id, cls_code, cls_name, unit_code, quantity)
             VALUES (9007, '{CompanyCode}', 9006, 1, 42, 'MAT-42', 'Source material', 'EA', 3);
             INSERT INTO sales_picking
                 (picking_id, company_id, sales_order_id, status)
             VALUES (9008, '{CompanyCode}', 9001, 'Draft');
             INSERT INTO sales_picking_lines
-                (picking_line_id, picking_id, source_line_no, material_id, material_code, description, ordered_qty)
+                (picking_line_id, picking_id, source_line_no, material_id, cls_code, description, ordered_qty)
             VALUES (9009, 9008, 1, 42, 'MAT-42', 'Picking source material', 2);
             INSERT INTO spr_price_overrides
-                (id, company_id, material_id, material_code, rule_code, actor)
+                (id, company_id, material_id, cls_code, rule_code, actor)
             VALUES ('MR-OVERRIDE-1', '{CompanyCode}', 42, 'MAT-42', 'TEST', 'tester');
             INSERT INTO sct_contract_lines
-                (line_id, company_id, contract_id, line_no, material_id, material_code, description)
+                (line_id, company_id, contract_id, line_no, material_id, cls_code, description)
             VALUES ('MR-CONTRACT-L1', '{CompanyCode}', 'MR-CONTRACT-1', 1, 42, 'MAT-42', 'Contract source material');
             INSERT INTO swa_warranties
-                (company_id, serial_id, serial_no, material_id, material_code, sale_date, expiry_date)
+                (company_id, serial_id, serial_no, material_id, cls_code, sale_date, expiry_date)
             VALUES ('{CompanyCode}', 9005, 'SERIAL-42', 42, 'MAT-42', '2026-04-15', '2027-04-15');
             """);
 
@@ -2206,39 +2206,39 @@ public sealed class InvPostCorrectnessTests
         Assert.Equal(1m, Scalar(db, "SELECT COUNT(*) FROM stock_serials WHERE company_id='IP5' AND material_id=43;"));
         Assert.Equal(1m, Scalar(db, "SELECT COUNT(*) FROM stock_reservations WHERE company_code='IP5' AND material_id=43;"));
         Assert.Equal("MAT-43", TextScalar(db,
-            "SELECT material_code FROM stock_reservations WHERE reservation_id='MR-RES-1';"));
+            "SELECT cls_code FROM stock_reservations WHERE reservation_id='MR-RES-1';"));
         Assert.Equal("MAT-43", TextScalar(db,
-            "SELECT material_code FROM crm_opportunity_items WHERE item_id='MR-OPP-L1';"));
+            "SELECT cls_code FROM crm_opportunity_items WHERE item_id='MR-OPP-L1';"));
         Assert.Equal("MAT-43", TextScalar(db,
-            "SELECT material_code FROM pos_held_bill_lines WHERE id='MR-HELD-L1';"));
+            "SELECT cls_code FROM pos_held_bill_lines WHERE id='MR-HELD-L1';"));
         Assert.Equal("MAT-43", TextScalar(db,
-            "SELECT material_code FROM pos_cart_draft_lines WHERE id='MR-DRAFT-L1';"));
-        Assert.Equal("MAT-42", ReadText("SELECT material_code FROM sales_document_lines WHERE doc_id=9001 AND line_no=1;"));
+            "SELECT cls_code FROM pos_cart_draft_lines WHERE id='MR-DRAFT-L1';"));
+        Assert.Equal("MAT-42", ReadText("SELECT cls_code FROM sales_document_lines WHERE doc_id=9001 AND line_no=1;"));
         Assert.Equal("Original source description", ReadText("SELECT description FROM sales_document_lines WHERE doc_id=9001 AND line_no=1;"));
         Assert.Equal(2m, Scalar(db, "SELECT qty FROM sales_document_lines WHERE doc_id=9001 AND line_no=1;"));
         Assert.Equal(12.5m, Scalar(db, "SELECT unit_price FROM sales_document_lines WHERE doc_id=9001 AND line_no=1;"));
         Assert.Equal("MAT-43", TextScalar(db,
-            "SELECT material_code FROM customer_prices WHERE id='MR-PRICE-1';"));
+            "SELECT cls_code FROM customer_prices WHERE id='MR-PRICE-1';"));
         Assert.Equal("MAT-43", TextScalar(db,
-            "SELECT material_code FROM mfg_boms WHERE id='MR-BOM-1';"));
+            "SELECT cls_code FROM mfg_boms WHERE id='MR-BOM-1';"));
         Assert.Equal(43m, Scalar(db,
             "SELECT finished_material_id FROM manufacturing_orders WHERE order_id=9006;"));
         Assert.Equal("MAT-43", TextScalar(db,
-            "SELECT finished_material_code FROM manufacturing_orders WHERE order_id=9006;"));
+            "SELECT finished_cls_code FROM manufacturing_orders WHERE order_id=9006;"));
         Assert.Equal(43m, Scalar(db,
             "SELECT material_id FROM manufacturing_order_lines WHERE line_id=9007;"));
         Assert.Equal("MAT-43", TextScalar(db,
-            "SELECT material_code FROM manufacturing_order_lines WHERE line_id=9007;"));
+            "SELECT cls_code FROM manufacturing_order_lines WHERE line_id=9007;"));
         Assert.Equal(43m, Scalar(db,
             "SELECT material_id FROM sales_picking_lines WHERE picking_line_id=9009;"));
         Assert.Equal("MAT-43", TextScalar(db,
-            "SELECT material_code FROM sales_picking_lines WHERE picking_line_id=9009;"));
+            "SELECT cls_code FROM sales_picking_lines WHERE picking_line_id=9009;"));
         Assert.Equal("MAT-43", TextScalar(db,
-            "SELECT material_code FROM spr_price_overrides WHERE id='MR-OVERRIDE-1';"));
+            "SELECT cls_code FROM spr_price_overrides WHERE id='MR-OVERRIDE-1';"));
         Assert.Equal("MAT-43", TextScalar(db,
-            "SELECT material_code FROM sct_contract_lines WHERE line_id='MR-CONTRACT-L1';"));
+            "SELECT cls_code FROM sct_contract_lines WHERE line_id='MR-CONTRACT-L1';"));
         Assert.Equal("MAT-43", TextScalar(db,
-            "SELECT material_code FROM swa_warranties WHERE serial_id=9005;"));
+            "SELECT cls_code FROM swa_warranties WHERE serial_id=9005;"));
         Assert.Equal("MAT-43", ReadText("SELECT bonus_item_code FROM cls WHERE company_id='IP5' AND material_id=44;"));
         Assert.Equal(43m, Scalar(db, "SELECT material_id FROM stock_revaluation_jobs WHERE job_id='MR-JOB-1';"));
         Assert.Equal(43m, Scalar(db, "SELECT material_id FROM stock_revaluation_job_lines WHERE job_id='MR-JOB-1';"));
