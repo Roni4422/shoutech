@@ -1435,9 +1435,14 @@ public sealed class InvPostCorrectnessTests
             () => StkPost.MoveMaterialHistory(42, 43, progress));
 
         Assert.Equal("INV-MRG-004", error.ErrorCode);
-        Assert.Contains(updates, item => item.PhaseKey == "Inventory.MaterialMovePhase.Validated");
-        Assert.Contains(updates, item => item.PhaseKey == "Inventory.MaterialMovePhase.Movements");
-        Assert.DoesNotContain(updates, item => item.PhaseKey == "Inventory.MaterialMovePhase.Committed");
+        Assert.Contains(updates, item => item.PhaseKey == "Inventory.MaterialMovePhase.Starting");
+        Assert.Contains(updates, item => item.PhaseKey == "Inventory.MaterialMovePhase.Connected");
+        Assert.Contains(updates, item => item.PhaseKey == "Inventory.MaterialMovePhase.Units");
+        Assert.DoesNotContain(updates, item => item.PhaseKey == "Inventory.MaterialMovePhase.Scope");
+        Assert.DoesNotContain(updates, item => item.PhaseKey == "Inventory.MaterialMovePhase.Sales");
+        Assert.DoesNotContain(updates, item => item.PhaseKey == "Inventory.MaterialMovePhase.Related");
+        Assert.DoesNotContain(updates, item => item.PhaseKey == "Inventory.MaterialMovePhase.Balances");
+        Assert.DoesNotContain(updates, item => item.PhaseKey == "Inventory.MaterialMovePhase.Completed");
         Assert.All(updates, item => Assert.InRange(item.Percent, 0, 99));
         Assert.Equal(0m, Scalar(db,
             "SELECT COUNT(*) FROM cls_stock_balances WHERE company_id='IP5' AND material_id=43;"));
@@ -2087,6 +2092,8 @@ public sealed class InvPostCorrectnessTests
                 (material_id, company_id, code, name, is_stocked, avg_cost, is_deleted, bonus_item_code)
             VALUES
                 (44, '{CompanyCode}', 'MAT-44', 'Bonus owner', 1, 0, 0, 'MAT-42');
+            INSERT INTO cls_cat (cls_id, company_id, category_code, category_name)
+            VALUES ('42', '{CompanyCode}', 'CLASS-42', 'Class 42');
             INSERT INTO customer_prices
                 (id, company_id, party_code, cls_code, price, is_active, is_deleted)
             VALUES
@@ -2253,6 +2260,7 @@ public sealed class InvPostCorrectnessTests
         Assert.Equal("MAT-43", ReadText("SELECT cls_code FROM sct_contract_lines WHERE line_id='MR-CONTRACT-L1';"));
         Assert.Equal("MAT-43", ReadText("SELECT cls_code FROM swa_warranties WHERE serial_id=9005;"));
         Assert.Equal("MAT-43", ReadText("SELECT bonus_item_code FROM cls WHERE company_id='IP5' AND material_id=44;"));
+        Assert.Equal("42", ReadText("SELECT cls_id FROM cls_cat WHERE company_id='IP5' AND category_code='CLASS-42';"));
         Assert.Equal(43m, Scalar(db, "SELECT material_id FROM stock_revaluation_jobs WHERE job_id='MR-JOB-1';"));
         Assert.Equal(43m, Scalar(db, "SELECT material_id FROM stock_revaluation_job_lines WHERE job_id='MR-JOB-1';"));
     }
@@ -2360,7 +2368,7 @@ public sealed class InvPostCorrectnessTests
                 VALUES
                     (9101, '{CompanyCode}', 'SAL', 'SAL-ROLLBACK', '2026-03-02', 'Posted');
                 INSERT INTO sales_document_lines
-                    (doc_id, line_no, material_id, material_code, description, unit, qty, unit_price)
+                    (doc_id, line_no, material_id, cls_code, description, unit, qty, unit_price)
                 VALUES
                     (9101, 1, 42, 'MAT-42', 'Rollback snapshot', 'EA', 1, 40);
                 INSERT INTO stock_reservations
