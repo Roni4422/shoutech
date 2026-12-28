@@ -140,3 +140,15 @@ Do not call this feature or the product commercially ready until:
 ## 8. Assessment snapshot
 
 The earlier review used rough qualitative estimates, not measured benchmark scores: report-analysis foundation 75/100; financial analysis 35/100; interactive dashboards 30/100; main screen as an ERP management dashboard 40/100; role customization 45/100; AI analytics 20/100. These figures are prioritization signals only, not objective product ratings.
+
+
+## 9. Implementation update — 2026-12-28
+
+The first Financial Intelligence presentation increment is now being built on the existing financial analysis window rather than introducing a parallel reporting engine:
+- Added a responsive row of six KPI cards for revenue, gross profit, net income, receivables, payables and net cash movement.
+- Added a cash-flow section summary backed by the existing `RptQuery.CashFlowSectionsAsync` query.
+- Added receivables/payables aging comparison buckets backed by the existing `RptQuery.PartyAgingAsync` provider and the active company's selected database.
+- Retained the existing sales trend and ratio table; the landing screen remains separate.
+- Added localized labels for English, Arabic, French and Turkish.
+
+This is a code increment, not a visual-acceptance or release claim. Windows CI and database parity checks must pass, and the window still requires screenshot-based review at multiple DPI scales, themes and language directions. DSO remains withheld from the visible dashboard until a trustworthy credit-sales-only source and period-opening/closing receivables provenance are wired into the live view.

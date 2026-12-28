@@ -34,6 +34,19 @@ public sealed class FinancialAnalysisWin : BaseWin
         public string Inputs { get; set; } = string.Empty;
     }
 
+    public sealed class CashFlowSummaryRow
+    {
+        public string Section { get; set; } = string.Empty;
+        public decimal Amount { get; set; }
+    }
+
+    public sealed class AgingSummaryRow
+    {
+        public string Bucket { get; set; } = string.Empty;
+        public decimal Receivables { get; set; }
+        public decimal Payables { get; set; }
+    }
+
     private readonly List<RatioRow> _rows = new();
     private readonly List<(TextBlock Label, string Key)> _labels = new();
     private readonly List<(DataGridColumn Column, string Key)> _headers = new();
@@ -41,6 +54,10 @@ public sealed class FinancialAnalysisWin : BaseWin
     private readonly DatePicker _from = new();
     private readonly DatePicker _to = new();
     private readonly DataGrid _grid = new();
+    private readonly DataGrid _cashFlowGrid = new();
+    private readonly DataGrid _agingGrid = new();
+    private readonly WrapPanel _kpiPanel = new() { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 0, 0, 8) };
+    private readonly List<(TextBlock Value, string Key)> _metricValues = new();
     private readonly Canvas _trendCanvas = new() { Height = 156, MinWidth = 420, ClipToBounds = true, FlowDirection = FlowDirection.LeftToRight };
     private readonly TextBlock _trendTitle = new();
     private IReadOnlyList<IReadOnlyDictionary<string, object?>> _trendRows = Array.Empty<IReadOnlyDictionary<string, object?>>();
@@ -51,10 +68,10 @@ public sealed class FinancialAnalysisWin : BaseWin
 
     public FinancialAnalysisWin()
     {
-        Width = 1060;
-        Height = 620;
-        MinWidth = 660;
-        MinHeight = 360;
+        Width = 1180;
+        Height = 820;
+        MinWidth = 760;
+        MinHeight = 520;
         BuildUi();
         Loaded += OnLoaded;
     }
@@ -98,6 +115,15 @@ public sealed class FinancialAnalysisWin : BaseWin
         DockPanel.SetDock(_note, Dock.Top);
         content.Children.Add(_note);
 
+        AddMetricCard("FinAnalysis.Revenue");
+        AddMetricCard("FinAnalysis.GrossProfit");
+        AddMetricCard("FinAnalysis.NetIncome");
+        AddMetricCard("FinAnalysis.Receivables");
+        AddMetricCard("FinAnalysis.Payables");
+        AddMetricCard("FinAnalysis.CashFlowNet");
+        DockPanel.SetDock(_kpiPanel, Dock.Top);
+        content.Children.Add(_kpiPanel);
+
         _trendTitle.FontWeight = FontWeights.SemiBold;
         _trendTitle.Margin = new Thickness(0, 0, 0, 4);
         _trendTitle.SetResourceReference(TextBlock.ForegroundProperty, "TextBrush");
@@ -121,6 +147,22 @@ public sealed class FinancialAnalysisWin : BaseWin
         _grid.Columns.Add(F2Ui.TextCol(_headers, "FinAnalysis.Ratio", nameof(RatioRow.Ratio), 210));
         _grid.Columns.Add(F2Ui.TextCol(_headers, "FinAnalysis.Value", nameof(RatioRow.Value), 120, numeric: true));
         _grid.Columns.Add(F2Ui.TextCol(_headers, "FinAnalysis.Inputs", nameof(RatioRow.Inputs), 640));
+
+        var analysisTables = new Grid { Height = 164, Margin = new Thickness(0, 0, 0, 8) };
+        analysisTables.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        analysisTables.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        F2Ui.ConfigureGrid(_cashFlowGrid);
+        _cashFlowGrid.Columns.Add(F2Ui.TextCol(_headers, "FinAnalysis.Section", nameof(CashFlowSummaryRow.Section), 180));
+        _cashFlowGrid.Columns.Add(F2Ui.TextCol(_headers, "FinAnalysis.Amount", nameof(CashFlowSummaryRow.Amount), 130, numeric: true));
+        F2Ui.ConfigureGrid(_agingGrid);
+        _agingGrid.Columns.Add(F2Ui.TextCol(_headers, "FinAnalysis.AgingBucket", nameof(AgingSummaryRow.Bucket), 130));
+        _agingGrid.Columns.Add(F2Ui.TextCol(_headers, "FinAnalysis.Receivables", nameof(AgingSummaryRow.Receivables), 130, numeric: true));
+        _agingGrid.Columns.Add(F2Ui.TextCol(_headers, "FinAnalysis.Payables", nameof(AgingSummaryRow.Payables), 130, numeric: true));
+        Grid.SetColumn(_agingGrid, 1);
+        analysisTables.Children.Add(_cashFlowGrid);
+        analysisTables.Children.Add(_agingGrid);
+        DockPanel.SetDock(analysisTables, Dock.Top);
+        content.Children.Add(analysisTables);
         content.Children.Add(_grid);
 
         root.Children.Add(content);
@@ -134,6 +176,51 @@ public sealed class FinancialAnalysisWin : BaseWin
         _note.Text = T("FinAnalysis.DeterministicNote") + " " + T("FinAnalysis.ReceivablesMetricUnavailable");
         _trendTitle.Text = T("FinAnalysis.SalesTrend");
         F2Ui.ApplyTexts(_labels, _headers, new[] { _refreshButton, _closeButton }, T);
+    }
+
+    private void AddMetricCard(string key)
+    {
+        var label = new TextBlock
+        {
+            FontSize = 11,
+            TextTrimming = TextTrimming.CharacterEllipsis
+        };
+        label.SetResourceReference(TextBlock.ForegroundProperty, "TextSecondaryBrush");
+        _labels.Add((label, key));
+
+        var value = new TextBlock
+        {
+            Text = "—",
+            FontSize = 20,
+            FontWeight = FontWeights.SemiBold,
+            TextTrimming = TextTrimming.CharacterEllipsis
+        };
+        value.SetResourceReference(TextBlock.ForegroundProperty, "TextBrush");
+        _metricValues.Add((value, key));
+
+        var cardContent = new StackPanel();
+        cardContent.Children.Add(label);
+        cardContent.Children.Add(value);
+        var card = new Border
+        {
+            Width = 178,
+            MinHeight = 62,
+            Margin = new Thickness(0, 0, 8, 6),
+            Padding = new Thickness(10, 7, 10, 7),
+            CornerRadius = new CornerRadius(5),
+            BorderThickness = new Thickness(1),
+            Child = cardContent
+        };
+        card.SetResourceReference(Border.BackgroundProperty, "ShellContentBackgroundBrush");
+        card.SetResourceReference(Border.BorderBrushProperty, "ShellContentBorderBrush");
+        _kpiPanel.Children.Add(card);
+    }
+
+    private void SetMetric(string key, decimal value)
+    {
+        foreach (var metric in _metricValues)
+            if (string.Equals(metric.Key, key, StringComparison.Ordinal))
+                metric.Value.Text = F2Ui.Fmt(value);
     }
 
     private async Task RefreshAsync()
@@ -156,6 +243,38 @@ public sealed class FinancialAnalysisWin : BaseWin
                 + (hasCompleteExpenseClassification ? string.Empty : " " + T("FinAnalysis.UnmappedExpenseWarning"));
             _trendRows = await RptQuery.SalesByPeriodAsync(from, to, "Month", null, cts.Token);
             DrawSalesTrend();
+            var receivablesRows = await RptQuery.PartyAgingAsync(true, to, cts.Token);
+            var payablesRows = await RptQuery.PartyAgingAsync(false, to, cts.Token);
+            var cashFlowRows = await RptQuery.CashFlowSectionsAsync(from, to, cts.Token);
+
+            decimal SumField(IEnumerable<IReadOnlyDictionary<string, object?>> rows, string key)
+                => rows.Sum(row => Dec(row, key));
+            var receivables = SumField(receivablesRows, "Balance");
+            var payables = SumField(payablesRows, "Balance");
+            var cashFlowNet = SumField(cashFlowRows, "Amount");
+            SetMetric("FinAnalysis.Revenue", statementTotals.Revenue);
+            SetMetric("FinAnalysis.GrossProfit", statementTotals.GrossProfit);
+            SetMetric("FinAnalysis.NetIncome", statementTotals.ProfitForPeriod);
+            SetMetric("FinAnalysis.Receivables", receivables);
+            SetMetric("FinAnalysis.Payables", payables);
+            SetMetric("FinAnalysis.CashFlowNet", cashFlowNet);
+
+            _cashFlowGrid.ItemsSource = cashFlowRows
+                .GroupBy(row => Convert.ToString(row.GetValueOrDefault("Section"), CultureInfo.InvariantCulture) ?? string.Empty)
+                .Select(group => new CashFlowSummaryRow
+                {
+                    Section = CashFlowSectionName(group.Key),
+                    Amount = group.Sum(row => Dec(row, "Amount"))
+                })
+                .OrderBy(row => row.Section)
+                .ToList();
+            _agingGrid.ItemsSource = new[]
+            {
+                new AgingSummaryRow { Bucket = T("FinAnalysis.Aging0To30"), Receivables = SumField(receivablesRows, "Bucket0_30"), Payables = SumField(payablesRows, "Bucket0_30") },
+                new AgingSummaryRow { Bucket = T("FinAnalysis.Aging31To60"), Receivables = SumField(receivablesRows, "Bucket31_60"), Payables = SumField(payablesRows, "Bucket31_60") },
+                new AgingSummaryRow { Bucket = T("FinAnalysis.Aging61To90"), Receivables = SumField(receivablesRows, "Bucket61_90"), Payables = SumField(payablesRows, "Bucket61_90") },
+                new AgingSummaryRow { Bucket = T("FinAnalysis.Aging90Plus"), Receivables = SumField(receivablesRows, "Bucket90Plus"), Payables = SumField(payablesRows, "Bucket90Plus") }
+            };
 
             string AccountType(IReadOnlyDictionary<string, object?> row)
                 => Convert.ToString(row.GetValueOrDefault("Type"), CultureInfo.InvariantCulture) ?? string.Empty;
@@ -230,6 +349,18 @@ public sealed class FinancialAnalysisWin : BaseWin
         }
     }
 
+
+    private string CashFlowSectionName(string code)
+    {
+        var key = code.ToUpperInvariant() switch
+        {
+            "OPERATING" => "FinAnalysis.CashFlowOperating",
+            "INVESTING" => "FinAnalysis.CashFlowInvesting",
+            "FINANCING" => "FinAnalysis.CashFlowFinancing",
+            _ => string.Empty
+        };
+        return string.IsNullOrEmpty(key) ? code : T(key);
+    }
 
     private void DrawSalesTrend()
     {
