@@ -182,15 +182,20 @@ public sealed class LicenseSeatLedger
             return new SeatOperationResult(SeatOperationStatus.Expired, current);
         }
 
-        var renewed = current with { ExpiresAtUtc = nowUtc.Add(duration) };
+        var renewed = current with
+        {
+            IssuedAtUtc = nowUtc,
+            ExpiresAtUtc = nowUtc.Add(duration)
+        };
         await using var update = connection.CreateCommand();
         update.Transaction = transaction;
         update.CommandText = """
             UPDATE license_seat_leases
-            SET expires_utc_ms = $expires
+            SET issued_utc_ms = $issued, expires_utc_ms = $expires
             WHERE lease_id = $lease AND client_id = $client
               AND status = 'Active' AND expires_utc_ms > $now;
             """;
+        update.Parameters.AddWithValue("$issued", renewed.IssuedAtUtc.ToUnixTimeMilliseconds());
         update.Parameters.AddWithValue("$expires", renewed.ExpiresAtUtc.ToUnixTimeMilliseconds());
         update.Parameters.AddWithValue("$lease", leaseId);
         update.Parameters.AddWithValue("$client", clientId);
