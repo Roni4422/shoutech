@@ -2092,7 +2092,7 @@ public sealed class InvPostCorrectnessTests
                 (material_id, company_id, code, name, is_stocked, avg_cost, is_deleted, bonus_item_code)
             VALUES
                 (44, '{CompanyCode}', 'MAT-44', 'Bonus owner', 1, 0, 0, 'MAT-42');
-            INSERT INTO cls_cat (cls_id, company_id, category_code, category_name)
+            INSERT INTO cls_cat (cls_id, company_id, category_code, name)
             VALUES ('42', '{CompanyCode}', 'CLASS-42', 'Class 42');
             INSERT INTO customer_prices
                 (id, company_id, party_code, cls_code, price, is_active, is_deleted)
