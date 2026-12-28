@@ -281,7 +281,7 @@
     "MaterialMoveCloseBlocked": "Le transfert est en cours. La fenêtre ne peut pas être fermée avant sa validation ou son annulation.",
     "MaterialMoveRolledBack": "Échec du transfert. Toutes les modifications ont été annulées.",
     "MaterialMoveValuationMismatch": "Les matières doivent utiliser la même méthode de valorisation et la même devise de coût.",
-    "MaterialMoveTrackingMismatch": "Les paramètres de suivi du stock et les classifications des matières doivent correspondre.",
+    "MaterialMoveTrackingMismatch": "Les articles doivent avoir des paramètres compatibles pour les lots, numéros de série, dates d’expiration, le stock, les services et le type d’article.",
     "MaterialMoveStageReady": "Prêt",
     "MaterialMoveStageValidating": "Validation des matières",
     "MaterialMoveStageConnected": "Base de données connectée",
@@ -292,7 +292,8 @@
     "MaterialMoveStageFinal": "Vérification des soldes et références",
     "MaterialMoveStageCompleted": "Transfert terminé",
     "MaterialMoveStageFailed": "Échec du transfert",
-    "MaterialMoveStageProcessing": "Transfert de l'historique en cours"
+    "MaterialMoveStageProcessing": "Transfert de l'historique en cours",
+    "MaterialMoveCostMismatch": "Les articles doivent utiliser la même méthode de valorisation des stocks et la même devise de coût."
   },
   "Accounts": {
     "Title": "Comptes",
