@@ -26,6 +26,21 @@ public sealed class LicenseLeaseVerifierTests
     }
 
     [Fact]
+    public void LeaseBoundToDifferentFeature_IsRejected()
+    {
+        using var rsa = RSA.Create(3072);
+        var now = DateTimeOffset.UtcNow;
+        var envelope = CreateEnvelope(rsa, now, "nonce", "license-1", "server-1", "lease-1", 1);
+
+        var result = LicenseLeaseVerifier.Validate(
+            envelope, rsa.ExportSubjectPublicKeyInfoPem(), "license-1",
+            "server-1", "nonce", now, 5, "INV");
+
+        Assert.False(result.IsValid);
+        Assert.Equal("BindingMismatch", result.FailureCode);
+    }
+
+    [Fact]
     public void LeaseWithReplayedOrForeignChallenge_IsRejected()
     {
         using var rsa = RSA.Create(3072);
@@ -141,6 +156,7 @@ public sealed class LicenseLeaseVerifierTests
             LicenseId = licenseId,
             ServerIdentity = serverIdentity,
             LeaseId = leaseId,
+            FeatureCode = "ACC",
             ChallengeNonce = nonce,
             IssuedAtUtc = issuedAt,
             ExpiresAtUtc = issuedAt.AddMinutes(durationMinutes),
