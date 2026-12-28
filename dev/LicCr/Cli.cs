@@ -397,6 +397,9 @@ private static int Issue(string[] argv)
         throw new InvalidOperationException("License-server key and identity require --license-scope LocalNetwork or Server. Nothing issued.");
     if (networkScope)
     {
+        if (!serverPublicKey.Contains("-----BEGIN PUBLIC KEY-----", StringComparison.Ordinal) ||
+            serverPublicKey.Contains("PRIVATE KEY", StringComparison.Ordinal))
+            throw new InvalidOperationException("A public-only SubjectPublicKeyInfo PEM is required. Private keys must never be embedded in a customer license.");
         using var serverRsa = RSA.Create();
         serverRsa.ImportFromPem(serverPublicKey);
         if (serverRsa.KeySize < 3072 || serverIdentity.Length > 160 || serverIdentity.Any(char.IsControl))
