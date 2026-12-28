@@ -302,7 +302,8 @@ private static int Issue(string[] argv)
     {
         "key", "out", "company", "modules", "package", "max-users", "max-companies", "expires",
         "grace-days", "edition", "license-id", "request", "device-info", "fingerprint",
-        "installation-id", "audit", "binding-mode", "dongle-serial"
+        "installation-id", "audit", "binding-mode", "dongle-serial", "max-devices",
+        "license-scope", "license-server-public-key", "license-server-identity"
     };
     var options = Options(argv, flags, valued);
     var keyPath = Need(options, "key");
@@ -383,6 +384,25 @@ private static int Issue(string[] argv)
             throw new InvalidOperationException("Hardware binding requires at least three substantive device components. Nothing issued.");
     }
 
+    var licenseScope = options.GetValueOrDefault("license-scope")?.Trim() ?? "ThisDevice";
+    var serverPublicKey = options.GetValueOrDefault("license-server-public-key")?.Trim() ?? string.Empty;
+    var serverIdentity = options.GetValueOrDefault("license-server-identity")?.Trim() ?? string.Empty;
+    var networkScope = licenseScope.Equals("LocalNetwork", StringComparison.OrdinalIgnoreCase) ||
+                       licenseScope.Equals("Server", StringComparison.OrdinalIgnoreCase);
+    if (networkScope && !bindingMode.Equals("Hardware", StringComparison.OrdinalIgnoreCase))
+        throw new InvalidOperationException("Network/server licenses require Hardware binding. Nothing issued.");
+    if (networkScope && (serverPublicKey.Length == 0 || serverIdentity.Length == 0))
+        throw new InvalidOperationException("Network/server licenses require --license-server-public-key and --license-server-identity. Nothing issued.");
+    if (!networkScope && (serverPublicKey.Length > 0 || serverIdentity.Length > 0))
+        throw new InvalidOperationException("License-server key and identity require --license-scope LocalNetwork or Server. Nothing issued.");
+    if (networkScope)
+    {
+        using var serverRsa = RSA.Create();
+        serverRsa.ImportFromPem(serverPublicKey);
+        if (serverRsa.KeySize < 3072 || serverIdentity.Length > 160 || serverIdentity.Any(char.IsControl))
+            throw new InvalidOperationException("License-server public key must be RSA-3072 or stronger and server identity must be valid. Nothing issued.");
+    }
+
     var company = ValidateCompany(options.TryGetValue("company", out var suppliedCompany)
         ? suppliedCompany
         : request is not null
@@ -422,6 +442,9 @@ private static int Issue(string[] argv)
 
     var maxUsers = ParseIntOption(options, "max-users", request?.RequestedMaxUsers ?? 1, 1, 10000);
     var maxCompanies = ParseIntOption(options, "max-companies", request?.RequestedMaxCompanies ?? 1, 1, 1000);
+    var maxDevices = options.ContainsKey("max-devices")
+        ? ParseIntOption(options, "max-devices", 1, 1, 100000)
+        : (int?)null;
     var graceDays = ParseIntOption(options, "grace-days", 14, 0, 90);
     var expires = ParseExpiry(Need(options, "expires"));
     var edition = options.GetValueOrDefault("edition")?.Trim() is { Length: > 0 } suppliedEdition
@@ -441,7 +464,8 @@ private static int Issue(string[] argv)
     var issuedAt = DateTime.UtcNow;
     var payloadJson = ActivationCore.BuildLicensePayloadJsonDirect(
         licenseId, company, edition, modules, maxUsers, maxCompanies,
-        issuedAt, expires, graceDays, fingerprint, isDeveloper, bindingMode, dongleSerial);
+        issuedAt, expires, graceDays, fingerprint, isDeveloper, bindingMode, dongleSerial,
+        maxDevices, licenseScope, serverPublicKey, serverIdentity);
 
     string envelope;
     string keyFingerprint;
