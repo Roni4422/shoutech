@@ -156,6 +156,10 @@ public static class VendorLicenseGrantVerifier
             serverIdentity.Length is 0 or > 160)
             return null;
 
+        if (!serverKey.Contains("-----BEGIN PUBLIC KEY-----", StringComparison.Ordinal) ||
+            serverKey.Contains("PRIVATE KEY", StringComparison.Ordinal) ||
+            serverIdentity.Any(char.IsControl))
+            return null;
         using (var serverRsa = RSA.Create())
         {
             serverRsa.ImportFromPem(serverKey);
@@ -205,12 +209,12 @@ public static class VendorLicenseGrantVerifier
         var issuedAt = ReadDate(payload, "issuedAtUtc");
         if (!TryReadNullableDate(payload, "expiresAtUtc", out var expiresAt))
             return null;
-        var maxCompanies = ReadInt(payload, "maxCompanies");
-        var maxDevices = ReadInt(payload, "maxDevices");
-        if (issuedAt is null || issuedAt > nowUtc.AddMinutes(2) ||
-            (expiresAt is not null && expiresAt <= issuedAt) ||
-            (expiresAt is not null && expiresAt <= nowUtc) ||
-            maxCompanies is <= 0 || maxDevices is <= 0)
+        if (!TryReadOptionalPositiveInt(payload, "maxCompanies", out var maxCompanies) ||
+            !TryReadOptionalPositiveInt(payload, "maxDevices", out var maxDevices) ||
+            issuedAt is null || issuedAt.Value.Offset != TimeSpan.Zero ||
+            issuedAt > nowUtc.AddMinutes(2) ||
+            (expiresAt is not null && (expiresAt.Value.Offset != TimeSpan.Zero || expiresAt <= issuedAt)) ||
+            (expiresAt is not null && expiresAt <= nowUtc))
             return null;
 
         return new VendorLicenseGrant(
@@ -231,8 +235,18 @@ public static class VendorLicenseGrantVerifier
     private static DateTimeOffset? ReadDate(JsonElement element, string name)
         => element.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.String &&
            DateTimeOffset.TryParse(value.GetString(), System.Globalization.CultureInfo.InvariantCulture,
-               System.Globalization.DateTimeStyles.AssumeUniversal | System.Globalization.DateTimeStyles.AdjustToUniversal,
-               out var result) ? result : null;
+               System.Globalization.DateTimeStyles.None, out var result) ? result : null;
+
+    private static bool TryReadOptionalPositiveInt(JsonElement element, string name, out int? result)
+    {
+        result = null;
+        if (!element.TryGetProperty(name, out var value) || value.ValueKind == JsonValueKind.Null)
+            return true;
+        if (value.ValueKind != JsonValueKind.Number || !value.TryGetInt32(out var parsed) || parsed <= 0)
+            return false;
+        result = parsed;
+        return true;
+    }
 
     private static bool TryReadNullableDate(JsonElement element, string name, out DateTimeOffset? result)
     {
@@ -241,8 +255,7 @@ public static class VendorLicenseGrantVerifier
             return true;
         if (value.ValueKind != JsonValueKind.String ||
             !DateTimeOffset.TryParse(value.GetString(), System.Globalization.CultureInfo.InvariantCulture,
-                System.Globalization.DateTimeStyles.AssumeUniversal | System.Globalization.DateTimeStyles.AdjustToUniversal,
-                out var parsed))
+                System.Globalization.DateTimeStyles.None, out var parsed))
             return false;
         result = parsed;
         return true;
