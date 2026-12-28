@@ -654,9 +654,11 @@ public static class StkPost
                 command.CommandText = DatabaseRuntime.IsPostgreSql()
                     ? """
                       SELECT material_id, code, name,
-                             COALESCE(NULLIF(TRIM(default_unit), ''),
-                                      NULLIF(TRIM(sales_unit), ''),
-                                      NULLIF(TRIM(purchase_unit), ''), '')
+                             unit1, unit1_factor, unit2, unit2_factor,
+                             unit3, unit3_factor, unit4, unit4_factor,
+                             unit5, unit5_factor, default_unit, purchase_unit, sales_unit, units_json,
+                             cost_method, cost_currency, avg_cost, last_purchase_cost, last_purchase_date,
+                             has_batch, has_serial, has_lot, has_expiry, is_stocked, is_service, item_type
                       FROM cls
                       WHERE company_id=$c AND is_deleted=FALSE AND material_id IN ($source, $target)
                       ORDER BY material_id
@@ -664,9 +666,11 @@ public static class StkPost
                       """
                     : """
                       SELECT material_id, code, name,
-                             COALESCE(NULLIF(TRIM(default_unit), ''),
-                                      NULLIF(TRIM(sales_unit), ''),
-                                      NULLIF(TRIM(purchase_unit), ''), '')
+                             unit1, unit1_factor, unit2, unit2_factor,
+                             unit3, unit3_factor, unit4, unit4_factor,
+                             unit5, unit5_factor, default_unit, purchase_unit, sales_unit, units_json,
+                             cost_method, cost_currency, avg_cost, last_purchase_cost, last_purchase_date,
+                             has_batch, has_serial, has_lot, has_expiry, is_stocked, is_service, item_type
                       FROM cls
                       WHERE company_id=$c AND is_deleted=0 AND material_id IN ($source, $target)
                       ORDER BY material_id;
@@ -678,9 +682,21 @@ public static class StkPost
                 while (reader.Read())
                 {
                     var material = new MaterialIdentity(
-                        Convert.ToString(reader.GetValue(1), CultureInfo.InvariantCulture) ?? "",
-                        Convert.ToString(reader.GetValue(2), CultureInfo.InvariantCulture) ?? "",
-                        Convert.ToString(reader.GetValue(3), CultureInfo.InvariantCulture) ?? "");
+                        Convert.ToString(reader.GetValue(1), CultureInfo.InvariantCulture) ?? string.Empty,
+                        Convert.ToString(reader.GetValue(2), CultureInfo.InvariantCulture) ?? string.Empty,
+                        ReadUnitSignature(reader),
+                        Convert.ToString(reader.GetValue(17), CultureInfo.InvariantCulture) ?? "WeightedAvg",
+                        Convert.ToString(reader.GetValue(18), CultureInfo.InvariantCulture) ?? string.Empty,
+                        Convert.ToDecimal(reader.GetValue(19), CultureInfo.InvariantCulture),
+                        Convert.ToDecimal(reader.GetValue(20), CultureInfo.InvariantCulture),
+                        reader.IsDBNull(21) ? null : Convert.ToString(reader.GetValue(21), CultureInfo.InvariantCulture),
+                        Convert.ToBoolean(reader.GetValue(22), CultureInfo.InvariantCulture),
+                        Convert.ToBoolean(reader.GetValue(23), CultureInfo.InvariantCulture),
+                        Convert.ToBoolean(reader.GetValue(24), CultureInfo.InvariantCulture),
+                        Convert.ToBoolean(reader.GetValue(25), CultureInfo.InvariantCulture),
+                        Convert.ToBoolean(reader.GetValue(26), CultureInfo.InvariantCulture),
+                        Convert.ToBoolean(reader.GetValue(27), CultureInfo.InvariantCulture),
+                        Convert.ToString(reader.GetValue(28), CultureInfo.InvariantCulture) ?? string.Empty);
                     materials[Convert.ToInt64(reader.GetValue(0), CultureInfo.InvariantCulture)] = material;
                 }
             }
@@ -688,9 +704,27 @@ public static class StkPost
             if (!materials.TryGetValue(sourceMaterialId, out var source) ||
                 !materials.TryGetValue(targetMaterialId, out var target))
                 throw new MaterialHistoryMoveException("INV-MRG-001", "Both materials must be active in the current company.");
-            if (string.IsNullOrWhiteSpace(source.Unit) ||
-                !string.Equals(source.Unit.Trim(), target.Unit.Trim(), StringComparison.OrdinalIgnoreCase))
-                throw new MaterialHistoryMoveException("INV-MRG-003", "The materials must use the same unit.");
+            if (!string.Equals(source.UnitSignature, target.UnitSignature, StringComparison.Ordinal))
+                throw new MaterialHistoryMoveException(
+                    "INV-MRG-003",
+                    "The materials have different unit definitions or conversion factors. Align all five units and their factors before moving history.");
+
+            if (!string.Equals(source.CostMethod, target.CostMethod, StringComparison.OrdinalIgnoreCase) ||
+                !string.Equals(source.CostCurrency, target.CostCurrency, StringComparison.OrdinalIgnoreCase))
+                throw new MaterialHistoryMoveException(
+                    "INV-MRG-008",
+                    "The materials must use the same inventory valuation method and cost currency.");
+
+            if (source.HasBatch != target.HasBatch ||
+                source.HasSerial != target.HasSerial ||
+                source.HasLot != target.HasLot ||
+                source.HasExpiry != target.HasExpiry ||
+                source.IsStocked != target.IsStocked ||
+                source.IsService != target.IsService ||
+                !string.Equals(source.ItemType, target.ItemType, StringComparison.OrdinalIgnoreCase))
+                throw new MaterialHistoryMoveException(
+                    "INV-MRG-009",
+                    "The materials must have compatible stock tracking and material classifications.");
 
             Report(0, "Inventory.MaterialMovePhase.Validated");
             long CountRows(string sql)
@@ -986,7 +1020,49 @@ public static class StkPost
         public decimal StockValue { get; init; }
     }
 
-    private sealed record MaterialIdentity(string Code, string Name, string Unit);
+    private sealed record MaterialIdentity(
+        string Code,
+        string Name,
+        string UnitSignature,
+        string CostMethod,
+        string CostCurrency,
+        decimal AverageCost,
+        decimal LastPurchaseCost,
+        string? LastPurchaseDate,
+        bool HasBatch,
+        bool HasSerial,
+        bool HasLot,
+        bool HasExpiry,
+        bool IsStocked,
+        bool IsService,
+        string ItemType);
+
+    private static string ReadUnitSignature(DbDataReader reader)
+    {
+        var units = new List<string>();
+        for (var index = 3; index <= 11; index += 2)
+        {
+            var unit = Convert.ToString(reader.GetValue(index), CultureInfo.InvariantCulture)?.Trim() ?? string.Empty;
+            if (unit.Length == 0)
+                continue;
+            var factor = reader.IsDBNull(index + 1)
+                ? 1m
+                : Convert.ToDecimal(reader.GetValue(index + 1), CultureInfo.InvariantCulture);
+            units.Add($"{unit.ToUpperInvariant()}={factor.ToString("G29", CultureInfo.InvariantCulture)}");
+        }
+
+        units.Sort(StringComparer.Ordinal);
+        var defaults = new[]
+        {
+            Convert.ToString(reader.GetValue(13), CultureInfo.InvariantCulture)?.Trim() ?? string.Empty,
+            Convert.ToString(reader.GetValue(14), CultureInfo.InvariantCulture)?.Trim() ?? string.Empty,
+            Convert.ToString(reader.GetValue(15), CultureInfo.InvariantCulture)?.Trim() ?? string.Empty
+        };
+        var extendedUnits = Convert.ToString(reader.GetValue(16), CultureInfo.InvariantCulture) ?? "[]";
+        return string.Join("|", units) + "::" +
+               string.Join("|", defaults.Select(x => x.ToUpperInvariant())) +
+               "::" + extendedUnits.Trim();
+    }
 
     public static string PostTransfer(
         long sourceWarehouseId,
