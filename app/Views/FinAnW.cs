@@ -515,9 +515,9 @@ public sealed class FinancialAnalysisWin : BaseWin
         var maxAbs = Math.Max(1m, rows.Max(row => Math.Max(Math.Abs(row.Receivables), Math.Abs(row.Payables))));
         var slot = width / rows.Length;
         var barWidth = Math.Max(4, Math.Min(18, slot * 0.25));
-        const double top = 5;
-        const double bottom = 70;
-        const double labelTop = 74;
+        const double top = 8;
+        const double bottom = 126;
+        const double labelTop = 132;
         var zeroY = top + (bottom - top) / 2;
         var scale = (bottom - top) / 2 - 3;
         var baseline = new Line { X1 = 0, X2 = width, Y1 = zeroY, Y2 = zeroY, StrokeThickness = 1, Opacity = 0.55 };
