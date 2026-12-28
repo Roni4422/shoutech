@@ -775,7 +775,7 @@
     "MaterialMoveCloseBlocked": "The transfer is still running. The window cannot close until it completes or rolls back.",
     "MaterialMoveRolledBack": "Transfer failed. All changes were rolled back.",
     "MaterialMoveValuationMismatch": "The materials must use the same valuation method and cost currency.",
-    "MaterialMoveTrackingMismatch": "Stock tracking settings and material classifications must match.",
+    "MaterialMoveTrackingMismatch": "The materials must have compatible batch, serial, lot, expiry, stock, service, and item-type settings.",
     "MaterialMoveStageReady": "Ready",
     "MaterialMoveStageValidating": "Validating materials",
     "MaterialMoveStageConnected": "Database connected",
@@ -786,7 +786,8 @@
     "MaterialMoveStageFinal": "Verifying balances and references",
     "MaterialMoveStageCompleted": "Transfer completed",
     "MaterialMoveStageFailed": "Transfer failed",
-    "MaterialMoveStageProcessing": "Processing material history"
+    "MaterialMoveStageProcessing": "Processing material history",
+    "MaterialMoveCostMismatch": "The materials must use the same inventory valuation method and cost currency."
   },
   "Invoices": {
     "CashSales": "Cash Sales Invoices",
