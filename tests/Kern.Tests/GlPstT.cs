@@ -776,7 +776,7 @@ public class GlPostingTests
         }
 
         var outcomes = await Task.WhenAll(TryPostAsync(first), TryPostAsync(second));
-        Assert.Single(outcomes.Where(posted => posted));
+        Assert.Single(outcomes, posted => posted);
 
         var definitions = new DefinitionRepository("SQLite", db.ConnectionString);
         var schedule = Assert.Single(await definitions.ListScheduleAsync(CompanyCode, planId));
