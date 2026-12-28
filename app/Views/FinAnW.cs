@@ -553,7 +553,7 @@ public sealed class FinancialAnalysisWin : BaseWin
         report.Show();
     }
 
-    private void DrawEmptyChart(Canvas canvas)
+    private static void DrawEmptyChart(Canvas canvas)
     {
         var label = new TextBlock
         {
@@ -568,7 +568,7 @@ public sealed class FinancialAnalysisWin : BaseWin
         canvas.Children.Add(label);
     }
 
-    private string CashFlowSectionName(string code)
+    private static string CashFlowSectionName(string code)
     {
         var key = code.ToUpperInvariant() switch
         {
