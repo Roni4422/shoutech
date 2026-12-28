@@ -1,10 +1,13 @@
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 
 namespace ShouTech.LicenseServer;
 
-public sealed record SignedLicenseLeaseEnvelope(string PayloadJson, string Signature);
+public sealed record SignedLicenseLeaseEnvelope(
+    [property: JsonPropertyName("PayloadJson")] string PayloadJson,
+    [property: JsonPropertyName("Signature")] string Signature);
 
 public static class LicenseLeaseResponseSigner
 {
