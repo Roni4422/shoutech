@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "1d790706cfce4ad7d4ca8ed453200b772c1c7ba4",
+  "generated_from_commit": "51122763787de94641ba4eeae5a18b54a34bfb48",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -592,6 +592,16 @@
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Maps ribbon tab identifiers to ERP module categories for navigation context. Display text is never matched or produced in a hard-coded language: tab headers are resolved through the locale-neutral label index built from the language catalog"
+    },
+    {
+      "path": "app/Rptng/FinDashboardMetrics.cs",
+      "bytes": 3047,
+      "lines": 94,
+      "sha256": "19d9948d9f3e3792c982ae3d407804873891d361c3378812eabdbc1740327c12",
+      "git_blob": "b07218f0f1502ac3ed66f2f067222bfd3ef73172",
+      "role": "C# source; inspect declarations and callers for semantic impact",
+      "area": "Desktop presentation layer and user interaction",
+      "description": "Deterministic financial dashboard calculations over already-authorized, company-scoped report data. This type performs no database access."
     },
     {
       "path": "app/Rptng/FinMetricEngine.cs",
@@ -4767,8 +4777,8 @@
       "path": "docs/FILE_DEPENDENCIES.json",
       "bytes": 784217,
       "lines": 18229,
-      "sha256": "43053b9cc59f95664bed1c89868a430cba2cb71bb2b1462f15b00727b3187f85",
-      "git_blob": "d1171dbf635ace1f102a7d47e09caefdfc225095",
+      "sha256": "de4261617aef24c049104e969bb4b178e28b33a544517ebece470c8e67a8c3c2",
+      "git_blob": "9c3bed7799c97ae698edb1b414cacda6351504ae",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4777,8 +4787,8 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2671,
       "lines": 59,
-      "sha256": "7c8768f3e37613a6b736cc3e31500f5831f7317157ec601859d6a2d1709dca67",
-      "git_blob": "468649f2291e70ab432ca3f5a072402cc1d36149",
+      "sha256": "717aa05e788d5c2a358d56ae232dd8ace2204521aece267e08d2659ba2f08c65",
+      "git_blob": "4e286b6a460453e87990410afed43cf55b736702",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
@@ -4787,8 +4797,8 @@
       "path": "docs/FILE_INDEX.md",
       "bytes": 267692,
       "lines": 1054,
-      "sha256": "ca23586df96ba112df5b42d9bad73a8c2e3878428f335a2e142b44fce9c84f7d",
-      "git_blob": "f5e364cb9db3eed158ef386d30ecac1408596741",
+      "sha256": "282e089042db4c0b27c40b36f67e8164b5f9e2c6a35c432e477366b85bc10161",
+      "git_blob": "e3b5e3c1585ead9964ab3d6186e12a852ff5a2b2",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
@@ -4797,8 +4807,8 @@
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "bytes": 440125,
       "lines": 14080,
-      "sha256": "410bb3c2f20d5243ad3f30d59376c234c1e97b68227b0fc73ec7fa5aa73dd0ff",
-      "git_blob": "bbe5cdf62f44805ae975d3cd1ac39dbd65a75ff5",
+      "sha256": "5b16e50bb17ef6b2fba9ffa5b8c29b1c59a637eebb0c38c2431f6985e79ee3ba",
+      "git_blob": "3b1af66ec588c085ed6633ee897621930b2db311",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -5632,6 +5642,16 @@
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Complete Program Documentation"
+    },
+    {
+      "path": "docs/SHOUTECH_INTELLIGENCE_CENTER_GAP_ANALYSIS_AND_ROADMAP.md",
+      "bytes": 12397,
+      "lines": 142,
+      "sha256": "ab278c9443d7a7112a57f0c27af379b93ee31fe9e6fb65ad1e5c4f80def6a4c8",
+      "git_blob": "89669a4ee3bf19f0b58db367dd131d85dc95aa8f",
+      "role": "Engineering or product documentation",
+      "area": "Architecture, engineering, product and user documentation",
+      "description": "Documentation: ShouTech Intelligence Center"
     },
     {
       "path": "docs/SOFT_DELETE_STUDY.md",
@@ -7892,6 +7912,16 @@
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "EULA phase (2026-12-10): scroll-to-bottom acceptance gate, bilingual draft parity, installer contract, and the compared-program name audit of shipped/user-visible text."
+    },
+    {
+      "path": "tests/Kern.Tests/FinDashboardMetricsT.cs",
+      "bytes": 2876,
+      "lines": 89,
+      "sha256": "c35a45439de234ad68cc2ae3f26e74d12571343e5ebbac079f40f8e44c63f306",
+      "git_blob": "4d3e8be7e4fbacdbc10632121f297321397c9de5",
+      "role": "C# source; inspect declarations and callers for semantic impact",
+      "area": "Automated regression, contract and integration tests",
+      "description": "Declares FinDashboardMetricsT"
     },
     {
       "path": "tests/Kern.Tests/FinMetricEngineT.cs",
@@ -12675,6 +12705,14 @@
       "dba/DBChart.md",
       "docs/FILE_ABBR.md"
     ],
+    "docs/SHOUTECH_INTELLIGENCE_CENTER_GAP_ANALYSIS_AND_ROADMAP.md": [
+      "app/Rptng/FinMetricEngine.cs",
+      "app/Rptng/Pivot.cs",
+      "app/Views/DashVw.xaml",
+      "app/Views/FinAnW.cs",
+      "app/Views/RptAnV.cs",
+      "docs/MAIN_DASHBOARD_STUDY.md"
+    ],
     "docs/STARTUP_PERF_STUDY.md": [
       "cfg/appset.json"
     ],
@@ -13317,7 +13355,8 @@
     "app/Rptng/FinMetricEngine.cs": [
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md",
-      "docs/FILE_SEMANTIC_DEPENDENCIES.json"
+      "docs/FILE_SEMANTIC_DEPENDENCIES.json",
+      "docs/SHOUTECH_INTELLIGENCE_CENTER_GAP_ANALYSIS_AND_ROADMAP.md"
     ],
     "app/Rptng/FrmEng.cs": [
       "docs/FILE_ABBR.md",
@@ -13345,7 +13384,8 @@
       "docs/ANALYSIS_2026-12-09.md",
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md",
-      "docs/FILE_SEMANTIC_DEPENDENCIES.json"
+      "docs/FILE_SEMANTIC_DEPENDENCIES.json",
+      "docs/SHOUTECH_INTELLIGENCE_CENTER_GAP_ANALYSIS_AND_ROADMAP.md"
     ],
     "app/Rptng/ReportModels.cs": [
       "docs/FILE_DEPENDENCIES.json",
@@ -14274,7 +14314,8 @@
     "app/Views/DashVw.xaml": [
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md",
-      "docs/FILE_SEMANTIC_DEPENDENCIES.json"
+      "docs/FILE_SEMANTIC_DEPENDENCIES.json",
+      "docs/SHOUTECH_INTELLIGENCE_CENTER_GAP_ANALYSIS_AND_ROADMAP.md"
     ],
     "app/Views/DashVw.xaml.cs": [
       "docs/FILE_DEPENDENCIES.json",
@@ -14330,7 +14371,8 @@
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json",
-      "docs/new_look_coverage.tsv"
+      "docs/new_look_coverage.tsv",
+      "docs/SHOUTECH_INTELLIGENCE_CENTER_GAP_ANALYSIS_AND_ROADMAP.md"
     ],
     "app/Views/FinStmtWin.xaml": [
       "docs/FILE_DEPENDENCIES.json",
@@ -14848,7 +14890,8 @@
       "docs/ANALYSIS_2026-12-09.md",
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md",
-      "docs/FILE_SEMANTIC_DEPENDENCIES.json"
+      "docs/FILE_SEMANTIC_DEPENDENCIES.json",
+      "docs/SHOUTECH_INTELLIGENCE_CENTER_GAP_ANALYSIS_AND_ROADMAP.md"
     ],
     "app/Views/RptBase.cs": [
       "docs/FILE_DEPENDENCIES.json",
@@ -15825,7 +15868,8 @@
     ],
     "docs/MAIN_DASHBOARD_STUDY.md": [
       "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md"
+      "docs/FILE_INDEX.md",
+      "docs/SHOUTECH_INTELLIGENCE_CENTER_GAP_ANALYSIS_AND_ROADMAP.md"
     ],
     "docs/MATCARD_FIXES.md": [
       "docs/FILE_DEPENDENCIES.json",
