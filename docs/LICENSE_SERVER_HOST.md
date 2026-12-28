@@ -10,6 +10,7 @@ The Windows Service host is a separate ASP.NET Core process and uses the standal
 - The lease-signing private key is loaded from a separate RSA-3072-or-stronger certificate in LocalMachine\\My. Its private key must be ACL-restricted to the Windows service identity. The TLS and lease-signing certificates must be different.
 - The vendor public key is loaded from a public PEM file. The vendor-signed grant is validated before registration; its server identity and public signing key must match this host.
 - Claim requests derive the client identity from the authenticated client certificate SHA-256 thumbprint. The API does not accept a client identity or seat limit from the request.
+- Optional mDNS advertisement uses _shoutech-license._tcp with product=shoutech-erp, service=license, protocol=1, and a non-secret server-id TXT property. Advertisement starts only after Kestrel has started and is disabled with LicenseServer:EnableMdnsAdvertisement=false. TXT data is discovery metadata, never authentication.
 - Feature codes must be present in the signed grant. The seat limit is read from signed maxUsers; the seat ledger atomically enforces it for each feature code.
 - Claim and renew responses are signed using RSA-PSS/SHA-256 and include the client challenge nonce. Challenges and idempotency keys must each be 32 random bytes encoded as Base64.
 - Replayed identical vendor envelopes are idempotent. A revoked grant cannot be reactivated by replaying the same envelope; a later vendor-issued grant is required.
@@ -27,7 +28,7 @@ The Windows Service host is a separate ASP.NET Core process and uses the standal
 | POST | /v1/leases/renew | Client | Renew a lease owned by that certificate |
 | POST | /v1/leases/release | Client | Release a lease owned by that certificate |
 
-No HTTP listener is created. Unknown client certificates are rejected during the TLS handshake. The service does not trust mDNS metadata, DNS resolution, IP addresses, or user-entered server names as authentication.
+No plaintext HTTP listener is created. Unknown client certificates are rejected during the TLS handshake. The service does not trust mDNS metadata, DNS resolution, IP addresses, or user-entered server names as authentication.
 
 ## Windows deployment preparation
 
