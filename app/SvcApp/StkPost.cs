@@ -817,7 +817,8 @@ public static class StkPost
                 Add(command, "$target", targetMaterialId);
                 Add(command, "$source", sourceMaterialId);
                 Add(command, "$c", company);
-                relatedRows += command.ExecuteNonQuery();
+                var changed = command.ExecuteNonQuery();
+                relatedRows += changed;
 
                 processedRows = documentLines + movements + relatedRows;
                 Report(MaterialMoveProgressPercent(processedRows, beforeTotal), "Inventory.MaterialMovePhase.Related", changed);
