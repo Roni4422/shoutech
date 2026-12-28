@@ -120,6 +120,7 @@ public sealed class VendorLicenseGrantVerifierTests
             licenseScope = scope,
             licenseServerSigningPublicKeyPem = server.ExportSubjectPublicKeyInfoPem(),
             licenseServerIdentity = "server-east-1",
+            fingerprint,
             issuedAtUtc = issuedAt,
             expiresAtUtc = expiresAt ?? issuedAt.AddDays(90)
         });
