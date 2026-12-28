@@ -43,6 +43,20 @@ public sealed class MWinResT
                 Application.Current!.Resources.MergedDictionaries.Add(visuId);
                 Application.Current.Resources.MergedDictionaries.Add(ribbon);
 
+                stage = "report filter combo box template";
+                var combo = new ComboBox
+                {
+                    Style = Assert.IsType<Style>(visuId["VisuComboBoxStyle"]),
+                    IsEditable = true
+                };
+                Assert.True(combo.ApplyTemplate());
+                var comboToggle = Assert.IsAssignableFrom<FrameworkElement>(
+                    combo.Template.FindName("ToggleButton", combo));
+                var editableText = Assert.IsType<TextBox>(
+                    combo.Template.FindName("PART_EditableTextBox", combo));
+                Assert.Equal(2, Grid.GetColumnSpan(comboToggle));
+                Assert.Equal(26d, editableText.Margin.Right);
+
                 stage = "ribbon header style lookup";
                 var style = Assert.IsType<Style>(ribbon["RibbonTabHeaderStyle"]);
                 var header = new RibbonTabHeader
