@@ -2,6 +2,7 @@ using System.Net;
 using System.Security.Authentication;
 using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
+using Haukcode.Mdns;
 using Microsoft.AspNetCore.Server.Kestrel.Https;
 using ShouTech.LicenseServer;
 
@@ -322,6 +323,39 @@ app.MapPost("/v1/leases/release", async (
         _ => Results.NotFound(new { code = "LeaseNotFound" })
     };
 });
+
+MdnsAdvertiser? mdnsAdvertiser = null;
+if (configuration.GetValue("LicenseServer:EnableMdnsAdvertisement", true))
+{
+    var properties = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+    {
+        ["product"] = "shoutech-erp",
+        ["service"] = "license",
+        ["protocol"] = "1",
+        ["server-id"] = serverIdentity
+    };
+    var profile = new ServiceProfile(
+        $"ShouTech License {serverIdentity}",
+        "_shoutech-license._tcp",
+        checked((ushort)port),
+        properties,
+        Dns.GetHostName());
+    mdnsAdvertiser = new MdnsAdvertiser(profile);
+    app.Lifetime.ApplicationStarted.Register(() =>
+    {
+        try
+        {
+            mdnsAdvertiser.Start();
+            app.Logger.LogInformation("ShouTech license discovery advertisement started.");
+        }
+        catch (Exception exception)
+        {
+            app.Logger.LogWarning(exception,
+                "mDNS advertisement could not start; manually configured DNS endpoints remain available.");
+        }
+    });
+    app.Lifetime.ApplicationStopped.Register(mdnsAdvertiser.Dispose);
+}
 
 await app.RunAsync();
 
