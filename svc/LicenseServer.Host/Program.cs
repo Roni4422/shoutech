@@ -159,7 +159,7 @@ app.MapPost("/v1/admin/grants/{licenseId}/revoke", async (
     LicenseGrantRegistry registry) =>
 {
     if (!IsAdmin(context))
-        return Results.Forbid();
+        return Results.StatusCode(StatusCodes.Status403Forbidden);
 
     var revoked = await registry.RevokeAsync(licenseId, DateTimeOffset.UtcNow, context.RequestAborted);
     return revoked
@@ -222,7 +222,7 @@ app.MapPost("/v1/leases/renew", async (
 
     var grant = await registry.GetActiveAsync(request.LicenseId, DateTimeOffset.UtcNow, context.RequestAborted);
     if (grant is null)
-        return Results.Forbidden();
+        return Results.StatusCode(StatusCodes.Status403Forbidden);
 
     var result = await seatLedger.RenewAsync(
         request.LeaseId, clientId, DateTimeOffset.UtcNow,
