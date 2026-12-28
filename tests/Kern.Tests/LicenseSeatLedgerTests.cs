@@ -74,7 +74,9 @@ public sealed class LicenseSeatLedgerTests
         var renewed = await restartedLedger.RenewAsync(
             claimed.Lease!.LeaseId, "install-1", now.AddMinutes(1));
         Assert.Equal(SeatOperationStatus.Renewed, renewed.Status);
-        Assert.True(renewed.Lease!.ExpiresAtUtc > claimed.Lease.ExpiresAtUtc);
+        Assert.Equal(now.AddMinutes(1), renewed.Lease!.IssuedAtUtc);
+        Assert.True(renewed.Lease.ExpiresAtUtc > claimed.Lease.ExpiresAtUtc);
+        Assert.True(renewed.Lease.ExpiresAtUtc - renewed.Lease.IssuedAtUtc <= LicenseSeatLedger.MaximumLeaseDuration);
 
         var released = await restartedLedger.ReleaseAsync(
             claimed.Lease.LeaseId, "install-1", now.AddMinutes(2));
