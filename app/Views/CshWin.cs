@@ -211,6 +211,8 @@ public sealed class CshWin : BaseWin, IWindowMode
         }
 
         SetReadOnly(false);
+        _txtCur.IsReadOnly = true;
+        _txtRate.IsReadOnly = true;
         RefreshCalculations();
         WarnDirty = true;
         _editSnapshot = CaptureEditState();
