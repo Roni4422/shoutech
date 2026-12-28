@@ -2095,6 +2095,20 @@ public sealed class InvPostCorrectnessTests
                 (id, company_id, cls_code, cls_name, version, is_active, is_default, output_qty, output_unit, is_deleted)
             VALUES
                 ('MR-BOM-1', '{CompanyCode}', 'MAT-42', 'Source material', 1, 1, 1, 1, 'EA', 0);
+            INSERT INTO mfg_planning_runs (id, company_id, run_date, status)
+            VALUES ('MR-PLAN-1', '{CompanyCode}', '2026-04-15', 'Completed');
+            INSERT INTO mfg_planned_orders
+                (id, run_id, company_id, cls_code, cls_name, qty, unit_code, status)
+            VALUES ('MR-PLAN-ORDER-1', 'MR-PLAN-1', '{CompanyCode}', 'MAT-42', 'Source material', 2, 'EA', 'Planned');
+            INSERT INTO mfg_purchase_suggestions
+                (id, run_id, company_id, cls_code, cls_name, qty, unit_code, status)
+            VALUES ('MR-PLAN-PUR-1', 'MR-PLAN-1', '{CompanyCode}', 'MAT-42', 'Source material', 2, 'EA', 'Suggested');
+            INSERT INTO itm_grp_promo_rule
+                (id, company_id, itm_grp_id, title, offer_type, discount_pct, min_qty,
+                 gift_cls_code, gift_qty, valid_from, valid_to, priority, is_active)
+            VALUES
+                ('MR-GIFT-1', '{CompanyCode}', 1, 'Material history gift', 'GIFT', 0, 1,
+                 'MAT-42', 1, '2026-04-15T00:00:00', '2026-04-16T00:00:00', 1, 1);
             INSERT INTO sales_documents
                 (doc_id, company_id, doc_kind, doc_no, doc_date, status)
             VALUES
@@ -2215,6 +2229,9 @@ public sealed class InvPostCorrectnessTests
         Assert.Equal(12.5m, Scalar(db, "SELECT unit_price FROM sales_document_lines WHERE doc_id=9001 AND line_no=1;"));
         Assert.Equal("MAT-43", ReadText("SELECT cls_code FROM customer_prices WHERE id='MR-PRICE-1';"));
         Assert.Equal("MAT-43", ReadText("SELECT cls_code FROM mfg_boms WHERE id='MR-BOM-1';"));
+        Assert.Equal("MAT-43", ReadText("SELECT cls_code FROM mfg_planned_orders WHERE id='MR-PLAN-ORDER-1';"));
+        Assert.Equal("MAT-43", ReadText("SELECT cls_code FROM mfg_purchase_suggestions WHERE id='MR-PLAN-PUR-1';"));
+        Assert.Equal("MAT-43", ReadText("SELECT gift_cls_code FROM itm_grp_promo_rule WHERE id='MR-GIFT-1';"));
         Assert.Equal(43m, Scalar(db,
             "SELECT finished_material_id FROM manufacturing_orders WHERE order_id=9006;"));
         Assert.Equal("MAT-43", ReadText("SELECT finished_cls_code FROM manufacturing_orders WHERE order_id=9006;"));
