@@ -276,7 +276,7 @@
     "MaterialMoveCloseBlocked": "عملية النقل ما زالت جارية. لا يمكن إغلاق النافذة قبل اكتمالها أو التراجع عنها.",
     "MaterialMoveRolledBack": "فشل النقل وتم التراجع عن جميع التغييرات.",
     "MaterialMoveValuationMismatch": "يجب أن تتطابق طريقة تقييم المخزون وعملة التكلفة للمادتين.",
-    "MaterialMoveTrackingMismatch": "يجب أن تتطابق إعدادات تتبع المخزون وتصنيفات المادتين.",
+    "MaterialMoveTrackingMismatch": "يجب أن تتوافق إعدادات تتبع الدفعات والأرقام التسلسلية والتشغيلات والصلاحية والمخزون والخدمة ونوع المادة.",
     "MaterialMoveStageReady": "جاهز",
     "MaterialMoveStageValidating": "التحقق من المواد",
     "MaterialMoveStageConnected": "تم الاتصال بقاعدة البيانات",
@@ -287,7 +287,8 @@
     "MaterialMoveStageFinal": "التحقق من الأرصدة والمراجع",
     "MaterialMoveStageCompleted": "اكتمل النقل",
     "MaterialMoveStageFailed": "فشل النقل",
-    "MaterialMoveStageProcessing": "جارٍ نقل سجل المادة"
+    "MaterialMoveStageProcessing": "جارٍ نقل سجل المادة",
+    "MaterialMoveCostMismatch": "يجب أن تستخدم المادتان طريقة تقييم المخزون وعملة التكلفة نفسيهما."
   },
   "Accounts": {
     "Title": "الحسابات",
