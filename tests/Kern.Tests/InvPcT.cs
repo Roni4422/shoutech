@@ -2154,6 +2154,27 @@ public sealed class InvPostCorrectnessTests
             INSERT INTO pos_cart_draft_lines
                 (id, draft_id, line_no, material_id, cls_code, description)
             VALUES ('MR-DRAFT-L1', 'MR-DRAFT-1', 1, 42, 'MAT-42', 'Draft cart line');
+            INSERT INTO manufacturing_orders
+                (order_id, company_id, order_no, order_date, finished_material_id, finished_cls_code, finished_cls_name, quantity, status)
+            VALUES (9006, '{CompanyCode}', 'MO-MRG-1', '2026-04-16', 42, 'MAT-42', 'Source material', 3, 'Posted');
+            INSERT INTO manufacturing_order_lines
+                (line_id, company_id, order_id, line_no, material_id, cls_code, cls_name, unit_code, quantity)
+            VALUES (9007, '{CompanyCode}', 9006, 1, 42, 'MAT-42', 'Source material', 'EA', 3);
+            INSERT INTO sales_picking
+                (picking_id, company_id, sales_order_id, status)
+            VALUES (9008, '{CompanyCode}', 9001, 'Draft');
+            INSERT INTO sales_picking_lines
+                (picking_line_id, picking_id, source_line_no, material_id, cls_code, description, ordered_qty)
+            VALUES (9009, 9008, 1, 42, 'MAT-42', 'Picking source material', 2);
+            INSERT INTO spr_price_overrides
+                (id, company_id, material_id, cls_code, rule_code, actor)
+            VALUES ('MR-OVERRIDE-1', '{CompanyCode}', 42, 'MAT-42', 'TEST', 'tester');
+            INSERT INTO sct_contract_lines
+                (line_id, company_id, contract_id, line_no, material_id, cls_code, description)
+            VALUES ('MR-CONTRACT-L1', '{CompanyCode}', 'MR-CONTRACT-1', 1, 42, 'MAT-42', 'Contract source material');
+            INSERT INTO swa_warranties
+                (company_id, serial_id, serial_no, material_id, cls_code, sale_date, expiry_date)
+            VALUES ('{CompanyCode}', 9005, 'SERIAL-42', 42, 'MAT-42', '2026-04-15', '2027-04-15');
             """);
 
         var progressUpdates = new List<StkPost.MaterialHistoryMoveProgress>();
@@ -2200,6 +2221,24 @@ public sealed class InvPostCorrectnessTests
             "SELECT cls_code FROM customer_prices WHERE id='MR-PRICE-1';"));
         Assert.Equal("MAT-43", TextScalar(db,
             "SELECT cls_code FROM mfg_boms WHERE id='MR-BOM-1';"));
+        Assert.Equal(43m, Scalar(db,
+            "SELECT finished_material_id FROM manufacturing_orders WHERE order_id=9006;"));
+        Assert.Equal("MAT-43", TextScalar(db,
+            "SELECT finished_cls_code FROM manufacturing_orders WHERE order_id=9006;"));
+        Assert.Equal(43m, Scalar(db,
+            "SELECT material_id FROM manufacturing_order_lines WHERE line_id=9007;"));
+        Assert.Equal("MAT-43", TextScalar(db,
+            "SELECT cls_code FROM manufacturing_order_lines WHERE line_id=9007;"));
+        Assert.Equal(43m, Scalar(db,
+            "SELECT material_id FROM sales_picking_lines WHERE picking_line_id=9009;"));
+        Assert.Equal("MAT-43", TextScalar(db,
+            "SELECT cls_code FROM sales_picking_lines WHERE picking_line_id=9009;"));
+        Assert.Equal("MAT-43", TextScalar(db,
+            "SELECT cls_code FROM spr_price_overrides WHERE id='MR-OVERRIDE-1';"));
+        Assert.Equal("MAT-43", TextScalar(db,
+            "SELECT cls_code FROM sct_contract_lines WHERE line_id='MR-CONTRACT-L1';"));
+        Assert.Equal("MAT-43", TextScalar(db,
+            "SELECT cls_code FROM swa_warranties WHERE serial_id=9005;"));
         Assert.Equal("MAT-43", ReadText("SELECT bonus_item_code FROM cls WHERE company_id='IP5' AND material_id=44;"));
         Assert.Equal(43m, Scalar(db, "SELECT material_id FROM stock_revaluation_jobs WHERE job_id='MR-JOB-1';"));
         Assert.Equal(43m, Scalar(db, "SELECT material_id FROM stock_revaluation_job_lines WHERE job_id='MR-JOB-1';"));
