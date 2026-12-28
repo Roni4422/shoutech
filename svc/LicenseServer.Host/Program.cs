@@ -267,7 +267,7 @@ app.MapPost("/v1/leases/renew", async (
         string.IsNullOrWhiteSpace(request.LeaseId) || request.LeaseId.Length > 64)
         return Results.BadRequest(new { code = "InvalidRequest" });
 
-    var grant = await registry.GetActiveAsync(request.LicenseId, DateTimeOffset.UtcNow, context.RequestAborted);
+    var grant = await registry.GetActiveAsync(request.LicenseId, server.VendorPublicKeyPem, server.ServerIdentity, DateTimeOffset.UtcNow, context.RequestAborted);
     if (grant is null)
         return Results.StatusCode(StatusCodes.Status403Forbidden);
 
