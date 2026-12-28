@@ -2205,40 +2205,28 @@ public sealed class InvPostCorrectnessTests
         Assert.Equal(1m, Scalar(db, "SELECT COUNT(*) FROM stock_batches WHERE company_id='IP5' AND material_id=43;"));
         Assert.Equal(1m, Scalar(db, "SELECT COUNT(*) FROM stock_serials WHERE company_id='IP5' AND material_id=43;"));
         Assert.Equal(1m, Scalar(db, "SELECT COUNT(*) FROM stock_reservations WHERE company_code='IP5' AND material_id=43;"));
-        Assert.Equal("MAT-43", TextScalar(db,
-            "SELECT cls_code FROM stock_reservations WHERE reservation_id='MR-RES-1';"));
-        Assert.Equal("MAT-43", TextScalar(db,
-            "SELECT cls_code FROM crm_opportunity_items WHERE item_id='MR-OPP-L1';"));
-        Assert.Equal("MAT-43", TextScalar(db,
-            "SELECT cls_code FROM pos_held_bill_lines WHERE id='MR-HELD-L1';"));
-        Assert.Equal("MAT-43", TextScalar(db,
-            "SELECT cls_code FROM pos_cart_draft_lines WHERE id='MR-DRAFT-L1';"));
+        Assert.Equal("MAT-43", ReadText("SELECT cls_code FROM stock_reservations WHERE reservation_id='MR-RES-1';"));
+        Assert.Equal("MAT-43", ReadText("SELECT cls_code FROM crm_opportunity_items WHERE item_id='MR-OPP-L1';"));
+        Assert.Equal("MAT-43", ReadText("SELECT cls_code FROM pos_held_bill_lines WHERE id='MR-HELD-L1';"));
+        Assert.Equal("MAT-43", ReadText("SELECT cls_code FROM pos_cart_draft_lines WHERE id='MR-DRAFT-L1';"));
         Assert.Equal("MAT-42", ReadText("SELECT cls_code FROM sales_document_lines WHERE doc_id=9001 AND line_no=1;"));
         Assert.Equal("Original source description", ReadText("SELECT description FROM sales_document_lines WHERE doc_id=9001 AND line_no=1;"));
         Assert.Equal(2m, Scalar(db, "SELECT qty FROM sales_document_lines WHERE doc_id=9001 AND line_no=1;"));
         Assert.Equal(12.5m, Scalar(db, "SELECT unit_price FROM sales_document_lines WHERE doc_id=9001 AND line_no=1;"));
-        Assert.Equal("MAT-43", TextScalar(db,
-            "SELECT cls_code FROM customer_prices WHERE id='MR-PRICE-1';"));
-        Assert.Equal("MAT-43", TextScalar(db,
-            "SELECT cls_code FROM mfg_boms WHERE id='MR-BOM-1';"));
+        Assert.Equal("MAT-43", ReadText("SELECT cls_code FROM customer_prices WHERE id='MR-PRICE-1';"));
+        Assert.Equal("MAT-43", ReadText("SELECT cls_code FROM mfg_boms WHERE id='MR-BOM-1';"));
         Assert.Equal(43m, Scalar(db,
             "SELECT finished_material_id FROM manufacturing_orders WHERE order_id=9006;"));
-        Assert.Equal("MAT-43", TextScalar(db,
-            "SELECT finished_cls_code FROM manufacturing_orders WHERE order_id=9006;"));
+        Assert.Equal("MAT-43", ReadText("SELECT finished_cls_code FROM manufacturing_orders WHERE order_id=9006;"));
         Assert.Equal(43m, Scalar(db,
             "SELECT material_id FROM manufacturing_order_lines WHERE line_id=9007;"));
-        Assert.Equal("MAT-43", TextScalar(db,
-            "SELECT cls_code FROM manufacturing_order_lines WHERE line_id=9007;"));
+        Assert.Equal("MAT-43", ReadText("SELECT cls_code FROM manufacturing_order_lines WHERE line_id=9007;"));
         Assert.Equal(43m, Scalar(db,
             "SELECT material_id FROM sales_picking_lines WHERE picking_line_id=9009;"));
-        Assert.Equal("MAT-43", TextScalar(db,
-            "SELECT cls_code FROM sales_picking_lines WHERE picking_line_id=9009;"));
-        Assert.Equal("MAT-43", TextScalar(db,
-            "SELECT cls_code FROM spr_price_overrides WHERE id='MR-OVERRIDE-1';"));
-        Assert.Equal("MAT-43", TextScalar(db,
-            "SELECT cls_code FROM sct_contract_lines WHERE line_id='MR-CONTRACT-L1';"));
-        Assert.Equal("MAT-43", TextScalar(db,
-            "SELECT cls_code FROM swa_warranties WHERE serial_id=9005;"));
+        Assert.Equal("MAT-43", ReadText("SELECT cls_code FROM sales_picking_lines WHERE picking_line_id=9009;"));
+        Assert.Equal("MAT-43", ReadText("SELECT cls_code FROM spr_price_overrides WHERE id='MR-OVERRIDE-1';"));
+        Assert.Equal("MAT-43", ReadText("SELECT cls_code FROM sct_contract_lines WHERE line_id='MR-CONTRACT-L1';"));
+        Assert.Equal("MAT-43", ReadText("SELECT cls_code FROM swa_warranties WHERE serial_id=9005;"));
         Assert.Equal("MAT-43", ReadText("SELECT bonus_item_code FROM cls WHERE company_id='IP5' AND material_id=44;"));
         Assert.Equal(43m, Scalar(db, "SELECT material_id FROM stock_revaluation_jobs WHERE job_id='MR-JOB-1';"));
         Assert.Equal(43m, Scalar(db, "SELECT material_id FROM stock_revaluation_job_lines WHERE job_id='MR-JOB-1';"));
