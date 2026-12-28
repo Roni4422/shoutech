@@ -208,23 +208,33 @@ public sealed class LicenseGrantRegistry
         await using var connection = await OpenAsync(cancellationToken).ConfigureAwait(false);
         await using var command = connection.CreateCommand();
         command.CommandText = """
-            SELECT vendor_envelope_json
+            SELECT envelope_sha256, issued_utc_ms, vendor_envelope_json
             FROM license_grants
             WHERE license_id = $license AND status = 'Active';
             """;
         command.Parameters.AddWithValue("$license", licenseId);
+        string? storedHash;
         string? envelopeJson;
+        long storedIssuedAt;
         await using (var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false))
         {
             if (!await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
                 return null;
-            envelopeJson = reader.GetString(0);
+            storedHash = reader.GetString(0);
+            storedIssuedAt = reader.GetInt64(1);
+            envelopeJson = reader.GetString(2);
         }
 
-        if (string.IsNullOrWhiteSpace(envelopeJson))
+        if (string.IsNullOrWhiteSpace(envelopeJson) || string.IsNullOrWhiteSpace(storedHash))
             return null;
+        var actualHash = Convert.ToHexString(
+            SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(envelopeJson)));
+        if (!FixedEquals(actualHash, storedHash))
+            return null;
+
         var validation = VendorLicenseGrantVerifier.Validate(envelopeJson, vendorPublicKeyPem, nowUtc);
         if (!validation.IsValid || validation.Grant is null ||
+            validation.Grant.IssuedAtUtc.ToUnixTimeMilliseconds() != storedIssuedAt ||
             !FixedEquals(validation.Grant.LicenseServerIdentity, expectedServerIdentity) ||
             !FixedEquals(validation.Grant.LicenseId, licenseId))
             return null;
