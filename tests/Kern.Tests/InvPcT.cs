@@ -2217,7 +2217,9 @@ public sealed class InvPostCorrectnessTests
         Assert.Equal(0, result.ReferencesAfter);
         Assert.True(result.ReferencesBefore >= 10);
         Assert.Contains("sales_document_lines=1", result.ReferenceSummary);
-        Assert.Equal(0m, Scalar(db, "SELECT COUNT(*) FROM cls_stock_balances WHERE company_id='IP5' AND material_id=42;"));
+        Assert.Equal(0m, Scalar(db, "SELECT COUNT(*) FROM cls_stock_balances WHERE company_id='IP5' AND material_id=42 AND is_deleted=0;"));
+        Assert.Equal(1m, Scalar(db, "SELECT COUNT(*) FROM cls_stock_balances WHERE company_id='IP5' AND material_id=42 AND is_deleted=1;"));
+        Assert.Equal(0m, Scalar(db, "SELECT available_qty FROM cls_stock_balances WHERE company_id='IP5' AND warehouse_id=1 AND material_id=42;"));
         Assert.Equal(1000m, Scalar(db, "SELECT available_qty FROM cls_stock_balances WHERE company_id='IP5' AND warehouse_id=1 AND material_id=43;"));
         Assert.Equal(40m, Scalar(db, "SELECT average_cost FROM cls_stock_balances WHERE company_id='IP5' AND warehouse_id=1 AND material_id=43;"));
         Assert.Equal(40000m, Scalar(db, "SELECT stock_value FROM cls_stock_balances WHERE company_id='IP5' AND warehouse_id=1 AND material_id=43;"));
