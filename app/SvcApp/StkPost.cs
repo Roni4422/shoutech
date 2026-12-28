@@ -1165,15 +1165,18 @@ private static void UpdateTargetMaterialCostSnapshots(
         return counts;
     }
 
-    private static readonly (string Table, string Column)[] MaterialCodeReferenceColumns =
+    private static readonly MaterialCodeReferenceColumn[] MaterialCodeReferenceColumns =
     {
-        ("cls", "bonus_item_code"),
-        ("customer_prices", "cls_code"),
-        ("mfg_boms", "cls_code"),
-        ("mfg_planned_orders", "cls_code"),
-        ("mfg_purchase_suggestions", "cls_code"),
-        ("itm_grp_promo_rule", "gift_cls_code"),
-        ("stock_reservations", "cls_code")
+        new("cls", "bonus_item_code", true),
+        new("customer_prices", "cls_code", true),
+        new("mfg_boms", "cls_code", true),
+        new("mfg_planned_orders", "cls_code", true),
+        new("mfg_purchase_suggestions", "cls_code", true),
+        new("itm_grp_promo_rule", "gift_cls_code", true),
+        new("stock_reservations", "cls_code", true),
+        new("crm_opportunity_items", "cls_code", true),
+        new("pos_held_bill_lines", "cls_code", false),
+        new("pos_cart_draft_lines", "cls_code", false)
     };
 
     private static Dictionary<string, int> CountMaterialCodeReferences(
@@ -1183,17 +1186,19 @@ private static void UpdateTargetMaterialCostSnapshots(
         string materialCode)
     {
         var counts = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
-        foreach (var (table, column) in MaterialCodeReferenceColumns)
+        foreach (var reference in MaterialCodeReferenceColumns)
         {
+            var scope = MaterialReferenceScope(
+                new MaterialReferenceTable(reference.Table, reference.HasCompanyId));
             using var command = connection.CreateCommand();
             command.Transaction = tx;
             command.CommandText = $"""
-                SELECT COUNT(*) FROM "{table}"
-                WHERE company_id=$c AND "{column}"=$sourceCode;
+                SELECT COUNT(*) FROM "{reference.Table}"
+                WHERE "{reference.Column}"=$sourceCode AND {scope};
                 """;
             Add(command, "$c", company);
             Add(command, "$sourceCode", materialCode);
-            counts[$"{table}.{column}"] = Convert.ToInt32(
+            counts[$"{reference.Table}.{reference.Column}"] = Convert.ToInt32(
                 command.ExecuteScalar() ?? 0,
                 CultureInfo.InvariantCulture);
         }
@@ -1208,14 +1213,16 @@ private static void UpdateTargetMaterialCostSnapshots(
         string targetCode)
     {
         var updated = 0;
-        foreach (var (table, column) in MaterialCodeReferenceColumns)
+        foreach (var reference in MaterialCodeReferenceColumns)
         {
+            var scope = MaterialReferenceScope(
+                new MaterialReferenceTable(reference.Table, reference.HasCompanyId));
             using var command = connection.CreateCommand();
             command.Transaction = tx;
             command.CommandText = $"""
-                UPDATE "{table}"
-                SET "{column}"=$targetCode
-                WHERE company_id=$c AND "{column}"=$sourceCode;
+                UPDATE "{reference.Table}"
+                SET "{reference.Column}"=$targetCode
+                WHERE "{reference.Column}"=$sourceCode AND {scope};
                 """;
             Add(command, "$targetCode", targetCode);
             Add(command, "$sourceCode", sourceCode);
@@ -1244,6 +1251,8 @@ private static void UpdateTargetMaterialCostSnapshots(
                 "EXISTS (SELECT 1 FROM pos_held_bills h WHERE h.id=pos_held_bill_lines.held_id AND h.company_id=$c)",
             "pos_cart_draft_lines" =>
                 "EXISTS (SELECT 1 FROM pos_cart_drafts d WHERE d.id=pos_cart_draft_lines.draft_id AND d.company_id=$c)",
+            "crm_opportunity_items" =>
+                "company_id=$c",
             _ => throw new MaterialHistoryMoveException(
                 "INV-MRG-007",
                 $"Cannot safely scope material references in table '{table.Name}' to the current company.")
@@ -1259,6 +1268,7 @@ private static void UpdateTargetMaterialCostSnapshots(
     }
 
     private sealed record MaterialReferenceTable(string Name, bool HasCompanyId);
+    private sealed record MaterialCodeReferenceColumn(string Table, string Column, bool HasCompanyId);
     
     private static void MoveMaterialBalances(
         DbConnection connection,
