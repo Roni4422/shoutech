@@ -31,6 +31,14 @@ The PostgreSQL host, database, and database credentials are independent of the l
 - Renewal and release require the same client identity. Leases are capped at 15 minutes; expired leases no longer consume capacity. The ledger persists across process restarts and retains released/expired rows for idempotency and audit history.
 - The ledger deliberately accepts a seat limit from its caller; it does not authenticate the entitlement. A future host must derive this limit only from a vendor-verified grant, never from an untrusted client request. The HTTP host, TLS listener, API authentication, signed response integration, revocation and offline borrowing are not yet implemented.
 
+## Vendor grant verification added
+
+- The server-side library now verifies the existing v2 envelope using the vendor public trust key: bounded parsing, RSA-PSS/SHA-256 signature validation, AES-GCM payload integrity, module allowlisting, positive signed seat limits, expiry, Hardware binding, and equality between the signed payload fingerprint and the signed envelope fingerprint.
+- Only vendor-signed `LocalNetwork` or `Server` grants with an RSA-3072-or-stronger server signing public key, stable server identity, and at least three substantive hardware fingerprint components are eligible for server registration. A device-scoped grant cannot be registered as a floating-seat grant.
+- The vendor issuer now supports `--license-scope LocalNetwork|Server`, `--license-server-public-key <public.pem>`, and `--license-server-identity <stable-id>`. Network/server issuance requires Hardware binding and server trust material. Existing issuance defaults to `ThisDevice`; device-scoped issuance rejects server-only trust fields. The signed `maxUsers` value is the initial per-feature seat cap; client requests cannot override it.
+- Security review note: the v2 AES key is derived from the vendor public key and public envelope metadata, so the AES-GCM layer does **not** provide confidentiality against someone who has the license file and public key. Its authenticated-encryption check detects tampering, while RSA-PSS provides vendor authenticity. Do not put secrets or customer business data in the license payload. If confidentiality is required, a future envelope version must wrap a random AES key to a recipient-held private key or use an equivalent standard envelope-encryption design.
+- These components are library/issuer foundations only. No HTTP host, TLS listener, authenticated API, persistent grant registry, server-key custody integration, or ERP provider-chain connection exists yet. Network/server scopes must remain fail-closed.
+
 ## Remaining backend gates before enabling network/server licensing
 
 1. Implement a ShouTech license-server host service that advertises the DNS-SD service with a documented TXT contract and a stable server identity.
