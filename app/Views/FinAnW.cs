@@ -402,7 +402,7 @@ public sealed class FinancialAnalysisWin : BaseWin
     }
 
 
-    private static ToolTip CreateChartToolTip(params string[] lines)
+    private ToolTip CreateChartToolTip(params string[] lines)
     {
         var panel = new StackPanel { Margin = new Thickness(2) };
         foreach (var line in lines.Where(line => !string.IsNullOrWhiteSpace(line)))
@@ -608,7 +608,7 @@ public sealed class FinancialAnalysisWin : BaseWin
         report.Show();
     }
 
-    private static void DrawEmptyChart(Canvas canvas)
+    private void DrawEmptyChart(Canvas canvas)
     {
         var label = new TextBlock
         {
@@ -623,7 +623,7 @@ public sealed class FinancialAnalysisWin : BaseWin
         canvas.Children.Add(label);
     }
 
-    private static string CashFlowSectionName(string code)
+    private string CashFlowSectionName(string code)
     {
         var key = code.ToUpperInvariant() switch
         {
