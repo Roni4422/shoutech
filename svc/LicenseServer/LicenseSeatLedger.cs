@@ -1,3 +1,4 @@
+using System.Globalization;
 using Microsoft.Data.Sqlite;
 
 namespace ShouTech.LicenseServer;
@@ -310,7 +311,7 @@ public sealed class LicenseSeatLedger
         command.Parameters.AddWithValue("$license", licenseId);
         command.Parameters.AddWithValue("$feature", featureCode);
         command.Parameters.AddWithValue("$now", now);
-        return Convert.ToInt32(await command.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false));
+        return Convert.ToInt32(await command.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false), CultureInfo.InvariantCulture);
     }
 
     private static async Task<SeatLeaseRow?> FindByIdempotencyAsync(
