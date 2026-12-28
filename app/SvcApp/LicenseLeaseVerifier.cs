@@ -24,7 +24,8 @@ public static class LicenseLeaseVerifier
         string expectedServerIdentity,
         string expectedChallengeNonce,
         DateTimeOffset nowUtc,
-        int maximumSeats)
+        int maximumSeats,
+        string? expectedFeatureCode = null)
     {
         if (string.IsNullOrWhiteSpace(envelopeJson) ||
             envelopeJson.Length > MaximumEnvelopeLength ||
@@ -32,7 +33,8 @@ public static class LicenseLeaseVerifier
             string.IsNullOrWhiteSpace(expectedLicenseId) ||
             string.IsNullOrWhiteSpace(expectedServerIdentity) ||
             string.IsNullOrWhiteSpace(expectedChallengeNonce) ||
-            maximumSeats < 1)
+            maximumSeats < 1 ||
+            (expectedFeatureCode is not null && string.IsNullOrWhiteSpace(expectedFeatureCode)))
             return LicenseLeaseValidation.Reject("InvalidRequest");
 
         LicenseLeaseEnvelope? envelope;
@@ -97,7 +99,8 @@ public static class LicenseLeaseVerifier
         if (payload is null ||
             !FixedEquals(payload.LicenseId, expectedLicenseId) ||
             !FixedEquals(payload.ServerIdentity, expectedServerIdentity) ||
-            !FixedEquals(payload.ChallengeNonce, expectedChallengeNonce))
+            !FixedEquals(payload.ChallengeNonce, expectedChallengeNonce) ||
+            (expectedFeatureCode is not null && !FixedEquals(payload.FeatureCode, expectedFeatureCode)))
             return LicenseLeaseValidation.Reject("BindingMismatch");
 
         if (payload.IssuedAtUtc.Offset != TimeSpan.Zero ||
@@ -146,6 +149,7 @@ public sealed class LicenseLeasePayload
     public string LicenseId { get; set; } = string.Empty;
     public string ServerIdentity { get; set; } = string.Empty;
     public string LeaseId { get; set; } = string.Empty;
+    public string FeatureCode { get; set; } = string.Empty;
     public string ChallengeNonce { get; set; } = string.Empty;
     public DateTimeOffset IssuedAtUtc { get; set; }
     public DateTimeOffset ExpiresAtUtc { get; set; }
