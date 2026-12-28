@@ -450,6 +450,34 @@ public class GlPostingTests
     }
 
     [Fact]
+    public async Task InstallmentRate_UsesOnlyMasterRateOnOrBeforeReceiptDate()
+    {
+        using var db = await SeededAsync();
+        using (var connection = new SqliteConnection(db.ConnectionString))
+        {
+            connection.Open();
+            using var seed = connection.CreateCommand();
+            seed.CommandText = """
+                INSERT INTO currency_rates (id, company_id, currency_code, rate_date, rate, created_by)
+                VALUES
+                    ('FX-INS-PAST', 'GL1', 'KWD', '2026-03-01', 0.30, 'fx-test'),
+                    ('FX-INS-FUTURE', 'GL1', 'KWD', '2026-03-20', 0.99, 'fx-test');
+                """;
+            seed.ExecuteNonQuery();
+        }
+
+        var journal = new JournalRepository("SQLite", db.ConnectionString);
+        var datedRate = await journal.ResolveDatedExchangeRateAsync(
+            db.CompanyId, "KWD", new DateOnly(2026, 3, 10));
+        Assert.Equal(0.30m, datedRate);
+
+        var missing = await Assert.ThrowsAsync<AppError>(() =>
+            journal.ResolveDatedExchangeRateAsync(
+                db.CompanyId, "KWD", new DateOnly(2026, 2, 28)));
+        Assert.Equal(ErrorCodes.ExchangeRateMissing, missing.Code);
+    }
+
+    [Fact]
     public async Task InstallmentReceipt_PostPartialAndReverse_UpdatesScheduleAndReceiptNumberAtomically()
     {
         using var db = await SeededAsync();
