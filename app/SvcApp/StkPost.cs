@@ -1172,7 +1172,8 @@ private static void UpdateTargetMaterialCostSnapshots(
         ("mfg_boms", "cls_code"),
         ("mfg_planned_orders", "cls_code"),
         ("mfg_purchase_suggestions", "cls_code"),
-        ("itm_grp_promo_rule", "gift_cls_code")
+        ("itm_grp_promo_rule", "gift_cls_code"),
+        ("stock_reservations", "cls_code")
     };
 
     private static Dictionary<string, int> CountMaterialCodeReferences(
