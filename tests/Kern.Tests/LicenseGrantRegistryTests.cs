@@ -191,6 +191,7 @@ public sealed class LicenseGrantRegistryTests
 
     private static void DeleteDatabaseFiles(string path)
     {
+        SqliteConnection.ClearAllPools();
         foreach (var candidate in new[] { path, path + "-wal", path + "-shm" })
         {
             if (File.Exists(candidate))
