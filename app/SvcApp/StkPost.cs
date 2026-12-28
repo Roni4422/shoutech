@@ -1182,8 +1182,6 @@ private static void UpdateTargetMaterialCostSnapshots(
         new("itm_grp_promo_rule", "gift_cls_code", true),
         new("stock_reservations", "cls_code", true),
         new("crm_opportunity_items", "cls_code", true),
-        new("sales_document_lines", "cls_code", false),
-        new("purchase_document_lines", "cls_code", false),
         new("sales_picking_lines", "cls_code", false),
         new("pos_held_bill_lines", "cls_code", false),
         new("pos_cart_draft_lines", "cls_code", false),
