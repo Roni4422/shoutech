@@ -36,9 +36,17 @@ public static class StkPost
         IReadOnlyList<BatchAllocationRequest>? BatchAllocations = null,
         IReadOnlyList<SerialSelection>? Serials = null);
 
-    public sealed record MaterialHistoryMoveResult(int DocumentLines, int Movements)
+    public sealed record MaterialHistoryMoveResult(
+        int DocumentLines,
+        int Movements,
+        int RelatedRows,
+        string FirstMovementDate,
+        string LastMovementDate,
+        int ReferencesBefore,
+        int ReferencesAfter,
+        string ReferenceSummary)
     {
-        public int Total => DocumentLines + Movements;
+        public int Total => DocumentLines + Movements + RelatedRows;
     }
 
     public sealed record MaterialHistoryMoveProgress(int Percent, string PhaseKey, int RowsAffected);
@@ -620,7 +628,7 @@ public static class StkPost
         CancellationToken cancellationToken = default)
     {
         void Report(int percent, string phaseKey, int rowsAffected = 0)
-            => progress?.Report(new MaterialHistoryMoveProgress(percent, phaseKey, rowsAffected));
+            => Report(percent, "Inventory.MaterialMovePhase.Processing", 0);
 
         cancellationToken.ThrowIfCancellationRequested();
         Report(0, "Inventory.MaterialMovePhase.Starting");
@@ -643,10 +651,9 @@ public static class StkPost
                 ? new NpgsqlConnection(connectionString)
                 : new SqliteConnection(DatabaseRuntime.NormalizeSqliteConnectionString(connectionString));
             connection.Open();
-            using DbTransaction tx = DatabaseRuntime.IsPostgreSql()
-                ? connection.BeginTransaction(System.Data.IsolationLevel.Serializable)
-                : connection.BeginTransaction();
+            Report(5, "Inventory.MaterialMovePhase.Connected", 0);
 
+            using DbTransaction tx = connection.BeginTransaction(System.Data.IsolationLevel.Serializable);
             var materials = new Dictionary<long, MaterialIdentity>();
             using (var command = connection.CreateCommand())
             {
@@ -704,6 +711,7 @@ public static class StkPost
             if (!materials.TryGetValue(sourceMaterialId, out var source) ||
                 !materials.TryGetValue(targetMaterialId, out var target))
                 throw new MaterialHistoryMoveException("INV-MRG-001", "Both materials must be active in the current company.");
+
             if (!string.Equals(source.UnitSignature, target.UnitSignature, StringComparison.Ordinal))
                 throw new MaterialHistoryMoveException(
                     "INV-MRG-003",
@@ -726,80 +734,49 @@ public static class StkPost
                     "INV-MRG-009",
                     "The materials must have compatible stock tracking and material classifications.");
 
-            Report(0, "Inventory.MaterialMovePhase.Validated");
-            long CountRows(string sql)
-            {
-                using var count = connection.CreateCommand();
-                count.Transaction = tx;
-                count.CommandText = sql;
-                Add(count, "$c", company);
-                Add(count, "$source", sourceMaterialId);
-                return Convert.ToInt64(count.ExecuteScalar(), CultureInfo.InvariantCulture);
-            }
+            Report(12, "Inventory.MaterialMovePhase.Units", 0);
+            var movementRange = ReadMaterialMovementRange(
+                connection, tx, company, sourceMaterialId);
+            if (movementRange.First is null || movementRange.Last is null)
+                throw new MaterialHistoryMoveException(
+                    "INV-MRG-004",
+                    "No dated material movement was found. The history transfer was not started.");
 
-            var activeBalancePredicate = DatabaseRuntime.IsPostgreSql() ? "is_deleted=FALSE" : "is_deleted=0";
-            var totalWork = CountRows("""
-                SELECT COUNT(*) FROM sales_document_lines
-                WHERE material_id=$source AND doc_id IN (SELECT doc_id FROM sales_documents WHERE company_id=$c)
-                """)
-                + CountRows("""
-                SELECT COUNT(*) FROM purchase_document_lines
-                WHERE material_id=$source AND doc_id IN (SELECT doc_id FROM purchase_documents WHERE company_id=$c)
-                """)
-                + CountRows("SELECT COUNT(*) FROM cls_stock_movements WHERE company_id=$c AND material_id=$source")
-                + CountRows("SELECT COUNT(*) FROM stock_reservations WHERE company_code=$c AND material_id=$source")
-                + CountRows("SELECT COUNT(*) FROM stock_cost_layers WHERE company_id=$c AND material_id=$source")
-                + CountRows($"SELECT COUNT(*) FROM cls_stock_balances WHERE company_id=$c AND material_id=$source AND {activeBalancePredicate}");
-            long completedWork = 0;
-            void ReportWork(string phaseKey, int rowsAffected)
-            {
-                completedWork += Math.Max(rowsAffected, 0);
-                var percent = totalWork <= 0
-                    ? 0
-                    : (int)Math.Clamp(
-                        Math.Round(100m * completedWork / totalWork, MidpointRounding.AwayFromZero),
-                        0m,
-                        99m);
-                Report(percent, phaseKey, rowsAffected);
-            }
+            var referenceTables = ReadMaterialReferenceTables(connection, tx)
+                .Where(x => !string.Equals(x.Name, "cls", StringComparison.OrdinalIgnoreCase))
+                .ToList();
+            var beforeCounts = CountMaterialReferences(
+                connection, tx, company, sourceMaterialId, referenceTables);
+            var codeReferenceCounts = CountMaterialCodeReferences(
+                connection, tx, company, source.Code);
+            var beforeTotal = beforeCounts.Values.Sum() + codeReferenceCounts.Values.Sum();
+            if (beforeTotal == 0)
+                throw new MaterialHistoryMoveException("INV-MRG-004", "No material history or linked records were found to move.");
 
+            Report(18, "Inventory.MaterialMovePhase.Scope", 0);
             var documentLines = 0;
-            var lineTables = new[] { "sales_document_lines", "purchase_document_lines" };
-            for (var index = 0; index < lineTables.Length; index++)
+            foreach (var lineTable in new[] { "sales_document_lines", "purchase_document_lines" })
             {
                 cancellationToken.ThrowIfCancellationRequested();
-                var lineTable = lineTables[index];
+                var headerTable = lineTable == "sales_document_lines"
+                    ? "sales_documents"
+                    : "purchase_documents";
                 using var command = connection.CreateCommand();
                 command.Transaction = tx;
                 command.CommandText = $"""
-                    UPDATE {lineTable}
-                    SET material_id=$target, cls_code=$targetCode,
-                        description=CASE
-                            WHEN description=$sourceName THEN $targetName
-                            WHEN description=$sourceCode THEN $targetCode
-                            ELSE description
-                        END
+                    UPDATE "{lineTable}"
+                    SET material_id=$target
                     WHERE material_id=$source
                       AND doc_id IN (
-                          SELECT doc_id FROM {(lineTable == "sales_document_lines" ? "sales_documents" : "purchase_documents")}
-                          WHERE company_id=$c);
+                          SELECT doc_id FROM "{headerTable}" WHERE company_id=$c);
                     """;
                 Add(command, "$target", targetMaterialId);
-                Add(command, "$targetCode", target.Code);
-                Add(command, "$targetName", target.Name);
-                Add(command, "$sourceName", source.Name);
-                Add(command, "$sourceCode", source.Code);
                 Add(command, "$source", sourceMaterialId);
                 Add(command, "$c", company);
-                var changed = command.ExecuteNonQuery();
-                documentLines += changed;
-                ReportWork(
-                    index == 0 ? "Inventory.MaterialMovePhase.Sales" : "Inventory.MaterialMovePhase.Purchases",
-                    changed);
+                documentLines += command.ExecuteNonQuery();
             }
 
-            cancellationToken.ThrowIfCancellationRequested();
-            int movements;
+            var movements = 0;
             using (var command = connection.CreateCommand())
             {
                 command.Transaction = tx;
@@ -813,40 +790,113 @@ public static class StkPost
                 Add(command, "$c", company);
                 movements = command.ExecuteNonQuery();
             }
-            ReportWork("Inventory.MaterialMovePhase.Movements", movements);
 
-            cancellationToken.ThrowIfCancellationRequested();
-            // Stock reservations (migration 139) follow the material:
-            // order lines now name the target, so their holds must too.
+            var relatedRows = 0;
+            var processedRows = documentLines + movements;
+            Report(MaterialMoveProgressPercent(processedRows, beforeTotal), "Inventory.MaterialMovePhase.Sales", documentLines + movements);
+
+            var transferableTables = referenceTables
+                .Where(x => x.Name is not "cls_stock_balances"
+                    and not "cls_stock_movements"
+                    and not "sales_document_lines"
+                    and not "purchase_document_lines")
+                .ToList();
+
+            for (var index = 0; index < transferableTables.Count; index++)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                var table = transferableTables[index];
+                var scope = MaterialReferenceScope(table);
+                using var command = connection.CreateCommand();
+                command.Transaction = tx;
+                command.CommandText = $"""
+                    UPDATE "{table.Name}"
+                    SET material_id=$target
+                    WHERE material_id=$source AND {scope};
+                    """;
+                Add(command, "$target", targetMaterialId);
+                Add(command, "$source", sourceMaterialId);
+                Add(command, "$c", company);
+                relatedRows += command.ExecuteNonQuery();
+
+                processedRows = documentLines + movements + relatedRows;
+                Report(MaterialMoveProgressPercent(processedRows, beforeTotal), "Inventory.MaterialMovePhase.Related", changed);
+            }
+
+            // Finished goods are stored on the manufacturing order header
+            // under a distinct FK name; preserve its historical code/name snapshots.
             using (var command = connection.CreateCommand())
             {
                 command.Transaction = tx;
                 command.CommandText = """
-                    UPDATE stock_reservations
-                    SET material_id=$target, cls_code=$targetCode
-                    WHERE company_code=$c AND material_id=$source;
+                    UPDATE manufacturing_orders
+                    SET finished_material_id=$target
+                    WHERE company_id=$c AND finished_material_id=$source;
                     """;
                 Add(command, "$target", targetMaterialId);
-                Add(command, "$targetCode", target.Code);
                 Add(command, "$source", sourceMaterialId);
                 Add(command, "$c", company);
-                var changed = command.ExecuteNonQuery();
-                ReportWork("Inventory.MaterialMovePhase.Reservations", changed);
+                relatedRows += command.ExecuteNonQuery();
             }
 
-            if (documentLines == 0 && movements == 0)
-                throw new MaterialHistoryMoveException("INV-MRG-004", "No material history was found to move.");
+            processedRows = documentLines + movements + relatedRows;
+            Report(MaterialMoveProgressPercent(processedRows, beforeTotal), "Inventory.MaterialMovePhase.Related", 0);
 
             cancellationToken.ThrowIfCancellationRequested();
-            Report(completedWork >= totalWork && totalWork > 0 ? 99 : 0, "Inventory.MaterialMovePhase.Balances");
             MoveMaterialBalances(
                 connection, tx, company, sourceMaterialId, targetMaterialId,
-                rowsAffected => ReportWork("Inventory.MaterialMovePhase.Balances", rowsAffected));
-            Report(99, "Inventory.MaterialMovePhase.Commit");
-            cancellationToken.ThrowIfCancellationRequested();
+                rows => Report(MaterialMoveProgressPercent(processedRows + rows, beforeTotal),
+                    "Inventory.MaterialMovePhase.Balances", rows));
+            UpdateTargetMaterialCostSnapshots(
+                connection, tx, company, targetMaterialId, source, target);
+            if (beforeCounts.TryGetValue("cls_stock_balances", out var balanceRowsMoved))
+                relatedRows += balanceRowsMoved;
+            relatedRows += UpdateMaterialCodeReferences(
+                connection, tx, company, source.Code, target.Code);
+            processedRows = documentLines + movements + relatedRows;
+            Report(MaterialMoveProgressPercent(processedRows, beforeTotal), "Inventory.MaterialMovePhase.Balances", 0);
+
+            var afterTables = ReadMaterialReferenceTables(connection, tx)
+                .Where(x => !string.Equals(x.Name, "cls", StringComparison.OrdinalIgnoreCase))
+                .ToList();
+            var afterCounts = CountMaterialReferences(
+                connection, tx, company, sourceMaterialId, afterTables);
+            var afterCodeReferences = CountMaterialCodeReferences(
+                connection, tx, company, source.Code);
+            var residuals = afterCounts.Where(x => x.Value > 0)
+                .Select(x => $"{x.Key}: {x.Value}")
+                .Concat(afterCodeReferences.Where(x => x.Value > 0)
+                    .Select(x => $"{x.Key}: {x.Value}"))
+                .ToList();
+            if (residuals.Count > 0)
+            {
+                var detail = string.Join(", ", residuals);
+                throw new MaterialHistoryMoveException(
+                    "INV-MRG-006",
+                    $"The transfer was rolled back because source references remain: {detail}.");
+            }
+
+            var afterTotal = afterCounts.Values.Sum() + afterCodeReferences.Values.Sum();
+            var referenceSummary = string.Join(", ",
+                beforeCounts.Where(x => x.Value > 0).Select(x => $"{x.Key}={x.Value}")
+                    .Concat(codeReferenceCounts.Where(x => x.Value > 0)
+                        .Select(x => $"{x.Key}={x.Value}")));
+            if (documentLines == 0 && movements == 0 && relatedRows == 0)
+                throw new MaterialHistoryMoveException("INV-MRG-004", "No material history or linked records were found to move.");
+
+            Report(94, "Inventory.MaterialMovePhase.Final", 0);
             tx.Commit();
-            Report(100, "Inventory.MaterialMovePhase.Committed");
-            return new MaterialHistoryMoveResult(documentLines, movements);
+            Report(100, "Inventory.MaterialMovePhase.Completed", 0);
+
+            return new MaterialHistoryMoveResult(
+                documentLines,
+                movements,
+                relatedRows,
+                movementRange.First,
+                movementRange.Last,
+                beforeTotal,
+                afterTotal,
+                referenceSummary);
         }
         catch (OperationCanceledException)
         {
@@ -865,6 +915,339 @@ public static class StkPost
         }
     }
 
+private static void UpdateTargetMaterialCostSnapshots(
+        DbConnection connection,
+        DbTransaction tx,
+        string company,
+        long targetMaterialId,
+        MaterialIdentity source,
+        MaterialIdentity target)
+    {
+        decimal totalQuantity;
+        decimal totalValue;
+        using (var command = connection.CreateCommand())
+        {
+            command.Transaction = tx;
+            command.CommandText = $"""
+                SELECT COALESCE(SUM(available_qty), 0),
+                       COALESCE(SUM(CASE WHEN stock_value=0
+                                         THEN available_qty * average_cost
+                                         ELSE stock_value END), 0)
+                FROM cls_stock_balances
+                WHERE company_id=$c AND material_id=$target
+                  AND is_deleted={(DatabaseRuntime.IsPostgreSql() ? "FALSE" : "0")};
+                """;
+            Add(command, "$c", company);
+            Add(command, "$target", targetMaterialId);
+            using var reader = command.ExecuteReader();
+            if (!reader.Read())
+                throw new MaterialHistoryMoveException(
+                    "INV-MRG-005",
+                    "The target material balance could not be summarized after transfer.");
+            totalQuantity = Convert.ToDecimal(reader.GetValue(0), CultureInfo.InvariantCulture);
+            totalValue = Convert.ToDecimal(reader.GetValue(1), CultureInfo.InvariantCulture);
+        }
+
+        var averageCost = totalQuantity > 0m
+            ? decimal.Round(totalValue / totalQuantity, 6, MidpointRounding.AwayFromZero)
+            : target.AverageCost;
+        var useSourcePurchase = IsLaterPurchaseDate(source.LastPurchaseDate, target.LastPurchaseDate);
+        var lastPurchaseCost = useSourcePurchase ? source.LastPurchaseCost : target.LastPurchaseCost;
+        var lastPurchaseDate = useSourcePurchase ? source.LastPurchaseDate : target.LastPurchaseDate;
+
+        using var update = connection.CreateCommand();
+        update.Transaction = tx;
+        update.CommandText = """
+            UPDATE cls
+            SET avg_cost=$averageCost,
+                last_purchase_cost=$lastPurchaseCost,
+                last_purchase_date=$lastPurchaseDate
+            WHERE company_id=$c AND material_id=$target;
+            """;
+        Add(update, "$averageCost", averageCost);
+        Add(update, "$lastPurchaseCost", lastPurchaseCost);
+        Add(update, "$lastPurchaseDate", (object?)lastPurchaseDate ?? DBNull.Value);
+        Add(update, "$c", company);
+        Add(update, "$target", targetMaterialId);
+        if (update.ExecuteNonQuery() != 1)
+            throw new MaterialHistoryMoveException(
+                "INV-MRG-005",
+                "The target material cost summary could not be updated.");
+    }
+
+    private static bool IsLaterPurchaseDate(string? sourceDate, string? targetDate)
+    {
+        if (string.IsNullOrWhiteSpace(sourceDate))
+            return false;
+        if (string.IsNullOrWhiteSpace(targetDate))
+            return true;
+
+        if (DateTime.TryParse(sourceDate, CultureInfo.InvariantCulture,
+                DateTimeStyles.AssumeUniversal, out var sourceValue) &&
+            DateTime.TryParse(targetDate, CultureInfo.InvariantCulture,
+                DateTimeStyles.AssumeUniversal, out var targetValue))
+            return sourceValue > targetValue;
+
+        return string.CompareOrdinal(sourceDate, targetDate) > 0;
+    }
+
+    private static (string? First, string? Last) ReadMaterialMovementRange(
+        DbConnection connection,
+        DbTransaction tx,
+        string company,
+        long materialId)
+    {
+        using var command = connection.CreateCommand();
+        command.Transaction = tx;
+        command.CommandText = """
+            SELECT MIN(movement_date), MAX(movement_date)
+            FROM (
+                SELECT movement_date
+                FROM cls_stock_movements
+                WHERE company_id=$c AND material_id=$material
+                UNION ALL
+                SELECT h.doc_date
+                FROM sales_document_lines l
+                INNER JOIN sales_documents h ON h.doc_id=l.doc_id
+                WHERE h.company_id=$c AND h.status='Posted' AND l.material_id=$material
+                UNION ALL
+                SELECT h.doc_date
+                FROM purchase_document_lines l
+                INNER JOIN purchase_documents h ON h.doc_id=l.doc_id
+                WHERE h.company_id=$c AND h.status='Posted' AND l.material_id=$material
+                UNION ALL
+                SELECT order_date
+                FROM manufacturing_orders
+                WHERE company_id=$c AND status='Posted' AND finished_material_id=$material
+                UNION ALL
+                SELECT h.order_date
+                FROM manufacturing_order_lines l
+                INNER JOIN manufacturing_orders h ON h.order_id=l.order_id
+                WHERE h.company_id=$c AND h.status='Posted' AND l.material_id=$material
+            ) history_dates;
+            """;
+        Add(command, "$c", company);
+        Add(command, "$material", materialId);
+        using var reader = command.ExecuteReader();
+        if (!reader.Read())
+            return (null, null);
+        var first = reader.IsDBNull(0) ? null : Convert.ToString(reader.GetValue(0), CultureInfo.InvariantCulture);
+        var last = reader.IsDBNull(1) ? null : Convert.ToString(reader.GetValue(1), CultureInfo.InvariantCulture);
+        return (first, last);
+    }
+
+    private static List<MaterialReferenceTable> ReadMaterialReferenceTables(
+        DbConnection connection,
+        DbTransaction tx)
+    {
+        var columnsByTable = new Dictionary<string, HashSet<string>>(StringComparer.OrdinalIgnoreCase);
+        if (DatabaseRuntime.IsPostgreSql())
+        {
+            using var command = connection.CreateCommand();
+            command.Transaction = tx;
+            command.CommandText = """
+                SELECT table_name, column_name
+                FROM information_schema.columns
+                WHERE table_schema=current_schema()
+                  AND column_name IN ('material_id', 'company_id')
+                ORDER BY table_name, ordinal_position;
+                """;
+            using var reader = command.ExecuteReader();
+            while (reader.Read())
+            {
+                var table = Convert.ToString(reader.GetValue(0), CultureInfo.InvariantCulture) ?? string.Empty;
+                var column = Convert.ToString(reader.GetValue(1), CultureInfo.InvariantCulture) ?? string.Empty;
+                if (!columnsByTable.TryGetValue(table, out var columns))
+                    columnsByTable[table] = columns = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                columns.Add(column);
+            }
+        }
+        else
+        {
+            var tableNames = new List<string>();
+            using (var command = connection.CreateCommand())
+            {
+                command.Transaction = tx;
+                command.CommandText = """
+                    SELECT name FROM sqlite_master
+                    WHERE type='table' AND name NOT LIKE 'sqlite_%'
+                    ORDER BY name;
+                    """;
+                using var reader = command.ExecuteReader();
+                while (reader.Read())
+                    tableNames.Add(Convert.ToString(reader.GetValue(0), CultureInfo.InvariantCulture) ?? string.Empty);
+            }
+
+            foreach (var table in tableNames)
+            {
+                if (!IsSafeSqlIdentifier(table))
+                    continue;
+                var columns = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                using var command = connection.CreateCommand();
+                command.Transaction = tx;
+                command.CommandText = $"PRAGMA table_info(\"{table}\");";
+                using var reader = command.ExecuteReader();
+                while (reader.Read())
+                {
+                    var column = Convert.ToString(reader.GetValue(1), CultureInfo.InvariantCulture) ?? string.Empty;
+                    if (column.Equals("material_id", StringComparison.OrdinalIgnoreCase) ||
+                        column.Equals("company_id", StringComparison.OrdinalIgnoreCase))
+                        columns.Add(column);
+                }
+                if (columns.Contains("material_id"))
+                    columnsByTable[table] = columns;
+            }
+        }
+
+        return columnsByTable
+            .Where(x => x.Value.Contains("material_id"))
+            .Select(x => new MaterialReferenceTable(
+                x.Key,
+                x.Value.Contains("company_id")))
+            .OrderBy(x => x.Name, StringComparer.OrdinalIgnoreCase)
+            .ToList();
+    }
+
+    private static Dictionary<string, int> CountMaterialReferences(
+        DbConnection connection,
+        DbTransaction tx,
+        string company,
+        long materialId,
+        IReadOnlyCollection<MaterialReferenceTable> tables)
+    {
+        var counts = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+        foreach (var table in tables)
+        {
+            if (table.Name.Equals("cls", StringComparison.OrdinalIgnoreCase))
+                continue;
+            var scope = MaterialReferenceScope(table);
+            using var command = connection.CreateCommand();
+            command.Transaction = tx;
+            var activeBalanceFilter = table.Name.Equals("cls_stock_balances", StringComparison.OrdinalIgnoreCase)
+                ? (DatabaseRuntime.IsPostgreSql() ? " AND is_deleted=FALSE" : " AND is_deleted=0")
+                : string.Empty;
+            command.CommandText = $"""
+                SELECT COUNT(*) FROM "{table.Name}"
+                WHERE material_id=$source AND {scope}{activeBalanceFilter};
+                """;
+            Add(command, "$source", materialId);
+            Add(command, "$c", company);
+            counts[table.Name] = Convert.ToInt32(
+                command.ExecuteScalar() ?? 0,
+                CultureInfo.InvariantCulture);
+        }
+
+        using (var command = connection.CreateCommand())
+        {
+            command.Transaction = tx;
+            command.CommandText = """
+                SELECT COUNT(*) FROM manufacturing_orders
+                WHERE company_id=$c AND finished_material_id=$source;
+                """;
+            Add(command, "$source", materialId);
+            Add(command, "$c", company);
+            counts["manufacturing_orders.finished_material_id"] = Convert.ToInt32(
+                command.ExecuteScalar() ?? 0,
+                CultureInfo.InvariantCulture);
+        }
+
+        return counts;
+    }
+
+    private static readonly (string Table, string Column)[] MaterialCodeReferenceColumns =
+    {
+        ("cls", "bonus_item_code"),
+        ("customer_prices", "cls_code"),
+        ("mfg_boms", "cls_code"),
+        ("mfg_planned_orders", "cls_code"),
+        ("mfg_purchase_suggestions", "cls_code"),
+        ("itm_grp_promo_rule", "gift_cls_code")
+    };
+
+    private static Dictionary<string, int> CountMaterialCodeReferences(
+        DbConnection connection,
+        DbTransaction tx,
+        string company,
+        string materialCode)
+    {
+        var counts = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+        foreach (var (table, column) in MaterialCodeReferenceColumns)
+        {
+            using var command = connection.CreateCommand();
+            command.Transaction = tx;
+            command.CommandText = $"""
+                SELECT COUNT(*) FROM "{table}"
+                WHERE company_id=$c AND "{column}"=$sourceCode;
+                """;
+            Add(command, "$c", company);
+            Add(command, "$sourceCode", materialCode);
+            counts[$"{table}.{column}"] = Convert.ToInt32(
+                command.ExecuteScalar() ?? 0,
+                CultureInfo.InvariantCulture);
+        }
+        return counts;
+    }
+
+    private static int UpdateMaterialCodeReferences(
+        DbConnection connection,
+        DbTransaction tx,
+        string company,
+        string sourceCode,
+        string targetCode)
+    {
+        var updated = 0;
+        foreach (var (table, column) in MaterialCodeReferenceColumns)
+        {
+            using var command = connection.CreateCommand();
+            command.Transaction = tx;
+            command.CommandText = $"""
+                UPDATE "{table}"
+                SET "{column}"=$targetCode
+                WHERE company_id=$c AND "{column}"=$sourceCode;
+                """;
+            Add(command, "$targetCode", targetCode);
+            Add(command, "$sourceCode", sourceCode);
+            Add(command, "$c", company);
+            updated += command.ExecuteNonQuery();
+        }
+        return updated;
+    }
+
+    private static string MaterialReferenceScope(MaterialReferenceTable table)
+    {
+        if (table.Name.Equals("stock_reservations", StringComparison.OrdinalIgnoreCase))
+            return "company_code=$c";
+        if (table.HasCompanyId)
+            return "company_id=$c";
+
+        return table.Name switch
+        {
+            "sales_document_lines" =>
+                "EXISTS (SELECT 1 FROM sales_documents h WHERE h.doc_id=sales_document_lines.doc_id AND h.company_id=$c)",
+            "purchase_document_lines" =>
+                "EXISTS (SELECT 1 FROM purchase_documents h WHERE h.doc_id=purchase_document_lines.doc_id AND h.company_id=$c)",
+            "sales_picking_lines" =>
+                "EXISTS (SELECT 1 FROM sales_picking p WHERE p.picking_id=sales_picking_lines.picking_id AND p.company_id=$c)",
+            "pos_held_bill_lines" =>
+                "EXISTS (SELECT 1 FROM pos_held_bills h WHERE h.id=pos_held_bill_lines.held_id AND h.company_id=$c)",
+            "pos_cart_draft_lines" =>
+                "EXISTS (SELECT 1 FROM pos_cart_drafts d WHERE d.id=pos_cart_draft_lines.draft_id AND d.company_id=$c)",
+            _ => throw new MaterialHistoryMoveException(
+                "INV-MRG-007",
+                $"Cannot safely scope material references in table '{table.Name}' to the current company.")
+        };
+    }
+
+    private static bool IsSafeSqlIdentifier(string value)
+    {
+        if (string.IsNullOrWhiteSpace(value) ||
+            !(char.IsLetter(value[0]) || value[0] == '_'))
+            return false;
+        return value.All(ch => char.IsLetterOrDigit(ch) || ch == '_');
+    }
+
+    private sealed record MaterialReferenceTable(string Name, bool HasCompanyId);
+    
     private static void MoveMaterialBalances(
         DbConnection connection,
         DbTransaction tx,
