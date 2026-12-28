@@ -279,7 +279,20 @@
     },
     "MaterialMoveRowsAffected": "Etkilenen kayıt: {0}",
     "MaterialMoveCloseBlocked": "Aktarım devam ediyor. İşlem tamamlanmadan veya geri alınmadan pencere kapatılamaz.",
-    "MaterialMoveRolledBack": "Aktarım başarısız oldu. Tüm değişiklikler geri alındı."
+    "MaterialMoveRolledBack": "Aktarım başarısız oldu. Tüm değişiklikler geri alındı.",
+    "MaterialMoveValuationMismatch": "Malzemeler aynı değerleme yöntemini ve maliyet para birimini kullanmalıdır.",
+    "MaterialMoveTrackingMismatch": "Stok izleme ayarları ve malzeme sınıflandırmaları eşleşmelidir.",
+    "MaterialMoveStageReady": "Hazır",
+    "MaterialMoveStageValidating": "Malzemeler doğrulanıyor",
+    "MaterialMoveStageConnected": "Veritabanına bağlandı",
+    "MaterialMoveStageUnits": "Birimler ve dönüşüm katsayıları denetleniyor",
+    "MaterialMoveStageScope": "Malzeme geçmişi inceleniyor",
+    "MaterialMoveStageRelated": "İlgili kayıtlar aktarılıyor",
+    "MaterialMoveStageBalances": "Stok bakiyeleri birleştiriliyor",
+    "MaterialMoveStageFinal": "Bakiyeler ve referanslar doğrulanıyor",
+    "MaterialMoveStageCompleted": "Aktarım tamamlandı",
+    "MaterialMoveStageFailed": "Aktarım başarısız",
+    "MaterialMoveStageProcessing": "Malzeme geçmişi işleniyor"
   },
   "Accounts": {
     "Title": "Hesaplar",
