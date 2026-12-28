@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "d84fc916679c8b0207747c9ba50ed0a84e71cd62",
+  "generated_from_commit": "639641c242de7c0f437c864fbdc7640e6b3df5e6",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -545,40 +545,40 @@
     },
     {
       "path": "app/Resources/Lang/Ar.json",
-      "bytes": 396215,
-      "lines": 7009,
-      "sha256": "64020590c0d89404bedd118d372f9d4bbe5070e1877e761fca4847732c21c92f",
-      "git_blob": "08da2cc7cee596842b22cad084bf8e241bbd6e30",
+      "bytes": 397357,
+      "lines": 7017,
+      "sha256": "c3feb8cde8d2fb6939981e38d19d6e8d78b41b17e86048c38311986c3b9fb54d",
+      "git_blob": "32899c28c925289e0135991646e828d117c5b132",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
     },
     {
       "path": "app/Resources/Lang/En.json",
-      "bytes": 299013,
-      "lines": 6907,
-      "sha256": "bde7125c33e93b462a1526c0f99304eaf97f080611a1d5ade1891e769c68caeb",
-      "git_blob": "33be00e9ab3e9a428da6a476abd0e28102412286",
+      "bytes": 299804,
+      "lines": 6915,
+      "sha256": "b776b5b542c668da40ca7d8a7cf7b58ccf55e88cd85137697b3adc1990edcbc0",
+      "git_blob": "6708c251337a39b76bc29dd44788bbe7573a942d",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
     },
     {
       "path": "app/Resources/Lang/Fr.json",
-      "bytes": 333027,
-      "lines": 6924,
-      "sha256": "edd152853198fb6e9e5855b1f1d209f9bb570e2cc0b88e398a376976e598baf0",
-      "git_blob": "6b8a0cbae7522db6ed841ec6181d4822bb01a4e0",
+      "bytes": 333890,
+      "lines": 6932,
+      "sha256": "20d55692cb564e89b193dcb580df2861c9547eb792c3f9d0621adbad0cb704be",
+      "git_blob": "6ba2d7af2ac0863d15a9caeda6aa13ffe41a7af4",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
     },
     {
       "path": "app/Resources/Lang/Tr.json",
-      "bytes": 314163,
-      "lines": 6924,
-      "sha256": "ff6ee7a1a788377cc6cd0a6b947670e49eab7772d431d7458ba7a5f85ca8c001",
-      "git_blob": "c12ec7b9838431d7c902f95f4e0d6eee0b7b7cbe",
+      "bytes": 315011,
+      "lines": 6932,
+      "sha256": "aea343a8ae8dba2e5062901444bfd9ddfee9bf759b56f4370e878a86953d7b2f",
+      "git_blob": "17aabe222c9f9ede0c659e22904125f5addba53f",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
@@ -2425,10 +2425,10 @@
     },
     {
       "path": "app/Views/FinAnW.cs",
-      "bytes": 31432,
-      "lines": 662,
-      "sha256": "cb349fbd35389e047db523bfec611075378d70311d7912525f64bcc59d3b0d48",
-      "git_blob": "b0d4c706196db7dc991511f5c5b15180ee5601b4",
+      "bytes": 34896,
+      "lines": 726,
+      "sha256": "b24a1d6feef7e0410b3d34a25e686fa49716640380ea000ca0ca3ecc6c414ccf",
+      "git_blob": "5346425a07b851697523b5c26c4dd6075aeed2a8",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Financial analysis window: ratios are computed live and deterministically from the same RptQuery data the standard reports use — trial balance and income statement classified by account types and inherited system roles from the chart of acc"
@@ -4867,8 +4867,8 @@
       "path": "docs/FILE_DEPENDENCIES.json",
       "bytes": 812240,
       "lines": 18815,
-      "sha256": "8878aede793609c6436eb946486cc793aaeb8f95130c9b97602eb0e2d6dac703",
-      "git_blob": "8ccc6a3b10f254c15c23148350a7b83cc0a0b155",
+      "sha256": "00a2d7c3b274ad1a2ed7a1f5808d04c72a3033272a859b1af9451fa1efa223a9",
+      "git_blob": "3a3406563bed4fde12cc51ef7b1429969da8ab6b",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4877,8 +4877,8 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2668,
       "lines": 59,
-      "sha256": "4e67bd717c4ec66ab6349aa6ea24e7015c8068e221d4bb402bb5c69d1daefb4e",
-      "git_blob": "43eeb5dec9511a746bcb5758c31f230a6e593327",
+      "sha256": "bfd5d5ee7bbc95ae116d4bfb0f6c0c9f95b86a4016d3699f06bea79bbf2d3a5f",
+      "git_blob": "4837da3a655d7944cc5f57e2efc2737cd43757dc",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
@@ -4887,8 +4887,8 @@
       "path": "docs/FILE_INDEX.md",
       "bytes": 276534,
       "lines": 1088,
-      "sha256": "4fcdfaf07267b68288a5e7464086b4be3119498e44ab74aea8e7aca254e17bf6",
-      "git_blob": "d3a30cfbac2f5aa26cfddc6a1d8865ef66865594",
+      "sha256": "153a161fdd48b49551fa70cc2f7a199ace6a9a083276b6da7b0fe022c7460dbe",
+      "git_blob": "61a770c60cf826a6e97339172e61f3b50b9c907f",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
@@ -4897,8 +4897,8 @@
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "bytes": 447013,
       "lines": 14258,
-      "sha256": "241ace4d38d32d160768ae1a23ce7975efd2a68cebc1bd89e04adfe4c17be40a",
-      "git_blob": "c46897a7837d40cdfb61a102ad9303bf958204f0",
+      "sha256": "8f4261162811868ce816be4602d6a694426d238a8494e6b136e2e5c2553bd1d3",
+      "git_blob": "f6abf3ccb1cb3afc9c88c27d3f8707fccdf8b97e",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
