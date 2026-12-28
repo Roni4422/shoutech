@@ -135,6 +135,29 @@ namespace ShouTech.App.Services
                     "Dongle-bound licenses cannot be issued yet: the dongle provider does not grant entitlements in this build. Issue a Hardware-bound license instead.");
         }
 
+        private static void ValidateLicenseServerSettings(
+            string licenseScope, string publicKeyPem, string serverIdentity)
+        {
+            var scope = licenseScope?.Trim() ?? string.Empty;
+            var networkScope = scope.Equals("LocalNetwork", StringComparison.OrdinalIgnoreCase) ||
+                               scope.Equals("Server", StringComparison.OrdinalIgnoreCase);
+            if (!networkScope && !scope.Equals("ThisDevice", StringComparison.OrdinalIgnoreCase))
+                throw new ArgumentException("License scope must be ThisDevice, LocalNetwork, or Server.");
+            if (!networkScope)
+            {
+                if (!string.IsNullOrWhiteSpace(publicKeyPem) || !string.IsNullOrWhiteSpace(serverIdentity))
+                    throw new ArgumentException("License-server key and identity are valid only for network/server scope.");
+                return;
+            }
+            if (string.IsNullOrWhiteSpace(publicKeyPem) || string.IsNullOrWhiteSpace(serverIdentity) ||
+                serverIdentity.Trim().Length > 160 || serverIdentity.Any(char.IsControl))
+                throw new ArgumentException("Network/server scope requires a valid license-server public key and identity.");
+            using var rsa = RSA.Create();
+            rsa.ImportFromPem(publicKeyPem);
+            if (rsa.KeySize < 3072)
+                throw new ArgumentException("License-server signing key must be RSA-3072 or stronger.");
+        }
+
         private static void ValidateLimits(int? maxUsers, int? maxCompanies, int? maxDevices)
         {
             if (maxUsers is <= 0 || maxCompanies is <= 0 || maxDevices is <= 0)
@@ -169,7 +192,10 @@ namespace ShouTech.App.Services
             DateTime? expiresAtUtc,
             int graceDays,
             string? dongleSerial,
-            bool isDeveloper = false)
+            bool isDeveloper = false,
+            string licenseScope = "ThisDevice",
+            string licenseServerSigningPublicKeyPem = "",
+            string licenseServerIdentity = "")
         {
             EnsureDongleIssuanceSupported(dongleSerial);
             ValidateLimits(request.RequestedMaxUsers, request.RequestedMaxCompanies, request.RequestedMaxDevices);
@@ -184,6 +210,9 @@ namespace ShouTech.App.Services
                 maxDevices = request.RequestedMaxDevices,
                 dongleSerial = (string?)null,
                 bindingMode = "Hardware",
+                licenseScope,
+                licenseServerSigningPublicKeyPem,
+                licenseServerIdentity,
                 fingerprint = request.Fingerprint,
                 issuedAtUtc,
                 expiresAtUtc,
@@ -355,10 +384,14 @@ namespace ShouTech.App.Services
             bool isDeveloper = false,
             string bindingMode = "Hardware",
             string? dongleSerial = null,
-            int? maxDevices = null)
+            int? maxDevices = null,
+            string licenseScope = "ThisDevice",
+            string licenseServerSigningPublicKeyPem = "",
+            string licenseServerIdentity = "")
         {
             EnsureDongleIssuanceSupported(dongleSerial, bindingMode);
             ValidateLimits(maxUsers, maxCompanies, maxDevices);
+            ValidateLicenseServerSettings(licenseScope, licenseServerSigningPublicKeyPem, licenseServerIdentity);
 
             var payload = new
             {
@@ -371,6 +404,9 @@ namespace ShouTech.App.Services
                 maxDevices,
                 dongleSerial,
                 bindingMode,
+                licenseScope,
+                licenseServerSigningPublicKeyPem,
+                licenseServerIdentity,
                 fingerprint,
                 issuedAtUtc,
                 expiresAtUtc,
