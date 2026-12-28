@@ -199,7 +199,8 @@ namespace ShouTech.App.Services
         {
             EnsureDongleIssuanceSupported(dongleSerial);
             ValidateLimits(request.RequestedMaxUsers, request.RequestedMaxCompanies, request.RequestedMaxDevices);
-            var payload = new
+            ValidateLicenseServerSettings(licenseScope, licenseServerSigningPublicKeyPem, licenseServerIdentity);
+            var payload =
             {
                 licenseId,
                 customer = string.IsNullOrWhiteSpace(request.CompanyName) ? request.CompanyCode : request.CompanyName,
@@ -424,13 +425,17 @@ namespace ShouTech.App.Services
         public static string? IssueEncryptedFromRequest(
             string requestJson, RSA vendorKey, string licenseId, string edition,
             DateTime issuedAtUtc, DateTime? expiresAtUtc, int graceDays,
-            string? dongleSerial = null, bool isDeveloper = false)
+            string? dongleSerial = null, bool isDeveloper = false,
+            string licenseScope = "ThisDevice",
+            string licenseServerSigningPublicKeyPem = "",
+            string licenseServerIdentity = "")
         {
             var request = TryVerifyRequest(requestJson);
             if (request is null)
                 return null;
             var payloadJson = BuildLicensePayloadJson(
-                request, licenseId, edition, issuedAtUtc, expiresAtUtc, graceDays, dongleSerial, isDeveloper);
+                request, licenseId, edition, issuedAtUtc, expiresAtUtc, graceDays, dongleSerial, isDeveloper,
+                licenseScope, licenseServerSigningPublicKeyPem, licenseServerIdentity);
             return EncryptLicense(payloadJson, vendorKey, request.InstallationId, request.Fingerprint);
         }
 
