@@ -59,6 +59,8 @@ public sealed class FinancialAnalysisWin : BaseWin
     private readonly WrapPanel _kpiPanel = new() { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 0, 0, 8) };
     private readonly List<(TextBlock Value, string Key)> _metricValues = new();
     private readonly Canvas _trendCanvas = new() { Height = 156, MinWidth = 420, ClipToBounds = true, FlowDirection = FlowDirection.LeftToRight };
+    private readonly Canvas _cashFlowCanvas = new() { Height = 96, MinWidth = 260, ClipToBounds = true, FlowDirection = FlowDirection.LeftToRight };
+    private readonly Canvas _agingCanvas = new() { Height = 96, MinWidth = 260, ClipToBounds = true, FlowDirection = FlowDirection.LeftToRight };
     private readonly TextBlock _trendTitle = new();
     private IReadOnlyList<IReadOnlyDictionary<string, object?>> _trendRows = Array.Empty<IReadOnlyDictionary<string, object?>>();
     private readonly TextBlock _note = new();
@@ -69,7 +71,7 @@ public sealed class FinancialAnalysisWin : BaseWin
     public FinancialAnalysisWin()
     {
         Width = 1180;
-        Height = 820;
+        Height = 900;
         MinWidth = 760;
         MinHeight = 520;
         BuildUi();
@@ -140,6 +142,8 @@ public sealed class FinancialAnalysisWin : BaseWin
         trendFrame.SetResourceReference(Border.BorderBrushProperty, "ShellContentBorderBrush");
         trendPanel.Children.Add(trendFrame);
         _trendCanvas.SizeChanged += (_, _) => DrawSalesTrend();
+        _cashFlowCanvas.SizeChanged += (_, _) => DrawCashFlowChart();
+        _agingCanvas.SizeChanged += (_, _) => DrawAgingChart();
         DockPanel.SetDock(trendPanel, Dock.Top);
         content.Children.Add(trendPanel);
 
@@ -148,7 +152,7 @@ public sealed class FinancialAnalysisWin : BaseWin
         _grid.Columns.Add(F2Ui.TextCol(_headers, "FinAnalysis.Value", nameof(RatioRow.Value), 120, numeric: true));
         _grid.Columns.Add(F2Ui.TextCol(_headers, "FinAnalysis.Inputs", nameof(RatioRow.Inputs), 640));
 
-        var analysisTables = new Grid { Height = 164, Margin = new Thickness(0, 0, 0, 8) };
+        var analysisTables = new Grid { Height = 232, Margin = new Thickness(0, 0, 0, 8) };
         analysisTables.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         analysisTables.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         F2Ui.ConfigureGrid(_cashFlowGrid);
@@ -158,9 +162,17 @@ public sealed class FinancialAnalysisWin : BaseWin
         _agingGrid.Columns.Add(F2Ui.TextCol(_headers, "FinAnalysis.AgingBucket", nameof(AgingSummaryRow.Bucket), 130));
         _agingGrid.Columns.Add(F2Ui.TextCol(_headers, "FinAnalysis.Receivables", nameof(AgingSummaryRow.Receivables), 130, numeric: true));
         _agingGrid.Columns.Add(F2Ui.TextCol(_headers, "FinAnalysis.Payables", nameof(AgingSummaryRow.Payables), 130, numeric: true));
-        Grid.SetColumn(_agingGrid, 1);
-        analysisTables.Children.Add(_cashFlowGrid);
-        analysisTables.Children.Add(_agingGrid);
+        _cashFlowGrid.Height = 128;
+        _agingGrid.Height = 128;
+        var cashFlowPanel = new StackPanel { Margin = new Thickness(0, 0, 6, 0) };
+        cashFlowPanel.Children.Add(_cashFlowCanvas);
+        cashFlowPanel.Children.Add(_cashFlowGrid);
+        var agingPanel = new StackPanel { Margin = new Thickness(6, 0, 0, 0) };
+        agingPanel.Children.Add(_agingCanvas);
+        agingPanel.Children.Add(_agingGrid);
+        Grid.SetColumn(agingPanel, 1);
+        analysisTables.Children.Add(cashFlowPanel);
+        analysisTables.Children.Add(agingPanel);
         DockPanel.SetDock(analysisTables, Dock.Top);
         content.Children.Add(analysisTables);
         content.Children.Add(_grid);
@@ -275,6 +287,8 @@ public sealed class FinancialAnalysisWin : BaseWin
                 new AgingSummaryRow { Bucket = T("FinAnalysis.Aging61To90"), Receivables = SumField(receivablesRows, "Bucket61_90"), Payables = SumField(payablesRows, "Bucket61_90") },
                 new AgingSummaryRow { Bucket = T("FinAnalysis.Aging90Plus"), Receivables = SumField(receivablesRows, "Bucket90Plus"), Payables = SumField(payablesRows, "Bucket90Plus") }
             };
+            DrawCashFlowChart();
+            DrawAgingChart();
 
             string AccountType(IReadOnlyDictionary<string, object?> row)
                 => Convert.ToString(row.GetValueOrDefault("Type"), CultureInfo.InvariantCulture) ?? string.Empty;
@@ -349,6 +363,99 @@ public sealed class FinancialAnalysisWin : BaseWin
         }
     }
 
+
+    private void DrawCashFlowChart()
+    {
+        _cashFlowCanvas.Children.Clear();
+        var rows = (_cashFlowGrid.ItemsSource as IEnumerable<CashFlowSummaryRow>)?.ToArray()
+            ?? Array.Empty<CashFlowSummaryRow>();
+        var width = _cashFlowCanvas.ActualWidth;
+        if (width < 80 || rows.Length == 0)
+            return;
+
+        var maxAbs = Math.Max(1m, rows.Max(row => Math.Abs(row.Amount)));
+        var slot = width / rows.Length;
+        var barWidth = Math.Max(8, Math.Min(34, slot * 0.5));
+        const double top = 5;
+        const double bottom = 70;
+        const double labelTop = 74;
+        var zeroY = top + (bottom - top) / 2;
+        var scale = (bottom - top) / 2 - 3;
+        var baseline = new Line { X1 = 0, X2 = width, Y1 = zeroY, Y2 = zeroY, StrokeThickness = 1, Opacity = 0.55 };
+        baseline.SetResourceReference(Shape.StrokeProperty, "TextTertiaryBrush");
+        _cashFlowCanvas.Children.Add(baseline);
+
+        for (var i = 0; i < rows.Length; i++)
+        {
+            var row = rows[i];
+            var height = Math.Max(1d, (double)(Math.Abs(row.Amount) / maxAbs) * scale);
+            var bar = new Rectangle
+            {
+                Width = barWidth,
+                Height = height,
+                RadiusX = 2,
+                RadiusY = 2,
+                ToolTip = $"{row.Section}: {F2Ui.Fmt(row.Amount)}"
+            };
+            bar.SetResourceReference(Shape.FillProperty, row.Amount < 0m ? "ErrorBrush" : "PrimaryBrush");
+            Canvas.SetLeft(bar, i * slot + (slot - barWidth) / 2);
+            Canvas.SetTop(bar, row.Amount < 0m ? zeroY : zeroY - height);
+            _cashFlowCanvas.Children.Add(bar);
+
+            var label = new TextBlock
+            {
+                Text = row.Section,
+                Width = slot,
+                FontSize = 9,
+                TextAlignment = TextAlignment.Center,
+                TextTrimming = TextTrimming.CharacterEllipsis
+            };
+            label.SetResourceReference(TextBlock.ForegroundProperty, "TextTertiaryBrush");
+            Canvas.SetLeft(label, i * slot);
+            Canvas.SetTop(label, labelTop);
+            _cashFlowCanvas.Children.Add(label);
+        }
+    }
+
+    private void DrawAgingChart()
+    {
+        _agingCanvas.Children.Clear();
+        var rows = (_agingGrid.ItemsSource as IEnumerable<AgingSummaryRow>)?.ToArray()
+            ?? Array.Empty<AgingSummaryRow>();
+        var width = _agingCanvas.ActualWidth;
+        if (width < 80 || rows.Length == 0)
+            return;
+
+        var maxAbs = Math.Max(1m, rows.Max(row => Math.Max(Math.Abs(row.Receivables), Math.Abs(row.Payables))));
+        var slot = width / rows.Length;
+        var barWidth = Math.Max(4, Math.Min(18, slot * 0.25));
+        const double top = 5;
+        const double bottom = 70;
+        const double labelTop = 74;
+        for (var i = 0; i < rows.Length; i++)
+        {
+            var row = rows[i];
+            var x = i * slot + slot / 2;
+            var arHeight = Math.Max(1d, (double)(Math.Abs(row.Receivables) / maxAbs) * (bottom - top));
+            var apHeight = Math.Max(1d, (double)(Math.Abs(row.Payables) / maxAbs) * (bottom - top));
+            var ar = new Rectangle { Width = barWidth, Height = arHeight, RadiusX = 2, RadiusY = 2, ToolTip = $"{T("FinAnalysis.Receivables")}: {F2Ui.Fmt(row.Receivables)}" };
+            ar.SetResourceReference(Shape.FillProperty, "PrimaryBrush");
+            Canvas.SetLeft(ar, x - barWidth - 1);
+            Canvas.SetTop(ar, bottom - arHeight);
+            _agingCanvas.Children.Add(ar);
+            var ap = new Rectangle { Width = barWidth, Height = apHeight, RadiusX = 2, RadiusY = 2, ToolTip = $"{T("FinAnalysis.Payables")}: {F2Ui.Fmt(row.Payables)}" };
+            ap.SetResourceReference(Shape.FillProperty, "TextSecondaryBrush");
+            Canvas.SetLeft(ap, x + 1);
+            Canvas.SetTop(ap, bottom - apHeight);
+            _agingCanvas.Children.Add(ap);
+
+            var label = new TextBlock { Text = row.Bucket, Width = slot, FontSize = 9, TextAlignment = TextAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis };
+            label.SetResourceReference(TextBlock.ForegroundProperty, "TextTertiaryBrush");
+            Canvas.SetLeft(label, i * slot);
+            Canvas.SetTop(label, labelTop);
+            _agingCanvas.Children.Add(label);
+        }
+    }
 
     private string CashFlowSectionName(string code)
     {
