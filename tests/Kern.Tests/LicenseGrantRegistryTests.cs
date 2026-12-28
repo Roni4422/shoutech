@@ -5,6 +5,7 @@ using System.Linq;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
+using Microsoft.Data.Sqlite;
 using ShouTech.LicenseServer;
 using Xunit;
 
@@ -33,11 +34,32 @@ public sealed class LicenseGrantRegistryTests
 
             var reopened = new LicenseGrantRegistry(path);
             await reopened.InitializeAsync();
-            var persisted = await reopened.GetActiveAsync("license-42", now);
+            var persisted = await reopened.GetActiveAsync(
+                "license-42", vendor.ExportSubjectPublicKeyInfoPem(), "server-east-1", now);
 
             Assert.NotNull(persisted);
             Assert.Equal(9, persisted.MaxUsers);
             Assert.Contains("ACC", persisted.Modules);
+
+            await using (var connection = new SqliteConnection(new SqliteConnectionStringBuilder { DataSource = path }.ToString()))
+            {
+                await connection.OpenAsync();
+                await using var tamper = connection.CreateCommand();
+                tamper.CommandText = """
+                    UPDATE license_grants
+                    SET max_users = 9999, modules_json = '["AI"]',
+                        server_signing_public_key_pem = 'untrusted'
+                    WHERE license_id = 'license-42';
+                    """;
+                await tamper.ExecuteNonQueryAsync();
+            }
+
+            var verifiedAgain = await reopened.GetActiveAsync(
+                "license-42", vendor.ExportSubjectPublicKeyInfoPem(), "server-east-1", now);
+            Assert.NotNull(verifiedAgain);
+            Assert.Equal(9, verifiedAgain.MaxUsers);
+            Assert.Contains("ACC", verifiedAgain.Modules);
+            Assert.DoesNotContain("AI", verifiedAgain.Modules);
         }
         finally
         {
@@ -88,7 +110,8 @@ public sealed class LicenseGrantRegistryTests
             Assert.Equal(GrantRegistrationStatus.AlreadyRegistered, duplicate.Status);
 
             Assert.True(await registry.RevokeAsync("license-42", now.AddMinutes(1)));
-            Assert.Null(await registry.GetActiveAsync("license-42", now.AddMinutes(1)));
+            Assert.Null(await registry.GetActiveAsync(
+                "license-42", vendor.ExportSubjectPublicKeyInfoPem(), "server-east-1", now.AddMinutes(1)));
 
             var replay = await registry.RegisterAsync(
                 envelope, vendor.ExportSubjectPublicKeyInfoPem(), "server-east-1", now.AddMinutes(2));
