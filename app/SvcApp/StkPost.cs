@@ -844,10 +844,15 @@ public static class StkPost
             Report(MaterialMoveProgressPercent(processedRows, beforeTotal), "Inventory.MaterialMovePhase.Related", 0);
 
             cancellationToken.ThrowIfCancellationRequested();
+            var balanceProgressRows = 0;
             MoveMaterialBalances(
                 connection, tx, company, sourceMaterialId, targetMaterialId,
-                rows => Report(MaterialMoveProgressPercent(processedRows + rows, beforeTotal),
-                    "Inventory.MaterialMovePhase.Balances", rows));
+                rows =>
+                {
+                    balanceProgressRows += rows;
+                    Report(MaterialMoveProgressPercent(processedRows + balanceProgressRows, beforeTotal),
+                        "Inventory.MaterialMovePhase.Balances", rows);
+                });
             UpdateTargetMaterialCostSnapshots(
                 connection, tx, company, targetMaterialId, source, target);
             if (beforeCounts.TryGetValue("cls_stock_balances", out var balanceRowsMoved))
