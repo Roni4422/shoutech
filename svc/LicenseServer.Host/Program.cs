@@ -81,7 +81,7 @@ builder.WebHost.ConfigureKestrel(options =>
         https.ClientCertificateValidation = (certificate, _, errors) =>
             certificate is not null &&
             errors == System.Net.Security.SslPolicyErrors.None &&
-            allowedThumbprints.Contains(NormalizeThumbprint(certificate.Thumbprint));
+            allowedThumbprints.Contains(CertificateSha256Thumbprint(certificate));
     }));
 });
 
@@ -108,7 +108,7 @@ app.Use(async (context, next) =>
         return;
     }
 
-    var thumbprint = NormalizeThumbprint(certificate.Thumbprint);
+    var thumbprint = CertificateSha256Thumbprint(certificate);
     if (!allowedThumbprints.Contains(thumbprint))
     {
         context.Response.StatusCode = StatusCodes.Status403Forbidden;
@@ -307,7 +307,7 @@ static string NormalizeThumbprint(string? thumbprint)
 static HashSet<string> ReadThumbprints(IConfigurationSection section)
     => (section.Get<string[]>() ?? [])
         .Select(NormalizeThumbprint)
-        .Where(value => value.Length == 40)
+        .Where(value => value.Length == 64)
         .ToHashSet(StringComparer.OrdinalIgnoreCase);
 
 static X509Certificate2 FindMachineCertificate(string thumbprint)
@@ -315,11 +315,28 @@ static X509Certificate2 FindMachineCertificate(string thumbprint)
     using var store = new X509Store(StoreName.My, StoreLocation.LocalMachine);
     store.Open(OpenFlags.ReadOnly);
     var certificate = store.Certificates
-        .Find(X509FindType.FindByThumbprint, thumbprint, validOnly: true)
         .OfType<X509Certificate2>()
-        .FirstOrDefault();
+        .FirstOrDefault(candidate =>
+            string.Equals(CertificateSha256Thumbprint(candidate), thumbprint, StringComparison.OrdinalIgnoreCase) &&
+            candidate.HasPrivateKey &&
+            candidate.NotBefore.ToUniversalTime() <= DateTime.UtcNow &&
+            candidate.NotAfter.ToUniversalTime() > DateTime.UtcNow &&
+            HasTrustedCertificateChain(candidate));
     return certificate ?? throw new InvalidOperationException(
-        $"A valid LocalMachine\\My certificate was not found for thumbprint {thumbprint}.");
+        $"A valid LocalMachine\\My certificate with an accessible private key was not found for SHA-256 thumbprint {thumbprint}.");
+}
+
+static string CertificateSha256Thumbprint(X509Certificate2 certificate)
+    => NormalizeThumbprint(certificate.GetCertHashString(HashAlgorithmName.SHA256));
+
+static bool HasTrustedCertificateChain(X509Certificate2 certificate)
+{
+    using var chain = new X509Chain();
+    chain.ChainPolicy.RevocationMode = X509RevocationMode.Online;
+    chain.ChainPolicy.RevocationFlag = X509RevocationFlag.ExcludeRoot;
+    chain.ChainPolicy.VerificationFlags = X509VerificationFlags.NoFlag;
+    chain.ChainPolicy.UrlRetrievalTimeout = TimeSpan.FromSeconds(15);
+    return chain.Build(certificate);
 }
 
 static bool IsAdmin(HttpContext context)
