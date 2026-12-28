@@ -64,6 +64,7 @@ public sealed class LicenseGrantRegistry
             CREATE TABLE IF NOT EXISTS license_grants (
                 license_id TEXT NOT NULL PRIMARY KEY,
                 envelope_sha256 TEXT NOT NULL,
+                vendor_envelope_json TEXT NOT NULL,
                 customer TEXT NOT NULL,
                 edition TEXT NOT NULL,
                 modules_json TEXT NOT NULL,
@@ -79,6 +80,23 @@ public sealed class LicenseGrantRegistry
                 ON license_grants(status, expires_utc_ms);
             """;
         await command.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
+
+        await using var schema = connection.CreateCommand();
+        schema.CommandText = "PRAGMA table_info(license_grants);";
+        await using var reader = await schema.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
+        var hasEnvelopeColumn = false;
+        while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
+        {
+            if (string.Equals(reader.GetString(1), "vendor_envelope_json", StringComparison.OrdinalIgnoreCase))
+                hasEnvelopeColumn = true;
+        }
+        await reader.DisposeAsync().ConfigureAwait(false);
+        if (!hasEnvelopeColumn)
+        {
+            await using var alter = connection.CreateCommand();
+            alter.CommandText = "ALTER TABLE license_grants ADD COLUMN vendor_envelope_json TEXT NOT NULL DEFAULT '';"; 
+            await alter.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
+        }
     }
 
     public async Task<GrantRegistrationResult> RegisterAsync(
@@ -118,7 +136,8 @@ public sealed class LicenseGrantRegistry
                 if (string.Equals(existingHash, envelopeHash, StringComparison.Ordinal))
                 {
                     await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
-                    var existing = await GetActiveAsync(grant.LicenseId, nowUtc, cancellationToken).ConfigureAwait(false);
+                    var existing = await GetActiveAsync(
+                        grant.LicenseId, vendorPublicKeyPem, expectedServerIdentity, nowUtc, cancellationToken).ConfigureAwait(false);
                     return existing is null
                         ? new GrantRegistrationResult(GrantRegistrationStatus.StaleGrant)
                         : new GrantRegistrationResult(GrantRegistrationStatus.AlreadyRegistered, existing);
@@ -136,13 +155,14 @@ public sealed class LicenseGrantRegistry
             upsert.Transaction = transaction;
             upsert.CommandText = """
                 INSERT INTO license_grants
-                    (license_id, envelope_sha256, customer, edition, modules_json, max_users,
+                    (license_id, envelope_sha256, vendor_envelope_json, customer, edition, modules_json, max_users,
                      issued_utc_ms, expires_utc_ms, server_identity,
                      server_signing_public_key_pem, status, registered_utc_ms)
-                VALUES ($license, $hash, $customer, $edition, $modules, $max_users,
+                VALUES ($license, $hash, $envelope, $customer, $edition, $modules, $max_users,
                         $issued, $expires, $identity, $signing_key, 'Active', $registered)
                 ON CONFLICT(license_id) DO UPDATE SET
                     envelope_sha256 = excluded.envelope_sha256,
+                    vendor_envelope_json = excluded.vendor_envelope_json,
                     customer = excluded.customer,
                     edition = excluded.edition,
                     modules_json = excluded.modules_json,
@@ -156,6 +176,7 @@ public sealed class LicenseGrantRegistry
                 """;
             upsert.Parameters.AddWithValue("$license", grant.LicenseId);
             upsert.Parameters.AddWithValue("$hash", envelopeHash);
+            upsert.Parameters.AddWithValue("$envelope", vendorEnvelopeJson);
             upsert.Parameters.AddWithValue("$customer", grant.Customer);
             upsert.Parameters.AddWithValue("$edition", grant.Edition);
             upsert.Parameters.AddWithValue("$modules", modulesJson);
@@ -176,6 +197,8 @@ public sealed class LicenseGrantRegistry
 
     public async Task<RegisteredLicenseGrant?> GetActiveAsync(
         string licenseId,
+        string vendorPublicKeyPem,
+        string expectedServerIdentity,
         DateTimeOffset nowUtc,
         CancellationToken cancellationToken = default)
     {
@@ -185,27 +208,27 @@ public sealed class LicenseGrantRegistry
         await using var connection = await OpenAsync(cancellationToken).ConfigureAwait(false);
         await using var command = connection.CreateCommand();
         command.CommandText = """
-            SELECT customer, edition, modules_json, max_users, issued_utc_ms,
-                   expires_utc_ms, server_identity, server_signing_public_key_pem
+            SELECT vendor_envelope_json
             FROM license_grants
-            WHERE license_id = $license AND status = 'Active'
-              AND (expires_utc_ms IS NULL OR expires_utc_ms > $now);
+            WHERE license_id = $license AND status = 'Active';
             """;
         command.Parameters.AddWithValue("$license", licenseId);
-        command.Parameters.AddWithValue("$now", nowUtc.ToUnixTimeMilliseconds());
-        await using var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
-        if (!await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
-            return null;
+        string? envelopeJson;
+        await using (var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false))
+        {
+            if (!await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
+                return null;
+            envelopeJson = reader.GetString(0);
+        }
 
-        var modules = JsonSerializer.Deserialize<HashSet<string>>(reader.GetString(2))
-            ?? new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        return new RegisteredLicenseGrant(
-            licenseId, reader.GetString(0), reader.GetString(1),
-            new HashSet<string>(modules, StringComparer.OrdinalIgnoreCase),
-            reader.GetInt32(3),
-            DateTimeOffset.FromUnixTimeMilliseconds(reader.GetInt64(4)),
-            reader.IsDBNull(5) ? null : DateTimeOffset.FromUnixTimeMilliseconds(reader.GetInt64(5)),
-            reader.GetString(6), reader.GetString(7));
+        if (string.IsNullOrWhiteSpace(envelopeJson))
+            return null;
+        var validation = VendorLicenseGrantVerifier.Validate(envelopeJson, vendorPublicKeyPem, nowUtc);
+        if (!validation.IsValid || validation.Grant is null ||
+            !FixedEquals(validation.Grant.LicenseServerIdentity, expectedServerIdentity) ||
+            !FixedEquals(validation.Grant.LicenseId, licenseId))
+            return null;
+        return ToRegisteredGrant(validation.Grant);
     }
 
     public async Task<bool> RevokeAsync(
