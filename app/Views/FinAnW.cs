@@ -541,7 +541,6 @@ public sealed class FinancialAnalysisWin : BaseWin
                     ToolTip = CreateChartToolTip(
                         row.Bucket,
                         $"{T("FinAnalysis.Receivables")}: {F2Ui.Fmt(row.Receivables)}",
-                        $"{T("FinAnalysis.Payables")}: {F2Ui.Fmt(row.Payables)}",
                         T("FinAnalysis.AgingHoverHint"))
                 };
                 ar.MouseLeftButtonUp += (_, _) => OpenAgingReport(customers: true);
@@ -563,7 +562,6 @@ public sealed class FinancialAnalysisWin : BaseWin
                     Cursor = Cursors.Hand,
                     ToolTip = CreateChartToolTip(
                         row.Bucket,
-                        $"{T("FinAnalysis.Receivables")}: {F2Ui.Fmt(row.Receivables)}",
                         $"{T("FinAnalysis.Payables")}: {F2Ui.Fmt(row.Payables)}",
                         T("FinAnalysis.AgingHoverHint"))
                 };
