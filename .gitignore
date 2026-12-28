@@ -63,6 +63,7 @@ license.dat
 secrets.json
 appsettings.Development.json
 appsettings.Local.json
+svc/LicenseServer.Host/appsettings.json
 
 # --- Logs ---
 *.log
