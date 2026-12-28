@@ -60,9 +60,9 @@ public sealed class FinancialAnalysisWin : BaseWin
     private readonly DataGrid _agingGrid = new();
     private readonly WrapPanel _kpiPanel = new() { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 0, 0, 8) };
     private readonly List<(TextBlock Value, string Key)> _metricValues = new();
-    private readonly Canvas _trendCanvas = new() { Height = 156, MinWidth = 420, ClipToBounds = true, FlowDirection = FlowDirection.LeftToRight };
-    private readonly Canvas _cashFlowCanvas = new() { Height = 156, MinWidth = 260, ClipToBounds = true, FlowDirection = FlowDirection.LeftToRight };
-    private readonly Canvas _agingCanvas = new() { Height = 156, MinWidth = 260, ClipToBounds = true, FlowDirection = FlowDirection.LeftToRight };
+    private readonly Canvas _trendCanvas = new() { Height = 156, MinWidth = 420, ClipToBounds = true, Background = Brushes.Transparent, FlowDirection = FlowDirection.LeftToRight };
+    private readonly Canvas _cashFlowCanvas = new() { Height = 156, MinWidth = 260, ClipToBounds = true, Background = Brushes.Transparent, FlowDirection = FlowDirection.LeftToRight };
+    private readonly Canvas _agingCanvas = new() { Height = 156, MinWidth = 260, ClipToBounds = true, Background = Brushes.Transparent, FlowDirection = FlowDirection.LeftToRight };
     private readonly TextBlock _trendTitle = new();
     private readonly TextBlock _cashFlowTitle = new();
     private readonly TextBlock _agingTitle = new();
