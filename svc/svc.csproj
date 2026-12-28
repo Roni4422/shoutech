@@ -28,7 +28,7 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <Compile Remove="LicenseServer.Host/**/*.cs" />
+    <Compile Remove="LicenseServer/**/*.cs;LicenseServer.Host/**/*.cs" />
   </ItemGroup>
 
   <ItemGroup>
