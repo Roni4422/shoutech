@@ -798,6 +798,7 @@ public static class StkPost
             var transferableTables = referenceTables
                 .Where(x => x.Name is not "cls_stock_balances"
                     and not "cls_stock_movements"
+                    and not "stock_cost_layers"
                     and not "sales_document_lines"
                     and not "purchase_document_lines")
                 .ToList();
@@ -824,8 +825,9 @@ public static class StkPost
                 Report(MaterialMoveProgressPercent(processedRows, beforeTotal), "Inventory.MaterialMovePhase.Related", changed);
             }
 
-            // Finished goods are stored on the manufacturing order header
-            // under a distinct FK name; preserve its historical code/name snapshots.
+            // Finished goods use a distinct material FK on the order header.
+            // The material-code snapshot is updated by the explicit reference map;
+            // the historical finished-material name snapshot remains unchanged.
             using (var command = connection.CreateCommand())
             {
                 command.Transaction = tx;
@@ -855,8 +857,7 @@ public static class StkPost
                 });
             UpdateTargetMaterialCostSnapshots(
                 connection, tx, company, targetMaterialId, source, target);
-            if (beforeCounts.TryGetValue("cls_stock_balances", out var balanceRowsMoved))
-                relatedRows += balanceRowsMoved;
+            relatedRows += balanceProgressRows;
             relatedRows += UpdateMaterialCodeReferences(
                 connection, tx, company, source.Code, target.Code);
             processedRows = documentLines + movements + relatedRows;
