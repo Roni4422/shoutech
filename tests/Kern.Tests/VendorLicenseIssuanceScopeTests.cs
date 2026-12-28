@@ -42,6 +42,19 @@ public sealed class VendorLicenseIssuanceScopeTests
     }
 
     [Fact]
+    public void NetworkScope_RejectsServerPrivateKeyMaterial()
+    {
+        using var server = RSA.Create(3072);
+        Assert.Throws<ArgumentException>(() => ActivationCore.BuildLicensePayloadJsonDirect(
+            "license-42", "Example Customer", "Enterprise",
+            new List<string> { "ACC" }, 12, 3,
+            DateTime.UtcNow, DateTime.UtcNow.AddDays(90), 14,
+            Fingerprint(), licenseScope: "Server",
+            licenseServerSigningPublicKeyPem: server.ExportPkcs8PrivateKeyPem(),
+            licenseServerIdentity: "server-01"));
+    }
+
+    [Fact]
     public void DeviceScope_RejectsAccidentalServerTrustMaterial()
     {
         using var server = RSA.Create(3072);
