@@ -2,6 +2,7 @@ using System;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
+using ShouTech.App.Services;
 using ShouTech.LicenseServer;
 using Xunit;
 
@@ -40,6 +41,29 @@ public sealed class LicenseLeaseResponseSignerTests
         Assert.Equal("ACC", payload.RootElement.GetProperty("FeatureCode").GetString());
         Assert.Equal("random-client-challenge", payload.RootElement.GetProperty("ChallengeNonce").GetString());
         Assert.Equal(1, payload.RootElement.GetProperty("SeatCount").GetInt32());
+    }
+
+    [Fact]
+    public void SignedServerResponse_PassesTheErpLeaseVerifierForTheSameFeatureAndChallenge()
+    {
+        using var rsa = RSA.Create(3072);
+        var now = DateTimeOffset.UtcNow;
+        const string challenge = "cmFuZG9tLWNsaWVudC1jaGFsbGVuZ2UtMDAwMDAwMDA=";
+        var lease = new SeatLease(
+            "lease-2", "license-42", "ACC", "client-1",
+            now, now.AddMinutes(10));
+
+        var envelope = LicenseLeaseResponseSigner.Sign(
+            lease, "server-east-1", challenge, rsa);
+
+        var validation = LicenseLeaseVerifier.Validate(
+            JsonSerializer.Serialize(envelope),
+            rsa.ExportSubjectPublicKeyInfoPem(),
+            "license-42", "server-east-1", challenge, now, 5, "ACC");
+
+        Assert.True(validation.IsValid);
+        Assert.Equal("lease-2", validation.LeaseId);
+        Assert.Equal("Valid", validation.FailureCode);
     }
 
     [Fact]
