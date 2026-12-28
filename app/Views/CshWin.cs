@@ -145,7 +145,7 @@ public sealed class CshWin : BaseWin, IWindowMode
     /// The cash/bank account is debited and the target account is credited.
     /// No journal is created or posted until the user saves/posts the voucher.
     /// </summary>
-    public void PrepareInstallmentReceipt(
+    public async Task PrepareInstallmentReceiptAsync(
         string customerPartyCode,
         decimal installmentAmount,
         int installmentNumber,
@@ -181,6 +181,10 @@ public sealed class CshWin : BaseWin, IWindowMode
         _txtPartyCode.Text = customerPartyCode.Trim();
         _cbPartyKind.SelectedIndex = 0;
         _txtCur.Text = currency;
+        var companyId = await _store.ResolveCompanyIdAsync(CurrentCompanyCode);
+        var datedRate = await _store.ResolveDatedExchangeRateAsync(
+            companyId, currency, DateOnly.FromDateTime(_dtDate.SelectedDate ?? DateTime.Today));
+        _txtRate.Text = datedRate.ToString("0.########", CultureInfo.InvariantCulture);
         _txtRefNo.Text = $"INS:{scheduleId.Trim()}";
         var sourceReference = (installmentReference ?? string.Empty).Trim();
         _txtMemo.Text = string.IsNullOrWhiteSpace(sourceReference)
