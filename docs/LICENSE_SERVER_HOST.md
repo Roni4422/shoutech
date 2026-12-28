@@ -13,7 +13,7 @@ The Windows Service host is a separate ASP.NET Core process and uses the standal
 - Optional mDNS advertisement uses _shoutech-license._tcp with product=shoutech-erp, service=license, protocol=1, and a non-secret server-id TXT property. Advertisement starts only after Kestrel has started and is disabled with LicenseServer:EnableMdnsAdvertisement=false. TXT data is discovery metadata, never authentication.
 - Feature codes must be present in the signed grant. The seat limit is read from signed maxUsers; the seat ledger atomically enforces it for each feature code.
 - Claim and renew responses are signed using RSA-PSS/SHA-256 and include the client challenge nonce and the exact feature code, preventing a valid lease response from being replayed against another module. Challenges and idempotency keys must each be 32 random bytes encoded as Base64.
-- Replayed identical vendor envelopes are idempotent. A revoked grant cannot be reactivated by replaying the same envelope; a later vendor-issued grant is required.
+- Replayed identical vendor envelopes are idempotent. A revoked grant cannot be reactivated by replaying the same envelope; a later vendor-issued grant is required. Revocation blocks new claims and renewals immediately; already-issued signed leases remain valid only until their bounded expiry (at most 15 minutes).
 - Health is exposed at /healthz; Kestrel still requires a client certificate at the TLS handshake.
 
 ## API
