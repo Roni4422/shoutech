@@ -269,6 +269,38 @@ public sealed class LicenseSeatLedger
             connection, licenseId, featureCode, nowUtc.ToUnixTimeMilliseconds(), cancellationToken).ConfigureAwait(false);
     }
 
+    public async Task<IReadOnlyList<SeatLease>> GetActiveLeasesAsync(
+        string licenseId,
+        DateTimeOffset nowUtc,
+        CancellationToken cancellationToken = default)
+    {
+        if (!ValidIdentity(licenseId, 128))
+            return Array.Empty<SeatLease>();
+
+        await using var connection = await OpenAsync(cancellationToken).ConfigureAwait(false);
+        await using var command = connection.CreateCommand();
+        command.CommandText = """
+            SELECT lease_id, license_id, feature_code, client_id, issued_utc_ms, expires_utc_ms
+            FROM license_seat_leases
+            WHERE license_id = $license AND status = 'Active' AND expires_utc_ms > $now
+            ORDER BY feature_code, issued_utc_ms, lease_id;
+            """;
+        command.Parameters.AddWithValue("$license", licenseId);
+        command.Parameters.AddWithValue("$now", nowUtc.ToUnixTimeMilliseconds());
+
+        var leases = new List<SeatLease>();
+        await using var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
+        while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
+        {
+            leases.Add(new SeatLease(
+                reader.GetString(0), reader.GetString(1), reader.GetString(2),
+                reader.GetString(3),
+                DateTimeOffset.FromUnixTimeMilliseconds(reader.GetInt64(4)),
+                DateTimeOffset.FromUnixTimeMilliseconds(reader.GetInt64(5))));
+        }
+        return leases;
+    }
+
     private async Task<SqliteConnection> OpenAsync(CancellationToken cancellationToken)
     {
         var connection = new SqliteConnection(_connectionString);
