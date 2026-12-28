@@ -206,8 +206,8 @@ app.MapPost("/v1/leases/claim", async (
     var clientId = GetClientId(context);
     if (clientId is null || !ValidChallenge(request.ChallengeNonce) ||
         !ValidChallenge(request.IdempotencyKey) ||
-        string.IsNullOrWhiteSpace(request.LicenseId) ||
-        string.IsNullOrWhiteSpace(request.FeatureCode))
+        string.IsNullOrWhiteSpace(request.LicenseId) || request.LicenseId.Length > 80 ||
+        string.IsNullOrWhiteSpace(request.FeatureCode) || request.FeatureCode.Length > 96)
         return Results.BadRequest(new { code = "InvalidRequest" });
 
     var featureCode = request.FeatureCode.Trim().ToUpperInvariant();
