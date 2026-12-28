@@ -1476,6 +1476,55 @@ public sealed class InvPostCorrectnessTests
     }
 
     [Fact]
+    public async Task MaterialHistoryMove_RejectsDifferentCostMethods_OnSqlite()
+    {
+        using var db = await SeededAsync();
+        using (var connection = new SqliteConnection(db.ConnectionString))
+        {
+            connection.Open();
+            using var command = connection.CreateCommand();
+            command.CommandText = """
+                UPDATE cls
+                SET cost_method='FIFO'
+                WHERE company_id='IP5' AND material_id=42;
+                INSERT INTO cls (
+                    material_id, company_id, code, name, default_unit,
+                    is_stocked, avg_cost, is_deleted)
+                VALUES (43, 'IP5', 'MAT-43', 'Merged Item', '', 1, 0, 0);
+                """;
+            command.ExecuteNonQuery();
+        }
+
+        var error = Assert.Throws<StkPost.MaterialHistoryMoveException>(
+            () => StkPost.MoveMaterialHistory(42, 43));
+
+        Assert.Equal("INV-MRG-008", error.ErrorCode);
+    }
+
+    [Fact]
+    public async Task MaterialHistoryMove_RejectsDifferentTrackingSettings_OnSqlite()
+    {
+        using var db = await SeededAsync();
+        using (var connection = new SqliteConnection(db.ConnectionString))
+        {
+            connection.Open();
+            using var command = connection.CreateCommand();
+            command.CommandText = """
+                INSERT INTO cls (
+                    material_id, company_id, code, name, default_unit,
+                    has_batch, is_stocked, avg_cost, is_deleted)
+                VALUES (43, 'IP5', 'MAT-43', 'Merged Item', '', 1, 1, 0, 0);
+                """;
+            command.ExecuteNonQuery();
+        }
+
+        var error = Assert.Throws<StkPost.MaterialHistoryMoveException>(
+            () => StkPost.MoveMaterialHistory(42, 43));
+
+        Assert.Equal("INV-MRG-009", error.ErrorCode);
+    }
+
+    [Fact]
     public async Task StockTransfer_PostsTwoSided_AndConservesValue()
     {
         using var db = await SeededAsync();
