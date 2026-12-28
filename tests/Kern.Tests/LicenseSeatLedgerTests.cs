@@ -127,6 +127,24 @@ public sealed class LicenseSeatLedgerTests
         Assert.Equal(SeatOperationStatus.InvalidRequest, result.Status);
     }
 
+    [Fact]
+    public async Task ActiveLeaseInventory_IsScopedToLicenseAndExcludesExpiredRows()
+    {
+        var path = NewDatabasePath();
+        var ledger = new LicenseSeatLedger(path);
+        await ledger.InitializeAsync();
+        var now = DateTimeOffset.UtcNow;
+        await ledger.ClaimAsync("lic-a", "ACC", "client-a", "req-a", 3, now);
+        await ledger.ClaimAsync("lic-a", "INV", "client-b", "req-b", 3, now);
+        await ledger.ClaimAsync("lic-b", "ACC", "client-c", "req-c", 3, now);
+
+        var active = await ledger.GetActiveLeasesAsync("lic-a", now.AddMinutes(1));
+
+        Assert.Equal(2, active.Count);
+        Assert.Equal(new[] { "ACC", "INV" }, active.Select(x => x.FeatureCode).OrderBy(x => x).ToArray());
+        Assert.All(active, lease => Assert.Equal("lic-a", lease.LicenseId));
+    }
+
     private static string NewDatabasePath()
         => Path.Combine(Path.GetTempPath(), $"shoutech-license-ledger-{Guid.NewGuid():N}.db");
 }
