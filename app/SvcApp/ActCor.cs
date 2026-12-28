@@ -149,9 +149,12 @@ namespace ShouTech.App.Services
                     throw new ArgumentException("License-server key and identity are valid only for network/server scope.");
                 return;
             }
-            if (string.IsNullOrWhiteSpace(publicKeyPem) || string.IsNullOrWhiteSpace(serverIdentity) ||
+            if (string.IsNullOrWhiteSpace(publicKeyPem) ||
+                !publicKeyPem.Contains("-----BEGIN PUBLIC KEY-----", StringComparison.Ordinal) ||
+                publicKeyPem.Contains("PRIVATE KEY", StringComparison.Ordinal) ||
+                string.IsNullOrWhiteSpace(serverIdentity) ||
                 serverIdentity.Trim().Length > 160 || serverIdentity.Any(char.IsControl))
-                throw new ArgumentException("Network/server scope requires a valid license-server public key and identity.");
+                throw new ArgumentException("Network/server scope requires a public-only license-server key and valid identity.");
             using var rsa = RSA.Create();
             rsa.ImportFromPem(publicKeyPem);
             if (rsa.KeySize < 3072)
