@@ -4220,6 +4220,7 @@
     "CashFlowOperating": "تشغيلية",
     "CashFlowInvesting": "استثمارية",
     "CashFlowFinancing": "تمويلية",
+    "NoChartData": "لا تتوفر بيانات لهذه الفترة.",
     "Receivables": "الذمم المدينة",
     "Inventory": "المخزون",
     "PeriodDays": "أيام الفترة",

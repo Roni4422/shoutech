@@ -4119,6 +4119,7 @@
     "CashFlowOperating": "Operating",
     "CashFlowInvesting": "Investing",
     "CashFlowFinancing": "Financing",
+    "NoChartData": "No data is available for this period.",
     "Receivables": "Receivables",
     "Inventory": "Inventory",
     "PeriodDays": "Period days",

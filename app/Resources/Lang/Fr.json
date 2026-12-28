@@ -4120,6 +4120,7 @@
     "CashFlowOperating": "Exploitation",
     "CashFlowInvesting": "Investissement",
     "CashFlowFinancing": "Financement",
+    "NoChartData": "Aucune donnée disponible pour cette période.",
     "Receivables": "Créances clients",
     "Inventory": "Stock",
     "PeriodDays": "Jours de la période",

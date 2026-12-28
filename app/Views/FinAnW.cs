@@ -370,8 +370,13 @@ public sealed class FinancialAnalysisWin : BaseWin
         var rows = (_cashFlowGrid.ItemsSource as IEnumerable<CashFlowSummaryRow>)?.ToArray()
             ?? Array.Empty<CashFlowSummaryRow>();
         var width = _cashFlowCanvas.ActualWidth;
-        if (width < 80 || rows.Length == 0)
+        if (width < 80)
             return;
+        if (rows.Length == 0)
+        {
+            DrawEmptyChart(_cashFlowCanvas);
+            return;
+        }
 
         var maxAbs = Math.Max(1m, rows.Max(row => Math.Abs(row.Amount)));
         var slot = width / rows.Length;
@@ -441,12 +446,12 @@ public sealed class FinancialAnalysisWin : BaseWin
             var ar = new Rectangle { Width = barWidth, Height = arHeight, RadiusX = 2, RadiusY = 2, ToolTip = $"{T("FinAnalysis.Receivables")}: {F2Ui.Fmt(row.Receivables)}" };
             ar.SetResourceReference(Shape.FillProperty, "PrimaryBrush");
             Canvas.SetLeft(ar, x - barWidth - 1);
-            Canvas.SetTop(ar, bottom - arHeight);
+            Canvas.SetTop(ar, row.Receivables < 0m ? zeroY : zeroY - arHeight);
             _agingCanvas.Children.Add(ar);
             var ap = new Rectangle { Width = barWidth, Height = apHeight, RadiusX = 2, RadiusY = 2, ToolTip = $"{T("FinAnalysis.Payables")}: {F2Ui.Fmt(row.Payables)}" };
             ap.SetResourceReference(Shape.FillProperty, "TextSecondaryBrush");
             Canvas.SetLeft(ap, x + 1);
-            Canvas.SetTop(ap, bottom - apHeight);
+            Canvas.SetTop(ap, row.Payables < 0m ? zeroY : zeroY - apHeight);
             _agingCanvas.Children.Add(ap);
 
             var label = new TextBlock { Text = row.Bucket, Width = slot, FontSize = 9, TextAlignment = TextAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis };
@@ -455,6 +460,21 @@ public sealed class FinancialAnalysisWin : BaseWin
             Canvas.SetTop(label, labelTop);
             _agingCanvas.Children.Add(label);
         }
+    }
+
+    private void DrawEmptyChart(Canvas canvas)
+    {
+        var label = new TextBlock
+        {
+            Text = T("FinAnalysis.NoChartData"),
+            Width = Math.Max(80, canvas.ActualWidth),
+            TextAlignment = TextAlignment.Center,
+            FontSize = 11
+        };
+        label.SetResourceReference(TextBlock.ForegroundProperty, "TextTertiaryBrush");
+        Canvas.SetLeft(label, 0);
+        Canvas.SetTop(label, Math.Max(4, canvas.ActualHeight / 2 - 8));
+        canvas.Children.Add(label);
     }
 
     private string CashFlowSectionName(string code)

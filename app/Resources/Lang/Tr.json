@@ -4120,6 +4120,7 @@
     "CashFlowOperating": "İşletme",
     "CashFlowInvesting": "Yatırım",
     "CashFlowFinancing": "Finansman",
+    "NoChartData": "Bu dönem için veri bulunmuyor.",
     "Receivables": "Alacaklar",
     "Inventory": "Stok",
     "PeriodDays": "Dönem gün sayısı",
