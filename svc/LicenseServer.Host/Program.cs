@@ -324,7 +324,6 @@ app.MapPost("/v1/leases/release", async (
     };
 });
 
-MdnsAdvertiser? mdnsAdvertiser = null;
 if (configuration.GetValue("LicenseServer:EnableMdnsAdvertisement", true))
 {
     var properties = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
@@ -341,7 +340,6 @@ if (configuration.GetValue("LicenseServer:EnableMdnsAdvertisement", true))
         properties,
         Dns.GetHostName());
     var advertiser = new MdnsAdvertiser(profile);
-    mdnsAdvertiser = advertiser;
     app.Lifetime.ApplicationStarted.Register(() =>
     {
         try
