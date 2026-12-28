@@ -97,16 +97,30 @@ public partial class DatWin : BaseWin, IWindowMode
     {
         _mode = mode;
         InitializeComponent();
-        VisuId.ApplyWindow(this);
+        // BaseWin applies the shared visual identity and window behavior.
+        // Keep startup initialization isolated so an optional data-source
+        // failure cannot prevent the exchange window from being displayed.
         Loaded += (_, _) =>
         {
-            RefreshTexts();
-            ApplyMode();
-            RefreshMetadata();
-            _ = LoadExportOptionsAsync();
-            LoadImportProjects();
-            ImportMappingGrid.ItemsSource = _importMappingRows;
-            ImportStageGrid.ItemsSource = _importStageIssues;
+            try
+            {
+                RefreshTexts();
+                ApplyMode();
+                RefreshMetadata();
+                LoadImportProjects();
+                ImportMappingGrid.ItemsSource = _importMappingRows;
+                ImportStageGrid.ItemsSource = _importStageIssues;
+                _ = LoadExportOptionsAsync();
+            }
+            catch (Exception ex)
+            {
+                AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex,
+                    "DatWin.InitializeWindow");
+                ResultStatusText.Text = L("Failed", "Operation failed");
+                ResultTextBox.Text = ex.GetBaseException().Message;
+                _lastDetails = ResultTextBox.Text;
+                DetailsButton.IsEnabled = true;
+            }
         };
     }
 
