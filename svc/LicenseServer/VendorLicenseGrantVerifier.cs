@@ -125,7 +125,7 @@ public static class VendorLicenseGrantVerifier
 
             using var payloadDocument = JsonDocument.Parse(plaintext);
             var payload = payloadDocument.RootElement;
-            var grant = ParseGrant(payload, nowUtc);
+            var grant = ParseGrant(payload, fingerprint, nowUtc);
             return grant is null
                 ? VendorLicenseGrantValidation.Reject("GrantNotEligibleForServer")
                 : new VendorLicenseGrantValidation(true, "Valid", grant);
@@ -137,7 +137,8 @@ public static class VendorLicenseGrantVerifier
         }
     }
 
-    private static VendorLicenseGrant? ParseGrant(JsonElement payload, DateTimeOffset nowUtc)
+    private static VendorLicenseGrant? ParseGrant(
+        JsonElement payload, Dictionary<string, string>? envelopeFingerprint, DateTimeOffset nowUtc)
     {
         var licenseId = ReadString(payload, "licenseId");
         var customer = ReadString(payload, "customer");
@@ -161,6 +162,25 @@ public static class VendorLicenseGrantVerifier
             if (serverRsa.KeySize < MinimumRsaKeySizeBits)
                 return null;
         }
+
+        if (envelopeFingerprint is not { Count: >= 3 } ||
+            !payload.TryGetProperty("fingerprint", out var payloadFingerprintElement) ||
+            payloadFingerprintElement.ValueKind != JsonValueKind.Object)
+            return null;
+        var payloadFingerprint = JsonSerializer.Deserialize<Dictionary<string, string>>(
+            payloadFingerprintElement.GetRawText());
+        if (payloadFingerprint is null || payloadFingerprint.Count != envelopeFingerprint.Count ||
+            !payloadFingerprint.All(pair =>
+                envelopeFingerprint.TryGetValue(pair.Key, out var value) &&
+                string.Equals(value, pair.Value, StringComparison.OrdinalIgnoreCase)))
+            return null;
+        var substantiveComponents = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+        {
+            "MachineGuid", "BaseBoardSerial", "BiosSerial",
+            "DriveVolumeSerial", "PhysicalDiskSerial", "NicMac"
+        };
+        if (envelopeFingerprint.Keys.Count(substantiveComponents.Contains) < 3)
+            return null;
 
         var maxUsers = ReadInt(payload, "maxUsers");
         if (maxUsers is null or <= 0 or > 100_000)
