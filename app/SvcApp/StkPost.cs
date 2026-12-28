@@ -1359,10 +1359,18 @@ private static void UpdateTargetMaterialCostSnapshots(
             var targetActive = targetBalance is not null && !targetBalance.IsDeleted;
             var available = sourceBalance.Available + (targetActive ? targetBalance!.Available : 0m);
             var reserved = sourceBalance.Reserved + (targetActive ? targetBalance!.Reserved : 0m);
-            // Step 6: merge the engine-maintained stock_value, not a
-            // re-derived qty x average (the two are the same only while
-            // every writer was the engine).
-            var value = sourceBalance.StockValue + (targetActive ? targetBalance!.StockValue : 0m);
+            // Preserve the engine-maintained value when present. Older
+            // balance rows may predate stock_value and contain zero there;
+            // recover their carrying value from quantity and average cost.
+            var sourceValue = sourceBalance.StockValue != 0m || sourceBalance.Available == 0m
+                ? sourceBalance.StockValue
+                : sourceBalance.Available * sourceBalance.AverageCost;
+            var targetValue = !targetActive
+                ? 0m
+                : targetBalance!.StockValue != 0m || targetBalance.Available == 0m
+                    ? targetBalance.StockValue
+                    : targetBalance.Available * targetBalance.AverageCost;
+            var value = sourceValue + targetValue;
             var averageCost = available == 0
                 ? (targetActive ? targetBalance!.AverageCost : sourceBalance.AverageCost)
                 : decimal.Round(value / available, 6, MidpointRounding.AwayFromZero);
