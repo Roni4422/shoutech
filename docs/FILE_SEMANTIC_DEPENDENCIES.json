@@ -1,12 +1,12 @@
 {
   "schema_version": 3,
-  "generated_from_commit": "83f49862ee777e0e387aaf37ce76c62a3b48418e",
+  "generated_from_commit": "0c0218313ade101cb5415e2ba74772dffd879ce1",
   "analyzer": "Roslyn C# semantic symbol binding, WPF XAML class/resource/source references, and local C/C\u002B\u002B include resolution",
   "scope": {
-    "csharp_files": 539,
+    "csharp_files": 560,
     "xaml_files": 31,
     "native_files": 25,
-    "resolved_symbol_nodes": 647633,
+    "resolved_symbol_nodes": 662299,
     "csharp_files_included": "All tracked C# source files across the repository, including app/, src/, tests/, tools/, svc/, dev/ and root entry points. Historical archive snapshots and generated build output are excluded.",
     "limitation": "Best-effort cross-project Roslyn binding plus local C/C\u002B\u002B include resolution. Unresolved external/package/WPF symbols, project-specific build constants, conditional includes and compiler include paths may prevent some bindings. Reflection, runtime DI registration, generated code, dynamic resource keys and runtime-composed paths may be absent."
   },
@@ -821,6 +821,9 @@
       "src/Dom/AppError.cs",
       "src/Dom/ErrorCodes.cs"
     ],
+    "app/SvcApp/LicenseConnectionSettingsStore.cs": [
+      "app/SvcApp/Company.cs"
+    ],
     "app/SvcApp/LicenseGate.cs": [
       "app/LocRes/Loc.cs",
       "app/SvcApp/AppHost.cs",
@@ -834,6 +837,10 @@
       "app/Views/UnlW.cs",
       "src/Dom/ErrorCodes.cs",
       "src/Infra/TrustedTime.cs"
+    ],
+    "app/SvcApp/LicenseServerLeaseClient.cs": [
+      "app/SvcApp/Entitlements.cs",
+      "app/SvcApp/LicenseLeaseVerifier.cs"
     ],
     "app/SvcApp/Localization.cs": [
       "App.xaml.cs",
@@ -939,7 +946,8 @@
       "app/Views/AppState.cs",
       "src/Dom/AppError.cs",
       "src/Dom/Entty/JournalEntry.cs",
-      "src/Dom/ErrorCodes.cs"
+      "src/Dom/ErrorCodes.cs",
+      "src/Infra/GlPosting.cs"
     ],
     "app/SvcApp/RbRpR.cs": [
       "app/SvcApp/RptNav.cs"
@@ -2190,7 +2198,9 @@
       "app/SvcApp/Permissions.cs",
       "app/SvcApp/Rpt.cs",
       "app/Views/BaseWin.cs",
-      "app/Views/F2WinUi.cs"
+      "app/Views/CloAcW.cs",
+      "app/Views/F2WinUi.cs",
+      "app/Views/SupAgingWin.cs"
     ],
     "app/Views/FinStmtWin.xaml.cs": [
       "app/LocRes/Loc.cs",
@@ -2338,6 +2348,7 @@
       "app/SvcApp/Permissions.cs",
       "app/SvcApp/VisuId.cs",
       "app/Views/BaseWin.cs",
+      "app/Views/CshWin.cs",
       "app/Views/F2WinUi.cs",
       "src/App/SvcApp/DefSv.cs",
       "src/Dom/Entty/Definitions.cs"
@@ -2902,6 +2913,19 @@
       "src/Dom/AppError.cs",
       "src/Dom/ErrorCodes.cs"
     ],
+    "app/Views/PgServerDetailsWin.cs": [
+      "app/SvcApp/AppHost.cs",
+      "app/SvcApp/AppHost.Registration.cs",
+      "app/SvcApp/Company.cs",
+      "app/SvcApp/ErrorCatalog.cs",
+      "app/SvcApp/LicenseNetworkDiscovery.cs",
+      "app/SvcApp/LicenseServerTransportProbe.cs",
+      "app/SvcApp/Localization.cs",
+      "app/SvcApp/VisuId.cs",
+      "app/Views/BaseWin.cs",
+      "src/Dom/AppError.cs",
+      "src/Dom/ErrorCodes.cs"
+    ],
     "app/Views/PickWin.cs": [
       "app/SvcApp/CardStore.cs",
       "app/SvcApp/LookupSearch.cs",
@@ -3167,6 +3191,7 @@
     "app/Views/PurLdW.cs": [
       "app/SvcApp/AppHost.cs",
       "app/SvcApp/AppHost.Registration.cs",
+      "app/SvcApp/Localization.cs",
       "app/SvcApp/Permissions.cs",
       "app/Views/BaseWin.cs",
       "app/Views/F2WinUi.cs",
@@ -3540,6 +3565,7 @@
       "app/UsrPref.cs",
       "app/Views/BaseWin.cs",
       "app/Views/ComWin.xaml.cs",
+      "app/Views/PgServerDetailsWin.cs",
       "src/Dom/AppError.cs",
       "src/Dom/ErrorCodes.cs"
     ],
@@ -4127,7 +4153,9 @@
       "src/Dom/AppError.cs",
       "src/Dom/Entty/AccountingClassification.cs",
       "src/Dom/Entty/Budget.cs",
+      "src/Dom/Entty/Definitions.cs",
       "src/Dom/Entty/GlPosting.cs",
+      "src/Dom/Entty/JournalEntry.cs",
       "src/Dom/ErrorCodes.cs",
       "src/Dom/WarnRules.cs",
       "src/Infra/BudgetGuard.cs",
@@ -4384,6 +4412,20 @@
       "src/Infra/GlPosting.cs",
       "src/Infra/PartyLedger.cs"
     ],
+    "svc/LicenseServer.Host/Program.cs": [
+      "svc/LicenseServer/LicenseGrantRegistry.cs",
+      "svc/LicenseServer/LicenseLeaseResponseSigner.cs",
+      "svc/LicenseServer/LicenseSeatLedger.cs",
+      "svc/LicenseServer/VendorLicenseGrantVerifier.cs",
+      "tools/SqlMig/Program.cs",
+      "tools/StDbConv/Program.cs"
+    ],
+    "svc/LicenseServer/LicenseGrantRegistry.cs": [
+      "svc/LicenseServer/VendorLicenseGrantVerifier.cs"
+    ],
+    "svc/LicenseServer/LicenseLeaseResponseSigner.cs": [
+      "svc/LicenseServer/LicenseSeatLedger.cs"
+    ],
     "svc/OutMWr.cs": [
       "svc/Program.cs",
       "svc/WebSig.cs"
@@ -4429,6 +4471,7 @@
       "src/App/SvcApp/BudSv.cs",
       "src/App/SvcApp/JrnSv.cs",
       "src/Dom/AppError.cs",
+      "src/Dom/Entty/AccountingClassification.cs",
       "src/Dom/Entty/Budget.cs",
       "src/Dom/Entty/GlPosting.cs",
       "src/Dom/ErrorCodes.cs",
@@ -4446,6 +4489,7 @@
       "app/Views/AppState.cs",
       "src/App/SvcApp/JrnSv.cs",
       "src/Dom/AppError.cs",
+      "src/Dom/Entty/AccountingClassification.cs",
       "src/Dom/ErrorCodes.cs",
       "src/Infra/AccStR.cs",
       "src/Infra/JrnCsD.cs",
@@ -4560,6 +4604,9 @@
     "tests/Kern.Tests/EulaT.cs": [
       "app/SvcApp/EulaGate.cs"
     ],
+    "tests/Kern.Tests/FinDashboardMetricsT.cs": [
+      "app/Rptng/FinDashboardMetrics.cs"
+    ],
     "tests/Kern.Tests/FinMetricEngineT.cs": [
       "app/Rptng/FinMetricEngine.cs"
     ],
@@ -4579,9 +4626,12 @@
       "app/SvcApp/SchMig.cs",
       "app/Views/AppState.cs",
       "src/App/SvcApp/AssetService.cs",
+      "src/App/SvcApp/DefSv.cs",
       "src/App/SvcApp/JrnSv.cs",
       "src/App/SvcApp/MfgOdS.cs",
       "src/Dom/AppError.cs",
+      "src/Dom/Entty/AccountingClassification.cs",
+      "src/Dom/Entty/Definitions.cs",
       "src/Dom/Entty/FixedAsset.cs",
       "src/Dom/Entty/GlPosting.cs",
       "src/Dom/Entty/JournalEntry.cs",
@@ -4589,6 +4639,7 @@
       "src/Dom/ErrorCodes.cs",
       "src/Infra/AccStR.cs",
       "src/Infra/AstRp.cs",
+      "src/Infra/DefRp.cs",
       "src/Infra/JrnCsD.cs",
       "src/Infra/JrnRp.cs",
       "src/Infra/MfgOdR.cs"
@@ -4664,6 +4715,27 @@
     ],
     "tests/Kern.Tests/LangDirT.cs": [
       "app/SvcApp/Localization.cs"
+    ],
+    "tests/Kern.Tests/LicenseGrantRegistryTests.cs": [
+      "svc/LicenseServer/LicenseGrantRegistry.cs"
+    ],
+    "tests/Kern.Tests/LicenseLeaseResponseSignerTests.cs": [
+      "app/SvcApp/LicenseLeaseVerifier.cs",
+      "svc/LicenseServer/LicenseLeaseResponseSigner.cs",
+      "svc/LicenseServer/LicenseSeatLedger.cs"
+    ],
+    "tests/Kern.Tests/LicenseLeaseVerifierTests.cs": [
+      "app/SvcApp/LicenseLeaseVerifier.cs"
+    ],
+    "tests/Kern.Tests/LicenseSeatLedgerTests.cs": [
+      "svc/LicenseServer/LicenseSeatLedger.cs"
+    ],
+    "tests/Kern.Tests/LicenseServerLeaseClientTests.cs": [
+      "app/SvcApp/LicenseServerLeaseClient.cs"
+    ],
+    "tests/Kern.Tests/LicScopeT.cs": [
+      "app/SvcApp/LicenseNetworkDiscovery.cs",
+      "app/Views/PgServerDetailsWin.cs"
     ],
     "tests/Kern.Tests/LicT.cs": [
       "app/AppConfig.cs",
@@ -4764,6 +4836,7 @@
       "src/App/SvcApp/OrderService.cs",
       "src/App/SvcApp/QltSv.cs",
       "src/Dom/AppError.cs",
+      "src/Dom/Entty/AccountingClassification.cs",
       "src/Dom/Entty/ComDoc.cs",
       "src/Dom/Entty/GlPosting.cs",
       "src/Dom/Entty/PurLdC.cs",
@@ -4806,6 +4879,7 @@
       "app/AppConfig.cs",
       "app/SvcApp/Backup.cs",
       "app/SvcApp/Company.cs",
+      "app/Views/PgServerDetailsWin.cs",
       "src/Dom/AppError.cs",
       "src/Dom/ErrorCodes.cs",
       "src/Infra/DbChk.cs"
@@ -4869,6 +4943,7 @@
       "src/App/SvcApp/OrderService.cs",
       "src/App/SvcApp/SalChS.cs",
       "src/Dom/AppError.cs",
+      "src/Dom/Entty/AccountingClassification.cs",
       "src/Dom/Entty/ComDoc.cs",
       "src/Dom/Entty/JournalEntry.cs",
       "src/Dom/ErrorCodes.cs",
@@ -4894,6 +4969,7 @@
       "src/App/SvcApp/MstCdS.cs",
       "src/App/SvcApp/RecSv.cs",
       "src/Dom/AppError.cs",
+      "src/Dom/Entty/AccountingClassification.cs",
       "src/Dom/Entty/JournalEntry.cs",
       "src/Dom/Entty/MasterCards.cs",
       "src/Dom/Entty/Recon.cs",
@@ -5104,6 +5180,7 @@
       "app/Views/AppState.cs",
       "src/App/SvcApp/JrnSv.cs",
       "src/Dom/AppError.cs",
+      "src/Dom/Entty/AccountingClassification.cs",
       "src/Dom/Entty/Budget.cs",
       "src/Dom/Entty/GlPosting.cs",
       "src/Dom/Entty/JournalEntry.cs",
@@ -5135,6 +5212,12 @@
       "src/Infra/StkRecalcSvc.cs",
       "src/Infra/StkVlE.cs",
       "src/Infra/ValMt.cs"
+    ],
+    "tests/Kern.Tests/VendorLicenseGrantVerifierTests.cs": [
+      "svc/LicenseServer/VendorLicenseGrantVerifier.cs"
+    ],
+    "tests/Kern.Tests/VendorLicenseIssuanceScopeTests.cs": [
+      "app/SvcApp/ActCor.cs"
     ],
     "tests/Kern.Tests/WthTxT.cs": [
       "app/AppConfig.cs",
@@ -5317,9 +5400,12 @@
       "app/SvcApp/ActCor.cs",
       "app/SvcApp/Activation.cs",
       "app/SvcApp/CheckIn.cs",
+      "app/SvcApp/Company.cs",
       "app/SvcApp/Entitlements.cs",
       "app/SvcApp/Fingerprint.cs",
       "app/SvcApp/IServices.cs",
+      "app/SvcApp/LicenseNetworkDiscovery.cs",
+      "app/SvcApp/LicenseServerTransportProbe.cs",
       "app/SvcApp/Online.cs",
       "app/SvcApp/Trial.cs",
       "app/Views/AppState.cs",
@@ -5434,6 +5520,7 @@
       "app/SvcApp/AppHost.cs",
       "app/SvcApp/AppHost.Registration.cs",
       "app/SvcApp/Auth.cs",
+      "app/SvcApp/Backup.cs",
       "app/SvcApp/Permissions.cs",
       "app/SvcApp/SchMig.cs",
       "app/Views/AppState.cs",
@@ -6136,6 +6223,9 @@
       "app/VwMdl/MainShVM.cs",
       "app/VwMdl/ModWsVM.cs"
     ],
+    "app/Rptng/FinDashboardMetrics.cs": [
+      "tests/Kern.Tests/FinDashboardMetricsT.cs"
+    ],
     "app/Rptng/FinMetricEngine.cs": [
       "tests/Kern.Tests/FinMetricEngineT.cs"
     ],
@@ -6236,6 +6326,7 @@
       "dev/LicCr/Cli.cs",
       "dev/LicCr/MainW.xaml.cs",
       "tests/Kern.Tests/LicT.cs",
+      "tests/Kern.Tests/VendorLicenseIssuanceScopeTests.cs",
       "tools/LicT/Program.cs"
     ],
     "app/SvcApp/Activation.cs": [
@@ -6414,6 +6505,7 @@
       "app/Views/PerClW.cs",
       "app/Views/PeriodCloseWin.cs",
       "app/Views/PermTplWin.cs",
+      "app/Views/PgServerDetailsWin.cs",
       "app/Views/PosCoW.cs",
       "app/Views/PosInvoiceLookupWin.cs",
       "app/Views/PosReturnWin.cs",
@@ -6644,6 +6736,7 @@
       "app/Views/PerClW.cs",
       "app/Views/PeriodCloseWin.cs",
       "app/Views/PermTplWin.cs",
+      "app/Views/PgServerDetailsWin.cs",
       "app/Views/PosCoW.cs",
       "app/Views/PosInvoiceLookupWin.cs",
       "app/Views/PosReturnWin.cs",
@@ -6797,6 +6890,7 @@
       "tests/Kern.Tests/Ph4ScT.cs",
       "tests/Kern.Tests/RbcPmT.cs",
       "tests/Kern.Tests/StiRtT.cs",
+      "tools/Perm/Program.cs",
       "tools/Reset/Program.cs",
       "tools/Tools/Program.cs"
     ],
@@ -6847,6 +6941,7 @@
       "app/SvcApp/CheckIn.cs",
       "app/SvcApp/DtExS.cs",
       "app/SvcApp/IServices.cs",
+      "app/SvcApp/LicenseConnectionSettingsStore.cs",
       "app/SvcApp/LicenseGate.cs",
       "app/SvcApp/PrintSetSvc.cs",
       "app/Views/BcdDesWin.cs",
@@ -6856,6 +6951,7 @@
       "app/Views/CusRpW.cs",
       "app/Views/InvDesWin.cs",
       "app/Views/LogWin.xaml.cs",
+      "app/Views/PgServerDetailsWin.cs",
       "app/Views/PrnDesWin.cs",
       "app/Views/RstCoW.xaml.cs",
       "app/Views/SplWin.xaml.cs",
@@ -6863,7 +6959,8 @@
       "app/Views/VendorPgWin.cs",
       "tests/Kern.Tests/CoaUnT.cs",
       "tests/Kern.Tests/PgChT.cs",
-      "tests/Kern.Tests/Unt1.cs"
+      "tests/Kern.Tests/Unt1.cs",
+      "tools/LicT/Program.cs"
     ],
     "app/SvcApp/CompanyNumberFormat.cs": [
       "app/Views/ChqWin.cs",
@@ -7080,6 +7177,7 @@
       "app/SvcApp/CheckIn.cs",
       "app/SvcApp/License.cs",
       "app/SvcApp/LicenseGate.cs",
+      "app/SvcApp/LicenseServerLeaseClient.cs",
       "app/SvcApp/Online.cs",
       "app/SvcApp/Trial.cs",
       "app/Views/AboutWin.cs",
@@ -7223,6 +7321,7 @@
       "app/Views/PerClW.cs",
       "app/Views/PeriodCloseWin.cs",
       "app/Views/PermTplWin.cs",
+      "app/Views/PgServerDetailsWin.cs",
       "app/Views/PosCoW.cs",
       "app/Views/PosInvoiceLookupWin.cs",
       "app/Views/PosReturnWin.cs",
@@ -7524,6 +7623,23 @@
       "app/Views/ComWin.xaml.cs",
       "app/Views/SplWin.xaml.cs"
     ],
+    "app/SvcApp/LicenseLeaseVerifier.cs": [
+      "app/SvcApp/LicenseServerLeaseClient.cs",
+      "tests/Kern.Tests/LicenseLeaseResponseSignerTests.cs",
+      "tests/Kern.Tests/LicenseLeaseVerifierTests.cs"
+    ],
+    "app/SvcApp/LicenseNetworkDiscovery.cs": [
+      "app/Views/PgServerDetailsWin.cs",
+      "tests/Kern.Tests/LicScopeT.cs",
+      "tools/LicT/Program.cs"
+    ],
+    "app/SvcApp/LicenseServerLeaseClient.cs": [
+      "tests/Kern.Tests/LicenseServerLeaseClientTests.cs"
+    ],
+    "app/SvcApp/LicenseServerTransportProbe.cs": [
+      "app/Views/PgServerDetailsWin.cs",
+      "tools/LicT/Program.cs"
+    ],
     "app/SvcApp/Localization.cs": [
       "App.xaml.cs",
       "app/GrdTbB.cs",
@@ -7572,8 +7688,10 @@
       "app/Views/MWin.xaml.cs",
       "app/Views/OptWin.cs",
       "app/Views/OrdWin.cs",
+      "app/Views/PgServerDetailsWin.cs",
       "app/Views/PosCoW.cs",
       "app/Views/PosWin.cs",
+      "app/Views/PurLdW.cs",
       "app/Views/PurRqW.cs",
       "app/Views/SerWin.xaml.cs",
       "app/Views/SplWin.xaml.cs",
@@ -8141,6 +8259,7 @@
       "app/Views/OrdTrW.cs",
       "app/Views/OrdWin.cs",
       "app/Views/PayRecWin.cs",
+      "app/Views/PgServerDetailsWin.cs",
       "app/Views/PosCoW.cs",
       "app/Views/PosInvoiceLookupWin.cs",
       "app/Views/PosWin.cs",
@@ -8572,6 +8691,7 @@
       "app/Views/PerClW.cs",
       "app/Views/PeriodCloseWin.cs",
       "app/Views/PermTplWin.cs",
+      "app/Views/PgServerDetailsWin.cs",
       "app/Views/PickWin.cs",
       "app/Views/PosCoW.cs",
       "app/Views/PosInvoiceLookupWin.cs",
@@ -8693,7 +8813,8 @@
     "app/Views/CloAcW.cs": [
       "app/SvcApp/RibbonNav.cs",
       "app/SvcApp/RptNav.cs",
-      "app/Views/BudgetWin.cs"
+      "app/Views/BudgetWin.cs",
+      "app/Views/FinAnW.cs"
     ],
     "app/Views/CoaWin.xaml.cs": [
       "app/SvcApp/RibbonNav.cs",
@@ -8760,6 +8881,7 @@
     "app/Views/CshWin.cs": [
       "app/SvcApp/AppHost.Registration.cs",
       "app/SvcApp/RptNav.cs",
+      "app/Views/InsW.cs",
       "app/Views/JrnWin.cs",
       "app/Views/SalRpt.cs",
       "tests/Kern.Tests/AppHostDiRegistrationTests.cs"
@@ -9122,6 +9244,11 @@
     "app/Views/PermTplWin.cs": [
       "app/SvcApp/RibbonNav.cs"
     ],
+    "app/Views/PgServerDetailsWin.cs": [
+      "app/Views/StpWiz.xaml.cs",
+      "tests/Kern.Tests/LicScopeT.cs",
+      "tests/Kern.Tests/PgChT.cs"
+    ],
     "app/Views/PickWin.cs": [
       "app/Views/InvoiceWin.cs",
       "app/Views/LookupSuggest.cs"
@@ -9321,7 +9448,8 @@
     "app/Views/SupAgingWin.cs": [
       "app/SvcApp/RibbonNav.cs",
       "app/SvcApp/RptNav.cs",
-      "app/Views/CstCard.cs"
+      "app/Views/CstCard.cs",
+      "app/Views/FinAnW.cs"
     ],
     "app/Views/SupCmW.cs": [
       "app/Views/OrdWin.cs"
@@ -9637,6 +9765,7 @@
       "app/Views/LoyaltyWin.cs",
       "app/Views/PosCoW.cs",
       "tests/Kern.Tests/DefSvT.cs",
+      "tests/Kern.Tests/GlPstT.cs",
       "tests/Kern.Tests/RbcPmT.cs"
     ],
     "src/App/SvcApp/DocAttSvc.cs": [
@@ -9908,6 +10037,7 @@
       "app/Views/PerClW.cs",
       "app/Views/PeriodCloseWin.cs",
       "app/Views/PermTplWin.cs",
+      "app/Views/PgServerDetailsWin.cs",
       "app/Views/PosCoW.cs",
       "app/Views/PosTermWin.cs",
       "app/Views/RecurWin.cs",
@@ -10034,6 +10164,13 @@
       "src/Infra/GlPosting.cs",
       "src/Infra/JrnRp.cs",
       "tests/Kern.Tests/AccountingTransactionClassifierTests.cs",
+      "tests/Kern.Tests/BdGdT.cs",
+      "tests/Kern.Tests/BsCcyT.cs",
+      "tests/Kern.Tests/GlPstT.cs",
+      "tests/Kern.Tests/OrdChT.cs",
+      "tests/Kern.Tests/PstCmT.cs",
+      "tests/Kern.Tests/PtyUnT.cs",
+      "tests/Kern.Tests/Unt1.cs",
       "tools/FinT/Program.cs",
       "tools/Info/Program.cs"
     ],
@@ -10151,7 +10288,9 @@
       "src/App/SvcApp/DefSv.cs",
       "src/Dom/Intfc/IMstR.cs",
       "src/Infra/DefRp.cs",
-      "tests/Kern.Tests/DefSvT.cs"
+      "src/Infra/GlPosting.cs",
+      "tests/Kern.Tests/DefSvT.cs",
+      "tests/Kern.Tests/GlPstT.cs"
     ],
     "src/Dom/Entty/EntBase.cs": [
       "src/App/SvcApp/ErpSvc.cs",
@@ -10234,6 +10373,7 @@
       "src/App/SvcApp/OrderService.cs",
       "src/Dom/Intfc/ICommDocRepo.cs",
       "src/Dom/Intfc/IReconRepo.cs",
+      "src/Infra/GlPosting.cs",
       "src/Infra/JrnCsD.cs",
       "src/Infra/JrnRp.cs",
       "src/Infra/MstCdR.cs",
@@ -10602,6 +10742,7 @@
       "app/Views/PerClW.cs",
       "app/Views/PeriodCloseWin.cs",
       "app/Views/PermTplWin.cs",
+      "app/Views/PgServerDetailsWin.cs",
       "app/Views/PosCoW.cs",
       "app/Views/PosInvoiceLookupWin.cs",
       "app/Views/PosReturnWin.cs",
@@ -11021,7 +11162,8 @@
     "src/Infra/DefRp.cs": [
       "app/SvcApp/AppHost.cs",
       "app/SvcApp/AppHost.Registration.cs",
-      "tests/Kern.Tests/DefSvT.cs"
+      "tests/Kern.Tests/DefSvT.cs",
+      "tests/Kern.Tests/GlPstT.cs"
     ],
     "src/Infra/DocAttRepo.cs": [
       "app/SvcApp/AppHost.cs",
@@ -11053,6 +11195,7 @@
     ],
     "src/Infra/GlPosting.cs": [
       "app/SvcApp/InvRepo.cs",
+      "app/SvcApp/PtyLgS.cs",
       "app/SvcApp/StkPost.cs",
       "app/Views/CshWin.cs",
       "src/Infra/AstRp.cs",
@@ -11445,6 +11588,25 @@
       "app/SvcApp/InvRepo.cs",
       "src/Infra/OrdDcR.cs"
     ],
+    "svc/LicenseServer/LicenseGrantRegistry.cs": [
+      "svc/LicenseServer.Host/Program.cs",
+      "tests/Kern.Tests/LicenseGrantRegistryTests.cs"
+    ],
+    "svc/LicenseServer/LicenseLeaseResponseSigner.cs": [
+      "svc/LicenseServer.Host/Program.cs",
+      "tests/Kern.Tests/LicenseLeaseResponseSignerTests.cs"
+    ],
+    "svc/LicenseServer/LicenseSeatLedger.cs": [
+      "svc/LicenseServer.Host/Program.cs",
+      "svc/LicenseServer/LicenseLeaseResponseSigner.cs",
+      "tests/Kern.Tests/LicenseLeaseResponseSignerTests.cs",
+      "tests/Kern.Tests/LicenseSeatLedgerTests.cs"
+    ],
+    "svc/LicenseServer/VendorLicenseGrantVerifier.cs": [
+      "svc/LicenseServer.Host/Program.cs",
+      "svc/LicenseServer/LicenseGrantRegistry.cs",
+      "tests/Kern.Tests/VendorLicenseGrantVerifierTests.cs"
+    ],
     "svc/OutMWr.cs": [
       "svc/Program.cs"
     ],
@@ -11474,6 +11636,7 @@
       "tools/PerfT/Program.cs"
     ],
     "tools/SqlMig/Program.cs": [
+      "svc/LicenseServer.Host/Program.cs",
       "svc/Program.cs",
       "tools/BankT/Program.cs",
       "tools/BinT/Program.cs",
@@ -11505,6 +11668,7 @@
       "tools/W1Tst/Program.cs"
     ],
     "tools/StDbConv/Program.cs": [
+      "svc/LicenseServer.Host/Program.cs",
       "svc/Program.cs",
       "tools/BankT/Program.cs",
       "tools/BinT/Program.cs",
@@ -11538,7 +11702,7 @@
   },
   "xaml_metrics": {
     "xaml_class_links": 28,
-    "resource_key_links": 1173,
+    "resource_key_links": 1180,
     "source_path_links": 0
   },
   "native_metrics": {
@@ -11546,8 +11710,8 @@
     "include_edges": 52
   },
   "project_graph": {
-    "project_files": 40,
-    "project_reference_count": 36,
+    "project_files": 42,
+    "project_reference_count": 38,
     "import_count": 0,
     "project_references": {
       "ShouTech.ERP.csproj": [
@@ -11561,10 +11725,14 @@
       "src/Infra/Infra.csproj": [
         "src/Dom/Dom.csproj"
       ],
+      "svc/LicenseServer.Host/LicenseServer.Host.csproj": [
+        "svc/LicenseServer/LicenseServer.csproj"
+      ],
       "tests/Kern.Tests/Kern.Tests.csproj": [
         "ShouTech.ERP.csproj",
         "src/App/App.csproj",
         "src/Infra/Infra.csproj",
+        "svc/LicenseServer/LicenseServer.csproj",
         "tools/SqlMig/SqlMigrator.csproj"
       ],
       "tools/BankT/BankHarness.csproj": [
@@ -11749,6 +11917,10 @@
         "tools/SqlMig/SqlMigrator.csproj",
         "tools/StDbConv/StDbConv.csproj"
       ],
+      "svc/LicenseServer/LicenseServer.csproj": [
+        "svc/LicenseServer.Host/LicenseServer.Host.csproj",
+        "tests/Kern.Tests/Kern.Tests.csproj"
+      ],
       "tools/SqlMig/SqlMigrator.csproj": [
         "tests/Kern.Tests/Kern.Tests.csproj"
       ]
@@ -11767,6 +11939,12 @@
         "Directory.Build.props"
       ],
       "src/Infra/Infra.csproj": [
+        "Directory.Build.props"
+      ],
+      "svc/LicenseServer.Host/LicenseServer.Host.csproj": [
+        "Directory.Build.props"
+      ],
+      "svc/LicenseServer/LicenseServer.csproj": [
         "Directory.Build.props"
       ],
       "svc/svc.csproj": [
