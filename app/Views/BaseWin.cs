@@ -1538,6 +1538,7 @@ public abstract class BaseWin : Window
         ContextualSearchAutoWire.AttachWindow(this);
         ApplyPrimaryButtonConvention();
         ApplyMainButtonStates(CollectMainButtons());
+        EnsureBottomCloseBar();
         ApplyButtonMinimum();
         HookLanguageChanged();
         // Owner rule (2026-11-24): a saved user geometry WINS — the
@@ -1892,6 +1893,102 @@ public abstract class BaseWin : Window
         {
             AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, exMin, "BaseWin.ApplyButtonMinimum");
         }
+    }
+
+    private bool _ensuringCloseBar;
+
+    private void EnsureBottomCloseBar()
+    {
+        if (_ensuringCloseBar || ButtonMinimumExempt)
+            return;
+
+        try
+        {
+            var buttons = new List<Button>();
+            CollectButtons(this, buttons);
+            var existing = buttons.FirstOrDefault(IsCloseAction);
+            if (existing != null)
+            {
+                // Escape closes a window; it must never trigger an OK/save action.
+                if (!buttons.Any(button => button.IsCancel)
+                    && PrimarySegment(existing) is "Close" or "Cancel")
+                    existing.IsCancel = true;
+                return;
+            }
+
+            if (Content is not UIElement content)
+                return;
+
+            _ensuringCloseBar = true;
+            try
+            {
+                Content = null;
+
+                var close = new Button
+                {
+                    Content = T("Common.Close"),
+                    Tag = "Common.Close",
+                    MinHeight = VisuId.ControlHeight,
+                    IsCancel = true
+                };
+                close.SetResourceReference(StyleProperty, "VisuButtonStyle");
+                close.Click += (_, _) => Close();
+
+                var actionBar = new StackPanel
+                {
+                    Orientation = Orientation.Horizontal
+                };
+                FlowAlign.End(actionBar);
+                actionBar.Children.Add(close);
+
+                var footer = new Border
+                {
+                    Child = actionBar,
+                    BorderThickness = new Thickness(0, 1, 0, 0),
+                    Padding = new Thickness(8, 6, 8, 6)
+                };
+                footer.SetResourceReference(Border.BorderBrushProperty, "BorderBrush");
+                footer.SetResourceReference(Border.BackgroundProperty, "SurfaceBrush");
+
+                var root = new Grid();
+                root.RowDefinitions.Add(new RowDefinition
+                {
+                    Height = new GridLength(1, GridUnitType.Star)
+                });
+                root.RowDefinitions.Add(new RowDefinition
+                {
+                    Height = GridLength.Auto
+                });
+                Grid.SetRow(content, 0);
+                Grid.SetRow(footer, 1);
+                root.Children.Add(content);
+                root.Children.Add(footer);
+                Content = root;
+            }
+            finally
+            {
+                _ensuringCloseBar = false;
+            }
+        }
+        catch (Exception ex)
+        {
+            AppHost.Errors.Report(
+                ErrorCodes.WindowOperationFailed,
+                ex,
+                "BaseWin.EnsureBottomCloseBar");
+        }
+    }
+
+    private static bool IsCloseAction(Button button)
+    {
+        if (button.Visibility != Visibility.Visible)
+            return false;
+
+        var segment = PrimarySegment(button);
+        if (segment is "Close" or "Cancel" or "OK")
+            return true;
+
+        return button.Name is "BtnClose" or "CloseBtn" or "BtnCancel" or "BtnOk";
     }
 
     private void MinimizePanel(Panel panel)
