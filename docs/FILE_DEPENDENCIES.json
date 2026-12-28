@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "0c0218313ade101cb5415e2ba74772dffd879ce1",
+  "generated_from_commit": "0e70596321a6eed6f0fbaf20101b6784ff9dda4d",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -2425,10 +2425,10 @@
     },
     {
       "path": "app/Views/FinAnW.cs",
-      "bytes": 31418,
+      "bytes": 31432,
       "lines": 662,
-      "sha256": "dea7a263e963b7608f79d8707d1283b6741152460d783461bf70ff891432d2c7",
-      "git_blob": "fd94271c397d2a1d1e2ef4dc1673cb87d2de18ba",
+      "sha256": "cb349fbd35389e047db523bfec611075378d70311d7912525f64bcc59d3b0d48",
+      "git_blob": "b0d4c706196db7dc991511f5c5b15180ee5601b4",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Financial analysis window: ratios are computed live and deterministically from the same RptQuery data the standard reports use — trial balance and income statement classified by account types and inherited system roles from the chart of acc"
@@ -4865,40 +4865,40 @@
     },
     {
       "path": "docs/FILE_DEPENDENCIES.json",
-      "bytes": 783999,
-      "lines": 18223,
-      "sha256": "e1a290f8f16715046ba25d0dcb4a8d4ee25912aab1450ac0b6becf047bff5435",
-      "git_blob": "49f086391a1a7e08c0d7c34eb857c26bb0b9fe00",
+      "bytes": 802789,
+      "lines": 18587,
+      "sha256": "4d45ca274ee12e25e59605536460a49e5cc0b8cfa2f90a4781d8a4c629169cd8",
+      "git_blob": "ceecfd2b18496f1280b4cd9c27d39b8d39627699",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
     },
     {
       "path": "docs/FILE_IMPACT_REPORT.md",
-      "bytes": 2671,
+      "bytes": 2668,
       "lines": 59,
-      "sha256": "ae39a81dbcb2a50efdcea7e2d5d33f1f55dd8c612dadc1e933c6ca05f25ab394",
-      "git_blob": "7b72383d916fcefac80a700f9661392fd2171973",
+      "sha256": "7dfcac3273f01558f989dac1b9a5728398be9445e510ec3f68f758c0c8ae44b0",
+      "git_blob": "39e0162b3dcf3a9403a775e8a55e3e7d33006427",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
     },
     {
       "path": "docs/FILE_INDEX.md",
-      "bytes": 267692,
-      "lines": 1054,
-      "sha256": "2234d9e79cfdd60ce2c268ccd1d9f44c99e1dd02a78b0a1557b5dc0369c93469",
-      "git_blob": "d5a2fc4877a53d6af2d47f5a34131853d54451b1",
+      "bytes": 276534,
+      "lines": 1088,
+      "sha256": "33831af64c7968f578b980e1f9a20eada16535e025ad4508b983a0b17641b9d8",
+      "git_blob": "027c60330f583b0421efbe7e4a3a79fd2f7226f5",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
     },
     {
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
-      "bytes": 440125,
-      "lines": 14080,
-      "sha256": "98b379b8ff7a12e87005c9ff6a7777ca4a4391ae9c1fdf4502ab5884a5213695",
-      "git_blob": "b622781f1b716969a0c33e74f92c9d040606c75d",
+      "bytes": 447013,
+      "lines": 14258,
+      "sha256": "2b03c3a96b10171d498b9fb252f991eb00ca19db3e2798ea7ee62e5c371f2f39",
+      "git_blob": "69ed091a971c4bd847878fc8c897062a56d1d4f9",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -10352,6 +10352,7 @@
       "app/Resources/Lang/Fr.json",
       "app/Resources/Lang/Tr.json",
       "app/RibModMap.cs",
+      "app/Rptng/FinDashboardMetrics.cs",
       "app/Rptng/FinMetricEngine.cs",
       "app/Rptng/FrmEng.cs",
       "app/Rptng/InvTpl.cs",
@@ -10414,7 +10415,12 @@
       "app/SvcApp/IServices.cs",
       "app/SvcApp/ItemsGroupRepo.cs",
       "app/SvcApp/License.cs",
+      "app/SvcApp/LicenseConnectionSettingsStore.cs",
       "app/SvcApp/LicenseGate.cs",
+      "app/SvcApp/LicenseLeaseVerifier.cs",
+      "app/SvcApp/LicenseNetworkDiscovery.cs",
+      "app/SvcApp/LicenseServerLeaseClient.cs",
+      "app/SvcApp/LicenseServerTransportProbe.cs",
       "app/SvcApp/Localization.cs",
       "app/SvcApp/LookupSearch.cs",
       "app/SvcApp/ModuleMap.cs",
@@ -10581,6 +10587,7 @@
       "app/Views/PerClW.cs",
       "app/Views/PeriodCloseWin.cs",
       "app/Views/PermTplWin.cs",
+      "app/Views/PgServerDetailsWin.cs",
       "app/Views/PickWin.cs",
       "app/Views/PosCoW.cs",
       "app/Views/PosInvoiceLookupWin.cs",
@@ -10703,6 +10710,8 @@
       "dba/mig/source/173_scale_barcode_mode.sqlite.sql",
       "dba/mig/source/174_installment_currency.postgresql.sql",
       "dba/mig/source/174_installment_currency.sqlite.sql",
+      "dba/mig/source/175_sales_group_promotion_parity.postgresql.sql",
+      "dba/mig/source/175_sales_group_promotion_parity.sqlite.sql",
       "dba/mig/sqlite/acc.sql",
       "dba/mig/sqlite/card.sql",
       "dba/mig/sqlite/hr.sql",
@@ -10733,6 +10742,7 @@
       "docs/ARCHITECTURE.md",
       "docs/BANK_IMPORT_STUDY.md",
       "docs/BRANCH_ANALYSIS_2026-12-08.md",
+      "docs/BRANCH_CONNECTIVITY_SECURITY_BASELINE.md",
       "docs/BRANCH_COST_NET.md",
       "docs/BRANCH_REVIEW_AND_EXECUTION_PLAN_2026-12-25.md",
       "docs/BUILD_HR_DESIGN.md",
@@ -10788,6 +10798,8 @@
       "docs/INVENTORY_STAGE4_2026-12-08.md",
       "docs/INVOICE_FAMILY.md",
       "docs/KUWAIT_TAX_XBRL_SPEC.md",
+      "docs/LICENSE_SCOPE_SETUP.md",
+      "docs/LICENSE_SERVER_HOST.md",
       "docs/LICENSING_BUILD.md",
       "docs/MAIN_DASHBOARD_STUDY.md",
       "docs/MATCARD_FIXES.md",
@@ -10852,6 +10864,7 @@
       "docs/SECURITY_ENTERPRISE.md",
       "docs/SERVICES_GAP_INVENTORY.md",
       "docs/SHOUTECH_ERP_EN.md",
+      "docs/SHOUTECH_INTELLIGENCE_CENTER_GAP_ANALYSIS_AND_ROADMAP.md",
       "docs/SOFT_DELETE_STUDY.md",
       "docs/SOURCE_AWARE_ACCOUNTING_CLASSIFICATION.md",
       "docs/STARTUP_PERF_STUDY.md",
@@ -11048,6 +11061,14 @@
       "src/Infra/Warranty.cs",
       "src/Infra/Withholding.cs",
       "svc/appsettings.json",
+      "svc/LicenseServer.Host/appsettings.example.json",
+      "svc/LicenseServer.Host/LicenseServer.Host.csproj",
+      "svc/LicenseServer.Host/Program.cs",
+      "svc/LicenseServer/LicenseGrantRegistry.cs",
+      "svc/LicenseServer/LicenseLeaseResponseSigner.cs",
+      "svc/LicenseServer/LicenseSeatLedger.cs",
+      "svc/LicenseServer/LicenseServer.csproj",
+      "svc/LicenseServer/VendorLicenseGrantVerifier.cs",
       "svc/OutMWr.cs",
       "svc/Program.cs",
       "svc/svc.csproj",
@@ -11074,6 +11095,7 @@
       "tests/Kern.Tests/ErpSvT.cs",
       "tests/Kern.Tests/ErrCtT.cs",
       "tests/Kern.Tests/EulaT.cs",
+      "tests/Kern.Tests/FinDashboardMetricsT.cs",
       "tests/Kern.Tests/FinMetricEngineT.cs",
       "tests/Kern.Tests/FinStmtT.cs",
       "tests/Kern.Tests/GccPackT.cs",
@@ -11088,6 +11110,12 @@
       "tests/Kern.Tests/JrnRvT.cs",
       "tests/Kern.Tests/Kern.Tests.csproj",
       "tests/Kern.Tests/LangDirT.cs",
+      "tests/Kern.Tests/LicenseGrantRegistryTests.cs",
+      "tests/Kern.Tests/LicenseLeaseResponseSignerTests.cs",
+      "tests/Kern.Tests/LicenseLeaseVerifierTests.cs",
+      "tests/Kern.Tests/LicenseSeatLedgerTests.cs",
+      "tests/Kern.Tests/LicenseServerLeaseClientTests.cs",
+      "tests/Kern.Tests/LicScopeT.cs",
       "tests/Kern.Tests/LicT.cs",
       "tests/Kern.Tests/LndAlT.cs",
       "tests/Kern.Tests/LogPerfT.cs",
@@ -11135,6 +11163,8 @@
       "tests/Kern.Tests/UntPsT.cs",
       "tests/Kern.Tests/UsrPfT.cs",
       "tests/Kern.Tests/ValEnT.cs",
+      "tests/Kern.Tests/VendorLicenseGrantVerifierTests.cs",
+      "tests/Kern.Tests/VendorLicenseIssuanceScopeTests.cs",
       "tests/Kern.Tests/WthTxT.cs",
       "tools/audit_new_look.py",
       "tools/audit_schedules.py",
@@ -11201,6 +11231,7 @@
       "tools/SalRpt/Program.cs",
       "tools/SalRpt/SalRptHarness.csproj",
       "tools/schema_audit.py",
+      "tools/security/Set-BranchServerHardening.ps1",
       "tools/ShFix/Program.cs",
       "tools/ShFix/ShellFixHarness.csproj",
       "tools/SqlMig/Program.cs",
@@ -11226,6 +11257,7 @@
       "app/SvcApp/AppHost.cs",
       "app/SvcApp/AppHost.Registration.cs",
       "app/SvcApp/Auth.cs",
+      "app/SvcApp/Company.cs",
       "app/SvcApp/Data.cs",
       "app/SvcApp/DlgSvc.cs",
       "app/SvcApp/ErrorCatalog.cs",
@@ -11247,8 +11279,7 @@
       "src/Dom/Intfc/ICommDocRepo.cs",
       "src/Infra/AccStR.cs",
       "src/Infra/GlPosting.cs",
-      "src/Infra/JrnRp.cs",
-      "src/Infra/PartyLedger.cs"
+      "src/Infra/JrnRp.cs"
     ],
     "docs/FILE_INDEX.md": [
       "app/AppConfig.cs",
@@ -11300,6 +11331,7 @@
       "app/Resources/Lang/Fr.json",
       "app/Resources/Lang/Tr.json",
       "app/RibModMap.cs",
+      "app/Rptng/FinDashboardMetrics.cs",
       "app/Rptng/FinMetricEngine.cs",
       "app/Rptng/FrmEng.cs",
       "app/Rptng/InvTpl.cs",
@@ -11362,7 +11394,12 @@
       "app/SvcApp/IServices.cs",
       "app/SvcApp/ItemsGroupRepo.cs",
       "app/SvcApp/License.cs",
+      "app/SvcApp/LicenseConnectionSettingsStore.cs",
       "app/SvcApp/LicenseGate.cs",
+      "app/SvcApp/LicenseLeaseVerifier.cs",
+      "app/SvcApp/LicenseNetworkDiscovery.cs",
+      "app/SvcApp/LicenseServerLeaseClient.cs",
+      "app/SvcApp/LicenseServerTransportProbe.cs",
       "app/SvcApp/Localization.cs",
       "app/SvcApp/LookupSearch.cs",
       "app/SvcApp/ModuleMap.cs",
@@ -11529,6 +11566,7 @@
       "app/Views/PerClW.cs",
       "app/Views/PeriodCloseWin.cs",
       "app/Views/PermTplWin.cs",
+      "app/Views/PgServerDetailsWin.cs",
       "app/Views/PickWin.cs",
       "app/Views/PosCoW.cs",
       "app/Views/PosInvoiceLookupWin.cs",
@@ -11651,6 +11689,8 @@
       "dba/mig/source/173_scale_barcode_mode.sqlite.sql",
       "dba/mig/source/174_installment_currency.postgresql.sql",
       "dba/mig/source/174_installment_currency.sqlite.sql",
+      "dba/mig/source/175_sales_group_promotion_parity.postgresql.sql",
+      "dba/mig/source/175_sales_group_promotion_parity.sqlite.sql",
       "dba/mig/sqlite/acc.sql",
       "dba/mig/sqlite/card.sql",
       "dba/mig/sqlite/hr.sql",
@@ -11681,6 +11721,7 @@
       "docs/ARCHITECTURE.md",
       "docs/BANK_IMPORT_STUDY.md",
       "docs/BRANCH_ANALYSIS_2026-12-08.md",
+      "docs/BRANCH_CONNECTIVITY_SECURITY_BASELINE.md",
       "docs/BRANCH_COST_NET.md",
       "docs/BRANCH_REVIEW_AND_EXECUTION_PLAN_2026-12-25.md",
       "docs/BUILD_HR_DESIGN.md",
@@ -11736,6 +11777,8 @@
       "docs/INVENTORY_STAGE4_2026-12-08.md",
       "docs/INVOICE_FAMILY.md",
       "docs/KUWAIT_TAX_XBRL_SPEC.md",
+      "docs/LICENSE_SCOPE_SETUP.md",
+      "docs/LICENSE_SERVER_HOST.md",
       "docs/LICENSING_BUILD.md",
       "docs/MAIN_DASHBOARD_STUDY.md",
       "docs/MATCARD_FIXES.md",
@@ -11800,6 +11843,7 @@
       "docs/SECURITY_ENTERPRISE.md",
       "docs/SERVICES_GAP_INVENTORY.md",
       "docs/SHOUTECH_ERP_EN.md",
+      "docs/SHOUTECH_INTELLIGENCE_CENTER_GAP_ANALYSIS_AND_ROADMAP.md",
       "docs/SOFT_DELETE_STUDY.md",
       "docs/SOURCE_AWARE_ACCOUNTING_CLASSIFICATION.md",
       "docs/STARTUP_PERF_STUDY.md",
@@ -11996,6 +12040,14 @@
       "src/Infra/Warranty.cs",
       "src/Infra/Withholding.cs",
       "svc/appsettings.json",
+      "svc/LicenseServer.Host/appsettings.example.json",
+      "svc/LicenseServer.Host/LicenseServer.Host.csproj",
+      "svc/LicenseServer.Host/Program.cs",
+      "svc/LicenseServer/LicenseGrantRegistry.cs",
+      "svc/LicenseServer/LicenseLeaseResponseSigner.cs",
+      "svc/LicenseServer/LicenseSeatLedger.cs",
+      "svc/LicenseServer/LicenseServer.csproj",
+      "svc/LicenseServer/VendorLicenseGrantVerifier.cs",
       "svc/OutMWr.cs",
       "svc/Program.cs",
       "svc/svc.csproj",
@@ -12022,6 +12074,7 @@
       "tests/Kern.Tests/ErpSvT.cs",
       "tests/Kern.Tests/ErrCtT.cs",
       "tests/Kern.Tests/EulaT.cs",
+      "tests/Kern.Tests/FinDashboardMetricsT.cs",
       "tests/Kern.Tests/FinMetricEngineT.cs",
       "tests/Kern.Tests/FinStmtT.cs",
       "tests/Kern.Tests/GccPackT.cs",
@@ -12036,6 +12089,12 @@
       "tests/Kern.Tests/JrnRvT.cs",
       "tests/Kern.Tests/Kern.Tests.csproj",
       "tests/Kern.Tests/LangDirT.cs",
+      "tests/Kern.Tests/LicenseGrantRegistryTests.cs",
+      "tests/Kern.Tests/LicenseLeaseResponseSignerTests.cs",
+      "tests/Kern.Tests/LicenseLeaseVerifierTests.cs",
+      "tests/Kern.Tests/LicenseSeatLedgerTests.cs",
+      "tests/Kern.Tests/LicenseServerLeaseClientTests.cs",
+      "tests/Kern.Tests/LicScopeT.cs",
       "tests/Kern.Tests/LicT.cs",
       "tests/Kern.Tests/LndAlT.cs",
       "tests/Kern.Tests/LogPerfT.cs",
@@ -12083,6 +12142,8 @@
       "tests/Kern.Tests/UntPsT.cs",
       "tests/Kern.Tests/UsrPfT.cs",
       "tests/Kern.Tests/ValEnT.cs",
+      "tests/Kern.Tests/VendorLicenseGrantVerifierTests.cs",
+      "tests/Kern.Tests/VendorLicenseIssuanceScopeTests.cs",
       "tests/Kern.Tests/WthTxT.cs",
       "tools/audit_new_look.py",
       "tools/audit_schedules.py",
@@ -12149,6 +12210,7 @@
       "tools/SalRpt/Program.cs",
       "tools/SalRpt/SalRptHarness.csproj",
       "tools/schema_audit.py",
+      "tools/security/Set-BranchServerHardening.ps1",
       "tools/ShFix/Program.cs",
       "tools/ShFix/ShellFixHarness.csproj",
       "tools/SqlMig/Program.cs",
@@ -12180,6 +12242,7 @@
       "app/LocRes/ErrorCatalog.cs",
       "app/LocRes/Loc.cs",
       "app/RibModMap.cs",
+      "app/Rptng/FinDashboardMetrics.cs",
       "app/Rptng/FinMetricEngine.cs",
       "app/Rptng/FrmEng.cs",
       "app/Rptng/InvTpl.cs",
@@ -12242,7 +12305,12 @@
       "app/SvcApp/IServices.cs",
       "app/SvcApp/ItemsGroupRepo.cs",
       "app/SvcApp/License.cs",
+      "app/SvcApp/LicenseConnectionSettingsStore.cs",
       "app/SvcApp/LicenseGate.cs",
+      "app/SvcApp/LicenseLeaseVerifier.cs",
+      "app/SvcApp/LicenseNetworkDiscovery.cs",
+      "app/SvcApp/LicenseServerLeaseClient.cs",
+      "app/SvcApp/LicenseServerTransportProbe.cs",
       "app/SvcApp/Localization.cs",
       "app/SvcApp/LookupSearch.cs",
       "app/SvcApp/ModuleMap.cs",
@@ -12408,6 +12476,7 @@
       "app/Views/PerClW.cs",
       "app/Views/PeriodCloseWin.cs",
       "app/Views/PermTplWin.cs",
+      "app/Views/PgServerDetailsWin.cs",
       "app/Views/PickWin.cs",
       "app/Views/PosCoW.cs",
       "app/Views/PosInvoiceLookupWin.cs",
@@ -12649,6 +12718,13 @@
       "src/Infra/ValMt.cs",
       "src/Infra/Warranty.cs",
       "src/Infra/Withholding.cs",
+      "svc/LicenseServer.Host/LicenseServer.Host.csproj",
+      "svc/LicenseServer.Host/Program.cs",
+      "svc/LicenseServer/LicenseGrantRegistry.cs",
+      "svc/LicenseServer/LicenseLeaseResponseSigner.cs",
+      "svc/LicenseServer/LicenseSeatLedger.cs",
+      "svc/LicenseServer/LicenseServer.csproj",
+      "svc/LicenseServer/VendorLicenseGrantVerifier.cs",
       "svc/OutMWr.cs",
       "svc/Program.cs",
       "svc/svc.csproj",
@@ -12675,6 +12751,7 @@
       "tests/Kern.Tests/ErpSvT.cs",
       "tests/Kern.Tests/ErrCtT.cs",
       "tests/Kern.Tests/EulaT.cs",
+      "tests/Kern.Tests/FinDashboardMetricsT.cs",
       "tests/Kern.Tests/FinMetricEngineT.cs",
       "tests/Kern.Tests/FinStmtT.cs",
       "tests/Kern.Tests/GccPackT.cs",
@@ -12689,6 +12766,12 @@
       "tests/Kern.Tests/JrnRvT.cs",
       "tests/Kern.Tests/Kern.Tests.csproj",
       "tests/Kern.Tests/LangDirT.cs",
+      "tests/Kern.Tests/LicenseGrantRegistryTests.cs",
+      "tests/Kern.Tests/LicenseLeaseResponseSignerTests.cs",
+      "tests/Kern.Tests/LicenseLeaseVerifierTests.cs",
+      "tests/Kern.Tests/LicenseSeatLedgerTests.cs",
+      "tests/Kern.Tests/LicenseServerLeaseClientTests.cs",
+      "tests/Kern.Tests/LicScopeT.cs",
       "tests/Kern.Tests/LicT.cs",
       "tests/Kern.Tests/LndAlT.cs",
       "tests/Kern.Tests/LogPerfT.cs",
@@ -12735,6 +12818,8 @@
       "tests/Kern.Tests/UntPsT.cs",
       "tests/Kern.Tests/UsrPfT.cs",
       "tests/Kern.Tests/ValEnT.cs",
+      "tests/Kern.Tests/VendorLicenseGrantVerifierTests.cs",
+      "tests/Kern.Tests/VendorLicenseIssuanceScopeTests.cs",
       "tests/Kern.Tests/WthTxT.cs",
       "tools/BankT/BankHarness.csproj",
       "tools/BankT/Program.cs",
@@ -13650,6 +13735,11 @@
       "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
+    "app/Rptng/FinDashboardMetrics.cs": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md",
+      "docs/FILE_SEMANTIC_DEPENDENCIES.json"
+    ],
     "app/Rptng/FinMetricEngine.cs": [
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md",
@@ -13791,6 +13881,7 @@
     ],
     "app/SvcApp/Company.cs": [
       "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_IMPACT_REPORT.md",
       "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
@@ -13990,14 +14081,37 @@
       "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
+    "app/SvcApp/LicenseConnectionSettingsStore.cs": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md",
+      "docs/FILE_SEMANTIC_DEPENDENCIES.json"
+    ],
     "app/SvcApp/LicenseGate.cs": [
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "docs/OPTIONS_STAGE10_2026-12-08.md"
     ],
+    "app/SvcApp/LicenseLeaseVerifier.cs": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md",
+      "docs/FILE_SEMANTIC_DEPENDENCIES.json"
+    ],
+    "app/SvcApp/LicenseNetworkDiscovery.cs": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md",
+      "docs/FILE_SEMANTIC_DEPENDENCIES.json"
+    ],
     "app/SvcApp/LicenseServerLeaseClient.cs": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md",
+      "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "docs/LICENSE_SERVER_HOST.md"
+    ],
+    "app/SvcApp/LicenseServerTransportProbe.cs": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md",
+      "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "app/SvcApp/Localization.cs": [
       ".github/workflows/ui-scaling-ci.yml",
@@ -14993,6 +15107,11 @@
       "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "docs/new_look_coverage.tsv"
     ],
+    "app/Views/PgServerDetailsWin.cs": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md",
+      "docs/FILE_SEMANTIC_DEPENDENCIES.json"
+    ],
     "app/Views/PickWin.cs": [
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md",
@@ -15683,6 +15802,14 @@
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md"
     ],
+    "dba/mig/source/175_sales_group_promotion_parity.postgresql.sql": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md"
+    ],
+    "dba/mig/source/175_sales_group_promotion_parity.sqlite.sql": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md"
+    ],
     "dba/mig/sqlite/acc.sql": [
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md"
@@ -15829,6 +15956,10 @@
       "docs/FILE_INDEX.md"
     ],
     "docs/BRANCH_ANALYSIS_2026-12-08.md": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md"
+    ],
+    "docs/BRANCH_CONNECTIVITY_SECURITY_BASELINE.md": [
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md"
     ],
@@ -16164,6 +16295,14 @@
       "docs/FILE_INDEX.md",
       "docs/TaxStatus.md"
     ],
+    "docs/LICENSE_SCOPE_SETUP.md": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md"
+    ],
+    "docs/LICENSE_SERVER_HOST.md": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md"
+    ],
     "docs/LICENSING_BUILD.md": [
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md",
@@ -16473,6 +16612,10 @@
       "app/Resources/Lang/Fr.json",
       "app/Resources/Lang/Tr.json",
       "app/Views/HelpWin.cs",
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md"
+    ],
+    "docs/SHOUTECH_INTELLIGENCE_CENTER_GAP_ANALYSIS_AND_ROADMAP.md": [
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md"
     ],
@@ -17477,7 +17620,6 @@
     ],
     "src/Infra/PartyLedger.cs": [
       "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_IMPACT_REPORT.md",
       "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "docs/PURCHASE_TO_PAY_CYCLE.md"
@@ -17602,6 +17744,45 @@
       "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "docs/MULTI_TAX_STUDY.md",
       "docs/PURCHASE_CYCLE_COMPLETION.md"
+    ],
+    "svc/LicenseServer.Host/LicenseServer.Host.csproj": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md",
+      "docs/FILE_SEMANTIC_DEPENDENCIES.json"
+    ],
+    "svc/LicenseServer.Host/Program.cs": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md",
+      "docs/FILE_SEMANTIC_DEPENDENCIES.json"
+    ],
+    "svc/LicenseServer.Host/appsettings.example.json": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md"
+    ],
+    "svc/LicenseServer/LicenseGrantRegistry.cs": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md",
+      "docs/FILE_SEMANTIC_DEPENDENCIES.json"
+    ],
+    "svc/LicenseServer/LicenseLeaseResponseSigner.cs": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md",
+      "docs/FILE_SEMANTIC_DEPENDENCIES.json"
+    ],
+    "svc/LicenseServer/LicenseSeatLedger.cs": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md",
+      "docs/FILE_SEMANTIC_DEPENDENCIES.json"
+    ],
+    "svc/LicenseServer/LicenseServer.csproj": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md",
+      "docs/FILE_SEMANTIC_DEPENDENCIES.json"
+    ],
+    "svc/LicenseServer/VendorLicenseGrantVerifier.cs": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md",
+      "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "svc/OutMWr.cs": [
       "docs/FILE_ABBR.md",
@@ -17757,6 +17938,11 @@
       "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
+    "tests/Kern.Tests/FinDashboardMetricsT.cs": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md",
+      "docs/FILE_SEMANTIC_DEPENDENCIES.json"
+    ],
     "tests/Kern.Tests/FinMetricEngineT.cs": [
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md",
@@ -17841,8 +18027,38 @@
       "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
+    "tests/Kern.Tests/LicScopeT.cs": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md",
+      "docs/FILE_SEMANTIC_DEPENDENCIES.json"
+    ],
     "tests/Kern.Tests/LicT.cs": [
       "docs/FILE_ABBR.md",
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md",
+      "docs/FILE_SEMANTIC_DEPENDENCIES.json"
+    ],
+    "tests/Kern.Tests/LicenseGrantRegistryTests.cs": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md",
+      "docs/FILE_SEMANTIC_DEPENDENCIES.json"
+    ],
+    "tests/Kern.Tests/LicenseLeaseResponseSignerTests.cs": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md",
+      "docs/FILE_SEMANTIC_DEPENDENCIES.json"
+    ],
+    "tests/Kern.Tests/LicenseLeaseVerifierTests.cs": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md",
+      "docs/FILE_SEMANTIC_DEPENDENCIES.json"
+    ],
+    "tests/Kern.Tests/LicenseSeatLedgerTests.cs": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md",
+      "docs/FILE_SEMANTIC_DEPENDENCIES.json"
+    ],
+    "tests/Kern.Tests/LicenseServerLeaseClientTests.cs": [
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
@@ -18106,6 +18322,16 @@
     ],
     "tests/Kern.Tests/ValEnT.cs": [
       "docs/FILE_ABBR.md",
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md",
+      "docs/FILE_SEMANTIC_DEPENDENCIES.json"
+    ],
+    "tests/Kern.Tests/VendorLicenseGrantVerifierTests.cs": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md",
+      "docs/FILE_SEMANTIC_DEPENDENCIES.json"
+    ],
+    "tests/Kern.Tests/VendorLicenseIssuanceScopeTests.cs": [
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
@@ -18572,7 +18798,9 @@
     ],
     "tools/security/Set-BranchServerHardening.ps1": [
       ".github/workflows/windows-ci.yml",
-      "docs/BRANCH_CONNECTIVITY_SECURITY_BASELINE.md"
+      "docs/BRANCH_CONNECTIVITY_SECURITY_BASELINE.md",
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md"
     ],
     "tools/verify_screenfit.py": [
       ".github/workflows/windows-ci.yml",
