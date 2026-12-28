@@ -37,6 +37,7 @@ public sealed class LicenseLeaseResponseSignerTests
         Assert.Equal("license-42", payload.RootElement.GetProperty("LicenseId").GetString());
         Assert.Equal("server-east-1", payload.RootElement.GetProperty("ServerIdentity").GetString());
         Assert.Equal("lease-1", payload.RootElement.GetProperty("LeaseId").GetString());
+        Assert.Equal("ACC", payload.RootElement.GetProperty("FeatureCode").GetString());
         Assert.Equal("random-client-challenge", payload.RootElement.GetProperty("ChallengeNonce").GetString());
         Assert.Equal(1, payload.RootElement.GetProperty("SeatCount").GetInt32());
     }
