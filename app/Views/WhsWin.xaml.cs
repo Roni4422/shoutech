@@ -2379,6 +2379,8 @@ namespace ShouTech.App.Views
                             "INV-MRG-002" => T("Inventory.MaterialMoveFailed"),
                             "INV-MRG-003" => T("Inventory.MaterialMoveUnitMismatch"),
                             "INV-MRG-004" => T("Inventory.MaterialMoveNoHistory"),
+                            "INV-MRG-008" => T("Inventory.MaterialMoveCostMismatch"),
+                            "INV-MRG-009" => T("Inventory.MaterialMoveTrackingMismatch"),
                             "INV-MRG-005" => T("Inventory.MaterialMoveFailed"),
                             "INV-TRF-001" => T("Inventory.TransferInvalid"),
                             "INV-TRF-002" => T("Inventory.TransferFailed"),
