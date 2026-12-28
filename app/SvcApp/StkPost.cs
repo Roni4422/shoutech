@@ -1167,16 +1167,19 @@ private static void UpdateTargetMaterialCostSnapshots(
 
     private static readonly MaterialCodeReferenceColumn[] MaterialCodeReferenceColumns =
     {
-        new("cls", "bonus_item_code", true),
-        new("customer_prices", "cls_code", true),
-        new("mfg_boms", "cls_code", true),
-        new("mfg_planned_orders", "cls_code", true),
-        new("mfg_purchase_suggestions", "cls_code", true),
-        new("itm_grp_promo_rule", "gift_cls_code", true),
-        new("stock_reservations", "cls_code", true),
-        new("crm_opportunity_items", "cls_code", true),
-        new("pos_held_bill_lines", "cls_code", false),
-        new("pos_cart_draft_lines", "cls_code", false)
+        // These are material-code snapshots/FKs. Class identity columns
+        // (cls_id/cls_code/gift_cls_code) are deliberately excluded.
+        new("customer_prices", "material_code", true),
+        new("mfg_boms", "material_code", true),
+        new("mfg_planned_orders", "material_code", true),
+        new("mfg_purchase_suggestions", "material_code", true),
+        new("stock_reservations", "material_code", true),
+        new("crm_opportunity_items", "material_code", true),
+        new("sales_document_lines", "material_code", false),
+        new("purchase_document_lines", "material_code", false),
+        new("sales_picking_lines", "material_code", false),
+        new("pos_held_bill_lines", "material_code", false),
+        new("pos_cart_draft_lines", "material_code", false)
     };
 
     private static Dictionary<string, int> CountMaterialCodeReferences(
