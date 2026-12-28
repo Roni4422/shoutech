@@ -2088,7 +2088,7 @@ public sealed class InvPostCorrectnessTests
             VALUES
                 (44, '{CompanyCode}', 'MAT-44', 'Bonus owner', 1, 0, 0, 'MAT-42');
             INSERT INTO customer_prices
-                (id, company_id, party_code, cls_code, price, is_active, is_deleted)
+                (id, company_id, party_code, material_code, price, is_active, is_deleted)
             VALUES
                 ('MR-PRICE-1', '{CompanyCode}', 'CUST-1', 'MAT-42', 12.5, 1, 0);
             INSERT INTO mfg_boms
@@ -2227,7 +2227,7 @@ public sealed class InvPostCorrectnessTests
         Assert.Equal("Original source description", ReadText("SELECT description FROM sales_document_lines WHERE doc_id=9001 AND line_no=1;"));
         Assert.Equal(2m, Scalar(db, "SELECT qty FROM sales_document_lines WHERE doc_id=9001 AND line_no=1;"));
         Assert.Equal(12.5m, Scalar(db, "SELECT unit_price FROM sales_document_lines WHERE doc_id=9001 AND line_no=1;"));
-        Assert.Equal("MAT-43", ReadText("SELECT cls_code FROM customer_prices WHERE id='MR-PRICE-1';"));
+        Assert.Equal("MAT-43", ReadText("SELECT material_code FROM customer_prices WHERE id='MR-PRICE-1';"));
         Assert.Equal("MAT-43", ReadText("SELECT cls_code FROM mfg_boms WHERE id='MR-BOM-1';"));
         Assert.Equal("MAT-43", ReadText("SELECT cls_code FROM mfg_planned_orders WHERE id='MR-PLAN-ORDER-1';"));
         Assert.Equal("MAT-43", ReadText("SELECT cls_code FROM mfg_purchase_suggestions WHERE id='MR-PLAN-PUR-1';"));
