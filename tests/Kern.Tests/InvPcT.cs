@@ -2131,6 +2131,21 @@ public sealed class InvPostCorrectnessTests
                 (job_id, company_id, warehouse_id, material_id, qty_on_hand, old_avg_cost, old_value)
             VALUES
                 ('MR-JOB-1', '{CompanyCode}', 1, 42, 100, 40, 4000);
+            INSERT INTO crm_opportunities (opp_id, company_id, title)
+            VALUES ('MR-OPP-1', '{CompanyCode}', 'History move opportunity');
+            INSERT INTO crm_opportunity_items
+                (item_id, company_id, opportunity_id, line_no, material_id, cls_code, description)
+            VALUES ('MR-OPP-L1', '{CompanyCode}', 'MR-OPP-1', 1, 42, 'MAT-42', 'Open opportunity line');
+            INSERT INTO pos_held_bills (id, company_id, held_no, cashier)
+            VALUES ('MR-HELD-1', '{CompanyCode}', 'HB-MRG-1', 'tester');
+            INSERT INTO pos_held_bill_lines
+                (id, held_id, line_no, material_id, cls_code, description)
+            VALUES ('MR-HELD-L1', 'MR-HELD-1', 1, 42, 'MAT-42', 'Held bill line');
+            INSERT INTO pos_cart_drafts (id, company_id, terminal_code, idempotency_key)
+            VALUES ('MR-DRAFT-1', '{CompanyCode}', 'TERM-MRG', 'KEY-MRG-1');
+            INSERT INTO pos_cart_draft_lines
+                (id, draft_id, line_no, material_id, cls_code, description)
+            VALUES ('MR-DRAFT-L1', 'MR-DRAFT-1', 1, 42, 'MAT-42', 'Draft cart line');
             """);
 
         var result = StkPost.MoveMaterialHistory(42, 43);
@@ -2153,6 +2168,12 @@ public sealed class InvPostCorrectnessTests
         Assert.Equal(1m, Scalar(db, "SELECT COUNT(*) FROM stock_reservations WHERE company_code='IP5' AND material_id=43;"));
         Assert.Equal("MAT-43", TextScalar(db,
             "SELECT cls_code FROM stock_reservations WHERE reservation_id='MR-RES-1';"));
+        Assert.Equal("MAT-43", TextScalar(db,
+            "SELECT cls_code FROM crm_opportunity_items WHERE item_id='MR-OPP-L1';"));
+        Assert.Equal("MAT-43", TextScalar(db,
+            "SELECT cls_code FROM pos_held_bill_lines WHERE id='MR-HELD-L1';"));
+        Assert.Equal("MAT-43", TextScalar(db,
+            "SELECT cls_code FROM pos_cart_draft_lines WHERE id='MR-DRAFT-L1';"));
         Assert.Equal("MAT-42", ReadText("SELECT cls_code FROM sales_document_lines WHERE doc_id=9001 AND line_no=1;"));
         Assert.Equal("Original source description", ReadText("SELECT description FROM sales_document_lines WHERE doc_id=9001 AND line_no=1;"));
         Assert.Equal(2m, Scalar(db, "SELECT qty FROM sales_document_lines WHERE doc_id=9001 AND line_no=1;"));
