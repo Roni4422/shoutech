@@ -131,6 +131,7 @@ public sealed class FinancialAnalysisWin : BaseWin
         DockPanel.SetDock(_kpiPanel, Dock.Top);
         content.Children.Add(_kpiPanel);
 
+        _trendTitle.FontSize = 11;
         _trendTitle.FontWeight = FontWeights.SemiBold;
         _trendTitle.ToolTip = CreateChartToolTip(T("FinAnalysis.SalesTrend"));
         _trendTitle.Margin = new Thickness(0, 0, 0, 4);
@@ -171,11 +172,13 @@ public sealed class FinancialAnalysisWin : BaseWin
         _agingGrid.Columns.Add(F2Ui.TextCol(_headers, "FinAnalysis.Payables", nameof(AgingSummaryRow.Payables), 100, numeric: true));
         _cashFlowGrid.Height = 128;
         _agingGrid.Height = 128;
+        _cashFlowTitle.FontSize = 11;
         _cashFlowTitle.FontWeight = FontWeights.SemiBold;
         _cashFlowTitle.ToolTip = CreateChartToolTip(T("FinAnalysis.CashFlowAnalysis"));
         _cashFlowTitle.Margin = new Thickness(0, 0, 0, 2);
         _cashFlowTitle.SetResourceReference(TextBlock.ForegroundProperty, "TextBrush");
         _labels.Add((_cashFlowTitle, "FinAnalysis.CashFlowAnalysis"));
+        _agingTitle.FontSize = 11;
         _agingTitle.FontWeight = FontWeights.SemiBold;
         _agingTitle.ToolTip = CreateChartToolTip(T("FinAnalysis.AgingComparison"));
         _agingTitle.Margin = new Thickness(0, 0, 0, 2);
@@ -446,9 +449,9 @@ public sealed class FinancialAnalysisWin : BaseWin
         var maxAbs = Math.Max(1m, rows.Max(row => Math.Abs(row.Amount)));
         var slot = width / rows.Length;
         var barWidth = Math.Max(8, Math.Min(34, slot * 0.5));
-        const double top = 5;
-        const double bottom = 70;
-        const double labelTop = 74;
+        const double top = 8;
+        const double bottom = 126;
+        const double labelTop = 132;
         var zeroY = top + (bottom - top) / 2;
         var scale = (bottom - top) / 2 - 3;
         var baseline = new Line { X1 = 0, X2 = width, Y1 = zeroY, Y2 = zeroY, StrokeThickness = 1, Opacity = 0.55 };
@@ -483,6 +486,7 @@ public sealed class FinancialAnalysisWin : BaseWin
                 Text = row.Section,
                 Width = slot,
                 FontSize = 11,
+                ToolTip = CreateChartToolTip(row.Section, T("FinAnalysis.CashFlowHoverHint")),
                 TextAlignment = TextAlignment.Center,
                 TextTrimming = TextTrimming.CharacterEllipsis
             };
@@ -574,7 +578,12 @@ public sealed class FinancialAnalysisWin : BaseWin
             {
                 Text = row.Bucket,
                 Width = slot,
-                FontSize = 9,
+                FontSize = 11,
+                ToolTip = CreateChartToolTip(
+                    row.Bucket,
+                    $"{T("FinAnalysis.Receivables")}: {F2Ui.Fmt(row.Receivables)}",
+                    $"{T("FinAnalysis.Payables")}: {F2Ui.Fmt(row.Payables)}",
+                    T("FinAnalysis.AgingHoverHint")),
                 TextAlignment = TextAlignment.Center,
                 TextTrimming = TextTrimming.CharacterEllipsis
             };
@@ -694,6 +703,10 @@ public sealed class FinancialAnalysisWin : BaseWin
             {
                 Text = item.Period.Length >= 7 ? item.Period.Substring(5, 2) : item.Period,
                 FontSize = 11,
+                ToolTip = CreateChartToolTip(
+                    item.Period,
+                    $"{T("FinAnalysis.NetSalesValue")}: {F2Ui.Fmt(item.Net)}",
+                    T("FinAnalysis.SalesHoverHint")),
                 Width = slot,
                 TextAlignment = TextAlignment.Center,
                 TextTrimming = TextTrimming.CharacterEllipsis
