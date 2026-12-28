@@ -6,6 +6,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Shapes;
 using ShouTech.App.Services;
@@ -423,8 +424,10 @@ public sealed class FinancialAnalysisWin : BaseWin
                 Height = height,
                 RadiusX = 2,
                 RadiusY = 2,
-                ToolTip = $"{row.Section}: {F2Ui.Fmt(row.Amount)}"
+                ToolTip = $"{row.Section}: {F2Ui.Fmt(row.Amount)}",
+                Cursor = Cursors.Hand
             };
+            bar.MouseLeftButtonUp += (_, _) => OpenCashFlowStatement();
             bar.SetResourceReference(Shape.FillProperty, row.Amount < 0m ? "ErrorBrush" : "PrimaryBrush");
             Canvas.SetLeft(bar, i * slot + (slot - barWidth) / 2);
             Canvas.SetTop(bar, row.Amount < 0m ? zeroY : zeroY - height);
@@ -466,12 +469,14 @@ public sealed class FinancialAnalysisWin : BaseWin
             var x = i * slot + slot / 2;
             var arHeight = Math.Max(1d, (double)(Math.Abs(row.Receivables) / maxAbs) * (bottom - top));
             var apHeight = Math.Max(1d, (double)(Math.Abs(row.Payables) / maxAbs) * (bottom - top));
-            var ar = new Rectangle { Width = barWidth, Height = arHeight, RadiusX = 2, RadiusY = 2, ToolTip = $"{T("FinAnalysis.Receivables")}: {F2Ui.Fmt(row.Receivables)}" };
+            var ar = new Rectangle { Width = barWidth, Height = arHeight, RadiusX = 2, RadiusY = 2, Cursor = Cursors.Hand, ToolTip = $"{T("FinAnalysis.Receivables")}: {F2Ui.Fmt(row.Receivables)}" };
+            ar.MouseLeftButtonUp += (_, _) => OpenAgingReport(customers: true);
             ar.SetResourceReference(Shape.FillProperty, "PrimaryBrush");
             Canvas.SetLeft(ar, x - barWidth - 1);
             Canvas.SetTop(ar, row.Receivables < 0m ? zeroY : zeroY - arHeight);
             _agingCanvas.Children.Add(ar);
-            var ap = new Rectangle { Width = barWidth, Height = apHeight, RadiusX = 2, RadiusY = 2, ToolTip = $"{T("FinAnalysis.Payables")}: {F2Ui.Fmt(row.Payables)}" };
+            var ap = new Rectangle { Width = barWidth, Height = apHeight, RadiusX = 2, RadiusY = 2, Cursor = Cursors.Hand, ToolTip = $"{T("FinAnalysis.Payables")}: {F2Ui.Fmt(row.Payables)}" };
+            ap.MouseLeftButtonUp += (_, _) => OpenAgingReport(customers: false);
             ap.SetResourceReference(Shape.FillProperty, "TextSecondaryBrush");
             Canvas.SetLeft(ap, x + 1);
             Canvas.SetTop(ap, row.Payables < 0m ? zeroY : zeroY - apHeight);
@@ -483,6 +488,20 @@ public sealed class FinancialAnalysisWin : BaseWin
             Canvas.SetTop(label, labelTop);
             _agingCanvas.Children.Add(label);
         }
+    }
+
+    private void OpenCashFlowStatement()
+    {
+        if (!AppHost.Permissions.Has(PermCat.Accounting.FinancialAnalysisView))
+            return;
+        new CashFlowWin { Owner = this }.Show();
+    }
+
+    private void OpenAgingReport(bool customers)
+    {
+        var report = customers ? (Window)new CustAgingWin() : new SupAgingWin();
+        report.Owner = this;
+        report.Show();
     }
 
     private void DrawEmptyChart(Canvas canvas)
