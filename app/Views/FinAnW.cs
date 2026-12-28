@@ -61,8 +61,8 @@ public sealed class FinancialAnalysisWin : BaseWin
     private readonly WrapPanel _kpiPanel = new() { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 0, 0, 8) };
     private readonly List<(TextBlock Value, string Key)> _metricValues = new();
     private readonly Canvas _trendCanvas = new() { Height = 156, MinWidth = 420, ClipToBounds = true, FlowDirection = FlowDirection.LeftToRight };
-    private readonly Canvas _cashFlowCanvas = new() { Height = 96, MinWidth = 260, ClipToBounds = true, FlowDirection = FlowDirection.LeftToRight };
-    private readonly Canvas _agingCanvas = new() { Height = 96, MinWidth = 260, ClipToBounds = true, FlowDirection = FlowDirection.LeftToRight };
+    private readonly Canvas _cashFlowCanvas = new() { Height = 156, MinWidth = 260, ClipToBounds = true, FlowDirection = FlowDirection.LeftToRight };
+    private readonly Canvas _agingCanvas = new() { Height = 156, MinWidth = 260, ClipToBounds = true, FlowDirection = FlowDirection.LeftToRight };
     private readonly TextBlock _trendTitle = new();
     private readonly TextBlock _cashFlowTitle = new();
     private readonly TextBlock _agingTitle = new();
@@ -132,6 +132,7 @@ public sealed class FinancialAnalysisWin : BaseWin
         content.Children.Add(_kpiPanel);
 
         _trendTitle.FontWeight = FontWeights.SemiBold;
+        _trendTitle.ToolTip = CreateChartToolTip(T("FinAnalysis.SalesTrend"));
         _trendTitle.Margin = new Thickness(0, 0, 0, 4);
         _trendTitle.SetResourceReference(TextBlock.ForegroundProperty, "TextBrush");
         var trendPanel = new StackPanel { Margin = new Thickness(0, 0, 0, 8) };
@@ -171,10 +172,12 @@ public sealed class FinancialAnalysisWin : BaseWin
         _cashFlowGrid.Height = 128;
         _agingGrid.Height = 128;
         _cashFlowTitle.FontWeight = FontWeights.SemiBold;
+        _cashFlowTitle.ToolTip = CreateChartToolTip(T("FinAnalysis.CashFlowAnalysis"));
         _cashFlowTitle.Margin = new Thickness(0, 0, 0, 2);
         _cashFlowTitle.SetResourceReference(TextBlock.ForegroundProperty, "TextBrush");
         _labels.Add((_cashFlowTitle, "FinAnalysis.CashFlowAnalysis"));
         _agingTitle.FontWeight = FontWeights.SemiBold;
+        _agingTitle.ToolTip = CreateChartToolTip(T("FinAnalysis.AgingComparison"));
         _agingTitle.Margin = new Thickness(0, 0, 0, 2);
         _agingTitle.SetResourceReference(TextBlock.ForegroundProperty, "TextBrush");
         _labels.Add((_agingTitle, "FinAnalysis.AgingComparison"));
@@ -396,6 +399,35 @@ public sealed class FinancialAnalysisWin : BaseWin
     }
 
 
+    private ToolTip CreateChartToolTip(params string[] lines)
+    {
+        var panel = new StackPanel { Margin = new Thickness(2) };
+        foreach (var line in lines.Where(line => !string.IsNullOrWhiteSpace(line)))
+        {
+            var text = new TextBlock
+            {
+                Text = line,
+                FontSize = 11,
+                TextWrapping = TextWrapping.Wrap,
+                MaxWidth = 320,
+                Margin = new Thickness(0, 1, 0, 1)
+            };
+            text.SetResourceReference(TextBlock.ForegroundProperty, "TextBrush");
+            panel.Children.Add(text);
+        }
+
+        var border = new Border
+        {
+            Padding = new Thickness(8, 6, 8, 6),
+            CornerRadius = new CornerRadius(4),
+            BorderThickness = new Thickness(1),
+            Child = panel
+        };
+        border.SetResourceReference(Border.BackgroundProperty, "ShellContentBackgroundBrush");
+        border.SetResourceReference(Border.BorderBrushProperty, "ShellContentBorderBrush");
+        return new ToolTip { Content = border, FontSize = 11, Padding = new Thickness(2) };
+    }
+
     private void DrawCashFlowChart()
     {
         _cashFlowCanvas.Children.Clear();
@@ -404,6 +436,7 @@ public sealed class FinancialAnalysisWin : BaseWin
         var width = _cashFlowCanvas.ActualWidth;
         if (width < 80)
             return;
+        _cashFlowCanvas.ToolTip = CreateChartToolTip(T("FinAnalysis.CashFlowHoverHint"));
         if (rows.Length == 0 || rows.All(row => row.Amount == 0m))
         {
             DrawEmptyChart(_cashFlowCanvas);
@@ -432,7 +465,11 @@ public sealed class FinancialAnalysisWin : BaseWin
                 Height = height,
                 RadiusX = 2,
                 RadiusY = 2,
-                ToolTip = $"{row.Section}: {F2Ui.Fmt(row.Amount)}",
+                ToolTip = CreateChartToolTip(
+                    row.Section,
+                    $"{T("FinAnalysis.Amount")}: {F2Ui.Fmt(row.Amount)}",
+                    row.Amount < 0m ? T("FinAnalysis.NegativeCashFlowHint") : T("FinAnalysis.PositiveCashFlowHint"),
+                    T("FinAnalysis.CashFlowHoverHint")),
                 Cursor = Cursors.Hand
             };
             bar.MouseLeftButtonUp += (_, _) => OpenCashFlowStatement();
@@ -445,7 +482,7 @@ public sealed class FinancialAnalysisWin : BaseWin
             {
                 Text = row.Section,
                 Width = slot,
-                FontSize = 9,
+                FontSize = 11,
                 TextAlignment = TextAlignment.Center,
                 TextTrimming = TextTrimming.CharacterEllipsis
             };
@@ -464,6 +501,7 @@ public sealed class FinancialAnalysisWin : BaseWin
         var width = _agingCanvas.ActualWidth;
         if (width < 80)
             return;
+        _agingCanvas.ToolTip = CreateChartToolTip(T("FinAnalysis.AgingHoverHint"));
         if (rows.Length == 0 || rows.All(row => row.Receivables == 0m && row.Payables == 0m))
         {
             DrawEmptyChart(_agingCanvas);
@@ -496,7 +534,11 @@ public sealed class FinancialAnalysisWin : BaseWin
                     RadiusX = 2,
                     RadiusY = 2,
                     Cursor = Cursors.Hand,
-                    ToolTip = $"{T("FinAnalysis.Receivables")}: {F2Ui.Fmt(row.Receivables)}"
+                    ToolTip = CreateChartToolTip(
+                        row.Bucket,
+                        $"{T("FinAnalysis.Receivables")}: {F2Ui.Fmt(row.Receivables)}",
+                        $"{T("FinAnalysis.Payables")}: {F2Ui.Fmt(row.Payables)}",
+                        T("FinAnalysis.AgingHoverHint"))
                 };
                 ar.MouseLeftButtonUp += (_, _) => OpenAgingReport(customers: true);
                 ar.SetResourceReference(Shape.FillProperty, "PrimaryBrush");
@@ -515,7 +557,11 @@ public sealed class FinancialAnalysisWin : BaseWin
                     RadiusX = 2,
                     RadiusY = 2,
                     Cursor = Cursors.Hand,
-                    ToolTip = $"{T("FinAnalysis.Payables")}: {F2Ui.Fmt(row.Payables)}"
+                    ToolTip = CreateChartToolTip(
+                        row.Bucket,
+                        $"{T("FinAnalysis.Receivables")}: {F2Ui.Fmt(row.Receivables)}",
+                        $"{T("FinAnalysis.Payables")}: {F2Ui.Fmt(row.Payables)}",
+                        T("FinAnalysis.AgingHoverHint"))
                 };
                 ap.MouseLeftButtonUp += (_, _) => OpenAgingReport(customers: false);
                 ap.SetResourceReference(Shape.FillProperty, "TextSecondaryBrush");
@@ -553,7 +599,7 @@ public sealed class FinancialAnalysisWin : BaseWin
         report.Show();
     }
 
-    private static void DrawEmptyChart(Canvas canvas)
+    private void DrawEmptyChart(Canvas canvas)
     {
         var label = new TextBlock
         {
@@ -568,7 +614,7 @@ public sealed class FinancialAnalysisWin : BaseWin
         canvas.Children.Add(label);
     }
 
-    private static string CashFlowSectionName(string code)
+    private string CashFlowSectionName(string code)
     {
         var key = code.ToUpperInvariant() switch
         {
@@ -586,6 +632,7 @@ public sealed class FinancialAnalysisWin : BaseWin
         var width = _trendCanvas.ActualWidth;
         if (width < 80)
             return;
+        _trendCanvas.ToolTip = CreateChartToolTip(T("FinAnalysis.SalesHoverHint"));
         if (_trendRows.Count == 0)
         {
             DrawEmptyChart(_trendCanvas);
@@ -631,7 +678,11 @@ public sealed class FinancialAnalysisWin : BaseWin
                 Height = height,
                 RadiusX = 1,
                 RadiusY = 1,
-                ToolTip = $"{item.Period}: {F2Ui.Fmt(item.Net)}"
+                ToolTip = CreateChartToolTip(
+                    item.Period,
+                    $"{T("FinAnalysis.NetSalesValue")}: {F2Ui.Fmt(item.Net)}",
+                    item.Net < 0m ? T("FinAnalysis.NegativeSalesHint") : T("FinAnalysis.PositiveSalesHint"),
+                    T("FinAnalysis.SalesHoverHint"))
             };
             bar.SetResourceReference(Shape.FillProperty,
                 item.Net >= 0 ? "PrimaryBrush" : "ErrorBrush");
@@ -642,7 +693,7 @@ public sealed class FinancialAnalysisWin : BaseWin
             var label = new TextBlock
             {
                 Text = item.Period.Length >= 7 ? item.Period.Substring(5, 2) : item.Period,
-                FontSize = 10,
+                FontSize = 11,
                 Width = slot,
                 TextAlignment = TextAlignment.Center,
                 TextTrimming = TextTrimming.CharacterEllipsis
