@@ -203,7 +203,7 @@ namespace ShouTech.App.Services
             EnsureDongleIssuanceSupported(dongleSerial);
             ValidateLimits(request.RequestedMaxUsers, request.RequestedMaxCompanies, request.RequestedMaxDevices);
             ValidateLicenseServerSettings(licenseScope, licenseServerSigningPublicKeyPem, licenseServerIdentity);
-            var payload =
+            var payload = new
             {
                 licenseId,
                 customer = string.IsNullOrWhiteSpace(request.CompanyName) ? request.CompanyCode : request.CompanyName,
