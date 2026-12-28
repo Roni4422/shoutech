@@ -608,6 +608,107 @@ public class GlPostingTests
     }
 
     [Fact]
+    public async Task InstallmentReceipt_ConcurrentOverCollection_AllowsOnlyOnePosting()
+    {
+        using var db = await SeededAsync();
+        var planId = Guid.NewGuid().ToString("D");
+        var scheduleId = Guid.NewGuid().ToString("D");
+        using (var connection = new SqliteConnection(db.ConnectionString))
+        {
+            connection.Open();
+            using var seed = connection.CreateCommand();
+            seed.CommandText = """
+                INSERT INTO parties (id, company_id, kind, code, name_en, ledger_id, is_deleted)
+                VALUES ($partyId, 'GL1', 'C', 'CUST-INS-RACE', 'Concurrent Installment Customer', 502, 0);
+
+                INSERT INTO installments
+                    (id, company_id, party_code, doc_ref, total_amount, down_payment,
+                     installment_count, start_date, status, currency_code, created_by)
+                VALUES ($planId, 'GL1', 'CUST-INS-RACE', 'INV-INS-RACE', 100, 0,
+                        1, '2026-03-10', 'Active', 'SAR', 'gl-test');
+
+                INSERT INTO installment_schedule
+                    (id, company_id, installment_id, seq, due_date, amount, paid_amount, status, created_by)
+                VALUES ($scheduleId, 'GL1', $planId, 1, '2026-03-10', 100, 0, 'Due', 'gl-test');
+                """;
+            seed.Parameters.AddWithValue("$partyId", Guid.NewGuid().ToString("D"));
+            seed.Parameters.AddWithValue("$planId", planId);
+            seed.Parameters.AddWithValue("$scheduleId", scheduleId);
+            seed.ExecuteNonQuery();
+        }
+
+        var store = new JournalRepository("SQLite", db.ConnectionString);
+        var journal = new JournalService(store);
+        var cash = await store.ResolveAccountIdAsync(db.CompanyId, "131");
+        var receivable = await store.ResolveAccountIdAsync(db.CompanyId, "1201");
+
+        async Task<Guid> CreateReceiptDraft(string documentNumber)
+            => await journal.CreateDraftAsync(
+                db.CompanyId,
+                new DateOnly(2026, 3, 10),
+                "Concurrent installment receipt",
+                Actor,
+                new[]
+                {
+                    new JournalLineRequest(cash, 70m, 0m),
+                    new JournalLineRequest(receivable, 0m, 70m)
+                },
+                referenceNumber: $"INS:{scheduleId}",
+                currencyCode: "SAR",
+                exchangeRate: 1m,
+                documentNumber: documentNumber,
+                partyLink: new VoucherPartyLinkRequest(
+                    CompanyCode, "C", 502, "CUST-INS-RACE", "RCV", documentNumber, 70m, "SAR"),
+                sourceDocType: "RCV",
+                classificationRequest: new AccountingClassificationRequest(
+                    AccountingSourceKind.CustomerReceipt,
+                    AccountingTransactionNature.CustomerSettlement));
+
+        var first = await CreateReceiptDraft("RCV-INS-RACE-1");
+        var second = await CreateReceiptDraft("RCV-INS-RACE-2");
+
+        async Task<bool> TryPostAsync(Guid id)
+        {
+            try
+            {
+                await journal.PostAsync(id, Actor);
+                return true;
+            }
+            catch (Exception)
+            {
+                return false;
+            }
+        }
+
+        var outcomes = await Task.WhenAll(TryPostAsync(first), TryPostAsync(second));
+        Assert.Single(outcomes.Where(posted => posted));
+
+        var definitions = new DefinitionRepository("SQLite", db.ConnectionString);
+        var schedule = Assert.Single(await definitions.ListScheduleAsync(CompanyCode, planId));
+        Assert.Equal(70m, schedule.PaidAmount);
+        Assert.Equal(ScheduleStatuses.Partial, schedule.Status);
+
+        using var verify = new SqliteConnection(db.ConnectionString);
+        verify.Open();
+        using var ledger = verify.CreateCommand();
+        ledger.CommandText = """
+            SELECT COALESCE(SUM(credit), 0) - COALESCE(SUM(debit), 0)
+            FROM party_ledger
+            WHERE company_id = 'GL1' AND party_kind = 'C' AND party_id = 502
+              AND doc_kind = 'RCV';
+            """;
+        Assert.Equal(70m, Convert.ToDecimal(ledger.ExecuteScalar(), CultureInfo.InvariantCulture));
+
+        using var posted = verify.CreateCommand();
+        posted.CommandText = """
+            SELECT COUNT(*) FROM journal_entries
+            WHERE reference_number = $reference AND source_doc_type = 'RCV' AND status = 1;
+            """;
+        posted.Parameters.AddWithValue("$reference", $"INS:{scheduleId}");
+        Assert.Equal(1L, Convert.ToInt64(posted.ExecuteScalar(), CultureInfo.InvariantCulture));
+    }
+
+    [Fact]
     public async Task DocumentPosting_DuplicateSource_IsBlockedWithAcc5012()
     {
         using var db = await SeededAsync();
