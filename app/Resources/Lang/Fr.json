@@ -279,7 +279,20 @@
     },
     "MaterialMoveRowsAffected": "Lignes traitées : {0}",
     "MaterialMoveCloseBlocked": "Le transfert est en cours. La fenêtre ne peut pas être fermée avant sa validation ou son annulation.",
-    "MaterialMoveRolledBack": "Échec du transfert. Toutes les modifications ont été annulées."
+    "MaterialMoveRolledBack": "Échec du transfert. Toutes les modifications ont été annulées.",
+    "MaterialMoveValuationMismatch": "Les matières doivent utiliser la même méthode de valorisation et la même devise de coût.",
+    "MaterialMoveTrackingMismatch": "Les paramètres de suivi du stock et les classifications des matières doivent correspondre.",
+    "MaterialMoveStageReady": "Prêt",
+    "MaterialMoveStageValidating": "Validation des matières",
+    "MaterialMoveStageConnected": "Base de données connectée",
+    "MaterialMoveStageUnits": "Vérification des unités et conversions",
+    "MaterialMoveStageScope": "Analyse de l'historique matière",
+    "MaterialMoveStageRelated": "Transfert des enregistrements liés",
+    "MaterialMoveStageBalances": "Consolidation des soldes de stock",
+    "MaterialMoveStageFinal": "Vérification des soldes et références",
+    "MaterialMoveStageCompleted": "Transfert terminé",
+    "MaterialMoveStageFailed": "Échec du transfert",
+    "MaterialMoveStageProcessing": "Transfert de l'historique en cours"
   },
   "Accounts": {
     "Title": "Comptes",
