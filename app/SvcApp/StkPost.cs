@@ -1172,24 +1172,24 @@ private static void UpdateTargetMaterialCostSnapshots(
 
     private static readonly MaterialCodeReferenceColumn[] MaterialCodeReferenceColumns =
     {
-        // cls_code/gift_cls_code are legacy text snapshots for material codes.
-        // Numeric material links always use material_id; cls_id is never used here.
+        // Material-code snapshots may retain legacy field names, but numeric
+        // material references always use material_id; cls_id is never used.
         new("cls", "bonus_item_code", true),
-        new("customer_prices", "cls_code", true),
-        new("mfg_boms", "cls_code", true),
-        new("mfg_planned_orders", "cls_code", true),
-        new("mfg_purchase_suggestions", "cls_code", true),
+        new("customer_prices", "material_code", true),
+        new("mfg_boms", "material_code", true),
+        new("mfg_planned_orders", "material_code", true),
+        new("mfg_purchase_suggestions", "material_code", true),
         new("itm_grp_promo_rule", "gift_cls_code", true),
-        new("stock_reservations", "cls_code", true),
-        new("crm_opportunity_items", "cls_code", true),
-        new("sales_picking_lines", "cls_code", false),
-        new("pos_held_bill_lines", "cls_code", false),
-        new("pos_cart_draft_lines", "cls_code", false),
-        new("spr_price_overrides", "cls_code", true),
-        new("sct_contract_lines", "cls_code", true),
-        new("swa_warranties", "cls_code", true),
-        new("manufacturing_orders", "finished_cls_code", true),
-        new("manufacturing_order_lines", "cls_code", true)
+        new("stock_reservations", "material_code", true),
+        new("crm_opportunity_items", "material_code", true),
+        new("sales_picking_lines", "material_code", false),
+        new("pos_held_bill_lines", "material_code", false),
+        new("pos_cart_draft_lines", "material_code", false),
+        new("spr_price_overrides", "material_code", true),
+        new("sct_contract_lines", "material_code", true),
+        new("swa_warranties", "material_code", true),
+        new("manufacturing_orders", "finished_material_code", true),
+        new("manufacturing_order_lines", "material_code", true)
     };
 
     private static Dictionary<string, int> CountMaterialCodeReferences(
