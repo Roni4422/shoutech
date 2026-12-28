@@ -167,6 +167,35 @@ app.MapPost("/v1/admin/grants/{licenseId}/revoke", async (
         : Results.NotFound(new { code = "ActiveGrantNotFound" });
 });
 
+app.MapGet("/v1/admin/grants/{licenseId}/seats", async (
+    HttpContext context,
+    string licenseId,
+    LicenseSeatLedger seatLedger) =>
+{
+    if (!IsAdmin(context))
+        return Results.StatusCode(StatusCodes.Status403Forbidden);
+
+    var leases = await seatLedger.GetActiveLeasesAsync(
+        licenseId, DateTimeOffset.UtcNow, context.RequestAborted);
+    var usage = leases
+        .GroupBy(lease => lease.FeatureCode, StringComparer.OrdinalIgnoreCase)
+        .OrderBy(group => group.Key, StringComparer.OrdinalIgnoreCase)
+        .Select(group => new
+        {
+            featureCode = group.Key,
+            activeSeats = group.Count(),
+            leases = group.Select(lease => new
+            {
+                lease.LeaseId,
+                lease.ClientId,
+                lease.IssuedAtUtc,
+                lease.ExpiresAtUtc
+            }).ToArray()
+        }).ToArray();
+
+    return Results.Ok(new { licenseId, activeSeats = leases.Count, features = usage });
+});
+
 app.MapPost("/v1/leases/claim", async (
     HttpContext context,
     ClaimLeaseRequest request,
