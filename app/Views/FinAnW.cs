@@ -10,6 +10,7 @@ using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Shapes;
 using ShouTech.App.Services;
+using ShouTech.App.Views.Reports;
 
 namespace ShouTech.App.Views;
 
