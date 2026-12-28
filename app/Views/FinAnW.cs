@@ -62,6 +62,8 @@ public sealed class FinancialAnalysisWin : BaseWin
     private readonly Canvas _cashFlowCanvas = new() { Height = 96, MinWidth = 260, ClipToBounds = true, FlowDirection = FlowDirection.LeftToRight };
     private readonly Canvas _agingCanvas = new() { Height = 96, MinWidth = 260, ClipToBounds = true, FlowDirection = FlowDirection.LeftToRight };
     private readonly TextBlock _trendTitle = new();
+    private readonly TextBlock _cashFlowTitle = new();
+    private readonly TextBlock _agingTitle = new();
     private IReadOnlyList<IReadOnlyDictionary<string, object?>> _trendRows = Array.Empty<IReadOnlyDictionary<string, object?>>();
     private readonly TextBlock _note = new();
     private readonly TextBlock _statusBar = new();
@@ -165,10 +167,20 @@ public sealed class FinancialAnalysisWin : BaseWin
         _agingGrid.Columns.Add(F2Ui.TextCol(_headers, "FinAnalysis.Payables", nameof(AgingSummaryRow.Payables), 130, numeric: true));
         _cashFlowGrid.Height = 128;
         _agingGrid.Height = 128;
+        _cashFlowTitle.FontWeight = FontWeights.SemiBold;
+        _cashFlowTitle.Margin = new Thickness(0, 0, 0, 2);
+        _cashFlowTitle.SetResourceReference(TextBlock.ForegroundProperty, "TextBrush");
+        _labels.Add((_cashFlowTitle, "FinAnalysis.CashFlowAnalysis"));
+        _agingTitle.FontWeight = FontWeights.SemiBold;
+        _agingTitle.Margin = new Thickness(0, 0, 0, 2);
+        _agingTitle.SetResourceReference(TextBlock.ForegroundProperty, "TextBrush");
+        _labels.Add((_agingTitle, "FinAnalysis.AgingComparison"));
         var cashFlowPanel = new StackPanel { Margin = new Thickness(0, 0, 6, 0) };
+        cashFlowPanel.Children.Add(_cashFlowTitle);
         cashFlowPanel.Children.Add(_cashFlowCanvas);
         cashFlowPanel.Children.Add(_cashFlowGrid);
         var agingPanel = new StackPanel { Margin = new Thickness(6, 0, 0, 0) };
+        agingPanel.Children.Add(_agingTitle);
         agingPanel.Children.Add(_agingCanvas);
         agingPanel.Children.Add(_agingGrid);
         Grid.SetColumn(agingPanel, 1);
@@ -383,7 +395,7 @@ public sealed class FinancialAnalysisWin : BaseWin
         var width = _cashFlowCanvas.ActualWidth;
         if (width < 80)
             return;
-        if (rows.Length == 0)
+        if (rows.Length == 0 || rows.All(row => row.Amount == 0m))
         {
             DrawEmptyChart(_cashFlowCanvas);
             return;
@@ -504,8 +516,13 @@ public sealed class FinancialAnalysisWin : BaseWin
     {
         _trendCanvas.Children.Clear();
         var width = _trendCanvas.ActualWidth;
-        if (width < 80 || _trendRows.Count == 0)
+        if (width < 80)
             return;
+        if (_trendRows.Count == 0)
+        {
+            DrawEmptyChart(_trendCanvas);
+            return;
+        }
 
         var values = _trendRows.Select(row => new
         {

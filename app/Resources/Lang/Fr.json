@@ -4121,6 +4121,8 @@
     "CashFlowInvesting": "Investissement",
     "CashFlowFinancing": "Financement",
     "NoChartData": "Aucune donnée disponible pour cette période.",
+    "CashFlowAnalysis": "Analyse des flux de trésorerie",
+    "AgingComparison": "Ancienneté des créances et dettes",
     "Receivables": "Créances clients",
     "Inventory": "Stock",
     "PeriodDays": "Jours de la période",

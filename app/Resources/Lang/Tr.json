@@ -4121,6 +4121,8 @@
     "CashFlowInvesting": "Yatırım",
     "CashFlowFinancing": "Finansman",
     "NoChartData": "Bu dönem için veri bulunmuyor.",
+    "CashFlowAnalysis": "Nakit akışı analizi",
+    "AgingComparison": "Alacak ve borç yaşlandırması",
     "Receivables": "Alacaklar",
     "Inventory": "Stok",
     "PeriodDays": "Dönem gün sayısı",
