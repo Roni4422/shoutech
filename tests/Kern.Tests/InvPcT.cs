@@ -2087,6 +2087,14 @@ public sealed class InvPostCorrectnessTests
                 (material_id, company_id, code, name, is_stocked, avg_cost, is_deleted, bonus_item_code)
             VALUES
                 (44, '{CompanyCode}', 'MAT-44', 'Bonus owner', 1, 0, 0, 'MAT-42');
+            INSERT INTO customer_prices
+                (id, company_id, party_code, cls_code, price, is_active, is_deleted)
+            VALUES
+                ('MR-PRICE-1', '{CompanyCode}', 'CUST-1', 'MAT-42', 12.5, 1, 0);
+            INSERT INTO mfg_boms
+                (id, company_id, cls_code, cls_name, version, is_active, is_default, output_qty, output_unit, is_deleted)
+            VALUES
+                ('MR-BOM-1', '{CompanyCode}', 'MAT-42', 'Source material', 1, 1, 1, 1, 'EA', 0);
             INSERT INTO sales_documents
                 (doc_id, company_id, doc_kind, doc_no, doc_date, status)
             VALUES
@@ -2178,6 +2186,10 @@ public sealed class InvPostCorrectnessTests
         Assert.Equal("Original source description", ReadText("SELECT description FROM sales_document_lines WHERE doc_id=9001 AND line_no=1;"));
         Assert.Equal(2m, Scalar(db, "SELECT qty FROM sales_document_lines WHERE doc_id=9001 AND line_no=1;"));
         Assert.Equal(12.5m, Scalar(db, "SELECT unit_price FROM sales_document_lines WHERE doc_id=9001 AND line_no=1;"));
+        Assert.Equal("MAT-43", TextScalar(db,
+            "SELECT cls_code FROM customer_prices WHERE id='MR-PRICE-1';"));
+        Assert.Equal("MAT-43", TextScalar(db,
+            "SELECT cls_code FROM mfg_boms WHERE id='MR-BOM-1';"));
         Assert.Equal("MAT-43", ReadText("SELECT bonus_item_code FROM cls WHERE company_id='IP5' AND material_id=44;"));
         Assert.Equal(43m, Scalar(db, "SELECT material_id FROM stock_revaluation_jobs WHERE job_id='MR-JOB-1';"));
         Assert.Equal(43m, Scalar(db, "SELECT material_id FROM stock_revaluation_job_lines WHERE job_id='MR-JOB-1';"));
