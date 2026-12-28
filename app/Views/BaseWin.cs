@@ -48,6 +48,7 @@ public abstract class ShellRibbonWin : RibbonWindow
 /// </summary>
 public abstract class BaseWin : Window
 {
+    private readonly HashSet<DataGrid> _fillManagedGrids = new();
     private readonly bool _applyWorkWindowBehavior;
     private bool _geometryWired;
     private bool _firstPlacementApplied;
@@ -1600,8 +1601,126 @@ public abstract class BaseWin : Window
         VirtualizingPanel.SetVirtualizationMode(grid, VirtualizationMode.Recycling);
         ScrollViewer.SetCanContentScroll(grid, true);
 
+        if (_fillManagedGrids.Add(grid))
+        {
+            grid.SizeChanged += OnGridSizeChanged;
+            grid.Loaded += OnGridFillLoaded;
+        }
+        if (grid.IsLoaded)
+            grid.Dispatcher.BeginInvoke(new Action(() => EnsureGridFillColumn(grid)),
+                System.Windows.Threading.DispatcherPriority.Loaded);
+
         grid.PreparingCellForEdit -= OnGridPreparingCellForEdit;
         grid.PreparingCellForEdit += OnGridPreparingCellForEdit;
+    }
+
+    private void OnGridFillLoaded(object sender, RoutedEventArgs e)
+    {
+        if (sender is DataGrid grid)
+            grid.Dispatcher.BeginInvoke(
+                new Action(() => EnsureGridFillColumn(grid)),
+                System.Windows.Threading.DispatcherPriority.Loaded);
+    }
+
+    private void OnGridSizeChanged(object sender, SizeChangedEventArgs e)
+    {
+        if (sender is DataGrid grid && e.WidthChanged)
+            EnsureGridFillColumn(grid);
+    }
+
+    /// <summary>
+    /// Makes every table use its available width without changing
+    /// user-defined overflow layouts. Prefer the readable name or
+    /// description column; otherwise expand the widest visible column.
+    /// </summary>
+    private static void EnsureGridFillColumn(DataGrid grid)
+    {
+        try
+        {
+            if (grid.ActualWidth <= 0 || grid.Columns.Count == 0)
+                return;
+
+            var visible = grid.Columns
+                .Where(column => column.Visibility == Visibility.Visible)
+                .ToList();
+            if (visible.Count == 0)
+                return;
+
+            var starColumns = visible
+                .Where(column => column.Width.UnitType == DataGridLengthUnitType.Star)
+                .ToList();
+            var headerWidth = grid.HeadersVisibility is
+                    DataGridHeadersVisibility.All or DataGridHeadersVisibility.Row
+                ? grid.RowHeaderWidth
+                : 0;
+
+            if (starColumns.Count > 0)
+            {
+                var fixedWidth = visible
+                    .Where(column => column.Width.UnitType != DataGridLengthUnitType.Star)
+                    .Sum(column => column.Width.UnitType == DataGridLengthUnitType.Pixel
+                                   && double.IsFinite(column.Width.Value)
+                        ? column.Width.Value
+                        : column.ActualWidth);
+                var availableStarWidth = grid.ActualWidth - headerWidth - fixedWidth;
+                var starShare = Math.Max(60, availableStarWidth / starColumns.Count);
+                foreach (var column in starColumns)
+                    if (column.MinWidth > starShare)
+                        column.MinWidth = starShare;
+                return;
+            }
+
+            var occupiedWidth = visible.Sum(column =>
+                column.Width.UnitType == DataGridLengthUnitType.Pixel
+                && double.IsFinite(column.Width.Value)
+                    ? column.Width.Value
+                    : column.ActualWidth);
+            var availableWidth = grid.ActualWidth - headerWidth;
+            if (occupiedWidth >= availableWidth - 2)
+                return;
+
+            var fillColumn = visible
+                .Where(column => column is not DataGridCheckBoxColumn)
+                .OrderByDescending(IsReadableGridColumn)
+                .ThenByDescending(column => Math.Max(
+                    column.ActualWidth,
+                    column.Width.UnitType == DataGridLengthUnitType.Pixel
+                        ? column.Width.Value : 0))
+                .FirstOrDefault();
+            if (fillColumn == null)
+                return;
+
+            var declaredWidth = fillColumn.Width.UnitType == DataGridLengthUnitType.Pixel
+                                && double.IsFinite(fillColumn.Width.Value)
+                ? fillColumn.Width.Value
+                : 120;
+            fillColumn.MinWidth = Math.Max(fillColumn.MinWidth,
+                Math.Clamp(declaredWidth, 120, 180));
+            fillColumn.Width = new DataGridLength(1, DataGridLengthUnitType.Star);
+        }
+        catch (Exception ex)
+        {
+            AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex,
+                "BaseWin.EnsureGridFillColumn");
+        }
+    }
+
+    private static bool IsReadableGridColumn(DataGridColumn column)
+    {
+        var identity = (column.SortMemberPath ?? string.Empty) + " "
+            + (column.Header?.ToString() ?? string.Empty);
+        return identity.Contains("Name", StringComparison.OrdinalIgnoreCase)
+            || identity.Contains("Description", StringComparison.OrdinalIgnoreCase)
+            || identity.Contains("Statement", StringComparison.OrdinalIgnoreCase)
+            || identity.Contains("Item", StringComparison.OrdinalIgnoreCase)
+            || identity.Contains("Account", StringComparison.OrdinalIgnoreCase)
+            || identity.Contains("Customer", StringComparison.OrdinalIgnoreCase)
+            || identity.Contains("Supplier", StringComparison.OrdinalIgnoreCase)
+            || identity.Contains("Warehouse", StringComparison.OrdinalIgnoreCase)
+            || identity.Contains("الاسم", StringComparison.Ordinal)
+            || identity.Contains("البيان", StringComparison.Ordinal)
+            || identity.Contains("المادة", StringComparison.Ordinal)
+            || identity.Contains("الحساب", StringComparison.Ordinal);
     }
 
     private void OnGridPreparingCellForEdit(
