@@ -216,6 +216,38 @@ public static class FxRates
         return null;
     }
 
+    /// <summary>
+    /// Looks up only a rate dated on or before the requested transaction date.
+    /// Installment receipts must never inherit a future-dated master rate.
+    /// </summary>
+    public static decimal? LookupDatedMasterRate(
+        DbConnection connection, DbTransaction? transaction, string provider,
+        IReadOnlyList<string> companyKeys, string currencyCode, DateOnly entryDate)
+    {
+        if (!PartyLedger.TableExists(connection, transaction, provider, "currency_rates"))
+            return null;
+        if (!PartyLedger.ColumnExists(connection, transaction, provider, "currency_rates", "rate"))
+            return null;
+        var currency = NormalizeCurrency(currencyCode);
+        var keys = companyKeys.Where(key => !string.IsNullOrWhiteSpace(key))
+            .Select(key => key.Trim()).Distinct().ToList();
+        if (keys.Count == 0)
+            return null;
+
+        var inList = string.Join(", ", keys.Select((_, index) => $"@k{index}"));
+        using var command = GlPosting.CreateCommand(connection, transaction,
+            $"SELECT rate FROM currency_rates WHERE company_id IN ({inList}) AND currency_code = @cur AND rate > 0 AND rate_date <= @date ORDER BY rate_date DESC LIMIT 1");
+        for (var index = 0; index < keys.Count; index++)
+            GlPosting.Add(command, $"@k{index}", keys[index]);
+        GlPosting.Add(command, "@cur", currency);
+        GlPosting.Add(command, "@date", entryDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
+        var value = command.ExecuteScalar();
+        if (value is null or DBNull)
+            return null;
+        var rate = Convert.ToDecimal(value, CultureInfo.InvariantCulture);
+        return rate > 0m ? rate : null;
+    }
+
     private static string? ResolveCompanyCode(
         DbConnection connection, DbTransaction? transaction, string provider, Guid companyId)
     {
