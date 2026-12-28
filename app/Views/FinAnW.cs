@@ -67,6 +67,7 @@ public sealed class FinancialAnalysisWin : BaseWin
     private readonly TextBlock _statusBar = new();
     private readonly Button _refreshButton = new();
     private readonly Button _closeButton = new();
+    private bool _refreshing;
 
     public FinancialAnalysisWin()
     {
@@ -237,6 +238,11 @@ public sealed class FinancialAnalysisWin : BaseWin
 
     private async Task RefreshAsync()
     {
+        if (_refreshing)
+            return;
+
+        _refreshing = true;
+        _refreshButton.IsEnabled = false;
         try
         {
             var from = _from.SelectedDate ?? new DateTime(DateTime.Today.Year, 1, 1);
@@ -360,6 +366,11 @@ public sealed class FinancialAnalysisWin : BaseWin
         catch (Exception ex)
         {
             ReportWindowError(ex);
+        }
+        finally
+        {
+            _refreshing = false;
+            _refreshButton.IsEnabled = true;
         }
     }
 
