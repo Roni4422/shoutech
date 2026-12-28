@@ -518,6 +518,23 @@ public class GlPostingTests
         Assert.Equal(InstallmentStatuses.Active, planAfterPartial.Status);
         Assert.Equal(40m, planAfterPartial.PaidTotal);
 
+        var overCollection = await CreateReceiptDraft(70m);
+        await Assert.ThrowsAsync<InvalidOperationException>(() => journal.PostAsync(overCollection, Actor));
+        var afterRejectedOverCollection = Assert.Single(await definitions.ListScheduleAsync(CompanyCode, planId));
+        Assert.Equal(40m, afterRejectedOverCollection.PaidAmount);
+        Assert.Equal(ScheduleStatuses.Partial, afterRejectedOverCollection.Status);
+        using (var rollbackCheck = new SqliteConnection(db.ConnectionString))
+        {
+            rollbackCheck.Open();
+            using var statusCheck = rollbackCheck.CreateCommand();
+            statusCheck.CommandText = "SELECT status FROM journal_entries WHERE journal_entry_id = $id";
+            statusCheck.Parameters.AddWithValue("$id", overCollection.ToString("D"));
+            Assert.Equal(0, Convert.ToInt32(statusCheck.ExecuteScalar(), CultureInfo.InvariantCulture));
+            using var ledgerCheck = rollbackCheck.CreateCommand();
+            ledgerCheck.CommandText = "SELECT COALESCE(SUM(credit), 0) FROM party_ledger WHERE company_id = 'GL1' AND party_kind = 'C' AND party_id = 501 AND doc_kind = 'RCV'";
+            Assert.Equal(40m, Convert.ToDecimal(ledgerCheck.ExecuteScalar(), CultureInfo.InvariantCulture));
+        }
+
         var definitionService = new DefinitionService(definitions);
         await Assert.ThrowsAsync<InvalidOperationException>(() =>
             definitionService.DeleteInstallmentAsync(CompanyCode, planId, Actor));
