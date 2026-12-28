@@ -454,8 +454,13 @@ public sealed class FinancialAnalysisWin : BaseWin
         var rows = (_agingGrid.ItemsSource as IEnumerable<AgingSummaryRow>)?.ToArray()
             ?? Array.Empty<AgingSummaryRow>();
         var width = _agingCanvas.ActualWidth;
-        if (width < 80 || rows.Length == 0)
+        if (width < 80)
             return;
+        if (rows.Length == 0 || rows.All(row => row.Receivables == 0m && row.Payables == 0m))
+        {
+            DrawEmptyChart(_agingCanvas);
+            return;
+        }
 
         var maxAbs = Math.Max(1m, rows.Max(row => Math.Max(Math.Abs(row.Receivables), Math.Abs(row.Payables))));
         var slot = width / rows.Length;
@@ -463,26 +468,62 @@ public sealed class FinancialAnalysisWin : BaseWin
         const double top = 5;
         const double bottom = 70;
         const double labelTop = 74;
+        var zeroY = top + (bottom - top) / 2;
+        var scale = (bottom - top) / 2 - 3;
+        var baseline = new Line { X1 = 0, X2 = width, Y1 = zeroY, Y2 = zeroY, StrokeThickness = 1, Opacity = 0.55 };
+        baseline.SetResourceReference(Shape.StrokeProperty, "TextTertiaryBrush");
+        _agingCanvas.Children.Add(baseline);
+
         for (var i = 0; i < rows.Length; i++)
         {
             var row = rows[i];
             var x = i * slot + slot / 2;
-            var arHeight = Math.Max(1d, (double)(Math.Abs(row.Receivables) / maxAbs) * (bottom - top));
-            var apHeight = Math.Max(1d, (double)(Math.Abs(row.Payables) / maxAbs) * (bottom - top));
-            var ar = new Rectangle { Width = barWidth, Height = arHeight, RadiusX = 2, RadiusY = 2, Cursor = Cursors.Hand, ToolTip = $"{T("FinAnalysis.Receivables")}: {F2Ui.Fmt(row.Receivables)}" };
-            ar.MouseLeftButtonUp += (_, _) => OpenAgingReport(customers: true);
-            ar.SetResourceReference(Shape.FillProperty, "PrimaryBrush");
-            Canvas.SetLeft(ar, x - barWidth - 1);
-            Canvas.SetTop(ar, row.Receivables < 0m ? zeroY : zeroY - arHeight);
-            _agingCanvas.Children.Add(ar);
-            var ap = new Rectangle { Width = barWidth, Height = apHeight, RadiusX = 2, RadiusY = 2, Cursor = Cursors.Hand, ToolTip = $"{T("FinAnalysis.Payables")}: {F2Ui.Fmt(row.Payables)}" };
-            ap.MouseLeftButtonUp += (_, _) => OpenAgingReport(customers: false);
-            ap.SetResourceReference(Shape.FillProperty, "TextSecondaryBrush");
-            Canvas.SetLeft(ap, x + 1);
-            Canvas.SetTop(ap, row.Payables < 0m ? zeroY : zeroY - apHeight);
-            _agingCanvas.Children.Add(ap);
+            if (row.Receivables != 0m)
+            {
+                var arHeight = Math.Max(1d, (double)(Math.Abs(row.Receivables) / maxAbs) * scale);
+                var ar = new Rectangle
+                {
+                    Width = barWidth,
+                    Height = arHeight,
+                    RadiusX = 2,
+                    RadiusY = 2,
+                    Cursor = Cursors.Hand,
+                    ToolTip = $"{T("FinAnalysis.Receivables")}: {F2Ui.Fmt(row.Receivables)}"
+                };
+                ar.MouseLeftButtonUp += (_, _) => OpenAgingReport(customers: true);
+                ar.SetResourceReference(Shape.FillProperty, "PrimaryBrush");
+                Canvas.SetLeft(ar, x - barWidth - 1);
+                Canvas.SetTop(ar, row.Receivables < 0m ? zeroY : zeroY - arHeight);
+                _agingCanvas.Children.Add(ar);
+            }
 
-            var label = new TextBlock { Text = row.Bucket, Width = slot, FontSize = 9, TextAlignment = TextAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis };
+            if (row.Payables != 0m)
+            {
+                var apHeight = Math.Max(1d, (double)(Math.Abs(row.Payables) / maxAbs) * scale);
+                var ap = new Rectangle
+                {
+                    Width = barWidth,
+                    Height = apHeight,
+                    RadiusX = 2,
+                    RadiusY = 2,
+                    Cursor = Cursors.Hand,
+                    ToolTip = $"{T("FinAnalysis.Payables")}: {F2Ui.Fmt(row.Payables)}"
+                };
+                ap.MouseLeftButtonUp += (_, _) => OpenAgingReport(customers: false);
+                ap.SetResourceReference(Shape.FillProperty, "TextSecondaryBrush");
+                Canvas.SetLeft(ap, x + 1);
+                Canvas.SetTop(ap, row.Payables < 0m ? zeroY : zeroY - apHeight);
+                _agingCanvas.Children.Add(ap);
+            }
+
+            var label = new TextBlock
+            {
+                Text = row.Bucket,
+                Width = slot,
+                FontSize = 9,
+                TextAlignment = TextAlignment.Center,
+                TextTrimming = TextTrimming.CharacterEllipsis
+            };
             label.SetResourceReference(TextBlock.ForegroundProperty, "TextTertiaryBrush");
             Canvas.SetLeft(label, i * slot);
             Canvas.SetTop(label, labelTop);
