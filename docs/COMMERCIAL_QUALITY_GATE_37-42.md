@@ -57,6 +57,8 @@ No progress evidence was present in the issue comments at the time of this basel
 
 **2026-12-29 report-window rule:** `RptBase`, standalone `TaxReportWin`, and scheduled-report workspace `RptSchWin` opt into the shared `BaseWin.OpenMaximized` policy. Reports open maximized, but retain standard Minimize/Maximize/Restore/Close controls and border resizing after Restore; per-user/company normal bounds remain persisted. WPF manual verification remains outstanding.
 
+**2026-12-29 ordinary-window rule:** first-open `BaseWin` windows retain their declared width, center horizontally over the main shell, and take their initial height from the bottom of the live `RibbonControl` to the top of `MainStatusBar`. Saved per-user/company geometry remains authoritative; startup/about windows that opt out of work-window behavior are unaffected. This replaces the former 50% first-open cap. WPF manual verification across DPI and multi-monitor layouts remains outstanding.
+
 ### #41 — Security, permissions, audit, and backup
 
 No progress evidence was present in the issue comments at the time of this baseline.
