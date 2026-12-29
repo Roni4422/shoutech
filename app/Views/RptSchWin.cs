@@ -20,6 +20,7 @@ namespace ShouTech.App.Views;
 public sealed class RptSchWin : BaseWin
 {
     protected override string? ScheduleTintName => "Silver";
+    protected override bool OpenMaximized => true;
 
     private static readonly string[] PeriodTags = { "MTD", "TODAY", "LAST7", "LAST30", "YTD", "LASTMONTH" };
     private static readonly string[] FormatTags = { "PDF", "XLSX", "BOTH" };
