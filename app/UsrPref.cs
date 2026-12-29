@@ -60,7 +60,9 @@ public sealed class UiFontSizes
             UiFontScope.Menus => Menus,
             UiFontScope.WindowTitles => WindowTitles,
             UiFontScope.Ribbon => Ribbon,
-            UiFontScope.ToolBar => ToolBar,
+            // Existing Ribbon overrides historically governed both ribbon and toolbar.
+            // Keep that behavior until the user chooses an independent toolbar size.
+            UiFontScope.ToolBar => ToolBar ?? Ribbon,
             UiFontScope.StatusBar => StatusBar,
             _ => null
         };
