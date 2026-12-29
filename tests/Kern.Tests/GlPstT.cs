@@ -607,7 +607,7 @@ public class GlPostingTests
         var cash = await store.ResolveAccountIdAsync(db.CompanyId, "131");
         var receivable = await store.ResolveAccountIdAsync(db.CompanyId, "1201");
 
-        async Task<Guid> CreateReceiptDraft(decimal amount)
+        async Task<Guid> CreateReceiptDraft(decimal amount, string receiptNo)
             => await journal.CreateDraftAsync(
                 db.CompanyId,
                 new DateOnly(2026, 3, 10),
@@ -622,26 +622,47 @@ public class GlPostingTests
                 currencyCode: "SAR",
                 exchangeRate: 1m,
                 partyLink: new VoucherPartyLinkRequest(
-                    CompanyCode, "C", 501, "CUST-INS", "RCV", "RCV-INS", amount, "SAR"),
+                    CompanyCode, "C", 501, "CUST-INS", "RCV", receiptNo, amount, "SAR"),
                 sourceDocType: "RCV",
                 classificationRequest: new AccountingClassificationRequest(
                     AccountingSourceKind.CustomerReceipt,
                     AccountingTransactionNature.CustomerSettlement));
 
-        var firstReceipt = await CreateReceiptDraft(40m);
+        async Task<Guid> CreateRefundDraft(decimal amount, string originalReceiptNo, string refundNo)
+            => await journal.CreateDraftAsync(
+                db.CompanyId,
+                new DateOnly(2026, 3, 11),
+                "Installment customer refund",
+                Actor,
+                new[]
+                {
+                    new JournalLineRequest(receivable, amount, 0m),
+                    new JournalLineRequest(cash, 0m, amount)
+                },
+                referenceNumber: $"INS-RETURN:{scheduleId}:{originalReceiptNo}",
+                currencyCode: "SAR",
+                exchangeRate: 1m,
+                partyLink: new VoucherPartyLinkRequest(
+                    CompanyCode, "C", 501, "CUST-INS", "PAY", refundNo, amount, "SAR"),
+                sourceDocType: "PAY",
+                classificationRequest: new AccountingClassificationRequest(
+                    AccountingSourceKind.CustomerRefund,
+                    AccountingTransactionNature.CustomerSettlement));
+
+        var firstReceipt = await CreateReceiptDraft(40m, "RCV-INS-40");
         await journal.PostAsync(firstReceipt, Actor);
 
         var definitions = new DefinitionRepository("SQLite", db.ConnectionString);
         var firstSchedule = Assert.Single(await definitions.ListScheduleAsync(CompanyCode, planId));
         Assert.Equal(40m, firstSchedule.PaidAmount);
         Assert.Equal(ScheduleStatuses.Partial, firstSchedule.Status);
-        Assert.False(string.IsNullOrWhiteSpace(firstSchedule.ReceiptNo));
+        Assert.Equal("RCV-INS-40", firstSchedule.ReceiptNo);
 
         var planAfterPartial = Assert.Single(await definitions.ListInstallmentsAsync(CompanyCode, "CUST-INS", null));
         Assert.Equal(InstallmentStatuses.Active, planAfterPartial.Status);
         Assert.Equal(40m, planAfterPartial.PaidTotal);
 
-        var overCollection = await CreateReceiptDraft(70m);
+        var overCollection = await CreateReceiptDraft(70m, "RCV-INS-OVER");
         await Assert.ThrowsAsync<InvalidOperationException>(() => journal.PostAsync(overCollection, Actor));
         var afterRejectedOverCollection = Assert.Single(await definitions.ListScheduleAsync(CompanyCode, planId));
         Assert.Equal(40m, afterRejectedOverCollection.PaidAmount);
@@ -662,29 +683,42 @@ public class GlPostingTests
         await Assert.ThrowsAsync<InvalidOperationException>(() =>
             definitionService.DeleteInstallmentAsync(CompanyCode, planId, Actor));
 
-        var secondReceipt = await CreateReceiptDraft(60m);
+        var secondReceipt = await CreateReceiptDraft(60m, "RCV-INS-60");
         await journal.PostAsync(secondReceipt, Actor);
         var fullyPaid = Assert.Single(await definitions.ListScheduleAsync(CompanyCode, planId));
         Assert.Equal(100m, fullyPaid.PaidAmount);
         Assert.Equal(ScheduleStatuses.Paid, fullyPaid.Status);
-        Assert.False(string.IsNullOrWhiteSpace(fullyPaid.ReceiptNo));
+        Assert.Equal("RCV-INS-60", fullyPaid.ReceiptNo);
 
         var completedPlan = Assert.Single(await definitions.ListInstallmentsAsync(CompanyCode, "CUST-INS", null));
         Assert.Equal(InstallmentStatuses.Completed, completedPlan.Status);
         Assert.Equal(100m, completedPlan.PaidTotal);
 
-        await journal.ReverseAsync(secondReceipt, Actor, "Reverse installment receipt");
-        var afterSecondReversal = Assert.Single(await definitions.ListScheduleAsync(CompanyCode, planId));
-        Assert.Equal(40m, afterSecondReversal.PaidAmount);
-        Assert.Equal(ScheduleStatuses.Partial, afterSecondReversal.Status);
-        Assert.False(string.IsNullOrWhiteSpace(afterSecondReversal.ReceiptNo));
+        await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            journal.ReverseAsync(secondReceipt, Actor, "Direct reversal of an installment receipt is forbidden"));
+        using (var originalCheck = new SqliteConnection(db.ConnectionString))
+        {
+            originalCheck.Open();
+            using var statusCheck = originalCheck.CreateCommand();
+            statusCheck.CommandText = "SELECT status FROM journal_entries WHERE journal_entry_id = $id";
+            statusCheck.Parameters.AddWithValue("$id", secondReceipt.ToString("D"));
+            Assert.Equal(1, Convert.ToInt32(statusCheck.ExecuteScalar(), CultureInfo.InvariantCulture));
+        }
 
-        await journal.ReverseAsync(firstReceipt, Actor, "Reverse first installment receipt");
+        var secondRefund = await CreateRefundDraft(60m, "RCV-INS-60", "PAY-INS-60");
+        await journal.PostAsync(secondRefund, Actor);
+        var afterSecondRefund = Assert.Single(await definitions.ListScheduleAsync(CompanyCode, planId));
+        Assert.Equal(40m, afterSecondRefund.PaidAmount);
+        Assert.Equal(ScheduleStatuses.Partial, afterSecondRefund.Status);
+        Assert.Equal("RCV-INS-60", afterSecondRefund.ReceiptNo);
+
+        var firstRefund = await CreateRefundDraft(40m, "RCV-INS-40", "PAY-INS-40");
+        await journal.PostAsync(firstRefund, Actor);
         var restored = Assert.Single(await definitions.ListScheduleAsync(CompanyCode, planId));
         Assert.Equal(0m, restored.PaidAmount);
         Assert.Equal(ScheduleStatuses.Due, restored.Status);
         Assert.Null(restored.PaidDate);
-        Assert.Null(restored.ReceiptNo);
+        Assert.Equal("RCV-INS-60", restored.ReceiptNo);
 
         var reopenedPlan = Assert.Single(await definitions.ListInstallmentsAsync(CompanyCode, "CUST-INS", null));
         Assert.Equal(InstallmentStatuses.Active, reopenedPlan.Status);
@@ -694,12 +728,15 @@ public class GlPostingTests
         verify.Open();
         using var ledger = verify.CreateCommand();
         ledger.CommandText = """
-            SELECT COALESCE(SUM(credit), 0) - COALESCE(SUM(debit), 0)
+            SELECT COALESCE(SUM(CASE WHEN doc_kind = 'RCV' THEN credit ELSE 0 END), 0),
+                   COALESCE(SUM(CASE WHEN doc_kind = 'PAY' THEN debit ELSE 0 END), 0)
             FROM party_ledger
-            WHERE company_id = 'GL1' AND party_kind = 'C' AND party_id = 501
-              AND doc_kind = 'RCV';
+            WHERE company_id = 'GL1' AND party_kind = 'C' AND party_id = 501;
             """;
-        Assert.Equal(0m, Convert.ToDecimal(ledger.ExecuteScalar(), CultureInfo.InvariantCulture));
+        using var ledgerReader = ledger.ExecuteReader();
+        Assert.True(ledgerReader.Read());
+        Assert.Equal(100m, Convert.ToDecimal(ledgerReader.GetValue(0), CultureInfo.InvariantCulture));
+        Assert.Equal(100m, Convert.ToDecimal(ledgerReader.GetValue(1), CultureInfo.InvariantCulture));
     }
 
     [Fact]
