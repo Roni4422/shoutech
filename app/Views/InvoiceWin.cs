@@ -1023,6 +1023,11 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
         bottom.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
 
         var footer = BuildFooterPanel();
+        // Tab treats the invoice schedule as one stop. Once the first cell
+        // receives focus, the next Tab moves to the first editable footer field.
+        DataGridTableBehavior.SetTabExitTarget(
+            _grid,
+            FlowDirection == FlowDirection.RightToLeft ? _txtPaid : _txtLinesExtra);
         Grid.SetRow(footer, 0);
         bottom.Children.Add(footer);
 
