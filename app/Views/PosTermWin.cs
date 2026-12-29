@@ -97,7 +97,10 @@ public sealed class PosTermWin : BaseWin
         _closeButton.Click += (_, _) => Close();
         root.Children.Add(F2Ui.BottomBar(_newButton, _saveButton, _deleteButton, _refreshButton, _closeButton));
 
-        var content = new DockPanel();
+        var content = new Grid();
+        content.RowDefinitions.Add(new RowDefinition { Height = new GridLength(2, GridUnitType.Star), MinHeight = 80 });
+        content.RowDefinitions.Add(new RowDefinition { Height = new GridLength(3, GridUnitType.Star), MinHeight = 100 });
+        content.RowDefinitions.Add(new RowDefinition { Height = new GridLength(2, GridUnitType.Star), MinHeight = 80 });
 
         F2Ui.ConfigureGrid(_grid);
         DataGridTableBehavior.SetShowRowNumbers(_grid, true);
@@ -113,8 +116,8 @@ public sealed class PosTermWin : BaseWin
             if (_grid.SelectedItem is PosTermRepo.PosTermRec rec)
                 LoadRecord(rec);
         };
-        DockPanel.SetDock(_grid, Dock.Top);
-        _grid.Height = 190;
+        _grid.MinHeight = 80;
+        Grid.SetRow(_grid, 0);
         content.Children.Add(_grid);
 
         var form = F2Ui.CreateFormGrid(3);
@@ -157,8 +160,14 @@ public sealed class PosTermWin : BaseWin
         F2Ui.AddField(_labels, form, 9, 0, "PosTerm.EntryPassword", _entryPassword);
         F2Ui.AddField(_labels, form, 9, 1, "PosTerm.EntryPasswordConfirm", _entryPasswordConfirm);
         F2Ui.AddField(_labels, form, 9, 2, "PosTerm.ClearEntryPassword", _clearEntryPassword);
-        DockPanel.SetDock(form, Dock.Top);
-        content.Children.Add(form);
+        var formScroll = new ScrollViewer
+        {
+            Content = form,
+            VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
+            HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled
+        };
+        Grid.SetRow(formScroll, 1);
+        content.Children.Add(formScroll);
 
         F2Ui.ConfigureGrid(_taskGrid);
         DataGridTableBehavior.SetShowRowNumbers(_taskGrid, true);
@@ -180,7 +189,8 @@ public sealed class PosTermWin : BaseWin
         foreach (var column in _taskGrid.Columns)
             column.IsReadOnly = (column as DataGridTextColumn)?.Binding is System.Windows.Data.Binding b
                 && b.Path?.Path == nameof(TaskRow.OperationKey);
-        _taskGrid.Height = 170;
+        _taskGrid.MinHeight = 80;
+        Grid.SetRow(_taskGrid, 2);
         content.Children.Add(_taskGrid);
 
         root.Children.Add(content);
