@@ -374,7 +374,8 @@ public sealed class PosInvoiceLookupWin : BaseWin, IDisposable
                 // rights. Drafts are editable; posted documents remain
                 // ledger-locked but retain their authorized reversal action.
                 readOnly: !_canEdit,
-                allowDelete: false)
+                allowDelete: false,
+                posOrigin: true)
             {
                 Owner = this
             };
