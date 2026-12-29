@@ -16,6 +16,7 @@ namespace ShouTech.App.Views;
 public sealed class TaxReportWin : BaseWin
 {
     protected override string? ScheduleTintName => "Vervain";
+    protected override bool OpenMaximized => true;
     private readonly DatePicker _from = new() { SelectedDate = new DateTime(DateTime.Today.Year, DateTime.Today.Month, 1) };
     private readonly DatePicker _to = new() { SelectedDate = DateTime.Today };
     private readonly DataGrid _grid = new() { AutoGenerateColumns = true, IsReadOnly = true, CanUserAddRows = false };
@@ -37,9 +38,9 @@ public sealed class TaxReportWin : BaseWin
         Title = T("TaxReport.Title");
         Width = 1100;
         Height = 680;
-        // Screen-fit cap (verify_screenfit.py): <= 684x384. The tabbed
-        // grids fill the remaining space and scroll internally; filters,
-        // totals and the Close bar stay docked, always visible.
+        // The shared report-window policy opens this report maximized.
+        // These dimensions remain the normal restore size; users can
+        // minimize, restore, maximize, and resize through standard chrome.
         MinWidth = 660;
         MinHeight = 360;
         BuildUi();
