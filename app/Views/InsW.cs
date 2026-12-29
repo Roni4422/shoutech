@@ -77,10 +77,11 @@ public sealed class InstallmentsWin : BaseWin
             return;
         }
         var canManage = AppHost.Permissions.Has(PermCat.Vouchers.InstallmentManage);
+        var canCreateVoucher = AppHost.Permissions.Has(PermCat.Vouchers.Create);
         _createButton.IsEnabled = canManage;
         _deleteButton.IsEnabled = canManage;
-        _collectButton.IsEnabled = canManage;
-        _refundButton.IsEnabled = canManage;
+        _collectButton.IsEnabled = canManage && canCreateVoucher;
+        _refundButton.IsEnabled = canManage && canCreateVoucher;
         await RefreshAsync();
     }
 
