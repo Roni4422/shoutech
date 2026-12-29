@@ -8,6 +8,7 @@ public enum AccountingSourceKind
     PurchaseReturn,
     CustomerReceipt,
     SupplierPayment,
+    CustomerRefund,
     CashReceipt,
     CashPayment,
     JournalVoucher,
@@ -133,6 +134,10 @@ public static class AccountingTransactionClassifier
         if ((request.SourceKind is AccountingSourceKind.SupplierPayment or AccountingSourceKind.CashPayment) &&
             (hasSettlementReference || request.DeclaredNature == AccountingTransactionNature.SupplierSettlement))
             return Result(AccountingTransactionNature.SupplierSettlement, AccountingReportClass.Settlement, false, false, false, true);
+
+        if (request.SourceKind == AccountingSourceKind.CustomerRefund &&
+            (hasSettlementReference || request.DeclaredNature == AccountingTransactionNature.CustomerSettlement))
+            return Result(AccountingTransactionNature.CustomerSettlement, AccountingReportClass.Settlement, false, false, false, true);
 
         var nature = request.DeclaredNature
             ?? throw new InvalidOperationException("A direct cashbook or journal transaction must have an explicit business nature.");
