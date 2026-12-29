@@ -464,8 +464,9 @@ public sealed class PosCheckoutWin : BaseWin
                 catch (Exception printEx)
                 {
                     AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, printEx, "PosCheckoutWin.PrintReceipt");
-                    MessageBox.Show(this, printEx.Message, T("Common.Error"),
-                        MessageBoxButton.OK, MessageBoxImage.Warning);
+                    // A printer fault must not hold the cashier on the
+                    // completed transaction. The sale remains posted and
+                    // the POS caller immediately prepares the next bill.
                 }
             }
             DialogResult = true;
