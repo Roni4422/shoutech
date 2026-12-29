@@ -5978,7 +5978,8 @@
       "Buttons": "Düğmeler",
       "Menus": "Menüler",
       "WindowTitles": "Pencere başlıkları",
-      "Ribbon": "Araç çubuğu ve şerit",
+      "Ribbon": "Şerit",
+      "ToolBar": "Araç çubuğu",
       "StatusBar": "Durum çubuğu"
     },
     "PosDefineTerminal": "POS terminallerini tanımla…",
