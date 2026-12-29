@@ -38,3 +38,17 @@ Keep the vertical distance between consecutive fields in window header forms and
 ## Validation status
 
 Static source inspection confirms the central 2px path and the invoice lookup sizing edits are present in the working branch. No build, automated tests, or Windows visual checks were run, in line with the owner's instruction to defer tests. Required visual verification remains Arabic RTL and English LTR at normal and reduced window heights, including invoice header, invoice totals, Installments, customer/supplier cards, vouchers, filters, and representative report filters.
+
+
+## Follow-up correction — preserve section boundaries
+
+A second pass found that the earlier compact-field traversal also rewrote the top/bottom margins of every child in any panel containing a field. That could unintentionally collapse margins belonging to the header/footer containers and major sections, not just the field rows. This broad panel-wide normalization has been removed from `BaseWin`.
+
+The final behavior is narrower:
+- Each independent field receives its 2px row gap.
+- Horizontal lookup/composite fields stay tight.
+- Existing parent-panel margins and padding are preserved, so the header, main grid, footer, and separate sections keep their intentional boundaries.
+- Shared form grids continue to assign their 2px row gap centrally.
+
+This correction follows WPF's parent/child layout model: margins and padding belong to individual layout relationships, so field compaction must not rewrite container spacing globally. Microsoft reference: https://learn.microsoft.com/en-us/dotnet/desktop/wpf/advanced/alignment-margins-and-padding-overview and https://learn.microsoft.com/en-us/dotnet/desktop/wpf/advanced/layout.
+
