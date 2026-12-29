@@ -311,6 +311,7 @@ public sealed class FinancialAnalysisWin : BaseWin
 
             var trial = await RptQuery.TrialBalanceAsync(from, to, cts.Token);
             var income = await RptQuery.IncomeStatementAsync(from, to, cts.Token);
+            var balanceSheet = await RptQuery.BalanceSheetAsync(to, cts.Token);
             var statementTotals = RptQuery.CalculateIncomeStatementTotals(income);
             var hasCompleteProfitLossClassification =
                 RptQuery.HasCompleteProfitAndLossClassification(statementTotals);
@@ -360,14 +361,17 @@ public sealed class FinancialAnalysisWin : BaseWin
                 => Convert.ToString(row.GetValueOrDefault("Type"), CultureInfo.InvariantCulture) ?? string.Empty;
             string SystemRole(IReadOnlyDictionary<string, object?> row)
                 => Convert.ToString(row.GetValueOrDefault("SystemRole"), CultureInfo.InvariantCulture) ?? string.Empty;
-            decimal SumTrialType(string type) => trial
-                .Where(r => string.Equals(AccountType(r), type, StringComparison.OrdinalIgnoreCase))
-                .Sum(r => Dec(r, "Balance"));
             decimal SumTrialRole(string role) => trial
                 .Where(r => string.Equals(SystemRole(r), role, StringComparison.Ordinal))
                 .Sum(r => Dec(r, "Balance"));
-            var liabilities = Math.Abs(SumTrialType("LIABILITY"));
-            var equity = Math.Abs(SumTrialType("EQUITY"));
+            decimal SumBalanceSheetType(string type) => balanceSheet
+                .Where(r => string.Equals(AccountType(r), type, StringComparison.OrdinalIgnoreCase))
+                .Sum(r => Dec(r, "Amount"));
+
+            // Include the Balance Sheet's current-earnings row in equity.
+            // Trial Balance account-type totals alone omit unclosed P&L.
+            var liabilities = SumBalanceSheetType("LIABILITY");
+            var equity = SumBalanceSheetType("EQUITY");
             var revenue = statementTotals.Revenue;
             var cogs = statementTotals.CostOfSales;
             var otherExpenses = statementTotals.OperatingExpenses
@@ -397,7 +401,7 @@ public sealed class FinancialAnalysisWin : BaseWin
             _rows.Add(new RatioRow
             {
                 Ratio = T("FinAnalysis.DebtEquity"),
-                Value = equity == 0 ? "n/a" : F2Ui.Fmt(liabilities / equity),
+                Value = liabilities < 0m || equity <= 0m ? "n/a" : F2Ui.Fmt(liabilities / equity),
                 Inputs = $"{T("FinAnalysis.Liabilities")} = {F2Ui.Fmt(liabilities)}; {T("FinAnalysis.Equity")} (3*) = {F2Ui.Fmt(equity)}"
             });
             _rows.Add(new RatioRow
