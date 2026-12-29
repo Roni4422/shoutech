@@ -225,22 +225,24 @@ for tab, key, label in entries:
 
 cnt = collections.Counter(r[5] for r in rows)
 print(f"ribbon entries: {len(rows)}  verdicts: {dict(cnt)}")
-print("\n-- fallthrough (no route) --")
+print("\\n-- fallthrough (no route) --")
 for r in rows:
-    if r[5].startswith("c-"): print(r)
-print("\n-- shared targets (same window, multiple keys) --")
-tgt = collections.defaultdict(list)
-for r in rows: tgt[r[4]].append(r[1])
-for t, ks in sorted(tgt.items()):
-    if len(ks) > 1 and t not in ("-", "(action)"): print(t, ks)
-print("\n-- targets missing window class --")
+    if r[5] == "c-fallthrough-placeholder": print(r)
+print("\\n-- unresolved route targets --")
+for r in rows:
+    if r[5] == "b-routed-target-needs-resolution": print(r)
+print("\\n-- targets missing window class --")
 for r in rows:
     t = r[4]
-    if t.endswith("Win") and t not in winclasses: print(r)
-print("\n-- non-BaseWin targets --")
+    if (t.endswith("Win") or t.endswith("Card")) and t not in winclasses: print(r)
+print("\\n-- non-central base targets --")
 for r in rows:
     t = r[4]
-    if t in winclasses and winclasses[t][0] != "BaseWin": print(r, winclasses[t])
+    if t in winclasses and winclasses[t][0] not in ("BaseWin", "RptBase"): print(r, winclasses[t])
+
+blocking = [r for r in rows if r[5].startswith("c-")]
+if blocking:
+    raise SystemExit(f"Ribbon census found {len(blocking)} missing or unrouted entries.")
 # save TSV
 out = ROOT / "docs" / "ribbon_census.tsv"
 out.write_text("tab\tkey\tlabel\troute\ttarget\tverdict\n" + "\n".join("\t".join(r) for r in rows), encoding="utf-8")
