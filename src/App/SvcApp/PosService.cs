@@ -212,6 +212,15 @@ public sealed class PosService
             if (!string.IsNullOrWhiteSpace(task.Shortcut))
             {
                 var shortcut = string.Concat(task.Shortcut.Where(character => !char.IsWhiteSpace(character)));
+                var validShortcut = shortcut.Equals("F6", StringComparison.OrdinalIgnoreCase)
+                    || shortcut.Equals("F7", StringComparison.OrdinalIgnoreCase)
+                    || shortcut.Equals("F8", StringComparison.OrdinalIgnoreCase)
+                    || (shortcut.Length == 6
+                        && shortcut.StartsWith("Ctrl+", StringComparison.OrdinalIgnoreCase)
+                        && char.IsDigit(shortcut[5]));
+                if (!validShortcut)
+                    throw new AppError(ErrorCodes.PosTerminalTaskInvalid,
+                        $"Shortcut '{task.Shortcut}' is not supported. Use F6-F8 or Ctrl+digit.", task.Shortcut);
                 if (!shortcuts.Add(shortcut))
                     throw new AppError(ErrorCodes.PosTerminalTaskInvalid,
                         $"POS shortcut '{task.Shortcut}' is assigned to more than one task on this terminal.", task.Shortcut);
