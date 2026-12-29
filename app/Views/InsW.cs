@@ -238,7 +238,11 @@ public sealed class InstallmentsWin : BaseWin
         _scheduleGrid.Columns.Add(TextCol("Installments.ReceiptNo", nameof(InstallmentScheduleRow.ReceiptNo), 125, center: true));
         ApplyPaidScheduleHighlight();
         _scheduleGrid.SelectionChanged += (_, _) => OnScheduleSelected();
-        _scheduleGrid.MouseDoubleClick += async (_, _) => await OpenReceiptAsync();
+        _scheduleGrid.MouseDoubleClick += async (_, _) =>
+        {
+            if (_scheduleGrid.SelectedItem is InstallmentScheduleRow selected && selected.Remaining > 0.005m)
+                await OpenReceiptAsync();
+        };
         var scheduleHost = new DockPanel { Margin = new Thickness(0, 0, 12, 0) };
         scheduleHost.Children.Add(_scheduleGrid);
         Grid.SetColumn(scheduleHost, 0);
