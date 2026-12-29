@@ -1591,6 +1591,29 @@ namespace ShouTech.App.Views
             object sender,
             RoutedEventArgs e)
         {
+            try
+            {
+                OnRibbonButtonClickCore(sender, e);
+            }
+            catch (Exception ex)
+            {
+                AppHost.Errors.Report(
+                    ErrorCodes.NavigationFailed,
+                    ex,
+                    "MWin.OnRibbonButtonClick");
+                MessageBox.Show(
+                    this,
+                    ex.GetBaseException().Message,
+                    Title,
+                    MessageBoxButton.OK,
+                    MessageBoxImage.Warning);
+            }
+        }
+
+        private void OnRibbonButtonClickCore(
+            object sender,
+            RoutedEventArgs e)
+        {
             if (sender is not RibbonButton button)
                 return;
 
