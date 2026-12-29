@@ -902,6 +902,26 @@ public abstract class BaseWin : Window
         numberBox.TextAlignment = TextAlignment.Center;
         ApplyFieldStyle(numberBox);
         AttachSerialSearch(numberBox, fetchByNumber, currentNumber);
+        numberBox.PreviewKeyDown += (_, e) =>
+        {
+            var key = e.Key == Key.System ? e.SystemKey : e.Key;
+            var modifiers = Keyboard.Modifiers;
+            var offset = (modifiers, key) switch
+            {
+                (ModifierKeys.Control | ModifierKeys.Shift, Key.Up) => int.MinValue,
+                (ModifierKeys.Control | ModifierKeys.Shift, Key.Down) => int.MaxValue,
+                (ModifierKeys.Control, Key.Up) => -1,
+                (ModifierKeys.Control, Key.Down) => 1,
+                (ModifierKeys.Alt, Key.PageUp) => -10,
+                (ModifierKeys.Alt, Key.PageDown) => 10,
+                _ => 0
+            };
+            if (offset == 0)
+                return;
+
+            e.Handled = true;
+            navigate(offset);
+        };
 
         var bar = new StackPanel
         {
@@ -928,7 +948,12 @@ public abstract class BaseWin : Window
             {
                 Tag = key,
                 ToolTip = T(key),
-                Focusable = true
+                Focusable = true,
+                // Record navigation remains mouse-accessible. Tab moves
+                // through data fields and the grid before the action bar;
+                // Ctrl+Arrow and Alt+PageUp/Down provide keyboard access
+                // to these auxiliary navigation commands.
+                IsTabStop = false
             };
             button.SetResourceReference(StyleProperty, "RecordNavButtonStyle");
             System.Windows.Automation.AutomationProperties.SetName(button, T(key));
