@@ -148,19 +148,18 @@ public sealed class PosInvoiceLookupWin : BaseWin, IDisposable
     {
         var managerContext = _mainWindow?.DataContext is MainShVM mainViewModel &&
             mainViewModel.IsAdministratorUser;
-        if (!managerContext &&
-            !AppHost.Permissions.HasDoc(PermCat.Documents.PosView, PermCat.Pos.ReportsView))
+        if (!AppHost.Permissions.HasDoc(PermCat.Documents.PosView, PermCat.Pos.ReportsView))
         {
             AppHost.Errors.Report(ErrorCodes.PermissionDenied, null, "PosInvoiceLookupWin.OnLoaded");
             MessageBox.Show(this, T("Permissions.PermissionDenied"), Title, MessageBoxButton.OK, MessageBoxImage.Warning);
             Close();
             return;
         }
-        // When POS was opened from the manager's main shell, use that
-        // shell's authenticated administrator context and document rights.
-        _canEdit = managerContext || AppHost.Permissions.Has(PermCat.Documents.PosUpdate);
-        _canPrint = managerContext ||
-            AppHost.Permissions.HasDoc(PermCat.Documents.PosPrint, PermCat.Pos.ReportsView);
+        // Editing historical POS documents is exposed only from the
+        // authenticated manager shell, and still requires the explicit
+        // POS update grant. Per-user denies remain authoritative.
+        _canEdit = managerContext && AppHost.Permissions.Has(PermCat.Documents.PosUpdate);
+        _canPrint = AppHost.Permissions.HasDoc(PermCat.Documents.PosPrint, PermCat.Pos.ReportsView);
         _print.IsEnabled = _canPrint;
         await RefreshRowsAsync();
         _search.Focus();
