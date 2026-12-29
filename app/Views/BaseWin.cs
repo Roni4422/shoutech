@@ -1607,8 +1607,29 @@ public abstract class BaseWin : Window
         }
 
         Walk(this);
+        (double Y, double X) PositionOf(Control control)
+        {
+            try
+            {
+                var point = control.TransformToAncestor(this).Transform(new Point(0, 0));
+                return (point.Y, point.X);
+            }
+            catch (InvalidOperationException)
+            {
+                // Popup-owned or not-yet-connected controls sort after the
+                // normal window form; they must not steal the initial caret.
+                return (double.MaxValue, double.MaxValue);
+            }
+        }
+
         var first = candidates
             .OrderBy(control => KeyboardNavigation.GetTabIndex(control))
+            .ThenBy(control => PositionOf(control).Y)
+            .ThenBy(control =>
+            {
+                var x = PositionOf(control).X;
+                return FlowDirection == FlowDirection.RightToLeft ? -x : x;
+            })
             .FirstOrDefault();
         if (first is not null)
         {
