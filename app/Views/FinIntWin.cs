@@ -99,6 +99,11 @@ public sealed class FinIntWin : BaseWin
 
     protected override async void OnLanguageChanged()
     {
+        F2Ui.ApplyTexts(
+            _labels,
+            new List<(DataGridColumn Column, string Key)>(),
+            new[] { _refreshButton, _detailsButton, _closeButton },
+            T);
         Title = T("FinInt.Title");
         foreach (var (label, key) in _chartTitles)
             label.Text = T(key);
