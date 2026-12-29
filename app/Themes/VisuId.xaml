@@ -2322,6 +2322,12 @@
             Property="BorderThickness"
             Value="0"/>
 
+        <!-- Every shared table fills its allocated layout slot when the
+             parent window is resized; columns are expanded separately by
+             BaseWin.EnsureGridFillColumn. -->
+        <Setter Property="HorizontalAlignment" Value="Stretch"/>
+        <Setter Property="VerticalAlignment" Value="Stretch"/>
+
         <Setter
             Property="FontFamily"
             Value="{DynamicResource ApplicationFontFamily}"/>
