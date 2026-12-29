@@ -850,9 +850,12 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
         // squeezed to the 660x360 minimum — nothing is ever clipped
         // and no header field is removed.
         var root = new Grid { Margin = new Thickness(4) };
-        root.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1.8, GridUnitType.Star) }); // compact invoice header
-        root.RowDefinitions.Add(new RowDefinition { Height = new GridLength(5.1, GridUnitType.Star) }); // lines schedule (dominant)
-        root.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1.6, GridUnitType.Star) }); // totals band
+        var headerWeight = _doc.Kind == InvDocKind.StockIn ? 2.2 : 1.8;
+        var linesWeight = _doc.Kind == InvDocKind.StockIn ? 4.6 : 5.1;
+        var totalsWeight = _doc.Kind == InvDocKind.StockIn ? 1.7 : 1.6;
+        root.RowDefinitions.Add(new RowDefinition { Height = new GridLength(headerWeight, GridUnitType.Star) });
+        root.RowDefinitions.Add(new RowDefinition { Height = new GridLength(linesWeight, GridUnitType.Star) });
+        root.RowDefinitions.Add(new RowDefinition { Height = new GridLength(totalsWeight, GridUnitType.Star) });
         root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto }); // action bar
 
         // ---- Toolbar ----
