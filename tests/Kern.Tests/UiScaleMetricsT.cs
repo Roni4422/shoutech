@@ -75,6 +75,9 @@ public sealed class UiScaleMetricsT
         Assert.NotNull(legacy);
         Assert.Equal(11d, legacy.GetValue(UiFontScope.Fields, 11));
         Assert.Equal(11d, legacy.GetValue(UiFontScope.ToolBar, 11));
+
+        var previousToolbarSetting = new UiFontSizes { Ribbon = 16 };
+        Assert.Equal(16d, previousToolbarSetting.GetValue(UiFontScope.ToolBar, 11));
     }
 
     [Fact]
