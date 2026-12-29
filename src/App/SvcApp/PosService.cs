@@ -196,9 +196,11 @@ public sealed class PosService
     public Task<IReadOnlyList<PosTerminalTask>> GetTerminalTasksAsync(string companyId, string terminalCode, string userId, CancellationToken cancellationToken = default)
         => _repository.GetTerminalTasksAsync(RequireCompany(companyId), terminalCode, RequireUser(userId), cancellationToken);
 
-    public Task SaveTerminalTasksAsync(string companyId, string terminalCode, IReadOnlyList<PosTerminalTask> tasks, string userId, CancellationToken cancellationToken = default)
+    public async Task SaveTerminalTasksAsync(string companyId, string terminalCode, IReadOnlyList<PosTerminalTask> tasks, string userId, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(tasks);
+        var requiredCompany = RequireCompany(companyId);
+        var requiredUser = RequireUser(userId);
         var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         var shortcuts = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         foreach (var task in tasks)
@@ -217,7 +219,24 @@ public sealed class PosService
             if (task.SortOrder is < 0 or > 10000)
                 throw new AppError(ErrorCodes.PosTerminalTaskInvalid, "A POS task sort order must be between 0 and 10000.");
         }
-        return _repository.SaveTerminalTasksAsync(RequireCompany(companyId), terminalCode, tasks, RequireUser(userId), cancellationToken);
+
+        // A shortcut is a single command namespace at the till. Enforce
+        // task/payment uniqueness here as well as in the terminal editor,
+        // so imports and non-UI callers cannot create ambiguous actions.
+        var paymentMethods = await _repository.GetPosPaymentMethodsAsync(requiredCompany, cancellationToken);
+        var paymentShortcuts = paymentMethods
+            .Where(method => !string.IsNullOrWhiteSpace(method.Shortcut))
+            .Select(method => string.Concat(method.Shortcut!.Where(character => !char.IsWhiteSpace(character))))
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var conflictingTask = tasks.FirstOrDefault(task =>
+            !string.IsNullOrWhiteSpace(task.Shortcut) &&
+            paymentShortcuts.Contains(string.Concat(task.Shortcut.Where(character => !char.IsWhiteSpace(character)))));
+        if (conflictingTask is not null)
+            throw new AppError(ErrorCodes.PosTerminalTaskInvalid,
+                $"POS shortcut '{conflictingTask.Shortcut}' is already assigned to a payment method. Assign a different shortcut to this task.",
+                conflictingTask.Shortcut);
+
+        await _repository.SaveTerminalTasksAsync(requiredCompany, terminalCode, tasks, requiredUser, cancellationToken);
     }
 
     public Task<PosTerminalTouch> GetTerminalTouchAsync(string companyId, string terminalCode, CancellationToken cancellationToken = default)
