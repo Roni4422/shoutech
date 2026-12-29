@@ -163,6 +163,7 @@ public sealed class CrmPipelineWin : BaseWin
         _stageGrid.Columns.Add(TextCol("Crm.Col.Probability", nameof(CrmStage.Probability), 70));
         _stageGrid.Columns.Add(TextCol("Crm.Col.StageType", nameof(CrmStage.StageType), 60));
         _stageGrid.SelectionChanged += (_, _) => OnStageSelected();
+        config.Children.Add(_stageGrid);
         var stageForm = CreateFormGrid(1);
         AddFormField(_labels, stageForm, 0, 0, "Crm.Col.Stage", _stageName);
         AddFormField(_labels, stageForm, 1, 0, "Crm.Col.Sequence", _stageSequence);
