@@ -311,8 +311,10 @@ public sealed class PosCheckoutWin : BaseWin
         var parts = shortcut.Split('+').Select(p => p.Trim()).ToArray();
         var keyPart = parts[^1];
         var needsCtrl = parts.Any(p => string.Equals(p, "Ctrl", StringComparison.OrdinalIgnoreCase));
-        var ctrlDown = (System.Windows.Input.Keyboard.Modifiers & System.Windows.Input.ModifierKeys.Control) != 0;
-        if (needsCtrl != ctrlDown) return false;
+        var expectedModifiers = needsCtrl
+            ? System.Windows.Input.ModifierKeys.Control
+            : System.Windows.Input.ModifierKeys.None;
+        if (System.Windows.Input.Keyboard.Modifiers != expectedModifiers) return false;
         if (keyPart.Length == 1 && char.IsDigit(keyPart[0]))
         {
             var digit = keyPart[0] - '0';
