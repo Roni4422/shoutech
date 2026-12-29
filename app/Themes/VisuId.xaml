@@ -2527,7 +2527,6 @@
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsSelected" Value="True">
                             <Setter Property="Background" Value="{DynamicResource TableSelectedBrush}"/>
-                            <Setter TargetName="CellFocusOutline" Property="Visibility" Value="Visible"/>
                         </Trigger>
                         <Trigger Property="IsKeyboardFocusWithin" Value="True">
                             <Setter Property="Background" Value="{DynamicResource TableSelectedBrush}"/>
