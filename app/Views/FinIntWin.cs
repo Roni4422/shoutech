@@ -73,8 +73,8 @@ public sealed class FinIntWin : BaseWin
     {
         Width = 1280;
         Height = 760;
-        MinWidth = 900;
-        MinHeight = 560;
+        MinWidth = 660;
+        MinHeight = 360;
         Title = T("FinInt.Title");
         BuildUi();
         Loaded += OnLoaded;
@@ -135,7 +135,7 @@ public sealed class FinIntWin : BaseWin
         root.Children.Add(header);
 
         var body = new Grid { MinHeight = 0 };
-        body.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(270) });
+        body.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(210) });
         body.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
 
         var sourceRail = BuildSourceRail();
@@ -358,7 +358,7 @@ public sealed class FinIntWin : BaseWin
         // still inherit the window's RTL/LTR direction and culture.
         var canvas = new Canvas
         {
-            MinHeight = 190,
+            MinHeight = 90,
             ClipToBounds = true,
             Background = Brushes.Transparent,
             FlowDirection = FlowDirection.LeftToRight
@@ -506,7 +506,7 @@ public sealed class FinIntWin : BaseWin
     private void DrawAgingChart(Canvas canvas)
     {
         canvas.Children.Clear();
-        if (canvas.ActualWidth < 120 || canvas.ActualHeight < 100)
+        if (canvas.ActualWidth < 80 || canvas.ActualHeight < 60)
             return;
 
         var buckets = new[]
@@ -524,7 +524,7 @@ public sealed class FinIntWin : BaseWin
         }
 
         AddLegend(canvas, 10, 2, "PrimaryBrush", T("FinInt.Receivables"));
-        AddLegend(canvas, 150, 2, "WarningBrush", T("FinInt.Payables"));
+        AddLegend(canvas, 115, 2, "WarningBrush", T("FinInt.Payables"));
 
         var width = canvas.ActualWidth;
         var height = canvas.ActualHeight;
@@ -609,7 +609,7 @@ public sealed class FinIntWin : BaseWin
         canvas.Children.Clear();
         var width = canvas.ActualWidth;
         var height = canvas.ActualHeight;
-        if (width < 120 || height < 100)
+        if (width < 80 || height < 60)
             return;
         if (rows.Count == 0 || rows.All(row => row.Value == 0m))
         {
