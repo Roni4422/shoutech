@@ -328,6 +328,46 @@ public class DefinitionServiceTests
     }
 
     [Fact]
+    public async Task Installment_RepositoryRejectsManualDownPayment()
+    {
+        var (_, connectionString, cleanup) = await CreateAsync();
+        try
+        {
+            var repository = new DefinitionRepository("SQLite", connectionString);
+            var plan = new InstallmentPlan
+            {
+                Id = "PLAN-UNVERIFIED-DOWNPAYMENT",
+                PartyCode = "501",
+                DocRef = "INV-900",
+                TotalAmount = 1000m,
+                DownPayment = 100m,
+                InstallmentCount = 1,
+                StartDate = new DateOnly(2026, 2, 1)
+            };
+            var schedule = new[]
+            {
+                new InstallmentScheduleRow
+                {
+                    Id = "SCHEDULE-UNVERIFIED-DOWNPAYMENT",
+                    Seq = 1,
+                    DueDate = new DateOnly(2026, 2, 1),
+                    Amount = 900m,
+                    Status = ScheduleStatuses.Due
+                }
+            };
+
+            await Assert.ThrowsAsync<InvalidOperationException>(() =>
+                repository.CreateInstallmentAsync(Company, plan, schedule, "tester"));
+
+            Assert.Empty(await repository.ListInstallmentsAsync(Company, "501", null));
+        }
+        finally
+        {
+            cleanup();
+        }
+    }
+
+    [Fact]
     public async Task Installment_RejectsUnknownCustomerBeforeCreatingPlan()
     {
         var (service, _, cleanup) = await CreateAsync();
