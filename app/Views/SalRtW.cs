@@ -75,8 +75,8 @@ public sealed class SalesReturnWin : BaseWin
 
     public SalesReturnWin()
     {
-        Width = 1000;
-        Height = 620;
+        Width = 1100;
+        Height = 700;
         // Screen-fit cap (verify_screenfit.py): <= 684x384. The lines
         // grid is the flexible band and scrolls internally; the form and
         // summary bands are slim and the bottom bar stays always visible.
@@ -100,7 +100,7 @@ public sealed class SalesReturnWin : BaseWin
 
     private void BuildUi()
     {
-        var root = new DockPanel { Margin = new Thickness(8) };
+        var root = new DockPanel { Margin = new Thickness(4) };
         root.Children.Add(F2Ui.StatusBar(_statusBar));
 
         F2Ui.StyleButton(_loadButton, "SalesReturn.LoadInvoice");
@@ -121,7 +121,7 @@ public sealed class SalesReturnWin : BaseWin
 
         var content = new DockPanel();
         var form = F2Ui.CreateFormGrid(2);
-        form.Margin = new Thickness(0, 0, 0, 2);
+        form.Margin = new Thickness(0);
         // Row 0: source mode + source document number (label follows
         // the mode; in no-invoice mode the number box is disabled and
         // the customer picker on row 2 is used instead).
@@ -166,7 +166,7 @@ public sealed class SalesReturnWin : BaseWin
         partyPanel.Children.Add(_partyName);
         F2Ui.AddElement(form, 2, 1, new UserControl { Content = partyPanel });
         DockPanel.SetDock(form, Dock.Top);
-        content.Children.Add(form);
+        content.Children.Add(F2Ui.HeaderHost(form));
 
         var summary = new StackPanel { Margin = new Thickness(0, 0, 0, 2) };
         _invoiceInfo.FontWeight = FontWeights.SemiBold;
