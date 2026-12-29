@@ -523,9 +523,6 @@
     "ZVariance": "Fark",
     "ReceiptTitle": "POS FİŞİ",
     "ReceiptReturnTitle": "POS İADE",
-    "Paid": "Ödendi",
-    "Refund": "İade Et",
-    "RefundAmount": "İade Tutarı",
     "ReceiptNo": "Fiş",
     "ReceiptDate": "Tarih",
     "ReceiptCustomer": "Müşteri",
@@ -3724,6 +3721,9 @@
     "Collected": "Tahsilat kaydedildi.",
     "Currency": "Para Birimi",
     "CurrencyHelp": "Üç harfli ISO para birimi kodu. Şirketin temel para birimini kullanmak için boş bırakın.",
+    "Paid": "Ödendi",
+    "Refund": "İade Et",
+    "RefundAmount": "İade Tutarı",
     "ReceiptNo": "Makbuz No."
   },
   "Loyalty": {
