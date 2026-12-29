@@ -2395,6 +2395,7 @@
     "Failed": "Échec de l'exportation."
   },
   "Invoice": {
+    "AdditionalDetails": "Détails supplémentaires",
     "ExportInvoice": "Facture d'exportation",
     "Incoterm": "Incoterm",
     "PortOfLoading": "Port d'embarquement",
