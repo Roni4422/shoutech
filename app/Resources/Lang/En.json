@@ -3723,6 +3723,7 @@
     "Paid": "Paid",
     "Refund": "Refund",
     "RefundAmount": "Refund Amount",
+    "RefundableReceiptNo": "Receipt to refund",
     "ReceiptNo": "Receipt No."
   },
   "Loyalty": {
