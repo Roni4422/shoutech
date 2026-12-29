@@ -806,6 +806,8 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
         // after a unit change incremented the old unit's line.
         var existing = _cart.FirstOrDefault(x => x.MaterialId == material.Value.Id
             && string.Equals(x.Unit, material.Value.Unit, StringComparison.OrdinalIgnoreCase));
+        var previousQuantity = existing?.Qty ?? 0m;
+        decimal? previousUnitPrice = existing?.Price;
         if (existing is not null)
         {
             existing.Qty += qtyDelta;
@@ -828,7 +830,7 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
         { existing.Price = printedTotal; existing.DiscountPct = 0m; }
         _scan.Clear(); UpdateTotals(); SetStatus($"Added {material.Value.Name} to the sale.");
         LogPosActivity(SecurityAuditLog.PosActivityItemAdded,
-            $"Action=AddScannedItem; MaterialId={material.Value.Id}; MaterialCode={code}; MaterialName={material.Value.Name}; Unit={material.Value.Unit}; QuantityDelta={qtyDelta}; LineQuantity={existing.Qty}; UnitPrice={existing.Price}; EmbeddedScaleTotal={embeddedTotal?.ToString(CultureInfo.InvariantCulture) ?? ""}");
+            $"Action=AddScannedItem; MaterialId={material.Value.Id}; MaterialCode={code}; MaterialName={material.Value.Name}; Unit={material.Value.Unit}; QuantityDelta={qtyDelta}; PreviousQuantity={previousQuantity}; NewQuantity={existing.Qty}; PreviousUnitPrice={previousUnitPrice?.ToString(CultureInfo.InvariantCulture) ?? ""}; NewUnitPrice={existing.Price.ToString(CultureInfo.InvariantCulture)}; EmbeddedScaleTotal={embeddedTotal?.ToString(CultureInfo.InvariantCulture) ?? ""}; CustomerCode={_partyCode}");
         _scan.Focus();
         _ = RefreshLineStockAsync(existing, material.Value.Id, code);
     }
@@ -1333,6 +1335,8 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
     {
         var line = _cart.FirstOrDefault(x => x.MaterialId == product.MaterialId
             && string.Equals(x.Unit, product.Unit, StringComparison.OrdinalIgnoreCase));
+        var previousQuantity = line?.Qty ?? 0m;
+        decimal? previousUnitPrice = line?.Price;
         if (line is not null)
         {
             line.Qty += 1;
@@ -1365,7 +1369,7 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
         UpdateTotals();
         SetStatus($"Added {product.Name} to the sale.");
         LogPosActivity(SecurityAuditLog.PosActivityItemAdded,
-            $"Action=AddTouchProduct; MaterialId={line.MaterialId}; MaterialCode={line.Code}; MaterialName={line.Name}; Unit={line.Unit}; LineQuantity={line.Qty}; UnitPrice={line.Price}; CustomerCode={_partyCode}");
+            $"Action=AddTouchProduct; MaterialId={line.MaterialId}; MaterialCode={line.Code}; MaterialName={line.Name}; Unit={line.Unit}; PreviousQuantity={previousQuantity}; NewQuantity={line.Qty}; PreviousUnitPrice={previousUnitPrice?.ToString(CultureInfo.InvariantCulture) ?? ""}; NewUnitPrice={line.Price.ToString(CultureInfo.InvariantCulture)}; CustomerCode={_partyCode}");
         _scan.Focus();
     }
 
