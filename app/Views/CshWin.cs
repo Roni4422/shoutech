@@ -1,10 +1,12 @@
 using System;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Globalization;
 using System.Linq;
 using System.Runtime.CompilerServices;
+using System.Text;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
@@ -38,6 +40,8 @@ public enum CshKind
 /// </summary>
 public sealed class CshWin : BaseWin, IWindowMode
 {
+    private static readonly ConcurrentDictionary<string, CompositeFormat> RefundMemoFormats =
+        new(StringComparer.Ordinal);
     protected override string? ScheduleTintName => "Teal";
 
     private readonly JournalService _journal;
@@ -268,9 +272,13 @@ public sealed class CshWin : BaseWin, IWindowMode
         _txtRefNo.Text = $"INS-RETURN:{scheduleId.Trim()}:{originalReceiptNo.Trim()}";
         _txtRefNo.IsReadOnly = true;
         var sourceReference = (installmentReference ?? string.Empty).Trim();
+        var memoTemplate = T("Installments.RefundMemo");
+        var memoFormat = RefundMemoFormats.GetOrAdd(
+            memoTemplate,
+            static template => CompositeFormat.Parse(template));
         _txtMemo.Text = string.Format(
             CultureInfo.CurrentCulture,
-            T("Installments.RefundMemo"),
+            memoFormat,
             customerName.Trim(),
             installmentNumber,
             originalReceiptNo.Trim())
