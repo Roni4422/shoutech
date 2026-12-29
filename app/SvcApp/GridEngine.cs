@@ -1,6 +1,8 @@
 using System;
+using System.Collections.Generic;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Media;
 using ShouTech.App.Interaction;
 using ShouTech.App.Views;
 
@@ -11,6 +13,39 @@ namespace ShouTech.App.Services;
 /// Excel-like interaction, virtualization and visual defaults.</summary>
 public static class GridEngine
 {
+    private static int GetGridOrdinal(Window owner, DataGrid target)
+    {
+        var grids = new List<DataGrid>();
+        var seen = new HashSet<DataGrid>();
+        CollectGrids(owner, grids, seen, visual: true);
+        CollectGrids(owner, grids, seen, visual: false);
+        var ordinal = grids.IndexOf(target);
+        return ordinal >= 0 ? ordinal : grids.Count;
+    }
+
+    private static void CollectGrids(
+        DependencyObject root, List<DataGrid> grids, HashSet<DataGrid> seen, bool visual)
+    {
+        if (root is DataGrid grid)
+        {
+            if (seen.Add(grid))
+                grids.Add(grid);
+            return;
+        }
+
+        if (visual)
+        {
+            for (var index = 0; index < VisualTreeHelper.GetChildrenCount(root); index++)
+                CollectGrids(VisualTreeHelper.GetChild(root, index), grids, seen, visual: true);
+        }
+        else
+        {
+            foreach (var child in LogicalTreeHelper.GetChildren(root))
+                if (child is DependencyObject dependency)
+                    CollectGrids(dependency, grids, seen, visual: false);
+        }
+    }
+
     private static void AttachResponsiveLayout(DataGrid grid)
     {
         var owner = Window.GetWindow(grid);
@@ -23,7 +58,7 @@ public static class GridEngine
             return;
         }
 
-        GridLayoutBehavior.Attach(grid, owner, 0);
+        GridLayoutBehavior.Attach(grid, owner, GetGridOrdinal(owner, grid));
     }
 
     /// <summary>Applies a stable document-family accent to one schedule only.
