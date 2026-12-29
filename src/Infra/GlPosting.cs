@@ -563,6 +563,8 @@ public static class GlPosting
             throw new InvalidOperationException("This installment contains a legacy collection without a linked posted receipt. Reconcile it before posting another receipt.");
 
         var normalizedPaid = Math.Min(paidTotal, scheduleAmount);
+        if (normalizedPaid <= 0.005m)
+            paidDate = null;
         var newStatus = normalizedPaid <= 0m
             ? ScheduleStatuses.Due
             : normalizedPaid + 0.005m >= scheduleAmount
