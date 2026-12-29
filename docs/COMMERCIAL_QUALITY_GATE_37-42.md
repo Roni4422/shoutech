@@ -49,6 +49,8 @@ No progress evidence was present in the issue comments at the time of this basel
 
 **Acceptance before closing:** trial balance, GL, account statement, balance sheet, income statement, cash flow, AR/AP aging, inventory valuation, sales, purchases, and tax reports reconcile to source documents and the GL; correct opening/closing balances, signs, periods, currency, and rounding; exact source drill-down; read-only report behavior; filtered totals/exports; permission-gated, offline-capable Financial Analysis; ratios hidden when required source data is absent.
 
+**2026-12-29 accounting audit:** `docs/ACCOUNTING_REMEDIATION_PRIORITY.md` records the prioritized source review. The Financial Analysis liabilities/equity ratio now derives both totals from the as-of Balance Sheet so unclosed current earnings are included. This is a source-level correction only; no build/tests are claimed. Remaining confirmed installment gaps include unverified down-payment/source-document linkage and the absence of an Edit/Save workflow in the current UI/service. GL/subledger tie-outs and full statement-family acceptance remain open.
+
 ### #40 — Central WPF window, grid, and button consistency
 
 No progress evidence was present in the issue comments at the time of this baseline.
