@@ -210,3 +210,6 @@ in Arabic RTL and English LTR remain pending; #40 stays open.
 
 The compact-field pass no longer normalizes margins on every child of any panel that happens to contain a field. That behavior could erase intentional vertical margins around whole header, grid, and footer containers. The broad panel pass has been removed; only individual field controls receive the 2px vertical row gap, while horizontal composites remain tight and container spacing is preserved. Details are in `docs/FIELD_DENSITY_AUDIT.md`. Build/tests and visual verification remain outstanding.
 
+
+The shared `F2Ui` form builder was also corrected: label/control row margins now use 2px (previously 1px), and its compact-height helper references the central 22px `FieldHeight` token rather than hardcoding 26px. This brings F2 operational forms into the same density rule.
+
