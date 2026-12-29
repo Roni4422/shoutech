@@ -45,8 +45,15 @@ public static class PosTaskOperations
     public const string PosReturn = "PosReturn";
     public const string ClearSale = "ClearSale";
     public const string Checkout = "Checkout";
+    public const string Barcode = "Barcode";
+    public const string OpenDrawer = "OpenDrawer";
+    public const string Customer = "Customer";
+    public const string InvoiceLookup = "InvoiceLookup";
     public static readonly IReadOnlyList<string> All = new[]
-        { Products, Session, HoldBill, RecallHeld, PosReturn, ClearSale, Checkout };
+    {
+        Products, Session, HoldBill, RecallHeld, PosReturn, ClearSale, Checkout,
+        Barcode, OpenDrawer, Customer, InvoiceLookup
+    };
 }
 
 /// <summary>Held-bill lifecycle (migration 066).</summary>
