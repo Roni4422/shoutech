@@ -373,9 +373,9 @@ public static class PrintSetSvc
     /// still installed) and the copy count to a print dialog.
     /// Failures are reported and leave the dialog untouched — the
     /// user can still pick a printer manually.</summary>
-    public static void ApplyDialogSettings(PrintDialog dialog, int copies)
+    public static void ApplyDialogSettings(PrintDialog dialog, int copies, string? preferredPrinter = null)
     {
-        ApplyDefaultPrinter(dialog);
+        ApplyDefaultPrinter(dialog, preferredPrinter);
         try
         {
             if (copies > 1)
@@ -397,12 +397,15 @@ public static class PrintSetSvc
     /// <summary>Applies only the stored default printer (report
     /// printing uses this without the invoice/voucher copy
     /// counts).</summary>
-    public static void ApplyDefaultPrinter(PrintDialog dialog)
+    public static void ApplyDefaultPrinter(PrintDialog dialog, string? preferredPrinter = null)
     {
         try
         {
             var settings = Load();
-            if (!string.IsNullOrWhiteSpace(settings.DefaultPrinter))
+            var printerName = string.IsNullOrWhiteSpace(preferredPrinter)
+                ? settings.DefaultPrinter
+                : preferredPrinter.Trim();
+            if (!string.IsNullOrWhiteSpace(printerName))
             {
                 using var server = new LocalPrintServer();
                 PrintQueue? match = null;
@@ -412,7 +415,7 @@ public static class PrintSetSvc
                              EnumeratedPrintQueueTypes.Connections
                          }))
                 {
-                    if (match is null && string.Equals(queue.Name, settings.DefaultPrinter,
+                    if (match is null && string.Equals(queue.Name, printerName,
                             StringComparison.OrdinalIgnoreCase))
                         match = queue;
                     else
@@ -420,6 +423,11 @@ public static class PrintSetSvc
                 }
                 if (match is not null)
                     dialog.PrintQueue = match;
+                else if (!string.IsNullOrWhiteSpace(preferredPrinter))
+                    // A terminal-specific printer may have been removed.
+                    // Fall back to the company's configured default rather
+                    // than blocking a posted POS sale.
+                    ApplyDefaultPrinter(dialog);
             }
         }
         catch (Exception ex)
