@@ -849,9 +849,9 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
         // squeezed to the 660x360 minimum — nothing is ever clipped
         // and no header field is removed.
         var root = new Grid { Margin = new Thickness(4) };
-        root.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1.35, GridUnitType.Star) }); // compact invoice header
-        root.RowDefinitions.Add(new RowDefinition { Height = new GridLength(5.25, GridUnitType.Star) }); // lines schedule (dominant)
-        root.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1.55, GridUnitType.Star) }); // totals band
+        root.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1.8, GridUnitType.Star) }); // compact invoice header
+        root.RowDefinitions.Add(new RowDefinition { Height = new GridLength(5.1, GridUnitType.Star) }); // lines schedule (dominant)
+        root.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1.6, GridUnitType.Star) }); // totals band
         root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto }); // action bar
 
         // ---- Toolbar ----
@@ -906,7 +906,7 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
         Grid.SetRow(actionBar, 3);
         root.Children.Add(actionBar);
 
-        // ---- Top 30%: header fields (compact, no large gaps) ----
+        // ---- Compact header: four essential rows, secondary details collapsed ----
         var headerHost = new Border
         {
             Child = new ScrollViewer { Content = BuildHeaderPanel(), VerticalScrollBarVisibility = ScrollBarVisibility.Auto, HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled },
@@ -922,7 +922,7 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
         Grid.SetRow(headerHost, 0);
         root.Children.Add(headerHost);
 
-        // ---- Middle 40%: lines grid ----
+        // ---- Main work area: invoice lines grid ----
         ConfigureGrid();
         // The schedule always offers the next line: filling the last
         // row appends a fresh blank one (central behavior; the window
