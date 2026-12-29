@@ -5867,6 +5867,7 @@
     "PrintPreviousBalance": "Print previous balance on invoices",
     "PrintCurrentBalance": "Print current balance on invoices",
     "PrintUserOnInvoice": "Print the posting user on invoices",
+      "AutoPrintPostedInvoices": "Print invoice immediately after posting",
     "PrintDefaultPrinter": "Default printer",
     "PrintSystemDefault": "System default",
     "PrintInvoiceCopies": "Invoice print copies",
