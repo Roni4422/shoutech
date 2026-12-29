@@ -56,6 +56,7 @@ public sealed class DocSearchWin : BaseWin, IWindowMode, IInfoContextProvider
     private readonly Button _btnClose = new();
     private readonly DataGrid _grid = new();
     private readonly DataGrid _eventsGrid = new();
+    private Grid? _bodyLayout;
     private readonly ObservableCollection<ShouTech.Infrastructure.DocEventRow> _events = new();
     private readonly TextBlock _lblStatus = new();
     private ObservableCollection<DocRow> _rows = new();
@@ -137,7 +138,8 @@ public sealed class DocSearchWin : BaseWin, IWindowMode, IInfoContextProvider
         var body = new Grid();
         body.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
         body.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
-        body.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+        body.RowDefinitions.Add(new RowDefinition { Height = new GridLength(0) });
+        _bodyLayout = body;
 
         // Filter bar = one shared column grid (4 pairs), side labels,
         // equal quarters aligned to one grid (Phenix rule).
@@ -184,7 +186,7 @@ public sealed class DocSearchWin : BaseWin, IWindowMode, IInfoContextProvider
         _eventsGrid.CanUserAddRows = false;
         _eventsGrid.IsReadOnly = true;
         _eventsGrid.AlternationCount = 2;
-        _eventsGrid.Height = 150;
+        _eventsGrid.MinHeight = 70;
         _eventsGrid.Margin = new Thickness(0, 8, 0, 0);
         _eventsGrid.Visibility = Visibility.Collapsed;
         _eventsGrid.SetResourceReference(StyleProperty, "VisuDataGridStyle");
@@ -229,6 +231,11 @@ public sealed class DocSearchWin : BaseWin, IWindowMode, IInfoContextProvider
             foreach (var ev in events)
                 _events.Add(ev);
             _eventsGrid.Visibility = Visibility.Visible;
+            if (_bodyLayout is { RowDefinitions.Count: > 2 })
+            {
+                _bodyLayout.RowDefinitions[1].Height = new GridLength(3, GridUnitType.Star);
+                _bodyLayout.RowDefinitions[2].Height = new GridLength(1, GridUnitType.Star);
+            }
             _lblStatus.Text = $"{T("DocSearch.Events")}: {_events.Count}";
         }
         catch (Exception ex)
