@@ -1570,9 +1570,12 @@ public abstract class BaseWin : Window
                 "WindowLifecycle",
                 $"Window={GetType().Name}; Stage={stage}; ElapsedMs={elapsedMs}");
         }
-        catch
+        catch (Exception ex)
         {
-            // Diagnostics must never block window initialization.
+            AppHost.Errors.Report(
+                ErrorCodes.NonFatalInternalFailure,
+                ex,
+                "BaseWin.LogWindowLifecycle");
         }
     }
 

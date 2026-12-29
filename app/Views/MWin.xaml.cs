@@ -1626,9 +1626,12 @@ namespace ShouTech.App.Views
             {
                 AppHost.Logging?.LogLifecycle("RibbonNavigation", message);
             }
-            catch
+            catch (Exception ex)
             {
-                // Diagnostics must never block ribbon navigation.
+                AppHost.Errors.Report(
+                    ErrorCodes.NonFatalInternalFailure,
+                    ex,
+                    "MWin.LogRibbonDispatch");
             }
         }
 
