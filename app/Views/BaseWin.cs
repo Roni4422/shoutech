@@ -170,6 +170,29 @@ public abstract class BaseWin : Window
         if (e.Key != Key.F1 || e.IsRepeat || this is HelpWin)
             return;
 
+        var focused = Keyboard.FocusedElement as DependencyObject;
+        var shift = (Keyboard.Modifiers & ModifierKeys.Shift) != 0;
+        if (!shift)
+        {
+            // F1 searches in data-entry contexts. A lookup field opens its
+            // own entity search; a grid opens its grid search. Shift+F1
+            // keeps the conventional help command available.
+            if (ContextualSearchRegistry.TryOpen(focused))
+            {
+                e.Handled = true;
+                return;
+            }
+            if (IsFocusWithinGrid(focused))
+                return;
+
+            if (focused is TextBoxBase or ComboBox or DatePicker or PasswordBox)
+            {
+                e.Handled = true;
+                OpenWindowSearch();
+                return;
+            }
+        }
+
         e.Handled = true;
         try
         {
@@ -180,6 +203,17 @@ public abstract class BaseWin : Window
         {
             AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "BaseWin.F1Help");
         }
+    }
+
+    private static bool IsFocusWithinGrid(DependencyObject? focused)
+    {
+        for (var node = focused; node is not null;
+             node = VisualTreeHelper.GetParent(node) ?? LogicalTreeHelper.GetParent(node))
+        {
+            if (node is DataGrid)
+                return true;
+        }
+        return false;
     }
 
     /// <summary>
@@ -235,6 +269,19 @@ public abstract class BaseWin : Window
                 // field when it has no schedule.
                 e.Handled = true;
                 OpenWindowSearch();
+            }
+            else if (key == Key.F3 && !shift && !ctrl && !alt)
+            {
+                var focused = Keyboard.FocusedElement as DependencyObject;
+                if (ContextualSearchRegistry.TryOpen(focused))
+                {
+                    e.Handled = true;
+                }
+                else if (!IsFocusWithinGrid(focused))
+                {
+                    e.Handled = true;
+                    OpenWindowSearch();
+                }
             }
             else if (key == Key.F6 && !ctrl && !alt)
             {
