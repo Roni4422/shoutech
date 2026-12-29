@@ -72,6 +72,7 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
     // the bill discount, and the touch product strip.
     private ShouTech.Domain.Entities.PosSession? _session;
     private string _terminal = "T1";
+    private string? _receiptPrinterName;
     private readonly string? _definedTerminalCode;
     private int? _activeWarehouseId;
     private string? _productSearchTerm;
@@ -978,6 +979,10 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
             if (service is null) { _sessionLabel.Text = Local("NoSession", "NO SESSION"); return; }
             var settings = await service.GetSettingsAsync(CurrentCompanyCode);
             _terminal = _definedTerminalCode ?? settings.DefaultTerminalCode ?? "T1";
+            // A terminal can override the company default receipt printer.
+            // If its configured printer is unavailable, PrintSetSvc falls
+            // back to the company default without interrupting posting.
+            _receiptPrinterName = PosTermRepo.FindByCode(_terminal)?.PrinterName;
             _session = await service.GetOpenSessionAsync(CurrentCompanyCode, _terminal);
             var terminalWarehouseId = await service.GetTerminalWarehouseIdAsync(CurrentCompanyCode, _terminal);
             _activeWarehouseId = _session?.WarehouseId ?? terminalWarehouseId ?? settings.DefaultWarehouseId;
@@ -1752,7 +1757,8 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
                 WarehouseId = warehouseId
             }).ToList()
         };
-        var checkout = new PosCheckoutWin(doc, sessionId, sessionNo, _selectedPaymentMethod, discountApproval)
+        var checkout = new PosCheckoutWin(doc, sessionId, sessionNo, _selectedPaymentMethod,
+            discountApproval, _receiptPrinterName)
         {
             Owner = Owner ?? this,
             WindowStartupLocation = WindowStartupLocation.CenterOwner
