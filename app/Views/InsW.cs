@@ -80,6 +80,7 @@ public sealed class InstallmentsWin : BaseWin
         _createButton.IsEnabled = canManage;
         _deleteButton.IsEnabled = canManage;
         _collectButton.IsEnabled = canManage;
+        _refundButton.IsEnabled = canManage;
         await RefreshAsync();
     }
 
@@ -557,6 +558,8 @@ public sealed class InstallmentsWin : BaseWin
         _count.Clear();
         _startDate.SelectedDate = DateTime.Today;
         _notes.Clear();
+        _collectAmount.Clear();
+        _refundAmount.Clear();
         _schedule.Clear();
         _scheduleGrid.ItemsSource = null;
         UpdatePlanSerial();
