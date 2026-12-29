@@ -110,6 +110,20 @@ internal static class F2Ui
         return host;
     }
 
+    /// <summary>Applies the compact document-field height without changing other windows.</summary>
+    public static void CompactHeaderFields(Grid grid)
+    {
+        foreach (UIElement child in grid.Children)
+        {
+            if (child is TextBox or ComboBox or DatePicker or PasswordBox)
+            {
+                var control = (Control)child;
+                control.Height = 26;
+                control.MinHeight = 26;
+            }
+        }
+    }
+
     /// <summary>Places a registered side label and its field into the form grid.</summary>
     public static void AddField(
         List<(TextBlock Label, string Key)> labels,
