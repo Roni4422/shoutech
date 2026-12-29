@@ -46,7 +46,7 @@ public sealed class PurchaseReturnWin : BaseWin
         // summary bands are slim and the bottom bar stays always visible.
         MinWidth = 660;
         MinHeight = 360;
-        WindowStartupLocation = WindowStartupLocation.CenterScreen;
+        WindowStartupLocation = WindowStartupLocation.CenterOwner;
         BuildUi();
     }
 
