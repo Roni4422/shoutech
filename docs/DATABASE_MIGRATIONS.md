@@ -51,6 +51,12 @@ The desktop startup migrator and administrative `SqlMigrator` use the same bundl
 
 The migration-managed `outbound_messages` table is available on both providers. The Windows service reads `SHOUTECH_DB_CONNECTION` (or `SHOUTECH_CONNECTION_STRING`) and `SHOUTECH_DB_PROVIDER` (`SQLite` by default or `PostgreSQL`). Only HTTP/HTTPS webhook dispatch is implemented; email/SMS require explicit connectors. Queue rows should be inserted by application code through a parameterized outbox API and should not be edited manually in production.
 
+## CI provider-version alignment
+
+The database parity workflow and migration smoke workflow must exercise the same supported PostgreSQL major version. The parity workflow now uses PostgreSQL 16, matching the migration smoke service, and waits on `pg_isready` with a bounded retry loop rather than assuming a fixed startup delay. This avoids a false pass/fail split caused by validating migrations against different server majors and makes service startup failure explicit in the job log.
+
+The EF Core provider matrix is not a direct fit for this application because its persistence layer uses `Microsoft.Data.Sqlite` and `Npgsql` directly rather than EF Core. The applicable Microsoft guidance is still relevant at the provider-contract level: pin compatible client/provider versions and test the exact database engine versions used in production. SQLite-specific limitations (including no cross-host WAL) must not be hidden by a generic SQL abstraction. See the upstream provider compatibility and SQLite WAL documentation.
+
 ## Per-company provider isolation
 
 The provider is selected independently for each company record. Different companies on the same desktop installation may use different providers; branch-local SQLite databases are also permitted where the approved offline/synchronization topology is used.
