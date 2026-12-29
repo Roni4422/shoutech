@@ -62,3 +62,8 @@ The audit also found a second shared form builder, `F2Ui`, used by the F2 operat
 
 A modal created directly inside `DatWin` bypasses the BaseWin visual-tree pass. Its approver username/password controls were 28px high with larger vertical gaps. The dialog now reads the shared `FieldHeight` resource (22px, with a 22px fallback), uses the compact field padding and 2px row spacing, and keeps the multiline import preview and approval-reason area taller. The larger gap separating the preview from the credential-entry section remains intentional.
 
+
+## Shared document-header vertical padding
+
+The shared `F2Ui.HeaderHost` used by cash receipts/payments and journal vouchers had 4px of vertical padding above and below the fields. It is now 2px on each edge while retaining 6px horizontal padding and the 3px separation beneath the header. This saves vertical space without collapsing the boundary between the header and the entry grid.
+
