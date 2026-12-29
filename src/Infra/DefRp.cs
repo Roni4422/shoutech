@@ -590,6 +590,54 @@ public sealed class DefinitionRepository : IDefinitionRepository
         return result;
     }
 
+    public async Task<IReadOnlyList<UpcomingInstallmentRow>> ListUpcomingInstallmentsAsync(
+        string companyId, DateOnly from, DateOnly to, CancellationToken cancellationToken = default)
+    {
+        RequireCompany(companyId);
+        if (from > to)
+            throw new ArgumentException("The start date must not be after the end date.");
+
+        await using var connection = CreateConnection();
+        await connection.OpenAsync(cancellationToken).ConfigureAwait(false);
+        await using var command = CreateCommand(connection, null,
+            $@"SELECT s.id, s.installment_id, i.party_code, i.doc_ref, s.seq,
+                      s.due_date, s.amount, s.paid_amount
+               FROM installment_schedule s
+               INNER JOIN installments i
+                   ON i.id = s.installment_id AND i.company_id = s.company_id
+               WHERE s.company_id = @company
+                 AND i.status = @active
+                 AND {NotDeleted.Replace("is_deleted", "i.is_deleted")}
+                 AND s.due_date >= @from AND s.due_date <= @to
+                 AND s.status <> @paid
+                 AND (s.amount - s.paid_amount) > 0.005
+               ORDER BY s.due_date, i.party_code, s.seq
+               LIMIT {ListLimit}");
+        Add(command, "@company", companyId.Trim());
+        Add(command, "@active", InstallmentStatuses.Active);
+        Add(command, "@from", FormatDate(from));
+        Add(command, "@to", FormatDate(to));
+        Add(command, "@paid", ScheduleStatuses.Paid);
+
+        var result = new List<UpcomingInstallmentRow>();
+        await using var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
+        while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
+        {
+            result.Add(new UpcomingInstallmentRow
+            {
+                ScheduleId = ReadString(reader, 0) ?? string.Empty,
+                InstallmentId = ReadString(reader, 1) ?? string.Empty,
+                PartyCode = ReadString(reader, 2) ?? string.Empty,
+                DocRef = ReadString(reader, 3),
+                Seq = (int)ReadLong(reader, 4),
+                DueDate = ReadDate(reader, 5) ?? DateOnly.MinValue,
+                Amount = ReadDecimal(reader, 6),
+                PaidAmount = ReadDecimal(reader, 7)
+            });
+        }
+        return result;
+    }
+
     public async Task SoftDeleteInstallmentAsync(string companyId, string installmentId, string actor, CancellationToken cancellationToken = default)
     {
         RequireCompany(companyId);
