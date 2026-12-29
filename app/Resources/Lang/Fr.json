@@ -3724,6 +3724,7 @@
     "Paid": "Payé",
     "Refund": "Rembourser",
     "RefundAmount": "Montant remboursé",
+    "RefundMemo": "Remboursement à {0} pour l’échéance {1} ; annulation du reçu n° {2}",
     "RefundableReceiptNo": "Reçu à rembourser",
     "ReceiptNo": "N° du reçu"
   },
