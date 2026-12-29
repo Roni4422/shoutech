@@ -1584,8 +1584,6 @@ public abstract class BaseWin : Window
         if (first is not null)
         {
             first.Focus();
-            if (first is TextBox textBox)
-                textBox.SelectAll();
             return;
         }
 
