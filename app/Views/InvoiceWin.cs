@@ -1080,18 +1080,13 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
     }
 
     /// <summary>
-    /// Owner header spec (2026-12-01), one shared column grid of
-    /// label/field pairs in three groups. In Arabic (RTL) the start
-    /// group is on the right; the whole window mirrors centrally in
-    /// LTR languages. Row 1: date at the start side, invoice number
-    /// at the end side, nothing in the middle. Row 2: payment combo
-    /// (Cash/Credit/Checks) and the customer lookup. Row 3: currency
-    /// with its equivalence, sales rep, warehouse. Row 4: tax lookup
-    /// with search icon, cost center, account. Row 5: statement
-    /// spanning the start+middle fields, goods account. Persisted
-    /// fields with no place in the drawing (receipt, reference,
-    /// branch, and the kind-conditional due/valid/target fields)
-    /// keep a slim strip below so no stored data becomes unreachable.
+    /// Compact document header shared by sales and purchase invoices:
+    /// date/number, payment/party/currency, warehouse/representative/tax,
+    /// and a single-line statement remain visible. Cost center, ledger
+    /// accounts, receipt/reference/branch metadata, export details and
+    /// kind-specific optional fields live in a collapsed details section.
+    /// The three paired columns mirror with the active RTL/LTR direction.
+    /// Stock-in/material-entry documents retain their previous layout.
     /// </summary>
     private DockPanel BuildHeaderPanel()
     {
