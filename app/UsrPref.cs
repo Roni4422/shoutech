@@ -30,6 +30,7 @@ public enum UiFontScope
     Menus,
     WindowTitles,
     Ribbon,
+    ToolBar,
     StatusBar
 }
 
@@ -44,6 +45,7 @@ public sealed class UiFontSizes
     public double? Menus { get; set; }
     public double? WindowTitles { get; set; }
     public double? Ribbon { get; set; }
+    public double? ToolBar { get; set; }
     public double? StatusBar { get; set; }
 
     public double GetValue(UiFontScope scope, double global)
@@ -58,6 +60,7 @@ public sealed class UiFontSizes
             UiFontScope.Menus => Menus,
             UiFontScope.WindowTitles => WindowTitles,
             UiFontScope.Ribbon => Ribbon,
+            UiFontScope.ToolBar => ToolBar,
             UiFontScope.StatusBar => StatusBar,
             _ => null
         };
@@ -77,6 +80,7 @@ public sealed class UiFontSizes
             case UiFontScope.Menus: Menus = size; break;
             case UiFontScope.WindowTitles: WindowTitles = size; break;
             case UiFontScope.Ribbon: Ribbon = size; break;
+            case UiFontScope.ToolBar: ToolBar = size; break;
             case UiFontScope.StatusBar: StatusBar = size; break;
         }
     }
@@ -91,6 +95,7 @@ public sealed class UiFontSizes
         Menus = NormalizeValue(Menus);
         WindowTitles = NormalizeValue(WindowTitles);
         Ribbon = NormalizeValue(Ribbon);
+        ToolBar = NormalizeValue(ToolBar);
         StatusBar = NormalizeValue(StatusBar);
     }
 
