@@ -611,9 +611,13 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
 
     private void SelectPaymentMethod(ShouTech.Domain.Entities.PosPaymentMethod method)
     {
+        var previousMethod = _selectedPaymentMethod;
         _selectedPaymentMethod = method.Code;
         UpdatePaymentButtons();
         SaveCartDraft();
+        if (!string.Equals(previousMethod, method.Code, StringComparison.OrdinalIgnoreCase))
+            LogPosActivity("POS_PAYMENT_METHOD_SELECTED",
+                $"Action=SelectPaymentMethod; PreviousMethod={previousMethod}; NewMethod={method.Code}; CustomerCode={_partyCode}; CartTotal={_cart.Sum(line => line.LineTotal)}");
         // The drawer opens when a cash sale completes, not when
         // the Cash button is merely selected.
         SetStatus($"Payment method selected: {method.DisplayNameFor(AppHost.Localization.GetCurrentLanguage())}.");
