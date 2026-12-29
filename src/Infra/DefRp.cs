@@ -428,6 +428,9 @@ public sealed class DefinitionRepository : IDefinitionRepository
                 throw new InvalidOperationException("A customer is required for an installment plan.");
             if (plan.TotalAmount <= 0m || plan.DownPayment < 0m || plan.DownPayment >= plan.TotalAmount)
                 throw new InvalidOperationException("Installment total and down payment are outside the permitted range.");
+            if (plan.DownPayment > 0m)
+                throw new InvalidOperationException(
+                    "A down payment cannot reduce the installment balance by manual entry. Post the customer receipt first and create the plan for the verified outstanding balance.");
             if (plan.InstallmentCount <= 0 || schedule.Count != plan.InstallmentCount)
                 throw new InvalidOperationException("The installment schedule count must match the plan.");
             if (schedule.Any(row => row.Amount <= 0m || row.Seq <= 0)
