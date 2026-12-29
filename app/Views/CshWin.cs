@@ -186,6 +186,7 @@ public sealed class CshWin : BaseWin, IWindowMode
         _txtCur.Text = currency;
         await RefreshInstallmentRateAsync();
         _txtRefNo.Text = $"INS:{scheduleId.Trim()}";
+        _txtRefNo.IsReadOnly = true;
         var sourceReference = (installmentReference ?? string.Empty).Trim();
         _txtMemo.Text = string.IsNullOrWhiteSpace(sourceReference)
             ? $"Payment from {payerName.Trim()} for installment {installmentNumber}"
@@ -265,6 +266,7 @@ public sealed class CshWin : BaseWin, IWindowMode
         _txtCur.Text = currency;
         await RefreshInstallmentRateAsync();
         _txtRefNo.Text = $"INS-RETURN:{scheduleId.Trim()}:{originalReceiptNo.Trim()}";
+        _txtRefNo.IsReadOnly = true;
         var sourceReference = (installmentReference ?? string.Empty).Trim();
         _txtMemo.Text = $"Refund to {customerName.Trim()} for installment {installmentNumber}; cancel receipt voucher {originalReceiptNo.Trim()}"
             + (string.IsNullOrWhiteSpace(sourceReference) ? string.Empty : $" ({sourceReference})");
@@ -693,6 +695,7 @@ public sealed class CshWin : BaseWin, IWindowMode
         _storedDocNo = LangDirSv.WesternDigits(AllocateVoucherNumber());
         _txtDocNo.Text = _storedDocNo;
         _txtDocNo.IsReadOnly = false;
+        _txtRefNo.IsReadOnly = false;
         _dtDate.SelectedDate = DateTime.Today;
         var cashDisplay = AccRepo.ResolveCashAccount();
         _txtBox.Text = AccRepo.MatchAccount(cashDisplay).Account?.Code ?? string.Empty;
