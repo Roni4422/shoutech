@@ -89,6 +89,9 @@ public abstract class BaseWin : Window
     /// <summary>Allows tall work windows to use the full available work area.</summary>
     protected virtual bool WorkAreaCapExempt => false;
 
+    /// <summary>Opens report surfaces maximized while retaining normal window controls.</summary>
+    protected virtual bool OpenMaximized => false;
+
     /// <summary>When false, geometry persistence is skipped (e.g. modal dialogs).</summary>
     protected virtual bool PersistGeometry => true;
 
@@ -2570,6 +2573,11 @@ public abstract class BaseWin : Window
 
         _geometryWired = true;
         _geometryRestored = WinPref.RestoreGeometry(this, GeometryScope());
+        if (OpenMaximized)
+        {
+            ResizeMode = ResizeMode.CanResize;
+            WindowState = System.Windows.WindowState.Maximized;
+        }
         Closing += OnGeometryClosing;
         try
         {
