@@ -14,7 +14,6 @@ using System.Data.Common;
 using ShouTech.App.Reporting.Invoices;
 using ShouTech.App.Services;
 using ShouTech.App.Configuration;
-using ShouTech.App.ViewModels;
 
 using ShouTech.Domain;
 namespace ShouTech.App.Views;
