@@ -328,7 +328,10 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
         invoiceButton.Click += (_, _) =>
         {
             var mainWindow = Owner as MWin ??
-                System.Windows.Application.Current?.Windows.OfType<MWin>().FirstOrDefault(window => window.IsVisible);
+                System.Windows.Application.Current?.Windows.OfType<MWin>()
+                    .Where(window => window.IsLoaded && window.IsVisible)
+                    .OrderByDescending(window => window.IsActive)
+                    .FirstOrDefault();
             new PosInvoiceLookupWin(mainWindow) { Owner = this }.ShowDialog();
         };
         Grid.SetRow(commandBar, 1);
