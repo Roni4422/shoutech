@@ -192,6 +192,9 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
 
     private bool _forceReadOnly;
     private bool _allowDelete = true;
+    // A SalesInvoice created by POS keeps its SAL accounting kind but
+    // uses the POS permission family when opened from POS history.
+    private bool _posOrigin;
     private bool _syncingPayment;
     private bool _syncingDocumentDate;
 
@@ -274,11 +277,12 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
     /// silently presenting a blank new document under a fresh number —
     /// the failure mode that made DocSearch results open empty.
     /// </summary>
-    public InvoiceWin(long docId, InvDocKind kind = InvDocKind.SalesInvoice, bool readOnly = false, bool allowDelete = true)
+    public InvoiceWin(long docId, InvDocKind kind = InvDocKind.SalesInvoice, bool readOnly = false, bool allowDelete = true, bool posOrigin = false)
         : this(kind, allowHistoricalPosSale: kind == InvDocKind.PosSale)
     {
         _forceReadOnly = readOnly;
         _allowDelete = allowDelete;
+        _posOrigin = posOrigin;
         var loaded = InvRepo.Load(docId, kind)
             ?? throw new InvalidOperationException($"Document {docId} ({kind}) was not found in the current company.");
         ApplyDoc(loaded);
@@ -3725,8 +3729,23 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
     /// sales-side mappings are exactly the ones this window always
     /// enforced; purchase and stock kinds (previously ungated here)
     /// fall back to their family keys.</summary>
-    private string GenericPermissionFor(string action) => _doc.Kind switch
+    private string GenericPermissionFor(string action)
     {
+        if (_posOrigin)
+        {
+            return action switch
+            {
+                "create" => PermCat.Pos.InvoiceCreate,
+                "update" => PermCat.Documents.PosUpdate,
+                "post" => PermCat.Pos.InvoiceCreate,
+                "delete" => PermCat.Pos.InvoiceDelete,
+                "reverse" => PermCat.Documents.PosUpdate,
+                _ => PermCat.Pos.ReportsView
+            };
+        }
+
+        return _doc.Kind switch
+        {
         InvDocKind.SalesInvoice => action switch
         {
             "create" => PermCat.Sales.InvoiceCreate,
@@ -3803,7 +3822,11 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
             "delete" => PermCat.Inventory.StockAdjust,
             _ => PermCat.Inventory.StockView
         }
-    };
+        };
+    }
+
+    private string? PermissionDocKindCode =>
+        _posOrigin ? "POS" : DocKindCodeOf(_doc.Kind);
 
     /// <summary>
     /// Per-document-type action gate (PERM L5, study section 2.3):
@@ -3817,7 +3840,7 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
     private bool EnsureDocPermission(string action, string operation)
     {
         var generic = GenericPermissionFor(action);
-        var docCode = DocKindCodeOf(_doc.Kind);
+        var docCode = PermissionDocKindCode;
         bool allowed;
         if (action == "reverse")
         {
@@ -3845,7 +3868,7 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
     private void OnViewGateLoaded(object sender, RoutedEventArgs e)
     {
         var generic = GenericPermissionFor("view");
-        var docCode = DocKindCodeOf(_doc.Kind);
+        var docCode = PermissionDocKindCode;
         var allowed = docCode is null
             ? AppHost.Permissions.Has(generic)
             : AppHost.Permissions.HasDoc(PermCat.Documents.Key(docCode, "VIEW"), generic);
@@ -3862,9 +3885,11 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
     /// document kind or its generic family view.</summary>
     private bool HasFieldsPermission()
     {
-        var docCode = DocKindCodeOf(_doc.Kind);
+        var docCode = PermissionDocKindCode;
         if (docCode is null) return true;
-        var generic = _doc.Kind == InvDocKind.Quotation ? PermCat.Sales.QuotationView : PermCat.Sales.InvoiceView;
+        var generic = _posOrigin
+            ? PermCat.Pos.ReportsView
+            : _doc.Kind == InvDocKind.Quotation ? PermCat.Sales.QuotationView : PermCat.Sales.InvoiceView;
         return AppHost.Permissions.HasDoc(PermCat.Documents.Key(docCode, "FIELDS"), generic);
     }
 
@@ -3874,16 +3899,18 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
     /// the fields are (re)initialized.</summary>
     private void ApplyAccountGate()
     {
-        var docCode = DocKindCodeOf(_doc.Kind);
+        var docCode = PermissionDocKindCode;
         if (docCode is null) return;
-        var generic = _doc.Kind switch
-        {
-            InvDocKind.PurchaseInvoice or InvDocKind.PurchaseReturn => PermCat.Purchasing.InvoiceUpdate,
-            InvDocKind.PosSale => PermCat.Documents.PosUpdate,
-            InvDocKind.StockIn or InvDocKind.StockOut or InvDocKind.StockTransfer
-                or InvDocKind.OpeningStock or InvDocKind.InventoryCount => PermCat.Inventory.StockAdjust,
-            _ => PermCat.Sales.InvoiceUpdate
-        };
+        var generic = _posOrigin
+            ? PermCat.Documents.PosUpdate
+            : _doc.Kind switch
+            {
+                InvDocKind.PurchaseInvoice or InvDocKind.PurchaseReturn => PermCat.Purchasing.InvoiceUpdate,
+                InvDocKind.PosSale => PermCat.Documents.PosUpdate,
+                InvDocKind.StockIn or InvDocKind.StockOut or InvDocKind.StockTransfer
+                    or InvDocKind.OpeningStock or InvDocKind.InventoryCount => PermCat.Inventory.StockAdjust,
+                _ => PermCat.Sales.InvoiceUpdate
+            };
         var allowed = AppHost.Permissions.HasDoc(PermCat.Documents.Key(docCode, "ACCOUNT"), generic);
         _txtPartyAccount.IsEnabled = allowed;
         _txtPartyAccount.IsReadOnly = _doc.PaymentMethod == InvPaymentMethod.Credit;
