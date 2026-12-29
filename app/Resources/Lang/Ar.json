@@ -518,9 +518,6 @@
     "ZVariance": "الفرق",
     "ReceiptTitle": "إيصال نقاط بيع",
     "ReceiptReturnTitle": "مرتجع نقاط بيع",
-    "Paid": "مسدد",
-    "Refund": "إرجاع المبلغ",
-    "RefundAmount": "مبلغ الإرجاع",
     "ReceiptNo": "الإيصال",
     "ReceiptDate": "التاريخ",
     "ReceiptCustomer": "الزبون",
@@ -3824,6 +3821,9 @@
     "Collected": "تم تسجيل التحصيل.",
     "Currency": "العملة",
     "CurrencyHelp": "رمز العملة وفق معيار ISO من ثلاثة أحرف. اتركه فارغاً لاستخدام العملة الأساسية للشركة.",
+    "Paid": "مسدد",
+    "Refund": "إرجاع المبلغ",
+    "RefundAmount": "مبلغ الإرجاع",
     "ReceiptNo": "رقم سند القبض"
   },
   "Loyalty": {
