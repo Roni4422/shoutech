@@ -2395,6 +2395,7 @@
     "Failed": "Dışa aktarma başarısız."
   },
   "Invoice": {
+    "AdditionalDetails": "Ek ayrıntılar",
     "ExportInvoice": "İhracat faturası",
     "Incoterm": "Incoterm",
     "PortOfLoading": "Yükleme limanı",
