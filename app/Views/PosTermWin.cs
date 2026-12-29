@@ -353,11 +353,21 @@ public sealed class PosTermWin : BaseWin
                 SortOrder = r.SortOrder,
                 IsVisible = r.IsVisible
             }).ToList();
+            var shortcutOwners = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
             foreach (var task in tasks)
             {
                 if (!IsValidShortcut(task.Shortcut))
                     throw new AppError(ErrorCodes.PosTerminalTaskInvalid,
                         $"Shortcut '{task.Shortcut}' is not usable at the till; use F6-F8 or Ctrl+digit (F1, F2, F9 and F12 are reserved).", task.Shortcut ?? string.Empty);
+                if (!string.IsNullOrWhiteSpace(task.Shortcut))
+                {
+                    var normalizedShortcut = string.Concat(task.Shortcut.Where(character => !char.IsWhiteSpace(character)));
+                    if (shortcutOwners.TryGetValue(normalizedShortcut, out var existingOperation))
+                        throw new AppError(ErrorCodes.PosTerminalTaskInvalid,
+                            $"Shortcut '{task.Shortcut}' is assigned to both '{existingOperation}' and '{task.OperationKey}'. Assign a different shortcut to each task.",
+                            task.Shortcut);
+                    shortcutOwners.Add(normalizedShortcut, task.OperationKey);
+                }
                 if (!IsValidColour(task.Colour))
                     throw new AppError(ErrorCodes.PosTerminalTaskInvalid,
                         $"Colour '{task.Colour}' is not a valid colour; use a hex value such as #087F8C.", task.Colour ?? string.Empty);
