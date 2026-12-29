@@ -3829,7 +3829,9 @@
     "RefundAmount": "مبلغ الإرجاع",
     "RefundMemo": "إرجاع مبلغ للعميل {0} عن القسط {1}؛ إلغاء سند القبض رقم {2}",
     "RefundableReceiptNo": "سند القبض المراد إرجاعه",
-    "ReceiptNo": "رقم سند القبض"
+    "ReceiptNo": "رقم سند القبض",
+    "DueToday": "مستحق اليوم",
+    "DueTomorrow": "مستحق غداً"
   },
   "Loyalty": {
     "Title": "نقاط الولاء",
