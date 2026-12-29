@@ -243,7 +243,7 @@ public sealed class PosService
         if (conflictingTask is not null)
             throw new AppError(ErrorCodes.PosTerminalTaskInvalid,
                 $"POS shortcut '{conflictingTask.Shortcut}' is already assigned to a payment method. Assign a different shortcut to this task.",
-                conflictingTask.Shortcut);
+                conflictingTask.Shortcut ?? string.Empty);
 
         await _repository.SaveTerminalTasksAsync(requiredCompany, terminalCode, tasks, requiredUser, cancellationToken);
     }
