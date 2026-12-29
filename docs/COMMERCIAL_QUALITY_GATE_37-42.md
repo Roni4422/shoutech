@@ -216,3 +216,6 @@ The shared `F2Ui` form builder was also corrected: label/control row margins now
 
 The shared F2 document header container now uses 2px vertical padding (down from 4px) while preserving its 3px separation from the grid. This trims unused header height without removing the section boundary.
 
+
+The window-density coverage pass confirmed that the inspected XAML-backed windows and the warehouse stock-count/material-merge dialogs inherit `BaseWin`; embedded UserControls are hosted inside those windows and participate in its visual-tree normalization. The data-exchange approval modal was the input-bearing exception and now explicitly uses the shared field-height token and compact spacing. Desktop RTL/LTR/DPI visual proof remains open.
+
