@@ -3055,10 +3055,11 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
     {
         try
         {
-            // Printing is optional and must never control the posting lifecycle.
-            // The invoice is already posted before this method is called.
-            if (UsrPref.Load().AutoPrintPostedInvoices
-                && EnsureDocPermission("print", "PrintPostedInvoiceAndOpenNextAsync"))
+            // The posting transaction has already succeeded. Always offer the
+            // native print dialog for the posted invoice; cancelling that dialog
+            // skips printing but must not keep the posted invoice open or block
+            // creation of the next invoice.
+            if (EnsureDocPermission("print", "PrintPostedInvoiceAndOpenNextAsync"))
             {
                 var posted = InvRepo.Load(docId, kind);
                 if (posted is not null && posted.Status == InvDocStatus.Posted)
