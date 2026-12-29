@@ -52,3 +52,8 @@ The final behavior is narrower:
 
 This correction follows WPF's parent/child layout model: margins and padding belong to individual layout relationships, so field compaction must not rewrite container spacing globally. Microsoft reference: https://learn.microsoft.com/en-us/dotnet/desktop/wpf/advanced/alignment-margins-and-padding-overview and https://learn.microsoft.com/en-us/dotnet/desktop/wpf/advanced/layout.
 
+
+## Shared F2 form helper alignment
+
+The audit also found a second shared form builder, `F2Ui`, used by the F2 operational windows. Its labels and controls were still assigned 1px row margins, and its compact-height helper set 26px fields despite the central 22px token. It is now aligned with the same contract: 2px vertical row spacing and the shared `FieldHeight` resource (22px). This keeps installment, payment-reconciliation, project, and other F2 editor forms consistent with the BaseWin form builder.
+
