@@ -447,16 +447,25 @@ public sealed class PosCheckoutWin : BaseWin
                     AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, auditEx, "PosCheckoutWin.RecordDiscountOverride");
                 }
             }
-            ShowInfo("POS.SalePosted");
+            // The successful post is the point of no return. Printing
+            // follows immediately; it never asks a separate yes/no
+            // question. The barcode options can bypass the print window
+            // and send the receipt straight to the configured printer.
             if (_settings.AutoPrintReceipt)
             {
                 try
                 {
-                    InvPrn.PrintPosReceipt(posted, tenders, ChangeDue, CurrentCompanyDisplay, _sessionNo, CurrentUserDisplay, _settings);
+                    var silentPrint = UsrPref.Load().IsPosSilentPrintEnabled(CurrentCompanyCode);
+                    InvPrn.PrintPosReceipt(
+                        posted, tenders, ChangeDue, CurrentCompanyDisplay,
+                        _sessionNo, CurrentUserDisplay, _settings,
+                        showDialog: !silentPrint);
                 }
                 catch (Exception printEx)
                 {
                     AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, printEx, "PosCheckoutWin.PrintReceipt");
+                    MessageBox.Show(this, printEx.Message, T("Common.Error"),
+                        MessageBoxButton.OK, MessageBoxImage.Warning);
                 }
             }
             DialogResult = true;
