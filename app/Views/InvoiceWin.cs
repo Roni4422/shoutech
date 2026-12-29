@@ -1028,6 +1028,12 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
         DataGridTableBehavior.SetTabExitTarget(
             _grid,
             FlowDirection == FlowDirection.RightToLeft ? _txtPaid : _txtLinesExtra);
+        DataGridTableBehavior.SetTabReverseExitTarget(
+            _grid,
+            _doc.Kind is InvDocKind.SalesInvoice or InvDocKind.PurchaseInvoice
+                or InvDocKind.SalesReturn or InvDocKind.PurchaseReturn
+                ? _txtNotes
+                : _txtBranch);
         Grid.SetRow(footer, 0);
         bottom.Children.Add(footer);
 
