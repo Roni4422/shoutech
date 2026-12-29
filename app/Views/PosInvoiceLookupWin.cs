@@ -18,8 +18,8 @@ using ShouTech.Domain.Entities;
 namespace ShouTech.App.Views;
 
 /// <summary>
-/// POS invoice history for every document created by this till, including
-/// session-less sales and terminals configured to post SAL documents.
+/// Company-wide POS invoice history, including session-less sales
+/// and terminals configured to post SAL documents.
 /// </summary>
 public sealed class PosInvoiceLookupWin : BaseWin, IDisposable
 {
