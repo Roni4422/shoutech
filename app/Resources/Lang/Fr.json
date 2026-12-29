@@ -3721,6 +3721,7 @@
     "Collected": "Encaissement enregistré.",
     "Currency": "Devise",
     "CurrencyHelp": "Code de devise ISO à trois lettres. Laisser vide pour utiliser la devise de base de la société.",
+    "PaidCheckboxHelp": "Cliquez pour préparer un reçu. La case ne sera cochée qu’après validation du reçu ; un paiement partiel apparaît en état intermédiaire.",
     "Paid": "Payé",
     "Refund": "Rembourser",
     "RefundAmount": "Montant remboursé",
