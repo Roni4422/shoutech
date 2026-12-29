@@ -1037,10 +1037,12 @@ public sealed partial class JournalRepository : IJournalRepository
                             throw new InvalidOperationException("The voucher party link belongs to a different company.");
                     }
 
+                    var isCustomerRefund = linkDocKind == "PAY" && linkKind == "C";
                     if (!((linkDocKind == "RCV" && linkKind == "C")
-                        || (linkDocKind == "PAY" && linkKind == "S")))
+                        || (linkDocKind == "PAY" && linkKind == "S")
+                        || isCustomerRefund))
                         throw new InvalidOperationException(
-                            "Cash receipt vouchers must be linked to customers and payment vouchers must be linked to suppliers.");
+                            "Receipt vouchers must be linked to customers; payment vouchers must be linked to suppliers or be classified as customer refunds.");
 
                     await using (var partyCheck = CreateCommand(connection, transaction,
                         "SELECT COUNT(*) FROM parties WHERE company_id = @company AND kind = @kind AND ledger_id = @party AND is_deleted = " + (_provider == "PostgreSQL" ? "FALSE" : "0")))
@@ -1114,16 +1116,18 @@ public sealed partial class JournalRepository : IJournalRepository
                         controlCredit = Convert.ToDecimal(controlReader.GetValue(3), CultureInfo.InvariantCulture);
                     }
 
-                    var controlAmount = linkKind == "S" ? controlDebit : controlCredit;
-                    var wrongSideAmount = linkKind == "S" ? controlCredit : controlDebit;
-                    var voucherAmount = linkKind == "S" ? totalDebit : totalCredit;
+                    var controlAmount = isCustomerRefund || linkKind == "S" ? controlDebit : controlCredit;
+                    var wrongSideAmount = isCustomerRefund || linkKind == "S" ? controlCredit : controlDebit;
+                    var voucherAmount = isCustomerRefund || linkKind == "S" ? totalDebit : totalCredit;
                     if (Math.Abs(voucherAmount - linkAmount) > 0.005m
                         || Math.Abs(controlAmount - linkAmount) > 0.005m
                         || wrongSideAmount > 0.005m)
                         throw new InvalidOperationException(
                             $"The voucher must post exactly {linkAmount:N2} to the supplier/customer control account {controlAccount} on the settlement side before it can update the party ledger.");
 
-                    var (debit, credit) = PartyLedger.SettlementSides(linkKind, linkAmount);
+                    var (debit, credit) = isCustomerRefund
+                        ? (linkAmount, 0m)
+                        : PartyLedger.SettlementSides(linkKind, linkAmount);
                     // Step 7: the settlement inherits the voucher's own
                     // currency + header rate, so its base amount is the
                     // converted amount, never the raw foreign sum.
