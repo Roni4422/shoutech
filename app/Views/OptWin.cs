@@ -593,12 +593,12 @@ public sealed class OptWin : BaseWin
         backup.Children.Add(_btnBackup);
 
         // ---- Numbering (per-series configuration) -------------------
-        var numbering = BeginSection("Options.NumberingSection", "Options.ScopeCompany");
+        var numbering = BeginSection("Options.NumberingSection", "Options.ScopeCompany", fillContent: true);
         _numberingSection = _sectionPanels.Count - 1;
         AddReadout(numbering, _numHint);
         BuildNumberingGrid();
         var numRow = numbering.RowDefinitions.Count;
-        numbering.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+        numbering.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star), MinHeight = 120 });
         Grid.SetRow(_numGrid, numRow);
         Grid.SetColumn(_numGrid, 1);
         numbering.Children.Add(_numGrid);
@@ -1357,7 +1357,7 @@ public sealed class OptWin : BaseWin
         _numGrid.AutoGenerateColumns = false;
         _numGrid.CanUserAddRows = false;
         _numGrid.CanUserDeleteRows = false;
-        _numGrid.Height = 320;
+        _numGrid.MinHeight = 120;
         _numGrid.ItemsSource = _numRows;
         _numGrid.Columns.Add(new DataGridTextColumn { Binding = new System.Windows.Data.Binding(nameof(NumRowVm.Name)) { Mode = System.Windows.Data.BindingMode.OneWay }, Width = 170, IsReadOnly = true });
         _numGrid.Columns.Add(new DataGridTextColumn { Binding = new System.Windows.Data.Binding(nameof(NumRowVm.Prefix)), Width = 70 });
@@ -1462,7 +1462,7 @@ public sealed class OptWin : BaseWin
         PrefSet("Section", _rail.SelectedIndex.ToString(CultureInfo.InvariantCulture));
     }
 
-    private Grid BeginSection(string key, string scopeKey)
+    private Grid BeginSection(string key, string scopeKey, bool fillContent = false)
     {
         var header = new TextBlock
         {
@@ -1476,17 +1476,32 @@ public sealed class OptWin : BaseWin
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
 
-        var panel = new StackPanel { Margin = new Thickness(8, 0, 4, 0) };
-        panel.Children.Add(header);
-        panel.Children.Add(grid);
-        var scroll = new ScrollViewer
+        UIElement panel;
+        if (fillContent)
         {
-            VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
-            Content = panel,
-            Visibility = Visibility.Collapsed
-        };
-        _sectionPanels.Add(scroll);
-        _bodyHost.Children.Add(scroll);
+            var workspace = new Grid { Margin = new Thickness(8, 0, 4, 0) };
+            workspace.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+            workspace.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
+            Grid.SetRow(header, 0);
+            Grid.SetRow(grid, 1);
+            workspace.Children.Add(header);
+            workspace.Children.Add(grid);
+            panel = workspace;
+        }
+        else
+        {
+            var sectionContent = new StackPanel { Margin = new Thickness(8, 0, 4, 0) };
+            sectionContent.Children.Add(header);
+            sectionContent.Children.Add(grid);
+            panel = new ScrollViewer
+            {
+                VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
+                Content = sectionContent
+            };
+        }
+        panel.Visibility = Visibility.Collapsed;
+        _sectionPanels.Add(panel);
+        _bodyHost.Children.Add(panel);
         _sectionKeys.Add(key);
         _rail.Items.Add(new ListBoxItem());
         return grid;
