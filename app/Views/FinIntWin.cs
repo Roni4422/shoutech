@@ -404,13 +404,21 @@ public sealed class FinIntWin : BaseWin
         try
         {
             using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(60));
-            _salesRows = await RptQuery.SalesByPeriodAsync(from, to, "Month", null, cts.Token);
-            _incomeRows = await RptQuery.IncomeStatementAsync(from, to, cts.Token);
-            _receivablesRows = await RptQuery.PartyAgingAsync(true, to, cts.Token);
-            _payablesRows = await RptQuery.PartyAgingAsync(false, to, cts.Token);
-            _cashFlowRows = await RptQuery.CashFlowSectionsAsync(from, to, cts.Token);
+            var salesRows = await RptQuery.SalesByPeriodAsync(from, to, "Month", null, cts.Token);
+            var incomeRows = await RptQuery.IncomeStatementAsync(from, to, cts.Token);
+            var receivablesRows = await RptQuery.PartyAgingAsync(true, to, cts.Token);
+            var payablesRows = await RptQuery.PartyAgingAsync(false, to, cts.Token);
+            var cashFlowRows = await RptQuery.CashFlowSectionsAsync(from, to, cts.Token);
 
-            var totals = RptQuery.CalculateIncomeStatementTotals(_incomeRows);
+            // Publish one complete company/period snapshot only after every
+            // source query succeeds; charts must never mix refresh generations.
+            _salesRows = salesRows;
+            _incomeRows = incomeRows;
+            _receivablesRows = receivablesRows;
+            _payablesRows = payablesRows;
+            _cashFlowRows = cashFlowRows;
+
+            var totals = RptQuery.CalculateIncomeStatementTotals(incomeRows);
             var completeProfitLoss = RptQuery.HasCompleteProfitAndLossClassification(totals);
             var completeExpenses = RptQuery.HasCompleteExpenseClassification(totals);
             _note.Text = T("FinAnalysis.DeterministicNote")
@@ -422,6 +430,15 @@ public sealed class FinIntWin : BaseWin
         }
         catch (Exception ex)
         {
+            // A partial refresh is not a valid financial snapshot. Clear all
+            // chart inputs instead of leaving mixed-period or stale figures visible.
+            _salesRows = Array.Empty<IReadOnlyDictionary<string, object?>>();
+            _incomeRows = Array.Empty<IReadOnlyDictionary<string, object?>>();
+            _receivablesRows = Array.Empty<IReadOnlyDictionary<string, object?>>();
+            _payablesRows = Array.Empty<IReadOnlyDictionary<string, object?>>();
+            _cashFlowRows = Array.Empty<IReadOnlyDictionary<string, object?>>();
+            _note.Text = string.Empty;
+            DrawAllCharts();
             _status.Text = T("FinInt.RefreshFailed");
             AppHost.Errors.Report(ErrorCodes.ShellOperationFailed, ex, "FinIntWin.RefreshAsync");
         }
