@@ -113,17 +113,17 @@ public sealed class FinancialAnalysisWin : BaseWin
         content.RowDefinitions.Add(new RowDefinition
         {
             Height = new GridLength(1, GridUnitType.Star),
-            MinHeight = 60
+            MinHeight = 50
         });
         content.RowDefinitions.Add(new RowDefinition
         {
             Height = new GridLength(2, GridUnitType.Star),
-            MinHeight = 130
+            MinHeight = 120
         });
         content.RowDefinitions.Add(new RowDefinition
         {
             Height = new GridLength(2, GridUnitType.Star),
-            MinHeight = 80
+            MinHeight = 70
         });
         var headerContent = new StackPanel();
         var filter = F2Ui.CreateFormGrid(2);
