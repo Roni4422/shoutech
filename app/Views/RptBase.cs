@@ -42,6 +42,7 @@ public abstract class RptBase : BaseWin, IDisposable
     // surfaces, and a single recognizable report color keeps them distinct
     // from the entry windows they summarize.
     protected override string? ScheduleTintName => "Silver";
+    protected override bool OpenMaximized => true;
 
     private static readonly ConcurrentDictionary<string, CompositeFormat> StatusFormats = new(StringComparer.Ordinal);
     private readonly Grid _root = new();
