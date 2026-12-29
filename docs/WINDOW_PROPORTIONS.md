@@ -142,21 +142,31 @@ All reports share `RptBase`'s filter area: ONE 3-pair form grid; filters
 flow row by row (filter *i* → row *i*/3, pair *i*%3), so every report's
 filters have identical proportions and aligned edges.
 
-### 2.7 Window sizing — the 50% rule
+### 2.7 Ordinary work-window placement and sizing
 
-Owner rule (2026-11-17): *"Ribbon windows must be smaller than or equal
-to 50% of the screen, or of the main window when it is full-screen."*
-The 50% first-open cap applies to ordinary child work windows, not report
-surfaces. At load, `BaseWin.ClampToWorkArea` caps ordinary child-window
-width and height at 50% of the work area (`WorkAreaSizeCapFraction`). A
-maximized shell fills the work area, so the work-area halves are also the
-main-window halves — one computation implements both formulations. The
-same pass pulls any off-screen position back inside, so no window opens
-with its bottom command bar out of reach. The cap is a load-time trim,
-not a limit: no `MaxWidth`/`MaxHeight` is set, and users can resize or
-maximize ordinary child windows afterwards. Saved geometry continues to
-win for those windows. Windows smaller than the cap are never grown; a
-window is never shrunk below its declared `MinWidth`/`MinHeight`.
+The first-open default for every ordinary work window is a centered
+workspace layout. The window keeps its declared width, is centered
+horizontally over the main shell, and its outer bounds span vertically
+from the bottom edge of the shell's Ribbon control to the top edge of
+the first shell StatusBar (`MainStatusBar`). The available height is
+measured from the live WPF visual tree, not guessed from fixed pixel
+constants, so ribbon/status-bar visibility and display scaling are
+accounted for. The window remains a normal resizable WPF window with
+standard title-bar controls.
+
+This is a first-open default only. A saved per-user/company geometry is
+an explicit user preference and continues to win, including its saved
+normal size and position. Startup/about windows that opt out of
+work-window behavior keep their dedicated startup placement. If the
+shell's ribbon/status visual elements are not available at first open,
+the shared base uses a centered work-area fallback. A window's declared
+`MinHeight` remains authoritative on displays where the measured
+workspace is shorter than that minimum.
+
+The previous 50%-of-work-area first-open cap is superseded for ordinary
+work windows by this ribbon-to-status-bar workspace rule. Report
+surfaces remain a separate case and open maximized under
+`BaseWin.OpenMaximized`.
 
 ### 2.8 Report window startup and resizing
 
@@ -166,9 +176,9 @@ not a fullscreen lock: reports retain the standard title bar and
 `ResizeMode.CanResize`, including Minimize, Maximize/Restore, and Close.
 After Restore, users can move and resize the report by dragging its
 border or corners. The shared `BaseWin.OpenMaximized` policy applies to
-`RptBase` reports, standalone `TaxReportWin`, and the scheduled-report workspace `RptSchWin`; their normal-state
-bounds remain saved per user/company and are used when Restore is chosen.
-This report-specific rule supersedes the ordinary 50% first-open cap.
+`RptBase` reports, standalone `TaxReportWin`, and the scheduled-report
+workspace `RptSchWin`; their normal-state bounds remain saved per
+user/company and are used when Restore is chosen.
 
 ---
 
