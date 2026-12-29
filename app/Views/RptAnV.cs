@@ -140,9 +140,9 @@ public sealed class RptAnV : UserControl
         root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
         root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
         root.RowDefinitions.Add(new RowDefinition
-            { Height = new GridLength(1, GridUnitType.Star), MinHeight = 120 });
+            { Height = new GridLength(2, GridUnitType.Star), MinHeight = 90 });
         root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-        root.RowDefinitions.Add(new RowDefinition { Height = new GridLength(150) });
+        root.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star), MinHeight = 70 });
         root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
 
         var controls = new WrapPanel();
