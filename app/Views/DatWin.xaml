@@ -176,6 +176,7 @@
                         <Grid.RowDefinitions>
                             <RowDefinition Height="Auto"/>
                             <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
                             <RowDefinition Height="*"/>
                         </Grid.RowDefinitions>
                         <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
@@ -184,11 +185,12 @@
                             <Button x:Name="DetailsButton" Grid.Column="2" Style="{DynamicResource VisuSecondaryButtonStyle}" Content="View details" Margin="8,0,0,0" Padding="10,4" IsEnabled="False" Click="DetailsButton_Click"/>
                             <Button x:Name="HistoryButton" Grid.Column="3" Style="{DynamicResource VisuSecondaryButtonStyle}" Content="History" Margin="8,0,0,0" Padding="10,4" Click="HistoryButton_Click"/>
                         </Grid>
-                        <StackPanel Grid.Row="1" Orientation="Horizontal" Margin="0,8,0,8">
+                        <TextBlock x:Name="ResultTitleText" Grid.Row="1" FontWeight="SemiBold" Text="Operation result" Visibility="Collapsed"/>
+                        <StackPanel Grid.Row="2" Orientation="Horizontal" Margin="0,8,0,8">
                             <TextBlock x:Name="ResultStatusText" FontWeight="SemiBold" Text="Ready"/>
                             <ProgressBar x:Name="OperationProgress" Width="150" Height="8" Margin="14,0,0,0" VerticalAlignment="Center" Minimum="0" Maximum="100" Visibility="Collapsed"/>
                         </StackPanel>
-                        <TextBox x:Name="ResultTextBox" Grid.Row="2" MinHeight="40" MaxHeight="110" VerticalAlignment="Stretch" IsReadOnly="True" AcceptsReturn="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" BorderThickness="0" Background="Transparent" Padding="0"/>
+                        <TextBox x:Name="ResultTextBox" Grid.Row="3" MinHeight="40" MaxHeight="110" VerticalAlignment="Stretch" IsReadOnly="True" AcceptsReturn="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" BorderThickness="0" Background="Transparent" Padding="0"/>
                     </Grid>
                 </Border>
 
