@@ -850,9 +850,11 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
         // squeezed to the 660x360 minimum — nothing is ever clipped
         // and no header field is removed.
         var root = new Grid { Margin = new Thickness(4) };
-        var headerWeight = _doc.Kind == InvDocKind.StockIn ? 2.2 : 1.8;
-        var linesWeight = _doc.Kind == InvDocKind.StockIn ? 4.6 : 5.1;
-        var totalsWeight = _doc.Kind == InvDocKind.StockIn ? 1.7 : 1.6;
+        var compactInvoice = _doc.Kind is InvDocKind.SalesInvoice
+            or InvDocKind.PurchaseInvoice or InvDocKind.SalesReturn or InvDocKind.PurchaseReturn;
+        var headerWeight = compactInvoice ? 1.8 : 2.2;
+        var linesWeight = compactInvoice ? 5.1 : 4.6;
+        var totalsWeight = compactInvoice ? 1.6 : 1.7;
         root.RowDefinitions.Add(new RowDefinition { Height = new GridLength(headerWeight, GridUnitType.Star) });
         root.RowDefinitions.Add(new RowDefinition { Height = new GridLength(linesWeight, GridUnitType.Star) });
         root.RowDefinitions.Add(new RowDefinition { Height = new GridLength(totalsWeight, GridUnitType.Star) });
@@ -1090,8 +1092,9 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
     /// </summary>
     private DockPanel BuildHeaderPanel()
     {
-        if (_doc.Kind == InvDocKind.StockIn)
-            return BuildStockInHeaderPanel();
+        if (_doc.Kind is not (InvDocKind.SalesInvoice or InvDocKind.PurchaseInvoice
+            or InvDocKind.SalesReturn or InvDocKind.PurchaseReturn))
+            return BuildLegacyHeaderPanel();
 
         static void Size(Control control)
         {
@@ -1190,10 +1193,10 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
     }
 
     /// <summary>
-    /// Stock-in/material-entry documents retain their existing header layout;
-    /// the compact invoice redesign is scoped to sales/purchase invoices and returns.
+    /// Non-target document kinds (stock-in/out, transfers, opening stock,
+    /// inventory counts and quotations) retain their existing header layout.
     /// </summary>
-    private DockPanel BuildStockInHeaderPanel()
+    private DockPanel BuildLegacyHeaderPanel()
     {
         static void Size(Control control)
         {
