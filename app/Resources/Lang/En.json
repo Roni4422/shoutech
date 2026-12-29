@@ -1268,9 +1268,6 @@
     "ZVariance": "Variance",
     "ReceiptTitle": "POS RECEIPT",
     "ReceiptReturnTitle": "POS RETURN",
-    "Paid": "Paid",
-    "Refund": "Refund",
-    "RefundAmount": "Refund Amount",
     "ReceiptNo": "Receipt",
     "ReceiptDate": "Date",
     "ReceiptCustomer": "Customer",
@@ -3723,6 +3720,9 @@
     "Collected": "Collection recorded.",
     "Currency": "Currency",
     "CurrencyHelp": "Three-letter ISO currency code. Leave blank to use the company's base currency.",
+    "Paid": "Paid",
+    "Refund": "Refund",
+    "RefundAmount": "Refund Amount",
     "ReceiptNo": "Receipt No."
   },
   "Loyalty": {
