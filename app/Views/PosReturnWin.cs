@@ -48,7 +48,7 @@ public sealed class PosReturnWin : BaseWin
     // new sale lines below, settled on the NET (new − returned).
     private readonly Button _exchangeButton = new();
     private readonly Button _postExchangeButton = new();
-    private readonly DockPanel _exchangePanel = new();
+    private readonly Grid _exchangePanel = new();
     private readonly TextBox _newCode = new();
     private LookupSuggest<MatRepo.MatLookupRec>? _newMaterialSuggest;
     private readonly TextBox _newQty = new() { Text = "1" };
@@ -163,6 +163,15 @@ public sealed class PosReturnWin : BaseWin
     /// own cash/card refund boxes above.</summary>
     private void BuildExchangePanel()
     {
+        _exchangePanel.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+        _exchangePanel.RowDefinitions.Add(new RowDefinition
+        {
+            Height = new GridLength(1, GridUnitType.Star),
+            MinHeight = 70
+        });
+        _exchangePanel.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+        _exchangePanel.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+
         var addForm = F2Ui.CreateFormGrid(3);
         addForm.Margin = new Thickness(0, 4, 0, 2);
         F2Ui.AddField(_labels, addForm, 0, 0, "POS.ExchangeNewCode", _newCode);
@@ -180,11 +189,11 @@ public sealed class PosReturnWin : BaseWin
         Grid.SetRow(addCell, 0);
         Grid.SetColumn(addCell, 5);
         addForm.Children.Add(addCell);
-        DockPanel.SetDock(addForm, Dock.Top);
+        Grid.SetRow(addForm, 0);
         _exchangePanel.Children.Add(addForm);
 
         F2Ui.ConfigureGrid(_exchangeGrid);
-        _exchangeGrid.Height = 110;
+        _exchangeGrid.MinHeight = 70;
         _exchangeGrid.ItemsSource = _exchangeRows;
         _exchangeGrid.Columns.Add(F2Ui.TextCol(_headers, "POS.Col.Code", nameof(ExchangeRow.Code), 110));
         _exchangeGrid.Columns.Add(F2Ui.TextCol(_headers, "POS.Col.Product", nameof(ExchangeRow.Description), 220));
@@ -197,7 +206,7 @@ public sealed class PosReturnWin : BaseWin
             column.IsReadOnly = (column as DataGridTextColumn)?.Binding is not System.Windows.Data.Binding b
                 || b.Path?.Path != nameof(ExchangeRow.Qty);
         _exchangeGrid.CellEditEnding += (_, _) => Dispatcher.BeginInvoke(new Action(UpdateTotals));
-        DockPanel.SetDock(_exchangeGrid, Dock.Top);
+        Grid.SetRow(_exchangeGrid, 1);
         _exchangePanel.Children.Add(_exchangeGrid);
 
         var tenderForm = F2Ui.CreateFormGrid(4);
@@ -206,12 +215,12 @@ public sealed class PosReturnWin : BaseWin
         F2Ui.AddField(_labels, tenderForm, 0, 1, "POS.TenderCashGiven", _exCashGiven);
         F2Ui.AddField(_labels, tenderForm, 0, 2, "POS.TenderCard", _exCard);
         F2Ui.AddField(_labels, tenderForm, 0, 3, "POS.TenderOnAccount", _exOnAccount);
-        DockPanel.SetDock(tenderForm, Dock.Top);
+        Grid.SetRow(tenderForm, 2);
         _exchangePanel.Children.Add(tenderForm);
 
         _netTotal.FontWeight = FontWeights.SemiBold;
         _netTotal.Margin = new Thickness(0, 6, 0, 0);
-        DockPanel.SetDock(_netTotal, Dock.Top);
+        Grid.SetRow(_netTotal, 3);
         _exchangePanel.Children.Add(_netTotal);
     }
 
