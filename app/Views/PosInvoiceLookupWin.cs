@@ -149,8 +149,8 @@ public sealed class PosInvoiceLookupWin : BaseWin, IDisposable
         // Historical POS editing is a main-shell management action,
         // not a cashier permission. A POS opened from login alone must
         // remain a review/reprint surface even if it has other POS grants.
-        var managerContext = _mainWindow?.IsLoaded == true &&
-            _mainWindow.DataContext is MainShVM mainViewModel &&
+        var managerContext =
+            _mainWindow is { IsLoaded: true, DataContext: MainShVM mainViewModel } &&
             mainViewModel.IsAdministratorUser;
         if (!AppHost.Permissions.HasDoc(PermCat.Documents.PosView, PermCat.Pos.ReportsView))
         {
