@@ -1008,7 +1008,9 @@ public static class DataGridTableBehavior
                 var tabColumn = grid.CurrentCell.Column;
                 var tabDirection = shift ? -1 : 1;
                 grid.Dispatcher.BeginInvoke(
-                    new Action(() => MoveToNextEditableCell(grid, tabItem, tabColumn, edit: false, tabDirection)),
+                    new Action(() => MoveToNextEditableCell(
+                        grid, tabItem, tabColumn, edit: false, direction: tabDirection,
+                        moveFocusOutWhenExhausted: true)),
                     System.Windows.Threading.DispatcherPriority.Input);
                 return;
             }
@@ -1111,8 +1113,9 @@ public static class DataGridTableBehavior
             {
                 grid.CommitEdit(DataGridEditingUnit.Cell, true);
                 grid.CommitEdit(DataGridEditingUnit.Row, true);
-                MoveToNextEditableCell(grid, tabOriginItem, tabOriginColumn,
-                    edit: true, tabDirection);
+                MoveToNextEditableCell(
+                    grid, tabOriginItem, tabOriginColumn, edit: true, direction: tabDirection,
+                    moveFocusOutWhenExhausted: true);
             }), System.Windows.Threading.DispatcherPriority.Input);
             return;
         }
@@ -1260,7 +1263,12 @@ public static class DataGridTableBehavior
     }
 
     private static void MoveToNextEditableCell(
-        DataGrid grid, object? originItem, DataGridColumn? originColumn, bool edit = true, int direction = 1)
+        DataGrid grid,
+        object? originItem,
+        DataGridColumn? originColumn,
+        bool edit = true,
+        int direction = 1,
+        bool moveFocusOutWhenExhausted = false)
     {
         // All visible columns in reading order. In view mode (edit: false)
         // every column reports IsReadOnly, so all of them count as targets.
@@ -1269,7 +1277,12 @@ public static class DataGridTableBehavior
             .OrderBy(c => c.DisplayIndex)
             .ToList();
 
-        if (columns.Count == 0 || grid.Items.Count == 0) return;
+        if (columns.Count == 0 || grid.Items.Count == 0)
+        {
+            if (moveFocusOutWhenExhausted)
+                MoveFocusOutOfGrid(grid, direction);
+            return;
+        }
 
         var reachable = columns
             .Select(c => !edit || !c.IsReadOnly)
@@ -1289,7 +1302,12 @@ public static class DataGridTableBehavior
         else
         {
             var row = grid.Items.IndexOf(currentItem);
-            if (row < 0) return;
+            if (row < 0)
+            {
+                if (moveFocusOutWhenExhausted)
+                    MoveFocusOutOfGrid(grid, direction);
+                return;
+            }
 
             var currentColumn = originColumn ?? grid.CurrentCell.Column;
             var col = currentColumn == null
@@ -1300,7 +1318,15 @@ public static class DataGridTableBehavior
         }
 
         var target = GridCellNavigator.Advance(reachable, grid.Items.Count, start, direction);
-        if (target == null) return;
+        if (target == null)
+        {
+            // Tab is also the exit key for the schedule. Once there is no
+            // next editable cell, move to the next/previous control outside
+            // this DataGrid instead of trapping keyboard focus in the grid.
+            if (moveFocusOutWhenExhausted)
+                MoveFocusOutOfGrid(grid, direction);
+            return;
+        }
 
         var targetItem = grid.Items[target.Value.Row];
         var targetColumn = columns[target.Value.Column];
@@ -1318,6 +1344,28 @@ public static class DataGridTableBehavior
                     FocusCurrentCell(grid, targetItem, targetColumn);
             }),
             System.Windows.Threading.DispatcherPriority.Loaded);
+    }
+
+    private static void MoveFocusOutOfGrid(DataGrid grid, int direction)
+    {
+        var request = new TraversalRequest(
+            direction >= 0 ? FocusNavigationDirection.Next : FocusNavigationDirection.Previous);
+        UIElement? container = grid.Parent as UIElement;
+        while (container is not null)
+        {
+            if (container.MoveFocus(request))
+            {
+                var focused = Keyboard.FocusedElement as DependencyObject;
+                if (focused is null || FindParent<DataGrid>(focused) != grid)
+                    return;
+            }
+
+            container = container is Visual visual
+                ? VisualTreeHelper.GetParent(visual) as UIElement
+                : LogicalTreeHelper.GetParent(container) as UIElement;
+        }
+
+        grid.MoveFocus(request);
     }
 
     private static void FocusAndBeginEdit(DataGrid grid, object item, DataGridColumn column)
