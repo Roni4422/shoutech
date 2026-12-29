@@ -41,9 +41,9 @@ def extract_block(source, opening_brace):
 
 def method_body(source, method):
     signature = re.search(
-        r"\\b(?:public|private|protected|internal)\\s+"
-        r"(?:(?:static|async|override|virtual|new)\\s+)*"
-        r"[^;{}]+?\\b" + re.escape(method) + r"\\s*\\([^)]*\\)",
+        r"\b(?:public|private|protected|internal)\s+"
+        r"(?:(?:static|async|override|virtual|new)\s+)*"
+        r"[^;{}]+?\b" + re.escape(method) + r"\s*\([^)]*\)",
         source,
         re.S)
     if not signature:
@@ -62,28 +62,28 @@ def method_body(source, method):
 
 def resolve_body_target(source, body, seen=None):
     seen = set() if seen is None else seen
-    clean = re.sub(r"//[^\\n]*|/\\*.*?\\*/", "", body, flags=re.S)
+    clean = re.sub(r"//[^\n]*|/\*.*?\*/", "", body, flags=re.S)
 
-    window = re.search(r"\\bnew\\s+(\\w+(?:Win|Card))\\b", clean)
+    window = re.search(r"\bnew\s+(\w+(?:Win|Card))\b", clean)
     if window:
         return window.group(1)
 
     service_window = re.search(
-        r"ResolveCompanyService<([\\w]+(?:Win|Card))>", clean)
+        r"ResolveCompanyService<([\w]+(?:Win|Card))>", clean)
     if service_window:
         return service_window.group(1)
 
     factory = re.search(
-        r"\\b([\\w]+(?:Win|Card))\\.(?:Create|For|Open|Show)\\s*\\(",
+        r"\b([\w]+(?:Win|Card))\.(?:Create|For|Open|Show)\s*\(",
         clean)
     if factory:
         return factory.group(1)
 
-    definition = re.search(r"ShowDef\\(DefSets\\.(\\w+)", clean)
+    definition = re.search(r"ShowDef\(DefSets\.(\w+)", clean)
     if definition:
         return "DefManagerWin:" + definition.group(1)
 
-    delegated = re.search(r"\\b(Open[A-Z]\\w*)\\s*\\(", clean)
+    delegated = re.search(r"\b(Open[A-Z]\w*)\s*\(", clean)
     if delegated:
         method = delegated.group(1)
         if method not in seen:
@@ -92,7 +92,7 @@ def resolve_body_target(source, body, seen=None):
             if nested is not None:
                 return resolve_body_target(source, nested, seen)
 
-    if re.search(r"\\breturn\\s+true\\b", clean):
+    if re.search(r"\breturn\s+true\b", clean):
         return "(action)"
     return None
 
@@ -107,13 +107,13 @@ def cases(path):
         pending.append(match.group(1))
         end = matches[index + 1].start() if index + 1 < len(matches) else len(txt)
         body = txt[match.end():end]
-        clean = re.sub(r"//[^\\n]*|/\\*.*?\\*/", "", body, flags=re.S)
+        clean = re.sub(r"//[^\n]*|/\*.*?\*/", "", body, flags=re.S)
         if not clean.strip():
             continue
 
         target = resolve_body_target(txt, body)
         if target is None and path.name == "RptNav.cs":
-            delegated = re.search(r"\\b(Open[A-Z]\\w*)\\s*\\(", clean)
+            delegated = re.search(r"\b(Open[A-Z]\w*)\s*\(", clean)
             if delegated:
                 target = "RptNav." + delegated.group(1)
         for key in pending:
@@ -170,7 +170,7 @@ named_keys = {name2key[n] for n in named_handled if n in name2key}
 
 def named_button_target(button_name):
     match = re.search(
-        r"ReferenceEquals\\(\\s*button,\\s*" + re.escape(button_name) + r"\\)\\s*\\)\\s*\\{",
+        r"ReferenceEquals\(\s*button,\s*" + re.escape(button_name) + r"\)\s*\)\s*\{",
         mwin)
     if not match:
         return None
@@ -180,8 +180,8 @@ def named_button_target(button_name):
 
 def mwin_key_target(key):
     match = re.search(
-        r'if\\s*\\(\\s*string\\.Equals\\(\\s*LocProps\\.GetKey\\(button\\)\\s*,\\s*"'
-        + re.escape(key) + r'"[\\s\\S]*?\\)\\s*\\)\\s*\\{',
+        r'if\s*\(\s*string\.Equals\(\s*LocProps\.GetKey\(button\)\s*,\s*"'
+        + re.escape(key) + r'"[\s\S]*?\)\s*\)\s*\{',
         mwin)
     if not match:
         return None
