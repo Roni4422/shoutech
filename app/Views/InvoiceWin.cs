@@ -1097,6 +1097,8 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
         {
             control.Width = double.NaN;
             control.MinWidth = 60;
+            control.Height = 26;
+            control.MinHeight = 26;
             control.HorizontalAlignment = HorizontalAlignment.Stretch;
             control.VerticalContentAlignment = VerticalAlignment.Center;
             control.Margin = new Thickness(0);
@@ -1104,7 +1106,7 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
 
         foreach (var control in new Control[]
         {
-            _cmbPayment, _dtDate, _dtValidTill, _dtDueDate, _txtCurrency,
+            _cmbPayment, _cmbTaxSystem, _dtDate, _dtValidTill, _dtDueDate, _txtDocNo, _txtCurrency,
             _txtEquivalence, _txtTax, _txtReceiptNo, _txtReference, _txtBranch,
             _txtParty, _txtSalesRep, _txtWarehouse, _txtTargetWarehouse,
             _txtCostCenter, _txtPartyAccount, _txtGoodsAccount
@@ -1316,6 +1318,8 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
             RefreshTaxField();
             RefreshTotals();
         };
+        _cmbTaxSystem.Height = 26;
+        _txtTax.Height = 26;
         var stack = new StackPanel();
         stack.Children.Add(_cmbTaxSystem);
         stack.Children.Add(LookupField(_txtTax, () => ResolveTaxField(fromSearch: true)));
@@ -1365,8 +1369,10 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
         {
             Content = "\uE721",
             FontFamily = new FontFamily("Segoe MDL2 Assets"),
-            Width = 32,
-            MinWidth = 32,
+            Width = 26,
+            MinWidth = 26,
+            Height = 26,
+            MinHeight = 26,
             Padding = new Thickness(0),
             Margin = new Thickness(2, 0, 0, 0),
             ToolTip = T("MasterCards.Search")
