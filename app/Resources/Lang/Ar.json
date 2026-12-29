@@ -2480,6 +2480,7 @@
     "Failed": "فشل التصدير"
   },
   "Invoice": {
+    "AdditionalDetails": "تفاصيل إضافية",
     "ExportInvoice": "فاتورة تصدير",
     "Incoterm": "مصطلح التسليم",
     "PortOfLoading": "ميناء التحميل",
