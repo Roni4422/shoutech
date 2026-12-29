@@ -383,6 +383,23 @@ public sealed class InstallmentScheduleRow
     public decimal Remaining => Amount - PaidAmount;
 }
 
+/// <summary>
+/// An unpaid installment due within a requested date window. This is a
+/// read-only reminder projection; it never creates or posts a voucher.
+/// </summary>
+public sealed class UpcomingInstallmentRow
+{
+    public string ScheduleId { get; set; } = string.Empty;
+    public string InstallmentId { get; set; } = string.Empty;
+    public string PartyCode { get; set; } = string.Empty;
+    public string? DocRef { get; set; }
+    public int Seq { get; set; }
+    public DateOnly DueDate { get; set; }
+    public decimal Amount { get; set; }
+    public decimal PaidAmount { get; set; }
+    public decimal Remaining => Math.Max(0m, Amount - PaidAmount);
+}
+
 public sealed class LoyaltyAccount
 {
     public string Id { get; set; } = string.Empty;
