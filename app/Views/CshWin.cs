@@ -339,6 +339,7 @@ public sealed class CshWin : BaseWin, IWindowMode
                 (AccountingTransactionNature.Purchase, "AccountingClassification.Purchase"),
                 (AccountingTransactionNature.OtherExpense, "AccountingClassification.OtherExpense"),
                 (AccountingTransactionNature.ForeignExchangeLoss, "AccountingClassification.ForeignExchangeLoss"),
+                (AccountingTransactionNature.CustomerSettlement, "AccountingClassification.CustomerSettlement"),
                 (AccountingTransactionNature.SupplierSettlement, "AccountingClassification.SupplierSettlement")
             };
 
@@ -965,7 +966,7 @@ public sealed class CshWin : BaseWin, IWindowMode
             var budgetWarnings = await journal.PostAsync(_currentJournalId.Value, CurrentUserId);
             _isPosted = true;
             _btnPost.IsEnabled = false;
-            _btnReverse.IsEnabled = true;
+            _btnReverse.IsEnabled = false;
             SetReadOnly(true);
             RefreshCalculations();
             if (budgetWarnings.Count > 0)
@@ -1108,7 +1109,7 @@ public sealed class CshWin : BaseWin, IWindowMode
                 _chkAdvance.IsChecked = link.IsAdvance;
                 _txtPoNo.Text = link.PoDocNo ?? string.Empty;
             }
-            _btnReverse.IsEnabled = _isPosted && snapshot.Status == JournalEntryStatus.Posted;
+            _btnReverse.IsEnabled = false;
             _btnDelete.IsEnabled = snapshot.Status != JournalEntryStatus.Reversed;
             _dtDate.SelectedDate = snapshot.EntryDate.ToDateTime(TimeOnly.MinValue);
             _txtRefNo.Text = snapshot.ReferenceNumber ?? string.Empty;
