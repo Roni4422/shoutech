@@ -40,7 +40,8 @@ This is a source-level audit snapshot, not a declaration that accounting is comp
    - `BuildSchedule` calculates the financed schedule as `total_amount - down_payment`.
    - Plan creation stores the plan and schedule but does not create or verify a receipt for the down payment.
    - The window's document reference is free text; the current plan repository does not persist a foreign-key link to a source sales invoice or another approved receivable.
-   - The plan-creation repository path also does not resolve and validate the customer master record before inserting the plan. Receipt posting does validate the customer before it affects accounting.
+   - **Customer master validation has now been added at the repository transaction boundary:** the selected party must be an active, non-deleted customer in the same company. The repository also rechecks plan bounds, schedule count, positive unique sequence values, and that schedule total equals the financed balance. A focused regression test was added for an unknown customer; it has not been executed.
+   - Still open: source-document linkage, outstanding-balance validation, and proof that the down payment is backed by a posted receipt or documented settlement.
    - Before changing this, define whether plans must always originate from a posted sales invoice, or whether approved opening/other customer receivables may also be scheduled. In either case, a down payment must be evidenced by a posted receipt or a verifiable source-document settlement; it must not reduce the scheduled receivable merely because a number was typed.
 
 3. **Installment plan editing — UI/service mismatch.**
@@ -76,7 +77,7 @@ This is a source-level audit snapshot, not a declaration that accounting is comp
 
 ## Next implementation sequence
 
-1. Resolve installment plan source/down-payment policy and add customer-master validation.
+1. Complete installment source-document linkage and down-payment settlement evidence; customer-master and schedule-integrity validation are now implemented.
 2. Implement the approved source linkage and transactional plan amendments, coordinated with both provider migrations.
 3. Build GL/subledger reconciliation checks and exception reports.
 4. Complete the financial statement and cash-flow tie-out review.
