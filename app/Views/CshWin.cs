@@ -218,6 +218,84 @@ public sealed class CshWin : BaseWin, IWindowMode
         _editSnapshot = CaptureEditState();
     }
 
+    /// <summary>
+    /// Prepares a customer refund as a normal payment voucher. The customer
+    /// ledger is debited and the selected cash/bank account is credited.
+    /// The original receipt remains posted and is referenced in the memo.
+    /// </summary>
+    public async Task PrepareInstallmentRefundAsync(
+        string customerPartyCode,
+        decimal refundAmount,
+        int installmentNumber,
+        string installmentReference,
+        string currencyCode,
+        string scheduleId,
+        string originalReceiptNo)
+    {
+        if (_kind != CshKind.Payment)
+            throw new InvalidOperationException("Installment refunds must use a payment voucher.");
+        if (string.IsNullOrWhiteSpace(customerPartyCode))
+            throw new ArgumentException("The installment customer code is required.", nameof(customerPartyCode));
+        if (string.IsNullOrWhiteSpace(scheduleId))
+            throw new ArgumentException("The installment schedule identity is required.", nameof(scheduleId));
+        if (string.IsNullOrWhiteSpace(originalReceiptNo))
+            throw new ArgumentException("The original receipt number is required.", nameof(originalReceiptNo));
+        ArgumentOutOfRangeException.ThrowIfLessThanOrEqual(refundAmount, 0m);
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(installmentNumber);
+        var currency = (currencyCode ?? string.Empty).Trim().ToUpperInvariant();
+        if (currency.Length != 3 || !currency.All(char.IsAsciiLetter))
+            throw new ArgumentException("A valid three-letter currency code is required.", nameof(currencyCode));
+
+        var customer = PartyLedgerSvc.ResolveParty(customerPartyCode.Trim(), "C")
+            ?? throw new InvalidOperationException($"Customer '{customerPartyCode.Trim()}' could not be resolved in the current company.");
+        var settlementCode = PartyLedgerSvc.ResolveCustomerSettlementAccount(customer.LedgerId, customerPartyCode.Trim());
+        var match = AccRepo.MatchAccount(settlementCode);
+        if (match.Account is null
+            || match.Kind is not (AccRepo.AccountMatchKind.Exact or AccRepo.AccountMatchKind.UniquePartial)
+            || !string.Equals(match.Account.PostingMode, "Postable", StringComparison.OrdinalIgnoreCase)
+            || !string.Equals(match.Account.Status, "Active", StringComparison.OrdinalIgnoreCase))
+            throw new InvalidOperationException("The customer's settlement account must resolve to an active postable account.");
+
+        ResetVoucher();
+        _installmentScheduleId = scheduleId.Trim();
+        var customerName = customer.Name;
+        _txtParty.Text = customerName;
+        _txtPartyCode.Text = customerPartyCode.Trim();
+        _cbPartyKind.SelectedIndex = 0;
+        _txtCur.Text = currency;
+        await RefreshInstallmentRateAsync();
+        _txtRefNo.Text = $"INS-RETURN:{scheduleId.Trim()}:{originalReceiptNo.Trim()}";
+        var sourceReference = (installmentReference ?? string.Empty).Trim();
+        _txtMemo.Text = $"Refund to {customerName.Trim()} for installment {installmentNumber}; cancel receipt voucher {originalReceiptNo.Trim()}"
+            + (string.IsNullOrWhiteSpace(sourceReference) ? string.Empty : $" ({sourceReference})");
+        _txtAmount.Text = CompanyNumberFormat.FormatMoney(refundAmount, CultureInfo.CurrentCulture);
+
+        var line = _lines[0];
+        line.AccountCode = match.Account.Code;
+        line.AccountName = AccountDisplayName(match.Account);
+        line.LastAccountText = line.AccountName;
+        line.Amount = refundAmount;
+        line.Memo = _txtMemo.Text;
+
+        for (var i = 0; i < _cbNature.Items.Count; i++)
+        {
+            if (_cbNature.Items[i] is ComboBoxItem item
+                && item.Tag is AccountingTransactionNature nature
+                && nature == AccountingTransactionNature.CustomerSettlement)
+            {
+                _cbNature.SelectedIndex = i;
+                break;
+            }
+        }
+
+        SetReadOnly(false);
+        _txtCur.IsReadOnly = true;
+        _txtRate.IsReadOnly = true;
+        RefreshCalculations();
+        WarnDirty = true;
+        _editSnapshot = CaptureEditState();
+    }
+
     private async Task RefreshInstallmentRateAsync()
     {
         if (string.IsNullOrWhiteSpace(_installmentScheduleId) || _store is null)
@@ -832,7 +910,8 @@ public sealed class CshWin : BaseWin, IWindowMode
                 partyLink: partyLink?.ToRequest(CurrentCompanyCode),
                 sourceDocType: _kind == CshKind.Receipt ? "RCV" : "PAY",
                 classificationRequest: new AccountingClassificationRequest(
-                    _kind == CshKind.Receipt ? AccountingSourceKind.CustomerReceipt : AccountingSourceKind.SupplierPayment,
+                    _kind == CshKind.Receipt ? AccountingSourceKind.CustomerReceipt
+                        : PartyKind == "C" ? AccountingSourceKind.CustomerRefund : AccountingSourceKind.SupplierPayment,
                     declaredNature));
             WarnDirty = false;
             _currentJournalId = id;
