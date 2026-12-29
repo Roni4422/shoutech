@@ -2172,13 +2172,13 @@ public partial class DatWin : BaseWin, IWindowMode
 
     private void UpdateRightWorkspaceRows()
     {
-        if (RightWorkspaceGrid is null || RightWorkspaceGrid.RowDefinitions.Count < 6)
+        if (RightWorkspaceGrid is null || RightWorkspaceGrid.RowDefinitions.Count < 5)
             return;
 
         var panels = new UIElement[] { PreviewGrid, ImportMappingPanel, ImportStagingPanel };
         for (var index = 0; index < panels.Length; index++)
         {
-            RightWorkspaceGrid.RowDefinitions[index + 3].Height =
+            RightWorkspaceGrid.RowDefinitions[index + 2].Height =
                 panels[index].Visibility == Visibility.Collapsed
                     ? new GridLength(0)
                     : new GridLength(1, GridUnitType.Star);
