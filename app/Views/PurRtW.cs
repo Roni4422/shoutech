@@ -69,6 +69,7 @@ public sealed class PurchaseReturnWin : BaseWin
         F2Ui.AddField(_labels, form, 0, 0, "PurchaseReturn.OriginalInvoice", _invoiceNo);
         F2Ui.AddField(_labels, form, 0, 1, "PurchaseReturn.Reason", _reason);
         F2Ui.AddField(_labels, form, 1, 0, "PurchaseReturn.CreditNoteRef", _creditNoteRef);
+        F2Ui.CompactHeaderFields(form);
         DockPanel.SetDock(form, Dock.Top);
         content.Children.Add(F2Ui.HeaderHost(form));
 
