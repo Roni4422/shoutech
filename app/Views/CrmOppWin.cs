@@ -163,7 +163,7 @@ public sealed class CrmOppWin : BaseWin, IWindowMode
         content.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(3, GridUnitType.Star) });
         content.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(2, GridUnitType.Star), MinWidth = 320 });
         content.RowDefinitions.Add(new RowDefinition { Height = new GridLength(3, GridUnitType.Star) });
-        content.RowDefinitions.Add(new RowDefinition { Height = new GridLength(2, GridUnitType.Star), MinHeight = 140 });
+        content.RowDefinitions.Add(new RowDefinition { Height = new GridLength(2, GridUnitType.Star), MinHeight = 120 });
 
         var listPanel = new DockPanel { Margin = new Thickness(0, 0, 12, 8) };
         _oppsHeader.FontWeight = FontWeights.SemiBold;
