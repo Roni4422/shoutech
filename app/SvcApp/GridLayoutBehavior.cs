@@ -5,6 +5,7 @@ using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Data;
+using System.Windows.Media;
 using System.Windows.Threading;
 using ShouTech.Domain;
 
@@ -24,6 +25,7 @@ public static class GridLayoutBehavior
         public bool Restored { get; set; }
         public bool HasSavedLayout { get; set; }
         public bool BoundaryApplied { get; set; }
+        public bool HostRowPromoted { get; set; }
         public bool SaveQueued { get; set; }
         public HashSet<DataGridColumn> Hooked { get; } = new();
     }
@@ -51,12 +53,14 @@ public static class GridLayoutBehavior
         {
             RestoreWhenReady(grid, state);
             ApplyBoundaryLayout(grid, state);
+            ApplyResponsiveHostRow(grid, state);
             HookColumns(grid, state);
         };
         grid.LayoutUpdated += (_, _) =>
         {
             RestoreWhenReady(grid, state);
             ApplyBoundaryLayout(grid, state);
+            ApplyResponsiveHostRow(grid, state);
             HookColumns(grid, state);
         };
         DependencyPropertyDescriptor.FromProperty(FrameworkElement.FlowDirectionProperty, typeof(DataGrid))
@@ -74,27 +78,92 @@ public static class GridLayoutBehavior
         {
             RestoreWhenReady(grid, state);
             ApplyBoundaryLayout(grid, state);
+            ApplyResponsiveHostRow(grid, state);
             HookColumns(grid, state);
         }
     }
 
     private static void ApplyBoundaryLayout(DataGrid grid, GridState state)
     {
-        // Stretch the table itself, then let its last column absorb spare
-        // space once. Saved user widths are restored afterwards and must
-        // never be overwritten by repeated LayoutUpdated events.
+        // Stretch the table in both dimensions. Keep saved user widths intact;
+        // otherwise let the most descriptive visible column absorb spare width.
         grid.HorizontalAlignment = HorizontalAlignment.Stretch;
         grid.VerticalAlignment = VerticalAlignment.Stretch;
         if (state.BoundaryApplied || state.HasSavedLayout || grid.Columns.Count == 0)
             return;
 
-        var finalColumn = grid.Columns.LastOrDefault(
-            column => column.Visibility == Visibility.Visible);
-        if (finalColumn is null)
+        var flexibleColumn = grid.Columns
+            .Where(column => column.Visibility == Visibility.Visible)
+            .Where(column => column is not DataGridCheckBoxColumn)
+            .OrderByDescending(IsReadableColumn)
+            .ThenByDescending(column => column.ActualWidth)
+            .FirstOrDefault()
+            ?? grid.Columns.LastOrDefault(column => column.Visibility == Visibility.Visible);
+        if (flexibleColumn is null)
             return;
 
-        finalColumn.Width = new DataGridLength(1, DataGridLengthUnitType.Star);
+        flexibleColumn.Width = new DataGridLength(1, DataGridLengthUnitType.Star);
         state.BoundaryApplied = true;
+    }
+
+    private static bool IsReadableColumn(DataGridColumn column)
+    {
+        var identity = (column.SortMemberPath ?? string.Empty) + " "
+            + (column.Header?.ToString() ?? string.Empty);
+        return identity.Contains("Name", StringComparison.OrdinalIgnoreCase)
+            || identity.Contains("Description", StringComparison.OrdinalIgnoreCase)
+            || identity.Contains("Statement", StringComparison.OrdinalIgnoreCase)
+            || identity.Contains("Item", StringComparison.OrdinalIgnoreCase)
+            || identity.Contains("Account", StringComparison.OrdinalIgnoreCase)
+            || identity.Contains("Customer", StringComparison.OrdinalIgnoreCase)
+            || identity.Contains("Supplier", StringComparison.OrdinalIgnoreCase)
+            || identity.Contains("Warehouse", StringComparison.OrdinalIgnoreCase);
+    }
+
+    private static void ApplyResponsiveHostRow(DataGrid grid, GridState state)
+    {
+        if (state.HostRowPromoted || !grid.IsVisible)
+            return;
+
+        DependencyObject current = grid;
+        while (true)
+        {
+            var parent = LogicalTreeHelper.GetParent(current)
+                ?? VisualTreeHelper.GetParent(current);
+            if (parent is null || parent is Window)
+                return;
+
+            if (parent is StackPanel stack && stack.Orientation == Orientation.Vertical)
+                return;
+            if (parent is ScrollViewer scroll
+                && scroll.VerticalScrollBarVisibility != ScrollBarVisibility.Disabled)
+                return;
+
+            if (parent is Grid host && current is UIElement hostChild
+                && host.RowDefinitions.Count > 1)
+            {
+                var rowIndex = Grid.GetRow(hostChild);
+                if (rowIndex >= 0 && rowIndex < host.RowDefinitions.Count)
+                {
+                    var row = host.RowDefinitions[rowIndex];
+                    var columnIndex = Grid.GetColumn(hostChild);
+                    var hasSiblingInCell = host.Children
+                        .OfType<UIElement>()
+                        .Any(child => !ReferenceEquals(child, hostChild)
+                            && child.Visibility == Visibility.Visible
+                            && Grid.GetRow(child) == rowIndex
+                            && Grid.GetColumn(child) == columnIndex);
+                    if (row.Height.IsAuto && !hasSiblingInCell)
+                    {
+                        row.Height = new GridLength(1, GridUnitType.Star);
+                        state.HostRowPromoted = true;
+                        return;
+                    }
+                }
+            }
+
+            current = parent;
+        }
     }
 
     private static void RestoreWhenReady(DataGrid grid, GridState state)
