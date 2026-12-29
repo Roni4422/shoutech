@@ -5984,6 +5984,7 @@
     "PrintLogoInvalid": "يرجى اختيار صورة PNG أو JPEG.",
     "BarcodeSection": "الباركود",
     "BcdActive": "تحليل الباركود المركّب مفعّل",
+    "BcdSilentPosPrint": "طباعة إيصال نقاط البيع مباشرة دون فتح نافذة الطباعة",
     "BcdPrefix": "بادئة الملصق",
     "BcdTotalLength": "طول الملصق الكلي",
     "BcdCodeSegment": "مقطع رمز المادة",
