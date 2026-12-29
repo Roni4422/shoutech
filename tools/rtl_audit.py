@@ -358,8 +358,19 @@ def central_style_failures():
     if 'public bool ShowToolBar { get; set; }' not in user_pref or 'public bool ShowToolBar { get; set; } = true;' in user_pref:
         failures.append("ShowToolBar is not opt-in by default")
     basewin_spacing = (VIEWS / "BaseWin.cs").read_text(encoding="utf-8", errors="ignore")
-    if 'new Thickness(0, 0, 0, 2)' not in basewin_spacing or 'm.Left > 0 ? 2 : 0' not in basewin_spacing:
-        failures.append("BaseWin form spacing is not centrally normalized to 2px")
+    form_margin_is_two_px = re.search(
+        r"FormFieldMargin\\s*=\\s*new\\s*\\(\\s*0\\s*,\\s*0\\s*,\\s*0\\s*,\\s*2\\s*\\)",
+        basewin_spacing,
+    )
+    form_controls_use_shared_margin = "fe.Margin = FormFieldMargin;" in basewin_spacing
+    compact_spacing_preserves_composites = re.search(
+        r"element\\.Margin\\s*=\\s*IsHorizontalFieldComposite\\(element\\)\\s*"
+        r"\\?\\s*new Thickness\\(0\\)\\s*"
+        r":\\s*new Thickness\\(0,\\s*0,\\s*0,\\s*2\\)",
+        basewin_spacing,
+    )
+    if not (form_margin_is_two_px and form_controls_use_shared_margin and compact_spacing_preserves_composites):
+        failures.append("BaseWin form spacing is not centrally normalized to 2px while keeping horizontal composites tight")
 
     site = re.search(r'x:Name="ContentSite"[^>]*', visu)
     if site and 'HorizontalAlignment="Left"' in site.group(0):
