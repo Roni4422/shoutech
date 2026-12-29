@@ -5978,7 +5978,8 @@
       "Buttons": "Boutons",
       "Menus": "Menus",
       "WindowTitles": "Titres des fenêtres",
-      "Ribbon": "Barre d’outils et ruban",
+      "Ribbon": "Ruban",
+      "ToolBar": "Barre d’outils",
       "StatusBar": "Barre d’état"
     },
     "PosDefineTerminal": "Définir les terminaux POS…",
