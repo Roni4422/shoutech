@@ -165,6 +165,9 @@ public sealed class SalesReturnWin : BaseWin
         _partyName.Margin = new Thickness(2, 0, 0, 0);
         partyPanel.Children.Add(_partyName);
         F2Ui.AddElement(form, 2, 1, new UserControl { Content = partyPanel });
+        F2Ui.CompactHeaderFields(form);
+        _pickPartyButton.Height = 26;
+        _pickPartyButton.MinHeight = 26;
         DockPanel.SetDock(form, Dock.Top);
         content.Children.Add(F2Ui.HeaderHost(form));
 
