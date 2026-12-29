@@ -145,6 +145,7 @@ public sealed class OptWin : BaseWin
     private readonly CheckBox _chkPrevBalance = new();
     private readonly CheckBox _chkCurrBalance = new();
     private readonly CheckBox _chkUserOnInvoice = new();
+    private readonly CheckBox _chkAutoPrintPostedInvoices = new();
     private readonly ComboBox _cmbPrinter = new();
     private readonly ComboBoxItem _printerDefaultItem = new();
     private readonly TextBox _txtInvoiceCopies = new();
@@ -535,6 +536,7 @@ public sealed class OptWin : BaseWin
         AddCheck(printing, _chkPrevBalance, "Options.PrintPreviousBalance");
         AddCheck(printing, _chkCurrBalance, "Options.PrintCurrentBalance");
         AddCheck(printing, _chkUserOnInvoice, "Options.PrintUserOnInvoice");
+        AddCheck(printing, _chkAutoPrintPostedInvoices, "Options.AutoPrintPostedInvoices");
         _printerDefaultItem.Tag = string.Empty;
         _cmbPrinter.Items.Add(_printerDefaultItem);
         foreach (var printer in CashDrawerService.GetInstalledPrinters())
@@ -1054,6 +1056,7 @@ public sealed class OptWin : BaseWin
         {
             AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "OptWin.LoadPrinting");
         }
+        _chkAutoPrintPostedInvoices.IsChecked = _pref.AutoPrintPostedInvoices;
         _txtInvoiceCopies.Text = _pref.PrintInvoiceCopies.ToString(CultureInfo.InvariantCulture);
         _txtVoucherCopies.Text = _pref.PrintVoucherCopies.ToString(CultureInfo.InvariantCulture);
     }
@@ -1743,6 +1746,7 @@ public sealed class OptWin : BaseWin
             return;
         _pref.PrintInvoiceCopies = Math.Clamp(invoiceCopies, 1, 9);
         _pref.PrintVoucherCopies = Math.Clamp(voucherCopies, 1, 9);
+        _pref.AutoPrintPostedInvoices = _chkAutoPrintPostedInvoices.IsChecked == true;
 
         var oldLang = _pref.Lang;
         var oldAccent = _pref.AccentColor;
