@@ -264,6 +264,9 @@ public sealed class UsrPref
  /// <summary>Copies printed per voucher print (default 1).</summary>
  public int PrintVoucherCopies { get; set; } = 1;
 
+ /// <summary>Open the invoice print dialog immediately after a successful post.</summary>
+ public bool AutoPrintPostedInvoices { get; set; }
+
  // ================================================================
  // Behavior
  // ================================================================
