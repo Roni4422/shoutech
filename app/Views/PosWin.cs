@@ -1995,5 +1995,6 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
             ? EnteredAmount - Subtotal
             : Subtotal * TaxRate / 100m;
         public decimal Total => Subtotal + TaxAmount;
+        public decimal LineTotal => Total;
     }
 }
