@@ -30,6 +30,7 @@ public sealed class PosCheckoutWin : BaseWin
     private readonly Guid? _sessionId;
     private readonly string? _sessionNo;
     private readonly PosDiscountApproval? _discountApproval;
+    private readonly string? _receiptPrinterName;
     private readonly TextBlock _docNo = new();
     private readonly TextBlock _date = new();
     private readonly TextBlock _customer = new();
@@ -57,12 +58,13 @@ public sealed class PosCheckoutWin : BaseWin
     public decimal ChangeDue { get; private set; }
 
     public PosCheckoutWin(InvDoc doc, Guid? sessionId, string? sessionNo, string defaultTender,
-        PosDiscountApproval? discountApproval = null)
+        PosDiscountApproval? discountApproval = null, string? receiptPrinterName = null)
     {
         _doc = doc ?? throw new ArgumentNullException(nameof(doc));
         _sessionId = sessionId;
         _sessionNo = sessionNo;
         _discountApproval = discountApproval;
+        _receiptPrinterName = string.IsNullOrWhiteSpace(receiptPrinterName) ? null : receiptPrinterName.Trim();
         Width = 620;
         Height = 560;
         MinWidth = 540;
@@ -457,7 +459,7 @@ public sealed class PosCheckoutWin : BaseWin
                 InvPrn.PrintPosReceipt(
                     posted, tenders, ChangeDue, CurrentCompanyDisplay,
                     _sessionNo, CurrentUserDisplay, _settings,
-                    showDialog: !silentPrint);
+                    showDialog: !silentPrint, preferredPrinter: _receiptPrinterName);
             }
             catch (Exception printEx)
             {
