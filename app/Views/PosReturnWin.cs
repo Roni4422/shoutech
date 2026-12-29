@@ -49,6 +49,7 @@ public sealed class PosReturnWin : BaseWin
     private readonly Button _exchangeButton = new();
     private readonly Button _postExchangeButton = new();
     private readonly Grid _exchangePanel = new();
+    private Grid? _contentLayout;
     private readonly TextBox _newCode = new();
     private LookupSuggest<MatRepo.MatLookupRec>? _newMaterialSuggest;
     private readonly TextBox _newQty = new() { Text = "1" };
@@ -110,7 +111,12 @@ public sealed class PosReturnWin : BaseWin
         _postExchangeButton.Visibility = Visibility.Collapsed;
         root.Children.Add(F2Ui.BottomBar(_loadButton, _postButton, _exchangeButton, _postExchangeButton, _closeButton));
 
-        var content = new DockPanel();
+        var content = new Grid();
+        content.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+        content.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+        content.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
+        content.RowDefinitions.Add(new RowDefinition { Height = new GridLength(0) });
+        _contentLayout = content;
         var form = F2Ui.CreateFormGrid(3);
         form.Margin = new Thickness(0, 0, 0, 4);
         F2Ui.AddField(_labels, form, 0, 0, "POS.OriginalBill", _docNo);
@@ -118,14 +124,14 @@ public sealed class PosReturnWin : BaseWin
         F2Ui.AddField(_labels, form, 0, 2, "POS.RefundCard", _cardRefund);
         F2Ui.AddField(_labels, form, 1, 0, "POS.ReturnReason", _reason, spanPairs: 2);
         F2Ui.AddField(_labels, form, 1, 2, "POS.RefundPoints", _pointsRefund);
-        DockPanel.SetDock(form, Dock.Top);
+        Grid.SetRow(form, 0);
         content.Children.Add(form);
 
         var info = new StackPanel { Margin = new Thickness(0, 0, 0, 4) };
         _billInfo.FontWeight = FontWeights.SemiBold;
         info.Children.Add(_billInfo);
         info.Children.Add(_returnTotal);
-        DockPanel.SetDock(info, Dock.Top);
+        Grid.SetRow(info, 1);
         content.Children.Add(info);
 
         F2Ui.ConfigureGrid(_grid);
@@ -144,10 +150,11 @@ public sealed class PosReturnWin : BaseWin
             column.IsReadOnly = (column as DataGridTextColumn)?.Binding is not System.Windows.Data.Binding b
                 || b.Path?.Path != nameof(ReturnRow.ReturnQty);
         _grid.CellEditEnding += (_, _) => Dispatcher.BeginInvoke(new Action(UpdateTotals));
+        Grid.SetRow(_grid, 2);
         content.Children.Add(_grid);
 
         BuildExchangePanel();
-        DockPanel.SetDock(_exchangePanel, Dock.Bottom);
+        Grid.SetRow(_exchangePanel, 3);
         _exchangePanel.Visibility = Visibility.Collapsed;
         content.Children.Add(_exchangePanel);
 
@@ -228,6 +235,14 @@ public sealed class PosReturnWin : BaseWin
     {
         _exchangeMode = !_exchangeMode;
         _exchangePanel.Visibility = _exchangeMode ? Visibility.Visible : Visibility.Collapsed;
+        if (_contentLayout is { RowDefinitions.Count: > 3 })
+        {
+            _contentLayout.RowDefinitions[2].Height = new GridLength(
+                _exchangeMode ? 3 : 1, GridUnitType.Star);
+            _contentLayout.RowDefinitions[3].Height = _exchangeMode
+                ? new GridLength(2, GridUnitType.Star)
+                : new GridLength(0);
+        }
         _postButton.Visibility = _exchangeMode ? Visibility.Collapsed : Visibility.Visible;
         _postExchangeButton.Visibility = _exchangeMode ? Visibility.Visible : Visibility.Collapsed;
         UpdateTotals();
