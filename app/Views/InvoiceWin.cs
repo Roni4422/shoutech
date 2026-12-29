@@ -1387,10 +1387,10 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
         {
             Content = "\uE721",
             FontFamily = new FontFamily("Segoe MDL2 Assets"),
-            Width = 26,
-            MinWidth = 26,
-            Height = 26,
-            MinHeight = 26,
+            Width = 22,
+            MinWidth = 22,
+            Height = 22,
+            MinHeight = 22,
             Padding = new Thickness(0),
             Margin = new Thickness(2, 0, 0, 0),
             ToolTip = T("MasterCards.Search")
