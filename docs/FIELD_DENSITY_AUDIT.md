@@ -67,3 +67,10 @@ A modal created directly inside `DatWin` bypasses the BaseWin visual-tree pass. 
 
 The shared `F2Ui.HeaderHost` used by cash receipts/payments and journal vouchers had 4px of vertical padding above and below the fields. It is now 2px on each edge while retaining 6px horizontal padding and the 3px separation beneath the header. This saves vertical space without collapsing the boundary between the header and the entry grid.
 
+
+## Window coverage pass
+
+Reviewed the XAML-backed window code-behind classes across the main card, warehouse, setup, data-exchange, account, category, and reporting surfaces. The window classes inspected derive from `BaseWin`; embedded `UserControl` surfaces (such as the account-card panel and dashboard/report views) are hosted inside those windows and therefore participate in the same visual-tree pass. The warehouse stock-count and material-merge dialogs also derive from `BaseWin`. The only input-bearing dynamically-created modal found in this pass that bypassed BaseWin was the data-exchange approval dialog, now explicitly aligned above. The warehouse toast is display-only and has no input fields.
+
+This is a source-level coverage review only. Windows DPI scaling, live language switching, and rendered RTL/LTR layouts still require desktop visual verification.
+
