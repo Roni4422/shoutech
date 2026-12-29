@@ -87,9 +87,6 @@ public sealed class RoleWin : BaseWin
         F2Ui.ConfigureGrid(_cues);
         _cues.Columns.Add(F2Ui.TextCol(_headers, "Role.Cue", nameof(Cue.Name), 320));
         _cues.Columns.Add(F2Ui.TextCol(_headers, "Role.Value", nameof(Cue.Value), 160, numeric: true));
-        DockPanel.SetDock(_cues, Dock.Top);
-        _cues.Height = 180;
-        root.Children.Add(_cues);
 
         F2Ui.ConfigureGrid(_recent);
         _recent.Columns.Add(F2Ui.TextCol(_headers, "Role.DocNo", nameof(RecentDocument.DocumentNumber), 140));
@@ -98,7 +95,23 @@ public sealed class RoleWin : BaseWin
         _recent.Columns.Add(F2Ui.TextCol(_headers, "Role.Party", nameof(RecentDocument.CustomerName), 220));
         _recent.Columns.Add(F2Ui.TextCol(_headers, "Role.Total", nameof(RecentDocument.TotalAmount), 130, numeric: true));
         _recent.Columns.Add(F2Ui.TextCol(_headers, "Role.Status", nameof(RecentDocument.Status), 120, center: true));
-        root.Children.Add(_recent);
+
+        var tables = new Grid();
+        tables.RowDefinitions.Add(new RowDefinition
+        {
+            Height = new GridLength(2, GridUnitType.Star),
+            MinHeight = 110
+        });
+        tables.RowDefinitions.Add(new RowDefinition
+        {
+            Height = new GridLength(3, GridUnitType.Star),
+            MinHeight = 150
+        });
+        Grid.SetRow(_cues, 0);
+        Grid.SetRow(_recent, 1);
+        tables.Children.Add(_cues);
+        tables.Children.Add(_recent);
+        root.Children.Add(tables);
 
         Content = root;
         ApplyLocalizedText();
