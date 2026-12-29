@@ -1560,8 +1560,16 @@ public abstract class BaseWin : Window
 
     private void FocusFirstEntryControl()
     {
-        if (!IsLoaded || !IsVisible || Keyboard.FocusedElement is DependencyObject focused
-            && !ReferenceEquals(focused, this) && IsDescendantOf(focused, this))
+        if (!IsLoaded || !IsVisible)
+            return;
+
+        // A focusable chrome button or a template element is not the
+        // user's first data-entry position. Preserve focus only when an
+        // actual input already owns it (for example, the user interacted
+        // while the window was finishing its Loaded sequence).
+        if (Keyboard.FocusedElement is Control focusedInput &&
+            focusedInput.IsKeyboardFocusWithin &&
+            (focusedInput is TextBoxBase or ComboBox or DatePicker or PasswordBox))
             return;
 
         var candidates = new List<Control>();
@@ -1584,10 +1592,14 @@ public abstract class BaseWin : Window
         if (first is not null)
         {
             first.Focus();
+            Keyboard.Focus(first);
             return;
         }
 
-        FirstFocusable(this)?.Focus();
+        var fallback = FirstFocusable(this);
+        fallback?.Focus();
+        if (fallback is not null)
+            Keyboard.Focus(fallback);
     }
 
     private void AttachGridSearch(DependencyObject root)
