@@ -641,7 +641,7 @@ public sealed class InstallmentsWin : BaseWin
         _selectedPlanId = null;
         _selectedScheduleId = null;
         _createButton.IsEnabled = _canManage;
-        SetPlanEditorEnabled(true);
+        SetPlanEditorEnabled(_canManage);
         _grid.SelectedItem = null;
         _party.Clear();
         _docRef.Clear();
