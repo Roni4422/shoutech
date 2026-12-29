@@ -353,6 +353,12 @@ public sealed class PosTermWin : BaseWin
                 SortOrder = r.SortOrder,
                 IsVisible = r.IsVisible
             }).ToList();
+            var service = AppHost.Pos ?? throw new InvalidOperationException(T("POS.ServiceUnavailable"));
+            var paymentMethods = await service.GetPosPaymentMethodsAsync(CurrentCompanyCode);
+            var paymentShortcuts = paymentMethods
+                .Where(method => !string.IsNullOrWhiteSpace(method.Shortcut))
+                .Select(method => string.Concat(method.Shortcut!.Where(character => !char.IsWhiteSpace(character))))
+                .ToHashSet(StringComparer.OrdinalIgnoreCase);
             var shortcutOwners = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
             foreach (var task in tasks)
             {
@@ -365,6 +371,10 @@ public sealed class PosTermWin : BaseWin
                     if (shortcutOwners.TryGetValue(normalizedShortcut, out var existingOperation))
                         throw new AppError(ErrorCodes.PosTerminalTaskInvalid,
                             $"Shortcut '{task.Shortcut}' is assigned to both '{existingOperation}' and '{task.OperationKey}'. Assign a different shortcut to each task.",
+                            task.Shortcut);
+                    if (paymentShortcuts.Contains(normalizedShortcut))
+                        throw new AppError(ErrorCodes.PosTerminalTaskInvalid,
+                            $"Shortcut '{task.Shortcut}' is already assigned to a POS payment method. Use a different shortcut for this task.",
                             task.Shortcut);
                     shortcutOwners.Add(normalizedShortcut, task.OperationKey);
                 }
@@ -389,7 +399,6 @@ public sealed class PosTermWin : BaseWin
             _entryPassword.Clear();
             _entryPasswordConfirm.Clear();
             _clearEntryPassword.IsChecked = false;
-            var service = AppHost.Pos ?? throw new InvalidOperationException(T("POS.ServiceUnavailable"));
             await service.SaveTerminalTasksAsync(CurrentCompanyCode, value.Code, tasks, CurrentUserId);
             await service.SaveTerminalTouchAsync(CurrentCompanyCode, new ShouTech.Domain.Entities.PosTerminalTouch
             {
