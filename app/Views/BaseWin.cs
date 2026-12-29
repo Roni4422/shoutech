@@ -2575,7 +2575,7 @@ public abstract class BaseWin : Window
         _geometryRestored = WinPref.RestoreGeometry(this, GeometryScope());
         if (OpenMaximized)
         {
-            ResizeMode = ResizeMode.CanResize;
+            ResizeMode = System.Windows.ResizeMode.CanResize;
             WindowState = System.Windows.WindowState.Maximized;
         }
         Closing += OnGeometryClosing;
