@@ -37,6 +37,24 @@ public static class GridEngine
         grid.Resources["TableSelectedBrush"] = selected;
     }
 
+    /// <summary>
+    /// Lets designated descriptive columns consume the remaining viewport
+    /// width so the table expands with its window instead of leaving a
+    /// centered block of fixed-width columns.
+    /// </summary>
+    public static void ApplyFillColumns(DataGrid grid, params DataGridColumn[] columns)
+    {
+        ArgumentNullException.ThrowIfNull(grid);
+        grid.HorizontalAlignment = HorizontalAlignment.Stretch;
+        grid.VerticalAlignment = VerticalAlignment.Stretch;
+        grid.MinWidth = 0;
+        foreach (var column in columns)
+        {
+            if (column is not null)
+                column.Width = new DataGridLength(1, DataGridLengthUnitType.Star);
+        }
+    }
+
     public static void ApplyStandard(DataGrid grid, string rowBrushKey = "TableSurfaceBrush",
         string alternateRowBrushKey = "TableAlternateRowBrush", bool showRowNumbers = true,
         bool enableContextMenu = true)
