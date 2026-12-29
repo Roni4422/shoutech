@@ -1526,6 +1526,8 @@ public abstract class BaseWin : Window
 
     private void OnBaseLoaded(object sender, RoutedEventArgs e)
     {
+        var loadTimer = System.Diagnostics.Stopwatch.StartNew();
+        LogWindowLifecycle("LoadedStart", 0);
         ApplyBehaviorPreferences();
         ApplyBackdropKind();
         ApplyFlowDirection();
@@ -1555,6 +1557,22 @@ public abstract class BaseWin : Window
             _firstPlacementApplied = true;
             if (!_geometryRestored)
                 ClampToWorkArea();
+        }
+        loadTimer.Stop();
+        LogWindowLifecycle("LoadedComplete", loadTimer.ElapsedMilliseconds);
+    }
+
+    private void LogWindowLifecycle(string stage, long elapsedMs)
+    {
+        try
+        {
+            AppHost.Logging?.LogLifecycle(
+                "WindowLifecycle",
+                $"Window={GetType().Name}; Stage={stage}; ElapsedMs={elapsedMs}");
+        }
+        catch
+        {
+            // Diagnostics must never block window initialization.
         }
     }
 

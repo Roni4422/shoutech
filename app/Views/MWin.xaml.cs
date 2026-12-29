@@ -1591,6 +1591,11 @@ namespace ShouTech.App.Views
             object sender,
             RoutedEventArgs e)
         {
+            var ribbonKey = sender is RibbonButton sourceButton
+                ? LocProps.GetKey(sourceButton) ?? "unknown"
+                : "unknown";
+            var timer = System.Diagnostics.Stopwatch.StartNew();
+            LogRibbonDispatch($"Start key={ribbonKey}");
             try
             {
                 OnRibbonButtonClickCore(sender, e);
@@ -1607,6 +1612,23 @@ namespace ShouTech.App.Views
                     Title,
                     MessageBoxButton.OK,
                     MessageBoxImage.Warning);
+            }
+            finally
+            {
+                timer.Stop();
+                LogRibbonDispatch($"Completed key={ribbonKey}; elapsedMs={timer.ElapsedMilliseconds}");
+            }
+        }
+
+        private static void LogRibbonDispatch(string message)
+        {
+            try
+            {
+                AppHost.Logging?.LogLifecycle("RibbonNavigation", message);
+            }
+            catch
+            {
+                // Diagnostics must never block ribbon navigation.
             }
         }
 
