@@ -98,6 +98,7 @@ public static class RibbonNav
             case "Accounts.CollectionRates": Show(new CollectionRatesWin(), owner); return true;
             case "Accounts.AccountComparison": Show(new AccCompareWin(), owner); return true;
             case "Accounts.FinancialAnalysis": Show(new FinancialAnalysisWin(), owner); return true;
+            case "Accounts.IntelligenceCenter": Show(new FinIntWin(), owner); return true;
 
             // ------------------------------------------------ Bonds / vouchers
             case "Bonds.CashJournal": Show(new CashJournalWin(), owner); return true;
