@@ -3824,6 +3824,7 @@
     "Paid": "مسدد",
     "Refund": "إرجاع المبلغ",
     "RefundAmount": "مبلغ الإرجاع",
+    "RefundableReceiptNo": "سند القبض المراد إرجاعه",
     "ReceiptNo": "رقم سند القبض"
   },
   "Loyalty": {
