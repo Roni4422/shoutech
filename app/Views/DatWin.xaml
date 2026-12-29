@@ -164,14 +164,15 @@
           <Border x:Name="RightSection" Grid.Column="0" Style="{DynamicResource VisuSectionCardStyle}" Padding="12">
             <Grid x:Name="RightWorkspaceGrid">
                 <Grid.RowDefinitions>
+                    <RowDefinition Height="*" MinHeight="50"/>
                     <RowDefinition Height="Auto"/>
-                    <RowDefinition Height="Auto"/>
-                    <RowDefinition Height="Auto"/>
-                    <RowDefinition Height="*" MinHeight="70"/>
-                    <RowDefinition Height="*" MinHeight="70"/>
+                    <RowDefinition Height="*" MinHeight="60"/>
+                    <RowDefinition Height="*" MinHeight="60"/>
                     <RowDefinition Height="0"/>
                 </Grid.RowDefinitions>
-                <Grid x:Name="DatasetPanel" Grid.Row="0" Visibility="Collapsed">
+                <ScrollViewer Grid.Row="0" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                    <StackPanel>
+                <Grid x:Name="DatasetPanel" Visibility="Collapsed">
                     <Grid>
                         <Grid.RowDefinitions>
                             <RowDefinition Height="Auto"/>
@@ -226,7 +227,7 @@
                     </Grid>
                 </Grid>
                 <!-- Activity panel: status, progress and the full result of the last operation. -->
-                <Border Grid.Row="1" Style="{DynamicResource VisuCardStyle}" Padding="12" Margin="0,0,0,8" MaxHeight="180">
+                <Border Style="{DynamicResource VisuCardStyle}" Padding="12" Margin="0,0,0,8" MaxHeight="180">
                     <Grid>
                         <Grid.RowDefinitions>
                             <RowDefinition Height="Auto"/>
@@ -248,10 +249,12 @@
                         <TextBox x:Name="ResultTextBox" Grid.Row="3" MinHeight="40" MaxHeight="110" VerticalAlignment="Stretch" IsReadOnly="True" AcceptsReturn="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" BorderThickness="0" Background="Transparent" Padding="0"/>
                     </Grid>
                 </Border>
+                    </StackPanel>
+                </ScrollViewer>
 
-                <TextBlock x:Name="PreviewTitleText" Grid.Row="2" FontWeight="SemiBold" Margin="0,0,0,6" Text="Attached file"/>
-                <DataGrid x:Name="PreviewGrid" Grid.Row="3" Style="{DynamicResource VisuDataGridStyle}" IsReadOnly="True" AutoGenerateColumns="False" CanUserAddRows="False" CanUserDeleteRows="False" SelectionMode="Single" MinHeight="70" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto"/>
-                <Grid x:Name="ImportMappingPanel" Grid.Row="4" Margin="0,7,0,0">
+                <TextBlock x:Name="PreviewTitleText" Grid.Row="1" FontWeight="SemiBold" Margin="0,0,0,6" Text="Attached file"/>
+                <DataGrid x:Name="PreviewGrid" Grid.Row="2" Style="{DynamicResource VisuDataGridStyle}" IsReadOnly="True" AutoGenerateColumns="False" CanUserAddRows="False" CanUserDeleteRows="False" SelectionMode="Single" MinHeight="60" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto"/>
+                <Grid x:Name="ImportMappingPanel" Grid.Row="3" Margin="0,7,0,0">
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto"/>
                         <RowDefinition Height="*" MinHeight="70"/>
@@ -285,7 +288,7 @@
                         </DataGrid.Columns>
                     </DataGrid>
                 </Grid>
-                <Grid x:Name="ImportStagingPanel" Grid.Row="5" Margin="0,7,0,0" Visibility="Collapsed">
+                <Grid x:Name="ImportStagingPanel" Grid.Row="4" Margin="0,7,0,0" Visibility="Collapsed">
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto"/>
                         <RowDefinition Height="*" MinHeight="70"/>
