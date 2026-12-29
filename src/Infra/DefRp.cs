@@ -516,45 +516,71 @@ public sealed class DefinitionRepository : IDefinitionRepository
         await using var connection = CreateConnection();
         await connection.OpenAsync(cancellationToken).ConfigureAwait(false);
         await using var command = CreateCommand(connection, null,
-            @"SELECT s.id, s.installment_id, s.seq, s.due_date, s.amount, s.paid_amount, s.paid_date, s.status,
-                      (SELECT e.source_doc_no
-                       FROM journal_entries e
-                       WHERE CAST(e.company_id AS TEXT) = CAST(c.company_id AS TEXT)
-                         AND e.reference_number = ('INS:' || s.id)
-                         AND e.source_doc_type = 'RCV'
-                         AND e.status = 1
-                         AND e.reversal_of_entry_id IS NULL
-                       ORDER BY e.posted_at DESC, e.journal_entry_id DESC
-                       LIMIT 1) AS receipt_no,
-                      (SELECT v.amount
-                       FROM journal_entries e
-                       INNER JOIN voucher_party_links v ON v.journal_entry_id = e.journal_entry_id
-                       WHERE CAST(e.company_id AS TEXT) = CAST(c.company_id AS TEXT)
-                         AND e.reference_number = ('INS:' || s.id)
-                         AND e.source_doc_type = 'RCV' AND e.status = 1
-                         AND e.reversal_of_entry_id IS NULL
-                         AND v.party_kind = 'C' AND v.doc_kind = 'RCV'
-                       ORDER BY e.posted_at DESC, e.journal_entry_id DESC
-                       LIMIT 1) AS receipt_amount,
-                      (SELECT COALESCE(SUM(v.amount), 0)
-                       FROM journal_entries r
-                       INNER JOIN voucher_party_links v ON v.journal_entry_id = r.journal_entry_id
-                       WHERE CAST(r.company_id AS TEXT) = CAST(c.company_id AS TEXT)
-                         AND r.reference_number = ('INS-RETURN:' || s.id || ':' || (
-                             SELECT e.source_doc_no
-                             FROM journal_entries e
-                             WHERE CAST(e.company_id AS TEXT) = CAST(c.company_id AS TEXT)
-                               AND e.reference_number = ('INS:' || s.id)
-                               AND e.source_doc_type = 'RCV' AND e.status = 1
-                               AND e.reversal_of_entry_id IS NULL
-                             ORDER BY e.posted_at DESC, e.journal_entry_id DESC
-                             LIMIT 1))
-                         AND r.source_doc_type = 'PAY' AND r.status = 1
-                         AND v.party_kind = 'C' AND v.doc_kind = 'PAY') AS refunded_receipt_amount
-               FROM installment_schedule s
-               INNER JOIN companies c ON c.company_code = s.company_id
-               WHERE s.company_id = @company AND s.installment_id = @plan
-               ORDER BY s.seq");
+            @"WITH schedule_base AS (
+                  SELECT s.id, s.installment_id, s.seq, s.due_date, s.amount,
+                         s.paid_amount, s.paid_date, s.status, s.company_id,
+                         c.company_id AS company_guid
+                  FROM installment_schedule s
+                  INNER JOIN companies c ON c.company_code = s.company_id
+                  WHERE s.company_id = @company AND s.installment_id = @plan
+              ),
+              receipt_options AS (
+                  SELECT b.id AS schedule_id, e.source_doc_no, e.posted_at,
+                         e.journal_entry_id, e.entry_date, v.amount,
+                         COALESCE((
+                             SELECT SUM(rv.amount)
+                             FROM journal_entries r
+                             INNER JOIN voucher_party_links rv ON rv.journal_entry_id = r.journal_entry_id
+                             WHERE r.company_id = e.company_id
+                               AND r.reference_number = ('INS-RETURN:' || b.id || ':' || e.source_doc_no)
+                               AND r.source_doc_type = 'PAY' AND r.status = 1
+                               AND rv.company_id = b.company_id
+                               AND rv.party_kind = 'C' AND rv.doc_kind = 'PAY'
+                               AND rv.party_id = v.party_id
+                               AND rv.currency_code = v.currency_code
+                         ), 0) AS refunded_amount
+                  FROM schedule_base b
+                  INNER JOIN journal_entries e
+                      ON CAST(e.company_id AS TEXT) = CAST(b.company_guid AS TEXT)
+                     AND e.reference_number = ('INS:' || b.id)
+                     AND e.source_doc_type = 'RCV' AND e.status = 1
+                     AND e.reversal_of_entry_id IS NULL
+                  INNER JOIN voucher_party_links v
+                      ON v.journal_entry_id = e.journal_entry_id
+                     AND v.company_id = b.company_id
+                     AND v.party_kind = 'C' AND v.doc_kind = 'RCV'
+              ),
+              ranked_receipts AS (
+                  SELECT *,
+                         ROW_NUMBER() OVER (
+                             PARTITION BY schedule_id
+                             ORDER BY posted_at DESC, journal_entry_id DESC
+                         ) AS receipt_rank
+                  FROM receipt_options
+              ),
+              ranked_refundable AS (
+                  SELECT *,
+                         ROW_NUMBER() OVER (
+                             PARTITION BY schedule_id
+                             ORDER BY posted_at DESC, journal_entry_id DESC
+                         ) AS refundable_rank
+                  FROM receipt_options
+                  WHERE amount > refunded_amount + 0.005
+              )
+              SELECT b.id, b.installment_id, b.seq, b.due_date, b.amount,
+                     b.paid_amount, b.paid_date, b.status,
+                     lr.source_doc_no AS receipt_no,
+                     lr.amount AS receipt_amount,
+                     lr.refunded_amount AS refunded_receipt_amount,
+                     rf.source_doc_no AS refundable_receipt_no,
+                     rf.amount AS refundable_receipt_amount,
+                     rf.refunded_amount AS refunded_refundable_receipt_amount
+              FROM schedule_base b
+              LEFT JOIN ranked_receipts lr
+                  ON lr.schedule_id = b.id AND lr.receipt_rank = 1
+              LEFT JOIN ranked_refundable rf
+                  ON rf.schedule_id = b.id AND rf.refundable_rank = 1
+              ORDER BY b.seq");
         Add(command, "@company", companyId.Trim());
         Add(command, "@plan", installmentId);
         var result = new List<InstallmentScheduleRow>();
@@ -988,7 +1014,10 @@ public sealed class DefinitionRepository : IDefinitionRepository
         Status = ReadString(reader, 7) ?? ScheduleStatuses.Due,
         ReceiptNo = reader.FieldCount >= 9 ? ReadString(reader, 8) : null,
         ReceiptAmount = reader.FieldCount >= 10 ? ReadDecimal(reader, 9) : 0m,
-        RefundedReceiptAmount = reader.FieldCount >= 11 ? ReadDecimal(reader, 10) : 0m
+        RefundedReceiptAmount = reader.FieldCount >= 11 ? ReadDecimal(reader, 10) : 0m,
+        RefundableReceiptNo = reader.FieldCount >= 12 ? ReadString(reader, 11) : null,
+        RefundableReceiptVoucherAmount = reader.FieldCount >= 13 ? ReadDecimal(reader, 12) : 0m,
+        RefundedRefundableReceiptAmount = reader.FieldCount >= 14 ? ReadDecimal(reader, 13) : 0m
     };
 
     private static DeliveryRequest ReadDeliveryRequest(DbDataReader reader) => new()
