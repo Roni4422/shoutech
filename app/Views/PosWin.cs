@@ -1795,7 +1795,6 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
             ?? "CASH";
         UpdatePaymentButtons();
         UpdateTotals();
-        SaveCartDraft();
         _scan.Focus();
     }
 
