@@ -467,7 +467,7 @@ public static class InvPrn
     public static void PrintPosReceipt(
         InvDoc doc, IReadOnlyList<ShouTech.Domain.Entities.PosTender> tenders,
         decimal change, string companyName, string? sessionNo, string? cashier,
-        ShouTech.Domain.Entities.PosSettings? settings = null)
+        ShouTech.Domain.Entities.PosSettings? settings = null, bool showDialog = true)
     {
         ArgumentNullException.ThrowIfNull(doc);
         ArgumentNullException.ThrowIfNull(tenders);
@@ -486,8 +486,16 @@ public static class InvPrn
         PrintSetSvc.ApplyDialogSettings(dlg, setup?.Copies ?? 1);
         if (setup is not null)
             PrintSetSvc.ApplyPageSetup(dlg, setup);
-        if (dlg.ShowDialog() == true)
-            dlg.PrintDocument(paginator, doc.DocNo);
+        if (showDialog)
+        {
+            if (dlg.ShowDialog() == true)
+                dlg.PrintDocument(paginator, doc.DocNo);
+            return;
+        }
+
+        // Silent mode uses the stored/default printer directly. The
+        // caller owns failure handling; posting has already committed.
+        dlg.PrintDocument(paginator, doc.DocNo);
     }
 
     private static string L(string key, string fallback)
