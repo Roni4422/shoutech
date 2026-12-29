@@ -573,7 +573,7 @@ public class GlPostingTests
     }
 
     [Fact]
-    public async Task InstallmentReceipt_PostPartialAndReverse_UpdatesScheduleAndReceiptNumberAtomically()
+    public async Task InstallmentReceipt_RefundUsesOppositeVoucherAndPreservesOriginal()
     {
         using var db = await SeededAsync();
         var planId = Guid.NewGuid().ToString("D");
