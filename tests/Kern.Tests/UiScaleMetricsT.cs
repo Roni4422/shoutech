@@ -53,7 +53,14 @@ public sealed class UiScaleMetricsT
     [Fact]
     public void Per_area_preferences_round_trip_and_legacy_defaults_inherit_global()
     {
-        var original = new UiFontSizes { Fields = 16, GridCells = 18, Buttons = 13 };
+        var original = new UiFontSizes
+        {
+            Fields = 16,
+            GridCells = 18,
+            Buttons = 13,
+            Ribbon = 14,
+            ToolBar = 17
+        };
         var json = JsonSerializer.Serialize(original);
         var restored = JsonSerializer.Deserialize<UiFontSizes>(json);
 
@@ -61,10 +68,28 @@ public sealed class UiScaleMetricsT
         Assert.Equal(16d, restored.Fields);
         Assert.Equal(18d, restored.GridCells);
         Assert.Equal(13d, restored.Buttons);
+        Assert.Equal(14d, restored.GetValue(UiFontScope.Ribbon, 11));
+        Assert.Equal(17d, restored.GetValue(UiFontScope.ToolBar, 11));
 
         var legacy = JsonSerializer.Deserialize<UiFontSizes>("{}");
         Assert.NotNull(legacy);
         Assert.Equal(11d, legacy.GetValue(UiFontScope.Fields, 11));
+        Assert.Equal(11d, legacy.GetValue(UiFontScope.ToolBar, 11));
+    }
+
+    [Fact]
+    public void Toolbar_and_ribbon_font_scopes_are_independent()
+    {
+        var sizes = new UiFontSizes();
+        sizes.SetValue(UiFontScope.Ribbon, 15);
+        sizes.SetValue(UiFontScope.ToolBar, 18);
+
+        Assert.Equal(15d, sizes.GetValue(UiFontScope.Ribbon, 11));
+        Assert.Equal(18d, sizes.GetValue(UiFontScope.ToolBar, 11));
+
+        sizes.SetValue(UiFontScope.ToolBar, 25);
+        Assert.Equal(20d, sizes.GetValue(UiFontScope.ToolBar, 11));
+        Assert.Equal(15d, sizes.GetValue(UiFontScope.Ribbon, 11));
     }
 
     [Fact]
