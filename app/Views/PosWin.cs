@@ -14,6 +14,7 @@ using System.Data.Common;
 using ShouTech.App.Reporting.Invoices;
 using ShouTech.App.Services;
 using ShouTech.App.Configuration;
+using ShouTech.App.ViewModels;
 
 using ShouTech.Domain;
 namespace ShouTech.App.Views;
@@ -93,6 +94,7 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
     private readonly TextBlock _statusDatabase = new() { FontSize = ShouTech.App.Services.VisuId.ResolveFontSize(12), Foreground = Muted };
     private readonly TextBlock _statusClock = new() { FontSize = ShouTech.App.Services.VisuId.ResolveFontSize(12), Foreground = Muted };
     private readonly DispatcherTimer _clockTimer = new() { Interval = TimeSpan.FromSeconds(1) };
+    private string _clockFormat = "yyyy-MM-dd HH:mm:ss";
     private readonly Dictionary<DataGridColumn, string> _columnOriginalHeaders = new();
     // Cart draft recovery + sale idempotency (migration 159): one
     // checkout-attempt key per cart, persisted with the cart draft
@@ -128,6 +130,9 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
         {
             WindowStartupLocation = WindowStartupLocation.CenterOwner;
         }
+        var userPreferences = UsrPref.Load();
+        _clockFormat = $"{userPreferences.DateFormat} {userPreferences.TimeFormat}";
+
         BuildUi();
         PreviewKeyDown += HandleHotkeys;
         Loaded += async (_, _) =>
@@ -138,7 +143,7 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
             _draftReady = true;
             _scan.Focus();
         };
-        _clockTimer.Tick += (_, _) => _statusClock.Text = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.CurrentCulture);
+        _clockTimer.Tick += (_, _) => _statusClock.Text = DateTime.Now.ToString(_clockFormat, CultureInfo.CurrentCulture);
         _clockTimer.Start();
         Closed += (_, _) => _clockTimer.Stop();
     }
@@ -320,7 +325,11 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
                 PublishInfoSelection();
             });
         returnButton.Click += (_, _) => OpenReturn();
-        invoiceButton.Click += (_, _) => new PosInvoiceLookupWin { Owner = this }.ShowDialog();
+        invoiceButton.Click += (_, _) =>
+        {
+            var mainWindow = Owner as MWin;
+            new PosInvoiceLookupWin(mainWindow) { Owner = this }.ShowDialog();
+        };
         Grid.SetRow(commandBar, 1);
         foreach (var button in new[] { barcodeButton, drawerButton, customerButton, returnButton, invoiceButton })
             commandBar.Children.Add(button);
@@ -1593,7 +1602,7 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
         _statusUser.Text = $"{Local("StatusUser", "User")}: {CurrentUserDisplay}";
         _statusCompany.Text = $"{Local("StatusCompany", "Company")}: {CurrentCompanyDisplay} ({AppState.CurrentCompanyCode ?? "-"})";
         _statusDatabase.Text = $"{Local("StatusDatabase", "Database")}: {GetDatabaseDisplayName()}";
-        _statusClock.Text = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.CurrentCulture);
+        _statusClock.Text = DateTime.Now.ToString(_clockFormat, CultureInfo.CurrentCulture);
     }
 
     private static string GetDatabaseDisplayName()
@@ -1750,17 +1759,44 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
         };
         if (checkout.ShowDialog() == true)
         {
-            if (_selectedPaymentMethod.Equals("Cash", StringComparison.OrdinalIgnoreCase))
+            if (_paymentMethods.Any(method =>
+                    method.Code.Equals(_selectedPaymentMethod, StringComparison.OrdinalIgnoreCase) &&
+                    method.TenderType == ShouTech.Domain.Entities.PosTenderTypes.Cash))
                 CashDrawerService.TryOpenDrawer(out _);
-            _cart.Clear();
-            _cartKey = PosPosting.NewIdempotencyKey();
-            _billDiscount.Text = "0";
-            UpdateTotals();
+
+            ResetForNextSale();
             SetStatus(Local("StatusSalePosted", "POS sale posted."));
-            if (_productCard.Visibility == Visibility.Visible)
-                await ShowProductsAsync(_productSearchTerm);
-            _scan.Focus();
         }
+    }
+
+    private void ResetForNextSale()
+    {
+        // A completed invoice must never leak its customer, discounts,
+        // scanned text, product filter, or tender choice into the next
+        // transaction. The terminal/session/company context stays live.
+        _cart.Clear();
+        _cartKey = PosPosting.NewIdempotencyKey();
+        _customerCode.Clear();
+        _partyId = null;
+        _partyCode = string.Empty;
+        _partyName = string.Empty;
+        _customerName.Text = Local("WalkIn", "Walk-in");
+        _billDiscount.Text = "0";
+        _scan.Clear();
+        _productSearchTerm = null;
+        _productStrip.Children.Clear();
+        _productCard.Visibility = Visibility.Collapsed;
+        _grid.SelectedItem = null;
+
+        _selectedPaymentMethod =
+            _paymentMethods.FirstOrDefault(method =>
+                method.TenderType == ShouTech.Domain.Entities.PosTenderTypes.Cash)?.Code
+            ?? _paymentMethods.FirstOrDefault()?.Code
+            ?? "CASH";
+        UpdatePaymentButtons();
+        UpdateTotals();
+        SaveCartDraft();
+        _scan.Focus();
     }
 
     private sealed class PosLine
