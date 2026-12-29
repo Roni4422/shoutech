@@ -423,6 +423,30 @@ public sealed class DefinitionRepository : IDefinitionRepository
             if (string.IsNullOrWhiteSpace(currencyCode) || currencyCode.Length != 3)
                 throw new InvalidOperationException("A valid company or plan currency is required before creating an installment plan.");
             plan.CurrencyCode = currencyCode;
+
+            if (string.IsNullOrWhiteSpace(plan.PartyCode))
+                throw new InvalidOperationException("A customer is required for an installment plan.");
+            if (plan.TotalAmount <= 0m || plan.DownPayment < 0m || plan.DownPayment >= plan.TotalAmount)
+                throw new InvalidOperationException("Installment total and down payment are outside the permitted range.");
+            if (plan.InstallmentCount <= 0 || schedule.Count != plan.InstallmentCount)
+                throw new InvalidOperationException("The installment schedule count must match the plan.");
+            if (schedule.Any(row => row.Amount <= 0m || row.Seq <= 0)
+                || schedule.Select(row => row.Seq).Distinct().Count() != schedule.Count
+                || schedule.Sum(row => row.Amount) != plan.TotalAmount - plan.DownPayment)
+                throw new InvalidOperationException("The installment schedule must be positive, uniquely sequenced, and equal the financed balance.");
+
+            await using (var customer = CreateCommand(connection, transaction,
+                $"SELECT COUNT(*) FROM parties WHERE company_id = @company AND kind = 'C' AND code = @party AND is_active = {ActiveValue(true)} AND {NotDeleted}"))
+            {
+                Add(customer, "@company", companyId.Trim());
+                Add(customer, "@party", plan.PartyCode.Trim());
+                var customerCount = Convert.ToInt64(
+                    await customer.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false),
+                    CultureInfo.InvariantCulture);
+                if (customerCount != 1)
+                    throw new InvalidOperationException("The selected customer does not exist, is inactive, or belongs to another company.");
+            }
+
             await using (var insert = CreateCommand(connection, transaction,
                 "INSERT INTO installments (id, company_id, party_code, doc_ref, total_amount, down_payment, installment_count, start_date, status, notes, currency_code, created_by) VALUES (@id, @company, @party, @ref, @total, @down, @count, @start, @status, @notes, @currency, @actor)"))
             {
