@@ -27,7 +27,7 @@ namespace ShouTech.App.Views;
 /// </summary>
 public sealed class JrnWin : BaseWin
 {
-    protected override string? ScheduleTintName => "Blue";
+    protected override string? ScheduleTintName => "Mint";
 
     private readonly JournalService _journal;
     private readonly JournalRepository _store;
@@ -101,8 +101,8 @@ public sealed class JrnWin : BaseWin
     {
         _journal = journal ?? throw new ArgumentNullException(nameof(journal));
         _store = store ?? throw new ArgumentNullException(nameof(store));
-        Width = 920;
-        Height = 580;
+        Width = 1100;
+        Height = 700;
         MinWidth = 660;
         MinHeight = 360;
         WindowStartupLocation = WindowStartupLocation.CenterScreen;
@@ -415,6 +415,7 @@ public sealed class JrnWin : BaseWin
         _grid.Columns.Add(_costCenterColumn);
         _grid.Columns.Add(_memoColumn);
         ApplySavedColumnLayout();
+        GridEngine.ApplyFillColumns(_grid, _accountNameColumn, _memoColumn);
 
         _grid.CellEditEnding += OnCellEditEnding;
         _grid.PreparingCellForEdit += AttachAccountSuggestions;
