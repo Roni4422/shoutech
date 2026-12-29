@@ -13,6 +13,7 @@ using System.Windows.Media;
 using System.Windows.Shapes;
 using ShouTech.App.Services;
 using ShouTech.App.Views.Reports;
+using ShouTech.Domain;
 
 namespace ShouTech.App.Views;
 
@@ -153,7 +154,7 @@ public sealed class FinIntWin : BaseWin
         Content = root;
     }
 
-    private FrameworkElement BuildHeader()
+    private Grid BuildHeader()
     {
         var header = new Grid { Margin = new Thickness(0, 0, 0, 8) };
         header.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
@@ -215,7 +216,7 @@ public sealed class FinIntWin : BaseWin
         return header;
     }
 
-    private FrameworkElement BuildSourceRail()
+    private Border BuildSourceRail()
     {
         var rail = new Border
         {
@@ -318,7 +319,7 @@ public sealed class FinIntWin : BaseWin
         parent.Children.Add(expander);
     }
 
-    private FrameworkElement BuildChartGrid()
+    private Grid BuildChartGrid()
     {
         var grid = new Grid { MinWidth = 0, MinHeight = 0 };
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
@@ -809,7 +810,7 @@ public sealed class FinIntWin : BaseWin
         _detailsWindow.Show();
     }
 
-    private string CashFlowSectionName(string code)
+    private static string CashFlowSectionName(string code)
     {
         var key = code.ToUpperInvariant() switch
         {
