@@ -359,14 +359,14 @@ def central_style_failures():
         failures.append("ShowToolBar is not opt-in by default")
     basewin_spacing = (VIEWS / "BaseWin.cs").read_text(encoding="utf-8", errors="ignore")
     form_margin_is_two_px = re.search(
-        r"FormFieldMargin\\s*=\\s*new\\s*\\(\\s*0\\s*,\\s*0\\s*,\\s*0\\s*,\\s*2\\s*\\)",
+        r"FormFieldMargin\s*=\s*new\s*\(\s*0\s*,\s*0\s*,\s*0\s*,\s*2\s*\)",
         basewin_spacing,
     )
     form_controls_use_shared_margin = "fe.Margin = FormFieldMargin;" in basewin_spacing
     compact_spacing_preserves_composites = re.search(
-        r"element\\.Margin\\s*=\\s*IsHorizontalFieldComposite\\(element\\)\\s*"
-        r"\\?\\s*new Thickness\\(0\\)\\s*"
-        r":\\s*new Thickness\\(0,\\s*0,\\s*0,\\s*2\\)",
+        r"element\.Margin\s*=\s*IsHorizontalFieldComposite\(element\)\s*"
+        r"\?\s*new Thickness\(0\)\s*"
+        r":\s*new Thickness\(0,\s*0,\s*0,\s*2\)",
         basewin_spacing,
     )
     if not (form_margin_is_two_px and form_controls_use_shared_margin and compact_spacing_preserves_composites):
