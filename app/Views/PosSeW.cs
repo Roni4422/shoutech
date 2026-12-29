@@ -88,8 +88,8 @@ public sealed class PosSessionWin : BaseWin
         var content = new Grid();
         content.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
         content.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-        content.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star), MinHeight = 80 });
-        content.RowDefinitions.Add(new RowDefinition { Height = new GridLength(2, GridUnitType.Star), MinHeight = 100 });
+        content.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star), MinHeight = 60 });
+        content.RowDefinitions.Add(new RowDefinition { Height = new GridLength(2, GridUnitType.Star), MinHeight = 80 });
         var form = F2Ui.CreateFormGrid(3);
         form.Margin = new Thickness(0, 0, 0, 4);
         F2Ui.AddField(_labels, form, 0, 0, "POS.Terminal", _terminal);
@@ -120,7 +120,7 @@ public sealed class PosSessionWin : BaseWin
             column.IsReadOnly = (column as DataGridTextColumn)?.Binding is System.Windows.Data.Binding b
                 && b.Path?.Path == nameof(PosCashDenomination.Amount);
         _denomGrid.CellEditEnding += (_, _) => Dispatcher.BeginInvoke(new Action(UpdateCountedTotal));
-        _denomGrid.MinHeight = 80;
+        _denomGrid.MinHeight = 60;
         Grid.SetRow(_denomGrid, 2);
         content.Children.Add(_denomGrid);
 
@@ -134,7 +134,7 @@ public sealed class PosSessionWin : BaseWin
         _grid.Columns.Add(F2Ui.TextCol(_headers, "POS.ExpectedCash", nameof(PosSession.ExpectedCash), 110, numeric: true));
         _grid.Columns.Add(F2Ui.TextCol(_headers, "POS.CountedCash", nameof(PosSession.CountedCash), 110, numeric: true));
         _grid.Columns.Add(F2Ui.TextCol(_headers, "POS.Variance", nameof(PosSession.Variance), 100, numeric: true));
-        _grid.MinHeight = 100;
+        _grid.MinHeight = 80;
         Grid.SetRow(_grid, 3);
         content.Children.Add(_grid);
 
