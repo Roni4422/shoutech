@@ -3721,6 +3721,7 @@
     "Collected": "Tahsilat kaydedildi.",
     "Currency": "Para Birimi",
     "CurrencyHelp": "Üç harfli ISO para birimi kodu. Şirketin temel para birimini kullanmak için boş bırakın.",
+    "PaidCheckboxHelp": "Tahsilat makbuzu hazırlamak için tıklayın. Taksit yalnızca makbuz kaydedilip işlendiğinde ödenmiş sayılır; kısmi ödeme ara durumda görünür.",
     "Paid": "Ödendi",
     "Refund": "İade Et",
     "RefundAmount": "İade Tutarı",
