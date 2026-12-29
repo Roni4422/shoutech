@@ -86,9 +86,9 @@ public sealed class InstallmentsWin : BaseWin
         SetPlanEditorEnabled(_canManage);
         var canCreateVoucher = AppHost.Permissions.Has(PermCat.Vouchers.Create);
         _createButton.IsEnabled = _canManage;
-        _deleteButton.IsEnabled = canManage;
-        _collectButton.IsEnabled = canManage && canCreateVoucher;
-        _refundButton.IsEnabled = canManage && canCreateVoucher;
+        _deleteButton.IsEnabled = _canManage;
+        _collectButton.IsEnabled = _canManage && canCreateVoucher;
+        _refundButton.IsEnabled = _canManage && canCreateVoucher;
         await RefreshAsync();
     }
 
