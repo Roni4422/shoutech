@@ -39,8 +39,8 @@ public sealed class PurchaseReturnWin : BaseWin
 
     public PurchaseReturnWin()
     {
-        Width = 1000;
-        Height = 620;
+        Width = 1100;
+        Height = 700;
         // Screen-fit cap (verify_screenfit.py): <= 684x384. The lines
         // grid is the flexible band and scrolls internally; the form and
         // summary bands are slim and the bottom bar stays always visible.
@@ -52,7 +52,7 @@ public sealed class PurchaseReturnWin : BaseWin
 
     private void BuildUi()
     {
-        var root = new DockPanel { Margin = new Thickness(8) };
+        var root = new DockPanel { Margin = new Thickness(4) };
         root.Children.Add(F2Ui.StatusBar(_statusBar));
 
         F2Ui.StyleButton(_loadButton, "PurchaseReturn.LoadInvoice");
@@ -65,12 +65,12 @@ public sealed class PurchaseReturnWin : BaseWin
 
         var content = new DockPanel();
         var form = F2Ui.CreateFormGrid(2);
-        form.Margin = new Thickness(0, 0, 0, 2);
+        form.Margin = new Thickness(0);
         F2Ui.AddField(_labels, form, 0, 0, "PurchaseReturn.OriginalInvoice", _invoiceNo);
         F2Ui.AddField(_labels, form, 0, 1, "PurchaseReturn.Reason", _reason);
         F2Ui.AddField(_labels, form, 1, 0, "PurchaseReturn.CreditNoteRef", _creditNoteRef);
         DockPanel.SetDock(form, Dock.Top);
-        content.Children.Add(form);
+        content.Children.Add(F2Ui.HeaderHost(form));
 
         var summary = new StackPanel { Margin = new Thickness(0, 0, 0, 2) };
         _invoiceInfo.FontWeight = FontWeights.SemiBold;
