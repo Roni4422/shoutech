@@ -1,0 +1,40 @@
+# Field Density Audit — 2026-12-29
+
+## Owner requirement
+
+Keep the vertical distance between consecutive fields in window header forms and lower editor/totals sections at **2 WPF device-independent pixels**. Reclaim vertical space for the primary DataGrid without reducing the 22px single-line field height, hiding required fields, shrinking touch targets, or breaking RTL/LTR.
+
+## Source findings
+
+- All ordinary work windows derive from `BaseWin`; its `OnBaseLoaded` pipeline applies the shared compact-field pass, and repeats it after a live language change.
+- Shared form grids already receive a 2px bottom margin per row from `ApplyFormGridSpacing`. The central `FormFieldMargin` helper, however, still declared 1px, which made the contract internally inconsistent.
+- The compact-field pass treated every multi-child panel as a horizontal composite. That removed vertical margins from fields stacked in a vertical `StackPanel` (notably the invoice tax-system selector above its tax-code lookup), and from fields arranged in separate rows of ordinary untagged grids. This was a real gap in the central rule.
+- Invoice lookup buttons were 26px high while the central input height is 22px, causing lookup cells to determine a taller row than the input itself.
+- Invoice footer totals are already built as shared form grids with 2px row margins. The invoice header uses a 3-pair shared grid; its less-used details remain collapsed in the existing Expander. The two tax controls intentionally remain stacked because each is a separate field and the header's three-column cell is too narrow to safely place both side-by-side in localized layouts.
+
+## Implemented source corrections
+
+1. `BaseWin.FormFieldMargin` now uses 2px, matching the live shared-grid spacing.
+2. The compact-field pass now distinguishes horizontal composites from vertically stacked controls and multi-row grids:
+   - Horizontal `StackPanel` composites and same-row grid composites receive no extra vertical margin.
+   - Vertical `StackPanel` fields and fields in separate grid rows retain the 2px gap.
+   - This preserves compact lookup controls without collapsing independent form rows.
+3. Invoice lookup buttons now match the 22px field height.
+
+## Scope and exceptions
+
+- The central rule applies to ordinary `BaseWin` work windows, including header forms, search/filter forms, and lower editor/totals forms.
+- POS touch surfaces keep their deliberately larger touch sizing.
+- Startup/about windows that opt out of ordinary work-window behavior retain their specialized setup layout.
+- Major section boundaries, panel padding, and command-bar spacing are not reduced to 2px. The 2px value is for adjacent fields/rows, not unrelated sections or buttons.
+
+## Benchmark decision
+
+- **Microsoft WPF:** WPF margins are additive, so margins on adjacent elements can unintentionally double the visible gap. The correction centralizes one vertical gap per independent row and avoids stacking margins inside horizontal composites. Microsoft's WPF layout guidance also recommends using the parent Grid/row structure and margins deliberately rather than arbitrary fixed spacing.
+- **Windows form guidance:** modern Windows form guidance uses larger 24px spacing for spacious touch-oriented forms; the older desktop UX guidance uses about 7px between related controls. Those are not directly suitable for a dense accounting-entry header. ShouTech retains 22px controls and uses 2px only between tightly related field rows, while keeping larger gaps between unrelated sections.
+- **Al-Ameen ERP v10 / Phenix ERP v10:** the project UI studies identify dense side-label data-entry forms and compact schedules as the desktop reference. The adjustment follows that density goal without copying their screen layout.
+- **ERPNext / Odoo:** their forms group fields into sections and keep a visible distinction between fields and sections. ShouTech preserves section hierarchy while tightening only intra-form row spacing.
+
+## Validation status
+
+Static source inspection confirms the central 2px path and the invoice lookup sizing edits are present in the working branch. No build, automated tests, or Windows visual checks were run, in line with the owner's instruction to defer tests. Required visual verification remains Arabic RTL and English LTR at normal and reduced window heights, including invoice header, invoice totals, Installments, customer/supplier cards, vouchers, filters, and representative report filters.
