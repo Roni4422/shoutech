@@ -64,6 +64,25 @@ public sealed class AccountingTransactionClassifierTests
     }
 
     [Fact]
+    public void Installment_paid_checkbox_distinguishes_due_partial_and_paid_balances()
+    {
+        var row = new InstallmentScheduleRow { Amount = 10m, PaidAmount = 0m };
+        Assert.False(row.IsPaid);
+        Assert.Equal(false, row.PaidCheckState);
+        Assert.True(row.CanCollect);
+
+        row.PaidAmount = 5m;
+        Assert.False(row.IsPaid);
+        Assert.Null(row.PaidCheckState);
+        Assert.True(row.CanCollect);
+
+        row.PaidAmount = 10m;
+        Assert.True(row.IsPaid);
+        Assert.Equal(true, row.PaidCheckState);
+        Assert.False(row.CanCollect);
+    }
+
+    [Fact]
     public void Customer_refund_payment_is_a_balance_sheet_settlement_not_an_expense()
     {
         var result = AccountingTransactionClassifier.Classify(new(
