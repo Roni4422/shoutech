@@ -94,6 +94,22 @@ internal static class F2Ui
         return grid;
     }
 
+    /// <summary>Creates the shared compact header surface used by document windows.</summary>
+    public static Border HeaderHost(FrameworkElement content)
+    {
+        var host = new Border
+        {
+            Child = content,
+            Padding = new Thickness(6, 4, 6, 4),
+            Margin = new Thickness(0, 0, 0, 3),
+            BorderThickness = new Thickness(1),
+            CornerRadius = new CornerRadius(3)
+        };
+        host.SetResourceReference(Border.BorderBrushProperty, "BorderBrush");
+        host.SetResourceReference(Border.BackgroundProperty, "SurfaceBrush");
+        return host;
+    }
+
     /// <summary>Places a registered side label and its field into the form grid.</summary>
     public static void AddField(
         List<(TextBlock Label, string Key)> labels,
