@@ -1343,7 +1343,7 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
         {
             // W7a: same resolver consultation as the scan path.
             var resolution = TaxSvc.ResolveSalesPrice(_partyCode, product.MaterialId, product.Code, 1, product.Unit);
-            var tax = TaxSvc.ResolveRateForMaterial(product.TaxRate, TaxSvc.GetDefaultTaxProgramCode(), DateTime.Today);
+            var tax = TaxSvc.ResolveRateForMaterial(product.TaxRate, TaxSvc.GetDefaultProgramCode(), DateTime.Today);
             line = new PosLine
             {
                 MaterialId = product.MaterialId,
