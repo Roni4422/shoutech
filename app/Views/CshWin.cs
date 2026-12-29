@@ -444,7 +444,15 @@ public sealed class CshWin : BaseWin, IWindowMode
         DockPanel.SetDock(_lblStatus, Dock.Right);
         footerContent.Children.Add(_lblTotCalc);
         footerContent.Children.Add(_lblStatus);
+        var amountForm = CreateFormGrid(1);
+        _txtAmount.Width = 110;
+        AddFormField(amountForm, 0, 0, "Vouchers.Amount", _txtAmount);
+        amountForm.Width = 240;
+        amountForm.Margin = new Thickness(0, 0, 0, 2);
+        F2Ui.CompactHeaderFields(amountForm);
+
         var footerStack = new StackPanel();
+        footerStack.Children.Add(amountForm);
         footerStack.Children.Add(footerContent);
         footerStack.Children.Add(_lblDiff);
         footer.Child = footerStack;
@@ -457,14 +465,52 @@ public sealed class CshWin : BaseWin, IWindowMode
         body.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
         body.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
 
-        // Header = one shared column grid (4 pairs), side labels, edges
-        // aligned across rows; the memo spans the last three pairs
-        // (Phenix rule).
+        // Compact voucher header: four primary fields only. The serial
+        // number remains in the shared navigation strip; secondary fields
+        // live in the collapsed details section so the schedule gets the
+        // same working space as invoice entry.
         var headerForm = CreateFormGrid(4);
-        headerForm.Margin = new Thickness(0, 0, 0, 3);
-        AddFormField(headerForm, 0, 0, "Vouchers.VoucherNo", _txtDocNo);
-        AddFormField(headerForm, 0, 1, "Vouchers.Date", _dtDate);
-        AddFormField(headerForm, 0, 2, "Vouchers.Treasury", _txtBox);
+        AddFormField(headerForm, 0, 0, "Vouchers.Date", _dtDate);
+        AddFormField(headerForm, 0, 1, "Vouchers.Treasury", _txtBox);
+        AddFormField(headerForm, 0, 2, _kind == CshKind.Receipt ? "Vouchers.ReceivedFrom" : "Vouchers.PaidTo", _txtParty);
+        AddFormField(headerForm, 0, 3, "AccountingClassification.Nature", _cbNature);
+
+        var detailsForm = CreateFormGrid(4);
+        AddFormField(detailsForm, 0, 0, "Vouchers.Currency", _txtCur);
+        AddFormField(detailsForm, 0, 1, "Vouchers.ExchangeRate", _txtRate);
+        AddFormField(detailsForm, 0, 2, "Vouchers.RefNo", _txtRefNo);
+        AddFormField(detailsForm, 0, 3, "Vouchers.CostCenter", _txtCc);
+        AddFormField(detailsForm, 1, 0, "Vouchers.Memo", _txtMemo, spanPairs: 4);
+        // Step 4: the party is a real lookup against the canonical party
+        // master (code + kind), not free text — a resolved party makes the
+        // voucher settle party_ledger at posting (see PartyLedgerSvc).
+        _cbPartyKind.Items.Add(new ComboBoxItem { Tag = "C" });
+        _cbPartyKind.Items.Add(new ComboBoxItem { Tag = "S" });
+        _cbPartyKind.SelectedIndex = _kind == CshKind.Receipt ? 0 : 1;
+        _cbNature.SelectedIndex = -1;
+        AddFormField(detailsForm, 2, 0, "Vouchers.PartyCode", _txtPartyCode);
+        AddFormField(detailsForm, 2, 1, "Vouchers.PartyKind", _cbPartyKind);
+        if (_kind == CshKind.Payment)
+        {
+            AddFormField(detailsForm, 3, 0, "Vouchers.AdvanceForPo", _chkAdvance);
+            AddFormField(detailsForm, 3, 1, "Vouchers.PurchaseOrderNo", _txtPoNo);
+        }
+        PopulateNatureOptions();
+
+        F2Ui.CompactHeaderFields(headerForm);
+        F2Ui.CompactHeaderFields(detailsForm);
+        var detailsExpander = new Expander
+        {
+            Header = T("Common.More"),
+            Content = detailsForm,
+            IsExpanded = false,
+            Margin = new Thickness(0, 2, 0, 0)
+        };
+        var headerContent = new StackPanel();
+        headerContent.Children.Add(headerForm);
+        headerContent.Children.Add(detailsExpander);
+        var headerHost = F2Ui.HeaderHost(headerContent);
+
         _boxAccountSuggest = new LookupSuggest<AccRepo.AccRec>(
             _txtBox,
             query => Task.Run<IReadOnlyList<AccRepo.AccRec>>(() =>
@@ -483,24 +529,6 @@ public sealed class CshWin : BaseWin, IWindowMode
             AccRepo.FormatAccountDisplay,
             account => _txtBox.Text = account.Code,
             query => ContextSearch.Account(this, query, account => _txtBox.Text = account.Code));
-        AddFormField(headerForm, 0, 3, _kind == CshKind.Receipt ? "Vouchers.ReceivedFrom" : "Vouchers.PaidTo", _txtParty);
-        AddFormField(headerForm, 1, 0, "Invoice.Total", _txtAmount);
-        AddFormField(headerForm, 1, 1, "Vouchers.Currency", _txtCur);
-        AddFormField(headerForm, 1, 2, "Vouchers.ExchangeRate", _txtRate);
-        AddFormField(headerForm, 1, 3, "Vouchers.RefNo", _txtRefNo);
-        AddFormField(headerForm, 2, 0, "Vouchers.CostCenter", _txtCc);
-        AddFormField(headerForm, 2, 1, "Vouchers.Memo", _txtMemo, spanPairs: 3);
-        // Step 4: the party is a real lookup against the canonical party
-        // master (code + kind), not free text — a resolved party makes the
-        // voucher settle party_ledger at posting (see PartyLedgerSvc).
-        _cbPartyKind.Items.Add(new ComboBoxItem { Tag = "C" });
-        _cbPartyKind.Items.Add(new ComboBoxItem { Tag = "S" });
-        _cbPartyKind.SelectedIndex = _kind == CshKind.Receipt ? 0 : 1;
-        _cbNature.SelectedIndex = -1;
-        AddFormField(headerForm, 3, 0, "Vouchers.PartyCode", _txtPartyCode);
-        AddFormField(headerForm, 3, 1, "Vouchers.PartyKind", _cbPartyKind);
-        AddFormField(headerForm, 4, 0, "AccountingClassification.Nature", _cbNature, spanPairs: 2);
-        PopulateNatureOptions();
 
         async Task<IReadOnlyList<Party>> SearchVoucherPartiesAsync(string query)
         {
@@ -545,11 +573,6 @@ public sealed class CshWin : BaseWin, IWindowMode
         }
 
         WireVoucherPartySuggestions();
-        if (_kind == CshKind.Payment)
-        {
-            AddFormField(headerForm, 4, 0, "Vouchers.AdvanceForPo", _chkAdvance);
-            AddFormField(headerForm, 4, 1, "Vouchers.PurchaseOrderNo", _txtPoNo);
-        }
         var recordBar = CreateRecordNumberBar(
             _txtDocNo,
             offset => { _ = NavigateVouchersAsync(offset); },
@@ -557,8 +580,8 @@ public sealed class CshWin : BaseWin, IWindowMode
             CurrentSerialNumber);
         Grid.SetRow(recordBar, 0);
         body.Children.Add(recordBar);
-        Grid.SetRow(headerForm, 1);
-        body.Children.Add(headerForm);
+        Grid.SetRow(headerHost, 1);
+        body.Children.Add(headerHost);
 
         _grid.AutoGenerateColumns = false;
         _grid.CanUserAddRows = false;
@@ -617,7 +640,15 @@ public sealed class CshWin : BaseWin, IWindowMode
         StyleButton(_btnColumns, "Common.Columns");
         _btnColumns.Click += OnColumnsClick;
         chooserStrip.Children.Add(_btnColumns);
-        var gridHost = new DockPanel();
+        var gridHost = new DockPanel
+        {
+            LastChildFill = true,
+            HorizontalAlignment = HorizontalAlignment.Stretch,
+            VerticalAlignment = VerticalAlignment.Stretch
+        };
+        _grid.HorizontalAlignment = HorizontalAlignment.Stretch;
+        _grid.VerticalAlignment = VerticalAlignment.Stretch;
+        _grid.MinWidth = 0;
         DockPanel.SetDock(chooserStrip, Dock.Top);
         gridHost.Children.Add(chooserStrip);
         gridHost.Children.Add(_grid);
