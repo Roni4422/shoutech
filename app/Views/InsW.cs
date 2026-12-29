@@ -236,6 +236,7 @@ public sealed class InstallmentsWin : BaseWin
         _scheduleGrid.Columns.Add(TextCol("Installments.Status", nameof(InstallmentScheduleRow.Status), 90));
         _scheduleGrid.Columns.Add(TextCol("Installments.Remaining", nameof(InstallmentScheduleRow.Remaining), 110, numeric: true));
         _scheduleGrid.Columns.Add(TextCol("Installments.ReceiptNo", nameof(InstallmentScheduleRow.ReceiptNo), 125, center: true));
+        _scheduleGrid.Columns.Add(TextCol("Installments.RefundableReceiptNo", nameof(InstallmentScheduleRow.RefundableReceiptNo), 145, center: true));
         ApplyPaidScheduleHighlight();
         _scheduleGrid.SelectionChanged += (_, _) => OnScheduleSelected();
         _scheduleGrid.MouseDoubleClick += async (_, _) =>
@@ -522,7 +523,7 @@ public sealed class InstallmentsWin : BaseWin
             var plan = _plans.FirstOrDefault(item => string.Equals(item.Id, _selectedPlanId, StringComparison.Ordinal));
             if (plan is null)
                 throw new InvalidOperationException("Select an installment plan before preparing a refund.");
-            if (row.RefundableReceiptAmount <= 0.005m || string.IsNullOrWhiteSpace(row.ReceiptNo))
+            if (row.RefundableReceiptAmount <= 0.005m || string.IsNullOrWhiteSpace(row.RefundableReceiptNo))
                 throw new InvalidOperationException("The selected installment has no refundable posted receipt.");
             var amount = string.IsNullOrWhiteSpace(_refundAmount.Text)
                 ? Math.Min(row.PaidAmount, row.RefundableReceiptAmount)
@@ -540,7 +541,7 @@ public sealed class InstallmentsWin : BaseWin
                 string.IsNullOrWhiteSpace(plan.DocRef) ? $"INSTALLMENT-{row.Seq}" : $"{plan.DocRef}-INST-{row.Seq}",
                 plan.CurrencyCode,
                 row.Id,
-                row.ReceiptNo);
+                row.RefundableReceiptNo);
             payment.Show();
             payment.Activate();
         }
