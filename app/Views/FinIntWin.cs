@@ -266,7 +266,7 @@ public sealed class FinIntWin : BaseWin
 
         AddSourceGroup(stack, "FinInt.Other", new[]
         {
-            new SourceItem("FinInt.Inventory", -1, null, false),
+            new SourceItem("FinInt.Inventory", -1, "Reports.StockBalances"),
             new SourceItem("FinInt.HR", -1, null, false),
             new SourceItem("FinInt.Manufacturing", -1, null, false)
         });
