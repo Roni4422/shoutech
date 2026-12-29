@@ -621,6 +621,7 @@ public class GlPostingTests
                 referenceNumber: $"INS:{scheduleId}",
                 currencyCode: "SAR",
                 exchangeRate: 1m,
+                documentNumber: receiptNo,
                 partyLink: new VoucherPartyLinkRequest(
                     CompanyCode, "C", 501, "CUST-INS", "RCV", receiptNo, amount, "SAR"),
                 sourceDocType: "RCV",
@@ -642,6 +643,7 @@ public class GlPostingTests
                 referenceNumber: $"INS-RETURN:{scheduleId}:{originalReceiptNo}",
                 currencyCode: "SAR",
                 exchangeRate: 1m,
+                documentNumber: refundNo,
                 partyLink: new VoucherPartyLinkRequest(
                     CompanyCode, "C", 501, "CUST-INS", "PAY", refundNo, amount, "SAR"),
                 sourceDocType: "PAY",
