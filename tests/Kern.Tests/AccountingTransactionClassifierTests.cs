@@ -64,6 +64,21 @@ public sealed class AccountingTransactionClassifierTests
     }
 
     [Fact]
+    public void Customer_refund_payment_is_a_balance_sheet_settlement_not_an_expense()
+    {
+        var result = AccountingTransactionClassifier.Classify(new(
+            AccountingSourceKind.CustomerRefund,
+            AccountingTransactionNature.CustomerSettlement));
+
+        Assert.Equal(AccountingTransactionNature.CustomerSettlement, result.Nature);
+        Assert.Equal(AccountingReportClass.Settlement, result.ReportClass);
+        Assert.True(result.IsSettlement);
+        Assert.False(result.AffectsProfitOrLoss);
+        Assert.False(result.IncludedInPurchasesReport);
+        Assert.False(result.IncludedInSalesReport);
+    }
+
+    [Fact]
     public void Direct_cash_sale_on_receipt_voucher_is_classified_as_sales()
     {
         var result = AccountingTransactionClassifier.Classify(new(
