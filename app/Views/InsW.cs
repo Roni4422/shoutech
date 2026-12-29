@@ -60,6 +60,7 @@ public sealed class InstallmentsWin : BaseWin
     private string? _selectedScheduleId;
     private bool _refreshingDueAlert;
     private bool _hasAccess;
+    private bool _canManage;
 
     public InstallmentsWin()
     {
@@ -81,9 +82,9 @@ public sealed class InstallmentsWin : BaseWin
             return;
         }
         _hasAccess = true;
-        var canManage = AppHost.Permissions.Has(PermCat.Vouchers.InstallmentManage);
+        _canManage = AppHost.Permissions.Has(PermCat.Vouchers.InstallmentManage);
         var canCreateVoucher = AppHost.Permissions.Has(PermCat.Vouchers.Create);
-        _createButton.IsEnabled = canManage;
+        _createButton.IsEnabled = _canManage;
         _deleteButton.IsEnabled = canManage;
         _collectButton.IsEnabled = canManage && canCreateVoucher;
         _refundButton.IsEnabled = canManage && canCreateVoucher;
@@ -395,6 +396,8 @@ public sealed class InstallmentsWin : BaseWin
         if (_grid.SelectedItem is not InstallmentPlan plan)
             return;
         _selectedPlanId = plan.Id;
+        _createButton.IsEnabled = false;
+        SetPlanEditorEnabled(false);
         UpdatePlanSerial();
         _party.Text = plan.PartyCode;
         _docRef.Text = plan.DocRef ?? string.Empty;
@@ -636,6 +639,8 @@ public sealed class InstallmentsWin : BaseWin
     {
         _selectedPlanId = null;
         _selectedScheduleId = null;
+        _createButton.IsEnabled = _canManage;
+        SetPlanEditorEnabled(true);
         _grid.SelectedItem = null;
         _party.Clear();
         _docRef.Clear();
@@ -651,6 +656,19 @@ public sealed class InstallmentsWin : BaseWin
         _scheduleGrid.ItemsSource = null;
         UpdatePlanSerial();
         UpdateStatusBar();
+    }
+
+    private void SetPlanEditorEnabled(bool enabled)
+    {
+        _party.IsEnabled = enabled;
+        _docRef.IsEnabled = enabled;
+        _currency.IsEnabled = enabled;
+        _total.IsEnabled = enabled;
+        _count.IsEnabled = enabled;
+        _startDate.IsEnabled = enabled;
+        _notes.IsEnabled = enabled;
+        _downPayment.IsEnabled = enabled;
+        _downPayment.IsReadOnly = true;
     }
 
     private void UpdateStatusBar()
