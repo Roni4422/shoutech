@@ -219,7 +219,20 @@ public sealed class QcTemplateWin : BaseWin
         content.Children.Add(templatePanel);
 
         // ---- Template editor + assignment (right bottom) ------------------
-        var rightPanel = new StackPanel();
+        var rightPanel = new Grid();
+        rightPanel.RowDefinitions.Add(new RowDefinition
+        {
+            Height = new GridLength(2, GridUnitType.Star),
+            MinHeight = 80
+        });
+        rightPanel.RowDefinitions.Add(new RowDefinition
+        {
+            Height = new GridLength(1, GridUnitType.Star),
+            MinHeight = 90
+        });
+        rightPanel.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+
+        var detailPanel = new StackPanel();
         var templateForm = CreateFormGrid(1);
         AddFormField(_labels, templateForm, 0, 0, "Quality.Col.Code", _templateCode);
         AddFormField(_labels, templateForm, 1, 0, "Quality.NameEn", _templateNameEn);
@@ -230,7 +243,7 @@ public sealed class QcTemplateWin : BaseWin
         _templateActive.IsChecked = true;
         _templateType.ItemsSource = QualityInspectionTypes.All;
         _templateType.SelectedItem = QualityInspectionTypes.Incoming;
-        rightPanel.Children.Add(templateForm);
+        detailPanel.Children.Add(templateForm);
         var lineForm = CreateFormGrid(1);
         AddFormField(_labels, lineForm, 0, 0, "Quality.Col.Parameter", _lineParam);
         AddFormField(_labels, lineForm, 1, 0, "Quality.Col.Min", _lineMin);
@@ -241,17 +254,37 @@ public sealed class QcTemplateWin : BaseWin
         _lineMandatory.IsChecked = true;
         var lineHeader = new TextBlock { FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 10, 0, 6) };
         _labels.Add((lineHeader, "Quality.Lines"));
-        rightPanel.Children.Add(lineHeader);
-        rightPanel.Children.Add(lineForm);
+        detailPanel.Children.Add(lineHeader);
+        detailPanel.Children.Add(lineForm);
+        var detailScroll = new ScrollViewer
+        {
+            Content = detailPanel,
+            VerticalScrollBarVisibility = ScrollBarVisibility.Auto
+        };
+        Grid.SetRow(detailScroll, 0);
+        rightPanel.Children.Add(detailScroll);
+
         _assignHeader.FontWeight = FontWeights.SemiBold;
-        _assignHeader.Margin = new Thickness(0, 10, 0, 6);
-        rightPanel.Children.Add(_assignHeader);
+        _assignHeader.Margin = new Thickness(0, 0, 0, 6);
+        var materialPanel = new Grid();
+        materialPanel.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+        materialPanel.RowDefinitions.Add(new RowDefinition
+        {
+            Height = new GridLength(1, GridUnitType.Star),
+            MinHeight = 70
+        });
+        Grid.SetRow(_assignHeader, 0);
+        materialPanel.Children.Add(_assignHeader);
         ConfigureGrid(_materialGrid);
+        _materialGrid.MinHeight = 70;
         _materialGrid.Columns.Add(TextCol("Quality.Col.Code", nameof(QualityMaterialOption.Code), 80));
         _materialGrid.Columns.Add(TextCol("Quality.Col.Name", nameof(QualityMaterialOption.Name), 140));
-        _materialGrid.MaxHeight = 140;
         _materialGrid.SelectionChanged += (_, _) => OnMaterialSelected();
-        rightPanel.Children.Add(_materialGrid);
+        Grid.SetRow(_materialGrid, 1);
+        materialPanel.Children.Add(_materialGrid);
+        Grid.SetRow(materialPanel, 1);
+        rightPanel.Children.Add(materialPanel);
+
         var assignForm = CreateFormGrid(1);
         AddFormElement(assignForm, 0, 0, _assignQc);
         AddFormElement(assignForm, 1, 0, _assignOutgoing);
@@ -259,11 +292,12 @@ public sealed class QcTemplateWin : BaseWin
         AddFormField(_labels, assignForm, 3, 0, "Quality.TemplateOut", _assignTemplateOut);
         _assignQc.Content = T("Quality.CheckRequired");
         _assignOutgoing.Content = T("Quality.OutgoingRequired");
+        Grid.SetRow(assignForm, 2);
         rightPanel.Children.Add(assignForm);
-        var rightScroll = new ScrollViewer { Content = rightPanel, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
-        Grid.SetRow(rightScroll, 1);
-        Grid.SetColumn(rightScroll, 1);
-        content.Children.Add(rightScroll);
+
+        Grid.SetRow(rightPanel, 1);
+        Grid.SetColumn(rightPanel, 1);
+        content.Children.Add(rightPanel);
 
         root.Children.Add(content);
         Content = root;
