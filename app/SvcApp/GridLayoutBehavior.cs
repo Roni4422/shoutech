@@ -6,6 +6,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Data;
 using System.Windows.Media;
+using System.Windows.Input;
 using System.Windows.Threading;
 using ShouTech.Domain;
 
@@ -28,6 +29,7 @@ public static class GridLayoutBehavior
         public bool HostRowPromoted { get; set; }
         public bool HostRowChecked { get; set; }
         public bool SaveQueued { get; set; }
+        public bool UserLayoutChanged { get; set; }
         public HashSet<DataGridColumn> Hooked { get; } = new();
     }
 
@@ -70,8 +72,16 @@ public static class GridLayoutBehavior
                 grid.HorizontalAlignment = HorizontalAlignment.Stretch;
                 grid.VerticalAlignment = VerticalAlignment.Stretch;
             });
-        grid.ColumnReordered += (_, _) => QueueSave(grid, state);
-        grid.ColumnDisplayIndexChanged += (_, _) => QueueSave(grid, state);
+        grid.ColumnReordered += (_, _) =>
+        {
+            state.UserLayoutChanged = true;
+            QueueSave(grid, state);
+        };
+        grid.ColumnDisplayIndexChanged += (_, _) =>
+        {
+            state.UserLayoutChanged = true;
+            QueueSave(grid, state);
+        };
         grid.Unloaded += (_, _) => Save(grid, state);
         owner.Closed += (_, _) => Save(grid, state);
 
@@ -227,9 +237,24 @@ public static class GridLayoutBehavior
                 continue;
 
             DependencyPropertyDescriptor.FromProperty(DataGridColumn.WidthProperty, typeof(DataGridColumn))
-                ?.AddValueChanged(column, (_, _) => QueueSave(grid, state));
+                ?.AddValueChanged(column, (_, _) =>
+                {
+                    if (!state.Restoring
+                        && Mouse.LeftButton == MouseButtonState.Pressed
+                        && grid.IsMouseOver)
+                    {
+                        state.UserLayoutChanged = true;
+                        QueueSave(grid, state);
+                    }
+                });
             DependencyPropertyDescriptor.FromProperty(DataGridColumn.VisibilityProperty, typeof(DataGridColumn))
-                ?.AddValueChanged(column, (_, _) => QueueSave(grid, state));
+                ?.AddValueChanged(column, (_, _) =>
+                {
+                    if (state.Restoring)
+                        return;
+                    state.UserLayoutChanged = true;
+                    QueueSave(grid, state);
+                });
         }
     }
 
@@ -247,7 +272,7 @@ public static class GridLayoutBehavior
 
     private static void QueueSave(DataGrid grid, GridState state)
     {
-        if (state.Restoring || state.SaveQueued)
+        if (state.Restoring || !state.UserLayoutChanged || state.SaveQueued)
             return;
         state.SaveQueued = true;
         grid.Dispatcher.BeginInvoke(new Action(() =>
@@ -259,7 +284,7 @@ public static class GridLayoutBehavior
 
     private static void Save(DataGrid grid, GridState state)
     {
-        if (state.Restoring || grid.Columns.Count == 0)
+        if (state.Restoring || !state.UserLayoutChanged || grid.Columns.Count == 0)
             return;
         try
         {
