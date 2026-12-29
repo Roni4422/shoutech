@@ -150,8 +150,21 @@ def check_tokens_and_mechanisms():
         failures.append("BaseWin does not apply VisuId.ApplyWindow centrally")
     if "VisuId.ApplyTextAlignment(this)" not in basewin:
         failures.append("BaseWin does not apply the central text-alignment pass")
-    if "WorkAreaSizeCapFraction = 0.5" not in basewin:
-        failures.append("50% first-open cap missing from BaseWin")
+    # First-open work windows preserve their declared width and occupy the
+    # measured shell workspace vertically. Saved per-user geometry remains
+    # authoritative and must not be replaced by this first-open placement.
+    first_open_workspace_fit = all(
+        token in basewin
+        for token in (
+            "private void ClampToWorkArea()",
+            "Height = Math.Max(MinHeight, workspaceHeight);",
+            "Left = centerX - (width / 2.0);",
+            "Top = workspaceTop;",
+            "if (!_geometryRestored)",
+        )
+    )
+    if not first_open_workspace_fit:
+        failures.append("BaseWin first-open placement does not fill the shell workspace while preserving declared width and saved geometry")
     visucs = read(VISUCS)
     for needle, label in [
         ("RegisterGlobalWindowCoverage", "global window coverage registration"),
