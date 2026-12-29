@@ -1542,6 +1542,11 @@ public abstract class BaseWin : Window
         EnsureBottomCloseBar();
         ApplyButtonMinimum();
         HookLanguageChanged();
+        // Give every work window a predictable first insertion point.
+        // The normal WPF Tab sequence then continues through the form,
+        // the grid, trailing fields, and command buttons.
+        Dispatcher.BeginInvoke(new Action(FocusFirstEntryControl),
+            System.Windows.Threading.DispatcherPriority.ApplicationIdle);
         // Owner rule (2026-11-24): a saved user geometry WINS — the
         // 50% work-area cap is the FIRST-OPEN default only, so the
         // clamp runs solely when no saved geometry was restored.
@@ -1551,6 +1556,40 @@ public abstract class BaseWin : Window
             if (!_geometryRestored)
                 ClampToWorkArea();
         }
+    }
+
+    private void FocusFirstEntryControl()
+    {
+        if (!IsLoaded || !IsVisible || Keyboard.FocusedElement is DependencyObject focused
+            && IsDescendantOf(focused, this))
+            return;
+
+        var candidates = new List<Control>();
+        void Walk(DependencyObject node)
+        {
+            if (node is Control control && control.IsVisible && control.IsEnabled
+                && control.Focusable && control.IsTabStop
+                && (control is TextBoxBase || control is ComboBox
+                    || control is DatePicker || control is PasswordBox))
+                candidates.Add(control);
+
+            for (var i = 0; i < VisualTreeHelper.GetChildrenCount(node); i++)
+                Walk(VisualTreeHelper.GetChild(node, i));
+        }
+
+        Walk(this);
+        var first = candidates
+            .OrderBy(control => KeyboardNavigation.GetTabIndex(control))
+            .FirstOrDefault();
+        if (first is not null)
+        {
+            first.Focus();
+            if (first is TextBox textBox)
+                textBox.SelectAll();
+            return;
+        }
+
+        FirstFocusable(this)?.Focus();
     }
 
     private void AttachGridSearch(DependencyObject root)

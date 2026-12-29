@@ -121,22 +121,6 @@ internal sealed class LookupSuggest<T> where T : class
         };
         KeyboardNavigation.SetDirectionalNavigation(_list, KeyboardNavigationMode.Cycle);
         _list.MouseLeftButtonUp += (_, _) => AcceptSelected();
-        // The popup is a separate presentation source. Route keyboard
-        // navigation from the list as well as the editor so arrows and
-        // Enter work even when WPF gives the popup keyboard focus.
-        _list.PreviewKeyDown += OnSuggestionListPreviewKeyDown;
-        var suggestionItemStyle = new Style(typeof(ListBoxItem));
-        suggestionItemStyle.Setters.Add(new Setter(Control.PaddingProperty, new Thickness(8, 5, 8, 5)));
-        suggestionItemStyle.Setters.Add(new Setter(Control.HorizontalContentAlignmentProperty, HorizontalAlignment.Stretch));
-        var selectedTrigger = new Trigger { Property = ListBoxItem.IsSelectedProperty, Value = true };
-        selectedTrigger.Setters.Add(new Setter(Control.BackgroundProperty, new SolidColorBrush(Color.FromRgb(252, 228, 228))));
-        selectedTrigger.Setters.Add(new Setter(Control.ForegroundProperty, new SolidColorBrush(Color.FromRgb(122, 16, 16))));
-        suggestionItemStyle.Triggers.Add(selectedTrigger);
-        var hoverTrigger = new Trigger { Property = UIElement.IsMouseOverProperty, Value = true };
-        hoverTrigger.Setters.Add(new Setter(Control.BackgroundProperty, new SolidColorBrush(Color.FromRgb(252, 228, 228))));
-        hoverTrigger.Setters.Add(new Setter(Control.ForegroundProperty, new SolidColorBrush(Color.FromRgb(122, 16, 16))));
-        suggestionItemStyle.Triggers.Add(hoverTrigger);
-        _list.ItemContainerStyle = suggestionItemStyle;
 
         _list.SetResourceReference(Control.BackgroundProperty, "AccentLight");
         _list.SetResourceReference(Control.ForegroundProperty, "TextPrimary");
@@ -164,10 +148,7 @@ internal sealed class LookupSuggest<T> where T : class
             PlacementTarget = _target,
             Placement = PlacementMode.Bottom,
             FlowDirection = _target.FlowDirection,
-            // Keep the suggestion surface alive while keyboard focus
-            // moves between its editor and the popup list. It is closed
-            // explicitly on selection, Escape, or editor teardown.
-            StaysOpen = true,
+            StaysOpen = false,
             AllowsTransparency = true,
             PopupAnimation = PopupAnimation.Fade
         };
@@ -249,11 +230,10 @@ internal sealed class LookupSuggest<T> where T : class
         if (e.Key == Key.Enter && _openSearch is not null
             && !string.IsNullOrWhiteSpace(_target.Text))
         {
-            // An open suggestion list always owns Enter when an item
-            // is selected. This includes its first result before the
-            // user has moved the highlight with an arrow key.
-            if (_popup.IsOpen && _list.SelectedIndex >= 0
-                && (!_typedWinsOnEnter || _navigated))
+            // Arrow-chosen suggestion wins; otherwise Enter is the
+            // contextual commit: unique match placed in place, none
+            // or several open the field's search window directly.
+            if (_popup.IsOpen && _navigated)
             {
                 e.Handled = true;
                 AcceptSelected();
@@ -272,9 +252,9 @@ internal sealed class LookupSuggest<T> where T : class
         // popup had not opened yet.
         if (e.Key == Key.Enter && _openSearch is null
             && !string.IsNullOrWhiteSpace(_target.Text)
-            && (!_typedWinsOnEnter || _navigated))
+            && !_typedWinsOnEnter)
         {
-            if (_popup.IsOpen && _list.SelectedIndex >= 0)
+            if (_popup.IsOpen && _navigated)
             {
                 e.Handled = true;
                 AcceptSelected();
@@ -317,48 +297,6 @@ internal sealed class LookupSuggest<T> where T : class
             case Key.Escape:
                 e.Handled = true;
                 _popup.IsOpen = false;
-                break;
-        }
-    }
-
-    private void OnSuggestionListPreviewKeyDown(object sender, KeyEventArgs e)
-    {
-        if (!_popup.IsOpen)
-            return;
-
-        switch (e.Key)
-        {
-            case Key.Down:
-                e.Handled = true;
-                _navigated = true;
-                if (_list.Items.Count > 0)
-                {
-                    _list.SelectedIndex = Math.Min(_list.Items.Count - 1,
-                        Math.Max(0, _list.SelectedIndex + 1));
-                    _list.ScrollIntoView(_list.SelectedItem);
-                }
-                break;
-            case Key.Up:
-                e.Handled = true;
-                _navigated = true;
-                if (_list.Items.Count > 0)
-                {
-                    _list.SelectedIndex = Math.Max(0, _list.SelectedIndex - 1);
-                    _list.ScrollIntoView(_list.SelectedItem);
-                }
-                break;
-            case Key.Enter:
-                if (_list.SelectedIndex >= 0)
-                {
-                    e.Handled = true;
-                    AcceptSelected();
-                }
-                break;
-            case Key.Escape:
-                e.Handled = true;
-                _popup.IsOpen = false;
-                _target.Focus();
-                _target.CaretIndex = _target.Text.Length;
                 break;
         }
     }
