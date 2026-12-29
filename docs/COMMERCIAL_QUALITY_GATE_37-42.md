@@ -213,3 +213,6 @@ The compact-field pass no longer normalizes margins on every child of any panel 
 
 The shared `F2Ui` form builder was also corrected: label/control row margins now use 2px (previously 1px), and its compact-height helper references the central 22px `FieldHeight` token rather than hardcoding 26px. This brings F2 operational forms into the same density rule.
 
+
+The shared F2 document header container now uses 2px vertical padding (down from 4px) while preserving its 3px separation from the grid. This trims unused header height without removing the section boundary.
+
