@@ -128,26 +128,35 @@ public static class UiScaleSvc
         if (element is Window)
             return;
 
-        if (element is Ribbon or ToolBar)
+        if (element is Ribbon)
         {
             element.SetValue(Control.FontSizeProperty, sizes.GetValue(UiFontScope.Ribbon, global));
             return;
         }
 
-        if (IsInsideRibbon(element) || IsInsideToolBar(element))
+        if (element is ToolBar)
         {
-            var ribbonFont = sizes.GetValue(UiFontScope.Ribbon, global);
-            if (element is ButtonBase ribbonButton &&
+            element.SetValue(Control.FontSizeProperty, sizes.GetValue(UiFontScope.ToolBar, global));
+            return;
+        }
+
+        var insideToolBar = IsInsideToolBar(element);
+        var insideRibbon = !insideToolBar && IsInsideRibbon(element);
+        if (insideRibbon || insideToolBar)
+        {
+            var areaFont = sizes.GetValue(
+                insideToolBar ? UiFontScope.ToolBar : UiFontScope.Ribbon, global);
+            if (element is ButtonBase areaButton &&
                 element is not CheckBox && element is not RadioButton)
             {
-                ribbonButton.FontSize = ribbonFont;
-                ribbonButton.MinHeight = UiScaleMetrics.ButtonHeight(ribbonFont);
-                ribbonButton.Padding = new Thickness(5, 1, 5, 1);
+                areaButton.FontSize = areaFont;
+                areaButton.MinHeight = UiScaleMetrics.ButtonHeight(areaFont);
+                areaButton.Padding = new Thickness(5, 1, 5, 1);
             }
-            else if (element is Control ribbonControl)
-                ribbonControl.FontSize = ribbonFont;
-            else if (element is TextBlock ribbonText)
-                ribbonText.FontSize = ribbonFont;
+            else if (element is Control areaControl)
+                areaControl.FontSize = areaFont;
+            else if (element is TextBlock areaText)
+                areaText.FontSize = areaFont;
             return;
         }
 
