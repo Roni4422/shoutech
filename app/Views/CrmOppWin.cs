@@ -214,7 +214,7 @@ public sealed class CrmOppWin : BaseWin, IWindowMode
         // Editable in place — ENTER moves horizontally through the
         // central DataGridTableBehavior attached by the grid style —
         // and saved with the opportunity card (Save button, bottom bar).
-        var itemsPanel = new DockPanel { Margin = new Thickness(0, 8, 0, 0), Height = 190 };
+        var itemsPanel = new DockPanel { Margin = new Thickness(0, 8, 0, 0) };
         _itemsHeader.FontWeight = FontWeights.SemiBold;
         _itemsHeader.Margin = new Thickness(0, 0, 0, 6);
         DockPanel.SetDock(_itemsHeader, Dock.Top);
@@ -245,10 +245,21 @@ public sealed class CrmOppWin : BaseWin, IWindowMode
         _itemsGrid.ItemsSource = _items;
         itemsPanel.Children.Add(_itemsGrid);
 
-        var rightColumn = new DockPanel();
-        DockPanel.SetDock(itemsPanel, Dock.Bottom);
-        rightColumn.Children.Add(itemsPanel);
+        var rightColumn = new Grid();
+        rightColumn.RowDefinitions.Add(new RowDefinition
+        {
+            Height = new GridLength(3, GridUnitType.Star),
+            MinHeight = 120
+        });
+        rightColumn.RowDefinitions.Add(new RowDefinition
+        {
+            Height = new GridLength(2, GridUnitType.Star),
+            MinHeight = 140
+        });
+        Grid.SetRow(formScroll, 0);
+        Grid.SetRow(itemsPanel, 1);
         rightColumn.Children.Add(formScroll);
+        rightColumn.Children.Add(itemsPanel);
         Grid.SetColumn(rightColumn, 1);
         Grid.SetRow(rightColumn, 0);
         content.Children.Add(rightColumn);
