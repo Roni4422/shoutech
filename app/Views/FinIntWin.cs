@@ -352,7 +352,7 @@ public sealed class FinIntWin : BaseWin
         Grid.SetRow(title, 0);
         panel.Children.Add(title);
 
-        // Keep plot coordinates chronological from left to right; chart labels
+        // Financial time-series chart preserves chronological axis order; chart labels
         // still inherit the window's RTL/LTR direction and culture.
         var canvas = new Canvas
         {
