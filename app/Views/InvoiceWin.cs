@@ -3051,6 +3051,32 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
     /// design for this document kind (Invoice Designer, B3); no
     /// design = the built-in layout. Resolution failures degrade to
     /// the built-in layout inside DocDesignRepo (reported there).</summary>
+    private async Task PrintPostedInvoiceAndOpenNextAsync(long docId, InvDocKind kind)
+    {
+        if (!EnsureDocPermission("print", "PrintPostedInvoiceAndOpenNextAsync"))
+            return;
+
+        try
+        {
+            var posted = InvRepo.Load(docId, kind);
+            if (posted is null || posted.Status != InvDocStatus.Posted)
+                return;
+
+            var (design, address) = await DocDesignRepo.ResolveForPrintAsync(kind, CurrentCompanyCode);
+            if (!InvPrn.Print(posted, CurrentCompanyDisplay, design, address))
+                return;
+
+            var next = new InvoiceWin(kind) { Owner = this };
+            next.Loaded += (_, _) => next._txtParty.Focus();
+            next.Show();
+        }
+        catch (Exception ex)
+        {
+            AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "InvoiceWin.PrintPostedInvoiceAndOpenNext");
+            MessageBox.Show(this, ex.Message, Title, MessageBoxButton.OK, MessageBoxImage.Error);
+        }
+    }
+
     private async Task PrintWithDesignAsync(bool pdf)
     {
         if (!EnsureDocPermission("print", "PrintWithDesignAsync")) return;
@@ -4006,6 +4032,8 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
             UpdateVoucherOriginalButtons();
             ShowInfo("Invoice.Posted");
             RefreshTotals();
+            if (UsrPref.Load().AutoPrintPostedInvoices)
+                _ = PrintPostedInvoiceAndOpenNextAsync(doc.DocId, doc.Kind);
         }
         catch (AppError ex) when (creditOverride is null
             && ex.Code == ErrorCodes.CreditLimitExceeded
