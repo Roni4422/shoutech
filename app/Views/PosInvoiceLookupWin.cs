@@ -146,9 +146,12 @@ public sealed class PosInvoiceLookupWin : BaseWin, IDisposable
 
     private async void OnLoaded(object? sender, RoutedEventArgs e)
     {
-        var managerContext = _mainWindow?.DataContext is MainShVM mainViewModel &&
-            (mainViewModel.IsAdministratorUser ||
-             AppHost.Permissions.Has(PermCat.Documents.PosUpdate));
+        // Historical POS editing is a main-shell management action,
+        // not a cashier permission. A POS opened from login alone must
+        // remain a review/reprint surface even if it has other POS grants.
+        var managerContext = _mainWindow?.IsLoaded == true &&
+            _mainWindow.DataContext is MainShVM mainViewModel &&
+            mainViewModel.IsAdministratorUser;
         if (!AppHost.Permissions.HasDoc(PermCat.Documents.PosView, PermCat.Pos.ReportsView))
         {
             AppHost.Errors.Report(ErrorCodes.PermissionDenied, null, "PosInvoiceLookupWin.OnLoaded");
