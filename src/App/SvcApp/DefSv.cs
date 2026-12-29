@@ -285,6 +285,14 @@ public sealed class DefinitionService
         return _repository.ListScheduleAsync(RequireCompany(companyId), installmentId, cancellationToken);
     }
 
+    public Task<IReadOnlyList<UpcomingInstallmentRow>> ListUpcomingInstallmentsAsync(
+        string companyId, DateOnly from, DateOnly to, CancellationToken cancellationToken = default)
+    {
+        if (from > to)
+            throw new ArgumentException("The start date must not be after the end date.");
+        return _repository.ListUpcomingInstallmentsAsync(RequireCompany(companyId), from, to, cancellationToken);
+    }
+
     public Task DeleteInstallmentAsync(string companyId, string installmentId, string actor, CancellationToken cancellationToken = default)
     {
         RequireActor(actor);
