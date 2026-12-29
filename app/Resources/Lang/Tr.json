@@ -5887,6 +5887,7 @@
     "PrintLogoInvalid": "Lütfen bir PNG veya JPEG resmi seçin.",
     "BarcodeSection": "Barkod",
     "BcdActive": "Birleşik barkod çözümleme etkin",
+    "BcdSilentPosPrint": "POS fişlerini yazdırma penceresini açmadan doğrudan yazdır",
     "BcdPrefix": "Etiket öneki",
     "BcdTotalLength": "Toplam etiket uzunluğu",
     "BcdCodeSegment": "Malzeme kodu bölümü",
