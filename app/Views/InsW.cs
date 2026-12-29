@@ -197,6 +197,8 @@ public sealed class InstallmentsWin : BaseWin
         AddFormField(_labels, editor, 2, 0, "Installments.Currency", _currency);
         AddFormField(_labels, editor, 3, 0, "Installments.Total", _total);
         AddFormField(_labels, editor, 4, 0, "Installments.DownPayment", _downPayment);
+        _downPayment.IsReadOnly = true;
+        _downPayment.ToolTip = "Manual down-payment reductions are disabled until a posted receipt or existing settlement can be verified against the source debt.";
         AddFormField(_labels, editor, 5, 0, "Installments.Count", _count);
         AddFormField(_labels, editor, 6, 0, "Installments.StartDate", _startDate);
         AddFormField(_labels, editor, 7, 0, "Installments.Notes", _notes);
