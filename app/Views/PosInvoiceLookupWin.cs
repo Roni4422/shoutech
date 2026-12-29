@@ -11,14 +11,15 @@ using Microsoft.Data.Sqlite;
 using Npgsql;
 using ShouTech.App.Reporting.Invoices;
 using ShouTech.App.Services;
+using ShouTech.App.ViewModels;
 using ShouTech.Domain;
 using ShouTech.Domain.Entities;
 
 namespace ShouTech.App.Views;
 
 /// <summary>
-/// Compact POS receipt lookup. It is intentionally limited to POS sales
-/// created today or yesterday and exposes view, print, and close only.
+/// POS invoice history for every document created by this till, including
+/// session-less sales and terminals configured to post SAL documents.
 /// </summary>
 public sealed class PosInvoiceLookupWin : BaseWin, IDisposable
 {
@@ -48,9 +49,11 @@ public sealed class PosInvoiceLookupWin : BaseWin, IDisposable
     private bool _canEdit;
     private bool _canPrint;
     private bool _disposed;
+    private readonly MWin? _mainWindow;
 
-    public PosInvoiceLookupWin()
+    public PosInvoiceLookupWin(MWin? mainWindow = null)
     {
+        _mainWindow = mainWindow;
         Title = L("PosLookup.Title", "POS sales invoices");
         Width = 650;
         Height = 440;
@@ -143,15 +146,21 @@ public sealed class PosInvoiceLookupWin : BaseWin, IDisposable
 
     private async void OnLoaded(object? sender, RoutedEventArgs e)
     {
-        if (!AppHost.Permissions.HasDoc(PermCat.Documents.PosView, PermCat.Pos.ReportsView))
+        var managerContext = _mainWindow?.DataContext is MainShVM mainViewModel &&
+            mainViewModel.IsAdministratorUser;
+        if (!managerContext &&
+            !AppHost.Permissions.HasDoc(PermCat.Documents.PosView, PermCat.Pos.ReportsView))
         {
             AppHost.Errors.Report(ErrorCodes.PermissionDenied, null, "PosInvoiceLookupWin.OnLoaded");
             MessageBox.Show(this, T("Permissions.PermissionDenied"), Title, MessageBoxButton.OK, MessageBoxImage.Warning);
             Close();
             return;
         }
-        _canEdit = AppHost.Permissions.Has(PermCat.Documents.PosUpdate);
-        _canPrint = AppHost.Permissions.HasDoc(PermCat.Documents.PosPrint, PermCat.Pos.ReportsView);
+        // When POS was opened from the manager's main shell, use that
+        // shell's authenticated administrator context and document rights.
+        _canEdit = managerContext || AppHost.Permissions.Has(PermCat.Documents.PosUpdate);
+        _canPrint = managerContext ||
+            AppHost.Permissions.HasDoc(PermCat.Documents.PosPrint, PermCat.Pos.ReportsView);
         _print.IsEnabled = _canPrint;
         await RefreshRowsAsync();
         _search.Focus();
@@ -207,9 +216,6 @@ public sealed class PosInvoiceLookupWin : BaseWin, IDisposable
             var companyGuid = await ResolveCompanyGuidAsync(connection, token);
             await using var command = connection.CreateCommand();
             var isPostgreSql = DatabaseRuntime.IsPostgreSql();
-            var dateFilter = isPostgreSql
-                ? "d.doc_date >= CAST(@from AS DATE) AND d.doc_date < CAST(@to AS DATE)"
-                : "d.doc_date >= @from AND d.doc_date < @to";
             var notDeleted = isPostgreSql ? "d.is_deleted = FALSE" : "d.is_deleted = 0";
             var searchOperator = isPostgreSql ? "ILIKE" : "LIKE";
             var cursorFilter = _cursorCreatedAt is null
@@ -221,11 +227,11 @@ public sealed class PosInvoiceLookupWin : BaseWin, IDisposable
                            COALESCE(d.party_name, '') AS party_name, d.grand_total, d.status
                     FROM sales_documents d
                     WHERE d.company_id = @company
-                      AND d.pos_session_id IS NOT NULL
+                      AND (d.pos_session_id IS NOT NULL OR d.pos_idempotency_key IS NOT NULL)
                       AND {notDeleted}
-                      AND d.doc_kind = 'POS'
-                      AND {dateFilter}
-                      AND (@search = '' OR d.doc_no {searchOperator} @pattern)
+                      AND d.doc_kind IN ('POS', 'SAL')
+                      AND (@search = '' OR d.doc_no {searchOperator} @pattern
+                           OR COALESCE(d.party_name, '') {searchOperator} @pattern)
                       {cursorFilter}
                     ORDER BY d.created_at DESC, d.doc_id DESC
                     LIMIT @take
@@ -236,11 +242,11 @@ public sealed class PosInvoiceLookupWin : BaseWin, IDisposable
                     FROM sales_documents d
                     WHERE d.company_id = @guid
                       AND @guid <> @company
-                      AND d.pos_session_id IS NOT NULL
+                      AND (d.pos_session_id IS NOT NULL OR d.pos_idempotency_key IS NOT NULL)
                       AND {notDeleted}
-                      AND d.doc_kind = 'POS'
-                      AND {dateFilter}
-                      AND (@search = '' OR d.doc_no {searchOperator} @pattern)
+                      AND d.doc_kind IN ('POS', 'SAL')
+                      AND (@search = '' OR d.doc_no {searchOperator} @pattern
+                           OR COALESCE(d.party_name, '') {searchOperator} @pattern)
                       {cursorFilter}
                     ORDER BY d.created_at DESC, d.doc_id DESC
                     LIMIT @take
@@ -253,8 +259,6 @@ public sealed class PosInvoiceLookupWin : BaseWin, IDisposable
                 """;
             Add(command, "@company", company);
             Add(command, "@guid", companyGuid);
-            Add(command, "@from", DateTime.Today.AddDays(-1).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
-            Add(command, "@to", DateTime.Today.AddDays(1).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
             var search = _search.Text.Trim();
             Add(command, "@search", search);
             Add(command, "@pattern", $"{search}%");
@@ -339,14 +343,17 @@ public sealed class PosInvoiceLookupWin : BaseWin, IDisposable
         try
         {
             var isDraft = string.Equals(row.Status, "Draft", StringComparison.OrdinalIgnoreCase);
+            var kind = string.Equals(row.Kind, "SAL", StringComparison.OrdinalIgnoreCase)
+                ? InvDocKind.SalesInvoice
+                : InvDocKind.PosSale;
             var canEditThisDocument = _canEdit && isDraft;
             var viewer = new InvoiceWin(
                 row.DocId,
-                InvDocKind.PosSale,
+                kind,
                 readOnly: !canEditThisDocument,
                 allowDelete: false)
             {
-                Owner = this
+                Owner = _mainWindow ?? this
             };
             if (_canEdit && !isDraft)
                 _status.Text = L("PosLookup.PostedReadOnly", "Posted POS invoices are protected. Use the authorized correction or reversal workflow.");
@@ -375,7 +382,10 @@ public sealed class PosInvoiceLookupWin : BaseWin, IDisposable
 
         try
         {
-            var document = InvRepo.Load(row.DocId, InvDocKind.PosSale)
+            var kind = string.Equals(row.Kind, "SAL", StringComparison.OrdinalIgnoreCase)
+                ? InvDocKind.SalesInvoice
+                : InvDocKind.PosSale;
+            var document = InvRepo.Load(row.DocId, kind)
                 ?? throw new InvalidOperationException(row.DocNo);
             var tenders = LoadTenders(row);
             var change = tenders.Sum(tender => tender.ChangeAmount);
