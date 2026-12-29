@@ -215,6 +215,7 @@ public sealed class InstallmentsWin : BaseWin
         paidFactory.SetBinding(System.Windows.Controls.Primitives.ToggleButton.IsCheckedProperty,
             new Binding(nameof(InstallmentScheduleRow.PaidCheckState)) { Mode = BindingMode.OneWay });
         paidFactory.SetValue(CheckBox.IsThreeStateProperty, true);
+        paidFactory.SetValue(FrameworkElement.ToolTipProperty, T("Installments.PaidCheckboxHelp"));
         paidFactory.SetBinding(UIElement.IsEnabledProperty,
             new Binding(nameof(InstallmentScheduleRow.CanCollect)) { Mode = BindingMode.OneWay });
         paidFactory.SetValue(FrameworkElement.HorizontalAlignmentProperty, HorizontalAlignment.Center);
@@ -410,6 +411,10 @@ public sealed class InstallmentsWin : BaseWin
     {
         if (sender is not CheckBox checkBox || checkBox.DataContext is not InstallmentScheduleRow row)
             return;
+        e.Handled = true;
+        BindingOperations.GetBindingExpression(
+            checkBox,
+            System.Windows.Controls.Primitives.ToggleButton.IsCheckedProperty)?.UpdateTarget();
         if (row.Remaining <= 0.005m)
             return;
         _scheduleGrid.SelectedItem = row;
