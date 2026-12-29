@@ -373,7 +373,10 @@ public sealed class InstallmentScheduleRow
     public string? ReceiptNo { get; set; }
     public decimal ReceiptAmount { get; set; }
     public decimal RefundedReceiptAmount { get; set; }
-    public decimal RefundableReceiptAmount => Math.Max(0m, ReceiptAmount - RefundedReceiptAmount);
+    public string? RefundableReceiptNo { get; set; }
+    public decimal RefundableReceiptVoucherAmount { get; set; }
+    public decimal RefundedRefundableReceiptAmount { get; set; }
+    public decimal RefundableReceiptAmount => Math.Max(0m, RefundableReceiptVoucherAmount - RefundedRefundableReceiptAmount);
     public bool IsPaid => Remaining <= 0.005m;
     public bool? PaidCheckState => IsPaid ? true : PaidAmount > 0.005m ? null : false;
     public bool CanCollect => Remaining > 0.005m;
