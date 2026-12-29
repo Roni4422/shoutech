@@ -149,7 +149,7 @@ public sealed class GroupOfferWin : BaseWin
         _grid.CanUserReorderColumns = false;
         _grid.CanUserResizeColumns = true;
         _grid.CanUserSortColumns = true;
-        _grid.MinHeight = 180;
+        _grid.MinHeight = 90;
         _grid.IsReadOnly = true;
         _grid.ItemsSource = _rows;
         _grid.SetResourceReference(StyleProperty, "VisuDataGridStyle");
