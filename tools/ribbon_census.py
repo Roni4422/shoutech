@@ -153,13 +153,13 @@ named_handled = set(re.findall(r'ReferenceEquals\(\s*button,\s*(Ribbon\w+Button)
 winclasses = {}
 for p in (APP / "Views").rglob("*.cs"):
     txt = read(p)
-    for m in re.finditer(r'class (\\w+)\\b\\s*:\\s*(\\w+)', txt):
+    for m in re.finditer(r'class (\w+)\b\s*:\s*(\w+)', txt):
         name, base = m.group(1), m.group(2)
         if name not in ("BaseWin", "RptBase") and (name.endswith(("Win", "Card")) or base in ("BaseWin", "RptBase")):
             winclasses[name] = (base, str(p.relative_to(ROOT)))
 for p in (APP / "Views").rglob("*.xaml.cs"):
     txt = read(p)
-    for m in re.finditer(r'class (\\w+)\\b\\s*:\\s*(\\w+)', txt):
+    for m in re.finditer(r'class (\w+)\b\s*:\s*(\w+)', txt):
         name, base = m.group(1), m.group(2)
         if name not in ("BaseWin", "RptBase") and (name.endswith(("Win", "Card")) or base in ("BaseWin", "RptBase")):
             winclasses[name] = (base, str(p.relative_to(ROOT)))
