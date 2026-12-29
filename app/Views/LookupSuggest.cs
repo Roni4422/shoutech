@@ -11,7 +11,7 @@ using System.Windows.Threading;
 
 namespace ShouTech.App.Views;
 
-/// <summary>Central F9 dispatch: a designated lookup field registers
+/// <summary>Central contextual-search dispatch: a designated lookup field registers
 /// its contextual-search opener here so BaseWin's window-level F9
 /// (Information) routes to the field's search instead of swallowing
 /// the key in the preview tunnel.</summary>
