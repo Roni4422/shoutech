@@ -1331,25 +1331,41 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
 
     private void AddProduct(ShouTech.Domain.Entities.PosProduct product)
     {
-        var existing = _cart.FirstOrDefault(x => x.MaterialId == product.MaterialId
+        var line = _cart.FirstOrDefault(x => x.MaterialId == product.MaterialId
             && string.Equals(x.Unit, product.Unit, StringComparison.OrdinalIgnoreCase));
-        if (existing is not null)
+        if (line is not null)
         {
-            existing.Qty += 1;
-            existing.AvailableQty = product.SellableQty;
-            ApplyResolvedPricing(existing);
+            line.Qty += 1;
+            line.AvailableQty = product.SellableQty;
+            ApplyResolvedPricing(line);
         }
         else
         {
             // W7a: same resolver consultation as the scan path.
             var resolution = TaxSvc.ResolveSalesPrice(_partyCode, product.MaterialId, product.Code, 1, product.Unit);
-            var tax = TaxSvc.ResolveRateForMaterial(product.TaxRate, TaxSvc.GetDefaultProgramCode(), DateTime.Today);
-            _cart.Add(new PosLine { MaterialId = product.MaterialId, Code = product.Code, Name = product.Name, Unit = product.Unit, Price = resolution is not null && resolution.Price > 0 ? resolution.Price : product.Price, DiscountPct = resolution?.DiscountPct ?? 0m, AutoPromotionDiscountPct = resolution?.DiscountPct ?? 0m, TaxRate = tax.Rate, TaxCode = tax.Code, TaxCalculationMode = tax.CalculationMode, Qty = 1, AvailableQty = product.SellableQty });
+            var tax = TaxSvc.ResolveRateForMaterial(product.TaxRate, TaxSvc.GetDefaultTaxProgramCode(), DateTime.Today);
+            line = new PosLine
+            {
+                MaterialId = product.MaterialId,
+                Code = product.Code,
+                Name = product.Name,
+                Unit = product.Unit,
+                Price = resolution is not null && resolution.Price > 0 ? resolution.Price : product.Price,
+                DiscountPct = resolution?.DiscountPct ?? 0m,
+                AutoPromotionDiscountPct = resolution?.DiscountPct ?? 0m,
+                TaxRate = tax.Rate,
+                TaxCode = tax.Code,
+                TaxCalculationMode = tax.CalculationMode,
+                Qty = 1,
+                AvailableQty = product.SellableQty
+            };
+            _cart.Add(line);
         }
+
         UpdateTotals();
         SetStatus($"Added {product.Name} to the sale.");
         LogPosActivity(SecurityAuditLog.PosActivityItemAdded,
-            $"Action=AddTouchProduct; MaterialId={product.MaterialId}; MaterialCode={product.Code}; MaterialName={product.Name}; Unit={product.Unit}; LineQuantity={existing.Qty}; UnitPrice={existing.Price}");
+            $"Action=AddTouchProduct; MaterialId={line.MaterialId}; MaterialCode={line.Code}; MaterialName={line.Name}; Unit={line.Unit}; LineQuantity={line.Qty}; UnitPrice={line.Price}; CustomerCode={_partyCode}");
         _scan.Focus();
     }
 
