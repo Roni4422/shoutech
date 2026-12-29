@@ -117,9 +117,15 @@ internal sealed class LookupSuggest<T> where T : class
             BorderThickness = new Thickness(0),
             Padding = new Thickness(2),
             FlowDirection = _target.FlowDirection,
-            DisplayMemberPath = nameof(Suggestion.Display)
+            DisplayMemberPath = nameof(Suggestion.Display),
+            Focusable = false,
+            IsTabStop = false
         };
-        KeyboardNavigation.SetDirectionalNavigation(_list, KeyboardNavigationMode.Cycle);
+        // The editor owns keyboard focus at all times. The suggestion
+        // surface is mouse-selectable but never becomes a keyboard focus
+        // stop, so opening results cannot hide the caret or break Tab order.
+        KeyboardNavigation.SetTabNavigation(_list, KeyboardNavigationMode.None);
+        KeyboardNavigation.SetDirectionalNavigation(_list, KeyboardNavigationMode.None);
         _list.MouseLeftButtonUp += (_, _) => AcceptSelected();
 
         _list.SetResourceReference(Control.BackgroundProperty, "AccentLight");
@@ -194,6 +200,7 @@ internal sealed class LookupSuggest<T> where T : class
         {
             var results = await _search(query);
             if (_disposed || version != _requestVersion
+                || !_target.IsKeyboardFocusWithin
                 || !string.Equals(query, _target.Text.Trim(), StringComparison.Ordinal))
                 return;
 
@@ -312,6 +319,7 @@ internal sealed class LookupSuggest<T> where T : class
         {
             var results = await _search(query);
             if (_disposed || version != _requestVersion
+                || !_target.IsKeyboardFocusWithin
                 || !string.Equals(query, _target.Text.Trim(), StringComparison.Ordinal))
                 return;
             var matches = results.Where(x => x is not null).ToList();
@@ -352,6 +360,7 @@ internal sealed class LookupSuggest<T> where T : class
         {
             var results = await _search(query);
             if (_disposed || version != _requestVersion
+                || !_target.IsKeyboardFocusWithin
                 || !string.Equals(query, _target.Text.Trim(), StringComparison.Ordinal))
                 return;
             var matches = results.Where(x => x is not null).ToList();
