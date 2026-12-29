@@ -523,6 +523,7 @@ public sealed class DefinitionRepository : IDefinitionRepository
                          AND e.reference_number = ('INS:' || s.id)
                          AND e.source_doc_type = 'RCV'
                          AND e.status = 1
+                         AND e.reversal_of_entry_id IS NULL
                        ORDER BY e.posted_at DESC, e.journal_entry_id DESC
                        LIMIT 1) AS receipt_no
                FROM installment_schedule s
