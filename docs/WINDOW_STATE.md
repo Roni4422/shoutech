@@ -63,7 +63,7 @@ panes/tabs/sort, no schema version, no defaults layer, no reset.
 
 ## Report window startup state (2026-12-29)
 
-- `BaseWin.OpenMaximized` is the shared opt-in for report surfaces. `RptBase` and the standalone `TaxReportWin` opt in; report windows open maximized regardless of a previously saved normal/maximized state.
+- `BaseWin.OpenMaximized` is the shared opt-in for report surfaces. `RptBase`, the standalone `TaxReportWin`, and the scheduled-report workspace `RptSchWin` opt in; report windows open maximized regardless of a previously saved normal/maximized state.
 - The normal-state geometry remains persisted per user and company. Restoring a report returns to its saved normal bounds; the standard title-bar Minimize, Maximize/Restore, and Close controls remain enabled, and a restored report can be resized by dragging its borders/corners.
 - This policy is limited to report surfaces. Entry, lookup, setup, and administration windows retain their existing first-open sizing policy.
 - WPF runtime verification across display scaling and multi-monitor layouts remains outstanding; no build or tests are claimed for this change.
