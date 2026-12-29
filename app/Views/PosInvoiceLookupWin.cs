@@ -227,7 +227,16 @@ public sealed class PosInvoiceLookupWin : BaseWin, IDisposable
                            COALESCE(d.party_name, '') AS party_name, d.grand_total, d.status
                     FROM sales_documents d
                     WHERE d.company_id = @company
-                      AND (d.pos_session_id IS NOT NULL OR d.pos_idempotency_key IS NOT NULL)
+                      AND (
+                          d.pos_session_id IS NOT NULL
+                          OR EXISTS (
+                              SELECT 1
+                              FROM pos_sale_tenders pt
+                              WHERE pt.company_id = d.company_id
+                                AND pt.doc_id = d.doc_id
+                                AND pt.doc_kind = d.doc_kind
+                          )
+                      )
                       AND {notDeleted}
                       AND d.doc_kind IN ('POS', 'SAL')
                       AND (@search = '' OR d.doc_no {searchOperator} @pattern
@@ -242,7 +251,16 @@ public sealed class PosInvoiceLookupWin : BaseWin, IDisposable
                     FROM sales_documents d
                     WHERE d.company_id = @guid
                       AND @guid <> @company
-                      AND (d.pos_session_id IS NOT NULL OR d.pos_idempotency_key IS NOT NULL)
+                      AND (
+                          d.pos_session_id IS NOT NULL
+                          OR EXISTS (
+                              SELECT 1
+                              FROM pos_sale_tenders pt
+                              WHERE pt.company_id = d.company_id
+                                AND pt.doc_id = d.doc_id
+                                AND pt.doc_kind = d.doc_kind
+                          )
+                      )
                       AND {notDeleted}
                       AND d.doc_kind IN ('POS', 'SAL')
                       AND (@search = '' OR d.doc_no {searchOperator} @pattern
