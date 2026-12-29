@@ -37,6 +37,21 @@ public static class DataGridTableBehavior
     private const double NormalRowHeight = 30d;
     private const double ExpandedRowHeight = 38d;
 
+    // Entry grids can route Tab directly to the first field after the schedule.
+    // The grid still receives focus as one stop; arrows and Enter own cell navigation.
+    public static readonly DependencyProperty TabExitTargetProperty =
+        DependencyProperty.RegisterAttached(
+            "TabExitTarget",
+            typeof(UIElement),
+            typeof(DataGridTableBehavior),
+            new PropertyMetadata(null));
+
+    public static void SetTabExitTarget(DependencyObject element, UIElement? value) =>
+        element.SetValue(TabExitTargetProperty, value);
+
+    public static UIElement? GetTabExitTarget(DependencyObject element) =>
+        element.GetValue(TabExitTargetProperty) as UIElement;
+
     public static void SetEnableStandardContextMenu(DependencyObject element, bool value) =>
         element.SetValue(EnableStandardContextMenuProperty, value);
 
@@ -942,6 +957,34 @@ public static class DataGridTableBehavior
         var ctrl = (Keyboard.Modifiers & ModifierKeys.Control) != 0;
         var shift = (Keyboard.Modifiers & ModifierKeys.Shift) != 0;
         var alt = (Keyboard.Modifiers & ModifierKeys.Alt) != 0;
+
+        // A configured entry grid is one Tab stop: first Tab enters its first
+        // cell; the next Tab commits the active cell and leaves for the footer.
+        // Cell-to-cell movement remains exclusively with arrows and Enter.
+        if (effectiveKey == Key.Tab && !shift &&
+            GetTabExitTarget(grid) is UIElement tabExitTarget &&
+            Keyboard.FocusedElement is DependencyObject tabFocused &&
+            FindParent<DataGridCell>(tabFocused) is DataGridCell tabCell &&
+            ReferenceEquals(FindParent<DataGrid>(tabCell), grid))
+        {
+            e.Handled = true;
+            if (!grid.IsReadOnly)
+            {
+                var cellCommitted = grid.CommitEdit(DataGridEditingUnit.Cell, true);
+                var rowCommitted = cellCommitted && grid.CommitEdit(DataGridEditingUnit.Row, true);
+                if (!cellCommitted || !rowCommitted)
+                    return;
+            }
+
+            grid.Dispatcher.BeginInvoke(
+                new Action(() =>
+                {
+                    if (tabExitTarget.IsVisible && tabExitTarget.IsEnabled && tabExitTarget.Focusable)
+                        Keyboard.Focus(tabExitTarget);
+                }),
+                System.Windows.Threading.DispatcherPriority.Input);
+            return;
+        }
 
         // A ComboBox editor with its drop-down open owns the keyboard
         // (arrows pick, Esc closes); Enter accepts the selection first
