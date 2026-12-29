@@ -254,6 +254,7 @@
                         <ribbon:RibbonButton loc:LocProps.Key="Accounts.CollectionRates" Label="Collection ratios" Click="OnRibbonButtonClick"/>
                         <ribbon:RibbonButton loc:LocProps.Key="Accounts.AccountComparison" Label="Account comparison" Click="OnRibbonButtonClick"/>
                         <ribbon:RibbonButton loc:LocProps.Key="Accounts.FinancialAnalysis" Label="Local financial analysis" Click="OnRibbonButtonClick"/>
+                        <ribbon:RibbonButton loc:LocProps.Key="Accounts.IntelligenceCenter" Label="Financial Intelligence Center" Click="OnRibbonButtonClick"/>
                     </ribbon:RibbonGroup>
                 </ribbon:RibbonTab>
 
