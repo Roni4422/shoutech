@@ -57,3 +57,8 @@ This correction follows WPF's parent/child layout model: margins and padding bel
 
 The audit also found a second shared form builder, `F2Ui`, used by the F2 operational windows. Its labels and controls were still assigned 1px row margins, and its compact-height helper set 26px fields despite the central 22px token. It is now aligned with the same contract: 2px vertical row spacing and the shared `FieldHeight` resource (22px). This keeps installment, payment-reconciliation, project, and other F2 editor forms consistent with the BaseWin form builder.
 
+
+## Data-exchange approval dialog
+
+A modal created directly inside `DatWin` bypasses the BaseWin visual-tree pass. Its approver username/password controls were 28px high with larger vertical gaps. The dialog now reads the shared `FieldHeight` resource (22px, with a 22px fallback), uses the compact field padding and 2px row spacing, and keeps the multiline import preview and approval-reason area taller. The larger gap separating the preview from the credential-entry section remains intentional.
+
