@@ -147,7 +147,8 @@ public sealed class PosInvoiceLookupWin : BaseWin, IDisposable
     private async void OnLoaded(object? sender, RoutedEventArgs e)
     {
         var managerContext = _mainWindow?.DataContext is MainShVM mainViewModel &&
-            mainViewModel.IsAdministratorUser;
+            (mainViewModel.IsAdministratorUser ||
+             AppHost.Permissions.Has(PermCat.Documents.PosUpdate));
         if (!AppHost.Permissions.HasDoc(PermCat.Documents.PosView, PermCat.Pos.ReportsView))
         {
             AppHost.Errors.Report(ErrorCodes.PermissionDenied, null, "PosInvoiceLookupWin.OnLoaded");
