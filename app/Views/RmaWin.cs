@@ -149,7 +149,7 @@ public sealed class RmaWin : BaseWin
 
         var content = new Grid();
         content.RowDefinitions.Add(new RowDefinition { Height = new GridLength(3, GridUnitType.Star) });
-        content.RowDefinitions.Add(new RowDefinition { Height = new GridLength(2, GridUnitType.Star), MinHeight = 190 });
+        content.RowDefinitions.Add(new RowDefinition { Height = new GridLength(2, GridUnitType.Star), MinHeight = 130 });
 
         ConfigureGrid(_grid);
         _grid.Columns.Add(TextCol("Rma.Col.No", nameof(SrtRepo.RmaRequest.RmaNo), 90));
