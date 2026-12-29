@@ -346,14 +346,16 @@ public sealed class PosInvoiceLookupWin : BaseWin, IDisposable
             var kind = string.Equals(row.Kind, "SAL", StringComparison.OrdinalIgnoreCase)
                 ? InvDocKind.SalesInvoice
                 : InvDocKind.PosSale;
-            var canEditThisDocument = _canEdit && isDraft;
             var viewer = new InvoiceWin(
                 row.DocId,
                 kind,
-                readOnly: !canEditThisDocument,
+                // A manager opens the document under the main shell's
+                // rights. Drafts are editable; posted documents remain
+                // ledger-locked but retain their authorized reversal action.
+                readOnly: !_canEdit,
                 allowDelete: false)
             {
-                Owner = _mainWindow ?? this
+                Owner = this
             };
             if (_canEdit && !isDraft)
                 _status.Text = L("PosLookup.PostedReadOnly", "Posted POS invoices are protected. Use the authorized correction or reversal workflow.");
