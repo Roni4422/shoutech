@@ -711,6 +711,8 @@ public class GlPostingTests
         Assert.Equal(40m, afterSecondRefund.PaidAmount);
         Assert.Equal(ScheduleStatuses.Partial, afterSecondRefund.Status);
         Assert.Equal("RCV-INS-60", afterSecondRefund.ReceiptNo);
+        Assert.Equal("RCV-INS-40", afterSecondRefund.RefundableReceiptNo);
+        Assert.Equal(40m, afterSecondRefund.RefundableReceiptAmount);
 
         var firstRefund = await CreateRefundDraft(40m, "RCV-INS-40", "PAY-INS-40");
         await journal.PostAsync(firstRefund, Actor);
@@ -719,6 +721,8 @@ public class GlPostingTests
         Assert.Equal(ScheduleStatuses.Due, restored.Status);
         Assert.Null(restored.PaidDate);
         Assert.Equal("RCV-INS-60", restored.ReceiptNo);
+        Assert.Null(restored.RefundableReceiptNo);
+        Assert.Equal(0m, restored.RefundableReceiptAmount);
 
         var reopenedPlan = Assert.Single(await definitions.ListInstallmentsAsync(CompanyCode, "CUST-INS", null));
         Assert.Equal(InstallmentStatuses.Active, reopenedPlan.Status);
