@@ -958,6 +958,15 @@ public static class DataGridTableBehavior
         var shift = (Keyboard.Modifiers & ModifierKeys.Shift) != 0;
         var alt = (Keyboard.Modifiers & ModifierKeys.Alt) != 0;
 
+        // When the grid itself (rather than one of its cells) receives focus,
+        // leave the first Tab to WPF so it can enter the first cell. Do not let
+        // the legacy cell-advance handler skip that first cell.
+        if (effectiveKey == Key.Tab && GetTabExitTarget(grid) is not null &&
+            (Keyboard.FocusedElement is not DependencyObject tabEntryFocus ||
+             FindParent<DataGridCell>(tabEntryFocus) is not DataGridCell tabEntryCell ||
+             !ReferenceEquals(FindParent<DataGrid>(tabEntryCell), grid)))
+            return;
+
         // A configured entry grid is one Tab stop: first Tab enters its first
         // cell; the next Tab commits the active cell and leaves for the footer.
         // Cell-to-cell movement remains exclusively with arrows and Enter.
