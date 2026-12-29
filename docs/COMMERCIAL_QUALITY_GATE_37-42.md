@@ -181,3 +181,12 @@ The following are focused code-review updates on `work/quality-gate-37-42`; they
 - **Branch state:** the current working ref remains `work/quality-gate-37-42`. No merge or push to `v3` was performed.
 
 The dashboard change follows the project benchmark direction documented in `SHOUTECH_INTELLIGENCE_CENTER_GAP_ANALYSIS_AND_ROADMAP.md`: shared filters, consistent chart snapshots, and actionable source navigation. The comparison remains a design benchmark, not evidence that the same internal refresh implementation exists in Microsoft Dynamics 365, Al-Ameen 10, Phenix 10, ERPNext, or Odoo.
+
+
+### 2026-12-29 installment source decision and reconciliation blocker
+
+The owner approved installment plans for either (a) a posted sales invoice or (b) a separately approved customer receivable. The invoice footer must provide an **Installments** button beside Total paid; it opens the shared installment window prefilled with invoice identity, customer, date, currency, total, paid, and open balance. Only the open balance is scheduled. Separately approved receivables must be selected from a real posted customer-debit source, never represented by free text alone.
+
+A further P0 source audit found that the current installment receipt synchronization updates the installment schedule but does not insert the corresponding `payment_allocations` row against a linked sales invoice. Since the reconciliation open-document query subtracts `payment_allocations`, an installment receipt can leave the source invoice appearing open and expose it to duplicate collection. Acceptance now explicitly requires atomic source-invoice allocation on receipt posting, hiding the same receipt from unallocated payments, and releasing/reversing the allocation with the corresponding opposite voucher/reversal while preserving the original receipt. A second active plan must not claim the same invoice balance.
+
+This is a newly documented blocker, not a completed code fix. No build or tests are claimed.
