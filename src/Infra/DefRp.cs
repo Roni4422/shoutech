@@ -525,7 +525,32 @@ public sealed class DefinitionRepository : IDefinitionRepository
                          AND e.status = 1
                          AND e.reversal_of_entry_id IS NULL
                        ORDER BY e.posted_at DESC, e.journal_entry_id DESC
-                       LIMIT 1) AS receipt_no
+                       LIMIT 1) AS receipt_no,
+                      (SELECT v.amount
+                       FROM journal_entries e
+                       INNER JOIN voucher_party_links v ON v.journal_entry_id = e.journal_entry_id
+                       WHERE CAST(e.company_id AS TEXT) = CAST(c.company_id AS TEXT)
+                         AND e.reference_number = ('INS:' || s.id)
+                         AND e.source_doc_type = 'RCV' AND e.status = 1
+                         AND e.reversal_of_entry_id IS NULL
+                         AND v.party_kind = 'C' AND v.doc_kind = 'RCV'
+                       ORDER BY e.posted_at DESC, e.journal_entry_id DESC
+                       LIMIT 1) AS receipt_amount,
+                      (SELECT COALESCE(SUM(v.amount), 0)
+                       FROM journal_entries r
+                       INNER JOIN voucher_party_links v ON v.journal_entry_id = r.journal_entry_id
+                       WHERE CAST(r.company_id AS TEXT) = CAST(c.company_id AS TEXT)
+                         AND r.reference_number = ('INS-RETURN:' || s.id || ':' || (
+                             SELECT e.source_doc_no
+                             FROM journal_entries e
+                             WHERE CAST(e.company_id AS TEXT) = CAST(c.company_id AS TEXT)
+                               AND e.reference_number = ('INS:' || s.id)
+                               AND e.source_doc_type = 'RCV' AND e.status = 1
+                               AND e.reversal_of_entry_id IS NULL
+                             ORDER BY e.posted_at DESC, e.journal_entry_id DESC
+                             LIMIT 1))
+                         AND r.source_doc_type = 'PAY' AND r.status = 1
+                         AND v.party_kind = 'C' AND v.doc_kind = 'PAY') AS refunded_receipt_amount
                FROM installment_schedule s
                INNER JOIN companies c ON c.company_code = s.company_id
                WHERE s.company_id = @company AND s.installment_id = @plan
@@ -961,7 +986,9 @@ public sealed class DefinitionRepository : IDefinitionRepository
         PaidAmount = ReadDecimal(reader, 5),
         PaidDate = ReadDate(reader, 6),
         Status = ReadString(reader, 7) ?? ScheduleStatuses.Due,
-        ReceiptNo = reader.FieldCount == 9 ? ReadString(reader, 8) : null
+        ReceiptNo = reader.FieldCount >= 9 ? ReadString(reader, 8) : null,
+        ReceiptAmount = reader.FieldCount >= 10 ? ReadDecimal(reader, 9) : 0m,
+        RefundedReceiptAmount = reader.FieldCount >= 11 ? ReadDecimal(reader, 10) : 0m
     };
 
     private static DeliveryRequest ReadDeliveryRequest(DbDataReader reader) => new()
