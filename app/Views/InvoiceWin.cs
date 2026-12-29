@@ -1172,8 +1172,7 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
         if (_doc.Kind == InvDocKind.Quotation)
             AddHeaderCell(detailsGrid, 2, 0, Tf("Invoice.ValidTill", "Valid till"), _dtValidTill);
         if (_doc.Kind == InvDocKind.StockTransfer)
-            AddHeaderCell(detailsGrid, 2, 4, Tf("Invoice.TargetWarehouse", "Destination Warehouse"),
-                LookupField(_txtTargetWarehouse, () => ResolveLookupField(_txtTargetWarehouse, CardStore.LoadWarehouseLookup(), useCode: false, fromSearch: true)));
+            AddHeaderCell(detailsGrid, 2, 4, Tf("Invoice.TargetWarehouse", "Destination Warehouse"), _txtTargetWarehouse);
 
         _advancedDetails.Header = Tf("Invoice.AdditionalDetails", "Additional details");
         _advancedDetails.Content = new StackPanel
