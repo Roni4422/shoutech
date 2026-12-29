@@ -247,7 +247,13 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
 
         if (e.Key == Key.F2) { _scan.Focus(); _scan.SelectAll(); e.Handled = true; }
         else if (e.Key == Key.Delete && _grid.SelectedItem is PosLine selected)
-        { _cart.Remove(selected); UpdateTotals(); e.Handled = true; }
+        {
+            LogPosActivity("POS_LINE_REMOVED",
+                $"Action=RemoveSelectedLine; MaterialId={selected.MaterialId}; MaterialCode={selected.Code}; MaterialName={selected.Name}; Unit={selected.Unit}; Quantity={selected.Qty}; UnitPrice={selected.Price}; CustomerCode={_partyCode}; Reason=DeleteKey");
+            _cart.Remove(selected);
+            UpdateTotals();
+            e.Handled = true;
+        }
         else if (e.Key == Key.Escape && _cart.Count > 0)
         {
             if (DlgSvc.ConfirmDestructive(this, Local("ClearSaleConfirm", "Clear all items from this sale?"), Local("ClearSale", "Clear sale"), "Common.Clear", "Clear"))
@@ -1550,6 +1556,8 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
         { SetStatus("Select a material line first.", true); return; }
         if (!decimal.TryParse(raw, NumberStyles.Number, CultureInfo.InvariantCulture, out var value) || value < 0 || (command == '*' && value <= 0))
         { SetStatus("Enter a valid positive quantity or non-negative price.", true); return; }
+        var previousQuantity = line.Qty;
+        var previousUnitPrice = line.Price;
         if (command == '*') line.Qty = value;
         else if (command == '+')
         {
@@ -1562,6 +1570,8 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
         }
         _grid.Items.Refresh();
         UpdateTotals();
+        LogPosActivity(command == '*' ? "POS_LINE_QUANTITY_CHANGED" : "POS_LINE_PRICE_OVERRIDDEN",
+            $"Action={(command == '*' ? "SetQuantity" : "OverrideUnitPrice")}; MaterialId={line.MaterialId}; MaterialCode={line.Code}; MaterialName={line.Name}; Unit={line.Unit}; PreviousQuantity={previousQuantity}; NewQuantity={line.Qty}; PreviousUnitPrice={previousUnitPrice.ToString(CultureInfo.InvariantCulture)}; NewUnitPrice={line.Price.ToString(CultureInfo.InvariantCulture)}; CustomerCode={_partyCode}");
         SetStatus(command == '*' ? $"Quantity set to {value} for {line.Name}." : $"Unit price set to {value:N2} for {line.Name}.");
         _grid.SelectedItem = line;
         _scan.Focus();
@@ -1629,10 +1639,14 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
 
     private void ApplyChosenUnit(PosLine line, MatUnitRow unit)
     {
+        var previousUnit = line.Unit;
+        var previousPrice = line.Price;
         line.Unit = unit.UnitName;
         if (unit.PriceSale.HasValue && unit.PriceSale.Value >= 0) line.Price = unit.PriceSale.Value;
         _grid.Items.Refresh();
         UpdateTotals();
+        LogPosActivity("POS_LINE_UNIT_CHANGED",
+            $"Action=ChangeUnit; MaterialId={line.MaterialId}; MaterialCode={line.Code}; MaterialName={line.Name}; PreviousUnit={previousUnit}; NewUnit={line.Unit}; PreviousUnitPrice={previousPrice.ToString(CultureInfo.InvariantCulture)}; NewUnitPrice={line.Price.ToString(CultureInfo.InvariantCulture)}; CustomerCode={_partyCode}");
         SetStatus($"Unit '{unit.UnitName}' selected for {line.Name}.");
         _scan.Focus();
     }
@@ -1759,9 +1773,20 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
     private void ChangeSelectedQty(int delta)
     {
         if (_grid.SelectedItem is not PosLine line) return;
+        var previousQuantity = line.Qty;
         var next = line.Qty + delta;
-        if (next <= 0) { _cart.Remove(line); }
-        else line.Qty = next;
+        if (next <= 0)
+        {
+            LogPosActivity("POS_LINE_REMOVED",
+                $"Action=RemoveSelectedLine; MaterialId={line.MaterialId}; MaterialCode={line.Code}; MaterialName={line.Name}; Unit={line.Unit}; PreviousQuantity={previousQuantity}; UnitPrice={line.Price}; CustomerCode={_partyCode}; Reason=QuantityDecrement");
+            _cart.Remove(line);
+        }
+        else
+        {
+            line.Qty = next;
+            LogPosActivity("POS_LINE_QUANTITY_CHANGED",
+                $"Action=AdjustQuantity; MaterialId={line.MaterialId}; MaterialCode={line.Code}; MaterialName={line.Name}; Unit={line.Unit}; PreviousQuantity={previousQuantity}; NewQuantity={line.Qty}; UnitPrice={line.Price}; CustomerCode={_partyCode}");
+        }
         UpdateTotals();
     }
 
