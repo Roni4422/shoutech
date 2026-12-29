@@ -2379,6 +2379,7 @@
     "Failed": "Export failed."
   },
   "Invoice": {
+    "AdditionalDetails": "Additional details",
     "ExportInvoice": "Export invoice",
     "Incoterm": "Incoterm",
     "PortOfLoading": "Port of loading",
