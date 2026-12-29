@@ -267,6 +267,31 @@ public sealed class UsrPref
  /// <summary>Legacy persisted setting retained for backward compatibility. Invoice posting now always offers the print dialog; the user chooses Print or Cancel there.</summary>
  public bool AutoPrintPostedInvoices { get; set; }
 
+ /// <summary>
+ /// Per-user, per-company POS receipt behavior. When enabled, the
+ /// posted POS receipt is sent straight to the configured/default
+ /// printer without opening the Windows print dialog.
+ /// </summary>
+ public Dictionary<string, bool> PosSilentPrintByCompany { get; set; } =
+     new(StringComparer.OrdinalIgnoreCase);
+
+ public bool IsPosSilentPrintEnabled(string? companyCode)
+ {
+     var key = (companyCode ?? string.Empty).Trim();
+     return key.Length > 0 &&
+         PosSilentPrintByCompany is not null &&
+         PosSilentPrintByCompany.TryGetValue(key, out var enabled) && enabled;
+ }
+
+ public void SetPosSilentPrintEnabled(string? companyCode, bool enabled)
+ {
+     var key = (companyCode ?? string.Empty).Trim();
+     if (key.Length == 0)
+         return;
+     PosSilentPrintByCompany ??= new Dictionary<string, bool>(StringComparer.OrdinalIgnoreCase);
+     PosSilentPrintByCompany[key] = enabled;
+ }
+
  // ================================================================
  // Behavior
  // ================================================================
@@ -660,6 +685,15 @@ public sealed class UsrPref
  // Quick Access: bounded, unique action keys only. The UI validates keys against
  // commands currently supplied by the shell before applying this user preference.
  QuickAccessOrder ??= new List<string>();
+ var silentPrintByCompany = new Dictionary<string, bool>(StringComparer.OrdinalIgnoreCase);
+ foreach (var entry in PosSilentPrintByCompany ?? new Dictionary<string, bool>())
+ {
+     var companyCode = (entry.Key ?? string.Empty).Trim();
+     if (companyCode.Length is > 0 and <= 50)
+         silentPrintByCompany[companyCode] = entry.Value;
+ }
+ PosSilentPrintByCompany = silentPrintByCompany;
+
  var quickKeys = new List<string>();
  foreach (var key in QuickAccessOrder)
  {
