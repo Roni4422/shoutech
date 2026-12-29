@@ -147,6 +147,7 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
 
     // ---- Notes / grid / actions ----
     private readonly TextBox _txtNotes = new() { AcceptsReturn = true };
+    private readonly Expander _advancedDetails = new() { IsExpanded = false, Margin = new Thickness(0, 3, 0, 0) };
     private readonly DataGrid _grid = new();
     private readonly Button _btnSave = new();
     private readonly Button _btnPost = new();
@@ -1030,6 +1031,7 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
         _btnAttachments.Click += async (_, _) => await OpenPurchaseAttachmentsAsync();
         _btnVoucher.Content = Tf("Invoice.Voucher", "Voucher");
         _btnOriginal.Content = Tf("Invoice.Original", "Original");
+        _advancedDetails.Header = Tf("Invoice.AdditionalDetails", "Additional details");
         _btnVoucher.IsEnabled = false;
         _btnOriginal.IsEnabled = false;
         _btnVoucher.Click += (_, _) => OpenVoucher();
@@ -1167,25 +1169,20 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
             AddHeaderCell(detailsGrid, 2, 4, Tf("Invoice.TargetWarehouse", "Destination Warehouse"),
                 LookupField(_txtTargetWarehouse, () => ResolveLookupField(_txtTargetWarehouse, CardStore.LoadWarehouseLookup(), useCode: false, fromSearch: true)));
 
-        var advanced = new Expander
+        _advancedDetails.Header = Tf("Invoice.AdditionalDetails", "Additional details");
+        _advancedDetails.Content = new StackPanel
         {
-            Header = Tf("Invoice.AdditionalDetails", "Additional details"),
-            Content = new StackPanel
+            Children =
             {
-                Children =
-                {
-                    detailsGrid,
-                    BuildExportSection()
-                }
-            },
-            Margin = new Thickness(0, 3, 0, 0),
-            IsExpanded = false
+                detailsGrid,
+                BuildExportSection()
+            }
         };
 
         var panel = new DockPanel { LastChildFill = true };
         var headerStack = new StackPanel();
         headerStack.Children.Add(grid);
-        headerStack.Children.Add(advanced);
+        headerStack.Children.Add(_advancedDetails);
         panel.Children.Add(headerStack);
         return panel;
     }
