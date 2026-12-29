@@ -73,6 +73,12 @@ The provider is selected independently for each company record. Different compan
 
 This is an application-level isolation boundary. It does not prohibit a separate branch device from using SQLite while its head office uses PostgreSQL; that topology is governed by the authenticated synchronization contract in docs/BRANCH_COST_NET.md.
 
+## Full database backup versus STEI data exchange
+
+The operator-facing `.stb` package is an encrypted and signed STEI company-data interchange package, not a complete provider-native disaster-recovery backup. It deliberately excludes installation/security identity and migration/audit engine tables. The exact findings and acceptance plan are in `docs/DATABASE_BACKUP_RESTORE_AUDIT.md`.
+
+Do not represent successful STEI package validation as proof of full PostgreSQL or SQLite database recovery. Issue #38 remains open until provider-native backup artifacts are restored into isolated targets and verified against schema, identity/security, audit, document numbering, and financial/inventory control totals.
+
 ## SQLite ↔ PostgreSQL company conversion
 
 Provider support and schema migrations do **not** by themselves provide a safe provider-conversion workflow. The current `SqlMigrator` applies schema migrations to one selected provider; it does not copy a live company's records between providers.
