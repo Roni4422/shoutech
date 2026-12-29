@@ -182,6 +182,7 @@ public sealed class InstallmentsWin : BaseWin
         _grid.Columns.Add(TextCol("Installments.StartDate", nameof(InstallmentPlan.StartDate), 95, center: true));
         _grid.Columns.Add(TextCol("Installments.Status", nameof(InstallmentPlan.Status), 90));
         _grid.Columns.Add(TextCol("Installments.Remaining", nameof(InstallmentPlan.Remaining), 110, numeric: true));
+        GridEngine.ApplyFillColumns(_grid, _grid.Columns[1]);
         _grid.SelectionChanged += async (_, _) => await OnPlanSelectedAsync();
         listPanel.Children.Add(_grid);
         Grid.SetRow(listPanel, 0);
@@ -261,6 +262,7 @@ public sealed class InstallmentsWin : BaseWin
         _scheduleGrid.Columns.Add(TextCol("Installments.Remaining", nameof(InstallmentScheduleRow.Remaining), 110, numeric: true));
         _scheduleGrid.Columns.Add(TextCol("Installments.ReceiptNo", nameof(InstallmentScheduleRow.ReceiptNo), 125, center: true));
         _scheduleGrid.Columns.Add(TextCol("Installments.RefundableReceiptNo", nameof(InstallmentScheduleRow.RefundableReceiptNo), 145, center: true));
+        GridEngine.ApplyFillColumns(_scheduleGrid, _scheduleGrid.Columns[8], _scheduleGrid.Columns[9]);
         ApplyPaidScheduleHighlight();
         _scheduleGrid.SelectionChanged += (_, _) => OnScheduleSelected();
         _scheduleGrid.MouseDoubleClick += async (_, _) =>
