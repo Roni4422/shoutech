@@ -308,10 +308,15 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
         var invoiceButton = MakeButton("Find POS invoice", ShouTech.App.Services.VisuId.ResolveBrushResource("PosButtonBackgroundBrush", "#F4F7F8"), Ink, double.NaN, 38);
         foreach (var button in new[] { barcodeButton, drawerButton, customerButton, returnButton, invoiceButton })
             button.Margin = new Thickness(0, 0, 6, 0);
-        barcodeButton.Click += (_, _) => new BarWin { Owner = this }.ShowDialog();
+        barcodeButton.Click += (_, _) =>
+        {
+            LogPosActivity(SecurityAuditLog.PosActivityBarcodeOpened, "Action=OpenBarcodeTool");
+            new BarWin { Owner = this }.ShowDialog();
+        };
         drawerButton.Click += (_, _) =>
         {
             var opened = CashDrawerService.TryOpenDrawer(out var message);
+            LogPosActivity(SecurityAuditLog.PosActivityDrawerOpened, $"Action=OpenCashDrawer; Success={opened}; Message={message}");
             SetStatus(message, !opened);
         };
         customerButton.Click += (_, _) => ContextSearch.Party(
@@ -322,9 +327,15 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
             {
                 _customerCode.Text = party.Code;
                 ResolveCustomer();
+                LogPosActivity(SecurityAuditLog.PosActivityCustomerSelected,
+                    $"Action=SelectCustomer; PartyId={_partyId}; PartyCode={_partyCode}; PartyName={_partyName}");
                 PublishInfoSelection();
             });
-        returnButton.Click += (_, _) => OpenReturn();
+        returnButton.Click += (_, _) =>
+        {
+            LogPosActivity(SecurityAuditLog.PosActivityReturnOpened, "Action=OpenPOSReturn");
+            OpenReturn();
+        };
         invoiceButton.Click += (_, _) =>
         {
             var mainWindow = Owner as MWin ??
@@ -332,6 +343,8 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
                     .Where(window => window.IsLoaded && window.IsVisible)
                     .OrderByDescending(window => window.IsActive)
                     .FirstOrDefault();
+            LogPosActivity(SecurityAuditLog.PosActivityInvoiceLookupOpened,
+                $"Action=OpenInvoiceHistory; ManagerShellAvailable={mainWindow is { IsLoaded: true, IsVisible: true }}");
             new PosInvoiceLookupWin(mainWindow) { Owner = this }.ShowDialog();
         };
         Grid.SetRow(commandBar, 1);
@@ -687,6 +700,10 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
         ShouTech.Domain.Entities.PosTaskOperations.PosReturn => Local("PosReturn", "POS return"),
         ShouTech.Domain.Entities.PosTaskOperations.ClearSale => Local("ClearSale", "Clear sale"),
         ShouTech.Domain.Entities.PosTaskOperations.Checkout => Local("ReviewCheckout", "Review and complete sale  →"),
+        ShouTech.Domain.Entities.PosTaskOperations.Barcode => Local("PrintBarcode", "Print barcode"),
+        ShouTech.Domain.Entities.PosTaskOperations.OpenDrawer => Local("OpenDrawer", "Open cash drawer"),
+        ShouTech.Domain.Entities.PosTaskOperations.Customer => Local("SelectCustomer", "Select customer"),
+        ShouTech.Domain.Entities.PosTaskOperations.InvoiceLookup => Local("FindPosInvoice", "Find POS invoice"),
         _ => operationKey
     };
 
@@ -702,6 +719,35 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
             case ShouTech.Domain.Entities.PosTaskOperations.PosReturn: OpenReturn(); break;
             case ShouTech.Domain.Entities.PosTaskOperations.ClearSale: ClearSale(); break;
             case ShouTech.Domain.Entities.PosTaskOperations.Checkout: Checkout(); break;
+            case ShouTech.Domain.Entities.PosTaskOperations.Barcode:
+                LogPosActivity(SecurityAuditLog.PosActivityBarcodeOpened, "Action=OpenBarcodeTool; Source=TaskMenu");
+                new BarWin { Owner = this }.ShowDialog();
+                break;
+            case ShouTech.Domain.Entities.PosTaskOperations.OpenDrawer:
+                var opened = CashDrawerService.TryOpenDrawer(out var drawerMessage);
+                LogPosActivity(SecurityAuditLog.PosActivityDrawerOpened, $"Action=OpenCashDrawer; Source=TaskMenu; Success={opened}; Message={drawerMessage}");
+                SetStatus(drawerMessage, !opened);
+                break;
+            case ShouTech.Domain.Entities.PosTaskOperations.Customer:
+                ContextSearch.Party(this, ShouTech.Domain.Entities.PartyKinds.Customer, _customerCode.Text, party =>
+                {
+                    _customerCode.Text = party.Code;
+                    ResolveCustomer();
+                    LogPosActivity(SecurityAuditLog.PosActivityCustomerSelected,
+                        $"Action=SelectCustomer; Source=TaskMenu; PartyId={_partyId}; PartyCode={_partyCode}; PartyName={_partyName}");
+                    PublishInfoSelection();
+                });
+                break;
+            case ShouTech.Domain.Entities.PosTaskOperations.InvoiceLookup:
+                var mainWindow = Owner as MWin ??
+                    System.Windows.Application.Current?.Windows.OfType<MWin>()
+                        .Where(window => window.IsLoaded && window.IsVisible)
+                        .OrderByDescending(window => window.IsActive)
+                        .FirstOrDefault();
+                LogPosActivity(SecurityAuditLog.PosActivityInvoiceLookupOpened,
+                    $"Action=OpenInvoiceHistory; Source=TaskMenu; ManagerShellAvailable={mainWindow is { IsLoaded: true, IsVisible: true }}");
+                new PosInvoiceLookupWin(mainWindow) { Owner = this }.ShowDialog();
+                break;
         }
     }
 
@@ -750,6 +796,7 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
             // also the search box — a miss on exact resolution runs the
             // contains-search and offers the matches as product buttons.
             LogPosEvent($"Material lookup miss. Company='{AppState.CurrentCompanyCode ?? ""}', Query='{code}'.");
+            LogPosActivity(SecurityAuditLog.PosActivityItemLookupMiss, $"Action=ItemLookupMiss; Query={code}");
             _ = ShowSearchResultsAsync(code);
             _scan.Focus(); return;
         }
@@ -779,7 +826,10 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
         }
         if (embeddedTotal is decimal printedTotal)
         { existing.Price = printedTotal; existing.DiscountPct = 0m; }
-        _scan.Clear(); UpdateTotals(); SetStatus($"Added {material.Value.Name} to the sale."); _scan.Focus();
+        _scan.Clear(); UpdateTotals(); SetStatus($"Added {material.Value.Name} to the sale.");
+        LogPosActivity(SecurityAuditLog.PosActivityItemAdded,
+            $"Action=AddScannedItem; MaterialId={material.Value.Id}; MaterialCode={code}; MaterialName={material.Value.Name}; Unit={material.Value.Unit}; QuantityDelta={qtyDelta}; LineQuantity={existing.Qty}; UnitPrice={existing.Price}; EmbeddedScaleTotal={embeddedTotal?.ToString(CultureInfo.InvariantCulture) ?? ""}");
+        _scan.Focus();
         _ = RefreshLineStockAsync(existing, material.Value.Id, code);
     }
 
@@ -1298,6 +1348,8 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
         }
         UpdateTotals();
         SetStatus($"Added {product.Name} to the sale.");
+        LogPosActivity(SecurityAuditLog.PosActivityItemAdded,
+            $"Action=AddTouchProduct; MaterialId={product.MaterialId}; MaterialCode={product.Code}; MaterialName={product.Name}; Unit={product.Unit}; LineQuantity={existing.Qty}; UnitPrice={existing.Price}");
         _scan.Focus();
     }
 
@@ -1327,6 +1379,8 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
             _billDiscount.Text = "0";
             UpdateTotals();
             SetStatus($"{Local("StatusBillHeld", "Bill held")}: {held.HeldNo}");
+            LogPosActivity(SecurityAuditLog.PosActivityBillHeld,
+                $"Action=HoldBill; HeldId={held.Id}; HeldNo={held.HeldNo}; LineCount={held.Lines.Count}; GrandTotal={held.GrandTotal}; PartyCode={held.PartyCode}");
             _scan.Focus();
         }
         catch (Exception ex)
@@ -1380,6 +1434,8 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
                     _customerCode.Text = _partyCode; _customerName.Text = _partyName;
                     UpdateTotals();
                     SetStatus($"{Local("StatusBillRecalled", "Bill recalled")}: {recalled.HeldNo}");
+                    LogPosActivity(SecurityAuditLog.PosActivityBillRecalled,
+                        $"Action=RecallHeldBill; HeldId={recalled.Id}; HeldNo={recalled.HeldNo}; LineCount={recalled.Lines.Count}; GrandTotal={recalled.GrandTotal}; PartyCode={recalled.PartyCode}");
                     dlg.DialogResult = true; dlg.Close();
                 }
                 catch (Exception ex)
@@ -1526,6 +1582,22 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
         _scan.Focus();
     }
 
+    private void LogPosActivity(string eventType, string details)
+    {
+        try
+        {
+            var occurredAt = DateTimeOffset.Now.ToString("O", CultureInfo.InvariantCulture);
+            var payload = $"ActionContext=POS; Company={CurrentCompanyCode}; Terminal={_terminal}; Session={_session?.SessionNo ?? "session-less"}; SessionId={_session?.Id.ToString("D") ?? ""}; User={CurrentUserId}; Device={Environment.MachineName}; OccurredAt={occurredAt}; {details}";
+            if (payload.Length > 3500)
+                payload = payload[..3500];
+            SecurityAuditLog.Write(CurrentCompanyCode, null, CurrentUserId, eventType, payload);
+        }
+        catch (Exception ex)
+        {
+            AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "PosWin.LogPosActivity");
+        }
+    }
+
     private static void LogPosEvent(string message)
     {
         try
@@ -1642,7 +1714,13 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
     {
         if (_cart.Count == 0) return;
         if (DlgSvc.ConfirmDestructive(this, Local("ClearSaleConfirm", "Clear all items from this sale?"), Local("ClearSale", "Clear sale"), "Common.Clear", "Clear"))
-        { _cart.Clear(); _cartKey = PosPosting.NewIdempotencyKey(); UpdateTotals(); SetStatus("Sale cleared."); }
+        {
+            var lineCount = _cart.Count;
+            var total = _cart.Sum(line => line.LineTotal);
+            LogPosActivity(SecurityAuditLog.PosActivitySaleCleared,
+                $"Action=ClearSale; LineCount={lineCount}; CartTotal={total}; CustomerCode={_partyCode}");
+            _cart.Clear(); _cartKey = PosPosting.NewIdempotencyKey(); UpdateTotals(); SetStatus("Sale cleared.");
+        }
         _scan.Focus();
     }
 
@@ -1768,6 +1846,9 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
         };
         if (checkout.ShowDialog() == true)
         {
+            if (checkout.PostedDoc is { } posted)
+                LogPosActivity(SecurityAuditLog.PosActivitySalePosted,
+                    $"Action=SalePosted; DocId={posted.DocId}; DocNo={posted.DocNo}; DocKind={posted.Kind}; GrandTotal={posted.GrandTotal}; Currency={posted.CurrencyCode}; PartyCode={posted.PartyCode}; LineCount={posted.Lines.Count}; SessionId={sessionId}; SessionNo={sessionNo}; Discount={doc.LinesDiscountAmount}");
             if (_paymentMethods.Any(method =>
                     method.Code.Equals(_selectedPaymentMethod, StringComparison.OrdinalIgnoreCase) &&
                     method.TenderType == ShouTech.Domain.Entities.PosTenderTypes.Cash))
