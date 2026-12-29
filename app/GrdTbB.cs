@@ -52,6 +52,19 @@ public static class DataGridTableBehavior
     public static UIElement? GetTabExitTarget(DependencyObject element) =>
         element.GetValue(TabExitTargetProperty) as UIElement;
 
+    public static readonly DependencyProperty TabReverseExitTargetProperty =
+        DependencyProperty.RegisterAttached(
+            "TabReverseExitTarget",
+            typeof(UIElement),
+            typeof(DataGridTableBehavior),
+            new PropertyMetadata(null));
+
+    public static void SetTabReverseExitTarget(DependencyObject element, UIElement? value) =>
+        element.SetValue(TabReverseExitTargetProperty, value);
+
+    public static UIElement? GetTabReverseExitTarget(DependencyObject element) =>
+        element.GetValue(TabReverseExitTargetProperty) as UIElement;
+
     public static void SetEnableStandardContextMenu(DependencyObject element, bool value) =>
         element.SetValue(EnableStandardContextMenuProperty, value);
 
@@ -959,40 +972,41 @@ public static class DataGridTableBehavior
         var alt = (Keyboard.Modifiers & ModifierKeys.Alt) != 0;
 
         // When the grid itself (rather than one of its cells) receives focus,
-        // leave the first Tab to WPF so it can enter the first cell. Do not let
-        // the legacy cell-advance handler skip that first cell.
+        // leave the key to WPF so it can enter or leave the grid as a single stop.
         if (effectiveKey == Key.Tab && GetTabExitTarget(grid) is not null &&
             (Keyboard.FocusedElement is not DependencyObject tabEntryFocus ||
              FindParent<DataGridCell>(tabEntryFocus) is not DataGridCell tabEntryCell ||
              !ReferenceEquals(FindParent<DataGrid>(tabEntryCell), grid)))
             return;
 
-        // A configured entry grid is one Tab stop: first Tab enters its first
-        // cell; the next Tab commits the active cell and leaves for the footer.
-        // Cell-to-cell movement remains exclusively with arrows and Enter.
-        if (effectiveKey == Key.Tab && !shift &&
-            GetTabExitTarget(grid) is UIElement tabExitTarget &&
-            Keyboard.FocusedElement is DependencyObject tabFocused &&
-            FindParent<DataGridCell>(tabFocused) is DataGridCell tabCell &&
-            ReferenceEquals(FindParent<DataGrid>(tabCell), grid))
+        // A configured entry grid is one Tab stop. Forward Tab leaves for the
+        // first footer field; Shift+Tab returns to the last header field.
+        // Arrows and Enter remain responsible for all movement inside the grid.
+        if (effectiveKey == Key.Tab)
         {
-            e.Handled = true;
-            if (!grid.IsReadOnly)
+            var tabTarget = shift
+                ? GetTabReverseExitTarget(grid)
+                : GetTabExitTarget(grid);
+            if (tabTarget is UIElement destination)
             {
-                var cellCommitted = grid.CommitEdit(DataGridEditingUnit.Cell, true);
-                var rowCommitted = cellCommitted && grid.CommitEdit(DataGridEditingUnit.Row, true);
-                if (!cellCommitted || !rowCommitted)
-                    return;
-            }
-
-            grid.Dispatcher.BeginInvoke(
-                new Action(() =>
+                e.Handled = true;
+                if (!grid.IsReadOnly)
                 {
-                    if (tabExitTarget.IsVisible && tabExitTarget.IsEnabled && tabExitTarget.Focusable)
-                        Keyboard.Focus(tabExitTarget);
-                }),
-                System.Windows.Threading.DispatcherPriority.Input);
-            return;
+                    var cellCommitted = grid.CommitEdit(DataGridEditingUnit.Cell, true);
+                    var rowCommitted = cellCommitted && grid.CommitEdit(DataGridEditingUnit.Row, true);
+                    if (!cellCommitted || !rowCommitted)
+                        return;
+                }
+
+                grid.Dispatcher.BeginInvoke(
+                    new Action(() =>
+                    {
+                        if (destination.IsVisible && destination.IsEnabled && destination.Focusable)
+                            Keyboard.Focus(destination);
+                    }),
+                    System.Windows.Threading.DispatcherPriority.Input);
+                return;
+            }
         }
 
         // A ComboBox editor with its drop-down open owns the keyboard
