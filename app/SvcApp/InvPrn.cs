@@ -42,7 +42,7 @@ public static class InvPrn
         };
     }
 
-    public static void Print(InvDoc doc, string companyName, DocDesign? design = null, string? companyAddress = null)
+    public static bool Print(InvDoc doc, string companyName, DocDesign? design = null, string? companyAddress = null)
     {
         ArgumentNullException.ThrowIfNull(doc);
         var paginator = CreatePaginator(doc, companyName, design, companyAddress);
@@ -58,8 +58,11 @@ public static class InvPrn
             copies = setup.Copies;
         PrintSetSvc.ApplyDialogSettings(dlg, copies);
         PrintSetSvc.ApplyPageSetup(dlg, setup);
-        if (dlg.ShowDialog() == true)
-            dlg.PrintDocument(paginator, doc.DocNo);
+        if (dlg.ShowDialog() != true)
+            return false;
+
+        dlg.PrintDocument(paginator, doc.DocNo);
+        return true;
     }
 
     /// <summary>Resolves the Options-governed extras for one
