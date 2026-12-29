@@ -36,7 +36,9 @@ public static class FinDashboardMetrics
         if (averageReceivables < 0m)
             return null;
 
-        return checked(averageReceivables / netCreditSales * periodDays);
+        var daysSalesOutstanding = checked(
+            averageReceivables / netCreditSales * periodDays);
+        return decimal.Round(daysSalesOutstanding, 2, MidpointRounding.AwayFromZero);
     }
 
     /// <summary>
