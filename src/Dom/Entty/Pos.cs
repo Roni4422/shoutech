@@ -168,14 +168,15 @@ public sealed class PosHeldBill
 /// <summary>Per-company POS settings (migrations 066 + 136).
 /// Session-less selling is possible ONLY when AllowSessionless is
 /// explicitly set — and even then the caller must hold
-/// POS.SESSION.BYPASS. The L4 behaviours govern real consumers:
-/// HeldBillsLimit caps HoldBillAsync, ReturnsWindowDays gates the
-/// POS return flow (0 = no limit), AutoPrintReceipt gates receipt
-/// printing after a posted sale, and the receipt width / margins /
-/// header / footer shape InvPrn's receipt page. The L5 loyalty
-/// rates drive earn/redeem at POS checkout through posting;
-/// loyalty defaults OFF (Phenix accumulate-points unchecked) and
-/// the rates stay 0 until configured.</summary>
+/// POS.SESSION.BYPASS. HeldBillsLimit caps HoldBillAsync and
+/// ReturnsWindowDays gates the POS return flow (0 = no limit).
+/// AutoPrintReceipt remains as a legacy persisted field; POS now
+/// submits a receipt after every successful post, while the
+/// per-user/company barcode option selects silent printing versus
+/// the print dialog. Receipt width / margins / header / footer shape
+/// InvPrn's receipt page. The L5 loyalty rates drive earn/redeem at
+/// POS checkout through posting; loyalty defaults OFF (Phenix
+/// accumulate-points unchecked) and the rates stay 0 until configured.</summary>
 public sealed class PosSettings
 {
     public bool AllowSessionless { get; set; }
