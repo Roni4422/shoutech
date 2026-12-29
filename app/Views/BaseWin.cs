@@ -1561,7 +1561,7 @@ public abstract class BaseWin : Window
     private void FocusFirstEntryControl()
     {
         if (!IsLoaded || !IsVisible || Keyboard.FocusedElement is DependencyObject focused
-            && IsDescendantOf(focused, this))
+            && !ReferenceEquals(focused, this) && IsDescendantOf(focused, this))
             return;
 
         var candidates = new List<Control>();
