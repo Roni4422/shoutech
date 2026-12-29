@@ -217,7 +217,7 @@ public sealed class PosService
                     || shortcut.Equals("F8", StringComparison.OrdinalIgnoreCase)
                     || (shortcut.Length == 6
                         && shortcut.StartsWith("Ctrl+", StringComparison.OrdinalIgnoreCase)
-                        && char.IsDigit(shortcut[5]));
+                        && shortcut[5] is >= '0' and <= '9');
                 if (!validShortcut)
                     throw new AppError(ErrorCodes.PosTerminalTaskInvalid,
                         $"Shortcut '{task.Shortcut}' is not supported. Use F6-F8 or Ctrl+digit.", task.Shortcut);
