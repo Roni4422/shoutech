@@ -1735,6 +1735,19 @@ public abstract class BaseWin : Window
             AttachTableGrid(grids[ordinal], ordinal);
     }
 
+    internal void AttachDynamicGridLayout(DataGrid grid)
+    {
+        if (this is RptBase)
+            return;
+
+        var grids = new List<DataGrid>();
+        var seen = new HashSet<DataGrid>();
+        CollectGrids(this, grids, seen, visual: true);
+        CollectGrids(this, grids, seen, visual: false);
+        var ordinal = grids.IndexOf(grid);
+        GridLayoutBehavior.Attach(grid, this, ordinal >= 0 ? ordinal : grids.Count);
+    }
+
     /// <summary>Applies the shared keyboard, search, layout, and editing
     /// contract to every grid, including grids on unselected tabs.</summary>
     protected void AttachTableGrid(DataGrid grid, int ordinal)
