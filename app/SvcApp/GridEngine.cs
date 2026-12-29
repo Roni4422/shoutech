@@ -49,8 +49,13 @@ public static class GridEngine
     private static void AttachResponsiveLayout(DataGrid grid)
     {
         var owner = Window.GetWindow(grid);
-        if (owner is null || !owner.IsLoaded)
+        if (owner is null)
             return;
+        if (!owner.IsLoaded)
+        {
+            owner.Loaded += (_, _) => AttachResponsiveLayout(grid);
+            return;
+        }
 
         if (owner is BaseWin baseWindow)
         {
