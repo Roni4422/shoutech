@@ -120,6 +120,7 @@ public interface IDefinitionRepository
     Task<string> CreateInstallmentAsync(string companyId, InstallmentPlan plan, IReadOnlyList<InstallmentScheduleRow> schedule, string actor, CancellationToken cancellationToken = default);
     Task<IReadOnlyList<InstallmentPlan>> ListInstallmentsAsync(string companyId, string? partyCode, string? status, CancellationToken cancellationToken = default);
     Task<IReadOnlyList<InstallmentScheduleRow>> ListScheduleAsync(string companyId, string installmentId, CancellationToken cancellationToken = default);
+    Task<IReadOnlyList<UpcomingInstallmentRow>> ListUpcomingInstallmentsAsync(string companyId, DateOnly from, DateOnly to, CancellationToken cancellationToken = default);
     Task SoftDeleteInstallmentAsync(string companyId, string installmentId, string actor, CancellationToken cancellationToken = default);
 
     /// <summary>
