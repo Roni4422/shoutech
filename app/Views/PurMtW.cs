@@ -156,11 +156,15 @@ public sealed class PurchaseMatchPolicyWin : BaseWin
         Grid.SetRow(settings, 0);
         content.Children.Add(settings);
 
-        var historyPanel = new DockPanel();
+        var historyPanel = new Grid();
+        historyPanel.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+        historyPanel.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star), MinHeight = 70 });
+        historyPanel.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+        historyPanel.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
         var historyHeader = new TextBlock { Margin = new Thickness(0, 0, 0, 4), FontWeight = FontWeights.SemiBold };
         historyHeader.SetBinding(TextBlock.TextProperty, new Binding());
         historyHeader.Text = T("PurchaseMatch.RecentEvaluations");
-        DockPanel.SetDock(historyHeader, Dock.Top);
+        Grid.SetRow(historyHeader, 0);
         historyPanel.Children.Add(historyHeader);
 
         _history.AutoGenerateColumns = false;
@@ -178,18 +182,21 @@ public sealed class PurchaseMatchPolicyWin : BaseWin
             DisplayMatchDetails();
             UpdateReevaluateAvailability();
         };
+        _history.MinHeight = 70;
+        Grid.SetRow(_history, 1);
         historyPanel.Children.Add(_history);
 
         _matchDetails.IsReadOnly = true;
         _matchDetails.AcceptsReturn = true;
         _matchDetails.TextWrapping = TextWrapping.Wrap;
         _matchDetails.VerticalScrollBarVisibility = ScrollBarVisibility.Auto;
-        _matchDetails.MinHeight = 100;
-        _matchDetails.MaxHeight = 170;
+        _matchDetails.MinHeight = 60;
+        _matchDetails.MaxHeight = 110;
         _matchDetails.Margin = new Thickness(0, 4, 0, 0);
         _matchDetails.SetResourceReference(Control.BackgroundProperty, "SurfaceBrush");
         _matchDetails.SetResourceReference(Control.ForegroundProperty, "TextBrush");
         _matchDetails.ToolTip = T("PurchaseMatch.MatchDetails");
+        Grid.SetRow(_matchDetails, 2);
         historyPanel.Children.Add(_matchDetails);
 
         var releasePanel = new DockPanel { Margin = new Thickness(0, 4, 0, 0) };
@@ -206,22 +213,12 @@ public sealed class PurchaseMatchPolicyWin : BaseWin
         _releaseReason.SetResourceReference(Control.BackgroundProperty, "SurfaceBrush");
         _releaseReason.SetResourceReference(Control.ForegroundProperty, "TextBrush");
         releasePanel.Children.Add(_releaseReason);
-        DockPanel.SetDock(releasePanel, Dock.Bottom);
+        Grid.SetRow(releasePanel, 3);
         historyPanel.Children.Add(releasePanel);
 
         Grid.SetRow(historyPanel, 1);
         content.Children.Add(historyPanel);
-        // The settings/history band is the flexible middle: wrap it in a
-        // vertical ScrollViewer so small heights degrade to scroll, never
-        // clip (the history grid's fixed columns scroll horizontally
-        // inside the grid itself).
-        var contentScroll = new ScrollViewer
-        {
-            Content = content,
-            VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
-            HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled
-        };
-        root.Children.Add(contentScroll);
+        root.Children.Add(content);
         Content = root;
         ApplyLocalizedText();
     }
