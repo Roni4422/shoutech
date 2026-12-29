@@ -1194,23 +1194,10 @@ public abstract class BaseWin : Window
             var (current, insideDataGrid) = pending.Pop();
             var childInsideDataGrid = insideDataGrid || current is DataGrid;
 
-            if (!insideDataGrid && current is Panel panel &&
-                !string.Equals(panel.Tag as string, "SharedFormGrid", StringComparison.Ordinal) &&
-                PanelContainsField(panel))
-            {
-                foreach (UIElement child in panel.Children)
-                {
-                    if (child is FrameworkElement childElement && childElement.TemplatedParent == null)
-                    {
-                        var m = childElement.Margin;
-                        childElement.Margin = new Thickness(
-                            m.Left > 0 ? 2 : 0,
-                            0,
-                            m.Right > 0 ? 2 : 0,
-                            0);
-                    }
-                }
-            }
+            // Preserve container margins and padding: they separate major
+            // sections and the grid from its header/footer. Only the
+            // individual input controls below receive the compact 2px
+            // row gap, so nested panels cannot collapse section spacing.
 
             if (!insideDataGrid &&
                 current is FrameworkElement element &&
