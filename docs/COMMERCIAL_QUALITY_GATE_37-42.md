@@ -3,6 +3,12 @@
 **Target branch:** `v3`  
 **Purpose:** One evidence-led release gate for the six integrated workstreams. This document is a tracking and acceptance contract, not a declaration that the product is ready.
 
+## Installment accounting gate update
+
+The installment source-link audit is recorded in `docs/INSTALLMENT_ACCOUNTING_LINK_AUDIT.md`. A fail-closed guard now rejects manually entered positive down payments in both the application service and repository, and the UI presents the field read-only. This prevents an unsupported amount from reducing the schedule balance without posted receipt evidence.
+
+This does **not** close the installment gate: source-document identity, posted receivable validation, duplicate-plan prevention, atomic invoice allocation on receipt posting, and partial refund/reversal allocation release remain open. Do not mark issue #37 accepted until those controls are implemented and later tested against SQLite and PostgreSQL.
+
 ## Non-negotiable rules
 
 1. A changed file, merged commit, or closed GitHub issue is not proof of completion.
