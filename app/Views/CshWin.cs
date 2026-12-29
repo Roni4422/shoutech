@@ -740,7 +740,9 @@ public sealed class CshWin : BaseWin, IWindowMode
         _txtAmount.IsReadOnly = readOnly;
         _txtCur.IsReadOnly = readOnly;
         _txtRate.IsReadOnly = readOnly;
-        _txtRefNo.IsReadOnly = readOnly;
+        _txtRefNo.IsReadOnly = readOnly
+            || _txtRefNo.Text.StartsWith("INS:", StringComparison.Ordinal)
+            || _txtRefNo.Text.StartsWith("INS-RETURN:", StringComparison.Ordinal);
         _txtCc.IsReadOnly = readOnly;
         _txtMemo.IsReadOnly = readOnly;
         _btnAddLine.IsEnabled = !readOnly;
