@@ -1,6 +1,10 @@
 <Project>
   <PropertyGroup>
-    <!-- Offline restore: no vulnerability audit calls to nuget.org -->
-    <NuGetAudit>false</NuGetAudit>
+    <!-- Keep local Debug iterations responsive. Release and CI builds retain
+         the full analyzer set and warnings-as-errors quality gate. -->
+    <RunAnalyzersDuringBuild Condition="'$(Configuration)' == 'Debug'">false</RunAnalyzersDuringBuild>
+    <UseSharedCompilation>true</UseSharedCompilation>
+    <BuildInParallel>true</BuildInParallel>
+    <RestoreUseStaticGraphEvaluation>true</RestoreUseStaticGraphEvaluation>
   </PropertyGroup>
 </Project>
