@@ -467,7 +467,8 @@ public static class InvPrn
     public static void PrintPosReceipt(
         InvDoc doc, IReadOnlyList<ShouTech.Domain.Entities.PosTender> tenders,
         decimal change, string companyName, string? sessionNo, string? cashier,
-        ShouTech.Domain.Entities.PosSettings? settings = null, bool showDialog = true)
+        ShouTech.Domain.Entities.PosSettings? settings = null, bool showDialog = true,
+        string? preferredPrinter = null)
     {
         ArgumentNullException.ThrowIfNull(doc);
         ArgumentNullException.ThrowIfNull(tenders);
@@ -483,7 +484,7 @@ public static class InvPrn
             PageSize = setup?.SizeDip() ?? new Size(MmToDip(settings.ReceiptWidthMm), 1123)
         };
         var dlg = new PrintDialog();
-        PrintSetSvc.ApplyDialogSettings(dlg, setup?.Copies ?? 1);
+        PrintSetSvc.ApplyDialogSettings(dlg, setup?.Copies ?? 1, preferredPrinter);
         if (setup is not null)
             PrintSetSvc.ApplyPageSetup(dlg, setup);
         if (showDialog)
