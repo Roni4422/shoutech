@@ -5969,6 +5969,7 @@
     "PrintPreviousBalance": "طباعة الرصيد السابق على الفواتير",
     "PrintCurrentBalance": "طباعة الرصيد الحالي على الفواتير",
     "PrintUserOnInvoice": "طباعة اسم مستخدم الترحيل على الفواتير",
+      "AutoPrintPostedInvoices": "فتح نافذة الطباعة تلقائياً بعد ترحيل الفاتورة",
     "PrintDefaultPrinter": "الطابعة الافتراضية",
     "PrintSystemDefault": "افتراضي النظام",
     "PrintInvoiceCopies": "عدد نسخ طباعة الفواتير",
