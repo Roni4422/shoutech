@@ -65,7 +65,7 @@ public sealed class FinIntWin : BaseWin
     private bool _refreshing;
     private int _activeChart = -1;
 
-    protected override string? ScheduleTintName => "Blue";
+    protected override string? ScheduleTintName => "Plum";
 
     public FinIntWin()
     {
