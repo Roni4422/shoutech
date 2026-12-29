@@ -5882,7 +5882,7 @@
     "PrintLogoInvalid": "Please choose a PNG or JPEG image.",
     "BarcodeSection": "Barcode",
     "BcdActive": "Composite barcode parsing is active",
-    "BcdSilentPosPrint": "Print POS receipts directly without opening the print window",
+    "BcdSilentPosPrint": "For this cashier: send POS receipts directly to the printer without opening the print window",
     "BcdPrefix": "Label prefix",
     "BcdTotalLength": "Total label length",
     "BcdCodeSegment": "Material code segment",
