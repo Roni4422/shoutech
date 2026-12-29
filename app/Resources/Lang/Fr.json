@@ -3724,6 +3724,7 @@
     "Paid": "Payé",
     "Refund": "Rembourser",
     "RefundAmount": "Montant remboursé",
+    "RefundableReceiptNo": "Reçu à rembourser",
     "ReceiptNo": "N° du reçu"
   },
   "Loyalty": {
