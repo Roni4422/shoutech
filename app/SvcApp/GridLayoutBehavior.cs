@@ -151,7 +151,7 @@ public static class GridLayoutBehavior
                 return;
 
             if (parent is Grid host && current is UIElement hostChild
-                && host.RowDefinitions.Count > 1)
+                && host.RowDefinitions.Count > 0)
             {
                 var rowIndex = Grid.GetRow(hostChild);
                 if (rowIndex >= 0 && rowIndex < host.RowDefinitions.Count)
