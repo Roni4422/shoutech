@@ -92,3 +92,27 @@ This is a source-level audit snapshot, not a declaration that accounting is comp
 - `docs/FINAL_ACCOUNTS_AND_YEAR_END_CLOSE_AUDIT.md`
 - `docs/SOURCE_AWARE_ACCOUNTING_CLASSIFICATION.md`
 - `docs/VOUCHER_STANDARDS.md`
+
+
+## Owner decision and newly confirmed installment accounting gap — 2026-12-29
+
+The owner approved two customer-receivable sources for installment plans:
+
+1. A posted sales invoice. The invoice window must expose an **Installments** action beside the paid/payment area in the footer. It opens the shared installment window with the invoice number, date, customer, currency, invoice total, already-paid amount, and current open balance populated automatically. The plan is created only for the remaining receivable; source identity is a stable company-scoped document ID, not a free-text reference.
+2. A separately approved customer receivable. This must be selected from a real posted customer-debit source (for example, an approved opening receivable), not entered as an arbitrary description. It needs a stable source identity, outstanding-balance validation, and an authorization/audit trail.
+
+**New P0 defect confirmed by tracing the current code:** `ReconciliationRepository.GetOpenDocumentsAsync` computes an invoice's open amount using `sales_documents.grand_total - paid_amount - payment_allocations`. The installment receipt path currently calls `GlPosting.SyncInstallmentScheduleFromReceipt` to update the schedule, but that path does not create the corresponding `payment_allocations` row against the source invoice. Consequently, a customer can pay an installment while the invoice remains open in payment reconciliation, creating a duplicate-collection risk.
+
+Required correction, in one transaction:
+- Resolve and validate the source invoice as Posted, same company/customer/currency, not deleted, and still open.
+- Create the installment plan for the verified open balance and persist its source document ID/kind/number.
+- On successful receipt posting, insert the matching payment allocation against that invoice and update the installment schedule atomically. The same receipt must not remain available as an unallocated payment.
+- On an approved opposite-voucher refund or reversal, release/reverse the allocation and recompute the installment schedule atomically; retain the original posted voucher.
+- Prevent a second active plan from claiming the same invoice balance. Do not silently mutate an existing plan after posted collections.
+- For separately approved receivables, extend the open-item reconciliation model before exposing the option. Do not simulate this with a free-text `doc_ref`.
+
+UI placement selected: add the button next to the **Total paid** footer field, with shared language/direction styling. It is enabled only when the document is a posted sales invoice with an outstanding balance and the user has the installment-manage permission. The standalone installment screen remains the route for separately approved customer receivables.
+
+Benchmark basis: ERPNext and Odoo attach payment schedules to invoices; Microsoft Dynamics 365 applies payment terms to sales documents; Al-Ameen 10 links receipts to the source debt and shows paid/open amounts. ShouTech should combine invoice-context convenience with durable source identity and voucher-first settlement. Phenix-specific feature parity remains unclaimed where source evidence is insufficient.
+
+No code implementation, build, or tests are claimed by this audit note.
