@@ -76,8 +76,8 @@ action uses `PrimaryButtonStyle` and the primary minimum width.
 |---|---|---|
 | `FormLabelWidth` | 120 | The label column width — one width for every form in the app |
 | `FormLabelColumnWidth` | GridLength 120 | XAML form of the same |
-| `MarginFormLabel` | `0,0,0,4` | Label cell margin; keeps a visible 4px vertical row gap |
-| `MarginFormField` | `0,0,0,4` | Field cell margin; keeps a visible 4px vertical row gap |
+| `MarginFormLabel` | `0,0,0,2` | Dense form row gap; 2px below independent rows |
+| `MarginFormField` | `0,0,0,2` | Dense form row gap; 2px below independent rows |
 
 Code windows build forms **only** through the central helpers:
 
@@ -114,7 +114,7 @@ the RTL trigger and pushed Arabic labels to the far edge of their
 columns; MatCard now uses the central style like every other form.
 
 Fields carry **no Width/Height of their own** inside a form grid: height
-comes from the central style (32), width from the star-sized column.
+comes from the central `FieldHeight` style (22), width from the star-sized column.
 
 ### 2.4 Field width classes (non-grid contexts only)
 
@@ -131,10 +131,12 @@ For standalone fields (filter bars outside a grid, search boxes, dialogs):
 
 ### 2.5 Spacing rhythm
 
-The pre-existing 4/8 scale is the only rhythm: `Spacing0..10` =
-0/2/4/6/8/12/16/20/24/32/40, `PaddingWindow` 16, `PaddingCard` 16,
-`MarginSection` `0,0,0,16`, `MarginField` `0,0,0,8`. Form rows breathe
-through `MarginFormField` (bottom 8); button gaps are 8.
+The design scale remains 4px-based for general layout, but dense data-entry
+forms use a deliberate 2px vertical gap between independent field rows.
+Horizontal composites (lookup textbox + icon, paired fields) receive no
+extra vertical margin. Major sections retain their larger separation and
+panel padding; button gaps remain 8px. This keeps the schedule dominant
+without making unrelated sections visually collide.
 
 ### 2.6 Report filter scheme
 
@@ -314,3 +316,14 @@ whose only sizes were window geometry; they inherit the normalized
 | Resource sweep (Static/DynamicResource refs vs defined keys, mine vs base) | **0 new missing keys** (same 2 pre-existing sweep artifacts in both; +11 defined keys = the new tokens, +7 references) |
 | Lang catalogs | Untouched — no new keys needed; parity as on main |
 | Final greps | No `Labeled(` helpers remain anywhere; no input `Height = 26/28` remains in code outside the documented PosWin exception |
+
+
+## 7. Current field-density correction — 2026-12-29
+
+The current working branch standardizes the vertical gap between adjacent
+form fields at **2px**. `BaseWin` applies this to shared form grids, vertical
+stacks, and multi-row grids, while keeping horizontal composites tight.
+Invoice lookup buttons are aligned to the 22px field height. The detailed
+source audit and the remaining RTL/LTR visual checks are recorded in
+`docs/FIELD_DENSITY_AUDIT.md`. This addendum supersedes older 4px/8px
+form-row spacing text in earlier historical sections above.
