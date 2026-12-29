@@ -5872,6 +5872,7 @@
     "PrintPreviousBalance": "Imprimer le solde précédent sur les factures",
     "PrintCurrentBalance": "Imprimer le solde actuel sur les factures",
     "PrintUserOnInvoice": "Imprimer l'utilisateur de comptabilisation sur les factures",
+      "AutoPrintPostedInvoices": "Imprimer la facture après validation",
     "PrintDefaultPrinter": "Imprimante par défaut",
     "PrintSystemDefault": "Par défaut du système",
     "PrintInvoiceCopies": "Copies d'impression des factures",
