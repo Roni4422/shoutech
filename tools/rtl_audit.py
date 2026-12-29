@@ -70,7 +70,6 @@ ALLOW = {
     ("MWin.xaml.cs", "Canvas.GetLeft"): "draggable recycle-bin bounds check",
     # Financial trend bars and month labels are plotted in chronological order; the chart surface is intentionally LTR in every UI language.
     ("FinAnW.cs", "Canvas.SetLeft"): "chronological financial time-series coordinates, intentionally LTR",
-    ("FinIntWin.cs", "FlowDirection.LeftToRight"): "financial time-series chart preserves chronological axis order; labels inherit window direction",
     ("DashVw.xaml", 'FlowDirection="LeftToRight"'): "digital clock digits keep chronological order in RTL layouts",
     ("DashVw.xaml", 'HorizontalAlignment="Left"'): "flip clock initial side; ApplyClockSide mirrors opposite language direction (owner correction 2026-12-10)",
     ("DashVw.xaml", 'HorizontalAlignment="Right"'): "daily information initial Arabic side; ApplyClockSide keeps language-direction side, only clock moves opposite (owner correction 2026-12-10)",
@@ -677,6 +676,8 @@ def classify_pin(path, lines, i, line):
     if name == "DashVw.xaml.cs" and "FlowDirection.LeftToRight" in line:
         return "digital clock digits keep chronological order"
     if name == "FinAnW.cs" and "FlowDirection.LeftToRight" in line:
+        return "financial time-series chart preserves chronological axis order"
+    if name == "FinIntWin.cs" and "FlowDirection.LeftToRight" in line:
         return "financial time-series chart preserves chronological axis order"
     if name in ("MWin.xaml", "MWin.xaml.cs"):
         return "caption cluster / recycle-bin coordinate canvas"
