@@ -190,3 +190,17 @@ The owner approved installment plans for either (a) a posted sales invoice or (b
 A further P0 source audit found that the current installment receipt synchronization updates the installment schedule but does not insert the corresponding `payment_allocations` row against a linked sales invoice. Since the reconciliation open-document query subtracts `payment_allocations`, an installment receipt can leave the source invoice appearing open and expose it to duplicate collection. Acceptance now explicitly requires atomic source-invoice allocation on receipt posting, hiding the same receipt from unallocated payments, and releasing/reversing the allocation with the corresponding opposite voucher/reversal while preserving the original receipt. A second active plan must not claim the same invoice balance.
 
 This is a newly documented blocker, not a completed code fix. No build or tests are claimed.
+
+
+### 2026-12-29 field-density audit (#40)
+
+The owner requested 2px vertical spacing between adjacent top-form fields and
+compact lower editor/totals fields to preserve more height for the working
+grid. The central BaseWin spacing pass was corrected to retain 2px between
+independent fields in vertical stacks and multi-row grids while keeping
+horizontal lookup composites tight. Invoice lookup buttons now align with
+the 22px field height. POS touch sizing and major section spacing remain
+unchanged. Details: `docs/FIELD_DENSITY_AUDIT.md`.
+
+This is a source-level correction only. Build/tests and Windows visual proof
+in Arabic RTL and English LTR remain pending; #40 stays open.
