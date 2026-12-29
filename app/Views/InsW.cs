@@ -59,6 +59,7 @@ public sealed class InstallmentsWin : BaseWin
     private string? _selectedPlanId;
     private string? _selectedScheduleId;
     private bool _refreshingDueAlert;
+    private bool _hasAccess;
 
     public InstallmentsWin()
     {
@@ -79,6 +80,7 @@ public sealed class InstallmentsWin : BaseWin
             Close();
             return;
         }
+        _hasAccess = true;
         var canManage = AppHost.Permissions.Has(PermCat.Vouchers.InstallmentManage);
         var canCreateVoucher = AppHost.Permissions.Has(PermCat.Vouchers.Create);
         _createButton.IsEnabled = canManage;
@@ -297,7 +299,8 @@ public sealed class InstallmentsWin : BaseWin
             if (b.Tag is string key)
                 b.Content = T(key);
         UpdateStatusBar();
-        _ = RefreshDueAlertAsync();
+        if (_hasAccess)
+            _ = RefreshDueAlertAsync();
     }
 
     private async Task RefreshAsync()
@@ -423,7 +426,7 @@ public sealed class InstallmentsWin : BaseWin
 
     private async Task RefreshDueAlertAsync()
     {
-        if (_service is null || _refreshingDueAlert)
+        if (_service is null || !_hasAccess || _refreshingDueAlert)
             return;
 
         _refreshingDueAlert = true;
