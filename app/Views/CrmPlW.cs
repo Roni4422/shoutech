@@ -36,7 +36,8 @@ public sealed class CrmPipelineWin : BaseWin
     private readonly List<(DataGridColumn Column, string Key)> _headers = new();
     private readonly List<(DataGrid Grid, CrmStage Stage)> _boardGrids = new();
 
-    private readonly StackPanel _board = new();
+    private readonly Grid _board = new();
+    private readonly ScrollViewer _boardScroll = new();
     private readonly TextBlock _boardHeader = new();
     private readonly TextBlock _configHeader = new();
     private readonly TextBlock _reasonsHeader = new();
@@ -132,23 +133,36 @@ public sealed class CrmPipelineWin : BaseWin
         _boardHeader.Margin = new Thickness(0, 0, 0, 6);
         DockPanel.SetDock(_boardHeader, Dock.Top);
         boardPanel.Children.Add(_boardHeader);
-        var boardScroll = new ScrollViewer { Content = _board, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
-        boardPanel.Children.Add(boardScroll);
+        _boardScroll.Content = _board;
+        _boardScroll.VerticalScrollBarVisibility = ScrollBarVisibility.Disabled;
+        _boardScroll.HorizontalScrollBarVisibility = ScrollBarVisibility.Auto;
+        _boardScroll.SizeChanged += (_, _) => UpdateBoardColumnWidths();
+        boardPanel.Children.Add(_boardScroll);
         Grid.SetColumn(boardPanel, 0);
         content.Children.Add(boardPanel);
 
-        var config = new StackPanel();
+        var config = new Grid();
+        config.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+        config.RowDefinitions.Add(new RowDefinition { Height = new GridLength(2, GridUnitType.Star), MinHeight = 80 });
+        config.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star), MinHeight = 60 });
+        config.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+        config.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+        config.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star), MinHeight = 60 });
+        config.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star), MinHeight = 50 });
+        config.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+
         _configHeader.FontWeight = FontWeights.SemiBold;
         _configHeader.Margin = new Thickness(0, 0, 0, 6);
+        Grid.SetRow(_configHeader, 0);
         config.Children.Add(_configHeader);
         ConfigureGrid(_stageGrid);
-        _stageGrid.MaxHeight = 170;
+        _stageGrid.MinHeight = 80;
+        Grid.SetRow(_stageGrid, 1);
         _stageGrid.Columns.Add(TextCol("Crm.Col.Stage", nameof(CrmStage.NameEn), 110));
         _stageGrid.Columns.Add(TextCol("Crm.Col.Sequence", nameof(CrmStage.Sequence), 60));
         _stageGrid.Columns.Add(TextCol("Crm.Col.Probability", nameof(CrmStage.Probability), 70));
         _stageGrid.Columns.Add(TextCol("Crm.Col.StageType", nameof(CrmStage.StageType), 60));
         _stageGrid.SelectionChanged += (_, _) => OnStageSelected();
-        config.Children.Add(_stageGrid);
         var stageForm = CreateFormGrid(1);
         AddFormField(_labels, stageForm, 0, 0, "Crm.Col.Stage", _stageName);
         AddFormField(_labels, stageForm, 1, 0, "Crm.Col.Sequence", _stageSequence);
@@ -157,7 +171,13 @@ public sealed class CrmPipelineWin : BaseWin
         AddFormElement(stageForm, 4, 0, _stageActive);
         _stageType.ItemsSource = CrmStageTypes.All;
         _stageActive.IsChecked = true;
-        config.Children.Add(stageForm);
+        var stageFormScroll = new ScrollViewer
+        {
+            Content = stageForm,
+            VerticalScrollBarVisibility = ScrollBarVisibility.Auto
+        };
+        Grid.SetRow(stageFormScroll, 2);
+        config.Children.Add(stageFormScroll);
         var stageBar = new StackPanel { Orientation = Orientation.Horizontal,  Margin = new Thickness(0, 0, 0, 10) };
         FlowAlign.End(stageBar);
         StyleButton(_saveStageButton, "Crm.SaveStage");
@@ -166,13 +186,16 @@ public sealed class CrmPipelineWin : BaseWin
         _deleteStageButton.Click += async (_, _) => await DeleteStageAsync();
         stageBar.Children.Add(_saveStageButton);
         stageBar.Children.Add(_deleteStageButton);
+        Grid.SetRow(stageBar, 3);
         config.Children.Add(stageBar);
 
         _reasonsHeader.FontWeight = FontWeights.SemiBold;
         _reasonsHeader.Margin = new Thickness(0, 0, 0, 6);
+        Grid.SetRow(_reasonsHeader, 4);
         config.Children.Add(_reasonsHeader);
         ConfigureGrid(_reasonGrid);
-        _reasonGrid.MaxHeight = 140;
+        _reasonGrid.MinHeight = 60;
+        Grid.SetRow(_reasonGrid, 5);
         _reasonGrid.Columns.Add(TextCol("Crm.LostReason", nameof(CrmLostReason.NameEn), 160));
         _reasonGrid.SelectionChanged += (_, _) =>
         {
@@ -185,17 +208,22 @@ public sealed class CrmPipelineWin : BaseWin
         config.Children.Add(_reasonGrid);
         var reasonForm = CreateFormGrid(1);
         AddFormField(_labels, reasonForm, 0, 0, "Crm.LostReason", _reasonName);
-        config.Children.Add(reasonForm);
+        var reasonFormScroll = new ScrollViewer
+        {
+            Content = reasonForm,
+            VerticalScrollBarVisibility = ScrollBarVisibility.Auto
+        };
+        Grid.SetRow(reasonFormScroll, 6);
+        config.Children.Add(reasonFormScroll);
         var reasonBar = new StackPanel { Orientation = Orientation.Horizontal };
         FlowAlign.End(reasonBar);
         StyleButton(_saveReasonButton, "Crm.SaveReason");
         _saveReasonButton.Click += async (_, _) => await SaveReasonAsync();
         reasonBar.Children.Add(_saveReasonButton);
+        Grid.SetRow(reasonBar, 7);
         config.Children.Add(reasonBar);
-
-        var configScroll = new ScrollViewer { Content = config, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
-        Grid.SetColumn(configScroll, 1);
-        content.Children.Add(configScroll);
+        Grid.SetColumn(config, 1);
+        content.Children.Add(config);
 
         root.Children.Add(content);
         Content = root;
@@ -230,9 +258,25 @@ public sealed class CrmPipelineWin : BaseWin
             var board = await _service.GetPipelineAsync(CurrentCompanyCode);
             _stages = board.Columns.Select(c => c.Stage).ToList();
             _board.Children.Clear();
+            _board.ColumnDefinitions.Clear();
+            _board.RowDefinitions.Clear();
+            _board.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
             _boardGrids.Clear();
+            var stageIndex = 0;
             foreach (var column in board.Columns)
             {
+                _board.ColumnDefinitions.Add(new ColumnDefinition
+                {
+                    Width = new GridLength(280),
+                    MinWidth = 280
+                });
+                var stagePanel = new Grid { Margin = new Thickness(0, 0, 8, 0) };
+                stagePanel.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+                stagePanel.RowDefinitions.Add(new RowDefinition
+                {
+                    Height = new GridLength(1, GridUnitType.Star),
+                    MinHeight = 100
+                });
                 var header = new TextBlock
                 {
                     FontWeight = FontWeights.SemiBold,
@@ -242,8 +286,9 @@ public sealed class CrmPipelineWin : BaseWin
                         column.TotalAmount.ToString("0.##", CultureInfo.CurrentCulture),
                         column.WeightedAmount.ToString("0.##", CultureInfo.CurrentCulture))
                 };
-                _board.Children.Add(header);
-                var grid = new DataGrid { MaxHeight = 220 };
+                Grid.SetRow(header, 0);
+                stagePanel.Children.Add(header);
+                var grid = new DataGrid { MinHeight = 100 };
                 ConfigureGrid(grid);
                 grid.Columns.Add(TextCol("Crm.Col.Title", nameof(CrmOpportunity.Title), 200));
                 grid.Columns.Add(TextCol("Crm.Col.Party", nameof(CrmOpportunity.PartyName), 140));
@@ -252,9 +297,13 @@ public sealed class CrmPipelineWin : BaseWin
                 grid.Columns.Add(TextCol("Crm.Col.Weighted", nameof(CrmOpportunity.WeightedValue), 90));
                 grid.Columns.Add(TextCol("Crm.Col.CloseDate", nameof(CrmOpportunity.ExpectedCloseDate), 90));
                 grid.ItemsSource = column.Opportunities;
-                _board.Children.Add(grid);
+                Grid.SetRow(grid, 1);
+                stagePanel.Children.Add(grid);
+                Grid.SetColumn(stagePanel, stageIndex++);
+                _board.Children.Add(stagePanel);
                 _boardGrids.Add((grid, column.Stage));
             }
+            UpdateBoardColumnWidths();
             _stageGrid.ItemsSource = null;
             _stageGrid.ItemsSource = _stages;
             var reasons = await _service.GetLostReasonsAsync(CurrentCompanyCode);
@@ -267,6 +316,16 @@ public sealed class CrmPipelineWin : BaseWin
             AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "CrmPipelineWin.RefreshAsync");
             MessageBox.Show(this, ex.Message, Title, MessageBoxButton.OK, MessageBoxImage.Error);
         }
+    }
+
+    private void UpdateBoardColumnWidths()
+    {
+        if (_board.ColumnDefinitions.Count == 0 || _boardScroll.ViewportWidth <= 0)
+            return;
+
+        var width = Math.Max(280, _boardScroll.ViewportWidth / _board.ColumnDefinitions.Count);
+        foreach (var column in _board.ColumnDefinitions)
+            column.Width = new GridLength(width);
     }
 
     private (CrmOpportunity? Opp, CrmStage? Stage) SelectedBoardItem()
