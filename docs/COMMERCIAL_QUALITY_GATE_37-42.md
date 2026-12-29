@@ -164,3 +164,14 @@ The current candidate prefill correction resolves the customer in the active com
 - Draft review remains PR #43 from work/quality-gate-37-42 to v3. It is not merged. The branch remains substantially divergent from v3 and requires a complete review; no issue is closed by these results.
 
 **Release verdict remains FAIL / NOT YET VERIFIED** until the outstanding issue acceptance gates and the full test/release evidence are complete.
+
+## Current branch audit update — 2026-12-29
+
+The following are focused code-review updates on `work/quality-gate-37-42`; they do not close any issue or replace the acceptance evidence above.
+
+- **#39 Financial Intelligence refresh consistency:** `FinIntWin.RefreshAsync` previously assigned each chart data collection immediately after its individual query completed. If a later query failed, the visible dashboard could combine datasets from different refresh attempts/period contexts. Commit `8d6dfa030c0c81dd7d26eef6e6c8459bf56a6b99` now stages all five report results locally and publishes them only after all queries succeed. On failure, all chart inputs are cleared and redrawn as empty rather than presenting stale or mixed financial values. This is a static code change only; no build or runtime test is claimed.
+- **#40 Tax report print action:** the current candidate already contains Preview and Print actions in `TaxReportWin`, routed through the shared `XptServ.PreviewGrid` and `XptServ.PrintGrid` services for the selected summary/register/withholding tab. The earlier missing-Print note is therefore historical for this candidate and should not be treated as a current code gap. Real-printer output and WPF manual verification remain outstanding.
+- **Financial Intelligence inventory source:** commit `1adcadaced408e9def8c7deb89eb991bf10ddbee` connects the Inventory source button to `Reports.StockBalances`. HR and Manufacturing source buttons remain deliberately unavailable until a suitable authorized, source-backed report route is established; do not enable them with placeholder actions.
+- **Branch state:** the current working ref remains `work/quality-gate-37-42`. No merge or push to `v3` was performed.
+
+The dashboard change follows the project benchmark direction documented in `SHOUTECH_INTELLIGENCE_CENTER_GAP_ANALYSIS_AND_ROADMAP.md`: shared filters, consistent chart snapshots, and actionable source navigation. The comparison remains a design benchmark, not evidence that the same internal refresh implementation exists in Microsoft Dynamics 365, Al-Ameen 10, Phenix 10, ERPNext, or Odoo.
