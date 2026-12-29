@@ -45,6 +45,8 @@ public sealed class InstallmentsWin : BaseWin
     private readonly TextBlock _plansHeader = new();
     private readonly TextBlock _scheduleHeader = new();
     private readonly TextBlock _statusBar = new();
+    private readonly Border _dueAlert = new();
+    private readonly TextBlock _dueAlertText = new();
     private readonly Button _searchButton = new();
     private readonly Button _newButton = new();
     private readonly Button _createButton = new();
@@ -56,6 +58,7 @@ public sealed class InstallmentsWin : BaseWin
 
     private string? _selectedPlanId;
     private string? _selectedScheduleId;
+    private bool _refreshingDueAlert;
 
     public InstallmentsWin()
     {
@@ -157,7 +160,8 @@ public sealed class InstallmentsWin : BaseWin
         var content = new Grid();
         content.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
         content.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-        content.RowDefinitions.Add(new RowDefinition { Height = new GridLength(180) });
+        content.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+        content.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
         content.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         content.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(330) });
 
@@ -207,6 +211,22 @@ public sealed class InstallmentsWin : BaseWin
         Grid.SetColumnSpan(_scheduleHeader, 2);
         content.Children.Add(_scheduleHeader);
 
+        _dueAlertText.FontSize = 11;
+        _dueAlertText.TextWrapping = TextWrapping.Wrap;
+        _dueAlertText.Margin = new Thickness(2);
+        _dueAlertText.SetResourceReference(TextBlock.ForegroundProperty, "TextBrush");
+        _dueAlert.Child = _dueAlertText;
+        _dueAlert.Padding = new Thickness(8, 5, 8, 5);
+        _dueAlert.Margin = new Thickness(0, 0, 0, 6);
+        _dueAlert.BorderThickness = new Thickness(1);
+        _dueAlert.CornerRadius = new CornerRadius(3);
+        _dueAlert.Visibility = Visibility.Collapsed;
+        _dueAlert.SetResourceReference(Border.BackgroundProperty, "SurfaceBrush");
+        _dueAlert.SetResourceReference(Border.BorderBrushProperty, "WarningBrush");
+        Grid.SetRow(_dueAlert, 2);
+        Grid.SetColumnSpan(_dueAlert, 2);
+        content.Children.Add(_dueAlert);
+
         var schedulePanel = new Grid();
         schedulePanel.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         schedulePanel.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(330) });
@@ -255,7 +275,7 @@ public sealed class InstallmentsWin : BaseWin
         AddFormField(_labels, collectEditor, 1, 0, "Installments.RefundAmount", _refundAmount);
         Grid.SetColumn(collectEditor, 1);
         schedulePanel.Children.Add(collectEditor);
-        Grid.SetRow(schedulePanel, 2);
+        Grid.SetRow(schedulePanel, 3);
         Grid.SetColumnSpan(schedulePanel, 2);
         content.Children.Add(schedulePanel);
 
@@ -277,6 +297,7 @@ public sealed class InstallmentsWin : BaseWin
             if (b.Tag is string key)
                 b.Content = T(key);
         UpdateStatusBar();
+        _ = RefreshDueAlertAsync();
     }
 
     private async Task RefreshAsync()
@@ -299,6 +320,7 @@ public sealed class InstallmentsWin : BaseWin
             _grid.ItemsSource = _plans;
             UpdatePlanSerial();
             UpdateStatusBar();
+            await RefreshDueAlertAsync();
         }
         catch (Exception ex)
         {
@@ -396,6 +418,52 @@ public sealed class InstallmentsWin : BaseWin
             ReportWindowError(ex, MessageBoxImage.Error);
         }
         UpdateStatusBar();
+        await RefreshDueAlertAsync();
+    }
+
+    private async Task RefreshDueAlertAsync()
+    {
+        if (_service is null || _refreshingDueAlert)
+            return;
+
+        _refreshingDueAlert = true;
+        try
+        {
+            var today = DateOnly.FromDateTime(DateTime.Today);
+            var tomorrow = today.AddDays(1);
+            var rows = await _service.ListUpcomingInstallmentsAsync(CurrentCompanyCode, today, tomorrow);
+            var dueToday = rows.Count(row => row.DueDate == today);
+            var dueTomorrow = rows.Count(row => row.DueDate == tomorrow);
+
+            if (rows.Count == 0)
+            {
+                _dueAlert.Visibility = Visibility.Collapsed;
+                _dueAlertText.Text = string.Empty;
+                _dueAlert.ToolTip = null;
+                return;
+            }
+
+            _dueAlertText.Text =
+                T("Installments.DueToday") + ": " + dueToday.ToString(CultureInfo.CurrentCulture)
+                + "    " + T("Installments.DueTomorrow") + ": " + dueTomorrow.ToString(CultureInfo.CurrentCulture);
+
+            var details = rows.Take(8).Select(row =>
+                T("Installments.PartyCode") + ": " + row.PartyCode
+                + " | " + T("Installments.DocRef") + ": " + (row.DocRef ?? "-")
+                + " | " + T("Installments.DueDate") + ": " + row.DueDate.ToString("d", CultureInfo.CurrentCulture)
+                + " | " + T("Installments.Remaining") + ": " + F2Ui.Fmt(row.Remaining));
+            _dueAlert.ToolTip = string.Join(Environment.NewLine, details);
+            _dueAlert.Visibility = Visibility.Visible;
+        }
+        catch (Exception ex)
+        {
+            _dueAlert.Visibility = Visibility.Collapsed;
+            ReportWindowError(ex, MessageBoxImage.Warning);
+        }
+        finally
+        {
+            _refreshingDueAlert = false;
+        }
     }
 
     private void OnScheduleSelected()
