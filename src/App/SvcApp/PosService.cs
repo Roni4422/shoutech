@@ -200,12 +200,20 @@ public sealed class PosService
     {
         ArgumentNullException.ThrowIfNull(tasks);
         var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var shortcuts = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         foreach (var task in tasks)
         {
             if (!PosTaskOperations.All.Contains(task.OperationKey, StringComparer.OrdinalIgnoreCase))
                 throw new AppError(ErrorCodes.PosTerminalTaskInvalid, $"POS task operation '{task.OperationKey}' is not implemented by the POS window.", task.OperationKey);
             if (!seen.Add(task.OperationKey))
                 throw new AppError(ErrorCodes.PosTerminalTaskInvalid, $"POS task operation '{task.OperationKey}' appears twice for this terminal.", task.OperationKey);
+            if (!string.IsNullOrWhiteSpace(task.Shortcut))
+            {
+                var shortcut = string.Concat(task.Shortcut.Where(character => !char.IsWhiteSpace(character)));
+                if (!shortcuts.Add(shortcut))
+                    throw new AppError(ErrorCodes.PosTerminalTaskInvalid,
+                        $"POS shortcut '{task.Shortcut}' is assigned to more than one task on this terminal.", task.Shortcut);
+            }
             if (task.SortOrder is < 0 or > 10000)
                 throw new AppError(ErrorCodes.PosTerminalTaskInvalid, "A POS task sort order must be between 0 and 10000.");
         }
