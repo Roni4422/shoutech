@@ -441,14 +441,14 @@ public sealed class PosTermWin : BaseWin
     private static bool IsValidShortcut(string? shortcut)
     {
         if (string.IsNullOrWhiteSpace(shortcut)) return true;
-        var parts = shortcut.Split('+').Select(p => p.Trim()).ToArray();
-        var key = parts[^1];
-        if (parts.Length > 2 || (parts.Length == 2 && !string.Equals(parts[0], "Ctrl", StringComparison.OrdinalIgnoreCase)))
-            return false;
-        if (key.Length == 1 && char.IsDigit(key[0])) return parts.Length == 2;
-        if (!Enum.TryParse<System.Windows.Input.Key>(key, ignoreCase: true, out var parsed)) return false;
-        return parsed is not (System.Windows.Input.Key.F1 or System.Windows.Input.Key.F2
-            or System.Windows.Input.Key.F9 or System.Windows.Input.Key.F12);
+        var normalized = string.Concat(shortcut.Where(character => !char.IsWhiteSpace(character)));
+        if (normalized.Equals("F6", StringComparison.OrdinalIgnoreCase)
+            || normalized.Equals("F7", StringComparison.OrdinalIgnoreCase)
+            || normalized.Equals("F8", StringComparison.OrdinalIgnoreCase))
+            return true;
+        return normalized.Length == 6
+            && normalized.StartsWith("Ctrl+", StringComparison.OrdinalIgnoreCase)
+            && char.IsDigit(normalized[5]);
     }
 
     private static bool IsValidColour(string? colour)
