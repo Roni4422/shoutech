@@ -212,7 +212,8 @@ public sealed class InstallmentsWin : BaseWin
         ConfigureGrid(_scheduleGrid);
         var paidFactory = new FrameworkElementFactory(typeof(CheckBox));
         paidFactory.SetBinding(System.Windows.Controls.Primitives.ToggleButton.IsCheckedProperty,
-            new Binding(nameof(InstallmentScheduleRow.IsPaid)) { Mode = BindingMode.OneWay });
+            new Binding(nameof(InstallmentScheduleRow.PaidCheckState)) { Mode = BindingMode.OneWay });
+        paidFactory.SetValue(CheckBox.IsThreeStateProperty, true);
         paidFactory.SetBinding(UIElement.IsEnabledProperty,
             new Binding(nameof(InstallmentScheduleRow.CanCollect)) { Mode = BindingMode.OneWay });
         paidFactory.SetValue(FrameworkElement.HorizontalAlignmentProperty, HorizontalAlignment.Center);
