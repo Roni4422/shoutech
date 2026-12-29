@@ -48,6 +48,7 @@ public sealed class PosInvoiceLookupWin : BaseWin, IDisposable
     private const int PageSize = 100;
     private bool _canEdit;
     private bool _canPrint;
+    private bool _managerContext;
     private bool _disposed;
     private readonly MWin? _mainWindow;
 
@@ -159,7 +160,7 @@ public sealed class PosInvoiceLookupWin : BaseWin, IDisposable
                 .Where(window => window.IsLoaded && window.IsVisible)
                 .OrderByDescending(window => window.IsActive)
                 .FirstOrDefault();
-        var managerContext = mainWindow is { IsLoaded: true, IsVisible: true } &&
+        _managerContext = mainWindow is { IsLoaded: true, IsVisible: true } &&
             (mainWindow.DataContext is MainShVM mainViewModel
                 ? mainViewModel.IsAdministratorUser
                 : UsrSession.IsAdministrator);
@@ -173,7 +174,7 @@ public sealed class PosInvoiceLookupWin : BaseWin, IDisposable
         // Editing historical POS documents is exposed only from the
         // authenticated manager shell, and still requires the explicit
         // POS update grant. Per-user denies remain authoritative.
-        _canEdit = managerContext && AppHost.Permissions.Has(PermCat.Documents.PosUpdate);
+        _canEdit = _managerContext && AppHost.Permissions.Has(PermCat.Documents.PosUpdate);
         _canPrint = AppHost.Permissions.HasDoc(PermCat.Documents.PosPrint, PermCat.Pos.ReportsView);
         _print.IsEnabled = _canPrint;
         await RefreshRowsAsync();
@@ -393,6 +394,17 @@ public sealed class PosInvoiceLookupWin : BaseWin, IDisposable
             {
                 Owner = this
             };
+
+            var managerUserId = _managerContext ? CurrentUserId : string.Empty;
+            var auditDetails =
+                $"Action=OpenHistoricalInvoice; DocId={row.DocId}; DocNo={row.DocNo}; DocKind={row.Kind}; Status={row.Status}; " +
+                $"ManagerContext={_managerContext}; ManagerUserId={managerUserId}; CanEditDraft={_canEdit}; CanPrint={_canPrint}";
+            SecurityAuditLog.Write(
+                CurrentCompanyCode,
+                null,
+                CurrentUserId,
+                SecurityAuditLog.PosActivityInvoiceLookupOpened,
+                auditDetails);
             if (_canEdit && !isDraft)
                 _status.Text = L("PosLookup.PostedReadOnly", "Posted POS invoices are protected. Use the authorized correction or reversal workflow.");
             viewer.ShowDialog();
