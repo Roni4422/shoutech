@@ -268,7 +268,12 @@ public sealed class CshWin : BaseWin, IWindowMode
         _txtRefNo.Text = $"INS-RETURN:{scheduleId.Trim()}:{originalReceiptNo.Trim()}";
         _txtRefNo.IsReadOnly = true;
         var sourceReference = (installmentReference ?? string.Empty).Trim();
-        _txtMemo.Text = $"Refund to {customerName.Trim()} for installment {installmentNumber}; cancel receipt voucher {originalReceiptNo.Trim()}"
+        _txtMemo.Text = string.Format(
+            CultureInfo.CurrentCulture,
+            T("Installments.RefundMemo"),
+            customerName.Trim(),
+            installmentNumber,
+            originalReceiptNo.Trim())
             + (string.IsNullOrWhiteSpace(sourceReference) ? string.Empty : $" ({sourceReference})");
         _txtAmount.Text = CompanyNumberFormat.FormatMoney(refundAmount, CultureInfo.CurrentCulture);
 
