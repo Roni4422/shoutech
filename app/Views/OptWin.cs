@@ -46,7 +46,6 @@ public sealed class OptWin : BaseWin
     private readonly TextBox _txtPosWarehouse = new();
     private readonly TextBox _txtPosHeldLimit = new();
     private readonly TextBox _txtPosReturnsWindow = new();
-    private readonly CheckBox _chkPosAutoPrint = new();
     private readonly TextBox _txtPosReceiptWidth = new();
     private readonly TextBox _txtPosMarginRight = new();
     private readonly TextBox _txtPosMarginLeft = new();
@@ -450,7 +449,6 @@ public sealed class OptWin : BaseWin
         AddField(pos, "Options.PosDefaultWarehouse", _txtPosWarehouse);
         AddField(pos, "Options.PosHeldBillsLimit", _txtPosHeldLimit);
         AddField(pos, "Options.PosReturnsWindowDays", _txtPosReturnsWindow);
-        AddCheck(pos, _chkPosAutoPrint, "Options.PosAutoPrintReceipt");
         AddField(pos, "Options.PosReceiptWidth", _txtPosReceiptWidth);
         AddField(pos, "Options.PosReceiptMarginRight", _txtPosMarginRight);
         AddField(pos, "Options.PosReceiptMarginLeft", _txtPosMarginLeft);
@@ -854,7 +852,6 @@ public sealed class OptWin : BaseWin
             _txtPosWarehouse.Text = settings.DefaultWarehouseId?.ToString(CultureInfo.InvariantCulture) ?? string.Empty;
             _txtPosHeldLimit.Text = settings.HeldBillsLimit.ToString(CultureInfo.InvariantCulture);
             _txtPosReturnsWindow.Text = settings.ReturnsWindowDays.ToString(CultureInfo.InvariantCulture);
-            _chkPosAutoPrint.IsChecked = settings.AutoPrintReceipt;
             _txtPosReceiptWidth.Text = settings.ReceiptWidthMm.ToString(CultureInfo.InvariantCulture);
             _txtPosMarginRight.Text = settings.ReceiptMarginRightMm.ToString(CultureInfo.InvariantCulture);
             _txtPosMarginLeft.Text = settings.ReceiptMarginLeftMm.ToString(CultureInfo.InvariantCulture);
@@ -879,7 +876,6 @@ public sealed class OptWin : BaseWin
     private Control[] PosControls() => new Control[]
     {
         _chkPosSessionless, _txtPosTerminal, _txtPosWarehouse, _txtPosHeldLimit, _txtPosReturnsWindow,
-        _chkPosAutoPrint, _txtPosReceiptWidth, _txtPosMarginRight, _txtPosMarginLeft, _txtPosMarginTop,
         _txtPosReceiptHeader, _txtPosReceiptFooter, _chkPosLoyaltyEnabled, _txtPosEarnPct, _txtPosRedeemPct, _txtPosMinPoints
     };
 
@@ -913,7 +909,6 @@ public sealed class OptWin : BaseWin
                 DefaultWarehouseId = warehouseId,
                 HeldBillsLimit = heldLimit,
                 ReturnsWindowDays = returnsWindow,
-                AutoPrintReceipt = _chkPosAutoPrint.IsChecked == true,
                 ReceiptWidthMm = receiptWidth,
                 ReceiptMarginRightMm = marginRight,
                 ReceiptMarginLeftMm = marginLeft,
