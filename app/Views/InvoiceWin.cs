@@ -3083,9 +3083,11 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
         {
             // Whether printing is disabled, accepted, or cancelled, continue
             // with a fresh invoice. Never reopen or unpost the saved invoice.
-            var next = new InvoiceWin(kind) { Owner = this };
+            var parent = Owner;
+            var next = new InvoiceWin(kind) { Owner = parent };
             next.Loaded += (_, _) => next._txtParty.Focus();
             next.Show();
+            Close();
         }
     }
 
