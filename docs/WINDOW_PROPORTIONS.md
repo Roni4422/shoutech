@@ -166,7 +166,7 @@ not a fullscreen lock: reports retain the standard title bar and
 `ResizeMode.CanResize`, including Minimize, Maximize/Restore, and Close.
 After Restore, users can move and resize the report by dragging its
 border or corners. The shared `BaseWin.OpenMaximized` policy applies to
-`RptBase` reports and standalone `TaxReportWin`; their normal-state
+`RptBase` reports, standalone `TaxReportWin`, and the scheduled-report workspace `RptSchWin`; their normal-state
 bounds remain saved per user/company and are used when Restore is chosen.
 This report-specific rule supersedes the ordinary 50% first-open cap.
 
