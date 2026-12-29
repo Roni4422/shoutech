@@ -26,7 +26,6 @@ public static class GridLayoutBehavior
         public bool Restored { get; set; }
         public bool HasSavedLayout { get; set; }
         public bool BoundaryApplied { get; set; }
-        public bool HostRowPromoted { get; set; }
         public bool HostRowChecked { get; set; }
         public bool SaveQueued { get; set; }
         public bool UserLayoutChanged { get; set; }
@@ -168,7 +167,6 @@ public static class GridLayoutBehavior
                     if (row.Height.IsAuto && !hasSiblingInCell)
                     {
                         row.Height = new GridLength(1, GridUnitType.Star);
-                        state.HostRowPromoted = true;
                         return;
                     }
                 }
