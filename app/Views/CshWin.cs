@@ -1116,6 +1116,8 @@ public sealed class CshWin : BaseWin, IWindowMode
             _btnDelete.IsEnabled = snapshot.Status != JournalEntryStatus.Reversed;
             _dtDate.SelectedDate = snapshot.EntryDate.ToDateTime(TimeOnly.MinValue);
             _txtRefNo.Text = snapshot.ReferenceNumber ?? string.Empty;
+            _txtRefNo.IsReadOnly = snapshot.ReferenceNumber?.StartsWith("INS:", StringComparison.Ordinal) == true
+                || snapshot.ReferenceNumber?.StartsWith("INS-RETURN:", StringComparison.Ordinal) == true;
             _txtCur.Text = snapshot.CurrencyCode;
             _txtRate.Text = snapshot.ExchangeRate.ToString("0.########", CultureInfo.InvariantCulture);
             _txtMemo.Text = snapshot.Description;
