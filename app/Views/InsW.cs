@@ -41,6 +41,7 @@ public sealed class InstallmentsWin : BaseWin
     private readonly DatePicker _startDate = new();
     private readonly TextBox _notes = new();
     private readonly TextBox _collectAmount = new();
+    private readonly TextBox _refundAmount = new();
     private readonly TextBlock _plansHeader = new();
     private readonly TextBlock _scheduleHeader = new();
     private readonly TextBlock _statusBar = new();
@@ -49,6 +50,7 @@ public sealed class InstallmentsWin : BaseWin
     private readonly Button _createButton = new();
     private readonly Button _deleteButton = new();
     private readonly Button _collectButton = new();
+    private readonly Button _refundButton = new();
     private readonly Button _refreshButton = new();
     private readonly Button _closeButton = new();
 
@@ -109,15 +111,17 @@ public sealed class InstallmentsWin : BaseWin
         StyleButton(_createButton, "Installments.CreatePlan");
         StyleButton(_deleteButton, "Common.Delete");
         StyleButton(_collectButton, "Installments.Collect");
+        StyleButton(_refundButton, "Installments.Refund");
         StyleButton(_refreshButton, "Common.Refresh");
         StyleButton(_closeButton, "Common.Close");
         _newButton.Click += (_, _) => ClearEditor();
         _createButton.Click += async (_, _) => await CreateAsync();
         _deleteButton.Click += async (_, _) => await DeleteAsync();
         _collectButton.Click += async (_, _) => await OpenReceiptAsync();
+        _refundButton.Click += async (_, _) => await OpenRefundAsync();
         _refreshButton.Click += async (_, _) => await RefreshAsync();
         _closeButton.Click += (_, _) => Close();
-        foreach (var b in new[] { _newButton, _createButton, _deleteButton, _collectButton, _refreshButton, _closeButton })
+        foreach (var b in new[] { _newButton, _createButton, _deleteButton, _collectButton, _refundButton, _refreshButton, _closeButton })
             bar.Children.Add(b);
         var barBorder = new Border
         {
@@ -205,6 +209,23 @@ public sealed class InstallmentsWin : BaseWin
         schedulePanel.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         schedulePanel.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(330) });
         ConfigureGrid(_scheduleGrid);
+        var paidFactory = new FrameworkElementFactory(typeof(CheckBox));
+        paidFactory.SetBinding(System.Windows.Controls.Primitives.ToggleButton.IsCheckedProperty,
+            new Binding(nameof(InstallmentScheduleRow.IsPaid)) { Mode = BindingMode.OneWay });
+        paidFactory.SetBinding(UIElement.IsEnabledProperty,
+            new Binding(nameof(InstallmentScheduleRow.CanCollect)) { Mode = BindingMode.OneWay });
+        paidFactory.SetValue(FrameworkElement.HorizontalAlignmentProperty, HorizontalAlignment.Center);
+        paidFactory.AddHandler(System.Windows.Controls.Primitives.ButtonBase.ClickEvent,
+            new RoutedEventHandler(OnSchedulePaidClicked));
+        var paidColumn = new DataGridTemplateColumn
+        {
+            Header = T("Installments.Paid"),
+            CellTemplate = new DataTemplate { VisualTree = paidFactory },
+            Width = new DataGridLength(58),
+            IsReadOnly = true
+        };
+        _headers.Add((paidColumn, "Installments.Paid"));
+        _scheduleGrid.Columns.Add(paidColumn);
         _scheduleGrid.Columns.Add(TextCol("Installments.Seq", nameof(InstallmentScheduleRow.Seq), 60, center: true));
         _scheduleGrid.Columns.Add(TextCol("Installments.DueDate", nameof(InstallmentScheduleRow.DueDate), 100, center: true));
         _scheduleGrid.Columns.Add(TextCol("Installments.Amount", nameof(InstallmentScheduleRow.Amount), 110, numeric: true));
@@ -222,6 +243,7 @@ public sealed class InstallmentsWin : BaseWin
         schedulePanel.Children.Add(scheduleHost);
         var collectEditor = CreateFormGrid(1);
         AddFormField(_labels, collectEditor, 0, 0, "Installments.CollectAmount", _collectAmount);
+        AddFormField(_labels, collectEditor, 1, 0, "Installments.RefundAmount", _refundAmount);
         Grid.SetColumn(collectEditor, 1);
         schedulePanel.Children.Add(collectEditor);
         Grid.SetRow(schedulePanel, 2);
@@ -242,7 +264,7 @@ public sealed class InstallmentsWin : BaseWin
             label.Text = T(key);
         foreach (var (column, key) in _headers)
             column.Header = T(key);
-        foreach (var b in new[] { _searchButton, _newButton, _createButton, _deleteButton, _collectButton, _refreshButton, _closeButton })
+        foreach (var b in new[] { _searchButton, _newButton, _createButton, _deleteButton, _collectButton, _refundButton, _refreshButton, _closeButton })
             if (b.Tag is string key)
                 b.Content = T(key);
         UpdateStatusBar();
@@ -373,6 +395,19 @@ public sealed class InstallmentsWin : BaseWin
             return;
         _selectedScheduleId = row.Id;
         _collectAmount.Text = row.Remaining.ToString("0.##", CultureInfo.CurrentCulture);
+        _refundAmount.Text = row.RefundableReceiptAmount.ToString("0.##", CultureInfo.CurrentCulture);
+    }
+
+    private void OnSchedulePaidClicked(object sender, RoutedEventArgs e)
+    {
+        if (sender is not CheckBox checkBox || checkBox.DataContext is not InstallmentScheduleRow row)
+            return;
+        if (row.Remaining <= 0.005m)
+            return;
+        _scheduleGrid.SelectedItem = row;
+        _selectedScheduleId = row.Id;
+        _collectAmount.Text = row.Remaining.ToString("0.##", CultureInfo.CurrentCulture);
+        _ = OpenReceiptAsync();
     }
 
     private async Task CreateAsync()
@@ -453,6 +488,7 @@ public sealed class InstallmentsWin : BaseWin
 
             var receipt = AppHost.ResolveCompanyService<CshWin>(CshKind.Receipt);
             receipt.Owner = this;
+            receipt.Closed += async (_, _) => await LoadScheduleAsync();
             await receipt.PrepareInstallmentReceiptAsync(
                 plan.PartyCode,
                 amount,
@@ -462,6 +498,45 @@ public sealed class InstallmentsWin : BaseWin
                 row.Id);
             receipt.Show();
             receipt.Activate();
+        }
+        catch (Exception ex)
+        {
+            ReportWindowError(ex, MessageBoxImage.Error);
+        }
+    }
+
+    private async Task OpenRefundAsync()
+    {
+        try
+        {
+            if (_selectedScheduleId is null || _scheduleGrid.SelectedItem is not InstallmentScheduleRow row)
+                return;
+            if (!AppHost.Permissions.Has(PermCat.Vouchers.Create))
+                throw new InvalidOperationException(T("CashVoucher.PermissionDenied"));
+            var plan = _plans.FirstOrDefault(item => string.Equals(item.Id, _selectedPlanId, StringComparison.Ordinal));
+            if (plan is null)
+                throw new InvalidOperationException("Select an installment plan before preparing a refund.");
+            if (row.RefundableReceiptAmount <= 0.005m || string.IsNullOrWhiteSpace(row.ReceiptNo))
+                throw new InvalidOperationException("The selected installment has no refundable posted receipt.");
+            var amount = string.IsNullOrWhiteSpace(_refundAmount.Text)
+                ? Math.Min(row.PaidAmount, row.RefundableReceiptAmount)
+                : ParseDecimal(_refundAmount.Text, "Installments.RefundAmount");
+            if (amount <= 0m || amount > row.PaidAmount + 0.005m || amount > row.RefundableReceiptAmount + 0.005m)
+                throw new InvalidOperationException("The refund amount cannot exceed the installment's net paid amount or the unrefunded amount of the selected receipt.");
+
+            var payment = AppHost.ResolveCompanyService<CshWin>(CshKind.Payment);
+            payment.Owner = this;
+            payment.Closed += async (_, _) => await LoadScheduleAsync();
+            await payment.PrepareInstallmentRefundAsync(
+                plan.PartyCode,
+                amount,
+                row.Seq,
+                string.IsNullOrWhiteSpace(plan.DocRef) ? $"INSTALLMENT-{row.Seq}" : $"{plan.DocRef}-INST-{row.Seq}",
+                plan.CurrencyCode,
+                row.Id,
+                row.ReceiptNo);
+            payment.Show();
+            payment.Activate();
         }
         catch (Exception ex)
         {
