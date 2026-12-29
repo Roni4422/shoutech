@@ -664,14 +664,49 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
         var foreground = isCheckout
             ? ShouTech.App.Services.VisuId.ResolveBrushResource("TextOnDarkBrush", "#FFFFFF")
             : isClear ? ShouTech.App.Services.VisuId.ResolveBrushResource("PosClearForegroundBrush", "#A33232") : Ink;
-        var button = MakeButton(TaskCaption(task.OperationKey), background, foreground, double.NaN, isCheckout ? 54 : isClear ? 42 : 38);
+        var caption = TaskCaption(task.OperationKey);
+        var shortcut = string.IsNullOrWhiteSpace(task.Shortcut)
+            ? (isCheckout ? "F12" : null)
+            : task.Shortcut.Trim();
+        var button = MakeButton(caption, background, foreground, double.NaN, isCheckout ? 54 : isClear ? 42 : 38);
+        if (shortcut is not null)
+        {
+            var content = new StackPanel
+            {
+                Orientation = Orientation.Vertical,
+                HorizontalAlignment = HorizontalAlignment.Center,
+                VerticalAlignment = VerticalAlignment.Center
+            };
+            content.Children.Add(new TextBlock
+            {
+                Text = caption,
+                FontSize = ShouTech.App.Services.VisuId.ResolveFontSize(isCheckout ? 15 : 13),
+                FontWeight = isCheckout ? FontWeights.Bold : FontWeights.SemiBold,
+                TextWrapping = TextWrapping.Wrap,
+                TextAlignment = TextAlignment.Center,
+                HorizontalAlignment = HorizontalAlignment.Center
+            });
+            content.Children.Add(new TextBlock
+            {
+                Text = shortcut,
+                FontSize = ShouTech.App.Services.VisuId.ResolveFontSize(10),
+                FontWeight = FontWeights.SemiBold,
+                Opacity = 0.78,
+                TextAlignment = TextAlignment.Center,
+                HorizontalAlignment = HorizontalAlignment.Center,
+                Margin = new Thickness(0, 2, 0, 0)
+            });
+            button.Content = content;
+            button.ToolTip = $"{caption} ({shortcut})";
+        }
         if (isCheckout)
         {
             button.FontSize = ShouTech.App.Services.VisuId.ResolveFontSize(17);
             button.FontWeight = FontWeights.Bold;
-            button.ToolTip = Local("ReviewCheckout", "F12 — review the selected payment method and complete this POS sale.");
+            button.ToolTip ??= Local("ReviewCheckout", "F12 — review the selected payment method and complete this POS sale.");
         }
         button.HorizontalAlignment = HorizontalAlignment.Stretch;
+        button.HorizontalContentAlignment = HorizontalAlignment.Center;
         button.Margin = new Thickness(0, 0, 0, isCheckout ? 0 : 7);
         button.Click += (_, _) => RunTask(task.OperationKey);
         return button;
