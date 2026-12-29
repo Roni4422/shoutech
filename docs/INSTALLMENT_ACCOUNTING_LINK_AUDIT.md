@@ -20,6 +20,10 @@ Positive manual down payments are now rejected in both `DefinitionService.Create
 
 This is deliberately fail-closed. It prevents a plan from understating customer debt, but it does not yet implement source-linked down-payment evidence or invoice allocation.
 
+## Additional UI safety correction
+
+The installment editor now disables its plan fields and Create action when an existing plan is selected because there is no supported update/amendment workflow. Selecting an existing plan is therefore review-only; New returns to an editable draft when the current user has manage permission. The down-payment field remains read-only. This avoids presenting unsaved edits as if they could update a persisted plan and avoids accidental duplicate creation from a selected plan's values.
+
 ## Required implementation sequence
 
 1. Add immutable source identity to the plan: source kind, source document ID, source company key, and display number. Do not infer identity from `DocRef`.
