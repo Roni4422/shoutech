@@ -451,23 +451,20 @@ public sealed class PosCheckoutWin : BaseWin
             // follows immediately; it never asks a separate yes/no
             // question. The barcode options can bypass the print window
             // and send the receipt straight to the configured printer.
-            if (_settings.AutoPrintReceipt)
+            try
             {
-                try
-                {
-                    var silentPrint = UsrPref.Load().IsPosSilentPrintEnabled(CurrentCompanyCode);
-                    InvPrn.PrintPosReceipt(
-                        posted, tenders, ChangeDue, CurrentCompanyDisplay,
-                        _sessionNo, CurrentUserDisplay, _settings,
-                        showDialog: !silentPrint);
-                }
-                catch (Exception printEx)
-                {
-                    AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, printEx, "PosCheckoutWin.PrintReceipt");
-                    // A printer fault must not hold the cashier on the
-                    // completed transaction. The sale remains posted and
-                    // the POS caller immediately prepares the next bill.
-                }
+                var silentPrint = UsrPref.Load().IsPosSilentPrintEnabled(CurrentCompanyCode);
+                InvPrn.PrintPosReceipt(
+                    posted, tenders, ChangeDue, CurrentCompanyDisplay,
+                    _sessionNo, CurrentUserDisplay, _settings,
+                    showDialog: !silentPrint);
+            }
+            catch (Exception printEx)
+            {
+                AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, printEx, "PosCheckoutWin.PrintReceipt");
+                // A printer fault must not hold the cashier on the
+                // completed transaction. The sale remains posted and
+                // the POS caller immediately prepares the next bill.
             }
             DialogResult = true;
         }
