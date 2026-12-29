@@ -1656,6 +1656,11 @@ public abstract class BaseWin : Window
         // layout as well can restore stale visibility from an unrelated
         // grid and leave a report showing only one column.
         grid.HorizontalAlignment = HorizontalAlignment.Stretch;
+        // Every BaseWin table receives the same in-cell focus cue. Keep an
+        // explicitly supplied window/grid style authoritative; only supply
+        // the shared cell template when the grid has no effective cell style.
+        if (grid.CellStyle is null)
+            grid.SetResourceReference(DataGrid.CellStyleProperty, "VisuDataGridCellStyle");
         if (this is not RptBase)
             GridLayoutBehavior.Attach(grid, this, ordinal);
 
