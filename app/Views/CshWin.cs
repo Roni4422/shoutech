@@ -42,7 +42,7 @@ public sealed class CshWin : BaseWin, IWindowMode
 {
     private static readonly ConcurrentDictionary<string, CompositeFormat> RefundMemoFormats =
         new(StringComparer.Ordinal);
-    protected override string? ScheduleTintName => "Teal";
+    protected override string? ScheduleTintName => "Mint";
 
     private readonly JournalService _journal;
     private readonly JournalRepository _store;
@@ -116,8 +116,8 @@ public sealed class CshWin : BaseWin, IWindowMode
         _kind = kind;
         _journal = journal ?? throw new ArgumentNullException(nameof(journal));
         _store = store ?? throw new ArgumentNullException(nameof(store));
-        Width = 920;
-        Height = 580;
+        Width = 1100;
+        Height = 700;
         MinWidth = 660;
         MinHeight = 360;
         WindowStartupLocation = WindowStartupLocation.CenterScreen;
@@ -626,6 +626,7 @@ public sealed class CshWin : BaseWin, IWindowMode
         _grid.Columns.Add(_invoiceRefColumn);
         _grid.Columns.Add(_memoColumn);
         ApplySavedColumnLayout();
+        GridEngine.ApplyFillColumns(_grid, _accountNameColumn, _memoColumn);
 
         _grid.CellEditEnding += OnCellEditEnding;
         _grid.PreparingCellForEdit += AttachAccountSuggestions;
