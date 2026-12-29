@@ -55,6 +55,8 @@ No progress evidence was present in the issue comments at the time of this basel
 
 **Acceptance before closing:** inventory of affected windows; shared fixes rather than duplicated per-window patches; owner/activation/z-order/centering/modal behavior; company/database/theme/language inheritance; true RTL/LTR; Excel-like editing and keyboard navigation; searchable Name-first-column lookup; clipboard and row semantics; usable column sizing; distinct but accessible invoice colors; consistent action ordering; report Preview/Print/Close and editable-grid New/Edit/Delete/Cancel/Close plus Preview/Print; reproducible checks across invoice, voucher, journal, lookup, report, and POS windows.
 
+**2026-12-29 report-window rule:** `RptBase` and standalone `TaxReportWin` opt into the shared `BaseWin.OpenMaximized` policy. Reports open maximized, but retain standard Minimize/Maximize/Restore/Close controls and border resizing after Restore; per-user/company normal bounds remain persisted. WPF manual verification remains outstanding.
+
 ### #41 — Security, permissions, audit, and backup
 
 No progress evidence was present in the issue comments at the time of this baseline.
