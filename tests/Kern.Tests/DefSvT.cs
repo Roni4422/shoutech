@@ -272,17 +272,30 @@ public class DefinitionServiceTests
     // ------------------------------------------------------------ installments
 
     [Fact]
-    public async Task Installment_DirectCollectionIsDisabled_AndScheduleRemainsUnpaid()
+    public async Task Installment_RejectsManualDownPayment_AndDirectCollectionIsDisabled()
     {
         var (service, _, cleanup) = await CreateAsync();
         try
         {
+            await Assert.ThrowsAsync<InvalidOperationException>(() =>
+                service.CreateInstallmentAsync(Company, new InstallmentPlan
+                {
+                    PartyCode = "501",
+                    DocRef = "INV-900",
+                    TotalAmount = 1000m,
+                    DownPayment = 100m,
+                    InstallmentCount = 3,
+                    StartDate = new DateOnly(2026, 2, 1)
+                }, "tester"));
+
+            Assert.Empty(await service.ListInstallmentsAsync(Company, "501", null));
+
             var planId = await service.CreateInstallmentAsync(Company, new InstallmentPlan
             {
                 PartyCode = "501",
                 DocRef = "INV-900",
-                TotalAmount = 1000m,
-                DownPayment = 100m,
+                TotalAmount = 900m,
+                DownPayment = 0m,
                 InstallmentCount = 3,
                 StartDate = new DateOnly(2026, 2, 1)
             }, "tester");
@@ -305,6 +318,7 @@ public class DefinitionServiceTests
             var stored = Assert.Single(await service.ListInstallmentsAsync(Company, "501", null));
             Assert.Equal(InstallmentStatuses.Active, stored.Status);
             Assert.Equal(0m, stored.PaidTotal);
+            Assert.Equal(900m, stored.TotalAmount);
             Assert.Equal(900m, stored.Remaining);
         }
         finally
