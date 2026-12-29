@@ -314,6 +314,31 @@ public class DefinitionServiceTests
     }
 
     [Fact]
+    public async Task Installment_RejectsUnknownCustomerBeforeCreatingPlan()
+    {
+        var (service, _, cleanup) = await CreateAsync();
+        try
+        {
+            await Assert.ThrowsAsync<InvalidOperationException>(() =>
+                service.CreateInstallmentAsync(Company, new InstallmentPlan
+                {
+                    PartyCode = "UNKNOWN-CUSTOMER",
+                    DocRef = "INV-INVALID",
+                    TotalAmount = 100m,
+                    DownPayment = 0m,
+                    InstallmentCount = 2,
+                    StartDate = new DateOnly(2026, 2, 1)
+                }, "tester"));
+
+            Assert.Empty(await service.ListInstallmentsAsync(Company, "UNKNOWN-CUSTOMER", null));
+        }
+        finally
+        {
+            cleanup();
+        }
+    }
+
+    [Fact]
     public async Task Installment_UpcomingDueRowsIncludeTodayAndTomorrowAndExcludePaidRows()
     {
         var (service, connectionString, cleanup) = await CreateAsync();
