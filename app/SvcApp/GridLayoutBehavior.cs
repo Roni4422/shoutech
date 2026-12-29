@@ -26,6 +26,7 @@ public static class GridLayoutBehavior
         public bool HasSavedLayout { get; set; }
         public bool BoundaryApplied { get; set; }
         public bool HostRowPromoted { get; set; }
+        public bool HostRowChecked { get; set; }
         public bool SaveQueued { get; set; }
         public HashSet<DataGridColumn> Hooked { get; } = new();
     }
@@ -122,9 +123,10 @@ public static class GridLayoutBehavior
 
     private static void ApplyResponsiveHostRow(DataGrid grid, GridState state)
     {
-        if (state.HostRowPromoted || !grid.IsVisible)
+        if (state.HostRowChecked || !grid.IsLoaded || !grid.IsVisible)
             return;
 
+        state.HostRowChecked = true;
         DependencyObject current = grid;
         while (true)
         {
