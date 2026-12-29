@@ -697,8 +697,8 @@ public abstract class BaseWin : Window
     // RTL and pushed Arabic labels to the far edge of their columns.
     // ================================================================
 
-    /// <summary>One-pixel spacing below every form field.</summary>
-    protected static readonly Thickness FormFieldMargin = new(0, 0, 0, 1);
+    /// <summary>Two-pixel vertical spacing below independent form rows.</summary>
+    protected static readonly Thickness FormFieldMargin = new(0, 0, 0, 2);
 
     /// <summary>Compact label alignment within each field row.</summary>
     protected static readonly Thickness FormLabelMargin = new(2, 0, 2, 0);
@@ -1173,17 +1173,14 @@ public abstract class BaseWin : Window
     }
 
     /// <summary>
-    /// Applies the compact-field contract centrally: every field
-    /// carries the central FieldHeight and FieldFontSize with tight
-    /// inside padding and no margins around fields or their labels.
-    /// The height is set as a resource reference on the field itself
-    /// so window-local styles that still name a taller height (the
-    /// pre-contract ControlHeight copies) cannot escape the compact
-    /// height; multi-line fields keep MultilineFieldHeight. Plain
-    /// text follows the owner's type scale: content at
-    /// ContentFontSize, titles/headings at TitleFontSize. Schedule
-    /// editors keep the DataGrid metrics, and the POS touch surface
-    /// keeps its deliberate touch sizing.
+    /// Applies the compact-field contract centrally: single-line
+    /// inputs use FieldHeight and FieldFontSize; independent vertical
+    /// form rows keep a 2px gap; horizontal lookup/composite controls
+    /// have no extra vertical margin. The height is set as a resource
+    /// reference so window-local styles cannot override the compact
+    /// height; multi-line fields keep MultilineFieldHeight. Plain text
+    /// follows the owner's type scale. Schedule editors keep DataGrid
+    /// metrics, and the POS touch surface keeps deliberate touch sizing.
     /// </summary>
     private void ApplyCompactFields()
     {
@@ -1220,10 +1217,12 @@ public abstract class BaseWin : Window
                 element.TemplatedParent == null &&
                 IsCompactField(element))
             {
-                var isCompositeChild = VisualTreeHelper.GetParent(element) is Panel parentPanel &&
-                    !string.Equals(parentPanel.Tag as string, "SharedFormGrid", StringComparison.Ordinal) &&
-                    parentPanel.Children.Count > 1;
-                element.Margin = isCompositeChild ? new Thickness(0) : new Thickness(0, 0, 0, 2);
+                // Keep horizontal composites tight, but preserve the 2px
+                // vertical rhythm between independent controls in stacked
+                // panels and in multi-row form grids.
+                element.Margin = IsHorizontalFieldComposite(element)
+                    ? new Thickness(0)
+                    : new Thickness(0, 0, 0, 2);
                 element.ClearValue(FrameworkElement.MinHeightProperty);
                 element.ClearValue(FrameworkElement.MaxHeightProperty);
                 var multiline = element is TextBox textBox && textBox.AcceptsReturn;
@@ -1296,6 +1295,22 @@ public abstract class BaseWin : Window
 
     private static bool IsCompactField(FrameworkElement element) =>
         element is TextBox or ComboBox or DatePicker or PasswordBox;
+
+    private static bool IsHorizontalFieldComposite(FrameworkElement element)
+    {
+        var parent = VisualTreeHelper.GetParent(element);
+        if (parent is StackPanel stack)
+            return stack.Orientation == Orientation.Horizontal;
+
+        if (parent is not Grid grid)
+            return false;
+
+        var row = Grid.GetRow(element);
+        return !grid.Children.Cast<UIElement>().Any(sibling =>
+            !ReferenceEquals(sibling, element) &&
+            Grid.GetRow(sibling) != row &&
+            ContainsField(sibling));
+    }
 
     private static bool PanelContainsField(Panel panel)
     {
