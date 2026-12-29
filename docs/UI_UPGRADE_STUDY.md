@@ -175,3 +175,14 @@ persistence changes.
 Gates: build 0/0, audits exit 0, Errors parity x4, Lang no new gaps,
 harnesses green. Windows visual check (Arabic RTL + English LTR) remains
 owed and is listed in the final report.
+
+
+## Field-density follow-up — 2026-12-29
+
+The current entry-form rule is 2px vertical spacing between independent
+field rows, with 22px inputs and larger spacing retained between unrelated
+sections. The BaseWin compact pass now distinguishes vertical stacks and
+multi-row grids from horizontal lookup composites, so it no longer removes
+the gap from separate vertically stacked controls. Invoice lookup buttons
+are aligned to the 22px input height. See `docs/FIELD_DENSITY_AUDIT.md` for
+source findings, benchmark rationale, scope, and pending visual proof.
