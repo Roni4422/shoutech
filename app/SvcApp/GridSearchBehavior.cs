@@ -254,6 +254,12 @@ internal sealed class GridSearchBehavior
 
     private void OnGridPreviewKeyDown(object sender, KeyEventArgs e)
     {
+        if (e.Key == Key.F1 && Keyboard.Modifiers == ModifierKeys.None)
+        {
+            e.Handled = true;
+            OpenPopup();
+            return;
+        }
         if (e.Key == Key.F && (Keyboard.Modifiers & ModifierKeys.Control) == ModifierKeys.Control)
         {
             e.Handled = true;
