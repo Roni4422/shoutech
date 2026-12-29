@@ -876,6 +876,7 @@ public sealed class OptWin : BaseWin
     private Control[] PosControls() => new Control[]
     {
         _chkPosSessionless, _txtPosTerminal, _txtPosWarehouse, _txtPosHeldLimit, _txtPosReturnsWindow,
+        _txtPosReceiptWidth, _txtPosMarginRight, _txtPosMarginLeft, _txtPosMarginTop,
         _txtPosReceiptHeader, _txtPosReceiptFooter, _chkPosLoyaltyEnabled, _txtPosEarnPct, _txtPosRedeemPct, _txtPosMinPoints
     };
 
