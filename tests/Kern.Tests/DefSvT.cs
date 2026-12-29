@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
+using System.Globalization;
 using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.Data.Sqlite;
@@ -305,6 +306,67 @@ public class DefinitionServiceTests
             Assert.Equal(InstallmentStatuses.Active, stored.Status);
             Assert.Equal(0m, stored.PaidTotal);
             Assert.Equal(900m, stored.Remaining);
+        }
+        finally
+        {
+            cleanup();
+        }
+    }
+
+    [Fact]
+    public async Task Installment_UpcomingDueRowsIncludeTodayAndTomorrowAndExcludePaidRows()
+    {
+        var (service, connectionString, cleanup) = await CreateAsync();
+        try
+        {
+            var today = DateOnly.FromDateTime(DateTime.Today);
+            var tomorrow = today.AddDays(1);
+            var todayPlanId = await service.CreateInstallmentAsync(Company, new InstallmentPlan
+            {
+                PartyCode = "501",
+                DocRef = "INV-DUE-TODAY",
+                TotalAmount = 100m,
+                DownPayment = 0m,
+                InstallmentCount = 1,
+                StartDate = today
+            }, "tester");
+            await service.CreateInstallmentAsync(Company, new InstallmentPlan
+            {
+                PartyCode = "501",
+                DocRef = "INV-DUE-TOMORROW",
+                TotalAmount = 120m,
+                DownPayment = 0m,
+                InstallmentCount = 1,
+                StartDate = tomorrow
+            }, "tester");
+
+            var upcoming = await service.ListUpcomingInstallmentsAsync(Company, today, tomorrow);
+            Assert.Equal(2, upcoming.Count);
+            Assert.Equal(today, upcoming[0].DueDate);
+            Assert.Equal(tomorrow, upcoming[1].DueDate);
+            Assert.Equal("INV-DUE-TODAY", upcoming[0].DocRef);
+            Assert.Equal(100m, upcoming[0].Remaining);
+
+            var todaySchedule = Assert.Single(await service.ListScheduleAsync(Company, todayPlanId));
+            await using (var connection = new SqliteConnection(connectionString))
+            {
+                await connection.OpenAsync();
+                await using var command = connection.CreateCommand();
+                command.CommandText = """
+                    UPDATE installment_schedule
+                    SET paid_amount = amount, paid_date = $paidDate, status = 'Paid'
+                    WHERE id = $scheduleId AND company_id = $company;
+                    """;
+                command.Parameters.AddWithValue("$paidDate", today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
+                command.Parameters.AddWithValue("$scheduleId", todaySchedule.Id);
+                command.Parameters.AddWithValue("$company", Company);
+                await command.ExecuteNonQueryAsync();
+            }
+
+            var afterPosting = await service.ListUpcomingInstallmentsAsync(Company, today, tomorrow);
+            var remaining = Assert.Single(afterPosting);
+            Assert.Equal(tomorrow, remaining.DueDate);
+            Assert.Equal("INV-DUE-TOMORROW", remaining.DocRef);
         }
         finally
         {
