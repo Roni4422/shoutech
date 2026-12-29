@@ -71,10 +71,10 @@ public sealed class FinIntWin : BaseWin
 
     public FinIntWin()
     {
-        Width = 1420;
-        Height = 900;
-        MinWidth = 1020;
-        MinHeight = 680;
+        Width = 1280;
+        Height = 760;
+        MinWidth = 900;
+        MinHeight = 560;
         Title = T("FinInt.Title");
         BuildUi();
         Loaded += OnLoaded;
