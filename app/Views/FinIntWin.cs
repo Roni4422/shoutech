@@ -64,6 +64,7 @@ public sealed class FinIntWin : BaseWin
 
     private FinancialAnalysisWin? _detailsWindow;
     private bool _refreshing;
+    private bool _hasAccess;
     private int _activeChart = -1;
 
     protected override string? ScheduleTintName => "Plum";
@@ -93,6 +94,7 @@ public sealed class FinIntWin : BaseWin
             return;
         }
 
+        _hasAccess = true;
         _from.SelectedDate = new DateTime(DateTime.Today.Year, 1, 1);
         _to.SelectedDate = DateTime.Today;
         await RefreshAsync();
@@ -385,7 +387,7 @@ public sealed class FinIntWin : BaseWin
 
     private async Task RefreshAsync()
     {
-        if (_refreshing)
+        if (!_hasAccess || _refreshing)
             return;
 
         var from = _from.SelectedDate ?? new DateTime(DateTime.Today.Year, 1, 1);
