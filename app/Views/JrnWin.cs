@@ -429,7 +429,15 @@ public sealed class JrnWin : BaseWin
         StyleButton(_btnColumns, "Common.Columns");
         _btnColumns.Click += OnColumnsClick;
         chooserStrip.Children.Add(_btnColumns);
-        var gridHost = new DockPanel();
+        var gridHost = new DockPanel
+        {
+            LastChildFill = true,
+            HorizontalAlignment = HorizontalAlignment.Stretch,
+            VerticalAlignment = VerticalAlignment.Stretch
+        };
+        _grid.HorizontalAlignment = HorizontalAlignment.Stretch;
+        _grid.VerticalAlignment = VerticalAlignment.Stretch;
+        _grid.MinWidth = 0;
         DockPanel.SetDock(chooserStrip, Dock.Top);
         gridHost.Children.Add(chooserStrip);
         gridHost.Children.Add(_grid);
