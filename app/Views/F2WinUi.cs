@@ -118,8 +118,8 @@ internal static class F2Ui
             if (child is TextBox or ComboBox or DatePicker or PasswordBox)
             {
                 var control = (Control)child;
-                control.Height = 26;
-                control.MinHeight = 26;
+                control.SetResourceReference(FrameworkElement.HeightProperty, "FieldHeight");
+                control.MinHeight = 22;
             }
         }
     }
@@ -135,7 +135,7 @@ internal static class F2Ui
         {
             VerticalAlignment = VerticalAlignment.Center,
             TextWrapping = TextWrapping.Wrap,
-            Margin = new Thickness(0, 0, 0, 1)
+            Margin = new Thickness(0, 0, 0, 2)
         };
         label.SetResourceReference(FrameworkElement.StyleProperty, "VisuTextBlockLabelStyle");
         label.SetResourceReference(TextBlock.ForegroundProperty, "TextSecondaryBrush");
@@ -157,7 +157,7 @@ internal static class F2Ui
     private static void PlaceControl(Grid grid, int row, int pair, Control control, int spanPairs)
     {
         ApplyFieldStyle(control);
-        control.Margin = new Thickness(0, 0, 0, 1);
+        control.Margin = new Thickness(0, 0, 0, 2);
         if (control is CheckBox or RadioButton)
             control.VerticalAlignment = VerticalAlignment.Center;
         Grid.SetRow(control, row);
