@@ -647,6 +647,12 @@ public static class GlPosting
             if (hasHeaderBase)
                 baseCurrencyCode = reader.IsDBNull(11) ? null : reader.GetString(11);
         }
+        if ((string.Equals(sourceType, "RCV", StringComparison.OrdinalIgnoreCase)
+                || string.Equals(sourceType, "PAY", StringComparison.OrdinalIgnoreCase))
+            && (referenceNumber?.StartsWith("INS:", StringComparison.Ordinal) == true
+                || referenceNumber?.StartsWith("INS-RETURN:", StringComparison.Ordinal) == true))
+            throw new InvalidOperationException(
+                "Installment receipt and refund vouchers cannot be directly reversed. Post a separate opposite cash voucher referencing the original voucher number.");
         if (status != 1)
             throw new InvalidOperationException("Only an existing posted journal entry can be reversed.");
         if (string.IsNullOrWhiteSpace(periodId))
