@@ -1092,6 +1092,9 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
     /// </summary>
     private DockPanel BuildHeaderPanel()
     {
+        if (_doc.Kind == InvDocKind.StockIn)
+            return BuildStockInHeaderPanel();
+
         static void Size(Control control)
         {
             control.Width = double.NaN;
@@ -1183,6 +1186,71 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
         var headerStack = new StackPanel();
         headerStack.Children.Add(grid);
         headerStack.Children.Add(_advancedDetails);
+        panel.Children.Add(headerStack);
+        return panel;
+    }
+
+    /// <summary>
+    /// Stock-in/material-entry documents retain their existing header layout;
+    /// the compact invoice redesign is scoped to sales/purchase invoices and returns.
+    /// </summary>
+    private DockPanel BuildStockInHeaderPanel()
+    {
+        static void Size(Control control)
+        {
+            control.Width = double.NaN;
+            control.MinWidth = 60;
+            control.HorizontalAlignment = HorizontalAlignment.Stretch;
+            control.VerticalContentAlignment = VerticalAlignment.Center;
+            control.Margin = new Thickness(0);
+        }
+
+        foreach (var control in new Control[]
+        {
+            _cmbPayment, _dtDate, _dtValidTill, _dtDueDate, _txtCurrency,
+            _txtEquivalence, _txtTax, _txtReceiptNo, _txtReference, _txtBranch,
+            _txtParty, _txtSalesRep, _txtWarehouse, _txtTargetWarehouse,
+            _txtCostCenter, _txtPartyAccount, _txtGoodsAccount
+        })
+            Size(control);
+
+        BuildPaymentCombo();
+        var grid = new Grid { Margin = new Thickness(0), Tag = "SharedFormGrid" };
+        for (var i = 0; i < 3; i++)
+        {
+            grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(VisuId.FormLabelWidth) });
+            grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        }
+        for (var i = 0; i < 7; i++)
+            grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+
+        AddHeaderCell(grid, 0, 0, Tf("Invoice.Date", "Date"), _dtDate);
+        AddHeaderCell(grid, 0, 4, Tf("Invoice.AutoNumber", "Auto No."), BuildDocNoField());
+        AddHeaderCell(grid, 1, 0, Tf("Invoice.PaymentMethod", "Payment method"), _cmbPayment);
+        AddHeaderCell(grid, 1, 2, Tf(PartyNameKey(), "Supplier"), LookupField(_txtParty, OpenPartyPicker));
+        AddHeaderCell(grid, 2, 0, Tf("Invoice.Currency", "Currency"), BuildCurrencyField());
+        AddHeaderCell(grid, 2, 2, Tf("Invoice.SalesRep", "Sales rep"),
+            LookupField(_txtSalesRep, () => ResolveLookupField(_txtSalesRep, CardStore.LoadSalesReps(), useCode: false, fromSearch: true)));
+        AddHeaderCell(grid, 2, 4, Tf("Invoice.Warehouse", "Warehouse"),
+            LookupField(_txtWarehouse, () => ResolveLookupField(_txtWarehouse, CardStore.LoadWarehouseLookup(), useCode: false, fromSearch: true)));
+        AddHeaderCell(grid, 3, 0, Tf("Invoice.Tax", "Tax"), BuildTaxField());
+        AddHeaderCell(grid, 3, 2, Tf("Invoice.CostCenter", "Cost center"),
+            LookupField(_txtCostCenter, () => ResolveLookupField(_txtCostCenter, CardStore.LoadCostCenters(), useCode: true, fromSearch: true)));
+        AddHeaderCell(grid, 3, 4, Tf(PartyAccountLabelKey(), "Supplier account"),
+            LookupField(_txtPartyAccount, () => ResolveAccountField(_txtPartyAccount, fromSearch: true)));
+        _txtNotes.Height = VisuId.MultilineFieldHeight;
+        _txtNotes.AcceptsReturn = true;
+        _txtNotes.VerticalScrollBarVisibility = ScrollBarVisibility.Auto;
+        AddHeaderCell(grid, 4, 0, Tf("Invoice.Statement", "Statement"), _txtNotes, fieldSpan: 3);
+        AddHeaderCell(grid, 4, 4, Tf("Invoice.GoodsAccount", "Goods account"),
+            LookupField(_txtGoodsAccount, () => ResolveAccountField(_txtGoodsAccount, fromSearch: true)));
+        AddHeaderCell(grid, 5, 0, Tf("Invoice.ReceiptNo", "Receipt no."), _txtReceiptNo);
+        AddHeaderCell(grid, 5, 2, Tf("Invoice.Reference", "Reference"), _txtReference);
+        AddHeaderCell(grid, 5, 4, Tf("Invoice.Branch", "Branch"), _txtBranch);
+
+        var panel = new DockPanel { LastChildFill = true };
+        var headerStack = new StackPanel();
+        headerStack.Children.Add(grid);
         panel.Children.Add(headerStack);
         return panel;
     }
