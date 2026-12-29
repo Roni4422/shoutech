@@ -6075,7 +6075,8 @@
       "Buttons": "الأزرار",
       "Menus": "القوائم",
       "WindowTitles": "عناوين النوافذ",
-      "Ribbon": "شريط الأدوات والريبون",
+      "Ribbon": "الريبون",
+      "ToolBar": "شريط الأدوات",
       "StatusBar": "شريط الحالة"
     },
     "PosDefineTerminal": "تعريف نقاط البيع…",
