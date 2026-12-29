@@ -3053,27 +3053,33 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
     /// the built-in layout inside DocDesignRepo (reported there).</summary>
     private async Task PrintPostedInvoiceAndOpenNextAsync(long docId, InvDocKind kind)
     {
-        if (!EnsureDocPermission("print", "PrintPostedInvoiceAndOpenNextAsync"))
-            return;
-
         try
         {
-            var posted = InvRepo.Load(docId, kind);
-            if (posted is null || posted.Status != InvDocStatus.Posted)
-                return;
-
-            var (design, address) = await DocDesignRepo.ResolveForPrintAsync(kind, CurrentCompanyCode);
-            if (!InvPrn.Print(posted, CurrentCompanyDisplay, design, address))
-                return;
-
-            var next = new InvoiceWin(kind) { Owner = this };
-            next.Loaded += (_, _) => next._txtParty.Focus();
-            next.Show();
+            // Printing is optional and must never control the posting lifecycle.
+            // The invoice is already posted before this method is called.
+            if (UsrPref.Load().AutoPrintPostedInvoices
+                && EnsureDocPermission("print", "PrintPostedInvoiceAndOpenNextAsync"))
+            {
+                var posted = InvRepo.Load(docId, kind);
+                if (posted is not null && posted.Status == InvDocStatus.Posted)
+                {
+                    var (design, address) = await DocDesignRepo.ResolveForPrintAsync(kind, CurrentCompanyCode);
+                    _ = InvPrn.Print(posted, CurrentCompanyDisplay, design, address);
+                }
+            }
         }
         catch (Exception ex)
         {
-            AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "InvoiceWin.PrintPostedInvoiceAndOpenNext");
+            AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "InvoiceWin.PrintPostedInvoice");
             MessageBox.Show(this, ex.Message, Title, MessageBoxButton.OK, MessageBoxImage.Error);
+        }
+        finally
+        {
+            // Whether printing is disabled, accepted, or cancelled, continue
+            // with a fresh invoice. Never reopen or unpost the saved invoice.
+            var next = new InvoiceWin(kind) { Owner = this };
+            next.Loaded += (_, _) => next._txtParty.Focus();
+            next.Show();
         }
     }
 
@@ -4032,8 +4038,7 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
             UpdateVoucherOriginalButtons();
             ShowInfo("Invoice.Posted");
             RefreshTotals();
-            if (UsrPref.Load().AutoPrintPostedInvoices)
-                _ = PrintPostedInvoiceAndOpenNextAsync(doc.DocId, doc.Kind);
+            _ = PrintPostedInvoiceAndOpenNextAsync(doc.DocId, doc.Kind);
         }
         catch (AppError ex) when (creditOverride is null
             && ex.Code == ErrorCodes.CreditLimitExceeded
