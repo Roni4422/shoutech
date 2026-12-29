@@ -559,7 +559,7 @@ public static class GlPosting
         if (paidTotal < -0.005m || paidTotal > scheduleAmount + 0.005m)
             throw new InvalidOperationException("Net posted collections cannot be negative or exceed the installment amount; the voucher transaction has been rolled back.");
         paidTotal = Math.Max(0m, paidTotal);
-        if (!reversing && previousPaid > paidTotal + 0.005m)
+        if (!reversing && isReceipt && previousPaid > paidTotal + 0.005m)
             throw new InvalidOperationException("This installment contains a legacy collection without a linked posted receipt. Reconcile it before posting another receipt.");
 
         var normalizedPaid = Math.Min(paidTotal, scheduleAmount);
