@@ -225,17 +225,17 @@ for tab, key, label in entries:
 
 cnt = collections.Counter(r[5] for r in rows)
 print(f"ribbon entries: {len(rows)}  verdicts: {dict(cnt)}")
-print("\\n-- fallthrough (no route) --")
+print("\n-- fallthrough (no route) --")
 for r in rows:
     if r[5] == "c-fallthrough-placeholder": print(r)
-print("\\n-- unresolved route targets --")
+print("\n-- unresolved route targets --")
 for r in rows:
     if r[5] == "b-routed-target-needs-resolution": print(r)
-print("\\n-- targets missing window class --")
+print("\n-- targets missing window class --")
 for r in rows:
     t = r[4]
     if (t.endswith("Win") or t.endswith("Card")) and t not in winclasses: print(r)
-print("\\n-- non-central base targets --")
+print("\n-- non-central base targets --")
 for r in rows:
     t = r[4]
     if t in winclasses and winclasses[t][0] not in ("BaseWin", "RptBase"): print(r, winclasses[t])
