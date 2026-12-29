@@ -803,7 +803,7 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
 
     private void UpdateTotals()
     {
-        var currency = UsrPref.Load().CurrencyCode;
+        var currency = _session?.CurrencyCode ?? UsrPref.Load().CurrencyCode;
         var subtotal = _cart.Sum(x => x.Subtotal);
         var tax = _cart.Sum(x => x.TaxAmount);
         var total = subtotal - BillDiscountValue() + tax;
@@ -844,7 +844,7 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
             }
             PosCartDraftStore.Save(_terminal, CurrentUserId, new PosCartDraft(
                 _cartKey, _partyId, _partyCode, _partyName,
-                UsrPref.Load().CurrencyCode, BillDiscountValue(), _selectedPaymentMethod,
+                _session?.CurrencyCode ?? UsrPref.Load().CurrencyCode, BillDiscountValue(), _selectedPaymentMethod,
                 _cart.Select(x => new PosCartDraftLine(
                     x.MaterialId, x.Code, x.Name, x.Unit, x.Qty, x.Price,
                     x.DiscountPct, x.TaxRate, x.TaxCode, x.TaxCalculationMode)).ToList()));
