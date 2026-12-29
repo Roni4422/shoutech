@@ -3720,6 +3720,7 @@
     "Collected": "Collection recorded.",
     "Currency": "Currency",
     "CurrencyHelp": "Three-letter ISO currency code. Leave blank to use the company's base currency.",
+    "PaidCheckboxHelp": "Click to prepare a receipt voucher. The checkbox is checked only after the voucher is posted; a partially paid installment appears indeterminate.",
     "Paid": "Paid",
     "Refund": "Refund",
     "RefundAmount": "Refund Amount",
