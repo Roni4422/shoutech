@@ -100,12 +100,12 @@ public sealed class RoleWin : BaseWin
         tables.RowDefinitions.Add(new RowDefinition
         {
             Height = new GridLength(2, GridUnitType.Star),
-            MinHeight = 110
+            MinHeight = 90
         });
         tables.RowDefinitions.Add(new RowDefinition
         {
             Height = new GridLength(3, GridUnitType.Star),
-            MinHeight = 150
+            MinHeight = 120
         });
         Grid.SetRow(_cues, 0);
         Grid.SetRow(_recent, 1);
