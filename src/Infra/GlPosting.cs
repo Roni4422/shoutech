@@ -370,16 +370,25 @@ public static class GlPosting
             status = Convert.ToInt32(reader.GetValue(4), CultureInfo.InvariantCulture);
         }
 
-        if (string.IsNullOrWhiteSpace(referenceNumber)
-            || !referenceNumber.StartsWith("INS:", StringComparison.Ordinal))
+        if (string.IsNullOrWhiteSpace(referenceNumber))
             return;
-        if (!string.Equals(sourceType, "RCV", StringComparison.OrdinalIgnoreCase))
-            throw new InvalidOperationException("Installment schedules can only be settled by customer receipt vouchers.");
+        var isReceipt = referenceNumber.StartsWith("INS:", StringComparison.Ordinal);
+        var isRefund = referenceNumber.StartsWith("INS-RETURN:", StringComparison.Ordinal);
+        if (!isReceipt && !isRefund)
+            return;
+        if ((isReceipt && !string.Equals(sourceType, "RCV", StringComparison.OrdinalIgnoreCase))
+            || (isRefund && !string.Equals(sourceType, "PAY", StringComparison.OrdinalIgnoreCase)))
+            throw new InvalidOperationException("Installment receipts must use customer receipt vouchers and refunds must use customer payment vouchers.");
         if ((!reversing && status != (int)JournalEntryStatus.Posted)
             || (reversing && status != (int)JournalEntryStatus.Reversed))
-            throw new InvalidOperationException("The installment receipt is not in the expected posted or reversed state.");
+            throw new InvalidOperationException("The installment voucher is not in the expected posted or reversed state.");
 
-        var scheduleId = referenceNumber["INS:".Length..].Trim();
+        var scheduleId = isReceipt
+            ? referenceNumber["INS:".Length..].Trim()
+            : referenceNumber["INS-RETURN:".Length..].Split(':', 2)[0].Trim();
+        var originalReceiptNo = isRefund
+            ? referenceNumber["INS-RETURN:".Length..].Split(':', 2).Skip(1).FirstOrDefault()?.Trim()
+            : null;
         if (scheduleId.Length == 0)
             throw new InvalidOperationException("The installment receipt reference does not contain a schedule identity.");
         var companyId = Guid.Parse(companyIdText);
@@ -446,12 +455,65 @@ public static class GlPosting
             linkAmount = Convert.ToDecimal(reader.GetValue(4), CultureInfo.InvariantCulture);
             linkCurrency = reader.IsDBNull(5) ? string.Empty : Convert.ToString(reader.GetValue(5), CultureInfo.InvariantCulture)?.Trim().ToUpperInvariant() ?? string.Empty;
         }
+        var expectedDocKind = isReceipt ? "RCV" : "PAY";
         if (!string.Equals(linkCompany, companyCode, StringComparison.OrdinalIgnoreCase)
             || !string.Equals(linkKind, "C", StringComparison.OrdinalIgnoreCase)
-            || !string.Equals(linkDocKind, "RCV", StringComparison.OrdinalIgnoreCase)
+            || !string.Equals(linkDocKind, expectedDocKind, StringComparison.OrdinalIgnoreCase)
             || linkAmount <= 0m
             || !string.Equals(linkCurrency, planCurrency, StringComparison.OrdinalIgnoreCase))
-            throw new InvalidOperationException("The installment receipt must be a positive customer receipt for the plan currency and company.");
+            throw new InvalidOperationException("The installment voucher must be a positive customer settlement for the plan currency and company.");
+
+        if (isRefund)
+        {
+            if (string.IsNullOrWhiteSpace(originalReceiptNo))
+                throw new InvalidOperationException("The installment refund must reference its original receipt voucher number.");
+            decimal originalReceiptAmount;
+            using (var original = CreateCommand(connection, transaction,
+                @"SELECT v.amount
+                  FROM journal_entries j
+                  INNER JOIN voucher_party_links v ON v.journal_entry_id = j.journal_entry_id
+                  WHERE j.company_id = @company AND j.source_doc_type = 'RCV'
+                    AND j.source_doc_no = @receiptNo AND j.reference_number = @receiptReference
+                    AND j.status = @posted AND j.reversal_of_entry_id IS NULL
+                    AND v.company_id = @companyCode AND v.party_kind = 'C'
+                    AND v.doc_kind = 'RCV' AND v.party_id = @party
+                    AND v.currency_code = @currency
+                  LIMIT 1"))
+            {
+                Add(original, "@company", FormatGuid(prov, companyId));
+                Add(original, "@receiptNo", originalReceiptNo);
+                Add(original, "@receiptReference", "INS:" + scheduleId);
+                Add(original, "@posted", (int)JournalEntryStatus.Posted);
+                Add(original, "@companyCode", companyCode);
+                Add(original, "@party", linkParty);
+                Add(original, "@currency", planCurrency);
+                var value = original.ExecuteScalar();
+                if (value is null or DBNull)
+                    throw new InvalidOperationException("The referenced original receipt is not a posted receipt for this installment and customer.");
+                originalReceiptAmount = Convert.ToDecimal(value, CultureInfo.InvariantCulture);
+            }
+            decimal alreadyRefunded;
+            using (var refunded = CreateCommand(connection, transaction,
+                @"SELECT COALESCE(SUM(v.amount), 0)
+                  FROM journal_entries j
+                  INNER JOIN voucher_party_links v ON v.journal_entry_id = j.journal_entry_id
+                  WHERE j.company_id = @company AND j.source_doc_type = 'PAY'
+                    AND j.reference_number = @refundReference AND j.status = @posted
+                    AND v.company_id = @companyCode AND v.party_kind = 'C'
+                    AND v.doc_kind = 'PAY' AND v.party_id = @party
+                    AND v.currency_code = @currency"))
+            {
+                Add(refunded, "@company", FormatGuid(prov, companyId));
+                Add(refunded, "@refundReference", "INS-RETURN:" + scheduleId + ":" + originalReceiptNo);
+                Add(refunded, "@posted", (int)JournalEntryStatus.Posted);
+                Add(refunded, "@companyCode", companyCode);
+                Add(refunded, "@party", linkParty);
+                Add(refunded, "@currency", planCurrency);
+                alreadyRefunded = Convert.ToDecimal(refunded.ExecuteScalar() ?? 0m, CultureInfo.InvariantCulture);
+            }
+            if (alreadyRefunded + linkAmount > originalReceiptAmount + 0.005m)
+                throw new InvalidOperationException("The refund amount exceeds the unrefunded amount of the referenced receipt voucher.");
+        }
 
         var expectedParty = PartyLedger.ResolveLedgerId(connection, transaction, prov, companyCode, "C", partyCode);
         if (expectedParty is null || expectedParty.Value != linkParty)
@@ -460,17 +522,22 @@ public static class GlPosting
         decimal paidTotal;
         DateOnly? paidDate = null;
         using (var totals = CreateCommand(connection, transaction,
-            @"SELECT COALESCE(SUM(v.amount), 0), MAX(j.entry_date)
+            @"SELECT COALESCE(SUM(CASE WHEN j.source_doc_type = 'RCV' THEN v.amount ELSE -v.amount END), 0),
+                     MAX(CASE WHEN j.source_doc_type = 'RCV' THEN j.entry_date END)
               FROM journal_entries j
               INNER JOIN voucher_party_links v ON v.journal_entry_id = j.journal_entry_id
-              WHERE j.company_id = @company AND j.reference_number = @reference
-                AND j.source_doc_type = 'RCV' AND j.status = @posted
+              WHERE j.company_id = @company
+                AND ((j.reference_number = @receiptReference AND j.source_doc_type = 'RCV')
+                  OR (j.reference_number LIKE @refundPrefix AND j.source_doc_type = 'PAY'))
+                AND j.status = @posted
                 AND v.company_id = @companyCode AND v.party_kind = 'C'
-                AND v.doc_kind = 'RCV' AND v.party_id = @party
+                AND v.doc_kind = CASE WHEN j.source_doc_type = 'RCV' THEN 'RCV' ELSE 'PAY' END
+                AND v.party_id = @party
                 AND v.currency_code = @currency"))
         {
             Add(totals, "@company", FormatGuid(prov, companyId));
-            Add(totals, "@reference", referenceNumber);
+            Add(totals, "@receiptReference", "INS:" + scheduleId);
+            Add(totals, "@refundPrefix", "INS-RETURN:" + scheduleId + ":%");
             Add(totals, "@posted", (int)JournalEntryStatus.Posted);
             Add(totals, "@companyCode", companyCode);
             Add(totals, "@party", linkParty);
@@ -487,8 +554,9 @@ public static class GlPosting
             }
         }
 
-        if (paidTotal < 0m || paidTotal > scheduleAmount + 0.005m)
-            throw new InvalidOperationException("Posted receipts exceed the installment amount; the receipt transaction has been rolled back.");
+        if (paidTotal < -0.005m || paidTotal > scheduleAmount + 0.005m)
+            throw new InvalidOperationException("Net posted collections cannot be negative or exceed the installment amount; the voucher transaction has been rolled back.");
+        paidTotal = Math.Max(0m, paidTotal);
         if (!reversing && previousPaid > paidTotal + 0.005m)
             throw new InvalidOperationException("This installment contains a legacy collection without a linked posted receipt. Reconcile it before posting another receipt.");
 
