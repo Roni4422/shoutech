@@ -204,3 +204,9 @@ unchanged. Details: `docs/FIELD_DENSITY_AUDIT.md`.
 
 This is a source-level correction only. Build/tests and Windows visual proof
 in Arabic RTL and English LTR remain pending; #40 stays open.
+
+
+### Field-density follow-up: section boundary preservation
+
+The compact-field pass no longer normalizes margins on every child of any panel that happens to contain a field. That behavior could erase intentional vertical margins around whole header, grid, and footer containers. The broad panel pass has been removed; only individual field controls receive the 2px vertical row gap, while horizontal composites remain tight and container spacing is preserved. Details are in `docs/FIELD_DENSITY_AUDIT.md`. Build/tests and visual verification remain outstanding.
+
