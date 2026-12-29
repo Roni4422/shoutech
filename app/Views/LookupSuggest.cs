@@ -130,6 +130,7 @@ internal sealed class LookupSuggest<T> where T : class
 
         _list.SetResourceReference(Control.BackgroundProperty, "AccentLight");
         _list.SetResourceReference(Control.ForegroundProperty, "TextPrimary");
+        _list.SetResourceReference(ItemsControl.ItemContainerStyleProperty, "VisuLookupSuggestionItemStyle");
 
         var border = new Border
         {
