@@ -2,6 +2,7 @@ using System;
 using System.Windows;
 using System.Windows.Controls;
 using ShouTech.App.Interaction;
+using ShouTech.App.Views;
 
 namespace ShouTech.App.Services;
 
@@ -10,6 +11,21 @@ namespace ShouTech.App.Services;
 /// Excel-like interaction, virtualization and visual defaults.</summary>
 public static class GridEngine
 {
+    private static void AttachResponsiveLayout(DataGrid grid)
+    {
+        var owner = Window.GetWindow(grid);
+        if (owner is null || !owner.IsLoaded)
+            return;
+
+        if (owner is BaseWin baseWindow)
+        {
+            baseWindow.AttachDynamicGridLayout(grid);
+            return;
+        }
+
+        GridLayoutBehavior.Attach(grid, owner, 0);
+    }
+
     /// <summary>Applies a stable document-family accent to one schedule only.
     /// It scopes semantic accent resources to the grid so sibling windows
     /// and the application-wide theme are never recolored.</summary>
@@ -97,5 +113,8 @@ public static class GridEngine
             DataGridTableBehavior.SetEnableStandardContextMenu(grid, true);
         GridSortBehavior.Attach(grid);
         GridSearchBehavior.Attach(grid);
+        grid.Loaded += (_, _) => AttachResponsiveLayout(grid);
+        if (grid.IsLoaded)
+            AttachResponsiveLayout(grid);
     }
 }
