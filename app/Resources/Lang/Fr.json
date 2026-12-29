@@ -5887,7 +5887,7 @@
     "PrintLogoInvalid": "Veuillez choisir une image PNG ou JPEG.",
     "BarcodeSection": "Code-barres",
     "BcdActive": "L'analyse des codes-barres composites est active",
-    "BcdSilentPosPrint": "Imprimer directement les reçus POS sans ouvrir la fenêtre d'impression",
+    "BcdSilentPosPrint": "Pour ce caissier : envoyer directement les reçus POS à l'imprimante sans ouvrir la fenêtre d'impression",
     "BcdPrefix": "Préfixe de l'étiquette",
     "BcdTotalLength": "Longueur totale de l'étiquette",
     "BcdCodeSegment": "Segment du code article",
