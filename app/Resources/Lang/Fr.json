@@ -523,9 +523,6 @@
     "ZVariance": "Écart",
     "ReceiptTitle": "REÇU PDV",
     "ReceiptReturnTitle": "RETOUR PDV",
-    "Paid": "Payé",
-    "Refund": "Rembourser",
-    "RefundAmount": "Montant remboursé",
     "ReceiptNo": "Reçu",
     "ReceiptDate": "Date",
     "ReceiptCustomer": "Client",
@@ -3724,6 +3721,9 @@
     "Collected": "Encaissement enregistré.",
     "Currency": "Devise",
     "CurrencyHelp": "Code de devise ISO à trois lettres. Laisser vide pour utiliser la devise de base de la société.",
+    "Paid": "Payé",
+    "Refund": "Rembourser",
+    "RefundAmount": "Montant remboursé",
     "ReceiptNo": "N° du reçu"
   },
   "Loyalty": {
