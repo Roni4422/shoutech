@@ -849,9 +849,9 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
         // squeezed to the 660x360 minimum — nothing is ever clipped
         // and no header field is removed.
         var root = new Grid { Margin = new Thickness(4) };
-        root.RowDefinitions.Add(new RowDefinition { Height = new GridLength(2.2, GridUnitType.Star) }); // header band (scrollable)
-        root.RowDefinitions.Add(new RowDefinition { Height = new GridLength(4.6, GridUnitType.Star) }); // lines schedule (dominant)
-        root.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1.7, GridUnitType.Star) }); // totals band (scrollable)
+        root.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1.35, GridUnitType.Star) }); // compact invoice header
+        root.RowDefinitions.Add(new RowDefinition { Height = new GridLength(5.25, GridUnitType.Star) }); // lines schedule (dominant)
+        root.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1.55, GridUnitType.Star) }); // totals band
         root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto }); // action bar
 
         // ---- Toolbar ----
@@ -1090,97 +1090,102 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
     /// </summary>
     private DockPanel BuildHeaderPanel()
     {
-        // Heights and padding come from the central styles (ControlHeight
-        // 32); fields only opt into stretching inside their form cell.
-        static void Size(Control c)
+        static void Size(Control control)
         {
-            c.Width = double.NaN; // stretch within cell
-            c.MinWidth = 60;
-            c.HorizontalAlignment = HorizontalAlignment.Stretch;
-            c.VerticalContentAlignment = VerticalAlignment.Center;
-            c.Margin = new Thickness(0);
+            control.Width = double.NaN;
+            control.MinWidth = 60;
+            control.HorizontalAlignment = HorizontalAlignment.Stretch;
+            control.VerticalContentAlignment = VerticalAlignment.Center;
+            control.Margin = new Thickness(0);
         }
 
-        Size(_cmbPayment);
-        Size(_dtDate);
-        Size(_dtValidTill);
-        Size(_dtDueDate);
-        Size(_txtCurrency);
-        Size(_txtEquivalence);
-        Size(_txtTax);
-        Size(_txtReceiptNo);
-        Size(_txtReference);
-        Size(_txtBranch);
-        Size(_txtParty);
-        Size(_txtSalesRep);
-        Size(_txtWarehouse);
-        Size(_txtTargetWarehouse);
-        Size(_txtCostCenter);
-        Size(_txtPartyAccount);
-        Size(_txtGoodsAccount);
+        foreach (var control in new Control[]
+        {
+            _cmbPayment, _dtDate, _dtValidTill, _dtDueDate, _txtCurrency,
+            _txtEquivalence, _txtTax, _txtReceiptNo, _txtReference, _txtBranch,
+            _txtParty, _txtSalesRep, _txtWarehouse, _txtTargetWarehouse,
+            _txtCostCenter, _txtPartyAccount, _txtGoodsAccount
+        })
+            Size(control);
 
         BuildPaymentCombo();
 
-        // SharedFormGrid: BaseWin's central pass keeps label/field
-        // margins on the inner edge in both directions.
         var grid = new Grid { Margin = new Thickness(0), Tag = "SharedFormGrid" };
         for (var i = 0; i < 3; i++)
         {
             grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(VisuId.FormLabelWidth) });
             grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         }
-        for (var i = 0; i < 7; i++)
+        for (var i = 0; i < 4; i++)
             grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
 
-        // Row 1: document dates in the start and middle groups,
-        // document number at the end. Purchase due date stays on this
-        // same compact row instead of creating an isolated extra row.
+        // Essential transaction identity and party fields remain visible.
         AddHeaderCell(grid, 0, 0, Tf("Invoice.Date", "Date"), _dtDate);
         if (_doc.Kind == InvDocKind.PurchaseInvoice)
             AddHeaderCell(grid, 0, 2, Tf("Invoice.DueDate", "Due date"), _dtDueDate);
         AddHeaderCell(grid, 0, 4, Tf("Invoice.AutoNumber", "Auto No."), BuildDocNoField());
 
-        // Row 2: payment situation — customer lookup.
         AddHeaderCell(grid, 1, 0, Tf("Invoice.PaymentMethod", "Payment method"), _cmbPayment);
         AddHeaderCell(grid, 1, 2, Tf(PartyNameKey(), "Supplier"), LookupField(_txtParty, OpenPartyPicker));
+        AddHeaderCell(grid, 1, 4, Tf("Invoice.Currency", "Currency"), BuildCurrencyField());
 
-        // Row 3: currency + equivalence — sales rep — warehouse.
-        AddHeaderCell(grid, 2, 0, Tf("Invoice.Currency", "Currency"), BuildCurrencyField());
+        AddHeaderCell(grid, 2, 0,
+            Tf(_doc.Kind == InvDocKind.StockTransfer ? "Invoice.SourceWarehouse" : "Invoice.Warehouse", "Warehouse"),
+            LookupField(_txtWarehouse, () => ResolveLookupField(_txtWarehouse, CardStore.LoadWarehouseLookup(), useCode: false, fromSearch: true)));
         AddHeaderCell(grid, 2, 2, Tf("Invoice.SalesRep", "Sales rep"),
             LookupField(_txtSalesRep, () => ResolveLookupField(_txtSalesRep, CardStore.LoadSalesReps(), useCode: false, fromSearch: true)));
-        AddHeaderCell(grid, 2, 4, Tf(_doc.Kind == InvDocKind.StockTransfer ? "Invoice.SourceWarehouse" : "Invoice.Warehouse", "Warehouse"),
-            LookupField(_txtWarehouse, () => ResolveLookupField(_txtWarehouse, CardStore.LoadWarehouseLookup(), useCode: false, fromSearch: true)));
+        AddHeaderCell(grid, 2, 4, Tf("Invoice.Tax", "Tax"), BuildTaxField());
 
-        // Row 4: tax lookup (search icon) — cost center — account.
-        AddHeaderCell(grid, 3, 0, Tf("Invoice.Tax", "Tax"), BuildTaxField());
-        AddHeaderCell(grid, 3, 2, Tf("Invoice.CostCenter", "Cost center"),
+        _txtNotes.Height = 26;
+        _txtNotes.AcceptsReturn = false;
+        _txtNotes.VerticalScrollBarVisibility = ScrollBarVisibility.Disabled;
+        AddHeaderCell(grid, 3, 0, Tf("Invoice.Statement", "Statement"), _txtNotes, fieldSpan: 3);
+
+        // Less frequently used metadata stays available without consuming
+        // the working area needed by invoice lines.
+        var detailsGrid = new Grid { Margin = new Thickness(0, 4, 0, 0), Tag = "SharedFormGrid" };
+        for (var i = 0; i < 3; i++)
+        {
+            detailsGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(VisuId.FormLabelWidth) });
+            detailsGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        }
+        for (var i = 0; i < 3; i++)
+            detailsGrid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+
+        AddHeaderCell(detailsGrid, 0, 0, Tf("Invoice.CostCenter", "Cost center"),
             LookupField(_txtCostCenter, () => ResolveLookupField(_txtCostCenter, CardStore.LoadCostCenters(), useCode: true, fromSearch: true)));
-        AddHeaderCell(grid, 3, 4, Tf(PartyAccountLabelKey(), "Supplier account"),
+        AddHeaderCell(detailsGrid, 0, 2, Tf(PartyAccountLabelKey(), "Supplier account"),
             LookupField(_txtPartyAccount, () => ResolveAccountField(_txtPartyAccount, fromSearch: true)));
-
-        // Row 5: statement spanning start+middle fields — goods account.
-        _txtNotes.Height = VisuId.MultilineFieldHeight;
-        _txtNotes.AcceptsReturn = true;
-        _txtNotes.VerticalScrollBarVisibility = ScrollBarVisibility.Auto;
-        AddHeaderCell(grid, 4, 0, Tf("Invoice.Statement", "Statement"), _txtNotes, fieldSpan: 3);
-        AddHeaderCell(grid, 4, 4, Tf("Invoice.GoodsAccount", "Goods account"),
+        AddHeaderCell(detailsGrid, 0, 4, Tf("Invoice.GoodsAccount", "Goods account"),
             LookupField(_txtGoodsAccount, () => ResolveAccountField(_txtGoodsAccount, fromSearch: true)));
-
-        // Slim strip for persisted fields outside the drawing.
-        AddHeaderCell(grid, 5, 0, Tf("Invoice.ReceiptNo", "Receipt no."), _txtReceiptNo);
-        AddHeaderCell(grid, 5, 2, Tf("Invoice.Reference", "Reference"), _txtReference);
-        AddHeaderCell(grid, 5, 4, Tf("Invoice.Branch", "Branch"), _txtBranch);
+        AddHeaderCell(detailsGrid, 1, 0, Tf("Invoice.ReceiptNo", "Receipt no."), _txtReceiptNo);
+        AddHeaderCell(detailsGrid, 1, 2, Tf("Invoice.Reference", "Reference"), _txtReference);
+        AddHeaderCell(detailsGrid, 1, 4, Tf("Invoice.Branch", "Branch"), _txtBranch);
         if (_doc.Kind == InvDocKind.Quotation)
-            AddHeaderCell(grid, 6, 0, Tf("Invoice.ValidTill", "Valid till"), _dtValidTill);
+            AddHeaderCell(detailsGrid, 2, 0, Tf("Invoice.ValidTill", "Valid till"), _dtValidTill);
         if (_doc.Kind == InvDocKind.StockTransfer)
-            AddHeaderCell(grid, 6, 4, Tf("Invoice.TargetWarehouse", "Destination Warehouse"), _txtTargetWarehouse);
+            AddHeaderCell(detailsGrid, 2, 4, Tf("Invoice.TargetWarehouse", "Destination Warehouse"),
+                LookupField(_txtTargetWarehouse, () => ResolveLookupField(_txtTargetWarehouse, CardStore.LoadWarehouseLookup(), useCode: false, fromSearch: true)));
+
+        var advanced = new Expander
+        {
+            Header = Tf("Invoice.AdditionalDetails", "Additional details"),
+            Content = new StackPanel
+            {
+                Children =
+                {
+                    detailsGrid,
+                    BuildExportSection()
+                }
+            },
+            Margin = new Thickness(0, 3, 0, 0),
+            IsExpanded = false
+        };
 
         var panel = new DockPanel { LastChildFill = true };
-        // The export section rides under the header inside the same
-        // scrollable header band (sales invoices only).
         var headerStack = new StackPanel();
         headerStack.Children.Add(grid);
-        headerStack.Children.Add(BuildExportSection());
+        headerStack.Children.Add(advanced);
         panel.Children.Add(headerStack);
         return panel;
     }
