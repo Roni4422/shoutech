@@ -61,11 +61,19 @@ panes/tabs/sort, no schema version, no defaults layer, no reset.
   close, as usual — the reset takes effect for windows opened
   afterwards.
 
+## Ordinary work-window placement (2026-12-29)
+
+- On first open, ordinary `BaseWin` windows preserve their declared width, center horizontally over the main shell, and use the live vertical workspace from the bottom of `RibbonControl` to the top of `MainStatusBar`.
+- The bounds are measured through the shell visual tree and converted through the active WPF device transform; no fixed ribbon/status-bar pixel height is assumed.
+- Saved per-user/company geometry remains an intentional override, so user-moved or user-resized windows reopen at their saved normal bounds. Startup/about windows that opt out of work-window behavior are unaffected.
+- The window remains `ResizeMode.CanResize`; the measured workspace is its initial height, not a resize lock. A declared `MinHeight` takes precedence on unusually short work areas.
+- WPF runtime verification on multiple monitors and DPI scales remains outstanding; no build or tests are claimed for this change.
+
 ## Report window startup state (2026-12-29)
 
 - `BaseWin.OpenMaximized` is the shared opt-in for report surfaces. `RptBase`, the standalone `TaxReportWin`, and the scheduled-report workspace `RptSchWin` opt in; report windows open maximized regardless of a previously saved normal/maximized state.
 - The normal-state geometry remains persisted per user and company. Restoring a report returns to its saved normal bounds; the standard title-bar Minimize, Maximize/Restore, and Close controls remain enabled, and a restored report can be resized by dragging its borders/corners.
-- This policy is limited to report surfaces. Entry, lookup, setup, and administration windows retain their existing first-open sizing policy.
+- This maximized policy is limited to report surfaces. Entry, lookup, setup, and administration windows use the ordinary centered ribbon-to-status-bar first-open workspace policy described above.
 - WPF runtime verification across display scaling and multi-monitor layouts remains outstanding; no build or tests are claimed for this change.
 
 ## Chosen vs rejected (find-the-best record)
