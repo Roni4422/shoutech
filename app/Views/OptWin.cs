@@ -165,6 +165,7 @@ public sealed class OptWin : BaseWin
     // that runs the real parser — our layout, not a copy of the
     // benchmark's free segment grid.
     private readonly CheckBox _chkBcdActive = new();
+    private readonly CheckBox _chkBcdSilentPosPrint = new();
     private readonly TextBox _txtBcdPrefix = new();
     private readonly TextBox _txtBcdTotal = new();
     private readonly TextBox _txtBcdCodeStart = new();
@@ -555,6 +556,7 @@ public sealed class OptWin : BaseWin
         var barcode = BeginSection("Options.BarcodeSection", "Options.ScopeCompany");
         _barcodeSection = _sectionPanels.Count - 1;
         AddCheck(barcode, _chkBcdActive, "Options.BcdActive");
+        AddCheck(barcode, _chkBcdSilentPosPrint, "Options.BcdSilentPosPrint");
         AddField(barcode, "Options.BcdPrefix", _txtBcdPrefix);
         AddField(barcode, "Options.BcdTotalLength", _txtBcdTotal);
         AddSegmentRow(barcode, "Options.BcdCodeSegment", _txtBcdCodeStart, _txtBcdCodeLen);
@@ -1209,6 +1211,7 @@ public sealed class OptWin : BaseWin
         {
             var row = BcdTplSvc.LoadRow();
             _chkBcdActive.IsChecked = row?.Active ?? false;
+            _chkBcdSilentPosPrint.IsChecked = _pref.IsPosSilentPrintEnabled(CurrentCompanyCode);
             if (row is { } stored)
             {
                 _txtBcdPrefix.Text = stored.Template.Prefix;
@@ -1263,16 +1266,26 @@ public sealed class OptWin : BaseWin
         try
         {
             var actor = AppState.CurrentUser?.Username ?? "anonymous";
+            bool saved;
             if (_txtBcdPrefix.Text.Trim().Length == 0)
-                return BcdTplSvc.Save(null, false, actor);
-            if (!TryBuildBarcodeTemplate(out var template))
             {
-                MessageBox.Show(this, T("Options.BcdInvalid"), Title,
-                    MessageBoxButton.OK, MessageBoxImage.Warning);
-                ShowSection(_barcodeSection);
-                return false;
+                saved = BcdTplSvc.Save(null, false, actor);
             }
-            return BcdTplSvc.Save(template, _chkBcdActive.IsChecked == true, actor);
+            else
+            {
+                if (!TryBuildBarcodeTemplate(out var template))
+                {
+                    MessageBox.Show(this, T("Options.BcdInvalid"), Title,
+                        MessageBoxButton.OK, MessageBoxImage.Warning);
+                    ShowSection(_barcodeSection);
+                    return false;
+                }
+                saved = BcdTplSvc.Save(template, _chkBcdActive.IsChecked == true, actor);
+            }
+
+            if (saved)
+                _pref.SetPosSilentPrintEnabled(CurrentCompanyCode, _chkBcdSilentPosPrint.IsChecked == true);
+            return saved;
         }
         catch (Exception ex)
         {
