@@ -1601,7 +1601,7 @@ public sealed class OptWin : BaseWin
         _activeFontScope = nextScope;
         var value = nextScope == UiFontScope.Application
             ? _pref.FontSize
-            : _pref.FontSizes?.GetValue(nextScope, _pref.FontSize) ?? _pref.FontSize;
+            : (_pref.FontSizes ?? new UiFontSizes()).GetValue(nextScope, _pref.FontSize);
         _loadingFontScope = true;
         _txtFontSize.Text = value.ToString("0", CultureInfo.InvariantCulture);
         _loadingFontScope = false;

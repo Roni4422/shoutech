@@ -66,7 +66,8 @@ public sealed class UiFontSizes
             UiFontScope.StatusBar => StatusBar,
             _ => null
         };
-        return Math.Clamp(value ?? global, 10, 20);
+        var fallback = scope == UiFontScope.Ribbon ? Math.Max(global, 13) : global;
+        return Math.Clamp(value ?? fallback, 10, 20);
     }
 
     public void SetValue(UiFontScope scope, double value)

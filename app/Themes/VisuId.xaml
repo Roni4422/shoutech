@@ -218,7 +218,7 @@
          the same scale for ComWin/LogWin/MWin surfaces that name
          them explicitly. -->
     <System:Double x:Key="StartupShellFontSize">11</System:Double>
-    <System:Double x:Key="StartupShellTitleFontSize">14</System:Double>
+    <System:Double x:Key="StartupShellTitleFontSize">13</System:Double>
     <System:Double x:Key="StartupDialogFontSize">11</System:Double>
     <System:Double x:Key="StartupDialogTitleFontSize">13</System:Double>
     <System:Double x:Key="FontSize9">9</System:Double>
