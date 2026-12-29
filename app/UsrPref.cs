@@ -264,7 +264,7 @@ public sealed class UsrPref
  /// <summary>Copies printed per voucher print (default 1).</summary>
  public int PrintVoucherCopies { get; set; } = 1;
 
- /// <summary>Open the invoice print dialog immediately after a successful post.</summary>
+ /// <summary>Legacy persisted setting retained for backward compatibility. Invoice posting now always offers the print dialog; the user chooses Print or Cancel there.</summary>
  public bool AutoPrintPostedInvoices { get; set; }
 
  // ================================================================
