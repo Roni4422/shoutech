@@ -328,20 +328,35 @@ public sealed class JrnWin : BaseWin
         body.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
         body.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
 
-        // Header = one shared column grid (4 pairs), side labels, edges
-        // aligned across both rows; the memo spans the last two pairs
-        // (Phenix rule).
+        // Compact journal-voucher header: date, currency, required
+        // classification and required description remain visible. The
+        // serial number stays in the shared navigation strip; optional
+        // reference, rate and cost center are kept in collapsed details.
         var headerForm = CreateFormGrid(4);
-        headerForm.Margin = new Thickness(0, 0, 0, 3);
-        AddFormField(headerForm, 0, 0, "Vouchers.VoucherNo", _txtDocNo);
-        AddFormField(headerForm, 0, 1, "Vouchers.Date", _dtDate);
-        AddFormField(headerForm, 0, 2, "Vouchers.RefNo", _txtRefNo);
-        AddFormField(headerForm, 0, 3, "Vouchers.Currency", _txtCur);
-        AddFormField(headerForm, 1, 0, "Vouchers.ExchangeRate", _txtRate);
-        AddFormField(headerForm, 1, 1, "Vouchers.CostCenter", _txtCc);
-        AddFormField(headerForm, 1, 2, "Vouchers.Memo", _txtMemo, spanPairs: 2);
-        AddFormField(headerForm, 2, 0, "AccountingClassification.Nature", _cbNature, spanPairs: 2);
+        AddFormField(headerForm, 0, 0, "Vouchers.Date", _dtDate);
+        AddFormField(headerForm, 0, 1, "Vouchers.Currency", _txtCur);
+        AddFormField(headerForm, 0, 2, "AccountingClassification.Nature", _cbNature);
+        AddFormField(headerForm, 0, 3, "Vouchers.Memo", _txtMemo);
+
+        var detailsForm = CreateFormGrid(4);
+        AddFormField(detailsForm, 0, 0, "Vouchers.RefNo", _txtRefNo);
+        AddFormField(detailsForm, 0, 1, "Vouchers.ExchangeRate", _txtRate);
+        AddFormField(detailsForm, 0, 2, "Vouchers.CostCenter", _txtCc);
         PopulateNatureOptions();
+
+        F2Ui.CompactHeaderFields(headerForm);
+        F2Ui.CompactHeaderFields(detailsForm);
+        var detailsExpander = new Expander
+        {
+            Header = T("Common.More"),
+            Content = detailsForm,
+            IsExpanded = false,
+            Margin = new Thickness(0, 2, 0, 0)
+        };
+        var headerContent = new StackPanel();
+        headerContent.Children.Add(headerForm);
+        headerContent.Children.Add(detailsExpander);
+        var headerHost = F2Ui.HeaderHost(headerContent);
 
         var recordBar = CreateRecordNumberBar(
             _txtDocNo,
@@ -350,8 +365,8 @@ public sealed class JrnWin : BaseWin
             CurrentSerialNumber);
         Grid.SetRow(recordBar, 0);
         body.Children.Add(recordBar);
-        Grid.SetRow(headerForm, 1);
-        body.Children.Add(headerForm);
+        Grid.SetRow(headerHost, 1);
+        body.Children.Add(headerHost);
 
         // Setup DataGrid
         _grid.AutoGenerateColumns = false;
