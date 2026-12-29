@@ -985,10 +985,9 @@ public sealed partial class JournalRepository : IJournalRepository
 
             // Step 4 settlement (sweep B-03): a cash voucher saved with a
             // resolved party carries a voucher_party_links row (migration
-            // 061). Posting the voucher writes the party_ledger settlement
-            // entry INSIDE this transaction — credit for a customer, debit
-            // for a supplier — linked back to this journal entry so the
-            // shared reversal core can mirror it symmetrically.
+            // 061). Posting writes the party_ledger settlement inside this
+            // transaction: customer receipts credit customers, supplier
+            // payments debit suppliers, and customer refunds debit customers.
             if (PartyLedger.TableExists(connection, transaction, _provider, "voucher_party_links"))
             {
                 string? linkCompany = null, linkKind = null, linkDocKind = null, linkDocNo = null, linkCurrency = null;
