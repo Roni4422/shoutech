@@ -3729,7 +3729,9 @@
     "RefundAmount": "Montant remboursé",
     "RefundMemo": "Remboursement à {0} pour l’échéance {1} ; annulation du reçu n° {2}",
     "RefundableReceiptNo": "Reçu à rembourser",
-    "ReceiptNo": "N° du reçu"
+    "ReceiptNo": "N° du reçu",
+    "DueToday": "Échéance aujourd’hui",
+    "DueTomorrow": "Échéance demain"
   },
   "Loyalty": {
     "Title": "Points de fidélité",
