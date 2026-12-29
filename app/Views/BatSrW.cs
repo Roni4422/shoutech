@@ -116,7 +116,7 @@ public sealed class BatchSerialPickerWin : BaseWin
             _batchGrid.AutoGenerateColumns = false;
             _batchGrid.CanUserAddRows = isReceipt;
             _batchGrid.CanUserDeleteRows = isReceipt;
-            _batchGrid.MinHeight = 150;
+            _batchGrid.MinHeight = 100;
             _batchGrid.Columns.Add(new DataGridTextColumn
             {
                 Header = T("BatchSerial.BatchNo"),
@@ -189,23 +189,40 @@ public sealed class BatchSerialPickerWin : BaseWin
         var root = new DockPanel { Margin = new Thickness(12) };
         root.Children.Add(F2Ui.StatusBar(_statusBar));
         root.Children.Add(F2Ui.BottomBar(_okButton, _cancelButton));
-        var content = new StackPanel();
+        var content = new Grid();
+        var row = 0;
+        content.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+        Grid.SetRow(_header, row++);
         content.Children.Add(_header);
         if (batchRequiredQty > 0)
         {
+            content.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
             var required = new TextBlock
             {
                 Text = Tf("BatchSerial.Required", batchRequiredQty.ToString("N3", CultureInfo.InvariantCulture)),
                 Margin = new Thickness(0, 0, 0, 4)
             };
+            Grid.SetRow(required, row++);
             content.Children.Add(required);
+            content.RowDefinitions.Add(new RowDefinition
+            {
+                Height = new GridLength(1, GridUnitType.Star),
+                MinHeight = 100
+            });
+            Grid.SetRow(_batchGrid, row++);
             content.Children.Add(_batchGrid);
         }
         if (serialRequiredCount > 0)
         {
+            content.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+            Grid.SetRow(_serialHint, row++);
             content.Children.Add(_serialHint);
+            content.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+            Grid.SetRow(_serialBox, row++);
             content.Children.Add(_serialBox);
         }
+        content.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+        Grid.SetRow(_expiredOverride, row);
         content.Children.Add(_expiredOverride);
         root.Children.Add(content);
         Content = root;
