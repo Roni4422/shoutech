@@ -49,6 +49,8 @@ Recorded progress comment references migration 213 and reports:
 
 **Acceptance before closing:** fresh install and supported upgrade on both providers; same logical schema and behavior; checksum/tamper protection; idempotency; FK/index/trigger/default/sequence parity; transaction and decimal/date/boolean semantics; backup and restore for both providers; conversion preflight and cutover rehearsal; company data isolation; no customer-data mutation during tests.
 
+**2026-12-29 database backup audit:** `docs/DATABASE_BACKUP_RESTORE_AUDIT.md` confirms that the current `.stb` STEI package is encrypted/signed company-data exchange, not a full provider-native disaster-recovery backup; it excludes installation/security identity and audit/engine-history tables. No native PostgreSQL `pg_dump`/`pg_restore` drill is evidenced, and the read-only conversion preflight is structural only. The database parity workflow was aligned to PostgreSQL 16 to match the migration-smoke workflow and now waits on `pg_isready` with bounded retries. This is a CI reliability correction, not proof of database restore. #38 remains open.
+
 ### #39 — Reports and financial statements
 
 No progress evidence was present in the issue comments at the time of this baseline.
