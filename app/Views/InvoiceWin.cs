@@ -1927,6 +1927,7 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
         _unitFactorColumn.Visibility = Visibility.Visible;
 
         ApplySavedColumnLayout();
+        GridEngine.ApplyFillColumns(_grid, _descColumn);
 
         _grid.CellEditEnding += OnCellEditEnding;
         _grid.PreparingCellForEdit += AttachMaterialSuggestions;
