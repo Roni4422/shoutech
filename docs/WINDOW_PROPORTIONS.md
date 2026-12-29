@@ -146,24 +146,29 @@ filters have identical proportions and aligned edges.
 
 Owner rule (2026-11-17): *"Ribbon windows must be smaller than or equal
 to 50% of the screen, or of the main window when it is full-screen."*
-Only the main shell window (MWin) is meant to fill the screen. Every
-child window (all `BaseWin` windows) opens at most **half the work area
-in each dimension**: at load, `BaseWin.ClampToWorkArea` caps width at
-50% of the work-area width and height at 50% of the work-area height
-(`WorkAreaSizeCapFraction`). A maximized shell fills the work area, so
-the work-area halves are also the main-window halves — one computation
-implements both halves of the rule. The same pass pulls any off-screen
-position back inside, so no window opens with its bottom command bar
-out of reach. The cap is a load-time trim, not a limit: no
-`MaxWidth`/`MaxHeight` is set, the user can resize larger or maximize
-freely, geometry persistence keeps the size they leave, and the trim
-re-applies on the next load only if that size still exceeds the cap.
-Windows smaller than the cap are never grown. One exception: a window
-is never shrunk below its declared `MinWidth`/`MinHeight`, so a window
-whose minimum exceeds the cap opens at its minimum instead — the
-acceptance sweep catalogues those windows, and reducing their minimums
-is a separate layout pass. (This rule supersedes the earlier
-work-area-minus-24-DIP comfort-margin cap.)
+The 50% first-open cap applies to ordinary child work windows, not report
+surfaces. At load, `BaseWin.ClampToWorkArea` caps ordinary child-window
+width and height at 50% of the work area (`WorkAreaSizeCapFraction`). A
+maximized shell fills the work area, so the work-area halves are also the
+main-window halves — one computation implements both formulations. The
+same pass pulls any off-screen position back inside, so no window opens
+with its bottom command bar out of reach. The cap is a load-time trim,
+not a limit: no `MaxWidth`/`MaxHeight` is set, and users can resize or
+maximize ordinary child windows afterwards. Saved geometry continues to
+win for those windows. Windows smaller than the cap are never grown; a
+window is never shrunk below its declared `MinWidth`/`MinHeight`.
+
+### 2.8 Report window startup and resizing
+
+All report surfaces open maximized so the report grid, filters, totals,
+and analysis area can use the full work area. This is a startup state,
+not a fullscreen lock: reports retain the standard title bar and
+`ResizeMode.CanResize`, including Minimize, Maximize/Restore, and Close.
+After Restore, users can move and resize the report by dragging its
+border or corners. The shared `BaseWin.OpenMaximized` policy applies to
+`RptBase` reports and standalone `TaxReportWin`; their normal-state
+bounds remain saved per user/company and are used when Restore is chosen.
+This report-specific rule supersedes the ordinary 50% first-open cap.
 
 ---
 
