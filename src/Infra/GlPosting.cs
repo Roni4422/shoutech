@@ -499,6 +499,7 @@ public static class GlPosting
                   INNER JOIN voucher_party_links v ON v.journal_entry_id = j.journal_entry_id
                   WHERE j.company_id = @company AND j.source_doc_type = 'PAY'
                     AND j.reference_number = @refundReference AND j.status = @posted
+                    AND j.journal_entry_id <> @currentJournal
                     AND v.company_id = @companyCode AND v.party_kind = 'C'
                     AND v.doc_kind = 'PAY' AND v.party_id = @party
                     AND v.currency_code = @currency"))
@@ -506,6 +507,7 @@ public static class GlPosting
                 Add(refunded, "@company", FormatGuid(prov, companyId));
                 Add(refunded, "@refundReference", "INS-RETURN:" + scheduleId + ":" + originalReceiptNo);
                 Add(refunded, "@posted", (int)JournalEntryStatus.Posted);
+                Add(refunded, "@currentJournal", FormatGuid(prov, journalEntryId));
                 Add(refunded, "@companyCode", companyCode);
                 Add(refunded, "@party", linkParty);
                 Add(refunded, "@currency", planCurrency);
