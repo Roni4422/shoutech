@@ -3724,6 +3724,7 @@
     "Paid": "Ödendi",
     "Refund": "İade Et",
     "RefundAmount": "İade Tutarı",
+    "RefundMemo": "{0} müşterisine {1}. taksit iadesi; {2} makbuz numarasının karşılığı",
     "RefundableReceiptNo": "İade edilecek makbuz",
     "ReceiptNo": "Makbuz No."
   },
