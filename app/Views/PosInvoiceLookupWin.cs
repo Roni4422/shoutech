@@ -156,7 +156,7 @@ public sealed class PosInvoiceLookupWin : BaseWin, IDisposable
         // session to cashier mode.
         var mainWindow = _mainWindow is { IsLoaded: true, IsVisible: true }
             ? _mainWindow
-            : Application.Current?.Windows.OfType<MWin>()
+            : global::System.Windows.Application.Current?.Windows.OfType<MWin>()
                 .Where(window => window.IsLoaded && window.IsVisible)
                 .OrderByDescending(window => window.IsActive)
                 .FirstOrDefault();
