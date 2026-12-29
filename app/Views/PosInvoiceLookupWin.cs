@@ -217,6 +217,7 @@ public sealed class PosInvoiceLookupWin : BaseWin, IDisposable
             await using var command = connection.CreateCommand();
             var isPostgreSql = DatabaseRuntime.IsPostgreSql();
             var notDeleted = isPostgreSql ? "d.is_deleted = FALSE" : "d.is_deleted = 0";
+            var tenderNotDeleted = isPostgreSql ? "pt.is_deleted = FALSE" : "pt.is_deleted = 0";
             var searchOperator = isPostgreSql ? "ILIKE" : "LIKE";
             var cursorFilter = _cursorCreatedAt is null
                 ? string.Empty
@@ -235,6 +236,7 @@ public sealed class PosInvoiceLookupWin : BaseWin, IDisposable
                               WHERE pt.company_id = d.company_id
                                 AND pt.doc_id = d.doc_id
                                 AND pt.doc_kind = d.doc_kind
+                                AND {tenderNotDeleted}
                           )
                       )
                       AND {notDeleted}
@@ -259,6 +261,7 @@ public sealed class PosInvoiceLookupWin : BaseWin, IDisposable
                               WHERE pt.company_id = d.company_id
                                 AND pt.doc_id = d.doc_id
                                 AND pt.doc_kind = d.doc_kind
+                                AND {tenderNotDeleted}
                           )
                       )
                       AND {notDeleted}
