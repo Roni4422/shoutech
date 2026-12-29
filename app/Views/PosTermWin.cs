@@ -448,7 +448,7 @@ public sealed class PosTermWin : BaseWin
             return true;
         return normalized.Length == 6
             && normalized.StartsWith("Ctrl+", StringComparison.OrdinalIgnoreCase)
-            && char.IsDigit(normalized[5]);
+            && normalized[5] is >= '0' and <= '9';
     }
 
     private static bool IsValidColour(string? colour)
