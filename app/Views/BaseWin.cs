@@ -2448,33 +2448,11 @@ public abstract class BaseWin : Window
            || (panel is StackPanel stack && stack.Orientation == Orientation.Horizontal);
 
     /// <summary>
-    /// Fraction of the work area a child window may occupy at load, per
-    /// dimension (owner rule, 2026-11-17): a ribbon/child window opens at
-    /// most 50% of the screen — equivalently 50% of the main window when
-    /// the shell is full-screen, because a maximized shell fills the work
-    /// area, so the work-area halves implement both formulations.
-    /// </summary>
-    private const double WorkAreaSizeCapFraction = 0.5;
-
-    /// <summary>
-    /// Window sizing policy (owner rule, 2026-11-17 — supersedes the
-    /// earlier comfort-margin cap): only the main shell window is meant
-    /// to fill the screen; a child window opens at most
-    /// <see cref="WorkAreaSizeCapFraction"/> of the work area in each
-    /// dimension. A window larger than the cap is trimmed to it at load,
-    /// and a window positioned partly off-screen (small displays, high
-    /// scaling, geometry restored from a larger monitor) is pulled back
-    /// inside so its bottom command bar can never sit unreachable
-    /// off-screen. The cap is a load-time trim only: no MaxWidth/MaxHeight
-    /// is set, so the user can resize larger or maximize freely
-    /// afterwards, geometry persistence keeps whatever size they leave
-    /// the window at, and the same trim applies again on the next load
-    /// only if that size still exceeds the cap. Never grows a window and
-    /// never touches a maximized/minimized window. One exception: a
-    /// window is never shrunk below its declared MinWidth/MinHeight, so
-    /// a window whose minimum size exceeds the cap opens at its minimum
-    /// instead (the acceptance sweep catalogues those windows; reducing
-    /// their minimums is a separate layout pass).
+    /// First-open placement for ordinary work windows: preserve the
+    /// window's declared width, center it horizontally over the shell,
+    /// and use the vertical workspace between the shell ribbon and its
+    /// first status bar. A saved per-user geometry remains an explicit
+    /// user override and is not replaced by this default.
     /// </summary>
     private void ClampToWorkArea()
     {
@@ -2483,35 +2461,86 @@ public abstract class BaseWin : Window
             if (WindowState != WindowState.Normal)
                 return;
 
-            var area = SystemParameters.WorkArea;
-            var fraction = WorkAreaCapExempt ? 1.0 : WorkAreaSizeCapFraction;
-            var maxWidth = Math.Max(MinWidth, area.Width * fraction);
-            if (Width > maxWidth)
-                Width = maxWidth;
-            var maxHeight = Math.Max(MinHeight, area.Height * fraction);
-            if (Height > maxHeight)
-                Height = maxHeight;
-            if (Left < area.Left)
-                Left = area.Left;
-            if (Top < area.Top)
-                Top = area.Top;
-            if (Left + Width > area.Right)
-                Left = Math.Max(area.Left, area.Right - Width);
-            if (Top + Height > area.Bottom)
-                Top = Math.Max(area.Top, area.Bottom - Height);
+            var width = ActualWidth > 0 ? ActualWidth : Width;
+            if (!double.IsFinite(width) || width <= 0)
+                width = Math.Max(MinWidth, 800);
 
-            // First-open placement is independent of Owner. In particular,
-            // a minimized main window must not pull a new work window off-screen.
-            // Saved geometry bypasses this method and always takes precedence.
-            var width = Math.Min(Math.Max(ActualWidth > 0 ? ActualWidth : Width, MinWidth), area.Width);
-            var height = Math.Min(Math.Max(ActualHeight > 0 ? ActualHeight : Height, MinHeight), area.Height);
+            if (Owner is Window owner &&
+                owner.IsVisible &&
+                TryGetShellWorkspace(owner, out var centerX, out var workspaceTop, out var workspaceHeight))
+            {
+                WindowStartupLocation = WindowStartupLocation.Manual;
+                Height = Math.Max(MinHeight, workspaceHeight);
+                Left = centerX - (width / 2.0);
+                Top = workspaceTop;
+                return;
+            }
+
+            // Defensive fallback for a work window opened before the shell
+            // visual tree is available. Keep its width and center it on the
+            // current work area; normal ribbon-launched windows use the
+            // measured shell workspace above.
+            var area = SystemParameters.WorkArea;
             WindowStartupLocation = WindowStartupLocation.Manual;
-            Left = area.Left + Math.Max(0, (area.Width - width) / 2);
-            Top = area.Top + Math.Max(0, (area.Height - height) / 2);
+            Height = Math.Max(MinHeight, area.Height);
+            Left = area.Left + ((area.Width - width) / 2.0);
+            Top = area.Top;
         }
         catch (Exception exClamp)
         {
             AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, exClamp, "BaseWin.ClampToWorkArea");
+        }
+    }
+
+    private static bool TryGetShellWorkspace(
+        Window owner,
+        out double centerX,
+        out double workspaceTop,
+        out double workspaceHeight)
+    {
+        centerX = 0;
+        workspaceTop = 0;
+        workspaceHeight = 0;
+
+        var ribbon = FindVisualChildren<FrameworkElement>(owner)
+            .FirstOrDefault(element => element.Name == "RibbonControl");
+        var statusBar = FindVisualChildren<FrameworkElement>(owner)
+            .FirstOrDefault(element => element.Name == "MainStatusBar");
+        if (ribbon is null || statusBar is null ||
+            ribbon.ActualHeight <= 0 || owner.ActualWidth <= 0)
+            return false;
+
+        try
+        {
+            var ribbonBottomInOwner = ribbon.TransformToAncestor(owner)
+                .Transform(new Point(0, ribbon.ActualHeight));
+            var statusTopInOwner = statusBar.TransformToAncestor(owner)
+                .Transform(new Point(0, 0));
+            var ownerCenterInOwner = new Point(owner.ActualWidth / 2.0, 0);
+
+            var fromDevice = PresentationSource.FromVisual(owner)?
+                .CompositionTarget?.TransformFromDevice ?? Matrix.Identity;
+
+            var ribbonBottomOnScreen = fromDevice.Transform(owner.PointToScreen(ribbonBottomInOwner));
+            var statusTopOnScreen = fromDevice.Transform(owner.PointToScreen(statusTopInOwner));
+            var ownerCenterOnScreen = fromDevice.Transform(owner.PointToScreen(ownerCenterInOwner));
+
+            var availableHeight = statusTopOnScreen.Y - ribbonBottomOnScreen.Y;
+            if (!double.IsFinite(availableHeight) || availableHeight <= 0)
+                return false;
+
+            centerX = ownerCenterOnScreen.X;
+            workspaceTop = ribbonBottomOnScreen.Y;
+            workspaceHeight = availableHeight;
+            return true;
+        }
+        catch (InvalidOperationException)
+        {
+            return false;
+        }
+        catch (ArgumentException)
+        {
+            return false;
         }
     }
 
