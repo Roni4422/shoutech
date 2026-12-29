@@ -85,7 +85,11 @@ public sealed class PosSessionWin : BaseWin
         _closeButton.Click += (_, _) => Close();
         root.Children.Add(F2Ui.BottomBar(_openButton, _closeSessionButton, _xButton, _paidOutButton, _refreshButton, _closeButton));
 
-        var content = new DockPanel();
+        var content = new Grid();
+        content.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+        content.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+        content.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star), MinHeight = 80 });
+        content.RowDefinitions.Add(new RowDefinition { Height = new GridLength(2, GridUnitType.Star), MinHeight = 100 });
         var form = F2Ui.CreateFormGrid(3);
         form.Margin = new Thickness(0, 0, 0, 4);
         F2Ui.AddField(_labels, form, 0, 0, "POS.Terminal", _terminal);
@@ -95,14 +99,14 @@ public sealed class PosSessionWin : BaseWin
         F2Ui.AddField(_labels, form, 1, 1, "POS.ExpenseReason", _expenseReason);
         F2Ui.AddField(_labels, form, 1, 2, "POS.ExpenseRef", _expenseRef);
         F2Ui.AddField(_labels, form, 2, 0, "POS.DrawerMovementKind", _movementKind);
-        DockPanel.SetDock(form, Dock.Top);
+        Grid.SetRow(form, 0);
         content.Children.Add(form);
 
         var info = new StackPanel { Margin = new Thickness(0, 0, 0, 10) };
         _openInfo.FontWeight = FontWeights.SemiBold;
         info.Children.Add(_openInfo);
         info.Children.Add(_zInfo);
-        DockPanel.SetDock(info, Dock.Top);
+        Grid.SetRow(info, 1);
         content.Children.Add(info);
 
         F2Ui.ConfigureGrid(_denomGrid);
@@ -116,8 +120,8 @@ public sealed class PosSessionWin : BaseWin
             column.IsReadOnly = (column as DataGridTextColumn)?.Binding is System.Windows.Data.Binding b
                 && b.Path?.Path == nameof(PosCashDenomination.Amount);
         _denomGrid.CellEditEnding += (_, _) => Dispatcher.BeginInvoke(new Action(UpdateCountedTotal));
-        _denomGrid.Height = 150;
-        DockPanel.SetDock(_denomGrid, Dock.Top);
+        _denomGrid.MinHeight = 80;
+        Grid.SetRow(_denomGrid, 2);
         content.Children.Add(_denomGrid);
 
         F2Ui.ConfigureGrid(_grid);
@@ -130,6 +134,8 @@ public sealed class PosSessionWin : BaseWin
         _grid.Columns.Add(F2Ui.TextCol(_headers, "POS.ExpectedCash", nameof(PosSession.ExpectedCash), 110, numeric: true));
         _grid.Columns.Add(F2Ui.TextCol(_headers, "POS.CountedCash", nameof(PosSession.CountedCash), 110, numeric: true));
         _grid.Columns.Add(F2Ui.TextCol(_headers, "POS.Variance", nameof(PosSession.Variance), 100, numeric: true));
+        _grid.MinHeight = 100;
+        Grid.SetRow(_grid, 3);
         content.Children.Add(_grid);
 
         root.Children.Add(content);
