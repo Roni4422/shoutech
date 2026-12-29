@@ -259,6 +259,7 @@ public abstract class BaseWin : Window
         var ctrl = (Keyboard.Modifiers & ModifierKeys.Control) != 0;
         var alt = (Keyboard.Modifiers & ModifierKeys.Alt) != 0;
         var key = e.Key == Key.System ? e.SystemKey : e.Key;
+        var focused = Keyboard.FocusedElement as DependencyObject;
         try
         {
             if (ctrl && key == Key.F && !alt)
@@ -272,7 +273,6 @@ public abstract class BaseWin : Window
             }
             else if (key == Key.F3 && !shift && !ctrl && !alt)
             {
-                var focused = Keyboard.FocusedElement as DependencyObject;
                 if (ContextualSearchRegistry.TryOpen(focused))
                 {
                     e.Handled = true;
@@ -296,6 +296,15 @@ public abstract class BaseWin : Window
             {
                 e.Handled = true;
                 (WpfApp.Current.MainWindow as Window)?.Close();
+            }
+            else if (shift && key == Key.F3 && ContextualSearchRegistry.TryOpen(focused))
+            {
+                e.Handled = true;
+            }
+            else if (shift && key == Key.F3 && IsFocusWithinGrid(focused))
+            {
+                // Let the grid search handler move to the previous match.
+                return;
             }
             else if (shift && key == Key.F3 && this is not OptWin)
             {
