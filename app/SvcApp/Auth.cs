@@ -616,6 +616,17 @@ public static class SecurityAuditLog
     public const string PrintDesignSaved = "PRINT_DESIGN_SAVED";
     public const string PosEntryPasswordSet = "POS_ENTRY_PASSWORD_SET";
     public const string PosEntryPasswordCleared = "POS_ENTRY_PASSWORD_CLEARED";
+    public const string PosActivityItemAdded = "POS_ACTIVITY_ITEM_ADDED";
+    public const string PosActivityItemLookupMiss = "POS_ACTIVITY_ITEM_LOOKUP_MISS";
+    public const string PosActivityCustomerSelected = "POS_ACTIVITY_CUSTOMER_SELECTED";
+    public const string PosActivitySaleCleared = "POS_ACTIVITY_SALE_CLEARED";
+    public const string PosActivityBillHeld = "POS_ACTIVITY_BILL_HELD";
+    public const string PosActivityBillRecalled = "POS_ACTIVITY_BILL_RECALLED";
+    public const string PosActivitySalePosted = "POS_ACTIVITY_SALE_POSTED";
+    public const string PosActivityInvoiceLookupOpened = "POS_ACTIVITY_INVOICE_LOOKUP_OPENED";
+    public const string PosActivityBarcodeOpened = "POS_ACTIVITY_BARCODE_OPENED";
+    public const string PosActivityDrawerOpened = "POS_ACTIVITY_DRAWER_OPENED";
+    public const string PosActivityReturnOpened = "POS_ACTIVITY_RETURN_OPENED";
     public const string PosDirectLogin = "POS_DIRECT_LOGIN";
     public const string EulaAccepted = "EULA_ACCEPTED";
     public const string BackupCreated = "BACKUP_CREATED";
