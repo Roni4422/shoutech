@@ -249,8 +249,8 @@ public abstract class BaseWin : Window
     /// Options, F11 journal voucher, Ctrl+F11 account chart, F5
     /// customer card, F7 material card, Shift+F7 warehouse card,
     /// Shift+F5 material group card, Alt+X exit (honors
-    /// ConfirmOnExit at the shell). F1 help, F3 quick search and
-    /// F9 information keep their established meanings.
+    /// ConfirmOnExit at the shell). F1 field search, Shift+F1 help, F3 quick search and
+    /// F9 information follow the context-sensitive keyboard contract.
     /// </summary>
     private void OnShortcutPreviewKeyDown(object sender, KeyEventArgs e)
     {
