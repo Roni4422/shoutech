@@ -1912,12 +1912,21 @@ public partial class DatWin : BaseWin, IWindowMode
             previewBox.Style = previewStyle;
         panel.Children.Add(previewBox);
 
+        var approvalFieldHeight = TryFindResource("FieldHeight") is double configuredFieldHeight
+            ? configuredFieldHeight
+            : 22d;
         panel.Children.Add(new TextBlock
         {
             Text = L("ApproverUsername", "Approver username"),
-            Margin = new Thickness(0, 2, 0, 3)
+            Margin = new Thickness(0, 2, 0, 2)
         });
-        var usernameBox = new TextBox { Height = 28, Padding = new Thickness(7, 4, 7, 4) };
+        var usernameBox = new TextBox
+        {
+            Height = approvalFieldHeight,
+            MinHeight = approvalFieldHeight,
+            Padding = new Thickness(3, 0, 3, 0),
+            Margin = new Thickness(0, 0, 0, 2)
+        };
         if (TryFindResource("VisuTextBoxStyle") is Style usernameStyle)
             usernameBox.Style = usernameStyle;
         panel.Children.Add(usernameBox);
@@ -1925,9 +1934,15 @@ public partial class DatWin : BaseWin, IWindowMode
         panel.Children.Add(new TextBlock
         {
             Text = L("ApproverPassword", "Approver password"),
-            Margin = new Thickness(0, 8, 0, 3)
+            Margin = new Thickness(0, 2, 0, 2)
         });
-        var passwordBox = new PasswordBox { Height = 28, Padding = new Thickness(7, 4, 7, 4) };
+        var passwordBox = new PasswordBox
+        {
+            Height = approvalFieldHeight,
+            MinHeight = approvalFieldHeight,
+            Padding = new Thickness(3, 0, 3, 0),
+            Margin = new Thickness(0, 0, 0, 2)
+        };
         if (TryFindResource("VisuPasswordBoxStyle") is Style passwordStyle)
             passwordBox.Style = passwordStyle;
         panel.Children.Add(passwordBox);
@@ -1935,12 +1950,13 @@ public partial class DatWin : BaseWin, IWindowMode
         panel.Children.Add(new TextBlock
         {
             Text = L("ApprovalReason", "Approval reason"),
-            Margin = new Thickness(0, 8, 0, 3)
+            Margin = new Thickness(0, 2, 0, 2)
         });
         var reasonBox = new TextBox
         {
             Height = 54,
             Padding = new Thickness(7, 4, 7, 4),
+            Margin = new Thickness(0, 0, 0, 2),
             AcceptsReturn = true,
             TextWrapping = TextWrapping.Wrap,
             VerticalScrollBarVisibility = ScrollBarVisibility.Auto
