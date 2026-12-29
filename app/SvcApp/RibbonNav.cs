@@ -122,6 +122,10 @@ public static class RibbonNav
             case "Invoices.InvoiceDesigner": Show(new PrnDesWin(), owner); return true;
 
             // ------------------------------------------------ POS
+            // Open the cashier from the main shell as a normal owned
+            // window. PosWin can then pass the authenticated MWin
+            // context to invoice history for manager-only review/edit.
+            case "POS.OpenCashier": Show(new PosWin(), owner); return true;
             case "POS.Points": Show(new LoyaltyWin(), owner); return true;
             case "POS.DefinePOS": Show(new PosTermWin(), owner); return true;
             case "POS.POSCashReport": Show(new PosCashRptWin(), owner); return true;
