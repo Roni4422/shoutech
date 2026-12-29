@@ -296,6 +296,7 @@ public partial class DatWin : BaseWin, IWindowMode
         OperationProgress.Visibility = Visibility.Collapsed;
         DetailsButton.IsEnabled = false;
         UpdateDatasetPasswordVisibility();
+        UpdateRightWorkspaceRows();
     }
 
     private void ImportButton_Click(object sender, RoutedEventArgs e)
@@ -705,6 +706,7 @@ public partial class DatWin : BaseWin, IWindowMode
         {
             _importStageIssues.Clear();
             ImportStagingPanel.Visibility = Visibility.Collapsed;
+            UpdateRightWorkspaceRows();
         }
     }
 
@@ -2168,6 +2170,21 @@ public partial class DatWin : BaseWin, IWindowMode
         return builder.ToString();
     }
 
+    private void UpdateRightWorkspaceRows()
+    {
+        if (RightWorkspaceGrid is null || RightWorkspaceGrid.RowDefinitions.Count < 5)
+            return;
+
+        var panels = new UIElement[] { PreviewGrid, ImportMappingPanel, ImportStagingPanel };
+        for (var index = 0; index < panels.Length; index++)
+        {
+            RightWorkspaceGrid.RowDefinitions[index + 2].Height =
+                panels[index].Visibility == Visibility.Collapsed
+                    ? new GridLength(0)
+                    : new GridLength(1, GridUnitType.Star);
+        }
+    }
+
     private void UpdateImportStaging(IReadOnlyList<ExcelImportPreviewIssue> issues)
     {
         var priorDecisions = _importStageIssues
@@ -2196,6 +2213,7 @@ public partial class DatWin : BaseWin, IWindowMode
                 ? Visibility.Visible
                 : Visibility.Collapsed;
         ImportStageGrid.Items.Refresh();
+        UpdateRightWorkspaceRows();
     }
 
     private Dictionary<string, string> GetSelectedColumnMappings()
