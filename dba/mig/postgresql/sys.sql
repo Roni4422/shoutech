@@ -2832,3 +2832,67 @@ FOR EACH ROW EXECUTE FUNCTION shoutech_rpt_audit_journal_line();
 DROP TRIGGER IF EXISTS trg_rpt_audit_journal_line_del ON journal_entry_lines;
 CREATE TRIGGER trg_rpt_audit_journal_line_del AFTER DELETE ON journal_entry_lines
 FOR EACH ROW EXECUTE FUNCTION shoutech_rpt_audit_journal_line();
+-- @shoutech-migration 221_fk_index_parity.sql 480E71BA4AE1679E4DFF99F5AD99E9E1531A1A16E7515ED17FE8AA067CA30DC9 C3C2E9B9C7756D282DE1FFEED7F905839408A52CF2A0B56FAB0B9BF7E294F2FC C3C2E9B9C7756D282DE1FFEED7F905839408A52CF2A0B56FAB0B9BF7E294F2FC C3C2E9B9C7756D282DE1FFEED7F905839408A52CF2A0B56FAB0B9BF7E294F2FC
+-- 221 - FK (renumbered at merge: 220 is POS activity audit) leading-index parity (stage 5, issue 38, 2026-12-30):
+-- 59 foreign keys had no leading index on either engine, so joins,
+-- parent deletes and FK checks scanned child tables. Index-only,
+-- idempotent, identical on SQLite and PostgreSQL.
+CREATE INDEX IF NOT EXISTS ix_chart_of_accounts_parent_account_id ON chart_of_accounts (parent_account_id);
+CREATE INDEX IF NOT EXISTS ix_cost_center_allocation_lines_cost_center_id ON cost_center_allocation_lines (cost_center_id);
+CREATE INDEX IF NOT EXISTS ix_cost_center_allocations_main_cost_center_id ON cost_center_allocations (main_cost_center_id);
+CREATE INDEX IF NOT EXISTS ix_cost_centers_parent_id ON cost_centers (parent_id);
+CREATE INDEX IF NOT EXISTS ix_fiscal_periods_fiscal_year_id ON fiscal_periods (fiscal_year_id);
+CREATE INDEX IF NOT EXISTS ix_hr_attendance_employee_id ON hr_attendance (employee_id);
+CREATE INDEX IF NOT EXISTS ix_hr_departments_parent_id ON hr_departments (parent_id);
+CREATE INDEX IF NOT EXISTS ix_hr_designations_department_id ON hr_designations (department_id);
+CREATE INDEX IF NOT EXISTS ix_hr_employee_loans_employee_id ON hr_employee_loans (employee_id);
+CREATE INDEX IF NOT EXISTS ix_hr_employee_salary_designation_id ON hr_employee_salary (designation_id);
+CREATE INDEX IF NOT EXISTS ix_hr_employee_salary_employee_id ON hr_employee_salary (employee_id);
+CREATE INDEX IF NOT EXISTS ix_hr_employee_salary_structure_id ON hr_employee_salary (structure_id);
+CREATE INDEX IF NOT EXISTS ix_hr_employees_department_id ON hr_employees (department_id);
+CREATE INDEX IF NOT EXISTS ix_hr_employees_designation_id ON hr_employees (designation_id);
+CREATE INDEX IF NOT EXISTS ix_hr_employees_reports_to_id ON hr_employees (reports_to_id);
+CREATE INDEX IF NOT EXISTS ix_hr_final_settlements_employee_id ON hr_final_settlements (employee_id);
+CREATE INDEX IF NOT EXISTS ix_hr_leave_applications_employee_id ON hr_leave_applications (employee_id);
+CREATE INDEX IF NOT EXISTS ix_hr_leave_applications_leave_type_id ON hr_leave_applications (leave_type_id);
+CREATE INDEX IF NOT EXISTS ix_hr_leave_balances_employee_id ON hr_leave_balances (employee_id);
+CREATE INDEX IF NOT EXISTS ix_hr_leave_balances_leave_type_id ON hr_leave_balances (leave_type_id);
+CREATE INDEX IF NOT EXISTS ix_hr_loan_recoveries_payslip_id ON hr_loan_recoveries (payslip_id);
+CREATE INDEX IF NOT EXISTS ix_hr_loan_recoveries_run_id ON hr_loan_recoveries (run_id);
+CREATE INDEX IF NOT EXISTS ix_hr_payslips_employee_id ON hr_payslips (employee_id);
+CREATE INDEX IF NOT EXISTS ix_hr_salary_structure_lines_component_id ON hr_salary_structure_lines (component_id);
+CREATE INDEX IF NOT EXISTS ix_hr_settlement_leave_lines_leave_type_id ON hr_settlement_leave_lines (leave_type_id);
+CREATE INDEX IF NOT EXISTS ix_item_classes_parent_class_id ON item_classes (parent_class_id);
+CREATE INDEX IF NOT EXISTS ix_item_group_items_group_id_company_id ON item_group_items (group_id, company_id);
+CREATE INDEX IF NOT EXISTS ix_item_group_items_item_id_company_id ON item_group_items (item_id, company_id);
+CREATE INDEX IF NOT EXISTS ix_manufacturing_order_lines_order_id ON manufacturing_order_lines (order_id);
+CREATE INDEX IF NOT EXISTS ix_mfg_bom_operations_work_center_id ON mfg_bom_operations (work_center_id);
+CREATE INDEX IF NOT EXISTS ix_mfg_job_cards_bom_operation_id ON mfg_job_cards (bom_operation_id);
+CREATE INDEX IF NOT EXISTS ix_mfg_job_cards_work_center_id ON mfg_job_cards (work_center_id);
+CREATE INDEX IF NOT EXISTS ix_mfg_planned_orders_run_id ON mfg_planned_orders (run_id);
+CREATE INDEX IF NOT EXISTS ix_mfg_production_events_order_id ON mfg_production_events (order_id);
+CREATE INDEX IF NOT EXISTS ix_mfg_purchase_suggestions_run_id ON mfg_purchase_suggestions (run_id);
+CREATE INDEX IF NOT EXISTS ix_parties_party_group_id ON parties (party_group_id);
+CREATE INDEX IF NOT EXISTS ix_party_addresses_party_id ON party_addresses (party_id);
+CREATE INDEX IF NOT EXISTS ix_party_branches_party_id ON party_branches (party_id);
+CREATE INDEX IF NOT EXISTS ix_party_contacts_party_id ON party_contacts (party_id);
+CREATE INDEX IF NOT EXISTS ix_party_groups_parent_id ON party_groups (parent_id);
+CREATE INDEX IF NOT EXISTS ix_permission_template_grants_permission_id ON permission_template_grants (permission_id);
+CREATE INDEX IF NOT EXISTS ix_pos_held_bills_session_id ON pos_held_bills (session_id);
+CREATE INDEX IF NOT EXISTS ix_pos_sale_tenders_session_id ON pos_sale_tenders (session_id);
+CREATE INDEX IF NOT EXISTS ix_pos_session_denominations_session_id ON pos_session_denominations (session_id);
+CREATE INDEX IF NOT EXISTS ix_pos_session_expenses_session_id ON pos_session_expenses (session_id);
+CREATE INDEX IF NOT EXISTS ix_products_primary_uom_id ON products (primary_uom_id);
+CREATE INDEX IF NOT EXISTS ix_project_tasks_project_id ON project_tasks (project_id);
+CREATE INDEX IF NOT EXISTS ix_purchase_landed_cost_allocations_landed_cost_id ON purchase_landed_cost_allocations (landed_cost_id);
+CREATE INDEX IF NOT EXISTS ix_purchase_landed_cost_stock_adjustments_allocation_id ON purchase_landed_cost_stock_adjustments (allocation_id);
+CREATE INDEX IF NOT EXISTS ix_purchase_landed_cost_stock_adjustments_landed_cost_id ON purchase_landed_cost_stock_adjustments (landed_cost_id);
+CREATE INDEX IF NOT EXISTS ix_purchase_landed_costs_receipt_doc_id ON purchase_landed_costs (receipt_doc_id);
+CREATE INDEX IF NOT EXISTS ix_purchase_match_overrides_evaluation_id ON purchase_match_overrides (evaluation_id);
+CREATE INDEX IF NOT EXISTS ix_purchase_requisition_workflow_requisition_doc_id ON purchase_requisition_workflow (requisition_doc_id);
+CREATE INDEX IF NOT EXISTS ix_purchase_return_match_unwinds_return_doc_id ON purchase_return_match_unwinds (return_doc_id);
+CREATE INDEX IF NOT EXISTS ix_rfq_invitations_rfq_doc_id ON rfq_invitations (rfq_doc_id);
+CREATE INDEX IF NOT EXISTS ix_role_permissions_permission_id ON role_permissions (permission_id);
+CREATE INDEX IF NOT EXISTS ix_sales_picking_sales_order_id ON sales_picking (sales_order_id);
+CREATE INDEX IF NOT EXISTS ix_sales_reps_group_id ON sales_reps (group_id);
+CREATE INDEX IF NOT EXISTS ix_user_roles_role_id ON user_roles (role_id);
