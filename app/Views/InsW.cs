@@ -129,10 +129,7 @@ public sealed class InstallmentsWin : BaseWin
                 string.Equals(item.SourceDocTable, "SALES", StringComparison.OrdinalIgnoreCase)
                 && item.SourceDocId == sourceId);
             if (existing is not null)
-            {
                 _grid.SelectedItem = existing;
-                await OnPlanSelectedAsync();
-            }
         }
     }
 
