@@ -617,13 +617,20 @@ public sealed class InvDesWin : BaseWin
         try
         {
             var design = DesignFromForm();
-            var page = InvPrn.BuildPreviewPage(
+            var pages = InvPrn.BuildPreviewPages(
                 BuildSampleDoc(SelectedKind), CurrentCompanyDisplay, design, _companyAddress);
-            _previewHost.Child = new Viewbox
+            var stack = new StackPanel();
+            foreach (var page in pages)
+                stack.Children.Add(new Viewbox
+                {
+                    Child = page,
+                    Stretch = System.Windows.Media.Stretch.Uniform,
+                    Margin = new Thickness(8)
+                });
+            _previewHost.Child = new ScrollViewer
             {
-                Child = page,
-                Stretch = System.Windows.Media.Stretch.Uniform,
-                Margin = new Thickness(8)
+                Content = stack,
+                VerticalScrollBarVisibility = ScrollBarVisibility.Auto
             };
         }
         catch (Exception ex)

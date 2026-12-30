@@ -25,9 +25,9 @@ public static class InvPrn
     public static void Print(InvDoc doc, string companyName, DocDesign? design = null, string? companyAddress = null)
     {
         ArgumentNullException.ThrowIfNull(doc);
-        var visual = BuildPage(doc, companyName, design, companyAddress,
+        var pages = BuildPages(doc, companyName, design, companyAddress,
             PrintSetSvc.ResolveHeader(), ResolveExtras(doc));
-        var paginator = new InvDocumentPaginator(visual)
+        var paginator = new InvDocumentPaginator(pages)
         {
             PageSize = (design?.PageSetup ?? PageSetup.Default()).Normalized().SizeDip()
         };
@@ -135,21 +135,136 @@ public static class InvPrn
         };
         if (dlg.ShowDialog() != true) return;
 
-        var visual = BuildPage(doc, companyName, design, companyAddress,
+        var pages = BuildPages(doc, companyName, design, companyAddress,
             PrintSetSvc.ResolveHeader(), ResolveExtras(doc));
         var size = (design?.PageSetup ?? PageSetup.Default()).Normalized().SizeDip();
-        visual.Measure(size);
-        visual.Arrange(new Rect(0, 0, size.Width, size.Height));
-        visual.UpdateLayout();
-        var jpeg = RptRend.RenderJpeg(visual, 94, size);
-        PdfWrt.Write(dlg.FileName, new[] { jpeg }, size.Width * 72.0 / 96.0, size.Height * 72.0 / 96.0);
+        var jpegs = new List<byte[]>(pages.Count);
+        foreach (var visual in pages)
+        {
+            visual.Measure(size);
+            visual.Arrange(new Rect(0, 0, size.Width, size.Height));
+            visual.UpdateLayout();
+            jpegs.Add(RptRend.RenderJpeg(visual, 94, size));
+        }
+        PdfWrt.Write(dlg.FileName, jpegs, size.Width * 72.0 / 96.0, size.Height * 72.0 / 96.0);
     }
 
     /// <summary>Designer preview entry point (InvDesWin): renders a
     /// document through the exact production page builder.</summary>
     public static FrameworkElement BuildPreviewPage(
         InvDoc doc, string companyName, DocDesign design, string? companyAddress = null)
-        => BuildPage(doc, companyName, design, companyAddress);
+        => BuildPages(doc, companyName, design, companyAddress)[0];
+
+    /// <summary>Every preview page, same split as print/PDF, so a
+    /// long document previews numbered page by page (6.9).</summary>
+    public static IReadOnlyList<FrameworkElement> BuildPreviewPages(
+        InvDoc doc, string companyName, DocDesign design, string? companyAddress = null)
+        => BuildPages(doc, companyName, design, companyAddress);
+
+    /// <summary>
+    /// Splits a document into sheet pages (Ultimate 6.9): measured
+    /// line heights packed greedily, column header on every page,
+    /// company/doc header repeated when the design asks, party/meta
+    /// on page 1, totals/footer bands only on the last page with at
+    /// least one line kept beside them, "n / total" Western digits.
+    /// Roll/thermal designs stay one continuous page (receipts are
+    /// not sheet-paginated).
+    /// </summary>
+    private static List<Border> BuildPages(InvDoc doc, string companyName, DocDesign? design,
+        string? companyAddress, PrintSetSvc.PrintHeader? header = null,
+        PrintSetSvc.PrintExtras? extras = null)
+    {
+        design ??= DocDesign.BuiltInDefault();
+        var setup = (design.PageSetup ?? PageSetup.Default()).Normalized();
+        var pageSize = setup.SizeDip();
+        if (setup.IsRoll || doc.Lines.Count == 0)
+            return new List<Border>
+            {
+                BuildPage(doc, companyName, design, companyAddress, header, extras,
+                    doc.Lines, pageNo: 1, pageCount: 1, lastPage: true)
+            };
+
+        double Measure(Border page)
+        {
+            page.Height = double.NaN;
+            page.Measure(new Size(pageSize.Width, double.PositiveInfinity));
+            return page.DesiredSize.Height;
+        }
+
+        var firstBase = Measure(BuildPage(doc, companyName, design, companyAddress,
+            header, extras, Array.Empty<InvLine>(), 1, 1, lastPage: false));
+        var nextBase = Measure(BuildPage(doc, companyName, design, companyAddress,
+            header, extras, Array.Empty<InvLine>(), 2, 2, lastPage: false));
+        var footer = Math.Max(0, Measure(BuildPage(doc, companyName, design,
+            companyAddress, header, extras, Array.Empty<InvLine>(), 1, 1,
+            lastPage: true)) - firstBase);
+        var rowHeights = new double[doc.Lines.Count];
+        for (var i = 0; i < doc.Lines.Count; i++)
+            rowHeights[i] = Math.Max(1, Measure(BuildPage(doc, companyName, design,
+                companyAddress, header, extras, new[] { doc.Lines[i] }, 1, 1,
+                lastPage: false)) - firstBase);
+
+        var slices = PackLines(rowHeights,
+            pageSize.Height - firstBase, pageSize.Height - nextBase, footer);
+        var pages = new List<Border>(slices.Count);
+        for (var p = 0; p < slices.Count; p++)
+        {
+            var (start, count) = slices[p];
+            pages.Add(BuildPage(doc, companyName, design, companyAddress, header,
+                extras, doc.Lines.GetRange(start, count),
+                pageNo: p + 1, pageCount: slices.Count,
+                lastPage: p == slices.Count - 1));
+        }
+        return pages;
+    }
+
+    /// <summary>
+    /// Pure page packing: greedy rows into the first page's room,
+    /// then continuation room; the last page also reserves the
+    /// footer band and keeps at least one line with it. A row
+    /// taller than a page sits alone (progress, never a loop).
+    /// Returns (start, count) slices covering every row once.
+    /// </summary>
+    internal static List<(int Start, int Count)> PackLines(
+        IReadOnlyList<double> rowHeights, double firstRoom, double nextRoom,
+        double footerHeight)
+    {
+        var slices = new List<(int, int)>();
+        if (rowHeights.Count == 0)
+        {
+            slices.Add((0, 0));
+            return slices;
+        }
+        var index = 0;
+        while (index < rowHeights.Count)
+        {
+            var room = slices.Count == 0 ? firstRoom : nextRoom;
+            var remaining = 0.0;
+            for (var i = index; i < rowHeights.Count; i++)
+                remaining += rowHeights[i];
+            if (remaining + footerHeight <= room)
+            {
+                slices.Add((index, rowHeights.Count - index));
+                break;
+            }
+            var used = 0.0;
+            var count = 0;
+            while (index + count < rowHeights.Count
+                   && (count == 0 || used + rowHeights[index + count] <= room))
+            {
+                used += rowHeights[index + count];
+                count++;
+            }
+            // Never strand the footer alone: if this page would eat
+            // every remaining row yet they do not fit with the
+            // footer, hold the last row back for the final page.
+            if (index + count == rowHeights.Count && count > 1)
+                count--;
+            slices.Add((index, count));
+            index += count;
+        }
+        return slices;
+    }
 
     private static SolidColorBrush ParseBrush(string? hex, Color fallback)
     {
@@ -179,8 +294,12 @@ public static class InvPrn
     /// layout as a design.
     /// </summary>
     private static Border BuildPage(InvDoc doc, string companyName, DocDesign? design, string? companyAddress,
-        PrintSetSvc.PrintHeader? header = null, PrintSetSvc.PrintExtras? extras = null)
+        PrintSetSvc.PrintHeader? header = null, PrintSetSvc.PrintExtras? extras = null,
+        IReadOnlyList<InvLine>? lines = null, int pageNo = 1, int pageCount = 1,
+        bool lastPage = true)
     {
+        lines ??= doc.Lines;
+        var firstPage = pageNo == 1;
         design ??= DocDesign.BuiltInDefault();
         var accent = ParseBrush(design.HeaderBackColor, Color.FromRgb(0x51, 0x70, 0x8E));
         var zebra = new SolidColorBrush(Color.FromArgb(0x16, accent.Color.R, accent.Color.G, accent.Color.B));
@@ -209,7 +328,11 @@ public static class InvPrn
         // §3.3), it replaces the historic name+address pair: optional
         // logo, then the composed lines (first line = company name).
         // A null header keeps the historic layout byte-for-byte.
-        if (header is not null)
+        // Continuation pages repeat the company header only when
+        // the design's RepeatHeader is on (6.9); the document
+        // title/date below always repeat so pages stay identified.
+        var showCompany = firstPage || setup.RepeatHeader;
+        if (showCompany && header is not null)
         {
             if (header.LogoData is { Length: > 0 } logoBytes)
             {
@@ -250,7 +373,7 @@ public static class InvPrn
                 });
             }
         }
-        else
+        else if (showCompany)
         {
             stack.Children.Add(new TextBlock
             {
@@ -286,7 +409,7 @@ public static class InvPrn
         });
 
         // ── Party band ──
-        if (design.ShowPartyBlock && !string.IsNullOrWhiteSpace(doc.PartyName + doc.PartyCode))
+        if (firstPage && design.ShowPartyBlock && !string.IsNullOrWhiteSpace(doc.PartyName + doc.PartyCode))
         {
             stack.Children.Add(new TextBlock
             {
@@ -321,7 +444,7 @@ public static class InvPrn
         }
 
         // ── Document meta band ──
-        if (design.ShowDocMeta)
+        if (firstPage && design.ShowDocMeta)
         {
             var meta = new List<string>();
             if (!string.IsNullOrWhiteSpace(doc.WarehouseName)) meta.Add($"Warehouse: {doc.WarehouseName}");
@@ -369,7 +492,7 @@ public static class InvPrn
         }
 
         var rowIndex = 1;
-        foreach (var line in doc.Lines)
+        foreach (var line in lines)
         {
             grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
             for (var c = 0; c < columns.Count; c++)
@@ -390,9 +513,11 @@ public static class InvPrn
         }
         stack.Children.Add(grid);
 
-        // ── Totals band ──
+        // ── Totals/footer bands: last page only (6.9) ──
         IReadOnlyList<string> taxLines = design.ShowTaxBlock
             ? TaxStatementLines(doc) : Array.Empty<string>();
+        if (lastPage)
+        {
         var totalsText = design.ShowTaxBlock
             ? $"Subtotal: {NumFmt.FormatMoney(doc.Subtotal)}" +
               (taxLines.Count > 0
@@ -498,6 +623,23 @@ public static class InvPrn
                 FontSize = 10,
                 Opacity = 0.7,
                 Margin = new Thickness(0, 18, 0, 0)
+            });
+        }
+
+        }
+
+        // Page number on every sheet page when the design asks;
+        // Western digits always (Man).
+        if (setup.ShowPageNumbers)
+        {
+            stack.Children.Add(new TextBlock
+            {
+                Text = string.Create(CultureInfo.InvariantCulture,
+                    $"{pageNo} / {pageCount}"),
+                FontSize = 10,
+                Opacity = 0.7,
+                Margin = new Thickness(0, 12, 0, 0),
+                HorizontalAlignment = HorizontalAlignment.Center
             });
         }
 
@@ -1043,21 +1185,27 @@ public static class InvPrn
 
     private sealed class InvDocumentPaginator : DocumentPaginator
     {
-        private readonly FrameworkElement _page;
-        public InvDocumentPaginator(FrameworkElement page) => _page = page;
+        private readonly IReadOnlyList<FrameworkElement> _pages;
+        public InvDocumentPaginator(FrameworkElement page)
+            : this(new[] { page }) { }
+        public InvDocumentPaginator(IReadOnlyList<FrameworkElement> pages)
+            => _pages = pages.Count > 0
+                ? pages
+                : throw new ArgumentException("At least one page.", nameof(pages));
         public override bool IsPageCountValid => true;
-        public override int PageCount => 1;
+        public override int PageCount => _pages.Count;
         public override Size PageSize { get; set; } = new(794, 1123);
         public override IDocumentPaginatorSource Source => null!;
         public override DocumentPage GetPage(int pageNumber)
         {
-            _page.Measure(PageSize);
-            _page.Arrange(new Rect(PageSize));
-            _page.UpdateLayout();
+            var page = _pages[Math.Clamp(pageNumber, 0, _pages.Count - 1)];
+            page.Measure(PageSize);
+            page.Arrange(new Rect(PageSize));
+            page.UpdateLayout();
             // Explicit page size/content box: DocumentPage(visual)
             // alone can report a zero/element size to the spooler,
             // which prints a blank invoice (Man 2026-12-24).
-            return new DocumentPage(_page, PageSize,
+            return new DocumentPage(page, PageSize,
                 new Rect(PageSize), new Rect(PageSize));
         }
     }
