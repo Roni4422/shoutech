@@ -956,9 +956,11 @@ public static class CoLocalStore
         // index (names, paths, admin hashes) must not sit on
         // disk readable by anyone (owner 2026-12-30).
         private static string LegacyStorePath =>
-            File.Exists(Path.Combine(AppPaths.Database, "companies.json"))
-                ? Path.Combine(AppPaths.Database, "companies.json")
-                : Path.Combine(AppPaths.Root, "data", "companies.json");
+            File.Exists(Path.Combine(AppPaths.Database, "companies.stci"))
+                ? Path.Combine(AppPaths.Database, "companies.stci")
+                : File.Exists(Path.Combine(AppPaths.Database, "companies.json"))
+                    ? Path.Combine(AppPaths.Database, "companies.json")
+                    : Path.Combine(AppPaths.Root, "data", "companies.json");
 
         public static StoredCoFile ReadIndexFile(string path)
         {
@@ -984,6 +986,7 @@ public static class CoLocalStore
             File.Move(temp, StorePath, overwrite: true);
             foreach (var legacy in new[]
             {
+                Path.Combine(AppPaths.Database, "companies.stci"),
                 Path.Combine(AppPaths.Database, "companies.json"),
                 Path.Combine(AppPaths.Root, "data", "companies.json")
             })
@@ -1354,7 +1357,7 @@ public static class CoLocalStore
 
     // ========== CoRegSvc.cs ==========
 /// <summary>
-    /// Company registry: database + encrypted local index (companies.stci).
+    /// Company registry: database + encrypted local index (coms.stci).
     /// </summary>
     public class CoRegSvc : ICoRegSvc
     {
