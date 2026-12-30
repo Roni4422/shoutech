@@ -462,6 +462,42 @@ public sealed class InvDoc
     public decimal Subtotal => Lines.Sum(l => l.LineSubtotal);
     public decimal TaxAmount => Lines.Sum(l => l.LineTax);
 
+    /// <summary>
+    /// Per-tax statement of this document (Ultimate 11.21): lines
+    /// grouped by tax code, rate and calculation mode, each row
+    /// naming the tax with its taxable base and amount. Screen and
+    /// print render this one source, so they cannot disagree.
+    /// Stock-only documents carry no tax and return no rows; a
+    /// zero-rated line still names its tax at amount zero.
+    /// <paramref name="nameOf"/> resolves a code to its defined
+    /// name; unknown codes keep the code itself (historical rows).
+    /// </summary>
+    public IReadOnlyList<TaxStatementEntry> TaxStatement(Func<string, string?>? nameOf = null)
+    {
+        if (Kind is InvDocKind.StockIn or InvDocKind.StockOut
+            or InvDocKind.StockTransfer or InvDocKind.OpeningStock
+            or InvDocKind.InventoryCount)
+            return Array.Empty<TaxStatementEntry>();
+
+        return Lines
+            .Where(l => !string.IsNullOrWhiteSpace(l.TaxCode) || l.TaxRate > 0m)
+            .GroupBy(l => (Code: (l.TaxCode ?? string.Empty).Trim(), l.TaxRate,
+                Mode: (l.TaxCalculationMode ?? "Exclusive").Trim()))
+            .Select(g => new TaxStatementEntry(
+                g.Key.Code,
+                nameOf?.Invoke(g.Key.Code) is { Length: > 0 } name ? name
+                    : g.Key.Code.Length > 0 ? g.Key.Code : "Tax",
+                g.Key.TaxRate,
+                g.Key.TaxRate > 0m ? TaxTreatment.Standard : TaxTreatment.ZeroRated,
+                decimal.Round(g.Sum(l => l.LineSubtotal), 4, MidpointRounding.AwayFromZero),
+                decimal.Round(g.Sum(l => l.LineTax), 4, MidpointRounding.AwayFromZero),
+                true))
+            .OrderBy(e => e.Code, StringComparer.OrdinalIgnoreCase)
+            .ThenBy(e => e.Rate)
+            .ToList()
+            .AsReadOnly();
+    }
+
     /// <summary>Lines total - lines subtotal before header discount/extra.</summary>
     public decimal LinesTotal => Subtotal;
 

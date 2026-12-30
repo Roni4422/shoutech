@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Collections.ObjectModel;
 using System.Globalization;
 using System.Linq;
 using System.Windows;
@@ -390,8 +391,14 @@ public static class InvPrn
         stack.Children.Add(grid);
 
         // ── Totals band ──
+        IReadOnlyList<string> taxLines = design.ShowTaxBlock
+            ? TaxStatementLines(doc) : Array.Empty<string>();
         var totalsText = design.ShowTaxBlock
-            ? $"Subtotal: {NumFmt.FormatMoney(doc.Subtotal)}    Tax: {NumFmt.FormatMoney(doc.TaxAmount)}    Total: {NumFmt.FormatMoney(doc.GrandTotal)} {doc.CurrencyCode}"
+            ? $"Subtotal: {NumFmt.FormatMoney(doc.Subtotal)}" +
+              (taxLines.Count > 0
+                  ? "    " + string.Join("    ", taxLines)
+                  : $"    Tax: {NumFmt.FormatMoney(doc.TaxAmount)}") +
+              $"    Total: {NumFmt.FormatMoney(doc.GrandTotal)} {doc.CurrencyCode}"
             : $"Total: {NumFmt.FormatMoney(doc.GrandTotal)} {doc.CurrencyCode}";
         stack.Children.Add(new TextBlock
         {
@@ -550,6 +557,27 @@ public static class InvPrn
     {
         var value = AppHost.Localization.GetString("POS." + key);
         return string.IsNullOrWhiteSpace(value) || value == "POS." + key ? fallback : value;
+    }
+
+    /// <summary>Per-tax print lines (Ultimate 11.21/11.22): every
+    /// tax named with rate, base and amount from the same
+    /// InvDoc.TaxStatement the screen shows. Empty when the
+    /// document carries no tax.</summary>
+    private static ReadOnlyCollection<string> TaxStatementLines(InvDoc doc)
+    {
+        IReadOnlyList<TaxSvc.TaxCodeRec> codes;
+        try { codes = TaxSvc.LoadCodes(doc.DocDate, doc.TaxProgramCode); }
+        catch (Exception ex)
+        {
+            AppHost.Errors.Report(ErrorCodes.NonFatalInternalFailure, ex, "InvPrn.TaxStatementLines");
+            codes = Array.Empty<TaxSvc.TaxCodeRec>();
+        }
+        return doc.TaxStatement(code => codes.FirstOrDefault(x =>
+                string.Equals(x.Code, code, StringComparison.OrdinalIgnoreCase))?.Name)
+            .Select(r => $"{r.Name} {r.Rate.ToString("0.##", CultureInfo.InvariantCulture)}%: " +
+                $"{NumFmt.FormatMoney(r.TaxableBase)} = {NumFmt.FormatMoney(r.Amount)}")
+            .ToList()
+            .AsReadOnly();
     }
 
     private static string VarLabel(string variableKey)
@@ -936,7 +964,11 @@ public static class InvPrn
                 Line($"{VarLabel("InvoiceDiscount")}: -{Money(doc.LinesDiscountAmount)}");
             if (doc.LinesExtraAmount > 0)
                 Line($"{VarLabel("Additional")}: {Money(doc.LinesExtraAmount)}");
-            Line($"{L("Tax", "Tax")}: {Money(doc.TaxAmount)}");
+            var taxLines = TaxStatementLines(doc);
+            if (taxLines.Count > 0)
+                foreach (var taxLine in taxLines) Line(taxLine);
+            else
+                Line($"{L("Tax", "Tax")}: {Money(doc.TaxAmount)}");
             Line($"{VarLabel("GrandTotal")}: {Money(doc.GrandTotal)}", 13, bold: true);
             var paid = tenders.Sum(t => Math.Abs(t.Amount));
             if (paid == 0m) paid = doc.PaidAmount;

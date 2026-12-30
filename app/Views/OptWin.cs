@@ -204,6 +204,23 @@ public sealed class OptWin : BaseWin
     private int _fiscalSection = -1;
     private bool _fiscalBinding;
 
+    // Taxes section (Ultimate 11.18): the Options door to company
+    // taxation. It edits the same company_tax_settings row the one
+    // Tax Settings window (TaxSetupWin) manages — enable/disable,
+    // country/system and registration number — and opens that window
+    // for tax definitions and rates. No second settings store, no
+    // %local% copy; disabling never deletes posted tax data.
+    private readonly CheckBox _chkTaxEnabled = new();
+    private readonly TextBox _txtTaxCountry = new();
+    private readonly TextBox _txtTaxScheme = new();
+    private readonly TextBox _txtTaxRegistration = new();
+    private readonly TextBlock _lblTaxNote = new();
+    private readonly Button _btnTaxSetup = new();
+    private int _taxSection = -1;
+    private bool _taxLoaded;
+    private bool _taxCanManage;
+    private TaxSvc.TaxSettingsRec? _taxLoadedSettings;
+
     // Warnings section (ALAMEEN_OPTIONS_STUDY): per-user confirm
     // toggles evaluated by WarnEval at the entry windows.
     private readonly CheckBox _chkWarnSave = new();
@@ -679,6 +696,25 @@ public sealed class OptWin : BaseWin
         AddField(fiscal, "Options.FiscalEnd", _txtFiscalEnd);
         _chkFiscalActivation.Unchecked += async (_, _) => await OnFiscalDeactivatedAsync();
 
+        // ---- Taxes (Ultimate 11.18) --------------------------------
+        var taxes = BeginSection("Options.TaxesSection", "Options.ScopeCompany");
+        _taxSection = _sectionPanels.Count - 1;
+        AddReadout(taxes, _lblTaxNote);
+        AddCheck(taxes, _chkTaxEnabled, "Options.TaxEnabled");
+        AddField(taxes, "Options.TaxCountry", _txtTaxCountry);
+        AddField(taxes, "Options.TaxScheme", _txtTaxScheme);
+        AddField(taxes, "Options.TaxRegistration", _txtTaxRegistration);
+        F2Ui.StyleButton(_btnTaxSetup, "Options.OpenTaxSettings");
+        FlowAlign.Start(_btnTaxSetup);
+        _btnTaxSetup.Click += (_, _) =>
+            ShouTech.App.Services.WindowActivator.ShowModeless(new TaxSetupWin(), this, LoadTaxes);
+        var taxRow = taxes.RowDefinitions.Count;
+        taxes.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+        Grid.SetRow(_btnTaxSetup, taxRow);
+        Grid.SetColumn(_btnTaxSetup, 1);
+        taxes.Children.Add(_btnTaxSetup);
+        _txtTaxCountry.TextChanged += (_, _) => RefreshTaxNote();
+
         // Windows Settings / Visual Studio pattern (Microsoft phase
         // 2026-12-09): search settings by section or field label in
         // any of the four languages; matching sections stay in the
@@ -784,6 +820,8 @@ public sealed class OptWin : BaseWin
             LoadBarcode();
         if (index == _fiscalSection)
             LoadFiscal();
+        if (index == _taxSection)
+            LoadTaxes();
         if (index == _posSection)
             LoadPos();
         if (index == _companySection)
@@ -1081,6 +1119,74 @@ public sealed class OptWin : BaseWin
             MessageBoxButton.OK, MessageBoxImage.Warning);
         box.Focus();
         return false;
+    }
+
+    private void LoadTaxes()
+    {
+        _taxLoaded = true;
+        _taxCanManage = AppHost.Permissions.Has(PermCat.Accounting.TaxManage);
+        try
+        {
+            _taxLoadedSettings = TaxSvc.LoadSettings();
+        }
+        catch (Exception ex)
+        {
+            AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "OptWin.LoadTaxes");
+            _taxLoadedSettings = null;
+        }
+        _chkTaxEnabled.IsChecked = _taxLoadedSettings?.Enabled == true;
+        _txtTaxCountry.Text = _taxLoadedSettings?.CountryCode ?? string.Empty;
+        _txtTaxScheme.Text = _taxLoadedSettings?.Scheme ?? string.Empty;
+        _txtTaxRegistration.Text = _taxLoadedSettings?.RegistrationNumber ?? string.Empty;
+        foreach (var control in new Control[] { _chkTaxEnabled, _txtTaxCountry, _txtTaxScheme, _txtTaxRegistration })
+            control.IsEnabled = _taxCanManage;
+        RefreshTaxNote();
+    }
+
+    /// <summary>Country pack summary from the reviewed Gulf catalog:
+    /// a Kuwait/Qatar company is told plainly no VAT is in force, so
+    /// no Saudi zakat/ZATCA concept can appear as its own (11.3).</summary>
+    private void RefreshTaxNote()
+    {
+        var code = _txtTaxCountry.Text.Trim().ToUpperInvariant();
+        _lblTaxNote.Text = GulfTaxLawCatalog.TryGet(code, out var profile)
+            ? $"{profile.Authority} — {profile.VatReturnPeriod} {profile.EInvoicing}"
+            : T("Options.TaxNote");
+    }
+
+    private bool SaveTaxes()
+    {
+        if (!_taxLoaded || !_taxCanManage) return true;
+        var country = _txtTaxCountry.Text.Trim().ToUpperInvariant();
+        var enabled = _chkTaxEnabled.IsChecked == true;
+        var scheme = _txtTaxScheme.Text.Trim();
+        var registration = _txtTaxRegistration.Text.Trim();
+        var loaded = _taxLoadedSettings;
+        if (loaded is not null
+            && string.Equals(loaded.CountryCode, country, StringComparison.OrdinalIgnoreCase)
+            && loaded.Enabled == enabled
+            && string.Equals(loaded.Scheme, scheme, StringComparison.Ordinal)
+            && string.Equals(loaded.RegistrationNumber, registration, StringComparison.Ordinal))
+            return true;
+        if (country.Length == 0)
+        {
+            if (!enabled && loaded is null) return true;
+            MessageBox.Show(this, T("Options.TaxCountryRequired"), Title,
+                MessageBoxButton.OK, MessageBoxImage.Warning);
+            return false;
+        }
+        try
+        {
+            TaxSvc.SetTaxEnabled(country, enabled, scheme, registration);
+            _taxLoadedSettings = new TaxSvc.TaxSettingsRec(country, enabled, scheme, registration);
+            return true;
+        }
+        catch (Exception ex)
+        {
+            AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "OptWin.SaveTaxes");
+            MessageBox.Show(this, ex.Message, Title, MessageBoxButton.OK, MessageBoxImage.Error);
+            return false;
+        }
     }
 
     private async void LoadFiscal()
@@ -1888,6 +1994,8 @@ public sealed class OptWin : BaseWin
         if (!SaveBarcode())
             return;
         if (!SaveCompanyOptions())
+            return;
+        if (!SaveTaxes())
             return;
         if (!await SavePosAsync())
             return;

@@ -186,6 +186,15 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
     /// status shows the stored submission state.</summary>
     private readonly Button _btnEinv = new();
     private readonly TextBlock _lblEinvStatus = new() { Margin = new Thickness(8, 4, 0, 0), VerticalAlignment = VerticalAlignment.Center };
+    /// <summary>Per-tax statement under the footer totals (Ultimate
+    /// 11.21): each tax named with rate, base and amount, from
+    /// InvDoc.TaxStatement — the same source print renders.</summary>
+    private readonly TextBlock _lblTaxStatement = new()
+    {
+        Margin = new Thickness(2, 4, 2, 0),
+        TextWrapping = TextWrapping.Wrap,
+        Visibility = Visibility.Collapsed
+    };
     /// <summary>W23 approval workflow (migration 098): submit / approve /
     /// reject for native sales invoices and quotations. The buttons act on
     /// the stored approval_state through InvRepo; posting itself enforces
@@ -2085,6 +2094,11 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
         grid.Children.Add(colExtra);
         grid.Children.Add(colDisc);
         grid.Children.Add(colTotals);
+        grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+        grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+        Grid.SetRow(_lblTaxStatement, 1);
+        Grid.SetColumnSpan(_lblTaxStatement, 3);
+        grid.Children.Add(_lblTaxStatement);
         return grid;
     }
 
@@ -3572,6 +3586,7 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
         if (!_txtPaymentValue.IsFocused)
             _txtPaymentValue.Text = FormatAmt(_doc.PaidAmount);
         RefreshMarginDisplay();
+        RefreshTaxStatement();
 
         _lblStatus.Text = _doc.Status switch
         {
@@ -3581,6 +3596,27 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
             _ => Tf("Invoice.StatusDraft", "Draft")
         };
         RefreshEInvoiceStatus();
+    }
+
+    /// <summary>Names each tax on the document with rate, base and
+    /// amount (Ultimate 11.21). Hidden when tax is disabled for the
+    /// company, on stock-only documents, or when no line carries a
+    /// tax — a tax-free document invents no statement.</summary>
+    private void RefreshTaxStatement()
+    {
+        var rows = IsServiceDoc || !TaxSvc.IsEnabled
+            ? Array.Empty<TaxStatementEntry>()
+            : _doc.TaxStatement(code => _taxCodes.FirstOrDefault(x =>
+                string.Equals(x.Code, code, StringComparison.OrdinalIgnoreCase))?.Name);
+        _lblTaxStatement.Visibility = rows.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+        if (rows.Count == 0)
+        {
+            _lblTaxStatement.Text = string.Empty;
+            return;
+        }
+        _lblTaxStatement.Text = string.Join("    ", rows.Select(r =>
+            $"{r.Name} {r.Rate.ToString("0.##", CultureInfo.InvariantCulture)}%: " +
+            $"{Tf("Invoice.TaxBase", "base")} {FormatAmt(r.TaxableBase)} = {FormatAmt(r.Amount)}"));
     }
 
     /// <summary>Gulf e-invoicing (migration 142): shows the stored

@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Linq;
+using ShouTech.App.Reporting.Invoices;
 using ShouTech.App.Services;
 using Xunit;
 
@@ -304,6 +305,150 @@ public sealed class TaxEngineTests
             new System.DateTime(2026, 1, 1), new System.DateTime(2026, 12, 31),
             bs, new List<IReadOnlyDictionary<string, object?>>());
         Assert.NotEmpty(result.Issues);
+    }
+
+    // ---- Ultimate 11.19-11.21: central document calculator ----
+
+    [Fact]
+    public void CalculateDocument_TwoTaxesOneLine_NamesEachWithBaseAndAmount()
+    {
+        var result = TaxCalculator.CalculateDocument(
+            new List<TaxLineInput>
+            {
+                new(1000m, 100m, new List<TaxComponentDefinition>
+                {
+                    new("VAT15", 15m, Name: "Value Added Tax"),
+                    new("EXC5", 5m, IsCompound: true, Name: "Excise")
+                })
+            },
+            taxInclusive: false, discountBeforeTax: true, TaxRoundingLevel.Line);
+
+        Assert.Equal(900m, result.SubtotalBeforeTax);
+        Assert.Equal(186.75m, result.TaxTotal);
+        Assert.Equal(1086.75m, result.GrandTotal);
+        Assert.Equal(2, result.Statement.Count);
+        Assert.Equal("Value Added Tax", result.Statement[0].Name);
+        Assert.Equal(900m, result.Statement[0].TaxableBase);
+        Assert.Equal(135m, result.Statement[0].Amount);
+        Assert.Equal("Excise", result.Statement[1].Name);
+        Assert.Equal(1035m, result.Statement[1].TaxableBase);
+        Assert.Equal(51.75m, result.Statement[1].Amount);
+    }
+
+    [Fact]
+    public void CalculateDocument_Inclusive_ExtractsTaxFromEnteredPrice()
+    {
+        var result = TaxCalculator.CalculateDocument(
+            new List<TaxLineInput>
+            {
+                new(1150m, 0m, new List<TaxComponentDefinition> { new("VAT15", 15m, Name: "VAT") })
+            },
+            taxInclusive: true, discountBeforeTax: true, TaxRoundingLevel.Line);
+
+        Assert.Equal(1000m, result.SubtotalBeforeTax);
+        Assert.Equal(150m, result.TaxTotal);
+        Assert.Equal(1150m, result.GrandTotal);
+    }
+
+    [Fact]
+    public void CalculateDocument_DiscountAfterTax_TaxesPreDiscountBase()
+    {
+        var lines = new List<TaxLineInput>
+        {
+            new(1000m, 100m, new List<TaxComponentDefinition> { new("VAT15", 15m, Name: "VAT") })
+        };
+        var after = TaxCalculator.CalculateDocument(lines, false, false, TaxRoundingLevel.Line);
+        var before = TaxCalculator.CalculateDocument(lines, false, true, TaxRoundingLevel.Line);
+
+        Assert.Equal(150m, after.TaxTotal);
+        Assert.Equal(1050m, after.GrandTotal);
+        Assert.Equal(135m, before.TaxTotal);
+        Assert.Equal(1035m, before.GrandTotal);
+    }
+
+    [Fact]
+    public void CalculateDocument_ExemptZeroOutOfScope_StayDistinct()
+    {
+        var result = TaxCalculator.CalculateDocument(
+            new List<TaxLineInput>
+            {
+                new(500m, 0m, new List<TaxComponentDefinition>
+                    { new("EXM", 0m, Name: "Exempt", Treatment: TaxTreatment.Exempt) }),
+                new(300m, 0m, new List<TaxComponentDefinition>
+                    { new("ZRO", 0m, Name: "Zero rated", Treatment: TaxTreatment.ZeroRated) }),
+                new(200m, 0m, new List<TaxComponentDefinition>
+                    { new("OUT", 0m, Name: "Out of scope", Treatment: TaxTreatment.OutOfScope) }),
+                new(1000m, 0m, new List<TaxComponentDefinition> { new("VAT10", 10m, Name: "VAT") })
+            },
+            taxInclusive: false, discountBeforeTax: true, TaxRoundingLevel.Line);
+
+        Assert.Equal(100m, result.TaxTotal);
+        Assert.Equal(2100m, result.GrandTotal);
+        Assert.Equal(4, result.Statement.Count);
+        Assert.Contains(result.Statement, e => e.Treatment == TaxTreatment.Exempt && e.TaxableBase == 500m && e.Amount == 0m);
+        Assert.Contains(result.Statement, e => e.Treatment == TaxTreatment.ZeroRated && e.TaxableBase == 300m && e.Amount == 0m);
+        Assert.Contains(result.Statement, e => e.Treatment == TaxTreatment.OutOfScope && e.TaxableBase == 200m && e.Amount == 0m);
+        Assert.Contains(result.Statement, e => e.Treatment == TaxTreatment.Standard && e.Amount == 100m);
+    }
+
+    [Fact]
+    public void CalculateDocument_DocumentRounding_DeclaresDifferenceFromLineRounding()
+    {
+        var lines = new List<TaxLineInput>
+        {
+            new(0.15m, 0m, new List<TaxComponentDefinition> { new("VAT10", 10m, Name: "VAT") }),
+            new(0.15m, 0m, new List<TaxComponentDefinition> { new("VAT10", 10m, Name: "VAT") }),
+            new(0.15m, 0m, new List<TaxComponentDefinition> { new("VAT10", 10m, Name: "VAT") })
+        };
+        var byLine = TaxCalculator.CalculateDocument(lines, false, true, TaxRoundingLevel.Line);
+        var byDocument = TaxCalculator.CalculateDocument(lines, false, true, TaxRoundingLevel.Document);
+
+        Assert.Equal(0.06m, byLine.TaxTotal);
+        Assert.Equal(0.05m, byDocument.TaxTotal);
+        Assert.Equal(-0.01m, byDocument.RoundingDifference);
+        Assert.Single(byDocument.Statement);
+        Assert.Equal(0.45m, byDocument.Statement[0].TaxableBase);
+    }
+
+    [Fact]
+    public void CalculateDocument_NonStandardTreatmentWithRate_IsRejected()
+    {
+        Assert.Throws<System.ArgumentException>(() => TaxCalculator.CalculateDocument(
+            new List<TaxLineInput>
+            {
+                new(100m, 0m, new List<TaxComponentDefinition>
+                    { new("EXM", 5m, Treatment: TaxTreatment.Exempt) })
+            },
+            taxInclusive: false, discountBeforeTax: true, TaxRoundingLevel.Line));
+    }
+
+    [Fact]
+    public void InvDocTaxStatement_GroupsByTaxAndNamesIt_StockDocHasNone()
+    {
+        var doc = new InvDoc
+        {
+            Kind = InvDocKind.SalesInvoice,
+            Lines =
+            {
+                new InvLine { LineNo = 1, Qty = 2m, UnitPrice = 100m, TaxCode = "VAT15", TaxRate = 15m },
+                new InvLine { LineNo = 2, Qty = 1m, UnitPrice = 50m, TaxCode = "VAT15", TaxRate = 15m },
+                new InvLine { LineNo = 3, Qty = 1m, UnitPrice = 80m, TaxCode = "ZRO", TaxRate = 0m }
+            }
+        };
+        var rows = doc.TaxStatement(code => code == "VAT15" ? "Value Added Tax" : "Zero rated");
+
+        Assert.Equal(2, rows.Count);
+        var vat = rows.Single(r => r.Code == "VAT15");
+        Assert.Equal("Value Added Tax", vat.Name);
+        Assert.Equal(250m, vat.TaxableBase);
+        Assert.Equal(37.5m, vat.Amount);
+        var zero = rows.Single(r => r.Code == "ZRO");
+        Assert.Equal(TaxTreatment.ZeroRated, zero.Treatment);
+        Assert.Equal(0m, zero.Amount);
+        Assert.Equal(doc.TaxAmount, rows.Sum(r => r.Amount));
+
+        doc.Kind = InvDocKind.StockIn;
+        Assert.Empty(doc.TaxStatement());
     }
 
 }
