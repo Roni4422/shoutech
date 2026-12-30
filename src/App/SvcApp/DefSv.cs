@@ -334,6 +334,8 @@ public sealed class DefinitionService
             throw new ArgumentException("Installment schedule row is required.", nameof(scheduleId));
         if (amount <= 0m)
             throw new InvalidOperationException("A manual installment payment must be greater than zero.");
+        if (paidDate > DateOnly.FromDateTime(DateTime.Today))
+            throw new InvalidOperationException("A manual installment payment date cannot be in the future.");
         if (referenceNo?.Length > 160)
             throw new InvalidOperationException("The payment reference cannot exceed 160 characters.");
         if (notes?.Length > 2000)
