@@ -50,6 +50,9 @@
          tests are Infra/App only; run them in the Linux job too. -->
     <Compile Include="RolT.cs" Condition="'$(DatabaseOnly)' == 'true'" />
     <Compile Include="ErpSvT.cs" Condition="'$(DatabaseOnly)' == 'true'" />
+    <!-- Field/label density contract: pure logic + source guards, Linux job too. -->
+    <Compile Include="FldLblT.cs" Condition="'$(DatabaseOnly)' == 'true'" />
+    <Compile Include="..\..\app\SvcApp\FldLbl.cs" Link="FldLbl.cs" Condition="'$(DatabaseOnly)' == 'true'" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\ShouTech.ERP.csproj" Condition="'$(DatabaseOnly)' != 'true'" />
