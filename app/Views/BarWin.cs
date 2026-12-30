@@ -572,11 +572,13 @@ public sealed class BarWin : BaseWin
                 Background = Brushes.White,
                 Margin = new Thickness(16)
             };
-            var shown = 0;
+            // Preview is the print job itself: every table row
+            // with its own name/price/unit/barcode, repeated by
+            // its copies, in the one chosen design template.
             foreach (var row in rows)
             {
-                var copies = Math.Min(Math.Clamp(row.Copies, 1, 500), 12);
-                for (var i = 0; i < copies && shown < 48; i++, shown++)
+                var copies = Math.Clamp(row.Copies, 1, 500);
+                for (var i = 0; i < copies; i++)
                     page.Children.Add(BarcodeLabelPrinter.BuildLabel(
                         string.Join(" ", new[] { row.Name, row.Color, row.Size }
                             .Where(x => !string.IsNullOrWhiteSpace(x))),
