@@ -593,7 +593,7 @@ public static class DbConv
                 var timing = System.Text.RegularExpressions.Regex.Match(
                     sql, @"\b(BEFORE|AFTER|INSTEAD\s+OF)\b", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
                 var action = System.Text.RegularExpressions.Regex.Match(
-                    sql, @"\b(INSERT|UPDATE|DELETE)\b\s+ON\b", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+                    sql, @"\b(INSERT|UPDATE|DELETE)\b(?:\s+OF\s+[^;]+?)?\s+ON\b", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
                 if (!timing.Success || !action.Success)
                 {
                     schemaIssues.Add($"SQLite trigger on '{table}' has an unsupported or unreadable definition.");
