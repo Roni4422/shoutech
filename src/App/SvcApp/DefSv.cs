@@ -260,13 +260,19 @@ public sealed class DefinitionService
         RequireCompany(companyId);
         RequireActor(actor);
         ArgumentNullException.ThrowIfNull(plan);
+        if (!InstallmentModes.All.Contains(plan.Mode, StringComparer.OrdinalIgnoreCase))
+            throw new InvalidOperationException("Select a supported installment operation mode.");
         if (plan.DownPayment > 0m)
             throw new InvalidOperationException(
-                "A down payment cannot reduce the installment balance by manual entry. Post the customer receipt first and create the plan for the verified outstanding balance.");
-        if (!string.Equals(plan.SourceDocTable, "SALES", StringComparison.OrdinalIgnoreCase)
-            || plan.SourceDocId is not long sourceDocId || sourceDocId <= 0)
+                "A down payment cannot reduce the installment balance by manual entry. Enter the amount that is actually being scheduled.");
+        if (string.Equals(plan.Mode, InstallmentModes.InvoiceLinked, StringComparison.OrdinalIgnoreCase)
+            && (!string.Equals(plan.SourceDocTable, "SALES", StringComparison.OrdinalIgnoreCase)
+                || plan.SourceDocId is not long sourceDocId || sourceDocId <= 0))
             throw new InvalidOperationException(
-                "An installment plan must be linked to a posted sales invoice or POS sale.");
+                "Invoice-linked installment plans must be opened from a posted sales invoice or POS sale.");
+        if (string.Equals(plan.Mode, InstallmentModes.Independent, StringComparison.OrdinalIgnoreCase)
+            && (plan.SourceDocId is not null || !string.IsNullOrWhiteSpace(plan.SourceDocTable)))
+            throw new InvalidOperationException("Independent installment plans cannot carry an invoice source link.");
         if (string.IsNullOrWhiteSpace(plan.PartyCode))
             throw new InvalidOperationException("Party code is required for an installment plan.");
         if (!string.IsNullOrWhiteSpace(plan.CurrencyCode)
