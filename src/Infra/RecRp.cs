@@ -111,7 +111,7 @@ public sealed class ReconciliationRepository : IReconciliationRepository
         await using var command = CreateCommand(connection, null,
             $"""
             SELECT d.doc_id, d.doc_no, d.doc_date, d.party_id, d.party_name, d.currency_code, d.grand_total, d.paid_amount,
-                   COALESCE((SELECT SUM(a.amount) FROM payment_allocations a
+                   COALESCE((SELECT SUM(a.amount - COALESCE(a.released_amount, 0)) FROM payment_allocations a
                              WHERE a.company_id = @company AND a.doc_table = @docTable AND a.doc_id = d.doc_id
                                AND (a.document_company_id = CAST(d.company_id AS TEXT)
                                     OR (a.document_company_id IS NULL AND a.company_id = CAST(d.company_id AS TEXT)))), 0) AS allocated,
@@ -787,6 +787,131 @@ public sealed class ReconciliationRepository : IReconciliationRepository
 
             return allocationIdForJournal;
         }
+    }
+
+    internal Guid AllocateInstallmentReceiptInTransaction(
+        DbConnection connection, DbTransaction transaction, string companyId,
+        long paymentLedgerId, long salesDocumentId, decimal amount, string userId)
+        => AllocateCoreAsync(
+            connection, transaction, companyId, "C", paymentLedgerId,
+            "SALES", salesDocumentId, amount, userId,
+            "Installment receipt allocation", 0m, null, CancellationToken.None)
+            .GetAwaiter().GetResult();
+
+    internal void ReleaseInstallmentAllocationForRefundInTransaction(
+        DbConnection connection, DbTransaction transaction, string companyId,
+        string documentCompanyId, string scheduleId, long paymentLedgerId,
+        long salesDocumentId, Guid refundJournalId, Guid originalReceiptJournalId,
+        decimal amount, string userId)
+    {
+        if (amount <= 0m || refundJournalId == Guid.Empty || originalReceiptJournalId == Guid.Empty)
+            throw new InvalidOperationException("The installment refund allocation details are invalid.");
+
+        string allocationIdText;
+        string documentNo;
+        decimal allocatedAmount;
+        decimal releasedAmount;
+        var lockSuffix = _provider == "PostgreSQL" ? " FOR UPDATE" : string.Empty;
+        using (var allocation = CreateCommand(connection, transaction,
+            """
+            SELECT allocation_id, doc_no, amount, released_amount
+            FROM payment_allocations
+            WHERE company_id = @company
+              AND payment_ledger_id = @payment
+              AND doc_table = 'SALES'
+              AND doc_id = @doc
+              AND CAST(document_company_id AS TEXT) = @documentCompany
+              AND COALESCE(source_kind, 'PAYMENT') = 'PAYMENT'
+            """ + lockSuffix))
+        {
+            Add(allocation, "@company", companyId.Trim());
+            Add(allocation, "@payment", paymentLedgerId);
+            Add(allocation, "@doc", salesDocumentId);
+            Add(allocation, "@documentCompany", documentCompanyId);
+            using var reader = allocation.ExecuteReader();
+            if (!reader.Read())
+                throw new InvalidOperationException("The installment receipt has no invoice allocation to refund.");
+            allocationIdText = ReadString(reader, 0) ?? string.Empty;
+            documentNo = ReadString(reader, 1) ?? string.Empty;
+            allocatedAmount = ReadDecimal(reader, 2);
+            releasedAmount = ReadDecimal(reader, 3);
+            if (reader.Read())
+                throw new InvalidOperationException("The installment receipt has more than one allocation for its source invoice; manual reconciliation is required.");
+        }
+
+        if (!Guid.TryParse(allocationIdText, out var allocationId)
+            || amount > allocatedAmount - releasedAmount + Tolerance)
+            throw new InvalidOperationException("The installment refund exceeds the unreleased invoice allocation.");
+
+        using (var release = CreateCommand(connection, transaction,
+            """
+            UPDATE payment_allocations
+            SET released_amount = released_amount + @amount
+            WHERE allocation_id = @allocation
+              AND company_id = @company
+              AND released_amount <= amount - @amount + @tolerance
+            """))
+        {
+            Add(release, "@amount", amount);
+            Add(release, "@allocation", FormatGuid(allocationId));
+            Add(release, "@company", companyId.Trim());
+            Add(release, "@tolerance", Tolerance);
+            if (release.ExecuteNonQuery() != 1)
+                throw new InvalidOperationException("The installment allocation changed while the refund was being posted.");
+        }
+
+        var table = DocumentTable("SALES");
+        using (var document = CreateCommand(connection, transaction,
+            $"""
+            UPDATE {table}
+            SET paid_amount = CASE
+                WHEN paid_amount <= @amount + @tolerance THEN 0
+                ELSE paid_amount - @amount
+            END
+            WHERE CAST(company_id AS TEXT) = @documentCompany
+              AND doc_id = @doc
+              AND {NotDeleted}
+              AND paid_amount >= @amount - @tolerance
+            """))
+        {
+            Add(document, "@amount", amount);
+            Add(document, "@tolerance", Tolerance);
+            Add(document, "@documentCompany", documentCompanyId);
+            Add(document, "@doc", salesDocumentId);
+            if (document.ExecuteNonQuery() != 1)
+                throw new InvalidOperationException("The source invoice paid amount cannot be reduced by this refund.");
+        }
+
+        using (var audit = CreateCommand(connection, transaction,
+            """
+            INSERT INTO installment_allocation_refunds
+                (refund_id, company_id, schedule_id, refund_journal_id,
+                 original_receipt_journal_id, allocation_id, payment_ledger_id,
+                 doc_table, doc_id, document_company_id, amount, released_by)
+            VALUES
+                (@id, @company, @schedule, @refundJournal, @receiptJournal,
+                 @allocation, @payment, 'SALES', @doc, @documentCompany, @amount, @user)
+            """))
+        {
+            Add(audit, "@id", FormatGuid(Guid.NewGuid()));
+            Add(audit, "@company", companyId.Trim());
+            Add(audit, "@schedule", scheduleId);
+            Add(audit, "@refundJournal", FormatGuid(refundJournalId));
+            Add(audit, "@receiptJournal", FormatGuid(originalReceiptJournalId));
+            Add(audit, "@allocation", FormatGuid(allocationId));
+            Add(audit, "@payment", paymentLedgerId);
+            Add(audit, "@doc", salesDocumentId);
+            Add(audit, "@documentCompany", documentCompanyId);
+            Add(audit, "@amount", amount);
+            Add(audit, "@user", userId);
+            audit.ExecuteNonQuery();
+        }
+
+        DocEvents.Write(
+            connection, transaction, _provider, documentCompanyId,
+            "SALES", "SAL", salesDocumentId, documentNo,
+            DocEventTypes.Allocated, userId,
+            $"Installment refund released {amount.ToString(CultureInfo.InvariantCulture)} from receipt journal {originalReceiptJournalId:D}.");
     }
 
     /// <summary>
