@@ -1146,9 +1146,10 @@ internal static class SteiSvc
     /// stores) without decrypting company data. Legacy packages that
     /// excluded users report CompleteBackup=false — never "complete".</summary>
     internal static async Task<SteiManifest> ReadManifestAsync(
-        string path, CancellationToken ct = default)
+        string path, CancellationToken ct = default,
+        bool allowTemporaryExtension = false)
     {
-        var container = await ReadContainerAsync(path, ct);
+        var container = await ReadContainerAsync(path, ct, allowTemporaryExtension);
         ValidateManifest(container.Manifest);
         return container.Manifest;
     }
@@ -4393,7 +4394,7 @@ internal static class SteiSvc
                 }
 
                 var source = await SteiSvc.MeasureSourceAsync(ct);
-                var drillManifest = await SteiSvc.ReadManifestAsync(backupFilePath, ct);
+                var drillManifest = await SteiSvc.ReadManifestAsync(backupFilePath, ct, allowTemporaryExtension);
                 var password = LocalBackupKey.PasswordFor(drillManifest);
                 var outcome = await SteiSvc.DrillRestoreAsync(
                     backupFilePath, password, tempDbPath, allowTemporaryExtension, ct);

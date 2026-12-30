@@ -147,7 +147,7 @@ public sealed class EulaTests
         Assert.Contains("Name: \"core\"", iss, StringComparison.Ordinal);
         Assert.Contains("Flags: fixed", iss, StringComparison.Ordinal);
         Assert.Contains("Name: \"pgsql\"", iss, StringComparison.Ordinal);
-        Assert.Contains("Excludes: \"*.pdb,pgsql\\*,StSupp.*\"", iss,
+        Assert.Contains("Excludes: \"*.pdb,pgsql\\*,StSupp.*,StFix.*,StSrv.*,StUpd.*,StAct.*\"", iss,
             StringComparison.Ordinal);
         Assert.Contains("Components: pgsql", iss,
             StringComparison.Ordinal);

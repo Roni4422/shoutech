@@ -51,7 +51,7 @@ No ownership of the Software is transferred.
 
 4. Demo use
 Without activation the Software runs in demo mode: display only,
-50 entries or invoices in total, most windows and operations
+50 journal vouchers or invoices in total, most windows and operations
 disabled. A journal voucher is the collector of an accounting
 operation; each daily cash-book line that creates a journal
 number counts as one. There is no time-based trial. Licensee must not reset,

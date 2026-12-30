@@ -310,7 +310,7 @@ UPDATES, ENHANCEMENTS, OR MODIFICATIONS.
 --------------------------------------
 The native SQLite library is in the public domain; no license is
 required for its use. Company databases are encrypted at rest by
-SQLite3 Multiple Ciphers (SQLite3MC.PCLRaw.bundle), Copyright
+SQLite3 Multiple Ciphers (SQLite3MC.PCLRaw.bundle 2.3.3), Copyright
 (c) Ulrich Telle, licensed under the MIT License: permission is
 granted to use, copy, modify, merge, publish, distribute,
 sublicense and sell copies, provided the copyright notice and
