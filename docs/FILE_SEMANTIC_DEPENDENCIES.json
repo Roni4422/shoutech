@@ -1,12 +1,12 @@
 {
   "schema_version": 3,
-  "generated_from_commit": "5b484905f678ead524c4ab5181bfa50ead5e69e0",
+  "generated_from_commit": "02863d3d2d97f8ceb649d78d47bdf42f44d38694",
   "analyzer": "Roslyn C# semantic symbol binding, WPF XAML class/resource/source references, and local C/C\u002B\u002B include resolution",
   "scope": {
     "csharp_files": 624,
     "xaml_files": 30,
     "native_files": 25,
-    "resolved_symbol_nodes": 846619,
+    "resolved_symbol_nodes": 846640,
     "csharp_files_included": "All tracked C# source files across the repository, including app/, src/, tests/, tools/, svc/, dev/ and root entry points. Historical archive snapshots and generated build output are excluded.",
     "limitation": "Best-effort cross-project Roslyn binding plus local C/C\u002B\u002B include resolution. Unresolved external/package/WPF symbols, project-specific build constants, conditional includes and compiler include paths may prevent some bindings. Reflection, runtime DI registration, generated code, dynamic resource keys and runtime-composed paths may be absent."
   },
@@ -428,6 +428,7 @@
       "app/SvcApp/SchMig.cs",
       "app/SvcApp/ShcTemp.cs",
       "app/SvcApp/TaxEngine.cs",
+      "app/SvcApp/XptCry.cs",
       "app/UsrPref.cs",
       "src/Dom/ErrorCodes.cs",
       "src/Dom/NumFmt.cs",
@@ -9211,6 +9212,7 @@
     ],
     "app/SvcApp/XptCry.cs": [
       "app/Rptng/InvTpl.cs",
+      "app/SvcApp/Company.cs",
       "app/SvcApp/DtExS.cs",
       "app/SvcApp/XptServ.cs"
     ],
