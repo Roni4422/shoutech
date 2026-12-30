@@ -1,12 +1,12 @@
 {
   "schema_version": 3,
-  "generated_from_commit": "ce6828a8551215a05a2ba637347a27842c07a772",
+  "generated_from_commit": "ba596d4494c900c618411a730a6dcf9a60105030",
   "analyzer": "Roslyn C# semantic symbol binding, WPF XAML class/resource/source references, and local C/C\u002B\u002B include resolution",
   "scope": {
     "csharp_files": 626,
     "xaml_files": 30,
     "native_files": 25,
-    "resolved_symbol_nodes": 850672,
+    "resolved_symbol_nodes": 851305,
     "csharp_files_included": "All tracked C# source files across the repository, including app/, src/, tests/, tools/, svc/, dev/ and root entry points. Historical archive snapshots and generated build output are excluded.",
     "limitation": "Best-effort cross-project Roslyn binding plus local C/C\u002B\u002B include resolution. Unresolved external/package/WPF symbols, project-specific build constants, conditional includes and compiler include paths may prevent some bindings. Reflection, runtime DI registration, generated code, dynamic resource keys and runtime-composed paths may be absent."
   },
@@ -470,6 +470,7 @@
       "app/SvcApp/Inventory.cs",
       "app/SvcApp/IServices.cs",
       "app/SvcApp/Permissions.cs",
+      "app/SvcApp/XptCry.cs",
       "app/Views/AppState.cs",
       "src/Dom/ErrorCodes.cs",
       "src/Dom/NumFmt.cs",
@@ -938,7 +939,9 @@
       "app/AppConfig.cs",
       "app/SvcApp/AppHost.cs",
       "app/SvcApp/Data.cs",
+      "app/SvcApp/DbEnc.cs",
       "app/SvcApp/ErrorCatalog.cs",
+      "app/SvcApp/XptCry.cs",
       "src/Dom/ErrorCodes.cs",
       "src/Dom/NumFmt.cs",
       "src/Infra/GuardedDb.cs"
@@ -5160,7 +5163,8 @@
       "tests/Kern.Tests/TstMig.cs"
     ],
     "tests/Kern.Tests/LogSvT.cs": [
-      "app/SvcApp/Data.cs"
+      "app/SvcApp/Data.cs",
+      "app/SvcApp/XptCry.cs"
     ],
     "tests/Kern.Tests/LookupSearchTests.cs": [
       "app/SvcApp/LookupSearch.cs"
@@ -7788,6 +7792,7 @@
       "app/SvcApp/Backup.cs",
       "app/SvcApp/Company.cs",
       "app/SvcApp/Data.cs",
+      "app/SvcApp/PrefDb.cs",
       "app/SvcApp/SchMig.cs",
       "tests/Kern.Tests/DbEncT.cs"
     ],
@@ -9246,13 +9251,16 @@
       "app/SvcApp/Backup.cs",
       "app/SvcApp/CheckIn.cs",
       "app/SvcApp/Company.cs",
+      "app/SvcApp/Data.cs",
       "app/SvcApp/DbEnc.cs",
       "app/SvcApp/DsgFlS.cs",
       "app/SvcApp/DtExS.cs",
       "app/SvcApp/Entitlements.cs",
       "app/SvcApp/Online.cs",
+      "app/SvcApp/PrefDb.cs",
       "app/SvcApp/Trial.cs",
       "app/SvcApp/XptServ.cs",
+      "tests/Kern.Tests/LogSvT.cs",
       "tests/Kern.Tests/SecStT.cs"
     ],
     "app/SvcApp/XptServ.cs": [
