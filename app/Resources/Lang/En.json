@@ -3712,7 +3712,10 @@
     "LegacyReadOnly": "This older plan has no verified invoice source. It is read-only until it is reviewed and migrated.",
     "CancelRefund": "Cancel Refund",
     "RefundVoucherNo": "Refund Voucher No.",
-    "RefundVoucherAmount": "Refund Voucher Amount"
+    "RefundVoucherAmount": "Refund Voucher Amount",
+    "Overdue": "Overdue",
+    "DueToday": "Due today",
+    "DueTomorrow": "Due tomorrow"
   },
   "Loyalty": {
     "Title": "Loyalty Points",
