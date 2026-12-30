@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "ee6ad48612049022ef82ea8a93efdf394be57c38",
+  "generated_from_commit": "06b509a1859405d7dee5f5ec893652558b8c9f21",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -185,10 +185,10 @@
     },
     {
       "path": "app/InvDoc.cs",
-      "bytes": 30026,
-      "lines": 611,
-      "sha256": "6ca4904ca165c2a476c87b565ed91bbc233dc0c32d3d35046d7746a184b0a48b",
-      "git_blob": "7bd0239e9107a148af4c9d3f5c06b0e1bafb4358",
+      "bytes": 31889,
+      "lines": 647,
+      "sha256": "17c40170c58371d23b24607c9b97f0c33569f38254e4861e820b1bc2b9858f37",
+      "git_blob": "cdccc247d3a38a9cdca5d492dfe6ba8f182158fc",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Commercial document kinds used across sales and purchases."
@@ -565,40 +565,40 @@
     },
     {
       "path": "app/Resources/Lang/Ar.json",
-      "bytes": 473955,
-      "lines": 8559,
-      "sha256": "c7b55f93073eae21db09f102b71541a8ae523b9f58dd4c8e2eebdf94be5214fa",
-      "git_blob": "ad95969038f0fef64790ad186a4fe8a241a8577d",
+      "bytes": 474685,
+      "lines": 8568,
+      "sha256": "b7f73b063657b005c0311e3c53a9c245a4e45823688935968471e044b54cb5fb",
+      "git_blob": "9b49611c82275f627fc746d783399c5685b24cef",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
     },
     {
       "path": "app/Resources/Lang/En.json",
-      "bytes": 357201,
-      "lines": 8415,
-      "sha256": "d7ab4cfba7e814c5d5889e431afacb7c67b4847a580a9fe37e86e562ce74748d",
-      "git_blob": "b80a6b9c0ba0c1e9a68c7e6589306fb1cc5934f9",
+      "bytes": 357725,
+      "lines": 8424,
+      "sha256": "4b883a8baa3a3060ca59d947f61e362ec08ba7081f790bf05e243102ee0a29c1",
+      "git_blob": "05d41ca4fe9ee5c2e710f8f84bf74bb823c7c65c",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
     },
     {
       "path": "app/Resources/Lang/Fr.json",
-      "bytes": 397041,
-      "lines": 8426,
-      "sha256": "cbd00a245dacd22a94b416a6defda1cd436ea4f045a85cd073d2193e6e1f0bf7",
-      "git_blob": "1a629ffc55d33f5373e1bedf0f61b690c52c5d4e",
+      "bytes": 397663,
+      "lines": 8435,
+      "sha256": "7d57ed265a5eeae3c172648288fd0cd9bd6ce5f2cb161bc2c51bc6ad31419e91",
+      "git_blob": "46b77c5b2e651acf1fa89b659551acdc09feca1c",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
     },
     {
       "path": "app/Resources/Lang/Tr.json",
-      "bytes": 375292,
-      "lines": 8426,
-      "sha256": "1c68a886d853ff273d76221c2aff4eb42923b30a200cfbe26d06a6621b3e9391",
-      "git_blob": "548ddff01d15fbb1647522166b35290ecea16d26",
+      "bytes": 375861,
+      "lines": 8435,
+      "sha256": "69714ff4de4b2d1fcae5a3ea409325e98a8496d012241a3cc5527c50b567f903",
+      "git_blob": "62cba7a2e648ca9e6a4abe9de59636f246c5b0a7",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
@@ -1085,10 +1085,10 @@
     },
     {
       "path": "app/SvcApp/InvPrn.cs",
-      "bytes": 47020,
-      "lines": 1032,
-      "sha256": "5daa62c811d326b24834715a3923755e75957fed6e850884620ab64b18a53016",
-      "git_blob": "72dc681b1de233f3f43760a237d58fee3c6f170d",
+      "bytes": 48564,
+      "lines": 1064,
+      "sha256": "b6848c68a6e547697b5f0141dcbd2d5d90623dd42927cb2525ee598404bc3014",
+      "git_blob": "f943b92a329dfc9265bd1d31732dc745b0ce2ff0",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Invoice print / PDF pipeline. Renders a professional bilingual-capable invoice visual then reuses / ."
@@ -1495,10 +1495,10 @@
     },
     {
       "path": "app/SvcApp/TaxEngine.cs",
-      "bytes": 45850,
-      "lines": 601,
-      "sha256": "8794d7b04675aa8da219e836213f44b1d069355c039fdbcad48e3ae931f43841",
-      "git_blob": "6d2257810e33b03c9819218acff5224a3d04aab3",
+      "bytes": 52673,
+      "lines": 765,
+      "sha256": "525795fbb2d06d51af608b63b4c985312a7d5484ff2deaeffebcf2d43856185d",
+      "git_blob": "33bc93fd57694010f0e472e0423072b6966f9422",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Returns the jurisdiction's safe starter rules. These are baseline standard-rate rules only; they do not classify products or replace reduced-rate, exemption, place-of-supply, or filing rules. Jurisdictions without a single general indirect-"
@@ -2515,10 +2515,10 @@
     },
     {
       "path": "app/Views/InvoiceWin.cs",
-      "bytes": 264035,
-      "lines": 5508,
-      "sha256": "1f5a52a6f9f03366481a074e0dd6e9b8c84f2ec70f6045d2b7832dc4d8d07d36",
-      "git_blob": "a0b1c599cb4338ea2501204d454b6a7712040ec2",
+      "bytes": 265859,
+      "lines": 5544,
+      "sha256": "4cc04b8a187cc566aaab568e883942f8314fdef991114f03d474976db6680b8a",
+      "git_blob": "3fe548934b8c193225a7fdafb96ac69f14fc4d2b",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Shared editor for sales, purchase, return, and related commercial documents. Header / footer layout follows Phoenix-style invoice windows: right payment & document fields, middle party/rep/warehouse, left cost centre & accounts, footer tota"
@@ -2805,10 +2805,10 @@
     },
     {
       "path": "app/Views/OptWin.cs",
-      "bytes": 104865,
-      "lines": 2080,
-      "sha256": "9dd37867a9ff2ef5d76597de67fc9797a4792ee5a5032860f6aa967d7e9d1863",
-      "git_blob": "6994e566dddfcf13fa04dfb6c3926a05aaf2b5c8",
+      "bytes": 109985,
+      "lines": 2188,
+      "sha256": "f9bd31924385415085bbda84f3f86c0acd60ca7cce458ee6a7406eacb1a4c49d",
+      "git_blob": "6732c7d1d04bc6558a6015c778416fd9e6633aa6",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Options window (services phase B1): the Al-Ameen-style single options surface over the per-user preferences (UsrPref) that were previously scattered across the shell menus and startup dialogs. Every field edits the stored preference and per"
@@ -4607,8 +4607,8 @@
       "path": "docs/FILE_DEPENDENCIES.json",
       "bytes": 859179,
       "lines": 19751,
-      "sha256": "dec6069c8bc63d6a4a9dbd2e4581623f12e6ef47aad31ffe6360da09790e7d42",
-      "git_blob": "5070e925b60fdf68385d6f89e9b46b79f433b227",
+      "sha256": "98c30e9050e2048a5b3750aab03eaf6f800a9d34e42985d860fb6d174dec93be",
+      "git_blob": "ad8b102ac75ce78b9884a1301ef7194187a6938a",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4617,8 +4617,8 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2657,
       "lines": 59,
-      "sha256": "c48deda27a531d4c68f613f60c3281b54663dca4c90513c3f5f227e8ad9330a0",
-      "git_blob": "07f364d5d00bdd7687e035608b94cea00aa64c09",
+      "sha256": "361bbc2585c6ff1d4836088976d83920d000e6334bc3308104cef910b25cf79c",
+      "git_blob": "07d803bbe5cc6a06c256b5ba3feabd41959d61b9",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
@@ -4627,8 +4627,8 @@
       "path": "docs/FILE_INDEX.md",
       "bytes": 301611,
       "lines": 1121,
-      "sha256": "50e8449c684b8b30503d8e5bcc61e1942ec29953335ef63560e6d804ca47e340",
-      "git_blob": "514af8edc15f8f9afa369c7e7e54f113b70582d9",
+      "sha256": "774aa0e5f64b7cf1ce05125eca5190eba0f3be5b218c95499cf40b600349b6b8",
+      "git_blob": "4630598a790ecd311df2ff910f3727c5af1406f2",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
@@ -4637,8 +4637,8 @@
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "bytes": 475568,
       "lines": 15395,
-      "sha256": "ddaaf99884fd33dc5b45eef78beccae7060a0941553098f66a8e7a238d95cbb8",
-      "git_blob": "1437e9799f711b542b4077d037d2aa4bc7c04e2a",
+      "sha256": "553f8ecfb02822b3ef1790214165f09bdc7a8c0b078d7e2ab502def7cc7e216a",
+      "git_blob": "a1972d158e38988527bb27ff3b400524d4ec3452",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -5852,6 +5852,16 @@
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: خطة Ultimate الكاملة — ShouTech ERP (2026-12-30)"
+    },
+    {
+      "path": "docs/ULTIMATE_S11_RESEARCH.md",
+      "bytes": 13563,
+      "lines": 95,
+      "sha256": "9d74550f7c731cc3349460804547f1f56bc4991bc096a170db8214b8db008fbe",
+      "git_blob": "3d50c35696c261c582baa475e6d326c4a9815d0b",
+      "role": "Engineering or product documentation",
+      "area": "Architecture, engineering, product and user documentation",
+      "description": "Documentation: بحث ومقارنة مرحلة 11 (ضرائب الخليج) و2.8 — بوابة قبل الكود"
     },
     {
       "path": "docs/USER_GUIDE_EN.md",
@@ -8915,10 +8925,10 @@
     },
     {
       "path": "tests/Kern.Tests/TaxEgT.cs",
-      "bytes": 11175,
-      "lines": 309,
-      "sha256": "078e65a52acdd414007a540c82821b19c891fe2cb8ae9378ba143d5218078869",
-      "git_blob": "b1ea10c6ae1ef69e190123432dcf41496121d519",
+      "bytes": 17806,
+      "lines": 454,
+      "sha256": "fdbf13ca0e8aa0b99d150aeb98871aed1578c58f1de057d3b69752a6ffc39da1",
+      "git_blob": "a71ca1e945b73af12e77501b4260d70e528fc4f1",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Declares TaxEngineTests"
@@ -13678,6 +13688,12 @@
     "docs/ULTIMATE_PLAN_2026-12-30.md": [
       "docs/SALE_READINESS.md"
     ],
+    "docs/ULTIMATE_S11_RESEARCH.md": [
+      "app/SvcApp/TaxEngine.cs",
+      "docs/GULF_TAX_LAW.md",
+      "docs/MULTI_TAX_STUDY.md",
+      "docs/TaxStatus.md"
+    ],
     "docs/USER_PREFS_DB_2026-12-30.md": [
       "tests/Kern.Tests/PrefDbT.cs"
     ],
@@ -14943,7 +14959,8 @@
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json",
-      "docs/GULF_TAX_LAW.md"
+      "docs/GULF_TAX_LAW.md",
+      "docs/ULTIMATE_S11_RESEARCH.md"
     ],
     "app/SvcApp/TaxSvc.cs": [
       "docs/FILE_DEPENDENCIES.json",
@@ -16860,7 +16877,8 @@
     ],
     "docs/GULF_TAX_LAW.md": [
       "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md"
+      "docs/FILE_INDEX.md",
+      "docs/ULTIMATE_S11_RESEARCH.md"
     ],
     "docs/HR_EOS_SETTLEMENT.md": [
       "docs/FILE_DEPENDENCIES.json",
@@ -16986,7 +17004,8 @@
     ],
     "docs/MULTI_TAX_STUDY.md": [
       "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md"
+      "docs/FILE_INDEX.md",
+      "docs/ULTIMATE_S11_RESEARCH.md"
     ],
     "docs/MWIN_PHENIX_STUDY.md": [
       "docs/FILE_DEPENDENCIES.json",
@@ -17391,7 +17410,8 @@
     "docs/TaxStatus.md": [
       "docs/FILE_ABBR.md",
       "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md"
+      "docs/FILE_INDEX.md",
+      "docs/ULTIMATE_S11_RESEARCH.md"
     ],
     "docs/UI_2030_AI_REPORT_ASSISTANT.md": [
       "docs/FILE_DEPENDENCIES.json",

@@ -1,12 +1,12 @@
 {
   "schema_version": 3,
-  "generated_from_commit": "ee6ad48612049022ef82ea8a93efdf394be57c38",
+  "generated_from_commit": "06b509a1859405d7dee5f5ec893652558b8c9f21",
   "analyzer": "Roslyn C# semantic symbol binding, WPF XAML class/resource/source references, and local C/C\u002B\u002B include resolution",
   "scope": {
     "csharp_files": 596,
     "xaml_files": 30,
     "native_files": 25,
-    "resolved_symbol_nodes": 827783,
+    "resolved_symbol_nodes": 828985,
     "csharp_files_included": "All tracked C# source files across the repository, including app/, src/, tests/, tools/, svc/, dev/ and root entry points. Historical archive snapshots and generated build output are excluded.",
     "limitation": "Best-effort cross-project Roslyn binding plus local C/C\u002B\u002B include resolution. Unresolved external/package/WPF symbols, project-specific build constants, conditional includes and compiler include paths may prevent some bindings. Reflection, runtime DI registration, generated code, dynamic resource keys and runtime-composed paths may be absent."
   },
@@ -95,6 +95,7 @@
     ],
     "app/InvDoc.cs": [
       "app/SvcApp/Accounting.cs",
+      "app/SvcApp/TaxEngine.cs",
       "src/Dom/Entty/Pos.cs",
       "src/Dom/ErrorCodes.cs",
       "src/Dom/NumFmt.cs",
@@ -692,6 +693,8 @@
       "app/SvcApp/PosTermRepo.cs",
       "app/SvcApp/PrintSetSvc.cs",
       "app/SvcApp/PrnPg.cs",
+      "app/SvcApp/TaxEngine.cs",
+      "app/SvcApp/TaxSvc.cs",
       "app/UsrPref.cs",
       "app/Views/AppState.cs",
       "src/Dom/Entty/Pos.cs",
@@ -2485,6 +2488,7 @@
       "app/SvcApp/Permissions.cs",
       "app/SvcApp/ShellContext.cs",
       "app/SvcApp/StkPost.cs",
+      "app/SvcApp/TaxEngine.cs",
       "app/SvcApp/TaxSvc.cs",
       "app/SvcApp/UiScaleSvc.cs",
       "app/SvcApp/VisuId.cs",
@@ -2891,6 +2895,8 @@
       "app/SvcApp/Permissions.cs",
       "app/SvcApp/PrintSetSvc.cs",
       "app/SvcApp/SrtRepo.cs",
+      "app/SvcApp/TaxEngine.cs",
+      "app/SvcApp/TaxSvc.cs",
       "app/SvcApp/UiScaleSvc.cs",
       "app/SvcApp/VisuId.cs",
       "app/SvcApp/WinAct.cs",
@@ -2903,6 +2909,7 @@
       "app/Views/CashDrawer.cs",
       "app/Views/F2WinUi.cs",
       "app/Views/PosTermWin.cs",
+      "app/Views/TaxSetupWin.cs",
       "src/App/SvcApp/OpsSv.cs",
       "src/App/SvcApp/OrderService.cs",
       "src/App/SvcApp/PosService.cs",
@@ -5645,6 +5652,7 @@
       "tests/Kern.Tests/TstMig.cs"
     ],
     "tests/Kern.Tests/TaxEgT.cs": [
+      "app/InvDoc.cs",
       "app/SvcApp/Rpt.cs",
       "app/SvcApp/TaxEngine.cs"
     ],
@@ -6776,6 +6784,7 @@
       "tests/Kern.Tests/PosBdT.cs",
       "tests/Kern.Tests/PosPermT.cs",
       "tests/Kern.Tests/PtyUnT.cs",
+      "tests/Kern.Tests/TaxEgT.cs",
       "tests/Kern.Tests/UntPsT.cs",
       "tests/Kern.Tests/WhBinT.cs",
       "tests/Kern.Tests/WthTxT.cs",
@@ -8678,8 +8687,12 @@
       "tests/Kern.Tests/StlT.cs"
     ],
     "app/SvcApp/TaxEngine.cs": [
+      "app/InvDoc.cs",
       "app/SvcApp/Company.cs",
+      "app/SvcApp/InvPrn.cs",
       "app/SvcApp/TaxSvc.cs",
+      "app/Views/InvoiceWin.cs",
+      "app/Views/OptWin.cs",
       "app/Views/StpWiz.xaml.cs",
       "app/Views/TaxSetupWin.cs",
       "tests/Kern.Tests/TaxEgT.cs"
@@ -8687,10 +8700,12 @@
     "app/SvcApp/TaxSvc.cs": [
       "app/SvcApp/CardStore.cs",
       "app/SvcApp/EinvSvc.cs",
+      "app/SvcApp/InvPrn.cs",
       "app/SvcApp/TxRpS.cs",
       "app/Views/CrmOppWin.cs",
       "app/Views/DashVw.xaml.cs",
       "app/Views/InvoiceWin.cs",
+      "app/Views/OptWin.cs",
       "app/Views/OrdWin.cs",
       "app/Views/PosReturnWin.cs",
       "app/Views/PosWin.cs",
@@ -10161,7 +10176,8 @@
       "app/SvcApp/RibbonNav.cs"
     ],
     "app/Views/TaxSetupWin.cs": [
-      "app/SvcApp/RibbonNav.cs"
+      "app/SvcApp/RibbonNav.cs",
+      "app/Views/OptWin.cs"
     ],
     "app/Views/ToolsWin.cs": [
       "app/SvcApp/RibbonNav.cs"
