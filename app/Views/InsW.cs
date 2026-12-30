@@ -343,8 +343,9 @@ public sealed class InstallmentsWin : BaseWin
         _scheduleGrid.Columns.Add(TextCol("Installments.Status", nameof(InstallmentScheduleRow.Status), 90));
         _scheduleGrid.Columns.Add(TextCol("Installments.Remaining", nameof(InstallmentScheduleRow.Remaining), 110, numeric: true));
         _scheduleGrid.Columns.Add(TextCol("Installments.ReceiptNo", nameof(InstallmentScheduleRow.ReceiptNo), 125, center: true));
+        _scheduleGrid.Columns.Add(TextCol("Installments.ManualPaymentReference", nameof(InstallmentScheduleRow.ManualPaymentReference), 125, center: true));
         _scheduleGrid.Columns.Add(TextCol("Installments.RefundableReceiptNo", nameof(InstallmentScheduleRow.RefundableReceiptNo), 145, center: true));
-        GridEngine.ApplyFillColumns(_scheduleGrid, _scheduleGrid.Columns[8], _scheduleGrid.Columns[9]);
+        GridEngine.ApplyFillColumns(_scheduleGrid, _scheduleGrid.Columns[8], _scheduleGrid.Columns[9], _scheduleGrid.Columns[10]);
         ApplyPaidScheduleHighlight();
         _scheduleGrid.SelectionChanged += (_, _) => OnScheduleSelected();
         _scheduleGrid.MouseDoubleClick += async (_, _) =>
@@ -487,6 +488,8 @@ public sealed class InstallmentsWin : BaseWin
         _modeToggle.IsChecked = string.Equals(plan.Mode, InstallmentModes.InvoiceLinked, StringComparison.OrdinalIgnoreCase);
         _modeToggle.IsEnabled = false;
         UpdateModeVisuals();
+        if (string.Equals(plan.Mode, InstallmentModes.LegacyUnlinked, StringComparison.OrdinalIgnoreCase))
+            _modeLabel.Text = T("Installments.ModeLegacy");
         _createButton.IsEnabled = false;
         var hasSource = string.Equals(plan.SourceDocTable, "SALES", StringComparison.OrdinalIgnoreCase)
             && plan.SourceDocId is > 0;
@@ -687,6 +690,8 @@ public sealed class InstallmentsWin : BaseWin
             await RecordManualPaymentAsync();
             return;
         }
+        if (!string.Equals(plan.Mode, InstallmentModes.InvoiceLinked, StringComparison.OrdinalIgnoreCase))
+            throw new InvalidOperationException(T("Installments.LegacyReadOnly"));
         await OpenReceiptAsync();
     }
 
