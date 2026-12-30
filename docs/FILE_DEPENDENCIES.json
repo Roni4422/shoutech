@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "5cc05c564be2f4b37495874121b6c8fb6d12af0f",
+  "generated_from_commit": "2e512ad002c7915642af24c4b58f01f9300f0c48",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -755,10 +755,10 @@
     },
     {
       "path": "app/SvcApp/Backup.cs",
-      "bytes": 240135,
-      "lines": 4713,
-      "sha256": "399f88466479cca780dab8c7f1ef8631aea091b67934a60aec8204c35cd20a2d",
-      "git_blob": "c31f32c1f8d7a4116e974945b0645f687e21b5b6",
+      "bytes": 240232,
+      "lines": 4714,
+      "sha256": "675f9c91e8fa8ec4461c2f0cb8d0f3e0304917e877ed474311c70a92ab9e796b",
+      "git_blob": "7f431357bd1df960b5b57074f8df40b9c78f8d2c",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Presentation-neutral information about a local ShouTech backup package."
@@ -4667,8 +4667,8 @@
       "path": "docs/FILE_DEPENDENCIES.json",
       "bytes": 913577,
       "lines": 21039,
-      "sha256": "c59c9fad1b280b1ffcac328bfa584445399de7aea383060c3187056149a12e7f",
-      "git_blob": "64989bc0dd0caf2e144de64a11e5b6d1bcddb948",
+      "sha256": "dda3c0da5f221707e23ee0576e76d616af520e94695452de6bd36c373f291a6d",
+      "git_blob": "fe04ff790ac87c6b51b762f5eb734f1cb5038386",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4677,8 +4677,8 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2660,
       "lines": 59,
-      "sha256": "cc791cbf2cf77a568c182e54e2ea1b8e7bae64e182abd6f5d1cd1b086ab4a223",
-      "git_blob": "83178ab08e07a6c7a528e48d6084a376b9d68b85",
+      "sha256": "7c1a6ecc6706d881db6ce0279434d7b1c5030c8b8f11138450bc09b830d28397",
+      "git_blob": "85d608f556f6cce79df6e70e49fe06186981e6b0",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
@@ -4687,8 +4687,8 @@
       "path": "docs/FILE_INDEX.md",
       "bytes": 320164,
       "lines": 1197,
-      "sha256": "b2fcbb534b644330f45afd40fe136500b0e3285f0ac597ef0d0232006ab574ce",
-      "git_blob": "ec0b09f7d9a82b983d9e9cf12e8ccc88459825a8",
+      "sha256": "614acb2663bcac8d0cee18edb105dba99b0c619daa6b1c8be851b81a843ca3bb",
+      "git_blob": "4f0cf59a0dcaaef2819566a745e428b00d5aefa0",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
@@ -4697,8 +4697,8 @@
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "bytes": 489325,
       "lines": 15861,
-      "sha256": "70c58d6b87dabad2a1affb61db87a284adf65a23fe8441df0eb3ca50dc418e0d",
-      "git_blob": "c459d9cf686c95fefea28165e1a33dcd0a5cfd4b",
+      "sha256": "a70ff38a76bf74c03a1f4d76a558eb310f162f9e92328c9f3364c138597f3f72",
+      "git_blob": "77fe30f1ed7d1b06d7cf015aaa82afb3c802dcd7",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -6345,10 +6345,10 @@
     },
     {
       "path": "pkg/EULA.txt",
-      "bytes": 49387,
+      "bytes": 49396,
       "lines": 670,
-      "sha256": "d00fed0d6459b0e95b572a4b21d10b39dbfec2b7c0b24d25e61e4349ef0aa23f",
-      "git_blob": "a77e6c6b09a182f108838b39c30ed5aa76b62aca",
+      "sha256": "dcd064f85d43c818dadd136f15840f45b2c886ad2408ea3978e316f3bc5d54f7",
+      "git_blob": "b11b4b657f444c5db66a90dc97cabb0bcbf143c1",
       "role": "Repository asset; inspect owning module documentation",
       "area": "Repository root and build metadata",
       "description": "Repository asset; inspect owning module documentation"
@@ -6375,10 +6375,10 @@
     },
     {
       "path": "pkg/THIRD-PARTY-NOTICES.txt",
-      "bytes": 17490,
+      "bytes": 17496,
       "lines": 328,
-      "sha256": "4cc75bd97349ca3e66d17b6d64b6af28ec2aab53507a1310434e4612418476bd",
-      "git_blob": "488d0976a83bd7d51ebbeebcc814c156236fca7d",
+      "sha256": "ec39e5ed852a54c3258e7bef6da4e0c3b6f4641d71772b5fcb29dc40778f5fa3",
+      "git_blob": "27771cb76774993ad3763331c7f909cdb8a93fc9",
       "role": "Repository asset; inspect owning module documentation",
       "area": "Repository root and build metadata",
       "description": "Repository asset; inspect owning module documentation"
@@ -8225,10 +8225,10 @@
     },
     {
       "path": "tests/Kern.Tests/EulaT.cs",
-      "bytes": 16354,
+      "bytes": 16386,
       "lines": 325,
-      "sha256": "dfbd05fbddcc31e145d69a26a08568b86befff000a3d2a7c7ddea81522094412",
-      "git_blob": "8b724e5edfbd67ed03ed2fe2d0aa0e0a346ed160",
+      "sha256": "6fab392824425a3cb4c9c1977d5c256fcc10eea450e9c1f45dcac18d07e921cb",
+      "git_blob": "b92980947387576ce73cdb3a3bc7b2deecae35b5",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "EULA phase (2026-12-10): scroll-to-bottom acceptance gate, bilingual draft parity, installer contract, and the compared-program name audit of shipped/user-visible text."
