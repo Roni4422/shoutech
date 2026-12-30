@@ -120,9 +120,9 @@ internal static class Program
         if(!SecureUrl(cfg.Server)) throw new InvalidOperationException("Server URL must use HTTPS (loopback allowed for development).");
         if(!NetworkInterface.GetIsNetworkAvailable()) return 0;
 
-        var settings=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"ShouTech","ERP","Settings");
+        var settings=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"ShouTech","Data");
         Directory.CreateDirectory(settings);
-        var statePath=Path.Combine(settings,"device-agent.state.json");
+        var statePath=Path.Combine(settings,"devagt.stc");
         var state=ReadState(statePath);
         if(state.LastSuccessUtc is null) state.NextCheckSeconds=Math.Clamp(cfg.IntervalSeconds,MinSeconds,MaxSeconds);
         var now=DateTimeOffset.UtcNow;
@@ -132,7 +132,7 @@ internal static class Program
         try
         {
             var deviceId=DeviceId(settings,home);
-            using var key=new InstallKey(Path.Combine(settings,"installation-key.dat"));
+            using var key=new InstallKey(Path.Combine(settings,"iky.stc"));
             var fp=Fingerprint.Collect();
             if(fp.Components.Count==0) throw new InvalidOperationException("No hardware fingerprint components available.");
             var report=new DeviceReport(1,deviceId,cfg.AppVersion,Environment.OSVersion.VersionString,fp.Components,fp.Reduced?"reduced":"full",fp.SubstantiveCount,key.PublicPem,key.PublicHash,now);
@@ -234,7 +234,7 @@ internal static class Program
     private static void Log(string level,string msg)
     {
         var line=$"{DateTimeOffset.UtcNow:O} [{level}] {msg}";Console.WriteLine(line);
-        try{var d=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"ShouTech","ERP","Logs");Directory.CreateDirectory(d);var p=Path.Combine(d,"stdevid.log");if(File.Exists(p)&&new FileInfo(p).Length>1048576)File.Move(p,p+".1",true);File.AppendAllText(p,line+Environment.NewLine);}catch{}
+        try{var d=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"ShouTech","Data");Directory.CreateDirectory(d);var p=Path.Combine(d,"stdevid.log");if(File.Exists(p)&&new FileInfo(p).Length>1048576)File.Move(p,p+".1",true);File.AppendAllText(p,line+Environment.NewLine);}catch{}
     }
     private static string Safe(string s)=>new(s.Where(c=>char.IsAsciiLetterOrDigit(c)||c is '-' or '_').Take(32).ToArray());
 

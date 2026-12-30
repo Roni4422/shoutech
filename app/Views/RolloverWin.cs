@@ -200,11 +200,8 @@ public sealed class RolloverWin : BaseWin
             }
             else
             {
-                var sourcePath = source.DbPath.Trim();
-                var dir = Path.GetDirectoryName(Path.GetFullPath(sourcePath)) ?? AppPaths.Database;
-                var safe = string.Concat(code.Select(ch =>
-                    Path.GetInvalidFileNameChars().Contains(ch) ? '_' : ch));
-                var targetPath = Path.Combine(dir, safe + ".db");
+                var targetPath = AppPaths.CompanyDbPath(name.Trim(), code,
+                    all.Select(c => AppPaths.CompanyFolderName(c.Name, c.Code)));
                 clone.DbPath = targetPath;
                 clone.AltDbPath = string.Empty;
                 target = $"Data Source={targetPath}";

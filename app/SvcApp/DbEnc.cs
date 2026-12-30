@@ -56,11 +56,30 @@ namespace ShouTech.App.Services
             new() { WriteIndented = true };
 
         /// <summary>Test seam: overrides the key-store folder.
-        /// Null in production (Settings/kys).</summary>
+        /// Null in production: key containers are files in the
+        /// Data root (owner layout 2026-12-30, no kys folder).</summary>
         internal static string? KeyDirOverride { get; set; }
 
-        private static string KeyDir => KeyDirOverride
-            ?? Path.Combine(AppPaths.Settings, "kys");
+        private static string KeyDir => KeyDirOverride ?? AppPaths.Data;
+
+        /// <summary>Moves the key container with its database when
+        /// the company folder/file is renamed: the key file name
+        /// is a hash of the database path, so a rename without
+        /// this would orphan the encrypted database.</summary>
+        internal static void RelocateKey(string oldDbPath, string newDbPath)
+        {
+            lock (Sync)
+            {
+                foreach (var suffix in new[] { "", ".wrp" })
+                {
+                    var oldKey = KeyPathFor(oldDbPath) + suffix;
+                    var newKey = KeyPathFor(newDbPath) + suffix;
+                    if (!File.Exists(oldKey) || File.Exists(newKey)) continue;
+                    Directory.CreateDirectory(KeyDir);
+                    File.Move(oldKey, newKey);
+                }
+            }
+        }
 
         private static string KeyPathFor(string dbPath)
         {
@@ -103,10 +122,14 @@ namespace ShouTech.App.Services
             var path = KeyPathFor(dbPath);
             if (!File.Exists(path))
             {
-                // Legacy Settings/dbkeys/<id>.key moves once.
-                var legacy = Path.Combine(AppPaths.Settings, "dbkeys",
-                    Path.GetFileNameWithoutExtension(path) + ".key");
-                if (!File.Exists(legacy))
+                // Legacy kys/<id>.stc and dbkeys/<id>.key move once.
+                var legacy = new[]
+                {
+                    Path.Combine(AppPaths.Data, "kys", Path.GetFileName(path)),
+                    Path.Combine(AppPaths.Data, "dbkeys",
+                        Path.GetFileNameWithoutExtension(path) + ".key"),
+                }.FirstOrDefault(File.Exists);
+                if (legacy is null)
                     return null;
                 Directory.CreateDirectory(KeyDir);
                 File.Move(legacy, path);

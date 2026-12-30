@@ -1829,7 +1829,7 @@ internal static class SteiSvc
                         fileStage = StageSteiFiles(packageFiles);
                         fileStage.Apply();
                         // External item files landed under
-                        // Settings/ExternalFiles; point the restored
+                        // Data ext- files; point the restored
                         // items rows at the copies, inside the same
                         // transaction, so no row keeps a source-machine
                         // path. The drill never rewrites live rows.
@@ -2263,8 +2263,8 @@ internal static class SteiSvc
                 else if (relative == "settings/barcode-design.cfg")
                     target = Path.Combine(AppPaths.Settings, "bcd.stc");
                 else if (relative.StartsWith("external/", StringComparison.Ordinal))
-                    target = Path.Combine(AppPaths.Settings, "ExternalFiles",
-                        Path.GetFileName(relative));
+                    target = Path.Combine(AppPaths.Data,
+                        "ext-" + Path.GetFileName(relative));
                 else if (relative == "registry/company-record.json")
                 {
                     target = AppPaths.CompaniesIndex;
@@ -2291,7 +2291,7 @@ internal static class SteiSvc
 
     /// <summary>Rewrites restored items image/attachment paths from
     /// the source machine path to the embedded copy restored under
-    /// Settings/ExternalFiles. Exact-value match on the three path
+    /// Data ext- files. Exact-value match on the three path
     /// columns; a path shared by several rows/companies points at
     /// the same content-addressed copy, which is correct.</summary>
     private static async Task RewriteExternalItemPathsAsync(
@@ -2304,8 +2304,8 @@ internal static class SteiSvc
             if (!relative.StartsWith("external/", StringComparison.Ordinal)
                 || string.IsNullOrWhiteSpace(file.OriginalPath))
                 continue;
-            var restored = Path.Combine(AppPaths.Settings, "ExternalFiles",
-                Path.GetFileName(relative));
+            var restored = Path.Combine(AppPaths.Data,
+                "ext-" + Path.GetFileName(relative));
             foreach (var column in new[]
                      { "image_path", "image_path2", "attachment_path" })
             {
@@ -2364,7 +2364,14 @@ internal static class SteiSvc
         return CoLocalStore.EncryptIndex(file);
     }
 
-    private static string AttachmentRoot => Path.Combine(AppPaths.Database, "Attachments");
+    // Attachments live inside the company folder:
+    // Data\<CompanyName>\att\<storage-key> (owner 2026-12-30).
+    private static string AttachmentFolderFor(Guid companyId)
+        => CoLocalStore.CompanyFolderFor(companyId) is { } dir
+            ? Path.Combine(dir, "att")
+            : Path.Combine(AppPaths.Data, "Attachments",
+                companyId.ToString("N"));
+
     private static string LegacyAttachmentRoot => Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "ShouTech", "Attachments");
 
@@ -2391,11 +2398,11 @@ internal static class SteiSvc
                 throw new InvalidDataException(
                     "Attachment metadata belongs to another company; backup refused rather than exporting it.");
             var deleted = Cell(row, "is_deleted") is "1" or "True" or "true";
-            var folder = companyGuid.ToString("N");
-            var path = Path.Combine(AttachmentRoot, folder, key);
+            var path = Path.Combine(AttachmentFolderFor(companyGuid), key);
             if (!File.Exists(path))
             {
-                var legacy = Path.Combine(LegacyAttachmentRoot, folder, key);
+                var legacy = Path.Combine(LegacyAttachmentRoot,
+                    companyGuid.ToString("N"), key);
                 if (File.Exists(legacy)) path = legacy;
             }
             if (!File.Exists(path))
@@ -2464,7 +2471,7 @@ internal static class SteiSvc
                 ? source
                 : throw new InvalidDataException(
                     "Restore cannot place attachments without an active company identity.");
-        var folder = Path.Combine(AttachmentRoot, targetCompany.ToString("N"));
+        var folder = AttachmentFolderFor(targetCompany);
         Directory.CreateDirectory(folder);
         var stage = new AttachmentStage();
         try

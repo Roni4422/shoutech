@@ -1489,6 +1489,9 @@ namespace ShouTech.App.Views
                 case 4:
                     // Storage paths managed by ShouTech. A PostgreSQL
                     // company names a database, not a file path.
+                    if (!IsPostgreSqlSelected)
+                        txtDbPath.Text = AppPaths.CompanyDbPath(
+                            txtCompanyName.Text.Trim());
                     if (IsPostgreSqlSelected)
                     {
                         if (!PgConn.IsValidDatabaseName(txtPgDatabase.Text.Trim()))
@@ -2001,11 +2004,10 @@ namespace ShouTech.App.Views
                         System.Globalization.CultureInfo.InvariantCulture);
 
                 var databaseDirectory =
-                    AppPaths.Database;
+                    AppPaths.Data;
 
                 var backupDirectory =
-                    AppPaths.CompanyBackup(
-                        $"ShouTech{code}");
+                    AppPaths.CompanyBackup(code);
 
                 SafeDir.EnsureProtected(
                     databaseDirectory);
@@ -2013,10 +2015,15 @@ namespace ShouTech.App.Views
                 Directory.CreateDirectory(
                     backupDirectory);
 
-                txtDbPath.Text =
-                    Path.Combine(
-                        databaseDirectory,
-                        $"ShouTech{code}.db");
+                // Data/<CompanyName>/<CompanyName>.db (owner
+                // layout); recomputed with the real name at
+                // validation and again in CoCreateSvc.
+                txtDbPath.Text = AppPaths.CompanyDbPath(
+                    string.IsNullOrWhiteSpace(txtCompanyName.Text)
+                        ? code : txtCompanyName.Text.Trim(),
+                    code,
+                    companies.Select(c =>
+                        AppPaths.CompanyFolderName(c.Name, c.Code)));
 
                 txtBkpPath.Text =
                     backupDirectory;

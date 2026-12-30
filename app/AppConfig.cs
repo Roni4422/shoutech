@@ -20,34 +20,105 @@ namespace ShouTech.App.Configuration
 {
     public static class AppPaths
     {
+        // Owner layout 2026-12-30 20:57: %LocalAppData%\ShouTech
+        // holds ONLY two folders: Data and Backups. Inside Data,
+        // one folder per company named by the company name, and
+        // the data file inside it also named by the company name
+        // (Data\<CompanyName>\<CompanyName>.db). Opaque encrypted
+        // containers (coms.stci, system.db, *.stc) sit as files in
+        // the Data root; no other folder is ever created there.
+        // LayoutMig migrates the old ShouTech\ERP\{Settings,
+        // Database,Backups} tree into this layout at startup.
         public static string Root { get; } = Path.Combine(
             Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-            "ShouTech", "ERP");
-        // Exactly three folders (owner rule 2026-12-02): Settings
-        // (user preferences, machine information, user information,
-        // and other info/state files — including DPAPI-protected
-        // secret blobs, never plaintext), Database (the safe place
-        // for company database files and bundled PostgreSQL data),
-        // and Backups. LayoutMig moves existing installs from the
-        // old scattered folders into these three without data loss.
-        // Logs are not here: they stay in the app folder.
-        public static string Settings => Path.Combine(Root, "Settings");
-        public static string Database => Path.Combine(Root, "Database");
+            "ShouTech");
+        public static string Data => Path.Combine(Root, "Data");
         public static string Backups => Path.Combine(Root, "Backups");
 
-        // Compatibility aliases onto the three folders.
-        public static string Data => Database;
-        public static string Security => Settings;
-        public static string Cfg => Settings;
-        public static string Sync => Path.Combine(Database, "sync");
-        public static string CompaniesIndex => Path.Combine(Database, "coms.stci");
-        public static string UserPrefs => Path.Combine(Settings, "userprefs.json");
-        public static string SearchWindowPrefs => Path.Combine(Settings, "serwin.json");
-        public static string DeviceJson => Path.Combine(Settings, "dev.stc");
-        public static string DeviceId => Path.Combine(Settings, "did.stc");
-        public static string LicenseLocal => Path.Combine(Settings, "lic.stc");
+        // Compatibility aliases: every former Settings/Database/
+        // Security/Cfg/Sync store resolves to files in the Data
+        // root, never to a visible folder.
+        public static string Settings => Data;
+        public static string Database => Data;
+        public static string Security => Data;
+        public static string Cfg => Data;
+        public static string Sync => Data;
+        public static string CompaniesIndex => Path.Combine(Data, "coms.stci");
+        public static string UserPrefs => Path.Combine(Data, "userprefs.json");
+        public static string SearchWindowPrefs => Path.Combine(Data, "serwin.json");
+        public static string DeviceJson => Path.Combine(Data, "dev.stc");
+        public static string DeviceId => Path.Combine(Data, "did.stc");
+        public static string LicenseLocal => Path.Combine(Data, "lic.stc");
         public static string CompanyBackup(string? companyCode) =>
-            Path.Combine(Backups, string.IsNullOrWhiteSpace(companyCode) ? "default" : companyCode);
+            Path.Combine(Backups, CompanyFolderName(companyCode, "default"));
+
+        /// <summary>Filesystem-safe company folder/file name: the
+        /// company name itself, with invalid characters collapsed
+        /// to spaces; reserved Windows names and empty names fall
+        /// back to the company code.</summary>
+        public static string CompanyFolderName(string? companyName, string? companyCode = null)
+        {
+            var invalid = Path.GetInvalidFileNameChars();
+            var chars = (companyName ?? string.Empty)
+                .Select(c => invalid.Contains(c) || char.IsControl(c) ? ' ' : c)
+                .ToArray();
+            var name = string.Join(" ", new string(chars)
+                .Split(' ', StringSplitOptions.RemoveEmptyEntries)).Trim('.', ' ');
+            if (name.Length > 80) name = name[..80].TrimEnd('.', ' ');
+            var reserved = new[] { "CON", "PRN", "AUX", "NUL",
+                "COM1", "COM2", "COM3", "COM4", "COM5", "COM6", "COM7", "COM8", "COM9",
+                "LPT1", "LPT2", "LPT3", "LPT4", "LPT5", "LPT6", "LPT7", "LPT8", "LPT9",
+                "Data", "Backups" };
+            if (name.Length == 0 || reserved.Contains(name, StringComparer.OrdinalIgnoreCase))
+            {
+                var code = string.IsNullOrWhiteSpace(companyCode) ? "Company" : companyCode.Trim();
+                name = name.Length == 0 ? code : name + " (" + code + ")";
+            }
+            return name;
+        }
+
+        /// <summary>Data\&lt;CompanyName&gt; folder. When another
+        /// company already owns that folder name, the code is
+        /// appended: Data\&lt;CompanyName&gt; (&lt;code&gt;).</summary>
+        public static string CompanyDir(string? companyName, string? companyCode = null,
+            IEnumerable<string>? takenFolderNames = null, string? dataRoot = null)
+        {
+            var folder = CompanyFolderName(companyName, companyCode);
+            var taken = new HashSet<string>(
+                takenFolderNames ?? Enumerable.Empty<string>(),
+                StringComparer.OrdinalIgnoreCase);
+            if (taken.Contains(folder))
+            {
+                var code = string.IsNullOrWhiteSpace(companyCode) ? "2" : companyCode.Trim();
+                folder = folder + " (" + code + ")";
+                var n = 2;
+                while (taken.Contains(folder))
+                    folder = CompanyFolderName(companyName, companyCode)
+                        + " (" + code + "-" + (++n).ToString(
+                            System.Globalization.CultureInfo.InvariantCulture) + ")";
+            }
+            return Path.Combine(dataRoot ?? Data, folder);
+        }
+
+        /// <summary>The company's existing folder, resolving the
+        /// collision suffix when the plain name folder is absent.</summary>
+        public static string ExistingCompanyDir(string? companyName,
+            string? companyCode = null, string? dataRoot = null)
+        {
+            var plain = CompanyDir(companyName, companyCode, null, dataRoot);
+            if (Directory.Exists(plain)) return plain;
+            var suffixed = CompanyDir(companyName, companyCode,
+                new[] { CompanyFolderName(companyName, companyCode) }, dataRoot);
+            return Directory.Exists(suffixed) ? suffixed : plain;
+        }
+
+        /// <summary>Data\&lt;CompanyName&gt;\&lt;CompanyName&gt;.db</summary>
+        public static string CompanyDbPath(string? companyName, string? companyCode = null,
+            IEnumerable<string>? takenFolderNames = null, string? dataRoot = null)
+        {
+            var dir = CompanyDir(companyName, companyCode, takenFolderNames, dataRoot);
+            return Path.Combine(dir, Path.GetFileName(dir) + ".db");
+        }
     }
 
     public static class AppCfgSvc

@@ -418,8 +418,8 @@ public sealed class MatCardT
         var code = Read("app", "SvcApp", "Company.cs");
         Assert.Contains("DeleteCompletelyAsync", code, StringComparison.Ordinal);
         Assert.Contains("ScanRetainedDatabasesAsync", code, StringComparison.Ordinal);
-        Assert.Contains("EnumerateFiles(\n                    AppPaths.Database, \"*.db\")",
-            code.Replace("\r\n", "\n"), StringComparison.Ordinal);
+        Assert.Contains("AppPaths.Data, \"*.db\", SearchOption.AllDirectories",
+            code, StringComparison.Ordinal);
         Assert.Contains("UPDATE companies SET is_deleted=0, is_active=1",
             code, StringComparison.Ordinal);
     }

@@ -241,6 +241,10 @@ namespace ShouTech.App
         public static int Main(string[] args)
         {
             App.InstallEarliestHandlers();
+            // Owner layout 2026-12-30: ShouTech/Data + Backups
+            // only; migrate the old ERP tree before anything
+            // reads preferences or companies.
+            LayoutMig.Run();
             // Root-tool entry from the icon right-click menu (Jump
             // List tasks and Explorer verbs pass --tool=<id>): launch
             // the standalone tool beside the main program and exit,
