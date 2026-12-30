@@ -8,6 +8,7 @@ internal static class Program
 {
     private static async Task<int> Main(string[] args)
     {
+        SQLitePCL.Batteries_V2.Init(); // SQLite3 Multiple Ciphers engine (stage 5)
         var options = ParseArgs(args);
         var provider = NormalizeProvider(options.Provider
             ?? Environment.GetEnvironmentVariable("SHOUTECH_DB_PROVIDER")

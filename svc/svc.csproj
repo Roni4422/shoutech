@@ -36,7 +36,8 @@
     <!-- Central branch-sync receiver (SyncApi) on the main-branch device. -->
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
     <PackageReference Include="Microsoft.Extensions.Hosting.WindowsServices" Version="10.0.0" />
-    <PackageReference Include="Microsoft.Data.Sqlite" Version="10.0.0" />
+    <PackageReference Include="Microsoft.Data.Sqlite.Core" Version="10.0.0" />
+    <PackageReference Include="SQLite3MC.PCLRaw.bundle" Version="2.3.3" />
     <PackageReference Include="Npgsql" Version="10.0.0" />
     <!-- AppClock: the one program clock lives in Domain. -->
     <ProjectReference Include="../src/Dom/Dom.csproj" />

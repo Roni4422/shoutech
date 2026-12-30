@@ -67,9 +67,10 @@
          Hosting + Serilog packages had zero code references and only
          enlarged restore, reference resolution and copy-local. -->
     <PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="10.0.0" />
-    <PackageReference Include="Microsoft.Data.Sqlite" Version="10.0.0" />
+    <PackageReference Include="Microsoft.Data.Sqlite.Core" Version="10.0.0" />
     <PackageReference Include="Npgsql" Version="10.0.0" />
-    <PackageReference Include="SQLitePCLRaw.lib.e_sqlite3" Version="2.1.12" />
+    <!-- SQLite3 Multiple Ciphers (MIT): page encryption engine, stage 5 owner decision 2026-12-30. -->
+    <PackageReference Include="SQLite3MC.PCLRaw.bundle" Version="2.3.3" />
     <PackageReference Include="Dapper" Version="2.1.44" />
     <PackageReference Include="System.Management" Version="10.0.0" />
   </ItemGroup>

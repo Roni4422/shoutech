@@ -872,6 +872,25 @@ begin
     StopEulaTimer;
 end;
 
+function BitLockerProtectionOn: Boolean;
+var
+  ResultCode: Integer;
+  TmpFile: String;
+  Output: AnsiString;
+begin
+  Result := False;
+  TmpFile := ExpandConstant('{tmp}\shoutech-bde.txt');
+  if Exec(ExpandConstant('{cmd}'),
+       '/C manage-bde -status ' + ExpandConstant('{sd}') +
+       ' > "' + TmpFile + '" 2>&1', '', SW_HIDE,
+       ewWaitUntilTerminated, ResultCode) then
+  begin
+    if LoadStringFromFile(TmpFile, Output) then
+      Result := (Pos('Protection On', String(Output)) > 0) or
+                (Pos('Fully Encrypted', String(Output)) > 0);
+  end;
+end;
+
 function NextButtonClick(CurPageID: Integer): Boolean;
 begin
   Result := True;
@@ -895,6 +914,21 @@ begin
       MsgBox(CustomMessage('DbPostgresNeedsComponent'),
         mbInformation, MB_OK);
       Result := False;
+    end;
+    { PostgreSQL is not encrypted inside the database engine and
+      no modified build is used (stage 5): warn when BitLocker
+      protection on the system drive is off or unknown, and guide
+      the customer to enable it and restrict the data folder.
+      Warning only - the customer may protect another drive. }
+    if (DatabasePage.SelectedValueIndex = 1) and Result then
+    begin
+      if not BitLockerProtectionOn then
+        MsgBox('PostgreSQL data is not encrypted inside the database engine. ' +
+          'BitLocker protection was not detected on the system drive. ' +
+          'Please enable BitLocker (or equivalent full-disk encryption) and ' +
+          'restrict the PostgreSQL data folder to the ShouTech service ' +
+          'account and administrators.',
+          mbInformation, MB_OK);
     end;
   end;
 end;

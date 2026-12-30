@@ -431,6 +431,16 @@ internal static class DatabaseRuntime
             return builder.ToString();
 
         builder.DataSource = Path.GetFullPath(builder.DataSource);
+        // Database encryption (stage 5): when a key exists for this
+        // company database file, every centrally prepared connection
+        // carries it. No key = plaintext/temp/test database, left
+        // exactly as before; key creation is DbEnc's explicit job.
+        if (string.IsNullOrEmpty(builder.Password))
+        {
+            var dbPassword = DbEnc.PasswordFor(builder.DataSource);
+            if (dbPassword is not null)
+                builder.Password = dbPassword;
+        }
         if (builder.Mode == SqliteOpenMode.ReadOnly)
             return builder.ToString();
 
@@ -459,13 +469,17 @@ internal static class DatabaseRuntime
         var fullPath = Path.GetFullPath(Path.HasExtension(path)
             ? path
             : Path.Combine(path, DefaultSqliteFileName));
-        return new SqliteConnectionStringBuilder
+        var builder = new SqliteConnectionStringBuilder
         {
             DataSource = fullPath,
             Mode = SqliteOpenMode.ReadWriteCreate,
             Cache = SqliteCacheMode.Shared,
             ForeignKeys = true
-        }.ToString();
+        };
+        var dbPassword = DbEnc.PasswordFor(fullPath);
+        if (dbPassword is not null)
+            builder.Password = dbPassword;
+        return builder.ToString();
     }
 
     private static string CoerceSupportedProvider(string? provider)

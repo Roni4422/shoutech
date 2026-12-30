@@ -145,6 +145,31 @@ public static class SchemaMigrator
                 };
             }
 
+            // Database encryption (stage 5, owner 2026-12-30): a
+            // managed company SQLite database (under the Database
+            // folder, or SHOUTECH_DB_ENCRYPTION=on) is encrypted
+            // before migrations touch it — existing plaintext files
+            // migrate with a pre-migration backup and count
+            // verification inside DbEnc; temp/test databases outside
+            // the managed folder are left plaintext.
+            if (normalized == "sqlite")
+            {
+                var ds = DatabaseRuntime.GetSqliteDataSource(connectionString);
+                var managed = ds is not null && ds != ":memory:"
+                    && (SafeDir.IsProtectedPath(ds)
+                        || string.Equals(Environment.GetEnvironmentVariable(
+                            "SHOUTECH_DB_ENCRYPTION"), "on",
+                            StringComparison.OrdinalIgnoreCase));
+                if (managed)
+                {
+                    var enc = DbEnc.EnsureEncrypted(ds!);
+                    if (enc.Migrated)
+                        AppHost.Logging.LogInfo("SchMig",
+                            $"Company database encrypted ({enc.TableCount} tables, {enc.RowCount} rows); " +
+                            $"pre-migration backup: {enc.PreMigrationBackup}");
+                }
+            }
+
             await using var connection = CreateConnection(normalized, connectionString);
             await connection.OpenAsync(cancellationToken).ConfigureAwait(false);
             await using var migrationLock = await MigrationLock.AcquireAsync(

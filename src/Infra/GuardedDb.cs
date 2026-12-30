@@ -23,6 +23,12 @@ namespace ShouTech.Infrastructure;
 /// write gate before executing (see <see cref="WriteGate"/>).</summary>
 public sealed class GuardedSqliteConnection : Microsoft.Data.Sqlite.SqliteConnection
 {
+    // SQLite3 Multiple Ciphers engine (MIT, stage 5): the bundle
+    // must be initialised once before the first connection opens.
+    // This guarded type is the central choke point — the global
+    // alias routes every app/infra SqliteConnection through here.
+    static GuardedSqliteConnection() => SQLitePCL.Batteries_V2.Init();
+
     public GuardedSqliteConnection()
     {
     }

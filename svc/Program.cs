@@ -7,6 +7,7 @@ using System.Text.Json;
 using ShouTech.Svc;
 using ShouTech.Domain;
 
+SQLitePCL.Batteries_V2.Init(); // SQLite3 Multiple Ciphers engine (stage 5)
 var builder = Host.CreateApplicationBuilder(args);
 
 builder.Services.AddWindowsService(options =>

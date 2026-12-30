@@ -306,12 +306,17 @@ PARTICULAR PURPOSE. THE SOFTWARE PROVIDED HEREUNDER IS ON AN "AS IS" BASIS,
 AND THE COPYRIGHT OWNER HAS NO OBLIGATIONS TO PROVIDE MAINTENANCE, SUPPORT,
 UPDATES, ENHANCEMENTS, OR MODIFICATIONS.
 
-4. SQLite
----------
-The native SQLite library (via SQLitePCLRaw.lib.e_sqlite3 /
-bundle_e_sqlite3 above) is in the public domain; no license is
-required for its use. The SQLitePCLRaw wrapper itself is Apache-2.0
-(section 2).
+4. SQLite and SQLite3 Multiple Ciphers
+--------------------------------------
+The native SQLite library is in the public domain; no license is
+required for its use. Company databases are encrypted at rest by
+SQLite3 Multiple Ciphers (SQLite3MC.PCLRaw.bundle), Copyright
+(c) Ulrich Telle, licensed under the MIT License: permission is
+granted to use, copy, modify, merge, publish, distribute,
+sublicense and sell copies, provided the copyright notice and
+this permission notice appear in all copies; the software is
+provided "as is" without warranty of any kind. The SQLitePCLRaw
+wrapper itself is Apache-2.0 (section 2).
 
 5. Installer
 ------------
