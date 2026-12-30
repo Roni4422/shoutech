@@ -829,6 +829,12 @@ namespace ShouTech.App.Services
             public const string OutboxApprove = "REPORT.OUTBOX.APPROVE";
             public const string RoleCenterView = "REPORT.ROLECENTER.VIEW";
             public const string RoleCenterManage = "REPORT.ROLECENTER.MANAGE";
+
+            // Report row audit marks (migration 219): MARK places
+            // the auditor's reviewed mark on a report row's source
+            // document; CLEAR removes marks and is sensitive.
+            public const string AuditMark = "REPORTS.AUDIT.MARK";
+            public const string AuditClear = "REPORTS.AUDIT.CLEAR";
         }
 
         // =====================================================================

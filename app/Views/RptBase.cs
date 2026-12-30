@@ -60,7 +60,7 @@ public abstract class RptBase : BaseWin
     protected override string[]? EssentialActionKeys => new[]
         { "Common.Preview", "Common.Print", "Common.Close" };
 
-    private static readonly ConcurrentDictionary<string, CompositeFormat> StatusFormats = new(StringComparer.Ordinal);
+    private static readonly ConcurrentDictionary<string, CompositeFormat> LocalizedFormats = new(StringComparer.Ordinal);
     private readonly Grid _root = new();
     // Report filter scheme: ONE 3-pair form grid for every report — side
     // labels, star field columns, filters flow row by row so edges align
@@ -94,6 +94,19 @@ public abstract class RptBase : BaseWin
     private readonly Dictionary<string, Control> _filterControls = new(StringComparer.Ordinal);
     private RptDef? _def;
     private RptData? _data;
+    // Row audit (Man 2026-12-30): marks keyed by source identity
+    // (RptAudit.Key), so a mark survives sorting, filtering and
+    // reopening the report; totals/aggregate rows carry no source
+    // identity and can never be audited. The checkbox itself is
+    // painted by the central row-number column (GrdTbB) only for
+    // rows the provider below reports as audited.
+    private Dictionary<string, RowAuditMark> _auditMarks =
+        new(StringComparer.Ordinal);
+    private bool _hasAuditedRows;
+    private bool _auditLoadFailed;
+    private bool _auditShowInPrint = true;
+    private enum AuditFilterMode { All, Audited, Unaudited }
+    private AuditFilterMode _auditFilter = AuditFilterMode.All;
     private string? _highlightValue;
     private List<RptCol> _activeColumns = new();
 
@@ -285,6 +298,7 @@ public abstract class RptBase : BaseWin
     protected Task ResetReportFiltersAsync()
     {
         _headerFilters.Clear();
+        _auditFilter = AuditFilterMode.All;
         if (_def is not null)
             BuildFilters();
         return RefreshAsync();
@@ -577,6 +591,15 @@ public abstract class RptBase : BaseWin
         // to the family set; header gets the column checkbox list.
         DataGridTableBehavior.SetCellMenuAugment(
             _grid, OnGridContextMenuOpening);
+        // Audited rows get the central checkbox + green highlight
+        // in the row-number column; unaudited rows show nothing.
+        DataGridTableBehavior.SetRowAuditProvider(
+            _grid,
+            item => item is IReadOnlyDictionary<string, object?> row &&
+                    AuditMarkOf(row) is { } mark
+                ? new RowAuditInfo(AuditedByText(mark))
+                : null,
+            () => _hasAuditedRows);
         _grid.PreviewMouseLeftButtonDown += OnGridCellClick;
         // Totals follow the rows actually shown: central grid search
         // filtering must re-total, not leave full-report sums under
@@ -618,6 +641,210 @@ public abstract class RptBase : BaseWin
             OnCellClick(row, key);
     }
 
+    // ------------------------------------------------------------------
+    // Row audit (Man 2026-12-30): right-mouse only, no extra report
+    // buttons; the auditor holds REPORTS.AUDIT.MARK / .CLEAR.
+    // ------------------------------------------------------------------
+
+    /// <summary>The audit mark of one row, or null when the row is
+    /// unaudited or carries no source identity (totals/aggregates).</summary>
+    private RowAuditMark? AuditMarkOf(
+        IReadOnlyDictionary<string, object?> row)
+        => RptAudit.IdentityOf(row) is { } identity &&
+           _auditMarks.TryGetValue(RptAudit.Key(identity), out var mark)
+            ? mark
+            : null;
+
+    private static string AuditedByText(RowAuditMark mark)
+    {
+        var name = !string.IsNullOrWhiteSpace(mark.ByName)
+            ? mark.ByName
+            : mark.By ?? string.Empty;
+        // Western digits in every language (owner rule): the date
+        // is formatted invariantly, never CurrentCulture.
+        var date = DateTimeOffset.TryParse(
+                mark.AtUtc, CultureInfo.InvariantCulture,
+                DateTimeStyles.AssumeUniversal, out var at)
+            ? at.ToLocalTime().ToString(
+                "yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture)
+            : mark.AtUtc;
+        return string.Format(
+            CultureInfo.InvariantCulture,
+            LocalizedFormats.GetOrAdd(
+                T("Reports.AuditedBy"), CompositeFormat.Parse),
+            name, date);
+    }
+
+    /// <summary>Reloads the company's marks after a successful
+    /// refresh (and after every mark/clear). A load failure is
+    /// reported and shown in the status line, never swallowed and
+    /// never modal on every refresh.</summary>
+    private void LoadAuditMarks()
+    {
+        _auditLoadFailed = false;
+        if (string.IsNullOrWhiteSpace(CurrentCompanyCode))
+        {
+            _auditMarks = new Dictionary<string, RowAuditMark>(
+                StringComparer.Ordinal);
+            _hasAuditedRows = false;
+            return;
+        }
+        try
+        {
+            _auditMarks = RptAudit.LoadMarks(CurrentCompanyCode);
+        }
+        catch (Exception exAudit)
+        {
+            AppHost.Errors.Report(
+                ErrorCodes.WindowOperationFailed, exAudit,
+                "RptBase.LoadAuditMarks");
+            _auditMarks = new Dictionary<string, RowAuditMark>(
+                StringComparer.Ordinal);
+            _auditLoadFailed = true;
+        }
+        // Dataset-level (not shown-level) so filtering never makes
+        // the row-number column change width back and forth.
+        _hasAuditedRows = _data is not null &&
+            _data.Rows.Any(row => AuditMarkOf(row) is not null);
+    }
+
+    private List<IReadOnlyDictionary<string, object?>> ShownRows()
+        => _grid.Items.Cast<object>()
+            .OfType<IReadOnlyDictionary<string, object?>>().ToList();
+
+    private void RunAuditCommand(
+        bool mark, IReadOnlyList<RowAuditIdentity> identities)
+    {
+        if (identities.Count == 0)
+            return;
+        try
+        {
+            var display = string.IsNullOrWhiteSpace(CurrentUserDisplay)
+                ? CurrentUserId
+                : CurrentUserDisplay;
+            if (mark)
+                RptAudit.Mark(
+                    CurrentCompanyCode, identities, CurrentUserId, display);
+            else
+                RptAudit.Clear(
+                    CurrentCompanyCode, identities, CurrentUserId, display);
+        }
+        catch (InvalidOperationException exDenied)
+        {
+            // Permission refusal from the service: clear localized
+            // message, never a silent no-op.
+            ShowError("Reports.AuditDenied", exDenied);
+            return;
+        }
+        catch (Exception exAudit)
+        {
+            AppHost.Errors.Report(
+                ErrorCodes.WindowOperationFailed, exAudit,
+                "RptBase.RunAuditCommand");
+            ShowError("Reports.AuditFailed", exAudit);
+            return;
+        }
+        LoadAuditMarks();
+        if (_auditFilter != AuditFilterMode.All)
+            ApplyHeaderFilterPredicate();
+        DataGridTableBehavior.RefreshRowNumbers(_grid);
+        RenderTotals();
+        UpdateStatus();
+    }
+
+    /// <summary>Audit section of the grid right-mouse menu. Row
+    /// commands appear only for a selected row with a source
+    /// identity and the matching permission; the filter and the
+    /// print toggle appear whenever shown rows can be audited.</summary>
+    private void AddAuditMenuItems(ContextMenu menu)
+    {
+        var shown = ShownRows();
+        var shownIdentities = shown
+            .Select(row => RptAudit.IdentityOf(row))
+            .Where(identity => identity is not null)
+            .Select(identity => identity!.Value)
+            .ToList();
+        if (shownIdentities.Count == 0)
+            return;
+        menu.Items.Add(new Separator());
+        void Command(string key, Action run)
+        {
+            var item = new MenuItem { Header = T(key) };
+            AutomationProperties.SetName(item, T(key));
+            item.Click += (_, _) => run();
+            menu.Items.Add(item);
+        }
+        if (SelectedRow is { } row &&
+            RptAudit.IdentityOf(row) is { } identity)
+        {
+            var audited = AuditMarkOf(row) is not null;
+            if (!audited && AppHost.Permissions.Has(
+                    PermCat.Reporting.AuditMark))
+                Command("Reports.AuditRow", () => RunAuditCommand(
+                    true, new[] { identity }));
+            if (audited && AppHost.Permissions.Has(
+                    PermCat.Reporting.AuditClear))
+                Command("Reports.AuditClearRow", () => RunAuditCommand(
+                    false, new[] { identity }));
+        }
+        // The grid is Single-selection, so the bulk command audits
+        // every shown unaudited row with an identity, named so.
+        var unauditedShown = shown
+            .Where(r => AuditMarkOf(r) is null)
+            .Select(r => RptAudit.IdentityOf(r))
+            .Where(id => id is not null)
+            .Select(id => id!.Value)
+            .GroupBy(id => RptAudit.Key(id), StringComparer.Ordinal)
+            .Select(group => group.First())
+            .ToList();
+        if (unauditedShown.Count > 0 && AppHost.Permissions.Has(
+                PermCat.Reporting.AuditMark))
+            Command("Reports.AuditAllShown", () => RunAuditCommand(
+                true, unauditedShown));
+        var filterMenu = new MenuItem { Header = T("Reports.AuditFilter") };
+        AutomationProperties.SetName(filterMenu, T("Reports.AuditFilter"));
+        foreach (var (mode, key) in new[]
+                 {
+                     (AuditFilterMode.All, "Reports.AuditFilterAll"),
+                     (AuditFilterMode.Audited, "Reports.AuditFilterAudited"),
+                     (AuditFilterMode.Unaudited, "Reports.AuditFilterUnaudited")
+                 })
+        {
+            var item = new MenuItem
+            {
+                Header = T(key),
+                IsCheckable = true,
+                IsChecked = _auditFilter == mode
+            };
+            AutomationProperties.SetName(item, T(key));
+            var chosen = mode;
+            item.Click += (_, _) =>
+            {
+                _auditFilter = chosen;
+                ApplyHeaderFilterPredicate();
+                DataGridTableBehavior.RefreshRowNumbers(_grid);
+                RenderTotals();
+                UpdateStatus();
+            };
+            filterMenu.Items.Add(item);
+        }
+        menu.Items.Add(filterMenu);
+        var showInPrint = new MenuItem
+        {
+            Header = T("Reports.AuditShowInPrint"),
+            IsCheckable = true,
+            IsChecked = _auditShowInPrint
+        };
+        AutomationProperties.SetName(
+            showInPrint, T("Reports.AuditShowInPrint"));
+        showInPrint.Click += (_, _) =>
+        {
+            _auditShowInPrint = !_auditShowInPrint;
+            showInPrint.IsChecked = _auditShowInPrint;
+        };
+        menu.Items.Add(showInPrint);
+    }
+
     private void OnGridContextMenuOpening(ContextMenu menu)
     {
         // Report commands live here, not as extra buttons
@@ -639,6 +866,7 @@ public abstract class RptBase : BaseWin
         foreach (var (extra, labelKey) in _extraButtons)
             Command(labelKey, () => extra.RaiseEvent(
                 new RoutedEventArgs(Button.ClickEvent, extra)));
+        AddAuditMenuItems(menu);
         // The central mechanism already made the clicked cell
         // current, so row commands act on what was clicked.
         if (SelectedRow is not { } row)
@@ -1981,8 +2209,10 @@ foreach (var (key, label) in SourceFilters)
                 filters);
             if (seq != _refreshSeq)
                 return; // superseded while loading
+            LoadAuditMarks();
             ApplyColumnLayout();
             BindGrid();
+            DataGridTableBehavior.RefreshRowNumbers(_grid);
             RenderTotals();
             BindAnalysis();
             OnDataLoaded(_data);
@@ -2206,13 +2436,19 @@ foreach (var (key, label) in SourceFilters)
         var view = CollectionViewSource.GetDefaultView(_grid.ItemsSource);
         if (view is null)
             return;
-        view.Filter = _headerFilters.Count == 0
+        // Header filters and the audit filter compose: a row must
+        // pass both, neither replaces the other.
+        view.Filter = _headerFilters.Count == 0 &&
+                      _auditFilter == AuditFilterMode.All
             ? null
             : item => item is IReadOnlyDictionary<string, object?> row &&
                       _headerFilters.All(filter =>
                           _def!.Columns.FirstOrDefault(c => c.Key == filter.Key) is { } col &&
                           filter.Value.Contains(RptRend.FormatCell(
-                              row.GetValueOrDefault(filter.Key), col)));
+                              row.GetValueOrDefault(filter.Key), col))) &&
+                      (_auditFilter == AuditFilterMode.All ||
+                       (AuditMarkOf(row) is not null) ==
+                           (_auditFilter == AuditFilterMode.Audited));
     }
 
     private void ClearHeaderFilters()
@@ -2420,9 +2656,9 @@ foreach (var (key, label) in SourceFilters)
         }
 
         var parts = new List<string>();
-        if (_headerFilters.Count > 0)
+        if (_headerFilters.Count > 0 || _auditFilter != AuditFilterMode.All)
         {
-            // Header-filtered table: totals follow the visible rows,
+            // Filtered table: totals follow the visible rows,
             // never the full loaded set under a filtered table.
             var visible = _grid.Items.Cast<object>()
                 .OfType<IReadOnlyDictionary<string, object?>>().ToList();
@@ -2493,14 +2729,32 @@ foreach (var (key, label) in SourceFilters)
 
     private void UpdateStatus()
     {
-        var count = _headerFilters.Count > 0
+        var count = _headerFilters.Count > 0 ||
+                    _auditFilter != AuditFilterMode.All
             ? _grid.Items.Count
             : _data?.Rows.Count ?? 0;
-        var format = StatusFormats.GetOrAdd(T("Report.StatusLine"), CompositeFormat.Parse);
+        var format = LocalizedFormats.GetOrAdd(T("Report.StatusLine"), CompositeFormat.Parse);
         _status.Text = string.Format(
             CultureInfo.CurrentCulture,
             format,
             count, CurrentCompanyDisplay, CurrentUserDisplay);
+        // Audited counter over the shown rows that carry a source
+        // identity; reports with none show no counter.
+        var shownIdentities = ShownRows()
+            .Where(row => RptAudit.IdentityOf(row) is not null)
+            .ToList();
+        if (shownIdentities.Count > 0)
+        {
+            var audited = shownIdentities.Count(
+                row => AuditMarkOf(row) is not null);
+            _status.Text += "  ·  " + string.Format(
+                CultureInfo.InvariantCulture,
+                LocalizedFormats.GetOrAdd(
+                    T("Reports.AuditCounter"), CompositeFormat.Parse),
+                audited, shownIdentities.Count);
+        }
+        if (_auditLoadFailed)
+            _status.Text += $"  ·  {T("Reports.AuditFailed")}";
         if (!string.IsNullOrWhiteSpace(_data?.StatusNote))
             _status.Text += $"  ·  {_data.StatusNote}";
     }
@@ -2583,6 +2837,38 @@ foreach (var (key, label) in SourceFilters)
         var visibleCols = _orderedAll
             .Where(c => _visibility.GetValueOrDefault(c.Key))
             .ToList();
+        // Print/export what the user sees: filtered rows when a
+        // header or audit filter is active.
+        IReadOnlyList<IReadOnlyDictionary<string, object?>> rows =
+            _headerFilters.Count > 0 || _auditFilter != AuditFilterMode.All
+                ? ShownRows()
+                : _data!.Rows;
+        // Small check mark in print/export (no highlight), only
+        // when at least one shown row is audited and the user has
+        // not hidden it from the right-mouse menu. Values go into
+        // copies; the loaded rows are never mutated.
+        if (_auditShowInPrint &&
+            rows.Any(row => AuditMarkOf(row) is not null))
+        {
+            visibleCols = visibleCols
+                .Append(new RptCol
+                {
+                    Key = "__RowAudit",
+                    HeaderTextKey = "Reports.AuditColumn",
+                    Type = RptColType.Text,
+                    Width = 180
+                })
+                .ToList();
+            rows = rows.Select(row =>
+            {
+                var copy = new Dictionary<string, object?>(
+                    row, StringComparer.Ordinal);
+                copy["__RowAudit"] = AuditMarkOf(row) is { } mark
+                    ? $"\u2713 {AuditedByText(mark)}"
+                    : string.Empty;
+                return (IReadOnlyDictionary<string, object?>)copy;
+            }).ToList();
+        }
 
         return new XptServ.ExportModel
         {
@@ -2592,12 +2878,7 @@ foreach (var (key, label) in SourceFilters)
             GeneratedBy = CurrentUserDisplay,
             FilterSummary = FilterSummary(),
             Columns = visibleCols,
-            // Print/export what the user sees: header-filtered rows
-            // when a header filter is active.
-            Rows = _headerFilters.Count > 0
-                ? _grid.Items.Cast<object>()
-                    .OfType<IReadOnlyDictionary<string, object?>>().ToList()
-                : _data!.Rows,
+            Rows = rows,
             Totals = _data!.Totals,
             Rtl = FlowDirection == FlowDirection.RightToLeft,
             Translate = T

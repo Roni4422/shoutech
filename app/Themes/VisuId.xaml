@@ -2269,10 +2269,15 @@
             Value="{DynamicResource TableFontSize}"/>
 
         <!-- Service row-number column before the name column
-             (Man 2026-12-24): always present, chrome not data. -->
+             (Man 2026-12-24): always present, chrome not data.
+             Only the one-digit minimum lives here; the central
+             behavior recomputes the exact width from the row
+             count (plus check space while audited rows exist),
+             so the column is never the old fixed 38
+             (Man 2026-12-30). -->
         <Setter
             Property="RowHeaderWidth"
-            Value="38"/>
+            Value="18"/>
 
         <Setter
             Property="GridLinesVisibility"
@@ -2463,9 +2468,16 @@
     </Style>
 
     <!-- Row-number (service) column cells: header surface,
-         centred Western digits, cell borders only (right+bottom),
-         same metrics as the column headers. A marked line paints
-         its audit colour over this surface centrally. -->
+         centred Western digits, same metrics as the column
+         headers. A marked line paints its audit colour over
+         this surface centrally. Every number stands between
+         its own top and bottom border aligned with its row
+         (Man 2026-12-30): those two borders belong to the cell
+         content the central behavior paints, which fills the
+         cell because the content alignment below stretches;
+         this style carries ONLY the right border, so no edge
+         is ever drawn twice (the old style bottom border is
+         gone, replaced by the content's top+bottom pair). -->
     <Style x:Key="VisuDataGridRowHeaderStyle" TargetType="{x:Type DataGridRowHeader}">
         <!-- Western row numbers read left-to-right in every
              language: inheriting RTL mirrored the digits and
@@ -2476,11 +2488,11 @@
         <Setter Property="FontFamily" Value="{DynamicResource ApplicationFontFamily}"/>
         <Setter Property="FontSize" Value="{DynamicResource TableFontSize}"/>
         <Setter Property="FontWeight" Value="Bold"/>
-        <Setter Property="HorizontalContentAlignment" Value="Center"/>
-        <Setter Property="VerticalContentAlignment" Value="Center"/>
+        <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+        <Setter Property="VerticalContentAlignment" Value="Stretch"/>
         <Setter Property="Padding" Value="0"/>
         <Setter Property="BorderBrush" Value="{DynamicResource DividerBrush}"/>
-        <Setter Property="BorderThickness" Value="0,0,1,1"/>
+        <Setter Property="BorderThickness" Value="0,0,1,0"/>
         <Setter Property="SnapsToDevicePixels" Value="True"/>
         <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
     </Style>

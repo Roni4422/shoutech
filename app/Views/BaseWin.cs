@@ -3564,10 +3564,11 @@ public abstract class BaseWin : Window, IUnsavedWork
                     DataGridHeadersVisibility.All
                     or DataGridHeadersVisibility.Row)
             {
-                var digits = Math.Max(2,
-                    grid.Items.Count.ToString(
-                        CultureInfo.InvariantCulture).Length);
-                grid.RowHeaderWidth = Math.Max(38, 16 + digits * 8);
+                // Computed number-only width (Man 2026-12-30),
+                // plus audit check space only while audited
+                // rows exist — never the old fixed 38 floor.
+                ShouTech.App.Interaction.DataGridTableBehavior
+                    .ApplyRowHeaderWidth(grid);
             }
         }
         catch (Exception exFill)

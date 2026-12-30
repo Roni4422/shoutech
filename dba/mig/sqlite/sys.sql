@@ -2935,3 +2935,328 @@ CREATE TABLE IF NOT EXISTS user_preferences (
 );
 CREATE INDEX IF NOT EXISTS ix_user_preferences_owner
     ON user_preferences(scope, owner_key);
+-- @shoutech-migration 219_report_row_audit.sql B4AAC3A69A88EBEA4DDAB38C0653F8381CF9F9CAF09A6D70B8D7D5A4C81B26E8 DC42510ECD63B5493313C32A477FFE08DEAC63BEB64C25CBDF0F83E93566596F DC42510ECD63B5493313C32A477FFE08DEAC63BEB64C25CBDF0F83E93566596F DC42510ECD63B5493313C32A477FFE08DEAC63BEB64C25CBDF0F83E93566596F
+-- 219 - Report row audit marks (owner 2026-12-30): an auditor
+-- marks a report row as reviewed; the mark is stored against
+-- the SOURCE document identity (company + kind + doc id/doc no)
+-- so the same source shows as audited in every report. Editing
+-- the source document content or any of its lines clears the
+-- mark automatically (AUTO_CLEAR event) because the reviewed
+-- content changed; a payment touching only paid_amount is not
+-- a content edit and keeps the mark. MARK/CLEAR are separate
+-- permissions: clearing another auditor's mark is sensitive.
+-- company_id is TEXT here exactly as in sales_documents /
+-- purchase_documents (the company GUID in "D" form).
+CREATE TABLE IF NOT EXISTS report_row_audits (
+    company_id TEXT NOT NULL,
+    source_kind TEXT NOT NULL,
+    source_doc_id INTEGER NOT NULL DEFAULT 0,
+    source_doc_no TEXT NOT NULL DEFAULT '',
+    audited_by TEXT,
+    audited_by_name TEXT,
+    audited_utc TEXT NOT NULL,
+    PRIMARY KEY (company_id, source_kind, source_doc_id, source_doc_no)
+);
+CREATE INDEX IF NOT EXISTS ix_report_row_audits_doc_no
+    ON report_row_audits(company_id, source_kind, source_doc_no);
+CREATE TABLE IF NOT EXISTS report_row_audit_events (
+    event_id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
+    company_id TEXT NOT NULL,
+    source_kind TEXT NOT NULL,
+    source_doc_id INTEGER NOT NULL DEFAULT 0,
+    source_doc_no TEXT NOT NULL DEFAULT '',
+    action TEXT NOT NULL CHECK (action IN ('MARK', 'CLEAR', 'AUTO_CLEAR')),
+    actor TEXT,
+    actor_name TEXT,
+    at_utc TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS ix_report_row_audit_events_source
+    ON report_row_audit_events(company_id, source_kind, source_doc_id, source_doc_no);
+CREATE INDEX IF NOT EXISTS ix_report_row_audit_events_company_at
+    ON report_row_audit_events(company_id, at_utc);
+
+-- ---- Permissions (REPORTING group, REPORT.VIEW seed pattern) -------------
+INSERT OR IGNORE INTO permissions(permission_code,permission_name,group_code,feature_code,operation_code,name_ar,name_en,description,display_order,is_sensitive) VALUES ('REPORTS.AUDIT.MARK','Reports - Audit and review rows','REPORTING','AUDIT','MARK','التقارير - تدقيق ومراجعة الأسطر','Reports - Audit and review rows','Mark report rows as audited/reviewed against their source document (migration 219)',666,0);
+UPDATE permissions SET group_code='REPORTING',feature_code='AUDIT',operation_code='MARK',name_ar='التقارير - تدقيق ومراجعة الأسطر',name_en='Reports - Audit and review rows',display_order=666,is_sensitive=0 WHERE permission_code='REPORTS.AUDIT.MARK';
+INSERT OR IGNORE INTO permissions(permission_code,permission_name,group_code,feature_code,operation_code,name_ar,name_en,description,display_order,is_sensitive) VALUES ('REPORTS.AUDIT.CLEAR','Reports - Clear row audit marks','REPORTING','AUDIT','CLEAR','التقارير - إلغاء تدقيق الأسطر','Reports - Clear row audit marks','Clear report row audit marks placed by an auditor (migration 219)',667,1);
+UPDATE permissions SET group_code='REPORTING',feature_code='AUDIT',operation_code='CLEAR',name_ar='التقارير - إلغاء تدقيق الأسطر',name_en='Reports - Clear row audit marks',display_order=667,is_sensitive=1 WHERE permission_code='REPORTS.AUDIT.CLEAR';
+-- Administrator receives every active permission (standing pattern).
+INSERT OR IGNORE INTO role_permissions(role_id,permission_id)
+SELECT r.role_id,p.permission_id FROM roles r CROSS JOIN permissions p
+WHERE r.role_code='ROLE_ADMINISTRATOR' AND r.is_active=1 AND p.is_active=1
+  AND p.permission_code IN ('REPORTS.AUDIT.MARK','REPORTS.AUDIT.CLEAR');
+-- The accountant template audits rows; clearing stays administrator-only
+-- until a company grants REPORTS.AUDIT.CLEAR explicitly.
+INSERT OR IGNORE INTO permission_template_grants (template_id, permission_id)
+SELECT t.template_id, p.permission_id FROM permission_templates t CROSS JOIN permissions p
+WHERE t.company_id IS NULL AND t.template_code='SYS_ACCOUNTANT' AND p.is_active=1
+  AND p.permission_code='REPORTS.AUDIT.MARK';
+
+-- ---- Auto-clear triggers ---------------------------------------------------
+-- A mark matches a document when company and kind match and either the
+-- stored doc id (when non-zero) or the stored doc no (when non-empty)
+-- matches. Document triggers fire only on content-column changes, so
+-- paid_amount-only updates (payments) keep the mark. Line triggers fire
+-- on any line change. Journal marks use kind JV (and the voucher kinds
+-- VCH-RCV/VCH-PAY, whose source is the same journal entry) with
+-- doc_no = document_number and doc_id = 0.
+CREATE TRIGGER IF NOT EXISTS trg_rpt_audit_sales_doc_upd
+AFTER UPDATE ON sales_documents
+WHEN OLD.doc_kind IS NOT NEW.doc_kind
+  OR OLD.doc_no IS NOT NEW.doc_no
+  OR OLD.doc_date IS NOT NEW.doc_date
+  OR OLD.party_id IS NOT NEW.party_id
+  OR OLD.warehouse_id IS NOT NEW.warehouse_id
+  OR OLD.currency_code IS NOT NEW.currency_code
+  OR OLD.grand_total IS NOT NEW.grand_total
+  OR OLD.subtotal IS NOT NEW.subtotal
+  OR OLD.discount_amount IS NOT NEW.discount_amount
+  OR OLD.tax_amount IS NOT NEW.tax_amount
+  OR OLD.notes IS NOT NEW.notes
+  OR OLD.status IS NOT NEW.status
+  OR OLD.is_deleted IS NOT NEW.is_deleted
+BEGIN
+    INSERT INTO report_row_audit_events(company_id,source_kind,source_doc_id,source_doc_no,action,actor,actor_name,at_utc)
+    SELECT company_id,source_kind,source_doc_id,source_doc_no,'AUTO_CLEAR',NULL,NULL,
+           strftime('%Y-%m-%dT%H:%M:%fZ','now')
+      FROM report_row_audits
+     WHERE (company_id=OLD.company_id AND source_kind=OLD.doc_kind
+            AND ((source_doc_id<>0 AND source_doc_id=OLD.doc_id)
+                 OR (source_doc_no<>'' AND source_doc_no=OLD.doc_no)))
+        OR (company_id=NEW.company_id AND source_kind=NEW.doc_kind
+            AND ((source_doc_id<>0 AND source_doc_id=NEW.doc_id)
+                 OR (source_doc_no<>'' AND source_doc_no=NEW.doc_no)));
+    DELETE FROM report_row_audits
+     WHERE (company_id=OLD.company_id AND source_kind=OLD.doc_kind
+            AND ((source_doc_id<>0 AND source_doc_id=OLD.doc_id)
+                 OR (source_doc_no<>'' AND source_doc_no=OLD.doc_no)))
+        OR (company_id=NEW.company_id AND source_kind=NEW.doc_kind
+            AND ((source_doc_id<>0 AND source_doc_id=NEW.doc_id)
+                 OR (source_doc_no<>'' AND source_doc_no=NEW.doc_no)));
+END;
+CREATE TRIGGER IF NOT EXISTS trg_rpt_audit_purchase_doc_upd
+AFTER UPDATE ON purchase_documents
+WHEN OLD.doc_kind IS NOT NEW.doc_kind
+  OR OLD.doc_no IS NOT NEW.doc_no
+  OR OLD.doc_date IS NOT NEW.doc_date
+  OR OLD.party_id IS NOT NEW.party_id
+  OR OLD.warehouse_id IS NOT NEW.warehouse_id
+  OR OLD.currency_code IS NOT NEW.currency_code
+  OR OLD.grand_total IS NOT NEW.grand_total
+  OR OLD.subtotal IS NOT NEW.subtotal
+  OR OLD.discount_amount IS NOT NEW.discount_amount
+  OR OLD.tax_amount IS NOT NEW.tax_amount
+  OR OLD.notes IS NOT NEW.notes
+  OR OLD.status IS NOT NEW.status
+  OR OLD.is_deleted IS NOT NEW.is_deleted
+BEGIN
+    INSERT INTO report_row_audit_events(company_id,source_kind,source_doc_id,source_doc_no,action,actor,actor_name,at_utc)
+    SELECT company_id,source_kind,source_doc_id,source_doc_no,'AUTO_CLEAR',NULL,NULL,
+           strftime('%Y-%m-%dT%H:%M:%fZ','now')
+      FROM report_row_audits
+     WHERE (company_id=OLD.company_id AND source_kind=OLD.doc_kind
+            AND ((source_doc_id<>0 AND source_doc_id=OLD.doc_id)
+                 OR (source_doc_no<>'' AND source_doc_no=OLD.doc_no)))
+        OR (company_id=NEW.company_id AND source_kind=NEW.doc_kind
+            AND ((source_doc_id<>0 AND source_doc_id=NEW.doc_id)
+                 OR (source_doc_no<>'' AND source_doc_no=NEW.doc_no)));
+    DELETE FROM report_row_audits
+     WHERE (company_id=OLD.company_id AND source_kind=OLD.doc_kind
+            AND ((source_doc_id<>0 AND source_doc_id=OLD.doc_id)
+                 OR (source_doc_no<>'' AND source_doc_no=OLD.doc_no)))
+        OR (company_id=NEW.company_id AND source_kind=NEW.doc_kind
+            AND ((source_doc_id<>0 AND source_doc_id=NEW.doc_id)
+                 OR (source_doc_no<>'' AND source_doc_no=NEW.doc_no)));
+END;
+CREATE TRIGGER IF NOT EXISTS trg_rpt_audit_journal_upd
+AFTER UPDATE ON journal_entries
+WHEN OLD.entry_date IS NOT NEW.entry_date
+  OR OLD.description IS NOT NEW.description
+  OR OLD.status IS NOT NEW.status
+  OR OLD.document_number IS NOT NEW.document_number
+BEGIN
+    INSERT INTO report_row_audit_events(company_id,source_kind,source_doc_id,source_doc_no,action,actor,actor_name,at_utc)
+    SELECT company_id,source_kind,source_doc_id,source_doc_no,'AUTO_CLEAR',NULL,NULL,
+           strftime('%Y-%m-%dT%H:%M:%fZ','now')
+      FROM report_row_audits
+     WHERE source_kind IN ('JV','VCH-RCV','VCH-PAY')
+       AND source_doc_no<>''
+       AND ((company_id=OLD.company_id AND source_doc_no=OLD.document_number)
+            OR (company_id=NEW.company_id AND source_doc_no=NEW.document_number));
+    DELETE FROM report_row_audits
+     WHERE source_kind IN ('JV','VCH-RCV','VCH-PAY')
+       AND source_doc_no<>''
+       AND ((company_id=OLD.company_id AND source_doc_no=OLD.document_number)
+            OR (company_id=NEW.company_id AND source_doc_no=NEW.document_number));
+END;
+CREATE TRIGGER IF NOT EXISTS trg_rpt_audit_sales_line_ins
+AFTER INSERT ON sales_document_lines
+BEGIN
+    INSERT INTO report_row_audit_events(company_id,source_kind,source_doc_id,source_doc_no,action,actor,actor_name,at_utc)
+    SELECT a.company_id,a.source_kind,a.source_doc_id,a.source_doc_no,'AUTO_CLEAR',NULL,NULL,
+           strftime('%Y-%m-%dT%H:%M:%fZ','now')
+      FROM report_row_audits a
+     WHERE EXISTS (SELECT 1 FROM sales_documents d
+                    WHERE d.doc_id=NEW.doc_id AND a.company_id=d.company_id
+                      AND a.source_kind=d.doc_kind
+                      AND ((a.source_doc_id<>0 AND a.source_doc_id=d.doc_id)
+                           OR (a.source_doc_no<>'' AND a.source_doc_no=d.doc_no)));
+    DELETE FROM report_row_audits
+     WHERE EXISTS (SELECT 1 FROM sales_documents d
+                    WHERE d.doc_id=NEW.doc_id AND report_row_audits.company_id=d.company_id
+                      AND report_row_audits.source_kind=d.doc_kind
+                      AND ((report_row_audits.source_doc_id<>0 AND report_row_audits.source_doc_id=d.doc_id)
+                           OR (report_row_audits.source_doc_no<>'' AND report_row_audits.source_doc_no=d.doc_no)));
+END;
+CREATE TRIGGER IF NOT EXISTS trg_rpt_audit_sales_line_upd
+AFTER UPDATE ON sales_document_lines
+BEGIN
+    INSERT INTO report_row_audit_events(company_id,source_kind,source_doc_id,source_doc_no,action,actor,actor_name,at_utc)
+    SELECT a.company_id,a.source_kind,a.source_doc_id,a.source_doc_no,'AUTO_CLEAR',NULL,NULL,
+           strftime('%Y-%m-%dT%H:%M:%fZ','now')
+      FROM report_row_audits a
+     WHERE EXISTS (SELECT 1 FROM sales_documents d
+                    WHERE d.doc_id IN (OLD.doc_id,NEW.doc_id) AND a.company_id=d.company_id
+                      AND a.source_kind=d.doc_kind
+                      AND ((a.source_doc_id<>0 AND a.source_doc_id=d.doc_id)
+                           OR (a.source_doc_no<>'' AND a.source_doc_no=d.doc_no)));
+    DELETE FROM report_row_audits
+     WHERE EXISTS (SELECT 1 FROM sales_documents d
+                    WHERE d.doc_id IN (OLD.doc_id,NEW.doc_id) AND report_row_audits.company_id=d.company_id
+                      AND report_row_audits.source_kind=d.doc_kind
+                      AND ((report_row_audits.source_doc_id<>0 AND report_row_audits.source_doc_id=d.doc_id)
+                           OR (report_row_audits.source_doc_no<>'' AND report_row_audits.source_doc_no=d.doc_no)));
+END;
+CREATE TRIGGER IF NOT EXISTS trg_rpt_audit_sales_line_del
+AFTER DELETE ON sales_document_lines
+BEGIN
+    INSERT INTO report_row_audit_events(company_id,source_kind,source_doc_id,source_doc_no,action,actor,actor_name,at_utc)
+    SELECT a.company_id,a.source_kind,a.source_doc_id,a.source_doc_no,'AUTO_CLEAR',NULL,NULL,
+           strftime('%Y-%m-%dT%H:%M:%fZ','now')
+      FROM report_row_audits a
+     WHERE EXISTS (SELECT 1 FROM sales_documents d
+                    WHERE d.doc_id=OLD.doc_id AND a.company_id=d.company_id
+                      AND a.source_kind=d.doc_kind
+                      AND ((a.source_doc_id<>0 AND a.source_doc_id=d.doc_id)
+                           OR (a.source_doc_no<>'' AND a.source_doc_no=d.doc_no)));
+    DELETE FROM report_row_audits
+     WHERE EXISTS (SELECT 1 FROM sales_documents d
+                    WHERE d.doc_id=OLD.doc_id AND report_row_audits.company_id=d.company_id
+                      AND report_row_audits.source_kind=d.doc_kind
+                      AND ((report_row_audits.source_doc_id<>0 AND report_row_audits.source_doc_id=d.doc_id)
+                           OR (report_row_audits.source_doc_no<>'' AND report_row_audits.source_doc_no=d.doc_no)));
+END;
+CREATE TRIGGER IF NOT EXISTS trg_rpt_audit_purchase_line_ins
+AFTER INSERT ON purchase_document_lines
+BEGIN
+    INSERT INTO report_row_audit_events(company_id,source_kind,source_doc_id,source_doc_no,action,actor,actor_name,at_utc)
+    SELECT a.company_id,a.source_kind,a.source_doc_id,a.source_doc_no,'AUTO_CLEAR',NULL,NULL,
+           strftime('%Y-%m-%dT%H:%M:%fZ','now')
+      FROM report_row_audits a
+     WHERE EXISTS (SELECT 1 FROM purchase_documents d
+                    WHERE d.doc_id=NEW.doc_id AND a.company_id=d.company_id
+                      AND a.source_kind=d.doc_kind
+                      AND ((a.source_doc_id<>0 AND a.source_doc_id=d.doc_id)
+                           OR (a.source_doc_no<>'' AND a.source_doc_no=d.doc_no)));
+    DELETE FROM report_row_audits
+     WHERE EXISTS (SELECT 1 FROM purchase_documents d
+                    WHERE d.doc_id=NEW.doc_id AND report_row_audits.company_id=d.company_id
+                      AND report_row_audits.source_kind=d.doc_kind
+                      AND ((report_row_audits.source_doc_id<>0 AND report_row_audits.source_doc_id=d.doc_id)
+                           OR (report_row_audits.source_doc_no<>'' AND report_row_audits.source_doc_no=d.doc_no)));
+END;
+CREATE TRIGGER IF NOT EXISTS trg_rpt_audit_purchase_line_upd
+AFTER UPDATE ON purchase_document_lines
+BEGIN
+    INSERT INTO report_row_audit_events(company_id,source_kind,source_doc_id,source_doc_no,action,actor,actor_name,at_utc)
+    SELECT a.company_id,a.source_kind,a.source_doc_id,a.source_doc_no,'AUTO_CLEAR',NULL,NULL,
+           strftime('%Y-%m-%dT%H:%M:%fZ','now')
+      FROM report_row_audits a
+     WHERE EXISTS (SELECT 1 FROM purchase_documents d
+                    WHERE d.doc_id IN (OLD.doc_id,NEW.doc_id) AND a.company_id=d.company_id
+                      AND a.source_kind=d.doc_kind
+                      AND ((a.source_doc_id<>0 AND a.source_doc_id=d.doc_id)
+                           OR (a.source_doc_no<>'' AND a.source_doc_no=d.doc_no)));
+    DELETE FROM report_row_audits
+     WHERE EXISTS (SELECT 1 FROM purchase_documents d
+                    WHERE d.doc_id IN (OLD.doc_id,NEW.doc_id) AND report_row_audits.company_id=d.company_id
+                      AND report_row_audits.source_kind=d.doc_kind
+                      AND ((report_row_audits.source_doc_id<>0 AND report_row_audits.source_doc_id=d.doc_id)
+                           OR (report_row_audits.source_doc_no<>'' AND report_row_audits.source_doc_no=d.doc_no)));
+END;
+CREATE TRIGGER IF NOT EXISTS trg_rpt_audit_purchase_line_del
+AFTER DELETE ON purchase_document_lines
+BEGIN
+    INSERT INTO report_row_audit_events(company_id,source_kind,source_doc_id,source_doc_no,action,actor,actor_name,at_utc)
+    SELECT a.company_id,a.source_kind,a.source_doc_id,a.source_doc_no,'AUTO_CLEAR',NULL,NULL,
+           strftime('%Y-%m-%dT%H:%M:%fZ','now')
+      FROM report_row_audits a
+     WHERE EXISTS (SELECT 1 FROM purchase_documents d
+                    WHERE d.doc_id=OLD.doc_id AND a.company_id=d.company_id
+                      AND a.source_kind=d.doc_kind
+                      AND ((a.source_doc_id<>0 AND a.source_doc_id=d.doc_id)
+                           OR (a.source_doc_no<>'' AND a.source_doc_no=d.doc_no)));
+    DELETE FROM report_row_audits
+     WHERE EXISTS (SELECT 1 FROM purchase_documents d
+                    WHERE d.doc_id=OLD.doc_id AND report_row_audits.company_id=d.company_id
+                      AND report_row_audits.source_kind=d.doc_kind
+                      AND ((report_row_audits.source_doc_id<>0 AND report_row_audits.source_doc_id=d.doc_id)
+                           OR (report_row_audits.source_doc_no<>'' AND report_row_audits.source_doc_no=d.doc_no)));
+END;
+CREATE TRIGGER IF NOT EXISTS trg_rpt_audit_journal_line_ins
+AFTER INSERT ON journal_entry_lines
+BEGIN
+    INSERT INTO report_row_audit_events(company_id,source_kind,source_doc_id,source_doc_no,action,actor,actor_name,at_utc)
+    SELECT a.company_id,a.source_kind,a.source_doc_id,a.source_doc_no,'AUTO_CLEAR',NULL,NULL,
+           strftime('%Y-%m-%dT%H:%M:%fZ','now')
+      FROM report_row_audits a
+     WHERE a.source_kind IN ('JV','VCH-RCV','VCH-PAY') AND a.source_doc_no<>''
+       AND EXISTS (SELECT 1 FROM journal_entries e
+                    WHERE e.journal_entry_id=NEW.journal_entry_id
+                      AND a.company_id=e.company_id
+                      AND a.source_doc_no=e.document_number);
+    DELETE FROM report_row_audits
+     WHERE source_kind IN ('JV','VCH-RCV','VCH-PAY') AND source_doc_no<>''
+       AND EXISTS (SELECT 1 FROM journal_entries e
+                    WHERE e.journal_entry_id=NEW.journal_entry_id
+                      AND report_row_audits.company_id=e.company_id
+                      AND report_row_audits.source_doc_no=e.document_number);
+END;
+CREATE TRIGGER IF NOT EXISTS trg_rpt_audit_journal_line_upd
+AFTER UPDATE ON journal_entry_lines
+BEGIN
+    INSERT INTO report_row_audit_events(company_id,source_kind,source_doc_id,source_doc_no,action,actor,actor_name,at_utc)
+    SELECT a.company_id,a.source_kind,a.source_doc_id,a.source_doc_no,'AUTO_CLEAR',NULL,NULL,
+           strftime('%Y-%m-%dT%H:%M:%fZ','now')
+      FROM report_row_audits a
+     WHERE a.source_kind IN ('JV','VCH-RCV','VCH-PAY') AND a.source_doc_no<>''
+       AND EXISTS (SELECT 1 FROM journal_entries e
+                    WHERE e.journal_entry_id IN (OLD.journal_entry_id,NEW.journal_entry_id)
+                      AND a.company_id=e.company_id
+                      AND a.source_doc_no=e.document_number);
+    DELETE FROM report_row_audits
+     WHERE source_kind IN ('JV','VCH-RCV','VCH-PAY') AND source_doc_no<>''
+       AND EXISTS (SELECT 1 FROM journal_entries e
+                    WHERE e.journal_entry_id IN (OLD.journal_entry_id,NEW.journal_entry_id)
+                      AND report_row_audits.company_id=e.company_id
+                      AND report_row_audits.source_doc_no=e.document_number);
+END;
+CREATE TRIGGER IF NOT EXISTS trg_rpt_audit_journal_line_del
+AFTER DELETE ON journal_entry_lines
+BEGIN
+    INSERT INTO report_row_audit_events(company_id,source_kind,source_doc_id,source_doc_no,action,actor,actor_name,at_utc)
+    SELECT a.company_id,a.source_kind,a.source_doc_id,a.source_doc_no,'AUTO_CLEAR',NULL,NULL,
+           strftime('%Y-%m-%dT%H:%M:%fZ','now')
+      FROM report_row_audits a
+     WHERE a.source_kind IN ('JV','VCH-RCV','VCH-PAY') AND a.source_doc_no<>''
+       AND EXISTS (SELECT 1 FROM journal_entries e
+                    WHERE e.journal_entry_id=OLD.journal_entry_id
+                      AND a.company_id=e.company_id
+                      AND a.source_doc_no=e.document_number);
+    DELETE FROM report_row_audits
+     WHERE source_kind IN ('JV','VCH-RCV','VCH-PAY') AND source_doc_no<>''
+       AND EXISTS (SELECT 1 FROM journal_entries e
+                    WHERE e.journal_entry_id=OLD.journal_entry_id
+                      AND report_row_audits.company_id=e.company_id
+                      AND report_row_audits.source_doc_no=e.document_number);
+END;

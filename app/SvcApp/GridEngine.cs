@@ -63,8 +63,10 @@ public static class GridEngine
         ScrollViewer.SetCanContentScroll(grid, true);
         if (grid.ReadLocalValue(DataGrid.HeadersVisibilityProperty) == DependencyProperty.UnsetValue)
             grid.HeadersVisibility = showRowNumbers ? DataGridHeadersVisibility.All : DataGridHeadersVisibility.Column;
-        if (showRowNumbers || double.IsNaN(grid.RowHeaderWidth))
-            grid.RowHeaderWidth = showRowNumbers ? 38 : 0;
+        if (showRowNumbers)
+            DataGridTableBehavior.ApplyRowHeaderWidth(grid);
+        else if (double.IsNaN(grid.RowHeaderWidth))
+            grid.RowHeaderWidth = 0;
         grid.CanUserResizeRows = false;
         grid.HorizontalScrollBarVisibility = ScrollBarVisibility.Auto;
         grid.VerticalScrollBarVisibility = ScrollBarVisibility.Auto;

@@ -17,6 +17,15 @@ using ShouTech.App.Services;
 using ShouTech.Domain;
 namespace ShouTech.App.Interaction;
 
+/// <summary>One audited report row (Man 2026-12-30): returned by
+/// the provider registered through
+/// <see cref="DataGridTableBehavior.SetRowAuditProvider"/> for a
+/// row that has been audited, null for a row that has not. The
+/// tooltip says who audited it and when; the central behavior
+/// paints the checked indicator beside the row number and the
+/// permanent light-green line highlight from this alone.</summary>
+public sealed record RowAuditInfo(string Tooltip);
+
 /// <summary>
 /// Standard Excel-like table behavior used by every DataGrid in the ERP.
 /// Provides row selection, a consistent right-click menu, row insertion/deletion,
@@ -355,6 +364,122 @@ public static class DataGridTableBehavior
     public static bool GetShowRowNumbers(DependencyObject element) =>
         (bool)element.GetValue(ShowRowNumbersProperty);
 
+    /// <summary>Width of the row-number column (Man 2026-12-30):
+    /// as small as the largest number needs and no more — the
+    /// digit count of the biggest row number times one bold-11
+    /// digit (about 7.5px) plus a small padding (8px), with a
+    /// reasonable 18px floor for one-digit tables. The column
+    /// grows by the least amount when the number gains a digit.
+    /// <paramref name="auditSpace"/> adds exactly 16px for the
+    /// audited-row check indicator (a 14px scaled check box plus
+    /// its 2px gap) and is passed only while audited rows exist,
+    /// so an unaudited table never carries empty check space.
+    /// Pure and static so the sizing contract is testable.</summary>
+    public static double RowNumberWidth(int rowCount, bool auditSpace)
+    {
+        var digits = rowCount <= 0
+            ? 1
+            : rowCount.ToString(CultureInfo.InvariantCulture).Length;
+        var width = Math.Max(18d, digits * 7.5d + 8d);
+        return auditSpace ? width + 16d : width;
+    }
+
+    // Report row audit (Man 2026-12-30): a report registers how
+    // to tell whether one of its rows has been audited. Only an
+    // audited row shows a check indicator beside its number —
+    // never an empty check box on every line — with a permanent
+    // light-green highlight across the line; the orange
+    // selection colour wins only while the row is selected.
+    private sealed class RowAuditState
+    {
+        public Func<object, RowAuditInfo?>? Provider;
+        public Func<bool>? HasAuditedRows;
+    }
+
+    private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<DataGrid, RowAuditState>
+        RowAuditStates = new();
+
+    /// <summary>Registers (or, with a null provider, removes)
+    /// the row-audit provider of a report grid.
+    /// <paramref name="provider"/> returns the audit info of one
+    /// row item, or null when that row is not audited;
+    /// <paramref name="hasAuditedRows"/> tells whether any row
+    /// is audited right now and alone decides whether the number
+    /// column carries the 16px check-indicator space — supply it
+    /// whenever audited rows can exist, or the indicator crowds
+    /// the number. Registering repaints and resizes at once;
+    /// after the audit state changes without re-registering, call
+    /// <see cref="RefreshRowNumbers"/>.</summary>
+    public static void SetRowAuditProvider(DataGrid grid,
+        Func<object, RowAuditInfo?>? provider,
+        Func<bool>? hasAuditedRows)
+    {
+        ArgumentNullException.ThrowIfNull(grid);
+        if (provider == null)
+            RowAuditStates.Remove(grid);
+        else
+        {
+            var state = RowAuditStates.GetOrCreateValue(grid);
+            state.Provider = provider;
+            state.HasAuditedRows = hasAuditedRows;
+        }
+        ApplyRowHeaderWidth(grid);
+        RefreshRowNumbers(grid);
+    }
+
+    private static RowAuditInfo? RowAuditOf(DataGrid grid, object? item)
+    {
+        if (item == null ||
+            !RowAuditStates.TryGetValue(grid, out var state) ||
+            state.Provider == null)
+            return null;
+        try
+        {
+            return state.Provider(item);
+        }
+        catch (Exception exAudit)
+        {
+            // A faulty provider must not lose the row number:
+            // report numbered, paint the row unaudited.
+            AppHost.Errors.Report(ErrorCodes.WindowOperationFailed,
+                exAudit, "DataGridTableBehavior.RowAuditProvider");
+            return null;
+        }
+    }
+
+    private static bool HasAuditSpace(DataGrid grid)
+    {
+        if (!RowAuditStates.TryGetValue(grid, out var state) ||
+            state.Provider == null || state.HasAuditedRows == null)
+            return false;
+        try
+        {
+            return state.HasAuditedRows();
+        }
+        catch (Exception exAudit)
+        {
+            AppHost.Errors.Report(ErrorCodes.WindowOperationFailed,
+                exAudit, "DataGridTableBehavior.RowAuditHasRows");
+            return false;
+        }
+    }
+
+    /// <summary>The computed width governs the number column
+    /// always (Man 2026-12-30): the strip is fixed chrome the
+    /// user does not resize, so no earlier or wider value is
+    /// preserved — it fits the largest number, plus the check
+    /// space only while audited rows exist, and shrinks back
+    /// when they are gone.</summary>
+    public static void ApplyRowHeaderWidth(DataGrid grid)
+    {
+        if (!GetShowRowNumbers(grid))
+            return;
+        var width = RowNumberWidth(grid.Items.Count, HasAuditSpace(grid));
+        if (double.IsNaN(grid.RowHeaderWidth) ||
+            Math.Abs(grid.RowHeaderWidth - width) > 0.01d)
+            grid.RowHeaderWidth = width;
+    }
+
     private static void OnShowRowNumbersChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
     {
         if (d is not DataGrid grid)
@@ -369,8 +494,9 @@ public static class DataGridTableBehavior
             // invoice lines lost their numbers). Only an explicit
             // ShowRowNumbers=false removes the column.
             grid.HeadersVisibility = DataGridHeadersVisibility.All;
-            if (double.IsNaN(grid.RowHeaderWidth) || grid.RowHeaderWidth < 30)
-                grid.RowHeaderWidth = 38;
+            // Computed from the row count (and audited rows),
+            // never the old fixed 38 (Man 2026-12-30).
+            ApplyRowHeaderWidth(grid);
             grid.LoadingRow -= Grid_LoadingRowNumber;
             grid.LoadingRow += Grid_LoadingRowNumber;
             grid.UnloadingRow -= Grid_UnloadingRowNumber;
@@ -428,12 +554,21 @@ public static class DataGridTableBehavior
         }
     }
 
-    private static void RefreshRowNumbers(DataGrid grid)
+    /// <summary>Restamps every realized row's number, mark and
+    /// audit indicator, and recomputes the number-column width
+    /// from the current row count and audited-row presence, so
+    /// the column widens by the check space when the first row
+    /// is audited and shrinks back when none remain
+    /// (Man 2026-12-30). Reports call this after their audit
+    /// state changes.</summary>
+    public static void RefreshRowNumbers(DataGrid grid)
     {
+        ArgumentNullException.ThrowIfNull(grid);
         grid.Dispatcher.BeginInvoke(new Action(() =>
         {
             try
             {
+                ApplyRowHeaderWidth(grid);
                 foreach (var row in FindVisualChildren<DataGridRow>(grid))
                     PaintRowNumberAndMark(grid, row);
             }
@@ -474,7 +609,11 @@ public static class DataGridTableBehavior
 
     /// <summary>Stamps the 1-based Western-digit row number and
     /// the audit-mark colours (strong on the number cell, tint
-    /// across the line) on one realized row.</summary>
+    /// across the line) on one realized row. Every number stands
+    /// between its own top and bottom border, aligned with its
+    /// row's edges (Man 2026-12-30), and an audited report row
+    /// carries its checked indicator beside the number with the
+    /// permanent light-green line highlight.</summary>
     private static void PaintRowNumberAndMark(DataGrid grid, DataGridRow row)
     {
       try
@@ -486,28 +625,97 @@ public static class DataGridTableBehavior
         // CurrentCulture turned these Arabic-Indic under ar.
         var number = (index + 1).ToString(CultureInfo.InvariantCulture);
         var mark = RowMarkOf(row.Item);
-        if (mark == null)
+        var audit = RowAuditOf(grid, row.Item);
+        var numberText = new TextBlock
         {
-            row.Header = number;
-            row.ClearValue(DataGridRow.BackgroundProperty);
-            return;
-        }
-        row.Header = new Border
-        {
-            Background = MarkBrush(mark, strong: true),
-            Child = new TextBlock
-            {
-                FlowDirection = FlowDirection.LeftToRight,
-                Text = number,
-                TextAlignment = TextAlignment.Center,
-                VerticalAlignment = VerticalAlignment.Center,
-                Foreground = Brushes.Black
-            }
+            FlowDirection = FlowDirection.LeftToRight,
+            Text = number,
+            TextAlignment = TextAlignment.Center,
+            HorizontalAlignment = HorizontalAlignment.Center,
+            VerticalAlignment = VerticalAlignment.Center
         };
-        if (row.IsSelected || row.IsKeyboardFocusWithin)
-            row.ClearValue(DataGridRow.BackgroundProperty);
+        FrameworkElement content = numberText;
+        if (audit != null)
+        {
+            // The check box appears ONLY on an audited row, as an
+            // indicator beside the number — never an empty box on
+            // every line (Man 2026-12-30). It is not an editor:
+            // not focusable, not a tab stop, hit-test invisible,
+            // so it steals neither focus nor clicks; the tooltip
+            // therefore lives on the number cell itself. The 20px
+            // Win11 box is scaled to 14px so indicator plus its
+            // 2px gap is exactly the 16px RowNumberWidth adds.
+            // Number first, indicator after it: in the LTR header
+            // strip the number keeps the reading-start side and
+            // the indicator sits toward the cells in both
+            // directions.
+            var check = new CheckBox
+            {
+                IsChecked = true,
+                Focusable = false,
+                IsTabStop = false,
+                IsHitTestVisible = false,
+                VerticalAlignment = VerticalAlignment.Center,
+                Margin = new Thickness(2, 0, 0, 0),
+                LayoutTransform = new ScaleTransform(0.7d, 0.7d),
+                ToolTip = string.IsNullOrWhiteSpace(audit.Tooltip)
+                    ? null
+                    : audit.Tooltip
+            };
+            var panel = new StackPanel
+            {
+                Orientation = Orientation.Horizontal,
+                FlowDirection = FlowDirection.LeftToRight,
+                HorizontalAlignment = HorizontalAlignment.Center,
+                VerticalAlignment = VerticalAlignment.Center
+            };
+            panel.Children.Add(numberText);
+            panel.Children.Add(check);
+            content = panel;
+        }
+        // The cell content fills the whole header cell (the row
+        // header style stretches its content), so its 1px top and
+        // bottom borders sit exactly on this row's two edges at
+        // any scroll, sort or row height. The right border stays
+        // where it was — on the row-header style alone — so no
+        // edge is drawn twice.
+        var cell = new Border
+        {
+            HorizontalAlignment = HorizontalAlignment.Stretch,
+            VerticalAlignment = VerticalAlignment.Stretch,
+            BorderThickness = new Thickness(0, 1, 0, 1),
+            SnapsToDevicePixels = true,
+            Child = content
+        };
+        cell.SetResourceReference(Border.BorderBrushProperty, "DividerBrush");
+        if (mark != null)
+        {
+            // A colour mark and an audit can meet on one row:
+            // the mark keeps the number cell, the audit keeps
+            // its check indicator and the green line highlight.
+            cell.Background = MarkBrush(mark, strong: true);
+            numberText.Foreground = Brushes.Black;
+        }
         else
+            // Transparent, not null: the header surface shows
+            // through, and the whole cell stays hit-testable so
+            // the audit tooltip answers anywhere on the number.
+            cell.Background = Brushes.Transparent;
+        if (audit != null && !string.IsNullOrWhiteSpace(audit.Tooltip))
+            cell.ToolTip = audit.Tooltip;
+        row.Header = cell;
+        if (row.IsSelected || row.IsKeyboardFocusWithin)
+            // The orange selection colour wins while the row is
+            // selected/focused; the tint returns after.
+            row.ClearValue(DataGridRow.BackgroundProperty);
+        else if (audit != null)
+            // Permanent light-green audited highlight (#DCF2E2,
+            // the green mark tint) across the whole line.
+            row.Background = MarkBrush("green", strong: false);
+        else if (mark != null)
             row.Background = MarkBrush(mark, strong: false);
+        else
+            row.ClearValue(DataGridRow.BackgroundProperty);
       }
       catch (Exception exPaint)
       {

@@ -637,6 +637,9 @@ public static class SecurityAuditLog
     public const string EinvoiceSubmitClaimed = "EINVOICE_SUBMIT_CLAIMED";
     public const string EinvoiceSubmitted = "EINVOICE_SUBMITTED";
     public const string EinvoiceOutcomeUnknown = "EINVOICE_OUTCOME_UNKNOWN";
+    // Report row audit marks (migration 219, RptAudit service).
+    public const string ReportRowAuditMark = "REPORT_ROW_AUDIT_MARK";
+    public const string ReportRowAuditClear = "REPORT_ROW_AUDIT_CLEAR";
     public const string EinvoiceOnboarding = "EINVOICE_ONBOARDING";
 
     /// <summary>
