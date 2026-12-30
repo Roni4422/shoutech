@@ -29,6 +29,13 @@ public sealed class EulaTests
     private static string ReadRepo(params string[] parts) =>
         File.ReadAllText(Path.Combine(new[] { RepoRoot() }.Concat(parts).ToArray()));
 
+    // User-visible wording must not fail a guard merely because a
+    // text file wraps a line or an installer string is concatenated.
+    private static string Flat(string text) =>
+        Regex.Replace(text.Replace("'", string.Empty,
+            StringComparison.Ordinal).Replace("+", string.Empty,
+            StringComparison.Ordinal), @"\s+", " ");
+
     [Theory]
     [InlineData(0, 100, 1000, false)]     // top of a long agreement
     [InlineData(500, 100, 1000, false)]   // middle
@@ -93,8 +100,8 @@ public sealed class EulaTests
         Assert.DoesNotContain("15 days", text, StringComparison.Ordinal);
         Assert.Contains("activation/demo record", halves[0],
             StringComparison.Ordinal);
-        Assert.Contains("remains after the program is uninstalled",
-            halves[0], StringComparison.Ordinal);
+        Assert.Contains("remains on the device after uninstall",
+            Flat(halves[0]), StringComparison.Ordinal);
     }
 
     [Fact]
@@ -155,11 +162,13 @@ public sealed class EulaTests
         // installer detects BitLocker/Device Encryption and never
         // claims PostgreSQL encrypted without them; encrypted
         // SQLite is the default way back, explicit acceptance only.
-        Assert.Contains("BitLocker / Device Encryption was not detected", iss,
+        Assert.Contains("BitLocker / Device Encryption was not detected",
+            Flat(iss), StringComparison.Ordinal);
+        Assert.Contains("use encrypted SQLite (the default)", Flat(iss),
             StringComparison.Ordinal);
-        Assert.Contains("use encrypted SQLite (the default)", iss,
-            StringComparison.Ordinal);
-        Assert.Contains("explicitly accept PostgreSQL without", iss,
+        Assert.Contains("never creates an unencrypted PostgreSQL company",
+            Flat(iss), StringComparison.Ordinal);
+        Assert.DoesNotContain("upgrade to ' +", iss,
             StringComparison.Ordinal);
         // Requirements and database guidance pages, SQLite
         // preselected, checked against the selected components,

@@ -321,7 +321,9 @@ public static class InvPrn
         };
         ApplyBackground(root, setup);
         var stack = new StackPanel();
-        root.Child = stack;
+        var pageGrid = new Grid();
+        pageGrid.Children.Add(stack);
+        root.Child = pageGrid;
 
         // ── Header band ──
         // When the Options-governed header resolves (print settings,
@@ -643,6 +645,78 @@ public static class InvPrn
             });
         }
 
+        // Linked field cubes dragged in the general designer:
+        // absolute millimetre elements over the banded page,
+        // resolved from the real document/company at print time.
+        if (design.Elements is { Count: > 0 })
+        {
+            var values = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+            {
+                ["COMPANY_NAME"] = companyName,
+                ["COMPANY_ADDRESS"] = companyAddress ?? string.Empty,
+                ["DOC_NO"] = doc.DocNo,
+                ["DOC_DATE"] = NumFmt.FormatDate(doc.DocDate),
+                ["PARTY_NAME"] = doc.PartyName,
+                ["PARTY_CODE"] = doc.PartyCode,
+                ["WAREHOUSE"] = doc.WarehouseName,
+                ["CURRENCY"] = doc.CurrencyCode,
+                ["REFERENCE"] = doc.Reference,
+                ["SALES_REP"] = doc.SalesRepName,
+                ["SUBTOTAL"] = NumFmt.FormatMoney(doc.Subtotal),
+                ["TAX_AMOUNT"] = NumFmt.FormatMoney(doc.TaxAmount),
+                ["GRAND_TOTAL"] = NumFmt.FormatMoney(doc.GrandTotal),
+                ["AMOUNT_WORDS"] = AmountWordsFor(doc),
+                ["NOTES"] = doc.Notes ?? string.Empty,
+                ["PAGE_NO"] = pageNo.ToString(CultureInfo.InvariantCulture),
+                ["BARCODE"] = doc.DocNo
+            };
+            var overlay = new Canvas { IsHitTestVisible = false };
+            foreach (var element in design.Elements.Where(e => e.Visible))
+            {
+                element.Normalize();
+                FrameworkElement visual;
+                if (element.Kind == "BARCODE")
+                {
+                    visual = Code128.BuildVisual(
+                        values.TryGetValue(element.FieldKey, out var code) && code.Length > 0 ? code : doc.DocNo,
+                        moduleWidth: 1.6, barHeight: Math.Max(12, PageSetup.MmToDip(element.HeightMm)));
+                }
+                else if (element.Kind == "LINE")
+                {
+                    visual = new Border { Background = Brushes.Black, Height = Math.Max(1, PageSetup.MmToDip(element.HeightMm)) };
+                }
+                else if (element.Kind == "RECTANGLE")
+                {
+                    visual = new Border { BorderBrush = Brushes.Black, BorderThickness = new Thickness(1) };
+                }
+                else
+                {
+                    visual = new TextBlock
+                    {
+                        Text = element.Kind == "TEXT"
+                            ? element.Text
+                            : values.TryGetValue(element.FieldKey, out var value) ? value : string.Empty,
+                        FontFamily = new FontFamily(element.Font),
+                        FontSize = element.FontSize * 96 / 72,
+                        FontWeight = element.Bold ? FontWeights.Bold : FontWeights.Normal,
+                        TextWrapping = TextWrapping.Wrap,
+                        TextAlignment = element.Alignment switch
+                        {
+                            "Left" => TextAlignment.Left,
+                            "Right" => TextAlignment.Right,
+                            _ => TextAlignment.Center
+                        }
+                    };
+                }
+                visual.Width = PageSetup.MmToDip(element.WidthMm);
+                visual.Height = PageSetup.MmToDip(element.HeightMm);
+                Canvas.SetLeft(visual, PageSetup.MmToDip(element.Xmm));
+                Canvas.SetTop(visual, PageSetup.MmToDip(element.Ymm));
+                overlay.Children.Add(visual);
+            }
+            pageGrid.Children.Add(overlay);
+        }
+
         return root;
     }
 
@@ -807,6 +881,8 @@ public static class InvPrn
         var now = AppClock.LocalNow;
         return new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
         {
+            ["FileUser"] = AppState.CurrentUser?.Username ?? string.Empty,
+            ["ComputerName"] = Environment.MachineName,
             ["PrintDate"] = NumFmt.FormatDate(now),
             ["PrintTime"] = NumFmt.FormatTimeOfDay(now),
             ["PrinterName"] = design.PageSetup.PrinterName,
@@ -821,6 +897,11 @@ public static class InvPrn
             ["CompanyMobile"] = profile?.Mobile ?? string.Empty,
             ["CompanyEmail"] = profile?.Email ?? string.Empty,
             ["CompanyTaxNo"] = profile?.TaxNumber ?? string.Empty,
+            ["CompanyWebsite"] = profile?.Website ?? string.Empty,
+            ["CompanyLicense"] = profile?.License ?? string.Empty,
+            ["CustomerCode"] = doc.PartyCode,
+            ["CustomerName"] = doc.PartyName,
+            ["CustomerAccount"] = doc.PartyAccountName,
             ["ReceiptTitle"] = doc.Kind == InvDocKind.SalesReturn
                 ? L("ReceiptReturnTitle", "POS RETURN") : L("ReceiptTitle", "POS RECEIPT"),
             ["BillNo"] = doc.DocNo,
@@ -1011,7 +1092,9 @@ public static class InvPrn
         };
         ApplyBackground(root, setup);
         var stack = new StackPanel();
-        root.Child = stack;
+        var pageGrid = new Grid();
+        pageGrid.Children.Add(stack);
+        root.Child = pageGrid;
         var values = ReceiptValues(doc, tenders, change, companyName, sessionNo, cashier, settings, design);
         if (gift)
         {

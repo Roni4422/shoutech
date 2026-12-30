@@ -915,30 +915,25 @@ begin
         mbInformation, MB_OK);
       Result := False;
     end;
-    { PostgreSQL is not encrypted inside the database engine and
-      no modified build is used (stage 5). Not every device has
-      BitLocker (Pro/Enterprise/Education) or Device Encryption
-      (Home, qualifying hardware): detect the actual state, never
-      claim PostgreSQL is encrypted when neither is on. Choices:
-      encrypted SQLite (default, go back), enable BitLocker or
-      Device Encryption / upgrade to Windows Pro, or explicit
-      acceptance with strict permissions and encrypted backups
-      only. No = back to the choice; Yes = explicit acceptance. }
+    { PostgreSQL is not encrypted inside the database engine.
+      Owner 2026-12-30: never ask the user to upgrade Windows or
+      accept an unencrypted database; the developer protects the
+      databases on every supported device. Until an in-program
+      PostgreSQL encryption layer is proven, PostgreSQL is not
+      offered for creation without detected BitLocker / Device
+      Encryption; encrypted SQLite is the default. }
     if (DatabasePage.SelectedValueIndex = 1) and Result then
     begin
       if not BitLockerProtectionOn then
-        if MsgBox('PostgreSQL data is NOT encrypted inside the database ' +
-          'engine, and BitLocker / Device Encryption was not detected ' +
-          'on the system drive (not every device has them).' + #13#10 +
-          'Recommended: go back and use encrypted SQLite (the default), ' +
-          'or enable BitLocker / Device Encryption, or upgrade to ' +
-          'Windows Pro.' + #13#10 +
-          'Choose Yes only to explicitly accept PostgreSQL without ' +
-          'disk encryption, with the data folder restricted to the ' +
-          'ShouTech service account and administrators and encrypted ' +
-          'backups only. Choose No to go back.',
-          mbConfirmation, MB_YESNO) = IDNO then
-          Result := False;
+      begin
+        MsgBox('PostgreSQL cannot be created on this device without ' +
+          'proven encryption at rest, and BitLocker / Device ' +
+          'Encryption was not detected. ShouTech never creates an ' +
+          'unencrypted PostgreSQL company. Please use encrypted ' +
+          'SQLite (the default).',
+          mbInformation, MB_OK);
+        Result := False;
+      end;
     end;
   end;
 end;

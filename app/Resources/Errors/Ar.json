@@ -208,6 +208,12 @@
     "message": "يجب تفعيل PostgreSQL المدمج من قبل موظفي ShouTech أولاً.",
     "hint": "اطلب من موظفي ShouTech تفعيل PostgreSQL المدمج أثناء التثبيت ثم حاول مرة أخرى."
   },
+  "CO-3013": {
+    "code": "CO-3013",
+    "name": "PostgresEncryptionRequired",
+    "message": "لا يمكن إنشاء PostgreSQL على هذا الجهاز دون تشفير مثبت للبيانات المخزنة.",
+    "hint": "استخدم قاعدة SQLite المشفرة (الافتراضية). شوتك يحمي قواعد بياناته على كل جهاز مدعوم؛ لا تنشأ شركة PostgreSQL غير مشفرة أبداً."
+  },
   "DATA-4001": {
     "code": "DATA-4001",
     "name": "ExportPermissionDenied",

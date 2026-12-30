@@ -208,6 +208,12 @@
     "message": "Paket PostgreSQL önce ShouTech çalışanları tarafından etkinleştirilmelidir.",
     "hint": "Kurulum sırasında paket PostgreSQL'in ShouTech çalışanları tarafından etkinleştirilmesini isteyin, sonra yeniden deneyin."
   },
+  "CO-3013": {
+    "code": "CO-3013",
+    "name": "PostgresEncryptionRequired",
+    "message": "Bu cihazda kanıtlanmış bekleyen veri şifrelemesi olmadan PostgreSQL oluşturulamaz.",
+    "hint": "Şifreli SQLite veritabanını kullanın (varsayılan). ShouTech veritabanlarını desteklenen her cihazda korur; şifresiz PostgreSQL şirketi asla oluşturulmaz."
+  },
   "DATA-4001": {
     "code": "DATA-4001",
     "name": "ExportPermissionDenied",

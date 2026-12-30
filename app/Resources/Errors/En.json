@@ -208,6 +208,12 @@
     "message": "The bundled PostgreSQL must be activated by ShouTech employees first.",
     "hint": "Ask ShouTech employees to activate the bundled PostgreSQL during installation, then try again."
   },
+  "CO-3013": {
+    "code": "CO-3013",
+    "name": "PostgresEncryptionRequired",
+    "message": "PostgreSQL cannot be created on this device without proven encryption at rest.",
+    "hint": "Use the encrypted SQLite database (the default). ShouTech protects its databases on every supported device; an unencrypted PostgreSQL company is never created."
+  },
   "DATA-4001": {
     "code": "DATA-4001",
     "name": "ExportPermissionDenied",

@@ -10,6 +10,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Data;
 using Microsoft.Win32;
+using ShouTech.App.Reporting;
 using ShouTech.App.Reporting.Invoices;
 using ShouTech.App.Services;
 using ShouTech.Domain;
@@ -65,6 +66,8 @@ public sealed class InvDesWin : BaseWin
     private readonly TextBox _labelGapMm = new();
     private readonly DataGrid _columnsGrid = new();
     private readonly Border _previewHost = new();
+    private readonly LabelDesignSurface _surface = new();
+    private List<LabelDesignElement> _elements = new();
     private readonly TextBlock _statusBar = new();
 
     private readonly Button _newButton = new();
@@ -286,12 +289,18 @@ public sealed class InvDesWin : BaseWin
         Grid.SetColumn(columnsPanel, 1);
         content.Children.Add(columnsPanel);
 
-        // Right bottom: live preview through the production renderer.
+        // Right bottom: the SAME general designer surface as the
+        // barcode label (field cubes -> linked elements), plus a
+        // live preview tab through the production renderer.
         _previewHost.Background = new System.Windows.Media.SolidColorBrush(
             System.Windows.Media.Color.FromRgb(0xE8, 0xEE, 0xF3));
-        Grid.SetRow(_previewHost, 1);
-        Grid.SetColumn(_previewHost, 1);
-        content.Children.Add(_previewHost);
+        _surface.SetFields(DocDesign.Variables);
+        var tabs = new TabControl();
+        tabs.Items.Add(new TabItem { Header = T("BarcodeDesign.Surface.Fields"), Content = _surface });
+        tabs.Items.Add(new TabItem { Header = T("InvDesigner.Preview"), Content = _previewHost });
+        Grid.SetRow(tabs, 1);
+        Grid.SetColumn(tabs, 1);
+        content.Children.Add(tabs);
 
         root.Children.Add(content);
         Content = root;
@@ -414,6 +423,8 @@ public sealed class InvDesWin : BaseWin
         _showSignatures.IsChecked = design.ShowSignatures;
         _showBarcode.IsChecked = design.ShowBarcode;
         LoadPageSetupIntoForm(design.PageSetup);
+        _elements = design.Elements ?? new List<LabelDesignElement>();
+        RefreshSurface(design.PageSetup);
         _columns.Clear();
         foreach (var col in design.Columns)
         {
@@ -523,6 +534,7 @@ public sealed class InvDesWin : BaseWin
             ShowSignatures = _showSignatures.IsChecked == true,
             ShowBarcode = _showBarcode.IsChecked == true,
             PageSetup = PageSetupFromForm(),
+            Elements = _elements,
             Columns = _columns.Select(c => new DocDesignColumn
             {
                 FieldKey = c.FieldKey,
@@ -610,6 +622,28 @@ public sealed class InvDesWin : BaseWin
         {
             ReportWindowError(ex, MessageBoxImage.Error);
         }
+    }
+
+    private void RefreshSurface(PageSetup? setup)
+    {
+        setup = (setup ?? PageSetup.Default()).Normalized();
+        _surface.SetDesign(new LabelDesign
+        {
+            Name = _name.Text,
+            WidthMm = setup.WidthMm,
+            HeightMm = setup.HeightMm,
+            Elements = _elements
+        }, new Dictionary<string, string>
+        {
+            ["COMPANY_NAME"] = CurrentCompanyDisplay,
+            ["COMPANY_ADDRESS"] = _companyAddress ?? string.Empty,
+            ["DOC_NO"] = "SAL-1001",
+            ["DOC_DATE"] = AppClock.Today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+            ["PARTY_NAME"] = "Customer", ["PARTY_CODE"] = "C-1001",
+            ["WAREHOUSE"] = "Main", ["CURRENCY"] = CoCcy.Code(),
+            ["SUBTOTAL"] = "100.000", ["TAX_AMOUNT"] = "0.000",
+            ["GRAND_TOTAL"] = "100.000", ["PAGE_NO"] = "1"
+        });
     }
 
     private void RefreshPreview()
