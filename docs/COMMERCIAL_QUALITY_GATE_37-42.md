@@ -5,9 +5,9 @@
 
 ## Installment accounting gate update
 
-The installment source-link audit is recorded in `docs/INSTALLMENT_ACCOUNTING_LINK_AUDIT.md`. A fail-closed guard now rejects manually entered positive down payments in both the application service and repository, and the UI presents the field read-only. This prevents an unsupported amount from reducing the schedule balance without posted receipt evidence.
+The installment source-link audit is recorded in `docs/INSTALLMENT_ACCOUNTING_LINK_AUDIT.md`. On the temporary quality-gate branch, migration 176 and the application workflow now add stable SAL/POS source identity, validate the posted invoice/customer/currency/open balance, prevent duplicate source plans, open the shared installment window from the posted invoice, atomically allocate receipt postings to the invoice, and release net invoice balance on installment refunds. General reconciliation is blocked from bypassing an active installment plan; legacy unlinked plans are view-only for collection/refund, and plan deletion is blocked after voucher history.
 
-This does **not** close the installment gate: source-document identity, posted receivable validation, duplicate-plan prevention, atomic invoice allocation on receipt posting, and partial refund/reversal allocation release remain open. Do not mark issue #37 accepted until those controls are implemented and later tested against SQLite and PostgreSQL.
+Issue #37 remains **OPEN**. The separately approved customer-receivable source path, controlled legacy-plan backfill, opposite-voucher cancellation of a posted refund with allocation restoration, governed rescheduling after collections, and due-alert/Windows acceptance remain outstanding. No build or tests were run; the implementation is statically reviewed only.
 
 ## Non-negotiable rules
 
@@ -34,7 +34,9 @@ Recorded progress comment references commit `8bdbbe0e076f30c0712256ffbe366f7bee4
 
 **Proof still explicitly owed in the issue comment:** Windows CI green through the new installment tests; owner-run Windows UI test (collect/reverse/edit, Arabic RTL); live PostgreSQL collect/reverse execution.
 
-**Acceptance before closing:** all party types and GL schedules; partial payments and residual balances; dated FX and missing-rate fail-closed; balanced journals; durable collection-to-journal linkage; duplicate and concurrent attempts; reversal; locked periods; company isolation; due-today/tomorrow notifications with company language/timezone/permissions; SQLite and PostgreSQL execution; Windows WPF workflow evidence.
+**2026-12-30 source-linked installment implementation:** migration 176 adds source invoice identity, a company-scoped unique active-plan index, allocation-release tracking, and installment refund audit rows in both providers. Plan creation validates a posted SAL/POS invoice in the active company, exact customer/currency, and exact open balance. The posted-invoice window opens the shared installment editor prefilled from the source. Receipt posting now calls the normal reconciliation allocation path inside the posting transaction; refund posting releases the matching invoice allocation and reduces invoice `paid_amount` in the same transaction. General reconciliation cannot bypass an active installment plan. Unlinked legacy plans are not collectable/refundable, and plans with voucher history cannot be deleted. These changes are not yet built or tested.
+
+**Acceptance before closing:** all party types and approved standalone receivable sources; legacy-plan link/backfill; partial payments and residual balances; dated FX and missing-rate fail-closed; balanced journals; durable collection-to-journal linkage; duplicate and concurrent attempts; opposite-voucher refund cancellation with allocation restoration; governed rescheduling; locked periods; company isolation; due-today/tomorrow notifications with company language/timezone/permissions; SQLite and PostgreSQL execution; Windows WPF workflow evidence.
 
 ### #38 — Database migrations and SQLite/PostgreSQL parity
 
