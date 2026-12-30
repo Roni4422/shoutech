@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "10a7e461ac8e1d28334e115d28cf06f4c11ba587",
+  "generated_from_commit": "99bc1c01ab8378facaa1a6f0167439385a4612b2",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -845,10 +845,10 @@
     },
     {
       "path": "app/SvcApp/CshDrS.cs",
-      "bytes": 7766,
-      "lines": 139,
-      "sha256": "bfb822ca575bfa3ac38deab566ac87b7f2c3757076ceb3c07de660afdc36dc69",
-      "git_blob": "3506f15c681473a760f37b5cc20edfe140b4c971",
+      "bytes": 8107,
+      "lines": 149,
+      "sha256": "3a72285800283833990fbd34f9f632385809e0dc6ed090cdb22c86d71500db22",
+      "git_blob": "cb43935a5772fabbcce36335aebbca0405100f65",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Per-user cash drawer printer configuration and ESC/POS drawer kick."
@@ -1274,11 +1274,21 @@
       "description": "POS terminal definitions (pos_terminals, migrations 036 + 119) — the data layer of the dedicated terminal definition window (PosTermWin). A terminal binds a warehouse, the cash and card/bank GL accounts, the drawer and receipt printer, the "
     },
     {
+      "path": "app/SvcApp/PrefDb.cs",
+      "bytes": 10475,
+      "lines": 263,
+      "sha256": "6429fb83264a7d732b2317da098dda9bc3ba21862f6177603add84802aa04aff",
+      "git_blob": "d353e45d8a5ba59aeaa43a43e1a2bdaeb23bb580",
+      "role": "C# source; inspect declarations and callers for semantic impact",
+      "area": "Desktop presentation layer and user interaction",
+      "description": "Database-backed user-preference store (owner decision 2026-12-30: every user preference lives in a database, never in a %LocalAppData% settings file). Two database homes, by scope: - System database (Database/system.db, SQLite): bootstrap p"
+    },
+    {
       "path": "app/SvcApp/PrefReset.cs",
-      "bytes": 9974,
-      "lines": 261,
-      "sha256": "598644bc34abce9b2e04f37fee94ab55762385ea4712ac3af851f5e5947eddcd",
-      "git_blob": "443307d4807e8a75a421b62d6afef1e5bc0ea726",
+      "bytes": 10349,
+      "lines": 270,
+      "sha256": "fe5cf40f96862c4dd1770c940e142e8a76388f7bf64dab9eaa05d175ba324bd0",
+      "git_blob": "10da523176f4a88cb4c410ca544e851748fc5b16",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Full reset of the current user's settings to the first-run state (RESET_SETTINGS_STUDY). Deletes only the current user's preference stores — never company/business data and never another user's settings — audit-logs the reset, then restarts"
@@ -1565,13 +1575,13 @@
     },
     {
       "path": "app/SvcApp/WinPref.cs",
-      "bytes": 16538,
-      "lines": 408,
-      "sha256": "e8072857a0a6109b81f27eef620ddf21c3cced0049a52b1083a406952f5ff01b",
-      "git_blob": "04e236b989944d774da8b8437e39883bdae95b9f",
+      "bytes": 18054,
+      "lines": 446,
+      "sha256": "d3d4b6d732287b37ff344bd8ce95d3212be04793ed848e0b318baed149f36446",
+      "git_blob": "b8864ee2877b7ef182bfb36d64fcc3e230e34b9d",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
-      "description": "Per-user preference store for window geometry and report column layouts. Storage layout (never holds secrets, plain JSON by design): %LocalAppData%/ShouTech/ERP/Settings/{company}_{user}.prefs.json Every key is scoped by company + user + el"
+      "description": "Per-user preference store for window geometry and report column layouts. Storage layout (never holds secrets): the bag JSON lives in the company database user_preferences table (migration 218) keyed by user, so it travels with the company b"
     },
     {
       "path": "app/SvcApp/XlsxWrt.cs",
@@ -1635,10 +1645,10 @@
     },
     {
       "path": "app/UsrPref.cs",
-      "bytes": 33155,
-      "lines": 976,
-      "sha256": "f76f75791a582f8be7a3fbca9e78606456409da228332f38414a685794dd018e",
-      "git_blob": "3c2d45959c68e0249f894646c71cf97ab356a3c3",
+      "bytes": 33528,
+      "lines": 985,
+      "sha256": "fed73b48caef8b04a29429fa84eba9d10d9113f99cac6392bae225e9a17961d4",
+      "git_blob": "32ee91cacfa6b8de470d6b328a3c2c0aa600f143",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Optional per-area font overrides. Null inherits the application size."
@@ -3305,10 +3315,10 @@
     },
     {
       "path": "app/Views/SerWin.xaml.cs",
-      "bytes": 39500,
-      "lines": 1105,
-      "sha256": "049aecc3c382045f6af392033361622cf464eb68c02b3786ed307f7c47939c01",
-      "git_blob": "175742ced5ec2c25ea127d1cbe79f273fcfc57f6",
+      "bytes": 38797,
+      "lines": 1080,
+      "sha256": "f5c873a4b1da05654ef198cc2fe2be09cf3d245077ceecb1ced1c9a6e8c1290b",
+      "git_blob": "86801ed455576c139c503e4eacb4be2996792e08",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Column definition for the search dialog."
@@ -3725,10 +3735,10 @@
     },
     {
       "path": "dba/mig/postgresql/sys.sql",
-      "bytes": 378092,
-      "lines": 2595,
-      "sha256": "40220cf6f0eeed09b497fcbcf2eba23daf748c5bd2ca04dc1ea416198f7a8500",
-      "git_blob": "535bbfcb25e1b6a83aaef28a2bbebd1e9d044a2e",
+      "bytes": 379199,
+      "lines": 2614,
+      "sha256": "14e4f32071ab3c987290c69e069e1a0105769f8aa10f58b9cb327e226ebe2092",
+      "git_blob": "326075f4217217acdf5ac6785fffba04e9e34ad4",
       "role": "Database schema or migration SQL",
       "area": "Canonical database definitions and forward-only migrations",
       "description": "Database schema or migration SQL"
@@ -3825,10 +3835,10 @@
     },
     {
       "path": "dba/mig/sqlite/sys.sql",
-      "bytes": 351501,
-      "lines": 2918,
-      "sha256": "599f80ae03c7a311e40347a3e437bde1ab3ad818b5890d4aef2c6a74124928e0",
-      "git_blob": "41873b80d2a0e14ad4db718029638c4f36dbbffb",
+      "bytes": 352608,
+      "lines": 2937,
+      "sha256": "4e5387c39e4898036c6eba7f870eb4900ef4d623d593bc41796cd4a56f070721",
+      "git_blob": "50a41332c237addb4c3e3f4a5ec57dc3f1c7ac70",
       "role": "Database schema or migration SQL",
       "area": "Canonical database definitions and forward-only migrations",
       "description": "Database schema or migration SQL"
@@ -4577,8 +4587,8 @@
       "path": "docs/FILE_DEPENDENCIES.json",
       "bytes": 851765,
       "lines": 19589,
-      "sha256": "a59013c478f1ea4a1d8ddba1720d3bf91905d2dc247a084ee74881d06b26e8f0",
-      "git_blob": "2b1e4b86d15d19a175972fdfe29c1dbeb4d9a5b2",
+      "sha256": "77241d45743dec6425678e3b2874464ae6252385b9f66d764d80de65e1c66155",
+      "git_blob": "a3d6aaf8b0729b77d10f5374ac6648b9a18d64ea",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4587,8 +4597,8 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2657,
       "lines": 59,
-      "sha256": "faa7ddb5a3ac6d840627adaad7cda72d1963651966e6de2675073cc7a5213b72",
-      "git_blob": "e1cafe6be8ad864ebe10ed2d3f200b7ab15a4aae",
+      "sha256": "8ddeb64b5bcfe9e62b55e65c385af3f408daf80f9b1316f34ad3750ac570aef0",
+      "git_blob": "79f0c6a6e9f6bc58971157197aa7669655951f42",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
@@ -4597,8 +4607,8 @@
       "path": "docs/FILE_INDEX.md",
       "bytes": 299010,
       "lines": 1113,
-      "sha256": "b4777a5bfe95fcd5b8be1cbc9b174b7a26929d90ac78e8ab5bf7efb17afe2ed6",
-      "git_blob": "1039d9ab284122f3f5839c1d4ee0b2e6eb21df47",
+      "sha256": "a8143fbee569f0ddc9a24a85950417842575780a7fbbdbca1d8d179035bf198f",
+      "git_blob": "b9ff6e13facfcb72f051949d1040dcf3f8416eb6",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
@@ -4607,8 +4617,8 @@
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "bytes": 471554,
       "lines": 15269,
-      "sha256": "fd2e62f277bde568227cdd8926b46310a2ab01974264283266fbf3fa094fe01d",
-      "git_blob": "71880ef98c11a2b21806aa4f2a8219894b013ae7",
+      "sha256": "797c029fb70ca77c66125ba4b5c218ec3243b720b2f15ef9c61c7441183f93ac",
+      "git_blob": "d68c523880ab7a87b225ed5fba72a23f8decc9cb",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -5822,6 +5832,16 @@
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — User Guide"
+    },
+    {
+      "path": "docs/USER_PREFS_DB_2026-12-30.md",
+      "bytes": 5317,
+      "lines": 86,
+      "sha256": "16df289147f4a64d1347981c06697dacc5d6f48cf248b225d47e740e17b9a819",
+      "git_blob": "400450e890f9d71a39893741aae12539fadca988",
+      "role": "Engineering or product documentation",
+      "area": "Architecture, engineering, product and user documentation",
+      "description": "Documentation: User preferences in the database (2026-12-30)"
     },
     {
       "path": "docs/usr.md",
@@ -8462,6 +8482,16 @@
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Declares PosSyncT"
+    },
+    {
+      "path": "tests/Kern.Tests/PrefDbT.cs",
+      "bytes": 4027,
+      "lines": 103,
+      "sha256": "f0f69436f79ee21692ea4bbe04971b0e8b2409e1b7fe60c74216d0faffc51e97",
+      "git_blob": "479c3054978e9d2cffc8e1b42b2d7870759dcc49",
+      "role": "C# source; inspect declarations and callers for semantic impact",
+      "area": "Automated regression, contract and integration tests",
+      "description": "User preferences live in databases, never %local% settings files (Man 2026-12-30): bootstrap preferences in the system database before a company/user is chosen, company+user scoped state in the company database (migration 218) so it travels"
     },
     {
       "path": "tests/Kern.Tests/PrMtT.cs",
@@ -13570,6 +13600,9 @@
       "docs/RTL_MIRROR_AUDIT.md",
       "docs/WINDOW_PROPORTIONS.md"
     ],
+    "docs/USER_PREFS_DB_2026-12-30.md": [
+      "tests/Kern.Tests/PrefDbT.cs"
+    ],
     "docs/VISUAL_PASS.md": [
       "docs/WINDOW_PROPORTIONS.md"
     ],
@@ -13947,6 +13980,12 @@
     ],
     "tests/Kern.Tests/PosBdT.cs": [
       "docs/BUILD_POS.md"
+    ],
+    "tests/Kern.Tests/PrefDbT.cs": [
+      "app/SvcApp/CshDrS.cs",
+      "app/SvcApp/WinPref.cs",
+      "app/UsrPref.cs",
+      "app/Views/SerWin.xaml.cs"
     ],
     "tests/Kern.Tests/ProtPackT.cs": [
       "app/AppConfig.cs",
@@ -14460,7 +14499,8 @@
     "app/SvcApp/CshDrS.cs": [
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md",
-      "docs/FILE_SEMANTIC_DEPENDENCIES.json"
+      "docs/FILE_SEMANTIC_DEPENDENCIES.json",
+      "tests/Kern.Tests/PrefDbT.cs"
     ],
     "app/SvcApp/Data.cs": [
       "docs/FILE_DEPENDENCIES.json",
@@ -14866,7 +14906,8 @@
     "app/SvcApp/WinPref.cs": [
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md",
-      "docs/FILE_SEMANTIC_DEPENDENCIES.json"
+      "docs/FILE_SEMANTIC_DEPENDENCIES.json",
+      "tests/Kern.Tests/PrefDbT.cs"
     ],
     "app/SvcApp/XlsxWrt.cs": [
       "docs/FILE_DEPENDENCIES.json",
@@ -14908,7 +14949,8 @@
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_IMPACT_REPORT.md",
       "docs/FILE_INDEX.md",
-      "docs/FILE_SEMANTIC_DEPENDENCIES.json"
+      "docs/FILE_SEMANTIC_DEPENDENCIES.json",
+      "tests/Kern.Tests/PrefDbT.cs"
     ],
     "app/Views/AbtWin.cs": [
       "docs/FILE_DEPENDENCIES.json",
@@ -15968,7 +16010,8 @@
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json",
-      "docs/new_look_coverage.tsv"
+      "docs/new_look_coverage.tsv",
+      "tests/Kern.Tests/PrefDbT.cs"
     ],
     "app/Views/SetlWin.cs": [
       "docs/FILE_DEPENDENCIES.json",
@@ -18761,6 +18804,9 @@
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
+    ],
+    "tests/Kern.Tests/PrefDbT.cs": [
+      "docs/USER_PREFS_DB_2026-12-30.md"
     ],
     "tests/Kern.Tests/PrnDesT.cs": [
       "docs/FILE_DEPENDENCIES.json",

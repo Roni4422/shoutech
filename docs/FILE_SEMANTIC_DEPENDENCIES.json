@@ -1,12 +1,12 @@
 {
   "schema_version": 3,
-  "generated_from_commit": "10a7e461ac8e1d28334e115d28cf06f4c11ba587",
+  "generated_from_commit": "99bc1c01ab8378facaa1a6f0167439385a4612b2",
   "analyzer": "Roslyn C# semantic symbol binding, WPF XAML class/resource/source references, and local C/C\u002B\u002B include resolution",
   "scope": {
-    "csharp_files": 591,
+    "csharp_files": 593,
     "xaml_files": 30,
     "native_files": 25,
-    "resolved_symbol_nodes": 815238,
+    "resolved_symbol_nodes": 815856,
     "csharp_files_included": "All tracked C# source files across the repository, including app/, src/, tests/, tools/, svc/, dev/ and root entry points. Historical archive snapshots and generated build output are excluded.",
     "limitation": "Best-effort cross-project Roslyn binding plus local C/C\u002B\u002B include resolution. Unresolved external/package/WPF symbols, project-specific build constants, conditional includes and compiler include paths may prevent some bindings. Reflection, runtime DI registration, generated code, dynamic resource keys and runtime-composed paths may be absent."
   },
@@ -431,6 +431,7 @@
       "app/LocRes/Loc.cs",
       "app/SvcApp/AppHost.cs",
       "app/SvcApp/ErrorCatalog.cs",
+      "app/SvcApp/PrefDb.cs",
       "app/SvcApp/PrefReset.cs",
       "src/Dom/ErrorCodes.cs"
     ],
@@ -883,6 +884,15 @@
       "src/Dom/ErrorCodes.cs",
       "src/Infra/GuardedDb.cs"
     ],
+    "app/SvcApp/PrefDb.cs": [
+      "app/AppConfig.cs",
+      "app/SvcApp/AppHost.cs",
+      "app/SvcApp/Data.cs",
+      "app/SvcApp/ErrorCatalog.cs",
+      "src/Dom/ErrorCodes.cs",
+      "src/Dom/NumFmt.cs",
+      "src/Infra/GuardedDb.cs"
+    ],
     "app/SvcApp/PrefReset.cs": [
       "app/AppConfig.cs",
       "app/SvcApp/AppHost.cs",
@@ -890,6 +900,7 @@
       "app/SvcApp/CshDrS.cs",
       "app/SvcApp/ErrorCatalog.cs",
       "app/SvcApp/IServices.cs",
+      "app/SvcApp/PrefDb.cs",
       "app/SvcApp/WinPref.cs",
       "app/Views/AppState.cs",
       "src/Dom/ErrorCodes.cs"
@@ -1331,8 +1342,10 @@
       "app/AppConfig.cs",
       "app/SvcApp/AppHost.cs",
       "app/SvcApp/ErrorCatalog.cs",
+      "app/SvcApp/PrefDb.cs",
       "app/SvcApp/PrefReset.cs",
       "app/SvcApp/WinAct.cs",
+      "app/Views/AppState.cs",
       "src/Dom/ErrorCodes.cs"
     ],
     "app/SvcApp/XlsxWrt.cs": [
@@ -1365,6 +1378,7 @@
       "app/SvcApp/AppHost.cs",
       "app/SvcApp/ErrorCatalog.cs",
       "app/SvcApp/Localization.cs",
+      "app/SvcApp/PrefDb.cs",
       "app/SvcApp/PrefReset.cs",
       "src/Dom/ErrorCodes.cs",
       "src/Dom/NumFmt.cs",
@@ -3584,6 +3598,7 @@
       "app/SvcApp/IServices.cs",
       "app/SvcApp/Localization.cs",
       "app/SvcApp/LookupSearch.cs",
+      "app/SvcApp/PrefDb.cs",
       "app/SvcApp/PrefReset.cs",
       "app/SvcApp/UiScaleSvc.cs",
       "app/SvcApp/VisuId.cs",
@@ -5258,6 +5273,9 @@
     "tests/Kern.Tests/PosSyncT.cs": [
       "app/SvcApp/PosSync.cs"
     ],
+    "tests/Kern.Tests/PrefDbT.cs": [
+      "app/SvcApp/PrefDb.cs"
+    ],
     "tests/Kern.Tests/PrMtT.cs": [
       "src/App/SvcApp/DocAttSvc.cs",
       "src/Dom/Entty/Pur.cs",
@@ -6509,6 +6527,7 @@
       "app/SvcApp/License.cs",
       "app/SvcApp/MsgSvc.cs",
       "app/SvcApp/Online.cs",
+      "app/SvcApp/PrefDb.cs",
       "app/SvcApp/PrefReset.cs",
       "app/SvcApp/SelfChk.cs",
       "app/SvcApp/Trial.cs",
@@ -6943,6 +6962,7 @@
       "app/SvcApp/Permissions.cs",
       "app/SvcApp/PosPosting.cs",
       "app/SvcApp/PosSync.cs",
+      "app/SvcApp/PrefDb.cs",
       "app/SvcApp/PrefReset.cs",
       "app/SvcApp/PrintSetSvc.cs",
       "app/SvcApp/PtyLgS.cs",
@@ -7361,6 +7381,7 @@
       "app/SvcApp/PosPosting.cs",
       "app/SvcApp/PosSync.cs",
       "app/SvcApp/PosTermRepo.cs",
+      "app/SvcApp/PrefDb.cs",
       "app/SvcApp/PrintSetSvc.cs",
       "app/SvcApp/PtyLgS.cs",
       "app/SvcApp/RcyBnS.cs",
@@ -7596,6 +7617,7 @@
       "app/SvcApp/Passcode.cs",
       "app/SvcApp/Permissions.cs",
       "app/SvcApp/PosPosting.cs",
+      "app/SvcApp/PrefDb.cs",
       "app/SvcApp/PrefReset.cs",
       "app/SvcApp/PrintSetSvc.cs",
       "app/SvcApp/PtyLgS.cs",
@@ -8298,6 +8320,14 @@
       "tools/NumT/Program.cs",
       "tools/PosT/Program.cs"
     ],
+    "app/SvcApp/PrefDb.cs": [
+      "app/SvcApp/CshDrS.cs",
+      "app/SvcApp/PrefReset.cs",
+      "app/SvcApp/WinPref.cs",
+      "app/UsrPref.cs",
+      "app/Views/SerWin.xaml.cs",
+      "tests/Kern.Tests/PrefDbT.cs"
+    ],
     "app/SvcApp/PrefReset.cs": [
       "App.xaml.cs",
       "app/SvcApp/CshDrS.cs",
@@ -8985,6 +9015,7 @@
       "app/SvcApp/Trial.cs",
       "app/SvcApp/TxRpS.cs",
       "app/SvcApp/WarnGate.cs",
+      "app/SvcApp/WinPref.cs",
       "app/SvcApp/XptServ.cs",
       "app/Views/AbtWin.cs",
       "app/Views/ApprWin.cs",
@@ -10964,6 +10995,7 @@
       "app/SvcApp/Permissions.cs",
       "app/SvcApp/PosPosting.cs",
       "app/SvcApp/PosTermRepo.cs",
+      "app/SvcApp/PrefDb.cs",
       "app/SvcApp/PrefReset.cs",
       "app/SvcApp/PrintSetSvc.cs",
       "app/SvcApp/PtyLgS.cs",
@@ -11373,6 +11405,7 @@
       "app/SvcApp/Online.cs",
       "app/SvcApp/PosPosting.cs",
       "app/SvcApp/PosSync.cs",
+      "app/SvcApp/PrefDb.cs",
       "app/SvcApp/RcyBnS.cs",
       "app/SvcApp/Rpt.cs",
       "app/SvcApp/RptSch.cs",
@@ -11915,6 +11948,7 @@
       "app/SvcApp/PosPosting.cs",
       "app/SvcApp/PosSync.cs",
       "app/SvcApp/PosTermRepo.cs",
+      "app/SvcApp/PrefDb.cs",
       "app/SvcApp/PrintSetSvc.cs",
       "app/SvcApp/PtyLgS.cs",
       "app/SvcApp/RcyBnS.cs",

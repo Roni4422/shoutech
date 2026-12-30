@@ -1,6 +1,6 @@
 # File Impact Report
 
-Generated from commit: `10a7e461ac8e1d28334e115d28cf06f4c11ba587`
+Generated from commit: `99bc1c01ab8378facaa1a6f0167439385a4612b2`
 
 This report ranks files by the number of distinct tracked source files that reference them in the current best-effort semantic graph. A high count means a change may have a wider impact; it is not a measure of file quality or proof of runtime usage.
 
@@ -8,19 +8,19 @@ This report ranks files by the number of distinct tracked source files that refe
 
 | File | Direct dependents |
 |---|---:|
-| `src/Dom/ErrorCodes.cs` | 310 |
-| `app/SvcApp/AppHost.cs` | 238 |
-| `src/Infra/GuardedDb.cs` | 187 |
-| `src/Dom/NumFmt.cs` | 179 |
-| `app/SvcApp/ErrorCatalog.cs` | 178 |
+| `src/Dom/ErrorCodes.cs` | 311 |
+| `app/SvcApp/AppHost.cs` | 239 |
+| `src/Infra/GuardedDb.cs` | 188 |
+| `src/Dom/NumFmt.cs` | 180 |
+| `app/SvcApp/ErrorCatalog.cs` | 179 |
 | `app/SvcApp/Permissions.cs` | 155 |
 | `app/Views/BaseWin.cs` | 149 |
-| `app/Views/AppState.cs` | 142 |
+| `app/Views/AppState.cs` | 143 |
 | `app/Views/F2WinUi.cs` | 125 |
-| `app/AppConfig.cs` | 93 |
+| `app/AppConfig.cs` | 94 |
 | `app/SvcApp/VisuId.cs` | 91 |
 | `app/SvcApp/Auth.cs` | 80 |
-| `app/SvcApp/Data.cs` | 79 |
+| `app/SvcApp/Data.cs` | 80 |
 | `app/SvcApp/SchMig.cs` | 73 |
 | `app/SvcApp/Localization.cs` | 71 |
 | `app/SvcApp/DlgSvc.cs` | 65 |
@@ -54,6 +54,6 @@ See `project_graph`, `dependency_injection` and `window_catalog` in `FILE_SEMANT
 3. Search for reflection, dependency-injection registrations, resource keys, generated code and runtime-composed paths; these may not be represented.
 4. Build the affected projects and run their tests. Do not delete a file solely because this report shows no dependents.
 
-Scope: 591 C# files, 30 XAML files and 25 native C/C++ files; 5117 C# edges, 77 XAML edges and 52 native include edges.
+Scope: 593 C# files, 30 XAML files and 25 native C/C++ files; 5131 C# edges, 77 XAML edges and 52 native include edges.
 
 The graph is best-effort. Unresolved framework or cross-project symbols, conditional native includes, compiler include paths, reflection, runtime DI, generated code, dynamic resource keys and runtime-composed paths can be absent.
