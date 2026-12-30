@@ -68,6 +68,7 @@ public sealed class InstallmentsWin : BaseWin
     private bool _refreshingDueAlert;
     private bool _hasAccess;
     private bool _canManage;
+    private bool _manualPaymentInProgress;
     private bool _sourceInvoiceLocked;
     private string? _sourceDocTable;
     private long? _sourceDocId;
@@ -511,9 +512,11 @@ public sealed class InstallmentsWin : BaseWin
         var hasSource = string.Equals(plan.SourceDocTable, "SALES", StringComparison.OrdinalIgnoreCase)
             && plan.SourceDocId is > 0;
         _collectButton.IsEnabled = _canManage
-            && AppHost.Permissions.Has(PermCat.Vouchers.Create)
-            && string.Equals(plan.Mode, InstallmentModes.InvoiceLinked, StringComparison.OrdinalIgnoreCase)
-            && hasSource;
+            && string.Equals(plan.Status, InstallmentStatuses.Active, StringComparison.OrdinalIgnoreCase)
+            && (string.Equals(plan.Mode, InstallmentModes.Independent, StringComparison.OrdinalIgnoreCase)
+                || (AppHost.Permissions.Has(PermCat.Vouchers.Create)
+                    && string.Equals(plan.Mode, InstallmentModes.InvoiceLinked, StringComparison.OrdinalIgnoreCase)
+                    && hasSource));
         _refundButton.IsEnabled = _canManage && AppHost.Permissions.Has(PermCat.Vouchers.Create)
             && hasSource && string.Equals(plan.Mode, InstallmentModes.InvoiceLinked, StringComparison.OrdinalIgnoreCase);
         _cancelRefundButton.IsEnabled = false;
@@ -535,6 +538,7 @@ public sealed class InstallmentsWin : BaseWin
         _schedule.Clear();
         _scheduleGrid.ItemsSource = null;
         _selectedScheduleId = null;
+        _collectButton.IsEnabled = false;
         if (_service is null || _selectedPlanId is null)
             return;
         try
@@ -601,6 +605,13 @@ public sealed class InstallmentsWin : BaseWin
         if (_scheduleGrid.SelectedItem is not InstallmentScheduleRow row)
             return;
         _selectedScheduleId = row.Id;
+        var selectedPlan = _plans.FirstOrDefault(item => string.Equals(item.Id, _selectedPlanId, StringComparison.Ordinal));
+        var independent = selectedPlan is not null
+            && string.Equals(selectedPlan.Mode, InstallmentModes.Independent, StringComparison.OrdinalIgnoreCase);
+        var linked = selectedPlan is not null
+            && string.Equals(selectedPlan.Mode, InstallmentModes.InvoiceLinked, StringComparison.OrdinalIgnoreCase);
+        _collectButton.IsEnabled = _canManage && row.Remaining > 0.005m
+            && (independent || (linked && AppHost.Permissions.Has(PermCat.Vouchers.Create)));
         _collectAmount.Text = row.Remaining.ToString("0.####", CultureInfo.CurrentCulture);
         _refundAmount.Text = row.RefundableReceiptAmount.ToString("0.####", CultureInfo.CurrentCulture);
         if (!_manualPaymentDate.SelectedDate.HasValue)
@@ -770,6 +781,10 @@ public sealed class InstallmentsWin : BaseWin
 
     private async Task RecordManualPaymentAsync()
     {
+        if (_manualPaymentInProgress)
+            return;
+        _manualPaymentInProgress = true;
+        _collectButton.IsEnabled = false;
         try
         {
             if (_service is null || _selectedScheduleId is null)
@@ -796,6 +811,10 @@ public sealed class InstallmentsWin : BaseWin
         catch (Exception ex)
         {
             ReportWindowError(ex, MessageBoxImage.Error);
+        }
+        finally
+        {
+            _manualPaymentInProgress = false;
         }
     }
 
