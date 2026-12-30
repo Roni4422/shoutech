@@ -311,6 +311,82 @@ public sealed class CshWin : BaseWin, IWindowMode
         _editSnapshot = CaptureEditState();
     }
 
+    /// <summary>
+    /// Prepares the opposite customer receipt voucher that cancels a posted
+    /// installment refund. The original payment voucher remains posted and
+    /// is explicitly referenced by its voucher number.
+    /// </summary>
+    public async Task PrepareInstallmentRefundCancellationAsync(
+        string customerPartyCode,
+        decimal cancellationAmount,
+        int installmentNumber,
+        string currencyCode,
+        string scheduleId,
+        string originalRefundVoucherNo)
+    {
+        if (_kind != CshKind.Receipt)
+            throw new InvalidOperationException("An installment refund cancellation must use a receipt voucher.");
+        if (string.IsNullOrWhiteSpace(customerPartyCode))
+            throw new ArgumentException("The installment customer code is required.", nameof(customerPartyCode));
+        if (string.IsNullOrWhiteSpace(scheduleId))
+            throw new ArgumentException("The installment schedule identity is required.", nameof(scheduleId));
+        if (string.IsNullOrWhiteSpace(originalRefundVoucherNo))
+            throw new ArgumentException("The original refund voucher number is required.", nameof(originalRefundVoucherNo));
+        ArgumentOutOfRangeException.ThrowIfLessThanOrEqual(cancellationAmount, 0m);
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(installmentNumber);
+        var currency = (currencyCode ?? string.Empty).Trim().ToUpperInvariant();
+        if (currency.Length != 3 || !currency.All(char.IsAsciiLetter))
+            throw new ArgumentException("A valid three-letter currency code is required.", nameof(currencyCode));
+
+        var customer = PartyLedgerSvc.ResolveParty(customerPartyCode.Trim(), "C")
+            ?? throw new InvalidOperationException($"Customer '{customerPartyCode.Trim()}' could not be resolved in the current company.");
+        var settlementCode = PartyLedgerSvc.ResolveCustomerSettlementAccount(customer.LedgerId, customerPartyCode.Trim());
+        var match = AccRepo.MatchAccount(settlementCode);
+        if (match.Account is null
+            || match.Kind is not (AccRepo.AccountMatchKind.Exact or AccRepo.AccountMatchKind.UniquePartial)
+            || !string.Equals(match.Account.PostingMode, "Postable", StringComparison.OrdinalIgnoreCase)
+            || !string.Equals(match.Account.Status, "Active", StringComparison.OrdinalIgnoreCase))
+            throw new InvalidOperationException("The customer's settlement account must resolve to an active postable account.");
+
+        ResetVoucher();
+        _installmentScheduleId = scheduleId.Trim();
+        var customerName = customer.Name;
+        _txtParty.Text = customerName;
+        _txtPartyCode.Text = customerPartyCode.Trim();
+        _cbPartyKind.SelectedIndex = 0;
+        _txtCur.Text = currency;
+        await RefreshInstallmentRateAsync();
+        _txtRefNo.Text = $"INS-RETURN-CANCEL:{scheduleId.Trim()}:{originalRefundVoucherNo.Trim()}";
+        _txtRefNo.IsReadOnly = true;
+        _txtMemo.Text = $"Cancel installment refund voucher No. {originalRefundVoucherNo.Trim()} for installment {installmentNumber} ({customerName.Trim()}).";
+        _txtAmount.Text = CompanyNumberFormat.FormatMoney(cancellationAmount, CultureInfo.CurrentCulture);
+
+        var line = _lines[0];
+        line.AccountCode = match.Account.Code;
+        line.AccountName = AccountDisplayName(match.Account);
+        line.LastAccountText = line.AccountName;
+        line.Amount = cancellationAmount;
+        line.Memo = _txtMemo.Text;
+
+        for (var i = 0; i < _cbNature.Items.Count; i++)
+        {
+            if (_cbNature.Items[i] is ComboBoxItem item
+                && item.Tag is AccountingTransactionNature nature
+                && nature == AccountingTransactionNature.CustomerSettlement)
+            {
+                _cbNature.SelectedIndex = i;
+                break;
+            }
+        }
+
+        SetReadOnly(false);
+        _txtCur.IsReadOnly = true;
+        _txtRate.IsReadOnly = true;
+        RefreshCalculations();
+        WarnDirty = true;
+        _editSnapshot = CaptureEditState();
+    }
+
     private async Task RefreshInstallmentRateAsync()
     {
         if (string.IsNullOrWhiteSpace(_installmentScheduleId) || _store is null)
