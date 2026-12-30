@@ -11,7 +11,7 @@ namespace Kern.Tests;
 public class LogServTests
 {
     [Fact]
-    public void ResolveLogDirectory_UsesAppFolder_WhenWritable()
+    public void ResolveLogDirectory_UsesLocalData_NeverAppFolder()
     {
         var root = CreateTempDirectory();
         try
@@ -21,7 +21,8 @@ public class LogServTests
 
             var resolved = LogServ.ResolveLogDirectory(appBase, localAppData);
 
-            Assert.Equal(Path.Combine(appBase, "log"), resolved);
+            Assert.Equal(Path.Combine(localAppData, "ShouTech", "Data"), resolved);
+            Assert.False(Directory.Exists(Path.Combine(appBase, "log")));
             Assert.True(Directory.Exists(resolved));
             Assert.Empty(Directory.EnumerateFiles(resolved, ".shoutech-write-probe-*.tmp"));
         }
@@ -32,7 +33,7 @@ public class LogServTests
     }
 
     [Fact]
-    public void ResolveLogDirectory_UsesAppFolderRoot_InDevLayout()
+    public void ResolveLogDirectory_UsesLocalData_InDevLayout()
     {
         var root = CreateTempDirectory();
         try
@@ -45,7 +46,8 @@ public class LogServTests
 
             var resolved = LogServ.ResolveLogDirectory(appBase, localAppData);
 
-            Assert.Equal(Path.Combine(appRoot, "log"), resolved);
+            Assert.Equal(Path.Combine(localAppData, "ShouTech", "Data"), resolved);
+            Assert.False(Directory.Exists(Path.Combine(appRoot, "log")));
             Assert.True(Directory.Exists(resolved));
             Assert.False(Directory.Exists(Path.Combine(appBase, "log")));
         }
@@ -56,7 +58,7 @@ public class LogServTests
     }
 
     [Fact]
-    public void ResolveLogDirectory_UsesInstallFolder_InPublishedLayout()
+    public void ResolveLogDirectory_UsesLocalData_InPublishedLayout()
     {
         var root = CreateTempDirectory();
         try
@@ -66,7 +68,8 @@ public class LogServTests
 
             var resolved = LogServ.ResolveLogDirectory(installDir, localAppData);
 
-            Assert.Equal(Path.Combine(installDir, "log"), resolved);
+            Assert.Equal(Path.Combine(localAppData, "ShouTech", "Data"), resolved);
+            Assert.False(Directory.Exists(Path.Combine(installDir, "log")));
             Assert.True(Directory.Exists(resolved));
         }
         finally

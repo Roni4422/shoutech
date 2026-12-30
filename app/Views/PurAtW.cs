@@ -109,7 +109,7 @@ public sealed class PurchaseAttachmentsWin : BaseWin, IWindowMode
     {
         if(_grid.SelectedItem is not AttachmentRow row){MessageBox.Show(this,T("PurchaseAttachments.NoSelection"),Title);return;}
         var service=AppHost.PurchaseAttachments;if(service is null)return;
-        try{await using var source=await service.OpenReadAsync(_companyId,row.Id,_actor);var ext=Path.GetExtension(row.Name);var path=Path.Combine(Path.GetTempPath(),$"shoutech-{Guid.NewGuid():N}{ext}");await using(var target=File.Create(path))await source.CopyToAsync(target);Process.Start(new ProcessStartInfo(path){UseShellExecute=true});}
+        try{await using var source=await service.OpenReadAsync(_companyId,row.Id,_actor);var ext=Path.GetExtension(row.Name);var path=Path.Combine(ShouTech.App.Configuration.AppPaths.Data,$"att-{Guid.NewGuid():N}{ext}");await using(var target=File.Create(path))await source.CopyToAsync(target);Process.Start(new ProcessStartInfo(path){UseShellExecute=true});}
         catch(Exception ex){ReportWindowError(ex, MessageBoxImage.Warning);}
     }
     private async Task DeleteAsync()

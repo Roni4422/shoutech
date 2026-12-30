@@ -4335,7 +4335,7 @@ internal static class SteiSvc
             var stopwatch = System.Diagnostics.Stopwatch.StartNew();
             var errors = new List<string>();
             var tempDirectory = Path.Combine(
-                Path.GetTempPath(), "shoutech-drill-" + Guid.NewGuid().ToString("N"));
+                AppPaths.Data, "drill-" + Guid.NewGuid().ToString("N"));
             var tempCleanedUp = false;
             BackupRestoreDrillResult? pendingResult = null;
 

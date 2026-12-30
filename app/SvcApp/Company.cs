@@ -1256,7 +1256,7 @@ public sealed class NewCoReq
                     "The bundled PostgreSQL must be activated by ShouTech employees first.");
 
             SafeDir.EnsureProtected(DataDirectory);
-            var pwFile = Path.Combine(Path.GetTempPath(), $"shoutech-pg-{Guid.NewGuid():N}.tmp");
+            var pwFile = Path.Combine(AppPaths.Data, $"pg-{Guid.NewGuid():N}.tmp");
             try
             {
                 await File.WriteAllTextAsync(pwFile, password);

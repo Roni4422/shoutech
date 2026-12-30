@@ -675,23 +675,14 @@ private readonly ILogServ _logger;
             string appBaseDirectory,
             string localAppDataDirectory)
         {
-            var appFolderLogDirectory = Path.Combine(
-                ResolveAppFolder(appBaseDirectory),
-                LogDirectoryName);
-            if (TryEnsureWritableDirectory(appFolderLogDirectory))
-                return appFolderLogDirectory;
-
-            if (string.IsNullOrWhiteSpace(localAppDataDirectory))
-                return appFolderLogDirectory;
-
-            // Owner layout: only Data and Backups under ShouTech,
-            // so the fallback log files sit in the Data root.
-            var fallbackLogDirectory = Path.Combine(
-                localAppDataDirectory,
-                "ShouTech",
-                "Data");
-            TryEnsureWritableDirectory(fallbackLogDirectory);
-            return fallbackLogDirectory;
+            // Owner rule 2026-12-30: the program writes only to
+            // ProgramData and AppData\Local. Logs sit in the
+            // Local ShouTech Data root, never the app folder.
+            _ = appBaseDirectory;
+            var logDirectory = Path.Combine(
+                localAppDataDirectory, "ShouTech", "Data");
+            TryEnsureWritableDirectory(logDirectory);
+            return logDirectory;
         }
 
         // The log folder lives inside the app folder the user sees. In a

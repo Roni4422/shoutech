@@ -964,7 +964,7 @@ namespace ShouTech.App.Services
 
         public static IReadOnlyList<string> DefaultCandidatePaths()
         {
-            var paths = new List<string>();
+            var paths = new List<string> { PrimaryPath };
             // Developer builds recognize dev/developer-license.dat
             // by walking up from the program folder. Customer
             // builds without dev/ simply have no developer license.
@@ -987,7 +987,7 @@ namespace ShouTech.App.Services
 
         /// <summary>Where an imported customer license file is
         /// installed. Never the developer-license path.</summary>
-        public static string PrimaryPath => Path.Combine(AppContext.BaseDirectory, "cfg", "license.dat");
+        public static string PrimaryPath => Path.Combine(AppPaths.Data, "lic.dat");
 
         public async Task<EntitlementSnapshot?> TryLoadAsync(CancellationToken ct = default)
         {
