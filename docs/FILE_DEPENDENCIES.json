@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "8af10ed815037101a8e196e154abbc951a796f4f",
+  "generated_from_commit": "4f11d5d8eb7e1c42bc667bdd7e43b312684783be",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -755,10 +755,10 @@
     },
     {
       "path": "app/SvcApp/Backup.cs",
-      "bytes": 240736,
-      "lines": 4728,
-      "sha256": "f65ced6ea4c19568bbd65fdba9bbe635c4502da268a3830c8ffa1802bfe9b20d",
-      "git_blob": "b2d612f4fc6419417aae281cd54206869f4e0eb9",
+      "bytes": 240096,
+      "lines": 4717,
+      "sha256": "76a5436c17b2c4edfc0b236282b50b5a18a599adbbd8c51469a35451c030df98",
+      "git_blob": "c86523d396f0b53bc95c7a38080af69b00fc28da",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Presentation-neutral information about a local ShouTech backup package."
@@ -1305,10 +1305,10 @@
     },
     {
       "path": "app/SvcApp/PrefDb.cs",
-      "bytes": 10777,
+      "bytes": 10796,
       "lines": 269,
-      "sha256": "a43c25c11584a8e61b21747d5a885374de5671669bf6628b72ae18f36a312a58",
-      "git_blob": "6ba569472c3103b30ec9179ff343490e34173a1f",
+      "sha256": "900abe9be4a7d4f7be3593faada3c2b92400a7d13c3a02e62bafcad2a561c3a0",
+      "git_blob": "819f566c728e4e3655ce997ff55fe4f44d2653d3",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Database-backed user-preference store (owner decision 2026-12-30: every user preference lives in a database, never in a %LocalAppData% settings file). Two database homes, by scope: - System database (Database/system.db, SQLite): bootstrap p"
@@ -1645,10 +1645,10 @@
     },
     {
       "path": "app/SvcApp/XptCry.cs",
-      "bytes": 10924,
-      "lines": 283,
-      "sha256": "df5c9c20851e9c73af54ed1a28e9960e05020b87a6382a3b08b178e1c1e19501",
-      "git_blob": "4120e0531f43c52fe9223de775ddf91432ebc450",
+      "bytes": 8892,
+      "lines": 228,
+      "sha256": "398ba87e42e2ea09fde9f989ff64da015e4512fb4926c73c4010d8a7d6aa92ca",
+      "git_blob": "efd3fc3d5cddba139127d0ce655182903dba6f4e",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Internal encrypted container used for branch-to-branch data exchange and for invoice design templates. Files produced here can only be opened by another licensed installation of ShouTech ERP on the same trust boundary. Binary layout (little"
@@ -4595,10 +4595,10 @@
     },
     {
       "path": "docs/FILE_DEPENDENCIES.json",
-      "bytes": 914942,
-      "lines": 21069,
-      "sha256": "0659e66d5cd75a28c04978c5f9e220203e38ca6ad45cef71aae3d300b04d952c",
-      "git_blob": "65031c006c52d13cd878406dc5d09e116a4e4b47",
+      "bytes": 915300,
+      "lines": 21077,
+      "sha256": "963c584cdd3923568f301526246c0f85a5468ddb8a2564ae4352f33bec6bb001",
+      "git_blob": "5b31fca7f837a753181645732e36ae863bd85e0b",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4607,28 +4607,28 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2660,
       "lines": 59,
-      "sha256": "4c67dcac5453fa5ab6a0236d635ffde08f79a9b548eb3b957cc4f7bf9d8b7fe0",
-      "git_blob": "8bbf088b8db4f279f6322fdc7117d77d211ead92",
+      "sha256": "c0b008ce44659fac5c3951f0120c0305888b43d14a44c40701c31b8d36ee5a62",
+      "git_blob": "4c790b7cf0daabe19f51c0ab94cdcac0a025cf1b",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
     },
     {
       "path": "docs/FILE_INDEX.md",
-      "bytes": 320785,
+      "bytes": 320875,
       "lines": 1198,
-      "sha256": "c5903aaa374a47bd89a580e56ba6a138d289f8a6bc1eeaa38aee42f38ef661eb",
-      "git_blob": "ef8c491704f84bc681f0f6f15af7a1ba9f6bcb8d",
+      "sha256": "28ed7fe5bfb7e66527a17ea3dd31004508f84c29a730f66aad3e790fe33c0951",
+      "git_blob": "a2416db8f1e443ba9839527da436af8f51544001",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
     },
     {
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
-      "bytes": 491256,
-      "lines": 15923,
-      "sha256": "1ed6122ef9b6d6e5f16672172a8d9bceadeacd010f5f84782866ace687be9a4c",
-      "git_blob": "8e99713329282688dec6dc7722a35a58658a88e9",
+      "bytes": 491319,
+      "lines": 15925,
+      "sha256": "8f7c6a85de66c2beca1906ce485254cbb97efdd085931f42d2b33b4aca7c9065",
+      "git_blob": "93ecc2738ce9376e9a3be911c3dc2accd0b22925",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -7194,6 +7194,16 @@
       "description": "Encrypted program-resource pack (\"ShouTech.stpk\") shipped beside the executable in customer installations. Every app-owned data file that used to install as plaintext — machine configuration, language and error catalogs, chart-of-accounts t"
     },
     {
+      "path": "src/Dom/StCont.cs",
+      "bytes": 4599,
+      "lines": 111,
+      "sha256": "702f181d83981734c7b9c1ec62da136207f565670f703ce57aaa6fd90b905308",
+      "git_blob": "93cd07972d035f2ddee6184a4be77ba51dbe47a0",
+      "role": "C# source; inspect declarations and callers for semantic impact",
+      "area": "Business entities, value objects, enums and domain contracts",
+      "description": "Shared program-bound encrypted container (\"SHX1\", AES-256-GCM). One implementation for the main program (XptCry delegates here) and the standalone tools (StCore CompanyList decrypts the company index coms.stci through here), so the format a"
+    },
+    {
       "path": "src/Dom/WarnRules.cs",
       "bytes": 11629,
       "lines": 336,
@@ -7945,10 +7955,10 @@
     },
     {
       "path": "tests/Kern.Tests/BkpCmpT.cs",
-      "bytes": 13946,
-      "lines": 266,
-      "sha256": "55dd59f373bc1a4893d11085e4b94a56cc0fc1197c4b6f1a0a6fb75e23681d51",
-      "git_blob": "74570bf40dac152f4339237cfe14410d219bedfc",
+      "bytes": 14313,
+      "lines": 272,
+      "sha256": "25a6af7de3d617cc3c01e61b6772ed364fcd29a62f806c284840403386190ccf",
+      "git_blob": "9c36265334c23090b214693c39aa02eaa778079c",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Complete-backup contract (owner concern 2026-12-30: the backup skipped users). A complete backup must carry identity (users with password hashes, roles, permission grants), audit, settings, preference/design files and empty tables, and a cl"
@@ -8505,10 +8515,10 @@
     },
     {
       "path": "tests/Kern.Tests/LogSvT.cs",
-      "bytes": 6755,
-      "lines": 171,
-      "sha256": "515d4dff11be0435656ba85a55947ac52f97363646dc2581ec7a9cd6188b6f1f",
-      "git_blob": "aa9be7792c1d6d766205db880ef66bcd1890dc63",
+      "bytes": 6986,
+      "lines": 174,
+      "sha256": "96eebd884624e38b4c57357a41d3ddccaaac098907c0d1fe3a18da24ff9e38ca",
+      "git_blob": "7998ff21256346d035b61d5f01b6fe3ff3a9155a",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Declares LogServTests"
@@ -8895,10 +8905,10 @@
     },
     {
       "path": "tests/Kern.Tests/PrefDbT.cs",
-      "bytes": 4027,
-      "lines": 103,
-      "sha256": "f0f69436f79ee21692ea4bbe04971b0e8b2409e1b7fe60c74216d0faffc51e97",
-      "git_blob": "479c3054978e9d2cffc8e1b42b2d7870759dcc49",
+      "bytes": 4212,
+      "lines": 106,
+      "sha256": "8fd58a91bb933368adcd2373eaba8c47470a63abbb471d3e43efce15167accd1",
+      "git_blob": "10abbb279918a7c7a902f91942a42b5ac644c412",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "User preferences live in databases, never %local% settings files (Man 2026-12-30): bootstrap preferences in the system database before a company/user is chosen, company+user scoped state in the company database (migration 218) so it travels"
@@ -9235,10 +9245,10 @@
     },
     {
       "path": "tests/Kern.Tests/SecStT.cs",
-      "bytes": 3244,
-      "lines": 80,
-      "sha256": "fd8d5ee8d00732652b01d24a56edf5be7350307a172f94f2393f0def12fe934b",
-      "git_blob": "802553893e2a22bd50cb5e68afb6a0a94cc1b9f5",
+      "bytes": 4274,
+      "lines": 101,
+      "sha256": "0bc3bf98173788ebb1c61221ca74ee777190ddf47dc317c81c937fbbe7adcdb4",
+      "git_blob": "90365120cacd6ed0cf8fed6b988e83cafb57838e",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Owner 2026-12-30: sensitive local state must not appear to the customer. License/trial/device/install/check-in state lives in opaque encrypted containers; legacy plaintext is read once, rewritten encrypted, and deleted. No code path writes "
@@ -10365,10 +10375,10 @@
     },
     {
       "path": "tools/StCore/Paths.cs",
-      "bytes": 8921,
-      "lines": 221,
-      "sha256": "aebf0557e7d9f54f437638185020630f5b73acee6daeccfa1b62b29b67c019e1",
-      "git_blob": "9b572d366e9b3cddefd71bd3f527e578bfb0aa38",
+      "bytes": 9599,
+      "lines": 238,
+      "sha256": "c8912c466de440d3e301307f8456d63aeff0a1ce0472d73011e03651f0a8ee62",
+      "git_blob": "835a6a4443009f3b0752842d597f530c8daaa837",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Developer tooling, migration runner and verification harnesses",
       "description": "Data locations shared with the main program. Company data lives per Windows user under %LOCALAPPDATA%\\ShouTech with exactly Data / Backups (owner layout 2026-12-30; AppPaths in the main program); tools read the same places and never invent "

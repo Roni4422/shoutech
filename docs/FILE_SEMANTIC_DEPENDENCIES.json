@@ -1,12 +1,12 @@
 {
   "schema_version": 3,
-  "generated_from_commit": "8af10ed815037101a8e196e154abbc951a796f4f",
+  "generated_from_commit": "4f11d5d8eb7e1c42bc667bdd7e43b312684783be",
   "analyzer": "Roslyn C# semantic symbol binding, WPF XAML class/resource/source references, and local C/C\u002B\u002B include resolution",
   "scope": {
-    "csharp_files": 625,
+    "csharp_files": 626,
     "xaml_files": 30,
     "native_files": 25,
-    "resolved_symbol_nodes": 848815,
+    "resolved_symbol_nodes": 848954,
     "csharp_files_included": "All tracked C# source files across the repository, including app/, src/, tests/, tools/, svc/, dev/ and root entry points. Historical archive snapshots and generated build output are excluded.",
     "limitation": "Best-effort cross-project Roslyn binding plus local C/C\u002B\u002B include resolution. Unresolved external/package/WPF symbols, project-specific build constants, conditional includes and compiler include paths may prevent some bindings. Reflection, runtime DI registration, generated code, dynamic resource keys and runtime-composed paths may be absent."
   },
@@ -1421,7 +1421,8 @@
       "app/AppConfig.cs",
       "app/SvcApp/AppHost.cs",
       "app/SvcApp/ErrorCatalog.cs",
-      "src/Dom/ErrorCodes.cs"
+      "src/Dom/ErrorCodes.cs",
+      "src/Dom/StCont.cs"
     ],
     "app/SvcApp/XptServ.cs": [
       "App.xaml.cs",
@@ -5738,7 +5739,8 @@
       "app/SvcApp/PrnPg.cs"
     ],
     "tests/Kern.Tests/SecStT.cs": [
-      "app/SvcApp/XptCry.cs"
+      "app/SvcApp/XptCry.cs",
+      "src/Dom/StCont.cs"
     ],
     "tests/Kern.Tests/SpecWinT.cs": [
       "app/SvcApp/Inventory.cs"
@@ -6357,6 +6359,7 @@
     ],
     "tools/StCore/Paths.cs": [
       "src/Dom/ProtPack.cs",
+      "src/Dom/StCont.cs",
       "tools/StCore/Act.cs",
       "tools/StCore/Cat.cs"
     ],
@@ -12014,6 +12017,11 @@
       "src/Infra/MigBdR.cs",
       "tests/Kern.Tests/ProtPackT.cs",
       "tools/ProtPack/Program.cs",
+      "tools/StCore/Paths.cs"
+    ],
+    "src/Dom/StCont.cs": [
+      "app/SvcApp/XptCry.cs",
+      "tests/Kern.Tests/SecStT.cs",
       "tools/StCore/Paths.cs"
     ],
     "src/Dom/WarnRules.cs": [
