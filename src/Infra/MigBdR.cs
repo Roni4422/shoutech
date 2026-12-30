@@ -421,17 +421,20 @@ public sealed class MigrationLock : IAsyncDisposable
 
     private readonly DbConnection? _connection;
     private readonly FileStream? _fileLock;
+    private readonly string? _lockPath;
     private readonly SemaphoreSlim? _memoryLock;
     private bool _disposed;
 
     private MigrationLock(
         DbConnection? connection = null,
         FileStream? fileLock = null,
-        SemaphoreSlim? memoryLock = null)
+        SemaphoreSlim? memoryLock = null,
+        string? lockPath = null)
     {
         _connection = connection;
         _fileLock = fileLock;
         _memoryLock = memoryLock;
+        _lockPath = lockPath;
     }
 
     public static async Task<MigrationLock> AcquireAsync(
@@ -487,7 +490,7 @@ public sealed class MigrationLock : IAsyncDisposable
         {
             var stream = new FileStream(
                 lockPath, FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None);
-            return new MigrationLock(fileLock: stream);
+            return new MigrationLock(fileLock: stream, lockPath: lockPath);
         }
         catch (IOException ex)
         {
@@ -527,6 +530,15 @@ public sealed class MigrationLock : IAsyncDisposable
         }
 
         _fileLock?.Dispose();
+        // The lock file is transient: remove it so each company
+        // leaves only its database in the folder. Best effort;
+        // a racing process recreates it if it still needs it.
+        if (_lockPath is not null)
+        {
+            try { File.Delete(_lockPath); }
+            catch (IOException) { /* another process holds it */ }
+            catch (UnauthorizedAccessException) { /* folder permissions */ }
+        }
         _memoryLock?.Release();
     }
 }
