@@ -109,6 +109,15 @@ public static class DbConv
         foreach (var signature in targetForeignKeySet.Except(sourceForeignKeySet, StringComparer.OrdinalIgnoreCase).OrderBy(x => x, StringComparer.OrdinalIgnoreCase))
             schemaIssues.Add($"Target has extra foreign key '{signature}'.");
 
+        var sourceTriggers = await ReadTriggerSignaturesAsync(source, sourceKind, sourceTables, schemaIssues, cancellationToken);
+        var targetTriggers = await ReadTriggerSignaturesAsync(target, targetKind, targetTables, schemaIssues, cancellationToken);
+        var sourceTriggerSet = new HashSet<string>(sourceTriggers, StringComparer.OrdinalIgnoreCase);
+        var targetTriggerSet = new HashSet<string>(targetTriggers, StringComparer.OrdinalIgnoreCase);
+        foreach (var signature in sourceTriggerSet.Except(targetTriggerSet, StringComparer.OrdinalIgnoreCase).OrderBy(x => x, StringComparer.OrdinalIgnoreCase))
+            schemaIssues.Add($"Target is missing trigger shape '{signature}'.");
+        foreach (var signature in targetTriggerSet.Except(sourceTriggerSet, StringComparer.OrdinalIgnoreCase).OrderBy(x => x, StringComparer.OrdinalIgnoreCase))
+            schemaIssues.Add($"Target has extra trigger shape '{signature}'.");
+
         var sourceIndexes = await ReadIndexSignaturesAsync(source, sourceKind, sourceTables, schemaIssues, cancellationToken);
         var targetIndexes = await ReadIndexSignaturesAsync(target, targetKind, targetTables, schemaIssues, cancellationToken);
         var sourceIndexSet = new HashSet<string>(sourceIndexes, StringComparer.OrdinalIgnoreCase);
@@ -122,7 +131,7 @@ public static class DbConv
         foreach (var pair in conversionCounts.OrderBy(x => x.Key, StringComparer.OrdinalIgnoreCase))
             warnings.Add($"Explicit value conversion required for {pair.Value} column(s): {pair.Key}. The future copy stage must validate every non-null source value and abort atomically on invalid or lossy data.");
         warnings.Add("This is a structural preflight only. A passed result does not validate row values or authorize data copy, provider switch, or cutover.");
-        warnings.Add("Schema comparison covers tables, columns, normalized type families, nullability, normalized default expressions, primary-key membership, foreign-key column mappings/actions, and index uniqueness, method, ordered key terms, and normalized partial predicates. Trigger, check-constraint, generated-column, deferrability, and sequence parity remain later gates.");
+        warnings.Add("Schema comparison covers tables, columns, normalized type families, nullability, normalized default expressions, primary-key membership, foreign-key column mappings/actions, index uniqueness/method/ordered key terms/partial predicates, and trigger timing/event/row-level shape. Trigger bodies, check-constraint expressions, generated columns, deferrability, and sequence parity remain later gates.");
         warnings.Add("Read-only preflight only: it does not copy data, compare business balances, or authorize cutover.");
 
         return new DbConvReport(sourceKind, targetKind, sourceLedger.Count, targetLedger.Count,
@@ -564,6 +573,78 @@ public static class DbConv
         };
 
     private sealed record SqliteIndexInfo(string Name, bool Unique, string Origin, bool Partial);
+
+    private static async Task<List<string>> ReadTriggerSignaturesAsync(
+        DbConnection connection, string provider, IReadOnlyList<string> tables,
+        List<string> schemaIssues, CancellationToken ct)
+    {
+        var result = new List<string>();
+        if (provider == "sqlite")
+        {
+            await using var command = connection.CreateCommand();
+            command.CommandText = "SELECT tbl_name, sql FROM sqlite_master WHERE type = 'trigger' AND sql IS NOT NULL ORDER BY tbl_name, name;";
+            await using var reader = await command.ExecuteReaderAsync(ct);
+            while (await reader.ReadAsync(ct))
+            {
+                var table = reader.GetString(0);
+                if (!tables.Contains(table, StringComparer.OrdinalIgnoreCase))
+                    continue;
+                var sql = reader.GetString(1);
+                var timing = System.Text.RegularExpressions.Regex.Match(
+                    sql, @"\b(BEFORE|AFTER|INSTEAD\s+OF)\b", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+                var action = System.Text.RegularExpressions.Regex.Match(
+                    sql, @"\b(INSERT|UPDATE|DELETE)\b\s+ON\b", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+                if (!timing.Success || !action.Success)
+                {
+                    schemaIssues.Add($"SQLite trigger on '{table}' has an unsupported or unreadable definition.");
+                    continue;
+                }
+                var timingValue = System.Text.RegularExpressions.Regex.Replace(timing.Value, @"\s+", " ").ToLowerInvariant();
+                result.Add(string.Join("|", table.ToLowerInvariant(), timingValue, "row", action.Groups[1].Value.ToLowerInvariant()));
+            }
+            return result.OrderBy(x => x, StringComparer.OrdinalIgnoreCase).ToList();
+        }
+
+        await using (var command = connection.CreateCommand())
+        {
+            command.CommandText = """
+                SELECT table_row.relname,
+                       CASE
+                           WHEN (trigger_row.tgtype & 64) <> 0 THEN 'instead of'
+                           WHEN (trigger_row.tgtype & 2) <> 0 THEN 'before'
+                           ELSE 'after'
+                       END,
+                       (trigger_row.tgtype & 1) <> 0,
+                       concat_ws(',',
+                           CASE WHEN (trigger_row.tgtype & 4) <> 0 THEN 'insert' END,
+                           CASE WHEN (trigger_row.tgtype & 16) <> 0 THEN 'update' END,
+                           CASE WHEN (trigger_row.tgtype & 8) <> 0 THEN 'delete' END,
+                           CASE WHEN (trigger_row.tgtype & 32) <> 0 THEN 'truncate' END),
+                       trigger_row.tgenabled
+                FROM pg_trigger AS trigger_row
+                JOIN pg_class AS table_row ON table_row.oid = trigger_row.tgrelid
+                JOIN pg_namespace AS table_schema ON table_schema.oid = table_row.relnamespace
+                WHERE table_schema.nspname = 'public'
+                  AND NOT trigger_row.tgisinternal
+                ORDER BY table_row.relname, trigger_row.tgname;
+                """;
+            await using var reader = await command.ExecuteReaderAsync(ct);
+            while (await reader.ReadAsync(ct))
+            {
+                var table = reader.GetString(0);
+                var rowLevel = reader.GetBoolean(2);
+                var enabled = reader.GetString(4);
+                if (!string.Equals(enabled, "O", StringComparison.OrdinalIgnoreCase))
+                    schemaIssues.Add($"PostgreSQL trigger on '{table}' is not enabled for normal sessions.");
+                result.Add(string.Join("|",
+                    table.ToLowerInvariant(),
+                    reader.GetString(1).ToLowerInvariant(),
+                    rowLevel ? "row" : "statement",
+                    reader.GetString(3).ToLowerInvariant()));
+            }
+        }
+        return result.OrderBy(x => x, StringComparer.OrdinalIgnoreCase).ToList();
+    }
 
     private static async Task<List<string>> ReadIndexSignaturesAsync(
         DbConnection connection, string provider, IReadOnlyList<string> tables,
