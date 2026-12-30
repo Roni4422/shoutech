@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "3f00ff97c33938c4f9e4c12ee3b91efb4e8eced9",
+  "generated_from_commit": "c0fc27f3ced625004a356b65c949ea19975a1b90",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -755,10 +755,10 @@
     },
     {
       "path": "app/SvcApp/Backup.cs",
-      "bytes": 240096,
+      "bytes": 240082,
       "lines": 4717,
-      "sha256": "76a5436c17b2c4edfc0b236282b50b5a18a599adbbd8c51469a35451c030df98",
-      "git_blob": "c86523d396f0b53bc95c7a38080af69b00fc28da",
+      "sha256": "516126cebc68fbb16ee7cf7eb71dc00e6eae6b10e61fb08889337dc6ebc40a5d",
+      "git_blob": "e6205f6ccefc5101f9d6ce06af98939e970ab348",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Presentation-neutral information about a local ShouTech backup package."
@@ -835,10 +835,10 @@
     },
     {
       "path": "app/SvcApp/Company.cs",
-      "bytes": 206571,
+      "bytes": 206557,
       "lines": 4146,
-      "sha256": "36efe506d2de8d4227f4c9ccd7f221e73cb7346552b1209bfb0fad4eae456bd7",
-      "git_blob": "531be59132277c434175d1f48554a7ff3e683428",
+      "sha256": "8108508f60ffd1269d915efb2325d37cced9d86d0683556698157a1178282ab7",
+      "git_blob": "9132a4b2761e65f8fe8c9266b90a8ab34fdc2b91",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Explicit IANA company zone; empty derives from tax country / country at creation."
@@ -865,10 +865,10 @@
     },
     {
       "path": "app/SvcApp/Data.cs",
-      "bytes": 78710,
-      "lines": 1819,
-      "sha256": "3b9c0e733d64695d0987c423aca938eee3fb743dd61cb084068667c7d1eb1b37",
-      "git_blob": "23efacea4e50312281ce79dc1076d5e6aeb9e150",
+      "bytes": 78371,
+      "lines": 1810,
+      "sha256": "d404c7852b0b9ad2d359d2a5f3b2f2cac263041a39d5b2f4d65f127b5d1a840f",
+      "git_blob": "e825cf20435cd84603d0f165f6442bc7eace1b7a",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Dashboard data service. Every figure is queried live from the active company database (the connection string resolved by already targets the selected company). Semantics: customers = customer rows in the canonical `parties` master (migratio"
@@ -995,10 +995,10 @@
     },
     {
       "path": "app/SvcApp/Entitlements.cs",
-      "bytes": 82655,
+      "bytes": 82647,
       "lines": 1795,
-      "sha256": "72cb17b82fa9db6947c9f16816017762ddc768e13cf32671a9dd57b7522f9e68",
-      "git_blob": "d4a2a8069f49882ce4005955f0aa6b23c605d682",
+      "sha256": "bf4db7172796b83b9d743567f3cb7819417423992b121bb3b6cdd7befcaad55d",
+      "git_blob": "5594e125742318971027c4fdef936abf34eaab63",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Immutable entitlement snapshot — the only license truth the shell and services consult."
@@ -1145,10 +1145,10 @@
     },
     {
       "path": "app/SvcApp/License.cs",
-      "bytes": 20240,
+      "bytes": 20219,
       "lines": 483,
-      "sha256": "caaad2173abb2a6730fe30243fb692e5b5cecdf8c6fd91051df393c7a2ba3997",
-      "git_blob": "67cc10edcd091b6cc6ecee3bef4d8fad517c3df7",
+      "sha256": "b361d9eeb2ca1e2e9a33f68edc427fbbe46d07f21be1f0b070d4eb6fe977740b",
+      "git_blob": "ad1486dbcd1eea77a7c48b93aa8d0ee9aed403a6",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Export/backup-create of existing data: allowed in every license state, including expired. Callers that create a backup/export must use this, not EnsureCanWriteAsync; restore stays write-gated."
@@ -1455,10 +1455,10 @@
     },
     {
       "path": "app/SvcApp/SelfChk.cs",
-      "bytes": 25625,
+      "bytes": 25555,
       "lines": 614,
-      "sha256": "78c341bdb43ddf2b371606a5f0ac3f57ad7345d9cf74ff95ce1e28f43e3042bb",
-      "git_blob": "73180c3908f84176bd3f4066bcc46c48bf0c0bbb",
+      "sha256": "efd06262fc0091bc9d413eb7dc4917b7af44bb1bd0b96ca4293e20b422a634de",
+      "git_blob": "f6e8460882eeec3cf205f8d70b8fe019b1381a50",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Read-only application self-check (RESET_SETTINGS_STUDY): the app confirms its own components are present and undamaged, the log files exist and are writable in the app log folder, the company data exists and passes the database integrity ch"
@@ -1545,10 +1545,10 @@
     },
     {
       "path": "app/SvcApp/Trial.cs",
-      "bytes": 39426,
-      "lines": 886,
-      "sha256": "fbf8399a880a97f55f33d79f3524b1af176e43e6492023c62d8028d0360ab222",
-      "git_blob": "6aa478d8278ca7c872f4f7e105327a6b47d18809",
+      "bytes": 51559,
+      "lines": 1128,
+      "sha256": "acb9a5f02491d3ae5ceaccef4ce02664bd5fd62329a65280e2eda402f872f4ba",
+      "git_blob": "41f1c0e1b50546f4f116eb97c8909db08c99fe06",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "The signed trial payload. Serialized once, signed verbatim, carried in a LicenseEnvelope — a trial record means the same thing however it was stored."
@@ -3075,10 +3075,10 @@
     },
     {
       "path": "app/Views/PurAtW.cs",
-      "bytes": 8464,
+      "bytes": 8481,
       "lines": 124,
-      "sha256": "72a7468dc6f01326fa03c615077fc2e3622e5bf59184598d847424122c3a6b76",
-      "git_blob": "983543bc0971a5549f531f45c338ed946846f376",
+      "sha256": "c8dd705f98f3e69ae1419e209e0b42b3fb3048bd3268bc9a892f00db68991327",
+      "git_blob": "117ee608073739d3fb4415d2e3deeef93ae4edbf",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Company-scoped attachment browser. Born for purchase documents (086); migration 098 generalized the store, so the same window serves sales documents and parties through the owner discriminator — the second constructor takes the owner kind/r"
@@ -3695,10 +3695,10 @@
     },
     {
       "path": "dba/mig/checksums.json",
-      "bytes": 157352,
-      "lines": 3506,
-      "sha256": "34ce86e3aa9a1c98e22104141682d8c3eb0860ce6873a96325ac4e0d6332516c",
-      "git_blob": "e126be9553672db21449becc80e29beaedc85d48",
+      "bytes": 157918,
+      "lines": 3520,
+      "sha256": "015efae99aad631e9bca0ff1df5f482ed28336dd16876037583cd39ce76188db",
+      "git_blob": "8197fa6f1d3a892826cc77cab9dc79578d4458c8",
       "role": "Structured configuration, localization, or data",
       "area": "Canonical database definitions and forward-only migrations",
       "description": "Structured configuration, localization, or data"
@@ -4585,40 +4585,40 @@
     },
     {
       "path": "docs/FILE_DEPENDENCIES.json",
-      "bytes": 915051,
-      "lines": 21067,
-      "sha256": "742eb0cbcdff113e66531a49c3f303b059e1823a994e910ff92a4cb3ef197e4c",
-      "git_blob": "9e514b6913a86678e1498b1b8ed95c19eaf541b9",
+      "bytes": 915784,
+      "lines": 21085,
+      "sha256": "e9330ac60449a600125c0efcf8a338496f1639fe3db3cf8b690066f8d43a977c",
+      "git_blob": "4c29a7b03eb5cd80b0290337ab8ae6aec3904248",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
     },
     {
       "path": "docs/FILE_IMPACT_REPORT.md",
-      "bytes": 2660,
+      "bytes": 2664,
       "lines": 59,
-      "sha256": "863c01d91e301c377974eb42ddb2d81b1eec68a0d2c6f6d3162784b6af8864df",
-      "git_blob": "5a9e6ffb16034b9a4d0196a810f067cf72ef87d5",
+      "sha256": "d8a6eb6dc2d076ba08bdb0d7e4ccadcb1b658be9707b9f3f25e5479f38b51ce9",
+      "git_blob": "5569d62024f281b16206649a3e8c50286bf86a59",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
     },
     {
       "path": "docs/FILE_INDEX.md",
-      "bytes": 320947,
-      "lines": 1198,
-      "sha256": "9f6d8560e29a500c9d64d7b2199fc686d9ebe5b2cb7469ffce7e12a75d9040f4",
-      "git_blob": "f39ddb9a018cef6cef72ccb96e3009c2102da9a6",
+      "bytes": 321191,
+      "lines": 1199,
+      "sha256": "1c9dd22c0d3c90b52a9a2d734b732c97f095075cfd2fac78be456775b9f05132",
+      "git_blob": "10121c066875f2fa89e8bc17f0c0b9ab516cf263",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
     },
     {
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
-      "bytes": 490681,
-      "lines": 15905,
-      "sha256": "564c5be7268fc48fcefca3ab5cc6a7a02d8748bc7c8a28c74c10c373dc8f6c45",
-      "git_blob": "cf38c56bae36d20ae34101cde24c3512e10862fc",
+      "bytes": 491111,
+      "lines": 15919,
+      "sha256": "4e9c92b65710c9731395e186b73017ce30fd00f1445a676db04cebdd0520cbaa",
+      "git_blob": "1c051171c902d992bba3088d93285ae5d873878e",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -8485,10 +8485,10 @@
     },
     {
       "path": "tests/Kern.Tests/LicT.cs",
-      "bytes": 45317,
-      "lines": 1050,
-      "sha256": "0cafd27bca5418bdd6f088cf6f6848391749689798e584c6417d866788f4c101",
-      "git_blob": "46bab63c10156b3977c51c0bf7452b23b9abaa89",
+      "bytes": 52311,
+      "lines": 1188,
+      "sha256": "2258d217add03bf1ced48396016f462366de9ab4fec5488ed4e5029e7337f3f2",
+      "git_blob": "f310c4f5216ed86f84c83567aed486ed7d2b608f",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Licensing &amp; protection build (docs/LICENSING_BUILD.md). Pins, against the REAL injectable seams (no host composition): * the fingerprint matcher: identical → Match, one substantive component changed → Drift, two or more (or MachineGuid "
@@ -8515,10 +8515,10 @@
     },
     {
       "path": "tests/Kern.Tests/LogSvT.cs",
-      "bytes": 6986,
-      "lines": 174,
-      "sha256": "96eebd884624e38b4c57357a41d3ddccaaac098907c0d1fe3a18da24ff9e38ca",
-      "git_blob": "7998ff21256346d035b61d5f01b6fe3ff3a9155a",
+      "bytes": 7259,
+      "lines": 177,
+      "sha256": "ea006d4d2d2d15d354f90aef30dd10568fc23d1c59a5e1238c5fc1d693eb5eec",
+      "git_blob": "533fd368254a0f204197934ffe7922b772eb2cbd",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Declares LogServTests"
@@ -9245,10 +9245,10 @@
     },
     {
       "path": "tests/Kern.Tests/SecStT.cs",
-      "bytes": 4274,
-      "lines": 101,
-      "sha256": "0bc3bf98173788ebb1c61221ca74ee777190ddf47dc317c81c937fbbe7adcdb4",
-      "git_blob": "90365120cacd6ed0cf8fed6b988e83cafb57838e",
+      "bytes": 5582,
+      "lines": 133,
+      "sha256": "a7a7ad5cf1c261e91cbde636c10d9193ad01453ecbe7d8d19b7eee3e4cd914cc",
+      "git_blob": "8af7edfea31e4b4030812b4c1ee67784db83bf09",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Owner 2026-12-30: sensitive local state must not appear to the customer. License/trial/device/install/check-in state lives in opaque encrypted containers; legacy plaintext is read once, rewritten encrypted, and deleted. No code path writes "
@@ -11844,6 +11844,7 @@
       "docs/INV_SCHEDULE_STUDY.md",
       "docs/INVENTORY_STAGE4_2026-12-08.md",
       "docs/INVOICE_FAMILY.md",
+      "docs/INVOICE_HEADER_TYPES_2026-12-30.md",
       "docs/issue38-workflow-pending.patch",
       "docs/ITEM_MOVEMENT_2026-12-18.md",
       "docs/JOURNAL_RESEARCH_2026-12-25.md",
@@ -12431,13 +12432,13 @@
     "docs/FILE_IMPACT_REPORT.md": [
       "app/AppConfig.cs",
       "app/InvDoc.cs",
-      "app/LocRes/Loc.cs",
       "app/SvcApp/AppHost.cs",
       "app/SvcApp/Auth.cs",
       "app/SvcApp/Data.cs",
       "app/SvcApp/DlgSvc.cs",
       "app/SvcApp/ErrorCatalog.cs",
       "app/SvcApp/Inventory.cs",
+      "app/SvcApp/InvRepo.cs",
       "app/SvcApp/IServices.cs",
       "app/SvcApp/Localization.cs",
       "app/SvcApp/Permissions.cs",
@@ -12929,6 +12930,7 @@
       "docs/INV_SCHEDULE_STUDY.md",
       "docs/INVENTORY_STAGE4_2026-12-08.md",
       "docs/INVOICE_FAMILY.md",
+      "docs/INVOICE_HEADER_TYPES_2026-12-30.md",
       "docs/issue38-workflow-pending.patch",
       "docs/ITEM_MOVEMENT_2026-12-18.md",
       "docs/JOURNAL_RESEARCH_2026-12-25.md",
@@ -14027,6 +14029,7 @@
       "tests/Kern.Tests/GrnAgT.cs",
       "tests/Kern.Tests/GroupPromotionMathTests.cs",
       "tests/Kern.Tests/HrPayT.cs",
+      "tests/Kern.Tests/InvHdrT.cs",
       "tests/Kern.Tests/InvPcT.cs",
       "tests/Kern.Tests/InvPgT.cs",
       "tests/Kern.Tests/InvUntT.cs",
@@ -15209,7 +15212,6 @@
     ],
     "app/LocRes/Loc.cs": [
       "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_IMPACT_REPORT.md",
       "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
@@ -15667,6 +15669,7 @@
     ],
     "app/SvcApp/InvRepo.cs": [
       "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_IMPACT_REPORT.md",
       "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "tests/Kern.Tests/UltS3T.cs"
@@ -17873,6 +17876,10 @@
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md"
     ],
+    "docs/INVOICE_HEADER_TYPES_2026-12-30.md": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md"
+    ],
     "docs/INV_SCHEDULE_STUDY.md": [
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md"
@@ -19816,7 +19823,8 @@
     ],
     "tests/Kern.Tests/InvHdrT.cs": [
       "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md"
+      "docs/FILE_INDEX.md",
+      "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "tests/Kern.Tests/InvPcT.cs": [
       "docs/FILE_ABBR.md",
