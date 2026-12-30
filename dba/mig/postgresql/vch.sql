@@ -699,21 +699,21 @@ CREATE INDEX IF NOT EXISTS ix_installment_allocation_refunds_payment
 CREATE INDEX IF NOT EXISTS ix_installment_allocation_refunds_document
     ON public.installment_allocation_refunds(company_id, doc_table, doc_id);
 
--- @shoutech-migration 177_installment_modes.sql 24FAE3F657E28ACF2BC9F8597CDFAFB7DDA7A4C13124DA2B3B6777AAB5928148 A34C3408EB4F0635C5798DB762837E5A660E46D925C3B6C766BBB07C21B870A8 A34C3408EB4F0635C5798DB762837E5A660E46D925C3B6C766BBB07C21B870A8 A34C3408EB4F0635C5798DB762837E5A660E46D925C3B6C766BBB07C21B870A8
+-- @shoutech-migration 177_installment_modes.sql 4D8671A270BEE461DA43DCC00F4A3C44F33F13C4BB3C8E45FDA936F97037EA65 E9DD41EE6CD7C64B02DEED726AB9223B18D37DF7E4FE7B80EE9097E666AE6D1A E9DD41EE6CD7C64B02DEED726AB9223B18D37DF7E4FE7B80EE9097E666AE6D1A E9DD41EE6CD7C64B02DEED726AB9223B18D37DF7E4FE7B80EE9097E666AE6D1A
 -- 177 - Add persisted installment operation modes and manual independent payments.
 -- Existing plans remain legacy-unlinked until an operator verifies their source.
 ALTER TABLE public.installments ADD COLUMN mode VARCHAR(24) NOT NULL DEFAULT 'LegacyUnlinked';
 
 CREATE TABLE public.installment_manual_payments (
-    id UUID PRIMARY KEY,
-    company_id UUID NOT NULL,
-    installment_id UUID NOT NULL REFERENCES public.installments(id),
-    schedule_id UUID NOT NULL REFERENCES public.installment_schedule(id),
+    id TEXT PRIMARY KEY,
+    company_id TEXT NOT NULL,
+    installment_id TEXT NOT NULL REFERENCES public.installments(id),
+    schedule_id TEXT NOT NULL REFERENCES public.installment_schedule(id),
     amount NUMERIC(20,4) NOT NULL CHECK (amount > 0),
-    paid_date DATE NOT NULL,
+    paid_date TEXT NOT NULL,
     reference_no VARCHAR(160) NULL,
     notes TEXT NULL,
-    created_by VARCHAR(120) NOT NULL,
+    created_by TEXT NOT NULL,
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     is_deleted BOOLEAN NOT NULL DEFAULT FALSE
 );
