@@ -112,6 +112,9 @@ public class CompleteBackupTests : IDisposable
             using (var dst = Open(dstPath))
             {
                 Assert.Equal("0", Scalar(dst, "SELECT CAST(COUNT(*) AS TEXT) FROM brands"));
+                // Audit seed travelled (restore adds its own audit row).
+                Assert.Equal("1", Scalar(dst,
+                    "SELECT CAST(COUNT(*) AS TEXT) FROM security_audit_log WHERE event_type='LOGIN' AND username='clerk'"));
                 Assert.Equal("Backup Co", Scalar(dst,
                     $"SELECT company_name_en FROM companies WHERE company_code='{code}'"));
             }
@@ -162,7 +165,7 @@ public class CompleteBackupTests : IDisposable
         var tables = new[]
         {
             "users", "roles", "user_roles", "role_permissions",
-            "user_permissions", "security_audit_log", "warehouses", "user_preferences"
+            "user_permissions", "warehouses", "user_preferences"
         };
         var result = new Dictionary<string, string>();
         using var db = Open(path);

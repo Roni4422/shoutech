@@ -598,6 +598,10 @@ public class SteiRoundTripTests : IDisposable
         using var db = Open(srcPath);
         Exec(db, "INSERT INTO companies (company_id, company_code, company_name_ar, company_name_en, currency_code, language_code, is_active, is_deleted, created_at) " +
                  "VALUES ('C1','C1','شركة الشام التجارية','Sham Trading Co','SAR','en',1,0,'2026-01-01T00:00:00')");
+        // Complete backup requires the company's users to travel;
+        // seed the administrator the session acts as.
+        Exec(db, "INSERT INTO users (user_id, company_id, username, password_hash, password_salt, full_name, full_name_ar, full_name_en, is_active, is_deleted) " +
+                 "VALUES ('u1','C1','admin','h','s','Admin','Admin','Admin',1,0)");
         Exec(db, "INSERT INTO fiscal_years (fiscal_year_id, company_id, fiscal_year, database_name, start_date, end_date, is_current, is_closed) " +
                  "VALUES (1,'C1',2026,'src','2026-01-01','2026-12-31',1,0)");
         Exec(db, "INSERT INTO fiscal_periods (fiscal_period_id, company_id, fiscal_year_id, period_number, period_name, start_date, end_date, status) " +
