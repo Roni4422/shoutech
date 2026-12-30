@@ -286,16 +286,20 @@ public sealed class InstallmentsWin : BaseWin
                              Width="20"
                              Height="20"
                              Margin="2"
-                             HorizontalAlignment="Left"
+                             HorizontalAlignment="Stretch"
                              Fill="{DynamicResource TextBrush}" />
                 </Border>
                 <ControlTemplate.Triggers>
+                    <Trigger Property="FlowDirection" Value="LeftToRight">
+                        <Setter TargetName="SwitchThumb" Property="HorizontalAlignment" Value="Left" />
+                    </Trigger>
                     <Trigger Property="FlowDirection" Value="RightToLeft">
                         <Setter TargetName="SwitchThumb" Property="HorizontalAlignment" Value="Right" />
                     </Trigger>
                     <Trigger Property="IsChecked" Value="True">
                         <Setter TargetName="SwitchTrack" Property="Background" Value="{DynamicResource AccentPrimary}" />
                         <Setter TargetName="SwitchTrack" Property="BorderBrush" Value="{DynamicResource AccentPrimary}" />
+                        <!-- FlowDirection == LeftToRight uses the right-side active thumb; RTL is overridden below. -->
                         <Setter TargetName="SwitchThumb" Property="HorizontalAlignment" Value="Right" />
                         <Setter TargetName="SwitchThumb" Property="Fill" Value="White" />
                     </Trigger>
