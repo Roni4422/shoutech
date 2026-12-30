@@ -15,6 +15,7 @@ using System.Linq;
 using System.Reflection;
 using System.Security.Cryptography;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using System.Text;
 using System.Threading.Tasks;
 using System.Threading;
@@ -180,6 +181,15 @@ internal sealed class SteiManifest
     public string TargetDatabaseName { get; set; } = "";
     public string TargetDatabaseProvider { get; set; } = "";
     public string ApplicationVersion { get; set; } = "";
+    // Backup kind (owner 2026-12-30). "LocalPortable": the local
+    // backup the same program version opens on ANY device — not
+    // bound to a device or DPAPI. Null on legacy packages (device
+    // key + pinned fingerprint) and on data-exchange packages.
+    // The vendor daily backup is a different kind entirely: sealed
+    // to the vendor public key, developer private key only
+    // (VndBkp.cs). Omitted when null so legacy signatures verify.
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? BackupKind { get; set; }
     public string DataScope { get; set; } = "CompanyData";
     public int TableCount { get; set; }
     public long RowCount { get; set; }
@@ -519,6 +529,7 @@ internal static class SteiSvc
         {
             manifest.DataScope = BackupScope;
             manifest.CompleteBackup = true;
+            manifest.BackupKind = LocalBackupKey.Kind;
         }
         var package = new SteiPackage { Manifest = manifest };
         var total = 0L;
@@ -613,8 +624,8 @@ internal static class SteiSvc
                 "schema_migrations (target migrator state)",
                 "sqlite_sequence (rebuilt by restore)",
                 "license-and-trial-device-state (re-activate on target)",
-                "backup-encryption-key (separate recovery key)",
-                "signing-private-key (pin fingerprint on target)",
+                "local-backup-portable (same program version opens it on any device; new database key generated on restore)",
+                "signing-private-key (signature verified from package; tamper refused)",
                 "dpapi-secret-files (re-enter messaging/certificate secrets)",
                 "clock-guard (target keeps its own high-water mark)",
                 "device-identity-and-logs"
@@ -666,7 +677,9 @@ internal static class SteiSvc
             AppState.CurrentCompanyCode, AppState.CurrentUser?.Id,
             DataExchangeGuard.CurrentUserName(), SecurityAuditLog.DataExport,
             $"operation=STEI full package | company={manifest.SourceCompanyCode} | tables={package.Tables.Count} | rows={total} | attachments={package.Attachments.Count} | redactedColumns={manifest.RedactedColumns.Count}");
-        return new SteiResult(true, false, total, 0, package.Tables.Count, 0, errors, $"Export completed successfully. Signing key fingerprint: {manifest.SigningKeyFingerprint} (pin this fingerprint on another installation before importing there).");
+        return new SteiResult(true, false, total, 0, package.Tables.Count, 0, errors, completeBackup
+                ? $"Local backup completed successfully. The same program version ({manifest.ApplicationVersion}) opens it on any device."
+                : $"Export completed successfully. Signing key fingerprint: {manifest.SigningKeyFingerprint}.");
     }
 
     public static async Task<SteiResult> ExportDatasetAsync(
@@ -1196,8 +1209,20 @@ internal static class SteiSvc
         // the active company) keeps the stricter trust anchor:
         // its fingerprint must be this installation's own or pinned
         // out-of-band, checked before decryption.
-        if (replaceExisting)
+        if (replaceExisting && LocalBackupKey.IsPortable(manifest))
+        {
+            // Local portable backup (owner 2026-12-30): the same
+            // program version opens it on any device — no device
+            // key, no DPAPI, no pinned fingerprint. Integrity is
+            // the signature + payload hash verified below; a
+            // different program version is refused.
+            LocalBackupKey.RequireSameProgramVersion(manifest);
+        }
+        else if (replaceExisting)
+        {
+            // Legacy device-bound backup: stricter trust anchor.
             RequireTrustedSigningKey(fingerprint);
+        }
 
         var payload = SteiCrypto.Decrypt(container.Cipher, password, Convert.FromBase64String(manifest.Salt), Convert.FromBase64String(manifest.Nonce), container.Tag);
         var hash = Convert.ToHexString(SHA256.HashData(payload)).ToLowerInvariant();
@@ -3519,6 +3544,77 @@ internal static class SteiSvc
     }
 }
 
+    // ========== LocalBackupKey.cs ==========
+
+    /// <summary>
+    /// LOCAL backup portability (owner correction 2026-12-30).
+    /// A local backup must open in the program on another device
+    /// provided the program version is the same. It is therefore
+    /// NOT bound to a device and NOT DPAPI-bound: its package key
+    /// is derived by the program itself, identically on every
+    /// installation of this version. After restore on a new device
+    /// a NEW database encryption key is generated for that device
+    /// (DbEnc.RotateKeyAfterRestore).
+    ///
+    /// Honest security limit: because any copy of the program can
+    /// open a local backup, this protects against casual reading
+    /// and — through the RSA-PSS signature and payload hash —
+    /// against tampering; it is NOT absolute secrecy against
+    /// someone who owns the program and decompiles it. That is the
+    /// owner's stated trade-off for portability.
+    ///
+    /// Contrast the VENDOR daily backup (VndBkp.cs): sealed to the
+    /// vendor company public key, openable only with the developer
+    /// private key. The two kinds must never be confused.
+    /// </summary>
+    internal static class LocalBackupKey
+    {
+        public const string Kind = "LocalPortable";
+
+        public static bool IsPortable(SteiManifest manifest) =>
+            string.Equals(manifest.BackupKind, Kind, StringComparison.Ordinal);
+
+        public static string CurrentProgramVersion =>
+            Assembly.GetExecutingAssembly().GetName().Version?.ToString() ?? "";
+
+        /// <summary>Same-version rule: a local backup restores only
+        /// under the program version that created it.</summary>
+        public static void RequireSameProgramVersion(SteiManifest manifest)
+        {
+            if (!string.Equals(manifest.ApplicationVersion, CurrentProgramVersion,
+                    StringComparison.Ordinal))
+                throw new InvalidDataException(
+                    $"This local backup was created by ShouTech version {manifest.ApplicationVersion}, " +
+                    $"and this program is version {CurrentProgramVersion}. " +
+                    "A local backup opens only with the same program version; " +
+                    "install that version to restore it.");
+        }
+
+        /// <summary>The portable package password, derived by the
+        /// program identically everywhere. Split into parts so it
+        /// is not a single searchable literal; this is obfuscation
+        /// against casual extraction, not a secrecy claim (see the
+        /// class summary for the honest limit).</summary>
+        public static string PortablePassword()
+        {
+            var parts = new[]
+            {
+                "ShouTech", "Local", "Backup", "Portable",
+                "v1", "same-version", "any-device",
+            };
+            var material = string.Join("|", parts) + "|" + CurrentProgramVersion;
+            return Convert.ToHexString(
+                SHA256.HashData(Encoding.UTF8.GetBytes(material))).ToLowerInvariant();
+        }
+
+        /// <summary>Password for opening a backup package: portable
+        /// key for LocalPortable, the legacy device key otherwise.</summary>
+        public static string PasswordFor(SteiManifest manifest) =>
+            IsPortable(manifest)
+                ? PortablePassword()
+                : BackupKeyProvider.GetPackagePassword();
+    }
+
     // ========== BackupKeyProvider.cs ==========
 
     /// <summary>
@@ -3939,12 +4035,9 @@ internal static class SteiSvc
             var fileName = BuildBackupFileName(companyCode, notes);
             var fullPath = ResolveUniqueBackupPath(root, fileName);
 
-            var password = BackupKeyProvider.GetPackagePassword();
-            if (BackupKeyProvider.RecoveryExportPending)
-                _log.LogWarning("Backup",
-                    "No backup recovery key has been exported. Backups can only be " +
-                    "restored under this Windows user profile until the recovery key " +
-                    "is exported from the Backup window and kept somewhere safe.");
+            // Local backup = portable (owner 2026-12-30): same
+            // program version opens it on any device, no DPAPI.
+            var password = LocalBackupKey.PortablePassword();
             var tmpPath = fullPath + ".tmp";
 
             try
@@ -4096,7 +4189,7 @@ internal static class SteiSvc
             try
             {
                 var result = await SteiSvc.ExportBackupAsync(
-                    tmpPath, BackupKeyProvider.GetPackagePassword(), progress: null, ct);
+                    tmpPath, LocalBackupKey.PortablePassword(), progress: null, ct);
                 if (!result.Success)
                     throw new InvalidOperationException(
                         $"Pre-restore safety backup failed: {result.Message}");
@@ -4126,7 +4219,8 @@ internal static class SteiSvc
                 throw new FileNotFoundException("Backup file not found.", backupFilePath);
 
           
-            var password = BackupKeyProvider.GetPackagePassword();
+            var manifest = await SteiSvc.ReadManifestAsync(backupFilePath, ct);
+            var password = LocalBackupKey.PasswordFor(manifest);
 
             // Safety copy of the current company before any row is
             // replaced, in a pre-restore folder rotation never prunes.
@@ -4147,6 +4241,22 @@ internal static class SteiSvc
                 throw new InvalidOperationException($"Backup restore failed: {result.Message}");
             }
 
+            // New device, new database key (owner 2026-12-30): the
+            // restored SQLite database is rekeyed to a fresh random
+            // key generated on THIS device, so no key relationship
+            // with the source device survives the restore.
+            if (DatabaseRuntime.IsSqlite(DatabaseRuntime.GetProvider()))
+            {
+                var ds = DatabaseRuntime.GetSqliteDataSource(
+                    DatabaseRuntime.GetConnectionString());
+                if (!string.IsNullOrWhiteSpace(ds) && ds != ":memory:")
+                {
+                    var preKey = DbEnc.RotateKeyAfterRestore(ds);
+                    _log.LogInfo("Backup",
+                        $"New database encryption key generated for this device after restore; pre-rotation copy: {preKey}");
+                }
+            }
+
             _log.LogInfo("Backup",
                 $"Backup restored: {backupFilePath} ({result.Tables} tables, {result.Rows} rows)");
             await AuditBackupAsync(string.Empty, SecurityAuditLog.BackupRestored,
@@ -4161,7 +4271,8 @@ internal static class SteiSvc
 
             try
             {
-                var password = BackupKeyProvider.GetPackagePassword();
+                var manifest = await SteiSvc.ReadManifestAsync(backupFilePath, ct);
+                var password = LocalBackupKey.PasswordFor(manifest);
                 var result = await SteiSvc.ValidateForRestoreAsync(backupFilePath, password, ct);
                 return result.Success;
             }
@@ -4282,7 +4393,8 @@ internal static class SteiSvc
                 }
 
                 var source = await SteiSvc.MeasureSourceAsync(ct);
-                var password = BackupKeyProvider.GetPackagePassword();
+                var drillManifest = await SteiSvc.ReadManifestAsync(backupFilePath, ct);
+                var password = LocalBackupKey.PasswordFor(drillManifest);
                 var outcome = await SteiSvc.DrillRestoreAsync(
                     backupFilePath, password, tempDbPath, allowTemporaryExtension, ct);
 
