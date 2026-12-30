@@ -1,6 +1,6 @@
 # File Impact Report
 
-Generated from commit: `1499d478f4295ec4ea89541704b9d0d0298ce5c5`
+Generated from commit: `866ebd343dc896765098a8b46f9205b2c9e75542`
 
 This report ranks files by the number of distinct tracked source files that reference them in the current best-effort semantic graph. A high count means a change may have a wider impact; it is not a measure of file quality or proof of runtime usage.
 
@@ -25,7 +25,7 @@ This report ranks files by the number of distinct tracked source files that refe
 | `app/SvcApp/Localization.cs` | 71 |
 | `app/SvcApp/DlgSvc.cs` | 65 |
 | `app/InvDoc.cs` | 59 |
-| `app/SvcApp/IServices.cs` | 55 |
+| `app/SvcApp/IServices.cs` | 54 |
 | `App.xaml.cs` | 53 |
 | `src/Dom/Entty/Fin.cs` | 49 |
 | `tests/Kern.Tests/TstMig.cs` | 49 |
@@ -54,6 +54,6 @@ See `project_graph`, `dependency_injection` and `window_catalog` in `FILE_SEMANT
 3. Search for reflection, dependency-injection registrations, resource keys, generated code and runtime-composed paths; these may not be represented.
 4. Build the affected projects and run their tests. Do not delete a file solely because this report shows no dependents.
 
-Scope: 591 C# files, 30 XAML files and 25 native C/C++ files; 5116 C# edges, 77 XAML edges and 52 native include edges.
+Scope: 591 C# files, 30 XAML files and 25 native C/C++ files; 5117 C# edges, 77 XAML edges and 52 native include edges.
 
 The graph is best-effort. Unresolved framework or cross-project symbols, conditional native includes, compiler include paths, reflection, runtime DI, generated code, dynamic resource keys and runtime-composed paths can be absent.
