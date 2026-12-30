@@ -116,7 +116,6 @@ public sealed class InstallmentsWin : BaseWin
         _hasAccess = true;
         _canManage = AppHost.Permissions.Has(PermCat.Vouchers.InstallmentManage);
         SetPlanEditorEnabled(_canManage);
-        var canCreateVoucher = AppHost.Permissions.Has(PermCat.Vouchers.Create);
         _createButton.IsEnabled = _canManage && _sourceDocId is > 0;
         _newButton.IsEnabled = false;
         _deleteButton.IsEnabled = _canManage;
