@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "dfa3708f42f1db88e064f2345b9acb6c389d325c",
+  "generated_from_commit": "0ab0f8f7bedba9212ccb4e55e728be452deb7c0f",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -105,10 +105,10 @@
     },
     {
       "path": "app/AppConfig.cs",
-      "bytes": 28334,
+      "bytes": 28317,
       "lines": 676,
-      "sha256": "ef207447a103f45c65037b25d33c2671185bb134d3d878a6c9519fd4e1c652dc",
-      "git_blob": "770f54484af2646b69dbda6798b5607ae8dd89f6",
+      "sha256": "28242b1fd87349f22ade6320ab09dc21f99d92ac9c1829f21e71a7672cf8b4ca",
+      "git_blob": "e338531f763b95ca3b494ff434b3316715c8f362",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Explicit company IANA zone; empty derives from the company country, never a silent default."
@@ -635,10 +635,10 @@
     },
     {
       "path": "app/Rptng/LabelDesign.cs",
-      "bytes": 37724,
-      "lines": 811,
-      "sha256": "e72d97abe532f546233458abcc383c3b5ebce94ac9205590c6d733ae4282eb16",
-      "git_blob": "463c26dcb9c684a3d2ccd2c0eea16fe05681b290",
+      "bytes": 37564,
+      "lines": 805,
+      "sha256": "84e9a889f8327e0f5f0c723fddf9a5a324ce716caca50c98fef6db5f934adcdb",
+      "git_blob": "52735f384e42e397a1f6d6851890fac7ae757c4a",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "One barcode-label design (the BcdDesWin design surface, persisted). Color fields carry the designer's palette names."
@@ -755,10 +755,10 @@
     },
     {
       "path": "app/SvcApp/Backup.cs",
-      "bytes": 240027,
-      "lines": 4711,
-      "sha256": "fa0516ebc11e4f7482fdd8f603ede123a6797e665bfd06e0b8d7d1b80ddc4d70",
-      "git_blob": "e5daa90fe0bcfac4cd330667602a1de5ffbba8eb",
+      "bytes": 240506,
+      "lines": 4721,
+      "sha256": "191263bbe74e141561886904b941d512f7ba0847dae78d0a1711a2326eb2fcdf",
+      "git_blob": "513c852af60eb2a37efccffcb71ec7fe560c0459",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Presentation-neutral information about a local ShouTech backup package."
@@ -805,10 +805,10 @@
     },
     {
       "path": "app/SvcApp/CheckIn.cs",
-      "bytes": 56491,
-      "lines": 1232,
-      "sha256": "15451ab97166c2b7a3e435b409ed599fddf07fe2efd587ce5b81dd922148674f",
-      "git_blob": "d8249795052e75176338b643066b9a0b06a95988",
+      "bytes": 56765,
+      "lines": 1236,
+      "sha256": "e8666d4fc22396d95861fddd10257bec1afa28de1851f9bfb135ba3f2b58bbc3",
+      "git_blob": "dad21571d35b9813804d7dde4acd9a192cf3733d",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "The per-installation API keypair (study §6.2): the license key is the installation's IDENTITY; this keypair is its CREDENTIAL. Generated once, at first use (the registration act), and never silently regenerated — a lost or corrupt key is a "
@@ -835,10 +835,10 @@
     },
     {
       "path": "app/SvcApp/Company.cs",
-      "bytes": 183116,
-      "lines": 3647,
-      "sha256": "87876b74ea73d6da50194f60b1a1c95f67c6954b373ada3ecdafa05532556fdd",
-      "git_blob": "0fe72e6d41e343a39d48bb96ca036f9699a27b08",
+      "bytes": 183860,
+      "lines": 3659,
+      "sha256": "d79a9afd8433132159d7538652c53279d5f86eedde5cf73e5b0c190ba5131c86",
+      "git_blob": "d3b64ec45b434ea43bd553bfb509638c479c4dc0",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Explicit IANA company zone; empty derives from tax country / country at creation."
@@ -885,10 +885,10 @@
     },
     {
       "path": "app/SvcApp/DbEnc.cs",
-      "bytes": 23014,
-      "lines": 483,
-      "sha256": "49ba8baeca7bba20543ad2bbecf0433fe6a9ce6cdc3d1d4c69cd2ff4a0d167e8",
-      "git_blob": "2080900220127fea3f4901cf2061c45c6630164b",
+      "bytes": 23422,
+      "lines": 492,
+      "sha256": "974bbf80a50f83c030057b42eb74aa708f0bd8038de324461312e62bbc71a1ee",
+      "git_blob": "af5bc9d4db4dfcb42b499b5dc5c93314900c86d7",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "SQLite database encryption key custody and safe migration of existing plaintext company databases."
@@ -945,10 +945,10 @@
     },
     {
       "path": "app/SvcApp/DsgFlS.cs",
-      "bytes": 25828,
-      "lines": 607,
-      "sha256": "cf30cf74778003806987243447da0523758e9dd066d8d239124a8ded75111add",
-      "git_blob": "7554fd4569345204cdc5a750bbccac7d165af0ec",
+      "bytes": 30774,
+      "lines": 727,
+      "sha256": "d964c00ff4e8dca5a61fc3247b35e2a241ded6237b3a59436e7f57c34333445b",
+      "git_blob": "729a3d76fecd727c30ad8121a0fcce4d0a2754e6",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Encrypted proprietary design files (services phase B0): report designs (.rpt), invoice designs (.inv) and barcode label designs (.lbl) export from their designer windows and import back ONLY through this service. Format: magic \"STDF\" + 1 ki"
@@ -975,10 +975,10 @@
     },
     {
       "path": "app/SvcApp/EinvSvc.cs",
-      "bytes": 54702,
+      "bytes": 54697,
       "lines": 1145,
-      "sha256": "10ca60c9f58308938b87e71664b260e88b69668c11b78054702f1e8bb0dea244",
-      "git_blob": "4cfc20ec1e67cd57bd98e2c2b2d77a98d2b0142e",
+      "sha256": "57931f79c37c77172b5c19f4e514f6995e55b7ad895e5af71dad8c6916eb33ab",
+      "git_blob": "ab85efbd46fa2fa388faeb3a3399b64cfb1ec4ce",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Per-company Gulf e-invoice configuration (migration 142). Secrets never live here: only names the secure-store entry holding the certificate/CSID item."
@@ -995,10 +995,10 @@
     },
     {
       "path": "app/SvcApp/Entitlements.cs",
-      "bytes": 81938,
-      "lines": 1780,
-      "sha256": "f769427cdcbb275a964c8f8f98eaf7e6af6fb3187f0e41e73d98620cdff283f9",
-      "git_blob": "67534941b7343ed3255230e34ba7a1a4e0681743",
+      "bytes": 82655,
+      "lines": 1795,
+      "sha256": "72cb17b82fa9db6947c9f16816017762ddc768e13cf32671a9dd57b7522f9e68",
+      "git_blob": "d4a2a8069f49882ce4005955f0aa6b23c605d682",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Immutable entitlement snapshot — the only license truth the shell and services consult."
@@ -1205,10 +1205,10 @@
     },
     {
       "path": "app/SvcApp/MsgSvc.cs",
-      "bytes": 54939,
+      "bytes": 54931,
       "lines": 1049,
-      "sha256": "241b481b5ca36d99c1fb84b8798ae16fbea76d1bd107e078ca55a3047e565221",
-      "git_blob": "1c2e01e409312b1501b75c86a69ad6023f361f5c",
+      "sha256": "69ded3147aa49fd662bb5aa8632f87ac6d19bbb2ceea8db5a18a24f0e3029273",
+      "git_blob": "7068b38295e0f0fab591d9e77b4fd28a6ba189bb",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Messaging infrastructure (functional-gaps stage 2026-12-25, migration 213): Email (SMTP), SMS and WhatsApp (provider-agnostic HTTP adapters) on the existing outbound_messages queue, so sending is offline-first — messages queue while offline"
@@ -1225,10 +1225,10 @@
     },
     {
       "path": "app/SvcApp/Online.cs",
-      "bytes": 39427,
-      "lines": 1026,
-      "sha256": "40e5628c79e267009909ea8f441fc7ea2cd56f972e46ede32234282e945cba18",
-      "git_blob": "9580103c1cb240190bb8c21c9256c72cd7bda25f",
+      "bytes": 38702,
+      "lines": 1010,
+      "sha256": "5d0dbc6234f629cb3cb3326002b457018b4d498fafab152131af5064cea5f69f",
+      "git_blob": "34f70450e386643e4dfc6d85f4bdbb07be5e2c4e",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Mandatory hourly backup/sync when online. Startup backup when internet is available."
@@ -1305,10 +1305,10 @@
     },
     {
       "path": "app/SvcApp/PrefDb.cs",
-      "bytes": 10624,
-      "lines": 264,
-      "sha256": "8bc6fdd154ba368c78a167d243ffb265f3ae4948ce28bd4c1d8575add3e8c931",
-      "git_blob": "bccac10f4c65c85f5021ffe1534414679d0aad7d",
+      "bytes": 10777,
+      "lines": 269,
+      "sha256": "a43c25c11584a8e61b21747d5a885374de5671669bf6628b72ae18f36a312a58",
+      "git_blob": "6ba569472c3103b30ec9179ff343490e34173a1f",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Database-backed user-preference store (owner decision 2026-12-30: every user preference lives in a database, never in a %LocalAppData% settings file). Two database homes, by scope: - System database (Database/system.db, SQLite): bootstrap p"
@@ -1545,10 +1545,10 @@
     },
     {
       "path": "app/SvcApp/Trial.cs",
-      "bytes": 36244,
-      "lines": 822,
-      "sha256": "2666769a9deb9a8d65803df27443a0c5fa8d70094fcd02d7c3314d074aefd843",
-      "git_blob": "ea18b96eb5f2321f1b0d810fac6abadaf62639ba",
+      "bytes": 37298,
+      "lines": 852,
+      "sha256": "932aad360aae05d02e6b02f116136054e5c7efb54d6ec4524d0bcea2601881f7",
+      "git_blob": "d53a46f99d74f175c340ab0ecff4d171fd8943b2",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "The signed trial payload. Serialized once, signed verbatim, carried in a LicenseEnvelope — a trial record means the same thing however it was stored."
@@ -1645,10 +1645,10 @@
     },
     {
       "path": "app/SvcApp/XptCry.cs",
-      "bytes": 9129,
-      "lines": 234,
-      "sha256": "65f3aef911d59fa6f619aaed157d8d30e7a133b6a6e437a8898d527d8cc2a219",
-      "git_blob": "0147059b90a93af78494411b527ef7ac009d6007",
+      "bytes": 10924,
+      "lines": 283,
+      "sha256": "df5c9c20851e9c73af54ed1a28e9960e05020b87a6382a3b08b178e1c1e19501",
+      "git_blob": "4120e0531f43c52fe9223de775ddf91432ebc450",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Internal encrypted container used for branch-to-branch data exchange and for invoice design templates. Files produced here can only be opened by another licensed installation of ShouTech ERP on the same trust boundary. Binary layout (little"
@@ -1855,10 +1855,10 @@
     },
     {
       "path": "app/Views/BcdDesWin.cs",
-      "bytes": 72700,
-      "lines": 1505,
-      "sha256": "f73d62db21e54af85b78895e25ebff4735400279f833d910cdfdead5ed366753",
-      "git_blob": "65a8873fe011d69c872e48de7e7057f55151e023",
+      "bytes": 72847,
+      "lines": 1507,
+      "sha256": "919f55f7d048f8b747ad01f45b8e2c0e05087c7ce17bdb4ea7fde0120b45efdc",
+      "git_blob": "197ae342981bed626309f910cfccee8b1cc528e2",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Phase 7B - \"Design barcode\" (Inventory > Barcode). A mini label-design page: a style toolbar at the top controls label size, fonts, colors, and visible elements, with a live preview of the barcode label rendered with the real Code-128 encod"
@@ -4597,8 +4597,8 @@
       "path": "docs/FILE_DEPENDENCIES.json",
       "bytes": 914273,
       "lines": 21059,
-      "sha256": "dec880f99948ce5b232bc58877072192ee5338fbf00d68656af62a5de701c0aa",
-      "git_blob": "699c47f3d0e48ef98d86533becbf03c78aeef338",
+      "sha256": "65855bacf63fdcfc85b3565d353268959258e9deef4ec029e3625652e445e3c4",
+      "git_blob": "e125a753e06bd97056b0924eb2d286737b30190a",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4607,8 +4607,8 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2660,
       "lines": 59,
-      "sha256": "bd72e26675a2d24578e48eab96b4b39e48de0f3f419e416a32a7e6c80e7591b5",
-      "git_blob": "c50c9972ccf609983efa276ea711fefb442837ae",
+      "sha256": "f7c0d64ddb9eb4b4855c41da9580c8b2db108e394b77ffc915318f307e2d024f",
+      "git_blob": "d3640f4448cd394bd46b0988eadf1f4590ef23b4",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
@@ -4617,8 +4617,8 @@
       "path": "docs/FILE_INDEX.md",
       "bytes": 320372,
       "lines": 1197,
-      "sha256": "2d03095d45ec751edfb0038927b7fb9585ef79ca784a0b9a448c6985c0524c2c",
-      "git_blob": "3f040209eee8bd418dde556c1d70e942a606a2e1",
+      "sha256": "651eee5c1297a26546c72128ef1722c8a1b513a067370476b780202f344ce87c",
+      "git_blob": "99e412694d76204beb1d705eff19324d8b172bdd",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
@@ -4627,8 +4627,8 @@
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "bytes": 490643,
       "lines": 15903,
-      "sha256": "337cb07c4588ec0796122ef970d7a99658659bde08c087eccdde15d34fd426cf",
-      "git_blob": "c6042eb086b71ba7002fc8e68738a5b2118e0525",
+      "sha256": "8d736ad4fdab59740f46a4decec89da44c341ca69b02f64cf804c41b7aadbdfa",
+      "git_blob": "5adb7bed491a2284c29a9d7cd7bacd80f39e1fb0",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -7925,10 +7925,10 @@
     },
     {
       "path": "tests/Kern.Tests/BcdT.cs",
-      "bytes": 36227,
-      "lines": 771,
-      "sha256": "4a34f3dcc06020e24363b2b8841a7cb8008a021277e7b4cbe3887b7a1f8cbdd0",
-      "git_blob": "4daf68a6b0b96003241b2485ed6c4a251533fdef",
+      "bytes": 36071,
+      "lines": 770,
+      "sha256": "b85c552401ca659522bb3421aac42d1fb06e46013bc89d4fc274930acf5c2424",
+      "git_blob": "56bec976ba75a0ff7d11f17dc6ac345d740f6601",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Barcode designer roll sizes are millimetres, never screen pixels. Presets cover the common adhesive rolls, custom sizes round-trip through the saved design, and a design saved before the millimetre fields existed keeps its physical size ins"
@@ -7945,10 +7945,10 @@
     },
     {
       "path": "tests/Kern.Tests/BkpCmpT.cs",
-      "bytes": 13903,
-      "lines": 265,
-      "sha256": "f7d694319007ba4843509d1c1deae49dd2580c993e7b69e766f4c23a49b03a50",
-      "git_blob": "3a99988d85e9aa01a7aa9c3df4cdd9c88ce8e674",
+      "bytes": 13946,
+      "lines": 266,
+      "sha256": "55dd59f373bc1a4893d11085e4b94a56cc0fc1197c4b6f1a0a6fb75e23681d51",
+      "git_blob": "74570bf40dac152f4339237cfe14410d219bedfc",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Complete-backup contract (owner concern 2026-12-30: the backup skipped users). A complete backup must carry identity (users with password hashes, roles, permission grants), audit, settings, preference/design files and empty tables, and a cl"
@@ -9085,10 +9085,10 @@
     },
     {
       "path": "tests/Kern.Tests/RptDesT.cs",
-      "bytes": 20432,
+      "bytes": 20434,
       "lines": 499,
-      "sha256": "85c4dcdfdd075adbfdb0ea9ca0393da06b99ebd17f1be4db228fe69a048af908",
-      "git_blob": "ba6f71db8f35e88a32c67e04775652f0d1308f2e",
+      "sha256": "81fba07684d007fdf4fefd47f43f7d6e47696fdedc2a1da60638d9767609afd4",
+      "git_blob": "01821868fd0103e7ff665863507ba02011291a23",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Report designer development 2026-12-18: formula safety, design validation, filters/grouping application, English data exports, per-window-type design targets and encrypted, portable, type-bound design files."
@@ -9232,6 +9232,16 @@
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Security/licensing/distribution stage guards (2026-12-25): the bundled PostgreSQL is pinned to one exact version + SHA-256 and the installer build refuses anything else; the installer refuses downgrades, runs one instance at a time, and del"
+    },
+    {
+      "path": "tests/Kern.Tests/SecStT.cs",
+      "bytes": 3244,
+      "lines": 80,
+      "sha256": "fd8d5ee8d00732652b01d24a56edf5be7350307a172f94f2393f0def12fe934b",
+      "git_blob": "802553893e2a22bd50cb5e68afb6a0a94cc1b9f5",
+      "role": "C# source; inspect declarations and callers for semantic impact",
+      "area": "Automated regression, contract and integration tests",
+      "description": "Owner 2026-12-30: sensitive local state must not appear to the customer. License/trial/device/install/check-in state lives in opaque encrypted containers; legacy plaintext is read once, rewritten encrypted, and deleted. No code path writes "
     },
     {
       "path": "tests/Kern.Tests/SpecWinT.cs",

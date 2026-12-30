@@ -1,12 +1,12 @@
 {
   "schema_version": 3,
-  "generated_from_commit": "dfa3708f42f1db88e064f2345b9acb6c389d325c",
+  "generated_from_commit": "0ab0f8f7bedba9212ccb4e55e728be452deb7c0f",
   "analyzer": "Roslyn C# semantic symbol binding, WPF XAML class/resource/source references, and local C/C\u002B\u002B include resolution",
   "scope": {
-    "csharp_files": 624,
+    "csharp_files": 625,
     "xaml_files": 30,
     "native_files": 25,
-    "resolved_symbol_nodes": 846754,
+    "resolved_symbol_nodes": 847560,
     "csharp_files_included": "All tracked C# source files across the repository, including app/, src/, tests/, tools/, svc/, dev/ and root entry points. Historical archive snapshots and generated build output are excluded.",
     "limitation": "Best-effort cross-project Roslyn binding plus local C/C\u002B\u002B include resolution. Unresolved external/package/WPF symbols, project-specific build constants, conditional includes and compiler include paths may prevent some bindings. Reflection, runtime DI registration, generated code, dynamic resource keys and runtime-composed paths may be absent."
   },
@@ -312,6 +312,7 @@
       "app/SvcApp/Company.cs",
       "app/SvcApp/Data.cs",
       "app/SvcApp/DbEnc.cs",
+      "app/SvcApp/DsgFlS.cs",
       "app/SvcApp/DtExG.cs",
       "app/SvcApp/ErrorCatalog.cs",
       "app/SvcApp/IServices.cs",
@@ -319,6 +320,7 @@
       "app/SvcApp/Online.cs",
       "app/SvcApp/Permissions.cs",
       "app/SvcApp/SchMig.cs",
+      "app/SvcApp/XptCry.cs",
       "app/Views/AppState.cs",
       "src/Dom/ErrorCodes.cs",
       "src/Dom/InvTotG.cs",
@@ -390,6 +392,7 @@
       "app/SvcApp/IServices.cs",
       "app/SvcApp/Online.cs",
       "app/SvcApp/VndBkp.cs",
+      "app/SvcApp/XptCry.cs",
       "app/Views/AppState.cs",
       "src/Dom/ErrorCodes.cs",
       "src/Dom/NumFmt.cs",
@@ -482,6 +485,7 @@
       "app/SvcApp/AppHost.cs",
       "app/SvcApp/IServices.cs",
       "app/SvcApp/VndBkp.cs",
+      "app/SvcApp/XptCry.cs",
       "src/Dom/NumFmt.cs",
       "src/Infra/GuardedDb.cs"
     ],
@@ -538,6 +542,7 @@
       "app/SvcApp/AppHost.cs",
       "app/SvcApp/ErrorCatalog.cs",
       "app/SvcApp/PrnPg.cs",
+      "app/SvcApp/XptCry.cs",
       "src/Dom/ErrorCodes.cs"
     ],
     "app/SvcApp/DtExG.cs": [
@@ -606,6 +611,7 @@
       "app/SvcApp/Online.cs",
       "app/SvcApp/Security.cs",
       "app/SvcApp/Trial.cs",
+      "app/SvcApp/XptCry.cs",
       "app/Views/AppState.cs",
       "src/Dom/ErrorCodes.cs",
       "src/Dom/NumFmt.cs",
@@ -858,6 +864,7 @@
       "app/SvcApp/Entitlements.cs",
       "app/SvcApp/ErrorCatalog.cs",
       "app/SvcApp/IServices.cs",
+      "app/SvcApp/XptCry.cs",
       "app/Views/AppState.cs",
       "src/Dom/ErrorCodes.cs",
       "src/Dom/NumFmt.cs"
@@ -1329,6 +1336,7 @@
       "app/SvcApp/ErrorCatalog.cs",
       "app/SvcApp/Fingerprint.cs",
       "app/SvcApp/IServices.cs",
+      "app/SvcApp/XptCry.cs",
       "app/Views/AppState.cs",
       "src/Dom/ErrorCodes.cs",
       "src/Dom/NumFmt.cs",
@@ -5728,6 +5736,9 @@
       "app/SvcApp/DsgFlS.cs",
       "app/SvcApp/PrnPg.cs"
     ],
+    "tests/Kern.Tests/SecStT.cs": [
+      "app/SvcApp/XptCry.cs"
+    ],
     "tests/Kern.Tests/SpecWinT.cs": [
       "app/SvcApp/Inventory.cs"
     ],
@@ -7853,6 +7864,7 @@
     ],
     "app/SvcApp/DsgFlS.cs": [
       "app/Rptng/LabelDesign.cs",
+      "app/SvcApp/Backup.cs",
       "app/SvcApp/PrnPg.cs",
       "app/Views/BaseWin.cs",
       "app/Views/BcdDesWin.cs",
@@ -9212,9 +9224,17 @@
     ],
     "app/SvcApp/XptCry.cs": [
       "app/Rptng/InvTpl.cs",
+      "app/SvcApp/Backup.cs",
+      "app/SvcApp/CheckIn.cs",
       "app/SvcApp/Company.cs",
+      "app/SvcApp/DbEnc.cs",
+      "app/SvcApp/DsgFlS.cs",
       "app/SvcApp/DtExS.cs",
-      "app/SvcApp/XptServ.cs"
+      "app/SvcApp/Entitlements.cs",
+      "app/SvcApp/Online.cs",
+      "app/SvcApp/Trial.cs",
+      "app/SvcApp/XptServ.cs",
+      "tests/Kern.Tests/SecStT.cs"
     ],
     "app/SvcApp/XptServ.cs": [
       "app/SvcApp/DtExS.cs",
