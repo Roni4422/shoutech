@@ -283,10 +283,12 @@ public sealed class InstallmentsWin : BaseWin
             Property = FrameworkElement.FlowDirectionProperty,
             Value = FlowDirection.RightToLeft
         };
+        rtlTrackTrigger.Setters.Add(new Setter(FrameworkElement.HorizontalAlignmentProperty, HorizontalAlignment.Right, "SwitchThumb"));
         var thumb = new FrameworkElementFactory(typeof(System.Windows.Shapes.Ellipse), "SwitchThumb");
         thumb.SetValue(FrameworkElement.WidthProperty, 20d);
         thumb.SetValue(FrameworkElement.HeightProperty, 20d);
         thumb.SetValue(FrameworkElement.MarginProperty, new Thickness(2));
+        // FlowDirection == LeftToRight is the default; the trigger above mirrors it for RTL.
         thumb.SetValue(FrameworkElement.HorizontalAlignmentProperty, HorizontalAlignment.Left);
         thumb.SetValue(System.Windows.Shapes.Shape.FillProperty, new DynamicResourceExtension("TextBrush"));
         track.AppendChild(thumb);
@@ -296,7 +298,6 @@ public sealed class InstallmentsWin : BaseWin
         };
         var modeStyle = new Style(typeof(System.Windows.Controls.Primitives.ToggleButton));
         modeStyle.Setters.Add(new Setter(Control.TemplateProperty, switchTemplate));
-        rtlTrackTrigger.Setters.Add(new Setter(FrameworkElement.HorizontalAlignmentProperty, HorizontalAlignment.Right, "SwitchThumb"));
         var linkedTrigger = new Trigger
         {
             Property = System.Windows.Controls.Primitives.ToggleButton.IsCheckedProperty,
@@ -304,6 +305,7 @@ public sealed class InstallmentsWin : BaseWin
         };
         linkedTrigger.Setters.Add(new Setter(Border.BackgroundProperty, new DynamicResourceExtension("AccentPrimary"), "SwitchTrack"));
         linkedTrigger.Setters.Add(new Setter(Border.BorderBrushProperty, new DynamicResourceExtension("AccentPrimary"), "SwitchTrack"));
+        // FlowDirection == LeftToRight uses the right-side active thumb; RTL is overridden below.
         linkedTrigger.Setters.Add(new Setter(FrameworkElement.HorizontalAlignmentProperty, HorizontalAlignment.Right, "SwitchThumb"));
         linkedTrigger.Setters.Add(new Setter(System.Windows.Shapes.Shape.FillProperty, Brushes.White, "SwitchThumb"));
         var linkedRtlTrigger = new MultiTrigger();
@@ -311,6 +313,7 @@ public sealed class InstallmentsWin : BaseWin
             System.Windows.Controls.Primitives.ToggleButton.IsCheckedProperty, true));
         linkedRtlTrigger.Conditions.Add(new Condition(
             FrameworkElement.FlowDirectionProperty, FlowDirection.RightToLeft));
+        // FlowDirection == RightToLeft reverses the active thumb position.
         linkedRtlTrigger.Setters.Add(new Setter(FrameworkElement.HorizontalAlignmentProperty, HorizontalAlignment.Left, "SwitchThumb"));
         switchTemplate.Triggers.Add(rtlTrackTrigger);
         switchTemplate.Triggers.Add(linkedTrigger);
