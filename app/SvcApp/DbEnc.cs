@@ -238,7 +238,9 @@ namespace ShouTech.App.Services
                     return new MigrateResult(false, null, 0, 0, "Already encrypted.");
                 }
 
-                var before = CountTables(full, password: null);
+                (int Tables, long Rows) before;
+                try { before = CountTables(full, password: null); }
+                catch (Exception ex) when (IsLocked(ex)) { throw Locked(ex); }
                 var stamp = AppClock.UtcNow.ToString("yyyyMMdd-HHmmss", System.Globalization.CultureInfo.InvariantCulture);
                 var preBackup = full + ".pre-enc-" + stamp + ".bak";
                 CopyDbFile(full, preBackup);
@@ -338,12 +340,23 @@ namespace ShouTech.App.Services
                 catch (Exception ex) when (ex is IOException ||
                     ex.Message.Contains("locked") || ex.Message.Contains("being used"))
                 {
-                    throw new InvalidOperationException(
+                    throw new AppError(ErrorCodes.CompanyDatabaseLocked,
                         "This company database is open in another copy of ShouTech. " +
                         "Close every other copy of the program, then select the company again.", ex);
                 }
             }
         }
+
+        internal static bool IsLocked(Exception ex) =>
+            ex is IOException
+            || ex.Message.Contains("locked", StringComparison.OrdinalIgnoreCase)
+            || ex.Message.Contains("being used", StringComparison.OrdinalIgnoreCase)
+            || ex.Message.Contains("busy", StringComparison.OrdinalIgnoreCase);
+
+        internal static AppError Locked(Exception ex) => new(
+            ErrorCodes.CompanyDatabaseLocked,
+            "This company database is open in another copy of ShouTech. " +
+            "Close every other copy of the program, then select the company again.", ex);
 
         private static void RestoreCopy(string source, string target)
         {
@@ -379,6 +392,7 @@ namespace ShouTech.App.Services
                 }
                 catch (IOException) when (attempt < 10)
                 { System.Threading.Thread.Sleep(200); }
+                catch (IOException ex) { throw Locked(ex); }
             }
         }
 

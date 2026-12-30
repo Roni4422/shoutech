@@ -2,6 +2,7 @@ using System;
 using System.IO;
 using Microsoft.Data.Sqlite;
 using ShouTech.App.Services;
+using ShouTech.Domain;
 using Xunit;
 
 namespace Kern.Tests;
@@ -131,6 +132,48 @@ public sealed class DbEncT : IDisposable
         Assert.Equal(3, Count(db, newPassword));
         // The source device's key no longer opens this database.
         Assert.ThrowsAny<Exception>(() => Count(db, oldPassword));
+    }
+
+    [Fact]
+    public void NewCompanyDatabaseIsEncryptedFromFirstConnection()
+    {
+        // Owner 2026-12-30: no plaintext phase and no rekey at
+        // selection. Key exists before the file; the first
+        // centrally-normalized connection creates it encrypted.
+        var db = Path.Combine(_dir, "fresh.db");
+        var first = DbEnc.EnsureEncrypted(db);
+        Assert.False(first.Migrated);
+        Assert.Null(first.PreMigrationBackup);
+        Assert.NotNull(DbEnc.PasswordFor(db));
+
+        var cs = DatabaseRuntime.NormalizeSqliteConnectionString(db);
+        using (var c = new SqliteConnection(cs))
+        {
+            c.Open();
+            using var cmd = c.CreateCommand();
+            cmd.CommandText =
+                "CREATE TABLE items(id INTEGER PRIMARY KEY, name TEXT);" +
+                "INSERT INTO items VALUES(1, 'x');";
+            cmd.ExecuteNonQuery();
+        }
+        SqliteConnection.ClearAllPools();
+
+        Assert.False(DbEnc.IsPlaintextDatabase(db));
+        Assert.Empty(Directory.GetFiles(_dir, "*.pre-enc-*.bak"));
+        // Selection-time call is a no-op: already encrypted.
+        Assert.False(DbEnc.EnsureEncrypted(db).Migrated);
+        Assert.Equal(1, Count(db, DbEnc.PasswordFor(db)));
+    }
+
+    [Fact]
+    public void LockedDatabaseErrorIsNumberedCatalogCode()
+    {
+        var locked = DbEnc.Locked(new IOException(
+            "The process cannot access the file because it is being used by another process."));
+        Assert.Equal(ErrorCodes.CompanyDatabaseLocked, locked.Code);
+        Assert.Equal("CO-3014", locked.Code);
+        Assert.True(DbEnc.IsLocked(new IOException("database is locked")));
+        Assert.False(DbEnc.IsLocked(new InvalidOperationException("other")));
     }
 
     [Fact]

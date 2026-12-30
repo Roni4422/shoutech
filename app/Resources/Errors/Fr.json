@@ -214,6 +214,12 @@
     "message": "PostgreSQL ne peut pas être créé sur cet appareil sans chiffrement prouvé au repos.",
     "hint": "Utilisez la base SQLite chiffrée (par défaut). ShouTech protège ses bases sur chaque appareil pris en charge ; une société PostgreSQL non chiffrée n'est jamais créée."
   },
+  "CO-3014": {
+    "code": "CO-3014",
+    "name": "CompanyDatabaseLocked",
+    "message": "La base de données de cette société est ouverte dans une autre copie de ShouTech.",
+    "hint": "Fermez toutes les autres copies du programme, puis sélectionnez à nouveau la société."
+  },
   "DATA-4001": {
     "code": "DATA-4001",
     "name": "ExportPermissionDenied",

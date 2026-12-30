@@ -29,6 +29,10 @@ public static class SchemaMigrator
         public int SkippedCount { get; init; }
         public string Message { get; init; } = "";
         public string? FailedMigrationId { get; init; }
+        /// <summary>Catalog code when the failure is a known
+        /// AppError (e.g. CO-3014 locked company database), so the
+        /// UI shows the localized numbered message, not raw text.</summary>
+        public string? ErrorCode { get; init; }
     }
 
     public static string NormalizeProvider(string? provider)
@@ -309,12 +313,15 @@ public static class SchemaMigrator
         }
         catch (Exception ex)
         {
-            AppHost.Errors.Report(ErrorCodes.MigrationFailed, ex, "SchMig.ApplyAllAsync");
+            var appError = ex as AppError;
+            AppHost.Errors.Report(appError?.Code ?? ErrorCodes.MigrationFailed,
+                ex, "SchMig.ApplyAllAsync");
             return new MigrationResult
             {
                 Success = false,
                 Provider = normalized,
-                Message = $"Schema migration failed: {ex.Message}"
+                ErrorCode = appError?.Code,
+                Message = appError?.Message ?? $"Schema migration failed: {ex.Message}"
             };
         }
     }

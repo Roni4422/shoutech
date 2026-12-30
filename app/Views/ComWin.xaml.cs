@@ -1268,13 +1268,29 @@ namespace ShouTech.App.Views
             }
             catch (Exception ex)
             {
-                AppHost.Errors.Report(ErrorCodes.CompanyOpenFailed, ex, "ComWin.xaml.ContinueToLoginAsync");
+                AppHost.Errors.Report(
+                    (ex as AppError)?.Code ?? ErrorCodes.CompanyOpenFailed,
+                    ex, "ComWin.xaml.ContinueToLoginAsync");
+                var detail = ex is AppError appError
+                    ? FormatCatalogError(appError)
+                    : ex.Message;
                 MessageBox.Show(
-                    $"{Loc.Get("CompanySelection.OpenLoginFailed", "Failed to open login")}:\n{ex.Message}",
+                    $"{Loc.Get("CompanySelection.OpenLoginFailed", "Failed to open login")}:\n{detail}",
                     Loc.Get("Application.Error", "Error"),
                     MessageBoxButton.OK,
                     MessageBoxImage.Error);
             }
+        }
+
+        /// <summary>Numbered, localized catalog text for a known
+        /// failure (e.g. CO-3014 company database locked by another
+        /// copy) instead of raw OS/exception text.</summary>
+        private static string FormatCatalogError(AppError error)
+        {
+            var info = AppHost.Errors.Resolve(error.Code, error.Args.ToArray());
+            return string.IsNullOrWhiteSpace(info.Hint)
+                ? $"[{info.Code}] {info.Message}"
+                : $"[{info.Code}] {info.Message}\n{info.Hint}";
         }
 
         private static async Task VerifyCompanyDatabaseAsync(StoredCoRec record)
