@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "d39e7a22dbed452b7da68e3a693f3d8587ea54c4",
+  "generated_from_commit": "aeac83695d5ab7059a790f04e5869436312a8299",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -1275,10 +1275,10 @@
     },
     {
       "path": "app/SvcApp/PrefDb.cs",
-      "bytes": 10475,
-      "lines": 263,
-      "sha256": "6429fb83264a7d732b2317da098dda9bc3ba21862f6177603add84802aa04aff",
-      "git_blob": "d353e45d8a5ba59aeaa43a43e1a2bdaeb23bb580",
+      "bytes": 10624,
+      "lines": 264,
+      "sha256": "8bc6fdd154ba368c78a167d243ffb265f3ae4948ce28bd4c1d8575add3e8c931",
+      "git_blob": "bccac10f4c65c85f5021ffe1534414679d0aad7d",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Database-backed user-preference store (owner decision 2026-12-30: every user preference lives in a database, never in a %LocalAppData% settings file). Two database homes, by scope: - System database (Database/system.db, SQLite): bootstrap p"
@@ -1785,10 +1785,10 @@
     },
     {
       "path": "app/Views/BaseWin.cs",
-      "bytes": 273386,
-      "lines": 6215,
-      "sha256": "c08e0a4817d50a6dabd36b7e1801133ecf24c48cf520bd87cfb1d7d76044f1a2",
-      "git_blob": "4cbedd249df4d857e60a2ea04ba65561157a21fd",
+      "bytes": 273108,
+      "lines": 6211,
+      "sha256": "d6c33c17db2afde8acf894f180e11acadcd3d8ab0ff7b2653b8f799b67f8435a",
+      "git_blob": "98e3229c33cdff5cb765cdec3781e43bb5626cbe",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Mandatory abstract base class for every secondary window in ShouTech ERP. Enforces the shell contract automatically for all derived windows: 1. Language - re-localizes live when the shell language changes. 2. Flow direction - RTL/LTR derive"
@@ -4597,8 +4597,8 @@
       "path": "docs/FILE_DEPENDENCIES.json",
       "bytes": 856609,
       "lines": 19695,
-      "sha256": "e4118014529701e5d5984885de63ecc21487ded94baaa8abb13ea339be3b0bd9",
-      "git_blob": "5e8e1158aef035464b047e729927f6161fbf1d6e",
+      "sha256": "75a1cce9527e6fc83ab0a8b13d626006d0b226ccf0fa92adea7d8b21dfed98f4",
+      "git_blob": "d2dd8a4b0eb3bf96279e65382c078ea2c046cffa",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4607,8 +4607,8 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2657,
       "lines": 59,
-      "sha256": "8c55ace98de22c61934204ee9f6842ee407024049f21b7def8a803679a53d7df",
-      "git_blob": "7869aa3e5cf6ef6aa9f6135fd3c46e16eb933fe7",
+      "sha256": "3b697d3f048a8566601c7eb4a26f381c290be480a66df88cbc9932a7a51592d4",
+      "git_blob": "265d4c22e701dabd04e32ab23f9a19b47e244ff0",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
@@ -4617,8 +4617,8 @@
       "path": "docs/FILE_INDEX.md",
       "bytes": 300678,
       "lines": 1118,
-      "sha256": "2bd61c54e7dae689170a35e81d2b3ee85578e0203cf7c5ed11768c7964dd6080",
-      "git_blob": "2d7bf1da8628439e6a473f510c2027e94a189d1b",
+      "sha256": "47128c0869e672d3340494b50fbb39d5ce1094bbfa3e89853640224e1028a7b5",
+      "git_blob": "836cbfdf97230dbce754c161dc117095febe6d0b",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
@@ -4627,8 +4627,8 @@
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "bytes": 474569,
       "lines": 15363,
-      "sha256": "32cb373bbd01552a9412ad7c6a58a9e6fa74f3ab55ffa0735b5d261834720e59",
-      "git_blob": "ad49339c4be5ba5742b687f17c87d848587dc767",
+      "sha256": "115dfc2a1790422bd2a34538f38a015624e400701906706bc11930b0d635162b",
+      "git_blob": "160211a64a615774c6db5ae3f1cab6bddfc3b0b2",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -7227,8 +7227,8 @@
       "path": "src/Infra/PartyLedger.cs",
       "bytes": 67438,
       "lines": 1182,
-      "sha256": "355b93627ecfbbeb6a49f126be948a05cacc610ad9bc9677163d16721c04ff42",
-      "git_blob": "e2f135b58c3bd156ae6f2015ff62c7b6e52e51f0",
+      "sha256": "f8c0c951cb47837ba142c3f43487447a5e5f3e226f6f399269b902470953cbab",
+      "git_blob": "39a35c586b95cee901a5b6744b4b20f11f3b0294",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Database providers and infrastructure adapters",
       "description": "The party-ledger primitives shared by every posting path (Fix Phase Step 4, migration 061). After unification there is ONE party master — parties (031) — and every operational reference ( party_ledger.party_id , document party_id , payment_"
@@ -7945,10 +7945,10 @@
     },
     {
       "path": "tests/Kern.Tests/GrdNvT.cs",
-      "bytes": 47887,
+      "bytes": 47884,
       "lines": 893,
-      "sha256": "08b98a3870f97371fa95f564bd42ccf2b87f8bdbffe0197d7f505056048e6371",
-      "git_blob": "9ae3319f4da82c401861fde53f05fe1e80a607bc",
+      "sha256": "4ce3a36a7e08f18716d3a179c0205f2142bec31afbe3353de36fb8b6acf05576",
+      "git_blob": "39f1a3b33d97dd80699aed795c3b2371f64011af",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Excel-style Enter navigation: the pure advance computation behind DataGridTableBehavior (Enter = next editable cell in reading order, Shift+Enter = previous, wrapping across rows, read-only columns skipped, focus stays at the ends). The col"
