@@ -669,6 +669,13 @@ public sealed class DefinitionRepository : IDefinitionRepository
                                AND rv.party_kind = 'C' AND rv.doc_kind = 'PAY'
                                AND rv.party_id = v.party_id
                                AND rv.currency_code = v.currency_code
+                               AND EXISTS (
+                                   SELECT 1 FROM installment_allocation_refunds ar
+                                   WHERE ar.company_id = b.company_id
+                                     AND ar.schedule_id = b.id
+                                     AND ar.refund_journal_id = r.journal_entry_id
+                                     AND ar.reversal_journal_id IS NULL
+                               )
                          ), 0) AS refunded_amount
                   FROM schedule_base b
                   INNER JOIN journal_entries e
@@ -697,6 +704,33 @@ public sealed class DefinitionRepository : IDefinitionRepository
                          ) AS refundable_rank
                   FROM receipt_options
                   WHERE amount > refunded_amount + 0.005
+              ),
+              refund_options AS (
+                  SELECT b.id AS schedule_id, r.source_doc_no AS refund_voucher_no,
+                         rv.amount AS refund_voucher_amount, r.posted_at, r.journal_entry_id
+                  FROM schedule_base b
+                  INNER JOIN journal_entries r
+                      ON CAST(r.company_id AS TEXT) = CAST(b.company_guid AS TEXT)
+                     AND r.reference_number LIKE ('INS-RETURN:' || b.id || ':%')
+                     AND r.source_doc_type = 'PAY' AND r.status = 1
+                     AND r.reversal_of_entry_id IS NULL
+                  INNER JOIN voucher_party_links rv
+                      ON rv.journal_entry_id = r.journal_entry_id
+                     AND rv.company_id = b.company_id
+                     AND rv.party_kind = 'C' AND rv.doc_kind = 'PAY'
+                  INNER JOIN installment_allocation_refunds ar
+                      ON ar.company_id = b.company_id
+                     AND ar.schedule_id = b.id
+                     AND ar.refund_journal_id = r.journal_entry_id
+                     AND ar.reversal_journal_id IS NULL
+              ),
+              ranked_refunds AS (
+                  SELECT *,
+                         ROW_NUMBER() OVER (
+                             PARTITION BY schedule_id
+                             ORDER BY posted_at DESC, journal_entry_id DESC
+                         ) AS refund_rank
+                  FROM refund_options
               )
               SELECT b.id, b.installment_id, b.seq, b.due_date, b.amount,
                      b.paid_amount, b.paid_date, b.status,
@@ -709,12 +743,15 @@ public sealed class DefinitionRepository : IDefinitionRepository
                      (SELECT mp.reference_no FROM installment_manual_payments mp
                       WHERE mp.company_id = b.company_id AND mp.schedule_id = b.id
                         AND {NotDeleted.Replace("is_deleted", "mp.is_deleted")}
-                      ORDER BY mp.paid_date DESC, mp.created_at DESC LIMIT 1) AS manual_payment_reference
+                      ORDER BY mp.paid_date DESC, mp.created_at DESC LIMIT 1) AS manual_payment_reference,
+                     rr.refund_voucher_no, rr.refund_voucher_amount
               FROM schedule_base b
               LEFT JOIN ranked_receipts lr
                   ON lr.schedule_id = b.id AND lr.receipt_rank = 1
               LEFT JOIN ranked_refundable rf
                   ON rf.schedule_id = b.id AND rf.refundable_rank = 1
+              LEFT JOIN ranked_refunds rr
+                  ON rr.schedule_id = b.id AND rr.refund_rank = 1
               ORDER BY b.seq");
         Add(command, "@company", companyId.Trim());
         Add(command, "@plan", installmentId);
@@ -1369,7 +1406,9 @@ public sealed class DefinitionRepository : IDefinitionRepository
         RefundableReceiptNo = reader.FieldCount >= 12 ? ReadString(reader, 11) : null,
         RefundableReceiptVoucherAmount = reader.FieldCount >= 13 ? ReadDecimal(reader, 12) : 0m,
         RefundedRefundableReceiptAmount = reader.FieldCount >= 14 ? ReadDecimal(reader, 13) : 0m,
-        ManualPaymentReference = reader.FieldCount >= 15 ? ReadString(reader, 14) : null
+        ManualPaymentReference = reader.FieldCount >= 15 ? ReadString(reader, 14) : null,
+        RefundVoucherNo = reader.FieldCount >= 16 ? ReadString(reader, 15) : null,
+        RefundVoucherAmount = reader.FieldCount >= 17 ? ReadDecimal(reader, 16) : 0m
     };
 
     private static DeliveryRequest ReadDeliveryRequest(DbDataReader reader) => new()
