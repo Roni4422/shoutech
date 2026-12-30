@@ -566,11 +566,11 @@ public static class DbConv
                                 && !string.Equals(collation, "BINARY", StringComparison.OrdinalIgnoreCase)
                                 && !term.Contains("collate", StringComparison.OrdinalIgnoreCase))
                                 term += " COLLATE " + collation;
-                            terms.Add(NormalizeIndexSql(term));
+                            terms.Add(NormalizeIndexTerm(term));
                         }
                     }
 
-                    var predicate = index.Partial ? NormalizeIndexSql(parsed.Predicate) : string.Empty;
+                    var predicate = index.Partial ? NormalizeIndexPredicate(parsed.Predicate) : string.Empty;
                     if (index.Partial && predicate.Length == 0)
                         schemaIssues.Add($"SQLite partial index '{index.Name}' on '{table}' has no readable predicate.");
                     result.Add(BuildIndexSignature(table, index.Unique, "btree", terms, predicate));
@@ -591,8 +591,11 @@ public static class DbConv
                        index_row.indnkeyatts,
                        access_method.amname,
                        COALESCE(pg_get_expr(index_row.indpred, index_row.indrelid), ''),
-                       array_agg(pg_get_indexdef(index_row.indexrelid, key_row.ordinality::int, true)
-                                 ORDER BY key_row.ordinality)
+                       (
+                           SELECT array_agg(pg_get_indexdef(index_row.indexrelid, key_row.ordinality::int, true)
+                                            ORDER BY key_row.ordinality)
+                           FROM generate_series(1, index_row.indnkeyatts) AS key_row(ordinality)
+                       )
                 FROM pg_index AS index_row
                 JOIN pg_class AS table_row
                   ON table_row.oid = index_row.indrelid
@@ -602,15 +605,8 @@ public static class DbConv
                   ON index_table.oid = index_row.indexrelid
                 JOIN pg_am AS access_method
                   ON access_method.oid = index_table.relam
-                CROSS JOIN LATERAL generate_series(1, index_row.indnkeyatts)
-                    AS key_row(ordinality)
                 WHERE table_schema.nspname = 'public'
                   AND NOT index_row.indisprimary
-                GROUP BY table_row.relname, index_row.indexrelid,
-                         index_row.indisunique, index_row.indisvalid,
-                         index_row.indisready, index_row.indnatts,
-                         index_row.indnkeyatts, access_method.amname,
-                         index_row.indpred, index_row.indrelid
                 ORDER BY table_row.relname, index_row.indexrelid;
                 """;
             await using var reader = await command.ExecuteReaderAsync(ct);
@@ -621,12 +617,12 @@ public static class DbConv
                 var ready = reader.GetBoolean(3);
                 if (!valid || !ready)
                     schemaIssues.Add($"PostgreSQL has an invalid or not-ready index on '{table}'.");
-                var totalAttributes = reader.GetInt32(4);
-                var keyAttributes = reader.GetInt32(5);
-                var terms = reader.GetFieldValue<string[]>(8).Select(NormalizeIndexSql).ToList();
+                var totalAttributes = Convert.ToInt32(reader.GetValue(4), System.Globalization.CultureInfo.InvariantCulture);
+                var keyAttributes = Convert.ToInt32(reader.GetValue(5), System.Globalization.CultureInfo.InvariantCulture);
+                var terms = reader.GetFieldValue<string[]>(8).Select(NormalizeIndexTerm).ToList();
                 if (totalAttributes != keyAttributes)
                     schemaIssues.Add($"PostgreSQL index on '{table}' uses INCLUDE columns that are not represented by SQLite indexes.");
-                var predicate = NormalizeIndexSql(reader.GetString(7));
+                var predicate = NormalizeIndexPredicate(reader.GetString(7));
                 result.Add(BuildIndexSignature(
                     table, reader.GetBoolean(1), reader.GetString(6), terms, predicate));
             }
@@ -719,13 +715,15 @@ public static class DbConv
             string.Join(",", terms),
             predicate.Length > 0 ? "partial:" + predicate : "full");
 
-    private static string NormalizeIndexSql(string value)
+    private static string NormalizeIndexTerm(string value)
     {
-        var normalized = value.Trim().ToLowerInvariant()
-            .Replace("\"", string.Empty)
-            .Replace(((char)96).ToString(), string.Empty)
-            .Replace("[", string.Empty)
-            .Replace("]", string.Empty);
+        var normalized = NormalizeIndexSqlTokens(value);
+        return System.Text.RegularExpressions.Regex.Replace(normalized, @"\s+", string.Empty);
+    }
+
+    private static string NormalizeIndexPredicate(string value)
+    {
+        var normalized = NormalizeIndexSqlTokens(value);
         normalized = System.Text.RegularExpressions.Regex.Replace(
             normalized,
             @"\b(is_[a-z0-9_]+|has_[a-z0-9_]+|enabled)\s*=\s*(?:0|false)\b",
@@ -738,9 +736,15 @@ public static class DbConv
             normalized,
             @"\b(is_[a-z0-9_]+|has_[a-z0-9_]+|enabled)\b(?!\s*(?:=|<>|!=|<|>|is\b))",
             "$1=true");
-        normalized = System.Text.RegularExpressions.Regex.Replace(normalized, @"\s+", string.Empty);
-        return normalized;
+        return System.Text.RegularExpressions.Regex.Replace(normalized, @"\s+", string.Empty);
     }
+
+    private static string NormalizeIndexSqlTokens(string value)
+        => value.Trim().ToLowerInvariant()
+            .Replace("\"", string.Empty)
+            .Replace(((char)96).ToString(), string.Empty)
+            .Replace("[", string.Empty)
+            .Replace("]", string.Empty);
 
     private static string NormalizeSqliteType(string declaredType)
     {
