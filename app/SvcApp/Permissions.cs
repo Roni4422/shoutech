@@ -620,6 +620,10 @@ namespace ShouTech.App.Services
             public const string SessionOpen = "POS.SESSION.OPEN";
             public const string SessionClose = "POS.SESSION.CLOSE";
             public const string SessionReopen = "POS.SESSION.REOPEN";
+            /// <summary>POS activity audit history (migration 220,
+            /// sensitive): before/after trail of line voids, price/
+            /// quantity/unit changes, clears and session events.</summary>
+            public const string ActivityView = "POS.ACTIVITY.VIEW";
 
             public const string InvoiceCreate = "POS.INVOICE.CREATE";
             public const string InvoiceDelete = "POS.INVOICE.DELETE";

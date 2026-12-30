@@ -263,6 +263,12 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
                 if (_shortcutDigits.Length > 0) _shortcutDigits = _shortcutDigits[..^1];
                 UpdateShortcutHint(); e.Handled = true; return;
             }
+            // Man 2026-12-30: "//number" selects the unit; the
+            // second slash is part of the command, not a digit.
+            // "/number" stays as an alias.
+            if (_shortcutCommand == '/' && _shortcutDigits.Length == 0
+                && (e.Key == Key.Oem2 || e.Key == Key.Divide))
+            { UpdateShortcutHint(); e.Handled = true; return; }
             var digit = KeyToDigit(e.Key);
             if (digit.HasValue) { _shortcutDigits += digit.Value; UpdateShortcutHint(); e.Handled = true; return; }
             if (e.Key is Key.OemPeriod or Key.Decimal or Key.OemComma)
@@ -1409,8 +1415,12 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
             return;
         if (_grid.SelectedItem is PosLine line)
         {
+            var totalBefore = CartTotal();
+            var before = $"{line.Qty} x {line.Price} ({line.Unit})";
             _cart.Remove(line);
             UpdateTotals();
+            RecordActivity(ShouTech.Domain.Entities.PosActivityTypes.LineVoid,
+                line, before, null, totalBefore);
         }
         else
             SetStatus("Select a item line first.", true);
@@ -2574,6 +2584,9 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
             _scan.Focus();
             return;
         }
+        var totalBefore = CartTotal();
+        var qtyBefore = line.Qty;
+        var priceBefore = line.Price;
         if (command == '*')
         {
             if (!AppHost.Permissions.Has(PermCat.Pos.QuantityOverride))
@@ -2610,6 +2623,12 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
         _grid.Items.Refresh();
         ClampDiscountValues();
         UpdateTotals();
+        RecordActivity(command == '*'
+                ? ShouTech.Domain.Entities.PosActivityTypes.QuantityChange
+                : ShouTech.Domain.Entities.PosActivityTypes.PriceChange,
+            line,
+            (command == '*' ? qtyBefore : priceBefore).ToString(CultureInfo.InvariantCulture),
+            value.ToString(CultureInfo.InvariantCulture), totalBefore);
         SetStatus(command == '*'
             ? LocalF("StatusQtySet", "Quantity set to {0} for {1}.", value, line.Name)
             : LocalF("StatusPriceSet", "Unit price set to {0:N2} for {1}.", value, line.Name));
@@ -2713,6 +2732,8 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
 
     private void ApplyChosenUnit(PosLine line, MatUnitRow unit)
     {
+        var totalBefore = CartTotal();
+        var unitBefore = line.Unit;
         line.Unit = unit.UnitName;
         // Changing the unit takes that unit's own card price; a
         // manual "+" price belonged to the previous unit, so it
@@ -2725,6 +2746,8 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
         _grid.Items.Refresh();
         ClampDiscountValues();
         UpdateTotals();
+        RecordActivity(ShouTech.Domain.Entities.PosActivityTypes.UnitChange,
+            line, unitBefore, line.Unit, totalBefore);
         SetStatus(LocalF("StatusUnitSelected",
             "Unit '{0}' selected for {1}.", unit.UnitName, line.Name));
         _grid.SelectedItem = line;
@@ -2863,6 +2886,71 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
     /// correction right) — an ordinary cashier holds the bill or
     /// calls a manager instead of silently voiding it. The reset
     /// clears lines, discount, customer, rep and tender together.</summary>
+    /// <summary>POS activity audit (migration 220): records one
+    /// sensitive till event with before/after values and the cart
+    /// totals around it. Recording never blocks selling; a failed
+    /// write is reported centrally, never silent.</summary>
+    private void RecordActivity(string eventType, PosLine? line,
+        string? before, string? after, decimal totalBefore, string? docNo = null)
+    {
+        var service = AppHost.Pos;
+        if (service is null) return;
+        var activity = new ShouTech.Domain.Entities.PosActivityEvent
+        {
+            SessionId = _session?.Id.ToString("D"),
+            SessionNo = _session?.SessionNo,
+            TerminalCode = _terminal,
+            UserId = CurrentUserId,
+            EventType = eventType,
+            CartKey = _cartKey,
+            DocNo = docNo,
+            ItemCode = line?.Code,
+            ItemName = line?.Name,
+            BeforeValue = before,
+            AfterValue = after,
+            TotalBefore = totalBefore,
+            TotalAfter = CartTotal()
+        };
+        _ = RecordActivityAsync(service, CurrentCompanyCode, activity);
+    }
+
+    private static async System.Threading.Tasks.Task RecordActivityAsync(
+        ShouTech.Application.Services.PosService service, string companyCode,
+        ShouTech.Domain.Entities.PosActivityEvent activity)
+    {
+        try
+        {
+            await service.RecordActivityAsync(companyCode, activity);
+        }
+        catch (Exception ex)
+        {
+            AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex,
+                "PosWin.RecordActivity");
+        }
+    }
+
+    /// <summary>One reset for every sale end (posted or cleared):
+    /// cart, discount, tender, customer, sales rep, payment method
+    /// and customer balances all return to walk-in defaults, so
+    /// nothing of the previous customer leaks into the next sale.</summary>
+    private void ResetSaleState()
+    {
+        _cart.Clear();
+        _cartKey = PosPosting.NewIdempotencyKey();
+        _billDiscount.Text = "0";
+        _tenderBox.Text = "0";
+        _partyId = null; _partyCode = string.Empty; _partyName = string.Empty;
+        _customerCode.Text = string.Empty; _customerName.Text = string.Empty;
+        _customerMeta.Text = string.Empty;
+        _customerBalance = 0m; _pointsBalance = 0m;
+        _salesRepName = string.Empty; UpdateRepLabel();
+        _selectedPaymentMethod = _paymentMethods
+            .FirstOrDefault(m => m.TenderType == ShouTech.Domain.Entities.PosTenderTypes.Cash)?.Code
+            ?? "CASH";
+        BuildPaymentButtons(_paymentMethods.ToList());
+        UpdateTotals();
+    }
+
     private void ClearSale()
     {
         if (_cart.Count == 0 && BillDiscountValue() == 0) return;
@@ -2876,14 +2964,11 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
         }
         if (DlgSvc.ConfirmDestructive(this, Local("ClearSaleConfirm", "Clear all items from this sale?"), Local("ClearSale", "Clear sale"), "Common.Clear", "Clear"))
         {
-            _cart.Clear();
-            _cartKey = PosPosting.NewIdempotencyKey();
-            _billDiscount.Text = "0";
-            _tenderBox.Text = "0";
-            _partyId = null; _partyCode = string.Empty; _partyName = string.Empty;
-            _customerCode.Text = string.Empty; _customerName.Text = string.Empty;
-            _salesRepName = string.Empty; UpdateRepLabel();
-            UpdateTotals();
+            var totalBefore = CartTotal();
+            var linesBefore = _cart.Count;
+            ResetSaleState();
+            RecordActivity(ShouTech.Domain.Entities.PosActivityTypes.SaleCleared,
+                null, $"{linesBefore} line(s)", "0 line(s)", totalBefore);
             SetStatus(Local("StatusSaleCleared", "Sale cleared."));
         }
         _scan.Focus();
@@ -2988,11 +3073,11 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
                 CashDrawerService.TryOpenDrawer(
                     termDef?.DrawerName ?? termDef?.PrinterName, out _);
             _lastPostedDocId = checkout.PostedDoc?.DocId;
-            _cart.Clear();
-            _cartKey = PosPosting.NewIdempotencyKey();
-            ResetBillDiscount();
-            _tenderBox.Text = "0";
-            UpdateTotals();
+            var postedTotal = CartTotal();
+            var postedDocNo = checkout.PostedDoc?.DocNo;
+            ResetSaleState();
+            RecordActivity(ShouTech.Domain.Entities.PosActivityTypes.SalePosted,
+                null, null, postedDocNo, postedTotal, postedDocNo);
             RefreshInvoiceNo();
             SetStatus(Local("StatusSalePosted", "POS sale posted."));
             if (_productCard.Visibility == Visibility.Visible)

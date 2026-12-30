@@ -592,4 +592,15 @@ public interface IPosRepository
     /// documents or paid-outs fall in the range; blank terminal /
     /// cashier filters match all.</summary>
     Task<IReadOnlyList<PosPerformanceRow>> GetPerformanceAsync(string companyId, DateTime from, DateTime to, string? terminalCode, string? cashier, CancellationToken cancellationToken = default);
+
+    // ---- Activity audit (migration 220) -----------------------------------
+    /// <summary>Appends one before/after till event. Append-only: no
+    /// update or delete path exists for these rows.</summary>
+    Task RecordActivityAsync(string companyId, PosActivityEvent activity, CancellationToken cancellationToken = default);
+    /// <summary>Full activity history, newest first, filtered by any
+    /// of session / terminal / user / event type / UTC period.</summary>
+    Task<IReadOnlyList<PosActivityEvent>> ListActivityAsync(string companyId,
+        string? sessionId = null, string? terminalCode = null, string? userId = null,
+        string? eventType = null, string? fromUtc = null, string? toUtc = null,
+        int limit = 500, CancellationToken cancellationToken = default);
 }

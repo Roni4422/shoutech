@@ -1868,6 +1868,107 @@ public sealed class PosRepository : IPosRepository
             throw new ArgumentException("Company is required.", nameof(companyId));
     }
 
+    // ==================================================================
+    // Activity audit (migration 220, append-only)
+    // ==================================================================
+
+    public async Task RecordActivityAsync(string companyId, PosActivityEvent activity, CancellationToken cancellationToken = default)
+    {
+        RequireCompany(companyId);
+        ArgumentNullException.ThrowIfNull(activity);
+        if (!PosActivityTypes.All.Contains(activity.EventType))
+            throw new ArgumentException($"Unknown POS activity type '{activity.EventType}'.", nameof(activity));
+        await using var connection = CreateConnection();
+        await connection.OpenAsync(cancellationToken).ConfigureAwait(false);
+        await using var command = CreateCommand(connection, null, """
+            INSERT INTO pos_activity_events
+                (id, company_id, session_id, session_no, terminal_code, user_id,
+                 event_type, cart_key, doc_no, item_code, item_name,
+                 before_value, after_value, total_before, total_after, reason, at_utc)
+            VALUES
+                (@id, @company, @session, @sessionNo, @terminal, @user,
+                 @type, @cart, @doc, @itemCode, @itemName,
+                 @before, @after, @totalBefore, @totalAfter, @reason, @at)
+            """);
+        Add(command, "@id", string.IsNullOrWhiteSpace(activity.Id) ? Guid.NewGuid().ToString("D") : activity.Id);
+        Add(command, "@company", companyId.Trim());
+        Add(command, "@session", (object?)NullIfBlank(activity.SessionId) ?? DBNull.Value);
+        Add(command, "@sessionNo", (object?)NullIfBlank(activity.SessionNo) ?? DBNull.Value);
+        Add(command, "@terminal", activity.TerminalCode?.Trim() ?? string.Empty);
+        Add(command, "@user", activity.UserId?.Trim() ?? string.Empty);
+        Add(command, "@type", activity.EventType);
+        Add(command, "@cart", (object?)NullIfBlank(activity.CartKey) ?? DBNull.Value);
+        Add(command, "@doc", (object?)NullIfBlank(activity.DocNo) ?? DBNull.Value);
+        Add(command, "@itemCode", (object?)NullIfBlank(activity.ItemCode) ?? DBNull.Value);
+        Add(command, "@itemName", (object?)NullIfBlank(activity.ItemName) ?? DBNull.Value);
+        Add(command, "@before", (object?)activity.BeforeValue ?? DBNull.Value);
+        Add(command, "@after", (object?)activity.AfterValue ?? DBNull.Value);
+        Add(command, "@totalBefore", (object?)activity.TotalBefore ?? DBNull.Value);
+        Add(command, "@totalAfter", (object?)activity.TotalAfter ?? DBNull.Value);
+        Add(command, "@reason", (object?)NullIfBlank(activity.Reason) ?? DBNull.Value);
+        Add(command, "@at", string.IsNullOrWhiteSpace(activity.AtUtc)
+            ? AppClock.UtcNow.ToString("yyyy-MM-ddTHH:mm:ss.fffZ", CultureInfo.InvariantCulture)
+            : activity.AtUtc);
+        await command.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
+    }
+
+    public async Task<IReadOnlyList<PosActivityEvent>> ListActivityAsync(string companyId,
+        string? sessionId = null, string? terminalCode = null, string? userId = null,
+        string? eventType = null, string? fromUtc = null, string? toUtc = null,
+        int limit = 500, CancellationToken cancellationToken = default)
+    {
+        RequireCompany(companyId);
+        var sql = new StringBuilder("""
+            SELECT id, session_id, session_no, terminal_code, user_id, event_type,
+                   cart_key, doc_no, item_code, item_name, before_value, after_value,
+                   total_before, total_after, reason, at_utc
+            FROM pos_activity_events WHERE company_id = @company
+            """);
+        var filters = new List<(string Name, object Value)>();
+        void Filter(string column, string name, string? value)
+        {
+            if (string.IsNullOrWhiteSpace(value)) return;
+            sql.Append($" AND {column} = @{name}");
+            filters.Add(("@" + name, value.Trim()));
+        }
+        Filter("session_id", "session", sessionId);
+        Filter("terminal_code", "terminal", terminalCode);
+        Filter("user_id", "user", userId);
+        Filter("event_type", "type", eventType);
+        if (!string.IsNullOrWhiteSpace(fromUtc)) { sql.Append(" AND at_utc >= @from"); filters.Add(("@from", fromUtc.Trim())); }
+        if (!string.IsNullOrWhiteSpace(toUtc)) { sql.Append(" AND at_utc <= @to"); filters.Add(("@to", toUtc.Trim())); }
+        sql.Append(" ORDER BY at_utc DESC, id DESC LIMIT @limit");
+        await using var connection = CreateConnection();
+        await connection.OpenAsync(cancellationToken).ConfigureAwait(false);
+        await using var command = CreateCommand(connection, null, sql.ToString());
+        Add(command, "@company", companyId.Trim());
+        foreach (var (name, value) in filters) Add(command, name, value);
+        Add(command, "@limit", Math.Clamp(limit, 1, 5000));
+        var rows = new List<PosActivityEvent>();
+        await using var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
+        while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
+            rows.Add(new PosActivityEvent
+            {
+                Id = ReadString(reader, 0) ?? string.Empty,
+                SessionId = ReadString(reader, 1),
+                SessionNo = ReadString(reader, 2),
+                TerminalCode = ReadString(reader, 3) ?? string.Empty,
+                UserId = ReadString(reader, 4) ?? string.Empty,
+                EventType = ReadString(reader, 5) ?? string.Empty,
+                CartKey = ReadString(reader, 6),
+                DocNo = ReadString(reader, 7),
+                ItemCode = ReadString(reader, 8),
+                ItemName = ReadString(reader, 9),
+                BeforeValue = ReadString(reader, 10),
+                AfterValue = ReadString(reader, 11),
+                TotalBefore = reader.IsDBNull(12) ? null : ReadDecimal(reader, 12),
+                TotalAfter = reader.IsDBNull(13) ? null : ReadDecimal(reader, 13),
+                Reason = ReadString(reader, 14),
+                AtUtc = ReadString(reader, 15) ?? string.Empty
+            });
+        return rows;
+    }
+
     private static string? NullIfBlank(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
 
     private DbConnection CreateConnection() => _provider == "SQLite"

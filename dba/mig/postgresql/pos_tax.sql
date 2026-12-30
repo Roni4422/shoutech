@@ -1108,3 +1108,38 @@ ALTER TABLE pos_terminals ADD COLUMN barcode_printer_name TEXT;
 ALTER TABLE pos_terminals ADD COLUMN customer_display_enabled BOOLEAN NOT NULL DEFAULT FALSE;
 -- @if-column-missing pos_terminals.customer_display_text
 ALTER TABLE pos_terminals ADD COLUMN customer_display_text TEXT;
+-- @shoutech-migration 220_pos_activity_audit.sql B4A7A138A0290DC32C50AEE07AC4DDEC98F40FF5635449B66E500146460B688A E8ECFBA7E06146C284575797B41713B6FB039962D6A55236ED6E3AE92B922DE5 E8ECFBA7E06146C284575797B41713B6FB039962D6A55236ED6E3AE92B922DE5 E8ECFBA7E06146C284575797B41713B6FB039962D6A55236ED6E3AE92B922DE5
+-- 220 - POS activity audit (stage 3, owner 2026-12-30): append-only
+-- before/after record of every sensitive till event (line void,
+-- price/quantity/unit change, discount change, sale clear, posted
+-- sale, session open/close/reopen, drawer movement). Dynamics
+-- Commerce registers the same event family in its POS audit log;
+-- ShouTech stores before AND after values so a manager can replay
+-- exactly what the cashier changed. Rows are never updated or
+-- deleted by the application; history reads need POS.ACTIVITY.VIEW.
+CREATE TABLE IF NOT EXISTS pos_activity_events (
+    id TEXT PRIMARY KEY,
+    company_id TEXT NOT NULL,
+    session_id TEXT,
+    session_no TEXT,
+    terminal_code TEXT NOT NULL DEFAULT '',
+    user_id TEXT NOT NULL DEFAULT '',
+    event_type TEXT NOT NULL,
+    cart_key TEXT,
+    doc_no TEXT,
+    item_code TEXT,
+    item_name TEXT,
+    before_value TEXT,
+    after_value TEXT,
+    total_before NUMERIC,
+    total_after NUMERIC,
+    reason TEXT,
+    at_utc TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS ix_pos_activity_company_at
+    ON pos_activity_events(company_id, at_utc);
+CREATE INDEX IF NOT EXISTS ix_pos_activity_session
+    ON pos_activity_events(company_id, session_id, at_utc);
+CREATE INDEX IF NOT EXISTS ix_pos_activity_user_type
+    ON pos_activity_events(company_id, user_id, event_type, at_utc);
+INSERT INTO permissions(permission_code,permission_name,group_code,feature_code,operation_code,name_ar,name_en,description,display_order,is_sensitive) VALUES ('POS.ACTIVITY.VIEW','Activity - View history','POS','ACTIVITY','VIEW','نشاط نقطة البيع - عرض التاريخ','Activity - View history','View the POS activity audit history (migration 220)',668,1) ON CONFLICT (permission_code) DO NOTHING;

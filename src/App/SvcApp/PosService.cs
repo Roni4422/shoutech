@@ -30,6 +30,11 @@ public sealed class PosService
     /// this service entry; sensitive in the permission catalog.</summary>
     public const string SessionReopenPermission = "POS.SESSION.REOPEN";
 
+    /// <summary>RBAC code gating POS activity-history reads
+    /// (migration 220, sensitive): writing audit rows is the till's
+    /// duty, reading another cashier's trail is manager work.</summary>
+    public const string ActivityViewPermission = "POS.ACTIVITY.VIEW";
+
     private readonly IPosRepository _repository;
     private readonly Func<string, bool>? _hasPermission;
 
@@ -42,6 +47,31 @@ public sealed class PosService
         _repository = repository ?? throw new ArgumentNullException(nameof(repository));
         _hasPermission = hasPermission;
     }
+
+    /// <summary>Best-effort activity-audit append for session and
+    /// drawer events (migration 220): the money operation already
+    /// committed in its own transaction; a failed audit append
+    /// surfaces to the caller instead of vanishing silently only
+    /// when it is the operation itself — here it is recorded after
+    /// success and any failure propagates as a declared error.</summary>
+    private async Task AuditAsync(string companyId, string eventType,
+        Guid? sessionId, string? sessionNo, string? terminalCode,
+        string userId, string? before, string? after,
+        decimal? totalBefore, decimal? totalAfter, string? reason,
+        CancellationToken cancellationToken)
+        => await _repository.RecordActivityAsync(companyId, new PosActivityEvent
+        {
+            SessionId = sessionId?.ToString("D"),
+            SessionNo = sessionNo,
+            TerminalCode = terminalCode ?? string.Empty,
+            UserId = userId,
+            EventType = eventType,
+            BeforeValue = before,
+            AfterValue = after,
+            TotalBefore = totalBefore,
+            TotalAfter = totalAfter,
+            Reason = reason
+        }, cancellationToken).ConfigureAwait(false);
 
     private void RequireDrawerPermission()
     {
@@ -62,7 +92,12 @@ public sealed class PosService
             throw new AppError(ErrorCodes.PosSessionStateInvalid, "An active warehouse is required to open a POS session.");
         if (openingCash < 0)
             throw new AppError(ErrorCodes.PosSessionStateInvalid, "The opening cash count cannot be negative.");
-        return await _repository.OpenSessionAsync(companyId, terminalCode.Trim(), cashier ?? string.Empty, warehouseId, currencyCode, openingCash, RequireUser(userId), cancellationToken).ConfigureAwait(false);
+        var session = await _repository.OpenSessionAsync(companyId, terminalCode.Trim(), cashier ?? string.Empty, warehouseId, currencyCode, openingCash, RequireUser(userId), cancellationToken).ConfigureAwait(false);
+        await AuditAsync(companyId, PosActivityTypes.SessionOpened, session.Id,
+            session.SessionNo, session.TerminalCode, RequireUser(userId),
+            null, openingCash.ToString(System.Globalization.CultureInfo.InvariantCulture),
+            null, openingCash, null, cancellationToken).ConfigureAwait(false);
+        return session;
     }
 
     public Task<PosSession?> GetOpenSessionAsync(string companyId, string terminalCode, CancellationToken cancellationToken = default)
@@ -77,25 +112,41 @@ public sealed class PosService
     public Task<IReadOnlyList<PosSession>> GetSessionsAsync(string companyId, CancellationToken cancellationToken = default)
         => _repository.GetSessionsAsync(RequireCompany(companyId), cancellationToken);
 
-    public Task<PosZReport> CloseSessionAsync(string companyId, Guid sessionId, decimal countedCash, string userId, CancellationToken cancellationToken = default)
+    public async Task<PosZReport> CloseSessionAsync(string companyId, Guid sessionId, decimal countedCash, string userId, CancellationToken cancellationToken = default)
     {
         if (countedCash < 0)
             throw new AppError(ErrorCodes.PosSessionStateInvalid, "The counted cash cannot be negative.");
-        return _repository.CloseSessionAsync(RequireCompany(companyId), sessionId, countedCash, RequireUser(userId), cancellationToken);
+        var z = await _repository.CloseSessionAsync(RequireCompany(companyId), sessionId, countedCash, RequireUser(userId), cancellationToken).ConfigureAwait(false);
+        await AuditAsync(companyId, PosActivityTypes.SessionClosed, z.SessionId,
+            z.SessionNo, z.TerminalCode, RequireUser(userId),
+            z.ExpectedCash.ToString(System.Globalization.CultureInfo.InvariantCulture),
+            countedCash.ToString(System.Globalization.CultureInfo.InvariantCulture),
+            z.ExpectedCash, countedCash,
+            z.Variance is null ? null : $"variance {z.Variance.Value.ToString(System.Globalization.CultureInfo.InvariantCulture)}",
+            cancellationToken).ConfigureAwait(false);
+        return z;
     }
 
-    public Task<PosZReport> CloseSessionWithDenominationsAsync(string companyId, Guid sessionId,
+    public async Task<PosZReport> CloseSessionWithDenominationsAsync(string companyId, Guid sessionId,
         IReadOnlyList<PosCashDenomination> denominations, string userId, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(denominations);
         PosCashCountMath.Validate(denominations);
-        return _repository.CloseSessionWithDenominationsAsync(RequireCompany(companyId), sessionId, denominations, RequireUser(userId), cancellationToken);
+        var z = await _repository.CloseSessionWithDenominationsAsync(RequireCompany(companyId), sessionId, denominations, RequireUser(userId), cancellationToken).ConfigureAwait(false);
+        await AuditAsync(companyId, PosActivityTypes.SessionClosed, z.SessionId,
+            z.SessionNo, z.TerminalCode, RequireUser(userId),
+            z.ExpectedCash.ToString(System.Globalization.CultureInfo.InvariantCulture),
+            z.CountedCash?.ToString(System.Globalization.CultureInfo.InvariantCulture),
+            z.ExpectedCash, z.CountedCash,
+            z.Variance is null ? null : $"variance {z.Variance.Value.ToString(System.Globalization.CultureInfo.InvariantCulture)}",
+            cancellationToken).ConfigureAwait(false);
+        return z;
     }
 
     /// <summary>Reverses a shift close: POS.SESSION.REOPEN and a
     /// mandatory reason are required; the repository reverses the
     /// PCL close journal and reopens the session atomically.</summary>
-    public Task<PosSession> ReopenSessionAsync(string companyId, Guid sessionId, string reason, string userId, CancellationToken cancellationToken = default)
+    public async Task<PosSession> ReopenSessionAsync(string companyId, Guid sessionId, string reason, string userId, CancellationToken cancellationToken = default)
     {
         if (_hasPermission is not null && !_hasPermission(SessionReopenPermission))
             throw new AppError(ErrorCodes.PermissionDenied,
@@ -104,7 +155,12 @@ public sealed class PosService
             throw new AppError(ErrorCodes.PosSessionStateInvalid, "A reason is required to reopen a closed POS session.");
         if (reason.Trim().Length > 1000)
             throw new AppError(ErrorCodes.PosSessionStateInvalid, "The reopen reason cannot exceed 1000 characters.");
-        return _repository.ReopenSessionAsync(RequireCompany(companyId), sessionId, reason.Trim(), RequireUser(userId), cancellationToken);
+        var reopened = await _repository.ReopenSessionAsync(RequireCompany(companyId), sessionId, reason.Trim(), RequireUser(userId), cancellationToken).ConfigureAwait(false);
+        await AuditAsync(companyId, PosActivityTypes.SessionReopened, reopened.Id,
+            reopened.SessionNo, reopened.TerminalCode, RequireUser(userId),
+            PosSessionStatuses.Closed, PosSessionStatuses.Open, null, null,
+            reason.Trim(), cancellationToken).ConfigureAwait(false);
+        return reopened;
     }
 
     /// <summary>The posting gate every POS sale/return passes through:
@@ -353,7 +409,7 @@ public sealed class PosService
     /// same positive-amount, reason and open-session rules; IN adds
     /// to expected cash, OUT subtracts. Unknown kinds are refused
     /// with the cataloged session-state error.</summary>
-    public Task<PosSessionExpense> RecordSessionDrawerMovementAsync(string companyId, Guid sessionId, string movementKind, decimal amount, string reason, string? referenceNo, string userId, CancellationToken cancellationToken = default)
+    public async Task<PosSessionExpense> RecordSessionDrawerMovementAsync(string companyId, Guid sessionId, string movementKind, decimal amount, string reason, string? referenceNo, string userId, CancellationToken cancellationToken = default)
     {
         RequireDrawerPermission();
         RequireCompany(companyId);
@@ -364,7 +420,12 @@ public sealed class PosService
             throw new AppError(ErrorCodes.PosSessionStateInvalid, "A drawer movement amount must be positive.");
         if (string.IsNullOrWhiteSpace(reason))
             throw new AppError(ErrorCodes.PosSessionStateInvalid, "A drawer movement needs a reason.");
-        return _repository.RecordSessionDrawerMovementAsync(companyId, sessionId, kind, amount, reason.Trim(), referenceNo, RequireUser(userId), cancellationToken);
+        var movement = await _repository.RecordSessionDrawerMovementAsync(companyId, sessionId, kind, amount, reason.Trim(), referenceNo, RequireUser(userId), cancellationToken).ConfigureAwait(false);
+        await AuditAsync(companyId, PosActivityTypes.DrawerMovement, sessionId,
+            null, null, RequireUser(userId), null,
+            $"{kind} {amount.ToString(System.Globalization.CultureInfo.InvariantCulture)}",
+            null, amount, reason.Trim(), cancellationToken).ConfigureAwait(false);
+        return movement;
     }
 
     public Task<IReadOnlyList<PosSessionExpense>> GetSessionExpensesAsync(string companyId, Guid sessionId, CancellationToken cancellationToken = default)
@@ -387,6 +448,37 @@ public sealed class PosService
         if (to < from)
             throw new AppError(ErrorCodes.PosSessionStateInvalid, "The performance period ends before it starts.");
         return _repository.GetPerformanceAsync(companyId, from, to, terminalCode, cashier, cancellationToken);
+    }
+
+    /// <summary>Records one before/after till event (migration
+    /// 220). Fire-and-record from the window: the event type must be
+    /// a known kind and the actor is required, so no anonymous row
+    /// can enter the trail.</summary>
+    public Task RecordActivityAsync(string companyId, PosActivityEvent activity, CancellationToken cancellationToken = default)
+    {
+        RequireCompany(companyId);
+        ArgumentNullException.ThrowIfNull(activity);
+        RequireUser(activity.UserId);
+        if (!PosActivityTypes.All.Contains(activity.EventType))
+            throw new AppError(ErrorCodes.PosSessionStateInvalid,
+                $"Unknown POS activity type '{activity.EventType}'.");
+        return _repository.RecordActivityAsync(companyId, activity, cancellationToken);
+    }
+
+    /// <summary>Full POS activity history (migration 220), gated by
+    /// POS.ACTIVITY.VIEW at this service entry when a session
+    /// predicate is supplied.</summary>
+    public Task<IReadOnlyList<PosActivityEvent>> ListActivityAsync(string companyId,
+        string? sessionId = null, string? terminalCode = null, string? userId = null,
+        string? eventType = null, string? fromUtc = null, string? toUtc = null,
+        int limit = 500, CancellationToken cancellationToken = default)
+    {
+        RequireCompany(companyId);
+        if (_hasPermission is not null && !_hasPermission(ActivityViewPermission))
+            throw new AppError(ErrorCodes.PermissionDenied,
+                $"This operation requires the '{ActivityViewPermission}' permission.");
+        return _repository.ListActivityAsync(companyId, sessionId, terminalCode,
+            userId, eventType, fromUtc, toUtc, limit, cancellationToken);
     }
 
     private static string RequireCompany(string companyId)
