@@ -671,7 +671,7 @@ namespace ShouTech.App.Reporting
                     if (string.IsNullOrWhiteSpace(formula))
                         continue;
                     try { refs.AddRange(CompiledFormula.ReferencedFields(formula)); }
-                    catch (FormulaException) { /* compile validation reports it */ }
+                    catch (FormulaException) { /* compile validation reports it; cycle scan only */ }
                 }
                 edges[col.FieldKey] = refs
                     .Where(r => !string.Equals(r, col.FieldKey, StringComparison.OrdinalIgnoreCase))

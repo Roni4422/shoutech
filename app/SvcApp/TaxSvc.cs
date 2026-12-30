@@ -877,7 +877,7 @@ public static class TaxSvc
         }
         catch
         {
-            try { transaction.Rollback(); } catch { }
+            try { transaction.Rollback(); } catch (Exception rbEx) { AppHost.Errors.Report(ErrorCodes.NonFatalInternalFailure, rbEx, "TaxSvc.Rollback"); }
             throw;
         }
 
@@ -1001,7 +1001,7 @@ public static class TaxSvc
         }
         catch
         {
-            try { transaction.Rollback(); } catch { }
+            try { transaction.Rollback(); } catch (Exception rbEx) { AppHost.Errors.Report(ErrorCodes.NonFatalInternalFailure, rbEx, "TaxSvc.Rollback"); }
             throw;
         }
 

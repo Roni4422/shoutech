@@ -39,6 +39,8 @@ SILENT_EXEMPT_MARKERS = (
     "corrupt logo never breaks",              # RptRend pure renderer
     "shows no bars",                          # barcode preview typing
     "base class already owned it",            # InfoWin owner best-effort
+    "terminal fallback",                      # App.xaml.cs fatal-startup guards
+    "compile validation reports it",          # RptDVM cycle scan (pure query)
 )
 
 # Window files whose MessageBox-only catches stay with the

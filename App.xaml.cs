@@ -333,6 +333,7 @@ namespace ShouTech.App
             {
                 // Direct file append below is the fallback; reporting
                 // must never throw into the fatal path.
+                // terminal fallback: the reporter itself failed.
             }
 
             try
@@ -361,7 +362,8 @@ namespace ShouTech.App
                 }
                 catch
                 {
-                    // Nowhere writable; the message box below still shows.
+                    // Nowhere writable; the message box below still
+                    // shows (terminal fallback: no log sink exists).
                 }
             }
 
@@ -390,7 +392,8 @@ namespace ShouTech.App
             catch
             {
                 // Even the message box failed (no desktop/session);
-                // the cataloged log line above is the record.
+                // the cataloged log line above is the record
+                // (terminal fallback: nothing left to report through).
             }
         }
         private bool _postResetCheckStarted;
