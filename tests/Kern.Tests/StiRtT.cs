@@ -211,7 +211,7 @@ public class SteiRoundTripTests : IDisposable
             {
                 Id = "u1", Username = "admin", FullName = "Admin", CompanyId = "C1"
             };
-            AppState.SetCompany(companyCode, "Backup Test", "Backup Test");
+            AppState.SetCompany("C1", "Backup Test", "Backup Test");
             AppHost.Permissions.GrantAllCatalogPermissions("u1");
             PointAppAt(dbPath);
 
@@ -289,7 +289,7 @@ public class SteiRoundTripTests : IDisposable
             {
                 Id = "u1", Username = "admin", FullName = "Admin", CompanyId = "C1"
             };
-            AppState.SetCompany(companyCode, "Drill Test", "Drill Test");
+            AppState.SetCompany("C1", "Drill Test", "Drill Test");
             AppHost.Permissions.GrantAllCatalogPermissions("u1");
             PointAppAt(dbPath);
 
@@ -389,7 +389,7 @@ public class SteiRoundTripTests : IDisposable
             {
                 Id = "u1", Username = "admin", FullName = "Admin", CompanyId = "C1"
             };
-            AppState.SetCompany(companyCode, "Drill Test", "Drill Test");
+            AppState.SetCompany("C1", "Drill Test", "Drill Test");
             AppHost.Permissions.GrantAllCatalogPermissions("u1");
             PointAppAt(dbPath);
 
