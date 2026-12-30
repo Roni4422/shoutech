@@ -494,13 +494,24 @@ public class DefinitionServiceTests
     }
 
     [Fact]
-    public async Task Installment_UpcomingDueRowsIncludeTodayAndTomorrowAndExcludePaidRows()
+    public async Task Installment_UpcomingDueRowsIncludeOverdueTodayTomorrowAndExcludeFullyPaidRows()
     {
-        var (service, connectionString, cleanup) = await CreateAsync();
+        var (service, _, cleanup) = await CreateAsync();
         try
         {
             var today = DateOnly.FromDateTime(DateTime.Today);
+            var yesterday = today.AddDays(-1);
             var tomorrow = today.AddDays(1);
+            var overduePlanId = await service.CreateInstallmentAsync(Company, new InstallmentPlan
+            {
+                PartyCode = "501",
+                DocRef = "INV-OVERDUE",
+                TotalAmount = 100m,
+                DownPayment = 0m,
+                InstallmentCount = 1,
+                StartDate = yesterday,
+                Mode = InstallmentModes.Independent
+            }, "tester");
             var todayPlanId = await service.CreateInstallmentAsync(Company, new InstallmentPlan
             {
                 PartyCode = "501",
@@ -508,7 +519,8 @@ public class DefinitionServiceTests
                 TotalAmount = 100m,
                 DownPayment = 0m,
                 InstallmentCount = 1,
-                StartDate = today
+                StartDate = today,
+                Mode = InstallmentModes.Independent
             }, "tester");
             await service.CreateInstallmentAsync(Company, new InstallmentPlan
             {
@@ -517,36 +529,30 @@ public class DefinitionServiceTests
                 TotalAmount = 120m,
                 DownPayment = 0m,
                 InstallmentCount = 1,
-                StartDate = tomorrow
+                StartDate = tomorrow,
+                Mode = InstallmentModes.Independent
             }, "tester");
 
-            var upcoming = await service.ListUpcomingInstallmentsAsync(Company, today, tomorrow);
-            Assert.Equal(2, upcoming.Count);
-            Assert.Equal(today, upcoming[0].DueDate);
-            Assert.Equal(tomorrow, upcoming[1].DueDate);
-            Assert.Equal("INV-DUE-TODAY", upcoming[0].DocRef);
-            Assert.Equal(100m, upcoming[0].Remaining);
+            var overdueSchedule = Assert.Single(await service.ListScheduleAsync(Company, overduePlanId));
+            await service.RecordManualInstallmentPaymentAsync(
+                Company, overdueSchedule.Id, 40m, today, "OVER-001", "Partial overdue payment", "tester");
+
+            var upcoming = await service.ListUpcomingInstallmentsAsync(Company, DateOnly.MinValue, tomorrow);
+            Assert.Equal(3, upcoming.Count);
+            Assert.Equal("INV-OVERDUE", upcoming[0].DocRef);
+            Assert.Equal(60m, upcoming[0].Remaining);
+            Assert.Equal(today, upcoming[1].DueDate);
+            Assert.Equal(tomorrow, upcoming[2].DueDate);
 
             var todaySchedule = Assert.Single(await service.ListScheduleAsync(Company, todayPlanId));
-            await using (var connection = new SqliteConnection(connectionString))
-            {
-                await connection.OpenAsync();
-                await using var command = connection.CreateCommand();
-                command.CommandText = """
-                    UPDATE installment_schedule
-                    SET paid_amount = amount, paid_date = $paidDate, status = 'Paid'
-                    WHERE id = $scheduleId AND company_id = $company;
-                    """;
-                command.Parameters.AddWithValue("$paidDate", today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
-                command.Parameters.AddWithValue("$scheduleId", todaySchedule.Id);
-                command.Parameters.AddWithValue("$company", Company);
-                await command.ExecuteNonQueryAsync();
-            }
+            await service.RecordManualInstallmentPaymentAsync(
+                Company, todaySchedule.Id, 100m, today, "TODAY-001", "Paid today", "tester");
 
-            var afterPosting = await service.ListUpcomingInstallmentsAsync(Company, today, tomorrow);
-            var remaining = Assert.Single(afterPosting);
-            Assert.Equal(tomorrow, remaining.DueDate);
-            Assert.Equal("INV-DUE-TOMORROW", remaining.DocRef);
+            var afterPosting = await service.ListUpcomingInstallmentsAsync(Company, DateOnly.MinValue, tomorrow);
+            Assert.Equal(2, afterPosting.Count);
+            Assert.Equal("INV-OVERDUE", afterPosting[0].DocRef);
+            Assert.Equal(60m, afterPosting[0].Remaining);
+            Assert.Equal("INV-DUE-TOMORROW", afterPosting[1].DocRef);
         }
         finally
         {
