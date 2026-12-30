@@ -783,7 +783,10 @@ public sealed class InstallmentsWin : BaseWin
             await _service.RecordManualInstallmentPaymentAsync(
                 CurrentCompanyCode, _selectedScheduleId, amount, paidDate,
                 NullIfBlank(_manualPaymentReference.Text), NullIfBlank(_manualPaymentNotes.Text), CurrentUserId);
-            await LoadScheduleAsync();
+            await RefreshAsync();
+            var refreshedPlan = _plans.FirstOrDefault(item => string.Equals(item.Id, _selectedPlanId, StringComparison.Ordinal));
+            if (refreshedPlan is not null)
+                _grid.SelectedItem = refreshedPlan;
             _manualPaymentReference.Clear();
             _manualPaymentNotes.Clear();
             _manualPaymentDate.SelectedDate = DateTime.Today;
