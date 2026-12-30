@@ -3734,6 +3734,7 @@
   },
   "Installments": {
     "Mode": "Plan mode",
+    "CustomerOrName": "Customer name or code",
     "ModeIndependent": "Independent schedule",
     "ModeInvoiceLinked": "Linked to customer invoice",
     "ModeHelp": "Off: manual schedule only; no voucher or ledger posting. On: requires a verified posted customer invoice.",
