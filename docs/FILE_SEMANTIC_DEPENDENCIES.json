@@ -1,12 +1,12 @@
 {
   "schema_version": 3,
-  "generated_from_commit": "3fed6b7a25c71a041a7af486e1e8216f67f9c020",
+  "generated_from_commit": "2a74c7d76aeb8ece9b0d6b4cd8d131d7b21e6e5b",
   "analyzer": "Roslyn C# semantic symbol binding, WPF XAML class/resource/source references, and local C/C\u002B\u002B include resolution",
   "scope": {
-    "csharp_files": 618,
+    "csharp_files": 623,
     "xaml_files": 30,
     "native_files": 25,
-    "resolved_symbol_nodes": 840250,
+    "resolved_symbol_nodes": 843100,
     "csharp_files_included": "All tracked C# source files across the repository, including app/, src/, tests/, tools/, svc/, dev/ and root entry points. Historical archive snapshots and generated build output are excluded.",
     "limitation": "Best-effort cross-project Roslyn binding plus local C/C\u002B\u002B include resolution. Unresolved external/package/WPF symbols, project-specific build constants, conditional includes and compiler include paths may prevent some bindings. Reflection, runtime DI registration, generated code, dynamic resource keys and runtime-composed paths may be absent."
   },
@@ -310,6 +310,7 @@
       "app/SvcApp/Auth.cs",
       "app/SvcApp/Company.cs",
       "app/SvcApp/Data.cs",
+      "app/SvcApp/DbEnc.cs",
       "app/SvcApp/DtExG.cs",
       "app/SvcApp/ErrorCatalog.cs",
       "app/SvcApp/IServices.cs",
@@ -387,6 +388,7 @@
       "app/SvcApp/Fingerprint.cs",
       "app/SvcApp/IServices.cs",
       "app/SvcApp/Online.cs",
+      "app/SvcApp/VndBkp.cs",
       "app/Views/AppState.cs",
       "src/Dom/ErrorCodes.cs",
       "src/Dom/NumFmt.cs",
@@ -455,6 +457,7 @@
       "app/Common.cs",
       "app/SvcApp/AppHost.cs",
       "app/SvcApp/Auth.cs",
+      "app/SvcApp/DbEnc.cs",
       "app/SvcApp/ErrorCatalog.cs",
       "app/SvcApp/Inventory.cs",
       "app/SvcApp/IServices.cs",
@@ -470,6 +473,14 @@
       "app/SvcApp/ErrorCatalog.cs",
       "src/Dom/ErrorCodes.cs",
       "src/Dom/NumFmt.cs"
+    ],
+    "app/SvcApp/DbEnc.cs": [
+      "app/AppConfig.cs",
+      "app/SvcApp/AppHost.cs",
+      "app/SvcApp/IServices.cs",
+      "app/SvcApp/VndBkp.cs",
+      "src/Dom/NumFmt.cs",
+      "src/Infra/GuardedDb.cs"
     ],
     "app/SvcApp/DbGuard.cs": [
       "src/Infra/GuardedDb.cs"
@@ -1170,8 +1181,11 @@
     ],
     "app/SvcApp/SchMig.cs": [
       "app/SvcApp/AppHost.cs",
+      "app/SvcApp/Company.cs",
       "app/SvcApp/Data.cs",
+      "app/SvcApp/DbEnc.cs",
       "app/SvcApp/ErrorCatalog.cs",
+      "app/SvcApp/IServices.cs",
       "app/SvcApp/Security.cs",
       "src/Dom/ErrorCodes.cs",
       "src/Dom/ProtPack.cs",
@@ -3956,6 +3970,11 @@
     "app/VwMdl/RbnVM.cs": [
       "app/VwMdl/ModWsVM.cs"
     ],
+    "dev/BkpDec/Program.cs": [
+      "app/SvcApp/VndBkp.cs",
+      "tools/SqlMig/Program.cs",
+      "tools/StDbConv/Program.cs"
+    ],
     "dev/LicCr/Cli.cs": [
       "app/SvcApp/ActCor.cs"
     ],
@@ -4654,6 +4673,7 @@
       "svc/WebSig.cs"
     ],
     "svc/Program.cs": [
+      "dev/BkpDec/Program.cs",
       "src/Dom/NumFmt.cs",
       "svc/OutMWr.cs",
       "svc/SyncApi.cs",
@@ -4895,6 +4915,11 @@
       "src/Infra/CrmRp.cs",
       "src/Infra/HrRepository.cs",
       "src/Infra/MfgOdR.cs"
+    ],
+    "tests/Kern.Tests/DbEncT.cs": [
+      "app/SvcApp/Backup.cs",
+      "app/SvcApp/DbEnc.cs",
+      "src/Infra/GuardedDb.cs"
     ],
     "tests/Kern.Tests/DefSvT.cs": [
       "src/App/SvcApp/DefSv.cs",
@@ -5789,6 +5814,9 @@
       "src/Infra/ValMt.cs",
       "tests/Kern.Tests/TstMig.cs"
     ],
+    "tests/Kern.Tests/VndBkpT.cs": [
+      "app/SvcApp/VndBkp.cs"
+    ],
     "tests/Kern.Tests/WhBinT.cs": [
       "app/InvDoc.cs",
       "app/SvcApp/BinRepo.cs",
@@ -5847,6 +5875,7 @@
       "app/AppConfig.cs",
       "app/SvcApp/SchMig.cs",
       "app/Views/AppState.cs",
+      "dev/BkpDec/Program.cs",
       "src/App/SvcApp/FinSv.cs",
       "src/Dom/Entty/JournalEntry.cs",
       "src/Dom/Entty/MasterCards.cs",
@@ -5861,6 +5890,7 @@
     ],
     "tools/ApprT/Program.cs": [
       "app/SvcApp/SchMig.cs",
+      "dev/BkpDec/Program.cs",
       "src/Dom/Entty/Gov.cs",
       "src/Dom/ErrorCodes.cs",
       "src/Infra/AccStR.cs",
@@ -5873,6 +5903,7 @@
     ],
     "tools/AudT/Program.cs": [
       "app/SvcApp/SchMig.cs",
+      "dev/BkpDec/Program.cs",
       "src/Infra/AuditChain.cs",
       "src/Infra/AuditTx.cs",
       "src/Infra/DocEvents.cs",
@@ -5882,6 +5913,7 @@
     ],
     "tools/BankT/Program.cs": [
       "app/SvcApp/SchMig.cs",
+      "dev/BkpDec/Program.cs",
       "src/App/SvcApp/ChqSv.cs",
       "src/App/SvcApp/OpsSv.cs",
       "src/Dom/Entty/Fin.cs",
@@ -5903,6 +5935,7 @@
       "app/SvcApp/RcyBnS.cs",
       "app/SvcApp/SchMig.cs",
       "app/Views/AppState.cs",
+      "dev/BkpDec/Program.cs",
       "src/Dom/ErrorCodes.cs",
       "src/Infra/AccStR.cs",
       "src/Infra/GuardedDb.cs",
@@ -5912,6 +5945,7 @@
     ],
     "tools/CrmT/Program.cs": [
       "app/SvcApp/SchMig.cs",
+      "dev/BkpDec/Program.cs",
       "src/App/SvcApp/CrmService.cs",
       "src/Dom/Entty/Crm.cs",
       "src/Dom/ErrorCodes.cs",
@@ -5931,6 +5965,7 @@
       "app/SvcApp/SchMig.cs",
       "app/SvcApp/Trial.cs",
       "app/Views/AppState.cs",
+      "dev/BkpDec/Program.cs",
       "src/App/SvcApp/FinSv.cs",
       "src/App/SvcApp/MfgSv.cs",
       "src/App/SvcApp/OpsSv.cs",
@@ -5948,6 +5983,7 @@
       "tools/StDbConv/Program.cs"
     ],
     "tools/DateT/Program.cs": [
+      "dev/BkpDec/Program.cs",
       "src/Dom/NumFmt.cs",
       "tools/SqlMig/Program.cs",
       "tools/StDbConv/Program.cs"
@@ -5963,6 +5999,7 @@
       "app/SvcApp/SchMig.cs",
       "app/SvcApp/TaxSvc.cs",
       "app/Views/AppState.cs",
+      "dev/BkpDec/Program.cs",
       "src/Dom/Entty/MasterCards.cs",
       "src/Dom/ErrorCodes.cs",
       "src/Infra/AccStR.cs",
@@ -5981,6 +6018,7 @@
       "app/SvcApp/SchMig.cs",
       "app/SvcApp/TxRpS.cs",
       "app/Views/AppState.cs",
+      "dev/BkpDec/Program.cs",
       "src/App/SvcApp/FinSv.cs",
       "src/Dom/Entty/MasterCards.cs",
       "src/Infra/AccStR.cs",
@@ -6001,6 +6039,7 @@
       "src/Infra/GuardedDb.cs"
     ],
     "tools/FmtT/Program.cs": [
+      "dev/BkpDec/Program.cs",
       "src/Dom/NumFmt.cs",
       "tools/FmtT/BarCdT.cs",
       "tools/FmtT/PrtCsT.cs",
@@ -6035,6 +6074,7 @@
     ],
     "tools/HrForm/Program.cs": [
       "app/SvcApp/SchMig.cs",
+      "dev/BkpDec/Program.cs",
       "src/Dom/Entty/Hr.cs",
       "src/Dom/ErrorCodes.cs",
       "src/Infra/HrRepository.cs",
@@ -6046,6 +6086,7 @@
       "app/SvcApp/InfoSvc.cs",
       "app/SvcApp/SchMig.cs",
       "app/Views/AppState.cs",
+      "dev/BkpDec/Program.cs",
       "src/App/SvcApp/FinSv.cs",
       "src/Dom/Entty/MasterCards.cs",
       "src/Dom/ErrorCodes.cs",
@@ -6067,6 +6108,7 @@
       "app/SvcApp/Online.cs",
       "app/SvcApp/Trial.cs",
       "app/Views/AppState.cs",
+      "dev/BkpDec/Program.cs",
       "src/Dom/ErrorCodes.cs",
       "tools/SqlMig/Program.cs",
       "tools/StDbConv/Program.cs"
@@ -6075,6 +6117,7 @@
       "app/AppConfig.cs",
       "app/SvcApp/SchMig.cs",
       "app/Views/AppState.cs",
+      "dev/BkpDec/Program.cs",
       "src/App/SvcApp/MfgSv.cs",
       "src/Dom/Entty/Mfg.cs",
       "src/Dom/ErrorCodes.cs",
@@ -6095,6 +6138,7 @@
       "app/SvcApp/PosTermRepo.cs",
       "app/SvcApp/SchMig.cs",
       "app/Views/AppState.cs",
+      "dev/BkpDec/Program.cs",
       "src/Dom/Entty/ComDoc.cs",
       "src/Dom/Intfc/ICommDocRepo.cs",
       "src/Infra/AccStR.cs",
@@ -6117,6 +6161,7 @@
       "app/SvcApp/Rpt.cs",
       "app/SvcApp/SchMig.cs",
       "app/Views/AppState.cs",
+      "dev/BkpDec/Program.cs",
       "src/App/SvcApp/DocAttSvc.cs",
       "src/App/SvcApp/OrderService.cs",
       "src/Dom/Entty/ComDoc.cs",
@@ -6144,6 +6189,7 @@
       "app/SvcApp/Localization.cs",
       "app/SvcApp/RcyBnS.cs",
       "app/SvcApp/SchMig.cs",
+      "dev/BkpDec/Program.cs",
       "tools/SqlMig/Program.cs",
       "tools/StDbConv/Program.cs"
     ],
@@ -6154,6 +6200,7 @@
       "app/SvcApp/SchMig.cs",
       "app/SvcApp/StkPost.cs",
       "app/Views/AppState.cs",
+      "dev/BkpDec/Program.cs",
       "src/App/SvcApp/OpsSv.cs",
       "src/Dom/ErrorCodes.cs",
       "src/Infra/AccStR.cs",
@@ -6170,6 +6217,7 @@
       "app/SvcApp/Permissions.cs",
       "app/SvcApp/SchMig.cs",
       "app/Views/AppState.cs",
+      "dev/BkpDec/Program.cs",
       "src/Dom/ErrorCodes.cs",
       "src/Infra/GuardedDb.cs",
       "tools/SqlMig/Program.cs",
@@ -6187,6 +6235,7 @@
       "app/SvcApp/PosTermRepo.cs",
       "app/SvcApp/SchMig.cs",
       "app/Views/AppState.cs",
+      "dev/BkpDec/Program.cs",
       "src/App/SvcApp/PosService.cs",
       "src/Dom/Entty/MasterCards.cs",
       "src/Dom/Entty/Pos.cs",
@@ -6199,12 +6248,14 @@
       "tools/StDbConv/Program.cs"
     ],
     "tools/ProtPack/Program.cs": [
+      "dev/BkpDec/Program.cs",
       "src/Dom/ProtPack.cs",
       "tools/SqlMig/Program.cs",
       "tools/StDbConv/Program.cs"
     ],
     "tools/Recalc/Program.cs": [
       "app/SvcApp/SchMig.cs",
+      "dev/BkpDec/Program.cs",
       "src/Dom/Entty/Fin.cs",
       "src/Dom/ErrorCodes.cs",
       "src/Infra/AccStR.cs",
@@ -6215,6 +6266,7 @@
       "tools/StDbConv/Program.cs"
     ],
     "tools/RepoG/Program.cs": [
+      "dev/BkpDec/Program.cs",
       "tools/SqlMig/Program.cs",
       "tools/StDbConv/Program.cs"
     ],
@@ -6224,6 +6276,7 @@
       "app/SvcApp/PrefReset.cs",
       "app/SvcApp/SchMig.cs",
       "app/SvcApp/SelfChk.cs",
+      "dev/BkpDec/Program.cs",
       "src/App/SvcApp/OpsSv.cs",
       "src/Dom/ErrorCodes.cs",
       "src/Infra/DbChk.cs",
@@ -6236,6 +6289,7 @@
       "app/SvcApp/Rpt.cs",
       "app/SvcApp/SchMig.cs",
       "app/Views/AppState.cs",
+      "dev/BkpDec/Program.cs",
       "src/Infra/GuardedDb.cs",
       "tools/SqlMig/Program.cs",
       "tools/StDbConv/Program.cs"
@@ -6244,11 +6298,13 @@
       "app/SvcApp/Data.cs",
       "app/SvcApp/ErrorCatalog.cs",
       "app/SvcApp/SchMig.cs",
+      "dev/BkpDec/Program.cs",
       "src/Infra/GuardedDb.cs",
       "tools/SqlMig/Program.cs",
       "tools/StDbConv/Program.cs"
     ],
     "tools/SqlMig/Program.cs": [
+      "dev/BkpDec/Program.cs",
       "src/Infra/GuardedDb.cs",
       "src/Infra/MigBdR.cs",
       "tools/StDbConv/Program.cs"
@@ -6275,6 +6331,7 @@
       "tools/StCore/Paths.cs"
     ],
     "tools/StDbConv/Program.cs": [
+      "dev/BkpDec/Program.cs",
       "src/Infra/DbChk.cs",
       "src/Infra/GuardedDb.cs",
       "tools/SqlMig/Program.cs"
@@ -6288,6 +6345,7 @@
       "app/SvcApp/Rpt.cs",
       "app/SvcApp/SchMig.cs",
       "app/Views/AppState.cs",
+      "dev/BkpDec/Program.cs",
       "src/App/SvcApp/OrderService.cs",
       "src/Dom/Entty/ComDoc.cs",
       "src/Dom/ErrorCodes.cs",
@@ -6338,6 +6396,7 @@
       "app/SvcApp/TaxSvc.cs",
       "app/SvcApp/TxRpS.cs",
       "app/Views/AppState.cs",
+      "dev/BkpDec/Program.cs",
       "src/Dom/Entty/MasterCards.cs",
       "src/Infra/AccStR.cs",
       "src/Infra/GuardedDb.cs",
@@ -6354,6 +6413,7 @@
       "app/SvcApp/RcyBnS.cs",
       "app/SvcApp/SchMig.cs",
       "app/Views/AppState.cs",
+      "dev/BkpDec/Program.cs",
       "src/App/SvcApp/OpsSv.cs",
       "src/Dom/ErrorCodes.cs",
       "src/Infra/OpsRp.cs",
@@ -6366,6 +6426,7 @@
       "app/SvcApp/InvRepo.cs",
       "app/SvcApp/SchMig.cs",
       "app/Views/AppState.cs",
+      "dev/BkpDec/Program.cs",
       "src/App/SvcApp/FinSv.cs",
       "src/App/SvcApp/OrderService.cs",
       "src/Dom/Entty/ComDoc.cs",
@@ -6384,6 +6445,7 @@
     ],
     "tools/WhBinT/Program.cs": [
       "app/SvcApp/SchMig.cs",
+      "dev/BkpDec/Program.cs",
       "src/Dom/ErrorCodes.cs",
       "src/Infra/BinSvc.cs",
       "src/Infra/GuardedDb.cs",
@@ -6711,6 +6773,7 @@
       "app/SvcApp/Company.cs",
       "app/SvcApp/CshDrS.cs",
       "app/SvcApp/Data.cs",
+      "app/SvcApp/DbEnc.cs",
       "app/SvcApp/DsgFlS.cs",
       "app/SvcApp/DtExS.cs",
       "app/SvcApp/EinvSvc.cs",
@@ -7134,6 +7197,7 @@
       "app/SvcApp/CshDrS.cs",
       "app/SvcApp/Data.cs",
       "app/SvcApp/DateArw.cs",
+      "app/SvcApp/DbEnc.cs",
       "app/SvcApp/DlgSvc.cs",
       "app/SvcApp/DocArcSvc.cs",
       "app/SvcApp/DocBinSvc.cs",
@@ -7448,6 +7512,7 @@
       "app/VwMdl/MainShVM.cs",
       "tests/Kern.Tests/AstBkpT.cs",
       "tests/Kern.Tests/BkpCmpT.cs",
+      "tests/Kern.Tests/DbEncT.cs",
       "tests/Kern.Tests/DtExT.cs",
       "tests/Kern.Tests/PgChT.cs",
       "tests/Kern.Tests/Ph4ScT.cs",
@@ -7543,6 +7608,7 @@
       "app/SvcApp/License.cs",
       "app/SvcApp/LicenseGate.cs",
       "app/SvcApp/PrintSetSvc.cs",
+      "app/SvcApp/SchMig.cs",
       "app/Views/BarWin.cs",
       "app/Views/BcdDesWin.cs",
       "app/Views/BcdGenWin.cs",
@@ -7664,6 +7730,12 @@
     ],
     "app/SvcApp/DateArw.cs": [
       "App.xaml.cs"
+    ],
+    "app/SvcApp/DbEnc.cs": [
+      "app/SvcApp/Backup.cs",
+      "app/SvcApp/Data.cs",
+      "app/SvcApp/SchMig.cs",
+      "tests/Kern.Tests/DbEncT.cs"
     ],
     "app/SvcApp/DlgSvc.cs": [
       "app/SvcApp/RibbonNav.cs",
@@ -8168,6 +8240,7 @@
       "app/SvcApp/CheckIn.cs",
       "app/SvcApp/Company.cs",
       "app/SvcApp/Data.cs",
+      "app/SvcApp/DbEnc.cs",
       "app/SvcApp/DtExS.cs",
       "app/SvcApp/Entitlements.cs",
       "app/SvcApp/ErrorCatalog.cs",
@@ -8178,6 +8251,7 @@
       "app/SvcApp/Online.cs",
       "app/SvcApp/PrefReset.cs",
       "app/SvcApp/RcyBnS.cs",
+      "app/SvcApp/SchMig.cs",
       "app/SvcApp/SelfChk.cs",
       "app/SvcApp/Shell.cs",
       "app/SvcApp/ShellContext.cs",
@@ -9017,6 +9091,12 @@
       "app/Views/WhsWin.xaml.cs",
       "app/VwMdl/MainShVM.cs",
       "tests/Kern.Tests/SalePhT.cs"
+    ],
+    "app/SvcApp/VndBkp.cs": [
+      "app/SvcApp/CheckIn.cs",
+      "app/SvcApp/DbEnc.cs",
+      "dev/BkpDec/Program.cs",
+      "tests/Kern.Tests/VndBkpT.cs"
     ],
     "app/SvcApp/WarnGate.cs": [
       "app/Views/CashJrn.cs",
@@ -10396,6 +10476,43 @@
     "dba/mig/checksums.json": [
       "ShouTech.ERP.csproj"
     ],
+    "dev/BkpDec/Program.cs": [
+      "svc/Program.cs",
+      "tools/AdvT/Program.cs",
+      "tools/ApprT/Program.cs",
+      "tools/AudT/Program.cs",
+      "tools/BankT/Program.cs",
+      "tools/BinT/Program.cs",
+      "tools/CrmT/Program.cs",
+      "tools/CycMx/Program.cs",
+      "tools/DateT/Program.cs",
+      "tools/EinvT/Program.cs",
+      "tools/FinT/Program.cs",
+      "tools/FmtT/Program.cs",
+      "tools/HrForm/Program.cs",
+      "tools/Info/Program.cs",
+      "tools/LicT/Program.cs",
+      "tools/MfgOp/Program.cs",
+      "tools/NumT/Program.cs",
+      "tools/P2pT/Program.cs",
+      "tools/PerfT/Program.cs",
+      "tools/Period/Program.cs",
+      "tools/Perm/Program.cs",
+      "tools/PosT/Program.cs",
+      "tools/ProtPack/Program.cs",
+      "tools/Recalc/Program.cs",
+      "tools/RepoG/Program.cs",
+      "tools/Reset/Program.cs",
+      "tools/SalRpt/Program.cs",
+      "tools/ShFix/Program.cs",
+      "tools/SqlMig/Program.cs",
+      "tools/StDbConv/Program.cs",
+      "tools/StkRv/Program.cs",
+      "tools/TaxPrg/Program.cs",
+      "tools/Tools/Program.cs",
+      "tools/W1Tst/Program.cs",
+      "tools/WhBinT/Program.cs"
+    ],
     "dev/LicCr/Cli.cs": [
       "dev/LicCr/MainW.xaml.cs",
       "dev/LicCr/Program.cs"
@@ -11652,6 +11769,7 @@
       "app/SvcApp/Company.cs",
       "app/SvcApp/Data.cs",
       "app/SvcApp/DateArw.cs",
+      "app/SvcApp/DbEnc.cs",
       "app/SvcApp/DocArcSvc.cs",
       "app/SvcApp/DocBinSvc.cs",
       "app/SvcApp/DtExS.cs",
@@ -12224,6 +12342,7 @@
       "app/SvcApp/Company.cs",
       "app/SvcApp/CoOptSvc.cs",
       "app/SvcApp/Data.cs",
+      "app/SvcApp/DbEnc.cs",
       "app/SvcApp/DbGuard.cs",
       "app/SvcApp/DocArcSvc.cs",
       "app/SvcApp/DocBinSvc.cs",
@@ -12316,6 +12435,7 @@
       "tests/Kern.Tests/CommT.cs",
       "tests/Kern.Tests/CrmPlT.cs",
       "tests/Kern.Tests/CustPriceT.cs",
+      "tests/Kern.Tests/DbEncT.cs",
       "tests/Kern.Tests/DefSvT.cs",
       "tests/Kern.Tests/DocArcT.cs",
       "tests/Kern.Tests/DocSrchT.cs",
@@ -12854,6 +12974,7 @@
       "tools/FmtT/Program.cs"
     ],
     "tools/SqlMig/Program.cs": [
+      "dev/BkpDec/Program.cs",
       "svc/Program.cs",
       "tools/AdvT/Program.cs",
       "tools/ApprT/Program.cs",
@@ -12927,6 +13048,7 @@
       "tools/StUi/Wins.cs"
     ],
     "tools/StDbConv/Program.cs": [
+      "dev/BkpDec/Program.cs",
       "svc/Program.cs",
       "tools/AdvT/Program.cs",
       "tools/ApprT/Program.cs",
@@ -12988,7 +13110,7 @@
     "include_edges": 52
   },
   "project_graph": {
-    "project_files": 54,
+    "project_files": 55,
     "project_reference_count": 51,
     "import_count": 0,
     "project_references": {
@@ -13258,6 +13380,10 @@
       ]
     },
     "msbuild_imports": {
+      "dev/BkpDec/BkpDec.csproj": [
+        "Directory.Build.props",
+        "Directory.Build.targets"
+      ],
       "dev/LicCr/LicCr.csproj": [
         "Directory.Build.props",
         "Directory.Build.targets"
@@ -14406,7 +14532,7 @@
         "implementation_files": [
           "svc/Program.cs"
         ],
-        "line": 17
+        "line": 18
       }
     ],
     "manual_apphost_compositions": [

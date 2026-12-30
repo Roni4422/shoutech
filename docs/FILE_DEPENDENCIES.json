@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "3fed6b7a25c71a041a7af486e1e8216f67f9c020",
+  "generated_from_commit": "2a74c7d76aeb8ece9b0d6b4cd8d131d7b21e6e5b",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -755,10 +755,10 @@
     },
     {
       "path": "app/SvcApp/Backup.cs",
-      "bytes": 227545,
-      "lines": 4468,
-      "sha256": "54c9497b6f7ad9e1c61dc3e9ac0fcc4c1e3e1e4792f0d85463a5de7f6517447b",
-      "git_blob": "242bcd274bb5f6f9ece1b2c9d01e2f7b8bdf9fcd",
+      "bytes": 240135,
+      "lines": 4713,
+      "sha256": "399f88466479cca780dab8c7f1ef8631aea091b67934a60aec8204c35cd20a2d",
+      "git_blob": "c31f32c1f8d7a4116e974945b0645f687e21b5b6",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Presentation-neutral information about a local ShouTech backup package."
@@ -805,10 +805,10 @@
     },
     {
       "path": "app/SvcApp/CheckIn.cs",
-      "bytes": 54735,
-      "lines": 1197,
-      "sha256": "655ac9cd97b3ca2dc81367a1f5fb3fe6571a5fde9cc8c86d1565b8bc386ef83c",
-      "git_blob": "0662f9219eaba7f90514818457bdf5d1df0c4192",
+      "bytes": 56491,
+      "lines": 1232,
+      "sha256": "15451ab97166c2b7a3e435b409ed599fddf07fe2efd587ce5b81dd922148674f",
+      "git_blob": "d8249795052e75176338b643066b9a0b06a95988",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "The per-installation API keypair (study §6.2): the license key is the installation's IDENTITY; this keypair is its CREDENTIAL. Generated once, at first use (the registration act), and never silently regenerated — a lost or corrupt key is a "
@@ -865,10 +865,10 @@
     },
     {
       "path": "app/SvcApp/Data.cs",
-      "bytes": 77909,
-      "lines": 1803,
-      "sha256": "1650b3b9c25fc69afccbd990fd884924341f00741117f35081c56a0f35d0fd60",
-      "git_blob": "05a1d6cb9226dd66522411ba126cccd135ddab7b",
+      "bytes": 78588,
+      "lines": 1817,
+      "sha256": "616da25f619977fd9dc526e37c679e9e641b1d712b3b2a8d98ef2bc3ca16ef99",
+      "git_blob": "0b57597d48201e9fb651e41e332cdee6097cb4b4",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Dashboard data service. Every figure is queried live from the active company database (the connection string resolved by already targets the selected company). Semantics: customers = customer rows in the canonical `parties` master (migratio"
@@ -882,6 +882,16 @@
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Central keyboard-arrow date control (owner directive 2026-12-02): when focus is in a date field, Up/Down step the focused day/month/year segment and Left/Right move between segments, mirrored under RTL. Registered once in App startup as a D"
+    },
+    {
+      "path": "app/SvcApp/DbEnc.cs",
+      "bytes": 19796,
+      "lines": 419,
+      "sha256": "399d3d4bbb026f04e1e4ead75f8f376296175b52fd0a9aa8ca1b29513296baff",
+      "git_blob": "7d07ecbd2d86ec5aea0a76c5495cf9ace460124d",
+      "role": "C# source; inspect declarations and callers for semantic impact",
+      "area": "Desktop presentation layer and user interaction",
+      "description": "SQLite database encryption key custody and safe migration of existing plaintext company databases."
     },
     {
       "path": "app/SvcApp/DbGuard.cs",
@@ -1275,10 +1285,10 @@
     },
     {
       "path": "app/SvcApp/PosSync.cs",
-      "bytes": 33519,
-      "lines": 656,
-      "sha256": "24e70c1599bba0e9dc9b29e5775f396ebdc1d636823ff61af321c2526a590f5f",
-      "git_blob": "9584b546338555350e4fd847d0fe1e3682e8b468",
+      "bytes": 33994,
+      "lines": 664,
+      "sha256": "9ac92ff642c870b63fc726ba36ffd40d744a6a76f4b1472778bc65ba6739840e",
+      "git_blob": "8a973110dd445567639a330bd4224635142c0907",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "POS sync engine (friend-review item: POS sync was a viewer over an outbox nobody produced into or drained). Model chosen after comparing Dynamics 365 Commerce offline/channel sync, ERPNext POS and Odoo POS: local-first transactional outbox,"
@@ -1355,10 +1365,10 @@
     },
     {
       "path": "app/SvcApp/RcyBnS.cs",
-      "bytes": 75464,
+      "bytes": 75370,
       "lines": 1534,
-      "sha256": "41868ec3cf6698a408f001eff747a821604093437648e5cabe713f171cf7db38",
-      "git_blob": "ee9e452a1670f88f3b47d6ae34577300eb80cd3f",
+      "sha256": "7899268d7d543f79328d5080b9794fd7bf7ed310412ac64488d6261e0bda5246",
+      "git_blob": "9bdd09a79d8c0a5d537f73a15e47d8542e70a288",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Soft-deleted master-data row exposed by the company recycle bin. Table and column names are always resolved from a static whitelist — never from user input."
@@ -1425,10 +1435,10 @@
     },
     {
       "path": "app/SvcApp/SchMig.cs",
-      "bytes": 22540,
-      "lines": 502,
-      "sha256": "79763e11d90a5a47adea13f7e8541b61cfc9e24a2278b2d5a13374c2078ebc09",
-      "git_blob": "248159eb96e1b2f2c610d7d3140fa5a7cdb633be",
+      "bytes": 23898,
+      "lines": 527,
+      "sha256": "3f1aa815b53565357d0f907e5bdb245cd404fa8cb7759ea6c4a220e84e10a049",
+      "git_blob": "badf270a0e3623d56fc4953887bfc7f0239d6935",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Applies ordered SQL migrations from dba/mig/{sqlite|postgresql} to a company database. Provider-specific: SQLite files are never executed against PostgreSQL and vice versa."
@@ -1572,6 +1582,16 @@
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Central ShouTech ERP visual identity and window manager. Normal ShouTech windows: InitializeComponent(); VisuId.ApplyWindow(this); Visual definitions are stored centrally in: Themes/VisuId.xaml This class contains centralized: - visual iden"
+    },
+    {
+      "path": "app/SvcApp/VndBkp.cs",
+      "bytes": 14970,
+      "lines": 311,
+      "sha256": "cbc6f01d5e9f0b2aabfb1d9d587e863b36c2872c3cb53d0ea594b4efbb85afa6",
+      "git_blob": "4a1bdce74fa6bde1ebb16d56556766aa18d5c43b",
+      "role": "C# source; inspect declarations and callers for semantic impact",
+      "area": "Desktop presentation layer and user interaction",
+      "description": "Configured vendor public key PEM, or null. The real key does not exist yet: absent key means sealing and upload refuse (fail closed), never a fallback key."
     },
     {
       "path": "app/SvcApp/WarnGate.cs",
@@ -3675,10 +3695,10 @@
     },
     {
       "path": "dba/mig/checksums.json",
-      "bytes": 156650,
-      "lines": 3490,
-      "sha256": "d7c9008515f0f8d923a20efe3742d9d03f09617462596c616ab8b4acf9044658",
-      "git_blob": "9077d2cf0a4166684dbc5d49d74805a594938b12",
+      "bytes": 157352,
+      "lines": 3506,
+      "sha256": "34ce86e3aa9a1c98e22104141682d8c3eb0860ce6873a96325ac4e0d6332516c",
+      "git_blob": "e126be9553672db21449becc80e29beaedc85d48",
       "role": "Structured configuration, localization, or data",
       "area": "Canonical database definitions and forward-only migrations",
       "description": "Structured configuration, localization, or data"
@@ -3765,10 +3785,10 @@
     },
     {
       "path": "dba/mig/postgresql/sys.sql",
-      "bytes": 391555,
-      "lines": 2834,
-      "sha256": "8b45cb0c173dfe60560d07d4c3d498b0cdc4144631344091813672301f7aeb59",
-      "git_blob": "33724cca2778ad9570d161e75f723279dfda8f28",
+      "bytes": 398074,
+      "lines": 2898,
+      "sha256": "bc51c64d577bd26cd1bf7839fd2f17f78c5f1a26e435daec70b1895fc78b3cf6",
+      "git_blob": "225596659d6ba2ed72eaee4f4aa3229afa823b1e",
       "role": "Database schema or migration SQL",
       "area": "Canonical database definitions and forward-only migrations",
       "description": "Database schema or migration SQL"
@@ -3865,10 +3885,10 @@
     },
     {
       "path": "dba/mig/sqlite/sys.sql",
-      "bytes": 372816,
-      "lines": 3262,
-      "sha256": "d3baeaef0617dfa566a9c02ff4e727ff326f8aa3a7a09e44dff9866fbca71ef4",
-      "git_blob": "bd7c7ac7dc5c7c630008cd2f455d83dda8f5e55f",
+      "bytes": 379335,
+      "lines": 3326,
+      "sha256": "be45d2005f13decf0c8ebd79ddad06a8ed8e988af04189bf310dc73fcdf14ef9",
+      "git_blob": "74d22ca1d7ab63fa5944b9999046f9c89ea72ded",
       "role": "Database schema or migration SQL",
       "area": "Canonical database definitions and forward-only migrations",
       "description": "Database schema or migration SQL"
@@ -3994,6 +4014,26 @@
       "description": "Documentation: ShouTech ERP Development Guide"
     },
     {
+      "path": "dev/BkpDec/BkpDec.csproj",
+      "bytes": 940,
+      "lines": 24,
+      "sha256": "e837f14bf8a8c3ce8ea683db03b4cff1c426abf5104ee16369143a9dc5f72877",
+      "git_blob": "da265935b815b794c9f11d9a0ad152e92639b107",
+      "role": ".NET project/build configuration",
+      "area": "Repository root and build metadata",
+      "description": ".NET build configuration for assembly BkpDec, target net10.0"
+    },
+    {
+      "path": "dev/BkpDec/Program.cs",
+      "bytes": 7550,
+      "lines": 176,
+      "sha256": "99158a1e2b84d93d748bb43cda43129508a1dfb5ca7ef14c56d9b1390fbbf7e0",
+      "git_blob": "0330708d6464b71344d76a16fa7ed0ece648943b",
+      "role": "C# source; inspect declarations and callers for semantic impact",
+      "area": "Repository root and build metadata",
+      "description": "Encrypted PEM private key file outside the project, unlocked by a passphrase that is never stored or logged."
+    },
+    {
       "path": "dev/LicCr/Cli.cs",
       "bytes": 25439,
       "lines": 542,
@@ -4065,10 +4105,10 @@
     },
     {
       "path": "dev/README.md",
-      "bytes": 3091,
-      "lines": 68,
-      "sha256": "09439ba9e174eb252f785d14e26f6c0375251c762847bc1754c9f58a9b3d608e",
-      "git_blob": "1a41c52d3f838bb81beb3e3ededb3a0ee077ac83",
+      "bytes": 3902,
+      "lines": 84,
+      "sha256": "0f87783e0707d002cae8211b56645a3e4a0127cb588730c943b9f295427c9f58",
+      "git_blob": "9dd03abf96b8e309810ff6a2834526199ee62174",
       "role": "Engineering or product documentation",
       "area": "Repository root and build metadata",
       "description": "Documentation: Developer-only folder"
@@ -4625,10 +4665,10 @@
     },
     {
       "path": "docs/FILE_DEPENDENCIES.json",
-      "bytes": 903176,
-      "lines": 20801,
-      "sha256": "efad83a22221fc6969b2f3776d2e96d6efd303c6a3222acf86e957e80e4366c1",
-      "git_blob": "34b92a4499f42e1add5574fcfbbfb5f38a41d1e2",
+      "bytes": 905014,
+      "lines": 20835,
+      "sha256": "ee801e10013102b3e4d1def7051d81e7d15f0abcce71f622a9133ddef08a747e",
+      "git_blob": "e604142acc158e0402eb8a32e3a83b1d05063f95",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4637,28 +4677,28 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2660,
       "lines": 59,
-      "sha256": "3551794a6bc183874e50b0b41cbeb9d03a2ff70e7a00b85cf5f385d8c17f9e6f",
-      "git_blob": "2282a851a9465fce1c5fa2b6a9c9b8344c861ff5",
+      "sha256": "d5baabbb511fd6c6456243c695aac090b079f202b119eda5adf87589c0dd4fd9",
+      "git_blob": "c9f8ab5aa3cdebf14ff6266829187f607f1d52bc",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
     },
     {
       "path": "docs/FILE_INDEX.md",
-      "bytes": 316755,
-      "lines": 1185,
-      "sha256": "c694dfa259d2380134341e30583fb366e4d3bef68fcac62eca7e800953c29e8c",
-      "git_blob": "9acc81b324d258474f96d43f2497e4d13fd04f70",
+      "bytes": 317570,
+      "lines": 1187,
+      "sha256": "be309ad0a9c0b3975a9dfbc856124956f44f94b3d1068790fa6c98117b47e9f6",
+      "git_blob": "d19eeb7c26003acdf7814e91076daf6625dc30c9",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
     },
     {
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
-      "bytes": 485048,
-      "lines": 15721,
-      "sha256": "29325c9f45b2652014442760d43b45ac767e383e37290c2d3c27e51e586ada22",
-      "git_blob": "a6e44bb7cf078ec6662a456a04ae75d54c70305e",
+      "bytes": 485454,
+      "lines": 15735,
+      "sha256": "8e517876be630f452ba92621573d4ceadcea243b3b36a73b762fa86a758a6129",
+      "git_blob": "78ccec3bb45d7257907513f5447a5a7d0c629faf",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4882,6 +4922,16 @@
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: Invoice family — Phenix reference pass + posting rule (INV1, 2026-11-24)"
+    },
+    {
+      "path": "docs/issue38-workflow-pending.patch",
+      "bytes": 1811,
+      "lines": 43,
+      "sha256": "304057314b25770d2337cb1c3d6be772fbdd906086372d17bb993cacbbeed6ac",
+      "git_blob": "3a298e078205ac3f12dff7fbe17959827f47d53d",
+      "role": "Repository asset; inspect owning module documentation",
+      "area": "Architecture, engineering, product and user documentation",
+      "description": "Repository asset; inspect owning module documentation"
     },
     {
       "path": "docs/ITEM_MOVEMENT_2026-12-18.md",
@@ -5145,10 +5195,10 @@
     },
     {
       "path": "docs/OPTIONS_STAGE10_2026-12-08.md",
-      "bytes": 12085,
+      "bytes": 12119,
       "lines": 179,
-      "sha256": "1999b4b9a19a185bcc194ed9de1ccbb53d0d6f6fe2a92d6c9fd6351e9932e4a1",
-      "git_blob": "eb03ec11c27a5636a317eabf0e5bf71b9a726b69",
+      "sha256": "56f14828544f8d31effa5da3da390fb6f9acc373fdb51b662f2821d52970dec6",
+      "git_blob": "e7c9660bf802669be4ce395e173c0ed2f0364f81",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: Stage 10 — Options, tools, security, licensing (2026-12-08)"
@@ -5255,10 +5305,10 @@
     },
     {
       "path": "docs/POS_SYNC_RECEIVER.md",
-      "bytes": 12583,
+      "bytes": 12547,
       "lines": 246,
-      "sha256": "0a29ad770796e79140c296be29fcd03029dc6e0a55f7dd86560e301a894338c3",
-      "git_blob": "afb2f828eb5604395dcebcaea9c9057eb7c179bf",
+      "sha256": "02b08b0071fd813133df98d75b7b73d5b81e72901bb28b1954fc6f07edf64ac7",
+      "git_blob": "c48a4540cab853d06496500a1394b2b636867f4c",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: POS sync receiver contract"
@@ -5635,10 +5685,10 @@
     },
     {
       "path": "docs/SECURITY_SALE_CHECKLIST.md",
-      "bytes": 9439,
+      "bytes": 9457,
       "lines": 164,
-      "sha256": "2d872b1186df15256d1b6e970b5c865bf757831fb60b379f154505a5da3d0b5a",
-      "git_blob": "36d37f85468256576f3a5afdf00bd49df9712c28",
+      "sha256": "370e2c3933753d9df0c01bdc62d402dcb6d8c2df287b106062af853595cfa68a",
+      "git_blob": "edc55bb349f3107d5cfeb4e31bc21ad0ef8ae1d0",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: Security, licensing & distribution — sale-readiness checklist"
@@ -5682,6 +5732,16 @@
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: SOFT_DELETE_STUDY — Recycle Bin completion (phase-gate study)"
+    },
+    {
+      "path": "docs/STAGE5_2026-12-30.md",
+      "bytes": 26243,
+      "lines": 367,
+      "sha256": "8cedfe0219a8372cf6c6ca93b06ff3337a7c6292086c09bff5bae6fe2342a2ab",
+      "git_blob": "37771a863687f7a56f7b47b76eb84e38d74e66e4",
+      "role": "Engineering or product documentation",
+      "area": "Architecture, engineering, product and user documentation",
+      "description": "Documentation: Stage 5 — system / security / database / backup / permissions / licensing / performance / build / CI"
     },
     {
       "path": "docs/STARTUP_PERF_STUDY.md",
@@ -5795,10 +5855,10 @@
     },
     {
       "path": "docs/TELEMETRY_BACKUP_STUDY.md",
-      "bytes": 49201,
-      "lines": 840,
-      "sha256": "9f0438746e81d9cfba7628226d7880149e83bd444d541c619fa68fe292124703",
-      "git_blob": "995906ad310ca71e4bc97497ea4d927b8b50bfd1",
+      "bytes": 50082,
+      "lines": 855,
+      "sha256": "5668eb1c760c181f36bb2136ca618757fc388ddb171eeddef7bb527e8dd27222",
+      "git_blob": "3deebfb918ca2597a0d2ca81a5e921bb75c4178b",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: Telemetry, Daily Backup Upload & License Enforcement — Design Study"
@@ -6035,10 +6095,10 @@
     },
     {
       "path": "docs/ULTIMATE_PLAN_2026-12-30.md",
-      "bytes": 194764,
-      "lines": 435,
-      "sha256": "d021a2c629accf573706a57e761baeced975041944b9ea67a1f9ff38a00b8edb",
-      "git_blob": "463be04e55ccbc08004c1316f85abecd9a84a8c8",
+      "bytes": 197334,
+      "lines": 438,
+      "sha256": "0415e1c2403260613081af1f4e25fa939bdcb1aa4506c60f5f5f0b25b672ecfb",
+      "git_blob": "43eead92f65be97c3642d21c4f7575139c98a490",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: خطة Ultimate الكاملة — ShouTech ERP (2026-12-30)"
@@ -6275,20 +6335,20 @@
     },
     {
       "path": "pkg/build-installer.ps1",
-      "bytes": 16703,
+      "bytes": 16769,
       "lines": 302,
-      "sha256": "32846b2db7d6ab934077bac00beb04d62e03351bd9f041bf9cb65c92f418d241",
-      "git_blob": "8ed66424bf158c1cd26511182847c3e043e4558a",
+      "sha256": "a7f5ecefeeb187caeda59634a2616ecccd05bd4a42d75d4d2a48e43339ec576d",
+      "git_blob": "cc7fb86008a1d70aa15dd9dad5481c35acfece10",
       "role": "Repository asset; inspect owning module documentation",
       "area": "Repository root and build metadata",
       "description": "Repository asset; inspect owning module documentation"
     },
     {
       "path": "pkg/EULA.txt",
-      "bytes": 48402,
-      "lines": 655,
-      "sha256": "9f521b11a8748933252227f34f03fddac2853034c348526f426c71e16b2df6e1",
-      "git_blob": "5c075a52f8a92f5db7e3a77fe92e2e211550d722",
+      "bytes": 49387,
+      "lines": 670,
+      "sha256": "d00fed0d6459b0e95b572a4b21d10b39dbfec2b7c0b24d25e61e4349ef0aa23f",
+      "git_blob": "a77e6c6b09a182f108838b39c30ed5aa76b62aca",
       "role": "Repository asset; inspect owning module documentation",
       "area": "Repository root and build metadata",
       "description": "Repository asset; inspect owning module documentation"
@@ -6305,20 +6365,20 @@
     },
     {
       "path": "pkg/ShouTech.iss",
-      "bytes": 79195,
-      "lines": 1025,
-      "sha256": "35bd28fae37b578d68c340f0a91598e1e187f625a945ffbd013966ee88a59624",
-      "git_blob": "8250be133e065b766463075e76a738727097c185",
+      "bytes": 80624,
+      "lines": 1059,
+      "sha256": "1b753f5b64429f7c2d5205c08b8e5694b0cdee8bc911485a2ee5eb51ef13de75",
+      "git_blob": "9aa868752047a21c60ccb1ae528faa20056b8270",
       "role": "Repository asset; inspect owning module documentation",
       "area": "Repository root and build metadata",
       "description": "Repository asset; inspect owning module documentation"
     },
     {
       "path": "pkg/THIRD-PARTY-NOTICES.txt",
-      "bytes": 17088,
-      "lines": 323,
-      "sha256": "95d2edab70a786f93707e4d1956a9541f91a5f9e91361af06ceb347b199b4063",
-      "git_blob": "9f8a4d69dba44d752d574a04ba16519968d7ac49",
+      "bytes": 17490,
+      "lines": 328,
+      "sha256": "4cc75bd97349ca3e66d17b6d64b6af28ec2aab53507a1310434e4612418476bd",
+      "git_blob": "488d0976a83bd7d51ebbeebcc814c156236fca7d",
       "role": "Repository asset; inspect owning module documentation",
       "area": "Repository root and build metadata",
       "description": "Repository asset; inspect owning module documentation"
@@ -6615,10 +6675,10 @@
     },
     {
       "path": "ShouTech.ERP.csproj",
-      "bytes": 10234,
-      "lines": 169,
-      "sha256": "816416b46d3204fc8f7d8849bd463094497ab23932bf13437c9e5d177b8716ca",
-      "git_blob": "d13a2d92318345e0bd7becb80b279ef10eafde54",
+      "bytes": 10340,
+      "lines": 170,
+      "sha256": "8d9c84d352be68c35696d35bd08b854cf74917115888058578d2ae6e33e3a85e",
+      "git_blob": "508d5697587e7217f681d335852cf1e7dc356616",
       "role": ".NET project/build configuration",
       "area": "Repository root and build metadata",
       "description": ".NET build configuration for assembly ShouTech.ERP, target net10.0-windows"
@@ -7395,10 +7455,10 @@
     },
     {
       "path": "src/Infra/GuardedDb.cs",
-      "bytes": 12776,
-      "lines": 371,
-      "sha256": "a5578fac745b03761352644c74ac57e2476d9dc7c5195356a25c9cc650005377",
-      "git_blob": "0e6b9751d4c9cc7a91c64daf27cabff3bfa08223",
+      "bytes": 13121,
+      "lines": 377,
+      "sha256": "b45ec79ad39a6ea365e5170a62a8eec40d95bdc3b933c84e55a601221439ab84",
+      "git_blob": "44e62f4522884948f6f4895e5309fb3dd8ee5a08",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Database providers and infrastructure adapters",
       "description": "SQLite connection whose commands pass the license write gate before executing (see )."
@@ -7415,10 +7475,10 @@
     },
     {
       "path": "src/Infra/Infra.csproj",
-      "bytes": 438,
-      "lines": 15,
-      "sha256": "cb1eef2c11c764412594eab84e906f622bdd012b8d9689247a8cce3fb45083a8",
-      "git_blob": "2fe4db264650e49ae383b3c4c3dc797fb0b1911e",
+      "bytes": 519,
+      "lines": 16,
+      "sha256": "c140679c3c84a5cea1517cc5980b93f0fcf6c9cc84b325e3e9314ddb33b653b4",
+      "git_blob": "da036213254dcb504b65c06d454c25441c90fdb7",
       "role": ".NET project/build configuration",
       "area": "Database providers and infrastructure adapters",
       "description": ".NET build configuration for target net10.0"
@@ -7745,20 +7805,20 @@
     },
     {
       "path": "svc/Program.cs",
-      "bytes": 3074,
-      "lines": 85,
-      "sha256": "892b52fa68fed0a199b2c1ff9115e3b46a573a38bb9104db6d734715da870af7",
-      "git_blob": "ee9a4aacd3c16042172a82f778c7cd8be65ba1bd",
+      "bytes": 3151,
+      "lines": 86,
+      "sha256": "c89e470815e8559371923ba841253a5003badce9920043c0d1f87277e15772fe",
+      "git_blob": "702794f3ff7de49e23b8e0dba40e82ee2b718d09",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Independent Windows background worker",
       "description": "Declares ServiceHealth"
     },
     {
       "path": "svc/svc.csproj",
-      "bytes": 2105,
-      "lines": 45,
-      "sha256": "be76522e3d0c68b1b00eb2022d780e75b17ad347601b4db7903ffea7d241235e",
-      "git_blob": "fa86b35d0b4c0024bf5a07bf94c20d8e1118014e",
+      "bytes": 2186,
+      "lines": 46,
+      "sha256": "50f6c5f3fdd3c747d55ce4dd8dccc4ab8651afd9c57a26bf3724940946f9aff7",
+      "git_blob": "93dd67803aa87236dc02625d3d9855616da78eea",
       "role": ".NET project/build configuration",
       "area": "Independent Windows background worker",
       "description": ".NET build configuration for assembly svc, target net10.0"
@@ -7875,10 +7935,10 @@
     },
     {
       "path": "tests/Kern.Tests/BkpCmpT.cs",
-      "bytes": 12208,
-      "lines": 237,
-      "sha256": "ca265e79870c7719c326b10be55b42ed315ba357bb423094ec8404e95c1e2d12",
-      "git_blob": "d86d4bab9bafb98ba4705c7898233d6675a57a29",
+      "bytes": 13903,
+      "lines": 265,
+      "sha256": "f7d694319007ba4843509d1c1deae49dd2580c993e7b69e766f4c23a49b03a50",
+      "git_blob": "3a99988d85e9aa01a7aa9c3df4cdd9c88ce8e674",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Complete-backup contract (owner concern 2026-12-30: the backup skipped users). A complete backup must carry identity (users with password hashes, roles, permission grants), audit, settings, preference/design files and empty tables, and a cl"
@@ -8074,6 +8134,16 @@
       "description": "Cycles verification (2026-12-16): service-layer RBAC for HR, CRM and manufacturing. The windows already gate these operations; a direct service caller must not bypass them. Denial throws the cataloged permission error before any repository/"
     },
     {
+      "path": "tests/Kern.Tests/DbEncT.cs",
+      "bytes": 5974,
+      "lines": 166,
+      "sha256": "a584379caad992a4c8c0d038f85237752b882d85fcbdfdc8c0610ea5666411f1",
+      "git_blob": "d9e768c42f4c1f716109c61325de017ee7f779cb",
+      "role": "C# source; inspect declarations and callers for semantic impact",
+      "area": "Automated regression, contract and integration tests",
+      "description": "Database-at-rest encryption (stage 5, owner 2026-12-30): SQLite3 Multiple Ciphers page encryption with a random per-company key, safe migration of an existing plaintext database (pre-migration backup + count verification), wrong/no key refu"
+    },
+    {
       "path": "tests/Kern.Tests/DefSvT.cs",
       "bytes": 88869,
       "lines": 1664,
@@ -8155,10 +8225,10 @@
     },
     {
       "path": "tests/Kern.Tests/EulaT.cs",
-      "bytes": 16356,
+      "bytes": 16354,
       "lines": 325,
-      "sha256": "fae9b6bc1de7e8a766d445e33054dcf6c778cf339daeef6c6307eb11b0ae2638",
-      "git_blob": "0bb83e910c821f090b28135533694304351e437e",
+      "sha256": "dfbd05fbddcc31e145d69a26a08568b86befff000a3d2a7c7ddea81522094412",
+      "git_blob": "8b724e5edfbd67ed03ed2fe2d0aa0e0a346ed160",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "EULA phase (2026-12-10): scroll-to-bottom acceptance gate, bilingual draft parity, installer contract, and the compared-program name audit of shipped/user-visible text."
@@ -8805,10 +8875,10 @@
     },
     {
       "path": "tests/Kern.Tests/PosSyncT.cs",
-      "bytes": 8560,
-      "lines": 178,
-      "sha256": "31766404342809c0a212ceb549a39692c3c3465c3fc4053862e2f18435ae9b5f",
-      "git_blob": "d924d7b7365ce88620d314a23243f9f4880280b2",
+      "bytes": 9400,
+      "lines": 194,
+      "sha256": "c49a266ffea2eb5d0cc43a8bcbcb12231dd1f4a2463470da620a1733311e50e7",
+      "git_blob": "1feee0526da0ea5d90cc0970564d3b43c43d7f0a",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Declares PosSyncT"
@@ -9342,6 +9412,16 @@
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Voucher monitor (Man 2026-12-25): dangerous, admin only, and automatic — it shows voucher errors (numbering, FX deviation, balance, accounts, periods) instead of hand-editing vouchers. Source guards, no WPF."
+    },
+    {
+      "path": "tests/Kern.Tests/VndBkpT.cs",
+      "bytes": 5511,
+      "lines": 136,
+      "sha256": "4efc4660e0a4657b5a7fae1bf353c058121d61124859fa18902d4bac37d34803",
+      "git_blob": "5c60e462dd291de0a6f3f89fe6725c7ca0824a8d",
+      "role": "C# source; inspect declarations and callers for semantic impact",
+      "area": "Automated regression, contract and integration tests",
+      "description": "Vendor daily-backup envelope (stage 5, owner 2026-12-30): plain ZIP container with no password, inner backup AES-256-GCM under a per-copy data key wrapped to the vendor company public key, retention of exactly two copies per company folder,"
     },
     {
       "path": "tests/Kern.Tests/WhBinT.cs",
@@ -9944,6 +10024,16 @@
       "description": "C# implementation; no XML summary or top-level type declaration detected"
     },
     {
+      "path": "tools/paritycheck.py",
+      "bytes": 7551,
+      "lines": 195,
+      "sha256": "0e54c1eae079d3479913916e1b0bbdf2c3a901f9fe900044b9a17c5c91b630a9",
+      "git_blob": "58eaeefe35fc489d433dbf80c97b2306ceb1a7fb",
+      "role": "Developer automation or verification script",
+      "area": "Developer tooling, migration runner and verification harnesses",
+      "description": "Developer automation or verification script"
+    },
+    {
       "path": "tools/PerfT/PerfHarness.csproj",
       "bytes": 1355,
       "lines": 33,
@@ -10185,20 +10275,20 @@
     },
     {
       "path": "tools/SqlMig/Program.cs",
-      "bytes": 20993,
-      "lines": 448,
-      "sha256": "7d8e011ffd69c811b651f7ec0e6b1753770869b8a0f5138390732bbaa38c24ed",
-      "git_blob": "c78d14f16f6442e3b4efc01e1ad4f633ea33cb1f",
+      "bytes": 21078,
+      "lines": 449,
+      "sha256": "4c49e94e6e7b2075c7ccc91ef9d64f7c07cccd3d93424218c0d5027a068a34d8",
+      "git_blob": "b6c26ac4026a71f5b028f32c78802f2720f36dee",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Developer tooling, migration runner and verification harnesses",
       "description": "Declares Program"
     },
     {
       "path": "tools/SqlMig/SqlMigrator.csproj",
-      "bytes": 517,
-      "lines": 15,
-      "sha256": "c3f695eda238e2def054ee3d8a817448c468046154fe4cb3a500682f8d1904ad",
-      "git_blob": "2db38bab4f8a3fa935a697ba7bb9a19695955f3b",
+      "bytes": 598,
+      "lines": 16,
+      "sha256": "910744008531b14e4a4cc64fd256301011430d7b5f0364952d8b12add15fbabf",
+      "git_blob": "cd0fa73a4b96b67521b258b48698b96092190b3f",
       "role": ".NET project/build configuration",
       "area": "Developer tooling, migration runner and verification harnesses",
       "description": ".NET build configuration for target net10.0"
@@ -11346,6 +11436,7 @@
       "app/SvcApp/Entitlements.cs",
       "app/SvcApp/ErrorCatalog.cs",
       "app/SvcApp/Fingerprint.cs",
+      "app/SvcApp/FldLbl.cs",
       "app/SvcApp/GridEngine.cs",
       "app/SvcApp/GridLayoutBehavior.cs",
       "app/SvcApp/GridSearchBehavior.cs",
@@ -12054,6 +12145,7 @@
       "tests/Kern.Tests/FamT.cs",
       "tests/Kern.Tests/FinMenuT.cs",
       "tests/Kern.Tests/FinStmtT.cs",
+      "tests/Kern.Tests/FldLblT.cs",
       "tests/Kern.Tests/FxDiffT.cs",
       "tests/Kern.Tests/GlossT.cs",
       "tests/Kern.Tests/GlPstT.cs",
@@ -12418,6 +12510,7 @@
       "app/SvcApp/Entitlements.cs",
       "app/SvcApp/ErrorCatalog.cs",
       "app/SvcApp/Fingerprint.cs",
+      "app/SvcApp/FldLbl.cs",
       "app/SvcApp/GridEngine.cs",
       "app/SvcApp/GridLayoutBehavior.cs",
       "app/SvcApp/GridSearchBehavior.cs",
@@ -13126,6 +13219,7 @@
       "tests/Kern.Tests/FamT.cs",
       "tests/Kern.Tests/FinMenuT.cs",
       "tests/Kern.Tests/FinStmtT.cs",
+      "tests/Kern.Tests/FldLblT.cs",
       "tests/Kern.Tests/FxDiffT.cs",
       "tests/Kern.Tests/GlossT.cs",
       "tests/Kern.Tests/GlPstT.cs",
@@ -13420,6 +13514,7 @@
       "app/SvcApp/Entitlements.cs",
       "app/SvcApp/ErrorCatalog.cs",
       "app/SvcApp/Fingerprint.cs",
+      "app/SvcApp/FldLbl.cs",
       "app/SvcApp/GridEngine.cs",
       "app/SvcApp/GridLayoutBehavior.cs",
       "app/SvcApp/GridSearchBehavior.cs",
@@ -13867,6 +13962,7 @@
       "tests/Kern.Tests/EulaT.cs",
       "tests/Kern.Tests/FamT.cs",
       "tests/Kern.Tests/FinStmtT.cs",
+      "tests/Kern.Tests/FldLblT.cs",
       "tests/Kern.Tests/GlPstT.cs",
       "tests/Kern.Tests/GrdNvT.cs",
       "tests/Kern.Tests/GridSortBehaviorTests.cs",
@@ -14334,6 +14430,19 @@
       "dba/DBChart.md",
       "docs/FILE_ABBR.md"
     ],
+    "docs/STAGE5_2026-12-30.md": [
+      "app/SvcApp/Backup.cs",
+      "app/SvcApp/DbEnc.cs",
+      "app/SvcApp/VndBkp.cs",
+      "dba/mig/checksums.json",
+      "docs/FILE_INDEX.md",
+      "docs/issue38-workflow-pending.patch",
+      "docs/ULTIMATE_PLAN_2026-12-30.md",
+      "pkg/THIRD-PARTY-NOTICES.txt",
+      "tests/Kern.Tests/BkpCmpT.cs",
+      "tools/migcheck.py",
+      "tools/paritycheck.py"
+    ],
     "docs/STARTUP_PERF_STUDY.md": [
       "cfg/appset.json",
       "tests/Kern.Tests/PerfBudgetT.cs",
@@ -14363,6 +14472,7 @@
       "docs/SERVICES_GAP_INVENTORY.md"
     ],
     "docs/TELEMETRY_BACKUP_STUDY.md": [
+      "app/SvcApp/VndBkp.cs",
       "cfg/appset.json"
     ],
     "docs/TOOLS_WINDOW_STUDY.md": [
@@ -14477,6 +14587,10 @@
     ],
     "docs/ZERO_WARNING_CLEANUP.md": [
       "tools/audit_window_context.py"
+    ],
+    "docs/issue38-workflow-pending.patch": [
+      "tools/bundle_migrations.py",
+      "tools/paritycheck.py"
     ],
     "docs/new_look_coverage.tsv": [
       "app/SvcApp/DlgSvc.cs",
@@ -15325,7 +15439,8 @@
     "app/SvcApp/Backup.cs": [
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md",
-      "docs/FILE_SEMANTIC_DEPENDENCIES.json"
+      "docs/FILE_SEMANTIC_DEPENDENCIES.json",
+      "docs/STAGE5_2026-12-30.md"
     ],
     "app/SvcApp/BatSrC.cs": [
       "docs/FILE_DEPENDENCIES.json",
@@ -15392,6 +15507,9 @@
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
+    ],
+    "app/SvcApp/DbEnc.cs": [
+      "docs/STAGE5_2026-12-30.md"
     ],
     "app/SvcApp/DbGuard.cs": [
       "docs/FILE_DEPENDENCIES.json",
@@ -15465,6 +15583,11 @@
       "tests/Kern.Tests/ProtPackT.cs"
     ],
     "app/SvcApp/Fingerprint.cs": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md",
+      "docs/FILE_SEMANTIC_DEPENDENCIES.json"
+    ],
+    "app/SvcApp/FldLbl.cs": [
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
@@ -15784,6 +15907,10 @@
       "docs/FILE_IMPACT_REPORT.md",
       "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
+    ],
+    "app/SvcApp/VndBkp.cs": [
+      "docs/STAGE5_2026-12-30.md",
+      "docs/TELEMETRY_BACKUP_STUDY.md"
     ],
     "app/SvcApp/WarnGate.cs": [
       "docs/FILE_DEPENDENCIES.json",
@@ -17135,6 +17262,7 @@
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json",
+      "docs/STAGE5_2026-12-30.md",
       "ShouTech.ERP.csproj",
       "src/Infra/MigBdR.cs",
       "tests/Kern.Tests/ProtPackT.cs",
@@ -17593,6 +17721,7 @@
       "docs/FILE_ABBR.md",
       "docs/FILE_DEPENDENCIES.json",
       "docs/REFACTOR.md",
+      "docs/STAGE5_2026-12-30.md",
       "docs/STRUCTURE_AUDIT.md",
       "README.md"
     ],
@@ -18233,6 +18362,7 @@
     "docs/ULTIMATE_PLAN_2026-12-30.md": [
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md",
+      "docs/STAGE5_2026-12-30.md",
       "docs/ULTIMATE_TOOLS_RESEARCH.md"
     ],
     "docs/ULTIMATE_S11_RESEARCH.md": [
@@ -18426,6 +18556,9 @@
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md"
     ],
+    "docs/issue38-workflow-pending.patch": [
+      "docs/STAGE5_2026-12-30.md"
+    ],
     "docs/new_look_coverage.tsv": [
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md",
@@ -18478,6 +18611,7 @@
       "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "docs/SECURITY_SALE_CHECKLIST.md",
+      "docs/STAGE5_2026-12-30.md",
       "pkg/build-installer.ps1",
       "pkg/README.md"
     ],
@@ -19356,7 +19490,8 @@
       "docs/BACKUP_COMPLETENESS_2026-12-30.md",
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md",
-      "docs/FILE_SEMANTIC_DEPENDENCIES.json"
+      "docs/FILE_SEMANTIC_DEPENDENCIES.json",
+      "docs/STAGE5_2026-12-30.md"
     ],
     "tests/Kern.Tests/BsCcyT.cs": [
       "docs/FILE_ABBR.md",
@@ -19526,6 +19661,11 @@
       "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "docs/FINANCIAL_REPORTS_STUDY.md"
+    ],
+    "tests/Kern.Tests/FldLblT.cs": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md",
+      "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "tests/Kern.Tests/FxDiffT.cs": [
       "docs/FILE_DEPENDENCIES.json",
@@ -20737,6 +20877,7 @@
       "docs/DATABASE_MIGRATIONS.md",
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md",
+      "docs/issue38-workflow-pending.patch",
       "docs/POS_STAGE5_2026-12-08.md",
       "docs/STOCK_RESERVATION_STUDY.md"
     ],
@@ -20791,7 +20932,12 @@
       "docs/FILE_ABBR.md",
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md",
+      "docs/STAGE5_2026-12-30.md",
       "docs/ULT_S3_RESEARCH_ACCEPTANCE_2026-12-30.md"
+    ],
+    "tools/paritycheck.py": [
+      "docs/issue38-workflow-pending.patch",
+      "docs/STAGE5_2026-12-30.md"
     ],
     "tools/report_designer_audit.py": [
       "docs/FILE_DEPENDENCIES.json",
