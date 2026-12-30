@@ -38,6 +38,7 @@ public static class XptCry
     public const byte KindDatasetIdentity = 2;
     public const byte KindPdfData = 3;
     public const byte KindCompanyIndex = 4;
+    public const byte KindLocalState = 5;
 
     private const int NonceLen = 12;
     private const int TagLen = 16;
@@ -204,7 +205,9 @@ public static class XptCry
         // Legacy sec folder fallback if the layout migration could
         // not move the protected key yet; new keys always write to
         // the Settings location.
-        var legacyPath = Path.Combine(AppPaths.Root, "sec", "xpt.key");
+        var legacyPath = File.Exists(Path.Combine(AppPaths.Settings, "xpt.key"))
+            ? Path.Combine(AppPaths.Settings, "xpt.key")
+            : Path.Combine(AppPaths.Root, "sec", "xpt.key");
         var readPath = File.Exists(path) ? path
             : File.Exists(legacyPath) ? legacyPath : path;
         try
@@ -230,5 +233,51 @@ public static class XptCry
     }
 
     private static string KeyFilePath()
-        => Path.Combine(AppPaths.Settings, "xpt.key");
+        => Path.Combine(AppPaths.Settings, "xpt.stc");
+}
+
+/// <summary>Local state files the customer must never read
+/// (owner 2026-12-30): license, trial, device, install and
+/// check-in state live in short opaque AES-256-GCM containers
+/// (KindLocalState), never plaintext JSON. A legacy plaintext
+/// file is read once, rewritten encrypted, then deleted.</summary>
+public static class SecSt
+{
+    public static string? Read(string opaquePath, params string[] legacyPaths)
+    {
+        if (File.Exists(opaquePath))
+        {
+            var text = System.Text.Encoding.UTF8.GetString(
+                XptCry.DecryptFromFile(opaquePath, XptCry.KindLocalState));
+            DeleteLegacy(legacyPaths);
+            return text;
+        }
+        foreach (var legacy in legacyPaths)
+        {
+            if (!File.Exists(legacy))
+                continue;
+            var text = File.ReadAllText(legacy);
+            Write(opaquePath, text, legacyPaths);
+            return text;
+        }
+        return null;
+    }
+
+    public static void Write(string opaquePath, string text,
+        params string[] legacyPaths)
+    {
+        XptCry.EncryptToFile(opaquePath,
+            System.Text.Encoding.UTF8.GetBytes(text), XptCry.KindLocalState);
+        DeleteLegacy(legacyPaths);
+    }
+
+    public static void DeleteLegacy(params string[] legacyPaths)
+    {
+        foreach (var legacy in legacyPaths)
+        {
+            try { if (File.Exists(legacy)) File.Delete(legacy); }
+            catch (IOException) { /* next write retries */ }
+            catch (UnauthorizedAccessException) { /* next write retries */ }
+        }
+    }
 }

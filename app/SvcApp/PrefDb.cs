@@ -222,7 +222,12 @@ public static class PrefDb
         try
         {
             if (readCurrent() is not null)
+            {
+                // Already in the database: the plaintext legacy
+                // file must not remain visible (owner 2026-12-30).
+                ArchiveLegacyFile(legacyPath);
                 return null;
+            }
             if (!File.Exists(legacyPath))
                 return null;
             var content = File.ReadAllText(legacyPath);
@@ -240,20 +245,20 @@ public static class PrefDb
         }
     }
 
-    /// <summary>Archives a legacy preference file after its
-    /// content reached the database. Best effort: a locked file
-    /// stays, but nothing writes preferences to it any more.</summary>
+    /// <summary>Deletes a legacy preference file after its
+    /// content reached the database (owner 2026-12-30: no
+    /// plaintext settings file remains visible, not even a
+    /// .migrated.bak archive). Best effort: a locked file is
+    /// retried on the next load.</summary>
     public static void ArchiveLegacyFile(string legacyPath)
     {
         try
         {
-            if (!File.Exists(legacyPath))
-                return;
+            if (File.Exists(legacyPath))
+                File.Delete(legacyPath);
             var archive = legacyPath + ".migrated.bak";
             if (File.Exists(archive))
-                archive = legacyPath + ".migrated-" +
-                    AppClock.UtcNow.ToString("yyyyMMddHHmmss", CultureInfo.InvariantCulture) + ".bak";
-            File.Move(legacyPath, archive);
+                File.Delete(archive);
         }
         catch (Exception ex)
         {

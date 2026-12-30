@@ -1,0 +1,80 @@
+using System;
+using System.IO;
+using System.Linq;
+using ShouTech.App.Services;
+using Xunit;
+
+namespace Kern.Tests;
+
+/// <summary>Owner 2026-12-30: sensitive local state must not
+/// appear to the customer. License/trial/device/install/check-in
+/// state lives in opaque encrypted containers; legacy plaintext
+/// is read once, rewritten encrypted, and deleted. No code path
+/// writes a plaintext .json under Settings.</summary>
+public sealed class SecStT
+{
+    [Fact]
+    public void LegacyPlaintextMigratesToEncryptedAndIsDeleted()
+    {
+        var dir = Path.Combine(Path.GetTempPath(),
+            "shoutech-secst-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(dir);
+        try
+        {
+            var legacy = Path.Combine(dir, "license.local.json");
+            var opaque = Path.Combine(dir, "lic.stc");
+            File.WriteAllText(legacy, "{\"key\":\"secret\"}");
+            Assert.Equal("{\"key\":\"secret\"}", SecSt.Read(opaque, legacy));
+            Assert.False(File.Exists(legacy));
+            Assert.True(File.Exists(opaque));
+            Assert.DoesNotContain("secret",
+                File.ReadAllText(opaque, System.Text.Encoding.Latin1));
+            Assert.Equal("{\"key\":\"secret\"}", SecSt.Read(opaque, legacy));
+        }
+        finally { Directory.Delete(dir, recursive: true); }
+    }
+
+    [Fact]
+    public void NoPlaintextJsonWrittenUnderSettings()
+    {
+        var root = FindRepoRoot();
+        var forbidden = new[]
+        {
+            "\"license.local.json\"", "\"trial.json\"", "\"device.json\"",
+            "\"verdict-cache.json\"", "\"checkin-state.json\"",
+            "\"queue.json\"", "\"pos-settings.json\"",
+        };
+        foreach (var file in Directory.EnumerateFiles(
+                     Path.Combine(root, "app"), "*.cs",
+                     SearchOption.AllDirectories))
+        {
+            foreach (var line in File.ReadLines(file))
+            {
+                if (!line.Contains("WriteAllText", StringComparison.Ordinal)
+                    && !line.Contains("WriteAllBytes", StringComparison.Ordinal))
+                    continue;
+                foreach (var name in forbidden)
+                    Assert.False(line.Contains(name, StringComparison.Ordinal),
+                        $"{file}: plaintext write of {name}");
+            }
+        }
+        // Opaque names are the production defaults.
+        var all = string.Join("\n", Directory.EnumerateFiles(
+                Path.Combine(root, "app"), "*.cs", SearchOption.AllDirectories)
+            .Select(File.ReadAllText));
+        foreach (var name in new[]
+                 { "lic.stc", "trl.stc", "dev.stc", "ins.stc", "seen.stc",
+                   "iky.stc", "sgn.stc", "bky.stc", "coms.stci" })
+            Assert.Contains(name, all);
+    }
+
+    private static string FindRepoRoot()
+    {
+        var dir = new DirectoryInfo(AppContext.BaseDirectory);
+        while (dir is not null
+               && !File.Exists(Path.Combine(dir.FullName, "ShouTech.ERP.csproj")))
+            dir = dir.Parent;
+        return dir?.FullName
+            ?? throw new InvalidOperationException("Repo root not found.");
+    }
+}

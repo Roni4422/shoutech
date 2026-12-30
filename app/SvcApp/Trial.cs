@@ -141,8 +141,8 @@ namespace ShouTech.App.Services
         {
             _keyStore = keyStore;
             _fingerprint = fingerprint;
-            _securityPath = securityPath ?? Path.Combine(AppPaths.Security, "trial.dat");
-            _appDataPath = appDataPath ?? Path.Combine(AppPaths.Cfg, "trial.json");
+            _securityPath = securityPath ?? Path.Combine(AppPaths.Security, "trs.stc");
+            _appDataPath = appDataPath ?? Path.Combine(AppPaths.Cfg, "trl.stc");
             _clock = clock ?? (() => AppClock.UtcNow);
             _programDataPath = programDataPath;
             _useRegistry = useRegistry;
@@ -166,7 +166,7 @@ namespace ShouTech.App.Services
 
             var copies = new List<string?>();
             copies.Add(ReadSecurityCopy());
-            copies.Add(ReadPlainCopy(_appDataPath));
+            copies.Add(ReadAppDataCopy());
             // Anti-reset redundancy (Man 2026-12-30): the signed
             // record also lives in ProgramData and the user registry,
             // so deleting the app-data folders and reinstalling does
@@ -374,15 +374,14 @@ namespace ShouTech.App.Services
             "ShouTech", "demo.dat");
 
         private string InstallMarkerPath => _installMarkerPath ??
-            Path.Combine(AppPaths.Settings, "install.id");
+            Path.Combine(AppPaths.Settings, "ins.stc");
 
         private string? ReadInstallMarker()
         {
             try
             {
-                return File.Exists(InstallMarkerPath)
-                    ? File.ReadAllText(InstallMarkerPath).Trim()
-                    : null;
+                return SecSt.Read(InstallMarkerPath,
+                    Path.Combine(AppPaths.Settings, "install.id"))?.Trim();
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
             {
@@ -398,8 +397,8 @@ namespace ShouTech.App.Services
             var created = Guid.NewGuid().ToString("N");
             try
             {
-                Directory.CreateDirectory(Path.GetDirectoryName(InstallMarkerPath)!);
-                File.WriteAllText(InstallMarkerPath, created);
+                SecSt.Write(InstallMarkerPath, created,
+                    Path.Combine(AppPaths.Settings, "install.id"));
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
             {
@@ -411,7 +410,7 @@ namespace ShouTech.App.Services
         private void WriteCopies(TrialPayload payload)
         {
             var envelope = Sign(payload);
-            WritePlainCopy(_appDataPath, envelope);
+            WriteAppDataCopy(envelope);
             WriteSecurityCopy(envelope);
             WritePlainCopy(_programDataPath ?? ProgramDataPath, envelope);
             WritePlainCopy(_roamingPath ?? RoamingPath, envelope);
@@ -460,6 +459,33 @@ namespace ShouTech.App.Services
             }
         }
 
+        private string? ReadAppDataCopy()
+        {
+            try
+            {
+                return SecSt.Read(_appDataPath,
+                    Path.Combine(AppPaths.Settings, "trial.json"));
+            }
+            catch (Exception ex)
+            {
+                AppHost.Errors.Report(ErrorCodes.TrialTampered, ex, "Trial.ReadAppDataCopy");
+                return null;
+            }
+        }
+
+        private void WriteAppDataCopy(string envelope)
+        {
+            try
+            {
+                SecSt.Write(_appDataPath, envelope,
+                    Path.Combine(AppPaths.Settings, "trial.json"));
+            }
+            catch (Exception ex)
+            {
+                AppHost.Errors.Report(ErrorCodes.LicenseCheckFailed, ex, "Trial.WriteAppDataCopy");
+            }
+        }
+
         private static string? ReadPlainCopy(string path)
         {
             try
@@ -492,9 +518,12 @@ namespace ShouTech.App.Services
         {
             try
             {
-                if (!File.Exists(_securityPath))
+                var legacy = Path.Combine(AppPaths.Settings, "trial.dat");
+                var readPath = File.Exists(_securityPath) ? _securityPath
+                    : File.Exists(legacy) ? legacy : _securityPath;
+                if (!File.Exists(readPath))
                     return null;
-                var raw = File.ReadAllBytes(_securityPath);
+                var raw = File.ReadAllBytes(readPath);
                 var plain = Unprotect(raw);
                 return plain is null ? Encoding.UTF8.GetString(raw) : Encoding.UTF8.GetString(plain);
             }
@@ -514,6 +543,7 @@ namespace ShouTech.App.Services
                     Directory.CreateDirectory(dir);
                 var bytes = Encoding.UTF8.GetBytes(envelope);
                 File.WriteAllBytes(_securityPath, Protect(bytes));
+                SecSt.DeleteLegacy(Path.Combine(AppPaths.Settings, "trial.dat"));
             }
             catch (Exception ex)
             {

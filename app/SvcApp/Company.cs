@@ -544,7 +544,16 @@ public sealed class NewCoReq
             MoveFile(Path.Combine(roots.RoamingShouTech, "barcode-design.cfg"), settings);
             MoveFile(Path.Combine(roots.ProgramDataShouTech, "sec", "bkpkey.dat"), settings);
             MoveTree(Path.Combine(roots.LocalShouTech, "einvoice"),
-                Path.Combine(settings, "einvoice"));
+                Path.Combine(settings, "eiv"));
+            MoveTree(Path.Combine(settings, "Designs"),
+                Path.Combine(settings, "dsg"));
+            MoveTree(Path.Combine(settings, "dbkeys"),
+                Path.Combine(settings, "kys"));
+            MoveTree(Path.Combine(settings, "Security"), settings);
+            MoveTree(Path.Combine(settings, "einvoice"),
+                Path.Combine(settings, "eiv"));
+            MoveTree(Path.Combine(settings, "msg-secrets"),
+                Path.Combine(settings, "msc"));
 
             // Database (the safe place).
             MoveFile(Path.Combine(roots.Root, "data", "companies.json"), database); // legacy plaintext; encrypted on first read
@@ -751,7 +760,7 @@ public sealed class NewCoReq
 
         /// <summary>DPAPI-protected vendor password blob (employees only).</summary>
         public static string VendorPasswordPath =>
-            Path.Combine(AppPaths.Settings, "pgsql-vendor.pwd");
+            Path.Combine(AppPaths.Settings, "pgp.stc");
 
         public static bool IsAvailable =>
             File.Exists(Path.Combine(BinDirectory, "postgres.exe"))
@@ -777,8 +786,10 @@ public sealed class NewCoReq
                 {
                     // Legacy Security folder (pre-consolidation installs
                     // whose layout migration could not move the blob).
-                    var legacy = Path.Combine(
-                        AppPaths.Root, "Security", "pgsql-vendor.pwd");
+                    var legacy = File.Exists(Path.Combine(
+                            AppPaths.Settings, "pgsql-vendor.pwd"))
+                        ? Path.Combine(AppPaths.Settings, "pgsql-vendor.pwd")
+                        : Path.Combine(AppPaths.Root, "Security", "pgsql-vendor.pwd");
                     if (!File.Exists(legacy))
                         return false;
                     path = legacy;
@@ -815,6 +826,7 @@ public sealed class NewCoReq
 
             SafeDir.EnsureProtected(AppPaths.Settings);
             File.WriteAllText(VendorPasswordPath, PgConn.ProtectPassword(password));
+            SecSt.DeleteLegacy(Path.Combine(AppPaths.Settings, "pgsql-vendor.pwd"));
         }
 
         /// <summary>

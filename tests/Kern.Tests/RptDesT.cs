@@ -442,8 +442,10 @@ public sealed class RptDesT
             foreach (var target in PrnTgts.All)
             {
                 var path = DesignFolderSvc.DefaultDesignPath(target, root);
-                Assert.True(File.Exists(path), target.Key);
+                Assert.True(File.Exists(DesignFolderSvc.ContainerPath(root)), target.Key);
                 Assert.EndsWith(target.Extension, path);
+                Assert.False(Directory.Exists(Path.Combine(root, "Designs")));
+                Assert.False(Directory.Exists(Path.Combine(root, "dsg")));
                 // Encrypted at rest, opens only for its own type.
                 Assert.NotNull(DesignFolderSvc.LoadSetupForPrint(target, path));
                 var other = PrnTgts.All.First(t => t != target);
@@ -479,11 +481,9 @@ public sealed class RptDesT
         try
         {
             DesignFolderSvc.EnsureSeeded(root);
-            var folder = DesignFolderSvc.FolderFor(PrnTgts.SalesInvoice, root);
-            var userPath = Path.Combine(folder, "My invoice" + PrnTgts.SalesInvoice.Extension);
-            Assert.True(DesignFileSvc.ExportForTarget(userPath,
-                PrnTgts.SalesInvoice, "My invoice",
-                DesignFolderSvc.DefaultPayloadFor(PrnTgts.SalesInvoice)));
+            Assert.True(DesignFolderSvc.SaveDesign(PrnTgts.SalesInvoice,
+                "My invoice",
+                DesignFolderSvc.DefaultPayloadFor(PrnTgts.SalesInvoice), root));
 
             Assert.Contains(DesignFolderSvc.ListDesigns(PrnTgts.SalesInvoice, root),
                 c => c.Name == "My invoice");
