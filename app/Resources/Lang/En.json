@@ -3710,9 +3710,9 @@
     "ManualPaymentReference": "Manual payment reference",
     "ModeLegacy": "Legacy unlinked plan (read-only)",
     "LegacyReadOnly": "This older plan has no verified invoice source. It is read-only until it is reviewed and migrated.",
-    "RefundCancelRefund": "Cancel Refund",
-    "RefundRefundVoucherNo": "Refund Voucher No.",
-    "RefundRefundVoucherAmount": "Refund Voucher Amount"
+    "CancelRefund": "Cancel Refund",
+    "RefundVoucherNo": "Refund Voucher No.",
+    "RefundVoucherAmount": "Refund Voucher Amount"
   },
   "Loyalty": {
     "Title": "Loyalty Points",
