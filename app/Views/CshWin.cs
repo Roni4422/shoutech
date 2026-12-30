@@ -112,6 +112,17 @@ public sealed class CshWin : BaseWin, IWindowMode
     private readonly ObservableCollection<CshLineVm> _lines = new();
     private Guid? _currentJournalId;
     private bool _isPosted;
+    // Source-linked installment context (migration 217): set when
+    // opened from a schedule row; carried into the party link so
+    // posting allocates to the source invoice and reflects into the
+    // plan atomically. Cleared on New/reset.
+    private string? _sourceDocTable;
+    private string? _sourceDocKind;
+    private long? _sourceDocId;
+    private string? _sourceDocNo;
+    private string? _installmentPlanId;
+    private string? _installmentScheduleId;
+    private decimal? _installmentLimit;
     private string _storedDocNo = string.Empty;
     private string _editSnapshot = string.Empty;
 
@@ -136,6 +147,50 @@ public sealed class CshWin : BaseWin, IWindowMode
     /// carrying this number (RCV-… / PAY-… source number).</summary>
     public Task<bool> LoadByNumberAsync(string documentNumber)
         => LoadVoucherAsync(documentNumber, suppressNotFound: false, confirmDiscard: false);
+
+    /// <summary>Opens this voucher prefilled from one advanced
+    /// installment row (Man 2026-12-30): party, remaining amount
+    /// (editable down for a partial payment, never above the limit),
+    /// source invoice and schedule identity. Saving/posting then
+    /// allocates to the invoice and marks the installment paid or
+    /// partial in the same transaction. Receipt for a customer plan,
+    /// payment for a supplier plan — never the reverse.</summary>
+    public void PrefillInstallment(
+        string partyCode, string partyName, decimal amount, decimal limit,
+        string currencyCode, string sourceDocTable, string sourceDocKind,
+        long sourceDocId, string sourceDocNo,
+        string planId, string scheduleId, string? contraAccountCode, string memo)
+    {
+        ResetVoucher();
+        _sourceDocTable = sourceDocTable;
+        _sourceDocKind = sourceDocKind;
+        _sourceDocId = sourceDocId;
+        _sourceDocNo = sourceDocNo;
+        _installmentPlanId = planId;
+        _installmentScheduleId = scheduleId;
+        _installmentLimit = limit;
+        _txtPartyCode.Text = partyCode;
+        _txtParty.Text = partyName;
+        _cbPartyKind.SelectedIndex = _kind == CshKind.Receipt ? 0 : 1;
+        _txtAmount.Text = amount.ToString("0.00", CultureInfo.InvariantCulture);
+        if (!string.IsNullOrWhiteSpace(currencyCode))
+            _txtCur.Text = currencyCode.Trim().ToUpperInvariant();
+        _txtMemo.Text = memo;
+        _lines.Clear();
+        _lines.Add(new CshLineVm
+        {
+            LineNo = 1,
+            AccountCode = string.IsNullOrWhiteSpace(contraAccountCode)
+                ? (_kind == CshKind.Receipt ? GlAccounts.Receivable : GlAccounts.Payable)
+                : contraAccountCode.Trim(),
+            Amount = amount,
+            InvoiceRef = sourceDocNo,
+            Memo = memo
+        });
+        RefreshCalculations();
+        WarnDirty = false;
+        _editSnapshot = CaptureEditState();
+    }
 
     private void OnLoaded(object sender, RoutedEventArgs e)
     {
@@ -493,6 +548,9 @@ public sealed class CshWin : BaseWin, IWindowMode
         _txtPartyCode.Text = string.Empty;
         _chkAdvance.IsChecked = false;
         _txtPoNo.Text = string.Empty;
+        _sourceDocTable = null; _sourceDocKind = null; _sourceDocId = null;
+        _sourceDocNo = null; _installmentPlanId = null;
+        _installmentScheduleId = null; _installmentLimit = null;
         _cbPartyKind.SelectedIndex = _kind == CshKind.Receipt ? 0 : 1;
         _btnReverse.IsEnabled = false;
         _btnDelete.IsEnabled = false;
@@ -690,10 +748,39 @@ public sealed class CshWin : BaseWin, IWindowMode
                     advancePoId = po.DocId;
                     isAdvance = true;
                 }
+                // Source identity: the prefilled installment source
+                // wins; otherwise a typed invoice reference that
+                // resolves to exactly one posted invoice of this party
+                // (the planned one when numbers repeat) links the
+                // voucher to it, so posting reflects into its plan.
+                string? srcTable = _sourceDocTable, srcKind = _sourceDocKind, srcNo = _sourceDocNo;
+                long? srcId = _sourceDocId;
+                if (!isAdvance && srcId is null)
+                {
+                    var typedRef = validLines.Select(l => l.InvoiceRef)
+                        .FirstOrDefault(r => !string.IsNullOrWhiteSpace(r));
+                    if (!string.IsNullOrWhiteSpace(typedRef)
+                        && PartyLedgerSvc.ResolveSourceInvoice(typedRef, PartyKind, resolved.LedgerId) is { } found)
+                    {
+                        srcTable = found.DocTable;
+                        srcKind = found.DocKind;
+                        srcId = found.DocId;
+                        srcNo = found.DocNo;
+                    }
+                }
+                if (_installmentLimit is decimal limit && total > limit + 0.005m)
+                    throw new InvalidOperationException(
+                        $"{T("Installments.ExceedsInstallmentRemaining")}: {limit:N2} {currency}");
                 partyLink = new PartyLedgerSvc.VoucherPartyLink(
                     PartyKind, resolved.LedgerId, _txtPartyCode.Text.Trim(),
                     _kind == CshKind.Receipt ? "RCV" : "PAY", _storedDocNo, total, currency,
-                    PoDocId: advancePoId, IsAdvance: isAdvance, PoDocNo: advancePoNo);
+                    PoDocId: advancePoId, IsAdvance: isAdvance, PoDocNo: advancePoNo,
+                    SourceDocTable: isAdvance ? null : srcTable,
+                    SourceDocKind: isAdvance ? null : srcKind,
+                    SourceDocId: isAdvance ? null : srcId,
+                    SourceDocNo: isAdvance ? null : srcNo,
+                    InstallmentPlanId: isAdvance ? null : _installmentPlanId,
+                    InstallmentScheduleId: isAdvance ? null : _installmentScheduleId);
                 if (string.IsNullOrWhiteSpace(_txtParty.Text))
                     _txtParty.Text = resolved.Name;
             }
@@ -910,6 +997,12 @@ public sealed class CshWin : BaseWin, IWindowMode
                 _cbPartyKind.SelectedIndex = link.PartyKind == "S" ? 1 : 0;
                 _chkAdvance.IsChecked = link.IsAdvance;
                 _txtPoNo.Text = link.PoDocNo ?? string.Empty;
+                _sourceDocTable = link.SourceDocTable;
+                _sourceDocKind = link.SourceDocKind;
+                _sourceDocId = link.SourceDocId;
+                _sourceDocNo = link.SourceDocNo;
+                _installmentPlanId = link.InstallmentPlanId;
+                _installmentScheduleId = link.InstallmentScheduleId;
             }
             _btnReverse.IsEnabled = _isPosted && snapshot.Status == JournalEntryStatus.Posted;
             _btnDelete.IsEnabled = snapshot.Status != JournalEntryStatus.Reversed;

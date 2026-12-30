@@ -1026,6 +1026,17 @@ public sealed class ReconciliationRepository : IReconciliationRepository
                     throw new InvalidOperationException("The document could not be settled (missing or deleted).");
             }
 
+            // Migration 217: allocating a voucher to an invoice with
+            // an active advanced installment plan reflects into its
+            // schedule in this same transaction (settled document
+            // amount + discount; no second money posting). One-shot
+            // payment with no plan reflects nothing and creates none.
+            PartyLedger.ReflectInstallmentAllocation(connection, transaction, _provider,
+                companyId.Trim(), allocationIdForJournal.ToString("D"), docTable, docId,
+                settledDoc + discountAmount, paymentLedgerId, paymentJournalId,
+                paymentDocKind, null, paymentDate, documentCurrency.Trim(),
+                paymentRate > 0 ? paymentRate : 1m, userId, "ExternalVoucher");
+
             // W8: the unified document event, inside the same transaction
             // (company keyed by the resolved Guid, like the chain events).
             DocEvents.Write(connection, transaction, _provider,
@@ -1222,6 +1233,12 @@ public sealed class ReconciliationRepository : IReconciliationRepository
             if (await release.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false) != 1)
                 throw new InvalidOperationException($"Could not release the advance allocation from {allocDocTable} document {allocDoc}.");
         }
+
+        // Migration 217: unallocating also releases the installment
+        // reflection and restores the schedule/plan state.
+        PartyLedger.ReleaseInstallmentAllocation(connection, transaction, _provider,
+            allocCompany, allocationId.ToString("D"), userId,
+            "Released with advance unallocation");
 
         await using (var delete = CreateCommand(connection, transaction,
             "DELETE FROM payment_allocations WHERE allocation_id = @id AND company_id = @company"))

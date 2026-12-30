@@ -163,7 +163,8 @@ public static class PrintSetSvc
     /// document print, resolved from the settings: previous and/or
     /// current party balance, and the posting user line.</summary>
     public sealed record PrintExtras(
-        decimal? PreviousBalance, decimal? CurrentBalance, string? PostedBy);
+        decimal? PreviousBalance, decimal? CurrentBalance, string? PostedBy,
+        IReadOnlyList<string>? InstallmentLines = null);
 
     // ---------------------------------------------------------------
     // Settings persistence
@@ -439,6 +440,64 @@ public static class PrintSetSvc
             return value is null or DBNull ? 0m : Convert.ToDecimal(value, System.Globalization.CultureInfo.InvariantCulture);
         }
         return (Sum(false), Sum(true));
+    }
+
+    /// <summary>Advanced installment schedule lines for the invoice
+    /// print (migration 217): mode, down-payment state and every
+    /// schedule row with paid/remaining, Western digits. Empty when
+    /// the invoice carries no advanced plan; old designs without
+    /// extras print exactly as before.</summary>
+    public static IReadOnlyList<string> InstallmentPrintLines(
+        string docTable, long docId, string currencyCode)
+    {
+        var company = RequireCompany();
+        using var connection = OpenConnection();
+        var deleted = DatabaseRuntime.IsPostgreSql() ? "i.is_deleted = FALSE" : "i.is_deleted = 0";
+        using var command = connection.CreateCommand();
+        command.CommandText = $"""
+            SELECT i.down_payment, i.down_payment_covered,
+                   COALESCE((SELECT SUM(c.amount - c.released_amount) FROM installment_collections c
+                             WHERE c.company_id = i.company_id AND c.installment_id = i.id
+                               AND c.allocation_target = 'DownPayment' AND c.status = 'Posted'), 0),
+                   s.seq, s.due_date, s.amount, s.paid_amount, s.status
+            FROM installments i
+            JOIN installment_schedule s
+              ON s.company_id = i.company_id AND s.installment_id = i.id
+            WHERE i.company_id = @company AND i.mode = 'Advanced' AND {deleted}
+              AND i.source_doc_table = @table AND i.source_doc_id = @doc
+            ORDER BY s.seq;
+            """;
+        Add(command, "@company", company);
+        Add(command, "@table", docTable);
+        Add(command, "@doc", docId);
+        var lines = new List<string>();
+        using var reader = command.ExecuteReader();
+        var headerWritten = false;
+        while (reader.Read())
+        {
+            decimal Dec(int i) => reader.IsDBNull(i) ? 0m
+                : Convert.ToDecimal(reader.GetValue(i), System.Globalization.CultureInfo.InvariantCulture);
+            if (!headerWritten)
+            {
+                headerWritten = true;
+                var down = Dec(0);
+                var covered = !reader.IsDBNull(1)
+                    && Convert.ToBoolean(reader.GetValue(1), System.Globalization.CultureInfo.InvariantCulture);
+                var coveredAmount = Dec(2);
+                lines.Add(down > 0
+                    ? $"Installments · Down payment: {NumFmt.FormatMoney(down)} {currencyCode} ({(covered || coveredAmount >= down ? "paid" : $"remaining {NumFmt.FormatMoney(down - coveredAmount)}")})"
+                    : "Installments · No down payment");
+            }
+            var seq = Convert.ToInt64(reader.GetValue(3), System.Globalization.CultureInfo.InvariantCulture);
+            var due = Convert.ToString(reader.GetValue(4), System.Globalization.CultureInfo.InvariantCulture) ?? string.Empty;
+            var amount = Dec(5);
+            var paid = Dec(6);
+            var status = Convert.ToString(reader.GetValue(7), System.Globalization.CultureInfo.InvariantCulture) ?? string.Empty;
+            lines.Add(
+                $"{seq} · {due[..Math.Min(10, due.Length)]} · {NumFmt.FormatMoney(amount)} · "
+                + $"Paid {NumFmt.FormatMoney(paid)} · Remaining {NumFmt.FormatMoney(amount - paid)} {currencyCode} · {status}");
+        }
+        return lines;
     }
 
     /// <summary>Bulk party balances (same base-amount convention

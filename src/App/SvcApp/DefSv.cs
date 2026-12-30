@@ -296,6 +296,20 @@ public sealed class DefinitionService
         return rows;
     }
 
+    /// <summary>Source-invoice query behind the invoice Installments
+    /// button: stable identity in, authoritative remaining amount,
+    /// party, currency, due date and active plan out. Opening the
+    /// window never creates a plan by itself (Man 2026-12-30).</summary>
+    public Task<InstallmentSourceDocument?> GetInstallmentSourceAsync(
+        string companyId, string docTable, long docId, CancellationToken cancellationToken = default)
+    {
+        if (docTable is not ("SALES" or "PURCHASE"))
+            throw new ArgumentException("Source document table must be SALES or PURCHASE.", nameof(docTable));
+        if (docId <= 0)
+            throw new ArgumentException("A saved source invoice is required.", nameof(docId));
+        return _repository.GetInstallmentSourceAsync(RequireCompany(companyId), docTable, docId, cancellationToken);
+    }
+
     public async Task<string> CreateInstallmentAsync(string companyId, InstallmentPlan plan, string actor, CancellationToken cancellationToken = default)
     {
         RequireCompany(companyId);
@@ -334,6 +348,40 @@ public sealed class DefinitionService
         if ((plan.PartyType is InstallmentPartyTypes.Employee or InstallmentPartyTypes.Account)
             && string.IsNullOrWhiteSpace(plan.AccountCode))
             throw new InvalidOperationException("A GL account is required for an employee-advance or account installment plan.");
+        // Man 2026-12-30: exactly two modes. Independent tracking
+        // must carry no source identity at all, so it can never be
+        // mistaken for (or silently become) a linked plan. Advanced
+        // requires the stable source identity; the repository then
+        // re-reads the invoice inside the creation transaction and
+        // validates party, currency and live remaining amount.
+        if (!InstallmentModes.All.Contains(plan.Mode))
+            throw new InvalidOperationException("Installment mode must be Independent or Advanced.");
+        if (plan.IsAdvanced)
+        {
+            if (plan.SourceDocTable is not ("SALES" or "PURCHASE") || plan.SourceDocId is not > 0)
+                throw new InvalidOperationException(
+                    "An advanced installment plan requires a saved source invoice.");
+            var expectedType = plan.SourceDocTable == "SALES"
+                ? InstallmentPartyTypes.Customer
+                : InstallmentPartyTypes.Supplier;
+            if (!string.Equals(plan.PartyType, expectedType, StringComparison.OrdinalIgnoreCase))
+                throw new InvalidOperationException(
+                    $"A {plan.SourceDocTable} source invoice requires a {expectedType} installment plan.");
+        }
+        else
+        {
+            plan.SourceDocTable = null;
+            plan.SourceDocKind = null;
+            plan.SourceDocId = null;
+            plan.SourceDocNo = null;
+            plan.SourcePartyId = null;
+            plan.SourceTotalAmount = null;
+            plan.SourcePaidAtCreation = null;
+            plan.SourceDueDate = null;
+            // An independent down payment is a manual calculation
+            // input only; it posts nothing and is owed to no voucher.
+            plan.DownPaymentCovered = true;
+        }
         var schedule = BuildSchedule(plan.TotalAmount, plan.DownPayment, plan.InstallmentCount, plan.StartDate, plan.Frequency);
         plan.PartyCode = plan.PartyCode.Trim();
         if (!InstallmentStatuses.All.Contains(plan.Status))
@@ -359,9 +407,9 @@ public sealed class DefinitionService
         return _repository.SoftDeleteInstallmentAsync(RequireCompany(companyId), installmentId, actor, cancellationToken);
     }
 
-    /// <summary>Collects against one schedule row into the selected
-    /// cash/bank account; the repository posts GL + party ledger +
-    /// allocation in the same transaction.</summary>
+    /// <summary>Marks one independent schedule row as tracked-paid.
+    /// No cash account, journal, party ledger or invoice allocation
+    /// is involved; advanced rows settle through vouchers only.</summary>
     public Task<InstallmentCollectionResult> CollectInstallmentAsync(string companyId, string scheduleId, decimal amount, DateOnly paidDate, string cashAccountCode, string actor, string? idempotencyKey = null, CancellationToken cancellationToken = default)
     {
         RequireCompany(companyId);
@@ -372,9 +420,7 @@ public sealed class DefinitionService
             throw new InvalidOperationException("Collection amount must be positive.");
         if (decimal.Round(amount, 2) != amount)
             throw new InvalidOperationException("Collection amount must be exact to the cent.");
-        if (string.IsNullOrWhiteSpace(cashAccountCode))
-            throw new InvalidOperationException("A cash / bank account is required to collect an installment.");
-        return _repository.CollectInstallmentAsync(companyId, scheduleId, amount, paidDate, cashAccountCode.Trim(), actor, string.IsNullOrWhiteSpace(idempotencyKey) ? null : idempotencyKey.Trim(), cancellationToken);
+        return _repository.CollectInstallmentAsync(companyId, scheduleId, amount, paidDate, cashAccountCode?.Trim() ?? string.Empty, actor, string.IsNullOrWhiteSpace(idempotencyKey) ? null : idempotencyKey.Trim(), cancellationToken);
     }
 
     public Task<IReadOnlyList<InstallmentCollection>> ListInstallmentCollectionsAsync(string companyId, string installmentId, CancellationToken cancellationToken = default)

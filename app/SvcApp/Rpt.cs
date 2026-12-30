@@ -8552,6 +8552,50 @@ public static class RptQuery
             ("$company", Company), ("$from", FmtDate(from)), ("$to", FmtDate(to))));
     }
 
+    /// <summary>Installment schedule report source (migration 217):
+    /// both modes with source invoice, down payment state, schedule
+    /// paid/released/remaining and the settling voucher. Tracking
+    /// marks are labelled by collection kind and never presented as
+    /// accounting settlement; released amounts are subtracted.</summary>
+    public static async Task<IReadOnlyList<IReadOnlyDictionary<string, object?>>> InstallmentsAsync(
+        DateTime from, DateTime to, CancellationToken ct)
+    {
+        DocSchema.Ensure();
+        var deleted = DatabaseRuntime.IsPostgreSql() ? "i.is_deleted = FALSE" : "i.is_deleted = 0";
+        var sql = $"""
+            SELECT i.mode AS Mode, i.party_type AS PartyType, i.party_code AS PartyCode,
+                   COALESCE(i.party_name, '') AS PartyName,
+                   COALESCE(i.source_doc_kind, '') AS SourceDocKind,
+                   COALESCE(i.source_doc_no, COALESCE(i.doc_ref, '')) AS SourceDocNo,
+                   i.total_amount AS TotalAmount, i.down_payment AS DownPayment,
+                   i.down_payment_covered AS DownPaymentCovered,
+                   COALESCE((SELECT SUM(c.amount - c.released_amount) FROM installment_collections c
+                             WHERE c.company_id = i.company_id AND c.installment_id = i.id
+                               AND c.allocation_target = 'DownPayment' AND c.status = 'Posted'), 0) AS DownPaymentCoveredAmount,
+                   s.seq AS Seq, s.due_date AS DueDate, s.amount AS Amount,
+                   s.paid_amount AS PaidAmount, s.amount - s.paid_amount AS Remaining,
+                   s.status AS ScheduleStatus, i.status AS PlanStatus,
+                   COALESCE(i.currency_code, '') AS CurrencyCode,
+                   COALESCE((SELECT SUM(c.released_amount) FROM installment_collections c
+                             WHERE c.company_id = i.company_id AND c.schedule_id = s.id), 0) AS ReleasedAmount,
+                   COALESCE((SELECT MAX(c.voucher_doc_kind || ' ' || c.voucher_doc_no)
+                             FROM installment_collections c
+                             WHERE c.company_id = i.company_id AND c.schedule_id = s.id
+                               AND c.status = 'Posted' AND c.voucher_doc_no IS NOT NULL), '') AS Voucher,
+                   COALESCE((SELECT MAX(c.collection_kind) FROM installment_collections c
+                             WHERE c.company_id = i.company_id AND c.schedule_id = s.id
+                               AND c.status = 'Posted'), '') AS CollectionKind
+            FROM installments i
+            JOIN installment_schedule s
+              ON s.company_id = i.company_id AND s.installment_id = i.id
+            WHERE i.company_id = $company AND {deleted}
+              AND s.due_date >= $from AND s.due_date <= $to
+            ORDER BY s.due_date, i.party_code, s.seq;
+            """;
+        return await QueryAsync(sql, ct,
+            ("$company", Company), ("$from", FmtDate(from)), ("$to", FmtDate(to)));
+    }
+
     private static async Task ExecuteAsync(string sql, CancellationToken ct,
         params (string Name, object? Value)[] args)
     {

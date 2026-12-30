@@ -33,7 +33,8 @@ public static class RptRun
         "SalesByPeriod", "SalesByRep", "SalesRepCollections",
         "ContractFulfillment", "PosPerformance", "SalesPricing",
         "SalesOrdersOpen", "SalesDeliveriesOpen", "CustomerCollections",
-        "PurchasePricing", "PurchaseOrdersOpen", "SupplierPayments"
+        "PurchasePricing", "PurchaseOrdersOpen", "SupplierPayments",
+        "InstallmentSchedule"
     };
 
     public static bool IsSource(string? key)
@@ -92,6 +93,7 @@ public static class RptRun
             "PurchasePricing" => await RptQuery.PurchasePricingAsync(from, to, ct),
             "PurchaseOrdersOpen" => await RptQuery.PurchaseOrdersOpenAsync(from, to, "Open", null, ct),
             "SupplierPayments" => await RptQuery.SupplierPaymentsAsync(from, to, ct),
+            "InstallmentSchedule" => await RptQuery.InstallmentsAsync(from, to, ct),
             _ => null
         };
     }

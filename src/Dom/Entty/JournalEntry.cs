@@ -111,7 +111,17 @@ public sealed record VoucherPartyLinkRequest(
     // link with no PO (posting credits Customer Advances 2206
     // instead of the receivable control).
     long? PoDocId = null,
-    bool IsAdvance = false);
+    bool IsAdvance = false,
+    // Source-linked installments (migration 217): the exact invoice
+    // this voucher settles and, when opened from a schedule row, that
+    // plan/row. Posting allocates to the invoice and reflects into
+    // the plan in the same transaction.
+    string? SourceDocTable = null,
+    string? SourceDocKind = null,
+    long? SourceDocId = null,
+    string? SourceDocNo = null,
+    string? InstallmentPlanId = null,
+    string? InstallmentScheduleId = null);
 
 /// <summary>One source voucher on the cash day-book or a filtered list.
 /// SourceDocNo is the RCV/PAY/JV number; CentralDocNo is the posted JRN when present.</summary>

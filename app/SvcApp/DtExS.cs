@@ -246,7 +246,14 @@ public static class DataExportSvc
         new("PosTerminals", "POS terminals", ["pos_terminals"]),
         new("JournalEntries", "Journal entries", ["journal_entries"], Policy: DatasetImportPolicy.PackageOnly),
         new("JournalEntryLines", "Journal entry details", ["journal_entry_lines"], DataExportFilter.JournalEntryLines, DatasetImportPolicy.PackageOnly),
-        new("Cheques", "Cheques", ["cheques"], Policy: DatasetImportPolicy.PackageOnly)
+        new("Cheques", "Cheques", ["cheques"], Policy: DatasetImportPolicy.PackageOnly),
+        // Source-linked installments (migration 217): plans, schedule
+        // and collections travel together in the full company package
+        // only — single-table import could orphan a plan from its
+        // source invoice or a collection from its voucher.
+        new("InstallmentPlans", "Installment plans", ["installments"], Policy: DatasetImportPolicy.PackageOnly),
+        new("InstallmentSchedule", "Installment schedule", ["installment_schedule"], Policy: DatasetImportPolicy.PackageOnly),
+        new("InstallmentCollections", "Installment collections", ["installment_collections"], Policy: DatasetImportPolicy.PackageOnly)
     ];
 
     /// <summary>

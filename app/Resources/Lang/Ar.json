@@ -2638,7 +2638,10 @@
       "PosTerminals": "أجهزة نقاط البيع",
       "JournalEntries": "القيود اليومية",
       "JournalEntryLines": "تفاصيل القيود اليومية",
-      "Cheques": "الشيكات"
+      "Cheques": "الشيكات",
+      "InstallmentPlans": "خطط الأقساط",
+      "InstallmentSchedule": "جدول الأقساط",
+      "InstallmentCollections": "تحصيلات الأقساط"
     },
     "Columns": {
       "CompanyCode": "رمز الشركة",
@@ -4818,6 +4821,19 @@
     "Field.name_ar": "الاسم"
   },
   "Installments": {
+    "Mode": "الوضع",
+    "SourceInvoice": "الفاتورة المصدر",
+    "DownPaymentAlreadyPaid": "الدفعة الأولى مدفوعة مسبقاً",
+    "IndependentHint": "تتبع مستقل — بلا ارتباط بفاتورة أو سند وبلا ترحيل",
+    "MarkTracked": "تعليم كمسدد تتبعاً",
+    "TrackedMarked": "عُلّم كمسدد تتبعاً (لم يُرحَّل سند)",
+    "OpenVoucher": "فتح سند القبض/الدفع",
+    "SourceNotFound": "لم تُوجد الفاتورة المصدر في هذه الشركة.",
+    "SourceFullyPaid": "هذه الفاتورة مسددة كاملة؛ لا شيء يُقسَّط.",
+    "SourceNotPosted": "الفاتورة المرحلة فقط تحمل خطة أقساط متقدمة.",
+    "SourceRequired": "افتح نافذة الأقساط من فاتورة مرحلة لإنشاء خطة متقدمة.",
+    "SaveFirst": "احفظ الفاتورة ورحّلها أولاً ثم اضغط الأقساط.",
+    "ExceedsInstallmentRemaining": "المبلغ يتجاوز متبقي القسط",
     "Title": "الأقساط",
     "Schedule": "جدول الأقساط",
     "PermissionDenied": "ليس لديك صلاحية لإدارة الأقساط.",

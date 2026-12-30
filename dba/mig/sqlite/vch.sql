@@ -1101,3 +1101,104 @@ ALTER TABLE installment_collections ADD COLUMN idempotency_key TEXT;
 CREATE UNIQUE INDEX IF NOT EXISTS ux_installment_collections_idempotency
     ON installment_collections(company_id, idempotency_key)
     WHERE idempotency_key IS NOT NULL;
+-- @shoutech-migration 217_installment_source_modes.sql CC9652C9E116FAACDDF176A86E15A407EB5579694AB5AF7919BC3FD02334AC2D 064D576496DEA4B87869D9452EC03A8733920A9109BC0FBDCE817370CC741E71 064D576496DEA4B87869D9452EC03A8733920A9109BC0FBDCE817370CC741E71 064D576496DEA4B87869D9452EC03A8733920A9109BC0FBDCE817370CC741E71
+-- 217 - Source-linked installments (SQLite), Man 2026-12-30.
+-- Two explicit modes: Independent tracking (schedule + alerts only,
+-- no invoice/voucher link and no posting) and Advanced (one active
+-- plan bound to a posted source invoice by stable document identity,
+-- settled through the receipt/payment voucher cycle). The manual
+-- down payment is kept in both modes and may be zero: a fully credit
+-- invoice can be installmented for its whole remaining amount, and
+-- no plan is created merely because an invoice is credit.
+-- Old plans default to Independent with every amount/status kept;
+-- their existing collections are Legacy and keep their journals.
+-- doc_ref remains legacy display text, never new source identity.
+
+-- @if-column-missing installments.mode
+ALTER TABLE installments ADD COLUMN mode TEXT NOT NULL DEFAULT 'Independent'
+    CHECK (mode IN ('Independent', 'Advanced'));
+-- @if-column-missing installments.source_doc_table
+ALTER TABLE installments ADD COLUMN source_doc_table TEXT
+    CHECK (source_doc_table IS NULL OR source_doc_table IN ('SALES', 'PURCHASE'));
+-- @if-column-missing installments.source_doc_kind
+ALTER TABLE installments ADD COLUMN source_doc_kind TEXT;
+-- @if-column-missing installments.source_doc_id
+ALTER TABLE installments ADD COLUMN source_doc_id INTEGER;
+-- @if-column-missing installments.source_doc_no
+ALTER TABLE installments ADD COLUMN source_doc_no TEXT;
+-- @if-column-missing installments.source_party_id
+ALTER TABLE installments ADD COLUMN source_party_id INTEGER;
+-- @if-column-missing installments.source_total_amount
+ALTER TABLE installments ADD COLUMN source_total_amount NUMERIC;
+-- @if-column-missing installments.source_paid_at_creation
+ALTER TABLE installments ADD COLUMN source_paid_at_creation NUMERIC;
+-- @if-column-missing installments.source_due_date
+ALTER TABLE installments ADD COLUMN source_due_date TEXT;
+-- @if-column-missing installments.down_payment_covered
+ALTER TABLE installments ADD COLUMN down_payment_covered INTEGER NOT NULL DEFAULT 1
+    CHECK (down_payment_covered IN (0, 1));
+
+CREATE UNIQUE INDEX IF NOT EXISTS ux_installments_active_source
+    ON installments(company_id, source_doc_table, source_doc_id)
+    WHERE mode = 'Advanced' AND status = 'Active' AND is_deleted = 0
+      AND source_doc_table IS NOT NULL AND source_doc_id IS NOT NULL;
+CREATE INDEX IF NOT EXISTS ix_installments_source
+    ON installments(company_id, source_doc_table, source_doc_id, status);
+
+-- @if-column-missing installment_collections.collection_kind
+ALTER TABLE installment_collections ADD COLUMN collection_kind TEXT NOT NULL DEFAULT 'Legacy'
+    CHECK (collection_kind IN ('Tracking', 'AdvancedVoucher', 'ExternalVoucher', 'Legacy'));
+-- @if-column-missing installment_collections.allocation_target
+ALTER TABLE installment_collections ADD COLUMN allocation_target TEXT NOT NULL DEFAULT 'Schedule'
+    CHECK (allocation_target IN ('Schedule', 'DownPayment'));
+-- @if-column-missing installment_collections.source_doc_table
+ALTER TABLE installment_collections ADD COLUMN source_doc_table TEXT
+    CHECK (source_doc_table IS NULL OR source_doc_table IN ('SALES', 'PURCHASE'));
+-- @if-column-missing installment_collections.source_doc_id
+ALTER TABLE installment_collections ADD COLUMN source_doc_id INTEGER;
+-- @if-column-missing installment_collections.source_doc_no
+ALTER TABLE installment_collections ADD COLUMN source_doc_no TEXT;
+-- @if-column-missing installment_collections.payment_allocation_id
+ALTER TABLE installment_collections ADD COLUMN payment_allocation_id TEXT;
+-- @if-column-missing installment_collections.voucher_doc_kind
+ALTER TABLE installment_collections ADD COLUMN voucher_doc_kind TEXT;
+-- @if-column-missing installment_collections.voucher_doc_no
+ALTER TABLE installment_collections ADD COLUMN voucher_doc_no TEXT;
+-- @if-column-missing installment_collections.released_amount
+ALTER TABLE installment_collections ADD COLUMN released_amount NUMERIC NOT NULL DEFAULT 0
+    CHECK (released_amount >= 0);
+
+CREATE INDEX IF NOT EXISTS ix_installment_collections_allocation
+    ON installment_collections(company_id, payment_allocation_id, status);
+CREATE INDEX IF NOT EXISTS ix_installment_collections_source
+    ON installment_collections(company_id, source_doc_table, source_doc_id, status);
+
+-- A receipt/payment voucher may name the exact invoice it settles
+-- and, when opened from a schedule row, that plan/row. Posting then
+-- allocates to that invoice and reflects into the plan atomically.
+-- @if-column-missing voucher_party_links.source_doc_table
+ALTER TABLE voucher_party_links ADD COLUMN source_doc_table TEXT
+    CHECK (source_doc_table IS NULL OR source_doc_table IN ('SALES', 'PURCHASE'));
+-- @if-column-missing voucher_party_links.source_doc_kind
+ALTER TABLE voucher_party_links ADD COLUMN source_doc_kind TEXT;
+-- @if-column-missing voucher_party_links.source_doc_id
+ALTER TABLE voucher_party_links ADD COLUMN source_doc_id INTEGER;
+-- @if-column-missing voucher_party_links.source_doc_no
+ALTER TABLE voucher_party_links ADD COLUMN source_doc_no TEXT;
+-- @if-column-missing voucher_party_links.installment_plan_id
+ALTER TABLE voucher_party_links ADD COLUMN installment_plan_id TEXT;
+-- @if-column-missing voucher_party_links.installment_schedule_id
+ALTER TABLE voucher_party_links ADD COLUMN installment_schedule_id TEXT;
+
+CREATE INDEX IF NOT EXISTS ix_voucher_party_links_source
+    ON voucher_party_links(company_id, source_doc_table, source_doc_id);
+
+-- @if-column-missing payment_allocations.installment_plan_id
+ALTER TABLE payment_allocations ADD COLUMN installment_plan_id TEXT;
+-- @if-column-missing payment_allocations.installment_schedule_id
+ALTER TABLE payment_allocations ADD COLUMN installment_schedule_id TEXT;
+-- @if-column-missing payment_allocations.installment_collection_id
+ALTER TABLE payment_allocations ADD COLUMN installment_collection_id TEXT;
+
+CREATE INDEX IF NOT EXISTS ix_payment_allocations_installment
+    ON payment_allocations(company_id, installment_plan_id);

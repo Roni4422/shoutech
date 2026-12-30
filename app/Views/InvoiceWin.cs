@@ -175,6 +175,10 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
     private readonly Button _btnVoucher = new();
     /// <summary>Phenix "original" - original invoice when opened from a linked document.</summary>
     private readonly Button _btnOriginal = new();
+    /// <summary>Installments (Man 2026-12-30): secondary command
+    /// beside Voucher/Original; opens the Installments window
+    /// querying this invoice. Ctrl+I, left side of the keyboard.</summary>
+    private readonly Button _btnInstallments = new();
     private readonly Button _btnAttachments = new();
     /// <summary>Gulf e-invoicing (migration 142): generates and, for
     /// Saudi invoices with onboarding complete, submits the e-invoice
@@ -1166,6 +1170,13 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
         gridDock.Children.Add(chooserStrip);
         PreviewKeyDown += (s, e) =>
         {
+            if (e.Key == Key.I && Keyboard.Modifiers == ModifierKeys.Control
+                && _btnInstallments.Visibility == Visibility.Visible)
+            {
+                OpenInstallments();
+                e.Handled = true;
+                return;
+            }
             if (e.Key == Key.F3)
             {
                 _txtQuickSearch.Focus();
@@ -1225,8 +1236,15 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
         _btnOriginal.IsEnabled = false;
         _btnVoucher.Click += (_, _) => OpenVoucher();
         _btnOriginal.Click += (_, _) => OpenOriginal();
+        StyleButton(_btnInstallments, "Installments.Title");
+        _btnInstallments.Content = Tf("Installments.Title", "Installments");
+        _btnInstallments.ToolTip = "Ctrl+I";
+        _btnInstallments.Visibility = _doc.Kind is InvDocKind.SalesInvoice or InvDocKind.PurchaseInvoice or InvDocKind.PosSale
+            ? Visibility.Visible : Visibility.Collapsed;
+        _btnInstallments.Click += (_, _) => OpenInstallments();
         cmdRight.Children.Add(_btnVoucher);
         cmdRight.Children.Add(_btnOriginal);
+        cmdRight.Children.Add(_btnInstallments);
         cmdRight.Children.Add(_btnAttachments);
         StyleButton(_btnEinv, "Invoice.EInvoice");
         _btnEinv.Content = Tf("Invoice.EInvoice", "E-Invoice");
@@ -4157,6 +4175,9 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
         var posted = _doc.Status == InvDocStatus.Posted;
         _btnVoucher.IsEnabled = posted && _doc.DocId > 0;
         _btnOriginal.IsEnabled = _doc.OriginalDocId is > 0;
+        _btnInstallments.Visibility = _doc.Kind is InvDocKind.SalesInvoice or InvDocKind.PurchaseInvoice or InvDocKind.PosSale
+            ? Visibility.Visible : Visibility.Collapsed;
+        _btnInstallments.IsEnabled = _doc.DocId > 0;
     }
 
     private async Task OpenPurchaseAttachmentsAsync()
@@ -4231,6 +4252,26 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
                 MessageBoxButton.OK,
                 MessageBoxImage.Warning);
         }
+    }
+
+    /// <summary>Installments button (Man 2026-12-30): activation is
+    /// the user's press — a credit invoice never gets a plan
+    /// automatically, and paying it in one receipt without pressing
+    /// this stays a plain one-shot settlement. Unsaved documents
+    /// have no stable identity to query, so they are refused with a
+    /// clear message instead of creating an orphan plan; draft /
+    /// cancelled / fully paid invoices open the window, which shows
+    /// the queried state and creates nothing.</summary>
+    private void OpenInstallments()
+    {
+        if (_doc.DocId <= 0)
+        {
+            ShowWarn("Installments.SaveFirst");
+            return;
+        }
+        var table = _doc.Kind == InvDocKind.PurchaseInvoice ? "PURCHASE" : "SALES";
+        var win = new InstallmentsWin(table, _doc.DocId) { Owner = this };
+        win.Show();
     }
 
     private void OpenOriginal()
@@ -5229,7 +5270,7 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
             _ => "Invoice.SalesTitle"
         }, WindowTitleFor(_doc.Kind));
 
-        foreach (var btn in new[] { _btnNew, _btnClose, _btnSave, _btnPost, _btnReverse, _btnDelete, _btnPrint, _btnPdf, _btnCollect, _btnAddLine, _btnRemoveLine, _btnFindItem, _btnSubmitApproval, _btnApproveDoc, _btnRejectDoc, _btnVoucher, _btnOriginal, _btnAttachments, _btnColumns, _btnEinv, _btnPayMethods })
+        foreach (var btn in new[] { _btnNew, _btnClose, _btnSave, _btnPost, _btnReverse, _btnDelete, _btnPrint, _btnPdf, _btnCollect, _btnAddLine, _btnRemoveLine, _btnFindItem, _btnSubmitApproval, _btnApproveDoc, _btnRejectDoc, _btnVoucher, _btnOriginal, _btnInstallments, _btnAttachments, _btnColumns, _btnEinv, _btnPayMethods })
         {
             if (btn.Tag is string key)
                 btn.Content = Tf(key, btn.Content?.ToString());

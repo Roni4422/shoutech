@@ -915,3 +915,66 @@ ALTER TABLE installment_collections ADD COLUMN IF NOT EXISTS idempotency_key TEX
 CREATE UNIQUE INDEX IF NOT EXISTS ux_installment_collections_idempotency
     ON installment_collections(company_id, idempotency_key)
     WHERE idempotency_key IS NOT NULL;
+-- @shoutech-migration 217_installment_source_modes.sql 4AF1D7F3ECB2AEACEBB78263389871F6DB6ED6C7379DF1C17DFCDC36569E52F2 C1B9E1874CD398B52689198D58CB2AC08C76CC6B40AB9AEF3B34BFBA4BA45707 C1B9E1874CD398B52689198D58CB2AC08C76CC6B40AB9AEF3B34BFBA4BA45707 C1B9E1874CD398B52689198D58CB2AC08C76CC6B40AB9AEF3B34BFBA4BA45707
+-- 217 - Source-linked installments (PostgreSQL), Man 2026-12-30.
+-- PostgreSQL counterpart of the SQLite migration: Independent
+-- tracking vs Advanced source-linked plans, optional manual down
+-- payment (zero allowed), stable source identity, voucher source
+-- links, and released amounts subtracted by every total.
+
+ALTER TABLE installments ADD COLUMN IF NOT EXISTS mode TEXT NOT NULL DEFAULT 'Independent'
+    CHECK (mode IN ('Independent', 'Advanced'));
+ALTER TABLE installments ADD COLUMN IF NOT EXISTS source_doc_table TEXT
+    CHECK (source_doc_table IS NULL OR source_doc_table IN ('SALES', 'PURCHASE'));
+ALTER TABLE installments ADD COLUMN IF NOT EXISTS source_doc_kind TEXT;
+ALTER TABLE installments ADD COLUMN IF NOT EXISTS source_doc_id BIGINT;
+ALTER TABLE installments ADD COLUMN IF NOT EXISTS source_doc_no TEXT;
+ALTER TABLE installments ADD COLUMN IF NOT EXISTS source_party_id BIGINT;
+ALTER TABLE installments ADD COLUMN IF NOT EXISTS source_total_amount NUMERIC;
+ALTER TABLE installments ADD COLUMN IF NOT EXISTS source_paid_at_creation NUMERIC;
+ALTER TABLE installments ADD COLUMN IF NOT EXISTS source_due_date TEXT;
+ALTER TABLE installments ADD COLUMN IF NOT EXISTS down_payment_covered BOOLEAN NOT NULL DEFAULT TRUE;
+
+CREATE UNIQUE INDEX IF NOT EXISTS ux_installments_active_source
+    ON installments(company_id, source_doc_table, source_doc_id)
+    WHERE mode = 'Advanced' AND status = 'Active' AND is_deleted = FALSE
+      AND source_doc_table IS NOT NULL AND source_doc_id IS NOT NULL;
+CREATE INDEX IF NOT EXISTS ix_installments_source
+    ON installments(company_id, source_doc_table, source_doc_id, status);
+
+ALTER TABLE installment_collections ADD COLUMN IF NOT EXISTS collection_kind TEXT NOT NULL DEFAULT 'Legacy'
+    CHECK (collection_kind IN ('Tracking', 'AdvancedVoucher', 'ExternalVoucher', 'Legacy'));
+ALTER TABLE installment_collections ADD COLUMN IF NOT EXISTS allocation_target TEXT NOT NULL DEFAULT 'Schedule'
+    CHECK (allocation_target IN ('Schedule', 'DownPayment'));
+ALTER TABLE installment_collections ADD COLUMN IF NOT EXISTS source_doc_table TEXT
+    CHECK (source_doc_table IS NULL OR source_doc_table IN ('SALES', 'PURCHASE'));
+ALTER TABLE installment_collections ADD COLUMN IF NOT EXISTS source_doc_id BIGINT;
+ALTER TABLE installment_collections ADD COLUMN IF NOT EXISTS source_doc_no TEXT;
+ALTER TABLE installment_collections ADD COLUMN IF NOT EXISTS payment_allocation_id TEXT;
+ALTER TABLE installment_collections ADD COLUMN IF NOT EXISTS voucher_doc_kind TEXT;
+ALTER TABLE installment_collections ADD COLUMN IF NOT EXISTS voucher_doc_no TEXT;
+ALTER TABLE installment_collections ADD COLUMN IF NOT EXISTS released_amount NUMERIC NOT NULL DEFAULT 0
+    CHECK (released_amount >= 0);
+
+CREATE INDEX IF NOT EXISTS ix_installment_collections_allocation
+    ON installment_collections(company_id, payment_allocation_id, status);
+CREATE INDEX IF NOT EXISTS ix_installment_collections_source
+    ON installment_collections(company_id, source_doc_table, source_doc_id, status);
+
+ALTER TABLE voucher_party_links ADD COLUMN IF NOT EXISTS source_doc_table TEXT
+    CHECK (source_doc_table IS NULL OR source_doc_table IN ('SALES', 'PURCHASE'));
+ALTER TABLE voucher_party_links ADD COLUMN IF NOT EXISTS source_doc_kind TEXT;
+ALTER TABLE voucher_party_links ADD COLUMN IF NOT EXISTS source_doc_id BIGINT;
+ALTER TABLE voucher_party_links ADD COLUMN IF NOT EXISTS source_doc_no TEXT;
+ALTER TABLE voucher_party_links ADD COLUMN IF NOT EXISTS installment_plan_id TEXT;
+ALTER TABLE voucher_party_links ADD COLUMN IF NOT EXISTS installment_schedule_id TEXT;
+
+CREATE INDEX IF NOT EXISTS ix_voucher_party_links_source
+    ON voucher_party_links(company_id, source_doc_table, source_doc_id);
+
+ALTER TABLE payment_allocations ADD COLUMN IF NOT EXISTS installment_plan_id TEXT;
+ALTER TABLE payment_allocations ADD COLUMN IF NOT EXISTS installment_schedule_id TEXT;
+ALTER TABLE payment_allocations ADD COLUMN IF NOT EXISTS installment_collection_id TEXT;
+
+CREATE INDEX IF NOT EXISTS ix_payment_allocations_installment
+    ON payment_allocations(company_id, installment_plan_id);

@@ -102,9 +102,20 @@ public static class InvPrn
                     ? doc.PostedBy
                     : AppState.CurrentUser?.Username)
                 : null;
-            if (previous is null && current is null && string.IsNullOrWhiteSpace(postedBy))
+            IReadOnlyList<string>? installmentLines = null;
+            if (doc.DocId > 0 && doc.Kind is InvDocKind.SalesInvoice
+                or InvDocKind.PurchaseInvoice or InvDocKind.PosSale)
+            {
+                var lines = PrintSetSvc.InstallmentPrintLines(
+                    doc.Kind == InvDocKind.PurchaseInvoice ? "PURCHASE" : "SALES",
+                    doc.DocId, doc.CurrencyCode);
+                if (lines.Count > 0)
+                    installmentLines = lines;
+            }
+            if (previous is null && current is null
+                && string.IsNullOrWhiteSpace(postedBy) && installmentLines is null)
                 return null;
-            return new PrintSetSvc.PrintExtras(previous, current, postedBy);
+            return new PrintSetSvc.PrintExtras(previous, current, postedBy, installmentLines);
         }
         catch (Exception ex)
         {
@@ -453,6 +464,22 @@ public static class InvPrn
                 sigGrid.Children.Add(cell);
             }
             stack.Children.Add(sigGrid);
+        }
+
+        // ── Advanced installment schedule (migration 217) ──
+        if (extras?.InstallmentLines is { Count: > 0 } installmentLines)
+        {
+            foreach (var line in installmentLines)
+            {
+                stack.Children.Add(new TextBlock
+                {
+                    Text = line,
+                    FontSize = 11,
+                    Opacity = 0.9,
+                    TextWrapping = TextWrapping.Wrap,
+                    Margin = new Thickness(0, 2, 0, 0)
+                });
+            }
         }
 
         // ── Posting-user line (Options-governed, §3.3) ──

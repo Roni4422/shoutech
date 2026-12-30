@@ -453,6 +453,136 @@ public sealed class SchemaMigratorTests
         }
     }
 
+    [Fact]
+    public async Task InstallmentSourceModes217_UpgradePreservesOldPlansAsIndependentLegacy()
+    {
+        // Pre-217 company with a live plan, partial schedule and a
+        // posted legacy collection: migration 217 must keep every
+        // amount/status, default the plan to Independent and the
+        // collection to Legacy, and rerun as a no-op.
+        var databaseDirectory = Path.Combine(
+            Path.GetTempPath(),
+            $"shoutech-migration-217-{Guid.NewGuid():N}");
+        Directory.CreateDirectory(databaseDirectory);
+        var databasePath = Path.Combine(databaseDirectory, "company.db");
+        var connectionString = new SqliteConnectionStringBuilder
+        {
+            DataSource = databasePath,
+            Mode = SqliteOpenMode.ReadWriteCreate,
+            ForeignKeys = true,
+            Pooling = false
+        }.ToString();
+        try
+        {
+            var fresh = await SchemaMigrator.ApplyAllAsync("sqlite", connectionString);
+            Assert.True(fresh.Success, fresh.Message);
+
+            await using (var connection = new SqliteConnection(connectionString))
+            {
+                await connection.OpenAsync();
+                await using var command = connection.CreateCommand();
+                command.CommandText = """
+                    INSERT INTO installments
+                        (id, company_id, party_code, doc_ref, total_amount, down_payment,
+                         installment_count, start_date, status, created_by)
+                    VALUES ('plan-old', 'TESTCO', '501', 'INV-OLD', 900, 100, 2,
+                            '2026-02-01', 'Active', 'tester');
+                    INSERT INTO installment_schedule
+                        (id, company_id, installment_id, seq, due_date, amount,
+                         paid_amount, paid_date, status, created_by)
+                    VALUES ('row-old-1', 'TESTCO', 'plan-old', 1, '2026-02-01', 400,
+                            400, '2026-02-01', 'Paid', 'tester'),
+                           ('row-old-2', 'TESTCO', 'plan-old', 2, '2026-03-01', 400,
+                            0, NULL, 'Due', 'tester');
+                    INSERT INTO installment_collections
+                        (id, company_id, installment_id, schedule_id, amount, paid_date,
+                         cash_account_code, currency_code, exchange_rate, status, created_by)
+                    VALUES ('col-old', 'TESTCO', 'plan-old', 'row-old-1', 400, '2026-02-01',
+                            '131', 'KWD', 1, 'Posted', 'tester');
+
+                    DROP INDEX IF EXISTS ux_installments_active_source;
+                    DROP INDEX IF EXISTS ix_installments_source;
+                    DROP INDEX IF EXISTS ix_installment_collections_allocation;
+                    DROP INDEX IF EXISTS ix_installment_collections_source;
+                    DROP INDEX IF EXISTS ix_voucher_party_links_source;
+                    DROP INDEX IF EXISTS ix_payment_allocations_installment;
+                    ALTER TABLE installments DROP COLUMN mode;
+                    ALTER TABLE installments DROP COLUMN source_doc_table;
+                    ALTER TABLE installments DROP COLUMN source_doc_kind;
+                    ALTER TABLE installments DROP COLUMN source_doc_id;
+                    ALTER TABLE installments DROP COLUMN source_doc_no;
+                    ALTER TABLE installments DROP COLUMN source_party_id;
+                    ALTER TABLE installments DROP COLUMN source_total_amount;
+                    ALTER TABLE installments DROP COLUMN source_paid_at_creation;
+                    ALTER TABLE installments DROP COLUMN source_due_date;
+                    ALTER TABLE installments DROP COLUMN down_payment_covered;
+                    ALTER TABLE installment_collections DROP COLUMN collection_kind;
+                    ALTER TABLE installment_collections DROP COLUMN allocation_target;
+                    ALTER TABLE installment_collections DROP COLUMN source_doc_table;
+                    ALTER TABLE installment_collections DROP COLUMN source_doc_id;
+                    ALTER TABLE installment_collections DROP COLUMN source_doc_no;
+                    ALTER TABLE installment_collections DROP COLUMN payment_allocation_id;
+                    ALTER TABLE installment_collections DROP COLUMN voucher_doc_kind;
+                    ALTER TABLE installment_collections DROP COLUMN voucher_doc_no;
+                    ALTER TABLE installment_collections DROP COLUMN released_amount;
+                    ALTER TABLE voucher_party_links DROP COLUMN source_doc_table;
+                    ALTER TABLE voucher_party_links DROP COLUMN source_doc_kind;
+                    ALTER TABLE voucher_party_links DROP COLUMN source_doc_id;
+                    ALTER TABLE voucher_party_links DROP COLUMN source_doc_no;
+                    ALTER TABLE voucher_party_links DROP COLUMN installment_plan_id;
+                    ALTER TABLE voucher_party_links DROP COLUMN installment_schedule_id;
+                    ALTER TABLE payment_allocations DROP COLUMN installment_plan_id;
+                    ALTER TABLE payment_allocations DROP COLUMN installment_schedule_id;
+                    ALTER TABLE payment_allocations DROP COLUMN installment_collection_id;
+                    DELETE FROM schema_migrations
+                    WHERE migration_id = '217_installment_source_modes.sql';
+                    """;
+                await command.ExecuteNonQueryAsync();
+            }
+
+            var upgrade = await SchemaMigrator.ApplyAllAsync("sqlite", connectionString);
+            Assert.True(upgrade.Success, upgrade.Message);
+            Assert.Equal(1, upgrade.AppliedCount);
+
+            await using (var verify = new SqliteConnection(connectionString))
+            {
+                await verify.OpenAsync();
+                await using var query = verify.CreateCommand();
+                query.CommandText = """
+                    SELECT i.mode, i.total_amount, i.down_payment, i.status,
+                           i.down_payment_covered, s.paid_amount, s.status,
+                           c.collection_kind, c.amount, c.released_amount, c.status
+                    FROM installments i
+                    JOIN installment_schedule s ON s.id = 'row-old-1'
+                    JOIN installment_collections c ON c.id = 'col-old'
+                    WHERE i.id = 'plan-old';
+                    """;
+                await using var reader = await query.ExecuteReaderAsync();
+                Assert.True(await reader.ReadAsync());
+                Assert.Equal("Independent", reader.GetString(0));
+                Assert.Equal(900m, reader.GetDecimal(1));
+                Assert.Equal(100m, reader.GetDecimal(2));
+                Assert.Equal("Active", reader.GetString(3));
+                Assert.Equal(1L, reader.GetInt64(4));
+                Assert.Equal(400m, reader.GetDecimal(5));
+                Assert.Equal("Paid", reader.GetString(6));
+                Assert.Equal("Legacy", reader.GetString(7));
+                Assert.Equal(400m, reader.GetDecimal(8));
+                Assert.Equal(0m, reader.GetDecimal(9));
+                Assert.Equal("Posted", reader.GetString(10));
+            }
+
+            var again = await SchemaMigrator.ApplyAllAsync("sqlite", connectionString);
+            Assert.True(again.Success, again.Message);
+            Assert.Equal(0, again.AppliedCount);
+        }
+        finally
+        {
+            if (Directory.Exists(databaseDirectory))
+                Directory.Delete(databaseDirectory, recursive: true);
+        }
+    }
+
     private static async Task<bool> TableExistsAsync(string connectionString, string table)
     {
         await using var connection = new SqliteConnection(connectionString);

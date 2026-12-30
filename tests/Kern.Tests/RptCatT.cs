@@ -156,7 +156,7 @@ public sealed class ReportCatalogCompletionTests
         using var db = await SeededAsync();
         Assert.Equal(RptRun.SourceKeys.Length,
             RptRun.SourceKeys.Distinct(StringComparer.OrdinalIgnoreCase).Count());
-        Assert.Equal(48, RptRun.SourceKeys.Length);
+        Assert.Equal(49, RptRun.SourceKeys.Length);
         foreach (var key in new[]
         {
             "SalesByPeriod", "SalesByRep", "SalesRepCollections",

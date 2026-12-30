@@ -87,3 +87,61 @@ names each account, its installment amount and its due date
   installments; last_alert_date on installment_schedule.
 - Buttons: New, Edit, Delete, Cancel, Close, plus Collect/Pay and
   Reverse Collection. No More.
+
+## Source-linked modes — Man 2026-12-30 (migration 217)
+
+Man's decision: keep the manual down payment and the tracking-only
+mode, and implement source-linked installments with them. The down
+payment is optional and may be zero: a fully credit invoice can be
+installmented for its whole remaining amount, or paid in one receipt
+without activating installments. Activation depends on the user
+pressing the Installments button on the invoice; no plan is created
+merely because an invoice is credit.
+
+- **Independent / tracking only**: no link to an invoice or any later
+  voucher, no GL/party-ledger posting, no allocation. It calculates
+  and saves the schedule (amount, manual down payment, count,
+  frequency, first due date; exact cents, remainder on the last row)
+  and alerts before/on the due day per the user's lead, without
+  same-day repetition. Marking a row is a Tracking collection,
+  clearly distinguished from a posted receipt.
+- **Advanced / source-linked**: one active plan on a posted sales or
+  purchase invoice, bound by stable document identity (table, kind,
+  id, number, party, currency, totals snapshot, due date) — never
+  free-text `doc_ref`. Creation re-reads the invoice inside the
+  transaction and refuses draft/cancelled/fully-paid invoices,
+  party/currency mismatch, and any schedule beyond the live
+  remaining amount. A manual down payment is either already paid
+  (already inside the invoice `paid_amount`) or still to collect
+  (first voucher allocation covers it before the schedule rows), so
+  no money is counted twice.
+- **Voucher cycle both directions**: pressing an advanced row opens
+  the receipt voucher (customer) or payment voucher (supplier)
+  prefilled with party, row remainder (editable down for partial),
+  source invoice and schedule identity; posting allocates to the
+  invoice and reflects into the schedule in the same transaction.
+  A voucher allocated to a planned invoice through reconciliation,
+  FIFO settlement, or a typed invoice reference resolving to exactly
+  one posted invoice of the party reflects automatically
+  (ExternalVoucher). Reversing the origin voucher releases the
+  allocation and the reflection (`released_amount` subtracted by
+  every total), reopens the row/plan and restores invoice paid
+  amount; direct reversal of a voucher reflection is refused.
+- Money posts exactly once: the voucher's GL + party ledger; the
+  reflection writes only installment allocation rows and schedule
+  state. Cross-currency source settlement is refused on the voucher
+  path rather than settled 1:1; reconciliation prices it with dated
+  rates and reflects the settled document amount plus discount.
+- Migration 217 (SQLite + PostgreSQL, vch bundle): mode/source/down-
+  covered on `installments`; collection kind/target/source/
+  allocation/voucher/released on `installment_collections`; source +
+  installment identity on `voucher_party_links` and
+  `payment_allocations`; unique partial index for one active
+  advanced plan per source invoice. Old plans default Independent,
+  old collections Legacy with their journals kept.
+- Surfaces: Installments button (Ctrl+I) in the invoice secondary
+  command area beside Voucher/Original; mode/source/down-covered in
+  the Installments window; `InstallmentSchedule` report source for
+  the designer/scheduled reports; installment datasets in the full
+  company export package only; advanced schedule lines on the
+  invoice print; four languages.

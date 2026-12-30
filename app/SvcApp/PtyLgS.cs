@@ -27,13 +27,17 @@ public static class PartyLedgerSvc
         string DocKind, string DocNo, decimal Amount, string CurrencyCode,
         // Supplier advances (migration 110): a PAY link may name the PO
         // it is an advance for; posting then debits Advances (1216).
-        long? PoDocId = null, bool IsAdvance = false, string? PoDocNo = null)
+        long? PoDocId = null, bool IsAdvance = false, string? PoDocNo = null,
+        string? SourceDocTable = null, string? SourceDocKind = null,
+        long? SourceDocId = null, string? SourceDocNo = null,
+        string? InstallmentPlanId = null, string? InstallmentScheduleId = null)
     {
         /// <summary>G23: the domain request JournalRepository writes
         /// inside the draft-creation transaction. <paramref name="companyCode"/>
         /// is the current company code — the key voucher_party_links carries.</summary>
         public ShouTech.Domain.Entities.VoucherPartyLinkRequest ToRequest(string companyCode)
-            => new(companyCode, PartyKind, PartyId, PartyCode, DocKind, DocNo, Amount, CurrencyCode, PoDocId, IsAdvance);
+            => new(companyCode, PartyKind, PartyId, PartyCode, DocKind, DocNo, Amount, CurrencyCode, PoDocId, IsAdvance,
+                SourceDocTable, SourceDocKind, SourceDocId, SourceDocNo, InstallmentPlanId, InstallmentScheduleId);
     }
 
     /// <summary>Resolves a purchase order by number in the current
@@ -249,7 +253,9 @@ public static class PartyLedgerSvc
             using var cmd = connection.CreateCommand();
             cmd.CommandText = """
                 SELECT vl.party_kind, vl.party_id, vl.party_code, vl.doc_kind, vl.doc_no, vl.amount, vl.currency_code,
-                       vl.po_doc_id, vl.is_advance, po.doc_no
+                       vl.po_doc_id, vl.is_advance, po.doc_no,
+                       vl.source_doc_table, vl.source_doc_kind, vl.source_doc_id, vl.source_doc_no,
+                       vl.installment_plan_id, vl.installment_schedule_id
                 FROM voucher_party_links vl
                 LEFT JOIN purchase_documents po ON po.doc_id = vl.po_doc_id
                 WHERE vl.journal_entry_id=$id;
@@ -267,11 +273,92 @@ public static class PartyLedgerSvc
                 Convert.ToString(reader.GetValue(6), CultureInfo.InvariantCulture) ?? "SAR",
                 reader.IsDBNull(7) ? null : Convert.ToInt64(reader.GetValue(7), CultureInfo.InvariantCulture),
                 !reader.IsDBNull(8) && Convert.ToBoolean(reader.GetValue(8), CultureInfo.InvariantCulture),
-                reader.IsDBNull(9) ? null : Convert.ToString(reader.GetValue(9), CultureInfo.InvariantCulture));
+                reader.IsDBNull(9) ? null : Convert.ToString(reader.GetValue(9), CultureInfo.InvariantCulture),
+                reader.IsDBNull(10) ? null : Convert.ToString(reader.GetValue(10), CultureInfo.InvariantCulture),
+                reader.IsDBNull(11) ? null : Convert.ToString(reader.GetValue(11), CultureInfo.InvariantCulture),
+                reader.IsDBNull(12) ? null : Convert.ToInt64(reader.GetValue(12), CultureInfo.InvariantCulture),
+                reader.IsDBNull(13) ? null : Convert.ToString(reader.GetValue(13), CultureInfo.InvariantCulture),
+                reader.IsDBNull(14) ? null : Convert.ToString(reader.GetValue(14), CultureInfo.InvariantCulture),
+                reader.IsDBNull(15) ? null : Convert.ToString(reader.GetValue(15), CultureInfo.InvariantCulture));
         }
         catch (Exception ex)
         {
             AppHost.Errors.Report(ErrorCodes.NonFatalInternalFailure, ex, "PartyLedgerSvc.LoadVoucherLink");
+            return null;
+        }
+    }
+
+
+    /// <summary>Resolves a typed invoice reference on a receipt/payment
+    /// voucher to ONE posted source invoice of the same party
+    /// (migration 217). When several documents share the number, the
+    /// one carrying an active advanced installment plan wins; still
+    /// ambiguous or unresolved references stay legacy free text and
+    /// claim no source link.</summary>
+    public static (string DocTable, string DocKind, long DocId, string DocNo)?
+        ResolveSourceInvoice(string invoiceRef, string partyKind, long partyId)
+    {
+        if (string.IsNullOrWhiteSpace(invoiceRef) || partyId <= 0)
+            return null;
+        var cs = DatabaseRuntime.GetConnectionString();
+        if (string.IsNullOrWhiteSpace(cs)) return null;
+        var company = AppState.CurrentCompanyCode ?? "";
+        var table = partyKind == "S" ? "purchase_documents" : "sales_documents";
+        var docTable = partyKind == "S" ? "PURCHASE" : "SALES";
+        var kinds = partyKind == "S" ? "'PUR'" : "'SAL', 'POS'";
+        try
+        {
+            using var connection = Open(cs);
+            string companyGuid = company;
+            using (var lookup = connection.CreateCommand())
+            {
+                lookup.CommandText = "SELECT company_id FROM companies WHERE company_code = $c;";
+                Add(lookup, "$c", company);
+                var value = lookup.ExecuteScalar();
+                if (value is not null and not DBNull)
+                    companyGuid = Convert.ToString(value, CultureInfo.InvariantCulture) ?? company;
+            }
+            var deleted = DatabaseRuntime.IsPostgreSql() ? "is_deleted = FALSE" : "is_deleted = 0";
+            var planDeleted = DatabaseRuntime.IsPostgreSql() ? "i.is_deleted = FALSE" : "i.is_deleted = 0";
+            using var cmd = connection.CreateCommand();
+            cmd.CommandText = $"""
+                SELECT d.doc_kind, d.doc_id, d.doc_no,
+                       CASE WHEN EXISTS (
+                           SELECT 1 FROM installments i
+                           WHERE i.company_id = $c AND i.mode = 'Advanced'
+                             AND i.status = 'Active' AND {planDeleted}
+                             AND i.source_doc_table = $table AND i.source_doc_id = d.doc_id
+                       ) THEN 1 ELSE 0 END
+                FROM {table} d
+                WHERE CAST(d.company_id AS TEXT) IN ($c, $guid)
+                  AND d.doc_no = $no AND d.doc_kind IN ({kinds})
+                  AND d.status = 'Posted' AND d.party_id = $party AND d.{deleted}
+                ORDER BY 4 DESC, d.doc_id;
+                """;
+            Add(cmd, "$c", company);
+            Add(cmd, "$guid", companyGuid);
+            Add(cmd, "$no", LangDirSv.WesternDigits(invoiceRef.Trim()));
+            Add(cmd, "$party", partyId);
+            Add(cmd, "$table", docTable);
+            var matches = new List<(string Kind, long Id, string No, bool Planned)>();
+            using var reader = cmd.ExecuteReader();
+            while (reader.Read())
+                matches.Add((
+                    Convert.ToString(reader.GetValue(0), CultureInfo.InvariantCulture) ?? "",
+                    Convert.ToInt64(reader.GetValue(1), CultureInfo.InvariantCulture),
+                    Convert.ToString(reader.GetValue(2), CultureInfo.InvariantCulture) ?? "",
+                    Convert.ToInt64(reader.GetValue(3), CultureInfo.InvariantCulture) == 1));
+            var planned = matches.Where(m => m.Planned).ToList();
+            var chosen = planned.Count == 1 ? planned[0]
+                : matches.Count == 1 ? matches[0]
+                : default;
+            return chosen.Id > 0
+                ? (docTable, chosen.Kind, chosen.Id, chosen.No)
+                : null;
+        }
+        catch (Exception ex)
+        {
+            AppHost.Errors.Report(ErrorCodes.NonFatalInternalFailure, ex, "PartyLedgerSvc.ResolveSourceInvoice");
             return null;
         }
     }
