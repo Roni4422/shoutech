@@ -664,13 +664,10 @@ public sealed class InstallmentsWin : BaseWin
         _refundAmount.Text = row.RefundableReceiptAmount.ToString("0.####", CultureInfo.CurrentCulture);
         if (!_manualPaymentDate.SelectedDate.HasValue)
             _manualPaymentDate.SelectedDate = DateTime.Today;
-        var selectedPlan = _plans.FirstOrDefault(item => string.Equals(item.Id, _selectedPlanId, StringComparison.Ordinal));
-        var independent = selectedPlan is not null
-            && string.Equals(selectedPlan.Mode, InstallmentModes.Independent, StringComparison.OrdinalIgnoreCase);
         _manualPaymentDate.IsEnabled = _canManage && independent && row.Remaining > 0.005m;
         _manualPaymentReference.IsEnabled = _canManage && independent && row.Remaining > 0.005m;
         _manualPaymentNotes.IsEnabled = _canManage && independent && row.Remaining > 0.005m;
-        _refundAmount.IsEnabled = _canManage && !independent && AppHost.Permissions.Has(PermCat.Vouchers.Create);
+        _refundAmount.IsEnabled = _canManage && linked && AppHost.Permissions.Has(PermCat.Vouchers.Create);
         _cancelRefundButton.IsEnabled = _canManage
             && AppHost.Permissions.Has(PermCat.Vouchers.Create)
             && _sourceDocId is > 0
