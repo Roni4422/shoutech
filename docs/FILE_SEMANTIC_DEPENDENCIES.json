@@ -1,6 +1,6 @@
 {
   "schema_version": 3,
-  "generated_from_commit": "0dbd5b718ebf9a68d6ddd22756bdb7f2d1882f13",
+  "generated_from_commit": "1e2e247f9c2c74a60a4b381fab6e36c02c071c1b",
   "analyzer": "Roslyn C# semantic symbol binding, WPF XAML class/resource/source references, and local C/C\u002B\u002B include resolution",
   "scope": {
     "csharp_files": 624,
@@ -2317,7 +2317,8 @@
       "app/Views/BaseWin.cs",
       "app/Views/F2WinUi.cs",
       "app/Views/FinAnW.cs",
-      "src/Dom/ErrorCodes.cs"
+      "src/Dom/ErrorCodes.cs",
+      "src/Dom/NumFmt.cs"
     ],
     "app/Views/GlossWin.cs": [
       "app/SvcApp/AppHost.cs",
@@ -11859,6 +11860,7 @@
       "app/Views/EulaWin.cs",
       "app/Views/F2WinUi.cs",
       "app/Views/FinAnW.cs",
+      "app/Views/FinIntWin.cs",
       "app/Views/GrniWin.cs",
       "app/Views/HrAtW.cs",
       "app/Views/HrEmW.cs",
