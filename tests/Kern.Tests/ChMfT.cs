@@ -375,6 +375,43 @@ public class ChequeMfgServiceTests
         Assert.StartsWith("المورد دائن بمبلغ فقط", ctx("S", false, 100m, "KWD", "ar"));
         Assert.StartsWith("المورد مدين بمبلغ فقط", ctx("S", true, 100m, "KWD", "ar"));
         Assert.StartsWith("The customer is debit by", ctx("C", true, 100m, "USD", "en"));
+        Assert.StartsWith("Le client est débiteur de cent euros",
+            ctx("C", true, 100m, "EUR", "fr"));
+        Assert.StartsWith("Tedarikçi alacaklıdır: Yalnız yüz lira",
+            ctx("S", false, 100m, "TRY", "tr"));
+    }
+
+    [Fact]
+    public void NumWords_FrenchAndTurkish()
+    {
+        var fr = (decimal a, string c) =>
+            ShouTech.App.Services.NumWords.ToWords(a, c, "fr");
+        Assert.Equal("zéro euro seulement", fr(0m, "EUR"));
+        Assert.Equal("un euro seulement", fr(1m, "EUR"));
+        Assert.Equal("soixante et onze euros seulement", fr(71m, "EUR"));
+        Assert.Equal("soixante-dix-sept euros seulement", fr(77m, "EUR"));
+        Assert.Equal("quatre-vingts euros seulement", fr(80m, "EUR"));
+        Assert.Equal("quatre-vingt-un euros seulement", fr(81m, "EUR"));
+        Assert.Equal("deux cents euros seulement", fr(200m, "EUR"));
+        Assert.Equal("deux cent un euros seulement", fr(201m, "EUR"));
+        Assert.Equal("mille deux cent trente-quatre euros et cinquante centimes seulement",
+            fr(1234.50m, "EUR"));
+        Assert.Equal("quatre-vingt mille euros seulement", fr(80000m, "EUR"));
+        Assert.Equal("un million de dinars seulement", fr(1000000m, "KWD"));
+        // KWD three decimals in French too.
+        Assert.Equal("douze dinars et sept cent cinquante fils seulement",
+            fr(12.750m, "KWD"));
+
+        var tr = (decimal a, string c) =>
+            ShouTech.App.Services.NumWords.ToWords(a, c, "tr");
+        Assert.Equal("Yalnız sıfır lira", tr(0m, "TRY"));
+        Assert.Equal("Yalnız bir lira", tr(1m, "TRY"));
+        Assert.Equal("Yalnız yüz lira", tr(100m, "TRY"));
+        Assert.Equal("Yalnız bin iki yüz otuz dört lira elli kuruş",
+            tr(1234.50m, "TRY"));
+        Assert.Equal("Yalnız bir milyon dinar", tr(1000000m, "KWD"));
+        Assert.Equal("Yalnız on iki dinar yedi yüz elli fils",
+            tr(12.750m, "KWD"));
     }
 
     // ------------------------------------------------------------------

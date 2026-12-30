@@ -9,8 +9,9 @@ namespace ShouTech.App.Services;
 /// the major/minor unit names follow the ISO code (SAR Riyal/Halala,
 /// USD Dollar/Cent, EUR Euro/Cent, GBP Pound/Penny, AED Dirham/Fils,
 /// KWD Dinar/Fils, EGP Pound/Piaster); unknown codes fall back to the code
-/// itself with "Minor" as the minor unit name. Output is English only —
-/// printed legal wording must not depend on the UI language.
+/// itself with "Minor" as the minor unit name. All four UI languages
+/// have real wording (en/ar tafqeet/fr/tr) — no language falls back
+/// to another language's legal text.
 /// </summary>
 public static class NumWords
 {
@@ -55,6 +56,10 @@ public static class NumWords
         var code = string.IsNullOrWhiteSpace(currencyCode) ? "SAR" : currencyCode.Trim().ToUpperInvariant();
         if (string.Equals(language, "ar", StringComparison.OrdinalIgnoreCase))
             return ArabicToWords(amount, code);
+        if (string.Equals(language, "fr", StringComparison.OrdinalIgnoreCase))
+            return FrenchToWords(amount, code);
+        if (string.Equals(language, "tr", StringComparison.OrdinalIgnoreCase))
+            return TurkishToWords(amount, code);
         var (major, minor) = Units.TryGetValue(code, out var units) ? units : (code, DefaultUnits.Item2);
         var decimals = CurrencyDecimals(code);
         var factor = decimals == 3 ? 1000m : 100m;
@@ -271,6 +276,207 @@ public static class NumWords
         return rest == 0
             ? tens[value / 10]
             : ArUnder100(rest, feminine) + " و" + tens[value / 10];
+    }
+
+    // ---- French amount-in-words (France rules: soixante-dix,
+    // quatre-vingts, cent/vingt take an s only when multiplied and
+    // not followed by another numeral; mille is invariable;
+    // million/milliard are nouns taking "de" before the unit when
+    // the amount ends exactly on them). ----
+    private static readonly Dictionary<string, (string Major, string Minor)> FrUnits =
+        new(StringComparer.OrdinalIgnoreCase)
+        {
+            ["EUR"] = ("euro", "centime"), ["USD"] = ("dollar", "cent"),
+            ["KWD"] = ("dinar", "fils"), ["BHD"] = ("dinar", "fils"),
+            ["JOD"] = ("dinar", "fils"), ["SAR"] = ("riyal", "halala"),
+            ["QAR"] = ("riyal", "dirham"), ["OMR"] = ("riyal", "baisa"),
+            ["AED"] = ("dirham", "fils"), ["GBP"] = ("livre", "penny"),
+            ["EGP"] = ("livre", "piastre"), ["TRY"] = ("lire", "kurus"),
+        };
+
+    public static string FrenchToWords(decimal amount, string currencyCode)
+    {
+        var code = string.IsNullOrWhiteSpace(currencyCode)
+            ? "SAR" : currencyCode.Trim().ToUpperInvariant();
+        var (major, minor) = FrUnits.TryGetValue(code, out var units)
+            ? units : (code, "centime");
+        var (whole, fraction) = SplitAmount(amount, code);
+        var words = FrPhrase(whole, major);
+        if (fraction > 0)
+            words += " et " + FrPhrase(fraction, minor);
+        return (amount < 0 ? "moins " : string.Empty) + words + " seulement";
+    }
+
+    private static string FrPhrase(long value, string unit)
+    {
+        var plural = value > 1 && unit != "fils" ? unit + "s" : unit;
+        var link = value >= 1_000_000 && value % 1_000_000 == 0 ? " de " : " ";
+        return FrNumber(value) + link + plural;
+    }
+
+    private static string FrNumber(long value)
+    {
+        if (value == 0) return "zéro";
+        var parts = new List<string>();
+        var scales = new[]
+        {
+            (1_000_000_000L, "milliard"), (1_000_000L, "million")
+        };
+        var remaining = value;
+        foreach (var (scale, name) in scales)
+        {
+            if (remaining < scale) continue;
+            var group = remaining / scale;
+            remaining %= scale;
+            parts.Add(group == 1
+                ? "un " + name
+                : FrUnder1000((int)group, followedByNumeral: false)
+                    + " " + name + "s");
+        }
+        if (remaining >= 1000)
+        {
+            var group = remaining / 1000;
+            remaining %= 1000;
+            parts.Add(group == 1
+                ? "mille"
+                : FrUnder1000((int)group, followedByNumeral: true) + " mille");
+        }
+        if (remaining > 0)
+            parts.Add(FrUnder1000((int)remaining, followedByNumeral: false));
+        return string.Join(" ", parts);
+    }
+
+    private static string FrUnder1000(int value, bool followedByNumeral)
+    {
+        var parts = new List<string>();
+        if (value >= 100)
+        {
+            var hundreds = value / 100;
+            var rest = value % 100;
+            // "deux cents" but "deux cent un" / "deux cent mille".
+            var s = hundreds > 1 && rest == 0 && !followedByNumeral
+                ? "s" : string.Empty;
+            parts.Add(hundreds == 1 ? "cent" : FrUnder100(hundreds, true)
+                + " cent" + s);
+            value = rest;
+        }
+        if (value > 0)
+            parts.Add(FrUnder100(value, followedByNumeral));
+        return string.Join(" ", parts);
+    }
+
+    private static string FrUnder100(int value, bool followedByNumeral)
+    {
+        string[] ones =
+        {
+            "", "un", "deux", "trois", "quatre", "cinq", "six", "sept",
+            "huit", "neuf", "dix", "onze", "douze", "treize", "quatorze",
+            "quinze", "seize", "dix-sept", "dix-huit", "dix-neuf"
+        };
+        if (value < 20) return ones[value];
+        if (value < 70)
+        {
+            string[] tens =
+                { "", "", "vingt", "trente", "quarante", "cinquante", "soixante" };
+            var rest = value % 10;
+            return rest == 0 ? tens[value / 10]
+                : rest == 1 ? tens[value / 10] + " et un"
+                : tens[value / 10] + "-" + ones[rest];
+        }
+        if (value < 80)
+        {
+            var rest = value - 60;
+            return rest == 11 ? "soixante et onze"
+                : "soixante-" + ones[rest];
+        }
+        var tail = value - 80;
+        if (tail == 0)
+            return followedByNumeral ? "quatre-vingt" : "quatre-vingts";
+        return "quatre-vingt-" + ones[tail];
+    }
+
+    // ---- Turkish amount-in-words (yüz/bin without "bir";
+    // "Yalnız" seals the amount like فقط/Only). ----
+    private static readonly Dictionary<string, (string Major, string Minor)> TrUnits =
+        new(StringComparer.OrdinalIgnoreCase)
+        {
+            ["TRY"] = ("lira", "kuruş"), ["EUR"] = ("avro", "sent"),
+            ["USD"] = ("dolar", "sent"), ["KWD"] = ("dinar", "fils"),
+            ["BHD"] = ("dinar", "fils"), ["JOD"] = ("dinar", "fils"),
+            ["SAR"] = ("riyal", "halala"), ["QAR"] = ("riyal", "dirhem"),
+            ["OMR"] = ("riyal", "baysa"), ["AED"] = ("dirhem", "fils"),
+            ["GBP"] = ("sterlin", "peni"), ["EGP"] = ("lira", "kuruş"),
+        };
+
+    public static string TurkishToWords(decimal amount, string currencyCode)
+    {
+        var code = string.IsNullOrWhiteSpace(currencyCode)
+            ? "SAR" : currencyCode.Trim().ToUpperInvariant();
+        var (major, minor) = TrUnits.TryGetValue(code, out var units)
+            ? units : (code, "kuruş");
+        var (whole, fraction) = SplitAmount(amount, code);
+        var words = TrNumber(whole) + " " + major;
+        if (fraction > 0)
+            words += " " + TrNumber(fraction) + " " + minor;
+        return "Yalnız " + (amount < 0 ? "eksi " : string.Empty) + words;
+    }
+
+    private static string TrNumber(long value)
+    {
+        if (value == 0) return "sıfır";
+        var parts = new List<string>();
+        var scales = new[]
+        {
+            (1_000_000_000L, "milyar"), (1_000_000L, "milyon"),
+            (1_000L, "bin")
+        };
+        var remaining = value;
+        foreach (var (scale, name) in scales)
+        {
+            if (remaining < scale) continue;
+            var group = remaining / scale;
+            remaining %= scale;
+            parts.Add(group == 1 && name == "bin"
+                ? "bin"
+                : TrUnder1000((int)group) + " " + name);
+        }
+        if (remaining > 0)
+            parts.Add(TrUnder1000((int)remaining));
+        return string.Join(" ", parts);
+    }
+
+    private static string TrUnder1000(int value)
+    {
+        string[] ones =
+            { "", "bir", "iki", "üç", "dört", "beş", "altı", "yedi",
+              "sekiz", "dokuz" };
+        string[] tens =
+            { "", "on", "yirmi", "otuz", "kırk", "elli", "altmış",
+              "yetmiş", "seksen", "doksan" };
+        var parts = new List<string>();
+        if (value >= 100)
+        {
+            parts.Add(value / 100 == 1
+                ? "yüz" : ones[value / 100] + " yüz");
+            value %= 100;
+        }
+        if (value >= 10) parts.Add(tens[value / 10]);
+        if (value % 10 > 0) parts.Add(ones[value % 10]);
+        return string.Join(" ", parts);
+    }
+
+    private static (long Whole, int Fraction) SplitAmount(
+        decimal amount, string code)
+    {
+        var decimals = CurrencyDecimals(code);
+        var factor = decimals == 3 ? 1000m : 100m;
+        var rounded = decimal.Round(Math.Abs(amount), decimals,
+            MidpointRounding.AwayFromZero);
+        var whole = (long)decimal.Truncate(rounded);
+        var fraction = (int)decimal.Round((rounded - whole) * factor, 0,
+            MidpointRounding.AwayFromZero);
+        if (fraction == (int)factor) { whole += 1; fraction = 0; }
+        return (whole, fraction);
     }
 
     /// <summary>Owner 2026-12-18: amount-in-words carries the
