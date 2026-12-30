@@ -1,12 +1,12 @@
 {
   "schema_version": 3,
-  "generated_from_commit": "ed439834510635deaf198c2f78940ad410da7f00",
+  "generated_from_commit": "85bb85e31e7b19326a9a9c5fae38aca3ac00531f",
   "analyzer": "Roslyn C# semantic symbol binding, WPF XAML class/resource/source references, and local C/C\u002B\u002B include resolution",
   "scope": {
     "csharp_files": 594,
     "xaml_files": 30,
     "native_files": 25,
-    "resolved_symbol_nodes": 818958,
+    "resolved_symbol_nodes": 825641,
     "csharp_files_included": "All tracked C# source files across the repository, including app/, src/, tests/, tools/, svc/, dev/ and root entry points. Historical archive snapshots and generated build output are excluded.",
     "limitation": "Best-effort cross-project Roslyn binding plus local C/C\u002B\u002B include resolution. Unresolved external/package/WPF symbols, project-specific build constants, conditional includes and compiler include paths may prevent some bindings. Reflection, runtime DI registration, generated code, dynamic resource keys and runtime-composed paths may be absent."
   },
@@ -916,6 +916,7 @@
       "app/SvcApp/PrnPg.cs",
       "app/Views/AppState.cs",
       "src/Dom/ErrorCodes.cs",
+      "src/Dom/NumFmt.cs",
       "src/Infra/GuardedDb.cs"
     ],
     "app/SvcApp/PrnPg.cs": [
@@ -925,6 +926,7 @@
       "app/SvcApp/AppHost.cs",
       "app/SvcApp/Data.cs",
       "app/SvcApp/ErrorCatalog.cs",
+      "app/SvcApp/Localization.cs",
       "app/Views/AppState.cs",
       "src/Dom/Entty/JournalEntry.cs",
       "src/Dom/ErrorCodes.cs",
@@ -1531,6 +1533,7 @@
     ],
     "app/Views/BaseWin.cs": [
       "App.xaml.cs",
+      "app/GrdNav.cs",
       "app/GrdTbB.cs",
       "app/LocRes/Loc.cs",
       "app/SvcApp/AppHost.cs",
@@ -2421,6 +2424,7 @@
       "app/SvcApp/Permissions.cs",
       "app/SvcApp/VisuId.cs",
       "app/Views/BaseWin.cs",
+      "app/Views/CshWin.cs",
       "app/Views/F2WinUi.cs",
       "src/App/SvcApp/DefSv.cs",
       "src/Dom/Entty/Definitions.cs",
@@ -2487,6 +2491,7 @@
       "app/Views/F2WinUi.cs",
       "app/Views/GridSrchCell.cs",
       "app/Views/InfoWin.cs",
+      "app/Views/InsW.cs",
       "app/Views/InvPayWin.cs",
       "app/Views/JrnWin.cs",
       "app/Views/LookupSuggest.cs",
@@ -3117,6 +3122,7 @@
     ],
     "app/Views/PosWin.cs": [
       "App.xaml.cs",
+      "app/GrdNav.cs",
       "app/InvDoc.cs",
       "app/LocRes/Loc.cs",
       "app/SvcApp/AppHost.cs",
@@ -4240,7 +4246,6 @@
     ],
     "src/Infra/DefRp.cs": [
       "src/Dom/Entty/Definitions.cs",
-      "src/Dom/Entty/Fin.cs",
       "src/Dom/Intfc/IMstR.cs",
       "src/Dom/NumFmt.cs",
       "src/Infra/FxRates.cs",
@@ -4309,6 +4314,7 @@
       "src/Infra/ApprSvc.cs",
       "src/Infra/BudgetGuard.cs",
       "src/Infra/DocArc.cs",
+      "src/Infra/DocEvents.cs",
       "src/Infra/FxRates.cs",
       "src/Infra/GlPosting.cs",
       "src/Infra/GuardedDb.cs",
@@ -4821,8 +4827,11 @@
     "tests/Kern.Tests/DefSvT.cs": [
       "src/App/SvcApp/DefSv.cs",
       "src/Dom/Entty/Definitions.cs",
+      "src/Dom/Entty/JournalEntry.cs",
       "src/Infra/DefRp.cs",
       "src/Infra/GuardedDb.cs",
+      "src/Infra/JrnRp.cs",
+      "src/Infra/RecRp.cs",
       "tests/Kern.Tests/TstMig.cs"
     ],
     "tests/Kern.Tests/DocArcT.cs": [
@@ -5266,6 +5275,11 @@
     ],
     "tests/Kern.Tests/PosInfoT.cs": [
       "app/SvcApp/PosTermRepo.cs"
+    ],
+    "tests/Kern.Tests/PosLayoutT.cs": [
+      "src/App/SvcApp/PosService.cs",
+      "src/Dom/Entty/Pos.cs",
+      "src/Dom/ErrorCodes.cs"
     ],
     "tests/Kern.Tests/PosPermT.cs": [
       "app/AppConfig.cs",
@@ -6669,6 +6683,8 @@
     "app/GrdNav.cs": [
       "app/GrdTbB.cs",
       "app/SvcApp/GridSearchBehavior.cs",
+      "app/Views/BaseWin.cs",
+      "app/Views/PosWin.cs",
       "tests/Kern.Tests/GrdNvT.cs"
     ],
     "app/GrdTbB.cs": [
@@ -8029,6 +8045,7 @@
       "app/SvcApp/LookupSearch.cs",
       "app/SvcApp/MsgSvc.cs",
       "app/SvcApp/PrintSetSvc.cs",
+      "app/SvcApp/PtyLgS.cs",
       "app/SvcApp/RibbonNav.cs",
       "app/SvcApp/RptNav.cs",
       "app/SvcApp/RptSch.cs",
@@ -9447,7 +9464,8 @@
       "app/SvcApp/AppHost.cs",
       "app/SvcApp/RptNav.cs",
       "app/Views/DocOpen.cs",
-      "app/Views/DocSearchWin.cs"
+      "app/Views/DocSearchWin.cs",
+      "app/Views/InsW.cs"
     ],
     "app/Views/CstCard.cs": [
       "app/SvcApp/RptNav.cs",
@@ -9698,7 +9716,8 @@
       "app/Views/PosWin.cs"
     ],
     "app/Views/InsW.cs": [
-      "app/SvcApp/RibbonNav.cs"
+      "app/SvcApp/RibbonNav.cs",
+      "app/Views/InvoiceWin.cs"
     ],
     "app/Views/InvDesWin.cs": [
       "app/Views/PrnDesWin.cs"
@@ -10568,6 +10587,7 @@
       "app/Views/PriceListWin.cs",
       "tests/Kern.Tests/P1OrdT.cs",
       "tests/Kern.Tests/PosBdT.cs",
+      "tests/Kern.Tests/PosLayoutT.cs",
       "tests/Kern.Tests/PosPermT.cs",
       "tests/Kern.Tests/RbcPmT.cs",
       "tools/PosT/Program.cs"
@@ -10705,7 +10725,6 @@
       "src/Infra/BudRp.cs",
       "src/Infra/ChqRp.cs",
       "src/Infra/ComDocRepo.cs",
-      "src/Infra/DefRp.cs",
       "src/Infra/GlPosting.cs",
       "src/Infra/HrRepository.cs",
       "src/Infra/JrnRp.cs",
@@ -10795,6 +10814,7 @@
       "tests/Kern.Tests/BsCcyT.cs",
       "tests/Kern.Tests/ChMfT.cs",
       "tests/Kern.Tests/CoaUnT.cs",
+      "tests/Kern.Tests/DefSvT.cs",
       "tests/Kern.Tests/GlPstT.cs",
       "tests/Kern.Tests/InvPcT.cs",
       "tests/Kern.Tests/JrnRvT.cs",
@@ -10923,6 +10943,7 @@
       "src/Infra/PosRp.cs",
       "tests/Kern.Tests/P1OrdT.cs",
       "tests/Kern.Tests/PosBdT.cs",
+      "tests/Kern.Tests/PosLayoutT.cs",
       "tests/Kern.Tests/PosPermT.cs",
       "tools/PosT/Program.cs"
     ],
@@ -11245,6 +11266,7 @@
       "tests/Kern.Tests/PermPoT.cs",
       "tests/Kern.Tests/PgChT.cs",
       "tests/Kern.Tests/PosBdT.cs",
+      "tests/Kern.Tests/PosLayoutT.cs",
       "tests/Kern.Tests/PosPermT.cs",
       "tests/Kern.Tests/PstCmT.cs",
       "tests/Kern.Tests/PtyUnT.cs",
@@ -11438,6 +11460,7 @@
       "app/SvcApp/PosPosting.cs",
       "app/SvcApp/PosSync.cs",
       "app/SvcApp/PrefDb.cs",
+      "app/SvcApp/PrintSetSvc.cs",
       "app/SvcApp/RcyBnS.cs",
       "app/SvcApp/Rpt.cs",
       "app/SvcApp/RptSch.cs",
@@ -11866,6 +11889,7 @@
       "app/Views/DocSearchWin.cs",
       "src/Infra/ApprSvc.cs",
       "src/Infra/ComDocRepo.cs",
+      "src/Infra/JrnRp.cs",
       "src/Infra/OrdDcR.cs",
       "src/Infra/PartyLedger.cs",
       "src/Infra/RecRp.cs",
@@ -12168,6 +12192,7 @@
       "tests/Kern.Tests/ChBkT.cs",
       "tests/Kern.Tests/CoaUnT.cs",
       "tests/Kern.Tests/CommT.cs",
+      "tests/Kern.Tests/DefSvT.cs",
       "tests/Kern.Tests/GlPstT.cs",
       "tests/Kern.Tests/InvPcT.cs",
       "tests/Kern.Tests/JrnRvT.cs",
@@ -12403,6 +12428,7 @@
     ],
     "src/Infra/RecRp.cs": [
       "app/SvcApp/AppHost.cs",
+      "tests/Kern.Tests/DefSvT.cs",
       "tests/Kern.Tests/InvPcT.cs",
       "tests/Kern.Tests/OrdChT.cs",
       "tests/Kern.Tests/PtyUnT.cs",
