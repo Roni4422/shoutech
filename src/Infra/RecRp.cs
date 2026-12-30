@@ -977,6 +977,100 @@ public sealed class ReconciliationRepository : IReconciliationRepository
             $"Installment refund released {amount.ToString(CultureInfo.InvariantCulture)} from receipt journal {originalReceiptJournalId:D}.");
     }
 
+    internal void RestoreInstallmentAllocationForRefundCancellationInTransaction(
+        DbConnection connection, DbTransaction transaction, string companyId,
+        string documentCompanyId, string scheduleId, string sourceDocKind,
+        long salesDocumentId, Guid refundJournalId, Guid cancellationJournalId,
+        decimal amount, string userId)
+    {
+        if (amount <= 0m || refundJournalId == Guid.Empty || cancellationJournalId == Guid.Empty)
+            throw new InvalidOperationException("The installment refund cancellation details are invalid.");
+
+        string allocationIdText;
+        decimal refundAmount;
+        var lockSuffix = _provider == "PostgreSQL" ? " FOR UPDATE" : string.Empty;
+        using (var refund = CreateCommand(connection, transaction,
+            """
+            SELECT allocation_id, amount
+            FROM installment_allocation_refunds
+            WHERE company_id = @company
+              AND schedule_id = @schedule
+              AND refund_journal_id = @refundJournal
+              AND reversal_journal_id IS NULL
+            """ + lockSuffix))
+        {
+            Add(refund, "@company", companyId.Trim());
+            Add(refund, "@schedule", scheduleId);
+            Add(refund, "@refundJournal", FormatGuid(refundJournalId));
+            using var reader = refund.ExecuteReader();
+            if (!reader.Read())
+                throw new InvalidOperationException("The referenced installment refund is already cancelled or has no invoice-allocation audit.");
+            allocationIdText = ReadString(reader, 0) ?? string.Empty;
+            refundAmount = ReadDecimal(reader, 1);
+        }
+
+        if (!Guid.TryParse(allocationIdText, out var allocationId)
+            || Math.Abs(refundAmount - amount) > Tolerance)
+            throw new InvalidOperationException("A refund cancellation must match the full amount of its original posted refund voucher.");
+
+        using (var restore = CreateCommand(connection, transaction,
+            """
+            UPDATE payment_allocations
+            SET released_amount = released_amount - @amount
+            WHERE allocation_id = @allocation
+              AND company_id = @company
+              AND released_amount >= @amount
+            """))
+        {
+            Add(restore, "@amount", amount);
+            Add(restore, "@allocation", FormatGuid(allocationId));
+            Add(restore, "@company", companyId.Trim());
+            if (restore.ExecuteNonQuery() != 1)
+                throw new InvalidOperationException("The source invoice allocation cannot be restored by this refund cancellation.");
+        }
+
+        var table = DocumentTable("SALES");
+        using (var document = CreateCommand(connection, transaction,
+            $"""
+            UPDATE {table}
+            SET paid_amount = paid_amount + @amount
+            WHERE CAST(company_id AS TEXT) = @documentCompany
+              AND doc_id = @doc
+              AND {NotDeleted}
+            """))
+        {
+            Add(document, "@amount", amount);
+            Add(document, "@documentCompany", documentCompanyId);
+            Add(document, "@doc", salesDocumentId);
+            if (document.ExecuteNonQuery() != 1)
+                throw new InvalidOperationException("The source invoice paid amount could not be restored.");
+        }
+
+        using (var audit = CreateCommand(connection, transaction,
+            """
+            UPDATE installment_allocation_refunds
+            SET reversal_journal_id = @cancellationJournal
+            WHERE company_id = @company
+              AND schedule_id = @schedule
+              AND refund_journal_id = @refundJournal
+              AND reversal_journal_id IS NULL
+            """))
+        {
+            Add(audit, "@cancellationJournal", FormatGuid(cancellationJournalId));
+            Add(audit, "@company", companyId.Trim());
+            Add(audit, "@schedule", scheduleId);
+            Add(audit, "@refundJournal", FormatGuid(refundJournalId));
+            if (audit.ExecuteNonQuery() != 1)
+                throw new InvalidOperationException("The installment refund audit changed during cancellation.");
+        }
+
+        DocEvents.Write(
+            connection, transaction, _provider, documentCompanyId,
+            "SALES", sourceDocKind, salesDocumentId, string.Empty,
+            DocEventTypes.Allocated, userId,
+            $"Installment refund voucher {refundJournalId:D} was cancelled by opposite receipt voucher {cancellationJournalId:D}.");
+    }
+
     /// <summary>
     /// Reverses ONE advance allocation (migration 110) in one transaction:
     /// the allocation's clearing journal (Dr AP / Cr Advances) is mirrored
