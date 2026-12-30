@@ -647,7 +647,7 @@ public sealed class DefinitionRepository : IDefinitionRepository
         await using var connection = CreateConnection();
         await connection.OpenAsync(cancellationToken).ConfigureAwait(false);
         await using var command = CreateCommand(connection, null,
-            @"WITH schedule_base AS (
+            $@"WITH schedule_base AS (
                   SELECT s.id, s.installment_id, s.seq, s.due_date, s.amount,
                          s.paid_amount, s.paid_date, s.status, s.company_id,
                          c.company_id AS company_guid
@@ -708,7 +708,7 @@ public sealed class DefinitionRepository : IDefinitionRepository
                      rf.refunded_amount AS refunded_refundable_receipt_amount,
                      (SELECT mp.reference_no FROM installment_manual_payments mp
                       WHERE mp.company_id = b.company_id AND mp.schedule_id = b.id
-                        AND mp.is_deleted = 0
+                        AND {NotDeleted.Replace("is_deleted", "mp.is_deleted")}
                       ORDER BY mp.paid_date DESC, mp.created_at DESC LIMIT 1) AS manual_payment_reference
               FROM schedule_base b
               LEFT JOIN ranked_receipts lr
