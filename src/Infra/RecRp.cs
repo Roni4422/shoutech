@@ -800,8 +800,8 @@ public sealed class ReconciliationRepository : IReconciliationRepository
 
     internal void ReleaseInstallmentAllocationForRefundInTransaction(
         DbConnection connection, DbTransaction transaction, string companyId,
-        string documentCompanyId, string scheduleId, long paymentLedgerId,
-        long salesDocumentId, Guid refundJournalId, Guid originalReceiptJournalId,
+        string documentCompanyId, string scheduleId, string sourceDocKind,
+        long paymentLedgerId, long salesDocumentId, Guid refundJournalId, Guid originalReceiptJournalId,
         decimal amount, string userId)
     {
         if (amount <= 0m || refundJournalId == Guid.Empty || originalReceiptJournalId == Guid.Empty)
@@ -909,7 +909,7 @@ public sealed class ReconciliationRepository : IReconciliationRepository
 
         DocEvents.Write(
             connection, transaction, _provider, documentCompanyId,
-            "SALES", "SAL", salesDocumentId, documentNo,
+            "SALES", sourceDocKind, salesDocumentId, documentNo,
             DocEventTypes.Allocated, userId,
             $"Installment refund released {amount.ToString(CultureInfo.InvariantCulture)} from receipt journal {originalReceiptJournalId:D}.");
     }
