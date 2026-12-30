@@ -90,8 +90,8 @@ public static class DbConv
                 }
                 if (left.Nullable != right.Nullable)
                     schemaIssues.Add($"Column '{table}.{column}' has different nullability.");
-                if (left.PrimaryKey != right.PrimaryKey)
-                    schemaIssues.Add($"Column '{table}.{column}' has different primary-key membership.");
+                if (left.PrimaryKeyOrder != right.PrimaryKeyOrder)
+                    schemaIssues.Add($"Column '{table}.{column}' has different primary-key membership or ordinal position.");
             }
         }
 
@@ -254,7 +254,7 @@ public static class DbConv
         return result;
     }
 
-    private sealed record ColumnShape(string TypeFamily, bool Nullable, bool PrimaryKey);
+    private sealed record ColumnShape(string TypeFamily, bool Nullable, int PrimaryKeyOrder);
 
     private static async Task<Dictionary<string, ColumnShape>> ReadColumnsAsync(
         DbConnection connection, string provider, string table, CancellationToken ct)
@@ -271,8 +271,11 @@ public static class DbConv
                 var name = reader.GetString(1);
                 var declaredType = reader.IsDBNull(2) ? string.Empty : reader.GetString(2);
                 var notNull = Convert.ToInt32(reader.GetValue(3)) != 0;
-                var primaryKey = Convert.ToInt32(reader.GetValue(5)) != 0;
-                result[name] = new ColumnShape(NormalizeSqliteType(declaredType), !notNull && !primaryKey, primaryKey);
+                var primaryKeyOrder = Convert.ToInt32(reader.GetValue(5));
+                result[name] = new ColumnShape(
+                    NormalizeSqliteType(declaredType),
+                    !notNull && primaryKeyOrder == 0,
+                    primaryKeyOrder);
             }
             return result;
         }
@@ -294,13 +297,13 @@ public static class DbConv
                 var name = reader.GetString(0);
                 var type = reader.GetString(1);
                 var nullable = string.Equals(reader.GetString(2), "YES", StringComparison.OrdinalIgnoreCase);
-                result[name] = new ColumnShape(NormalizePostgresType(type), nullable, false);
+                result[name] = new ColumnShape(NormalizePostgresType(type), nullable, 0);
             }
         }
 
         await using var pk = connection.CreateCommand();
         pk.CommandText = """
-            SELECT kcu.column_name
+            SELECT kcu.column_name, kcu.ordinal_position
             FROM information_schema.table_constraints tc
             JOIN information_schema.key_column_usage kcu
               ON tc.constraint_name = kcu.constraint_name
@@ -318,8 +321,9 @@ public static class DbConv
         while (await pkReader.ReadAsync(ct))
         {
             var name = pkReader.GetString(0);
+            var primaryKeyOrder = Convert.ToInt32(pkReader.GetValue(1), System.Globalization.CultureInfo.InvariantCulture);
             if (result.TryGetValue(name, out var shape))
-                result[name] = shape with { PrimaryKey = true, Nullable = false };
+                result[name] = shape with { PrimaryKeyOrder = primaryKeyOrder, Nullable = false };
         }
         return result;
     }
