@@ -2077,8 +2077,7 @@ internal static class SteiSvc
         {
             if (File.Exists(AppPaths.CompaniesIndex))
             {
-                var parsed = JsonSerializer.Deserialize<StoredCoFile>(
-                    File.ReadAllText(AppPaths.CompaniesIndex), JsonDefs.AppSetngRead);
+                var parsed = CoLocalStore.ReadIndexFile(AppPaths.CompaniesIndex);
                 var record = parsed?.Companies.FirstOrDefault(c =>
                     string.Equals(c.Code, manifest.SourceCompanyCode,
                         StringComparison.OrdinalIgnoreCase));
@@ -2235,7 +2234,7 @@ internal static class SteiSvc
 
     /// <summary>Stages external-store files for the restore boundary,
     /// reusing the attachment compensating file transaction. The
-    /// registry record is merged into companies.json preserving the
+    /// registry record is merged into the encrypted company index preserving the
     /// target machine's database path/provider/connection fields.</summary>
     private static AttachmentStage StageSteiFiles(List<SteiFile> files)
     {
@@ -2324,9 +2323,7 @@ internal static class SteiSvc
         {
             try
             {
-                file = JsonSerializer.Deserialize<StoredCoFile>(
-                    File.ReadAllText(AppPaths.CompaniesIndex), JsonDefs.AppSetngRead)
-                    ?? new StoredCoFile();
+                file = CoLocalStore.ReadIndexFile(AppPaths.CompaniesIndex);
             }
             catch (Exception ex)
             {
@@ -2356,7 +2353,7 @@ internal static class SteiSvc
             file.Companies.Remove(existing);
         }
         file.Companies.Add(incoming);
-        return JsonSerializer.SerializeToUtf8Bytes(file, JsonDefs.Indented);
+        return CoLocalStore.EncryptIndex(file);
     }
 
     private static string AttachmentRoot => Path.Combine(AppPaths.Database, "Attachments");

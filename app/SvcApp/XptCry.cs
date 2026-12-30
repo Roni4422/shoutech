@@ -37,6 +37,7 @@ public static class XptCry
     public const byte KindInvoiceTemplate = 1;
     public const byte KindDatasetIdentity = 2;
     public const byte KindPdfData = 3;
+    public const byte KindCompanyIndex = 4;
 
     private const int NonceLen = 12;
     private const int TagLen = 16;

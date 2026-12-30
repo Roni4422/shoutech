@@ -40,7 +40,7 @@ namespace ShouTech.App.Configuration
         public static string Security => Settings;
         public static string Cfg => Settings;
         public static string Sync => Path.Combine(Database, "sync");
-        public static string CompaniesIndex => Path.Combine(Database, "companies.json");
+        public static string CompaniesIndex => Path.Combine(Database, "companies.stci");
         public static string UserPrefs => Path.Combine(Settings, "userprefs.json");
         public static string SearchWindowPrefs => Path.Combine(Settings, "serwin.json");
         public static string DeviceJson => Path.Combine(Settings, "device.json");

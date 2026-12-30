@@ -37,7 +37,7 @@ depth and update responsibility).
 
 ## Publish profile
 
-`Properties/PublishProfiles/WinX64.pubxml` publishes **self-contained**
+`pkg/pub/WinX64.pubxml` publishes **self-contained**
 win-x64: customer machines need no separate .NET runtime. The
 framework-dependent alternative (`-FrameworkDependent` in the build
 script) is smaller but requires the .NET 10 Desktop Runtime on the
