@@ -409,7 +409,9 @@ public sealed class LicensingTests : IDisposable
         var cfgPath = Path.Combine(dir, "trial.json");
         var store = new TrialStore(keyStore, Fp(RawA), secPath, cfgPath,
             () => new DateTime(2026, 12, 2, 6, 0, 0, DateTimeKind.Utc),
-            programDataPath: Path.Combine(dir, "demo.dat"), useRegistry: false);
+            programDataPath: Path.Combine(dir, "demo.dat"), useRegistry: false,
+            installMarkerPath: Path.Combine(dir, "install.id"),
+            roamingPath: Path.Combine(dir, "roaming-demo.dat"));
 
         Assert.Equal(TrialState.NotStarted, store.Evaluate(createIfMissing: false).State);
         Assert.False(File.Exists(secPath));
@@ -424,6 +426,10 @@ public sealed class LicensingTests : IDisposable
             store.Evaluate(journalVouchersUsed: 49).State);
         Assert.Equal(TrialState.Expired,
             store.Evaluate(journalVouchersUsed: 50).State);
+        // Writes only to Local + ProgramData (Man 2026-12-30):
+        // the roaming copy is never written.
+        Assert.True(File.Exists(Path.Combine(dir, "demo.dat")));
+        Assert.False(File.Exists(Path.Combine(dir, "roaming-demo.dat")));
     }
 
     [Fact]
@@ -447,9 +453,10 @@ public sealed class LicensingTests : IDisposable
         Assert.All(started.Payload!.Fingerprint.Values,
             v => Assert.Matches("^[0-9A-Fa-f]{64}$", v));
 
-        // Delete the program folder data and reinstall: app-data
-        // copies and the install marker are gone, the protected
-        // ProgramData/Roaming records survive.
+        // Delete the program folder data and reinstall: Local
+        // copies and the install marker are gone, the opaque
+        // ProgramData record survives (roaming is never written).
+        Assert.False(File.Exists(Path.Combine(dir, "roaming-demo.dat")));
         File.Delete(Path.Combine(dir, "trial.dat"));
         File.Delete(Path.Combine(dir, "trial.json"));
         File.Delete(marker);
@@ -464,7 +471,7 @@ public sealed class LicensingTests : IDisposable
         // Man 2026-12-30 live defect: he deleted the whole
         // %LocalAppData%\ShouTech folder — trial copies, install
         // marker AND the installation key that sealed the record —
-        // while ProgramData/Roaming copies survived. Under the
+        // while the ProgramData copy survived. Under the
         // newly minted key they cannot verify; that must read as
         // "installed before, activate", never as tampering, and
         // must never re-grant a fresh demo.
@@ -491,6 +498,7 @@ public sealed class LicensingTests : IDisposable
 
         // A fresh installation key is minted on next run.
         var freshKeys = new InstallationKeyStore(Path.Combine(dir, "iky.stc"));
+        Assert.False(File.Exists(Path.Combine(dir, "roaming-demo.dat")));
         var after = Store(freshKeys).Evaluate(createIfMissing: true);
         Assert.Equal(TrialState.Reinstalled, after.State);
         Assert.NotEqual(TrialState.Tampered, after.State);
@@ -520,7 +528,137 @@ public sealed class LicensingTests : IDisposable
         Assert.Equal(TrialState.Tampered, Store("a").Evaluate().State);
     }
 
+    [Fact]
+    public void Demo_LegacyRoamingCopy_MergedOnceThenFileAndFolderDeleted()
+    {
+        // Man 2026-12-30: writes only to ProgramData and
+        // AppData\Local. A legacy roaming copy is read once —
+        // its higher counter merges — then its file and opaque
+        // folder are deleted and never rewritten.
+        var dir = Path.Combine(_root, Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(dir);
+        var keyStore = new InstallationKeyStore(Path.Combine(dir, "iky.stc"));
+        var roamingDir = Path.Combine(dir,
+            "{7C4E9A21-5B8D-4F03-9E6A-2D1C8B47F530}");
+        var roaming = Path.Combine(roamingDir,
+            "3f9a1c7e-8b24-4d6f-a512-9e07c3b8d461.dat");
+        var programData = Path.Combine(dir, "programdata-demo.dat");
+        TrialStore Store() => new(keyStore, Fp(RawA),
+            Path.Combine(dir, "trs.stc"), Path.Combine(dir, "trl.stc"),
+            () => new DateTime(2026, 12, 30, 6, 0, 0, DateTimeKind.Utc),
+            programDataPath: programData,
+            useRegistry: false,
+            installMarkerPath: Path.Combine(dir, "install.id"),
+            roamingPath: roaming);
+
+        Assert.Equal(TrialState.Active,
+            Store().Evaluate(createIfMissing: true, journalVouchersUsed: 10).State);
+        Assert.False(File.Exists(roaming));
+        var earlierProgramData = File.ReadAllText(programData);
+        var earlierSecurity = File.ReadAllBytes(Path.Combine(dir, "trs.stc"));
+        var earlierAppData = File.ReadAllBytes(Path.Combine(dir, "trl.stc"));
+        Assert.Equal(20, Store()
+            .Evaluate(journalVouchersUsed: 20).DocumentsUsed);
+        Assert.False(File.Exists(roaming));
+        // Simulate the pre-change build: the count-20 record also
+        // sits in roaming, while Local/ProgramData roll back to 10,
+        // so only the legacy read can restore the count.
+        Directory.CreateDirectory(roamingDir);
+        File.Copy(programData, roaming);
+        File.WriteAllText(programData, earlierProgramData);
+        File.WriteAllBytes(Path.Combine(dir, "trs.stc"), earlierSecurity);
+        File.WriteAllBytes(Path.Combine(dir, "trl.stc"), earlierAppData);
+
+        var merged = Store().Evaluate();
+        Assert.Equal(TrialState.Active, merged.State);
+        Assert.Equal(20, merged.DocumentsUsed);
+        Assert.False(File.Exists(roaming));
+        Assert.False(Directory.Exists(roamingDir));
+        // Converged record now lives in ProgramData; roaming
+        // stays deleted on the next evaluation.
+        Assert.Equal(20, Store().Evaluate().DocumentsUsed);
+        Assert.False(File.Exists(roaming));
+    }
+
+    [Fact]
+    public void Demo_LegacyRoamingOnlyAfterLocalDeletion_ReinstalledPreservedInProgramData()
+    {
+        // Legacy roaming is the sole surviving copy and the Local
+        // folder (key included) is gone: reinstall, not tamper,
+        // never a fresh demo. The unverifiable envelope is
+        // preserved verbatim in ProgramData before the roaming
+        // file/folder are deleted, so the verdict survives.
+        var dir = Path.Combine(_root, Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(dir);
+        var roamingDir = Path.Combine(dir,
+            "{7C4E9A21-5B8D-4F03-9E6A-2D1C8B47F530}");
+        var roaming = Path.Combine(roamingDir,
+            "3f9a1c7e-8b24-4d6f-a512-9e07c3b8d461.dat");
+        var programData = Path.Combine(dir, "programdata-demo.dat");
+        var marker = Path.Combine(dir, "install.id");
+        TrialStore Store(InstallationKeyStore keys) => new(keys, Fp(RawA),
+            Path.Combine(dir, "trs.stc"), Path.Combine(dir, "trl.stc"),
+            () => new DateTime(2026, 12, 30, 6, 0, 0, DateTimeKind.Utc),
+            programDataPath: programData,
+            useRegistry: false,
+            installMarkerPath: marker,
+            roamingPath: roaming);
+
+        var firstKeys = new InstallationKeyStore(Path.Combine(dir, "iky.stc"));
+        Assert.Equal(TrialState.Active, Store(firstKeys)
+            .Evaluate(createIfMissing: true, journalVouchersUsed: 7).State);
+        // Pre-change build had also written roaming; then the
+        // whole Local folder and the ProgramData copy are deleted.
+        Directory.CreateDirectory(roamingDir);
+        File.Copy(programData, roaming);
+        File.Delete(Path.Combine(dir, "trs.stc"));
+        File.Delete(Path.Combine(dir, "trl.stc"));
+        File.Delete(marker);
+        File.Delete(Path.Combine(dir, "iky.stc"));
+        File.Delete(programData);
+
+        var freshKeys = new InstallationKeyStore(Path.Combine(dir, "iky.stc"));
+        var after = Store(freshKeys).Evaluate(createIfMissing: true);
+        Assert.Equal(TrialState.Reinstalled, after.State);
+        Assert.NotEqual(TrialState.Tampered, after.State);
+        Assert.False(File.Exists(roaming));
+        Assert.False(Directory.Exists(roamingDir));
+        Assert.True(File.Exists(programData));
+        // Evidence preserved: still reinstalled, never re-granted.
+        Assert.Equal(TrialState.Reinstalled,
+            Store(freshKeys).Evaluate(createIfMissing: true).State);
+        Assert.False(File.Exists(roaming));
+    }
+
+    [Fact]
+    public void Demo_TrialStore_NeverWritesRoamingOrRegistry()
+    {
+        // Source guard (Man 2026-12-30): Trial.cs writes only to
+        // ProgramData and AppData\Local. The registry is read
+        // once for legacy migration and then deleted — no key or
+        // value is ever created or set.
+        var trial = File.ReadAllText(Path.Combine(FindRepoRoot(),
+            "app", "SvcApp", "Trial.cs"));
+        Assert.DoesNotContain("CreateSubKey", trial);
+        Assert.DoesNotContain(".SetValue(", trial);
+        Assert.DoesNotContain("WriteRegistryCopy", trial);
+        Assert.DoesNotContain("WritePlainCopy(_roamingPath", trial);
+        Assert.DoesNotContain("WritePlainCopy(roamingPath", trial);
+        Assert.Contains("DeleteValue", trial);
+        Assert.Contains("DeleteSubKey", trial);
+    }
+
     // ---------------------------------------------------------------
+    private static string FindRepoRoot()
+    {
+        var dir = new DirectoryInfo(AppContext.BaseDirectory);
+        while (dir is not null
+               && !File.Exists(Path.Combine(dir.FullName, "ShouTech.ERP.csproj")))
+            dir = dir.Parent;
+        Assert.NotNull(dir);
+        return dir!.FullName;
+    }
+
     // Provider chain order
     // ---------------------------------------------------------------
     private sealed class StubProvider : IEntitlementProvider

@@ -89,6 +89,38 @@ public sealed class SecStT
         Assert.DoesNotContain("JsonDocument.Parse(File.ReadAllText(path))", paths);
     }
 
+
+    [Fact]
+    public void WritesOnlyToProgramDataAndLocal()
+    {
+        // Owner 2026-12-30 22:14: the program writes/exports only
+        // to ProgramData and AppData\Local (or a path the user
+        // explicitly picks in a save dialog). No Temp staging,
+        // no Registry writes, Roaming is legacy-read/migration
+        // source only in the allowlisted files.
+        var root = FindRepoRoot();
+        var roamingAllow = new[]
+        {
+            "Company.cs", "Backup.cs", "BcdDesWin.cs", "CshDrS.cs",
+            "Trial.cs",
+        };
+        foreach (var file in Directory.EnumerateFiles(
+                     Path.Combine(root, "app"), "*.cs",
+                     SearchOption.AllDirectories))
+        {
+            var text = File.ReadAllText(file);
+            Assert.False(text.Contains("Path.GetTempPath()",
+                    StringComparison.Ordinal),
+                $"{file}: Temp staging write");
+            Assert.False(text.Contains("CreateSubKey",
+                    StringComparison.Ordinal),
+                $"{file}: Registry write");
+            if (text.Contains("SpecialFolder.ApplicationData",
+                    StringComparison.Ordinal))
+                Assert.Contains(Path.GetFileName(file), roamingAllow);
+        }
+    }
+
     private static string FindRepoRoot()
     {
         var dir = new DirectoryInfo(AppContext.BaseDirectory);

@@ -94,7 +94,7 @@ public static class SelfChk
             logging.LogDirectory,
             logging.LogFilePath,
             logging.ErrorsLogFilePath,
-            Path.Combine(LogServ.ResolveAppFolder(AppContext.BaseDirectory), LogServ.LogDirectoryName),
+            logging.LogDirectory,
             AppPaths.CompaniesIndex,
             company,
             SqliteDatabasePath(),

@@ -385,7 +385,7 @@ namespace ShouTech.App.Services
 
             // Install through the verified import path: signature
             // and fingerprint are checked before anything applies.
-            var tempPath = Path.Combine(Path.GetTempPath(), $"shoutech-activation-{Guid.NewGuid():N}.dat");
+            var tempPath = Path.Combine(AppPaths.Data, $"act-{Guid.NewGuid():N}.dat");
             try
             {
                 await File.WriteAllTextAsync(tempPath, envelopeJson, ct).ConfigureAwait(false);

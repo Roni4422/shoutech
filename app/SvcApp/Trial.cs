@@ -22,8 +22,14 @@
 //
 // Anti-reset design (study): the trial record is an RSA-PSS-signed
 // envelope (license shape) signed with the per-installation key,
-// bound to the device fingerprint, kept in three redundant copies
-// (DPAPI-protected store, app-data copy, company database).
+// bound to the device fingerprint, kept in redundant copies in
+// AppData\Local (DPAPI-protected store and app-data copy), in an
+// opaque ProgramData copy, and in the company database. Those are
+// the only places the program writes (Man 2026-12-30): the former
+// AppData\Roaming copy and the HKCU/HKLM registry copies are
+// legacy only — read once for migration, then deleted (file and
+// its folder when empty; registry value, and its key when empty)
+// once the record is preserved in Local/ProgramData.
 // Evaluation merges every readable copy — earliest signed start
 // wins, latest last-seen wins, all copies rewritten converged —
 // so deleting one copy restarts nothing. Effective time is
@@ -108,11 +114,15 @@ namespace ShouTech.App.Services
     }
 
     /// <summary>
-    /// The redundant trial-record store. File copies: the
-    /// DPAPI-protected security store and the plain app-data copy;
-    /// the company-database copy is merged by the provider when a
-    /// company is bound (TrialDbStore). All seams (paths, key,
-    /// fingerprint, clock) are injectable for the harness.
+    /// The redundant trial-record store. Written copies live only
+    /// in AppData\Local (the DPAPI-protected security store and
+    /// the app-data copy) and in the opaque ProgramData copy; the
+    /// company-database copy is merged by the provider when a
+    /// company is bound (TrialDbStore). The roamingPath and
+    /// useRegistry seams address the LEGACY roaming/registry
+    /// copies: read once, migrated, then deleted — never written.
+    /// All seams (paths, key, fingerprint, clock) are injectable
+    /// for the harness.
     /// </summary>
     public sealed class TrialStore
     {
@@ -170,33 +180,73 @@ namespace ShouTech.App.Services
             // local folder (key included) is deleted, surviving
             // redundant copies can no longer verify under the newly
             // minted key — that is a reinstall, not tampering.
-            var copies = new List<(string? Text, bool Local)>();
-            copies.Add((ReadSecurityCopy(), true));
-            copies.Add((ReadAppDataCopy(), true));
             // Anti-reset redundancy (Man 2026-12-30): the signed
-            // record also lives in ProgramData and the user registry,
-            // so deleting the app-data folders and reinstalling does
-            // not reset the demo counter. The company-database copy
-            // and the device fingerprint bind it further; when the
-            // company server exists it knows the device/email and
-            // never re-grants, and a present dongle carries the
-            // counter in the signed payload. Honest limit: a fully
-            // offline device with every trace deleted or a fresh
-            // Windows cannot be prevented absolutely without a
-            // server or dongle.
-            copies.Add((ReadPlainCopy(_programDataPath ?? ProgramDataPath), false));
-            copies.Add((ReadPlainCopy(_roamingPath ?? RoamingPath), false));
-            if (_programDataPath is null)
-                copies.Add((ReadPlainCopy(LegacyProgramDataPath), false));
-            if (_useRegistry)
-            {
-                copies.Add((ReadRegistryCopy(localMachine: false), false));
-                copies.Add((ReadRegistryCopy(localMachine: true), false));
-            }
-            if (!string.IsNullOrWhiteSpace(dbEnvelopeJson))
-                copies.Add((dbEnvelopeJson, true));
+            // record also lives in opaque ProgramData, so deleting
+            // the Local folders and reinstalling does not reset the
+            // demo counter. The company-database copy and the device
+            // fingerprint bind it further; when the company server
+            // exists it knows the device/email and never re-grants,
+            // and a present dongle carries the counter in the signed
+            // payload. Honest limit: a fully offline device with
+            // every trace deleted or a fresh Windows cannot be
+            // prevented absolutely without a server or dongle.
+            // Legacy roaming/registry copies (and the pre-opaque
+            // ProgramData file) join this one evaluation so their
+            // record is not lost, then are deleted once preserved
+            // in Local/ProgramData — the only written locations.
+            var programDataText = ReadPlainCopy(ProgramDataCopyPath);
+            var roamingPath = _roamingPath ?? LegacyRoamingPath;
+            var roamingExists = File.Exists(roamingPath);
+            var roamingText = roamingExists ? ReadPlainCopy(roamingPath) : null;
+            var legacyProgramDataExists = _programDataPath is null
+                && File.Exists(LegacyProgramDataPath);
+            var legacyProgramDataText = legacyProgramDataExists
+                ? ReadPlainCopy(LegacyProgramDataPath) : null;
+            var registryUserText = _useRegistry
+                ? ReadRegistryCopy(localMachine: false) : null;
+            var registryMachineText = _useRegistry
+                ? ReadRegistryCopy(localMachine: true) : null;
+            var legacyTexts = new[]
+                {
+                    roamingText, legacyProgramDataText,
+                    registryUserText, registryMachineText
+                }
+                .Where(t => !string.IsNullOrWhiteSpace(t))
+                .Select(t => t!)
+                .ToList();
+            // A legacy file that exists but cannot be read still
+            // counts as a surviving redundant copy: it must never
+            // read as "no record anywhere" and re-grant the demo,
+            // and it is not deleted until its evidence is
+            // preserved or superseded by a converged record.
+            var legacyUnreadable =
+                (roamingExists && roamingText is null)
+                || (legacyProgramDataExists && legacyProgramDataText is null);
+            var legacyPresent = legacyTexts.Count > 0 || legacyUnreadable;
 
-            var valid = new List<TrialPayload>();
+            // Delete the legacy copies only when this evaluation
+            // preserved their evidence in Local/ProgramData (or
+            // they carried none — an empty file/value/folder). If
+            // every preservation write failed, keep them and retry
+            // the migration next run instead of losing the record.
+            void CleanupLegacy(bool preserved)
+            {
+                if (!legacyPresent || preserved)
+                    DeleteLegacyCopies();
+            }
+
+            var copies = new List<(string? Text, bool Local, bool Legacy)>();
+            copies.Add((ReadSecurityCopy(), true, false));
+            copies.Add((ReadAppDataCopy(), true, false));
+            copies.Add((programDataText, false, false));
+            copies.Add((roamingText, false, true));
+            copies.Add((legacyProgramDataText, false, true));
+            copies.Add((registryUserText, false, true));
+            copies.Add((registryMachineText, false, true));
+            if (!string.IsNullOrWhiteSpace(dbEnvelopeJson))
+                copies.Add((dbEnvelopeJson, true, false));
+
+            var valid = new List<(TrialPayload Payload, string Envelope, bool Legacy)>();
             var tamperedPresent = false;
             var anyPresent = false;
             // A local file that exists but could not even be read
@@ -205,7 +255,7 @@ namespace ShouTech.App.Services
             var localPresent = LocalCopyFileExists();
             var redundantPresent = false;
 
-            foreach (var (copy, local) in copies)
+            foreach (var (copy, local, legacy) in copies)
             {
                 if (string.IsNullOrWhiteSpace(copy))
                     continue;
@@ -217,18 +267,50 @@ namespace ShouTech.App.Services
                     tamperedPresent = true;
                     continue;
                 }
-                valid.Add(payload);
+                valid.Add((payload, copy, legacy));
+            }
+            if (legacyUnreadable)
+            {
+                anyPresent = true;
+                redundantPresent = true;
+                tamperedPresent = true;
             }
 
             var applicable = valid
-                .Where(p => FingerprintMatcher.Evaluate(p.Fingerprint, device.Components).Kind != FpMatchKind.Mismatch)
+                .Where(x => FingerprintMatcher.Evaluate(x.Payload.Fingerprint, device.Components).Kind != FpMatchKind.Mismatch)
                 .ToList();
+            var applicablePayloads = applicable.Select(x => x.Payload).ToList();
 
             // Copies verify against each other: two different demo
             // identities on one device means a copy was replaced.
-            if (applicable.Select(p => p.TrialId)
+            if (applicablePayloads.Select(p => p.TrialId)
                     .Distinct(StringComparer.Ordinal).Count() > 1)
             {
+                // Preserve the tamper evidence in the allowed
+                // locations before deleting any legacy copy: one
+                // divergent envelope in Local, the other in
+                // ProgramData, so the next evaluation still sees
+                // two identities. If either write fails the legacy
+                // copies stay and the migration retries.
+                if (applicable.Where(x => !x.Legacy)
+                        .Select(x => x.Payload.TrialId)
+                        .Distinct(StringComparer.Ordinal).Count() > 1)
+                {
+                    // Divergence already lives in allowed copies;
+                    // legacy copies carry no unique evidence.
+                    CleanupLegacy(preserved: true);
+                }
+                else if (legacyPresent)
+                {
+                    var first = applicable[0];
+                    var second = applicable.First(x => !string.Equals(
+                        x.Payload.TrialId, first.Payload.TrialId,
+                        StringComparison.Ordinal));
+                    CleanupLegacy(WriteAppDataCopy(first.Envelope)
+                        && WritePlainCopy(ProgramDataCopyPath, second.Envelope));
+                }
+                else
+                    DeleteLegacyCopies();
                 AppHost.Errors.Report(
                     ErrorCodes.TrialTampered,
                     new InvalidOperationException(
@@ -244,14 +326,24 @@ namespace ShouTech.App.Services
             // was deleted and reinstalled on this device. Stop
             // until activation; never delete data, never re-grant.
             var marker = ReadInstallMarker();
-            var recordedInstall = applicable
+            var recordedInstall = applicablePayloads
                 .Select(p => p.InstallId)
                 .FirstOrDefault(id => !string.IsNullOrWhiteSpace(id));
             if (recordedInstall is not null &&
                 !string.Equals(recordedInstall, marker, StringComparison.Ordinal))
             {
+                // Migrate a legacy-only record into Local/
+                // ProgramData (install id and counter preserved,
+                // marker untouched) before deleting the legacy
+                // copies, or the next run would re-grant the demo.
+                if (legacyPresent)
+                    CleanupLegacy(WriteCopies(MergePayloads(
+                        applicablePayloads, recordedInstall, now,
+                        journalVouchersUsed, device.Components)));
+                else
+                    DeleteLegacyCopies();
                 return new TrialEvaluation(TrialState.Reinstalled,
-                    applicable.OrderBy(p => p.StartedUtc).First(), now,
+                    applicablePayloads.OrderBy(p => p.StartedUtc).First(), now,
                     ErrorCodes.TrialExpired);
             }
 
@@ -260,7 +352,20 @@ namespace ShouTech.App.Services
                 if (valid.Count > 0)
                 {
                     // Signed records exist, but for another device:
-                    // a copied trial never starts here.
+                    // a copied trial never starts here. Preserve a
+                    // foreign envelope in ProgramData (Local as
+                    // fallback) before deleting legacy copies, or
+                    // the next run would start a fresh trial here.
+                    if (legacyPresent)
+                    {
+                        var foreign = valid.Any(x => x.Legacy)
+                            ? valid.First(x => x.Legacy) : valid[0];
+                        CleanupLegacy(
+                            WritePlainCopy(ProgramDataCopyPath, foreign.Envelope)
+                            || WriteAppDataCopy(foreign.Envelope));
+                    }
+                    else
+                        DeleteLegacyCopies();
                     return new TrialEvaluation(TrialState.ForeignDevice, null, now, ErrorCodes.LicenseBindingMismatch);
                 }
 
@@ -275,6 +380,18 @@ namespace ShouTech.App.Services
                     // That is delete + reinstall on this device:
                     // stop until activation, never re-grant the
                     // demo, and never accuse the user of tampering.
+                    // Preserve one unverifiable legacy envelope
+                    // verbatim in ProgramData before deleting the
+                    // legacy copies: ProgramData (never Local, or
+                    // the classification would flip to tampering)
+                    // keeps proving a record survived the deletion.
+                    if (legacyPresent)
+                        CleanupLegacy(
+                            !string.IsNullOrWhiteSpace(programDataText)
+                            || (legacyTexts.Count > 0 && WritePlainCopy(
+                                ProgramDataCopyPath, legacyTexts[0])));
+                    else
+                        DeleteLegacyCopies();
                     return new TrialEvaluation(TrialState.Reinstalled,
                         null, now, ErrorCodes.TrialExpired);
                 }
@@ -283,6 +400,17 @@ namespace ShouTech.App.Services
                 {
                     // Something was here and does not verify: fail
                     // safe to expired, never to a fresh trial.
+                    // Legacy copies are deleted only once tamper
+                    // evidence remains in an allowed location: a
+                    // local copy, the ProgramData copy, or the
+                    // legacy envelope preserved verbatim there.
+                    if (legacyPresent)
+                        CleanupLegacy(localPresent
+                            || !string.IsNullOrWhiteSpace(programDataText)
+                            || (legacyTexts.Count > 0 && WritePlainCopy(
+                                ProgramDataCopyPath, legacyTexts[0])));
+                    else
+                        DeleteLegacyCopies();
                     AppHost.Errors.Report(
                         ErrorCodes.TrialTampered,
                         new InvalidOperationException("A trial record is present but does not verify."),
@@ -291,7 +419,12 @@ namespace ShouTech.App.Services
                 }
 
                 if (!createIfMissing)
+                {
+                    // No record anywhere; still clear empty legacy
+                    // containers (file/folder, value/key).
+                    DeleteLegacyCopies();
                     return new TrialEvaluation(TrialState.NotStarted, null, now, null);
+                }
 
                 // Genuine first run: start the trial.
                 var started = new TrialPayload
@@ -306,6 +439,7 @@ namespace ShouTech.App.Services
                     JournalVouchersUsed = Math.Max(0, journalVouchersUsed)
                 };
                 WriteCopies(started);
+                DeleteLegacyCopies();
                 return started.JournalVouchersUsed >= DemoDocumentLimit
                     ? new TrialEvaluation(TrialState.Expired, started, now, ErrorCodes.TrialExpired)
                     : new TrialEvaluation(TrialState.Active, started, now, null);
@@ -313,13 +447,35 @@ namespace ShouTech.App.Services
 
             // Merge: earliest signed start wins (a later copy can
             // never restart the clock), latest last-seen wins.
-            var start = applicable.Min(p => p.StartedUtc);
+            var merged = MergePayloads(applicablePayloads,
+                recordedInstall, now, journalVouchersUsed,
+                device.Components);
+
+            // Effective time never goes backwards: a rolled-back
+            // clock evaluates at last-seen, so it buys no time.
+            var effectiveNow = merged.LastSeenUtc;
+
+            // Converged record written to Local + ProgramData;
+            // the legacy copies it subsumes are then deleted.
+            CleanupLegacy(WriteCopies(merged));
+
+            return effectiveNow >= merged.ExpiresUtc
+                   || merged.JournalVouchersUsed >= DemoDocumentLimit
+                ? new TrialEvaluation(TrialState.Expired, merged, effectiveNow, ErrorCodes.TrialExpired)
+                : new TrialEvaluation(TrialState.Active, merged, effectiveNow, null);
+        }
+
+        private TrialPayload MergePayloads(
+            List<TrialPayload> applicable, string? recordedInstall,
+            DateTime now, long journalVouchersUsed,
+            IReadOnlyDictionary<string, string> fingerprint)
+        {
             var lastSeen = applicable.Max(p => p.LastSeenUtc);
-            var merged = new TrialPayload
+            return new TrialPayload
             {
                 TrialId = applicable.OrderBy(p => p.StartedUtc).First().TrialId,
-                Fingerprint = new Dictionary<string, string>(device.Components),
-                StartedUtc = start,
+                Fingerprint = new Dictionary<string, string>(fingerprint),
+                StartedUtc = applicable.Min(p => p.StartedUtc),
                 ExpiresUtc = DateTime.MaxValue,
                 LastSeenUtc = lastSeen > now ? lastSeen : now,
                 Seq = applicable.Max(p => p.Seq) + 1,
@@ -331,17 +487,6 @@ namespace ShouTech.App.Services
                     applicable.Max(p => p.JournalVouchersUsed),
                     Math.Max(0, journalVouchersUsed))
             };
-
-            // Effective time never goes backwards: a rolled-back
-            // clock evaluates at last-seen, so it buys no time.
-            var effectiveNow = merged.LastSeenUtc;
-
-            WriteCopies(merged);
-
-            return effectiveNow >= merged.ExpiresUtc
-                   || merged.JournalVouchersUsed >= DemoDocumentLimit
-                ? new TrialEvaluation(TrialState.Expired, merged, effectiveNow, ErrorCodes.TrialExpired)
-                : new TrialEvaluation(TrialState.Active, merged, effectiveNow, null);
         }
 
         /// <summary>The current signed envelope for the database
@@ -381,18 +526,25 @@ namespace ShouTech.App.Services
         }
 
         // Opaque GUID-like folder/file names (Man 2026-12-30) in
-        // legitimate ProgramData/AppData locations only: never
-        // inside Windows system folders, never impersonating
-        // Microsoft or Windows. Existence is disclosed in the EULA;
-        // opaque names only defeat casual delete-and-reinstall.
+        // legitimate locations only: never inside Windows system
+        // folders, never impersonating Microsoft or Windows.
+        // Existence is disclosed in the EULA; opaque names only
+        // defeat casual delete-and-reinstall. The ProgramData copy
+        // is written; the same names under AppData\Roaming and in
+        // the registry are the legacy copies, read once for
+        // migration and then deleted, never written.
         private const string OpaqueDir = "{7C4E9A21-5B8D-4F03-9E6A-2D1C8B47F530}";
         private const string OpaqueFile = "3f9a1c7e-8b24-4d6f-a512-9e07c3b8d461.dat";
+        private const string LegacyRegistryKey = @"Software\" + OpaqueDir;
+        private const string LegacyRegistryValue = "3f9a1c7e8b244d6fa5129e07c3b8d461";
 
         private static string ProgramDataPath => Path.Combine(
             Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData),
             OpaqueDir, OpaqueFile);
 
-        private static string RoamingPath => Path.Combine(
+        private string ProgramDataCopyPath => _programDataPath ?? ProgramDataPath;
+
+        private static string LegacyRoamingPath => Path.Combine(
             Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
             OpaqueDir, OpaqueFile);
 
@@ -441,17 +593,86 @@ namespace ShouTech.App.Services
             return created;
         }
 
-        private void WriteCopies(TrialPayload payload)
+        /// <summary>Writes the converged record to the only
+        /// written locations — AppData\Local and opaque
+        /// ProgramData (Man 2026-12-30); never roaming, never the
+        /// registry. Returns true when at least one allowed copy
+        /// was written, which is what licenses deleting the
+        /// legacy copies the record subsumes.</summary>
+        private bool WriteCopies(TrialPayload payload)
         {
             var envelope = Sign(payload);
-            WriteAppDataCopy(envelope);
-            WriteSecurityCopy(envelope);
-            WritePlainCopy(_programDataPath ?? ProgramDataPath, envelope);
-            WritePlainCopy(_roamingPath ?? RoamingPath, envelope);
+            var appData = WriteAppDataCopy(envelope);
+            var security = WriteSecurityCopy(envelope);
+            var programData = WritePlainCopy(ProgramDataCopyPath, envelope);
+            return appData || security || programData;
+        }
+
+        /// <summary>Deletes the legacy copies after migration:
+        /// the roaming file and its opaque folder when empty, the
+        /// pre-opaque ProgramData file likewise, and the registry
+        /// value and its key when empty (HKCU and HKLM). Best
+        /// effort: a locked file or an HKLM key the user cannot
+        /// delete stays for the next run's retry; nothing here
+        /// ever writes a record.</summary>
+        private void DeleteLegacyCopies()
+        {
+            DeleteLegacyFile(_roamingPath ?? LegacyRoamingPath, OpaqueDir);
+            if (_programDataPath is null)
+                DeleteLegacyFile(LegacyProgramDataPath, "ShouTech");
             if (_useRegistry)
             {
-                WriteRegistryCopy(envelope, localMachine: false);
-                WriteRegistryCopy(envelope, localMachine: true);
+                DeleteRegistryCopy(localMachine: false);
+                DeleteRegistryCopy(localMachine: true);
+            }
+        }
+
+        private void DeleteLegacyFile(string path, string folderName)
+        {
+            // An injected seam must never alias an allowed copy.
+            if (SamePath(path, ProgramDataCopyPath)
+                || SamePath(path, _appDataPath)
+                || SamePath(path, _securityPath))
+                return;
+            try
+            {
+                if (File.Exists(path))
+                    File.Delete(path);
+            }
+            catch (Exception ex) when (ex is IOException
+                or UnauthorizedAccessException)
+            {
+                return;
+            }
+            try
+            {
+                var dir = Path.GetDirectoryName(Path.GetFullPath(path));
+                if (!string.IsNullOrEmpty(dir)
+                    && string.Equals(Path.GetFileName(dir), folderName,
+                        StringComparison.OrdinalIgnoreCase)
+                    && Directory.Exists(dir)
+                    && !Directory.EnumerateFileSystemEntries(dir).Any())
+                    Directory.Delete(dir, recursive: false);
+            }
+            catch (Exception ex) when (ex is IOException
+                or UnauthorizedAccessException)
+            {
+                // Folder not empty or locked: keep it.
+            }
+        }
+
+        private static bool SamePath(string a, string b)
+        {
+            try
+            {
+                return string.Equals(Path.GetFullPath(a),
+                    Path.GetFullPath(b),
+                    StringComparison.OrdinalIgnoreCase);
+            }
+            catch (Exception ex) when (ex is ArgumentException
+                or NotSupportedException or PathTooLongException)
+            {
+                return string.Equals(a, b, StringComparison.OrdinalIgnoreCase);
             }
         }
 
@@ -464,8 +685,8 @@ namespace ShouTech.App.Services
                 using var key = (localMachine
                         ? Microsoft.Win32.Registry.LocalMachine
                         : Microsoft.Win32.Registry.CurrentUser)
-                    .OpenSubKey(@"Software\{7C4E9A21-5B8D-4F03-9E6A-2D1C8B47F530}");
-                return key?.GetValue("3f9a1c7e8b244d6fa5129e07c3b8d461") as string;
+                    .OpenSubKey(LegacyRegistryKey);
+                return key?.GetValue(LegacyRegistryValue) as string;
             }
             catch (Exception ex) when (ex is System.Security.SecurityException
                 or UnauthorizedAccessException or IOException)
@@ -474,22 +695,37 @@ namespace ShouTech.App.Services
             }
         }
 
-        private static void WriteRegistryCopy(string envelope, bool localMachine)
+        /// <summary>Legacy migration cleanup only: deletes the
+        /// former registry copy's value, and its key when nothing
+        /// else remains in it. The registry is never written.</summary>
+        private static void DeleteRegistryCopy(bool localMachine)
         {
             if (!OperatingSystem.IsWindows())
                 return;
             try
             {
-                using var key = (localMachine
-                        ? Microsoft.Win32.Registry.LocalMachine
-                        : Microsoft.Win32.Registry.CurrentUser)
-                    .CreateSubKey(@"Software\{7C4E9A21-5B8D-4F03-9E6A-2D1C8B47F530}");
-                key?.SetValue("3f9a1c7e8b244d6fa5129e07c3b8d461", envelope);
+                var hive = localMachine
+                    ? Microsoft.Win32.Registry.LocalMachine
+                    : Microsoft.Win32.Registry.CurrentUser;
+                bool keyEmpty;
+                using (var key = hive.OpenSubKey(LegacyRegistryKey, writable: true))
+                {
+                    if (key is null)
+                        return;
+                    key.DeleteValue(LegacyRegistryValue,
+                        throwOnMissingValue: false);
+                    keyEmpty = key.ValueCount == 0 && key.SubKeyCount == 0;
+                }
+                if (!keyEmpty)
+                    return;
+                using var software = hive.OpenSubKey("Software", writable: true);
+                software?.DeleteSubKey(OpaqueDir, throwOnMissingSubKey: false);
             }
             catch (Exception ex) when (ex is System.Security.SecurityException
                 or UnauthorizedAccessException or IOException)
             {
-                // Redundant copy only; the other copies still govern.
+                // HKLM may need elevation; the value stays and the
+                // migration retries next run. Never written.
             }
         }
 
@@ -507,16 +743,18 @@ namespace ShouTech.App.Services
             }
         }
 
-        private void WriteAppDataCopy(string envelope)
+        private bool WriteAppDataCopy(string envelope)
         {
             try
             {
                 SecSt.Write(_appDataPath, envelope,
                     Path.Combine(AppPaths.Settings, "trial.json"));
+                return true;
             }
             catch (Exception ex)
             {
                 AppHost.Errors.Report(ErrorCodes.LicenseCheckFailed, ex, "Trial.WriteAppDataCopy");
+                return false;
             }
         }
 
@@ -533,7 +771,7 @@ namespace ShouTech.App.Services
             }
         }
 
-        private static void WritePlainCopy(string path, string envelope)
+        private static bool WritePlainCopy(string path, string envelope)
         {
             try
             {
@@ -541,10 +779,12 @@ namespace ShouTech.App.Services
                 if (!string.IsNullOrEmpty(dir))
                     Directory.CreateDirectory(dir);
                 File.WriteAllText(path, envelope);
+                return true;
             }
             catch (Exception ex)
             {
                 AppHost.Errors.Report(ErrorCodes.LicenseCheckFailed, ex, "Trial.WritePlainCopy");
+                return false;
             }
         }
 
@@ -568,7 +808,7 @@ namespace ShouTech.App.Services
             }
         }
 
-        private void WriteSecurityCopy(string envelope)
+        private bool WriteSecurityCopy(string envelope)
         {
             try
             {
@@ -578,10 +818,12 @@ namespace ShouTech.App.Services
                 var bytes = Encoding.UTF8.GetBytes(envelope);
                 File.WriteAllBytes(_securityPath, Protect(bytes));
                 SecSt.DeleteLegacy(Path.Combine(AppPaths.Settings, "trial.dat"));
+                return true;
             }
             catch (Exception ex)
             {
                 AppHost.Errors.Report(ErrorCodes.LicenseCheckFailed, ex, "Trial.WriteSecurityCopy");
+                return false;
             }
         }
 
