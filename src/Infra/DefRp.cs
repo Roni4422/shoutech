@@ -410,6 +410,11 @@ public sealed class DefinitionRepository : IDefinitionRepository
         RequireCompany(companyId);
         ArgumentNullException.ThrowIfNull(plan);
         ArgumentNullException.ThrowIfNull(schedule);
+        if (!InstallmentModes.All.Contains(plan.Mode, StringComparer.OrdinalIgnoreCase))
+            throw new InvalidOperationException("Select a supported installment operation mode.");
+        if (string.Equals(plan.Mode, InstallmentModes.Independent, StringComparison.OrdinalIgnoreCase)
+            && (plan.SourceDocId is not null || !string.IsNullOrWhiteSpace(plan.SourceDocTable)))
+            throw new InvalidOperationException("Independent installment plans cannot carry an invoice source link.");
         if (string.IsNullOrWhiteSpace(plan.Id))
             plan.Id = Guid.NewGuid().ToString();
         await using var connection = CreateConnection();
