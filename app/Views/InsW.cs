@@ -597,7 +597,8 @@ public sealed class InstallmentsWin : BaseWin
         _selectedScheduleId = row.Id;
         _collectAmount.Text = row.Remaining.ToString("0.####", CultureInfo.CurrentCulture);
         _refundAmount.Text = row.RefundableReceiptAmount.ToString("0.####", CultureInfo.CurrentCulture);
-        _manualPaymentDate.SelectedDate ??= DateTime.Today;
+        if (!_manualPaymentDate.SelectedDate.HasValue)
+            _manualPaymentDate.SelectedDate = DateTime.Today;
         var selectedPlan = _plans.FirstOrDefault(item => string.Equals(item.Id, _selectedPlanId, StringComparison.Ordinal));
         var independent = selectedPlan is not null
             && string.Equals(selectedPlan.Mode, InstallmentModes.Independent, StringComparison.OrdinalIgnoreCase);
@@ -707,6 +708,15 @@ public sealed class InstallmentsWin : BaseWin
             ? T("Installments.ModeLegacy")
             : linked ? T("Installments.ModeInvoiceLinked") : T("Installments.ModeIndependent");
         _modeLabel.ToolTip = T("Installments.ModeHelp");
+        var selected = _plans.FirstOrDefault(item => string.Equals(item.Id, _selectedPlanId, StringComparison.Ordinal));
+        var independentPlan = selected is not null
+            && string.Equals(selected.Mode, InstallmentModes.Independent, StringComparison.OrdinalIgnoreCase);
+        var linkedPlan = selected is not null
+            && string.Equals(selected.Mode, InstallmentModes.InvoiceLinked, StringComparison.OrdinalIgnoreCase);
+        SetFieldVisibility("Installments.PaymentDate", _manualPaymentDate, independentPlan);
+        SetFieldVisibility("Installments.PaymentReference", _manualPaymentReference, independentPlan);
+        SetFieldVisibility("Installments.PaymentNotes", _manualPaymentNotes, independentPlan);
+        SetFieldVisibility("Installments.RefundAmount", _refundAmount, linkedPlan);
         _manualPaymentDate.IsEnabled = false;
         _manualPaymentReference.IsEnabled = false;
         _manualPaymentNotes.IsEnabled = false;
@@ -720,14 +730,34 @@ public sealed class InstallmentsWin : BaseWin
 
     private async Task CollectSelectedAsync()
     {
-        var plan = _plans.FirstOrDefault(item => string.Equals(item.Id, _selectedPlanId, StringComparison.Ordinal));
-        if (plan is null || _scheduleGrid.SelectedItem is not InstallmentScheduleRow)
-            return;
-        if (!string.Equals(plan.Mode, InstallmentModes.InvoiceLinked, StringComparison.OrdinalIgnoreCase)
-            || !string.Equals(plan.SourceDocTable, "SALES", StringComparison.OrdinalIgnoreCase)
-            || plan.SourceDocId is not > 0)
-            throw new InvalidOperationException(T("Installments.LegacyReadOnly"));
-        await OpenReceiptAsync();
+        try
+        {
+            var plan = _plans.FirstOrDefault(item => string.Equals(item.Id, _selectedPlanId, StringComparison.Ordinal));
+            if (plan is null || _scheduleGrid.SelectedItem is not InstallmentScheduleRow)
+                return;
+            if (string.Equals(plan.Mode, InstallmentModes.Independent, StringComparison.OrdinalIgnoreCase))
+            {
+                await RecordManualPaymentAsync();
+                return;
+            }
+            if (!string.Equals(plan.Mode, InstallmentModes.InvoiceLinked, StringComparison.OrdinalIgnoreCase)
+                || !string.Equals(plan.SourceDocTable, "SALES", StringComparison.OrdinalIgnoreCase)
+                || plan.SourceDocId is not > 0)
+                throw new InvalidOperationException(T("Installments.LegacyReadOnly"));
+            await OpenReceiptAsync();
+        }
+        catch (Exception ex)
+        {
+            ReportWindowError(ex, MessageBoxImage.Warning);
+        }
+    }
+
+    private void SetFieldVisibility(string key, UIElement field, bool visible)
+    {
+        var visibility = visible ? Visibility.Visible : Visibility.Collapsed;
+        field.Visibility = visibility;
+        foreach (var item in _labels.Where(item => string.Equals(item.Key, key, StringComparison.Ordinal)))
+            item.Label.Visibility = visibility;
     }
 
     private async Task RecordManualPaymentAsync()
