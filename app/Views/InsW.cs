@@ -775,6 +775,8 @@ public sealed class InstallmentsWin : BaseWin
             ? T("Installments.ModeLegacy")
             : linked ? T("Installments.ModeInvoiceLinked") : T("Installments.ModeIndependent");
         _modeLabel.ToolTip = T("Installments.ModeHelp");
+        System.Windows.Automation.AutomationProperties.SetName(_modeToggle, T("Installments.Mode"));
+        System.Windows.Automation.AutomationProperties.SetHelpText(_modeToggle, T("Installments.ModeHelp"));
         var independentPlan = selected is not null
             && string.Equals(selected.Mode, InstallmentModes.Independent, StringComparison.OrdinalIgnoreCase);
         var linkedPlan = selected is not null
