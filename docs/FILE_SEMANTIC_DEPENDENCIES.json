@@ -1,12 +1,12 @@
 {
   "schema_version": 3,
-  "generated_from_commit": "2403c56ac49132b9ac8978ec64d4a86ee54b07b0",
+  "generated_from_commit": "1e0be3df9a43da6ef396a0b727591f7d85db5687",
   "analyzer": "Roslyn C# semantic symbol binding, WPF XAML class/resource/source references, and local C/C\u002B\u002B include resolution",
   "scope": {
-    "csharp_files": 615,
+    "csharp_files": 616,
     "xaml_files": 30,
     "native_files": 25,
-    "resolved_symbol_nodes": 837812,
+    "resolved_symbol_nodes": 839515,
     "csharp_files_included": "All tracked C# source files across the repository, including app/, src/, tests/, tools/, svc/, dev/ and root entry points. Historical archive snapshots and generated build output are excluded.",
     "limitation": "Best-effort cross-project Roslyn binding plus local C/C\u002B\u002B include resolution. Unresolved external/package/WPF symbols, project-specific build constants, conditional includes and compiler include paths may prevent some bindings. Reflection, runtime DI registration, generated code, dynamic resource keys and runtime-composed paths may be absent."
   },
@@ -5722,6 +5722,17 @@
       "app/SvcApp/UiScaleSvc.cs",
       "app/UsrPref.cs"
     ],
+    "tests/Kern.Tests/UltS3T.cs": [
+      "src/App/SvcApp/DefSv.cs",
+      "src/App/SvcApp/PosService.cs",
+      "src/Dom/Entty/Definitions.cs",
+      "src/Dom/Entty/Pos.cs",
+      "src/Infra/DefRp.cs",
+      "src/Infra/GuardedDb.cs",
+      "src/Infra/PartyLedger.cs",
+      "src/Infra/PosRp.cs",
+      "tests/Kern.Tests/TstMig.cs"
+    ],
     "tests/Kern.Tests/Unt1.cs": [
       "app/AppConfig.cs",
       "app/BoolVisConv.cs",
@@ -10597,7 +10608,8 @@
       "app/Views/PtySrW.cs",
       "tests/Kern.Tests/DefSvT.cs",
       "tests/Kern.Tests/RbcPmT.cs",
-      "tests/Kern.Tests/ScMonT.cs"
+      "tests/Kern.Tests/ScMonT.cs",
+      "tests/Kern.Tests/UltS3T.cs"
     ],
     "src/App/SvcApp/DocAttSvc.cs": [
       "app/SvcApp/AppHost.cs",
@@ -10773,6 +10785,7 @@
       "tests/Kern.Tests/PosLayoutT.cs",
       "tests/Kern.Tests/PosPermT.cs",
       "tests/Kern.Tests/RbcPmT.cs",
+      "tests/Kern.Tests/UltS3T.cs",
       "tools/PosT/Program.cs"
     ],
     "src/App/SvcApp/PrjCtr.cs": [
@@ -10884,7 +10897,8 @@
       "src/Dom/Intfc/IMstR.cs",
       "src/Infra/DefRp.cs",
       "tests/Kern.Tests/DefSvT.cs",
-      "tests/Kern.Tests/ScMonT.cs"
+      "tests/Kern.Tests/ScMonT.cs",
+      "tests/Kern.Tests/UltS3T.cs"
     ],
     "src/Dom/Entty/ErpMod.cs": [
       "src/App/SvcApp/ErpSvc.cs",
@@ -11128,6 +11142,7 @@
       "tests/Kern.Tests/PosBdT.cs",
       "tests/Kern.Tests/PosLayoutT.cs",
       "tests/Kern.Tests/PosPermT.cs",
+      "tests/Kern.Tests/UltS3T.cs",
       "tools/PosT/Program.cs"
     ],
     "src/Dom/Entty/Project.cs": [
@@ -12064,7 +12079,8 @@
     "src/Infra/DefRp.cs": [
       "app/SvcApp/AppHost.cs",
       "tests/Kern.Tests/DefSvT.cs",
-      "tests/Kern.Tests/ScMonT.cs"
+      "tests/Kern.Tests/ScMonT.cs",
+      "tests/Kern.Tests/UltS3T.cs"
     ],
     "src/Infra/DocArc.cs": [
       "app/SvcApp/DocArcSvc.cs",
@@ -12332,6 +12348,7 @@
       "tests/Kern.Tests/StlColT.cs",
       "tests/Kern.Tests/StlT.cs",
       "tests/Kern.Tests/TstMig.cs",
+      "tests/Kern.Tests/UltS3T.cs",
       "tests/Kern.Tests/Unt1.cs",
       "tests/Kern.Tests/UntPsT.cs",
       "tests/Kern.Tests/ValEnT.cs",
@@ -12575,6 +12592,7 @@
       "src/Infra/Withholding.cs",
       "tests/Kern.Tests/OrdChT.cs",
       "tests/Kern.Tests/PosBdT.cs",
+      "tests/Kern.Tests/UltS3T.cs",
       "tests/Kern.Tests/WthTxT.cs",
       "tools/P2pT/Program.cs",
       "tools/W1Tst/Program.cs"
@@ -12593,6 +12611,7 @@
       "tests/Kern.Tests/P1OrdT.cs",
       "tests/Kern.Tests/PosBdT.cs",
       "tests/Kern.Tests/PosPermT.cs",
+      "tests/Kern.Tests/UltS3T.cs",
       "tools/NumT/Program.cs",
       "tools/PosT/Program.cs"
     ],
@@ -12802,6 +12821,7 @@
       "tests/Kern.Tests/StiRtT.cs",
       "tests/Kern.Tests/StlColT.cs",
       "tests/Kern.Tests/StlT.cs",
+      "tests/Kern.Tests/UltS3T.cs",
       "tests/Kern.Tests/Unt1.cs",
       "tests/Kern.Tests/UntPsT.cs",
       "tests/Kern.Tests/ValEnT.cs",

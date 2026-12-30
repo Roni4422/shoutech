@@ -1,6 +1,6 @@
 # File Impact Report
 
-Generated from commit: `2403c56ac49132b9ac8978ec64d4a86ee54b07b0`
+Generated from commit: `1e0be3df9a43da6ef396a0b727591f7d85db5687`
 
 This report ranks files by the number of distinct tracked source files that reference them in the current best-effort semantic graph. A high count means a change may have a wider impact; it is not a measure of file quality or proof of runtime usage.
 
@@ -10,7 +10,7 @@ This report ranks files by the number of distinct tracked source files that refe
 |---|---:|
 | `src/Dom/ErrorCodes.cs` | 312 |
 | `app/SvcApp/AppHost.cs` | 242 |
-| `src/Infra/GuardedDb.cs` | 193 |
+| `src/Infra/GuardedDb.cs` | 194 |
 | `src/Dom/NumFmt.cs` | 182 |
 | `app/SvcApp/ErrorCatalog.cs` | 179 |
 | `app/SvcApp/Permissions.cs` | 158 |
@@ -27,11 +27,11 @@ This report ranks files by the number of distinct tracked source files that refe
 | `app/InvDoc.cs` | 60 |
 | `App.xaml.cs` | 53 |
 | `app/SvcApp/IServices.cs` | 53 |
-| `tests/Kern.Tests/TstMig.cs` | 50 |
+| `tests/Kern.Tests/TstMig.cs` | 51 |
 | `src/Infra/JrnRp.cs` | 49 |
 | `src/Dom/Entty/Fin.cs` | 48 |
+| `src/Infra/PartyLedger.cs` | 47 |
 | `src/Infra/GlPosting.cs` | 46 |
-| `src/Infra/PartyLedger.cs` | 46 |
 | `app/SvcApp/WinAct.cs` | 43 |
 | `src/Infra/AccStR.cs` | 42 |
 | `src/Dom/Entty/ComDoc.cs` | 39 |
@@ -54,6 +54,6 @@ See `project_graph`, `dependency_injection` and `window_catalog` in `FILE_SEMANT
 3. Search for reflection, dependency-injection registrations, resource keys, generated code and runtime-composed paths; these may not be represented.
 4. Build the affected projects and run their tests. Do not delete a file solely because this report shows no dependents.
 
-Scope: 615 C# files, 30 XAML files and 25 native C/C++ files; 5261 C# edges, 77 XAML edges and 52 native include edges.
+Scope: 616 C# files, 30 XAML files and 25 native C/C++ files; 5270 C# edges, 77 XAML edges and 52 native include edges.
 
 The graph is best-effort. Unresolved framework or cross-project symbols, conditional native includes, compiler include paths, reflection, runtime DI, generated code, dynamic resource keys and runtime-composed paths can be absent.

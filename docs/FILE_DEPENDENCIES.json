@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "2403c56ac49132b9ac8978ec64d4a86ee54b07b0",
+  "generated_from_commit": "1e0be3df9a43da6ef396a0b727591f7d85db5687",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -565,40 +565,40 @@
     },
     {
       "path": "app/Resources/Lang/Ar.json",
-      "bytes": 475644,
-      "lines": 8588,
-      "sha256": "12e21b538a76cdaff8d260801d047c698e2c158142c95d619883098e915ba824",
-      "git_blob": "741c1a2a5f90206e5ba4961957de844cc710fabe",
+      "bytes": 476099,
+      "lines": 8597,
+      "sha256": "582f6e3eaa569b36d00f3b1c496e863cdb51fd8b1a4890e15b307da4063188e4",
+      "git_blob": "a20f53a10108bcdf19101b520b2fc9d1f0bf423d",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
     },
     {
       "path": "app/Resources/Lang/En.json",
-      "bytes": 358528,
-      "lines": 8444,
-      "sha256": "03066383e700a93a808fb05726b54f539ca6e10b950e98f5f535e4653c9c6cc8",
-      "git_blob": "57dc94cb865916f64632b9920ba3a685b2c50ce4",
+      "bytes": 358907,
+      "lines": 8453,
+      "sha256": "6c3930f6e87538766710a3e6da2108942633f8577e05a710a5567c8e7ab90324",
+      "git_blob": "eb3d075aadecfcafae2d8440396c91dcbb079c15",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
     },
     {
       "path": "app/Resources/Lang/Fr.json",
-      "bytes": 398433,
-      "lines": 8455,
-      "sha256": "bfcdb50a81a8be68838a6485169a1ff4ebaa95898cea36f918069c631e293dde",
-      "git_blob": "ab2fa3a20f43b5f18931fe04be239a883deeb10c",
+      "bytes": 398826,
+      "lines": 8464,
+      "sha256": "b090a364694834ec6948cbff987892daaffde5d5105f87789d3b90352b60de29",
+      "git_blob": "ccfeea2c79d3ce3bfe17b08037a0aa2b8e22a011",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
     },
     {
       "path": "app/Resources/Lang/Tr.json",
-      "bytes": 376651,
-      "lines": 8455,
-      "sha256": "e9012b8da9468148da4f4a167b7b6939457e6d5819d8ecca6b647b9491ff2a06",
-      "git_blob": "2cd61439ebc30938a5987153d25a7cfc594aa330",
+      "bytes": 377036,
+      "lines": 8464,
+      "sha256": "fac579ff97055f1af2ad5533291afeefbe984f932f8e0c84ed14389a7d6dae97",
+      "git_blob": "26e52827272572a5d1ff922bc1c4721274982700",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
@@ -735,10 +735,10 @@
     },
     {
       "path": "app/SvcApp/AppHost.cs",
-      "bytes": 53578,
+      "bytes": 53612,
       "lines": 941,
-      "sha256": "6da9e6ab8dfd56257ff4cc8b9cdeea5d1842ad404d7428a4a7e5b2505a295c24",
-      "git_blob": "9ced54c69a652d71f29dd0a7c2a2fbc90cca2d32",
+      "sha256": "61fae6ac02eb55f6ab7ec89b4fb79be88fd7308489f72e0b31e88152bae1f034",
+      "git_blob": "0b7034c5e8ccdc09485a82e20477e5d5bdff19bb",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Immutable database identity captured by one company scope."
@@ -1105,10 +1105,10 @@
     },
     {
       "path": "app/SvcApp/InvRepo.cs",
-      "bytes": 504885,
-      "lines": 8739,
-      "sha256": "e1ac8df6a72ea9c3700c215a49d75f259d54af063998e70a7e76ad400e838f80",
-      "git_blob": "0ec9f2898de3d1407a14181b12759ea35e8b157c",
+      "bytes": 507701,
+      "lines": 8791,
+      "sha256": "ccbe0194aa7ac6e4b3deb1344b7805a85ff15a39c66931ba54f029db0b584ccd",
+      "git_blob": "8387e65bd57c8452a9d4731b6951ec1074a6f550",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Persistence for commercial invoices (sales / purchase). Posted documents are immutable; corrections use returns (accounting standard)."
@@ -1235,10 +1235,10 @@
     },
     {
       "path": "app/SvcApp/Permissions.cs",
-      "bytes": 174596,
-      "lines": 3296,
-      "sha256": "489520bf2556bff57a678e9855c59ae55a12c19966e36511a2a64484a56c9273",
-      "git_blob": "91d69a39ac6b4538ed5f08febbede534327c7f70",
+      "bytes": 174881,
+      "lines": 3300,
+      "sha256": "1967ec05ccb6fbd4d05d7c2fa2f94566a47556f133875375066e2fe08738bda2",
+      "git_blob": "0afe22d2a9219cae599b65b8531790eadd999ae2",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Permission keys used across the system. Keep values stable after release."
@@ -1265,10 +1265,10 @@
     },
     {
       "path": "app/SvcApp/PosSync.cs",
-      "bytes": 32126,
-      "lines": 633,
-      "sha256": "70dd8e474b684bbaec594561abf64f65c0b69fbb161cb6d4cca536f874580b7f",
-      "git_blob": "2ba86fb5bbeb963ed28b5277e7daa42fabe93f7b",
+      "bytes": 33519,
+      "lines": 656,
+      "sha256": "24e70c1599bba0e9dc9b29e5775f396ebdc1d636823ff61af321c2526a590f5f",
+      "git_blob": "9584b546338555350e4fd847d0fe1e3682e8b468",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "POS sync engine (friend-review item: POS sync was a viewer over an outbox nobody produced into or drained). Model chosen after comparing Dynamics 365 Commerce offline/channel sync, ERPNext POS and Odoo POS: local-first transactional outbox,"
@@ -2925,10 +2925,10 @@
     },
     {
       "path": "app/Views/PosSalesWin.cs",
-      "bytes": 19126,
-      "lines": 413,
-      "sha256": "c5c31ab57c0b5e4c83ac1d4ecd07a7957608dc518b87bb808de51f1bb238d758",
-      "git_blob": "8c146de759da70744e9d9a92cd3dbc1cdbfc2ed8",
+      "bytes": 24016,
+      "lines": 496,
+      "sha256": "51fb399ffd3e7c071b65e5894742fae00aa599d20c71a8c84898e8cbff0f70c7",
+      "git_blob": "162fdcca1d6efc34b7f7c4f876f4548d03975494",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "The session's sales (POS family P3, owner workstream 2026-11-24): every document a POS session sold or returned — sales_documents linked by pos_session_id (migration 066) — with the tender split per bill, session totals, receipt REPRINT thr"
@@ -2965,10 +2965,10 @@
     },
     {
       "path": "app/Views/PosWin.cs",
-      "bytes": 166310,
-      "lines": 3070,
-      "sha256": "e38cfca37dd918f9d326e0c2eb301a33ab9c7e21d4ef0b3f244a1f8d062caca1",
-      "git_blob": "0ac3f672a32fbfbf517a1adf5cebf306d5c1e04c",
+      "bytes": 170306,
+      "lines": 3155,
+      "sha256": "e7f779d15c58ed3082a634e03c2ef60330a40ae11ce0f1e4984bff390c1f3ce3",
+      "git_blob": "fbf65af116eaf027fc9109671bce387957e120b7",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Retail cashier workspace. Final invoice posting remains in the existing invoice workflow."
@@ -3665,10 +3665,10 @@
     },
     {
       "path": "dba/mig/checksums.json",
-      "bytes": 155782,
-      "lines": 3472,
-      "sha256": "bf9aff96f07584ea7c66d338db7e5324388a7bcd1e274e83a07720bab8aef2a6",
-      "git_blob": "ec9fc4bc6eab219b04bedc6bbc8cec7e8ec1f138",
+      "bytes": 156496,
+      "lines": 3488,
+      "sha256": "2490f0300a3e027133454e88200cbef04c77c12c55bf061a9dd0f20268ba4fde",
+      "git_blob": "76757a29c55c51746d3f647721ca7d7fdf8f2d00",
       "role": "Structured configuration, localization, or data",
       "area": "Canonical database definitions and forward-only migrations",
       "description": "Structured configuration, localization, or data"
@@ -3725,10 +3725,10 @@
     },
     {
       "path": "dba/mig/postgresql/pos_tax.sql",
-      "bytes": 68889,
-      "lines": 1110,
-      "sha256": "83451ce03abafa52f453d7501bb7bbc5c11add6e97494a576e0f1d093219fbfc",
-      "git_blob": "6fe04122d490896e16999fe8e8561c146ec45bf1",
+      "bytes": 70951,
+      "lines": 1145,
+      "sha256": "1648249c785e9bba7941ce3e0bc364db0cd8f104ea4bb47beaca6d9528fd3025",
+      "git_blob": "7f6cd932dfbc5b53c8afbf2bca0f5ade169ea870",
       "role": "Database schema or migration SQL",
       "area": "Canonical database definitions and forward-only migrations",
       "description": "Database schema or migration SQL"
@@ -3825,10 +3825,10 @@
     },
     {
       "path": "dba/mig/sqlite/pos_tax.sql",
-      "bytes": 78570,
-      "lines": 1289,
-      "sha256": "a9f3fc43ff0f4a873e240193953236529cc9ce14a27819926f5814caa8cfc2c3",
-      "git_blob": "f00c30241be8873bf861c0b0099bb1d47f67a91e",
+      "bytes": 80601,
+      "lines": 1324,
+      "sha256": "e279597993e7a9e48f8b96268947c9382b1d412e518db4d2aaf6f04f65b10389",
+      "git_blob": "8a5c4b96b2c18ccf83ecf8e12be1d7332980bf8f",
       "role": "Database schema or migration SQL",
       "area": "Canonical database definitions and forward-only migrations",
       "description": "Database schema or migration SQL"
@@ -4615,10 +4615,10 @@
     },
     {
       "path": "docs/FILE_DEPENDENCIES.json",
-      "bytes": 879730,
-      "lines": 20255,
-      "sha256": "e9474bda5d08fc45b8c1942f1f187959223e879b58af511f00495dae691ec940",
-      "git_blob": "50993a45536e847adc03a4e6dc5f604a55a71b9d",
+      "bytes": 894653,
+      "lines": 20551,
+      "sha256": "072bec62b937ebac076ac5dc9f123514a7d7f8744d9a2b93fc33361a0c83147c",
+      "git_blob": "b6150b1b68f495ca8ca9b1bbef85300466e269ce",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4627,28 +4627,28 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2660,
       "lines": 59,
-      "sha256": "2503c48b2339cd12a6878b1d000e814c89ff7557c7f87a098893af83b1c47bbf",
-      "git_blob": "453c982610935366de2c7b7d66cdf88ff752298d",
+      "sha256": "48681b426e06f87def77bc7c2ddc4fde5eea1d14695342b5be6201a609895a3d",
+      "git_blob": "d13feb5bd96fa6fdf751840a636a3ad869e39711",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
     },
     {
       "path": "docs/FILE_INDEX.md",
-      "bytes": 307974,
-      "lines": 1145,
-      "sha256": "026ba51dde3095b343fd73b404741c07dd55e75f764c73b6855e22857e09e462",
-      "git_blob": "571bfea67bf129984082ce6f7a1ff3b2421725ac",
+      "bytes": 316040,
+      "lines": 1183,
+      "sha256": "6d99f97b960b20f3519c585630162dd1268e853639cb03d69e870fae1101c35b",
+      "git_blob": "1003449d22bc8c93788829e3bcd1aa49aa1e4af8",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
     },
     {
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
-      "bytes": 479086,
-      "lines": 15511,
-      "sha256": "19416a011b6e51c736e346a921cd427468e7b421b1928771d6b210661069db7a",
-      "git_blob": "5b274f9a7f65d211f0a57eb525e2881d7bd780f8",
+      "bytes": 484365,
+      "lines": 15701,
+      "sha256": "f9be3d31d01090a5576f95e09c5125486a36506686988538f4964d89fe27962d",
+      "git_blob": "ee5bcde7d7f7bcd46efc51885246319e38a09aaa",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -5864,6 +5864,16 @@
       "description": "Documentation: Stage 17 — Professional installer: research, comparison, choice"
     },
     {
+      "path": "docs/ULT_S3_RESEARCH_ACCEPTANCE_2026-12-30.md",
+      "bytes": 15351,
+      "lines": 80,
+      "sha256": "5d85d910dbf15d152d817703a07dae5496da48e0c4151f3a8d3f73f9ca64a472",
+      "git_blob": "7371181ea90828d08075adf9be08dccd5f46d9f7",
+      "role": "Engineering or product documentation",
+      "area": "Architecture, engineering, product and user documentation",
+      "description": "Documentation: مرحلة 3 — مبيعات/مشتريات/POS/أقساط/فروع: بحث ومقارنة وقبول (2026-12-30)"
+    },
+    {
       "path": "docs/ULT_S7_CYC_ACCT.md",
       "bytes": 2249,
       "lines": 26,
@@ -6675,10 +6685,10 @@
     },
     {
       "path": "src/App/SvcApp/DefSv.cs",
-      "bytes": 32397,
-      "lines": 578,
-      "sha256": "8d2c4ddea4792f39e9629c6bd37190ae295be8b003bc3900b2561afee9c19cab",
-      "git_blob": "20d2c78dd64a8e42d56fffbddfcd9dde365c9835",
+      "bytes": 34196,
+      "lines": 619,
+      "sha256": "e5383f43c3308f9e5a627df612828b5bc37315d1379d0c5be64bf5e9e53988eb",
+      "git_blob": "1d632117ac26581ff994d07338eba40c312d00e0",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Application use cases and orchestration contracts",
       "description": "Generic definition-set service plus the dedicated installment, loyalty and delivery workflows (ribbon completion F1). All invariants are validated here before the repository is touched; the repository re-checks uniqueness, status transition"
@@ -6765,10 +6775,10 @@
     },
     {
       "path": "src/App/SvcApp/PosService.cs",
-      "bytes": 26168,
-      "lines": 405,
-      "sha256": "01ee3df01a267395784ee029279fb2c93dd8a047977e1e195c28df18a0e317eb",
-      "git_blob": "510ef6289a298168e463c240f64ec6d6ac5afbfa",
+      "bytes": 31788,
+      "lines": 497,
+      "sha256": "046ef1065c3bd8713fc40480b9635079bf886939a524552519387903c88f7657",
+      "git_blob": "8a37adad32589103de080cda2c4eada06bfddd80",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Application use cases and orchestration contracts",
       "description": "POS application service (migration 066, docs/BUILD_POS.md). All invariants are validated here before the repository is touched (the repository re-checks state inside its transactions, and the posting path re-checks the session inside ITS tr"
@@ -6965,10 +6975,10 @@
     },
     {
       "path": "src/Dom/Entty/Pos.cs",
-      "bytes": 50201,
-      "lines": 990,
-      "sha256": "3d46312857337f0d142a57595d9bb77e1cb9def8b2d8f736b60018552325d047",
-      "git_blob": "120bf6741b033ff00011ac323a4408e2baad96ab",
+      "bytes": 52312,
+      "lines": 1036,
+      "sha256": "02d300b1f532fdecdfc41b6ea8c576875a98d05fae0dd16541fd735137358ce0",
+      "git_blob": "1197bb26d8488dfd6a0e905cc2a069db818bb54e",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Business entities, value objects, enums and domain contracts",
       "description": "POS session lifecycle (migration 066)."
@@ -7035,10 +7045,10 @@
     },
     {
       "path": "src/Dom/Intfc/IOpsR.cs",
-      "bytes": 42939,
-      "lines": 595,
-      "sha256": "fcd4239404089ed06917ddca46439278db91e7a0531d62e8204ab13ccc12a102",
-      "git_blob": "7253bb4e0bf54a367b00e7870cbb127903ebe58a",
+      "bytes": 43746,
+      "lines": 606,
+      "sha256": "69fa94f7eff39bf9204eabffd05942be59b6869d55611c63557bb5717ad1e007",
+      "git_blob": "c27687937ab4966d1fb4d9ab7d3faa22c31c3187",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Business entities, value objects, enums and domain contracts",
       "description": "Persistence contract for the Operations module (ribbon completion pass): bank reconciliation marks, POS cash closings, outbox viewer, audit viewers, fiscal roll-over, invoice compression, document repost and support tickets. Implemented pro"
@@ -7485,10 +7495,10 @@
     },
     {
       "path": "src/Infra/PartyLedger.cs",
-      "bytes": 67427,
-      "lines": 1182,
-      "sha256": "8c30da06518bcddd523c12457cf0fca905098f72a3079cac3df132fecac11c19",
-      "git_blob": "d3d15e6f7de638b5ca3739d7cbb19a51fb5bf7bb",
+      "bytes": 68674,
+      "lines": 1202,
+      "sha256": "ef6ceb15dce976757665304b0210453a10b8832086177fc09b60608cefeaeed0",
+      "git_blob": "1a4acc81940394d4b976184f8ecf6a1d596e740e",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Database providers and infrastructure adapters",
       "description": "The party-ledger primitives shared by every posting path (Fix Phase Step 4, migration 061). After unification there is ONE party master — parties (031) — and every operational reference ( party_ledger.party_id , document party_id , payment_"
@@ -7515,10 +7525,10 @@
     },
     {
       "path": "src/Infra/PosRp.cs",
-      "bytes": 123579,
-      "lines": 1930,
-      "sha256": "b2b52645334d986e5d96fd82b14d3a1d09d8c4ca22d2a74606e89ea942f2786e",
-      "git_blob": "b61b480c9c2fc95f792cafd3a39d11cdbaec0514",
+      "bytes": 129866,
+      "lines": 2031,
+      "sha256": "5fa30a64b8acc0709746e4a43aa0c2ca80c3445e4d70756df1f36fcfd2447ef9",
+      "git_blob": "9a1a7dedc90240e5b218d4eaf99ddb4b0b8b3898",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Database providers and infrastructure adapters",
       "description": "Provider-neutral POS persistence (migration 066, docs/BUILD_POS.md): parameterized SQL only, company scoping (by CODE) on every statement, single-transaction writes. Sessions, tenders, held bills and the Z report live here; the sale documen"
@@ -8425,10 +8435,10 @@
     },
     {
       "path": "tests/Kern.Tests/MenuCrmRptToolsT.cs",
-      "bytes": 5918,
+      "bytes": 5972,
       "lines": 138,
-      "sha256": "00e0faa58bb36acaf09381eeee0617dd5e3bcaef8e6676ac00a3e79e780551ac",
-      "git_blob": "23f4fd70fe2853fba8833c61af346a8baeb5d23b",
+      "sha256": "bb6275f7fa88cc2832a803f00a65875fcf56ff38a82a88542b26f635f15b9a41",
+      "git_blob": "0f3616c9faf44f726ac5ac213c744e170f3119a7",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Menu audit (CRM/Services + Reports + Tools/Options tabs, 2026-12-16): every ribbon entry in scope dispatches to a real window/action, report windows carry a bottom Close button and Enter-to-search filters, and grid search reads dictionary-b"
@@ -9242,6 +9252,16 @@
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Declares UiScaleMetricsT, FieldAuditT"
+    },
+    {
+      "path": "tests/Kern.Tests/UltS3T.cs",
+      "bytes": 11909,
+      "lines": 246,
+      "sha256": "aa1e9ddf12651c8a020a0b59c0ef345322accc46321b64d8189869947a0618cc",
+      "git_blob": "38c1995b9f5ed26b233dff44ea4d23504e497331",
+      "role": "C# source; inspect declarations and callers for semantic impact",
+      "area": "Automated regression, contract and integration tests",
+      "description": "Stage 3 (2026-12-30) acceptance: POS activity audit before/after with full history filters and service permission, installment service permission context, explicit rejection of an advanced voucher beyond the plan obligation (no silent clipp"
     },
     {
       "path": "tests/Kern.Tests/Unt1.cs",
@@ -11785,6 +11805,7 @@
       "docs/UI_STAGE11_2026-12-08.md",
       "docs/UI_UPGRADE_STUDY.md",
       "docs/UIchart.md",
+      "docs/ULT_S17_INST.md",
       "docs/ULT_S7_CYC_ACCT.md",
       "docs/ULT_S7_CYC_HR.md",
       "docs/ULT_S7_CYC_MFGPRJ.md",
@@ -11806,6 +11827,7 @@
       "docs/ULTIMATE_S4_RESEARCH.md",
       "docs/ULTIMATE_S6_RESEARCH.md",
       "docs/ULTIMATE_S7_RESEARCH.md",
+      "docs/ULTIMATE_TOOLS_RESEARCH.md",
       "docs/USER_GUIDE_EN.md",
       "docs/USER_PREFS_DB_2026-12-30.md",
       "docs/usr.md",
@@ -12132,6 +12154,8 @@
       "tests/Kern.Tests/WrtGateT.cs",
       "tests/Kern.Tests/WthTxT.cs",
       "tests/Kern.Tests/YrCloseT.cs",
+      "tests/StTool.Tests/StTool.Tests.csproj",
+      "tests/StTool.Tests/ToolT.cs",
       "tools/AdvT/AdvHarness.csproj",
       "tools/AdvT/Program.cs",
       "tools/ApprT/ApprHarness.csproj",
@@ -12208,12 +12232,37 @@
       "tools/ShFix/ShellFixHarness.csproj",
       "tools/SqlMig/Program.cs",
       "tools/SqlMig/SqlMigrator.csproj",
+      "tools/StAct/Program.cs",
+      "tools/StAct/StAct.csproj",
+      "tools/StCore/Act.cs",
+      "tools/StCore/Cat.cs",
+      "tools/StCore/Fix.cs",
+      "tools/StCore/Paths.cs",
+      "tools/StCore/StCore.csproj",
+      "tools/StCore/Supp.cs",
+      "tools/StCore/Upd.cs",
       "tools/StDbConv/Program.cs",
       "tools/StDbConv/StDbConv.csproj",
       "tools/StDevId/Program.cs",
       "tools/StDevId/StDevId.csproj",
+      "tools/StFix/Program.cs",
+      "tools/StFix/StFix.csproj",
       "tools/StkRv/Program.cs",
       "tools/StkRv/StkResvHarness.csproj",
+      "tools/StSrv/Program.cs",
+      "tools/StSrv/StSrv.csproj",
+      "tools/StSupp/Program.cs",
+      "tools/StSupp/StSupp.csproj",
+      "tools/StUi/Lang/Ar.json",
+      "tools/StUi/Lang/En.json",
+      "tools/StUi/Lang/Fr.json",
+      "tools/StUi/Lang/Tr.json",
+      "tools/StUi/StUi.csproj",
+      "tools/StUi/SuppWin.cs",
+      "tools/StUi/Ui.cs",
+      "tools/StUi/Wins.cs",
+      "tools/StUpd/Program.cs",
+      "tools/StUpd/StUpd.csproj",
       "tools/TaxPrg/Program.cs",
       "tools/TaxPrg/TaxProgHarness.csproj",
       "tools/Tools/Program.cs",
@@ -12826,6 +12875,7 @@
       "docs/UI_STAGE11_2026-12-08.md",
       "docs/UI_UPGRADE_STUDY.md",
       "docs/UIchart.md",
+      "docs/ULT_S17_INST.md",
       "docs/ULT_S7_CYC_ACCT.md",
       "docs/ULT_S7_CYC_HR.md",
       "docs/ULT_S7_CYC_MFGPRJ.md",
@@ -12847,6 +12897,7 @@
       "docs/ULTIMATE_S4_RESEARCH.md",
       "docs/ULTIMATE_S6_RESEARCH.md",
       "docs/ULTIMATE_S7_RESEARCH.md",
+      "docs/ULTIMATE_TOOLS_RESEARCH.md",
       "docs/USER_GUIDE_EN.md",
       "docs/USER_PREFS_DB_2026-12-30.md",
       "docs/usr.md",
@@ -13173,6 +13224,8 @@
       "tests/Kern.Tests/WrtGateT.cs",
       "tests/Kern.Tests/WthTxT.cs",
       "tests/Kern.Tests/YrCloseT.cs",
+      "tests/StTool.Tests/StTool.Tests.csproj",
+      "tests/StTool.Tests/ToolT.cs",
       "tools/AdvT/AdvHarness.csproj",
       "tools/AdvT/Program.cs",
       "tools/ApprT/ApprHarness.csproj",
@@ -13249,12 +13302,37 @@
       "tools/ShFix/ShellFixHarness.csproj",
       "tools/SqlMig/Program.cs",
       "tools/SqlMig/SqlMigrator.csproj",
+      "tools/StAct/Program.cs",
+      "tools/StAct/StAct.csproj",
+      "tools/StCore/Act.cs",
+      "tools/StCore/Cat.cs",
+      "tools/StCore/Fix.cs",
+      "tools/StCore/Paths.cs",
+      "tools/StCore/StCore.csproj",
+      "tools/StCore/Supp.cs",
+      "tools/StCore/Upd.cs",
       "tools/StDbConv/Program.cs",
       "tools/StDbConv/StDbConv.csproj",
       "tools/StDevId/Program.cs",
       "tools/StDevId/StDevId.csproj",
+      "tools/StFix/Program.cs",
+      "tools/StFix/StFix.csproj",
       "tools/StkRv/Program.cs",
       "tools/StkRv/StkResvHarness.csproj",
+      "tools/StSrv/Program.cs",
+      "tools/StSrv/StSrv.csproj",
+      "tools/StSupp/Program.cs",
+      "tools/StSupp/StSupp.csproj",
+      "tools/StUi/Lang/Ar.json",
+      "tools/StUi/Lang/En.json",
+      "tools/StUi/Lang/Fr.json",
+      "tools/StUi/Lang/Tr.json",
+      "tools/StUi/StUi.csproj",
+      "tools/StUi/SuppWin.cs",
+      "tools/StUi/Ui.cs",
+      "tools/StUi/Wins.cs",
+      "tools/StUpd/Program.cs",
+      "tools/StUpd/StUpd.csproj",
       "tools/TaxPrg/Program.cs",
       "tools/TaxPrg/TaxProgHarness.csproj",
       "tools/Tools/Program.cs",
@@ -13859,6 +13937,8 @@
       "tests/Kern.Tests/WrtGateT.cs",
       "tests/Kern.Tests/WthTxT.cs",
       "tests/Kern.Tests/YrCloseT.cs",
+      "tests/StTool.Tests/StTool.Tests.csproj",
+      "tests/StTool.Tests/ToolT.cs",
       "tools/AdvT/AdvHarness.csproj",
       "tools/AdvT/Program.cs",
       "tools/ApprT/ApprHarness.csproj",
@@ -13919,11 +13999,32 @@
       "tools/ShFix/ShellFixHarness.csproj",
       "tools/SqlMig/Program.cs",
       "tools/SqlMig/SqlMigrator.csproj",
+      "tools/StAct/Program.cs",
+      "tools/StAct/StAct.csproj",
+      "tools/StCore/Act.cs",
+      "tools/StCore/Cat.cs",
+      "tools/StCore/Fix.cs",
+      "tools/StCore/Paths.cs",
+      "tools/StCore/StCore.csproj",
+      "tools/StCore/Supp.cs",
+      "tools/StCore/Upd.cs",
       "tools/StDbConv/Program.cs",
       "tools/StDbConv/StDbConv.csproj",
       "tools/StDevId/StDevId.csproj",
+      "tools/StFix/Program.cs",
+      "tools/StFix/StFix.csproj",
       "tools/StkRv/Program.cs",
       "tools/StkRv/StkResvHarness.csproj",
+      "tools/StSrv/Program.cs",
+      "tools/StSrv/StSrv.csproj",
+      "tools/StSupp/Program.cs",
+      "tools/StSupp/StSupp.csproj",
+      "tools/StUi/StUi.csproj",
+      "tools/StUi/SuppWin.cs",
+      "tools/StUi/Ui.cs",
+      "tools/StUi/Wins.cs",
+      "tools/StUpd/Program.cs",
+      "tools/StUpd/StUpd.csproj",
       "tools/TaxPrg/Program.cs",
       "tools/TaxPrg/TaxProgHarness.csproj",
       "tools/Tools/Program.cs",
@@ -14272,6 +14373,9 @@
     ],
     "docs/ULTIMATE_TOOLS_RESEARCH.md": [
       "docs/ULTIMATE_PLAN_2026-12-30.md"
+    ],
+    "docs/ULT_S3_RESEARCH_ACCEPTANCE_2026-12-30.md": [
+      "tools/migcheck.py"
     ],
     "docs/ULT_S7_CYC_ACCT.md": [
       "docs/ULTIMATE_S7_RESEARCH.md"
@@ -14749,6 +14853,11 @@
     ],
     "tests/Kern.Tests/RtrMfT.cs": [
       "docs/FIX_PHASE_STEP1.md"
+    ],
+    "tests/Kern.Tests/UltS3T.cs": [
+      "app/SvcApp/InvRepo.cs",
+      "app/SvcApp/PosSync.cs",
+      "app/Views/PosWin.cs"
     ],
     "tests/Kern.Tests/ValEnT.cs": [
       "docs/FIX_PHASE_STEP1.md"
@@ -15385,7 +15494,8 @@
     "app/SvcApp/InvRepo.cs": [
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md",
-      "docs/FILE_SEMANTIC_DEPENDENCIES.json"
+      "docs/FILE_SEMANTIC_DEPENDENCIES.json",
+      "tests/Kern.Tests/UltS3T.cs"
     ],
     "app/SvcApp/Inventory.cs": [
       "docs/FILE_DEPENDENCIES.json",
@@ -15477,7 +15587,8 @@
     "app/SvcApp/PosSync.cs": [
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md",
-      "docs/FILE_SEMANTIC_DEPENDENCIES.json"
+      "docs/FILE_SEMANTIC_DEPENDENCIES.json",
+      "tests/Kern.Tests/UltS3T.cs"
     ],
     "app/SvcApp/PosTermRepo.cs": [
       "docs/FILE_DEPENDENCIES.json",
@@ -16539,7 +16650,8 @@
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json",
-      "docs/new_look_coverage.tsv"
+      "docs/new_look_coverage.tsv",
+      "tests/Kern.Tests/UltS3T.cs"
     ],
     "app/Views/PriceListWin.cs": [
       "docs/FILE_DEPENDENCIES.json",
@@ -18134,7 +18246,13 @@
       "docs/ULT_S7_ISSUE42.md",
       "docs/ULTIMATE_PLAN_2026-12-30.md"
     ],
+    "docs/ULTIMATE_TOOLS_RESEARCH.md": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md"
+    ],
     "docs/ULT_S17_INST.md": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md",
       "docs/ULTIMATE_PLAN_2026-12-30.md",
       "pkg/README.md"
     ],
@@ -20023,6 +20141,16 @@
       "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
+    "tests/StTool.Tests/StTool.Tests.csproj": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md",
+      "docs/FILE_SEMANTIC_DEPENDENCIES.json"
+    ],
+    "tests/StTool.Tests/ToolT.cs": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md",
+      "docs/FILE_SEMANTIC_DEPENDENCIES.json"
+    ],
     "tools/AdvT/AdvHarness.csproj": [
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md",
@@ -20337,6 +20465,51 @@
       "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
+    "tools/StAct/Program.cs": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md",
+      "docs/FILE_SEMANTIC_DEPENDENCIES.json"
+    ],
+    "tools/StAct/StAct.csproj": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md",
+      "docs/FILE_SEMANTIC_DEPENDENCIES.json"
+    ],
+    "tools/StCore/Act.cs": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md",
+      "docs/FILE_SEMANTIC_DEPENDENCIES.json"
+    ],
+    "tools/StCore/Cat.cs": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md",
+      "docs/FILE_SEMANTIC_DEPENDENCIES.json"
+    ],
+    "tools/StCore/Fix.cs": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md",
+      "docs/FILE_SEMANTIC_DEPENDENCIES.json"
+    ],
+    "tools/StCore/Paths.cs": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md",
+      "docs/FILE_SEMANTIC_DEPENDENCIES.json"
+    ],
+    "tools/StCore/StCore.csproj": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md",
+      "docs/FILE_SEMANTIC_DEPENDENCIES.json"
+    ],
+    "tools/StCore/Supp.cs": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md",
+      "docs/FILE_SEMANTIC_DEPENDENCIES.json"
+    ],
+    "tools/StCore/Upd.cs": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md",
+      "docs/FILE_SEMANTIC_DEPENDENCIES.json"
+    ],
     "tools/StDbConv/Program.cs": [
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md",
@@ -20360,6 +20533,82 @@
       "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "pkg/build-installer.ps1",
       "tests/Kern.Tests/PerfBudgetT.cs"
+    ],
+    "tools/StFix/Program.cs": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md",
+      "docs/FILE_SEMANTIC_DEPENDENCIES.json"
+    ],
+    "tools/StFix/StFix.csproj": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md",
+      "docs/FILE_SEMANTIC_DEPENDENCIES.json"
+    ],
+    "tools/StSrv/Program.cs": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md",
+      "docs/FILE_SEMANTIC_DEPENDENCIES.json"
+    ],
+    "tools/StSrv/StSrv.csproj": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md",
+      "docs/FILE_SEMANTIC_DEPENDENCIES.json"
+    ],
+    "tools/StSupp/Program.cs": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md",
+      "docs/FILE_SEMANTIC_DEPENDENCIES.json"
+    ],
+    "tools/StSupp/StSupp.csproj": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md",
+      "docs/FILE_SEMANTIC_DEPENDENCIES.json"
+    ],
+    "tools/StUi/Lang/Ar.json": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md"
+    ],
+    "tools/StUi/Lang/En.json": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md"
+    ],
+    "tools/StUi/Lang/Fr.json": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md"
+    ],
+    "tools/StUi/Lang/Tr.json": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md"
+    ],
+    "tools/StUi/StUi.csproj": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md",
+      "docs/FILE_SEMANTIC_DEPENDENCIES.json"
+    ],
+    "tools/StUi/SuppWin.cs": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md",
+      "docs/FILE_SEMANTIC_DEPENDENCIES.json"
+    ],
+    "tools/StUi/Ui.cs": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md",
+      "docs/FILE_SEMANTIC_DEPENDENCIES.json"
+    ],
+    "tools/StUi/Wins.cs": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md",
+      "docs/FILE_SEMANTIC_DEPENDENCIES.json"
+    ],
+    "tools/StUpd/Program.cs": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md",
+      "docs/FILE_SEMANTIC_DEPENDENCIES.json"
+    ],
+    "tools/StUpd/StUpd.csproj": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md",
+      "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "tools/StkRv/Program.cs": [
       "docs/FILE_DEPENDENCIES.json",
@@ -20507,7 +20756,8 @@
       "docs/DATABASE_MIGRATIONS.md",
       "docs/FILE_ABBR.md",
       "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md"
+      "docs/FILE_INDEX.md",
+      "docs/ULT_S3_RESEARCH_ACCEPTANCE_2026-12-30.md"
     ],
     "tools/report_designer_audit.py": [
       "docs/FILE_DEPENDENCIES.json",
