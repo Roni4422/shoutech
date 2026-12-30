@@ -178,7 +178,7 @@ public static class DbConv
         foreach (var pair in conversionCounts.OrderBy(x => x.Key, StringComparer.OrdinalIgnoreCase))
             warnings.Add($"Explicit value conversion required for {pair.Value} column(s): {pair.Key}. The future copy stage must validate every non-null source value and abort atomically on invalid or lossy data.");
         warnings.Add("This is a structural preflight only. A passed result does not validate row values or authorize data copy, provider switch, or cutover.");
-        warnings.Add("Schema comparison covers tables, columns, normalized type families, nullability, normalized default expressions, primary-key membership, foreign-key column mappings/actions, index uniqueness/method/ordered key terms/partial predicates, and trigger timing/event/row-level shape, plus per-table CHECK constraint counts. Trigger bodies and CHECK expressions, generated columns, deferrability, and sequence parity remain later gates.");
+        warnings.Add("Schema comparison covers tables, columns (including generated-column mode and identity/sequence generation semantics), normalized type families/defaults, nullability, primary-key membership, foreign-key column mappings/actions and deferrability counts, index uniqueness/method/ordered key terms/partial predicates, trigger timing/event/row-level shape, and CHECK counts plus normalized expression signatures. Trigger body semantics, generated-expression equivalence, and live sequence-state parity still require explicit review.");
         warnings.Add("Read-only preflight only: it does not copy data, compare business balances, or authorize cutover.");
 
         return new DbConvReport(sourceKind, targetKind, sourceLedger.Count, targetLedger.Count,
