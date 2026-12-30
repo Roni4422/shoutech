@@ -368,23 +368,124 @@ public class DefinitionServiceTests
     }
 
     [Fact]
-    public async Task Installment_RejectsUnknownCustomerBeforeCreatingPlan()
+    public async Task Installment_IndependentModeAllowsFreeTextCustomerButLinkedModeRequiresInvoice()
     {
         var (service, _, cleanup) = await CreateAsync();
         try
         {
+            var planId = await service.CreateInstallmentAsync(Company, new InstallmentPlan
+            {
+                PartyCode = "Walk-in customer",
+                DocRef = "MANUAL-PLAN-01",
+                TotalAmount = 100m,
+                DownPayment = 0m,
+                InstallmentCount = 2,
+                StartDate = new DateOnly(2026, 2, 1),
+                Mode = InstallmentModes.Independent
+            }, "tester");
+
+            var stored = Assert.Single(await service.ListInstallmentsAsync(Company, "Walk-in customer", null));
+            Assert.Equal(planId, stored.Id);
+            Assert.Equal(InstallmentModes.Independent, stored.Mode);
+
             await Assert.ThrowsAsync<InvalidOperationException>(() =>
                 service.CreateInstallmentAsync(Company, new InstallmentPlan
                 {
-                    PartyCode = "UNKNOWN-CUSTOMER",
-                    DocRef = "INV-INVALID",
+                    PartyCode = "501",
+                    DocRef = "INV-UNVERIFIED",
                     TotalAmount = 100m,
                     DownPayment = 0m,
                     InstallmentCount = 2,
-                    StartDate = new DateOnly(2026, 2, 1)
+                    StartDate = new DateOnly(2026, 2, 1),
+                    Mode = InstallmentModes.InvoiceLinked,
+                    SourceDocTable = "SALES",
+                    SourceDocId = 999999
                 }, "tester"));
 
-            Assert.Empty(await service.ListInstallmentsAsync(Company, "UNKNOWN-CUSTOMER", null));
+            Assert.Empty(await service.ListInstallmentsAsync(Company, "501", null));
+        }
+        finally
+        {
+            cleanup();
+        }
+    }
+
+    [Fact]
+    public async Task Installment_IndependentManualPaymentsArePartialAndDoNotPostAccounting()
+    {
+        var (service, connectionString, cleanup) = await CreateAsync();
+        try
+        {
+            var planId = await service.CreateInstallmentAsync(Company, new InstallmentPlan
+            {
+                PartyCode = "Manual customer",
+                DocRef = "MANUAL-PARTIAL-01",
+                TotalAmount = 900m,
+                DownPayment = 0m,
+                InstallmentCount = 3,
+                StartDate = new DateOnly(2026, 2, 1),
+                Mode = InstallmentModes.Independent
+            }, "tester");
+            var initial = await service.ListScheduleAsync(Company, planId);
+            Assert.Equal(3, initial.Count);
+            Assert.All(initial, row => Assert.Equal(0m, row.PaidAmount));
+
+            long journalsBefore;
+            await using (var connection = new SqliteConnection(connectionString))
+            {
+                await connection.OpenAsync();
+                await using var count = connection.CreateCommand();
+                count.CommandText = "SELECT COUNT(*) FROM journal_entries";
+                journalsBefore = Convert.ToInt64(await count.ExecuteScalarAsync());
+            }
+
+            var first = initial[0];
+            await service.RecordManualInstallmentPaymentAsync(
+                Company, first.Id, 100m, new DateOnly(2026, 2, 3), "REF-001", "First partial", "tester");
+            var afterFirst = await service.ListScheduleAsync(Company, planId);
+            Assert.Equal(100m, afterFirst[0].PaidAmount);
+            Assert.Equal(200m, afterFirst[0].Remaining);
+            Assert.Equal("REF-001", afterFirst[0].ManualPaymentReference);
+            Assert.Equal(0m, afterFirst[1].PaidAmount);
+            Assert.Equal(300m, afterFirst[1].Remaining);
+
+            await service.RecordManualInstallmentPaymentAsync(
+                Company, first.Id, 50m, new DateOnly(2026, 2, 4), "REF-002", "Second partial", "tester");
+            var afterSecond = await service.ListScheduleAsync(Company, planId);
+            Assert.Equal(150m, afterSecond[0].PaidAmount);
+            Assert.Equal(150m, afterSecond[0].Remaining);
+            Assert.Equal(0m, afterSecond[1].PaidAmount);
+
+            await Assert.ThrowsAsync<InvalidOperationException>(() =>
+                service.RecordManualInstallmentPaymentAsync(
+                    Company, first.Id, 151m, new DateOnly(2026, 2, 5), "REF-OVER", null, "tester"));
+
+            await service.RecordManualInstallmentPaymentAsync(
+                Company, first.Id, 150m, new DateOnly(2026, 2, 6), "REF-003", "Final part", "tester");
+            var finalSchedule = await service.ListScheduleAsync(Company, planId);
+            Assert.Equal(300m, finalSchedule[0].PaidAmount);
+            Assert.Equal(0m, finalSchedule[0].Remaining);
+            Assert.Equal(ScheduleStatuses.Paid, finalSchedule[0].Status);
+            Assert.Equal(0m, finalSchedule[1].PaidAmount);
+            Assert.Equal(300m, finalSchedule[1].Remaining);
+
+            var payments = await service.ListManualInstallmentPaymentsAsync(Company, planId);
+            Assert.Equal(3, payments.Count);
+            Assert.Equal(new[] { 100m, 50m, 150m }, payments.Select(payment => payment.Amount).ToArray());
+            Assert.Equal(new[] { "REF-001", "REF-002", "REF-003" }, payments.Select(payment => payment.ReferenceNo).ToArray());
+
+            await using (var connection = new SqliteConnection(connectionString))
+            {
+                await connection.OpenAsync();
+                await using var count = connection.CreateCommand();
+                count.CommandText = "SELECT COUNT(*) FROM journal_entries";
+                Assert.Equal(journalsBefore, Convert.ToInt64(await count.ExecuteScalarAsync()));
+            }
+
+            var storedPlan = Assert.Single(await service.ListInstallmentsAsync(Company, "Manual customer", null));
+            Assert.Equal(InstallmentStatuses.Active, storedPlan.Status);
+            Assert.Equal(300m, storedPlan.PaidTotal);
+            Assert.Equal(600m, storedPlan.Remaining);
         }
         finally
         {
