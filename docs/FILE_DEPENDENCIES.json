@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "20250288d29a08be003a2c6bcf38de7a407ef8cc",
+  "generated_from_commit": "2cc69d3c3944046f4f98b8f0f16e44914c963ed4",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -4595,10 +4595,10 @@
     },
     {
       "path": "docs/FILE_DEPENDENCIES.json",
-      "bytes": 856066,
-      "lines": 19681,
-      "sha256": "cad6bbf4ddc01c44447b73568bc659d59a4f8a3795917f05fd1ff1c0bedb637b",
-      "git_blob": "80ca4b94cdbdb1b04a462029ad5228513b61ac74",
+      "bytes": 856515,
+      "lines": 19693,
+      "sha256": "06cd9fe7e9b9c948a211c6fea0a81706f720b1f26671821a2259da81a0448908",
+      "git_blob": "d010983d0b69c923bcb429a298cf70a952bbd5c1",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4607,8 +4607,8 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2657,
       "lines": 59,
-      "sha256": "b2a4ef04dedbdbbf989a577d3557d40ac64562ebcd7282cc9a81c1c80306d90c",
-      "git_blob": "55287646ce79c7698531768ae1c83899a1b2676c",
+      "sha256": "8a87eec890b757b07056f5d7f261877849d442eca2c707e9f9e600bad024bfbd",
+      "git_blob": "d7b334fd4a7c7fd2a4f0f91c876d9c167edd8e52",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
@@ -4617,8 +4617,8 @@
       "path": "docs/FILE_INDEX.md",
       "bytes": 300672,
       "lines": 1118,
-      "sha256": "4a72d1641c74e461aa3623cef83d27f8ee3c58f07b92028bb66278e1d4d08f8b",
-      "git_blob": "44a52782af5d773c1361e8e48b416fa6c4cecdfb",
+      "sha256": "d53e69e32c70dc37611966b4a8209f30878f90b1d29d102f7d718d17cab0bb7d",
+      "git_blob": "18f7a37841b6d9ef7b7d18e3a91c33ca00fc41a6",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
@@ -4627,8 +4627,8 @@
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "bytes": 473348,
       "lines": 15327,
-      "sha256": "cd9b7e8b7796c2853d5b80c1623049c1a93be3752bb71d2dd318a0e6a2be8054",
-      "git_blob": "db8c9cda9fe7e668f791017875bd9a7cb93799be",
+      "sha256": "529c66aced29da9dabc70732bb0f2828d251e740f46421b55f1df74c80374fb1",
+      "git_blob": "12f65ba6e5567614ce8c1fb4e6ab81109ec69bab",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -7595,10 +7595,10 @@
     },
     {
       "path": "tests/Kern.Tests/BkpCmpT.cs",
-      "bytes": 11982,
-      "lines": 234,
-      "sha256": "5bb757c08e912f7bf372501052a936caae4c128e8afbcf1b5bc94a0cda9242f2",
-      "git_blob": "4b4bb88f347089f04fa27793c2d4318adf3331b4",
+      "bytes": 12208,
+      "lines": 237,
+      "sha256": "ca265e79870c7719c326b10be55b42ed315ba357bb423094ec8404e95c1e2d12",
+      "git_blob": "d86d4bab9bafb98ba4705c7898233d6675a57a29",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Complete-backup contract (owner concern 2026-12-30: the backup skipped users). A complete backup must carry identity (users with password hashes, roles, permission grants), audit, settings, preference/design files and empty tables, and a cl"
@@ -8845,10 +8845,10 @@
     },
     {
       "path": "tests/Kern.Tests/StiRtT.cs",
-      "bytes": 35581,
-      "lines": 638,
-      "sha256": "515554b5723032e7a10a1e185f9e16d2a4f94dbc54a5db0893285e708e2473fa",
-      "git_blob": "ca78b599604224f1cfe0a10bedac6f4c7e1ebd7d",
+      "bytes": 35955,
+      "lines": 642,
+      "sha256": "9df6f39db038c3b9838e3f81bfbad3c72a9ef7a4ab1d1d476a95a43c4c5f0f06",
+      "git_blob": "8d16549dce8aca45b50f83990ed6eb9f11b8a2e6",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Defect B regression coverage: the STEI package engine behind DatWin export/import (Services/Backup.cs SteiSvc) must round-trip a real company database losslessly. These tests run the REAL services against real migrated SQLite databases and "
