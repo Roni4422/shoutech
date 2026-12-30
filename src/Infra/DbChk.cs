@@ -92,6 +92,11 @@ public static class DbConv
                     schemaIssues.Add($"Column '{table}.{column}' has different nullability.");
                 if (left.PrimaryKeyOrder != right.PrimaryKeyOrder)
                     schemaIssues.Add($"Column '{table}.{column}' has different primary-key membership or ordinal position.");
+                if (!string.Equals(
+                    NormalizeDefaultExpression(left.DefaultExpression, left.TypeFamily),
+                    NormalizeDefaultExpression(right.DefaultExpression, right.TypeFamily),
+                    StringComparison.OrdinalIgnoreCase))
+                    schemaIssues.Add($"Column '{table}.{column}' has different default expressions.");
             }
         }
 
@@ -117,7 +122,7 @@ public static class DbConv
         foreach (var pair in conversionCounts.OrderBy(x => x.Key, StringComparer.OrdinalIgnoreCase))
             warnings.Add($"Explicit value conversion required for {pair.Value} column(s): {pair.Key}. The future copy stage must validate every non-null source value and abort atomically on invalid or lossy data.");
         warnings.Add("This is a structural preflight only. A passed result does not validate row values or authorize data copy, provider switch, or cutover.");
-        warnings.Add("Schema comparison covers tables, columns, normalized type families, nullability, primary-key membership, foreign-key column mappings/actions, and index uniqueness, method, ordered key terms, and normalized partial predicates. Trigger, check-constraint, default-expression, generated-column, deferrability, and sequence parity remain later gates.");
+        warnings.Add("Schema comparison covers tables, columns, normalized type families, nullability, normalized default expressions, primary-key membership, foreign-key column mappings/actions, and index uniqueness, method, ordered key terms, and normalized partial predicates. Trigger, check-constraint, generated-column, deferrability, and sequence parity remain later gates.");
         warnings.Add("Read-only preflight only: it does not copy data, compare business balances, or authorize cutover.");
 
         return new DbConvReport(sourceKind, targetKind, sourceLedger.Count, targetLedger.Count,
@@ -254,7 +259,7 @@ public static class DbConv
         return result;
     }
 
-    private sealed record ColumnShape(string TypeFamily, bool Nullable, int PrimaryKeyOrder);
+    private sealed record ColumnShape(string TypeFamily, bool Nullable, int PrimaryKeyOrder, string DefaultExpression);
 
     private static async Task<Dictionary<string, ColumnShape>> ReadColumnsAsync(
         DbConnection connection, string provider, string table, CancellationToken ct)
@@ -265,7 +270,7 @@ public static class DbConv
         {
             var escaped = table.Replace("\"", "\"\"");
             command.CommandText = $"PRAGMA table_info(\"{escaped}\");";
-            var sqliteColumns = new List<(string Name, string Type, bool NotNull, int PrimaryKeyOrder)>();
+            var sqliteColumns = new List<(string Name, string Type, bool NotNull, int PrimaryKeyOrder, string DefaultExpression)>();
             await using (var reader = await command.ExecuteReaderAsync(ct))
             {
                 while (await reader.ReadAsync(ct))
@@ -274,7 +279,8 @@ public static class DbConv
                         reader.GetString(1),
                         reader.IsDBNull(2) ? string.Empty : reader.GetString(2),
                         Convert.ToInt32(reader.GetValue(3)) != 0,
-                        Convert.ToInt32(reader.GetValue(5))));
+                        Convert.ToInt32(reader.GetValue(5)),
+                        reader.IsDBNull(4) ? string.Empty : Convert.ToString(reader.GetValue(4), System.Globalization.CultureInfo.InvariantCulture) ?? string.Empty));
                 }
             }
 
@@ -324,13 +330,14 @@ public static class DbConv
                 result[column.Name] = new ColumnShape(
                     NormalizeSqliteType(column.Type),
                     !column.NotNull && !primaryKeyImplicitlyNotNull,
-                    column.PrimaryKeyOrder);
+                    column.PrimaryKeyOrder,
+                    column.DefaultExpression);
             }
             return result;
         }
 
         command.CommandText = """
-            SELECT column_name, data_type, is_nullable
+            SELECT column_name, data_type, is_nullable, column_default
             FROM information_schema.columns
             WHERE table_schema = 'public' AND lower(table_name) = lower(@table)
             ORDER BY ordinal_position;
@@ -346,7 +353,10 @@ public static class DbConv
                 var name = reader.GetString(0);
                 var type = reader.GetString(1);
                 var nullable = string.Equals(reader.GetString(2), "YES", StringComparison.OrdinalIgnoreCase);
-                result[name] = new ColumnShape(NormalizePostgresType(type), nullable, 0);
+                var defaultExpression = reader.IsDBNull(3)
+                    ? string.Empty
+                    : Convert.ToString(reader.GetValue(3), System.Globalization.CultureInfo.InvariantCulture) ?? string.Empty;
+                result[name] = new ColumnShape(NormalizePostgresType(type), nullable, 0, defaultExpression);
             }
         }
 
@@ -851,6 +861,33 @@ public static class DbConv
             builder.Append(char.ToLowerInvariant(current));
         }
         return builder.ToString().Trim();
+    }
+
+    private static string NormalizeDefaultExpression(string value, string typeFamily)
+    {
+        if (string.IsNullOrWhiteSpace(value))
+            return string.Empty;
+
+        var normalized = NormalizeIndexSqlTokens(value).Trim();
+        while (normalized.Length >= 2 && normalized[0] == '(' && normalized[^1] == ')')
+            normalized = normalized[1..^1].Trim();
+
+        normalized = System.Text.RegularExpressions.Regex.Replace(
+            normalized, @"::(?:character varying|varchar|text|boolean|integer|bigint|numeric|real|double precision)\b", string.Empty);
+        if (typeFamily.Equals("boolean", StringComparison.OrdinalIgnoreCase))
+        {
+            normalized = normalized switch
+            {
+                "0" or "0.0" => "false",
+                "1" or "1.0" => "true",
+                _ => normalized
+            };
+        }
+        if (normalized is "current_timestamp" or "now()" or "datetime('now')")
+            return "current_timestamp";
+        if (normalized.StartsWith("nextval(", StringComparison.OrdinalIgnoreCase))
+            return System.Text.RegularExpressions.Regex.Replace(normalized, @"\s+", string.Empty);
+        return System.Text.RegularExpressions.Regex.Replace(normalized, @"\s+", string.Empty);
     }
 
     private static string NormalizeSqliteType(string declaredType)
