@@ -267,54 +267,10 @@ public sealed class InstallmentsWin : BaseWin
         // down the whole editor (Phenix rule).
         var editor = CreateFormGrid(1);
         var modePanel = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
-        _modeToggle.Width = 52;
-        _modeToggle.Height = 26;
         _modeToggle.Margin = new Thickness(0, 0, 8, 0);
-        _modeToggle.Focusable = true;
         _modeToggle.Content = null;
         _modeToggle.ToolTip = T("Installments.ModeHelp");
-        var switchTemplate = (ControlTemplate)System.Windows.Markup.XamlReader.Parse("""
-            <ControlTemplate xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-                             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-                             TargetType="{x:Type ToggleButton}">
-                <Border x:Name="SwitchTrack"
-                        CornerRadius="13"
-                        Background="{DynamicResource FieldBackground}"
-                        BorderBrush="{DynamicResource FieldBorder}"
-                        BorderThickness="1">
-                    <Ellipse x:Name="SwitchThumb"
-                             Width="20"
-                             Height="20"
-                             Margin="2"
-                             HorizontalAlignment="Stretch"
-                             Fill="{DynamicResource TextBrush}" />
-                </Border>
-                <ControlTemplate.Triggers>
-                    <Trigger Property="FlowDirection" Value="LeftToRight">
-                        <Setter TargetName="SwitchThumb" Property="HorizontalAlignment" Value="Left" />
-                    </Trigger>
-                    <Trigger Property="FlowDirection" Value="RightToLeft">
-                        <Setter TargetName="SwitchThumb" Property="HorizontalAlignment" Value="Right" />
-                    </Trigger>
-                    <Trigger Property="IsChecked" Value="True">
-                        <Setter TargetName="SwitchTrack" Property="Background" Value="{DynamicResource AccentPrimary}" />
-                        <Setter TargetName="SwitchTrack" Property="BorderBrush" Value="{DynamicResource AccentPrimary}" />
-                        <!-- FlowDirection == LeftToRight uses the right-side active thumb; RTL is overridden below. -->
-                        <Setter TargetName="SwitchThumb" Property="HorizontalAlignment" Value="Right" />
-                        <Setter TargetName="SwitchThumb" Property="Fill" Value="White" />
-                    </Trigger>
-                    <MultiTrigger>
-                        <MultiTrigger.Conditions>
-                            <Condition Property="IsChecked" Value="True" />
-                            <Condition Property="FlowDirection" Value="RightToLeft" />
-                        </MultiTrigger.Conditions>
-                        <Setter TargetName="SwitchThumb" Property="HorizontalAlignment" Value="Left" />
-                    </MultiTrigger>
-                </ControlTemplate.Triggers>
-            </ControlTemplate>
-            """);
-        var modeStyle = new Style(typeof(System.Windows.Controls.Primitives.ToggleButton));
-        modeStyle.Setters.Add(new Setter(Control.TemplateProperty, switchTemplate));
+        _modeToggle.SetResourceReference(FrameworkElement.StyleProperty, "InstallmentModeSwitchStyle");
         _modeToggle.Style = modeStyle;
         _modeLabel.VerticalAlignment = VerticalAlignment.Center;
         _modeLabel.TextWrapping = TextWrapping.Wrap;
