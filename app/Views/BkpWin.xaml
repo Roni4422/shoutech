@@ -21,6 +21,7 @@
                 <RowDefinition Height="Auto"/>
                 <RowDefinition Height="*"/>
                 <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
             </Grid.RowDefinitions>
 
             <!-- Header (title only — all command buttons live in the
@@ -73,7 +74,8 @@
                       AutoGenerateColumns="False"
                       IsReadOnly="True"
                       CanUserAddRows="False"
-                      CanUserDeleteRows="False">
+                      CanUserDeleteRows="False"
+                      SelectionChanged="Backups_SelectionChanged">
                 <DataGrid.Columns>
                     <DataGridTextColumn x:Name="colName" Header="Backup name" Width="*" MinWidth="180"
                                         Binding="{Binding FileName}"/>
@@ -88,7 +90,10 @@
 
             <!-- Footer: the window's one command bar (bottom-buttons rule).
                  Buttons wrap so the bar fits the 660px minimum width. -->
-            <StackPanel Grid.Row="3" Margin="0,12,0,0">
+            <TextBlock x:Name="txtDetails" Grid.Row="3" Margin="0,8,0,0"
+                       TextWrapping="Wrap" Opacity="0.85"
+                       FontSize="{DynamicResource FontSize11}"/>
+            <StackPanel Grid.Row="4" Margin="0,12,0,0">
                 <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
                     <TextBlock x:Name="txtStatus" VerticalAlignment="Center" Opacity="0.78"/>
                     <ProgressBar x:Name="progress" Width="160" Height="7"
