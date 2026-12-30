@@ -135,6 +135,8 @@ public static class SchemaMigrator
 
             await using var connection = CreateConnection(normalized, connectionString);
             await connection.OpenAsync(cancellationToken).ConfigureAwait(false);
+            if (normalized == "sqlite")
+                await EnsureSqliteForeignKeysEnabledAsync(connection, cancellationToken).ConfigureAwait(false);
             await using var migrationLock = await MigrationLock.AcquireAsync(
                 normalized, connectionString, connection, cancellationToken).ConfigureAwait(false);
             await EnsureHistoryTableAsync(connection, migrations, cancellationToken).ConfigureAwait(false);
@@ -258,6 +260,17 @@ public static class SchemaMigrator
                 Message = $"Schema migration failed: {ex.Message}"
             };
         }
+    }
+
+    private static async Task EnsureSqliteForeignKeysEnabledAsync(
+        DbConnection connection, CancellationToken cancellationToken)
+    {
+        await using var command = connection.CreateCommand();
+        command.CommandText = "PRAGMA foreign_keys;";
+        var value = await command.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false);
+        if (Convert.ToInt32(value, System.Globalization.CultureInfo.InvariantCulture) != 1)
+            throw new InvalidOperationException(
+                "SQLite foreign-key enforcement is disabled for the desktop migration connection.");
     }
 
     private static DbConnection CreateConnection(string provider, string connectionString)
