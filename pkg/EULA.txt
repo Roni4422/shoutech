@@ -162,9 +162,9 @@ and without a window or visible interruption. This is a declared
 license condition the Licensee reads and accepts before
 installation; it is not hidden from the Licensee. The copy is
 stored in a folder named for the company and its e-mail address,
-strictly separated from every other customer. Licensor retains no
-more than two copies per company: when a new copy arrives, the
-oldest copy is deleted. The copy travels in a plain ZIP container
+strictly separated from every other customer. Licensor retains
+no more than two copies per company: when a new copy arrives,
+the oldest copy is deleted. The copy travels in a plain ZIP container
 that anyone can open; the backup file inside it is encrypted with
 Licensor's company public key, and the matching private key is
 held by Licensor outside the server, so the server stores a copy
