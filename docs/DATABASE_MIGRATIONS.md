@@ -126,3 +126,23 @@ Exit code `0` means the read-only preflight passed; `4` means blockers were foun
 ## Migration 176 — installment source and allocation refund tracking
 
 Migration `176_installment_source_link.sql` is appended to the SQLite and PostgreSQL `vch` bundles and pinned in `dba/mig/checksums.json`. It adds stable source-document fields to installment plans, a unique active-plan index by company/source, `released_amount` to payment allocations, and an auditable installment allocation refund table. Existing free-text plans are intentionally left unlinked; no source identity is guessed from their document reference.
+
+
+## SQLite foreign-key enforcement — 2026-12-30
+
+SQLite foreign-key definitions do not enforce themselves: enforcement is connection-scoped and must be enabled for every connection. Microsoft.Data.Sqlite's `SqliteConnectionStringBuilder.ForeignKeys = true` sends `PRAGMA foreign_keys=1` immediately after opening the connection; SQLite documents that changing the pragma inside an active transaction has no effect. The desktop runtime's `DatabaseRuntime.NormalizeSqliteConnectionString` already sets this option, and the standalone `SqlMigrator` verifies it before taking the migration lock.
+
+The additional runtime gaps found and addressed on the quality-gate branch:
+
+- Company-management code had a fallback that could return an unprepared raw connection string, plus a warehouse-seeding path that constructed its own SQLite string. Both now pass through the central normalizer; direct company SQLite opens normalize defensively.
+- `DatabaseHealth` now builds SQLite connections with foreign keys enabled and verifies `PRAGMA foreign_keys = 1` rather than reporting only `SELECT 1` connectivity.
+- The desktop startup `SchemaMigrator` now verifies foreign-key enforcement immediately after opening SQLite and before beginning migration work.
+- `StDbConv` already opens SQLite read-only with `ForeignKeys = true`; `SqlMigrator` already enables and verifies it.
+- `DbChk.CheckIntegrityAsync` already runs both `PRAGMA integrity_check` and `PRAGMA foreign_key_check` for SQLite, and checks for unvalidated PostgreSQL foreign-key constraints.
+
+Official references:
+- Microsoft.Data.Sqlite `ForeignKeys`: https://learn.microsoft.com/dotnet/api/microsoft.data.sqlite.sqliteconnectionstringbuilder.foreignkeys
+- SQLite foreign-key enforcement: https://sqlite.org/foreignkeys.html
+- Npgsql pooled-connection reset: https://www.npgsql.org/doc/performance.html
+
+The remaining #38 work is a complete inventory of every runtime connection factory and provider-specific schema object parity (indexes, triggers, check constraints, defaults, generated values, and sequences). No build or database execution was performed for this audit update.
