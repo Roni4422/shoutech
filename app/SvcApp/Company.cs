@@ -547,7 +547,7 @@ public sealed class NewCoReq
                 Path.Combine(settings, "einvoice"));
 
             // Database (the safe place).
-            MoveFile(Path.Combine(roots.Root, "data", "companies.json"), database);
+            MoveFile(Path.Combine(roots.Root, "data", "companies.json"), database); // legacy plaintext; encrypted on first read
             MovePgData(Path.Combine(roots.Root, "data", "pgsql-data"),
                 Path.Combine(database, "pgsql-data"));
             MoveTree(Path.Combine(roots.Root, "data"), database, "pgsql-data");
@@ -949,7 +949,46 @@ public static class CoLocalStore
         private static string ExistingStorePath =>
             File.Exists(StorePath)
                 ? StorePath
+                : LegacyStorePath;
+
+        // Pre-encryption plaintext index locations. Read once,
+        // then rewritten encrypted and deleted: the company
+        // index (names, paths, admin hashes) must not sit on
+        // disk readable by anyone (owner 2026-12-30).
+        private static string LegacyStorePath =>
+            File.Exists(Path.Combine(AppPaths.Database, "companies.json"))
+                ? Path.Combine(AppPaths.Database, "companies.json")
                 : Path.Combine(AppPaths.Root, "data", "companies.json");
+
+        public static StoredCoFile ReadIndexFile(string path)
+        {
+            var bytes = File.ReadAllBytes(path);
+            var json = bytes.Length >= 4
+                && BitConverter.ToUInt32(bytes, 0) == XptCry.Magic
+                ? XptCry.Decrypt(bytes, XptCry.KindCompanyIndex)
+                : bytes;
+            return JsonSerializer.Deserialize<StoredCoFile>(json, JsonDefs.AppSetngRead)
+                ?? new StoredCoFile();
+        }
+
+        public static byte[] EncryptIndex(StoredCoFile file)
+            => XptCry.Encrypt(
+                JsonSerializer.SerializeToUtf8Bytes(file, JsonDefs.Indented),
+                XptCry.KindCompanyIndex);
+
+        private static void WriteIndex(StoredCoFile file)
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(StorePath)!);
+            var temp = StorePath + ".tmp";
+            File.WriteAllBytes(temp, EncryptIndex(file));
+            File.Move(temp, StorePath, overwrite: true);
+            foreach (var legacy in new[]
+            {
+                Path.Combine(AppPaths.Database, "companies.json"),
+                Path.Combine(AppPaths.Root, "data", "companies.json")
+            })
+                if (File.Exists(legacy)) File.Delete(legacy);
+        }
 
         public static async Task<List<StoredCoRec>> LoadAsync()
 		{
@@ -973,9 +1012,10 @@ public static class CoLocalStore
                 if (!File.Exists(storePath))
                     return new List<StoredCoRec>();
 
-                var json = await File.ReadAllTextAsync(storePath);
-                var file = JsonSerializer.Deserialize<StoredCoFile>(json, JsonDefs.AppSetngRead);
-                return file?.Companies?.ToList() ?? new List<StoredCoRec>();
+                var file = ReadIndexFile(storePath);
+                if (!string.Equals(storePath, StorePath, StringComparison.OrdinalIgnoreCase))
+                    WriteIndex(file);
+                return file.Companies?.ToList() ?? new List<StoredCoRec>();
             }
             catch (Exception exL161)
             {
@@ -1000,8 +1040,7 @@ public static class CoLocalStore
             {
                 try
                 {
-                    var json = await File.ReadAllTextAsync(existingPath);
-                    file = JsonSerializer.Deserialize<StoredCoFile>(json, JsonDefs.AppSetngRead) ?? new StoredCoFile();
+                    file = ReadIndexFile(existingPath);
                 }
                 catch (Exception exL185)
                 {
@@ -1018,10 +1057,8 @@ public static class CoLocalStore
 
             file.Companies.Add(company);
 
-            var temp = StorePath + ".tmp";
-            var output = JsonSerializer.Serialize(file, JsonDefs.Indented);
-            await File.WriteAllTextAsync(temp, output);
-            File.Move(temp, StorePath, overwrite: true);
+            WriteIndex(file);
+            await Task.CompletedTask;
         }
 		
 		public static async Task MarkAsLastOpenedAsync(string companyCode)
@@ -1169,8 +1206,7 @@ public static class CoLocalStore
             {
                 try
                 {
-                    var json = await File.ReadAllTextAsync(existingPath);
-                    file = JsonSerializer.Deserialize<StoredCoFile>(json, JsonDefs.AppSetngRead) ?? new StoredCoFile();
+                    file = ReadIndexFile(existingPath);
                 }
                 catch (Exception exL348)
                 {
@@ -1201,10 +1237,8 @@ public static class CoLocalStore
                 });
             }
 
-            var temp = StorePath + ".tmp";
-            var output = JsonSerializer.Serialize(file, JsonDefs.Indented);
-            await File.WriteAllTextAsync(temp, output);
-            File.Move(temp, StorePath, overwrite: true);
+            WriteIndex(file);
+            await Task.CompletedTask;
         }
 
 
@@ -1312,10 +1346,7 @@ public static class CoLocalStore
             {
                 Companies = companies?.ToList() ?? new List<StoredCoRec>()
             };
-            var temp = StorePath + ".tmp";
-            var output = JsonSerializer.Serialize(file, JsonDefs.Indented);
-            await File.WriteAllTextAsync(temp, output);
-            File.Move(temp, StorePath, overwrite: true);
+            WriteIndex(file);
             await Task.CompletedTask;
         }
 
@@ -1323,7 +1354,7 @@ public static class CoLocalStore
 
     // ========== CoRegSvc.cs ==========
 /// <summary>
-    /// Company registry: database + local index (companies.json).
+    /// Company registry: database + encrypted local index (companies.stci).
     /// </summary>
     public class CoRegSvc : ICoRegSvc
     {
