@@ -125,6 +125,16 @@ public static class DbConv
         foreach (var signature in targetForeignKeySet.Except(sourceForeignKeySet, StringComparer.OrdinalIgnoreCase).OrderBy(x => x, StringComparer.OrdinalIgnoreCase))
             schemaIssues.Add($"Target has extra foreign key '{signature}'.");
 
+        var sourceDeferrability = await ReadForeignKeyDeferrabilityCountsAsync(source, sourceKind, sourceTables, cancellationToken);
+        var targetDeferrability = await ReadForeignKeyDeferrabilityCountsAsync(target, targetKind, targetTables, cancellationToken);
+        foreach (var table in sourceDeferrability.Keys.Union(targetDeferrability.Keys, StringComparer.OrdinalIgnoreCase).OrderBy(x => x, StringComparer.OrdinalIgnoreCase))
+        {
+            var left = sourceDeferrability.GetValueOrDefault(table, new ForeignKeyDeferrability(0, 0));
+            var right = targetDeferrability.GetValueOrDefault(table, new ForeignKeyDeferrability(0, 0));
+            if (left != right)
+                schemaIssues.Add($"Table '{table}' has different foreign-key deferrability counts ({left.Deferrable}/{left.InitiallyDeferred} vs {right.Deferrable}/{right.InitiallyDeferred}).");
+        }
+
         var sourceChecks = await ReadCheckConstraintCountsAsync(source, sourceKind, sourceTables, cancellationToken);
         var targetChecks = await ReadCheckConstraintCountsAsync(target, targetKind, targetTables, cancellationToken);
         foreach (var table in sourceChecks.Keys.Union(targetChecks.Keys, StringComparer.OrdinalIgnoreCase).OrderBy(x => x, StringComparer.OrdinalIgnoreCase))
@@ -627,6 +637,61 @@ public static class DbConv
         };
 
     private sealed record SqliteIndexInfo(string Name, bool Unique, string Origin, bool Partial);
+
+    private sealed record ForeignKeyDeferrability(int Deferrable, int InitiallyDeferred);
+
+    private static async Task<Dictionary<string, ForeignKeyDeferrability>> ReadForeignKeyDeferrabilityCountsAsync(
+        DbConnection connection, string provider, IReadOnlyList<string> tables, CancellationToken ct)
+    {
+        var result = new Dictionary<string, ForeignKeyDeferrability>(StringComparer.OrdinalIgnoreCase);
+        if (provider == "sqlite")
+        {
+            foreach (var table in tables)
+            {
+                await using var command = connection.CreateCommand();
+                command.CommandText = "SELECT sql FROM sqlite_master WHERE type = 'table' AND name = @table;";
+                var parameter = command.CreateParameter();
+                parameter.ParameterName = "@table";
+                parameter.Value = table;
+                command.Parameters.Add(parameter);
+                var sql = Convert.ToString(
+                    await command.ExecuteScalarAsync(ct),
+                    System.Globalization.CultureInfo.InvariantCulture) ?? string.Empty;
+                var deferrable = System.Text.RegularExpressions.Regex.Matches(
+                    sql, @"\\bDEFERRABLE\\b", System.Text.RegularExpressions.RegexOptions.IgnoreCase).Count
+                    - System.Text.RegularExpressions.Regex.Matches(
+                        sql, @"\\bNOT\\s+DEFERRABLE\\b", System.Text.RegularExpressions.RegexOptions.IgnoreCase).Count;
+                var deferred = System.Text.RegularExpressions.Regex.Matches(
+                    sql, @"\\bINITIALLY\\s+DEFERRED\\b", System.Text.RegularExpressions.RegexOptions.IgnoreCase).Count;
+                result[table] = new ForeignKeyDeferrability(Math.Max(0, deferrable), deferred);
+            }
+            return result;
+        }
+
+        await using (var command = connection.CreateCommand())
+        {
+            command.CommandText = """
+                SELECT table_row.relname,
+                       COUNT(*) FILTER (WHERE constraint_row.condeferrable),
+                       COUNT(*) FILTER (WHERE constraint_row.condeferred)
+                FROM pg_constraint AS constraint_row
+                JOIN pg_class AS table_row ON table_row.oid = constraint_row.conrelid
+                JOIN pg_namespace AS table_schema ON table_schema.oid = table_row.relnamespace
+                WHERE table_schema.nspname = 'public'
+                  AND constraint_row.contype = 'f'
+                GROUP BY table_row.relname
+                ORDER BY table_row.relname;
+                """;
+            await using var reader = await command.ExecuteReaderAsync(ct);
+            while (await reader.ReadAsync(ct))
+                result[reader.GetString(0)] = new ForeignKeyDeferrability(
+                    Convert.ToInt32(reader.GetValue(1), System.Globalization.CultureInfo.InvariantCulture),
+                    Convert.ToInt32(reader.GetValue(2), System.Globalization.CultureInfo.InvariantCulture));
+        }
+        foreach (var table in tables)
+            result.TryAdd(table, new ForeignKeyDeferrability(0, 0));
+        return result;
+    }
 
     private static async Task<Dictionary<string, int>> ReadCheckConstraintCountsAsync(
         DbConnection connection, string provider, IReadOnlyList<string> tables, CancellationToken ct)
