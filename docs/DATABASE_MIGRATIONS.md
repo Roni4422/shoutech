@@ -121,3 +121,8 @@ Exit code `0` means the read-only preflight passed; `4` means blockers were foun
 
 **Implementation status:** the standalone `StDbConv` project now provides a read-only preflight CLI with its own `DbConv` inspection service, compiled only into the external tool. CI creates a fully migrated temporary SQLite source and checks it against a fully migrated PostgreSQL target. This validates provider-specific migration ledgers and basic integrity only. The neutral transfer package, complete table/column mapping, resumable data copy, identity preservation, row digests, business reconciliation, reverse conversion, and cutover wizard are not implemented or certified. Do not advertise one-click provider conversion until all acceptance gates above pass.
 
+
+
+## Migration 176 — installment source and allocation refund tracking
+
+Migration `176_installment_source_link.sql` is appended to the SQLite and PostgreSQL `vch` bundles and pinned in `dba/mig/checksums.json`. It adds stable source-document fields to installment plans, a unique active-plan index by company/source, `released_amount` to payment allocations, and an auditable installment allocation refund table. Existing free-text plans are intentionally left unlinked; no source identity is guessed from their document reference.
