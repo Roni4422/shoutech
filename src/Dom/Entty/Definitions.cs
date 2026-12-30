@@ -395,6 +395,8 @@ public sealed class InstallmentScheduleRow
     public bool CanCollect => Remaining > 0.005m;
     public decimal Remaining => Amount - PaidAmount;
     public string? ManualPaymentReference { get; set; }
+    public string? RefundVoucherNo { get; set; }
+    public decimal RefundVoucherAmount { get; set; }
 }
 
 public sealed class InstallmentManualPayment
