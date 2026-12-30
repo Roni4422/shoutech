@@ -1,6 +1,6 @@
 # File Impact Report
 
-Generated from commit: `271e6a13beb8060c0c5cb8f324d273ca41bb0746`
+Generated from commit: `6a6592559a0ede1d6e1da9f377fb40be965f319d`
 
 This report ranks files by the number of distinct tracked source files that reference them in the current best-effort semantic graph. A high count means a change may have a wider impact; it is not a measure of file quality or proof of runtime usage.
 
@@ -8,15 +8,15 @@ This report ranks files by the number of distinct tracked source files that refe
 
 | File | Direct dependents |
 |---|---:|
-| `src/Dom/ErrorCodes.cs` | 312 |
-| `app/SvcApp/AppHost.cs` | 243 |
+| `src/Dom/ErrorCodes.cs` | 313 |
+| `app/SvcApp/AppHost.cs` | 244 |
 | `src/Infra/GuardedDb.cs` | 196 |
-| `src/Dom/NumFmt.cs` | 183 |
-| `app/SvcApp/ErrorCatalog.cs` | 179 |
-| `app/SvcApp/Permissions.cs` | 158 |
-| `app/Views/BaseWin.cs` | 149 |
+| `src/Dom/NumFmt.cs` | 184 |
+| `app/SvcApp/ErrorCatalog.cs` | 180 |
+| `app/SvcApp/Permissions.cs` | 159 |
+| `app/Views/BaseWin.cs` | 150 |
 | `app/Views/AppState.cs` | 146 |
-| `app/Views/F2WinUi.cs` | 125 |
+| `app/Views/F2WinUi.cs` | 126 |
 | `app/AppConfig.cs` | 96 |
 | `app/SvcApp/VisuId.cs` | 91 |
 | `app/SvcApp/Auth.cs` | 83 |
@@ -54,6 +54,6 @@ See `project_graph`, `dependency_injection` and `window_catalog` in `FILE_SEMANT
 3. Search for reflection, dependency-injection registrations, resource keys, generated code and runtime-composed paths; these may not be represented.
 4. Build the affected projects and run their tests. Do not delete a file solely because this report shows no dependents.
 
-Scope: 623 C# files, 30 XAML files and 25 native C/C++ files; 5335 C# edges, 77 XAML edges and 52 native include edges.
+Scope: 624 C# files, 30 XAML files and 25 native C/C++ files; 5347 C# edges, 77 XAML edges and 52 native include edges.
 
 The graph is best-effort. Unresolved framework or cross-project symbols, conditional native includes, compiler include paths, reflection, runtime DI, generated code, dynamic resource keys and runtime-composed paths can be absent.
