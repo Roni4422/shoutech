@@ -102,6 +102,8 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
     private readonly TextBox _txtReceiptNo = new();
     private readonly TextBox _txtReference = new();
     private readonly TextBox _txtBranch = new();
+    private readonly TextBox _txtInsurance = new();
+    private readonly TextBox _txtPrintCount = new() { IsReadOnly = true };
     /// <summary>G4: quotation validity deadline — shown ONLY for the
     /// Quotation kind (the StockTransfer target-warehouse pattern) and
     /// round-tripped through InvDoc.ValidTill / InvRepo.</summary>
@@ -1376,7 +1378,7 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
     private Expander BuildExtraFieldsSection()
     {
         var grid = CreateFormGrid(3);
-        for (var i = 0; i < 3; i++)
+        for (var i = 0; i < 4; i++)
             grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
 
         AddHeaderCell(grid, 0, 0, Tf("Invoice.GoodsAccount", "Goods account"),
@@ -1395,6 +1397,8 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
 
         AddHeaderCell(grid, 2, 0, Tf("Invoice.ReceiptNo", "Receipt no."), _txtReceiptNo);
         AddHeaderCell(grid, 2, 2, Tf("Invoice.Reference", "Reference"), _txtReference);
+        AddHeaderCell(grid, 2, 4, Tf("Invoice.Insurance", "Insurance"), _txtInsurance);
+        AddHeaderCell(grid, 3, 0, Tf("Invoice.PrintCount", "Print count"), _txtPrintCount);
 
         var stack = new StackPanel();
         stack.Children.Add(grid);
@@ -3708,7 +3712,12 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
             if (pdf)
                 InvPrn.ExportPdf(doc, CurrentCompanyDisplay, design, address);
             else
+            {
                 InvPrn.Print(doc, CurrentCompanyDisplay, design, address);
+                if (doc.DocId > 0)
+                    _txtPrintCount.Text = InvRepo.RegisterPrint(doc.DocId, doc.Kind)
+                        .ToString(CultureInfo.InvariantCulture);
+            }
         }
         catch (Exception ex)
         {
@@ -3780,6 +3789,7 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
         _doc.ReceiptNo = _txtReceiptNo.Text.Trim();
         _doc.Reference = _txtReference.Text.Trim();
         _doc.BranchName = _txtBranch.Text.Trim();
+        _doc.InsuranceAmount = IsCalmDoc ? 0m : ParseDec(_txtInsurance.Text, 0);
         _doc.SalesRepName = _txtSalesRep.Text.Trim();
         _doc.WarehouseName = string.IsNullOrWhiteSpace(_txtWarehouse.Text)
             ? InvDoc.DefaultWarehouseName()
@@ -3964,6 +3974,8 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
         _txtReceiptNo.Text = doc.ReceiptNo;
         _txtReference.Text = doc.Reference;
         _txtBranch.Text = doc.BranchName;
+        _txtInsurance.Text = doc.InsuranceAmount.ToString("0.##", CultureInfo.InvariantCulture);
+        _txtPrintCount.Text = doc.PrintCount.ToString(CultureInfo.InvariantCulture);
         _txtSalesRep.Text = doc.SalesRepName;
         _txtWarehouse.Text = _doc.WarehouseName;
         _txtTargetWarehouse.Text = doc.TargetWarehouseName;

@@ -538,6 +538,8 @@
     "ReceiptTitle": "إيصال نقاط بيع",
     "ReceiptReturnTitle": "مرتجع نقاط بيع",
     "ReceiptNo": "الإيصال",
+    "Insurance": "التأمين",
+    "PrintCount": "عدد الطبعات",
     "ReceiptDate": "التاريخ",
     "ReceiptCustomer": "الزبون",
     "ReceiptDiscount": "الخصم",

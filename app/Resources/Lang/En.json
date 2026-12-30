@@ -1451,6 +1451,8 @@
     "ReceiptTitle": "POS RECEIPT",
     "ReceiptReturnTitle": "POS RETURN",
     "ReceiptNo": "Receipt",
+    "Insurance": "Insurance",
+    "PrintCount": "Print count",
     "ReceiptDate": "Date",
     "ReceiptCustomer": "Customer",
     "ReceiptDiscount": "Discount",

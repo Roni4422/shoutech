@@ -537,6 +537,8 @@
     "ReceiptTitle": "POS FİŞİ",
     "ReceiptReturnTitle": "POS İADE",
     "ReceiptNo": "Fiş",
+    "Insurance": "Sigorta",
+    "PrintCount": "Yazdırma sayısı",
     "ReceiptDate": "Tarih",
     "ReceiptCustomer": "Müşteri",
     "ReceiptDiscount": "İndirim",

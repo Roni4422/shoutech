@@ -609,6 +609,10 @@ public static class InvRepo
         var hasLineNotes = PartyLedger.ColumnExists(connection, tx, w6Provider, lineTable, "notes");
         var hasMarkColor = PartyLedger.ColumnExists(connection, tx, w6Provider, lineTable, "mark_color");
         var hasTaxProgram = PartyLedger.ColumnExists(connection, tx, w6Provider, headerTable, "tax_program_code");
+        // P0-3 (migration 222): insurance / print counter / doc UUID.
+        var hasHomed = PartyLedger.ColumnExists(connection, tx, w6Provider, headerTable, "doc_uuid");
+        if (hasHomed && string.IsNullOrWhiteSpace(doc.DocUuid))
+            doc.DocUuid = Guid.NewGuid().ToString("D");
         if (doc.Kind == InvDocKind.SalesReturn && hasW6Header)
         {
             var settings = SrtRepo.ReadSettings(connection, tx);
@@ -722,6 +726,8 @@ public static class InvRepo
                     : string.Empty;
                 var taxProgramColumns = hasTaxProgram ? ", tax_program_code" : string.Empty;
                 var taxProgramValues = hasTaxProgram ? ", $tprog" : string.Empty;
+                var homedColumns = hasHomed ? ", insurance_amount, print_count, doc_uuid" : string.Empty;
+                var homedValues = hasHomed ? ", $insur, $prcnt, $duuid" : string.Empty;
                 cmd.CommandText = $"""
                     INSERT INTO {headerTable}
                     (company_id, doc_kind, doc_no, doc_date, party_id, party_code, party_name, warehouse_id,
@@ -731,7 +737,7 @@ public static class InvRepo
                      party_account_name, goods_account_name,
                      original_doc_id, original_doc_kind, original_doc_no, journal_doc_no,
                      target_warehouse_id, target_warehouse_name, valid_till,
-                     created_by, is_deleted{w6Columns}{exportColumns}{taxProgramColumns})
+                     created_by, is_deleted{w6Columns}{exportColumns}{taxProgramColumns}{homedColumns})
                     VALUES
                     ($company, $kind, $no, $date, $party, $pcode, $pname, $wh,
                      $whname, $cur, $fx, $sub, $disc, $extra,
@@ -740,7 +746,7 @@ public static class InvRepo
                      $pacc, $gacc,
                      $origId, $origKind, $origNo, $jrn,
                      $twh, $twhname, $validTill,
-                     $user, 0{w6Values}{exportValues}{taxProgramValues});
+                     $user, 0{w6Values}{exportValues}{taxProgramValues}{homedValues});
                     SELECT last_insert_rowid();
                     """;
                 if (DatabaseRuntime.IsPostgreSql())
@@ -754,7 +760,7 @@ public static class InvRepo
                          party_account_name, goods_account_name,
                          original_doc_id, original_doc_kind, original_doc_no, journal_doc_no,
                          target_warehouse_id, target_warehouse_name, valid_till,
-                         created_by, is_deleted{w6Columns}{exportColumns}{taxProgramColumns})
+                         created_by, is_deleted{w6Columns}{exportColumns}{taxProgramColumns}{homedColumns})
                         VALUES
                         ($company, $kind, $no, $date, $party, $pcode, $pname, $wh,
                          $whname, $cur, $fx, $sub, $disc, $extra,
@@ -763,13 +769,14 @@ public static class InvRepo
                          $pacc, $gacc,
                          $origId, $origKind, $origNo, $jrn,
                          $twh, $twhname, $validTill,
-                         $user, 0{w6Values}{exportValues}{taxProgramValues})
+                         $user, 0{w6Values}{exportValues}{taxProgramValues}{homedValues})
                         RETURNING doc_id;
                         """;
                 }
                 BindHeader(cmd, doc);
                 if (hasW6Header) BindW6Header(cmd, doc);
                 if (hasExportHeader) BindExportHeader(cmd, doc);
+                if (hasHomed) BindHomedHeader(cmd, doc);
                 docId = Convert.ToInt64(cmd.ExecuteScalar(), CultureInfo.InvariantCulture);
             }
         }
@@ -792,11 +799,13 @@ public static class InvRepo
                       {(hasW6Header ? ", return_reason_code=$rreason, return_source_kind=$rsource, no_invoice=$noinv, inspection_status=$insp, approval_status=$appr" : string.Empty)}
                       {(hasExportHeader ? ", is_export=$isexp, incoterm=$incoterm, port_of_loading=$pload, port_of_discharge=$pdisch, country_of_origin=$origin, customs_ref=$customs, vessel_flight=$vessel, gross_weight=$grossw, net_weight=$netw" : string.Empty)}
                       {(hasTaxProgram ? ", tax_program_code=$tprog" : string.Empty)}
+                      {(hasHomed ? ", insurance_amount=$insur, doc_uuid=COALESCE(doc_uuid, $duuid)" : string.Empty)}
                     WHERE doc_id=$id AND (company_id=$company OR company_id=$guid) AND status='Draft' AND is_deleted=0;
                     """;
                 BindHeader(cmd, doc);
                 if (hasW6Header) BindW6Header(cmd, doc);
                 if (hasExportHeader) BindExportHeader(cmd, doc);
+                if (hasHomed) BindHomedHeader(cmd, doc);
                 Add(cmd, "$guid", ResolveCompanyGuidOrNull(connection, tx)?.ToString("D") ?? Company);
                 Add(cmd, "$id", docId);
                 var affected = cmd.ExecuteNonQuery();
@@ -1473,6 +1482,7 @@ public static class InvRepo
         // Legacy/imported drafts cannot bypass the positive-total rule
         // at posting. Stock entry/exit remains exempt (no journal).
         InvoiceTotalGuard.RequirePositiveTotal(doc.KindCode, doc.PostingTotal, doc.DocNo);
+        InvPostingPolicy.Validate(doc);
 
         // Payment-method allocations (migration 189) load with the
         // posting document and resolve/stamp inside this transaction,
@@ -4101,6 +4111,22 @@ public static class InvRepo
         return true;
     }
 
+    /// <summary>P0-3 print counter: every real print increments
+    /// print_count (migration 222) and returns the new count.</summary>
+    public static int RegisterPrint(long docId, InvDocKind kind)
+    {
+        var table = kind.IsSales() ? "sales_documents" : "purchase_documents";
+        var cs = DatabaseRuntime.GetConnectionString();
+        if (string.IsNullOrWhiteSpace(cs) || docId <= 0) return 0;
+        using var connection = Open(cs);
+        var provider = DatabaseRuntime.IsPostgreSql() ? "PostgreSQL" : "SQLite";
+        if (!PartyLedger.ColumnExists(connection, null, provider, table, "print_count")) return 0;
+        using var cmd = connection.CreateCommand();
+        cmd.CommandText = $"UPDATE {table} SET print_count = print_count + 1 WHERE doc_id=$id; SELECT print_count FROM {table} WHERE doc_id=$id;";
+        Add(cmd, "$id", docId);
+        return Convert.ToInt32(cmd.ExecuteScalar() ?? 0, CultureInfo.InvariantCulture);
+    }
+
     public static InvDoc? Load(long docId, InvDocKind kind)
     {
         DocSchema.Ensure();
@@ -4128,6 +4154,7 @@ public static class InvRepo
         var hasTaxProgram = PartyLedger.ColumnExists(connection, null, loadProvider, headerTable, "tax_program_code");
         // POS idempotency key (migration 159), sales header only.
         var hasPosKey = isSales && PartyLedger.ColumnExists(connection, null, loadProvider, headerTable, "pos_idempotency_key");
+        var hasHomed = PartyLedger.ColumnExists(connection, null, loadProvider, headerTable, "doc_uuid");
         InvDoc doc;
         using (var cmd = connection.CreateCommand())
         {
@@ -4143,6 +4170,7 @@ public static class InvRepo
                        {(hasExportHeader ? ", is_export, incoterm, port_of_loading, port_of_discharge, country_of_origin, customs_ref, vessel_flight, gross_weight, net_weight" : string.Empty)}
                        {(hasTaxProgram ? ", tax_program_code" : string.Empty)}
                        {(hasPosKey ? ", pos_idempotency_key" : string.Empty)}
+                       {(hasHomed ? ", insurance_amount, print_count, doc_uuid" : string.Empty)}
                        , posted_by, posted_at
                 FROM {headerTable}
                 WHERE doc_id=$id AND (company_id=$company OR company_id=$guid) AND is_deleted=0;
@@ -4215,6 +4243,12 @@ public static class InvRepo
                 doc.NoInvoice = noInvoiceValue is bool nb ? nb : Convert.ToInt32(noInvoiceValue, CultureInfo.InvariantCulture) != 0;
                 doc.InspectionStatus = string.IsNullOrWhiteSpace(ReadString(reader, "inspection_status")) ? "NotRequired" : ReadString(reader, "inspection_status");
                 doc.ApprovalStatus = string.IsNullOrWhiteSpace(ReadString(reader, "approval_status")) ? "NotRequired" : ReadString(reader, "approval_status");
+            }
+            if (hasHomed)
+            {
+                doc.InsuranceAmount = ReadDecimal(reader, "insurance_amount");
+                doc.PrintCount = Convert.ToInt32(reader.GetValue(reader.GetOrdinal("print_count")), CultureInfo.InvariantCulture);
+                doc.DocUuid = ReadString(reader, "doc_uuid");
             }
             if (hasPosKey)
                 doc.PosIdempotencyKey = ReadString(reader, "pos_idempotency_key") is { Length: > 0 } posKey ? posKey : null;
@@ -7817,6 +7851,13 @@ public static class InvRepo
     /// BindHeader because the columns exist only once migration 100
     /// has been applied; SaveDraft binds them under the same
     /// ColumnExists condition that extends its SQL.</summary>
+    private static void BindHomedHeader(DbCommand cmd, InvDoc doc)
+    {
+        Add(cmd, "$insur", doc.InsuranceAmount);
+        Add(cmd, "$prcnt", doc.PrintCount);
+        Add(cmd, "$duuid", string.IsNullOrWhiteSpace(doc.DocUuid) ? null : doc.DocUuid);
+    }
+
     private static void BindW6Header(DbCommand cmd, InvDoc doc)
     {
         Add(cmd, "$rreason", string.IsNullOrWhiteSpace(doc.ReturnReasonCode) ? null : doc.ReturnReasonCode.Trim());
@@ -8765,27 +8806,55 @@ public sealed record PosPostingContext(
 
 public static class InvPostingPolicy
 {
+    /// <summary>Behavioral invoice-type matrix (P0-1): every kind
+    /// declares its stock direction (+1 in, -1 out, 0 none/move),
+    /// GL, party-ledger, tax and settlement effects and its sign
+    /// against the party. Posting reads this matrix; no kind is a
+    /// name only. See docs/INVOICE_HEADER_TYPES_2026-12-30.md.</summary>
     public sealed record Effects(
-        bool Gl, bool PartyLedger, bool Stock, bool Settlement, bool CreditGuard, bool Blocked);
+        bool Gl, bool PartyLedger, bool Stock, bool Settlement, bool CreditGuard, bool Blocked,
+        int StockDirection = 0, bool Tax = false, int Sign = 0);
 
     private static readonly Effects None = new(false, false, false, false, false, false);
     private static readonly Effects BlockedHere = new(false, false, false, false, false, true);
 
     public static Effects For(InvDocKind kind) => kind switch
     {
-        InvDocKind.SalesInvoice => new Effects(true, true, true, true, true, false),
-        InvDocKind.PosSale => new Effects(true, true, true, true, true, false),
-        InvDocKind.SalesReturn => new Effects(true, true, true, false, false, false),
-        InvDocKind.PurchaseInvoice => new Effects(true, true, true, true, true, false),
-        InvDocKind.PurchaseReturn => new Effects(true, true, true, false, false, false),
-        InvDocKind.StockIn => new Effects(false, false, true, false, false, false),
-        InvDocKind.StockOut => new Effects(false, false, true, false, false, false),
-        InvDocKind.OpeningStock => new Effects(false, false, true, false, false, false),
-        InvDocKind.Quotation => None,
-        // Step 9: routed to the dedicated engines at the top of
+        InvDocKind.SalesInvoice => new Effects(true, true, true, true, true, false, -1, true, 1),
+        InvDocKind.PosSale => new Effects(true, true, true, true, true, false, -1, true, 1),
+        InvDocKind.SalesReturn => new Effects(true, true, true, false, false, false, 1, true, -1),
+        InvDocKind.PurchaseInvoice => new Effects(true, true, true, true, true, false, 1, true, 1),
+        InvDocKind.PurchaseReturn => new Effects(true, true, true, false, false, false, -1, true, -1),
+        InvDocKind.StockIn => new Effects(false, false, true, false, false, false, 1),
+        InvDocKind.StockOut => new Effects(false, false, true, false, false, false, -1),
+        InvDocKind.OpeningStock => new Effects(false, false, true, false, false, false, 1),
+        InvDocKind.Quotation => new Effects(false, false, false, false, false, false, 0, true, 0),
+        // Routed to the dedicated engines at the top of
         // InvRepo.Post — no generic effects, and NOT blocked.
         InvDocKind.StockTransfer => None,
         InvDocKind.InventoryCount => None,
         _ => BlockedHere
     };
+
+    /// <summary>Matrix guard run before posting: a kind with no tax
+    /// effect must carry no tax amount, a kind with no settlement
+    /// must carry no payment allocation, and a commercial kind's
+    /// total must be positive (Man's cash/credit rule).</summary>
+    public static void Validate(InvDoc doc)
+    {
+        var fx = For(doc.Kind);
+        if (fx.Blocked)
+            throw new InvalidOperationException($"Document kind {doc.Kind} has no posting behavior.");
+        if (!fx.Tax && doc.PostingTaxAmount != 0m)
+            throw new InvalidOperationException(
+                $"A {doc.Kind} document carries no tax, but tax amount {doc.PostingTaxAmount} is present.");
+        if (!fx.Settlement && doc.PaymentAllocations.Count > 0)
+            throw new InvalidOperationException(
+                $"A {doc.Kind} document has no settlement leg for payment allocations.");
+        if (fx.Sign != 0 && doc.PostingTotal <= 0m)
+            throw new InvalidOperationException(
+                $"A {doc.Kind} document total must be greater than zero.");
+        if (doc.InsuranceAmount < 0m)
+            throw new InvalidOperationException("Insurance amount cannot be negative.");
+    }
 }

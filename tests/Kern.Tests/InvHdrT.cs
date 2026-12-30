@@ -1,6 +1,8 @@
 using System;
 using System.IO;
 using System.Linq;
+using ShouTech.App.Reporting.Invoices;
+using ShouTech.App.Services;
 using Xunit;
 
 namespace Kern.Tests;
@@ -123,5 +125,82 @@ public sealed class InvHdrT
         Assert.DoesNotContain("_txtNotes", stock);
         Assert.DoesNotContain("_txtCurrency", stock);
         Assert.DoesNotContain("_txtGoodsAccount", stock);
+    }
+
+    // P0-1/P0-3 (2026-12-30): behavioral types + homed header
+    // facts. Hand-computed: 2 x 50 = 100, tax 5% = 5,
+    // insurance 7, extra 3, discount 10 => total 105.
+    private static InvDoc HomedDoc(InvDocKind kind) => new()
+    {
+        Kind = kind, InsuranceAmount = 7m, LinesExtraAmount = 3m,
+        LinesDiscountAmount = 10m,
+        Lines = { new InvLine { ItemCode = "A", Qty = 2m, UnitPrice = 50m, TaxCode = "VAT5", TaxRate = 5m } }
+    };
+
+    [Fact]
+    public void Insurance_IsPartOfDocumentTotal()
+    {
+        var doc = HomedDoc(InvDocKind.SalesInvoice);
+        Assert.Equal(100m, doc.Subtotal);
+        Assert.Equal(5m, doc.TaxAmount);
+        Assert.Equal(105m, doc.InvoiceValue);
+        Assert.Equal(100m, doc.NetAmount);
+    }
+
+    [Theory]
+    [InlineData(InvDocKind.SalesInvoice, -1, true, 1)]
+    [InlineData(InvDocKind.PosSale, -1, true, 1)]
+    [InlineData(InvDocKind.SalesReturn, 1, true, -1)]
+    [InlineData(InvDocKind.PurchaseInvoice, 1, true, 1)]
+    [InlineData(InvDocKind.PurchaseReturn, -1, true, -1)]
+    [InlineData(InvDocKind.StockIn, 1, false, 0)]
+    [InlineData(InvDocKind.StockOut, -1, false, 0)]
+    [InlineData(InvDocKind.OpeningStock, 1, false, 0)]
+    public void BehaviorMatrix_DeclaresStockGlTaxSign(InvDocKind kind, int dir, bool gl, int sign)
+    {
+        var fx = InvPostingPolicy.For(kind);
+        Assert.Equal(dir, fx.StockDirection);
+        Assert.Equal(gl, fx.Gl);
+        Assert.Equal(gl, fx.PartyLedger);
+        Assert.Equal(gl, fx.Tax);
+        Assert.Equal(sign, fx.Sign);
+        Assert.False(fx.Blocked);
+    }
+
+    [Fact]
+    public void StockOnly_NoTaxStatementNoSettlement_CommercialPositiveTotal()
+    {
+        var stock = HomedDoc(InvDocKind.StockIn);
+        Assert.Empty(stock.TaxStatement());
+        stock.PaymentAllocations.Add(new InvPayAlloc { MethodCode = "CASH", Amount = 105m });
+        Assert.Throws<InvalidOperationException>(() => InvPostingPolicy.Validate(stock));
+        var ok = HomedDoc(InvDocKind.PurchaseInvoice);
+        InvPostingPolicy.Validate(ok);
+        ok.InsuranceAmount = -1m;
+        Assert.Throws<InvalidOperationException>(() => InvPostingPolicy.Validate(ok));
+    }
+
+    [Fact]
+    public void HeaderHomes_PersistMigration222BothEngines()
+    {
+        var dir = new DirectoryInfo(AppContext.BaseDirectory);
+        while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "ShouTech.ERP.csproj")))
+            dir = dir.Parent;
+        Assert.NotNull(dir);
+        string Read(params string[] parts) => File.ReadAllText(
+            Path.Combine(new[] { dir!.FullName }.Concat(parts).ToArray()));
+        var repo = Read("app", "SvcApp", "InvRepo.cs");
+        Assert.Contains("insurance_amount, print_count, doc_uuid", repo);
+        Assert.Contains("RegisterPrint", repo);
+        Assert.Contains("InvPostingPolicy.Validate(doc)", repo);
+        var win = Read("app", "Views", "InvoiceWin.cs");
+        Assert.Contains("Invoice.Insurance", win);
+        Assert.Contains("Invoice.PrintCount", win);
+        foreach (var engine in new[] { "sqlite", "postgresql" })
+        {
+            var bundle = Read("dba", "mig", engine, "vch.sql");
+            Assert.Contains("222_invoice_header_homes.sql", bundle);
+            Assert.Contains("doc_uuid", bundle);
+        }
     }
 }

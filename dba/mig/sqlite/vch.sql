@@ -1202,3 +1202,15 @@ ALTER TABLE payment_allocations ADD COLUMN installment_collection_id TEXT;
 
 CREATE INDEX IF NOT EXISTS ix_payment_allocations_installment
     ON payment_allocations(company_id, installment_plan_id);
+-- @shoutech-migration 222_invoice_header_homes.sql F53AFEC808979703B5B81A8B1283576C6A91B0997FE1D596126D8690D711AD98 6707D81B931A639D298557943215A411C768312FC688099E8ECDD0377BDCF233 6707D81B931A639D298557943215A411C768312FC688099E8ECDD0377BDCF233 6707D81B931A639D298557943215A411C768312FC688099E8ECDD0377BDCF233
+-- 222 - P0-3 homeless invoice header facts homed (2026-12-30):
+-- insurance charged on the document, real print counter, stable
+-- document UUID. Both header tables, both engines.
+ALTER TABLE sales_documents ADD COLUMN insurance_amount NUMERIC NOT NULL DEFAULT 0;
+ALTER TABLE sales_documents ADD COLUMN print_count INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE sales_documents ADD COLUMN doc_uuid TEXT;
+ALTER TABLE purchase_documents ADD COLUMN insurance_amount NUMERIC NOT NULL DEFAULT 0;
+ALTER TABLE purchase_documents ADD COLUMN print_count INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE purchase_documents ADD COLUMN doc_uuid TEXT;
+CREATE UNIQUE INDEX IF NOT EXISTS ux_sales_documents_doc_uuid ON sales_documents (doc_uuid) WHERE doc_uuid IS NOT NULL;
+CREATE UNIQUE INDEX IF NOT EXISTS ux_purchase_documents_doc_uuid ON purchase_documents (doc_uuid) WHERE doc_uuid IS NOT NULL;
