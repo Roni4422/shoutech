@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "33c618bf1cb90eae00e8daa10552247f8207a77e",
+  "generated_from_commit": "2da3a77caa89cba67bdb536f6fddbe3f0f0ec471",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -4605,10 +4605,10 @@
     },
     {
       "path": "docs/FILE_DEPENDENCIES.json",
-      "bytes": 856609,
-      "lines": 19695,
-      "sha256": "05f5cac65254168b16f0d4289807ea37172f5443822b5f7a449836a1c6032838",
-      "git_blob": "d2f66726357704b46f8cacb9cfc32c4aa3497749",
+      "bytes": 857820,
+      "lines": 19715,
+      "sha256": "604a1eab4673d22e1c48a9839846f8ba798918971e56e578e22c1bdd93dc804a",
+      "git_blob": "2d49a342f422694bd0e94ba4472db39bb8feca9e",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4617,28 +4617,28 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2657,
       "lines": 59,
-      "sha256": "0eabb99d1598d3c03c7d3741ba2be6aa176b0073c78f42f17cd41ec896973c3c",
-      "git_blob": "1e5ac37ccedff8cad9396c5f9198c412b519ee8f",
+      "sha256": "0616831c337584924373091a24ea26fcb505e7a62d487cc3d9fc4add50e73530",
+      "git_blob": "bbe2bfad486009625bd1726c927c0e8e6f7db770",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
     },
     {
       "path": "docs/FILE_INDEX.md",
-      "bytes": 300678,
-      "lines": 1118,
-      "sha256": "a656f40ed20a31c63d8af30d18b58a16a07d2002a3f7b065a6b14eb149bfa393",
-      "git_blob": "f2990b5624cf37d814963a2b2c629c2d5a1f2ad9",
+      "bytes": 301377,
+      "lines": 1120,
+      "sha256": "54614f7215cf29d1ce038b8c7c5a68ad8bd3889a906435aaf3de4d721049149d",
+      "git_blob": "73c597344eeff14466907b3deef2556ffdedee83",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
     },
     {
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
-      "bytes": 474569,
-      "lines": 15363,
-      "sha256": "6f7ecdd8d0e7fced1784d5b7f6db0b6f463c0ad0dde71a409a778081fe355fad",
-      "git_blob": "03fb7cd34e9cf5b69957a794ac3f5a31dae07419",
+      "bytes": 475568,
+      "lines": 15395,
+      "sha256": "2b71c8eb17c86ff4c56209ac8a12b02d44dd9fe4dd4b51b9a923d74e9443884c",
+      "git_blob": "4c3166ac2dc0a9fbd23a29d0aca9e95cecf4d693",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -5842,6 +5842,16 @@
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Engineering or product documentation"
+    },
+    {
+      "path": "docs/ULTIMATE_PLAN_2026-12-30.md",
+      "bytes": 168286,
+      "lines": 345,
+      "sha256": "2f4a1baf08d078801003e98532570745b4b09971029719e9e63707418a06f77f",
+      "git_blob": "5945096f9defcdd6ef81dd09743b84f46e4eba88",
+      "role": "Engineering or product documentation",
+      "area": "Architecture, engineering, product and user documentation",
+      "description": "Documentation: خطة Ultimate الكاملة — ShouTech ERP (2026-12-30)"
     },
     {
       "path": "docs/USER_GUIDE_EN.md",
@@ -10807,6 +10817,7 @@
       "app/SvcApp/RcyBnS.cs",
       "app/SvcApp/RibbonNav.cs",
       "app/SvcApp/Rpt.cs",
+      "app/SvcApp/RptAudit.cs",
       "app/SvcApp/RptNav.cs",
       "app/SvcApp/RptRun.cs",
       "app/SvcApp/RptSch.cs",
@@ -11529,6 +11540,7 @@
       "tests/Kern.Tests/RowFillT.cs",
       "tests/Kern.Tests/RowNumT.cs",
       "tests/Kern.Tests/RptAuditT.cs",
+      "tests/Kern.Tests/RptAuditUiT.cs",
       "tests/Kern.Tests/RptCatT.cs",
       "tests/Kern.Tests/RptDesT.cs",
       "tests/Kern.Tests/RptFrmT.cs",
@@ -11821,6 +11833,7 @@
       "app/SvcApp/RcyBnS.cs",
       "app/SvcApp/RibbonNav.cs",
       "app/SvcApp/Rpt.cs",
+      "app/SvcApp/RptAudit.cs",
       "app/SvcApp/RptNav.cs",
       "app/SvcApp/RptRun.cs",
       "app/SvcApp/RptSch.cs",
@@ -12543,6 +12556,7 @@
       "tests/Kern.Tests/RowFillT.cs",
       "tests/Kern.Tests/RowNumT.cs",
       "tests/Kern.Tests/RptAuditT.cs",
+      "tests/Kern.Tests/RptAuditUiT.cs",
       "tests/Kern.Tests/RptCatT.cs",
       "tests/Kern.Tests/RptDesT.cs",
       "tests/Kern.Tests/RptFrmT.cs",
@@ -12765,6 +12779,7 @@
       "app/SvcApp/RcyBnS.cs",
       "app/SvcApp/RibbonNav.cs",
       "app/SvcApp/Rpt.cs",
+      "app/SvcApp/RptAudit.cs",
       "app/SvcApp/RptNav.cs",
       "app/SvcApp/RptRun.cs",
       "app/SvcApp/RptSch.cs",
@@ -13233,6 +13248,7 @@
       "tests/Kern.Tests/RolT.cs",
       "tests/Kern.Tests/RowFillT.cs",
       "tests/Kern.Tests/RowNumT.cs",
+      "tests/Kern.Tests/RptAuditT.cs",
       "tests/Kern.Tests/RptCatT.cs",
       "tests/Kern.Tests/RptDesT.cs",
       "tests/Kern.Tests/RptFrmT.cs",
@@ -13656,6 +13672,9 @@
       "docs/GRID_PROGRAM.md",
       "docs/RTL_MIRROR_AUDIT.md",
       "docs/WINDOW_PROPORTIONS.md"
+    ],
+    "docs/ULTIMATE_PLAN_2026-12-30.md": [
+      "docs/SALE_READINESS.md"
     ],
     "docs/USER_PREFS_DB_2026-12-30.md": [
       "tests/Kern.Tests/PrefDbT.cs"
@@ -14844,6 +14863,11 @@
       "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "docs/GULF_TAX_LAW.md",
       "tests/Kern.Tests/PgSqlT.cs"
+    ],
+    "app/SvcApp/RptAudit.cs": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md",
+      "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "app/SvcApp/RptNav.cs": [
       "docs/FILE_DEPENDENCIES.json",
@@ -17244,7 +17268,8 @@
     "docs/SALE_READINESS.md": [
       "docs/ANALYSIS_2026-12-09.md",
       "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md"
+      "docs/FILE_INDEX.md",
+      "docs/ULTIMATE_PLAN_2026-12-30.md"
     ],
     "docs/SCHEDULES_STUDY.md": [
       "docs/FILE_DEPENDENCIES.json",
@@ -18964,6 +18989,11 @@
       "docs/ROW_NUMBERS_2026-12-24.md"
     ],
     "tests/Kern.Tests/RptAuditT.cs": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md",
+      "docs/FILE_SEMANTIC_DEPENDENCIES.json"
+    ],
+    "tests/Kern.Tests/RptAuditUiT.cs": [
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md"
     ],
