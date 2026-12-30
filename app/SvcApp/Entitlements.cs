@@ -1301,11 +1301,12 @@ namespace ShouTech.App.Services
         /// the startup gate's read.</summary>
         TrialEvaluation EvaluateTrial();
 
-        /// <summary>Starts the 15-day trial (the startup gate's
-        /// Continue choice) and refreshes entitlements.</summary>
+        /// <summary>Starts demo mode (50 entries or invoices; the
+        /// startup gate's Continue choice) and refreshes
+        /// entitlements. Replaces the former 15-day/100 trial.</summary>
         Task<EntitlementSnapshot> StartTrialAsync(CancellationToken ct = default);
 
-        int TrialDaysRemaining { get; }
+        long DemoDocumentsRemaining { get; }
     }
 
     public sealed class EntitlementService : IEntitlementService
@@ -1355,7 +1356,7 @@ namespace ShouTech.App.Services
             if (evaluation.State == TrialState.Active)
             {
                 Audit(SecurityAuditLog.TrialStarted,
-                    $"trial={evaluation.Payload?.TrialId ?? "-"};days={evaluation.DaysRemaining};vouchers={evaluation.JournalVouchersUsed}/{TrialStore.TrialJournalVoucherLimit}");
+                    $"demo={evaluation.Payload?.TrialId ?? "-"};documents={evaluation.DocumentsUsed}/{TrialStore.DemoDocumentLimit}");
                 var envelope = _trialStore.CurrentEnvelopeJson();
                 if (!string.IsNullOrWhiteSpace(envelope))
                     await TrialDbStore.WriteAsync(envelope, ct).ConfigureAwait(false);
@@ -1363,9 +1364,7 @@ namespace ShouTech.App.Services
             return await RefreshAsync(ct).ConfigureAwait(false);
         }
 
-        public int TrialDaysRemaining => _current.IsTrial && _current.ExpiresAt is { } expiry
-            ? Math.Max(0, (int)Math.Ceiling((expiry - AppClock.UtcNow).TotalDays))
-            : 0;
+        public long DemoDocumentsRemaining => EvaluateTrial().DocumentsRemaining;
 
         public EntitlementSnapshot Current => _current;
 
@@ -1494,7 +1493,7 @@ namespace ShouTech.App.Services
         {
             if (CanWrite)
             {
-                // A live trial also ends at 100 journal vouchers:
+                // Demo ends at 50 entries or invoices:
                 // re-evaluate against the posted-journal count so
                 // the voucher that crosses the limit is refused in
                 // session, not only at the next startup gate.
@@ -1648,7 +1647,7 @@ namespace ShouTech.App.Services
             ErrorCodes.DongleNotFound => "The license is bound to a dongle that was not detected.",
             ErrorCodes.LicenseBindingMismatch => "The license does not match this device.",
             ErrorCodes.LicenseSignatureInvalid => "The license file signature is invalid.",
-            ErrorCodes.TrialExpired => "The trial has ended (15 days or 100 journal vouchers).",
+            ErrorCodes.TrialExpired => "Demo limit reached (50 entries or invoices). Activate the program to continue.",
             ErrorCodes.TrialTampered => "The trial record could not be verified.",
             _ => "This operation is not allowed while the program is in view-only mode."
         };
@@ -1693,7 +1692,7 @@ namespace ShouTech.App.Services
                 ["Dongle"] = new DongleProvider(probe, log),
                 ["LicenseFile"] = fileProvider,
                 ["Online"] = new OnlineProvider(deviceInfo, fingerprint, probe, log),
-                // 15-day empty demo (docs/DEMO_TRIAL_STUDY.md): a
+                // Demo 50, display only (Man 2026-12-30): a
                 // real license always outranks the trial; DevMode
                 // stays last behind its fence.
                 ["Trial"] = new TrialProvider(trialStore, log),

@@ -1543,7 +1543,7 @@
   "LIC-8010": {
     "code": "LIC-8010",
     "name": "TrialExpired",
-    "message": "L'essai est terminé (15 jours ou 100 pièces comptables).",
+    "message": "Limite démo atteinte (50 écritures ou factures). Activez le programme.",
     "hint": "Vos données sont conservées. Activez une licence pour continuer à travailler."
   },
   "LIC-8011": {

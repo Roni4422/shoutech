@@ -65,7 +65,7 @@ ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 PrivilegesRequired=admin
 CloseApplications=yes
-CloseApplicationsFilter={#MyAppExeName}
+CloseApplicationsFilter={#MyAppExeName},StSupp.exe,StFix.exe,StSrv.exe,StUpd.exe,StAct.exe
 RestartApplications=no
 AllowCancelDuringInstall=yes
 ChangesAssociations=no
@@ -325,6 +325,28 @@ Source: "{#MyPublishDir}\pgsql\*"; DestDir: "{app}\pgsql"; Excludes: "*.pdb"; Co
 Name: "{group}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"; WorkingDir: "{app}"; IconFilename: "{app}\{#MyAppExeName}"
 Name: "{group}\{cm:UninstallProgram,{#MyAppName}}"; Filename: "{uninstallexe}"; WorkingDir: "{app}"
 Name: "{autodesktop}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"; WorkingDir: "{app}"; IconFilename: "{app}\{#MyAppExeName}"; Tasks: desktopicon
+; Standalone root tools (stages 14-16) in the Start group; the icon
+; right-click menu itself is the Jump List the program installs,
+; plus Explorer verbs on the exe below.
+Name: "{group}\Contact company"; Filename: "{app}\StSupp.exe"; WorkingDir: "{app}"
+Name: "{group}\Repair databases"; Filename: "{app}\StFix.exe"; WorkingDir: "{app}"
+Name: "{group}\Server information"; Filename: "{app}\StSrv.exe"; WorkingDir: "{app}"
+Name: "{group}\Repair / update program"; Filename: "{app}\StUpd.exe"; WorkingDir: "{app}"
+Name: "{group}\Re-activate program"; Filename: "{app}\StAct.exe"; WorkingDir: "{app}"
+
+[Registry]
+; Right-click verbs on ShouTech.ERP.exe in Explorer. Uninstall
+; removes them (uninsdeletekey), leaving no residue.
+Root: HKLM; Subkey: "Software\Classes\Applications\{#MyAppExeName}\shell\ShouTechContact"; ValueType: string; ValueName: ""; ValueData: "Contact company"; Flags: uninsdeletekey
+Root: HKLM; Subkey: "Software\Classes\Applications\{#MyAppExeName}\shell\ShouTechContact\command"; ValueType: string; ValueName: ""; ValueData: """{app}\StSupp.exe"""; Flags: uninsdeletekey
+Root: HKLM; Subkey: "Software\Classes\Applications\{#MyAppExeName}\shell\ShouTechFixDb"; ValueType: string; ValueName: ""; ValueData: "Repair databases"; Flags: uninsdeletekey
+Root: HKLM; Subkey: "Software\Classes\Applications\{#MyAppExeName}\shell\ShouTechFixDb\command"; ValueType: string; ValueName: ""; ValueData: """{app}\StFix.exe"""; Flags: uninsdeletekey
+Root: HKLM; Subkey: "Software\Classes\Applications\{#MyAppExeName}\shell\ShouTechServerInfo"; ValueType: string; ValueName: ""; ValueData: "Server information"; Flags: uninsdeletekey
+Root: HKLM; Subkey: "Software\Classes\Applications\{#MyAppExeName}\shell\ShouTechServerInfo\command"; ValueType: string; ValueName: ""; ValueData: """{app}\StSrv.exe"""; Flags: uninsdeletekey
+Root: HKLM; Subkey: "Software\Classes\Applications\{#MyAppExeName}\shell\ShouTechRepair"; ValueType: string; ValueName: ""; ValueData: "Repair / update program"; Flags: uninsdeletekey
+Root: HKLM; Subkey: "Software\Classes\Applications\{#MyAppExeName}\shell\ShouTechRepair\command"; ValueType: string; ValueName: ""; ValueData: """{app}\StUpd.exe"""; Flags: uninsdeletekey
+Root: HKLM; Subkey: "Software\Classes\Applications\{#MyAppExeName}\shell\ShouTechActivate"; ValueType: string; ValueName: ""; ValueData: "Re-activate program"; Flags: uninsdeletekey
+Root: HKLM; Subkey: "Software\Classes\Applications\{#MyAppExeName}\shell\ShouTechActivate\command"; ValueType: string; ValueName: ""; ValueData: """{app}\StAct.exe"""; Flags: uninsdeletekey
 
 [Run]
 ; Vendor activation (ShouTech employees only): sets the bundled

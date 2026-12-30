@@ -78,6 +78,7 @@
     <ProjectReference Include="src\Dom\Dom.csproj" />
     <ProjectReference Include="src\App\App.csproj" />
     <ProjectReference Include="src\Infra\Infra.csproj" />
+    <ProjectReference Include="tools\StCore\StCore.csproj" />
   </ItemGroup>
 
   <ItemGroup>

@@ -241,6 +241,29 @@ namespace ShouTech.App
         public static int Main(string[] args)
         {
             App.InstallEarliestHandlers();
+            // Root-tool entry from the icon right-click menu (Jump
+            // List tasks and Explorer verbs pass --tool=<id>): launch
+            // the standalone tool beside the main program and exit,
+            // so repair/contact work even when the main window cannot
+            // open. Unknown tools fall through to normal startup.
+            foreach (var arg in args)
+            {
+                if (!arg.StartsWith("--tool=", StringComparison.OrdinalIgnoreCase))
+                    continue;
+                var tool = ShouTech.Tools.ToolCat.Find(arg["--tool=".Length..]);
+                if (tool is null || tool.ExeName.Length == 0)
+                    break;
+                var exe = Path.Combine(AppContext.BaseDirectory, tool.ExeName);
+                if (!File.Exists(exe))
+                    break;
+                Process.Start(new ProcessStartInfo
+                {
+                    FileName = exe,
+                    WorkingDirectory = AppContext.BaseDirectory,
+                    UseShellExecute = true,
+                });
+                return 0;
+            }
             try
             {
                 var app = new App();
@@ -608,10 +631,48 @@ namespace ShouTech.App
             }
         }
 
+
+        /// <summary>
+        /// Icon right-click menu (stages 14-16): Jump List tasks for
+        /// contact, database repair, server information, program
+        /// repair/update and re-activation. Each task relaunches this
+        /// exe with --tool=&lt;id&gt;, which starts the standalone tool.
+        /// </summary>
+        private static void InstallJumpListTasks()
+        {
+            try
+            {
+                var jumpList = new System.Windows.Shell.JumpList();
+                foreach (var (id, title) in new[]
+                {
+                    ("supp", "Contact company"),
+                    ("fix", "Repair databases"),
+                    ("srv", "Server information"),
+                    ("upd", "Repair / update program"),
+                    ("act", "Re-activate program"),
+                })
+                {
+                    jumpList.JumpItems.Add(new System.Windows.Shell.JumpTask
+                    {
+                        Title = title,
+                        Arguments = $"--tool={id}",
+                        ApplicationPath = Environment.ProcessPath,
+                        WorkingDirectory = AppContext.BaseDirectory,
+                    });
+                }
+                System.Windows.Shell.JumpList.SetJumpList(Current, jumpList);
+            }
+            catch (Exception ex)
+            {
+                AppHost.Errors.Report(ErrorCodes.NonFatalInternalFailure, ex, "App.JumpList");
+            }
+        }
+
         private void OnStartupCore(StartupEventArgs e)
         {
             StartupTiming.Mark("OnStartup.Begin");
             base.OnStartup(e);
+            InstallJumpListTasks();
 
             ShutdownMode = ShutdownMode.OnExplicitShutdown;
 

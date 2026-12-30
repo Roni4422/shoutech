@@ -1,15 +1,18 @@
 // ========================================================================
 // FILE: Services/Trial.cs
-// PROJECT: SHOUTECH ERP — 15-day / 100-journal-voucher empty demo
-// trial (owner directive
-//          2026-12-02; study: docs/DEMO_TRIAL_STUDY.md)
+// PROJECT: SHOUTECH ERP — demo mode: 50 entries or invoices,
+// display only (owner directive 2026-12-30; this REPLACES the
+// former 15-day / 100-journal-voucher trial entirely — there is
+// no 15-day mode and no 100 limit anymore)
 //
 // The trial is an entitlement SOURCE inside the existing chain
 // (Dongle → LicenseFile → Online → Trial → DevMode), never a
 // parallel licensing system. The demo starts empty — the trial
 // grants full features on the user's own fresh company — and
-// turns off after 15 days or 100 journal vouchers, whichever comes
-// first, into the existing view-only demo state. A journal voucher
+// turns off after 50 entries or invoices (every posted invoice
+// collects as one journal entry, so the journal count is the
+// combined counter) into the existing view-only demo state.
+// There is no time limit. A journal voucher
 // is the collector for any accounting operation: every posted
 // journal entry counts once (each cash-journal line posts as its
 // own entry, so it counts once too). The used count lives in the
@@ -68,6 +71,14 @@ namespace ShouTech.App.Services
         /// <summary>Journal vouchers consumed (posted journal
         /// entries). Monotonic: merges take the maximum.</summary>
         public long JournalVouchersUsed { get; set; }
+        /// <summary>Protection-dongle serial when one is present:
+        /// the counter is bound to it, so the dongle carries the
+        /// demo usage with it between devices.</summary>
+        public string DongleSerial { get; set; } = string.Empty;
+        /// <summary>Installation marker id. A surviving signed
+        /// record whose install id no longer matches the marker on
+        /// disk means delete + reinstall on this device.</summary>
+        public string InstallId { get; set; } = string.Empty;
     }
 
     public enum TrialState
@@ -76,7 +87,12 @@ namespace ShouTech.App.Services
         Active,
         Expired,
         Tampered,
-        ForeignDevice
+        ForeignDevice,
+        /// <summary>Demo record survives in protected copies but
+        /// the installation marker is gone/different: the program
+        /// was deleted and reinstalled on this device. Work stops
+        /// until activation; data is preserved.</summary>
+        Reinstalled
     }
 
     public sealed record TrialEvaluation(
@@ -85,14 +101,10 @@ namespace ShouTech.App.Services
         DateTime EffectiveNowUtc,
         string? FailureCode)
     {
-        public int DaysRemaining => Payload is null
-            ? 0
-            : Math.Max(0, (int)Math.Ceiling((Payload.ExpiresUtc - EffectiveNowUtc).TotalDays));
+        public long DocumentsUsed => Payload?.JournalVouchersUsed ?? 0;
 
-        public long JournalVouchersUsed => Payload?.JournalVouchersUsed ?? 0;
-
-        public long JournalVouchersRemaining => Math.Max(0,
-            TrialStore.TrialJournalVoucherLimit - JournalVouchersUsed);
+        public long DocumentsRemaining => Math.Max(0,
+            TrialStore.DemoDocumentLimit - DocumentsUsed);
     }
 
     /// <summary>
@@ -104,11 +116,14 @@ namespace ShouTech.App.Services
     /// </summary>
     public sealed class TrialStore
     {
-        public const int TrialDays = 15;
-        public const int TrialJournalVoucherLimit = 100;
+        public const int DemoDocumentLimit = 50;
 
         private readonly string _securityPath;
         private readonly string _appDataPath;
+        private readonly string? _programDataPath;
+        private readonly bool _useRegistry;
+        private readonly string? _installMarkerPath;
+        private readonly string? _roamingPath;
         private readonly InstallationKeyStore _keyStore;
         private readonly FingerprintSvc _fingerprint;
         private readonly Func<DateTime> _clock;
@@ -118,13 +133,21 @@ namespace ShouTech.App.Services
             FingerprintSvc fingerprint,
             string? securityPath = null,
             string? appDataPath = null,
-            Func<DateTime>? clock = null)
+            Func<DateTime>? clock = null,
+            string? programDataPath = null,
+            bool useRegistry = true,
+            string? installMarkerPath = null,
+            string? roamingPath = null)
         {
             _keyStore = keyStore;
             _fingerprint = fingerprint;
             _securityPath = securityPath ?? Path.Combine(AppPaths.Security, "trial.dat");
             _appDataPath = appDataPath ?? Path.Combine(AppPaths.Cfg, "trial.json");
             _clock = clock ?? (() => AppClock.UtcNow);
+            _programDataPath = programDataPath;
+            _useRegistry = useRegistry;
+            _installMarkerPath = installMarkerPath;
+            _roamingPath = roamingPath;
         }
 
         public string SecurityPath => _securityPath;
@@ -144,6 +167,26 @@ namespace ShouTech.App.Services
             var copies = new List<string?>();
             copies.Add(ReadSecurityCopy());
             copies.Add(ReadPlainCopy(_appDataPath));
+            // Anti-reset redundancy (Man 2026-12-30): the signed
+            // record also lives in ProgramData and the user registry,
+            // so deleting the app-data folders and reinstalling does
+            // not reset the demo counter. The company-database copy
+            // and the device fingerprint bind it further; when the
+            // company server exists it knows the device/email and
+            // never re-grants, and a present dongle carries the
+            // counter in the signed payload. Honest limit: a fully
+            // offline device with every trace deleted or a fresh
+            // Windows cannot be prevented absolutely without a
+            // server or dongle.
+            copies.Add(ReadPlainCopy(_programDataPath ?? ProgramDataPath));
+            copies.Add(ReadPlainCopy(_roamingPath ?? RoamingPath));
+            if (_programDataPath is null)
+                copies.Add(ReadPlainCopy(LegacyProgramDataPath));
+            if (_useRegistry)
+            {
+                copies.Add(ReadRegistryCopy(localMachine: false));
+                copies.Add(ReadRegistryCopy(localMachine: true));
+            }
             if (!string.IsNullOrWhiteSpace(dbEnvelopeJson))
                 copies.Add(dbEnvelopeJson);
 
@@ -168,6 +211,37 @@ namespace ShouTech.App.Services
             var applicable = valid
                 .Where(p => FingerprintMatcher.Evaluate(p.Fingerprint, device.Components).Kind != FpMatchKind.Mismatch)
                 .ToList();
+
+            // Copies verify against each other: two different demo
+            // identities on one device means a copy was replaced.
+            if (applicable.Select(p => p.TrialId)
+                    .Distinct(StringComparer.Ordinal).Count() > 1)
+            {
+                AppHost.Errors.Report(
+                    ErrorCodes.TrialTampered,
+                    new InvalidOperationException(
+                        "Demo record copies disagree on identity."),
+                    "Trial.Evaluate");
+                return new TrialEvaluation(TrialState.Tampered, null, now,
+                    ErrorCodes.TrialTampered);
+            }
+
+            // Reinstall detection: a surviving signed record bound
+            // to a previous installation marker, while the marker
+            // on disk is missing or different, means the program
+            // was deleted and reinstalled on this device. Stop
+            // until activation; never delete data, never re-grant.
+            var marker = ReadInstallMarker();
+            var recordedInstall = applicable
+                .Select(p => p.InstallId)
+                .FirstOrDefault(id => !string.IsNullOrWhiteSpace(id));
+            if (recordedInstall is not null &&
+                !string.Equals(recordedInstall, marker, StringComparison.Ordinal))
+            {
+                return new TrialEvaluation(TrialState.Reinstalled,
+                    applicable.OrderBy(p => p.StartedUtc).First(), now,
+                    ErrorCodes.TrialExpired);
+            }
 
             if (applicable.Count == 0)
             {
@@ -198,13 +272,14 @@ namespace ShouTech.App.Services
                     TrialId = Guid.NewGuid().ToString("N"),
                     Fingerprint = new Dictionary<string, string>(device.Components),
                     StartedUtc = now,
-                    ExpiresUtc = now.AddDays(TrialDays),
+                    ExpiresUtc = DateTime.MaxValue,
                     LastSeenUtc = now,
                     Seq = 1,
+                    InstallId = EnsureInstallMarker(),
                     JournalVouchersUsed = Math.Max(0, journalVouchersUsed)
                 };
                 WriteCopies(started);
-                return started.JournalVouchersUsed >= TrialJournalVoucherLimit
+                return started.JournalVouchersUsed >= DemoDocumentLimit
                     ? new TrialEvaluation(TrialState.Expired, started, now, ErrorCodes.TrialExpired)
                     : new TrialEvaluation(TrialState.Active, started, now, null);
             }
@@ -218,9 +293,13 @@ namespace ShouTech.App.Services
                 TrialId = applicable.OrderBy(p => p.StartedUtc).First().TrialId,
                 Fingerprint = new Dictionary<string, string>(device.Components),
                 StartedUtc = start,
-                ExpiresUtc = start.AddDays(TrialDays),
+                ExpiresUtc = DateTime.MaxValue,
                 LastSeenUtc = lastSeen > now ? lastSeen : now,
                 Seq = applicable.Max(p => p.Seq) + 1,
+                InstallId = recordedInstall ?? EnsureInstallMarker(),
+                DongleSerial = applicable
+                    .Select(p => p.DongleSerial)
+                    .FirstOrDefault(d => !string.IsNullOrWhiteSpace(d)) ?? string.Empty,
                 JournalVouchersUsed = Math.Max(
                     applicable.Max(p => p.JournalVouchersUsed),
                     Math.Max(0, journalVouchersUsed))
@@ -233,7 +312,7 @@ namespace ShouTech.App.Services
             WriteCopies(merged);
 
             return effectiveNow >= merged.ExpiresUtc
-                   || merged.JournalVouchersUsed >= TrialJournalVoucherLimit
+                   || merged.JournalVouchersUsed >= DemoDocumentLimit
                 ? new TrialEvaluation(TrialState.Expired, merged, effectiveNow, ErrorCodes.TrialExpired)
                 : new TrialEvaluation(TrialState.Active, merged, effectiveNow, null);
         }
@@ -274,11 +353,111 @@ namespace ShouTech.App.Services
                 ActivationCore.InstallationIdOf(_keyStore.Key), payload.Fingerprint);
         }
 
+        // Opaque GUID-like folder/file names (Man 2026-12-30) in
+        // legitimate ProgramData/AppData locations only: never
+        // inside Windows system folders, never impersonating
+        // Microsoft or Windows. Existence is disclosed in the EULA;
+        // opaque names only defeat casual delete-and-reinstall.
+        private const string OpaqueDir = "{7C4E9A21-5B8D-4F03-9E6A-2D1C8B47F530}";
+        private const string OpaqueFile = "3f9a1c7e-8b24-4d6f-a512-9e07c3b8d461.dat";
+
+        private static string ProgramDataPath => Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData),
+            OpaqueDir, OpaqueFile);
+
+        private static string RoamingPath => Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
+            OpaqueDir, OpaqueFile);
+
+        private static string LegacyProgramDataPath => Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData),
+            "ShouTech", "demo.dat");
+
+        private string InstallMarkerPath => _installMarkerPath ??
+            Path.Combine(AppPaths.Settings, "install.id");
+
+        private string? ReadInstallMarker()
+        {
+            try
+            {
+                return File.Exists(InstallMarkerPath)
+                    ? File.ReadAllText(InstallMarkerPath).Trim()
+                    : null;
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                return null;
+            }
+        }
+
+        private string EnsureInstallMarker()
+        {
+            var existing = ReadInstallMarker();
+            if (!string.IsNullOrWhiteSpace(existing))
+                return existing;
+            var created = Guid.NewGuid().ToString("N");
+            try
+            {
+                Directory.CreateDirectory(Path.GetDirectoryName(InstallMarkerPath)!);
+                File.WriteAllText(InstallMarkerPath, created);
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                AppHost.Errors.Report(ErrorCodes.LicenseCheckFailed, ex, "Trial.InstallMarker");
+            }
+            return created;
+        }
+
         private void WriteCopies(TrialPayload payload)
         {
             var envelope = Sign(payload);
             WritePlainCopy(_appDataPath, envelope);
             WriteSecurityCopy(envelope);
+            WritePlainCopy(_programDataPath ?? ProgramDataPath, envelope);
+            WritePlainCopy(_roamingPath ?? RoamingPath, envelope);
+            if (_useRegistry)
+            {
+                WriteRegistryCopy(envelope, localMachine: false);
+                WriteRegistryCopy(envelope, localMachine: true);
+            }
+        }
+
+        private static string? ReadRegistryCopy(bool localMachine)
+        {
+            if (!OperatingSystem.IsWindows())
+                return null;
+            try
+            {
+                using var key = (localMachine
+                        ? Microsoft.Win32.Registry.LocalMachine
+                        : Microsoft.Win32.Registry.CurrentUser)
+                    .OpenSubKey(@"Software\{7C4E9A21-5B8D-4F03-9E6A-2D1C8B47F530}");
+                return key?.GetValue("3f9a1c7e8b244d6fa5129e07c3b8d461") as string;
+            }
+            catch (Exception ex) when (ex is System.Security.SecurityException
+                or UnauthorizedAccessException or IOException)
+            {
+                return null;
+            }
+        }
+
+        private static void WriteRegistryCopy(string envelope, bool localMachine)
+        {
+            if (!OperatingSystem.IsWindows())
+                return;
+            try
+            {
+                using var key = (localMachine
+                        ? Microsoft.Win32.Registry.LocalMachine
+                        : Microsoft.Win32.Registry.CurrentUser)
+                    .CreateSubKey(@"Software\{7C4E9A21-5B8D-4F03-9E6A-2D1C8B47F530}");
+                key?.SetValue("3f9a1c7e8b244d6fa5129e07c3b8d461", envelope);
+            }
+            catch (Exception ex) when (ex is System.Security.SecurityException
+                or UnauthorizedAccessException or IOException)
+            {
+                // Redundant copy only; the other copies still govern.
+            }
         }
 
         private static string? ReadPlainCopy(string path)
@@ -548,7 +727,7 @@ namespace ShouTech.App.Services
     /// <summary>
     /// The trial as an entitlement source. Grants full features
     /// (all modules, writable) while the signed record is inside
-    /// its 15 days and 100 journal vouchers; afterwards yields
+    /// its 50 entries or invoices; afterwards yields
     /// the expired snapshot that
     /// drives the view-only demo state and the login expired
     /// screen. A real license always outranks it (chain order), so
@@ -589,7 +768,7 @@ namespace ShouTech.App.Services
                 await _writeDb(envelope).ConfigureAwait(false);
 
             _log.LogInfo("Entitlements",
-                $"Trial provider: state={evaluation.State} daysRemaining={evaluation.DaysRemaining} vouchersUsed={evaluation.JournalVouchersUsed}/{TrialStore.TrialJournalVoucherLimit} code={evaluation.FailureCode ?? "-"}.");
+                $"Trial provider: state={evaluation.State} documentsUsed={evaluation.DocumentsUsed}/{TrialStore.DemoDocumentLimit} code={evaluation.FailureCode ?? "-"}.");
 
             if (evaluation.State == TrialState.NotStarted)
                 return null;
@@ -608,7 +787,7 @@ namespace ShouTech.App.Services
                     Source = EntitlementSource.Trial,
                     ValidatedAtUtc = evaluation.EffectiveNowUtc
                 },
-                TrialState.Expired => new EntitlementSnapshot
+                TrialState.Expired or TrialState.Reinstalled => new EntitlementSnapshot
                 {
                     Status = EntitlementStatus.Expired,
                     Edition = "Trial",

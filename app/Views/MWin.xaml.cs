@@ -768,16 +768,19 @@ namespace ShouTech.App.Views
                         $"{hijri.GetDayOfMonth(today)} {hijri.GetMonth(today)} {hijri.GetYear(today)} AH";
                 }
             }
-            // Trial days-left stays visible in the shell while the
-            // 15-day trial runs (licensing build).
-            if (TrialStatusItem != null)
+            // Demo badge (Man 2026-12-30): without activation the
+            // program is demo, display only, 50 entries or invoices,
+            // badge clearly visible. No 15-day/100 trial anymore.
+            if (DemoStatusItem != null)
             {
                 var entitlements = AppHost.Entitlements;
-                var showTrial = entitlements?.Current.IsTrial == true;
-                TrialStatusItem.Visibility = showTrial ? Visibility.Visible : Visibility.Collapsed;
-                if (showTrial)
-                    TrialDaysText.Text = Loc.Get("License.TrialDaysLeft", "Trial: {0} days left")
-                        .Replace("{0}", entitlements!.TrialDaysRemaining.ToString(System.Globalization.CultureInfo.CurrentCulture), StringComparison.Ordinal);
+                var demo = entitlements?.Current.IsTrial == true
+                    || ShouTech.Tools.DemoPolicy.IsDemoActive();
+                DemoStatusItem.Visibility = demo ? Visibility.Visible : Visibility.Collapsed;
+                if (demo)
+                    DemoBadgeText.Text = Loc.Get("License.DemoBadge", "DEMO - 50 entries or invoices")
+                        + " (" + (entitlements?.DemoDocumentsRemaining ?? 50)
+                            .ToString(System.Globalization.CultureInfo.CurrentCulture) + ")";
             }
             RefreshBackupAlert();
             // Voucher monitor is dangerous and admin-only (Man
@@ -1570,6 +1573,26 @@ namespace ShouTech.App.Views
             || string.Equals(LocProps.GetKey(button), key,
                 StringComparison.Ordinal);
 
+        private void LaunchRootTool(string toolId)
+        {
+            var tool = ShouTech.Tools.ToolCat.Find(toolId);
+            if (tool is null)
+                return;
+            var exe = System.IO.Path.Combine(AppContext.BaseDirectory, tool.ExeName);
+            if (!System.IO.File.Exists(exe))
+            {
+                MessageBox.Show(this, tool.ExeName, Title,
+                    MessageBoxButton.OK, MessageBoxImage.Warning);
+                return;
+            }
+            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo
+            {
+                FileName = exe,
+                WorkingDirectory = AppContext.BaseDirectory,
+                UseShellExecute = true,
+            });
+        }
+
         private void OnRibbonButtonClick(
             object sender,
             RoutedEventArgs e)
@@ -1605,6 +1628,36 @@ namespace ShouTech.App.Views
                 return;
 
             RecordRecentCommand(LocProps.GetKey(button));
+
+            // Root tools (stages 14-16): standalone exes beside the
+            // main program, also reachable from the icon right-click
+            // menu. Main-only tools stay in this window by design.
+            var rootTool = LocProps.GetKey(button) switch
+            {
+                "Tools.ContactCompany" => "supp",
+                "Tools.RepairDatabases" => "fix",
+                "Tools.ServerInfo" => "srv",
+                "Tools.UpdateRepair" => "upd",
+                "Tools.Activate" => "act",
+                _ => null,
+            };
+            if (rootTool is not null)
+            {
+                LaunchRootTool(rootTool);
+                return;
+            }
+
+            // Demo guard: most windows are disabled in demo mode by
+            // the explicit DemoPolicy list; activating later deletes
+            // nothing.
+            if (ShouTech.Tools.DemoPolicy.IsDemoActive() &&
+                !ShouTech.Tools.DemoPolicy.WindowAllowed(LocProps.GetKey(button) ?? ""))
+            {
+                MessageBox.Show(this,
+                    Loc.Get("License.DemoBadge", "DEMO - 50 entries or invoices"),
+                    Title, MessageBoxButton.OK, MessageBoxImage.Information);
+                return;
+            }
 
             // License navigation guard (LIC-8002): a module outside
             // the license is announced once per session with its

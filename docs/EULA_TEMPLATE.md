@@ -29,7 +29,7 @@
   scroll-gated viewer (below).
 - Actual product behavior the draft is aligned to: dongle / signed
   license file / hardware-bound activation / online / trial chain;
-  trial 15 days or 100 journal vouchers, then view-only with data
+  demo 50 entries or invoices, display only, then view-only with data; signed demo/activation record remains after uninstall (ProgramData/registry/app data, hashed fingerprint), reinstall detected and stopped until activation
   preserved; check-in inert until a vendor server is configured and
   offline use under a valid local license; check-in categories as
   listed in draft §10 (including company contact/tax details and
@@ -125,7 +125,7 @@ follows the layered, explicit pattern in original ShouTech wording.
    hardware / online); reinstall, hardware-change, virtualization
    and transfer policy; lost/damaged dongle replacement and fees;
    grace periods.
-5. **Trial:** confirm 15 days / 100 journal vouchers, production-use
+5. **Demo:** 50 entries or invoices confirmed by owner 2026-12-30 (replaces 15/100), production-use
    rule, and whether trial check-in/backup upload applies once a
    server exists.
 6. **Telemetry/backup:** license condition vs opt-in per market;

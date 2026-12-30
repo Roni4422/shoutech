@@ -30,8 +30,8 @@ public sealed class UnlicensedWin : Window
     public UnlicensedWin(bool trialExpired)
         : this(
             trialExpired
-                ? Loc.Get("License.TrialExpiredMessage", "The trial has ended (15 days or 100 journal vouchers). Your data is preserved. Contact us to activate the program.")
-                : Loc.Get("License.UnlicensedMessage", "No usable license was found for this installation. It will run a trial of 15 days or 100 journal vouchers."),
+                ? Loc.Get("License.TrialExpiredMessage", "Demo limit reached (50 entries or invoices). Your data is preserved. Activate the program to continue.")
+                : Loc.Get("License.UnlicensedMessage", "No usable license was found. The program runs in demo mode: display only, 50 entries or invoices."),
             canStartTrial: !trialExpired,
             canOpenReadOnly: trialExpired)
     {

@@ -73,6 +73,25 @@ namespace ShouTech.App.Services
 
                 entitlements.ApplyCompanyLimitExceeded(false);
                 var trial = entitlements.EvaluateTrial();
+
+                // Reinstall detected (Man 2026-12-30): ShouTech was
+                // installed on this device before; work stops
+                // completely until activation by internet or file.
+                // Data is preserved, nothing is deleted, and the
+                // activation and contact tools open for the user.
+                if (trial.State == TrialState.Reinstalled)
+                {
+                    var stopWindow = new UnlicensedWin(
+                        message: Loc.Get("License.ReinstalledMessage",
+                            "ShouTech was installed on this device before and must be activated. Work stops until activation by internet or file. Your data is preserved and nothing was deleted."),
+                        canStartTrial: false,
+                        canOpenReadOnly: false) { Owner = owner };
+                    stopWindow.ShowDialog();
+                    LaunchTool("StAct.exe");
+                    LaunchTool("StSupp.exe");
+                    return false;
+                }
+
                 var canStartTrial = trial.State == TrialState.NotStarted;
 
                 var window = new UnlicensedWin(
@@ -119,6 +138,28 @@ namespace ShouTech.App.Services
             return false;
         }
 
+
+        private static void LaunchTool(string exeName)
+        {
+            try
+            {
+                var exe = System.IO.Path.Combine(AppContext.BaseDirectory, exeName);
+                if (System.IO.File.Exists(exe))
+                    System.Diagnostics.Process.Start(
+                        new System.Diagnostics.ProcessStartInfo
+                        {
+                            FileName = exe,
+                            WorkingDirectory = AppContext.BaseDirectory,
+                            UseShellExecute = true,
+                        });
+            }
+            catch (Exception ex)
+            {
+                AppHost.Errors.Report(
+                    ErrorCodes.ShellOperationFailed, ex, "LicenseGate.LaunchTool");
+            }
+        }
+
         private static async Task<EntitlementSnapshot> ContactUsAsync(
             Window? owner, EntitlementService entitlements)
         {
@@ -160,7 +201,7 @@ namespace ShouTech.App.Services
             // message (it no longer claims a dongle was searched).
             if (canStartTrial && snapshot.Status == EntitlementStatus.NotFound)
                 return Loc.Get("License.UnlicensedMessage",
-                    "No usable license was found for this installation. It will run a trial of 15 days or 100 journal vouchers.");
+                    "No usable license was found. The program runs in demo mode: display only, 50 entries or invoices, most windows disabled.");
 
             var code = snapshot.FailureCode
                 ?? trial.FailureCode

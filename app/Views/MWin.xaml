@@ -538,6 +538,13 @@
                         <ribbon:RibbonButton loc:LocProps.Key="Tools.MaintenanceWizard" Label="Maintenance wizard" Click="OnRibbonButtonClick"/>
                         <ribbon:RibbonButton loc:LocProps.Key="Tools.Backup" Label="Backup" Click="OnRibbonButtonClick"/>
                     </ribbon:RibbonGroup>
+                    <ribbon:RibbonGroup loc:LocProps.Key="RibbonGroups.ToolsRootTools" Header="Root tools">
+                        <ribbon:RibbonButton loc:LocProps.Key="Tools.ContactCompany" Label="Contact company" Click="OnRibbonButtonClick"/>
+                        <ribbon:RibbonButton loc:LocProps.Key="Tools.RepairDatabases" Label="Repair databases" Click="OnRibbonButtonClick"/>
+                        <ribbon:RibbonButton loc:LocProps.Key="Tools.ServerInfo" Label="Server information" Click="OnRibbonButtonClick"/>
+                        <ribbon:RibbonButton loc:LocProps.Key="Tools.UpdateRepair" Label="Update / repair program" Click="OnRibbonButtonClick"/>
+                        <ribbon:RibbonButton loc:LocProps.Key="Tools.Activate" Label="Re-activate program" Click="OnRibbonButtonClick"/>
+                    </ribbon:RibbonGroup>
                     <ribbon:RibbonGroup loc:LocProps.Key="RibbonGroups.ToolsLanguage" Header="Language">
                         <ribbon:RibbonButton loc:LocProps.Key="Tools.Arabic" Label="Arabic" Click="OnLanguageArabicClick"/>
                         <ribbon:RibbonButton loc:LocProps.Key="Tools.English" Label="English" Click="OnLanguageEnglishClick"/>
@@ -897,8 +904,8 @@
                 <StatusBarItem x:Name="HijriStatusItem" Visibility="Collapsed">
                     <TextBlock x:Name="HijriDateText" FontWeight="SemiBold"/>
                 </StatusBarItem>
-                <StatusBarItem x:Name="TrialStatusItem" Visibility="Collapsed">
-                    <TextBlock x:Name="TrialDaysText" FontWeight="SemiBold"/>
+                <StatusBarItem x:Name="DemoStatusItem" Visibility="Collapsed">
+                    <TextBlock x:Name="DemoBadgeText" FontWeight="Bold"/>
                 </StatusBarItem>
                 <StatusBarItem x:Name="BackupAlertStatusItem" Visibility="Collapsed">
                     <TextBlock x:Name="BackupAlertText" FontWeight="SemiBold"/>

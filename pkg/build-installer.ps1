@@ -66,6 +66,18 @@ dotnet publish 'ShouTech.ERP.csproj' -c Release -r win-x64 `
     --self-contained $selfContained -o $publishDir
 if ($LASTEXITCODE -ne 0) { throw 'dotnet publish failed.' }
 
+# Standalone root tools (stages 14-16) install beside the main
+# program: contact, database repair, server info, update/repair,
+# re-activation. Shared StCore/StUi libraries publish once into the
+# same folder; a missing tool fails the build.
+foreach ($tool in @('StSupp', 'StFix', 'StSrv', 'StUpd', 'StAct')) {
+    dotnet publish "tools/$tool/$tool.csproj" -c Release -r win-x64 `
+        --self-contained $selfContained -o $publishDir
+    if ($LASTEXITCODE -ne 0) { throw "$tool publish failed." }
+    if (-not (Test-Path (Join-Path $publishDir "$tool.exe"))) { throw "$tool.exe missing from publish output." }
+}
+Write-Host 'Root tools published beside the main program.'
+
 if ($IncludeDeviceIdentity) {
     Write-Warning 'Including StDevId by explicit request. Do not ship this package to customers until the receiving server release gate in docs/STDEVID.md is closed.'
     dotnet publish 'tools/StDevId/StDevId.csproj' -c Release -r win-x64 `
@@ -219,7 +231,7 @@ if ($Sign) {
     # Sign every first-party binary (tamper evidence + SmartScreen
     # identity). Third-party assemblies keep their publishers'
     # signatures; re-signing them would destroy that provenance.
-    $firstParty = @('ShouTech.ERP.exe', 'ShouTech.ERP.dll', 'Domain.dll', 'App.dll', 'Infra.dll')
+    $firstParty = @('ShouTech.ERP.exe', 'ShouTech.ERP.dll', 'Domain.dll', 'App.dll', 'Infra.dll', 'StCore.dll', 'StUi.dll', 'StSupp.exe', 'StFix.exe', 'StSrv.exe', 'StUpd.exe', 'StAct.exe')
     if ($IncludeDeviceIdentity) { $firstParty += @('StDevId.exe', 'StDevId.dll') }
     foreach ($binary in $firstParty) {
         $binaryPath = Join-Path $publishDir $binary

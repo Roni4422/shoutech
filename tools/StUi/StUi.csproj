@@ -1,0 +1,26 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Shared WPF windows for the standalone root tools. Code-only
+       windows (no XAML) keep the tools small and fast to open even
+       when the main program is broken. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <AssemblyName>StUi</AssemblyName>
+    <RootNamespace>ShouTech.Tools.Ui</RootNamespace>
+    <Version>10.6.0</Version>
+    <AssemblyVersion>10.6.0.0</AssemblyVersion>
+    <FileVersion>10.6.0.0</FileVersion>
+    <Company>ShouTech Software</Company>
+    <Product>ShouTech ERP</Product>
+    <EnableNETAnalyzers Condition="'$(Configuration)' == 'Release'">true</EnableNETAnalyzers>
+    <EnableNETAnalyzers Condition="'$(Configuration)' != 'Release'">false</EnableNETAnalyzers>
+    <AnalysisLevel>latest-recommended</AnalysisLevel>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\StCore\StCore.csproj" />
+    <EmbeddedResource Include="Lang\*.json" />
+  </ItemGroup>
+</Project>

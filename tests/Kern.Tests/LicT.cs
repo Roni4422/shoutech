@@ -408,7 +408,8 @@ public sealed class LicensingTests : IDisposable
         var secPath = Path.Combine(dir, "trial.dat");
         var cfgPath = Path.Combine(dir, "trial.json");
         var store = new TrialStore(keyStore, Fp(RawA), secPath, cfgPath,
-            () => new DateTime(2026, 12, 2, 6, 0, 0, DateTimeKind.Utc));
+            () => new DateTime(2026, 12, 2, 6, 0, 0, DateTimeKind.Utc),
+            programDataPath: Path.Combine(dir, "demo.dat"), useRegistry: false);
 
         Assert.Equal(TrialState.NotStarted, store.Evaluate(createIfMissing: false).State);
         Assert.False(File.Exists(secPath));
@@ -416,7 +417,68 @@ public sealed class LicensingTests : IDisposable
 
         var started = store.Evaluate(createIfMissing: true);
         Assert.Equal(TrialState.Active, started.State);
-        Assert.Equal(15, started.DaysRemaining);
+        // Demo 50 replaces the 15-day/100 trial: no time limit,
+        // 50 entries or invoices.
+        Assert.Equal(50, started.DocumentsRemaining);
+        Assert.Equal(TrialState.Active,
+            store.Evaluate(journalVouchersUsed: 49).State);
+        Assert.Equal(TrialState.Expired,
+            store.Evaluate(journalVouchersUsed: 50).State);
+    }
+
+    [Fact]
+    public void Demo_ReinstallDetectedFromSurvivingRecord()
+    {
+        var dir = Path.Combine(_root, Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(dir);
+        var keyStore = new InstallationKeyStore(Path.Combine(dir, "installation-key.dat"));
+        var marker = Path.Combine(dir, "install.id");
+        TrialStore Store() => new(keyStore, Fp(RawA),
+            Path.Combine(dir, "trial.dat"), Path.Combine(dir, "trial.json"),
+            () => new DateTime(2026, 12, 30, 6, 0, 0, DateTimeKind.Utc),
+            programDataPath: Path.Combine(dir, "programdata-demo.dat"),
+            useRegistry: false,
+            installMarkerPath: marker,
+            roamingPath: Path.Combine(dir, "roaming-demo.dat"));
+
+        var started = Store().Evaluate(createIfMissing: true, journalVouchersUsed: 10);
+        Assert.Equal(TrialState.Active, started.State);
+        // Fingerprint is hashed, never raw hardware numbers.
+        Assert.All(started.Payload!.Fingerprint.Values,
+            v => Assert.Matches("^[0-9A-Fa-f]{64}$", v));
+
+        // Delete the program folder data and reinstall: app-data
+        // copies and the install marker are gone, the protected
+        // ProgramData/Roaming records survive.
+        File.Delete(Path.Combine(dir, "trial.dat"));
+        File.Delete(Path.Combine(dir, "trial.json"));
+        File.Delete(marker);
+        var reinstalled = Store().Evaluate(createIfMissing: true);
+        Assert.Equal(TrialState.Reinstalled, reinstalled.State);
+        Assert.Equal(10, reinstalled.DocumentsUsed);
+    }
+
+    [Fact]
+    public void Demo_DivergentCopyIsTamper()
+    {
+        var dir = Path.Combine(_root, Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(dir);
+        var keyStore = new InstallationKeyStore(Path.Combine(dir, "installation-key.dat"));
+        TrialStore Store(string sub) => new(keyStore, Fp(RawA),
+            Path.Combine(dir, sub, "trial.dat"), Path.Combine(dir, sub, "trial.json"),
+            () => new DateTime(2026, 12, 30, 6, 0, 0, DateTimeKind.Utc),
+            programDataPath: Path.Combine(dir, sub, "demo.dat"),
+            useRegistry: false,
+            installMarkerPath: Path.Combine(dir, sub, "install.id"),
+            roamingPath: Path.Combine(dir, sub, "roaming.dat"));
+        Directory.CreateDirectory(Path.Combine(dir, "a"));
+        Directory.CreateDirectory(Path.Combine(dir, "b"));
+        Store("a").Evaluate(createIfMissing: true);
+        Store("b").Evaluate(createIfMissing: true);
+        // Plant b's record over a's app-data copy: identities differ.
+        File.Copy(Path.Combine(dir, "b", "trial.json"),
+            Path.Combine(dir, "a", "trial.json"), overwrite: true);
+        Assert.Equal(TrialState.Tampered, Store("a").Evaluate().State);
     }
 
     // ---------------------------------------------------------------
