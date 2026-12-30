@@ -6,6 +6,7 @@ using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Data;
+using System.Windows.Media;
 using ShouTech.App.Interaction;
 using ShouTech.App.Services;
 using ShouTech.Application.Services;
@@ -40,6 +41,11 @@ public sealed class InstallmentsWin : BaseWin
     private readonly TextBox _count = new();
     private readonly DatePicker _startDate = new();
     private readonly TextBox _notes = new();
+    private readonly System.Windows.Controls.Primitives.ToggleButton _modeToggle = new();
+    private readonly TextBlock _modeLabel = new();
+    private readonly DatePicker _manualPaymentDate = new();
+    private readonly TextBox _manualPaymentReference = new();
+    private readonly TextBox _manualPaymentNotes = new();
     private readonly TextBox _collectAmount = new();
     private readonly TextBox _refundAmount = new();
     private readonly TextBlock _plansHeader = new();
@@ -90,6 +96,8 @@ public sealed class InstallmentsWin : BaseWin
             throw new InvalidOperationException("A posted customer sales invoice is required to prepare an installment plan.");
 
         _sourceInvoiceLocked = true;
+        _modeToggle.IsChecked = true;
+        UpdateModeVisuals();
         _sourceDocTable = "SALES";
         _sourceDocId = document.DocId;
         _sourceDocKind = document.KindCode;
@@ -115,9 +123,10 @@ public sealed class InstallmentsWin : BaseWin
         }
         _hasAccess = true;
         _canManage = AppHost.Permissions.Has(PermCat.Vouchers.InstallmentManage);
-        SetPlanEditorEnabled(_canManage && _sourceDocId is > 0);
-        _createButton.IsEnabled = _canManage && _sourceDocId is > 0;
-        _newButton.IsEnabled = false;
+        SetPlanEditorEnabled(_canManage);
+        _createButton.IsEnabled = _canManage;
+        _newButton.IsEnabled = _canManage;
+        UpdateModeVisuals();
         _deleteButton.IsEnabled = _canManage;
         _collectButton.IsEnabled = false;
         _refundButton.IsEnabled = false;
@@ -168,8 +177,10 @@ public sealed class InstallmentsWin : BaseWin
         StyleButton(_closeButton, "Common.Close");
         _newButton.Click += (_, _) => ClearEditor();
         _createButton.Click += async (_, _) => await CreateAsync();
+        _modeToggle.Checked += (_, _) => UpdateModeVisuals();
+        _modeToggle.Unchecked += (_, _) => UpdateModeVisuals();
         _deleteButton.Click += async (_, _) => await DeleteAsync();
-        _collectButton.Click += async (_, _) => await OpenReceiptAsync();
+        _collectButton.Click += async (_, _) => await CollectSelectedAsync();
         _refundButton.Click += async (_, _) => await OpenRefundAsync();
         _refreshButton.Click += async (_, _) => await RefreshAsync();
         _closeButton.Click += (_, _) => Close();
@@ -237,16 +248,40 @@ public sealed class InstallmentsWin : BaseWin
         // Editor = a one-pair form grid: side labels, aligned edges
         // down the whole editor (Phenix rule).
         var editor = CreateFormGrid(1);
-        AddFormField(_labels, editor, 0, 0, "Installments.PartyCode", _party);
-        AddFormField(_labels, editor, 1, 0, "Installments.DocRef", _docRef);
-        AddFormField(_labels, editor, 2, 0, "Installments.Currency", _currency);
-        AddFormField(_labels, editor, 3, 0, "Installments.Total", _total);
-        AddFormField(_labels, editor, 4, 0, "Installments.DownPayment", _downPayment);
+        var modePanel = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
+        _modeToggle.Width = 64;
+        _modeToggle.Height = 26;
+        _modeToggle.Margin = new Thickness(0, 0, 8, 0);
+        _modeToggle.Focusable = true;
+        _modeToggle.Content = "OFF";
+        _modeToggle.ToolTip = T("Installments.ModeHelp");
+        var modeStyle = new Style(typeof(System.Windows.Controls.Primitives.ToggleButton));
+        modeStyle.Setters.Add(new Setter(Control.BackgroundProperty, new DynamicResourceExtension("FieldBackground")));
+        modeStyle.Setters.Add(new Setter(Control.ForegroundProperty, new DynamicResourceExtension("TextBrush")));
+        modeStyle.Setters.Add(new Setter(Control.BorderBrushProperty, new DynamicResourceExtension("FieldBorder")));
+        modeStyle.Setters.Add(new Setter(Control.BorderThicknessProperty, new Thickness(1)));
+        modeStyle.Setters.Add(new Setter(Control.FontWeightProperty, FontWeights.SemiBold));
+        var linkedTrigger = new Trigger { Property = System.Windows.Controls.Primitives.ToggleButton.IsCheckedProperty, Value = true };
+        linkedTrigger.Setters.Add(new Setter(Control.BackgroundProperty, new DynamicResourceExtension("AccentPrimary")));
+        linkedTrigger.Setters.Add(new Setter(Control.ForegroundProperty, Brushes.White));
+        linkedTrigger.Setters.Add(new Setter(Control.BorderBrushProperty, new DynamicResourceExtension("AccentPrimary")));
+        modeStyle.Triggers.Add(linkedTrigger);
+        _modeToggle.Style = modeStyle;
+        _modeLabel.VerticalAlignment = VerticalAlignment.Center;
+        _modeLabel.TextWrapping = TextWrapping.Wrap;
+        modePanel.Children.Add(_modeToggle);
+        modePanel.Children.Add(_modeLabel);
+        AddFormField(_labels, editor, 0, 0, "Installments.Mode", modePanel);
+        AddFormField(_labels, editor, 1, 0, "Installments.PartyCode", _party);
+        AddFormField(_labels, editor, 2, 0, "Installments.DocRef", _docRef);
+        AddFormField(_labels, editor, 3, 0, "Installments.Currency", _currency);
+        AddFormField(_labels, editor, 4, 0, "Installments.Total", _total);
+        AddFormField(_labels, editor, 5, 0, "Installments.DownPayment", _downPayment);
         _downPayment.IsReadOnly = true;
         _downPayment.ToolTip = "Manual down-payment reductions are disabled until a posted receipt or existing settlement can be verified against the source debt.";
-        AddFormField(_labels, editor, 5, 0, "Installments.Count", _count);
-        AddFormField(_labels, editor, 6, 0, "Installments.StartDate", _startDate);
-        AddFormField(_labels, editor, 7, 0, "Installments.Notes", _notes);
+        AddFormField(_labels, editor, 6, 0, "Installments.Count", _count);
+        AddFormField(_labels, editor, 7, 0, "Installments.StartDate", _startDate);
+        AddFormField(_labels, editor, 8, 0, "Installments.Notes", _notes);
         _currency.MaxLength = 3;
         _currency.ToolTip = T("Installments.CurrencyHelp");
         _startDate.SelectedDate = DateTime.Today;
@@ -323,7 +358,11 @@ public sealed class InstallmentsWin : BaseWin
         schedulePanel.Children.Add(scheduleHost);
         var collectEditor = CreateFormGrid(1);
         AddFormField(_labels, collectEditor, 0, 0, "Installments.CollectAmount", _collectAmount);
-        AddFormField(_labels, collectEditor, 1, 0, "Installments.RefundAmount", _refundAmount);
+        AddFormField(_labels, collectEditor, 1, 0, "Installments.PaymentDate", _manualPaymentDate);
+        AddFormField(_labels, collectEditor, 2, 0, "Installments.PaymentReference", _manualPaymentReference);
+        AddFormField(_labels, collectEditor, 3, 0, "Installments.PaymentNotes", _manualPaymentNotes);
+        AddFormField(_labels, collectEditor, 4, 0, "Installments.RefundAmount", _refundAmount);
+        _manualPaymentDate.SelectedDate = DateTime.Today;
         Grid.SetColumn(collectEditor, 1);
         schedulePanel.Children.Add(collectEditor);
         Grid.SetRow(schedulePanel, 3);
@@ -445,10 +484,14 @@ public sealed class InstallmentsWin : BaseWin
         _sourceDocKind = plan.SourceDocKind;
         _sourceDocNo = plan.SourceDocNo;
         _sourceInvoiceLocked = plan.SourceDocId is > 0;
+        _modeToggle.IsChecked = string.Equals(plan.Mode, InstallmentModes.InvoiceLinked, StringComparison.OrdinalIgnoreCase);
+        _modeToggle.IsEnabled = false;
+        UpdateModeVisuals();
         _createButton.IsEnabled = false;
         var hasSource = string.Equals(plan.SourceDocTable, "SALES", StringComparison.OrdinalIgnoreCase)
             && plan.SourceDocId is > 0;
-        _collectButton.IsEnabled = _canManage && AppHost.Permissions.Has(PermCat.Vouchers.Create) && hasSource;
+        _collectButton.IsEnabled = _canManage && (string.Equals(plan.Mode, InstallmentModes.Independent, StringComparison.OrdinalIgnoreCase)
+            || (AppHost.Permissions.Has(PermCat.Vouchers.Create) && hasSource));
         _refundButton.IsEnabled = _canManage && AppHost.Permissions.Has(PermCat.Vouchers.Create) && hasSource;
         SetPlanEditorEnabled(false);
         UpdatePlanSerial();
@@ -562,14 +605,17 @@ public sealed class InstallmentsWin : BaseWin
                 throw new InvalidOperationException(T("Installments.ServiceUnavailable"));
             if (!AppHost.Permissions.Has(PermCat.Vouchers.InstallmentManage))
                 throw new InvalidOperationException(T("Installments.PermissionDenied"));
-            if (_sourceDocId is not long sourceDocId || sourceDocId <= 0
-                || !string.Equals(_sourceDocTable, "SALES", StringComparison.OrdinalIgnoreCase))
-                throw new InvalidOperationException("Open the installment plan from a posted sales invoice. Free-text references are not accepted.");
+            var mode = _modeToggle.IsChecked == true ? InstallmentModes.InvoiceLinked : InstallmentModes.Independent;
+            if (string.Equals(mode, InstallmentModes.InvoiceLinked, StringComparison.OrdinalIgnoreCase)
+                && (_sourceDocId is not long sourceDocId || sourceDocId <= 0
+                    || !string.Equals(_sourceDocTable, "SALES", StringComparison.OrdinalIgnoreCase)))
+                throw new InvalidOperationException(T("Installments.InvoiceRequired"));
             var plan = new InstallmentPlan
             {
                 PartyCode = _party.Text.Trim(),
                 DocRef = NullIfBlank(_docRef.Text),
                 CurrencyCode = _currency.Text.Trim().ToUpperInvariant(),
+                Mode = mode,
                 TotalAmount = ParseDecimal(_total.Text, "Installments.Total"),
                 DownPayment = ParseDecimal(_downPayment.Text, "Installments.DownPayment"),
                 InstallmentCount = ParseInt(_count.Text),
@@ -578,10 +624,10 @@ public sealed class InstallmentsWin : BaseWin
                     : DateOnly.FromDateTime(DateTime.Today),
                 Notes = NullIfBlank(_notes.Text),
                 Status = InstallmentStatuses.Active,
-                SourceDocTable = _sourceDocTable,
-                SourceDocId = _sourceDocId,
-                SourceDocKind = _sourceDocKind,
-                SourceDocNo = _sourceDocNo
+                SourceDocTable = mode == InstallmentModes.InvoiceLinked ? _sourceDocTable : null,
+                SourceDocId = mode == InstallmentModes.InvoiceLinked ? _sourceDocId : null,
+                SourceDocKind = mode == InstallmentModes.InvoiceLinked ? _sourceDocKind : null,
+                SourceDocNo = mode == InstallmentModes.InvoiceLinked ? _sourceDocNo : null
             };
             var id = await _service.CreateInstallmentAsync(CurrentCompanyCode, plan, CurrentUserId);
             _selectedPlanId = id;
@@ -613,6 +659,57 @@ public sealed class InstallmentsWin : BaseWin
             _selectedPlanId = null;
             ClearEditor();
             await RefreshAsync();
+        }
+        catch (Exception ex)
+        {
+            ReportWindowError(ex, MessageBoxImage.Error);
+        }
+    }
+
+    private void UpdateModeVisuals()
+    {
+        var linked = _modeToggle.IsChecked == true;
+        _modeToggle.Content = linked ? "ON" : "OFF";
+        _modeLabel.Text = linked ? T("Installments.ModeInvoiceLinked") : T("Installments.ModeIndependent");
+        _modeLabel.ToolTip = T("Installments.ModeHelp");
+        SetPlanEditorEnabled(_canManage && _selectedPlanId is null);
+        if (_selectedPlanId is null)
+            _createButton.IsEnabled = _canManage && (!linked || _sourceDocId is > 0);
+    }
+
+    private async Task CollectSelectedAsync()
+    {
+        var plan = _plans.FirstOrDefault(item => string.Equals(item.Id, _selectedPlanId, StringComparison.Ordinal));
+        if (plan is null || _scheduleGrid.SelectedItem is not InstallmentScheduleRow row)
+            return;
+        if (string.Equals(plan.Mode, InstallmentModes.Independent, StringComparison.OrdinalIgnoreCase))
+        {
+            await RecordManualPaymentAsync();
+            return;
+        }
+        await OpenReceiptAsync();
+    }
+
+    private async Task RecordManualPaymentAsync()
+    {
+        try
+        {
+            if (_service is null || _selectedScheduleId is null)
+                return;
+            if (!AppHost.Permissions.Has(PermCat.Vouchers.InstallmentManage))
+                throw new InvalidOperationException(T("Installments.PermissionDenied"));
+            var amount = ParseDecimal(_collectAmount.Text, "Installments.CollectAmount");
+            var paidDate = _manualPaymentDate.SelectedDate.HasValue
+                ? DateOnly.FromDateTime(_manualPaymentDate.SelectedDate.Value)
+                : DateOnly.FromDateTime(DateTime.Today);
+            await _service.RecordManualInstallmentPaymentAsync(
+                CurrentCompanyCode, _selectedScheduleId, amount, paidDate,
+                NullIfBlank(_manualPaymentReference.Text), NullIfBlank(_manualPaymentNotes.Text), CurrentUserId);
+            await LoadScheduleAsync();
+            _manualPaymentReference.Clear();
+            _manualPaymentNotes.Clear();
+            _manualPaymentDate.SelectedDate = DateTime.Today;
+            MessageBox.Show(this, T("Installments.ManualPaymentSaved"), Title, MessageBoxButton.OK, MessageBoxImage.Information);
         }
         catch (Exception ex)
         {
@@ -710,8 +807,11 @@ public sealed class InstallmentsWin : BaseWin
         _sourceDocId = null;
         _sourceDocKind = null;
         _sourceDocNo = null;
-        _createButton.IsEnabled = false;
-        _newButton.IsEnabled = false;
+        _createButton.IsEnabled = _canManage;
+        _newButton.IsEnabled = _canManage;
+        _modeToggle.IsChecked = false;
+        _modeToggle.IsEnabled = _canManage;
+        UpdateModeVisuals();
         _collectButton.IsEnabled = false;
         _refundButton.IsEnabled = false;
         SetPlanEditorEnabled(false);
@@ -725,6 +825,9 @@ public sealed class InstallmentsWin : BaseWin
         _startDate.SelectedDate = DateTime.Today;
         _notes.Clear();
         _collectAmount.Clear();
+        _manualPaymentDate.SelectedDate = DateTime.Today;
+        _manualPaymentReference.Clear();
+        _manualPaymentNotes.Clear();
         _refundAmount.Clear();
         _schedule.Clear();
         _scheduleGrid.ItemsSource = null;
@@ -734,10 +837,12 @@ public sealed class InstallmentsWin : BaseWin
 
     private void SetPlanEditorEnabled(bool enabled)
     {
-        _party.IsEnabled = enabled && !_sourceInvoiceLocked;
-        _docRef.IsEnabled = enabled && !_sourceInvoiceLocked;
-        _currency.IsEnabled = enabled && !_sourceInvoiceLocked;
-        _total.IsEnabled = enabled && !_sourceInvoiceLocked;
+        _modeToggle.IsEnabled = enabled && _selectedPlanId is null;
+        var linkedMode = _modeToggle.IsChecked == true;
+        _party.IsEnabled = enabled && !(linkedMode && _sourceInvoiceLocked);
+        _docRef.IsEnabled = enabled && !(linkedMode && _sourceInvoiceLocked);
+        _currency.IsEnabled = enabled && !(linkedMode && _sourceInvoiceLocked);
+        _total.IsEnabled = enabled && !(linkedMode && _sourceInvoiceLocked);
         _count.IsEnabled = enabled;
         _startDate.IsEnabled = enabled;
         _notes.IsEnabled = enabled;
