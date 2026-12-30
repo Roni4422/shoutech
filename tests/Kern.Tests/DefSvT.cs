@@ -440,6 +440,10 @@ public class DefinitionServiceTests
             }
 
             var first = initial[0];
+            await Assert.ThrowsAsync<InvalidOperationException>(() =>
+                service.RecordManualInstallmentPaymentAsync(
+                    Company, first.Id, 10m, DateOnly.FromDateTime(DateTime.Today).AddDays(1),
+                    "FUTURE-001", "Future date must be rejected", "tester"));
             await service.RecordManualInstallmentPaymentAsync(
                 Company, first.Id, 100m, new DateOnly(2026, 2, 3), "REF-001", "First partial", "tester");
             var afterFirst = await service.ListScheduleAsync(Company, planId);
