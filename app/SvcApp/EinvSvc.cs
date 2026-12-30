@@ -76,7 +76,7 @@ public sealed class EinvFileSecretStore : IEinvSecretStore
 
     public EinvFileSecretStore(string? folder = null)
     {
-        _folder = folder ?? Path.Combine(AppPaths.Settings, "eiv");
+        _folder = folder ?? AppPaths.Data; // eiv-<ref> files in Data root, no folder
         // Pre-consolidation folder, read as a fallback if the
         // startup layout migration could not move a secret yet.
         _legacyFolder = folder is null
@@ -116,12 +116,15 @@ public sealed class EinvFileSecretStore : IEinvSecretStore
 
     private string? ResolveExisting(string fileName)
     {
-        var path = Path.Combine(_folder, fileName);
+        var path = Path.Combine(_folder,
+            _legacyFolder is null ? fileName : "eiv-" + fileName);
         if (File.Exists(path))
             return path;
         if (_legacyFolder is not null)
         {
             var legacy = Path.Combine(_legacyFolder, fileName);
+            if (!File.Exists(legacy))
+                legacy = Path.Combine(AppPaths.Data, "eiv", fileName);
             if (File.Exists(legacy))
                 return legacy;
         }
@@ -140,7 +143,8 @@ public sealed class EinvFileSecretStore : IEinvSecretStore
         Directory.CreateDirectory(_folder);
         var protectedBytes = System.Security.Cryptography.ProtectedData.Protect(
             bytes, null, System.Security.Cryptography.DataProtectionScope.CurrentUser);
-        File.WriteAllBytes(Path.Combine(_folder, fileName), protectedBytes);
+        File.WriteAllBytes(Path.Combine(_folder,
+            _legacyFolder is null ? fileName : "eiv-" + fileName), protectedBytes);
     }
 
     private static byte[]? Unprotect(byte[] protectedBytes)

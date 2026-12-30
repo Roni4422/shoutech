@@ -5,8 +5,8 @@ namespace ShouTech.Tools;
 
 /// <summary>
 /// Data locations shared with the main program. Company data lives
-/// per Windows user under %LOCALAPPDATA%\ShouTech\ERP with exactly
-/// Settings / Database / Backups (AppPaths in the main program);
+/// per Windows user under %LOCALAPPDATA%\ShouTech with exactly
+/// Data / Backups (owner layout 2026-12-30; AppPaths in the main program);
 /// tools read the same places and never invent their own layout.
 /// SHOUTECH_DATA_ROOT overrides the root for tests only.
 /// </summary>
@@ -17,17 +17,18 @@ public static class ToolPaths
             ? custom
             : Path.Combine(
                 Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-                "ShouTech", "ERP");
+                "ShouTech");
 
-    public static string Settings => Path.Combine(Root, "Settings");
-    public static string Database => Path.Combine(Root, "Database");
+    public static string Data => Path.Combine(Root, "Data");
+    public static string Settings => Data;
+    public static string Database => Data;
     public static string Backups => Path.Combine(Root, "Backups");
-    public static string CompaniesIndex => Path.Combine(Database, "companies.json");
-    public static string ConfigFile => Path.Combine(Settings, "sttools.json");
-    public static string SupportStore => Path.Combine(Settings, "support");
-    public static string ActivationFile => Path.Combine(Settings, "activation.json");
-    public static string DemoFile => Path.Combine(Settings, "demo50.json");
-    public static string AttemptsFile => Path.Combine(Settings, "act-attempts.json");
+    public static string CompaniesIndex => Path.Combine(Data, "coms.stci");
+    public static string ConfigFile => Path.Combine(Data, "tol.stc");
+    public static string SupportStore => Data;
+    public static string ActivationFile => Path.Combine(Data, "act.stc");
+    public static string DemoFile => Path.Combine(Data, "demo.stc");
+    public static string AttemptsFile => Path.Combine(Data, "att.stc");
     public static string InstallDir => AppContext.BaseDirectory;
 }
 
@@ -153,7 +154,7 @@ public static class IdentityRead
     /// <summary>Stable device id for activation binding (device.id).</summary>
     public static string DeviceId()
     {
-        var path = Path.Combine(ToolPaths.Settings, "device.id");
+        var path = Path.Combine(ToolPaths.Data, "did.stc");
         try
         {
             if (File.Exists(path))

@@ -291,7 +291,7 @@ namespace ShouTech.App.Services
                 return new PurchaseDocumentAttachmentService(
                     new PurchaseDocumentAttachmentRepository(db.Provider, db.Connection),
                     sp.GetRequiredService<OrderService>(), Permissions.Has,
-                    (user, action, details) => Audit.LogUserActionAsync(user, action, details));
+                    (user, action, details) => Audit.LogUserActionAsync(user, action, details), null, CoLocalStore.CompanyFolderFor);
             });
             services.AddScoped<PurchaseMatchService>(sp => {
                 var db = GetCompanyDb(sp);
@@ -464,7 +464,7 @@ namespace ShouTech.App.Services
             }
             if (serviceProvider is null)
             {
-            PurchaseAttachments = CreatePhase3Service((provider, connection) => new PurchaseDocumentAttachmentService(new PurchaseDocumentAttachmentRepository(provider, connection), Orders!, Permissions.Has, (user, action, details) => Audit.LogUserActionAsync(user, action, details)), "Purchase Attachments");
+            PurchaseAttachments = CreatePhase3Service((provider, connection) => new PurchaseDocumentAttachmentService(new PurchaseDocumentAttachmentRepository(provider, connection), Orders!, Permissions.Has, (user, action, details) => Audit.LogUserActionAsync(user, action, details), null, CoLocalStore.CompanyFolderFor), "Purchase Attachments");
             PurchaseMatch = CreatePhase3Service((provider, connection) => new PurchaseMatchService(
                 new PurchaseMatchPolicyRepository(provider, connection),
                 Permissions.Has,
@@ -560,7 +560,7 @@ namespace ShouTech.App.Services
                 Planning = CreatePhase3Service((provider, connection) => new PlanningService(new PlanningRepository(provider, connection)), "Manufacturing Planning");
                 Orders = CreatePhase3Service((provider, connection) => CreateOrderService(provider, connection), "Orders");
             PurchaseRequisitions = CreatePhase3Service((provider, connection) => new PurchaseRequisitionWorkflowService(new PurchaseRequisitionWorkflowRepository(provider, connection), Orders!, Permissions.Has), "Purchase Requisitions");
-                PurchaseAttachments = CreatePhase3Service((provider, connection) => new PurchaseDocumentAttachmentService(new PurchaseDocumentAttachmentRepository(provider, connection), Orders!, Permissions.Has, (user, action, details) => Audit.LogUserActionAsync(user, action, details)), "Purchase Attachments");
+                PurchaseAttachments = CreatePhase3Service((provider, connection) => new PurchaseDocumentAttachmentService(new PurchaseDocumentAttachmentRepository(provider, connection), Orders!, Permissions.Has, (user, action, details) => Audit.LogUserActionAsync(user, action, details), null, CoLocalStore.CompanyFolderFor), "Purchase Attachments");
                 PurchaseMatch = CreatePhase3Service((provider, connection) => new PurchaseMatchService(
                     new PurchaseMatchPolicyRepository(provider, connection),
                     Permissions.Has,

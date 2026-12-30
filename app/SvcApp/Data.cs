@@ -684,10 +684,12 @@ private readonly ILogServ _logger;
             if (string.IsNullOrWhiteSpace(localAppDataDirectory))
                 return appFolderLogDirectory;
 
+            // Owner layout: only Data and Backups under ShouTech,
+            // so the fallback log files sit in the Data root.
             var fallbackLogDirectory = Path.Combine(
                 localAppDataDirectory,
                 "ShouTech",
-                LogDirectoryName);
+                "Data");
             TryEnsureWritableDirectory(fallbackLogDirectory);
             return fallbackLogDirectory;
         }

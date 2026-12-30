@@ -211,7 +211,7 @@ public static class MsgSvc
     // Secret references (DPAPI file or environment; never the DB)
     // ------------------------------------------------------------------
 
-    private static string SecretFolder => Path.Combine(AppPaths.Settings, "msc");
+    private static string SecretFolder => AppPaths.Data; // msc-<ref>.protected files in Data root, no folder
 
     private static string SafeRef(string secretRef)
         => new(secretRef.Where(c => char.IsLetterOrDigit(c) || c is '-' or '_').ToArray());
@@ -223,14 +223,14 @@ public static class MsgSvc
     public static bool SecretExists(string? secretRef)
         => !string.IsNullOrWhiteSpace(secretRef)
            && (Environment.GetEnvironmentVariable(EnvName(secretRef)) is { Length: > 0 }
-               || File.Exists(Path.Combine(SecretFolder, SafeRef(secretRef) + ".protected")));
+               || File.Exists(Path.Combine(SecretFolder, "msc-" + SafeRef(secretRef) + ".protected")));
 
     public static string? ResolveSecret(string? secretRef)
     {
         if (string.IsNullOrWhiteSpace(secretRef)) return null;
         var env = Environment.GetEnvironmentVariable(EnvName(secretRef));
         if (!string.IsNullOrEmpty(env)) return env;
-        var path = Path.Combine(SecretFolder, SafeRef(secretRef) + ".protected");
+        var path = Path.Combine(SecretFolder, "msc-" + SafeRef(secretRef) + ".protected");
         if (!File.Exists(path)) return null;
         try
         {
@@ -257,7 +257,7 @@ public static class MsgSvc
         var protectedBytes = ProtectedData.Protect(
             Encoding.UTF8.GetBytes(value), null, DataProtectionScope.CurrentUser);
         File.WriteAllBytes(
-            Path.Combine(SecretFolder, SafeRef(secretRef) + ".protected"), protectedBytes);
+            Path.Combine(SecretFolder, "msc-" + SafeRef(secretRef) + ".protected"), protectedBytes);
     }
 
     // ------------------------------------------------------------------

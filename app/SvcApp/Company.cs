@@ -481,7 +481,7 @@ public sealed class NewCoReq
     }
 
     /// <summary>
-    /// Consolidates the per-user ShouTech folder into exactly three
+    /// Consolidates the per-user ShouTech folder into exactly two
     /// folders (owner rule 2026-12-02): Settings (user preferences,
     /// machine information, user information, and other info/state
     /// files), Database (the safe place for company database
@@ -517,58 +517,387 @@ public sealed class NewCoReq
 
         public static void Run(Roots roots)
         {
-            var settings = Path.Combine(roots.Root, "Settings");
-            var database = Path.Combine(roots.Root, "Database");
+            // Owner layout 2026-12-30 20:57: ShouTech holds ONLY
+            // Data and Backups. Data holds one folder per company
+            // named by the company name with <CompanyName>.db
+            // inside, plus opaque encrypted container files in the
+            // Data root. Everything from the old ERP/{Settings,
+            // Database,Backups} tree and older scattered folders
+            // moves here without data loss; emptied legacy folders
+            // are deleted. Idempotent; a file whose target already
+            // exists is never overwritten (legacy copy stays and
+            // is reported by its presence, never silently lost).
+            var data = Path.Combine(roots.Root, "Data");
             var backups = Path.Combine(roots.Root, "Backups");
-            SafeDir.EnsureProtected(settings);
-            SafeDir.EnsureProtected(database);
+            SafeDir.EnsureProtected(data);
+            try { Directory.CreateDirectory(backups); }
+            catch (Exception ex)
+            {
+                AppHost.Errors.Report(ErrorCodes.FileAccessFailed, ex, "LayoutMig.Run");
+            }
+            var erp = Path.Combine(roots.Root, "ERP");
+
+            // Backups keep their tree under the one Backups folder.
+            MoveTree(Path.Combine(erp, "Backups"), backups);
+            MoveTree(Path.Combine(roots.Root, "Backup"), backups);
+
+            // Designs: legacy visible folders first land in Data,
+            // then DesignFolderSvc folds them into dsg.stc and
+            // deletes the folders.
+            MoveTree(Path.Combine(erp, "Settings", "Designs"),
+                Path.Combine(data, "Designs"));
+            MoveTree(Path.Combine(erp, "Settings", "dsg"),
+                Path.Combine(data, "dsg"));
+            DesignFolderSvc.MigrateLegacy(data);
+
+            // Settings/containers flatten into the Data root.
+            foreach (var dir in new[]
+            {
+                Path.Combine(erp, "Settings"),
+                Path.Combine(roots.Root, "Settings"),
+                Path.Combine(roots.Root, "cfg"),
+                Path.Combine(roots.Root, "Security"),
+                Path.Combine(roots.Root, "sec"),
+                Path.Combine(roots.Root, "Prefs"),
+                Path.Combine(erp, "cfg"),
+                Path.Combine(erp, "Security"),
+            })
+                FlattenSettings(dir, data);
+            MoveFile(Path.Combine(roots.Root, "userprefs.json"), data);
+            MoveFile(Path.Combine(roots.Root, "serwin.json"), data);
+            MoveFile(Path.Combine(roots.RoamingShouTech, "pos-settings.json"), data);
+            MoveFile(Path.Combine(roots.RoamingShouTech, "barcode-design.cfg"), data);
+            MoveFile(Path.Combine(roots.ProgramDataShouTech, "sec", "bkpkey.dat"), data);
+            FlattenSettings(Path.Combine(roots.LocalShouTech, "einvoice"), data, "eiv-");
+
+            // Database folder: index/system/containers to Data
+            // root; company databases, PostgreSQL and attachments
+            // are placed per company below.
+            foreach (var dir in new[]
+            {
+                Path.Combine(erp, "Database"),
+                Path.Combine(roots.Root, "Database"),
+                Path.Combine(roots.Root, "data"),
+            })
+                FlattenDatabase(dir, data);
+            // Sync queue is one container file in Data root; the
+            // retired snapshots tree (raw local files) is deleted,
+            // never carried into the new layout.
+            foreach (var syncDir in new[]
+            {
+                Path.Combine(erp, "Database", "sync"),
+                Path.Combine(roots.Root, "sync"),
+                Path.Combine(data, "sync"),
+            })
+            {
+                MoveFile(Path.Combine(syncDir, "que.stc"), data);
+                MoveFile(Path.Combine(syncDir, "queue.json"), data);
+                DeleteTree(Path.Combine(syncDir, "snapshots"));
+                RemoveEmptyTree(syncDir);
+            }
+
+            var companies = ReadIndexForLayout(data, erp);
+            PlaceCompanies(roots, data, erp, companies);
+            PlacePostgres(roots, data, erp, companies);
+            PlaceAttachments(roots, data, erp, companies);
+            PlaceUnindexedDatabases(data);
+            if (companies.Count > 0)
+            {
+                try
+                {
+                    var indexPath = Path.Combine(data, "coms.stci");
+                    var tmp = indexPath + ".tmp";
+                    File.WriteAllBytes(tmp, CoLocalStore.EncryptIndex(
+                        new StoredCoFile { Companies = companies }));
+                    File.Move(tmp, indexPath, overwrite: true);
+                    foreach (var legacy in new[]
+                    {
+                        Path.Combine(data, "companies.stci"),
+                        Path.Combine(data, "companies.json"),
+                    })
+                        if (File.Exists(legacy)) File.Delete(legacy);
+                }
+                catch (Exception ex)
+                {
+                    AppHost.Errors.Report(ErrorCodes.FileAccessFailed, ex,
+                        "LayoutMig.WriteIndex");
+                }
+            }
+
+            RemoveEmptyTree(Path.Combine(roots.Root, "Logs"));
+            RemoveEmptyTree(erp);
+        }
+
+        private static List<StoredCoRec> ReadIndexForLayout(string data, string erp)
+        {
+            foreach (var candidate in new[]
+            {
+                Path.Combine(data, "coms.stci"),
+                Path.Combine(erp, "Database", "coms.stci"),
+                Path.Combine(data, "companies.stci"),
+                Path.Combine(data, "companies.json"),
+                Path.Combine(erp, "Database", "companies.json"),
+            })
+            {
+                if (!File.Exists(candidate)) continue;
+                try
+                {
+                    return CoLocalStore.ReadIndexFile(candidate)
+                        .Companies?.ToList() ?? new List<StoredCoRec>();
+                }
+                catch (Exception ex)
+                {
+                    AppHost.Errors.Report(ErrorCodes.FileAccessFailed, ex,
+                        "LayoutMig.ReadIndex");
+                    return new List<StoredCoRec>();
+                }
+            }
+            return new List<StoredCoRec>();
+        }
+
+        private static void PlaceCompanies(
+            Roots roots, string data, string erp, List<StoredCoRec> companies)
+        {
+            var taken = new List<string>();
+            foreach (var company in companies)
+            {
+                var folderName = AppPaths.CompanyFolderName(company.Name, company.Code);
+                var dir = AppPaths.CompanyDir(company.Name, company.Code, taken, data);
+                taken.Add(Path.GetFileName(dir));
+                _ = folderName;
+                if (string.Equals(company.DatabaseProvider, "PostgreSQL",
+                        StringComparison.OrdinalIgnoreCase)
+                    || !string.IsNullOrWhiteSpace(company.PgDatabase))
+                {
+                    // PostgreSQL company: its folder still exists
+                    // by company name (attachments/cluster home);
+                    // DbPath remains the database name.
+                    Directory.CreateDirectory(dir);
+                    continue;
+                }
+                var target = Path.Combine(dir, Path.GetFileName(dir) + ".db");
+                var source = ResolveExistingDb(company.DbPath, data, erp);
+                if (source != null
+                    && !string.Equals(Path.GetFullPath(source),
+                        Path.GetFullPath(target), StringComparison.OrdinalIgnoreCase))
+                {
+                    if (MoveCompanyDb(source, target))
+                    {
+                        DbEnc.RelocateKey(source, target);
+                        company.DbPath = target;
+                    }
+                }
+                else if (source != null)
+                    company.DbPath = target;
+                var alt = ResolveExistingDb(company.AltDbPath, data, erp);
+                if (alt != null
+                    && !string.Equals(Path.GetFullPath(alt),
+                        Path.GetFullPath(target), StringComparison.OrdinalIgnoreCase))
+                {
+                    var altTarget = Path.Combine(dir,
+                        Path.GetFileName(dir) + "-alt.db");
+                    if (MoveCompanyDb(alt, altTarget))
+                    {
+                        DbEnc.RelocateKey(alt, altTarget);
+                        company.AltDbPath = altTarget;
+                    }
+                }
+            }
+        }
+
+        private static string? ResolveExistingDb(string? path, string data, string erp)
+        {
+            if (string.IsNullOrWhiteSpace(path)) return null;
+            var trimmed = path.Trim();
+            if (File.Exists(trimmed)) return trimmed;
+            var name = Path.GetFileName(trimmed);
+            foreach (var candidate in new[]
+            {
+                Path.Combine(data, name),
+                Path.Combine(erp, "Database", name),
+                Path.Combine(Path.GetDirectoryName(data) ?? data, "Database", name),
+            })
+                if (File.Exists(candidate)) return candidate;
+            return null;
+        }
+
+        internal static bool MoveCompanyDb(string source, string target)
+        {
             try
             {
-                Directory.CreateDirectory(backups);
+                Directory.CreateDirectory(Path.GetDirectoryName(target)!);
+                if (File.Exists(target)) return false;
+                SqliteConnection.ClearAllPools();
+                File.Move(source, target);
+                foreach (var suffix in new[] { "-wal", "-shm", "-journal" })
+                    if (File.Exists(source + suffix))
+                        File.Move(source + suffix, target + suffix, overwrite: true);
+                if (File.Exists(source + ".migration.lock"))
+                    File.Delete(source + ".migration.lock");
+                return true;
             }
             catch (Exception ex)
             {
                 AppHost.Errors.Report(ErrorCodes.FileAccessFailed, ex,
-                    "LayoutMig.Run");
+                    "LayoutMig.MoveCompanyDb");
+                return false;
             }
+        }
 
-            // Prefs & settings: user preferences, machine
-            // information, user information, and other info files.
-            MoveFile(Path.Combine(roots.Root, "userprefs.json"), settings);
-            MoveFile(Path.Combine(roots.Root, "serwin.json"), settings);
-            MoveTree(Path.Combine(roots.Root, "Prefs"), settings);
-            MoveTree(Path.Combine(roots.Root, "cfg"), settings);
-            MoveTree(Path.Combine(roots.Root, "Security"), settings);
-            MoveTree(Path.Combine(roots.Root, "sec"), settings);
-            MoveFile(Path.Combine(roots.RoamingShouTech, "pos-settings.json"), settings);
-            MoveFile(Path.Combine(roots.RoamingShouTech, "barcode-design.cfg"), settings);
-            MoveFile(Path.Combine(roots.ProgramDataShouTech, "sec", "bkpkey.dat"), settings);
-            MoveTree(Path.Combine(roots.LocalShouTech, "einvoice"),
-                Path.Combine(settings, "eiv"));
-            MoveTree(Path.Combine(settings, "Designs"),
-                Path.Combine(settings, "dsg"));
-            MoveTree(Path.Combine(settings, "dbkeys"),
-                Path.Combine(settings, "kys"));
-            MoveTree(Path.Combine(settings, "Security"), settings);
-            MoveTree(Path.Combine(settings, "einvoice"),
-                Path.Combine(settings, "eiv"));
-            MoveTree(Path.Combine(settings, "msg-secrets"),
-                Path.Combine(settings, "msc"));
+        private static void PlacePostgres(
+            Roots roots, string data, string erp, List<StoredCoRec> companies)
+        {
+            // Bundled cluster lives inside its company folder:
+            // Data\<CompanyName>\pgsql. With several bundled
+            // companies the first owns the shared cluster folder.
+            var owner = companies.FirstOrDefault(c => c.PgBundled)
+                ?? companies.FirstOrDefault(c =>
+                    !string.IsNullOrWhiteSpace(c.PgDatabase));
+            var target = owner != null
+                ? Path.Combine(
+                    AppPaths.ExistingCompanyDir(owner.Name, owner.Code, data), "pgsql")
+                : Path.Combine(data, "pgsql-data");
+            foreach (var source in new[]
+            {
+                Path.Combine(erp, "Database", "pgsql-data"),
+                Path.Combine(Path.GetDirectoryName(data) ?? data, "Database", "pgsql-data"),
+                Path.Combine(roots.Root, "data", "pgsql-data"),
+                Path.Combine(data, "pgsql-data"),
+            })
+            {
+                if (string.Equals(Path.GetFullPath(source),
+                        Path.GetFullPath(target), StringComparison.OrdinalIgnoreCase))
+                    continue;
+                MovePgData(source, target);
+            }
+        }
 
-            // Database (the safe place).
-            MoveFile(Path.Combine(roots.Root, "data", "companies.json"), database); // legacy plaintext; encrypted on first read
-            MovePgData(Path.Combine(roots.Root, "data", "pgsql-data"),
-                Path.Combine(database, "pgsql-data"));
-            MoveTree(Path.Combine(roots.Root, "data"), database, "pgsql-data");
-            MoveTree(Path.Combine(roots.Root, "sync"),
-                Path.Combine(database, "sync"));
-            MoveTree(Path.Combine(roots.LocalShouTech, "Attachments"),
-                Path.Combine(database, "Attachments"));
+        private static void PlaceAttachments(
+            Roots roots, string data, string erp, List<StoredCoRec> companies)
+        {
+            foreach (var root in new[]
+            {
+                Path.Combine(erp, "Database", "Attachments"),
+                Path.Combine(roots.Root, "Database", "Attachments"),
+                Path.Combine(roots.LocalShouTech, "Attachments"),
+                Path.Combine(data, "Attachments"),
+                Path.Combine(erp, "Settings", "ExternalFiles"),
+                Path.Combine(data, "ExternalFiles"),
+            })
+            {
+                if (!Directory.Exists(root)) continue;
+                var isExternal = Path.GetFileName(root)
+                    .Equals("ExternalFiles", StringComparison.OrdinalIgnoreCase);
+                foreach (var file in Directory.EnumerateFiles(
+                             root, "*", SearchOption.AllDirectories).ToList())
+                {
+                    if (isExternal)
+                    {
+                        MoveFile(file, data, "ext-" + Path.GetFileName(file));
+                        continue;
+                    }
+                    var relative = Path.GetRelativePath(root, file);
+                    var parts = relative.Split(
+                        Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+                    var owner = parts.Length > 1
+                        && Guid.TryParse(parts[0], out var guid)
+                        ? companies.FirstOrDefault(c => c.CompanyId == guid)
+                        : null;
+                    if (owner != null)
+                        MoveFile(file, Path.Combine(
+                            AppPaths.ExistingCompanyDir(owner.Name, owner.Code, data),
+                            "att"), Path.GetFileName(file));
+                    // Unmatched attachments stay where they are:
+                    // user data is never deleted or guessed into
+                    // another company (named residual).
+                }
+                RemoveEmptyTree(root);
+            }
+        }
 
-            // An empty legacy Logs folder is removed so the root
-            // holds only the three folders; log files themselves
-            // stay in the app folder and are never moved here.
-            RemoveEmptyTree(Path.Combine(roots.Root, "Logs"));
+        private static void PlaceUnindexedDatabases(string data)
+        {
+            if (!Directory.Exists(data)) return;
+            foreach (var file in Directory.EnumerateFiles(data, "*.db").ToList())
+            {
+                var name = Path.GetFileName(file);
+                if (name.Equals("system.db", StringComparison.OrdinalIgnoreCase))
+                    continue;
+                var stem = Path.GetFileNameWithoutExtension(file);
+                var target = Path.Combine(data, stem, name);
+                if (MoveCompanyDb(file, target))
+                    DbEnc.RelocateKey(file, target);
+            }
+        }
+
+        private static void FlattenSettings(string dir, string data, string prefix = "")
+        {
+            if (!Directory.Exists(dir)) return;
+            if (string.Equals(Path.GetFullPath(dir), Path.GetFullPath(data),
+                    StringComparison.OrdinalIgnoreCase))
+                return;
+            foreach (var file in Directory.EnumerateFiles(dir).ToList())
+                MoveFile(file, data, prefix + Path.GetFileName(file));
+            foreach (var sub in Directory.EnumerateDirectories(dir).ToList())
+            {
+                var name = Path.GetFileName(sub);
+                var subPrefix = name.ToLowerInvariant() switch
+                {
+                    "kys" or "dbkeys" => string.Empty,
+                    "msc" or "msg-secrets" => "msc-",
+                    "eiv" or "einvoice" => "eiv-",
+                    "externalfiles" => "ext-",
+                    _ => name + "-",
+                };
+                foreach (var file in Directory.EnumerateFiles(
+                             sub, "*", SearchOption.AllDirectories).ToList())
+                    MoveFile(file, data, subPrefix + Path.GetFileName(file));
+                RemoveEmptyTree(sub);
+            }
+            RemoveEmptyTree(dir);
+        }
+
+        private static void FlattenDatabase(string dir, string data)
+        {
+            if (!Directory.Exists(dir)) return;
+            if (string.Equals(Path.GetFullPath(dir), Path.GetFullPath(data),
+                    StringComparison.OrdinalIgnoreCase))
+                return;
+            foreach (var file in Directory.EnumerateFiles(dir).ToList())
+            {
+                var name = Path.GetFileName(file);
+                // Company .db files are placed per company below;
+                // they first land in Data root so ResolveExistingDb
+                // finds them even when the index path is stale.
+                MoveFile(file, data, name);
+            }
+            foreach (var sub in Directory.EnumerateDirectories(dir).ToList())
+            {
+                var name = Path.GetFileName(sub);
+                if (name.Equals("pgsql-data", StringComparison.OrdinalIgnoreCase)
+                    || name.Equals("Attachments", StringComparison.OrdinalIgnoreCase)
+                    || name.Equals("sync", StringComparison.OrdinalIgnoreCase))
+                    continue; // placed by their own steps
+                foreach (var file in Directory.EnumerateFiles(
+                             sub, "*", SearchOption.AllDirectories).ToList())
+                    MoveFile(file, data, name + "-" + Path.GetFileName(file));
+                RemoveEmptyTree(sub);
+            }
+            RemoveEmptyTree(dir);
+        }
+
+        private static void DeleteTree(string dir)
+        {
+            try
+            {
+                if (Directory.Exists(dir))
+                    Directory.Delete(dir, recursive: true);
+            }
+            catch (Exception ex)
+            {
+                AppHost.Errors.Report(ErrorCodes.FileAccessFailed, ex,
+                    "LayoutMig.DeleteTree");
+            }
         }
 
         private static void MovePgData(string sourceDir, string targetDir)
@@ -743,20 +1072,44 @@ public sealed class NewCoReq
             Path.Combine(AppContext.BaseDirectory, "pgsql", "bin");
 
         private static string LegacyDataDirectory =>
-            Path.Combine(AppPaths.Root, "data", "pgsql-data");
+            Path.Combine(AppPaths.Root, "ERP", "Database", "pgsql-data");
 
-        /// <summary>
-        /// Bundled cluster data lives in the Database folder (the
-        /// safe place). LayoutMig moves an existing legacy cluster
-        /// there at startup; if that move could not complete, an
-        /// initialized legacy cluster keeps opening from its old
-        /// folder (ACL-hardened on start) — data is never orphaned.
-        /// </summary>
-        public static string DataDirectory =>
-            File.Exists(Path.Combine(AppPaths.Database, "pgsql-data", "PG_VERSION"))
-            || !File.Exists(Path.Combine(LegacyDataDirectory, "PG_VERSION"))
-                ? Path.Combine(AppPaths.Database, "pgsql-data")
-                : LegacyDataDirectory;
+        /// <summary>Bundled cluster lives inside its company
+        /// folder: Data/CompanyName/pgsql (owner layout
+        /// 2026-12-30). LayoutMig moves a legacy cluster there;
+        /// an initialized legacy cluster that could not move
+        /// keeps opening from its old folder, never orphaned.</summary>
+        public static string DataDirectory
+        {
+            get
+            {
+                try
+                {
+                    if (File.Exists(AppPaths.CompaniesIndex))
+                    {
+                        var companies = CoLocalStore
+                            .ReadIndexFile(AppPaths.CompaniesIndex).Companies;
+                        var owner = companies.FirstOrDefault(c => c.PgBundled)
+                            ?? companies.FirstOrDefault(c =>
+                                !string.IsNullOrWhiteSpace(c.PgDatabase));
+                        if (owner != null)
+                            return Path.Combine(
+                                AppPaths.ExistingCompanyDir(owner.Name, owner.Code),
+                                "pgsql");
+                    }
+                }
+                catch (Exception ex)
+                {
+                    AppHost.Errors.Report(ErrorCodes.FileAccessFailed, ex,
+                        "PgBundle.DataDirectory");
+                }
+                if (File.Exists(Path.Combine(LegacyDataDirectory, "PG_VERSION"))
+                    && !File.Exists(Path.Combine(
+                        AppPaths.Data, "pgsql-data", "PG_VERSION")))
+                    return LegacyDataDirectory;
+                return Path.Combine(AppPaths.Data, "pgsql-data");
+            }
+        }
 
         /// <summary>DPAPI-protected vendor password blob (employees only).</summary>
         public static string VendorPasswordPath =>
@@ -967,12 +1320,15 @@ public static class CoLocalStore
         // then rewritten encrypted and deleted: the company
         // index (names, paths, admin hashes) must not sit on
         // disk readable by anyone (owner 2026-12-30).
-        private static string LegacyStorePath =>
-            File.Exists(Path.Combine(AppPaths.Database, "companies.stci"))
-                ? Path.Combine(AppPaths.Database, "companies.stci")
-                : File.Exists(Path.Combine(AppPaths.Database, "companies.json"))
-                    ? Path.Combine(AppPaths.Database, "companies.json")
-                    : Path.Combine(AppPaths.Root, "data", "companies.json");
+        private static string LegacyStorePath => new[]
+            {
+                Path.Combine(AppPaths.Data, "companies.stci"),
+                Path.Combine(AppPaths.Root, "ERP", "Database", "coms.stci"),
+                Path.Combine(AppPaths.Data, "companies.json"),
+                Path.Combine(AppPaths.Root, "ERP", "Database", "companies.json"),
+                Path.Combine(AppPaths.Root, "data", "companies.json"),
+            }.FirstOrDefault(File.Exists)
+            ?? Path.Combine(AppPaths.Root, "data", "companies.json");
 
         public static StoredCoFile ReadIndexFile(string path)
         {
@@ -998,11 +1354,31 @@ public static class CoLocalStore
             File.Move(temp, StorePath, overwrite: true);
             foreach (var legacy in new[]
             {
-                Path.Combine(AppPaths.Database, "companies.stci"),
-                Path.Combine(AppPaths.Database, "companies.json"),
+                Path.Combine(AppPaths.Data, "companies.stci"),
+                Path.Combine(AppPaths.Data, "companies.json"),
                 Path.Combine(AppPaths.Root, "data", "companies.json")
             })
                 if (File.Exists(legacy)) File.Delete(legacy);
+        }
+
+        /// <summary>Data/&lt;CompanyName&gt; folder for a company id,
+        /// resolved from the encrypted index; null when unknown.</summary>
+        public static string? CompanyFolderFor(Guid companyId)
+        {
+            try
+            {
+                if (!File.Exists(AppPaths.CompaniesIndex)) return null;
+                var record = ReadIndexFile(AppPaths.CompaniesIndex)
+                    .Companies.FirstOrDefault(c => c.CompanyId == companyId);
+                return record is null ? null
+                    : AppPaths.ExistingCompanyDir(record.Name, record.Code);
+            }
+            catch (Exception ex)
+            {
+                AppHost.Errors.Report(ErrorCodes.FileAccessFailed, ex,
+                    "Company.CompanyFolderFor");
+                return null;
+            }
         }
 
         public static async Task<List<StoredCoRec>> LoadAsync()
@@ -1489,10 +1865,12 @@ public static class CoLocalStore
             var found = new List<StoredCoRec>();
             try
             {
-                if (!Directory.Exists(AppPaths.Database))
+                if (!Directory.Exists(AppPaths.Data))
                     return found;
                 foreach (var file in Directory.EnumerateFiles(
-                    AppPaths.Database, "*.db"))
+                    AppPaths.Data, "*.db", SearchOption.AllDirectories)
+                    .Where(f => !Path.GetFileName(f).Equals(
+                        "system.db", StringComparison.OrdinalIgnoreCase)))
                 {
                     try
                     {
@@ -1856,6 +2234,35 @@ public static class CoLocalStore
                         "CoRegSvc",
                         $"Code=APP-3008; Operation=UpdateCompanyProfile; Company={existing.Code}; Detail=ProviderChangeRequiresStDbConv");
                     return false;
+                }
+            }
+
+            // Owner layout: folder and data file carry the company
+            // name, so a rename moves both (key container follows).
+            if (existing != null
+                && !string.Equals(existing.Name, profile.Name,
+                    StringComparison.Ordinal)
+                && !string.IsNullOrWhiteSpace(existing.DbPath)
+                && File.Exists(existing.DbPath)
+                && SafeDir.IsUnderAppRoot(existing.DbPath))
+            {
+                var taken = existingList
+                    .Where(c => !string.Equals(c.Code, profile.Code,
+                        StringComparison.OrdinalIgnoreCase))
+                    .Select(c => AppPaths.CompanyFolderName(c.Name, c.Code));
+                var target = AppPaths.CompanyDbPath(
+                    profile.Name, profile.Code, taken);
+                if (!string.Equals(Path.GetFullPath(existing.DbPath),
+                        Path.GetFullPath(target), StringComparison.OrdinalIgnoreCase)
+                    && LayoutMig.MoveCompanyDb(existing.DbPath, target))
+                {
+                    DbEnc.RelocateKey(existing.DbPath, target);
+                    profile.DbPath = target;
+                    var oldDir = Path.GetDirectoryName(existing.DbPath);
+                    if (oldDir != null
+                        && Directory.Exists(oldDir)
+                        && !Directory.EnumerateFileSystemEntries(oldDir).Any())
+                        Directory.Delete(oldDir);
                 }
             }
 
@@ -2403,6 +2810,35 @@ private static string? ResolveConnectionString()
     // ========== CoCreateSvc.cs ==========
 public sealed class CoCreateSvc : ICoCreateSvc
     {
+        /// <summary>Owner layout: a managed SQLite company lives
+        /// at Data/&lt;CompanyName&gt;/&lt;CompanyName&gt;.db. An
+        /// explicit path outside the app root (tests, deliberate
+        /// custom location) is honored as given.</summary>
+        private static string ManagedDbPath(NewCoReq request, string code)
+        {
+            var requested = (request.DbPath ?? string.Empty).Trim();
+            var managed = requested.Length == 0
+                || SafeDir.IsUnderAppRoot(requested)
+                || System.Text.RegularExpressions.Regex.IsMatch(
+                    Path.GetFileName(requested), @"^ShouTech\d+\.db$",
+                    System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+            if (!managed) return requested;
+            var taken = new List<string>();
+            try
+            {
+                if (File.Exists(AppPaths.CompaniesIndex))
+                    taken = CoLocalStore.ReadIndexFile(AppPaths.CompaniesIndex)
+                        .Companies.Select(c =>
+                            AppPaths.CompanyFolderName(c.Name, c.Code)).ToList();
+            }
+            catch (Exception ex)
+            {
+                AppHost.Errors.Report(ErrorCodes.FileAccessFailed, ex,
+                    "Company.ManagedDbPath");
+            }
+            return AppPaths.CompanyDbPath(request.CompanyNameAr, code, taken);
+        }
+
         public async Task<CoCreateResult> CreateAsync(NewCoReq request)
         {
             WriteGate.EnsureWrite();
@@ -2652,7 +3088,7 @@ public sealed class CoCreateSvc : ICoCreateSvc
                 // fields beside it; the password is protected, never plain.
                 DbPath = provider == "postgresql"
                     ? request.PgDatabase.Trim()
-                    : request.DbPath.Trim(),
+                    : ManagedDbPath(request, code),
                 PgHost = provider == "postgresql" ? request.PgHost.Trim() : string.Empty,
                 PgPort = provider == "postgresql" ? request.PgPort : 5432,
                 PgDatabase = provider == "postgresql" ? request.PgDatabase.Trim() : string.Empty,

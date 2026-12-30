@@ -24,16 +24,18 @@ public sealed class PurchaseDocumentAttachmentService
     private readonly Func<string,string,string,Task> _audit;
     private readonly string _root;
     private readonly string? _legacyRoot;
-    public PurchaseDocumentAttachmentService(IPurchaseDocumentAttachmentRepository repository,OrderService orders,Func<string,bool> hasPermission,Func<string,string,string,Task> audit,string? storageRoot=null)
+    private readonly Func<Guid,string?>? _companyFolder;
+    public PurchaseDocumentAttachmentService(IPurchaseDocumentAttachmentRepository repository,OrderService orders,Func<string,bool> hasPermission,Func<string,string,string,Task> audit,string? storageRoot=null,Func<Guid,string?>? companyFolder=null)
     {
         _repository=repository??throw new ArgumentNullException(nameof(repository));_orders=orders??throw new ArgumentNullException(nameof(orders));
         _hasPermission=hasPermission??throw new ArgumentNullException(nameof(hasPermission));_audit=audit??throw new ArgumentNullException(nameof(audit));
-        // Attachments live with the database files in the Database
-        // folder (three-folder layout). The pre-consolidation
-        // Attachments folder is read as a fallback if the startup
-        // layout migration could not move a file yet.
-        _root=Path.GetFullPath(storageRoot??Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"ShouTech","ERP","Database","Attachments"));
-        _legacyRoot=storageRoot is null?Path.GetFullPath(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"ShouTech","Attachments")):null;
+        // Attachments live inside the company folder:
+        // Data/<CompanyName>/att/<storage-key> (owner layout
+        // 2026-12-30; the app resolves the folder by company id).
+        // Legacy Attachments folders are read as fallback only.
+        _companyFolder=companyFolder;
+        _root=Path.GetFullPath(storageRoot??Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"ShouTech","Data"));
+        _legacyRoot=storageRoot is null?Path.GetFullPath(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"ShouTech","ERP","Database","Attachments")):null;
     }
 
     // ------------------------------------------------------------ purchase (086)
@@ -131,7 +133,7 @@ public sealed class PurchaseDocumentAttachmentService
         while(true){var read=await source.ReadAsync(buffer.AsMemory(0,buffer.Length),ct).ConfigureAwait(false);if(read==0)break;length+=read;if(length>MaxBytes)throw new InvalidOperationException("Attachment exceeds the 25 MB limit.");await memory.WriteAsync(buffer.AsMemory(0,read),ct).ConfigureAwait(false);}
         if(length==0)throw new InvalidOperationException("Empty attachments are not allowed.");
         var bytes=memory.ToArray();ValidateSignature(Path.GetExtension(safeName),bytes);
-        var id=Guid.NewGuid();var storageKey=id.ToString("N");var companyFolder=Path.Combine(_root,companyId.ToString("N"));Directory.CreateDirectory(companyFolder);
+        var id=Guid.NewGuid();var storageKey=id.ToString("N");var companyFolder=CompanyFolder(companyId);Directory.CreateDirectory(companyFolder);
         var fullPath=SafePath(companyFolder,storageKey);await File.WriteAllBytesAsync(fullPath,bytes,ct).ConfigureAwait(false);
         var item=new PurchaseDocumentAttachment(id,companyId,documentId,storageKey,safeName,NormalizeMediaType(mediaType,Path.GetExtension(safeName)),length,Convert.ToHexString(SHA256.HashData(bytes)).ToLowerInvariant(),actor.Trim(),AppClock.UtcNow,ownerKind,ownerRef);
         try
@@ -174,7 +176,7 @@ public sealed class PurchaseDocumentAttachmentService
         var item=await _repository.FindAsync(companyId,attachmentId,ct).ConfigureAwait(false)
             ??throw new FileNotFoundException("Attachment was not found.");
         RequirePermission(ViewPermissionFor(item.OwnerKind));
-        var path=SafePath(Path.Combine(_root,companyId.ToString("N")),item.StorageKey);
+        var path=SafePath(CompanyFolder(companyId),item.StorageKey);
         if(!File.Exists(path)&&_legacyRoot is not null)
         {
             var legacyPath=SafePath(Path.Combine(_legacyRoot,companyId.ToString("N")),item.StorageKey);
@@ -227,6 +229,10 @@ public sealed class PurchaseDocumentAttachmentService
     private void RequirePermission(string code){if(!_hasPermission(code))throw new UnauthorizedAccessException("You do not have permission to access attachments.");}
     private static void RequireCompany(Guid id){if(id==Guid.Empty)throw new ArgumentException("Company is required.",nameof(id));}
     private static void RequireActor(string actor){if(string.IsNullOrWhiteSpace(actor))throw new ArgumentException("Actor is required.",nameof(actor));}
+    private string CompanyFolder(Guid companyId)
+        => _companyFolder?.Invoke(companyId) is { Length: > 0 } dir
+            ? Path.Combine(dir,"att")
+            : Path.Combine(_root,companyId.ToString("N"),"att");
     private static string SafePath(string folder,string key){if(key.Length!=32||key.Any(c=>!Uri.IsHexDigit(c)))throw new InvalidOperationException("Invalid attachment storage key.");var full=Path.GetFullPath(Path.Combine(folder,key));var root=Path.GetFullPath(folder)+Path.DirectorySeparatorChar;if(!full.StartsWith(root,StringComparison.OrdinalIgnoreCase))throw new InvalidOperationException("Attachment path escaped its company folder.");return full;}
     private static string NormalizeMediaType(string? value,string extension)=>extension.ToLowerInvariant() switch{".pdf"=>"application/pdf",".png"=>"image/png",".jpg" or ".jpeg"=>"image/jpeg",".xlsx"=>"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",".docx"=>"application/vnd.openxmlformats-officedocument.wordprocessingml.document",".csv"=>"text/csv",_=>string.IsNullOrWhiteSpace(value)?"application/octet-stream":value.Trim()};
     private static void ValidateSignature(string extension,byte[] bytes)

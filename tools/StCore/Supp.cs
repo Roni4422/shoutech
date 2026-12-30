@@ -74,7 +74,7 @@ public sealed class SupportStore
 
     public IReadOnlyList<SupportMessage> Messages => _messages;
 
-    private string IndexFile => Path.Combine(_dir, "messages.json");
+    private string IndexFile => Path.Combine(_dir, "sup.stc");
 
     public SupportMessage AddOutgoing(string text, IReadOnlyList<(string Name, byte[] Data)> images)
     {
@@ -90,7 +90,7 @@ public sealed class SupportStore
             if (!ok)
                 throw new InvalidOperationException(reason);
             var hash = Convert.ToHexString(SHA256.HashData(data));
-            var file = $"{id}-{hash[..12]}.img";
+            var file = $"sup-{id}-{hash[..12]}.img";
             File.WriteAllBytes(Path.Combine(_dir, file), data);
             stored.Add(new SupportImage(file, ImageRules.SniffMime(data)!, hash, data.Length));
             _ = name;

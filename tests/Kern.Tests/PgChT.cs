@@ -14,7 +14,7 @@ namespace Kern.Tests;
 // with its connection fields and bundled flag, and the password must
 // never appear in the record in plaintext. The bundled password is
 // set only by ShouTech employees, and the per-user folder holds
-// exactly three folders: Settings, Database, and Backups.
+// exactly two folders: Data and Backups (owner 2026-12-30).
 public class PgChoiceTests
 {
     [Theory]
@@ -279,7 +279,7 @@ public class PgChoiceTests
     [Fact]
     public void VendorPasswordStore_LivesInSettingsFolder()
         => Assert.Equal(
-            Path.Combine(AppPaths.Settings, "pgsql-vendor.pwd"),
+            Path.Combine(AppPaths.Data, "pgp.stc"),
             PgBundle.VendorPasswordPath);
 
     // Safe place: the Database folder under the per-user app root
@@ -290,85 +290,109 @@ public class PgChoiceTests
         Assert.True(SafeDir.IsUnderAppRoot(AppPaths.Database));
         Assert.True(SafeDir.IsUnderAppRoot(PgBundle.DataDirectory));
         Assert.True(SafeDir.IsProtectedPath(AppPaths.Database));
-        Assert.False(SafeDir.IsProtectedPath(AppPaths.Settings));
+        Assert.True(SafeDir.IsProtectedPath(AppPaths.Settings)); // Settings alias = Data
         Assert.False(SafeDir.IsUnderAppRoot(Path.GetTempPath()));
         Assert.False(SafeDir.IsUnderAppRoot(""));
         Assert.False(SafeDir.IsUnderAppRoot(null));
     }
 
-    // Three-folder layout: existing installs keep working. The
-    // legacy scattered folders move into Settings (user prefs,
-    // machine info, user info), Database (company files, bundled
-    // PostgreSQL data, sync, attachments), and Backups, with every
-    // file's contents intact and only the three folders left.
+    // Owner layout 2026-12-30 20:57: ShouTech holds ONLY Data
+    // and Backups; inside Data one folder per company named by
+    // the company name with <CompanyName>.db inside, opaque
+    // containers as files in the Data root, nothing else.
     [Fact]
-    public void LayoutMig_MovesLegacyLayout_IntoThreeFolders()
+    public void AppPaths_OnlyDataAndBackupsUnderRoot()
+    {
+        Assert.Equal("ShouTech", Path.GetFileName(AppPaths.Root));
+        Assert.Equal(Path.Combine(AppPaths.Root, "Data"), AppPaths.Data);
+        Assert.Equal(Path.Combine(AppPaths.Root, "Backups"), AppPaths.Backups);
+        Assert.Equal(AppPaths.Data, AppPaths.Settings);
+        Assert.Equal(AppPaths.Data, AppPaths.Database);
+        Assert.Equal(AppPaths.Data, AppPaths.Security);
+        Assert.Equal(AppPaths.Data, AppPaths.Cfg);
+        Assert.Equal(AppPaths.Data, AppPaths.Sync);
+        Assert.Equal(
+            Path.Combine(AppPaths.Data, "Acme Trading", "Acme Trading.db"),
+            AppPaths.CompanyDbPath("Acme Trading", "001"));
+        // Same company name twice: code suffix on folder and file.
+        Assert.Equal(
+            Path.Combine(AppPaths.Data, "Acme Trading (002)", "Acme Trading (002).db"),
+            AppPaths.CompanyDbPath("Acme Trading", "002",
+                new[] { "Acme Trading" }));
+        // Invalid characters collapse; reserved/empty fall back.
+        Assert.Equal("A B", AppPaths.CompanyFolderName("A/B", "001"));
+        Assert.Equal("CON (001)", AppPaths.CompanyFolderName("CON", "001"));
+        Assert.Equal("001", AppPaths.CompanyFolderName("  ", "001"));
+    }
+
+    [Fact]
+    public void LayoutMig_MovesErpTree_IntoDataAndBackupsOnly()
     {
         var roots = NewTempRoots();
         try
         {
             var root = roots.Root;
+            var erp = Path.Combine(root, "ERP");
+            Write(Path.Combine(erp, "Settings", "lic.stc"), "lic");
+            Write(Path.Combine(erp, "Settings", "kys", "abc.stc"), "key");
+            Write(Path.Combine(erp, "Settings", "msc", "smtp.protected"), "secret");
+            Write(Path.Combine(erp, "Settings", "eiv", "cert.pfx.protected"), "cert");
+            Write(Path.Combine(erp, "Database", "system.db"), "sys");
+            Write(Path.Combine(erp, "Database", "ShouTech001.db"), "db");
+            Write(Path.Combine(erp, "Database", "pgsql-data", "PG_VERSION"), "16");
+            Write(Path.Combine(erp, "Backups", "001", "backup.zip"), "backup");
             Write(Path.Combine(root, "userprefs.json"), "prefs");
-            Write(Path.Combine(root, "serwin.json"), "serwin");
-            Write(Path.Combine(root, "Prefs", "001_admin.prefs.json"), "bag");
             Write(Path.Combine(root, "cfg", "device.json"), "device");
-            Write(Path.Combine(root, "cfg", "device.id"), "device-id");
-            Write(Path.Combine(root, "cfg", "license.local.json"), "license");
-            Write(Path.Combine(root, "cfg", "user.dat"), "user-info");
-            Write(Path.Combine(root, "Security", "stei-signing.key"), "signing");
-            Write(Path.Combine(root, "Security", "pgsql-vendor.pwd"), "vendor");
-            Write(Path.Combine(root, "sec", "xpt.key"), "xpt");
-            Write(Path.Combine(roots.RoamingShouTech, "pos-settings.json"), "pos");
-            Write(Path.Combine(roots.RoamingShouTech, "barcode-design.cfg"), "barcode");
-            Write(Path.Combine(roots.ProgramDataShouTech, "sec", "bkpkey.dat"), "bkp");
-            Write(Path.Combine(roots.LocalShouTech, "einvoice", "cert.csid.protected"), "csid");
-            Write(Path.Combine(root, "data", "companies.json"), "companies");
-            Write(Path.Combine(root, "data", "pgsql-data", "PG_VERSION"), "16");
-            Write(Path.Combine(root, "data", "pgsql-data", "base", "file"), "pgdata");
-            Write(Path.Combine(root, "data", "extra.dat"), "extra");
-            Write(Path.Combine(root, "sync", "queue.json"), "queue");
-            Write(Path.Combine(root, "sync", "snapshots", "users.json"), "snap");
-            Write(Path.Combine(roots.LocalShouTech, "Attachments", "co", "key"), "attachment");
-            Write(Path.Combine(root, "Database", "ShouTech001.db"), "db");
-            Write(Path.Combine(root, "Backups", "001", "backup.zip"), "backup");
+            var index = new StoredCoFile
+            {
+                Companies = new System.Collections.Generic.List<StoredCoRec>
+                {
+                    new()
+                    {
+                        Code = "001", Name = "Acme Trading",
+                        DatabaseProvider = "SQLite",
+                        DbPath = Path.Combine(erp, "Database", "ShouTech001.db"),
+                    },
+                    new()
+                    {
+                        Code = "002", Name = "Acme Trading",
+                        DatabaseProvider = "SQLite",
+                        DbPath = Path.Combine(erp, "Database", "ShouTech002.db"),
+                    },
+                }
+            };
+            Write(Path.Combine(erp, "Database", "ShouTech002.db"), "db2");
+            Directory.CreateDirectory(Path.Combine(erp, "Database"));
+            File.WriteAllBytes(Path.Combine(erp, "Database", "coms.stci"),
+                CoLocalStore.EncryptIndex(index));
 
             LayoutMig.Run(roots);
 
-            var settings = Path.Combine(root, "Settings");
-            var database = Path.Combine(root, "Database");
-            Assert.Equal("prefs", Read(Path.Combine(settings, "userprefs.json")));
-            Assert.Equal("serwin", Read(Path.Combine(settings, "serwin.json")));
-            Assert.Equal("bag", Read(Path.Combine(settings, "001_admin.prefs.json")));
-            Assert.Equal("device", Read(Path.Combine(settings, "device.json")));
-            Assert.Equal("device-id", Read(Path.Combine(settings, "device.id")));
-            Assert.Equal("license", Read(Path.Combine(settings, "license.local.json")));
-            Assert.Equal("user-info", Read(Path.Combine(settings, "user.dat")));
-            Assert.Equal("signing", Read(Path.Combine(settings, "stei-signing.key")));
-            Assert.Equal("vendor", Read(Path.Combine(settings, "pgsql-vendor.pwd")));
-            Assert.Equal("xpt", Read(Path.Combine(settings, "xpt.key")));
-            Assert.Equal("pos", Read(Path.Combine(settings, "pos-settings.json")));
-            Assert.Equal("barcode", Read(Path.Combine(settings, "barcode-design.cfg")));
-            Assert.Equal("bkp", Read(Path.Combine(settings, "bkpkey.dat")));
-            Assert.Equal("csid", Read(Path.Combine(settings, "einvoice", "cert.csid.protected")));
-
-            Assert.Equal("companies", Read(Path.Combine(database, "companies.json")));
-            Assert.Equal("16", Read(Path.Combine(database, "pgsql-data", "PG_VERSION")));
-            Assert.Equal("pgdata", Read(Path.Combine(database, "pgsql-data", "base", "file")));
-            Assert.Equal("extra", Read(Path.Combine(database, "extra.dat")));
-            Assert.Equal("queue", Read(Path.Combine(database, "sync", "queue.json")));
-            Assert.Equal("snap", Read(Path.Combine(database, "sync", "snapshots", "users.json")));
-            Assert.Equal("attachment", Read(Path.Combine(database, "Attachments", "co", "key")));
-            Assert.Equal("db", Read(Path.Combine(database, "ShouTech001.db")));
-            Assert.Equal("backup", Read(Path.Combine(root, "Backups", "001", "backup.zip")));
-
+            var data = Path.Combine(root, "Data");
+            Assert.Equal("db", Read(Path.Combine(
+                data, "Acme Trading", "Acme Trading.db")));
+            Assert.Equal("db2", Read(Path.Combine(
+                data, "Acme Trading (002)", "Acme Trading (002).db")));
+            Assert.Equal("lic", Read(Path.Combine(data, "lic.stc")));
+            Assert.Equal("key", Read(Path.Combine(data, "abc.stc")));
+            Assert.Equal("secret", Read(Path.Combine(data, "msc-smtp.protected")));
+            Assert.Equal("cert", Read(Path.Combine(data, "eiv-cert.pfx.protected")));
+            Assert.Equal("sys", Read(Path.Combine(data, "system.db")));
+            Assert.Equal("prefs", Read(Path.Combine(data, "userprefs.json")));
+            Assert.Equal("device", Read(Path.Combine(data, "device.json")));
+            Assert.Equal("backup", Read(Path.Combine(
+                root, "Backups", "001", "backup.zip")));
+            Assert.True(File.Exists(Path.Combine(data, "coms.stci")));
+            var moved = CoLocalStore.ReadIndexFile(
+                Path.Combine(data, "coms.stci")).Companies;
+            Assert.Equal(Path.Combine(data, "Acme Trading", "Acme Trading.db"),
+                moved[0].DbPath);
+            Assert.False(Directory.Exists(erp));
             var folders = Directory.GetDirectories(root)
                 .Select(Path.GetFileName)
                 .OrderBy(n => n, System.StringComparer.Ordinal)
                 .ToArray();
-            Assert.Equal(new[] { "Backups", "Database", "Settings" }, folders);
-            Assert.False(File.Exists(Path.Combine(root, "userprefs.json")));
-            Assert.False(Directory.Exists(Path.Combine(root, "data")));
-            Assert.False(Directory.Exists(Path.Combine(root, "cfg")));
+            Assert.Equal(new[] { "Backups", "Data" }, folders);
         }
         finally
         {
@@ -384,22 +408,18 @@ public class PgChoiceTests
         {
             var root = roots.Root;
             Write(Path.Combine(root, "userprefs.json"), "legacy-prefs");
-            Write(Path.Combine(root, "Settings", "userprefs.json"), "new-prefs");
-            Write(Path.Combine(root, "data", "companies.json"), "legacy-companies");
-            Write(Path.Combine(root, "Database", "companies.json"), "new-companies");
-            Write(Path.Combine(root, "data", "pgsql-data", "PG_VERSION"), "legacy");
-            Write(Path.Combine(root, "data", "pgsql-data", "legacy-only"), "legacy");
-            Write(Path.Combine(root, "Database", "pgsql-data", "PG_VERSION"), "new");
+            Write(Path.Combine(root, "Data", "userprefs.json"), "new-prefs");
+            Write(Path.Combine(root, "ERP", "Database", "pgsql-data", "PG_VERSION"), "legacy");
+            Write(Path.Combine(root, "ERP", "Database", "pgsql-data", "legacy-only"), "legacy");
+            Write(Path.Combine(root, "Data", "pgsql-data", "PG_VERSION"), "new");
 
             LayoutMig.Run(roots);
 
-            Assert.Equal("new-prefs", Read(Path.Combine(root, "Settings", "userprefs.json")));
+            Assert.Equal("new-prefs", Read(Path.Combine(root, "Data", "userprefs.json")));
             Assert.Equal("legacy-prefs", Read(Path.Combine(root, "userprefs.json")));
-            Assert.Equal("new-companies", Read(Path.Combine(root, "Database", "companies.json")));
-            Assert.Equal("legacy-companies", Read(Path.Combine(root, "data", "companies.json")));
-            Assert.Equal("new", Read(Path.Combine(root, "Database", "pgsql-data", "PG_VERSION")));
-            Assert.False(File.Exists(Path.Combine(root, "Database", "pgsql-data", "legacy-only")));
-            Assert.True(File.Exists(Path.Combine(root, "data", "pgsql-data", "legacy-only")));
+            Assert.Equal("new", Read(Path.Combine(root, "Data", "pgsql-data", "PG_VERSION")));
+            Assert.True(File.Exists(Path.Combine(
+                root, "ERP", "Database", "pgsql-data", "legacy-only")));
         }
         finally
         {
@@ -414,21 +434,21 @@ public class PgChoiceTests
         try
         {
             var root = roots.Root;
-            Write(Path.Combine(root, "userprefs.json"), "prefs");
-            Write(Path.Combine(root, "data", "companies.json"), "companies");
-            Write(Path.Combine(root, "data", "pgsql-data", "PG_VERSION"), "16");
+            Write(Path.Combine(root, "ERP", "Settings", "lic.stc"), "lic");
+            Write(Path.Combine(root, "ERP", "Database", "ShouTech001.db"), "db");
 
             LayoutMig.Run(roots);
             LayoutMig.Run(roots);
 
-            Assert.Equal("prefs", Read(Path.Combine(root, "Settings", "userprefs.json")));
-            Assert.Equal("companies", Read(Path.Combine(root, "Database", "companies.json")));
-            Assert.Equal("16", Read(Path.Combine(root, "Database", "pgsql-data", "PG_VERSION")));
+            var data = Path.Combine(root, "Data");
+            Assert.Equal("lic", Read(Path.Combine(data, "lic.stc")));
+            Assert.Equal("db", Read(Path.Combine(
+                data, "ShouTech001", "ShouTech001.db")));
             var folders = Directory.GetDirectories(root)
                 .Select(Path.GetFileName)
                 .OrderBy(n => n, System.StringComparer.Ordinal)
                 .ToArray();
-            Assert.Equal(new[] { "Backups", "Database", "Settings" }, folders);
+            Assert.Equal(new[] { "Backups", "Data" }, folders);
         }
         finally
         {
@@ -458,7 +478,7 @@ public class PgChoiceTests
         var baseDir = Path.Combine(
             Path.GetTempPath(), "shoutech-layout-" + System.Guid.NewGuid().ToString("N"));
         return new LayoutMig.Roots(
-            Path.Combine(baseDir, "ERP"),
+            Path.Combine(baseDir, "ShouTech"),
             Path.Combine(baseDir, "Local", "ShouTech"),
             Path.Combine(baseDir, "Roaming", "ShouTech"),
             Path.Combine(baseDir, "ProgramData", "ShouTech"));
