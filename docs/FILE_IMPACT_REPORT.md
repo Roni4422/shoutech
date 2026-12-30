@@ -1,6 +1,6 @@
 # File Impact Report
 
-Generated from commit: `aeac83695d5ab7059a790f04e5869436312a8299`
+Generated from commit: `33c618bf1cb90eae00e8daa10552247f8207a77e`
 
 This report ranks files by the number of distinct tracked source files that reference them in the current best-effort semantic graph. A high count means a change may have a wider impact; it is not a measure of file quality or proof of runtime usage.
 
@@ -9,18 +9,18 @@ This report ranks files by the number of distinct tracked source files that refe
 | File | Direct dependents |
 |---|---:|
 | `src/Dom/ErrorCodes.cs` | 312 |
-| `app/SvcApp/AppHost.cs` | 240 |
-| `src/Infra/GuardedDb.cs` | 189 |
-| `src/Dom/NumFmt.cs` | 181 |
+| `app/SvcApp/AppHost.cs` | 241 |
+| `src/Infra/GuardedDb.cs` | 191 |
+| `src/Dom/NumFmt.cs` | 182 |
 | `app/SvcApp/ErrorCatalog.cs` | 179 |
-| `app/SvcApp/Permissions.cs` | 156 |
+| `app/SvcApp/Permissions.cs` | 158 |
 | `app/Views/BaseWin.cs` | 149 |
 | `app/Views/AppState.cs` | 144 |
 | `app/Views/F2WinUi.cs` | 125 |
 | `app/AppConfig.cs` | 95 |
 | `app/SvcApp/VisuId.cs` | 91 |
-| `app/SvcApp/Auth.cs` | 81 |
-| `app/SvcApp/Data.cs` | 80 |
+| `app/SvcApp/Auth.cs` | 83 |
+| `app/SvcApp/Data.cs` | 81 |
 | `app/SvcApp/SchMig.cs` | 74 |
 | `app/SvcApp/Localization.cs` | 72 |
 | `app/SvcApp/DlgSvc.cs` | 65 |
@@ -54,6 +54,6 @@ See `project_graph`, `dependency_injection` and `window_catalog` in `FILE_SEMANT
 3. Search for reflection, dependency-injection registrations, resource keys, generated code and runtime-composed paths; these may not be represented.
 4. Build the affected projects and run their tests. Do not delete a file solely because this report shows no dependents.
 
-Scope: 594 C# files, 30 XAML files and 25 native C/C++ files; 5159 C# edges, 77 XAML edges and 52 native include edges.
+Scope: 596 C# files, 30 XAML files and 25 native C/C++ files; 5172 C# edges, 77 XAML edges and 52 native include edges.
 
 The graph is best-effort. Unresolved framework or cross-project symbols, conditional native includes, compiler include paths, reflection, runtime DI, generated code, dynamic resource keys and runtime-composed paths can be absent.

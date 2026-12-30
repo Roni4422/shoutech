@@ -1,12 +1,12 @@
 {
   "schema_version": 3,
-  "generated_from_commit": "aeac83695d5ab7059a790f04e5869436312a8299",
+  "generated_from_commit": "33c618bf1cb90eae00e8daa10552247f8207a77e",
   "analyzer": "Roslyn C# semantic symbol binding, WPF XAML class/resource/source references, and local C/C\u002B\u002B include resolution",
   "scope": {
-    "csharp_files": 594,
+    "csharp_files": 596,
     "xaml_files": 30,
     "native_files": 25,
-    "resolved_symbol_nodes": 825622,
+    "resolved_symbol_nodes": 827783,
     "csharp_files_included": "All tracked C# source files across the repository, including app/, src/, tests/, tools/, svc/, dev/ and root entry points. Historical archive snapshots and generated build output are excluded.",
     "limitation": "Best-effort cross-project Roslyn binding plus local C/C\u002B\u002B include resolution. Unresolved external/package/WPF symbols, project-specific build constants, conditional includes and compiler include paths may prevent some bindings. Reflection, runtime DI registration, generated code, dynamic resource keys and runtime-composed paths may be absent."
   },
@@ -1065,6 +1065,14 @@
       "src/Infra/BudRp.cs",
       "src/Infra/GuardedDb.cs",
       "src/Infra/PosRp.cs"
+    ],
+    "app/SvcApp/RptAudit.cs": [
+      "app/SvcApp/AppHost.cs",
+      "app/SvcApp/Auth.cs",
+      "app/SvcApp/Data.cs",
+      "app/SvcApp/Permissions.cs",
+      "src/Dom/NumFmt.cs",
+      "src/Infra/GuardedDb.cs"
     ],
     "app/SvcApp/RptNav.cs": [
       "app/InvDoc.cs",
@@ -3496,6 +3504,7 @@
       "app/SvcApp/Permissions.cs",
       "app/SvcApp/PrnPg.cs",
       "app/SvcApp/Rpt.cs",
+      "app/SvcApp/RptAudit.cs",
       "app/SvcApp/UiScaleSvc.cs",
       "app/SvcApp/VisuId.cs",
       "app/SvcApp/WinPref.cs",
@@ -5453,6 +5462,14 @@
       "app/Views/LookupSuggest.cs"
     ],
     "tests/Kern.Tests/RowNumT.cs": [
+      "app/GrdTbB.cs",
+      "src/Infra/MigBdR.cs"
+    ],
+    "tests/Kern.Tests/RptAuditT.cs": [
+      "app/SvcApp/Auth.cs",
+      "app/SvcApp/Permissions.cs",
+      "app/SvcApp/RptAudit.cs",
+      "src/Infra/GuardedDb.cs",
       "src/Infra/MigBdR.cs"
     ],
     "tests/Kern.Tests/RptCatT.cs": [
@@ -6710,7 +6727,8 @@
       "app/Views/RptBase.cs",
       "app/Views/RptGrV.xaml.cs",
       "app/Views/SetlWin.cs",
-      "app/Views/WhsWin.xaml.cs"
+      "app/Views/WhsWin.xaml.cs",
+      "tests/Kern.Tests/RowNumT.cs"
     ],
     "app/InvDoc.cs": [
       "app/DocDesign.cs",
@@ -7005,6 +7023,7 @@
       "app/SvcApp/RcyBnS.cs",
       "app/SvcApp/RibbonNav.cs",
       "app/SvcApp/Rpt.cs",
+      "app/SvcApp/RptAudit.cs",
       "app/SvcApp/RptNav.cs",
       "app/SvcApp/RptSch.cs",
       "app/SvcApp/SchMig.cs",
@@ -7215,6 +7234,7 @@
       "app/SvcApp/RcyBnS.cs",
       "app/SvcApp/RibbonNav.cs",
       "app/SvcApp/Rpt.cs",
+      "app/SvcApp/RptAudit.cs",
       "app/SvcApp/RptSch.cs",
       "app/SvcApp/ShellContext.cs",
       "app/SvcApp/StkPost.cs",
@@ -7260,6 +7280,7 @@
       "tests/Kern.Tests/Ph4ScT.cs",
       "tests/Kern.Tests/PosBdT.cs",
       "tests/Kern.Tests/RbcPmT.cs",
+      "tests/Kern.Tests/RptAuditT.cs",
       "tests/Kern.Tests/ScSecT.cs",
       "tests/Kern.Tests/StiRtT.cs",
       "tests/Kern.Tests/Unt1.cs",
@@ -7426,6 +7447,7 @@
       "app/SvcApp/PtyLgS.cs",
       "app/SvcApp/RcyBnS.cs",
       "app/SvcApp/Rpt.cs",
+      "app/SvcApp/RptAudit.cs",
       "app/SvcApp/RptSch.cs",
       "app/SvcApp/SchMig.cs",
       "app/SvcApp/Security.cs",
@@ -8193,6 +8215,7 @@
       "app/SvcApp/InvRepo.cs",
       "app/SvcApp/MsgSvc.cs",
       "app/SvcApp/PosPosting.cs",
+      "app/SvcApp/RptAudit.cs",
       "app/SvcApp/RptNav.cs",
       "app/SvcApp/RptSch.cs",
       "app/SvcApp/SrtRepo.cs",
@@ -8326,6 +8349,7 @@
       "tests/Kern.Tests/PtyUnT.cs",
       "tests/Kern.Tests/PurRptT.cs",
       "tests/Kern.Tests/RbcPmT.cs",
+      "tests/Kern.Tests/RptAuditT.cs",
       "tests/Kern.Tests/StiRtT.cs",
       "tools/EinvT/Program.cs",
       "tools/FinT/Program.cs",
@@ -8484,6 +8508,10 @@
       "tools/P2pT/Program.cs",
       "tools/SalRpt/Program.cs",
       "tools/StkRv/Program.cs"
+    ],
+    "app/SvcApp/RptAudit.cs": [
+      "app/Views/RptBase.cs",
+      "tests/Kern.Tests/RptAuditT.cs"
     ],
     "app/SvcApp/RptNav.cs": [
       "app/SvcApp/RbRpR.cs",
@@ -11463,6 +11491,7 @@
       "app/SvcApp/PrintSetSvc.cs",
       "app/SvcApp/RcyBnS.cs",
       "app/SvcApp/Rpt.cs",
+      "app/SvcApp/RptAudit.cs",
       "app/SvcApp/RptSch.cs",
       "app/SvcApp/Security.cs",
       "app/SvcApp/SelfChk.cs",
@@ -12009,6 +12038,7 @@
       "app/SvcApp/PtyLgS.cs",
       "app/SvcApp/RcyBnS.cs",
       "app/SvcApp/Rpt.cs",
+      "app/SvcApp/RptAudit.cs",
       "app/SvcApp/RptSch.cs",
       "app/SvcApp/SchMig.cs",
       "app/SvcApp/SrtRepo.cs",
@@ -12108,6 +12138,7 @@
       "tests/Kern.Tests/QltGtT.cs",
       "tests/Kern.Tests/RbcPmT.cs",
       "tests/Kern.Tests/RolT.cs",
+      "tests/Kern.Tests/RptAuditT.cs",
       "tests/Kern.Tests/RptCatT.cs",
       "tests/Kern.Tests/RptFxT.cs",
       "tests/Kern.Tests/RtrMfT.cs",
@@ -12255,6 +12286,7 @@
       "tests/Kern.Tests/MstCdT.cs",
       "tests/Kern.Tests/PayTypT.cs",
       "tests/Kern.Tests/RowNumT.cs",
+      "tests/Kern.Tests/RptAuditT.cs",
       "tests/Kern.Tests/SalePhT.cs",
       "tests/Kern.Tests/SchMgT.cs",
       "tests/Kern.Tests/ScInvT.cs",

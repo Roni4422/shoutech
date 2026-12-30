@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "aeac83695d5ab7059a790f04e5869436312a8299",
+  "generated_from_commit": "33c618bf1cb90eae00e8daa10552247f8207a77e",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -175,13 +175,13 @@
     },
     {
       "path": "app/GrdTbB.cs",
-      "bytes": 178251,
-      "lines": 4150,
-      "sha256": "13d5e6e1b0857a840007380ea1b7214fb9b3f2f3be3abffe0af236c4262e5a50",
-      "git_blob": "872edf2103e3729181209d9a1bb7116c3998e6a7",
+      "bytes": 187974,
+      "lines": 4358,
+      "sha256": "0d630af14b9eb4060071b39ec63ed4405343b040502c0086bd45851d919bbbd6",
+      "git_blob": "202021d53a53e4ae63eed21577a7ad7033e01e22",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
-      "description": "Standard Excel-like table behavior used by every DataGrid in the ERP. Provides row selection, a consistent right-click menu, row insertion/deletion, row-height expansion and copy helpers without requiring per-window XAML. Also owns the keyb"
+      "description": "One audited report row (Man 2026-12-30): returned by the provider registered through for a row that has been audited, null for a row that has not. The tooltip says who audited it and when; the central behavior paints the checked indicator b"
     },
     {
       "path": "app/InvDoc.cs",
@@ -565,40 +565,40 @@
     },
     {
       "path": "app/Resources/Lang/Ar.json",
-      "bytes": 473218,
-      "lines": 8546,
-      "sha256": "97dfdf8d1a1eab760ead4783c84d154afd9fd22802d0469c628b85e5aee11b87",
-      "git_blob": "ce770ebfd1452ba64d0e00a8aa137c106742c450",
+      "bytes": 473955,
+      "lines": 8559,
+      "sha256": "c7b55f93073eae21db09f102b71541a8ae523b9f58dd4c8e2eebdf94be5214fa",
+      "git_blob": "ad95969038f0fef64790ad186a4fe8a241a8577d",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
     },
     {
       "path": "app/Resources/Lang/En.json",
-      "bytes": 356624,
-      "lines": 8402,
-      "sha256": "e73e8f06c743230a1ad042f7c8dc84668ced6677b10657d6394b739d841f3e8e",
-      "git_blob": "9f53e85af5c1c550f3a2b09167a2cda1f1fe5e3b",
+      "bytes": 357201,
+      "lines": 8415,
+      "sha256": "d7ab4cfba7e814c5d5889e431afacb7c67b4847a580a9fe37e86e562ce74748d",
+      "git_blob": "b80a6b9c0ba0c1e9a68c7e6589306fb1cc5934f9",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
     },
     {
       "path": "app/Resources/Lang/Fr.json",
-      "bytes": 396381,
-      "lines": 8413,
-      "sha256": "c6ad4ab241626c075df7824f9ac662918cf8b5f4fdf2b51c058b807943a0e54c",
-      "git_blob": "bd9aa020a8e44eab5deb3c338729a06a5d7e5bc4",
+      "bytes": 397041,
+      "lines": 8426,
+      "sha256": "cbd00a245dacd22a94b416a6defda1cd436ea4f045a85cd073d2193e6e1f0bf7",
+      "git_blob": "1a629ffc55d33f5373e1bedf0f61b690c52c5d4e",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
     },
     {
       "path": "app/Resources/Lang/Tr.json",
-      "bytes": 374612,
-      "lines": 8413,
-      "sha256": "d4f31296b9fbe828a834564964f2c2dac3110971384f734891c46a0ecf7cf138",
-      "git_blob": "e2c8c991caad3afa76252ae1d67856b3911d752d",
+      "bytes": 375292,
+      "lines": 8426,
+      "sha256": "1c68a886d853ff273d76221c2aff4eb42923b30a200cfbe26d06a6621b3e9391",
+      "git_blob": "548ddff01d15fbb1647522166b35290ecea16d26",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
@@ -745,10 +745,10 @@
     },
     {
       "path": "app/SvcApp/Auth.cs",
-      "bytes": 87190,
-      "lines": 1851,
-      "sha256": "df7440a21546ff9d211b17b38b70c829e7233019ab987953d746c9d3e33af170",
-      "git_blob": "7f7c86388563764a5c3fbb3f225b88a6cbb67472",
+      "bytes": 87400,
+      "lines": 1854,
+      "sha256": "097cc5dd00d78f2aadb17d803150704fa4c3e84b095fd2003ea248caaae0281a",
+      "git_blob": "843e62168e782d21fa15e2c07f15d1cb9efd6b37",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Catalog error code for a failed sign-in (AUTH-2xxx). Carried for coded logging only: the user-facing message deliberately stays the generic invalid-credentials text for every failure, so the code never leaks whether an account exists or is "
@@ -1005,10 +1005,10 @@
     },
     {
       "path": "app/SvcApp/GridEngine.cs",
-      "bytes": 4766,
-      "lines": 89,
-      "sha256": "31d586d84df4495517691c739b2f5c24b6219db13fb7b940a2ed579c486706b8",
-      "git_blob": "95aea0844b84fba009418128f1d7f2129c270eef",
+      "bytes": 4822,
+      "lines": 91,
+      "sha256": "ba5f6a56e095a4aff98ba3cbb175f4ddb05cde1239e654c6c15f64d76f02ec5e",
+      "git_blob": "3c3db57daf60abff2225b360140411be6d90bd8c",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Application-wide policy for editable and read-only data tables. Domain windows own their columns and persistence; this engine owns shared Excel-like interaction, virtualization and visual defaults."
@@ -1225,10 +1225,10 @@
     },
     {
       "path": "app/SvcApp/Permissions.cs",
-      "bytes": 174257,
-      "lines": 3290,
-      "sha256": "65db33c11144529176be6a2046f77b379ae2216728eb134408d32e9b1476e0db",
-      "git_blob": "db846024f71a620a7c0e7de514d8a70832a08b9f",
+      "bytes": 174596,
+      "lines": 3296,
+      "sha256": "489520bf2556bff57a678e9855c59ae55a12c19966e36511a2a64484a56c9273",
+      "git_blob": "91d69a39ac6b4538ed5f08febbede534327c7f70",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Permission keys used across the system. Keep values stable after release."
@@ -1362,6 +1362,16 @@
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Sales report filter set (S2-R1): master codes collected by the Customer/Rep/CostCenter/Currency filter kinds; null/empty means \"all\". Customer matches sales_documents.party_code, Currency matches currency_code; Rep and CostCenter match the "
+    },
+    {
+      "path": "app/SvcApp/RptAudit.cs",
+      "bytes": 21038,
+      "lines": 461,
+      "sha256": "805f77c28cd90453851994fd3c5921db99310a765fb295cac980b83be59b5399",
+      "git_blob": "c95d38aa964a7843dfe04ef15b38161cda3d3f48",
+      "role": "C# source; inspect declarations and callers for semantic impact",
+      "area": "Desktop presentation layer and user interaction",
+      "description": "One stored report-row audit mark: the source document identity plus who marked it audited/reviewed and when (UTC)."
     },
     {
       "path": "app/SvcApp/RptNav.cs",
@@ -1635,10 +1645,10 @@
     },
     {
       "path": "app/Themes/VisuId.xaml",
-      "bytes": 248153,
-      "lines": 4806,
-      "sha256": "4836f7fdd1cbb112d7542a494e0bebd99f6cdad8c4873b0c7b4929bfa1d6ecd8",
-      "git_blob": "7adda5979293b24db6dd25e7c9f03325816236a8",
+      "bytes": 248864,
+      "lines": 4818,
+      "sha256": "9410c254b5daeec0fce8cc414b0d5a2f336dcbc419c9583e0c79f0f0d6c65121",
+      "git_blob": "efc2bdddd0089acef45edf1f32c6ae3869fa0c85",
       "role": "WPF UI or resource markup",
       "area": "Shared WPF styles, templates and visual themes",
       "description": "WPF UI or resource markup"
@@ -1785,10 +1795,10 @@
     },
     {
       "path": "app/Views/BaseWin.cs",
-      "bytes": 273108,
-      "lines": 6211,
-      "sha256": "d6c33c17db2afde8acf894f180e11acadcd3d8ab0ff7b2653b8f799b67f8435a",
-      "git_blob": "98e3229c33cdff5cb765cdec3781e43bb5626cbe",
+      "bytes": 273189,
+      "lines": 6212,
+      "sha256": "1c2610a5f81ec09ea75ca1cd83a6039055ab5b67ec106005bb8b08a97eb0358c",
+      "git_blob": "5cdc17e98ca4cad9d794ed513b2d882b9c9009bb",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Mandatory abstract base class for every secondary window in ShouTech ERP. Enforces the shell contract automatically for all derived windows: 1. Language - re-localizes live when the shell language changes. 2. Flow direction - RTL/LTR derive"
@@ -3195,10 +3205,10 @@
     },
     {
       "path": "app/Views/RptBase.cs",
-      "bytes": 120857,
-      "lines": 2781,
-      "sha256": "1c9352c44fdd5d6e6768bd98d738eed8d7c5418f4aaf72a90defe94a60d597d5",
-      "git_blob": "d149fd9b19d8d37d585132cfbd60c2c313274293",
+      "bytes": 132905,
+      "lines": 3062,
+      "sha256": "e3ecb2fb53d4f16cb9e9ad4af9b6a479ea0f6c65013442d6afc6538c0db20fb8",
+      "git_blob": "ad6db5ad9ae6a006e3ba1404b57b662372ee0aea",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Base window for every report in ShouTech ERP. Each report is an independent window class (per product decision) that inherits this base and only supplies: - columns + filters - rows for the current filter values The base provides, uniformly"
@@ -3645,10 +3655,10 @@
     },
     {
       "path": "dba/mig/checksums.json",
-      "bytes": 155076,
-      "lines": 3456,
-      "sha256": "f0f7512a02eed7153a9beb8ca0097decddf7446042040f3d4527e0fd86b2f658",
-      "git_blob": "9dd1fee7acfb266abd4d6e6cf4bc5b1dadb01efe",
+      "bytes": 155782,
+      "lines": 3472,
+      "sha256": "bf9aff96f07584ea7c66d338db7e5324388a7bcd1e274e83a07720bab8aef2a6",
+      "git_blob": "ec9fc4bc6eab219b04bedc6bbc8cec7e8ec1f138",
       "role": "Structured configuration, localization, or data",
       "area": "Canonical database definitions and forward-only migrations",
       "description": "Structured configuration, localization, or data"
@@ -3735,10 +3745,10 @@
     },
     {
       "path": "dba/mig/postgresql/sys.sql",
-      "bytes": 379199,
-      "lines": 2614,
-      "sha256": "14e4f32071ab3c987290c69e069e1a0105769f8aa10f58b9cb327e226ebe2092",
-      "git_blob": "326075f4217217acdf5ac6785fffba04e9e34ad4",
+      "bytes": 391555,
+      "lines": 2834,
+      "sha256": "8b45cb0c173dfe60560d07d4c3d498b0cdc4144631344091813672301f7aeb59",
+      "git_blob": "33724cca2778ad9570d161e75f723279dfda8f28",
       "role": "Database schema or migration SQL",
       "area": "Canonical database definitions and forward-only migrations",
       "description": "Database schema or migration SQL"
@@ -3835,10 +3845,10 @@
     },
     {
       "path": "dba/mig/sqlite/sys.sql",
-      "bytes": 352608,
-      "lines": 2937,
-      "sha256": "4e5387c39e4898036c6eba7f870eb4900ef4d623d593bc41796cd4a56f070721",
-      "git_blob": "50a41332c237addb4c3e3f4a5ec57dc3f1c7ac70",
+      "bytes": 372816,
+      "lines": 3262,
+      "sha256": "d3baeaef0617dfa566a9c02ff4e727ff326f8aa3a7a09e44dff9866fbca71ef4",
+      "git_blob": "bd7c7ac7dc5c7c630008cd2f455d83dda8f5e55f",
       "role": "Database schema or migration SQL",
       "area": "Canonical database definitions and forward-only migrations",
       "description": "Database schema or migration SQL"
@@ -4597,8 +4607,8 @@
       "path": "docs/FILE_DEPENDENCIES.json",
       "bytes": 856609,
       "lines": 19695,
-      "sha256": "75a1cce9527e6fc83ab0a8b13d626006d0b226ccf0fa92adea7d8b21dfed98f4",
-      "git_blob": "d2dd8a4b0eb3bf96279e65382c078ea2c046cffa",
+      "sha256": "05f5cac65254168b16f0d4289807ea37172f5443822b5f7a449836a1c6032838",
+      "git_blob": "d2f66726357704b46f8cacb9cfc32c4aa3497749",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4607,8 +4617,8 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2657,
       "lines": 59,
-      "sha256": "3b697d3f048a8566601c7eb4a26f381c290be480a66df88cbc9932a7a51592d4",
-      "git_blob": "265d4c22e701dabd04e32ab23f9a19b47e244ff0",
+      "sha256": "0eabb99d1598d3c03c7d3741ba2be6aa176b0073c78f42f17cd41ec896973c3c",
+      "git_blob": "1e5ac37ccedff8cad9396c5f9198c412b519ee8f",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
@@ -4617,8 +4627,8 @@
       "path": "docs/FILE_INDEX.md",
       "bytes": 300678,
       "lines": 1118,
-      "sha256": "47128c0869e672d3340494b50fbb39d5ce1094bbfa3e89853640224e1028a7b5",
-      "git_blob": "836cbfdf97230dbce754c161dc117095febe6d0b",
+      "sha256": "a656f40ed20a31c63d8af30d18b58a16a07d2002a3f7b065a6b14eb149bfa393",
+      "git_blob": "f2990b5624cf37d814963a2b2c629c2d5a1f2ad9",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
@@ -4627,8 +4637,8 @@
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "bytes": 474569,
       "lines": 15363,
-      "sha256": "115dfc2a1790422bd2a34538f38a015624e400701906706bc11930b0d635162b",
-      "git_blob": "160211a64a615774c6db5ae3f1cab6bddfc3b0b2",
+      "sha256": "6f7ecdd8d0e7fced1784d5b7f6db0b6f463c0ad0dde71a409a778081fe355fad",
+      "git_blob": "03fb7cd34e9cf5b69957a794ac3f5a31dae07419",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -8655,23 +8665,33 @@
     },
     {
       "path": "tests/Kern.Tests/RowNumT.cs",
-      "bytes": 7780,
-      "lines": 176,
-      "sha256": "b25135f906debe41e0f83c19de0450265853582828ae1f35b53655777eb61e98",
-      "git_blob": "b3339cdfdd28e6c73a6eb3576e87c4fb7fb97dd9",
+      "bytes": 12649,
+      "lines": 268,
+      "sha256": "4b4b6eb9ca31991f6cd835d3dc3367e4716b191bbf57483bea6b9f460958ad46",
+      "git_blob": "bec9009bb93c2fe9dd1126de7b7905061c54034d",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Service row-number column + audit line marks (Man 2026-12-24, docs/ROW_NUMBERS_2026-12-24.md). Source guards in the FamT style: WPF rows cannot instantiate headless here, so the central contracts are pinned in source and proven live on Man'"
     },
     {
       "path": "tests/Kern.Tests/RptAuditT.cs",
-      "bytes": 4979,
-      "lines": 116,
-      "sha256": "1b817ff1c98468d588b1a6eb22eb4ddd36473d151e503b4186602cefc153c585",
-      "git_blob": "be97b0126f0dc108d411b3964a940676be2c1c5a",
+      "bytes": 17749,
+      "lines": 387,
+      "sha256": "c7707a4fbfa0d584a640ae0403d965f399624f8f288a2a68d2fa5e3b668fded2",
+      "git_blob": "48a2c74ed1f8714e67d5ad87118fe950eb16bbab",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "All-reports audit guards (Man 2026-12-25): every report shows only Preview/Print/Close, rich common filters really filter, header filtering is family-wide, and totals never sum percents/averages/prices. Source-level guards: WPF cannot run o"
+    },
+    {
+      "path": "tests/Kern.Tests/RptAuditUiT.cs",
+      "bytes": 5693,
+      "lines": 131,
+      "sha256": "ae4609a385555bcb40a6438e575ddc91e629da603703df8b6bc4a5480a21d7f6",
+      "git_blob": "091235584c22c3423696098e6a94c33cc6e2f722",
+      "role": "C# source; inspect declarations and callers for semantic impact",
+      "area": "Automated regression, contract and integration tests",
+      "description": "Report row audit UI (Man 2026-12-30): right-mouse audit commands in RptBase, checkbox painted centrally by the row-number column, no extra report buttons. Source guards in the RowNumT style: WPF windows cannot instantiate headless here, so "
     },
     {
       "path": "tests/Kern.Tests/RptCatT.cs",
