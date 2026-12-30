@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "c3899f3f9627b3469d92884262534574a0fb5db4",
+  "generated_from_commit": "b9c5757106f3e12aa5da2596b2d8d79d56cc4cfb",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -155,10 +155,10 @@
     },
     {
       "path": "app/DocDesign.cs",
-      "bytes": 23512,
-      "lines": 519,
-      "sha256": "8763fad73f6a4849177559f3afd57fd847b8760af0f9f4ceedc606759649644b",
-      "git_blob": "2be2e8226121697051cb7dfac0e1b86bfaa084df",
+      "bytes": 25409,
+      "lines": 547,
+      "sha256": "ba159f57d5d7679a9e662a36dfa59aaa7d0cfb41bda23f1471571cdf9b488787",
+      "git_blob": "a82802837319349c1994bf1d3003b21eb8fde4ea",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "The six document kinds that carry print designs."
@@ -565,40 +565,40 @@
     },
     {
       "path": "app/Resources/Lang/Ar.json",
-      "bytes": 476099,
-      "lines": 8597,
-      "sha256": "582f6e3eaa569b36d00f3b1c496e863cdb51fd8b1a4890e15b307da4063188e4",
-      "git_blob": "a20f53a10108bcdf19101b520b2fc9d1f0bf423d",
+      "bytes": 476966,
+      "lines": 8604,
+      "sha256": "6b830233449b1a6a676f111f3a4204f9ad0f50f301ffb7be097b7829df81b3c7",
+      "git_blob": "4594b0faef658486fafa4c487efba2b6ca44301c",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
     },
     {
       "path": "app/Resources/Lang/En.json",
-      "bytes": 358907,
-      "lines": 8453,
-      "sha256": "6c3930f6e87538766710a3e6da2108942633f8577e05a710a5567c8e7ab90324",
-      "git_blob": "eb3d075aadecfcafae2d8440396c91dcbb079c15",
+      "bytes": 359605,
+      "lines": 8460,
+      "sha256": "06412756f8e20803ddac6b5c928c432e1614b190fec2f4d291d19adff51cecf5",
+      "git_blob": "13bdf6391ab0263c4b1c9828ee5a34e14b211273",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
     },
     {
       "path": "app/Resources/Lang/Fr.json",
-      "bytes": 398826,
-      "lines": 8464,
-      "sha256": "b090a364694834ec6948cbff987892daaffde5d5105f87789d3b90352b60de29",
-      "git_blob": "ccfeea2c79d3ce3bfe17b08037a0aa2b8e22a011",
+      "bytes": 399578,
+      "lines": 8471,
+      "sha256": "0a3bab6ea3a2566ed2687b2a443458a6d1ac5bb7eb3dedbc050ed25426ef4a21",
+      "git_blob": "9e855c496ac94a237050038b36f7f172bcd8cf10",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
     },
     {
       "path": "app/Resources/Lang/Tr.json",
-      "bytes": 377036,
-      "lines": 8464,
-      "sha256": "fac579ff97055f1af2ad5533291afeefbe984f932f8e0c84ed14389a7d6dae97",
-      "git_blob": "26e52827272572a5d1ff922bc1c4721274982700",
+      "bytes": 377721,
+      "lines": 8471,
+      "sha256": "199e08e9139834a2fac2a805898f6428e0b16f6150d9bd7e1fc2670a05867f5a",
+      "git_blob": "842bf3debc73c84b1ff5f85145193cc6e3a1ec2b",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
@@ -1115,10 +1115,10 @@
     },
     {
       "path": "app/SvcApp/InvPrn.cs",
-      "bytes": 55187,
-      "lines": 1212,
-      "sha256": "262a614ede7b66a41659a31701e74c9e2eee1df31bcf7b5bec137c750f552676",
-      "git_blob": "3d587ec1d34ad2bd61eb028355ccce7bd321e30e",
+      "bytes": 59038,
+      "lines": 1288,
+      "sha256": "a146bf3215f829f0fd3618ef9b53ebc1bdfda2375ba53d976c21007bc3003f1e",
+      "git_blob": "68386d4c1ae65b2519c4392475fa67d84e564c40",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Invoice print / PDF pipeline. Renders a professional bilingual-capable invoice visual then reuses / ."
@@ -1855,10 +1855,10 @@
     },
     {
       "path": "app/Views/BcdDesWin.cs",
-      "bytes": 74186,
-      "lines": 1532,
-      "sha256": "8d847ef8354b36a3d083c1dbcbf6bfd1a952ca19552f090c5db4bfbef95f9e90",
-      "git_blob": "b454d04f05092fca7ca6838da28442429af090ed",
+      "bytes": 72700,
+      "lines": 1505,
+      "sha256": "f73d62db21e54af85b78895e25ebff4735400279f833d910cdfdead5ed366753",
+      "git_blob": "65a8873fe011d69c872e48de7e7057f55151e023",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Phase 7B - \"Design barcode\" (Inventory > Barcode). A mini label-design page: a style toolbar at the top controls label size, fonts, colors, and visible elements, with a live preview of the barcode label rendered with the real Code-128 encod"
@@ -2545,10 +2545,10 @@
     },
     {
       "path": "app/Views/InvDesWin.cs",
-      "bytes": 33035,
-      "lines": 751,
-      "sha256": "1bb3dd2775c5fb0a2d3a96827829966fd63750b941184b0bbf7593fa6feb050a",
-      "git_blob": "6300e797350e0107d9aea2d7ad279ab358838fbb",
+      "bytes": 34638,
+      "lines": 785,
+      "sha256": "462f5f1c9180948d54ac48d3283cf7c85f7fe38639c547632d37c9a4a1587f52",
+      "git_blob": "6873855d0f334cd5d9ac5d48b74cf5785560ea03",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Invoice Designer (services phase B3): banded print designs for the six printable document kinds, stored per company in doc_designs (migration 116) and applied by InvPrn on the real print/PDF path. The design surface edits the band toggles, "
@@ -2585,10 +2585,10 @@
     },
     {
       "path": "app/Views/LabelDesignSurface.cs",
-      "bytes": 33174,
-      "lines": 695,
-      "sha256": "baee853484688da6ae831549071d8c6968bff4b431202f2f5cfd0b0facf53638",
-      "git_blob": "61b6c3c22feb86db8d33852edfd494fade777857",
+      "bytes": 40709,
+      "lines": 888,
+      "sha256": "9bad0030d448f7bc4770913675ab69357bd60c7fa629a9b30508b37d8bbaf702",
+      "git_blob": "91d184bd6436346f08a2e08fb0bcabc0f682c193",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "ShouTech's free-form label workspace. All stored coordinates and dimensions are millimetres; the canvas scale is only a screen presentation factor."
@@ -4667,8 +4667,8 @@
       "path": "docs/FILE_DEPENDENCIES.json",
       "bytes": 913577,
       "lines": 21039,
-      "sha256": "bdfe13b0f64f3993c34d8855141a75271669ee7cb413d669a3bda129ad4f5efe",
-      "git_blob": "8a2e6588de7e680f01965018b7aa6e8a8b706cac",
+      "sha256": "ac7bc805417d3dd32da575a17aed3a594be09d1b1881adb0dcd1758687ba6bee",
+      "git_blob": "5fb0da334ea49650931c73fb13ffd80c2e6c1f6e",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4677,8 +4677,8 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2660,
       "lines": 59,
-      "sha256": "9b62d6d5b1fffa5c3b94bb0aecd98f745346d2f7d3853b4167487624bebe5197",
-      "git_blob": "b932e02f709ddc2194c87b7eb5d4aa53be043226",
+      "sha256": "5882ad563d3c566b3323135f54c9ce3594da3bce5f53f737f6170d24192e5674",
+      "git_blob": "50b9acfe951f3eb30d46a1cf83bf3ba063180a19",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
@@ -4687,8 +4687,8 @@
       "path": "docs/FILE_INDEX.md",
       "bytes": 320164,
       "lines": 1197,
-      "sha256": "1668112bb788727c5de48c6f54c24e08336710847b9379888b1b850aeea1593d",
-      "git_blob": "f03c15db1bbef02f46702b5fdfb3fcd0bb9f22bf",
+      "sha256": "80062b1eaa49dfff994ccc97a0ecb520dd448271ec1ac15cd7b9679746e54a34",
+      "git_blob": "90432362a234d2ce1b14581c6a3574882f518f1a",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
@@ -4697,8 +4697,8 @@
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "bytes": 489387,
       "lines": 15863,
-      "sha256": "f576ac8971a091d6824bf5e88c6c16f88cd83c7c9fb436a23caa686b8a15314c",
-      "git_blob": "b40a9522a5a3a3598120a71c1d7716e2e946d6f0",
+      "sha256": "47f9c7e89bb2e8959d758b2eebcd4324e84fd7cc18ed51e57eaabc8f33238ef9",
+      "git_blob": "c34aaf88577a16a2af9ce72c2f77f99bc79893f6",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -5315,10 +5315,10 @@
     },
     {
       "path": "docs/PRINT_DESIGNER_STUDY.md",
-      "bytes": 10945,
-      "lines": 196,
-      "sha256": "cdaf3673af27a182ee84837c4caf485438cac45a301d34807c7e368f378f5d6d",
-      "git_blob": "71ff527af85c3a79e8da63bf8a6d96035dec0a54",
+      "bytes": 12179,
+      "lines": 218,
+      "sha256": "61b5eabe2f46edf789505e796e3e228d3679b24501885033eae129041001fae1",
+      "git_blob": "f83df87756cde517c797cbad3635349f8ca2d31c",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: Unified Print Designer — comparison study and chosen pattern"
@@ -7915,10 +7915,10 @@
     },
     {
       "path": "tests/Kern.Tests/BcdT.cs",
-      "bytes": 35483,
-      "lines": 759,
-      "sha256": "21b1003525c3c67015e10b02bf2dcf6353aae28718604b06d0f9999fd02ee9e1",
-      "git_blob": "78021ee0f29723b4d2b5d096d2a5c7f82abd35ab",
+      "bytes": 36227,
+      "lines": 771,
+      "sha256": "4a34f3dcc06020e24363b2b8841a7cb8008a021277e7b4cbe3887b7a1f8cbdd0",
+      "git_blob": "4daf68a6b0b96003241b2485ed6c4a251533fdef",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Barcode designer roll sizes are millimetres, never screen pixels. Presets cover the common adhesive rolls, custom sizes round-trip through the saved design, and a design saved before the millimetre fields existed keeps its physical size ins"
