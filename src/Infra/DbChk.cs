@@ -104,11 +104,20 @@ public static class DbConv
         foreach (var signature in targetForeignKeySet.Except(sourceForeignKeySet, StringComparer.OrdinalIgnoreCase).OrderBy(x => x, StringComparer.OrdinalIgnoreCase))
             schemaIssues.Add($"Target has extra foreign key '{signature}'.");
 
+        var sourceIndexes = await ReadIndexSignaturesAsync(source, sourceKind, sourceTables, schemaIssues, cancellationToken);
+        var targetIndexes = await ReadIndexSignaturesAsync(target, targetKind, targetTables, schemaIssues, cancellationToken);
+        var sourceIndexSet = new HashSet<string>(sourceIndexes, StringComparer.OrdinalIgnoreCase);
+        var targetIndexSet = new HashSet<string>(targetIndexes, StringComparer.OrdinalIgnoreCase);
+        foreach (var signature in sourceIndexSet.Except(targetIndexSet, StringComparer.OrdinalIgnoreCase).OrderBy(x => x, StringComparer.OrdinalIgnoreCase))
+            schemaIssues.Add($"Target is missing index '{signature}'.");
+        foreach (var signature in targetIndexSet.Except(sourceIndexSet, StringComparer.OrdinalIgnoreCase).OrderBy(x => x, StringComparer.OrdinalIgnoreCase))
+            schemaIssues.Add($"Target has extra index '{signature}'.");
+
         foreach (var issue in schemaIssues) blockers.Add("Schema mismatch: " + issue);
         foreach (var pair in conversionCounts.OrderBy(x => x.Key, StringComparer.OrdinalIgnoreCase))
             warnings.Add($"Explicit value conversion required for {pair.Value} column(s): {pair.Key}. The future copy stage must validate every non-null source value and abort atomically on invalid or lossy data.");
         warnings.Add("This is a structural preflight only. A passed result does not validate row values or authorize data copy, provider switch, or cutover.");
-        warnings.Add("Schema comparison covers tables, columns, normalized type families, nullability, primary-key membership, and foreign-key column mappings with update/delete/match actions. Index, trigger, check-constraint, default-expression, generated-column, deferrability, and sequence parity remain later gates.");
+        warnings.Add("Schema comparison covers tables, columns, normalized type families, nullability, primary-key membership, foreign-key column mappings/actions, and index uniqueness, method, ordered key terms, and normalized partial predicates. Trigger, check-constraint, default-expression, generated-column, deferrability, and sequence parity remain later gates.");
         warnings.Add("Read-only preflight only: it does not copy data, compare business balances, or authorize cutover.");
 
         return new DbConvReport(sourceKind, targetKind, sourceLedger.Count, targetLedger.Count,
@@ -490,6 +499,248 @@ public static class DbConv
             "p" => "partial",
             _ => match.Trim().ToLowerInvariant()
         };
+
+    private sealed record SqliteIndexInfo(string Name, bool Unique, string Origin, bool Partial);
+
+    private static async Task<List<string>> ReadIndexSignaturesAsync(
+        DbConnection connection, string provider, IReadOnlyList<string> tables,
+        List<string> schemaIssues, CancellationToken ct)
+    {
+        var result = new List<string>();
+        if (provider == "sqlite")
+        {
+            foreach (var table in tables)
+            {
+                var escapedTable = table.Replace("\"", "\"\"");
+                var indexes = new List<SqliteIndexInfo>();
+                await using (var list = connection.CreateCommand())
+                {
+                    list.CommandText = $"PRAGMA index_list(\"{escapedTable}\");";
+                    await using var reader = await list.ExecuteReaderAsync(ct);
+                    while (await reader.ReadAsync(ct))
+                    {
+                        indexes.Add(new SqliteIndexInfo(
+                            reader.GetString(1),
+                            Convert.ToInt32(reader.GetValue(2)) != 0,
+                            reader.IsDBNull(3) ? "c" : reader.GetString(3),
+                            reader.FieldCount > 4 && Convert.ToInt32(reader.GetValue(4)) != 0));
+                    }
+                }
+
+                foreach (var index in indexes.Where(x => !string.Equals(x.Origin, "pk", StringComparison.OrdinalIgnoreCase)))
+                {
+                    string? definition = null;
+                    await using (var sql = connection.CreateCommand())
+                    {
+                        sql.CommandText = "SELECT sql FROM sqlite_master WHERE type = 'index' AND name = @name;";
+                        var parameter = sql.CreateParameter();
+                        parameter.ParameterName = "@name";
+                        parameter.Value = index.Name;
+                        sql.Parameters.Add(parameter);
+                        definition = Convert.ToString(await sql.ExecuteScalarAsync(ct), System.Globalization.CultureInfo.InvariantCulture);
+                    }
+
+                    var parsed = ParseSqliteIndexDefinition(definition);
+                    var terms = new List<string>();
+                    var escapedIndex = index.Name.Replace("\"", "\"\"");
+                    await using (var info = connection.CreateCommand())
+                    {
+                        info.CommandText = $"PRAGMA index_xinfo(\"{escapedIndex}\");";
+                        await using var reader = await info.ExecuteReaderAsync(ct);
+                        while (await reader.ReadAsync(ct))
+                        {
+                            if (reader.FieldCount > 5 && Convert.ToInt32(reader.GetValue(5)) == 0)
+                                continue;
+                            var sequence = Convert.ToInt32(reader.GetValue(0));
+                            var name = reader.IsDBNull(2) ? null : reader.GetString(2);
+                            var term = sequence < parsed.Terms.Length
+                                ? parsed.Terms[sequence]
+                                : name ?? "<expression>";
+                            if (sequence >= parsed.Terms.Length && name is null)
+                                schemaIssues.Add($"SQLite index '{index.Name}' on '{table}' has an expression term that could not be read from its SQL definition.");
+                            if (Convert.ToInt32(reader.GetValue(3)) != 0
+                                && !term.EndsWith(" desc", StringComparison.OrdinalIgnoreCase))
+                                term += " DESC";
+                            var collation = reader.IsDBNull(4) ? string.Empty : reader.GetString(4);
+                            if (!string.IsNullOrWhiteSpace(collation)
+                                && !string.Equals(collation, "BINARY", StringComparison.OrdinalIgnoreCase)
+                                && !term.Contains("collate", StringComparison.OrdinalIgnoreCase))
+                                term += " COLLATE " + collation;
+                            terms.Add(NormalizeIndexSql(term));
+                        }
+                    }
+
+                    var predicate = index.Partial ? NormalizeIndexSql(parsed.Predicate) : string.Empty;
+                    if (index.Partial && predicate.Length == 0)
+                        schemaIssues.Add($"SQLite partial index '{index.Name}' on '{table}' has no readable predicate.");
+                    result.Add(BuildIndexSignature(table, index.Unique, "btree", terms, predicate));
+                }
+            }
+
+            return result.OrderBy(x => x, StringComparer.OrdinalIgnoreCase).ToList();
+        }
+
+        await using (var command = connection.CreateCommand())
+        {
+            command.CommandText = """
+                SELECT table_row.relname,
+                       index_row.indisunique,
+                       index_row.indisvalid,
+                       index_row.indisready,
+                       index_row.indnatts,
+                       index_row.indnkeyatts,
+                       access_method.amname,
+                       COALESCE(pg_get_expr(index_row.indpred, index_row.indrelid), ''),
+                       array_agg(pg_get_indexdef(index_row.indexrelid, key_row.ordinality::int, true)
+                                 ORDER BY key_row.ordinality)
+                FROM pg_index AS index_row
+                JOIN pg_class AS table_row
+                  ON table_row.oid = index_row.indrelid
+                JOIN pg_namespace AS table_schema
+                  ON table_schema.oid = table_row.relnamespace
+                JOIN pg_class AS index_table
+                  ON index_table.oid = index_row.indexrelid
+                JOIN pg_am AS access_method
+                  ON access_method.oid = index_table.relam
+                CROSS JOIN LATERAL generate_series(1, index_row.indnkeyatts)
+                    AS key_row(ordinality)
+                WHERE table_schema.nspname = 'public'
+                  AND NOT index_row.indisprimary
+                GROUP BY table_row.relname, index_row.indexrelid,
+                         index_row.indisunique, index_row.indisvalid,
+                         index_row.indisready, index_row.indnatts,
+                         index_row.indnkeyatts, access_method.amname,
+                         index_row.indpred, index_row.indrelid
+                ORDER BY table_row.relname, index_row.indexrelid;
+                """;
+            await using var reader = await command.ExecuteReaderAsync(ct);
+            while (await reader.ReadAsync(ct))
+            {
+                var table = reader.GetString(0);
+                var valid = reader.GetBoolean(2);
+                var ready = reader.GetBoolean(3);
+                if (!valid || !ready)
+                    schemaIssues.Add($"PostgreSQL has an invalid or not-ready index on '{table}'.");
+                var totalAttributes = reader.GetInt32(4);
+                var keyAttributes = reader.GetInt32(5);
+                var terms = reader.GetFieldValue<string[]>(8).Select(NormalizeIndexSql).ToList();
+                if (totalAttributes != keyAttributes)
+                    schemaIssues.Add($"PostgreSQL index on '{table}' uses INCLUDE columns that are not represented by SQLite indexes.");
+                var predicate = NormalizeIndexSql(reader.GetString(7));
+                result.Add(BuildIndexSignature(
+                    table, reader.GetBoolean(1), reader.GetString(6), terms, predicate));
+            }
+        }
+
+        return result.OrderBy(x => x, StringComparer.OrdinalIgnoreCase).ToList();
+    }
+
+    private static (string[] Terms, string Predicate) ParseSqliteIndexDefinition(string? sql)
+    {
+        if (string.IsNullOrWhiteSpace(sql))
+            return (Array.Empty<string>(), string.Empty);
+
+        var on = System.Text.RegularExpressions.Regex.Match(sql, @"\bON\b", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+        if (!on.Success)
+            return (Array.Empty<string>(), string.Empty);
+        var open = sql.IndexOf('(', on.Index + on.Length);
+        if (open < 0)
+            return (Array.Empty<string>(), string.Empty);
+
+        var terms = new List<string>();
+        var start = open + 1;
+        var depth = 0;
+        char quote = (char)0;
+        var close = -1;
+        for (var i = open + 1; i < sql.Length; i++)
+        {
+            var current = sql[i];
+            if (quote != (char)0)
+            {
+                if (current == quote)
+                {
+                    if (i + 1 < sql.Length && sql[i + 1] == quote && quote != ']')
+                    {
+                        i++;
+                        continue;
+                    }
+                    quote = (char)0;
+                }
+                continue;
+            }
+
+            if (current == '\'' || current == '"' || current == (char)96)
+            {
+                quote = current;
+                continue;
+            }
+            if (current == '[')
+            {
+                quote = ']';
+                continue;
+            }
+            if (current == '(')
+            {
+                depth++;
+                continue;
+            }
+            if (current == ')')
+            {
+                if (depth == 0)
+                {
+                    terms.Add(sql[start..i].Trim());
+                    close = i;
+                    break;
+                }
+                depth--;
+                continue;
+            }
+            if (current == ',' && depth == 0)
+            {
+                terms.Add(sql[start..i].Trim());
+                start = i + 1;
+            }
+        }
+
+        if (close < 0)
+            return (Array.Empty<string>(), string.Empty);
+        var tail = sql[(close + 1)..].Trim();
+        var where = System.Text.RegularExpressions.Regex.Match(
+            tail, @"^\s*WHERE\b([\s\S]*)$", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+        return (terms.Where(x => x.Length > 0).ToArray(), where.Success ? where.Groups[1].Value.Trim() : string.Empty);
+    }
+
+    private static string BuildIndexSignature(
+        string table, bool unique, string method, IEnumerable<string> terms, string predicate)
+        => string.Join("|",
+            table.ToLowerInvariant(),
+            unique ? "unique" : "nonunique",
+            method.Trim().ToLowerInvariant(),
+            string.Join(",", terms),
+            predicate.Length > 0 ? "partial:" + predicate : "full");
+
+    private static string NormalizeIndexSql(string value)
+    {
+        var normalized = value.Trim().ToLowerInvariant()
+            .Replace("\"", string.Empty)
+            .Replace(((char)96).ToString(), string.Empty)
+            .Replace("[", string.Empty)
+            .Replace("]", string.Empty);
+        normalized = System.Text.RegularExpressions.Regex.Replace(
+            normalized,
+            @"\b(is_[a-z0-9_]+|has_[a-z0-9_]+|enabled)\s*=\s*(?:0|false)\b",
+            "$1=false");
+        normalized = System.Text.RegularExpressions.Regex.Replace(
+            normalized,
+            @"\b(is_[a-z0-9_]+|has_[a-z0-9_]+|enabled)\s*=\s*(?:1|true)\b",
+            "$1=true");
+        normalized = System.Text.RegularExpressions.Regex.Replace(
+            normalized,
+            @"\b(is_[a-z0-9_]+|has_[a-z0-9_]+|enabled)\b(?!\s*(?:=|<>|!=|<|>|is\b))",
+            "$1=true");
+        normalized = System.Text.RegularExpressions.Regex.Replace(normalized, @"\s+", string.Empty);
+        return normalized;
+    }
 
     private static string NormalizeSqliteType(string declaredType)
     {
