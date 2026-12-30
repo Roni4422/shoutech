@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "fde0b979e34838b1c52f42f9771b3325db56dac4",
+  "generated_from_commit": "f863396324bba940873bc0b2fb197a09defe9ef4",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -105,10 +105,10 @@
     },
     {
       "path": "app/AppConfig.cs",
-      "bytes": 28339,
+      "bytes": 28334,
       "lines": 676,
-      "sha256": "e279f2cc702139cea31d2c768b7dfd8de8378502ef8231527f2e6931a4f94703",
-      "git_blob": "4f4cbe2d312549b02e9ca070c3ec3f09d0ba1d0b",
+      "sha256": "ef207447a103f45c65037b25d33c2671185bb134d3d878a6c9519fd4e1c652dc",
+      "git_blob": "770f54484af2646b69dbda6798b5607ae8dd89f6",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Explicit company IANA zone; empty derives from the company country, never a silent default."
@@ -835,10 +835,10 @@
     },
     {
       "path": "app/SvcApp/Company.cs",
-      "bytes": 182894,
-      "lines": 3644,
-      "sha256": "2ca968918d37b94f64fd92e3733753d0cb2b3933ff0623a799011578e9c8e683",
-      "git_blob": "584634f073a66bc6fe477c9b87927ab9ef86ecf0",
+      "bytes": 183116,
+      "lines": 3647,
+      "sha256": "87876b74ea73d6da50194f60b1a1c95f67c6954b373ada3ecdafa05532556fdd",
+      "git_blob": "0fe72e6d41e343a39d48bb96ca036f9699a27b08",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Explicit IANA company zone; empty derives from tax country / country at creation."
@@ -4585,10 +4585,10 @@
     },
     {
       "path": "docs/FILE_DEPENDENCIES.json",
-      "bytes": 913577,
-      "lines": 21039,
-      "sha256": "7301fbe1bed814388d90838a424f80ccbf2e4956ace79af6a1204c9e6317bc9f",
-      "git_blob": "f79dbb76f8640fea8d2519fdae6288b6615a5f2a",
+      "bytes": 911542,
+      "lines": 20987,
+      "sha256": "918fb437f3ec1b2939d8222deaeba29ed958bb620441532e0edd45da9c8b735b",
+      "git_blob": "f62f4743ddaaabe36ba9a29efdae327fad19fb09",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4597,28 +4597,28 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2660,
       "lines": 59,
-      "sha256": "211bf178c9b0c7b251cf979dbae247cb73cab75bdccfd70a8e1861315f9d62eb",
-      "git_blob": "1196aa2ad5fd115d6eadce590f1af4b09117b3f3",
+      "sha256": "b7f94f7b00c17135a7f3e479cf5921ee58e57bd6b3ccd8d5aa8c1d3879e6e026",
+      "git_blob": "b10c9933646b0e749ac6ea401d426e44be95aef2",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
     },
     {
       "path": "docs/FILE_INDEX.md",
-      "bytes": 320164,
-      "lines": 1197,
-      "sha256": "853b1c0441910cdca205fe40b37fbaa815012ddb154eedb3c942efe0b94e0ba6",
-      "git_blob": "178bf8d5066f65e27375d6899fa578aea6e77cf9",
+      "bytes": 320032,
+      "lines": 1196,
+      "sha256": "07aa402b20838e12ec26fd7e0c24d176e5cca5eb39e52515407fc4e2846468fd",
+      "git_blob": "012cc19870222ad42e90221c49b64f57bfee594f",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
     },
     {
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
-      "bytes": 489723,
-      "lines": 15873,
-      "sha256": "7fa2050bc60693adb74f0d840641a7026487bdd2ff8adb382547c1834de781d9",
-      "git_blob": "a3739cfe49365dfe409f44176b3cd176683fd63b",
+      "bytes": 489786,
+      "lines": 15875,
+      "sha256": "1cd1990f47837df9e3a3fe82477d14d35983bae35696f2c0ca93094c5035bb3d",
+      "git_blob": "411a61af9bfcf8ccbb4ee8259d723840f02a7823",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -11953,8 +11953,17 @@
       "docs/WORK_METHOD.md",
       "docs/YT_TECHNIQUES.md",
       "docs/ZERO_WARNING_CLEANUP.md",
+      "dsg/BARCODE_LABEL/barcode100x150.lbl",
+      "dsg/BARCODE_LABEL/barcode100x50.lbl",
+      "dsg/BARCODE_LABEL/barcode25x38.lbl",
+      "dsg/BARCODE_LABEL/barcode38x25.lbl",
+      "dsg/BARCODE_LABEL/barcode38x50.lbl",
+      "dsg/BARCODE_LABEL/barcode50x30.lbl",
+      "dsg/BARCODE_LABEL/barcode58x40.lbl",
+      "dsg/BARCODE_LABEL/barcode80x50.lbl",
       "pkg/build-installer.ps1",
       "pkg/EULA.txt",
+      "pkg/pub/WinX64.pubxml",
       "pkg/README.md",
       "pkg/ShouTech.iss",
       "pkg/THIRD-PARTY-NOTICES.txt",
@@ -13027,8 +13036,17 @@
       "docs/WORK_METHOD.md",
       "docs/YT_TECHNIQUES.md",
       "docs/ZERO_WARNING_CLEANUP.md",
+      "dsg/BARCODE_LABEL/barcode100x150.lbl",
+      "dsg/BARCODE_LABEL/barcode100x50.lbl",
+      "dsg/BARCODE_LABEL/barcode25x38.lbl",
+      "dsg/BARCODE_LABEL/barcode38x25.lbl",
+      "dsg/BARCODE_LABEL/barcode38x50.lbl",
+      "dsg/BARCODE_LABEL/barcode50x30.lbl",
+      "dsg/BARCODE_LABEL/barcode58x40.lbl",
+      "dsg/BARCODE_LABEL/barcode80x50.lbl",
       "pkg/build-installer.ps1",
       "pkg/EULA.txt",
+      "pkg/pub/WinX64.pubxml",
       "pkg/README.md",
       "pkg/ShouTech.iss",
       "pkg/THIRD-PARTY-NOTICES.txt",
@@ -18571,6 +18589,38 @@
       "docs/FILE_INDEX.md",
       "docs/SECURITY_ENTERPRISE.md"
     ],
+    "dsg/BARCODE_LABEL/barcode100x150.lbl": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md"
+    ],
+    "dsg/BARCODE_LABEL/barcode100x50.lbl": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md"
+    ],
+    "dsg/BARCODE_LABEL/barcode25x38.lbl": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md"
+    ],
+    "dsg/BARCODE_LABEL/barcode38x25.lbl": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md"
+    ],
+    "dsg/BARCODE_LABEL/barcode38x50.lbl": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md"
+    ],
+    "dsg/BARCODE_LABEL/barcode50x30.lbl": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md"
+    ],
+    "dsg/BARCODE_LABEL/barcode58x40.lbl": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md"
+    ],
+    "dsg/BARCODE_LABEL/barcode80x50.lbl": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md"
+    ],
     "pkg/EULA.txt": [
       "docs/EULA_TEMPLATE.md",
       "docs/FILE_DEPENDENCIES.json",
@@ -18617,6 +18667,8 @@
       "tests/Kern.Tests/ProtPackT.cs"
     ],
     "pkg/pub/WinX64.pubxml": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md",
       "pkg/README.md"
     ],
     "sec/CMakeLists.txt": [
