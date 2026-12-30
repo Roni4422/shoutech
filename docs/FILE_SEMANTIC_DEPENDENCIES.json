@@ -1,12 +1,12 @@
 {
   "schema_version": 3,
-  "generated_from_commit": "1e821375ebece4df3f05df6d24ee18c88cc84d20",
+  "generated_from_commit": "2403c56ac49132b9ac8978ec64d4a86ee54b07b0",
   "analyzer": "Roslyn C# semantic symbol binding, WPF XAML class/resource/source references, and local C/C\u002B\u002B include resolution",
   "scope": {
-    "csharp_files": 600,
+    "csharp_files": 615,
     "xaml_files": 30,
     "native_files": 25,
-    "resolved_symbol_nodes": 832022,
+    "resolved_symbol_nodes": 837812,
     "csharp_files_included": "All tracked C# source files across the repository, including app/, src/, tests/, tools/, svc/, dev/ and root entry points. Historical archive snapshots and generated build output are excluded.",
     "limitation": "Best-effort cross-project Roslyn binding plus local C/C\u002B\u002B include resolution. Unresolved external/package/WPF symbols, project-specific build constants, conditional includes and compiler include paths may prevent some bindings. Reflection, runtime DI registration, generated code, dynamic resource keys and runtime-composed paths may be absent."
   },
@@ -38,7 +38,8 @@
       "app/Views/VendorPgWin.cs",
       "src/Dom/ErrorCodes.cs",
       "src/Dom/NumFmt.cs",
-      "src/Dom/WarnRules.cs"
+      "src/Dom/WarnRules.cs",
+      "tools/StCore/Cat.cs"
     ],
     "app/AppConfig.cs": [
       "app/Common.cs",
@@ -2859,7 +2860,6 @@
       "app/SvcApp/DlgSvc.cs",
       "app/SvcApp/Entitlements.cs",
       "app/SvcApp/ErrorCatalog.cs",
-      "app/SvcApp/IServices.cs",
       "app/SvcApp/Localization.cs",
       "app/SvcApp/MsgSvc.cs",
       "app/SvcApp/Permissions.cs",
@@ -2895,7 +2895,9 @@
       "app/Views/WhsWin.xaml.cs",
       "app/VwMdl/MainShVM.cs",
       "src/Dom/ErrorCodes.cs",
-      "src/Dom/NumFmt.cs"
+      "src/Dom/NumFmt.cs",
+      "tools/StCore/Act.cs",
+      "tools/StCore/Cat.cs"
     ],
     "app/Views/OptWin.cs": [
       "App.xaml.cs",
@@ -5813,6 +5815,16 @@
       "src/Infra/AccStR.cs",
       "src/Infra/GuardedDb.cs"
     ],
+    "tests/StTool.Tests/ToolT.cs": [
+      "src/Infra/GuardedDb.cs",
+      "src/Infra/MigBdR.cs",
+      "tools/StCore/Act.cs",
+      "tools/StCore/Cat.cs",
+      "tools/StCore/Fix.cs",
+      "tools/StCore/Paths.cs",
+      "tools/StCore/Supp.cs",
+      "tools/StCore/Upd.cs"
+    ],
     "tools/AdvT/Program.cs": [
       "app/AppConfig.cs",
       "app/SvcApp/SchMig.cs",
@@ -6223,10 +6235,34 @@
       "src/Infra/MigBdR.cs",
       "tools/StDbConv/Program.cs"
     ],
+    "tools/StAct/Program.cs": [
+      "tools/StUi/Ui.cs"
+    ],
+    "tools/StCore/Act.cs": [
+      "tools/StCore/Paths.cs"
+    ],
+    "tools/StCore/Fix.cs": [
+      "src/Infra/GuardedDb.cs",
+      "src/Infra/MigBdR.cs",
+      "tools/StCore/Act.cs",
+      "tools/StCore/Cat.cs",
+      "tools/StCore/Paths.cs"
+    ],
+    "tools/StCore/Paths.cs": [
+      "src/Dom/ProtPack.cs",
+      "tools/StCore/Act.cs",
+      "tools/StCore/Cat.cs"
+    ],
+    "tools/StCore/Supp.cs": [
+      "tools/StCore/Paths.cs"
+    ],
     "tools/StDbConv/Program.cs": [
       "src/Infra/DbChk.cs",
       "src/Infra/GuardedDb.cs",
       "tools/SqlMig/Program.cs"
+    ],
+    "tools/StFix/Program.cs": [
+      "tools/StUi/Ui.cs"
     ],
     "tools/StkRv/Program.cs": [
       "app/AppConfig.cs",
@@ -6245,6 +6281,34 @@
       "src/Infra/StkVlE.cs",
       "tools/SqlMig/Program.cs",
       "tools/StDbConv/Program.cs"
+    ],
+    "tools/StSrv/Program.cs": [
+      "tools/StUi/Ui.cs"
+    ],
+    "tools/StSupp/Program.cs": [
+      "tools/StUi/Ui.cs"
+    ],
+    "tools/StUi/SuppWin.cs": [
+      "tools/StCore/Paths.cs",
+      "tools/StCore/Supp.cs",
+      "tools/StUi/Ui.cs"
+    ],
+    "tools/StUi/Ui.cs": [
+      "tools/StCore/Cat.cs",
+      "tools/StCore/Paths.cs",
+      "tools/StUi/SuppWin.cs",
+      "tools/StUi/Wins.cs"
+    ],
+    "tools/StUi/Wins.cs": [
+      "tools/StCore/Act.cs",
+      "tools/StCore/Cat.cs",
+      "tools/StCore/Fix.cs",
+      "tools/StCore/Paths.cs",
+      "tools/StCore/Upd.cs",
+      "tools/StUi/Ui.cs"
+    ],
+    "tools/StUpd/Program.cs": [
+      "tools/StUi/Ui.cs"
     ],
     "tools/TaxPrg/Program.cs": [
       "app/AppConfig.cs",
@@ -8111,7 +8175,6 @@
       "app/Views/MaintWin.cs",
       "app/Views/MfgWin.cs",
       "app/Views/MtGrW.xaml.cs",
-      "app/Views/MWin.xaml.cs",
       "app/Views/OptWin.cs",
       "app/Views/PosWin.cs",
       "app/Views/RoleWin.cs",
@@ -11739,7 +11802,8 @@
       "src/Infra/DbChk.cs",
       "src/Infra/MigBdR.cs",
       "tests/Kern.Tests/ProtPackT.cs",
-      "tools/ProtPack/Program.cs"
+      "tools/ProtPack/Program.cs",
+      "tools/StCore/Paths.cs"
     ],
     "src/Dom/WarnRules.cs": [
       "App.xaml.cs",
@@ -12275,6 +12339,7 @@
       "tests/Kern.Tests/WrtGateT.cs",
       "tests/Kern.Tests/WthTxT.cs",
       "tests/Kern.Tests/YrCloseT.cs",
+      "tests/StTool.Tests/ToolT.cs",
       "tools/AdvT/Program.cs",
       "tools/ApprT/Program.cs",
       "tools/AudT/Program.cs",
@@ -12298,6 +12363,7 @@
       "tools/SalRpt/Program.cs",
       "tools/ShFix/Program.cs",
       "tools/SqlMig/Program.cs",
+      "tools/StCore/Fix.cs",
       "tools/StDbConv/Program.cs",
       "tools/StkRv/Program.cs",
       "tools/TaxPrg/Program.cs",
@@ -12406,7 +12472,9 @@
       "tests/Kern.Tests/SchMgT.cs",
       "tests/Kern.Tests/ScInvT.cs",
       "tests/Kern.Tests/StlColT.cs",
-      "tools/SqlMig/Program.cs"
+      "tests/StTool.Tests/ToolT.cs",
+      "tools/SqlMig/Program.cs",
+      "tools/StCore/Fix.cs"
     ],
     "src/Infra/MstCdR.cs": [
       "app/SvcApp/AppHost.cs",
@@ -12787,6 +12855,43 @@
       "tools/W1Tst/Program.cs",
       "tools/WhBinT/Program.cs"
     ],
+    "tools/StCore/Act.cs": [
+      "app/Views/MWin.xaml.cs",
+      "tests/StTool.Tests/ToolT.cs",
+      "tools/StCore/Fix.cs",
+      "tools/StCore/Paths.cs",
+      "tools/StUi/Wins.cs"
+    ],
+    "tools/StCore/Cat.cs": [
+      "App.xaml.cs",
+      "app/Views/MWin.xaml.cs",
+      "tests/StTool.Tests/ToolT.cs",
+      "tools/StCore/Fix.cs",
+      "tools/StCore/Paths.cs",
+      "tools/StUi/Ui.cs",
+      "tools/StUi/Wins.cs"
+    ],
+    "tools/StCore/Fix.cs": [
+      "tests/StTool.Tests/ToolT.cs",
+      "tools/StUi/Wins.cs"
+    ],
+    "tools/StCore/Paths.cs": [
+      "tests/StTool.Tests/ToolT.cs",
+      "tools/StCore/Act.cs",
+      "tools/StCore/Fix.cs",
+      "tools/StCore/Supp.cs",
+      "tools/StUi/SuppWin.cs",
+      "tools/StUi/Ui.cs",
+      "tools/StUi/Wins.cs"
+    ],
+    "tools/StCore/Supp.cs": [
+      "tests/StTool.Tests/ToolT.cs",
+      "tools/StUi/SuppWin.cs"
+    ],
+    "tools/StCore/Upd.cs": [
+      "tests/StTool.Tests/ToolT.cs",
+      "tools/StUi/Wins.cs"
+    ],
     "tools/StDbConv/Program.cs": [
       "svc/Program.cs",
       "tools/AdvT/Program.cs",
@@ -12822,11 +12927,26 @@
       "tools/Tools/Program.cs",
       "tools/W1Tst/Program.cs",
       "tools/WhBinT/Program.cs"
+    ],
+    "tools/StUi/SuppWin.cs": [
+      "tools/StUi/Ui.cs"
+    ],
+    "tools/StUi/Ui.cs": [
+      "tools/StAct/Program.cs",
+      "tools/StFix/Program.cs",
+      "tools/StSrv/Program.cs",
+      "tools/StSupp/Program.cs",
+      "tools/StUi/SuppWin.cs",
+      "tools/StUi/Wins.cs",
+      "tools/StUpd/Program.cs"
+    ],
+    "tools/StUi/Wins.cs": [
+      "tools/StUi/Ui.cs"
     ]
   },
   "xaml_metrics": {
     "xaml_class_links": 27,
-    "resource_key_links": 1184,
+    "resource_key_links": 1177,
     "source_path_links": 0
   },
   "native_metrics": {
@@ -12834,14 +12954,15 @@
     "include_edges": 52
   },
   "project_graph": {
-    "project_files": 46,
-    "project_reference_count": 42,
+    "project_files": 54,
+    "project_reference_count": 51,
     "import_count": 0,
     "project_references": {
       "ShouTech.ERP.csproj": [
         "src/Dom/Dom.csproj",
         "src/App/App.csproj",
-        "src/Infra/Infra.csproj"
+        "src/Infra/Infra.csproj",
+        "tools/StCore/StCore.csproj"
       ],
       "src/App/App.csproj": [
         "src/Dom/Dom.csproj"
@@ -12857,6 +12978,9 @@
         "src/App/App.csproj",
         "src/Infra/Infra.csproj",
         "tools/SqlMig/SqlMigrator.csproj"
+      ],
+      "tests/StTool.Tests/StTool.Tests.csproj": [
+        "tools/StCore/StCore.csproj"
       ],
       "tools/AdvT/AdvHarness.csproj": [
         "ShouTech.ERP.csproj"
@@ -12936,11 +13060,32 @@
       "tools/SqlMig/SqlMigrator.csproj": [
         "src/Infra/Infra.csproj"
       ],
+      "tools/StAct/StAct.csproj": [
+        "tools/StUi/StUi.csproj"
+      ],
+      "tools/StCore/StCore.csproj": [
+        "src/Infra/Infra.csproj"
+      ],
       "tools/StDbConv/StDbConv.csproj": [
         "src/Infra/Infra.csproj"
       ],
+      "tools/StFix/StFix.csproj": [
+        "tools/StUi/StUi.csproj"
+      ],
       "tools/StkRv/StkResvHarness.csproj": [
         "ShouTech.ERP.csproj"
+      ],
+      "tools/StSrv/StSrv.csproj": [
+        "tools/StUi/StUi.csproj"
+      ],
+      "tools/StSupp/StSupp.csproj": [
+        "tools/StUi/StUi.csproj"
+      ],
+      "tools/StUi/StUi.csproj": [
+        "tools/StCore/StCore.csproj"
+      ],
+      "tools/StUpd/StUpd.csproj": [
+        "tools/StUi/StUi.csproj"
       ],
       "tools/TaxPrg/TaxProgHarness.csproj": [
         "ShouTech.ERP.csproj"
@@ -13059,10 +13204,23 @@
         "ShouTech.ERP.csproj",
         "tests/Kern.Tests/Kern.Tests.csproj",
         "tools/SqlMig/SqlMigrator.csproj",
+        "tools/StCore/StCore.csproj",
         "tools/StDbConv/StDbConv.csproj"
       ],
       "tools/SqlMig/SqlMigrator.csproj": [
         "tests/Kern.Tests/Kern.Tests.csproj"
+      ],
+      "tools/StCore/StCore.csproj": [
+        "ShouTech.ERP.csproj",
+        "tests/StTool.Tests/StTool.Tests.csproj",
+        "tools/StUi/StUi.csproj"
+      ],
+      "tools/StUi/StUi.csproj": [
+        "tools/StAct/StAct.csproj",
+        "tools/StFix/StFix.csproj",
+        "tools/StSrv/StSrv.csproj",
+        "tools/StSupp/StSupp.csproj",
+        "tools/StUpd/StUpd.csproj"
       ]
     },
     "msbuild_imports": {
@@ -13091,6 +13249,10 @@
         "Directory.Build.targets"
       ],
       "tests/Kern.Tests/Kern.Tests.csproj": [
+        "Directory.Build.props",
+        "Directory.Build.targets"
+      ],
+      "tests/StTool.Tests/StTool.Tests.csproj": [
         "Directory.Build.props",
         "Directory.Build.targets"
       ],
@@ -13206,6 +13368,14 @@
         "Directory.Build.props",
         "Directory.Build.targets"
       ],
+      "tools/StAct/StAct.csproj": [
+        "Directory.Build.props",
+        "Directory.Build.targets"
+      ],
+      "tools/StCore/StCore.csproj": [
+        "Directory.Build.props",
+        "Directory.Build.targets"
+      ],
       "tools/StDbConv/StDbConv.csproj": [
         "Directory.Build.props",
         "Directory.Build.targets"
@@ -13214,7 +13384,27 @@
         "Directory.Build.props",
         "Directory.Build.targets"
       ],
+      "tools/StFix/StFix.csproj": [
+        "Directory.Build.props",
+        "Directory.Build.targets"
+      ],
       "tools/StkRv/StkResvHarness.csproj": [
+        "Directory.Build.props",
+        "Directory.Build.targets"
+      ],
+      "tools/StSrv/StSrv.csproj": [
+        "Directory.Build.props",
+        "Directory.Build.targets"
+      ],
+      "tools/StSupp/StSupp.csproj": [
+        "Directory.Build.props",
+        "Directory.Build.targets"
+      ],
+      "tools/StUi/StUi.csproj": [
+        "Directory.Build.props",
+        "Directory.Build.targets"
+      ],
+      "tools/StUpd/StUpd.csproj": [
         "Directory.Build.props",
         "Directory.Build.targets"
       ],
