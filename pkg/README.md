@@ -14,7 +14,7 @@ folder. The installer must therefore:
 - work from offline media (USB/download) as one `setup.exe`;
 - be Authenticode-signable once the vendor certificate exists.
 
-**Inno Setup 6** fits all of these: free, script-driven (version
+**Inno Setup 6.7+** fits (stage 17 research: `docs/ULT_S17_INST.md`) all of these: free, script-driven (version
 controlled, CI-friendly), multilingual wizard (English, Arabic, French,
 Turkish), custom uninstall logic in Pascal Script, and built-in
 signing support. Alternatives considered:
@@ -243,6 +243,25 @@ uninstall never deletes company data. Interactive uninstall asks
 in the installed language, defaults to **No** (keep the data),
 and requires a second confirmation before deleting the current
 user's `%LOCALAPPDATA%\ShouTech\ERP`.
+
+## Stage 17 modern style and standalone tools
+
+The wizard uses the native Inno 6.7+ dynamic style
+(`WizardStyle=modern dynamic windows11 includetitlebar hidebevels`):
+light blue-gray slate like the program, multi-level dark slate with
+white text following the Windows theme. The build script refuses
+ISCC older than 6.7. The five standalone tools
+(StSupp/StFix/StSrv/StUpd/StAct) are a `tools` component bound only
+when staged: the build script publishes each tool project that
+exists, and Start-menu shortcuts, Explorer right-click verbs, and
+finished-page activation/contact options are created only when the
+tool exe was actually installed. A data/backup folders page shows
+the fixed per-user Database/Backups/Settings paths (shown, not
+selectable: AppPaths is fixed and Setup runs elevated). The EULA
+demo is 50 journal vouchers or invoices (replacing the old trial),
+with the signed activation/demo record declared to remain after
+uninstall. Signing still needs the vendor certificate; without it
+SmartScreen warns and nothing is signed.
 
 ## Windows build checklist
 

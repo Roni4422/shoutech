@@ -83,11 +83,18 @@ public sealed class EulaTests
             Assert.Contains("[", half, StringComparison.Ordinal);
         }
         // Actual product behavior is stated, not generic filler.
-        Assert.Contains("15 days or 100 journal vouchers", halves[0],
+        Assert.Contains("50 journal vouchers or invoices", halves[0],
             StringComparison.Ordinal);
         Assert.Contains("no more than three copies", halves[0],
             StringComparison.Ordinal);
         Assert.Contains("held outbox", halves[0], StringComparison.Ordinal);
+        // Demo 50 replaces the old trial (Man 2026-12-30) and the
+        // activation/demo record persistence is declared, both halves.
+        Assert.DoesNotContain("15 days", text, StringComparison.Ordinal);
+        Assert.Contains("activation/demo record", halves[0],
+            StringComparison.Ordinal);
+        Assert.Contains("remains after the program is uninstalled",
+            halves[0], StringComparison.Ordinal);
     }
 
     [Fact]
@@ -140,7 +147,7 @@ public sealed class EulaTests
         Assert.Contains("Name: \"core\"", iss, StringComparison.Ordinal);
         Assert.Contains("Flags: fixed", iss, StringComparison.Ordinal);
         Assert.Contains("Name: \"pgsql\"", iss, StringComparison.Ordinal);
-        Assert.Contains("Excludes: \"*.pdb,pgsql\\*\"", iss,
+        Assert.Contains("Excludes: \"*.pdb,pgsql\\*,StSupp.*\"", iss,
             StringComparison.Ordinal);
         Assert.Contains("Components: pgsql", iss,
             StringComparison.Ordinal);
@@ -212,6 +219,27 @@ public sealed class EulaTests
         Assert.True(Regex.Matches(iss, "MB_DEFBUTTON2").Count >= 2);
         Assert.Contains("UninstallDeleteConfirm", iss,
             StringComparison.Ordinal);
+        // Stage 17: modern dynamic light/dark slate style, tools
+        // component bound conditionally, right-click verbs, and
+        // the data/backup paths page in the ready summary.
+        foreach (var marker in new[]
+                 {
+                     "WizardStyle=modern dynamic windows11",
+                     "WizardBackColor=#EDF1F5",
+                     "WizardBackColorDynamicDark=#16202B",
+                     "Name: \"tools\"",
+                     "Components: tools; Flags: ignoreversion skipifsourcedoesntexist",
+                     "function ToolInstalled",
+                     "Check: ToolInstalled('StSupp.exe')",
+                     "Check: ToolInstalled('StAct.exe')",
+                     "shell\\ShouTechAct",
+                     "CreateOutputMsgMemoPage(DatabasePage.ID",
+                     "PathsReadyPrefix"
+                 })
+            Assert.Contains(marker, iss, StringComparison.Ordinal);
+        foreach (var tool in new[]
+                     { "StSupp", "StFix", "StSrv", "StUpd", "StAct" })
+            Assert.Contains(tool + ".*", iss, StringComparison.Ordinal);
         // Every custom/standard wizard message exists in all four
         // setup languages with the same key set.
         var keysByLanguage = Regex.Matches(iss,

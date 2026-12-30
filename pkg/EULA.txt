@@ -52,7 +52,9 @@ No ownership of the Software is transferred.
 4. Demo use
 Without activation the Software runs in demo mode: display only,
 50 entries or invoices in total, most windows and operations
-disabled. There is no time-based trial. Licensee must not reset,
+disabled. A journal voucher is the collector of an accounting
+operation; each daily cash-book line that creates a journal
+number counts as one. There is no time-based trial. Licensee must not reset,
 extend or circumvent the demo limit, or create successive demos to
 avoid licensing. When the demo limit is reached or its integrity
 check fails, the Software may become view-only; data already
@@ -66,7 +68,8 @@ impersonating Microsoft or Windows), bound to a hashed device fingerprint (no ra
 hardware numbers are stored). Reinstalling on the same device is
 detected from that record: the Software states it was installed on
 this device before and stops until activation by internet or file.
-This record is disclosed here so it is never hidden.
+This record holds no company business data and is disclosed here
+so it is never hidden.
 
 5. Activation, dongle and license file
 Use may require a dongle, signed license file, hardware-bound
@@ -290,6 +293,8 @@ and export access to its own data for
 DECISION], using the facilities in the Software, unless a court or
 law requires otherwise. Vendor-held backup/check-in information is
 returned or deleted under Section 11 and the privacy/data terms.
+The signed activation/demo record declared in Section 4 remains on
+the device after uninstall, as declared there.
 Sections that by nature should survive, including ownership, data,
 confidentiality, payment, warranty limits, liability, audit for the
 period of use and governing law, survive termination.
@@ -383,7 +388,9 @@ are both presented to the Licensee; if they conflict,
 
 4. استخدام الديمو
 بلا تفعيل يعمل البرنامج بوضع الديمو: للعرض فقط، 50 قيداً أو
-فاتورة في المجموع، وأغلب النوافذ والأعمال معطلة. لا توجد فترة
+فاتورة في المجموع، وأغلب النوافذ والأعمال معطلة. قيد اليومية هو
+مجمّع العملية المحاسبية؛ وكل سطر في دفتر النقدية اليومي ينشئ رقم
+قيد يومية يعدّ واحداً. لا توجد فترة
 تجريبية زمنية. يحظر على المرخَّص له تصفير حد الديمو أو تمديده أو
 تجاوزه، أو إنشاء ديمو متتابع لتجنب الترخيص. عند بلوغ حد الديمو
 أو فشل فحص سلامته قد يصبح البرنامج للعرض فقط؛ وتبقى البيانات
@@ -395,7 +402,8 @@ are both presented to the Licensee; if they conflict,
 Windows)، مربوط ببصمة جهاز مهشّمة (لا تخزن أرقام عتاد خام).
 تكشف إعادة التنصيب على الجهاز نفسه من هذا السجل: يعلن البرنامج
 أنه نصّب على هذا الجهاز من قبل ويتوقف حتى التفعيل بالنت أو ملف.
-يعلن هذا السجل هنا حتى لا يكون خفياً.
+ولا يحوي هذا السجل بيانات أعمال الشركات، ويعلن هنا حتى لا يكون
+خفياً.
 
 5. التفعيل والدونجل وملف الترخيص
 قد يتطلب الاستخدام دونجل أو ملف ترخيص موقّعاً أو تفعيلاً مرتبطاً
@@ -604,7 +612,9 @@ Windows)، مربوط ببصمة جهاز مهشّمة (لا تخزن أرقام
 فقط وتصدير بياناته لمدة [مدة القراءة فقط والتصدير بعد
 الانتهاء/الإنهاء - قرار المالك]، بوسائل البرنامج، ما لم يقتض
 حكم أو قانون خلاف ذلك. تعاد معلومات النسخ الاحتياطية/الاتصال
-لدى البائع أو تحذف وفق البند 11 وشروط الخصوصية/البيانات. تبقى
+لدى البائع أو تحذف وفق البند 11 وشروط الخصوصية/البيانات. ويبقى
+سجل التفعيل/الديمو الموقّع المعلن في البند 4 على الجهاز بعد
+إلغاء التثبيت كما هو معلن هناك. تبقى
 البنود التي ينبغي بطبيعتها أن تستمر، بما فيها الملكية
 والبيانات والسرية والسداد وحدود الضمان والمسؤولية والتدقيق عن
 مدة الاستخدام والقانون الحاكم، بعد الإنهاء.

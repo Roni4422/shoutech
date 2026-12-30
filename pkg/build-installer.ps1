@@ -95,6 +95,28 @@ if ($IncludeDeviceIdentity) {
     Write-Host 'StDevId excluded from the customer package (receiving server not deployed).'
 }
 
+# Standalone tools (stage 16/17): publish each tool project that
+# exists into the same publish folder; the installer binds them
+# conditionally (tools component, shortcuts, right-click verbs),
+# so a build with zero, some, or all five tools is correct. A tool
+# project that exists but fails to publish, or publishes no exe,
+# fails the build - a half-staged tool must not ship silently.
+$toolNames = @('StSupp', 'StFix', 'StSrv', 'StUpd', 'StAct')
+foreach ($tool in $toolNames) {
+    $toolProj = "tools/$tool/$tool.csproj"
+    if (Test-Path $toolProj) {
+        dotnet publish $toolProj -c Release -r win-x64 `
+            --self-contained $selfContained -o $publishDir
+        if ($LASTEXITCODE -ne 0) { throw "$tool publish failed." }
+        if (-not (Test-Path (Join-Path $publishDir "$tool.exe"))) {
+            throw "$tool.exe missing from publish output."
+        }
+        Write-Host "Standalone tool staged: $tool"
+    } else {
+        Write-Host "Standalone tool not present yet, installer skips it: $tool"
+    }
+}
+
 # The installer must show the EULA, and a sale build must not ship
 # the bracketed drafting template as if it were final legal text.
 $eulaPath = Join-Path $PSScriptRoot 'EULA.txt'
@@ -233,6 +255,12 @@ if ($Sign) {
     # signatures; re-signing them would destroy that provenance.
     $firstParty = @('ShouTech.ERP.exe', 'ShouTech.ERP.dll', 'Domain.dll', 'App.dll', 'Infra.dll', 'StCore.dll', 'StUi.dll', 'StSupp.exe', 'StFix.exe', 'StSrv.exe', 'StUpd.exe', 'StAct.exe')
     if ($IncludeDeviceIdentity) { $firstParty += @('StDevId.exe', 'StDevId.dll') }
+    foreach ($tool in $toolNames) {
+        if (Test-Path (Join-Path $publishDir "$tool.exe")) {
+            $firstParty += "$tool.exe"
+            if (Test-Path (Join-Path $publishDir "$tool.dll")) { $firstParty += "$tool.dll" }
+        }
+    }
     foreach ($binary in $firstParty) {
         $binaryPath = Join-Path $publishDir $binary
         if (-not (Test-Path $binaryPath)) { throw "First-party binary missing from publish output: $binary" }
@@ -251,7 +279,16 @@ $isccCandidates = @(
     "$env:ProgramFiles\Inno Setup 6\ISCC.exe"
 )
 $iscc = $isccCandidates | Where-Object { $_ -and (Test-Path $_) } | Select-Object -First 1
-if (-not $iscc) { throw 'Inno Setup 6 (ISCC.exe) not found. Install it from https://jrsoftware.org/isinfo.php' }
+if (-not $iscc) { throw 'Inno Setup 6.7+ (ISCC.exe) not found. Install it from https://jrsoftware.org/isinfo.php' }
+
+# Stage 17 style directives (dynamic light/dark, WizardBackColor,
+# hidebevels) need Inno Setup 6.7+; an older ISCC would reject or
+# silently degrade them, so refuse it explicitly.
+$isccVersion = [version](Get-Item $iscc).VersionInfo.FileVersion
+if ($isccVersion -lt [version]'6.7') {
+    throw "Inno Setup 6.7 or newer is required (found $isccVersion at $iscc). Install it from https://jrsoftware.org/isinfo.php"
+}
+Write-Host "Inno Setup $isccVersion"
 
 $isccArgs = @("/DMyAppVersion=$Version")
 if ($IncludeDeviceIdentity) { $isccArgs += '/DIncludeDeviceIdentity' }
