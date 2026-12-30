@@ -731,27 +731,74 @@ public static class DbConv
     private static string NormalizeIndexPredicate(string value)
     {
         var normalized = NormalizeIndexSqlTokens(value);
-        normalized = System.Text.RegularExpressions.Regex.Replace(
-            normalized,
-            @"\b(is_[a-z0-9_]+|has_[a-z0-9_]+|enabled)\s*=\s*(?:0|false)\b",
-            "$1=false");
-        normalized = System.Text.RegularExpressions.Regex.Replace(
-            normalized,
-            @"\b(is_[a-z0-9_]+|has_[a-z0-9_]+|enabled)\s*=\s*(?:1|true)\b",
-            "$1=true");
-        normalized = System.Text.RegularExpressions.Regex.Replace(
-            normalized,
-            @"\b(is_[a-z0-9_]+|has_[a-z0-9_]+|enabled)\b(?!\s*(?:=|<>|!=|<|>|is\b))",
-            "$1=true");
-        return System.Text.RegularExpressions.Regex.Replace(normalized, @"\s+", string.Empty);
+        var parts = System.Text.RegularExpressions.Regex.Split(normalized, "('(?:''|[^'])*')");
+        for (var i = 0; i < parts.Length; i += 2)
+        {
+            parts[i] = System.Text.RegularExpressions.Regex.Replace(
+                parts[i],
+                @"\b(is_[a-z0-9_]+|has_[a-z0-9_]+|enabled)\s*=\s*(?:0|false)\b",
+                "$1=false");
+            parts[i] = System.Text.RegularExpressions.Regex.Replace(
+                parts[i],
+                @"\b(is_[a-z0-9_]+|has_[a-z0-9_]+|enabled)\s*=\s*(?:1|true)\b",
+                "$1=true");
+            parts[i] = System.Text.RegularExpressions.Regex.Replace(
+                parts[i],
+                @"\b(is_[a-z0-9_]+|has_[a-z0-9_]+|enabled)\b(?!\s*(?:=|<>|!=|<|>|is\b))",
+                "$1=true");
+        }
+        return System.Text.RegularExpressions.Regex.Replace(
+            string.Concat(parts), @"\s+", string.Empty);
     }
 
     private static string NormalizeIndexSqlTokens(string value)
-        => value.Trim().ToLowerInvariant()
-            .Replace("\"", string.Empty)
-            .Replace(((char)96).ToString(), string.Empty)
-            .Replace("[", string.Empty)
-            .Replace("]", string.Empty);
+    {
+        var builder = new System.Text.StringBuilder(value.Length);
+        for (var i = 0; i < value.Length; i++)
+        {
+            var current = value[i];
+            if (current == '\'')
+            {
+                builder.Append(current);
+                while (++i < value.Length)
+                {
+                    builder.Append(value[i]);
+                    if (value[i] == '\'')
+                    {
+                        if (i + 1 < value.Length && value[i + 1] == '\'')
+                        {
+                            builder.Append(value[++i]);
+                            continue;
+                        }
+                        break;
+                    }
+                }
+                continue;
+            }
+
+            if (current == '"' || current == (char)96 || current == '[')
+            {
+                var closing = current == '[' ? ']' : current;
+                while (++i < value.Length)
+                {
+                    if (value[i] == closing)
+                    {
+                        if (i + 1 < value.Length && value[i + 1] == closing)
+                        {
+                            builder.Append(char.ToLowerInvariant(value[++i]));
+                            continue;
+                        }
+                        break;
+                    }
+                    builder.Append(char.ToLowerInvariant(value[i]));
+                }
+                continue;
+            }
+
+            builder.Append(char.ToLowerInvariant(current));
+        }
+        return builder.ToString().Trim();
+    }
 
     private static string NormalizeSqliteType(string declaredType)
     {
