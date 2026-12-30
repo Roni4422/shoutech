@@ -327,6 +327,13 @@ public static class DefSets
 // Dedicated-module entities (installments, loyalty, delivery)
 // ---------------------------------------------------------------------------
 
+public static class InstallmentModes
+{
+    public const string Independent = "Independent";
+    public const string InvoiceLinked = "InvoiceLinked";
+    public static readonly IReadOnlyList<string> All = new[] { Independent, InvoiceLinked };
+}
+
 public static class InstallmentStatuses
 {
     public const string Active = "Active";
@@ -354,6 +361,7 @@ public sealed class InstallmentPlan
     public string? SourceDocKind { get; set; }
     public string? SourceDocNo { get; set; }
     public string CurrencyCode { get; set; } = string.Empty;
+    public string Mode { get; set; } = InstallmentModes.Independent;
     public decimal TotalAmount { get; set; }
     public decimal DownPayment { get; set; }
     public int InstallmentCount { get; set; }
@@ -385,6 +393,18 @@ public sealed class InstallmentScheduleRow
     public bool? PaidCheckState => IsPaid ? true : PaidAmount > 0.005m ? null : false;
     public bool CanCollect => Remaining > 0.005m;
     public decimal Remaining => Amount - PaidAmount;
+    public string? ManualPaymentReference { get; set; }
+}
+
+public sealed class InstallmentManualPayment
+{
+    public string Id { get; set; } = string.Empty;
+    public string InstallmentId { get; set; } = string.Empty;
+    public string ScheduleId { get; set; } = string.Empty;
+    public decimal Amount { get; set; }
+    public DateOnly PaidDate { get; set; }
+    public string? ReferenceNo { get; set; }
+    public string? Notes { get; set; }
 }
 
 /// <summary>
