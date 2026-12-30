@@ -3743,6 +3743,7 @@
     "PaymentReference": "Receipt reference",
     "PaymentNotes": "Payment notes",
     "ManualPaymentSaved": "Manual installment payment saved. No receipt voucher or journal entry was created.",
+    "RecordManualPayment": "Record manual payment",
     "ManualPaymentReference": "Manual payment reference",
     "ModeLegacy": "Legacy unlinked plan (read-only)",
     "LegacyReadOnly": "This older plan has no verified invoice source. It is read-only until it is reviewed and migrated."
