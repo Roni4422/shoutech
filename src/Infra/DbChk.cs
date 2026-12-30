@@ -293,9 +293,9 @@ public static class DbConv
             }
 
             var strictTable = System.Text.RegularExpressions.Regex.IsMatch(
-                tableSql, @"\\bSTRICT\\b", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+                tableSql, @"\bSTRICT\b", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
             var withoutRowId = System.Text.RegularExpressions.Regex.IsMatch(
-                tableSql, @"\\bWITHOUT\\s+ROWID\\b", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+                tableSql, @"\bWITHOUT\s+ROWID\b", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
             var hasPrimaryKeyIndex = false;
             await using (var indexes = connection.CreateCommand())
             {
