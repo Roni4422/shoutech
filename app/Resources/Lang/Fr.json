@@ -3749,7 +3749,10 @@
     "ManualPaymentReference": "Référence du paiement manuel",
     "ModeLegacy": "Ancien plan non lié (lecture seule)",
     "LegacyReadOnly": "Ce plan ancien ne possède aucune facture source vérifiée. Il est en lecture seule jusqu'à sa vérification et sa migration.",
-    "Overdue": "En retard"
+    "Overdue": "En retard",
+    "PaymentHistory": "Historique des paiements",
+    "ViewHistory": "Afficher l’historique",
+    "NoManualPayments": "Aucun paiement manuel n’a été enregistré pour cette échéance."
   },
   "Loyalty": {
     "Title": "Points de fidélité",
