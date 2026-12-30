@@ -3732,9 +3732,9 @@
     "ReceiptNo": "Makbuz No.",
     "DueToday": "Bugün vadesi gelen",
     "DueTomorrow": "Yarın vadesi gelen",
-    "RefundCancelRefund": "İade işlemini iptal et",
-    "RefundRefundVoucherNo": "İade makbuz no.",
-    "RefundRefundVoucherAmount": "İade makbuz tutarı"
+    "CancelRefund": "İade işlemini iptal et",
+    "RefundVoucherNo": "İade makbuz no.",
+    "RefundVoucherAmount": "İade makbuz tutarı"
   },
   "Loyalty": {
     "Title": "Sadakat Puanları",
