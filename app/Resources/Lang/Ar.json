@@ -3846,9 +3846,9 @@
     "ManualPaymentReference": "مرجع الدفعة اليدوية",
     "ModeLegacy": "خطة قديمة غير مرتبطة (للقراءة فقط)",
     "LegacyReadOnly": "هذه الخطة القديمة لا تملك مرجع فاتورة موثقاً؛ وهي للقراءة فقط حتى مراجعتها وترحيلها.",
-    "RefundCancelRefund": "إلغاء رد المبلغ",
-    "RefundRefundVoucherNo": "رقم سند رد المبلغ",
-    "RefundRefundVoucherAmount": "مبلغ سند رد المبلغ"
+    "CancelRefund": "إلغاء رد المبلغ",
+    "RefundVoucherNo": "رقم سند رد المبلغ",
+    "RefundVoucherAmount": "مبلغ سند رد المبلغ"
   },
   "Loyalty": {
     "Title": "نقاط الولاء",
