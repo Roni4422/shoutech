@@ -129,6 +129,8 @@ public interface IDefinitionRepository
     /// transaction. Returns the updated schedule row.
     /// </summary>
     Task<InstallmentScheduleRow> CollectInstallmentAsync(string companyId, string scheduleId, decimal amount, DateOnly paidDate, string actor, CancellationToken cancellationToken = default);
+    Task<InstallmentScheduleRow> RecordManualInstallmentPaymentAsync(string companyId, string scheduleId, decimal amount, DateOnly paidDate, string? referenceNo, string? notes, string actor, CancellationToken cancellationToken = default);
+    Task<IReadOnlyList<InstallmentManualPayment>> ListManualInstallmentPaymentsAsync(string companyId, string installmentId, CancellationToken cancellationToken = default);
 
     // ----------------------------------------------------------------- loyalty
     Task<IReadOnlyList<LoyaltyAccount>> ListLoyaltyAccountsAsync(string companyId, CancellationToken cancellationToken = default);
