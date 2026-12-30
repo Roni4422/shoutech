@@ -56,7 +56,7 @@ public sealed class MenuCrmRptToolsT
             .Distinct()
             .ToList();
 
-        Assert.Equal(81, keys.Count);
+        Assert.Equal(86, keys.Count); // +5 standalone tools (stages 14-16, Man 2026-12-30)
         foreach (var key in keys)
             Assert.Contains($"\"{key}\"", dispatch);
     }
