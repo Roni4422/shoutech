@@ -263,6 +263,10 @@ public sealed class DefinitionService
         if (plan.DownPayment > 0m)
             throw new InvalidOperationException(
                 "A down payment cannot reduce the installment balance by manual entry. Post the customer receipt first and create the plan for the verified outstanding balance.");
+        if (!string.Equals(plan.SourceDocTable, "SALES", StringComparison.OrdinalIgnoreCase)
+            || plan.SourceDocId is not long sourceDocId || sourceDocId <= 0)
+            throw new InvalidOperationException(
+                "An installment plan must be linked to a posted sales invoice or POS sale.");
         if (string.IsNullOrWhiteSpace(plan.PartyCode))
             throw new InvalidOperationException("Party code is required for an installment plan.");
         if (!string.IsNullOrWhiteSpace(plan.CurrencyCode)
