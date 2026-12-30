@@ -513,7 +513,7 @@ public sealed class ReconciliationRepository : IReconciliationRepository
                       AND {NotDeleted.Replace("is_deleted", "i.is_deleted", StringComparison.OrdinalIgnoreCase)}
                     """);
                 Add(sourcePlan, "@company", companyId.Trim());
-                Add(sourcePlan, "@journal", paymentJournalId);
+                Add(sourcePlan, "@journal", (object?)paymentJournalId ?? DBNull.Value);
                 Add(sourcePlan, "@doc", docId);
                 if (Convert.ToInt64(
                     await sourcePlan.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false),
