@@ -278,7 +278,9 @@ public static class DbConv
         return result;
     }
 
-    private sealed record ColumnShape(string TypeFamily, bool Nullable, int PrimaryKeyOrder, string DefaultExpression);
+    private sealed record ColumnShape(
+        string TypeFamily, bool Nullable, int PrimaryKeyOrder, string DefaultExpression,
+        string GeneratedKind, string IdentityMode, string GenerationExpression);
 
     private static async Task<Dictionary<string, ColumnShape>> ReadColumnsAsync(
         DbConnection connection, string provider, string table, CancellationToken ct)
@@ -288,8 +290,8 @@ public static class DbConv
         if (provider == "sqlite")
         {
             var escaped = table.Replace("\"", "\"\"");
-            command.CommandText = $"PRAGMA table_info(\"{escaped}\");";
-            var sqliteColumns = new List<(string Name, string Type, bool NotNull, int PrimaryKeyOrder, string DefaultExpression)>();
+            command.CommandText = $"PRAGMA table_xinfo(\"{escaped}\");";
+            var sqliteColumns = new List<(string Name, string Type, bool NotNull, int PrimaryKeyOrder, string DefaultExpression, int Hidden)>();
             await using (var reader = await command.ExecuteReaderAsync(ct))
             {
                 while (await reader.ReadAsync(ct))
@@ -299,7 +301,8 @@ public static class DbConv
                         reader.IsDBNull(2) ? string.Empty : reader.GetString(2),
                         Convert.ToInt32(reader.GetValue(3)) != 0,
                         Convert.ToInt32(reader.GetValue(5)),
-                        reader.IsDBNull(4) ? string.Empty : Convert.ToString(reader.GetValue(4), System.Globalization.CultureInfo.InvariantCulture) ?? string.Empty));
+                        reader.IsDBNull(4) ? string.Empty : Convert.ToString(reader.GetValue(4), System.Globalization.CultureInfo.InvariantCulture) ?? string.Empty,
+                        reader.FieldCount > 6 ? Convert.ToInt32(reader.GetValue(6)) : 0));
                 }
             }
 
@@ -346,17 +349,28 @@ public static class DbConv
                     && !withoutRowId;
                 var primaryKeyImplicitlyNotNull = column.PrimaryKeyOrder > 0
                     && (strictTable || withoutRowId || integerRowIdAlias);
+                var generatedKind = column.Hidden switch
+                {
+                    2 => "VIRTUAL",
+                    3 => "STORED",
+                    1 => "HIDDEN",
+                    _ => string.Empty
+                };
                 result[column.Name] = new ColumnShape(
                     NormalizeSqliteType(column.Type),
                     !column.NotNull && !primaryKeyImplicitlyNotNull,
                     column.PrimaryKeyOrder,
-                    column.DefaultExpression);
+                    column.DefaultExpression,
+                    generatedKind,
+                    integerRowIdAlias ? "BY DEFAULT" : string.Empty,
+                    string.Empty);
             }
             return result;
         }
 
         command.CommandText = """
-            SELECT column_name, data_type, is_nullable, column_default
+            SELECT column_name, data_type, is_nullable, column_default,
+                   is_generated, generation_expression, is_identity, identity_generation
             FROM information_schema.columns
             WHERE table_schema = 'public' AND lower(table_name) = lower(@table)
             ORDER BY ordinal_position;
@@ -375,7 +389,21 @@ public static class DbConv
                 var defaultExpression = reader.IsDBNull(3)
                     ? string.Empty
                     : Convert.ToString(reader.GetValue(3), System.Globalization.CultureInfo.InvariantCulture) ?? string.Empty;
-                result[name] = new ColumnShape(NormalizePostgresType(type), nullable, 0, defaultExpression);
+                var generatedKind = !reader.IsDBNull(4)
+                    && string.Equals(reader.GetString(4), "ALWAYS", StringComparison.OrdinalIgnoreCase)
+                    ? "STORED"
+                    : string.Empty;
+                var generationExpression = reader.IsDBNull(5)
+                    ? string.Empty
+                    : Convert.ToString(reader.GetValue(5), System.Globalization.CultureInfo.InvariantCulture) ?? string.Empty;
+                var isIdentity = !reader.IsDBNull(6)
+                    && string.Equals(reader.GetString(6), "YES", StringComparison.OrdinalIgnoreCase);
+                var identityMode = isIdentity
+                    ? (reader.IsDBNull(7) ? string.Empty : reader.GetString(7).ToUpperInvariant())
+                    : defaultExpression.Contains("nextval(", StringComparison.OrdinalIgnoreCase) ? "BY DEFAULT" : string.Empty;
+                result[name] = new ColumnShape(
+                    NormalizePostgresType(type), nullable, 0, defaultExpression,
+                    generatedKind, identityMode, generationExpression);
             }
         }
 
