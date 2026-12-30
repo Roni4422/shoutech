@@ -179,8 +179,8 @@ stolen device, Licensor will deactivate that device. When the
 relationship ends, or on Licensee's request, Licensor will delete
 the retained copies in accordance with applicable law. The vendor
 copy is not a substitute for Licensee's own tested local backups.
-Scheduled reports in the current Software are generated to a held
-outbox for Licensee approval; external sending occurs only under a
+Scheduled reports in the current Software are generated to a
+held outbox for Licensee approval; external sending occurs only under a
 service expressly stated in the Certificate.
 [LAWYER REVIEW OF THIS CLAUSE BEFORE SALE - OWNER/LAWYER DECISION]
 

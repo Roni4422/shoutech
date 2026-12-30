@@ -367,9 +367,14 @@ namespace ShouTech.App.Services
 
     /// <summary>PostgreSQL at-rest protection status. PostgreSQL is
     /// NOT internally encrypted by ShouTech and no modified build is
-    /// used; the honest protection is full-disk encryption
-    /// (BitLocker) plus strict folder permissions, checked by the
-    /// installer and reported here.</summary>
+    /// used. Not every device has BitLocker: full BitLocker needs
+    /// Windows Pro/Enterprise/Education, while Device Encryption
+    /// (same engine, automatic, OS+fixed drives) exists on Home on
+    /// qualifying hardware only. The installer/program detect the
+    /// actual state; when neither is on, PostgreSQL must never be
+    /// claimed encrypted — the choices are encrypted SQLite
+    /// (default), upgrading Windows, or explicit acceptance with
+    /// strict permissions and encrypted backups only.</summary>
     internal static class PgDiskProtection
     {
         public enum Status { Protected, NotProtected, Unknown }
@@ -412,8 +417,11 @@ namespace ShouTech.App.Services
         }
 
         public const string Guidance =
-            "PostgreSQL data is not encrypted inside the database engine. " +
-            "Protect the disk with BitLocker and keep the PostgreSQL data folder " +
-            "restricted to the ShouTech service account and administrators.";
+            "PostgreSQL data is not encrypted inside the database engine, and " +
+            "not every device has BitLocker or Device Encryption. Use encrypted " +
+            "SQLite (the default), enable BitLocker/Device Encryption or upgrade " +
+            "to Windows Pro, or explicitly accept strict folder permissions " +
+            "(ShouTech service account and administrators only) with encrypted " +
+            "backups only.";
     }
 }

@@ -151,6 +151,16 @@ public sealed class EulaTests
             StringComparison.Ordinal);
         Assert.Contains("Components: pgsql", iss,
             StringComparison.Ordinal);
+        // Not every device has BitLocker (owner 2026-12-30): the
+        // installer detects BitLocker/Device Encryption and never
+        // claims PostgreSQL encrypted without them; encrypted
+        // SQLite is the default way back, explicit acceptance only.
+        Assert.Contains("BitLocker / Device Encryption was not detected", iss,
+            StringComparison.Ordinal);
+        Assert.Contains("use encrypted SQLite (the default)", iss,
+            StringComparison.Ordinal);
+        Assert.Contains("explicitly accept PostgreSQL without", iss,
+            StringComparison.Ordinal);
         // Requirements and database guidance pages, SQLite
         // preselected, checked against the selected components,
         // and repeated in the ready summary.

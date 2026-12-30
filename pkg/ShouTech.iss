@@ -916,19 +916,29 @@ begin
       Result := False;
     end;
     { PostgreSQL is not encrypted inside the database engine and
-      no modified build is used (stage 5): warn when BitLocker
-      protection on the system drive is off or unknown, and guide
-      the customer to enable it and restrict the data folder.
-      Warning only - the customer may protect another drive. }
+      no modified build is used (stage 5). Not every device has
+      BitLocker (Pro/Enterprise/Education) or Device Encryption
+      (Home, qualifying hardware): detect the actual state, never
+      claim PostgreSQL is encrypted when neither is on. Choices:
+      encrypted SQLite (default, go back), enable BitLocker or
+      Device Encryption / upgrade to Windows Pro, or explicit
+      acceptance with strict permissions and encrypted backups
+      only. No = back to the choice; Yes = explicit acceptance. }
     if (DatabasePage.SelectedValueIndex = 1) and Result then
     begin
       if not BitLockerProtectionOn then
-        MsgBox('PostgreSQL data is not encrypted inside the database engine. ' +
-          'BitLocker protection was not detected on the system drive. ' +
-          'Please enable BitLocker (or equivalent full-disk encryption) and ' +
-          'restrict the PostgreSQL data folder to the ShouTech service ' +
-          'account and administrators.',
-          mbInformation, MB_OK);
+        if MsgBox('PostgreSQL data is NOT encrypted inside the database ' +
+          'engine, and BitLocker / Device Encryption was not detected ' +
+          'on the system drive (not every device has them).' + #13#10 +
+          'Recommended: go back and use encrypted SQLite (the default), ' +
+          'or enable BitLocker / Device Encryption, or upgrade to ' +
+          'Windows Pro.' + #13#10 +
+          'Choose Yes only to explicitly accept PostgreSQL without ' +
+          'disk encryption, with the data folder restricted to the ' +
+          'ShouTech service account and administrators and encrypted ' +
+          'backups only. Choose No to go back.',
+          mbConfirmation, MB_YESNO) = IDNO then
+          Result := False;
     end;
   end;
 end;
