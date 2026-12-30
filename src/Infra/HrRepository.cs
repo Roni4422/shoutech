@@ -1595,7 +1595,8 @@ public sealed class HrRepository : IHrRepository
 
             if (loan.Id == Guid.Empty) loan.Id = Guid.NewGuid();
             var currencyCode = (NullIfBlank(loan.CurrencyCode)
-                ?? await FxRates.ResolveBaseCurrencyByCodeAsync(connection, transaction, companyId.Trim(), cancellationToken).ConfigureAwait(false))
+                ?? FxRates.ResolveBaseCurrencyByCode(connection, transaction, _provider, companyId.Trim())
+                ?? throw Invalid("The company's base currency is not configured."))
                 .ToUpperInvariant();
             loan.CurrencyCode = currencyCode;
             loan.ReceivableAccount = receivable;
