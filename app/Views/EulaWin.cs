@@ -41,7 +41,7 @@ public sealed class EulaWin : BaseWin
         Height = 640;
         MinWidth = 480;
         MinHeight = 360;
-        WindowStartupLocation = WindowStartupLocation.CenterOwner;
+        WindowStartupLocation = WindowStartupLocation.CenterScreen;
         ShowInTaskbar = false;
         LoadText();
         BuildUi();

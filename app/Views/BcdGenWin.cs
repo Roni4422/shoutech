@@ -782,7 +782,7 @@ public sealed class BcdGenWin : BaseWin
             Height = 620;
             MinWidth = 480;
             MinHeight = 360;
-            WindowStartupLocation = WindowStartupLocation.CenterOwner;
+            WindowStartupLocation = WindowStartupLocation.CenterScreen;
 
             var root = new DockPanel { Margin = new Thickness(12) };
             var toolbar = new WrapPanel();

@@ -356,8 +356,7 @@ public static class RibbonNav
     {
         // Stage 11: About is a real window treated like the startup
         // windows — native caption, close button only.
-        var about = new ShouTech.App.Views.AbtWin { Owner = owner };
-        about.ShowDialog();
+        WindowActivator.ShowModeless(new ShouTech.App.Views.AbtWin(), owner);
     }
 
     private static void ConfirmExit(Window? owner) => RequestExit(owner);

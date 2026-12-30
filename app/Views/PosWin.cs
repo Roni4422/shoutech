@@ -170,7 +170,7 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
         }
         else
         {
-            WindowStartupLocation = WindowStartupLocation.CenterOwner;
+            WindowStartupLocation = WindowStartupLocation.CenterScreen;
         }
         BuildUi();
         PreviewKeyDown += HandleHotkeys;
@@ -879,8 +879,7 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
         if (!RequirePos(PermCat.Customers.Create, "StatusAddCustomerDenied",
                 "Adding a customer needs the customer-create permission."))
             return;
-        new CstCard { Owner = this }.ShowDialog();
-        _scan.Focus();
+        ShouTech.App.Services.WindowActivator.ShowModeless(new CstCard(), this, () => _scan.Focus());
     }
 
     private void PrintPreviousCmd()
@@ -889,8 +888,7 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
         // bills, a manager (POS.INVOICE.CORRECT) all of them — the
         // scoping lives in PosSalesWin, preselected to the last
         // bill this till posted.
-        new PosSalesWin(_lastPostedDocId) { Owner = this }.ShowDialog();
-        _scan.Focus();
+        ShouTech.App.Services.WindowActivator.ShowModeless(new PosSalesWin(_lastPostedDocId), this, () => _scan.Focus());
     }
 
     private void InfoWindowCmd()
@@ -922,7 +920,7 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
         {
             Title = Local("CmdPriceCheck", "Price check"), Width = 520, Height = 340,
             MinWidth = 440, MinHeight = 280, Owner = this,
-            WindowStartupLocation = WindowStartupLocation.CenterOwner,
+            WindowStartupLocation = WindowStartupLocation.CenterScreen,
             FlowDirection = FlowDirection,
             Background = ShouTech.App.Services.VisuId.ResolveBrushResource("SurfaceBrush", "#FFFFFF")
         };
@@ -1043,26 +1041,24 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
                 "Finish or hold the current sale before closing the cashbox."), true);
             return;
         }
-        var win = new PosSessionWin { Owner = this };
-        win.ShowDialog();
-        _ = InitSessionAsync();
-        _scan.Focus();
+        ShouTech.App.Services.WindowActivator.ShowModeless(new PosSessionWin(), this, () =>
+        {
+            _ = InitSessionAsync();
+            _scan.Focus();
+        });
     }
 
     private void PrintBarcodeCmd()
     {
-        new BarWin
+        ShouTech.App.Services.WindowActivator.ShowModeless(new BarWin
         {
-            Owner = this,
             PreferredPrinter = PosTermRepo.FindByCode(_terminal)?.BarcodePrinterName
-        }.ShowDialog();
-        _scan.Focus();
+        }, this, () => _scan.Focus());
     }
 
     private void ItemMovementCmd()
     {
-        new ShouTech.App.Views.Reports.MatMoveWin { Owner = this }.ShowDialog();
-        _scan.Focus();
+        ShouTech.App.Services.WindowActivator.ShowModeless(new ShouTech.App.Views.Reports.MatMoveWin(), this, () => _scan.Focus());
     }
 
     private void ItemCardCmd()
@@ -1070,16 +1066,14 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
         var card = new MatCard { Owner = this };
         if (_grid.SelectedItem is PosLine { ItemId: long id } && id > 0)
             card.OpenItem(id);
-        card.ShowDialog();
-        _scan.Focus();
+        ShouTech.App.Services.WindowActivator.ShowModeless(card, this, () => _scan.Focus());
     }
 
     private void ClassCardCmd()
     {
         // Class (class) card, modal and owned by the till so
         // standalone confinement is inherited.
-        new ClsWin { Owner = this }.ShowDialog();
-        _scan.Focus();
+        ShouTech.App.Services.WindowActivator.ShowModeless(new ClsWin(), this, () => _scan.Focus());
     }
 
     /// <summary>Protection screen (owner POS video): covers the
@@ -1635,7 +1629,7 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
         {
             case ShouTech.Domain.Entities.PosTaskOperations.Products: _ = ToggleProductsAsync(); break;
             case ShouTech.Domain.Entities.PosTaskOperations.Session:
-                var win = new PosSessionWin { Owner = this }; win.ShowDialog(); _ = InitSessionAsync(); break;
+                ShouTech.App.Services.WindowActivator.ShowModeless(new PosSessionWin(), this, () => _ = InitSessionAsync()); break;
             case ShouTech.Domain.Entities.PosTaskOperations.HoldBill: _ = HoldBillAsync(); break;
             case ShouTech.Domain.Entities.PosTaskOperations.RecallHeld: _ = RecallHeldAsync(); break;
             case ShouTech.Domain.Entities.PosTaskOperations.PosReturn: OpenReturn(); break;
@@ -2206,7 +2200,7 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
         {
             Title = Local("SupervisorTitle", "Supervisor approval"), Width = 460, Height = 300,
             MinWidth = 420, MinHeight = 280, Owner = this,
-            WindowStartupLocation = WindowStartupLocation.CenterOwner, FlowDirection = FlowDirection,
+            WindowStartupLocation = WindowStartupLocation.CenterScreen, FlowDirection = FlowDirection,
             Background = ShouTech.App.Services.VisuId.ResolveBrushResource("SurfaceBrush", "#FFFFFF")
         };
         var layout = new StackPanel { Margin = new Thickness(16) };
@@ -2429,7 +2423,7 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
             var service = AppHost.Pos ?? throw new InvalidOperationException(Local("ServiceUnavailable", "POS service unavailable."));
             var held = await service.GetHeldBillsAsync(CurrentCompanyCode);
             if (held.Count == 0) { SetStatus(Local("StatusNoHeldBills", "No held bills.")); return; }
-            var dlg = new Window { Title = Local("RecallTitle", "Recall held bill"), Width = 640, Height = 400, MinWidth = 480, MinHeight = 300, Owner = this, WindowStartupLocation = WindowStartupLocation.CenterOwner, FlowDirection = FlowDirection, Background = ShouTech.App.Services.VisuId.ResolveBrushResource("SurfaceBrush", "#FFFFFF") };
+            var dlg = new Window { Title = Local("RecallTitle", "Recall held bill"), Width = 640, Height = 400, MinWidth = 480, MinHeight = 300, Owner = this, WindowStartupLocation = WindowStartupLocation.CenterScreen, FlowDirection = FlowDirection, Background = ShouTech.App.Services.VisuId.ResolveBrushResource("SurfaceBrush", "#FFFFFF") };
             var layout = new DockPanel { Margin = new Thickness(12) };
             var grid = new DataGrid { AutoGenerateColumns = false, CanUserAddRows = false, IsReadOnly = true, ItemsSource = held, Margin = new Thickness(0, 0, 0, 10) };
             GridEngine.ApplyStandard(grid);
@@ -2489,9 +2483,7 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
 
     private void OpenReturn()
     {
-        var win = new PosReturnWin(_session?.Id) { Owner = this };
-        win.ShowDialog();
-        _scan.Focus();
+        ShouTech.App.Services.WindowActivator.ShowModeless(new PosReturnWin(_session?.Id), this, () => _scan.Focus());
     }
 
     private static int? KeyToDigit(Key key)
@@ -2597,7 +2589,7 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
             if (units.Count == 0)
             { SetStatus("No units are configured for this item.", true); return; }
 
-            var dlg = new Window { Title = Local("UnitChooserTitle", "Choose item unit"), Width = 520, Height = 360, MinWidth = 420, MinHeight = 260, Owner = this, WindowStartupLocation = WindowStartupLocation.CenterOwner, ResizeMode = ResizeMode.CanResize, Background = ShouTech.App.Services.VisuId.ResolveBrushResource("SurfaceBrush", "#FFFFFF"), FlowDirection = FlowDirection };
+            var dlg = new Window { Title = Local("UnitChooserTitle", "Choose item unit"), Width = 520, Height = 360, MinWidth = 420, MinHeight = 260, Owner = this, WindowStartupLocation = WindowStartupLocation.CenterScreen, ResizeMode = ResizeMode.CanResize, Background = ShouTech.App.Services.VisuId.ResolveBrushResource("SurfaceBrush", "#FFFFFF"), FlowDirection = FlowDirection };
             var layout = new DockPanel { Margin = new Thickness(14) };
             var prompt = new TextBlock { Text = $"{Local("ChooseUnitFor", "Select a unit for")} {line.Name}", FontSize = ShouTech.App.Services.VisuId.ResolveFontSize(15), FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 0, 0, 10) };
             DockPanel.SetDock(prompt, Dock.Top); layout.Children.Add(prompt);
@@ -2874,7 +2866,7 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
             terminalCode: _terminal)
         {
             Owner = Owner ?? this,
-            WindowStartupLocation = WindowStartupLocation.CenterOwner
+            WindowStartupLocation = WindowStartupLocation.CenterScreen
         };
         if (checkout.ShowDialog() == true)
         {

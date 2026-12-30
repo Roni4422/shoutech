@@ -436,7 +436,7 @@ public sealed class ChqListWin : BaseWin
                 Title = title,
                 Width = 420,
                 SizeToContent = SizeToContent.Height,
-                WindowStartupLocation = WindowStartupLocation.CenterOwner,
+                WindowStartupLocation = WindowStartupLocation.CenterScreen,
                 Owner = owner,
                 FlowDirection = owner.FlowDirection,
                 ResizeMode = ResizeMode.NoResize

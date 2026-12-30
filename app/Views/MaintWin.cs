@@ -130,7 +130,7 @@ public sealed class MaintenanceWin : BaseWin
         _checksTitle.Margin = new Thickness(0, 0, 0, 8);
         _checksTitle.FontWeight = FontWeights.SemiBold;
         _historyLink.Text = T("Maintenance.History");
-        _historyLink.MouseLeftButtonUp += (_, _) => new MaintenanceHistoryWin { Owner = this }.ShowDialog();
+        _historyLink.MouseLeftButtonUp += (_, _) => ShouTech.App.Services.WindowActivator.ShowModeless(new MaintenanceHistoryWin(), this);
         var heading = new DockPanel { Margin = new Thickness(0, 0, 0, 8) };
         DockPanel.SetDock(_historyLink, Dock.Right);
         heading.Children.Add(_historyLink);
@@ -555,7 +555,7 @@ private sealed class MaintenanceBackupPromptWin : BaseWin
         MaxWidth = 460;
         MaxHeight = 220;
         ResizeMode = ResizeMode.NoResize;
-        WindowStartupLocation = WindowStartupLocation.CenterOwner;
+        WindowStartupLocation = WindowStartupLocation.CenterScreen;
         BuildUi();
         Closing += (_, e) => { if (DialogResult is null) e.Cancel = true; };
     }

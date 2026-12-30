@@ -1,0 +1,204 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using ShouTech.App.Services;
+using Xunit;
+
+namespace Kern.Tests;
+
+/// <summary>
+/// Window layout/opening contract (Man 2026-12-30):
+///  * top/bottom sections shrink to their fields; in invoices and
+///    vouchers (every grid work window) the table is the largest
+///    section at open and takes all remaining height;
+///  * every window opens in the middle of the screen regardless of
+///    the main window's place (saved size/state survive, saved
+///    position does not);
+///  * work windows are modeless — the ONLY exclusive windows are
+///    company creation and backup, which close other work windows
+///    and block new ones while they work. Short result dialogs
+///    (search/choice/confirm/print preview/file/login) may stay
+///    modal; a work window may not hide behind that excuse.
+/// </summary>
+public sealed class WinLayT
+{
+    [Fact]
+    public void ExclusiveWindowsAreOnlyCompanyCreationAndBackup()
+    {
+        Assert.True(WindowOpenPolicy.IsExclusiveTypeName("ComWin"));
+        Assert.True(WindowOpenPolicy.IsExclusiveTypeName("StpWiz"));
+        Assert.True(WindowOpenPolicy.IsExclusiveTypeName("BkpWin"));
+        foreach (var name in new[]
+                 {
+                     "InvoiceWin", "JrnWin", "CshWin", "OptWin", "HelpWin",
+                     "MatCard", "PosWin", "DatWin", "MWin", null
+                 })
+            Assert.False(WindowOpenPolicy.IsExclusiveTypeName(name), name);
+    }
+
+    [Fact]
+    public void WhileExclusiveWorksOnlyItsOwnFlowMayOpen()
+    {
+        // No exclusive window: everything opens.
+        Assert.True(WindowOpenPolicy.CanOpenWhileExclusive(
+            "InvoiceWin", Array.Empty<string>(), null));
+        // A work window may not open over backup/company creation.
+        Assert.False(WindowOpenPolicy.CanOpenWhileExclusive(
+            "InvoiceWin", new[] { "MWin" }, "BkpWin"));
+        Assert.False(WindowOpenPolicy.CanOpenWhileExclusive(
+            "OptWin", Array.Empty<string>(), "ComWin"));
+        // The exclusive flow itself: wizard from the company window,
+        // and a short dialog owned by the exclusive window.
+        Assert.True(WindowOpenPolicy.CanOpenWhileExclusive(
+            "StpWiz", new[] { "ComWin" }, "ComWin"));
+        Assert.True(WindowOpenPolicy.CanOpenWhileExclusive(
+            "Window", new[] { "BkpWin", "MWin" }, "BkpWin"));
+        Assert.True(WindowOpenPolicy.CanOpenWhileExclusive(
+            "MWin", Array.Empty<string>(), "BkpWin"));
+    }
+
+    [Fact]
+    public void CenteredTopLeftIsScreenMiddleAndNeverLeavesWorkArea()
+    {
+        var (left, top) = WindowOpenPolicy.CenteredTopLeft(
+            0, 0, 1920, 1040, 1100, 700);
+        Assert.Equal(410, left);
+        Assert.Equal(170, top);
+        // Second monitor work area offset is honoured.
+        var (left2, top2) = WindowOpenPolicy.CenteredTopLeft(
+            1920, 40, 1280, 1000, 1280, 1000);
+        Assert.Equal(1920, left2);
+        Assert.Equal(40, top2);
+        // Oversized window pins to the work-area corner (trimmed by caller).
+        var (left3, top3) = WindowOpenPolicy.CenteredTopLeft(
+            100, 50, 800, 600, 1200, 900);
+        Assert.Equal(100, left3);
+        Assert.Equal(50, top3);
+    }
+
+    [Fact]
+    public void GridIsLargestSection_InvoiceRowsAndCentralPass()
+    {
+        var root = FindRepoRoot();
+        var invoice = File.ReadAllText(
+            Path.Combine(root, "app", "Views", "InvoiceWin.cs"));
+        // Header Auto, lines Star, totals Auto: no star header/totals
+        // band stretching with the window and starving the table.
+        Assert.Contains(
+            "root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto }); // header band",
+            invoice);
+        Assert.Contains(
+            "root.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) }); // lines schedule",
+            invoice);
+        Assert.Contains(
+            "root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto }); // totals band",
+            invoice);
+
+        var baseWin = File.ReadAllText(
+            Path.Combine(root, "app", "Views", "BaseWin.cs"));
+        Assert.Contains("ApplyGridDominantLayout", baseWin);
+        Assert.Contains("GridWindowWidthFraction = 0.84", baseWin);
+        Assert.Contains("GridWindowHeightFraction = 0.86", baseWin);
+        Assert.Contains("WindowCentering.CenterOnScreen(this)", baseWin);
+    }
+
+    [Fact]
+    public void SavedPositionIsNotRestored_AndNoCascadeNearShell()
+    {
+        var root = FindRepoRoot();
+        var winPref = File.ReadAllText(
+            Path.Combine(root, "app", "SvcApp", "WinPref.cs"));
+        Assert.DoesNotContain("rec.Left", winPref);
+        Assert.DoesNotContain("rec.Top", winPref);
+        Assert.Contains("WindowCentering.CenterOnScreen(window)", winPref);
+
+        var common = File.ReadAllText(Path.Combine(root, "app", "Common.cs"));
+        Assert.DoesNotContain("PositionNearShell", common);
+
+        var dlg = File.ReadAllText(
+            Path.Combine(root, "app", "SvcApp", "DlgSvc.cs"));
+        Assert.DoesNotContain("CenterOwner", dlg);
+
+        // No window anywhere opens centred on its owner: screen
+        // centre is the one rule (Man 2026-12-30).
+        var offenders = Directory.GetFiles(
+                Path.Combine(root, "app"), "*.*", SearchOption.AllDirectories)
+            .Where(f => f.EndsWith(".cs") || f.EndsWith(".xaml"))
+            .Where(f => File.ReadAllText(f).Contains("CenterOwner"))
+            .Select(Path.GetFileName)
+            .ToList();
+        Assert.True(offenders.Count == 0,
+            "CenterOwner remains in: " + string.Join(", ", offenders));
+    }
+
+    [Fact]
+    public void NoWorkWindowIsOpenedModal()
+    {
+        // Work windows that were ShowDialog before 2026-12-30 and
+        // must stay modeless. A line naming one of them together
+        // with ShowDialog is the defect returning.
+        var workWindows = new[]
+        {
+            "HelpWin", "OptWin", "AbtWin", "EulaWin", "PrnDesWin",
+            "BranchCardWin", "GroupOfferWin", "BinWin", "AccCard",
+            "MaintenanceHistoryWin", "ApprWin", "CashDrawerOptionsWin",
+            "ChkWin", "WhBinWin", "PurchaseAttachmentsWin",
+            "SupplierQuotationCompareWin", "SupplierQuotationEntryWin",
+            "PurchaseRequisitionWin", "PosReturnWin", "PayRecWin",
+            "PosSalesWin", "PosSessionWin", "SetlWin"
+        };
+        var root = FindRepoRoot();
+        var offenders = new List<string>();
+        foreach (var file in Directory.GetFiles(
+                     Path.Combine(root, "app"), "*.cs",
+                     SearchOption.AllDirectories))
+        {
+            foreach (var line in File.ReadLines(file))
+            {
+                if (!line.Contains("ShowDialog"))
+                    continue;
+                foreach (var name in workWindows)
+                    if (line.Contains(name))
+                        offenders.Add(
+                            $"{Path.GetFileName(file)}: {line.Trim()}");
+            }
+        }
+        Assert.True(offenders.Count == 0,
+            "Work windows opened modal: " + string.Join(" | ", offenders));
+    }
+
+    [Fact]
+    public void ExclusiveWindowsOpenThroughTheGate()
+    {
+        var root = FindRepoRoot();
+        var winAct = File.ReadAllText(
+            Path.Combine(root, "app", "SvcApp", "WinAct.cs"));
+        Assert.Contains("ExclusiveWindowGate.TryEnter", winAct);
+        Assert.Contains("ExclusiveWindowGate.AllowOpen", winAct);
+        // Backup/company windows are never shown by a bare Show()
+        // that would skip the gate: every construction site either
+        // goes through ShowModeless or is the shell's cached field
+        // shown through it on the next lines.
+        foreach (var file in Directory.GetFiles(
+                     Path.Combine(root, "app"), "*.cs",
+                     SearchOption.AllDirectories))
+        {
+            var text = File.ReadAllText(file);
+            if (!text.Contains("new BkpWin"))
+                continue;
+            Assert.Contains("ShowModeless", text);
+            Assert.DoesNotContain("new BkpWin { Owner = this }.ShowDialog()", text);
+        }
+    }
+
+    private static string FindRepoRoot()
+    {
+        var dir = new DirectoryInfo(AppContext.BaseDirectory);
+        while (dir is not null
+               && !File.Exists(Path.Combine(dir.FullName, "ShouTech.ERP.csproj")))
+            dir = dir.Parent;
+        return dir?.FullName
+               ?? throw new InvalidOperationException("repo root not found");
+    }
+}

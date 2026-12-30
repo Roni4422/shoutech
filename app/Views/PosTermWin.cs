@@ -212,7 +212,7 @@ public sealed class PosTermWin : BaseWin
         // sample); the chosen design drives POS printing through
         // InvPrn.PrintPosReceipt. No duplicate POS designer.
         _designButton.Click += (_, _) =>
-            new PrnDesWin(PrnTgts.PosReceipt) { Owner = this }.ShowDialog();
+            ShouTech.App.Services.WindowActivator.ShowModeless(new PrnDesWin(PrnTgts.PosReceipt), this);
         F2Ui.AddField(_labels, form, 6, 2, "PosTerm.PosInvoiceDesign", _designButton);
         F2Ui.AddField(_labels, form, 7, 0, "PosTerm.EntryPassword", _entryPassword);
         F2Ui.AddField(_labels, form, 7, 1, "PosTerm.EntryPasswordConfirm", _entryPasswordConfirm);
@@ -335,7 +335,7 @@ public sealed class PosTermWin : BaseWin
             Height = 300,
             MinWidth = 320,
             MinHeight = 260,
-            WindowStartupLocation = WindowStartupLocation.CenterOwner,
+            WindowStartupLocation = WindowStartupLocation.CenterScreen,
             FlowDirection = FlowDirection
         };
         var panel = new StackPanel { Margin = new Thickness(16) };

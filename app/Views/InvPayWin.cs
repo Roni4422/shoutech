@@ -64,7 +64,7 @@ public sealed class InvPayWin : BaseWin
         Height = 520;
         MinWidth = 480;
         MinHeight = 372;
-        WindowStartupLocation = WindowStartupLocation.CenterOwner;
+        WindowStartupLocation = WindowStartupLocation.CenterScreen;
         ShowInTaskbar = false;
         BuildUi();
         LoadMethods();

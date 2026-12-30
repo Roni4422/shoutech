@@ -366,7 +366,7 @@ public partial class SerWin : BaseWin
         if (effectiveOwner != null && effectiveOwner != dlg)
         {
             dlg.Owner = effectiveOwner;
-            dlg.WindowStartupLocation = WindowStartupLocation.CenterOwner;
+            dlg.WindowStartupLocation = WindowStartupLocation.CenterScreen;
         }
 
         dlg.Title = title ?? "Search";
@@ -552,7 +552,7 @@ public partial class SerWin : BaseWin
         if (effectiveOwner != null && effectiveOwner != dlg)
         {
             dlg.Owner = effectiveOwner;
-            dlg.WindowStartupLocation = WindowStartupLocation.CenterOwner;
+            dlg.WindowStartupLocation = WindowStartupLocation.CenterScreen;
         }
 
         dlg._allowMultiple = true;
@@ -982,7 +982,7 @@ public partial class SerWin : BaseWin
             Width = 380,
             SizeToContent = SizeToContent.Height,
             ResizeMode = ResizeMode.NoResize,
-            WindowStartupLocation = WindowStartupLocation.CenterOwner,
+            WindowStartupLocation = WindowStartupLocation.CenterScreen,
             FlowDirection = FlowDirection
         };
         VisuId.ApplyWindow(dialog);

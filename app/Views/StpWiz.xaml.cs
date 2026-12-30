@@ -130,7 +130,7 @@ namespace ShouTech.App.Views
                 explicitOwner.IsVisible)
             {
                 Owner = explicitOwner;
-                WindowStartupLocation = WindowStartupLocation.CenterOwner;
+                WindowStartupLocation = WindowStartupLocation.CenterScreen;
             }
             else
             {
@@ -144,7 +144,7 @@ namespace ShouTech.App.Views
                 {
                     Owner = fallbackOwner;
                     WindowStartupLocation =
-                        WindowStartupLocation.CenterOwner;
+                        WindowStartupLocation.CenterScreen;
                 }
                 else
                 {

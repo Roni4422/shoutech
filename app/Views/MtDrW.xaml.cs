@@ -739,7 +739,7 @@ private void NewClass_Click(object sender, RoutedEventArgs e)
     var window = new ClsWin
     {
         Owner = this,
-        WindowStartupLocation = WindowStartupLocation.CenterOwner
+        WindowStartupLocation = WindowStartupLocation.CenterScreen
     };
     window.SetNewParentCode(ParentCodeForNewClass());
     window.Closed += (_, _) => Reload();
@@ -751,7 +751,7 @@ private void OpenClassCard(MatDirListItem item, bool beginEdit = false, bool foc
     var window = new ClsWin
     {
         Owner = this,
-        WindowStartupLocation = WindowStartupLocation.CenterOwner
+        WindowStartupLocation = WindowStartupLocation.CenterScreen
     };
     window.OpenClass(item.Id, beginEdit);
     if (focusDelete)
@@ -782,7 +782,7 @@ private void NewItem_Click(object sender, RoutedEventArgs e)
     var window = new MatCard
     {
         Owner = this,
-        WindowStartupLocation = WindowStartupLocation.CenterOwner
+        WindowStartupLocation = WindowStartupLocation.CenterScreen
     };
     window.SetNewClass(parentClassCode);
     window.Closed += (_, _) => Reload();
@@ -796,7 +796,7 @@ private void OpenItemCard(MatDirListItem item, CardMode mode = CardMode.View)
     var window = new MatCard
     {
         Owner = this,
-        WindowStartupLocation = WindowStartupLocation.CenterOwner
+        WindowStartupLocation = WindowStartupLocation.CenterScreen
     };
     window.Closed += (_, _) => Reload(selectItemId: item.Id);
     switch (mode)

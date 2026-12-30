@@ -293,6 +293,16 @@ public sealed class PosReturnWin : BaseWin
         UpdateTotals();
     }
 
+    /// <summary>Posted: close. DialogResult is set only when this
+    /// window was shown modal; modeless it would throw AFTER the
+    /// posting succeeded (Man 2026-12-30 modeless rule).</summary>
+    private void ClosePosted()
+    {
+        try { DialogResult = true; }
+        catch (InvalidOperationException) { /* modeless: nothing to report */ }
+        Close();
+    }
+
     private void PostExchange()
     {
         try
@@ -359,8 +369,7 @@ public sealed class PosReturnWin : BaseWin
             if (result.SaleDoc.Status == InvDocStatus.Posted && result.ReturnDoc.Status == InvDocStatus.Posted)
             {
                 ShowInfo("POS.ExchangePosted");
-                DialogResult = true;
-                Close();
+                ClosePosted();
             }
         }
         catch (Exception ex)
@@ -480,8 +489,7 @@ public sealed class PosReturnWin : BaseWin
             if (posted.Status == InvDocStatus.Posted)
             {
                 ShowInfo("POS.ReturnPosted");
-                DialogResult = true;
-                Close();
+                ClosePosted();
             }
         }
         catch (Exception ex)

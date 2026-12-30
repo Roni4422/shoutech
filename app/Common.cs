@@ -371,8 +371,6 @@ internal static class JsonDefs
 /// <summary>Opens shell child windows owned by the shell (one ownership policy app-wide), docked on minimize.</summary>
     public static class WinMgr
     {
-        private static int _cascadeOffset;
-
         public static void ShowIndependent(Window window, Window? shellHost = null)
         {
             ArgumentNullException.ThrowIfNull(window);
@@ -384,47 +382,30 @@ internal static class JsonDefs
             // group, which is the behavior the owner reported and
             // rejected. (This method's name is historical; it no longer
             // opens peer windows.)
+            if (ShouTech.App.Services.ExclusiveWindowGate.IsExclusive(window))
+            {
+                if (!ShouTech.App.Services.ExclusiveWindowGate.TryEnter(window))
+                    return;
+            }
+            else if (!ShouTech.App.Services.ExclusiveWindowGate.AllowOpen(window))
+            {
+                return;
+            }
             var effectiveOwner = shellHost ?? System.Windows.Application.Current?.MainWindow;
             window.Owner = effectiveOwner != null && effectiveOwner != window ? effectiveOwner : null;
             window.ShowInTaskbar = true;
             window.ShowActivated = true;
 
-            if (shellHost != null && shellHost.IsLoaded)
-            {
-                PositionNearShell(window, shellHost);
+            if (shellHost != null)
                 ShellWinDock.Attach(window, shellHost);
-            }
-            else if (shellHost != null)
-            {
-                ShellWinDock.Attach(window, shellHost);
-            }
-            else
-            {
-                window.WindowStartupLocation = WindowStartupLocation.CenterScreen;
-            }
+            // Man 2026-12-30: centred on the screen regardless of
+            // the main window's place; no cascade near the shell.
+            ShouTech.App.Services.WindowCentering.CenterOnScreen(window);
 
             window.Show();
             window.Activate();
         }
 
-        private static void PositionNearShell(Window window, Window shellHost)
-        {
-            window.WindowStartupLocation = WindowStartupLocation.Manual;
-
-            var slot = _cascadeOffset++ % 8;
-            var offset = 24 * slot;
-            var desiredLeft = shellHost.Left + shellHost.Width - window.Width - 32 - offset;
-            var desiredTop = shellHost.Top + 72 + offset;
-
-            if (desiredLeft < shellHost.Left + 24)
-                desiredLeft = shellHost.Left + 24 + offset;
-
-            if (desiredTop + window.Height > shellHost.Top + shellHost.Height - 48)
-                desiredTop = shellHost.Top + shellHost.Height - window.Height - 48;
-
-            window.Left = Math.Max(0, desiredLeft);
-            window.Top = Math.Max(0, desiredTop);
-        }
 
         public static void BringToFront(Window window)
         {

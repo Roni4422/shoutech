@@ -224,7 +224,7 @@ namespace ShouTech.App.Views
             try
             {
                 var help = new HelpWin { Owner = this };
-                help.ShowDialog();
+                ShouTech.App.Services.WindowActivator.ShowModeless(help, this);
             }
             catch (Exception ex)
             {
@@ -377,7 +377,7 @@ namespace ShouTech.App.Views
                         Action = () =>
                         {
                             var help = new HelpWin { Owner = this };
-                            help.ShowDialog();
+                            ShouTech.App.Services.WindowActivator.ShowModeless(help, this);
                         }
                     });
                 }
@@ -416,7 +416,7 @@ namespace ShouTech.App.Views
                     Height = 540,
                     MinWidth = 440,
                     MinHeight = 340,
-                    WindowStartupLocation = WindowStartupLocation.CenterOwner,
+                    WindowStartupLocation = WindowStartupLocation.CenterScreen,
                     ShowInTaskbar = false,
                     FlowDirection = FlowDirection,
                     FontFamily = FontFamily,
@@ -1169,7 +1169,7 @@ namespace ShouTech.App.Views
                     Height = 560,
                     MinWidth = 380,
                     MinHeight = 360,
-                    WindowStartupLocation = WindowStartupLocation.CenterOwner,
+                    WindowStartupLocation = WindowStartupLocation.CenterScreen,
                     ShowInTaskbar = false,
                     FlowDirection = FlowDirection,
                     FontFamily = FontFamily,
@@ -1371,7 +1371,7 @@ namespace ShouTech.App.Views
 
         private bool _recycleBinOpen;
 
-        private async void OnRecycleBinClick(object sender, RoutedEventArgs e)
+        private void OnRecycleBinClick(object sender, RoutedEventArgs e)
         {
             if (_suppressRecycleBinClick)
             {
@@ -1386,11 +1386,17 @@ namespace ShouTech.App.Views
             try
             {
                 var bin = new BinWin { Owner = this };
-                bin.ShowDialog();
-                await RefreshRecycleBinBadgeAsync().ConfigureAwait(true);
+                // Modeless (Man 2026-12-30): badge + open flag settle
+                // when the bin closes, not by blocking the shell.
+                ShouTech.App.Services.WindowActivator.ShowModeless(bin, this, () =>
+                {
+                    _recycleBinOpen = false;
+                    _ = RefreshRecycleBinBadgeAsync();
+                });
             }
             catch (Exception ex)
             {
+                _recycleBinOpen = false;
                 AppHost.Errors.Report(ErrorCodes.ShellOperationFailed, ex, "MWin.xaml.OnRecycleBinClick");
                 MessageBox.Show(
                     this,
@@ -1398,10 +1404,6 @@ namespace ShouTech.App.Views
                     "Recycle Bin",
                     MessageBoxButton.OK,
                     MessageBoxImage.Error);
-            }
-            finally
-            {
-                _recycleBinOpen = false;
             }
         }
 
@@ -1706,8 +1708,7 @@ namespace ShouTech.App.Views
             // own window, reachable from OptWin's POS section.
             if (string.Equals(LocProps.GetKey(button), "Tools.Options", StringComparison.Ordinal))
             {
-                var options = new OptWin { Owner = this };
-                options.ShowDialog();
+                ShouTech.App.Services.WindowActivator.ShowModeless(new OptWin(), this);
                 return;
             }
 
@@ -1897,22 +1898,16 @@ namespace ShouTech.App.Views
                 return;
             }
 
-            _bkpWindow = new BkpWin
-            {
-                Owner = this,
-                WindowStartupLocation =
-                    WindowStartupLocation.CenterOwner
-            };
-
-            _bkpWindow.Closed += (_, _) =>
-            {
+            _bkpWindow = new BkpWin();
+            // Exclusive (Man 2026-12-30): closes other work windows
+            // and blocks new ones until backup closes; centred.
+            if (!ShouTech.App.Services.WindowActivator.ShowModeless(_bkpWindow, this, () =>
+                {
+                    _bkpWindow = null;
+                    RefreshBackupAlert();
+                    ActivateMainWindow();
+                }))
                 _bkpWindow = null;
-                RefreshBackupAlert();
-                ActivateMainWindow();
-            };
-
-            _bkpWindow.Show();
-            _bkpWindow.Activate();
         }
 
         private void ApplyWindowPreferences()
@@ -2458,14 +2453,11 @@ namespace ShouTech.App.Views
                 {
                     Owner = this,
                     WindowStartupLocation =
-                        WindowStartupLocation.CenterOwner
+                        WindowStartupLocation.CenterScreen
                 };
 
-            // AccCard is modal.
-            // When it closes, restore MWin as the active shell.
-            window.ShowDialog();
-
-            ActivateMainWindow();
+            // Modeless (Man 2026-12-30); shell re-activates on close.
+            ShouTech.App.Services.WindowActivator.ShowModeless(window, this, ActivateMainWindow);
         }
 
         private void OnRequestOpenItemCard(
@@ -2500,7 +2492,7 @@ namespace ShouTech.App.Views
                 {
                     Owner = this,
                     WindowStartupLocation =
-                        WindowStartupLocation.CenterOwner
+                        WindowStartupLocation.CenterScreen
                 };
 
                 window.Show();
@@ -2546,7 +2538,7 @@ namespace ShouTech.App.Views
                 {
                     Owner = this,
                     WindowStartupLocation =
-                        WindowStartupLocation.CenterOwner
+                        WindowStartupLocation.CenterScreen
                 };
 
                 win.Show();
@@ -2581,7 +2573,7 @@ namespace ShouTech.App.Views
 			var win = new WhsWin
 			{
 				Owner = this,
-				WindowStartupLocation = WindowStartupLocation.CenterOwner
+				WindowStartupLocation = WindowStartupLocation.CenterScreen
 			};
 			win.Show();
 			win.Activate();
@@ -2623,7 +2615,7 @@ namespace ShouTech.App.Views
             var window = new MatGroupWin
             {
                 Owner = this,
-                WindowStartupLocation = WindowStartupLocation.CenterOwner
+                WindowStartupLocation = WindowStartupLocation.CenterScreen
             };
 
             window.Show();
@@ -2683,7 +2675,7 @@ namespace ShouTech.App.Views
                 {
                     Owner = this,
                     WindowStartupLocation =
-                        WindowStartupLocation.CenterOwner
+                        WindowStartupLocation.CenterScreen
                 };
 
             _datWindow = window;
@@ -2731,7 +2723,7 @@ namespace ShouTech.App.Views
                 {
                     Owner = this,
                     WindowStartupLocation =
-                        WindowStartupLocation.CenterOwner
+                        WindowStartupLocation.CenterScreen
                 };
 
             _coaWindow = window;

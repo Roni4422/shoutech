@@ -641,7 +641,7 @@ public sealed class DeliveryDeskWin : BaseWin
                 Title = title,
                 Width = 420,
                 SizeToContent = SizeToContent.Height,
-                WindowStartupLocation = WindowStartupLocation.CenterOwner,
+                WindowStartupLocation = WindowStartupLocation.CenterScreen,
                 Owner = owner,
                 FlowDirection = owner.FlowDirection,
                 ResizeMode = ResizeMode.NoResize
@@ -684,7 +684,7 @@ public sealed class DeliveryDeskWin : BaseWin
                 Title = title,
                 Width = 460,
                 SizeToContent = SizeToContent.Height,
-                WindowStartupLocation = WindowStartupLocation.CenterOwner,
+                WindowStartupLocation = WindowStartupLocation.CenterScreen,
                 Owner = owner,
                 FlowDirection = owner.FlowDirection,
                 ResizeMode = ResizeMode.NoResize

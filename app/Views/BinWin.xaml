@@ -7,7 +7,7 @@
         Width="780"
         MinHeight="360"
         MinWidth="560"
-        WindowStartupLocation="CenterOwner"
+        WindowStartupLocation="CenterScreen"
         FontFamily="{DynamicResource ShellChromeFontFamily}"
         FontSize="{DynamicResource FontSize13}"
         Background="{DynamicResource ShellUnifiedLightBrush}"

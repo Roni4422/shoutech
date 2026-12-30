@@ -272,7 +272,7 @@ public sealed class PurchaseRequisitionWin : BaseWin
             MessageBox.Show(this, T("PurchaseAttachments.MissingService"), Title, MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
         }
-        new PurchaseAttachmentsWin(_companyId, documentId, CurrentUserId) { Owner = this }.ShowDialog();
+        ShouTech.App.Services.WindowActivator.ShowModeless(new PurchaseAttachmentsWin(_companyId, documentId, CurrentUserId), this);
     }
     private async Task SubmitAsync(){if(_documentId is null){await SaveAsync();if(_documentId is null)return;}if(!AppHost.Permissions.Has("PUR.REQ.EDIT"))return;var users=_approvers.Text.Split(',',StringSplitOptions.RemoveEmptyEntries|StringSplitOptions.TrimEntries);var steps=users.Select((u,i)=>new PurchaseRequisitionApprovalStep(i+1,u)).ToArray();try{await AppHost.PurchaseRequisitions!.SubmitAsync(_companyId,_documentId.Value,steps,CurrentUserId);_status.Text=T("PurchaseRequisition.Submitted");await RefreshWorkflowAsync();}catch(Exception ex){ReportWindowError(ex, MessageBoxImage.Warning);}}
     private async Task DecideAsync(bool approve){if(_documentId is null||_approvals.SelectedItem is not ApprovalVm row){MessageBox.Show(this,T("PurchaseRequisition.NoDocument"),Title);return;}if(!AppHost.Permissions.Has("PUR.REQ.APPROVE")){MessageBox.Show(this,T("PurchaseRequisition.PermissionDenied"),Title);return;}try{await AppHost.PurchaseRequisitions!.DecideAsync(_companyId,_documentId.Value,row.Id,CurrentUserId,approve,_reason.Text);await RefreshWorkflowAsync();_status.Text=T("PurchaseRequisition.DecisionSaved");}catch(Exception ex){ReportWindowError(ex, MessageBoxImage.Warning);}}

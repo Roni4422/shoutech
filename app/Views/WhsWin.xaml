@@ -6,7 +6,7 @@
         Title="Warehouse Card"
         Width="640" Height="440"
         MinWidth="560" MinHeight="340"
-        WindowStartupLocation="CenterOwner"
+        WindowStartupLocation="CenterScreen"
         ResizeMode="CanResizeWithGrip"
         Background="{DynamicResource BackgroundBrush}"
         Foreground="{DynamicResource TextBrush}"

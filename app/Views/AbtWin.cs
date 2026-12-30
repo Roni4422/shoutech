@@ -55,7 +55,7 @@ public sealed class AbtWin : BaseWin
         MinWidth = 480;
         MinHeight = 360;
         ResizeMode = ResizeMode.NoResize;
-        WindowStartupLocation = WindowStartupLocation.CenterOwner;
+        WindowStartupLocation = WindowStartupLocation.CenterScreen;
         ShowInTaskbar = false;
         BuildUi();
         ApplyLocalizedText();
@@ -405,7 +405,7 @@ public sealed class AbtWin : BaseWin
             // Internal scroll-gated viewer over the same shipped
             // EULA.txt the installer shows; Agree enables only
             // after scrolling to the bottom (EulaWin).
-            new EulaWin { Owner = this }.ShowDialog();
+            ShouTech.App.Services.WindowActivator.ShowModeless(new EulaWin(), this);
         }
         catch (Exception ex)
         {

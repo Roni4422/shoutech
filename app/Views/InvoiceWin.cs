@@ -337,7 +337,7 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
         Height = 700;
         MinWidth = 660;
         MinHeight = 360;
-        WindowStartupLocation = WindowStartupLocation.CenterOwner;
+        WindowStartupLocation = WindowStartupLocation.CenterScreen;
         Title = WindowTitleFor(kind);
 
         BuildUi();
@@ -1003,9 +1003,13 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
         // A transfer has a three-row header and no totals band, so
         // its schedule takes the space the commercial header and
         // totals would have used.
-        root.RowDefinitions.Add(new RowDefinition { Height = new GridLength(IsCalmDoc ? 1.1 : 1.5, GridUnitType.Star) }); // header band (scrollable)
-        root.RowDefinitions.Add(new RowDefinition { Height = new GridLength(IsCalmDoc ? 6.0 : 5.3, GridUnitType.Star) }); // lines schedule (dominant)
-        root.RowDefinitions.Add(new RowDefinition { Height = IsCalmDoc ? GridLength.Auto : new GridLength(1.7, GridUnitType.Star) }); // totals band (scrollable)
+        // Man 2026-12-30: header and totals shrink to their fields
+        // (Auto); the lines table is the largest section and takes
+        // every remaining pixel. Star header/totals bands stretched
+        // with the window and starved the table.
+        root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto }); // header band (fields only)
+        root.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) }); // lines schedule (dominant)
+        root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto }); // totals band (fields only)
         root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto }); // action bar
 
         // ---- Toolbar ----
@@ -3126,7 +3130,7 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
             Height = 390,
             MinHeight = 280,
             Owner = this,
-            WindowStartupLocation = WindowStartupLocation.CenterOwner,
+            WindowStartupLocation = WindowStartupLocation.CenterScreen,
             ResizeMode = ResizeMode.CanResizeWithGrip,
             FlowDirection = FlowDirection,
             FontFamily = FontFamily,
@@ -4176,10 +4180,10 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
             // same attachment store/window (migration 098); purchase kinds
             // keep the legacy purchase-document path.
             if (_doc.Kind == InvDocKind.SalesInvoice)
-                new PurchaseAttachmentsWin(companyId, ShouTech.Domain.Entities.AttachmentOwnerKind.SalesDocument,
-                    documentId.ToString(CultureInfo.InvariantCulture), CurrentUserId) { Owner = this }.ShowDialog();
+                ShouTech.App.Services.WindowActivator.ShowModeless(new PurchaseAttachmentsWin(companyId, ShouTech.Domain.Entities.AttachmentOwnerKind.SalesDocument,
+                    documentId.ToString(CultureInfo.InvariantCulture), CurrentUserId), this);
             else
-                new PurchaseAttachmentsWin(companyId, documentId, CurrentUserId) { Owner = this }.ShowDialog();
+                ShouTech.App.Services.WindowActivator.ShowModeless(new PurchaseAttachmentsWin(companyId, documentId, CurrentUserId), this);
         }
         catch (Exception ex)
         {
@@ -4600,7 +4604,7 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
                 Title = title,
                 Width = 420,
                 SizeToContent = SizeToContent.Height,
-                WindowStartupLocation = WindowStartupLocation.CenterOwner,
+                WindowStartupLocation = WindowStartupLocation.CenterScreen,
                 Owner = owner,
                 FlowDirection = owner.FlowDirection,
                 ResizeMode = ResizeMode.NoResize
@@ -4759,8 +4763,7 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
             // Posted POS correction keeps tenders/session settlement
             // consistent: manager return/exchange with a mandatory
             // reason, never a generic reversal or silent edit.
-            var correction = new PosReturnWin(null, _doc.DocNo, managerCorrection: true) { Owner = this };
-            correction.ShowDialog();
+            ShouTech.App.Services.WindowActivator.ShowModeless(new PosReturnWin(null, _doc.DocNo, managerCorrection: true), this);
             return;
         }
         if (!AskConfirm("Invoice.ConfirmReverse")) return;
@@ -4879,8 +4882,7 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
         // Receipt + allocation for this invoice live in PayRecWin
         // (the canonical receipts path); Collect opens it in
         // context instead of duplicating an allocation surface.
-        var win = new PayRecWin(_doc.DocId > 0 ? _doc.DocId : null) { Owner = this };
-        win.ShowDialog();
+        ShouTech.App.Services.WindowActivator.ShowModeless(new PayRecWin(_doc.DocId > 0 ? _doc.DocId : null), this);
     }
 
     private void ResolveItemEntry(LineVm line, string? typedText)

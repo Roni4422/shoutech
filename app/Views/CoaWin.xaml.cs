@@ -180,7 +180,7 @@ public partial class CoaWin : BaseWin, IInfoContextProvider
         LoadChart();
         // No forced physical-right positioning: it ignored RTL,
         // saved geometry, and the central 50% first-open cap.
-        // CenterOwner (XAML) + BaseWin geometry persistence govern.
+        // CenterScreen (XAML) + BaseWin geometry persistence govern.
     }
 
     private void LoadChart()
@@ -1287,7 +1287,7 @@ public partial class CoaWin : BaseWin, IInfoContextProvider
             Title = title,
             Width = 390,
             Height = 175,
-            WindowStartupLocation = WindowStartupLocation.CenterOwner,
+            WindowStartupLocation = WindowStartupLocation.CenterScreen,
             ResizeMode = ResizeMode.NoResize,
             FlowDirection = FlowDirection,
             Background = TryFindResource("BackgroundBrush") as Brush ?? Brushes.White,

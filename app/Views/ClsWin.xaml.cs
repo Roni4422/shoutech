@@ -671,7 +671,7 @@ namespace ShouTech.App.Views
                 {
                     Owner = this
                 };
-                window.ShowDialog();
+                ShouTech.App.Services.WindowActivator.ShowModeless(window, this);
             }
             catch (Exception ex)
             {

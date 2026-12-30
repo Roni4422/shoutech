@@ -1812,11 +1812,11 @@ public sealed class BranchAccMoveWin : RptBase
 {
     protected override IReadOnlyList<ReportAction> BuildExtraActions() => new[]
     {
-        new ReportAction("Reports.Branch.Cards", async () =>
+        new ReportAction("Reports.Branch.Cards", () =>
         {
-            var win = new BranchCardWin { Owner = this };
-            win.ShowDialog();
-            await RefreshReportAsync();
+            ShouTech.App.Services.WindowActivator.ShowModeless(new BranchCardWin(), this,
+                () => _ = RefreshReportAsync());
+            return Task.CompletedTask;
         })
     };
 
@@ -1915,7 +1915,7 @@ public sealed class BranchCardWin : BaseWin
     {
         Title = T("Reports.Branch.Cards");
         Width = 980; Height = 560; MinWidth = 660; MinHeight = 360;
-        WindowStartupLocation = WindowStartupLocation.CenterOwner;
+        WindowStartupLocation = WindowStartupLocation.CenterScreen;
         BuildUi();
         Loaded += async (_, _) => await ReloadAsync();
     }

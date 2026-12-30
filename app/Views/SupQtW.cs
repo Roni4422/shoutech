@@ -23,6 +23,10 @@ public sealed class SupplierQuotationEntryWin : BaseWin
 {
     protected override string? ScheduleTintName => "Umber";
     private readonly long _rfqId;
+
+    /// <summary>True once the quotation was saved+posted; the
+    /// modeless opener opens the comparison on close (2026-12-30).</summary>
+    public bool Saved => _quotationId is not null;
     private readonly TextBox _supplierId = new();
     private readonly TextBox _supplierCode = new();
     private readonly TextBox _supplierName = new();
@@ -58,7 +62,7 @@ public sealed class SupplierQuotationEntryWin : BaseWin
         // bars stay docked at the bottom, always visible.
         MinWidth = 660;
         MinHeight = 360;
-        WindowStartupLocation = WindowStartupLocation.CenterOwner;
+        WindowStartupLocation = WindowStartupLocation.CenterScreen;
         BuildUi();
         ApplyLocalizedText();
         Loaded += OnLoaded;
@@ -219,7 +223,7 @@ public sealed class SupplierQuotationEntryWin : BaseWin
         try
         {
             var companyId = await AppHost.JournalStore.ResolveCompanyIdAsync(CurrentCompanyCode);
-            new PurchaseAttachmentsWin(companyId, documentId, CurrentUserId) { Owner = this }.ShowDialog();
+            ShouTech.App.Services.WindowActivator.ShowModeless(new PurchaseAttachmentsWin(companyId, documentId, CurrentUserId), this);
         }
         catch (Exception ex)
         {

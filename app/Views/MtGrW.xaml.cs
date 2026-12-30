@@ -583,7 +583,7 @@ public partial class MatGroupWin : BaseWin
         }
         try
         {
-            new GroupOfferWin(group.Id, group.DisplayName) { Owner = this }.ShowDialog();
+            ShouTech.App.Services.WindowActivator.ShowModeless(new GroupOfferWin(group.Id, group.DisplayName), this);
         }
         catch (Exception ex)
         {

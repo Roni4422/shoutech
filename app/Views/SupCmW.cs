@@ -39,7 +39,7 @@ public sealed class SupplierQuotationCompareWin : BaseWin
         // docked at the bottom, always visible.
         MinWidth = 660;
         MinHeight = 360;
-        WindowStartupLocation = WindowStartupLocation.CenterOwner;
+        WindowStartupLocation = WindowStartupLocation.CenterScreen;
         BuildUi();
         ApplyLocalizedText();
         Loaded += OnLoaded;

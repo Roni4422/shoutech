@@ -1237,7 +1237,7 @@ public partial class MatCard : BaseWin, IInfoContextProvider
             {
                 Title = L("MatCard.SelectItemGroup", "Select items group"),
                 Owner = this,
-                WindowStartupLocation = WindowStartupLocation.CenterOwner,
+                WindowStartupLocation = WindowStartupLocation.CenterScreen,
                 Width = 460,
                 Height = 520,
                 MinWidth = 340,

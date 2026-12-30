@@ -7733,6 +7733,8 @@
     "ConfirmSave": "Save this document?",
     "ConfirmEdit": "Save the changes?",
     "ConfirmCancel": "Discard the unsaved changes?",
+    "ExclusiveWindowBusy": "Finish or close the company-creation/backup window first; no other window can open while it works.",
+    "ExclusiveCloseUnsaved": "These windows have unsaved changes and will close: {0}. Discard them?",
     "ContinueAnyway": "Continue anyway?",
     "DateBeforeToday": "The date {0} is before today.",
     "DuplicateItem": "Item {0} appears more than once.",

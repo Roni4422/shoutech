@@ -80,7 +80,7 @@ public sealed class BatchSerialPickerWin : BaseWin
         Height = 520;
         MinWidth = 560;
         MinHeight = 380;
-        WindowStartupLocation = WindowStartupLocation.CenterOwner;
+        WindowStartupLocation = WindowStartupLocation.CenterScreen;
 
         _header.Text = itemLabel;
         _header.FontSize = 14;

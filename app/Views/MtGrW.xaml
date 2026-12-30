@@ -3,7 +3,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:views="clr-namespace:ShouTech.App.Views"
         Title="Items groups" Width="980" Height="720" MinWidth="660" MinHeight="360"
-        WindowStartupLocation="CenterOwner">
+        WindowStartupLocation="CenterScreen">
     <!-- itemsGroup window: two vertical COLUMNS side by side, never
          stacked sections. Column 0 is the reading-start side (right in
          Arabic RTL, left in LTR languages; WPF Grid mirrors with

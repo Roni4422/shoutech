@@ -27,7 +27,7 @@ public sealed class ChkWin : BaseWin
         Height = 520;
         MinWidth = 480;
         MinHeight = 360;
-        WindowStartupLocation = WindowStartupLocation.CenterOwner;
+        WindowStartupLocation = WindowStartupLocation.CenterScreen;
         BuildUi();
     }
 

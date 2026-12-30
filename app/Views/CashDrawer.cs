@@ -21,7 +21,7 @@ public sealed class CashDrawerOptionsWin : BaseWin
     public CashDrawerOptionsWin()
     {
         Width = 570; Height = 300; ResizeMode = ResizeMode.NoResize; // Step 12: 270 clipped ~9 DIP of content on every screen (sweep MINOR); 300 fits the cap
-        WindowStartupLocation = WindowStartupLocation.CenterOwner;
+        WindowStartupLocation = WindowStartupLocation.CenterScreen;
         var root = new StackPanel { Margin = new Thickness(22) };
         root.Children.Add(_heading);
         root.Children.Add(_hint);

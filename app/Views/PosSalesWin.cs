@@ -248,9 +248,8 @@ public sealed class PosSalesWin : BaseWin
             return;
         }
         var session = SelectedSession;
-        var win = new PosReturnWin(session?.Id, row.DocNo) { Owner = this };
-        win.ShowDialog();
-        _ = RefreshSalesAsync();
+        ShouTech.App.Services.WindowActivator.ShowModeless(new PosReturnWin(session?.Id, row.DocNo), this,
+            () => _ = RefreshSalesAsync());
     }
 
     private void CorrectSelected()
@@ -270,16 +269,16 @@ public sealed class PosSalesWin : BaseWin
             // Manager edits the draft in the invoice window (same
             // service guard); a posted bill is corrected by linked
             // return/exchange with a mandatory reason, never edited.
-            var edit = new InvoiceWin(row.DocId, InvDocKind.PosSale) { Owner = this };
-            edit.ShowDialog();
+            ShouTech.App.Services.WindowActivator.ShowModeless(new InvoiceWin(row.DocId, InvDocKind.PosSale), this,
+                () => _ = RefreshSalesAsync());
+            return;
         }
         else
         {
             var session = SelectedSession;
-            var win = new PosReturnWin(session?.Id, row.DocNo, managerCorrection: true) { Owner = this };
-            win.ShowDialog();
+            ShouTech.App.Services.WindowActivator.ShowModeless(new PosReturnWin(session?.Id, row.DocNo, managerCorrection: true), this,
+                () => _ = RefreshSalesAsync());
         }
-        _ = RefreshSalesAsync();
     }
 
     // ----------------------------------------------------------------

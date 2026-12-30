@@ -70,7 +70,8 @@ public static class WinPref
     // ------------------------------------------------------------------
 
     /// <summary>
-    /// Restores the last saved geometry for the window. Returns true
+    /// Restores the last saved SIZE/state for the window (position
+    /// is always screen-centred, Man 2026-12-30). Returns true
     /// when a saved record was applied (the caller then skips the
     /// first-open size cap: a saved user geometry WINS over the cap —
     /// owner rule 2026-11-24). Validation follows the platform
@@ -97,35 +98,17 @@ public static class WinPref
                     return false;
             }
 
+            // Man 2026-12-30: size and maximized state are restored,
+            // but the POSITION is not — every window opens in the
+            // middle of the screen regardless of where it (or the
+            // main window) was left. A saved size larger than the
+            // work area is trimmed to it.
             var work = SystemParameters.WorkArea;
             var width = Math.Min(Math.Max(rec.Width, window.MinWidth > 0 ? window.MinWidth : 400), work.Width);
             var height = Math.Min(Math.Max(rec.Height, window.MinHeight > 0 ? window.MinHeight : 300), work.Height);
-            var saved = new Rect(rec.Left, rec.Top, width, height);
-
-            var virtualScreen = new Rect(
-                SystemParameters.VirtualScreenLeft, SystemParameters.VirtualScreenTop,
-                SystemParameters.VirtualScreenWidth, SystemParameters.VirtualScreenHeight);
-            var visible = Rect.Intersect(saved, virtualScreen);
-            double left, top;
-            if (!visible.IsEmpty && visible.Width >= 100 && visible.Height >= 40)
-            {
-                // Enough of the window is reachable on a current
-                // display: keep its place, clamped inside the
-                // virtual screen.
-                left = Math.Min(Math.Max(saved.Left, virtualScreen.Left), virtualScreen.Right - width);
-                top = Math.Min(Math.Max(saved.Top, virtualScreen.Top), virtualScreen.Bottom - height);
-            }
-            else
-            {
-                left = Math.Min(Math.Max(rec.Left, work.Left), work.Right - width);
-                top = Math.Min(Math.Max(rec.Top, work.Top), work.Bottom - height);
-            }
-
-            window.WindowStartupLocation = WindowStartupLocation.Manual;
-            window.Left = left;
-            window.Top = top;
             window.Width = width;
             window.Height = height;
+            WindowCentering.CenterOnScreen(window);
             if (rec.Maximized)
                 window.WindowState = WindowState.Maximized;
             return true;

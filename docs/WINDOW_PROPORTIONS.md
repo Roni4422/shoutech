@@ -32,6 +32,24 @@ visible grouped report filters, sticky bottom actions.
   final statements keep the start-window exception with the
   same fields on top afterwards. Title 13, content 11.
 
+## Window opening contract (Man 2026-12-30)
+
+- Top/bottom sections shrink to their fields/buttons; in
+  invoices, vouchers and every grid work window the table is the
+  largest section at open and takes all remaining height
+  (header/totals rows Auto, table row the only Star; grid windows
+  open at a large floor of the work area, 84% x 86%).
+- Every window opens in the middle of the screen regardless of
+  the main window's place. Saved size/maximized state survive;
+  saved position does not. No CenterOwner anywhere.
+- Work windows are modeless: the user opens other windows and
+  moves between them. The ONLY exclusive windows are company
+  creation (ComWin/StpWiz) and backup (BkpWin): opening one
+  closes the other work windows (unsaved work is asked about,
+  never silently discarded) and no other work window opens
+  while it works. Short result dialogs (search/choice/confirm/
+  print preview/file/login/payment) may stay modal.
+
 Everything below is the earlier study history; where it
 conflicts with the contract above, the contract wins.
 

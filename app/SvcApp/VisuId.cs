@@ -1491,7 +1491,7 @@ namespace ShouTech.App.Services
                     menu.Items.Add(new Separator());
                 }
                 if (AppHost.Permissions.Has(PermCat.Help.View))
-                    Add("Menu.Help", "Help", () => new HelpWin { Owner = window }.ShowDialog());
+                    Add("Menu.Help", "Help", () => WindowActivator.ShowModeless(new HelpWin(), window));
                 if (menu.Items.Count == 0) return;
                 element.ContextMenu = menu;
                 menu.PlacementTarget = element;

@@ -797,7 +797,7 @@ public sealed class BcdDesWin : BaseWin
             Height = 560;
             MinWidth = 420;
             MinHeight = 360;
-            WindowStartupLocation = WindowStartupLocation.CenterOwner;
+            WindowStartupLocation = WindowStartupLocation.CenterScreen;
             Title = T("Common.Preview");
 
             var root = new DockPanel { Margin = new Thickness(12) };

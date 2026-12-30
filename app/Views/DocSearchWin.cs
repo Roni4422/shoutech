@@ -692,9 +692,8 @@ public sealed class DocSearchWin : BaseWin, IWindowMode, IInfoContextProvider
             if (!AppHost.Permissions.Require(PermCat.Pos.InvoiceCorrect,
                     "SALES", row.DocKind, row.DocId, row.DocNo))
                 return;
-            var correction = new PosReturnWin(null, row.DocNo, managerCorrection: true) { Owner = this };
-            correction.ShowDialog();
-            await SearchAsync();
+            var correction = new PosReturnWin(null, row.DocNo, managerCorrection: true);
+            ShouTech.App.Services.WindowActivator.ShowModeless(correction, this, () => _ = SearchAsync());
             return;
         }
         if (!isPurchaseReturn && !isStockDocument && !isSalesReturn && !isSalesInvoice)
@@ -788,7 +787,7 @@ public sealed class DocSearchWin : BaseWin, IWindowMode, IInfoContextProvider
                 Title = title,
                 Width = 420,
                 SizeToContent = SizeToContent.Height,
-                WindowStartupLocation = WindowStartupLocation.CenterOwner,
+                WindowStartupLocation = WindowStartupLocation.CenterScreen,
                 Owner = owner,
                 FlowDirection = owner.FlowDirection,
                 ResizeMode = ResizeMode.NoResize

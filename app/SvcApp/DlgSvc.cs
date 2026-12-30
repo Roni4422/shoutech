@@ -98,9 +98,8 @@ public static class DlgSvc
         {
             Title = title,
             Owner = owner is { IsVisible: true } ? owner : null,
-            WindowStartupLocation = owner is { IsVisible: true }
-                ? WindowStartupLocation.CenterOwner
-                : WindowStartupLocation.CenterScreen,
+            // Man 2026-12-30: centred on the screen, not on the owner.
+            WindowStartupLocation = WindowStartupLocation.CenterScreen,
             ResizeMode = ResizeMode.NoResize,
             ShowInTaskbar = false,
             SizeToContent = SizeToContent.WidthAndHeight,
@@ -150,9 +149,7 @@ public static class DlgSvc
             {
                 Title = title,
                 Owner = owner is { IsVisible: true } ? owner : null,
-                WindowStartupLocation = owner is { IsVisible: true }
-                    ? WindowStartupLocation.CenterOwner
-                    : WindowStartupLocation.CenterScreen,
+                WindowStartupLocation = WindowStartupLocation.CenterScreen,
                 ResizeMode = ResizeMode.NoResize,
                 ShowInTaskbar = false,
                 SizeToContent = SizeToContent.WidthAndHeight,

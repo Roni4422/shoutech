@@ -278,7 +278,7 @@ public sealed class PurchaseReceiptReturnWin : BaseWin
         }
         try
         {
-            new PurchaseAttachmentsWin(_companyId, id, CurrentUserId) { Owner = this }.ShowDialog();
+            ShouTech.App.Services.WindowActivator.ShowModeless(new PurchaseAttachmentsWin(_companyId, id, CurrentUserId), this);
         }
         catch (Exception ex)
         {

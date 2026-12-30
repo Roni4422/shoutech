@@ -9,7 +9,7 @@
         MinHeight="340"
         MaxWidth="900"
         MaxHeight="700"
-        WindowStartupLocation="CenterOwner"
+        WindowStartupLocation="CenterScreen"
         Background="{DynamicResource AccentLight}"
         Foreground="{DynamicResource TextPrimary}"
         FontFamily="{DynamicResource ApplicationFontFamily}"

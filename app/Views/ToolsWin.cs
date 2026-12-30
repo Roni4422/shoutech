@@ -423,8 +423,7 @@ public sealed class ToolsWin : BaseWin
         _btnBackupNow.Click += async (_, _) => await BackupNowAsync();
         _btnOpenBackup.Click += (_, _) =>
         {
-            new BkpWin { Owner = this }.ShowDialog();
-            RefreshBackupInfo();
+            ShouTech.App.Services.WindowActivator.ShowModeless(new BkpWin(), this, RefreshBackupInfo);
         };
         var actions = new StackPanel { Orientation = Orientation.Horizontal };
         actions.Children.Add(_btnBackupNow);
@@ -732,7 +731,7 @@ public sealed class ToolsWin : BaseWin
             }
 
             if (showResult)
-                new ChkWin(report) { Owner = this }.ShowDialog();
+                ShouTech.App.Services.WindowActivator.ShowModeless(new ChkWin(report), this);
         }
         catch (Exception ex)
         {

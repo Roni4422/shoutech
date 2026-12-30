@@ -8,7 +8,7 @@
         MinWidth="660"
         MinHeight="384"
         ResizeMode="CanResize"
-        WindowStartupLocation="CenterOwner"
+        WindowStartupLocation="CenterScreen"
         FontFamily="{DynamicResource ShellChromeFontFamily}"
         FontSize="{DynamicResource FontSize13}"
         Background="{DynamicResource BackgroundBrush}"

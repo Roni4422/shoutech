@@ -9,7 +9,7 @@
         Height="560"
         MinWidth="660"
         MinHeight="360"
-        WindowStartupLocation="CenterOwner"
+        WindowStartupLocation="CenterScreen"
         ResizeMode="CanResizeWithGrip"
         Background="{DynamicResource BackgroundBrush}"
         Foreground="{DynamicResource TextPrimary}"

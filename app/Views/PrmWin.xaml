@@ -6,7 +6,7 @@
         loc:LocProps.WindowKey="Permissions"
         Title="User permissions"
         Width="1120" Height="760" MinWidth="660" MinHeight="360"
-        WindowStartupLocation="CenterOwner"
+        WindowStartupLocation="CenterScreen"
         Background="{DynamicResource BackgroundBrush}"
         Foreground="{DynamicResource TextBrush}"
         FontFamily="{DynamicResource ApplicationFontFamily}">

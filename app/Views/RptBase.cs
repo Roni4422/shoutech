@@ -338,12 +338,19 @@ public abstract class RptBase : BaseWin
 
     private void BuildLayout()
     {
-        _root.Margin = new Thickness(8);
+        _root.Margin = new Thickness(6);
         _root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto }); // title and actions
         _root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto }); // filters
         var chartPanel = BuildChartPanel();
         if (chartPanel is not null)
-            _root.RowDefinitions.Add(new RowDefinition { Height = new GridLength(240) }); // chart
+            // Chart is a share, not a fixed 240px band: the table
+            // stays the largest section (Man 2026-12-30).
+            _root.RowDefinitions.Add(new RowDefinition
+            {
+                Height = new GridLength(0.35, GridUnitType.Star),
+                MinHeight = 120,
+                MaxHeight = 300
+            }); // chart
         _root.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star), MinHeight = 120 }); // grid
         _root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto }); // totals
         _root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto }); // status
@@ -355,7 +362,7 @@ public abstract class RptBase : BaseWin
         _title.FontWeight = FontWeights.SemiBold;
         _title.Margin = new Thickness(0);
 
-        _filterHost.Padding = new Thickness(12, 8, 12, 8);
+        _filterHost.Padding = new Thickness(8, 4, 8, 4);
         _filterHost.CornerRadius = new CornerRadius(6);
         _filterHost.BorderThickness = new Thickness(1);
         _filterHost.SetResourceReference(Border.BackgroundProperty, "SurfaceBrush");
@@ -369,7 +376,7 @@ public abstract class RptBase : BaseWin
             Content = _filterBar,
             VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
             HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled,
-            MaxHeight = 190
+            MaxHeight = 150
         };
         // WrapPanel: at the <=50% first-open width the bottom commands
         // must wrap, never slide off-screen (owner defect class).
@@ -801,7 +808,7 @@ public abstract class RptBase : BaseWin
                 Content = sections,
                 VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
                 HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled,
-                MaxHeight = 230
+                MaxHeight = 170
             };
             _filtersReady = true;
             return;
@@ -812,7 +819,7 @@ public abstract class RptBase : BaseWin
             Content = _filterBar,
             VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
             HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled,
-            MaxHeight = 190
+            MaxHeight = 150
         };
         AddFilterFields(_filterBar, filters.ToList());
         _filtersReady = true;
@@ -1788,7 +1795,7 @@ foreach (var (key, label) in SourceFilters)
                 MinWidth = Math.Min(560, width),
                 Height = height,
                 MaxHeight = Math.Min(920, Math.Max(360, work.Height - 32)),
-                WindowStartupLocation = WindowStartupLocation.CenterOwner,
+                WindowStartupLocation = WindowStartupLocation.CenterScreen,
                 FlowDirection = FlowDirection,
                 FontFamily = FontFamily,
                 FontSize = FontSize,

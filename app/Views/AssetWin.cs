@@ -568,7 +568,7 @@ public sealed class AssetWin : BaseWin
             Title = T("Assets.ReverseDepreciation"),
             Width = 420,
             SizeToContent = SizeToContent.Height,
-            WindowStartupLocation = WindowStartupLocation.CenterOwner,
+            WindowStartupLocation = WindowStartupLocation.CenterScreen,
             Owner = this,
             FlowDirection = FlowDirection,
             ResizeMode = ResizeMode.NoResize

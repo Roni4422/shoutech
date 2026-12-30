@@ -5,7 +5,7 @@
         Title="Backup"
         Width="840" Height="520"
         MinWidth="660" MinHeight="360"
-        WindowStartupLocation="CenterOwner"
+        WindowStartupLocation="CenterScreen"
         Background="{DynamicResource BackgroundBrush}"
         Foreground="{DynamicResource TextBrush}"
         FontFamily="{DynamicResource ApplicationFontFamily}"

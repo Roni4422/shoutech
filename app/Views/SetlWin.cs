@@ -129,7 +129,7 @@ public sealed class SetlWin : BaseWin
             ReorderQty = r.ReorderQty, ShelfBin = r.ShelfBin
         }).ToList();
         Width = 980; Height = 560; MinWidth = 660; MinHeight = 360;
-        WindowStartupLocation = WindowStartupLocation.CenterOwner;
+        WindowStartupLocation = WindowStartupLocation.CenterScreen;
         Build();
         RefreshHistory();
         UpdateSummary();
@@ -291,8 +291,8 @@ public sealed class SetlWin : BaseWin
         {
             // A new settlement starts from a new count — counted
             // quantities feed settlement, entry is not duplicated.
-            if (WhsWin.OpenStockCount(this, _input.WarehouseId, isAdjustment: true))
-                SavedSettlement = true;
+            WhsWin.OpenStockCount(this, _input.WarehouseId, isAdjustment: true,
+                saved => { if (saved) SavedSettlement = true; });
         };
         var editButton = ActionButton("Common.Edit", "Common.Edit");
         editButton.Click += (_, _) =>

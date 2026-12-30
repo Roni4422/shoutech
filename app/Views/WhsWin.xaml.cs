@@ -1051,10 +1051,14 @@ namespace ShouTech.App.Views
             OpenStockCount(this, rec.Id, isAdjustment: true);
         }
 
-        public static bool OpenStockCount(
+        /// <summary>Modeless stock count (Man 2026-12-30):
+        /// <paramref name="onClosed"/> receives true when a
+        /// settlement was saved from the count.</summary>
+        public static void OpenStockCount(
             Window? owner,
             long? warehouseId = null,
-            bool isAdjustment = false)
+            bool isAdjustment = false,
+            Action<bool>? onClosed = null)
         {
             try
             {
@@ -1381,9 +1385,10 @@ namespace ShouTech.App.Views
                     Height = 560,
                     MinWidth = 660,
                     MinHeight = 360,
-                    WindowStartupLocation = WindowStartupLocation.CenterOwner,
+                    WindowStartupLocation = WindowStartupLocation.CenterScreen,
                     ResizeMode = ResizeMode.CanResize
                 };
+                var settlementSaved = false;
 
                 long? priorWarehouseId = loadedWarehouseId;
                 var changingWarehouse = false;
@@ -1903,9 +1908,14 @@ namespace ShouTech.App.Views
                         {
                             Owner = dialog
                         };
-                        settlement.ShowDialog();
-                        if (settlement.SavedSettlement)
-                            dialog.DialogResult = true;
+                        ShouTech.App.Services.WindowActivator.ShowModeless(settlement, dialog, () =>
+                        {
+                            if (settlement.SavedSettlement)
+                            {
+                                settlementSaved = true;
+                                dialog.Close();
+                            }
+                        });
                     }
                     catch (Exception ex)
                     {
@@ -2125,7 +2135,7 @@ namespace ShouTech.App.Views
                     cancel.Content = T("WhsWin.Close");
                 });
 
-                return dialog.ShowDialog() == true;
+                ShouTech.App.Services.WindowActivator.ShowModeless(dialog, owner, () => onClosed?.Invoke(settlementSaved));
             }
             catch (Exception ex)
             {
@@ -2135,7 +2145,6 @@ namespace ShouTech.App.Views
                     ex);
                 MessageBox.Show(owner, $"{T("Inventory.StockCountLoadFailed")}\n[INV-CNT-002] {ex.Message}", T("Common.Error"),
                     MessageBoxButton.OK, MessageBoxImage.Error);
-                return false;
             }
         }
 
@@ -2231,7 +2240,7 @@ namespace ShouTech.App.Views
         private void Bins_Click(object sender, RoutedEventArgs e)
         {
             if (_current == null || _isNew) return;
-            new WhBinWin(_current.Id, _current.Name ?? string.Empty) { Owner = this }.ShowDialog();
+            ShouTech.App.Services.WindowActivator.ShowModeless(new WhBinWin(_current.Id, _current.Name ?? string.Empty), this);
         }
 
         // -----------------------------------------------------------------
@@ -2452,7 +2461,7 @@ namespace ShouTech.App.Views
                     public MatMergeWin(Window? owner)
                     {
                         Owner = owner ?? System.Windows.Application.Current?.MainWindow;
-                        WindowStartupLocation = WindowStartupLocation.CenterOwner;
+                        WindowStartupLocation = WindowStartupLocation.CenterScreen;
                         Width = 560;
                         Height = 220;
                         MinWidth = 480;

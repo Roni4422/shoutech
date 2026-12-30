@@ -743,7 +743,7 @@ namespace ShouTech.App.Views
             {
                 Owner = shellOwner,
                 ShowInTaskbar = false,
-                WindowStartupLocation = WindowStartupLocation.CenterOwner
+                WindowStartupLocation = WindowStartupLocation.CenterScreen
             };
 
             login.ShowDialog();

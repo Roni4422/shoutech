@@ -6,7 +6,7 @@
         loc:LocProps.WindowKey="CoaWin.Title"
         Title="Chart of accounts"
         Width="980" Height="620" MinWidth="660" MinHeight="360" SizeToContent="Manual"
-        WindowStartupLocation="CenterOwner"
+        WindowStartupLocation="CenterScreen"
         Background="{DynamicResource BackgroundBrush}"
         Foreground="{DynamicResource TextBrush}"
         FontFamily="{DynamicResource ApplicationFontFamily}"

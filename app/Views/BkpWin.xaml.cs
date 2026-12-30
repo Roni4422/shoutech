@@ -755,7 +755,7 @@ public partial class BkpWin : BaseWin
             var loginWindow = new LogWin
             {
                 Owner = main,
-                WindowStartupLocation = WindowStartupLocation.CenterOwner
+                WindowStartupLocation = WindowStartupLocation.CenterScreen
             };
 
             // Main shell stays alive. Login owns the handoff; on successful
@@ -931,7 +931,7 @@ public partial class BkpWin : BaseWin
             Width = 440,
             SizeToContent = SizeToContent.Height,
             ResizeMode = ResizeMode.NoResize,
-            WindowStartupLocation = WindowStartupLocation.CenterOwner,
+            WindowStartupLocation = WindowStartupLocation.CenterScreen,
             FlowDirection = FlowDirection,
             Content = panel,
         };

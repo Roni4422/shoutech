@@ -140,8 +140,7 @@ public sealed class OrdWin : BaseWin, IWindowMode
     private void OpenQuotationComparison()
     {
         if (_docId is null) return;
-        var window = new SupplierQuotationCompareWin(_docId.Value) { Owner = this };
-        window.ShowDialog();
+        ShouTech.App.Services.WindowActivator.ShowModeless(new SupplierQuotationCompareWin(_docId.Value), this);
     }
 
     private string DocKindCode => _kind switch
@@ -255,9 +254,12 @@ public sealed class OrdWin : BaseWin, IWindowMode
                 ShowWarningMessage(T("Purchasing.SupplierQuotationComparison.PostRfqFirst"));
                 return;
             }
-            var entry = new SupplierQuotationEntryWin(_docId.Value) { Owner = this };
-            if (entry.ShowDialog() == true)
-                OpenQuotationComparison();
+            var entry = new SupplierQuotationEntryWin(_docId.Value);
+            ShouTech.App.Services.WindowActivator.ShowModeless(entry, this, () =>
+            {
+                if (entry.Saved)
+                    OpenQuotationComparison();
+            });
         };
         _btnCompareQuotes.Visibility = IsRfq ? Visibility.Visible : Visibility.Collapsed;
         _btnCompareQuotes.Click += (_, _) =>
@@ -267,8 +269,7 @@ public sealed class OrdWin : BaseWin, IWindowMode
                 ShowWarningMessage(T("Purchasing.SupplierQuotationComparison.PostRfqFirst"));
                 return;
             }
-            var window = new SupplierQuotationCompareWin(_docId.Value) { Owner = this };
-            window.ShowDialog();
+            ShouTech.App.Services.WindowActivator.ShowModeless(new SupplierQuotationCompareWin(_docId.Value), this);
         };
 
         _btnNew.Click += async (_, _) =>
@@ -282,7 +283,7 @@ public sealed class OrdWin : BaseWin, IWindowMode
         _btnConvert.Click += async (_, _) => await ConvertAsync();
         _btnReceipt.Click += async (_, _) => await ReceiveAsync();
         _btnAttachments.Click += (_, _) => OpenAttachments();
-        _btnRequisitions.Click += (_, _) => new PurchaseRequisitionWin { Owner = this }.ShowDialog();
+        _btnRequisitions.Click += (_, _) => ShouTech.App.Services.WindowActivator.ShowModeless(new PurchaseRequisitionWin(), this);
         // Step 9 (ORD-03): Close checks the permission family of the
         // window's OWN kind — it previously hardcoded the SALES cancel
         // permission for purchase orders too, so a purchasing-only user
@@ -1238,17 +1239,11 @@ public sealed class OrdWin : BaseWin, IWindowMode
         // the generalized SALDOC owner on the same attachment store.
         if (_kind == OrdKind.Sales)
         {
-            new PurchaseAttachmentsWin(_companyId, AttachmentOwnerKind.SalesDocument,
-                _docId.Value.ToString(CultureInfo.InvariantCulture), CurrentUserId)
-            {
-                Owner = this
-            }.ShowDialog();
+            ShouTech.App.Services.WindowActivator.ShowModeless(new PurchaseAttachmentsWin(_companyId, AttachmentOwnerKind.SalesDocument,
+                _docId.Value.ToString(CultureInfo.InvariantCulture), CurrentUserId), this);
             return;
         }
-        new PurchaseAttachmentsWin(_companyId, _docId.Value, CurrentUserId)
-        {
-            Owner = this
-        }.ShowDialog();
+        ShouTech.App.Services.WindowActivator.ShowModeless(new PurchaseAttachmentsWin(_companyId, _docId.Value, CurrentUserId), this);
     }
 
     // ------------------------------------------- approval workflow (W23)
@@ -1459,7 +1454,7 @@ public sealed class OrdWin : BaseWin, IWindowMode
                 Height = 420,
                 MinWidth = 560,
                 MinHeight = 300,
-                WindowStartupLocation = WindowStartupLocation.CenterOwner,
+                WindowStartupLocation = WindowStartupLocation.CenterScreen,
                 ResizeMode = ResizeMode.CanResize
             };
             var content = new DockPanel { Margin = new Thickness(12) };
@@ -1711,7 +1706,7 @@ public sealed class OrdWin : BaseWin, IWindowMode
             // its fixed columns exceed the available width.
             MinWidth = 684,
             MinHeight = 320,
-            WindowStartupLocation = WindowStartupLocation.CenterOwner,
+            WindowStartupLocation = WindowStartupLocation.CenterScreen,
             ResizeMode = ResizeMode.CanResize
         };
         var content = new DockPanel { Margin = new Thickness(12) };
@@ -1825,7 +1820,7 @@ public sealed class OrdWin : BaseWin, IWindowMode
                 Title = title,
                 Width = 420,
                 SizeToContent = SizeToContent.Height,
-                WindowStartupLocation = WindowStartupLocation.CenterOwner,
+                WindowStartupLocation = WindowStartupLocation.CenterScreen,
                 Owner = owner,
                 FlowDirection = owner.FlowDirection,
                 ResizeMode = ResizeMode.NoResize
@@ -1891,11 +1886,14 @@ public sealed class OrdWin : BaseWin, IWindowMode
     {
         if (AppHost.Orders is null || _docId is null || !IsRfq) return;
         var orders = AppHost.Orders;
+        // Captured: the invitations window is modeless, so the
+        // order behind it may change while it stays open.
+        var rfqId = _docId.Value;
         var rows = new ObservableCollection<RfqInvitation>();
         async Task Reload()
         {
             rows.Clear();
-            foreach (var invitation in await orders.GetRfqInvitationsAsync(_companyId, _docId.Value))
+            foreach (var invitation in await orders.GetRfqInvitationsAsync(_companyId, rfqId))
                 rows.Add(invitation);
         }
         try { await Reload(); }
@@ -1930,7 +1928,7 @@ public sealed class OrdWin : BaseWin, IWindowMode
             Height = 380,
             MinWidth = 520,
             MinHeight = 300,
-            WindowStartupLocation = WindowStartupLocation.CenterOwner,
+            WindowStartupLocation = WindowStartupLocation.CenterScreen,
             ResizeMode = ResizeMode.CanResize
         };
         var content = new DockPanel { Margin = new Thickness(12) };
@@ -1963,7 +1961,7 @@ public sealed class OrdWin : BaseWin, IWindowMode
             }
             try
             {
-                await orders.InviteSuppliersToRfqAsync(_companyId, _docId.Value,
+                await orders.InviteSuppliersToRfqAsync(_companyId, rfqId,
                     new[] { (partyId, (string?)supplierCode.Text.Trim(), (string?)party.Name) }, CurrentUserId);
                 supplierCode.Clear();
                 await Reload();
@@ -1980,7 +1978,7 @@ public sealed class OrdWin : BaseWin, IWindowMode
             if (grid.SelectedItem is not RfqInvitation selected) return;
             try
             {
-                await orders.DeclineRfqInvitationAsync(_companyId, _docId.Value, selected.PartyId, CurrentUserId);
+                await orders.DeclineRfqInvitationAsync(_companyId, rfqId, selected.PartyId, CurrentUserId);
                 await Reload();
             }
             catch (Exception ex)
@@ -1990,7 +1988,7 @@ public sealed class OrdWin : BaseWin, IWindowMode
             ShowWarningMessage(ex.Message);
             }
         };
-        dialog.ShowDialog();
+        ShouTech.App.Services.WindowActivator.ShowModeless(dialog, this);
     }
 
     private void UpdateEditState()

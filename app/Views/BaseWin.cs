@@ -37,7 +37,7 @@ namespace ShouTech.App.Views;
 /// user-visible string through <see cref="T(string)"/>. No literal UI text is
 /// allowed in any derived window.
 /// </summary>
-public abstract class BaseWin : Window
+public abstract class BaseWin : Window, IUnsavedWork
 {
     private bool _geometryWired;
     private EventHandler? _langHandler;
@@ -359,7 +359,7 @@ public abstract class BaseWin : Window
         try
         {
             var help = new HelpWin(HelpTopicKey) { Owner = this };
-            help.ShowDialog();
+            ShouTech.App.Services.WindowActivator.ShowModeless(help, this);
         }
         catch (Exception ex)
         {
@@ -485,7 +485,7 @@ public abstract class BaseWin : Window
             else if (shift && key == Key.F3 && this is not OptWin)
             {
                 e.Handled = true;
-                new OptWin { Owner = this }.ShowDialog();
+                ShouTech.App.Services.WindowActivator.ShowModeless(new OptWin(), this);
             }
             else if (ctrl && key == Key.F11 && this is not CoaWin)
             {
@@ -663,9 +663,9 @@ public abstract class BaseWin : Window
             if (lookupField == null)
                 Add("Common.Search", OpenWindowSearch);
             if (this is not OptWin && !EffectiveShellConfined)
-                Add("Options.Title", () => new OptWin { Owner = this }.ShowDialog());
+                Add("Options.Title", () => ShouTech.App.Services.WindowActivator.ShowModeless(new OptWin(), this));
             if (this is not HelpWin && AppHost.Permissions.Has(PermCat.Help.View))
-                Add("Menu.Help", () => new HelpWin(HelpTopicKey) { Owner = this }.ShowDialog());
+                Add("Menu.Help", () => ShouTech.App.Services.WindowActivator.ShowModeless(new HelpWin(HelpTopicKey), this));
             if (menu.Items.Count == 0) return;
             element.ContextMenu = menu;
             menu.PlacementTarget = element;
@@ -2422,6 +2422,9 @@ public abstract class BaseWin : Window
             ApplyBackdropKind();
             ApplyFlowDirection();
             ApplyLocalizedText();
+            // Grid-dominant rows before first paint, so the table
+            // is already the largest section when the window shows.
+            ApplyGridDominantLayout();
             HookLanguageChanged();
             // Owner rule (2026-11-24): a saved user geometry WINS — the
             // 50% work-area cap is the FIRST-OPEN default only, so the
@@ -2430,8 +2433,13 @@ public abstract class BaseWin : Window
             // they open at the main window's full bounds every time.
             if (OpenFullOwnerBounds)
                 FitOwnerBounds();
-            else if (!_geometryRestored)
+            else
                 ClampToWorkArea();
+            // Man 2026-12-30: every window opens in the middle of
+            // the screen regardless of the main window's place.
+            // Saved size/state survive; saved position does not.
+            if (WindowState == WindowState.Normal)
+                WindowCentering.CenterOnScreen(this);
         }
         catch (Exception ex)
         {
@@ -2475,6 +2483,7 @@ public abstract class BaseWin : Window
         {
             () =>
             {
+                ApplyGridDominantLayout();
                 ApplyFormLabelStyles();
                 ApplyCompactFields();
                 ApplyFormProportions();
@@ -2540,18 +2549,16 @@ public abstract class BaseWin : Window
         try
         {
             WindowState = WindowState.Normal;
+            // Size follows the owner/work area; POSITION is the
+            // screen centre (Man 2026-12-30), applied by the caller.
             if (Owner is { } owner && owner.ActualWidth > 0 && owner.ActualHeight > 0)
             {
-                Left = owner.Left;
-                Top = owner.Top;
                 Width = Math.Max(MinWidth, owner.ActualWidth);
                 Height = Math.Max(MinHeight, owner.ActualHeight);
             }
             else
             {
                 var area = SystemParameters.WorkArea;
-                Left = area.Left;
-                Top = area.Top;
                 Width = Math.Max(MinWidth, area.Width);
                 Height = Math.Max(MinHeight, area.Height);
             }
@@ -3913,7 +3920,7 @@ public abstract class BaseWin : Window
                 FlowDirection = FlowDirection,
                 SizeToContent = SizeToContent.WidthAndHeight,
                 ResizeMode = ResizeMode.NoResize,
-                WindowStartupLocation = WindowStartupLocation.CenterOwner,
+                WindowStartupLocation = WindowStartupLocation.CenterScreen,
                 ShowInTaskbar = false,
                 Content = root
             };
@@ -4098,7 +4105,7 @@ public abstract class BaseWin : Window
     protected void OpenPrintDesigner()
     {
         var designer = new PrnDesWin(PrintDesignTarget) { Owner = this };
-        designer.ShowDialog();
+        ShouTech.App.Services.WindowActivator.ShowModeless(designer, this);
     }
 
     /// <summary>Owner 2026-12-18: Preview (زر معاينة) in every
@@ -4886,6 +4893,133 @@ public abstract class BaseWin : Window
     /// </summary>
     private const double WorkAreaSizeCapFraction = 0.5;
 
+    /// <summary>Opening floor for grid work windows (Man
+    /// 2026-12-30): the table is the largest section at open.</summary>
+    internal const double GridWindowWidthFraction = 0.84;
+    internal const double GridWindowHeightFraction = 0.86;
+
+    private bool? _gridDominant;
+
+    /// <summary>A persisted work window carrying a table (invoice,
+    /// voucher, report, entry list): its grid must dominate the
+    /// opening layout. Short dialogs (no geometry persistence) and
+    /// the POS touch surface keep their own sizing.</summary>
+    private bool IsGridDominantWindow()
+    {
+        if (_gridDominant is { } cached)
+            return cached;
+        var result = PersistGeometry && !IsPosTouchSurface()
+                     && OrderedGrids().Count > 0;
+        _gridDominant = result;
+        return result;
+    }
+
+    /// <summary>
+    /// Man 2026-12-30: the top and bottom sections took a large
+    /// share of the window and the table stayed small. Centrally:
+    /// in a multi-row root grid, the row holding the table is the
+    /// ONLY star row — header/totals/action rows shrink to their
+    /// content (Auto) and the table takes every remaining pixel.
+    /// Only the unambiguous shape is rewritten: exactly one root
+    /// row contains a DataGrid and no root row hosts a TabControl
+    /// (tabbed windows keep their declared split). Field heights
+    /// and button sizes are untouched; sections keep their fields,
+    /// they only stop stretching.
+    /// </summary>
+    private void ApplyGridDominantLayout()
+    {
+        try
+        {
+            if (!IsGridDominantWindow())
+                return;
+            // Oversized root framing is section bulk too: cap it so
+            // the table, not the margin, owns the window edge.
+            if (Content is FrameworkElement rootElement)
+                rootElement.Margin = new Thickness(
+                    Math.Min(rootElement.Margin.Left, 6),
+                    Math.Min(rootElement.Margin.Top, 6),
+                    Math.Min(rootElement.Margin.Right, 6),
+                    Math.Min(rootElement.Margin.Bottom, 6));
+            // Candidate layout grids: the root grid itself, or the
+            // filling body grid of a DockPanel root (the voucher /
+            // order family shape). Master-detail grids with more
+            // than one table row keep their declared split.
+            var candidates = new List<Grid>();
+            if (Content is Grid rootGrid)
+                candidates.Add(rootGrid);
+            else if (Content is DockPanel dock)
+                candidates.AddRange(dock.Children.OfType<Grid>());
+            foreach (var grid in candidates)
+                ApplyGridDominantRows(grid);
+        }
+        catch (Exception exLayout)
+        {
+            AppHost.Errors.Report(ErrorCodes.WindowOperationFailed,
+                exLayout, "BaseWin.ApplyGridDominantLayout");
+        }
+    }
+
+    private static void ApplyGridDominantRows(Grid root)
+    {
+        if (root.RowDefinitions.Count < 2)
+            return;
+        var gridRows = new HashSet<int>();
+        var scrollRows = new HashSet<int>();
+        foreach (UIElement child in root.Children)
+        {
+            if (Grid.GetRowSpan(child) > 1
+                || ContainsOutsideTabs(child, typeof(TabControl))
+                || ContainsOutsideTabs(child, typeof(GridSplitter)))
+                return;
+            var row = Grid.GetRow(child);
+            if (ContainsOutsideTabs(child, typeof(DataGrid)))
+                gridRows.Add(row);
+            else if (ContainsOutsideTabs(child, typeof(Canvas))
+                     || ContainsOutsideTabs(child, typeof(TreeView))
+                     || ContainsOutsideTabs(child, typeof(ListBox)))
+                return; // preview/tree rows keep their declared share
+            if (ContainsOutsideTabs(child, typeof(ScrollViewer)))
+                scrollRows.Add(row);
+        }
+        if (gridRows.Count != 1)
+            return;
+        var gridRow = gridRows.First();
+        for (var i = 0; i < root.RowDefinitions.Count; i++)
+        {
+            if (i == gridRow)
+            {
+                root.RowDefinitions[i].Height =
+                    new GridLength(1, GridUnitType.Star);
+                if (root.RowDefinitions[i].MinHeight < 120)
+                    root.RowDefinitions[i].MinHeight = 120;
+            }
+            else if (root.RowDefinitions[i].Height.IsStar)
+            {
+                // Only star sections shrink to content; a declared
+                // fixed band (chart/preview) keeps its size. A
+                // scrolling header/totals band is capped so it can
+                // never squeeze the table away on a small window.
+                root.RowDefinitions[i].Height = GridLength.Auto;
+                if (scrollRows.Contains(i)
+                    && root.RowDefinitions[i].MaxHeight > 300)
+                    root.RowDefinitions[i].MaxHeight = 300;
+            }
+        }
+    }
+
+    private static bool ContainsOutsideTabs(DependencyObject root, Type sought)
+    {
+        if (sought.IsInstanceOfType(root))
+            return true;
+        if (root is TabControl)
+            return false;
+        foreach (var child in LogicalTreeHelper.GetChildren(root))
+            if (child is DependencyObject dependency
+                && ContainsOutsideTabs(dependency, sought))
+                return true;
+        return false;
+    }
+
     /// <summary>Declared-minimum caps (screen-fit contract,
     /// tools/verify_screenfit.py): at 1366x768 the 50% cap is
     /// 684x384, so no child window may declare a minimum above
@@ -4942,6 +5076,21 @@ public abstract class BaseWin : Window
                 if (MinHeight > ScreenFitMinHeightCap)
                     MinHeight = ScreenFitMinHeightCap;
             }
+            // Man 2026-12-30: in invoices, vouchers and every
+            // grid work window the table is the largest section at
+            // open. The old 50% first-open cap starved it, and the
+            // small size it imposed was then saved as geometry, so
+            // grid windows open at a large floor of the work area
+            // (a larger saved size still wins; free resize after
+            // opening is untouched).
+            if (IsGridDominantWindow())
+            {
+                Width = Math.Min(area.Width,
+                    Math.Max(Width, area.Width * GridWindowWidthFraction));
+                Height = Math.Min(area.Height,
+                    Math.Max(Height, area.Height * GridWindowHeightFraction));
+                return;
+            }
             var fraction = WorkAreaCapExempt ? 1.0 : WorkAreaSizeCapFraction;
             var maxWidth = Math.Max(MinWidth, area.Width * fraction);
             if (Width > maxWidth)
@@ -4956,14 +5105,8 @@ public abstract class BaseWin : Window
                 Math.Min(area.Height, Math.Max(area.Height * fraction, 640)));
             if (Height > maxHeight)
                 Height = maxHeight;
-            if (Left < area.Left)
-                Left = area.Left;
-            if (Top < area.Top)
-                Top = area.Top;
-            if (Left + Width > area.Right)
-                Left = Math.Max(area.Left, area.Right - Width);
-            if (Top + Height > area.Bottom)
-                Top = Math.Max(area.Top, area.Bottom - Height);
+            // Position is owned by WindowCentering (screen centre,
+            // Man 2026-12-30); no pull toward the old place here.
         }
         catch (Exception exClamp)
         {
@@ -5125,6 +5268,13 @@ public abstract class BaseWin : Window
     /// cancel confirmation: entry windows set it on edit and
     /// clear it after save/post/load.</summary>
     protected bool WarnDirty { get; set; }
+
+    /// <summary>Exclusive-gate view of unsaved input (Man
+    /// 2026-12-30): company creation / backup close other windows
+    /// first, but never silently discard this window's edits.</summary>
+    public bool HasUnsavedWork => WarnDirty;
+
+    public void AcceptDiscard() => WarnDirty = false;
 
     protected override void OnClosing(System.ComponentModel.CancelEventArgs e)
     {

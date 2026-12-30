@@ -495,8 +495,7 @@ public sealed class OptWin : BaseWin
         F2Ui.StyleButton(_approvalButton, "Options.ApprovalPolicies");
         _approvalButton.Click += (_, _) =>
         {
-            var approval = new ApprWin { Owner = this };
-            approval.ShowDialog();
+            ShouTech.App.Services.WindowActivator.ShowModeless(new ApprWin(), this);
         };
         AddField(company, "Options.ApprovalPolicies", _approvalButton);
 
@@ -529,16 +528,14 @@ public sealed class OptWin : BaseWin
         FlowAlign.Start(_posButton);
         _posButton.Click += (_, _) =>
         {
-            var drawer = new CashDrawerOptionsWin { Owner = this };
-            drawer.ShowDialog();
+            ShouTech.App.Services.WindowActivator.ShowModeless(new CashDrawerOptionsWin(), this);
         };
         pos.Children.Add(_posButton);
         F2Ui.StyleButton(_posDefineButton, "Options.PosDefineTerminal");
         FlowAlign.Start(_posDefineButton);
         _posDefineButton.Click += (_, _) =>
         {
-            var define = new PosTermWin { Owner = this };
-            define.ShowDialog();
+            ShouTech.App.Services.WindowActivator.ShowModeless(new PosTermWin(), this);
         };
         pos.Children.Add(_posDefineButton);
 
@@ -650,8 +647,9 @@ public sealed class OptWin : BaseWin
         FlowAlign.Start(_btnBackup);
         _btnBackup.Click += (_, _) =>
         {
-            new BkpWin { Owner = this }.ShowDialog();
-            RefreshBackupInfo();
+            // Exclusive (Man 2026-12-30): backup closes other
+            // windows and blocks new ones while it works.
+            ShouTech.App.Services.WindowActivator.ShowModeless(new BkpWin(), this, RefreshBackupInfo);
         };
         var backupRow = backup.RowDefinitions.Count;
         backup.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });

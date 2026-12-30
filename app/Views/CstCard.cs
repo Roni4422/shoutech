@@ -760,8 +760,8 @@ public sealed class CstCard : BaseWin, IInfoContextProvider
         try
         {
             var companyId = await AppHost.JournalStore.ResolveCompanyIdAsync(CurrentCompanyCode);
-            new PurchaseAttachmentsWin(companyId, AttachmentOwnerKind.Party,
-                partyId.ToString("D"), CurrentUserId) { Owner = this }.ShowDialog();
+            ShouTech.App.Services.WindowActivator.ShowModeless(new PurchaseAttachmentsWin(companyId, AttachmentOwnerKind.Party,
+                partyId.ToString("D"), CurrentUserId), this);
         }
         catch (Exception ex)
         {
@@ -814,7 +814,7 @@ public sealed class CstCard : BaseWin, IInfoContextProvider
                 Content = panel,
                 Width = 320,
                 Height = 230,
-                WindowStartupLocation = WindowStartupLocation.CenterOwner,
+                WindowStartupLocation = WindowStartupLocation.CenterScreen,
                 Owner = this,
                 FlowDirection = FlowDirection
             };

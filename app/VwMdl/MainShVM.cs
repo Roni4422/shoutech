@@ -873,20 +873,12 @@ namespace ShouTech.App.ViewModels
                     return;
                 }
 
-                var win =
-                    new Views.ComWin(
-                        Views.ComWinMode.Management)
-                    {
-                        Owner =
-                            System.Windows.Application.Current
-                                .MainWindow,
-
-                        WindowStartupLocation =
-                            WindowStartupLocation.CenterOwner
-                    };
-
-                win.Show();
-                win.Activate();
+                // Exclusive (Man 2026-12-30): the companies window
+                // closes other work windows and blocks new ones
+                // while it works; centred on the screen.
+                ShouTech.App.Services.WindowActivator.ShowModeless(
+                    new Views.ComWin(Views.ComWinMode.Management),
+                    System.Windows.Application.Current.MainWindow);
             }
             catch (Exception ex)
             {

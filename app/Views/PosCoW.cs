@@ -84,7 +84,7 @@ public sealed class PosCheckoutWin : BaseWin
         // band a few DIP of scroll at the minimum instead of clipping.
         // Must stay <= 684x384 (verify_screenfit.py cap).
         MinHeight = 372;
-        WindowStartupLocation = WindowStartupLocation.CenterOwner;
+        WindowStartupLocation = WindowStartupLocation.CenterScreen;
         ShowInTaskbar = false;
         _defaultTender = defaultTender;
         _allocator = new PosSplitAllocator(doc.GrandTotal,

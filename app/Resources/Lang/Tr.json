@@ -7744,6 +7744,8 @@
     "ConfirmSave": "Bu belge kaydedilsin mi?",
     "ConfirmEdit": "Değişiklikler kaydedilsin mi?",
     "ConfirmCancel": "Kaydedilmemiş değişiklikler bırakılsın mı?",
+    "ExclusiveWindowBusy": "Önce şirket oluşturma/yedekleme penceresini bitirin veya kapatın; çalışırken başka pencere açılamaz.",
+    "ExclusiveCloseUnsaved": "Bu pencerelerde kaydedilmemiş değişiklikler var ve kapanacaklar: {0}. Vazgeçilsin mi?",
     "ContinueAnyway": "Yine de devam edilsin mi?",
     "DateBeforeToday": "{0} tarihi bugünden önce.",
     "DuplicateItem": "{0} ürünsi birden çok kez geçiyor.",

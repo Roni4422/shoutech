@@ -389,7 +389,7 @@ public sealed class PosSessionWin : BaseWin
             Title = T("POS.SessionReopen"),
             Width = 420,
             SizeToContent = SizeToContent.Height,
-            WindowStartupLocation = WindowStartupLocation.CenterOwner,
+            WindowStartupLocation = WindowStartupLocation.CenterScreen,
             Owner = this,
             FlowDirection = FlowDirection,
             ResizeMode = ResizeMode.NoResize

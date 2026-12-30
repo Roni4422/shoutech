@@ -7744,6 +7744,8 @@
     "ConfirmSave": "Enregistrer ce document ?",
     "ConfirmEdit": "Enregistrer les modifications ?",
     "ConfirmCancel": "Abandonner les modifications non enregistrées ?",
+    "ExclusiveWindowBusy": "Terminez ou fermez d'abord la fenêtre de création de société/sauvegarde ; aucune autre fenêtre ne peut s'ouvrir pendant son travail.",
+    "ExclusiveCloseUnsaved": "Ces fenêtres contiennent des modifications non enregistrées et vont se fermer : {0}. Les ignorer ?",
     "ContinueAnyway": "Continuer quand même ?",
     "DateBeforeToday": "La date {0} est antérieure à aujourd'hui.",
     "DuplicateItem": "L'article {0} apparaît plusieurs fois.",
