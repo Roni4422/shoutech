@@ -102,7 +102,7 @@ public sealed class InstallmentsWin : BaseWin
         _filterParty.Text = document.PartyCode;
         _createButton.IsEnabled = _canManage;
         _newButton.IsEnabled = false;
-        SetPlanEditorEnabled(_canManage);
+        SetPlanEditorEnabled(_canManage && _sourceDocId is > 0);
     }
 
     private async void OnLoaded(object sender, RoutedEventArgs e)
@@ -118,7 +118,7 @@ public sealed class InstallmentsWin : BaseWin
         SetPlanEditorEnabled(_canManage);
         var canCreateVoucher = AppHost.Permissions.Has(PermCat.Vouchers.Create);
         _createButton.IsEnabled = _canManage && _sourceDocId is > 0;
-        _newButton.IsEnabled = _canManage && !_sourceInvoiceLocked;
+        _newButton.IsEnabled = false;
         _deleteButton.IsEnabled = _canManage;
         _collectButton.IsEnabled = _canManage && canCreateVoucher;
         _refundButton.IsEnabled = _canManage && canCreateVoucher;
@@ -441,6 +441,11 @@ public sealed class InstallmentsWin : BaseWin
         if (_grid.SelectedItem is not InstallmentPlan plan)
             return;
         _selectedPlanId = plan.Id;
+        _sourceDocTable = plan.SourceDocTable;
+        _sourceDocId = plan.SourceDocId;
+        _sourceDocKind = plan.SourceDocKind;
+        _sourceDocNo = plan.SourceDocNo;
+        _sourceInvoiceLocked = plan.SourceDocId is > 0;
         _createButton.IsEnabled = false;
         SetPlanEditorEnabled(false);
         UpdatePlanSerial();
@@ -554,6 +559,9 @@ public sealed class InstallmentsWin : BaseWin
                 throw new InvalidOperationException(T("Installments.ServiceUnavailable"));
             if (!AppHost.Permissions.Has(PermCat.Vouchers.InstallmentManage))
                 throw new InvalidOperationException(T("Installments.PermissionDenied"));
+            if (_sourceDocId is not long sourceDocId || sourceDocId <= 0
+                || !string.Equals(_sourceDocTable, "SALES", StringComparison.OrdinalIgnoreCase))
+                throw new InvalidOperationException("Open the installment plan from a posted sales invoice. Free-text references are not accepted.");
             var plan = new InstallmentPlan
             {
                 PartyCode = _party.Text.Trim(),
@@ -694,8 +702,8 @@ public sealed class InstallmentsWin : BaseWin
         _sourceDocKind = null;
         _sourceDocNo = null;
         _createButton.IsEnabled = false;
-        _newButton.IsEnabled = _canManage;
-        SetPlanEditorEnabled(_canManage);
+        _newButton.IsEnabled = false;
+        SetPlanEditorEnabled(false);
         _grid.SelectedItem = null;
         _party.Clear();
         _docRef.Clear();
