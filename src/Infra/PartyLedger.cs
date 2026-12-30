@@ -688,8 +688,10 @@ public static class PartyLedger
     /// schedule state, never a second journal or ledger entry.
     /// An uncovered manual down payment is covered first (or after a
     /// specifically opened schedule row), then schedule rows oldest
-    /// due first. Amount beyond the plan obligation stays allocated
-    /// to the invoice only. Re-running for the same payment
+    /// due first. An AdvancedVoucher beyond the plan obligation is
+    /// rejected whole (no silent clipping); an external voucher's
+    /// excess stays allocated to the invoice only. Re-running for
+    /// the same payment
     /// allocation is a no-op. Returns the amount reflected.
     /// </summary>
     public static decimal ReflectInstallmentAllocation(
@@ -773,6 +775,24 @@ public static class PartyLedger
             Add(covered, "@company", company);
             Add(covered, "@plan", planId);
             downAlreadyCovered = Convert.ToDecimal(covered.ExecuteScalar(), CultureInfo.InvariantCulture);
+        }
+
+        // Stage 3 residual (Man 2026-12-30): a voucher opened from
+        // the installment plan itself (AdvancedVoucher) that exceeds
+        // the plan's whole remaining obligation is REJECTED whole,
+        // never silently clipped to the schedule with the excess
+        // parked on the invoice. The throw rolls back the voucher
+        // transaction, so no partial money posts. An external
+        // voucher may still overpay the invoice beyond the plan;
+        // only the plan part reflects (documented behaviour).
+        if (string.Equals(collectionKind, "AdvancedVoucher", StringComparison.Ordinal))
+        {
+            var capacity = rows.Sum(r => Math.Max(0m, r.Amount - r.Paid))
+                + (!downCovered && downPayment > downAlreadyCovered
+                    ? downPayment - downAlreadyCovered : 0m);
+            if (settledAmount > capacity)
+                throw new InvalidOperationException(
+                    $"Voucher amount {settledAmount} exceeds the installment plan's remaining obligation {capacity}; split the voucher or reduce it — the excess is not clipped silently.");
         }
 
         var remaining = settledAmount;

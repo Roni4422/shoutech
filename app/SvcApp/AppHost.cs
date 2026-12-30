@@ -266,7 +266,7 @@ namespace ShouTech.App.Services
             });
             services.AddScoped<DefinitionService>(sp => {
                 var db = GetCompanyDb(sp);
-                return new DefinitionService(new DefinitionRepository(db.Provider, db.Connection));
+                return new DefinitionService(new DefinitionRepository(db.Provider, db.Connection), Permissions.Has);
             });
             services.AddScoped<OperationsService>(sp => {
                 var db = GetCompanyDb(sp);
@@ -411,7 +411,7 @@ namespace ShouTech.App.Services
             Planning = CreatePhase3Service((provider, connection) => new PlanningService(new PlanningRepository(provider, connection)), "Manufacturing Planning");
             Orders = CreatePhase3Service((provider, connection) => CreateOrderService(provider, connection), "Orders");
             PurchaseRequisitions = CreatePhase3Service((provider, connection) => new PurchaseRequisitionWorkflowService(new PurchaseRequisitionWorkflowRepository(provider, connection), Orders!, Permissions.Has), "Purchase Requisitions");
-            Definitions = CreatePhase3Service((provider, connection) => new DefinitionService(new DefinitionRepository(provider, connection)), "Definitions");
+            Definitions = CreatePhase3Service((provider, connection) => new DefinitionService(new DefinitionRepository(provider, connection), Permissions.Has), "Definitions");
             Operations = CreatePhase3Service((provider, connection) => new OperationsService(
                 new OperationsRepository(provider, connection),
                 async (company, from, reason, user, ct) =>

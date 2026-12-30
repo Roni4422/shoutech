@@ -13,10 +13,41 @@ namespace ShouTech.Application.Services;
 /// </summary>
 public sealed class DefinitionService
 {
-    private readonly IDefinitionRepository _repository;
+    /// <summary>RBAC codes gating installment reads/writes at this
+    /// service entry (stage 3 residual): the window check alone is
+    /// not authority — every caller through the composition root
+    /// carries the session predicate.</summary>
+    public const string InstallmentViewPermission = "VCH.INSTALLMENT.VIEW";
+    public const string InstallmentManagePermission = "VCH.INSTALLMENT.MANAGE";
 
-    public DefinitionService(IDefinitionRepository repository)
-        => _repository = repository ?? throw new ArgumentNullException(nameof(repository));
+    private readonly IDefinitionRepository _repository;
+    private readonly Func<string, bool>? _hasPermission;
+
+    /// <param name="hasPermission">Session predicate from the
+    /// composition root; when supplied, installment writes require
+    /// MANAGE and reads require VIEW or MANAGE here, not only in
+    /// InsW. Null only for trusted internal/test hosts.</param>
+    public DefinitionService(IDefinitionRepository repository, Func<string, bool>? hasPermission = null)
+    {
+        _repository = repository ?? throw new ArgumentNullException(nameof(repository));
+        _hasPermission = hasPermission;
+    }
+
+    private void RequireInstallmentManage()
+    {
+        if (_hasPermission is not null && !_hasPermission(InstallmentManagePermission))
+            throw new InvalidOperationException(
+                $"This operation requires the '{InstallmentManagePermission}' permission.");
+    }
+
+    private void RequireInstallmentView()
+    {
+        if (_hasPermission is not null
+            && !_hasPermission(InstallmentViewPermission)
+            && !_hasPermission(InstallmentManagePermission))
+            throw new InvalidOperationException(
+                $"This operation requires the '{InstallmentViewPermission}' permission.");
+    }
 
     internal IDefinitionRepository Repository => _repository;
 
@@ -313,6 +344,7 @@ public sealed class DefinitionService
     public async Task<string> CreateInstallmentAsync(string companyId, InstallmentPlan plan, string actor, CancellationToken cancellationToken = default)
     {
         RequireCompany(companyId);
+        RequireInstallmentManage();
         RequireActor(actor);
         ArgumentNullException.ThrowIfNull(plan);
         var schedule = ValidateInstallmentPlan(plan);
@@ -327,6 +359,7 @@ public sealed class DefinitionService
     public async Task UpdateInstallmentAsync(string companyId, InstallmentPlan plan, string actor, CancellationToken cancellationToken = default)
     {
         RequireCompany(companyId);
+        RequireInstallmentManage();
         RequireActor(actor);
         ArgumentNullException.ThrowIfNull(plan);
         if (string.IsNullOrWhiteSpace(plan.Id))
@@ -390,10 +423,14 @@ public sealed class DefinitionService
     }
 
     public Task<IReadOnlyList<InstallmentPlan>> ListInstallmentsAsync(string companyId, string? partyCode = null, string? status = null, CancellationToken cancellationToken = default)
-        => _repository.ListInstallmentsAsync(RequireCompany(companyId), partyCode, status, cancellationToken);
+    {
+        RequireInstallmentView();
+        return _repository.ListInstallmentsAsync(RequireCompany(companyId), partyCode, status, cancellationToken);
+    }
 
     public Task<IReadOnlyList<InstallmentScheduleRow>> ListScheduleAsync(string companyId, string installmentId, CancellationToken cancellationToken = default)
     {
+        RequireInstallmentView();
         if (string.IsNullOrWhiteSpace(installmentId))
             throw new ArgumentException("Installment plan is required.", nameof(installmentId));
         return _repository.ListScheduleAsync(RequireCompany(companyId), installmentId, cancellationToken);
@@ -402,6 +439,7 @@ public sealed class DefinitionService
     public Task DeleteInstallmentAsync(string companyId, string installmentId, string actor, CancellationToken cancellationToken = default)
     {
         RequireActor(actor);
+        RequireInstallmentManage();
         if (string.IsNullOrWhiteSpace(installmentId))
             throw new ArgumentException("Installment plan is required.", nameof(installmentId));
         return _repository.SoftDeleteInstallmentAsync(RequireCompany(companyId), installmentId, actor, cancellationToken);
@@ -413,6 +451,7 @@ public sealed class DefinitionService
     public Task<InstallmentCollectionResult> CollectInstallmentAsync(string companyId, string scheduleId, decimal amount, DateOnly paidDate, string cashAccountCode, string actor, string? idempotencyKey = null, CancellationToken cancellationToken = default)
     {
         RequireCompany(companyId);
+        RequireInstallmentManage();
         RequireActor(actor);
         if (string.IsNullOrWhiteSpace(scheduleId))
             throw new ArgumentException("Schedule row is required.", nameof(scheduleId));
@@ -425,6 +464,7 @@ public sealed class DefinitionService
 
     public Task<IReadOnlyList<InstallmentCollection>> ListInstallmentCollectionsAsync(string companyId, string installmentId, CancellationToken cancellationToken = default)
     {
+        RequireInstallmentView();
         if (string.IsNullOrWhiteSpace(installmentId))
             throw new ArgumentException("Installment plan is required.", nameof(installmentId));
         return _repository.ListInstallmentCollectionsAsync(RequireCompany(companyId), installmentId, cancellationToken);
@@ -433,6 +473,7 @@ public sealed class DefinitionService
     public Task ReverseInstallmentCollectionAsync(string companyId, string collectionId, DateOnly reversalDate, string reason, string actor, CancellationToken cancellationToken = default)
     {
         RequireCompany(companyId);
+        RequireInstallmentManage();
         RequireActor(actor);
         if (string.IsNullOrWhiteSpace(collectionId))
             throw new ArgumentException("Collection is required.", nameof(collectionId));

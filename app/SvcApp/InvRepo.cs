@@ -53,6 +53,48 @@ public static class InvRepo
         tx.Commit();
     }
 
+    /// <summary>Stage 3 residual (Man 2026-12-30): an invoice that
+    /// carries an ACTIVE advanced installment plan cannot be
+    /// reversed, and a return linked to it cannot post, while the
+    /// plan stands — the schedule, its voucher reflections and the
+    /// invoice paid_amount would silently diverge. The plan must
+    /// first be completed, or its collections reversed and the plan
+    /// deleted/cancelled in the Installments window. Tracking-only
+    /// (Independent) plans never block: they touch no money.</summary>
+    private static void GuardAdvancedInstallmentPlan(string docTable, long docId)
+    {
+        if (docId <= 0 || string.IsNullOrWhiteSpace(Company)) return;
+        var cs = DatabaseRuntime.GetConnectionString();
+        if (cs is null) return;
+        using var connection = Open(cs);
+        using var tx = connection.BeginTransaction();
+        if (!PartyLedger.TableExists(connection, tx, Provider, "installments")
+            || !PartyLedger.ColumnExists(connection, tx, Provider, "installments", "mode"))
+        { tx.Commit(); return; }
+        using var command = connection.CreateCommand();
+        command.Transaction = tx;
+        command.CommandText =
+            "SELECT COUNT(*) FROM installments WHERE company_id = $company "
+            + "AND mode = 'Advanced' AND status = 'Active' "
+            + "AND CAST(is_deleted AS TEXT) IN ('0', 'false') "
+            + "AND source_doc_table = $table AND source_doc_id = $doc";
+        void Add(string name, object value)
+        {
+            var parameter = command.CreateParameter();
+            parameter.ParameterName = name;
+            parameter.Value = value;
+            command.Parameters.Add(parameter);
+        }
+        Add("$company", Company.Trim());
+        Add("$table", docTable);
+        Add("$doc", docId);
+        var count = Convert.ToInt64(command.ExecuteScalar(), CultureInfo.InvariantCulture);
+        tx.Commit();
+        if (count > 0)
+            throw new InvalidOperationException(
+                "This invoice carries an active advanced installment plan; complete the plan, or reverse its collections and delete the plan in the Installments window, before reversing the invoice or posting a return against it.");
+    }
+
     /// <summary>AccessDenied audit row for a service-layer refusal on
     /// a POS invoice. A failed audit write is reported centrally and
     /// never changes the denial (PermServ.LogDenial pattern).</summary>
@@ -1253,6 +1295,13 @@ public static class InvRepo
         DocSchema.Ensure();
         MatRepo.EnsureSchema();
         GuardLegalHold(kind, docId);
+        if (kind is InvDocKind.SalesReturn or InvDocKind.PurchaseReturn)
+        {
+            var linked = Load(docId, kind);
+            if (linked?.OriginalDocId is long sourceId && sourceId > 0)
+                GuardAdvancedInstallmentPlan(
+                    kind == InvDocKind.SalesReturn ? "SALES" : "PURCHASE", sourceId);
+        }
 
         // Step 9 (Step 5 flag F-1): StockTransfer / InventoryCount post
         // through their DEDICATED engines — StkPost.PostTransfer
@@ -4310,6 +4359,9 @@ public static class InvRepo
             }
         }
         GuardLegalHold(originalKind, originalDocId);
+        GuardAdvancedInstallmentPlan(
+            originalKind is InvDocKind.SalesInvoice or InvDocKind.SalesReturn ? "SALES" : "PURCHASE",
+            originalDocId);
         if (original.Lines.Count == 0) throw new InvalidOperationException("The invoice has no lines to reverse.");
         if (HasCompletedReversal(originalDocId, originalKind))
             throw new InvalidOperationException("This invoice has already been reversed.");
