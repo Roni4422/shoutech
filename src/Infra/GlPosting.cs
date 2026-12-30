@@ -374,22 +374,29 @@ public static class GlPosting
             return;
         var isReceipt = referenceNumber.StartsWith("INS:", StringComparison.Ordinal);
         var isRefund = referenceNumber.StartsWith("INS-RETURN:", StringComparison.Ordinal);
-        if (!isReceipt && !isRefund)
+        var isRefundCancellation = referenceNumber.StartsWith("INS-RETURN-CANCEL:", StringComparison.Ordinal);
+        if (!isReceipt && !isRefund && !isRefundCancellation)
             return;
         if (reversing)
             throw new InvalidOperationException("Installment receipt and refund corrections must use a separate opposite customer voucher, not direct journal reversal.");
         if ((isReceipt && !string.Equals(sourceType, "RCV", StringComparison.OrdinalIgnoreCase))
-            || (isRefund && !string.Equals(sourceType, "PAY", StringComparison.OrdinalIgnoreCase)))
-            throw new InvalidOperationException("Installment receipts must use customer receipt vouchers and refunds must use customer payment vouchers.");
+            || (isRefund && !string.Equals(sourceType, "PAY", StringComparison.OrdinalIgnoreCase))
+            || (isRefundCancellation && !string.Equals(sourceType, "RCV", StringComparison.OrdinalIgnoreCase)))
+            throw new InvalidOperationException("Installment collections and refund cancellations must use customer receipt vouchers; refunds must use customer payment vouchers.");
         if ((!reversing && status != (int)JournalEntryStatus.Posted)
             || (reversing && status != (int)JournalEntryStatus.Reversed))
             throw new InvalidOperationException("The installment voucher is not in the expected posted or reversed state.");
 
-        var scheduleId = isReceipt
-            ? referenceNumber["INS:".Length..].Trim()
-            : referenceNumber["INS-RETURN:".Length..].Split(':', 2)[0].Trim();
+        var referencePrefix = isReceipt
+            ? "INS:"
+            : isRefundCancellation ? "INS-RETURN-CANCEL:" : "INS-RETURN:";
+        var referenceTail = referenceNumber[referencePrefix.Length..];
+        var scheduleId = isReceipt ? referenceTail.Trim() : referenceTail.Split(':', 2)[0].Trim();
         var originalReceiptNo = isRefund
-            ? referenceNumber["INS-RETURN:".Length..].Split(':', 2).Skip(1).FirstOrDefault()?.Trim()
+            ? referenceTail.Split(':', 2).Skip(1).FirstOrDefault()?.Trim()
+            : null;
+        var originalRefundNo = isRefundCancellation
+            ? referenceTail.Split(':', 2).Skip(1).FirstOrDefault()?.Trim()
             : null;
         if (scheduleId.Length == 0)
             throw new InvalidOperationException("The installment receipt reference does not contain a schedule identity.");
@@ -466,7 +473,7 @@ public static class GlPosting
             linkAmount = Convert.ToDecimal(reader.GetValue(4), CultureInfo.InvariantCulture);
             linkCurrency = reader.IsDBNull(5) ? string.Empty : Convert.ToString(reader.GetValue(5), CultureInfo.InvariantCulture)?.Trim().ToUpperInvariant() ?? string.Empty;
         }
-        var expectedDocKind = isReceipt ? "RCV" : "PAY";
+        var expectedDocKind = isReceipt || isRefundCancellation ? "RCV" : "PAY";
         if (!string.Equals(linkCompany, companyCode, StringComparison.OrdinalIgnoreCase)
             || !string.Equals(linkKind, "C", StringComparison.OrdinalIgnoreCase)
             || !string.Equals(linkDocKind, expectedDocKind, StringComparison.OrdinalIgnoreCase)
@@ -597,6 +604,75 @@ public static class GlPosting
                 scheduleId, sourceDocKind, originalReceiptLedgerId, sourceDocId,
                 journalEntryId, originalReceiptJournalId, linkAmount, actor);
         }
+        else if (isRefundCancellation)
+        {
+            if (string.IsNullOrWhiteSpace(originalRefundNo))
+                throw new InvalidOperationException("The installment refund cancellation must reference its original payment voucher number.");
+
+            Guid originalRefundJournalId;
+            decimal originalRefundAmount;
+            using (var originalRefund = CreateCommand(connection, transaction,
+                """
+                SELECT j.journal_entry_id, v.amount
+                FROM journal_entries j
+                INNER JOIN voucher_party_links v ON v.journal_entry_id = j.journal_entry_id
+                WHERE j.company_id = @company
+                  AND j.source_doc_type = 'PAY'
+                  AND j.source_doc_no = @refundNo
+                  AND j.reference_number LIKE @refundPrefix
+                  AND j.status = @posted
+                  AND j.reversal_of_entry_id IS NULL
+                  AND v.company_id = @companyCode
+                  AND v.party_kind = 'C'
+                  AND v.doc_kind = 'PAY'
+                  AND v.party_id = @party
+                  AND v.currency_code = @currency
+                LIMIT 1
+                """))
+            {
+                Add(originalRefund, "@company", FormatGuid(prov, companyId));
+                Add(originalRefund, "@refundNo", originalRefundNo);
+                Add(originalRefund, "@refundPrefix", "INS-RETURN:" + scheduleId + ":%");
+                Add(originalRefund, "@posted", (int)JournalEntryStatus.Posted);
+                Add(originalRefund, "@companyCode", companyCode);
+                Add(originalRefund, "@party", linkParty);
+                Add(originalRefund, "@currency", planCurrency);
+                using var reader = originalRefund.ExecuteReader();
+                if (!reader.Read())
+                    throw new InvalidOperationException("The referenced installment refund is not a posted customer payment for this schedule.");
+                originalRefundJournalId = Guid.Parse(Convert.ToString(reader.GetValue(0), CultureInfo.InvariantCulture)!);
+                originalRefundAmount = Convert.ToDecimal(reader.GetValue(1), CultureInfo.InvariantCulture);
+            }
+
+            decimal refundableAuditAmount;
+            using (var refundAudit = CreateCommand(connection, transaction,
+                """
+                SELECT amount
+                FROM installment_allocation_refunds
+                WHERE company_id = @company
+                  AND schedule_id = @schedule
+                  AND refund_journal_id = @refundJournal
+                  AND reversal_journal_id IS NULL
+                """))
+            {
+                Add(refundAudit, "@company", companyCode);
+                Add(refundAudit, "@schedule", scheduleId);
+                Add(refundAudit, "@refundJournal", FormatGuid(prov, originalRefundJournalId));
+                var value = refundAudit.ExecuteScalar();
+                if (value is null or DBNull)
+                    throw new InvalidOperationException("The original refund has no active invoice-allocation release to restore.");
+                refundableAuditAmount = Convert.ToDecimal(value, CultureInfo.InvariantCulture);
+            }
+
+            if (Math.Abs(originalRefundAmount - refundableAuditAmount) > 0.005m
+                || Math.Abs(linkAmount - refundableAuditAmount) > 0.005m)
+                throw new InvalidOperationException("A refund cancellation must equal the full amount of its original posted refund voucher.");
+
+            reconciliation.RestoreInstallmentAllocationForRefundCancellationInTransaction(
+                connection, transaction, companyCode, documentCompanyId,
+                scheduleId, sourceDocKind, sourceDocId, originalRefundJournalId,
+                journalEntryId, linkAmount, actor, sourceDocNo);
+        }
         else if (isReceipt && !reversing)
         {
             long receiptLedgerId;
@@ -639,7 +715,8 @@ public static class GlPosting
               INNER JOIN voucher_party_links v ON v.journal_entry_id = j.journal_entry_id
               WHERE j.company_id = @company
                 AND ((j.reference_number = @receiptReference AND j.source_doc_type = 'RCV')
-                  OR (j.reference_number LIKE @refundPrefix AND j.source_doc_type = 'PAY'))
+                  OR (j.reference_number LIKE @refundPrefix AND j.source_doc_type = 'PAY')
+                  OR (j.reference_number LIKE @refundCancelPrefix AND j.source_doc_type = 'RCV'))
                 AND j.status = @posted
                 AND v.company_id = @companyCode AND v.party_kind = 'C'
                 AND v.doc_kind = CASE WHEN j.source_doc_type = 'RCV' THEN 'RCV' ELSE 'PAY' END
@@ -649,6 +726,7 @@ public static class GlPosting
             Add(totals, "@company", FormatGuid(prov, companyId));
             Add(totals, "@receiptReference", "INS:" + scheduleId);
             Add(totals, "@refundPrefix", "INS-RETURN:" + scheduleId + ":%");
+            Add(totals, "@refundCancelPrefix", "INS-RETURN-CANCEL:" + scheduleId + ":%");
             Add(totals, "@posted", (int)JournalEntryStatus.Posted);
             Add(totals, "@companyCode", companyCode);
             Add(totals, "@party", linkParty);
