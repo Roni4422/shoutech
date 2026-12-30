@@ -74,8 +74,11 @@ public sealed class FinIntWin : BaseWin
     {
         Width = 1420;
         Height = 900;
-        MinWidth = 1020;
-        MinHeight = 680;
+        // Declared minimums stay under the central screen-fit cap
+        // (684x384 at 1366x768); the opening size above is clamped
+        // centrally to the work area.
+        MinWidth = 680;
+        MinHeight = 384;
         Title = T("FinInt.Title");
         BuildUi();
         Loaded += OnLoaded;

@@ -69,6 +69,7 @@ TabAccounts	Accounts.PaymentReconciliation	Payment reconciliation	RptNav	PayRecW
 TabAccounts	Accounts.CollectionRates	Collection ratios	RibbonNav	CollectionRatesWin	a-window-class-found
 TabAccounts	Accounts.AccountComparison	Account comparison	RibbonNav	AccCompareWin	a-window-class-found
 TabAccounts	Accounts.FinancialAnalysis	Local financial analysis	RibbonNav	FinancialAnalysisWin	a-window-class-found
+TabAccounts	Accounts.FinancialIntelligence	Financial intelligence center	RibbonNav	FinIntWin	a-window-class-found
 TabAccounts	Tools.AI	AI financial analysis	RibbonNav	AiWin	a-window-class-found
 TabBonds	Bonds.JournalVoucher	General journal voucher	RptNav	-	b-routed-target-needs-resolution
 TabBonds	Bonds.DailyVoucher	Daily journal voucher	RptNav	ChqWin	a-window-class-found
@@ -247,6 +248,11 @@ TabTools	Tools.Options	Options	MWin-case	(named/key case)	b-routed-target-needs-
 TabTools	Tools.Messaging	Messaging	RibbonNav	MsgWin	a-window-class-found
 TabTools	Tools.MaintenanceWizard	Maintenance wizard	RibbonNav	MaintenanceWin	a-window-class-found
 TabTools	Tools.Backup	Backup	MainShVM-system	-	b-routed-target-needs-resolution
+TabTools	Tools.ContactCompany	Contact company	MWin-case	(named/key case)	b-routed-target-needs-resolution
+TabTools	Tools.RepairDatabases	Repair databases	-	-	c-fallthrough-placeholder
+TabTools	Tools.ServerInfo	Server information	-	-	c-fallthrough-placeholder
+TabTools	Tools.UpdateRepair	Update / repair program	-	-	c-fallthrough-placeholder
+TabTools	Tools.Activate	Re-activate program	-	-	c-fallthrough-placeholder
 TabTools	Tools.Arabic	Arabic	RibbonNav	(action)	b-routed-command-not-window
 TabTools	Tools.English	English	RibbonNav	(action)	b-routed-command-not-window
 TabTools	Tools.French	Français	RibbonNav	(action)	b-routed-command-not-window

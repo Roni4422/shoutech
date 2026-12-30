@@ -78,6 +78,7 @@ DormantWin	RptBase	central
 EndOfPeriodWin	RptBase	central	
 EulaWin	BaseWin	central	
 ExpiredWin	RptBase	central	
+FinIntWin	BaseWin	central	
 FinalStmtWin	RptBase	central	
 FinancialAnalysisWin	BaseWin	central	
 GlossaryWin	BaseWin	central	

@@ -73,6 +73,10 @@ ALLOW = {
     ("MatMoveWin.cs", "Canvas.SetLeft"): "chart axis coordinates keep chronological order",
     # Account movement chart: same chronological graph axis.
     ("CloAcW.cs", "Canvas.SetLeft"): "chart axis coordinates keep chronological order",
+    # Financial intelligence charts: same chronological graph axis;
+    # the canvas is pinned LTR so bar coordinates stay chronological
+    # while labels follow the window language.
+    ("FinIntWin.cs", "Canvas.SetLeft"): "chart axis coordinates keep chronological order",
     ("MWin.xaml.cs", "Canvas.GetLeft"): "draggable recycle-bin bounds check",
     ("DashVw.xaml", 'FlowDirection="LeftToRight"'): "digital clock digits keep chronological order in RTL layouts",
     ("DashVw.xaml", 'HorizontalAlignment="Left"'): "flip clock initial side; ApplyClockSide mirrors opposite language direction (owner correction 2026-12-10)",
@@ -590,6 +594,8 @@ def classify_pin(path, lines, i, line):
         return "calculator numeric display"
     if name in ("F2WinUi.cs", "RptBase.cs"):
         return "central FlowAlign implementation"
+    if name == "FinIntWin.cs" and "FlowDirection.LeftToRight" in line:
+        return "chart canvas axis keep chronological order"
     if name == "DashVw.xaml" and 'FlowDirection="LeftToRight"' in line:
         return "digital clock digits keep chronological order"
     if name == "DashVw.xaml" and 'HorizontalAlignment="Left"' in line:
