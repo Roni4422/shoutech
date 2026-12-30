@@ -124,11 +124,11 @@ public sealed class InstallmentsWin : BaseWin
         }
         _hasAccess = true;
         _canManage = AppHost.Permissions.Has(PermCat.Vouchers.InstallmentManage);
-        SetPlanEditorEnabled(_canManage && _sourceDocId is > 0);
-        _createButton.IsEnabled = _canManage && _sourceDocId is > 0;
-        _newButton.IsEnabled = false;
-        _modeToggle.IsChecked = true;
-        _modeToggle.IsEnabled = false;
+        _modeToggle.IsChecked = _sourceDocId is > 0;
+        _modeToggle.IsEnabled = _canManage && _selectedPlanId is null;
+        SetPlanEditorEnabled(_canManage);
+        _createButton.IsEnabled = _canManage && (_modeToggle.IsChecked != true || _sourceDocId is > 0);
+        _newButton.IsEnabled = _canManage && _sourceDocId is null;
         UpdateModeVisuals();
         _deleteButton.IsEnabled = _canManage;
         _collectButton.IsEnabled = false;
