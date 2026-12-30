@@ -637,7 +637,7 @@ public sealed class InstallmentsWin : BaseWin
                 throw new InvalidOperationException(T("Installments.ServiceUnavailable"));
             if (!AppHost.Permissions.Has(PermCat.Vouchers.InstallmentManage))
                 throw new InvalidOperationException(T("Installments.PermissionDenied"));
-            const string mode = InstallmentModes.InvoiceLinked;
+            var mode = InstallmentModes.InvoiceLinked;
             if (_sourceDocId is not long sourceDocId || sourceDocId <= 0
                 || !string.Equals(_sourceDocTable, "SALES", StringComparison.OrdinalIgnoreCase))
                 throw new InvalidOperationException(T("Installments.InvoiceRequired"));
