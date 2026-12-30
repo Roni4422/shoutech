@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "85bb85e31e7b19326a9a9c5fae38aca3ac00531f",
+  "generated_from_commit": "f6326868b206b6c1c80f96738a07ad400b2dea67",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -1315,10 +1315,10 @@
     },
     {
       "path": "app/SvcApp/PtyLgS.cs",
-      "bytes": 19975,
-      "lines": 382,
-      "sha256": "53fe608fb6eb5aba4becc711f817f93c55e05fe5d48ca4baa9f6041f748eebfe",
-      "git_blob": "e9dfc3a98cb8856f484d1f59858ae9846fcf6067",
+      "bytes": 20046,
+      "lines": 384,
+      "sha256": "3d47a79dda4b0f5cb2c2bca24366d30bd20bb675800cee6277d9589df5dc7a8a",
+      "git_blob": "c3c3e5b2cfeed69a90268febae1fb2848e20926e",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "App-layer party settlement surface for cash vouchers (Fix Phase Step 4, sweep B-03). A cash voucher (CshWin) may name a party by CODE + KIND; the code resolves against the ONE canonical party master ( parties , migration 061) in the current"
@@ -4595,10 +4595,10 @@
     },
     {
       "path": "docs/FILE_DEPENDENCIES.json",
-      "bytes": 856517,
+      "bytes": 856521,
       "lines": 19693,
-      "sha256": "f83c9a918b9061967a13972a6f5c029a54ae0ab92426b0890fbfb93c9347ae9b",
-      "git_blob": "b433ed616ba216e230926180acf7fcf9d8fbbb92",
+      "sha256": "9a7d84e56cc684ff075b386ce8994088f761916bfefa40fd99f616c3fb0e681b",
+      "git_blob": "d2db888b93df20b7990f3c6fd4dcaa1940d09a0d",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4607,28 +4607,28 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2657,
       "lines": 59,
-      "sha256": "31f3254a07dabfcc8282714defb2ab2f475d8cc7e9c33a72a7569b9c550435a4",
-      "git_blob": "19034ac84bdb8429ab4e7a320e1d29da95506750",
+      "sha256": "530331ba143ca589e32d84242680604f091af7dc378bc987b7895072c1f77d09",
+      "git_blob": "3defcbdb8e85025c1af2ca7d62de2a0472598ef4",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
     },
     {
       "path": "docs/FILE_INDEX.md",
-      "bytes": 300674,
+      "bytes": 300678,
       "lines": 1118,
-      "sha256": "46e3b3895ebc13c4ed8cca10c053f57bb3d54a7090ff326e7901a4ed07ded8a8",
-      "git_blob": "111403ac31cfc01d6b1c125d61ae5cdf1d177837",
+      "sha256": "990159b5a3c9d6185af5e0e6aaf10c0cb74fa960fbf11d9b744e9a4b9a3e32ec",
+      "git_blob": "c33963681b522f6f2a103d7371cf20bd7a5a029b",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
     },
     {
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
-      "bytes": 473724,
-      "lines": 15337,
-      "sha256": "241e0105e62051ca081021222d40cf9ad8f8b202bc54459f7d7aeff3884473c4",
-      "git_blob": "78d90e4156cd5afbf7cf73b2b78cda3c08d2c525",
+      "bytes": 474569,
+      "lines": 15363,
+      "sha256": "f76e1067f117120589264213b215562709edb6ac846c72879f0ad7d6dea53cd5",
+      "git_blob": "b95bf8c9406c29e6a2cb9ea1d608905059fb5bde",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -6425,10 +6425,10 @@
     },
     {
       "path": "src/App/SvcApp/DefSv.cs",
-      "bytes": 32454,
+      "bytes": 32397,
       "lines": 578,
-      "sha256": "c0f539eb9e50cc66a75a0b1c7863136b93fa65eda2eb80480f002d5ec8c8ed89",
-      "git_blob": "f5cbe9fbd0f978fa8d14e859fd5e5d42b56485ca",
+      "sha256": "8d2c4ddea4792f39e9629c6bd37190ae295be8b003bc3900b2561afee9c19cab",
+      "git_blob": "20d2c78dd64a8e42d56fffbddfcd9dde365c9835",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Application use cases and orchestration contracts",
       "description": "Generic definition-set service plus the dedicated installment, loyalty and delivery workflows (ribbon completion F1). All invariants are validated here before the repository is touched; the repository re-checks uniqueness, status transition"
@@ -7045,10 +7045,10 @@
     },
     {
       "path": "src/Infra/DefRp.cs",
-      "bytes": 134377,
-      "lines": 2242,
-      "sha256": "99f34888affc60461b4279b83dc328c7fb80c12955f3e0f454e5cd1a077e38cf",
-      "git_blob": "03239505cf7d0507649966eb579dc8fcb94cea4c",
+      "bytes": 134615,
+      "lines": 2245,
+      "sha256": "d0f6f3b12910b0d626ce79d94057d5e06a83f3feec7bfbee645a5771c07608c0",
+      "git_blob": "7d24c9805d7f9acd9ce25b1ad870f634dbe06ad3",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Database providers and infrastructure adapters",
       "description": "Provider-neutral Definition persistence (SQLite + PostgreSQL): parameterized SQL only, company scoping on every statement, single-transaction writes. Identifier safety (Phase 4 SqlIdentifier pattern): table/column names are interpolated ONL"
@@ -9035,10 +9035,10 @@
     },
     {
       "path": "tests/Kern.Tests/WhWinT.cs",
-      "bytes": 56539,
-      "lines": 1098,
-      "sha256": "f163daba3eebc0ad68e2a1c6d13a6e8d1b0558eab8e8518e510968dfdc95643e",
-      "git_blob": "162958e8061d652343c4cef05e1b79dbdcb67160",
+      "bytes": 56810,
+      "lines": 1102,
+      "sha256": "89883a001fbb60a190bf8fe81050353be5c8bd6537564b2218b2f08af63909a9",
+      "git_blob": "feb165c5143e97c1f3dad698c46ad9c57a478659",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Warehouse/inventory window guards (owner defect 2026-12-16: warehouse menu windows almost all did not work, no close/basic buttons; item search Enter must search/open; selection must change the table row color). Source-level guards in the F"
@@ -13196,6 +13196,7 @@
       "tests/Kern.Tests/PivotT.cs",
       "tests/Kern.Tests/PosBdT.cs",
       "tests/Kern.Tests/PosInfoT.cs",
+      "tests/Kern.Tests/PosLayoutT.cs",
       "tests/Kern.Tests/PosPermT.cs",
       "tests/Kern.Tests/PosSyncT.cs",
       "tests/Kern.Tests/PrefDbT.cs",
@@ -18842,7 +18843,8 @@
     ],
     "tests/Kern.Tests/PosLayoutT.cs": [
       "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md"
+      "docs/FILE_INDEX.md",
+      "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "tests/Kern.Tests/PosPermT.cs": [
       "docs/FILE_DEPENDENCIES.json",
