@@ -361,12 +361,12 @@ public sealed class DefinitionService
             if (plan.SourceDocTable is not ("SALES" or "PURCHASE") || plan.SourceDocId is not > 0)
                 throw new InvalidOperationException(
                     "An advanced installment plan requires a saved source invoice.");
-            var expectedType = plan.SourceDocTable == "SALES"
+            // The source invoice is authoritative for party type:
+            // a sales source is a customer plan, a purchase source
+            // a supplier plan, whatever default the caller carried.
+            plan.PartyType = plan.SourceDocTable == "SALES"
                 ? InstallmentPartyTypes.Customer
                 : InstallmentPartyTypes.Supplier;
-            if (!string.Equals(plan.PartyType, expectedType, StringComparison.OrdinalIgnoreCase))
-                throw new InvalidOperationException(
-                    $"A {plan.SourceDocTable} source invoice requires a {expectedType} installment plan.");
         }
         else
         {

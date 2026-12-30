@@ -605,7 +605,7 @@ public sealed class DefinitionRepository : IDefinitionRepository
                    d.status, d.party_id, d.party_name, d.currency_code,
                    d.grand_total, d.paid_amount,
                    {(hasWithholding ? "COALESCE(d.withholding_amount, 0)" : "0")},
-                   p.code, p.name
+                   p.code, COALESCE(NULLIF(p.name_en, ''), p.name_ar)
             FROM {table} d
             LEFT JOIN parties p
               ON p.company_id = @company AND p.ledger_id = d.party_id
@@ -1112,6 +1112,8 @@ public sealed class DefinitionRepository : IDefinitionRepository
                 throw new InvalidOperationException(
                     "Installment collections schema is missing. Apply database migrations first.");
             var hasMode = HasInstallmentMode(connection, transaction);
+            var hasKind = PartyLedger.ColumnExists(connection, transaction, _provider,
+                "installment_collections", "collection_kind");
             var idemKey = NullIfBlank(idempotencyKey);
             var hasIdemColumn = PartyLedger.ColumnExists(connection, transaction, _provider,
                 "installment_collections", "idempotency_key");
@@ -1195,7 +1197,7 @@ public sealed class DefinitionRepository : IDefinitionRepository
 
             var collectionId = Guid.NewGuid();
             await using (var insert = CreateCommand(connection, transaction,
-                hasMode
+                hasKind
                     ? @"INSERT INTO installment_collections
                         (id, company_id, installment_id, schedule_id, amount, paid_date,
                          cash_account_code, currency_code, exchange_rate, party_ledger_id,
@@ -1226,7 +1228,7 @@ public sealed class DefinitionRepository : IDefinitionRepository
                 Add(insert, "@date", FormatDate(paidDate));
                 Add(insert, "@currency", currency);
                 Add(insert, "@actor", actor);
-                if (hasMode || hasIdemColumn)
+                if (hasKind || hasIdemColumn)
                     Add(insert, "@idem", (object?)idemKey ?? DBNull.Value);
                 await insert.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
             }
@@ -1384,15 +1386,16 @@ public sealed class DefinitionRepository : IDefinitionRepository
                 or InstallmentCollectionKinds.ExternalVoucher)
                 throw new InvalidOperationException(
                     "This installment was settled by a receipt/payment voucher; reverse that voucher from its own window and the installment will reopen automatically.");
-            if (collectionKind == InstallmentCollectionKinds.Legacy && journalEntryId == Guid.Empty)
-                throw new InvalidOperationException(
-                    "This collection has no GL journal entry and cannot be reversed safely.");
+            // A Legacy row with no journal entry posted no money
+            // (a tracking mark recorded before the kind column, or
+            // on a schema where it defaulted): reversing it only
+            // restores the schedule, with no compensating entry.
             if (!string.Equals(status, "Posted", StringComparison.Ordinal))
                 throw new InvalidOperationException($"Installment collection is '{status}' and cannot be reversed.");
             if (reversalDate < paidDate)
                 throw new InvalidOperationException("The reversal date cannot precede the collection date.");
 
-            if (collectionKind == InstallmentCollectionKinds.Legacy)
+            if (collectionKind == InstallmentCollectionKinds.Legacy && journalEntryId != Guid.Empty)
             {
                 var companyGuid = await ResolveCompanyGuidAsync(connection, transaction, companyId, cancellationToken).ConfigureAwait(false);
                 GlPosting.EnsureOpenPeriodForDate(connection, transaction, _provider, companyGuid, reversalDate);

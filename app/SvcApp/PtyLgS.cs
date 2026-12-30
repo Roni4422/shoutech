@@ -318,7 +318,9 @@ public static class PartyLedgerSvc
                 if (value is not null and not DBNull)
                     companyGuid = Convert.ToString(value, CultureInfo.InvariantCulture) ?? company;
             }
-            var deleted = DatabaseRuntime.IsPostgreSql() ? "is_deleted = FALSE" : "is_deleted = 0";
+            // sales/purchase_documents.is_deleted is a legacy
+            // INTEGER flag in both providers, never BOOLEAN.
+            var deleted = "is_deleted = 0";
             var planDeleted = DatabaseRuntime.IsPostgreSql() ? "i.is_deleted = FALSE" : "i.is_deleted = 0";
             using var cmd = connection.CreateCommand();
             cmd.CommandText = $"""

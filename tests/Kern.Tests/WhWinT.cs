@@ -78,7 +78,11 @@ public sealed class WhWinT
     {
         var rpt = Read("app", "Views", "RptBase.cs");
         Assert.Contains("_close.Click += (_, _) => Close();", rpt);
-        Assert.Contains("_refresh.IsDefault = true;", rpt);
+        // Arrows/Enter contract (Man 2026-12-30): refresh is not
+        // the default button; report Enter executes through the
+        // report's own path, never a silent default-button press.
+        Assert.DoesNotContain("_refresh.IsDefault = true;", rpt);
+        Assert.Contains("EnterContractEnabled => false", rpt);
         // Enter is wired centrally for every filter; item
         // filters additionally open the item search window.
         Assert.Contains("AttachFilterEnter(input, flt.Kind == RptFltKind.Item);", rpt);
