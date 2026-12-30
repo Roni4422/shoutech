@@ -785,11 +785,6 @@ public sealed class InstallmentsWin : BaseWin
             var plan = _plans.FirstOrDefault(item => string.Equals(item.Id, _selectedPlanId, StringComparison.Ordinal));
             if (plan is null || _scheduleGrid.SelectedItem is not InstallmentScheduleRow)
                 return;
-            if (string.Equals(plan.Mode, InstallmentModes.Independent, StringComparison.OrdinalIgnoreCase))
-            {
-                await RecordManualPaymentAsync();
-                return;
-            }
             if (!string.Equals(plan.Mode, InstallmentModes.InvoiceLinked, StringComparison.OrdinalIgnoreCase)
                 || !string.Equals(plan.SourceDocTable, "SALES", StringComparison.OrdinalIgnoreCase)
                 || plan.SourceDocId is not > 0)
