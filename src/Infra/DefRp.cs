@@ -902,6 +902,8 @@ public sealed class DefinitionRepository : IDefinitionRepository
             throw new ArgumentException("An actor is required.", nameof(actor));
         if (amount <= 0m)
             throw new InvalidOperationException("A manual installment payment must be greater than zero.");
+        if (paidDate > DateOnly.FromDateTime(DateTime.Today))
+            throw new InvalidOperationException("A manual installment payment date cannot be in the future.");
         if (referenceNo?.Length > 160)
             throw new InvalidOperationException("The manual payment reference cannot exceed 160 characters.");
         if (notes?.Length > 2000)
@@ -923,11 +925,13 @@ public sealed class DefinitionRepository : IDefinitionRepository
                        ON i.id = s.installment_id AND i.company_id = s.company_id
                    WHERE s.company_id = @company
                      AND s.id = @schedule
-                     AND i.is_deleted = {ActiveValue(false)}" +
+                     AND i.is_deleted = {ActiveValue(false)}
+                     AND i.status = @active" +
                    (_provider == "PostgreSQL" ? " FOR UPDATE OF s, i" : "")))
             {
                 Add(select, "@company", companyId.Trim());
                 Add(select, "@schedule", scheduleId.Trim());
+                Add(select, "@active", InstallmentStatuses.Active);
                 await using var reader = await select.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
                 if (!await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
                     throw new InvalidOperationException("The installment schedule row was not found in the active company.");
