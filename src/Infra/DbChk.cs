@@ -109,6 +109,16 @@ public static class DbConv
         foreach (var signature in targetForeignKeySet.Except(sourceForeignKeySet, StringComparer.OrdinalIgnoreCase).OrderBy(x => x, StringComparer.OrdinalIgnoreCase))
             schemaIssues.Add($"Target has extra foreign key '{signature}'.");
 
+        var sourceChecks = await ReadCheckConstraintCountsAsync(source, sourceKind, sourceTables, cancellationToken);
+        var targetChecks = await ReadCheckConstraintCountsAsync(target, targetKind, targetTables, cancellationToken);
+        foreach (var table in sourceChecks.Keys.Union(targetChecks.Keys, StringComparer.OrdinalIgnoreCase).OrderBy(x => x, StringComparer.OrdinalIgnoreCase))
+        {
+            var sourceCount = sourceChecks.GetValueOrDefault(table);
+            var targetCount = targetChecks.GetValueOrDefault(table);
+            if (sourceCount != targetCount)
+                schemaIssues.Add($"Table '{table}' has a different number of CHECK constraints ({sourceCount} vs {targetCount}).");
+        }
+
         var sourceTriggers = await ReadTriggerSignaturesAsync(source, sourceKind, sourceTables, schemaIssues, cancellationToken);
         var targetTriggers = await ReadTriggerSignaturesAsync(target, targetKind, targetTables, schemaIssues, cancellationToken);
         var sourceTriggerSet = new HashSet<string>(sourceTriggers, StringComparer.OrdinalIgnoreCase);
@@ -131,7 +141,7 @@ public static class DbConv
         foreach (var pair in conversionCounts.OrderBy(x => x.Key, StringComparer.OrdinalIgnoreCase))
             warnings.Add($"Explicit value conversion required for {pair.Value} column(s): {pair.Key}. The future copy stage must validate every non-null source value and abort atomically on invalid or lossy data.");
         warnings.Add("This is a structural preflight only. A passed result does not validate row values or authorize data copy, provider switch, or cutover.");
-        warnings.Add("Schema comparison covers tables, columns, normalized type families, nullability, normalized default expressions, primary-key membership, foreign-key column mappings/actions, index uniqueness/method/ordered key terms/partial predicates, and trigger timing/event/row-level shape. Trigger bodies, check-constraint expressions, generated columns, deferrability, and sequence parity remain later gates.");
+        warnings.Add("Schema comparison covers tables, columns, normalized type families, nullability, normalized default expressions, primary-key membership, foreign-key column mappings/actions, index uniqueness/method/ordered key terms/partial predicates, and trigger timing/event/row-level shape, plus per-table CHECK constraint counts. Trigger bodies and CHECK expressions, generated columns, deferrability, and sequence parity remain later gates.");
         warnings.Add("Read-only preflight only: it does not copy data, compare business balances, or authorize cutover.");
 
         return new DbConvReport(sourceKind, targetKind, sourceLedger.Count, targetLedger.Count,
@@ -573,6 +583,52 @@ public static class DbConv
         };
 
     private sealed record SqliteIndexInfo(string Name, bool Unique, string Origin, bool Partial);
+
+    private static async Task<Dictionary<string, int>> ReadCheckConstraintCountsAsync(
+        DbConnection connection, string provider, IReadOnlyList<string> tables, CancellationToken ct)
+    {
+        var result = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+        if (provider == "sqlite")
+        {
+            foreach (var table in tables)
+            {
+                await using var command = connection.CreateCommand();
+                command.CommandText = "SELECT sql FROM sqlite_master WHERE type = 'table' AND name = @table;";
+                var parameter = command.CreateParameter();
+                parameter.ParameterName = "@table";
+                parameter.Value = table;
+                command.Parameters.Add(parameter);
+                var sql = Convert.ToString(
+                    await command.ExecuteScalarAsync(ct),
+                    System.Globalization.CultureInfo.InvariantCulture) ?? string.Empty;
+                var count = System.Text.RegularExpressions.Regex.Matches(
+                    sql, @"\bCHECK\s*\(", System.Text.RegularExpressions.RegexOptions.IgnoreCase).Count;
+                result[table] = count;
+            }
+            return result;
+        }
+
+        await using (var command = connection.CreateCommand())
+        {
+            command.CommandText = """
+                SELECT table_row.relname, COUNT(*)
+                FROM pg_constraint AS constraint_row
+                JOIN pg_class AS table_row ON table_row.oid = constraint_row.conrelid
+                JOIN pg_namespace AS table_schema ON table_schema.oid = table_row.relnamespace
+                WHERE table_schema.nspname = 'public'
+                  AND constraint_row.contype = 'c'
+                GROUP BY table_row.relname
+                ORDER BY table_row.relname;
+                """;
+            await using var reader = await command.ExecuteReaderAsync(ct);
+            while (await reader.ReadAsync(ct))
+                result[reader.GetString(0)] = Convert.ToInt32(
+                    reader.GetValue(1), System.Globalization.CultureInfo.InvariantCulture);
+        }
+        foreach (var table in tables)
+            result.TryAdd(table, 0);
+        return result;
+    }
 
     private static async Task<List<string>> ReadTriggerSignaturesAsync(
         DbConnection connection, string provider, IReadOnlyList<string> tables,
