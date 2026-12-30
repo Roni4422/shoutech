@@ -162,7 +162,7 @@ public sealed class HrEmployeeLoan
     public string FirstRecoveryDate { get; set; } = string.Empty;
     public string ReceivableAccount { get; set; } = HrGlAccounts.EmployeeAdvances;
     public string PaymentAccount { get; set; } = HrGlAccounts.Cash;
-    public string CurrencyCode { get; set; } = "SAR";
+    public string CurrencyCode { get; set; } = string.Empty;
     public string Status { get; set; } = HrLoanStatuses.Active;
     public string? JournalDocNo { get; set; }
     public string? Notes { get; set; }
