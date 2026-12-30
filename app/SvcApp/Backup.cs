@@ -415,7 +415,10 @@ internal static class SteiSvc
     // a package from a newer schema than the target understands).
     private static readonly HashSet<string> BackupExcluded = new(StringComparer.OrdinalIgnoreCase)
     {
-        "sqlite_sequence", "schema_migrations"
+        "sqlite_sequence", "schema_migrations",
+        // Clock tamper guard: restoring an older high-water mark
+        // would weaken it; the target keeps its own.
+        "clock_guard"
     };
 
     internal const string BackupScope = "CompanyBackup";
@@ -608,6 +611,7 @@ internal static class SteiSvc
                 "backup-encryption-key (separate recovery key)",
                 "signing-private-key (pin fingerprint on target)",
                 "dpapi-secret-files (re-enter messaging/certificate secrets)",
+                "clock-guard (target keeps its own high-water mark)",
                 "device-identity-and-logs"
             };
         }
@@ -1613,7 +1617,12 @@ internal static class SteiSvc
                                 // The audit chain head belongs to this
                                 // company database and travels with its
                                 // audit rows; replace it whole.
-                                if (completeBackup && tableName == "audit_chain_head")
+                                if (completeBackup && tableName is "audit_chain_head"
+                                    // Preferences live in this company's
+                                    // database keyed by scope/owner, not
+                                    // company_id: replace whole so stale
+                                    // preferences never survive a restore.
+                                    or "user_preferences")
                                     delete.CommandText = $"DELETE FROM {Quote(tableName)}";
                                 else
                                     continue;

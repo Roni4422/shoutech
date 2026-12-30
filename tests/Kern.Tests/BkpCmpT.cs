@@ -153,6 +153,7 @@ public class CompleteBackupTests : IDisposable
         Exec(db, "INSERT INTO role_permissions (role_id, permission_id) SELECT 501, permission_id FROM permissions WHERE permission_code='BACKUP.CREATE'");
         Exec(db, "INSERT INTO user_permissions (user_id, permission_id, effect) SELECT 'clerk1', permission_id, 0 FROM permissions WHERE permission_code='BACKUP.RESTORE'");
         Exec(db, $"INSERT INTO security_audit_log (company_id, user_id, username, event_type, details) VALUES ('{code}','clerk1','clerk','LOGIN','seed')");
+        Exec(db, "INSERT INTO user_preferences (scope, owner_key, pref_key, value_json, updated_utc) VALUES ('user','clerk','window.geometry','{\"w\":900}','2026-01-01T00:00:00')");
         Exec(db, $"INSERT INTO warehouses (warehouse_id, company_id, card_no, warehouse_code, warehouse_name_ar, warehouse_name_en, is_default, is_active, is_deleted) VALUES (1,'{code}',1,100,'الرئيسي','Main',1,1,0)");
     }
 
@@ -161,7 +162,7 @@ public class CompleteBackupTests : IDisposable
         var tables = new[]
         {
             "users", "roles", "user_roles", "role_permissions",
-            "user_permissions", "security_audit_log", "warehouses"
+            "user_permissions", "security_audit_log", "warehouses", "user_preferences"
         };
         var result = new Dictionary<string, string>();
         using var db = Open(path);
