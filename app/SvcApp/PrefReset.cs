@@ -87,7 +87,16 @@ public static class PrefReset
             () => Task.FromResult(confirm()),
             () => AuditResetAsync(company, user),
             () => RestartApplication(postResetCheck: true),
-            () => WinPref.ClearUserCache(company, user));
+            () =>
+            {
+                // Live preferences are database rows now; the
+                // staged file deletion below only removes any
+                // not-yet-migrated legacy files.
+                WinPref.DeleteBag(company, user);
+                PrefDb.DeleteGlobal("usrpref");
+                PrefDb.DeleteGlobal("serwin");
+                PrefDb.DeleteGlobal("pos.cashDrawer");
+            });
     }
 
     /// <summary>

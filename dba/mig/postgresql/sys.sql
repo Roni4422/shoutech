@@ -2593,3 +2593,22 @@ CREATE TABLE IF NOT EXISTS clock_guard (
     high_water_utc TIMESTAMPTZ NOT NULL,
     updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
+-- @shoutech-migration 218_user_preferences.sql 0E1730796A13D73AA9784A9D6F777CF213F4184D33912DBC054775D49D2A01A7 B0D563010B6D6582C01AC9F18848228962E2A0B5940A5C8242B16538299F8EB7 B0D563010B6D6582C01AC9F18848228962E2A0B5940A5C8242B16538299F8EB7 B0D563010B6D6582C01AC9F18848228962E2A0B5940A5C8242B16538299F8EB7
+-- 218 - User preferences in the company database (owner
+-- 2026-12-30): window geometry/size/state, grid and report
+-- column layouts, named window values and report options,
+-- scoped per user inside this company's database so they
+-- travel with the company backup and restore on a clean
+-- device. Bootstrap preferences (language/theme/last
+-- company) live in the system database with the same shape.
+-- No secrets: passwords and keys stay in protected stores.
+CREATE TABLE IF NOT EXISTS user_preferences (
+    scope TEXT NOT NULL,
+    owner_key TEXT NOT NULL,
+    pref_key TEXT NOT NULL,
+    value_json TEXT NOT NULL,
+    updated_utc TEXT NOT NULL,
+    PRIMARY KEY (scope, owner_key, pref_key)
+);
+CREATE INDEX IF NOT EXISTS ix_user_preferences_owner
+    ON user_preferences(scope, owner_key);

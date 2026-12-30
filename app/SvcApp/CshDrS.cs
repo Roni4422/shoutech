@@ -64,8 +64,10 @@ public static class CashDrawerService
                 return;
 
             var settings = new Settings { PrinterName = printerName?.Trim() ?? string.Empty };
-            Directory.CreateDirectory(Path.GetDirectoryName(SettingsPath)!);
-            File.WriteAllText(SettingsPath, JsonSerializer.Serialize(settings, SerializerOptions));
+            // Device-scoped preference in the system database,
+            // never a %local% settings file (owner 2026-12-30).
+            PrefDb.SetGlobal("pos.cashDrawer",
+                JsonSerializer.Serialize(settings, SerializerOptions));
         }
     }
 
@@ -115,14 +117,22 @@ public static class CashDrawerService
 
     private static Settings Load()
     {
-        // Legacy roaming location fallback if the layout migration
-        // could not move the printer choice yet.
-        var legacyPath = Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
-            "ShouTech", "pos-settings.json");
-        var readPath = File.Exists(SettingsPath) ? SettingsPath
-            : File.Exists(legacyPath) ? legacyPath : SettingsPath;
-        try { return File.Exists(readPath) ? JsonSerializer.Deserialize<Settings>(File.ReadAllText(readPath)) ?? new Settings() : new Settings(); }
+        try
+        {
+            var legacyPath = Path.Combine(
+                Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
+                "ShouTech", "pos-settings.json");
+            var json = PrefDb.GetGlobal("pos.cashDrawer")
+                ?? PrefDb.MigrateLegacyFile(SettingsPath,
+                    () => PrefDb.GetGlobal("pos.cashDrawer"),
+                    content => PrefDb.SetGlobal("pos.cashDrawer", content))
+                ?? PrefDb.MigrateLegacyFile(legacyPath,
+                    () => PrefDb.GetGlobal("pos.cashDrawer"),
+                    content => PrefDb.SetGlobal("pos.cashDrawer", content));
+            return string.IsNullOrWhiteSpace(json)
+                ? new Settings()
+                : JsonSerializer.Deserialize<Settings>(json) ?? new Settings();
+        }
         catch (Exception exL87) {
             AppHost.Errors.Report(ErrorCodes.NonFatalInternalFailure, exL87, "CashDrawerService.Load"); return new Settings(); }
     }

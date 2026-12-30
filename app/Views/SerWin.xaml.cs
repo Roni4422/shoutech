@@ -53,7 +53,7 @@ public sealed class SerWinItem
 ///   • Searches only within the current company's database
 ///     (callers pass in items already scoped to that company).
 ///   • Follows the application language (ar/en/fr/tr) with RTL support.
-///   • Persists its size and position in %LocalAppData%\ShouTech\ERP\Settings\serwin.json.
+///   • Persists its size in the preference database (system DB; legacy serwin.json migrated once).
 ///   • Reacts to live language changes (via AppServiceHost.Localization).
 /// </summary>
 public partial class SerWin : BaseWin
@@ -1029,16 +1029,10 @@ internal sealed class SerWinPrefs
     public double Left   { get; set; }
     public double Top    { get; set; }
 
-    // ---------- Paths ----------
+    // Legacy file locations, migrated once into the database.
     private static readonly string FilePath = AppPaths.SearchWindowPrefs;
-
-    // Legacy root location, read as a fallback if the layout
-    // migration could not move the file yet.
     private static readonly string LegacyFilePath =
         Path.Combine(AppPaths.Root, "serwin.json");
-
-    private static readonly string Folder =
-        Path.GetDirectoryName(FilePath) ?? string.Empty;
 
     // ---------- Cached serializer options (fixes CA1869) ----------
     private static readonly JsonSerializerOptions Options = new()
@@ -1051,14 +1045,15 @@ internal sealed class SerWinPrefs
     {
         try
         {
-            var loadPath = File.Exists(FilePath) ? FilePath : LegacyFilePath;
-            if (!File.Exists(loadPath))
-                return new SerWinPrefs();
-
-            var json = File.ReadAllText(loadPath);
+            var json = PrefDb.GetGlobal("serwin")
+                ?? PrefDb.MigrateLegacyFile(FilePath,
+                    () => PrefDb.GetGlobal("serwin"),
+                    content => PrefDb.SetGlobal("serwin", content))
+                ?? PrefDb.MigrateLegacyFile(LegacyFilePath,
+                    () => PrefDb.GetGlobal("serwin"),
+                    content => PrefDb.SetGlobal("serwin", content));
             if (string.IsNullOrWhiteSpace(json))
                 return new SerWinPrefs();
-
             return JsonSerializer.Deserialize<SerWinPrefs>(json) ?? new SerWinPrefs();
         }
         catch (Exception exL593)
@@ -1068,38 +1063,18 @@ internal sealed class SerWinPrefs
         }
     }
 
-    // ---------- Save (atomic) ----------
+    // ---------- Save ----------
     public void Save()
     {
-        // During a settings reset the store is being deleted;
-        // a late save must not resurrect it.
         if (PrefReset.SavesSuppressed)
             return;
-
-        string? tmp = null;
         try
         {
-            Directory.CreateDirectory(Folder);
-
-            var json = JsonSerializer.Serialize(this, Options);
-
-            tmp = FilePath + ".tmp";
-            File.WriteAllText(tmp, json);
-            File.Move(tmp, FilePath, overwrite: true);
-            tmp = null;
+            PrefDb.SetGlobal("serwin", JsonSerializer.Serialize(this, Options));
         }
         catch (Exception exL614)
         {
             AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, exL614, "SerWin.xaml.Save");
-            // Never allow preference saving to crash the application.
-        }
-        finally
-        {
-            if (tmp != null)
-            {
-                try { if (File.Exists(tmp)) File.Delete(tmp); } catch (Exception exL622) {
-                    AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, exL622, "SerWin.xaml.Save"); }
-            }
         }
     }
 }

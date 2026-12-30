@@ -12,8 +12,13 @@ namespace ShouTech.App.Services;
 /// <summary>
 /// Per-user preference store for window geometry and report column layouts.
 ///
-/// Storage layout (never holds secrets, plain JSON by design):
-///   %LocalAppData%/ShouTech/ERP/Settings/{company}_{user}.prefs.json
+/// Storage layout (never holds secrets): the bag JSON lives in
+/// the company database user_preferences table (migration 218)
+/// keyed by user, so it travels with the company backup; before
+/// a company is open it lives in the system database keyed by
+/// company/user. Legacy {company}_{user}.prefs.json files are
+/// migrated once and archived, never written again (owner
+/// decision 2026-12-30).
 ///
 /// Every key is scoped by company + user + element so that two users on the
 /// same machine never overwrite each other's layouts.
@@ -272,9 +277,9 @@ public static class WinPref
 
     public enum ResetKind { Geometry, Layouts, All }
 
-    /// <summary>The on-disk bag for one company/user pair. The
-    /// full settings reset deletes exactly this file (never another
-    /// user's bag and never the company-defaults bag).</summary>
+    /// <summary>Legacy on-disk bag path for one company/user
+    /// pair, kept only so the reset can remove a not-yet-migrated
+    /// legacy file; live bags are database rows.</summary>
     public static string UserStatePath(string company, string user)
         => BagPath(company + "/" + user);
 
@@ -338,34 +343,28 @@ public static class WinPref
         {
             lock (IoLock)
             {
-                var path = BagPath(key);
-                // Legacy Prefs folder fallback if the layout
-                // migration could not move the bag yet; saves
-                // always write the Settings location.
-                if (!File.Exists(path))
-                {
-                    var legacy = LegacyBagPath(key);
-                    if (File.Exists(legacy))
-                        path = legacy;
-                    else
-                        return new PrefBag();
-                }
-
                 try
                 {
-                    var json = File.ReadAllText(path);
+                    var json = ReadBagJson(key)
+                        ?? PrefDb.MigrateLegacyFile(
+                            BagPath(key),
+                            () => ReadBagJson(key),
+                            content => WriteBagJson(key, content))
+                        ?? PrefDb.MigrateLegacyFile(
+                            LegacyBagPath(key),
+                            () => ReadBagJson(key),
+                            content => WriteBagJson(key, content));
+                    if (string.IsNullOrWhiteSpace(json))
+                        return new PrefBag();
                     var bag = JsonSerializer.Deserialize<PrefBag>(json, JsonOpts) ?? new PrefBag();
-                    // A file from a NEWER schema is never trusted:
-                    // fall back to defaults for every window in it
-                    // instead of guessing at a future shape. A file
-                    // with no version (pre-versioning) is legacy v0
-                    // and is accepted; it is upgraded on next save.
+                    // A bag from a NEWER schema is never trusted:
+                    // fall back to defaults instead of guessing.
                     return bag.Version > CurrentVersion ? new PrefBag() : bag;
                 }
                 catch (Exception exL174)
                 {
                     AppHost.Errors.Report(ErrorCodes.SettingsLoadFailed, exL174, "WinPref.LoadBag");
-                    // A corrupted preference file must never crash the application.
+                    // A corrupted preference bag must never crash the application.
                     return new PrefBag();
                 }
             }
@@ -386,11 +385,50 @@ public static class WinPref
         lock (IoLock)
         {
             bag.Version = CurrentVersion;
-            var path = BagPath(bagKey);
-            Directory.CreateDirectory(Path.GetDirectoryName(path)!);
-            var json = JsonSerializer.Serialize(bag, JsonOpts);
-            File.WriteAllText(path, json);
+            WriteBagJson(bagKey, JsonSerializer.Serialize(bag, JsonOpts));
         }
+    }
+
+    /// <summary>Company-database home when this bag belongs to
+    /// the open company (travels with its backup); system
+    /// database otherwise, so one company's preferences never
+    /// leak into another company's database.</summary>
+    private static bool UseCompanyDb(string bagKey)
+    {
+        var company = bagKey.Split('/')[0];
+        return PrefDb.CompanyAvailable
+            && string.Equals(company, AppState.CurrentCompanyCode,
+                StringComparison.OrdinalIgnoreCase);
+    }
+
+    private static string BagOwner(string bagKey)
+    {
+        var parts = bagKey.Split('/');
+        return parts.Length >= 2 ? parts[1] : "default";
+    }
+
+    private static string? ReadBagJson(string bagKey) =>
+        UseCompanyDb(bagKey)
+            ? PrefDb.GetCompany(BagOwner(bagKey), "winpref")
+            : PrefDb.GetGlobal("winpref:" + bagKey);
+
+    private static void WriteBagJson(string bagKey, string json)
+    {
+        if (UseCompanyDb(bagKey))
+            PrefDb.SetCompany(BagOwner(bagKey), "winpref", json);
+        else
+            PrefDb.SetGlobal("winpref:" + bagKey, json);
+    }
+
+    /// <summary>Deletes one company/user bag from both database
+    /// homes (settings reset); other users are untouched.</summary>
+    internal static void DeleteBag(string company, string user)
+    {
+        var bagKey = company + "/" + user;
+        ClearUserCache(company, user);
+        PrefDb.DeleteGlobal("winpref:" + bagKey);
+        if (UseCompanyDb(bagKey))
+            PrefDb.DeleteCompany(user, "winpref");
     }
 
     private static string BagPath(string bagKey)

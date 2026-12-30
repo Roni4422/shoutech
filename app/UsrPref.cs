@@ -513,16 +513,21 @@ public sealed class UsrPref
  {
  try
  {
- // LayoutMig moves the preferences into Settings at startup;
- // if that move could not complete, the legacy root file is
- // still read so the user's preferences are never lost. Saves
- // always write the Settings location.
- string loadPath = File.Exists(_path)
- ? _path
- : Path.Combine(AppPaths.Root, "userprefs.json");
- if (File.Exists(loadPath))
+ // Preferences live in the system database (owner decision
+ // 2026-12-30), readable before a company/user is chosen.
+ // A legacy %local% userprefs.json is migrated once and
+ // archived; it is never written again.
+ string? json = PrefDb.GetGlobal(PrefKey)
+ ?? PrefDb.MigrateLegacyFile(
+ _path,
+ () => PrefDb.GetGlobal(PrefKey),
+ content => PrefDb.SetGlobal(PrefKey, content))
+ ?? PrefDb.MigrateLegacyFile(
+ Path.Combine(AppPaths.Root, "userprefs.json"),
+ () => PrefDb.GetGlobal(PrefKey),
+ content => PrefDb.SetGlobal(PrefKey, content));
+ if (!string.IsNullOrWhiteSpace(json))
  {
- string json = File.ReadAllText(loadPath);
  var prefs = JsonSerializer.Deserialize<UsrPref>(json, _jsonOptions);
  if (prefs != null)
  {
@@ -544,6 +549,8 @@ public sealed class UsrPref
  return fresh;
  }
 
+ private const string PrefKey = "usrpref";
+
  /// <summary>
  /// Records the language chosen in the installer's first window
  /// (owner sequence 2026-12-10: language, then EULA in that
@@ -553,7 +560,7 @@ public sealed class UsrPref
  /// installer-language.txt beside the program after a successful
  /// install. On first run that seed becomes the existing
  /// per-user preference (Lang + LangSet) and is saved to
- /// userprefs.json. A language the user already chose in the
+ /// the system database. A language the user already chose in the
  /// program (LangSet) is never overridden, so upgrades and
  /// repairs cannot change an existing user's language.
  /// </summary>
@@ -600,12 +607,14 @@ public sealed class UsrPref
  {
  Normalize();
 
- string? directory = Path.GetDirectoryName(_path);
- if (!string.IsNullOrEmpty(directory) && !Directory.Exists(directory))
- Directory.CreateDirectory(directory);
-
  string json = JsonSerializer.Serialize(this, _jsonOptions);
- File.WriteAllText(_path, json);
+ PrefDb.SetGlobal(PrefKey, json);
+ // Mirror into the open company database so the user's
+ // preferences travel with the company backup and restore
+ // on a clean device (bootstrap copy stays authoritative
+ // before a company is chosen).
+ if (PrefDb.CompanyAvailable)
+ PrefDb.SetCompany(PrefDb.GlobalOwner, PrefKey, json);
  }
  catch (Exception exL202)
  {
