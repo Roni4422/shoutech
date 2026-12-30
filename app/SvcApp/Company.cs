@@ -2842,6 +2842,118 @@ public sealed class CoCreateSvc : ICoCreateSvc
             return AppPaths.CompanyDbPath(request.CompanyNameAr, code, taken);
         }
 
+
+        private static HashSet<string> RegisteredDbPaths()
+        {
+            var paths = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            try
+            {
+                if (File.Exists(AppPaths.CompaniesIndex))
+                    foreach (var c in CoLocalStore.ReadIndexFile(AppPaths.CompaniesIndex).Companies)
+                        if (!string.IsNullOrWhiteSpace(c.DbPath))
+                            paths.Add(Path.GetFullPath(c.DbPath.Trim()));
+            }
+            catch (Exception ex)
+            {
+                AppHost.Errors.Report(ErrorCodes.FileAccessFailed, ex,
+                    "Company.RegisteredDbPaths");
+            }
+            return paths;
+        }
+
+        /// <summary>Removes a partial, never-registered managed
+        /// company database (failed creation attempt) so retrying
+        /// the same creation starts clean instead of colliding
+        /// with its own leftover. A registered company's file is
+        /// never touched. The encryption key stays: a retry at
+        /// the same path reuses it.</summary>
+        internal static void CleanupPartialManagedDb(string? dbPath)
+        {
+            if (string.IsNullOrWhiteSpace(dbPath)) return;
+            var full = Path.GetFullPath(dbPath.Trim());
+            if (!SafeDir.IsUnderAppRoot(full)) return;
+            if (RegisteredDbPaths().Contains(full)) return;
+            SqliteConnection.ClearAllPools();
+            foreach (var suffix in new[] { "", "-wal", "-shm", "-journal", ".migration.lock" })
+            {
+                try { if (File.Exists(full + suffix)) File.Delete(full + suffix); }
+                catch (Exception ex)
+                {
+                    AppHost.Errors.Report(ErrorCodes.FileAccessFailed, ex,
+                        "Company.CleanupPartialManagedDb");
+                }
+            }
+            try
+            {
+                var dir = Path.GetDirectoryName(full);
+                if (!string.IsNullOrWhiteSpace(dir) && Directory.Exists(dir)
+                    && !Directory.EnumerateFileSystemEntries(dir).Any())
+                    Directory.Delete(dir);
+            }
+            catch (Exception ex)
+            {
+                AppHost.Errors.Report(ErrorCodes.FileAccessFailed, ex,
+                    "Company.CleanupPartialManagedDb");
+            }
+        }
+
+        /// <summary>Retry-after-failure: an earlier failed attempt
+        /// (e.g. migration manifest refusal) can leave an
+        /// unregistered folder/file at the managed target. When it
+        /// holds no company, or the very company being created
+        /// again (same code and name), it is a partial leftover and
+        /// is removed. A different unregistered company found
+        /// there is preserved: creation takes the suffixed folder.</summary>
+        private static string PrepareManagedTarget(NewCoReq request, string code)
+        {
+            var target = ManagedDbPath(request, code);
+            if (!File.Exists(target) || RegisteredDbPaths().Contains(Path.GetFullPath(target)))
+                return target;
+            string? existingCode = null, existingName = null;
+            var readable = false;
+            try
+            {
+                var cs = DatabaseRuntime.NormalizeSqliteConnectionString(target);
+                using var connection = new SqliteConnection(cs);
+                connection.Open();
+                using var check = connection.CreateCommand();
+                check.CommandText =
+                    "SELECT COUNT(1) FROM sqlite_master WHERE type='table' AND name='companies'";
+                if (Convert.ToInt64(check.ExecuteScalar(), CultureInfo.InvariantCulture) > 0)
+                {
+                    using var read = connection.CreateCommand();
+                    read.CommandText =
+                        "SELECT company_code, company_name_ar FROM companies LIMIT 1";
+                    using var reader = read.ExecuteReader();
+                    if (reader.Read())
+                    {
+                        existingCode = reader.IsDBNull(0) ? null : reader.GetString(0);
+                        existingName = reader.IsDBNull(1) ? null : reader.GetString(1);
+                    }
+                }
+                readable = true;
+            }
+            catch (Exception ex)
+            {
+                AppHost.Logging.LogWarning("CoCreateSvc",
+                    $"Code=APP-3016; Operation=InspectLeftoverCompanyDb; Detail={ex.Message}");
+            }
+            var sameCompany = existingCode is not null
+                && string.Equals(existingCode.Trim(), code, StringComparison.OrdinalIgnoreCase)
+                && string.Equals((existingName ?? string.Empty).Trim(),
+                    request.CompanyNameAr.Trim(), StringComparison.OrdinalIgnoreCase);
+            if (!readable || existingCode is null || sameCompany)
+            {
+                AppHost.Logging.LogWarning("CoCreateSvc",
+                    "Code=APP-3017; Operation=RemovePartialCompanyDb; " +
+                    $"Detail=unregistered leftover at managed target removed before retry");
+                CleanupPartialManagedDb(target);
+                return target;
+            }
+            var taken = new List<string> { AppPaths.CompanyFolderName(request.CompanyNameAr, code) };
+            return AppPaths.CompanyDbPath(request.CompanyNameAr, code, taken);
+        }
+
         public async Task<CoCreateResult> CreateAsync(NewCoReq request)
         {
             WriteGate.EnsureWrite();
@@ -2941,8 +3053,12 @@ public sealed class CoCreateSvc : ICoCreateSvc
             // registry record and seeding all touch one file and
             // its key exists before the file is created. Selection
             // later needs no rekey step.
+            string? managedTarget = null;
             if (provider == "sqlite")
-                request.DbPath = ManagedDbPath(request, code);
+            {
+                request.DbPath = PrepareManagedTarget(request, code);
+                managedTarget = request.DbPath;
+            }
 
             // Resolve only the target explicitly selected in this wizard.
             // Never borrow the active company's connection or process-wide defaults.
@@ -2993,7 +3109,19 @@ public sealed class CoCreateSvc : ICoCreateSvc
                 }
                 catch (Exception exL1128)
                 {
-                    AppHost.Errors.Report(ErrorCodes.CompanyOpenFailed, exL1128, "Company.CreateAsync");
+                    var code3015 = (exL1128 as AppError)?.Code
+                        ?? ErrorCodes.CompanyCreationFailed;
+                    AppHost.Errors.Report(code3015, exL1128, "Company.CreateAsync");
+                    CleanupPartialManagedDb(managedTarget);
+                    return new CoCreateResult
+                    {
+                        Success = false,
+                        Message = exL1128.Message,
+                        ErrorCode = code3015,
+                        CompanyCode = string.Empty,
+                        SavedToDatabase = false,
+                        SavedLocally = false
+                    };
                 }
             }
 
@@ -3029,10 +3157,12 @@ public sealed class CoCreateSvc : ICoCreateSvc
                     $"FailedMigration={migration.FailedMigrationId}; Detail={migration.Message}",
                     new InvalidOperationException(migration.Message));
 
+                CleanupPartialManagedDb(managedTarget);
                 return new CoCreateResult
                 {
                     Success = false,
                     Message = migration.Message,
+                    ErrorCode = migration.ErrorCode ?? ErrorCodes.CompanyCreationFailed,
                     CompanyCode = string.Empty,
                     SavedToDatabase = false,
                     SavedLocally = false
@@ -3061,6 +3191,7 @@ public sealed class CoCreateSvc : ICoCreateSvc
                         "Detail=new company database still has a plaintext header",
                         new InvalidOperationException(
                             "New company database was created unencrypted."));
+                    CleanupPartialManagedDb(managedTarget);
                     return new CoCreateResult
                     {
                         Success = false,
@@ -3165,6 +3296,7 @@ public sealed class CoCreateSvc : ICoCreateSvc
                     new InvalidOperationException(
                         $"COA template '{record.CoaTemplateCode}' could not be resolved to a loadable template."),
                     "Company.CreateAsync");
+                CleanupPartialManagedDb(managedTarget);
                 return new CoCreateResult
                 {
                     Success = false,
@@ -3176,13 +3308,38 @@ public sealed class CoCreateSvc : ICoCreateSvc
                 };
             }
 
-            var savedToDb = await TrySaveToDatabaseAsync(record, request, template);
+            bool savedToDb;
+            try
+            {
+                savedToDb = await TrySaveToDatabaseAsync(record, request, template);
+            }
+            catch (Exception saveEx)
+            {
+                // Seeding failure must surface its real cause under
+                // a numbered localized code (CO-3015), never escape
+                // as a generic unexpected error; the partial
+                // unregistered database is removed for a clean retry.
+                var saveCode = (saveEx as AppError)?.Code
+                    ?? ErrorCodes.CompanyCreationFailed;
+                AppHost.Errors.Report(saveCode, saveEx, "Company.CreateAsync.SaveToDatabase");
+                CleanupPartialManagedDb(managedTarget);
+                return new CoCreateResult
+                {
+                    Success = false,
+                    Message = saveEx.Message,
+                    ErrorCode = saveCode,
+                    CompanyCode = string.Empty,
+                    SavedToDatabase = false,
+                    SavedLocally = false
+                };
+            }
 
             // A local registry entry without its selected provider database is
             // not a company. Refuse registration instead of leaving a ghost
             // company that appears selectable but has no authoritative store.
             if (!savedToDb)
             {
+                CleanupPartialManagedDb(managedTarget);
                 return new CoCreateResult
                 {
                     Success = false,

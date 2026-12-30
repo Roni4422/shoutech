@@ -627,8 +627,13 @@ private readonly ILogServ _logger;
 
         internal const string LogDirectoryName = "log";
         internal const string OperationalLogFileName = "log.log";
-        internal const string ErrorsLogFileName = "errors.log";
-        internal const string ErrorIndexFileName = "error-index.json";
+        // Owner 2026-12-30: only the company database and log.log
+        // keep understandable names in Data. The error log and
+        // error index are opaque encrypted containers.
+        internal const string ErrorsLogFileName = "e.stc";
+        internal const string ErrorIndexFileName = "n.stc";
+        internal const string LegacyErrorsLogFileName = "errors.log";
+        internal const string LegacyErrorIndexFileName = "error-index.json";
 
         private const long MaxLogFileBytes = 5L * 1024 * 1024;
         private const double TrimFraction = 0.30;
@@ -794,12 +799,8 @@ private readonly ILogServ _logger;
                     }
 
                     if (!File.Exists(_errorsLogPath))
-                    {
-                        WritePhysical(
-                            _errorsLogPath,
-                            BuildHeader(
-                                "Error Log (SYS-ERROR / USR-ERROR only)"));
-                    }
+                        AppendErrorsEncrypted(
+                            BuildHeader("Error Log (SYS-ERROR / USR-ERROR only)"));
                 }
             }
             catch
@@ -991,12 +992,12 @@ private readonly ILogServ _logger;
         private Dictionary<string, ErrorIndexEntry> LoadAutoRegisteredEntries()
         {
             var entries = new Dictionary<string, ErrorIndexEntry>(StringComparer.OrdinalIgnoreCase);
-            if (!File.Exists(_errorIndexPath))
-                return entries;
-
             try
             {
-                var json = File.ReadAllText(_errorIndexPath, Utf8NoBom);
+                var json = SecSt.Read(_errorIndexPath,
+                    Path.Combine(_logDir, LegacyErrorIndexFileName));
+                if (string.IsNullOrWhiteSpace(json))
+                    return entries;
                 using var document = JsonDocument.Parse(json);
                 if (document.RootElement.ValueKind == JsonValueKind.Object &&
                     document.RootElement.TryGetProperty("AutoRegistered", out var autoRegistered))
@@ -1011,12 +1012,15 @@ private readonly ILogServ _logger;
                 if (legacy != null)
                     entries = new Dictionary<string, ErrorIndexEntry>(legacy, StringComparer.OrdinalIgnoreCase);
             }
-            catch (JsonException corruptIndex)
+            catch (Exception corruptIndex) when (
+                corruptIndex is JsonException or InvalidDataException
+                    or System.Security.Cryptography.CryptographicException)
             {
-                var quarantinePath = _errorIndexPath + ".corrupt-" +
-                    AppClock.UtcNow.ToString("yyyyMMddHHmmssfff", CultureInfo.InvariantCulture);
-                File.Move(_errorIndexPath, quarantinePath, overwrite: false);
-                Debug.WriteLine($"Corrupt error index preserved at {quarantinePath}: {corruptIndex.Message}");
+                // Opaque container unreadable: drop it; the catalog
+                // index regenerates on save, no readable-name
+                // quarantine file is left in Data.
+                try { File.Delete(_errorIndexPath); } catch (IOException) { }
+                Debug.WriteLine($"Corrupt error index dropped: {corruptIndex.Message}");
             }
             return entries;
         }
@@ -1030,10 +1034,9 @@ private readonly ILogServ _logger;
                     ErrorCatalogSvc.BuildCatalogIndex(), StringComparer.OrdinalIgnoreCase),
                 AutoRegistered = entries
             };
-            var tempPath = _errorIndexPath + ".tmp";
             var json = JsonSerializer.Serialize(document, ErrorIndexJsonOptions);
-            File.WriteAllText(tempPath, json, Utf8NoBom);
-            File.Move(tempPath, _errorIndexPath, overwrite: true);
+            SecSt.Write(_errorIndexPath, json,
+                Path.Combine(_logDir, LegacyErrorIndexFileName));
         }
 
         // ================================================================
@@ -1312,7 +1315,7 @@ private readonly ILogServ _logger;
                         var errorLine = level == "ERROR"
                             ? line.Replace("[ERROR]", $"[{errorLevel}]", StringComparison.Ordinal)
                             : line;
-                        WritePhysical(_errorsLogPath, errorLine);
+                        AppendErrorsEncrypted(errorLine);
                         WritePhysical(_logPath, errorLine);
                     }
                     else
@@ -1330,6 +1333,22 @@ private readonly ILogServ _logger;
         // ================================================================
         // Physical writer
         // ================================================================
+
+        /// <summary>Error log as an opaque encrypted container
+        /// (e.stc): read-decrypt, append, trim, re-encrypt. The
+        /// same lines are mirrored readable in log.log, the one
+        /// understandable log name the owner allows.</summary>
+        private void AppendErrorsEncrypted(string content)
+        {
+            var existing = SecSt.Read(_errorsLogPath,
+                Path.Combine(_logDir, LegacyErrorsLogFileName)) ?? string.Empty;
+            var combined = existing + content;
+            const int maxChars = 4 * 1024 * 1024;
+            if (combined.Length > maxChars)
+                combined = combined[^maxChars..];
+            SecSt.Write(_errorsLogPath, combined,
+                Path.Combine(_logDir, LegacyErrorsLogFileName));
+        }
 
         private static void WritePhysical(
             string path,

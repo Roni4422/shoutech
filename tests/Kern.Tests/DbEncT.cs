@@ -206,4 +206,72 @@ public sealed class DbEncT : IDisposable
         // Legacy package: not portable, device key path.
         Assert.False(LocalBackupKey.IsPortable(new SteiManifest()));
     }
+
+    [Fact]
+    public void CompanyCreationFailureIsNumberedLocalizedAndRetryCleansPartial()
+    {
+        // Man live 2026-12-30 22:45: creation after a failed
+        // attempt showed generic APP-3003 unexpected error.
+        Assert.Equal("CO-3015", ErrorCodes.CompanyCreationFailed);
+        var root = FindRepoRoot();
+        foreach (var lang in new[] { "En", "Ar", "Fr", "Tr" })
+        {
+            using var doc = System.Text.Json.JsonDocument.Parse(File.ReadAllText(
+                Path.Combine(root, "app", "Resources", "Errors", lang + ".json")));
+            var entry = doc.RootElement.GetProperty("CO-3015");
+            Assert.Contains("{0}", entry.GetProperty("message").GetString());
+            Assert.False(string.IsNullOrWhiteSpace(
+                entry.GetProperty("hint").GetString()));
+        }
+        var company = File.ReadAllText(
+            Path.Combine(root, "app", "SvcApp", "Company.cs"));
+        Assert.Contains("PrepareManagedTarget(request, code)", company);
+        Assert.Contains("CleanupPartialManagedDb(managedTarget)", company);
+        Assert.Contains("ErrorCodes.CompanyCreationFailed", company);
+        var wizard = File.ReadAllText(
+            Path.Combine(root, "app", "Views", "StpWiz.xaml.cs"));
+        Assert.DoesNotContain("APP-3003", wizard);
+        Assert.DoesNotContain("UnexpectedCreateError", wizard);
+        Assert.Contains("AppHost.Errors.Resolve(errorCode, ex.Message)", wizard);
+
+        // Live log cause: pooled connection held mo3tamad.db and
+        // IsPlaintextDatabase's default-share open threw.
+        var dbEnc = File.ReadAllText(
+            Path.Combine(root, "app", "SvcApp", "DbEnc.cs"));
+        Assert.Contains("FileShare.ReadWrite | FileShare.Delete", dbEnc);
+        Assert.DoesNotContain("File.OpenRead(dbPath)", dbEnc);
+
+        // Only company DB + log.log readable names in Data.
+        var data = File.ReadAllText(
+            Path.Combine(root, "app", "SvcApp", "Data.cs"));
+        Assert.Contains("\"e.stc\"", data);
+        Assert.Contains("\"n.stc\"", data);
+        Assert.Contains("\"log.log\"", data);
+        var prefDb = File.ReadAllText(
+            Path.Combine(root, "app", "SvcApp", "PrefDb.cs"));
+        Assert.Contains("\"sys.stc\"", prefDb);
+        var entitlements = File.ReadAllText(
+            Path.Combine(root, "app", "SvcApp", "Entitlements.cs"));
+        Assert.Contains("\"seen2.stc\"", entitlements);
+
+        // Preferences save before/without license; UiScale walks
+        // non-visual logical children safely.
+        var writeGate = File.ReadAllText(
+            Path.Combine(root, "src", "Dom", "WriteGate.cs"));
+        Assert.Contains("\"user_preferences\"", writeGate);
+        var uiScale = File.ReadAllText(
+            Path.Combine(root, "app", "SvcApp", "UiScaleSvc.cs"));
+        Assert.Contains("WpfTree.VisualChildren(node)", uiScale);
+        Assert.Contains("WpfTree.VisualChildren(root)", uiScale);
+    }
+
+    private static string FindRepoRoot()
+    {
+        var dir = new DirectoryInfo(AppContext.BaseDirectory);
+        while (dir is not null
+               && !File.Exists(Path.Combine(dir.FullName, "ShouTech.ERP.csproj")))
+            dir = dir.Parent;
+        return dir?.FullName
+            ?? throw new InvalidOperationException("Repository root not found.");
+    }
 }

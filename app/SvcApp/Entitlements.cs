@@ -604,7 +604,11 @@ namespace ShouTech.App.Services
             _path = path ?? Path.Combine(AppPaths.Cfg, "seen.stc");
             _legacyPath = path is null
                 ? Path.Combine(AppPaths.Cfg, "lastseen.dat") : null;
-            _backupPath = _path + ".bak";
+            // Opaque backup name (owner 2026-12-30): seen2.stc,
+            // never seen.stc.bak in Data.
+            _backupPath = path is null
+                ? Path.Combine(AppPaths.Cfg, "seen2.stc")
+                : _path + ".bak";
         }
 
         /// <summary>True when a copy existed but failed integrity
@@ -615,6 +619,8 @@ namespace ShouTech.App.Services
         {
             var main = ReadOne(_path);
             var backup = ReadOne(_backupPath);
+            if (_legacyPath is not null && backup.Value is null)
+                backup = ReadOne(_path + ".bak");
             if (_legacyPath is not null && !main.Protected && !backup.Protected)
             {
                 var legacyMain = ReadOne(_legacyPath);
@@ -721,7 +727,8 @@ namespace ShouTech.App.Services
                 WriteAtomic(_path, bytes);
                 WriteAtomic(_backupPath, bytes);
                 if (_legacyPath is not null)
-                    SecSt.DeleteLegacy(_legacyPath, _legacyPath + ".bak");
+                    SecSt.DeleteLegacy(_legacyPath, _legacyPath + ".bak",
+                        _path + ".bak");
             }
             catch (Exception ex)
             {

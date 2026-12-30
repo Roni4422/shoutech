@@ -104,19 +104,21 @@ public class LogServTests
     }
 
     [Fact]
-    public void LogFileNames_UseErrorsLog_AndKeepErrorIndex()
+    public void LogFileNames_OnlyLogLogReadable_OthersOpaqueEncrypted()
     {
         Assert.Equal("log.log", LogServ.OperationalLogFileName);
-        Assert.Equal("errors.log", LogServ.ErrorsLogFileName);
-        Assert.Equal("error-index.json", LogServ.ErrorIndexFileName);
+        Assert.Equal("e.stc", LogServ.ErrorsLogFileName);
+        Assert.Equal("n.stc", LogServ.ErrorIndexFileName);
 
         var log = new LogServ();
         Assert.Equal(LogServ.ResolveLogDirectory(), log.LogDirectory);
         Assert.Equal(Path.Combine(log.LogDirectory, "log.log"), log.LogFilePath);
-        Assert.Equal(Path.Combine(log.LogDirectory, "errors.log"), log.ErrorsLogFilePath);
+        Assert.Equal(Path.Combine(log.LogDirectory, "e.stc"), log.ErrorsLogFilePath);
         Assert.True(File.Exists(log.LogFilePath));
         Assert.True(File.Exists(log.ErrorsLogFilePath));
-        Assert.True(File.Exists(Path.Combine(log.LogDirectory, "error-index.json")));
+        Assert.True(File.Exists(Path.Combine(log.LogDirectory, "n.stc")));
+        Assert.False(File.Exists(Path.Combine(log.LogDirectory, "errors.log")));
+        Assert.False(File.Exists(Path.Combine(log.LogDirectory, "error-index.json")));
         Assert.False(Directory.EnumerateFiles(log.LogDirectory, ".shoutech-write-probe-*.tmp").Any());
     }
 
@@ -124,8 +126,8 @@ public class LogServTests
     public void ErrorIndex_ContainsCompleteErrorCatalog()
     {
         var log = new LogServ();
-        var indexPath = Path.Combine(log.LogDirectory, "error-index.json");
-        var json = File.ReadAllText(indexPath);
+        var indexPath = Path.Combine(log.LogDirectory, "n.stc");
+        var json = SecSt.Read(indexPath) ?? string.Empty;
         Assert.NotEqual("{}", json.Trim());
 
         using var document = JsonDocument.Parse(json);

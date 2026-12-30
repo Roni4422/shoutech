@@ -81,6 +81,9 @@ public static class ErrorCodes
     // Company database file held by another ShouTech copy/process:
     // localized, numbered, never raw OS text (owner 2026-12-30).
     public const string CompanyDatabaseLocked = "CO-3014";
+    // Company creation failed with a known cause ({0}); the partial
+    // unregistered database is removed so retrying is safe.
+    public const string CompanyCreationFailed = "CO-3015";
 
     // ---- DATA 4000-4999 ------------------------------------------------
     public const string ExportPermissionDenied = "DATA-4001";

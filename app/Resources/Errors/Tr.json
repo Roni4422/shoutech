@@ -220,6 +220,12 @@
     "message": "Bu şirket veritabanı başka bir ShouTech kopyasında açık.",
     "hint": "Programın diğer tüm kopyalarını kapatın, ardından şirketi yeniden seçin."
   },
+  "CO-3015": {
+    "code": "CO-3015",
+    "name": "CompanyCreationFailed",
+    "message": "Şirket oluşturulamadı: {0}",
+    "hint": "Eksik şirket kaldırıldı; nedeni düzeltip yeniden oluşturun."
+  },
   "DATA-4001": {
     "code": "DATA-4001",
     "name": "ExportPermissionDenied",

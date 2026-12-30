@@ -220,6 +220,12 @@
     "message": "This company database is open in another copy of ShouTech.",
     "hint": "Close every other copy of the program, then select the company again."
   },
+  "CO-3015": {
+    "code": "CO-3015",
+    "name": "CompanyCreationFailed",
+    "message": "Company creation failed: {0}",
+    "hint": "The incomplete company was removed; fix the cause and create it again."
+  },
   "DATA-4001": {
     "code": "DATA-4001",
     "name": "ExportPermissionDenied",

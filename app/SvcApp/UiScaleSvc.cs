@@ -29,6 +29,20 @@ public static class WpfTree
             VisualTreeHelper.GetParent(node) ?? LogicalTreeHelper.GetParent(node),
         _ => LogicalTreeHelper.GetParent(node)
     };
+
+    /// <summary>Visual children, empty for non-visual nodes
+    /// (RowDefinition, Run and other ContentElements reached via
+    /// the logical tree): VisualTreeHelper.GetChildrenCount
+    /// throws on them and aborted the whole scaling pass.</summary>
+    public static IEnumerable<DependencyObject> VisualChildren(
+        DependencyObject? node)
+    {
+        if (node is not (Visual or System.Windows.Media.Media3D.Visual3D))
+            yield break;
+        var count = VisualTreeHelper.GetChildrenCount(node);
+        for (var i = 0; i < count; i++)
+            yield return VisualTreeHelper.GetChild(node, i);
+    }
 }
 
 public static class UiScaleMetrics
@@ -279,9 +293,8 @@ public static class UiScaleSvc
                             LogicalTreeHelper.GetChildren(node))
                             if (child is DependencyObject dependency)
                                 pending.Push(dependency);
-                    var count = VisualTreeHelper.GetChildrenCount(node);
-                    for (var i = count - 1; i >= 0; i--)
-                        pending.Push(VisualTreeHelper.GetChild(node, i));
+                    foreach (var visualChild in WpfTree.VisualChildren(node))
+                        pending.Push(visualChild);
                 }
             }
         }
@@ -538,9 +551,8 @@ public static class UiScaleSvc
         if (root is TextBox or ComboBox or DatePicker or PasswordBox)
             return true;
 
-        var count = VisualTreeHelper.GetChildrenCount(root);
-        for (var i = 0; i < count; i++)
-            if (ContainsField(VisualTreeHelper.GetChild(root, i)))
+        foreach (var child in WpfTree.VisualChildren(root))
+            if (ContainsField(child))
                 return true;
         return false;
     }
