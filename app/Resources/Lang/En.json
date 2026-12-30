@@ -3722,7 +3722,7 @@
     "Collected": "Collection recorded.",
     "Currency": "Currency",
     "CurrencyHelp": "Three-letter ISO currency code. Leave blank to use the company's base currency.",
-    "PaidCheckboxHelp": "Click to prepare a receipt voucher. The checkbox is checked only after the voucher is posted; a partially paid installment appears indeterminate.",
+    "PaidCheckboxHelp": "Select an unpaid installment, then use the payment action. Independent plans record a manual tracking payment; invoice-linked plans open a receipt voucher. Partial payments remain visible.",
     "Paid": "Paid",
     "Refund": "Refund",
     "RefundAmount": "Refund Amount",
