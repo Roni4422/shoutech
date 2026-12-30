@@ -370,6 +370,10 @@ namespace Kern.Tests
                 using (var cmd = connection.CreateCommand())
                 {
                     cmd.CommandText = """
+                        INSERT INTO companies
+                          (company_id, company_code, company_name_ar, company_name_en, currency_code)
+                        VALUES
+                          ('TEST-EQUIV', 'TEST-EQUIV', 'Equivalent Co', 'Equivalent Co', 'KWD');
                         INSERT INTO warehouses
                           (warehouse_id, company_id, warehouse_code, warehouse_name_ar, is_active, is_deleted)
                         VALUES

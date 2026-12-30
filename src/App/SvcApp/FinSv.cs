@@ -97,6 +97,7 @@ public sealed class JournalService
     {
         Require("ACC.JOURNAL.CREATE");
         ArgumentNullException.ThrowIfNull(lines);
+        currencyCode = await ResolveCurrencyAsync(companyId, currencyCode, cancellationToken).ConfigureAwait(false);
 
         var entry = new JournalEntry(entryDate, description, referenceNumber, currencyCode, exchangeRate, documentNumber);
         foreach (var line in lines)
@@ -122,6 +123,7 @@ public sealed class JournalService
         Require("ACC.JOURNAL.UPDATE");
         if (journalEntryId == Guid.Empty) throw new ArgumentException("Journal entry is required.", nameof(journalEntryId));
         ArgumentNullException.ThrowIfNull(lines);
+        currencyCode = await ResolveCurrencyAsync(companyId, currencyCode, cancellationToken).ConfigureAwait(false);
 
         var entry = new JournalEntry(entryDate, description, referenceNumber, currencyCode, exchangeRate);
         foreach (var line in lines)
@@ -129,6 +131,21 @@ public sealed class JournalService
 
         entry.EnsureBalanced();
         await _repository.UpdateDraftAsync(companyId, journalEntryId, entry, userId, cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>Blank currency means the company currency chosen at
+    /// company creation (Man 2026-12-30, 2.11), resolved from the
+    /// company row; a company without a currency fails closed with a
+    /// declared error, never a hardcoded default.</summary>
+    private async Task<string> ResolveCurrencyAsync(Guid companyId, string currencyCode, CancellationToken cancellationToken)
+    {
+        if (!string.IsNullOrWhiteSpace(currencyCode)) return currencyCode.Trim().ToUpperInvariant();
+        var company = await _repository.GetCompanyCurrencyAsync(companyId, cancellationToken).ConfigureAwait(false);
+        if (string.IsNullOrWhiteSpace(company) || company.Trim().Length != 3)
+            throw new InvalidOperationException(
+                "The open company has no currency (companies.currency_code is blank). " +
+                "Set the company currency; no default currency is assumed.");
+        return company.Trim().ToUpperInvariant();
     }
 
     public Task<IReadOnlyList<BudgetWarning>> PostAsync(

@@ -56,7 +56,7 @@ public sealed class InvPgT
     public void PrintPdfAndPreviewShareMultiPageBuilder()
     {
         var root = FindRepoRoot();
-        var inv = File.ReadAllText(Path.Combine(root, "app", "SvcApp", "InvPrn.cs"));
+        var inv = File.ReadAllText(Path.Combine(root, "app", "SvcApp", "InvPrn.cs")).Replace("\r\n", "\n");
         Assert.Contains("BuildPages(doc, companyName, design, companyAddress,\n            PrintSetSvc.ResolveHeader(), ResolveExtras(doc))", inv);
         Assert.Contains("public override int PageCount => _pages.Count;", inv);
         Assert.DoesNotContain("public override int PageCount => 1;", inv);

@@ -34,8 +34,7 @@ public sealed class OpnWinT
         Assert.DoesNotContain("Invoice.OpeningAccount", win);
         // Company currency first: SAR must not show when the
         // company currency is KWD.
-        Assert.Contains("SELECT currency_code FROM companies", win);
-        Assert.Contains("CurrencyCode = CompanyCurrencyCode()", win);
+        Assert.Contains("CurrencyCode = CoCcy.Code()", win);
         // The grid fills the window width, item name takes the rest.
         Assert.Contains("LastChildFill = true", win);
         Assert.Contains("DataGridLengthUnitType.Star", win);

@@ -450,7 +450,7 @@ public class CoaUnificationTests
             connection.Open();
             using var cmd = connection.CreateCommand();
             cmd.CommandText =
-                "INSERT INTO companies (company_id, company_code, company_name_ar, company_name_en) VALUES ($id, $code, 'Unification Test Co', 'Unification Test Co');";
+                "INSERT INTO companies (company_id, company_code, company_name_ar, company_name_en, currency_code) VALUES ($id, $code, 'Unification Test Co', 'Unification Test Co', 'KWD');";
             cmd.Parameters.AddWithValue("$id", companyId.ToString("D"));
             cmd.Parameters.AddWithValue("$code", CompanyCode);
             cmd.ExecuteNonQuery();

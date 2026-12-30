@@ -138,7 +138,7 @@ public sealed class FamT
         Assert.Contains("VisualBrush", print);
         Assert.Contains("Stretch.Uniform", print);
         var inv = File.ReadAllText(Path.Combine(root, "app", "SvcApp", "InvPrn.cs"));
-        Assert.Contains("new DocumentPage(_page, PageSize", inv);
+        Assert.Contains("new DocumentPage(page, PageSize", inv);
         var label = File.ReadAllText(Path.Combine(root, "app", "Rptng", "LabelDesignRenderer.cs"));
         Assert.Contains("Stretch = Stretch.Uniform", label);
         Assert.DoesNotContain("Stretch = Stretch.None", label);

@@ -49,6 +49,13 @@ public sealed partial class JournalRepository : IJournalRepository
         return companyId;
     }
 
+    public async Task<string?> GetCompanyCurrencyAsync(Guid companyId, CancellationToken cancellationToken = default)
+    {
+        await using var connection = CreateConnection();
+        await connection.OpenAsync(cancellationToken).ConfigureAwait(false);
+        return FxRates.ResolveBaseCurrency(connection, null, _provider, companyId);
+    }
+
     public async Task<Guid> ResolveAccountIdAsync(Guid companyId, string accountCode, CancellationToken cancellationToken = default)
     {
         if (companyId == Guid.Empty) throw new ArgumentException("Company is required.", nameof(companyId));

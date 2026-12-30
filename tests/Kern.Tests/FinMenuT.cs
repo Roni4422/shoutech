@@ -427,7 +427,7 @@ public sealed class FinMenuT
         var root = FindRepoRoot();
         var win = File.ReadAllText(Path.Combine(root, "app", "Views", "CurCard.cs"));
         Assert.Contains("OpenCompanyCurrencyAsync", win);
-        Assert.Contains("companies WHERE company_code", win);
+        Assert.Contains("CoCcy.Code()", win);
         Assert.Contains("PrefillFromCatalog", win);
         Assert.Contains("\"CurrencyCard.RecordNo\"", win);
         Assert.True(win.IndexOf("CurrencyCard.RecordNo", StringComparison.Ordinal)

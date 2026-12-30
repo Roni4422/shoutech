@@ -66,7 +66,7 @@ public sealed class OptCustT
         var invoice = Read("app", "Views", "InvoiceWin.cs");
         foreach (var field in new[]
         {
-            "DefaultWarehouseName", "DefaultCurrencyCode", "DefaultPaymentKind",
+            "DefaultWarehouseName", "DefaultPaymentKind",
             "DefaultDueDays", "DefaultSalesRepName", "DefaultCostCenter"
         })
         {
@@ -74,6 +74,12 @@ public sealed class OptCustT
             Assert.Contains(field, coOpt);
             Assert.Contains(field, invoice);
         }
+        // DefaultCurrencyCode is bound to the company currency
+        // (2.11): Options shows it, CoOptSvc binds it, the invoice
+        // takes CoCcy.Code() — no option overrides the company.
+        Assert.Contains("DefaultCurrencyCode", optWin);
+        Assert.Contains("BindCurrency", coOpt);
+        Assert.Contains("CurrencyCode = CoCcy.Code()", invoice);
 
         foreach (var provider in new[] { "sqlite", "postgresql" })
             Assert.Contains("162_company_entry_defaults.sql",

@@ -404,6 +404,11 @@ public interface IJournalRepository
     /// <paramref name="partyLink"/> is supplied (cash vouchers, G23) the
     /// voucher_party_links row is written inside that same transaction,
     /// so a draft can never exist without its intended party link.</summary>
+    /// <summary>Company currency (companies.currency_code) for blank
+    /// journal currency = company currency (Man 2026-12-30, 2.11).
+    /// Null when unknown; the service then fails closed.</summary>
+    Task<string?> GetCompanyCurrencyAsync(Guid companyId, CancellationToken cancellationToken = default)
+        => Task.FromResult<string?>(null);
     Task SaveDraftAsync(Guid companyId, JournalEntry entry, string userId, CancellationToken cancellationToken = default, VoucherPartyLinkRequest? partyLink = null, string? sourceSeries = null);
     Task UpdateDraftAsync(Guid companyId, Guid journalEntryId, JournalEntry entry, string userId, CancellationToken cancellationToken = default);
     /// <summary>Posts a draft entry. Returns the budget warnings the

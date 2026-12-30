@@ -479,6 +479,7 @@ public class ChequeMfgServiceTests
         public Task<IReadOnlyList<CashMovementRow>> ListSourceVouchersForDateAsync(Guid companyId, DateOnly entryDate, IReadOnlyList<string> seriesPrefixes, CancellationToken cancellationToken = default)
             => Task.FromResult<IReadOnlyList<CashMovementRow>>(Array.Empty<CashMovementRow>());
 
+        public Task<string?> GetCompanyCurrencyAsync(Guid companyId, CancellationToken cancellationToken = default) => Task.FromResult<string?>("KWD");
         public Task SaveDraftAsync(Guid companyId, JournalEntry entry, string userId, CancellationToken cancellationToken = default, VoucherPartyLinkRequest? partyLink = null, string? sourceSeries = null)
         {
             _drafts[entry.Id] = entry;
@@ -518,12 +519,12 @@ public class ChequeMfgServiceTests
             using var connection = new SqliteConnection(ConnectionString);
             connection.Open();
             Exec(connection, """
-                CREATE TABLE companies (company_id TEXT PRIMARY KEY, company_code TEXT NOT NULL, is_active INTEGER NOT NULL DEFAULT 1, is_deleted INTEGER NOT NULL DEFAULT 0);
+                CREATE TABLE companies (company_id TEXT PRIMARY KEY, company_code TEXT NOT NULL, currency_code TEXT, is_active INTEGER NOT NULL DEFAULT 1, is_deleted INTEGER NOT NULL DEFAULT 0);
                 CREATE TABLE chart_of_accounts (account_id TEXT PRIMARY KEY, company_id TEXT NOT NULL, account_code TEXT NOT NULL, account_name TEXT, account_type TEXT NOT NULL DEFAULT 'ASSET', is_active INTEGER NOT NULL DEFAULT 1, is_deleted INTEGER NOT NULL DEFAULT 0, is_postable INTEGER NOT NULL DEFAULT 1, cost_required INTEGER NOT NULL DEFAULT 0);
                 """);
             using (var cmd = connection.CreateCommand())
             {
-                cmd.CommandText = "INSERT INTO companies (company_id, company_code) VALUES ($id, $code);";
+                cmd.CommandText = "INSERT INTO companies (company_id, company_code, currency_code) VALUES ($id, $code, 'KWD');";
                 cmd.Parameters.AddWithValue("$id", CompanyGuid.ToString("D"));
                 cmd.Parameters.AddWithValue("$code", Company);
                 cmd.ExecuteNonQuery();
