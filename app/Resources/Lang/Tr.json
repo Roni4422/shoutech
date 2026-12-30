@@ -3749,7 +3749,10 @@
     "ManualPaymentReference": "Manuel ödeme referansı",
     "ModeLegacy": "Eski, bağlantısız plan (salt okunur)",
     "LegacyReadOnly": "Bu eski planın doğrulanmış bir fatura kaynağı yok. İncelenip taşınana kadar salt okunurdur.",
-    "Overdue": "Vadesi geçmiş"
+    "Overdue": "Vadesi geçmiş",
+    "PaymentHistory": "Ödeme geçmişi",
+    "ViewHistory": "Geçmişi görüntüle",
+    "NoManualPayments": "Bu taksit için manuel ödeme kaydı bulunmuyor."
   },
   "Loyalty": {
     "Title": "Sadakat Puanları",
