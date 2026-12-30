@@ -31,18 +31,14 @@ namespace ShouTech.App.Services;
 /// </summary>
 public static class XptCry
 {
-    public const uint Magic = 0x31584853; // "SHX1"
-    public const byte FormatVersion = 1;
-    public const byte KindGenericData = 0;
-    public const byte KindInvoiceTemplate = 1;
-    public const byte KindDatasetIdentity = 2;
-    public const byte KindPdfData = 3;
-    public const byte KindCompanyIndex = 4;
-    public const byte KindLocalState = 5;
-
-    private const int NonceLen = 12;
-    private const int TagLen = 16;
-    private const int HeaderLen = 4 + 1 + 1 + NonceLen;
+    public const uint Magic = StCont.Magic;
+    public const byte FormatVersion = StCont.FormatVersion;
+    public const byte KindGenericData = StCont.KindGenericData;
+    public const byte KindInvoiceTemplate = StCont.KindInvoiceTemplate;
+    public const byte KindDatasetIdentity = StCont.KindDatasetIdentity;
+    public const byte KindPdfData = StCont.KindPdfData;
+    public const byte KindCompanyIndex = StCont.KindCompanyIndex;
+    public const byte KindLocalState = StCont.KindLocalState;
 
     private static readonly object KeyLock = new();
     private static Func<byte[]>? _externalKeyProvider;
@@ -71,66 +67,26 @@ public static class XptCry
 
     /// <summary>Encrypts a payload into the internal container format.</summary>
     public static byte[] Encrypt(ReadOnlySpan<byte> plain, byte kind)
-    {
-        var key = GetKey();
-        var nonce = RandomNumberGenerator.GetBytes(NonceLen);
-        var tag = new byte[TagLen];
-        var cipher = new byte[plain.Length];
-
-        var header = BuildHeader(kind, nonce);
-
-        using (var aes = new AesGcm(key, TagLen))
-        {
-            aes.Encrypt(nonce, plain, cipher, tag, header);
-        }
-
-        var output = new byte[HeaderLen + TagLen + cipher.Length];
-        Buffer.BlockCopy(header, 0, output, 0, HeaderLen);
-        Buffer.BlockCopy(tag, 0, output, HeaderLen, TagLen);
-        Buffer.BlockCopy(cipher, 0, output, HeaderLen + TagLen, cipher.Length);
-        return output;
-    }
+        => StCont.Encrypt(plain, kind, GetKey());
 
     /// <summary>Decrypts a container. Throws <see cref="XptCryException"/> on any tampering.</summary>
     public static byte[] Decrypt(ReadOnlySpan<byte> container, byte expectedKind)
     {
-        if (container.Length < HeaderLen + TagLen)
-            throw new XptCryException("Container is too small to be valid.");
-
-        if (BitConverter.ToUInt32(container.Slice(0, 4)) != Magic)
-            throw new XptCryException("Container magic mismatch.");
-
-        if (container[4] != FormatVersion)
-            throw new XptCryException($"Unsupported container version {container[4]}.");
-
-        if (container[5] != expectedKind)
-            throw new XptCryException("Container kind mismatch.");
-
-        var header = container.Slice(0, HeaderLen).ToArray();
-        var nonce = container.Slice(6, NonceLen).ToArray();
-        var tag = container.Slice(HeaderLen, TagLen).ToArray();
-        var cipher = container.Slice(HeaderLen + TagLen).ToArray();
-
-        var plain = new byte[cipher.Length];
         try
         {
-            using var aes = new AesGcm(GetKey(), TagLen);
-            aes.Decrypt(nonce, cipher, tag, plain, header);
-            return plain;
+            return StCont.Decrypt(container, expectedKind, GetKey());
         }
-        catch (CryptographicException)
+        catch (StCont.StContException ex)
         {
             // Legacy container encrypted with the old per-device
             // key: open it on the device that produced it.
             try
             {
-                using var aes = new AesGcm(LoadOrCreateLocalKey(), TagLen);
-                aes.Decrypt(nonce, cipher, tag, plain, header);
-                return plain;
+                return StCont.Decrypt(container, expectedKind, LoadOrCreateLocalKey());
             }
-            catch (CryptographicException ex)
+            catch (StCont.StContException)
             {
-                throw new XptCryException("Container integrity check failed.", ex);
+                throw new XptCryException(ex.Message, ex);
             }
         }
     }
@@ -156,16 +112,6 @@ public static class XptCry
     // Key management
     // ------------------------------------------------------------------
 
-    private static byte[] BuildHeader(byte kind, byte[] nonce)
-    {
-        var header = new byte[HeaderLen];
-        BitConverter.TryWriteBytes(header.AsSpan(0, 4), Magic);
-        header[4] = FormatVersion;
-        header[5] = kind;
-        Buffer.BlockCopy(nonce, 0, header, 6, NonceLen);
-        return header;
-    }
-
     private static byte[] GetKey()
     {
         lock (KeyLock)
@@ -184,8 +130,7 @@ public static class XptCry
     /// installation derives the same key, so an exchange file
     /// opens on any device with the program (owner 2026-12-23),
     /// while remaining unreadable outside ShouTech.</summary>
-    private static byte[] ProgramKey()
-        => SHA256.HashData(System.Text.Encoding.UTF8.GetBytes("ShouTech-Data-Exchange-Key-v1"));
+    private static byte[] ProgramKey() => StCont.ProgramKey();
 
     private static byte[] ValidateKey(byte[] key)
     {

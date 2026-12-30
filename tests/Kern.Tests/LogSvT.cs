@@ -87,7 +87,10 @@ public class LogServTests
 
             var resolved = LogServ.ResolveLogDirectory(appBase, localAppData);
 
-            Assert.Equal(Path.Combine(localAppData, "ShouTech", "log"), resolved);
+            // Owner layout: only Data and Backups under ShouTech,
+            // so fallback logs sit in the Data root, no log folder.
+            Assert.Equal(Path.Combine(localAppData, "ShouTech", "Data"), resolved);
+            Assert.False(Directory.Exists(Path.Combine(localAppData, "ShouTech", "log")));
             Assert.True(Directory.Exists(resolved));
             Assert.Empty(Directory.EnumerateFiles(resolved, ".shoutech-write-probe-*.tmp"));
         }

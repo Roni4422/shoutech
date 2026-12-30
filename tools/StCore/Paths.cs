@@ -58,13 +58,30 @@ public sealed record CompanyRef(
 
 public static class CompanyList
 {
-    /// <summary>Reads companies.json (StoredCoFile shape) without secrets.</summary>
+    /// <summary>Reads the encrypted company index coms.stci
+    /// (StoredCoFile shape) without secrets, through the shared
+    /// StCont decryptor the main program writes it with. A legacy
+    /// plaintext index still reads; a tampered container fails
+    /// closed to an empty list, never a crash in a repair tool.</summary>
     public static IReadOnlyList<CompanyRef> Read(string? indexPath = null)
     {
         var path = indexPath ?? ToolPaths.CompaniesIndex;
         if (!File.Exists(path))
             return Array.Empty<CompanyRef>();
-        using var doc = JsonDocument.Parse(File.ReadAllText(path));
+        var bytes = File.ReadAllBytes(path);
+        string json;
+        try
+        {
+            json = StCont.IsContainer(bytes)
+                ? System.Text.Encoding.UTF8.GetString(
+                    StCont.Decrypt(bytes, StCont.KindCompanyIndex))
+                : System.Text.Encoding.UTF8.GetString(bytes);
+        }
+        catch (StCont.StContException)
+        {
+            return Array.Empty<CompanyRef>();
+        }
+        using var doc = JsonDocument.Parse(json);
         if (!doc.RootElement.TryGetProperty("Companies", out var companies) ||
             companies.ValueKind != JsonValueKind.Array)
             return Array.Empty<CompanyRef>();

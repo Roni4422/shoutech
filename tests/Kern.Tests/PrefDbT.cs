@@ -11,7 +11,8 @@ namespace Kern.Tests;
 /// database before a company/user is chosen, company+user
 /// scoped state in the company database (migration 218) so it
 /// travels with the company backup. Legacy files migrate once
-/// and are archived, never written again.
+/// and are deleted, never archived or written again (owner
+/// 2026-12-30: no plaintext settings file remains visible).
 /// </summary>
 public sealed class PrefDbT : IDisposable
 {
@@ -46,7 +47,7 @@ public sealed class PrefDbT : IDisposable
     }
 
     [Fact]
-    public void LegacyFileMigratesOnceAndIsArchivedNotRewritten()
+    public void LegacyFileMigratesOnceAndIsDeletedNotRewritten()
     {
         var legacy = Path.Combine(_dir, "userprefs.json");
         File.WriteAllText(legacy, "{\"Lang\":\"fr\"}");
@@ -56,7 +57,7 @@ public sealed class PrefDbT : IDisposable
         Assert.Equal("{\"Lang\":\"fr\"}", migrated);
         Assert.Equal("{\"Lang\":\"fr\"}", PrefDb.GetGlobal("usrpref"));
         Assert.False(File.Exists(legacy));
-        Assert.True(File.Exists(legacy + ".migrated.bak"));
+        Assert.False(File.Exists(legacy + ".migrated.bak"));
 
         // Second run: database value wins, nothing re-migrates.
         File.WriteAllText(legacy, "{\"Lang\":\"tr\"}");
@@ -64,6 +65,8 @@ public sealed class PrefDbT : IDisposable
             () => PrefDb.GetGlobal("usrpref"),
             content => PrefDb.SetGlobal("usrpref", content)));
         Assert.Equal("{\"Lang\":\"fr\"}", PrefDb.GetGlobal("usrpref"));
+        Assert.False(File.Exists(legacy));
+        Assert.False(File.Exists(legacy + ".migrated.bak"));
     }
 
     [Fact]

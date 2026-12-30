@@ -107,7 +107,11 @@ public class CompleteBackupTests : IDisposable
                 Exec(dst, $"INSERT INTO brands (brand_id, company_id, brand_code, brand_name_ar, brand_name_en) VALUES (99,'{code}','STRAY','Stray','Stray')");
             }
             File.Delete(prefsPath);
-            File.Delete(designPath);
+            // Backup migrated the legacy Designs folder into the
+            // opaque container and deleted the visible folder.
+            Assert.False(Directory.Exists(designDir));
+            var designContainer = Path.Combine(AppPaths.Settings, "dsg.stc");
+            if (File.Exists(designContainer)) File.Delete(designContainer);
             File.Delete(barcodeCfgPath);
             File.Delete(externalImagePath);
 
@@ -132,7 +136,9 @@ public class CompleteBackupTests : IDisposable
                 Assert.Equal("Backup Co", Scalar(dst,
                     $"SELECT company_name_en FROM companies WHERE company_code='{code}'"));
             }
-            Assert.Equal("{\"theme\":\"slate\",\"language\":\"ar\"}", File.ReadAllText(prefsPath));
+            // Preferences travel in the database, never back to a
+            // plaintext preference file.
+            Assert.False(File.Exists(prefsPath));
             Assert.False(File.Exists(designPath));
             Assert.True(File.Exists(Path.Combine(AppPaths.Settings, "dsg.stc")));
             Assert.Equal("barcode-cfg-" + code, File.ReadAllText(barcodeCfgPath));
