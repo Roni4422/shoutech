@@ -1108,7 +1108,7 @@ ALTER TABLE pos_terminals ADD COLUMN barcode_printer_name TEXT;
 ALTER TABLE pos_terminals ADD COLUMN customer_display_enabled BOOLEAN NOT NULL DEFAULT FALSE;
 -- @if-column-missing pos_terminals.customer_display_text
 ALTER TABLE pos_terminals ADD COLUMN customer_display_text TEXT;
--- @shoutech-migration 220_pos_activity_audit.sql B4A7A138A0290DC32C50AEE07AC4DDEC98F40FF5635449B66E500146460B688A E8ECFBA7E06146C284575797B41713B6FB039962D6A55236ED6E3AE92B922DE5 E8ECFBA7E06146C284575797B41713B6FB039962D6A55236ED6E3AE92B922DE5 E8ECFBA7E06146C284575797B41713B6FB039962D6A55236ED6E3AE92B922DE5
+-- @shoutech-migration 220_pos_activity_audit.sql C6A1F89263EB239C28770A53D6C6176097D7A27EB5AC6A76ECD52FD01FE27F87 A4DDA2B828109AED5203E984B47858E3EEB001AF5307803CB453BA76BFDA2C45 A4DDA2B828109AED5203E984B47858E3EEB001AF5307803CB453BA76BFDA2C45 B4A7A138A0290DC32C50AEE07AC4DDEC98F40FF5635449B66E500146460B688A E8ECFBA7E06146C284575797B41713B6FB039962D6A55236ED6E3AE92B922DE5 E8ECFBA7E06146C284575797B41713B6FB039962D6A55236ED6E3AE92B922DE5 A4DDA2B828109AED5203E984B47858E3EEB001AF5307803CB453BA76BFDA2C45
 -- 220 - POS activity audit (stage 3, owner 2026-12-30): append-only
 -- before/after record of every sensitive till event (line void,
 -- price/quantity/unit change, discount change, sale clear, posted
@@ -1142,4 +1142,4 @@ CREATE INDEX IF NOT EXISTS ix_pos_activity_session
     ON pos_activity_events(company_id, session_id, at_utc);
 CREATE INDEX IF NOT EXISTS ix_pos_activity_user_type
     ON pos_activity_events(company_id, user_id, event_type, at_utc);
-INSERT INTO permissions(permission_code,permission_name,group_code,feature_code,operation_code,name_ar,name_en,description,display_order,is_sensitive) VALUES ('POS.ACTIVITY.VIEW','Activity - View history','POS','ACTIVITY','VIEW','نشاط نقطة البيع - عرض التاريخ','Activity - View history','View the POS activity audit history (migration 220)',668,1) ON CONFLICT (permission_code) DO NOTHING;
+INSERT INTO permissions(permission_code,permission_name,group_code,feature_code,operation_code,name_ar,name_en,description,display_order,is_sensitive) VALUES ('POS.ACTIVITY.VIEW','Activity - View history','POS','ACTIVITY','VIEW','نشاط نقطة البيع - عرض التاريخ','Activity - View history','View the POS activity audit history (migration 220)',668,true) ON CONFLICT (permission_code) DO NOTHING;
