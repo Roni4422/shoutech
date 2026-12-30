@@ -145,6 +145,17 @@ public static class DbConv
                 schemaIssues.Add($"Table '{table}' has a different number of CHECK constraints ({sourceCount} vs {targetCount}).");
         }
 
+        var sourceCheckExpressions = await ReadCheckConstraintSignaturesAsync(source, sourceKind, sourceTables, schemaIssues, cancellationToken);
+        var targetCheckExpressions = await ReadCheckConstraintSignaturesAsync(target, targetKind, targetTables, schemaIssues, cancellationToken);
+        foreach (var table in sourceCheckExpressions.Keys.Union(targetCheckExpressions.Keys, StringComparer.OrdinalIgnoreCase).OrderBy(x => x, StringComparer.OrdinalIgnoreCase))
+        {
+            var left = sourceCheckExpressions.GetValueOrDefault(table) ?? new List<string>();
+            var right = targetCheckExpressions.GetValueOrDefault(table) ?? new List<string>();
+            if (!new HashSet<string>(left, StringComparer.OrdinalIgnoreCase)
+                .SetEquals(right))
+                warnings.Add($"Table '{table}' CHECK expressions differ after conservative normalization; manual semantic review is required before provider cutover.");
+        }
+
         var sourceTriggers = await ReadTriggerSignaturesAsync(source, sourceKind, sourceTables, schemaIssues, cancellationToken);
         var targetTriggers = await ReadTriggerSignaturesAsync(target, targetKind, targetTables, schemaIssues, cancellationToken);
         var sourceTriggerSet = new HashSet<string>(sourceTriggers, StringComparer.OrdinalIgnoreCase);
