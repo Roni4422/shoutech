@@ -4,7 +4,8 @@
 // purchase, sales with a service line (never stock), sales and
 // purchase returns, receipt and payment vouchers with party links,
 // POS cash sale offline, stock transfer, manufacturing, invoice
-// reversal (compensating return), company-switch isolation, POS
+// reversal (compensating return), cheque receipt/deposit/clear/
+// bounce-after-collection, company-switch isolation, POS
 // sync outbox idempotency, licensing trial, migration re-run
 // (upgrade), trial-balance and inventory-GL tie-outs, year close.
 // Exit code 0 only when every check passes. Evidence consumer:
@@ -124,7 +125,8 @@ foreach (var (code, name, type) in new[]
     ("1203", "Inventory", "ASSET"), ("2201", "Payable", "LIABILITY"),
     ("2104", "Retained Earnings", "EQUITY"), ("301", "Sales", "REVENUE"),
     ("302", "Sales Returns", "REVENUE"), ("401", "COGS", "EXPENSE"),
-    ("402", "Purchases", "EXPENSE"), ("403", "Purchase Returns", "EXPENSE")
+    ("402", "Purchases", "EXPENSE"), ("403", "Purchase Returns", "EXPENSE"),
+    ("1205", "Cheques Portfolio", "ASSET"), ("132", "Bank", "ASSET")
 })
     Exec($"INSERT INTO chart_of_accounts (account_id, company_id, account_code, account_name, account_type, is_postable, is_active, is_deleted) VALUES ('{Guid.NewGuid():D}', '{companyId:D}', '{code}', '{name}', '{type}', 1, 1, 0);");
 
@@ -322,6 +324,34 @@ var reversalId = InvRepo.ReversePostedInvoice(small.DocId, InvDocKind.SalesInvoi
 CheckTrue("reversal creates a compensating document", reversalId > 0 && reversalId != small.DocId);
 Check("reversal restores stock", 105m, Stock(42));
 Check("reversal restores receivable", 325m, GlNet("1201"));
+
+
+// --------------------------------- cheque cycle: receipt -> deposit ->
+// clear -> bounce after collection reinstates the receivable (C5 seam
+// into C1: the customer balance must come back, fee included).
+var chequeService = new ChequeService(new ChequeRepository("SQLite", cs), journalRepo);
+var chequeIds = await chequeService.SaveBatchAsync(Co, new List<Cheque>
+{
+    new()
+    {
+        Direction = ChequeDirections.In, ChequeNo = "MX-CHQ-1",
+        BankName = "Bank A", DrawerName = "Customer One",
+        PartyName = "Customer One", PartyAccountCode = "1201",
+        Amount = 125m, CurrencyCode = "SAR", ExchangeRate = 1m,
+        IssueDate = new DateOnly(2026, 3, 10), DueDate = new DateOnly(2026, 4, 10)
+    }
+}, "1205", Actor, new DateOnly(2026, 3, 10));
+Check("cheque receipt: portfolio debit 125", 125m, GlNet("1205"));
+Check("cheque receipt: receivable 325-125", 200m, GlNet("1201"));
+await chequeService.DepositAsync(Co, chequeIds[0], "132", new DateOnly(2026, 3, 11), Actor, transitionAuthorized: true);
+Check("cheque deposit moves no GL", 125m, GlNet("1205"));
+await chequeService.ClearAsync(Co, chequeIds[0], new DateOnly(2026, 3, 12), Actor, "132", transitionAuthorized: true);
+Check("cheque clear: bank debit 125", 125m, GlNet("132"));
+Check("cheque clear: portfolio emptied", 0m, GlNet("1205"));
+await chequeService.BounceAsync(Co, chequeIds[0], new DateOnly(2026, 3, 13),
+    "Returned after collection", 5m, Actor, bounceAuthorized: true);
+Check("cheque bounce after clear reinstates receivable 200+125+5 fee", 330m, GlNet("1201"));
+Check("cheque bounce claws bank back 125-125-5 fee", -5m, GlNet("132"));
 
 // ------------------------------------------------- tie-outs before close
 Check("trial balance: total debit - credit = 0", 0m, Scalar(

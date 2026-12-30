@@ -32,6 +32,8 @@ public sealed class CycMxT
             "transfer total unchanged",
             "manufacturing finished stock",
             "reversal creates a compensating document",
+            "cheque receipt: receivable 325-125",
+            "cheque bounce after clear reinstates receivable 200+125+5 fee",
             "inventory GL ties to stock value",
             "company B has no journal entries",
             "sync outbox dedupes by idempotency key",
